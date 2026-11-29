@@ -19,7 +19,8 @@ Each task names the module it touches and the test that proves it; each test is 
 
 ## 3. The v2 agents
 
-- [ ] 3.1 `.claude/agents/v2-planner.md`, `v2-contributor.md`, `v2-reviewer.md`, `v2-runner.md`, `v2-merger.md`, each within the docs lint's 8 KiB, no URL or model identifier, the runner and reviewer without edit tools (test: sh tools/v2_test.sh agents)
+- [x] 3.1 `.claude/agents/v2-planner.md`, `v2-contributor.md`, `v2-reviewer.md`, `v2-runner.md`, `v2-merger.md`, each within the docs lint's 8 KiB, no URL or model identifier, the runner and reviewer without edit tools (test: sh tools/v2_test.sh agents)
+- [ ] 3.2 `wait SECONDS` sleeps in the foreground for 1 to 540 seconds, the merger's bounded wait for CI, and refuses any other number (test: sh tools/v2_test.sh wait)
 
 ## 4. Documents and wiring
 

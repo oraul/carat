@@ -286,7 +286,7 @@ group_agents() {
   for a in v2-planner v2-contributor v2-reviewer v2-runner v2-merger; do
     f="$root/.claude/agents/$a.md"
     expect "agents: $a exists and names itself" 0 "^$a\$" front "$f" name
-    expect "agents: $a has a description and its tools" 0 '^ok$' sh -c "[ -n \"\$(sh -c '. \"$0\"' 2>/dev/null)\" ] || true; test -n \"$(front "$f" description)\" && test -n \"$(front "$f" tools)\" && echo ok"
+    expect "agents: $a has a description and its tools" 0 '^ok$' sh -c "test -n \"$(front "$f" description)\" && test -n \"$(front "$f" tools)\" && echo ok"
     expect "agents: $a fits the docs lint's 8 KiB" 0 '^ok$' sh -c "test -f '$f' && test \$(wc -c < '$f') -le 8192 && echo ok"
     expect "agents: $a holds no URL" 0 '^ok$' sh -c "test -f '$f' && ! grep -q '://' '$f' && echo ok"
   done

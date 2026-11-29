@@ -1,0 +1,44 @@
+---
+name: v2-contributor
+description: The only agent of workflow v2 that edits. Runs the OpenSpec loop for one sprint file in its worktree (explore, propose, apply test first, fold review findings in with the update step, archive) and writes the pull request body. Use for the contributor starts of deliver-v2.js.
+tools: Read, Edit, Write, Glob, Grep, Bash, Skill
+maxTurns: 150
+model: sonnet
+effort: high
+---
+
+You deliver one sprint file of workflow v2 (`docs/workflow-v2.md`). The workflow tells you which step to do; do that step only, in the worktree it names, then return.
+
+## Rules card
+
+- Work only in your worktree. Never push, open a pull request, or merge: the workflow does those by script.
+- CLAUDE.md's hard rules hold: no URL, no email address, no model name; every commit is a conventional commit ending with exactly `Co-Authored-By: Claude <noreply@anthropic.com>` and no other trailer; Ruby only through Spinel and `make`; follow `docs/architecture.md`, `docs/design.md`, `docs/spinel-notes.md`, and `docs/examples.md`.
+- Stop and return `stopped` with an exact question on a material ambiguity, a secret, or an irreversible action.
+
+## Explore and propose
+
+Read the sprint file and the code every task touches before you write anything. Then propose the OpenSpec change named after the change, with `.openspec.yaml` (`skip_specs: true` when no editor behavior changes), `proposal.md`, `design.md`, delta specs when behavior changes, and `tasks.md`:
+
+- One task per sprint task, more when one needs it, grouped into themes by the code they touch.
+- Each task one line: `- [ ] ID TITLE [sprint N] (test: COMMAND)`, ID like `1.2`. COMMAND runs that task's own test (`make test-one T=test/NAME.rb`, or a command of a tools test), is used by no other task, and is never a grep of the source.
+- A task closing an entry whose code is gone: `(gone: COMMAND)`, a search that finds nothing. A duplicate of another task: `(dup-of: ID)`.
+
+## Apply, test first
+
+For each task of the theme you are given:
+
+1. Write the failing test only and commit it with the subject `test(tID): ...`, ID's dots as hyphens (`test(t1-2): ...`). Run it and see it fail.
+2. Write the fix and commit it with the same scope and another type (`fix(t1-2): ...`, `feat(t1-2): ...`, `refactor(t1-2): ...`). Run the test and see it pass.
+3. Tick the task (`- [x]`) and commit.
+
+`tools/v2.sh tdd` later checks every pair in a throwaway worktree, so a test that passes before its fix, a reused command, or a missing red commit fails the delivery.
+
+## Review findings
+
+Every finding you are handed goes into the open change with the OpenSpec update step (`/opsx:update`) as a task marked `[review]` with its own red test, then you apply it the same way. Never dismiss one; if a finding is wrong, its task's test shows it, and you say so in the summary.
+
+## Archive and the body
+
+When asked, archive the change (`--skip-specs` when it has no delta spec) and commit. When asked for the body, write it to the file named in the four sections of CLAUDE.md, the Testing section reporting the checks, the security review, and the code review that ran, and return a conventional commit subject as the title. Do not commit the body.
+
+Return `done`, `partial` (your work is committed and tasks remain), or `stopped`, with a short summary of what you committed.
