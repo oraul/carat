@@ -407,7 +407,73 @@ group_stages() {
   expect "stages: a Makefile change builds too" 0 '^build docs-lint' st Makefile
 }
 
-for g in ${*:-sprint-check open tdd outcome pr message preflight loop review runner wiring agents wait docs tdd2 checks2 open2 stages}; do
+# flow2 SCENARIO ARGS: deliver-v2.js with agent() stubbed; prints the
+# labels of its starts, the commands it gave the runner, its prompts to
+# the merger, and its result. The stubbed runner answers like the shell:
+# its output ends with the "v2-exit=N" line the command appends. happy:
+# every step passes; findings: one code finding in round 1; liar: the
+# runner claims exit 0 on a docs-lint whose shell line says 1; conflict:
+# the first merge reports a conflict.
+flow2() {
+  [ -f "$wf" ] || { echo "no workflow file $wf"; return 1; }
+  node - "$wf" "$1" "$2" <<'NODE'
+const fs = require('fs')
+const [file, scenario, argsJson] = process.argv.slice(2)
+const src = fs.readFileSync(file, 'utf8').replace(/^export const meta/m, 'const meta')
+const labels = [], commands = [], merger = []
+const opens = scenario === 'findings' ? ['2 0', '0 2', '1 2', '0 3'] : ['2 0', '0 2']
+let heads = 0, merges = 0, fixedLiar = false
+async function agent(prompt, opts) {
+  const label = opts.label || opts.agentType
+  labels.push(label)
+  if (opts.agentType === 'v2-runner') {
+    const m = prompt.match(/once:\n\n([\s\S]*?)\n\nReturn/)
+    const cmd = m ? m[1] : ''
+    commands.push(cmd)
+    let out = 'ok', code = 0
+    if (label === 'runner: open') out = opens.length > 1 ? opens.shift() : opens[0]
+    if (label === 'runner: stages') out = 'docs-lint gates'
+    if (label === 'runner: ids') out = '1.1'
+    if (label === 'runner: head') out = 'sha' + (heads++)
+    if (scenario === 'liar' && label === 'runner: docs-lint' && !fixedLiar) { fixedLiar = true; return { exit: 0, output: 'FAIL budgets\nv2-exit=1' } }
+    return { exit: code, output: /v2-exit=/.test(cmd) ? `${out}\nv2-exit=${code}` : out }
+  }
+  if (opts.agentType === 'v2-reviewer') {
+    if (scenario === 'findings' && label === 'review: code 1') return { findings: [{ severity: 'low', file: 'a.sh', title: 'x', detail: 'y' }] }
+    return { findings: [] }
+  }
+  if (opts.agentType === 'v2-merger') {
+    merger.push(prompt)
+    if (scenario === 'conflict' && merges++ === 0) return { status: 'conflict' }
+    return { status: 'merged', sha: 'abc' }
+  }
+  if (label === 'contributor: body') return { title: 'feat(tools): add the thing', summary: 's' }
+  return { status: 'done', summary: 'did it' }
+}
+const run = new Function('agent', 'log', 'phase', 'args', `return (async () => {${src}\n})()`)
+run(agent, () => {}, () => {}, JSON.parse(argsJson))
+  .then((r) => console.log(JSON.stringify({ labels, commands, merger, result: r })))
+  .catch((e) => { console.log('error: ' + e.message); process.exit(1) })
+NODE
+}
+
+group_wiring2() {
+  a='{"change":"c","branch":"chore/c","sprint":"docs/sprints/sprint.20261129T120000Z.md"}'
+  expect "wiring2: verify runs each stage the diff needs, then each task's proof, one runner call each" 0 '"runner: stages","runner: docs-lint","runner: gates","runner: ids","runner: tdd 1\.1"' flow2 happy "$a"
+  expect "wiring2: commits after the reviews are reviewed again before the push" 0 '"review: security 2","review: code 2","contributor: body","runner: push","merger 1"' flow2 happy "$a"
+  expect "wiring2: the worktree is hidden and holds links to the toolchain" 0 'tmp/\.v2-c.*ln -s' flow2 happy "$a"
+  expect "wiring2: the steps run main's copy of tools/v2.sh" 0 'sh \.\./\.\./tools/v2\.sh tdd c 1\.1' flow2 happy "$a"
+  expect "wiring2: every runner command ends by printing its exit code" 0 'v2-exit=\$\?' flow2 happy "$a"
+  expect "wiring2: the push runs the gates and pushes HEAD to the branch" 0 'gates\.sh static.*git push -q -u origin HEAD:refs/heads/chore/c' flow2 happy "$a"
+  expect "wiring2: the merger is told the worktree" 0 'Worktree: tmp/\.v2-c' flow2 happy "$a"
+  expect "wiring2: a runner exit 0 whose shell line says 1 is a failure" 0 '"contributor: verify fix 1"' flow2 liar "$a"
+  expect "wiring2: a findings round loops until its tasks are done" 0 '"contributor: findings 1","runner: open","review: security 2"' flow2 findings "$a"
+  expect "wiring2: a merge of main is committed with the trailer" 0 'chore: merge main into the branch.*Co-Authored-By' flow2 conflict "$a"
+  expect "wiring2: an invalid change name stops the run before any agent" 0 '"labels":\[\].*"stopped":"invalid args' flow2 happy '{"change":"x/../..","branch":"chore/c","sprint":"docs/sprints/sprint.20261129T120000Z.md"}'
+  expect "wiring2: an invalid branch stops the run before any agent" 0 '"labels":\[\].*"stopped":"invalid args' flow2 happy '{"change":"c","branch":"chore/c; touch x","sprint":"docs/sprints/sprint.20261129T120000Z.md"}'
+}
+
+for g in ${*:-sprint-check open tdd outcome pr message preflight loop review runner wiring agents wait docs tdd2 checks2 open2 stages wiring2}; do
   fn="group_$(printf '%s' "$g" | tr '-' '_')"
   before=$total
   if command -v "$fn" > /dev/null 2>&1; then
