@@ -15,7 +15,7 @@ Each task names the module it touches and the test that proves it; each test is 
 ## 2. .claude/workflows/deliver-v2.js
 
 - [x] 2.1 `nextLoop`, `nextReview`, and `runnerResult` decide another contributor start while tasks are open (a stop on a start that closed none and at the ceiling), another review round while either review has a finding (a stop after the fifth), and a runner answer's exit code (a contradiction when an exit 0 reports a failure) (test: sh tools/v2_test.sh loop review runner)
-- [ ] 2.2 the workflow runs the steps in order with the agents stubbed: preflight, the OpenSpec loop, both reviews, the archive, verify, the outcome, the body, the push, the merge; it loops on review findings and stops on a start that closed no task (test: sh tools/v2_test.sh wiring)
+- [x] 2.2 the workflow runs the steps in order with the agents stubbed: preflight, the OpenSpec loop, both reviews, the archive, verify, the outcome, the body, the push, the merge; it loops on review findings and stops on a start that closed no task (test: sh tools/v2_test.sh wiring); written after deliver-v2.js landed with 2.1, so this test was never red, which `tdd` would refuse
 
 ## 3. The v2 agents
 

@@ -233,7 +233,53 @@ group_runner() {
   expect "runner: a missing result is not ok" 0 '"ok":false' runner "null"
 }
 
-for g in ${*:-sprint-check open tdd outcome pr message preflight loop review runner}; do
+# flow SCENARIO ARGS: runs deliver-v2.js with agent() stubbed and prints
+# the labels of its agent starts, then its result, as JSON. SCENARIO
+# picks the stubbed answers: happy (every step passes), findings (one
+# code finding in review round 1, clean in round 2), stuck (a start
+# closes no task).
+flow() {
+  [ -f "$wf" ] || { echo "no workflow file $wf"; return 1; }
+  node - "$wf" "$1" "$2" <<'NODE'
+const fs = require('fs')
+const [file, scenario, argsJson] = process.argv.slice(2)
+const src = fs.readFileSync(file, 'utf8').replace(/^export const meta/m, 'const meta')
+const labels = []
+let opens = scenario === 'stuck' ? [3, 3] : [2, 0, 0, 0]
+let reviews = 0
+async function agent(prompt, opts) {
+  const label = opts.label || opts.agentType
+  labels.push(label)
+  if (opts.agentType === 'v2-runner') {
+    if (label === 'runner: open') return { exit: 0, output: String(opens.length > 1 ? opens.shift() : opens[0]) }
+    return { exit: 0, output: 'ok' }
+  }
+  if (opts.agentType === 'v2-reviewer') {
+    if (scenario === 'findings' && label === 'review: code 1') return { findings: [{ severity: 'low', file: 'a.sh', title: 'x', detail: 'y' }] }
+    return { findings: [] }
+  }
+  if (opts.agentType === 'v2-merger') return { status: 'merged', sha: 'abc' }
+  if (label === 'contributor: body') return { title: 'feat(tools): add the thing', summary: 's' }
+  return { status: 'done', summary: 'did it' }
+}
+const run = new Function('agent', 'log', 'phase', 'args', `return (async () => {${src}\n})()`)
+run(agent, () => {}, () => {}, JSON.parse(argsJson))
+  .then((r) => console.log(JSON.stringify({ labels, result: r })))
+  .catch((e) => { console.log('error: ' + e.message); process.exit(1) })
+NODE
+}
+
+group_wiring() {
+  a='{"change":"c","branch":"chore/c","sprint":"docs/sprints/sprint.20261129T120000Z.md"}'
+  expect "wiring: the steps run in order on a sprint delivery" 0 '"labels":\["runner: worktree","runner: preflight","contributor: propose","runner: open","contributor: apply 1","runner: open","review: security 1","review: code 1","contributor: archive","runner: verify 1","runner: outcome","contributor: body","runner: push","merger 1"\]' flow happy "$a"
+  expect "wiring: a delivery that merges reports it" 0 '"merged: abc"' flow happy "$a"
+  expect "wiring: a review finding loops back to the contributor and the reviews run again" 0 '"review: code 1","contributor: findings 1","runner: open","review: security 2","review: code 2","contributor: archive"' flow findings "$a"
+  expect "wiring: a start that closes no task stops the run" 0 '"stopped":"a start closed no task \(3 open\)' flow stuck "$a"
+  expect "wiring: missing args stop the run before any agent" 0 '"labels":\[\],.*"stopped":"args need change, branch, and sprint or plan"' flow happy '{"change":"c"}'
+  expect "wiring: a plan run starts the planner, not the contributor loop" 0 '"runner: preflight","planner","review: security 1"' flow happy '{"change":"p","branch":"chore/p","plan":"plan the run_state backlog"}'
+}
+
+for g in ${*:-sprint-check open tdd outcome pr message preflight loop review runner wiring}; do
   fn="group_$(printf '%s' "$g" | tr '-' '_')"
   before=$total
   if command -v "$fn" > /dev/null 2>&1; then
