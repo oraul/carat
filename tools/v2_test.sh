@@ -468,12 +468,27 @@ group_guard() {
   expect "guard: an unknown profile is refused" 2 'profile' guard nobody 'ls'
   for p in v2-reviewer:reviewer v2-runner:runner v2-merger:merger v2-contributor:contributor v2-planner:contributor; do
     a=${p%%:*}
-    expect "guard: $a's hook runs main's v2 guard with the ${p#*:} profile" 0 "v2_guard ${p#*:} || exit 2\$" hookline "$a"
+    expect "guard: $a's hook runs main's v2 guard with the ${p#*:} profile" 0 "v2_guard ${p#*:} [|][|] exit 2\$" hookline "$a"
     expect "guard: $a's hook fetches main as the v1 agents' hook does" 0 '^same$' sh -c "a=\$(printf '%s' \"\$1\" | sed 's/show FETCH_HEAD:tools.*//'); b=\$(printf '%s' \"\$2\" | sed 's/show FETCH_HEAD:tools.*//'); test -n \"\$a\" && test \"\$a\" = \"\$b\" && echo same" _ "$(hookline "$a")" "$(hookline checker)"
   done
 }
 
-for g in ${*:-sprint-check open tdd outcome pr message preflight loop review runner wiring agents wait docs tdd2 checks2 open2 stages wiring2 guard}; do
+# has FILE TEXT: prints ok when FILE holds TEXT.
+has() { test -f "$1" && grep -q -F -e "$2" "$1" && echo ok; }
+
+group_docs2() {
+  doc="$root/docs/workflow-v2.md"
+  design="$root/openspec/changes/workflow-v2/design.md"
+  expect "docs2: CLAUDE.md keeps the planner never splitting or reordering against the user's decisions" 0 '^ok$' has "$root/CLAUDE.md" "follows a brief's USER DECISIONS after security-first and T0, never splitting or reordering against them, then"
+  expect "docs2: the design gives the workflow's args" 0 '^ok$' has "$design" '{ change, branch, sprint }'
+  expect "docs2: the design claims no rerun the workflow does not make" 1 '^$' grep -F 'one rerun of that check' "$design"
+  expect "docs2: the contributor may stop on a finding that weakens a gate" 0 '^ok$' has "$root/.claude/agents/v2-contributor.md" 'weakens a gate'
+  for t in 'tmp/.v2-' 'v2.sh stages' 'v2-exit=' 'v2_guard.sh' 'make check-stage S='; do
+    expect "docs2: workflow-v2.md describes $t" 0 '^ok$' has "$doc" "$t"
+  done
+}
+
+for g in ${*:-sprint-check open tdd outcome pr message preflight loop review runner wiring agents wait docs tdd2 checks2 open2 stages wiring2 guard docs2}; do
   fn="group_$(printf '%s' "$g" | tr '-' '_')"
   before=$total
   if command -v "$fn" > /dev/null 2>&1; then
