@@ -9,18 +9,21 @@
 #       a "# Sprint TIMESTAMP" title, a "Decisions:" line, and "## Task N:
 #       TITLE" sections each with Source, Heading, Where, Accepted when,
 #       and Entry lines; prints "sprint: ok, N tasks"
-#   sh tools/v2.sh open TASKS   prints the numbers of open and done
-#       tasks of a tasks.md, "OPEN DONE": lines starting "- [ ] " and
+#   sh tools/v2.sh open TASKS|CHANGE   prints the numbers of open and done
+#       tasks of a tasks.md, or of the change's (open or archived),
+#       "OPEN DONE": lines starting "- [ ] " and
 #       "- [x] " (an indented line is no task)
 #   sh tools/v2.sh tdd CHANGE [ID]   confirms each task, or task ID, of the change's
 #       tasks.md, "- [x] ID TITLE (test: COMMAND)": the commit whose
 #       subject is "test(tID): ..." (ID with its dots as hyphens) comes
 #       before the fix commit of the same scope, and COMMAND, run in a
 #       throwaway worktree, fails at the red commit and passes at the
-#       fix; "(dup-of: ID)" stands on that task, "(gone: COMMAND)" on a
+#       fix, with PREFIX, SPINEL_SRC, and SPINEL_CACHE_DIR at the current
+#       worktree's toolchain; "(dup-of: ID)" stands on that task, "(gone: COMMAND)" on a
 #       search that exits 1 at HEAD. Refuses an open task, a command
 #       another task names (after dropping "./"), a grep anywhere in a
-#       command, and a duplicate of another sprint task; the fix is the
+#       command, a duplicate of another sprint task, and an ID with no
+#       task line it can read; the fix is the
 #       last commit of the scope. Test commands run with stdin closed. Prints
 #       "confirmed ID" or "refused ID: why" per task, writes the
 #       confirmed ids to $V2_STATE/confirmed (default build/v2/CHANGE),
@@ -32,7 +35,7 @@
 #       (why)", and appends each deferred task's whole section, with a
 #       "- From: SPRINT" line, to docs/sprints/deferred.md, so nothing
 #       planning moved out of the backlog is lost
-#   sh tools/v2.sh pr CHANGE TITLE   gates TITLE (a conventional commit
+#   sh tools/v2.sh pr CHANGE [TITLE]   gates TITLE (else $V2_STATE/title) (a conventional commit
 #       subject of at most 72 characters, scanned for forbidden text)
 #       and $V2_STATE/body.md (tools/gates.sh pr-body), then writes the
 #       title, a blank line, and the body to pr.md in the change's one
@@ -51,7 +54,7 @@
 #   sh tools/v2.sh stages   prints the check steps the diff from BASE
 #       needs, in order: when it touches carat code (carat/, bin/, test/,
 #       bench/, config/, carat.rb, the Makefile, tools/spinel/,
-#       tools/metrics.sh) "build" then every fast stage; otherwise only
+#       tools/metrics.sh) "build" then every fast stage, tools-test included; otherwise only
 #       docs-lint and gates, with tools-test when tools/ or .claude/
 #       changed. "build" is make build; each other is make check-stage
 #   sh tools/v2.sh wait SECONDS   sleeps 1 to 540 seconds in the
@@ -85,6 +88,7 @@ sprint_check() {
 
 open_count() {
   file=${1:-}
+  case "$file" in */*|*.md) ;; ?*) file=$(tasks_file "$file") || refuse "no tasks.md for change $1" ;; esac
   [ -n "$file" ] && [ -f "$file" ] || refuse "no tasks file ${file:-given}"
   echo "$(grep -c -E '^- \[ \] ' "$file") $(grep -c -E '^- \[x\] ' "$file")"
 }
@@ -109,7 +113,8 @@ tasks_file() {
 runs_at() {
   dir=$(mktemp -d "${TMPDIR:-/tmp}/v2tdd.XXXXXX") || return 2
   git worktree add -q --detach "$dir/wt" "$1" > /dev/null 2>&1 || { rmdir "$dir"; echo "refused: no worktree at $1" >&2; return 2; }
-  (cd "$dir/wt" && sh -c "$2") < /dev/null > /dev/null 2>&1
+  top=$(pwd -P)
+  (cd "$dir/wt" && PREFIX="$top/tmp/.toolchain" SPINEL_SRC="$top/tmp/.spinel" SPINEL_CACHE_DIR="$top/build/spinel-cache" sh -c "$2") < /dev/null > /dev/null 2>&1
   status=$?
   git worktree remove --force "$dir/wt" > /dev/null 2>&1
   rm -rf "$dir"
@@ -149,6 +154,10 @@ tdd() {
     [ "$(field "$l" 3)" = test ] && printf '%s\t%s\n' "$(field "$l" 2)" "$(normal "$(field "$l" 4)")"
   done)
   confirm() { echo "confirmed $1${2:+ ($2)}"; grep -q -x -F "$1" "$state/confirmed" || echo "$1" >> "$state/confirmed"; }
+  if [ -n "$only" ] && ! printf '%s\n' "$all" | while IFS= read -r l; do [ "$(field "$l" 2)" = "$only" ] && [ "$(field "$l" 1)" != "$l" ] && exit 0; done; then
+    echo "refused $only: no task line with a proof"
+    return 1
+  fi
   while IFS= read -r line <&3; do
     [ -n "$line" ] || continue
     mark=$(field "$line" 1)
@@ -270,9 +279,13 @@ TITLE_RE='^(feat|fix|chore|docs|refactor|test|perf|style|build|ci|revert)(\([a-z
 pr() {
   change=${1:-}
   title=${2:-}
-  [ -n "$change" ] && [ -n "$title" ] || usage
-  dir=$(archive_dir "$change") || refuse "no single archived change for $change"
+  [ -n "$change" ] || usage
   state=${V2_STATE:-build/v2/$change}
+  if [ -z "$title" ]; then
+    [ -f "$state/title" ] || refuse "no title given and none at $state/title"
+    title=$(cat "$state/title")
+  fi
+  dir=$(archive_dir "$change") || refuse "no single archived change for $change"
   body="$state/body.md"
   [ -f "$body" ] || refuse "no pull request body at $body"
   cr=$(printf '\r')
@@ -352,7 +365,7 @@ case "$cmd" in
   stages)
     paths=$(git diff --name-only "${BASE:-origin/main}...HEAD") || refuse "no diff from ${BASE:-origin/main}"
     if printf '%s\n' "$paths" | grep -q -E '^(carat/|bin/|test/|bench/|config/|tools/spinel/)|^(carat\.rb|Makefile|tools/metrics\.sh)$'; then
-      echo "build docs-lint dev-build test-build test-run diagnose bench-budget metrics gates"
+      echo "build docs-lint dev-build test-build test-run diagnose bench-budget metrics tools-test gates"
     elif printf '%s\n' "$paths" | grep -q -E '^(tools|\.claude)/'; then
       echo "docs-lint gates tools-test"
     else

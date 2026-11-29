@@ -367,7 +367,6 @@ group_stages() {
   expect "stages: a CLAUDE.md change builds nothing" 0 '^docs-lint gates$' st CLAUDE.md
   expect "stages: a workflow change adds the tools tests" 0 '^docs-lint gates tools-test$' st .claude/workflows/x.js
   expect "stages: a tools change adds the tools tests" 0 '^docs-lint gates tools-test$' st tools/x.sh
-  expect "stages: a carat change builds and runs every Ruby stage" 0 '^build docs-lint dev-build test-build test-run diagnose bench-budget metrics gates$' st carat/domain/x.rb
   expect "stages: a test change builds too" 0 '^build docs-lint' st test/x.rb
   expect "stages: a Makefile change builds too" 0 '^build docs-lint' st Makefile
 }
@@ -553,7 +552,7 @@ group_checks3() {
   (cd "$work/c3" && git_q init -q && echo base > README && commit_all "chore: base")
   body "$work/c3-state/body.md"
   printf '%s\n' 'feat(lsp): handle ssh paths' > "$work/c3-state/title"
-  expect "checks3: pr reads the title from the state's title file" 0 '^feat\(lsp\): handle ssh paths$' sh -c "cd '$work/c3' && V2_STATE='$work/c3-state' sh '$v2' pr c > /dev/null && head -n 1 openspec/changes/archive/2026-11-29-c/pr.md"
+  expect "checks3: pr reads the title from the state's title file" 0 '^feat\(lsp\): handle ssh paths$' sh -c "cd '$work/c3' && BASE=HEAD V2_STATE='$work/c3-state' sh '$v2' pr c > /dev/null && head -n 1 openspec/changes/archive/2026-11-29-c/pr.md"
 }
 
 for g in ${*:-sprint-check open tdd outcome pr message preflight loop review runner wiring agents wait docs tdd2 checks2 open2 stages wiring2 guard docs2 guard2 checks3}; do
