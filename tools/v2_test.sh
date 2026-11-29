@@ -488,7 +488,50 @@ group_docs2() {
   done
 }
 
-for g in ${*:-sprint-check open tdd outcome pr message preflight loop review runner wiring agents wait docs tdd2 checks2 open2 stages wiring2 guard docs2}; do
+# merge_project DIR: a project whose worktree tmp/.v2-c holds an
+# archived pr.md at its head; prints nothing.
+merge_project() {
+  git_q init -q "$1" && git_q -C "$1" commit -q --allow-empty -m init &&
+    git_q -C "$1" worktree add -q -b chore/c "$1/tmp/.v2-c" &&
+    mkdir -p "$1/tmp/.v2-c/openspec/changes/archive/2026-11-29-c" &&
+    printf 'feat: x\n\n## Summary\n\nDoes x.\n' > "$1/tmp/.v2-c/openspec/changes/archive/2026-11-29-c/pr.md" &&
+    git_q -C "$1/tmp/.v2-c" add -A && git_q -C "$1/tmp/.v2-c" commit -q -m pr
+}
+# mergecall DIR METHOD SHA MESSAGE: v2_guard.sh's merger profile on a
+# merge tool call, MESSAGE already JSON-escaped.
+mergecall() {
+  [ -f "$here/v2_guard.sh" ] || { echo "no tools/v2_guard.sh"; return 9; }
+  printf '{"tool_name":"mcp__github__merge_pull_request","tool_input":{"owner":"o","repo":"r","pullNumber":1,"merge_method":"%s","expectedHeadSha":"%s","commit_title":"feat: x (#1)","commit_message":"%s"}}' "$2" "$3" "$4" |
+    env CLAUDE_PROJECT_DIR="$1" sh "$here/v2_guard.sh" merger
+}
+# matcher AGENT N: the agent's Nth hook matcher.
+matcher() { sed -n 's/^ *- matcher: "\(.*\)"$/\1/p' "$root/.claude/agents/$1.md" | sed -n "$2p"; }
+
+group_guard2() {
+  expect "guard2: the runner refuses a push behind a git option" 2 'git push' guard runner 'git -c a=b push origin HEAD:refs/heads/main'
+  expect "guard2: the runner refuses a push behind a long git option" 2 'git push' guard runner 'git --git-dir=.git push origin x'
+  expect "guard2: the runner refuses the workflow's push with a second refspec" 2 'git push' guard runner '{ cd tmp/.v2-c && git push -q -u origin HEAD:refs/heads/chore/c HEAD:refs/heads/main; }; echo \"v2-exit=$?\"'
+  expect "guard2: v2_guard.sh has no reviewer profile, v1's read guard has" 2 'no such profile' guard reviewer 'ls'
+  expect "guard2: v2_guard.sh has no contributor profile, v1's guard has" 2 'no such profile' guard contributor 'ls'
+  expect "guard2: the reviewer's hook runs v1's read guard" 0 'show FETCH_HEAD:tools/agent_guard\.sh.*agent_guard read [|][|] exit 2$' hookline v2-reviewer
+  for a in v2-contributor v2-planner; do
+    expect "guard2: $a's hook is the v1 contributor's" 0 '^same$' sh -c 'test -n "$1" && test "$1" = "$2" && test "$3" = "$4" && echo same' _ "$(hookline "$a")" "$(hookline contributor)" "$(matcher "$a" 1)" "$(matcher contributor 1)"
+  done
+  expect "guard2: the merger's merge call goes through v2_guard.sh" 0 '^mcp__github__merge_pull_request$' matcher v2-merger 2
+  p="$work/merge-project"
+  merge_project "$p"
+  sha=$(git -C "$p/tmp/.v2-c" rev-parse HEAD 2>/dev/null)
+  msg='## Summary\n\nDoes x.\n\nCo-Authored-By: Claude <noreply@anthropic.com>'
+  expect "guard2: the merger squash-merges its head with the archived pr.md's message" 0 '^$' mergecall "$p" squash "$sha" "$msg"
+  expect "guard2: the merger cannot merge but by squash" 2 'squash' mergecall "$p" merge "$sha" "$msg"
+  expect "guard2: the merger cannot merge without the head it checked" 2 'expectedHeadSha' mergecall "$p" squash "" "$msg"
+  expect "guard2: the merger cannot merge a head no v2 worktree holds" 2 'worktree' mergecall "$p" squash 0123456789012345678901234567890123456789 "$msg"
+  expect "guard2: the merger cannot edit the message" 2 'message' mergecall "$p" squash "$sha" "## Summary\n\nDoes x and more.\n\nCo-Authored-By: Claude <noreply@anthropic.com>"
+  expect "guard2: the merger waits with a timeout past the longest wait" 0 '^ok$' has "$root/.claude/agents/v2-merger.md" 'Bash timeout of 600000 milliseconds'
+  expect "guard2: the reviewer is not told to run checks" 1 '^$' grep -F 'read-only check' "$root/.claude/agents/v2-reviewer.md"
+}
+
+for g in ${*:-sprint-check open tdd outcome pr message preflight loop review runner wiring agents wait docs tdd2 checks2 open2 stages wiring2 guard docs2 guard2}; do
   fn="group_$(printf '%s' "$g" | tr '-' '_')"
   before=$total
   if command -v "$fn" > /dev/null 2>&1; then

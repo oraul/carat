@@ -41,4 +41,7 @@ Notes on this change's own proofs: 2.2's and 4.2's tests passed at their red com
 
 ## 6. Reviews and archive
 
+- [ ] 6.2 the reviewer, contributor, and planner hooks run v1's agent_guard.sh (read, and contributor with the file tools); v2_guard.sh keeps the runner and the merger, sees a push behind any git option, anchors the runner's push, and checks the merger's merge call (squash, its head, the archived pr.md's message); the merger waits with a 600000 ms timeout; the reviewer is told it only reads (test: sh tools/v2_test.sh guard2)
+- [ ] 6.3 tdd runs test commands with the worktree's toolchain and refuses an id it did not check; stages runs tools-test with carat code; open takes a change name, open or archived; pr reads the title from $V2_STATE/title (test: sh tools/v2_test.sh checks3)
+- [ ] 6.4 the workflow runs main's tools from a copy fetched at Prepare, counts tasks by change name, verifies again after a late review's fixes, needs a clean tree before pr and stages only pr.md, gates pr.md again before a later push, and passes the title as a file (test: sh tools/v2_test.sh wiring3)
 - [ ] 6.1 Security review and code review of the diff again after round 1, every finding a task here with its red test, until both are clean (test: sh tools/v2_test.sh)
