@@ -19,7 +19,8 @@
 #   merger   only sh .git/v2/NAME/tools/v2.sh wait SECONDS (main's copy
 #            the workflow made); cd tmp/.v2-NAME && sh
 #            ../../.git/v2/NAME/tools/v2.sh message NAME; git remote get-url origin;
-#            git -C tmp/.v2-NAME rev-parse HEAD
+#            git -C tmp/.v2-NAME rev-parse HEAD; and git log, status,
+#            rev-parse, or show with plain words and no writing option
 # The merger's merge tool call: a squash merge whose expectedHeadSha is the
 # head of a worktree tmp/.v2-NAME of the project, with commit_message
 # exactly the body of that worktree's archived pr.md (after its title and
@@ -66,6 +67,11 @@ cmd=$(printf '%s' "$cmd_raw" | sed -e 's/\\"/"/g' -e 's/\\\\/\\/g')
 
 if [ "$profile" = merger ]; then
   printf '%s\n' "$cmd" | grep -q -x -E "sh \.git/v2/$NAME/tools/v2\.sh wait [0-9]+|cd tmp/\.v2-$NAME && sh \.\./\.\./\.git/v2/$NAME/tools/v2\.sh message $NAME|git remote get-url origin|git -C tmp/\.v2-$NAME rev-parse HEAD" && exit 0
+  # a plain read: log, status, rev-parse, or show, words of safe characters
+  # only, no option that writes or runs a program
+  if printf '%s\n' "$cmd" | grep -q -x -E "git( -C tmp/\.v2-$NAME)? (log|status|rev-parse|show)( [A-Za-z0-9.:/=_^~-]+)*"; then
+    case " $cmd" in *" --output"*|*" -O"*|*" --ext-diff"*|*" --textconv"*|*" --open-files-in-pager"*|*" -o"*) ;; *) exit 0 ;; esac
+  fi
   refuse "$cmd is not a command of this profile"
 fi
 

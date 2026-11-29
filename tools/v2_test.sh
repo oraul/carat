@@ -517,6 +517,9 @@ group_guard2() {
   expect "guard2: the merger cannot merge without the head it checked" 2 'expectedHeadSha' mergecall "$p" squash "" "$msg"
   expect "guard2: the merger cannot merge a head no v2 worktree holds" 2 'worktree' mergecall "$p" squash 0123456789012345678901234567890123456789 "$msg"
   expect "guard2: the merger cannot edit the message" 2 'message' mergecall "$p" squash "$sha" "## Summary\n\nDoes x and more.\n\nCo-Authored-By: Claude <noreply@anthropic.com>"
+  expect "guard2: the merger reads the log" 0 '^$' guard merger 'git log --oneline -1'
+  expect "guard2: the merger cannot write a diff to a file" 2 'not a command' guard merger 'git show --output=x HEAD'
+  expect "guard2: the merger cannot chain a command after a read" 2 'not a command' guard merger 'git log -1 && touch x'
   expect "guard2: the merger waits with a timeout past the longest wait" 0 '^ok$' has "$root/.claude/agents/v2-merger.md" 'Bash timeout of 600000 milliseconds'
   expect "guard2: the reviewer is not told to run checks" 1 '^$' grep -F 'read-only check' "$root/.claude/agents/v2-reviewer.md"
 }
