@@ -34,6 +34,10 @@
 #       and $V2_STATE/body.md (tools/gates.sh pr-body), then writes the
 #       title, a blank line, and the body to pr.md in the change's one
 #       archive directory, which the pull request Action opens from
+#   sh tools/v2.sh message CHANGE   prints the squash message: the body
+#       of the archived pr.md (after its title and blank line), its
+#       trailing blank lines dropped, a blank line, and exactly the
+#       co-author trailer
 set -u
 
 refuse() { echo "refused: $*"; exit 1; }
@@ -234,6 +238,16 @@ pr() {
   echo "pr: wrote $dir/pr.md"
 }
 
+TRAILER='Co-Authored-By: Claude <noreply@anthropic.com>'
+
+message() {
+  change=${1:-}
+  [ -n "$change" ] || usage
+  dir=$(archive_dir "$change") && [ -f "$dir/pr.md" ] || refuse "no pr.md for $change"
+  tail -n +3 "$dir/pr.md" | sed -e :a -e '/^\n*$/{$d;N;ba' -e '}'
+  printf '\n%s\n' "$TRAILER"
+}
+
 cmd=${1:-}
 [ $# -gt 0 ] && shift
 case "$cmd" in
@@ -242,5 +256,6 @@ case "$cmd" in
   tdd) tdd "$@" ;;
   outcome) outcome "$@" ;;
   pr) pr "$@" ;;
+  message) message "$@" ;;
   *) usage ;;
 esac

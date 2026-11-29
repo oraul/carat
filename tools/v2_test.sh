@@ -165,7 +165,8 @@ group_pr() {
 
 group_message() {
   mkdir -p "$work/msg/openspec/changes/archive/2026-11-29-c"
-  { printf 'feat(tools): add the thing\n\n'; body /dev/stdout; printf '\n\n'; } > "$work/msg/openspec/changes/archive/2026-11-29-c/pr.md"
+  body "$work/msg-body.md"
+  { printf 'feat(tools): add the thing\n\n'; cat "$work/msg-body.md"; printf '\n\n'; } > "$work/msg/openspec/changes/archive/2026-11-29-c/pr.md"
   run_msg() { (cd "$work/msg" && sh "$v2" message c); }
   expect "message: the squash body starts with the body, not the title" 0 '^## Summary$' sh -c "cd '$work/msg' && sh '$v2' message c | head -n 1"
   expect "message: the last line is exactly the co-author trailer" 0 '^Co-Authored-By: Claude <noreply@anthropic\.com>$' sh -c "cd '$work/msg' && sh '$v2' message c | tail -n 1"

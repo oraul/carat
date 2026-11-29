@@ -9,7 +9,7 @@ Each task names the module it touches and the test that proves it; each test is 
 - [x] 1.3 `tdd CHANGE` confirms each task's red commit fails and its green commit passes, and refuses a missing red commit, a repeated command, and a grep-only command (test: sh tools/v2_test.sh tdd)
 - [x] 1.4 `outcome CHANGE SPRINT` reports each sprint task done when all its tasks are confirmed, and appends each one not done, with its whole entry, to docs/sprints/deferred.md (test: sh tools/v2_test.sh outcome)
 - [x] 1.5 `pr CHANGE TITLE` writes pr.md (title, blank line, body in the four sections) into the archived change and refuses a title that is not a conventional commit subject (test: sh tools/v2_test.sh pr)
-- [ ] 1.6 `message CHANGE` prints the squash body ending with exactly the co-author trailer (test: sh tools/v2_test.sh message)
+- [x] 1.6 `message CHANGE` prints the squash body ending with exactly the co-author trailer (test: sh tools/v2_test.sh message)
 - [ ] 1.7 `preflight STEP` refuses a dirty worktree, a shallow clone, and a missing sprint file, and names what it found (test: sh tools/v2_test.sh preflight)
 
 ## 2. .claude/workflows/deliver-v2.js
