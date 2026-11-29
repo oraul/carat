@@ -142,7 +142,28 @@ group_outcome() {
   expect "outcome: refuses a missing sprint file" 1 'refused: no sprint file' sh -c "cd '$work/oc' && sh '$v2' outcome c docs/sprints/none.md"
 }
 
-for g in ${*:-sprint-check open tdd outcome}; do
+# body FILE: a pull request body the gates accept.
+body() {
+  printf '%s\n' '## Summary' '' 'Adds a thing so users can do it. It was missing.' '' '---' '' '## Changes' '' '- Add the thing' '' '---' '' '## Testing' '' '- Run the tests, all pass' '- Run the security review of the committed diff, no findings' '' '---' '' '## Notes' '' 'None' > "$1"
+}
+
+group_pr() {
+  mkdir -p "$work/pr/openspec/changes/archive/2026-11-29-c" "$work/pr-state"
+  (cd "$work/pr" && git_q init -q)
+  body "$work/pr-state/body.md"
+  run_pr() { (cd "$work/pr" && V2_STATE="$work/pr-state" sh "$v2" pr c "$1"); }
+  expect "pr: writes the title, a blank line, and the body to the archived change's pr.md" 0 '^pr: wrote openspec/changes/archive/2026-11-29-c/pr\.md$' run_pr "feat(tools): add the thing"
+  expect "pr: pr.md starts with the title then a blank line" 0 '^feat\(tools\): add the thing$' sed -n 1p "$work/pr/openspec/changes/archive/2026-11-29-c/pr.md"
+  expect "pr: pr.md holds the body after the blank line" 0 '^## Summary$' sed -n 3p "$work/pr/openspec/changes/archive/2026-11-29-c/pr.md"
+  expect "pr: refuses a title that is not a conventional commit subject" 1 'refused: the title is not a conventional commit subject' run_pr "Add the thing"
+  expect "pr: refuses a title over 72 characters" 1 'refused: the title is not a conventional commit subject' run_pr "feat(tools): add a thing whose description runs far beyond the seventy two characters"
+  printf 'no sections\n' > "$work/pr-state/body.md"
+  expect "pr: refuses a body the gates refuse, with their reasons" 1 'FAIL pr-body' run_pr "feat(tools): add the thing"
+  body "$work/pr-state/body.md"
+  expect "pr: refuses a change with no archive" 1 'refused: no single archived change for nochange' sh -c "cd '$work/pr' && V2_STATE='$work/pr-state' sh '$v2' pr nochange 'feat: x'"
+}
+
+for g in ${*:-sprint-check open tdd outcome pr}; do
   fn="group_$(printf '%s' "$g" | tr '-' '_')"
   before=$total
   if command -v "$fn" > /dev/null 2>&1; then
