@@ -21,7 +21,9 @@
 #            ../../.git/v2/NAME/tools/v2.sh message NAME; git remote get-url origin;
 #            git -C tmp/.v2-NAME rev-parse HEAD; and git log, status,
 #            rev-parse, or show with plain words and no writing option
-# The merger's merge tool call: a squash merge whose expectedHeadSha is the
+# The merger's merge tool call: a squash merge in origin's repository (the
+# owner and the name, its address's last two path segments) whose
+# expectedHeadSha is the
 # head of a worktree tmp/.v2-NAME that git lists for the project, with
 # commit_message exactly the body of the archived pr.md in that commit,
 # never the working tree's copy (after its title and
@@ -45,6 +47,10 @@ case "$input" in
   *'"tool_name":"mcp__github__merge_pull_request"'*|*'"tool_name": "mcp__github__merge_pull_request"'*)
     [ "$profile" = merger ] || refuse "the merge tool"
     [ "$(raw merge_method)" = squash ] || refuse "a merge other than a squash"
+    origin=$(git -C "${CLAUDE_PROJECT_DIR:-.}" remote get-url origin 2>/dev/null)
+    origin=${origin%.git}
+    [ -n "$origin" ] && [ "$(raw owner)/$(raw repo)" = "$(printf '%s' "$origin" | awk -F/ '{ print $(NF - 1) "/" $NF }')" ] ||
+      refuse "a merge in a repository other than origin's"
     sha=$(raw expectedHeadSha)
     printf '%s\n' "$sha" | grep -q -x -E '[0-9a-f]{40}' || refuse "a merge without the head it checked (expectedHeadSha, 40 digits)"
     project=${CLAUDE_PROJECT_DIR:-.}

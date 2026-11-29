@@ -364,7 +364,6 @@ group_stages() {
     return $status
   }
   expect "stages: a docs-only change runs the docs lint and the gates" 0 '^docs-lint gates$' st docs/notes.md
-  expect "stages: a CLAUDE.md change builds nothing" 0 '^docs-lint gates$' st CLAUDE.md
   expect "stages: a workflow change adds the tools tests" 0 '^docs-lint gates tools-test$' st .claude/workflows/x.js
   expect "stages: a tools change adds the tools tests" 0 '^docs-lint gates tools-test$' st tools/x.sh
   expect "stages: a test change builds too" 0 '^build docs-lint' st test/x.rb
@@ -471,12 +470,20 @@ group_guard() {
   done
 }
 
+# designmd ROOT: this change's design.md under ROOT, open or archived.
+designmd() {
+  for f in "$1"/openspec/changes/workflow-v2/design.md "$1"/openspec/changes/archive/[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]-workflow-v2/design.md; do
+    [ -f "$f" ] && { echo "$f"; return 0; }
+  done
+  echo "$1/openspec/changes/workflow-v2/design.md"
+}
+
 # has FILE TEXT: prints ok when FILE holds TEXT.
 has() { test -f "$1" && grep -q -F -e "$2" "$1" && echo ok; }
 
 group_docs2() {
   doc="$root/docs/workflow-v2.md"
-  design="$root/openspec/changes/workflow-v2/design.md"
+  design=$(designmd "$root")
   expect "docs2: CLAUDE.md keeps the planner never splitting or reordering against the user's decisions" 0 '^ok$' has "$root/CLAUDE.md" "follows a brief's USER DECISIONS after security-first and T0, never splitting or reordering against them, then"
   expect "docs2: the design gives the workflow's args" 0 '^ok$' has "$design" '{ change, branch, sprint }'
   expect "docs2: the design claims no rerun the workflow does not make" 1 '^$' grep -F 'one rerun of that check' "$design"
@@ -604,7 +611,7 @@ group_docs3() {
   expect "docs3: the contributor leaves the title in the title file" 0 '^ok$' has "$ag/v2-contributor.md" 'build/v2/CHANGE/title'
   expect "docs3: a late finding goes to the change's tasks.md, archived or not" 0 '^ok$' has "$ag/v2-contributor.md" 'archived or not'
   expect "docs3: no v2 agent names a checkout path" 1 '^$' grep -l -F '/home/user' "$ag/v2-planner.md" "$ag/v2-contributor.md" "$ag/v2-reviewer.md" "$ag/v2-runner.md" "$ag/v2-merger.md"
-  expect "docs3: the docs give pr without a title argument and open by change" 1 '^$' grep -n -F -e 'pr CHANGE TITLE' -e 'open TASKS' "$root/docs/workflow-v2.md" "$root/openspec/changes/workflow-v2/design.md"
+  expect "docs3: the docs give pr without a title argument and open by change" 1 '^$' grep -n -F -e 'pr CHANGE TITLE' -e 'open TASKS' "$root/docs/workflow-v2.md" "$(designmd "$root")"
 }
 
 group_round4() {

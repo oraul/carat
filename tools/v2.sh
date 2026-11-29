@@ -54,9 +54,12 @@
 #   sh tools/v2.sh stages   prints the check steps the diff from BASE
 #       needs, in order: when it touches carat code (carat/, bin/, test/,
 #       bench/, config/, carat.rb, the Makefile, tools/spinel/,
-#       tools/metrics.sh) "build" then every fast stage, tools-test included; otherwise only
-#       docs-lint and gates, with tools-test when tools/ or .claude/
-#       changed. "build" is make build; each other is make check-stage
+#       tools/metrics.sh, and the docs the Ruby tests read: actions.md,
+#       compatibility.md, codebase-map.md) "build" then every fast stage,
+#       tools-test included; otherwise only
+#       docs-lint and gates, with tools-test when a path the tools tests
+#       read changed (TOOLS_RE of tools/rules.sh, or .claude/). "build" is
+#       make build; each other is make check-stage
 #   sh tools/v2.sh wait SECONDS   sleeps 1 to 540 seconds in the
 #       foreground, the merger's bounded wait for CI
 set -u
@@ -305,7 +308,7 @@ pr() {
     printf '%s\n' "$gate"
     refuse "the body does not pass the pull request gate"
   fi
-  { printf '%s\n\n' "$title"; cat "$body"; } > "$dir/pr.md"
+  { printf '%s\n\n' "$title"; cat "$body"; [ -z "$(tail -c 1 "$body")" ] || echo; } > "$dir/pr.md"
   echo "pr: wrote $dir/pr.md"
 }
 
@@ -364,9 +367,10 @@ case "$cmd" in
   preflight) preflight "$@" ;;
   stages)
     paths=$(git diff --name-only "${BASE:-origin/main}...HEAD") || refuse "no diff from ${BASE:-origin/main}"
-    if printf '%s\n' "$paths" | grep -q -E '^(carat/|bin/|test/|bench/|config/|tools/spinel/)|^(carat\.rb|Makefile|tools/metrics\.sh)$'; then
+    . "$here/rules.sh"
+    if printf '%s\n' "$paths" | grep -q -E '^(carat/|bin/|test/|bench/|config/|tools/spinel/)|^(carat\.rb|Makefile|tools/metrics\.sh|docs/(actions|compatibility|codebase-map)\.md)$'; then
       echo "build docs-lint dev-build test-build test-run diagnose bench-budget metrics tools-test gates"
-    elif printf '%s\n' "$paths" | grep -q -E '^(tools|\.claude)/'; then
+    elif printf '%s\n' "$paths" | grep -q -E "$TOOLS_RE|^\\.claude/"; then
       echo "docs-lint gates tools-test"
     else
       echo "docs-lint gates"
