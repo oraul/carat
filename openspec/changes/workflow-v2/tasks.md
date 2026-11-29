@@ -1,0 +1,33 @@
+# Tasks
+
+Each task names the module it touches and the test that proves it; each test is written first and fails before its fix (a `test(tID)` commit, then the fix commit with the same scope).
+
+## 1. tools/v2.sh, the deterministic steps
+
+- [ ] 1.1 `sprint-check FILE` refuses a sprint file missing its title, its Decisions line, a task section, or a task field (test: sh tools/v2_test.sh sprint-check)
+- [ ] 1.2 `open TASKS` prints the number of open task lines of a tasks.md (test: sh tools/v2_test.sh open)
+- [ ] 1.3 `tdd CHANGE` confirms each task's red commit fails and its green commit passes, and refuses a missing red commit, a repeated command, and a grep-only command (test: sh tools/v2_test.sh tdd)
+- [ ] 1.4 `remove CHANGE` removes from docs/backlog/ the entries of the tasks `tdd` confirmed and no other (test: sh tools/v2_test.sh remove)
+- [ ] 1.5 `pr CHANGE TITLE` writes pr.md (title, blank line, body in the four sections) into the archived change and refuses a title that is not a conventional commit subject (test: sh tools/v2_test.sh pr)
+- [ ] 1.6 `message CHANGE` prints the squash body ending with exactly the co-author trailer (test: sh tools/v2_test.sh message)
+- [ ] 1.7 `preflight STEP` refuses a dirty worktree, a shallow clone, and a missing sprint file, and names what it found (test: sh tools/v2_test.sh preflight)
+
+## 2. .claude/workflows/deliver-v2.js
+
+- [ ] 2.1 `nextLoop` decides another contributor start while tasks are open, a stop on a start that closed none, and a stop at the ceiling (test: sh tools/v2_test.sh loop)
+- [ ] 2.2 `nextReview` loops while either review has a finding and stops after the fifth round (test: sh tools/v2_test.sh review)
+- [ ] 2.3 `runnerResult` accepts an integer exit code and flags an exit 0 whose output reports a failure (test: sh tools/v2_test.sh runner)
+- [ ] 2.4 the workflow wires the steps: preflight, the OpenSpec loop, the reviews, the archive, verify, package, merge (test: sh tools/v2_test.sh wiring)
+
+## 3. The v2 agents
+
+- [ ] 3.1 `.claude/agents/v2-planner.md`, `v2-contributor.md`, `v2-reviewer.md`, `v2-runner.md`, `v2-merger.md`, each within the docs lint's 8 KiB, no URL or model identifier, the runner and reviewer without edit tools (test: sh tools/v2_test.sh agents)
+
+## 4. Documents and wiring
+
+- [ ] 4.1 `docs/workflow-v2.md` describes the sprint file and tasks.md formats and the steps; `docs/sprints/` holds the sprint files (test: sh tools/v2_test.sh docs)
+- [ ] 4.2 `make tools-test` runs `tools/v2_test.sh`; `docs/codebase-map.md` names the new tools files; CLAUDE.md and README.md describe v2 (test: make docs-lint)
+
+## 5. Reviews and archive
+
+- [ ] 5.1 Security review and code review of the diff, every finding a task here with its red test, until both are clean (test: make stages)
