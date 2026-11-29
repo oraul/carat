@@ -378,7 +378,8 @@ group_stages() {
 # every step passes; findings: one code finding in round 1; liar: the
 # runner claims exit 0 on a docs-lint whose shell line says 1; conflict:
 # the first merge reports a conflict; stuck: a start closes no task;
-# late: one code finding in the review before the push.
+# late: one code finding in the review before the push; latefail: the
+# same, and every verify after its fix fails.
 flow2() {
   [ -f "$wf" ] || { echo "no workflow file $wf"; return 1; }
   node - "$wf" "$1" "$2" <<'NODE'
@@ -386,11 +387,12 @@ const fs = require('fs')
 const [file, scenario, argsJson] = process.argv.slice(2)
 const src = fs.readFileSync(file, 'utf8').replace(/^export const meta/m, 'const meta')
 const labels = [], commands = [], merger = []
-const opens = (scenario === 'findings' || scenario === 'late') ? ['2 0', '0 2', '1 2', '0 3'] : scenario === 'stuck' ? ['3 0', '3 0'] : ['2 0', '0 2']
-let heads = 0, merges = 0, fixedLiar = false
+const opens = (scenario === 'findings' || scenario === 'late' || scenario === 'latefail') ? ['2 0', '0 2', '1 2', '0 3'] : scenario === 'stuck' ? ['3 0', '3 0'] : ['2 0', '0 2']
+let heads = 0, merges = 0, fixedLiar = false, lateSeen = false
 async function agent(prompt, opts) {
   const label = opts.label || opts.agentType
   labels.push(label)
+  if (label === 'contributor: findings 2') lateSeen = true
   if (opts.agentType === 'v2-runner') {
     const m = prompt.match(/once:\n\n([\s\S]*?)\n\nReturn/)
     const cmd = m ? m[1] : ''
@@ -400,11 +402,12 @@ async function agent(prompt, opts) {
     if (label === 'runner: stages') out = 'docs-lint gates'
     if (label === 'runner: ids') out = '1.1'
     if (label === 'runner: head') out = 'sha' + (heads++)
+    if (scenario === 'latefail' && label === 'runner: docs-lint' && lateSeen) return { exit: 0, output: 'FAIL budgets\nv2-exit=1' }
     if (scenario === 'liar' && label === 'runner: docs-lint' && !fixedLiar) { fixedLiar = true; return { exit: 0, output: 'FAIL budgets\nv2-exit=1' } }
     return { exit: code, output: /v2-exit=/.test(cmd) ? `${out}\nv2-exit=${code}` : out }
   }
   if (opts.agentType === 'v2-reviewer') {
-    if ((scenario === 'findings' && label === 'review: code 1') || (scenario === 'late' && label === 'review: code 2')) return { findings: [{ severity: 'low', file: 'a.sh', title: 'x', detail: 'y' }] }
+    if ((scenario === 'findings' && label === 'review: code 1') || ((scenario === 'late' || scenario === 'latefail') && label === 'review: code 2')) return { findings: [{ severity: 'low', file: 'a.sh', title: 'x', detail: 'y' }] }
     return { findings: [] }
   }
   if (opts.agentType === 'v2-merger') {
@@ -569,7 +572,26 @@ group_wiring3() {
   expect "wiring3: the merger prints the message with main's copy" 0 'cd tmp/\.v2-c && sh \.\./\.\./\.git/v2/c/tools/v2\.sh message c' flow2 happy "$a"
 }
 
-for g in ${*:-sprint-check open tdd outcome pr message preflight loop review runner wiring agents wait docs tdd2 checks2 open2 stages wiring2 guard docs2 guard2 checks3 wiring3}; do
+# mergetitle DIR TITLE: the merger's merge call of the head of
+# tmp/.v2-c with the right message and commit title TITLE.
+mergetitle() {
+  sha=$(git -C "$1/tmp/.v2-c" rev-parse HEAD)
+  printf '{"tool_name":"mcp__github__merge_pull_request","tool_input":{"pullNumber":7,"merge_method":"squash","expectedHeadSha":"%s","commit_title":"%s","commit_message":"## Summary\\n\\nDoes x.\\n\\nCo-Authored-By: Claude <noreply@anthropic.com>"}}' "$sha" "$2" |
+    env CLAUDE_PROJECT_DIR="$1" sh "$here/v2_guard.sh" merger
+}
+
+group_round3() {
+  a='{"change":"c","branch":"chore/c","sprint":"docs/sprints/sprint.20261129T120000Z.md"}'
+  expect "round3: a late verify that keeps failing stops the run before the push" 0 '"contributor: verify fix late 3".*"stopped":"verify failed' flow2 latefail "$a"
+  expect "round3: the push needs HEAD at the reviewed head" 0 'rev-parse HEAD[)]\\" = sha[0-9]+ && test -z' flow2 happy "$a"
+  p="$work/merge3"
+  merge_project "$p"
+  expect "round3: the merger merges with pr.md's title and the number" 0 '^$' mergetitle "$p" 'feat: x (#7)'
+  expect "round3: the merger cannot merge with another title" 2 'title' mergetitle "$p" 'feat: see elsewhere (#7)'
+  expect "round3: the runner refuses an option before the workflow's push" 2 'git' guard runner '{ cd tmp/.v2-c && git -c remote.origin.url=x push -q -u origin HEAD:refs/heads/chore/c; }; echo \"v2-exit=$?\"'
+}
+
+for g in ${*:-sprint-check open tdd outcome pr message preflight loop review runner wiring agents wait docs tdd2 checks2 open2 stages wiring2 guard docs2 guard2 checks3 wiring3 round3}; do
   fn="group_$(printf '%s' "$g" | tr '-' '_')"
   before=$total
   if command -v "$fn" > /dev/null 2>&1; then
