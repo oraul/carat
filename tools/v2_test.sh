@@ -226,57 +226,22 @@ group_review() {
 
 group_runner() {
   runner() { js "runnerResult" "runnerResult($1)"; }
-  expect "runner: an integer exit 0 is ok" 0 '"ok":true' runner "{ exit: 0, output: 'preflight check: ok' }"
-  expect "runner: a nonzero exit is not ok" 0 '"ok":false.*"contradiction":false' runner "{ exit: 1, output: 'refused: x' }"
-  expect "runner: exit 0 with a failure in the output is a contradiction" 0 '"ok":false.*"contradiction":true' runner "{ exit: 0, output: 'FAIL tools-test' }"
-  expect "runner: an exit code that is not an integer is not ok" 0 '"ok":false' runner "{ exit: 'zero', output: '' }"
+  expect "runner: the printed exit 0 decides, not the runner's own" 0 '"ok":true' runner "{ exit: 1, output: 'preflight check: ok\\nv2-exit=0' }"
+  expect "runner: a nonzero exit is not ok" 0 '"ok":false.*"contradiction":false' runner "{ exit: 0, output: 'refused: x\\nv2-exit=1' }"
+  expect "runner: exit 0 with a failure in the output is a contradiction" 0 '"ok":false.*"contradiction":true' runner "{ exit: 0, output: 'FAIL tools-test\\nv2-exit=0' }"
+  expect "runner: an output without the printed exit fails closed" 0 '"ok":false' runner "{ exit: 0, output: 'ok' }"
+  expect "runner: a make error with a printed exit 0 is a contradiction" 0 '"contradiction":true' runner "{ exit: 0, output: 'make: *** [x] Error 1\\nv2-exit=0' }"
   expect "runner: a missing result is not ok" 0 '"ok":false' runner "null"
-}
-
-# flow SCENARIO ARGS: runs deliver-v2.js with agent() stubbed and prints
-# the labels of its agent starts, then its result, as JSON. SCENARIO
-# picks the stubbed answers: happy (every step passes), findings (one
-# code finding in review round 1, clean in round 2), stuck (a start
-# closes no task).
-flow() {
-  [ -f "$wf" ] || { echo "no workflow file $wf"; return 1; }
-  node - "$wf" "$1" "$2" <<'NODE'
-const fs = require('fs')
-const [file, scenario, argsJson] = process.argv.slice(2)
-const src = fs.readFileSync(file, 'utf8').replace(/^export const meta/m, 'const meta')
-const labels = []
-let opens = scenario === 'stuck' ? [3, 3] : [2, 0, 0, 0]
-let reviews = 0
-async function agent(prompt, opts) {
-  const label = opts.label || opts.agentType
-  labels.push(label)
-  if (opts.agentType === 'v2-runner') {
-    if (label === 'runner: open') return { exit: 0, output: String(opens.length > 1 ? opens.shift() : opens[0]) }
-    return { exit: 0, output: 'ok' }
-  }
-  if (opts.agentType === 'v2-reviewer') {
-    if (scenario === 'findings' && label === 'review: code 1') return { findings: [{ severity: 'low', file: 'a.sh', title: 'x', detail: 'y' }] }
-    return { findings: [] }
-  }
-  if (opts.agentType === 'v2-merger') return { status: 'merged', sha: 'abc' }
-  if (label === 'contributor: body') return { title: 'feat(tools): add the thing', summary: 's' }
-  return { status: 'done', summary: 'did it' }
-}
-const run = new Function('agent', 'log', 'phase', 'args', `return (async () => {${src}\n})()`)
-run(agent, () => {}, () => {}, JSON.parse(argsJson))
-  .then((r) => console.log(JSON.stringify({ labels, result: r })))
-  .catch((e) => { console.log('error: ' + e.message); process.exit(1) })
-NODE
 }
 
 group_wiring() {
   a='{"change":"c","branch":"chore/c","sprint":"docs/sprints/sprint.20261129T120000Z.md"}'
-  expect "wiring: the steps run in order on a sprint delivery" 0 '"labels":\["runner: worktree","runner: preflight","contributor: propose","runner: open","contributor: apply 1","runner: open","review: security 1","review: code 1","contributor: archive","runner: verify 1","runner: outcome","contributor: body","runner: push","merger 1"\]' flow happy "$a"
-  expect "wiring: a delivery that merges reports it" 0 '"merged: abc"' flow happy "$a"
-  expect "wiring: a review finding loops back to the contributor and the reviews run again" 0 '"review: code 1","contributor: findings 1","runner: open","review: security 2","review: code 2","contributor: archive"' flow findings "$a"
-  expect "wiring: a start that closes no task stops the run" 0 '"stopped":"a start closed no task \(3 open\)' flow stuck "$a"
-  expect "wiring: missing args stop the run before any agent" 0 '"labels":\[\],.*"stopped":"args need change, branch, and sprint or plan"' flow happy '{"change":"c"}'
-  expect "wiring: a plan run starts the planner, not the contributor loop" 0 '"runner: preflight","planner","review: security 1"' flow happy '{"change":"p","branch":"chore/p","plan":"plan the run_state backlog"}'
+  expect "wiring: the steps run in order on a sprint delivery" 0 '"labels":\["runner: worktree","runner: preflight","contributor: propose","runner: open","contributor: apply 1","runner: open","review: security 1","review: code 1","runner: head","contributor: archive","runner: stages","runner: docs-lint","runner: gates","runner: ids","runner: tdd 1\.1","runner: outcome","runner: head","review: security 2","review: code 2","contributor: body","runner: push","merger 1"\]' flow2 happy "$a"
+  expect "wiring: a delivery that merges reports it" 0 '"merged: abc"' flow2 happy "$a"
+  expect "wiring: a review finding loops back to the contributor and the reviews run again" 0 '"review: code 1","contributor: findings 1","runner: open","contributor: findings 1","runner: open","review: security 2","review: code 2"' flow2 findings "$a"
+  expect "wiring: a start that closes no task stops the run" 0 '"stopped":"a start closed no task \(3 open\)' flow2 stuck "$a"
+  expect "wiring: missing args stop the run before any agent" 0 '"labels":\[\],.*"stopped":"invalid args' flow2 happy '{"change":"c"}'
+  expect "wiring: a plan run starts the planner, not the contributor loop" 0 '"runner: preflight","planner","review: security 1"' flow2 happy '{"change":"p","branch":"chore/p","plan":"plan the run_state backlog"}'
 }
 
 # front FILE KEY: the value of KEY in an agent file's frontmatter.
@@ -413,7 +378,7 @@ group_stages() {
 # its output ends with the "v2-exit=N" line the command appends. happy:
 # every step passes; findings: one code finding in round 1; liar: the
 # runner claims exit 0 on a docs-lint whose shell line says 1; conflict:
-# the first merge reports a conflict.
+# the first merge reports a conflict; stuck: a start closes no task.
 flow2() {
   [ -f "$wf" ] || { echo "no workflow file $wf"; return 1; }
   node - "$wf" "$1" "$2" <<'NODE'
@@ -421,7 +386,7 @@ const fs = require('fs')
 const [file, scenario, argsJson] = process.argv.slice(2)
 const src = fs.readFileSync(file, 'utf8').replace(/^export const meta/m, 'const meta')
 const labels = [], commands = [], merger = []
-const opens = scenario === 'findings' ? ['2 0', '0 2', '1 2', '0 3'] : ['2 0', '0 2']
+const opens = scenario === 'findings' ? ['2 0', '0 2', '1 2', '0 3'] : scenario === 'stuck' ? ['3 0', '3 0'] : ['2 0', '0 2']
 let heads = 0, merges = 0, fixedLiar = false
 async function agent(prompt, opts) {
   const label = opts.label || opts.agentType

@@ -40,13 +40,18 @@ function nextReview({ security, code, round }) {
   return 'fix'
 }
 
-// runnerResult: a runner's answer is ok only with an integer exit 0 and an
-// output that does not report a failure; an exit 0 that does is a
-// contradiction, run again once.
+// runnerResult: every command prints "v2-exit=N" last, and N decides: the
+// runner's own exit field is ignored, and a missing line fails closed. An
+// exit 0 whose output reports a failure is a contradiction, run again once.
+// The output comes back without that line.
 function runnerResult(r) {
-  if (!r || !Number.isInteger(r.exit)) return { ok: false, exit: null, contradiction: false }
-  const contradiction = r.exit === 0 && /(^|\n)(FAIL\b|refused:)/.test(String(r.output || ''))
-  return { ok: r.exit === 0 && !contradiction, exit: r.exit, contradiction }
+  const text = String((r && r.output) || '')
+  const m = text.match(/(?:^|\n)v2-exit=([0-9]+)\s*$/)
+  const output = m ? text.slice(0, m.index) : text
+  if (!m) return { ok: false, exit: null, contradiction: false, output }
+  const exit = Number(m[1])
+  const contradiction = exit === 0 && /(^|\n)(FAIL\b|refused\b|make: \*\*\*)/.test(output)
+  return { ok: exit === 0 && !contradiction, exit, contradiction, output }
 }
 
 const RUN = {
@@ -104,52 +109,129 @@ const MERGED = {
   required: ['status'],
 }
 
+const CHANGE_RE = /^[a-z0-9][a-z0-9-]*$/
+const BRANCH_RE = /^(feature|bugfix|hotfix|release|chore)\/[a-z0-9][a-z0-9-]*$/
+const SPRINT_RE = /^docs\/sprints\/sprint\.[0-9]{8}T[0-9]{6}Z\.md$/
 const change = String((args && args.change) || '')
 const branch = String((args && args.branch) || '')
 const sprint = String((args && args.sprint) || '')
 const plan = String((args && args.plan) || '')
-const ceiling = Number.isInteger(args && args.ceiling) ? args.ceiling : MAX_STARTS
-const tree = `tmp/v2-${change}`
+const ceiling = (args && args.ceiling !== undefined) ? args.ceiling : MAX_STARTS
+const tree = `tmp/.v2-${change}`
 const state = `build/v2/${change}`
+// main's copies of the tools: the branch under review cannot change them
+const V2 = 'sh ../../tools/v2.sh'
+const GATES = 'sh ../../tools/gates.sh'
 const report = []
 const say = (line) => { report.push(line); log(line) }
-
-// run: one command in the worktree, through the runner; a contradiction
-// runs once more.
-async function run(command, label) {
-  const full = `cd ${tree} && ${command}`
-  for (let attempt = 1; attempt <= 2; attempt++) {
-    const r = await agent(`Run exactly this one command with Bash, from /home/user/carat, once:\n\n${full}\n\nReturn its exit code as \`exit\` and its output as \`output\`.`,
-      { agentType: 'v2-runner', schema: RUN, label })
-    const v = runnerResult(r)
-    if (!v.contradiction) return { ...v, output: String((r && r.output) || '') }
-  }
-  return { ok: false, exit: null, contradiction: true, output: 'the runner reported exit 0 with a failure twice' }
-}
-
-async function contributor(task, label) {
-  return agent(`${task}\n\nChange: ${change}. Worktree: ${tree} (work only there). Branch: ${branch}. Base: origin/main. ${sprint ? `Sprint file: ${sprint}.` : ''} Follow .claude/agents/v2-contributor.md.`,
-    { agentType: 'v2-contributor', schema: WORK, label })
-}
-
-async function openTasks() {
-  const r = await run(`sh tools/v2.sh open openspec/changes/${change}/tasks.md`, 'runner: open')
-  const n = parseInt(r.output.trim().split('\n').pop(), 10)
-  return r.ok && Number.isInteger(n) ? n : null
-}
 
 function stop(why) {
   say(`stopped: ${why}`)
   return { change, branch, stopped: why, report }
 }
 
-if (!change || !branch || (!sprint && !plan)) return stop('args need change, branch, and sprint or plan')
+if (!CHANGE_RE.test(change) || !BRANCH_RE.test(branch) || (sprint && !SPRINT_RE.test(sprint)) || (!sprint && !plan)
+  || !Number.isInteger(ceiling) || ceiling < 1 || ceiling > MAX_STARTS) {
+  return stop('invalid args: change is kebab-case, branch type/kebab-case, sprint docs/sprints/sprint.YYYYMMDDTHHMMSSZ.md or plan given, ceiling 1 to 10')
+}
+
+// shell: one command through the runner, from the main checkout; the
+// command prints its own exit code last, which decides, and a missing one
+// fails closed; an exit 0 whose output reports a failure runs once more.
+async function shell(command, label) {
+  const full = `{ ${command}; }; echo "v2-exit=$?"`
+  for (let attempt = 1; attempt <= 2; attempt++) {
+    const r = await agent(`Run exactly this one command with Bash, from your starting directory (the main checkout), once:\n\n${full}\n\nReturn its exit code as \`exit\` and its output as \`output\`.`,
+      { agentType: 'v2-runner', schema: RUN, label })
+    const v = runnerResult(r)
+    if (!v.contradiction) return v
+  }
+  return { ok: false, exit: null, contradiction: true, output: 'the command reported exit 0 with a failure twice' }
+}
+const run = (command, label) => shell(`cd ${tree} && ${command}`, label)
+
+async function contributor(task, label) {
+  return agent(`${task}\n\nChange: ${change}. Worktree: ${tree} (work only there). Branch: ${branch}. Base: origin/main. ${sprint ? `Sprint file: ${sprint}.` : ''} Follow .claude/agents/v2-contributor.md.`,
+    { agentType: 'v2-contributor', schema: WORK, label })
+}
+
+// counts: the open and done tasks of the change's tasks.md, or null.
+async function counts() {
+  const r = await run(`${V2} open openspec/changes/${change}/tasks.md`, 'runner: open')
+  const m = r.output.trim().split('\n').pop().match(/^([0-9]+) ([0-9]+)$/)
+  return r.ok && m ? { open: Number(m[1]), done: Number(m[2]) } : null
+}
+
+// loop: contributor starts until no task is open; the first start counts
+// as progress, a later one by the tasks it finished.
+async function loop(firstTask, nextTask, label) {
+  let starts = 0
+  let done = null
+  for (;;) {
+    const w = await contributor(starts === 0 ? firstTask : nextTask, label(starts))
+    starts += 1
+    if (w && w.status === 'stopped') return `contributor: ${w.question || w.summary}`
+    const c = await counts()
+    if (c === null) return 'the open tasks could not be counted'
+    const closed = done === null ? 1 : c.done - done
+    done = c.done
+    const next = nextLoop({ open: c.open, closed, starts, ceiling })
+    say(`start ${starts}: ${c.open} task(s) open`)
+    if (next === 'done') return null
+    if (next === 'stop-ceiling') return `${c.open} task(s) still open after ${starts} starts, the ceiling; raise it or split the sprint`
+    if (next === 'stop-no-progress') return `a start closed no task (${c.open} open): ${(w && w.summary) || ''}`
+  }
+}
+
+async function head() {
+  const r = await run('git rev-parse HEAD', 'runner: head')
+  return r.ok ? r.output.trim().split('\n').pop() : null
+}
+
+// reviews: rounds of both reviews from round `round`, every finding a
+// task with its red test, until a round is clean; returns the reviewed
+// head and the last round, or a stop reason.
+let round = 0
+async function reviews(knownHead) {
+  let at = knownHead
+  for (;;) {
+    round += 1
+    const since = reviewedHead ? ` Only the commits ${reviewedHead}..HEAD are new; the rest was reviewed clean, so review those.` : ''
+    const scope = `The diff of ${branch} from origin/main, in the worktree ${tree}.${since} Follow .claude/agents/v2-reviewer.md.`
+    const [sec, code] = await Promise.all([
+      agent(`Mode: security. Review ${scope}`, { agentType: 'v2-reviewer', schema: FINDINGS, label: `review: security ${round}` }),
+      agent(`Mode: code. Review ${scope}`, { agentType: 'v2-reviewer', schema: FINDINGS, label: `review: code ${round}` }),
+    ])
+    if (!sec || !code) return { why: `a review returned nothing in round ${round}` }
+    const next = nextReview({ security: sec.findings, code: code.findings, round })
+    say(`review round ${round}: ${sec.findings.length} security, ${code.findings.length} code finding(s)`)
+    if (next === 'clean') return { head: at || await head() }
+    const all = sec.findings.concat(code.findings)
+    if (next === 'stop-ceiling') return { why: `findings left after ${MAX_REVIEWS} review rounds: ${JSON.stringify(all).slice(0, 2000)}` }
+    const why = await loop(`Every finding below goes into the open OpenSpec change with its update step, as a task "[review]" with its own red test, then apply them, test first:\n\n${JSON.stringify(all, null, 1)}`,
+      'Apply the open tasks in tasks.md, test first.', () => `contributor: findings ${round}`)
+    if (why) return { why }
+    at = null
+  }
+}
+
+// reviewed: before a push, the reviews run again when commits came after
+// the last clean round.
+let reviewedHead = null
+async function reviewed() {
+  const now = await head()
+  if (now && now === reviewedHead) return null
+  const r = await reviews(now)
+  if (r.why) return r.why
+  reviewedHead = r.head
+  return null
+}
 
 phase('Prepare')
-const made = await agent(`Run exactly this one command with Bash, from /home/user/carat, once:\n\ngit fetch -q origin main && { test -d ${tree} || git worktree add -q -b ${branch} ${tree} origin/main; } && mkdir -p ${tree}/${state}\n\nReturn its exit code as \`exit\` and its output as \`output\`.`,
-  { agentType: 'v2-runner', schema: RUN, label: 'runner: worktree' })
-if (!runnerResult(made).ok) return stop(`the worktree could not be made: ${made && made.output}`)
-const pre = await run(sprint ? `sh tools/v2.sh preflight contributor ${sprint}` : 'sh tools/v2.sh preflight check', 'runner: preflight')
+const links = 'tmp/.spinel tmp/.toolchain build/spinel-cache'
+const made = await shell(`git fetch -q origin main && { test -d ${tree} || if git show-ref -q --verify refs/heads/${branch}; then git worktree add -q ${tree} ${branch}; else git worktree add -q -b ${branch} ${tree} origin/main; fi; } && test "$(git -C ${tree} rev-parse --abbrev-ref HEAD)" = ${branch} && mkdir -p ${tree}/${state} && for p in ${links}; do test -e "$p" || continue; mkdir -p "${tree}/$(dirname "$p")"; test -e "${tree}/$p" || ln -s "$PWD/$p" "${tree}/$p" || exit 1; done`, 'runner: worktree')
+if (!made.ok) return stop(`the worktree could not be made: ${made.output}`)
+const pre = await run(sprint ? `${V2} preflight contributor ${sprint}` : `${V2} preflight check`, 'runner: preflight')
 if (!pre.ok) return stop(`preflight: ${pre.output}`)
 
 phase('Build')
@@ -159,88 +241,92 @@ if (plan) {
   if (!p || p.status !== 'done') return stop(`planner: ${(p && (p.question || p.summary)) || 'no result'}`)
   say(`planned: ${p.summary}`)
 } else {
-  let starts = 0
-  let open = null
-  for (;;) {
-    const before = open
-    const first = starts === 0
-    const w = await contributor(first
-      ? 'Explore the code every task of the sprint file touches, then propose the OpenSpec change: tasks.md with one task per sprint task (more when one needs it), each "- [ ] ID TITLE [sprint N] (test: COMMAND)", grouped into themes; then apply the first theme, test first.'
-      : 'Apply the next theme of open tasks in tasks.md, test first: for each task a test(tID) commit holding only its failing test, then its fix commit; tick each task when its test passes.', first ? 'contributor: propose' : `contributor: apply ${starts}`)
-    starts += 1
-    if (w && w.status === 'stopped') return stop(`contributor: ${w.question || w.summary}`)
-    open = await openTasks()
-    if (open === null) return stop('the open tasks could not be counted')
-    const closed = before === null ? 1 : before - open
-    const next = nextLoop({ open, closed, starts, ceiling })
-    say(`start ${starts}: ${open} task(s) open`)
-    if (next === 'done') break
-    if (next === 'stop-ceiling') return stop(`${open} task(s) still open after ${starts} starts, the ceiling; raise it or split the sprint`)
-    if (next === 'stop-no-progress') return stop(`a start closed no task (${open} open): ${(w && w.summary) || ''}`)
-  }
+  const why = await loop('Explore the code every task of the sprint file touches, then propose the OpenSpec change: tasks.md with one task per sprint task (more when one needs it), each "- [ ] ID TITLE [sprint N] (test: COMMAND)", grouped into themes; then apply the first theme, test first.',
+    'Apply the next theme of open tasks in tasks.md, test first: for each task a test(tID) commit holding only its failing test, then its fix commit; tick each task when its test passes.',
+    (n) => n === 0 ? 'contributor: propose' : `contributor: apply ${n}`)
+  if (why) return stop(why)
 }
 
 phase('Review')
-for (let round = 1; ; round++) {
-  const scope = `The diff of ${branch} from origin/main, in the worktree ${tree}. Follow .claude/agents/v2-reviewer.md.`
-  const [sec, code] = await Promise.all([
-    agent(`Mode: security. Review ${scope}`, { agentType: 'v2-reviewer', schema: FINDINGS, label: `review: security ${round}` }),
-    agent(`Mode: code. Review ${scope}`, { agentType: 'v2-reviewer', schema: FINDINGS, label: `review: code ${round}` }),
-  ])
-  if (!sec || !code) return stop(`a review returned nothing in round ${round}`)
-  const next = nextReview({ security: sec.findings, code: code.findings, round })
-  say(`review round ${round}: ${sec.findings.length} security, ${code.findings.length} code finding(s)`)
-  if (next === 'clean') break
-  if (next === 'stop-ceiling') return stop(`findings left after ${MAX_REVIEWS} review rounds: ${JSON.stringify(sec.findings.concat(code.findings)).slice(0, 2000)}`)
-  const w = await contributor(`Every finding below goes into the open OpenSpec change with its update step, as a task "[review]" with its own red test, then apply them, test first:\n\n${JSON.stringify(sec.findings.concat(code.findings), null, 1)}`, `contributor: findings ${round}`)
-  if (w && w.status === 'stopped') return stop(`contributor: ${w.question || w.summary}`)
-  const left = await openTasks()
-  if (left !== 0) return stop(`${left === null ? 'an unknown number of' : left} task(s) open after the findings of round ${round}`)
+const first = await reviews(null)
+if (first.why) return stop(first.why)
+reviewedHead = first.head
+
+// verify: each check step the diff needs, then each task's proof, one
+// runner call each.
+async function verify() {
+  const st = await run(`${V2} stages`, 'runner: stages')
+  if (!st.ok) return st.output
+  const steps = st.output.trim().split('\n').filter((l) => !/^v2-exit=/.test(l)).join(' ').split(/\s+/).filter(Boolean)
+  for (const s of steps) {
+    if (!/^[a-z-]+$/.test(s)) return `unknown stage ${s}`
+    const r = await run(s === 'build' ? 'make build' : `make check-stage S=${s}`, `runner: ${s}`)
+    if (!r.ok) return `${s}: ${r.output.slice(-3000)}`
+  }
+  if (plan) {
+    const r = await run(`for f in docs/sprints/sprint.*.md; do ${V2} sprint-check "$f" || exit 1; done`, 'runner: sprint-check')
+    return r.ok ? null : r.output.slice(-3000)
+  }
+  const ids = await run(`awk '/^- \\[x\\] [0-9]/ { print $3 }' openspec/changes/archive/????-??-??-${change}/tasks.md`, 'runner: ids')
+  if (!ids.ok) return ids.output
+  const list = ids.output.trim().split('\n').filter((l) => /^[0-9][0-9.]*$/.test(l))
+  if (list.length === 0) return 'no done task to prove'
+  for (const id of list) {
+    const r = await run(`${V2} tdd ${change} ${id}`, `runner: tdd ${id}`)
+    if (!r.ok) return `task ${id}: ${r.output.slice(-3000)}`
+  }
+  return null
 }
 
 phase('Verify')
 const archived = await contributor('Archive the OpenSpec change (with --skip-specs when it has no delta spec) and commit the archive.', 'contributor: archive')
 if (!archived || archived.status !== 'done') return stop(`archive: ${(archived && (archived.question || archived.summary)) || 'no result'}`)
 for (let attempt = 1; ; attempt++) {
-  const proof = plan ? 'for f in docs/sprints/sprint.*.md; do sh tools/v2.sh sprint-check "$f" || exit 1; done' : `sh tools/v2.sh tdd ${change}`
-  const v = await run(`sh tools/v2.sh preflight check && make stages && ${proof}`, `runner: verify ${attempt}`)
-  if (v.ok) break
-  if (attempt >= 3) return stop(`verify failed 3 times: ${v.output.slice(-1500)}`)
-  const w = await contributor(`The verify step failed. Fix the cause, test first where it is a behavior, and commit:\n\n${v.output.slice(-3000)}`, `contributor: verify fix ${attempt}`)
+  const failed = await verify()
+  if (!failed) break
+  if (attempt >= 3) return stop(`verify failed 3 times: ${failed.slice(-1500)}`)
+  const w = await contributor(`The verify step failed. Fix the cause, test first where it is a behavior, and commit:\n\n${failed}`, `contributor: verify fix ${attempt}`)
   if (w && w.status === 'stopped') return stop(`contributor: ${w.question || w.summary}`)
 }
 
 phase('Ship')
 if (sprint) {
-  const o = await run(`sh tools/v2.sh outcome ${change} ${sprint} && git add docs/sprints && { git diff --cached --quiet || git commit -q -m "docs(sprints): defer the tasks ${change} did not finish" -m "${TRAILER}"; }`, 'runner: outcome')
+  const o = await run(`${V2} outcome ${change} ${sprint} && git add docs/sprints && { git diff --cached --quiet || git commit -q -m "docs(sprints): defer the tasks ${change} did not finish" -m "${TRAILER}"; }`, 'runner: outcome')
   if (!o.ok) return stop(`outcome: ${o.output}`)
   say(o.output.trim())
 }
+const late = await reviewed()
+if (late) return stop(late)
 const pkg = await agent(`Write the pull request body for ${change} to ${tree}/${state}/body.md in the four sections of CLAUDE.md (Summary, Changes, Testing with the security review and the code review reported, Notes), each paragraph and bullet on one line, and return its title, a conventional commit subject. Do not commit. Follow .claude/agents/v2-contributor.md.`,
   { agentType: 'v2-contributor', schema: PACKAGED, label: 'contributor: body' })
 if (!pkg || !pkg.title) return stop('no pull request title')
-const title = pkg.title.replace(/["`$\\]/g, '')
-const pushed = await run(`sh tools/v2.sh pr ${change} "${title}" && git add -A openspec && git commit -q -m "docs: add the pull request text of ${change}" -m "${TRAILER}" && sh tools/v2.sh preflight push && git push -q -u origin ${branch}`, 'runner: push')
+const title = pkg.title.replace(/[\r\n"`$\\]/g, '')
+const push = `test "$(git rev-parse --abbrev-ref HEAD)" = ${branch} && ${GATES} static && git push -q -u origin HEAD:refs/heads/${branch}`
+const pushed = await run(`${V2} pr ${change} "${title}" && git add -A openspec && git commit -q -m "docs: add the pull request text of ${change}" -m "${TRAILER}" && ${V2} preflight push && ${push}`, 'runner: push')
 if (!pushed.ok) return stop(`push: ${pushed.output}`)
 
 for (let ship = 1; ; ship++) {
-  const m = await agent(`Merge the pull request of the branch ${branch} once CI is green on its head, with the squash message that \`cd ${tree} && sh tools/v2.sh message ${change}\` prints. Follow .claude/agents/v2-merger.md.`,
+  const m = await agent(`Merge the pull request of the branch ${branch} once CI is green on its head, with the squash message that \`cd ${tree} && ${V2} message ${change}\` prints. Worktree: ${tree}. Follow .claude/agents/v2-merger.md.`,
     { agentType: 'v2-merger', schema: MERGED, label: `merger ${ship}` })
   if (m && m.status === 'merged') { say(`merged: ${m.sha || ''}`); break }
   if (ship >= MAX_SHIPS || !m || m.status === 'stopped') return stop(`merge: ${(m && (m.problem || m.status)) || 'no result'}`)
   if (m.status === 'pending') continue
   if (m.status === 'conflict') {
-    const mm = await run('git fetch -q origin main && git merge -q --no-edit origin/main', 'runner: merge main')
+    const mm = await run(`git fetch -q origin main && git merge -q --no-ff --no-commit origin/main && git commit -q -m "chore: merge main into the branch" -m "${TRAILER}"`, 'runner: merge main')
     if (!mm.ok) {
-      const w = await contributor(`Merging origin/main into ${branch} conflicts. Resolve every conflict keeping both sides' behavior, and commit the merge:\n\n${mm.output.slice(-2000)}`, 'contributor: conflict')
+      const w = await contributor(`Merging origin/main into ${branch} conflicts. Resolve every conflict keeping both sides' behavior, and commit the merge with the message "chore: merge main into the branch" and the trailer:\n\n${mm.output.slice(-2000)}`, 'contributor: conflict')
       if (w && w.status === 'stopped') return stop(`contributor: ${w.question || w.summary}`)
     }
   } else {
     const w = await contributor(`CI is red on ${branch}. Fix the cause, test first where it is a behavior, and commit:\n\n${(m.problem || '').slice(-3000)}`, 'contributor: CI fix')
     if (w && w.status === 'stopped') return stop(`contributor: ${w.question || w.summary}`)
   }
-  const again = await run(`sh tools/v2.sh preflight check && make stages && git push -q origin ${branch}`, 'runner: verify and push')
-  if (!again.ok) return stop(`verify after ${m.status}: ${again.output.slice(-1500)}`)
+  const failed = await verify()
+  if (failed) return stop(`verify after ${m.status}: ${failed.slice(-1500)}`)
+  const again = await reviewed()
+  if (again) return stop(again)
+  const p = await run(`${V2} preflight check && ${push}`, 'runner: push again')
+  if (!p.ok) return stop(`push after ${m.status}: ${p.output.slice(-1500)}`)
 }
 
 return { change, branch, report }
