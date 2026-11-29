@@ -1,0 +1,51 @@
+# Workflow v2
+
+Workflow v2 (`.claude/workflows/deliver-v2.js`) runs next to the v1 delivery until the user switches. Agents do judgment work: planning, code, and reviews. Every mechanical step is a command of `tools/v2.sh` or git, run by the `v2-runner` agent, which returns only the exit code and the output; the workflow decides from the exit code.
+
+## Sprints
+
+The `v2-planner` agent plans every sprint at once from the user's request and writes each to `docs/sprints/` as `sprint.YYYYMMDDTHHMMSSZ.md`. One plan over all of them puts each item in exactly one sprint. Planning moves each item: its entry leaves its backlog file, or its line leaves its queue, in the commit that writes the sprint file. The plan is an OpenSpec change of its own and merges into main before any sprint starts. A sprint file is not changed once written.
+
+The format, checked by `sh tools/v2.sh sprint-check FILE`:
+
+```sprint
+# Sprint 20261129T120000Z
+
+Decisions: one delivery, no split
+
+## Task 1: The parser drops a trailing comma
+
+- Source: docs/backlog/carat/a.rb.md
+- Heading: ### The parser drops a trailing comma
+- Where: carat/a.rb:12
+- Accepted when: the test/a.rb row for a trailing comma fails before the fix
+- Entry: the entry's whole text, copied from its backlog file
+```
+
+Each task is one `## Task N: TITLE` section with its Source, Heading, Where, Accepted when, and Entry lines.
+
+## A delivery
+
+`deliver-v2.js` takes `{ change, branch, sprint }` and delivers that one sprint file; `{ change, branch, plan }` runs the planner instead. Any number of deliveries run at once, each in its own worktree `tmp/v2-CHANGE` and branch, with no queue lanes; each keeps its files in `build/v2/CHANGE/`.
+
+1. Prepare: the worktree, then `sh tools/v2.sh preflight contributor SPRINT`, which needs a clean worktree, the history back to the base (fetching it for a shallow clone), and a sprint file that passes `sprint-check`.
+2. Build, the OpenSpec loop, by the `v2-contributor` agent: explore the code the tasks touch, propose the change with one task per sprint task in `tasks.md`, then apply one theme a start, test first. The workflow counts the open tasks with `sh tools/v2.sh open TASKS` after each start and starts the contributor again while any is open; it stops on a start that closes none, or at the ceiling of 10 starts.
+3. Review: two `v2-reviewer` starts, security and code, read the diff from origin/main. Every finding goes back to the contributor, which adds it to the open change with the OpenSpec update step as a task with its own red test and applies it; both reviews then run again, at most 5 rounds, after which the run stops and asks the user.
+4. Verify: the contributor archives the change, then `sh tools/v2.sh preflight check`, `make stages`, and `sh tools/v2.sh tdd CHANGE` must pass.
+5. Ship: `sh tools/v2.sh outcome CHANGE SPRINT` reports each sprint task done or deferred, the deferred ones going with their whole entries to `docs/sprints/deferred.md`; the contributor writes the body; `sh tools/v2.sh pr CHANGE TITLE` gates it and writes `pr.md` into the archived change; `sh tools/v2.sh preflight push` checks the branch; the push opens the pull request through the pull request Action. The `v2-merger` agent waits for CI (`sh tools/v2.sh wait SECONDS` between reads) and squash-merges with `sh tools/v2.sh message CHANGE`. A conflict is merged by script and handed to the contributor; a red CI goes to the contributor; both are verified and pushed again, at most 3 times.
+
+## Test first
+
+Each line of `tasks.md` is `- [ ] ID TITLE [sprint N] (test: COMMAND)`; a task added for a review finding says `[review]` in place of `[sprint N]`. The contributor commits each task's failing test alone with the subject `test(tID): ...` (ID's dots as hyphens), then the fix with the same scope and another type, then ticks the task.
+
+`sh tools/v2.sh tdd CHANGE` checks every pair in a throwaway worktree: the command fails at the red commit and passes at the fix. It refuses an open task, a missing red commit, a command another task also names, and a grep of the source. `(dup-of: ID)` stands on another task's proof and `(gone: COMMAND)` on a search that finds nothing. The confirmed tasks are what `outcome` counts as done.
+
+## The agents
+
+- `v2-planner`: writes every sprint file at once and moves its items.
+- `v2-contributor`: the only editor; the OpenSpec loop, the archive, and the body.
+- `v2-reviewer`: read-only, security mode or code mode.
+- `v2-runner`: runs one command and returns its exit code and output.
+- `v2-merger`: waits for CI and merges.
+
+The full codebase review runs only when the user asks for it.
