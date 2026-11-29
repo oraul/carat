@@ -296,7 +296,14 @@ group_agents() {
   expect "agents: the merger holds the GitHub merge tool" 0 'mcp__github__merge_pull_request' front "$root/.claude/agents/v2-merger.md" tools
 }
 
-for g in ${*:-sprint-check open tdd outcome pr message preflight loop review runner wiring agents}; do
+group_wait() {
+  expect "wait: sleeps the seconds asked and says so" 0 '^waited 1s$' v2 wait 1
+  expect "wait: refuses 0 seconds" 1 'refused: wait takes 1 to 540 seconds' v2 wait 0
+  expect "wait: refuses more than 540 seconds" 1 'refused: wait takes 1 to 540 seconds' v2 wait 541
+  expect "wait: refuses a word" 1 'refused: wait takes 1 to 540 seconds' v2 wait soon
+}
+
+for g in ${*:-sprint-check open tdd outcome pr message preflight loop review runner wiring agents wait}; do
   fn="group_$(printf '%s' "$g" | tr '-' '_')"
   before=$total
   if command -v "$fn" > /dev/null 2>&1; then
