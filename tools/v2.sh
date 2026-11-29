@@ -23,6 +23,12 @@
 #       confirmed ids to $V2_STATE/confirmed (default build/v2/CHANGE),
 #       and exits 1 when any task is refused. BASE (default origin/main)
 #       starts the commit range.
+#   sh tools/v2.sh outcome CHANGE SPRINT   reports each task of the
+#       sprint file "done N: TITLE" when every tasks.md line marked
+#       "[sprint N]" is in $V2_STATE/confirmed, else "deferred N: TITLE
+#       (why)", and appends each deferred task's whole section, with a
+#       "- From: SPRINT" line, to docs/sprints/deferred.md, so nothing
+#       planning moved out of the backlog is lost
 set -u
 
 refuse() { echo "refused: $*"; exit 1; }
@@ -144,11 +150,50 @@ DUPS
   return $failed
 }
 
+outcome() {
+  change=${1:-}
+  sprint=${2:-}
+  [ -n "$change" ] || usage
+  [ -n "$sprint" ] && [ -f "$sprint" ] || refuse "no sprint file ${sprint:-given}"
+  file=$(tasks_file "$change") || refuse "no tasks.md for change $change"
+  state=${V2_STATE:-build/v2/$change}
+  confirmed="$state/confirmed"
+  [ -f "$confirmed" ] || : > "$confirmed" 2> /dev/null || confirmed=/dev/null
+  deferred=docs/sprints/deferred.md
+  for n in $(sed -n -E 's/^## Task ([0-9]+): .*/\1/p' "$sprint"); do
+    title=$(sed -n -E "s/^## Task $n: (.*)/\\1/p" "$sprint" | head -n 1)
+    ids=$(grep -E "^- \[[ x]\] [0-9][0-9.]* .*\[sprint $n\]" "$file" | sed -E 's/^- \[[ x]\] ([0-9][0-9.]*) .*/\1/')
+    why=""
+    if [ -z "$ids" ]; then
+      why="no task serves it"
+    else
+      for id in $ids; do
+        grep -q -x -F "$id" "$confirmed" || { why="$id not confirmed"; break; }
+      done
+    fi
+    if [ -z "$why" ]; then
+      echo "done $n: $title"
+      continue
+    fi
+    echo "deferred $n: $title ($why)"
+    mkdir -p "$(dirname "$deferred")"
+    [ -f "$deferred" ] || printf '# Deferred\n\nSprint tasks a delivery did not finish, each with its whole entry.\n' > "$deferred"
+    {
+      echo
+      awk -v n="$n" '
+        /^## Task [0-9]+: / { on = ($3 == n ":") }
+        on { print }' "$sprint" | sed -e :a -e '/^\n*$/{$d;N;ba' -e '}'
+      echo "- From: $sprint"
+    } >> "$deferred"
+  done
+}
+
 cmd=${1:-}
 [ $# -gt 0 ] && shift
 case "$cmd" in
   sprint-check) sprint_check "$@" ;;
   open) open_count "$@" ;;
   tdd) tdd "$@" ;;
+  outcome) outcome "$@" ;;
   *) usage ;;
 esac

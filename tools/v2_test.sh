@@ -136,7 +136,7 @@ group_outcome() {
   expect "outcome: a sprint task with a task not confirmed is deferred" 0 '^deferred 2: Add the count command \(2\.1 not confirmed\)$' sh -c "cd '$work/oc' && rm -f docs/sprints/deferred.md && V2_STATE='$work/oc-state' sh '$v2' outcome c docs/sprints/sprint.20261129T120000Z.md"
   expect "outcome: a deferred task's whole entry goes to docs/sprints/deferred.md" 0 '^## Task 2: Add the count command$' cat "$work/oc/docs/sprints/deferred.md"
   expect "outcome: the deferred entry names the sprint it came from" 0 '^- From: docs/sprints/sprint\.20261129T120000Z\.md$' cat "$work/oc/docs/sprints/deferred.md"
-  expect "outcome: the done task is not deferred" 1 'Task 1:' grep 'Task 1:' "$work/oc/docs/sprints/deferred.md"
+  expect "outcome: the done task is not deferred" 0 '^not deferred$' sh -c "grep -q 'Task 1:' '$work/oc/docs/sprints/deferred.md' || echo 'not deferred'"
   printf '%s\n' '# Tasks' '' '- [x] 1.1 parser part one [sprint 1] (test: sh a.sh)' > "$work/oc/openspec/changes/c/tasks.md"
   expect "outcome: a sprint task no task serves is deferred" 0 '^deferred 2: Add the count command \(no task serves it\)$' run_oc
   expect "outcome: refuses a missing sprint file" 1 'refused: no sprint file' sh -c "cd '$work/oc' && sh '$v2' outcome c docs/sprints/none.md"
