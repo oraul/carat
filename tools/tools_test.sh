@@ -7565,5 +7565,9 @@ printf '1. `noinit` (T1, estimated small): Where: `a.sh:1`.\n' >> docs/queue-bac
 expect "brief: build refuses a change with no run state" 1 "refused: noinit has no run state" brief build noinit
 expect "brief: a command it does not know is a usage error" 2 "usage: sh tools/brief.sh" brief frob
 
+# Workflow v2 (docs/workflow-v2.md): its own tests run as one case here,
+# so make tools-test runs them.
+expect "v2: tools/v2_test.sh passes every group" 0 '^[0-9]+/[0-9]+ passed$' sh "$here/v2_test.sh"
+
 echo "$passed/$total passed"
 test "$passed" -eq "$total"
