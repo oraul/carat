@@ -11,6 +11,18 @@
 #       and Entry lines; prints "sprint: ok, N tasks"
 #   sh tools/v2.sh open TASKS   prints the number of open tasks of a
 #       tasks.md: lines starting "- [ ] " (an indented line is no task)
+#   sh tools/v2.sh tdd CHANGE   confirms each task of the change's
+#       tasks.md, "- [x] ID TITLE (test: COMMAND)": the commit whose
+#       subject is "test(tID): ..." (ID with its dots as hyphens) comes
+#       before the fix commit of the same scope, and COMMAND, run in a
+#       throwaway worktree, fails at the red commit and passes at the
+#       fix; "(dup-of: ID)" stands on that task, "(gone: COMMAND)" on a
+#       search that finds nothing at HEAD. Refuses an open task, a
+#       command another task names, and a grep of the source. Prints
+#       "confirmed ID" or "refused ID: why" per task, writes the
+#       confirmed ids to $V2_STATE/confirmed (default build/v2/CHANGE),
+#       and exits 1 when any task is refused. BASE (default origin/main)
+#       starts the commit range.
 set -u
 
 refuse() { echo "refused: $*"; exit 1; }
@@ -43,10 +55,100 @@ open_count() {
   return 0
 }
 
+# tasks_file CHANGE: the change's tasks.md, open or archived.
+tasks_file() {
+  if [ -f "openspec/changes/$1/tasks.md" ]; then
+    echo "openspec/changes/$1/tasks.md"
+    return 0
+  fi
+  for f in openspec/changes/archive/*-"$1"/tasks.md; do
+    [ -f "$f" ] && { echo "$f"; return 0; }
+  done
+  return 1
+}
+
+# runs_at SHA COMMAND: COMMAND's exit status in a throwaway worktree at SHA.
+runs_at() {
+  dir=$(mktemp -d "${TMPDIR:-/tmp}/v2tdd.XXXXXX") || return 2
+  rmdir "$dir"
+  git worktree add -q --detach "$dir" "$1" > /dev/null 2>&1 || { echo "refused: no worktree at $1" >&2; return 2; }
+  (cd "$dir" && sh -c "$2") > /dev/null 2>&1
+  status=$?
+  git worktree remove --force "$dir" > /dev/null 2>&1
+  return $status
+}
+
+# field LINE N: the Nth group of a task line.
+field() {
+  printf '%s\n' "$1" | sed -E "s/^- \[([ x])\] ([0-9][0-9.]*) .* \((test|dup-of|gone): (.*)\)$/\\$2/"
+}
+
+tdd() {
+  change=${1:-}
+  [ -n "$change" ] || usage
+  file=$(tasks_file "$change") || refuse "no tasks.md for change $change"
+  base=${BASE:-origin/main}
+  state=${V2_STATE:-build/v2/$change}
+  mkdir -p "$state" && : > "$state/confirmed"
+  log=$(git log --reverse --format='%H %s' "$base..HEAD")
+  failed=0
+  seen_cmds=""
+  dups=""
+  tab=$(printf '\t')
+  lines=$(grep -E '^- \[[ x]\] [0-9]' "$file")
+  while IFS= read -r line; do
+    [ -n "$line" ] || continue
+    mark=$(field "$line" 1)
+    if [ "$mark" = "$line" ]; then
+      echo "refused ${line#- }: no (test: ...), (dup-of: ...), or (gone: ...)"; failed=1; continue
+    fi
+    id=$(field "$line" 2)
+    kind=$(field "$line" 3)
+    arg=$(field "$line" 4)
+    if [ "$mark" = " " ]; then echo "refused $id: still open"; failed=1; continue; fi
+    case "$kind" in
+      dup-of) dups="$dups$id $arg
+"; continue ;;
+      gone)
+        if sh -c "$arg" > /dev/null 2>&1; then echo "refused $id: its search still finds the code"; failed=1
+        else echo "confirmed $id (gone)"; echo "$id" >> "$state/confirmed"; fi
+        continue ;;
+    esac
+    case "$arg" in
+      grep\ *|git\ grep\ *) echo "refused $id: a grep of the source is no test"; failed=1; continue ;;
+    esac
+    owner=$(printf '%s' "$seen_cmds" | awk -F "$tab" -v c="$arg" '$2 == c { print $1; exit }')
+    if [ -n "$owner" ]; then echo "refused $id: repeats the test of $owner"; failed=1; continue; fi
+    seen_cmds="$seen_cmds$id$tab$arg
+"
+    scope="t$(printf '%s' "$id" | tr '.' '-')"
+    red=$(printf '%s\n' "$log" | awk -v s="$scope" 'index($2, "test(" s "):") == 1 { print $1; exit }')
+    green=$(printf '%s\n' "$log" | awk -v s="$scope" -v r="$red" '
+      r != "" && $1 == r { after = 1; next }
+      after && index($2, "(" s "):") > 0 && index($2, "test(") != 1 { print $1; exit }')
+    if [ -z "$red" ] || [ -z "$green" ]; then echo "refused $id: no test($scope) commit before its fix"; failed=1; continue; fi
+    if runs_at "$red" "$arg"; then echo "refused $id: its test passes at its red commit $(printf '%.12s' "$red")"; failed=1; continue; fi
+    if ! runs_at "$green" "$arg"; then echo "refused $id: its test fails at its fix commit $(printf '%.12s' "$green")"; failed=1; continue; fi
+    echo "confirmed $id"
+    echo "$id" >> "$state/confirmed"
+  done <<LINES
+$lines
+LINES
+  while read -r id orig; do
+    [ -n "$id" ] || continue
+    if grep -q -x -F "$orig" "$state/confirmed"; then echo "confirmed $id (dup-of $orig)"; echo "$id" >> "$state/confirmed"
+    else echo "refused $id: its original $orig is not confirmed"; failed=1; fi
+  done <<DUPS
+$dups
+DUPS
+  return $failed
+}
+
 cmd=${1:-}
 [ $# -gt 0 ] && shift
 case "$cmd" in
   sprint-check) sprint_check "$@" ;;
   open) open_count "$@" ;;
+  tdd) tdd "$@" ;;
   *) usage ;;
 esac
