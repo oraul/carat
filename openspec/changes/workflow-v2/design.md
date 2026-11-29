@@ -24,12 +24,12 @@ Steps:
 3. **Reviews**: two `v2-reviewer` starts, `security` and `code`, read the diff from the base. Every finding, blocking or not, is handed to the contributor, which adds it to the open change with the OpenSpec update step as a task with its red test, and applies it. Both reviews run again on the new diff, at most 5 rounds; after the fifth the run stops and asks the user.
 4. **Archive**: once both reviews are clean, the contributor archives the change with `--skip-specs` where it has no delta spec.
 5. **Verify** (`tools/v2.sh preflight check`, then `make stages`, then `tools/v2.sh tdd CHANGE`): the check passes and every task's red/green pair is confirmed.
-6. **Package** (`tools/v2.sh remove CHANGE`, `tools/v2.sh pr CHANGE TITLE`): validated backlog entries are removed, `pr.md` is written into the archived change, the gates run, and the branch is pushed; the pull request Action opens the pull request from `pr.md`.
+6. **Package** (`tools/v2.sh outcome CHANGE SPRINT`, `tools/v2.sh pr CHANGE TITLE`): each sprint task is reported done when all its tasks are confirmed; one not done goes, with its whole entry, to `docs/sprints/deferred.md`, so nothing planning moved out of the backlog is lost; `pr.md` is written into the archived change, the gates run, and the branch is pushed; the pull request Action opens the pull request from `pr.md`.
 7. **Merge**: `v2-merger` waits for CI on the pushed head and merges with `tools/v2.sh message CHANGE`.
 
 ### Test first, enforced by `tools/v2.sh tdd`
 
-- Each task line of `tasks.md` carries its id and its test command: `- [x] 1.1 TITLE (test: COMMAND)`.
+- Each task line of `tasks.md` carries its id, the sprint task it serves, and its test command: `- [x] 1.1 TITLE [sprint N] (test: COMMAND)`; a task added for a review finding carries `[review]`.
 - The red commit's subject is `test(tID): ...` and holds only the test; the green commit's subject uses the same scope with another type (`fix(tID): ...`, `feat(tID): ...`, `refactor(tID): ...`).
 - `tdd` runs each task's command in a throwaway worktree at the red commit (it must fail) and at the green commit (it must pass), and refuses a task with no red commit before its green one, a command another task also names (a task marked `dup-of: ID` excepted), and a command that is only a `grep` of the source.
 - An entry closed as gone names the search proving its code absent, in place of a command.
