@@ -174,7 +174,25 @@ group_message() {
   expect "message: refuses a change with no pr.md" 1 'refused: no pr.md for nochange' sh -c "cd '$work/msg' && sh '$v2' message nochange"
 }
 
-for g in ${*:-sprint-check open tdd outcome pr message}; do
+group_preflight() {
+  mkdir -p "$work/pf" && (cd "$work/pf" && git_q init -q && mkdir -p docs/sprints && sprint docs/sprints/s.md && commit_all "chore: base" && git_q checkout -q -b chore/some-work)
+  pf() { (cd "$work/pf" && BASE=HEAD sh "$v2" preflight "$@"); }
+  expect "preflight: a clean worktree with a valid sprint file passes the contributor step" 0 '^preflight contributor: ok$' pf contributor docs/sprints/s.md
+  expect "preflight: refuses a missing sprint file" 1 'refused: no sprint file docs/sprints/none.md' pf contributor docs/sprints/none.md
+  echo dirty > "$work/pf/stray.txt"
+  expect "preflight: refuses a dirty worktree, naming the file" 1 'refused: uncommitted changes: \?\? stray\.txt' pf contributor docs/sprints/s.md
+  rm -f "$work/pf/stray.txt"
+  expect "preflight: the push step passes on a conventional branch" 0 '^preflight push: ok$' pf push
+  (cd "$work/pf" && git_q checkout -q -b Bad_Name)
+  expect "preflight: the push step refuses a branch not named type/kebab-case" 1 'refused: the branch Bad_Name is not type/kebab-case' pf push
+  (cd "$work/pf" && git_q checkout -q main)
+  expect "preflight: the push step refuses main" 1 'refused: the branch main is not type/kebab-case' pf push
+  git_q clone -q --no-local --depth 1 "$work/pf" "$work/pf-shallow" 2>/dev/null
+  expect "preflight: repairs a shallow clone by fetching its history" 0 '^repaired: fetched the full history' sh -c "cd '$work/pf-shallow' && BASE=HEAD sh '$v2' preflight check"
+  expect "preflight: an unknown step is a usage error" 2 'Usage' pf frob
+}
+
+for g in ${*:-sprint-check open tdd outcome pr message preflight}; do
   fn="group_$(printf '%s' "$g" | tr '-' '_')"
   before=$total
   if command -v "$fn" > /dev/null 2>&1; then
