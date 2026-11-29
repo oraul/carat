@@ -1,6 +1,6 @@
 # Workflow v2
 
-Workflow v2 (`.claude/workflows/deliver-v2.js`) runs next to the v1 delivery until the user switches. Agents do judgment work: planning, code, and reviews. Every mechanical step is a command of `tools/v2.sh` or git, run by the `v2-runner` agent, which returns only the exit code and the output; the workflow decides from the exit code.
+Workflow v2 (`.claude/workflows/deliver-v2.js`) runs next to the v1 delivery until the user switches. Agents do judgment work: planning, code, and reviews. Every mechanical step is a command of `tools/v2.sh` or git, run by the `v2-runner` agent, which returns only the exit code and the output; every command prints its own exit code last (`v2-exit=N`) and the workflow decides from that line, a missing one failing.
 
 ## Sprints
 
@@ -26,13 +26,13 @@ Each task is one `## Task N: TITLE` section with its Source, Heading, Where, Acc
 
 ## A delivery
 
-`deliver-v2.js` takes `{ change, branch, sprint }` and delivers that one sprint file; `{ change, branch, plan }` runs the planner instead. Any number of deliveries run at once, each in its own worktree `tmp/v2-CHANGE` and branch, with no queue lanes; each keeps its files in `build/v2/CHANGE/`.
+`deliver-v2.js` takes `{ change, branch, sprint }` and delivers that one sprint file; `{ change, branch, plan }` runs the planner instead. The args are checked before any agent starts. Any number of deliveries run at once, each in its own hidden worktree `tmp/.v2-CHANGE`, which links the main checkout's toolchain, and its own branch, with no queue lanes; each keeps its files in `build/v2/CHANGE/`. The steps run main's copy of `tools/v2.sh`, never the branch's.
 
 1. Prepare: the worktree, then `sh tools/v2.sh preflight contributor SPRINT`, which needs a clean worktree, the history back to the base (fetching it for a shallow clone), and a sprint file that passes `sprint-check`.
 2. Build, the OpenSpec loop, by the `v2-contributor` agent: explore the code the tasks touch, propose the change with one task per sprint task in `tasks.md`, then apply one theme a start, test first. The workflow counts the open tasks with `sh tools/v2.sh open TASKS` after each start and starts the contributor again while any is open; it stops on a start that closes none, or at the ceiling of 10 starts.
 3. Review: two `v2-reviewer` starts, security and code, read the diff from origin/main. Every finding goes back to the contributor, which adds it to the open change with the OpenSpec update step as a task with its own red test and applies it; both reviews then run again, at most 5 rounds, after which the run stops and asks the user.
-4. Verify: the contributor archives the change, then `sh tools/v2.sh preflight check`, `make stages`, and `sh tools/v2.sh tdd CHANGE` must pass.
-5. Ship: `sh tools/v2.sh outcome CHANGE SPRINT` reports each sprint task done or deferred, the deferred ones going with their whole entries to `docs/sprints/deferred.md`; the contributor writes the body; `sh tools/v2.sh pr CHANGE TITLE` gates it and writes `pr.md` into the archived change; `sh tools/v2.sh preflight push` checks the branch; the push opens the pull request through the pull request Action. The `v2-merger` agent waits for CI (`sh tools/v2.sh wait SECONDS` between reads) and squash-merges with `sh tools/v2.sh message CHANGE`. A conflict is merged by script and handed to the contributor; a red CI goes to the contributor; both are verified and pushed again, at most 3 times.
+4. Verify: the contributor archives the change; `sh tools/v2.sh stages` names the check steps the diff needs, each run alone (`make build`, or `make check-stage S=NAME`), and `sh tools/v2.sh tdd CHANGE ID` confirms each task, one call a task. A failure goes to the contributor, at most 3 times. Commits made after the last clean review round are reviewed again before any push.
+5. Ship: `sh tools/v2.sh outcome CHANGE SPRINT` reports each sprint task done or deferred, the deferred ones going with their whole entries to `docs/sprints/deferred.md`; the contributor writes the body; `sh tools/v2.sh pr CHANGE TITLE` gates it and writes `pr.md` into the archived change; `sh tools/v2.sh preflight push` checks the branch, `tools/gates.sh static` runs, and HEAD is pushed to the branch; the push opens the pull request through the pull request Action. The `v2-merger` agent waits for CI (`sh tools/v2.sh wait SECONDS` between reads) and squash-merges with `sh tools/v2.sh message CHANGE`. A conflict is merged by script, committed as `chore: merge main into the branch` with the trailer, and handed to the contributor when it does not merge cleanly; a red CI goes to the contributor; both are verified and pushed again, at most 3 times.
 
 ## Test first
 
@@ -46,6 +46,8 @@ Each line of `tasks.md` is `- [ ] ID TITLE [sprint N] (test: COMMAND)`; a task a
 - `v2-contributor`: the only editor; the OpenSpec loop, the archive, and the body.
 - `v2-reviewer`: read-only, security mode or code mode.
 - `v2-runner`: runs one command and returns its exit code and output.
-- `v2-merger`: waits for CI and merges.
+- `v2-merger`: waits for CI and merges the head it checked.
+
+Each agent's hook runs `tools/v2_guard.sh` from origin's main: the reviewer only reads, the merger waits, prints the squash message, and reads, and no agent reaches the network, pushes (but the workflow's push), or changes the git configuration.
 
 The full codebase review runs only when the user asks for it.

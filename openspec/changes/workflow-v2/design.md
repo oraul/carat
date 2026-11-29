@@ -15,7 +15,7 @@ v1 grew to a 2,049-line workflow, a 5,115-line run state script, and about ten a
 
 ### One delivery per sprint file
 
-`deliver-v2.js` takes `{ sprint, branch }`. Any number run in parallel, each in its own worktree `tmp/v2-CHANGE` and branch; no queue lanes. Its state lives in its own directory, `build/v2/CHANGE/`, so parallel runs share nothing but git.
+`deliver-v2.js` takes `{ change, branch, sprint }` (or `plan` in place of `sprint` for the planning run, and an optional `ceiling` of 1 to 10 starts), each checked before any agent starts. Any number run in parallel, each in its own hidden worktree `tmp/.v2-CHANGE` (the compiler reads every visible directory) holding links to the main checkout's toolchain, and its own branch; no queue lanes. Every step runs main's copy of `tools/v2.sh`, never the branch's. Its state lives in its own directory, `build/v2/CHANGE/`, so parallel runs share nothing but git.
 
 Steps:
 
@@ -23,7 +23,7 @@ Steps:
 2. **OpenSpec loop**: the contributor explores the code the tasks touch, proposes (one task per sprint task in `tasks.md`, grouped into themes), and applies. The workflow starts it again, one theme at a time, while `tools/v2.sh open` counts open tasks; it stops on a start that closes none, or at the ceiling of 10 starts.
 3. **Reviews**: two `v2-reviewer` starts, `security` and `code`, read the diff from the base. Every finding, blocking or not, is handed to the contributor, which adds it to the open change with the OpenSpec update step as a task with its red test, and applies it. Both reviews run again on the new diff, at most 5 rounds; after the fifth the run stops and asks the user.
 4. **Archive**: once both reviews are clean, the contributor archives the change with `--skip-specs` where it has no delta spec.
-5. **Verify** (`tools/v2.sh preflight check`, then `make stages`, then `tools/v2.sh tdd CHANGE`): the check passes and every task's red/green pair is confirmed.
+5. **Verify**: `tools/v2.sh stages` names the check steps the diff needs (`build` and every fast stage when carat code changed, else `docs-lint`, `gates`, and `tools-test` for tools or agents), each run as its own runner call (`make build` or `make check-stage S=NAME`), then `tools/v2.sh tdd CHANGE ID` confirms each task's red/green pair, one task a call. Before every push, commits made after the last clean review round (the archive, a verify fix, a CI fix, a merge of main) are reviewed again.
 6. **Package** (`tools/v2.sh outcome CHANGE SPRINT`, `tools/v2.sh pr CHANGE TITLE`): each sprint task is reported done when all its tasks are confirmed; one not done goes, with its whole entry, to `docs/sprints/deferred.md`, so nothing planning moved out of the backlog is lost; `pr.md` is written into the archived change, the gates run, and the branch is pushed; the pull request Action opens the pull request from `pr.md`.
 7. **Merge**: `v2-merger` waits for CI on the pushed head and merges with `tools/v2.sh message CHANGE`.
 
@@ -36,19 +36,22 @@ Steps:
 
 ### The runner contract
 
-The workflow cannot run a shell itself. `v2-runner` runs exactly the one command it is given and returns `{ exit, output }`, the exit code as an integer copied from the command, and the workflow branches on `exit` alone.
+The workflow cannot run a shell itself. `v2-runner` runs exactly the one command it is given and returns `{ exit, output }`; the command prints its own exit code last (`v2-exit=N`), and the workflow branches on that line alone.
+
+### The guard
+
+Each v2 agent's hook fetches `tools/v2_guard.sh` from origin's main exactly as the v1 hook fetches `tools/agent_guard.sh`, so a branch cannot loosen it: the reviewer only reads, the merger waits, prints the squash message, and reads, and every profile refuses the network, every push but the workflow's push of HEAD to its branch, and a change of the git configuration or hooks.
 
 ### Deterministic fixers
 
-- Main moved: `git merge` of origin/main in the worktree by script, conflicts handed to the contributor, then verify again.
-- A known false escape or a flaky test: one rerun of that check or test, the second failure real.
+- Main moved: `git merge` of origin/main in the worktree by script, committed as `chore: merge main into the branch` with the trailer, conflicts handed to the contributor, then verify and review again.
 - A container restart: the workflow is resumed with its run id and the same args.
 - The squash message: always `tools/v2.sh message`, ending with the exact co-author trailer.
 
 ## Risks
 
 - Parallel runs merging into one main make the others merge main in and verify again; sprints planned on different files keep that rare.
-- A runner model can still copy an exit code wrongly; the schema takes an integer and the workflow reruns a step whose output contradicts its code (`exit 0` with `FAIL` in the output) once.
+- A runner model can still copy an exit code wrongly, so every command ends with `echo "v2-exit=$?"` and the workflow reads that line, never the runner's `exit`; a missing line fails, and a printed 0 with `FAIL`, `refused`, or a make error in the output runs once more.
 
 ## Rollout
 
