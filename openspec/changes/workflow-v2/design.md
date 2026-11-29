@@ -15,7 +15,7 @@ v1 grew to a 2,049-line workflow, a 5,115-line run state script, and about ten a
 
 ### One delivery per sprint file
 
-`deliver-v2.js` takes `{ change, branch, sprint }` (or `plan` in place of `sprint` for the planning run, and an optional `ceiling` of 1 to 10 starts), each checked before any agent starts. Any number run in parallel, each in its own hidden worktree `tmp/.v2-CHANGE` (the compiler reads every visible directory) holding links to the main checkout's toolchain, and its own branch; no queue lanes. Every step runs main's copy of `tools/v2.sh`, never the branch's. Its state lives in its own directory, `build/v2/CHANGE/`, so parallel runs share nothing but git.
+`deliver-v2.js` takes `{ change, branch, sprint }` (or `plan` in place of `sprint` for the planning run, and an optional `ceiling` of 1 to 10 starts), each checked before any agent starts. Any number run in parallel, each in its own hidden worktree `tmp/.v2-CHANGE` (the compiler reads every visible directory) holding links to the main checkout's toolchain, and its own branch; no queue lanes. Prepare copies main's `tools/` from a fresh fetch into `.git/v2/CHANGE/tools`, which the editors' guard refuses to write, and every step runs that copy, never the branch's or the main checkout's working tree. Its state lives in its own directory, `build/v2/CHANGE/`, so parallel runs share nothing but git.
 
 Steps:
 
@@ -40,7 +40,7 @@ The workflow cannot run a shell itself. `v2-runner` runs exactly the one command
 
 ### The guard
 
-Each v2 agent's hook fetches `tools/v2_guard.sh` from origin's main exactly as the v1 hook fetches `tools/agent_guard.sh`, so a branch cannot loosen it: the reviewer only reads, the merger waits, prints the squash message, and reads, and every profile refuses the network, every push but the workflow's push of HEAD to its branch, and a change of the git configuration or hooks.
+Each v2 agent's hook fetches its guard from origin's main exactly as the v1 hook does, so a branch cannot loosen it. The reviewer, contributor, and planner reuse v1's `tools/agent_guard.sh` allowlist (read, and contributor with the file tools); a denylist of our own was easy to get past. The runner and the merger run `tools/v2_guard.sh`: the runner refuses the network, every push but the workflow's push of HEAD to its branch, and a change of the git configuration or hooks; the merger runs only its wait, message, and head reads, and its merge call must squash the head of its worktree with exactly the archived `pr.md`'s message and the trailer.
 
 ### Deterministic fixers
 

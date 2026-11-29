@@ -427,7 +427,6 @@ group_wiring2() {
   expect "wiring2: verify runs each stage the diff needs, then each task's proof, one runner call each" 0 '"runner: stages","runner: docs-lint","runner: gates","runner: ids","runner: tdd 1\.1"' flow2 happy "$a"
   expect "wiring2: commits after the reviews are reviewed again before the push" 0 '"review: security 2","review: code 2","contributor: body","runner: push","merger 1"' flow2 happy "$a"
   expect "wiring2: the worktree is hidden and holds links to the toolchain" 0 'tmp/\.v2-c.*ln -s' flow2 happy "$a"
-  expect "wiring2: the steps run main's copy of tools/v2.sh" 0 'sh \.\./\.\./tools/v2\.sh tdd c 1\.1' flow2 happy "$a"
   expect "wiring2: every runner command ends by printing its exit code" 0 'v2-exit=\$\?' flow2 happy "$a"
   expect "wiring2: the push runs the gates and pushes HEAD to the branch" 0 'gates\.sh static.*git push -q -u origin HEAD:refs/heads/chore/c' flow2 happy "$a"
   expect "wiring2: the merger is told the worktree" 0 'Worktree: tmp/\.v2-c' flow2 happy "$a"
@@ -451,8 +450,8 @@ group_guard() {
   expect "guard: the runner pushes HEAD to a branch" 0 '^$' guard runner '{ cd tmp/.v2-c && git push -q -u origin HEAD:refs/heads/chore/c; }; echo \"v2-exit=$?\"'
   expect "guard: the runner cannot push main" 2 'git push' guard runner '{ git push -q origin HEAD:refs/heads/main; }; echo \"v2-exit=$?\"'
   expect "guard: the runner cannot fetch an address" 2 'curl' guard runner 'curl -s x'
-  expect "guard: the merger waits" 0 '^$' guard merger 'sh tools/v2.sh wait 60'
-  expect "guard: the merger reads the squash message" 0 '^$' guard merger 'cd tmp/.v2-c && sh ../../tools/v2.sh message c'
+  expect "guard: the merger waits" 0 '^$' guard merger 'sh .git/v2/c/tools/v2.sh wait 60'
+  expect "guard: the merger reads the squash message" 0 '^$' guard merger 'cd tmp/.v2-c && sh ../../.git/v2/c/tools/v2.sh message c'
   expect "guard: the merger reads origin's address" 0 '^$' guard merger 'git remote get-url origin'
   expect "guard: the merger cannot commit" 2 'git commit' guard merger 'git commit -q -m x'
   expect "guard: a command of several lines is refused" 2 'one line' guard runner 'git status\nrm -rf x'

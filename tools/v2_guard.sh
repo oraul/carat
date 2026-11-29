@@ -16,8 +16,9 @@
 #   runner   git push -q -u origin HEAD:refs/heads/TYPE/NAME followed by
 #            ; or && or the end, the workflow's push; the runner runs what
 #            the workflow built
-#   merger   only sh tools/v2.sh wait SECONDS; cd tmp/.v2-NAME && sh
-#            ../../tools/v2.sh message NAME; git remote get-url origin;
+#   merger   only sh .git/v2/NAME/tools/v2.sh wait SECONDS (main's copy
+#            the workflow made); cd tmp/.v2-NAME && sh
+#            ../../.git/v2/NAME/tools/v2.sh message NAME; git remote get-url origin;
 #            git -C tmp/.v2-NAME rev-parse HEAD
 # The merger's merge tool call: a squash merge whose expectedHeadSha is the
 # head of a worktree tmp/.v2-NAME of the project, with commit_message
@@ -64,7 +65,7 @@ case "$cmd_raw" in *'\n'*|*'\r'*|*'\u'*|*'\t'*) refuse "a command is one line" ;
 cmd=$(printf '%s' "$cmd_raw" | sed -e 's/\\"/"/g' -e 's/\\\\/\\/g')
 
 if [ "$profile" = merger ]; then
-  printf '%s\n' "$cmd" | grep -q -x -E "sh tools/v2\.sh wait [0-9]+|cd tmp/\.v2-$NAME && sh \.\./\.\./tools/v2\.sh message $NAME|git remote get-url origin|git -C tmp/\.v2-$NAME rev-parse HEAD" && exit 0
+  printf '%s\n' "$cmd" | grep -q -x -E "sh \.git/v2/$NAME/tools/v2\.sh wait [0-9]+|cd tmp/\.v2-$NAME && sh \.\./\.\./\.git/v2/$NAME/tools/v2\.sh message $NAME|git remote get-url origin|git -C tmp/\.v2-$NAME rev-parse HEAD" && exit 0
   refuse "$cmd is not a command of this profile"
 fi
 

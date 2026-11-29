@@ -94,10 +94,9 @@ const WORK = {
 const PACKAGED = {
   type: 'object',
   properties: {
-    title: { type: 'string', description: 'the pull request title, a conventional commit subject' },
-    summary: { type: 'string' },
+    summary: { type: 'string', description: 'what the body and title files say' },
   },
-  required: ['title', 'summary'],
+  required: ['summary'],
 }
 const MERGED = {
   type: 'object',
@@ -119,9 +118,11 @@ const plan = String((args && args.plan) || '')
 const ceiling = (args && args.ceiling !== undefined) ? args.ceiling : MAX_STARTS
 const tree = `tmp/.v2-${change}`
 const state = `build/v2/${change}`
-// main's copies of the tools: the branch under review cannot change them
-const V2 = 'sh ../../tools/v2.sh'
-const GATES = 'sh ../../tools/gates.sh'
+// main's tools, copied at Prepare from a fresh fetch into .git/v2/CHANGE,
+// where neither the branch nor the editors' guard lets a write reach
+const COPY = `.git/v2/${change}/tools`
+const V2 = `sh ../../${COPY}/v2.sh`
+const GATES = `sh ../../${COPY}/gates.sh`
 const report = []
 const say = (line) => { report.push(line); log(line) }
 
@@ -157,7 +158,7 @@ async function contributor(task, label) {
 
 // counts: the open and done tasks of the change's tasks.md, or null.
 async function counts() {
-  const r = await run(`${V2} open openspec/changes/${change}/tasks.md`, 'runner: open')
+  const r = await run(`${V2} open ${change}`, 'runner: open')
   const m = r.output.trim().split('\n').pop().match(/^([0-9]+) ([0-9]+)$/)
   return r.ok && m ? { open: Number(m[1]), done: Number(m[2]) } : null
 }
@@ -194,6 +195,7 @@ async function head() {
 let round = 0
 async function reviews(knownHead) {
   let at = knownHead
+  let fixed = false
   for (;;) {
     round += 1
     const since = reviewedHead ? ` Only the commits ${reviewedHead}..HEAD are new; the rest was reviewed clean, so review those.` : ''
@@ -205,13 +207,14 @@ async function reviews(knownHead) {
     if (!sec || !code) return { why: `a review returned nothing in round ${round}` }
     const next = nextReview({ security: sec.findings, code: code.findings, round })
     say(`review round ${round}: ${sec.findings.length} security, ${code.findings.length} code finding(s)`)
-    if (next === 'clean') return { head: at || await head() }
+    if (next === 'clean') return { head: at || await head(), fixed }
     const all = sec.findings.concat(code.findings)
     if (next === 'stop-ceiling') return { why: `findings left after ${MAX_REVIEWS} review rounds: ${JSON.stringify(all).slice(0, 2000)}` }
-    const why = await loop(`Every finding below goes into the open OpenSpec change with its update step, as a task "[review]" with its own red test, then apply them, test first:\n\n${JSON.stringify(all, null, 1)}`,
+    const why = await loop(`Every finding below goes into the change's tasks.md (openspec/changes/${change}/, or its archive once archived) with the OpenSpec update step, as a task "[review]" with its own red test, then apply them, test first:\n\n${JSON.stringify(all, null, 1)}`,
       'Apply the open tasks in tasks.md, test first.', () => `contributor: findings ${round}`)
     if (why) return { why }
     at = null
+    fixed = true
   }
 }
 
@@ -224,12 +227,27 @@ async function reviewed() {
   const r = await reviews(now)
   if (r.why) return r.why
   reviewedHead = r.head
-  return null
+  return r.fixed ? 'fixed' : null
+}
+
+// settled: reviews again until clean with no new fix, verifying again
+// after each round whose fixes made commits.
+async function settled() {
+  for (;;) {
+    const r = await reviewed()
+    if (r === null) return null
+    if (r !== 'fixed') return r
+    const failed = await verify()
+    if (failed) {
+      const w = await contributor(`The verify step failed. Fix the cause, test first where it is a behavior, and commit:\n\n${failed}`, 'contributor: verify fix late')
+      if (w && w.status === 'stopped') return `contributor: ${w.question || w.summary}`
+    }
+  }
 }
 
 phase('Prepare')
 const links = 'tmp/.spinel tmp/.toolchain build/spinel-cache'
-const made = await shell(`git fetch -q origin main && { test -d ${tree} || if git show-ref -q --verify refs/heads/${branch}; then git worktree add -q ${tree} ${branch}; else git worktree add -q -b ${branch} ${tree} origin/main; fi; } && test "$(git -C ${tree} rev-parse --abbrev-ref HEAD)" = ${branch} && mkdir -p ${tree}/${state} && for p in ${links}; do test -e "$p" || continue; mkdir -p "${tree}/$(dirname "$p")"; test -e "${tree}/$p" || ln -s "$PWD/$p" "${tree}/$p" || exit 1; done`, 'runner: worktree')
+const made = await shell(`git fetch -q origin main && rm -rf .git/v2/${change} && mkdir -p .git/v2/${change} && git archive FETCH_HEAD tools | tar -x -C .git/v2/${change} && { test -d ${tree} || if git show-ref -q --verify refs/heads/${branch}; then git worktree add -q ${tree} ${branch}; else git worktree add -q -b ${branch} ${tree} origin/main; fi; } && test "$(git -C ${tree} rev-parse --abbrev-ref HEAD)" = ${branch} && mkdir -p ${tree}/${state} && for p in ${links}; do test -e "$p" || continue; mkdir -p "${tree}/$(dirname "$p")"; test -e "${tree}/$p" || ln -s "$PWD/$p" "${tree}/$p" || exit 1; done`, 'runner: worktree')
 if (!made.ok) return stop(`the worktree could not be made: ${made.output}`)
 const pre = await run(sprint ? `${V2} preflight contributor ${sprint}` : `${V2} preflight check`, 'runner: preflight')
 if (!pre.ok) return stop(`preflight: ${pre.output}`)
@@ -295,18 +313,18 @@ if (sprint) {
   if (!o.ok) return stop(`outcome: ${o.output}`)
   say(o.output.trim())
 }
-const late = await reviewed()
+const late = await settled()
 if (late) return stop(late)
-const pkg = await agent(`Write the pull request body for ${change} to ${tree}/${state}/body.md in the four sections of CLAUDE.md (Summary, Changes, Testing with the security review and the code review reported, Notes), each paragraph and bullet on one line, and return its title, a conventional commit subject. Do not commit. Follow .claude/agents/v2-contributor.md.`,
+const pkg = await agent(`Write the pull request body for ${change} to ${tree}/${state}/body.md in the four sections of CLAUDE.md (Summary, Changes, Testing with the security review and the code review reported, Notes), each paragraph and bullet on one line, and its title, a conventional commit subject of at most 72 characters, as the one line of ${tree}/${state}/title. Do not commit. Follow .claude/agents/v2-contributor.md.`,
   { agentType: 'v2-contributor', schema: PACKAGED, label: 'contributor: body' })
-if (!pkg || !pkg.title) return stop('no pull request title')
-const title = pkg.title.replace(/[\r\n"`$\\]/g, '')
+if (!pkg) return stop('no pull request text')
+const prFile = `openspec/changes/archive/????-??-??-${change}/pr.md`
 const push = `test "$(git rev-parse --abbrev-ref HEAD)" = ${branch} && ${GATES} static && git push -q -u origin HEAD:refs/heads/${branch}`
-const pushed = await run(`${V2} pr ${change} "${title}" && git add -A openspec && git commit -q -m "docs: add the pull request text of ${change}" -m "${TRAILER}" && ${V2} preflight push && ${push}`, 'runner: push')
+const pushed = await run(`test -z "$(git status --porcelain)" && ${V2} pr ${change} && git add ${prFile} && git commit -q -m "docs: add the pull request text of ${change}" -m "${TRAILER}" && ${V2} preflight push && ${push}`, 'runner: push')
 if (!pushed.ok) return stop(`push: ${pushed.output}`)
 
 for (let ship = 1; ; ship++) {
-  const m = await agent(`Merge the pull request of the branch ${branch} once CI is green on its head, with the squash message that \`cd ${tree} && ${V2} message ${change}\` prints. Worktree: ${tree}. Follow .claude/agents/v2-merger.md.`,
+  const m = await agent(`Merge the pull request of the branch ${branch} once CI is green on its head, with the squash message that \`cd ${tree} && ${V2} message ${change}\` prints. Worktree: ${tree}. Change: ${change}. Follow .claude/agents/v2-merger.md.`,
     { agentType: 'v2-merger', schema: MERGED, label: `merger ${ship}` })
   if (m && m.status === 'merged') { say(`merged: ${m.sha || ''}`); break }
   if (ship >= MAX_SHIPS || !m || m.status === 'stopped') return stop(`merge: ${(m && (m.problem || m.status)) || 'no result'}`)
@@ -323,9 +341,9 @@ for (let ship = 1; ; ship++) {
   }
   const failed = await verify()
   if (failed) return stop(`verify after ${m.status}: ${failed.slice(-1500)}`)
-  const again = await reviewed()
+  const again = await settled()
   if (again) return stop(again)
-  const p = await run(`${V2} preflight check && ${push}`, 'runner: push again')
+  const p = await run(`${V2} pr ${change} && git diff --exit-code -- ${prFile} && ${V2} preflight check && ${push}`, 'runner: push again')
   if (!p.ok) return stop(`push after ${m.status}: ${p.output.slice(-1500)}`)
 }
 

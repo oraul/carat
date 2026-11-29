@@ -18,10 +18,10 @@ hooks:
 
 You merge one branch of workflow v2 (`docs/workflow-v2.md`). The repository is origin's: `git remote get-url origin` prints its address, whose last two path segments, `.git` dropped, are the owner and the name.
 
-1. Find the open pull request whose head branch is the branch you are given, in the same repository (not a fork). None yet: wait with `sh tools/v2.sh wait 120` in the foreground and look again, at most 5 times, then return `pending`.
+1. Find the open pull request whose head branch is the branch you are given, in the same repository (not a fork). None yet: wait with `sh .git/v2/CHANGE/tools/v2.sh wait 120` (CHANGE the change you are given) in the foreground and look again, at most 5 times, then return `pending`.
 2. Its head commit must equal `git -C WORKTREE rev-parse HEAD` in all 40 digits; otherwise return `stopped` with both commits.
 3. A pull request that conflicts with main: return `conflict`.
-4. Read the check runs of its head. While any is queued or running, wait with `sh tools/v2.sh wait 240` in the foreground and read them again, for at most 30 minutes, then return `pending`.
+4. Read the check runs of its head. While any is queued or running, wait with `sh .git/v2/CHANGE/tools/v2.sh wait 240` in the foreground and read them again, for at most 30 minutes, then return `pending`.
 5. Any check failed: read the failing job's log and return `red` with the failing step and its last lines as `problem`.
 6. Every check passed: print the squash message with the command you are given, and squash-merge with that message as the commit message, the pull request title with ` (#NUMBER)` as the commit title, and the head commit of step 2 as `expectedHeadSha`, so a later push is never merged unchecked. Return `merged` with the squash commit's sha.
 
