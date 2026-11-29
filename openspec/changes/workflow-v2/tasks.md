@@ -27,6 +27,18 @@ Each task names the module it touches and the test that proves it; each test is 
 - [x] 4.1 `docs/workflow-v2.md` describes the sprint file and tasks.md formats and the steps; `docs/sprints/` holds the sprint files (test: sh tools/v2_test.sh docs)
 - [x] 4.2 `make tools-test` runs `tools/v2_test.sh`; `docs/codebase-map.md` names the new tools files; CLAUDE.md and README.md describe v2 (test: make docs-lint)
 
-## 5. Reviews and archive
+## 5. Review findings, round 1 (security review: 9, code review: 24, folded into these tasks)
 
-- [ ] 5.1 Security review and code review of the diff, every finding a task here with its red test, until both are clean (test: make stages)
+- [ ] 5.1 `tdd` reads its task list on its own descriptor so a test that reads stdin cannot swallow it, checks one task with `tdd CHANGE ID`, matches archives by their exact date prefix, accepts `gone` only on exit 1, `dup-of` only within one sprint task, refuses a grep anywhere in a command and a command repeated after normalizing `./`, finds the fix at the last same-scope commit (a `!` subject included), and keeps its throwaway worktree inside its own temporary directory (test: sh tools/v2_test.sh tdd2)
+- [ ] 5.2 `pr` refuses a title with a newline and accepts a dot inside one; `sprint-check` refuses a repeated task number; `outcome` appends a deferred task once however often it runs (test: sh tools/v2_test.sh checks2)
+- [ ] 5.3 `open` prints the open and the done task counts, so a start that adds a task while closing one counts as progress (test: sh tools/v2_test.sh open2)
+- [ ] 5.4 `stages CHANGE` prints the check stages a change needs: the build and the Ruby tests only when it touches carat code, else the docs lint, the gates, and the tools tests when tools changed (test: sh tools/v2_test.sh stages)
+- [ ] 5.5 the workflow validates its args, runs main's copy of tools/v2.sh, links the toolchain into the worktree tmp/.v2-CHANGE, verifies one stage and one task per runner call, reads the exit code the shell appends, reviews again before every push, loops the findings round, commits a merge of main with the trailer, runs the gates before the push, pushes HEAD to the branch, and names the worktree to the merger (test: sh tools/v2_test.sh wiring2)
+- [ ] 5.6 `tools/v2_guard.sh` limits the v2 agents' commands (the reviewer to reading, the runner to the workflow's commands, the merger to `wait`, `message`, and reading the head), wired as each agent's hook; the merger merges only the head it checked (test: sh tools/v2_test.sh guard)
+- [ ] 5.7 the docs match the code; CLAUDE.md keeps the planner's "never splitting or reordering against them"; the contributor may stop on a finding that weakens a gate (test: sh tools/v2_test.sh docs2)
+
+Notes on this change's own proofs: 2.2's and 4.2's tests passed at their red commits (the workflow and the docs landed before them), which `tdd` refuses; they are kept as recorded here.
+
+## 6. Reviews and archive
+
+- [ ] 6.1 Security review and code review of the diff again after round 1, every finding a task here with its red test, until both are clean (test: sh tools/v2_test.sh)

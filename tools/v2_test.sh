@@ -317,7 +317,53 @@ group_docs() {
   expect "docs: docs/sprints/ exists for the sprint files" 0 "^ok$" sh -c "test -d '$root/docs/sprints' && echo ok"
 }
 
-for g in ${*:-sprint-check open tdd outcome pr message preflight loop review runner wiring agents wait docs}; do
+# tdd2_repo DIR: a task whose test reads stdin (1.1), one whose test fails
+# at its fix (1.2), a split fix and a "!" subject (1.3), gone tasks, a
+# cross-sprint duplicate, a grep in a pipeline, and a repeat after "./".
+tdd2_repo() {
+  mkdir -p "$1" && cd "$1" && git_q init -q && echo base > README && commit_all "chore: base" && git_q tag base
+  printf 'test -f a.txt && cat > /dev/null\n' > check_a.sh && commit_all "test(t1-1): require a.txt"
+  echo a > a.txt && commit_all "feat(t1-1): add a.txt"
+  printf 'test -f b.txt\n' > check_b.sh && commit_all "test(t1-2): require b.txt"
+  echo not-b > other.txt && commit_all "fix(t1-2): add the wrong file"
+  printf 'test -f c1.txt && test -f c2.txt\n' > check_c.sh && commit_all "test(t1-3): require c1 and c2"
+  echo c1 > c1.txt && commit_all "feat(t1-3)!: add c1.txt"
+  echo c2 > c2.txt && commit_all "feat(t1-3): add c2.txt"
+  mkdir -p openspec/changes/archive/2026-11-29-b-c openspec/changes/archive/2026-11-29-c
+  printf '%s\n' '# Tasks' '' '- [x] 9.9 a wrong change (test: sh check_z.sh)' > openspec/changes/archive/2026-11-29-b-c/tasks.md
+  cat > openspec/changes/archive/2026-11-29-c/tasks.md <<'EOF2'
+# Tasks
+
+- [x] 1.1 add a.txt [sprint 1] (test: sh check_a.sh)
+- [x] 1.2 add b.txt [sprint 1] (test: sh check_b.sh)
+- [x] 1.3 add c1 and c2 [sprint 2] (test: sh check_c.sh)
+- [x] 1.4 the old helper is gone [sprint 2] (gone: grep -q helper README)
+- [x] 1.5 a search that errors [sprint 2] (gone: grep -q helper no-such-file)
+- [x] 1.6 a duplicate across sprint tasks [sprint 2] (dup-of: 1.1)
+- [x] 1.7 a grep in a pipeline [sprint 2] (test: cat a.txt | grep -q a)
+- [x] 1.8 a repeat after dot slash [sprint 2] (test: sh ./check_a.sh)
+EOF2
+  commit_all "docs: tasks"
+  cd "$root"
+}
+
+group_tdd2() {
+  tdd2_repo "$work/tdd2"
+  run_tdd2() { (cd "$work/tdd2" && BASE=base V2_STATE="$work/tdd2-state" sh "$v2" tdd c "$@"); }
+  expect "tdd2: a test that reads stdin does not swallow the tasks after it" 1 '^refused 1\.2: its test fails at its fix commit' run_tdd2
+  expect "tdd2: one task is checked alone with tdd CHANGE ID" 0 '^confirmed 1\.1$' run_tdd2 1.1
+  expect "tdd2: tdd CHANGE ID prints only that task" 0 '^1$' sh -c "cd '$work/tdd2' && BASE=base V2_STATE='$work/tdd2-state' sh '$v2' tdd c 1.1 | grep -c ."
+  expect "tdd2: the archive is matched by its exact date prefix" 1 'confirmed 1\.1' run_tdd2
+  expect "tdd2: the fix is the last commit of the scope, a ! subject included" 1 '^confirmed 1\.3$' run_tdd2
+  expect "tdd2: a gone search that finds nothing (exit 1) is confirmed" 1 '^confirmed 1\.4 \(gone\)$' run_tdd2
+  expect "tdd2: a gone search that errors is refused" 1 '^refused 1\.5: its search did not run cleanly \(exit 2\)$' run_tdd2
+  expect "tdd2: a duplicate of another sprint task is refused" 1 '^refused 1\.6: a duplicate must serve the same sprint task as 1\.1$' run_tdd2
+  expect "tdd2: a grep anywhere in a command is refused" 1 '^refused 1\.7: a grep of the source is no test$' run_tdd2
+  expect "tdd2: a command repeated after ./ is refused" 1 '^refused 1\.8: repeats the test of 1\.1$' run_tdd2
+  expect "tdd2: the throwaway worktrees are removed" 0 '^none$' sh -c "cd '$work/tdd2' && test \$(git worktree list | wc -l) -eq 1 && echo none"
+}
+
+for g in ${*:-sprint-check open tdd outcome pr message preflight loop review runner wiring agents wait docs tdd2}; do
   fn="group_$(printf '%s' "$g" | tr '-' '_')"
   before=$total
   if command -v "$fn" > /dev/null 2>&1; then
