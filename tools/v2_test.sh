@@ -192,7 +192,48 @@ group_preflight() {
   expect "preflight: an unknown step is a usage error" 2 'Usage' pf frob
 }
 
-for g in ${*:-sprint-check open tdd outcome pr message preflight}; do
+# js NAMES EXPR: prints the JSON of EXPR evaluated after the named
+# top-level functions and constants of deliver-v2.js.
+js() {
+  [ -f "$wf" ] || { echo "no workflow file $wf"; return 1; }
+  {
+    for n in $1; do
+      awk -v n="$n" 'index($0, "function " n "(") == 1 { on = 1 }
+        on { print; if ($0 == "}") exit; next }
+        index($0, "const " n " = ") == 1 { print; exit }' "$wf"
+    done
+    printf 'console.log(JSON.stringify(%s))\n' "$2"
+  } | node -
+}
+
+group_loop() {
+  loop() { js "nextLoop" "nextLoop($1)"; }
+  expect "loop: another contributor start while tasks are open" 0 '^"continue"$' loop "{ open: 3, closed: 2, starts: 1, ceiling: 10 }"
+  expect "loop: done when no task is open" 0 '^"done"$' loop "{ open: 0, closed: 3, starts: 2, ceiling: 10 }"
+  expect "loop: a stop on a start that closed none" 0 '^"stop-no-progress"$' loop "{ open: 3, closed: 0, starts: 2, ceiling: 10 }"
+  expect "loop: a stop at the ceiling" 0 '^"stop-ceiling"$' loop "{ open: 1, closed: 1, starts: 10, ceiling: 10 }"
+  expect "loop: the first start always runs" 0 '^"continue"$' loop "{ open: null, closed: 0, starts: 0, ceiling: 10 }"
+}
+
+group_review() {
+  review() { js "MAX_REVIEWS nextReview" "nextReview($1)"; }
+  expect "review: clean when neither review has a finding" 0 '^"clean"$' review "{ security: [], code: [], round: 1 }"
+  expect "review: a fix round when either review has a finding" 0 '^"fix"$' review "{ security: [], code: [{ title: 'x' }], round: 1 }"
+  expect "review: a fix round for a security finding" 0 '^"fix"$' review "{ security: [{ title: 'y' }], code: [], round: 4 }"
+  expect "review: a stop after the fifth round with findings left" 0 '^"stop-ceiling"$' review "{ security: [{ title: 'y' }], code: [], round: 5 }"
+  expect "review: the ceiling is 5 rounds" 0 '^5$' js "MAX_REVIEWS" "MAX_REVIEWS"
+}
+
+group_runner() {
+  runner() { js "runnerResult" "runnerResult($1)"; }
+  expect "runner: an integer exit 0 is ok" 0 '"ok":true' runner "{ exit: 0, output: 'preflight check: ok' }"
+  expect "runner: a nonzero exit is not ok" 0 '"ok":false.*"contradiction":false' runner "{ exit: 1, output: 'refused: x' }"
+  expect "runner: exit 0 with a failure in the output is a contradiction" 0 '"ok":false.*"contradiction":true' runner "{ exit: 0, output: 'FAIL tools-test' }"
+  expect "runner: an exit code that is not an integer is not ok" 0 '"ok":false' runner "{ exit: 'zero', output: '' }"
+  expect "runner: a missing result is not ok" 0 '"ok":false' runner "null"
+}
+
+for g in ${*:-sprint-check open tdd outcome pr message preflight loop review runner}; do
   fn="group_$(printf '%s' "$g" | tr '-' '_')"
   before=$total
   if command -v "$fn" > /dev/null 2>&1; then
