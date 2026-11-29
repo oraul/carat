@@ -230,18 +230,22 @@ async function reviewed() {
   return r.fixed ? 'fixed' : null
 }
 
-// settled: reviews again until clean with no new fix, verifying again
-// after each round whose fixes made commits.
+// settled: reviews again until a round is clean with no new fix; after
+// a round's fixes, verify must pass before the push, at most 3 fixes.
 async function settled() {
+  let mustVerify = false
+  let fixes = 0
   for (;;) {
     const r = await reviewed()
-    if (r === null) return null
-    if (r !== 'fixed') return r
+    if (r !== null && r !== 'fixed') return r
+    if (r === 'fixed') mustVerify = true
+    if (!mustVerify) return null
     const failed = await verify()
-    if (failed) {
-      const w = await contributor(`The verify step failed. Fix the cause, test first where it is a behavior, and commit:\n\n${failed}`, 'contributor: verify fix late')
-      if (w && w.status === 'stopped') return `contributor: ${w.question || w.summary}`
-    }
+    if (!failed) { mustVerify = false; continue }
+    if (fixes >= 3) return `verify failed 3 times after a late review: ${failed.slice(-1500)}`
+    fixes += 1
+    const w = await contributor(`The verify step failed. Fix the cause, test first where it is a behavior, and commit:\n\n${failed}`, `contributor: verify fix late ${fixes}`)
+    if (w && w.status === 'stopped') return `contributor: ${w.question || w.summary}`
   }
 }
 
@@ -320,7 +324,8 @@ const pkg = await agent(`Write the pull request body for ${change} to ${tree}/${
 if (!pkg) return stop('no pull request text')
 const prFile = `openspec/changes/archive/????-??-??-${change}/pr.md`
 const push = `test "$(git rev-parse --abbrev-ref HEAD)" = ${branch} && ${GATES} static && git push -q -u origin HEAD:refs/heads/${branch}`
-const pushed = await run(`test -z "$(git status --porcelain)" && ${V2} pr ${change} && git add ${prFile} && git commit -q -m "docs: add the pull request text of ${change}" -m "${TRAILER}" && ${V2} preflight push && ${push}`, 'runner: push')
+// the packaging start may not commit: HEAD must still be the reviewed head
+const pushed = await run(`test "$(git rev-parse HEAD)" = ${reviewedHead} && test -z "$(git status --porcelain)" && ${V2} pr ${change} && git add ${prFile} && git commit -q -m "docs: add the pull request text of ${change}" -m "${TRAILER}" && ${V2} preflight push && ${push}`, 'runner: push')
 if (!pushed.ok) return stop(`push: ${pushed.output}`)
 
 for (let ship = 1; ; ship++) {
@@ -343,7 +348,7 @@ for (let ship = 1; ; ship++) {
   if (failed) return stop(`verify after ${m.status}: ${failed.slice(-1500)}`)
   const again = await settled()
   if (again) return stop(again)
-  const p = await run(`${V2} pr ${change} && git diff --exit-code -- ${prFile} && ${V2} preflight check && ${push}`, 'runner: push again')
+  const p = await run(`test "$(git rev-parse HEAD)" = ${reviewedHead} && ${V2} pr ${change} && git diff --exit-code -- ${prFile} && ${V2} preflight check && ${push}`, 'runner: push again')
   if (!p.ok) return stop(`push after ${m.status}: ${p.output.slice(-1500)}`)
 }
 

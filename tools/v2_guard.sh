@@ -25,7 +25,8 @@
 # head of a worktree tmp/.v2-NAME of the project, with commit_message
 # exactly the body of that worktree's archived pr.md (after its title and
 # blank line, trailing blank lines dropped), a blank line, and the
-# co-author trailer, compared in its JSON-escaped form.
+# co-author trailer, and commit_title exactly pr.md's title and " (#N)",
+# N the call's pullNumber, both compared in their JSON-escaped form.
 set -u
 
 TRAILER='Co-Authored-By: Claude <noreply@anthropic.com>'
@@ -57,6 +58,9 @@ case "$input" in
     want=$({ tail -n +3 "$1" | awk '{ l[NR] = $0 } END { n = NR; while (n > 0 && l[n] == "") n--; for (i = 1; i <= n; i++) print l[i] }'; printf '\n%s\n' "$TRAILER"; } |
       awk '{ gsub(/\\/, "\\\\"); gsub(/"/, "\\\""); gsub(/\t/, "\\t"); printf "%s%s", (NR > 1 ? "\\n" : ""), $0 }')
     [ "$(raw commit_message)" = "$want" ] || refuse "a squash message other than the archived pr.md's body and the trailer"
+    number=$(printf '%s' "$input" | sed -n -E 's/.*"pullNumber":[[:space:]]*([0-9]+).*/\1/p')
+    title=$(head -n 1 "$1" | awk '{ gsub(/\\/, "\\\\"); gsub(/"/, "\\\""); print }')
+    [ -n "$number" ] && [ "$(raw commit_title)" = "$title (#$number)" ] || refuse "a squash title other than the archived pr.md's title and the pull request number"
     exit 0 ;;
 esac
 

@@ -40,7 +40,7 @@ The workflow cannot run a shell itself. `v2-runner` runs exactly the one command
 
 ### The guard
 
-Each v2 agent's hook fetches its guard from origin's main exactly as the v1 hook does, so a branch cannot loosen it. The reviewer, contributor, and planner reuse v1's `tools/agent_guard.sh` allowlist (read, and contributor with the file tools); a denylist of our own was easy to get past. The runner and the merger run `tools/v2_guard.sh`: the runner refuses the network, every push but the workflow's push of HEAD to its branch, and a change of the git configuration or hooks; the merger runs only its wait, message, and head reads, and its merge call must squash the head of its worktree with exactly the archived `pr.md`'s message and the trailer.
+Each v2 agent's hook fetches its guard from origin's main exactly as the v1 hook does, so a branch cannot loosen it. The reviewer, contributor, and planner reuse v1's `tools/agent_guard.sh` allowlist (read, and contributor with the file tools); a denylist of our own was easy to get past. The runner and the merger run `tools/v2_guard.sh`: the runner refuses the network, every push but the workflow's push of HEAD to its branch, and a change of the git configuration or hooks; the merger runs only its wait, message, and head reads, and its merge call must squash the head of its worktree with exactly the archived `pr.md`'s title, its number, and its message with the trailer.
 
 ### Deterministic fixers
 
