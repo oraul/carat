@@ -363,7 +363,28 @@ group_tdd2() {
   expect "tdd2: the throwaway worktrees are removed" 0 '^none$' sh -c "cd '$work/tdd2' && test \$(git worktree list | wc -l) -eq 1 && echo none"
 }
 
-for g in ${*:-sprint-check open tdd outcome pr message preflight loop review runner wiring agents wait docs tdd2}; do
+group_checks2() {
+  mkdir -p "$work/c2/openspec/changes/archive/2026-11-29-c" "$work/c2-state"
+  (cd "$work/c2" && git_q init -q && echo base > README && commit_all "chore: base")
+  body "$work/c2-state/body.md"
+  run_pr2() { (cd "$work/c2" && BASE=HEAD V2_STATE="$work/c2-state" sh "$v2" pr c "$1"); }
+  nl='
+'
+  expect "checks2: pr refuses a title with a newline" 1 'refused: the title holds a line break' run_pr2 "feat: ok${nl}## Summary"
+  expect "checks2: pr accepts a dot inside the title" 0 '^pr: wrote ' run_pr2 "docs: update README.md and the map"
+  sprint "$work/dup.md"
+  sed 's/^## Task 2: /## Task 1: /' "$work/dup.md" > "$work/dup2.md"
+  expect "checks2: sprint-check refuses a repeated task number" 1 'refused: task 1 appears twice' v2 sprint-check "$work/dup2.md"
+  mkdir -p "$work/oc2/docs/sprints" "$work/oc2/openspec/changes/c" "$work/oc2-state"
+  sprint "$work/oc2/docs/sprints/sprint.20261129T120000Z.md"
+  printf '%s\n' '# Tasks' '' '- [x] 1.1 parser [sprint 1] (test: sh a.sh)' > "$work/oc2/openspec/changes/c/tasks.md"
+  : > "$work/oc2-state/confirmed"
+  oc2() { (cd "$work/oc2" && V2_STATE="$work/oc2-state" sh "$v2" outcome c docs/sprints/sprint.20261129T120000Z.md); }
+  oc2 > /dev/null; oc2 > /dev/null
+  expect "checks2: outcome appends a deferred task once however often it runs" 0 '^1$' sh -c "grep -c '^## Task 2: ' '$work/oc2/docs/sprints/deferred.md'"
+}
+
+for g in ${*:-sprint-check open tdd outcome pr message preflight loop review runner wiring agents wait docs tdd2 checks2}; do
   fn="group_$(printf '%s' "$g" | tr '-' '_')"
   before=$total
   if command -v "$fn" > /dev/null 2>&1; then
