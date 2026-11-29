@@ -377,7 +377,8 @@ group_stages() {
 # its output ends with the "v2-exit=N" line the command appends. happy:
 # every step passes; findings: one code finding in round 1; liar: the
 # runner claims exit 0 on a docs-lint whose shell line says 1; conflict:
-# the first merge reports a conflict; stuck: a start closes no task.
+# the first merge reports a conflict; stuck: a start closes no task;
+# late: one code finding in the review before the push.
 flow2() {
   [ -f "$wf" ] || { echo "no workflow file $wf"; return 1; }
   node - "$wf" "$1" "$2" <<'NODE'
@@ -385,7 +386,7 @@ const fs = require('fs')
 const [file, scenario, argsJson] = process.argv.slice(2)
 const src = fs.readFileSync(file, 'utf8').replace(/^export const meta/m, 'const meta')
 const labels = [], commands = [], merger = []
-const opens = scenario === 'findings' ? ['2 0', '0 2', '1 2', '0 3'] : scenario === 'stuck' ? ['3 0', '3 0'] : ['2 0', '0 2']
+const opens = (scenario === 'findings' || scenario === 'late') ? ['2 0', '0 2', '1 2', '0 3'] : scenario === 'stuck' ? ['3 0', '3 0'] : ['2 0', '0 2']
 let heads = 0, merges = 0, fixedLiar = false
 async function agent(prompt, opts) {
   const label = opts.label || opts.agentType
@@ -403,7 +404,7 @@ async function agent(prompt, opts) {
     return { exit: code, output: /v2-exit=/.test(cmd) ? `${out}\nv2-exit=${code}` : out }
   }
   if (opts.agentType === 'v2-reviewer') {
-    if (scenario === 'findings' && label === 'review: code 1') return { findings: [{ severity: 'low', file: 'a.sh', title: 'x', detail: 'y' }] }
+    if ((scenario === 'findings' && label === 'review: code 1') || (scenario === 'late' && label === 'review: code 2')) return { findings: [{ severity: 'low', file: 'a.sh', title: 'x', detail: 'y' }] }
     return { findings: [] }
   }
   if (opts.agentType === 'v2-merger') {
@@ -555,7 +556,18 @@ group_checks3() {
   expect "checks3: pr reads the title from the state's title file" 0 '^feat\(lsp\): handle ssh paths$' sh -c "cd '$work/c3' && BASE=HEAD V2_STATE='$work/c3-state' sh '$v2' pr c > /dev/null && head -n 1 openspec/changes/archive/2026-11-29-c/pr.md"
 }
 
-for g in ${*:-sprint-check open tdd outcome pr message preflight loop review runner wiring agents wait docs tdd2 checks2 open2 stages wiring2 guard docs2 guard2 checks3}; do
+group_wiring3() {
+  a='{"change":"c","branch":"chore/c","sprint":"docs/sprints/sprint.20261129T120000Z.md"}'
+  expect "wiring3: Prepare copies main's tools out of the branch's reach" 0 'git archive FETCH_HEAD tools [|] tar -x -C \.git/v2/c' flow2 happy "$a"
+  expect "wiring3: the steps run that copy" 0 'sh \.\./\.\./\.git/v2/c/tools/v2\.sh tdd c 1\.1' flow2 happy "$a"
+  expect "wiring3: the tasks are counted by the change's name" 0 'v2\.sh open c; [}]' flow2 happy "$a"
+  expect "wiring3: a late review's fixes are verified again before the push" 0 '"contributor: findings 2".*"runner: stages".*"contributor: body"' flow2 late "$a"
+  expect "wiring3: pr needs a clean tree, reads the title file, and only pr.md is staged" 0 'git status --porcelain.*v2\.sh pr c && git add openspec/changes/archive/[?]{4}-[?]{2}-[?]{2}-c/pr\.md && git commit' flow2 happy "$a"
+  expect "wiring3: a later push gates pr.md again" 0 'v2\.sh pr c && git diff --exit-code -- openspec/changes/archive/[?]{4}-[?]{2}-[?]{2}-c/pr\.md' flow2 conflict "$a"
+  expect "wiring3: the merger prints the message with main's copy" 0 'cd tmp/\.v2-c && sh \.\./\.\./\.git/v2/c/tools/v2\.sh message c' flow2 happy "$a"
+}
+
+for g in ${*:-sprint-check open tdd outcome pr message preflight loop review runner wiring agents wait docs tdd2 checks2 open2 stages wiring2 guard docs2 guard2 checks3 wiring3}; do
   fn="group_$(printf '%s' "$g" | tr '-' '_')"
   before=$total
   if command -v "$fn" > /dev/null 2>&1; then
