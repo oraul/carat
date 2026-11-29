@@ -303,7 +303,21 @@ group_wait() {
   expect "wait: refuses a word" 1 'refused: wait takes 1 to 540 seconds' v2 wait soon
 }
 
-for g in ${*:-sprint-check open tdd outcome pr message preflight loop review runner wiring agents wait}; do
+group_docs() {
+  doc="$root/docs/workflow-v2.md"
+  for c in sprint-check open tdd outcome pr message preflight wait; do
+    expect "docs: workflow-v2.md describes tools/v2.sh $c" 0 "^ok$" sh -c "test -f '$doc' && grep -q -F 'v2.sh $c' '$doc' && echo ok"
+  done
+  for a in v2-planner v2-contributor v2-reviewer v2-runner v2-merger; do
+    expect "docs: workflow-v2.md names the agent $a" 0 "^ok$" sh -c "test -f '$doc' && grep -q -F '$a' '$doc' && echo ok"
+  done
+  expect "docs: workflow-v2.md gives the sprint file format" 0 "^ok$" sh -c "test -f '$doc' && grep -q -F '## Task N: TITLE' '$doc' && echo ok"
+  expect "docs: workflow-v2.md gives the tasks.md line format" 0 "^ok$" sh -c "test -f '$doc' && grep -q -F '[sprint N] (test: COMMAND)' '$doc' && echo ok"
+  expect "docs: the example sprint file in workflow-v2.md passes sprint-check" 0 '^sprint: ok, 1 tasks$' sh -c "test -f '$doc' && awk '/^\`\`\`sprint\$/ { on = 1; next } on && /^\`\`\`\$/ { exit } on' '$doc' > '$work/example.md' && sh '$v2' sprint-check '$work/example.md'"
+  expect "docs: docs/sprints/ exists for the sprint files" 0 "^ok$" sh -c "test -d '$root/docs/sprints' && echo ok"
+}
+
+for g in ${*:-sprint-check open tdd outcome pr message preflight loop review runner wiring agents wait docs}; do
   fn="group_$(printf '%s' "$g" | tr '-' '_')"
   before=$total
   if command -v "$fn" > /dev/null 2>&1; then
