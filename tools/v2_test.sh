@@ -522,7 +522,41 @@ group_guard2() {
   expect "guard2: the reviewer is not told to run checks" 1 '^$' grep -F 'read-only check' "$root/.claude/agents/v2-reviewer.md"
 }
 
-for g in ${*:-sprint-check open tdd outcome pr message preflight loop review runner wiring agents wait docs tdd2 checks2 open2 stages wiring2 guard docs2 guard2}; do
+# tdd3_repo DIR: task 1.1's test needs the toolchain the worktree links
+# (tmp/.toolchain, untracked); task 2.1's line puts its proof before
+# its sprint tag.
+tdd3_repo() {
+  mkdir -p "$1" && cd "$1" && git_q init -q && echo base > README && commit_all "chore: base" && git_q tag base
+  printf 'tmp/\n' > .gitignore && mkdir -p tmp/.toolchain/bin && printf '#!/bin/sh\nexit 0\n' > tmp/.toolchain/bin/spin && chmod +x tmp/.toolchain/bin/spin
+  printf 'test -x "$PREFIX/bin/spin" && test -f done.txt\n' > check_t.sh && commit_all "test(t1-1): require done.txt built by the toolchain"
+  echo done > done.txt && commit_all "feat(t1-1): add done.txt"
+  mkdir -p openspec/changes/archive/2026-11-29-c
+  printf '%s\n' '# Tasks' '' '- [x] 1.1 built [sprint 1] (test: sh check_t.sh)' '- [x] 2.1 misplaced (test: sh check_u.sh) [sprint 1]' > openspec/changes/archive/2026-11-29-c/tasks.md
+  commit_all "docs: tasks"
+  cd "$root"
+}
+
+group_checks3() {
+  tdd3_repo "$work/tdd3"
+  run_tdd3() { (cd "$work/tdd3" && BASE=base V2_STATE="$work/tdd3-state" sh "$v2" tdd c "$@"); }
+  expect "checks3: a test runs with the worktree's toolchain" 0 '^confirmed 1\.1$' run_tdd3 1.1
+  expect "checks3: tdd refuses an id with no task line" 1 '^refused 7\.7: no task line with a proof$' run_tdd3 7.7
+  expect "checks3: tdd refuses an id whose line it cannot read" 1 '^refused 2\.1: no task line with a proof$' run_tdd3 2.1
+  expect "checks3: open counts a change's tasks by its name, archived" 0 '^0 2$' sh -c "cd '$work/tdd3' && sh '$v2' open c"
+  st3() {
+    rm -rf "$work/st3" && mkdir -p "$work/st3" && cd "$work/st3" && git_q init -q && echo base > README && commit_all "chore: base" && git_q tag base
+    mkdir -p carat && echo x > carat/x.rb && commit_all "chore: touch"
+    BASE=base sh "$v2" stages; status=$?; cd "$root"; return $status
+  }
+  expect "checks3: a carat change runs every fast stage, the tools tests included" 0 '^build docs-lint dev-build test-build test-run diagnose bench-budget metrics tools-test gates$' st3
+  mkdir -p "$work/c3/openspec/changes/archive/2026-11-29-c" "$work/c3-state"
+  (cd "$work/c3" && git_q init -q && echo base > README && commit_all "chore: base")
+  body "$work/c3-state/body.md"
+  printf '%s\n' 'feat(lsp): handle ssh paths' > "$work/c3-state/title"
+  expect "checks3: pr reads the title from the state's title file" 0 '^feat\(lsp\): handle ssh paths$' sh -c "cd '$work/c3' && V2_STATE='$work/c3-state' sh '$v2' pr c > /dev/null && head -n 1 openspec/changes/archive/2026-11-29-c/pr.md"
+}
+
+for g in ${*:-sprint-check open tdd outcome pr message preflight loop review runner wiring agents wait docs tdd2 checks2 open2 stages wiring2 guard docs2 guard2 checks3}; do
   fn="group_$(printf '%s' "$g" | tr '-' '_')"
   before=$total
   if command -v "$fn" > /dev/null 2>&1; then
