@@ -163,7 +163,17 @@ group_pr() {
   expect "pr: refuses a change with no archive" 1 'refused: no single archived change for nochange' sh -c "cd '$work/pr' && V2_STATE='$work/pr-state' sh '$v2' pr nochange 'feat: x'"
 }
 
-for g in ${*:-sprint-check open tdd outcome pr}; do
+group_message() {
+  mkdir -p "$work/msg/openspec/changes/archive/2026-11-29-c"
+  { printf 'feat(tools): add the thing\n\n'; body /dev/stdout; printf '\n\n'; } > "$work/msg/openspec/changes/archive/2026-11-29-c/pr.md"
+  run_msg() { (cd "$work/msg" && sh "$v2" message c); }
+  expect "message: the squash body starts with the body, not the title" 0 '^## Summary$' sh -c "cd '$work/msg' && sh '$v2' message c | head -n 1"
+  expect "message: the last line is exactly the co-author trailer" 0 '^Co-Authored-By: Claude <noreply@anthropic\.com>$' sh -c "cd '$work/msg' && sh '$v2' message c | tail -n 1"
+  expect "message: one blank line before the trailer" 0 '^None\|\|Co-Authored-By' sh -c "cd '$work/msg' && sh '$v2' message c | tail -n 3 | tr '\n' '|'"
+  expect "message: refuses a change with no pr.md" 1 'refused: no pr.md for nochange' sh -c "cd '$work/msg' && sh '$v2' message nochange"
+}
+
+for g in ${*:-sprint-check open tdd outcome pr message}; do
   fn="group_$(printf '%s' "$g" | tr '-' '_')"
   before=$total
   if command -v "$fn" > /dev/null 2>&1; then
