@@ -63,6 +63,8 @@ sprint_check() {
   grep -q -E '^Decisions: .+' "$file" || refuse 'no "Decisions:" line'
   count=$(grep -c -E '^## Task [0-9]+: .+' "$file")
   [ "$count" -gt 0 ] || refuse 'no "## Task N: TITLE" section'
+  repeated=$(sed -n -E 's/^## Task ([0-9]+): .*/\1/p' "$file" | sort | uniq -d | head -n 1)
+  [ -z "$repeated" ] || refuse "task $repeated appears twice"
   for field in $TASK_FIELDS; do
     label=$(printf '%s' "$field" | tr '_' ' ')
     missing=$(awk -v label="- $label:" '
@@ -228,6 +230,10 @@ outcome() {
       continue
     fi
     echo "deferred $n: $title ($why)"
+    if [ -f "$deferred" ] && awk -v h="## Task $n: $title" -v f="- From: $sprint" '
+        $0 == h { inside = 1; next } /^## Task / { inside = 0 } inside && $0 == f { found = 1 } END { exit !found }' "$deferred"; then
+      continue
+    fi
     mkdir -p "$(dirname "$deferred")"
     [ -f "$deferred" ] || printf '# Deferred\n\nSprint tasks a delivery did not finish, each with its whole entry.\n' > "$deferred"
     {
@@ -253,7 +259,7 @@ archive_dir() {
   [ -n "$found" ] && echo "$found"
 }
 
-TITLE_RE='^(feat|fix|chore|docs|refactor|test|perf|style|build|ci|revert)(\([a-z0-9-]+\))?!?: [a-z][^.]*[^. ]$'
+TITLE_RE='^(feat|fix|chore|docs|refactor|test|perf|style|build|ci|revert)(\([a-z0-9-]+\))?!?: [a-z].*[^. ]$'
 
 pr() {
   change=${1:-}
@@ -263,6 +269,9 @@ pr() {
   state=${V2_STATE:-build/v2/$change}
   body="$state/body.md"
   [ -f "$body" ] || refuse "no pull request body at $body"
+  cr=$(printf '\r')
+  case "$title" in *'
+'*|*"$cr"*) refuse "the title holds a line break" ;; esac
   if [ ${#title} -gt 72 ] || ! printf '%s\n' "$title" | grep -q -E "$TITLE_RE"; then
     refuse "the title is not a conventional commit subject of at most 72 characters: $title"
   fi
