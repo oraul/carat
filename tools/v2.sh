@@ -45,6 +45,8 @@
 #       clean worktree and the history back to BASE; contributor also a
 #       sprint file that passes sprint-check; push also a branch named
 #       type/kebab-case that is not main
+#   sh tools/v2.sh wait SECONDS   sleeps 1 to 540 seconds in the
+#       foreground, the merger's bounded wait for CI
 set -u
 
 refuse() { echo "refused: $*"; exit 1; }
@@ -298,5 +300,12 @@ case "$cmd" in
   pr) pr "$@" ;;
   message) message "$@" ;;
   preflight) preflight "$@" ;;
+  wait)
+    secs=${1:-}
+    case "$secs" in ''|*[!0-9]*) refuse "wait takes 1 to 540 seconds, not ${secs:-nothing}" ;; esac
+    [ "$secs" -ge 1 ] && [ "$secs" -le 540 ] || refuse "wait takes 1 to 540 seconds, not $secs"
+    sleep "$secs"
+    echo "waited ${secs}s"
+    ;;
   *) usage ;;
 esac
