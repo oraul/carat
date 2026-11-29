@@ -48,6 +48,12 @@
 #       clean worktree and the history back to BASE; contributor also a
 #       sprint file that passes sprint-check; push also a branch named
 #       type/kebab-case that is not main
+#   sh tools/v2.sh stages   prints the check steps the diff from BASE
+#       needs, in order: when it touches carat code (carat/, bin/, test/,
+#       bench/, config/, carat.rb, the Makefile, tools/spinel/,
+#       tools/metrics.sh) "build" then every fast stage; otherwise only
+#       docs-lint and gates, with tools-test when tools/ or .claude/
+#       changed. "build" is make build; each other is make check-stage
 #   sh tools/v2.sh wait SECONDS   sleeps 1 to 540 seconds in the
 #       foreground, the merger's bounded wait for CI
 set -u
@@ -343,6 +349,16 @@ case "$cmd" in
   pr) pr "$@" ;;
   message) message "$@" ;;
   preflight) preflight "$@" ;;
+  stages)
+    paths=$(git diff --name-only "${BASE:-origin/main}...HEAD") || refuse "no diff from ${BASE:-origin/main}"
+    if printf '%s\n' "$paths" | grep -q -E '^(carat/|bin/|test/|bench/|config/|tools/spinel/)|^(carat\.rb|Makefile|tools/metrics\.sh)$'; then
+      echo "build docs-lint dev-build test-build test-run diagnose bench-budget metrics gates"
+    elif printf '%s\n' "$paths" | grep -q -E '^(tools|\.claude)/'; then
+      echo "docs-lint gates tools-test"
+    else
+      echo "docs-lint gates"
+    fi
+    ;;
   wait)
     secs=${1:-}
     case "$secs" in ''|*[!0-9]*) refuse "wait takes 1 to 540 seconds, not ${secs:-nothing}" ;; esac
