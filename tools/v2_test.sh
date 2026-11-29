@@ -447,12 +447,6 @@ guard() {
 hookline() { sed -n "s/^ *command: '\\(.*\\)'\$/\\1/p" "$root/.claude/agents/$1.md" | sed -n 1p; }
 
 group_guard() {
-  expect "guard: the reviewer reads the diff" 0 '^$' guard reviewer 'cd tmp/.v2-c && git diff origin/main...HEAD -- tools/v2.sh'
-  expect "guard: the reviewer reads a file's lines" 0 '^$' guard reviewer 'sed -n 1,40p tools/v2.sh'
-  expect "guard: the reviewer cannot commit" 2 'git commit' guard reviewer 'git commit -q -m x'
-  expect "guard: the reviewer cannot edit in place" 2 'sed -i' guard reviewer 'sed -i s/a/b/ tools/v2.sh'
-  expect "guard: the reviewer cannot write a file" 2 'redirect' guard reviewer 'echo x > tools/v2.sh'
-  expect "guard: the reviewer cannot run a command a find names" 2 'find -exec' guard reviewer 'find . -name x -exec rm {} ;'
   expect "guard: the runner runs the workflow's command" 0 '^$' guard runner '{ cd tmp/.v2-c && make check-stage S=gates; }; echo \"v2-exit=$?\"'
   expect "guard: the runner pushes HEAD to a branch" 0 '^$' guard runner '{ cd tmp/.v2-c && git push -q -u origin HEAD:refs/heads/chore/c; }; echo \"v2-exit=$?\"'
   expect "guard: the runner cannot push main" 2 'git push' guard runner '{ git push -q origin HEAD:refs/heads/main; }; echo \"v2-exit=$?\"'
@@ -461,12 +455,9 @@ group_guard() {
   expect "guard: the merger reads the squash message" 0 '^$' guard merger 'cd tmp/.v2-c && sh ../../tools/v2.sh message c'
   expect "guard: the merger reads origin's address" 0 '^$' guard merger 'git remote get-url origin'
   expect "guard: the merger cannot commit" 2 'git commit' guard merger 'git commit -q -m x'
-  expect "guard: the contributor commits" 0 '^$' guard contributor 'git commit -q -m \"feat(t1-1): x\" -m y'
-  expect "guard: the contributor cannot push" 2 'git push' guard contributor 'git push -q origin HEAD'
-  expect "guard: the contributor cannot change the git configuration" 2 'git config' guard contributor 'git config core.hooksPath x'
-  expect "guard: a command of several lines is refused" 2 'one line' guard contributor 'git status\nrm -rf x'
+  expect "guard: a command of several lines is refused" 2 'one line' guard runner 'git status\nrm -rf x'
   expect "guard: an unknown profile is refused" 2 'profile' guard nobody 'ls'
-  for p in v2-reviewer:reviewer v2-runner:runner v2-merger:merger v2-contributor:contributor v2-planner:contributor; do
+  for p in v2-runner:runner v2-merger:merger; do
     a=${p%%:*}
     expect "guard: $a's hook runs main's v2 guard with the ${p#*:} profile" 0 "v2_guard ${p#*:} [|][|] exit 2\$" hookline "$a"
     expect "guard: $a's hook fetches main as the v1 agents' hook does" 0 '^same$' sh -c "a=\$(printf '%s' \"\$1\" | sed 's/show FETCH_HEAD:tools.*//'); b=\$(printf '%s' \"\$2\" | sed 's/show FETCH_HEAD:tools.*//'); test -n \"\$a\" && test \"\$a\" = \"\$b\" && echo same" _ "$(hookline "$a")" "$(hookline checker)"

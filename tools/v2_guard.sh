@@ -1,88 +1,83 @@
 #!/bin/sh
-# The guard of the workflow v2 agents (.claude/agents/v2-*.md). Each
-# agent's PreToolUse hook fetches this file from origin's main the way the
-# v1 agents' hook fetches tools/agent_guard.sh, so a branch cannot change
-# it, and runs it with the agent's profile and the tool call's JSON on
-# stdin. It exits 0 to allow and 2, with the reason on stderr, to refuse.
+# The guard of the workflow v2 runner and merger (.claude/agents/v2-runner.md,
+# v2-merger.md); the v2 reviewer, contributor, and planner run v1's
+# tools/agent_guard.sh (read, and contributor). Each hook fetches this file
+# from origin's main the way the v1 hook fetches tools/agent_guard.sh, so a
+# branch cannot change it, and runs it with the profile and the tool call's
+# JSON on stdin. It exits 0 to allow and 2, with the reason on stderr, to
+# refuse.
 #
 # Usage: sh tools/v2_guard.sh PROFILE < HOOK-JSON
 #
-# Every profile refuses a command of several lines, a network tool (curl,
-# wget, ssh, scp, nc, gh), and git push, remote, config, filter-branch,
-# update-ref, --no-verify, and core.hooksPath, but for these forms:
-#   runner       git push -q -u origin HEAD:refs/heads/TYPE/NAME, the
-#                workflow's push; the runner runs what the workflow built
-#   merger       sh tools/v2.sh wait SECONDS; cd tmp/.v2-NAME && sh
-#                ../../tools/v2.sh message NAME; git remote get-url origin;
-#                and the reviewer's reads
-#   reviewer     reads only: each command of a list or pipeline is git
-#                (log diff show status rev-parse ls-files ls-tree blame
-#                merge-base cat-file grep shortlog describe, after -C DIR),
-#                cat head tail wc ls grep diff sort uniq cut tr nl find sed
-#                awk echo printf pwd test true cd basename dirname; no
-#                redirect but to /dev/null, no substitution, no sed -i, no
-#                find -exec, -ok, or -delete
-#   contributor  everything else (the contributor and the planner edit and
-#                commit in their worktree; the workflow pushes)
+# A Bash call: both profiles refuse a command of several lines, a network
+# tool (curl, wget, ssh, scp, nc, gh, by any path), and git push, remote,
+# config, filter-branch, or update-ref behind any git option, --no-verify,
+# and core.hooksPath, but for these forms:
+#   runner   git push -q -u origin HEAD:refs/heads/TYPE/NAME followed by
+#            ; or && or the end, the workflow's push; the runner runs what
+#            the workflow built
+#   merger   only sh tools/v2.sh wait SECONDS; cd tmp/.v2-NAME && sh
+#            ../../tools/v2.sh message NAME; git remote get-url origin;
+#            git -C tmp/.v2-NAME rev-parse HEAD
+# The merger's merge tool call: a squash merge whose expectedHeadSha is the
+# head of a worktree tmp/.v2-NAME of the project, with commit_message
+# exactly the body of that worktree's archived pr.md (after its title and
+# blank line, trailing blank lines dropped), a blank line, and the
+# co-author trailer, compared in its JSON-escaped form.
 set -u
 
+TRAILER='Co-Authored-By: Claude <noreply@anthropic.com>'
 profile=${1:-}
 refuse() { echo "v2_guard: refused for the ${profile:-unnamed} profile: $1" >&2; exit 2; }
 
-case "$profile" in reviewer|runner|merger|contributor) ;; *) refuse "no such profile" ;; esac
+case "$profile" in runner|merger) ;; *) refuse "no such profile" ;; esac
 
 input=$(cat)
-raw=$(printf '%s' "$input" | sed -n -E 's/.*"command":[[:space:]]*"(([^"\\]|\\.)*)".*/\1/p')
-[ -n "$raw" ] || refuse "no command in the tool call"
-case "$raw" in *'\n'*|*'\r'*|*'\u'*|*'\t'*) refuse "a command is one line" ;; esac
-cmd=$(printf '%s' "$raw" | sed -e 's/\\"/"/g' -e 's/\\\\/\\/g')
-
+# raw KEY: the JSON-escaped string value of KEY, as sent.
+raw() { printf '%s' "$input" | sed -n -E "s/.*\"$1\":[[:space:]]*\"(([^\"\\\\]|\\\\.)*)\".*/\\1/p"; }
 NAME='[a-z0-9][a-z0-9-]*'
-PUSH="git push -q -u origin HEAD:refs/heads/(feature|bugfix|hotfix|release|chore)/$NAME"
 
-# exact forms of the merger, allowed before the denylist
+case "$input" in
+  *'"tool_name":"mcp__github__merge_pull_request"'*|*'"tool_name": "mcp__github__merge_pull_request"'*)
+    [ "$profile" = merger ] || refuse "the merge tool"
+    [ "$(raw merge_method)" = squash ] || refuse "a merge other than a squash"
+    sha=$(raw expectedHeadSha)
+    printf '%s\n' "$sha" | grep -q -x -E '[0-9a-f]{40}' || refuse "a merge without the head it checked (expectedHeadSha, 40 digits)"
+    wt=""
+    for d in "${CLAUDE_PROJECT_DIR:-.}"/tmp/.v2-*; do
+      [ -d "$d" ] && [ ! -L "$d" ] || continue
+      [ "$(git -C "$d" rev-parse HEAD 2>/dev/null)" = "$sha" ] && wt=$d && break
+    done
+    [ -n "$wt" ] || refuse "a merge of $sha, the head of no v2 worktree"
+    name=${wt##*/.v2-}
+    set -- "$wt"/openspec/changes/archive/[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]-"$name"/pr.md
+    [ $# -eq 1 ] && [ -f "$1" ] || refuse "a merge with no one archived pr.md for $name"
+    want=$({ tail -n +3 "$1" | awk '{ l[NR] = $0 } END { n = NR; while (n > 0 && l[n] == "") n--; for (i = 1; i <= n; i++) print l[i] }'; printf '\n%s\n' "$TRAILER"; } |
+      awk '{ gsub(/\\/, "\\\\"); gsub(/"/, "\\\""); gsub(/\t/, "\\t"); printf "%s%s", (NR > 1 ? "\\n" : ""), $0 }')
+    [ "$(raw commit_message)" = "$want" ] || refuse "a squash message other than the archived pr.md's body and the trailer"
+    exit 0 ;;
+esac
+
+cmd_raw=$(raw command)
+[ -n "$cmd_raw" ] || refuse "no command in the tool call"
+case "$cmd_raw" in *'\n'*|*'\r'*|*'\u'*|*'\t'*) refuse "a command is one line" ;; esac
+cmd=$(printf '%s' "$cmd_raw" | sed -e 's/\\"/"/g' -e 's/\\\\/\\/g')
+
 if [ "$profile" = merger ]; then
-  printf '%s\n' "$cmd" | grep -q -x -E "sh tools/v2\.sh wait [0-9]+|cd tmp/\.v2-$NAME && sh \.\./\.\./tools/v2\.sh message $NAME|git remote get-url origin" && exit 0
+  printf '%s\n' "$cmd" | grep -q -x -E "sh tools/v2\.sh wait [0-9]+|cd tmp/\.v2-$NAME && sh \.\./\.\./tools/v2\.sh message $NAME|git remote get-url origin|git -C tmp/\.v2-$NAME rev-parse HEAD" && exit 0
+  refuse "$cmd is not a command of this profile"
 fi
 
-rest=$cmd
-if [ "$profile" = runner ]; then
-  rest=$(printf '%s\n' "$cmd" | sed -E "s#$PUSH([;& ]|\$)#\\1#g")
-fi
-word='(^|[^A-Za-z0-9_./-])'
+# the runner: the workflow's push, then the denylist
+rest=$(printf '%s\n' "$cmd" | sed -E "s#git push -q -u origin HEAD:refs/heads/(feature|bugfix|hotfix|release|chore)/$NAME *(;|&&|\$)#\\2#g")
+word='(^|[^A-Za-z0-9_.-])'
 end='([^A-Za-z0-9_-]|$)'
 for t in curl wget ssh scp nc gh; do
   printf '%s\n' "$rest" | grep -q -E "$word$t$end" && refuse "$t reaches the network"
 done
+opts='( +(-[cC] +[^ ]+|-[A-Za-z]|--[A-Za-z-]+(=[^ ]+)?))*'
 for t in push remote config filter-branch update-ref; do
-  printf '%s\n' "$rest" | grep -q -E "${word}git( -C [^ ]+)? $t$end" && refuse "git $t is not a command of this profile"
+  printf '%s\n' "$rest" | grep -q -E "${word}git$opts +[\"']?$t$end" && refuse "git $t is not a command of this profile"
 done
 case "$rest" in *--no-verify*|*hooksPath*|*hookspath*) refuse "git hooks are not changed" ;; esac
-
-[ "$profile" = reviewer ] || [ "$profile" = merger ] || exit 0
-
-# reads only
-case "$cmd" in *'$('*|*'`'*|*'<('*) refuse "a substitution is not a read" ;; esac
-plain=$(printf '%s\n' "$cmd" | sed -E 's#2>&1##g; s#[0-9]?>[ ]*/dev/null##g')
-case "$plain" in *'>'*) refuse "a redirect writes a file" ;; esac
-printf '%s\n' "$cmd" | sed -E 's/&&|\|\||;|\|/\n/g' | while IFS= read -r part; do
-  set -f
-  # shellcheck disable=SC2086
-  set -- $part
-  set +f
-  [ $# -gt 0 ] || continue
-  case "$1" in
-    git)
-      shift
-      [ "${1:-}" = -C ] && shift 2
-      case "${1:-}" in
-        log|diff|show|status|rev-parse|ls-files|ls-tree|blame|merge-base|cat-file|grep|shortlog|describe) ;;
-        *) refuse "git ${1:-} is not a read" ;;
-      esac ;;
-    sed) case " $* " in *" -i"*|*" --in-place"*) refuse "sed -i edits a file" ;; esac ;;
-    find) case " $* " in *" -exec"*|*" -execdir"*|*" -ok"*|*" -delete"*) refuse "find -exec runs or deletes" ;; esac ;;
-    cat|head|tail|wc|ls|grep|diff|sort|uniq|cut|tr|nl|awk|echo|printf|pwd|test|true|cd|basename|dirname) ;;
-    *) refuse "$1 is not a read" ;;
-  esac
-done || exit 2
 exit 0
