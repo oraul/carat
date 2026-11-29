@@ -186,7 +186,8 @@ async function loop(firstTask, nextTask, label) {
 
 async function head() {
   const r = await run('git rev-parse HEAD', 'runner: head')
-  return r.ok ? r.output.trim().split('\n').pop() : null
+  const sha = r.ok ? r.output.trim().split('\n').pop() : ''
+  return /^[0-9a-f]{40}$/.test(sha) ? sha : null
 }
 
 // reviews: rounds of both reviews from round `round`, every finding a
@@ -196,18 +197,23 @@ let round = 0
 async function reviews(knownHead) {
   let at = knownHead
   let fixed = false
+  let cycle = 0
   for (;;) {
     round += 1
-    const since = reviewedHead ? ` Only the commits ${reviewedHead}..HEAD are new; the rest was reviewed clean, so review those.` : ''
+    cycle += 1
+    const since = reviewedHead ? ` Only the branch's own commits since the last clean review are new, \`git log --first-parent --no-merges ${reviewedHead}..HEAD\`, and of a merge of main only its conflict resolution, \`git show --remerge-diff\`; the rest was reviewed clean, so review those.` : ''
     const scope = `The diff of ${branch} from origin/main, in the worktree ${tree}.${since} Follow .claude/agents/v2-reviewer.md.`
     const [sec, code] = await Promise.all([
       agent(`Mode: security. Review ${scope}`, { agentType: 'v2-reviewer', schema: FINDINGS, label: `review: security ${round}` }),
       agent(`Mode: code. Review ${scope}`, { agentType: 'v2-reviewer', schema: FINDINGS, label: `review: code ${round}` }),
     ])
     if (!sec || !code) return { why: `a review returned nothing in round ${round}` }
-    const next = nextReview({ security: sec.findings, code: code.findings, round })
+    const next = nextReview({ security: sec.findings, code: code.findings, round: cycle })
     say(`review round ${round}: ${sec.findings.length} security, ${code.findings.length} code finding(s)`)
-    if (next === 'clean') return { head: at || await head(), fixed }
+    if (next === 'clean') {
+      const h = at || await head()
+      return h ? { head: h, fixed } : { why: 'the head could not be read as a commit id' }
+    }
     const all = sec.findings.concat(code.findings)
     if (next === 'stop-ceiling') return { why: `findings left after ${MAX_REVIEWS} review rounds: ${JSON.stringify(all).slice(0, 2000)}` }
     const why = await loop(`Every finding below goes into the change's tasks.md (openspec/changes/${change}/, or its archive once archived) with the OpenSpec update step, as a task "[review]" with its own red test, then apply them, test first:\n\n${JSON.stringify(all, null, 1)}`,
@@ -324,8 +330,10 @@ const pkg = await agent(`Write the pull request body for ${change} to ${tree}/${
 if (!pkg) return stop('no pull request text')
 const prFile = `openspec/changes/archive/????-??-??-${change}/pr.md`
 const push = `test "$(git rev-parse --abbrev-ref HEAD)" = ${branch} && ${GATES} static && git push -q -u origin HEAD:refs/heads/${branch}`
-// the packaging start may not commit: HEAD must still be the reviewed head
-const pushed = await run(`test "$(git rev-parse HEAD)" = ${reviewedHead} && test -z "$(git status --porcelain)" && ${V2} pr ${change} && git add ${prFile} && git commit -q -m "docs: add the pull request text of ${change}" -m "${TRAILER}" && ${V2} preflight push && ${push}`, 'runner: push')
+// the packaging start may not commit: HEAD must still be the reviewed
+// head, or after a restart its child holding only pr.md
+const atReviewed = `{ test "$(git rev-parse HEAD)" = ${reviewedHead} || { test "$(git rev-parse HEAD^)" = ${reviewedHead} && test "$(git diff --name-only HEAD^ HEAD)" = "$(ls -d ${prFile})"; }; }`
+const pushed = await run(`${atReviewed} && test -z "$(git status --porcelain)" && ${V2} pr ${change} && git add ${prFile} && { git diff --cached --quiet || git commit -q -m "docs: add the pull request text of ${change}" -m "${TRAILER}"; } && ${V2} preflight push && ${push}`, 'runner: push')
 if (!pushed.ok) return stop(`push: ${pushed.output}`)
 
 for (let ship = 1; ; ship++) {

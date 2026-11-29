@@ -22,8 +22,9 @@
 #            git -C tmp/.v2-NAME rev-parse HEAD; and git log, status,
 #            rev-parse, or show with plain words and no writing option
 # The merger's merge tool call: a squash merge whose expectedHeadSha is the
-# head of a worktree tmp/.v2-NAME of the project, with commit_message
-# exactly the body of that worktree's archived pr.md (after its title and
+# head of a worktree tmp/.v2-NAME that git lists for the project, with
+# commit_message exactly the body of the archived pr.md in that commit,
+# never the working tree's copy (after its title and
 # blank line, trailing blank lines dropped), a blank line, and the
 # co-author trailer, and commit_title exactly pr.md's title and " (#N)",
 # N the call's pullNumber, both compared in their JSON-escaped form.
@@ -46,20 +47,24 @@ case "$input" in
     [ "$(raw merge_method)" = squash ] || refuse "a merge other than a squash"
     sha=$(raw expectedHeadSha)
     printf '%s\n' "$sha" | grep -q -x -E '[0-9a-f]{40}' || refuse "a merge without the head it checked (expectedHeadSha, 40 digits)"
+    project=${CLAUDE_PROJECT_DIR:-.}
+    listed=$(git -C "$project" worktree list --porcelain 2>/dev/null | sed -n 's/^worktree //p')
     wt=""
-    for d in "${CLAUDE_PROJECT_DIR:-.}"/tmp/.v2-*; do
+    for d in "$project"/tmp/.v2-*; do
       [ -d "$d" ] && [ ! -L "$d" ] || continue
+      printf '%s\n' "$listed" | grep -q -x -F "$(cd "$d" && pwd -P)" || continue
       [ "$(git -C "$d" rev-parse HEAD 2>/dev/null)" = "$sha" ] && wt=$d && break
     done
-    [ -n "$wt" ] || refuse "a merge of $sha, the head of no v2 worktree"
+    [ -n "$wt" ] || refuse "a merge of $sha, the head of no listed v2 worktree"
     name=${wt##*/.v2-}
-    set -- "$wt"/openspec/changes/archive/[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]-"$name"/pr.md
-    [ $# -eq 1 ] && [ -f "$1" ] || refuse "a merge with no one archived pr.md for $name"
-    want=$({ tail -n +3 "$1" | awk '{ l[NR] = $0 } END { n = NR; while (n > 0 && l[n] == "") n--; for (i = 1; i <= n; i++) print l[i] }'; printf '\n%s\n' "$TRAILER"; } |
+    path=$(git -C "$wt" ls-tree -r --name-only "$sha" -- openspec/changes/archive | grep -x -E "openspec/changes/archive/[0-9]{4}-[0-9]{2}-[0-9]{2}-$name/pr\.md")
+    [ -n "$path" ] && [ "$(printf '%s\n' "$path" | wc -l)" -eq 1 ] || refuse "a merge with no one archived pr.md for $name at $sha"
+    committed() { git -C "$wt" show "$sha:$path"; }
+    want=$({ committed | tail -n +3 | awk '{ l[NR] = $0 } END { n = NR; while (n > 0 && l[n] == "") n--; for (i = 1; i <= n; i++) print l[i] }'; printf '\n%s\n' "$TRAILER"; } |
       awk '{ gsub(/\\/, "\\\\"); gsub(/"/, "\\\""); gsub(/\t/, "\\t"); printf "%s%s", (NR > 1 ? "\\n" : ""), $0 }')
     [ "$(raw commit_message)" = "$want" ] || refuse "a squash message other than the archived pr.md's body and the trailer"
     number=$(printf '%s' "$input" | sed -n -E 's/.*"pullNumber":[[:space:]]*([0-9]+).*/\1/p')
-    title=$(head -n 1 "$1" | awk '{ gsub(/\\/, "\\\\"); gsub(/"/, "\\\""); print }')
+    title=$(committed | head -n 1 | awk '{ gsub(/\\/, "\\\\"); gsub(/"/, "\\\""); print }')
     [ -n "$number" ] && [ "$(raw commit_title)" = "$title (#$number)" ] || refuse "a squash title other than the archived pr.md's title and the pull request number"
     exit 0 ;;
 esac

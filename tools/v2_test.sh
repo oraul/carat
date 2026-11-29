@@ -570,7 +570,7 @@ group_wiring3() {
   expect "wiring3: the steps run that copy" 0 'sh \.\./\.\./\.git/v2/c/tools/v2\.sh tdd c 1\.1' flow2 happy "$a"
   expect "wiring3: the tasks are counted by the change's name" 0 'v2\.sh open c; [}]' flow2 happy "$a"
   expect "wiring3: a late review's fixes are verified again before the push" 0 '"contributor: findings 2".*"runner: stages".*"contributor: body"' flow2 late "$a"
-  expect "wiring3: pr needs a clean tree, reads the title file, and only pr.md is staged" 0 'git status --porcelain.*v2\.sh pr c && git add openspec/changes/archive/[?]{4}-[?]{2}-[?]{2}-c/pr\.md && git commit' flow2 happy "$a"
+  expect "wiring3: pr needs a clean tree, reads the title file, and only pr.md is staged" 0 'git status --porcelain.*v2\.sh pr c && git add openspec/changes/archive/[?]{4}-[?]{2}-[?]{2}-c/pr\.md && [{] git diff --cached' flow2 happy "$a"
   expect "wiring3: a later push gates pr.md again" 0 'v2\.sh pr c && git diff --exit-code -- openspec/changes/archive/[?]{4}-[?]{2}-[?]{2}-c/pr\.md' flow2 conflict "$a"
   expect "wiring3: the merger prints the message with main's copy" 0 'cd tmp/\.v2-c && sh \.\./\.\./\.git/v2/c/tools/v2\.sh message c' flow2 happy "$a"
 }
