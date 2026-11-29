@@ -149,9 +149,9 @@ body() {
 
 group_pr() {
   mkdir -p "$work/pr/openspec/changes/archive/2026-11-29-c" "$work/pr-state"
-  (cd "$work/pr" && git_q init -q)
+  (cd "$work/pr" && git_q init -q && echo base > README && commit_all "chore: base")
   body "$work/pr-state/body.md"
-  run_pr() { (cd "$work/pr" && V2_STATE="$work/pr-state" sh "$v2" pr c "$1"); }
+  run_pr() { (cd "$work/pr" && BASE=HEAD V2_STATE="$work/pr-state" sh "$v2" pr c "$1"); }
   expect "pr: writes the title, a blank line, and the body to the archived change's pr.md" 0 '^pr: wrote openspec/changes/archive/2026-11-29-c/pr\.md$' run_pr "feat(tools): add the thing"
   expect "pr: pr.md starts with the title then a blank line" 0 '^feat\(tools\): add the thing$' sed -n 1p "$work/pr/openspec/changes/archive/2026-11-29-c/pr.md"
   expect "pr: pr.md holds the body after the blank line" 0 '^## Summary$' sed -n 3p "$work/pr/openspec/changes/archive/2026-11-29-c/pr.md"

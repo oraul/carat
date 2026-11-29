@@ -29,6 +29,11 @@
 #       (why)", and appends each deferred task's whole section, with a
 #       "- From: SPRINT" line, to docs/sprints/deferred.md, so nothing
 #       planning moved out of the backlog is lost
+#   sh tools/v2.sh pr CHANGE TITLE   gates TITLE (a conventional commit
+#       subject of at most 72 characters, scanned for forbidden text)
+#       and $V2_STATE/body.md (tools/gates.sh pr-body), then writes the
+#       title, a blank line, and the body to pr.md in the change's one
+#       archive directory, which the pull request Action opens from
 set -u
 
 refuse() { echo "refused: $*"; exit 1; }
@@ -188,6 +193,47 @@ outcome() {
   done
 }
 
+here=$(cd "$(dirname "$0")" && pwd)
+
+# archive_dir CHANGE: the change's one archive directory.
+archive_dir() {
+  found=""
+  for d in openspec/changes/archive/*-"$1"; do
+    [ -d "$d" ] || continue
+    [ -z "$found" ] || return 1
+    found=$d
+  done
+  [ -n "$found" ] && echo "$found"
+}
+
+TITLE_RE='^(feat|fix|chore|docs|refactor|test|perf|style|build|ci|revert)(\([a-z0-9-]+\))?!?: [a-z][^.]*[^. ]$'
+
+pr() {
+  change=${1:-}
+  title=${2:-}
+  [ -n "$change" ] && [ -n "$title" ] || usage
+  dir=$(archive_dir "$change") || refuse "no single archived change for $change"
+  state=${V2_STATE:-build/v2/$change}
+  body="$state/body.md"
+  [ -f "$body" ] || refuse "no pull request body at $body"
+  if [ ${#title} -gt 72 ] || ! printf '%s\n' "$title" | grep -q -E "$TITLE_RE"; then
+    refuse "the title is not a conventional commit subject of at most 72 characters: $title"
+  fi
+  title_file=$(mktemp "${TMPDIR:-/tmp}/v2title.XXXXXX") || exit 2
+  printf '%s\n' "$title" > "$title_file"
+  scan=$(sh "$here/scan_text.sh" "$title_file" 2>&1)
+  scan_status=$?
+  rm -f "$title_file"
+  [ $scan_status -eq 0 ] || refuse "the title holds forbidden text: $scan"
+  gate=$(sh "$here/gates.sh" pr-body "$body" 2>&1)
+  if [ $? -ne 0 ]; then
+    printf '%s\n' "$gate"
+    refuse "the body does not pass the pull request gate"
+  fi
+  { printf '%s\n\n' "$title"; cat "$body"; } > "$dir/pr.md"
+  echo "pr: wrote $dir/pr.md"
+}
+
 cmd=${1:-}
 [ $# -gt 0 ] && shift
 case "$cmd" in
@@ -195,5 +241,6 @@ case "$cmd" in
   open) open_count "$@" ;;
   tdd) tdd "$@" ;;
   outcome) outcome "$@" ;;
+  pr) pr "$@" ;;
   *) usage ;;
 esac
