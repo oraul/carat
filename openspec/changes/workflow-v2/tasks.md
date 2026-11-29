@@ -25,7 +25,7 @@ Each task names the module it touches and the test that proves it; each test is 
 ## 4. Documents and wiring
 
 - [x] 4.1 `docs/workflow-v2.md` describes the sprint file and tasks.md formats and the steps; `docs/sprints/` holds the sprint files (test: sh tools/v2_test.sh docs)
-- [ ] 4.2 `make tools-test` runs `tools/v2_test.sh`; `docs/codebase-map.md` names the new tools files; CLAUDE.md and README.md describe v2 (test: make docs-lint)
+- [x] 4.2 `make tools-test` runs `tools/v2_test.sh`; `docs/codebase-map.md` names the new tools files; CLAUDE.md and README.md describe v2 (test: make docs-lint)
 
 ## 5. Reviews and archive
 
