@@ -591,7 +591,17 @@ group_round3() {
   expect "round3: the runner refuses an option before the workflow's push" 2 'git' guard runner '{ cd tmp/.v2-c && git -c remote.origin.url=x push -q -u origin HEAD:refs/heads/chore/c; }; echo \"v2-exit=$?\"'
 }
 
-for g in ${*:-sprint-check open tdd outcome pr message preflight loop review runner wiring agents wait docs tdd2 checks2 open2 stages wiring2 guard docs2 guard2 checks3 wiring3 round3}; do
+group_docs3() {
+  ag="$root/.claude/agents"
+  expect "docs3: the planner is not told to run tools/v2.sh, which its guard refuses" 1 '^$' grep -F 'Run `sh tools/v2.sh' "$ag/v2-planner.md"
+  expect "docs3: the contributor's tests are make targets, which its guard runs" 1 '^$' grep -F 'a command of a tools test' "$ag/v2-contributor.md"
+  expect "docs3: the contributor leaves the title in the title file" 0 '^ok$' has "$ag/v2-contributor.md" 'build/v2/CHANGE/title'
+  expect "docs3: a late finding goes to the change's tasks.md, archived or not" 0 '^ok$' has "$ag/v2-contributor.md" 'archived or not'
+  expect "docs3: no v2 agent names a checkout path" 1 '^$' grep -l -F '/home/user' "$ag/v2-planner.md" "$ag/v2-contributor.md" "$ag/v2-reviewer.md" "$ag/v2-runner.md" "$ag/v2-merger.md"
+  expect "docs3: the docs give pr without a title argument and open by change" 1 '^$' grep -n -F -e 'pr CHANGE TITLE' -e 'open TASKS' "$root/docs/workflow-v2.md" "$root/openspec/changes/workflow-v2/design.md"
+}
+
+for g in ${*:-sprint-check open tdd outcome pr message preflight loop review runner wiring agents wait docs tdd2 checks2 open2 stages wiring2 guard docs2 guard2 checks3 wiring3 round3 docs3}; do
   fn="group_$(printf '%s' "$g" | tr '-' '_')"
   before=$total
   if command -v "$fn" > /dev/null 2>&1; then
