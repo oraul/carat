@@ -380,7 +380,8 @@ group_stages() {
 # the first merge reports a conflict; stuck: a start closes no task;
 # late: one code finding in the review before the push; latefail: the
 # same, and every verify after its fix fails; badhead: the head read is
-# no commit id; many: findings in review rounds 1 to 4 and 6.
+# no commit id; many: findings in review rounds 1 to 4 and 6; sidemerge:
+# the conflict, and a merge whose second parent is not main's.
 flow2() {
   [ -f "$wf" ] || { echo "no workflow file $wf"; return 1; }
   node - "$wf" "$1" "$2" <<'NODE'
@@ -402,6 +403,7 @@ async function agent(prompt, opts) {
     if (label === 'runner: open') out = opens.length > 1 ? opens.shift() : opens[0]
     if (label === 'runner: stages') out = 'docs-lint gates'
     if (label === 'runner: ids') out = '1.1'
+    if (scenario === 'sidemerge' && label === 'runner: merges') return { exit: 0, output: 'v2-exit=1' }
     if (label === 'runner: head') out = scenario === 'badhead' ? 'x; touch y' : 'a'.repeat(39) + (heads++)
     if (scenario === 'latefail' && label === 'runner: docs-lint' && lateSeen) return { exit: 0, output: 'FAIL budgets\nv2-exit=1' }
     if (scenario === 'liar' && label === 'runner: docs-lint' && !fixedLiar) { fixedLiar = true; return { exit: 0, output: 'FAIL budgets\nv2-exit=1' } }
@@ -415,7 +417,7 @@ async function agent(prompt, opts) {
   }
   if (opts.agentType === 'v2-merger') {
     merger.push(prompt)
-    if (scenario === 'conflict' && merges++ === 0) return { status: 'conflict' }
+    if ((scenario === 'conflict' || scenario === 'sidemerge') && merges++ === 0) return { status: 'conflict' }
     return { status: 'merged', sha: 'abc' }
   }
   if (label === 'contributor: body') return { title: 'feat(tools): add the thing', summary: 's' }
@@ -627,7 +629,22 @@ group_round4() {
   expect "round4: the 5 rounds count per review cycle" 0 '"contributor: findings 6"' flow2 many "$a"
 }
 
-for g in ${*:-sprint-check open tdd outcome pr message preflight loop review runner wiring agents wait docs tdd2 checks2 open2 stages wiring2 guard docs2 guard2 checks3 wiring3 round3 docs3 round4}; do
+# narrowed SCENARIO ARGS: whether the run's last review prompt narrows
+# the scope to the branch's own commits.
+narrowed() { flow2 "$1" "$2" | node -e 'const j = JSON.parse(require("fs").readFileSync(0)); console.log(/first-parent/.test(j.reviewers[j.reviewers.length - 1]) ? "narrowed" : "whole")'; }
+
+group_final() {
+  a='{"change":"c","branch":"chore/c","sprint":"docs/sprints/sprint.20261129T120000Z.md"}'
+  expect "final: the re-review checks each merge brought in only main's commits" 0 'git rev-list --merges a{39}[0-9]+[.][.]HEAD.*git merge-base --is-ancestor' flow2 conflict "$a"
+  expect "final: a merge of anything but main is reviewed whole" 0 '^whole$' narrowed sidemerge "$a"
+  expect "final: verify empties the confirmed ids before proving the tasks" 0 ': > build/v2/c/confirmed && awk' flow2 happy "$a"
+  expect "final: sprint and plan together stop the run before any agent" 0 '"labels":\[\].*"stopped":"invalid args' flow2 happy '{"change":"c","branch":"chore/c","sprint":"docs/sprints/sprint.20261129T120000Z.md","plan":"p"}'
+  expect "final: a branch the push would refuse stops the run before any agent" 0 '"labels":\[\].*"stopped":"invalid args' flow2 happy '{"change":"c","branch":"chore/a-","sprint":"docs/sprints/sprint.20261129T120000Z.md"}'
+  expect "final: the contributor is not told never to commit after the reviews" 1 '^$' grep -F 'never commit after the reviews' "$root/.claude/agents/v2-contributor.md"
+  expect "final: the contributor leaves only the body and the title uncommitted" 0 '^ok$' has "$root/.claude/agents/v2-contributor.md" 'Do not commit the body or the title'
+}
+
+for g in ${*:-sprint-check open tdd outcome pr message preflight loop review runner wiring agents wait docs tdd2 checks2 open2 stages wiring2 guard docs2 guard2 checks3 wiring3 round3 docs3 round4 final}; do
   fn="group_$(printf '%s' "$g" | tr '-' '_')"
   before=$total
   if command -v "$fn" > /dev/null 2>&1; then
