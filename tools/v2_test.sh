@@ -279,7 +279,24 @@ group_wiring() {
   expect "wiring: a plan run starts the planner, not the contributor loop" 0 '"runner: preflight","planner","review: security 1"' flow happy '{"change":"p","branch":"chore/p","plan":"plan the run_state backlog"}'
 }
 
-for g in ${*:-sprint-check open tdd outcome pr message preflight loop review runner wiring}; do
+# front FILE KEY: the value of KEY in an agent file's frontmatter.
+front() { awk -v k="$2" 'NR == 1 && $0 == "---" { on = 1; next } on && $0 == "---" { exit } on && index($0, k ": ") == 1 { print substr($0, length(k) + 3) }' "$1"; }
+
+group_agents() {
+  for a in v2-planner v2-contributor v2-reviewer v2-runner v2-merger; do
+    f="$root/.claude/agents/$a.md"
+    expect "agents: $a exists and names itself" 0 "^$a\$" front "$f" name
+    expect "agents: $a has a description and its tools" 0 '^ok$' sh -c "[ -n \"\$(sh -c '. \"$0\"' 2>/dev/null)\" ] || true; test -n \"$(front "$f" description)\" && test -n \"$(front "$f" tools)\" && echo ok"
+    expect "agents: $a fits the docs lint's 8 KiB" 0 '^ok$' sh -c "test -f '$f' && test \$(wc -c < '$f') -le 8192 && echo ok"
+    expect "agents: $a holds no URL" 0 '^ok$' sh -c "test -f '$f' && ! grep -q '://' '$f' && echo ok"
+  done
+  expect "agents: the runner can only run commands" 0 '^Bash$' front "$root/.claude/agents/v2-runner.md" tools
+  expect "agents: the reviewer cannot edit" 0 '^ok$' sh -c "t=\"$(front "$root/.claude/agents/v2-reviewer.md" tools)\"; test -n \"\$t\" && ! printf '%s' \"\$t\" | grep -q -E 'Edit|Write' && echo ok"
+  expect "agents: the contributor runs on the v1 contributor's tier at high effort" 0 '^same high$' sh -c "test -n \"$(front "$root/.claude/agents/v2-contributor.md" model)\" && test \"$(front "$root/.claude/agents/v2-contributor.md" model)\" = \"$(front "$root/.claude/agents/contributor.md" model)\" && echo \"same $(front "$root/.claude/agents/v2-contributor.md" effort)\""
+  expect "agents: the merger holds the GitHub merge tool" 0 'mcp__github__merge_pull_request' front "$root/.claude/agents/v2-merger.md" tools
+}
+
+for g in ${*:-sprint-check open tdd outcome pr message preflight loop review runner wiring agents}; do
   fn="group_$(printf '%s' "$g" | tr '-' '_')"
   before=$total
   if command -v "$fn" > /dev/null 2>&1; then
