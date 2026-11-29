@@ -493,7 +493,8 @@ merge_project() {
     git_q -C "$1" worktree add -q -b chore/c "$1/tmp/.v2-c" &&
     mkdir -p "$1/tmp/.v2-c/openspec/changes/archive/2026-11-29-c" &&
     printf 'feat: x\n\n## Summary\n\nDoes x.\n' > "$1/tmp/.v2-c/openspec/changes/archive/2026-11-29-c/pr.md" &&
-    git_q -C "$1/tmp/.v2-c" add -A && git_q -C "$1/tmp/.v2-c" commit -q -m pr
+    git_q -C "$1/tmp/.v2-c" add -A && git_q -C "$1/tmp/.v2-c" commit -q -m pr &&
+    git_q -C "$1" remote add origin "https:/""/host.invalid/o/r.git"
 }
 # mergecall DIR METHOD SHA MESSAGE: v2_guard.sh's merger profile on a
 # merge tool call, MESSAGE already JSON-escaped.
@@ -581,7 +582,7 @@ group_wiring3() {
 # tmp/.v2-c with the right message and commit title TITLE.
 mergetitle() {
   sha=$(git -C "$1/tmp/.v2-c" rev-parse HEAD)
-  printf '{"tool_name":"mcp__github__merge_pull_request","tool_input":{"pullNumber":7,"merge_method":"squash","expectedHeadSha":"%s","commit_title":"%s","commit_message":"## Summary\\n\\nDoes x.\\n\\nCo-Authored-By: Claude <noreply@anthropic.com>"}}' "$sha" "$2" |
+  printf '{"tool_name":"mcp__github__merge_pull_request","tool_input":{"owner":"o","repo":"r","pullNumber":7,"merge_method":"squash","expectedHeadSha":"%s","commit_title":"%s","commit_message":"## Summary\\n\\nDoes x.\\n\\nCo-Authored-By: Claude <noreply@anthropic.com>"}}' "$sha" "$2" |
     env CLAUDE_PROJECT_DIR="$1" sh "$here/v2_guard.sh" merger
 }
 
@@ -644,7 +645,39 @@ group_final() {
   expect "final: the contributor leaves only the body and the title uncommitted" 0 '^ok$' has "$root/.claude/agents/v2-contributor.md" 'Do not commit the body or the title'
 }
 
-for g in ${*:-sprint-check open tdd outcome pr message preflight loop review runner wiring agents wait docs tdd2 checks2 open2 stages wiring2 guard docs2 guard2 checks3 wiring3 round3 docs3 round4 final}; do
+# mergeowner DIR OWNER: the merger's merge call of tmp/.v2-c's head
+# with everything right but the owner, OWNER.
+mergeowner() {
+  sha=$(git -C "$1/tmp/.v2-c" rev-parse HEAD)
+  printf '{"tool_name":"mcp__github__merge_pull_request","tool_input":{"owner":"%s","repo":"r","pullNumber":1,"merge_method":"squash","expectedHeadSha":"%s","commit_title":"feat: x (#1)","commit_message":"## Summary\\n\\nDoes x.\\n\\nCo-Authored-By: Claude <noreply@anthropic.com>"}}' "$2" "$sha" |
+    env CLAUDE_PROJECT_DIR="$1" sh "$here/v2_guard.sh" merger
+}
+
+group_round7() {
+  mkdir -p "$work/arch/openspec/changes/archive/2026-11-29-workflow-v2" && : > "$work/arch/openspec/changes/archive/2026-11-29-workflow-v2/design.md"
+  expect "round7: the tests find this change's design once it is archived" 0 '/archive/2026-11-29-workflow-v2/design\.md$' designmd "$work/arch"
+  mkdir -p "$work/nl/openspec/changes/archive/2026-11-29-c" "$work/nl-state"
+  (cd "$work/nl" && git_q init -q && echo base > README && commit_all "chore: base")
+  body "$work/nl-state/body.md"
+  printf '%s' "$(cat "$work/nl-state/body.md")" > "$work/nl-state/body2.md" && mv "$work/nl-state/body2.md" "$work/nl-state/body.md"
+  printf '%s\n' 'feat: add the thing' > "$work/nl-state/title"
+  expect "round7: a body without a final newline keeps the blank line before the trailer" 0 '^None\|\|Co-Authored-By: Claude <noreply@anthropic\.com>$' sh -c "cd '$work/nl' && BASE=HEAD V2_STATE='$work/nl-state' sh '$v2' pr c > /dev/null && sh '$v2' message c | tail -n 3 | tr '\n' '|' | sed 's/|\$//'"
+  st7() {
+    rm -rf "$work/st7" && mkdir -p "$work/st7" && cd "$work/st7" && git_q init -q && echo base > README && commit_all "chore: base" && git_q tag base
+    mkdir -p "$(dirname "$1")" && echo x > "$1" && commit_all "chore: touch"
+    BASE=base sh "$v2" stages; status=$?; cd "$root"; return $status
+  }
+  expect "round7: a code map change builds, since the lint test reads it" 0 '^build docs-lint' st7 docs/codebase-map.md
+  expect "round7: a compatibility table change builds, since a test compares it" 0 '^build docs-lint' st7 docs/compatibility.md
+  expect "round7: a CLAUDE.md change runs the tools tests and builds nothing" 0 '^docs-lint gates tools-test$' st7 CLAUDE.md
+  expect "round7: a CI file change runs the tools tests" 0 '^docs-lint gates tools-test$' st7 .github/workflows/x.yml
+  p="$work/merge7"
+  merge_project "$p"
+  expect "round7: the merger merges in origin's repository" 0 '^$' mergeowner "$p" o
+  expect "round7: the merger cannot merge in another repository" 2 'repository' mergeowner "$p" x
+}
+
+for g in ${*:-sprint-check open tdd outcome pr message preflight loop review runner wiring agents wait docs tdd2 checks2 open2 stages wiring2 guard docs2 guard2 checks3 wiring3 round3 docs3 round4 final round7}; do
   fn="group_$(printf '%s' "$g" | tr '-' '_')"
   before=$total
   if command -v "$fn" > /dev/null 2>&1; then
