@@ -384,7 +384,12 @@ group_checks2() {
   expect "checks2: outcome appends a deferred task once however often it runs" 0 '^1$' sh -c "grep -c '^## Task 2: ' '$work/oc2/docs/sprints/deferred.md'"
 }
 
-for g in ${*:-sprint-check open tdd outcome pr message preflight loop review runner wiring agents wait docs tdd2 checks2}; do
+group_open2() {
+  printf '%s\n' '# Tasks' '' '- [x] 1.1 done (test: a)' '- [x] 1.2 done (test: b)' '- [ ] 1.3 open (test: c)' > "$work/t2.md"
+  expect "open2: prints the open count, then the done count" 0 '^1 2$' v2 open "$work/t2.md"
+}
+
+for g in ${*:-sprint-check open tdd outcome pr message preflight loop review runner wiring agents wait docs tdd2 checks2 open2}; do
   fn="group_$(printf '%s' "$g" | tr '-' '_')"
   before=$total
   if command -v "$fn" > /dev/null 2>&1; then
