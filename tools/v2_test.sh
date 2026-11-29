@@ -126,7 +126,23 @@ group_tdd() {
   expect "tdd: refuses a change with no tasks file" 1 'refused: no tasks.md for change nochange' sh -c "cd '$work/tdd' && BASE=base sh '$v2' tdd nochange"
 }
 
-for g in ${*:-sprint-check open tdd}; do
+group_outcome() {
+  mkdir -p "$work/oc/docs/sprints" "$work/oc/openspec/changes/c" "$work/oc-state"
+  sprint "$work/oc/docs/sprints/sprint.20261129T120000Z.md"
+  printf '%s\n' '# Tasks' '' '- [x] 1.1 parser part one [sprint 1] (test: sh a.sh)' '- [x] 1.2 parser part two [sprint 1] (test: sh b.sh)' '- [x] 2.1 count command [sprint 2] (test: sh c.sh)' > "$work/oc/openspec/changes/c/tasks.md"
+  printf '1.1\n1.2\n' > "$work/oc-state/confirmed"
+  run_oc() { (cd "$work/oc" && V2_STATE="$work/oc-state" sh "$v2" outcome c docs/sprints/sprint.20261129T120000Z.md); }
+  expect "outcome: a sprint task whose tasks are all confirmed is done" 0 '^done 1: The parser drops a trailing comma$' run_oc
+  expect "outcome: a sprint task with a task not confirmed is deferred" 0 '^deferred 2: Add the count command \(2\.1 not confirmed\)$' sh -c "cd '$work/oc' && rm -f docs/sprints/deferred.md && V2_STATE='$work/oc-state' sh '$v2' outcome c docs/sprints/sprint.20261129T120000Z.md"
+  expect "outcome: a deferred task's whole entry goes to docs/sprints/deferred.md" 0 '^## Task 2: Add the count command$' cat "$work/oc/docs/sprints/deferred.md"
+  expect "outcome: the deferred entry names the sprint it came from" 0 '^- From: docs/sprints/sprint\.20261129T120000Z\.md$' cat "$work/oc/docs/sprints/deferred.md"
+  expect "outcome: the done task is not deferred" 1 'Task 1:' grep 'Task 1:' "$work/oc/docs/sprints/deferred.md"
+  printf '%s\n' '# Tasks' '' '- [x] 1.1 parser part one [sprint 1] (test: sh a.sh)' > "$work/oc/openspec/changes/c/tasks.md"
+  expect "outcome: a sprint task no task serves is deferred" 0 '^deferred 2: Add the count command \(no task serves it\)$' run_oc
+  expect "outcome: refuses a missing sprint file" 1 'refused: no sprint file' sh -c "cd '$work/oc' && sh '$v2' outcome c docs/sprints/none.md"
+}
+
+for g in ${*:-sprint-check open tdd outcome}; do
   fn="group_$(printf '%s' "$g" | tr '-' '_')"
   before=$total
   if command -v "$fn" > /dev/null 2>&1; then
