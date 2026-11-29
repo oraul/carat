@@ -38,6 +38,13 @@
 #       of the archived pr.md (after its title and blank line), its
 #       trailing blank lines dropped, a blank line, and exactly the
 #       co-author trailer
+#   sh tools/v2.sh preflight STEP [SPRINT]   checks a step's
+#       preconditions in the current worktree, repairing what it can
+#       (a shallow clone fetches its full history, a missing BASE is
+#       fetched), and prints "preflight STEP: ok": every step needs a
+#       clean worktree and the history back to BASE; contributor also a
+#       sprint file that passes sprint-check; push also a branch named
+#       type/kebab-case that is not main
 set -u
 
 refuse() { echo "refused: $*"; exit 1; }
@@ -248,6 +255,39 @@ message() {
   printf '\n%s\n' "$TRAILER"
 }
 
+BRANCH_RE='^(feature|bugfix|hotfix|release|chore)/[a-z0-9]+(-[a-z0-9]+)*$'
+
+preflight() {
+  step=${1:-}
+  case "$step" in contributor|check|push) ;; *) usage ;; esac
+  if [ "$(git rev-parse --is-shallow-repository 2>/dev/null)" = true ]; then
+    if git fetch -q --unshallow > /dev/null 2>&1; then
+      echo "repaired: fetched the full history of a shallow clone"
+    else
+      refuse "a shallow clone whose history could not be fetched"
+    fi
+  fi
+  base=${BASE:-origin/main}
+  if ! git rev-parse -q --verify "$base^{commit}" > /dev/null; then
+    git fetch -q origin main > /dev/null 2>&1 && echo "repaired: fetched $base"
+    git rev-parse -q --verify "$base^{commit}" > /dev/null || refuse "the base $base does not exist"
+  fi
+  dirty=$(git status --porcelain | head -n 5 | tr '\n' ' ')
+  [ -z "$dirty" ] || refuse "uncommitted changes: ${dirty% }"
+  case "$step" in
+    contributor)
+      sprint=${2:-}
+      [ -n "$sprint" ] && [ -f "$sprint" ] || refuse "no sprint file ${sprint:-given}"
+      checked=$(sprint_check "$sprint") || { echo "$checked"; exit 1; }
+      ;;
+    push)
+      branch=$(git rev-parse --abbrev-ref HEAD)
+      printf '%s\n' "$branch" | grep -q -E "$BRANCH_RE" || refuse "the branch $branch is not type/kebab-case"
+      ;;
+  esac
+  echo "preflight $step: ok"
+}
+
 cmd=${1:-}
 [ $# -gt 0 ] && shift
 case "$cmd" in
@@ -257,5 +297,6 @@ case "$cmd" in
   outcome) outcome "$@" ;;
   pr) pr "$@" ;;
   message) message "$@" ;;
+  preflight) preflight "$@" ;;
   *) usage ;;
 esac
