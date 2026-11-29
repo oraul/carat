@@ -1802,7 +1802,10 @@ function userFirst(text) {
 function splitAgainstUser(text, plan) {
   if (!/\b(one delivery|single delivery|no split|not (be )?split|never split|do not split|without a split)\b/i.test(userDecisionsOf(text))) return ''
   const lines = (plan.decisions || []).map((d) => String(d.decision)).concat(plan.notes || [])
-  const split = lines.find((l) => /\b(split|splits|splitting)\b|queue the rest|deliver the first/i.test(l) && !/overr(ode|ide|iding)|\b(no|not|never) split/i.test(l))
+  // The word inside backticks, a double-quoted span (a quoted backlog
+  // heading), or a code name (`split.raised`, `text.split(`) is not a split.
+  const bare = (l) => l.replace(/`[^`]*`|"[^"]*"|[\w.]+\.split\w*|\bsplit\w*\.\w[\w.]*|\bsplit\w*\(/gi, ' ')
+  const split = lines.find((l) => /\b(split|splits|splitting)\b|queue the rest|deliver the first/i.test(bare(l)) && !/overr(ode|ide|iding)|\b(no|not|never) split/i.test(l))
   return split ? `the planner split a brief the user decided as one delivery: ${split.slice(0, 160)}` : ''
 }
 const request = typeof input.brief === 'string' && input.brief.trim() !== '' && input.brief.trim() !== state.change
