@@ -9,6 +9,8 @@
 #       a "# Sprint TIMESTAMP" title, a "Decisions:" line, and "## Task N:
 #       TITLE" sections each with Source, Heading, Where, Accepted when,
 #       and Entry lines; prints "sprint: ok, N tasks"
+#   sh tools/v2.sh open TASKS   prints the number of open tasks of a
+#       tasks.md: lines starting "- [ ] " (an indented line is no task)
 set -u
 
 refuse() { echo "refused: $*"; exit 1; }
@@ -34,9 +36,17 @@ sprint_check() {
   echo "sprint: ok, $count tasks"
 }
 
+open_count() {
+  file=${1:-}
+  [ -n "$file" ] && [ -f "$file" ] || refuse "no tasks file ${file:-given}"
+  grep -c -E '^- \[ \] ' "$file"
+  return 0
+}
+
 cmd=${1:-}
 [ $# -gt 0 ] && shift
 case "$cmd" in
   sprint-check) sprint_check "$@" ;;
+  open) open_count "$@" ;;
   *) usage ;;
 esac
