@@ -608,10 +608,14 @@ group_round4() {
   a='{"change":"c","branch":"chore/c","sprint":"docs/sprints/sprint.20261129T120000Z.md"}'
   p="$work/merge4"
   merge_project "$p"
+  # an older change's pr.md committed at the head, as main's archive holds
+  # many: only the worktree list keeps a planted tmp/.v2-aaa from naming it
+  mkdir -p "$p/tmp/.v2-c/openspec/changes/archive/2026-01-01-aaa"
+  printf 'feat: x\n\n## Summary\n\nPlanted.\n' > "$p/tmp/.v2-c/openspec/changes/archive/2026-01-01-aaa/pr.md"
+  git_q -C "$p/tmp/.v2-c" add -A && git_q -C "$p/tmp/.v2-c" commit -q -m "an older change"
   sha=$(git -C "$p/tmp/.v2-c" rev-parse HEAD)
-  mkdir -p "$p/tmp/.v2-aaa/openspec/changes/archive/2026-01-01-aaa"
+  mkdir -p "$p/tmp/.v2-aaa"
   cp "$p/tmp/.v2-c/.git" "$p/tmp/.v2-aaa/.git"
-  printf 'feat: x\n\n## Summary\n\nPlanted.\n' > "$p/tmp/.v2-aaa/openspec/changes/archive/2026-01-01-aaa/pr.md"
   expect "round4: the merger cannot merge with a planted worktree's pr.md" 2 'v2_guard' mergecall "$p" squash "$sha" '## Summary\n\nPlanted.\n\nCo-Authored-By: Claude <noreply@anthropic.com>'
   rm -rf "$p/tmp/.v2-aaa"
   printf 'feat: x\n\n## Summary\n\nDoes y.\n' > "$p/tmp/.v2-c/openspec/changes/archive/2026-11-29-c/pr.md"
