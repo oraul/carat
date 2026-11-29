@@ -389,7 +389,25 @@ group_open2() {
   expect "open2: prints the open count, then the done count" 0 '^1 2$' v2 open "$work/t2.md"
 }
 
-for g in ${*:-sprint-check open tdd outcome pr message preflight loop review runner wiring agents wait docs tdd2 checks2 open2}; do
+group_stages() {
+  st() {
+    rm -rf "$work/st" && mkdir -p "$work/st" && cd "$work/st" && git_q init -q && echo base > README && commit_all "chore: base" && git_q tag base
+    mkdir -p "$(dirname "$1")" && echo x > "$1" && commit_all "chore: touch $1"
+    BASE=base sh "$v2" stages
+    status=$?
+    cd "$root"
+    return $status
+  }
+  expect "stages: a docs-only change runs the docs lint and the gates" 0 '^docs-lint gates$' st docs/notes.md
+  expect "stages: a CLAUDE.md change builds nothing" 0 '^docs-lint gates$' st CLAUDE.md
+  expect "stages: a workflow change adds the tools tests" 0 '^docs-lint gates tools-test$' st .claude/workflows/x.js
+  expect "stages: a tools change adds the tools tests" 0 '^docs-lint gates tools-test$' st tools/x.sh
+  expect "stages: a carat change builds and runs every Ruby stage" 0 '^build docs-lint dev-build test-build test-run diagnose bench-budget metrics gates$' st carat/domain/x.rb
+  expect "stages: a test change builds too" 0 '^build docs-lint' st test/x.rb
+  expect "stages: a Makefile change builds too" 0 '^build docs-lint' st Makefile
+}
+
+for g in ${*:-sprint-check open tdd outcome pr message preflight loop review runner wiring agents wait docs tdd2 checks2 open2 stages}; do
   fn="group_$(printf '%s' "$g" | tr '-' '_')"
   before=$total
   if command -v "$fn" > /dev/null 2>&1; then
