@@ -9,8 +9,9 @@
 #       a "# Sprint TIMESTAMP" title, a "Decisions:" line, and "## Task N:
 #       TITLE" sections each with Source, Heading, Where, Accepted when,
 #       and Entry lines; prints "sprint: ok, N tasks"
-#   sh tools/v2.sh open TASKS   prints the number of open tasks of a
-#       tasks.md: lines starting "- [ ] " (an indented line is no task)
+#   sh tools/v2.sh open TASKS   prints the numbers of open and done
+#       tasks of a tasks.md, "OPEN DONE": lines starting "- [ ] " and
+#       "- [x] " (an indented line is no task)
 #   sh tools/v2.sh tdd CHANGE [ID]   confirms each task, or task ID, of the change's
 #       tasks.md, "- [x] ID TITLE (test: COMMAND)": the commit whose
 #       subject is "test(tID): ..." (ID with its dots as hyphens) comes
@@ -79,8 +80,7 @@ sprint_check() {
 open_count() {
   file=${1:-}
   [ -n "$file" ] && [ -f "$file" ] || refuse "no tasks file ${file:-given}"
-  grep -c -E '^- \[ \] ' "$file"
-  return 0
+  echo "$(grep -c -E '^- \[ \] ' "$file") $(grep -c -E '^- \[x\] ' "$file")"
 }
 
 # A dated archive directory of a change: YYYY-MM-DD-CHANGE, nothing between.

@@ -74,9 +74,9 @@ group_sprint_check() {
 
 group_open() {
   printf '# Tasks\n\n- [x] 1.1 done (test: a)\n- [ ] 1.2 open (test: b)\n  - [ ] not a task, indented\n- [ ] 2.1 open (test: c)\n' > "$work/tasks.md"
-  expect "open: counts the open task lines" 0 '^2$' v2 open "$work/tasks.md"
+  expect "open: counts the open task lines" 0 '^2 1$' v2 open "$work/tasks.md"
   printf '# Tasks\n\n- [x] 1.1 done (test: a)\n' > "$work/done.md"
-  expect "open: prints 0 when every task is done" 0 '^0$' v2 open "$work/done.md"
+  expect "open: prints 0 open when every task is done" 0 '^0 1$' v2 open "$work/done.md"
   expect "open: refuses a missing tasks file" 1 'refused: no tasks file' v2 open "$work/none.md"
 }
 
