@@ -80,7 +80,53 @@ group_open() {
   expect "open: refuses a missing tasks file" 1 'refused: no tasks file' v2 open "$work/none.md"
 }
 
-for g in ${*:-sprint-check open}; do
+git_q() { git -c user.name=Claude -c user.email=noreply@anthropic.com -c init.defaultBranch=main "$@"; }
+commit_all() { git_q add -A && git_q commit -q -m "$1
+
+Co-Authored-By: Claude <noreply@anthropic.com>"; }
+
+# tdd_repo DIR: a repository whose tasks.md holds a confirmed task (1.1),
+# a task with no red commit (1.2), a task whose test passes at its red
+# commit (1.3), a task repeating 1.1's command (1.4), a grep-only task
+# (1.5), an open task (1.6), and a duplicate (1.7, dup-of 1.1).
+tdd_repo() {
+  mkdir -p "$1" && cd "$1" && git_q init -q && echo base > README && commit_all "chore: base" && git_q tag base
+  printf 'test -f a.txt\n' > check_a.sh && commit_all "test(t1-1): require a.txt"
+  echo a > a.txt && commit_all "feat(t1-1): add a.txt"
+  echo b > b.txt && printf 'test -f b.txt\n' > check_b.sh && commit_all "feat(t1-2): add b.txt and its check"
+  echo c > c.txt && printf 'test -f c.txt\n' > check_c.sh && commit_all "test(t1-3): require c.txt"
+  echo c2 >> c.txt && commit_all "fix(t1-3): extend c.txt"
+  mkdir -p openspec/changes/c
+  cat > openspec/changes/c/tasks.md <<'EOF2'
+# Tasks
+
+- [x] 1.1 add a.txt (test: sh check_a.sh)
+- [x] 1.2 add b.txt (test: sh check_b.sh)
+- [x] 1.3 add c.txt (test: sh check_c.sh)
+- [x] 1.4 repeat a (test: sh check_a.sh)
+- [x] 1.5 grep it (test: grep -q a a.txt)
+- [ ] 1.6 not done (test: sh check_d.sh)
+- [x] 1.7 same as 1.1 (dup-of: 1.1)
+EOF2
+  commit_all "docs: tasks"
+  cd "$root"
+}
+
+group_tdd() {
+  tdd_repo "$work/tdd"
+  run_tdd() { (cd "$work/tdd" && BASE=base V2_STATE="$work/tdd-state" sh "$v2" tdd c); }
+  expect "tdd: confirms a task whose test fails at its red commit and passes at its green one" 1 '^confirmed 1\.1$' run_tdd
+  expect "tdd: refuses a task with no red commit before its green one" 1 '^refused 1\.2: no test\(t1-2\) commit before its fix$' run_tdd
+  expect "tdd: refuses a task whose test passes at its red commit" 1 '^refused 1\.3: its test passes at its red commit' run_tdd
+  expect "tdd: refuses a command another task also names" 1 '^refused 1\.4: repeats the test of 1\.1$' run_tdd
+  expect "tdd: refuses a grep-only test" 1 '^refused 1\.5: a grep of the source is no test$' run_tdd
+  expect "tdd: refuses an open task" 1 '^refused 1\.6: still open$' run_tdd
+  expect "tdd: a duplicate stands on its original's confirmation" 1 '^confirmed 1\.7 \(dup-of 1\.1\)$' run_tdd
+  expect "tdd: records the confirmed tasks for remove" 0 '^1\.1$' sh -c "cat '$work/tdd-state/confirmed'"
+  expect "tdd: refuses a change with no tasks file" 1 'refused: no tasks.md for change nochange' sh -c "cd '$work/tdd' && BASE=base sh '$v2' tdd nochange"
+}
+
+for g in ${*:-sprint-check open tdd}; do
   fn="group_$(printf '%s' "$g" | tr '-' '_')"
   before=$total
   if command -v "$fn" > /dev/null 2>&1; then
