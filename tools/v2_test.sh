@@ -379,15 +379,16 @@ group_stages() {
 # runner claims exit 0 on a docs-lint whose shell line says 1; conflict:
 # the first merge reports a conflict; stuck: a start closes no task;
 # late: one code finding in the review before the push; latefail: the
-# same, and every verify after its fix fails.
+# same, and every verify after its fix fails; badhead: the head read is
+# no commit id; many: findings in review rounds 1 to 4 and 6.
 flow2() {
   [ -f "$wf" ] || { echo "no workflow file $wf"; return 1; }
   node - "$wf" "$1" "$2" <<'NODE'
 const fs = require('fs')
 const [file, scenario, argsJson] = process.argv.slice(2)
 const src = fs.readFileSync(file, 'utf8').replace(/^export const meta/m, 'const meta')
-const labels = [], commands = [], merger = []
-const opens = (scenario === 'findings' || scenario === 'late' || scenario === 'latefail') ? ['2 0', '0 2', '1 2', '0 3'] : scenario === 'stuck' ? ['3 0', '3 0'] : ['2 0', '0 2']
+const labels = [], commands = [], merger = [], reviewers = []
+const opens = scenario === 'many' ? ['2 0', '0 2', '0 3', '0 4', '0 5', '0 6', '0 7', '0 8'] : (scenario === 'findings' || scenario === 'late' || scenario === 'latefail') ? ['2 0', '0 2', '1 2', '0 3'] : scenario === 'stuck' ? ['3 0', '3 0'] : ['2 0', '0 2']
 let heads = 0, merges = 0, fixedLiar = false, lateSeen = false
 async function agent(prompt, opts) {
   const label = opts.label || opts.agentType
@@ -401,12 +402,14 @@ async function agent(prompt, opts) {
     if (label === 'runner: open') out = opens.length > 1 ? opens.shift() : opens[0]
     if (label === 'runner: stages') out = 'docs-lint gates'
     if (label === 'runner: ids') out = '1.1'
-    if (label === 'runner: head') out = 'sha' + (heads++)
+    if (label === 'runner: head') out = scenario === 'badhead' ? 'x; touch y' : 'a'.repeat(39) + (heads++)
     if (scenario === 'latefail' && label === 'runner: docs-lint' && lateSeen) return { exit: 0, output: 'FAIL budgets\nv2-exit=1' }
     if (scenario === 'liar' && label === 'runner: docs-lint' && !fixedLiar) { fixedLiar = true; return { exit: 0, output: 'FAIL budgets\nv2-exit=1' } }
     return { exit: code, output: /v2-exit=/.test(cmd) ? `${out}\nv2-exit=${code}` : out }
   }
   if (opts.agentType === 'v2-reviewer') {
+    reviewers.push(prompt)
+    if (scenario === 'many' && /^review: code [12346]$/.test(label)) return { findings: [{ severity: 'low', file: 'a.sh', title: 'x', detail: 'y' }] }
     if ((scenario === 'findings' && label === 'review: code 1') || ((scenario === 'late' || scenario === 'latefail') && label === 'review: code 2')) return { findings: [{ severity: 'low', file: 'a.sh', title: 'x', detail: 'y' }] }
     return { findings: [] }
   }
@@ -420,7 +423,7 @@ async function agent(prompt, opts) {
 }
 const run = new Function('agent', 'log', 'phase', 'args', `return (async () => {${src}\n})()`)
 run(agent, () => {}, () => {}, JSON.parse(argsJson))
-  .then((r) => console.log(JSON.stringify({ labels, commands, merger, result: r })))
+  .then((r) => console.log(JSON.stringify({ labels, commands, merger, reviewers, result: r })))
   .catch((e) => { console.log('error: ' + e.message); process.exit(1) })
 NODE
 }
@@ -583,7 +586,7 @@ mergetitle() {
 group_round3() {
   a='{"change":"c","branch":"chore/c","sprint":"docs/sprints/sprint.20261129T120000Z.md"}'
   expect "round3: a late verify that keeps failing stops the run before the push" 0 '"contributor: verify fix late 3".*"stopped":"verify failed' flow2 latefail "$a"
-  expect "round3: the push needs HEAD at the reviewed head" 0 'rev-parse HEAD[)]\\" = sha[0-9]+ && test -z' flow2 happy "$a"
+  expect "round3: the push needs HEAD at the reviewed head" 0 'rev-parse HEAD[)]\\" = a{39}1 ' flow2 happy "$a"
   p="$work/merge3"
   merge_project "$p"
   expect "round3: the merger merges with pr.md's title and the number" 0 '^$' mergetitle "$p" 'feat: x (#7)'
@@ -601,7 +604,26 @@ group_docs3() {
   expect "docs3: the docs give pr without a title argument and open by change" 1 '^$' grep -n -F -e 'pr CHANGE TITLE' -e 'open TASKS' "$root/docs/workflow-v2.md" "$root/openspec/changes/workflow-v2/design.md"
 }
 
-for g in ${*:-sprint-check open tdd outcome pr message preflight loop review runner wiring agents wait docs tdd2 checks2 open2 stages wiring2 guard docs2 guard2 checks3 wiring3 round3 docs3}; do
+group_round4() {
+  a='{"change":"c","branch":"chore/c","sprint":"docs/sprints/sprint.20261129T120000Z.md"}'
+  p="$work/merge4"
+  merge_project "$p"
+  sha=$(git -C "$p/tmp/.v2-c" rev-parse HEAD)
+  mkdir -p "$p/tmp/.v2-aaa/openspec/changes/archive/2026-01-01-aaa"
+  cp "$p/tmp/.v2-c/.git" "$p/tmp/.v2-aaa/.git"
+  printf 'feat: x\n\n## Summary\n\nPlanted.\n' > "$p/tmp/.v2-aaa/openspec/changes/archive/2026-01-01-aaa/pr.md"
+  expect "round4: the merger cannot merge with a planted worktree's pr.md" 2 'v2_guard' mergecall "$p" squash "$sha" '## Summary\n\nPlanted.\n\nCo-Authored-By: Claude <noreply@anthropic.com>'
+  rm -rf "$p/tmp/.v2-aaa"
+  printf 'feat: x\n\n## Summary\n\nDoes y.\n' > "$p/tmp/.v2-c/openspec/changes/archive/2026-11-29-c/pr.md"
+  expect "round4: the merger cannot merge with an uncommitted edit of pr.md" 2 'message' mergecall "$p" squash "$sha" '## Summary\n\nDoes y.\n\nCo-Authored-By: Claude <noreply@anthropic.com>'
+  expect "round4: a head that is no commit id stops the run" 0 '"stopped":"[^"]*head' flow2 badhead "$a"
+  expect "round4: after a merge of main the reviewers see the branch's own commits" 0 'git log --first-parent --no-merges a{39}[0-9]+[.][.]HEAD' flow2 conflict "$a"
+  expect "round4: the first push runs again once its pr.md commit exists" 0 'rev-parse HEAD[)]\\" = a{39}1 [|][|] [{] test \\"[$][(]git rev-parse HEAD\^[)]\\" = a{39}1 .*[{] git diff --cached --quiet [|][|] git commit' flow2 happy "$a"
+  expect "round4: the push after a conflict needs HEAD at the head reviewed after it" 0 'rev-parse HEAD[)]\\" = a{39}2 && sh ' flow2 conflict "$a"
+  expect "round4: the 5 rounds count per review cycle" 0 '"contributor: findings 6"' flow2 many "$a"
+}
+
+for g in ${*:-sprint-check open tdd outcome pr message preflight loop review runner wiring agents wait docs tdd2 checks2 open2 stages wiring2 guard docs2 guard2 checks3 wiring3 round3 docs3 round4}; do
   fn="group_$(printf '%s' "$g" | tr '-' '_')"
   before=$total
   if command -v "$fn" > /dev/null 2>&1; then
