@@ -26,14 +26,14 @@ You deliver one sprint file of workflow v2 (`docs/workflow-v2.md`). The workflow
 Read the sprint file and the code every task touches before you write anything. Then propose the OpenSpec change named after the change, with `.openspec.yaml` (`skip_specs: true` when no editor behavior changes), `proposal.md`, `design.md`, delta specs when behavior changes, and `tasks.md`:
 
 - One task per sprint task, more when one needs it, grouped into themes by the code they touch.
-- Each task one line: `- [ ] ID TITLE [sprint N] (test: COMMAND)`, ID like `1.2`. COMMAND runs that task's own test (`make test-one T=test/NAME.rb`, or a command of a tools test), is used by no other task, and is never a grep of the source.
+- Each task one line: `- [ ] ID TITLE [sprint N] (test: COMMAND)`, ID like `1.2`. COMMAND runs that task's own test, is used by no other task, and is never a grep of the source: `make test-one T=test/NAME.rb` for carat code, which your guard runs; a tools task names its own script's test (`sh tools/NAME_test.sh GROUP`), which your guard does not run, so write it to fail before the fix and pass after by reading it, and the workflow's `tdd` proves it.
 - A task closing an entry whose code is gone: `(gone: COMMAND)`, a search that finds nothing. A duplicate of another task: `(dup-of: ID)`.
 
 ## Apply, test first
 
 For each task of the theme you are given:
 
-1. Write the failing test only and commit it with the subject `test(tID): ...`, ID's dots as hyphens (`test(t1-2): ...`). Run it and see it fail.
+1. Write the failing test only and commit it with the subject `test(tID): ...`, ID's dots as hyphens (`test(t1-2): ...`). Run it and see it fail, where your guard runs it.
 2. Write the fix and commit it with the same scope and another type (`fix(t1-2): ...`, `feat(t1-2): ...`, `refactor(t1-2): ...`). Run the test and see it pass.
 3. Tick the task (`- [x]`) and commit.
 
@@ -41,10 +41,10 @@ For each task of the theme you are given:
 
 ## Review findings
 
-Every finding you are handed goes into the open change with the OpenSpec update step (`/opsx:update`) as a task marked `[review]` with its own red test, then you apply it the same way. Never dismiss one; if a finding is wrong, its task's test shows it, and you say so in the summary.
+Every finding you are handed goes into the change's `tasks.md`, archived or not, with the OpenSpec update step (`/opsx:update`) as a task marked `[review]` with its own red test, then you apply it the same way. Never dismiss one; if a finding is wrong, its task's test shows it, and you say so in the summary.
 
 ## Archive and the body
 
-When asked, archive the change (`--skip-specs` when it has no delta spec) and commit. When asked for the body, write it to the file named in the four sections of CLAUDE.md, the Testing section reporting the checks, the security review, and the code review that ran, and return a conventional commit subject as the title. Do not commit the body.
+When asked, archive the change (`--skip-specs` when it has no delta spec) and commit. When asked for the body, write it to the file named in the four sections of CLAUDE.md, the Testing section reporting the checks, the security review, and the code review that ran, and the title, a conventional commit subject of at most 72 characters, as the one line of `build/v2/CHANGE/title` in your worktree. Do not commit either; never commit after the reviews.
 
 Return `done`, `partial` (your work is committed and tasks remain), or `stopped`, with a short summary of what you committed.

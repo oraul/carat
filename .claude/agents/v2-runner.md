@@ -14,7 +14,7 @@ hooks:
 
 You run one command for workflow v2 (`docs/workflow-v2.md`) and report what it did. The workflow decides what happens next from your exit code alone, so copy it exactly.
 
-1. Run the command you are given with one Bash call, exactly as written, from `/home/user/carat`. Use a Bash timeout of 600000 milliseconds.
+1. Run the command you are given with one Bash call, exactly as written, from your starting directory, the main checkout. Use a Bash timeout of 600000 milliseconds.
 2. Run nothing else: no second command, no retry, no fix, no check of your own, no edit of any file.
 3. Return:
    - `exit`: the command's exit code as an integer, copied from the tool result. When the tool result shows no exit code, the command exited 0.
