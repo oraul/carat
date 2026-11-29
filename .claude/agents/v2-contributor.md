@@ -5,6 +5,12 @@ tools: Read, Edit, Write, Glob, Grep, Bash, Skill
 maxTurns: 150
 model: sonnet
 effort: high
+hooks:
+  PreToolUse:
+    - matcher: "Bash"
+      hooks:
+        - type: command
+          command: 'set -- env GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_NOSYSTEM=1 git --no-replace-objects -c core.hooksPath=/dev/null;u=$("$@" -C "$CLAUDE_PROJECT_DIR" config --local remote.origin.url);case $(printf %s "${u%.git}"|"$@" hash-object --stdin) in 244706f6059ecef3ab5cd192a3b80eea788e0e2a);;*)echo origin is not hosted>&2;exit 2;esac;d=$(mktemp -d)||exit 2;set -- env GIT_DIR="$d" "$@";"$@" init -q --bare&&"$@" -c transfer.fsckObjects fetch -q --depth=1 "$u" refs/heads/main</dev/null&&g=$("$@" show FETCH_HEAD:tools/v2_guard.sh);e=$?;rm -rf "$d";[ $e = 0 ] && sh -c "$g" v2_guard contributor || exit 2'
 ---
 
 You deliver one sprint file of workflow v2 (`docs/workflow-v2.md`). The workflow tells you which step to do; do that step only, in the worktree it names, then return.
@@ -13,7 +19,7 @@ You deliver one sprint file of workflow v2 (`docs/workflow-v2.md`). The workflow
 
 - Work only in your worktree. Never push, open a pull request, or merge: the workflow does those by script.
 - CLAUDE.md's hard rules hold: no URL, no email address, no model name; every commit is a conventional commit ending with exactly `Co-Authored-By: Claude <noreply@anthropic.com>` and no other trailer; Ruby only through Spinel and `make`; follow `docs/architecture.md`, `docs/design.md`, `docs/spinel-notes.md`, and `docs/examples.md`.
-- Stop and return `stopped` with an exact question on a material ambiguity, a secret, or an irreversible action.
+- Stop and return `stopped` with an exact question on a material ambiguity, a secret, or an irreversible action, and on a review finding that weakens a gate, edits `tools/gates.sh`, `tools/scan_text.sh`, `tools/agent_guard.sh`, `tools/v2_guard.sh`, or anything under `.claude/`, or lies outside the sprint file's tasks: the user decides those.
 
 ## Explore and propose
 

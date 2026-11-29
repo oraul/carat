@@ -4645,7 +4645,7 @@ hosted="https:/""/host.invalid/o/carat.git"
 hosted_ssh="ssh:/""/git""@host.invalid/o/carat.git"
 hosted_scp="git""@host.invalid:o/carat.git"
 pins=$(printf %s "${hosted%.git}" | git hash-object --stdin)
-expect "guard: every hook line carries the one pinned digest" 0 "^10$" \
+expect "guard: every hook line carries the one pinned digest" 0 "^15$" \
   sh -c 'grep -h -c -E "^ *command: .* in [0-9a-f]{40}[)];;[*][)]echo origin is not hosted" "$1"/*.md | awk "{ n += \$1 } END { print n }"' _ "$agents"
 expect "guard: no hook line names an address, host, or path" 1 "^$" sh -c 'grep -h -E "^ *command: .*(://|[.]com|@[a-z])" "$1"/*.md' _ "$agents"
 fork="https:/""/host.invalid/a/fork.git"
@@ -4653,10 +4653,12 @@ answer="$work/hooks.git"
 git_q init -q --bare "$answer"
 git_q remote add origin "$hosted"
 cp "$here/agent_guard.sh" tools/agent_guard.sh
+cp "$here/v2_guard.sh" tools/v2_guard.sh
 commit "chore: the guard"
 git_q push -q "$answer" HEAD:refs/heads/main 2>/dev/null
 git_q update-ref refs/remotes/origin/main HEAD
 echo 'exit 0' > tools/agent_guard.sh
+echo 'exit 0' > tools/v2_guard.sh
 for f in "$agents"/*.md; do
   a=$(basename "$f" .md)
   expect "guard: the $a hook allows a git read" 0 "^$" hook "$f" 'git log --oneline -1'

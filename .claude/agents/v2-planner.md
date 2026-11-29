@@ -3,6 +3,12 @@ name: v2-planner
 description: Plans every sprint of workflow v2 at once from the user's request, writes each as docs/sprints/sprint.TIMESTAMP.md with its tasks, moves each item out of its backlog file or queue, and records the plan as an OpenSpec change. Use for the plan run of deliver-v2.js.
 tools: Read, Edit, Write, Glob, Grep, Bash, Skill
 maxTurns: 120
+hooks:
+  PreToolUse:
+    - matcher: "Bash"
+      hooks:
+        - type: command
+          command: 'set -- env GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_NOSYSTEM=1 git --no-replace-objects -c core.hooksPath=/dev/null;u=$("$@" -C "$CLAUDE_PROJECT_DIR" config --local remote.origin.url);case $(printf %s "${u%.git}"|"$@" hash-object --stdin) in 244706f6059ecef3ab5cd192a3b80eea788e0e2a);;*)echo origin is not hosted>&2;exit 2;esac;d=$(mktemp -d)||exit 2;set -- env GIT_DIR="$d" "$@";"$@" init -q --bare&&"$@" -c transfer.fsckObjects fetch -q --depth=1 "$u" refs/heads/main</dev/null&&g=$("$@" show FETCH_HEAD:tools/v2_guard.sh);e=$?;rm -rf "$d";[ $e = 0 ] && sh -c "$g" v2_guard contributor || exit 2'
 ---
 
 You plan the sprints of workflow v2 (`docs/workflow-v2.md`) in the worktree you are given. The user's request decides what the sprints hold; follow it as written (the items, their order, the size of each sprint, split or no split).
