@@ -109,7 +109,7 @@ const MERGED = {
 }
 
 const CHANGE_RE = /^[a-z0-9][a-z0-9-]*$/
-const BRANCH_RE = /^(feature|bugfix|hotfix|release|chore)\/[a-z0-9][a-z0-9-]*$/
+const BRANCH_RE = /^(feature|bugfix|hotfix|release|chore)\/[a-z0-9]+(-[a-z0-9]+)*$/
 const SPRINT_RE = /^docs\/sprints\/sprint\.[0-9]{8}T[0-9]{6}Z\.md$/
 const change = String((args && args.change) || '')
 const branch = String((args && args.branch) || '')
@@ -131,7 +131,7 @@ function stop(why) {
   return { change, branch, stopped: why, report }
 }
 
-if (!CHANGE_RE.test(change) || !BRANCH_RE.test(branch) || (sprint && !SPRINT_RE.test(sprint)) || (!sprint && !plan)
+if (!CHANGE_RE.test(change) || !BRANCH_RE.test(branch) || (sprint && !SPRINT_RE.test(sprint)) || (!sprint && !plan) || (sprint && plan)
   || !Number.isInteger(ceiling) || ceiling < 1 || ceiling > MAX_STARTS) {
   return stop('invalid args: change is kebab-case, branch type/kebab-case, sprint docs/sprints/sprint.YYYYMMDDTHHMMSSZ.md or plan given, ceiling 1 to 10')
 }
@@ -201,7 +201,9 @@ async function reviews(knownHead) {
   for (;;) {
     round += 1
     cycle += 1
-    const since = reviewedHead ? ` Only the branch's own commits since the last clean review are new, \`git log --first-parent --no-merges ${reviewedHead}..HEAD\`, and of a merge of main only its conflict resolution, \`git show --remerge-diff\`; the rest was reviewed clean, so review those.` : ''
+    // narrowed only when every merge since brought in main's commits alone
+    const mainOnly = reviewedHead ? (await run(`bad=0; for m in $(git rev-list --merges ${reviewedHead}..HEAD); do git merge-base --is-ancestor "$m^2" origin/main || bad=1; done; test $bad = 0`, 'runner: merges')).ok : false
+    const since = mainOnly ? ` Only the branch's own commits since the last clean review are new, \`git log --first-parent --no-merges ${reviewedHead}..HEAD\`, and of a merge of main only its conflict resolution, \`git show --remerge-diff\`; the rest was reviewed clean, so review those.` : ''
     const scope = `The diff of ${branch} from origin/main, in the worktree ${tree}.${since} Follow .claude/agents/v2-reviewer.md.`
     const [sec, code] = await Promise.all([
       agent(`Mode: security. Review ${scope}`, { agentType: 'v2-reviewer', schema: FINDINGS, label: `review: security ${round}` }),
@@ -295,7 +297,7 @@ async function verify() {
     const r = await run(`for f in docs/sprints/sprint.*.md; do ${V2} sprint-check "$f" || exit 1; done`, 'runner: sprint-check')
     return r.ok ? null : r.output.slice(-3000)
   }
-  const ids = await run(`awk '/^- \\[x\\] [0-9]/ { print $3 }' openspec/changes/archive/????-??-??-${change}/tasks.md`, 'runner: ids')
+  const ids = await run(`: > ${state}/confirmed && awk '/^- \\[x\\] [0-9]/ { print $3 }' openspec/changes/archive/????-??-??-${change}/tasks.md`, 'runner: ids')
   if (!ids.ok) return ids.output
   const list = ids.output.trim().split('\n').filter((l) => /^[0-9][0-9.]*$/.test(l))
   if (list.length === 0) return 'no done task to prove'
