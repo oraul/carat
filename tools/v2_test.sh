@@ -889,7 +889,21 @@ group_v1_docs() {
   expect "v1-docs: the records-only paths drop v1's records" 0 '^none$' sh -c ". '$here/rules.sh'; printf '%s\n' docs/goals.md docs/sprints.tsv docs/metrics-feature.tsv docs/findings/x.md | grep -E \"^(\$RECORDS_RE)\" || echo none"
 }
 
-for g in ${*:-sprint-check open tdd outcome pr message preflight loop runner wiring agents wait docs tdd2 checks2 open2 stages wiring2 guard docs2 guard2 checks3 wiring3 round3 docs3 round4 final round7 round8 review2 review3 claude conventions prdoc deferred makehelp claude2 moved2 refs claude3 refs2 gates2 claude4 scope2 gates3 moved3 v1-process v1-tools v1-gates v1-records v1-docs}; do
+# proc_repo DIR: a branch that changes only tools/v2_guard.sh.
+proc_repo() {
+  rm -rf "$1" && mkdir -p "$1/tools" "$1/docs" && cd "$1" && git_q init -q && echo g > tools/v2_guard.sh && echo r > README.md && echo m > docs/codebase-map.md &&
+    commit_all "chore: base" && git_q tag base && echo g2 >> tools/v2_guard.sh && commit_all "chore: guard"
+  status=$?; cd "$root"; return $status
+}
+procgate() { proc_repo "$work/proc" > /dev/null 2>&1; (cd "$work/proc" && BASE=base sh "$here/gates.sh" docs 2>&1); }
+
+group_origin2() {
+  a='{"change":"c","branch":"chore/c","sprint":"docs/sprints/sprint.20261129T120000Z.md"}'
+  expect "origin2: the push runs the origin gate before the static gates" 0 'gates\.sh origin && sh \.\./\.\./\.git/v2/c/tools/gates\.sh static && git push' flow2 happy "$a"
+  expect "origin2: a change to the v2 guard alone needs a process doc" 1 'a process file changed' procgate
+}
+
+for g in ${*:-sprint-check open tdd outcome pr message preflight loop runner wiring agents wait docs tdd2 checks2 open2 stages wiring2 guard docs2 guard2 checks3 wiring3 round3 docs3 round4 final round7 round8 review2 review3 claude conventions prdoc deferred makehelp claude2 moved2 refs claude3 refs2 gates2 claude4 scope2 gates3 moved3 v1-process v1-tools v1-gates v1-records v1-docs origin2}; do
   fn="group_$(printf '%s' "$g" | tr '-' '_')"
   before=$total
   if command -v "$fn" > /dev/null 2>&1; then

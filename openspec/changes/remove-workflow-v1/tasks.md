@@ -5,3 +5,8 @@
 - [x] 1.3 tools/gates.sh keeps only the gates v2 and CI run, static without findings (test: sh tools/v2_test.sh v1-gates)
 - [x] 1.4 v1's records are gone: goals, the brief standard, the contributor notes, the findings, the sprints and metrics histories, the backlog files of removed files, and the queue items about v1 (test: sh tools/v2_test.sh v1-records)
 - [x] 1.5 the README, the code map, the conventions, the workflow doc, the Makefile, the docs lint, the rules, and the OpenSpec config name no removed file (test: sh tools/v2_test.sh v1-docs)
+
+## 2. Review round 1
+
+- [ ] 2.1 [review] every push of deliver-v2 runs the origin gate, and the docs gate counts tools/v2.sh and tools/v2_guard.sh as process files (test: sh tools/v2_test.sh origin2)
+- [ ] 2.2 [review] the code map and conventions name no removed open_pr step and v2.sh pr for pr.md, the docs lint checks both lanes when both queues change, and the deferred list records the guard's stale v1 forms (test: sh tools/v2_test.sh v1docs2)
