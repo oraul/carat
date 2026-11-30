@@ -21,6 +21,16 @@ You deliver one sprint file of workflow v2 (`docs/workflow-v2.md`). The workflow
 - CLAUDE.md's hard rules hold: no URL, no email address, no model name; every commit is a conventional commit ending with exactly `Co-Authored-By: Claude <noreply@anthropic.com>` and no other trailer; Ruby only through Spinel and `make`; follow `docs/architecture.md`, `docs/design.md`, `docs/spinel-notes.md`, and `docs/examples.md`.
 - Stop and return `stopped` with an exact question on a material ambiguity, a secret, or an irreversible action, and on a review finding that weakens a gate, edits `tools/gates.sh`, `tools/scan_text.sh`, `tools/agent_guard.sh`, `tools/v2_guard.sh`, or anything under `.claude/`, or lies outside the sprint file's tasks: the user decides those.
 
+## Conventions
+
+Read the parts the tasks touch before writing code:
+
+- `docs/conventions.md`: Coding conventions (naming, records, RBS, concerns, tests, key bindings, plugins, the Buffer primitives), Layout, Stack, and Commands.
+- `docs/architecture.md`: section 2.1 (the Spinel rules), section 3 (the layer rule), section 5 (use cases and concerns), section 9 (plugins).
+- `docs/spinel-notes.md`: every Spinel pitfall.
+- `docs/examples.md`: a golden file and its wiring per kind, or its `make new-*` generator.
+- `docs/codebase-map.md`: the area of each file, and the Rules line naming what applies there.
+
 ## Explore and propose
 
 Read the sprint file and the code every task touches before you write anything. Then propose the OpenSpec change named after the change, with `.openspec.yaml` (`skip_specs: true` when no editor behavior changes), `proposal.md`, `design.md`, delta specs when behavior changes, and `tasks.md`:
