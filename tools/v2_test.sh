@@ -839,7 +839,16 @@ group_v1_process() {
   expect "v1-process: docs/workflow-v2.md no longer says v1 stays" 0 '^0$' sh -c "grep -c -F 'v1 delivery stays' '$root/docs/workflow-v2.md'; true"
 }
 
-for g in ${*:-sprint-check open tdd outcome pr message preflight loop runner wiring agents wait docs tdd2 checks2 open2 stages wiring2 guard docs2 guard2 checks3 wiring3 round3 docs3 round4 final round7 round8 review2 review3 claude conventions prdoc deferred makehelp claude2 moved2 refs claude3 refs2 gates2 claude4 scope2 gates3 moved3 v1-process}; do
+group_v1_tools() {
+  for t in run_state lane_facts brief ci_wait; do
+    expect "v1-tools: tools/$t.sh is gone" 0 '^gone$' sh -c "test ! -e '$here/$t.sh' && echo gone"
+  done
+  expect "v1-tools: the tools tests run none of them" 0 '^0$' sh -c "grep -c -E '[$]here/(run_state|lane_facts|brief|ci_wait)[.]sh|^# -+ (run_state|lane_facts|brief|ci_wait)[.]sh$' '$here/tools_test.sh'; true"
+  expect "v1-tools: open_pr.sh has no wait step" 2 'Usage:' sh "$here/open_pr.sh" wait c 1
+  expect "v1-tools: open_pr.sh reads no run state" 0 '^0$' sh -c "grep -c -E 'run_state|build/pipeline/[$]change[.]json' '$here/open_pr.sh'; true"
+}
+
+for g in ${*:-sprint-check open tdd outcome pr message preflight loop runner wiring agents wait docs tdd2 checks2 open2 stages wiring2 guard docs2 guard2 checks3 wiring3 round3 docs3 round4 final round7 round8 review2 review3 claude conventions prdoc deferred makehelp claude2 moved2 refs claude3 refs2 gates2 claude4 scope2 gates3 moved3 v1-process v1-tools}; do
   fn="group_$(printf '%s' "$g" | tr '-' '_')"
   before=$total
   if command -v "$fn" > /dev/null 2>&1; then
