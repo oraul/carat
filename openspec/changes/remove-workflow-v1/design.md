@@ -1,0 +1,20 @@
+# Design
+
+## Context
+
+Workflow v2 merged beside v1 (`chore(workflow): add workflow v2 beside v1`), and CLAUDE.md was rewritten for v2 alone. v1's files still stand and still cost: `tools/tools_test.sh` spends most of its cases on the run state, and the code map, the README, and the conventions describe a pipeline no one runs.
+
+## Decisions
+
+- One OpenSpec change with one task per theme: the process files, the tools, the gates, the records, and the docs. Each task's test is a group of `tools/v2_test.sh` that fails while the v1 file or text stands.
+- `tools/agent_guard.sh` is not edited: v2's contributor and planner hooks fetch it from main and run its contributor profile. Its tools test cases stay; the ones that set up a run state now write the two lines the merge hook reads (`pushed`, `gated`) themselves, and the ones that read a v1 agent's hook read a v2 agent's, or go when they test only a v1 agent's hook.
+- `tools/open_pr.sh` keeps `write`, `message`, `read`, `gate`, `rule`, and `open`; the open-pr Action runs `rule`, `read`, `gate`, and `open`. Only `wait`, which read and wrote the run state, goes.
+- `tools/gates.sh` keeps `trailer`, `content`, `snapshots`, `docs`, `scenarios`, `cases`, `attribution`, `pr-body`, `origin`, and `static`; v2 runs `static` and `pr-body`, and the open-pr Action `pr-body` through `open_pr.sh gate`.
+- The docs lint keeps the queue check, since the queues stay as the v2 planner's input, but no longer widens it on a change to `docs/sprints.tsv`; the histories check goes with the histories.
+- `tools/rules.sh` drops the removed records from `RECORDS_RE`, so a file of that name would count as code again.
+- The backlog files and the archived OpenSpec changes are history and stay as written, apart from the backlog files whose subject file is removed.
+
+## Risks
+
+- A v1 session still running when this merges loses its tools; none runs, since v2 is the workflow.
+- `tools/agent_guard.sh` keeps v1's profiles (read, merger, close, runner) as dead text until a later change trims it with the origin fingerprint pin.
