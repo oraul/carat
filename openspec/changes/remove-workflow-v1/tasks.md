@@ -19,5 +19,5 @@
 
 ## 4. Review round 3
 
-- [ ] 4.1 [review] the origin gate stops before ls-remote once it flagged a risky key, a hook, or a bad origin, and the push checks the configuration and hooks before its fetch (test: sh tools/v2_test.sh origin4)
+- [x] 4.1 [review] the origin gate stops before ls-remote once it flagged a risky key, a hook, or a bad origin, and the push checks the configuration and hooks before its fetch (test: sh tools/v2_test.sh origin4)
 - [ ] 4.2 [review] the code map and the open-pr Action's comment describe the push and the lanes as the code does, the unused test helpers go, and the deferred list records the backlog entries left on removed code (test: sh tools/v2_test.sh tidy3)
