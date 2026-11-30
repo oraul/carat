@@ -191,19 +191,18 @@ $dead"
 # the lane whose queue holds the checked change's item (own_change), else
 # the branch's type: feature/ the feature lane, another type the backlog
 # lane. Main and a detached head (CI) check all lanes.
-# queue_changed LANE: whether the branch changed the lane's queue from BASE.
-queue_changed() {
-  git diff --quiet "${BASE:-origin/main}" -- "docs/queue-$1.md" 2>/dev/null
-  [ $? -eq 1 ]
+# planner_branch: whether the branch adds a sprint file from BASE, which
+# only the v2 planner does, moving items out of both lane queues.
+planner_branch() {
+  [ -n "$(git diff --name-only --diff-filter=A "${BASE:-origin/main}...HEAD" -- 'docs/sprints/sprint.*.md' 2>/dev/null)" ]
 }
 
 own_lane() {
   case "${DOCS_LINT_LANE:-}" in
     feature|backlog|all) echo "$DOCS_LINT_LANE"; return 0 ;;
   esac
-  # a branch changing both lane queues (the v2 planner's) checks both; a
-  # missing base (exit 128) counts as no change
-  if queue_changed feature && queue_changed backlog; then
+  # the v2 planner's branch moves items out of both queues: check both
+  if planner_branch; then
     echo all
     return 0
   fi

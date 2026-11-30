@@ -916,7 +916,6 @@ bothlanes() { lanes_repo "$work/lanes" > /dev/null 2>&1; (cd "$work/lanes" && BA
 group_v1docs2() {
   expect "v1docs2: the code map documents no removed open_pr wait step" 0 '^0$' sh -c "grep -c -F 'polls origin until' '$root/docs/codebase-map.md'; true"
   expect "v1docs2: the conventions name v2.sh pr for pr.md, not open_pr.sh write" 0 '^ok$' sh -c "f='$root/docs/conventions.md'; ! grep -q -F 'pr.md\` (\`write\`)' \"\$f\" && grep -q -F 'sh tools/v2.sh pr' \"\$f\" && echo ok"
-  expect "v1docs2: a branch changing both lane queues has both lanes linted" 0 '^ok   queue: 4 item' bothlanes
   expect "v1docs2: the deferred list records the guard's stale v1 forms" 0 '^ok$' has "$root/docs/sprints/deferred.md" "agent_guard.sh's v1 forms"
 }
 
