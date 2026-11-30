@@ -926,7 +926,24 @@ group_origin3() {
   expect "origin3: the docs gate counts open_pr.sh and scan_text.sh as process files" 0 '^ok$' sh -c "grep -q -F 'tools/(gates|agent_guard|v2|v2_guard|open_pr|scan_text)' '$here/gates.sh' && echo ok"
 }
 
-for g in ${*:-sprint-check open tdd outcome pr message preflight loop runner wiring agents wait docs tdd2 checks2 open2 stages wiring2 guard docs2 guard2 checks3 wiring3 round3 docs3 round4 final round7 round8 review2 review3 claude conventions prdoc deferred makehelp claude2 moved2 refs claude3 refs2 gates2 claude4 scope2 gates3 moved3 v1-process v1-tools v1-gates v1-records v1-docs origin2 v1docs2 origin3}; do
+# sprint_lanes_repo DIR SPRINT: a chore branch that changes both lane
+# queues, and adds a sprint file when SPRINT is yes.
+sprint_lanes_repo() {
+  rm -rf "$1" && mkdir -p "$1/docs/sprints" && cd "$1" && git_q init -q && echo d > docs/design.md &&
+    printf '# Queue\n\n1. `a` (T2, estimated small): one.\n' > docs/queue-feature.md && printf '# Queue\n\n1. `b` (T2, estimated small): two.\n' > docs/queue-backlog.md &&
+    commit_all "chore: base" && git_q tag base && git_q checkout -q -b chore/both &&
+    printf '2. `c` (T2, estimated small): three.\n' >> docs/queue-feature.md && printf '2. `d` (T2, estimated small): four.\n' >> docs/queue-backlog.md &&
+    { [ "$2" != yes ] || echo s > docs/sprints/sprint.20261130T120000Z.md; } && commit_all "chore: both"
+  status=$?; cd "$root"; return $status
+}
+sprintlanes() { sprint_lanes_repo "$work/sl" "$1" > /dev/null 2>&1; (cd "$work/sl" && BASE=base sh "$here/docs_lint.sh" "$work/sl" 2>&1 | grep '^ok   queue\|^FAIL queue'); }
+
+group_lanes2() {
+  expect "lanes2: a planner branch adding a sprint file has both lanes linted" 0 '^ok   queue: 4 item' sprintlanes yes
+  expect "lanes2: a branch changing both queues without a sprint file keeps its own lane" 0 'the backlog lane' sprintlanes no
+}
+
+for g in ${*:-sprint-check open tdd outcome pr message preflight loop runner wiring agents wait docs tdd2 checks2 open2 stages wiring2 guard docs2 guard2 checks3 wiring3 round3 docs3 round4 final round7 round8 review2 review3 claude conventions prdoc deferred makehelp claude2 moved2 refs claude3 refs2 gates2 claude4 scope2 gates3 moved3 v1-process v1-tools v1-gates v1-records v1-docs origin2 v1docs2 origin3 lanes2}; do
   fn="group_$(printf '%s' "$g" | tr '-' '_')"
   before=$total
   if command -v "$fn" > /dev/null 2>&1; then
