@@ -903,26 +903,17 @@ group_origin2() {
   expect "origin2: a change to the v2 guard alone needs a process doc" 1 'a process file changed' procgate
 }
 
-# lanes_repo DIR: a chore branch that changes both lane queues.
-lanes_repo() {
-  rm -rf "$1" && mkdir -p "$1/docs" && cd "$1" && git_q init -q && echo d > docs/design.md &&
-    printf '# Queue\n\n1. `a` (T2, estimated small): one.\n' > docs/queue-feature.md && printf '# Queue\n\n1. `b` (T2, estimated small): two.\n' > docs/queue-backlog.md &&
-    commit_all "chore: base" && git_q tag base && git_q checkout -q -b chore/both &&
-    printf '2. `c` (T2, estimated small): three.\n' >> docs/queue-feature.md && printf '2. `d` (T2, estimated small): four.\n' >> docs/queue-backlog.md && commit_all "chore: both"
-  status=$?; cd "$root"; return $status
-}
-bothlanes() { lanes_repo "$work/lanes" > /dev/null 2>&1; (cd "$work/lanes" && BASE=base sh "$here/docs_lint.sh" "$work/lanes" 2>&1 | grep '^ok   queue\|^FAIL queue'); }
-
-group_v1docs2() {
-  expect "v1docs2: the code map documents no removed open_pr wait step" 0 '^0$' sh -c "grep -c -F 'polls origin until' '$root/docs/codebase-map.md'; true"
-  expect "v1docs2: the conventions name v2.sh pr for pr.md, not open_pr.sh write" 0 '^ok$' sh -c "f='$root/docs/conventions.md'; ! grep -q -F 'pr.md\` (\`write\`)' \"\$f\" && grep -q -F 'sh tools/v2.sh pr' \"\$f\" && echo ok"
-  expect "v1docs2: the deferred list records the guard's stale v1 forms" 0 '^ok$' has "$root/docs/sprints/deferred.md" "agent_guard.sh's v1 forms"
-}
 
 group_origin3() {
   a='{"change":"c","branch":"chore/c","sprint":"docs/sprints/sprint.20261129T120000Z.md"}'
   expect "origin3: the push fetches main before the origin gate" 0 'git fetch -q origin main && sh \.\./\.\./\.git/v2/c/tools/gates\.sh origin' flow2 happy "$a"
   expect "origin3: the docs gate counts open_pr.sh and scan_text.sh as process files" 0 '^ok$' sh -c "grep -q -F 'tools/(gates|agent_guard|v2|v2_guard|open_pr|scan_text)' '$here/gates.sh' && echo ok"
+}
+
+group_v1docs2() {
+  expect "v1docs2: the code map documents no removed open_pr wait step" 0 '^0$' sh -c "grep -c -F 'polls origin until' '$root/docs/codebase-map.md'; true"
+  expect "v1docs2: the conventions name v2.sh pr for pr.md, not open_pr.sh write" 0 '^ok$' sh -c "f='$root/docs/conventions.md'; ! grep -q -F 'pr.md\` (\`write\`)' \"\$f\" && grep -q -F 'sh tools/v2.sh pr' \"\$f\" && echo ok"
+  expect "v1docs2: the deferred list records the guard's stale v1 forms" 0 '^ok$' has "$root/docs/sprints/deferred.md" "agent_guard.sh's v1 forms"
 }
 
 # sprint_lanes_repo DIR SPRINT: a chore branch that changes both lane

@@ -19,3 +19,12 @@ Sprint tasks a delivery did not finish, each with its whole entry.
 - Where: `tools/agent_guard.sh` (its refusal message naming the removed run state's push, and the forms of the removed run state, lane facts, CI wait, and the open_pr wait step) and their cases in `tools/tools_test.sh`
 - Accepted when: no guard message or form names a removed v1 tool, and the guard's cases pass
 - Entry: agent_guard.sh's v1 forms outlived the v1 removal, which kept the guard unchanged; the change that removes the origin fingerprint pin edits the guard's hooks and tests and takes these with it.
+
+## Close the backlog entries left on removed v1 code
+
+- From: the review of the v1 removal, 2026-11-30
+- Source: the code review of chore/remove-workflow-v1
+- Heading: Close the backlog entries left on removed v1 code
+- Where: the kept files under `docs/backlog/`, such as `docs/backlog/tools/gates.sh.md`, whose entries name only code the v1 removal deleted
+- Accepted when: no kept backlog entry's only location is removed v1 code, each one closed as gone with the removal named
+- Entry: the v1 removal deleted the backlog files of removed files but left entries in kept backlog files whose only location is removed v1 code (backlog entries whose only location is removed v1 code), such as the duplicate INSTRUCTION_RECORDS_RE; the planner closes them as gone when it next plans from the backlog.
