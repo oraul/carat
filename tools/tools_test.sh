@@ -4637,7 +4637,7 @@ hook() {
 }
 agents="$here/../.claude/agents"
 expect "guard: no hook line reads the local origin/main" 1 "^$" sh -c 'grep -h "command: .*origin/main" "$1"/*.md' _ "$agents"
-expect "guard: every hook line resolves main the same way" 0 "^10 1$" \
+expect "guard: every hook line resolves main the same way" 0 "^12 1$" \
   sh -c 'l=$(sed -n "s/^ *command: '\''\\(.*show FETCH_HEAD:tools\\/agent_guard[.]sh)\\).*/\\1/p" "$1"/*.md); echo "$(printf "%s\n" "$l" | grep -c .) $(printf "%s\n" "$l" | sort -u | grep -c .)"' _ "$agents"
 fresh hooks
 hooks=$PWD
@@ -4645,7 +4645,7 @@ hosted="https:/""/host.invalid/o/carat.git"
 hosted_ssh="ssh:/""/git""@host.invalid/o/carat.git"
 hosted_scp="git""@host.invalid:o/carat.git"
 pins=$(printf %s "${hosted%.git}" | git hash-object --stdin)
-expect "guard: every hook line carries the one pinned digest" 0 "^10$" \
+expect "guard: every hook line carries the one pinned digest" 0 "^15$" \
   sh -c 'grep -h -c -E "^ *command: .* in [0-9a-f]{40}[)];;[*][)]echo origin is not hosted" "$1"/*.md | awk "{ n += \$1 } END { print n }"' _ "$agents"
 expect "guard: no hook line names an address, host, or path" 1 "^$" sh -c 'grep -h -E "^ *command: .*(://|[.]com|@[a-z])" "$1"/*.md' _ "$agents"
 fork="https:/""/host.invalid/a/fork.git"
@@ -4653,10 +4653,12 @@ answer="$work/hooks.git"
 git_q init -q --bare "$answer"
 git_q remote add origin "$hosted"
 cp "$here/agent_guard.sh" tools/agent_guard.sh
+cp "$here/v2_guard.sh" tools/v2_guard.sh
 commit "chore: the guard"
 git_q push -q "$answer" HEAD:refs/heads/main 2>/dev/null
 git_q update-ref refs/remotes/origin/main HEAD
 echo 'exit 0' > tools/agent_guard.sh
+echo 'exit 0' > tools/v2_guard.sh
 for f in "$agents"/*.md; do
   a=$(basename "$f" .md)
   expect "guard: the $a hook allows a git read" 0 "^$" hook "$f" 'git log --oneline -1'
@@ -7564,6 +7566,10 @@ expect "brief: check refuses fields out of order" 1 "refused: OUTCOME is out of 
 printf '1. `noinit` (T1, estimated small): Where: `a.sh:1`.\n' >> docs/queue-backlog.md
 expect "brief: build refuses a change with no run state" 1 "refused: noinit has no run state" brief build noinit
 expect "brief: a command it does not know is a usage error" 2 "usage: sh tools/brief.sh" brief frob
+
+# Workflow v2 (docs/workflow-v2.md): its own tests run as one case here,
+# so make tools-test runs them.
+expect "v2: tools/v2_test.sh passes every group" 0 '^[0-9]+/[0-9]+ passed$' sh "$here/v2_test.sh"
 
 echo "$passed/$total passed"
 test "$passed" -eq "$total"

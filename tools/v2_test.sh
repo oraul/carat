@@ -1,0 +1,716 @@
+#!/bin/sh
+# Tests of tools/v2.sh and of the pure functions of
+# .claude/workflows/deliver-v2.js, each group in a throwaway directory.
+# Usage: sh tools/v2_test.sh [GROUP...]   with no group, every group runs;
+# a group named that has no tests fails, so a task's test is red until
+# its group exists.
+set -u
+here=$(cd "$(dirname "$0")" && pwd)
+root=$(cd "$here/.." && pwd)
+v2="$here/v2.sh"
+wf="$root/.claude/workflows/deliver-v2.js"
+work=$(mktemp -d "${TMPDIR:-/tmp}/v2test.XXXXXX") || exit 2
+trap 'rm -rf "$work"' EXIT
+total=0
+passed=0
+
+# expect NAME EXIT PATTERN COMMAND...: the command exits EXIT and its
+# output matches the extended regular expression PATTERN.
+expect() {
+  name=$1 want=$2 pattern=$3
+  shift 3
+  total=$((total + 1))
+  out=$("$@" 2>&1)
+  got=$?
+  if [ "$got" = "$want" ] && printf '%s\n' "$out" | grep -q -E -- "$pattern"; then
+    passed=$((passed + 1))
+    echo "ok   $name"
+  else
+    echo "FAIL $name (exit $got, wanted $want and /$pattern/)"
+    printf '%s\n' "$out" | sed 's/^/  | /'
+  fi
+}
+
+v2() { sh "$v2" "$@"; }
+
+# sprint FILE: a valid sprint file of two tasks.
+sprint() {
+  cat > "$1" <<'EOF'
+# Sprint 20261129T120000Z
+
+Decisions: one delivery, no split; ceiling 10 starts
+
+## Task 1: The parser drops a trailing comma
+
+- Source: docs/backlog/carat/a.rb.md
+- Heading: ### The parser drops a trailing comma
+- Where: carat/a.rb:12
+- Accepted when: test/a.rb row for a trailing comma fails before
+- Entry: the whole entry text
+
+## Task 2: Add the count command
+
+- Source: docs/queue-feature.md
+- Heading: count-command
+- Where: carat/b.rb:3
+- Accepted when: test/b.rb row for count fails before
+- Entry: the whole item text
+EOF
+}
+
+group_sprint_check() {
+  sprint "$work/s.md"
+  expect "sprint-check: a valid sprint file passes and counts its tasks" 0 '^sprint: ok, 2 tasks$' v2 sprint-check "$work/s.md"
+  sed '1d' "$work/s.md" > "$work/notitle.md"
+  expect "sprint-check: refuses a file with no title" 1 'refused: no "# Sprint TIMESTAMP" title' v2 sprint-check "$work/notitle.md"
+  grep -v '^Decisions:' "$work/s.md" > "$work/nodec.md"
+  expect "sprint-check: refuses a file with no Decisions line" 1 'refused: no "Decisions:" line' v2 sprint-check "$work/nodec.md"
+  sed '/^## Task/,$d' "$work/s.md" > "$work/notask.md"
+  expect "sprint-check: refuses a file with no task" 1 'refused: no "## Task N: TITLE" section' v2 sprint-check "$work/notask.md"
+  awk '!(/^- Accepted when:/ && !seen++)' "$work/s.md" > "$work/nofield.md"
+  expect "sprint-check: refuses a task missing a field, naming it" 1 'refused: task 1 has no "- Accepted when:" line' v2 sprint-check "$work/nofield.md"
+  expect "sprint-check: refuses a missing file" 1 'refused: no sprint file' v2 sprint-check "$work/none.md"
+}
+
+group_open() {
+  printf '# Tasks\n\n- [x] 1.1 done (test: a)\n- [ ] 1.2 open (test: b)\n  - [ ] not a task, indented\n- [ ] 2.1 open (test: c)\n' > "$work/tasks.md"
+  expect "open: counts the open task lines" 0 '^2 1$' v2 open "$work/tasks.md"
+  printf '# Tasks\n\n- [x] 1.1 done (test: a)\n' > "$work/done.md"
+  expect "open: prints 0 open when every task is done" 0 '^0 1$' v2 open "$work/done.md"
+  expect "open: refuses a missing tasks file" 1 'refused: no tasks file' v2 open "$work/none.md"
+}
+
+git_q() { git -c user.name=Claude -c user.email=noreply@anthropic.com -c init.defaultBranch=main "$@"; }
+commit_all() { git_q add -A && git_q commit -q -m "$1
+
+Co-Authored-By: Claude <noreply@anthropic.com>"; }
+
+# tdd_repo DIR: a repository whose tasks.md holds a confirmed task (1.1),
+# a task with no red commit (1.2), a task whose test passes at its red
+# commit (1.3), a task repeating 1.1's command (1.4), a grep-only task
+# (1.5), an open task (1.6), and a duplicate (1.7, dup-of 1.1).
+tdd_repo() {
+  mkdir -p "$1" && cd "$1" && git_q init -q && echo base > README && commit_all "chore: base" && git_q tag base
+  printf 'test -f a.txt\n' > check_a.sh && commit_all "test(t1-1): require a.txt"
+  echo a > a.txt && commit_all "feat(t1-1): add a.txt"
+  echo b > b.txt && printf 'test -f b.txt\n' > check_b.sh && commit_all "feat(t1-2): add b.txt and its check"
+  echo c > c.txt && printf 'test -f c.txt\n' > check_c.sh && commit_all "test(t1-3): require c.txt"
+  echo c2 >> c.txt && commit_all "fix(t1-3): extend c.txt"
+  mkdir -p openspec/changes/c
+  cat > openspec/changes/c/tasks.md <<'EOF2'
+# Tasks
+
+- [x] 1.1 add a.txt (test: sh check_a.sh)
+- [x] 1.2 add b.txt (test: sh check_b.sh)
+- [x] 1.3 add c.txt (test: sh check_c.sh)
+- [x] 1.4 repeat a (test: sh check_a.sh)
+- [x] 1.5 grep it (test: grep -q a a.txt)
+- [ ] 1.6 not done (test: sh check_d.sh)
+- [x] 1.7 same as 1.1 (dup-of: 1.1)
+EOF2
+  commit_all "docs: tasks"
+  cd "$root"
+}
+
+group_tdd() {
+  tdd_repo "$work/tdd"
+  run_tdd() { (cd "$work/tdd" && BASE=base V2_STATE="$work/tdd-state" sh "$v2" tdd c); }
+  expect "tdd: confirms a task whose test fails at its red commit and passes at its green one" 1 '^confirmed 1\.1$' run_tdd
+  expect "tdd: refuses a task with no red commit before its green one" 1 '^refused 1\.2: no test\(t1-2\) commit before its fix$' run_tdd
+  expect "tdd: refuses a task whose test passes at its red commit" 1 '^refused 1\.3: its test passes at its red commit' run_tdd
+  expect "tdd: refuses a command another task also names" 1 '^refused 1\.4: repeats the test of 1\.1$' run_tdd
+  expect "tdd: refuses a grep-only test" 1 '^refused 1\.5: a grep of the source is no test$' run_tdd
+  expect "tdd: refuses an open task" 1 '^refused 1\.6: still open$' run_tdd
+  expect "tdd: a duplicate stands on its original's confirmation" 1 '^confirmed 1\.7 \(dup-of 1\.1\)$' run_tdd
+  expect "tdd: records the confirmed tasks for remove" 0 '^1\.1$' sh -c "cat '$work/tdd-state/confirmed'"
+  expect "tdd: refuses a change with no tasks file" 1 'refused: no tasks.md for change nochange' sh -c "cd '$work/tdd' && BASE=base sh '$v2' tdd nochange"
+}
+
+group_outcome() {
+  mkdir -p "$work/oc/docs/sprints" "$work/oc/openspec/changes/c" "$work/oc-state"
+  sprint "$work/oc/docs/sprints/sprint.20261129T120000Z.md"
+  printf '%s\n' '# Tasks' '' '- [x] 1.1 parser part one [sprint 1] (test: sh a.sh)' '- [x] 1.2 parser part two [sprint 1] (test: sh b.sh)' '- [x] 2.1 count command [sprint 2] (test: sh c.sh)' > "$work/oc/openspec/changes/c/tasks.md"
+  printf '1.1\n1.2\n' > "$work/oc-state/confirmed"
+  run_oc() { (cd "$work/oc" && V2_STATE="$work/oc-state" sh "$v2" outcome c docs/sprints/sprint.20261129T120000Z.md); }
+  expect "outcome: a sprint task whose tasks are all confirmed is done" 0 '^done 1: The parser drops a trailing comma$' run_oc
+  expect "outcome: a sprint task with a task not confirmed is deferred" 0 '^deferred 2: Add the count command \(2\.1 not confirmed\)$' sh -c "cd '$work/oc' && rm -f docs/sprints/deferred.md && V2_STATE='$work/oc-state' sh '$v2' outcome c docs/sprints/sprint.20261129T120000Z.md"
+  expect "outcome: a deferred task's whole entry goes to docs/sprints/deferred.md" 0 '^## Task 2: Add the count command$' cat "$work/oc/docs/sprints/deferred.md"
+  expect "outcome: the deferred entry names the sprint it came from" 0 '^- From: docs/sprints/sprint\.20261129T120000Z\.md$' cat "$work/oc/docs/sprints/deferred.md"
+  expect "outcome: the done task is not deferred" 0 '^not deferred$' sh -c "grep -q 'Task 1:' '$work/oc/docs/sprints/deferred.md' || echo 'not deferred'"
+  printf '%s\n' '# Tasks' '' '- [x] 1.1 parser part one [sprint 1] (test: sh a.sh)' > "$work/oc/openspec/changes/c/tasks.md"
+  expect "outcome: a sprint task no task serves is deferred" 0 '^deferred 2: Add the count command \(no task serves it\)$' run_oc
+  expect "outcome: refuses a missing sprint file" 1 'refused: no sprint file' sh -c "cd '$work/oc' && sh '$v2' outcome c docs/sprints/none.md"
+}
+
+# body FILE: a pull request body the gates accept.
+body() {
+  printf '%s\n' '## Summary' '' 'Adds a thing so users can do it. It was missing.' '' '---' '' '## Changes' '' '- Add the thing' '' '---' '' '## Testing' '' '- Run the tests, all pass' '- Run the security review of the committed diff, no findings' '' '---' '' '## Notes' '' 'None' > "$1"
+}
+
+group_pr() {
+  mkdir -p "$work/pr/openspec/changes/archive/2026-11-29-c" "$work/pr-state"
+  (cd "$work/pr" && git_q init -q && echo base > README && commit_all "chore: base")
+  body "$work/pr-state/body.md"
+  run_pr() { (cd "$work/pr" && BASE=HEAD V2_STATE="$work/pr-state" sh "$v2" pr c "$1"); }
+  expect "pr: writes the title, a blank line, and the body to the archived change's pr.md" 0 '^pr: wrote openspec/changes/archive/2026-11-29-c/pr\.md$' run_pr "feat(tools): add the thing"
+  expect "pr: pr.md starts with the title then a blank line" 0 '^feat\(tools\): add the thing$' sed -n 1p "$work/pr/openspec/changes/archive/2026-11-29-c/pr.md"
+  expect "pr: pr.md holds the body after the blank line" 0 '^## Summary$' sed -n 3p "$work/pr/openspec/changes/archive/2026-11-29-c/pr.md"
+  expect "pr: refuses a title that is not a conventional commit subject" 1 'refused: the title is not a conventional commit subject' run_pr "Add the thing"
+  expect "pr: refuses a title over 72 characters" 1 'refused: the title is not a conventional commit subject' run_pr "feat(tools): add a thing whose description runs far beyond the seventy two characters"
+  printf 'no sections\n' > "$work/pr-state/body.md"
+  expect "pr: refuses a body the gates refuse, with their reasons" 1 'FAIL pr-body' run_pr "feat(tools): add the thing"
+  body "$work/pr-state/body.md"
+  expect "pr: refuses a change with no archive" 1 'refused: no single archived change for nochange' sh -c "cd '$work/pr' && V2_STATE='$work/pr-state' sh '$v2' pr nochange 'feat: x'"
+}
+
+group_message() {
+  mkdir -p "$work/msg/openspec/changes/archive/2026-11-29-c"
+  body "$work/msg-body.md"
+  { printf 'feat(tools): add the thing\n\n'; cat "$work/msg-body.md"; printf '\n\n'; } > "$work/msg/openspec/changes/archive/2026-11-29-c/pr.md"
+  run_msg() { (cd "$work/msg" && sh "$v2" message c); }
+  expect "message: the squash body starts with the body, not the title" 0 '^## Summary$' sh -c "cd '$work/msg' && sh '$v2' message c | head -n 1"
+  expect "message: the last line is exactly the co-author trailer" 0 '^Co-Authored-By: Claude <noreply@anthropic\.com>$' sh -c "cd '$work/msg' && sh '$v2' message c | tail -n 1"
+  expect "message: one blank line before the trailer" 0 '^None\|\|Co-Authored-By' sh -c "cd '$work/msg' && sh '$v2' message c | tail -n 3 | tr '\n' '|'"
+  expect "message: refuses a change with no pr.md" 1 'refused: no pr.md for nochange' sh -c "cd '$work/msg' && sh '$v2' message nochange"
+}
+
+group_preflight() {
+  mkdir -p "$work/pf" && (cd "$work/pf" && git_q init -q && mkdir -p docs/sprints && sprint docs/sprints/s.md && commit_all "chore: base" && git_q checkout -q -b chore/some-work)
+  pf() { (cd "$work/pf" && BASE=HEAD sh "$v2" preflight "$@"); }
+  expect "preflight: a clean worktree with a valid sprint file passes the contributor step" 0 '^preflight contributor: ok$' pf contributor docs/sprints/s.md
+  expect "preflight: refuses a missing sprint file" 1 'refused: no sprint file docs/sprints/none.md' pf contributor docs/sprints/none.md
+  echo dirty > "$work/pf/stray.txt"
+  expect "preflight: refuses a dirty worktree, naming the file" 1 'refused: uncommitted changes: \?\? stray\.txt' pf contributor docs/sprints/s.md
+  rm -f "$work/pf/stray.txt"
+  expect "preflight: the push step passes on a conventional branch" 0 '^preflight push: ok$' pf push
+  (cd "$work/pf" && git_q checkout -q -b Bad_Name)
+  expect "preflight: the push step refuses a branch not named type/kebab-case" 1 'refused: the branch Bad_Name is not type/kebab-case' pf push
+  (cd "$work/pf" && git_q checkout -q main)
+  expect "preflight: the push step refuses main" 1 'refused: the branch main is not type/kebab-case' pf push
+  git_q clone -q --no-local --depth 1 "$work/pf" "$work/pf-shallow" 2>/dev/null
+  expect "preflight: repairs a shallow clone by fetching its history" 0 '^repaired: fetched the full history' sh -c "cd '$work/pf-shallow' && BASE=HEAD sh '$v2' preflight check"
+  expect "preflight: an unknown step is a usage error" 2 'Usage' pf frob
+}
+
+# js NAMES EXPR: prints the JSON of EXPR evaluated after the named
+# top-level functions and constants of deliver-v2.js.
+js() {
+  [ -f "$wf" ] || { echo "no workflow file $wf"; return 1; }
+  {
+    for n in $1; do
+      awk -v n="$n" 'index($0, "function " n "(") == 1 { on = 1 }
+        on { print; if ($0 == "}") exit; next }
+        index($0, "const " n " = ") == 1 { print; exit }' "$wf"
+    done
+    printf 'console.log(JSON.stringify(%s))\n' "$2"
+  } | node -
+}
+
+group_loop() {
+  loop() { js "nextLoop" "nextLoop($1)"; }
+  expect "loop: another contributor start while tasks are open" 0 '^"continue"$' loop "{ open: 3, closed: 2, starts: 1, ceiling: 10 }"
+  expect "loop: done when no task is open" 0 '^"done"$' loop "{ open: 0, closed: 3, starts: 2, ceiling: 10 }"
+  expect "loop: a stop on a start that closed none" 0 '^"stop-no-progress"$' loop "{ open: 3, closed: 0, starts: 2, ceiling: 10 }"
+  expect "loop: a stop at the ceiling" 0 '^"stop-ceiling"$' loop "{ open: 1, closed: 1, starts: 10, ceiling: 10 }"
+  expect "loop: the first start always runs" 0 '^"continue"$' loop "{ open: null, closed: 0, starts: 0, ceiling: 10 }"
+}
+
+
+group_runner() {
+  runner() { js "runnerResult" "runnerResult($1)"; }
+  expect "runner: the printed exit 0 decides, not the runner's own" 0 '"ok":true' runner "{ exit: 1, output: 'preflight check: ok\\nv2-exit=0' }"
+  expect "runner: a nonzero exit is not ok" 0 '"ok":false.*"contradiction":false' runner "{ exit: 0, output: 'refused: x\\nv2-exit=1' }"
+  expect "runner: exit 0 with a failure in the output is a contradiction" 0 '"ok":false.*"contradiction":true' runner "{ exit: 0, output: 'FAIL tools-test\\nv2-exit=0' }"
+  expect "runner: an output without the printed exit fails closed" 0 '"ok":false' runner "{ exit: 0, output: 'ok' }"
+  expect "runner: a make error with a printed exit 0 is a contradiction" 0 '"contradiction":true' runner "{ exit: 0, output: 'make: *** [x] Error 1\\nv2-exit=0' }"
+  expect "runner: a missing result is not ok" 0 '"ok":false' runner "null"
+}
+
+group_wiring() {
+  a='{"change":"c","branch":"chore/c","sprint":"docs/sprints/sprint.20261129T120000Z.md"}'
+  expect "wiring: the steps run in order on a sprint delivery" 0 '"labels":\["runner: worktree","runner: preflight","contributor: propose","runner: open","contributor: apply 1","runner: open","runner: head","contributor: review 1","runner: open","contributor: archive","runner: stages","runner: docs-lint","runner: gates","runner: ids","runner: tdd 1\.1","runner: outcome","runner: head","runner: merges","contributor: review 2","runner: open","contributor: body","runner: push","merger 1"\]' flow2 happy "$a"
+  expect "wiring: a delivery that merges reports it" 0 '"merged: abc"' flow2 happy "$a"
+  expect "wiring: a review loop that fixed findings is reviewed again before the push" 0 '"contributor: review 1".*"runner: merges","contributor: review 2"' flow2 findings "$a"
+  expect "wiring: a start that closes no task stops the run" 0 '"stopped":"a start closed no task \(3 open\)' flow2 stuck "$a"
+  expect "wiring: missing args stop the run before any agent" 0 '"labels":\[\],.*"stopped":"invalid args' flow2 happy '{"change":"c"}'
+  expect "wiring: a plan run starts the planner, not the contributor loop" 0 '"runner: preflight","planner","runner: head","contributor: review 1"' flow2 happy '{"change":"p","branch":"chore/p","plan":"plan the run_state backlog"}'
+}
+
+# front FILE KEY: the value of KEY in an agent file's frontmatter.
+front() { awk -v k="$2" 'NR == 1 && $0 == "---" { on = 1; next } on && $0 == "---" { exit } on && index($0, k ": ") == 1 { print substr($0, length(k) + 3) }' "$1"; }
+
+group_agents() {
+  for a in v2-planner v2-contributor v2-runner v2-merger; do
+    f="$root/.claude/agents/$a.md"
+    expect "agents: $a exists and names itself" 0 "^$a\$" front "$f" name
+    expect "agents: $a has a description and its tools" 0 '^ok$' sh -c "test -n \"$(front "$f" description)\" && test -n \"$(front "$f" tools)\" && echo ok"
+    expect "agents: $a fits the docs lint's 8 KiB" 0 '^ok$' sh -c "test -f '$f' && test \$(wc -c < '$f') -le 8192 && echo ok"
+    expect "agents: $a holds no URL" 0 '^ok$' sh -c "test -f '$f' && ! grep -q '://' '$f' && echo ok"
+  done
+  expect "agents: the runner can only run commands" 0 '^Bash$' front "$root/.claude/agents/v2-runner.md" tools
+  expect "agents: the contributor runs on the v1 contributor's tier at high effort" 0 '^same high$' sh -c "test -n \"$(front "$root/.claude/agents/v2-contributor.md" model)\" && test \"$(front "$root/.claude/agents/v2-contributor.md" model)\" = \"$(front "$root/.claude/agents/contributor.md" model)\" && echo \"same $(front "$root/.claude/agents/v2-contributor.md" effort)\""
+  expect "agents: the merger holds the GitHub merge tool" 0 'mcp__github__merge_pull_request' front "$root/.claude/agents/v2-merger.md" tools
+}
+
+group_wait() {
+  expect "wait: sleeps the seconds asked and says so" 0 '^waited 1s$' v2 wait 1
+  expect "wait: refuses 0 seconds" 1 'refused: wait takes 1 to 540 seconds' v2 wait 0
+  expect "wait: refuses more than 540 seconds" 1 'refused: wait takes 1 to 540 seconds' v2 wait 541
+  expect "wait: refuses a word" 1 'refused: wait takes 1 to 540 seconds' v2 wait soon
+}
+
+group_docs() {
+  doc="$root/docs/workflow-v2.md"
+  for c in sprint-check open tdd outcome pr message preflight wait; do
+    expect "docs: workflow-v2.md describes tools/v2.sh $c" 0 "^ok$" sh -c "test -f '$doc' && grep -q -F 'v2.sh $c' '$doc' && echo ok"
+  done
+  for a in v2-planner v2-contributor v2-runner v2-merger; do
+    expect "docs: workflow-v2.md names the agent $a" 0 "^ok$" sh -c "test -f '$doc' && grep -q -F '$a' '$doc' && echo ok"
+  done
+  expect "docs: workflow-v2.md gives the sprint file format" 0 "^ok$" sh -c "test -f '$doc' && grep -q -F '## Task N: TITLE' '$doc' && echo ok"
+  expect "docs: workflow-v2.md gives the tasks.md line format" 0 "^ok$" sh -c "test -f '$doc' && grep -q -F '[sprint N] (test: COMMAND)' '$doc' && echo ok"
+  expect "docs: the example sprint file in workflow-v2.md passes sprint-check" 0 '^sprint: ok, 1 tasks$' sh -c "test -f '$doc' && awk '/^\`\`\`sprint\$/ { on = 1; next } on && /^\`\`\`\$/ { exit } on' '$doc' > '$work/example.md' && sh '$v2' sprint-check '$work/example.md'"
+  expect "docs: docs/sprints/ exists for the sprint files" 0 "^ok$" sh -c "test -d '$root/docs/sprints' && echo ok"
+}
+
+# tdd2_repo DIR: a task whose test reads stdin (1.1), one whose test fails
+# at its fix (1.2), a split fix and a "!" subject (1.3), gone tasks, a
+# cross-sprint duplicate, a grep in a pipeline, and a repeat after "./".
+tdd2_repo() {
+  mkdir -p "$1" && cd "$1" && git_q init -q && echo base > README && commit_all "chore: base" && git_q tag base
+  printf 'test -f a.txt && cat > /dev/null\n' > check_a.sh && commit_all "test(t1-1): require a.txt"
+  echo a > a.txt && commit_all "feat(t1-1): add a.txt"
+  printf 'test -f b.txt\n' > check_b.sh && commit_all "test(t1-2): require b.txt"
+  echo not-b > other.txt && commit_all "fix(t1-2): add the wrong file"
+  printf 'test -f c1.txt && test -f c2.txt\n' > check_c.sh && commit_all "test(t1-3): require c1 and c2"
+  echo c1 > c1.txt && commit_all "feat(t1-3)!: add c1.txt"
+  echo c2 > c2.txt && commit_all "feat(t1-3): add c2.txt"
+  mkdir -p openspec/changes/archive/2026-11-29-b-c openspec/changes/archive/2026-11-29-c
+  printf '%s\n' '# Tasks' '' '- [x] 9.9 a wrong change (test: sh check_z.sh)' > openspec/changes/archive/2026-11-29-b-c/tasks.md
+  cat > openspec/changes/archive/2026-11-29-c/tasks.md <<'EOF2'
+# Tasks
+
+- [x] 1.1 add a.txt [sprint 1] (test: sh check_a.sh)
+- [x] 1.2 add b.txt [sprint 1] (test: sh check_b.sh)
+- [x] 1.3 add c1 and c2 [sprint 2] (test: sh check_c.sh)
+- [x] 1.4 the old helper is gone [sprint 2] (gone: grep -q helper README)
+- [x] 1.5 a search that errors [sprint 2] (gone: grep -q helper no-such-file)
+- [x] 1.6 a duplicate across sprint tasks [sprint 2] (dup-of: 1.1)
+- [x] 1.7 a grep in a pipeline [sprint 2] (test: cat a.txt | grep -q a)
+- [x] 1.8 a repeat after dot slash [sprint 2] (test: sh ./check_a.sh)
+EOF2
+  commit_all "docs: tasks"
+  cd "$root"
+}
+
+group_tdd2() {
+  tdd2_repo "$work/tdd2"
+  run_tdd2() { (cd "$work/tdd2" && BASE=base V2_STATE="$work/tdd2-state" sh "$v2" tdd c "$@"); }
+  expect "tdd2: a test that reads stdin does not swallow the tasks after it" 1 '^refused 1\.2: its test fails at its fix commit' run_tdd2
+  expect "tdd2: one task is checked alone with tdd CHANGE ID" 0 '^confirmed 1\.1$' run_tdd2 1.1
+  expect "tdd2: tdd CHANGE ID prints only that task" 0 '^1$' sh -c "cd '$work/tdd2' && BASE=base V2_STATE='$work/tdd2-state' sh '$v2' tdd c 1.1 | grep -c ."
+  expect "tdd2: the archive is matched by its exact date prefix" 1 'confirmed 1\.1' run_tdd2
+  expect "tdd2: the fix is the last commit of the scope, a ! subject included" 1 '^confirmed 1\.3$' run_tdd2
+  expect "tdd2: a gone search that finds nothing (exit 1) is confirmed" 1 '^confirmed 1\.4 \(gone\)$' run_tdd2
+  expect "tdd2: a gone search that errors is refused" 1 '^refused 1\.5: its search did not run cleanly \(exit 2\)$' run_tdd2
+  expect "tdd2: a duplicate of another sprint task is refused" 1 '^refused 1\.6: a duplicate must serve the same sprint task as 1\.1$' run_tdd2
+  expect "tdd2: a grep anywhere in a command is refused" 1 '^refused 1\.7: a grep of the source is no test$' run_tdd2
+  expect "tdd2: a command repeated after ./ is refused" 1 '^refused 1\.8: repeats the test of 1\.1$' run_tdd2
+  expect "tdd2: the throwaway worktrees are removed" 0 '^none$' sh -c "cd '$work/tdd2' && test \$(git worktree list | wc -l) -eq 1 && echo none"
+}
+
+group_checks2() {
+  mkdir -p "$work/c2/openspec/changes/archive/2026-11-29-c" "$work/c2-state"
+  (cd "$work/c2" && git_q init -q && echo base > README && commit_all "chore: base")
+  body "$work/c2-state/body.md"
+  run_pr2() { (cd "$work/c2" && BASE=HEAD V2_STATE="$work/c2-state" sh "$v2" pr c "$1"); }
+  nl='
+'
+  expect "checks2: pr refuses a title with a newline" 1 'refused: the title holds a line break' run_pr2 "feat: ok${nl}## Summary"
+  expect "checks2: pr accepts a dot inside the title" 0 '^pr: wrote ' run_pr2 "docs: update README.md and the map"
+  sprint "$work/dup.md"
+  sed 's/^## Task 2: /## Task 1: /' "$work/dup.md" > "$work/dup2.md"
+  expect "checks2: sprint-check refuses a repeated task number" 1 'refused: task 1 appears twice' v2 sprint-check "$work/dup2.md"
+  mkdir -p "$work/oc2/docs/sprints" "$work/oc2/openspec/changes/c" "$work/oc2-state"
+  sprint "$work/oc2/docs/sprints/sprint.20261129T120000Z.md"
+  printf '%s\n' '# Tasks' '' '- [x] 1.1 parser [sprint 1] (test: sh a.sh)' > "$work/oc2/openspec/changes/c/tasks.md"
+  : > "$work/oc2-state/confirmed"
+  oc2() { (cd "$work/oc2" && V2_STATE="$work/oc2-state" sh "$v2" outcome c docs/sprints/sprint.20261129T120000Z.md); }
+  oc2 > /dev/null; oc2 > /dev/null
+  expect "checks2: outcome appends a deferred task once however often it runs" 0 '^1$' sh -c "grep -c '^## Task 2: ' '$work/oc2/docs/sprints/deferred.md'"
+}
+
+group_open2() {
+  printf '%s\n' '# Tasks' '' '- [x] 1.1 done (test: a)' '- [x] 1.2 done (test: b)' '- [ ] 1.3 open (test: c)' > "$work/t2.md"
+  expect "open2: prints the open count, then the done count" 0 '^1 2$' v2 open "$work/t2.md"
+}
+
+group_stages() {
+  st() {
+    rm -rf "$work/st" && mkdir -p "$work/st" && cd "$work/st" && git_q init -q && echo base > README && commit_all "chore: base" && git_q tag base
+    mkdir -p "$(dirname "$1")" && echo x > "$1" && commit_all "chore: touch $1"
+    BASE=base sh "$v2" stages
+    status=$?
+    cd "$root"
+    return $status
+  }
+  expect "stages: a docs-only change runs the docs lint and the gates" 0 '^docs-lint gates$' st docs/notes.md
+  expect "stages: a workflow change adds the tools tests" 0 '^docs-lint gates tools-test$' st .claude/workflows/x.js
+  expect "stages: a tools change adds the tools tests" 0 '^docs-lint gates tools-test$' st tools/x.sh
+  expect "stages: a test change builds too" 0 '^build docs-lint' st test/x.rb
+  expect "stages: a Makefile change builds too" 0 '^build docs-lint' st Makefile
+}
+
+# flow2 SCENARIO ARGS: deliver-v2.js with agent() stubbed; prints the
+# labels of its starts, the commands it gave the runner, its prompts to
+# the merger, and its result. The stubbed runner answers like the shell:
+# its output ends with the "v2-exit=N" line the command appends. happy:
+# every step passes; findings: one code finding in round 1; liar: the
+# runner claims exit 0 on a docs-lint whose shell line says 1; conflict:
+# the first merge reports a conflict; stuck: a start closes no task;
+# findings: the first review loop fixed findings in 2 rounds; late: the
+# same in the review before the push; latefail: the same, and every verify
+# after its fix fails; badhead: the head read is
+# no commit id; stuckreview: findings left after the loop's 5 rounds;
+# sidemerge:
+# the conflict, and a merge whose second parent is not main's.
+flow2() {
+  [ -f "$wf" ] || { echo "no workflow file $wf"; return 1; }
+  node - "$wf" "$1" "$2" <<'NODE'
+const fs = require('fs')
+const [file, scenario, argsJson] = process.argv.slice(2)
+const src = fs.readFileSync(file, 'utf8').replace(/^export const meta/m, 'const meta')
+const labels = [], commands = [], merger = [], reviewers = []
+const opens = scenario === 'stuck' ? ['3 0', '3 0'] : ['2 0', '0 2']
+let heads = 0, merges = 0, fixedLiar = false, lateSeen = false
+async function agent(prompt, opts) {
+  const label = opts.label || opts.agentType
+  labels.push(label)
+  if (scenario === 'latefail' && label === 'contributor: review 2') lateSeen = true
+  if (opts.agentType === 'v2-runner') {
+    const m = prompt.match(/once:\n\n([\s\S]*?)\n\nReturn/)
+    const cmd = m ? m[1] : ''
+    commands.push(cmd)
+    let out = 'ok', code = 0
+    if (label === 'runner: open') out = opens.length > 1 ? opens.shift() : opens[0]
+    if (label === 'runner: stages') out = 'docs-lint gates'
+    if (label === 'runner: ids') out = '1.1'
+    if (scenario === 'sidemerge' && label === 'runner: merges') return { exit: 0, output: 'v2-exit=1' }
+    if (label === 'runner: head') out = scenario === 'badhead' ? 'x; touch y' : 'a'.repeat(39) + (heads++)
+    if (scenario === 'latefail' && label === 'runner: docs-lint' && lateSeen) return { exit: 0, output: 'FAIL budgets\nv2-exit=1' }
+    if (scenario === 'liar' && label === 'runner: docs-lint' && !fixedLiar) { fixedLiar = true; return { exit: 0, output: 'FAIL budgets\nv2-exit=1' } }
+    return { exit: code, output: /v2-exit=/.test(cmd) ? `${out}\nv2-exit=${code}` : out }
+  }
+  if (/^contributor: review /.test(label)) {
+    reviewers.push(prompt)
+    const f = [{ severity: 'low', file: 'a.sh', title: 'x', detail: 'y' }]
+    if (scenario === 'stuckreview') return { status: 'done', rounds: 5, security: [], code: f }
+    if ((scenario === 'findings' && label === 'contributor: review 1') || ((scenario === 'late' || scenario === 'latefail') && label === 'contributor: review 2')) return { status: 'done', rounds: 2, security: [], code: [] }
+    return { status: 'done', rounds: 1, security: [], code: [] }
+  }
+  if (opts.agentType === 'v2-merger') {
+    merger.push(prompt)
+    if ((scenario === 'conflict' || scenario === 'sidemerge') && merges++ === 0) return { status: 'conflict' }
+    return { status: 'merged', sha: 'abc' }
+  }
+  if (label === 'contributor: body') return { title: 'feat(tools): add the thing', summary: 's' }
+  return { status: 'done', summary: 'did it' }
+}
+const run = new Function('agent', 'log', 'phase', 'args', `return (async () => {${src}\n})()`)
+run(agent, () => {}, () => {}, JSON.parse(argsJson))
+  .then((r) => console.log(JSON.stringify({ labels, commands, merger, reviewers, result: r })))
+  .catch((e) => { console.log('error: ' + e.message); process.exit(1) })
+NODE
+}
+
+group_wiring2() {
+  a='{"change":"c","branch":"chore/c","sprint":"docs/sprints/sprint.20261129T120000Z.md"}'
+  expect "wiring2: verify runs each stage the diff needs, then each task's proof, one runner call each" 0 '"runner: stages","runner: docs-lint","runner: gates","runner: ids","runner: tdd 1\.1"' flow2 happy "$a"
+  expect "wiring2: commits after the reviews are reviewed again before the push" 0 '"contributor: review 2","runner: open","contributor: body","runner: push","merger 1"' flow2 happy "$a"
+  expect "wiring2: the worktree is hidden and holds links to the toolchain" 0 'tmp/\.v2-c.*ln -s' flow2 happy "$a"
+  expect "wiring2: every runner command ends by printing its exit code" 0 'v2-exit=\$\?' flow2 happy "$a"
+  expect "wiring2: the push runs the gates and pushes HEAD to the branch" 0 'gates\.sh static.*git push -q -u origin HEAD:refs/heads/chore/c' flow2 happy "$a"
+  expect "wiring2: the merger is told the worktree" 0 'Worktree: tmp/\.v2-c' flow2 happy "$a"
+  expect "wiring2: a runner exit 0 whose shell line says 1 is a failure" 0 '"contributor: verify fix 1"' flow2 liar "$a"
+  expect "wiring2: a merge of main is committed with the trailer" 0 'chore: merge main into the branch.*Co-Authored-By' flow2 conflict "$a"
+  expect "wiring2: an invalid change name stops the run before any agent" 0 '"labels":\[\].*"stopped":"invalid args' flow2 happy '{"change":"x/../..","branch":"chore/c","sprint":"docs/sprints/sprint.20261129T120000Z.md"}'
+  expect "wiring2: an invalid branch stops the run before any agent" 0 '"labels":\[\].*"stopped":"invalid args' flow2 happy '{"change":"c","branch":"chore/c; touch x","sprint":"docs/sprints/sprint.20261129T120000Z.md"}'
+}
+
+# guard PROFILE COMMAND: tools/v2_guard.sh on a Bash call of COMMAND.
+guard() {
+  [ -f "$here/v2_guard.sh" ] || { echo "no tools/v2_guard.sh"; return 9; }
+  printf '{"session_id":"s","tool_name":"Bash","tool_input":{"command":"%s","description":"d"}}' "$2" | sh "$here/v2_guard.sh" "$1"
+}
+# hookline AGENT: the agent's hook command, unquoted.
+hookline() { sed -n "s/^ *command: '\\(.*\\)'\$/\\1/p" "$root/.claude/agents/$1.md" | sed -n 1p; }
+
+group_guard() {
+  expect "guard: the runner runs the workflow's command" 0 '^$' guard runner '{ cd tmp/.v2-c && make check-stage S=gates; }; echo \"v2-exit=$?\"'
+  expect "guard: the runner pushes HEAD to a branch" 0 '^$' guard runner '{ cd tmp/.v2-c && git push -q -u origin HEAD:refs/heads/chore/c; }; echo \"v2-exit=$?\"'
+  expect "guard: the runner cannot push main" 2 'git push' guard runner '{ git push -q origin HEAD:refs/heads/main; }; echo \"v2-exit=$?\"'
+  expect "guard: the runner cannot fetch an address" 2 'curl' guard runner 'curl -s x'
+  expect "guard: the merger waits" 0 '^$' guard merger 'sh .git/v2/c/tools/v2.sh wait 60'
+  expect "guard: the merger reads the squash message" 0 '^$' guard merger 'cd tmp/.v2-c && sh ../../.git/v2/c/tools/v2.sh message c'
+  expect "guard: the merger reads origin's address" 0 '^$' guard merger 'git remote get-url origin'
+  expect "guard: the merger cannot commit" 2 'git commit' guard merger 'git commit -q -m x'
+  expect "guard: a command of several lines is refused" 2 'one line' guard runner 'git status\nrm -rf x'
+  expect "guard: an unknown profile is refused" 2 'profile' guard nobody 'ls'
+  for p in v2-runner:runner v2-merger:merger; do
+    a=${p%%:*}
+    expect "guard: $a's hook runs main's v2 guard with the ${p#*:} profile" 0 "v2_guard ${p#*:} [|][|] exit 2\$" hookline "$a"
+    expect "guard: $a's hook fetches main as the v1 agents' hook does" 0 '^same$' sh -c "a=\$(printf '%s' \"\$1\" | sed 's/show FETCH_HEAD:tools.*//'); b=\$(printf '%s' \"\$2\" | sed 's/show FETCH_HEAD:tools.*//'); test -n \"\$a\" && test \"\$a\" = \"\$b\" && echo same" _ "$(hookline "$a")" "$(hookline checker)"
+  done
+}
+
+# designmd ROOT: this change's design.md under ROOT, open or archived.
+designmd() {
+  for f in "$1"/openspec/changes/workflow-v2/design.md "$1"/openspec/changes/archive/[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]-workflow-v2/design.md; do
+    [ -f "$f" ] && { echo "$f"; return 0; }
+  done
+  echo "$1/openspec/changes/workflow-v2/design.md"
+}
+
+# has FILE TEXT: prints ok when FILE holds TEXT.
+has() { test -f "$1" && grep -q -F -e "$2" "$1" && echo ok; }
+
+group_docs2() {
+  doc="$root/docs/workflow-v2.md"
+  design=$(designmd "$root")
+  expect "docs2: CLAUDE.md keeps the planner never splitting or reordering against the user's decisions" 0 '^ok$' has "$root/CLAUDE.md" "follows a brief's USER DECISIONS after security-first and T0, never splitting or reordering against them, then"
+  expect "docs2: the design gives the workflow's args" 0 '^ok$' has "$design" '{ change, branch, sprint }'
+  expect "docs2: the design claims no rerun the workflow does not make" 1 '^$' grep -F 'one rerun of that check' "$design"
+  expect "docs2: the contributor may stop on a finding that weakens a gate" 0 '^ok$' has "$root/.claude/agents/v2-contributor.md" 'weakens a gate'
+  for t in 'tmp/.v2-' 'v2.sh stages' 'v2-exit=' 'v2_guard.sh' 'make check-stage S='; do
+    expect "docs2: workflow-v2.md describes $t" 0 '^ok$' has "$doc" "$t"
+  done
+}
+
+# merge_project DIR: a project whose worktree tmp/.v2-c holds an
+# archived pr.md at its head; prints nothing.
+merge_project() {
+  git_q init -q "$1" && git_q -C "$1" commit -q --allow-empty -m init &&
+    git_q -C "$1" worktree add -q -b chore/c "$1/tmp/.v2-c" &&
+    mkdir -p "$1/tmp/.v2-c/openspec/changes/archive/2026-11-29-c" &&
+    printf 'feat: x\n\n## Summary\n\nDoes x.\n' > "$1/tmp/.v2-c/openspec/changes/archive/2026-11-29-c/pr.md" &&
+    git_q -C "$1/tmp/.v2-c" add -A && git_q -C "$1/tmp/.v2-c" commit -q -m pr &&
+    git_q -C "$1" remote add origin "https:/""/host.invalid/o/r.git"
+}
+# mergecall DIR METHOD SHA MESSAGE: v2_guard.sh's merger profile on a
+# merge tool call, MESSAGE already JSON-escaped.
+mergecall() {
+  [ -f "$here/v2_guard.sh" ] || { echo "no tools/v2_guard.sh"; return 9; }
+  printf '{"tool_name":"mcp__github__merge_pull_request","tool_input":{"owner":"o","repo":"r","pullNumber":1,"merge_method":"%s","expectedHeadSha":"%s","commit_title":"feat: x (#1)","commit_message":"%s"}}' "$2" "$3" "$4" |
+    env CLAUDE_PROJECT_DIR="$1" sh "$here/v2_guard.sh" merger
+}
+# matcher AGENT N: the agent's Nth hook matcher.
+matcher() { sed -n 's/^ *- matcher: "\(.*\)"$/\1/p' "$root/.claude/agents/$1.md" | sed -n "$2p"; }
+
+group_guard2() {
+  expect "guard2: the runner refuses a push behind a git option" 2 'git push' guard runner 'git -c a=b push origin HEAD:refs/heads/main'
+  expect "guard2: the runner refuses a push behind a long git option" 2 'git push' guard runner 'git --git-dir=.git push origin x'
+  expect "guard2: the runner refuses the workflow's push with a second refspec" 2 'git push' guard runner '{ cd tmp/.v2-c && git push -q -u origin HEAD:refs/heads/chore/c HEAD:refs/heads/main; }; echo \"v2-exit=$?\"'
+  expect "guard2: v2_guard.sh has no reviewer profile, v1's read guard has" 2 'no such profile' guard reviewer 'ls'
+  expect "guard2: v2_guard.sh has no contributor profile, v1's guard has" 2 'no such profile' guard contributor 'ls'
+  for a in v2-contributor v2-planner; do
+    expect "guard2: $a's hook is the v1 contributor's" 0 '^same$' sh -c 'test -n "$1" && test "$1" = "$2" && test "$3" = "$4" && echo same' _ "$(hookline "$a")" "$(hookline contributor)" "$(matcher "$a" 1)" "$(matcher contributor 1)"
+  done
+  expect "guard2: the merger's merge call goes through v2_guard.sh" 0 '^mcp__github__merge_pull_request$' matcher v2-merger 2
+  p="$work/merge-project"
+  merge_project "$p"
+  sha=$(git -C "$p/tmp/.v2-c" rev-parse HEAD 2>/dev/null)
+  msg='## Summary\n\nDoes x.\n\nCo-Authored-By: Claude <noreply@anthropic.com>'
+  expect "guard2: the merger squash-merges its head with the archived pr.md's message" 0 '^$' mergecall "$p" squash "$sha" "$msg"
+  expect "guard2: the merger cannot merge but by squash" 2 'squash' mergecall "$p" merge "$sha" "$msg"
+  expect "guard2: the merger cannot merge without the head it checked" 2 'expectedHeadSha' mergecall "$p" squash "" "$msg"
+  expect "guard2: the merger cannot merge a head no v2 worktree holds" 2 'worktree' mergecall "$p" squash 0123456789012345678901234567890123456789 "$msg"
+  expect "guard2: the merger cannot edit the message" 2 'message' mergecall "$p" squash "$sha" "## Summary\n\nDoes x and more.\n\nCo-Authored-By: Claude <noreply@anthropic.com>"
+  expect "guard2: the merger reads the log" 0 '^$' guard merger 'git log --oneline -1'
+  expect "guard2: the merger cannot write a diff to a file" 2 'not a command' guard merger 'git show --output=x HEAD'
+  expect "guard2: the merger cannot chain a command after a read" 2 'not a command' guard merger 'git log -1 && touch x'
+  expect "guard2: the merger waits with a timeout past the longest wait" 0 '^ok$' has "$root/.claude/agents/v2-merger.md" 'Bash timeout of 600000 milliseconds'
+}
+
+# tdd3_repo DIR: task 1.1's test needs the toolchain the worktree links
+# (tmp/.toolchain, untracked); task 2.1's line puts its proof before
+# its sprint tag.
+tdd3_repo() {
+  mkdir -p "$1" && cd "$1" && git_q init -q && echo base > README && commit_all "chore: base" && git_q tag base
+  printf 'tmp/\n' > .gitignore && mkdir -p tmp/.toolchain/bin && printf '#!/bin/sh\nexit 0\n' > tmp/.toolchain/bin/spin && chmod +x tmp/.toolchain/bin/spin
+  printf 'test -x "$PREFIX/bin/spin" && test -f done.txt\n' > check_t.sh && commit_all "test(t1-1): require done.txt built by the toolchain"
+  echo done > done.txt && commit_all "feat(t1-1): add done.txt"
+  mkdir -p openspec/changes/archive/2026-11-29-c
+  printf '%s\n' '# Tasks' '' '- [x] 1.1 built [sprint 1] (test: sh check_t.sh)' '- [x] 2.1 misplaced (test: sh check_u.sh) [sprint 1]' > openspec/changes/archive/2026-11-29-c/tasks.md
+  commit_all "docs: tasks"
+  cd "$root"
+}
+
+group_checks3() {
+  tdd3_repo "$work/tdd3"
+  run_tdd3() { (cd "$work/tdd3" && BASE=base V2_STATE="$work/tdd3-state" sh "$v2" tdd c "$@"); }
+  expect "checks3: a test runs with the worktree's toolchain" 0 '^confirmed 1\.1$' run_tdd3 1.1
+  expect "checks3: tdd refuses an id with no task line" 1 '^refused 7\.7: no task line with a proof$' run_tdd3 7.7
+  expect "checks3: tdd refuses an id whose line it cannot read" 1 '^refused 2\.1: no task line with a proof$' run_tdd3 2.1
+  expect "checks3: open counts a change's tasks by its name, archived" 0 '^0 2$' sh -c "cd '$work/tdd3' && sh '$v2' open c"
+  st3() {
+    rm -rf "$work/st3" && mkdir -p "$work/st3" && cd "$work/st3" && git_q init -q && echo base > README && commit_all "chore: base" && git_q tag base
+    mkdir -p carat && echo x > carat/x.rb && commit_all "chore: touch"
+    BASE=base sh "$v2" stages; status=$?; cd "$root"; return $status
+  }
+  expect "checks3: a carat change runs every fast stage, the tools tests included" 0 '^build docs-lint dev-build test-build test-run diagnose bench-budget metrics tools-test gates$' st3
+  mkdir -p "$work/c3/openspec/changes/archive/2026-11-29-c" "$work/c3-state"
+  (cd "$work/c3" && git_q init -q && echo base > README && commit_all "chore: base")
+  body "$work/c3-state/body.md"
+  printf '%s\n' 'feat(lsp): handle ssh paths' > "$work/c3-state/title"
+  expect "checks3: pr reads the title from the state's title file" 0 '^feat\(lsp\): handle ssh paths$' sh -c "cd '$work/c3' && BASE=HEAD V2_STATE='$work/c3-state' sh '$v2' pr c > /dev/null && head -n 1 openspec/changes/archive/2026-11-29-c/pr.md"
+}
+
+group_wiring3() {
+  a='{"change":"c","branch":"chore/c","sprint":"docs/sprints/sprint.20261129T120000Z.md"}'
+  expect "wiring3: Prepare copies main's tools out of the branch's reach" 0 'git archive FETCH_HEAD tools [|] tar -x -C \.git/v2/c' flow2 happy "$a"
+  expect "wiring3: the steps run that copy" 0 'sh \.\./\.\./\.git/v2/c/tools/v2\.sh tdd c 1\.1' flow2 happy "$a"
+  expect "wiring3: the tasks are counted by the change's name" 0 'v2\.sh open c; [}]' flow2 happy "$a"
+  expect "wiring3: a late review's fixes are verified again before the push" 0 '"contributor: review 2".*"runner: stages".*"contributor: body"' flow2 late "$a"
+  expect "wiring3: pr needs a clean tree, reads the title file, and only pr.md is staged" 0 'git status --porcelain.*v2\.sh pr c && git add openspec/changes/archive/[?]{4}-[?]{2}-[?]{2}-c/pr\.md && [{] git diff --cached' flow2 happy "$a"
+  expect "wiring3: a later push gates pr.md again" 0 'v2\.sh pr c && git diff --exit-code -- openspec/changes/archive/[?]{4}-[?]{2}-[?]{2}-c/pr\.md' flow2 conflict "$a"
+  expect "wiring3: the merger prints the message with main's copy" 0 'cd tmp/\.v2-c && sh \.\./\.\./\.git/v2/c/tools/v2\.sh message c' flow2 happy "$a"
+}
+
+# mergetitle DIR TITLE: the merger's merge call of the head of
+# tmp/.v2-c with the right message and commit title TITLE.
+mergetitle() {
+  sha=$(git -C "$1/tmp/.v2-c" rev-parse HEAD)
+  printf '{"tool_name":"mcp__github__merge_pull_request","tool_input":{"owner":"o","repo":"r","pullNumber":7,"merge_method":"squash","expectedHeadSha":"%s","commit_title":"%s","commit_message":"## Summary\\n\\nDoes x.\\n\\nCo-Authored-By: Claude <noreply@anthropic.com>"}}' "$sha" "$2" |
+    env CLAUDE_PROJECT_DIR="$1" sh "$here/v2_guard.sh" merger
+}
+
+group_round3() {
+  a='{"change":"c","branch":"chore/c","sprint":"docs/sprints/sprint.20261129T120000Z.md"}'
+  expect "round3: a late verify that keeps failing stops the run before the push" 0 '"contributor: verify fix late 3".*"stopped":"verify failed' flow2 latefail "$a"
+  expect "round3: the push needs HEAD at the reviewed head" 0 'rev-parse HEAD[)]\\" = a{39}1 ' flow2 happy "$a"
+  p="$work/merge3"
+  merge_project "$p"
+  expect "round3: the merger merges with pr.md's title and the number" 0 '^$' mergetitle "$p" 'feat: x (#7)'
+  expect "round3: the merger cannot merge with another title" 2 'title' mergetitle "$p" 'feat: see elsewhere (#7)'
+  expect "round3: the runner refuses an option before the workflow's push" 2 'git' guard runner '{ cd tmp/.v2-c && git -c remote.origin.url=x push -q -u origin HEAD:refs/heads/chore/c; }; echo \"v2-exit=$?\"'
+}
+
+group_docs3() {
+  ag="$root/.claude/agents"
+  expect "docs3: the planner is not told to run tools/v2.sh, which its guard refuses" 1 '^$' grep -F 'Run `sh tools/v2.sh' "$ag/v2-planner.md"
+  expect "docs3: the contributor's tests are make targets, which its guard runs" 1 '^$' grep -F 'a command of a tools test' "$ag/v2-contributor.md"
+  expect "docs3: the contributor leaves the title in the title file" 0 '^ok$' has "$ag/v2-contributor.md" 'build/v2/CHANGE/title'
+  expect "docs3: a late finding goes to the change's tasks.md, archived or not" 0 '^ok$' has "$ag/v2-contributor.md" 'archived or not'
+  expect "docs3: no v2 agent names a checkout path" 1 '^$' grep -l -F '/home/user' "$ag/v2-planner.md" "$ag/v2-contributor.md" "$ag/v2-runner.md" "$ag/v2-merger.md"
+  expect "docs3: the docs give pr without a title argument and open by change" 1 '^$' grep -n -F -e 'pr CHANGE TITLE' -e 'open TASKS' "$root/docs/workflow-v2.md" "$(designmd "$root")"
+}
+
+group_round4() {
+  a='{"change":"c","branch":"chore/c","sprint":"docs/sprints/sprint.20261129T120000Z.md"}'
+  p="$work/merge4"
+  merge_project "$p"
+  # an older change's pr.md committed at the head, as main's archive holds
+  # many: only the worktree list keeps a planted tmp/.v2-aaa from naming it
+  mkdir -p "$p/tmp/.v2-c/openspec/changes/archive/2026-01-01-aaa"
+  printf 'feat: x\n\n## Summary\n\nPlanted.\n' > "$p/tmp/.v2-c/openspec/changes/archive/2026-01-01-aaa/pr.md"
+  git_q -C "$p/tmp/.v2-c" add -A && git_q -C "$p/tmp/.v2-c" commit -q -m "an older change"
+  sha=$(git -C "$p/tmp/.v2-c" rev-parse HEAD)
+  mkdir -p "$p/tmp/.v2-aaa"
+  cp "$p/tmp/.v2-c/.git" "$p/tmp/.v2-aaa/.git"
+  expect "round4: the merger cannot merge with a planted worktree's pr.md" 2 'v2_guard' mergecall "$p" squash "$sha" '## Summary\n\nPlanted.\n\nCo-Authored-By: Claude <noreply@anthropic.com>'
+  rm -rf "$p/tmp/.v2-aaa"
+  printf 'feat: x\n\n## Summary\n\nDoes y.\n' > "$p/tmp/.v2-c/openspec/changes/archive/2026-11-29-c/pr.md"
+  expect "round4: the merger cannot merge with an uncommitted edit of pr.md" 2 'message' mergecall "$p" squash "$sha" '## Summary\n\nDoes y.\n\nCo-Authored-By: Claude <noreply@anthropic.com>'
+  expect "round4: a head that is no commit id stops the run" 0 '"stopped":"[^"]*head' flow2 badhead "$a"
+  expect "round4: after a merge of main the reviewers see the branch's own commits" 0 'git log --first-parent --no-merges a{39}[0-9]+[.][.]HEAD' flow2 conflict "$a"
+  expect "round4: the first push runs again once its pr.md commit exists" 0 'rev-parse HEAD[)]\\" = a{39}1 [|][|] [{] test \\"[$][(]git rev-parse HEAD\^[)]\\" = a{39}1 .*[{] git diff --cached --quiet [|][|] git commit' flow2 happy "$a"
+  expect "round4: the push after a conflict needs HEAD at the head reviewed after it" 0 'rev-parse HEAD[)]\\" = a{39}2 && sh ' flow2 conflict "$a"
+}
+
+# narrowed SCENARIO ARGS: whether the run's last review prompt narrows
+# the scope to the branch's own commits.
+narrowed() { flow2 "$1" "$2" | node -e 'const j = JSON.parse(require("fs").readFileSync(0)); console.log(/first-parent/.test(j.reviewers[j.reviewers.length - 1]) ? "narrowed" : "whole")'; }
+
+group_final() {
+  a='{"change":"c","branch":"chore/c","sprint":"docs/sprints/sprint.20261129T120000Z.md"}'
+  expect "final: the re-review checks each merge brought in only main's commits" 0 'git rev-list --merges a{39}[0-9]+[.][.]HEAD.*git merge-base --is-ancestor' flow2 conflict "$a"
+  expect "final: a merge of anything but main is reviewed whole" 0 '^whole$' narrowed sidemerge "$a"
+  expect "final: verify empties the confirmed ids before proving the tasks" 0 ': > build/v2/c/confirmed && awk' flow2 happy "$a"
+  expect "final: sprint and plan together stop the run before any agent" 0 '"labels":\[\].*"stopped":"invalid args' flow2 happy '{"change":"c","branch":"chore/c","sprint":"docs/sprints/sprint.20261129T120000Z.md","plan":"p"}'
+  expect "final: a branch the push would refuse stops the run before any agent" 0 '"labels":\[\].*"stopped":"invalid args' flow2 happy '{"change":"c","branch":"chore/a-","sprint":"docs/sprints/sprint.20261129T120000Z.md"}'
+  expect "final: the contributor is not told never to commit after the reviews" 1 '^$' grep -F 'never commit after the reviews' "$root/.claude/agents/v2-contributor.md"
+  expect "final: the contributor leaves only the body and the title uncommitted" 0 '^ok$' has "$root/.claude/agents/v2-contributor.md" 'Do not commit the body or the title'
+}
+
+# mergeowner DIR OWNER: the merger's merge call of tmp/.v2-c's head
+# with everything right but the owner, OWNER.
+mergeowner() {
+  sha=$(git -C "$1/tmp/.v2-c" rev-parse HEAD)
+  printf '{"tool_name":"mcp__github__merge_pull_request","tool_input":{"owner":"%s","repo":"r","pullNumber":1,"merge_method":"squash","expectedHeadSha":"%s","commit_title":"feat: x (#1)","commit_message":"## Summary\\n\\nDoes x.\\n\\nCo-Authored-By: Claude <noreply@anthropic.com>"}}' "$2" "$sha" |
+    env CLAUDE_PROJECT_DIR="$1" sh "$here/v2_guard.sh" merger
+}
+
+group_round7() {
+  mkdir -p "$work/arch/openspec/changes/archive/2026-11-29-workflow-v2" && : > "$work/arch/openspec/changes/archive/2026-11-29-workflow-v2/design.md"
+  expect "round7: the tests find this change's design once it is archived" 0 '/archive/2026-11-29-workflow-v2/design\.md$' designmd "$work/arch"
+  mkdir -p "$work/nl/openspec/changes/archive/2026-11-29-c" "$work/nl-state"
+  (cd "$work/nl" && git_q init -q && echo base > README && commit_all "chore: base")
+  body "$work/nl-state/body.md"
+  printf '%s' "$(cat "$work/nl-state/body.md")" > "$work/nl-state/body2.md" && mv "$work/nl-state/body2.md" "$work/nl-state/body.md"
+  printf '%s\n' 'feat: add the thing' > "$work/nl-state/title"
+  expect "round7: a body without a final newline keeps the blank line before the trailer" 0 '^None\|\|Co-Authored-By: Claude <noreply@anthropic\.com>$' sh -c "cd '$work/nl' && BASE=HEAD V2_STATE='$work/nl-state' sh '$v2' pr c > /dev/null && sh '$v2' message c | tail -n 3 | tr '\n' '|' | sed 's/|\$//'"
+  st7() {
+    rm -rf "$work/st7" && mkdir -p "$work/st7" && cd "$work/st7" && git_q init -q && echo base > README && commit_all "chore: base" && git_q tag base
+    mkdir -p "$(dirname "$1")" && echo x > "$1" && commit_all "chore: touch"
+    BASE=base sh "$v2" stages; status=$?; cd "$root"; return $status
+  }
+  expect "round7: a code map change builds, since the lint test reads it" 0 '^build docs-lint' st7 docs/codebase-map.md
+  expect "round7: a compatibility table change builds, since a test compares it" 0 '^build docs-lint' st7 docs/compatibility.md
+  expect "round7: a CLAUDE.md change runs the tools tests and builds nothing" 0 '^docs-lint gates tools-test$' st7 CLAUDE.md
+  expect "round7: a CI file change runs the tools tests" 0 '^docs-lint gates tools-test$' st7 .github/workflows/x.yml
+  p="$work/merge7"
+  merge_project "$p"
+  expect "round7: the merger merges in origin's repository" 0 '^$' mergeowner "$p" o
+  expect "round7: the merger cannot merge in another repository" 2 'repository' mergeowner "$p" x
+}
+
+group_round8() {
+  a='{"change":"c","branch":"chore/c","sprint":"docs/sprints/sprint.20261129T120000Z.md"}'
+  expect "round8: the re-review is narrowed only while the reviewed head is an ancestor of HEAD" 0 'git merge-base --is-ancestor a{39}[0-9]+ HEAD && bad=0; for m in' flow2 conflict "$a"
+}
+
+group_review2() {
+  a='{"change":"c","branch":"chore/c","sprint":"docs/sprints/sprint.20261129T120000Z.md"}'
+  expect "review2: there is no custom reviewer agent" 0 '^gone$' sh -c "test ! -e '$root/.claude/agents/v2-reviewer.md' && echo gone"
+  expect "review2: each round is one contributor start, after the head is read" 0 '"runner: head","contributor: review 1","runner: open","contributor: archive"' flow2 happy "$a"
+  expect "review2: the review start runs the security-review and code-review skills" 0 'security-review.*code-review' flow2 happy "$a"
+  expect "review2: the contributor is told to run both skills" 0 '^ok$' sh -c "grep -q -F 'security-review' '$root/.claude/agents/v2-contributor.md' && grep -q -F 'code-review' '$root/.claude/agents/v2-contributor.md' && echo ok"
+}
+
+# nofindings SCENARIO ARGS: whether the run started no findings start of
+# its own.
+nofindings() { flow2 "$1" "$2" | node -e 'const j = JSON.parse(require("fs").readFileSync(0)); console.log(j.labels.some((l) => /^contributor: findings/.test(l)) ? "found" : "none")'; }
+
+group_review3() {
+  a='{"change":"c","branch":"chore/c","sprint":"docs/sprints/sprint.20261129T120000Z.md"}'
+  expect "review3: the review start loops itself, at most 5 rounds, adding each finding as a task" 0 'OpenSpec update step.*at most 5 rounds' flow2 happy "$a"
+  expect "review3: the workflow starts no findings start of its own" 0 '^none$' nofindings findings "$a"
+  expect "review3: findings left after the loop stop the run before the archive" 0 '"contributor: review 1","runner: open"[^]]*\].*"stopped":"findings left after 5 review rounds' flow2 stuckreview "$a"
+  expect "review3: a loop that fixed findings reads the new head before the archive" 0 '"runner: head","contributor: review 1","runner: open","runner: head","contributor: archive"' flow2 findings "$a"
+  expect "review3: the contributor runs the review loop before archiving" 0 '^ok$' sh -c "grep -q -F 'Review loop' '$root/.claude/agents/v2-contributor.md' && grep -q -F 'at most 5 rounds' '$root/.claude/agents/v2-contributor.md' && echo ok"
+}
+
+for g in ${*:-sprint-check open tdd outcome pr message preflight loop runner wiring agents wait docs tdd2 checks2 open2 stages wiring2 guard docs2 guard2 checks3 wiring3 round3 docs3 round4 final round7 round8 review2 review3}; do
+  fn="group_$(printf '%s' "$g" | tr '-' '_')"
+  before=$total
+  if command -v "$fn" > /dev/null 2>&1; then
+    "$fn"
+  fi
+  if [ "$total" -eq "$before" ]; then
+    total=$((total + 1))
+    echo "FAIL $g: no tests for this group"
+  fi
+done
+
+echo "$passed/$total passed"
+test "$passed" -eq "$total"

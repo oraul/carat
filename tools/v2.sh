@@ -1,0 +1,387 @@
+#!/bin/sh
+# The deterministic steps of workflow v2 (.claude/workflows/deliver-v2.js,
+# docs/workflow-v2.md). The workflow runs each through the v2-runner
+# agent, which returns only the exit code and the output, and branches on
+# the exit code: 0 done, 1 refused (the output says why), 2 usage.
+#
+# Usage:
+#   sh tools/v2.sh sprint-check FILE   checks a sprint file's format:
+#       a "# Sprint TIMESTAMP" title, a "Decisions:" line, and "## Task N:
+#       TITLE" sections each with Source, Heading, Where, Accepted when,
+#       and Entry lines; prints "sprint: ok, N tasks"
+#   sh tools/v2.sh open TASKS|CHANGE   prints the numbers of open and done
+#       tasks of a tasks.md, or of the change's (open or archived),
+#       "OPEN DONE": lines starting "- [ ] " and
+#       "- [x] " (an indented line is no task)
+#   sh tools/v2.sh tdd CHANGE [ID]   confirms each task, or task ID, of the change's
+#       tasks.md, "- [x] ID TITLE (test: COMMAND)": the commit whose
+#       subject is "test(tID): ..." (ID with its dots as hyphens) comes
+#       before the fix commit of the same scope, and COMMAND, run in a
+#       throwaway worktree, fails at the red commit and passes at the
+#       fix, with PREFIX, SPINEL_SRC, and SPINEL_CACHE_DIR at the current
+#       worktree's toolchain; "(dup-of: ID)" stands on that task, "(gone: COMMAND)" on a
+#       search that exits 1 at HEAD. Refuses an open task, a command
+#       another task names (after dropping "./"), a grep anywhere in a
+#       command, a duplicate of another sprint task, and an ID with no
+#       task line it can read; the fix is the
+#       last commit of the scope. Test commands run with stdin closed. Prints
+#       "confirmed ID" or "refused ID: why" per task, writes the
+#       confirmed ids to $V2_STATE/confirmed (default build/v2/CHANGE),
+#       and exits 1 when any task is refused. BASE (default origin/main)
+#       starts the commit range.
+#   sh tools/v2.sh outcome CHANGE SPRINT   reports each task of the
+#       sprint file "done N: TITLE" when every tasks.md line marked
+#       "[sprint N]" is in $V2_STATE/confirmed, else "deferred N: TITLE
+#       (why)", and appends each deferred task's whole section, with a
+#       "- From: SPRINT" line, to docs/sprints/deferred.md, so nothing
+#       planning moved out of the backlog is lost
+#   sh tools/v2.sh pr CHANGE [TITLE]   gates TITLE (else $V2_STATE/title) (a conventional commit
+#       subject of at most 72 characters, scanned for forbidden text)
+#       and $V2_STATE/body.md (tools/gates.sh pr-body), then writes the
+#       title, a blank line, and the body to pr.md in the change's one
+#       archive directory, which the pull request Action opens from
+#   sh tools/v2.sh message CHANGE   prints the squash message: the body
+#       of the archived pr.md (after its title and blank line), its
+#       trailing blank lines dropped, a blank line, and exactly the
+#       co-author trailer
+#   sh tools/v2.sh preflight STEP [SPRINT]   checks a step's
+#       preconditions in the current worktree, repairing what it can
+#       (a shallow clone fetches its full history, a missing BASE is
+#       fetched), and prints "preflight STEP: ok": every step needs a
+#       clean worktree and the history back to BASE; contributor also a
+#       sprint file that passes sprint-check; push also a branch named
+#       type/kebab-case that is not main
+#   sh tools/v2.sh stages   prints the check steps the diff from BASE
+#       needs, in order: when it touches carat code (carat/, bin/, test/,
+#       bench/, config/, carat.rb, the Makefile, tools/spinel/,
+#       tools/metrics.sh, and the docs the Ruby tests read: actions.md,
+#       compatibility.md, codebase-map.md) "build" then every fast stage,
+#       tools-test included; otherwise only
+#       docs-lint and gates, with tools-test when a path the tools tests
+#       read changed (TOOLS_RE of tools/rules.sh, or .claude/). "build" is
+#       make build; each other is make check-stage
+#   sh tools/v2.sh wait SECONDS   sleeps 1 to 540 seconds in the
+#       foreground, the merger's bounded wait for CI
+set -u
+
+refuse() { echo "refused: $*"; exit 1; }
+usage() { sed -n '2,/^set -u/p' "$0" | sed '$d; s/^# \{0,1\}//'; exit 2; }
+
+TASK_FIELDS="Source Heading Where Accepted_when Entry"
+
+sprint_check() {
+  file=${1:-}
+  [ -n "$file" ] && [ -f "$file" ] || refuse "no sprint file ${file:-given}"
+  grep -q -E '^# Sprint [0-9]{8}T[0-9]{6}Z$' "$file" || refuse 'no "# Sprint TIMESTAMP" title'
+  grep -q -E '^Decisions: .+' "$file" || refuse 'no "Decisions:" line'
+  count=$(grep -c -E '^## Task [0-9]+: .+' "$file")
+  [ "$count" -gt 0 ] || refuse 'no "## Task N: TITLE" section'
+  repeated=$(sed -n -E 's/^## Task ([0-9]+): .*/\1/p' "$file" | sort | uniq -d | head -n 1)
+  [ -z "$repeated" ] || refuse "task $repeated appears twice"
+  for field in $TASK_FIELDS; do
+    label=$(printf '%s' "$field" | tr '_' ' ')
+    missing=$(awk -v label="- $label:" '
+      /^## Task [0-9]+: / { if (task != "" && !seen) { print task; exit } task = $3; sub(/:$/, "", task); seen = 0; next }
+      index($0, label) == 1 { seen = 1 }
+      END { if (task != "" && !seen) print task }' "$file" | head -n 1)
+    [ -z "$missing" ] || refuse "task $missing has no \"- $label:\" line"
+  done
+  echo "sprint: ok, $count tasks"
+}
+
+open_count() {
+  file=${1:-}
+  case "$file" in */*|*.md) ;; ?*) file=$(tasks_file "$file") || refuse "no tasks.md for change $1" ;; esac
+  [ -n "$file" ] && [ -f "$file" ] || refuse "no tasks file ${file:-given}"
+  echo "$(grep -c -E '^- \[ \] ' "$file") $(grep -c -E '^- \[x\] ' "$file")"
+}
+
+# A dated archive directory of a change: YYYY-MM-DD-CHANGE, nothing between.
+DATED='[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]'
+
+# tasks_file CHANGE: the change's tasks.md, open or archived.
+tasks_file() {
+  if [ -f "openspec/changes/$1/tasks.md" ]; then
+    echo "openspec/changes/$1/tasks.md"
+    return 0
+  fi
+  for f in openspec/changes/archive/$DATED-"$1"/tasks.md; do
+    [ -f "$f" ] && { echo "$f"; return 0; }
+  done
+  return 1
+}
+
+# runs_at SHA COMMAND: COMMAND's exit status in a throwaway worktree at
+# SHA, kept inside its own temporary directory, stdin closed.
+runs_at() {
+  dir=$(mktemp -d "${TMPDIR:-/tmp}/v2tdd.XXXXXX") || return 2
+  git worktree add -q --detach "$dir/wt" "$1" > /dev/null 2>&1 || { rmdir "$dir"; echo "refused: no worktree at $1" >&2; return 2; }
+  top=$(pwd -P)
+  (cd "$dir/wt" && PREFIX="$top/tmp/.toolchain" SPINEL_SRC="$top/tmp/.spinel" SPINEL_CACHE_DIR="$top/build/spinel-cache" sh -c "$2") < /dev/null > /dev/null 2>&1
+  status=$?
+  git worktree remove --force "$dir/wt" > /dev/null 2>&1
+  rm -rf "$dir"
+  return $status
+}
+
+# field LINE N: the Nth group of a task line (1 mark, 2 id, 3 kind, 4 argument).
+field() {
+  printf '%s\n' "$1" | sed -E "s/^- \[([ x])\] ([0-9][0-9.]*) .* \((test|dup-of|gone): (.*)\)$/\\$2/"
+}
+
+# sprint_of LINE: the line's "[sprint N]" as N, or nothing.
+sprint_of() { printf '%s\n' "$1" | sed -n -E 's/.*\[sprint ([0-9]+)\].*/\1/p'; }
+
+# normal COMMAND: the command with "./" dropped and its spaces squeezed.
+normal() { printf '%s\n' "$1" | sed -E 's#(^| )\./#\1#g; s/  +/ /g; s/^ //; s/ $//'; }
+
+# greps COMMAND: whether a grep (or rg) runs anywhere in the command.
+greps() { printf '%s\n' "$1" | grep -q -E '(^|[|;&!( ])(e|f)?grep( |$)|(^|[|;&!( ])rg( |$)'; }
+
+tdd() {
+  change=${1:-}
+  only=${2:-}
+  [ -n "$change" ] || usage
+  file=$(tasks_file "$change") || refuse "no tasks.md for change $change"
+  base=${BASE:-origin/main}
+  state=${V2_STATE:-build/v2/$change}
+  mkdir -p "$state"
+  [ -n "$only" ] || : > "$state/confirmed"
+  touch "$state/confirmed"
+  log=$(git log --reverse --format='%H %s' "$base..HEAD")
+  all=$(grep -E '^- \[[ x]\] [0-9]' "$file")
+  failed=0
+  tab=$(printf '\t')
+  # The first task to name each normalized command owns it.
+  owners=$(printf '%s\n' "$all" | while IFS= read -r l; do
+    [ "$(field "$l" 3)" = test ] && printf '%s\t%s\n' "$(field "$l" 2)" "$(normal "$(field "$l" 4)")"
+  done)
+  confirm() { echo "confirmed $1${2:+ ($2)}"; grep -q -x -F "$1" "$state/confirmed" || echo "$1" >> "$state/confirmed"; }
+  if [ -n "$only" ] && ! printf '%s\n' "$all" | while IFS= read -r l; do [ "$(field "$l" 2)" = "$only" ] && [ "$(field "$l" 1)" != "$l" ] && exit 0; done; then
+    echo "refused $only: no task line with a proof"
+    return 1
+  fi
+  while IFS= read -r line <&3; do
+    [ -n "$line" ] || continue
+    mark=$(field "$line" 1)
+    if [ "$mark" = "$line" ]; then
+      [ -n "$only" ] && continue
+      echo "refused ${line#- }: no (test: ...), (dup-of: ...), or (gone: ...)"; failed=1; continue
+    fi
+    id=$(field "$line" 2)
+    [ -z "$only" ] || [ "$id" = "$only" ] || continue
+    kind=$(field "$line" 3)
+    arg=$(field "$line" 4)
+    if [ "$mark" = " " ]; then echo "refused $id: still open"; failed=1; continue; fi
+    case "$kind" in
+      dup-of)
+        orig_line=$(printf '%s\n' "$all" | grep -E "^- \[x\] $(printf '%s' "$arg" | sed 's/\./\\./g') " | head -n 1)
+        if [ -z "$orig_line" ]; then echo "refused $id: no done task $arg"; failed=1
+        elif [ "$(sprint_of "$line")" != "$(sprint_of "$orig_line")" ]; then echo "refused $id: a duplicate must serve the same sprint task as $arg"; failed=1
+        elif [ -n "$only" ]; then
+          if sh "$0" tdd "$change" "$arg" > /dev/null; then confirm "$id" "dup-of $arg"; else echo "refused $id: its original $arg is not confirmed"; failed=1; fi
+        else dups="${dups:-}$id $arg
+"
+        fi
+        continue ;;
+      gone)
+        (sh -c "$arg") < /dev/null > /dev/null 2>&1
+        gone_status=$?
+        case $gone_status in
+          1) confirm "$id" gone ;;
+          0) echo "refused $id: its search still finds the code"; failed=1 ;;
+          *) echo "refused $id: its search did not run cleanly (exit $gone_status)"; failed=1 ;;
+        esac
+        continue ;;
+    esac
+    if greps "$arg"; then echo "refused $id: a grep of the source is no test"; failed=1; continue; fi
+    owner=$(printf '%s\n' "$owners" | awk -F "$tab" -v c="$(normal "$arg")" '$2 == c { print $1; exit }')
+    if [ -n "$owner" ] && [ "$owner" != "$id" ]; then echo "refused $id: repeats the test of $owner"; failed=1; continue; fi
+    scope="t$(printf '%s' "$id" | tr '.' '-')"
+    red=$(printf '%s\n' "$log" | awk -v s="$scope" 'index($2, "test(" s "):") == 1 { print $1; exit }')
+    green=$(printf '%s\n' "$log" | awk -v s="$scope" -v r="$red" '
+      r != "" && $1 == r { after = 1; next }
+      after && (index($2, "(" s "):") || index($2, "(" s ")!:")) && index($2, "test(") != 1 { last = $1 }
+      END { print last }')
+    if [ -z "$red" ] || [ -z "$green" ]; then echo "refused $id: no test($scope) commit before its fix"; failed=1; continue; fi
+    if runs_at "$red" "$arg"; then echo "refused $id: its test passes at its red commit $(printf '%.12s' "$red")"; failed=1; continue; fi
+    if ! runs_at "$green" "$arg"; then echo "refused $id: its test fails at its fix commit $(printf '%.12s' "$green")"; failed=1; continue; fi
+    confirm "$id"
+  done 3<<LINES
+$all
+LINES
+  while IFS= read -r pair <&3; do
+    [ -n "$pair" ] || continue
+    did=${pair%% *}
+    orig=${pair#* }
+    if grep -q -x -F "$orig" "$state/confirmed"; then confirm "$did" "dup-of $orig"
+    else echo "refused $did: its original $orig is not confirmed"; failed=1; fi
+  done 3<<DUPS
+${dups:-}
+DUPS
+  return $failed
+}
+
+outcome() {
+  change=${1:-}
+  sprint=${2:-}
+  [ -n "$change" ] || usage
+  [ -n "$sprint" ] && [ -f "$sprint" ] || refuse "no sprint file ${sprint:-given}"
+  file=$(tasks_file "$change") || refuse "no tasks.md for change $change"
+  state=${V2_STATE:-build/v2/$change}
+  confirmed="$state/confirmed"
+  [ -f "$confirmed" ] || : > "$confirmed" 2> /dev/null || confirmed=/dev/null
+  deferred=docs/sprints/deferred.md
+  for n in $(sed -n -E 's/^## Task ([0-9]+): .*/\1/p' "$sprint"); do
+    title=$(sed -n -E "s/^## Task $n: (.*)/\\1/p" "$sprint" | head -n 1)
+    ids=$(grep -E "^- \[[ x]\] [0-9][0-9.]* .*\[sprint $n\]" "$file" | sed -E 's/^- \[[ x]\] ([0-9][0-9.]*) .*/\1/')
+    why=""
+    if [ -z "$ids" ]; then
+      why="no task serves it"
+    else
+      for id in $ids; do
+        grep -q -x -F "$id" "$confirmed" || { why="$id not confirmed"; break; }
+      done
+    fi
+    if [ -z "$why" ]; then
+      echo "done $n: $title"
+      continue
+    fi
+    echo "deferred $n: $title ($why)"
+    if [ -f "$deferred" ] && awk -v h="## Task $n: $title" -v f="- From: $sprint" '
+        $0 == h { inside = 1; next } /^## Task / { inside = 0 } inside && $0 == f { found = 1 } END { exit !found }' "$deferred"; then
+      continue
+    fi
+    mkdir -p "$(dirname "$deferred")"
+    [ -f "$deferred" ] || printf '# Deferred\n\nSprint tasks a delivery did not finish, each with its whole entry.\n' > "$deferred"
+    {
+      echo
+      awk -v n="$n" '
+        /^## Task [0-9]+: / { on = ($3 == n ":") }
+        on { print }' "$sprint" | sed -e :a -e '/^\n*$/{$d;N;ba' -e '}'
+      echo "- From: $sprint"
+    } >> "$deferred"
+  done
+}
+
+here=$(cd "$(dirname "$0")" && pwd)
+
+# archive_dir CHANGE: the change's one archive directory.
+archive_dir() {
+  found=""
+  for d in openspec/changes/archive/$DATED-"$1"; do
+    [ -d "$d" ] || continue
+    [ -z "$found" ] || return 1
+    found=$d
+  done
+  [ -n "$found" ] && echo "$found"
+}
+
+TITLE_RE='^(feat|fix|chore|docs|refactor|test|perf|style|build|ci|revert)(\([a-z0-9-]+\))?!?: [a-z].*[^. ]$'
+
+pr() {
+  change=${1:-}
+  title=${2:-}
+  [ -n "$change" ] || usage
+  state=${V2_STATE:-build/v2/$change}
+  if [ -z "$title" ]; then
+    [ -f "$state/title" ] || refuse "no title given and none at $state/title"
+    title=$(cat "$state/title")
+  fi
+  dir=$(archive_dir "$change") || refuse "no single archived change for $change"
+  body="$state/body.md"
+  [ -f "$body" ] || refuse "no pull request body at $body"
+  cr=$(printf '\r')
+  case "$title" in *'
+'*|*"$cr"*) refuse "the title holds a line break" ;; esac
+  if [ ${#title} -gt 72 ] || ! printf '%s\n' "$title" | grep -q -E "$TITLE_RE"; then
+    refuse "the title is not a conventional commit subject of at most 72 characters: $title"
+  fi
+  title_file=$(mktemp "${TMPDIR:-/tmp}/v2title.XXXXXX") || exit 2
+  printf '%s\n' "$title" > "$title_file"
+  scan=$(sh "$here/scan_text.sh" "$title_file" 2>&1)
+  scan_status=$?
+  rm -f "$title_file"
+  [ $scan_status -eq 0 ] || refuse "the title holds forbidden text: $scan"
+  gate=$(sh "$here/gates.sh" pr-body "$body" 2>&1)
+  if [ $? -ne 0 ]; then
+    printf '%s\n' "$gate"
+    refuse "the body does not pass the pull request gate"
+  fi
+  { printf '%s\n\n' "$title"; cat "$body"; [ -z "$(tail -c 1 "$body")" ] || echo; } > "$dir/pr.md"
+  echo "pr: wrote $dir/pr.md"
+}
+
+TRAILER='Co-Authored-By: Claude <noreply@anthropic.com>'
+
+message() {
+  change=${1:-}
+  [ -n "$change" ] || usage
+  dir=$(archive_dir "$change") && [ -f "$dir/pr.md" ] || refuse "no pr.md for $change"
+  tail -n +3 "$dir/pr.md" | sed -e :a -e '/^\n*$/{$d;N;ba' -e '}'
+  printf '\n%s\n' "$TRAILER"
+}
+
+BRANCH_RE='^(feature|bugfix|hotfix|release|chore)/[a-z0-9]+(-[a-z0-9]+)*$'
+
+preflight() {
+  step=${1:-}
+  case "$step" in contributor|check|push) ;; *) usage ;; esac
+  if [ "$(git rev-parse --is-shallow-repository 2>/dev/null)" = true ]; then
+    if git fetch -q --unshallow > /dev/null 2>&1; then
+      echo "repaired: fetched the full history of a shallow clone"
+    else
+      refuse "a shallow clone whose history could not be fetched"
+    fi
+  fi
+  base=${BASE:-origin/main}
+  if ! git rev-parse -q --verify "$base^{commit}" > /dev/null; then
+    git fetch -q origin main > /dev/null 2>&1 && echo "repaired: fetched $base"
+    git rev-parse -q --verify "$base^{commit}" > /dev/null || refuse "the base $base does not exist"
+  fi
+  dirty=$(git status --porcelain | head -n 5 | tr '\n' ' ')
+  [ -z "$dirty" ] || refuse "uncommitted changes: ${dirty% }"
+  case "$step" in
+    contributor)
+      sprint=${2:-}
+      [ -n "$sprint" ] && [ -f "$sprint" ] || refuse "no sprint file ${sprint:-given}"
+      checked=$(sprint_check "$sprint") || { echo "$checked"; exit 1; }
+      ;;
+    push)
+      branch=$(git rev-parse --abbrev-ref HEAD)
+      printf '%s\n' "$branch" | grep -q -E "$BRANCH_RE" || refuse "the branch $branch is not type/kebab-case"
+      ;;
+  esac
+  echo "preflight $step: ok"
+}
+
+cmd=${1:-}
+[ $# -gt 0 ] && shift
+case "$cmd" in
+  sprint-check) sprint_check "$@" ;;
+  open) open_count "$@" ;;
+  tdd) tdd "$@" ;;
+  outcome) outcome "$@" ;;
+  pr) pr "$@" ;;
+  message) message "$@" ;;
+  preflight) preflight "$@" ;;
+  stages)
+    paths=$(git diff --name-only "${BASE:-origin/main}...HEAD") || refuse "no diff from ${BASE:-origin/main}"
+    . "$here/rules.sh"
+    if printf '%s\n' "$paths" | grep -q -E '^(carat/|bin/|test/|bench/|config/|tools/spinel/)|^(carat\.rb|Makefile|tools/metrics\.sh|docs/(actions|compatibility|codebase-map)\.md)$'; then
+      echo "build docs-lint dev-build test-build test-run diagnose bench-budget metrics tools-test gates"
+    elif printf '%s\n' "$paths" | grep -q -E "$TOOLS_RE|^\\.claude/"; then
+      echo "docs-lint gates tools-test"
+    else
+      echo "docs-lint gates"
+    fi
+    ;;
+  wait)
+    secs=${1:-}
+    case "$secs" in ''|*[!0-9]*) refuse "wait takes 1 to 540 seconds, not ${secs:-nothing}" ;; esac
+    [ "$secs" -ge 1 ] && [ "$secs" -le 540 ] || refuse "wait takes 1 to 540 seconds, not $secs"
+    sleep "$secs"
+    echo "waited ${secs}s"
+    ;;
+  *) usage ;;
+esac

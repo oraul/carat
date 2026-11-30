@@ -195,6 +195,7 @@ Agents live in `.claude/agents/` and obey this file. Agents cannot start agents,
 - Backlog: `docs/backlog/<path>.md`, one per first-named path, `.x` as `_x`; no delivery reads or greps it: the contributor appends findings it is handed to `docs/findings/<change>.md` with `>>`, and `plan-apply` the planner's `build/plan/<change>/backlog.md`, which `groom` files per path. Only the planner's sprint mode reads it: `groom` proves removals by evidence (repeats, near-same notes merged, none dropped, listed, fixed, gone with a reason), a security entry only listed or fixed; only groom's carrier removes findings.
 - Run state: `build/pipeline/<change>.json`, written only by `tools/run_state.sh`, its phases, reviews, and figures only by the workflow; stage logs in `build/stages/<change>/`. A package step commits only its lane's history rows (`history`) and queue (`plan-apply`).
 - Lanes: each delivery runs in its own worktree `tmp/.lane-<change>` (`lane-open`; removed after the merge or when replaced, kept on a stop), sharing the toolchain, compile cache, and run states; `merge-main` takes in a moved main, keeping both sides' appended rows and each lane's own queue. The main session may start one feature-lane and one backlog-lane delivery at once, never two of one lane.
+- Workflow v2 (`docs/workflow-v2.md`): `deliver-v2.js`, the `v2-*` agents, and `tools/v2.sh` run beside v1 until the user switches: one delivery per sprint file, test first, every review finding looping back, no lanes.
 
 ## Main session
 
@@ -228,8 +229,8 @@ Every command is a Makefile target and this list names them all; `make help` pri
 - Configuration: `make gen-config`, `config-current`. Authoring: `make new-use-case`, `new-action`, `new-ex-command`, `new-test`, `new-plugin` (kinds in `docs/examples.md`).
 - Checks: `make check` runs `CHECK_STAGES` in order, `make stages` prints `FAST_STAGES`, run before every push, CI running the rest, and `make check-stage S=NAME` runs one; the Makefile records why CI leaves out two. `make docs-lint`, `tools-test`, `gates` (`tools/gates.sh static`).
 - `sh tools/run_state.sh COMMAND`: a change's run state, every command in the script's header, of which an agent runs: `check CHANGE` runs the stages detached, `push CHANGE` pushes after the pre-push gates, and `status`; `sh tools/lane_facts.sh CHANGE` prints a lane's facts.
-- `sh tools/open_pr.sh write CHANGE TITLE` writes the title and gated body as the archived `pr.md`, `wait CHANGE` records the pull request open-pr opens or updates on the push, and `message CHANGE SHA` prints the merger's squash message; the workflow's are `read`, `gate`, `rule`, `open`.
-- OpenSpec: `make spec-list`, `spec-validate` (also each active change as its archive would leave the specs, in a copy), `spec-update`.
+- `sh tools/open_pr.sh`: the pull request's `pr.md` (`write`), its number (`wait`), and the squash message (`message`), every command in its header.
+- OpenSpec: `make spec-list`, `spec-validate`, `spec-update`.
 
 ## Layout
 
