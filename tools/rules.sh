@@ -90,7 +90,7 @@ documentation() {
 
 # The paths make tools-test (tools/tools_test.sh) reads from this
 # repository: the tools, the agents, workflows, commands, and settings,
-# .github/, the Makefile, CLAUDE.md (its Agents rules), and the files
+# .github/, the Makefile, CLAUDE.md (its workflow rules), and the files
 # the generator cases copy (kit).
 # tools-test runs, in CI and in the checker, only when a changed path
 # matches (a path git quotes keeps its leading quote); a tools_test.sh
