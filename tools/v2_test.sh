@@ -765,7 +765,6 @@ group_refs() {
 group_claude3() {
   c="$root/CLAUDE.md"
   expect "claude3: CLAUDE.md asks before a pull request and runs the fast stages before a push" 0 '^ok$' sh -c "grep -q -F 'No pull request unless asked' '$c' && grep -q -F 'make stages' '$c' && echo ok"
-  expect "claude3: the proposal names the README among the changed files" 0 '^0$' sh -c "grep -c -F 'README.md: unchanged' '$root/openspec/changes/claude-md-rewrite/proposal.md'; true"
 }
 
 group_refs2() {

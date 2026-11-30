@@ -134,6 +134,8 @@ tools_case true .claude/commands/x.md
 tools_case true .claude/agents/x.md
 tools_case true .github/workflows/x.yml
 tools_case true Makefile
+tools_case true docs/conventions.md
+tools_case true docs/sprints/deferred.md
 tools_case true docs/codebase-map.md
 tools_case true test/lint.rb
 tools_case false carat/domain/x.rb
