@@ -798,7 +798,17 @@ group_claude4() {
   expect "claude4: the push after a merge of main runs preflight push" 0 'git diff --exit-code [^"]*v2\.sh preflight push && test' flow2 conflict "$a"
 }
 
-for g in ${*:-sprint-check open tdd outcome pr message preflight loop runner wiring agents wait docs tdd2 checks2 open2 stages wiring2 guard docs2 guard2 checks3 wiring3 round3 docs3 round4 final round7 round8 review2 review3 claude conventions prdoc deferred makehelp claude2 moved2 refs claude3 refs2 gates2 claude4}; do
+# toolsre PATH: whether TOOLS_RE of tools/rules.sh matches PATH.
+toolsre() { (. "$here/rules.sh"; printf '%s\n' "$1" | grep -q -E "$TOOLS_RE" && echo tools); }
+
+group_scope2() {
+  expect "scope2: the v2 tests read no path of the open change the archive moves" 0 '^0$' sh -c "grep -c -F 'openspec/changes/claude-md-rewrite/''proposal' '$root/tools/v2_test.sh'; true"
+  for d in docs/conventions.md docs/pull-requests.md docs/workflow-v2.md docs/sprints/deferred.md; do
+    expect "scope2: a change to $d runs the tools tests, which read it" 0 '^tools$' toolsre "$d"
+  done
+}
+
+for g in ${*:-sprint-check open tdd outcome pr message preflight loop runner wiring agents wait docs tdd2 checks2 open2 stages wiring2 guard docs2 guard2 checks3 wiring3 round3 docs3 round4 final round7 round8 review2 review3 claude conventions prdoc deferred makehelp claude2 moved2 refs claude3 refs2 gates2 claude4 scope2}; do
   fn="group_$(printf '%s' "$g" | tr '-' '_')"
   before=$total
   if command -v "$fn" > /dev/null 2>&1; then
