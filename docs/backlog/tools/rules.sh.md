@@ -77,3 +77,11 @@
 - Also: tools/tools_test.sh
 - Category: pipeline
 - Added: 2026-11-21
+
+## The branch pattern and the trailer are spelled three times each
+
+- Where: tools/rules.sh, tools/open_pr.sh, tools/agent_guard.sh, tools/gates.sh, tools/scan_text.sh
+- Why it matters: closed as not fixed by run-state-backlog: One BRANCH_RE and one TRAILER in tools/rules.sh is an edit of the merge gate's rules, which goes first and alone.
+- Fix outline: none
+- Category: pipeline
+- Added: 2026-11-30

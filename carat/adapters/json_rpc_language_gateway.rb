@@ -1330,7 +1330,7 @@ module Carat
       # sync included, so a save made while the server started follows
       # its didOpen. A buffer outside the working directory is never
       # opened, so no document notification names it; a request made in
-      # it still names its URI (recorded in docs/findings/lsp-tidy.md).
+      # it still names its URI.
       #: (Domain::LanguageServer, Domain::Buffer) -> void
       def sync_buffer(server, buffer)
         path = buffer.path_text
