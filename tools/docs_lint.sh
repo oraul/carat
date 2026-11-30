@@ -208,14 +208,15 @@ own_lane() {
 }
 
 # The items of each lane queue checked, lines that start with a number and
-# a period: each names its tier and its size. A lane's sprint holds at most its share of the
-# sprint of 6 (3 + 3, the user's decision of 2026-11-17), the feature lane
-# 3 and the backlog lane 3; the sprint, the sprint sections checked
-# together, holds a pipeline item only for a defect, at most one (T0
-# exempt), unless a line beginning "The user-approved exception" in one of
-# them lifts it; each file within its lane's budget. A lane's check reads
-# only its own queue (own_lane), so the other lane's file never fails it;
-# the full runs on main and in CI keep the limit across both.
+# a period: each names its tier and its size. A lane's sprint holds at
+# most its share of the sprint of 6 (3 + 3, the user's decision of
+# 2026-11-17), the feature lane 3 and the backlog lane 3; the sprint, the
+# sprint sections checked together, holds a pipeline item only for a
+# defect, at most one (T0 exempt), unless a line beginning "The
+# user-approved exception" in one of them lifts it; each file within its
+# lane's budget. A lane's check reads only its own queue (own_lane), so
+# the other lane's file never fails it; the full runs on main and in CI
+# keep the limit across both.
 check_queue() {
   gate=queue
   start=$failed
