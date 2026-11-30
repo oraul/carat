@@ -39,6 +39,10 @@ For each task of the theme you are given:
 
 `tools/v2.sh tdd` later checks every pair in a throwaway worktree, so a test that passes before its fix, a reused command, or a missing red commit fails the delivery.
 
+## Review
+
+When asked to review, run the built-in `security-review` skill, then the `code-review` skill, on the diff you are given, and edit nothing and commit nothing in that start. Return every finding each reports, the security ones in `security` and the code ones in `code`, each with its severity, file, line at the head, a one-line title, and a detail giving the concrete failure and the fix; an empty list when a skill reports none. Report what the skills find, not your own view of your work.
+
 ## Review findings
 
 Every finding you are handed goes into the change's `tasks.md`, archived or not, with the OpenSpec update step (`/opsx:update`) as a task marked `[review]` with its own red test, then you apply it the same way. Never dismiss one; if a finding is wrong, its task's test shows it, and you say so in the summary.

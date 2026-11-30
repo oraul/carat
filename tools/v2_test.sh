@@ -236,19 +236,19 @@ group_runner() {
 
 group_wiring() {
   a='{"change":"c","branch":"chore/c","sprint":"docs/sprints/sprint.20261129T120000Z.md"}'
-  expect "wiring: the steps run in order on a sprint delivery" 0 '"labels":\["runner: worktree","runner: preflight","contributor: propose","runner: open","contributor: apply 1","runner: open","review: security 1","review: code 1","runner: head","contributor: archive","runner: stages","runner: docs-lint","runner: gates","runner: ids","runner: tdd 1\.1","runner: outcome","runner: head","runner: merges","review: security 2","review: code 2","contributor: body","runner: push","merger 1"\]' flow2 happy "$a"
+  expect "wiring: the steps run in order on a sprint delivery" 0 '"labels":\["runner: worktree","runner: preflight","contributor: propose","runner: open","contributor: apply 1","runner: open","runner: head","contributor: review 1","contributor: archive","runner: stages","runner: docs-lint","runner: gates","runner: ids","runner: tdd 1\.1","runner: outcome","runner: head","runner: merges","contributor: review 2","contributor: body","runner: push","merger 1"\]' flow2 happy "$a"
   expect "wiring: a delivery that merges reports it" 0 '"merged: abc"' flow2 happy "$a"
-  expect "wiring: a review finding loops back to the contributor and the reviews run again" 0 '"review: code 1","contributor: findings 1","runner: open","contributor: findings 1","runner: open","review: security 2","review: code 2"' flow2 findings "$a"
+  expect "wiring: a review finding loops back to the contributor and the reviews run again" 0 '"contributor: review 1","contributor: findings 1","runner: open","contributor: findings 1","runner: open","runner: head","contributor: review 2"' flow2 findings "$a"
   expect "wiring: a start that closes no task stops the run" 0 '"stopped":"a start closed no task \(3 open\)' flow2 stuck "$a"
   expect "wiring: missing args stop the run before any agent" 0 '"labels":\[\],.*"stopped":"invalid args' flow2 happy '{"change":"c"}'
-  expect "wiring: a plan run starts the planner, not the contributor loop" 0 '"runner: preflight","planner","review: security 1"' flow2 happy '{"change":"p","branch":"chore/p","plan":"plan the run_state backlog"}'
+  expect "wiring: a plan run starts the planner, not the contributor loop" 0 '"runner: preflight","planner","runner: head","contributor: review 1"' flow2 happy '{"change":"p","branch":"chore/p","plan":"plan the run_state backlog"}'
 }
 
 # front FILE KEY: the value of KEY in an agent file's frontmatter.
 front() { awk -v k="$2" 'NR == 1 && $0 == "---" { on = 1; next } on && $0 == "---" { exit } on && index($0, k ": ") == 1 { print substr($0, length(k) + 3) }' "$1"; }
 
 group_agents() {
-  for a in v2-planner v2-contributor v2-reviewer v2-runner v2-merger; do
+  for a in v2-planner v2-contributor v2-runner v2-merger; do
     f="$root/.claude/agents/$a.md"
     expect "agents: $a exists and names itself" 0 "^$a\$" front "$f" name
     expect "agents: $a has a description and its tools" 0 '^ok$' sh -c "test -n \"$(front "$f" description)\" && test -n \"$(front "$f" tools)\" && echo ok"
@@ -256,7 +256,6 @@ group_agents() {
     expect "agents: $a holds no URL" 0 '^ok$' sh -c "test -f '$f' && ! grep -q '://' '$f' && echo ok"
   done
   expect "agents: the runner can only run commands" 0 '^Bash$' front "$root/.claude/agents/v2-runner.md" tools
-  expect "agents: the reviewer cannot edit" 0 '^ok$' sh -c "t=\"$(front "$root/.claude/agents/v2-reviewer.md" tools)\"; test -n \"\$t\" && ! printf '%s' \"\$t\" | grep -q -E 'Edit|Write' && echo ok"
   expect "agents: the contributor runs on the v1 contributor's tier at high effort" 0 '^same high$' sh -c "test -n \"$(front "$root/.claude/agents/v2-contributor.md" model)\" && test \"$(front "$root/.claude/agents/v2-contributor.md" model)\" = \"$(front "$root/.claude/agents/contributor.md" model)\" && echo \"same $(front "$root/.claude/agents/v2-contributor.md" effort)\""
   expect "agents: the merger holds the GitHub merge tool" 0 'mcp__github__merge_pull_request' front "$root/.claude/agents/v2-merger.md" tools
 }
@@ -273,7 +272,7 @@ group_docs() {
   for c in sprint-check open tdd outcome pr message preflight wait; do
     expect "docs: workflow-v2.md describes tools/v2.sh $c" 0 "^ok$" sh -c "test -f '$doc' && grep -q -F 'v2.sh $c' '$doc' && echo ok"
   done
-  for a in v2-planner v2-contributor v2-reviewer v2-runner v2-merger; do
+  for a in v2-planner v2-contributor v2-runner v2-merger; do
     expect "docs: workflow-v2.md names the agent $a" 0 "^ok$" sh -c "test -f '$doc' && grep -q -F '$a' '$doc' && echo ok"
   done
   expect "docs: workflow-v2.md gives the sprint file format" 0 "^ok$" sh -c "test -f '$doc' && grep -q -F '## Task N: TITLE' '$doc' && echo ok"
@@ -408,11 +407,12 @@ async function agent(prompt, opts) {
     if (scenario === 'liar' && label === 'runner: docs-lint' && !fixedLiar) { fixedLiar = true; return { exit: 0, output: 'FAIL budgets\nv2-exit=1' } }
     return { exit: code, output: /v2-exit=/.test(cmd) ? `${out}\nv2-exit=${code}` : out }
   }
-  if (opts.agentType === 'v2-reviewer') {
+  if (/^contributor: review /.test(label)) {
     reviewers.push(prompt)
-    if (scenario === 'many' && /^review: code [12346]$/.test(label)) return { findings: [{ severity: 'low', file: 'a.sh', title: 'x', detail: 'y' }] }
-    if ((scenario === 'findings' && label === 'review: code 1') || ((scenario === 'late' || scenario === 'latefail') && label === 'review: code 2')) return { findings: [{ severity: 'low', file: 'a.sh', title: 'x', detail: 'y' }] }
-    return { findings: [] }
+    const f = [{ severity: 'low', file: 'a.sh', title: 'x', detail: 'y' }]
+    if (scenario === 'many' && /^contributor: review [12346]$/.test(label)) return { security: [], code: f }
+    if ((scenario === 'findings' && label === 'contributor: review 1') || ((scenario === 'late' || scenario === 'latefail') && label === 'contributor: review 2')) return { security: [], code: f }
+    return { security: [], code: [] }
   }
   if (opts.agentType === 'v2-merger') {
     merger.push(prompt)
@@ -432,13 +432,13 @@ NODE
 group_wiring2() {
   a='{"change":"c","branch":"chore/c","sprint":"docs/sprints/sprint.20261129T120000Z.md"}'
   expect "wiring2: verify runs each stage the diff needs, then each task's proof, one runner call each" 0 '"runner: stages","runner: docs-lint","runner: gates","runner: ids","runner: tdd 1\.1"' flow2 happy "$a"
-  expect "wiring2: commits after the reviews are reviewed again before the push" 0 '"review: security 2","review: code 2","contributor: body","runner: push","merger 1"' flow2 happy "$a"
+  expect "wiring2: commits after the reviews are reviewed again before the push" 0 '"contributor: review 2","contributor: body","runner: push","merger 1"' flow2 happy "$a"
   expect "wiring2: the worktree is hidden and holds links to the toolchain" 0 'tmp/\.v2-c.*ln -s' flow2 happy "$a"
   expect "wiring2: every runner command ends by printing its exit code" 0 'v2-exit=\$\?' flow2 happy "$a"
   expect "wiring2: the push runs the gates and pushes HEAD to the branch" 0 'gates\.sh static.*git push -q -u origin HEAD:refs/heads/chore/c' flow2 happy "$a"
   expect "wiring2: the merger is told the worktree" 0 'Worktree: tmp/\.v2-c' flow2 happy "$a"
   expect "wiring2: a runner exit 0 whose shell line says 1 is a failure" 0 '"contributor: verify fix 1"' flow2 liar "$a"
-  expect "wiring2: a findings round loops until its tasks are done" 0 '"contributor: findings 1","runner: open","review: security 2"' flow2 findings "$a"
+  expect "wiring2: a findings round loops until its tasks are done" 0 '"contributor: findings 1","runner: open","runner: head","contributor: review 2"' flow2 findings "$a"
   expect "wiring2: a merge of main is committed with the trailer" 0 'chore: merge main into the branch.*Co-Authored-By' flow2 conflict "$a"
   expect "wiring2: an invalid change name stops the run before any agent" 0 '"labels":\[\].*"stopped":"invalid args' flow2 happy '{"change":"x/../..","branch":"chore/c","sprint":"docs/sprints/sprint.20261129T120000Z.md"}'
   expect "wiring2: an invalid branch stops the run before any agent" 0 '"labels":\[\].*"stopped":"invalid args' flow2 happy '{"change":"c","branch":"chore/c; touch x","sprint":"docs/sprints/sprint.20261129T120000Z.md"}'
@@ -519,7 +519,6 @@ group_guard2() {
   expect "guard2: the runner refuses the workflow's push with a second refspec" 2 'git push' guard runner '{ cd tmp/.v2-c && git push -q -u origin HEAD:refs/heads/chore/c HEAD:refs/heads/main; }; echo \"v2-exit=$?\"'
   expect "guard2: v2_guard.sh has no reviewer profile, v1's read guard has" 2 'no such profile' guard reviewer 'ls'
   expect "guard2: v2_guard.sh has no contributor profile, v1's guard has" 2 'no such profile' guard contributor 'ls'
-  expect "guard2: the reviewer's hook runs v1's read guard" 0 'show FETCH_HEAD:tools/agent_guard\.sh.*agent_guard read [|][|] exit 2$' hookline v2-reviewer
   for a in v2-contributor v2-planner; do
     expect "guard2: $a's hook is the v1 contributor's" 0 '^same$' sh -c 'test -n "$1" && test "$1" = "$2" && test "$3" = "$4" && echo same' _ "$(hookline "$a")" "$(hookline contributor)" "$(matcher "$a" 1)" "$(matcher contributor 1)"
   done
@@ -537,7 +536,6 @@ group_guard2() {
   expect "guard2: the merger cannot write a diff to a file" 2 'not a command' guard merger 'git show --output=x HEAD'
   expect "guard2: the merger cannot chain a command after a read" 2 'not a command' guard merger 'git log -1 && touch x'
   expect "guard2: the merger waits with a timeout past the longest wait" 0 '^ok$' has "$root/.claude/agents/v2-merger.md" 'Bash timeout of 600000 milliseconds'
-  expect "guard2: the reviewer is not told to run checks" 1 '^$' grep -F 'read-only check' "$root/.claude/agents/v2-reviewer.md"
 }
 
 # tdd3_repo DIR: task 1.1's test needs the toolchain the worktree links
@@ -610,7 +608,7 @@ group_docs3() {
   expect "docs3: the contributor's tests are make targets, which its guard runs" 1 '^$' grep -F 'a command of a tools test' "$ag/v2-contributor.md"
   expect "docs3: the contributor leaves the title in the title file" 0 '^ok$' has "$ag/v2-contributor.md" 'build/v2/CHANGE/title'
   expect "docs3: a late finding goes to the change's tasks.md, archived or not" 0 '^ok$' has "$ag/v2-contributor.md" 'archived or not'
-  expect "docs3: no v2 agent names a checkout path" 1 '^$' grep -l -F '/home/user' "$ag/v2-planner.md" "$ag/v2-contributor.md" "$ag/v2-reviewer.md" "$ag/v2-runner.md" "$ag/v2-merger.md"
+  expect "docs3: no v2 agent names a checkout path" 1 '^$' grep -l -F '/home/user' "$ag/v2-planner.md" "$ag/v2-contributor.md" "$ag/v2-runner.md" "$ag/v2-merger.md"
   expect "docs3: the docs give pr without a title argument and open by change" 1 '^$' grep -n -F -e 'pr CHANGE TITLE' -e 'open TASKS' "$root/docs/workflow-v2.md" "$(designmd "$root")"
 }
 

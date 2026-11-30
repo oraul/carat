@@ -8,7 +8,7 @@ The v1 delivery (`.claude/workflows/deliver-change.js`, 2,049 lines, with `tools
 
 - Add `.claude/workflows/deliver-v2.js`, a delivery of one sprint file: the OpenSpec loop (explore, propose, apply), a security review and a code review of the diff whose every finding loops back as a task, at most 5 review rounds, the archive, a verify step, packaging, and the merge.
 - Add `tools/v2.sh`, the deterministic steps the workflow runs through a runner agent that returns only the exit code and output: `preflight`, `sprint-check`, `open`, `tdd`, `outcome`, `pr`, and `message`.
-- Add the v2 agents under `.claude/agents/`: `v2-planner` (writes every sprint file at once), `v2-contributor` (the only editor), `v2-reviewer` (read-only, security or code mode), `v2-runner` (runs one command and returns its exit code and output), and `v2-merger` (waits for CI and merges).
+- Add the v2 agents under `.claude/agents/`: `v2-planner` (writes every sprint file at once), `v2-contributor` (the only editor, which also reviews each round with the built-in `security-review` and `code-review` skills), `v2-runner` (runs one command and returns its exit code and output), and `v2-merger` (waits for CI and merges).
 - Add `docs/sprints/`, where each sprint is `sprint.TIMESTAMP.md`, and `docs/workflow-v2.md`, the format and the rules.
 - Add `tools/v2_test.sh`, the tests of `tools/v2.sh` and of the workflow's pure functions, run by `make tools-test`.
 - Document v2 in `CLAUDE.md`, `README.md`, and `docs/codebase-map.md`.

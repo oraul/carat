@@ -62,25 +62,24 @@ const RUN = {
   },
   required: ['exit', 'output'],
 }
-const FINDINGS = {
+const FINDING = {
   type: 'object',
   properties: {
-    findings: {
-      type: 'array',
-      items: {
-        type: 'object',
-        properties: {
-          severity: { type: 'string', enum: ['high', 'medium', 'low', 'advisory'] },
-          file: { type: 'string' },
-          line: { type: 'integer' },
-          title: { type: 'string' },
-          detail: { type: 'string', description: 'what is wrong, a concrete failure, and the fix' },
-        },
-        required: ['severity', 'file', 'title', 'detail'],
-      },
-    },
+    severity: { type: 'string', enum: ['high', 'medium', 'low', 'advisory'] },
+    file: { type: 'string' },
+    line: { type: 'integer' },
+    title: { type: 'string' },
+    detail: { type: 'string', description: 'what is wrong, a concrete failure, and the fix' },
   },
-  required: ['findings'],
+  required: ['severity', 'file', 'title', 'detail'],
+}
+const REVIEW = {
+  type: 'object',
+  properties: {
+    security: { type: 'array', items: FINDING, description: 'every finding of the security-review skill' },
+    code: { type: 'array', items: FINDING, description: 'every finding of the code-review skill' },
+  },
+  required: ['security', 'code'],
 }
 const WORK = {
   type: 'object',
@@ -190,9 +189,11 @@ async function head() {
   return /^[0-9a-f]{40}$/.test(sha) ? sha : null
 }
 
-// reviews: rounds of both reviews from round `round`, every finding a
-// task with its red test, until a round is clean; returns the reviewed
-// head and the last round, or a stop reason.
+// reviews: rounds of review, each one contributor start running the
+// built-in security-review and code-review skills on the diff, every
+// finding a task with its red test, until a round is clean; returns the
+// head read before the clean round, or a stop reason. A commit the review
+// start made is after that head, so it is reviewed before any push.
 let round = 0
 async function reviews(knownHead) {
   let at = knownHead
@@ -205,19 +206,15 @@ async function reviews(knownHead) {
     // every merge since brought in main's commits alone
     const mainOnly = reviewedHead ? (await run(`git merge-base --is-ancestor ${reviewedHead} HEAD && bad=0; for m in $(git rev-list --merges ${reviewedHead}..HEAD); do git merge-base --is-ancestor "$m^2" origin/main || bad=1; done; test $bad = 0`, 'runner: merges')).ok : false
     const since = mainOnly ? ` Only the branch's own commits since the last clean review are new, \`git log --first-parent --no-merges ${reviewedHead}..HEAD\`, and of a merge of main only its conflict resolution, \`git show --remerge-diff\`; the rest was reviewed clean, so review those.` : ''
-    const scope = `The diff of ${branch} from origin/main, in the worktree ${tree}.${since} Follow .claude/agents/v2-reviewer.md.`
-    const [sec, code] = await Promise.all([
-      agent(`Mode: security. Review ${scope}`, { agentType: 'v2-reviewer', schema: FINDINGS, label: `review: security ${round}` }),
-      agent(`Mode: code. Review ${scope}`, { agentType: 'v2-reviewer', schema: FINDINGS, label: `review: code ${round}` }),
-    ])
-    if (!sec || !code) return { why: `a review returned nothing in round ${round}` }
-    const next = nextReview({ security: sec.findings, code: code.findings, round: cycle })
-    say(`review round ${round}: ${sec.findings.length} security, ${code.findings.length} code finding(s)`)
-    if (next === 'clean') {
-      const h = at || await head()
-      return h ? { head: h, fixed } : { why: 'the head could not be read as a commit id' }
-    }
-    const all = sec.findings.concat(code.findings)
+    at = at || await head()
+    if (!at) return { why: 'the head could not be read as a commit id' }
+    const r = await agent(`Review the diff of ${branch} from origin/main in the worktree ${tree}: run the security-review skill, then the code-review skill, on it, and return every finding each reports, in its own list.${since} Edit nothing and commit nothing in this start. Follow .claude/agents/v2-contributor.md.`,
+      { agentType: 'v2-contributor', schema: REVIEW, label: `contributor: review ${round}` })
+    if (!r || !Array.isArray(r.security) || !Array.isArray(r.code)) return { why: `the review returned nothing in round ${round}` }
+    const next = nextReview({ security: r.security, code: r.code, round: cycle })
+    say(`review round ${round}: ${r.security.length} security, ${r.code.length} code finding(s)`)
+    if (next === 'clean') return { head: at, fixed }
+    const all = r.security.concat(r.code)
     if (next === 'stop-ceiling') return { why: `findings left after ${MAX_REVIEWS} review rounds: ${JSON.stringify(all).slice(0, 2000)}` }
     const why = await loop(`Every finding below goes into the change's tasks.md (openspec/changes/${change}/, or its archive once archived) with the OpenSpec update step, as a task "[review]" with its own red test, then apply them, test first:\n\n${JSON.stringify(all, null, 1)}`,
       'Apply the open tasks in tasks.md, test first.', () => `contributor: findings ${round}`)
