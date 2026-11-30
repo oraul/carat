@@ -392,7 +392,7 @@ let heads = 0, merges = 0, fixedLiar = false, lateSeen = false
 async function agent(prompt, opts) {
   const label = opts.label || opts.agentType
   labels.push(label)
-  if (label === 'contributor: findings 2') lateSeen = true
+  if (scenario === 'latefail' && label === 'contributor: review 2') lateSeen = true
   if (opts.agentType === 'v2-runner') {
     const m = prompt.match(/once:\n\n([\s\S]*?)\n\nReturn/)
     const cmd = m ? m[1] : ''
@@ -410,9 +410,9 @@ async function agent(prompt, opts) {
   if (/^contributor: review /.test(label)) {
     reviewers.push(prompt)
     const f = [{ severity: 'low', file: 'a.sh', title: 'x', detail: 'y' }]
-    if (scenario === 'many' && /^contributor: review [12346]$/.test(label)) return { security: [], code: f }
-    if ((scenario === 'findings' && label === 'contributor: review 1') || ((scenario === 'late' || scenario === 'latefail') && label === 'contributor: review 2')) return { security: [], code: f }
-    return { security: [], code: [] }
+    if (scenario === 'stuckreview') return { status: 'done', rounds: 5, security: [], code: f }
+    if ((scenario === 'findings' && label === 'contributor: review 1') || ((scenario === 'late' || scenario === 'latefail') && label === 'contributor: review 2')) return { status: 'done', rounds: 2, security: [], code: [] }
+    return { status: 'done', rounds: 1, security: [], code: [] }
   }
   if (opts.agentType === 'v2-merger') {
     merger.push(prompt)
@@ -695,7 +695,20 @@ group_review2() {
   expect "review2: the contributor is told to run both skills and edit nothing in a review" 0 '^ok$' sh -c "grep -q -F 'security-review' '$root/.claude/agents/v2-contributor.md' && grep -q -F 'code-review' '$root/.claude/agents/v2-contributor.md' && grep -q -F 'edit nothing' '$root/.claude/agents/v2-contributor.md' && echo ok"
 }
 
-for g in ${*:-sprint-check open tdd outcome pr message preflight loop review runner wiring agents wait docs tdd2 checks2 open2 stages wiring2 guard docs2 guard2 checks3 wiring3 round3 docs3 round4 final round7 round8 review2}; do
+# nofindings SCENARIO ARGS: whether the run started no findings start of
+# its own.
+nofindings() { flow2 "$1" "$2" | node -e 'const j = JSON.parse(require("fs").readFileSync(0)); console.log(j.labels.some((l) => /^contributor: findings/.test(l)) ? "found" : "none")'; }
+
+group_review3() {
+  a='{"change":"c","branch":"chore/c","sprint":"docs/sprints/sprint.20261129T120000Z.md"}'
+  expect "review3: the review start loops itself, at most 5 rounds, adding each finding as a task" 0 'OpenSpec update step.*at most 5 rounds' flow2 happy "$a"
+  expect "review3: the workflow starts no findings start of its own" 0 '^none$' nofindings findings "$a"
+  expect "review3: findings left after the loop stop the run before the archive" 0 '"contributor: review 1","runner: open"[^]]*\].*"stopped":"findings left after 5 review rounds' flow2 stuckreview "$a"
+  expect "review3: a loop that fixed findings reads the new head before the archive" 0 '"runner: head","contributor: review 1","runner: open","runner: head","contributor: archive"' flow2 findings "$a"
+  expect "review3: the contributor runs the review loop before archiving" 0 '^ok$' sh -c "grep -q -F 'Review loop' '$root/.claude/agents/v2-contributor.md' && grep -q -F 'at most 5 rounds' '$root/.claude/agents/v2-contributor.md' && echo ok"
+}
+
+for g in ${*:-sprint-check open tdd outcome pr message preflight loop review runner wiring agents wait docs tdd2 checks2 open2 stages wiring2 guard docs2 guard2 checks3 wiring3 round3 docs3 round4 final round7 round8 review2 review3}; do
   fn="group_$(printf '%s' "$g" | tr '-' '_')"
   before=$total
   if command -v "$fn" > /dev/null 2>&1; then
