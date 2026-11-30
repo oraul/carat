@@ -738,7 +738,11 @@ group_prdoc() {
   expect "prdoc: v2 names docs/pull-requests.md for the body, not CLAUDE.md's sections" 0 '^ok$' sh -c "grep -q -F 'docs/pull-requests.md' '$root/.claude/agents/v2-contributor.md' && grep -q -F 'docs/pull-requests.md' '$root/.claude/workflows/deliver-v2.js' && ! grep -q -F 'sections of CLAUDE.md' '$root/.claude/agents/v2-contributor.md' '$root/.claude/workflows/deliver-v2.js' && echo ok"
 }
 
-for g in ${*:-sprint-check open tdd outcome pr message preflight loop runner wiring agents wait docs tdd2 checks2 open2 stages wiring2 guard docs2 guard2 checks3 wiring3 round3 docs3 round4 final round7 round8 review2 review3 claude conventions prdoc}; do
+group_deferred() {
+  expect "deferred: the deferred list records removing the origin fingerprint pin once v2 is complete" 0 '^ok$' sh -c "f='$root/docs/sprints/deferred.md'; grep -q -x '## Remove the origin fingerprint pin' \"\$f\" && grep -q -F 'once workflow v2 is complete' \"\$f\" && echo ok"
+}
+
+for g in ${*:-sprint-check open tdd outcome pr message preflight loop runner wiring agents wait docs tdd2 checks2 open2 stages wiring2 guard docs2 guard2 checks3 wiring3 round3 docs3 round4 final round7 round8 review2 review3 claude conventions prdoc deferred}; do
   fn="group_$(printf '%s' "$g" | tr '-' '_')"
   before=$total
   if command -v "$fn" > /dev/null 2>&1; then
