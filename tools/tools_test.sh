@@ -73,7 +73,7 @@ fresh() {
 }
 
 gates() {
-  BASE=main STAGES=lint sh "$here/gates.sh" "$@"
+  BASE=main sh "$here/gates.sh" "$@"
 }
 
 # ------------------------------------------------------------ ci_scope.sh
@@ -1335,8 +1335,8 @@ records_case yes docs/backlog/carat/adapters/tab_bar.rb.md
 records_case no docs/backlogs.md
 records_case no docs/backlog/x.txt
 # ci_scope reads it through documentation, in tools/rules.sh.
-expect "rules: the records-only list is named once" 0 "^tools/rules.sh,RECORDS_RE ci_scope gates,\$" \
-  sh -c 'cd "$1" && printf "%s," "$(grep -l -F "docs/(backlog" *.sh | grep -v -x tools_test.sh | sed "s|^|tools/|")"; for f in ci_scope gates; do grep -q -E "RECORDS_RE|documentation \"[$]" "$f.sh" && printf " %s" "$f"; done | sed "s/^/RECORDS_RE/"; echo ,' _ "$here"
+expect "rules: the records-only list is named once" 0 "^tools/rules.sh,RECORDS_RE ci_scope,\$" \
+  sh -c 'cd "$1" && printf "%s," "$(grep -l -F "docs/(backlog" *.sh | grep -v -x tools_test.sh | sed "s|^|tools/|")"; for f in ci_scope; do grep -q -E "RECORDS_RE|documentation \"[$]" "$f.sh" && printf " %s" "$f"; done | sed "s/^/RECORDS_RE/"; echo ,' _ "$here"
 cd "$work" || exit 1
 
 # ---------------------------------------------------------- docs_lint.sh
@@ -1679,71 +1679,10 @@ fresh content3
 echo x >> README.md
 commit "chore: written on $TIER"
 expect "gates: content refuses a model name in a commit message" 1 "commit [0-9a-f]+.*$TIER" gates content
-expect "gates: backup is no longer a gate" 2 "unknown gate backup" gates backup
-
-# findings: append-only (delivery-guards): a heading under docs/findings/ at
-# the base or at an earlier branch commit stays; a branch appending a
-# sprint row (groom's carrier, planner-loop) may drop.
-findings_repo() {
-  fresh "$1"
-  git_q checkout -q main
-  mkdir -p docs/findings
-  printf '### Old entry\n- Location: a\n- Why: b\n- Fix: c\n' > docs/findings/other.md
-  commit "docs: findings on main"
-  git_q checkout -q -B "chore/$1"
-}
-findings_repo findings
-printf '### New entry\n- Location: a\n' >> docs/findings/other.md
-commit "docs: append a finding"
-expect "gates: findings passes an appended entry" 0 "ok   findings: no findings entry removed" gates findings
-echo "text" >> docs/findings/other.md
-commit "docs: edit beside a heading"
-expect "gates: findings allows prose edits under a heading" 0 "ok   findings" gates findings
-printf '### Old entry\n- Location: a\n' > docs/findings/other.md
-commit "docs: drop a finding"
-expect "gates: findings refuses a heading removed since the base" 1 "FAIL findings: an entry of docs/findings/" gates findings
-expect "gates: findings names the removed heading" 1 "### New entry" gates findings
-expect "gates: static runs findings" 1 "FAIL findings" gates static
-findings_repo findings2
-printf '### Late entry\n' >> docs/findings/other.md
-commit "docs: add"
-printf '### Old entry\n### Late entry renamed\n' > docs/findings/other.md
-commit "docs: rename an entry"
-expect "gates: findings refuses a renamed heading" 1 "### Late entry" gates findings
-findings_repo findings3
-git_q rm -q docs/findings/other.md
-commit "docs: drop the file"
-expect "gates: findings refuses a removed findings file" 1 "### Old entry" gates findings
-findings_repo findings4
-printf '### Branch entry\n' > docs/findings/mine.md
-commit "docs: a branch entry"
-git_q checkout -q main
-git_q rm -q docs/findings/other.md
-commit "docs: main grooms an entry"
-git_q checkout -q "chore/findings4"
-git_q merge -q --no-edit main
-expect "gates: findings passes a merged main that groomed an entry" 0 "ok   findings: no findings entry removed" gates findings
-findings_repo findings5
-printf '### Branch entry\n' > docs/findings/mine.md
-commit "docs: a branch entry"
-git_q checkout -q main
-printf '### Other lane entry\n' > docs/findings/lane.md
-commit "docs: another lane merged an entry"
-git_q checkout -q "chore/findings5"
-expect "gates: findings passes a moved main the branch has not merged" 0 "ok   findings: no findings entry removed" gates findings
-findings_repo carrier
-printf '### Other\n' > docs/findings/other.md
-commit "docs: groom"
-expect "gates: findings refuses a removal without a sprint row" 1 "FAIL findings" gates findings
-printf 'sprint\tlast\nsprint-1\tb\n' > docs/sprints.tsv
-commit "docs: the sprint row"
-expect "gates: findings refuses a removal beside a sprint row groom did not write" 1 "FAIL findings" gates findings
-findings_repo rewriter
-git_q checkout -q main && printf 'sprint\tlast\nsprint-1\tb\n' > docs/sprints.tsv && commit "docs: rows" && git_q checkout -q chore/rewriter && git_q merge -q --no-edit main
-printf '### Other\n' > docs/findings/other.md
-printf 'sprint\tlast\nsprint-9\tz\n' > docs/sprints.tsv
-commit "docs: rewrite the rows"
-expect "gates: findings refuses a removal beside a rewritten sprint row" 1 "FAIL findings" gates findings
+# The gates of the retired run state and backlog grooming are gone with it.
+for g in backup findings security stages pushes passed records pre-push merge; do
+  expect "gates: $g is no longer a gate" 2 "unknown gate $g" gates "$g"
+done
 
 fresh cases
 echo "echo changed" >> tools/base.sh
@@ -1781,7 +1720,7 @@ for kind in "key:$KEY_LINE" "aws:aws_id = $AWS_KEY" "github:GH=gh""p_abcdefghijk
   commit "chore: add a line"
   expect "gates: content refuses a secret: ${kind%%:*}" 1 "FAIL content: README[.]md:[0-9]+: secret: \[not shown\]" gates content
 done
-expect "gates: content does not print the secret" 0 "^0$" sh -c 'BASE=main STAGES=lint sh "$1/gates.sh" content | grep -c -F "$2"; true' _ "$here" "abcdefgh12345678"
+expect "gates: content does not print the secret" 0 "^0$" sh -c 'BASE=main sh "$1/gates.sh" content | grep -c -F "$2"; true' _ "$here" "abcdefgh12345678"
 fresh secret2
 printf '%s\n' 'token = ENV.fetch("CARAT_TOKEN")' 'password = read_password(prompt)' 'export SECRET=$secret_value' >> README.md
 commit "chore: read a token"
@@ -2065,7 +2004,6 @@ expect "guard: a planted hook refuses every call" 2 "every call while the hooks 
 rm .git/hooks/post-checkout
 git_q config core.fsmonitor "touch planted"
 expect "gates: origin refuses a key that runs a command" 1 "FAIL origin: the repository configuration sets core.fsmonitor" gates origin
-expect "gates: pre-push runs the origin gate" 1 "FAIL origin: the repository configuration sets core.fsmonitor" gates pre-push
 git_q config --unset core.fsmonitor
 # Any core.hooksPath is refused, the absolute path of a tracked .githooks
 # included, so git runs no hook that a checkout of a branch can write.
