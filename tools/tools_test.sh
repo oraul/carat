@@ -4996,9 +4996,9 @@ printf '4\n5\t6\t7\n' >> docs/metrics-feature.tsv
 expect "docs_lint: refuses a history row whose field count differs from its header's and names it" 1 "docs/metrics-feature[.]tsv:5: 1 fields, the header 2" doclint
 expect "docs_lint: names a history row longer than its header" 1 "docs/metrics-feature[.]tsv:6: 3 fields, the header 2" doclint
 docs budget
-# Short lines: one line of 30 KB takes the content checks seconds.
-head -c 30721 /dev/zero | tr '\0' x | fold -w 64 >> CLAUDE.md
-expect "docs_lint: refuses CLAUDE.md over its budget" 1 "FAIL budgets: CLAUDE.md is [0-9]+ bytes, over its budget of 30720" doclint
+# Short lines: one long line takes the content checks seconds.
+head -c 4097 /dev/zero | tr '\0' x | fold -w 64 >> CLAUDE.md
+expect "docs_lint: refuses CLAUDE.md over its budget" 1 "FAIL budgets: CLAUDE.md is [0-9]+ bytes, over its budget of 4096" doclint
 docs agent
 head -c 8193 /dev/zero | tr '\0' x >> .claude/agents/x.md
 expect "docs_lint: refuses an agent file over its budget" 1 "FAIL budgets: .claude/agents/x.md" doclint
@@ -6630,8 +6630,6 @@ expect "workflow: the delivery stops on a plan that splits against the user's de
   sh -c 'echo "$(grep -c -F "const against = splitAgainstUser(brief, p)" "$1") $(grep -c -x -F "    else if (against) stopped = against" "$1")"' _ "$wf"
 expect "agents: the planner's first rule is the user's decision, stated before the rubric step and the size check" 0 '^1 1 1$' \
   sh -c 'f=$1; r=$(grep -n "^First rule: the user.s decision" "$f" | cut -d: -f1); d=$(grep -n "^2[.] Then decide by the rubric" "$f" | cut -d: -f1); z=$(grep -n "^3[.] Size check: where the user decided nothing" "$f" | cut -d: -f1); echo "$([ -n "$r" ] && [ "$r" -lt "$d" ] && echo 1) $([ "$d" -lt "$z" ] && echo 1) $(grep "^First rule:" "$f" | grep -c "overrode your rule, with its number")"' _ "$agents/planner.md"
-expect "claude: the planner bullet names the user's decision first, never split or reordered against" 0 '^1$' \
-  grep -c "^- .planner.: follows a brief.s USER DECISIONS after security-first and T0, never splitting or reordering against them, then orders the lane queues" "$here/../CLAUDE.md"
 # The user's decision applies after the security-first step and T0: every copy
 # of the rule says so, so a decided order never puts a blocking security fix
 # behind other items.
@@ -7077,10 +7075,6 @@ expect "planner: a change editing the merge gate's rules lands that edit first" 
   grep -c -F "A change editing the merge gate's own rules (\`tools/rules.sh\` RECORDS_RE and the other patterns main's \`tools/gates.sh merge\` reads) lands that edit first as its own small change" "$agents/planner.md"
 expect "planner: the size check splits a brief of three or more parts or areas, sizes up after two overruns, and splits what a round-limit stop left" 0 "^1 1 1$" \
   sh -c 's=$(grep "^3[.] Size check:" "$1"); echo "$(printf "%s\n" "$s" | grep -c -F "A brief of three or more independently testable parts or map areas, or large outside the roadmap, is split into balanced changes") $(printf "%s\n" "$s" | grep -c -F "one size up when the last two went over budget") $(printf "%s\n" "$s" | grep -c -F "on a stop at the round limit, \`notes\` proposes the split of what is left")"' _ "$agents/planner.md"
-expect "claude: the Agents section names the lanes rule" 0 "^2$" \
-  sh -c 'sed -n "/^## Agents/,/^## Stack/p" "$1" | grep -o -e "^- Lanes: each delivery runs in its own worktree .tmp/[.]lane-<change>." -e "may start one feature-lane and one backlog-lane delivery at once, never two of one lane" | wc -l | tr -d " "' _ "$here/../CLAUDE.md"
-expect "claude: the Agents section names the self-check, the review fix, the gate-rules rule, and the merged-name refusal" 0 "^4$" \
-  sh -c 'sed -n "/^## Agents/,/^## Stack/p" "$1" | grep -o -e "It self-checks tests, docs, and the brief" -e "may fix a new blocking review once (.push --review-fix.)" -e "an edit of the merge gate.s rules (.tools/rules.sh.) goes first" -e ".init. refuses a merged name" | wc -l | tr -d " "' _ "$here/../CLAUDE.md"
 expect "workflow: the green line fetches and adds the copy with no global configuration or hook" 0 "^2$" sh -c 'grep -c -F -e "const PINNED_GIT = '\''GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_NOSYSTEM=1 git --no-replace-objects -c core.hooksPath=/dev/null'\''" -e "&& \${PINNED_GIT} fetch -q --refmap= origin +refs/heads/main:refs/remotes/origin/main && \${PINNED_GIT} for-each-ref --sort=-refname refs/replace refs/remotes/origin/main | cut -f2" "$1"' _ "$wf"
 # A local bare origin planted after the push, by branch code the checks
 # ran: the green line's origin check, the script's, fails before the

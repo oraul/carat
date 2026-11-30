@@ -477,7 +477,6 @@ has() { test -f "$1" && grep -q -F -e "$2" "$1" && echo ok; }
 group_docs2() {
   doc="$root/docs/workflow-v2.md"
   design=$(designmd "$root")
-  expect "docs2: CLAUDE.md keeps the planner never splitting or reordering against the user's decisions" 0 '^ok$' has "$root/CLAUDE.md" "follows a brief's USER DECISIONS after security-first and T0, never splitting or reordering against them, then"
   expect "docs2: the design gives the workflow's args" 0 '^ok$' has "$design" '{ change, branch, sprint }'
   expect "docs2: the design claims no rerun the workflow does not make" 1 '^$' grep -F 'one rerun of that check' "$design"
   expect "docs2: the contributor may stop on a finding that weakens a gate" 0 '^ok$' has "$root/.claude/agents/v2-contributor.md" 'weakens a gate'

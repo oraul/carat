@@ -55,7 +55,7 @@ ok() {
 # "PATTERN BYTES" lines: every file the pattern matches is at most BYTES.
 # Raising a budget is a reviewed line of this file. The contributor's
 # leaves room under the agents' for a new mode.
-BUDGETS="CLAUDE.md 30720
+BUDGETS="CLAUDE.md 4096
 .claude/agents/*.md 8192
 .claude/agents/contributor.md 6999
 docs/architecture.md 88064"
