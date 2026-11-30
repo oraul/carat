@@ -6,7 +6,7 @@
 - [x] 1.2 [review] the Makefile's docs-lint help gives CLAUDE.md's 4 KiB budget (test: sh tools/v2_test.sh makehelp)
 - [x] 1.3 [review] CLAUDE.md keeps the tier-alias model rule, the commit types and the breaking-change mark, and the branch-name limits; the README and docs/workflow-v2.md name v2 as the workflow (test: sh tools/v2_test.sh claude2)
 - [x] 1.4 [review] CLAUDE.md keeps the rules on asking before a pull request and on the fast stages before a push, and the proposal names the README among the changed files (test: sh tools/v2_test.sh claude3)
-- [ ] 1.5 [review] every push of deliver-v2, the one after a CI fix or a merge of main included, runs preflight push, as CLAUDE.md says (test: sh tools/v2_test.sh claude4)
+- [x] 1.5 [review] every push of deliver-v2, the one after a CI fix or a merge of main included, runs preflight push, as CLAUDE.md says (test: sh tools/v2_test.sh claude4)
 
 ## 2. The moved text
 
