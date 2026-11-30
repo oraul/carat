@@ -16,5 +16,5 @@ CLAUDE.md grew to 30,718 bytes against a 30,720-byte budget, most of it the mach
 
 ## Impact
 
-- README.md: unchanged, it describes carat and the pipeline, not CLAUDE.md's sections.
+- README.md: the CLAUDE.md budget, and v2 named as the delivery workflow with its review loop.
 - docs/architecture.md: unchanged, no behavior or layer changes.

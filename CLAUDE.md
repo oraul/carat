@@ -19,6 +19,7 @@ These are checked twice: before the pull request opens (deliver-v2 runs tools/ga
 
 - Branch: type/kebab-case, type one of feature, bugfix, hotfix, release, chore; 2 to 5 words; never a session id, username, email, model name, or URL; an assigned name used exactly.
 - Commit: Conventional Commits, `type(scope): subject`, type one of feat, fix, chore, docs, refactor, test, perf, style, build, ci, revert; imperative, lowercase, at most 72 characters, no trailing period; a body says why; a breaking change is marked with `!` after the type or scope and explained in the body, never with a footer.
+- No pull request unless asked (deliver-v2 counts); `make stages` passes before every push.
 - Pull request: squash-merged; the title is a conventional commit subject; the body follows docs/pull-requests.md, its four sections one line per paragraph or bullet.
 
 ## Workflow
