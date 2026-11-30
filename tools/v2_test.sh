@@ -684,7 +684,12 @@ group_round7() {
   expect "round7: the merger cannot merge in another repository" 2 'repository' mergeowner "$p" x
 }
 
-for g in ${*:-sprint-check open tdd outcome pr message preflight loop review runner wiring agents wait docs tdd2 checks2 open2 stages wiring2 guard docs2 guard2 checks3 wiring3 round3 docs3 round4 final round7}; do
+group_round8() {
+  a='{"change":"c","branch":"chore/c","sprint":"docs/sprints/sprint.20261129T120000Z.md"}'
+  expect "round8: the re-review is narrowed only while the reviewed head is an ancestor of HEAD" 0 'git merge-base --is-ancestor a{39}[0-9]+ HEAD && bad=0; for m in' flow2 conflict "$a"
+}
+
+for g in ${*:-sprint-check open tdd outcome pr message preflight loop review runner wiring agents wait docs tdd2 checks2 open2 stages wiring2 guard docs2 guard2 checks3 wiring3 round3 docs3 round4 final round7 round8}; do
   fn="group_$(printf '%s' "$g" | tr '-' '_')"
   before=$total
   if command -v "$fn" > /dev/null 2>&1; then
