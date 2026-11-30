@@ -8,5 +8,5 @@
 
 ## 2. Review round 1
 
-- [ ] 2.1 [review] every push of deliver-v2 runs the origin gate, and the docs gate counts tools/v2.sh and tools/v2_guard.sh as process files (test: sh tools/v2_test.sh origin2)
+- [x] 2.1 [review] every push of deliver-v2 runs the origin gate, and the docs gate counts tools/v2.sh and tools/v2_guard.sh as process files (test: sh tools/v2_test.sh origin2)
 - [ ] 2.2 [review] the code map and conventions name no removed open_pr step and v2.sh pr for pr.md, the docs lint checks both lanes when both queues change, and the deferred list records the guard's stale v1 forms (test: sh tools/v2_test.sh v1docs2)

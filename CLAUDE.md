@@ -4,7 +4,7 @@ carat: a terminal IDE in Ruby 4, built only with Spinel, with Neovim's modal edi
 
 ## Hard rules
 
-These are checked twice: before the pull request opens (deliver-v2 runs tools/gates.sh static, tools/v2.sh pr, and tools/v2.sh preflight push before its push) and before the merge (CI's text check, with main's scanner, and the v2 merger's guard on the squash message).
+These are checked twice: before the pull request opens (deliver-v2 runs tools/gates.sh origin and static, tools/v2.sh pr, and tools/v2.sh preflight push before its push) and before the merge (CI's text check, with main's scanner, and the v2 merger's guard on the squash message).
 
 - Every change goes through workflow v2 (docs/workflow-v2.md) and OpenSpec, test first.
 - No URL anywhere, except the Spinel clone address in the Makefile.

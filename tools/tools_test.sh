@@ -1960,6 +1960,11 @@ mkdir -p openspec/changes/c
 printf '# Proposal\n\n- CLAUDE.md: unchanged, a comment only\n' > openspec/changes/c/proposal.md
 commit "docs: say why"
 expect "gates: docs passes a process file change whose proposal says why CLAUDE.md stays" 0 "ok   docs" gates docs
+fresh docguard
+mkdir -p tools
+echo g > tools/v2_guard.sh
+commit "chore: guard"
+expect "gates: docs refuses a change to the v2 guard without a process doc" 1 "a process file changed" gates docs
 
 fresh scenarios
 spec_file openspec/changes/c/specs/a
