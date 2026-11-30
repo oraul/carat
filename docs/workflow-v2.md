@@ -1,6 +1,6 @@
 # Workflow v2
 
-Workflow v2 (`.claude/workflows/deliver-v2.js`) is the delivery workflow; the v1 delivery stays until it is removed. Agents do judgment work: planning, code, and reviews. Every mechanical step is a command of `tools/v2.sh` or git, run by the `v2-runner` agent, which returns only the exit code and the output; every command prints its own exit code last (`v2-exit=N`) and the workflow decides from that line, a missing one failing.
+Workflow v2 (`.claude/workflows/deliver-v2.js`) is the delivery workflow. Agents do judgment work: planning, code, and reviews. Every mechanical step is a command of `tools/v2.sh` or git, run by the `v2-runner` agent, which returns only the exit code and the output; every command prints its own exit code last (`v2-exit=N`) and the workflow decides from that line, a missing one failing.
 
 ## Sprints
 
@@ -47,6 +47,6 @@ Each line of `tasks.md` is `- [ ] ID TITLE [sprint N] (test: COMMAND)`; a task a
 - `v2-runner`: runs one command and returns its exit code and output.
 - `v2-merger`: waits for CI and merges the head it checked.
 
-Each agent's hook runs a guard fetched from origin's main: the contributor and planner run v1's `tools/agent_guard.sh` contributor profile, which also checks the file tools; the runner and the merger run `tools/v2_guard.sh`, where the runner reaches no network, pushes only HEAD to its branch, and changes no git configuration, and the merger waits, prints the squash message, and squash-merges only the head it checked with exactly the title and message of the pr.md in that commit.
+Each agent's hook runs a guard fetched from origin's main: the contributor and planner run the contributor profile of `tools/agent_guard.sh`, which also checks the file tools; the runner and the merger run `tools/v2_guard.sh`, where the runner reaches no network, pushes only HEAD to its branch, and changes no git configuration, and the merger waits, prints the squash message, and squash-merges only the head it checked with exactly the title and message of the pr.md in that commit.
 
 The full codebase review runs only when the user asks for it.

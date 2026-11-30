@@ -248,7 +248,7 @@ group_agents() {
     expect "agents: $a holds no URL" 0 '^ok$' sh -c "test -f '$f' && ! grep -q '://' '$f' && echo ok"
   done
   expect "agents: the runner can only run commands" 0 '^Bash$' front "$root/.claude/agents/v2-runner.md" tools
-  expect "agents: the contributor runs on the v1 contributor's tier at high effort" 0 '^same high$' sh -c "test -n \"$(front "$root/.claude/agents/v2-contributor.md" model)\" && test \"$(front "$root/.claude/agents/v2-contributor.md" model)\" = \"$(front "$root/.claude/agents/contributor.md" model)\" && echo \"same $(front "$root/.claude/agents/v2-contributor.md" effort)\""
+  expect "agents: the contributor runs on a short tier alias at high effort" 0 '^tier high$' sh -c ". '$here/rules.sh'; grep -q -x -E \"\$MODEL_LINE_RE\" '$root/.claude/agents/v2-contributor.md' && ! grep -q -x 'model: inherit' '$root/.claude/agents/v2-contributor.md' && echo \"tier $(front "$root/.claude/agents/v2-contributor.md" effort)\""
   expect "agents: the merger holds the GitHub merge tool" 0 'mcp__github__merge_pull_request' front "$root/.claude/agents/v2-merger.md" tools
 }
 
@@ -459,7 +459,7 @@ group_guard() {
   for p in v2-runner:runner v2-merger:merger; do
     a=${p%%:*}
     expect "guard: $a's hook runs main's v2 guard with the ${p#*:} profile" 0 "v2_guard ${p#*:} [|][|] exit 2\$" hookline "$a"
-    expect "guard: $a's hook fetches main as the v1 agents' hook does" 0 '^same$' sh -c "a=\$(printf '%s' \"\$1\" | sed 's/show FETCH_HEAD:tools.*//'); b=\$(printf '%s' \"\$2\" | sed 's/show FETCH_HEAD:tools.*//'); test -n \"\$a\" && test \"\$a\" = \"\$b\" && echo same" _ "$(hookline "$a")" "$(hookline checker)"
+    expect "guard: $a's hook fetches main as the contributor's hook does" 0 '^same$' sh -c "a=\$(printf '%s' \"\$1\" | sed 's/show FETCH_HEAD:tools.*//'); b=\$(printf '%s' \"\$2\" | sed 's/show FETCH_HEAD:tools.*//'); test -n \"\$a\" && test \"\$a\" = \"\$b\" && echo same" _ "$(hookline "$a")" "$(hookline v2-contributor)"
   done
 }
 
@@ -512,7 +512,7 @@ group_guard2() {
   expect "guard2: v2_guard.sh has no reviewer profile, v1's read guard has" 2 'no such profile' guard reviewer 'ls'
   expect "guard2: v2_guard.sh has no contributor profile, v1's guard has" 2 'no such profile' guard contributor 'ls'
   for a in v2-contributor v2-planner; do
-    expect "guard2: $a's hook is the v1 contributor's" 0 '^same$' sh -c 'test -n "$1" && test "$1" = "$2" && test "$3" = "$4" && echo same' _ "$(hookline "$a")" "$(hookline contributor)" "$(matcher "$a" 1)" "$(matcher contributor 1)"
+    expect "guard2: $a's hook runs main's tools/agent_guard.sh contributor profile on every edit and MCP tool" 0 '^same$' sh -c 'case "$1" in *"agent_guard contributor || exit 2") ;; *) exit 1 ;; esac; test "$1" = "$2" && test "$3" = "$4" && echo same' _ "$(hookline "$a")" "$(hookline v2-contributor)" "$(matcher "$a" 1)" 'Bash|Edit|Write|NotebookEdit|mcp__.*'
   done
   expect "guard2: the merger's merge call goes through v2_guard.sh" 0 '^mcp__github__merge_pull_request$' matcher v2-merger 2
   p="$work/merge-project"
@@ -758,7 +758,6 @@ group_moved2() {
 }
 
 group_refs() {
-  expect "refs: the v1 quality reviewer reads the conventions in docs/conventions.md" 0 '^ok$' sh -c "f='$root/.claude/agents/quality-reviewer.md'; ! grep -q -F 'sections of \`CLAUDE.md\` (Coding conventions)' \"\$f\" && grep -q -F 'docs/conventions.md' \"\$f\" && echo ok"
   expect "refs: no doc cites a CLAUDE.md section that is gone" 0 '^0$' sh -c "cat '$root/docs/goals.md' '$root/docs/architecture.md' '$root/docs/spinel-notes.md' '$root/tools/rules.sh' | grep -c -E 'CLAUDE.md., Main session|CLAUDE.md., Agents, Sprints|concern conventions of .CLAUDE.md.|.CLAUDE.md. and .docs/architecture.md. state the rules|CLAUDE.md [(]its Agents rules[)]'; true"
 }
 
