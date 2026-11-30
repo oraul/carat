@@ -920,7 +920,13 @@ group_v1docs2() {
   expect "v1docs2: the deferred list records the guard's stale v1 forms" 0 '^ok$' has "$root/docs/sprints/deferred.md" "agent_guard.sh's v1 forms"
 }
 
-for g in ${*:-sprint-check open tdd outcome pr message preflight loop runner wiring agents wait docs tdd2 checks2 open2 stages wiring2 guard docs2 guard2 checks3 wiring3 round3 docs3 round4 final round7 round8 review2 review3 claude conventions prdoc deferred makehelp claude2 moved2 refs claude3 refs2 gates2 claude4 scope2 gates3 moved3 v1-process v1-tools v1-gates v1-records v1-docs origin2 v1docs2}; do
+group_origin3() {
+  a='{"change":"c","branch":"chore/c","sprint":"docs/sprints/sprint.20261129T120000Z.md"}'
+  expect "origin3: the push fetches main before the origin gate" 0 'git fetch -q origin main && sh \.\./\.\./\.git/v2/c/tools/gates\.sh origin' flow2 happy "$a"
+  expect "origin3: the docs gate counts open_pr.sh and scan_text.sh as process files" 0 '^ok$' sh -c "grep -q -F 'tools/(gates|agent_guard|v2|v2_guard|open_pr|scan_text)' '$here/gates.sh' && echo ok"
+}
+
+for g in ${*:-sprint-check open tdd outcome pr message preflight loop runner wiring agents wait docs tdd2 checks2 open2 stages wiring2 guard docs2 guard2 checks3 wiring3 round3 docs3 round4 final round7 round8 review2 review3 claude conventions prdoc deferred makehelp claude2 moved2 refs claude3 refs2 gates2 claude4 scope2 gates3 moved3 v1-process v1-tools v1-gates v1-records v1-docs origin2 v1docs2 origin3}; do
   fn="group_$(printf '%s' "$g" | tr '-' '_')"
   before=$total
   if command -v "$fn" > /dev/null 2>&1; then

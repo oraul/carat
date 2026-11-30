@@ -10,3 +10,9 @@
 
 - [x] 2.1 [review] every push of deliver-v2 runs the origin gate, and the docs gate counts tools/v2.sh and tools/v2_guard.sh as process files (test: sh tools/v2_test.sh origin2)
 - [x] 2.2 [review] the code map and conventions name no removed open_pr step and v2.sh pr for pr.md, the docs lint checks both lanes when both queues change, and the deferred list records the guard's stale v1 forms (test: sh tools/v2_test.sh v1docs2)
+
+## 3. Review round 2
+
+- [ ] 3.1 [review] the push fetches main before the origin gate, and the docs gate counts open_pr.sh and scan_text.sh as process files (test: sh tools/v2_test.sh origin3)
+- [ ] 3.2 [review] the docs lint checks both lanes only for a branch that adds a sprint file, so a lane's check never fails on the other lane's queue (test: sh tools/v2_test.sh lanes2)
+- [ ] 3.3 [review] the open findings and backlog entries the removal deleted that name a kept file are filed under that file's backlog, and the deferred entry, the code map, and a code comment name nothing removed (test: sh tools/v2_test.sh refile)
