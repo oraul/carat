@@ -767,8 +767,12 @@ group_moved2() {
   expect "moved2: the v2 tests read no old commit" 0 '^0$' sh -c "grep -c -F 'a6856''e6' '$root/tools/v2_test.sh'"
 }
 
+group_refs() {
+  expect "refs: the v1 quality reviewer reads the conventions in docs/conventions.md" 0 '^ok$' sh -c "f='$root/.claude/agents/quality-reviewer.md'; ! grep -q -F 'sections of \`CLAUDE.md\` (Coding conventions)' \"\$f\" && grep -q -F 'docs/conventions.md' \"\$f\" && echo ok"
+  expect "refs: no doc cites a CLAUDE.md section that is gone" 0 '^0$' sh -c "cat '$root/docs/goals.md' '$root/docs/architecture.md' '$root/docs/spinel-notes.md' '$root/tools/rules.sh' | grep -c -E 'CLAUDE.md., Main session|CLAUDE.md., Agents, Sprints|concern conventions of .CLAUDE.md.|.CLAUDE.md. and .docs/architecture.md. state the rules|CLAUDE.md [(]its Agents rules[)]'"
+}
 
-for g in ${*:-sprint-check open tdd outcome pr message preflight loop runner wiring agents wait docs tdd2 checks2 open2 stages wiring2 guard docs2 guard2 checks3 wiring3 round3 docs3 round4 final round7 round8 review2 review3 claude conventions prdoc deferred makehelp claude2 moved2}; do
+for g in ${*:-sprint-check open tdd outcome pr message preflight loop runner wiring agents wait docs tdd2 checks2 open2 stages wiring2 guard docs2 guard2 checks3 wiring3 round3 docs3 round4 final round7 round8 review2 review3 claude conventions prdoc deferred makehelp claude2 moved2 refs}; do
   fn="group_$(printf '%s' "$g" | tr '-' '_')"
   before=$total
   if command -v "$fn" > /dev/null 2>&1; then
