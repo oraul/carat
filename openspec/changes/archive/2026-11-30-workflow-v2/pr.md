@@ -20,11 +20,11 @@ Adds workflow v2, a simpler delivery pipeline that runs beside v1 until the user
 
 ## Testing
 
-- Run sh tools/v2_test.sh, 228 of 228 pass, and after the reviewer change docs-lint, tools-test, and gates again, all pass
+- Run sh tools/v2_test.sh, 228 of 228 pass, and after the reviewer change docs-lint, tools-test with 2515 of 2515 cases, and gates again, all pass
 - Run sh tools/v2.sh tdd for every task from 5.1 on, each confirmed with its red commit failing and its fix passing
 - Run the security review of the committed diff over eight rounds, every finding fixed with its own red test, the last round with one medium finding at confidence 7, fixed in task 6.10, and none blocking
 - Run the code review of the diff over eight rounds, every finding fixed with its own red test, the last round with no findings
-- Run make build and every fast stage before the reviewer change (docs-lint, dev-build, test-build, test-run, diagnose, bench-budget, metrics, tools-test with 2515 of 2515 cases, gates), all pass
+- Run make build and every fast stage before the reviewer change (docs-lint, dev-build, test-build, test-run, diagnose, bench-budget, metrics, tools-test with 2521 of 2521 cases, gates), all pass
 
 ---
 
