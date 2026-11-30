@@ -9,7 +9,7 @@ These are checked twice: before the pull request opens (deliver-v2 runs tools/ga
 - Every change goes through workflow v2 (docs/workflow-v2.md) and OpenSpec, test first.
 - No URL anywhere, except the Spinel clone address in the Makefile.
 - No email address, except the trailer below.
-- No model name, except the `model:` line of an agent's frontmatter.
+- No model name, except a short tier alias on the `model:` line of an agent under .claude/agents/, never a full model identifier.
 - No secrets, tokens, or .env files.
 - Ruby 4 through Spinel only, never CRuby; tests only through make.
 - Never push to main; never rewrite shared history.
@@ -17,8 +17,8 @@ These are checked twice: before the pull request opens (deliver-v2 runs tools/ga
 
 ## Git
 
-- Branch: type/kebab-case, type one of feature, bugfix, hotfix, release, chore.
-- Commit: Conventional Commits, `type(scope): subject`, imperative, lowercase, at most 72 characters, no trailing period; a body says why.
+- Branch: type/kebab-case, type one of feature, bugfix, hotfix, release, chore; 2 to 5 words; never a session id, username, email, model name, or URL; an assigned name used exactly.
+- Commit: Conventional Commits, `type(scope): subject`, type one of feat, fix, chore, docs, refactor, test, perf, style, build, ci, revert; imperative, lowercase, at most 72 characters, no trailing period; a body says why; a breaking change is marked with `!` after the type or scope and explained in the body, never with a footer.
 - Pull request: squash-merged; the title is a conventional commit subject; the body follows docs/pull-requests.md, its four sections one line per paragraph or bullet.
 
 ## Workflow
