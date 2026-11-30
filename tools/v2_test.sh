@@ -848,7 +848,21 @@ group_v1_tools() {
   expect "v1-tools: open_pr.sh reads no run state" 0 '^0$' sh -c "grep -c -E 'run_state|build/pipeline/[$]change[.]json' '$here/open_pr.sh'; true"
 }
 
-for g in ${*:-sprint-check open tdd outcome pr message preflight loop runner wiring agents wait docs tdd2 checks2 open2 stages wiring2 guard docs2 guard2 checks3 wiring3 round3 docs3 round4 final round7 round8 review2 review3 claude conventions prdoc deferred makehelp claude2 moved2 refs claude3 refs2 gates2 claude4 scope2 gates3 moved3 v1-process v1-tools}; do
+# gatenames GATE: the gates tools/gates.sh GATE runs in this repository
+# against its own HEAD, in order.
+gatenames() { (cd "$root" && BASE=HEAD sh "$here/gates.sh" "$1" 2>&1) | sed -n 's/^\(ok\|FAIL\) *\([a-z-]*\).*/\2/p' | tr '\n' ' ' | sed 's/ $//'; }
+
+group_v1_gates() {
+  for g in security stages pushes passed records findings pre-push merge; do
+    expect "v1-gates: tools/gates.sh has no $g gate" 2 'unknown gate' sh -c "cd '$root' && BASE=HEAD sh '$here/gates.sh' $g"
+  done
+  expect "v1-gates: static runs the seven gates v2 needs, findings not among them" 0 '^trailer content snapshots docs scenarios cases attribution$' gatenames static
+  expect "v1-gates: tools/gates.sh reads no run state, sprint row, groom proof, or findings file" 0 '^0$' sh -c "grep -c -E 'run_state|sprints[.]tsv|groom|docs/findings|RECORDS' '$here/gates.sh'; true"
+  expect "v1-gates: the tools tests test no removed gate" 0 '^0$' sh -c "grep -c -E '\"gates: (security|stages|pushes|passed|records|findings|pre-push|merge) |gates (security|stages|pushes|passed|records|findings|pre-push|merge)( |\$)|static runs findings' '$here/tools_test.sh'; true"
+  expect "v1-gates: make gates names the gates static runs" 0 '^1$' sh -c "grep -c -F '(trailer, content, snapshots, docs, scenarios, cases, attribution)' '$root/Makefile'; true"
+}
+
+for g in ${*:-sprint-check open tdd outcome pr message preflight loop runner wiring agents wait docs tdd2 checks2 open2 stages wiring2 guard docs2 guard2 checks3 wiring3 round3 docs3 round4 final round7 round8 review2 review3 claude conventions prdoc deferred makehelp claude2 moved2 refs claude3 refs2 gates2 claude4 scope2 gates3 moved3 v1-process v1-tools v1-gates}; do
   fn="group_$(printf '%s' "$g" | tr '-' '_')"
   before=$total
   if command -v "$fn" > /dev/null 2>&1; then
