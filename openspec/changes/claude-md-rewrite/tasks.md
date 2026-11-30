@@ -14,7 +14,7 @@
 - [x] 2.3 [review] the moved docs are whole and stand alone: the pull request example with its closing fence, the OpenSpec rules in docs/conventions.md, no reference to context left behind, and tests that read no old commit (test: sh tools/v2_test.sh moved2)
 - [x] 2.4 [review] the files that cited CLAUDE.md's moved sections point at docs/conventions.md, and no doc cites a CLAUDE.md section that is gone (test: sh tools/v2_test.sh refs)
 - [x] 2.5 [review] the code map cites no moved CLAUDE.md section, the moved sync rule names its files, docs/conventions.md holds no fifth copy of the OpenSpec pin, and its command list claims no completeness (test: sh tools/v2_test.sh refs2)
-- [ ] 2.6 [review] the docs gate takes docs/conventions.md for a make target change and docs/workflow-v2.md for a process change, besides CLAUDE.md (test: sh tools/v2_test.sh gates2)
+- [x] 2.6 [review] the docs gate takes docs/conventions.md for a make target change and docs/workflow-v2.md for a process change, besides CLAUDE.md (test: sh tools/v2_test.sh gates2)
 
 ## 3. Records
 

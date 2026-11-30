@@ -787,9 +787,9 @@ gates2_repo() {
 gates2() { gates2_repo "$work/g2" "$1" > /dev/null 2>&1; (cd "$work/g2" && BASE=base sh "$here/gates.sh" docs 2>&1); }
 
 group_gates2() {
-  expect "gates2: the docs gate passes a target and an agent with docs/conventions.md changed" 0 'ok   map' gates2 docs/conventions.md
-  expect "gates2: the docs gate passes a target and an agent with docs/workflow-v2.md changed" 0 'ok   map' gates2 docs/workflow-v2.md
-  expect "gates2: the docs gate still passes with CLAUDE.md changed" 0 'ok   map' gates2 CLAUDE.md
+  expect "gates2: the docs gate passes a target and an agent with docs/conventions.md changed" 0 'ok   docs' gates2 docs/conventions.md
+  expect "gates2: the docs gate passes a target and an agent with docs/workflow-v2.md changed" 0 'ok   docs' gates2 docs/workflow-v2.md
+  expect "gates2: the docs gate still passes with CLAUDE.md changed" 0 'ok   docs' gates2 CLAUDE.md
   expect "gates2: the docs gate refuses a target and an agent with none of them changed" 1 'did not change' gates2 docs/codebase-map.md
 }
 

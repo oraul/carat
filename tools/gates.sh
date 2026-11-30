@@ -15,11 +15,13 @@
 #              runner's output (build/test/run_all, from make test-build)
 #   docs       files added, moved, or removed under the source roots need the
 #              code map; make targets or agent, command, or workflow files
-#              added or removed need CLAUDE.md; the default configuration, the
+#              added or removed need CLAUDE.md, docs/conventions.md (the
+#              command list), or docs/workflow-v2.md; the default configuration, the
 #              compatibility table, make targets, or process files need README.md;
 #              a spec change needs README.md and docs/architecture.md, and a
 #              change to agents, workflows, commands, the Makefile, or the
-#              gates, run state, or guard script needs CLAUDE.md, unless a
+#              gates, run state, or guard script needs one of the same three,
+#              unless a
 #              proposal in the diff holds "- DOC: unchanged, REASON"
 #   scenarios  every ADDED or MODIFIED scenario of a delta spec in the diff is
 #              named, in any case, by a file under test/ or tools/tools_test.sh
@@ -313,8 +315,8 @@ gate_docs() {
     target_change=1
   fi
   process=$(printf '%s\n' "$moved" | grep -E '^\.claude/(agents/|commands/[^/]*$|workflows/)')
-  if { [ $target_change -eq 1 ] || [ -n "$process" ]; } && ! has CLAUDE.md; then
-    bad "make targets or agent, command, or workflow files were added or removed, but CLAUDE.md did not change"
+  if { [ $target_change -eq 1 ] || [ -n "$process" ]; } && ! has CLAUDE.md && ! has docs/conventions.md && ! has docs/workflow-v2.md; then
+    bad "make targets or agent, command, or workflow files were added or removed, but CLAUDE.md, docs/conventions.md, and docs/workflow-v2.md did not change"
   fi
   visible=$(printf '%s\n' "$names" |
     grep -E '^(config/default\.caratrc|docs/compatibility\.md|\.claude/agents/.*|\.claude/commands/[^/]*|\.claude/workflows/.*)$')
@@ -340,8 +342,8 @@ gate_docs() {
   fi
   process_change=$(printf '%s\n' "$names" |
     grep -E '^(\.claude/(agents/|workflows/|commands/[^/]*$)|Makefile$|tools/(gates|run_state|agent_guard)\.sh$)')
-  if [ -n "$process_change" ] && ! has CLAUDE.md && ! stays CLAUDE.md; then
-    bad "a process file changed, but CLAUDE.md did not; update it or say why in the proposal: - CLAUDE.md: unchanged, REASON"
+  if [ -n "$process_change" ] && ! has CLAUDE.md && ! has docs/conventions.md && ! has docs/workflow-v2.md && ! stays CLAUDE.md; then
+    bad "a process file changed, but CLAUDE.md did not, nor docs/conventions.md or docs/workflow-v2.md; update one or say why in the proposal: - CLAUDE.md: unchanged, REASON"
   fi
   [ $failed -ne $start ] || ok "map, CLAUDE.md, and README.md"
 }
