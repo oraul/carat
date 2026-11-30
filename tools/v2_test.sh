@@ -808,7 +808,26 @@ group_scope2() {
   done
 }
 
-for g in ${*:-sprint-check open tdd outcome pr message preflight loop runner wiring agents wait docs tdd2 checks2 open2 stages wiring2 guard docs2 guard2 checks3 wiring3 round3 docs3 round4 final round7 round8 review2 review3 claude conventions prdoc deferred makehelp claude2 moved2 refs claude3 refs2 gates2 claude4 scope2}; do
+# gates3_repo DIR WHAT DOC: a branch that adds WHAT (a make target or an
+# agent), changes the README, and changes DOC.
+gates3_repo() {
+  rm -rf "$1" && mkdir -p "$1/docs" "$1/.claude/agents" && cd "$1" && git_q init -q &&
+    printf '## a: x\n' > Makefile && echo r > README.md && echo m > docs/codebase-map.md && echo c > CLAUDE.md && echo c > docs/conventions.md && echo w > docs/workflow-v2.md &&
+    commit_all "chore: base" && git_q tag base &&
+    { if [ "$2" = target ]; then printf '## b: y\n' >> Makefile; else echo agent > .claude/agents/n.md; fi; } && echo r2 >> README.md && echo more >> "$3" && commit_all "chore: change"
+  status=$?; cd "$root"; return $status
+}
+gates3() { gates3_repo "$work/g3" "$1" "$2" > /dev/null 2>&1; (cd "$work/g3" && BASE=base sh "$here/gates.sh" docs 2>&1); }
+
+group_gates3() {
+  expect "gates3: a make target with only docs/workflow-v2.md changed is refused" 1 'docs/conventions.md' gates3 target docs/workflow-v2.md
+  expect "gates3: a make target with docs/conventions.md changed passes" 0 'ok   docs' gates3 target docs/conventions.md
+  expect "gates3: an agent with only docs/conventions.md changed is refused" 1 'docs/workflow-v2.md' gates3 agent docs/conventions.md
+  expect "gates3: an agent with docs/workflow-v2.md changed passes" 0 'ok   docs' gates3 agent docs/workflow-v2.md
+  expect "gates3: the README names the docs a process change may update" 0 '^0$' sh -c "grep -c -F 'process change that leaves \`CLAUDE.md\`,' '$root/README.md'; true"
+}
+
+for g in ${*:-sprint-check open tdd outcome pr message preflight loop runner wiring agents wait docs tdd2 checks2 open2 stages wiring2 guard docs2 guard2 checks3 wiring3 round3 docs3 round4 final round7 round8 review2 review3 claude conventions prdoc deferred makehelp claude2 moved2 refs claude3 refs2 gates2 claude4 scope2 gates3}; do
   fn="group_$(printf '%s' "$g" | tr '-' '_')"
   before=$total
   if command -v "$fn" > /dev/null 2>&1; then
