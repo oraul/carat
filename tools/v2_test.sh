@@ -700,7 +700,18 @@ group_review3() {
   expect "review3: the contributor runs the review loop before archiving" 0 '^ok$' sh -c "grep -q -F 'Review loop' '$root/.claude/agents/v2-contributor.md' && grep -q -F 'at most 5 rounds' '$root/.claude/agents/v2-contributor.md' && echo ok"
 }
 
-for g in ${*:-sprint-check open tdd outcome pr message preflight loop runner wiring agents wait docs tdd2 checks2 open2 stages wiring2 guard docs2 guard2 checks3 wiring3 round3 docs3 round4 final round7 round8 review2 review3}; do
+group_claude() {
+  c="$root/CLAUDE.md"
+  expect "claude: CLAUDE.md is at most 4096 bytes" 0 '^ok$' sh -c "test \$(wc -c < '$c') -le 4096 && echo ok"
+  expect "claude: the docs lint holds CLAUDE.md to 4096 bytes" 0 '^ok$' has "$root/tools/docs_lint.sh" 'BUDGETS="CLAUDE.md 4096'
+  expect "claude: CLAUDE.md has the hard rules, git, workflow, and commands sections, and no v1 agents section" 0 '^4 0$' sh -c "echo \$(grep -c -x -E '## (Hard rules|Git|Workflow|Commands)' '$c') \$(grep -c -x '## Agents' '$c')"
+  expect "claude: the hard rules say they are checked before the pull request opens and before the merge" 0 '^ok$' sh -c "grep -q -F 'before the pull request opens' '$c' && grep -q -F 'before the merge' '$c' && echo ok"
+  expect "claude: CLAUDE.md gives the one trailer" 0 '^ok$' has "$c" 'Co-Authored-By: Claude <noreply@anthropic.com>'
+  expect "claude: CLAUDE.md keeps the OpenSpec pin" 0 '^ok$' has "$c" '- Run it with `npx @fission-ai/openspec@2.1.1'
+  expect "claude: CLAUDE.md points at the workflow, the conventions, and the pull request standard" 0 '^ok$' sh -c "grep -q -F 'docs/workflow-v2.md' '$c' && grep -q -F 'docs/conventions.md' '$c' && grep -q -F 'docs/pull-requests.md' '$c' && echo ok"
+}
+
+for g in ${*:-sprint-check open tdd outcome pr message preflight loop runner wiring agents wait docs tdd2 checks2 open2 stages wiring2 guard docs2 guard2 checks3 wiring3 round3 docs3 round4 final round7 round8 review2 review3 claude}; do
   fn="group_$(printf '%s' "$g" | tr '-' '_')"
   before=$total
   if command -v "$fn" > /dev/null 2>&1; then
