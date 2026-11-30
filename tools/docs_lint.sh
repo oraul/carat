@@ -195,6 +195,12 @@ own_lane() {
   case "${DOCS_LINT_LANE:-}" in
     feature|backlog|all) echo "$DOCS_LINT_LANE"; return 0 ;;
   esac
+  # a branch changing both lane queues (the v2 planner's) checks both
+  if ! git diff --quiet "${BASE:-origin/main}" -- docs/queue-feature.md 2>/dev/null &&
+    ! git diff --quiet "${BASE:-origin/main}" -- docs/queue-backlog.md 2>/dev/null; then
+    echo all
+    return 0
+  fi
   if name=$(own_change); then
     for l in feature backlog; do
       [ -f "docs/queue-$l.md" ] && grep -q -E "^[0-9]+[.] \`$name\` [(]" "docs/queue-$l.md" && { echo "$l"; return 0; }
