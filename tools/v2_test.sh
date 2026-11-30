@@ -215,14 +215,6 @@ group_loop() {
   expect "loop: the first start always runs" 0 '^"continue"$' loop "{ open: null, closed: 0, starts: 0, ceiling: 10 }"
 }
 
-group_review() {
-  review() { js "MAX_REVIEWS nextReview" "nextReview($1)"; }
-  expect "review: clean when neither review has a finding" 0 '^"clean"$' review "{ security: [], code: [], round: 1 }"
-  expect "review: a fix round when either review has a finding" 0 '^"fix"$' review "{ security: [], code: [{ title: 'x' }], round: 1 }"
-  expect "review: a fix round for a security finding" 0 '^"fix"$' review "{ security: [{ title: 'y' }], code: [], round: 4 }"
-  expect "review: a stop after the fifth round with findings left" 0 '^"stop-ceiling"$' review "{ security: [{ title: 'y' }], code: [], round: 5 }"
-  expect "review: the ceiling is 5 rounds" 0 '^5$' js "MAX_REVIEWS" "MAX_REVIEWS"
-}
 
 group_runner() {
   runner() { js "runnerResult" "runnerResult($1)"; }
@@ -236,9 +228,9 @@ group_runner() {
 
 group_wiring() {
   a='{"change":"c","branch":"chore/c","sprint":"docs/sprints/sprint.20261129T120000Z.md"}'
-  expect "wiring: the steps run in order on a sprint delivery" 0 '"labels":\["runner: worktree","runner: preflight","contributor: propose","runner: open","contributor: apply 1","runner: open","runner: head","contributor: review 1","contributor: archive","runner: stages","runner: docs-lint","runner: gates","runner: ids","runner: tdd 1\.1","runner: outcome","runner: head","runner: merges","contributor: review 2","contributor: body","runner: push","merger 1"\]' flow2 happy "$a"
+  expect "wiring: the steps run in order on a sprint delivery" 0 '"labels":\["runner: worktree","runner: preflight","contributor: propose","runner: open","contributor: apply 1","runner: open","runner: head","contributor: review 1","runner: open","contributor: archive","runner: stages","runner: docs-lint","runner: gates","runner: ids","runner: tdd 1\.1","runner: outcome","runner: head","runner: merges","contributor: review 2","runner: open","contributor: body","runner: push","merger 1"\]' flow2 happy "$a"
   expect "wiring: a delivery that merges reports it" 0 '"merged: abc"' flow2 happy "$a"
-  expect "wiring: a review finding loops back to the contributor and the reviews run again" 0 '"contributor: review 1","contributor: findings 1","runner: open","contributor: findings 1","runner: open","runner: head","contributor: review 2"' flow2 findings "$a"
+  expect "wiring: a review loop that fixed findings is reviewed again before the push" 0 '"contributor: review 1".*"runner: merges","contributor: review 2"' flow2 findings "$a"
   expect "wiring: a start that closes no task stops the run" 0 '"stopped":"a start closed no task \(3 open\)' flow2 stuck "$a"
   expect "wiring: missing args stop the run before any agent" 0 '"labels":\[\],.*"stopped":"invalid args' flow2 happy '{"change":"c"}'
   expect "wiring: a plan run starts the planner, not the contributor loop" 0 '"runner: preflight","planner","runner: head","contributor: review 1"' flow2 happy '{"change":"p","branch":"chore/p","plan":"plan the run_state backlog"}'
@@ -376,9 +368,11 @@ group_stages() {
 # every step passes; findings: one code finding in round 1; liar: the
 # runner claims exit 0 on a docs-lint whose shell line says 1; conflict:
 # the first merge reports a conflict; stuck: a start closes no task;
-# late: one code finding in the review before the push; latefail: the
-# same, and every verify after its fix fails; badhead: the head read is
-# no commit id; many: findings in review rounds 1 to 4 and 6; sidemerge:
+# findings: the first review loop fixed findings in 2 rounds; late: the
+# same in the review before the push; latefail: the same, and every verify
+# after its fix fails; badhead: the head read is
+# no commit id; stuckreview: findings left after the loop's 5 rounds;
+# sidemerge:
 # the conflict, and a merge whose second parent is not main's.
 flow2() {
   [ -f "$wf" ] || { echo "no workflow file $wf"; return 1; }
@@ -387,7 +381,7 @@ const fs = require('fs')
 const [file, scenario, argsJson] = process.argv.slice(2)
 const src = fs.readFileSync(file, 'utf8').replace(/^export const meta/m, 'const meta')
 const labels = [], commands = [], merger = [], reviewers = []
-const opens = scenario === 'many' ? ['2 0', '0 2', '0 3', '0 4', '0 5', '0 6', '0 7', '0 8'] : (scenario === 'findings' || scenario === 'late' || scenario === 'latefail') ? ['2 0', '0 2', '1 2', '0 3'] : scenario === 'stuck' ? ['3 0', '3 0'] : ['2 0', '0 2']
+const opens = scenario === 'stuck' ? ['3 0', '3 0'] : ['2 0', '0 2']
 let heads = 0, merges = 0, fixedLiar = false, lateSeen = false
 async function agent(prompt, opts) {
   const label = opts.label || opts.agentType
@@ -432,13 +426,12 @@ NODE
 group_wiring2() {
   a='{"change":"c","branch":"chore/c","sprint":"docs/sprints/sprint.20261129T120000Z.md"}'
   expect "wiring2: verify runs each stage the diff needs, then each task's proof, one runner call each" 0 '"runner: stages","runner: docs-lint","runner: gates","runner: ids","runner: tdd 1\.1"' flow2 happy "$a"
-  expect "wiring2: commits after the reviews are reviewed again before the push" 0 '"contributor: review 2","contributor: body","runner: push","merger 1"' flow2 happy "$a"
+  expect "wiring2: commits after the reviews are reviewed again before the push" 0 '"contributor: review 2","runner: open","contributor: body","runner: push","merger 1"' flow2 happy "$a"
   expect "wiring2: the worktree is hidden and holds links to the toolchain" 0 'tmp/\.v2-c.*ln -s' flow2 happy "$a"
   expect "wiring2: every runner command ends by printing its exit code" 0 'v2-exit=\$\?' flow2 happy "$a"
   expect "wiring2: the push runs the gates and pushes HEAD to the branch" 0 'gates\.sh static.*git push -q -u origin HEAD:refs/heads/chore/c' flow2 happy "$a"
   expect "wiring2: the merger is told the worktree" 0 'Worktree: tmp/\.v2-c' flow2 happy "$a"
   expect "wiring2: a runner exit 0 whose shell line says 1 is a failure" 0 '"contributor: verify fix 1"' flow2 liar "$a"
-  expect "wiring2: a findings round loops until its tasks are done" 0 '"contributor: findings 1","runner: open","runner: head","contributor: review 2"' flow2 findings "$a"
   expect "wiring2: a merge of main is committed with the trailer" 0 'chore: merge main into the branch.*Co-Authored-By' flow2 conflict "$a"
   expect "wiring2: an invalid change name stops the run before any agent" 0 '"labels":\[\].*"stopped":"invalid args' flow2 happy '{"change":"x/../..","branch":"chore/c","sprint":"docs/sprints/sprint.20261129T120000Z.md"}'
   expect "wiring2: an invalid branch stops the run before any agent" 0 '"labels":\[\].*"stopped":"invalid args' flow2 happy '{"change":"c","branch":"chore/c; touch x","sprint":"docs/sprints/sprint.20261129T120000Z.md"}'
@@ -577,7 +570,7 @@ group_wiring3() {
   expect "wiring3: Prepare copies main's tools out of the branch's reach" 0 'git archive FETCH_HEAD tools [|] tar -x -C \.git/v2/c' flow2 happy "$a"
   expect "wiring3: the steps run that copy" 0 'sh \.\./\.\./\.git/v2/c/tools/v2\.sh tdd c 1\.1' flow2 happy "$a"
   expect "wiring3: the tasks are counted by the change's name" 0 'v2\.sh open c; [}]' flow2 happy "$a"
-  expect "wiring3: a late review's fixes are verified again before the push" 0 '"contributor: findings 2".*"runner: stages".*"contributor: body"' flow2 late "$a"
+  expect "wiring3: a late review's fixes are verified again before the push" 0 '"contributor: review 2".*"runner: stages".*"contributor: body"' flow2 late "$a"
   expect "wiring3: pr needs a clean tree, reads the title file, and only pr.md is staged" 0 'git status --porcelain.*v2\.sh pr c && git add openspec/changes/archive/[?]{4}-[?]{2}-[?]{2}-c/pr\.md && [{] git diff --cached' flow2 happy "$a"
   expect "wiring3: a later push gates pr.md again" 0 'v2\.sh pr c && git diff --exit-code -- openspec/changes/archive/[?]{4}-[?]{2}-[?]{2}-c/pr\.md' flow2 conflict "$a"
   expect "wiring3: the merger prints the message with main's copy" 0 'cd tmp/\.v2-c && sh \.\./\.\./\.git/v2/c/tools/v2\.sh message c' flow2 happy "$a"
@@ -632,7 +625,6 @@ group_round4() {
   expect "round4: after a merge of main the reviewers see the branch's own commits" 0 'git log --first-parent --no-merges a{39}[0-9]+[.][.]HEAD' flow2 conflict "$a"
   expect "round4: the first push runs again once its pr.md commit exists" 0 'rev-parse HEAD[)]\\" = a{39}1 [|][|] [{] test \\"[$][(]git rev-parse HEAD\^[)]\\" = a{39}1 .*[{] git diff --cached --quiet [|][|] git commit' flow2 happy "$a"
   expect "round4: the push after a conflict needs HEAD at the head reviewed after it" 0 'rev-parse HEAD[)]\\" = a{39}2 && sh ' flow2 conflict "$a"
-  expect "round4: the 5 rounds count per review cycle" 0 '"contributor: findings 6"' flow2 many "$a"
 }
 
 # narrowed SCENARIO ARGS: whether the run's last review prompt narrows
@@ -690,9 +682,9 @@ group_round8() {
 group_review2() {
   a='{"change":"c","branch":"chore/c","sprint":"docs/sprints/sprint.20261129T120000Z.md"}'
   expect "review2: there is no custom reviewer agent" 0 '^gone$' sh -c "test ! -e '$root/.claude/agents/v2-reviewer.md' && echo gone"
-  expect "review2: each round is one contributor start, after the head is read" 0 '"runner: head","contributor: review 1","contributor: archive"' flow2 happy "$a"
+  expect "review2: each round is one contributor start, after the head is read" 0 '"runner: head","contributor: review 1","runner: open","contributor: archive"' flow2 happy "$a"
   expect "review2: the review start runs the security-review and code-review skills" 0 'security-review.*code-review' flow2 happy "$a"
-  expect "review2: the contributor is told to run both skills and edit nothing in a review" 0 '^ok$' sh -c "grep -q -F 'security-review' '$root/.claude/agents/v2-contributor.md' && grep -q -F 'code-review' '$root/.claude/agents/v2-contributor.md' && grep -q -F 'edit nothing' '$root/.claude/agents/v2-contributor.md' && echo ok"
+  expect "review2: the contributor is told to run both skills" 0 '^ok$' sh -c "grep -q -F 'security-review' '$root/.claude/agents/v2-contributor.md' && grep -q -F 'code-review' '$root/.claude/agents/v2-contributor.md' && echo ok"
 }
 
 # nofindings SCENARIO ARGS: whether the run started no findings start of
@@ -708,7 +700,7 @@ group_review3() {
   expect "review3: the contributor runs the review loop before archiving" 0 '^ok$' sh -c "grep -q -F 'Review loop' '$root/.claude/agents/v2-contributor.md' && grep -q -F 'at most 5 rounds' '$root/.claude/agents/v2-contributor.md' && echo ok"
 }
 
-for g in ${*:-sprint-check open tdd outcome pr message preflight loop review runner wiring agents wait docs tdd2 checks2 open2 stages wiring2 guard docs2 guard2 checks3 wiring3 round3 docs3 round4 final round7 round8 review2 review3}; do
+for g in ${*:-sprint-check open tdd outcome pr message preflight loop runner wiring agents wait docs tdd2 checks2 open2 stages wiring2 guard docs2 guard2 checks3 wiring3 round3 docs3 round4 final round7 round8 review2 review3}; do
   fn="group_$(printf '%s' "$g" | tr '-' '_')"
   before=$total
   if command -v "$fn" > /dev/null 2>&1; then
