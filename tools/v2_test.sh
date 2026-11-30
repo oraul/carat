@@ -827,7 +827,13 @@ group_gates3() {
   expect "gates3: the README names the docs a process change may update" 0 '^0$' sh -c "grep -c -F 'process change that leaves \`CLAUDE.md\`,' '$root/README.md'; true"
 }
 
-for g in ${*:-sprint-check open tdd outcome pr message preflight loop runner wiring agents wait docs tdd2 checks2 open2 stages wiring2 guard docs2 guard2 checks3 wiring3 round3 docs3 round4 final round7 round8 review2 review3 claude conventions prdoc deferred makehelp claude2 moved2 refs claude3 refs2 gates2 claude4 scope2 gates3}; do
+group_moved3() {
+  expect "moved3: docs/conventions.md keeps the make-only rule and the hooks rule" 0 '^ok$' sh -c "f='$root/docs/conventions.md'; grep -q -F 'tools/noruby/ruby' \"\$f\" && grep -q -F 'core.hooksPath' \"\$f\" && echo ok"
+  expect "moved3: the deferred entry has a sprint task's fields" 0 '^ok$' sh -c "f='$root/docs/sprints/deferred.md'; grep -q -F -- '- Source:' \"\$f\" && grep -q -F -- '- Accepted when:' \"\$f\" && grep -q -F -- '- Heading:' \"\$f\" && echo ok"
+  expect "moved3: the planner reads the deferred list" 0 '^ok$' has "$root/.claude/agents/v2-planner.md" 'docs/sprints/deferred.md'
+}
+
+for g in ${*:-sprint-check open tdd outcome pr message preflight loop runner wiring agents wait docs tdd2 checks2 open2 stages wiring2 guard docs2 guard2 checks3 wiring3 round3 docs3 round4 final round7 round8 review2 review3 claude conventions prdoc deferred makehelp claude2 moved2 refs claude3 refs2 gates2 claude4 scope2 gates3 moved3}; do
   fn="group_$(printf '%s' "$g" | tr '-' '_')"
   before=$total
   if command -v "$fn" > /dev/null 2>&1; then
