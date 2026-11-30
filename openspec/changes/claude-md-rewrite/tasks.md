@@ -3,6 +3,7 @@
 ## 1. CLAUDE.md
 
 - [x] 1.1 CLAUDE.md is the short version: the project, the hard rules and where they are checked, git, workflow v2, and the commands, within a 4096-byte budget (test: sh tools/v2_test.sh claude)
+- [ ] 1.2 [review] the Makefile's docs-lint help gives CLAUDE.md's 4 KiB budget (test: sh tools/v2_test.sh makehelp)
 
 ## 2. The moved text
 

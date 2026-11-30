@@ -742,7 +742,11 @@ group_deferred() {
   expect "deferred: the deferred list records removing the origin fingerprint pin once v2 is complete" 0 '^ok$' sh -c "f='$root/docs/sprints/deferred.md'; grep -q -x '## Remove the origin fingerprint pin' \"\$f\" && grep -q -F 'once workflow v2 is complete' \"\$f\" && echo ok"
 }
 
-for g in ${*:-sprint-check open tdd outcome pr message preflight loop runner wiring agents wait docs tdd2 checks2 open2 stages wiring2 guard docs2 guard2 checks3 wiring3 round3 docs3 round4 final round7 round8 review2 review3 claude conventions prdoc deferred}; do
+group_makehelp() {
+  expect "makehelp: the docs-lint help gives CLAUDE.md's 4 KiB budget, not 30" 0 '^1 0$' sh -c "echo \$(grep -c -F 'CLAUDE.md within 4 KiB' '$root/Makefile') \$(grep -c -F 'CLAUDE.md within 30 KiB' '$root/Makefile')"
+}
+
+for g in ${*:-sprint-check open tdd outcome pr message preflight loop runner wiring agents wait docs tdd2 checks2 open2 stages wiring2 guard docs2 guard2 checks3 wiring3 round3 docs3 round4 final round7 round8 review2 review3 claude conventions prdoc deferred makehelp}; do
   fn="group_$(printf '%s' "$g" | tr '-' '_')"
   before=$total
   if command -v "$fn" > /dev/null 2>&1; then
