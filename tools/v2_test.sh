@@ -760,9 +760,15 @@ group_claude2() {
   expect "claude2: the README and the workflow doc name v2 as the workflow" 0 '^0 0$' sh -c "echo \$(grep -c -F 'until the user switches' '$root/README.md') \$(grep -c -F 'until the user switches' '$root/docs/workflow-v2.md')"
 }
 
+group_moved2() {
+  expect "moved2: the pull request example is whole, its fence closed" 0 '^## Notes .*closed$' wholeexample
+  expect "moved2: docs/conventions.md holds the OpenSpec rules" 0 '^ok$' sh -c "f='$root/docs/conventions.md'; grep -q -x '## OpenSpec' \"\$f\" && grep -q -F 'skip_specs: true' \"\$f\" && grep -q -F '.claude/commands/opsx/' \"\$f\" && echo ok"
+  expect "moved2: the moved docs cite no context they left behind" 0 '^0$' sh -c "cat '$root/docs/pull-requests.md' '$root/docs/conventions.md' | grep -c -E 'format above|rules above forbid|/deliver. counts|entry [(]Agents[)]|a process change this file'"
+  expect "moved2: the v2 tests read no old commit" 0 '^0$' sh -c "grep -c -F 'a6856''e6' '$root/tools/v2_test.sh'"
+}
 
 
-for g in ${*:-sprint-check open tdd outcome pr message preflight loop runner wiring agents wait docs tdd2 checks2 open2 stages wiring2 guard docs2 guard2 checks3 wiring3 round3 docs3 round4 final round7 round8 review2 review3 claude conventions prdoc deferred makehelp claude2}; do
+for g in ${*:-sprint-check open tdd outcome pr message preflight loop runner wiring agents wait docs tdd2 checks2 open2 stages wiring2 guard docs2 guard2 checks3 wiring3 round3 docs3 round4 final round7 round8 review2 review3 claude conventions prdoc deferred makehelp claude2 moved2}; do
   fn="group_$(printf '%s' "$g" | tr '-' '_')"
   before=$total
   if command -v "$fn" > /dev/null 2>&1; then
