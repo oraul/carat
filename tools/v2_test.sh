@@ -873,7 +873,23 @@ group_v1_records() {
   expect "v1-records: the v2 tests read no removed record" 0 '^0$' sh -c "grep -c -F '/docs/goals''.md' '$here/v2_test.sh'; true"
 }
 
-for g in ${*:-sprint-check open tdd outcome pr message preflight loop runner wiring agents wait docs tdd2 checks2 open2 stages wiring2 guard docs2 guard2 checks3 wiring3 round3 docs3 round4 final round7 round8 review2 review3 claude conventions prdoc deferred makehelp claude2 moved2 refs claude3 refs2 gates2 claude4 scope2 gates3 moved3 v1-process v1-tools v1-gates v1-records}; do
+# v1names FILE...: the lines of FILE... that name a removed v1 file or record.
+v1names() {
+  grep -n -E 'run_state|lane_facts|brief[.]sh|ci_wait|deliver-change|sprint-planning|periodic-review|goals[.]md|sprints[.]tsv|metrics-(feature|backlog)|docs/findings|contributor-notes|brief-standard|/deliver([^-]|$)|agents/(contributor|planner|checker|security-reviewer|quality-reviewer|benchmark|merger|runner|retrospective)[.]md|lane histor' "$@"
+}
+
+group_v1_docs() {
+  (cd "$root" && v1names README.md CLAUDE.md docs/*.md docs/sprints/deferred.md Makefile openspec/config.yaml .github/workflows/*.yml .claude/agents/*.md .claude/workflows/*.js > "$work/v1docs.txt")
+  expect "v1-docs: no kept doc, the Makefile, CI, or the OpenSpec config names a removed v1 file" 0 '^none$' sh -c "test -s '$work/v1docs.txt' && cat '$work/v1docs.txt' || echo none"
+  (cd "$root" && v1names $(ls tools/*.sh | grep -v -x -E 'tools/(agent_guard|tools_test|v2_test|docs_lint)[.]sh') > "$work/v1tools.txt")
+  expect "v1-docs: no kept tool but the unchanged guard names a removed v1 file" 0 '^none$' sh -c "test -s '$work/v1tools.txt' && cat '$work/v1tools.txt' || echo none"
+  expect "v1-docs: the README describes workflow v2 and no v1 pipeline" 0 '^ok$' sh -c "grep -q -F 'docs/workflow-v2.md' '$root/README.md' && ! grep -q -i -E 'v1 pipeline|the pipeline is a workflow' '$root/README.md' && echo ok"
+  expect "v1-docs: the docs lint has no histories check and no v1 agent budget" 0 '^0 0$' sh -c "echo \$(sh '$here/docs_lint.sh' | grep -c '^ok   histories') \$(grep -c -F '.claude/agents/contributor''.md' '$here/docs_lint.sh')"
+  expect "v1-docs: the docs lint passes" 0 '^ok   paths' sh "$here/docs_lint.sh"
+  expect "v1-docs: the records-only paths drop v1's records" 0 '^none$' sh -c ". '$here/rules.sh'; printf '%s\n' docs/goals.md docs/sprints.tsv docs/metrics-feature.tsv docs/findings/x.md | grep -E \"^(\$RECORDS_RE)\" || echo none"
+}
+
+for g in ${*:-sprint-check open tdd outcome pr message preflight loop runner wiring agents wait docs tdd2 checks2 open2 stages wiring2 guard docs2 guard2 checks3 wiring3 round3 docs3 round4 final round7 round8 review2 review3 claude conventions prdoc deferred makehelp claude2 moved2 refs claude3 refs2 gates2 claude4 scope2 gates3 moved3 v1-process v1-tools v1-gates v1-records v1-docs}; do
   fn="group_$(printf '%s' "$g" | tr '-' '_')"
   before=$total
   if command -v "$fn" > /dev/null 2>&1; then
