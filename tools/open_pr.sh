@@ -16,14 +16,6 @@
 #       push: gates TITLE and build/pipeline/CHANGE.body.md and writes the
 #       title, a blank line, and the body to pr.md in the change's one
 #       archive directory, openspec/changes/archive/DATE-CHANGE/
-#   sh tools/open_pr.sh wait CHANGE [SECONDS]   the contributor: waits, at
-#       most SECONDS (1 to 540, default 540), until a pull request's head
-#       is the pushed head, and records its number (tools/run_state.sh set
-#       CHANGE pr N): the one such pull request, or the one recorded at an
-#       earlier push among several; refuses several otherwise, since a
-#       fork's pull request can share the commit; wait runs no gh, so the
-#       head repository and branch are confirmed by the merger's step 1
-#       before the merge, which returns stale for another's
 #   sh tools/open_pr.sh message CHANGE SHA   the merger, before its squash
 #       merge: prints the squash message, the body of the change's one
 #       archived pr.md at SHA (40 digits; the archive's own entries, as the
@@ -50,7 +42,6 @@
 #       neither counted nor edited; reads the text back by number and
 #       fails unless both equal the files but for trailing newlines
 #
-# Environment: WAIT_STEP, the seconds between two reads of origin (10).
 # Exit status: 0 done or nothing to do, 1 refused or not equal, 2 a usage
 # error.
 set -u
@@ -60,7 +51,6 @@ here=$(cd "$(dirname "$0")" && pwd)
 BRANCH_RE='^(feature|bugfix|hotfix|release|chore)/[a-z0-9][a-z0-9-]*$'
 CHANGE_RE='^[a-z0-9][a-z0-9-]*$'
 PR_MD_RE='^openspec/changes/archive/[0-9]{4}-[0-9]{2}-[0-9]{2}-[a-z0-9][a-z0-9-]*/pr[.]md$'
-MAX_WAIT=540
 # The one trailer CLAUDE.md allows, the squash message's last line, as the
 # merge tool's guard requires it (SQUASH_TRAILER in tools/agent_guard.sh).
 SQUASH_TRAILER='Co-Authored-By: Claude <noreply@anthropic.com>'
@@ -77,10 +67,6 @@ refuse() {
 
 matches() {
   printf '%s\n' "$1" | grep -q -x -E "$2"
-}
-
-state() {
-  sh "$here/run_state.sh" get "$change" "$1" 2>/dev/null
 }
 
 # gate_text TITLE-FILE BODY-FILE TOOLS: the pr-body gate and the title scan
@@ -127,49 +113,7 @@ case "$cmd" in
     printf '%s\n' "$title" > "$work/title"
     gate_text "$work/title" "$body" "$here"
     { printf '%s\n\n' "$title"; cat "$body"; } > "$dirs/pr.md" || refuse "cannot write $dirs/pr.md"
-    echo "open_pr: wrote $dirs/pr.md; commit it, then push with tools/run_state.sh push" ;;
-  wait)
-    [ $# -ge 1 ] && [ $# -le 2 ] || usage
-    change=$1
-    seconds=${2:-$MAX_WAIT}
-    matches "$change" "$CHANGE_RE" || refuse "not a change name: $change"
-    case "$seconds" in ""|*[!0-9]*|????*) refuse "wait 1 to $MAX_WAIT seconds: $seconds" ;; esac
-    [ "$seconds" -ge 1 ] && [ "$seconds" -le $MAX_WAIT ] || refuse "wait 1 to $MAX_WAIT seconds: $seconds"
-    step=${WAIT_STEP:-10}
-    matches "$step" '[0-9]{1,3}' || refuse "WAIT_STEP is not a number of seconds: $step"
-    pushed=$(state pushed)
-    matches "$pushed" '[0-9a-f]{40}' || refuse "no pushed head in the run state"
-    # Git shows no pull request's head repository, so a fork's pull request
-    # on the pushed commit looks like ours: one number is taken, or the one
-    # the run state recorded at an earlier push; more are refused. No gh
-    # runs here: the merger's step 1 reads the pull request's head
-    # repository and branch before the merge and returns stale for a
-    # fork's or another branch's.
-    recorded=$(state pr)
-    waited=0
-    while :; do
-      refs=$(git ls-remote origin 'refs/pull/*/head') || refs=""
-      numbers=$(printf '%s\n' "$refs" | awk -v sha="$pushed" '$1 == sha && $2 ~ /^refs\/pull\/[0-9]+\/head$/ { split($2, p, "/"); print p[3] + 0 }' | sort -n -u)
-      number=""
-      if [ -n "$numbers" ] && [ "$(printf '%s\n' "$numbers" | wc -l)" -eq 1 ]; then
-        number=$numbers
-      elif [ -n "$numbers" ]; then
-        if matches "$recorded" '[0-9]+' && printf '%s\n' "$numbers" | grep -q -x -F "$recorded"; then
-          number=$recorded
-        else
-          refuse "more than one pull request's head is $pushed ($(printf '%s\n' "$numbers" | tr '\n' ' ' | sed 's/ $//')): a fork's can share the commit, so none is recorded; read the open-pr workflow's log for the number"
-        fi
-      fi
-      if [ -n "$number" ]; then
-        sh "$here/run_state.sh" set "$change" pr "$number" >/dev/null || refuse "the run state did not take pr $number"
-        echo "open_pr: pull request $number at $pushed"
-        exit 0
-      fi
-      [ "$waited" -lt "$seconds" ] || break
-      sleep "$step" || refuse "sleep failed"
-      waited=$((waited + step))
-    done
-    refuse "after $seconds seconds no pull request's head is $pushed: read the open-pr workflow's log, never open the pull request another way" ;;
+    echo "open_pr: wrote $dirs/pr.md; commit it, then push the branch" ;;
   message)
     [ $# -eq 2 ] || usage
     change=$1
