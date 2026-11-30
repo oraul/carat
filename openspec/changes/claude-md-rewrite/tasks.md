@@ -11,4 +11,4 @@
 
 ## 3. Records
 
-- [ ] 3.1 docs/sprints/deferred.md records the removal of the origin fingerprint pin once v2 is complete (test: sh tools/v2_test.sh deferred)
+- [x] 3.1 docs/sprints/deferred.md records the removal of the origin fingerprint pin once v2 is complete (test: sh tools/v2_test.sh deferred)
