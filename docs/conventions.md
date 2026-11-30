@@ -29,6 +29,11 @@ Every command is a Makefile target; `make help` prints each one's description an
 - OpenSpec: `make spec-list`, `spec-validate`, `spec-update`.
 
 
+From the hard rules, kept here when CLAUDE.md was made short:
+
+- Run tests, snapshots, and benchmarks only through `make` (`make test`, `make test-one`, `make lint`, `make snapshots`, `make bench`, `make check`), never `spin test` or `spin test --regen` directly: they compare or write a test with no `.expected` snapshot against the `ruby` on the `PATH`, and every `make` target puts the refusing stub `tools/noruby/ruby` first on it, so a missing snapshot fails instead of reaching a CRuby.
+- `tools/gates.sh` checks these rules before the push and the merge (`make gates` runs those that need only git), `tools/scan_text.sh` being the one scanner of forbidden text it and the `scan` check of each pull request's title, body, commits, and added lines (with the base commit's scanner) run; no local commit hook is installed and the gates refuse any `core.hooksPath`; rely on it, not on memory.
+
 ## Layout
 
 Defined in `docs/architecture.md` section 11, in the shape `spin` expects. `carat.rb` is the production require graph, innermost layer first, ending with the plugin registry, with no test double. `carat/` holds `plugin_api.rb` (the only file a plugin may require), the layers, the doubles `doubles/` (required only by `carat/test_support.rb`), and `plugins/`. `bin/carat.rb` is the composition root, the only place drivers are constructed; `config/default.caratrc` holds every default, mirrored by the generated `carat/domain/default_config.rb`. `build/`, `dist/`, and `tmp/` are ignored, the toolchain in the hidden `tmp/.spinel` and `tmp/.toolchain`, since `spin` reads every visible directory as source.

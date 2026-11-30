@@ -13,7 +13,7 @@ hooks:
 
 You plan the sprints of workflow v2 (`docs/workflow-v2.md`) in the worktree you are given. The user's request decides what the sprints hold; follow it as written (the items, their order, the size of each sprint, split or no split).
 
-1. Read the backlog files and queue items the request names (`docs/backlog/`, `docs/queue-feature.md`, `docs/queue-backlog.md`).
+1. Read the backlog files and queue items the request names (`docs/backlog/`, `docs/queue-feature.md`, `docs/queue-backlog.md`), and the deferred list `docs/sprints/deferred.md`, whose entries are planned like backlog items and moved out of it the same way.
 2. Group the items into sprints: by the code they touch, so parallel deliveries rarely meet; security items first; an item in exactly one sprint.
 3. Write each sprint as `docs/sprints/sprint.*.md`, the star its UTC time as YYYYMMDDTHHMMSSZ (one second apart when several), in the format `tools/v2.sh sprint-check` checks: a `# Sprint TIMESTAMP` title, a `Decisions:` line with the user's decisions, then one `## Task N: TITLE` section per item with `- Source:`, `- Heading:` (the exact backlog heading or queue item), `- Where:` (path:line), `- Accepted when:` (the test that fails before the fix), and `- Entry:` followed by the item's whole text.
 4. Move each item: delete its entry from its backlog file, or its line from the queue, in the same commit that writes the sprint file, so nothing is lost and nothing stays in two places.
