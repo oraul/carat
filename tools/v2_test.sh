@@ -762,7 +762,13 @@ group_refs() {
   expect "refs: no doc cites a CLAUDE.md section that is gone" 0 '^0$' sh -c "cat '$root/docs/goals.md' '$root/docs/architecture.md' '$root/docs/spinel-notes.md' '$root/tools/rules.sh' | grep -c -E 'CLAUDE.md., Main session|CLAUDE.md., Agents, Sprints|concern conventions of .CLAUDE.md.|.CLAUDE.md. and .docs/architecture.md. state the rules|CLAUDE.md [(]its Agents rules[)]'; true"
 }
 
-for g in ${*:-sprint-check open tdd outcome pr message preflight loop runner wiring agents wait docs tdd2 checks2 open2 stages wiring2 guard docs2 guard2 checks3 wiring3 round3 docs3 round4 final round7 round8 review2 review3 claude conventions prdoc deferred makehelp claude2 moved2 refs}; do
+group_claude3() {
+  c="$root/CLAUDE.md"
+  expect "claude3: CLAUDE.md asks before a pull request and runs the fast stages before a push" 0 '^ok$' sh -c "grep -q -F 'No pull request unless asked' '$c' && grep -q -F 'make stages' '$c' && echo ok"
+  expect "claude3: the proposal names the README among the changed files" 0 '^0$' sh -c "grep -c -F 'README.md: unchanged' '$root/openspec/changes/claude-md-rewrite/proposal.md'; true"
+}
+
+for g in ${*:-sprint-check open tdd outcome pr message preflight loop runner wiring agents wait docs tdd2 checks2 open2 stages wiring2 guard docs2 guard2 checks3 wiring3 round3 docs3 round4 final round7 round8 review2 review3 claude conventions prdoc deferred makehelp claude2 moved2 refs claude3}; do
   fn="group_$(printf '%s' "$g" | tr '-' '_')"
   before=$total
   if command -v "$fn" > /dev/null 2>&1; then
