@@ -768,7 +768,14 @@ group_claude3() {
   expect "claude3: the proposal names the README among the changed files" 0 '^0$' sh -c "grep -c -F 'README.md: unchanged' '$root/openspec/changes/claude-md-rewrite/proposal.md'; true"
 }
 
-for g in ${*:-sprint-check open tdd outcome pr message preflight loop runner wiring agents wait docs tdd2 checks2 open2 stages wiring2 guard docs2 guard2 checks3 wiring3 round3 docs3 round4 final round7 round8 review2 review3 claude conventions prdoc deferred makehelp claude2 moved2 refs claude3}; do
+group_refs2() {
+  expect "refs2: the code map cites no CLAUDE.md section that moved" 0 '^0$' sh -c "grep -c -E 'CLAUDE[.]md.{0,3} (Hard rules and Commands|Stack|Hard rules [(]tests, snapshots, and benchmarks only through .make.[)] and Coding conventions)' '$root/docs/codebase-map.md'; true"
+  expect "refs2: the moved sync rule names its files" 0 '^0$' sh -c "grep -c -F 'Keep this file, the code map' '$root/docs/conventions.md'; true"
+  expect "refs2: docs/conventions.md holds no copy of the OpenSpec pin" 0 '^0$' sh -c "grep -c -F '@fission-ai/openspec@' '$root/docs/conventions.md'; true"
+  expect "refs2: the command list claims no completeness" 0 '^0$' sh -c "grep -c -F 'this list names them all' '$root/docs/conventions.md'; true"
+}
+
+for g in ${*:-sprint-check open tdd outcome pr message preflight loop runner wiring agents wait docs tdd2 checks2 open2 stages wiring2 guard docs2 guard2 checks3 wiring3 round3 docs3 round4 final round7 round8 review2 review3 claude conventions prdoc deferred makehelp claude2 moved2 refs claude3 refs2}; do
   fn="group_$(printf '%s' "$g" | tr '-' '_')"
   before=$total
   if command -v "$fn" > /dev/null 2>&1; then
