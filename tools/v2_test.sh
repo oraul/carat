@@ -943,7 +943,14 @@ group_lanes2() {
   expect "lanes2: a branch changing both queues without a sprint file keeps its own lane" 0 'the backlog lane' sprintlanes no
 }
 
-for g in ${*:-sprint-check open tdd outcome pr message preflight loop runner wiring agents wait docs tdd2 checks2 open2 stages wiring2 guard docs2 guard2 checks3 wiring3 round3 docs3 round4 final round7 round8 review2 review3 claude conventions prdoc deferred makehelp claude2 moved2 refs claude3 refs2 gates2 claude4 scope2 gates3 moved3 v1-process v1-tools v1-gates v1-records v1-docs origin2 v1docs2 origin3 lanes2}; do
+group_refile() {
+  expect "refile: the open finding about the branch pattern and trailer spelled in five tools is in the backlog" 0 '^[1-9]' sh -c "grep -r -l -F 'The branch pattern and the trailer are spelled three times each' '$root/docs/backlog' | wc -l | tr -d ' '"
+  expect "refile: the deferred pin entry's acceptance names no removed ORIGIN_IDS" 0 '^0$' sh -c "grep -c -F 'Accepted when: no agent hook line, \`ORIGIN_IDS\`' '$root/docs/sprints/deferred.md'; true"
+  expect "refile: the code map says agent_guard.sh's v1 forms are inactive leftovers" 0 '^ok$' has "$root/docs/codebase-map.md" 'inactive v1 leftovers'
+  expect "refile: no carat code cites the removed findings directory" 0 '^0$' sh -c "grep -r -c -F 'docs/findings/' '$root/carat' | awk -F: '{ n += \$2 } END { print n + 0 }'"
+}
+
+for g in ${*:-sprint-check open tdd outcome pr message preflight loop runner wiring agents wait docs tdd2 checks2 open2 stages wiring2 guard docs2 guard2 checks3 wiring3 round3 docs3 round4 final round7 round8 review2 review3 claude conventions prdoc deferred makehelp claude2 moved2 refs claude3 refs2 gates2 claude4 scope2 gates3 moved3 v1-process v1-tools v1-gates v1-records v1-docs origin2 v1docs2 origin3 lanes2 refile}; do
   fn="group_$(printf '%s' "$g" | tr '-' '_')"
   before=$total
   if command -v "$fn" > /dev/null 2>&1; then
