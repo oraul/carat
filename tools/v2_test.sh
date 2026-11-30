@@ -710,7 +710,23 @@ group_claude() {
   expect "claude: CLAUDE.md points at the workflow, the conventions, and the pull request standard" 0 '^ok$' sh -c "grep -q -F 'docs/workflow-v2.md' '$c' && grep -q -F 'docs/conventions.md' '$c' && grep -q -F 'docs/pull-requests.md' '$c' && echo ok"
 }
 
-for g in ${*:-sprint-check open tdd outcome pr message preflight loop runner wiring agents wait docs tdd2 checks2 open2 stages wiring2 guard docs2 guard2 checks3 wiring3 round3 docs3 round4 final round7 round8 review2 review3 claude}; do
+# old_section NAME: the section "## NAME" of CLAUDE.md as merged at
+# a6856e6, the last long version, without its heading.
+old_section() { git -C "$root" show a6856e6:CLAUDE.md | awk -v h="## $1" '$0 == h { on = 1; next } on && /^## / { exit } on'; }
+# new_section NAME: the same section of docs/conventions.md.
+new_section() { [ -f "$root/docs/conventions.md" ] && awk -v h="## $1" '$0 == h { on = 1; next } on && /^## / { exit } on' "$root/docs/conventions.md"; }
+# samesec NAME: prints same when the section moved word for word.
+samesec() { b=$(new_section "$1"); [ -n "$b" ] && [ "$(old_section "$1")" = "$b" ] && echo same; }
+
+group_conventions() {
+  for n in Stack Commands Layout 'Coding conventions'; do
+    expect "conventions: docs/conventions.md holds CLAUDE.md's $n section word for word" 0 '^same$' samesec "$n"
+  done
+  expect "conventions: the code map points its rules at docs/conventions.md" 0 '^0 [1-9][0-9]*$' sh -c "echo \$(grep -c -F 'CLAUDE.md Coding conventions' '$root/docs/codebase-map.md') \$(grep -c -F 'docs/conventions.md Coding conventions' '$root/docs/codebase-map.md')"
+  expect "conventions: the v2 contributor has a table of contents of the conventions" 0 '^ok$' sh -c "f='$root/.claude/agents/v2-contributor.md'; grep -q -x '## Conventions' \"\$f\" && grep -q -F 'docs/conventions.md' \"\$f\" && grep -q -F 'docs/spinel-notes.md' \"\$f\" && grep -q -F 'docs/examples.md' \"\$f\" && echo ok"
+}
+
+for g in ${*:-sprint-check open tdd outcome pr message preflight loop runner wiring agents wait docs tdd2 checks2 open2 stages wiring2 guard docs2 guard2 checks3 wiring3 round3 docs3 round4 final round7 round8 review2 review3 claude conventions}; do
   fn="group_$(printf '%s' "$g" | tr '-' '_')"
   before=$total
   if command -v "$fn" > /dev/null 2>&1; then
