@@ -6,12 +6,12 @@ The pull request rules and the description standard, moved from CLAUDE.md word f
 
 Pull requests are **squash-merged** into `main`. Every PR lands on `main` as exactly one commit, so the PR itself is what ends up in history.
 
-- The PR title becomes the subject of the squash commit, followed by a space and the PR number in parentheses, exactly as GitHub pre-fills it, for example `feat(auth): add password reset flow (#12)`. The title itself MUST follow the Conventional Commits format above.
+- The PR title becomes the subject of the squash commit, followed by a space and the PR number in parentheses, exactly as GitHub pre-fills it, for example `feat(auth): add password reset flow (#12)`. The title itself MUST follow the Conventional Commits format of CLAUDE.md's Git section.
 - The PR description becomes the body of the squash commit. Follow the "Pull request description" standard below.
-- Before merging, check the squash commit message GitHub pre-fills: keep the `(#number)` suffix and the `Co-Authored-By: Claude <noreply@anthropic.com>` line last, and remove anything the rules above forbid.
+- Before merging, check the squash commit message GitHub pre-fills: keep the `(#number)` suffix and the `Co-Authored-By: Claude <noreply@anthropic.com>` line last, and remove anything the hard rules of CLAUDE.md forbid.
 - One PR covers one logical change. If the squash commit would need more than one `type`, split the PR.
 - A breaking change is marked with `!` in the PR title and explained in the description.
-- Never merge a pull request yourself unless explicitly asked; `/deliver` counts, its `merger` merging last.
+- Never merge a pull request yourself unless explicitly asked; deliver-v2 counts, its merger merging last.
 - The source branch is deleted after merge.
 
 
@@ -61,3 +61,31 @@ The PR description is the body of the squash commit on `main`. It follows the te
 ### Example
 
 ```
+## Summary
+
+Adds password reset by email so locked-out users can regain access without contacting support. Support tickets for lockouts were the largest category last quarter.
+
+---
+
+## Changes
+
+- Add a reset-request endpoint that emails a single-use token valid for 15 minutes
+- Add a reset-confirm endpoint that validates the token and sets the new password
+- Add rate limiting of five reset requests per hour per account
+- Document the flow in the auth module readme
+
+---
+
+## Testing
+
+- Run the auth unit tests, all pass
+- Run the full integration suite, all pass
+- Manually request and complete a reset against a local mail sink
+
+---
+
+## Notes
+
+Closes issue 42. Tokens are stored hashed, so existing sessions are unaffected. Localized email templates are left for a follow-up.
+```
+

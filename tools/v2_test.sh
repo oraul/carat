@@ -710,29 +710,19 @@ group_claude() {
   expect "claude: CLAUDE.md points at the workflow, the conventions, and the pull request standard" 0 '^ok$' sh -c "grep -q -F 'docs/workflow-v2.md' '$c' && grep -q -F 'docs/conventions.md' '$c' && grep -q -F 'docs/pull-requests.md' '$c' && echo ok"
 }
 
-# old_section NAME: the section "## NAME" of CLAUDE.md as merged at
-# a6856e6, the last long version, without its heading.
-old_section() { git -C "$root" show a6856e6:CLAUDE.md | awk -v h="## $1" '$0 == h { on = 1; next } on && /^## / { exit } on'; }
-# new_section NAME: the same section of docs/conventions.md.
-new_section() { [ -f "$root/docs/conventions.md" ] && awk -v h="## $1" '$0 == h { on = 1; next } on && /^## / { exit } on' "$root/docs/conventions.md"; }
-# samesec NAME: prints same when the section moved word for word.
-samesec() { b=$(new_section "$1"); [ -n "$b" ] && [ "$(old_section "$1")" = "$b" ] && echo same; }
 
 group_conventions() {
-  for n in Stack Commands Layout 'Coding conventions'; do
-    expect "conventions: docs/conventions.md holds CLAUDE.md's $n section word for word" 0 '^same$' samesec "$n"
+  for n in Stack Commands Layout 'Coding conventions' OpenSpec; do
+    expect "conventions: docs/conventions.md has the $n section" 0 '^ok$' sh -c "grep -q -x '## $n' '$root/docs/conventions.md' && echo ok"
   done
   expect "conventions: the code map points its rules at docs/conventions.md" 0 '^0 [1-9][0-9]*$' sh -c "echo \$(grep -c -F 'CLAUDE.md Coding conventions' '$root/docs/codebase-map.md') \$(grep -c -F 'docs/conventions.md Coding conventions' '$root/docs/codebase-map.md')"
   expect "conventions: the v2 contributor has a table of contents of the conventions" 0 '^ok$' sh -c "f='$root/.claude/agents/v2-contributor.md'; grep -q -x '## Conventions' \"\$f\" && grep -q -F 'docs/conventions.md' \"\$f\" && grep -q -F 'docs/spinel-notes.md' \"\$f\" && grep -q -F 'docs/examples.md' \"\$f\" && echo ok"
 }
 
-# prsec NAME: prints same when CLAUDE.md's section NAME moved word for
-# word to docs/pull-requests.md.
-prsec() { f="$root/docs/pull-requests.md"; [ -f "$f" ] || return 1; b=$(awk -v h="## $1" '$0 == h { on = 1; next } on && /^## / { exit } on' "$f"); [ -n "$b" ] && [ "$(old_section "$1")" = "$b" ] && echo same; }
 
 group_prdoc() {
   for n in 'Pull requests' 'Pull request description'; do
-    expect "prdoc: docs/pull-requests.md holds CLAUDE.md's $n section word for word" 0 '^same$' prsec "$n"
+    expect "prdoc: docs/pull-requests.md has the $n section" 0 '^ok$' sh -c "grep -q -x '## $n' '$root/docs/pull-requests.md' && echo ok"
   done
   expect "prdoc: the docs lint reads the example body from docs/pull-requests.md" 0 '^ok$' has "$root/tools/docs_lint.sh" '"docs/pull-requests.md example"'
   expect "prdoc: v2 names docs/pull-requests.md for the body, not CLAUDE.md's sections" 0 '^ok$' sh -c "grep -q -F 'docs/pull-requests.md' '$root/.claude/agents/v2-contributor.md' && grep -q -F 'docs/pull-requests.md' '$root/.claude/workflows/deliver-v2.js' && ! grep -q -F 'sections of CLAUDE.md' '$root/.claude/agents/v2-contributor.md' '$root/.claude/workflows/deliver-v2.js' && echo ok"
@@ -763,13 +753,13 @@ group_claude2() {
 group_moved2() {
   expect "moved2: the pull request example is whole, its fence closed" 0 '^## Notes .*closed$' wholeexample
   expect "moved2: docs/conventions.md holds the OpenSpec rules" 0 '^ok$' sh -c "f='$root/docs/conventions.md'; grep -q -x '## OpenSpec' \"\$f\" && grep -q -F 'skip_specs: true' \"\$f\" && grep -q -F '.claude/commands/opsx/' \"\$f\" && echo ok"
-  expect "moved2: the moved docs cite no context they left behind" 0 '^0$' sh -c "cat '$root/docs/pull-requests.md' '$root/docs/conventions.md' | grep -c -E 'format above|rules above forbid|/deliver. counts|entry [(]Agents[)]|a process change this file'"
-  expect "moved2: the v2 tests read no old commit" 0 '^0$' sh -c "grep -c -F 'a6856''e6' '$root/tools/v2_test.sh'"
+  expect "moved2: the moved docs cite no context they left behind" 0 '^0$' sh -c "cat '$root/docs/pull-requests.md' '$root/docs/conventions.md' | grep -c -E 'format above|rules above forbid|/deliver. counts|entry [(]Agents[)]|a process change this file'; true"
+  expect "moved2: the v2 tests read no old commit" 0 '^0$' sh -c "grep -c -F 'a6856''e6' '$root/tools/v2_test.sh'; true"
 }
 
 group_refs() {
   expect "refs: the v1 quality reviewer reads the conventions in docs/conventions.md" 0 '^ok$' sh -c "f='$root/.claude/agents/quality-reviewer.md'; ! grep -q -F 'sections of \`CLAUDE.md\` (Coding conventions)' \"\$f\" && grep -q -F 'docs/conventions.md' \"\$f\" && echo ok"
-  expect "refs: no doc cites a CLAUDE.md section that is gone" 0 '^0$' sh -c "cat '$root/docs/goals.md' '$root/docs/architecture.md' '$root/docs/spinel-notes.md' '$root/tools/rules.sh' | grep -c -E 'CLAUDE.md., Main session|CLAUDE.md., Agents, Sprints|concern conventions of .CLAUDE.md.|.CLAUDE.md. and .docs/architecture.md. state the rules|CLAUDE.md [(]its Agents rules[)]'"
+  expect "refs: no doc cites a CLAUDE.md section that is gone" 0 '^0$' sh -c "cat '$root/docs/goals.md' '$root/docs/architecture.md' '$root/docs/spinel-notes.md' '$root/tools/rules.sh' | grep -c -E 'CLAUDE.md., Main session|CLAUDE.md., Agents, Sprints|concern conventions of .CLAUDE.md.|.CLAUDE.md. and .docs/architecture.md. state the rules|CLAUDE.md [(]its Agents rules[)]'; true"
 }
 
 for g in ${*:-sprint-check open tdd outcome pr message preflight loop runner wiring agents wait docs tdd2 checks2 open2 stages wiring2 guard docs2 guard2 checks3 wiring3 round3 docs3 round4 final round7 round8 review2 review3 claude conventions prdoc deferred makehelp claude2 moved2 refs}; do
