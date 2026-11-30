@@ -903,7 +903,24 @@ group_origin2() {
   expect "origin2: a change to the v2 guard alone needs a process doc" 1 'a process file changed' procgate
 }
 
-for g in ${*:-sprint-check open tdd outcome pr message preflight loop runner wiring agents wait docs tdd2 checks2 open2 stages wiring2 guard docs2 guard2 checks3 wiring3 round3 docs3 round4 final round7 round8 review2 review3 claude conventions prdoc deferred makehelp claude2 moved2 refs claude3 refs2 gates2 claude4 scope2 gates3 moved3 v1-process v1-tools v1-gates v1-records v1-docs origin2}; do
+# lanes_repo DIR: a chore branch that changes both lane queues.
+lanes_repo() {
+  rm -rf "$1" && mkdir -p "$1/docs" && cd "$1" && git_q init -q && echo d > docs/design.md &&
+    printf '# Queue\n\n1. `a` (T2, estimated small): one.\n' > docs/queue-feature.md && printf '# Queue\n\n1. `b` (T2, estimated small): two.\n' > docs/queue-backlog.md &&
+    commit_all "chore: base" && git_q tag base && git_q checkout -q -b chore/both &&
+    printf '2. `c` (T2, estimated small): three.\n' >> docs/queue-feature.md && printf '2. `d` (T2, estimated small): four.\n' >> docs/queue-backlog.md && commit_all "chore: both"
+  status=$?; cd "$root"; return $status
+}
+bothlanes() { lanes_repo "$work/lanes" > /dev/null 2>&1; (cd "$work/lanes" && BASE=base sh "$here/docs_lint.sh" "$work/lanes" 2>&1 | grep '^ok   queue\|^FAIL queue'); }
+
+group_v1docs2() {
+  expect "v1docs2: the code map documents no removed open_pr wait step" 0 '^0$' sh -c "grep -c -F 'polls origin until' '$root/docs/codebase-map.md'; true"
+  expect "v1docs2: the conventions name v2.sh pr for pr.md, not open_pr.sh write" 0 '^ok$' sh -c "f='$root/docs/conventions.md'; ! grep -q -F 'pr.md\` (\`write\`)' \"\$f\" && grep -q -F 'sh tools/v2.sh pr' \"\$f\" && echo ok"
+  expect "v1docs2: a branch changing both lane queues has both lanes linted" 0 '^ok   queue: 4 item' bothlanes
+  expect "v1docs2: the deferred list records the guard's stale v1 forms" 0 '^ok$' has "$root/docs/sprints/deferred.md" "agent_guard.sh's v1 forms"
+}
+
+for g in ${*:-sprint-check open tdd outcome pr message preflight loop runner wiring agents wait docs tdd2 checks2 open2 stages wiring2 guard docs2 guard2 checks3 wiring3 round3 docs3 round4 final round7 round8 review2 review3 claude conventions prdoc deferred makehelp claude2 moved2 refs claude3 refs2 gates2 claude4 scope2 gates3 moved3 v1-process v1-tools v1-gates v1-records v1-docs origin2 v1docs2}; do
   fn="group_$(printf '%s' "$g" | tr '-' '_')"
   before=$total
   if command -v "$fn" > /dev/null 2>&1; then
