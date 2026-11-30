@@ -746,7 +746,23 @@ group_makehelp() {
   expect "makehelp: the docs-lint help gives CLAUDE.md's 4 KiB budget, not 30" 0 '^1 0$' sh -c "echo \$(grep -c -F 'CLAUDE.md within 4 KiB' '$root/Makefile') \$(grep -c -F 'CLAUDE.md within 30 KiB' '$root/Makefile')"
 }
 
-for g in ${*:-sprint-check open tdd outcome pr message preflight loop runner wiring agents wait docs tdd2 checks2 open2 stages wiring2 guard docs2 guard2 checks3 wiring3 round3 docs3 round4 final round7 round8 review2 review3 claude conventions prdoc deferred makehelp}; do
+# fenced FILE: the fenced block after "### Example" in FILE, and "closed"
+# as its last line when its fence closes.
+fenced() { awk '/^### Example$/ { seen = 1; next } seen && /^```$/ { if (on) { print "closed"; exit } on = 1; next } on { print }' "$1"; }
+# wholeexample: the example's "## Notes" heading and its closed fence.
+wholeexample() { fenced "$root/docs/pull-requests.md" | grep -E '^## Notes|^closed' | tr '\n' ' ' | sed 's/ $//'; }
+
+group_claude2() {
+  c="$root/CLAUDE.md"
+  expect "claude2: the model rule allows only a short tier alias in an agent under .claude/agents/" 0 '^ok$' sh -c "grep -q -F 'short tier alias' '$c' && grep -q -F '.claude/agents/' '$c' && echo ok"
+  expect "claude2: CLAUDE.md lists the commit types and the breaking-change mark" 0 '^ok$' sh -c "grep -q -F 'feat, fix, chore, docs, refactor, test, perf, style, build, ci, revert' '$c' && grep -q -F 'breaking change' '$c' && echo ok"
+  expect "claude2: CLAUDE.md gives the branch-name limits" 0 '^ok$' sh -c "grep -q -F '2 to 5 words' '$c' && grep -q -F 'session id' '$c' && echo ok"
+  expect "claude2: the README and the workflow doc name v2 as the workflow" 0 '^0 0$' sh -c "echo \$(grep -c -F 'until the user switches' '$root/README.md') \$(grep -c -F 'until the user switches' '$root/docs/workflow-v2.md')"
+}
+
+
+
+for g in ${*:-sprint-check open tdd outcome pr message preflight loop runner wiring agents wait docs tdd2 checks2 open2 stages wiring2 guard docs2 guard2 checks3 wiring3 round3 docs3 round4 final round7 round8 review2 review3 claude conventions prdoc deferred makehelp claude2}; do
   fn="group_$(printf '%s' "$g" | tr '-' '_')"
   before=$total
   if command -v "$fn" > /dev/null 2>&1; then
