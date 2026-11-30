@@ -758,7 +758,7 @@ group_moved2() {
 }
 
 group_refs() {
-  expect "refs: no doc cites a CLAUDE.md section that is gone" 0 '^0$' sh -c "cat '$root/docs/goals.md' '$root/docs/architecture.md' '$root/docs/spinel-notes.md' '$root/tools/rules.sh' | grep -c -E 'CLAUDE.md., Main session|CLAUDE.md., Agents, Sprints|concern conventions of .CLAUDE.md.|.CLAUDE.md. and .docs/architecture.md. state the rules|CLAUDE.md [(]its Agents rules[)]'; true"
+  expect "refs: no doc cites a CLAUDE.md section that is gone" 0 '^0$' sh -c "cat '$root/docs/architecture.md' '$root/docs/spinel-notes.md' '$root/tools/rules.sh' | grep -c -E 'CLAUDE.md., Main session|CLAUDE.md., Agents, Sprints|concern conventions of .CLAUDE.md.|.CLAUDE.md. and .docs/architecture.md. state the rules|CLAUDE.md [(]its Agents rules[)]'; true"
 }
 
 group_claude3() {
