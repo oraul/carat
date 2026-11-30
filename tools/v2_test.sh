@@ -949,7 +949,24 @@ group_refile() {
   expect "refile: no carat code cites the removed findings directory" 0 '^0$' sh -c "grep -r -c -F 'docs/findings/' '$root/carat' | awk -F: '{ n += \$2 } END { print n + 0 }'"
 }
 
-for g in ${*:-sprint-check open tdd outcome pr message preflight loop runner wiring agents wait docs tdd2 checks2 open2 stages wiring2 guard docs2 guard2 checks3 wiring3 round3 docs3 round4 final round7 round8 review2 review3 claude conventions prdoc deferred makehelp claude2 moved2 refs claude3 refs2 gates2 claude4 scope2 gates3 moved3 v1-process v1-tools v1-gates v1-records v1-docs origin2 v1docs2 origin3 lanes2 refile}; do
+# risky_repo DIR: a repository whose origin is a local bare repository
+# and whose configuration sets remote.origin.uploadpack to a command that
+# leaves a mark, a risky key the origin gate must refuse without running.
+risky_repo() {
+  rm -rf "$1" && mkdir -p "$1" && git_q init -q --bare "$1/origin.git" && git_q init -q "$1/wt" && cd "$1/wt" && echo a > a && commit_all "chore: a" &&
+    git_q remote add origin "$1/origin.git" && git_q push -q origin HEAD:refs/heads/main && git_q fetch -q origin &&
+    git_q config remote.origin.uploadpack "touch $1/MARK; git-upload-pack"
+  status=$?; cd "$root"; return $status
+}
+riskygate() { risky_repo "$work/risky" > /dev/null 2>&1; (cd "$work/risky/wt" && BASE=origin/main sh "$here/gates.sh" origin > /dev/null 2>&1); test -e "$work/risky/MARK" && echo ran || echo refused; }
+
+group_origin4() {
+  a='{"change":"c","branch":"chore/c","sprint":"docs/sprints/sprint.20261129T120000Z.md"}'
+  expect "origin4: the origin gate refuses a risky key without running ls-remote with it" 0 '^refused$' riskygate
+  expect "origin4: the push checks the configuration and hooks before its fetch" 0 'BASE=HEAD sh \.\./\.\./\.git/v2/c/tools/gates\.sh origin && git fetch -q origin main && sh \.\./\.\./\.git/v2/c/tools/gates\.sh origin && sh' flow2 happy "$a"
+}
+
+for g in ${*:-sprint-check open tdd outcome pr message preflight loop runner wiring agents wait docs tdd2 checks2 open2 stages wiring2 guard docs2 guard2 checks3 wiring3 round3 docs3 round4 final round7 round8 review2 review3 claude conventions prdoc deferred makehelp claude2 moved2 refs claude3 refs2 gates2 claude4 scope2 gates3 moved3 v1-process v1-tools v1-gates v1-records v1-docs origin2 v1docs2 origin3 lanes2 refile origin4}; do
   fn="group_$(printf '%s' "$g" | tr '-' '_')"
   before=$total
   if command -v "$fn" > /dev/null 2>&1; then

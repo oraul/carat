@@ -16,3 +16,8 @@
 - [x] 3.1 [review] the push fetches main before the origin gate, and the docs gate counts open_pr.sh and scan_text.sh as process files (test: sh tools/v2_test.sh origin3)
 - [x] 3.2 [review] the docs lint checks both lanes only for a branch that adds a sprint file, so a lane's check never fails on the other lane's queue (test: sh tools/v2_test.sh lanes2)
 - [x] 3.3 [review] the open findings and backlog entries the removal deleted that name a kept file are filed under that file's backlog, and the deferred entry, the code map, and a code comment name nothing removed (test: sh tools/v2_test.sh refile)
+
+## 4. Review round 3
+
+- [ ] 4.1 [review] the origin gate stops before ls-remote once it flagged a risky key, a hook, or a bad origin, and the push checks the configuration and hooks before its fetch (test: sh tools/v2_test.sh origin4)
+- [ ] 4.2 [review] the code map and the open-pr Action's comment describe the push and the lanes as the code does, the unused test helpers go, and the deferred list records the backlog entries left on removed code (test: sh tools/v2_test.sh tidy3)
