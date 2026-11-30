@@ -20,7 +20,7 @@ Run only targeted checks through `make`: `make test-one T=test/NAME.rb`, `diagno
 
 ## Body
 
-Write the body with the Write tool by CLAUDE.md's Pull request description section: its Testing names only checks and reviews that ran, with results, the security review first. Check it with `sh tools/gates.sh pr-body` on that file before `open_pr.sh write`.
+Write the body with the Write tool by the Pull request description section of `docs/pull-requests.md`: its Testing names only checks and reviews that ran, with results, the security review first. Check it with `sh tools/gates.sh pr-body` on that file before `open_pr.sh write`.
 
 ## Findings
 

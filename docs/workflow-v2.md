@@ -1,6 +1,6 @@
 # Workflow v2
 
-Workflow v2 (`.claude/workflows/deliver-v2.js`) runs next to the v1 delivery until the user switches. Agents do judgment work: planning, code, and reviews. Every mechanical step is a command of `tools/v2.sh` or git, run by the `v2-runner` agent, which returns only the exit code and the output; every command prints its own exit code last (`v2-exit=N`) and the workflow decides from that line, a missing one failing.
+Workflow v2 (`.claude/workflows/deliver-v2.js`) is the delivery workflow; the v1 delivery stays until it is removed. Agents do judgment work: planning, code, and reviews. Every mechanical step is a command of `tools/v2.sh` or git, run by the `v2-runner` agent, which returns only the exit code and the output; every command prints its own exit code last (`v2-exit=N`) and the workflow decides from that line, a missing one failing.
 
 ## Sprints
 

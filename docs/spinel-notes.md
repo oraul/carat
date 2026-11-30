@@ -1,6 +1,6 @@
 # Spinel notes
 
-Every Spinel pitfall this project has met, once, at the pinned compiler (`SPINEL_REF` in the `Makefile`). Each note gives the rule, why, and what enforces it; a note marked open has an item in `docs/backlog/` and is rechecked when the pin is bumped. The notes are binding for all code under `carat/`, `bin/`, `test/`, and `bench/`: `CLAUDE.md` and `docs/architecture.md` state the rules and point here for the detail. Golden files that follow every note are listed in `docs/examples.md`.
+Every Spinel pitfall this project has met, once, at the pinned compiler (`SPINEL_REF` in the `Makefile`). Each note gives the rule, why, and what enforces it; a note marked open has an item in `docs/backlog/` and is rechecked when the pin is bumped. The notes are binding for all code under `carat/`, `bin/`, `test/`, and `bench/`: `docs/conventions.md` and `docs/architecture.md` state the rules and point here for the detail. Golden files that follow every note are listed in `docs/examples.md`.
 
 ## Language and library
 

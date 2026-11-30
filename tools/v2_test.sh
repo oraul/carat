@@ -477,7 +477,6 @@ has() { test -f "$1" && grep -q -F -e "$2" "$1" && echo ok; }
 group_docs2() {
   doc="$root/docs/workflow-v2.md"
   design=$(designmd "$root")
-  expect "docs2: CLAUDE.md keeps the planner never splitting or reordering against the user's decisions" 0 '^ok$' has "$root/CLAUDE.md" "follows a brief's USER DECISIONS after security-first and T0, never splitting or reordering against them, then"
   expect "docs2: the design gives the workflow's args" 0 '^ok$' has "$design" '{ change, branch, sprint }'
   expect "docs2: the design claims no rerun the workflow does not make" 1 '^$' grep -F 'one rerun of that check' "$design"
   expect "docs2: the contributor may stop on a finding that weakens a gate" 0 '^ok$' has "$root/.claude/agents/v2-contributor.md" 'weakens a gate'
@@ -700,7 +699,138 @@ group_review3() {
   expect "review3: the contributor runs the review loop before archiving" 0 '^ok$' sh -c "grep -q -F 'Review loop' '$root/.claude/agents/v2-contributor.md' && grep -q -F 'at most 5 rounds' '$root/.claude/agents/v2-contributor.md' && echo ok"
 }
 
-for g in ${*:-sprint-check open tdd outcome pr message preflight loop runner wiring agents wait docs tdd2 checks2 open2 stages wiring2 guard docs2 guard2 checks3 wiring3 round3 docs3 round4 final round7 round8 review2 review3}; do
+group_claude() {
+  c="$root/CLAUDE.md"
+  expect "claude: CLAUDE.md is at most 4096 bytes" 0 '^ok$' sh -c "test \$(wc -c < '$c') -le 4096 && echo ok"
+  expect "claude: the docs lint holds CLAUDE.md to 4096 bytes" 0 '^ok$' has "$root/tools/docs_lint.sh" 'BUDGETS="CLAUDE.md 4096'
+  expect "claude: CLAUDE.md has the hard rules, git, workflow, and commands sections, and no v1 agents section" 0 '^4 0$' sh -c "echo \$(grep -c -x -E '## (Hard rules|Git|Workflow|Commands)' '$c') \$(grep -c -x '## Agents' '$c')"
+  expect "claude: the hard rules say they are checked before the pull request opens and before the merge" 0 '^ok$' sh -c "grep -q -F 'before the pull request opens' '$c' && grep -q -F 'before the merge' '$c' && echo ok"
+  expect "claude: CLAUDE.md gives the one trailer" 0 '^ok$' has "$c" 'Co-Authored-By: Claude <noreply@anthropic.com>'
+  expect "claude: CLAUDE.md keeps the OpenSpec pin" 0 '^ok$' has "$c" '- Run it with `npx @fission-ai/openspec@2.1.1'
+  expect "claude: CLAUDE.md points at the workflow, the conventions, and the pull request standard" 0 '^ok$' sh -c "grep -q -F 'docs/workflow-v2.md' '$c' && grep -q -F 'docs/conventions.md' '$c' && grep -q -F 'docs/pull-requests.md' '$c' && echo ok"
+}
+
+
+group_conventions() {
+  for n in Stack Commands Layout 'Coding conventions' OpenSpec; do
+    expect "conventions: docs/conventions.md has the $n section" 0 '^ok$' sh -c "grep -q -x '## $n' '$root/docs/conventions.md' && echo ok"
+  done
+  expect "conventions: the code map points its rules at docs/conventions.md" 0 '^0 [1-9][0-9]*$' sh -c "echo \$(grep -c -F 'CLAUDE.md Coding conventions' '$root/docs/codebase-map.md') \$(grep -c -F 'docs/conventions.md Coding conventions' '$root/docs/codebase-map.md')"
+  expect "conventions: the v2 contributor has a table of contents of the conventions" 0 '^ok$' sh -c "f='$root/.claude/agents/v2-contributor.md'; grep -q -x '## Conventions' \"\$f\" && grep -q -F 'docs/conventions.md' \"\$f\" && grep -q -F 'docs/spinel-notes.md' \"\$f\" && grep -q -F 'docs/examples.md' \"\$f\" && echo ok"
+}
+
+
+group_prdoc() {
+  for n in 'Pull requests' 'Pull request description'; do
+    expect "prdoc: docs/pull-requests.md has the $n section" 0 '^ok$' sh -c "grep -q -x '## $n' '$root/docs/pull-requests.md' && echo ok"
+  done
+  expect "prdoc: the docs lint reads the example body from docs/pull-requests.md" 0 '^ok$' has "$root/tools/docs_lint.sh" '"docs/pull-requests.md example"'
+  expect "prdoc: v2 names docs/pull-requests.md for the body, not CLAUDE.md's sections" 0 '^ok$' sh -c "grep -q -F 'docs/pull-requests.md' '$root/.claude/agents/v2-contributor.md' && grep -q -F 'docs/pull-requests.md' '$root/.claude/workflows/deliver-v2.js' && ! grep -q -F 'sections of CLAUDE.md' '$root/.claude/agents/v2-contributor.md' '$root/.claude/workflows/deliver-v2.js' && echo ok"
+}
+
+group_deferred() {
+  expect "deferred: the deferred list records removing the origin fingerprint pin once v2 is complete" 0 '^ok$' sh -c "f='$root/docs/sprints/deferred.md'; grep -q -x '## Remove the origin fingerprint pin' \"\$f\" && grep -q -F 'once workflow v2 is complete' \"\$f\" && echo ok"
+}
+
+group_makehelp() {
+  expect "makehelp: the docs-lint help gives CLAUDE.md's 4 KiB budget, not 30" 0 '^1 0$' sh -c "echo \$(grep -c -F 'CLAUDE.md within 4 KiB' '$root/Makefile') \$(grep -c -F 'CLAUDE.md within 30 KiB' '$root/Makefile')"
+}
+
+# fenced FILE: the fenced block after "### Example" in FILE, and "closed"
+# as its last line when its fence closes.
+fenced() { awk '/^### Example$/ { seen = 1; next } seen && /^```$/ { if (on) { print "closed"; exit } on = 1; next } on { print }' "$1"; }
+# wholeexample: the example's "## Notes" heading and its closed fence.
+wholeexample() { fenced "$root/docs/pull-requests.md" | grep -E '^## Notes|^closed' | tr '\n' ' ' | sed 's/ $//'; }
+
+group_claude2() {
+  c="$root/CLAUDE.md"
+  expect "claude2: the model rule allows only a short tier alias in an agent under .claude/agents/" 0 '^ok$' sh -c "grep -q -F 'short tier alias' '$c' && grep -q -F '.claude/agents/' '$c' && echo ok"
+  expect "claude2: CLAUDE.md lists the commit types and the breaking-change mark" 0 '^ok$' sh -c "grep -q -F 'feat, fix, chore, docs, refactor, test, perf, style, build, ci, revert' '$c' && grep -q -F 'breaking change' '$c' && echo ok"
+  expect "claude2: CLAUDE.md gives the branch-name limits" 0 '^ok$' sh -c "grep -q -F '2 to 5 words' '$c' && grep -q -F 'session id' '$c' && echo ok"
+  expect "claude2: the README and the workflow doc name v2 as the workflow" 0 '^0 0$' sh -c "echo \$(grep -c -F 'until the user switches' '$root/README.md') \$(grep -c -F 'until the user switches' '$root/docs/workflow-v2.md')"
+}
+
+group_moved2() {
+  expect "moved2: the pull request example is whole, its fence closed" 0 '^## Notes .*closed$' wholeexample
+  expect "moved2: docs/conventions.md holds the OpenSpec rules" 0 '^ok$' sh -c "f='$root/docs/conventions.md'; grep -q -x '## OpenSpec' \"\$f\" && grep -q -F 'skip_specs: true' \"\$f\" && grep -q -F '.claude/commands/opsx/' \"\$f\" && echo ok"
+  expect "moved2: the moved docs cite no context they left behind" 0 '^0$' sh -c "cat '$root/docs/pull-requests.md' '$root/docs/conventions.md' | grep -c -E 'format above|rules above forbid|/deliver. counts|entry [(]Agents[)]|a process change this file'; true"
+  expect "moved2: the v2 tests read no old commit" 0 '^0$' sh -c "grep -c -F 'a6856''e6' '$root/tools/v2_test.sh'; true"
+}
+
+group_refs() {
+  expect "refs: the v1 quality reviewer reads the conventions in docs/conventions.md" 0 '^ok$' sh -c "f='$root/.claude/agents/quality-reviewer.md'; ! grep -q -F 'sections of \`CLAUDE.md\` (Coding conventions)' \"\$f\" && grep -q -F 'docs/conventions.md' \"\$f\" && echo ok"
+  expect "refs: no doc cites a CLAUDE.md section that is gone" 0 '^0$' sh -c "cat '$root/docs/goals.md' '$root/docs/architecture.md' '$root/docs/spinel-notes.md' '$root/tools/rules.sh' | grep -c -E 'CLAUDE.md., Main session|CLAUDE.md., Agents, Sprints|concern conventions of .CLAUDE.md.|.CLAUDE.md. and .docs/architecture.md. state the rules|CLAUDE.md [(]its Agents rules[)]'; true"
+}
+
+group_claude3() {
+  c="$root/CLAUDE.md"
+  expect "claude3: CLAUDE.md asks before a pull request and runs the fast stages before a push" 0 '^ok$' sh -c "grep -q -F 'No pull request unless asked' '$c' && grep -q -F 'make stages' '$c' && echo ok"
+}
+
+group_refs2() {
+  expect "refs2: the code map cites no CLAUDE.md section that moved" 0 '^0$' sh -c "grep -c -E 'CLAUDE[.]md.{0,3} (Hard rules and Commands|Stack|Hard rules [(]tests, snapshots, and benchmarks only through .make.[)] and Coding conventions)' '$root/docs/codebase-map.md'; true"
+  expect "refs2: the moved sync rule names its files" 0 '^0$' sh -c "grep -c -F 'Keep this file, the code map' '$root/docs/conventions.md'; true"
+  expect "refs2: docs/conventions.md holds no copy of the OpenSpec pin" 0 '^0$' sh -c "grep -c -F '@fission-ai/openspec@' '$root/docs/conventions.md'; true"
+  expect "refs2: the command list claims no completeness" 0 '^0$' sh -c "grep -c -F 'this list names them all' '$root/docs/conventions.md'; true"
+}
+
+# gates2_repo DIR: a repository whose branch adds a make target and an
+# agent, with the README changed, and the given doc changed.
+gates2_repo() {
+  rm -rf "$1" && mkdir -p "$1/docs" "$1/.claude/agents" && cd "$1" && git_q init -q &&
+    printf '## a: x\n' > Makefile && echo r > README.md && echo m > docs/codebase-map.md && echo c > CLAUDE.md && echo c > docs/conventions.md && echo w > docs/workflow-v2.md &&
+    commit_all "chore: base" && git_q tag base &&
+    printf '## b: y\n' >> Makefile && echo agent > .claude/agents/n.md && echo r2 >> README.md && echo more >> "$2" && commit_all "chore: target and agent"
+  status=$?; cd "$root"; return $status
+}
+gates2() { gates2_repo "$work/g2" "$1" > /dev/null 2>&1; (cd "$work/g2" && BASE=base sh "$here/gates.sh" docs 2>&1); }
+
+group_gates2() {
+  expect "gates2: the docs gate still passes with CLAUDE.md changed" 0 'ok   docs' gates2 CLAUDE.md
+  expect "gates2: the docs gate refuses a target and an agent with none of them changed" 1 'neither CLAUDE.md nor' gates2 docs/codebase-map.md
+}
+
+group_claude4() {
+  a='{"change":"c","branch":"chore/c","sprint":"docs/sprints/sprint.20261129T120000Z.md"}'
+  expect "claude4: the push after a merge of main runs preflight push" 0 'git diff --exit-code [^"]*v2\.sh preflight push && test' flow2 conflict "$a"
+}
+
+# toolsre PATH: whether TOOLS_RE of tools/rules.sh matches PATH.
+toolsre() { (. "$here/rules.sh"; printf '%s\n' "$1" | grep -q -E "$TOOLS_RE" && echo tools); }
+
+group_scope2() {
+  expect "scope2: the v2 tests read no path of the open change the archive moves" 0 '^0$' sh -c "grep -c -F 'openspec/changes/claude-md-rewrite/''proposal' '$root/tools/v2_test.sh'; true"
+  for d in docs/conventions.md docs/pull-requests.md docs/workflow-v2.md docs/sprints/deferred.md; do
+    expect "scope2: a change to $d runs the tools tests, which read it" 0 '^tools$' toolsre "$d"
+  done
+}
+
+# gates3_repo DIR WHAT DOC: a branch that adds WHAT (a make target or an
+# agent), changes the README, and changes DOC.
+gates3_repo() {
+  rm -rf "$1" && mkdir -p "$1/docs" "$1/.claude/agents" && cd "$1" && git_q init -q &&
+    printf '## a: x\n' > Makefile && echo r > README.md && echo m > docs/codebase-map.md && echo c > CLAUDE.md && echo c > docs/conventions.md && echo w > docs/workflow-v2.md &&
+    commit_all "chore: base" && git_q tag base &&
+    { if [ "$2" = target ]; then printf '## b: y\n' >> Makefile; else echo agent > .claude/agents/n.md; fi; } && echo r2 >> README.md && echo more >> "$3" && commit_all "chore: change"
+  status=$?; cd "$root"; return $status
+}
+gates3() { gates3_repo "$work/g3" "$1" "$2" > /dev/null 2>&1; (cd "$work/g3" && BASE=base sh "$here/gates.sh" docs 2>&1); }
+
+group_gates3() {
+  expect "gates3: a make target with only docs/workflow-v2.md changed is refused" 1 'docs/conventions.md' gates3 target docs/workflow-v2.md
+  expect "gates3: a make target with docs/conventions.md changed passes" 0 'ok   docs' gates3 target docs/conventions.md
+  expect "gates3: an agent with only docs/conventions.md changed is refused" 1 'docs/workflow-v2.md' gates3 agent docs/conventions.md
+  expect "gates3: an agent with docs/workflow-v2.md changed passes" 0 'ok   docs' gates3 agent docs/workflow-v2.md
+  expect "gates3: the README names the docs a process change may update" 0 '^0$' sh -c "grep -c -F 'process change that leaves \`CLAUDE.md\`,' '$root/README.md'; true"
+}
+
+group_moved3() {
+  expect "moved3: docs/conventions.md keeps the make-only rule and the hooks rule" 0 '^ok$' sh -c "f='$root/docs/conventions.md'; grep -q -F 'tools/noruby/ruby' \"\$f\" && grep -q -F 'core.hooksPath' \"\$f\" && echo ok"
+  expect "moved3: the deferred entry has a sprint task's fields" 0 '^ok$' sh -c "f='$root/docs/sprints/deferred.md'; grep -q -F -- '- Source:' \"\$f\" && grep -q -F -- '- Accepted when:' \"\$f\" && grep -q -F -- '- Heading:' \"\$f\" && echo ok"
+  expect "moved3: the planner reads the deferred list" 0 '^ok$' has "$root/.claude/agents/v2-planner.md" 'docs/sprints/deferred.md'
+}
+
+for g in ${*:-sprint-check open tdd outcome pr message preflight loop runner wiring agents wait docs tdd2 checks2 open2 stages wiring2 guard docs2 guard2 checks3 wiring3 round3 docs3 round4 final round7 round8 review2 review3 claude conventions prdoc deferred makehelp claude2 moved2 refs claude3 refs2 gates2 claude4 scope2 gates3 moved3}; do
   fn="group_$(printf '%s' "$g" | tr '-' '_')"
   before=$total
   if command -v "$fn" > /dev/null 2>&1; then

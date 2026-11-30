@@ -66,7 +66,7 @@ Tests: `make check` itself; `tools/tools_test.sh`; `test/smoke_editor.rb` (area 
 
 Designs: `test-build` (One runner, one process per test; Development builds; The analysis budget comes from the runner's own compile; CI), `ci-speed-2` (The compile cache; The allocation budget at `-O 0`; The smoke test on a development build), `analysis-speed` (The budget counts re-narrowing rounds), `delivery-pipeline` (every section), `planner-and-metrics` (every section), `authoring-kit` (every section), `pipeline-speed` (every section).
 
-Rules: CLAUDE.md Hard rules and Commands; `docs/architecture.md` sections 2 and 10. A new command gets a target, a Commands line, and a README line; a new stage goes into `CHECK_STAGES` and CI or the recorded reasons; a new generator writes the shape of its golden example in `docs/examples.md` and gets a test in `tools/tools_test.sh`.
+Rules: CLAUDE.md Hard rules and docs/conventions.md Commands; `docs/architecture.md` sections 2 and 10. A new command gets a target, a docs/conventions.md Commands line, and a README line; a new stage goes into `CHECK_STAGES` and CI or the recorded reasons; a new generator writes the shape of its golden example in `docs/examples.md` and gets a test in `tools/tools_test.sh`.
 
 ## 2. Toolchain
 
@@ -84,7 +84,7 @@ Tests: `make no-cruby`, `make doctor`.
 
 Designs: `toolchain-under-tmp` (Decisions), `no-cruby-guard` (Decisions).
 
-Rules: CLAUDE.md Hard rules (Ruby 4 only through Spinel) and Stack; bump `SPINEL_REF` in its own pull request after `make check` passes.
+Rules: CLAUDE.md Hard rules (Ruby 4 only through Spinel) and docs/conventions.md Stack; bump `SPINEL_REF` in its own pull request after `make check` passes.
 
 ## 3. Configuration
 
@@ -112,7 +112,7 @@ Tests: `test/domain_rc_parser.rb`, `test/domain_options_config.rb`, `test/adapte
 
 Designs: `caratrc-config` (all Decisions), `dependency-injection` (Configuration problems at load time), `state-and-ports` (Configuration).
 
-Rules: CLAUDE.md Coding conventions (key bindings are never hard-coded; regenerate with `make gen-config`); `docs/architecture.md` section 7.
+Rules: docs/conventions.md Coding conventions (key bindings are never hard-coded; regenerate with `make gen-config`); `docs/architecture.md` section 7.
 
 ## 4. Composition and state
 
@@ -139,7 +139,7 @@ Tests: `test/adapters_assembly.rb` (every holder of a shared object holds the on
 
 Designs: `state-and-ports` (The records; Wiring; Constructors), `dependency-injection` (Outcomes and the Reporting concern; Constructors), `editor-foundation` (Entities; Use cases), `data-value-objects`, `struct-record-types`, `struct-keyword-init` (all Decisions).
 
-Rules: CLAUDE.md Coding conventions (keyword constructors, shared objects built once in `EditorAssembly`, record kinds, concerns); `docs/architecture.md` sections 3 and 4.
+Rules: docs/conventions.md Coding conventions (keyword constructors, shared objects built once in `EditorAssembly`, record kinds, concerns); `docs/architecture.md` sections 3 and 4.
 
 ## 5. Grammar and keymap
 
@@ -180,7 +180,7 @@ Tests: `test/domain_keys.rb`, `test/domain_keymap.rb`, `test/domain_grammar.rb`,
 
 Designs: `command-grammar` (The grammar sits between the keymap and the dispatcher; Counts are optional; Dispatcher receives a Command; Bindings), `dependency-injection` (Input ports; The grammar reads kinds), `editor-foundation` (Use cases).
 
-Rules: CLAUDE.md Coding conventions (bindings in `config/default.caratrc` only; every action has a handler and a line in `docs/actions.md`; the action kinds; a new motion binds in five modes); `docs/architecture.md` sections 4, 5.1, and 8.1.
+Rules: docs/conventions.md Coding conventions (bindings in `config/default.caratrc` only; every action has a handler and a line in `docs/actions.md`; the action kinds; a new motion binds in five modes); `docs/architecture.md` sections 4, 5.1, and 8.1.
 
 Bench: `palette` (typing into the command palette, each key refiltering its entries and reopening the menu float).
 
@@ -253,7 +253,7 @@ Tests: `test/domain_registers.rb`, `test/editor_operators.rb`, `test/editor_regi
 
 Designs: `command-grammar` (Operators are functions over ranges), `undo-and-registers` (Registers), `visual-modes` (Registers get a kind), `use-case-boundaries` (The splits; Shared logic).
 
-Rules: CLAUDE.md Coding conventions (use cases expose one `call`; shared logic in the domain).
+Rules: docs/conventions.md Coding conventions (use cases expose one `call`; shared logic in the domain).
 
 Bench: `ddp`, `dd`, `r`, `ciw`.
 
@@ -298,7 +298,7 @@ Tests: `test/domain_buffer.rb`, `test/domain_edits.rb` (splice, records, transac
 
 Designs: `edit-pipeline` (all Decisions; Measured result), `state-and-ports` (Cursor clamping from the change records), `plugin-host-hardening` (Events from the edit path).
 
-Rules: CLAUDE.md Coding conventions (buffer text changes only through the primitives; never mutate a line string; the modified flag is derived; who opens transactions); `docs/architecture.md` section 4.1; the lint rule on `lines`.
+Rules: docs/conventions.md Coding conventions (buffer text changes only through the primitives; never mutate a line string; the modified flag is derived; who opens transactions); `docs/architecture.md` section 4.1; the lint rule on `lines`.
 
 Bench: `insert`, `ddp`, `memory`, `memory-10k`.
 
@@ -407,7 +407,7 @@ Tests: `test/domain_layout.rb`, `test/domain_tab_list.rb`, `test/use_cases_arran
 
 Designs: `windows-and-splits` (all Decisions), `buffer-list` (all Decisions), `render-core` (ArrangeView and the screen size), `use-case-boundaries` (Variants), `floating-windows` (all Decisions).
 
-Rules: CLAUDE.md Coding conventions (variants through one `call`, as a `Data` request when they carry a count).
+Rules: docs/conventions.md Coding conventions (variants through one `call`, as a `Data` request when they carry a count).
 
 ## 12. Ex commands, the command line, and files
 
@@ -480,7 +480,7 @@ Bench: `cmdline-tab` (`<Tab>` and `<S-Tab>` stepping through the `:` prompt's co
 
 Designs: `ex-write-quit-all` (all Decisions), `dependency-injection` (Ex names; ExecuteEx moves to use_cases/ex), `editor-foundation` (Use cases), `plugin-explorer` (The file requests are validated in the host), `use-case-boundaries` (The splits), `buffer-substitute` (all Decisions), `buffer-global` (all Decisions).
 
-Rules: CLAUDE.md Coding conventions (a new ex command is an `ExHandler` registered in the order of `docs/compatibility.md`; every Neovim command gets a row there and a table-driven test); `docs/architecture.md` section 5.2.
+Rules: docs/conventions.md Coding conventions (a new ex command is an `ExHandler` registered in the order of `docs/compatibility.md`; every Neovim command gets a row there and a table-driven test); `docs/architecture.md` section 5.2.
 
 ## 13. Rendering
 
@@ -600,7 +600,7 @@ Bench: `finder` (typing into the finder over 10,000 files, every key filtering a
 
 Designs: `plugin-host` (all Decisions), `plugin-host-hardening` (all Decisions), `plugin-explorer` (The API grows by requests; The prompt reuses command-line mode; Window rules), `caratrc-config` (Plugin manifests use lines), `use-case-boundaries` (The plugin side).
 
-Rules: CLAUDE.md Coding conventions (plugins require only `carat/plugin_api.rb`; ids across the API; strings copied; a new request is a `Host` method, a `PluginLink` override, and a family method with a minor version bump; every plugin call guarded; icons by name); `docs/architecture.md` section 9; `docs/plugins.md`. The host leaving `use_cases/plugins/` is in `docs/backlog/`.
+Rules: docs/conventions.md Coding conventions (plugins require only `carat/plugin_api.rb`; ids across the API; strings copied; a new request is a `Host` method, a `PluginLink` override, and a family method with a minor version bump; every plugin call guarded; icons by name); `docs/architecture.md` section 9; `docs/plugins.md`. The host leaving `use_cases/plugins/` is in `docs/backlog/`.
 
 ## 16. Explorer plugin
 
@@ -725,7 +725,7 @@ Tests: every file under `test/`; snapshots only through `make snapshots`, diff r
 
 Designs: `test-build` (One runner, one process per test; The helpers that returned arrays return objects), `analysis-speed` (The widening is fixed where it starts, in the tests), `render-core` (Benchmark, profile, and budget), `editor-foundation` (Tests), `agents-and-map` (The coverage rule lives in the lint test).
 
-Rules: CLAUDE.md Hard rules (tests, snapshots, and benchmarks only through `make`) and Coding conventions (test modules, typed table values, helpers returning objects); `docs/architecture.md` section 10.
+Rules: CLAUDE.md Hard rules (tests, snapshots, and benchmarks only through `make`) and docs/conventions.md Coding conventions (test modules, typed table values, helpers returning objects); `docs/architecture.md` section 10.
 
 Bench: every scenario, `lh` for the allocation budget, and `lh j insert ddp undo dot-ciw lh-ruby open-ruby grep` for `make metrics`.
 

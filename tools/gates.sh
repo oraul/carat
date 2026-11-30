@@ -14,13 +14,17 @@
 #   snapshots  a changed test/*.rb.expected has its test and equals the
 #              runner's output (build/test/run_all, from make test-build)
 #   docs       files added, moved, or removed under the source roots need the
-#              code map; make targets or agent, command, or workflow files
-#              added or removed need CLAUDE.md; the default configuration, the
-#              compatibility table, make targets, or process files need README.md;
-#              a spec change needs README.md and docs/architecture.md, and a
-#              change to agents, workflows, commands, the Makefile, or the
-#              gates, run state, or guard script needs CLAUDE.md, unless a
-#              proposal in the diff holds "- DOC: unchanged, REASON"
+#              code map; make targets added or removed need CLAUDE.md or
+#              docs/conventions.md (the command list), and agent, command,
+#              or workflow files added or removed CLAUDE.md or
+#              docs/workflow-v2.md; the default configuration, the
+#              compatibility table, make targets, or process files need
+#              README.md; a spec change needs README.md and
+#              docs/architecture.md, and a change to agents, workflows,
+#              commands, the Makefile, or the gates, run state, or guard
+#              script needs CLAUDE.md, docs/conventions.md, or
+#              docs/workflow-v2.md, unless a proposal in the diff holds
+#              "- DOC: unchanged, REASON"
 #   scenarios  every ADDED or MODIFIED scenario of a delta spec in the diff is
 #              named, in any case, by a file under test/ or tools/tools_test.sh
 #   cases      a branch changing a code line (not blank, not a comment) of a
@@ -313,8 +317,11 @@ gate_docs() {
     target_change=1
   fi
   process=$(printf '%s\n' "$moved" | grep -E '^\.claude/(agents/|commands/[^/]*$|workflows/)')
-  if { [ $target_change -eq 1 ] || [ -n "$process" ]; } && ! has CLAUDE.md; then
-    bad "make targets or agent, command, or workflow files were added or removed, but CLAUDE.md did not change"
+  if [ $target_change -eq 1 ] && ! has CLAUDE.md && ! has docs/conventions.md; then
+    bad "make targets were added or removed, but neither CLAUDE.md nor docs/conventions.md, the command list, changed"
+  fi
+  if [ -n "$process" ] && ! has CLAUDE.md && ! has docs/workflow-v2.md; then
+    bad "agent, command, or workflow files were added or removed, but neither CLAUDE.md nor docs/workflow-v2.md changed"
   fi
   visible=$(printf '%s\n' "$names" |
     grep -E '^(config/default\.caratrc|docs/compatibility\.md|\.claude/agents/.*|\.claude/commands/[^/]*|\.claude/workflows/.*)$')
@@ -322,7 +329,8 @@ gate_docs() {
     bad "a command, binding, option, make target, or the process changed, but README.md did not"
   fi
   # Doc prose a change leaves behind: a spec change touches README.md and
-  # docs/architecture.md, a process change CLAUDE.md, or a proposal in the
+  # docs/architecture.md, a process change CLAUDE.md, docs/conventions.md,
+  # or docs/workflow-v2.md, or a proposal in the
   # diff says why one stays ("- README.md: unchanged, REASON").
   proposals=$(printf '%s\n' "$names" | grep -E '^openspec/changes/(archive/)?[^/]+/proposal\.md$')
   stays() {
@@ -340,10 +348,10 @@ gate_docs() {
   fi
   process_change=$(printf '%s\n' "$names" |
     grep -E '^(\.claude/(agents/|workflows/|commands/[^/]*$)|Makefile$|tools/(gates|run_state|agent_guard)\.sh$)')
-  if [ -n "$process_change" ] && ! has CLAUDE.md && ! stays CLAUDE.md; then
-    bad "a process file changed, but CLAUDE.md did not; update it or say why in the proposal: - CLAUDE.md: unchanged, REASON"
+  if [ -n "$process_change" ] && ! has CLAUDE.md && ! has docs/conventions.md && ! has docs/workflow-v2.md && ! stays CLAUDE.md; then
+    bad "a process file changed, but CLAUDE.md did not, nor docs/conventions.md or docs/workflow-v2.md; update one or say why in the proposal: - CLAUDE.md: unchanged, REASON"
   fi
-  [ $failed -ne $start ] || ok "map, CLAUDE.md, and README.md"
+  [ $failed -ne $start ] || ok "map, CLAUDE.md or its moved docs, and README.md"
 }
 
 # Every ADDED or MODIFIED scenario of a delta spec in the diff, archived or
