@@ -66,7 +66,7 @@ Tests: `make check` itself; `tools/tools_test.sh`; `test/smoke_editor.rb` (area 
 
 Designs: `test-build` (One runner, one process per test; Development builds; The analysis budget comes from the runner's own compile; CI), `ci-speed-2` (The compile cache; The allocation budget at `-O 0`; The smoke test on a development build), `analysis-speed` (The budget counts re-narrowing rounds), `delivery-pipeline` (every section), `planner-and-metrics` (every section), `authoring-kit` (every section), `pipeline-speed` (every section).
 
-Rules: CLAUDE.md Hard rules and Commands; `docs/architecture.md` sections 2 and 10. A new command gets a target, a Commands line, and a README line; a new stage goes into `CHECK_STAGES` and CI or the recorded reasons; a new generator writes the shape of its golden example in `docs/examples.md` and gets a test in `tools/tools_test.sh`.
+Rules: CLAUDE.md Hard rules and docs/conventions.md Commands; `docs/architecture.md` sections 2 and 10. A new command gets a target, a docs/conventions.md Commands line, and a README line; a new stage goes into `CHECK_STAGES` and CI or the recorded reasons; a new generator writes the shape of its golden example in `docs/examples.md` and gets a test in `tools/tools_test.sh`.
 
 ## 2. Toolchain
 
@@ -84,7 +84,7 @@ Tests: `make no-cruby`, `make doctor`.
 
 Designs: `toolchain-under-tmp` (Decisions), `no-cruby-guard` (Decisions).
 
-Rules: CLAUDE.md Hard rules (Ruby 4 only through Spinel) and Stack; bump `SPINEL_REF` in its own pull request after `make check` passes.
+Rules: CLAUDE.md Hard rules (Ruby 4 only through Spinel) and docs/conventions.md Stack; bump `SPINEL_REF` in its own pull request after `make check` passes.
 
 ## 3. Configuration
 
@@ -725,7 +725,7 @@ Tests: every file under `test/`; snapshots only through `make snapshots`, diff r
 
 Designs: `test-build` (One runner, one process per test; The helpers that returned arrays return objects), `analysis-speed` (The widening is fixed where it starts, in the tests), `render-core` (Benchmark, profile, and budget), `editor-foundation` (Tests), `agents-and-map` (The coverage rule lives in the lint test).
 
-Rules: CLAUDE.md Hard rules (tests, snapshots, and benchmarks only through `make`) and Coding conventions (test modules, typed table values, helpers returning objects); `docs/architecture.md` section 10.
+Rules: CLAUDE.md Hard rules (tests, snapshots, and benchmarks only through `make`) and docs/conventions.md Coding conventions (test modules, typed table values, helpers returning objects); `docs/architecture.md` section 10.
 
 Bench: every scenario, `lh` for the allocation budget, and `lh j insert ddp undo dot-ciw lh-ruby open-ruby grep` for `make metrics`.
 
