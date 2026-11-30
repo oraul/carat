@@ -5622,7 +5622,7 @@ expect "gates: docs passes with the map" 0 "ok   docs" gates docs
 mkdir -p .claude/agents
 echo agent > .claude/agents/new.md
 commit "chore: agent"
-expect "gates: docs refuses a new agent without CLAUDE.md, docs/conventions.md, or docs/workflow-v2.md" 1 "docs/workflow-v2.md did not change" gates docs
+expect "gates: docs refuses a new agent without CLAUDE.md, docs/conventions.md, or docs/workflow-v2.md" 1 "nor docs/workflow-v2.md changed" gates docs
 expect "gates: docs refuses a process change without README.md" 1 "README.md did not" gates docs
 printf '## lint: check\n' >> Makefile
 echo agents >> CLAUDE.md
