@@ -830,7 +830,17 @@ group_moved3() {
   expect "moved3: the planner reads the deferred list" 0 '^ok$' has "$root/.claude/agents/v2-planner.md" 'docs/sprints/deferred.md'
 }
 
-for g in ${*:-sprint-check open tdd outcome pr message preflight loop runner wiring agents wait docs tdd2 checks2 open2 stages wiring2 guard docs2 guard2 checks3 wiring3 round3 docs3 round4 final round7 round8 review2 review3 claude conventions prdoc deferred makehelp claude2 moved2 refs claude3 refs2 gates2 claude4 scope2 gates3 moved3}; do
+group_v1_process() {
+  for f in workflows:deliver-change.js workflows:sprint-planning.js workflows:periodic-review.js agents:contributor.md agents:planner.md agents:checker.md agents:security-reviewer.md agents:quality-reviewer.md agents:benchmark.md agents:merger.md agents:runner.md agents:retrospective.md commands:deliver.md commands:plan.md commands:review.md commands:sprint.md commands:status.md; do
+    expect "v1-process: .claude/${f%%:*}/${f#*:} is gone" 0 '^gone$' sh -c "test ! -e '$root/.claude/${f%%:*}/${f#*:}' && echo gone"
+  done
+  expect "v1-process: the OpenSpec commands stay" 0 '^ok$' sh -c "test -d '$root/.claude/commands/opsx' && echo ok"
+  expect "v1-process: the v2 tests compare no hook or model with a v1 agent's" 0 '^0$' sh -c "grep -c -E 'hookline (contributor|checker)[)]|matcher[ ]contributor |agents/(contributor|quality-reviewer)[.]md' '$here/v2_test.sh'; true"
+  expect "v1-process: the tools tests read no v1 workflow, agent, or command" 0 '^0$' sh -c "grep -c -E '(deliver-change|sprint-planning|periodic-review)[.]js|/(contributor|planner|checker|security-reviewer|quality-reviewer|benchmark|merger|runner|retrospective)[.]md|commands/(deliver|plan|review|sprint|status)[.]md' '$here/tools_test.sh'; true"
+  expect "v1-process: docs/workflow-v2.md no longer says v1 stays" 0 '^0$' sh -c "grep -c -F 'v1 delivery stays' '$root/docs/workflow-v2.md'; true"
+}
+
+for g in ${*:-sprint-check open tdd outcome pr message preflight loop runner wiring agents wait docs tdd2 checks2 open2 stages wiring2 guard docs2 guard2 checks3 wiring3 round3 docs3 round4 final round7 round8 review2 review3 claude conventions prdoc deferred makehelp claude2 moved2 refs claude3 refs2 gates2 claude4 scope2 gates3 moved3 v1-process}; do
   fn="group_$(printf '%s' "$g" | tr '-' '_')"
   before=$total
   if command -v "$fn" > /dev/null 2>&1; then
