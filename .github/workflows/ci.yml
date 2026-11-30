@@ -23,7 +23,7 @@ jobs:
     runs-on: ubuntu-latest
     # The steps mirror CHECK_STAGES in the Makefile, whose comment records
     # why CI leaves out two of them, diagnose and the gates, which the
-    # checker runs (FAST_STAGES); every other stage runs only here. CI adds the comparison with main's
+    # push runs (FAST_STAGES, through make check-stage); every other stage runs only here. CI adds the comparison with main's
     # measurement, which needs main's run on the same kind of runner.
     env:
       # The optimization level of the development builds (the editor of the
@@ -120,8 +120,8 @@ jobs:
       - name: Docs lint
         run: make docs-lint
 
-      # The shell tools behind CI and the delivery pipeline, tested in
-      # temporary repositories: tools/ci_scope.sh, the run state, the gates.
+      # The shell tools behind CI and workflow v2, tested in temporary
+      # repositories: tools/ci_scope.sh, the guard, the gates, tools/v2_test.sh.
       # Only when a changed file is one it reads (tools=, TOOLS_RE in
       # tools/rules.sh).
       - name: Tools

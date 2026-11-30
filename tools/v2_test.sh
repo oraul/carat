@@ -875,7 +875,7 @@ group_v1_records() {
 
 # v1names FILE...: the lines of FILE... that name a removed v1 file or record.
 v1names() {
-  grep -n -E 'run_state|lane_facts|brief[.]sh|ci_wait|deliver-change|sprint-planning|periodic-review|goals[.]md|sprints[.]tsv|metrics-(feature|backlog)|docs/findings|contributor-notes|brief-standard|/deliver([^-]|$)|agents/(contributor|planner|checker|security-reviewer|quality-reviewer|benchmark|merger|runner|retrospective)[.]md|lane histor' "$@"
+  grep -n -E 'run_state([^_]|$)|lane_facts|brief[.]sh|ci_wait|deliver-change|sprint-planning|periodic-review|goals[.]md|sprints[.]tsv|metrics-(feature|backlog)|docs/findings|contributor-notes|brief-standard|/deliver([^-]|$)|agents/(contributor|planner|checker|security-reviewer|quality-reviewer|benchmark|merger|runner|retrospective)[.]md|lane histor' "$@"
 }
 
 group_v1_docs() {

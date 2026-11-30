@@ -31,7 +31,7 @@ rules:
   proposal:
     - Name which roadmap item from docs/architecture.md the change delivers, or say it is outside the roadmap and why
     - State what is out of scope
-    - 'When the change has delta specs, name README.md and docs/architecture.md under Impact, each as changed or as "- README.md: unchanged, REASON"; a change to agents, workflows, commands, the Makefile, or the gates, run state, or guard script does the same for CLAUDE.md (make gates checks it)'
+    - 'When the change has delta specs, name README.md and docs/architecture.md under Impact, each as changed or as "- README.md: unchanged, REASON"; a change to agents, workflows, commands, the Makefile, or the gates or guard script does the same for CLAUDE.md (make gates checks it)'
   specs:
     - Write requirements in terms of keys pressed and observable editor state, not implementation
     - Give each scenario a name the test that proves it can carry in its label or a comment; make gates refuses an ADDED or MODIFIED scenario no test names
@@ -70,16 +70,13 @@ rules:
 #       guidance:
 #         - Summarize the archive outcome before finishing
 
-# The quality review is the contributor's own step (review-in-openspec, the
-# user's decision of 2026-11-21): no reviewer start of the delivery runs it.
+# Workflow v2's contributor applies, reviews, and archives a change
+# (docs/workflow-v2.md): test first, then its review loop before the archive.
 operations:
   apply:
     guidance:
-      - 'Once every task of tasks.md is done, review the whole committed diff (git diff origin/main...HEAD) with the instructions of .claude/agents/quality-reviewer.md: a bug or an untested behavior change, and its advisory points'
-      - 'Append each finding as a new task under a "## Quality review" heading of tasks.md, naming its file:line and the test that proves the fix, and fix those tasks in the same session'
-      - 'Append a finding you will not fix to docs/findings/<change>.md with its reason, as a "### title" entry with Location, Why, and Fix lines, and mark its task done as recorded there, with that reason'
-      - 'Report the quality_review result field: status done, and the counts of tasks added, fixed, and recorded (fixed plus recorded equals added)'
-      - 'The session runs in this order (contributor-self-check, the user''s decision of 2026-11-21): the tasks, the quality tasks and their fixes, a commit, make docs-lint and make gates, sh tools/run_state.sh merge-main <change> when the lane is behind origin/main, then sh tools/run_state.sh check <change> and its fixes as docs/contributor-notes.md, Checking, says, then return; the archive stays the package step''s first'
+      - 'Apply each task test first: commit its failing test alone as test(tID): ... (the ID''s dots as hyphens), then its fix with the same scope and another type, then tick the task (docs/workflow-v2.md, Test first)'
+      - 'A review finding, blocking or not, becomes a new task of tasks.md, added with the update step, with its own failing test; none is dismissed'
   archive:
     guidance:
-      - 'Archive only after the quality review of the apply step: a "## Quality review" heading in tasks.md, or none when it found nothing, and every task marked done, fixed or recorded in docs/findings/<change>.md'
+      - 'Archive only when every task of tasks.md is done and the review loop ended with no finding'

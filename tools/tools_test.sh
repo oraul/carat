@@ -92,13 +92,10 @@ scope_case() {
 
 scope_case false docs/notes.md
 scope_case false openspec/changes/x/proposal.md
-scope_case false docs/sprints.tsv
 scope_case true .claude/agents/x.md
 scope_case true .claude/workflows/x.js
 scope_case true .claude/settings.json
 scope_case false .claude/commands/x.md
-scope_case false docs/metrics-backlog.tsv
-scope_case false docs/findings/x.md
 scope_case false docs/backlog/_general.md
 scope_case false docs/backlog/carat/adapters/tab_bar.rb.md
 scope_case false docs/queue-feature.md
@@ -1334,6 +1331,8 @@ records_case yes docs/backlog/_general.md
 records_case yes docs/backlog/carat/adapters/tab_bar.rb.md
 records_case no docs/backlogs.md
 records_case no docs/backlog/x.txt
+records_case no docs/sprints.tsv
+records_case no docs/goals.md
 # ci_scope reads it through documentation, in tools/rules.sh.
 expect "rules: the records-only list is named once" 0 "^tools/rules.sh,RECORDS_RE ci_scope,\$" \
   sh -c 'cd "$1" && printf "%s," "$(grep -l -F "docs/(backlog" *.sh | grep -v -x tools_test.sh | sed "s|^|tools/|")"; for f in ci_scope; do grep -q -E "RECORDS_RE|documentation \"[$]" "$f.sh" && printf " %s" "$f"; done | sed "s/^/RECORDS_RE/"; echo ,' _ "$here"
@@ -1368,11 +1367,8 @@ expect "docs_lint: passes with docs/design.md present" 0 "ok   required: 1 file"
 rm docs/design.md
 expect "docs_lint: refuses a tree without docs/design.md" 1 "FAIL required: docs/design.md is missing" doclint
 docs histories
-printf 'a\tb\n1\t2\n\n3\t\n' > docs/metrics-feature.tsv
-expect "docs_lint: passes histories whose rows have their header's field count" 0 "ok   histories: 1 file" doclint
-printf '4\n5\t6\t7\n' >> docs/metrics-feature.tsv
-expect "docs_lint: refuses a history row whose field count differs from its header's and names it" 1 "docs/metrics-feature[.]tsv:5: 1 fields, the header 2" doclint
-expect "docs_lint: names a history row longer than its header" 1 "docs/metrics-feature[.]tsv:6: 3 fields, the header 2" doclint
+printf 'a\tb\n1\n' > docs/metrics-feature.tsv
+expect "docs_lint: reads no lane history, the histories being gone with workflow v1" 0 "^0$" sh -c 'sh "$1/docs_lint.sh" . | grep -c histories; true' _ "$here"
 docs budget
 # Short lines: one long line takes the content checks seconds.
 head -c 4097 /dev/zero | tr '\0' x | fold -w 64 >> CLAUDE.md
@@ -1405,14 +1401,6 @@ expect "docs_lint: a feature branch checks only the feature lane's queue" 0 "ok 
 git_q checkout -q -b chore/c
 expect "docs_lint: another branch type checks the backlog lane's queue" 1 "FAIL queue: docs/queue-backlog[.]md is 10995 bytes" doclint
 expect "docs_lint: the queue naming the checked change names its lane, over the branch type" 0 "the feature lane" env DOCS_LINT_CHANGE=b sh "$here/docs_lint.sh" .
-git_q checkout -q -b feature/g
-printf 'sprint\tlast\n' > docs/sprints.tsv
-git_q add docs/sprints.tsv && git_q commit -q -m "docs: rows" -m "$TRAILER"
-git_q branch -q -f lintbase HEAD
-expect "docs_lint: a feature branch leaving docs/sprints.tsv checks only its lane" 0 "the feature lane" env BASE=lintbase DOCS_LINT_LANE= sh "$here/docs_lint.sh" .
-printf 'sprint-1\tb\n' >> docs/sprints.tsv
-expect "docs_lint: a branch changing docs/sprints.tsv checks both lanes" 1 "FAIL queue: docs/queue-backlog[.]md is 10995 bytes" env BASE=lintbase DOCS_LINT_LANE= sh "$here/docs_lint.sh" .
-rm -f docs/sprints.tsv
 rm -rf .git
 sed -i '$d' docs/queue-backlog.md
 echo x >> docs/queue-feature.md
@@ -1463,6 +1451,8 @@ docs retired
 mkdir -p docs/backlog/tools
 printf '# Backlog: entries naming no file\n\n### Old\n\n- Location: `docs/queue.md` and `docs/metrics.tsv:3`, `docs/backlog.md:12`, `.claude/agents/scout.md:35`.\n' > docs/backlog/_general.md
 expect "docs_lint: a backlog file may name the retired queue, history, backlog file, and scout agent file" 0 "ok   paths: 1 path" doclint
+printf -- '- Also: `tools/run_state.sh:12`, `tools/lane_facts.sh`, `.claude/workflows/%s.js`, `.claude/agents/%s.md`, `.claude/commands/%s.md`, `docs/goals.md`, `docs/findings/a-b.md`, `docs/sprints.tsv`, `docs/metrics-backlog.tsv:4`.\n' deliver-change checker sprint >> docs/backlog/_general.md
+expect "docs_lint: a backlog file may name the files workflow v1 removed" 0 "ok   paths: 1 path" doclint
 printf -- '- Location: `docs/queue-gone.md`.\n' >> docs/backlog/_general.md
 printf '# Backlog: tools/x.sh\n\n### Deep\n\n- Location: `tools/gone.sh`.\n' > docs/backlog/tools/x.sh.md
 expect "docs_lint: a backlog file naming a path that never existed fails, in any folder of the backlog" 0 "^2 1$" \

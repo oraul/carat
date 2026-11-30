@@ -53,8 +53,8 @@ export SPINEL_CACHE_DIR ?= $(CURDIR)/build/spinel-cache
 # takes it for an up to date release binary.
 DEV_BIN     := build/dev/carat
 # The editor binary the smoke test runs (test/smoke_editor.rb reads it):
-# the release build by default, DEV_BIN when CI or the checker's clone
-# (tools/run_state.sh check, whose stages leave out build) passes CARAT_BIN.
+# the release build by default, DEV_BIN when CI, whose stages leave out
+# build on a pull request, passes CARAT_BIN.
 export CARAT_BIN ?= build/bin/carat
 # The tests make test-run runs: every test/*.rb when empty, e.g.
 # make test-run TESTS=test/smoke_editor.rb.
@@ -112,24 +112,23 @@ UNIT_SUMMARY := awk '/^spinel-timing: phase=analysis / { a = $$3 } /^spinel-timi
 # The canonical stage list: make check runs it in order, and CI runs the
 # same targets but two: diagnose, a second analysis of every root, about a
 # minute, kept off pull requests, and gates, which need the branch's
-# history and its run state, which a pull request's checkout lacks; build,
+# history, which a pull request's checkout lacks; build,
 # the release build, runs with its smoke test only on a push to main
 # (.github/workflows/main.yml), pull requests smoke testing dev-build. docs-lint
 # comes right after doctor: it needs no build and fails in a second.
 CHECK_STAGES := doctor docs-lint build dev-build config-current test-build test-run diagnose no-cruby bench-budget metrics tools-test gates
-# The checker's stages (delivery-speed), which make stages prints and
-# tools/run_state.sh check runs each through make check-stage S=NAME: the
-# two CI leaves out, the tests, the measurement the benchmark phase
-# compares with main's (metrics and the builds it reads), and tools-test,
-# which tests the pipeline's own tools, agents, and workflows a pipeline
-# change pushes (tools/ci_scope.sh counts those as code for CI too). Every
-# other stage runs once, in CI, on every pull request, but build on main.
+# The stages a push needs, which make stages prints and workflow v2 runs
+# each through make check-stage S=NAME (tools/v2.sh stages names those a
+# branch's diff needs): the two CI leaves out, the tests, the measurement
+# (metrics and the builds it reads), and tools-test, which tests the tools,
+# agents, and workflows of workflow v2 (tools/ci_scope.sh counts those as
+# code for CI too). Every other stage runs once, in CI, on every pull
+# request, but build on main.
 FAST_STAGES := docs-lint dev-build test-build test-run diagnose bench-budget metrics tools-test gates
 # The measurement make metrics writes from the builds of dev-build,
 # test-build, and bench-budget (tools/metrics.sh), and the base make
-# metrics-compare compares it with: tools/run_state.sh bench writes the last
-# history row there, the benchmark agent measures main in a worktree when
-# they differ, and CI restores the measurement of the last push to main.
+# metrics-compare compares it with: CI restores the measurement of the last
+# push to main there.
 METRICS_OUT  := build/metrics/current.tsv
 BASE_METRICS ?= build/metrics/base.tsv
 # The spinel-doctor legs the stages skip (see DIAGNOSE_SKIP).
@@ -442,7 +441,7 @@ config-current:
 	fi; \
 	echo "config-current: $(GENERATED) match config/"
 
-## tools-test: test the shell tools in temporary repositories: tools/ci_scope.sh, tools/spinel_warnings.sh (on the build targets with a stub toolchain), tools/ci_wait.sh, tools/metrics.sh, tools/run_state.sh, tools/agent_guard.sh, tools/docs_lint.sh, tools/new.sh, tools/spec_validate.sh, and every gate of tools/gates.sh, passing and refusing
+## tools-test: test the shell tools in temporary repositories: tools/ci_scope.sh, tools/spinel_warnings.sh (on the build targets with a stub toolchain), tools/metrics.sh, tools/open_pr.sh, tools/agent_guard.sh, tools/docs_lint.sh, tools/new.sh, tools/spec_validate.sh, every gate of tools/gates.sh, passing and refusing, and tools/v2_test.sh
 tools-test:
 	sh tools/tools_test.sh
 
@@ -454,7 +453,7 @@ docs-lint:
 gates:
 	sh tools/gates.sh static
 
-## stages: print the checker's stage list, FAST_STAGES, which tools/run_state.sh check runs CHECK_JOBS at once (default 3) in the order the stages need; make check runs CHECK_STAGES in order
+## stages: print FAST_STAGES, the stages a push needs, which workflow v2 runs one at a time with make check-stage S=NAME; make check runs CHECK_STAGES in order
 stages:
 	@echo $(FAST_STAGES)
 
