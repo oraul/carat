@@ -8,10 +8,10 @@ Adds workflow v2, a simpler delivery pipeline that runs beside v1 until the user
 
 ## Changes
 
-- Add .claude/workflows/deliver-v2.js, which validates its args, copies main's tools from a fresh fetch into .git/v2/CHANGE, works in a hidden worktree tmp/.v2-CHANGE, loops contributor starts while tasks stay open, runs the review until clean at most 5 rounds a cycle, re-reviews and re-verifies commits made after the last clean round, and pushes only the reviewed head
+- Add .claude/workflows/deliver-v2.js, which validates its args, copies main's tools from a fresh fetch into .git/v2/CHANGE, works in a hidden worktree tmp/.v2-CHANGE, loops contributor starts while tasks stay open, archives only after the contributor's own review loop ends clean, re-reviews and re-verifies commits made after the last clean round, and pushes only the reviewed head
 - Add tools/v2.sh with sprint-check, open, tdd (each task's red commit fails and its fix passes in a throwaway worktree with the toolchain), outcome (done or deferred sprint tasks, deferred ones kept in docs/sprints/deferred.md), pr, message, preflight, stages, and wait
 - Add tools/v2_guard.sh for the v2 runner and merger, whose merge call must squash the head of a listed v2 worktree in origin's repository with the title and message of the pr.md committed there
-- Add the v2-planner, v2-contributor, v2-runner, and v2-merger agents, the contributor running each review round with the built-in security-review and code-review skills and editing nothing in it, the contributor and planner hooked to v1's agent_guard.sh contributor profile
+- Add the v2-planner, v2-contributor, v2-runner, and v2-merger agents, the contributor running the review loop itself before the archive, the built-in security-review and code-review skills with every finding a task applied test first, at most 5 rounds, the contributor and planner hooked to v1's agent_guard.sh contributor profile
 - Add tools/v2_test.sh, which tests tools/v2.sh in temporary repositories, the guard, and the workflow with its agents stubbed, run by tools/tools_test.sh as one case
 - Change tools/tools_test.sh to plant v2_guard.sh in its guard fixture and count the v2 hook lines
 - Document v2 in docs/workflow-v2.md, docs/sprints/deferred.md, the code map, the README, and CLAUDE.md, restoring the planner's never splitting or reordering against the user's decisions
@@ -20,11 +20,11 @@ Adds workflow v2, a simpler delivery pipeline that runs beside v1 until the user
 
 ## Testing
 
-- Run sh tools/v2_test.sh, 228 of 228 pass, and after the reviewer change docs-lint, tools-test with 2515 of 2515 cases, and gates again, all pass
+- Run sh tools/v2_test.sh, 226 of 226 pass, and after the review loop change docs-lint, tools-test with 2515 of 2515 cases, and gates again, all pass
 - Run sh tools/v2.sh tdd for every task from 5.1 on, each confirmed with its red commit failing and its fix passing
 - Run the security review of the committed diff over eight rounds, every finding fixed with its own red test, the last round with one medium finding at confidence 7, fixed in task 6.10, and none blocking
 - Run the code review of the diff over eight rounds, every finding fixed with its own red test, the last round with no findings
-- Run make build and every fast stage before the reviewer change (docs-lint, dev-build, test-build, test-run, diagnose, bench-budget, metrics, tools-test with 2521 of 2521 cases, gates), all pass
+- Run make build and every fast stage before the review loop change (docs-lint, dev-build, test-build, test-run, diagnose, bench-budget, metrics, tools-test with 2521 of 2521 cases, gates), all pass
 
 ---
 
