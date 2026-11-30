@@ -689,7 +689,15 @@ group_round8() {
   expect "round8: the re-review is narrowed only while the reviewed head is an ancestor of HEAD" 0 'git merge-base --is-ancestor a{39}[0-9]+ HEAD && bad=0; for m in' flow2 conflict "$a"
 }
 
-for g in ${*:-sprint-check open tdd outcome pr message preflight loop review runner wiring agents wait docs tdd2 checks2 open2 stages wiring2 guard docs2 guard2 checks3 wiring3 round3 docs3 round4 final round7 round8}; do
+group_review2() {
+  a='{"change":"c","branch":"chore/c","sprint":"docs/sprints/sprint.20261129T120000Z.md"}'
+  expect "review2: there is no custom reviewer agent" 0 '^gone$' sh -c "test ! -e '$root/.claude/agents/v2-reviewer.md' && echo gone"
+  expect "review2: each round is one contributor start, after the head is read" 0 '"runner: head","contributor: review 1","contributor: archive"' flow2 happy "$a"
+  expect "review2: the review start runs the security-review and code-review skills" 0 'security-review.*code-review' flow2 happy "$a"
+  expect "review2: the contributor is told to run both skills and edit nothing in a review" 0 '^ok$' sh -c "grep -q -F 'security-review' '$root/.claude/agents/v2-contributor.md' && grep -q -F 'code-review' '$root/.claude/agents/v2-contributor.md' && grep -q -F 'edit nothing' '$root/.claude/agents/v2-contributor.md' && echo ok"
+}
+
+for g in ${*:-sprint-check open tdd outcome pr message preflight loop review runner wiring agents wait docs tdd2 checks2 open2 stages wiring2 guard docs2 guard2 checks3 wiring3 round3 docs3 round4 final round7 round8 review2}; do
   fn="group_$(printf '%s' "$g" | tr '-' '_')"
   before=$total
   if command -v "$fn" > /dev/null 2>&1; then
