@@ -105,8 +105,8 @@ gate_origin() {
         ""|/*|.*|file:*|ext::*|[A-Za-z]:*) bad "origin is \"$url\", a local repository or none, not the hosted one" ;;
         *) [ ! -d "$url" ] || bad "origin is \"$url\", a local repository, not the hosted one" ;;
       esac
-      # a flagged key, hook, refspec, or origin would act on ls-remote too
-      [ $failed -eq $start ] || return 0
+      # a flagged key or hook would act on ls-remote too: stop before it
+      [ -z "$keys$planted" ] || return 0
       remote=$(git ls-remote origin "refs/heads/$name" 2>/dev/null | cut -f1)
       local_ref=$(git rev-parse --verify -q "$base^{commit}")
       if [ -z "$remote" ]; then
