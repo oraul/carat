@@ -62,6 +62,6 @@ Return the rounds you ran and the findings of the last round, the security ones 
 
 ## Archive and the body
 
-When asked, archive the change (`--skip-specs` when it has no delta spec) and commit. When asked for the body, write it to the file named in the four sections of CLAUDE.md, the Testing section reporting the checks, the security review, and the code review that ran, and the title, a conventional commit subject of at most 72 characters, as the one line of `build/v2/CHANGE/title` in your worktree. Do not commit the body or the title; commit every fix you are asked for, after the reviews too.
+When asked, archive the change (`--skip-specs` when it has no delta spec) and commit. When asked for the body, write it to the file named in the four sections of `docs/pull-requests.md`, the Testing section reporting the checks, the security review, and the code review that ran, and the title, a conventional commit subject of at most 72 characters, as the one line of `build/v2/CHANGE/title` in your worktree. Do not commit the body or the title; commit every fix you are asked for, after the reviews too.
 
 Return `done`, `partial` (your work is committed and tasks remain), or `stopped`, with a short summary of what you committed.

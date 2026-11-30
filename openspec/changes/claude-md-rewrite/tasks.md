@@ -7,7 +7,7 @@
 ## 2. The moved text
 
 - [x] 2.1 docs/conventions.md holds the Stack, Layout, Commands, and Coding conventions sections, the code map's Rules lines point to it, and the v2 contributor has its table of contents (test: sh tools/v2_test.sh conventions)
-- [ ] 2.2 docs/pull-requests.md holds the Pull request description standard, the docs lint reads its example, and v2 points to it (test: sh tools/v2_test.sh prdoc)
+- [x] 2.2 docs/pull-requests.md holds the Pull request description standard, the docs lint reads its example, and v2 points to it (test: sh tools/v2_test.sh prdoc)
 
 ## 3. Records
 

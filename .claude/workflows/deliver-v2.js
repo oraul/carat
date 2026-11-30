@@ -313,7 +313,7 @@ if (sprint) {
 }
 const late = await settled()
 if (late) return stop(late)
-const pkg = await agent(`Write the pull request body for ${change} to ${tree}/${state}/body.md in the four sections of CLAUDE.md (Summary, Changes, Testing with the security review and the code review reported, Notes), each paragraph and bullet on one line, and its title, a conventional commit subject of at most 72 characters, as the one line of ${tree}/${state}/title. Do not commit. Follow .claude/agents/v2-contributor.md.`,
+const pkg = await agent(`Write the pull request body for ${change} to ${tree}/${state}/body.md in the four sections of docs/pull-requests.md (Summary, Changes, Testing with the security review and the code review reported, Notes), each paragraph and bullet on one line, and its title, a conventional commit subject of at most 72 characters, as the one line of ${tree}/${state}/title. Do not commit. Follow .claude/agents/v2-contributor.md.`,
   { agentType: 'v2-contributor', schema: PACKAGED, label: 'contributor: body' })
 if (!pkg) return stop('no pull request text')
 const prFile = `openspec/changes/archive/????-??-??-${change}/pr.md`

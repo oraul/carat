@@ -9,7 +9,7 @@
 #   budgets   each file of BUDGETS is at most its bytes
 #   content   no URL, no email address but the trailer's, no session id, no
 #             model name but an agent's frontmatter tier alias (tools/rules.sh)
-#   wraps     the pull request template and CLAUDE.md's example body have no
+#   wraps     the pull request template and docs/pull-requests.md's example body have no
 #             line that continues the line above it, as GitHub would show it
 #   paths     a backticked path under a tracked root names a file or directory
 #             that exists, unless it holds a placeholder or is on the lane
@@ -129,11 +129,12 @@ wrapped() {
     { prev = $0 }'
 }
 
-# The example body of CLAUDE.md: the fenced block after "### Example".
+# The example body of docs/pull-requests.md: the fenced block after
+# "### Example".
 example() {
   awk '/^### Example$/ { seen = 1; next }
     seen && /^```$/ { if (on) exit; on = 1; next }
-    on { print }' CLAUDE.md
+    on { print }' docs/pull-requests.md
 }
 
 check_wraps() {
@@ -142,7 +143,7 @@ check_wraps() {
   hits=$(
     [ ! -f .github/pull_request_template.md ] ||
       wrapped .github/pull_request_template.md < .github/pull_request_template.md
-    [ ! -f CLAUDE.md ] || example | wrapped "CLAUDE.md example"
+    [ ! -f docs/pull-requests.md ] || example | wrapped "docs/pull-requests.md example"
   )
   [ -z "$hits" ] || bad "a hard-wrapped line, which GitHub shows broken; write each paragraph and bullet on one line:
 $hits"

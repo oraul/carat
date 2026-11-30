@@ -4971,7 +4971,8 @@ docs() {
   rm -rf "$1"
   mkdir -p "$1/docs" "$1/.claude/agents" "$1/.github" "$1/tools"
   cd "$1" || exit 1
-  printf '# Rules\n\nSee `tools/x.sh`, `test/NAME.rb`, and `carat/<layer>/`.\n\n%s\n\n### Example\n\n```\n## Summary\n\nOne line.\n\n---\n\n- A bullet\n- Another\n```\n' "$TRAILER" > CLAUDE.md
+  printf '# Rules\n\nSee `tools/x.sh`, `test/NAME.rb`, and `carat/<layer>/`.\n\n%s\n' "$TRAILER" > CLAUDE.md
+  printf '# Pull requests\n\n### Example\n\n```\n## Summary\n\nOne line.\n\n---\n\n- A bullet\n- Another\n```\n' > docs/pull-requests.md
   echo "# readme" > README.md
   echo "# design" > docs/design.md
   echo "echo x" > tools/x.sh
@@ -5110,8 +5111,8 @@ docs wrap
 printf 'A paragraph\nwrapped by hand.\n' >> .github/pull_request_template.md
 expect "docs_lint: refuses a hard-wrapped template line" 1 "pull_request_template.md:[0-9]+: wrapped by hand" doclint
 docs example
-sed 's/^One line\.$/One line\nwrapped./' CLAUDE.md > c && mv c CLAUDE.md
-expect "docs_lint: refuses a hard-wrapped line in the example body" 1 "CLAUDE.md example:[0-9]+: wrapped" doclint
+sed 's/^One line\.$/One line\nwrapped./' docs/pull-requests.md > c && mv c docs/pull-requests.md
+expect "docs_lint: refuses a hard-wrapped line in the example body" 1 "docs/pull-requests.md example:[0-9]+: wrapped" doclint
 docs dead
 echo 'See `tools/gone.sh` and `docs/x.md:12`.' >> docs/notes.md
 expect "docs_lint: refuses a dead path and names it" 1 "docs/notes.md:1:tools/gone.sh" doclint
