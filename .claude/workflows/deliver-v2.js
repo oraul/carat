@@ -201,8 +201,9 @@ async function reviews(knownHead) {
   for (;;) {
     round += 1
     cycle += 1
-    // narrowed only when every merge since brought in main's commits alone
-    const mainOnly = reviewedHead ? (await run(`bad=0; for m in $(git rev-list --merges ${reviewedHead}..HEAD); do git merge-base --is-ancestor "$m^2" origin/main || bad=1; done; test $bad = 0`, 'runner: merges')).ok : false
+    // narrowed only while the reviewed head is still on the branch and
+    // every merge since brought in main's commits alone
+    const mainOnly = reviewedHead ? (await run(`git merge-base --is-ancestor ${reviewedHead} HEAD && bad=0; for m in $(git rev-list --merges ${reviewedHead}..HEAD); do git merge-base --is-ancestor "$m^2" origin/main || bad=1; done; test $bad = 0`, 'runner: merges')).ok : false
     const since = mainOnly ? ` Only the branch's own commits since the last clean review are new, \`git log --first-parent --no-merges ${reviewedHead}..HEAD\`, and of a merge of main only its conflict resolution, \`git show --remerge-diff\`; the rest was reviewed clean, so review those.` : ''
     const scope = `The diff of ${branch} from origin/main, in the worktree ${tree}.${since} Follow .claude/agents/v2-reviewer.md.`
     const [sec, code] = await Promise.all([
