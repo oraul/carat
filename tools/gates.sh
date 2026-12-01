@@ -95,9 +95,10 @@ gate_origin() {
   hooks=${git_common:+$git_common/hooks}
   planted=$([ -z "$hooks" ] || ! [ -d "$hooks" ] || ls -A "$hooks" | grep -v -E "[.]sample\$" | tr "\n" " "; true)
   [ -z "$planted" ] || bad "the hooks directory holds ${planted% }, which git runs on a checkout or a fetch; remove it"
-  # checked for every base: a fetch with another refspec could write a local branch
+  # a refspec other than the default, for every base, could have a fetch
+  # write a local branch; none at all is refused only for an origin base
   fetch=$(git config --local --get-all remote.origin.fetch 2>/dev/null)
-  [ "$fetch" = '+refs/heads/*:refs/remotes/origin/*' ] ||
+  [ "$fetch" = '+refs/heads/*:refs/remotes/origin/*' ] || { [ -z "$fetch" ] && [ "${base#origin/}" = "$base" ]; } ||
     bad "remote.origin.fetch is \"$(printf '%s' "$fetch" | tr '\n' ' ')\", not the default refspec, so a fetch could write other refs"
   case "$base" in
     origin/*)
