@@ -823,7 +823,6 @@ group_gates3() {
 
 group_moved3() {
   expect "moved3: docs/conventions.md keeps the make-only rule and the hooks rule" 0 '^ok$' sh -c "f='$root/docs/conventions.md'; grep -q -F 'tools/noruby/ruby' \"\$f\" && grep -q -F 'core.hooksPath' \"\$f\" && echo ok"
-  expect "moved3: the deferred entry has a sprint task's fields" 0 '^ok$' sh -c "f='$root/docs/sprints/deferred.md'; grep -q -F -- '- Source:' \"\$f\" && grep -q -F -- '- Accepted when:' \"\$f\" && grep -q -F -- '- Heading:' \"\$f\" && echo ok"
   expect "moved3: the planner reads the deferred list" 0 '^ok$' has "$root/.claude/agents/v2-planner.md" 'docs/sprints/deferred.md'
 }
 
@@ -967,12 +966,11 @@ group_tidy3() {
 default_groups() { sed -n 's/^for g in \${\*:-\(.*\)}; do$/\1/p' "$here/v2_test.sh"; }
 
 group_migration() {
-  for g in deferred moved3 v1docs2 tidy3 refile v1-records v1-docs refs; do
+  for g in deferred v1docs2 tidy3 refile v1-records v1-docs refs; do
     expect "migration: the one-time group $g runs only by name" 0 '^0$' sh -c "printf '%s\n' \$(sed -n 's/^for g in \\\${\\*:-\\(.*\\)}; do\$/\\1/p' '$here/v2_test.sh') | grep -c -x -F '$g'; true"
   done
   expect "migration: no default group reads the README" 0 '^0$' sh -c "awk '/^group_(gates3|claude2)[(][)] [{]/,/^}\$/' '$here/v2_test.sh' | grep -c -F '\$root/README.md'; true"
   expect "migration: the docs gate counts tools/rules.sh as a process file" 0 '^ok$' sh -c "grep -q -F 'open_pr|scan_text|rules)' '$here/gates.sh' && echo ok"
-  expect "migration: the proposal names the CLAUDE.md change" 0 '^0$' sh -c "grep -c -F 'CLAUDE.md: unchanged' '$root/openspec/changes/remove-workflow-v1/proposal.md' '$root'/openspec/changes/archive/*-remove-workflow-v1/proposal.md 2>/dev/null | awk -F: '{ n += \$NF } END { print n + 0 }'"
 }
 
 group_origin5() {
@@ -1023,8 +1021,8 @@ group_tidy4() {
 
 # One-time checks of a migration, run only by name (tdd proves their
 # tasks so): they read files outside TOOLS_RE or pin content the planner
-# moves, so the default run never fails on them: deferred moved3 v1docs2 tidy3 refile v1-records v1-docs refs.
-for g in ${*:-sprint-check open tdd outcome pr message preflight loop runner wiring agents wait docs tdd2 checks2 open2 stages wiring2 guard docs2 guard2 checks3 wiring3 round3 docs3 round4 final round7 round8 review2 review3 claude conventions prdoc makehelp claude2 moved2 claude3 refs2 gates2 claude4 scope2 gates3 v1-process v1-tools v1-gates origin2 origin3 lanes2 origin4 migration origin5 backlog-gate tidy4}; do
+# moves, so the default run never fails on them: deferred v1docs2 tidy3 refile v1-records v1-docs refs.
+for g in ${*:-sprint-check open tdd outcome pr message preflight loop runner wiring agents wait docs tdd2 checks2 open2 stages wiring2 guard docs2 guard2 checks3 wiring3 round3 docs3 round4 final round7 round8 review2 review3 claude conventions prdoc makehelp claude2 moved2 claude3 refs2 gates2 claude4 scope2 gates3 v1-process v1-tools v1-gates origin2 origin3 lanes2 origin4 migration origin5 backlog-gate tidy4 moved3}; do
   fn="group_$(printf '%s' "$g" | tr '-' '_')"
   before=$total
   if command -v "$fn" > /dev/null 2>&1; then

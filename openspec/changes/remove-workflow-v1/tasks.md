@@ -30,4 +30,4 @@
 ## 6. Review round 5
 
 - [x] 6.1 [review] a backlog gate in static refuses a removed backlog entry, but on a planner branch that adds a sprint file or for an entry whose backlog file's path is gone (test: sh tools/v2_test.sh backlog-gate)
-- [ ] 6.2 [review] the lasting checks of moved3 run by default, the proposal check that cannot fail goes, and the planner check sees an uncommitted sprint file (test: sh tools/v2_test.sh tidy4)
+- [x] 6.2 [review] the lasting checks of moved3 run by default, the proposal check that cannot fail goes, and the planner check sees an uncommitted sprint file (test: sh tools/v2_test.sh tidy4)

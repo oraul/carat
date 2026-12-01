@@ -191,10 +191,13 @@ $dead"
 # the lane whose queue holds the checked change's item (own_change), else
 # the branch's type: feature/ the feature lane, another type the backlog
 # lane. Main and a detached head (CI) check all lanes.
-# planner_branch: whether the branch adds a sprint file from BASE, which
+# planner_branch: whether the branch adds a sprint file from BASE, committed
+# or not yet, which
 # only the v2 planner does, moving items out of both lane queues.
 planner_branch() {
-  [ -n "$(git diff --name-only --diff-filter=A "${BASE:-origin/main}...HEAD" -- 'docs/sprints/sprint.*.md' 2>/dev/null)" ]
+  [ -n "$(git diff --name-only --diff-filter=A "${BASE:-origin/main}...HEAD" -- 'docs/sprints/sprint.*.md' 2>/dev/null
+    git diff --cached --name-only --diff-filter=A -- 'docs/sprints/sprint.*.md' 2>/dev/null
+    git ls-files --others --exclude-standard -- 'docs/sprints/sprint.*.md' 2>/dev/null)" ]
 }
 
 own_lane() {
