@@ -853,10 +853,10 @@ group_v1_gates() {
   for g in security stages pushes passed records findings pre-push merge; do
     expect "v1-gates: tools/gates.sh has no $g gate" 2 'unknown gate' sh -c "cd '$root' && BASE=HEAD sh '$here/gates.sh' $g"
   done
-  expect "v1-gates: static runs the seven gates v2 needs, findings not among them" 0 '^trailer content snapshots docs scenarios cases attribution$' gatenames static
+  expect "v1-gates: static runs the gates v2 needs, findings not among them" 0 '^trailer content snapshots docs scenarios cases attribution backlog$' gatenames static
   expect "v1-gates: tools/gates.sh reads no run state, sprint row, groom proof, or findings file" 0 '^0$' sh -c "grep -c -E 'run_state|sprints[.]tsv|groom|docs/findings|RECORDS' '$here/gates.sh'; true"
   expect "v1-gates: the tools tests test no removed gate" 0 '^0$' sh -c "grep -c -E '\"gates: (security|stages|pushes|passed|records|findings|pre-push|merge) |gates (security|stages|pushes|passed|records|findings|pre-push|merge)( |\$)|static runs findings' '$here/tools_test.sh'; true"
-  expect "v1-gates: make gates names the gates static runs" 0 '^1$' sh -c "grep -c -F '(trailer, content, snapshots, docs, scenarios, cases, attribution)' '$root/Makefile'; true"
+  expect "v1-gates: make gates names the gates static runs" 0 '^1$' sh -c "grep -c -F '(trailer, content, snapshots, docs, scenarios, cases, attribution, backlog)' '$root/Makefile'; true"
 }
 
 group_v1_records() {
