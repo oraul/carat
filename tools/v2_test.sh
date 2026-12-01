@@ -1085,7 +1085,7 @@ group_round14() {
 
 # v1-design: the checks of this change's own records, by name only.
 group_v1_design() {
-  expect "v1-design: the proposal says it is outside the roadmap and what is out of scope" 0 '^ok$' sh -c "grep -q -F 'outside the roadmap' '$root/openspec/changes/remove-workflow-v1/proposal.md' && grep -q -F '## Out of scope' '$root/openspec/changes/remove-workflow-v1/proposal.md' && echo ok"
+  expect "v1-design: the proposal says it is outside the roadmap and what is out of scope" 0 '^ok$' sh -c "p=\$(cat '$root'/openspec/changes/remove-workflow-v1/proposal.md '$root'/openspec/changes/archive/*-remove-workflow-v1/proposal.md 2>/dev/null); printf '%s\\n' \"\$p\" | grep -q -F 'outside the roadmap' && printf '%s\\n' \"\$p\" | grep -q -F '## Out of scope' && echo ok"
   expect "simplify: the gates header and the OpenSpec config name every process script" 0 '^ok$' sh -c "grep -q -F 'v2.sh, v2_guard.sh, open_pr.sh, scan_text.sh, and rules.sh' '$here/gates.sh' && grep -q -F 'v2.sh, v2_guard.sh, open_pr.sh, scan_text.sh, and rules.sh' '$root/openspec/config.yaml' && echo ok"
   expect "round13: the runner's global git configuration waits as a deferred entry" 0 '^ok$' has "$root/docs/sprints/deferred.md" "## Keep the runner's git off global configuration"
   expect "simplify: the design records that this change is pushed from the main session" 0 '^ok$' sh -c "cat '$root'/openspec/changes/remove-workflow-v1/design.md '$root'/openspec/changes/archive/*-remove-workflow-v1/design.md 2>/dev/null | grep -q -F 'pushed from the main session' && echo ok"
@@ -1223,8 +1223,8 @@ defaultreads() {
 group_round15() {
   expect "round15: no default group reads the OpenSpec config" 0 '^0$' defaultreads 'openspec/config''.yaml'
   expect "round15: no default group pins a deferred entry" 0 '^0$' defaultreads '## Keep the runner'
-  expect "round15: the design says CI runs no gates" 0 '^ok$' has "$root/openspec/changes/remove-workflow-v1/design.md" 'CI runs no gates'
-  expect "round15: the proposal says what changed in agent_guard.sh" 0 '^ok$' has "$root/openspec/changes/remove-workflow-v1/proposal.md" 'only its refusal text changes'
+  expect "round15: the design says CI runs no gates" 0 '^ok$' sh -c "cat '$root'/openspec/changes/remove-workflow-v1/design.md '$root'/openspec/changes/archive/*-remove-workflow-v1/design.md 2>/dev/null | grep -q -F 'CI runs no gates' && echo ok"
+  expect "round15: the proposal says what changed in agent_guard.sh" 0 '^ok$' sh -c "cat '$root'/openspec/changes/remove-workflow-v1/proposal.md '$root'/openspec/changes/archive/*-remove-workflow-v1/proposal.md 2>/dev/null | grep -q -F 'only its refusal text changes' && echo ok"
 }
 
 # round19: by name only, since it reads files the planner moves.
