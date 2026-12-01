@@ -118,4 +118,4 @@
 
 ## 28. Review round 26
 
-- [ ] 28.1 [review] a merge of main with nothing to commit fails to the contributor as before, never pushing the same head into the same conflict until the ship limit; the case of a conflict reported for a main already merged waits as a deferred entry (test: sh tools/v2_test.sh round26)
+- [x] 28.1 [review] a merge of main with nothing to commit fails to the contributor as before, never pushing the same head into the same conflict until the ship limit; the case of a conflict reported for a main already merged waits as a deferred entry (test: sh tools/v2_test.sh round26)
