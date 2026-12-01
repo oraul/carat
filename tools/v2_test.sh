@@ -952,7 +952,7 @@ riskygate() { risky_repo "$work/risky" > /dev/null 2>&1; (cd "$work/risky/wt" &&
 group_origin4() {
   a='{"change":"c","branch":"chore/c","sprint":"docs/sprints/sprint.20261129T120000Z.md"}'
   expect "origin4: the origin gate refuses a risky key without running ls-remote with it" 0 '^refused$' riskygate
-  expect "origin4: the push checks the configuration and hooks before its fetch" 0 'BASE=HEAD sh \.\./\.\./\.git/v2/c/tools/gates\.sh origin && [{] git fetch -q origin main && sh \.\./\.\./\.git/v2/c/tools/gates\.sh origin [|][|]' flow2 happy "$a"
+  expect "origin4: the push checks the configuration and hooks before its fetch" 0 'BASE=HEAD sh \.\./\.\./\.git/v2/c/tools/gates\.sh origin && [{] git fetch -q origin main && sh \.\./\.\./\.git/v2/c/tools/gates\.sh origin > /dev/null 2>&1 [|][|]' flow2 happy "$a"
 }
 
 group_tidy3() {
@@ -1009,14 +1009,14 @@ group_simplify() {
 
 group_origin6() {
   a='{"change":"c","branch":"chore/c","sprint":"docs/sprints/sprint.20261129T120000Z.md"}'
-  expect "origin6: the fetch and origin gate run again once when main moved between them" 0 '[{] git fetch -q origin main && sh \.\./\.\./\.git/v2/c/tools/gates\.sh origin [|][|] [{] git fetch -q origin main && sh \.\./\.\./\.git/v2/c/tools/gates\.sh origin' flow2 happy "$a"
-  expect "origin6: the merge of main checks configuration and hooks first" 0 'cd tmp/\.v2-c && BASE=HEAD sh \.\./\.\./\.git/v2/c/tools/gates\.sh origin && [{] git fetch -q origin main && sh \.\./\.\./\.git/v2/c/tools/gates\.sh origin [|][|]' flow2 conflict "$a"
+  expect "origin6: the fetch and origin gate run again once when main moved between them" 0 '[{] git fetch -q origin main && sh \.\./\.\./\.git/v2/c/tools/gates\.sh origin > /dev/null 2>&1 [|][|] [{] git fetch -q origin main && sh \.\./\.\./\.git/v2/c/tools/gates\.sh origin' flow2 happy "$a"
+  expect "origin6: the merge of main checks configuration and hooks first" 0 'cd tmp/\.v2-c && BASE=HEAD sh \.\./\.\./\.git/v2/c/tools/gates\.sh origin && [{] git fetch -q origin main && sh \.\./\.\./\.git/v2/c/tools/gates\.sh origin > /dev/null 2>&1 [|][|]' flow2 conflict "$a"
   expect "origin6: no tools test comment credits the removed checker" 0 '^0$' sh -c "grep -c -F 'so the checker runs it before the push' '$here/tools_test.sh'; true"
 }
 
 group_origin7() {
   a='{"change":"c","branch":"chore/c","sprint":"docs/sprints/sprint.20261129T120000Z.md"}'
-  expect "origin7: the merge of main runs the full origin gate after its fetch, before the merge" 0 'cd tmp/\.v2-c && BASE=HEAD sh \.\./\.\./\.git/v2/c/tools/gates\.sh origin && [{] git fetch -q origin main && sh \.\./\.\./\.git/v2/c/tools/gates\.sh origin [|][|]' flow2 conflict "$a"
+  expect "origin7: the merge of main runs the full origin gate after its fetch, before the merge" 0 'cd tmp/\.v2-c && BASE=HEAD sh \.\./\.\./\.git/v2/c/tools/gates\.sh origin && [{] git fetch -q origin main && sh \.\./\.\./\.git/v2/c/tools/gates\.sh origin > /dev/null 2>&1 [|][|]' flow2 conflict "$a"
   expect "origin7: the docs lint ignores an untracked sprint file" 0 '^0$' sh -c "grep -c -F 'ls-files --others' '$here/docs_lint.sh'; true"
 }
 

@@ -7,9 +7,9 @@ Workflow v2 merged beside v1 (`chore(workflow): add workflow v2 beside v1`), and
 ## Decisions
 
 - One OpenSpec change with one task per theme: the process files, the tools, the gates, the records, and the docs. Each task's test is a group of `tools/v2_test.sh` that fails while the v1 file or text stands.
-- `tools/agent_guard.sh` is not edited: v2's contributor and planner hooks fetch it from main and run its contributor profile. Its tools test cases stay; the ones that set up a run state now write the two lines the merge hook reads (`pushed`, `gated`) themselves, and the ones that read a v1 agent's hook read a v2 agent's, or go when they test only a v1 agent's hook.
+- `tools/agent_guard.sh` keeps every form: v2's contributor and planner hooks fetch it from main and run its contributor profile; only its refusal text changes, to name v2's runner and the removed run state. Its tools test cases stay; the ones that set up a run state now write the two lines the merge hook reads (`pushed`, `gated`) themselves, and the ones that read a v1 agent's hook read a v2 agent's, or go when they test only a v1 agent's hook.
 - `tools/open_pr.sh` keeps `write`, `message`, `read`, `gate`, `rule`, and `open`; the open-pr Action runs `rule`, `read`, `gate`, and `open`. Only `wait`, which read and wrote the run state, goes.
-- `tools/gates.sh` keeps `trailer`, `content`, `snapshots`, `docs`, `scenarios`, `cases`, `attribution`, `pr-body`, `origin`, and `static`; v2 runs `static` and `pr-body`, and the open-pr Action `pr-body` through `open_pr.sh gate`.
+- `tools/gates.sh` keeps `trailer`, `content`, `snapshots`, `docs`, `scenarios`, `cases`, `attribution`, `pr-body`, `origin`, and `static`; v2 runs `origin` before and after each fetch of main, then `static`, and `pr-body`, and the open-pr Action `pr-body` through `open_pr.sh gate`.
 - The docs lint keeps the queue check, since the queues stay as the v2 planner's input, but no longer widens it on a change to `docs/sprints.tsv`; the histories check goes with the histories.
 - `tools/rules.sh` drops the removed records from `RECORDS_RE`, so a file of that name would count as code again.
 - The backlog files and the archived OpenSpec changes are history and stay as written, apart from the backlog files whose subject file is removed.

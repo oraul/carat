@@ -317,7 +317,10 @@ const pkg = await agent(`Write the pull request body for ${change} to ${tree}/${
   { agentType: 'v2-contributor', schema: PACKAGED, label: 'contributor: body' })
 if (!pkg) return stop('no pull request text')
 const prFile = `openspec/changes/archive/????-??-??-${change}/pr.md`
-const push = `test "$(git rev-parse --abbrev-ref HEAD)" = ${branch} && BASE=HEAD ${GATES} origin && { git fetch -q origin main && ${GATES} origin || { git fetch -q origin main && ${GATES} origin; }; } && ${GATES} static && git push -q -u origin HEAD:refs/heads/${branch}`
+// the fetch and origin gate, once more if main moved between them; the first
+// try prints nothing, so a retry that passes leaves no FAIL line beside exit 0
+const fetchGate = `{ git fetch -q origin main && ${GATES} origin > /dev/null 2>&1 || { git fetch -q origin main && ${GATES} origin; }; }`
+const push = `test "$(git rev-parse --abbrev-ref HEAD)" = ${branch} && BASE=HEAD ${GATES} origin && ${fetchGate} && ${GATES} static && git push -q -u origin HEAD:refs/heads/${branch}`
 // the packaging start may not commit: HEAD must still be the reviewed
 // head, or after a restart its child holding only pr.md
 const atReviewed = `{ test "$(git rev-parse HEAD)" = ${reviewedHead} || { test "$(git rev-parse HEAD^)" = ${reviewedHead} && test "$(git diff --name-only HEAD^ HEAD)" = "$(ls -d ${prFile})"; }; }`
@@ -334,7 +337,7 @@ for (let ship = 1; ; ship++) {
     // the gates and the fetch, retried once inside, stop the run on failure;
     // only a failed merge goes to the contributor as a conflict
     // a main already merged leaves no MERGE_HEAD and nothing to commit
-    const mg = await run(`BASE=HEAD ${GATES} origin && { git fetch -q origin main && ${GATES} origin || { git fetch -q origin main && ${GATES} origin; }; }`, 'runner: merge gates')
+    const mg = await run(`BASE=HEAD ${GATES} origin && ${fetchGate}`, 'runner: merge gates')
     if (!mg.ok) return stop(`merge of main: ${mg.output.slice(-1500)}`)
     const mm = await run(`git merge -q --no-ff --no-commit origin/main && { ! git rev-parse -q --verify MERGE_HEAD > /dev/null || git commit -q -m "chore: merge main into the branch" -m "${TRAILER}"; }`, 'runner: merge main')
     if (!mm.ok) {
