@@ -266,7 +266,7 @@ EOF
 # cases call the scripts by subcommand, not by function.
 gate_cases() {
   gate=cases
-  scripts=$(git diff --name-only "$base...HEAD" -- tools/ | grep -E "\.sh\$" | grep -v -x "tools/tools_test.sh" |
+  scripts=$(git diff --name-only --diff-filter=d "$base...HEAD" -- tools/ | grep -E "\.sh\$" | grep -v -x "tools/tools_test.sh" |
     while read -r path; do
       git diff -U0 "$base...HEAD" -- "$path" | grep -E "^[-+]" | grep -v -E "^(\+\+\+ (b/|/dev/null)|--- (a/|/dev/null))" |
         grep -q -v -E "^[-+][[:space:]]*(#.*)?$" && printf "%s " "$path"

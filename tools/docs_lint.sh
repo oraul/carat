@@ -27,7 +27,7 @@
 #             file within its lane's budget, QUEUE_BUDGET_FEATURE or
 #             QUEUE_BUDGET_BACKLOG; only the lane being checked
 #             (own_lane, DOCS_LINT_LANE feature, backlog, or all), both on
-#             main and a detached head
+#             main, a detached head, and a branch adding a sprint file
 #   required  each file of REQUIRED exists (docs/design.md, the binding look)
 set -u
 
@@ -195,7 +195,8 @@ $dead"
 # or staged, which
 # only the v2 planner does, moving items out of both lane queues.
 planner_branch() {
-  [ -n "$(git log --no-merges --diff-filter=A --name-only --format= "${BASE:-origin/main}..HEAD" -- 'docs/sprints/sprint.*.md' 2>/dev/null
+  [ -n "$(git log --no-merges --diff-filter=A --name-only --format= "${BASE:-origin/main}..HEAD" -- 'docs/sprints/sprint.*.md' 2>/dev/null |
+      while IFS= read -r p; do [ -z "$p" ] || ! git cat-file -e "HEAD:$p" 2>/dev/null || echo "$p"; done
     git diff --cached --name-only --diff-filter=A -- 'docs/sprints/sprint.*.md' 2>/dev/null)" ]
 }
 

@@ -355,7 +355,7 @@ parent_step() {
 word_rules() {
   parent_step "$1"
   case "$1" in
-    *build/pipeline*|*pipeline/*) refuse "a word naming the run state's directory: $1; read the run state with tools/run_state.sh show" ;;
+    *build/pipeline*|*pipeline/*) refuse "a word naming the removed run state's directory: $1" ;;
   esac
 }
 

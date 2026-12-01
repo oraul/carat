@@ -29,3 +29,4 @@ This change is pushed from the main session, not through deliver-v2: deliver-v2 
 - Unenforced backlog removals are an accepted risk: no gate keeps backlog entries in place; the review loop sees any removal in the diff (the user's rule to keep v2 simple).
 - The lane isolation of the docs lint is kept on purpose: a branch's local docs lint checks its own lane's queue, both lanes only on main, on a detached head (CI), and on a planner branch; CI catches an edit to the other lane's queue.
 - agent_guard.sh's v1 forms and open_pr.sh's write and message steps wait for the deferred trim, with the rename of v2; only the guard's refusal text changes here.
+- A failed merge-gates step stops the run: its fetch and origin gate already retry once inside the step, and a refused key, hook, or origin cannot change by asking the merger again.

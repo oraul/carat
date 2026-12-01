@@ -58,4 +58,4 @@
 
 ## 13. Review round 11
 
-- [ ] 13.1 [review] no default test group reads the README; a failed merge-gates step stops the run again, its fetch retried inside; the guard's other refusal names no removed tool; the planner check counts only a sprint file still there; the docs lint header names the planner case; the cases gate ignores a deleted script (test: sh tools/v2_test.sh round11)
+- [x] 13.1 [review] no default test group reads the README; a failed merge-gates step stops the run again, its fetch retried inside; the guard's other refusal names no removed tool; the planner check counts only a sprint file still there; the docs lint header names the planner case; the cases gate ignores a deleted script (test: sh tools/v2_test.sh round11)
