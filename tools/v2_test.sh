@@ -1105,6 +1105,14 @@ group_round16() {
   expect "round16: the workflow doc names no removed review command" 0 '^0$' sh -c "grep -c -F 'The full codebase review runs ''only' '$root/docs/workflow-v2.md'; true"
 }
 
+otherbranchgate() { onebranch_repo "$work/obx" > /dev/null 2>&1; (cd "$work/obx/wt" && git_q config remote.origin.fetch '+refs/heads/chore/x:refs/remotes/origin/chore/x' && BASE=HEAD sh "$here/gates.sh" origin 2>&1); }
+
+group_round17() {
+  expect "round17: the origin gate takes only the refspecs the agent guard takes" 1 'remote[.]origin[.]fetch' otherbranchgate
+  expect "round17: the docs gate takes a proposal keeping either of the other process docs" 0 '^ok$' sh -c "grep -q -F '! stays docs/conventions.md && ! stays docs/workflow-v2.md' '$here/gates.sh' && echo ok"
+  expect "round17: the planner check follows the branch's first parents" 0 '^ok$' has "$here/docs_lint.sh" 'git log --first-parent --no-merges'
+}
+
 # defaultreads TEXT: how many lines of the default groups hold TEXT.
 defaultreads() {
   for g in $(sed -n 's/^for g in ${[*]:-\(.*\)}; do$/\1/p' "$here/v2_test.sh"); do
@@ -1123,7 +1131,7 @@ group_round15() {
 # One-time checks of a migration, run only by name (tdd proves their
 # tasks so): they read files outside TOOLS_RE or pin content the planner
 # moves, so the default run never fails on them: deferred v1docs2 tidy3 refile v1-records v1-docs refs v1-design round15.
-for g in ${*:-sprint-check open tdd outcome pr message preflight loop runner wiring agents wait docs tdd2 checks2 open2 stages wiring2 guard docs2 guard2 checks3 wiring3 round3 docs3 round4 final round7 round8 review2 review3 claude conventions prdoc makehelp claude2 moved2 claude3 refs2 gates2 claude4 scope2 gates3 v1-process v1-tools v1-gates origin2 origin3 lanes2 origin4 migration origin5 tidy4 moved3 simplify origin6 origin7 origin8 round10 round11 round12 round13 round14 round16}; do
+for g in ${*:-sprint-check open tdd outcome pr message preflight loop runner wiring agents wait docs tdd2 checks2 open2 stages wiring2 guard docs2 guard2 checks3 wiring3 round3 docs3 round4 final round7 round8 review2 review3 claude conventions prdoc makehelp claude2 moved2 claude3 refs2 gates2 claude4 scope2 gates3 v1-process v1-tools v1-gates origin2 origin3 lanes2 origin4 migration origin5 tidy4 moved3 simplify origin6 origin7 origin8 round10 round11 round12 round13 round14 round16 round17}; do
   fn="group_$(printf '%s' "$g" | tr '-' '_')"
   before=$total
   if command -v "$fn" > /dev/null 2>&1; then
