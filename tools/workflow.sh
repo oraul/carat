@@ -297,7 +297,7 @@ pr() {
   if [ ${#title} -gt 72 ] || ! printf '%s\n' "$title" | grep -q -E "$TITLE_RE"; then
     refuse "the title is not a conventional commit subject of at most 72 characters: $title"
   fi
-  title_file=$(mktemp "${TMPDIR:-/tmp}/v2title.XXXXXX") || exit 2
+  title_file=$(mktemp "${TMPDIR:-/tmp}/workflow-title.XXXXXX") || exit 2
   printf '%s\n' "$title" > "$title_file"
   scan=$(sh "$here/scan_text.sh" "$title_file" 2>&1)
   scan_status=$?

@@ -30,4 +30,4 @@
 
 ## 8. Review round 4
 
-- [ ] 8.1 [review] no temporary file of the workflow carries a v2 name, the pull request title file included (test: sh tools/workflow_test.sh round4b)
+- [x] 8.1 [review] no temporary file of the workflow carries a v2 name, the pull request title file included (test: sh tools/workflow_test.sh round4b)
