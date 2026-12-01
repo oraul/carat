@@ -70,4 +70,4 @@
 
 ## 16. Review round 14
 
-- [ ] 16.1 [review] no default test group reads this change's records, which sit outside the paths that make CI run the tools tests; those checks run by name (test: sh tools/v2_test.sh round14)
+- [x] 16.1 [review] no default test group reads this change's records, which sit outside the paths that make CI run the tools tests; those checks run by name (test: sh tools/v2_test.sh round14)

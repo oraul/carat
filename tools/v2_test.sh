@@ -1004,7 +1004,6 @@ group_tidy4() {
 group_simplify() {
   expect "simplify: gates.sh has no backlog gate" 0 '^0$' sh -c "grep -c -E '^gate_backlog|gate_backlog ;;' '$here/gates.sh'; true"
   expect "simplify: the conventions say the review loop sees a backlog removal" 0 '^ok$' has "$root/docs/conventions.md" 'the review loop sees any removal in the diff'
-  expect "simplify: the design records that this change is pushed from the main session" 0 '^ok$' sh -c "cat '$root'/openspec/changes/remove-workflow-v1/design.md '$root'/openspec/changes/archive/*-remove-workflow-v1/design.md 2>/dev/null | grep -q -F 'pushed from the main session' && echo ok"
   expect "simplify: open_pr.sh marks write and message as deferred v1 steps" 0 '^ok$' has "$here/open_pr.sh" 'deferred v1 steps'
   expect "simplify: the gates header and the OpenSpec config name every process script" 0 '^ok$' sh -c "grep -q -F 'v2.sh, v2_guard.sh, open_pr.sh, scan_text.sh, and rules.sh' '$here/gates.sh' && grep -q -F 'v2.sh, v2_guard.sh, open_pr.sh, scan_text.sh, and rules.sh' '$root/openspec/config.yaml' && echo ok"
 }
@@ -1019,7 +1018,6 @@ group_origin6() {
 group_origin7() {
   a='{"change":"c","branch":"chore/c","sprint":"docs/sprints/sprint.20261129T120000Z.md"}'
   expect "origin7: the merge of main runs the full origin gate after its fetch, before the merge" 0 'cd tmp/\.v2-c && BASE=HEAD sh \.\./\.\./\.git/v2/c/tools/gates\.sh origin && [{] git fetch -q origin main && sh \.\./\.\./\.git/v2/c/tools/gates\.sh origin [|][|]' flow2 conflict "$a"
-  expect "origin7: tasks 6.1 and 7.1 prove the gate gone" 0 '^2$' sh -c "cat '$root'/openspec/changes/remove-workflow-v1/tasks.md '$root'/openspec/changes/archive/*-remove-workflow-v1/tasks.md 2>/dev/null | grep -c -E '^- \[x\] (6\.1|7\.1) .*[(]gone: '"
   expect "origin7: the docs lint ignores an untracked sprint file" 0 '^0$' sh -c "grep -c -F 'ls-files --others' '$here/docs_lint.sh'; true"
 }
 
@@ -1029,13 +1027,11 @@ group_origin8() {
   expect "origin8: the merge step itself starts with git merge" 0 '[{] cd tmp/\.v2-c && git merge -q --no-ff --no-commit origin/main' flow2 conflict "$a"
   expect "origin8: the planner check counts only the branch's own commits" 0 '^ok$' has "$here/docs_lint.sh" 'git log --no-merges --diff-filter=A'
   expect "origin8: the workflow doc says what the runner reaches" 0 '^0$' sh -c "grep -c -F 'the runner reaches no network' '$root/docs/workflow-v2.md'; true"
-  expect "origin8: each review round heads one section" 0 '^0$' sh -c "cat '$root'/openspec/changes/remove-workflow-v1/tasks.md '$root'/openspec/changes/archive/*-remove-workflow-v1/tasks.md 2>/dev/null | sed -n 's/^## [0-9]*[.] Review round //p' | sort | uniq -d | wc -l | tr -d ' '"
 }
 
 group_round10() {
   a='{"change":"c","branch":"chore/c","sprint":"docs/sprints/sprint.20261129T120000Z.md"}'
   expect "round10: the guard's refusal names no removed tool" 0 '^0$' sh -c "grep -c -F 'push only through tools/run_state.sh push' '$here/agent_guard.sh'; true"
-  expect "round10: the design records the decisions the reviews keep raising" 0 '^ok$' sh -c "d=\$(cat '$root'/openspec/changes/remove-workflow-v1/design.md '$root'/openspec/changes/archive/*-remove-workflow-v1/design.md 2>/dev/null); printf '%s' \"\$d\" | grep -q -F 'accepted risk' && printf '%s' \"\$d\" | grep -q -F 'lane isolation' && echo ok"
   expect "round10: the code map marks open_pr.sh write as a deferred v1 step" 0 '^ok$' has "$root/docs/codebase-map.md" '`write` and `message` are deferred v1 steps'
   expect "round10: CI's comment says what v2 runs before its push" 0 '^0$' sh -c "grep -c -F 'push runs (FAST_STAGES, through make check-stage)' '$root/.github/workflows/ci.yml'; true"
 }
@@ -1089,9 +1085,17 @@ group_round14() {
   expect "round14: no default group reads this change's records" 0 '^0$' sh -c "for g in \$(sed -n 's/^for g in \\\${\\*:-\\(.*\\)}; do\$/\\1/p' '$here/v2_test.sh'); do fn=\$(echo \$g | tr - _); awk -v f=\"group_\$fn() {\" 'index(\$0,f)==1{on=1} on{print} on&&/^}\$/{exit}' '$here/v2_test.sh'; done | grep -c -F 'remove-workflow''-v1/'; true"
 }
 
+# v1-design: the checks of this change's own records, by name only.
+group_v1_design() {
+  expect "simplify: the design records that this change is pushed from the main session" 0 '^ok$' sh -c "cat '$root'/openspec/changes/remove-workflow-v1/design.md '$root'/openspec/changes/archive/*-remove-workflow-v1/design.md 2>/dev/null | grep -q -F 'pushed from the main session' && echo ok"
+  expect "origin7: tasks 6.1 and 7.1 prove the gate gone" 0 '^2$' sh -c "cat '$root'/openspec/changes/remove-workflow-v1/tasks.md '$root'/openspec/changes/archive/*-remove-workflow-v1/tasks.md 2>/dev/null | grep -c -E '^- \[x\] (6\.1|7\.1) .*[(]gone: '"
+  expect "origin8: each review round heads one section" 0 '^0$' sh -c "cat '$root'/openspec/changes/remove-workflow-v1/tasks.md '$root'/openspec/changes/archive/*-remove-workflow-v1/tasks.md 2>/dev/null | sed -n 's/^## [0-9]*[.] Review round //p' | sort | uniq -d | wc -l | tr -d ' '"
+  expect "round10: the design records the decisions the reviews keep raising" 0 '^ok$' sh -c "d=\$(cat '$root'/openspec/changes/remove-workflow-v1/design.md '$root'/openspec/changes/archive/*-remove-workflow-v1/design.md 2>/dev/null); printf '%s' \"\$d\" | grep -q -F 'accepted risk' && printf '%s' \"\$d\" | grep -q -F 'lane isolation' && echo ok"
+}
+
 # One-time checks of a migration, run only by name (tdd proves their
 # tasks so): they read files outside TOOLS_RE or pin content the planner
-# moves, so the default run never fails on them: deferred v1docs2 tidy3 refile v1-records v1-docs refs.
+# moves, so the default run never fails on them: deferred v1docs2 tidy3 refile v1-records v1-docs refs v1-design.
 for g in ${*:-sprint-check open tdd outcome pr message preflight loop runner wiring agents wait docs tdd2 checks2 open2 stages wiring2 guard docs2 guard2 checks3 wiring3 round3 docs3 round4 final round7 round8 review2 review3 claude conventions prdoc makehelp claude2 moved2 claude3 refs2 gates2 claude4 scope2 gates3 v1-process v1-tools v1-gates origin2 origin3 lanes2 origin4 migration origin5 tidy4 moved3 simplify origin6 origin7 origin8 round10 round11 round12 round13 round14}; do
   fn="group_$(printf '%s' "$g" | tr '-' '_')"
   before=$total
