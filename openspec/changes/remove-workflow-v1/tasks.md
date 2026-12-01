@@ -99,3 +99,7 @@
 ## 23. Review round 21
 
 - [x] 23.1 [review] the workflow doc names the network tools the runner's guard refuses, not more; the docs lint takes a retired findings path with a trailing slash; the guard cases name no removed push; the proposal says it is outside the roadmap and lists what is out of scope (test: sh tools/v2_test.sh round21)
+
+## 24. Review round 22
+
+- [ ] 24.1 [review] the first fetch and origin gate of the push and the merge gates print nothing, so a retry that passes leaves no FAIL line beside exit 0; the design says agent_guard.sh's refusal text changes and v2 runs origin before static; the deferred runner-git entry also covers a hook planted before the outcome commit (test: sh tools/v2_test.sh round22)
