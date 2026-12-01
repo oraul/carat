@@ -19,3 +19,7 @@
 ## 5. The pin stays
 
 - [x] 5.1 [review] every agent hook pins origin by its digest again, by the user's decision of 2026-12-01 after round 1 showed that without it any https origin branch code points at would serve the guard; the guard's header, the code map, and the hook cases describe the pin, and the change drops the pin from its scope (test: sh tools/workflow_test.sh keeppin)
+
+## 6. Review round 2
+
+- [ ] 6.1 [review] the docs lint retires no live agent file, the Makefile says what tools-test covers, and tasks 2.1 and 4.1 say task 5.1 reverted them (test: sh tools/workflow_test.sh round2)
