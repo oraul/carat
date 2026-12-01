@@ -965,7 +965,19 @@ group_tidy3() {
   expect "tidy3: the deferred list records the backlog entries left on removed code" 0 '^ok$' has "$root/docs/sprints/deferred.md" 'backlog entries whose only location is removed v1 code'
 }
 
-for g in ${*:-sprint-check open tdd outcome pr message preflight loop runner wiring agents wait docs tdd2 checks2 open2 stages wiring2 guard docs2 guard2 checks3 wiring3 round3 docs3 round4 final round7 round8 review2 review3 claude conventions prdoc deferred makehelp claude2 moved2 refs claude3 refs2 gates2 claude4 scope2 gates3 moved3 v1-process v1-tools v1-gates v1-records v1-docs origin2 v1docs2 origin3 lanes2 refile origin4 tidy3}; do
+# default_groups: the groups a plain run of this file runs.
+default_groups() { sed -n 's/^for g in \${\*:-\(.*\)}; do$/\1/p' "$here/v2_test.sh"; }
+
+group_migration() {
+  for g in deferred moved3 v1docs2 tidy3 refile v1-records v1-docs refs; do
+    expect "migration: the one-time group $g runs only by name" 0 '^0$' sh -c "printf '%s\n' \$(sed -n 's/^for g in \\\${\\*:-\\(.*\\)}; do\$/\\1/p' '$here/v2_test.sh') | grep -c -x -F '$g'; true"
+  done
+  expect "migration: no default group reads the README" 0 '^0$' sh -c "awk '/^group_(gates3|claude2)[(][)] [{]/,/^}\$/' '$here/v2_test.sh' | grep -c -F '\$root/README.md'; true"
+  expect "migration: the docs gate counts tools/rules.sh as a process file" 0 '^ok$' sh -c "grep -q -F 'open_pr|scan_text|rules)' '$here/gates.sh' && echo ok"
+  expect "migration: the proposal names the CLAUDE.md change" 0 '^0$' sh -c "grep -c -F 'CLAUDE.md: unchanged' '$root/openspec/changes/remove-workflow-v1/proposal.md' '$root'/openspec/changes/archive/*-remove-workflow-v1/proposal.md 2>/dev/null | awk -F: '{ n += \$NF } END { print n + 0 }'"
+}
+
+for g in ${*:-sprint-check open tdd outcome pr message preflight loop runner wiring agents wait docs tdd2 checks2 open2 stages wiring2 guard docs2 guard2 checks3 wiring3 round3 docs3 round4 final round7 round8 review2 review3 claude conventions prdoc deferred makehelp claude2 moved2 refs claude3 refs2 gates2 claude4 scope2 gates3 moved3 v1-process v1-tools v1-gates v1-records v1-docs origin2 v1docs2 origin3 lanes2 refile origin4 tidy3 migration}; do
   fn="group_$(printf '%s' "$g" | tr '-' '_')"
   before=$total
   if command -v "$fn" > /dev/null 2>&1; then

@@ -21,3 +21,7 @@
 
 - [x] 4.1 [review] the origin gate stops before ls-remote once it flagged a risky key, a hook, or a bad origin, and the push checks the configuration and hooks before its fetch (test: sh tools/v2_test.sh origin4)
 - [x] 4.2 [review] the code map and the open-pr Action's comment describe the push and the lanes as the code does, the unused test helpers go, and the deferred list records the backlog entries left on removed code (test: sh tools/v2_test.sh tidy3)
+
+## 5. Review round 4
+
+- [ ] 5.1 [review] the one-time migration checks that read files outside TOOLS_RE or pin content the planner moves run only by name, not in the default run; the docs gate counts tools/rules.sh as a process file; the proposal names the CLAUDE.md change (test: sh tools/v2_test.sh migration)
