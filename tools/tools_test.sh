@@ -875,7 +875,7 @@ expect "guard: the hook's fetch writes neither an object nor a ref in the reposi
 # The contributor's hook matches every MCP tool, and main's guard refuses a
 # pull request write it does not judge.
 mcp_hook() {
-  line=$(pinned "$1" 1)
+  line=$(hook_line "$1" 1)
   printf '{"tool_name":"%s","tool_input":{"owner":"o","repo":"r","pullNumber":7,"body":"b"}}' "$2" | answered env CLAUDE_PROJECT_DIR="$hooks" sh -c "$line"
 }
 expect "guard: the contributor hook matches every MCP tool" 0 'matcher: "Bash[|]Edit[|]Write[|]NotebookEdit[|]mcp__[.][*]"' \
