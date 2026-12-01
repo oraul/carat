@@ -21,7 +21,7 @@ Workflow v2 merged beside v1 (`chore(workflow): add workflow v2 beside v1`), and
 
 ## How this change is pushed
 
-This change is pushed from the main session, not through deliver-v2: deliver-v2 gates its push with main's copy of `tools/gates.sh`, whose `static` still runs the findings gate this change removes along with `docs/findings/`. CI runs the branch's own gates, which no longer hold it. A gate that kept backlog entries in place was tried in review and dropped again: each round found a new way around it, and the user asked for v2 to stay simple; the conventions say only the planner moves entries and the review loop sees any removal in the diff.
+This change is pushed from the main session, not through deliver-v2: deliver-v2 gates its push with main's copy of `tools/gates.sh`, whose `static` still runs the findings gate this change removes along with `docs/findings/`. CI runs no gates, since a pull request's checkout lacks the history they read; the main session runs the branch's own `make stages`, its gates among them, before each push. A gate that kept backlog entries in place was tried in review and dropped again: each round found a new way around it, and the user asked for v2 to stay simple; the conventions say only the planner moves entries and the review loop sees any removal in the diff.
 
 ## Decisions the reviews keep raising
 

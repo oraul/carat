@@ -11,7 +11,7 @@ Workflow v2 (`docs/workflow-v2.md`) is the delivery workflow, and its rewrite of
 - Trim `tools/gates.sh` to the gates v2 and CI run: drop `security`, `stages`, `pushes`, `passed`, `records`, `findings`, and the groups `pre-push` and `merge`, with the run state reads, the groom proof, and the sprint row helpers; `static` loses `findings`.
 - Remove v1's records: `docs/goals.md`, `docs/brief-standard.md`, `docs/contributor-notes.md`, `docs/findings/`, `docs/sprints.tsv`, the two lane metrics histories, the backlog files of removed files, and the queue items about v1's machinery. Every other backlog file and queue item stays for the v2 planner.
 - Update the README, the code map, `docs/conventions.md`, `docs/workflow-v2.md`, the Makefile's comments and help, `tools/docs_lint.sh` (no histories check, no v1 budget), `tools/rules.sh` (no v1 records), and `openspec/config.yaml` so no kept file names a removed one.
-- `tools/agent_guard.sh` stays unchanged, since v2's contributor and planner hooks fetch it from main, and so does the origin fingerprint pin in every hook.
+- `tools/agent_guard.sh` keeps every form, since v2's contributor and planner hooks fetch it from main, and only its refusal text changes, to name v2's runner and the removed run state; the origin fingerprint pin stays in every hook.
 
 ## Impact
 

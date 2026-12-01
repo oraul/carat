@@ -1005,7 +1005,6 @@ group_simplify() {
   expect "simplify: gates.sh has no backlog gate" 0 '^0$' sh -c "grep -c -E '^gate_backlog|gate_backlog ;;' '$here/gates.sh'; true"
   expect "simplify: the conventions say the review loop sees a backlog removal" 0 '^ok$' has "$root/docs/conventions.md" 'the review loop sees any removal in the diff'
   expect "simplify: open_pr.sh marks write and message as deferred v1 steps" 0 '^ok$' has "$here/open_pr.sh" 'deferred v1 steps'
-  expect "simplify: the gates header and the OpenSpec config name every process script" 0 '^ok$' sh -c "grep -q -F 'v2.sh, v2_guard.sh, open_pr.sh, scan_text.sh, and rules.sh' '$here/gates.sh' && grep -q -F 'v2.sh, v2_guard.sh, open_pr.sh, scan_text.sh, and rules.sh' '$root/openspec/config.yaml' && echo ok"
 }
 
 group_origin6() {
@@ -1078,7 +1077,6 @@ group_round12() {
 group_round13() {
   expect "round13: the gates header says the refspec is checked for every base" 0 '^ok$' has "$here/gates.sh" 'the default fetch refspec for every base'
   expect "round13: the origin gate's comment no longer limits the refspec to an origin base" 0 '^0$' sh -c "grep -c -F 'NAME: the default fetch ''refspec' '$here/gates.sh'; true"
-  expect "round13: the runner's global git configuration waits as a deferred entry" 0 '^ok$' has "$root/docs/sprints/deferred.md" "## Keep the runner's git off global configuration"
 }
 
 group_round14() {
@@ -1087,6 +1085,8 @@ group_round14() {
 
 # v1-design: the checks of this change's own records, by name only.
 group_v1_design() {
+  expect "simplify: the gates header and the OpenSpec config name every process script" 0 '^ok$' sh -c "grep -q -F 'v2.sh, v2_guard.sh, open_pr.sh, scan_text.sh, and rules.sh' '$here/gates.sh' && grep -q -F 'v2.sh, v2_guard.sh, open_pr.sh, scan_text.sh, and rules.sh' '$root/openspec/config.yaml' && echo ok"
+  expect "round13: the runner's global git configuration waits as a deferred entry" 0 '^ok$' has "$root/docs/sprints/deferred.md" "## Keep the runner's git off global configuration"
   expect "simplify: the design records that this change is pushed from the main session" 0 '^ok$' sh -c "cat '$root'/openspec/changes/remove-workflow-v1/design.md '$root'/openspec/changes/archive/*-remove-workflow-v1/design.md 2>/dev/null | grep -q -F 'pushed from the main session' && echo ok"
   expect "origin7: tasks 6.1 and 7.1 prove the gate gone" 0 '^2$' sh -c "cat '$root'/openspec/changes/remove-workflow-v1/tasks.md '$root'/openspec/changes/archive/*-remove-workflow-v1/tasks.md 2>/dev/null | grep -c -E '^- \[x\] (6\.1|7\.1) .*[(]gone: '"
   expect "origin8: each review round heads one section" 0 '^0$' sh -c "cat '$root'/openspec/changes/remove-workflow-v1/tasks.md '$root'/openspec/changes/archive/*-remove-workflow-v1/tasks.md 2>/dev/null | sed -n 's/^## [0-9]*[.] Review round //p' | sort | uniq -d | wc -l | tr -d ' '"

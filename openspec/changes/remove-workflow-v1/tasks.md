@@ -74,4 +74,4 @@
 
 ## 17. Review round 15
 
-- [ ] 17.1 [review] no default test group reads the OpenSpec config or pins a deferred entry the planner may move; the design says CI runs no gates; the proposal says only agent_guard.sh's refusal text changes (test: sh tools/v2_test.sh round15)
+- [x] 17.1 [review] no default test group reads the OpenSpec config or pins a deferred entry the planner may move; the design says CI runs no gates; the proposal says only agent_guard.sh's refusal text changes (test: sh tools/v2_test.sh round15)
