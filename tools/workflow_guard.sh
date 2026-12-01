@@ -1,13 +1,13 @@
 #!/bin/sh
-# The guard of the workflow v2 runner and merger (.claude/agents/v2-runner.md,
-# v2-merger.md); the v2 contributor and planner run the contributor
+# The guard of the workflow runner and merger (.claude/agents/runner.md,
+# merger.md); the contributor and planner run the contributor
 # profile of tools/agent_guard.sh. Each hook fetches this file from
 # origin's main the way theirs fetch tools/agent_guard.sh, so a branch
 # cannot change it, and runs it with the profile and the tool call's
 # JSON on stdin. It exits 0 to allow and 2, with the reason on stderr, to
 # refuse.
 #
-# Usage: sh tools/v2_guard.sh PROFILE < HOOK-JSON
+# Usage: sh tools/workflow_guard.sh PROFILE < HOOK-JSON
 #
 # A Bash call: both profiles refuse a command of several lines, a network
 # tool (curl, wget, ssh, scp, nc, gh, by any path), and git push, remote,
@@ -16,15 +16,15 @@
 #   runner   git push -q -u origin HEAD:refs/heads/TYPE/NAME followed by
 #            ; or && or the end, the workflow's push; the runner runs what
 #            the workflow built
-#   merger   only sh .git/v2/NAME/tools/v2.sh wait SECONDS (main's copy
-#            the workflow made); cd tmp/.v2-NAME && sh
-#            ../../.git/v2/NAME/tools/v2.sh message NAME; git remote get-url origin;
-#            git -C tmp/.v2-NAME rev-parse HEAD; and git log, status,
+#   merger   only sh .git/workflow/NAME/tools/workflow.sh wait SECONDS (main's copy
+#            the workflow made); cd tmp/.deliver-NAME && sh
+#            ../../.git/workflow/NAME/tools/workflow.sh message NAME; git remote get-url origin;
+#            git -C tmp/.deliver-NAME rev-parse HEAD; and git log, status,
 #            rev-parse, or show with plain words and no writing option
 # The merger's merge tool call: a squash merge in origin's repository (the
 # owner and the name, its address's last two path segments) whose
 # expectedHeadSha is the
-# head of a worktree tmp/.v2-NAME that git lists for the project, with
+# head of a worktree tmp/.deliver-NAME that git lists for the project, with
 # commit_message exactly the body of the archived pr.md in that commit,
 # never the working tree's copy (after its title and
 # blank line, trailing blank lines dropped), a blank line, and the
@@ -34,7 +34,7 @@ set -u
 
 TRAILER='Co-Authored-By: Claude <noreply@anthropic.com>'
 profile=${1:-}
-refuse() { echo "v2_guard: refused for the ${profile:-unnamed} profile: $1" >&2; exit 2; }
+refuse() { echo "workflow_guard: refused for the ${profile:-unnamed} profile: $1" >&2; exit 2; }
 
 case "$profile" in runner|merger) ;; *) refuse "no such profile" ;; esac
 
@@ -56,13 +56,13 @@ case "$input" in
     project=${CLAUDE_PROJECT_DIR:-.}
     listed=$(git -C "$project" worktree list --porcelain 2>/dev/null | sed -n 's/^worktree //p')
     wt=""
-    for d in "$project"/tmp/.v2-*; do
+    for d in "$project"/tmp/.deliver-*; do
       [ -d "$d" ] && [ ! -L "$d" ] || continue
       printf '%s\n' "$listed" | grep -q -x -F "$(cd "$d" && pwd -P)" || continue
       [ "$(git -C "$d" rev-parse HEAD 2>/dev/null)" = "$sha" ] && wt=$d && break
     done
-    [ -n "$wt" ] || refuse "a merge of $sha, the head of no listed v2 worktree"
-    name=${wt##*/.v2-}
+    [ -n "$wt" ] || refuse "a merge of $sha, the head of no listed workflow worktree"
+    name=${wt##*/.deliver-}
     path=$(git -C "$wt" ls-tree -r --name-only "$sha" -- openspec/changes/archive | grep -x -E "openspec/changes/archive/[0-9]{4}-[0-9]{2}-[0-9]{2}-$name/pr\.md")
     [ -n "$path" ] && [ "$(printf '%s\n' "$path" | wc -l)" -eq 1 ] || refuse "a merge with no one archived pr.md for $name at $sha"
     committed() { git -C "$wt" show "$sha:$path"; }
@@ -81,10 +81,10 @@ case "$cmd_raw" in *'\n'*|*'\r'*|*'\u'*|*'\t'*) refuse "a command is one line" ;
 cmd=$(printf '%s' "$cmd_raw" | sed -e 's/\\"/"/g' -e 's/\\\\/\\/g')
 
 if [ "$profile" = merger ]; then
-  printf '%s\n' "$cmd" | grep -q -x -E "sh \.git/v2/$NAME/tools/v2\.sh wait [0-9]+|cd tmp/\.v2-$NAME && sh \.\./\.\./\.git/v2/$NAME/tools/v2\.sh message $NAME|git remote get-url origin|git -C tmp/\.v2-$NAME rev-parse HEAD" && exit 0
+  printf '%s\n' "$cmd" | grep -q -x -E "sh \.git/workflow/$NAME/tools/workflow\.sh wait [0-9]+|cd tmp/\.deliver-$NAME && sh \.\./\.\./\.git/workflow/$NAME/tools/workflow\.sh message $NAME|git remote get-url origin|git -C tmp/\.deliver-$NAME rev-parse HEAD" && exit 0
   # a plain read: log, status, rev-parse, or show, words of safe characters
   # only, no option that writes or runs a program
-  if printf '%s\n' "$cmd" | grep -q -x -E "git( -C tmp/\.v2-$NAME)? (log|status|rev-parse|show)( [A-Za-z0-9.:/=_^~-]+)*"; then
+  if printf '%s\n' "$cmd" | grep -q -x -E "git( -C tmp/\.deliver-$NAME)? (log|status|rev-parse|show)( [A-Za-z0-9.:/=_^~-]+)*"; then
     case " $cmd" in *" --output"*|*" -O"*|*" --ext-diff"*|*" --textconv"*|*" --open-files-in-pager"*|*" -o"*) ;; *) exit 0 ;; esac
   fi
   refuse "$cmd is not a command of this profile"

@@ -84,11 +84,11 @@ documentation() {
 
 # The paths make tools-test (tools/tools_test.sh) reads from this
 # repository: the tools, the agents, workflows, commands, and settings,
-# .github/, the Makefile, CLAUDE.md (its workflow rules), the docs the v2
-# tests read (conventions, pull-requests, workflow-v2, the deferred list),
+# .github/, the Makefile, CLAUDE.md (its workflow rules), the docs the workflow
+# tests read (conventions, pull-requests, workflow, the deferred list),
 # and the files
 # the generator cases copy (kit).
 # tools-test runs, in CI, only when a changed path
 # matches (a path git quotes keeps its leading quote); a tools_test.sh
 # case fails on a path it reads that this misses.
-TOOLS_RE='^"?(tools/|[.]claude/(agents|workflows|commands)/|[.]claude/settings[.]json$|[.]github/|Makefile$|carat[.]rb$|carat/adapters/editor_assembly[.]rb$|CLAUDE[.]md$|docs/(codebase-map|actions|compatibility)[.]md$|test/runner/run_all[.]rb$|test/lint[.]rb$|config/(plugins|default)[.]caratrc$|docs/(conventions|pull-requests|workflow-v2)[.]md$|docs/sprints/deferred[.]md$)'
+TOOLS_RE='^"?(tools/|[.]claude/(agents|workflows|commands)/|[.]claude/settings[.]json$|[.]github/|Makefile$|carat[.]rb$|carat/adapters/editor_assembly[.]rb$|CLAUDE[.]md$|docs/(codebase-map|actions|compatibility)[.]md$|test/runner/run_all[.]rb$|test/lint[.]rb$|config/(plugins|default)[.]caratrc$|docs/(conventions|pull-requests|workflow)[.]md$|docs/sprints/deferred[.]md$)'

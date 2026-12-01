@@ -1,14 +1,14 @@
 #!/bin/sh
-# Tests the shell tools behind CI and workflow v2, each in a temporary git
+# Tests the shell tools behind CI and the workflow, each in a temporary git
 # repository or directory outside this one: tools/ci_scope.sh (which
 # changes run the checks), tools/metrics.sh (the measurement and the
 # comparison with main), tools/open_pr.sh (the pull request opened from
-# pr.md), tools/agent_guard.sh (each profile's forms and refusals, and the
-# agents' hook lines), tools/docs_lint.sh (budgets, content, wraps, paths,
+# pr.md), tools/agent_guard.sh (the contributor profile's forms and
+# refusals, and the agents' hook lines), tools/docs_lint.sh (budgets, content, wraps, paths,
 # queue), tools/new.sh (every generator and its refusals),
 # tools/spec_validate.sh (the archive preview, with a stub openspec),
 # tools/spinel_warnings.sh (the build targets on a stub toolchain), every
-# gate of tools/gates.sh, each passing and refusing, and tools/v2_test.sh.
+# gate of tools/gates.sh, each passing and refusing, and tools/workflow_test.sh.
 # Prints "ok   NAME" or "FAIL NAME" and the output, then "P/T passed";
 # exits 1 when any failed. Run by make tools-test.
 #
@@ -302,7 +302,7 @@ green_pr green-code tools/y.sh
 expect "ci_scope: code since the last green head runs" 0 "^run=true: tools/y[.]sh is code.*changed since the last green head $green_a$" green_scope "$green_a"
 # The fast stages make stages prints are check stages, tools-test among them.
 expect "make: every fast stage is a check stage" 0 "^none$" sh -c 'm="$1/../Makefile"; all=" $(sed -n "s/^CHECK_STAGES := //p" "$m") "; out=; for s in $(sed -n "s/^FAST_STAGES := //p" "$m"); do case "$all" in *" $s "*) ;; *) out="$out $s" ;; esac; done; [ -n "$(sed -n "s/^FAST_STAGES := //p" "$m")" ] && echo "${out:-none}"' _ "$here"
-# tools-test tests workflow v2's tools, agents, and workflow, so v2 runs
+# tools-test tests the workflow's tools, agents, and workflow, so the workflow runs
 # it among the fast stages before its push.
 expect "make: the fast list keeps tools-test" 0 "tools-test" sh -c 'sed -n "s/^FAST_STAGES := //p" "$1/../Makefile" | tr " " "\\n" | grep -x tools-test' _ "$here"
 # Every repository path tools/tools_test.sh reads, through the tools
@@ -365,9 +365,8 @@ expect "metrics: compare passes with a notice when there is no base" 0 "no base 
 # ------------------------------------------------------------ open_pr.sh
 
 # The pull request opened on the branch push, over a bare origin: the
-# contributor's write, the merger's message, and the open-pr workflow's read, gate, and
-# open in a depth-1 checkout of main, gh a stand-in that records what it
-# was asked.
+# open-pr workflow's read, gate, and open in a depth-1 checkout of main,
+# gh a stand-in that records what it was asked.
 fresh openpr
 git_q init -q --bare "$work/openpr.git"
 git_q remote add origin "$work/openpr.git"
@@ -377,45 +376,10 @@ printf 'chore: older\n\nolder body\n' > openspec/changes/archive/2026-01-01-olde
 commit "chore: an older change's record"
 git_q push -q origin main 2>/dev/null
 git_q checkout -q -B chore/openpr main
-mkdir -p build/pipeline openspec/changes/archive/2026-11-11-openpr
-printf '## Summary\n\nOpens the pull request from pr.md.\n\n---\n\n## Changes\n\n- Add pr.md\n\n---\n\n## Testing\n\n- Run the security review, no finding\n\n---\n\n## Notes\n\nNone\n' > build/pipeline/openpr.body.md
-expect "open_pr: write refuses a change with no archive" 1 "no archived change absent" \
-  sh "$here/open_pr.sh" write absent "chore(tools): open on push"
-expect "open_pr: write puts the title, a blank line, and the body into the archived change's pr.md" 0 "^same$" \
-  sh -c 'sh "$1/open_pr.sh" write openpr "chore(tools): open on push" > /dev/null && { printf "chore(tools): open on push\n\n"; cat build/pipeline/openpr.body.md; } | cmp -s - openspec/changes/archive/2026-11-11-openpr/pr.md && echo same' _ "$here"
-cp build/pipeline/openpr.body.md "$work/openpr-good.md"
-echo "Generated with a tool" >> build/pipeline/openpr.body.md
-expect "open_pr: write refuses a body failing the pr-body gate" 1 "fails the pr-body gate" \
-  sh "$here/open_pr.sh" write openpr "chore(tools): open on push"
-cp "$work/openpr-good.md" build/pipeline/openpr.body.md
+mkdir -p openspec/changes/archive/2026-11-11-openpr
+printf '## Summary\n\nOpens the pull request from pr.md.\n\n---\n\n## Changes\n\n- Add pr.md\n\n---\n\n## Testing\n\n- Run the security review, no finding\n\n---\n\n## Notes\n\nNone\n' > "$work/openpr-good.md"
+{ printf 'chore(tools): open on push\n\n'; cat "$work/openpr-good.md"; } > openspec/changes/archive/2026-11-11-openpr/pr.md
 commit "chore: the pull request text"
-# The squash message the merger passes is pr.md's body at the pushed head,
-# its four sections' headings and three dividers kept, a blank line, and
-# the trailer last; an older change's pr.md beside it is not taken, nor
-# the worktree's copy.
-printf 'chore: another text\n\n## Summary\n\nNot committed.\n' > openspec/changes/archive/2026-11-11-openpr/pr.md
-expect "open_pr: message builds the squash message from a four-section pr.md, its headings and dividers kept" 0 "^same 4 3$" \
-  sh -c 'sh "$1/open_pr.sh" message openpr "$(git rev-parse HEAD)" > "$2" && { cat "$3"; printf "\n%s\n" "$4"; } | cmp -s - "$2" && echo "same $(grep -c "^## " "$2") $(grep -c -x -e --- "$2")"' _ "$here" "$work/openpr-message" "$work/openpr-good.md" "$TRAILER"
-git_q checkout -q -- openspec/changes/archive/2026-11-11-openpr/pr.md
-expect "open_pr: message refuses a short sha" 1 "not a full commit sha" \
-  sh "$here/open_pr.sh" message openpr "$(git rev-parse --short=12 HEAD)"
-expect "open_pr: message refuses a change with no archived pr.md at the sha" 1 "holds no one archived pr.md of absent" \
-  sh "$here/open_pr.sh" message absent "$(git rev-parse HEAD)"
-expect "open_pr: message refuses a name that is not a change name" 1 "not a change name" \
-  sh "$here/open_pr.sh" message ../openpr "$(git rev-parse HEAD)"
-mkdir -p openspec/changes/archive/2026-01-02-emptypr openspec/changes/archive/2026-01-02-trailpr openspec/changes/archive/2026-01-03-twopr openspec/changes/archive/2026-01-04-twopr
-printf 'chore: no body\n\n\n' > openspec/changes/archive/2026-01-02-emptypr/pr.md
-printf 'chore: trailing blanks\n\n## Summary\n\nA line.  \n\n\n' > openspec/changes/archive/2026-01-02-trailpr/pr.md
-printf 'chore: one\n\n## Summary\n\nOne.\n' > openspec/changes/archive/2026-01-03-twopr/pr.md
-printf 'chore: two\n\n## Summary\n\nTwo.\n' > openspec/changes/archive/2026-01-04-twopr/pr.md
-commit "chore: a pr.md without a body, one ending in blank lines, and a change archived twice"
-expect "open_pr: message refuses a change with two archived pr.md at the sha" 1 "holds no one archived pr.md of twopr" \
-  sh "$here/open_pr.sh" message twopr "$(git rev-parse HEAD)"
-expect "open_pr: message refuses a pr.md with no body" 1 "has no body" \
-  sh "$here/open_pr.sh" message emptypr "$(git rev-parse HEAD)"
-expect "open_pr: message drops the body's trailing blank lines, keeping a line's trailing spaces" 0 "^same$" \
-  sh -c 'sh "$1/open_pr.sh" message trailpr "$(git rev-parse HEAD)" > "$3" && printf "## Summary\n\nA line.  \n\n%s\n" "$2" | cmp -s - "$3" && echo same' _ "$here" "$TRAILER" "$work/openpr-trail"
-git_q reset -q --hard HEAD~1
 git_q push -q origin chore/openpr 2>/dev/null
 git_q checkout -q -b chore/bare main
 echo plain >> README.md
@@ -543,28 +507,24 @@ expect "open_pr: rule refuses without GH_REPO" 1 "GH_REPO is not set" \
   env PATH="$work/openpr-bin:$PATH" GH_DIR="$work/openpr-gh" GH_REPO= sh "$here/open_pr.sh" rule
 # --------------------------------------------------------- agent_guard.sh
 
-# guard PROFILE COMMAND [DIR]: the guard's answer to a Bash call of
-# COMMAND, given already escaped for JSON, in the project PROJECT (default
-# /w).
+# guard PROFILE COMMAND: the guard's answer to a Bash call of COMMAND,
+# given already escaped for JSON, in the project PROJECT (default /w).
 guard() {
   printf '{"session_id":"s","hook_event_name":"PreToolUse","tool_name":"Bash","tool_input":{"command":"%s","description":"d"}}' "$2" |
-    CLAUDE_PROJECT_DIR=${PROJECT:-/w} sh "$here/agent_guard.sh" "$1" ${3:+"$3"}
+    CLAUDE_PROJECT_DIR=${PROJECT:-/w} sh "$here/agent_guard.sh" "$1"
 }
 
-# guard_edit PROFILE TOOL PATH [DIR]: the guard's answer to an edit of
-# PATH in the project PROJECT (default /w), whose text names a refused
-# command.
+# guard_edit PROFILE TOOL PATH: the guard's answer to an edit of PATH in
+# the project PROJECT (default /w), whose text names a refused command.
 guard_edit() {
   printf '{"tool_name":"%s","tool_input":{"file_path":"%s","old_string":"a","new_string":"\\"command\\": \\"git push\\""}}' "$2" "$3" |
-    CLAUDE_PROJECT_DIR=${PROJECT:-/w} sh "$here/agent_guard.sh" "$1" ${4:+"$4"}
+    CLAUDE_PROJECT_DIR=${PROJECT:-/w} sh "$here/agent_guard.sh" "$1"
 }
 
-# Every profile refuses the forms it cannot read and the commands it does
-# not list, however they are written.
-for p in read merger contributor; do
+# The contributor profile refuses the forms it cannot read and the
+# commands it does not list, however they are written.
+for p in contributor; do
   expect "guard: $p allows a git read" 0 "^$" guard $p 'git --no-pager log --oneline -5 && git diff origin/main...HEAD | head -40'
-  expect "guard: $p reads a lane's facts with tools/lane_facts.sh" 0 "^$" guard $p 'sh tools/lane_facts.sh c'
-  expect "guard: $p refuses tools/lane_facts.sh other than one change name" 2 "tools/lane_facts.sh other than CHANGE" guard $p 'sh tools/lane_facts.sh c extra'
   expect "guard: $p refuses git push" 2 "refused for the $p profile: git push" guard $p 'git push origin chore/x'
   expect "guard: $p refuses a quoted verb" 2 "git push" guard $p "git 'push' origin x"
   expect "guard: $p refuses a quoted name" 2 "git push" guard $p '\"git\" push origin x'
@@ -574,13 +534,13 @@ for p in read merger contributor; do
   expect "guard: $p refuses locale quoting" 2 "a [$] expansion" guard $p 'git $\"push\" origin x'
   expect "guard: $p refuses a parent step" 2 "a parent step" guard $p 'cat docs/../README.md'
   expect "guard: $p refuses a variable" 2 "a [$] expansion" guard $p 'git $V origin x'
-  expect "guard: $p refuses a variable in double quotes" 2 "inside double quotes" guard $p 'sh \"$PWD/tools/run_state.sh\" show c'
+  expect "guard: $p refuses a variable in double quotes" 2 "inside double quotes" guard $p 'sh \"$PWD/tools/gates.sh\" docs'
   expect "guard: $p refuses a subshell" 2 "a subshell" guard $p '(git push origin x)'
   expect "guard: $p refuses a command substitution" 2 "a [$] expansion" guard $p 'echo $(git push origin x)'
   expect "guard: $p refuses a backquote substitution" 2 "a command substitution" guard $p 'echo `git push origin x`'
   expect "guard: $p refuses env" 2 "env is not a command" guard $p 'env git push origin x'
   expect "guard: $p refuses an environment assignment" 2 "an assignment of GIT_DIR" guard $p 'GIT_DIR=x git status'
-  expect "guard: $p refuses a fake make for the checks" 2 "an assignment of MAKE" guard $p 'MAKE=true STAGES=lint sh tools/run_state.sh check c'
+  expect "guard: $p refuses a fake make for the checks" 2 "an assignment of MAKE" guard $p 'MAKE=true STAGES=lint sh tools/gates.sh docs'
   expect "guard: $p refuses xargs" 2 "xargs is not a command" guard $p 'echo push | xargs git'
   expect "guard: $p refuses sh -c" 2 "a shell option: sh -c" guard $p 'sh -c \"git push origin x\"'
   expect "guard: $p refuses bash -c" 2 "bash is not a command" guard $p 'bash -c \"git push origin x\"'
@@ -609,18 +569,10 @@ for p in read merger contributor; do
   expect "guard: $p refuses a fetch with a refspec" 2 "git fetch other than" guard $p 'git fetch origin x:refs/remotes/origin/main'
   expect "guard: $p refuses a remote that runs a command" 2 "git ls-remote of other than origin" guard $p 'git ls-remote --heads \"ext::sh -c x\" main'
   expect "guard: $p refuses a -C path outside the project's worktrees" 2 "git -C other than the project or a worktree" guard $p 'git -C \"my dir\" push origin x'
-  expect "guard: $p refuses a repository of its own by -C" 2 "git -C other than the project or a worktree" guard $p 'git -C build/plan/ev fetch -q origin' build/plan
+  expect "guard: $p refuses a repository of its own by -C" 2 "git -C other than the project or a worktree" guard $p 'git -C build/plan/ev fetch -q origin'
   expect "guard: $p allows -C of the project and of a worktree" 0 "^$" guard $p 'git -C /w log -1 && git -C . status && git -C tmp/.base log -1'
   expect "guard: $p refuses a line continuation inside a comment" 2 "git push" guard $p 'true # x \\\ngit push origin HEAD'
   expect "guard: $p reads a comment to its line break only" 0 "^$" guard $p 'ls # a; git push \\\ngit status'
-  expect "guard: $p refuses a review record" 2 "tools/run_state.sh review" guard $p 'sh tools/run_state.sh review c security pass x HEAD'
-  expect "guard: $p refuses a quoted review record" 2 "tools/run_state.sh review" guard $p "sh tools/run_state.sh re''view c security pass x"
-  expect "guard: $p refuses a phase record" 2 "tools/run_state.sh phase" guard $p 'sh tools/run_state.sh phase c plan'
-  expect "guard: $p refuses a stage record" 2 "tools/run_state.sh stage" guard $p 'sh tools/run_state.sh stage c lint 0'
-  expect "guard: $p refuses an init" 2 "tools/run_state.sh init" guard $p 'sh tools/run_state.sh init c chore/c'
-  expect "guard: $p refuses a push count" 2 "tools/run_state.sh set" guard $p 'sh tools/run_state.sh set c pushes 0'
-  expect "guard: $p refuses the run state file" 2 "naming the removed run state's directory" guard $p 'cat build/pipeline/c.json'
-  expect "guard: $p refuses a quoted run state path" 2 "naming the removed run state's directory" guard $p 'cat build/\"pipe\"line/c.json'
   expect "guard: $p refuses an unterminated quote" 2 "an unterminated quote" guard $p "echo 'x"
   expect "guard: $p reads a JSON escape as its character" 2 "inside double quotes" guard $p 'echo \"$(git push origin x)\"'
   expect "guard: $p reads an escaped quote as a quote" 2 "git push" guard $p 'echo 'x'; git push origin x'
@@ -628,11 +580,11 @@ for p in read merger contributor; do
   expect "guard: $p refuses a write under .git" 2 "a write under .git" guard $p 'echo x > .git/hooks/pre-commit'
   # The local settings Claude Code reads, which can turn the hooks off:
   # no profile writes one, even in a directory it may write (merge-path-lows).
-  expect "guard: $p refuses a write of the local settings" 2 "a write of [.]claude/settings[.]local[.]json, a local settings file" guard $p 'echo x > .claude/settings.local.json' .
-  expect "guard: $p refuses a write of the local settings through a dot segment" 2 "a local settings file" guard $p 'echo x > ./.claude/./settings.local.json' .
-  expect "guard: $p refuses a write of the local servers in a worktree" 2 "a write of tmp/[.]lane-c/[.]mcp[.]json, a local settings file" guard $p 'echo x > tmp/.lane-c/.mcp.json' .
-  expect "guard: $p refuses a write of the local instructions" 2 "a write of CLAUDE[.]local[.]md, a local settings file" guard $p 'echo x >> CLAUDE.local.md' .
-  expect "guard: $p allows a write elsewhere in its directory" 0 "^$" guard $p 'echo x > tmp/x.md' .
+  expect "guard: $p refuses a write of the local settings" 2 "a write of [.]claude/settings[.]local[.]json, a local settings file" guard $p 'echo x > .claude/settings.local.json'
+  expect "guard: $p refuses a write of the local settings through a dot segment" 2 "a local settings file" guard $p 'echo x > ./.claude/./settings.local.json'
+  expect "guard: $p refuses a write of the local servers in a worktree" 2 "a write of tmp/[.]lane-c/[.]mcp[.]json, a local settings file" guard $p 'echo x > tmp/.lane-c/.mcp.json'
+  expect "guard: $p refuses a write of the local instructions" 2 "a write of CLAUDE[.]local[.]md, a local settings file" guard $p 'echo x >> CLAUDE.local.md'
+  expect "guard: $p allows a write elsewhere in the project" 0 "^$" guard $p 'echo x > tmp/x.md'
   # date reads the clock; -s, --set or a prefix of it, a date operand,
   # and an option cluster could set it (merge-path-lows).
   expect "guard: $p refuses date -s" 2 "date -s, which can set the clock" guard $p 'date -s 2020-01-01'
@@ -644,260 +596,65 @@ for p in read merger contributor; do
   expect "guard: $p refuses a tool it does not judge" 2 "which this guard does not judge" guard_edit $p Read /w/README.md
 done
 expect "guard: an unknown profile refuses" 2 "no such profile" guard writer 'ls'
-# A dry run of each agent's commands as its file under .claude/agents/
-# names them, under its profile.
-expect "guard: read runs the commit steps" 0 "^$" guard read 'git rev-parse HEAD && git rev-parse --short HEAD && git merge-base --is-ancestor HEAD origin/main && date -u +%Y%m%dT%H%M%SZ' build/plan
-expect "guard: read prunes and writes its directory" 0 "^$" guard read 'mkdir -p build/plan/c && rm build/plan/c/backlog.md' build/plan
-expect "guard: read reads the tree" 0 "^$" guard read 'git diff --quiet abc1234 HEAD -- tools/x.sh docs/y.md; git ls-files tools | wc -l; ls tools; grep -n \"def name\" carat/x.rb; git show --stat HEAD' build/plan
-expect "guard: planner reads the run states" 0 "^$" guard read 'sh tools/run_state.sh status && sh tools/run_state.sh pending && sh tools/run_state.sh show c' build/plan
-expect "guard: planner prepares its directory" 0 "^$" guard read 'mkdir -p build/plan && rm -f build/plan/goals.md' build/plan
-expect "guard: checker runs the checks" 0 "^$" guard read 'sh tools/run_state.sh check c abc1234; sh tools/run_state.sh check c'
-expect "guard: checker never starts the runner" 2 "tools/run_state.sh check-run" guard read 'sh tools/run_state.sh check-run c'
-expect "guard: contributor refuses the removed backup command" 2 "tools/run_state.sh backup, which the workflow or another agent runs" guard contributor 'sh tools/run_state.sh backup c'
-expect "guard: contributor never abandons a run" 2 "run_state.sh abandon" guard contributor 'sh tools/run_state.sh abandon c'
-expect "guard: merger never abandons a run" 2 "run_state.sh abandon" guard merger 'sh tools/run_state.sh abandon c'
-expect "guard: read refuses a backup" 2 "tools/run_state.sh backup" guard read 'sh tools/run_state.sh backup c'
-expect "guard: checker records the figures first" 0 "^$" guard read 'sh tools/run_state.sh metric c phase.check=1200/5 first.check=0 rework=2 extra=1 stop=none estimate=small planned=0'
-expect "guard: retrospective budgets the last row's change" 0 "^$" guard close 'tail -1 docs/metrics-backlog.tsv | cut -f1; sh tools/run_state.sh budget prev && sh tools/run_state.sh note c overrun \"prev: over: estimated small\"'
-expect "guard: retrospective checks the squash commit" 0 "^$" guard close 'sh tools/run_state.sh show c && git show --stat abc1234 && BASE=abc1234~1 sh tools/gates.sh trailer && BASE=abc1234~1 sh tools/gates.sh content docs'
-expect "guard: retrospective records its notes" 0 "^$" guard close 'sh tools/run_state.sh note c retro \"x; evidence: 3\" && sh tools/run_state.sh budget c && sh tools/run_state.sh review-due && sh tools/run_state.sh status'
-expect "guard: the read profile lists backlog duplicates" 0 "^$" guard read 'sh tools/run_state.sh backlog-dups && sh tools/run_state.sh review-due' build/plan
-expect "guard: the read profile lists the oldest backlog entries" 0 "^$" guard read 'sh tools/run_state.sh backlog-oldest docs/backlog docs/findings/a.md' build/plan
-expect "guard: the contributor applies the sprint plan" 0 "^$" guard contributor 'sh tools/run_state.sh history && sh tools/run_state.sh groom'
-expect "guard: the contributor applies its plan" 0 "^$" guard contributor 'sh tools/run_state.sh plan-apply c && sh tools/run_state.sh history c'
-expect "guard: the contributor runs reviewed-edits" 0 "^$" guard contributor 'sh tools/run_state.sh reviewed-edits c'
-expect "guard: only the contributor applies the sprint plan" 2 "which the workflow or another agent runs" guard read 'sh tools/run_state.sh groom' build/plan
-# The closing start runs the run's last records: the phases no merge gate
-# reads, notes, and the figures, never a review or a gated phase.
-expect "guard: close records a closing phase" 0 "^$" guard close 'sh tools/run_state.sh phase c package abc1234 && sh tools/run_state.sh phase c ci abc1234 && sh tools/run_state.sh phase c merge abc1234 && sh tools/run_state.sh phase c retro abc1234 && sh tools/run_state.sh phase c report abc1234 && sh tools/run_state.sh note c extra-round \"why\" && sh tools/run_state.sh metric c phase.check=1200/5 first.check=1 rework=0 stop=none'
-expect "guard: close records the CI stages" 0 "^$" guard close 'sh tools/run_state.sh ci-stages c 0123456789abcdef0123456789abcdef01234567 && sh tools/run_state.sh metric c ci_wait_calls=4'
-expect "guard: close refuses CI stages at a short commit" 2 "only the close profile runs, as CHANGE COMMIT" guard close 'sh tools/run_state.sh ci-stages c abc1234'
-expect "guard: read refuses the CI stages" 2 "only the close profile runs" guard read 'sh tools/run_state.sh ci-stages c 0123456789abcdef0123456789abcdef01234567'
-expect "guard: merger refuses the CI stages" 2 "which the workflow or another agent runs" guard merger 'sh tools/run_state.sh ci-stages c 0123456789abcdef0123456789abcdef01234567'
-for gated in check quality security bench; do
-  expect "guard: close refuses a $gated phase" 2 "the close profile records only" guard close "sh tools/run_state.sh phase c $gated abc1234"
-done
-expect "guard: close refuses a phase without its commit" 2 "the close profile records only" guard close 'sh tools/run_state.sh phase c report'
-expect "guard: close refuses a phase at a word that is not a commit" 2 "the close profile records only" guard close 'sh tools/run_state.sh phase c report HEAD'
-expect "guard: close records a phase at the merged commit" 0 "^$" guard close 'sh tools/run_state.sh phase c merge merged abc1234 || echo refused: 1; sh tools/run_state.sh phase c retro merged || echo refused: 2; sh tools/run_state.sh phase c report merged || echo refused: 3; sh tools/run_state.sh phase c merge merged'
-expect "guard: close refuses a phase at another word" 2 "the close profile records only" guard close 'sh tools/run_state.sh phase c ci merged'
-expect "guard: close refuses a reported commit beside the retro" 2 "the close profile records only" guard close 'sh tools/run_state.sh phase c retro merged abc1234'
-expect "guard: close refuses a review record" 2 "tools/run_state.sh review" guard close 'sh tools/run_state.sh review c security pass x abc1234'
-expect "guard: close refuses a push" 2 "git push" guard close 'git push origin x'
-expect "guard: close names its profile" 2 "refused for the close profile" guard close 'sh tools/run_state.sh set c pushes 0'
-expect "guard: read refuses a closing phase" 2 "the close profile records only" guard read 'sh tools/run_state.sh phase c report abc1234'
-expect "guard: checker reads a failing log and compares" 0 "^$" guard read 'tail -60 build/stages/c/lint.log; grep -n -m 20 -E \"FAIL|rror|KILLED\" build/stages/c/lint.log; sh tools/run_state.sh bench c; sh tools/run_state.sh show c'
-expect "guard: checker notes the tokens spent" 0 "^$" guard read 'sh tools/run_state.sh spent c && sh tools/run_state.sh bench c'
-expect "guard: merger refuses spent" 2 "tools/run_state.sh spent" guard merger 'sh tools/run_state.sh spent c'
-expect "guard: benchmark prepares the base" 0 "^$" guard read 'git worktree add --detach tmp/.base origin/main || git -C tmp/.base checkout -q --detach origin/main'
-expect "guard: benchmark builds the base" 0 "^$" guard read 'make -C tmp/.base dev-build test-build bench-budget PREFIX=/w/tmp/.toolchain SPINEL_CACHE_DIR=/w/build/spinel-cache'
-expect "guard: benchmark measures the base with the change's script" 0 "^$" guard read 'cd tmp/.base && sh /w/tools/metrics.sh measure build/metrics/current.tsv'
-expect "guard: benchmark compares and records" 0 "^$" guard read 'make metrics && make metrics-compare BASE_METRICS=tmp/.base/build/metrics/current.tsv && make bench SCENARIOS=\"lh j\" && sh tools/run_state.sh metrics c build/metrics/current.tsv && git worktree remove --force tmp/.base'
-expect "guard: quality reviewer reads the diff and notes" 0 "^$" guard read 'git diff origin/main...HEAD && git diff --name-only abc1234 HEAD && git rev-parse --short=12 HEAD && sh tools/run_state.sh note c quality-advisory \"abc1234 tools/x.sh:3 a reason; fix: an outline\"'
-expect "guard: quality reviewer scopes a fix round" 0 "^$" guard read 'sh tools/run_state.sh scope c abc1234 tools/x.sh carat/domain/buffer.rb && git diff abc1234 HEAD'
-expect "guard: quality reviewer runs the periodic mode" 0 "^$" guard read 'git fetch -q origin && git worktree add --detach tmp/.review-quality origin/main && git log --name-only -5 origin/main && git worktree remove --force tmp/.review-quality'
-expect "guard: security reviewer runs its steps" 0 "^$" guard read 'git status --porcelain --untracked-files=no && git remote set-head origin main && git fetch -q origin && git -C tmp/.review-security checkout -q --detach origin/main && sh tools/run_state.sh note c security \"Low (3) tools/x.sh:1 a title; fix: an outline\"'
-expect "guard: merger waits and records CI" 0 "^$" guard merger 'sh tools/run_state.sh metric c rework=0 && sh tools/run_state.sh show c && sh tools/ci_wait.sh 30 && sh tools/run_state.sh set c ci \"green abc1234\"'
-expect "guard: merger runs main's merge gates" 0 "^$" guard merger 'git worktree remove --force tmp/.merge-gates; git worktree add -q --detach tmp/.merge-gates origin/main && CHANGE=c RECORDS=\"security:pass:abc1234 quality:pass:abc1234 check:pass:abc1234\" sh tmp/.merge-gates/tools/gates.sh merge build/pipeline/c.body.md'
-expect "guard: merger refuses the branch's merge gates" 2 "the branch's tools/gates.sh merge" guard merger 'CHANGE=c RECORDS=\"security:pass:abc1234\" sh tools/gates.sh merge build/pipeline/c.body.md'
-expect "guard: merger refuses another gate of main's copy" 2 "other than merge BODY" guard merger 'sh tmp/.merge-gates/tools/gates.sh records'
-expect "guard: merger refuses another script under the worktree" 2 "the script tmp/.merge-gates/tools/run_state.sh is not one" guard merger 'sh tmp/.merge-gates/tools/run_state.sh show c'
-expect "guard: contributor refuses main's merge gates" 2 "is not a command of this profile" guard contributor 'sh tmp/.merge-gates/tools/gates.sh merge build/pipeline/c.body.md'
-expect "guard: merger verifies and records the merge" 0 "^$" guard merger 'git fetch -q --prune origin && git log -1 --format=%B origin/main && sh tools/run_state.sh set c merged abc1234 && git ls-remote --heads origin chore/x'
-# sprint-guard-lows: lane-close takes the change being merged, whose run state holds
-# the pushed head as gated: a real project with that run state, and one with a gate pass at another head.
-lcproj="$work/lcproj"
-mkdir -p "$lcproj/build/pipeline"
-h40=0123456789abcdef0123456789abcdef01234567
-printf '{\n  "pushed": "%s",\n  "gated": "%s"\n}\n' "$h40" "$h40" > "$lcproj/build/pipeline/c.json"
-printf '{\n  "pushed": "%s",\n  "gated": "none"\n}\n' "$h40" > "$lcproj/build/pipeline/other.json"
-PROJECT=$lcproj
-expect "guard: merger deletes the local branch and fast-forwards main" 0 "^$" guard merger 'sh tools/run_state.sh set c merged abc1234 && sh tools/run_state.sh lane-close c && git checkout -q main && git merge -q --ff-only origin/main && git branch -D chore/x'
-unset PROJECT
-# cheap-tier: the repository deletes a merged branch, so the merger runs
-# no git push at all, the remote branch deletion included.
-expect "guard: merger refuses the remote branch deletion" 2 "git push is not a command of this profile" guard merger 'git push origin --delete chore/x'
-# The runner (cheap-tier): the resume recipe and the workflow's records,
-# nothing to write, no gates, no push.
-expect "guard: runner runs the resume steps" 0 "^$" guard runner 'git fetch -q origin && make doctor && make toolchain && sh tools/run_state.sh lane-open c chore/c && sh tools/run_state.sh init c chore/c && cd tmp/.lane-c && sh tools/run_state.sh trusted c && git -C tmp/.lane-c rev-parse --short=12 HEAD && cd tmp/.lane-c && sh tools/run_state.sh plan-needed c'
-expect "guard: runner runs the records" 0 "^$" guard runner 'sh tools/run_state.sh review c security pass \"high=0 low=1\" abc1234 || echo refused: 1; sh tools/run_state.sh phase c check abc1234 && sh tools/run_state.sh note c overrun \"over\" && sh tools/run_state.sh set c records skip && sh tools/run_state.sh ci-stages c 0123456789abcdef0123456789abcdef01234567 && sh tools/run_state.sh metric c phase.check=1/2'
-expect "guard: runner runs sprint planning's due step and sets the security-first hold" 0 "^$" guard runner 'sh tools/run_state.sh review-due && sh tools/run_state.sh init sprint-3 main && sh tools/run_state.sh set sprint-3 hold security-first'
-expect "guard: runner sets the security-first hold only" 2 "set other than CHANGE records skip or CHANGE hold security-first" guard runner 'sh tools/run_state.sh set sprint-3 hold none'
-# cheap-tier security Low: the late, held, and unpushed finding notes,
-# which seed reads back as findings, are the close profile's alone.
-for k in late-finding held-finding unpushed-finding; do
-  expect "guard: runner refuses a $k note" 2 "which only the workflow's close profile records" guard runner "sh tools/run_state.sh note c $k x"
-done
-for c in 'make test' 'make -C tmp/.lane-c doctor' 'make doctor PREFIX=x' 'sh tools/gates.sh trailer' 'sh tools/run_state.sh push c' 'sh tools/run_state.sh check c' 'sh tools/run_state.sh set c merged abc1234' 'sh tools/run_state.sh init c other' 'sh tools/run_state.sh lane-open c chore/c extra' 'git push origin chore/c' 'git commit -m x' 'echo x > f' 'mkdir d'; do
-  expect "guard: runner refuses $c" 2 "refused for the runner profile" guard runner "$c"
-done
-# The green line's fixture origin, on a reserved host, and the blob ids
-# of its https form in the order of ORIGIN_IDS, which replace the pinned
-# ones in the line under test; its ssh and scp forms are refused.
-inv="https:/""/host.invalid/o/r.x"
-inv_ssh="ssh:/""/git""@host.invalid/o/r.x"
-inv_scp="git""@host.invalid:o/r.x"
-inv_ids=$(for f in "$inv" "$inv.git"; do printf %s "$f" | git hash-object --stdin; done | paste -s -d '|' -)
-expect "guard: merger hashes stdin" 0 "^$" guard merger 'git hash-object --stdin'
-expect "guard: merger refuses a hash that writes the object" 2 "git hash-object other than --stdin" guard merger 'git hash-object -w --stdin'
-expect "guard: merger refuses a hash through a path's filters" 2 "git hash-object other than --stdin" guard merger 'git hash-object --stdin --path=x'
-expect "guard: read refuses git hash-object" 2 "git hash-object is not a command of this profile" guard read 'git hash-object --stdin'
-expect "guard: merger hashes every object before the merge gates" 0 "^$" guard merger 'git fsck --no-dangling --no-progress origin/main'
-expect "guard: merger refuses another fsck" 2 "git fsck other than" guard merger 'git fsck --lost-found origin/main'
-expect "guard: read refuses git fsck" 2 "git fsck is not a command of this profile" guard read 'git fsck --no-dangling --no-progress origin/main'
-expect "guard: merger reads main's tree into a worktree's index" 0 "^$" guard merger 'git -C tmp/.merge-gates read-tree origin/main'
-expect "guard: merger refuses another read-tree" 2 "git read-tree other than of origin/main" guard merger 'git -C tmp/.merge-gates read-tree -u origin/main'
-expect "guard: merger refuses a read-tree of the project's index" 2 "git read-tree outside a worktree" guard merger 'git read-tree origin/main'
-expect "guard: merger refuses a read-tree of another worktree" 2 "git read-tree in other than the merge gates' copy tmp/[.]merge-gates: tmp/[.]lane-c" guard merger 'git -C tmp/.lane-c read-tree origin/main'
-expect "guard: read refuses git read-tree" 2 "git read-tree is not a command of this profile" guard read 'git -C tmp/.merge-gates read-tree origin/main'
-# The merger's first green: the green and red lines as the workflow builds
-# them (mergeLines), and its two closing calls, each one call the guard
-# admits.
-expect "guard: merger runs the green line" 0 "^$" guard merger 'cd tmp/.lane-c && git worktree prune; git worktree remove --force tmp/.merge-gates; sh tools/run_state.sh metric c phase.check=1200/5 rework=0 stop=none estimate=medium && sh tools/run_state.sh set c ci \"green abc1234\" && GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_NOSYSTEM=1 git --no-replace-objects -c core.hooksPath=/dev/null remote get-url origin | tr -d '\''\\n'\'' | GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_NOSYSTEM=1 git --no-replace-objects -c core.hooksPath=/dev/null hash-object --stdin | grep -q -x -E '\'''"$inv_ids"''\'' && GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_NOSYSTEM=1 git --no-replace-objects -c core.hooksPath=/dev/null fetch -q --refmap= origin +refs/heads/main:refs/remotes/origin/main && GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_NOSYSTEM=1 git --no-replace-objects -c core.hooksPath=/dev/null for-each-ref --sort=-refname refs/replace refs/remotes/origin/main | cut -f2 | tr -d '\''\\n'\'' | grep -q -x -F refs/remotes/origin/main && GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_NOSYSTEM=1 git --no-replace-objects -c core.hooksPath=/dev/null worktree add -q --detach tmp/.merge-gates origin/main && GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_NOSYSTEM=1 git --no-replace-objects -c core.hooksPath=/dev/null fsck --no-dangling --no-progress origin/main && GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_NOSYSTEM=1 git --no-replace-objects -c core.hooksPath=/dev/null -C tmp/.merge-gates read-tree origin/main && GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_NOSYSTEM=1 git --no-replace-objects -c core.hooksPath=/dev/null -C tmp/.merge-gates diff --quiet && GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_NOSYSTEM=1 git --no-replace-objects -c core.hooksPath=/dev/null -C tmp/.merge-gates ls-files --others | wc -c | grep -q -x -E '\'' *0'\'' && CHANGE=c RECORDS=\"security:pass:abc1234 quality:pass:abc1234 bench:pass:abc1234 check:pass:abc1234\" sh tmp/.merge-gates/tools/gates.sh merge build/pipeline/c.body.md'
-expect "guard: merger refuses another global configuration before git" 2 "a GIT_CONFIG_GLOBAL other than /dev/null" guard merger 'GIT_CONFIG_GLOBAL=tmp/g git fetch -q --prune origin'
-expect "guard: merger refuses a pinned configuration before another command" 2 "an assignment before ls" guard merger 'GIT_CONFIG_NOSYSTEM=1 ls'
-expect "guard: merger refuses another assignment before git" 2 "an assignment of BASE before git" guard merger 'BASE=main git fetch -q --prune origin'
-expect "guard: merger records red CI" 0 "^$" guard merger 'sh tools/run_state.sh metric c rework=1 && sh tools/run_state.sh set c ci \"red abc1234\"'
-expect "guard: merger waits as its file says" 0 "^$" guard merger 'sh tools/ci_wait.sh 180 && sh tools/ci_wait.sh 240 && sh tools/ci_wait.sh 300'
-expect "guard: merger verifies the merge" 0 "^$" guard merger 'git fetch -q --prune origin && git log -1 --format=%H%n%B origin/main'
-expect "guard: merger prints the squash message at the pushed head" 0 "^$" guard merger 'sh tools/open_pr.sh message c 0123456789abcdef0123456789abcdef01234567'
-expect "guard: merger refuses open_pr message at a short sha" 2 "tools/open_pr.sh message other than CHANGE SHA" guard merger 'sh tools/open_pr.sh message c 0123456789ab'
-expect "guard: read reads a lane's facts after a cd into its worktree" 0 "^$" guard read 'cd tmp/.lane-c && sh tools/lane_facts.sh c'
-expect "guard: contributor reads a lane's facts after a cd into its worktree" 0 "^$" guard contributor 'cd tmp/.lane-c && sh tools/lane_facts.sh c'
-expect "guard: merger refuses tools/lane_facts.sh after a cd into a worktree, the branch's copy" 2 "tools/lane_facts.sh after cd tmp/.lane-c for the merger" guard merger 'cd tmp/.lane-c && sh tools/lane_facts.sh c'
-expect "guard: merger reads a lane's facts after a cd back to the project" 0 "^$" guard merger 'cd tmp/.lane-c && cd /w && sh tools/lane_facts.sh c'
-expect "guard: merger refuses open_pr message after a cd into a worktree, the branch's copy" 2 "tools/open_pr.sh message after cd tmp/.lane-c" guard merger 'cd tmp/.lane-c && sh tools/open_pr.sh message c 0123456789abcdef0123456789abcdef01234567'
-expect "guard: merger prints the squash message before a cd into a worktree" 0 "^$" guard merger 'sh tools/open_pr.sh message c 0123456789abcdef0123456789abcdef01234567 && cd tmp/.lane-c'
-expect "guard: merger prints the squash message after a cd back to the project from a worktree" 0 "^$" guard merger 'cd tmp/.lane-c && cd /w && sh tools/open_pr.sh message c 0123456789abcdef0123456789abcdef01234567'
-expect "guard: merger refuses open_pr message of a path" 2 "tools/open_pr.sh message other than CHANGE SHA" guard merger 'sh tools/open_pr.sh message ../c 0123456789abcdef0123456789abcdef01234567'
-PROJECT=$lcproj
-expect "guard: merger records the merge and cleans up" 0 "^$" guard merger 'sh tools/run_state.sh set c merged abc1234 && sh tools/run_state.sh lane-close c && git ls-remote --heads origin chore/x && git checkout -q main && git merge -q --ff-only origin/main && git branch -D chore/x'
-unset PROJECT
-expect "guard: contributor merges a moved main into its worktree's branch" 0 "^$" guard contributor 'cd tmp/.lane-c && sh tools/run_state.sh merge-main c'
-expect "guard: merger refuses merge-main, the contributor's" 2 "tools/run_state.sh merge-main" guard merger 'sh tools/run_state.sh merge-main c'
-# sprint-guard-lows: lane-close and merge-main take only a change name.
-expect "guard: merger refuses lane-close of a path" 2 "tools/run_state.sh lane-close other than CHANGE" guard merger 'sh tools/run_state.sh lane-close ../c'
-expect "guard: merger refuses lane-close with no change or with two" 2 "tools/run_state.sh lane-close other than CHANGE" guard merger 'sh tools/run_state.sh lane-close c d'
-expect "guard: contributor refuses merge-main of a path" 2 "tools/run_state.sh merge-main other than CHANGE" guard contributor 'cd tmp/.lane-c && sh tools/run_state.sh merge-main ../c'
-expect "guard: contributor refuses merge-main with no change" 2 "tools/run_state.sh merge-main other than CHANGE" guard contributor 'cd tmp/.lane-c && sh tools/run_state.sh merge-main'
-# lane-close of a lane other than the one merged (its gated is none, or it has no run state) and merge-main outside its own worktree.
-PROJECT=$lcproj
-expect "guard: merger refuses lane-close of another lane whose run state is not gated" 2 "lane-close of other, whose run state does not record" guard merger 'sh tools/run_state.sh lane-close other'
-expect "guard: merger refuses lane-close of a change with no run state" 2 "lane-close of nope, whose run state does not record" guard merger 'sh tools/run_state.sh lane-close nope'
-expect "guard: merger lane-closes the change whose run state is gated at its pushed head" 0 "^$" guard merger 'sh tools/run_state.sh lane-close c'
-unset PROJECT
-expect "guard: contributor refuses merge-main of one lane in another lane's worktree" 2 "merge-main c outside its worktree tmp/.lane-c" guard contributor 'cd tmp/.lane-other && sh tools/run_state.sh merge-main c'
-expect "guard: contributor refuses merge-main with no cd into a worktree" 2 "merge-main c outside its worktree tmp/.lane-c" guard contributor 'sh tools/run_state.sh merge-main c'
+# A dry run of the contributor's commands as its file under
+# .claude/agents/ names them.
 expect "guard: contributor proposes and validates" 0 "^$" guard contributor 'npx -y @fission-ai/openspec@2.1.1 new change c && npx @fission-ai/openspec@2.1.1 validate \"c\" --strict --no-interactive && openspec status --change c --json'
 expect "guard: contributor generates and checks" 0 "^$" guard contributor 'make new-ex-command NAME=sort SPEC=\"sor[t]\" AREA=12 && make test-one T=test/domain_buffer.rb && make diagnose-one T=carat/domain/buffer.rb && make -s lint docs-lint gates && make snapshots && make spec-validate'
 expect "guard: contributor commits" 0 "^$" guard contributor 'git add -A && git -c user.name=\"Claude\" -c user.email=\"noreply@anthropic.com\" commit -q -m \"feat: x\" -m \"Co-Authored-By: Claude <noreply@anthropic.com>\" && git commit -q -F tmp/message.txt'
-expect "guard: contributor records the plan" 0 "^$" guard contributor 'cp build/plan/queue-backlog.md docs/queue-backlog.md && cp build/plan/goals.md docs/goals.md && sh tools/run_state.sh history'
+expect "guard: contributor records the plan" 0 "^$" guard contributor 'cp build/plan/queue-backlog.md docs/queue-backlog.md && cp build/plan/goals.md docs/goals.md'
 expect "guard: contributor archives" 0 "^$" guard contributor 'npx @fission-ai/openspec@2.1.1 archive c -y --skip-specs && npx @fission-ai/openspec@2.1.1 validate --all --strict --no-interactive'
-expect "guard: contributor pushes and opens the pull request" 0 "^$" guard contributor 'sh tools/run_state.sh push c && sh tools/gates.sh pr-body build/pipeline/c.body.md && sh tools/run_state.sh set c pr 47 && sh tools/run_state.sh show c'
-expect "guard: the contributor runs open_pr write and wait" 0 "^$" guard contributor 'sh tools/open_pr.sh write c \"chore(tools): open on push\" && sh tools/open_pr.sh wait c && sh tools/open_pr.sh wait c 300'
+expect "guard: contributor runs the body gate on its body file" 0 "^$" guard contributor 'sh tools/gates.sh pr-body build/workflow/c/body.md && BASE=main sh tools/gates.sh docs content'
+expect "guard: contributor refuses the body gate on two files" 2 "tools/gates.sh pr-body other than with one file" guard contributor 'sh tools/gates.sh pr-body a.md b.md'
+expect "guard: contributor refuses a parent step in the body file" 2 "a parent step" guard contributor 'sh tools/gates.sh pr-body build/workflow/../x.md'
+expect "guard: contributor refuses an assignment other than BASE before the gates" 2 "an assignment of CHANGE before a command" guard contributor 'CHANGE=c sh tools/gates.sh docs'
+expect "guard: contributor refuses an assignment before another script" 2 "an assignment before tools/open_pr.sh" guard contributor 'BASE=x sh tools/open_pr.sh rule'
+expect "guard: contributor refuses a gate with a file argument" 2 "tools/gates.sh with other than gate names: tmp/c.body.md" guard contributor 'sh tools/gates.sh merge tmp/c.body.md'
+expect "guard: contributor refuses another global configuration before git" 2 "a GIT_CONFIG_GLOBAL other than /dev/null" guard contributor 'GIT_CONFIG_GLOBAL=tmp/g git fetch -q --prune origin'
+expect "guard: contributor refuses a pinned configuration before another command" 2 "an assignment before ls" guard contributor 'GIT_CONFIG_NOSYSTEM=1 ls'
+expect "guard: contributor refuses another assignment before git" 2 "an assignment of BASE before git" guard contributor 'BASE=main git fetch -q --prune origin'
 expect "guard: the contributor's git push of a tag is refused" 2 "git push" guard contributor 'git push origin refs/tags/pr/chore/c'
-expect "guard: the contributor refuses the workflow's open_pr open" 2 "tools/open_pr.sh other than write, wait, or message" guard contributor 'sh tools/open_pr.sh open chore/c tmp/x'
-expect "guard: the contributor refuses the workflow's open_pr read" 2 "tools/open_pr.sh other than write, wait, or message" guard contributor 'sh tools/open_pr.sh read chore/c tmp/x'
-expect "guard: the contributor refuses open_pr write of another change" 2 "tools/open_pr.sh write other than" guard contributor 'sh tools/open_pr.sh write ../c t'
-expect "guard: the contributor refuses open_pr wait past a number" 2 "tools/open_pr.sh wait other than" guard contributor 'sh tools/open_pr.sh wait c soon'
-expect "guard: the merger refuses open_pr wait, the contributor's" 2 "tools/open_pr.sh wait is not a command of this profile" guard merger 'sh tools/open_pr.sh wait c'
-expect "guard: the merger refuses open_pr write, the contributor's" 2 "tools/open_pr.sh write is not a command of this profile" guard merger 'sh tools/open_pr.sh write c t'
-expect "guard: the contributor refuses open_pr message, the merger's" 2 "tools/open_pr.sh message is not a command of this profile" guard contributor 'sh tools/open_pr.sh message c 0123456789abcdef0123456789abcdef01234567'
-expect "guard: contributor pushes a CI fix" 0 "^$" guard contributor 'sh tools/run_state.sh push c --ci-fix'
-expect "guard: contributor pushes a resume's review fix" 0 "^$" guard contributor 'sh tools/run_state.sh push c --review-fix'
-expect "guard: contributor pushes the merge of a moved main" 0 "^$" guard contributor 'sh tools/run_state.sh push c --main-moved'
-expect "guard: contributor refuses a push of another kind" 2 "push other than CHANGE \[--ci-fix [|] --review-fix [|] --main-moved [|] --pr-text\]" guard contributor 'sh tools/run_state.sh push c --force'
-expect "guard: checker compares the change's files after a main-moved merge" 0 "^$" guard read 'sh tools/run_state.sh moved c abc1234'
-expect "guard: checker refuses moved without a commit" 2 "moved other than CHANGE COMMIT" guard read 'sh tools/run_state.sh moved c'
-expect "guard: checker refuses moved at a symbolic commit" 2 "moved other than CHANGE COMMIT" guard read 'sh tools/run_state.sh moved c HEAD'
-expect "guard: checker refuses moved with an extra argument" 2 "moved other than CHANGE COMMIT" guard read 'sh tools/run_state.sh moved c abc1234 def5678'
-expect "guard: checker runs settled in an advisory-only round" 0 "^$" guard read 'sh tools/run_state.sh settled c abc1234'
-expect "guard: checker refuses settled without a commit" 2 "settled other than CHANGE COMMIT" guard read 'sh tools/run_state.sh settled c'
-expect "guard: checker refuses settled at a symbolic commit" 2 "settled other than CHANGE COMMIT" guard read 'sh tools/run_state.sh settled c HEAD'
-expect "guard: the contributor may not run settled" 2 "" guard contributor 'sh tools/run_state.sh settled c abc1234'
+expect "guard: the contributor refuses the workflow's open_pr open" 2 "the script tools/open_pr.sh is not one this profile runs" guard contributor 'sh tools/open_pr.sh open chore/c tmp/x'
+expect "guard: the contributor refuses the workflow's open_pr read" 2 "the script tools/open_pr.sh is not one this profile runs" guard contributor 'sh tools/open_pr.sh read chore/c tmp/x'
 expect "guard: contributor merges main" 0 "^$" guard contributor 'git fetch -q origin && git merge --no-edit origin/main'
 expect "guard: contributor moves and removes files" 0 "^$" guard contributor 'mkdir -p tools/x && git mv a.sh tools/x/a.sh && rm -f tmp/x && chmod +x tools/x/a.sh && touch tmp/y'
 expect "guard: contributor reads lines and the tree" 0 "^$" guard contributor 'cd /w && sed -n 1,70p tools/x.sh; sed -n \"300,\\$p\" docs/backlog.md; find tools -name x.sh; git status --short | head'
 
-# Each profile's own refusals.
-expect "guard: read refuses a contributor command" 2 "cp is not a command" guard read 'cp a b'
-expect "guard: read refuses a commit" 2 "git commit is not" guard read 'git commit -m x'
-expect "guard: read refuses a set" 2 "tools/run_state.sh set" guard read 'sh tools/run_state.sh set c ci \"green abc1234\"'
-expect "guard: read refuses a push through the run state" 2 "tools/run_state.sh push" guard read 'sh tools/run_state.sh push c'
-expect "guard: read refuses a make target it does not list" 2 "the make target check" guard read 'make check'
-expect "guard: read refuses a command in a make variable" 2 "a shell character in the make variable SCENARIOS" guard read 'make bench SCENARIOS=\"lh; git push\"'
-expect "guard: read refuses a toolchain elsewhere" 2 "PREFIX other than" guard read 'make -C tmp/.base dev-build PREFIX=/tmp/evil'
-expect "guard: read refuses a make outside a worktree" 2 "make -C outside a worktree" guard read 'make -C tmp/.toolchain dev-build'
-expect "guard: read refuses a cd elsewhere" 2 "cd other than" guard read 'cd build && cat pipeline/c.json'
-expect "guard: read refuses a write outside its directory" 2 "a write outside build/plan" guard read 'echo x > tools/x.sh' build/plan
-expect "guard: read refuses a removal outside its directory" 2 "a write outside build/plan" guard read 'rm tools/x.sh' build/plan
-expect "guard: read refuses a removal without a directory" 2 "a write by an agent that writes no file" guard read 'rm tmp/x'
-expect "guard: read refuses sed that writes" 2 "sed other than" guard read 'sed -i s/a/b/ x'
-expect "guard: read refuses sed that runs a command" 2 "sed other than" guard read 'sed -n \"1e git push\" x'
-expect "guard: read refuses find that runs a command" 2 "find -exec" guard read 'find . -exec git push \\;'
-expect "guard: read refuses sort that writes" 2 "the sort option -o" guard read 'sort -o tools/x.sh x'
-expect "guard: read refuses sort -o in a cluster" 2 "the sort option -o in -uo" guard read 'sort -uo .git/config x' build/plan
-expect "guard: read refuses a long sort option by its prefix" 2 "the sort option --outp=.git/config" guard read 'sort --outp=.git/config x' build/plan
-expect "guard: read refuses a sort compress program" 2 "the sort option -S" guard read 'sort -S 1 --compress-prog=sh x'
-expect "guard: read refuses a long sort option after its operands" 2 "the sort option --compress-prog=sh" guard read 'sort x --compress-prog=sh'
-expect "guard: read allows sort with its listed options" 0 "^$" guard read 'sort -u -k2,2 -t: -rn -k 3 x | sort -to -- -o'
-expect "guard: read refuses uniq writing from stdin" 2 "uniq with a second operand" guard read 'printf x | uniq - .git/config' build/plan
-expect "guard: read refuses uniq with an output file" 2 "uniq with a second operand" guard read 'uniq a b'
-expect "guard: read refuses uniq's output file after --" 2 "uniq with a second operand" guard read 'uniq -c -- -a Makefile'
-expect "guard: read allows uniq with one input" 0 "^$" guard read 'uniq -c a && sort a | uniq -u && uniq -d -'
-for p in read merger contributor; do
+# The contributor's own refusals.
+expect "guard: contributor refuses a make outside a worktree" 2 "make -C outside a worktree" guard contributor 'make -C tmp/.toolchain dev-build'
+expect "guard: contributor refuses a cd elsewhere" 2 "cd other than" guard contributor 'cd build'
+expect "guard: contributor refuses sed that writes" 2 "sed other than" guard contributor 'sed -i s/a/b/ x'
+expect "guard: contributor refuses sed that runs a command" 2 "sed other than" guard contributor 'sed -n \"1e git push\" x'
+expect "guard: contributor refuses find that runs a command" 2 "find -exec" guard contributor 'find . -exec git push \\;'
+expect "guard: contributor refuses sort that writes" 2 "the sort option -o" guard contributor 'sort -o tools/x.sh x'
+expect "guard: contributor refuses sort -o in a cluster" 2 "the sort option -o in -uo" guard contributor 'sort -uo .git/config x'
+expect "guard: contributor refuses a long sort option by its prefix" 2 "the sort option --outp=.git/config" guard contributor 'sort --outp=.git/config x'
+expect "guard: contributor refuses a sort compress program" 2 "the sort option -S" guard contributor 'sort -S 1 --compress-prog=sh x'
+expect "guard: contributor refuses a long sort option after its operands" 2 "the sort option --compress-prog=sh" guard contributor 'sort x --compress-prog=sh'
+expect "guard: contributor allows sort with its listed options" 0 "^$" guard contributor 'sort -u -k2,2 -t: -rn -k 3 x | sort -to -- -o'
+expect "guard: contributor refuses uniq writing from stdin" 2 "uniq with a second operand" guard contributor 'printf x | uniq - .git/config'
+expect "guard: contributor refuses uniq with an output file" 2 "uniq with a second operand" guard contributor 'uniq a b'
+expect "guard: contributor refuses uniq's output file after --" 2 "uniq with a second operand" guard contributor 'uniq -c -- -a Makefile'
+expect "guard: contributor allows uniq with one input" 0 "^$" guard contributor 'uniq -c a && sort a | uniq -u && uniq -d -'
+for p in contributor; do
   expect "guard: $p refuses printf -v with a subscript" 2 "printf with the option -v" guard $p "printf -v 'a[\$(id)]' x"
   expect "guard: $p refuses printf -v PATH" 2 "printf with the option -v" guard $p 'printf -v PATH x'
   expect "guard: $p refuses printf --" 2 "printf with the option --" guard $p 'printf -- -v x'
 done
-expect "guard: read allows printf with a format" 0 "^$" guard read "printf '%s\\\\n' a b"
-expect "guard: read refuses git grep -O in a cluster" 2 "git grep -nOCMD, whose -O runs a command" guard read 'git grep -nOCMD x'
-expect "guard: read refuses git grep's pager by a prefix" 2 "a prefix of --open-files-in-pager" guard read 'git grep --open=sh x'
-expect "guard: read refuses textconv by a prefix" 2 "a prefix of --textconv" guard read 'git cat-file --textc HEAD:a'
-expect "guard: read allows a git read with a long option" 0 "^$" guard read 'git log --no-ext-diff --exit-code --oneline -1 && git diff -O tmp/order --stat'
-expect "guard: read refuses a quoted digit before a redirection" 2 "a write outside build/plan, links followed: 1" guard read 'rm -rf \"1\">/dev/null' build/plan
-expect "guard: read refuses an escaped digit before a redirection" 2 "a write outside build/plan, links followed: 1" guard read 'rm -rf \\1>/dev/null' build/plan
-expect "guard: read takes a bare digit before a redirection as a descriptor" 0 "^$" guard read 'rm -f build/plan/x 2>/dev/null' build/plan
-expect "guard: read refuses a removal of /dev/null" 2 "a write outside the project: /dev/null" guard read 'rm -f /dev/null; echo x > /dev/null'
-expect "guard: read refuses a removal of /dev/null in its directory" 2 "a write outside the project: /dev/null" guard read 'rm /dev/null' build/plan
-expect "guard: read refuses a metrics script of another form" 2 "tools/metrics.sh other than" guard read 'sh tools/metrics.sh shell'
-expect "guard: read refuses a measurement into .git" 2 "tools/metrics.sh measure into other than build/metrics/current.tsv" guard read 'sh tools/metrics.sh measure .git/config'
-expect "guard: read refuses a measurement outside the project" 2 "tools/metrics.sh measure into other than build/metrics/current.tsv" guard read 'sh tools/metrics.sh measure /tmp/x'
-expect "guard: read refuses a measurement into another project file" 2 "tools/metrics.sh measure into other than build/metrics/current.tsv" guard read 'sh tools/metrics.sh measure /w/.claude/settings.json'
-expect "guard: read refuses a measurement into the toolchain" 2 "tools/metrics.sh measure into other than a worktree" guard read 'sh tools/metrics.sh measure tmp/.toolchain/build/metrics/current.tsv'
-expect "guard: read refuses a measurement with other than scenario names" 2 "tools/metrics.sh measure with other than scenario names: /tmp/x" guard read 'sh tools/metrics.sh measure build/metrics/current.tsv lh /tmp/x'
-expect "guard: read refuses a measurement without OUT" 2 "tools/metrics.sh measure without OUT" guard read 'sh tools/metrics.sh measure'
-expect "guard: read refuses a comparison of another form" 2 "tools/metrics.sh compare other than BASE CURRENT" guard read 'sh tools/metrics.sh compare a b c'
-expect "guard: read measures into the project or a worktree and compares" 0 "^$" guard read 'sh tools/metrics.sh measure build/metrics/current.tsv lh dot-ciw && sh tools/metrics.sh measure /w/build/metrics/current.tsv && sh tools/metrics.sh measure /w/tmp/.base/build/metrics/current.tsv && sh tools/metrics.sh compare a.tsv b.tsv'
-expect "guard: read refuses the merge gate" 2 "tools/gates.sh with other than gate names" guard read 'sh tools/gates.sh merge build/pipeline/c.body.md'
-expect "guard: read refuses an assignment before another script" 2 "an assignment before tools/run_state.sh" guard read 'BASE=x sh tools/run_state.sh show c'
-expect "guard: merger refuses the deletion of main" 2 "git push is not a command of this profile" guard merger 'git push origin --delete main'
-expect "guard: merger refuses a second ref after the branch" 2 "git push is not a command of this profile" guard merger 'git push origin --delete chore/x main'
-expect "guard: merger refuses another push" 2 "git push is not a command of this profile" guard merger 'git push origin HEAD:main'
-expect "guard: merger refuses the deletion of main locally" 2 "git branch other than" guard merger 'git branch -D main'
-expect "guard: merger refuses another merge" 2 "git merge other than" guard merger 'git merge origin/chore/x'
-expect "guard: merger refuses a pull request record" 2 "tools/run_state.sh set of pr" guard merger 'sh tools/run_state.sh set c pr 5'
-expect "guard: merger refuses a forged CI record" 2 "a CI record other than" guard merger 'sh tools/run_state.sh set c ci green'
-expect "guard: merger refuses make" 2 "make is not a command" guard merger 'make metrics'
-expect "guard: merger refuses another body" 2 "not a pull request body file" guard merger 'CHANGE=c sh tmp/.merge-gates/tools/gates.sh merge README.md'
+expect "guard: contributor allows printf with a format" 0 "^$" guard contributor "printf '%s\\\\n' a b"
+expect "guard: contributor refuses git grep -O in a cluster" 2 "git grep -nOCMD, whose -O runs a command" guard contributor 'git grep -nOCMD x'
+expect "guard: contributor refuses git grep's pager by a prefix" 2 "a prefix of --open-files-in-pager" guard contributor 'git grep --open=sh x'
+expect "guard: contributor refuses textconv by a prefix" 2 "a prefix of --textconv" guard contributor 'git cat-file --textc HEAD:a'
+expect "guard: contributor allows a git read with a long option" 0 "^$" guard contributor 'git log --no-ext-diff --exit-code --oneline -1 && git diff -O tmp/order --stat'
+expect "guard: contributor reads a quoted digit before a redirection as a word" 2 "git 1 is not a command of this profile" guard contributor 'git \"1\">/dev/null'
+expect "guard: contributor reads an escaped digit before a redirection as a word" 2 "git 1 is not a command of this profile" guard contributor 'git \\1>/dev/null'
+expect "guard: contributor takes a bare digit before a redirection as a descriptor" 2 "git without a command" guard contributor 'git 2>/dev/null'
+expect "guard: contributor refuses a removal of /dev/null" 2 "a write outside the project: /dev/null" guard contributor 'rm -f /dev/null; echo x > /dev/null'
 expect "guard: contributor refuses git push" 2 "git push is not" guard contributor 'git push -u origin chore/x'
-expect "guard: contributor refuses a push of another form" 2 "tools/run_state.sh push other than" guard contributor 'sh tools/run_state.sh push c --force'
-# The contributor never pushes, workflow v2's runner does: every git push
+# The contributor never pushes, the workflow's runner does: every git push
 # it could run itself is refused, a push to a backup ref included.
 for c in 'git push -q --atomic origin HEAD:refs/backup/chore/x main:refs/backup-base/chore/x' 'git push origin HEAD:refs/backup/chore/x' 'git -C . push origin HEAD:refs/backup/chore/x' 'git -c core.hooksPath=/dev/null push origin chore/x' 'GIT_CONFIG_NOSYSTEM=1 git --no-pager push origin chore/x' 'git push origin --delete chore/x'; do
   expect "guard: contributor refuses $c" 2 "git push is not a command of this profile" guard contributor "$c"
 done
-expect "guard: contributor pushes through tools/run_state.sh" 0 "^$" guard contributor 'sh tools/run_state.sh push c'
-# contributor-self-check: the contributor runs the check of its own head,
-# never one backing a commit, and no other verb of the checker.
-expect "guard: contributor runs the check of its change" 0 "^$" guard contributor 'sh tools/run_state.sh check c'
-expect "guard: contributor runs the check of its change in its worktree" 0 "^$" guard contributor 'cd tmp/.lane-c && sh tools/run_state.sh check c'
-expect "guard: contributor refuses a check that backs a commit" 2 "tools/run_state.sh check other than CHANGE, with no commit" guard contributor 'sh tools/run_state.sh check c abc1234'
-expect "guard: contributor refuses a check of no change" 2 "tools/run_state.sh check other than CHANGE, with no commit" guard contributor 'sh tools/run_state.sh check'
-for v in metric settled moved; do
-  expect "guard: contributor refuses the checker's $v" 2 "tools/run_state.sh $v" guard contributor "sh tools/run_state.sh $v c abc1234"
-done
-expect "guard: contributor refuses a CI record" 2 "tools/run_state.sh set of ci" guard contributor 'sh tools/run_state.sh set c ci \"green abc1234\"'
 expect "guard: contributor refuses a reset" 2 "git reset is not" guard contributor 'git reset --hard HEAD~1'
 expect "guard: contributor refuses another git configuration" 2 "a git configuration override: -c core.hooksPath=tmp" guard contributor 'git -c core.hooksPath=tmp commit -m x'
 expect "guard: contributor refuses a merge of another branch" 2 "git merge other than of origin/main" guard contributor 'git merge origin/chore/x'
@@ -910,67 +667,41 @@ expect "guard: contributor refuses npx of another package" 2 "npx of other than"
 expect "guard: contributor refuses npx of OpenSpec at latest" 2 "npx of other than the Makefile's OPENSPEC_PACKAGE[.] Each" guard contributor 'npx -y @fission-ai/openspec@latest validate --all --strict --no-interactive'
 expect "guard: contributor refuses npx of OpenSpec unversioned" 2 "npx of other than the Makefile's OPENSPEC_PACKAGE[.] Each" guard contributor 'npx @fission-ai/openspec validate --all'
 expect "guard: contributor refuses npx of another OpenSpec version" 2 "npx of other than the Makefile's OPENSPEC_PACKAGE[.] Each" guard contributor 'npx --yes @fission-ai/openspec@2.1.0 list'
-expect "guard: contributor refuses a script by a path" 2 "a command named by a path" guard contributor './tools/run_state.sh push c'
+expect "guard: contributor refuses a script by a path" 2 "a command named by a path" guard contributor './tools/gates.sh docs'
 expect "guard: contributor refuses a link" 2 "ln is not a command" guard contributor 'ln -s c.json build/x'
 expect "guard: contributor refuses a copy into .git" 2 "a write under .git" guard contributor 'cp x .git/hooks/pre-commit'
-expect "guard: contributor refuses a removal of the run state's parent" 2 "the directory that holds the run state's" guard contributor 'rm -rf build'
 expect "guard: contributor refuses a removal of the project" 2 "a write outside the project" guard contributor 'rm -rf .'
+expect "guard: contributor refuses a removal of the build directory itself" 2 "a write of the build directory itself" guard contributor 'rm -rf build'
+expect "guard: contributor writes under the build directory" 0 "^$" guard contributor 'mkdir -p build/workflow/c'
 expect "guard: contributor refuses a move onto /dev/null" 2 "a write outside the project: /dev/null" guard contributor 'mv x /dev/null'
 expect "guard: contributor refuses a copy onto /dev/null" 2 "a write outside the project: /dev/null" guard contributor 'cp x /dev/null'
 expect "guard: contributor allows a redirection to /dev/null" 0 "^$" guard contributor 'ls 2>/dev/null >/dev/null'
 expect "guard: contributor refuses a long option of a writing command" 2 "the cp option --target-directory=/tmp" guard contributor 'cp --target-directory=/tmp x'
-expect "guard: contributor refuses a move onto the body file" 2 "a write to the run state's directory" guard contributor 'mv tmp/x build/pipeline/c.body.md'
-expect "guard: contributor refuses the run state file beside the body file" 2 "naming the removed run state's directory" guard contributor 'cat build/pipeline/c.body.md build/pipeline/c.json'
-expect "guard: contributor refuses a body gate on another file" 2 "not a pull request body file" guard contributor 'sh tools/gates.sh pr-body build/pipeline/c.json'
-expect "guard: contributor refuses a step inside the quoted body file" 2 "not a pull request body file" guard contributor 'sh tools/gates.sh pr-body \"build/pipeline/x.body.md /y\"'
-expect "guard: contributor refuses a quoted blank and a parent step after the body file" 2 "a parent step" guard contributor 'printf x > \"build/pipeline/x.body.md /../x.json\"'
-expect "guard: contributor allows the body gate by its absolute path" 0 "^$" guard contributor 'sh /w/tools/gates.sh pr-body /w/build/pipeline/c.body.md'
+expect "guard: contributor refuses a quoted blank and a parent step in a redirection target" 2 "a parent step" guard contributor 'printf x > \"tmp/x.body.md /../x.json\"'
+expect "guard: contributor allows the body gate by its absolute path" 0 "^$" guard contributor 'sh /w/tools/gates.sh pr-body /w/build/workflow/c/body.md'
 
 # File tools: a write target judged by its path and its real path.
-expect "guard: contributor refuses an edit of the run state" 2 "a write to the run state's directory" guard_edit contributor Edit /w/build/pipeline/c.json
 expect "guard: contributor allows an edit elsewhere, whatever its text" 0 "^$" guard_edit contributor Write /w/tools/x.sh
 expect "guard: contributor refuses an edit outside the project" 2 "a write outside the project" guard_edit contributor Write /etc/x
 expect "guard: contributor refuses an edit of the git configuration" 2 "a write under .git" guard_edit contributor Edit /w/.git/config
-expect "guard: contributor writes the body file" 0 "^$" guard_edit contributor Write /w/build/pipeline/c.body.md
-expect "guard: contributor refuses a path through the body file" 2 "a parent step" guard_edit contributor Write /w/build/pipeline/c.body.md/../c.json
-expect "guard: read refuses a file edit without a directory" 2 "a write by an agent that writes no file" guard_edit read Write /w/tools/x.sh
-expect "guard: read allows a file in its directory, whatever its text" 0 "^$" guard_edit read Write /w/build/plan/c/queue.md build/plan
-expect "guard: read allows a relative path in its directory" 0 "^$" guard_edit read Write build/plan/queue-backlog.md build/plan
-expect "guard: read refuses a file outside its directory" 2 "a write outside build/plan" guard_edit read Write /w/tools/x.sh build/plan
-expect "guard: read refuses a parent step out of its directory" 2 "a parent step" guard_edit read Write /w/build/plan/../../tools/x.sh build/plan
-expect "guard: merger refuses every file edit" 2 "a write by an agent that writes no file" guard_edit merger Write /w/tmp/x.md
-expect "guard: merger refuses the body file" 2 "a write to the run state's directory" guard_edit merger Write /w/build/pipeline/c.body.md
+expect "guard: contributor refuses a parent step in an edited path" 2 "a parent step" guard_edit contributor Write /w/tmp/c.md/../c.json
 
-# A real tree: a body file that is a link to the run state, a directory
-# linked to the run state's, and a link out of the planner's directory.
+# A real tree: a directory linked out of the project, a dangling link,
+# and a link whose target steps back after a missing directory.
 proj="$work/proj"
-mkdir -p "$proj/build/pipeline" "$proj/build/plan" "$proj/tmp" "$proj/tools"
-echo '{}' > "$proj/build/pipeline/c.json"
-ln -s c.json "$proj/build/pipeline/d.body.md"
-ln -s ../build/pipeline "$proj/tmp/run"
-ln -s ../../tools "$proj/build/plan/out"
+mkdir -p "$proj/tmp" "$proj/tools"
+ln -s "$work" "$proj/tmp/out"
 ln -s missing "$proj/tmp/gone"
 ln -s nope/../run/c.json "$proj/tmp/hop"
-ln -s ../build/pipeline/c.body.md "$proj/tmp/body"
 PROJECT=$proj
-expect "guard: contributor refuses the body gate on a linked body file" 2 "a pull request body file that is a link" guard contributor 'sh tools/gates.sh pr-body build/pipeline/d.body.md'
-expect "guard: merger refuses the merge gate on a linked body file" 2 "a pull request body file that is a link" guard merger 'sh tmp/.merge-gates/tools/gates.sh merge build/pipeline/d.body.md'
-expect "guard: contributor refuses a write to a linked body file" 2 "a pull request body file that is a link" guard_edit contributor Write "$proj/build/pipeline/d.body.md"
-expect "guard: contributor refuses a write through a link to the body file" 2 "a write to the run state's directory" guard_edit contributor Write "$proj/tmp/body"
-expect "guard: contributor refuses a linked directory into the run state" 2 "a write to the run state's directory" guard_edit contributor Write "$proj/tmp/run/c.json"
-expect "guard: contributor refuses a redirection through a linked directory" 2 "a write to the run state's directory" guard contributor 'cat x > tmp/run/c.json'
-expect "guard: contributor refuses a copy through a linked directory" 2 "a write to the run state's directory" guard contributor 'cp x tmp/run/'
+expect "guard: contributor refuses an edit through a directory linked out of the project" 2 "a write outside the project" guard_edit contributor Write "$proj/tmp/out/c.json"
+expect "guard: contributor refuses a redirection through a directory linked out of the project" 2 "a write outside the project" guard contributor 'cat x > tmp/out/c.json'
+expect "guard: contributor refuses a copy through a directory linked out of the project" 2 "a write outside the project" guard contributor 'cp x tmp/out/'
 expect "guard: contributor refuses a path through a dangling link" 2 "a dangling link" guard_edit contributor Write "$proj/tmp/gone/x/c.json"
 expect "guard: contributor refuses a parent step after a missing directory" 2 "a parent step" guard_edit contributor Write "$proj/tmp/nope/../run/c.json"
 expect "guard: contributor refuses a relative parent step" 2 "a parent step" guard_edit contributor Write "tmp/nope/../run/c.json"
 expect "guard: contributor refuses a link whose target steps back" 2 "a parent step after a missing directory" guard_edit contributor Write "$proj/tmp/hop"
 expect "guard: contributor allows a name with two dots" 0 "^$" guard_edit contributor Write "$proj/tmp/a..b.md"
-expect "guard: read allows a name with two dots in its directory" 0 "^$" guard_edit read Write "$proj/build/plan/a..b.md" build/plan
-expect "guard: read refuses a link out of its directory" 2 "a write outside build/plan, links followed" guard_edit read Write "$proj/build/plan/out/x.sh" build/plan
-expect "guard: read refuses a redirection through a link out of its directory" 2 "a write outside build/plan, links followed" guard read 'echo x > build/plan/out/x.sh' build/plan
-expect "guard: read allows a file in its real directory" 0 "^$" guard_edit read Write "$proj/build/plan/queue.md" build/plan
-expect "guard: contributor writes the body file in a real tree" 0 "^$" guard_edit contributor Write "$proj/build/pipeline/c.body.md"
-expect "guard: contributor allows the body gate in a real tree" 0 "^$" guard contributor 'sh tools/gates.sh pr-body build/pipeline/c.body.md'
 # A link to the local settings, a .claude linked elsewhere, and a move
 # onto the .claude directory (merge-path-lows).
 mkdir -p "$proj/tmp/conf"
@@ -982,38 +713,31 @@ expect "guard: contributor refuses a move into the .claude directory" 2 "a write
 expect "guard: contributor writes beside the linked .claude's target" 0 "^$" guard contributor 'cp x tmp/conf/other.json'
 expect "guard: contributor refuses a copy into the project root, where a directory could bring a local settings file" 2 "a write outside the project: [.]" guard contributor 'cp -r tmp/x .'
 rm -f "$proj/.claude" "$proj/tmp/settings"
-# A measurement through a link into .git, in a worktree and in the project.
-git_q init -q "$proj"
-git_q -C "$proj" commit -q --allow-empty -m "chore: base" -m "$TRAILER"
-git_q -C "$proj" worktree add -q --detach tmp/.base
-ln -s ../../.git "$proj/tmp/.base/build"
-expect "guard: read refuses a measurement through a link in a worktree" 2 "a path through a link: build/metrics" guard read 'cd tmp/.base && sh tools/metrics.sh measure build/metrics/current.tsv'
-expect "guard: read refuses a measurement into a linked worktree path" 2 "a path through a link" guard read "sh tools/metrics.sh measure $proj/tmp/.base/build/metrics/current.tsv"
-expect "guard: read measures into the project in a real tree" 0 "^$" guard read "sh tools/metrics.sh measure $proj/build/metrics/current.tsv"
-ln -s ../.git "$proj/build/metrics"
-expect "guard: read refuses a measurement through a link in the project" 2 "a path through a link" guard read "sh tools/metrics.sh measure $proj/build/metrics/current.tsv"
 # Git and make run only in a worktree of the project's own repository: a
 # repository planted at tmp/.NAME, a link to a worktree, and a worktree
 # of another repository are refused; a worktree not there yet is admitted
 # for the call that adds it, and add and remove go by the name.
+git_q init -q "$proj"
+git_q -C "$proj" commit -q --allow-empty -m "chore: base" -m "$TRAILER"
+git_q -C "$proj" worktree add -q --detach tmp/.base
 git_q init -q "$work/elsewhere"
 git_q -C "$work/elsewhere" commit -q --allow-empty -m "chore: base" -m "$TRAILER"
 git_q -C "$work/elsewhere" worktree add -q --detach "$proj/tmp/.forged"
 git_q init -q "$proj/tmp/.planted"
 ln -s .base "$proj/tmp/.linked"
-expect "guard: read allows git, cd, and make in a worktree of the project" 0 "^$" guard read 'git -C tmp/.base log -1 && cd tmp/.base && make -C tmp/.base dev-build'
+expect "guard: contributor allows git, cd, and make in a worktree of the project" 0 "^$" guard contributor 'git -C tmp/.base log -1 && cd tmp/.base && make -C tmp/.base dev-build'
 for w in planted linked forged; do
-  expect "guard: read refuses git in the $w tmp/.$w" 2 "git -C other than the project or a worktree" guard read "git -C tmp/.$w log -1"
-  expect "guard: read refuses cd into the $w tmp/.$w" 2 "cd other than to the project or a worktree" guard read "cd tmp/.$w"
-  expect "guard: read refuses make in the $w tmp/.$w" 2 "make -C outside a worktree" guard read "make -C tmp/.$w dev-build"
+  expect "guard: contributor refuses git in the $w tmp/.$w" 2 "git -C other than the project or a worktree" guard contributor "git -C tmp/.$w log -1"
+  expect "guard: contributor refuses cd into the $w tmp/.$w" 2 "cd other than to the project or a worktree" guard contributor "cd tmp/.$w"
+  expect "guard: contributor refuses make in the $w tmp/.$w" 2 "make -C outside a worktree" guard contributor "make -C tmp/.$w dev-build"
 done
-expect "guard: merger refuses a checkout in a planted repository" 2 "git -C other than" guard merger 'git -C tmp/.planted checkout -q --detach origin/main'
-expect "guard: read adds a worktree not there yet and uses it" 0 "^$" guard read 'git worktree add --detach tmp/.new origin/main || git -C tmp/.new checkout -q --detach origin/main'
-expect "guard: read removes a worktree by its name" 0 "^$" guard read 'git worktree remove --force tmp/.planted'
+expect "guard: contributor refuses a checkout in a planted repository" 2 "git -C other than" guard contributor 'git -C tmp/.planted checkout -q --detach origin/main'
+expect "guard: contributor adds a worktree not there yet and uses it" 0 "^$" guard contributor 'git worktree add --detach tmp/.new origin/main || git -C tmp/.new checkout -q --detach origin/main'
+expect "guard: contributor removes a worktree by its name" 0 "^$" guard contributor 'git worktree remove --force tmp/.planted'
 printf 'gitdir: %s\n' "$(cat "$proj/tmp/.base/.git" | sed 's/^gitdir: //')" > "$proj/tmp/.planted/.gitfile"
 rm -rf "$proj/tmp/.planted/.git"
 mv "$proj/tmp/.planted/.gitfile" "$proj/tmp/.planted/.git"
-expect "guard: read refuses a .git file naming another worktree's record" 2 "git -C other than" guard read 'git -C tmp/.planted status'
+expect "guard: contributor refuses a .git file naming another worktree's record" 2 "git -C other than" guard contributor 'git -C tmp/.planted status'
 PROJECT=/w
 
 # The hook line of every agent file runs the guard of origin's main,
@@ -1026,9 +750,9 @@ PROJECT=/w
 # that a local bare repository answers through a command-line insteadOf
 # in the hook's environment (answered), which branch code cannot set; the
 # hook line pins origin by the blob id of its address's https form, which
-# pinned replaces with the fixture's (pins), so this file
-# names no real address; a second hosted-looking address (fork), which the
-# environment answers from $work/hooks-planted.git, is refused.
+# hook_line replaces with the fixture's (pins), so this file names no real
+# address; a second hosted-looking address (fork), which the environment
+# answers from $work/hooks-planted.git, is refused.
 # hook FILE COMMAND: FILE's hook line on a Bash call of COMMAND in $hooks.
 answered() {
   env GIT_CONFIG_COUNT=4 GIT_CONFIG_KEY_0="url.$answer.insteadOf" GIT_CONFIG_VALUE_0="$hosted" \
@@ -1036,12 +760,12 @@ answered() {
     GIT_CONFIG_KEY_2="url.$answer.insteadOf" GIT_CONFIG_VALUE_2="$hosted_ssh" \
     GIT_CONFIG_KEY_3="url.$answer.insteadOf" GIT_CONFIG_VALUE_3="$hosted_scp" "$@"
 }
-# pinned FILE N: FILE's Nth hook line, its pinned digest replaced by pins.
-pinned() {
+# hook_line FILE N: FILE's Nth hook line, its pinned digest replaced by pins.
+hook_line() {
   sed -n "s/^ *command: '\\(.*\\)'\$/\\1/p" "$1" | sed -n "$2p" | sed -E "s/ in [0-9a-f]{40}[)]/ in $pins)/"
 }
 hook() {
-  line=$(pinned "$1" 1)
+  line=$(hook_line "$1" 1)
   [ -n "$line" ] || { echo "no hook line in $1"; return 9; }
   case $line in *" in $pins)"*) ;; *) echo "no pinned digests in $1"; return 9 ;; esac
   printf '{"tool_name":"Bash","tool_input":{"command":"%s"}}' "$2" | answered env CLAUDE_PROJECT_DIR="$hooks" sh -c "$line"
@@ -1064,19 +788,19 @@ answer="$work/hooks.git"
 git_q init -q --bare "$answer"
 git_q remote add origin "$hosted"
 cp "$here/agent_guard.sh" tools/agent_guard.sh
-cp "$here/v2_guard.sh" tools/v2_guard.sh
+cp "$here/workflow_guard.sh" tools/workflow_guard.sh
 commit "chore: the guard"
 git_q push -q "$answer" HEAD:refs/heads/main 2>/dev/null
 git_q update-ref refs/remotes/origin/main HEAD
 echo 'exit 0' > tools/agent_guard.sh
-echo 'exit 0' > tools/v2_guard.sh
+echo 'exit 0' > tools/workflow_guard.sh
 for f in "$agents"/*.md; do
   a=$(basename "$f" .md)
   expect "guard: the $a hook allows a git read" 0 "^$" hook "$f" 'git log --oneline -1'
   expect "guard: the $a hook refuses with main's guard, not the branch's" 2 "git push" hook "$f" 'git push origin x'
 done
 expect "guard: the contributor hook refuses a direct push to the backup refs" 2 "git push is not a command of this profile" \
-  hook "$agents/v2-contributor.md" 'git push -q --atomic origin HEAD:refs/backup/chore/x main:refs/backup-base/chore/x'
+  hook "$agents/contributor.md" 'git push -q --atomic origin HEAD:refs/backup/chore/x main:refs/backup-base/chore/x'
 # Branch code moves origin/main locally to a commit whose guard allows
 # everything: every hook still runs origin's main's guard and refuses.
 commit "chore: a permissive guard"
@@ -1112,14 +836,14 @@ rm -f "$loose"
 cp "$work/guard-object" "$loose"
 # The hook removes its temporary repository, whether it allows or refuses.
 mkdir "$work/hook-tmp"
-TMPDIR="$work/hook-tmp" hook "$agents/v2-planner.md" 'git log --oneline -1' > /dev/null 2>&1
-TMPDIR="$work/hook-tmp" hook "$agents/v2-planner.md" 'git push origin x' > /dev/null 2>&1
+TMPDIR="$work/hook-tmp" hook "$agents/planner.md" 'git log --oneline -1' > /dev/null 2>&1
+TMPDIR="$work/hook-tmp" hook "$agents/planner.md" 'git push origin x' > /dev/null 2>&1
 expect "guard: the hook leaves no temporary repository" 0 "^$" ls -A "$work/hook-tmp"
 # A local origin, a file: address, or a remote helper is refused before
 # any guard runs, since a repository branch code built would answer for
 # main; a repository insteadOf does not redirect the lookup, so main's
 # guard runs and refuses every call while it is set.
-f="$agents/v2-planner.md"
+f="$agents/planner.md"
 git_q remote set-url origin "$answer"
 expect "guard: a hook refuses a local origin" 2 "origin is not hosted" hook "$f" 'ls'
 git_q remote set-url origin "file:/""/$answer"
@@ -1135,6 +859,10 @@ git_q remote set-url origin "$hosted_ssh"
 expect "guard: a hook refuses the ssh form of origin" 2 "origin is not hosted" hook "$f" 'git push origin x'
 git_q remote set-url origin "$hosted_scp"
 expect "guard: a hook refuses the scp form of origin" 2 "origin is not hosted" hook "$f" 'git push origin x'
+for u in https "https:o/carat" "https::x" "https:/""//x"; do
+  git_q remote set-url origin "$u"
+  expect "guard: a hook refuses the origin $u, not the pinned one" 2 "origin is not hosted" hook "$f" 'ls'
+done
 git_q remote set-url origin "$hosted/"
 expect "guard: a hook refuses origin with a trailing slash" 2 "origin is not hosted" hook "$f" 'ls'
 git_q remote set-url origin "$hosted"
@@ -1167,15 +895,15 @@ expect "guard: the hook's fetch writes neither an object nor a ref in the reposi
 # The contributor's hook matches every MCP tool, and main's guard refuses a
 # pull request write it does not judge.
 mcp_hook() {
-  line=$(pinned "$1" 1)
+  line=$(hook_line "$1" 1)
   printf '{"tool_name":"%s","tool_input":{"owner":"o","repo":"r","pullNumber":7,"body":"b"}}' "$2" | answered env CLAUDE_PROJECT_DIR="$hooks" sh -c "$line"
 }
 expect "guard: the contributor hook matches every MCP tool" 0 'matcher: "Bash[|]Edit[|]Write[|]NotebookEdit[|]mcp__[.][*]"' \
-  grep -F 'matcher: "Bash|Edit|Write|NotebookEdit|mcp__.*"' "$agents/v2-contributor.md"
+  grep -F 'matcher: "Bash|Edit|Write|NotebookEdit|mcp__.*"' "$agents/contributor.md"
 expect "guard: the contributor hook refuses a pull request update tool" 2 "the tool mcp__github__update_pull_request, which this guard does not judge" \
-  mcp_hook "$agents/v2-contributor.md" mcp__github__update_pull_request
+  mcp_hook "$agents/contributor.md" mcp__github__update_pull_request
 expect "guard: the contributor hook refuses a pull request create tool" 2 "the tool mcp__github__create_pull_request, which this guard does not judge" \
-  mcp_hook "$agents/v2-contributor.md" mcp__github__create_pull_request
+  mcp_hook "$agents/contributor.md" mcp__github__create_pull_request
 echo 'exit 1' > tools/agent_guard.sh
 commit "chore: a failing guard"
 git_q push -q "$answer" +HEAD:refs/heads/main 2>/dev/null
@@ -1186,123 +914,18 @@ git_q push -q "$answer" +HEAD:refs/heads/main 2>/dev/null
 expect "guard: a hook refuses when main has no guard" 2 "" hook "$f" 'ls'
 cd "$work" || exit 1
 
-# The merge tool's hook: main's guard admits only the merger's squash at a
-# head a run state records both as pushed and as gated, while origin/main
-# is origin's main; and every call is refused while the configuration sets
-# a risky key.
-# runstate NAME PUSHED GATED: the run state lines the merge tool's guard
-# reads, as the retired tools/run_state.sh wrote them.
-runstate() {
-  mkdir -p build/pipeline
-  printf '{\n  "change": "%s",\n  "pushed": "%s",\n  "gated": "%s"\n}\n' "$1" "$2" "$3" > "build/pipeline/$1.json"
-}
-merge_call() {
-  printf '{"tool_name":"mcp__github__merge_pull_request","tool_input":{"owner":"o","repo":"r","pullNumber":7,"merge_method":"%s","expectedHeadSha":"%s","commit_message":"%s"}}' "$3" "$2" "${4-$exact}" |
-    CLAUDE_PROJECT_DIR=$PWD sh "$here/agent_guard.sh" "$1"
-}
-fresh mtool
-git_q init -q --bare "$work/mtool.git"
-git_q remote add origin "$work/mtool.git"
-git_q push -q origin main 2>/dev/null
-git_q fetch -q origin
-echo code > tools/code.sh
-# The archived pr.md whose body the squash message carries, then a blank
-# line and the trailer; the message escapes its characters outside ASCII
-# (two adjacent ones and one past the basic plane, a surrogate pair) and
-# its tab as a JSON writer may, the raw form allowed below.
-mkdir -p openspec/changes/archive/2026-01-01-mtool
-printf 'fix: a title\n\n## Summary\n\nA body line \303\251\303\251 \360\235\220\200\tend.\n\n---\n\n## Notes\n\nNone\n' > openspec/changes/archive/2026-01-01-mtool/pr.md
-nl='\n'
-pre="## Summary${nl}${nl}"
-post="${nl}${nl}---${nl}${nl}## Notes${nl}${nl}None$nl$nl$TRAILER"
-line3='A body line \u00e9\u00e9 \ud835\udc00\tend.'
-body_json="${pre}${line3}${nl}${nl}---${nl}${nl}## Notes${nl}${nl}None"
-exact="$body_json$nl$nl$TRAILER"
-commit "feat: code"
-sha=$(git rev-parse HEAD)
-runstate mtool "$sha" none
-expect "guard: the merge tool refuses another profile" 2 "refused for the contributor profile: the merge tool" merge_call contributor "$sha" squash
-expect "guard: the merge tool refuses a merge other than a squash" 2 "a merge other than a squash" merge_call merger "$sha" merge
-expect "guard: the merge tool refuses a short expected head" 2 "without the pushed head" merge_call merger "$(git rev-parse --short=12 HEAD)" squash
-expect "guard: the merge tool refuses a head the merge gates did not pass" 2 "no run state records both the push and the merge gates' pass" merge_call merger "$sha" squash
-runstate mtool "$sha" "$sha"
-expect "guard: the merge tool allows the gated pushed head" 0 "^$" merge_call merger "$sha" squash
-# The tool's parameter is expectedHeadSha: a head under any other key gives
-# GitHub no expected head, so the call is refused.
-expect "guard: the merge tool refuses an expected head passed as sha" 2 "without the pushed head as its expected head [(]expectedHeadSha" \
-  sh -c 'printf "{\"tool_name\":\"mcp__github__merge_pull_request\",\"tool_input\":{\"merge_method\":\"squash\",\"sha\":\"%s\",\"commit_message\":\"%s\"}}" "$1" "$2" | CLAUDE_PROJECT_DIR=$PWD sh "$3/agent_guard.sh" merger' _ "$sha" "$exact" "$here"
-# The message open_pr.sh message builds from pr.md is the one the guard
-# admits, its tab escaped as a JSON writer does.
-sh "$here/open_pr.sh" message mtool "$sha" > "$work/mtool-message"
-built=$(sed "s/$(printf '\t')/\\\\t/g" "$work/mtool-message" | awk '{ printf "%s%s", (NR > 1 ? "\\n" : ""), $0 }')
-expect "guard: the merge tool allows the message open_pr message builds" 0 "^$" merge_call merger "$sha" squash "$built"
-expect "guard: the message open_pr message builds keeps both of pr.md's headings" 0 "^2$" grep -c "^## " "$work/mtool-message"
-# The squash message is pr.md's body, a blank line, and the trailer,
-# exactly: the history on main keeps the pull request's four sections.
-expect "guard: the merge tool allows the exact squash message" 0 "^$" merge_call merger "$sha" squash "$exact"
-expect "guard: the merge tool allows the exact squash message with a final line break" 0 "^$" merge_call merger "$sha" squash "$exact$nl"
-expect "guard: the merge tool allows the exact squash message with raw text outside ASCII" 0 "^$" merge_call merger "$sha" squash "${pre}A body line $(printf '\303\251\303\251 \360\235\220\200')\\tend.$post"
-# The bytes are compared exactly: no fold of text outside ASCII, a tab,
-# or an escape lets a message pr.md does not hold through.
-expect "guard: the merge tool refuses a question mark for text outside ASCII" 2 'line 3 of the message is "A body line [?] [?]' merge_call merger "$sha" squash "${pre}A body line ? ?\\tend.$post"
-expect "guard: the merge tool refuses a longer run outside ASCII" 2 "line 3 of the message is" merge_call merger "$sha" squash "${pre}A body line \\uff41\\uff42\\uff43 \\ud835\\udc00\\tend.$post"
-expect "guard: the merge tool refuses a carriage return for text outside ASCII" 2 "line 3 of the message is" merge_call merger "$sha" squash "${pre}A body line \\r\\r \\ud835\\udc00\\tend.$post"
-expect "guard: the merge tool refuses a space for a tab" 2 "line 3 of the message is" merge_call merger "$sha" squash "${pre}A body line \\u00e9\\u00e9 \\ud835\\udc00 end.$post"
-expect "guard: the merge tool refuses a backspace escape for a letter" 2 'line 3 of the message is "A [?]ody line' merge_call merger "$sha" squash "${pre}A \\body line \\u00e9\\u00e9 \\ud835\\udc00\\tend.$post"
-expect "guard: the merge tool refuses a raw control byte in the message" 2 "a commit message with a raw control byte" merge_call merger "$sha" squash "${pre}A body line$(printf '\001')$post"
-expect "guard: the merge tool refuses a lone surrogate in the message" 2 "a lone surrogate" merge_call merger "$sha" squash "${pre}A body line \\ud835 end.$post"
-expect "guard: the merge tool refuses a merge without a message" 2 "a merge without a commit message: pass the body of openspec/changes/archive/2026-01-01-mtool/pr.md" merge_call merger "$sha" squash ""
-expect "guard: the merge tool refuses a shortened squash message" 2 'other than the body of openspec/changes/archive/2026-01-01-mtool/pr.md, a blank line, and the trailer: line 5 of the message is "Co-Authored-By: Claude [^"]*" where it should be "---"' merge_call merger "$sha" squash "${pre}${line3}${nl}${nl}$TRAILER"
-expect "guard: the merge tool refuses a changed line of the squash message" 2 'line 3 of the message is "A body line" where it should be "A body line ..' merge_call merger "$sha" squash "## Summary${nl}${nl}A body line${nl}${nl}---${nl}${nl}## Notes${nl}${nl}None$nl$nl$TRAILER"
-expect "guard: the merge tool refuses a squash message without the trailer" 2 'the message ends at line 9, before line 11, "Co-Authored-By: Claude' merge_call merger "$sha" squash "$body_json"
-# The last line is exactly the trailer: #307's squash commit ended with
-# the trailer and a stray double quote (cheap-tier).
-expect "guard: the merge tool refuses a stray quote after the trailer" 2 'line 11 of the message is "Co-Authored-By: Claude [^"]*>"" where it should be' merge_call merger "$sha" squash "$exact"'\"'
-expect "guard: the merge tool refuses a stray quote on a line after the trailer" 2 'the message goes on past the trailer at line 12' merge_call merger "$sha" squash "$exact$nl"'\"'
-expect "guard: the merge tool refuses a squash message going on past the trailer" 2 'the message goes on past the trailer at line 12 with "extra"' merge_call merger "$sha" squash "$exact${nl}extra"
-# A message past the environment's size limit is compared too, from a
-# file: the comparison prints "same" only on equality, so an awk that
-# never ran would refuse rather than allow.
-long=$(awk 'BEGIN { while (n++ < 2200) printf "%s", "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx" }')
-expect "guard: the merge tool refuses a long message past the environment limit" 2 'the message goes on past the trailer at line 12 with "x' merge_call merger "$sha" squash "$exact${nl}$long"
-# A run state branch code planted naming the head too: the hook refuses
-# while two run states name it.
-printf '{\n  "pushed": "%s",\n  "gated": "%s"\n}\n' "$sha" "$sha" > build/pipeline/planted.json
-expect "guard: the merge tool refuses a head two run states name" 2 "which 2 run states name" merge_call merger "$sha" squash
-rm -f build/pipeline/planted.json
-expect "guard: the merge tool allows the gated head again" 0 "^$" merge_call merger "$sha" squash
-expect "guard: the merge tool refuses another head than the gated one" 2 "no run state records" merge_call merger "$(git rev-parse HEAD~1)" squash
-git_q update-ref refs/remotes/origin/main HEAD
-expect "guard: the merge tool refuses a rewritten origin/main" 2 "fetch, or the ref was rewritten" merge_call merger "$sha" squash
-git_q fetch -q origin
-# A pushed head holding no archived pr.md of the change, or two, and a
-# run state whose name is no change name, are refused.
-mv openspec/changes/archive/2026-01-01-mtool/pr.md pr.keep
-commit "chore: no pr.md"
-nopr=$(git rev-parse HEAD)
-runstate mtool "$nopr" "$nopr"
-expect "guard: the merge tool refuses a head without the archived pr.md" 2 "which holds no one archived pr.md of mtool" merge_call merger "$nopr" squash
-mv pr.keep openspec/changes/archive/2026-01-01-mtool/pr.md
-mkdir -p openspec/changes/archive/2026-02-02-mtool
-cp openspec/changes/archive/2026-01-01-mtool/pr.md openspec/changes/archive/2026-02-02-mtool/pr.md
-commit "chore: a second pr.md"
-twopr=$(git rev-parse HEAD)
-runstate mtool "$twopr" "$twopr"
-expect "guard: the merge tool refuses a head with two archived pr.md" 2 "which holds no one archived pr.md of mtool" merge_call merger "$twopr" squash
-printf '{\n  "pushed": "%s",\n  "gated": "%s"\n}\n' "$nopr" "$nopr" > build/pipeline/Not_a_name.json
-expect "guard: the merge tool refuses a run state not named after a change" 2 "Not_a_name.json, not a change name" merge_call merger "$nopr" squash
-rm -f build/pipeline/Not_a_name.json
-expect "guard: no profile records gated" 2 "gated" guard merger 'sh tools/run_state.sh gated c pass'
-expect "guard: the contributor does not record gated" 2 "gated" guard contributor 'sh tools/run_state.sh gated c pass'
+# Every call is refused while the configuration sets a risky key, and
+# while an untracked local settings file stands at the top of the project.
+fresh guardcfg
 git_q config core.hooksPath "$work"
 expect "guard: a risky configuration key refuses every call" 2 "every call while the repository configuration sets core.hookspath" \
-  env PROJECT="$PWD" sh -c 'printf "{\"tool_name\":\"Bash\",\"tool_input\":{\"command\":\"ls\"}}" | CLAUDE_PROJECT_DIR=$PROJECT sh "$1/agent_guard.sh" read' _ "$here"
+  env PROJECT="$PWD" sh -c 'printf "{\"tool_name\":\"Bash\",\"tool_input\":{\"command\":\"ls\"}}" | CLAUDE_PROJECT_DIR=$PROJECT sh "$1/agent_guard.sh" contributor' _ "$here"
 git_q config --unset core.hooksPath
 # An untracked local settings file at the top of the project, a dangling
 # link included, refuses every call; a tracked one is the reviews'
 # (merge-path-lows).
 local_call() {
-  env PROJECT="$PWD" sh -c 'printf "{\"tool_name\":\"Bash\",\"tool_input\":{\"command\":\"ls\"}}" | CLAUDE_PROJECT_DIR=$PROJECT sh "$1/agent_guard.sh" read' _ "$here"
+  env PROJECT="$PWD" sh -c 'printf "{\"tool_name\":\"Bash\",\"tool_input\":{\"command\":\"ls\"}}" | CLAUDE_PROJECT_DIR=$PROJECT sh "$1/agent_guard.sh" contributor' _ "$here"
 }
 : > CLAUDE.local.md
 expect "guard: every call is refused while an untracked local settings file stands" 2 "every call while the untracked CLAUDE[.]local[.]md stands at the top of the project" local_call
@@ -1317,8 +940,6 @@ rm -f .claude/settings.local.json
 rmdir .claude
 expect "guard: the guard's risky keys are the gates'" 0 "^same$" \
   sh -c '[ "$(grep "^RISKY_CONFIG=" "$1/agent_guard.sh")" = "$(grep "^RISKY_CONFIG=" "$1/rules.sh")" ] && echo same' _ "$here"
-expect "guard: the squash trailer is the gates' trailer" 0 "^same$" \
-  sh -c '[ "$(grep "^SQUASH_TRAILER=" "$1/agent_guard.sh" | cut -d= -f2-)" = "$(grep "^TRAILER=" "$1/gates.sh" | cut -d= -f2-)" ] && echo same' _ "$here"
 # records_case WANT PATH: PATH matches RECORDS_RE as its readers anchor it
 # (yes) or not (no); the backlog folder's Markdown files are records,
 # the retired docs/backlog.md not (backlog-records-rule).
@@ -1920,7 +1541,7 @@ expect "gates: docs passes with the map" 0 "ok   docs" gates docs
 mkdir -p .claude/agents
 echo agent > .claude/agents/new.md
 commit "chore: agent"
-expect "gates: docs refuses a new agent without CLAUDE.md, docs/conventions.md, or docs/workflow-v2.md" 1 "nor docs/workflow-v2.md changed" gates docs
+expect "gates: docs refuses a new agent without CLAUDE.md, docs/conventions.md, or docs/workflow.md" 1 "nor docs/workflow.md changed" gates docs
 expect "gates: docs refuses a process change without README.md" 1 "README.md did not" gates docs
 printf '## lint: check\n' >> Makefile
 echo agents >> CLAUDE.md
@@ -1962,9 +1583,9 @@ commit "docs: say why"
 expect "gates: docs passes a process file change whose proposal says why CLAUDE.md stays" 0 "ok   docs" gates docs
 fresh docguard
 mkdir -p tools
-echo g > tools/v2_guard.sh
+echo g > tools/workflow_guard.sh
 commit "chore: guard"
-expect "gates: docs refuses a change to the v2 guard without a process doc" 1 "a process file changed" gates docs
+expect "gates: docs refuses a change to the workflow guard without a process doc" 1 "a process file changed" gates docs
 
 fresh scenarios
 spec_file openspec/changes/c/specs/a
@@ -1995,7 +1616,7 @@ expect "gates: origin passes a clean configuration with a local base" 0 "ok   or
 printf '#!/bin/sh\ntouch planted\n' > .git/hooks/post-checkout
 expect "gates: origin refuses a hook in the hooks directory" 1 "FAIL origin: the hooks directory holds post-checkout" gates origin
 expect "guard: a planted hook refuses every call" 2 "every call while the hooks directory holds post-checkout" \
-  env PROJECT="$PWD" sh -c 'printf "{\"tool_name\":\"Bash\",\"tool_input\":{\"command\":\"ls\"}}" | CLAUDE_PROJECT_DIR=$PROJECT sh "$1/agent_guard.sh" read' _ "$here"
+  env PROJECT="$PWD" sh -c 'printf "{\"tool_name\":\"Bash\",\"tool_input\":{\"command\":\"ls\"}}" | CLAUDE_PROJECT_DIR=$PROJECT sh "$1/agent_guard.sh" contributor' _ "$here"
 rm .git/hooks/post-checkout
 git_q config core.fsmonitor "touch planted"
 expect "gates: origin refuses a key that runs a command" 1 "FAIL origin: the repository configuration sets core.fsmonitor" gates origin
@@ -2007,11 +1628,11 @@ printf '#!/bin/sh\ntouch planted\n' > .githooks/post-checkout
 git_q config core.hooksPath "$PWD/.githooks"
 expect "gates: origin refuses any core.hooksPath, a tracked .githooks included" 1 "FAIL origin: the repository configuration sets core.hookspath" gates origin
 expect "guard: any core.hooksPath, a tracked .githooks included, refuses every call" 2 "every call while the repository configuration sets core.hookspath" \
-  env PROJECT="$PWD" sh -c 'printf "{\"tool_name\":\"Bash\",\"tool_input\":{\"command\":\"ls\"}}" | CLAUDE_PROJECT_DIR=$PROJECT sh "$1/agent_guard.sh" read' _ "$here"
+  env PROJECT="$PWD" sh -c 'printf "{\"tool_name\":\"Bash\",\"tool_input\":{\"command\":\"ls\"}}" | CLAUDE_PROJECT_DIR=$PROJECT sh "$1/agent_guard.sh" contributor' _ "$here"
 git_q config core.hooksPath .githooks
 expect "gates: origin refuses the relative core.hooksPath .githooks" 1 "FAIL origin: the repository configuration sets core.hookspath" gates origin
 expect "guard: the relative core.hooksPath .githooks refuses every call" 2 "every call while the repository configuration sets core.hookspath" \
-  env PROJECT="$PWD" sh -c 'printf "{\"tool_name\":\"Bash\",\"tool_input\":{\"command\":\"ls\"}}" | CLAUDE_PROJECT_DIR=$PROJECT sh "$1/agent_guard.sh" read' _ "$here"
+  env PROJECT="$PWD" sh -c 'printf "{\"tool_name\":\"Bash\",\"tool_input\":{\"command\":\"ls\"}}" | CLAUDE_PROJECT_DIR=$PROJECT sh "$1/agent_guard.sh" contributor' _ "$here"
 rm -rf .githooks
 git_q config --unset core.hooksPath
 git_q config "url.$work/fake.git.insteadOf" "$work/origined.git"
@@ -2101,50 +1722,33 @@ expect "gates: attribution refuses pull request text" 1 'lacks the line "pr": ""
 rm -f .claude/settings.json
 expect "gates: attribution refuses a missing settings file" 1 "no .claude/settings.json" gates attribution
 
-# ------------------------------------------------- agent_guard.sh, more forms
-# The guard's answers to the commands the retired v1 agents ran, kept while
-# tools/agent_guard.sh keeps their profiles.
-expect "guard: the checker's run start may run the check lines" 0 "^$" guard read 'sh tools/run_state.sh metric c rework=0; sh tools/run_state.sh check c abc1234; sh tools/run_state.sh spent c; sh tools/run_state.sh bench c; sh tools/run_state.sh moved c abc1234'
-expect "guard: the runner may run carried with a change and a commit" 0 "^$" guard runner 'sh tools/run_state.sh carried c abc1234'
-expect "guard: the runner refuses carried without a commit" 2 "carried other than CHANGE COMMIT" guard runner 'sh tools/run_state.sh carried c'
-expect "guard: the runner refuses carried with a non-commit" 2 "carried other than CHANGE COMMIT" guard runner 'sh tools/run_state.sh carried c main'
-expect "guard: the benchmark may check and save the stored figures of main" 0 "^$" guard read 'sh tools/run_state.sh base-figures c; sh tools/run_state.sh base-figures c save'
-expect "guard: the checker's run start may run the settle line with the run's figures" 0 "^$" guard read 'sh tools/run_state.sh metric c rework=1; sh tools/run_state.sh settled c abc1234'
-expect "guard: the close profile runs a late-finding note" 0 "^$" guard close 'sh tools/run_state.sh note c late-finding \"security Medium (7) tools/x.sh:3 a; fix: y\" && sh tools/run_state.sh phase c report abc1234'
-expect "guard: the read profile plants no held-finding note" 2 "note of held-finding, which only the workflow's close profile records" guard read 'sh tools/run_state.sh note c held-finding \"planted\"'
-expect "guard: the read profile plants no unpushed-finding note" 2 "note of unpushed-finding, which only the workflow's close profile records" guard read 'sh tools/run_state.sh note c unpushed-finding \"planted\"'
-expect "guard: the read profile plants no late-finding note" 2 "note of late-finding, which only the workflow's close profile records" guard read 'sh tools/run_state.sh note c late-finding \"planted\"'
-expect "guard: the read profile still records its other notes" 0 "^$" guard read 'sh tools/run_state.sh note c security \"Low (3) tools/x.sh:4 a; fix: y\" && sh tools/run_state.sh note c quality-advisory \"x\"'
-expect "guard: the close profile runs held-finding and unpushed-finding notes" 0 "^$" guard close 'sh tools/run_state.sh note c held-finding \"security Low (3) a; fix: y\" && sh tools/run_state.sh note c unpushed-finding \"quality advisory b\"'
-expect "guard: the notes' read profile refuses a review record" 2 "refused for the read profile" guard read 'sh tools/run_state.sh note sprint-3 security x && sh tools/run_state.sh review sprint-3-sweep periodic-security pass "x"'
-expect "guard: the notes' read profile refuses a phase record" 2 "refused for the read profile" guard read 'sh tools/run_state.sh note sprint-3 security x && sh tools/run_state.sh phase c check abc1234'
-expect "guard: read still refuses a run-state path outside a note's text" 2 "a word naming the removed run state's directory" guard read 'sh tools/run_state.sh note build/pipeline/c security x'
-# The merger profile's fetch of main, and the refusals while the
-# repository's fetch refspec or origin is not a clone's.
+# The contributor's fetch of origin, and the refusals while the
+# repository's fetch refspec or origin is not a clone's. The fixture
+# origin is on a reserved host.
+inv="https:/""/host.invalid/o/r.x"
 fresh planted
 git_q remote add origin "$inv.git"
 PROJECT=$PWD
-expect "guard: merger fetches from the hosted repository" 0 "^$" guard merger 'git fetch -q --prune origin'
-# The green line fetches main by its own refspec, reading no configured
-# one; any other refspec is refused, and every call while the repository
-# maps a ref other than a clone's onto origin/main.
-expect "guard: merger fetches main by its pinned refspec" 0 "^$" guard merger 'git fetch -q --refmap= origin +refs/heads/main:refs/remotes/origin/main'
-expect "guard: merger refuses the pinned refspec reading the configured one" 2 "git fetch other than" guard merger 'git fetch -q origin +refs/heads/main:refs/remotes/origin/main'
-expect "guard: merger refuses another refspec onto origin/main" 2 "git fetch other than" guard merger 'git fetch -q --refmap= origin +refs/heads/x:refs/remotes/origin/main +refs/heads/main:refs/remotes/origin/main'
+expect "guard: contributor fetches from the hosted repository" 0 "^$" guard contributor 'git fetch -q --prune origin'
+# Any refspec is refused, the one main's own fetch would use included,
+# and every call while the repository maps a ref other than a clone's
+# onto origin/main.
+expect "guard: contributor refuses a fetch of main by its refspec" 2 "git fetch other than of origin without a refspec" guard contributor 'git fetch -q --refmap= origin +refs/heads/main:refs/remotes/origin/main'
+expect "guard: contributor refuses a refspec reading the configured one" 2 "git fetch other than" guard contributor 'git fetch -q origin +refs/heads/main:refs/remotes/origin/main'
+expect "guard: contributor refuses another refspec onto origin/main" 2 "git fetch other than" guard contributor 'git fetch -q --refmap= origin +refs/heads/x:refs/remotes/origin/main +refs/heads/main:refs/remotes/origin/main'
 git_q config remote.origin.fetch '+refs/heads/x:refs/remotes/origin/main'
-expect "guard: a fetch refspec other than a clone's refuses every call" 2 "every call while remote.origin.fetch is" guard read 'git status'
+expect "guard: a fetch refspec other than a clone's refuses every call" 2 "every call while remote.origin.fetch is" guard contributor 'git status'
 git_q config --add remote.origin.fetch '+refs/heads/*:refs/remotes/origin/*'
-expect "guard: a second fetch refspec refuses every call" 2 "every call while remote.origin.fetch is" guard merger 'git fetch -q --refmap= origin +refs/heads/main:refs/remotes/origin/main'
+expect "guard: a second fetch refspec refuses every call" 2 "every call while remote.origin.fetch is" guard contributor 'git fetch -q --prune origin'
 git_q config --unset-all remote.origin.fetch
-expect "guard: no fetch refspec refuses nothing" 0 "^$" guard read 'git status'
+expect "guard: no fetch refspec refuses nothing" 0 "^$" guard contributor 'git status'
 git_q config remote.origin.fetch '+refs/heads/*:refs/remotes/origin/*'
 git_q init -q --bare "$work/planted.git"
 git_q push -q "$work/planted.git" HEAD:refs/heads/main 2>/dev/null
 git_q remote set-url origin "$work/planted.git"
-expect "guard: merger refuses a fetch from a planted local origin" 2 "a local repository or a remote helper" guard merger 'git fetch -q --prune origin'
-expect "guard: the security reviewer refuses a fetch from a planted local origin" 2 "a local repository or a remote helper" guard read 'git fetch -q origin'
+expect "guard: contributor refuses a fetch from a planted local origin" 2 "a local repository or a remote helper" guard contributor 'git fetch -q --prune origin'
 git_q remote set-url origin "ext::sh -c true"
-expect "guard: merger refuses a fetch through a remote helper" 2 "a local repository or a remote helper" guard merger 'git fetch -q --prune origin'
+expect "guard: contributor refuses a fetch through a remote helper" 2 "a local repository or a remote helper" guard contributor 'git fetch -q --prune origin'
 unset PROJECT
 cd "$work" || exit 1
 
@@ -2266,9 +1870,9 @@ expect "make bench-budget: a doubled finder figure fails" 1 "exceeded: finder al
 expect "make bench-budget: a doubled palette figure fails" 1 "exceeded: palette allocates 561[.]0 objects" bench_run --budgets "$picker_budgets"
 MULT=1
 
-# Workflow v2 (docs/workflow-v2.md): its own tests run as one case here,
+# The workflow (docs/workflow.md): its own tests run as one case here,
 # so make tools-test runs them.
-expect "v2: tools/v2_test.sh passes every group" 0 '^[0-9]+/[0-9]+ passed$' sh "$here/v2_test.sh"
+expect "workflow: tools/workflow_test.sh passes every group" 0 '^[0-9]+/[0-9]+ passed$' sh "$here/workflow_test.sh"
 
 echo "$passed/$total passed"
 test "$passed" -eq "$total"

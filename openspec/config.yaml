@@ -31,7 +31,7 @@ rules:
   proposal:
     - Name which roadmap item from docs/architecture.md the change delivers, or say it is outside the roadmap and why
     - State what is out of scope
-    - 'When the change has delta specs, name README.md and docs/architecture.md under Impact, each as changed or as "- README.md: unchanged, REASON"; a change to agents, workflows, commands, the Makefile, or the scripts gates.sh, agent_guard.sh, v2.sh, v2_guard.sh, open_pr.sh, scan_text.sh, and rules.sh does the same for CLAUDE.md, docs/conventions.md, or docs/workflow-v2.md (make gates checks it)'
+    - 'When the change has delta specs, name README.md and docs/architecture.md under Impact, each as changed or as "- README.md: unchanged, REASON"; a change to agents, workflows, commands, the Makefile, or the scripts gates.sh, agent_guard.sh, workflow.sh, workflow_guard.sh, open_pr.sh, scan_text.sh, and rules.sh does the same for CLAUDE.md, docs/conventions.md, or docs/workflow.md (make gates checks it)'
   specs:
     - Write requirements in terms of keys pressed and observable editor state, not implementation
     - Give each scenario a name the test that proves it can carry in its label or a comment; make gates refuses an ADDED or MODIFIED scenario no test names
@@ -70,12 +70,12 @@ rules:
 #       guidance:
 #         - Summarize the archive outcome before finishing
 
-# Workflow v2's contributor applies, reviews, and archives a change
-# (docs/workflow-v2.md): test first, then its review loop before the archive.
+# The workflow's contributor applies, reviews, and archives a change
+# (docs/workflow.md): test first, then its review loop before the archive.
 operations:
   apply:
     guidance:
-      - 'Apply each task test first: commit its failing test alone as test(tID): ... (the ID''s dots as hyphens), then its fix with the same scope and another type, then tick the task (docs/workflow-v2.md, Test first)'
+      - 'Apply each task test first: commit its failing test alone as test(tID): ... (the ID''s dots as hyphens), then its fix with the same scope and another type, then tick the task (docs/workflow.md, Test first)'
       - 'A review finding, blocking or not, becomes a new task of tasks.md, added with the update step, with its own failing test; none is dismissed'
   archive:
     guidance:

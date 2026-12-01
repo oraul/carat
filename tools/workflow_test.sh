@@ -1,15 +1,15 @@
 #!/bin/sh
-# Tests of tools/v2.sh and of the pure functions of
-# .claude/workflows/deliver-v2.js, each group in a throwaway directory.
-# Usage: sh tools/v2_test.sh [GROUP...]   with no group, every group runs;
+# Tests of tools/workflow.sh and of the pure functions of
+# .claude/workflows/deliver.js, each group in a throwaway directory.
+# Usage: sh tools/workflow_test.sh [GROUP...]   with no group, every group runs;
 # a group named that has no tests fails, so a task's test is red until
 # its group exists.
 set -u
 here=$(cd "$(dirname "$0")" && pwd)
 root=$(cd "$here/.." && pwd)
-v2="$here/v2.sh"
-wf="$root/.claude/workflows/deliver-v2.js"
-work=$(mktemp -d "${TMPDIR:-/tmp}/v2test.XXXXXX") || exit 2
+wsh="$here/workflow.sh"
+wf="$root/.claude/workflows/deliver.js"
+work=$(mktemp -d "${TMPDIR:-/tmp}/workflow-test.XXXXXX") || exit 2
 trap 'rm -rf "$work"' EXIT
 total=0
 passed=0
@@ -31,7 +31,7 @@ expect() {
   fi
 }
 
-v2() { sh "$v2" "$@"; }
+wsh() { sh "$wsh" "$@"; }
 
 # sprint FILE: a valid sprint file of two tasks.
 sprint() {
@@ -60,24 +60,24 @@ EOF
 
 group_sprint_check() {
   sprint "$work/s.md"
-  expect "sprint-check: a valid sprint file passes and counts its tasks" 0 '^sprint: ok, 2 tasks$' v2 sprint-check "$work/s.md"
+  expect "sprint-check: a valid sprint file passes and counts its tasks" 0 '^sprint: ok, 2 tasks$' wsh sprint-check "$work/s.md"
   sed '1d' "$work/s.md" > "$work/notitle.md"
-  expect "sprint-check: refuses a file with no title" 1 'refused: no "# Sprint TIMESTAMP" title' v2 sprint-check "$work/notitle.md"
+  expect "sprint-check: refuses a file with no title" 1 'refused: no "# Sprint TIMESTAMP" title' wsh sprint-check "$work/notitle.md"
   grep -v '^Decisions:' "$work/s.md" > "$work/nodec.md"
-  expect "sprint-check: refuses a file with no Decisions line" 1 'refused: no "Decisions:" line' v2 sprint-check "$work/nodec.md"
+  expect "sprint-check: refuses a file with no Decisions line" 1 'refused: no "Decisions:" line' wsh sprint-check "$work/nodec.md"
   sed '/^## Task/,$d' "$work/s.md" > "$work/notask.md"
-  expect "sprint-check: refuses a file with no task" 1 'refused: no "## Task N: TITLE" section' v2 sprint-check "$work/notask.md"
+  expect "sprint-check: refuses a file with no task" 1 'refused: no "## Task N: TITLE" section' wsh sprint-check "$work/notask.md"
   awk '!(/^- Accepted when:/ && !seen++)' "$work/s.md" > "$work/nofield.md"
-  expect "sprint-check: refuses a task missing a field, naming it" 1 'refused: task 1 has no "- Accepted when:" line' v2 sprint-check "$work/nofield.md"
-  expect "sprint-check: refuses a missing file" 1 'refused: no sprint file' v2 sprint-check "$work/none.md"
+  expect "sprint-check: refuses a task missing a field, naming it" 1 'refused: task 1 has no "- Accepted when:" line' wsh sprint-check "$work/nofield.md"
+  expect "sprint-check: refuses a missing file" 1 'refused: no sprint file' wsh sprint-check "$work/none.md"
 }
 
 group_open() {
   printf '# Tasks\n\n- [x] 1.1 done (test: a)\n- [ ] 1.2 open (test: b)\n  - [ ] not a task, indented\n- [ ] 2.1 open (test: c)\n' > "$work/tasks.md"
-  expect "open: counts the open task lines" 0 '^2 1$' v2 open "$work/tasks.md"
+  expect "open: counts the open task lines" 0 '^2 1$' wsh open "$work/tasks.md"
   printf '# Tasks\n\n- [x] 1.1 done (test: a)\n' > "$work/done.md"
-  expect "open: prints 0 open when every task is done" 0 '^0 1$' v2 open "$work/done.md"
-  expect "open: refuses a missing tasks file" 1 'refused: no tasks file' v2 open "$work/none.md"
+  expect "open: prints 0 open when every task is done" 0 '^0 1$' wsh open "$work/done.md"
+  expect "open: refuses a missing tasks file" 1 'refused: no tasks file' wsh open "$work/none.md"
 }
 
 git_q() { git -c user.name=Claude -c user.email=noreply@anthropic.com -c init.defaultBranch=main "$@"; }
@@ -114,7 +114,7 @@ EOF2
 
 group_tdd() {
   tdd_repo "$work/tdd"
-  run_tdd() { (cd "$work/tdd" && BASE=base V2_STATE="$work/tdd-state" sh "$v2" tdd c); }
+  run_tdd() { (cd "$work/tdd" && BASE=base WORKFLOW_STATE="$work/tdd-state" sh "$wsh" tdd c); }
   expect "tdd: confirms a task whose test fails at its red commit and passes at its green one" 1 '^confirmed 1\.1$' run_tdd
   expect "tdd: refuses a task with no red commit before its green one" 1 '^refused 1\.2: no test\(t1-2\) commit before its fix$' run_tdd
   expect "tdd: refuses a task whose test passes at its red commit" 1 '^refused 1\.3: its test passes at its red commit' run_tdd
@@ -123,7 +123,7 @@ group_tdd() {
   expect "tdd: refuses an open task" 1 '^refused 1\.6: still open$' run_tdd
   expect "tdd: a duplicate stands on its original's confirmation" 1 '^confirmed 1\.7 \(dup-of 1\.1\)$' run_tdd
   expect "tdd: records the confirmed tasks for remove" 0 '^1\.1$' sh -c "cat '$work/tdd-state/confirmed'"
-  expect "tdd: refuses a change with no tasks file" 1 'refused: no tasks.md for change nochange' sh -c "cd '$work/tdd' && BASE=base sh '$v2' tdd nochange"
+  expect "tdd: refuses a change with no tasks file" 1 'refused: no tasks.md for change nochange' sh -c "cd '$work/tdd' && BASE=base sh '$wsh' tdd nochange"
 }
 
 group_outcome() {
@@ -131,15 +131,15 @@ group_outcome() {
   sprint "$work/oc/docs/sprints/sprint.20261129T120000Z.md"
   printf '%s\n' '# Tasks' '' '- [x] 1.1 parser part one [sprint 1] (test: sh a.sh)' '- [x] 1.2 parser part two [sprint 1] (test: sh b.sh)' '- [x] 2.1 count command [sprint 2] (test: sh c.sh)' > "$work/oc/openspec/changes/c/tasks.md"
   printf '1.1\n1.2\n' > "$work/oc-state/confirmed"
-  run_oc() { (cd "$work/oc" && V2_STATE="$work/oc-state" sh "$v2" outcome c docs/sprints/sprint.20261129T120000Z.md); }
+  run_oc() { (cd "$work/oc" && WORKFLOW_STATE="$work/oc-state" sh "$wsh" outcome c docs/sprints/sprint.20261129T120000Z.md); }
   expect "outcome: a sprint task whose tasks are all confirmed is done" 0 '^done 1: The parser drops a trailing comma$' run_oc
-  expect "outcome: a sprint task with a task not confirmed is deferred" 0 '^deferred 2: Add the count command \(2\.1 not confirmed\)$' sh -c "cd '$work/oc' && rm -f docs/sprints/deferred.md && V2_STATE='$work/oc-state' sh '$v2' outcome c docs/sprints/sprint.20261129T120000Z.md"
+  expect "outcome: a sprint task with a task not confirmed is deferred" 0 '^deferred 2: Add the count command \(2\.1 not confirmed\)$' sh -c "cd '$work/oc' && rm -f docs/sprints/deferred.md && WORKFLOW_STATE='$work/oc-state' sh '$wsh' outcome c docs/sprints/sprint.20261129T120000Z.md"
   expect "outcome: a deferred task's whole entry goes to docs/sprints/deferred.md" 0 '^## Task 2: Add the count command$' cat "$work/oc/docs/sprints/deferred.md"
   expect "outcome: the deferred entry names the sprint it came from" 0 '^- From: docs/sprints/sprint\.20261129T120000Z\.md$' cat "$work/oc/docs/sprints/deferred.md"
   expect "outcome: the done task is not deferred" 0 '^not deferred$' sh -c "grep -q 'Task 1:' '$work/oc/docs/sprints/deferred.md' || echo 'not deferred'"
   printf '%s\n' '# Tasks' '' '- [x] 1.1 parser part one [sprint 1] (test: sh a.sh)' > "$work/oc/openspec/changes/c/tasks.md"
   expect "outcome: a sprint task no task serves is deferred" 0 '^deferred 2: Add the count command \(no task serves it\)$' run_oc
-  expect "outcome: refuses a missing sprint file" 1 'refused: no sprint file' sh -c "cd '$work/oc' && sh '$v2' outcome c docs/sprints/none.md"
+  expect "outcome: refuses a missing sprint file" 1 'refused: no sprint file' sh -c "cd '$work/oc' && sh '$wsh' outcome c docs/sprints/none.md"
 }
 
 # body FILE: a pull request body the gates accept.
@@ -151,7 +151,7 @@ group_pr() {
   mkdir -p "$work/pr/openspec/changes/archive/2026-11-29-c" "$work/pr-state"
   (cd "$work/pr" && git_q init -q && echo base > README && commit_all "chore: base")
   body "$work/pr-state/body.md"
-  run_pr() { (cd "$work/pr" && BASE=HEAD V2_STATE="$work/pr-state" sh "$v2" pr c "$1"); }
+  run_pr() { (cd "$work/pr" && BASE=HEAD WORKFLOW_STATE="$work/pr-state" sh "$wsh" pr c "$1"); }
   expect "pr: writes the title, a blank line, and the body to the archived change's pr.md" 0 '^pr: wrote openspec/changes/archive/2026-11-29-c/pr\.md$' run_pr "feat(tools): add the thing"
   expect "pr: pr.md starts with the title then a blank line" 0 '^feat\(tools\): add the thing$' sed -n 1p "$work/pr/openspec/changes/archive/2026-11-29-c/pr.md"
   expect "pr: pr.md holds the body after the blank line" 0 '^## Summary$' sed -n 3p "$work/pr/openspec/changes/archive/2026-11-29-c/pr.md"
@@ -160,23 +160,23 @@ group_pr() {
   printf 'no sections\n' > "$work/pr-state/body.md"
   expect "pr: refuses a body the gates refuse, with their reasons" 1 'FAIL pr-body' run_pr "feat(tools): add the thing"
   body "$work/pr-state/body.md"
-  expect "pr: refuses a change with no archive" 1 'refused: no single archived change for nochange' sh -c "cd '$work/pr' && V2_STATE='$work/pr-state' sh '$v2' pr nochange 'feat: x'"
+  expect "pr: refuses a change with no archive" 1 'refused: no single archived change for nochange' sh -c "cd '$work/pr' && WORKFLOW_STATE='$work/pr-state' sh '$wsh' pr nochange 'feat: x'"
 }
 
 group_message() {
   mkdir -p "$work/msg/openspec/changes/archive/2026-11-29-c"
   body "$work/msg-body.md"
   { printf 'feat(tools): add the thing\n\n'; cat "$work/msg-body.md"; printf '\n\n'; } > "$work/msg/openspec/changes/archive/2026-11-29-c/pr.md"
-  run_msg() { (cd "$work/msg" && sh "$v2" message c); }
-  expect "message: the squash body starts with the body, not the title" 0 '^## Summary$' sh -c "cd '$work/msg' && sh '$v2' message c | head -n 1"
-  expect "message: the last line is exactly the co-author trailer" 0 '^Co-Authored-By: Claude <noreply@anthropic\.com>$' sh -c "cd '$work/msg' && sh '$v2' message c | tail -n 1"
-  expect "message: one blank line before the trailer" 0 '^None\|\|Co-Authored-By' sh -c "cd '$work/msg' && sh '$v2' message c | tail -n 3 | tr '\n' '|'"
-  expect "message: refuses a change with no pr.md" 1 'refused: no pr.md for nochange' sh -c "cd '$work/msg' && sh '$v2' message nochange"
+  run_msg() { (cd "$work/msg" && sh "$wsh" message c); }
+  expect "message: the squash body starts with the body, not the title" 0 '^## Summary$' sh -c "cd '$work/msg' && sh '$wsh' message c | head -n 1"
+  expect "message: the last line is exactly the co-author trailer" 0 '^Co-Authored-By: Claude <noreply@anthropic\.com>$' sh -c "cd '$work/msg' && sh '$wsh' message c | tail -n 1"
+  expect "message: one blank line before the trailer" 0 '^None\|\|Co-Authored-By' sh -c "cd '$work/msg' && sh '$wsh' message c | tail -n 3 | tr '\n' '|'"
+  expect "message: refuses a change with no pr.md" 1 'refused: no pr.md for nochange' sh -c "cd '$work/msg' && sh '$wsh' message nochange"
 }
 
 group_preflight() {
   mkdir -p "$work/pf" && (cd "$work/pf" && git_q init -q && mkdir -p docs/sprints && sprint docs/sprints/s.md && commit_all "chore: base" && git_q checkout -q -b chore/some-work)
-  pf() { (cd "$work/pf" && BASE=HEAD sh "$v2" preflight "$@"); }
+  pf() { (cd "$work/pf" && BASE=HEAD sh "$wsh" preflight "$@"); }
   expect "preflight: a clean worktree with a valid sprint file passes the contributor step" 0 '^preflight contributor: ok$' pf contributor docs/sprints/s.md
   expect "preflight: refuses a missing sprint file" 1 'refused: no sprint file docs/sprints/none.md' pf contributor docs/sprints/none.md
   echo dirty > "$work/pf/stray.txt"
@@ -188,12 +188,12 @@ group_preflight() {
   (cd "$work/pf" && git_q checkout -q main)
   expect "preflight: the push step refuses main" 1 'refused: the branch main is not type/kebab-case' pf push
   git_q clone -q --no-local --depth 1 "$work/pf" "$work/pf-shallow" 2>/dev/null
-  expect "preflight: repairs a shallow clone by fetching its history" 0 '^repaired: fetched the full history' sh -c "cd '$work/pf-shallow' && BASE=HEAD sh '$v2' preflight check"
+  expect "preflight: repairs a shallow clone by fetching its history" 0 '^repaired: fetched the full history' sh -c "cd '$work/pf-shallow' && BASE=HEAD sh '$wsh' preflight check"
   expect "preflight: an unknown step is a usage error" 2 'Usage' pf frob
 }
 
 # js NAMES EXPR: prints the JSON of EXPR evaluated after the named
-# top-level functions and constants of deliver-v2.js.
+# top-level functions and constants of deliver.js.
 js() {
   [ -f "$wf" ] || { echo "no workflow file $wf"; return 1; }
   {
@@ -218,11 +218,11 @@ group_loop() {
 
 group_runner() {
   runner() { js "runnerResult" "runnerResult($1)"; }
-  expect "runner: the printed exit 0 decides, not the runner's own" 0 '"ok":true' runner "{ exit: 1, output: 'preflight check: ok\\nv2-exit=0' }"
-  expect "runner: a nonzero exit is not ok" 0 '"ok":false.*"contradiction":false' runner "{ exit: 0, output: 'refused: x\\nv2-exit=1' }"
-  expect "runner: exit 0 with a failure in the output is a contradiction" 0 '"ok":false.*"contradiction":true' runner "{ exit: 0, output: 'FAIL tools-test\\nv2-exit=0' }"
+  expect "runner: the printed exit 0 decides, not the runner's own" 0 '"ok":true' runner "{ exit: 1, output: 'preflight check: ok\\nrun-exit=0' }"
+  expect "runner: a nonzero exit is not ok" 0 '"ok":false.*"contradiction":false' runner "{ exit: 0, output: 'refused: x\\nrun-exit=1' }"
+  expect "runner: exit 0 with a failure in the output is a contradiction" 0 '"ok":false.*"contradiction":true' runner "{ exit: 0, output: 'FAIL tools-test\\nrun-exit=0' }"
   expect "runner: an output without the printed exit fails closed" 0 '"ok":false' runner "{ exit: 0, output: 'ok' }"
-  expect "runner: a make error with a printed exit 0 is a contradiction" 0 '"contradiction":true' runner "{ exit: 0, output: 'make: *** [x] Error 1\\nv2-exit=0' }"
+  expect "runner: a make error with a printed exit 0 is a contradiction" 0 '"contradiction":true' runner "{ exit: 0, output: 'make: *** [x] Error 1\\nrun-exit=0' }"
   expect "runner: a missing result is not ok" 0 '"ok":false' runner "null"
 }
 
@@ -240,36 +240,36 @@ group_wiring() {
 front() { awk -v k="$2" 'NR == 1 && $0 == "---" { on = 1; next } on && $0 == "---" { exit } on && index($0, k ": ") == 1 { print substr($0, length(k) + 3) }' "$1"; }
 
 group_agents() {
-  for a in v2-planner v2-contributor v2-runner v2-merger; do
+  for a in planner contributor runner merger; do
     f="$root/.claude/agents/$a.md"
     expect "agents: $a exists and names itself" 0 "^$a\$" front "$f" name
     expect "agents: $a has a description and its tools" 0 '^ok$' sh -c "test -n \"$(front "$f" description)\" && test -n \"$(front "$f" tools)\" && echo ok"
     expect "agents: $a fits the docs lint's 8 KiB" 0 '^ok$' sh -c "test -f '$f' && test \$(wc -c < '$f') -le 8192 && echo ok"
     expect "agents: $a holds no URL" 0 '^ok$' sh -c "test -f '$f' && ! grep -q '://' '$f' && echo ok"
   done
-  expect "agents: the runner can only run commands" 0 '^Bash$' front "$root/.claude/agents/v2-runner.md" tools
-  expect "agents: the contributor runs on a short tier alias at high effort" 0 '^tier high$' sh -c ". '$here/rules.sh'; grep -q -x -E \"\$MODEL_LINE_RE\" '$root/.claude/agents/v2-contributor.md' && ! grep -q -x 'model: inherit' '$root/.claude/agents/v2-contributor.md' && echo \"tier $(front "$root/.claude/agents/v2-contributor.md" effort)\""
-  expect "agents: the merger holds the GitHub merge tool" 0 'mcp__github__merge_pull_request' front "$root/.claude/agents/v2-merger.md" tools
+  expect "agents: the runner can only run commands" 0 '^Bash$' front "$root/.claude/agents/runner.md" tools
+  expect "agents: the contributor runs on a short tier alias at high effort" 0 '^tier high$' sh -c ". '$here/rules.sh'; grep -q -x -E \"\$MODEL_LINE_RE\" '$root/.claude/agents/contributor.md' && ! grep -q -x 'model: inherit' '$root/.claude/agents/contributor.md' && echo \"tier $(front "$root/.claude/agents/contributor.md" effort)\""
+  expect "agents: the merger holds the GitHub merge tool" 0 'mcp__github__merge_pull_request' front "$root/.claude/agents/merger.md" tools
 }
 
 group_wait() {
-  expect "wait: sleeps the seconds asked and says so" 0 '^waited 1s$' v2 wait 1
-  expect "wait: refuses 0 seconds" 1 'refused: wait takes 1 to 540 seconds' v2 wait 0
-  expect "wait: refuses more than 540 seconds" 1 'refused: wait takes 1 to 540 seconds' v2 wait 541
-  expect "wait: refuses a word" 1 'refused: wait takes 1 to 540 seconds' v2 wait soon
+  expect "wait: sleeps the seconds asked and says so" 0 '^waited 1s$' wsh wait 1
+  expect "wait: refuses 0 seconds" 1 'refused: wait takes 1 to 540 seconds' wsh wait 0
+  expect "wait: refuses more than 540 seconds" 1 'refused: wait takes 1 to 540 seconds' wsh wait 541
+  expect "wait: refuses a word" 1 'refused: wait takes 1 to 540 seconds' wsh wait soon
 }
 
 group_docs() {
-  doc="$root/docs/workflow-v2.md"
+  doc="$root/docs/workflow.md"
   for c in sprint-check open tdd outcome pr message preflight wait; do
-    expect "docs: workflow-v2.md describes tools/v2.sh $c" 0 "^ok$" sh -c "test -f '$doc' && grep -q -F 'v2.sh $c' '$doc' && echo ok"
+    expect "docs: workflow.md describes tools/workflow.sh $c" 0 "^ok$" sh -c "test -f '$doc' && grep -q -F 'workflow.sh $c' '$doc' && echo ok"
   done
-  for a in v2-planner v2-contributor v2-runner v2-merger; do
-    expect "docs: workflow-v2.md names the agent $a" 0 "^ok$" sh -c "test -f '$doc' && grep -q -F '$a' '$doc' && echo ok"
+  for a in planner contributor runner merger; do
+    expect "docs: workflow.md names the agent $a" 0 "^ok$" sh -c "test -f '$doc' && grep -q -F '$a' '$doc' && echo ok"
   done
-  expect "docs: workflow-v2.md gives the sprint file format" 0 "^ok$" sh -c "test -f '$doc' && grep -q -F '## Task N: TITLE' '$doc' && echo ok"
-  expect "docs: workflow-v2.md gives the tasks.md line format" 0 "^ok$" sh -c "test -f '$doc' && grep -q -F '[sprint N] (test: COMMAND)' '$doc' && echo ok"
-  expect "docs: the example sprint file in workflow-v2.md passes sprint-check" 0 '^sprint: ok, 1 tasks$' sh -c "test -f '$doc' && awk '/^\`\`\`sprint\$/ { on = 1; next } on && /^\`\`\`\$/ { exit } on' '$doc' > '$work/example.md' && sh '$v2' sprint-check '$work/example.md'"
+  expect "docs: workflow.md gives the sprint file format" 0 "^ok$" sh -c "test -f '$doc' && grep -q -F '## Task N: TITLE' '$doc' && echo ok"
+  expect "docs: workflow.md gives the tasks.md line format" 0 "^ok$" sh -c "test -f '$doc' && grep -q -F '[sprint N] (test: COMMAND)' '$doc' && echo ok"
+  expect "docs: the example sprint file in workflow.md passes sprint-check" 0 '^sprint: ok, 1 tasks$' sh -c "test -f '$doc' && awk '/^\`\`\`sprint\$/ { on = 1; next } on && /^\`\`\`\$/ { exit } on' '$doc' > '$work/example.md' && sh '$wsh' sprint-check '$work/example.md'"
   expect "docs: docs/sprints/ exists for the sprint files" 0 "^ok$" sh -c "test -d '$root/docs/sprints' && echo ok"
 }
 
@@ -305,10 +305,10 @@ EOF2
 
 group_tdd2() {
   tdd2_repo "$work/tdd2"
-  run_tdd2() { (cd "$work/tdd2" && BASE=base V2_STATE="$work/tdd2-state" sh "$v2" tdd c "$@"); }
+  run_tdd2() { (cd "$work/tdd2" && BASE=base WORKFLOW_STATE="$work/tdd2-state" sh "$wsh" tdd c "$@"); }
   expect "tdd2: a test that reads stdin does not swallow the tasks after it" 1 '^refused 1\.2: its test fails at its fix commit' run_tdd2
   expect "tdd2: one task is checked alone with tdd CHANGE ID" 0 '^confirmed 1\.1$' run_tdd2 1.1
-  expect "tdd2: tdd CHANGE ID prints only that task" 0 '^1$' sh -c "cd '$work/tdd2' && BASE=base V2_STATE='$work/tdd2-state' sh '$v2' tdd c 1.1 | grep -c ."
+  expect "tdd2: tdd CHANGE ID prints only that task" 0 '^1$' sh -c "cd '$work/tdd2' && BASE=base WORKFLOW_STATE='$work/tdd2-state' sh '$wsh' tdd c 1.1 | grep -c ."
   expect "tdd2: the archive is matched by its exact date prefix" 1 'confirmed 1\.1' run_tdd2
   expect "tdd2: the fix is the last commit of the scope, a ! subject included" 1 '^confirmed 1\.3$' run_tdd2
   expect "tdd2: a gone search that finds nothing (exit 1) is confirmed" 1 '^confirmed 1\.4 \(gone\)$' run_tdd2
@@ -323,33 +323,33 @@ group_checks2() {
   mkdir -p "$work/c2/openspec/changes/archive/2026-11-29-c" "$work/c2-state"
   (cd "$work/c2" && git_q init -q && echo base > README && commit_all "chore: base")
   body "$work/c2-state/body.md"
-  run_pr2() { (cd "$work/c2" && BASE=HEAD V2_STATE="$work/c2-state" sh "$v2" pr c "$1"); }
+  run_pr2() { (cd "$work/c2" && BASE=HEAD WORKFLOW_STATE="$work/c2-state" sh "$wsh" pr c "$1"); }
   nl='
 '
   expect "checks2: pr refuses a title with a newline" 1 'refused: the title holds a line break' run_pr2 "feat: ok${nl}## Summary"
   expect "checks2: pr accepts a dot inside the title" 0 '^pr: wrote ' run_pr2 "docs: update README.md and the map"
   sprint "$work/dup.md"
   sed 's/^## Task 2: /## Task 1: /' "$work/dup.md" > "$work/dup2.md"
-  expect "checks2: sprint-check refuses a repeated task number" 1 'refused: task 1 appears twice' v2 sprint-check "$work/dup2.md"
+  expect "checks2: sprint-check refuses a repeated task number" 1 'refused: task 1 appears twice' wsh sprint-check "$work/dup2.md"
   mkdir -p "$work/oc2/docs/sprints" "$work/oc2/openspec/changes/c" "$work/oc2-state"
   sprint "$work/oc2/docs/sprints/sprint.20261129T120000Z.md"
   printf '%s\n' '# Tasks' '' '- [x] 1.1 parser [sprint 1] (test: sh a.sh)' > "$work/oc2/openspec/changes/c/tasks.md"
   : > "$work/oc2-state/confirmed"
-  oc2() { (cd "$work/oc2" && V2_STATE="$work/oc2-state" sh "$v2" outcome c docs/sprints/sprint.20261129T120000Z.md); }
+  oc2() { (cd "$work/oc2" && WORKFLOW_STATE="$work/oc2-state" sh "$wsh" outcome c docs/sprints/sprint.20261129T120000Z.md); }
   oc2 > /dev/null; oc2 > /dev/null
   expect "checks2: outcome appends a deferred task once however often it runs" 0 '^1$' sh -c "grep -c '^## Task 2: ' '$work/oc2/docs/sprints/deferred.md'"
 }
 
 group_open2() {
   printf '%s\n' '# Tasks' '' '- [x] 1.1 done (test: a)' '- [x] 1.2 done (test: b)' '- [ ] 1.3 open (test: c)' > "$work/t2.md"
-  expect "open2: prints the open count, then the done count" 0 '^1 2$' v2 open "$work/t2.md"
+  expect "open2: prints the open count, then the done count" 0 '^1 2$' wsh open "$work/t2.md"
 }
 
 group_stages() {
   st() {
     rm -rf "$work/st" && mkdir -p "$work/st" && cd "$work/st" && git_q init -q && echo base > README && commit_all "chore: base" && git_q tag base
     mkdir -p "$(dirname "$1")" && echo x > "$1" && commit_all "chore: touch $1"
-    BASE=base sh "$v2" stages
+    BASE=base sh "$wsh" stages
     status=$?
     cd "$root"
     return $status
@@ -361,10 +361,10 @@ group_stages() {
   expect "stages: a Makefile change builds too" 0 '^build docs-lint' st Makefile
 }
 
-# flow2 SCENARIO ARGS: deliver-v2.js with agent() stubbed; prints the
+# flow2 SCENARIO ARGS: deliver.js with agent() stubbed; prints the
 # labels of its starts, the commands it gave the runner, its prompts to
 # the merger, and its result. The stubbed runner answers like the shell:
-# its output ends with the "v2-exit=N" line the command appends. happy:
+# its output ends with the "run-exit=N" line the command appends. happy:
 # every step passes; findings: one code finding in round 1; liar: the
 # runner claims exit 0 on a docs-lint whose shell line says 1; conflict:
 # the first merge reports a conflict; stuck: a start closes no task;
@@ -387,7 +387,7 @@ async function agent(prompt, opts) {
   const label = opts.label || opts.agentType
   labels.push(label)
   if (scenario === 'latefail' && label === 'contributor: review 2') lateSeen = true
-  if (opts.agentType === 'v2-runner') {
+  if (opts.agentType === 'runner') {
     const m = prompt.match(/once:\n\n([\s\S]*?)\n\nReturn/)
     const cmd = m ? m[1] : ''
     commands.push(cmd)
@@ -395,12 +395,12 @@ async function agent(prompt, opts) {
     if (label === 'runner: open') out = opens.length > 1 ? opens.shift() : opens[0]
     if (label === 'runner: stages') out = 'docs-lint gates'
     if (label === 'runner: ids') out = '1.1'
-    if (scenario === 'sidemerge' && label === 'runner: merges') return { exit: 0, output: 'v2-exit=1' }
-    if (scenario === 'mgfail' && label === 'runner: merge gates' && !mgFailed) { mgFailed = true; return { exit: 0, output: 'FAIL origin: x\nv2-exit=1' } }
+    if (scenario === 'sidemerge' && label === 'runner: merges') return { exit: 0, output: 'run-exit=1' }
+    if (scenario === 'mgfail' && label === 'runner: merge gates' && !mgFailed) { mgFailed = true; return { exit: 0, output: 'FAIL origin: x\nrun-exit=1' } }
     if (label === 'runner: head') out = scenario === 'badhead' ? 'x; touch y' : 'a'.repeat(39) + (heads++)
-    if (scenario === 'latefail' && label === 'runner: docs-lint' && lateSeen) return { exit: 0, output: 'FAIL budgets\nv2-exit=1' }
-    if (scenario === 'liar' && label === 'runner: docs-lint' && !fixedLiar) { fixedLiar = true; return { exit: 0, output: 'FAIL budgets\nv2-exit=1' } }
-    return { exit: code, output: /v2-exit=/.test(cmd) ? `${out}\nv2-exit=${code}` : out }
+    if (scenario === 'latefail' && label === 'runner: docs-lint' && lateSeen) return { exit: 0, output: 'FAIL budgets\nrun-exit=1' }
+    if (scenario === 'liar' && label === 'runner: docs-lint' && !fixedLiar) { fixedLiar = true; return { exit: 0, output: 'FAIL budgets\nrun-exit=1' } }
+    return { exit: code, output: /run-exit=/.test(cmd) ? `${out}\nrun-exit=${code}` : out }
   }
   if (/^contributor: review /.test(label)) {
     reviewers.push(prompt)
@@ -409,7 +409,7 @@ async function agent(prompt, opts) {
     if ((scenario === 'findings' && label === 'contributor: review 1') || ((scenario === 'late' || scenario === 'latefail') && label === 'contributor: review 2')) return { status: 'done', rounds: 2, security: [], code: [] }
     return { status: 'done', rounds: 1, security: [], code: [] }
   }
-  if (opts.agentType === 'v2-merger') {
+  if (opts.agentType === 'merger') {
     merger.push(prompt)
     if ((scenario === 'conflict' || scenario === 'sidemerge' || scenario === 'mgfail') && merges++ === 0) return { status: 'conflict' }
     return { status: 'merged', sha: 'abc' }
@@ -428,39 +428,39 @@ group_wiring2() {
   a='{"change":"c","branch":"chore/c","sprint":"docs/sprints/sprint.20261129T120000Z.md"}'
   expect "wiring2: verify runs each stage the diff needs, then each task's proof, one runner call each" 0 '"runner: stages","runner: docs-lint","runner: gates","runner: ids","runner: tdd 1\.1"' flow2 happy "$a"
   expect "wiring2: commits after the reviews are reviewed again before the push" 0 '"contributor: review 2","runner: open","contributor: body","runner: push","merger 1"' flow2 happy "$a"
-  expect "wiring2: the worktree is hidden and holds links to the toolchain" 0 'tmp/\.v2-c.*ln -s' flow2 happy "$a"
-  expect "wiring2: every runner command ends by printing its exit code" 0 'v2-exit=\$\?' flow2 happy "$a"
+  expect "wiring2: the worktree is hidden and holds links to the toolchain" 0 'tmp/\.deliver-c.*ln -s' flow2 happy "$a"
+  expect "wiring2: every runner command ends by printing its exit code" 0 'run-exit=\$\?' flow2 happy "$a"
   expect "wiring2: the push runs the gates and pushes HEAD to the branch" 0 'gates\.sh static.*git push -q -u origin HEAD:refs/heads/chore/c' flow2 happy "$a"
-  expect "wiring2: the merger is told the worktree" 0 'Worktree: tmp/\.v2-c' flow2 happy "$a"
+  expect "wiring2: the merger is told the worktree" 0 'Worktree: tmp/\.deliver-c' flow2 happy "$a"
   expect "wiring2: a runner exit 0 whose shell line says 1 is a failure" 0 '"contributor: verify fix 1"' flow2 liar "$a"
   expect "wiring2: a merge of main is committed with the trailer" 0 'chore: merge main into the branch.*Co-Authored-By' flow2 conflict "$a"
   expect "wiring2: an invalid change name stops the run before any agent" 0 '"labels":\[\].*"stopped":"invalid args' flow2 happy '{"change":"x/../..","branch":"chore/c","sprint":"docs/sprints/sprint.20261129T120000Z.md"}'
   expect "wiring2: an invalid branch stops the run before any agent" 0 '"labels":\[\].*"stopped":"invalid args' flow2 happy '{"change":"c","branch":"chore/c; touch x","sprint":"docs/sprints/sprint.20261129T120000Z.md"}'
 }
 
-# guard PROFILE COMMAND: tools/v2_guard.sh on a Bash call of COMMAND.
+# guard PROFILE COMMAND: tools/workflow_guard.sh on a Bash call of COMMAND.
 guard() {
-  [ -f "$here/v2_guard.sh" ] || { echo "no tools/v2_guard.sh"; return 9; }
-  printf '{"session_id":"s","tool_name":"Bash","tool_input":{"command":"%s","description":"d"}}' "$2" | sh "$here/v2_guard.sh" "$1"
+  [ -f "$here/workflow_guard.sh" ] || { echo "no tools/workflow_guard.sh"; return 9; }
+  printf '{"session_id":"s","tool_name":"Bash","tool_input":{"command":"%s","description":"d"}}' "$2" | sh "$here/workflow_guard.sh" "$1"
 }
 # hookline AGENT: the agent's hook command, unquoted.
 hookline() { sed -n "s/^ *command: '\\(.*\\)'\$/\\1/p" "$root/.claude/agents/$1.md" | sed -n 1p; }
 
 group_guard() {
-  expect "guard: the runner runs the workflow's command" 0 '^$' guard runner '{ cd tmp/.v2-c && make check-stage S=gates; }; echo \"v2-exit=$?\"'
-  expect "guard: the runner pushes HEAD to a branch" 0 '^$' guard runner '{ cd tmp/.v2-c && git push -q -u origin HEAD:refs/heads/chore/c; }; echo \"v2-exit=$?\"'
-  expect "guard: the runner cannot push main" 2 'git push' guard runner '{ git push -q origin HEAD:refs/heads/main; }; echo \"v2-exit=$?\"'
+  expect "guard: the runner runs the workflow's command" 0 '^$' guard runner '{ cd tmp/.deliver-c && make check-stage S=gates; }; echo \"run-exit=$?\"'
+  expect "guard: the runner pushes HEAD to a branch" 0 '^$' guard runner '{ cd tmp/.deliver-c && git push -q -u origin HEAD:refs/heads/chore/c; }; echo \"run-exit=$?\"'
+  expect "guard: the runner cannot push main" 2 'git push' guard runner '{ git push -q origin HEAD:refs/heads/main; }; echo \"run-exit=$?\"'
   expect "guard: the runner cannot fetch an address" 2 'curl' guard runner 'curl -s x'
-  expect "guard: the merger waits" 0 '^$' guard merger 'sh .git/v2/c/tools/v2.sh wait 60'
-  expect "guard: the merger reads the squash message" 0 '^$' guard merger 'cd tmp/.v2-c && sh ../../.git/v2/c/tools/v2.sh message c'
+  expect "guard: the merger waits" 0 '^$' guard merger 'sh .git/workflow/c/tools/workflow.sh wait 60'
+  expect "guard: the merger reads the squash message" 0 '^$' guard merger 'cd tmp/.deliver-c && sh ../../.git/workflow/c/tools/workflow.sh message c'
   expect "guard: the merger reads origin's address" 0 '^$' guard merger 'git remote get-url origin'
   expect "guard: the merger cannot commit" 2 'git commit' guard merger 'git commit -q -m x'
   expect "guard: a command of several lines is refused" 2 'one line' guard runner 'git status\nrm -rf x'
   expect "guard: an unknown profile is refused" 2 'profile' guard nobody 'ls'
-  for p in v2-runner:runner v2-merger:merger; do
+  for p in runner:runner merger:merger; do
     a=${p%%:*}
-    expect "guard: $a's hook runs main's v2 guard with the ${p#*:} profile" 0 "v2_guard ${p#*:} [|][|] exit 2\$" hookline "$a"
-    expect "guard: $a's hook fetches main as the contributor's hook does" 0 '^same$' sh -c "a=\$(printf '%s' \"\$1\" | sed 's/show FETCH_HEAD:tools.*//'); b=\$(printf '%s' \"\$2\" | sed 's/show FETCH_HEAD:tools.*//'); test -n \"\$a\" && test \"\$a\" = \"\$b\" && echo same" _ "$(hookline "$a")" "$(hookline v2-contributor)"
+    expect "guard: $a's hook runs main's workflow guard with the ${p#*:} profile" 0 "workflow_guard ${p#*:} [|][|] exit 2\$" hookline "$a"
+    expect "guard: $a's hook fetches main as the contributor's hook does" 0 '^same$' sh -c "a=\$(printf '%s' \"\$1\" | sed 's/show FETCH_HEAD:tools.*//'); b=\$(printf '%s' \"\$2\" | sed 's/show FETCH_HEAD:tools.*//'); test -n \"\$a\" && test \"\$a\" = \"\$b\" && echo same" _ "$(hookline "$a")" "$(hookline contributor)"
   done
 }
 
@@ -476,32 +476,32 @@ designmd() {
 has() { test -f "$1" && grep -q -F -e "$2" "$1" && echo ok; }
 
 group_docs2() {
-  doc="$root/docs/workflow-v2.md"
+  doc="$root/docs/workflow.md"
   design=$(designmd "$root")
   expect "docs2: the design gives the workflow's args" 0 '^ok$' has "$design" '{ change, branch, sprint }'
   expect "docs2: the design claims no rerun the workflow does not make" 1 '^$' grep -F 'one rerun of that check' "$design"
-  expect "docs2: the contributor may stop on a finding that weakens a gate" 0 '^ok$' has "$root/.claude/agents/v2-contributor.md" 'weakens a gate'
-  for t in 'tmp/.v2-' 'v2.sh stages' 'v2-exit=' 'v2_guard.sh' 'make check-stage S='; do
-    expect "docs2: workflow-v2.md describes $t" 0 '^ok$' has "$doc" "$t"
+  expect "docs2: the contributor may stop on a finding that weakens a gate" 0 '^ok$' has "$root/.claude/agents/contributor.md" 'weakens a gate'
+  for t in 'tmp/.deliver-' 'workflow.sh stages' 'run-exit=' 'workflow_guard.sh' 'make check-stage S='; do
+    expect "docs2: workflow.md describes $t" 0 '^ok$' has "$doc" "$t"
   done
 }
 
-# merge_project DIR: a project whose worktree tmp/.v2-c holds an
+# merge_project DIR: a project whose worktree tmp/.deliver-c holds an
 # archived pr.md at its head; prints nothing.
 merge_project() {
   git_q init -q "$1" && git_q -C "$1" commit -q --allow-empty -m init &&
-    git_q -C "$1" worktree add -q -b chore/c "$1/tmp/.v2-c" &&
-    mkdir -p "$1/tmp/.v2-c/openspec/changes/archive/2026-11-29-c" &&
-    printf 'feat: x\n\n## Summary\n\nDoes x.\n' > "$1/tmp/.v2-c/openspec/changes/archive/2026-11-29-c/pr.md" &&
-    git_q -C "$1/tmp/.v2-c" add -A && git_q -C "$1/tmp/.v2-c" commit -q -m pr &&
+    git_q -C "$1" worktree add -q -b chore/c "$1/tmp/.deliver-c" &&
+    mkdir -p "$1/tmp/.deliver-c/openspec/changes/archive/2026-11-29-c" &&
+    printf 'feat: x\n\n## Summary\n\nDoes x.\n' > "$1/tmp/.deliver-c/openspec/changes/archive/2026-11-29-c/pr.md" &&
+    git_q -C "$1/tmp/.deliver-c" add -A && git_q -C "$1/tmp/.deliver-c" commit -q -m pr &&
     git_q -C "$1" remote add origin "https:/""/host.invalid/o/r.git"
 }
-# mergecall DIR METHOD SHA MESSAGE: v2_guard.sh's merger profile on a
+# mergecall DIR METHOD SHA MESSAGE: workflow_guard.sh's merger profile on a
 # merge tool call, MESSAGE already JSON-escaped.
 mergecall() {
-  [ -f "$here/v2_guard.sh" ] || { echo "no tools/v2_guard.sh"; return 9; }
+  [ -f "$here/workflow_guard.sh" ] || { echo "no tools/workflow_guard.sh"; return 9; }
   printf '{"tool_name":"mcp__github__merge_pull_request","tool_input":{"owner":"o","repo":"r","pullNumber":1,"merge_method":"%s","expectedHeadSha":"%s","commit_title":"feat: x (#1)","commit_message":"%s"}}' "$2" "$3" "$4" |
-    env CLAUDE_PROJECT_DIR="$1" sh "$here/v2_guard.sh" merger
+    env CLAUDE_PROJECT_DIR="$1" sh "$here/workflow_guard.sh" merger
 }
 # matcher AGENT N: the agent's Nth hook matcher.
 matcher() { sed -n 's/^ *- matcher: "\(.*\)"$/\1/p' "$root/.claude/agents/$1.md" | sed -n "$2p"; }
@@ -509,26 +509,26 @@ matcher() { sed -n 's/^ *- matcher: "\(.*\)"$/\1/p' "$root/.claude/agents/$1.md"
 group_guard2() {
   expect "guard2: the runner refuses a push behind a git option" 2 'git push' guard runner 'git -c a=b push origin HEAD:refs/heads/main'
   expect "guard2: the runner refuses a push behind a long git option" 2 'git push' guard runner 'git --git-dir=.git push origin x'
-  expect "guard2: the runner refuses the workflow's push with a second refspec" 2 'git push' guard runner '{ cd tmp/.v2-c && git push -q -u origin HEAD:refs/heads/chore/c HEAD:refs/heads/main; }; echo \"v2-exit=$?\"'
-  expect "guard2: v2_guard.sh has no reviewer profile, v1's read guard has" 2 'no such profile' guard reviewer 'ls'
-  expect "guard2: v2_guard.sh has no contributor profile, v1's guard has" 2 'no such profile' guard contributor 'ls'
-  for a in v2-contributor v2-planner; do
-    expect "guard2: $a's hook runs main's tools/agent_guard.sh contributor profile on every edit and MCP tool" 0 '^same$' sh -c 'case "$1" in *"agent_guard contributor || exit 2") ;; *) exit 1 ;; esac; test "$1" = "$2" && test "$3" = "$4" && echo same' _ "$(hookline "$a")" "$(hookline v2-contributor)" "$(matcher "$a" 1)" 'Bash|Edit|Write|NotebookEdit|mcp__.*'
+  expect "guard2: the runner refuses the workflow's push with a second refspec" 2 'git push' guard runner '{ cd tmp/.deliver-c && git push -q -u origin HEAD:refs/heads/chore/c HEAD:refs/heads/main; }; echo \"run-exit=$?\"'
+  expect "guard2: workflow_guard.sh has no reviewer profile, v1's read guard has" 2 'no such profile' guard reviewer 'ls'
+  expect "guard2: workflow_guard.sh has no contributor profile, v1's guard has" 2 'no such profile' guard contributor 'ls'
+  for a in contributor planner; do
+    expect "guard2: $a's hook runs main's tools/agent_guard.sh contributor profile on every edit and MCP tool" 0 '^same$' sh -c 'case "$1" in *"agent_guard contributor || exit 2") ;; *) exit 1 ;; esac; test "$1" = "$2" && test "$3" = "$4" && echo same' _ "$(hookline "$a")" "$(hookline contributor)" "$(matcher "$a" 1)" 'Bash|Edit|Write|NotebookEdit|mcp__.*'
   done
-  expect "guard2: the merger's merge call goes through v2_guard.sh" 0 '^mcp__github__merge_pull_request$' matcher v2-merger 2
+  expect "guard2: the merger's merge call goes through workflow_guard.sh" 0 '^mcp__github__merge_pull_request$' matcher merger 2
   p="$work/merge-project"
   merge_project "$p"
-  sha=$(git -C "$p/tmp/.v2-c" rev-parse HEAD 2>/dev/null)
+  sha=$(git -C "$p/tmp/.deliver-c" rev-parse HEAD 2>/dev/null)
   msg='## Summary\n\nDoes x.\n\nCo-Authored-By: Claude <noreply@anthropic.com>'
   expect "guard2: the merger squash-merges its head with the archived pr.md's message" 0 '^$' mergecall "$p" squash "$sha" "$msg"
   expect "guard2: the merger cannot merge but by squash" 2 'squash' mergecall "$p" merge "$sha" "$msg"
   expect "guard2: the merger cannot merge without the head it checked" 2 'expectedHeadSha' mergecall "$p" squash "" "$msg"
-  expect "guard2: the merger cannot merge a head no v2 worktree holds" 2 'worktree' mergecall "$p" squash 0123456789012345678901234567890123456789 "$msg"
+  expect "guard2: the merger cannot merge a head no workflow worktree holds" 2 'worktree' mergecall "$p" squash 0123456789012345678901234567890123456789 "$msg"
   expect "guard2: the merger cannot edit the message" 2 'message' mergecall "$p" squash "$sha" "## Summary\n\nDoes x and more.\n\nCo-Authored-By: Claude <noreply@anthropic.com>"
   expect "guard2: the merger reads the log" 0 '^$' guard merger 'git log --oneline -1'
   expect "guard2: the merger cannot write a diff to a file" 2 'not a command' guard merger 'git show --output=x HEAD'
   expect "guard2: the merger cannot chain a command after a read" 2 'not a command' guard merger 'git log -1 && touch x'
-  expect "guard2: the merger waits with a timeout past the longest wait" 0 '^ok$' has "$root/.claude/agents/v2-merger.md" 'Bash timeout of 600000 milliseconds'
+  expect "guard2: the merger waits with a timeout past the longest wait" 0 '^ok$' has "$root/.claude/agents/merger.md" 'Bash timeout of 600000 milliseconds'
 }
 
 # tdd3_repo DIR: task 1.1's test needs the toolchain the worktree links
@@ -547,41 +547,41 @@ tdd3_repo() {
 
 group_checks3() {
   tdd3_repo "$work/tdd3"
-  run_tdd3() { (cd "$work/tdd3" && BASE=base V2_STATE="$work/tdd3-state" sh "$v2" tdd c "$@"); }
+  run_tdd3() { (cd "$work/tdd3" && BASE=base WORKFLOW_STATE="$work/tdd3-state" sh "$wsh" tdd c "$@"); }
   expect "checks3: a test runs with the worktree's toolchain" 0 '^confirmed 1\.1$' run_tdd3 1.1
   expect "checks3: tdd refuses an id with no task line" 1 '^refused 7\.7: no task line with a proof$' run_tdd3 7.7
   expect "checks3: tdd refuses an id whose line it cannot read" 1 '^refused 2\.1: no task line with a proof$' run_tdd3 2.1
-  expect "checks3: open counts a change's tasks by its name, archived" 0 '^0 2$' sh -c "cd '$work/tdd3' && sh '$v2' open c"
+  expect "checks3: open counts a change's tasks by its name, archived" 0 '^0 2$' sh -c "cd '$work/tdd3' && sh '$wsh' open c"
   st3() {
     rm -rf "$work/st3" && mkdir -p "$work/st3" && cd "$work/st3" && git_q init -q && echo base > README && commit_all "chore: base" && git_q tag base
     mkdir -p carat && echo x > carat/x.rb && commit_all "chore: touch"
-    BASE=base sh "$v2" stages; status=$?; cd "$root"; return $status
+    BASE=base sh "$wsh" stages; status=$?; cd "$root"; return $status
   }
   expect "checks3: a carat change runs every fast stage, the tools tests included" 0 '^build docs-lint dev-build test-build test-run diagnose bench-budget metrics tools-test gates$' st3
   mkdir -p "$work/c3/openspec/changes/archive/2026-11-29-c" "$work/c3-state"
   (cd "$work/c3" && git_q init -q && echo base > README && commit_all "chore: base")
   body "$work/c3-state/body.md"
   printf '%s\n' 'feat(lsp): handle ssh paths' > "$work/c3-state/title"
-  expect "checks3: pr reads the title from the state's title file" 0 '^feat\(lsp\): handle ssh paths$' sh -c "cd '$work/c3' && BASE=HEAD V2_STATE='$work/c3-state' sh '$v2' pr c > /dev/null && head -n 1 openspec/changes/archive/2026-11-29-c/pr.md"
+  expect "checks3: pr reads the title from the state's title file" 0 '^feat\(lsp\): handle ssh paths$' sh -c "cd '$work/c3' && BASE=HEAD WORKFLOW_STATE='$work/c3-state' sh '$wsh' pr c > /dev/null && head -n 1 openspec/changes/archive/2026-11-29-c/pr.md"
 }
 
 group_wiring3() {
   a='{"change":"c","branch":"chore/c","sprint":"docs/sprints/sprint.20261129T120000Z.md"}'
-  expect "wiring3: Prepare copies main's tools out of the branch's reach" 0 'git archive FETCH_HEAD tools [|] tar -x -C \.git/v2/c' flow2 happy "$a"
-  expect "wiring3: the steps run that copy" 0 'sh \.\./\.\./\.git/v2/c/tools/v2\.sh tdd c 1\.1' flow2 happy "$a"
-  expect "wiring3: the tasks are counted by the change's name" 0 'v2\.sh open c; [}]' flow2 happy "$a"
+  expect "wiring3: Prepare copies main's tools out of the branch's reach" 0 'git archive FETCH_HEAD tools [|] tar -x -C \.git/workflow/c' flow2 happy "$a"
+  expect "wiring3: the steps run that copy" 0 'sh \.\./\.\./\.git/workflow/c/tools/workflow\.sh tdd c 1\.1' flow2 happy "$a"
+  expect "wiring3: the tasks are counted by the change's name" 0 'workflow\.sh open c; [}]' flow2 happy "$a"
   expect "wiring3: a late review's fixes are verified again before the push" 0 '"contributor: review 2".*"runner: stages".*"contributor: body"' flow2 late "$a"
-  expect "wiring3: pr needs a clean tree, reads the title file, and only pr.md is staged" 0 'git status --porcelain.*v2\.sh pr c && git add openspec/changes/archive/[?]{4}-[?]{2}-[?]{2}-c/pr\.md && [{] git diff --cached' flow2 happy "$a"
-  expect "wiring3: a later push gates pr.md again" 0 'v2\.sh pr c && git diff --exit-code -- openspec/changes/archive/[?]{4}-[?]{2}-[?]{2}-c/pr\.md' flow2 conflict "$a"
-  expect "wiring3: the merger prints the message with main's copy" 0 'cd tmp/\.v2-c && sh \.\./\.\./\.git/v2/c/tools/v2\.sh message c' flow2 happy "$a"
+  expect "wiring3: pr needs a clean tree, reads the title file, and only pr.md is staged" 0 'git status --porcelain.*workflow\.sh pr c && git add openspec/changes/archive/[?]{4}-[?]{2}-[?]{2}-c/pr\.md && [{] git diff --cached' flow2 happy "$a"
+  expect "wiring3: a later push gates pr.md again" 0 'workflow\.sh pr c && git diff --exit-code -- openspec/changes/archive/[?]{4}-[?]{2}-[?]{2}-c/pr\.md' flow2 conflict "$a"
+  expect "wiring3: the merger prints the message with main's copy" 0 'cd tmp/\.deliver-c && sh \.\./\.\./\.git/workflow/c/tools/workflow\.sh message c' flow2 happy "$a"
 }
 
 # mergetitle DIR TITLE: the merger's merge call of the head of
-# tmp/.v2-c with the right message and commit title TITLE.
+# tmp/.deliver-c with the right message and commit title TITLE.
 mergetitle() {
-  sha=$(git -C "$1/tmp/.v2-c" rev-parse HEAD)
+  sha=$(git -C "$1/tmp/.deliver-c" rev-parse HEAD)
   printf '{"tool_name":"mcp__github__merge_pull_request","tool_input":{"owner":"o","repo":"r","pullNumber":7,"merge_method":"squash","expectedHeadSha":"%s","commit_title":"%s","commit_message":"## Summary\\n\\nDoes x.\\n\\nCo-Authored-By: Claude <noreply@anthropic.com>"}}' "$sha" "$2" |
-    env CLAUDE_PROJECT_DIR="$1" sh "$here/v2_guard.sh" merger
+    env CLAUDE_PROJECT_DIR="$1" sh "$here/workflow_guard.sh" merger
 }
 
 group_round3() {
@@ -592,17 +592,17 @@ group_round3() {
   merge_project "$p"
   expect "round3: the merger merges with pr.md's title and the number" 0 '^$' mergetitle "$p" 'feat: x (#7)'
   expect "round3: the merger cannot merge with another title" 2 'title' mergetitle "$p" 'feat: see elsewhere (#7)'
-  expect "round3: the runner refuses an option before the workflow's push" 2 'git' guard runner '{ cd tmp/.v2-c && git -c remote.origin.url=x push -q -u origin HEAD:refs/heads/chore/c; }; echo \"v2-exit=$?\"'
+  expect "round3: the runner refuses an option before the workflow's push" 2 'git' guard runner '{ cd tmp/.deliver-c && git -c remote.origin.url=x push -q -u origin HEAD:refs/heads/chore/c; }; echo \"run-exit=$?\"'
 }
 
 group_docs3() {
   ag="$root/.claude/agents"
-  expect "docs3: the planner is not told to run tools/v2.sh, which its guard refuses" 1 '^$' grep -F 'Run `sh tools/v2.sh' "$ag/v2-planner.md"
-  expect "docs3: the contributor's tests are make targets, which its guard runs" 1 '^$' grep -F 'a command of a tools test' "$ag/v2-contributor.md"
-  expect "docs3: the contributor leaves the title in the title file" 0 '^ok$' has "$ag/v2-contributor.md" 'build/v2/CHANGE/title'
-  expect "docs3: a late finding goes to the change's tasks.md, archived or not" 0 '^ok$' has "$ag/v2-contributor.md" 'archived or not'
-  expect "docs3: no v2 agent names a checkout path" 1 '^$' grep -l -F '/home/user' "$ag/v2-planner.md" "$ag/v2-contributor.md" "$ag/v2-runner.md" "$ag/v2-merger.md"
-  expect "docs3: the docs give pr without a title argument and open by change" 1 '^$' grep -n -F -e 'pr CHANGE TITLE' -e 'open TASKS' "$root/docs/workflow-v2.md" "$(designmd "$root")"
+  expect "docs3: the planner is not told to run tools/workflow.sh, which its guard refuses" 1 '^$' grep -F 'Run `sh tools/workflow.sh' "$ag/planner.md"
+  expect "docs3: the contributor's tests are make targets, which its guard runs" 1 '^$' grep -F 'a command of a tools test' "$ag/contributor.md"
+  expect "docs3: the contributor leaves the title in the title file" 0 '^ok$' has "$ag/contributor.md" 'build/workflow/CHANGE/title'
+  expect "docs3: a late finding goes to the change's tasks.md, archived or not" 0 '^ok$' has "$ag/contributor.md" 'archived or not'
+  expect "docs3: no workflow agent names a checkout path" 1 '^$' grep -l -F '/home/user' "$ag/planner.md" "$ag/contributor.md" "$ag/runner.md" "$ag/merger.md"
+  expect "docs3: the docs give pr without a title argument and open by change" 1 '^$' grep -n -F -e 'pr CHANGE TITLE' -e 'open TASKS' "$root/docs/workflow.md" "$(designmd "$root")"
 }
 
 group_round4() {
@@ -610,16 +610,16 @@ group_round4() {
   p="$work/merge4"
   merge_project "$p"
   # an older change's pr.md committed at the head, as main's archive holds
-  # many: only the worktree list keeps a planted tmp/.v2-aaa from naming it
-  mkdir -p "$p/tmp/.v2-c/openspec/changes/archive/2026-01-01-aaa"
-  printf 'feat: x\n\n## Summary\n\nPlanted.\n' > "$p/tmp/.v2-c/openspec/changes/archive/2026-01-01-aaa/pr.md"
-  git_q -C "$p/tmp/.v2-c" add -A && git_q -C "$p/tmp/.v2-c" commit -q -m "an older change"
-  sha=$(git -C "$p/tmp/.v2-c" rev-parse HEAD)
-  mkdir -p "$p/tmp/.v2-aaa"
-  cp "$p/tmp/.v2-c/.git" "$p/tmp/.v2-aaa/.git"
-  expect "round4: the merger cannot merge with a planted worktree's pr.md" 2 'v2_guard' mergecall "$p" squash "$sha" '## Summary\n\nPlanted.\n\nCo-Authored-By: Claude <noreply@anthropic.com>'
-  rm -rf "$p/tmp/.v2-aaa"
-  printf 'feat: x\n\n## Summary\n\nDoes y.\n' > "$p/tmp/.v2-c/openspec/changes/archive/2026-11-29-c/pr.md"
+  # many: only the worktree list keeps a planted tmp/.deliver-aaa from naming it
+  mkdir -p "$p/tmp/.deliver-c/openspec/changes/archive/2026-01-01-aaa"
+  printf 'feat: x\n\n## Summary\n\nPlanted.\n' > "$p/tmp/.deliver-c/openspec/changes/archive/2026-01-01-aaa/pr.md"
+  git_q -C "$p/tmp/.deliver-c" add -A && git_q -C "$p/tmp/.deliver-c" commit -q -m "an older change"
+  sha=$(git -C "$p/tmp/.deliver-c" rev-parse HEAD)
+  mkdir -p "$p/tmp/.deliver-aaa"
+  cp "$p/tmp/.deliver-c/.git" "$p/tmp/.deliver-aaa/.git"
+  expect "round4: the merger cannot merge with a planted worktree's pr.md" 2 'workflow_guard' mergecall "$p" squash "$sha" '## Summary\n\nPlanted.\n\nCo-Authored-By: Claude <noreply@anthropic.com>'
+  rm -rf "$p/tmp/.deliver-aaa"
+  printf 'feat: x\n\n## Summary\n\nDoes y.\n' > "$p/tmp/.deliver-c/openspec/changes/archive/2026-11-29-c/pr.md"
   expect "round4: the merger cannot merge with an uncommitted edit of pr.md" 2 'message' mergecall "$p" squash "$sha" '## Summary\n\nDoes y.\n\nCo-Authored-By: Claude <noreply@anthropic.com>'
   expect "round4: a head that is no commit id stops the run" 0 '"stopped":"[^"]*head' flow2 badhead "$a"
   expect "round4: after a merge of main the reviewers see the branch's own commits" 0 'git log --first-parent --no-merges a{39}[0-9]+[.][.]HEAD' flow2 conflict "$a"
@@ -635,19 +635,19 @@ group_final() {
   a='{"change":"c","branch":"chore/c","sprint":"docs/sprints/sprint.20261129T120000Z.md"}'
   expect "final: the re-review checks each merge brought in only main's commits" 0 'git rev-list --merges a{39}[0-9]+[.][.]HEAD.*git merge-base --is-ancestor' flow2 conflict "$a"
   expect "final: a merge of anything but main is reviewed whole" 0 '^whole$' narrowed sidemerge "$a"
-  expect "final: verify empties the confirmed ids before proving the tasks" 0 ': > build/v2/c/confirmed && awk' flow2 happy "$a"
+  expect "final: verify empties the confirmed ids before proving the tasks" 0 ': > build/workflow/c/confirmed && awk' flow2 happy "$a"
   expect "final: sprint and plan together stop the run before any agent" 0 '"labels":\[\].*"stopped":"invalid args' flow2 happy '{"change":"c","branch":"chore/c","sprint":"docs/sprints/sprint.20261129T120000Z.md","plan":"p"}'
   expect "final: a branch the push would refuse stops the run before any agent" 0 '"labels":\[\].*"stopped":"invalid args' flow2 happy '{"change":"c","branch":"chore/a-","sprint":"docs/sprints/sprint.20261129T120000Z.md"}'
-  expect "final: the contributor is not told never to commit after the reviews" 1 '^$' grep -F 'never commit after the reviews' "$root/.claude/agents/v2-contributor.md"
-  expect "final: the contributor leaves only the body and the title uncommitted" 0 '^ok$' has "$root/.claude/agents/v2-contributor.md" 'Do not commit the body or the title'
+  expect "final: the contributor is not told never to commit after the reviews" 1 '^$' grep -F 'never commit after the reviews' "$root/.claude/agents/contributor.md"
+  expect "final: the contributor leaves only the body and the title uncommitted" 0 '^ok$' has "$root/.claude/agents/contributor.md" 'Do not commit the body or the title'
 }
 
-# mergeowner DIR OWNER: the merger's merge call of tmp/.v2-c's head
+# mergeowner DIR OWNER: the merger's merge call of tmp/.deliver-c's head
 # with everything right but the owner, OWNER.
 mergeowner() {
-  sha=$(git -C "$1/tmp/.v2-c" rev-parse HEAD)
+  sha=$(git -C "$1/tmp/.deliver-c" rev-parse HEAD)
   printf '{"tool_name":"mcp__github__merge_pull_request","tool_input":{"owner":"%s","repo":"r","pullNumber":1,"merge_method":"squash","expectedHeadSha":"%s","commit_title":"feat: x (#1)","commit_message":"## Summary\\n\\nDoes x.\\n\\nCo-Authored-By: Claude <noreply@anthropic.com>"}}' "$2" "$sha" |
-    env CLAUDE_PROJECT_DIR="$1" sh "$here/v2_guard.sh" merger
+    env CLAUDE_PROJECT_DIR="$1" sh "$here/workflow_guard.sh" merger
 }
 
 group_round7() {
@@ -658,11 +658,11 @@ group_round7() {
   body "$work/nl-state/body.md"
   printf '%s' "$(cat "$work/nl-state/body.md")" > "$work/nl-state/body2.md" && mv "$work/nl-state/body2.md" "$work/nl-state/body.md"
   printf '%s\n' 'feat: add the thing' > "$work/nl-state/title"
-  expect "round7: a body without a final newline keeps the blank line before the trailer" 0 '^None\|\|Co-Authored-By: Claude <noreply@anthropic\.com>$' sh -c "cd '$work/nl' && BASE=HEAD V2_STATE='$work/nl-state' sh '$v2' pr c > /dev/null && sh '$v2' message c | tail -n 3 | tr '\n' '|' | sed 's/|\$//'"
+  expect "round7: a body without a final newline keeps the blank line before the trailer" 0 '^None\|\|Co-Authored-By: Claude <noreply@anthropic\.com>$' sh -c "cd '$work/nl' && BASE=HEAD WORKFLOW_STATE='$work/nl-state' sh '$wsh' pr c > /dev/null && sh '$wsh' message c | tail -n 3 | tr '\n' '|' | sed 's/|\$//'"
   st7() {
     rm -rf "$work/st7" && mkdir -p "$work/st7" && cd "$work/st7" && git_q init -q && echo base > README && commit_all "chore: base" && git_q tag base
     mkdir -p "$(dirname "$1")" && echo x > "$1" && commit_all "chore: touch"
-    BASE=base sh "$v2" stages; status=$?; cd "$root"; return $status
+    BASE=base sh "$wsh" stages; status=$?; cd "$root"; return $status
   }
   expect "round7: a code map change builds, since the lint test reads it" 0 '^build docs-lint' st7 docs/codebase-map.md
   expect "round7: a compatibility table change builds, since a test compares it" 0 '^build docs-lint' st7 docs/compatibility.md
@@ -684,7 +684,7 @@ group_review2() {
   expect "review2: there is no custom reviewer agent" 0 '^gone$' sh -c "test ! -e '$root/.claude/agents/v2-reviewer.md' && echo gone"
   expect "review2: each round is one contributor start, after the head is read" 0 '"runner: head","contributor: review 1","runner: open","contributor: archive"' flow2 happy "$a"
   expect "review2: the review start runs the security-review and code-review skills" 0 'security-review.*code-review' flow2 happy "$a"
-  expect "review2: the contributor is told to run both skills" 0 '^ok$' sh -c "grep -q -F 'security-review' '$root/.claude/agents/v2-contributor.md' && grep -q -F 'code-review' '$root/.claude/agents/v2-contributor.md' && echo ok"
+  expect "review2: the contributor is told to run both skills" 0 '^ok$' sh -c "grep -q -F 'security-review' '$root/.claude/agents/contributor.md' && grep -q -F 'code-review' '$root/.claude/agents/contributor.md' && echo ok"
 }
 
 # nofindings SCENARIO ARGS: whether the run started no findings start of
@@ -697,7 +697,7 @@ group_review3() {
   expect "review3: the workflow starts no findings start of its own" 0 '^none$' nofindings findings "$a"
   expect "review3: findings left after the loop stop the run before the archive" 0 '"contributor: review 1","runner: open"[^]]*\].*"stopped":"findings left after 5 review rounds' flow2 stuckreview "$a"
   expect "review3: a loop that fixed findings reads the new head before the archive" 0 '"runner: head","contributor: review 1","runner: open","runner: head","contributor: archive"' flow2 findings "$a"
-  expect "review3: the contributor runs the review loop before archiving" 0 '^ok$' sh -c "grep -q -F 'Review loop' '$root/.claude/agents/v2-contributor.md' && grep -q -F 'at most 5 rounds' '$root/.claude/agents/v2-contributor.md' && echo ok"
+  expect "review3: the contributor runs the review loop before archiving" 0 '^ok$' sh -c "grep -q -F 'Review loop' '$root/.claude/agents/contributor.md' && grep -q -F 'at most 5 rounds' '$root/.claude/agents/contributor.md' && echo ok"
 }
 
 group_claude() {
@@ -708,7 +708,7 @@ group_claude() {
   expect "claude: the hard rules say they are checked before the pull request opens and before the merge" 0 '^ok$' sh -c "grep -q -F 'before the pull request opens' '$c' && grep -q -F 'before the merge' '$c' && echo ok"
   expect "claude: CLAUDE.md gives the one trailer" 0 '^ok$' has "$c" 'Co-Authored-By: Claude <noreply@anthropic.com>'
   expect "claude: CLAUDE.md keeps the OpenSpec pin" 0 '^ok$' has "$c" '- Run it with `npx @fission-ai/openspec@2.1.1'
-  expect "claude: CLAUDE.md points at the workflow, the conventions, and the pull request standard" 0 '^ok$' sh -c "grep -q -F 'docs/workflow-v2.md' '$c' && grep -q -F 'docs/conventions.md' '$c' && grep -q -F 'docs/pull-requests.md' '$c' && echo ok"
+  expect "claude: CLAUDE.md points at the workflow, the conventions, and the pull request standard" 0 '^ok$' sh -c "grep -q -F 'docs/workflow.md' '$c' && grep -q -F 'docs/conventions.md' '$c' && grep -q -F 'docs/pull-requests.md' '$c' && echo ok"
 }
 
 
@@ -717,7 +717,7 @@ group_conventions() {
     expect "conventions: docs/conventions.md has the $n section" 0 '^ok$' sh -c "grep -q -x '## $n' '$root/docs/conventions.md' && echo ok"
   done
   expect "conventions: the code map points its rules at docs/conventions.md" 0 '^0 [1-9][0-9]*$' sh -c "echo \$(grep -c -F 'CLAUDE.md Coding conventions' '$root/docs/codebase-map.md') \$(grep -c -F 'docs/conventions.md Coding conventions' '$root/docs/codebase-map.md')"
-  expect "conventions: the v2 contributor has a table of contents of the conventions" 0 '^ok$' sh -c "f='$root/.claude/agents/v2-contributor.md'; grep -q -x '## Conventions' \"\$f\" && grep -q -F 'docs/conventions.md' \"\$f\" && grep -q -F 'docs/spinel-notes.md' \"\$f\" && grep -q -F 'docs/examples.md' \"\$f\" && echo ok"
+  expect "conventions: the contributor has a table of contents of the conventions" 0 '^ok$' sh -c "f='$root/.claude/agents/contributor.md'; grep -q -x '## Conventions' \"\$f\" && grep -q -F 'docs/conventions.md' \"\$f\" && grep -q -F 'docs/spinel-notes.md' \"\$f\" && grep -q -F 'docs/examples.md' \"\$f\" && echo ok"
 }
 
 
@@ -726,12 +726,9 @@ group_prdoc() {
     expect "prdoc: docs/pull-requests.md has the $n section" 0 '^ok$' sh -c "grep -q -x '## $n' '$root/docs/pull-requests.md' && echo ok"
   done
   expect "prdoc: the docs lint reads the example body from docs/pull-requests.md" 0 '^ok$' has "$root/tools/docs_lint.sh" '"docs/pull-requests.md example"'
-  expect "prdoc: v2 names docs/pull-requests.md for the body, not CLAUDE.md's sections" 0 '^ok$' sh -c "grep -q -F 'docs/pull-requests.md' '$root/.claude/agents/v2-contributor.md' && grep -q -F 'docs/pull-requests.md' '$root/.claude/workflows/deliver-v2.js' && ! grep -q -F 'sections of CLAUDE.md' '$root/.claude/agents/v2-contributor.md' '$root/.claude/workflows/deliver-v2.js' && echo ok"
+  expect "prdoc: the workflow names docs/pull-requests.md for the body, not CLAUDE.md's sections" 0 '^ok$' sh -c "grep -q -F 'docs/pull-requests.md' '$root/.claude/agents/contributor.md' && grep -q -F 'docs/pull-requests.md' '$root/.claude/workflows/deliver.js' && ! grep -q -F 'sections of CLAUDE.md' '$root/.claude/agents/contributor.md' '$root/.claude/workflows/deliver.js' && echo ok"
 }
 
-group_deferred() {
-  expect "deferred: the deferred list records removing the origin fingerprint pin once v2 is complete" 0 '^ok$' sh -c "f='$root/docs/sprints/deferred.md'; grep -q -x '## Remove the origin fingerprint pin' \"\$f\" && grep -q -F 'once workflow v2 is complete' \"\$f\" && echo ok"
-}
 
 group_makehelp() {
   expect "makehelp: the docs-lint help gives CLAUDE.md's 4 KiB budget, not 30" 0 '^1 0$' sh -c "echo \$(grep -c -F 'CLAUDE.md within 4 KiB' '$root/Makefile') \$(grep -c -F 'CLAUDE.md within 30 KiB' '$root/Makefile')"
@@ -754,7 +751,7 @@ group_moved2() {
   expect "moved2: the pull request example is whole, its fence closed" 0 '^## Notes .*closed$' wholeexample
   expect "moved2: docs/conventions.md holds the OpenSpec rules" 0 '^ok$' sh -c "f='$root/docs/conventions.md'; grep -q -x '## OpenSpec' \"\$f\" && grep -q -F 'skip_specs: true' \"\$f\" && grep -q -F '.claude/commands/opsx/' \"\$f\" && echo ok"
   expect "moved2: the moved docs cite no context they left behind" 0 '^0$' sh -c "cat '$root/docs/pull-requests.md' '$root/docs/conventions.md' | grep -c -E 'format above|rules above forbid|/deliver. counts|entry [(]Agents[)]|a process change this file'; true"
-  expect "moved2: the v2 tests read no old commit" 0 '^0$' sh -c "grep -c -F 'a6856''e6' '$root/tools/v2_test.sh'; true"
+  expect "moved2: the workflow tests read no old commit" 0 '^0$' sh -c "grep -c -F 'a6856''e6' '$root/tools/workflow_test.sh'; true"
 }
 
 group_refs() {
@@ -777,7 +774,7 @@ group_refs2() {
 # agent, with the README changed, and the given doc changed.
 gates2_repo() {
   rm -rf "$1" && mkdir -p "$1/docs" "$1/.claude/agents" && cd "$1" && git_q init -q &&
-    printf '## a: x\n' > Makefile && echo r > README.md && echo m > docs/codebase-map.md && echo c > CLAUDE.md && echo c > docs/conventions.md && echo w > docs/workflow-v2.md &&
+    printf '## a: x\n' > Makefile && echo r > README.md && echo m > docs/codebase-map.md && echo c > CLAUDE.md && echo c > docs/conventions.md && echo w > docs/workflow.md &&
     commit_all "chore: base" && git_q tag base &&
     printf '## b: y\n' >> Makefile && echo agent > .claude/agents/n.md && echo r2 >> README.md && echo more >> "$2" && commit_all "chore: target and agent"
   status=$?; cd "$root"; return $status
@@ -791,15 +788,15 @@ group_gates2() {
 
 group_claude4() {
   a='{"change":"c","branch":"chore/c","sprint":"docs/sprints/sprint.20261129T120000Z.md"}'
-  expect "claude4: the push after a merge of main runs preflight push" 0 'git diff --exit-code [^"]*v2\.sh preflight push && test' flow2 conflict "$a"
+  expect "claude4: the push after a merge of main runs preflight push" 0 'git diff --exit-code [^"]*workflow\.sh preflight push && test' flow2 conflict "$a"
 }
 
 # toolsre PATH: whether TOOLS_RE of tools/rules.sh matches PATH.
 toolsre() { (. "$here/rules.sh"; printf '%s\n' "$1" | grep -q -E "$TOOLS_RE" && echo tools); }
 
 group_scope2() {
-  expect "scope2: the v2 tests read no path of the open change the archive moves" 0 '^0$' sh -c "grep -c -F 'openspec/changes/claude-md-rewrite/''proposal' '$root/tools/v2_test.sh'; true"
-  for d in docs/conventions.md docs/pull-requests.md docs/workflow-v2.md docs/sprints/deferred.md; do
+  expect "scope2: the workflow tests read no path of the open change the archive moves" 0 '^0$' sh -c "grep -c -F 'openspec/changes/claude-md-rewrite/''proposal' '$root/tools/workflow_test.sh'; true"
+  for d in docs/conventions.md docs/pull-requests.md docs/workflow.md docs/sprints/deferred.md; do
     expect "scope2: a change to $d runs the tools tests, which read it" 0 '^tools$' toolsre "$d"
   done
 }
@@ -808,7 +805,7 @@ group_scope2() {
 # agent), changes the README, and changes DOC.
 gates3_repo() {
   rm -rf "$1" && mkdir -p "$1/docs" "$1/.claude/agents" && cd "$1" && git_q init -q &&
-    printf '## a: x\n' > Makefile && echo r > README.md && echo m > docs/codebase-map.md && echo c > CLAUDE.md && echo c > docs/conventions.md && echo w > docs/workflow-v2.md &&
+    printf '## a: x\n' > Makefile && echo r > README.md && echo m > docs/codebase-map.md && echo c > CLAUDE.md && echo c > docs/conventions.md && echo w > docs/workflow.md &&
     commit_all "chore: base" && git_q tag base &&
     { if [ "$2" = target ]; then printf '## b: y\n' >> Makefile; else echo agent > .claude/agents/n.md; fi; } && echo r2 >> README.md && echo more >> "$3" && commit_all "chore: change"
   status=$?; cd "$root"; return $status
@@ -816,25 +813,25 @@ gates3_repo() {
 gates3() { gates3_repo "$work/g3" "$1" "$2" > /dev/null 2>&1; (cd "$work/g3" && BASE=base sh "$here/gates.sh" docs 2>&1); }
 
 group_gates3() {
-  expect "gates3: a make target with only docs/workflow-v2.md changed is refused" 1 'docs/conventions.md' gates3 target docs/workflow-v2.md
+  expect "gates3: a make target with only docs/workflow.md changed is refused" 1 'docs/conventions.md' gates3 target docs/workflow.md
   expect "gates3: a make target with docs/conventions.md changed passes" 0 'ok   docs' gates3 target docs/conventions.md
-  expect "gates3: an agent with only docs/conventions.md changed is refused" 1 'docs/workflow-v2.md' gates3 agent docs/conventions.md
-  expect "gates3: an agent with docs/workflow-v2.md changed passes" 0 'ok   docs' gates3 agent docs/workflow-v2.md
+  expect "gates3: an agent with only docs/conventions.md changed is refused" 1 'docs/workflow.md' gates3 agent docs/conventions.md
+  expect "gates3: an agent with docs/workflow.md changed passes" 0 'ok   docs' gates3 agent docs/workflow.md
 }
 
 group_moved3() {
   expect "moved3: docs/conventions.md keeps the make-only rule and the hooks rule" 0 '^ok$' sh -c "f='$root/docs/conventions.md'; grep -q -F 'tools/noruby/ruby' \"\$f\" && grep -q -F 'core.hooksPath' \"\$f\" && echo ok"
-  expect "moved3: the planner reads the deferred list" 0 '^ok$' has "$root/.claude/agents/v2-planner.md" 'docs/sprints/deferred.md'
+  expect "moved3: the planner reads the deferred list" 0 '^ok$' has "$root/.claude/agents/planner.md" 'docs/sprints/deferred.md'
 }
 
 group_v1_process() {
-  for f in workflows:deliver-change.js workflows:sprint-planning.js workflows:periodic-review.js agents:contributor.md agents:planner.md agents:checker.md agents:security-reviewer.md agents:quality-reviewer.md agents:benchmark.md agents:merger.md agents:runner.md agents:retrospective.md commands:deliver.md commands:plan.md commands:review.md commands:sprint.md commands:status.md; do
+  for f in workflows:deliver-change.js workflows:sprint-planning.js workflows:periodic-review.js agents:checker.md agents:security-reviewer.md agents:quality-reviewer.md agents:benchmark.md agents:retrospective.md commands:deliver.md commands:plan.md commands:review.md commands:sprint.md commands:status.md; do
     expect "v1-process: .claude/${f%%:*}/${f#*:} is gone" 0 '^gone$' sh -c "test ! -e '$root/.claude/${f%%:*}/${f#*:}' && echo gone"
   done
   expect "v1-process: the OpenSpec commands stay" 0 '^ok$' sh -c "test -d '$root/.claude/commands/opsx' && echo ok"
-  expect "v1-process: the v2 tests compare no hook or model with a v1 agent's" 0 '^0$' sh -c "grep -c -E 'hookline (contributor|checker)[)]|matcher[ ]contributor |agents/(contributor|quality-reviewer)[.]md' '$here/v2_test.sh'; true"
-  expect "v1-process: the tools tests read no v1 workflow, agent, or command" 0 '^0$' sh -c "grep -c -E '(deliver-change|sprint-planning|periodic-review)[.]js|/(contributor|planner|checker|security-reviewer|quality-reviewer|benchmark|merger|runner|retrospective)[.]md|commands/(deliver|plan|review|sprint|status)[.]md' '$here/tools_test.sh'; true"
-  expect "v1-process: docs/workflow-v2.md no longer says v1 stays" 0 '^0$' sh -c "grep -c -F 'v1 delivery stays' '$root/docs/workflow-v2.md'; true"
+  expect "v1-process: the workflow tests compare no hook or model with a v1 agent's" 0 '^0$' sh -c "grep -c -E 'hookline checker[)]|agents/quality-reviewer[.]md' '$here/workflow_test.sh'; true"
+  expect "v1-process: the tools tests read no v1 workflow, agent, or command" 0 '^0$' sh -c "grep -c -E '(deliver-change|sprint-planning|periodic-review)[.]js|/(checker|security-reviewer|quality-reviewer|benchmark|retrospective)[.]md|commands/(deliver|plan|review|sprint|status)[.]md' '$here/tools_test.sh'; true"
+  expect "v1-process: docs/workflow.md no longer says v1 stays" 0 '^0$' sh -c "grep -c -F 'v1 delivery stays' '$root/docs/workflow.md'; true"
 }
 
 group_v1_tools() {
@@ -854,7 +851,7 @@ group_v1_gates() {
   for g in security stages pushes passed records findings pre-push merge; do
     expect "v1-gates: tools/gates.sh has no $g gate" 2 'unknown gate' sh -c "cd '$root' && BASE=HEAD sh '$here/gates.sh' $g"
   done
-  expect "v1-gates: static runs the gates v2 needs, findings not among them" 0 '^trailer content snapshots docs scenarios cases attribution$' gatenames static
+  expect "v1-gates: static runs the gates the workflow needs, findings not among them" 0 '^trailer content snapshots docs scenarios cases attribution$' gatenames static
   expect "v1-gates: tools/gates.sh reads no run state, sprint row, groom proof, or findings file" 0 '^0$' sh -c "grep -c -E 'run_state|sprints[.]tsv|groom|docs/findings|RECORDS' '$here/gates.sh'; true"
   expect "v1-gates: the tools tests test no removed gate" 0 '^0$' sh -c "grep -c -E '\"gates: (security|stages|pushes|passed|records|findings|pre-push|merge) |gates (security|stages|pushes|passed|records|findings|pre-push|merge)( |\$)|static runs findings' '$here/tools_test.sh'; true"
   expect "v1-gates: make gates names the gates static runs" 0 '^1$' sh -c "grep -c -F '(trailer, content, snapshots, docs, scenarios, cases, attribution)' '$root/Makefile'; true"
@@ -866,9 +863,9 @@ group_v1_records() {
   done
   gone=$(cd "$root/docs/backlog" && for f in $(for a in benchmark checker contributor merger planner quality-reviewer security-reviewer scout; do echo "_claude/agents/$a.md.md"; done) _claude/commands/review.md.md _claude/workflows/deliver-change.js.md _claude/workflows/periodic-review.js.md _claude/workflows/sprint-planning.js.md docs/contributor-notes.md.md docs/goals.md.md docs/metrics-backlog.tsv.md docs/metrics-feature.tsv.md docs/sprints.tsv.md tools/brief.sh.md tools/ci_wait.sh.md tools/lane_facts.sh.md tools/run_state.sh.md; do [ ! -e "$f" ] || echo "$f"; done)
   expect "v1-records: no backlog file is about a removed file" 0 '^none$' echo "${gone:-none}"
-  expect "v1-records: the other backlog files stay for the v2 planner" 0 '^ok$' sh -c "test -f '$root/docs/backlog/tools/gates.sh.md' && test -f '$root/docs/backlog/Makefile.md' && test -f '$root/docs/backlog/_general.md' && echo ok"
+  expect "v1-records: the other backlog files stay for the planner" 0 '^ok$' sh -c "test -f '$root/docs/backlog/tools/gates.sh.md' && test -f '$root/docs/backlog/Makefile.md' && test -f '$root/docs/backlog/_general.md' && echo ok"
   expect "v1-records: the queues hold no item about v1's workflows, run state, lanes, or records" 0 '^0$' sh -c "cat '$root/docs/queue-feature.md' '$root/docs/queue-backlog.md' | grep -c -E 'deliver-change|sprint-planning|periodic-review|run_state|run-state-sweep|lane_facts|brief[.]sh|ci_wait|WAIT_STEP|goals[.]md|sprints[.]tsv|metrics-(feature|backlog)|docs/findings'; true"
-  expect "v1-records: the v2 tests read no removed record" 0 '^0$' sh -c "grep -c -F '/docs/goals''.md' '$here/v2_test.sh'; true"
+  expect "v1-records: the workflow tests read no removed record" 0 '^0$' sh -c "grep -c -F '/docs/goals''.md' '$here/workflow_test.sh'; true"
 }
 
 # v1names FILE...: the lines of FILE... that name a removed v1 file or record.
@@ -876,43 +873,28 @@ v1names() {
   grep -n -E 'run_state([^_]|$)|lane_facts|brief[.]sh|ci_wait|deliver-change|sprint-planning|periodic-review|goals[.]md|sprints[.]tsv|metrics-(feature|backlog)|docs/findings|contributor-notes|brief-standard|/deliver([^-]|$)|agents/(contributor|planner|checker|security-reviewer|quality-reviewer|benchmark|merger|runner|retrospective)[.]md|lane histor' "$@"
 }
 
-group_v1_docs() {
-  (cd "$root" && v1names README.md CLAUDE.md docs/*.md docs/sprints/deferred.md Makefile openspec/config.yaml .github/workflows/*.yml .claude/agents/*.md .claude/workflows/*.js > "$work/v1docs.txt")
-  expect "v1-docs: no kept doc, the Makefile, CI, or the OpenSpec config names a removed v1 file" 0 '^none$' sh -c "test -s '$work/v1docs.txt' && cat '$work/v1docs.txt' || echo none"
-  (cd "$root" && v1names $(ls tools/*.sh | grep -v -x -E 'tools/(agent_guard|tools_test|v2_test|docs_lint)[.]sh') > "$work/v1tools.txt")
-  expect "v1-docs: no kept tool but the unchanged guard names a removed v1 file" 0 '^none$' sh -c "test -s '$work/v1tools.txt' && cat '$work/v1tools.txt' || echo none"
-  expect "v1-docs: the README describes workflow v2 and no v1 pipeline" 0 '^ok$' sh -c "grep -q -F 'docs/workflow-v2.md' '$root/README.md' && ! grep -q -i -E 'v1 pipeline|the pipeline is a workflow' '$root/README.md' && echo ok"
-  expect "v1-docs: the docs lint has no histories check and no v1 agent budget" 0 '^0 0$' sh -c "echo \$(sh '$here/docs_lint.sh' | grep -c '^ok   histories') \$(grep -c -F '.claude/agents/contributor''.md' '$here/docs_lint.sh')"
-  expect "v1-docs: the docs lint passes" 0 '^ok   paths' sh "$here/docs_lint.sh"
-  expect "v1-docs: the records-only paths drop v1's records" 0 '^none$' sh -c ". '$here/rules.sh'; printf '%s\n' docs/goals.md docs/sprints.tsv docs/metrics-feature.tsv docs/findings/x.md | grep -E \"^(\$RECORDS_RE)\" || echo none"
-}
 
-# proc_repo DIR: a branch that changes only tools/v2_guard.sh.
+# proc_repo DIR: a branch that changes only tools/workflow_guard.sh.
 proc_repo() {
-  rm -rf "$1" && mkdir -p "$1/tools" "$1/docs" && cd "$1" && git_q init -q && echo g > tools/v2_guard.sh && echo r > README.md && echo m > docs/codebase-map.md &&
-    commit_all "chore: base" && git_q tag base && echo g2 >> tools/v2_guard.sh && commit_all "chore: guard"
+  rm -rf "$1" && mkdir -p "$1/tools" "$1/docs" && cd "$1" && git_q init -q && echo g > tools/workflow_guard.sh && echo r > README.md && echo m > docs/codebase-map.md &&
+    commit_all "chore: base" && git_q tag base && echo g2 >> tools/workflow_guard.sh && commit_all "chore: guard"
   status=$?; cd "$root"; return $status
 }
 procgate() { proc_repo "$work/proc" > /dev/null 2>&1; (cd "$work/proc" && BASE=base sh "$here/gates.sh" docs 2>&1); }
 
 group_origin2() {
   a='{"change":"c","branch":"chore/c","sprint":"docs/sprints/sprint.20261129T120000Z.md"}'
-  expect "origin2: the push runs the origin gate before the static gates" 0 'gates\.sh origin; [}]; [}] && sh \.\./\.\./\.git/v2/c/tools/gates\.sh static && git push' flow2 happy "$a"
-  expect "origin2: a change to the v2 guard alone needs a process doc" 1 'a process file changed' procgate
+  expect "origin2: the push runs the origin gate before the static gates" 0 'gates\.sh origin; [}]; [}] && sh \.\./\.\./\.git/workflow/c/tools/gates\.sh static && git push' flow2 happy "$a"
+  expect "origin2: a change to the workflow guard alone needs a process doc" 1 'a process file changed' procgate
 }
 
 
 group_origin3() {
   a='{"change":"c","branch":"chore/c","sprint":"docs/sprints/sprint.20261129T120000Z.md"}'
-  expect "origin3: the push fetches main before the origin gate" 0 'git fetch -q origin main && sh \.\./\.\./\.git/v2/c/tools/gates\.sh origin' flow2 happy "$a"
-  expect "origin3: the docs gate counts open_pr.sh and scan_text.sh as process files" 0 '^ok$' sh -c "grep -q -F 'tools/(gates|agent_guard|v2|v2_guard|open_pr|scan_text|rules)' '$here/gates.sh' && echo ok"
+  expect "origin3: the push fetches main before the origin gate" 0 'git fetch -q origin main && sh \.\./\.\./\.git/workflow/c/tools/gates\.sh origin' flow2 happy "$a"
+  expect "origin3: the docs gate counts open_pr.sh and scan_text.sh as process files" 0 '^ok$' sh -c "grep -q -F 'tools/(gates|agent_guard|workflow|workflow_guard|open_pr|scan_text|rules)' '$here/gates.sh' && echo ok"
 }
 
-group_v1docs2() {
-  expect "v1docs2: the code map documents no removed open_pr wait step" 0 '^0$' sh -c "grep -c -F 'polls origin until' '$root/docs/codebase-map.md'; true"
-  expect "v1docs2: the conventions name v2.sh pr for pr.md, not open_pr.sh write" 0 '^ok$' sh -c "f='$root/docs/conventions.md'; ! grep -q -F 'pr.md\` (\`write\`)' \"\$f\" && grep -q -F 'sh tools/v2.sh pr' \"\$f\" && echo ok"
-  expect "v1docs2: the deferred list records the guard's stale v1 forms" 0 '^ok$' has "$root/docs/sprints/deferred.md" "agent_guard.sh's v1 forms"
-}
 
 # sprint_lanes_repo DIR SPRINT: a chore branch that changes both lane
 # queues, and adds a sprint file when SPRINT is yes.
@@ -931,12 +913,6 @@ group_lanes2() {
   expect "lanes2: a branch changing both queues without a sprint file keeps its own lane" 0 'the backlog lane' sprintlanes no
 }
 
-group_refile() {
-  expect "refile: the open finding about the branch pattern and trailer spelled in five tools is in the backlog" 0 '^[1-9]' sh -c "grep -r -l -F 'The branch pattern and the trailer are spelled three times each' '$root/docs/backlog' | wc -l | tr -d ' '"
-  expect "refile: the deferred pin entry's acceptance names no removed ORIGIN_IDS" 0 '^0$' sh -c "grep -c -F 'Accepted when: no agent hook line, \`ORIGIN_IDS\`' '$root/docs/sprints/deferred.md'; true"
-  expect "refile: the code map says agent_guard.sh's v1 forms are inactive leftovers" 0 '^ok$' has "$root/docs/codebase-map.md" 'inactive v1 leftovers'
-  expect "refile: no carat code cites the removed findings directory" 0 '^0$' sh -c "grep -r -c -F 'docs/findings/' '$root/carat' | awk -F: '{ n += \$2 } END { print n + 0 }'"
-}
 
 # risky_repo DIR: a repository whose origin is a local bare repository
 # and whose configuration sets remote.origin.uploadpack to a command that
@@ -952,33 +928,33 @@ riskygate() { risky_repo "$work/risky" > /dev/null 2>&1; (cd "$work/risky/wt" &&
 group_origin4() {
   a='{"change":"c","branch":"chore/c","sprint":"docs/sprints/sprint.20261129T120000Z.md"}'
   expect "origin4: the origin gate refuses a risky key without running ls-remote with it" 0 '^refused$' riskygate
-  expect "origin4: the push checks the configuration and hooks before its fetch" 0 'BASE=HEAD sh \.\./\.\./\.git/v2/c/tools/gates\.sh origin && [{] [{] git fetch -q origin main && sh \.\./\.\./\.git/v2/c/tools/gates\.sh origin; [}] > /dev/null 2>&1 [|][|]' flow2 happy "$a"
+  expect "origin4: the push checks the configuration and hooks before its fetch" 0 'BASE=HEAD sh \.\./\.\./\.git/workflow/c/tools/gates\.sh origin && [{] [{] git fetch -q origin main && sh \.\./\.\./\.git/workflow/c/tools/gates\.sh origin; [}] > /dev/null 2>&1 [|][|]' flow2 happy "$a"
 }
 
 group_tidy3() {
   expect "tidy3: the code map says the push runs the origin and static gates" 0 '^ok$' has "$root/docs/codebase-map.md" 'origin` and `static'
   expect "tidy3: the code map names the planner's branch among the docs lint's both-lane cases" 0 '^ok$' has "$root/docs/codebase-map.md" 'adds a sprint file'
-  expect "tidy3: the open-pr Action's comment names v2.sh pr for pr.md" 0 '^0$' sh -c "grep -c -F '(tools/open_pr.sh write)' '$root/.github/workflows/open-pr.yml'; true"
-  expect "tidy3: the v2 tests keep no unused lane helper" 0 '^0$' sh -c "grep -c -E '^(lanes_repo|bothlanes)[(][)]' '$here/v2_test.sh'; true"
+  expect "tidy3: the open-pr Action's comment names workflow.sh pr for pr.md" 0 '^0$' sh -c "grep -c -F '(tools/open_pr.sh write)' '$root/.github/workflows/open-pr.yml'; true"
+  expect "tidy3: the workflow tests keep no unused lane helper" 0 '^0$' sh -c "grep -c -E '^(lanes_repo|bothlanes)[(][)]' '$here/workflow_test.sh'; true"
   expect "tidy3: the deferred list records the backlog entries left on removed code" 0 '^ok$' has "$root/docs/sprints/deferred.md" 'backlog entries whose only location is removed v1 code'
   expect "tidy3: the README names the origin and static gates for the push" 0 '^ok$' has "$root/README.md" '`tools/gates.sh origin` and `static`'
 }
 
 # default_groups: the groups a plain run of this file runs.
-default_groups() { sed -n 's/^for g in \${\*:-\(.*\)}; do$/\1/p' "$here/v2_test.sh"; }
+default_groups() { sed -n 's/^for g in \${\*:-\(.*\)}; do$/\1/p' "$here/workflow_test.sh"; }
 
 group_migration() {
   for g in deferred v1docs2 tidy3 refile v1-records v1-docs refs; do
-    expect "migration: the one-time group $g runs only by name" 0 '^0$' sh -c "printf '%s\n' \$(sed -n 's/^for g in \\\${\\*:-\\(.*\\)}; do\$/\\1/p' '$here/v2_test.sh') | grep -c -x -F '$g'; true"
+    expect "migration: the one-time group $g runs only by name" 0 '^0$' sh -c "printf '%s\n' \$(sed -n 's/^for g in \\\${\\*:-\\(.*\\)}; do\$/\\1/p' '$here/workflow_test.sh') | grep -c -x -F '$g'; true"
   done
-  expect "migration: no default group reads the README" 0 '^0$' sh -c "awk '/^group_(gates3|claude2)[(][)] [{]/,/^}\$/' '$here/v2_test.sh' | grep -c -F '\$root/READ''ME.md'; true"
+  expect "migration: no default group reads the README" 0 '^0$' sh -c "awk '/^group_(gates3|claude2)[(][)] [{]/,/^}\$/' '$here/workflow_test.sh' | grep -c -F '\$root/READ''ME.md'; true"
   expect "migration: the docs gate counts tools/rules.sh as a process file" 0 '^ok$' sh -c "grep -q -F 'open_pr|scan_text|rules)' '$here/gates.sh' && echo ok"
 }
 
 group_origin5() {
   a='{"change":"c","branch":"chore/c","sprint":"docs/sprints/sprint.20261129T120000Z.md"}'
-  expect "origin5: the first push checks configuration and hooks before anything else" 0 'cd tmp/\.v2-c && BASE=HEAD sh \.\./\.\./\.git/v2/c/tools/gates\.sh origin && [{] test' flow2 happy "$a"
-  expect "origin5: the push after a merge of main checks them first too" 0 'cd tmp/\.v2-c && BASE=HEAD sh \.\./\.\./\.git/v2/c/tools/gates\.sh origin && test \\"[$][(]git rev-parse HEAD[)]\\" = ' flow2 conflict "$a"
+  expect "origin5: the first push checks configuration and hooks before anything else" 0 'cd tmp/\.deliver-c && BASE=HEAD sh \.\./\.\./\.git/workflow/c/tools/gates\.sh origin && [{] test' flow2 happy "$a"
+  expect "origin5: the push after a merge of main checks them first too" 0 'cd tmp/\.deliver-c && BASE=HEAD sh \.\./\.\./\.git/workflow/c/tools/gates\.sh origin && test \\"[$][(]git rev-parse HEAD[)]\\" = ' flow2 conflict "$a"
 }
 
 
@@ -995,8 +971,8 @@ staged_sprint_repo() {
 stagedlanes() { staged_sprint_repo "$work/ss" > /dev/null 2>&1; (cd "$work/ss" && BASE=base sh "$here/docs_lint.sh" "$work/ss" 2>&1 | grep '^ok   queue\|^FAIL queue'); }
 
 group_tidy4() {
-  expect "tidy4: moved3's lasting checks run by default" 0 '^1$' sh -c "printf '%s\n' \$(sed -n 's/^for g in \\\${\\*:-\\(.*\\)}; do\$/\\1/p' '$here/v2_test.sh') | grep -c -x moved3; true"
-  expect "tidy4: no check of the proposal stays in the default run" 0 '^0$' sh -c "grep -c -F 'migration: the proposal names the CLAUDE''.md change' '$here/v2_test.sh'; true"
+  expect "tidy4: moved3's lasting checks run by default" 0 '^1$' sh -c "printf '%s\n' \$(sed -n 's/^for g in \\\${\\*:-\\(.*\\)}; do\$/\\1/p' '$here/workflow_test.sh') | grep -c -x moved3; true"
+  expect "tidy4: no check of the proposal stays in the default run" 0 '^0$' sh -c "grep -c -F 'migration: the proposal names the CLAUDE''.md change' '$here/workflow_test.sh'; true"
   expect "tidy4: a staged sprint file makes a planner branch" 0 '^ok   queue: 4 item' stagedlanes
 }
 
@@ -1004,35 +980,33 @@ group_tidy4() {
 group_simplify() {
   expect "simplify: gates.sh has no backlog gate" 0 '^0$' sh -c "grep -c -E '^gate_backlog|gate_backlog ;;' '$here/gates.sh'; true"
   expect "simplify: the conventions say the review loop sees a backlog removal" 0 '^ok$' has "$root/docs/conventions.md" 'the review loop sees any removal in the diff'
-  expect "simplify: open_pr.sh marks write and message as deferred v1 steps" 0 '^ok$' has "$here/open_pr.sh" 'deferred v1 steps'
 }
 
 group_origin6() {
   a='{"change":"c","branch":"chore/c","sprint":"docs/sprints/sprint.20261129T120000Z.md"}'
-  expect "origin6: the fetch and origin gate run again once when main moved between them" 0 '[{] [{] git fetch -q origin main && sh \.\./\.\./\.git/v2/c/tools/gates\.sh origin; [}] > /dev/null 2>&1 [|][|] [{] BASE=HEAD sh \.\./\.\./\.git/v2/c/tools/gates\.sh origin && git fetch -q origin main && sh \.\./\.\./\.git/v2/c/tools/gates\.sh origin' flow2 happy "$a"
-  expect "origin6: the merge of main checks configuration and hooks first" 0 'cd tmp/\.v2-c && BASE=HEAD sh \.\./\.\./\.git/v2/c/tools/gates\.sh origin && [{] [{] git fetch -q origin main && sh \.\./\.\./\.git/v2/c/tools/gates\.sh origin; [}] > /dev/null 2>&1 [|][|]' flow2 conflict "$a"
+  expect "origin6: the fetch and origin gate run again once when main moved between them" 0 '[{] [{] git fetch -q origin main && sh \.\./\.\./\.git/workflow/c/tools/gates\.sh origin; [}] > /dev/null 2>&1 [|][|] [{] BASE=HEAD sh \.\./\.\./\.git/workflow/c/tools/gates\.sh origin && git fetch -q origin main && sh \.\./\.\./\.git/workflow/c/tools/gates\.sh origin' flow2 happy "$a"
+  expect "origin6: the merge of main checks configuration and hooks first" 0 'cd tmp/\.deliver-c && BASE=HEAD sh \.\./\.\./\.git/workflow/c/tools/gates\.sh origin && [{] [{] git fetch -q origin main && sh \.\./\.\./\.git/workflow/c/tools/gates\.sh origin; [}] > /dev/null 2>&1 [|][|]' flow2 conflict "$a"
   expect "origin6: no tools test comment credits the removed checker" 0 '^0$' sh -c "grep -c -F 'so the checker runs it before the push' '$here/tools_test.sh'; true"
 }
 
 group_origin7() {
   a='{"change":"c","branch":"chore/c","sprint":"docs/sprints/sprint.20261129T120000Z.md"}'
-  expect "origin7: the merge of main runs the full origin gate after its fetch, before the merge" 0 'cd tmp/\.v2-c && BASE=HEAD sh \.\./\.\./\.git/v2/c/tools/gates\.sh origin && [{] [{] git fetch -q origin main && sh \.\./\.\./\.git/v2/c/tools/gates\.sh origin; [}] > /dev/null 2>&1 [|][|]' flow2 conflict "$a"
+  expect "origin7: the merge of main runs the full origin gate after its fetch, before the merge" 0 'cd tmp/\.deliver-c && BASE=HEAD sh \.\./\.\./\.git/workflow/c/tools/gates\.sh origin && [{] [{] git fetch -q origin main && sh \.\./\.\./\.git/workflow/c/tools/gates\.sh origin; [}] > /dev/null 2>&1 [|][|]' flow2 conflict "$a"
   expect "origin7: the docs lint ignores an untracked sprint file" 0 '^0$' sh -c "grep -c -F 'ls-files --others' '$here/docs_lint.sh'; true"
 }
 
 group_origin8() {
   a='{"change":"c","branch":"chore/c","sprint":"docs/sprints/sprint.20261129T120000Z.md"}'
   expect "origin8: the merge of main gates and fetches in a step of its own, before the merge" 0 '"runner: merge gates","runner: merge main"' flow2 conflict "$a"
-  expect "origin8: the merge step itself starts with git merge" 0 '[{] cd tmp/\.v2-c && git merge -q --no-ff --no-commit origin/main' flow2 conflict "$a"
+  expect "origin8: the merge step itself starts with git merge" 0 '[{] cd tmp/\.deliver-c && git merge -q --no-ff --no-commit origin/main' flow2 conflict "$a"
   expect "origin8: the planner check counts only the branch's own commits" 0 '^ok$' has "$here/docs_lint.sh" '--diff-filter=A'
-  expect "origin8: the workflow doc says what the runner reaches" 0 '^0$' sh -c "grep -c -F 'the runner reaches no network' '$root/docs/workflow-v2.md'; true"
+  expect "origin8: the workflow doc says what the runner reaches" 0 '^0$' sh -c "grep -c -F 'the runner reaches no network' '$root/docs/workflow.md'; true"
 }
 
 group_round10() {
   a='{"change":"c","branch":"chore/c","sprint":"docs/sprints/sprint.20261129T120000Z.md"}'
   expect "round10: the guard's refusal names no removed tool" 0 '^0$' sh -c "grep -c -F 'push only through tools/run_state.sh push' '$here/agent_guard.sh'; true"
-  expect "round10: the code map marks open_pr.sh write as a deferred v1 step" 0 '^ok$' has "$root/docs/codebase-map.md" '`write` and `message` are deferred v1 steps'
-  expect "round10: CI's comment says what v2 runs before its push" 0 '^0$' sh -c "grep -c -F 'push runs (FAST_STAGES, through make check-stage)' '$root/.github/workflows/ci.yml'; true"
+  expect "round10: CI's comment says what the workflow runs before its push" 0 '^0$' sh -c "grep -c -F 'push runs (FAST_STAGES, through make check-stage)' '$root/.github/workflows/ci.yml'; true"
 }
 
 # cases_repo DIR: a branch that only deletes a script under tools/.
@@ -1052,7 +1026,7 @@ droppedlanes() { dropped_sprint_repo "$work/ds" > /dev/null 2>&1; (cd "$work/ds"
 
 group_round11() {
   a='{"change":"c","branch":"chore/c","sprint":"docs/sprints/sprint.20261129T120000Z.md"}'
-  expect "round11: no default group reads the README" 0 '^0$' sh -c "for g in \$(sed -n 's/^for g in \\\${\\*:-\\(.*\\)}; do\$/\\1/p' '$here/v2_test.sh'); do fn=\$(echo \$g | tr - _); awk -v f=\"group_\$fn() {\" 'index(\$0,f)==1{on=1} on{print} on&&/^}\$/{exit}' '$here/v2_test.sh'; done | grep -c -F '\$root/READ''ME.md'; true"
+  expect "round11: no default group reads the README" 0 '^0$' sh -c "for g in \$(sed -n 's/^for g in \\\${\\*:-\\(.*\\)}; do\$/\\1/p' '$here/workflow_test.sh'); do fn=\$(echo \$g | tr - _); awk -v f=\"group_\$fn() {\" 'index(\$0,f)==1{on=1} on{print} on&&/^}\$/{exit}' '$here/workflow_test.sh'; done | grep -c -F '\$root/READ''ME.md'; true"
   expect "round11: a failed merge-gates step stops the run" 0 '"stopped":"merge of main' flow2 mgfail "$a"
   expect "round11: the guard's refusals name no removed tool" 0 '^0$' sh -c "grep -c -F 'tools/run_state.sh show\" ;;' '$here/agent_guard.sh'; true"
   expect "round11: a sprint file a later commit deleted makes no planner branch" 0 'the backlog lane' droppedlanes
@@ -1070,8 +1044,8 @@ refspecgate() { refspec_repo "$work/rs" > /dev/null 2>&1; (cd "$work/rs/wt" && B
 
 group_round12() {
   expect "round12: the check before the fetch refuses a refspec writing a local branch" 1 'remote[.]origin[.]fetch' refspecgate
-  expect "round12: v2.sh stages names build and FAST_STAGES for a code diff" 0 '^same$' sh -c "a=\$(sed -n 's/^FAST_STAGES := //p' '$root/Makefile'); grep -q -F \"echo \\\"build \$a\\\"\" '$here/v2.sh' && echo same"
-  expect "round12: the workflow doc claims no runner limit its guard lacks" 0 '^0$' sh -c "grep -c -F 'reaches origin ''only to' '$root/docs/workflow-v2.md'; true"
+  expect "round12: workflow.sh stages names build and FAST_STAGES for a code diff" 0 '^same$' sh -c "a=\$(sed -n 's/^FAST_STAGES := //p' '$root/Makefile'); grep -q -F \"echo \\\"build \$a\\\"\" '$here/workflow.sh' && echo same"
+  expect "round12: the workflow doc claims no runner limit its guard lacks" 0 '^0$' sh -c "grep -c -F 'reaches origin ''only to' '$root/docs/workflow.md'; true"
 }
 
 group_round13() {
@@ -1080,13 +1054,13 @@ group_round13() {
 }
 
 group_round14() {
-  expect "round14: no default group reads this change's records" 0 '^0$' sh -c "for g in \$(sed -n 's/^for g in \\\${\\*:-\\(.*\\)}; do\$/\\1/p' '$here/v2_test.sh'); do fn=\$(echo \$g | tr - _); awk -v f=\"group_\$fn() {\" 'index(\$0,f)==1{on=1} on{print} on&&/^}\$/{exit}' '$here/v2_test.sh'; done | grep -c -F 'remove-workflow''-v1/'; true"
+  expect "round14: no default group reads this change's records" 0 '^0$' sh -c "for g in \$(sed -n 's/^for g in \\\${\\*:-\\(.*\\)}; do\$/\\1/p' '$here/workflow_test.sh'); do fn=\$(echo \$g | tr - _); awk -v f=\"group_\$fn() {\" 'index(\$0,f)==1{on=1} on{print} on&&/^}\$/{exit}' '$here/workflow_test.sh'; done | grep -c -F 'remove-workflow''-v1/'; true"
 }
 
 # v1-design: the checks of this change's own records, by name only.
 group_v1_design() {
   expect "v1-design: the proposal says it is outside the roadmap and what is out of scope" 0 '^ok$' sh -c "p=\$(cat '$root'/openspec/changes/remove-workflow-v1/proposal.md '$root'/openspec/changes/archive/*-remove-workflow-v1/proposal.md 2>/dev/null); printf '%s\\n' \"\$p\" | grep -q -F 'outside the roadmap' && printf '%s\\n' \"\$p\" | grep -q -F '## Out of scope' && echo ok"
-  expect "simplify: the gates header and the OpenSpec config name every process script" 0 '^ok$' sh -c "grep -q -F 'v2.sh, v2_guard.sh, open_pr.sh, scan_text.sh, and rules.sh' '$here/gates.sh' && grep -q -F 'v2.sh, v2_guard.sh, open_pr.sh, scan_text.sh, and rules.sh' '$root/openspec/config.yaml' && echo ok"
+  expect "simplify: the gates header and the OpenSpec config name every process script" 0 '^ok$' sh -c "grep -q -F 'workflow.sh, workflow_guard.sh, open_pr.sh, scan_text.sh, and rules.sh' '$here/gates.sh' && grep -q -F 'workflow.sh, workflow_guard.sh, open_pr.sh, scan_text.sh, and rules.sh' '$root/openspec/config.yaml' && echo ok"
   expect "round13: the runner's global git configuration waits as a deferred entry" 0 '^ok$' has "$root/docs/sprints/deferred.md" "## Keep the runner's git off global configuration"
   expect "simplify: the design records that this change is pushed from the main session" 0 '^ok$' sh -c "cat '$root'/openspec/changes/remove-workflow-v1/design.md '$root'/openspec/changes/archive/*-remove-workflow-v1/design.md 2>/dev/null | grep -q -F 'pushed from the main session' && echo ok"
   expect "origin7: tasks 6.1 and 7.1 prove the gate gone" 0 '^2$' sh -c "cat '$root'/openspec/changes/remove-workflow-v1/tasks.md '$root'/openspec/changes/archive/*-remove-workflow-v1/tasks.md 2>/dev/null | grep -c -E '^- \[x\] (6\.1|7\.1) .*[(]gone: '"
@@ -1102,20 +1076,19 @@ onebranch_repo() {
 onebranchgate() { onebranch_repo "$work/ob" > /dev/null 2>&1; (cd "$work/ob/wt" && BASE=HEAD sh "$here/gates.sh" origin 2>&1); }
 
 group_round16() {
-  expect "round16: the workflow doc names no removed review command" 0 '^0$' sh -c "grep -c -F 'The full codebase review runs ''only' '$root/docs/workflow-v2.md'; true"
+  expect "round16: the workflow doc names no removed review command" 0 '^0$' sh -c "grep -c -F 'The full codebase review runs ''only' '$root/docs/workflow.md'; true"
 }
 
 otherbranchgate() { onebranch_repo "$work/obx" > /dev/null 2>&1; (cd "$work/obx/wt" && git_q config remote.origin.fetch '+refs/heads/chore/x:refs/remotes/origin/chore/x' && BASE=HEAD sh "$here/gates.sh" origin 2>&1); }
 
 group_round17() {
   expect "round17: the origin gate takes only the refspecs the agent guard takes" 1 'remote[.]origin[.]fetch' otherbranchgate
-  expect "round17: the docs gate takes a proposal keeping either of the other process docs" 0 '^ok$' sh -c "grep -q -F '! stays docs/conventions.md && ! stays docs/workflow-v2.md' '$here/gates.sh' && echo ok"
+  expect "round17: the docs gate takes a proposal keeping either of the other process docs" 0 '^ok$' sh -c "grep -q -F '! stays docs/conventions.md && ! stays docs/workflow.md' '$here/gates.sh' && echo ok"
   expect "round17: the planner check follows the branch's first parents" 0 '^ok$' has "$here/docs_lint.sh" 'git log --first-parent --no-merges'
 }
 
 group_round18() {
   expect "round18: the origin gate refuses a single-branch refspec, as the agent guard does" 1 'not the default refspec, the one the agent guard takes' onebranchgate
-  expect "round18: the conventions name open_pr.sh's deferred steps" 0 '^ok$' has "$root/docs/conventions.md" 'the deferred v1 steps `write` and `message`'
 }
 
 # behind_repo DIR: a branch that leaves the Makefile alone, behind a main
@@ -1136,15 +1109,15 @@ group_round20() {
 }
 
 group_round21() {
-  expect "round21: the workflow doc names the network tools the runner's guard refuses" 0 '^ok$' has "$root/docs/workflow-v2.md" 'may run none of the network tools curl, wget, ssh, scp, nc, or gh'
+  expect "round21: the workflow doc names the network tools the runner's guard refuses" 0 '^ok$' has "$root/docs/workflow.md" 'may run none of the network tools curl, wget, ssh, scp, nc, or gh'
   expect "round21: the lint takes a retired findings path with a trailing slash" 0 '^ok$' has "$here/docs_lint.sh" 'docs/findings(/|/[a-z0-9-]+'
   expect "round21: the guard cases name no removed push" 0 '^0$' sh -c "grep -c -F 'pushes only through tools/run_state.sh ''push' '$here/tools_test.sh'; true"
 }
 
 group_round22() {
   a='{"change":"c","branch":"chore/c","sprint":"docs/sprints/sprint.20261129T120000Z.md"}'
-  expect "round22: the push's first fetch and gate print nothing a retry replaces" 0 'gates\.sh origin; [}] > /dev/null 2>&1 [|][|] [{] BASE=HEAD sh \.\./\.\./\.git/v2/c/tools/gates\.sh origin && git fetch -q origin main && sh \.\./\.\./\.git/v2/c/tools/gates\.sh origin; [}]' flow2 happy "$a"
-  expect "round22: the merge gates' first fetch and gate print nothing a retry replaces" 0 'origin && [{] [{] git fetch -q origin main && sh \.\./\.\./\.git/v2/c/tools/gates\.sh origin; [}] > /dev/null 2>&1 [|][|] [{] BASE=HEAD sh \.\./\.\./\.git/v2/c/tools/gates\.sh origin && git fetch -q origin main && sh \.\./\.\./\.git/v2/c/tools/gates\.sh origin; [}]; [}]; [}]; echo' flow2 conflict "$a"
+  expect "round22: the push's first fetch and gate print nothing a retry replaces" 0 'gates\.sh origin; [}] > /dev/null 2>&1 [|][|] [{] BASE=HEAD sh \.\./\.\./\.git/workflow/c/tools/gates\.sh origin && git fetch -q origin main && sh \.\./\.\./\.git/workflow/c/tools/gates\.sh origin; [}]' flow2 happy "$a"
+  expect "round22: the merge gates' first fetch and gate print nothing a retry replaces" 0 'origin && [{] [{] git fetch -q origin main && sh \.\./\.\./\.git/workflow/c/tools/gates\.sh origin; [}] > /dev/null 2>&1 [|][|] [{] BASE=HEAD sh \.\./\.\./\.git/workflow/c/tools/gates\.sh origin && git fetch -q origin main && sh \.\./\.\./\.git/workflow/c/tools/gates\.sh origin; [}]; [}]; [}]; echo' flow2 conflict "$a"
 }
 
 # dirtymake_repo DIR: a branch whose committed Makefile matches the base,
@@ -1163,8 +1136,7 @@ group_round23() {
 
 group_round24() {
   a='{"change":"c","branch":"chore/c","sprint":"docs/sprints/sprint.20261129T120000Z.md"}'
-  expect "round24: the whole first fetch and gate print nothing" 0 '[{] [{] git fetch -q origin main && sh \.\./\.\./\.git/v2/c/tools/gates\.sh origin; [}] > /dev/null 2>&1 [|][|]' flow2 happy "$a"
-  expect "round24: the guard's header marks its v1 forms inactive" 0 '^ok$' has "$here/agent_guard.sh" 'inactive since the v1 removal'
+  expect "round24: the whole first fetch and gate print nothing" 0 '[{] [{] git fetch -q origin main && sh \.\./\.\./\.git/workflow/c/tools/gates\.sh origin; [}] > /dev/null 2>&1 [|][|]' flow2 happy "$a"
 }
 
 # kept_doc_repo DIR DOC: a branch that changes tools/rules.sh, no process
@@ -1178,8 +1150,8 @@ keptdocgate() { kept_doc_repo "$work/kd" "$1" > /dev/null 2>&1; (cd "$work/kd" &
 
 group_round25() {
   a='{"change":"c","branch":"chore/c","sprint":"docs/sprints/sprint.20261129T120000Z.md"}'
-  expect "round25: the retry checks configuration and hooks again before its fetch" 0 '[|][|] [{] BASE=HEAD sh \.\./\.\./\.git/v2/c/tools/gates\.sh origin && git fetch -q origin main' flow2 happy "$a"
-  expect "round25: the docs gate takes docs/workflow-v2.md kept with a reason" 0 '^ok   docs' keptdocgate docs/workflow-v2.md
+  expect "round25: the retry checks configuration and hooks again before its fetch" 0 '[|][|] [{] BASE=HEAD sh \.\./\.\./\.git/workflow/c/tools/gates\.sh origin && git fetch -q origin main' flow2 happy "$a"
+  expect "round25: the docs gate takes docs/workflow.md kept with a reason" 0 '^ok   docs' keptdocgate docs/workflow.md
   expect "round25: the docs gate takes docs/conventions.md kept with a reason" 0 '^ok   docs' keptdocgate docs/conventions.md
   expect "round25: the docs gate refuses a process change no doc covers" 1 'FAIL docs: a process file changed' keptdocgate docs/other.md
 }
@@ -1190,12 +1162,12 @@ group_round26() {
 }
 
 group_round27() {
-  expect "round27: the stages help says v2 runs the stages v2.sh names" 0 '^ok$' has "$root/Makefile" 'workflow v2 runs those tools/v2.sh stages names'
+  expect "round27: the stages help says the workflow runs the stages workflow.sh names" 0 '^ok$' has "$root/Makefile" 'the workflow runs those tools/workflow.sh stages names'
   expect "round27: RECORDS_RE leaves the retired backlog file out" 0 '^no$' sh -c '. "$1/rules.sh"; if printf "%s\n" "docs/backlog.md" | grep -q -E "^($RECORDS_RE)"; then echo yes; else echo no; fi' _ "$here"
 }
 
 group_round28() {
-  expect "round28: open_pr.sh write names itself a deferred v1 step" 0 '^ok$' has "$here/open_pr.sh" 'a deferred v1 step; workflow v2 writes pr.md with tools/v2.sh pr'
+  expect "round28: open_pr.sh names no deferred v1 step" 0 '^0$' sh -c "grep -c -F 'deferred v1' '$here/open_pr.sh'; true"
 }
 
 # docpathlike_repo DIR: a branch that changes tools/rules.sh and a file
@@ -1212,10 +1184,70 @@ group_round29() {
   expect "round29: the removed-gates cases name only removed gates" 0 '^0$' sh -c "grep -c -F 'for g in backup ''findings' '$here/tools_test.sh'; true"
 }
 
+group_trim() {
+  for p in read close merger runner; do
+    expect "trim: the guard has no $p profile" 2 'no such profile' sh -c "printf '{}' | CLAUDE_PROJECT_DIR=/w sh '$here/agent_guard.sh' $p"
+  done
+  expect "trim: the guard names no removed v1 tool" 0 '^0$' sh -c "grep -c -E 'run_''state[.]sh|lane_''facts[.]sh|ci_''wait[.]sh|build/''pipeline|merge_''tool|MERGE_''GATES' '$here/agent_guard.sh'; true"
+  expect "trim: open_pr.sh has no write or message step" 0 '^0$' sh -c "grep -c -E '^  (write|message)[)]' '$here/open_pr.sh'; true"
+  expect "trim: the tools tests call no removed guard profile" 0 '^0$' sh -c "grep -c -E 'guard (read|close|merger|runner) ' '$here/tools_test.sh'; true"
+}
+
+
+group_rename() {
+  for f in .claude/workflows/deliver.js .claude/agents/contributor.md .claude/agents/planner.md .claude/agents/runner.md .claude/agents/merger.md tools/workflow.sh tools/workflow_guard.sh tools/workflow_test.sh docs/workflow.md; do
+    expect "rename: $f exists" 0 '^ok$' sh -c "test -f '$root/$f' && echo ok"
+  done
+  expect "rename: no file but the records names a v2 path" 0 '^$' sh -c "cd '$root' && git grep -l -E 'v2''_guard|v2''_test|tools/v2''[.]sh|deliver''-v2|workflow''-v2[.]md|v2''-(contributor|merger|planner|runner)|build/''v2|[.]git/''v2|tmp/[.]''v2-|V2''_STATE' -- . ':!openspec/changes/archive' ':!docs/backlog'; true"
+}
+
+# hookorigin URL: the contributor's hook line, its origin set to URL in a
+# throwaway repository holding a local repository at ./https, exit status
+# and output of its check alone (the fetch stubbed out).
+hookorigin() {
+  rm -rf "$work/ho" && mkdir -p "$work/ho" && git_q init -q "$work/ho" && git -C "$work/ho" config remote.origin.url "$1" || return 9
+  line=$(sed -n "s/^ *command: '\\(.*\\)'\$/\\1/p" "$root/.claude/agents/contributor.md" | head -n 1 | sed 's/;d=\$(mktemp -d).*/;echo origin passes/')
+  printf '{}' | CLAUDE_PROJECT_DIR="$work/ho" sh -c "$line" 2>&1
+}
+
+group_round1() {
+  for u in https 'https:o/carat' 'https::x' 'https:' 'https:/''//x'; do
+    expect "round1: a hook refuses the origin $u" 2 'origin is not hosted' hookorigin "$u"
+  done
+  expect "round1: the merger's description reads whole" 0 '^0$' sh -c "grep -c -F 'a the workflow' '$root/.claude/agents/merger.md'; true"
+  expect "round1: the tools tests' map entry names no removed helper" 0 '^0$' sh -c "grep -c -F 'runstate' '$root/docs/codebase-map.md'; true"
+}
+
+group_keeppin() {
+  expect "keeppin: every agent hook line pins origin by its digest" 0 '^5$' sh -c "cat '$root'/.claude/agents/*.md | grep -c -E '^ *command: .* in [0-9a-f]''{40}[)];;[*][)]echo origin is not hosted'; true"
+  expect "keeppin: the guard's header describes the pin" 0 '^ok$' has "$here/agent_guard.sh" 'The hook line pins origin by digest'
+  expect "keeppin: the tools tests check the one pinned digest" 0 '^ok$' has "$here/tools_test.sh" 'every hook line carries the one pinned digest'
+}
+
+group_round2() {
+  expect "round2: the docs lint retires no live agent" 0 '^0$' sh -c "grep '^RETIRED_V1=' '$here/docs_lint.sh' | grep -c -E '[(|](contributor|planner|merger|runner)[|)]'; true"
+  expect "round2: the stage comment names what tools-test covers" 0 '^0$' sh -c "grep -c -F 'workflow of the delivery workflow' '$root/Makefile'; true"
+}
+
+group_round3b() {
+  expect "round3b: the workflow's temporary directories carry no v2 name" 0 '^0$' sh -c "grep -c -E 'v2''(tdd|test)[.]X' '$here/workflow.sh' '$here/workflow_test.sh' | awk -F: '{ n += \$2 } END { print n }'"
+  expect "round3b: no by-name migration group fails at the head" 0 '^ok$' sh -c "sh '$here/workflow_test.sh' \$(sed -n 's/^# moves, so the default run never fails on them: \(.*\)[.]\$/\1/p' '$here/workflow_test.sh') > /dev/null && echo ok"
+  expect "round3b: the deferred backlog entry names the agent paths the rename reused" 0 '^ok$' has "$root/docs/sprints/deferred.md" 'the four agent files the rename reused'
+}
+
+group_round4b() {
+  expect "round4b: no temporary file of the workflow carries a v2 name" 0 '^0$' sh -c "cat '$here/workflow.sh' '$here/workflow_test.sh' '$here/workflow_guard.sh' | grep -c -E '/v2''[a-z]*[.]X'; true"
+}
+
+group_round5b() {
+  expect "round5b: the contributor cannot remove the build directory itself" 2 'a write of the build directory itself' sh -c "printf '{\"tool_name\":\"Bash\",\"tool_input\":{\"command\":\"rm -rf build\"}}' | CLAUDE_PROJECT_DIR=/w sh '$here/agent_guard.sh' contributor"
+  expect "round5b: the deferred backlog entry names the profiles and steps this change removed" 0 '^ok$' has "$root/docs/sprints/deferred.md" 'the read, close, merger, and runner profiles of'
+}
+
 # defaultreads TEXT: how many lines of the default groups hold TEXT.
 defaultreads() {
-  for g in $(sed -n 's/^for g in ${[*]:-\(.*\)}; do$/\1/p' "$here/v2_test.sh"); do
-    fn=$(echo "$g" | tr - _); awk -v f="group_$fn() {" 'index($0,f)==1{on=1} on{print} on&&/^}$/{exit}' "$here/v2_test.sh"
+  for g in $(sed -n 's/^for g in ${[*]:-\(.*\)}; do$/\1/p' "$here/workflow_test.sh"); do
+    fn=$(echo "$g" | tr - _); awk -v f="group_$fn() {" 'index($0,f)==1{on=1} on{print} on&&/^}$/{exit}' "$here/workflow_test.sh"
   done | grep -c -F -e "$1"; true
 }
 
@@ -1227,16 +1259,11 @@ group_round15() {
   expect "round15: the proposal says what changed in agent_guard.sh" 0 '^ok$' sh -c "cat '$root'/openspec/changes/remove-workflow-v1/proposal.md '$root'/openspec/changes/archive/*-remove-workflow-v1/proposal.md 2>/dev/null | grep -q -F 'only its refusal text changes' && echo ok"
 }
 
-# round19: by name only, since it reads files the planner moves.
-group_round19() {
-  expect "round19: the spec_validate.sh entry names a queue item still there" 0 '^0$' sh -c "grep -c -F 'review-trust-lows''-c (Pool)' '$root/docs/backlog/tools/spec_validate.sh.md'; true"
-  expect "round19: the deferred trim names agent_guard.sh's merger profile" 0 '^ok$' has "$root/docs/sprints/deferred.md" 'the merger profile and its merge_tool check'
-}
 
 # One-time checks of a migration, run only by name (tdd proves their
 # tasks so): they read files outside TOOLS_RE or pin content the planner
-# moves, so the default run never fails on them: deferred v1docs2 tidy3 refile v1-records v1-docs refs v1-design round15 round19.
-for g in ${*:-sprint-check open tdd outcome pr message preflight loop runner wiring agents wait docs tdd2 checks2 open2 stages wiring2 guard docs2 guard2 checks3 wiring3 round3 docs3 round4 final round7 round8 review2 review3 claude conventions prdoc makehelp claude2 moved2 claude3 refs2 gates2 claude4 scope2 gates3 v1-process v1-tools v1-gates origin2 origin3 lanes2 origin4 migration origin5 tidy4 moved3 simplify origin6 origin7 origin8 round10 round11 round12 round13 round14 round16 round17 round18 round20 round21 round22 round23 round24 round25 round26 round27 round28 round29}; do
+# moves, so the default run never fails on them: tidy3 v1-records refs v1-design round15.
+for g in ${*:-sprint-check open tdd outcome pr message preflight loop runner wiring agents wait docs tdd2 checks2 open2 stages wiring2 guard docs2 guard2 checks3 wiring3 round3 docs3 round4 final round7 round8 review2 review3 claude conventions prdoc makehelp claude2 moved2 claude3 refs2 gates2 claude4 scope2 gates3 v1-process v1-tools v1-gates origin2 origin3 lanes2 origin4 migration origin5 tidy4 moved3 simplify origin6 origin7 origin8 round10 round11 round12 round13 round14 round16 round17 round18 round20 round21 round22 round23 round24 round25 round26 round27 round28 round29 trim rename round1 keeppin round2 round3b round4b round5b}; do
   fn="group_$(printf '%s' "$g" | tr '-' '_')"
   before=$total
   if command -v "$fn" > /dev/null 2>&1; then

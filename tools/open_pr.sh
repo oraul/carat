@@ -12,20 +12,6 @@
 # copy of this script, never the branch's.
 #
 # Usage:
-#   (write and message below are deferred v1 steps: workflow v2 writes pr.md
-#   with tools/v2.sh pr and the squash message with tools/v2.sh message; the
-#   change that trims agent_guard.sh's v1 forms removes them,
-#   docs/sprints/deferred.md)
-#   sh tools/open_pr.sh write CHANGE TITLE   the contributor, before its
-#       push: gates TITLE and build/pipeline/CHANGE.body.md and writes the
-#       title, a blank line, and the body to pr.md in the change's one
-#       archive directory, openspec/changes/archive/DATE-CHANGE/
-#   sh tools/open_pr.sh message CHANGE SHA   the merger, before its squash
-#       merge: prints the squash message, the body of the change's one
-#       archived pr.md at SHA (40 digits; the archive's own entries, as the
-#       merge tool's guard picks them), its trailing blank lines dropped,
-#       one blank line, and the co-author trailer, every other byte kept,
-#       the four sections' headings and dividers included
 #   sh tools/open_pr.sh read BRANCH DIR      the workflow: refuses a branch
 #       of no allowed type; fetches the branch's tip and reads the one
 #       pr.md of an archived change that HEAD's tree (main's) lacks into
@@ -50,14 +36,9 @@
 # error.
 set -u
 
-here=$(cd "$(dirname "$0")" && pwd)
-# The branch types of CLAUDE.md, the guard's pattern.
+# The branch types of CLAUDE.md.
 BRANCH_RE='^(feature|bugfix|hotfix|release|chore)/[a-z0-9][a-z0-9-]*$'
-CHANGE_RE='^[a-z0-9][a-z0-9-]*$'
 PR_MD_RE='^openspec/changes/archive/[0-9]{4}-[0-9]{2}-[0-9]{2}-[a-z0-9][a-z0-9-]*/pr[.]md$'
-# The one trailer CLAUDE.md allows, the squash message's last line, as the
-# merge tool's guard requires it (SQUASH_TRAILER in tools/agent_guard.sh).
-SQUASH_TRAILER='Co-Authored-By: Claude <noreply@anthropic.com>'
 
 usage() {
   sed -n '/^# Usage:/,/^# Exit status:/p' "$0" | sed 's/^# \{0,1\}//' >&2
@@ -100,42 +81,6 @@ cmd=${1:-}
 [ -n "$cmd" ] || usage
 shift
 case "$cmd" in
-  write)
-    [ $# -eq 2 ] || usage
-    change=$1
-    title=$2
-    matches "$change" "$CHANGE_RE" || refuse "not a change name: $change"
-    case "$title" in *"
-"*) refuse "the title is more than one line" ;; esac
-    dirs=$(ls -d openspec/changes/archive/[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]-"$change" 2>/dev/null)
-    [ -n "$dirs" ] || refuse "no archived change $change: archive it first"
-    [ "$(printf '%s\n' "$dirs" | wc -l)" -eq 1 ] || refuse "more than one archive of $change"
-    body=build/pipeline/$change.body.md
-    [ -f "$body" ] || refuse "no body file $body"
-    work=$(mktemp -d) || exit 1
-    trap 'rm -rf "$work"' EXIT
-    printf '%s\n' "$title" > "$work/title"
-    gate_text "$work/title" "$body" "$here"
-    { printf '%s\n\n' "$title"; cat "$body"; } > "$dirs/pr.md" || refuse "cannot write $dirs/pr.md"
-    echo "open_pr: wrote $dirs/pr.md (a deferred v1 step; workflow v2 writes pr.md with tools/v2.sh pr)" ;;
-  message)
-    [ $# -eq 2 ] || usage
-    change=$1
-    sha=$2
-    matches "$change" "$CHANGE_RE" || refuse "not a change name: $change"
-    matches "$sha" '[0-9a-f]{40}' || refuse "not a full commit sha (40 digits): $sha"
-    # The archive's own entries at the pushed head, not the worktree's.
-    found=$(git ls-tree --name-only "$sha" -- openspec/changes/archive/ 2>/dev/null |
-      grep -x -E "openspec/changes/archive/[0-9]{4}-[0-9]{2}-[0-9]{2}-$change" | while IFS= read -r dir; do
-        [ "$(git cat-file -t "$sha:$dir/pr.md" 2>/dev/null)" != blob ] || printf '%s\n' "$dir/pr.md"
-      done)
-    [ -n "$found" ] && [ "$(printf '%s\n' "$found" | wc -l)" -eq 1 ] || refuse "$sha holds no one archived pr.md of $change"
-    text=$(git show "$sha:$found") || refuse "cannot read $found at $sha"
-    # Each command substitution drops every trailing newline, so the
-    # body's trailing blank lines are gone; every other byte is kept.
-    body=$(printf '%s\n' "$text" | LC_ALL=C sed '1,2d')
-    [ -n "$(printf '%s' "$body" | tr -d ' \t\r\n')" ] || refuse "$found has no body"
-    printf '%s\n\n%s\n' "$body" "$SQUASH_TRAILER" ;;
   read)
     [ $# -eq 2 ] || usage
     branch=$1
