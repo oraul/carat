@@ -1198,7 +1198,7 @@ group_rename() {
   for f in .claude/workflows/deliver.js .claude/agents/contributor.md .claude/agents/planner.md .claude/agents/runner.md .claude/agents/merger.md tools/workflow.sh tools/workflow_guard.sh tools/workflow_test.sh docs/workflow.md; do
     expect "rename: $f exists" 0 '^ok$' sh -c "test -f '$root/$f' && echo ok"
   done
-  expect "rename: no file but the records names a v2 path" 0 '^$' sh -c "cd '$root' && git grep -l -E 'v2''_guard|v2''_test|tools/v2''[.]sh|deliver''-v2|workflow''-v2[.]md|v2''-(contributor|merger|planner|runner)|build/''v2|[.]git/''v2|tmp/[.]''v2-|V2''_STATE' -- . ':!openspec/changes/archive' ':!openspec/changes/trim-guard-rename-workflow' ':!docs/backlog'; true"
+  expect "rename: no file but the records names a v2 path" 0 '^$' sh -c "cd '$root' && git grep -l -E 'v2''_guard|v2''_test|tools/v2''[.]sh|deliver''-v2|workflow''-v2[.]md|v2''-(contributor|merger|planner|runner)|build/''v2|[.]git/''v2|tmp/[.]''v2-|V2''_STATE' -- . ':!openspec/changes/archive' ':!docs/backlog'; true"
 }
 
 # hookorigin URL: the contributor's hook line, its origin set to URL in a
