@@ -1009,7 +1009,7 @@ group_simplify() {
 
 group_origin6() {
   a='{"change":"c","branch":"chore/c","sprint":"docs/sprints/sprint.20261129T120000Z.md"}'
-  expect "origin6: the fetch and origin gate run again once when main moved between them" 0 '[{] [{] git fetch -q origin main && sh \.\./\.\./\.git/v2/c/tools/gates\.sh origin; [}] > /dev/null 2>&1 [|][|] [{] git fetch -q origin main && sh \.\./\.\./\.git/v2/c/tools/gates\.sh origin' flow2 happy "$a"
+  expect "origin6: the fetch and origin gate run again once when main moved between them" 0 '[{] [{] git fetch -q origin main && sh \.\./\.\./\.git/v2/c/tools/gates\.sh origin; [}] > /dev/null 2>&1 [|][|] [{] BASE=HEAD sh \.\./\.\./\.git/v2/c/tools/gates\.sh origin && git fetch -q origin main && sh \.\./\.\./\.git/v2/c/tools/gates\.sh origin' flow2 happy "$a"
   expect "origin6: the merge of main checks configuration and hooks first" 0 'cd tmp/\.v2-c && BASE=HEAD sh \.\./\.\./\.git/v2/c/tools/gates\.sh origin && [{] [{] git fetch -q origin main && sh \.\./\.\./\.git/v2/c/tools/gates\.sh origin; [}] > /dev/null 2>&1 [|][|]' flow2 conflict "$a"
   expect "origin6: no tools test comment credits the removed checker" 0 '^0$' sh -c "grep -c -F 'so the checker runs it before the push' '$here/tools_test.sh'; true"
 }
@@ -1144,8 +1144,8 @@ group_round21() {
 
 group_round22() {
   a='{"change":"c","branch":"chore/c","sprint":"docs/sprints/sprint.20261129T120000Z.md"}'
-  expect "round22: the push's first fetch and gate print nothing a retry replaces" 0 'gates\.sh origin; [}] > /dev/null 2>&1 [|][|] [{] git fetch -q origin main && sh \.\./\.\./\.git/v2/c/tools/gates\.sh origin; [}]' flow2 happy "$a"
-  expect "round22: the merge gates' first fetch and gate print nothing a retry replaces" 0 'origin && [{] [{] git fetch -q origin main && sh \.\./\.\./\.git/v2/c/tools/gates\.sh origin; [}] > /dev/null 2>&1 [|][|] [{] git fetch -q origin main && sh \.\./\.\./\.git/v2/c/tools/gates\.sh origin; [}]; [}]; [}]; echo' flow2 conflict "$a"
+  expect "round22: the push's first fetch and gate print nothing a retry replaces" 0 'gates\.sh origin; [}] > /dev/null 2>&1 [|][|] [{] BASE=HEAD sh \.\./\.\./\.git/v2/c/tools/gates\.sh origin && git fetch -q origin main && sh \.\./\.\./\.git/v2/c/tools/gates\.sh origin; [}]' flow2 happy "$a"
+  expect "round22: the merge gates' first fetch and gate print nothing a retry replaces" 0 'origin && [{] [{] git fetch -q origin main && sh \.\./\.\./\.git/v2/c/tools/gates\.sh origin; [}] > /dev/null 2>&1 [|][|] [{] BASE=HEAD sh \.\./\.\./\.git/v2/c/tools/gates\.sh origin && git fetch -q origin main && sh \.\./\.\./\.git/v2/c/tools/gates\.sh origin; [}]; [}]; [}]; echo' flow2 conflict "$a"
 }
 
 # dirtymake_repo DIR: a branch whose committed Makefile matches the base,

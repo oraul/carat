@@ -114,4 +114,4 @@
 
 ## 27. Review round 25
 
-- [ ] 27.1 [review] the retry of the fetch and origin gate checks configuration and hooks again before its fetch, so a hook the silent first gate found never runs; the docs gate's kept-doc forms have behavioral tests (test: sh tools/v2_test.sh round25)
+- [x] 27.1 [review] the retry of the fetch and origin gate checks configuration and hooks again before its fetch, so a hook the silent first gate found never runs; the docs gate's kept-doc forms have behavioral tests (test: sh tools/v2_test.sh round25)

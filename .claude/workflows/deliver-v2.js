@@ -318,8 +318,9 @@ const pkg = await agent(`Write the pull request body for ${change} to ${tree}/${
 if (!pkg) return stop('no pull request text')
 const prFile = `openspec/changes/archive/????-??-??-${change}/pr.md`
 // the fetch and origin gate, once more if main moved between them; the first
-// try prints nothing, so a retry that passes leaves no FAIL line beside exit 0
-const fetchGate = `{ { git fetch -q origin main && ${GATES} origin; } > /dev/null 2>&1 || { git fetch -q origin main && ${GATES} origin; }; }`
+// try prints nothing, so a retry that passes leaves no FAIL line beside exit 0,
+// and the retry checks configuration and hooks again before its own fetch
+const fetchGate = `{ { git fetch -q origin main && ${GATES} origin; } > /dev/null 2>&1 || { BASE=HEAD ${GATES} origin && git fetch -q origin main && ${GATES} origin; }; }`
 const push = `test "$(git rev-parse --abbrev-ref HEAD)" = ${branch} && BASE=HEAD ${GATES} origin && ${fetchGate} && ${GATES} static && git push -q -u origin HEAD:refs/heads/${branch}`
 // the packaging start may not commit: HEAD must still be the reviewed
 // head, or after a restart its child holding only pr.md
