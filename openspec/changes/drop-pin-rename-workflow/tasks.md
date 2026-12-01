@@ -11,3 +11,7 @@
 ## 3. The rename
 
 - [x] 3.1 the workflow, its agents, its script, guard, and tests, its doc, and its state, copy, and worktree paths drop the v2 prefix, and no file but the records names a v2 path (test: sh tools/workflow_test.sh rename)
+
+## 4. Review round 1
+
+- [ ] 4.1 [review] every agent hook refuses an origin that is not https: followed by // and a host, so a bare https, an scp-like https:PATH, a remote helper https::X, and an empty host never serve the guard; the merger's description, the Makefile, and the code map read whole, and the map names no removed test helper (test: sh tools/workflow_test.sh round1)
