@@ -71,7 +71,7 @@ QUEUE_BUDGET_BACKLOG=10993
 # (scout-drop), and the files of workflow v1 (remove-workflow-v1): its
 # workflows, agents, commands, tools, and records. Every other document
 # names only files that exist.
-RETIRED_V1='\.claude/workflows/(deliver-change|sprint-planning|periodic-review)\.js|\.claude/agents/(contributor|planner|checker|security-reviewer|quality-reviewer|benchmark|merger|runner|retrospective)\.md|\.claude/commands/(deliver|plan|review|sprint|status)\.md|tools/(run_state|lane_facts|brief|ci_wait)\.sh|docs/(goals|brief-standard|contributor-notes)\.md|docs/findings(/|/[a-z0-9-]+\.md)?|docs/(sprints|metrics-feature|metrics-backlog)\.tsv'
+RETIRED_V1='\.claude/workflows/(deliver-change|sprint-planning|periodic-review)\.js|\.claude/agents/(checker|security-reviewer|quality-reviewer|benchmark|retrospective)\.md|\.claude/commands/(deliver|plan|review|sprint|status)\.md|tools/(run_state|lane_facts|brief|ci_wait)\.sh|docs/(goals|brief-standard|contributor-notes)\.md|docs/findings(/|/[a-z0-9-]+\.md)?|docs/(sprints|metrics-feature|metrics-backlog)\.tsv'
 RETIRED='docs/queue\.md|docs/metrics\.tsv|docs/backlog\.md|\.claude/agents/scout\.md'"|$RETIRED_V1"
 # The retired path a lane queue may still name until the planner rewrites
 # it: the one backlog file, which docs/queue-feature.md names while a
