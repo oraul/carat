@@ -205,7 +205,8 @@ gate_docs() {
     bad "files were added, moved, or removed under the source roots, but docs/codebase-map.md did not change"
   fi
   target_change=0
-  if [ "$(git show "$base:Makefile" 2>/dev/null | targets)" != "$(targets < Makefile)" ]; then
+  # at the merge base, as the diffs above: main's own new targets are not the branch's
+  if [ "$(git show "$(git merge-base "$base" HEAD 2>/dev/null || echo "$base"):Makefile" 2>/dev/null | targets)" != "$(targets < Makefile)" ]; then
     target_change=1
   fi
   process=$(printf '%s\n' "$moved" | grep -E '^\.claude/(agents/|commands/[^/]*$|workflows/)')

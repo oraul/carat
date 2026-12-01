@@ -94,4 +94,4 @@
 
 ## 22. Review round 20
 
-- [ ] 22.1 [review] the docs gate compares make targets at the merge base, so a branch behind a main that added a target passes; the planner check reads sprint files without rename pairing; a merge of main already merged commits nothing and goes on; the guard's header names no removed workflow (test: sh tools/v2_test.sh round20)
+- [x] 22.1 [review] the docs gate compares make targets at the merge base, so a branch behind a main that added a target passes; the planner check reads sprint files without rename pairing; a merge of main already merged commits nothing and goes on; the guard's header names no removed workflow (test: sh tools/v2_test.sh round20)

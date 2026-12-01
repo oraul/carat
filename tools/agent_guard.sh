@@ -14,8 +14,7 @@
 # remote.origin.url, .git stripped, only when its git blob id is the one
 # it lists, that of the repository's address in its https form, computed
 # as printf %s FORM | git hash-object --stdin, and recomputed when the
-# repository moves, with ORIGIN_IDS in .claude/workflows/deliver-change.js,
-# the merge gates' green line's pin: the same, then with .git. The ssh
+# repository moves. The ssh
 # and scp forms are refused, since the ssh client's own configuration,
 # which no pinned git environment reaches, chooses the host they reach.
 #
