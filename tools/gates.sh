@@ -99,13 +99,14 @@ gate_origin() {
   hooks=${git_common:+$git_common/hooks}
   planted=$([ -z "$hooks" ] || ! [ -d "$hooks" ] || ls -A "$hooks" | grep -v -E "[.]sample\$" | tr "\n" " "; true)
   [ -z "$planted" ] || bad "the hooks directory holds ${planted% }, which git runs on a checkout or a fetch; remove it"
-  # a refspec writing outside refs/remotes/origin/, for every base, could
-  # have a fetch write a local branch; none at all is refused only for an
+  # a refspec writing outside refs/remotes/origin/, or one origin branch
+  # to another's name, could have a fetch write a local branch or fake
+  # origin's; checked for every base, none at all refused only for an
   # origin base
   fetch=$(git config --local --get-all remote.origin.fetch 2>/dev/null)
   if [ -n "$fetch" ]; then
-    ! printf '%s\n' "$fetch" | grep -q -v -x -E '[+]?refs/heads/[^:]+:refs/remotes/origin/[^:]+' ||
-      bad "remote.origin.fetch is \"$(printf '%s' "$fetch" | tr '\n' ' ')\", which writes outside refs/remotes/origin/"
+    ! printf '%s\n' "$fetch" | grep -q -v -x -E '[+]?refs/heads/([^:]+):refs/remotes/origin/\1' ||
+      bad "remote.origin.fetch is \"$(printf '%s' "$fetch" | tr '\n' ' ')\", not one writing each origin branch to its own name under refs/remotes/origin/"
   elif [ "${base#origin/}" != "$base" ]; then
     bad "remote.origin.fetch is unset, so a fetch cannot restore $base"
   fi
