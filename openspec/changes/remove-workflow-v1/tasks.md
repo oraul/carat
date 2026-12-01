@@ -90,4 +90,4 @@
 
 ## 21. Review round 19
 
-- [ ] 21.1 [review] the spec_validate.sh backlog entry points at the kept queue item lane-guard-lows-c, not the removed review-trust-lows-c; the deferred trim names agent_guard.sh's merger profile and merge_tool check, whose cases this change removed (test: sh tools/v2_test.sh round19)
+- [x] 21.1 [review] the spec_validate.sh backlog entry points at the kept queue item lane-guard-lows-c, not the removed review-trust-lows-c; the deferred trim names agent_guard.sh's merger profile and merge_tool check, whose cases this change removed (test: sh tools/v2_test.sh round19)

@@ -26,7 +26,7 @@
 - Merged: ### Security Lows of the periodic review at 186ddfb
 - Location: the locations listed under this heading in the backlog; the queue line of review-trust-lows names tools/run_state.sh:201 and the sprint and delivery workflows
 - Why: a security or review Low handed to review-trust-lows, whose first part fixed only the instruction-record settle; left open here.
-- Fix: queued by this heading in review-trust-lows-b (docs/queue-backlog.md Sprint 24) or review-trust-lows-c (Pool), the later parts of review-trust-lows; each part adds a tools-test case that fails before its fix.
+- Fix: queued by this heading in review-trust-lows-b (docs/queue-backlog.md Sprint 24) and now in lane-guard-lows-c (Pool), which holds `tools/spec_validate.sh:20` and the gateway's path_of since review-trust-lows-c went with workflow v1's Pool items; each part adds a tools-test case that fails before its fix.
 - Also: carat/adapters/json_rpc_language_gateway.rb, carat/use_cases/plugins/file_requests.rb, CLAUDE.md, Makefile, tools/run_state.sh, docs/queue-backlog.md
 - Category: security
 - Added: 2026-11-10
