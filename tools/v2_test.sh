@@ -1037,10 +1037,18 @@ group_backlog_gate2() {
   expect "backlog-gate2: a subject path deleted only in the working tree does not exempt its entries" 1 'FAIL backlog: .*## A' uncommittedgone
 }
 
+group_simplify() {
+  expect "simplify: gates.sh has no backlog gate" 0 '^0$' sh -c "grep -c -E '^gate_backlog|gate_backlog ;;' '$here/gates.sh'; true"
+  expect "simplify: the conventions say the review loop sees a backlog removal" 0 '^ok$' has "$root/docs/conventions.md" 'the review loop sees any removal in the diff'
+  expect "simplify: the design records that this change is pushed from the main session" 0 '^ok$' sh -c "cat '$root'/openspec/changes/remove-workflow-v1/design.md '$root'/openspec/changes/archive/*-remove-workflow-v1/design.md 2>/dev/null | grep -q -F 'pushed from the main session' && echo ok"
+  expect "simplify: open_pr.sh marks write and message as deferred v1 steps" 0 '^ok$' has "$here/open_pr.sh" 'deferred v1 steps'
+  expect "simplify: the gates header and the OpenSpec config name every process script" 0 '^ok$' sh -c "grep -q -F 'v2.sh, v2_guard.sh, open_pr.sh, scan_text.sh, and rules.sh' '$here/gates.sh' && grep -q -F 'v2.sh, v2_guard.sh, open_pr.sh, scan_text.sh, and rules.sh' '$root/openspec/config.yaml' && echo ok"
+}
+
 # One-time checks of a migration, run only by name (tdd proves their
 # tasks so): they read files outside TOOLS_RE or pin content the planner
 # moves, so the default run never fails on them: deferred v1docs2 tidy3 refile v1-records v1-docs refs.
-for g in ${*:-sprint-check open tdd outcome pr message preflight loop runner wiring agents wait docs tdd2 checks2 open2 stages wiring2 guard docs2 guard2 checks3 wiring3 round3 docs3 round4 final round7 round8 review2 review3 claude conventions prdoc makehelp claude2 moved2 claude3 refs2 gates2 claude4 scope2 gates3 v1-process v1-tools v1-gates origin2 origin3 lanes2 origin4 migration origin5 backlog-gate tidy4 moved3 backlog-gate2}; do
+for g in ${*:-sprint-check open tdd outcome pr message preflight loop runner wiring agents wait docs tdd2 checks2 open2 stages wiring2 guard docs2 guard2 checks3 wiring3 round3 docs3 round4 final round7 round8 review2 review3 claude conventions prdoc makehelp claude2 moved2 claude3 refs2 gates2 claude4 scope2 gates3 v1-process v1-tools v1-gates origin2 origin3 lanes2 origin4 migration origin5 backlog-gate tidy4 moved3 backlog-gate2 simplify}; do
   fn="group_$(printf '%s' "$g" | tr '-' '_')"
   before=$total
   if command -v "$fn" > /dev/null 2>&1; then
