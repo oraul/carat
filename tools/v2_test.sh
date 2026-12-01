@@ -1041,10 +1041,35 @@ group_round10() {
   expect "round10: CI's comment says what v2 runs before its push" 0 '^0$' sh -c "grep -c -F 'push runs (FAST_STAGES, through make check-stage)' '$root/.github/workflows/ci.yml'; true"
 }
 
+# cases_repo DIR: a branch that only deletes a script under tools/.
+cases_repo() {
+  rm -rf "$1" && mkdir -p "$1/tools" && cd "$1" && git_q init -q && printf 'echo x\n' > tools/x.sh && echo t > tools/tools_test.sh && commit_all "chore: base" && git_q tag base &&
+    git_q rm -q tools/x.sh && commit_all "chore: drop x"
+  status=$?; cd "$root"; return $status
+}
+casesgate() { cases_repo "$work/cg" > /dev/null 2>&1; (cd "$work/cg" && BASE=base sh "$here/gates.sh" cases 2>&1); }
+# dropped_sprint_repo DIR: a chore branch that changes both queues, adds a
+# sprint file, and deletes it again.
+dropped_sprint_repo() {
+  sprint_lanes_repo "$1" yes > /dev/null 2>&1 && cd "$1" && git_q rm -q docs/sprints/sprint.20261130T120000Z.md && commit_all "chore: drop sprint"
+  status=$?; cd "$root"; return $status
+}
+droppedlanes() { dropped_sprint_repo "$work/ds" > /dev/null 2>&1; (cd "$work/ds" && BASE=base sh "$here/docs_lint.sh" "$work/ds" 2>&1 | grep '^ok   queue\|^FAIL queue'); }
+
+group_round11() {
+  a='{"change":"c","branch":"chore/c","sprint":"docs/sprints/sprint.20261129T120000Z.md"}'
+  expect "round11: no default group reads the README" 0 '^0$' sh -c "for g in \$(sed -n 's/^for g in \\\${\\*:-\\(.*\\)}; do\$/\\1/p' '$here/v2_test.sh'); do fn=\$(echo \$g | tr - _); awk -v f=\"group_\$fn() {\" 'index(\$0,f)==1{on=1} on{print} on&&/^}\$/{exit}' '$here/v2_test.sh'; done | grep -c -F '\$root/READ''ME.md'; true"
+  expect "round11: a failed merge-gates step stops the run" 0 '"stopped":"merge of main' flow2 mgfail "$a"
+  expect "round11: the guard's refusals name no removed tool" 0 '^0$' sh -c "grep -c -F 'tools/run_state.sh show\" ;;' '$here/agent_guard.sh'; true"
+  expect "round11: a sprint file a later commit deleted makes no planner branch" 0 'the backlog lane' droppedlanes
+  expect "round11: the docs lint header names the planner case" 0 '^ok$' has "$here/docs_lint.sh" 'a branch adding a sprint file'
+  expect "round11: the cases gate ignores a deleted script" 0 '^ok   cases' casesgate
+}
+
 # One-time checks of a migration, run only by name (tdd proves their
 # tasks so): they read files outside TOOLS_RE or pin content the planner
 # moves, so the default run never fails on them: deferred v1docs2 tidy3 refile v1-records v1-docs refs.
-for g in ${*:-sprint-check open tdd outcome pr message preflight loop runner wiring agents wait docs tdd2 checks2 open2 stages wiring2 guard docs2 guard2 checks3 wiring3 round3 docs3 round4 final round7 round8 review2 review3 claude conventions prdoc makehelp claude2 moved2 claude3 refs2 gates2 claude4 scope2 gates3 v1-process v1-tools v1-gates origin2 origin3 lanes2 origin4 migration origin5 tidy4 moved3 simplify origin6 origin7 origin8 round10}; do
+for g in ${*:-sprint-check open tdd outcome pr message preflight loop runner wiring agents wait docs tdd2 checks2 open2 stages wiring2 guard docs2 guard2 checks3 wiring3 round3 docs3 round4 final round7 round8 review2 review3 claude conventions prdoc makehelp claude2 moved2 claude3 refs2 gates2 claude4 scope2 gates3 v1-process v1-tools v1-gates origin2 origin3 lanes2 origin4 migration origin5 tidy4 moved3 simplify origin6 origin7 origin8 round10 round11}; do
   fn="group_$(printf '%s' "$g" | tr '-' '_')"
   before=$total
   if command -v "$fn" > /dev/null 2>&1; then
