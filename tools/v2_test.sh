@@ -1169,6 +1169,23 @@ group_round24() {
   expect "round24: the guard's header marks its v1 forms inactive" 0 '^ok$' has "$here/agent_guard.sh" 'inactive since the v1 removal'
 }
 
+# kept_doc_repo DIR DOC: a branch that changes tools/rules.sh, no process
+# doc, and adds a proposal saying DOC stays unchanged.
+kept_doc_repo() {
+  rm -rf "$1" && mkdir -p "$1/tools" "$1/openspec/changes/x" && cd "$1" && git_q init -q && echo a > tools/rules.sh && commit_all "chore: a" && git_q branch -q upstream &&
+    git_q checkout -q -b chore/x && echo b >> tools/rules.sh && printf '# Proposal\n\n- %s: unchanged, no step changes\n' "$2" > openspec/changes/x/proposal.md && commit_all "chore: x"
+  status=$?; cd "$root"; return $status
+}
+keptdocgate() { kept_doc_repo "$work/kd" "$1" > /dev/null 2>&1; (cd "$work/kd" && BASE=upstream sh "$here/gates.sh" docs 2>&1); }
+
+group_round25() {
+  a='{"change":"c","branch":"chore/c","sprint":"docs/sprints/sprint.20261129T120000Z.md"}'
+  expect "round25: the retry checks configuration and hooks again before its fetch" 0 '[|][|] [{] BASE=HEAD sh \.\./\.\./\.git/v2/c/tools/gates\.sh origin && git fetch -q origin main' flow2 happy "$a"
+  expect "round25: the docs gate takes docs/workflow-v2.md kept with a reason" 0 '^ok   docs' keptdocgate docs/workflow-v2.md
+  expect "round25: the docs gate takes docs/conventions.md kept with a reason" 0 '^ok   docs' keptdocgate docs/conventions.md
+  expect "round25: the docs gate refuses a process change no doc covers" 1 'FAIL docs: a process file changed' keptdocgate docs/other.md
+}
+
 # defaultreads TEXT: how many lines of the default groups hold TEXT.
 defaultreads() {
   for g in $(sed -n 's/^for g in ${[*]:-\(.*\)}; do$/\1/p' "$here/v2_test.sh"); do
@@ -1193,7 +1210,7 @@ group_round19() {
 # One-time checks of a migration, run only by name (tdd proves their
 # tasks so): they read files outside TOOLS_RE or pin content the planner
 # moves, so the default run never fails on them: deferred v1docs2 tidy3 refile v1-records v1-docs refs v1-design round15 round19.
-for g in ${*:-sprint-check open tdd outcome pr message preflight loop runner wiring agents wait docs tdd2 checks2 open2 stages wiring2 guard docs2 guard2 checks3 wiring3 round3 docs3 round4 final round7 round8 review2 review3 claude conventions prdoc makehelp claude2 moved2 claude3 refs2 gates2 claude4 scope2 gates3 v1-process v1-tools v1-gates origin2 origin3 lanes2 origin4 migration origin5 tidy4 moved3 simplify origin6 origin7 origin8 round10 round11 round12 round13 round14 round16 round17 round18 round20 round21 round22 round23 round24}; do
+for g in ${*:-sprint-check open tdd outcome pr message preflight loop runner wiring agents wait docs tdd2 checks2 open2 stages wiring2 guard docs2 guard2 checks3 wiring3 round3 docs3 round4 final round7 round8 review2 review3 claude conventions prdoc makehelp claude2 moved2 claude3 refs2 gates2 claude4 scope2 gates3 v1-process v1-tools v1-gates origin2 origin3 lanes2 origin4 migration origin5 tidy4 moved3 simplify origin6 origin7 origin8 round10 round11 round12 round13 round14 round16 round17 round18 round20 round21 round22 round23 round24 round25}; do
   fn="group_$(printf '%s' "$g" | tr '-' '_')"
   before=$total
   if command -v "$fn" > /dev/null 2>&1; then

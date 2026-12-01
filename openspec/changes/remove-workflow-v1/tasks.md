@@ -111,3 +111,7 @@
 ## 26. Review round 24
 
 - [x] 26.1 [review] the whole first fetch and origin gate print nothing, a failed fetch included; open_pr.sh write leaves the push to the runner; the guard's header marks its v1 forms inactive until the deferred trim (test: sh tools/v2_test.sh round24)
+
+## 27. Review round 25
+
+- [ ] 27.1 [review] the retry of the fetch and origin gate checks configuration and hooks again before its fetch, so a hook the silent first gate found never runs; the docs gate's kept-doc forms have behavioral tests (test: sh tools/v2_test.sh round25)
