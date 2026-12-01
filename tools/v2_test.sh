@@ -382,7 +382,7 @@ const [file, scenario, argsJson] = process.argv.slice(2)
 const src = fs.readFileSync(file, 'utf8').replace(/^export const meta/m, 'const meta')
 const labels = [], commands = [], merger = [], reviewers = []
 const opens = scenario === 'stuck' ? ['3 0', '3 0'] : ['2 0', '0 2']
-let heads = 0, merges = 0, fixedLiar = false, lateSeen = false
+let heads = 0, merges = 0, fixedLiar = false, lateSeen = false, mgFailed = false
 async function agent(prompt, opts) {
   const label = opts.label || opts.agentType
   labels.push(label)
@@ -396,6 +396,7 @@ async function agent(prompt, opts) {
     if (label === 'runner: stages') out = 'docs-lint gates'
     if (label === 'runner: ids') out = '1.1'
     if (scenario === 'sidemerge' && label === 'runner: merges') return { exit: 0, output: 'v2-exit=1' }
+    if (scenario === 'mgfail' && label === 'runner: merge gates' && !mgFailed) { mgFailed = true; return { exit: 0, output: 'FAIL origin: x\nv2-exit=1' } }
     if (label === 'runner: head') out = scenario === 'badhead' ? 'x; touch y' : 'a'.repeat(39) + (heads++)
     if (scenario === 'latefail' && label === 'runner: docs-lint' && lateSeen) return { exit: 0, output: 'FAIL budgets\nv2-exit=1' }
     if (scenario === 'liar' && label === 'runner: docs-lint' && !fixedLiar) { fixedLiar = true; return { exit: 0, output: 'FAIL budgets\nv2-exit=1' } }
@@ -410,7 +411,7 @@ async function agent(prompt, opts) {
   }
   if (opts.agentType === 'v2-merger') {
     merger.push(prompt)
-    if ((scenario === 'conflict' || scenario === 'sidemerge') && merges++ === 0) return { status: 'conflict' }
+    if ((scenario === 'conflict' || scenario === 'sidemerge' || scenario === 'mgfail') && merges++ === 0) return { status: 'conflict' }
     return { status: 'merged', sha: 'abc' }
   }
   if (label === 'contributor: body') return { title: 'feat(tools): add the thing', summary: 's' }
@@ -1031,10 +1032,19 @@ group_origin8() {
   expect "origin8: each review round heads one section" 0 '^0$' sh -c "cat '$root'/openspec/changes/remove-workflow-v1/tasks.md '$root'/openspec/changes/archive/*-remove-workflow-v1/tasks.md 2>/dev/null | sed -n 's/^## [0-9]*[.] Review round //p' | sort | uniq -d | wc -l | tr -d ' '"
 }
 
+group_round10() {
+  a='{"change":"c","branch":"chore/c","sprint":"docs/sprints/sprint.20261129T120000Z.md"}'
+  expect "round10: a failed merge-gates step tries again within the ship loop" 0 '"runner: merge gates","merger 2".*"merged: abc"' flow2 mgfail "$a"
+  expect "round10: the guard's refusal names no removed tool" 0 '^0$' sh -c "grep -c -F 'push only through tools/run_state.sh push' '$here/agent_guard.sh'; true"
+  expect "round10: the design records the decisions the reviews keep raising" 0 '^ok$' sh -c "d=\$(cat '$root'/openspec/changes/remove-workflow-v1/design.md '$root'/openspec/changes/archive/*-remove-workflow-v1/design.md 2>/dev/null); printf '%s' \"\$d\" | grep -q -F 'accepted risk' && printf '%s' \"\$d\" | grep -q -F 'lane isolation' && echo ok"
+  expect "round10: the code map marks open_pr.sh write as a deferred v1 step" 0 '^ok$' has "$root/docs/codebase-map.md" '`write` and `message` are deferred v1 steps'
+  expect "round10: CI's comment says what v2 runs before its push" 0 '^0$' sh -c "grep -c -F 'push runs (FAST_STAGES, through make check-stage)' '$root/.github/workflows/ci.yml'; true"
+}
+
 # One-time checks of a migration, run only by name (tdd proves their
 # tasks so): they read files outside TOOLS_RE or pin content the planner
 # moves, so the default run never fails on them: deferred v1docs2 tidy3 refile v1-records v1-docs refs.
-for g in ${*:-sprint-check open tdd outcome pr message preflight loop runner wiring agents wait docs tdd2 checks2 open2 stages wiring2 guard docs2 guard2 checks3 wiring3 round3 docs3 round4 final round7 round8 review2 review3 claude conventions prdoc makehelp claude2 moved2 claude3 refs2 gates2 claude4 scope2 gates3 v1-process v1-tools v1-gates origin2 origin3 lanes2 origin4 migration origin5 tidy4 moved3 simplify origin6 origin7 origin8}; do
+for g in ${*:-sprint-check open tdd outcome pr message preflight loop runner wiring agents wait docs tdd2 checks2 open2 stages wiring2 guard docs2 guard2 checks3 wiring3 round3 docs3 round4 final round7 round8 review2 review3 claude conventions prdoc makehelp claude2 moved2 claude3 refs2 gates2 claude4 scope2 gates3 v1-process v1-tools v1-gates origin2 origin3 lanes2 origin4 migration origin5 tidy4 moved3 simplify origin6 origin7 origin8 round10}; do
   fn="group_$(printf '%s' "$g" | tr '-' '_')"
   before=$total
   if command -v "$fn" > /dev/null 2>&1; then

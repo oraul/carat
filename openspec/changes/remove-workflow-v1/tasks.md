@@ -51,3 +51,7 @@
 ## 11. Review round 9
 
 - [x] 11.1 [review] the merge of main runs its gates and fetch as a step that stops the run, not one the contributor is told to resolve as a conflict; the planner check counts only the branch's own commits; the workflow doc says what the runner reaches; the round headings count each round once; task 4.1 says what the gate stops on (test: sh tools/v2_test.sh origin8)
+
+## 12. Review round 10
+
+- [ ] 12.1 [review] a failed merge-gates step tries again within the ship loop; the guard's refusal names no removed tool; the design records the decisions the reviews keep raising (the main-session push, unenforced backlog removals, lane isolation); the code map and CI's comment say what v2 runs (test: sh tools/v2_test.sh round10)
