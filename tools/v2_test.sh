@@ -1075,7 +1075,7 @@ group_round12() {
 }
 
 group_round13() {
-  expect "round13: the gates header says the refspec is checked for every base" 0 '^ok$' has "$here/gates.sh" "main's alone for every base"
+  expect "round13: the gates header says the refspec is checked for every base" 0 '^ok$' has "$here/gates.sh" 'default fetch refspec for'
   expect "round13: the origin gate's comment no longer limits the refspec to an origin base" 0 '^0$' sh -c "grep -c -F 'NAME: the default fetch ''refspec' '$here/gates.sh'; true"
 }
 

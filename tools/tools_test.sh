@@ -2041,7 +2041,7 @@ git_q fetch -q origin
 expect "gates: origin refuses a local origin repository" 1 "FAIL origin: origin is \".*origined[.]git\", a local repository" \
   env BASE=origin/main sh "$here/gates.sh" origin
 git_q config remote.origin.fetch "+refs/heads/x:refs/remotes/origin/main"
-expect "gates: origin refuses a fetch refspec other than the default" 1 "FAIL origin: remote[.]origin[.]fetch is .*not the default refspec or main.s alone" \
+expect "gates: origin refuses a fetch refspec other than the default" 1 "FAIL origin: remote[.]origin[.]fetch is .*not the default refspec" \
   env BASE=origin/main sh "$here/gates.sh" origin
 
 fresh body

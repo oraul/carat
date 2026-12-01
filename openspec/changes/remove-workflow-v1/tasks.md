@@ -86,4 +86,4 @@
 
 ## 20. Review round 18
 
-- [ ] 20.1 [review] the origin gate takes only the default refspec, the one the agent guard takes, for every base; the conventions name open_pr.sh's deferred steps; the deferred entry says only write reads the removed run state's body file; the design notes that a stale local origin/main can only widen the local lint (test: sh tools/v2_test.sh round18)
+- [x] 20.1 [review] the origin gate takes only the default refspec, the one the agent guard takes, for every base; the conventions name open_pr.sh's deferred steps; the deferred entry says only write reads the removed run state's body file; the design notes that a stale local origin/main can only widen the local lint (test: sh tools/v2_test.sh round18)

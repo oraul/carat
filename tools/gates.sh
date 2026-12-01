@@ -41,8 +41,8 @@
 #   static     trailer, content, snapshots, docs, scenarios, cases,
 #              attribution (make gates; workflow v2 runs it before its push)
 #   origin     no risky configuration key (core.hooksPath among them), no
-#              hook but a sample in .git/hooks, the default fetch refspec or main's
-#              alone for every base (none only for a local base);
+#              hook but a sample in .git/hooks, the default fetch refspec for
+#              every base (none only for a local base);
 #              an origin/ base equal to origin's
 # Environment: BASE (origin/main), TEST_BIN (build/test/run_all).
 set -u
@@ -83,7 +83,7 @@ require_base() {
 # .git/config and the ref origin/main, so no key of RISKY_CONFIG is set
 # (core.hooksPath among them, so git runs no hook the branch tracks), no
 # hook other than a sample is in the common git directory's hooks folder,
-# the fetch refspec is the default or main's alone for every base
+# the fetch refspec is the default for every base
 # (another could have a fetch write a local branch; none is allowed only
 # for a local base), and
 # an origin/NAME base is origin's NAME: an origin that is not a local
@@ -99,15 +99,13 @@ gate_origin() {
   hooks=${git_common:+$git_common/hooks}
   planted=$([ -z "$hooks" ] || ! [ -d "$hooks" ] || ls -A "$hooks" | grep -v -E "[.]sample\$" | tr "\n" " "; true)
   [ -z "$planted" ] || bad "the hooks directory holds ${planted% }, which git runs on a checkout or a fetch; remove it"
-  # the two refspecs the agent guard takes, the default and a single-branch
-  # clone's of main: another could have a fetch write a local branch or
-  # fake origin's; checked for every base, none refused only for an origin base
+  # the default refspec, the one the agent guard takes: another could have
+  # a fetch write a local branch or fake origin's; checked for every base,
+  # none refused only for an origin base
   fetch=$(git config --local --get-all remote.origin.fetch 2>/dev/null)
   if [ -n "$fetch" ]; then
-    case "$fetch" in
-      '+refs/heads/*:refs/remotes/origin/*'|'+refs/heads/main:refs/remotes/origin/main') ;;
-      *) bad "remote.origin.fetch is \"$(printf '%s' "$fetch" | tr '\n' ' ')\", not the default refspec or main's alone, the two the agent guard takes" ;;
-    esac
+    [ "$fetch" = '+refs/heads/*:refs/remotes/origin/*' ] ||
+      bad "remote.origin.fetch is \"$(printf '%s' "$fetch" | tr '\n' ' ')\", not the default refspec, the one the agent guard takes"
   elif [ "${base#origin/}" != "$base" ]; then
     bad "remote.origin.fetch is unset, so a fetch cannot restore $base"
   fi
