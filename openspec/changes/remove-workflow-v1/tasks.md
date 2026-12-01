@@ -103,3 +103,7 @@
 ## 24. Review round 22
 
 - [x] 24.1 [review] the first fetch and origin gate of the push and the merge gates print nothing, so a retry that passes leaves no FAIL line beside exit 0; the design says agent_guard.sh's refusal text changes and v2 runs origin before static; the deferred runner-git entry also covers a hook planted before the outcome commit (test: sh tools/v2_test.sh round22)
+
+## 25. Review round 23
+
+- [ ] 25.1 [review] the docs gate's hint and header name the kept-doc forms it takes; the gate compares make targets of committed files only; the design says why docs_lint.sh and ci_scope.sh stay off the process list (test: sh tools/v2_test.sh round23)

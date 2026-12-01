@@ -1148,6 +1148,20 @@ group_round22() {
   expect "round22: the merge gates' first fetch and gate print nothing a retry replaces" 0 'origin && [{] git fetch -q origin main && sh \.\./\.\./\.git/v2/c/tools/gates\.sh origin > /dev/null 2>&1 [|][|] [{] git fetch -q origin main && sh \.\./\.\./\.git/v2/c/tools/gates\.sh origin; [}]; [}]; [}]; echo' flow2 conflict "$a"
 }
 
+# dirtymake_repo DIR: a branch whose committed Makefile matches the base,
+# with an uncommitted new target in the working tree.
+dirtymake_repo() {
+  rm -rf "$1" && mkdir -p "$1" && cd "$1" && git_q init -q && printf '## a: one\na:\n\techo a\n' > Makefile && commit_all "chore: a" && git_q branch -q upstream &&
+    git_q checkout -q -b chore/x && echo x > x && commit_all "chore: x" && printf '## b: two\nb:\n\techo b\n' >> Makefile
+  status=$?; cd "$root"; return $status
+}
+dirtymakegate() { dirtymake_repo "$work/dm" > /dev/null 2>&1; (cd "$work/dm" && BASE=upstream sh "$here/gates.sh" docs 2>&1); }
+
+group_round23() {
+  expect "round23: the docs gate's hint names the forms it takes" 0 '^0$' sh -c "grep -c -F -- '- DOC: unchanged' '$here/gates.sh'; true"
+  expect "round23: the docs gate compares committed targets only" 0 '^ok   docs' dirtymakegate
+}
+
 # defaultreads TEXT: how many lines of the default groups hold TEXT.
 defaultreads() {
   for g in $(sed -n 's/^for g in ${[*]:-\(.*\)}; do$/\1/p' "$here/v2_test.sh"); do
@@ -1172,7 +1186,7 @@ group_round19() {
 # One-time checks of a migration, run only by name (tdd proves their
 # tasks so): they read files outside TOOLS_RE or pin content the planner
 # moves, so the default run never fails on them: deferred v1docs2 tidy3 refile v1-records v1-docs refs v1-design round15 round19.
-for g in ${*:-sprint-check open tdd outcome pr message preflight loop runner wiring agents wait docs tdd2 checks2 open2 stages wiring2 guard docs2 guard2 checks3 wiring3 round3 docs3 round4 final round7 round8 review2 review3 claude conventions prdoc makehelp claude2 moved2 claude3 refs2 gates2 claude4 scope2 gates3 v1-process v1-tools v1-gates origin2 origin3 lanes2 origin4 migration origin5 tidy4 moved3 simplify origin6 origin7 origin8 round10 round11 round12 round13 round14 round16 round17 round18 round20 round21 round22}; do
+for g in ${*:-sprint-check open tdd outcome pr message preflight loop runner wiring agents wait docs tdd2 checks2 open2 stages wiring2 guard docs2 guard2 checks3 wiring3 round3 docs3 round4 final round7 round8 review2 review3 claude conventions prdoc makehelp claude2 moved2 claude3 refs2 gates2 claude4 scope2 gates3 v1-process v1-tools v1-gates origin2 origin3 lanes2 origin4 migration origin5 tidy4 moved3 simplify origin6 origin7 origin8 round10 round11 round12 round13 round14 round16 round17 round18 round20 round21 round22 round23}; do
   fn="group_$(printf '%s' "$g" | tr '-' '_')"
   before=$total
   if command -v "$fn" > /dev/null 2>&1; then
