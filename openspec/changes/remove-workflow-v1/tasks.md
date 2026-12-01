@@ -34,7 +34,7 @@
 
 ## 7. Review round 6
 
-- [x] 7.1 [review] the backlog gate sees a renamed backlog file's removed entries and judges a subject path gone at HEAD, not in the working tree, removed again by 8.1 (gone: grep -q -e --no-renames tools/gates.sh)
+- [x] 7.1 [review] the backlog gate sees a renamed backlog file's removed entries and judges a subject path gone at HEAD, not in the working tree, removed again by 8.1 (gone: grep -q -F 'every entry heading at HEAD' tools/gates.sh)
 
 ## 8. Review round 6
 
