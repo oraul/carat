@@ -1065,10 +1065,26 @@ group_round11() {
   expect "round11: the cases gate ignores a deleted script" 0 '^ok   cases' casesgate
 }
 
+# refspec_repo DIR: a clone whose fetch refspec writes origin's main over a
+# local branch.
+refspec_repo() {
+  risky_repo "$1" && cd "$1/wt" && git_q config --unset remote.origin.uploadpack && git_q config remote.origin.fetch '+refs/heads/main:refs/heads/chore/x'
+  status=$?; cd "$root"; return $status
+}
+refspecgate() { refspec_repo "$work/rs" > /dev/null 2>&1; (cd "$work/rs/wt" && BASE=HEAD sh "$here/gates.sh" origin 2>&1); }
+untrackedlanes() { sprint_lanes_repo "$work/ul" no > /dev/null 2>&1; echo s > "$work/ul/docs/sprints/sprint.20261130T120000Z.md"; (cd "$work/ul" && BASE=base sh "$here/docs_lint.sh" "$work/ul" 2>&1 | grep '^ok   queue\|^FAIL queue'); }
+
+group_round12() {
+  expect "round12: the check before the fetch refuses a refspec writing a local branch" 1 'remote[.]origin[.]fetch' refspecgate
+  expect "round12: an untracked sprint file makes a planner branch" 0 '^ok   queue: 4 item' untrackedlanes
+  expect "round12: v2.sh stages names build and FAST_STAGES for a code diff" 0 '^same$' sh -c "a=\$(sed -n 's/^FAST_STAGES := //p' '$root/Makefile'); grep -q -F \"echo \\\"build \$a\\\"\" '$here/v2.sh' && echo same"
+  expect "round12: the workflow doc claims no runner limit its guard lacks" 0 '^0$' sh -c "grep -c -F 'reaches origin ''only to' '$root/docs/workflow-v2.md'; true"
+}
+
 # One-time checks of a migration, run only by name (tdd proves their
 # tasks so): they read files outside TOOLS_RE or pin content the planner
 # moves, so the default run never fails on them: deferred v1docs2 tidy3 refile v1-records v1-docs refs.
-for g in ${*:-sprint-check open tdd outcome pr message preflight loop runner wiring agents wait docs tdd2 checks2 open2 stages wiring2 guard docs2 guard2 checks3 wiring3 round3 docs3 round4 final round7 round8 review2 review3 claude conventions prdoc makehelp claude2 moved2 claude3 refs2 gates2 claude4 scope2 gates3 v1-process v1-tools v1-gates origin2 origin3 lanes2 origin4 migration origin5 tidy4 moved3 simplify origin6 origin7 origin8 round10 round11}; do
+for g in ${*:-sprint-check open tdd outcome pr message preflight loop runner wiring agents wait docs tdd2 checks2 open2 stages wiring2 guard docs2 guard2 checks3 wiring3 round3 docs3 round4 final round7 round8 review2 review3 claude conventions prdoc makehelp claude2 moved2 claude3 refs2 gates2 claude4 scope2 gates3 v1-process v1-tools v1-gates origin2 origin3 lanes2 origin4 migration origin5 tidy4 moved3 simplify origin6 origin7 origin8 round10 round11 round12}; do
   fn="group_$(printf '%s' "$g" | tr '-' '_')"
   before=$total
   if command -v "$fn" > /dev/null 2>&1; then

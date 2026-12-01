@@ -59,3 +59,7 @@
 ## 13. Review round 11
 
 - [x] 13.1 [review] no default test group reads the README; a failed merge-gates step stops the run again, its fetch retried inside; the guard's other refusal names no removed tool; the planner check counts only a sprint file still there; the docs lint header names the planner case; the cases gate ignores a deleted script (test: sh tools/v2_test.sh round11)
+
+## 14. Review round 12
+
+- [ ] 14.1 [review] the origin check before the fetch refuses a refspec that writes a local branch; the docs lint counts an untracked sprint file; a test keeps tools/v2.sh stages equal to build and FAST_STAGES; the workflow doc says what the runner's guard refuses, not more (test: sh tools/v2_test.sh round12)
