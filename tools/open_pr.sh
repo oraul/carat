@@ -117,7 +117,7 @@ case "$cmd" in
     printf '%s\n' "$title" > "$work/title"
     gate_text "$work/title" "$body" "$here"
     { printf '%s\n\n' "$title"; cat "$body"; } > "$dirs/pr.md" || refuse "cannot write $dirs/pr.md"
-    echo "open_pr: wrote $dirs/pr.md; commit it, then push the branch" ;;
+    echo "open_pr: wrote $dirs/pr.md; commit it; workflow v2's runner pushes" ;;
   message)
     [ $# -eq 2 ] || usage
     change=$1

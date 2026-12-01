@@ -10,6 +10,11 @@
 # stdin, and refuses the call on any status but 0; the guard exits 2 with
 # the reason on stderr to refuse and 0 to allow.
 #
+# The forms below that name tools/run_state.sh, tools/lane_facts.sh,
+# tools/ci_wait.sh, the open_pr wait step, and the merger profile are
+# workflow v1's, inactive since the v1 removal deleted those tools, and
+# wait for the trim docs/sprints/deferred.md records.
+#
 # The hook line pins origin by digest, naming no address: it accepts
 # remote.origin.url, .git stripped, only when its git blob id is the one
 # it lists, that of the repository's address in its https form, computed
