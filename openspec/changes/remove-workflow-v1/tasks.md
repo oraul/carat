@@ -87,3 +87,7 @@
 ## 20. Review round 18
 
 - [x] 20.1 [review] the origin gate takes only the default refspec, the one the agent guard takes, for every base; the conventions name open_pr.sh's deferred steps; the deferred entry says only write reads the removed run state's body file; the design notes that a stale local origin/main can only widen the local lint (test: sh tools/v2_test.sh round18)
+
+## 21. Review round 19
+
+- [ ] 21.1 [review] the spec_validate.sh backlog entry points at the kept queue item lane-guard-lows-c, not the removed review-trust-lows-c; the deferred trim names agent_guard.sh's merger profile and merge_tool check, whose cases this change removed (test: sh tools/v2_test.sh round19)

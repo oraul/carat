@@ -1132,9 +1132,15 @@ group_round15() {
   expect "round15: the proposal says what changed in agent_guard.sh" 0 '^ok$' has "$root/openspec/changes/remove-workflow-v1/proposal.md" 'only its refusal text changes'
 }
 
+# round19: by name only, since it reads files the planner moves.
+group_round19() {
+  expect "round19: the spec_validate.sh entry names a queue item still there" 0 '^0$' sh -c "grep -c -F 'review-trust-lows''-c (Pool)' '$root/docs/backlog/tools/spec_validate.sh.md'; true"
+  expect "round19: the deferred trim names agent_guard.sh's merger profile" 0 '^ok$' has "$root/docs/sprints/deferred.md" 'the merger profile and its merge_tool check'
+}
+
 # One-time checks of a migration, run only by name (tdd proves their
 # tasks so): they read files outside TOOLS_RE or pin content the planner
-# moves, so the default run never fails on them: deferred v1docs2 tidy3 refile v1-records v1-docs refs v1-design round15.
+# moves, so the default run never fails on them: deferred v1docs2 tidy3 refile v1-records v1-docs refs v1-design round15 round19.
 for g in ${*:-sprint-check open tdd outcome pr message preflight loop runner wiring agents wait docs tdd2 checks2 open2 stages wiring2 guard docs2 guard2 checks3 wiring3 round3 docs3 round4 final round7 round8 review2 review3 claude conventions prdoc makehelp claude2 moved2 claude3 refs2 gates2 claude4 scope2 gates3 v1-process v1-tools v1-gates origin2 origin3 lanes2 origin4 migration origin5 tidy4 moved3 simplify origin6 origin7 origin8 round10 round11 round12 round13 round14 round16 round17 round18}; do
   fn="group_$(printf '%s' "$g" | tr '-' '_')"
   before=$total
