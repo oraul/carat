@@ -119,3 +119,7 @@
 ## 28. Review round 26
 
 - [x] 28.1 [review] a merge of main with nothing to commit fails to the contributor as before, never pushing the same head into the same conflict until the ship limit; the case of a conflict reported for a main already merged waits as a deferred entry (test: sh tools/v2_test.sh round26)
+
+## 29. Review round 27
+
+- [ ] 29.1 [review] the stages help says v2 runs the stages tools/v2.sh stages names; RECORDS_RE leaves the retired docs/backlog.md out; the deferred guard trim names the CHANGE and RECORDS assignments and the removed gates (test: sh tools/v2_test.sh round27)
