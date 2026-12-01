@@ -981,13 +981,13 @@ group_origin5() {
 
 
 # staged_sprint_repo DIR: a chore branch that changes both queues and has
-# an uncommitted new sprint file.
+# a staged new sprint file.
 staged_sprint_repo() {
   rm -rf "$1" && mkdir -p "$1/docs/sprints" && cd "$1" && git_q init -q && echo d > docs/design.md &&
     printf '# Queue\n\n1. `a` (T2, estimated small): one.\n' > docs/queue-feature.md && printf '# Queue\n\n1. `b` (T2, estimated small): two.\n' > docs/queue-backlog.md &&
     commit_all "chore: base" && git_q tag base && git_q checkout -q -b chore/both &&
     printf '2. `c` (T2, estimated small): three.\n' >> docs/queue-feature.md && printf '2. `d` (T2, estimated small): four.\n' >> docs/queue-backlog.md &&
-    echo s > docs/sprints/sprint.20261130T120000Z.md
+    echo s > docs/sprints/sprint.20261130T120000Z.md && git_q add docs/sprints/sprint.20261130T120000Z.md
   status=$?; cd "$root"; return $status
 }
 stagedlanes() { staged_sprint_repo "$work/ss" > /dev/null 2>&1; (cd "$work/ss" && BASE=base sh "$here/docs_lint.sh" "$work/ss" 2>&1 | grep '^ok   queue\|^FAIL queue'); }
@@ -995,7 +995,7 @@ stagedlanes() { staged_sprint_repo "$work/ss" > /dev/null 2>&1; (cd "$work/ss" &
 group_tidy4() {
   expect "tidy4: moved3's lasting checks run by default" 0 '^1$' sh -c "printf '%s\n' \$(sed -n 's/^for g in \\\${\\*:-\\(.*\\)}; do\$/\\1/p' '$here/v2_test.sh') | grep -c -x moved3; true"
   expect "tidy4: no check of the proposal stays in the default run" 0 '^0$' sh -c "grep -c -F 'migration: the proposal names the CLAUDE''.md change' '$here/v2_test.sh'; true"
-  expect "tidy4: an uncommitted sprint file makes a planner branch" 0 '^ok   queue: 4 item' stagedlanes
+  expect "tidy4: a staged sprint file makes a planner branch" 0 '^ok   queue: 4 item' stagedlanes
 }
 
 
@@ -1010,7 +1010,7 @@ group_simplify() {
 group_origin6() {
   a='{"change":"c","branch":"chore/c","sprint":"docs/sprints/sprint.20261129T120000Z.md"}'
   expect "origin6: the fetch and origin gate run again once when main moved between them" 0 '[{] git fetch -q origin main && sh \.\./\.\./\.git/v2/c/tools/gates\.sh origin [|][|] [{] git fetch -q origin main && sh \.\./\.\./\.git/v2/c/tools/gates\.sh origin' flow2 happy "$a"
-  expect "origin6: the merge of main checks configuration and hooks first" 0 'BASE=HEAD sh \.\./\.\./\.git/v2/c/tools/gates\.sh origin && git fetch -q origin main && git merge' flow2 conflict "$a"
+  expect "origin6: the merge of main checks configuration and hooks first" 0 'BASE=HEAD sh \.\./\.\./\.git/v2/c/tools/gates\.sh origin && git fetch -q origin main && sh \.\./\.\./\.git/v2/c/tools/gates\.sh origin && git merge' flow2 conflict "$a"
   expect "origin6: the README names the origin and static gates for the push" 0 '^ok$' has "$root/README.md" '`tools/gates.sh origin` and `static`'
   expect "origin6: no tools test comment credits the removed checker" 0 '^0$' sh -c "grep -c -F 'so the checker runs it before the push' '$here/tools_test.sh'; true"
 }
