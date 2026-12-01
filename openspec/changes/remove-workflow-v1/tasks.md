@@ -47,3 +47,7 @@
 ## 10. Review round 8
 
 - [x] 10.1 [review] the merge of main runs the full origin gate after its fetch and before the merge, tasks 6.1 and 7.1 name the removal 8.1 made as their proof, and the docs lint counts only a committed or staged sprint file (test: sh tools/v2_test.sh origin7)
+
+## 11. Review round 10
+
+- [ ] 11.1 [review] the merge of main runs its gates and fetch as a step that stops the run, not one the contributor is told to resolve as a conflict; the planner check counts only the branch's own commits; the workflow doc says what the runner reaches; the round headings count each round once; task 4.1 says what the gate stops on (test: sh tools/v2_test.sh origin8)
