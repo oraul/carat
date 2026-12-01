@@ -25,7 +25,7 @@
 #              agent_guard.sh, v2.sh, v2_guard.sh, open_pr.sh, scan_text.sh, and rules.sh
 #              needs CLAUDE.md, docs/conventions.md, or
 #              docs/workflow-v2.md, unless a proposal in the diff holds
-#              "- DOC: unchanged, REASON"
+#              "- CLAUDE.md: unchanged, REASON" or that line for one of the other two
 #   scenarios  every ADDED or MODIFIED scenario of a delta spec in the diff is
 #              named, in any case, by a file under test/ or tools/tools_test.sh
 #   cases      a branch changing a code line (not blank, not a comment) of a
@@ -205,8 +205,9 @@ gate_docs() {
     bad "files were added, moved, or removed under the source roots, but docs/codebase-map.md did not change"
   fi
   target_change=0
-  # at the merge base, as the diffs above: main's own new targets are not the branch's
-  if [ "$(git show "$(git merge-base "$base" HEAD 2>/dev/null || echo "$base"):Makefile" 2>/dev/null | targets)" != "$(targets < Makefile)" ]; then
+  # committed targets at the merge base and HEAD, as the diffs above: main's
+  # own new targets and an uncommitted edit are not the branch's
+  if [ "$(git show "$(git merge-base "$base" HEAD 2>/dev/null || echo "$base"):Makefile" 2>/dev/null | targets)" != "$(git show HEAD:Makefile 2>/dev/null | targets)" ]; then
     target_change=1
   fi
   process=$(printf '%s\n' "$moved" | grep -E '^\.claude/(agents/|commands/[^/]*$|workflows/)')
@@ -242,7 +243,7 @@ gate_docs() {
   process_change=$(printf '%s\n' "$names" |
     grep -E '^(\.claude/(agents/|workflows/|commands/[^/]*$)|Makefile$|tools/(gates|agent_guard|v2|v2_guard|open_pr|scan_text|rules)\.sh$)')
   if [ -n "$process_change" ] && ! has CLAUDE.md && ! has docs/conventions.md && ! has docs/workflow-v2.md && ! stays CLAUDE.md && ! stays docs/conventions.md && ! stays docs/workflow-v2.md; then
-    bad "a process file changed, but CLAUDE.md did not, nor docs/conventions.md or docs/workflow-v2.md; update one or say why in the proposal: - DOC: unchanged, REASON"
+    bad "a process file changed, but CLAUDE.md did not, nor docs/conventions.md or docs/workflow-v2.md; update one or say why in the proposal: - CLAUDE.md: unchanged, REASON (or docs/conventions.md or docs/workflow-v2.md)"
   fi
   [ $failed -ne $start ] || ok "map, CLAUDE.md or its moved docs, and README.md"
 }

@@ -106,4 +106,4 @@
 
 ## 25. Review round 23
 
-- [ ] 25.1 [review] the docs gate's hint and header name the kept-doc forms it takes; the gate compares make targets of committed files only; the design says why docs_lint.sh and ci_scope.sh stay off the process list (test: sh tools/v2_test.sh round23)
+- [x] 25.1 [review] the docs gate's hint and header name the kept-doc forms it takes; the gate compares make targets of committed files only; the design says why docs_lint.sh and ci_scope.sh stay off the process list (test: sh tools/v2_test.sh round23)
