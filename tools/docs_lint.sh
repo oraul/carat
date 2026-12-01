@@ -27,10 +27,8 @@
 #             file within its lane's budget, QUEUE_BUDGET_FEATURE or
 #             QUEUE_BUDGET_BACKLOG; only the lane being checked
 #             (own_lane, DOCS_LINT_LANE feature, backlog, or all), both on
-#             main, a detached head, or a branch changing docs/sprints.tsv
+#             main, a detached head, and a branch adding a sprint file
 #   required  each file of REQUIRED exists (docs/design.md, the binding look)
-#   histories every non-blank row of each lane history, docs/metrics-*.tsv,
-#             has as many tab-separated fields as its line 1, the header
 set -u
 
 here=$(cd "$(dirname "$0")" && pwd)
@@ -53,27 +51,28 @@ ok() {
 }
 
 # "PATTERN BYTES" lines: every file the pattern matches is at most BYTES.
-# Raising a budget is a reviewed line of this file. The contributor's
-# leaves room under the agents' for a new mode.
+# Raising a budget is a reviewed line of this file.
 BUDGETS="CLAUDE.md 4096
 .claude/agents/*.md 8192
-.claude/agents/contributor.md 6999
 docs/architecture.md 88064"
 # Each lane queue's own budget, what the planner rewrites and every agent
 # may read at a start, so one lane's growth never fails the other lane's
 # check (lane-isolation): together the one queue's 17,369 bytes before the
 # lanes and 600 for the second file's title and opening line, split by the
 # queues' sizes at fa889a3 (feature 6,884, backlog 10,901) with 92 bytes of
-# headroom each. tools/run_state.sh reads them (queue_budget).
+# headroom each.
 QUEUE_BUDGET_FEATURE=6976
 QUEUE_BUDGET_BACKLOG=10993
 
 # The paths a change retired that the backlog files, the documents keeping
 # older entries as they were written, may still name: the one queue and
 # history the lanes replaced, the one backlog file docs/backlog/ replaced
-# (backlog-per-file), and the scout's agent file the user's decision
-# deleted (scout-drop). Every other document names the lane files.
-RETIRED='docs/queue\.md|docs/metrics\.tsv|docs/backlog\.md|\.claude/agents/scout\.md'
+# (backlog-per-file), the scout's agent file the user's decision deleted
+# (scout-drop), and the files of workflow v1 (remove-workflow-v1): its
+# workflows, agents, commands, tools, and records. Every other document
+# names only files that exist.
+RETIRED_V1='\.claude/workflows/(deliver-change|sprint-planning|periodic-review)\.js|\.claude/agents/(contributor|planner|checker|security-reviewer|quality-reviewer|benchmark|merger|runner|retrospective)\.md|\.claude/commands/(deliver|plan|review|sprint|status)\.md|tools/(run_state|lane_facts|brief|ci_wait)\.sh|docs/(goals|brief-standard|contributor-notes)\.md|docs/findings(/|/[a-z0-9-]+\.md)?|docs/(sprints|metrics-feature|metrics-backlog)\.tsv'
+RETIRED='docs/queue\.md|docs/metrics\.tsv|docs/backlog\.md|\.claude/agents/scout\.md'"|$RETIRED_V1"
 # The retired path a lane queue may still name until the planner rewrites
 # it: the one backlog file, which docs/queue-feature.md names while a
 # backlog-lane change may not edit the feature lane's files.
@@ -190,17 +189,26 @@ $dead"
 
 # The lane being checked: DOCS_LINT_LANE (feature, backlog, or all), else
 # the lane whose queue holds the checked change's item (own_change), else
-# the branch's type, as tools/run_state.sh lane_of falls back: feature/
-# the feature lane, another type the backlog lane. A branch whose
-# docs/sprints.tsv differs from BASE (the delivery whose groom rewrote both
-# queues with the sprint's row), main, and a detached head (CI) check all
-# lanes.
+# the branch's type: feature/ the feature lane, another type the backlog
+# lane. Main and a detached head (CI) check all lanes.
+# planner_branch: whether the branch adds a sprint file from BASE, committed
+# or staged, which
+# only the v2 planner does, moving items out of both lane queues.
+planner_branch() {
+  [ -n "$(git log --first-parent --no-merges --no-renames --diff-filter=A --name-only --format= "${BASE:-origin/main}..HEAD" -- 'docs/sprints/sprint.*.md' 2>/dev/null |
+      while IFS= read -r p; do [ -z "$p" ] || ! git cat-file -e "HEAD:$p" 2>/dev/null || echo "$p"; done
+    git diff --cached --no-renames --name-only --diff-filter=A -- 'docs/sprints/sprint.*.md' 2>/dev/null)" ]
+}
+
 own_lane() {
   case "${DOCS_LINT_LANE:-}" in
     feature|backlog|all) echo "$DOCS_LINT_LANE"; return 0 ;;
   esac
-  git diff --quiet "${BASE:-origin/main}" -- docs/sprints.tsv 2>/dev/null
-  [ $? -ne 1 ] || { echo all; return 0; }
+  # the v2 planner's branch moves items out of both queues: check both
+  if planner_branch; then
+    echo all
+    return 0
+  fi
   if name=$(own_change); then
     for l in feature backlog; do
       [ -f "docs/queue-$l.md" ] && grep -q -E "^[0-9]+[.] \`$name\` [(]" "docs/queue-$l.md" && { echo "$l"; return 0; }
@@ -214,15 +222,15 @@ own_lane() {
 }
 
 # The items of each lane queue checked, lines that start with a number and
-# a period: each names its tier and its size, as the rubric of
-# docs/goals.md asks. A lane's sprint holds at most its share of the
-# sprint of 6 (3 + 3, the user's decision of 2026-11-17), the feature lane
-# 3 and the backlog lane 3; the sprint, the sprint sections checked
-# together, holds a pipeline item only for a defect, at most one (T0
-# exempt), unless a line beginning "The user-approved exception" in one of
-# them lifts it; each file within its lane's budget. A lane's check reads
-# only its own queue (own_lane), so the other lane's file never fails it;
-# the full runs on main and in CI keep the limit across both.
+# a period: each names its tier and its size. A lane's sprint holds at
+# most its share of the sprint of 6 (3 + 3, the user's decision of
+# 2026-11-17), the feature lane 3 and the backlog lane 3; the sprint, the
+# sprint sections checked together, holds a pipeline item only for a
+# defect, at most one (T0 exempt), unless a line beginning "The
+# user-approved exception" in one of them lifts it; each file within its
+# lane's budget. A lane's check reads only its own queue (own_lane), so
+# the other lane's file never fails it; the full runs on main and in CI
+# keep the limit across both.
 check_queue() {
   gate=queue
   start=$failed
@@ -263,7 +271,7 @@ check_lane() {
 $untiered"
   [ -z "$unsized" ] || bad "a queue item without \"estimated small\", \"estimated medium\", or \"estimated large\":
 $unsized"
-  # A drained sprint, every item delivered, waits with 0 items for /sprint.
+  # A drained sprint, every item delivered, waits with 0 items.
   sprint=$(awk '/^## / { on = /^## Sprint/; next } on && /^[0-9]+[.] /' "$1")
   if grep -q '^## Sprint' "$1"; then
     count=$(printf '%s\n' "$sprint" | grep -c .)
@@ -273,24 +281,6 @@ $sprint"
     marked="$marked$(awk '/^## / { on = /^## Sprint/; next } on && /^The user-approved exception/' "$1")"
   fi
   total=$((total + $(printf '%s\n' "$items" | grep -c .)))
-}
-
-# Each lane history's rows against its own header (metrics-header-fix):
-# closing-loop's two columns were appended under the 22-column header,
-# which history now refuses, and a row of another count is named here.
-check_histories() {
-  gate=histories
-  start=$failed
-  files=0
-  for f in docs/metrics-*.tsv; do
-    [ -f "$f" ] || continue
-    files=$((files + 1))
-    hits=$(awk -F'\t' -v f="$f" 'NR == 1 { n = NF; next }
-      NF && NF != n { print f ":" NR ": " NF " fields, the header " n }' "$f")
-    [ -z "$hits" ] || bad "a history row whose field count differs from its header's:
-$hits"
-  done
-  [ $failed -ne $start ] || ok "$files file(s)"
 }
 
 check_required() {
@@ -308,5 +298,4 @@ check_content
 check_wraps
 check_paths
 check_queue
-check_histories
 [ "$failed" -eq 0 ]

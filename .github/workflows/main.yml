@@ -151,7 +151,7 @@ jobs:
 
       # The release binary, spin build at -O 2, and the smoke test against
       # it, so the binary make build and make install produce is built and
-      # run after the merge; neither the checker nor a pull request builds it.
+      # run after the merge; neither a delivery's checks nor a pull request builds it.
       - name: Release build
         if: steps.scope.outputs.compile == 'true'
         run: make build

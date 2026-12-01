@@ -10,12 +10,16 @@
 # stdin, and refuses the call on any status but 0; the guard exits 2 with
 # the reason on stderr to refuse and 0 to allow.
 #
+# The forms below that name tools/run_state.sh, tools/lane_facts.sh,
+# tools/ci_wait.sh, the open_pr wait step, and the merger profile are
+# workflow v1's, inactive since the v1 removal deleted those tools, and
+# wait for the trim docs/sprints/deferred.md records.
+#
 # The hook line pins origin by digest, naming no address: it accepts
 # remote.origin.url, .git stripped, only when its git blob id is the one
 # it lists, that of the repository's address in its https form, computed
 # as printf %s FORM | git hash-object --stdin, and recomputed when the
-# repository moves, with ORIGIN_IDS in .claude/workflows/deliver-change.js,
-# the merge gates' green line's pin: the same, then with .git. The ssh
+# repository moves. The ssh
 # and scp forms are refused, since the ssh client's own configuration,
 # which no pinned git environment reaches, chooses the host they reach.
 #
@@ -30,7 +34,7 @@
 # path, and an assignment before a command other than BASE, CHANGE, and
 # RECORDS before tools/gates.sh or the merge gates. Every simple command
 # must then match a form of its profile; every word is refused with a
-# parent step (..) as a path segment or naming the run state's directory
+# parent step (..) as a path segment or naming the removed run state's directory
 # build/pipeline, but the pull request body file build/pipeline/NAME.body.md
 # as the body gate's argument, never a link, and the text of a note
 # (sh tools/run_state.sh note CHANGE KIND TEXT), which is only stored.
@@ -173,7 +177,7 @@ MAIN_REFSPEC='+refs/heads/main:refs/remotes/origin/main'
 DEFAULT_FETCH='+refs/heads/*:refs/remotes/origin/*'
 
 refuse() {
-  echo "agent_guard: refused for the ${shown:-$profile} profile: $*. Each profile runs only the commands its agent needs, listed in tools/agent_guard.sh: search with the Grep or Read tool, put text that names a refused form into a file with the Write tool, and push only through tools/run_state.sh push." >&2
+  echo "agent_guard: refused for the ${shown:-$profile} profile: $*. Each profile runs only the commands its agent needs, listed in tools/agent_guard.sh: search with the Grep or Read tool, put text that names a refused form into a file with the Write tool, and leave the push to workflow v2's runner." >&2
   exit 2
 }
 
@@ -355,7 +359,7 @@ parent_step() {
 word_rules() {
   parent_step "$1"
   case "$1" in
-    *build/pipeline*|*pipeline/*) refuse "a word naming the run state's directory: $1; read the run state with tools/run_state.sh show" ;;
+    *build/pipeline*|*pipeline/*) refuse "a word naming the removed run state's directory: $1" ;;
   esac
 }
 

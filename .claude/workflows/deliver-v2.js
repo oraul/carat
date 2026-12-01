@@ -317,11 +317,15 @@ const pkg = await agent(`Write the pull request body for ${change} to ${tree}/${
   { agentType: 'v2-contributor', schema: PACKAGED, label: 'contributor: body' })
 if (!pkg) return stop('no pull request text')
 const prFile = `openspec/changes/archive/????-??-??-${change}/pr.md`
-const push = `test "$(git rev-parse --abbrev-ref HEAD)" = ${branch} && ${GATES} static && git push -q -u origin HEAD:refs/heads/${branch}`
+// the fetch and origin gate, once more if main moved between them; the first
+// try prints nothing, so a retry that passes leaves no FAIL line beside exit 0,
+// and the retry checks configuration and hooks again before its own fetch
+const fetchGate = `{ { git fetch -q origin main && ${GATES} origin; } > /dev/null 2>&1 || { BASE=HEAD ${GATES} origin && git fetch -q origin main && ${GATES} origin; }; }`
+const push = `test "$(git rev-parse --abbrev-ref HEAD)" = ${branch} && BASE=HEAD ${GATES} origin && ${fetchGate} && ${GATES} static && git push -q -u origin HEAD:refs/heads/${branch}`
 // the packaging start may not commit: HEAD must still be the reviewed
 // head, or after a restart its child holding only pr.md
 const atReviewed = `{ test "$(git rev-parse HEAD)" = ${reviewedHead} || { test "$(git rev-parse HEAD^)" = ${reviewedHead} && test "$(git diff --name-only HEAD^ HEAD)" = "$(ls -d ${prFile})"; }; }`
-const pushed = await run(`${atReviewed} && test -z "$(git status --porcelain)" && ${V2} pr ${change} && git add ${prFile} && { git diff --cached --quiet || git commit -q -m "docs: add the pull request text of ${change}" -m "${TRAILER}"; } && ${V2} preflight push && ${push}`, 'runner: push')
+const pushed = await run(`BASE=HEAD ${GATES} origin && ${atReviewed} && test -z "$(git status --porcelain)" && ${V2} pr ${change} && git add ${prFile} && { git diff --cached --quiet || git commit -q -m "docs: add the pull request text of ${change}" -m "${TRAILER}"; } && ${V2} preflight push && ${push}`, 'runner: push')
 if (!pushed.ok) return stop(`push: ${pushed.output}`)
 
 for (let ship = 1; ; ship++) {
@@ -331,7 +335,11 @@ for (let ship = 1; ; ship++) {
   if (ship >= MAX_SHIPS || !m || m.status === 'stopped') return stop(`merge: ${(m && (m.problem || m.status)) || 'no result'}`)
   if (m.status === 'pending') continue
   if (m.status === 'conflict') {
-    const mm = await run(`git fetch -q origin main && git merge -q --no-ff --no-commit origin/main && git commit -q -m "chore: merge main into the branch" -m "${TRAILER}"`, 'runner: merge main')
+    // the gates and the fetch, retried once inside, stop the run on failure;
+    // only a failed merge goes to the contributor as a conflict
+    const mg = await run(`BASE=HEAD ${GATES} origin && ${fetchGate}`, 'runner: merge gates')
+    if (!mg.ok) return stop(`merge of main: ${mg.output.slice(-1500)}`)
+    const mm = await run(`git merge -q --no-ff --no-commit origin/main && git commit -q -m "chore: merge main into the branch" -m "${TRAILER}"`, 'runner: merge main')
     if (!mm.ok) {
       const w = await contributor(`Merging origin/main into ${branch} conflicts. Resolve every conflict keeping both sides' behavior, and commit the merge with the message "chore: merge main into the branch" and the trailer:\n\n${mm.output.slice(-2000)}`, 'contributor: conflict')
       if (w && w.status === 'stopped') return stop(`contributor: ${w.question || w.summary}`)
@@ -344,7 +352,7 @@ for (let ship = 1; ; ship++) {
   if (failed) return stop(`verify after ${m.status}: ${failed.slice(-1500)}`)
   const again = await settled()
   if (again) return stop(again)
-  const p = await run(`test "$(git rev-parse HEAD)" = ${reviewedHead} && ${V2} pr ${change} && git diff --exit-code -- ${prFile} && ${V2} preflight push && ${push}`, 'runner: push again')
+  const p = await run(`BASE=HEAD ${GATES} origin && test "$(git rev-parse HEAD)" = ${reviewedHead} && ${V2} pr ${change} && git diff --exit-code -- ${prFile} && ${V2} preflight push && ${push}`, 'runner: push again')
   if (!p.ok) return stop(`push after ${m.status}: ${p.output.slice(-1500)}`)
 }
 

@@ -1,3 +1,0 @@
-- security Low (3) .claude/workflows/deliver-change.js:1807 The narrowed plan guard skips a real split worded inside backticks or double quotes. A planner result that puts its own split in a quoted span (for example "split into two changes" or `split` the brief) gets past the one-delivery stop. This is a process guard on the planner's own output and not a trust boundary; the security-first stop on the next line is unchanged.; fix: Strip a quoted span only when it matches a whole-heading or code-name shape: no verb after split, or a span that names a backlog heading the plan lists. Or test the plan's queue (more than one item for this change) as well as its wording. Add a tools-test case for a quoted real split.
-
-None.

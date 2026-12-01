@@ -6,7 +6,7 @@ name: open-pr
 # its git proxy refuses tags, while a branch push arrives unchanged; so no
 # session creates or edits one with a tool or the API. The package step,
 # and a body fix, commits the title, a blank line, and the gated body as
-# pr.md in the archived OpenSpec change (tools/open_pr.sh write) and
+# pr.md in the archived OpenSpec change (tools/v2.sh pr) and
 # pushes the branch; the push runs branch-push, and its completion runs
 # this workflow, which reads pr.md, gates it, opens the pull request or
 # sets an open one's title and body to it, and reads it back. A branch

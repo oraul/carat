@@ -60,24 +60,18 @@ EOF
 RISKY_CONFIG='^(core\.(fsmonitor|hookspath|sshcommand|gitproxy|pager|editor|askpass|alternaterefscommand|worktree)|diff\.external|diff\..+\.(textconv|command)|filter\..+|merge\..+\.driver|sequence\.editor|credential\..+|gpg\..+|uploadpack\..+|url\..+\.(insteadof|pushinsteadof)|remote\.origin\.(pushurl|uploadpack|receivepack|proxy|vcs)|http\..+|protocol\..+|include\..+|includeif\..+|extensions\.worktreeconfig)$'
 
 # The records-only paths, an extended regular expression without anchors:
-# the OpenSpec records, the backlog (docs/backlog.md and the Markdown
-# files of its folder docs/backlog/) and the findings files, the planning
-# records (the lane queues, goals), the lane metrics histories, and the
-# sprints file, which a package step commits
-# after the checks and no check but docs-lint reads. Read by settled_at in
-# tools/gates.sh (docs/sprints.tsv only by appended rows), TEST_ONLY in
-# tools/run_state.sh, and documentation() below.
-RECORDS_RE='openspec/|docs/(backlog|queue-feature|queue-backlog|goals)\.md$|docs/backlog/.+\.md$|docs/findings/[a-z0-9-]+\.md$|docs/(metrics-feature|metrics-backlog|sprints)\.tsv$'
+# the OpenSpec records, the backlog (the Markdown files of docs/backlog/),
+# and the queues, which no check but docs-lint reads. Read by documentation() below.
+RECORDS_RE='openspec/|docs/(queue-feature|queue-backlog)\.md$|docs/backlog/.+\.md$'
 
 # documentation PATH: true when PATH is documentation no test, build, or
-# tool case reads, so CI (tools/ci_scope.sh) and the checker's scope
-# (tools/run_state.sh check) skip the compile, test, and bench stages for
-# it: a records-only path (RECORDS_RE), a LICENSE file, a Markdown file
-# other than docs/actions.md and docs/compatibility.md, which the action
-# and ex tests compare with the code, and docs/codebase-map.md, whose
-# coverage the lint test checks, or a file under .claude/ other than the
-# agents, the workflows, and .claude/settings.json, which make tools-test
-# reads.
+# tool case reads, so CI (tools/ci_scope.sh) skips the compile, test, and
+# bench stages for it: a records-only path (RECORDS_RE), a LICENSE file, a
+# Markdown file other than docs/actions.md and docs/compatibility.md,
+# which the action and ex tests compare with the code, and
+# docs/codebase-map.md, whose coverage the lint test checks, or a file
+# under .claude/ other than the agents, the workflows, and
+# .claude/settings.json, which make tools-test reads.
 documentation() {
   ! printf '%s\n' "$1" | grep -q -E "^($RECORDS_RE)" || return 0
   case "$1" in
@@ -94,7 +88,7 @@ documentation() {
 # tests read (conventions, pull-requests, workflow-v2, the deferred list),
 # and the files
 # the generator cases copy (kit).
-# tools-test runs, in CI and in the checker, only when a changed path
+# tools-test runs, in CI, only when a changed path
 # matches (a path git quotes keeps its leading quote); a tools_test.sh
 # case fails on a path it reads that this misses.
 TOOLS_RE='^"?(tools/|[.]claude/(agents|workflows|commands)/|[.]claude/settings[.]json$|[.]github/|Makefile$|carat[.]rb$|carat/adapters/editor_assembly[.]rb$|CLAUDE[.]md$|docs/(codebase-map|actions|compatibility)[.]md$|test/runner/run_all[.]rb$|test/lint[.]rb$|config/(plugins|default)[.]caratrc$|docs/(conventions|pull-requests|workflow-v2)[.]md$|docs/sprints/deferred[.]md$)'
