@@ -92,10 +92,12 @@ gate_backlog() {
     ok "a planner branch, which adds a sprint file, moves entries"
     return 0
   fi
-  removed=$(git diff --name-only "$fork" HEAD -- docs/backlog 2>/dev/null | while IFS= read -r f; do
+  # every entry heading at HEAD, so an entry moved to another backlog file
+  # (a rename among them, seen as a deletion with --no-renames) is kept
+  after=$(git grep -h '^## ' HEAD -- docs/backlog 2>/dev/null)
+  removed=$(git diff --name-only --no-renames "$fork" HEAD -- docs/backlog 2>/dev/null | while IFS= read -r f; do
     subject=$(git show "$fork:$f" 2>/dev/null | sed -n '1s/^# Backlog: //p')
-    [ -z "$subject" ] || [ -e "$subject" ] || continue
-    after=$(git show "HEAD:$f" 2>/dev/null | grep '^## ')
+    [ -z "$subject" ] || git cat-file -e "HEAD:$subject" 2>/dev/null || continue
     git show "$fork:$f" 2>/dev/null | grep '^## ' | while IFS= read -r h; do
       printf '%s\n' "$after" | grep -q -x -F -- "$h" || printf '%s: %s\n' "$f" "$h"
     done

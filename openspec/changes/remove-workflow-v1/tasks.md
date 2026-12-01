@@ -34,4 +34,4 @@
 
 ## 7. Review round 6
 
-- [ ] 7.1 [review] the backlog gate sees a renamed backlog file's removed entries and judges a subject path gone at HEAD, not in the working tree (test: sh tools/v2_test.sh backlog-gate2)
+- [x] 7.1 [review] the backlog gate sees a renamed backlog file's removed entries and judges a subject path gone at HEAD, not in the working tree (test: sh tools/v2_test.sh backlog-gate2)
