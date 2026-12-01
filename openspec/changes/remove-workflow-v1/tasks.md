@@ -98,4 +98,4 @@
 
 ## 23. Review round 21
 
-- [ ] 23.1 [review] the workflow doc names the network tools the runner's guard refuses, not more; the docs lint takes a retired findings path with a trailing slash; the guard cases name no removed push; the proposal says it is outside the roadmap and lists what is out of scope (test: sh tools/v2_test.sh round21)
+- [x] 23.1 [review] the workflow doc names the network tools the runner's guard refuses, not more; the docs lint takes a retired findings path with a trailing slash; the guard cases name no removed push; the proposal says it is outside the roadmap and lists what is out of scope (test: sh tools/v2_test.sh round21)

@@ -882,8 +882,8 @@ expect "guard: merger refuses make" 2 "make is not a command" guard merger 'make
 expect "guard: merger refuses another body" 2 "not a pull request body file" guard merger 'CHANGE=c sh tmp/.merge-gates/tools/gates.sh merge README.md'
 expect "guard: contributor refuses git push" 2 "git push is not" guard contributor 'git push -u origin chore/x'
 expect "guard: contributor refuses a push of another form" 2 "tools/run_state.sh push other than" guard contributor 'sh tools/run_state.sh push c --force'
-# The contributor pushes only through tools/run_state.sh push: every git
-# push it could run itself is refused, a push to a backup ref included.
+# The contributor never pushes, workflow v2's runner does: every git push
+# it could run itself is refused, a push to a backup ref included.
 for c in 'git push -q --atomic origin HEAD:refs/backup/chore/x main:refs/backup-base/chore/x' 'git push origin HEAD:refs/backup/chore/x' 'git -C . push origin HEAD:refs/backup/chore/x' 'git -c core.hooksPath=/dev/null push origin chore/x' 'GIT_CONFIG_NOSYSTEM=1 git --no-pager push origin chore/x' 'git push origin --delete chore/x'; do
   expect "guard: contributor refuses $c" 2 "git push is not a command of this profile" guard contributor "$c"
 done
