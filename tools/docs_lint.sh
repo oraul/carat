@@ -195,7 +195,7 @@ $dead"
 # or staged, which
 # only the v2 planner does, moving items out of both lane queues.
 planner_branch() {
-  [ -n "$(git diff --name-only --diff-filter=A "${BASE:-origin/main}...HEAD" -- 'docs/sprints/sprint.*.md' 2>/dev/null
+  [ -n "$(git log --no-merges --diff-filter=A --name-only --format= "${BASE:-origin/main}..HEAD" -- 'docs/sprints/sprint.*.md' 2>/dev/null
     git diff --cached --name-only --diff-filter=A -- 'docs/sprints/sprint.*.md' 2>/dev/null)" ]
 }
 

@@ -331,7 +331,11 @@ for (let ship = 1; ; ship++) {
   if (ship >= MAX_SHIPS || !m || m.status === 'stopped') return stop(`merge: ${(m && (m.problem || m.status)) || 'no result'}`)
   if (m.status === 'pending') continue
   if (m.status === 'conflict') {
-    const mm = await run(`BASE=HEAD ${GATES} origin && git fetch -q origin main && ${GATES} origin && git merge -q --no-ff --no-commit origin/main && git commit -q -m "chore: merge main into the branch" -m "${TRAILER}"`, 'runner: merge main')
+    // the gates and the fetch stop the run on failure; only a failed merge
+    // goes to the contributor as a conflict
+    const mg = await run(`BASE=HEAD ${GATES} origin && { git fetch -q origin main && ${GATES} origin || { git fetch -q origin main && ${GATES} origin; }; }`, 'runner: merge gates')
+    if (!mg.ok) return stop(`merge of main: ${mg.output.slice(-1500)}`)
+    const mm = await run(`git merge -q --no-ff --no-commit origin/main && git commit -q -m "chore: merge main into the branch" -m "${TRAILER}"`, 'runner: merge main')
     if (!mm.ok) {
       const w = await contributor(`Merging origin/main into ${branch} conflicts. Resolve every conflict keeping both sides' behavior, and commit the merge with the message "chore: merge main into the branch" and the trailer:\n\n${mm.output.slice(-2000)}`, 'contributor: conflict')
       if (w && w.status === 'stopped') return stop(`contributor: ${w.question || w.summary}`)

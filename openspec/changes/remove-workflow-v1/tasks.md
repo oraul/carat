@@ -19,7 +19,7 @@
 
 ## 4. Review round 3
 
-- [x] 4.1 [review] the origin gate stops before ls-remote once it flagged a risky key, a hook, or a bad origin, and the push checks the configuration and hooks before its fetch (test: sh tools/v2_test.sh origin4)
+- [x] 4.1 [review] the origin gate stops before ls-remote once it flagged a risky key, a hook (a local origin still compares, which stays local), and the push checks the configuration and hooks before its fetch (test: sh tools/v2_test.sh origin4)
 - [x] 4.2 [review] the code map and the open-pr Action's comment describe the push and the lanes as the code does, the unused test helpers go, and the deferred list records the backlog entries left on removed code (test: sh tools/v2_test.sh tidy3)
 
 ## 5. Review round 4
@@ -32,11 +32,11 @@
 - [x] 6.1 [review] a backlog gate in static refuses a removed backlog entry, but on a planner branch that adds a sprint file or for an entry whose backlog file's path is gone, removed again by 8.1 (gone: grep -q gate_backlog tools/gates.sh)
 - [x] 6.2 [review] the lasting checks of moved3 run by default, the proposal check that cannot fail goes, and the planner check sees an uncommitted sprint file (test: sh tools/v2_test.sh tidy4)
 
-## 7. Review round 6
+## 7. Review round 6 (security)
 
 - [x] 7.1 [review] the backlog gate sees a renamed backlog file's removed entries and judges a subject path gone at HEAD, not in the working tree, removed again by 8.1 (gone: grep -q -F 'every entry heading at HEAD' tools/gates.sh)
 
-## 8. Review round 6
+## 8. Review round 6 (code)
 
 - [x] 8.1 [review] the backlog gate of 6.1 and 7.1 goes again, by the user's rule to keep v2 simple: the conventions say the review loop sees any removal in the diff; the design records that this change is pushed from the main session, not deliver-v2; open_pr.sh marks its v1 steps as deferred; the gates header and the OpenSpec config name every process script (test: sh tools/v2_test.sh simplify)
 
@@ -48,6 +48,6 @@
 
 - [x] 10.1 [review] the merge of main runs the full origin gate after its fetch and before the merge, tasks 6.1 and 7.1 name the removal 8.1 made as their proof, and the docs lint counts only a committed or staged sprint file (test: sh tools/v2_test.sh origin7)
 
-## 11. Review round 10
+## 11. Review round 9
 
-- [ ] 11.1 [review] the merge of main runs its gates and fetch as a step that stops the run, not one the contributor is told to resolve as a conflict; the planner check counts only the branch's own commits; the workflow doc says what the runner reaches; the round headings count each round once; task 4.1 says what the gate stops on (test: sh tools/v2_test.sh origin8)
+- [x] 11.1 [review] the merge of main runs its gates and fetch as a step that stops the run, not one the contributor is told to resolve as a conflict; the planner check counts only the branch's own commits; the workflow doc says what the runner reaches; the round headings count each round once; task 4.1 says what the gate stops on (test: sh tools/v2_test.sh origin8)
