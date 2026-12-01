@@ -1164,7 +1164,6 @@ group_round23() {
 group_round24() {
   a='{"change":"c","branch":"chore/c","sprint":"docs/sprints/sprint.20261129T120000Z.md"}'
   expect "round24: the whole first fetch and gate print nothing" 0 '[{] [{] git fetch -q origin main && sh \.\./\.\./\.git/v2/c/tools/gates\.sh origin; [}] > /dev/null 2>&1 [|][|]' flow2 happy "$a"
-  expect "round24: open_pr.sh write leaves the push to the runner" 0 '^ok$' has "$here/open_pr.sh" "commit it; workflow v2's runner pushes"
   expect "round24: the guard's header marks its v1 forms inactive" 0 '^ok$' has "$here/agent_guard.sh" 'inactive since the v1 removal'
 }
 

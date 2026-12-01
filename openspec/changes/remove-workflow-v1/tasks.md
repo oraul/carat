@@ -126,4 +126,4 @@
 
 ## 30. Review round 28
 
-- [ ] 30.1 [review] open_pr.sh write names itself a deferred v1 step and points at tools/v2.sh pr (test: sh tools/v2_test.sh round28)
+- [x] 30.1 [review] open_pr.sh write names itself a deferred v1 step and points at tools/v2.sh pr (test: sh tools/v2_test.sh round28)
