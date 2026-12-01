@@ -619,8 +619,8 @@ for p in read merger contributor; do
   expect "guard: $p refuses a stage record" 2 "tools/run_state.sh stage" guard $p 'sh tools/run_state.sh stage c lint 0'
   expect "guard: $p refuses an init" 2 "tools/run_state.sh init" guard $p 'sh tools/run_state.sh init c chore/c'
   expect "guard: $p refuses a push count" 2 "tools/run_state.sh set" guard $p 'sh tools/run_state.sh set c pushes 0'
-  expect "guard: $p refuses the run state file" 2 "naming the run state's directory" guard $p 'cat build/pipeline/c.json'
-  expect "guard: $p refuses a quoted run state path" 2 "naming the run state's directory" guard $p 'cat build/\"pipe\"line/c.json'
+  expect "guard: $p refuses the run state file" 2 "naming the removed run state's directory" guard $p 'cat build/pipeline/c.json'
+  expect "guard: $p refuses a quoted run state path" 2 "naming the removed run state's directory" guard $p 'cat build/\"pipe\"line/c.json'
   expect "guard: $p refuses an unterminated quote" 2 "an unterminated quote" guard $p "echo 'x"
   expect "guard: $p reads a JSON escape as its character" 2 "inside double quotes" guard $p 'echo \"$(git push origin x)\"'
   expect "guard: $p reads an escaped quote as a quote" 2 "git push" guard $p 'echo 'x'; git push origin x'
@@ -920,7 +920,7 @@ expect "guard: contributor refuses a copy onto /dev/null" 2 "a write outside the
 expect "guard: contributor allows a redirection to /dev/null" 0 "^$" guard contributor 'ls 2>/dev/null >/dev/null'
 expect "guard: contributor refuses a long option of a writing command" 2 "the cp option --target-directory=/tmp" guard contributor 'cp --target-directory=/tmp x'
 expect "guard: contributor refuses a move onto the body file" 2 "a write to the run state's directory" guard contributor 'mv tmp/x build/pipeline/c.body.md'
-expect "guard: contributor refuses the run state file beside the body file" 2 "naming the run state's directory" guard contributor 'cat build/pipeline/c.body.md build/pipeline/c.json'
+expect "guard: contributor refuses the run state file beside the body file" 2 "naming the removed run state's directory" guard contributor 'cat build/pipeline/c.body.md build/pipeline/c.json'
 expect "guard: contributor refuses a body gate on another file" 2 "not a pull request body file" guard contributor 'sh tools/gates.sh pr-body build/pipeline/c.json'
 expect "guard: contributor refuses a step inside the quoted body file" 2 "not a pull request body file" guard contributor 'sh tools/gates.sh pr-body \"build/pipeline/x.body.md /y\"'
 expect "guard: contributor refuses a quoted blank and a parent step after the body file" 2 "a parent step" guard contributor 'printf x > \"build/pipeline/x.body.md /../x.json\"'
@@ -2118,7 +2118,7 @@ expect "guard: the read profile still records its other notes" 0 "^$" guard read
 expect "guard: the close profile runs held-finding and unpushed-finding notes" 0 "^$" guard close 'sh tools/run_state.sh note c held-finding \"security Low (3) a; fix: y\" && sh tools/run_state.sh note c unpushed-finding \"quality advisory b\"'
 expect "guard: the notes' read profile refuses a review record" 2 "refused for the read profile" guard read 'sh tools/run_state.sh note sprint-3 security x && sh tools/run_state.sh review sprint-3-sweep periodic-security pass "x"'
 expect "guard: the notes' read profile refuses a phase record" 2 "refused for the read profile" guard read 'sh tools/run_state.sh note sprint-3 security x && sh tools/run_state.sh phase c check abc1234'
-expect "guard: read still refuses a run-state path outside a note's text" 2 "a word naming the run state's directory" guard read 'sh tools/run_state.sh note build/pipeline/c security x'
+expect "guard: read still refuses a run-state path outside a note's text" 2 "a word naming the removed run state's directory" guard read 'sh tools/run_state.sh note build/pipeline/c security x'
 # The merger profile's fetch of main, and the refusals while the
 # repository's fetch refspec or origin is not a clone's.
 fresh planted

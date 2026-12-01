@@ -30,7 +30,7 @@
 # path, and an assignment before a command other than BASE, CHANGE, and
 # RECORDS before tools/gates.sh or the merge gates. Every simple command
 # must then match a form of its profile; every word is refused with a
-# parent step (..) as a path segment or naming the run state's directory
+# parent step (..) as a path segment or naming the removed run state's directory
 # build/pipeline, but the pull request body file build/pipeline/NAME.body.md
 # as the body gate's argument, never a link, and the text of a note
 # (sh tools/run_state.sh note CHANGE KIND TEXT), which is only stored.
