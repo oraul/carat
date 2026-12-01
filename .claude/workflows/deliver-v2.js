@@ -334,7 +334,11 @@ for (let ship = 1; ; ship++) {
     // the gates and the fetch stop the run on failure; only a failed merge
     // goes to the contributor as a conflict
     const mg = await run(`BASE=HEAD ${GATES} origin && { git fetch -q origin main && ${GATES} origin || { git fetch -q origin main && ${GATES} origin; }; }`, 'runner: merge gates')
-    if (!mg.ok) return stop(`merge of main: ${mg.output.slice(-1500)}`)
+    if (!mg.ok) {
+      if (ship >= MAX_SHIPS) return stop(`merge of main: ${mg.output.slice(-1500)}`)
+      say(`merge gates failed, trying again: ${mg.output.slice(-300)}`)
+      continue
+    }
     const mm = await run(`git merge -q --no-ff --no-commit origin/main && git commit -q -m "chore: merge main into the branch" -m "${TRAILER}"`, 'runner: merge main')
     if (!mm.ok) {
       const w = await contributor(`Merging origin/main into ${branch} conflicts. Resolve every conflict keeping both sides' behavior, and commit the merge with the message "chore: merge main into the branch" and the trailer:\n\n${mm.output.slice(-2000)}`, 'contributor: conflict')

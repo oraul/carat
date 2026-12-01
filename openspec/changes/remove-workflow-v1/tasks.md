@@ -54,4 +54,4 @@
 
 ## 12. Review round 10
 
-- [ ] 12.1 [review] a failed merge-gates step tries again within the ship loop; the guard's refusal names no removed tool; the design records the decisions the reviews keep raising (the main-session push, unenforced backlog removals, lane isolation); the code map and CI's comment say what v2 runs (test: sh tools/v2_test.sh round10)
+- [x] 12.1 [review] a failed merge-gates step tries again within the ship loop; the guard's refusal names no removed tool; the design records the decisions the reviews keep raising (the main-session push, unenforced backlog removals, lane isolation); the code map and CI's comment say what v2 runs (test: sh tools/v2_test.sh round10)

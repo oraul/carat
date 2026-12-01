@@ -22,3 +22,10 @@ Workflow v2 merged beside v1 (`chore(workflow): add workflow v2 beside v1`), and
 ## How this change is pushed
 
 This change is pushed from the main session, not through deliver-v2: deliver-v2 gates its push with main's copy of `tools/gates.sh`, whose `static` still runs the findings gate this change removes along with `docs/findings/`. CI runs the branch's own gates, which no longer hold it. A gate that kept backlog entries in place was tried in review and dropped again: each round found a new way around it, and the user asked for v2 to stay simple; the conventions say only the planner moves entries and the review loop sees any removal in the diff.
+
+## Decisions the reviews keep raising
+
+- The main-session push above is the user's direction for this change, as for the two before it.
+- Unenforced backlog removals are an accepted risk: no gate keeps backlog entries in place; the review loop sees any removal in the diff (the user's rule to keep v2 simple).
+- The lane isolation of the docs lint is kept on purpose: a branch's local docs lint checks its own lane's queue, both lanes only on main, on a detached head (CI), and on a planner branch; CI catches an edit to the other lane's queue.
+- agent_guard.sh's v1 forms and open_pr.sh's write and message steps wait for the deferred trim, with the rename of v2; only the guard's refusal text changes here.

@@ -173,7 +173,7 @@ MAIN_REFSPEC='+refs/heads/main:refs/remotes/origin/main'
 DEFAULT_FETCH='+refs/heads/*:refs/remotes/origin/*'
 
 refuse() {
-  echo "agent_guard: refused for the ${shown:-$profile} profile: $*. Each profile runs only the commands its agent needs, listed in tools/agent_guard.sh: search with the Grep or Read tool, put text that names a refused form into a file with the Write tool, and push only through tools/run_state.sh push." >&2
+  echo "agent_guard: refused for the ${shown:-$profile} profile: $*. Each profile runs only the commands its agent needs, listed in tools/agent_guard.sh: search with the Grep or Read tool, put text that names a refused form into a file with the Write tool, and leave the push to workflow v2's runner." >&2
   exit 2
 }
 
