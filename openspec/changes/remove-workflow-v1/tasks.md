@@ -43,3 +43,7 @@
 ## 9. Review round 7
 
 - [x] 9.1 [review] the push's fetch and origin gate run again once when main moves between them, the merge of main checks configuration and hooks first, and the README and a tools test comment name what v2 runs (test: sh tools/v2_test.sh origin6)
+
+## 10. Review round 8
+
+- [ ] 10.1 [review] the merge of main runs the full origin gate after its fetch and before the merge, tasks 6.1 and 7.1 name the removal 8.1 made as their proof, and the docs lint counts only a committed or staged sprint file (test: sh tools/v2_test.sh origin7)
