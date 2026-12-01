@@ -1085,10 +1085,14 @@ group_round13() {
   expect "round13: the runner's global git configuration waits as a deferred entry" 0 '^ok$' has "$root/docs/sprints/deferred.md" "## Keep the runner's git off global configuration"
 }
 
+group_round14() {
+  expect "round14: no default group reads this change's records" 0 '^0$' sh -c "for g in \$(sed -n 's/^for g in \\\${\\*:-\\(.*\\)}; do\$/\\1/p' '$here/v2_test.sh'); do fn=\$(echo \$g | tr - _); awk -v f=\"group_\$fn() {\" 'index(\$0,f)==1{on=1} on{print} on&&/^}\$/{exit}' '$here/v2_test.sh'; done | grep -c -F 'remove-workflow''-v1/'; true"
+}
+
 # One-time checks of a migration, run only by name (tdd proves their
 # tasks so): they read files outside TOOLS_RE or pin content the planner
 # moves, so the default run never fails on them: deferred v1docs2 tidy3 refile v1-records v1-docs refs.
-for g in ${*:-sprint-check open tdd outcome pr message preflight loop runner wiring agents wait docs tdd2 checks2 open2 stages wiring2 guard docs2 guard2 checks3 wiring3 round3 docs3 round4 final round7 round8 review2 review3 claude conventions prdoc makehelp claude2 moved2 claude3 refs2 gates2 claude4 scope2 gates3 v1-process v1-tools v1-gates origin2 origin3 lanes2 origin4 migration origin5 tidy4 moved3 simplify origin6 origin7 origin8 round10 round11 round12 round13}; do
+for g in ${*:-sprint-check open tdd outcome pr message preflight loop runner wiring agents wait docs tdd2 checks2 open2 stages wiring2 guard docs2 guard2 checks3 wiring3 round3 docs3 round4 final round7 round8 review2 review3 claude conventions prdoc makehelp claude2 moved2 claude3 refs2 gates2 claude4 scope2 gates3 v1-process v1-tools v1-gates origin2 origin3 lanes2 origin4 migration origin5 tidy4 moved3 simplify origin6 origin7 origin8 round10 round11 round12 round13 round14}; do
   fn="group_$(printf '%s' "$g" | tr '-' '_')"
   before=$total
   if command -v "$fn" > /dev/null 2>&1; then

@@ -67,3 +67,7 @@
 ## 15. Review round 13
 
 - [x] 15.1 [review] the gates header, the origin gate's comment, and the code map say the refspec is checked for every base; the runner's git reading global configuration waits as a deferred entry (test: sh tools/v2_test.sh round13)
+
+## 16. Review round 14
+
+- [ ] 16.1 [review] no default test group reads this change's records, which sit outside the paths that make CI run the tools tests; those checks run by name (test: sh tools/v2_test.sh round14)
