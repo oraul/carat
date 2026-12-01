@@ -7,3 +7,7 @@
 ## 2. The pin
 
 - [x] 2.1 every agent hook line drops the pinned digest of origin and refuses an origin whose scheme is not https, and the guard's header, the code map, and the hook cases describe the scheme check (test: sh tools/v2_test.sh pin)
+
+## 3. The rename
+
+- [ ] 3.1 the workflow, its agents, its script, guard, and tests, its doc, and its state, copy, and worktree paths drop the v2 prefix, and no file but the records names a v2 path (test: sh tools/workflow_test.sh rename)
