@@ -321,7 +321,7 @@ const push = `test "$(git rev-parse --abbrev-ref HEAD)" = ${branch} && BASE=HEAD
 // the packaging start may not commit: HEAD must still be the reviewed
 // head, or after a restart its child holding only pr.md
 const atReviewed = `{ test "$(git rev-parse HEAD)" = ${reviewedHead} || { test "$(git rev-parse HEAD^)" = ${reviewedHead} && test "$(git diff --name-only HEAD^ HEAD)" = "$(ls -d ${prFile})"; }; }`
-const pushed = await run(`${atReviewed} && test -z "$(git status --porcelain)" && ${V2} pr ${change} && git add ${prFile} && { git diff --cached --quiet || git commit -q -m "docs: add the pull request text of ${change}" -m "${TRAILER}"; } && ${V2} preflight push && ${push}`, 'runner: push')
+const pushed = await run(`BASE=HEAD ${GATES} origin && ${atReviewed} && test -z "$(git status --porcelain)" && ${V2} pr ${change} && git add ${prFile} && { git diff --cached --quiet || git commit -q -m "docs: add the pull request text of ${change}" -m "${TRAILER}"; } && ${V2} preflight push && ${push}`, 'runner: push')
 if (!pushed.ok) return stop(`push: ${pushed.output}`)
 
 for (let ship = 1; ; ship++) {
@@ -344,7 +344,7 @@ for (let ship = 1; ; ship++) {
   if (failed) return stop(`verify after ${m.status}: ${failed.slice(-1500)}`)
   const again = await settled()
   if (again) return stop(again)
-  const p = await run(`test "$(git rev-parse HEAD)" = ${reviewedHead} && ${V2} pr ${change} && git diff --exit-code -- ${prFile} && ${V2} preflight push && ${push}`, 'runner: push again')
+  const p = await run(`BASE=HEAD ${GATES} origin && test "$(git rev-parse HEAD)" = ${reviewedHead} && ${V2} pr ${change} && git diff --exit-code -- ${prFile} && ${V2} preflight push && ${push}`, 'runner: push again')
   if (!p.ok) return stop(`push after ${m.status}: ${p.output.slice(-1500)}`)
 }
 

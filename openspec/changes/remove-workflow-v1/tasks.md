@@ -25,4 +25,4 @@
 ## 5. Review round 4
 
 - [x] 5.1 [review] the one-time migration checks that read files outside TOOLS_RE or pin content the planner moves run only by name, not in the default run; the docs gate counts tools/rules.sh as a process file; the proposal names the CLAUDE.md change (test: sh tools/v2_test.sh migration)
-- [ ] 5.2 [review] both push commands run the origin gate's configuration and hook check first, before git status, the commit, or preflight (test: sh tools/v2_test.sh origin5)
+- [x] 5.2 [review] both push commands run the origin gate's configuration and hook check first, before git status, the commit, or preflight (test: sh tools/v2_test.sh origin5)
