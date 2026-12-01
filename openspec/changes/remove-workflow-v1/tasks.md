@@ -26,3 +26,8 @@
 
 - [x] 5.1 [review] the one-time migration checks that read files outside TOOLS_RE or pin content the planner moves run only by name, not in the default run; the docs gate counts tools/rules.sh as a process file; the proposal names the CLAUDE.md change (test: sh tools/v2_test.sh migration)
 - [x] 5.2 [review] both push commands run the origin gate's configuration and hook check first, before git status, the commit, or preflight (test: sh tools/v2_test.sh origin5)
+
+## 6. Review round 5
+
+- [ ] 6.1 [review] a backlog gate in static refuses a removed backlog entry, but on a planner branch that adds a sprint file or for an entry whose backlog file's path is gone (test: sh tools/v2_test.sh backlog-gate)
+- [ ] 6.2 [review] the lasting checks of moved3 run by default, the proposal check that cannot fail goes, and the planner check sees an uncommitted sprint file (test: sh tools/v2_test.sh tidy4)

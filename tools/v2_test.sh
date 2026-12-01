@@ -981,10 +981,33 @@ group_origin5() {
   expect "origin5: the push after a merge of main checks them first too" 0 'cd tmp/\.v2-c && BASE=HEAD sh \.\./\.\./\.git/v2/c/tools/gates\.sh origin && test \\"[$][(]git rev-parse HEAD[)]\\" = ' flow2 conflict "$a"
 }
 
+# backlog_repo DIR CASE: a branch that removes the backlog entry "## A"
+# of tools/x.sh; CASE plain removes only it, gone also removes tools/x.sh
+# and its backlog file, planner also adds a sprint file.
+backlog_repo() {
+  rm -rf "$1" && mkdir -p "$1/tools" "$1/docs/backlog/tools" "$1/docs/sprints" && cd "$1" && git_q init -q && echo x > tools/x.sh &&
+    printf '# Backlog: tools/x.sh\n\n## A\n\n- Where: `tools/x.sh`\n\n## B\n\n- Where: `tools/x.sh`\n' > docs/backlog/tools/x.sh.md && commit_all "chore: base" && git_q tag base &&
+    case "$2" in
+      plain) printf '# Backlog: tools/x.sh\n\n## B\n\n- Where: `tools/x.sh`\n' > docs/backlog/tools/x.sh.md ;;
+      gone) git_q rm -q tools/x.sh docs/backlog/tools/x.sh.md ;;
+      planner) printf '# Backlog: tools/x.sh\n\n## B\n\n- Where: `tools/x.sh`\n' > docs/backlog/tools/x.sh.md && echo s > docs/sprints/sprint.20261130T120000Z.md ;;
+    esac && commit_all "chore: change"
+  status=$?; cd "$root"; return $status
+}
+backloggate() { backlog_repo "$work/bg" "$1" > /dev/null 2>&1; (cd "$work/bg" && BASE=base sh "$here/gates.sh" backlog 2>&1); }
+
+group_backlog_gate() {
+  expect "backlog-gate: a branch removing a backlog entry is refused" 1 'FAIL backlog: .*## A' backloggate plain
+  expect "backlog-gate: removing the entries of a file that is gone passes" 0 '^ok   backlog' backloggate gone
+  expect "backlog-gate: a planner branch adding a sprint file may move entries" 0 '^ok   backlog' backloggate planner
+  expect "backlog-gate: static runs the backlog gate" 0 '^ok$' sh -c "grep -q -E '^  static\\).*gate_backlog' '$here/gates.sh' && echo ok"
+}
+
+
 # One-time checks of a migration, run only by name (tdd proves their
 # tasks so): they read files outside TOOLS_RE or pin content the planner
 # moves, so the default run never fails on them: deferred moved3 v1docs2 tidy3 refile v1-records v1-docs refs.
-for g in ${*:-sprint-check open tdd outcome pr message preflight loop runner wiring agents wait docs tdd2 checks2 open2 stages wiring2 guard docs2 guard2 checks3 wiring3 round3 docs3 round4 final round7 round8 review2 review3 claude conventions prdoc makehelp claude2 moved2 claude3 refs2 gates2 claude4 scope2 gates3 v1-process v1-tools v1-gates origin2 origin3 lanes2 origin4 migration origin5}; do
+for g in ${*:-sprint-check open tdd outcome pr message preflight loop runner wiring agents wait docs tdd2 checks2 open2 stages wiring2 guard docs2 guard2 checks3 wiring3 round3 docs3 round4 final round7 round8 review2 review3 claude conventions prdoc makehelp claude2 moved2 claude3 refs2 gates2 claude4 scope2 gates3 v1-process v1-tools v1-gates origin2 origin3 lanes2 origin4 migration origin5 backlog-gate}; do
   fn="group_$(printf '%s' "$g" | tr '-' '_')"
   before=$total
   if command -v "$fn" > /dev/null 2>&1; then
