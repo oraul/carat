@@ -83,3 +83,7 @@
 ## 19. Review round 17
 
 - [x] 19.1 [review] the docs gate takes a proposal that keeps any of the three process docs unchanged with a reason; the origin gate takes exactly the two refspecs the agent guard takes; the planner check follows the branch's first parents, so a stale origin/main after a merge of main makes no planner branch; the code map gives both lanes a sprint of 0 to 3 (test: sh tools/v2_test.sh round17)
+
+## 20. Review round 18
+
+- [ ] 20.1 [review] the origin gate takes only the default refspec, the one the agent guard takes, for every base; the conventions name open_pr.sh's deferred steps; the deferred entry says only write reads the removed run state's body file; the design notes that a stale local origin/main can only widen the local lint (test: sh tools/v2_test.sh round18)
