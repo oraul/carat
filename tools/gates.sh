@@ -41,7 +41,8 @@
 #   static     trailer, content, snapshots, docs, scenarios, cases,
 #              attribution (make gates; workflow v2 runs it before its push)
 #   origin     no risky configuration key (core.hooksPath among them), no
-#              hook but a sample in .git/hooks; an origin/ base equal to origin's
+#              hook but a sample in .git/hooks, the default fetch refspec for every base
+#              (none only for a local base); an origin/ base equal to origin's
 # Environment: BASE (origin/main), TEST_BIN (build/test/run_all).
 set -u
 
@@ -81,10 +82,11 @@ require_base() {
 # .git/config and the ref origin/main, so no key of RISKY_CONFIG is set
 # (core.hooksPath among them, so git runs no hook the branch tracks), no
 # hook other than a sample is in the common git directory's hooks folder,
-# and an origin/NAME base is origin's NAME: the default fetch refspec (a
-# fetch restores the ref), an origin that is not a local repository (whose
-# fake branch ls-remote would report), and the ref equal to the branch
-# git ls-remote reports. A local base checks the configuration only.
+# the fetch refspec is the default for every base (another could have a
+# fetch write a local branch; none is allowed only for a local base), and
+# an origin/NAME base is origin's NAME: an origin that is not a local
+# repository (whose fake branch ls-remote would report), and the ref equal
+# to the branch git ls-remote reports.
 gate_origin() {
   gate=origin
   remote=""

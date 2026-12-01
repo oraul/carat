@@ -66,4 +66,4 @@
 
 ## 15. Review round 13
 
-- [ ] 15.1 [review] the gates header, the origin gate's comment, and the code map say the refspec is checked for every base; the runner's git reading global configuration waits as a deferred entry (test: sh tools/v2_test.sh round13)
+- [x] 15.1 [review] the gates header, the origin gate's comment, and the code map say the refspec is checked for every base; the runner's git reading global configuration waits as a deferred entry (test: sh tools/v2_test.sh round13)

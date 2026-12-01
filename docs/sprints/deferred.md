@@ -28,3 +28,12 @@ Sprint tasks a delivery did not finish, each with its whole entry.
 - Where: the kept files under `docs/backlog/`, such as `docs/backlog/tools/gates.sh.md`, whose entries name only code the v1 removal deleted
 - Accepted when: no kept backlog entry's only location is removed v1 code, each one closed as gone with the removal named
 - Entry: the v1 removal deleted the backlog files of removed files but left entries in kept backlog files whose only location is removed v1 code (backlog entries whose only location is removed v1 code), such as the duplicate INSTRUCTION_RECORDS_RE; the planner closes them as gone when it next plans from the backlog.
+
+## Keep the runner's git off global configuration
+
+- From: the review of the v1 removal, 2026-11-30
+- Source: the code review of chore/remove-workflow-v1
+- Heading: Keep the runner's git off global configuration
+- Where: the fetch, merge, commit, and push commands of `.claude/workflows/deliver-v2.js`, and the runner profile of `tools/v2_guard.sh`
+- Accepted when: a hooks path or an insteadOf in the global or system configuration acts on none of the runner's git commands, and the push still authenticates
+- Entry: the gates read no global or system configuration, but the runner's own git commands do, so branch code run by the checks that writes a hooks path there could act on the fetch or the commit; every runner git command had this before the v1 removal, and the fix must keep the push's credentials and pass the runner's guard, which refuses a hooks path on the command line.
