@@ -27,3 +27,7 @@
 ## 7. Review round 3
 
 - [x] 7.1 [review] the workflow's temporary directories carry no v2 name, no by-name migration group fails at the head, and the deferred backlog entry names the entries that point at the agent files the rename reused (test: sh tools/workflow_test.sh round3b)
+
+## 8. Review round 4
+
+- [ ] 8.1 [review] no temporary file of the workflow carries a v2 name, the pull request title file included (test: sh tools/workflow_test.sh round4b)
