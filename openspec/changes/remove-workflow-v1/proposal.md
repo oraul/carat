@@ -17,4 +17,4 @@ Workflow v2 (`docs/workflow-v2.md`) is the delivery workflow, and its rewrite of
 
 - README.md: the v1 pipeline description gives way to a short description of workflow v2, and the make target help drops the lane histories.
 - docs/architecture.md: unchanged, section 10 names no removed machinery and no behavior or layer changes.
-- CLAUDE.md: unchanged, it already describes only workflow v2.
+- CLAUDE.md: the hard rules name the origin gate the push now runs before the static gates.

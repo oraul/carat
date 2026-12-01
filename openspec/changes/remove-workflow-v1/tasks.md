@@ -24,4 +24,4 @@
 
 ## 5. Review round 4
 
-- [ ] 5.1 [review] the one-time migration checks that read files outside TOOLS_RE or pin content the planner moves run only by name, not in the default run; the docs gate counts tools/rules.sh as a process file; the proposal names the CLAUDE.md change (test: sh tools/v2_test.sh migration)
+- [x] 5.1 [review] the one-time migration checks that read files outside TOOLS_RE or pin content the planner moves run only by name, not in the default run; the docs gate counts tools/rules.sh as a process file; the proposal names the CLAUDE.md change (test: sh tools/v2_test.sh migration)

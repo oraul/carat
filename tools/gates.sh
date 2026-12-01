@@ -227,7 +227,7 @@ gate_docs() {
     done
   fi
   process_change=$(printf '%s\n' "$names" |
-    grep -E '^(\.claude/(agents/|workflows/|commands/[^/]*$)|Makefile$|tools/(gates|agent_guard|v2|v2_guard|open_pr|scan_text)\.sh$)')
+    grep -E '^(\.claude/(agents/|workflows/|commands/[^/]*$)|Makefile$|tools/(gates|agent_guard|v2|v2_guard|open_pr|scan_text|rules)\.sh$)')
   if [ -n "$process_change" ] && ! has CLAUDE.md && ! has docs/conventions.md && ! has docs/workflow-v2.md && ! stays CLAUDE.md; then
     bad "a process file changed, but CLAUDE.md did not, nor docs/conventions.md or docs/workflow-v2.md; update one or say why in the proposal: - CLAUDE.md: unchanged, REASON"
   fi
