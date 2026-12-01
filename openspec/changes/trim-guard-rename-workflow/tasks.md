@@ -31,3 +31,7 @@
 ## 8. Review round 4
 
 - [x] 8.1 [review] no temporary file of the workflow carries a v2 name, the pull request title file included (test: sh tools/workflow_test.sh round4b)
+
+## 9. Review round 5
+
+- [ ] 9.1 [review] the contributor cannot write the build directory itself, which holds the toolchain cache every worktree links, and the deferred backlog entry names the entries about the guard profiles and open_pr steps this change removed (test: sh tools/workflow_test.sh round5b)
