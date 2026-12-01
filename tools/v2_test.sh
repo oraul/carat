@@ -1093,6 +1093,18 @@ group_v1_design() {
   expect "round10: the design records the decisions the reviews keep raising" 0 '^ok$' sh -c "d=\$(cat '$root'/openspec/changes/remove-workflow-v1/design.md '$root'/openspec/changes/archive/*-remove-workflow-v1/design.md 2>/dev/null); printf '%s' \"\$d\" | grep -q -F 'accepted risk' && printf '%s' \"\$d\" | grep -q -F 'lane isolation' && echo ok"
 }
 
+# onebranch_repo DIR: a clone with the single-branch refspec of a shallow clone.
+onebranch_repo() {
+  risky_repo "$1" && cd "$1/wt" && git_q config --unset remote.origin.uploadpack && git_q config remote.origin.fetch '+refs/heads/main:refs/remotes/origin/main'
+  status=$?; cd "$root"; return $status
+}
+onebranchgate() { onebranch_repo "$work/ob" > /dev/null 2>&1; (cd "$work/ob/wt" && BASE=HEAD sh "$here/gates.sh" origin 2>&1); }
+
+group_round16() {
+  expect "round16: the origin gate takes a single-branch clone's refspec" 0 'ok   origin' onebranchgate
+  expect "round16: the workflow doc names no removed review command" 0 '^0$' sh -c "grep -c -F 'The full codebase review runs ''only' '$root/docs/workflow-v2.md'; true"
+}
+
 # defaultreads TEXT: how many lines of the default groups hold TEXT.
 defaultreads() {
   for g in $(sed -n 's/^for g in ${[*]:-\(.*\)}; do$/\1/p' "$here/v2_test.sh"); do
@@ -1111,7 +1123,7 @@ group_round15() {
 # One-time checks of a migration, run only by name (tdd proves their
 # tasks so): they read files outside TOOLS_RE or pin content the planner
 # moves, so the default run never fails on them: deferred v1docs2 tidy3 refile v1-records v1-docs refs v1-design round15.
-for g in ${*:-sprint-check open tdd outcome pr message preflight loop runner wiring agents wait docs tdd2 checks2 open2 stages wiring2 guard docs2 guard2 checks3 wiring3 round3 docs3 round4 final round7 round8 review2 review3 claude conventions prdoc makehelp claude2 moved2 claude3 refs2 gates2 claude4 scope2 gates3 v1-process v1-tools v1-gates origin2 origin3 lanes2 origin4 migration origin5 tidy4 moved3 simplify origin6 origin7 origin8 round10 round11 round12 round13 round14}; do
+for g in ${*:-sprint-check open tdd outcome pr message preflight loop runner wiring agents wait docs tdd2 checks2 open2 stages wiring2 guard docs2 guard2 checks3 wiring3 round3 docs3 round4 final round7 round8 review2 review3 claude conventions prdoc makehelp claude2 moved2 claude3 refs2 gates2 claude4 scope2 gates3 v1-process v1-tools v1-gates origin2 origin3 lanes2 origin4 migration origin5 tidy4 moved3 simplify origin6 origin7 origin8 round10 round11 round12 round13 round14 round16}; do
   fn="group_$(printf '%s' "$g" | tr '-' '_')"
   before=$total
   if command -v "$fn" > /dev/null 2>&1; then
