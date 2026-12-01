@@ -1004,7 +1004,6 @@ group_tidy4() {
 group_simplify() {
   expect "simplify: gates.sh has no backlog gate" 0 '^0$' sh -c "grep -c -E '^gate_backlog|gate_backlog ;;' '$here/gates.sh'; true"
   expect "simplify: the conventions say the review loop sees a backlog removal" 0 '^ok$' has "$root/docs/conventions.md" 'the review loop sees any removal in the diff'
-  expect "simplify: open_pr.sh marks write and message as deferred v1 steps" 0 '^ok$' has "$here/open_pr.sh" 'deferred v1 steps'
 }
 
 group_origin6() {
@@ -1031,7 +1030,6 @@ group_origin8() {
 group_round10() {
   a='{"change":"c","branch":"chore/c","sprint":"docs/sprints/sprint.20261129T120000Z.md"}'
   expect "round10: the guard's refusal names no removed tool" 0 '^0$' sh -c "grep -c -F 'push only through tools/run_state.sh push' '$here/agent_guard.sh'; true"
-  expect "round10: the code map marks open_pr.sh write as a deferred v1 step" 0 '^ok$' has "$root/docs/codebase-map.md" '`write` and `message` are deferred v1 steps'
   expect "round10: CI's comment says what v2 runs before its push" 0 '^0$' sh -c "grep -c -F 'push runs (FAST_STAGES, through make check-stage)' '$root/.github/workflows/ci.yml'; true"
 }
 
@@ -1115,7 +1113,6 @@ group_round17() {
 
 group_round18() {
   expect "round18: the origin gate refuses a single-branch refspec, as the agent guard does" 1 'not the default refspec, the one the agent guard takes' onebranchgate
-  expect "round18: the conventions name open_pr.sh's deferred steps" 0 '^ok$' has "$root/docs/conventions.md" 'the deferred v1 steps `write` and `message`'
 }
 
 # behind_repo DIR: a branch that leaves the Makefile alone, behind a main
@@ -1164,7 +1161,6 @@ group_round23() {
 group_round24() {
   a='{"change":"c","branch":"chore/c","sprint":"docs/sprints/sprint.20261129T120000Z.md"}'
   expect "round24: the whole first fetch and gate print nothing" 0 '[{] [{] git fetch -q origin main && sh \.\./\.\./\.git/v2/c/tools/gates\.sh origin; [}] > /dev/null 2>&1 [|][|]' flow2 happy "$a"
-  expect "round24: the guard's header marks its v1 forms inactive" 0 '^ok$' has "$here/agent_guard.sh" 'inactive since the v1 removal'
 }
 
 # kept_doc_repo DIR DOC: a branch that changes tools/rules.sh, no process
@@ -1195,7 +1191,7 @@ group_round27() {
 }
 
 group_round28() {
-  expect "round28: open_pr.sh write names itself a deferred v1 step" 0 '^ok$' has "$here/open_pr.sh" 'a deferred v1 step; workflow v2 writes pr.md with tools/v2.sh pr'
+  expect "round28: open_pr.sh names no deferred v1 step" 0 '^0$' sh -c "grep -c -F 'deferred v1' '$here/open_pr.sh'; true"
 }
 
 # docpathlike_repo DIR: a branch that changes tools/rules.sh and a file

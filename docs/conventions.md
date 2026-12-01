@@ -25,7 +25,7 @@ Every command is a Makefile target; `make help` prints each one's description an
 - Configuration: `make gen-config`, `config-current`. Authoring: `make new-use-case`, `new-action`, `new-ex-command`, `new-test`, `new-plugin` (kinds in `docs/examples.md`).
 - Checks: `make check` runs `CHECK_STAGES` in order, `make stages` prints `FAST_STAGES`, run before every push, CI running the rest, and `make check-stage S=NAME` runs one; the Makefile records why CI leaves out two. `make docs-lint`, `tools-test`, `gates` (`tools/gates.sh static`).
 - `sh tools/v2.sh STEP`: workflow v2's mechanical steps (`docs/workflow-v2.md`), every step in its header; `sh tools/v2_test.sh [GROUP]` tests them and the workflow's helpers.
-- `sh tools/v2.sh pr CHANGE` writes the pull request's `pr.md`; `sh tools/open_pr.sh` holds the open-pr Action's `rule`, `read`, `gate`, and `open`, and the deferred v1 steps `write` and `message`, every command in its header.
+- `sh tools/v2.sh pr CHANGE` writes the pull request's `pr.md`; `sh tools/open_pr.sh` holds the open-pr Action's `rule`, `read`, `gate`, and `open`, every command in its header.
 - OpenSpec: `make spec-list`, `spec-validate`, `spec-update`.
 
 
