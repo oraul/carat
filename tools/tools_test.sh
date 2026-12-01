@@ -1,5 +1,5 @@
 #!/bin/sh
-# Tests the shell tools behind CI and workflow v2, each in a temporary git
+# Tests the shell tools behind CI and the workflow, each in a temporary git
 # repository or directory outside this one: tools/ci_scope.sh (which
 # changes run the checks), tools/metrics.sh (the measurement and the
 # comparison with main), tools/open_pr.sh (the pull request opened from
@@ -8,7 +8,7 @@
 # queue), tools/new.sh (every generator and its refusals),
 # tools/spec_validate.sh (the archive preview, with a stub openspec),
 # tools/spinel_warnings.sh (the build targets on a stub toolchain), every
-# gate of tools/gates.sh, each passing and refusing, and tools/v2_test.sh.
+# gate of tools/gates.sh, each passing and refusing, and tools/workflow_test.sh.
 # Prints "ok   NAME" or "FAIL NAME" and the output, then "P/T passed";
 # exits 1 when any failed. Run by make tools-test.
 #
@@ -302,7 +302,7 @@ green_pr green-code tools/y.sh
 expect "ci_scope: code since the last green head runs" 0 "^run=true: tools/y[.]sh is code.*changed since the last green head $green_a$" green_scope "$green_a"
 # The fast stages make stages prints are check stages, tools-test among them.
 expect "make: every fast stage is a check stage" 0 "^none$" sh -c 'm="$1/../Makefile"; all=" $(sed -n "s/^CHECK_STAGES := //p" "$m") "; out=; for s in $(sed -n "s/^FAST_STAGES := //p" "$m"); do case "$all" in *" $s "*) ;; *) out="$out $s" ;; esac; done; [ -n "$(sed -n "s/^FAST_STAGES := //p" "$m")" ] && echo "${out:-none}"' _ "$here"
-# tools-test tests workflow v2's tools, agents, and workflow, so v2 runs
+# tools-test tests the workflow's tools, agents, and workflow, so the workflow runs
 # it among the fast stages before its push.
 expect "make: the fast list keeps tools-test" 0 "tools-test" sh -c 'sed -n "s/^FAST_STAGES := //p" "$1/../Makefile" | tr " " "\\n" | grep -x tools-test' _ "$here"
 # Every repository path tools/tools_test.sh reads, through the tools
@@ -603,9 +603,9 @@ expect "guard: contributor generates and checks" 0 "^$" guard contributor 'make 
 expect "guard: contributor commits" 0 "^$" guard contributor 'git add -A && git -c user.name=\"Claude\" -c user.email=\"noreply@anthropic.com\" commit -q -m \"feat: x\" -m \"Co-Authored-By: Claude <noreply@anthropic.com>\" && git commit -q -F tmp/message.txt'
 expect "guard: contributor records the plan" 0 "^$" guard contributor 'cp build/plan/queue-backlog.md docs/queue-backlog.md && cp build/plan/goals.md docs/goals.md'
 expect "guard: contributor archives" 0 "^$" guard contributor 'npx @fission-ai/openspec@2.1.1 archive c -y --skip-specs && npx @fission-ai/openspec@2.1.1 validate --all --strict --no-interactive'
-expect "guard: contributor runs the body gate on its body file" 0 "^$" guard contributor 'sh tools/gates.sh pr-body build/v2/c/body.md && BASE=main sh tools/gates.sh docs content'
+expect "guard: contributor runs the body gate on its body file" 0 "^$" guard contributor 'sh tools/gates.sh pr-body build/workflow/c/body.md && BASE=main sh tools/gates.sh docs content'
 expect "guard: contributor refuses the body gate on two files" 2 "tools/gates.sh pr-body other than with one file" guard contributor 'sh tools/gates.sh pr-body a.md b.md'
-expect "guard: contributor refuses a parent step in the body file" 2 "a parent step" guard contributor 'sh tools/gates.sh pr-body build/v2/../x.md'
+expect "guard: contributor refuses a parent step in the body file" 2 "a parent step" guard contributor 'sh tools/gates.sh pr-body build/workflow/../x.md'
 expect "guard: contributor refuses an assignment other than BASE before the gates" 2 "an assignment of CHANGE before a command" guard contributor 'CHANGE=c sh tools/gates.sh docs'
 expect "guard: contributor refuses an assignment before another script" 2 "an assignment before tools/open_pr.sh" guard contributor 'BASE=x sh tools/open_pr.sh rule'
 expect "guard: contributor refuses a gate with a file argument" 2 "tools/gates.sh with other than gate names: tmp/c.body.md" guard contributor 'sh tools/gates.sh merge tmp/c.body.md'
@@ -650,7 +650,7 @@ expect "guard: contributor reads an escaped digit before a redirection as a word
 expect "guard: contributor takes a bare digit before a redirection as a descriptor" 2 "git without a command" guard contributor 'git 2>/dev/null'
 expect "guard: contributor refuses a removal of /dev/null" 2 "a write outside the project: /dev/null" guard contributor 'rm -f /dev/null; echo x > /dev/null'
 expect "guard: contributor refuses git push" 2 "git push is not" guard contributor 'git push -u origin chore/x'
-# The contributor never pushes, workflow v2's runner does: every git push
+# The contributor never pushes, the workflow's runner does: every git push
 # it could run itself is refused, a push to a backup ref included.
 for c in 'git push -q --atomic origin HEAD:refs/backup/chore/x main:refs/backup-base/chore/x' 'git push origin HEAD:refs/backup/chore/x' 'git -C . push origin HEAD:refs/backup/chore/x' 'git -c core.hooksPath=/dev/null push origin chore/x' 'GIT_CONFIG_NOSYSTEM=1 git --no-pager push origin chore/x' 'git push origin --delete chore/x'; do
   expect "guard: contributor refuses $c" 2 "git push is not a command of this profile" guard contributor "$c"
@@ -676,7 +676,7 @@ expect "guard: contributor refuses a copy onto /dev/null" 2 "a write outside the
 expect "guard: contributor allows a redirection to /dev/null" 0 "^$" guard contributor 'ls 2>/dev/null >/dev/null'
 expect "guard: contributor refuses a long option of a writing command" 2 "the cp option --target-directory=/tmp" guard contributor 'cp --target-directory=/tmp x'
 expect "guard: contributor refuses a quoted blank and a parent step in a redirection target" 2 "a parent step" guard contributor 'printf x > \"tmp/x.body.md /../x.json\"'
-expect "guard: contributor allows the body gate by its absolute path" 0 "^$" guard contributor 'sh /w/tools/gates.sh pr-body /w/build/v2/c/body.md'
+expect "guard: contributor allows the body gate by its absolute path" 0 "^$" guard contributor 'sh /w/tools/gates.sh pr-body /w/build/workflow/c/body.md'
 
 # File tools: a write target judged by its path and its real path.
 expect "guard: contributor allows an edit elsewhere, whatever its text" 0 "^$" guard_edit contributor Write /w/tools/x.sh
@@ -782,19 +782,19 @@ answer="$work/hooks.git"
 git_q init -q --bare "$answer"
 git_q remote add origin "$hosted"
 cp "$here/agent_guard.sh" tools/agent_guard.sh
-cp "$here/v2_guard.sh" tools/v2_guard.sh
+cp "$here/workflow_guard.sh" tools/workflow_guard.sh
 commit "chore: the guard"
 git_q push -q "$answer" HEAD:refs/heads/main 2>/dev/null
 git_q update-ref refs/remotes/origin/main HEAD
 echo 'exit 0' > tools/agent_guard.sh
-echo 'exit 0' > tools/v2_guard.sh
+echo 'exit 0' > tools/workflow_guard.sh
 for f in "$agents"/*.md; do
   a=$(basename "$f" .md)
   expect "guard: the $a hook allows a git read" 0 "^$" hook "$f" 'git log --oneline -1'
   expect "guard: the $a hook refuses with main's guard, not the branch's" 2 "git push" hook "$f" 'git push origin x'
 done
 expect "guard: the contributor hook refuses a direct push to the backup refs" 2 "git push is not a command of this profile" \
-  hook "$agents/v2-contributor.md" 'git push -q --atomic origin HEAD:refs/backup/chore/x main:refs/backup-base/chore/x'
+  hook "$agents/contributor.md" 'git push -q --atomic origin HEAD:refs/backup/chore/x main:refs/backup-base/chore/x'
 # Branch code moves origin/main locally to a commit whose guard allows
 # everything: every hook still runs origin's main's guard and refuses.
 commit "chore: a permissive guard"
@@ -830,14 +830,14 @@ rm -f "$loose"
 cp "$work/guard-object" "$loose"
 # The hook removes its temporary repository, whether it allows or refuses.
 mkdir "$work/hook-tmp"
-TMPDIR="$work/hook-tmp" hook "$agents/v2-planner.md" 'git log --oneline -1' > /dev/null 2>&1
-TMPDIR="$work/hook-tmp" hook "$agents/v2-planner.md" 'git push origin x' > /dev/null 2>&1
+TMPDIR="$work/hook-tmp" hook "$agents/planner.md" 'git log --oneline -1' > /dev/null 2>&1
+TMPDIR="$work/hook-tmp" hook "$agents/planner.md" 'git push origin x' > /dev/null 2>&1
 expect "guard: the hook leaves no temporary repository" 0 "^$" ls -A "$work/hook-tmp"
 # A local origin, a file: address, or a remote helper is refused before
 # any guard runs, since a repository branch code built would answer for
 # main; a repository insteadOf does not redirect the lookup, so main's
 # guard runs and refuses every call while it is set.
-f="$agents/v2-planner.md"
+f="$agents/planner.md"
 git_q remote set-url origin "$answer"
 expect "guard: a hook refuses a local origin" 2 "origin is not hosted" hook "$f" 'ls'
 git_q remote set-url origin "file:/""/$answer"
@@ -879,11 +879,11 @@ mcp_hook() {
   printf '{"tool_name":"%s","tool_input":{"owner":"o","repo":"r","pullNumber":7,"body":"b"}}' "$2" | answered env CLAUDE_PROJECT_DIR="$hooks" sh -c "$line"
 }
 expect "guard: the contributor hook matches every MCP tool" 0 'matcher: "Bash[|]Edit[|]Write[|]NotebookEdit[|]mcp__[.][*]"' \
-  grep -F 'matcher: "Bash|Edit|Write|NotebookEdit|mcp__.*"' "$agents/v2-contributor.md"
+  grep -F 'matcher: "Bash|Edit|Write|NotebookEdit|mcp__.*"' "$agents/contributor.md"
 expect "guard: the contributor hook refuses a pull request update tool" 2 "the tool mcp__github__update_pull_request, which this guard does not judge" \
-  mcp_hook "$agents/v2-contributor.md" mcp__github__update_pull_request
+  mcp_hook "$agents/contributor.md" mcp__github__update_pull_request
 expect "guard: the contributor hook refuses a pull request create tool" 2 "the tool mcp__github__create_pull_request, which this guard does not judge" \
-  mcp_hook "$agents/v2-contributor.md" mcp__github__create_pull_request
+  mcp_hook "$agents/contributor.md" mcp__github__create_pull_request
 echo 'exit 1' > tools/agent_guard.sh
 commit "chore: a failing guard"
 git_q push -q "$answer" +HEAD:refs/heads/main 2>/dev/null
@@ -1521,7 +1521,7 @@ expect "gates: docs passes with the map" 0 "ok   docs" gates docs
 mkdir -p .claude/agents
 echo agent > .claude/agents/new.md
 commit "chore: agent"
-expect "gates: docs refuses a new agent without CLAUDE.md, docs/conventions.md, or docs/workflow-v2.md" 1 "nor docs/workflow-v2.md changed" gates docs
+expect "gates: docs refuses a new agent without CLAUDE.md, docs/conventions.md, or docs/workflow.md" 1 "nor docs/workflow.md changed" gates docs
 expect "gates: docs refuses a process change without README.md" 1 "README.md did not" gates docs
 printf '## lint: check\n' >> Makefile
 echo agents >> CLAUDE.md
@@ -1563,9 +1563,9 @@ commit "docs: say why"
 expect "gates: docs passes a process file change whose proposal says why CLAUDE.md stays" 0 "ok   docs" gates docs
 fresh docguard
 mkdir -p tools
-echo g > tools/v2_guard.sh
+echo g > tools/workflow_guard.sh
 commit "chore: guard"
-expect "gates: docs refuses a change to the v2 guard without a process doc" 1 "a process file changed" gates docs
+expect "gates: docs refuses a change to the workflow guard without a process doc" 1 "a process file changed" gates docs
 
 fresh scenarios
 spec_file openspec/changes/c/specs/a
@@ -1850,9 +1850,9 @@ expect "make bench-budget: a doubled finder figure fails" 1 "exceeded: finder al
 expect "make bench-budget: a doubled palette figure fails" 1 "exceeded: palette allocates 561[.]0 objects" bench_run --budgets "$picker_budgets"
 MULT=1
 
-# Workflow v2 (docs/workflow-v2.md): its own tests run as one case here,
+# The workflow (docs/workflow.md): its own tests run as one case here,
 # so make tools-test runs them.
-expect "v2: tools/v2_test.sh passes every group" 0 '^[0-9]+/[0-9]+ passed$' sh "$here/v2_test.sh"
+expect "workflow: tools/workflow_test.sh passes every group" 0 '^[0-9]+/[0-9]+ passed$' sh "$here/workflow_test.sh"
 
 echo "$passed/$total passed"
 test "$passed" -eq "$total"

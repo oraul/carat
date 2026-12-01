@@ -28,5 +28,5 @@ Drained: both its items were sweeps of workflow v1's own files, removed with it 
 
 ## Decisions
 
-- Removed (T2 user request, 2026-11-30, "Remove all v1 things please"): workflow v1 went with its files, and with it Sprint 33's two sweeps of them and the Pool items about its workflows, run state, lanes, briefs, and records: review-record-lows, hand-merge-record, moved-main-resume, lane-guard-lows-d, cache-reuse-b, merge-path-tidy, build-tools-lows, the v1 parts of tools-lows-c and lane-guard-lows-c, the v1 defects of the T1 lists, and the efficiency list. The v2 planner plans from what is left.
+- Removed (T2 user request, 2026-11-30, "Remove all v1 things please"): workflow v1 went with its files, and with it Sprint 33's two sweeps of them and the Pool items about its workflows, run state, lanes, briefs, and records: review-record-lows, hand-merge-record, moved-main-resume, lane-guard-lows-d, cache-reuse-b, merge-path-tidy, build-tools-lows, the v1 parts of tools-lows-c and lane-guard-lows-c, the v1 defects of the T1 lists, and the efficiency list. The planner plans from what is left.
 - Security first (T0): none; no High or Medium at confidence 8 or above is unfixed.

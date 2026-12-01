@@ -1,6 +1,6 @@
 # Pull requests
 
-The pull request rules and the description standard, moved from CLAUDE.md word for word when it was made short (2026-11-30). `tools/v2.sh pr` and `tools/gates.sh pr-body` check the body.
+The pull request rules and the description standard, moved from CLAUDE.md word for word when it was made short (2026-11-30). `tools/workflow.sh pr` and `tools/gates.sh pr-body` check the body.
 
 ## Pull requests
 
@@ -11,7 +11,7 @@ Pull requests are **squash-merged** into `main`. Every PR lands on `main` as exa
 - Before merging, check the squash commit message GitHub pre-fills: keep the `(#number)` suffix and the `Co-Authored-By: Claude <noreply@anthropic.com>` line last, and remove anything the hard rules of CLAUDE.md forbid.
 - One PR covers one logical change. If the squash commit would need more than one `type`, split the PR.
 - A breaking change is marked with `!` in the PR title and explained in the description.
-- Never merge a pull request yourself unless explicitly asked; deliver-v2 counts, its merger merging last.
+- Never merge a pull request yourself unless explicitly asked; the deliver workflow counts, its merger merging last.
 - The source branch is deleted after merge.
 
 

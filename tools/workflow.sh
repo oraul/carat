@@ -1,19 +1,19 @@
 #!/bin/sh
-# The deterministic steps of workflow v2 (.claude/workflows/deliver-v2.js,
-# docs/workflow-v2.md). The workflow runs each through the v2-runner
+# The deterministic steps of the workflow (.claude/workflows/deliver.js,
+# docs/workflow.md). The workflow runs each through the runner
 # agent, which returns only the exit code and the output, and branches on
 # the exit code: 0 done, 1 refused (the output says why), 2 usage.
 #
 # Usage:
-#   sh tools/v2.sh sprint-check FILE   checks a sprint file's format:
+#   sh tools/workflow.sh sprint-check FILE   checks a sprint file's format:
 #       a "# Sprint TIMESTAMP" title, a "Decisions:" line, and "## Task N:
 #       TITLE" sections each with Source, Heading, Where, Accepted when,
 #       and Entry lines; prints "sprint: ok, N tasks"
-#   sh tools/v2.sh open TASKS|CHANGE   prints the numbers of open and done
+#   sh tools/workflow.sh open TASKS|CHANGE   prints the numbers of open and done
 #       tasks of a tasks.md, or of the change's (open or archived),
 #       "OPEN DONE": lines starting "- [ ] " and
 #       "- [x] " (an indented line is no task)
-#   sh tools/v2.sh tdd CHANGE [ID]   confirms each task, or task ID, of the change's
+#   sh tools/workflow.sh tdd CHANGE [ID]   confirms each task, or task ID, of the change's
 #       tasks.md, "- [x] ID TITLE (test: COMMAND)": the commit whose
 #       subject is "test(tID): ..." (ID with its dots as hyphens) comes
 #       before the fix commit of the same scope, and COMMAND, run in a
@@ -26,32 +26,32 @@
 #       task line it can read; the fix is the
 #       last commit of the scope. Test commands run with stdin closed. Prints
 #       "confirmed ID" or "refused ID: why" per task, writes the
-#       confirmed ids to $V2_STATE/confirmed (default build/v2/CHANGE),
+#       confirmed ids to $WORKFLOW_STATE/confirmed (default build/workflow/CHANGE),
 #       and exits 1 when any task is refused. BASE (default origin/main)
 #       starts the commit range.
-#   sh tools/v2.sh outcome CHANGE SPRINT   reports each task of the
+#   sh tools/workflow.sh outcome CHANGE SPRINT   reports each task of the
 #       sprint file "done N: TITLE" when every tasks.md line marked
-#       "[sprint N]" is in $V2_STATE/confirmed, else "deferred N: TITLE
+#       "[sprint N]" is in $WORKFLOW_STATE/confirmed, else "deferred N: TITLE
 #       (why)", and appends each deferred task's whole section, with a
 #       "- From: SPRINT" line, to docs/sprints/deferred.md, so nothing
 #       planning moved out of the backlog is lost
-#   sh tools/v2.sh pr CHANGE [TITLE]   gates TITLE (else $V2_STATE/title) (a conventional commit
+#   sh tools/workflow.sh pr CHANGE [TITLE]   gates TITLE (else $WORKFLOW_STATE/title) (a conventional commit
 #       subject of at most 72 characters, scanned for forbidden text)
-#       and $V2_STATE/body.md (tools/gates.sh pr-body), then writes the
+#       and $WORKFLOW_STATE/body.md (tools/gates.sh pr-body), then writes the
 #       title, a blank line, and the body to pr.md in the change's one
 #       archive directory, which the pull request Action opens from
-#   sh tools/v2.sh message CHANGE   prints the squash message: the body
+#   sh tools/workflow.sh message CHANGE   prints the squash message: the body
 #       of the archived pr.md (after its title and blank line), its
 #       trailing blank lines dropped, a blank line, and exactly the
 #       co-author trailer
-#   sh tools/v2.sh preflight STEP [SPRINT]   checks a step's
+#   sh tools/workflow.sh preflight STEP [SPRINT]   checks a step's
 #       preconditions in the current worktree, repairing what it can
 #       (a shallow clone fetches its full history, a missing BASE is
 #       fetched), and prints "preflight STEP: ok": every step needs a
 #       clean worktree and the history back to BASE; contributor also a
 #       sprint file that passes sprint-check; push also a branch named
 #       type/kebab-case that is not main
-#   sh tools/v2.sh stages   prints the check steps the diff from BASE
+#   sh tools/workflow.sh stages   prints the check steps the diff from BASE
 #       needs, in order: when it touches carat code (carat/, bin/, test/,
 #       bench/, config/, carat.rb, the Makefile, tools/spinel/,
 #       tools/metrics.sh, and the docs the Ruby tests read: actions.md,
@@ -60,7 +60,7 @@
 #       docs-lint and gates, with tools-test when a path the tools tests
 #       read changed (TOOLS_RE of tools/rules.sh, or .claude/). "build" is
 #       make build; each other is make check-stage
-#   sh tools/v2.sh wait SECONDS   sleeps 1 to 540 seconds in the
+#   sh tools/workflow.sh wait SECONDS   sleeps 1 to 540 seconds in the
 #       foreground, the merger's bounded wait for CI
 set -u
 
@@ -144,7 +144,7 @@ tdd() {
   [ -n "$change" ] || usage
   file=$(tasks_file "$change") || refuse "no tasks.md for change $change"
   base=${BASE:-origin/main}
-  state=${V2_STATE:-build/v2/$change}
+  state=${WORKFLOW_STATE:-build/workflow/$change}
   mkdir -p "$state"
   [ -n "$only" ] || : > "$state/confirmed"
   touch "$state/confirmed"
@@ -228,7 +228,7 @@ outcome() {
   [ -n "$change" ] || usage
   [ -n "$sprint" ] && [ -f "$sprint" ] || refuse "no sprint file ${sprint:-given}"
   file=$(tasks_file "$change") || refuse "no tasks.md for change $change"
-  state=${V2_STATE:-build/v2/$change}
+  state=${WORKFLOW_STATE:-build/workflow/$change}
   confirmed="$state/confirmed"
   [ -f "$confirmed" ] || : > "$confirmed" 2> /dev/null || confirmed=/dev/null
   deferred=docs/sprints/deferred.md
@@ -283,7 +283,7 @@ pr() {
   change=${1:-}
   title=${2:-}
   [ -n "$change" ] || usage
-  state=${V2_STATE:-build/v2/$change}
+  state=${WORKFLOW_STATE:-build/workflow/$change}
   if [ -z "$title" ]; then
     [ -f "$state/title" ] || refuse "no title given and none at $state/title"
     title=$(cat "$state/title")

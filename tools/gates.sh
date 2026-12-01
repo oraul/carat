@@ -17,14 +17,14 @@
 #              code map; make targets added or removed need CLAUDE.md or
 #              docs/conventions.md (the command list), and agent, command,
 #              or workflow files added or removed CLAUDE.md or
-#              docs/workflow-v2.md; the default configuration, the
+#              docs/workflow.md; the default configuration, the
 #              compatibility table, make targets, or process files need
 #              README.md; a spec change needs README.md and
 #              docs/architecture.md, and a change to agents, workflows,
 #              commands, the Makefile, or the scripts gates.sh,
-#              agent_guard.sh, v2.sh, v2_guard.sh, open_pr.sh, scan_text.sh, and rules.sh
+#              agent_guard.sh, workflow.sh, workflow_guard.sh, open_pr.sh, scan_text.sh, and rules.sh
 #              needs CLAUDE.md, docs/conventions.md, or
-#              docs/workflow-v2.md, unless a proposal in the diff holds
+#              docs/workflow.md, unless a proposal in the diff holds
 #              "- CLAUDE.md: unchanged, REASON" or that line for one of the other two
 #   scenarios  every ADDED or MODIFIED scenario of a delta spec in the diff is
 #              named, in any case, by a file under test/ or tools/tools_test.sh
@@ -39,7 +39,7 @@
 #              footer, URL, email, session id, or model name, and a Testing
 #              line naming the security review
 #   static     trailer, content, snapshots, docs, scenarios, cases,
-#              attribution (make gates; workflow v2 runs it before its push)
+#              attribution (make gates; the workflow runs it before its push)
 #   origin     no risky configuration key (core.hooksPath among them), no
 #              hook but a sample in .git/hooks, the default fetch refspec for
 #              every base (none only for a local base);
@@ -214,8 +214,8 @@ gate_docs() {
   if [ $target_change -eq 1 ] && ! has CLAUDE.md && ! has docs/conventions.md; then
     bad "make targets were added or removed, but neither CLAUDE.md nor docs/conventions.md, the command list, changed"
   fi
-  if [ -n "$process" ] && ! has CLAUDE.md && ! has docs/workflow-v2.md; then
-    bad "agent, command, or workflow files were added or removed, but neither CLAUDE.md nor docs/workflow-v2.md changed"
+  if [ -n "$process" ] && ! has CLAUDE.md && ! has docs/workflow.md; then
+    bad "agent, command, or workflow files were added or removed, but neither CLAUDE.md nor docs/workflow.md changed"
   fi
   visible=$(printf '%s\n' "$names" |
     grep -E '^(config/default\.caratrc|docs/compatibility\.md|\.claude/agents/.*|\.claude/commands/[^/]*|\.claude/workflows/.*)$')
@@ -224,7 +224,7 @@ gate_docs() {
   fi
   # Doc prose a change leaves behind: a spec change touches README.md and
   # docs/architecture.md, a process change CLAUDE.md, docs/conventions.md,
-  # or docs/workflow-v2.md, or a proposal in the
+  # or docs/workflow.md, or a proposal in the
   # diff says why one stays ("- README.md: unchanged, REASON").
   proposals=$(printf '%s\n' "$names" | grep -E '^openspec/changes/(archive/)?[^/]+/proposal\.md$')
   stays() {
@@ -241,9 +241,9 @@ gate_docs() {
     done
   fi
   process_change=$(printf '%s\n' "$names" |
-    grep -E '^(\.claude/(agents/|workflows/|commands/[^/]*$)|Makefile$|tools/(gates|agent_guard|v2|v2_guard|open_pr|scan_text|rules)\.sh$)')
-  if [ -n "$process_change" ] && ! has CLAUDE.md && ! has docs/conventions.md && ! has docs/workflow-v2.md && ! stays CLAUDE.md && ! stays docs/conventions.md && ! stays docs/workflow-v2.md; then
-    bad "a process file changed, but CLAUDE.md did not, nor docs/conventions.md or docs/workflow-v2.md; update one or say why in the proposal: - CLAUDE.md: unchanged, REASON (or docs/conventions.md or docs/workflow-v2.md)"
+    grep -E '^(\.claude/(agents/|workflows/|commands/[^/]*$)|Makefile$|tools/(gates|agent_guard|workflow|workflow_guard|open_pr|scan_text|rules)\.sh$)')
+  if [ -n "$process_change" ] && ! has CLAUDE.md && ! has docs/conventions.md && ! has docs/workflow.md && ! stays CLAUDE.md && ! stays docs/conventions.md && ! stays docs/workflow.md; then
+    bad "a process file changed, but CLAUDE.md did not, nor docs/conventions.md or docs/workflow.md; update one or say why in the proposal: - CLAUDE.md: unchanged, REASON (or docs/conventions.md or docs/workflow.md)"
   fi
   [ $failed -ne $start ] || ok "map, CLAUDE.md or its moved docs, and README.md"
 }

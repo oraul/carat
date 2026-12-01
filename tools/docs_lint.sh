@@ -193,7 +193,7 @@ $dead"
 # lane. Main and a detached head (CI) check all lanes.
 # planner_branch: whether the branch adds a sprint file from BASE, committed
 # or staged, which
-# only the v2 planner does, moving items out of both lane queues.
+# only the planner does, moving items out of both lane queues.
 planner_branch() {
   [ -n "$(git log --first-parent --no-merges --no-renames --diff-filter=A --name-only --format= "${BASE:-origin/main}..HEAD" -- 'docs/sprints/sprint.*.md' 2>/dev/null |
       while IFS= read -r p; do [ -z "$p" ] || ! git cat-file -e "HEAD:$p" 2>/dev/null || echo "$p"; done
@@ -204,7 +204,7 @@ own_lane() {
   case "${DOCS_LINT_LANE:-}" in
     feature|backlog|all) echo "$DOCS_LINT_LANE"; return 0 ;;
   esac
-  # the v2 planner's branch moves items out of both queues: check both
+  # the planner's branch moves items out of both queues: check both
   if planner_branch; then
     echo all
     return 0

@@ -117,12 +117,12 @@ UNIT_SUMMARY := awk '/^spinel-timing: phase=analysis / { a = $$3 } /^spinel-timi
 # (.github/workflows/main.yml), pull requests smoke testing dev-build. docs-lint
 # comes right after doctor: it needs no build and fails in a second.
 CHECK_STAGES := doctor docs-lint build dev-build config-current test-build test-run diagnose no-cruby bench-budget metrics tools-test gates
-# The stages a push needs, which make stages prints and workflow v2 runs
-# each through make check-stage S=NAME (tools/v2.sh stages names those a
+# The stages a push needs, which make stages prints and the workflow runs
+# each through make check-stage S=NAME (tools/workflow.sh stages names those a
 # branch's diff needs, build and this whole list for a code change, a test
 # keeping the two the same): the two CI leaves out, the tests, the measurement
 # (metrics and the builds it reads), and tools-test, which tests the tools,
-# agents, and workflows of workflow v2 (tools/ci_scope.sh counts those as
+# agents, and workflow file of the delivery workflow (tools/ci_scope.sh counts those as
 # code for CI too). Every other stage runs once, in CI, on every pull
 # request, but build on main.
 FAST_STAGES := docs-lint dev-build test-build test-run diagnose bench-budget metrics tools-test gates
@@ -442,7 +442,7 @@ config-current:
 	fi; \
 	echo "config-current: $(GENERATED) match config/"
 
-## tools-test: test the shell tools in temporary repositories: tools/ci_scope.sh, tools/spinel_warnings.sh (on the build targets with a stub toolchain), tools/metrics.sh, tools/open_pr.sh, tools/agent_guard.sh, tools/docs_lint.sh, tools/new.sh, tools/spec_validate.sh, every gate of tools/gates.sh, passing and refusing, and tools/v2_test.sh
+## tools-test: test the shell tools in temporary repositories: tools/ci_scope.sh, tools/spinel_warnings.sh (on the build targets with a stub toolchain), tools/metrics.sh, tools/open_pr.sh, tools/agent_guard.sh, tools/docs_lint.sh, tools/new.sh, tools/spec_validate.sh, every gate of tools/gates.sh, passing and refusing, and tools/workflow_test.sh
 tools-test:
 	sh tools/tools_test.sh
 
@@ -454,7 +454,7 @@ docs-lint:
 gates:
 	sh tools/gates.sh static
 
-## stages: print FAST_STAGES, the stages a push needs, of which workflow v2 runs those tools/v2.sh stages names, one at a time with make check-stage S=NAME; make check runs CHECK_STAGES in order
+## stages: print FAST_STAGES, the stages a push needs, of which the workflow runs those tools/workflow.sh stages names, one at a time with make check-stage S=NAME; make check runs CHECK_STAGES in order
 stages:
 	@echo $(FAST_STAGES)
 

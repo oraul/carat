@@ -4,9 +4,9 @@ carat: a terminal IDE in Ruby 4, built only with Spinel, with Neovim's modal edi
 
 ## Hard rules
 
-These are checked twice: before the pull request opens (deliver-v2 runs tools/gates.sh origin and static, tools/v2.sh pr, and tools/v2.sh preflight push before its push) and before the merge (CI's text check, with main's scanner, and the v2 merger's guard on the squash message).
+These are checked twice: before the pull request opens (the deliver workflow runs tools/gates.sh origin and static, tools/workflow.sh pr, and tools/workflow.sh preflight push before its push) and before the merge (CI's text check, with main's scanner, and the merger's guard on the squash message).
 
-- Every change goes through workflow v2 (docs/workflow-v2.md) and OpenSpec, test first.
+- Every change goes through the workflow (docs/workflow.md) and OpenSpec, test first.
 - No URL anywhere, except the Spinel clone address in the Makefile.
 - No email address, except the trailer below.
 - No model name, except a short tier alias on the `model:` line of an agent under .claude/agents/, never a full model identifier.
@@ -19,13 +19,13 @@ These are checked twice: before the pull request opens (deliver-v2 runs tools/ga
 
 - Branch: type/kebab-case, type one of feature, bugfix, hotfix, release, chore; 2 to 5 words; never a session id, username, email, model name, or URL; an assigned name used exactly.
 - Commit: Conventional Commits, `type(scope): subject`, type one of feat, fix, chore, docs, refactor, test, perf, style, build, ci, revert; imperative, lowercase, at most 72 characters, no trailing period; a body says why; a breaking change is marked with `!` after the type or scope and explained in the body, never with a footer.
-- No pull request unless asked (deliver-v2 counts); `make stages` passes before every push.
+- No pull request unless asked (the deliver workflow counts); `make stages` passes before every push.
 - Pull request: squash-merged; the title is a conventional commit subject; the body follows docs/pull-requests.md, its four sections one line per paragraph or bullet.
 
 ## Workflow
 
 - The planner writes every sprint into docs/sprints/sprint.TIMESTAMP.md.
-- deliver-v2 delivers one sprint file: the contributor applies its tasks test first, runs its review loop, and archives; verify, the push, and the merge follow.
+- The deliver workflow delivers one sprint file: the contributor applies its tasks test first, runs its review loop, and archives; verify, the push, and the merge follow.
 - Work set aside goes to docs/sprints/deferred.md.
 - OpenSpec lives under openspec/, its specs the source of truth for behavior.
 - Run it with `npx @fission-ai/openspec@2.1.1 <command>`, pinned, with `OPENSPEC_TELEMETRY=0`.
@@ -33,4 +33,4 @@ These are checked twice: before the pull request opens (deliver-v2 runs tools/ga
 ## Commands
 
 - make toolchain, build, test, test-one T=test/NAME.rb, check, stages, check-stage S=NAME, gates
-- sh tools/v2.sh (its header lists every step)
+- sh tools/workflow.sh (its header lists every step)
