@@ -107,3 +107,7 @@
 ## 25. Review round 23
 
 - [x] 25.1 [review] the docs gate's hint and header name the kept-doc forms it takes; the gate compares make targets of committed files only; the design says why docs_lint.sh and ci_scope.sh stay off the process list (test: sh tools/v2_test.sh round23)
+
+## 26. Review round 24
+
+- [ ] 26.1 [review] the whole first fetch and origin gate print nothing, a failed fetch included; open_pr.sh write leaves the push to the runner; the guard's header marks its v1 forms inactive until the deferred trim (test: sh tools/v2_test.sh round24)
