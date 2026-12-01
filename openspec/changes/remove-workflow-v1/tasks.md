@@ -71,3 +71,7 @@
 ## 16. Review round 14
 
 - [x] 16.1 [review] no default test group reads this change's records, which sit outside the paths that make CI run the tools tests; those checks run by name (test: sh tools/v2_test.sh round14)
+
+## 17. Review round 15
+
+- [ ] 17.1 [review] no default test group reads the OpenSpec config or pins a deferred entry the planner may move; the design says CI runs no gates; the proposal says only agent_guard.sh's refusal text changes (test: sh tools/v2_test.sh round15)
