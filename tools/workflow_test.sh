@@ -1240,7 +1240,7 @@ group_round4b() {
 }
 
 group_round5b() {
-  expect "round5b: the contributor cannot remove the build directory itself" 2 'a write of the build directory itself' sh -c "printf '{\"tool_name\":\"Bash\",\"tool_input\":{\"command\":\"rm -rf build\"}}' | CLAUDE_PROJECT_DIR='$root' sh '$here/agent_guard.sh' contributor"
+  expect "round5b: the contributor cannot remove the build directory itself" 2 'a write of the build directory itself' sh -c "printf '{\"tool_name\":\"Bash\",\"tool_input\":{\"command\":\"rm -rf build\"}}' | CLAUDE_PROJECT_DIR=/w sh '$here/agent_guard.sh' contributor"
   expect "round5b: the deferred backlog entry names the profiles and steps this change removed" 0 '^ok$' has "$root/docs/sprints/deferred.md" 'the read, close, merger, and runner profiles of'
 }
 
