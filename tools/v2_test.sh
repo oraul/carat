@@ -1019,10 +1019,28 @@ group_tidy4() {
   expect "tidy4: an uncommitted sprint file makes a planner branch" 0 '^ok   queue: 4 item' stagedlanes
 }
 
+# renamed_backlog_repo DIR: a branch that renames tools/x.sh's backlog
+# file and drops its entry "## A" in the same commit.
+renamed_backlog_repo() {
+  rm -rf "$1" && mkdir -p "$1/tools" "$1/docs/backlog/tools" && cd "$1" && git_q init -q && echo x > tools/x.sh &&
+    printf '# Backlog: tools/x.sh\n\n## A\n\n- Where: `tools/x.sh`\n\n## B\n\n- Where: `tools/x.sh`\n\n## C\n\n- Where: `tools/x.sh`\n' > docs/backlog/tools/x.sh.md && commit_all "chore: base" && git_q tag base &&
+    git_q mv docs/backlog/tools/x.sh.md docs/backlog/tools/y.sh.md && printf '# Backlog: tools/x.sh\n\n## B\n\n- Where: `tools/x.sh`\n\n## C\n\n- Where: `tools/x.sh`\n' > docs/backlog/tools/y.sh.md && commit_all "chore: rename"
+  status=$?; cd "$root"; return $status
+}
+renamedgate() { renamed_backlog_repo "$work/rb" > /dev/null 2>&1; (cd "$work/rb" && BASE=base sh "$here/gates.sh" backlog 2>&1); }
+# uncommitted_gone: tools/x.sh deleted in the working tree only, and its
+# entry "## A" removed in a commit.
+uncommittedgone() { backlog_repo "$work/ug" plain > /dev/null 2>&1; rm -f "$work/ug/tools/x.sh"; (cd "$work/ug" && BASE=base sh "$here/gates.sh" backlog 2>&1); }
+
+group_backlog_gate2() {
+  expect "backlog-gate2: a renamed backlog file's removed entry is refused" 1 'FAIL backlog: .*## A' renamedgate
+  expect "backlog-gate2: a subject path deleted only in the working tree does not exempt its entries" 1 'FAIL backlog: .*## A' uncommittedgone
+}
+
 # One-time checks of a migration, run only by name (tdd proves their
 # tasks so): they read files outside TOOLS_RE or pin content the planner
 # moves, so the default run never fails on them: deferred v1docs2 tidy3 refile v1-records v1-docs refs.
-for g in ${*:-sprint-check open tdd outcome pr message preflight loop runner wiring agents wait docs tdd2 checks2 open2 stages wiring2 guard docs2 guard2 checks3 wiring3 round3 docs3 round4 final round7 round8 review2 review3 claude conventions prdoc makehelp claude2 moved2 claude3 refs2 gates2 claude4 scope2 gates3 v1-process v1-tools v1-gates origin2 origin3 lanes2 origin4 migration origin5 backlog-gate tidy4 moved3}; do
+for g in ${*:-sprint-check open tdd outcome pr message preflight loop runner wiring agents wait docs tdd2 checks2 open2 stages wiring2 guard docs2 guard2 checks3 wiring3 round3 docs3 round4 final round7 round8 review2 review3 claude conventions prdoc makehelp claude2 moved2 claude3 refs2 gates2 claude4 scope2 gates3 v1-process v1-tools v1-gates origin2 origin3 lanes2 origin4 migration origin5 backlog-gate tidy4 moved3 backlog-gate2}; do
   fn="group_$(printf '%s' "$g" | tr '-' '_')"
   before=$total
   if command -v "$fn" > /dev/null 2>&1; then
