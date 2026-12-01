@@ -114,7 +114,7 @@ tasks_file() {
 # runs_at SHA COMMAND: COMMAND's exit status in a throwaway worktree at
 # SHA, kept inside its own temporary directory, stdin closed.
 runs_at() {
-  dir=$(mktemp -d "${TMPDIR:-/tmp}/v2tdd.XXXXXX") || return 2
+  dir=$(mktemp -d "${TMPDIR:-/tmp}/workflow-tdd.XXXXXX") || return 2
   git worktree add -q --detach "$dir/wt" "$1" > /dev/null 2>&1 || { rmdir "$dir"; echo "refused: no worktree at $1" >&2; return 2; }
   top=$(pwd -P)
   (cd "$dir/wt" && PREFIX="$top/tmp/.toolchain" SPINEL_SRC="$top/tmp/.spinel" SPINEL_CACHE_DIR="$top/build/spinel-cache" sh -c "$2") < /dev/null > /dev/null 2>&1

@@ -7,7 +7,7 @@ Sprint tasks a delivery did not finish, each with its whole entry.
 - From: the review of the v1 removal, 2026-11-30
 - Source: the code review of chore/remove-workflow-v1
 - Heading: Close the backlog entries left on removed v1 code
-- Where: the kept files under `docs/backlog/`, such as `docs/backlog/tools/gates.sh.md`, whose entries name only code the v1 removal deleted
+- Where: the kept files under `docs/backlog/`, such as `docs/backlog/tools/gates.sh.md`, whose entries name only code the v1 removal deleted, and the entries that name the v1 agent files `.claude/agents/contributor.md`, `planner.md`, `merger.md`, or `runner.md` by line, now the four agent files the rename reused, whose lines they no longer match
 - Accepted when: no kept backlog entry's only location is removed v1 code, each one closed as gone with the removal named
 - Entry: the v1 removal deleted the backlog files of removed files but left entries in kept backlog files whose only location is removed v1 code (backlog entries whose only location is removed v1 code), such as the duplicate INSTRUCTION_RECORDS_RE; the planner closes them as gone when it next plans from the backlog.
 

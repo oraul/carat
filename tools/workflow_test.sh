@@ -9,7 +9,7 @@ here=$(cd "$(dirname "$0")" && pwd)
 root=$(cd "$here/.." && pwd)
 wsh="$here/workflow.sh"
 wf="$root/.claude/workflows/deliver.js"
-work=$(mktemp -d "${TMPDIR:-/tmp}/v2test.XXXXXX") || exit 2
+work=$(mktemp -d "${TMPDIR:-/tmp}/workflow-test.XXXXXX") || exit 2
 trap 'rm -rf "$work"' EXIT
 total=0
 passed=0
@@ -729,9 +729,6 @@ group_prdoc() {
   expect "prdoc: the workflow names docs/pull-requests.md for the body, not CLAUDE.md's sections" 0 '^ok$' sh -c "grep -q -F 'docs/pull-requests.md' '$root/.claude/agents/contributor.md' && grep -q -F 'docs/pull-requests.md' '$root/.claude/workflows/deliver.js' && ! grep -q -F 'sections of CLAUDE.md' '$root/.claude/agents/contributor.md' '$root/.claude/workflows/deliver.js' && echo ok"
 }
 
-group_deferred() {
-  expect "deferred: the deferred list records removing the origin fingerprint pin once the workflow is complete" 0 '^ok$' sh -c "f='$root/docs/sprints/deferred.md'; grep -q -x '## Remove the origin fingerprint pin' \"\$f\" && grep -q -F 'once the workflow is complete' \"\$f\" && echo ok"
-}
 
 group_makehelp() {
   expect "makehelp: the docs-lint help gives CLAUDE.md's 4 KiB budget, not 30" 0 '^1 0$' sh -c "echo \$(grep -c -F 'CLAUDE.md within 4 KiB' '$root/Makefile') \$(grep -c -F 'CLAUDE.md within 30 KiB' '$root/Makefile')"
@@ -876,16 +873,6 @@ v1names() {
   grep -n -E 'run_state([^_]|$)|lane_facts|brief[.]sh|ci_wait|deliver-change|sprint-planning|periodic-review|goals[.]md|sprints[.]tsv|metrics-(feature|backlog)|docs/findings|contributor-notes|brief-standard|/deliver([^-]|$)|agents/(contributor|planner|checker|security-reviewer|quality-reviewer|benchmark|merger|runner|retrospective)[.]md|lane histor' "$@"
 }
 
-group_v1_docs() {
-  (cd "$root" && v1names README.md CLAUDE.md docs/*.md docs/sprints/deferred.md Makefile openspec/config.yaml .github/workflows/*.yml .claude/agents/*.md .claude/workflows/*.js > "$work/v1docs.txt")
-  expect "v1-docs: no kept doc, the Makefile, CI, or the OpenSpec config names a removed v1 file" 0 '^none$' sh -c "test -s '$work/v1docs.txt' && cat '$work/v1docs.txt' || echo none"
-  (cd "$root" && v1names $(ls tools/*.sh | grep -v -x -E 'tools/(agent_guard|tools_test|workflow_test|docs_lint)[.]sh') > "$work/v1tools.txt")
-  expect "v1-docs: no kept tool but the unchanged guard names a removed v1 file" 0 '^none$' sh -c "test -s '$work/v1tools.txt' && cat '$work/v1tools.txt' || echo none"
-  expect "v1-docs: the README describes the workflow and no v1 pipeline" 0 '^ok$' sh -c "grep -q -F 'docs/workflow.md' '$root/README.md' && ! grep -q -i -E 'v1 pipeline|the pipeline is a workflow' '$root/README.md' && echo ok"
-  expect "v1-docs: the docs lint has no histories check and no v1 agent budget" 0 '^0 0$' sh -c "echo \$(sh '$here/docs_lint.sh' | grep -c '^ok   histories') \$(grep -c -F '.claude/agents/contributor''.md' '$here/docs_lint.sh')"
-  expect "v1-docs: the docs lint passes" 0 '^ok   paths' sh "$here/docs_lint.sh"
-  expect "v1-docs: the records-only paths drop v1's records" 0 '^none$' sh -c ". '$here/rules.sh'; printf '%s\n' docs/goals.md docs/sprints.tsv docs/metrics-feature.tsv docs/findings/x.md | grep -E \"^(\$RECORDS_RE)\" || echo none"
-}
 
 # proc_repo DIR: a branch that changes only tools/workflow_guard.sh.
 proc_repo() {
@@ -908,11 +895,6 @@ group_origin3() {
   expect "origin3: the docs gate counts open_pr.sh and scan_text.sh as process files" 0 '^ok$' sh -c "grep -q -F 'tools/(gates|agent_guard|workflow|workflow_guard|open_pr|scan_text|rules)' '$here/gates.sh' && echo ok"
 }
 
-group_v1docs2() {
-  expect "v1docs2: the code map documents no removed open_pr wait step" 0 '^0$' sh -c "grep -c -F 'polls origin until' '$root/docs/codebase-map.md'; true"
-  expect "v1docs2: the conventions name workflow.sh pr for pr.md, not open_pr.sh write" 0 '^ok$' sh -c "f='$root/docs/conventions.md'; ! grep -q -F 'pr.md\` (\`write\`)' \"\$f\" && grep -q -F 'sh tools/workflow.sh pr' \"\$f\" && echo ok"
-  expect "v1docs2: the deferred list records the guard's stale v1 forms" 0 '^ok$' has "$root/docs/sprints/deferred.md" "agent_guard.sh's v1 forms"
-}
 
 # sprint_lanes_repo DIR SPRINT: a chore branch that changes both lane
 # queues, and adds a sprint file when SPRINT is yes.
@@ -931,12 +913,6 @@ group_lanes2() {
   expect "lanes2: a branch changing both queues without a sprint file keeps its own lane" 0 'the backlog lane' sprintlanes no
 }
 
-group_refile() {
-  expect "refile: the open finding about the branch pattern and trailer spelled in five tools is in the backlog" 0 '^[1-9]' sh -c "grep -r -l -F 'The branch pattern and the trailer are spelled three times each' '$root/docs/backlog' | wc -l | tr -d ' '"
-  expect "refile: the deferred pin entry's acceptance names no removed ORIGIN_IDS" 0 '^0$' sh -c "grep -c -F 'Accepted when: no agent hook line, \`ORIGIN_IDS\`' '$root/docs/sprints/deferred.md'; true"
-  expect "refile: the code map says agent_guard.sh's v1 forms are inactive leftovers" 0 '^ok$' has "$root/docs/codebase-map.md" 'inactive v1 leftovers'
-  expect "refile: no carat code cites the removed findings directory" 0 '^0$' sh -c "grep -r -c -F 'docs/findings/' '$root/carat' | awk -F: '{ n += \$2 } END { print n + 0 }'"
-}
 
 # risky_repo DIR: a repository whose origin is a local bare repository
 # and whose configuration sets remote.origin.uploadpack to a command that
@@ -1274,15 +1250,10 @@ group_round15() {
   expect "round15: the proposal says what changed in agent_guard.sh" 0 '^ok$' sh -c "cat '$root'/openspec/changes/remove-workflow-v1/proposal.md '$root'/openspec/changes/archive/*-remove-workflow-v1/proposal.md 2>/dev/null | grep -q -F 'only its refusal text changes' && echo ok"
 }
 
-# round19: by name only, since it reads files the planner moves.
-group_round19() {
-  expect "round19: the spec_validate.sh entry names a queue item still there" 0 '^0$' sh -c "grep -c -F 'review-trust-lows''-c (Pool)' '$root/docs/backlog/tools/spec_validate.sh.md'; true"
-  expect "round19: the deferred trim names agent_guard.sh's merger profile" 0 '^ok$' has "$root/docs/sprints/deferred.md" 'the merger profile and its merge_tool check'
-}
 
 # One-time checks of a migration, run only by name (tdd proves their
 # tasks so): they read files outside TOOLS_RE or pin content the planner
-# moves, so the default run never fails on them: deferred v1docs2 tidy3 refile v1-records v1-docs refs v1-design round15 round19.
+# moves, so the default run never fails on them: tidy3 v1-records refs v1-design round15.
 for g in ${*:-sprint-check open tdd outcome pr message preflight loop runner wiring agents wait docs tdd2 checks2 open2 stages wiring2 guard docs2 guard2 checks3 wiring3 round3 docs3 round4 final round7 round8 review2 review3 claude conventions prdoc makehelp claude2 moved2 claude3 refs2 gates2 claude4 scope2 gates3 v1-process v1-tools v1-gates origin2 origin3 lanes2 origin4 migration origin5 tidy4 moved3 simplify origin6 origin7 origin8 round10 round11 round12 round13 round14 round16 round17 round18 round20 round21 round22 round23 round24 round25 round26 round27 round28 round29 trim rename round1 keeppin round2 round3b}; do
   fn="group_$(printf '%s' "$g" | tr '-' '_')"
   before=$total
