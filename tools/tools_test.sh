@@ -302,8 +302,8 @@ green_pr green-code tools/y.sh
 expect "ci_scope: code since the last green head runs" 0 "^run=true: tools/y[.]sh is code.*changed since the last green head $green_a$" green_scope "$green_a"
 # The fast stages make stages prints are check stages, tools-test among them.
 expect "make: every fast stage is a check stage" 0 "^none$" sh -c 'm="$1/../Makefile"; all=" $(sed -n "s/^CHECK_STAGES := //p" "$m") "; out=; for s in $(sed -n "s/^FAST_STAGES := //p" "$m"); do case "$all" in *" $s "*) ;; *) out="$out $s" ;; esac; done; [ -n "$(sed -n "s/^FAST_STAGES := //p" "$m")" ] && echo "${out:-none}"' _ "$here"
-# tools-test tests the pipeline's tools, agents, and workflows, which a
-# pipeline change pushes, so the checker runs it before the push too.
+# tools-test tests workflow v2's tools, agents, and workflow, so v2 runs
+# it among the fast stages before its push.
 expect "make: the fast list keeps tools-test" 0 "tools-test" sh -c 'sed -n "s/^FAST_STAGES := //p" "$1/../Makefile" | tr " " "\\n" | grep -x tools-test' _ "$here"
 # Every repository path tools/tools_test.sh reads, through the tools
 # directory's parent or in the generator kit, is one TOOLS_RE matches, so

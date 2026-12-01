@@ -317,7 +317,7 @@ const pkg = await agent(`Write the pull request body for ${change} to ${tree}/${
   { agentType: 'v2-contributor', schema: PACKAGED, label: 'contributor: body' })
 if (!pkg) return stop('no pull request text')
 const prFile = `openspec/changes/archive/????-??-??-${change}/pr.md`
-const push = `test "$(git rev-parse --abbrev-ref HEAD)" = ${branch} && BASE=HEAD ${GATES} origin && git fetch -q origin main && ${GATES} origin && ${GATES} static && git push -q -u origin HEAD:refs/heads/${branch}`
+const push = `test "$(git rev-parse --abbrev-ref HEAD)" = ${branch} && BASE=HEAD ${GATES} origin && { git fetch -q origin main && ${GATES} origin || { git fetch -q origin main && ${GATES} origin; }; } && ${GATES} static && git push -q -u origin HEAD:refs/heads/${branch}`
 // the packaging start may not commit: HEAD must still be the reviewed
 // head, or after a restart its child holding only pr.md
 const atReviewed = `{ test "$(git rev-parse HEAD)" = ${reviewedHead} || { test "$(git rev-parse HEAD^)" = ${reviewedHead} && test "$(git diff --name-only HEAD^ HEAD)" = "$(ls -d ${prFile})"; }; }`
@@ -331,7 +331,7 @@ for (let ship = 1; ; ship++) {
   if (ship >= MAX_SHIPS || !m || m.status === 'stopped') return stop(`merge: ${(m && (m.problem || m.status)) || 'no result'}`)
   if (m.status === 'pending') continue
   if (m.status === 'conflict') {
-    const mm = await run(`git fetch -q origin main && git merge -q --no-ff --no-commit origin/main && git commit -q -m "chore: merge main into the branch" -m "${TRAILER}"`, 'runner: merge main')
+    const mm = await run(`BASE=HEAD ${GATES} origin && git fetch -q origin main && git merge -q --no-ff --no-commit origin/main && git commit -q -m "chore: merge main into the branch" -m "${TRAILER}"`, 'runner: merge main')
     if (!mm.ok) {
       const w = await contributor(`Merging origin/main into ${branch} conflicts. Resolve every conflict keeping both sides' behavior, and commit the merge with the message "chore: merge main into the branch" and the trailer:\n\n${mm.output.slice(-2000)}`, 'contributor: conflict')
       if (w && w.status === 'stopped') return stop(`contributor: ${w.question || w.summary}`)

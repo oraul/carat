@@ -896,7 +896,7 @@ procgate() { proc_repo "$work/proc" > /dev/null 2>&1; (cd "$work/proc" && BASE=b
 
 group_origin2() {
   a='{"change":"c","branch":"chore/c","sprint":"docs/sprints/sprint.20261129T120000Z.md"}'
-  expect "origin2: the push runs the origin gate before the static gates" 0 'gates\.sh origin && sh \.\./\.\./\.git/v2/c/tools/gates\.sh static && git push' flow2 happy "$a"
+  expect "origin2: the push runs the origin gate before the static gates" 0 'gates\.sh origin; [}]; [}] && sh \.\./\.\./\.git/v2/c/tools/gates\.sh static && git push' flow2 happy "$a"
   expect "origin2: a change to the v2 guard alone needs a process doc" 1 'a process file changed' procgate
 }
 
@@ -951,7 +951,7 @@ riskygate() { risky_repo "$work/risky" > /dev/null 2>&1; (cd "$work/risky/wt" &&
 group_origin4() {
   a='{"change":"c","branch":"chore/c","sprint":"docs/sprints/sprint.20261129T120000Z.md"}'
   expect "origin4: the origin gate refuses a risky key without running ls-remote with it" 0 '^refused$' riskygate
-  expect "origin4: the push checks the configuration and hooks before its fetch" 0 'BASE=HEAD sh \.\./\.\./\.git/v2/c/tools/gates\.sh origin && git fetch -q origin main && sh \.\./\.\./\.git/v2/c/tools/gates\.sh origin && sh' flow2 happy "$a"
+  expect "origin4: the push checks the configuration and hooks before its fetch" 0 'BASE=HEAD sh \.\./\.\./\.git/v2/c/tools/gates\.sh origin && [{] git fetch -q origin main && sh \.\./\.\./\.git/v2/c/tools/gates\.sh origin [|][|]' flow2 happy "$a"
 }
 
 group_tidy3() {
