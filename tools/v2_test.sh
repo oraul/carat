@@ -1212,6 +1212,15 @@ group_round29() {
   expect "round29: the removed-gates cases name only removed gates" 0 '^0$' sh -c "grep -c -F 'for g in backup ''findings' '$here/tools_test.sh'; true"
 }
 
+group_trim() {
+  for p in read close merger runner; do
+    expect "trim: the guard has no $p profile" 2 'no such profile' sh -c "printf '{}' | CLAUDE_PROJECT_DIR=/w sh '$here/agent_guard.sh' $p"
+  done
+  expect "trim: the guard names no removed v1 tool" 0 '^0$' sh -c "grep -c -E 'run_''state[.]sh|lane_''facts[.]sh|ci_''wait[.]sh|build/''pipeline|merge_''tool|MERGE_''GATES' '$here/agent_guard.sh'; true"
+  expect "trim: open_pr.sh has no write or message step" 0 '^0$' sh -c "grep -c -E '^  (write|message)[)]' '$here/open_pr.sh'; true"
+  expect "trim: the tools tests call no removed guard profile" 0 '^0$' sh -c "grep -c -E 'guard (read|close|merger|runner) ' '$here/tools_test.sh'; true"
+}
+
 # defaultreads TEXT: how many lines of the default groups hold TEXT.
 defaultreads() {
   for g in $(sed -n 's/^for g in ${[*]:-\(.*\)}; do$/\1/p' "$here/v2_test.sh"); do
@@ -1236,7 +1245,7 @@ group_round19() {
 # One-time checks of a migration, run only by name (tdd proves their
 # tasks so): they read files outside TOOLS_RE or pin content the planner
 # moves, so the default run never fails on them: deferred v1docs2 tidy3 refile v1-records v1-docs refs v1-design round15 round19.
-for g in ${*:-sprint-check open tdd outcome pr message preflight loop runner wiring agents wait docs tdd2 checks2 open2 stages wiring2 guard docs2 guard2 checks3 wiring3 round3 docs3 round4 final round7 round8 review2 review3 claude conventions prdoc makehelp claude2 moved2 claude3 refs2 gates2 claude4 scope2 gates3 v1-process v1-tools v1-gates origin2 origin3 lanes2 origin4 migration origin5 tidy4 moved3 simplify origin6 origin7 origin8 round10 round11 round12 round13 round14 round16 round17 round18 round20 round21 round22 round23 round24 round25 round26 round27 round28 round29}; do
+for g in ${*:-sprint-check open tdd outcome pr message preflight loop runner wiring agents wait docs tdd2 checks2 open2 stages wiring2 guard docs2 guard2 checks3 wiring3 round3 docs3 round4 final round7 round8 review2 review3 claude conventions prdoc makehelp claude2 moved2 claude3 refs2 gates2 claude4 scope2 gates3 v1-process v1-tools v1-gates origin2 origin3 lanes2 origin4 migration origin5 tidy4 moved3 simplify origin6 origin7 origin8 round10 round11 round12 round13 round14 round16 round17 round18 round20 round21 round22 round23 round24 round25 round26 round27 round28 round29 trim}; do
   fn="group_$(printf '%s' "$g" | tr '-' '_')"
   before=$total
   if command -v "$fn" > /dev/null 2>&1; then
