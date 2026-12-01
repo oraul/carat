@@ -38,7 +38,10 @@
 #              footer, URL, email, session id, or model name, and a Testing
 #              line naming the security review
 #   static     trailer, content, snapshots, docs, scenarios, cases,
-#              attribution (make gates; workflow v2 runs it before its push)
+#              attribution, backlog (make gates; workflow v2 runs it before
+#              its push)
+#   backlog    no backlog entry removed, but on a branch adding a sprint
+#              file (the planner's) or with its file's subject path gone
 #   origin     no risky configuration key (core.hooksPath among them), no
 #              hook but a sample in .git/hooks; an origin/ base equal to origin's
 # Environment: BASE (origin/main), TEST_BIN (build/test/run_all).
@@ -74,6 +77,31 @@ require_base() {
     echo "FAIL gates: the base $base does not exist; fetch it or set BASE"
     exit 1
   }
+}
+
+# The backlog: review findings live as entries of docs/backlog/, and only
+# the planner moves them (docs/conventions.md). A branch removes no "## "
+# entry, but a planner branch, one adding a sprint file, moves entries out,
+# and the entries of a backlog file whose subject path is gone at HEAD go
+# with that file.
+gate_backlog() {
+  gate=backlog
+  start=$failed
+  fork=$(git merge-base "$base" HEAD 2>/dev/null) || fork=$base
+  if [ -n "$(git diff --name-only --diff-filter=A "$fork" HEAD -- 'docs/sprints/sprint.*.md' 2>/dev/null)" ]; then
+    ok "a planner branch, which adds a sprint file, moves entries"
+    return 0
+  fi
+  removed=$(git diff --name-only "$fork" HEAD -- docs/backlog 2>/dev/null | while IFS= read -r f; do
+    subject=$(git show "$fork:$f" 2>/dev/null | sed -n '1s/^# Backlog: //p')
+    [ -z "$subject" ] || [ -e "$subject" ] || continue
+    after=$(git show "HEAD:$f" 2>/dev/null | grep '^## ')
+    git show "$fork:$f" 2>/dev/null | grep '^## ' | while IFS= read -r h; do
+      printf '%s\n' "$after" | grep -q -x -F -- "$h" || printf '%s: %s\n' "$f" "$h"
+    done
+  done)
+  [ -z "$removed" ] || bad "a branch removed backlog entries, which only the planner moves (a branch adding a sprint file), unless their file's path is gone: $(printf '%s\n' "$removed" | paste -s -d ';' -)"
+  [ $failed -ne $start ] || ok "no backlog entry removed but with its file's path"
 }
 
 # The repository the gates read: branch code run by the checks can write
@@ -337,8 +365,9 @@ case "$target" in
   cases) gate_cases ;;
   attribution) gate_attribution ;;
   origin) gate_origin ;;
+  backlog) gate_backlog ;;
   pr-body) gate_pr_body "$body" ;;
-  static) gate_trailer; gate_content; gate_snapshots; gate_docs; gate_scenarios; gate_cases; gate_attribution ;;
+  static) gate_trailer; gate_content; gate_snapshots; gate_docs; gate_scenarios; gate_cases; gate_attribution; gate_backlog ;;
   *) echo "gates: unknown gate $target" >&2; exit 2 ;;
 esac
 exit $failed
