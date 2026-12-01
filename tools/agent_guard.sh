@@ -2,8 +2,8 @@
 # The guard of the contributor profile, which the contributor and planner
 # agents run: an allowlist of the commands they need. A PreToolUse hook in
 # the frontmatter of each of their files under .claude/agents/ runs the
-# copy at origin's main, fetched from origin's address (one whose scheme
-# is not https is refused), into a new temporary bare repository
+# copy at origin's main, fetched from origin's address, the one the hook
+# line pins (any other is refused), into a new temporary bare repository
 # with no global or system configuration, every object hashed on arrival,
 # then removed (never read from the project's objects, configuration, or
 # local ref origin/main, all of which branch code can write), with the
@@ -11,11 +11,13 @@
 # status but 0; the guard exits 2 with the reason on stderr to refuse and
 # 0 to allow.
 #
-# The hook line checks origin's scheme, naming no address: it accepts
-# remote.origin.url only when the text before its first colon is https,
-# so a local path, file:, a remote helper, and the ssh and scp forms are
-# refused, the last two since the ssh client's own configuration, which
-# no git environment the hook sets reaches, chooses the host they reach.
+# The hook line pins origin by digest, naming no address: it accepts
+# remote.origin.url, .git stripped, only when its git blob id is the one
+# it lists, that of the repository's address in its https form, computed
+# as printf %s FORM | git hash-object --stdin, and recomputed when the
+# repository moves. The ssh and scp forms are refused, since the ssh
+# client's own configuration, which no pinned git environment reaches,
+# chooses the host they reach.
 #
 # Usage: sh tools/agent_guard.sh contributor < HOOK-JSON
 #
