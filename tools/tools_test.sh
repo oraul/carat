@@ -747,10 +747,8 @@ PROJECT=/w
 # no effect until it is merged. Here origin is a hosted-looking address
 # that a local bare repository answers through a command-line insteadOf
 # in the hook's environment (answered), which branch code cannot set; the
-# hook line pins origin by the blob id of its address's https form, which
-# pinned replaces with the fixture's (pins), so this file
-# names no real address; a second hosted-looking address (fork), which the
-# environment answers from $work/hooks-planted.git, is refused.
+# hook line checks only origin's scheme, so this file names no real
+# address.
 # hook FILE COMMAND: FILE's hook line on a Bash call of COMMAND in $hooks.
 answered() {
   env GIT_CONFIG_COUNT=4 GIT_CONFIG_KEY_0="url.$answer.insteadOf" GIT_CONFIG_VALUE_0="$hosted" \
@@ -758,14 +756,13 @@ answered() {
     GIT_CONFIG_KEY_2="url.$answer.insteadOf" GIT_CONFIG_VALUE_2="$hosted_ssh" \
     GIT_CONFIG_KEY_3="url.$answer.insteadOf" GIT_CONFIG_VALUE_3="$hosted_scp" "$@"
 }
-# pinned FILE N: FILE's Nth hook line, its pinned digest replaced by pins.
-pinned() {
-  sed -n "s/^ *command: '\\(.*\\)'\$/\\1/p" "$1" | sed -n "$2p" | sed -E "s/ in [0-9a-f]{40}[)]/ in $pins)/"
+# hook_line FILE N: FILE's Nth hook line.
+hook_line() {
+  sed -n "s/^ *command: '\\(.*\\)'\$/\\1/p" "$1" | sed -n "$2p"
 }
 hook() {
-  line=$(pinned "$1" 1)
+  line=$(hook_line "$1" 1)
   [ -n "$line" ] || { echo "no hook line in $1"; return 9; }
-  case $line in *" in $pins)"*) ;; *) echo "no pinned digests in $1"; return 9 ;; esac
   printf '{"tool_name":"Bash","tool_input":{"command":"%s"}}' "$2" | answered env CLAUDE_PROJECT_DIR="$hooks" sh -c "$line"
 }
 agents="$here/../.claude/agents"
@@ -777,9 +774,8 @@ hooks=$PWD
 hosted="https:/""/host.invalid/o/carat.git"
 hosted_ssh="ssh:/""/git""@host.invalid/o/carat.git"
 hosted_scp="git""@host.invalid:o/carat.git"
-pins=$(printf %s "${hosted%.git}" | git hash-object --stdin)
-expect "guard: every hook line carries the one pinned digest" 0 "^5$" \
-  sh -c 'grep -h -c -E "^ *command: .* in [0-9a-f]{40}[)];;[*][)]echo origin is not hosted" "$1"/*.md | awk "{ n += \$1 } END { print n }"' _ "$agents"
+expect "guard: every hook line checks origin's scheme" 0 "^5$" \
+  sh -c 'grep -h -c -F "case \${u%%:*} in https);;*)echo origin is not hosted" "$1"/*.md | awk "{ n += \$1 } END { print n }"' _ "$agents"
 expect "guard: no hook line names an address, host, or path" 1 "^$" sh -c 'grep -h -E "^ *command: .*(://|[.]com|@[a-z])" "$1"/*.md' _ "$agents"
 fork="https:/""/host.invalid/a/fork.git"
 answer="$work/hooks.git"
@@ -850,26 +846,16 @@ git_q remote set-url origin "ext::sh -c true"
 expect "guard: a hook refuses a remote helper origin" 2 "origin is not hosted" hook "$f" 'ls'
 git_q remote set-url origin "foo::x@host:path"
 expect "guard: a hook refuses a remote helper origin with an at sign and a colon" 2 "origin is not hosted" hook "$f" 'ls'
-# The pin refuses the address's ssh and scp forms, which the environment
+# The scheme check refuses the address's ssh and scp forms, which the environment
 # answers from the same repository (answered), since the ssh client's own
 # configuration chooses the host they reach, and refuses a near miss.
 git_q remote set-url origin "$hosted_ssh"
 expect "guard: a hook refuses the ssh form of origin" 2 "origin is not hosted" hook "$f" 'git push origin x'
 git_q remote set-url origin "$hosted_scp"
 expect "guard: a hook refuses the scp form of origin" 2 "origin is not hosted" hook "$f" 'git push origin x'
-git_q remote set-url origin "$hosted/"
-expect "guard: a hook refuses origin with a trailing slash" 2 "origin is not hosted" hook "$f" 'ls'
 git_q remote set-url origin "$hosted"
 git_q init -q --bare "$work/hooks-planted.git"
 git_q push -q "$work/hooks-planted.git" HEAD:refs/heads/main 2>/dev/null
-# Branch code points origin at a second hosted-looking address whose main
-# carries the permissive guard: every hook refuses it.
-git_q remote set-url origin "$fork"
-for g in "$agents"/*.md; do
-  a=$(basename "$g" .md)
-  expect "guard: the $a hook refuses an origin other than the pinned one" 2 "origin is not hosted" hook "$g" 'git push origin x'
-done
-git_q remote set-url origin "$hosted"
 git_q config "url.$work/hooks-planted.git.insteadOf" "$hosted"
 expect "guard: a hook ignores a repository insteadOf" 2 "every call while the repository configuration sets url[.].*[.]insteadof" hook "$f" 'ls'
 git_q config --remove-section "url.$work/hooks-planted.git"

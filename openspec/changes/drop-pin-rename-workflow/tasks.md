@@ -6,4 +6,4 @@
 
 ## 2. The pin
 
-- [ ] 2.1 every agent hook line drops the pinned digest of origin and refuses an origin whose scheme is not https, and the guard's header, the code map, and the hook cases describe the scheme check (test: sh tools/v2_test.sh pin)
+- [x] 2.1 every agent hook line drops the pinned digest of origin and refuses an origin whose scheme is not https, and the guard's header, the code map, and the hook cases describe the scheme check (test: sh tools/v2_test.sh pin)
