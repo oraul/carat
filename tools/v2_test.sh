@@ -1085,6 +1085,7 @@ group_round14() {
 
 # v1-design: the checks of this change's own records, by name only.
 group_v1_design() {
+  expect "v1-design: the proposal says it is outside the roadmap and what is out of scope" 0 '^ok$' sh -c "grep -q -F 'outside the roadmap' '$root/openspec/changes/remove-workflow-v1/proposal.md' && grep -q -F '## Out of scope' '$root/openspec/changes/remove-workflow-v1/proposal.md' && echo ok"
   expect "simplify: the gates header and the OpenSpec config name every process script" 0 '^ok$' sh -c "grep -q -F 'v2.sh, v2_guard.sh, open_pr.sh, scan_text.sh, and rules.sh' '$here/gates.sh' && grep -q -F 'v2.sh, v2_guard.sh, open_pr.sh, scan_text.sh, and rules.sh' '$root/openspec/config.yaml' && echo ok"
   expect "round13: the runner's global git configuration waits as a deferred entry" 0 '^ok$' has "$root/docs/sprints/deferred.md" "## Keep the runner's git off global configuration"
   expect "simplify: the design records that this change is pushed from the main session" 0 '^ok$' sh -c "cat '$root'/openspec/changes/remove-workflow-v1/design.md '$root'/openspec/changes/archive/*-remove-workflow-v1/design.md 2>/dev/null | grep -q -F 'pushed from the main session' && echo ok"
@@ -1135,6 +1136,12 @@ group_round20() {
   expect "round20: the guard's header names no removed workflow" 0 '^0$' sh -c "grep -c -F 'ORIGIN_IDS in .claude/workflows/deliver''-change.js' '$here/agent_guard.sh'; true"
 }
 
+group_round21() {
+  expect "round21: the workflow doc names the network tools the runner's guard refuses" 0 '^ok$' has "$root/docs/workflow-v2.md" 'may run none of the network tools curl, wget, ssh, scp, nc, or gh'
+  expect "round21: the lint takes a retired findings path with a trailing slash" 0 '^ok$' has "$here/docs_lint.sh" 'docs/findings(/|/[a-z0-9-]+'
+  expect "round21: the guard cases name no removed push" 0 '^0$' sh -c "grep -c -F 'pushes only through tools/run_state.sh ''push' '$here/tools_test.sh'; true"
+}
+
 # defaultreads TEXT: how many lines of the default groups hold TEXT.
 defaultreads() {
   for g in $(sed -n 's/^for g in ${[*]:-\(.*\)}; do$/\1/p' "$here/v2_test.sh"); do
@@ -1159,7 +1166,7 @@ group_round19() {
 # One-time checks of a migration, run only by name (tdd proves their
 # tasks so): they read files outside TOOLS_RE or pin content the planner
 # moves, so the default run never fails on them: deferred v1docs2 tidy3 refile v1-records v1-docs refs v1-design round15 round19.
-for g in ${*:-sprint-check open tdd outcome pr message preflight loop runner wiring agents wait docs tdd2 checks2 open2 stages wiring2 guard docs2 guard2 checks3 wiring3 round3 docs3 round4 final round7 round8 review2 review3 claude conventions prdoc makehelp claude2 moved2 claude3 refs2 gates2 claude4 scope2 gates3 v1-process v1-tools v1-gates origin2 origin3 lanes2 origin4 migration origin5 tidy4 moved3 simplify origin6 origin7 origin8 round10 round11 round12 round13 round14 round16 round17 round18 round20}; do
+for g in ${*:-sprint-check open tdd outcome pr message preflight loop runner wiring agents wait docs tdd2 checks2 open2 stages wiring2 guard docs2 guard2 checks3 wiring3 round3 docs3 round4 final round7 round8 review2 review3 claude conventions prdoc makehelp claude2 moved2 claude3 refs2 gates2 claude4 scope2 gates3 v1-process v1-tools v1-gates origin2 origin3 lanes2 origin4 migration origin5 tidy4 moved3 simplify origin6 origin7 origin8 round10 round11 round12 round13 round14 round16 round17 round18 round20 round21}; do
   fn="group_$(printf '%s' "$g" | tr '-' '_')"
   before=$total
   if command -v "$fn" > /dev/null 2>&1; then

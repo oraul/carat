@@ -95,3 +95,7 @@
 ## 22. Review round 20
 
 - [x] 22.1 [review] the docs gate compares make targets at the merge base, so a branch behind a main that added a target passes; the planner check reads sprint files without rename pairing; a merge of main already merged commits nothing and goes on; the guard's header names no removed workflow (test: sh tools/v2_test.sh round20)
+
+## 23. Review round 21
+
+- [ ] 23.1 [review] the workflow doc names the network tools the runner's guard refuses, not more; the docs lint takes a retired findings path with a trailing slash; the guard cases name no removed push; the proposal says it is outside the roadmap and lists what is out of scope (test: sh tools/v2_test.sh round21)
