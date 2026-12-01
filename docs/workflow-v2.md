@@ -47,6 +47,6 @@ Each line of `tasks.md` is `- [ ] ID TITLE [sprint N] (test: COMMAND)`; a task a
 - `v2-runner`: runs one command and returns its exit code and output.
 - `v2-merger`: waits for CI and merges the head it checked.
 
-Each agent's hook runs a guard fetched from origin's main: the contributor and planner run the contributor profile of `tools/agent_guard.sh`, which also checks the file tools; the runner and the merger run `tools/v2_guard.sh`, where the runner reaches origin only to fetch main, read its head through the origin gate, and push HEAD to its branch, and changes no git configuration, and the merger waits, prints the squash message, and squash-merges only the head it checked with exactly the title and message of the pr.md in that commit.
+Each agent's hook runs a guard fetched from origin's main: the contributor and planner run the contributor profile of `tools/agent_guard.sh`, which also checks the file tools; the runner and the merger run `tools/v2_guard.sh`, where the runner may run no network tool and no git push but the workflow's own push to its branch, and no git remote, config, filter-branch, or update-ref, and the merger waits, prints the squash message, and squash-merges only the head it checked with exactly the title and message of the pr.md in that commit.
 
 The full codebase review runs only when the user asks for it.

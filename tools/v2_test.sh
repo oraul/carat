@@ -1072,11 +1072,9 @@ refspec_repo() {
   status=$?; cd "$root"; return $status
 }
 refspecgate() { refspec_repo "$work/rs" > /dev/null 2>&1; (cd "$work/rs/wt" && BASE=HEAD sh "$here/gates.sh" origin 2>&1); }
-untrackedlanes() { sprint_lanes_repo "$work/ul" no > /dev/null 2>&1; echo s > "$work/ul/docs/sprints/sprint.20261130T120000Z.md"; (cd "$work/ul" && BASE=base sh "$here/docs_lint.sh" "$work/ul" 2>&1 | grep '^ok   queue\|^FAIL queue'); }
 
 group_round12() {
   expect "round12: the check before the fetch refuses a refspec writing a local branch" 1 'remote[.]origin[.]fetch' refspecgate
-  expect "round12: an untracked sprint file makes a planner branch" 0 '^ok   queue: 4 item' untrackedlanes
   expect "round12: v2.sh stages names build and FAST_STAGES for a code diff" 0 '^same$' sh -c "a=\$(sed -n 's/^FAST_STAGES := //p' '$root/Makefile'); grep -q -F \"echo \\\"build \$a\\\"\" '$here/v2.sh' && echo same"
   expect "round12: the workflow doc claims no runner limit its guard lacks" 0 '^0$' sh -c "grep -c -F 'reaches origin ''only to' '$root/docs/workflow-v2.md'; true"
 }

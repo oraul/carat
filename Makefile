@@ -119,7 +119,8 @@ UNIT_SUMMARY := awk '/^spinel-timing: phase=analysis / { a = $$3 } /^spinel-timi
 CHECK_STAGES := doctor docs-lint build dev-build config-current test-build test-run diagnose no-cruby bench-budget metrics tools-test gates
 # The stages a push needs, which make stages prints and workflow v2 runs
 # each through make check-stage S=NAME (tools/v2.sh stages names those a
-# branch's diff needs): the two CI leaves out, the tests, the measurement
+# branch's diff needs, build and this whole list for a code change, a test
+# keeping the two the same): the two CI leaves out, the tests, the measurement
 # (metrics and the builds it reads), and tools-test, which tests the tools,
 # agents, and workflows of workflow v2 (tools/ci_scope.sh counts those as
 # code for CI too). Every other stage runs once, in CI, on every pull

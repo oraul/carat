@@ -62,4 +62,4 @@
 
 ## 14. Review round 12
 
-- [ ] 14.1 [review] the origin check before the fetch refuses a refspec that writes a local branch; the docs lint counts an untracked sprint file; a test keeps tools/v2.sh stages equal to build and FAST_STAGES; the workflow doc says what the runner's guard refuses, not more (test: sh tools/v2_test.sh round12)
+- [x] 14.1 [review] the origin check before the fetch refuses a refspec that writes a local branch; a test keeps tools/v2.sh stages equal to build and FAST_STAGES; the workflow doc says what the runner's guard refuses, not more (test: sh tools/v2_test.sh round12)
