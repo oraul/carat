@@ -39,3 +39,7 @@
 ## 8. Review round 6
 
 - [x] 8.1 [review] the backlog gate of 6.1 and 7.1 goes again, by the user's rule to keep v2 simple: the conventions say the review loop sees any removal in the diff; the design records that this change is pushed from the main session, not deliver-v2; open_pr.sh marks its v1 steps as deferred; the gates header and the OpenSpec config name every process script (test: sh tools/v2_test.sh simplify)
+
+## 9. Review round 7
+
+- [ ] 9.1 [review] the push's fetch and origin gate run again once when main moves between them, the merge of main checks configuration and hooks first, and the README and a tools test comment name what v2 runs (test: sh tools/v2_test.sh origin6)
