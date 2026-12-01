@@ -78,4 +78,4 @@
 
 ## 18. Review round 16
 
-- [ ] 18.1 [review] the origin gate takes any refspec that writes only under refs/remotes/origin/, so a single-branch clone passes; the workflow doc names the built-in review skills for a whole-codebase review; the refiled backlog entry gives a fix outline (test: sh tools/v2_test.sh round16)
+- [x] 18.1 [review] the origin gate takes any refspec that writes only under refs/remotes/origin/, so a single-branch clone passes; the workflow doc names the built-in review skills for a whole-codebase review; the refiled backlog entry gives a fix outline (test: sh tools/v2_test.sh round16)

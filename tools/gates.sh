@@ -41,8 +41,9 @@
 #   static     trailer, content, snapshots, docs, scenarios, cases,
 #              attribution (make gates; workflow v2 runs it before its push)
 #   origin     no risky configuration key (core.hooksPath among them), no
-#              hook but a sample in .git/hooks, the default fetch refspec for every base
-#              (none only for a local base); an origin/ base equal to origin's
+#              hook but a sample in .git/hooks, a fetch refspec writing only under
+#              refs/remotes/origin/ for every base (none only for a local base);
+#              an origin/ base equal to origin's
 # Environment: BASE (origin/main), TEST_BIN (build/test/run_all).
 set -u
 
@@ -82,8 +83,9 @@ require_base() {
 # .git/config and the ref origin/main, so no key of RISKY_CONFIG is set
 # (core.hooksPath among them, so git runs no hook the branch tracks), no
 # hook other than a sample is in the common git directory's hooks folder,
-# the fetch refspec is the default for every base (another could have a
-# fetch write a local branch; none is allowed only for a local base), and
+# the fetch refspec writes only under refs/remotes/origin/ for every base
+# (another could have a fetch write a local branch; none is allowed only
+# for a local base), and
 # an origin/NAME base is origin's NAME: an origin that is not a local
 # repository (whose fake branch ls-remote would report), and the ref equal
 # to the branch git ls-remote reports.
@@ -97,11 +99,16 @@ gate_origin() {
   hooks=${git_common:+$git_common/hooks}
   planted=$([ -z "$hooks" ] || ! [ -d "$hooks" ] || ls -A "$hooks" | grep -v -E "[.]sample\$" | tr "\n" " "; true)
   [ -z "$planted" ] || bad "the hooks directory holds ${planted% }, which git runs on a checkout or a fetch; remove it"
-  # a refspec other than the default, for every base, could have a fetch
-  # write a local branch; none at all is refused only for an origin base
+  # a refspec writing outside refs/remotes/origin/, for every base, could
+  # have a fetch write a local branch; none at all is refused only for an
+  # origin base
   fetch=$(git config --local --get-all remote.origin.fetch 2>/dev/null)
-  [ "$fetch" = '+refs/heads/*:refs/remotes/origin/*' ] || { [ -z "$fetch" ] && [ "${base#origin/}" = "$base" ]; } ||
-    bad "remote.origin.fetch is \"$(printf '%s' "$fetch" | tr '\n' ' ')\", not the default refspec, so a fetch could write other refs"
+  if [ -n "$fetch" ]; then
+    ! printf '%s\n' "$fetch" | grep -q -v -x -E '[+]?refs/heads/[^:]+:refs/remotes/origin/[^:]+' ||
+      bad "remote.origin.fetch is \"$(printf '%s' "$fetch" | tr '\n' ' ')\", which writes outside refs/remotes/origin/"
+  elif [ "${base#origin/}" != "$base" ]; then
+    bad "remote.origin.fetch is unset, so a fetch cannot restore $base"
+  fi
   case "$base" in
     origin/*)
       name=${base#origin/}
