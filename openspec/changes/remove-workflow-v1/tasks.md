@@ -82,4 +82,4 @@
 
 ## 19. Review round 17
 
-- [ ] 19.1 [review] the docs gate takes a proposal that keeps any of the three process docs unchanged with a reason; the origin gate takes exactly the two refspecs the agent guard takes; the planner check follows the branch's first parents, so a stale origin/main after a merge of main makes no planner branch; the code map gives both lanes a sprint of 0 to 3 (test: sh tools/v2_test.sh round17)
+- [x] 19.1 [review] the docs gate takes a proposal that keeps any of the three process docs unchanged with a reason; the origin gate takes exactly the two refspecs the agent guard takes; the planner check follows the branch's first parents, so a stale origin/main after a merge of main makes no planner branch; the code map gives both lanes a sprint of 0 to 3 (test: sh tools/v2_test.sh round17)

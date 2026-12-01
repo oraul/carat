@@ -1024,7 +1024,7 @@ group_origin8() {
   a='{"change":"c","branch":"chore/c","sprint":"docs/sprints/sprint.20261129T120000Z.md"}'
   expect "origin8: the merge of main gates and fetches in a step of its own, before the merge" 0 '"runner: merge gates","runner: merge main"' flow2 conflict "$a"
   expect "origin8: the merge step itself starts with git merge" 0 '[{] cd tmp/\.v2-c && git merge -q --no-ff --no-commit origin/main' flow2 conflict "$a"
-  expect "origin8: the planner check counts only the branch's own commits" 0 '^ok$' has "$here/docs_lint.sh" 'git log --no-merges --diff-filter=A'
+  expect "origin8: the planner check counts only the branch's own commits" 0 '^ok$' has "$here/docs_lint.sh" '--no-merges --diff-filter=A'
   expect "origin8: the workflow doc says what the runner reaches" 0 '^0$' sh -c "grep -c -F 'the runner reaches no network' '$root/docs/workflow-v2.md'; true"
 }
 
@@ -1075,7 +1075,7 @@ group_round12() {
 }
 
 group_round13() {
-  expect "round13: the gates header says the refspec is checked for every base" 0 '^ok$' has "$here/gates.sh" 'refs/remotes/origin/ for every base'
+  expect "round13: the gates header says the refspec is checked for every base" 0 '^ok$' has "$here/gates.sh" "main's alone for every base"
   expect "round13: the origin gate's comment no longer limits the refspec to an origin base" 0 '^0$' sh -c "grep -c -F 'NAME: the default fetch ''refspec' '$here/gates.sh'; true"
 }
 
