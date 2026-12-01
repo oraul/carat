@@ -1320,13 +1320,13 @@ expect "guard: the guard's risky keys are the gates'" 0 "^same$" \
 expect "guard: the squash trailer is the gates' trailer" 0 "^same$" \
   sh -c '[ "$(grep "^SQUASH_TRAILER=" "$1/agent_guard.sh" | cut -d= -f2-)" = "$(grep "^TRAILER=" "$1/gates.sh" | cut -d= -f2-)" ] && echo same' _ "$here"
 # records_case WANT PATH: PATH matches RECORDS_RE as its readers anchor it
-# (yes) or not (no); the backlog folder's Markdown files are records
-# beside docs/backlog.md (backlog-records-rule).
+# (yes) or not (no); the backlog folder's Markdown files are records,
+# the retired docs/backlog.md not (backlog-records-rule).
 records_case() {
   expect "rules: RECORDS_RE reads $2 as records: $1" 0 "^$1\$" \
     sh -c '. "$1/rules.sh"; if printf "%s\n" "$2" | grep -q -E "^($RECORDS_RE)"; then echo yes; else echo no; fi' _ "$here" "$2"
 }
-records_case yes docs/backlog.md
+records_case no docs/backlog.md
 records_case yes docs/backlog/_general.md
 records_case yes docs/backlog/carat/adapters/tab_bar.rb.md
 records_case no docs/backlogs.md
@@ -1335,7 +1335,7 @@ records_case no docs/sprints.tsv
 records_case no docs/goals.md
 # ci_scope reads it through documentation, in tools/rules.sh.
 expect "rules: the records-only list is named once" 0 "^tools/rules.sh,RECORDS_RE ci_scope,\$" \
-  sh -c 'cd "$1" && printf "%s," "$(grep -l -F "docs/(backlog" *.sh | grep -v -x tools_test.sh | sed "s|^|tools/|")"; for f in ci_scope; do grep -q -E "RECORDS_RE|documentation \"[$]" "$f.sh" && printf " %s" "$f"; done | sed "s/^/RECORDS_RE/"; echo ,' _ "$here"
+  sh -c 'cd "$1" && printf "%s," "$(grep -l -F "docs/(queue-feature" *.sh | grep -v -x tools_test.sh | sed "s|^|tools/|")"; for f in ci_scope; do grep -q -E "RECORDS_RE|documentation \"[$]" "$f.sh" && printf " %s" "$f"; done | sed "s/^/RECORDS_RE/"; echo ,' _ "$here"
 cd "$work" || exit 1
 
 # ---------------------------------------------------------- docs_lint.sh

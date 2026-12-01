@@ -60,10 +60,9 @@ EOF
 RISKY_CONFIG='^(core\.(fsmonitor|hookspath|sshcommand|gitproxy|pager|editor|askpass|alternaterefscommand|worktree)|diff\.external|diff\..+\.(textconv|command)|filter\..+|merge\..+\.driver|sequence\.editor|credential\..+|gpg\..+|uploadpack\..+|url\..+\.(insteadof|pushinsteadof)|remote\.origin\.(pushurl|uploadpack|receivepack|proxy|vcs)|http\..+|protocol\..+|include\..+|includeif\..+|extensions\.worktreeconfig)$'
 
 # The records-only paths, an extended regular expression without anchors:
-# the OpenSpec records, the backlog (docs/backlog.md and the Markdown
-# files of its folder docs/backlog/), and the queues, which no check but
-# docs-lint reads. Read by documentation() below.
-RECORDS_RE='openspec/|docs/(backlog|queue-feature|queue-backlog)\.md$|docs/backlog/.+\.md$'
+# the OpenSpec records, the backlog (the Markdown files of docs/backlog/),
+# and the queues, which no check but docs-lint reads. Read by documentation() below.
+RECORDS_RE='openspec/|docs/(queue-feature|queue-backlog)\.md$|docs/backlog/.+\.md$'
 
 # documentation PATH: true when PATH is documentation no test, build, or
 # tool case reads, so CI (tools/ci_scope.sh) skips the compile, test, and

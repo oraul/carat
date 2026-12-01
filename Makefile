@@ -454,7 +454,7 @@ docs-lint:
 gates:
 	sh tools/gates.sh static
 
-## stages: print FAST_STAGES, the stages a push needs, which workflow v2 runs one at a time with make check-stage S=NAME; make check runs CHECK_STAGES in order
+## stages: print FAST_STAGES, the stages a push needs, of which workflow v2 runs those tools/v2.sh stages names, one at a time with make check-stage S=NAME; make check runs CHECK_STAGES in order
 stages:
 	@echo $(FAST_STAGES)
 

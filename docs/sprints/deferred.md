@@ -16,7 +16,7 @@ Sprint tasks a delivery did not finish, each with its whole entry.
 - From: the review of the v1 removal, 2026-11-30
 - Source: the code review of chore/remove-workflow-v1
 - Heading: Trim agent_guard.sh's v1 forms
-- Where: `tools/agent_guard.sh` (its refusal message naming the removed run state's push, and the forms of the removed run state, lane facts, CI wait, and the open_pr wait step, and the merger profile and its merge_tool check, whose cases the v1 removal dropped with the v1 merger), the v1 steps of `tools/open_pr.sh`, `write`, which reads the removed run state's body file, and `message`, which the guard's merge cases use, and their cases in `tools/tools_test.sh`
+- Where: `tools/agent_guard.sh` (its refusal message naming the removed run state's push, and the forms of the removed run state, lane facts, CI wait, and the open_pr wait step, the merger profile and its merge_tool check, whose cases the v1 removal dropped with the v1 merger, and the CHANGE and RECORDS assignments before tools/gates.sh and the forms of its removed gates), the v1 steps of `tools/open_pr.sh`, `write`, which reads the removed run state's body file, and `message`, which the guard's merge cases use, and their cases in `tools/tools_test.sh`
 - Accepted when: no guard message or form names a removed v1 tool, and the guard's cases pass
 - Entry: agent_guard.sh's v1 forms outlived the v1 removal, which kept the guard unchanged; the change that removes the origin fingerprint pin edits the guard's hooks and tests and takes these with it.
 

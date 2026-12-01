@@ -122,4 +122,4 @@
 
 ## 29. Review round 27
 
-- [ ] 29.1 [review] the stages help says v2 runs the stages tools/v2.sh stages names; RECORDS_RE leaves the retired docs/backlog.md out; the deferred guard trim names the CHANGE and RECORDS assignments and the removed gates (test: sh tools/v2_test.sh round27)
+- [x] 29.1 [review] the stages help says v2 runs the stages tools/v2.sh stages names; RECORDS_RE leaves the retired docs/backlog.md out; the deferred guard trim names the CHANGE and RECORDS assignments and the removed gates (test: sh tools/v2_test.sh round27)
