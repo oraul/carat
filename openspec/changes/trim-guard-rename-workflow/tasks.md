@@ -23,3 +23,7 @@
 ## 6. Review round 2
 
 - [x] 6.1 [review] the docs lint retires no live agent file, the Makefile says what tools-test covers, and tasks 2.1 and 4.1 say task 5.1 reverted them (test: sh tools/workflow_test.sh round2)
+
+## 7. Review round 3
+
+- [ ] 7.1 [review] the workflow's temporary directories carry no v2 name, no by-name migration group fails at the head, and the deferred backlog entry names the entries that point at the agent files the rename reused (test: sh tools/workflow_test.sh round3b)

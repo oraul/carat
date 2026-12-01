@@ -1253,6 +1253,12 @@ group_round2() {
   expect "round2: the stage comment names what tools-test covers" 0 '^0$' sh -c "grep -c -F 'workflow of the delivery workflow' '$root/Makefile'; true"
 }
 
+group_round3b() {
+  expect "round3b: the workflow's temporary directories carry no v2 name" 0 '^0$' sh -c "grep -c -E 'v2''(tdd|test)[.]X' '$here/workflow.sh' '$here/workflow_test.sh' | awk -F: '{ n += \$2 } END { print n }'"
+  expect "round3b: no by-name migration group fails at the head" 0 '^ok$' sh -c "sh '$here/workflow_test.sh' \$(sed -n 's/^# moves, so the default run never fails on them: \(.*\)[.]\$/\1/p' '$here/workflow_test.sh') > /dev/null && echo ok"
+  expect "round3b: the deferred backlog entry names the agent paths the rename reused" 0 '^ok$' has "$root/docs/sprints/deferred.md" 'the four agent files the rename reused'
+}
+
 # defaultreads TEXT: how many lines of the default groups hold TEXT.
 defaultreads() {
   for g in $(sed -n 's/^for g in ${[*]:-\(.*\)}; do$/\1/p' "$here/workflow_test.sh"); do
@@ -1277,7 +1283,7 @@ group_round19() {
 # One-time checks of a migration, run only by name (tdd proves their
 # tasks so): they read files outside TOOLS_RE or pin content the planner
 # moves, so the default run never fails on them: deferred v1docs2 tidy3 refile v1-records v1-docs refs v1-design round15 round19.
-for g in ${*:-sprint-check open tdd outcome pr message preflight loop runner wiring agents wait docs tdd2 checks2 open2 stages wiring2 guard docs2 guard2 checks3 wiring3 round3 docs3 round4 final round7 round8 review2 review3 claude conventions prdoc makehelp claude2 moved2 claude3 refs2 gates2 claude4 scope2 gates3 v1-process v1-tools v1-gates origin2 origin3 lanes2 origin4 migration origin5 tidy4 moved3 simplify origin6 origin7 origin8 round10 round11 round12 round13 round14 round16 round17 round18 round20 round21 round22 round23 round24 round25 round26 round27 round28 round29 trim rename round1 keeppin round2}; do
+for g in ${*:-sprint-check open tdd outcome pr message preflight loop runner wiring agents wait docs tdd2 checks2 open2 stages wiring2 guard docs2 guard2 checks3 wiring3 round3 docs3 round4 final round7 round8 review2 review3 claude conventions prdoc makehelp claude2 moved2 claude3 refs2 gates2 claude4 scope2 gates3 v1-process v1-tools v1-gates origin2 origin3 lanes2 origin4 migration origin5 tidy4 moved3 simplify origin6 origin7 origin8 round10 round11 round12 round13 round14 round16 round17 round18 round20 round21 round22 round23 round24 round25 round26 round27 round28 round29 trim rename round1 keeppin round2 round3b}; do
   fn="group_$(printf '%s' "$g" | tr '-' '_')"
   before=$total
   if command -v "$fn" > /dev/null 2>&1; then
