@@ -1670,7 +1670,7 @@ echo x >> README.md
 commit "chore: written on $TIER"
 expect "gates: content refuses a model name in a commit message" 1 "commit [0-9a-f]+.*$TIER" gates content
 # The gates of the retired run state and backlog grooming are gone with it.
-for g in backup findings security stages pushes passed records pre-push merge; do
+for g in findings security stages pushes passed records pre-push merge; do
   expect "gates: $g is no longer a gate" 2 "unknown gate $g" gates "$g"
 done
 

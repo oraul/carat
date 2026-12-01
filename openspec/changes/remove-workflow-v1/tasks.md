@@ -130,4 +130,4 @@
 
 ## 31. Review round 29
 
-- [ ] 31.1 [review] the docs gate reads a required doc's path as text, not a pattern; the removed-gates cases name only gates that were removed (test: sh tools/v2_test.sh round29)
+- [x] 31.1 [review] the docs gate reads a required doc's path as text, not a pattern; the removed-gates cases name only gates that were removed (test: sh tools/v2_test.sh round29)

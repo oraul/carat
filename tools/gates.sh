@@ -200,7 +200,7 @@ gate_docs() {
   names=$(git diff --name-only "$base...HEAD")
   moved=$(git diff --name-status -M "$base...HEAD" |
     awk -F'\t' '$1 ~ /^[ADR]/ { print $2; if ($1 ~ /^R/) print $3 }')
-  has() { printf '%s\n' "$names" | grep -q -x "$1"; }
+  has() { printf '%s\n' "$names" | grep -q -x -F -e "$1"; }
   if printf '%s\n' "$moved" | grep -q -E '^(carat/|bin/|test/|bench/|tools/|carat\.rb$)' && ! has docs/codebase-map.md; then
     bad "files were added, moved, or removed under the source roots, but docs/codebase-map.md did not change"
   fi
