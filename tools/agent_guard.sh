@@ -308,6 +308,7 @@ write_target() {
   done
   real=$held
   case "/$rel/" in */.git/*) refuse "a write under .git, whose hooks and configuration run commands: $1" ;; esac
+  [ "$rel" != build ] || refuse "a write of the build directory itself, which holds the toolchain cache every worktree links: $1"
 }
 
 # Whether origin's url, as git resolves it with its lines joined, is set

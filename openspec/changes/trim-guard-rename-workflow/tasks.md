@@ -34,4 +34,4 @@
 
 ## 9. Review round 5
 
-- [ ] 9.1 [review] the contributor cannot write the build directory itself, which holds the toolchain cache every worktree links, and the deferred backlog entry names the entries about the guard profiles and open_pr steps this change removed (test: sh tools/workflow_test.sh round5b)
+- [x] 9.1 [review] the contributor cannot write the build directory itself, which holds the toolchain cache every worktree links, and the deferred backlog entry names the entries about the guard profiles and open_pr steps this change removed (test: sh tools/workflow_test.sh round5b)

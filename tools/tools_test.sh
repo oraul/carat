@@ -671,6 +671,8 @@ expect "guard: contributor refuses a script by a path" 2 "a command named by a p
 expect "guard: contributor refuses a link" 2 "ln is not a command" guard contributor 'ln -s c.json build/x'
 expect "guard: contributor refuses a copy into .git" 2 "a write under .git" guard contributor 'cp x .git/hooks/pre-commit'
 expect "guard: contributor refuses a removal of the project" 2 "a write outside the project" guard contributor 'rm -rf .'
+expect "guard: contributor refuses a removal of the build directory itself" 2 "a write of the build directory itself" guard contributor 'rm -rf build'
+expect "guard: contributor writes under the build directory" 0 "^$" guard contributor 'mkdir -p build/workflow/c'
 expect "guard: contributor refuses a move onto /dev/null" 2 "a write outside the project: /dev/null" guard contributor 'mv x /dev/null'
 expect "guard: contributor refuses a copy onto /dev/null" 2 "a write outside the project: /dev/null" guard contributor 'cp x /dev/null'
 expect "guard: contributor allows a redirection to /dev/null" 0 "^$" guard contributor 'ls 2>/dev/null >/dev/null'
