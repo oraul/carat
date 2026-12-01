@@ -1219,7 +1219,7 @@ group_trim() {
 
 group_pin() {
   expect "pin: no agent hook line holds a pinned digest" 0 '^0$' sh -c "cat '$root'/.claude/agents/*.md | grep -c -E '^ *command: .*[0-9a-f]''{40}'; true"
-  expect "pin: every agent hook line refuses an origin whose scheme is not https" 0 '^5$' sh -c "cat '$root'/.claude/agents/*.md | grep -c -F 'case \${u%%:*} in https);;*)echo origin is not hosted'; true"
+  expect "pin: every agent hook line refuses an origin but https with a host" 0 '^5$' sh -c "cat '$root'/.claude/agents/*.md | grep -c -F 'case \${u#https:} in //[A-Za-z0-9]*)'; true"
   expect "pin: the guard's header describes no digest pin" 0 '^0$' sh -c "grep -c -F 'pins origin by ''digest' '$here/agent_guard.sh'; true"
   expect "pin: the tools tests replace no pinned digest" 0 '^0$' sh -c "grep -c -F 'its pinned digest ''replaced' '$here/tools_test.sh'; true"
 }

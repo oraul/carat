@@ -1,6 +1,6 @@
 ---
 name: merger
-description: Waits for CI on the pull request of a the workflow branch and, when every check is green, squash-merges it with the message tools/workflow.sh prints. Reports red with the failing log, or a conflict. Use for the merge step of deliver.js.
+description: Waits for CI on the pull request of a workflow branch and, when every check is green, squash-merges it with the message tools/workflow.sh prints. Reports red with the failing log, or a conflict. Use for the merge step of deliver.js.
 tools: Bash, Read, mcp__github__list_pull_requests, mcp__github__pull_request_read, mcp__github__actions_list, mcp__github__get_job_logs, mcp__github__merge_pull_request
 maxTurns: 40
 model: haiku
@@ -9,11 +9,11 @@ hooks:
     - matcher: "Bash"
       hooks:
         - type: command
-          command: 'set -- env GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_NOSYSTEM=1 git --no-replace-objects -c core.hooksPath=/dev/null;u=$("$@" -C "$CLAUDE_PROJECT_DIR" config --local remote.origin.url);case ${u%%:*} in https);;*)echo origin is not hosted>&2;exit 2;esac;d=$(mktemp -d)||exit 2;set -- env GIT_DIR="$d" "$@";"$@" init -q --bare&&"$@" -c transfer.fsckObjects fetch -q --depth=1 "$u" refs/heads/main</dev/null&&g=$("$@" show FETCH_HEAD:tools/workflow_guard.sh);e=$?;rm -rf "$d";[ $e = 0 ] && sh -c "$g" workflow_guard merger || exit 2'
+          command: 'set -- env GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_NOSYSTEM=1 git --no-replace-objects -c core.hooksPath=/dev/null;u=$("$@" -C "$CLAUDE_PROJECT_DIR" config --local remote.origin.url);case ${u#https:} in //[A-Za-z0-9]*)[ "${u%%:*}" = https ];;*)false;;esac||{ echo origin is not hosted>&2;exit 2;};d=$(mktemp -d)||exit 2;set -- env GIT_DIR="$d" "$@";"$@" init -q --bare&&"$@" -c transfer.fsckObjects fetch -q --depth=1 "$u" refs/heads/main</dev/null&&g=$("$@" show FETCH_HEAD:tools/workflow_guard.sh);e=$?;rm -rf "$d";[ $e = 0 ] && sh -c "$g" workflow_guard merger || exit 2'
     - matcher: "mcp__github__merge_pull_request"
       hooks:
         - type: command
-          command: 'set -- env GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_NOSYSTEM=1 git --no-replace-objects -c core.hooksPath=/dev/null;u=$("$@" -C "$CLAUDE_PROJECT_DIR" config --local remote.origin.url);case ${u%%:*} in https);;*)echo origin is not hosted>&2;exit 2;esac;d=$(mktemp -d)||exit 2;set -- env GIT_DIR="$d" "$@";"$@" init -q --bare&&"$@" -c transfer.fsckObjects fetch -q --depth=1 "$u" refs/heads/main</dev/null&&g=$("$@" show FETCH_HEAD:tools/workflow_guard.sh);e=$?;rm -rf "$d";[ $e = 0 ] && sh -c "$g" workflow_guard merger || exit 2'
+          command: 'set -- env GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_NOSYSTEM=1 git --no-replace-objects -c core.hooksPath=/dev/null;u=$("$@" -C "$CLAUDE_PROJECT_DIR" config --local remote.origin.url);case ${u#https:} in //[A-Za-z0-9]*)[ "${u%%:*}" = https ];;*)false;;esac||{ echo origin is not hosted>&2;exit 2;};d=$(mktemp -d)||exit 2;set -- env GIT_DIR="$d" "$@";"$@" init -q --bare&&"$@" -c transfer.fsckObjects fetch -q --depth=1 "$u" refs/heads/main</dev/null&&g=$("$@" show FETCH_HEAD:tools/workflow_guard.sh);e=$?;rm -rf "$d";[ $e = 0 ] && sh -c "$g" workflow_guard merger || exit 2'
 ---
 
 You merge one branch of the workflow (`docs/workflow.md`). The repository is origin's: `git remote get-url origin` prints its address, whose last two path segments, `.git` dropped, are the owner and the name.

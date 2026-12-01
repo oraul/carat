@@ -122,7 +122,7 @@ CHECK_STAGES := doctor docs-lint build dev-build config-current test-build test-
 # branch's diff needs, build and this whole list for a code change, a test
 # keeping the two the same): the two CI leaves out, the tests, the measurement
 # (metrics and the builds it reads), and tools-test, which tests the tools,
-# agents, and workflow file of the delivery workflow (tools/ci_scope.sh counts those as
+# agents, and workflow of the delivery workflow (tools/ci_scope.sh counts those as
 # code for CI too). Every other stage runs once, in CI, on every pull
 # request, but build on main.
 FAST_STAGES := docs-lint dev-build test-build test-run diagnose bench-budget metrics tools-test gates

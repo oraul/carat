@@ -775,7 +775,7 @@ hosted="https:/""/host.invalid/o/carat.git"
 hosted_ssh="ssh:/""/git""@host.invalid/o/carat.git"
 hosted_scp="git""@host.invalid:o/carat.git"
 expect "guard: every hook line checks origin's scheme" 0 "^5$" \
-  sh -c 'grep -h -c -F "case \${u%%:*} in https);;*)echo origin is not hosted" "$1"/*.md | awk "{ n += \$1 } END { print n }"' _ "$agents"
+  sh -c 'grep -h -c -F "case \${u#https:} in //[A-Za-z0-9]*)" "$1"/*.md | awk "{ n += \$1 } END { print n }"' _ "$agents"
 expect "guard: no hook line names an address, host, or path" 1 "^$" sh -c 'grep -h -E "^ *command: .*(://|[.]com|@[a-z])" "$1"/*.md' _ "$agents"
 fork="https:/""/host.invalid/a/fork.git"
 answer="$work/hooks.git"
@@ -853,6 +853,10 @@ git_q remote set-url origin "$hosted_ssh"
 expect "guard: a hook refuses the ssh form of origin" 2 "origin is not hosted" hook "$f" 'git push origin x'
 git_q remote set-url origin "$hosted_scp"
 expect "guard: a hook refuses the scp form of origin" 2 "origin is not hosted" hook "$f" 'git push origin x'
+for u in https "https:o/carat" "https::x" "https:/""//x"; do
+  git_q remote set-url origin "$u"
+  expect "guard: a hook refuses the origin $u, not https with a host" 2 "origin is not hosted" hook "$f" 'ls'
+done
 git_q remote set-url origin "$hosted"
 git_q init -q --bare "$work/hooks-planted.git"
 git_q push -q "$work/hooks-planted.git" HEAD:refs/heads/main 2>/dev/null
