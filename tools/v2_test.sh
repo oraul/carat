@@ -853,10 +853,10 @@ group_v1_gates() {
   for g in security stages pushes passed records findings pre-push merge; do
     expect "v1-gates: tools/gates.sh has no $g gate" 2 'unknown gate' sh -c "cd '$root' && BASE=HEAD sh '$here/gates.sh' $g"
   done
-  expect "v1-gates: static runs the gates v2 needs, findings not among them" 0 '^trailer content snapshots docs scenarios cases attribution backlog$' gatenames static
+  expect "v1-gates: static runs the gates v2 needs, findings not among them" 0 '^trailer content snapshots docs scenarios cases attribution$' gatenames static
   expect "v1-gates: tools/gates.sh reads no run state, sprint row, groom proof, or findings file" 0 '^0$' sh -c "grep -c -E 'run_state|sprints[.]tsv|groom|docs/findings|RECORDS' '$here/gates.sh'; true"
   expect "v1-gates: the tools tests test no removed gate" 0 '^0$' sh -c "grep -c -E '\"gates: (security|stages|pushes|passed|records|findings|pre-push|merge) |gates (security|stages|pushes|passed|records|findings|pre-push|merge)( |\$)|static runs findings' '$here/tools_test.sh'; true"
-  expect "v1-gates: make gates names the gates static runs" 0 '^1$' sh -c "grep -c -F '(trailer, content, snapshots, docs, scenarios, cases, attribution, backlog)' '$root/Makefile'; true"
+  expect "v1-gates: make gates names the gates static runs" 0 '^1$' sh -c "grep -c -F '(trailer, content, snapshots, docs, scenarios, cases, attribution)' '$root/Makefile'; true"
 }
 
 group_v1_records() {
@@ -979,27 +979,6 @@ group_origin5() {
   expect "origin5: the push after a merge of main checks them first too" 0 'cd tmp/\.v2-c && BASE=HEAD sh \.\./\.\./\.git/v2/c/tools/gates\.sh origin && test \\"[$][(]git rev-parse HEAD[)]\\" = ' flow2 conflict "$a"
 }
 
-# backlog_repo DIR CASE: a branch that removes the backlog entry "## A"
-# of tools/x.sh; CASE plain removes only it, gone also removes tools/x.sh
-# and its backlog file, planner also adds a sprint file.
-backlog_repo() {
-  rm -rf "$1" && mkdir -p "$1/tools" "$1/docs/backlog/tools" "$1/docs/sprints" && cd "$1" && git_q init -q && echo x > tools/x.sh &&
-    printf '# Backlog: tools/x.sh\n\n## A\n\n- Where: `tools/x.sh`\n\n## B\n\n- Where: `tools/x.sh`\n' > docs/backlog/tools/x.sh.md && commit_all "chore: base" && git_q tag base &&
-    case "$2" in
-      plain) printf '# Backlog: tools/x.sh\n\n## B\n\n- Where: `tools/x.sh`\n' > docs/backlog/tools/x.sh.md ;;
-      gone) git_q rm -q tools/x.sh docs/backlog/tools/x.sh.md ;;
-      planner) printf '# Backlog: tools/x.sh\n\n## B\n\n- Where: `tools/x.sh`\n' > docs/backlog/tools/x.sh.md && echo s > docs/sprints/sprint.20261130T120000Z.md ;;
-    esac && commit_all "chore: change"
-  status=$?; cd "$root"; return $status
-}
-backloggate() { backlog_repo "$work/bg" "$1" > /dev/null 2>&1; (cd "$work/bg" && BASE=base sh "$here/gates.sh" backlog 2>&1); }
-
-group_backlog_gate() {
-  expect "backlog-gate: a branch removing a backlog entry is refused" 1 'FAIL backlog: .*## A' backloggate plain
-  expect "backlog-gate: removing the entries of a file that is gone passes" 0 '^ok   backlog' backloggate gone
-  expect "backlog-gate: a planner branch adding a sprint file may move entries" 0 '^ok   backlog' backloggate planner
-  expect "backlog-gate: static runs the backlog gate" 0 '^ok$' sh -c "grep -q -E '^  static\\).*gate_backlog' '$here/gates.sh' && echo ok"
-}
 
 # staged_sprint_repo DIR: a chore branch that changes both queues and has
 # an uncommitted new sprint file.
@@ -1019,23 +998,6 @@ group_tidy4() {
   expect "tidy4: an uncommitted sprint file makes a planner branch" 0 '^ok   queue: 4 item' stagedlanes
 }
 
-# renamed_backlog_repo DIR: a branch that renames tools/x.sh's backlog
-# file and drops its entry "## A" in the same commit.
-renamed_backlog_repo() {
-  rm -rf "$1" && mkdir -p "$1/tools" "$1/docs/backlog/tools" && cd "$1" && git_q init -q && echo x > tools/x.sh &&
-    printf '# Backlog: tools/x.sh\n\n## A\n\n- Where: `tools/x.sh`\n\n## B\n\n- Where: `tools/x.sh`\n\n## C\n\n- Where: `tools/x.sh`\n' > docs/backlog/tools/x.sh.md && commit_all "chore: base" && git_q tag base &&
-    git_q mv docs/backlog/tools/x.sh.md docs/backlog/tools/y.sh.md && printf '# Backlog: tools/x.sh\n\n## B\n\n- Where: `tools/x.sh`\n\n## C\n\n- Where: `tools/x.sh`\n' > docs/backlog/tools/y.sh.md && commit_all "chore: rename"
-  status=$?; cd "$root"; return $status
-}
-renamedgate() { renamed_backlog_repo "$work/rb" > /dev/null 2>&1; (cd "$work/rb" && BASE=base sh "$here/gates.sh" backlog 2>&1); }
-# uncommitted_gone: tools/x.sh deleted in the working tree only, and its
-# entry "## A" removed in a commit.
-uncommittedgone() { backlog_repo "$work/ug" plain > /dev/null 2>&1; rm -f "$work/ug/tools/x.sh"; (cd "$work/ug" && BASE=base sh "$here/gates.sh" backlog 2>&1); }
-
-group_backlog_gate2() {
-  expect "backlog-gate2: a renamed backlog file's removed entry is refused" 1 'FAIL backlog: .*## A' renamedgate
-  expect "backlog-gate2: a subject path deleted only in the working tree does not exempt its entries" 1 'FAIL backlog: .*## A' uncommittedgone
-}
 
 group_simplify() {
   expect "simplify: gates.sh has no backlog gate" 0 '^0$' sh -c "grep -c -E '^gate_backlog|gate_backlog ;;' '$here/gates.sh'; true"
@@ -1048,7 +1010,7 @@ group_simplify() {
 # One-time checks of a migration, run only by name (tdd proves their
 # tasks so): they read files outside TOOLS_RE or pin content the planner
 # moves, so the default run never fails on them: deferred v1docs2 tidy3 refile v1-records v1-docs refs.
-for g in ${*:-sprint-check open tdd outcome pr message preflight loop runner wiring agents wait docs tdd2 checks2 open2 stages wiring2 guard docs2 guard2 checks3 wiring3 round3 docs3 round4 final round7 round8 review2 review3 claude conventions prdoc makehelp claude2 moved2 claude3 refs2 gates2 claude4 scope2 gates3 v1-process v1-tools v1-gates origin2 origin3 lanes2 origin4 migration origin5 backlog-gate tidy4 moved3 backlog-gate2 simplify}; do
+for g in ${*:-sprint-check open tdd outcome pr message preflight loop runner wiring agents wait docs tdd2 checks2 open2 stages wiring2 guard docs2 guard2 checks3 wiring3 round3 docs3 round4 final round7 round8 review2 review3 claude conventions prdoc makehelp claude2 moved2 claude3 refs2 gates2 claude4 scope2 gates3 v1-process v1-tools v1-gates origin2 origin3 lanes2 origin4 migration origin5 tidy4 moved3 simplify}; do
   fn="group_$(printf '%s' "$g" | tr '-' '_')"
   before=$total
   if command -v "$fn" > /dev/null 2>&1; then

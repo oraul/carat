@@ -18,3 +18,7 @@ Workflow v2 merged beside v1 (`chore(workflow): add workflow v2 beside v1`), and
 
 - A v1 session still running when this merges loses its tools; none runs, since v2 is the workflow.
 - `tools/agent_guard.sh` keeps v1's profiles (read, merger, close, runner) as dead text until a later change trims it with the origin fingerprint pin.
+
+## How this change is pushed
+
+This change is pushed from the main session, not through deliver-v2: deliver-v2 gates its push with main's copy of `tools/gates.sh`, whose `static` still runs the findings gate this change removes along with `docs/findings/`. CI runs the branch's own gates, which no longer hold it. A gate that kept backlog entries in place was tried in review and dropped again: each round found a new way around it, and the user asked for v2 to stay simple; the conventions say only the planner moves entries and the review loop sees any removal in the diff.

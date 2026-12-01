@@ -12,6 +12,10 @@
 # copy of this script, never the branch's.
 #
 # Usage:
+#   (write and message below are deferred v1 steps: workflow v2 writes pr.md
+#   with tools/v2.sh pr and the squash message with tools/v2.sh message; the
+#   change that trims agent_guard.sh's v1 forms removes them,
+#   docs/sprints/deferred.md)
 #   sh tools/open_pr.sh write CHANGE TITLE   the contributor, before its
 #       push: gates TITLE and build/pipeline/CHANGE.body.md and writes the
 #       title, a blank line, and the body to pr.md in the change's one

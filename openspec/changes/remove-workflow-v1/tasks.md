@@ -38,4 +38,4 @@
 
 ## 8. Review round 6
 
-- [ ] 8.1 [review] the backlog gate of 6.1 and 7.1 goes again, by the user's rule to keep v2 simple: the conventions say the review loop sees any removal in the diff; the design records that this change is pushed from the main session, not deliver-v2; open_pr.sh marks its v1 steps as deferred; the gates header and the OpenSpec config name every process script (test: sh tools/v2_test.sh simplify)
+- [x] 8.1 [review] the backlog gate of 6.1 and 7.1 goes again, by the user's rule to keep v2 simple: the conventions say the review loop sees any removal in the diff; the design records that this change is pushed from the main session, not deliver-v2; open_pr.sh marks its v1 steps as deferred; the gates header and the OpenSpec config name every process script (test: sh tools/v2_test.sh simplify)
