@@ -91,3 +91,7 @@
 ## 21. Review round 19
 
 - [x] 21.1 [review] the spec_validate.sh backlog entry points at the kept queue item lane-guard-lows-c, not the removed review-trust-lows-c; the deferred trim names agent_guard.sh's merger profile and merge_tool check, whose cases this change removed (test: sh tools/v2_test.sh round19)
+
+## 22. Review round 20
+
+- [ ] 22.1 [review] the docs gate compares make targets at the merge base, so a branch behind a main that added a target passes; the planner check reads sprint files without rename pairing; a merge of main already merged commits nothing and goes on; the guard's header names no removed workflow (test: sh tools/v2_test.sh round20)

@@ -1117,6 +1117,24 @@ group_round18() {
   expect "round18: the conventions name open_pr.sh's deferred steps" 0 '^ok$' has "$root/docs/conventions.md" 'the deferred v1 steps `write` and `message`'
 }
 
+# behind_repo DIR: a branch that leaves the Makefile alone, behind a main
+# that added a make target.
+behind_repo() {
+  rm -rf "$1" && mkdir -p "$1" && cd "$1" && git_q init -q && printf '## a: one\na:\n\techo a\n' > Makefile && commit_all "chore: a" && git_q branch -q base0 &&
+    git_q checkout -q -b chore/x && echo x > x && commit_all "chore: x" && git_q checkout -q base0 && printf '## b: two\nb:\n\techo b\n' >> Makefile &&
+    commit_all "chore: b" && git_q branch -q upstream && git_q checkout -q chore/x
+  status=$?; cd "$root"; return $status
+}
+behindgate() { behind_repo "$work/bh" > /dev/null 2>&1; (cd "$work/bh" && BASE=upstream sh "$here/gates.sh" docs 2>&1); }
+
+group_round20() {
+  a='{"change":"c","branch":"chore/c","sprint":"docs/sprints/sprint.20261129T120000Z.md"}'
+  expect "round20: the docs gate passes a branch behind a main that added a target" 0 '^ok   docs' behindgate
+  expect "round20: the planner check sees a sprint file a rename would pair" 0 '^ok$' has "$here/docs_lint.sh" 'git log --first-parent --no-merges --no-renames'
+  expect "round20: a merge of main already merged commits nothing and goes on" 0 'rev-parse -q --verify MERGE_HEAD' flow2 conflict "$a"
+  expect "round20: the guard's header names no removed workflow" 0 '^0$' sh -c "grep -c -F 'ORIGIN_IDS in .claude/workflows/deliver''-change.js' '$here/agent_guard.sh'; true"
+}
+
 # defaultreads TEXT: how many lines of the default groups hold TEXT.
 defaultreads() {
   for g in $(sed -n 's/^for g in ${[*]:-\(.*\)}; do$/\1/p' "$here/v2_test.sh"); do
@@ -1141,7 +1159,7 @@ group_round19() {
 # One-time checks of a migration, run only by name (tdd proves their
 # tasks so): they read files outside TOOLS_RE or pin content the planner
 # moves, so the default run never fails on them: deferred v1docs2 tidy3 refile v1-records v1-docs refs v1-design round15 round19.
-for g in ${*:-sprint-check open tdd outcome pr message preflight loop runner wiring agents wait docs tdd2 checks2 open2 stages wiring2 guard docs2 guard2 checks3 wiring3 round3 docs3 round4 final round7 round8 review2 review3 claude conventions prdoc makehelp claude2 moved2 claude3 refs2 gates2 claude4 scope2 gates3 v1-process v1-tools v1-gates origin2 origin3 lanes2 origin4 migration origin5 tidy4 moved3 simplify origin6 origin7 origin8 round10 round11 round12 round13 round14 round16 round17 round18}; do
+for g in ${*:-sprint-check open tdd outcome pr message preflight loop runner wiring agents wait docs tdd2 checks2 open2 stages wiring2 guard docs2 guard2 checks3 wiring3 round3 docs3 round4 final round7 round8 review2 review3 claude conventions prdoc makehelp claude2 moved2 claude3 refs2 gates2 claude4 scope2 gates3 v1-process v1-tools v1-gates origin2 origin3 lanes2 origin4 migration origin5 tidy4 moved3 simplify origin6 origin7 origin8 round10 round11 round12 round13 round14 round16 round17 round18 round20}; do
   fn="group_$(printf '%s' "$g" | tr '-' '_')"
   before=$total
   if command -v "$fn" > /dev/null 2>&1; then
