@@ -35,7 +35,7 @@
 - [x] 2.27 [review] add the transport helper rows: a remote's vcs setting and a NAME:: URL refused by the allow list (test: sh tools/git_sprint_test.sh helpers)
 - [x] 2.28 [review] answer a file added and not yet committed with a message and no blame run (test: sh tools/git_sprint_test.sh added)
 - [x] 2.29 [review] end a status list past the read cap at a whole record with a truncated marker row (test: sh tools/git_sprint_test.sh truncated)
-- [ ] 2.30 [review] have the generic program and task requests refuse a git commit, push, or pull argv (test: sh tools/git_sprint_test.sh generic)
+- [x] 2.30 [review] have the generic program and task requests refuse a git commit, push, or pull argv (test: sh tools/git_sprint_test.sh generic)
 - [ ] 2.31 [review] show the blame in a float, as design.md says (test: sh tools/git_sprint_test.sh float)
 - [ ] 2.32 [review] lengthen the test's trivial anchors so each names a fact (test: sh tools/git_sprint_test.sh anchors)
 - [ ] 2.33 [review] shorten the two branch commit subjects over 72 characters, 1060776 and 61727a2, which squash-merge replaces (gone: git log --format=%s origin/main..HEAD | awk 'length > 72 { found = 1 } END { exit !found }')
