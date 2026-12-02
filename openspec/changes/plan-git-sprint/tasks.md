@@ -24,7 +24,7 @@
 - [x] 2.16 [review] make the commit a host-built request with a fixed argv, the message its only plugin input (test: sh tools/git_sprint_test.sh commit)
 - [x] 2.17 [review] put --literal-pathspecs on the diff and the tracked check, with a glob-named file row (test: sh tools/git_sprint_test.sh literal)
 - [x] 2.18 [review] scrub the ssh and askpass environment variables of the jobs and state the https credential limit (test: sh tools/git_sprint_test.sh environment)
-- [ ] 2.19 [review] run the read-only git commands with --no-optional-locks (test: sh tools/git_sprint_test.sh locks)
+- [x] 2.19 [review] run the read-only git commands with --no-optional-locks (test: sh tools/git_sprint_test.sh locks)
 - [ ] 2.20 [review] mark the open buffers of the files a pull changed and refresh the signs (test: sh tools/git_sprint_test.sh reload)
 - [ ] 2.21 [review] say in the docs row and the job's first line that the commit runs with hooks and signing off (test: sh tools/git_sprint_test.sh notice)
 - [ ] 2.22 [review] bring design.md to the sprint's decisions (test: sh tools/git_sprint_test.sh design)
