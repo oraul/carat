@@ -24,7 +24,7 @@
 
 - [x] 4.1 Add the host request to submit a task (API 2.18) with its result delivered to the plugin on the editor thread [sprint 4] (test: make test-one T=test/plugins_tasks.rb)
 - [x] 4.2 Add the host request to cancel a task before its result arrives, and cancel a deactivated plugin's tasks with no result delivered [sprint 4] (test: make test-one T=test/plugins_tasks_cancel.rb)
-- [ ] 4.3 Record API 2.18 in the version list of docs/plugins.md and carat/plugin_api.rb's VERSION [sprint 4] (test: sh tools/async_port_test.sh plugin-version)
+- [x] 4.3 Record API 2.18 in the version list of docs/plugins.md and carat/plugin_api.rb's VERSION [sprint 4] (test: sh tools/async_port_test.sh plugin-version)
 
 ## 5. The programs (sprint task 5, task-programs)
 
