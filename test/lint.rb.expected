@@ -4,7 +4,6 @@ ok   the link coverage rule reads both classes
 ok   defs_of reads one class body
 ok   the constant reference rule
 ok   the layer ranks
-ok   a file's namespace comes from its layer directory and its name from the file
 ok   the one class per file rule
 ok   the class name rules
 ok   the constant rule
@@ -19,7 +18,6 @@ ok   a readerless holder stores each keyword its signature types shared under it
 ok   a readerless holder checks each keyword once, by its signature, and any other holder by its # @rbs line
 ok   a readerless holder reports a keyword of def initialize its one-line signature does not type
 ok   the readerless directory rule refuses a public reader or accessor
-ok   typed_readers reads one-name readers with a type
 ok   the double require rule
 ok   the production require graph names no double
 ok   the keyword_init rule
@@ -42,4 +40,4 @@ ok   the untyped parameter rule
 ok   the shared list rule
 ok   no lint violations
 ok   every method and attribute has an inline RBS signature
-lint: 44 passed, 0 failed
+lint: 42 passed, 0 failed

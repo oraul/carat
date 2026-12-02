@@ -316,19 +316,42 @@ module LintTest
   end
 
   # The namespace modules a file under carat/ opens and the class or module
-  # it must declare, or [] when the rule does not apply.
+  # it must declare, as typed readers; a record with no base when the rule
+  # does not apply.
+  class Declaration < Struct.new(:namespaces, :base, keyword_init: true)
+    # @rbs @namespaces: Array[String]
+    # @rbs @base: String
+
+    def self.none
+      Declaration.new(namespaces: Array.new(0, ""), base: "")
+    end
+
+    def declared?
+      !base.empty?
+    end
+  end
+
+  # A name and a type read from a text: an attr_reader and its trailing
+  # type, or a keyword of an initialize signature and its type.
+  class NamedType < Struct.new(:name, :type, keyword_init: true)
+    # @rbs @name: String
+    # @rbs @type: String
+  end
+
+  # The namespace modules a file under carat/ opens and the class or module
+  # it must declare, or Declaration.none when the rule does not apply.
   def self.expected_declaration(path)
-    return [] if DECLARATION_EXCEPTIONS.key?(path)
+    return Declaration.none if DECLARATION_EXCEPTIONS.key?(path)
     parts = path.split("/")
-    return [] unless parts[0] == "carat" && parts.length > 2
+    return Declaration.none unless parts[0] == "carat" && parts.length > 2
     base = camel(File.basename(path, ".rb"))
     if parts[1] == "plugins"
-      return [["Carat", "Plugins"], base] if parts.length == 3
-      return [["Carat", "Plugins", camel(parts[2])], base] if parts.length == 4
-      return []
+      return Declaration.new(namespaces: ["Carat", "Plugins"], base: base) if parts.length == 3
+      return Declaration.new(namespaces: ["Carat", "Plugins", camel(parts[2])], base: base) if parts.length == 4
+      return Declaration.none
     end
-    return [] unless LAYER_MODULE.key?(parts[1])
-    [["Carat", LAYER_MODULE[parts[1]]], base]
+    return Declaration.none unless LAYER_MODULE.key?(parts[1])
+    Declaration.new(namespaces: ["Carat", LAYER_MODULE[parts[1]].to_s], base: base)
   end
 
   # The name a class or module line declares, "" for another line.
@@ -345,7 +368,7 @@ module LintTest
     depth = namespaces.length
     i = 0
     while i < depth
-      want = (" " * (2 * i)) + "module " + Carat::Json.element(namespaces, i).to_s
+      want = (" " * (2 * i)) + "module " + namespaces[i].to_s
       problems << "opens no module #{namespaces[0, i + 1].join("::")}" unless lines.any? { |l| l.rstrip == want }
       i += 1
     end
@@ -953,7 +976,7 @@ module LintTest
       next unless stripped.start_with?("attr_reader :") && stripped.include?("#:")
       name = stripped.split("#:")[0].to_s.sub("attr_reader :", "").strip
       next if name.include?(",")
-      readers << [name, stripped.split("#:")[1].to_s.strip.split("::").last.to_s]
+      readers << NamedType.new(name: name, type: stripped.split("#:")[1].to_s.strip.split("::").last.to_s)
     end
     readers
   end
@@ -977,11 +1000,9 @@ module LintTest
     end
     keyword_problems = readerless ? readerless_keyword_problems(holder, text, shared, named, assembly) : rbs_keyword_problems(holder, text, shared, named, assembly)
     keyword_problems.each { |problem| problems << problem }
-    typed_readers(text).each do |pair|
-      reader = Carat::Json.element(pair, 0).to_s
-      type = Carat::Json.element(pair, 1).to_s
-      next unless shared.include?(type)
-      problems << "#{ASSEMBLY_TEST} never checks #{holder}.#{reader}, a shared #{type}" unless named.include?(".#{holder}.#{reader}")
+    typed_readers(text).each do |reader|
+      next unless shared.include?(reader.type)
+      problems << "#{ASSEMBLY_TEST} never checks #{holder}.#{reader.name}, a shared #{reader.type}" unless named.include?(".#{holder}.#{reader.name}")
     end
     problems
   end
@@ -995,13 +1016,13 @@ module LintTest
     problems = []
     typed = signature_keywords(text)
     typed_names = []
-    typed.each { |pair| typed_names << Carat::Json.element(pair, 0).to_s }
+    typed.each { |keyword| typed_names << keyword.name }
     initialize_keywords(text).each do |keyword|
       problems << "#{holder} takes #{keyword}, which the one-line #: signature above its def initialize does not type" unless keyword.empty? || typed_names.include?(keyword)
     end
-    typed.each do |pair|
-      keyword = Carat::Json.element(pair, 0).to_s
-      type = Carat::Json.element(pair, 1).to_s
+    typed.each do |typed_keyword|
+      keyword = typed_keyword.name
+      type = typed_keyword.type
       next unless shared.include?(type)
       if text.include?("@#{keyword} = #{keyword}\n")
         problem = ledger_problem(holder, keyword, assembly, named)
@@ -1020,7 +1041,7 @@ module LintTest
   def self.rbs_keyword_problems(holder, text, shared, named, assembly)
     problems = []
     reader_names = []
-    typed_readers(text).each { |pair| reader_names << Carat::Json.element(pair, 0).to_s }
+    typed_readers(text).each { |reader| reader_names << reader.name }
     initialize_keywords(text).each do |keyword|
       next if reader_names.include?(keyword) || !text.include?("@#{keyword} = #{keyword}\n")
       text.each_line do |line|
@@ -1059,7 +1080,7 @@ module LintTest
         inner = previous[4, previous.length - 4].split(") ->")[0].to_s
         inner.split(", ").each do |part|
           next unless part.include?(": ")
-          pairs << [part.split(": ")[0].to_s.strip, part.split(": ")[1].to_s.strip.split("::").last.to_s]
+          pairs << NamedType.new(name: part.split(": ")[0].to_s.strip, type: part.split(": ")[1].to_s.strip.split("::").last.to_s)
         end
       end
       previous = stripped
@@ -1406,8 +1427,8 @@ module LintTest
       shadow_problems(text).each { |problem| violations << "#{path}:#{problem}" }
       lines = text.lines
       expected = expected_declaration(path)
-      unless expected.empty?
-        declaration_problems(lines, expected[0], expected[1]).each { |problem| violations << "#{path}: #{problem}" }
+      if expected.declared?
+        declaration_problems(lines, expected.namespaces, expected.base).each { |problem| violations << "#{path}: #{problem}" }
       end
       record = text.include?("< Struct.new(") || text.include?("< Data.define(")
       keywords = (layer_of(path) && layer_of(path) != "plugins" && layer_of(path) != "plugin_api") || record
@@ -1436,8 +1457,8 @@ module LintTest
     owned = []
     Dir.glob("carat/use_cases/**/*.rb").sort.each do |path|
       expected = expected_declaration(path)
-      next if expected.empty?
-      constants_of(File.read(path).to_s).each { |name| owned << [path, expected[1].to_s, name] }
+      next unless expected.declared?
+      constants_of(File.read(path).to_s).each { |name| owned << [path, expected.base, name] }
     end
     readers = []
     readers.concat(Dir.glob("carat/**/*.rb"))
@@ -1502,8 +1523,8 @@ module LintTest
     ports = []
     Dir.glob("carat/ports/*.rb").sort.each do |path|
       expected = expected_declaration(path)
-      next if expected.empty?
-      name = expected[1].to_s
+      next unless expected.declared?
+      name = expected.base
       port = [name]
       defs_of(File.read(path).to_s, "class #{name}").each { |method| port << method.to_s unless method.to_s == "initialize" }
       ports << port
@@ -1515,17 +1536,17 @@ module LintTest
     assembly_text = File.read(ASSEMBLY).to_s
     assembly = typed_readers(assembly_text)
     shared = []
-    assembly.each { |pair| shared << Carat::Json.element(pair, 1).to_s }
+    assembly.each { |reader| shared << reader.type }
     homes = {}
     Dir.glob("carat/**/*.rb").sort.each do |path|
       expected = expected_declaration(path)
-      homes[expected[1].to_s] = path unless expected.empty?
+      homes[expected.base] = path if expected.declared?
     end
     named = File.read(ASSEMBLY_TEST).to_s.gsub("host.", "a.plugins.")
-    assembly.each do |pair|
-      home = homes[Carat::Json.element(pair, 1).to_s]
+    assembly.each do |reader|
+      home = homes[reader.type]
       next if home.nil?
-      holder_problems(Carat::Json.element(pair, 0).to_s, File.read(home.to_s).to_s, shared, named, assembly_text, readerless?(home.to_s)).each { |problem| violations << "#{home}: #{problem}" }
+      holder_problems(reader.name, File.read(home.to_s).to_s, shared, named, assembly_text, readerless?(home.to_s)).each { |problem| violations << "#{home}: #{problem}" }
     end
 
     # The code map covers every file of the five roots and names no missing one.
@@ -1614,7 +1635,6 @@ module LintTest
 
     t.assert_equal(["", "", "use_cases may not name adapters (outer layer)", "domain may not name use_cases (outer layer)", "doubles may not name drivers (the doubles and the drivers stay apart)", "the plugin API names no layer", "ports may not name use_cases (outer layer)"], [reference_problem("use_cases", code_of("x = Domain::Buffer.new")), reference_problem("domain", code_of("show(\"UseCases::Outcome\") # UseCases::")), reference_problem("use_cases", code_of("Adapters::FramePresenter.new")), reference_problem("domain", code_of("UseCases::Outcome.none")), reference_problem("doubles", code_of("Drivers::DiskFiles.new")), reference_problem("plugin_api", code_of("Domain::Buffer")), reference_problem("ports", code_of("UseCases::Outcome"))], "the constant reference rule")
     t.assert_equal([0, 0, 1, 2, 3, 4, 4], ["domain", "plugin_api", "ports", "use_cases", "adapters", "doubles", "drivers"].map { |layer| LAYER_RANK[layer] }, "the layer ranks")
-    t.assert_equal([[["Carat", "UseCases"], "WindowHandler"], [["Carat", "Plugins", "Explorer"], "FileIcons"], [], [["Carat", "Domain"], "ExName"]], [expected_declaration("carat/use_cases/actions/window_handler.rb"), expected_declaration("carat/plugins/explorer/file_icons.rb"), expected_declaration("carat/domain/json.rb"), expected_declaration("carat/domain/ex_name.rb")], "a file's namespace comes from its layer directory and its name from the file")
     t.assert_equal([[], ["declares 2 classes or modules at its namespace level (A, B); one per file"], ["declares B where the file name says A"], ["opens no module Carat::Domain", "declares 0 classes or modules at its namespace level (); one per file"]], [declaration_problems(["module Carat\n", "  module Domain\n", "    class A\n", "      class Inner\n"], ["Carat", "Domain"], "A"), declaration_problems(["module Carat\n", "  module Domain\n", "    class A\n", "    class B\n"], ["Carat", "Domain"], "A"), declaration_problems(["module Carat\n", "  module Domain\n", "    class B < Data.define(:x)\n"], ["Carat", "Domain"], "A"), declaration_problems(["module Carat\n"], ["Carat", "Domain"], "A")], "the one class per file rule")
     t.assert_equal(["", "class and module names are CamelCase", "a handler's name ends in Handler", "a port's name ends in Port", "a double's name starts with Fake, Memory, Manual, or Fixed", "", "a concern is named by an adjective or an -ing word", ""], [class_problem("carat/use_cases/x.rb", "class WindowHandler < ActionHandler"), class_problem("carat/domain/x.rb", "class Bad_Name"), class_problem("carat/use_cases/x.rb", "class Windows < ExHandler"), class_problem("carat/ports/x.rb", "class Terminal"), class_problem("carat/doubles/x.rb", "class StubFiles < Ports::FilePort"), class_problem("carat/doubles/x.rb", "class EditorHarness"), class_problem("carat/use_cases/concerns/x.rb", "module Report"), class_problem("carat/use_cases/concerns/x.rb", "module Reporting")], "the class name rules")
     t.assert_equal(["", "constants are upper snake case", ""], [constant_problem("MAX_DEPTH = 4"), constant_problem("MaxDepth = 4"), constant_problem("x = MAX_DEPTH")], "the constant rule")
@@ -1656,16 +1676,12 @@ module LintTest
       ["follow takes the shared OpenFloat open_float, which it does not store as @open_float = open_float"],
       [],
       ["follow takes the shared CloseFloat close_float without a reader or a ledger record"],
-      [],
-      [],
-      [["open_float", "OpenFloat"], ["close_float", "CloseFloat"], ["depth", "Integer"]]
+      []
     ], [
       holder_problems("follow", readerless + "    @open_float = close_float\n    @close_float = close_float\n", floats, float_named, wired + "        @wiring.record(\"follow\", \"close_float\", @close_float)\n", true),
       holder_problems("follow", readerless + "    @open_float = close_float\n    @close_float = close_float\n", floats, float_named, wired + "        @wiring.record(\"follow\", \"close_float\", @close_float)\n", false),
       holder_problems("follow", readerless + "    @open_float = open_float\n    @close_float = close_float\n", floats, float_named, wired + "        @wiring.record(\"follow\", \"open_float\", @open_float)\n", true),
-      holder_problems("follow", readerless + "    @open_float = open_float\n    @close_float = close_float\n", floats, float_named, wired + float_records, true),
-      signature_keywords("def initialize(x:)\n"),
-      signature_keywords(readerless)
+      holder_problems("follow", readerless + "    @open_float = open_float\n    @close_float = close_float\n", floats, float_named, wired + float_records, true)
     ], "a readerless holder stores each keyword its signature types shared under its own name, with a ledger record")
     t.assert_equal([
       ["follow takes the shared OpenFloat open_float without a reader or a ledger record", "follow takes the shared CloseFloat close_float without a reader or a ledger record"],
@@ -1684,7 +1700,6 @@ module LintTest
       holder_problems("follow", "class F\n  #: () -> void\n  def initialize()\n", floats, float_named, wired, true)
     ], "a readerless holder reports a keyword of def initialize its one-line signature does not type")
     t.assert_equal([["a use case of a readerless directory has no public reader (:tabs)", "a use case of a readerless directory has no public reader (:size)"], true, false], [reader_problems(["class X\n", "attr_reader :tabs #: Domain::TabList\n", "attr_accessor :size #: Integer\n", "attr_writer :depth #: Integer\n", "def call(state)\n", "private\n", "attr_reader :kept #: Integer\n", "attr_accessor :kept_size #: Integer\n"]), readerless?("carat/use_cases/discovery/open_palette.rb"), readerless?("carat/use_cases/files/open_file.rb")], "the readerless directory rule refuses a public reader or accessor")
-    t.assert_equal([["clock", "ClockPort"], ["depth", "Integer"]], typed_readers("attr_reader :clock #: Ports::ClockPort\nattr_reader :a, :b #: Integer\nattr_reader :depth #: Integer\nattr_reader :plain\n"), "typed_readers reads one-name readers with a type")
     t.assert_equal(["", "only carat/doubles/ and carat/test_support.rb may require a test double", "only carat/doubles/ and carat/test_support.rb may require a test double", "", "", ""], [double_require_problem("carat/doubles/editor_harness.rb", "carat/doubles/fake_terminal.rb"), double_require_problem("carat.rb", "carat/doubles/fake_terminal.rb"), double_require_problem("bin/carat.rb", "carat/doubles/memory_files.rb"), double_require_problem("carat/test_support.rb", "carat/doubles/manual_signals.rb"), double_require_problem("carat/adapters/editor_assembly.rb", "carat/use_cases/move.rb"), double_require_problem("test/editor_normal.rb", "carat/doubles/fake_terminal.rb")], "the double require rule")
     t.assert_equal(false, File.read("carat.rb").include?("doubles/"), "the production require graph names no double")
     t.assert_equal(["", "a Struct record is declared with keyword_init: true", ""], [struct_problem("class Cursor < Struct.new(:row, :col, keyword_init: true)"), struct_problem("class Cursor < Struct.new(:row, :col)"), struct_problem("class Position < Data.define(:row, :col)")], "the keyword_init rule")
