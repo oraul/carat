@@ -229,7 +229,7 @@ module Carat
           cancel(state)
           insert_literal(state, keys)
         else
-          queue = dispatch(state, value, keys, queue)
+          dispatch(state, value, keys, queue)
         end
         until queue.empty?
           @arrange_view.call(state)
@@ -326,12 +326,12 @@ module Carat
 
       # Runs the binding's value: an action through the grammar or the
       # dispatcher, a key sequence by putting its keys at the front of the
-      # queue. Returns the queue, which the caller assigns: on the pinned
-      # Spinel the appends to an array the caller created as [] are lost
-      # (docs/spinel-notes.md), as the timeout's queue is.
-      #: (Domain::EditorState, String?, Array[Integer], Array[Integer]) -> Array[Integer]
+      # queue, in place: the caller's queue is the one it reads next,
+      # whether it began as [code] or as [] (a timeout's); at 13ec4862 a
+      # method's appends to an empty literal are kept (docs/spinel-notes.md).
+      #: (Domain::EditorState, String?, Array[Integer], Array[Integer]) -> void
       def dispatch(state, value, keys, queue)
-        return queue if value.nil?
+        return if value.nil?
         return replay(state, value, queue) unless Domain::Keymap.action_name?(value)
         if Domain::Mode.visual?(state.mode)
           finish(state, @input.grammar.accept_visual(value, @actions.kind_of(value), keys))
@@ -340,9 +340,8 @@ module Carat
         else
           @dispatcher.call(state, Domain::Command.plain(value))
           resume(state) if state.mode != Domain::Mode::CMDLINE && @input.grammar.wants_pattern?
-          queue = dispatch(state, @palette.take_chosen, [], queue) unless @palette.chosen.empty?
+          dispatch(state, @palette.take_chosen, [], queue) unless @palette.chosen.empty?
         end
-        queue
       end
 
       # The search prompt has closed: the text entered finishes the
@@ -392,33 +391,26 @@ module Carat
         state.mode = Domain::Mode::NORMAL unless Domain::Mode.visual?(state.mode)
       end
 
-      # Puts the sequence's keys at the front of the queue and returns it.
-      #: (Domain::EditorState, String, Array[Integer]) -> Array[Integer]
+      # Puts the sequence's keys at the front of the queue.
+      #: (Domain::EditorState, String, Array[Integer]) -> void
       def replay(state, sequence, queue)
         @replays += 1
         if @replays > MAX_REPLAYS
           report(state, Outcome.failure("E223: Recursive mapping"))
           queue.clear
-          return queue
+          return
         end
         parsed = Domain::KeyNotation.parse(sequence, "")
         unless parsed.ok?
           report(state, Outcome.failure("Bad mapping: #{sequence}"))
-          return queue
+          return
         end
         codes = parsed.codes
-        fresh = Array.new(0, 0)
-        i = 0
-        while i < codes.length
-          fresh << codes[i]
-          i += 1
+        i = codes.length - 1
+        while i >= 0
+          queue.unshift(codes[i])
+          i -= 1
         end
-        i = 0
-        while i < queue.length
-          fresh << queue[i]
-          i += 1
-        end
-        fresh
       end
 
       #: (Domain::EditorState, Array[Integer]) -> void
