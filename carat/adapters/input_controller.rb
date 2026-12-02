@@ -151,7 +151,10 @@ module Carat
 
       #: (Domain::EditorState) -> Float
       def next_timeout(state)
-        return ESCAPE_TIMEOUT if @decoder.pending?
+        if @decoder.pending?
+          left = @escape_at - @clock.now
+          return left > 0.0 ? left : 0.0
+        end
         if (@deadline || @hinting) && @input.pending?
           remaining = (@deadline ? @wait_until : @hint_at) - @clock.now
           return remaining > 0.0 ? remaining : 0.0
