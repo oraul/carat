@@ -223,19 +223,17 @@ module Carat
         end
 
         # Asks git the command of the ask's stage as a program task. An ask the
-        # host refuses for lack of room waits with no task until resume gives
-        # it one; any other refusal (outside a trusted root) ends it, nothing
-        # shown. True when the host had no room.
-        #: (Carat::PluginApi::Host, Ask) -> bool
+        # host refuses for lack of room keeps no task and waits until resume
+        # gives it one; any other refusal (outside a trusted root) ends it,
+        # nothing shown.
+        #: (Carat::PluginApi::Host, Ask) -> void
         def submit(host, ask)
           response = host.submit_task("program", command(ask), "git signs")
           if response.ok
             ask.task = response.number
-            return false
+          elsif response.message != FULL
+            finish(ask)
           end
-          return true if response.message == FULL
-          finish(ask)
-          false
         end
 
         # The command the ask's stage runs.
@@ -253,7 +251,8 @@ module Carat
           while true
             waiting = waiting_ask
             return if waiting.nil?
-            return if submit(host, waiting)
+            submit(host, waiting)
+            return if waiting_ask.equal?(waiting)
           end
         end
 
