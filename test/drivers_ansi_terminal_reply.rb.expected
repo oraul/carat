@@ -1,0 +1,7 @@
+ok   a read with no wait does not drop the held start
+ok   the rest completes the answer and arrives as no key
+ok   a read that waited its timeout drops the held start
+ok   the rest arrives as keys, the background unknown
+ok   a read with no wait after the held start aged is its timeout
+ok   the rest of an aged answer arrives as keys
+drivers_ansi_terminal_reply: 6 passed, 0 failed

@@ -26,6 +26,14 @@ module DriversAnsiTerminalTest
     bytes.to_s
   end
 
+  # What one read that waits a moment answers: a read that waited its timeout.
+  #: (Carat::Drivers::AnsiTerminal) -> String
+  def self.read_timed_out(term)
+    bytes = term.read_key(0.001)
+    return "nil" if bytes.nil?
+    bytes.to_s
+  end
+
   # Sends bytes as the terminal would, then reads once.
   #: (Carat::Drivers::AnsiTerminal, IO, String) -> String
   def self.send_and_read(term, sender, bytes)
@@ -142,7 +150,7 @@ module DriversAnsiTerminalTest
     term = made(keys[0], screen[1])
     term.enter
     t.assert_equal("nil", send_and_read(term, keys[1], "\e]11;rgb:ffff/"), "A malformed reply cut short before a timeout: held")
-    t.assert_equal("nil", read(term), "A malformed reply cut short before a timeout: the timeout drops it")
+    t.assert_equal("nil", read_timed_out(term), "A malformed reply cut short before a timeout: the timeout drops it")
     t.assert_equal(["j", ""], [send_and_read(term, keys[1], "j"), term.background], "A malformed reply cut short before a timeout: the next key arrives, the background unknown")
 
     keys = IO.pipe
@@ -150,7 +158,7 @@ module DriversAnsiTerminalTest
     term = made(keys[0], screen[1])
     term.enter
     t.assert_equal("nil", send_and_read(term, keys[1], "\e]11;rgb:ff"), "A reply delayed past a timeout: its start is held")
-    t.assert_equal("nil", read(term), "A reply delayed past a timeout: the timeout drops the held start")
+    t.assert_equal("nil", read_timed_out(term), "A reply delayed past a timeout: the timeout drops the held start")
     t.assert_equal(["ff/ffff/ffff\e\\", ""], [send_and_read(term, keys[1], "ff/ffff/ffff\e\\"), term.background], "A reply delayed past a timeout: the rest arrives as keys, the background unknown")
 
     # No reply: every key arrives unchanged, a lone escape included.

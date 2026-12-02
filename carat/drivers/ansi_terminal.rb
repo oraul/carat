@@ -24,6 +24,12 @@ module Carat
       # @rbs @background: String
       # @rbs @awaiting: bool
       # @rbs @reply: String
+      # @rbs @held_at: Float
+
+      # How long the start of a reply is held before a read with no wait
+      # takes it as cut short: the main loop's tick waits, then reads with
+      # no wait, and an early tick is no timeout.
+      REPLY_SECONDS = 0.2
 
       #: (input: IO, output: IO) -> void
       def initialize(input:, output:)
@@ -35,6 +41,7 @@ module Carat
         @background = Domain::TerminalBackground::UNKNOWN
         @awaiting = false
         @reply = ""
+        @held_at = 0.0
       end
 
       # Returns true when NO_COLOR was set and not empty when the driver
@@ -74,19 +81,23 @@ module Carat
       # first read after enter sends the query first. While the answer is
       # awaited, a read that times out drops the held start of an answer
       # as cut short and ends the awaiting, so the rest of an answer
-      # delayed past the timeout arrives as keys.
+      # delayed past the timeout arrives as keys. A read that waited no time
+      # is a timeout only once REPLY_SECONDS have passed since the start was
+      # held.
       # @rbs timeout: Float
       def read_key(timeout)
         ask_background if @asking
         bytes = read_bytes(timeout)
         return bytes unless @awaiting
         if bytes.nil?
-          finish_reply(Domain::TerminalBackground::UNKNOWN) unless @reply.empty?
+          finish_reply(Domain::TerminalBackground::UNKNOWN) if timed_out?(timeout)
           return nil
         end
-        data = @reply.empty? ? bytes : @reply + bytes
+        fresh = @reply.empty?
+        data = fresh ? bytes : @reply + bytes
         @reply = ""
         keys = take_reply(data)
+        @held_at = now if fresh && !@reply.empty?
         return nil if keys.empty?
         keys
       end
@@ -129,6 +140,19 @@ module Carat
         rescue EOFError
           nil
         end
+      end
+
+      # Whether a read that found nothing ends the held start of a reply: one
+      # is held, and the read waited its timeout or the start is old.
+      #: (Float) -> bool
+      def timed_out?(timeout)
+        return false if @reply.empty?
+        timeout > 0.0 || now - @held_at >= REPLY_SECONDS
+      end
+
+      #: () -> Float
+      def now
+        Process.clock_gettime(Process::CLOCK_MONOTONIC)
       end
 
       # The bytes of data without the answer in them. An answer not yet
