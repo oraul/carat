@@ -175,6 +175,60 @@ module LintTest
     ""
   end
 
+  # The calls whose offset argument Spinel refuses on a continuation byte.
+  BOUNDARY_CALLS = [".byteindex(", ".byterindex("]
+
+  # The arguments of a call at its top level, from index start of code,
+  # which is just past the call's opening parenthesis, up to its closing
+  # one; code is read to its end when the call does not close on the line.
+  def self.call_arguments(code, start)
+    args = []
+    piece = +""
+    depth = 0
+    i = start
+    while i < code.length
+      ch = code[i, 1]
+      if ch == "(" || ch == "[" || ch == "{"
+        depth += 1
+      elsif ch == ")" || ch == "]" || ch == "}"
+        break if depth == 0
+        depth -= 1
+      elsif ch == "," && depth == 0
+        args << piece
+        piece = +""
+        i += 1
+        next
+      end
+      piece << ch
+      i += 1
+    end
+    args << piece unless args.empty? && piece.strip.empty?
+    args
+  end
+
+  # Why a line of code gives byteindex or byterindex an offset that does
+  # not come from Utf8.boundary, or "": Spinel raises IndexError for an
+  # offset on a continuation byte, in text valid or not, and Utf8.boundary
+  # skips them (docs/spinel-notes.md). A needle alone, which searches from
+  # the start, is allowed. Only a call that closes on the line is read.
+  def self.boundary_problem(line)
+    code = code_of(line.to_s.strip)
+    BOUNDARY_CALLS.each do |opener|
+      from = 0
+      while true
+        at = code.index(opener, from)
+        break if at.nil?
+        from = at + opener.length
+        args = call_arguments(code, from)
+        next if args.length < 2
+        offset = args[1].to_s.strip
+        next if offset.start_with?("Utf8.boundary(") || offset.start_with?("Domain::Utf8.boundary(")
+        return "byteindex and byterindex take an offset only through Utf8.boundary, which skips a continuation byte"
+      end
+    end
+    ""
+  end
+
   def self.source_files
     files = []
     files.concat(Dir.glob("carat.rb"))
@@ -1307,6 +1361,10 @@ module LintTest
         message_literals(stripped).each do |message|
           pair = "#{message}\t#{path}"
           found_messages << pair unless found_messages.include?(pair)
+        end
+        if path != "carat/plugin_api.rb"
+          problem = boundary_problem(stripped)
+          violations << "#{path}:#{number}: #{problem}" unless problem.empty?
         end
         if stripped.include?(".send(") && !stripped.include?(".send(:")
           violations << "#{path}:#{number}: send with a computed name is not compiled by Spinel"
