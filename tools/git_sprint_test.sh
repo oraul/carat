@@ -3,7 +3,7 @@
 # tools/tools_test.sh runs only its refusals, in an empty directory, so a sprint edit needs no tools-test run;
 # drop this test once the sprint is delivered.
 # It pins the sprint's wording by design, red before each fix; a reworded sprint updates its anchors.
-# Usage: sh tools/git_sprint_test.sh [GROUP...]   with no group, every group runs; groups: diff, blame, hooks, sync, paths, specs, status, safety, transports, unstage, untracked, tracked, request, scope, root, commit, literal, environment, locks, reload, notice, design, queue, pins, batch, filters, helpers, added, truncated
+# Usage: sh tools/git_sprint_test.sh [GROUP...]   with no group, every group runs; groups: diff, blame, hooks, sync, paths, specs, status, safety, transports, unstage, untracked, tracked, request, scope, root, commit, literal, environment, locks, reload, notice, design, queue, pins, batch, filters, helpers, added, truncated, generic
 set -u
 SPRINT=docs/sprints/sprint.20261202T134859Z.md
 fail=0
@@ -193,10 +193,15 @@ group_truncated() {
   cites 'a status output past the read cap shown as a list cut at a whole record and ending with a truncated marker row, a row with more untracked files than the cap'
 }
 
-groups=${*:-diff blame hooks sync paths specs status safety transports unstage untracked tracked request scope root commit literal environment locks reload notice design queue pins batch filters helpers added truncated}
+group_generic() {
+  cites 'the generic program and task requests refusing a git argv whose subcommand is commit, push, or pull, a row sending each'
+}
+
+groups=${*:-diff blame hooks sync paths specs status safety transports unstage untracked tracked request scope root commit literal environment locks reload notice design queue pins batch filters helpers added truncated generic}
 for g in $groups; do
   case $g in
     diff) group_diff ;;
+    generic) group_generic ;;
     truncated) group_truncated ;;
     added) group_added ;;
     helpers) group_helpers ;;
