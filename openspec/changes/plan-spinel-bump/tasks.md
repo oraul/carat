@@ -6,5 +6,5 @@
 
 ## 2. Review findings
 
-- [ ] 2.1 [review] correct the docs/spinel-notes.md line numbers the sprint cites, off by one for the Symbol#to_s, String#inspect, Process.wait, and private_constant notes, the byteindex note, and the compile-time note (test: sh tools/sprint_refs_test.sh notes)
-- [ ] 2.2 [review] correct the read counts of the sprint's task 4 and list the test/lint.rb reads it names in full (test: sh tools/sprint_refs_test.sh reads)
+- [x] 2.1 [review] correct the docs/spinel-notes.md line numbers the sprint cites, off by one for the Symbol#to_s, String#inspect, Process.wait, and private_constant notes, the byteindex note, and the compile-time note (test: sh tools/sprint_refs_test.sh notes)
+- [x] 2.2 [review] correct the read counts of the sprint's task 4 and list the test/lint.rb reads it names in full (test: sh tools/sprint_refs_test.sh reads)
