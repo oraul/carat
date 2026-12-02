@@ -16,7 +16,7 @@
 
 ## 3. The concurrency facts (sprint task 3, concurrency-facts)
 
-- [ ] 3.1 Record in sections 1, 2.1, 8.4, and 13 of docs/architecture.md the concurrency facts confirmed at 13ec4862: Ractor has no runtime, the fiber scheduler is not supported, threads run in parallel on an M:N scheduler [sprint 1] (test: sh tools/spinel_pin_test.sh concurrency)
+- [x] 3.1 Record in sections 1, 2.1, 8.4, and 13 of docs/architecture.md the concurrency facts confirmed at 13ec4862: Ractor has no runtime, the fiber scheduler is not supported, threads run in parallel on an M:N scheduler [sprint 1] (test: sh tools/spinel_pin_test.sh concurrency)
 
 ## 4. The workarounds (sprint task 4, spinel-workarounds)
 
