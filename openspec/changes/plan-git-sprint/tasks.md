@@ -42,6 +42,6 @@
 - [x] 2.34 [review] unstage with rm --cached --force while HEAD does not resolve, with a row that edits a staged file first (test: sh tools/git_sprint_test.sh force)
 - [x] 2.35 [review] read the filter drivers from the effective configuration with its origin, refusing only on a repository-controlled origin (test: sh tools/git_sprint_test.sh origin)
 - [x] 2.36 [review] turn off push signing, pull signature checks, and the gpg programs of the push and the pull (test: sh tools/git_sprint_test.sh signing)
-- [ ] 2.37 [review] list the commit request, its docs row, and its spec in task 1 and move the generic refusal of commit, push, and pull to task 1 (test: sh tools/git_sprint_test.sh commitreq)
+- [x] 2.37 [review] list the commit request, its docs row, and its spec in task 1 and move the generic refusal of commit, push, and pull to task 1 (test: sh tools/git_sprint_test.sh commitreq)
 - [ ] 2.38 [review] run every git argv with -C ROOT and a root-relative PATH, and list cat-file and config among the argv without optional locks (test: sh tools/git_sprint_test.sh relative)
 - [ ] 2.39 [review] read the anchors from the Where and Accepted-when lines only, and say in the header that the tools cases and the map line go with the test (test: sh tools/git_sprint_test.sh sections)
