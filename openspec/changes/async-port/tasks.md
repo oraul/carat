@@ -29,7 +29,7 @@
 ## 5. The programs (sprint task 5, task-programs)
 
 - [x] 5.1 Run a program as a task whose output is read on the fiber runner, the loop turning while a child sleeps a second [sprint 5] (test: make test-one T=test/drivers_program_task.rb)
-- [ ] 5.2 Answer a program task as run_program does: at most 64 KiB, killed at 2 seconds with its name and "ran past 2 seconds", "cannot run", non-UTF-8 refused, only under a trusted root [sprint 5] (test: make test-one T=test/plugins_program_task.rb)
+- [x] 5.2 Answer a program task as run_program does: at most 64 KiB, killed at 2 seconds with its name and "ran past 2 seconds", "cannot run", non-UTF-8 refused, only under a trusted root [sprint 5] (test: make test-one T=test/plugins_program_task.rb)
 - [ ] 5.3 Kill and reap the child of a cancelled program task [sprint 5] (test: make test-one T=test/drivers_program_task_cancel.rb)
 
 ## 6. Git's signs (sprint task 6, git-signs-tasks)
