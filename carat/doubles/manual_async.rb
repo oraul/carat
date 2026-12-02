@@ -12,9 +12,15 @@ module Carat
       # @rbs @ticks: Array[Float]
       # @rbs @next: Integer
       # @rbs @applied: bool
+      # @rbs @submitted: Integer
+      # @rbs @passes: Integer
 
       # The timeout of each tick, in order.
       attr_reader :ticks #: Array[Float]
+      # How many tasks were submitted, run or not.
+      attr_reader :submitted #: Integer
+      # How many times a task parked at pass.
+      attr_reader :passes #: Integer
 
       #: () -> void
       def initialize
@@ -23,12 +29,15 @@ module Carat
         @ticks = []
         @next = 1
         @applied = false
+        @submitted = 0
+        @passes = 0
       end
 
       # @rbs task: Domain::AsyncTask
       def submit(task)
         id = @next
         @next += 1
+        @submitted += 1
         @queued << task
         @ids << id
         id
@@ -50,6 +59,7 @@ module Carat
 
       #: () -> void
       def pass
+        @passes += 1
       end
 
       # @rbs io: IO

@@ -1,0 +1,6 @@
+ok   an idle read submits the idle work, which passes between its slices
+ok   each idle read submits it again once the last one ended
+ok   a key read submits no idle work
+ok   an idle task that served nothing draws nothing
+ok   an idle task that served a notice's expiry draws
+adapters_idle_tasks: 5 passed, 0 failed
