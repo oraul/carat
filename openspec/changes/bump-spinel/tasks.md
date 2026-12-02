@@ -21,7 +21,7 @@
 ## 4. The workarounds (sprint task 4, spinel-workarounds)
 
 - [ ] 4.1 Run, keep, or replay the keys queued by a dispatch from step and from complete as dispatch's contract says, or drop the contract with its note [sprint 1] (test: make test-one T=test/editor_key_queue.rb)
-- [ ] 4.2 Guard ExRange against a continuation byte after a comma with a row that fails when the guard is removed [sprint 1] (test: make test-one T=test/domain_ex_range.rb)
+- [x] 4.2 Guard ExRange against a continuation byte after a comma with a row that fails when the guard is removed [sprint 1] (test: make test-one T=test/domain_ex_range.rb)
 - [ ] 4.3 Guard MarkdownText against a continuation byte after a newline and inside a link target with rows that fail when a guard is removed [sprint 1] (test: make test-one T=test/domain_markdown_text.rb)
 - [ ] 4.4 Format Key::INSERT and an unknown code with rows, and fold KeyNotation's case when the pitfall still holds [sprint 1] (test: make test-one T=test/domain_keys.rb)
 - [ ] 4.5 Refuse a byteindex or byterindex offset outside Utf8.boundary in lint, the plugin_api.rb copy allowed [sprint 1] (test: make test-one T=test/lint_boundary.rb)
