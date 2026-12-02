@@ -72,6 +72,7 @@ require_relative "../drivers_ansi_terminal_reply"
 require_relative "../drivers_ansi_terminal_reply_grows"
 require_relative "../drivers_disk_files"
 require_relative "../drivers_fiber_runner"
+require_relative "../drivers_fiber_runner_apply_raise"
 require_relative "../drivers_fiber_runner_cancel_raise"
 require_relative "../drivers_fiber_runner_crash"
 require_relative "../drivers_fiber_runner_crash_order"
@@ -238,6 +239,7 @@ when "drivers_ansi_terminal_reply" then DriversAnsiTerminalReplyTest.main
 when "drivers_ansi_terminal_reply_grows" then DriversAnsiTerminalReplyGrowsTest.main
 when "drivers_disk_files" then DriversDiskFilesTest.main
 when "drivers_fiber_runner" then DriversFiberRunnerTest.main
+when "drivers_fiber_runner_apply_raise" then DriversFiberRunnerApplyRaiseTest.main
 when "drivers_fiber_runner_cancel_raise" then DriversFiberRunnerCancelRaiseTest.main
 when "drivers_fiber_runner_crash" then DriversFiberRunnerCrashTest.main
 when "drivers_fiber_runner_crash_order" then DriversFiberRunnerCrashOrderTest.main
