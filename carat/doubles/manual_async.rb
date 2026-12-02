@@ -53,9 +53,12 @@ module Carat
       def cancel(id)
         at = @ids.index(id)
         return if at.nil?
+        task = @queued[at]
         @queued.delete_at(at)
         @ids.delete_at(at)
         @since.delete_at(at)
+        task.abandon
+        nil
       end
 
       # The queued tasks, with the time each was submitted.
