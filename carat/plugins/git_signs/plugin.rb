@@ -18,7 +18,9 @@ module Carat
       # the focus, so keys are handled and frames drawn while git runs and
       # each answer is applied when it comes, but not to a buffer edited or
       # closed since it was asked; a newer ask for a buffer, or its closing,
-      # cancels the older one. Every command reads refs and objects only,
+      # cancels the older one. An ask the host refuses for lack of room, the
+      # plugin holding 16 tasks, waits and goes on when a task of the plugin
+      # ends or is cancelled. Every command reads refs and objects only,
       # never the work tree, so no filter or hook a repository configures
       # runs. A focus asks no git while the HEAD key, what .git/HEAD, its
       # branch's ref file, packed-refs, and logs/HEAD read, is the one of
@@ -49,6 +51,7 @@ module Carat
         COUNTS = ["git", "-c", "protocol.ext.allow=never", "-c", "core.fsmonitor=false", "rev-list", "--left-right", "--count", "HEAD...@{upstream}"]
         TEXT = ["git", "-c", "protocol.ext.allow=never", "-c", "core.fsmonitor=false", "cat-file", "blob"]
         SIGNS = ["", "git_added", "git_changed", "git_deleted"]
+        FULL = "Too many tasks"
 
         # @rbs @host: Carat::PluginApi::Host?
         # @rbs @shown: String
@@ -100,9 +103,11 @@ module Carat
             host = @host
             cancel(host, event.buffer) unless host.nil?
             drop(event.buffer)
-            return
+          else
+            refresh(event.name, event.buffer, event.path)
           end
-          refresh(event.name, event.buffer, event.path)
+          host = @host
+          resume(host) unless host.nil?
         end
 
         # A program task ended: its answer takes its ask to the next stage.
@@ -118,9 +123,10 @@ module Carat
             @stalled = true
             @stalled_key = ask.key
             finish(ask)
-            return
+          else
+            advance(host, ask, result.ok ? result.text : "")
           end
-          advance(host, ask, result.ok ? result.text : "")
+          resume(host)
         end
 
         private
@@ -166,7 +172,7 @@ module Carat
           view = host.read_buffer(buffer)
           ask = Ask.new(task: 0, buffer: buffer, path: path, key: key, stage: Ask::BRANCH, branch: "", file: "", text: view.ok ? view.lines.join("\n") : "")
           @asks << ask
-          submit(host, ask, BRANCH)
+          submit(host, ask)
         end
 
         # Takes an ask to its next stage with the output git answered ("" when
@@ -185,7 +191,7 @@ module Carat
             end
             ask.branch = branch
             ask.stage = Ask::COUNTS
-            submit(host, ask, COUNTS)
+            submit(host, ask)
           elsif ask.stage == Ask::COUNTS
             show_segment(host, segment(host, ask.branch, output))
             @key = ask.key
@@ -198,7 +204,7 @@ module Carat
               finish(ask)
             else
               ask.stage = Ask::TEXT
-              submit(host, ask, TEXT + ["HEAD:./#{file}"])
+              submit(host, ask)
             end
           else
             keep(ask.buffer, ask.key, ask.file, output)
@@ -216,16 +222,50 @@ module Carat
           view.ok && view.lines.join("\n") == ask.text
         end
 
-        # Asks git the command as a program task; an ask the host refuses
-        # (outside a trusted root, or too many tasks) ends, nothing shown.
-        #: (Carat::PluginApi::Host, Ask, Array[String]) -> void
-        def submit(host, ask, argv)
-          response = host.submit_task("program", argv, "git signs")
+        # Asks git the command of the ask's stage as a program task. An ask the
+        # host refuses for lack of room waits with no task until resume gives
+        # it one; any other refusal (outside a trusted root) ends it, nothing
+        # shown. True when the host had no room.
+        #: (Carat::PluginApi::Host, Ask) -> bool
+        def submit(host, ask)
+          response = host.submit_task("program", command(ask), "git signs")
           if response.ok
             ask.task = response.number
-          else
-            finish(ask)
+            return false
           end
+          return true if response.message == FULL
+          finish(ask)
+          false
+        end
+
+        # The command the ask's stage runs.
+        #: (Ask) -> Array[String]
+        def command(ask)
+          return BRANCH if ask.stage == Ask::BRANCH
+          return COUNTS if ask.stage == Ask::COUNTS
+          TEXT + ["HEAD:./#{ask.file}"]
+        end
+
+        # Gives a task to each ask that waits for one, in the order they
+        # came, until the host has no room again.
+        #: (Carat::PluginApi::Host) -> void
+        def resume(host)
+          while true
+            waiting = waiting_ask
+            return if waiting.nil?
+            return if submit(host, waiting)
+          end
+        end
+
+        # The first ask with no task, nil when none waits.
+        #: () -> Ask?
+        def waiting_ask
+          i = 0
+          while i < @asks.length
+            return @asks[i] if @asks[i].task == 0
+            i += 1
+          end
+          nil
         end
 
         # The ask whose task has the id, or nil.
