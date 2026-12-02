@@ -1,6 +1,6 @@
 #!/bin/sh
 # Tests that the git sprint says what its code review found missing.
-# Usage: sh tools/git_sprint_test.sh [GROUP...]   with no group, every group runs; groups: diff, blame, hooks, sync, paths, specs, status, safety, transports, unstage, untracked, tracked, request
+# Usage: sh tools/git_sprint_test.sh [GROUP...]   with no group, every group runs; groups: diff, blame, hooks, sync, paths, specs, status, safety, transports, unstage, untracked, tracked, request, scope
 set -u
 SPRINT=docs/sprints/sprint.20261202T134859Z.md
 fail=0
@@ -100,10 +100,21 @@ group_request() {
   cites 'the host owns each job'"'"'s fixed environment (GIT_EDITOR=true for the commit, GIT_TERMINAL_PROMPT=0 for the push and the pull), never taken from the plugin'
 }
 
-groups=${*:-diff blame hooks sync paths specs status safety transports unstage untracked tracked request}
+group_scope() {
+  head=$(sed -n '1,12p' tools/git_sprint_test.sh)
+  for text in 'tools/tools_test.sh runs only its refusals, in an empty directory' 'a sprint edit needs no tools-test run' 'drop this test once the sprint is delivered'; do
+    case $head in
+      *"$text"*) ;;
+      *) echo "fail: the header does not say: $text"; fail=1 ;;
+    esac
+  done
+}
+
+groups=${*:-diff blame hooks sync paths specs status safety transports unstage untracked tracked request scope}
 for g in $groups; do
   case $g in
     diff) group_diff ;;
+    scope) group_scope ;;
     request) group_request ;;
     tracked) group_tracked ;;
     untracked) group_untracked ;;
