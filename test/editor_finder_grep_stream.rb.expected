@@ -1,0 +1,8 @@
+ok   the first frame is drawn with no file read, the count of lines marked
+ok   the lines arrive in more than two steps
+ok   the stored lines and the files with a match only grow
+ok   the first rows hold what had arrived, not every file
+ok   the mark is gone when the last file is read, the counts whole
+ok   the manual port holds the load until a tick
+ok   one tick reads every file and leaves no task
+editor_finder_grep_stream: 7 passed, 0 failed

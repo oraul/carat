@@ -89,6 +89,7 @@ require_relative "../editor_explorer"
 require_relative "../editor_finder"
 require_relative "../editor_finder_grep"
 require_relative "../editor_finder_grep_preview"
+require_relative "../editor_finder_grep_stream"
 require_relative "../editor_floats"
 require_relative "../editor_folds"
 require_relative "../editor_git_signs"
@@ -237,6 +238,7 @@ when "editor_explorer" then EditorExplorerTest.main
 when "editor_finder" then EditorFinderTest.main
 when "editor_finder_grep" then EditorFinderGrepTest.main
 when "editor_finder_grep_preview" then EditorFinderGrepPreviewTest.main
+when "editor_finder_grep_stream" then EditorFinderGrepStreamTest.main
 when "editor_floats" then EditorFloatsTest.main
 when "editor_folds" then EditorFoldsTest.main
 when "editor_git_signs" then EditorGitSignsTest.main
