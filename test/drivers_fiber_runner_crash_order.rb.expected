@@ -1,0 +1,3 @@
+ok   a raising abandon neither keeps crashed from being called nor the result from being applied
+ok   a task that cancelled itself before it raised is abandoned once and not applied
+drivers_fiber_runner_crash_order: 2 passed, 0 failed

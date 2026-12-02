@@ -228,14 +228,25 @@ module Carat
 
       private
 
-      # The task that is running raised: its job abandons what it holds and
-      # learns it crashed, and the tick applies an empty result; counted.
+      # The task that is running raised: counted, and the tick applies an
+      # empty result; unless it cancelled itself first, its job abandons what
+      # it holds and learns it crashed, neither of them able to keep the
+      # other, or the result, from happening.
       #: (Domain::AsyncTask) -> void
       def ended_by_raise(job)
         @failures += 1
-        job.abandon
-        job.crashed
         finish("")
+        return if @tasks[@at].cancelled?
+        begin
+          job.abandon
+        rescue StandardError
+          @failures += 1
+        end
+        begin
+          job.crashed
+        rescue StandardError
+          @failures += 1
+        end
       end
 
       # Keeps the result of the task that is running, for the tick to apply.
