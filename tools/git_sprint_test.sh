@@ -39,7 +39,7 @@ group_blame() {
 
 group_hooks() {
   cites 'run with `-c core.hooksPath=/dev/null`, `-c commit.gpgsign=false`, and `GIT_EDITOR=true`, a stub pre-commit hook in the repository that must not run'
-  cites 'run with `-c core.hooksPath=/dev/null`, `-c core.sshCommand=ssh`, and `-c credential.helper=`, a stub pre-push hook and a stub core.sshCommand in the repository that must not run'
+  cites 'run with `-c core.hooksPath=/dev/null`, `-c '"'"'core.sshCommand=ssh -o BatchMode=yes'"'"'`, and `-c credential.helper=`, a stub pre-push hook and a stub core.sshCommand in the repository that must not run'
 }
 
 group_sync() {
