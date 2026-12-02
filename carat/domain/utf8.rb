@@ -131,12 +131,31 @@ module Carat
         count
       end
 
-      # Names boundary and scalar? in every program that requires this
+      # The text without the blanks (NUL, tab to carriage return, space)
+      # at either end, read by bytes: String#strip raises ArgumentError on
+      # text that is not valid UTF-8, which a command line may hold.
+      #: (String) -> String
+      def self.trim(text)
+        first = 0
+        last = text.bytesize
+        first += 1 while first < last && blank_byte?(text.getbyte(first).to_i)
+        last -= 1 while last > first && blank_byte?(text.getbyte(last - 1).to_i)
+        return text if first == 0 && last == text.bytesize
+        text.byteslice(first, last - first).to_s
+      end
+
+      # Whether a byte is one String#strip takes off.
+      #: (Integer) -> bool
+      def self.blank_byte?(byte)
+        byte == 0 || byte == 32 || (byte >= 9 && byte <= 13)
+      end
+
+      # Names boundary, scalar? and trim in every program that requires this
       # file, which already have them public. Spinel drops a method that
       # nothing in the program names, unless it is the last statement of
       # its module, and then warns that its signature is not applied:
       # carat-gen-config calls only size_at (docs/spinel-notes.md).
-      public_class_method :boundary, :scalar?
+      public_class_method :boundary, :scalar?, :trim
     end
   end
 end
