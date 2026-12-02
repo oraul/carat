@@ -14,6 +14,7 @@ require_relative "../use_cases/discovery/show_key_hints"
 require_relative "../domain/signature_request"
 require_relative "../use_cases/plugins/plugin_host"
 require_relative "key_decoder"
+require_relative "idle_task"
 
 module Carat
   module Adapters
@@ -61,6 +62,8 @@ module Carat
       # @rbs @deadline: bool
       # @rbs @hint_at: Float
       # @rbs @hinting: bool
+      # @rbs @idle: IdleTask?
+      # @rbs @idle_id: Integer
 
       #: (terminal: Ports::TerminalPort, clock: Ports::ClockPort, decoder: KeyDecoder, handle_key: UseCases::HandleKey, input: Domain::InputState, start_screen: Domain::StartScreen, services: Ports::LanguageServicePort, show_completion: UseCases::ShowCompletion, show_hover: UseCases::ShowHover, show_definition: UseCases::ShowDefinition, show_signature: UseCases::ShowSignature, signature: Domain::SignatureRequest, show_key_hints: UseCases::ShowKeyHints, notices: Domain::Notices, plugins: UseCases::PluginHost, tasks: Ports::AsyncPort) -> void
       def initialize(terminal:, clock:, decoder:, handle_key:, input:, start_screen:, services:, show_completion:, show_hover:, show_definition:, show_signature:, signature:, show_key_hints:, notices:, plugins:, tasks:)
@@ -84,6 +87,8 @@ module Carat
         @deadline = false
         @hint_at = 0.0
         @hinting = false
+        @idle = nil
+        @idle_id = 0
       end
 
       # One turn of the loop: the async port's tick in place of the wait, then
@@ -93,7 +98,9 @@ module Carat
       def pump(state)
         wait = @tasks.tick(next_timeout(state))
         applied = @tasks.take_applied
+        applied = take_idle || applied
         bytes = @terminal.read_key(wait)
+        drop_idle unless bytes.nil?
         if bytes.nil?
           if @decoder.pending?
             return handle(state, @decoder.flush) || applied
@@ -107,33 +114,11 @@ module Carat
             @show_key_hints.call(state)
             return true
           end
-          # Idle: the language services read and send here, never while a
-          # key waits; a completion answer they kept fills the popup, and
-          # resolved documentation the float beside it, a hover answer the
-          # documentation float, and a definition answer its target.
-          served = @services.poll(state)
-          request = @show_completion.source.request
-          if request.arrived || request.docs.arrived
-            @show_completion.call(state, false)
-            served = true
-          end
-          if @show_hover.hover.arrived
-            @show_hover.call(state)
-            served = true
-          end
-          if @show_definition.definition.arrived
-            @show_definition.call(state)
-            served = true
-          end
-          if @signature.arrived
-            @show_signature.call(state)
-            served = true
-          end
-          served = @notices.expire(@clock.now) || served if @notices.count > 0
-          # The first idle after the first frame activates the plugins that
-          # declare no trigger of their own (git_signs), so none of their
-          # work, git included, runs before the editor is on screen.
-          served = @plugins.idle || served
+          # Idle: the editor's idle work (the language services' poll, the
+          # answers they kept, the notices, the plugins' first idle) runs as
+          # a task of the async port, in slices between keys, never while a
+          # key waits.
+          served = idle_work(state)
           return tick || served || applied
         end
         start = @start_screen
@@ -148,6 +133,12 @@ module Carat
       #: () -> KeyDecoder
       def decoder
         @decoder
+      end
+
+      # The idle task last submitted and not dropped, or nil.
+      #: () -> IdleTask?
+      def idle
+        @idle
       end
 
       private
@@ -170,6 +161,51 @@ module Carat
         end
         return SERVICE_TIMEOUT if @services.waiting? && SERVICE_TIMEOUT < wait
         wait
+      end
+
+      # At an idle read: submits the idle task when none runs and ticks the
+      # port with no wait, so it takes its first slice at once, and a port
+      # that runs a task to its end (the manual double) serves in the same
+      # read; the later slices of the fiber runner run at the next ticks.
+      # True when a slice changed the state.
+      #: (Domain::EditorState) -> bool
+      def idle_work(state)
+        current = @idle
+        changed = false
+        if current.nil? || current.done
+          current = IdleTask.new(state: state, tasks: @tasks, clock: @clock, services: @services, notices: @notices, show_completion: @show_completion, show_hover: @show_hover, show_definition: @show_definition, show_signature: @show_signature, signature: @signature, plugins: @plugins)
+          @idle = current
+          @idle_id = submit(current)
+          @tasks.tick(0.0)
+          changed = @tasks.take_applied
+        end
+        take_idle || changed
+      end
+
+      # Hands the job to the port as the base type: the port's entry takes the
+      # class of its call's argument (docs/spinel-notes.md), and a double or
+      # another caller passes another subclass.
+      #: (Domain::AsyncTask) -> Integer
+      def submit(job)
+        @tasks.submit(job)
+      end
+
+      # Whether the idle task's slices changed the state since the last call.
+      #: () -> bool
+      def take_idle
+        current = @idle
+        return false if current.nil?
+        current.take_served
+      end
+
+      # A key was read: the idle task, if it still runs, is cancelled and
+      # forgotten, and the next idle read starts it again.
+      #: () -> void
+      def drop_idle
+        current = @idle
+        return if current.nil?
+        @tasks.cancel(@idle_id) unless current.done
+        @idle = nil
       end
 
       # Moves the start screen to the frame of the clock when its next one

@@ -109,12 +109,12 @@ module DriversMainLoopTest
     log = []
     h.tasks.submit(Marker.new(log))
     changed = h.assembly.controller.pump(state)
-    t.assert_equal([[Carat::Adapters::InputController::IDLE_TIMEOUT], ["ran", "applied done"], true], [h.tasks.ticks, log, changed], "an idle pump ticks the port with the key wait, and a result it applied redraws")
+    t.assert_equal([[Carat::Adapters::InputController::IDLE_TIMEOUT, 0.0], ["ran", "applied done"], true], [h.tasks.ticks, log, changed], "an idle pump ticks the port with the key wait, then at once for its idle task, and a result it applied redraws")
     changed = h.assembly.controller.pump(state)
-    t.assert_equal([2, false], [h.tasks.ticks.length, changed], "the next idle pump ticks again and draws nothing")
+    t.assert_equal([4, false], [h.tasks.ticks.length, changed], "the next idle pump ticks again and draws nothing")
     h.terminal.push("j")
     changed = h.assembly.controller.pump(state)
-    t.assert_equal([3, true], [h.tasks.ticks.length, changed], "a pump with a key waiting ticks first, then reads it")
+    t.assert_equal([5, true], [h.tasks.ticks.length, changed], "a pump with a key waiting ticks first, then reads it")
 
     # Over the real runner and a terminal on two pipes: a key ends the wait,
     # as the terminal's own wait did, and the terminal then reads it at once.

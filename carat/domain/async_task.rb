@@ -19,6 +19,13 @@ module Carat
       def apply(result)
         raise NotImplementedError, "AsyncTask#apply"
       end
+
+      # Whether applying the result changed what the screen shows, so the
+      # loop draws it: true unless a task knows nothing changed.
+      # @rbs skip
+      def redraw?
+        true
+      end
     end
   end
 end

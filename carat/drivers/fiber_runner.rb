@@ -200,7 +200,7 @@ module Carat
           rescue StandardError
             @failures += 1
           end
-          @applied = true
+          @applied = true if job.redraw?
         end
       end
 

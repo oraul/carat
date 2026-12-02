@@ -82,7 +82,7 @@ module Carat
           task = @queued.shift
           @ids.shift
           task.apply(task.run)
-          @applied = true
+          @applied = true if task.redraw?
         end
         timeout
       end
