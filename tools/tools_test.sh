@@ -1880,5 +1880,14 @@ expect "sprint refs: an unknown group is refused" 2 "^unknown group: nope$" sh "
 mkdir -p "$work/sprint_refs"
 expect "sprint refs: a directory without the notes fails the cited lines" 1 "^fail: docs/spinel-notes[.]md:12 does not hold Symbol#to_s$" sh -c 'cd "$1" && sh "$2" notes' _ "$work/sprint_refs" "$here/sprint_refs_test.sh"
 
+# The Spinel bump's pin test (tools/spinel_pin_test.sh): an unknown group is
+# refused, a Makefile that pins the old Spinel fails the pin group, and a
+# Spinel checkout that is no repository fails the header group.
+expect "spinel pin: an unknown group is refused" 2 "^unknown group: nope$" sh "$here/spinel_pin_test.sh" nope
+mkdir -p "$work/spinel_pin"
+printf 'spinel-rev:\n\t@echo 2f6c24864127a5609533a786a6af120b7438de08\n' > "$work/spinel_pin/Makefile"
+expect "spinel pin: a Makefile pinning the old Spinel fails" 1 "^fail: make spinel-rev prints 2f6c24864127a5609533a786a6af120b7438de08, not 13ec4862" sh -c 'cd "$1" && sh "$2" pin' _ "$work/spinel_pin" "$here/spinel_pin_test.sh"
+expect "spinel pin: a Spinel checkout that is no repository fails the header group" 1 "^fail: the Spinel checkout .* is at .*, not 13ec4862" sh -c 'cd "$1" && SPINEL_SRC="$1" sh "$2" header' _ "$work/spinel_pin" "$here/spinel_pin_test.sh"
+
 echo "$passed/$total passed"
 test "$passed" -eq "$total"
