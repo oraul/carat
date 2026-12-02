@@ -2,7 +2,7 @@
 # Tests the async port sprint's documents: what docs/architecture.md and the
 # notes record of the async port and its fiber runner.
 # Usage: sh tools/async_port_test.sh [GROUP...]   with no group, every group runs;
-# groups: architecture, plugin-version, socket-notes
+# groups: architecture, plugin-version, socket-notes, idle-wording
 # Run from the repository root.
 set -u
 fail=0
@@ -85,12 +85,32 @@ group_socket_notes() {
   done
 }
 
-groups=${*:-architecture plugin-version socket-notes}
+# group_idle_wording: the idle task's header says what the design has: a key
+# that arrives while a slice is parked is handled at the task's next pass, a
+# started task running the one slice it has left, and a task submitted while
+# a key waits starting only after the key was read; it no longer claims that
+# a slice never runs while a key waits.
+group_idle_wording() {
+  file=carat/adapters/idle_task.rb
+  header=$(awk '/^ *class IdleTask/ { exit } { print }' "$file" 2> /dev/null | tr '\n' ' ' | sed 's/# */ /g; s/  */ /g')
+  case $header in
+    *'a slice never runs while a key'*) echo "fail: $file still says a slice never runs while a key waits"; fail=1 ;;
+  esac
+  for need in "next pass" "starts only after"; do
+    case $header in
+      *"$need"*) ;;
+      *) echo "fail: the header of $file does not say: $need"; fail=1 ;;
+    esac
+  done
+}
+
+groups=${*:-architecture plugin-version socket-notes idle-wording}
 for g in $groups; do
   case $g in
     architecture) group_architecture ;;
     plugin-version) group_plugin_version ;;
     socket-notes) group_socket_notes ;;
+    idle-wording) group_idle_wording ;;
     *) echo "unknown group: $g"; exit 2 ;;
   esac
 done
