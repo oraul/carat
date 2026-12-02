@@ -3,7 +3,7 @@
 # tools/tools_test.sh runs only its refusals, in an empty directory, so a sprint edit needs no tools-test run;
 # drop this test once the sprint is delivered.
 # It pins the sprint's wording by design, red before each fix; a reworded sprint updates its anchors.
-# Usage: sh tools/git_sprint_test.sh [GROUP...]   with no group, every group runs; groups: diff, blame, hooks, sync, paths, specs, status, safety, transports, unstage, untracked, tracked, request, scope, root, commit, literal, environment, locks, reload, notice, design, queue, pins, batch, filters, helpers, added, truncated, generic, float, anchors, force
+# Usage: sh tools/git_sprint_test.sh [GROUP...]   with no group, every group runs; groups: diff, blame, hooks, sync, paths, specs, status, safety, transports, unstage, untracked, tracked, request, scope, root, commit, literal, environment, locks, reload, notice, design, queue, pins, batch, filters, helpers, added, truncated, generic, float, anchors, force, origin
 set -u
 SPRINT=docs/sprints/sprint.20261202T134859Z.md
 fail=0
@@ -213,10 +213,16 @@ group_force() {
   cites 'a row that stages a file in a repository with no commit, edits it, and unstages it'
 }
 
-groups=${*:-diff blame hooks sync paths specs status safety transports unstage untracked tracked request scope root commit literal environment locks reload notice design queue pins batch filters helpers added truncated generic float anchors force}
+group_origin() {
+  cites 'while the repository'"'"'s configuration sets a filter driver (`git config --includes --show-origin --get-regexp ^filter[.].*[.](clean|smudge|process)$`'
+  cites 'a stub filter set through an included file and through config.worktree that must not run, a partial clone'"'"'s remote.origin.partialclonefilter not refused'
+}
+
+groups=${*:-diff blame hooks sync paths specs status safety transports unstage untracked tracked request scope root commit literal environment locks reload notice design queue pins batch filters helpers added truncated generic float anchors force origin}
 for g in $groups; do
   case $g in
     diff) group_diff ;;
+    origin) group_origin ;;
     force) group_force ;;
     anchors) group_anchors ;;
     float) group_float ;;
