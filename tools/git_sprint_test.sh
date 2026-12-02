@@ -2,7 +2,7 @@
 # Tests that the git sprint says what its code review found missing.
 # tools/tools_test.sh runs only its refusals, in an empty directory, so a sprint edit needs no tools-test run;
 # drop this test once the sprint is delivered.
-# Usage: sh tools/git_sprint_test.sh [GROUP...]   with no group, every group runs; groups: diff, blame, hooks, sync, paths, specs, status, safety, transports, unstage, untracked, tracked, request, scope, root, commit, literal, environment, locks, reload, notice
+# Usage: sh tools/git_sprint_test.sh [GROUP...]   with no group, every group runs; groups: diff, blame, hooks, sync, paths, specs, status, safety, transports, unstage, untracked, tracked, request, scope, root, commit, literal, environment, locks, reload, notice, design
 set -u
 SPRINT=docs/sprints/sprint.20261202T134859Z.md
 fail=0
@@ -144,10 +144,21 @@ group_notice() {
   cites 'the docs row of the commit and its job'"'"'s first output line saying that hooks and signing are off'
 }
 
-groups=${*:-diff blame hooks sync paths specs status safety transports unstage untracked tracked request scope root commit literal environment locks reload notice}
+group_design() {
+  text=$(cat openspec/changes/plan-git-sprint/design.md 2>/dev/null)
+  for want in '`git status --porcelain -z --untracked-files=all`' '`git diff HEAD`' 'a dedicated host request' '`https:ssh`' 'a host-built commit request' '`git rev-parse --show-toplevel`'; do
+    case $text in
+      *"$want"*) ;;
+      *) echo "fail: design.md does not say: $want"; fail=1 ;;
+    esac
+  done
+}
+
+groups=${*:-diff blame hooks sync paths specs status safety transports unstage untracked tracked request scope root commit literal environment locks reload notice design}
 for g in $groups; do
   case $g in
     diff) group_diff ;;
+    design) group_design ;;
     notice) group_notice ;;
     reload) group_reload ;;
     locks) group_locks ;;
