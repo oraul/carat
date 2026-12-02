@@ -3,7 +3,7 @@
 # notes record of the async port and its fiber runner.
 # Usage: sh tools/async_port_test.sh [GROUP...]   with no group, every group runs;
 # groups: architecture, plugin-version, socket-notes, idle-wording, idle-wrap,
-# crash-doc, blank-lines, test-versions
+# crash-doc, blank-lines, test-versions, requires
 # Run from the repository root.
 set -u
 fail=0
@@ -160,7 +160,23 @@ group_test_versions() {
   done
 }
 
-groups=${*:-architecture plugin-version socket-notes idle-wording idle-wrap crash-doc blank-lines test-versions}
+# group_requires: carat/use_cases/plugins/plugin_task.rb does not require
+# task_requests, which requires plugin_task back: the files hold no circular
+# require.
+group_requires() {
+  file=carat/use_cases/plugins/plugin_task.rb
+  if [ ! -f "$file" ]; then
+    echo "fail: $file does not exist"
+    fail=1
+    return
+  fi
+  if grep -q 'require_relative "task_requests"' "$file"; then
+    echo "fail: $file requires task_requests, which requires it back"
+    fail=1
+  fi
+}
+
+groups=${*:-architecture plugin-version socket-notes idle-wording idle-wrap crash-doc blank-lines test-versions requires}
 for g in $groups; do
   case $g in
     architecture) group_architecture ;;
@@ -171,6 +187,7 @@ for g in $groups; do
     crash-doc) group_crash_doc ;;
     blank-lines) group_blank_lines ;;
     test-versions) group_test_versions ;;
+    requires) group_requires ;;
     *) echo "unknown group: $g"; exit 2 ;;
   esac
 done
