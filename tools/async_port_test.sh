@@ -3,7 +3,7 @@
 # notes record of the async port and its fiber runner.
 # Usage: sh tools/async_port_test.sh [GROUP...]   with no group, every group runs;
 # groups: architecture, plugin-version, socket-notes, idle-wording, idle-wrap,
-# crash-doc
+# crash-doc, blank-lines
 # Run from the repository root.
 set -u
 fail=0
@@ -132,7 +132,20 @@ group_crash_doc() {
   done
 }
 
-groups=${*:-architecture plugin-version socket-notes idle-wording idle-wrap crash-doc}
+# group_blank_lines: the process runner holds no two blank lines in a row, the
+# one blank line between methods the rest of the code keeps.
+group_blank_lines() {
+  file=carat/drivers/process_runner.rb
+  if [ ! -f "$file" ]; then
+    echo "fail: $file does not exist"
+    fail=1
+    return
+  fi
+  twice=$(awk '/^$/ { if (blank) n++; blank = 1; next } { blank = 0 } END { print n + 0 }' "$file")
+  [ "$twice" -eq 0 ] || { echo "fail: $file has $twice blank line(s) that follow a blank line"; fail=1; }
+}
+
+groups=${*:-architecture plugin-version socket-notes idle-wording idle-wrap crash-doc blank-lines}
 for g in $groups; do
   case $g in
     architecture) group_architecture ;;
@@ -141,6 +154,7 @@ for g in $groups; do
     idle-wording) group_idle_wording ;;
     idle-wrap) group_idle_wrap ;;
     crash-doc) group_crash_doc ;;
+    blank-lines) group_blank_lines ;;
     *) echo "unknown group: $g"; exit 2 ;;
   esac
 done
