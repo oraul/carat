@@ -1,0 +1,13 @@
+ok   a task waiting on an empty pipe stays parked
+ok   a byte on the pipe wakes the task
+ok   the woken task ran to its end
+ok   a tick with a parked handle waits about its timeout
+ok   a readable handle ends the wait long before the timeout
+ok   the task parked on it runs
+ok   read_all holds the task while the pipe is open
+ok   read_all answers everything written, as UTF-8 text, at the end of file
+ok   the reading task ended at the end of file
+ok   read_all outside a task answers the bytes ready and stops
+ok   and nothing more when the pipe is open and empty
+ok   a closed handle ends the read with what it had
+drivers_fiber_runner_io: 12 passed, 0 failed
