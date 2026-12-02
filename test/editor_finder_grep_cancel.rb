@@ -88,9 +88,10 @@ module EditorFinderGrepCancelTest
     attr_reader :runner #: WatchedRunner
     attr_reader :files #: CountingFiles
 
-    #: (terminal: Carat::Doubles::FakeTerminal, assembly: Carat::Adapters::EditorAssembly, runner: WatchedRunner, files: CountingFiles) -> void
-    def initialize(terminal:, assembly:, runner:, files:)
+    #: (terminal: Carat::Doubles::FakeTerminal, clock: Carat::Doubles::ManualClock, assembly: Carat::Adapters::EditorAssembly, runner: WatchedRunner, files: CountingFiles) -> void
+    def initialize(terminal:, clock:, assembly:, runner:, files:)
       @terminal = terminal
+      @clock = clock
       @assembly = assembly
       @runner = runner
       @files = files
@@ -105,7 +106,14 @@ module EditorFinderGrepCancelTest
       while i < codes.length
         @terminal.push(Carat::Adapters::KeyDecoder.encode(codes[i]))
         pump
-        pump while @assembly.controller.decoder.pending?
+        # A byte that may start a sequence waits ESCAPE_TIMEOUT: while the
+        # load keeps a task ready the ticks wait for nothing, so time passes
+        # here, as it does on a real clock.
+        while @assembly.controller.decoder.pending?
+          before = @clock.now
+          pump
+          @clock.advance(0.01) if @clock.now == before
+        end
         i += 1
       end
     end
@@ -155,7 +163,7 @@ module EditorFinderGrepCancelTest
     runner = WatchedRunner.new(clock: clock)
     config = Carat::Doubles::FixedConfig.new(value: Carat::Doubles::FixedConfig.defaults)
     assembly = Carat::Adapters::EditorAssembly.new(terminal: terminal, clock: clock, files: files, config: config, processes: Carat::Doubles::FakeProcesses.new, messages: Carat::Doubles::MemoryQueue.new, completions: Carat::Doubles::FixedCompletions.new, tasks: runner, plugin_list: [Carat::Plugins::Finder::Plugin.new])
-    r = Rig.new(terminal: terminal, assembly: assembly, runner: runner, files: files)
+    r = Rig.new(terminal: terminal, clock: clock, assembly: assembly, runner: runner, files: files)
     assembly.screen_presenter.enter
     assembly.open("docs/guide.md")
     r

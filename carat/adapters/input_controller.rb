@@ -130,10 +130,10 @@ module Carat
         start = @start_screen
         if start.showing
           start.dismiss
-          feed(state, bytes)
+          take_bytes(state, bytes)
           return true
         end
-        feed(state, bytes) || applied
+        take_bytes(state, bytes) || applied
       end
 
       #: () -> KeyDecoder
@@ -229,7 +229,7 @@ module Carat
       # Decodes the bytes and handles the keys; what stays pending waits
       # ESCAPE_TIMEOUT from now for the rest of its sequence.
       #: (Domain::EditorState, String) -> bool
-      def feed(state, bytes)
+      def take_bytes(state, bytes)
         handled = handle(state, @decoder.feed(bytes))
         @escape_at = @clock.now + ESCAPE_TIMEOUT if @decoder.pending?
         handled

@@ -273,6 +273,7 @@ module LintTest
     "write_bytes" => "writes to a child's input, answering whether it took them",
     "post" => "queues bytes on a child's outbox, answering whether its writer still takes them",
     "idle_work" => "submits the idle task at an idle read and ticks the port once, answering whether its slices changed the state",
+    "take_bytes" => "decodes the bytes of a read and handles their keys, answering whether any key was handled",
     "take_idle" => "takes whether the idle task's slices changed the state since the last call, and clears it",
     "tick" => "moves the start screen to the frame of the clock",
     "open_at" => "opens the closed fold at a row (zo), answering whether a fold holds the row",
