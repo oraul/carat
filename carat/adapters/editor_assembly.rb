@@ -301,6 +301,7 @@ module Carat
       attr_reader :screen_presenter #: ScreenPresenter
       attr_reader :config_errors #: Array[String]
       attr_reader :processes #: Ports::ProcessPort
+      attr_reader :tasks #: Ports::AsyncPort
       attr_reader :messages #: Ports::MessageQueuePort
       attr_reader :services #: JsonRpcLanguageGateway
       attr_reader :completions #: Ports::CompletionPort
@@ -339,8 +340,8 @@ module Carat
       attr_reader :follow_palette #: UseCases::FollowPalette
       attr_reader :wiring #: WiringLedger
 
-      #: (terminal: Ports::TerminalPort, clock: Ports::ClockPort, files: Ports::FilePort, config: Ports::ConfigPort, processes: Ports::ProcessPort, messages: Ports::MessageQueuePort, completions: Ports::CompletionPort, plugin_list: Array[untyped]) -> void
-      def initialize(terminal:, clock:, files:, config:, processes:, messages:, completions:, plugin_list:)
+      #: (terminal: Ports::TerminalPort, clock: Ports::ClockPort, files: Ports::FilePort, config: Ports::ConfigPort, processes: Ports::ProcessPort, messages: Ports::MessageQueuePort, completions: Ports::CompletionPort, tasks: Ports::AsyncPort, plugin_list: Array[untyped]) -> void
+      def initialize(terminal:, clock:, files:, config:, processes:, messages:, completions:, tasks:, plugin_list:)
         @wiring = WiringLedger.new
         @terminal = terminal
         @clock = clock
@@ -349,6 +350,7 @@ module Carat
         @processes = processes
         @messages = messages
         @completions = completions
+        @tasks = tasks
         value = config.load
         leader = value.leader
         first = Domain::Buffer.from_text("", nil)
@@ -595,7 +597,7 @@ module Carat
         @wiring.record("show_key_hints", "open_float", @open_float)
         @wiring.record("show_key_hints", "hide_key_hints", @hide_key_hints)
         @start_screen = Domain::StartScreen.new
-        @controller = InputController.new(terminal: terminal, clock: clock, decoder: KeyDecoder.new, handle_key: @handle_key, input: @input, start_screen: @start_screen, services: @services, show_completion: @show_completion, show_hover: @show_hover, show_definition: @show_definition, show_signature: @show_signature, signature: @signature, show_key_hints: @show_key_hints, notices: @notices, plugins: @plugins)
+        @controller = InputController.new(terminal: terminal, clock: clock, decoder: KeyDecoder.new, handle_key: @handle_key, input: @input, start_screen: @start_screen, services: @services, show_completion: @show_completion, show_hover: @show_hover, show_definition: @show_definition, show_signature: @show_signature, signature: @signature, show_key_hints: @show_key_hints, notices: @notices, plugins: @plugins, tasks: tasks)
         @frame_presenter = FramePresenter.new(input: @input, plugin_ui: @plugin_ui, cache: @cache, last_search: @last_search, search_prompt: @search_prompt, palette: @palette, start_screen: @start_screen, status_bar: StatusBar.new(plugin_ui: @plugin_ui, slots: @status_slots), tab_bar: TabBar.new(buffers: @buffers), winbar: Winbar.new(symbols: @symbols), float_painter: FloatPainter.new(cache: @cache, notices: @notices))
         @screen_presenter = ScreenPresenter.new(terminal: terminal, theme: Domain::Themes.find(@state.options.theme, @state.options.background), colors: terminal.colors)
       end

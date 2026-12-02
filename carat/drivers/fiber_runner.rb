@@ -20,6 +20,7 @@ module Carat
 
       # @rbs @clock: Ports::ClockPort
       # @rbs @tasks: Array[FiberTask]
+      # @rbs @inputs: Array[IO]
       # @rbs @next: Integer
       # @rbs @current: Integer
       # @rbs @at: Integer
@@ -37,6 +38,7 @@ module Carat
       def initialize(clock:)
         @clock = clock
         @tasks = []
+        @inputs = []
         @next = 1
         @current = 0
         @at = 0
@@ -96,6 +98,13 @@ module Carat
         taken = @applied
         @applied = false
         taken
+      end
+
+      # Adds a handle the tick's wait also ends on, the terminal's input: a
+      # key ends the wait as the terminal's own wait did. It wakes no task.
+      #: (IO) -> void
+      def listen(io)
+        @inputs << io
       end
 
       # How many tasks are started or waiting to start.
@@ -242,6 +251,11 @@ module Carat
           else
             handles << handle
           end
+        end
+        i = 0
+        while i < @inputs.length
+          handles << @inputs[i]
+          i += 1
         end
         limit = ready? ? 0.0 : timeout
         due = next_timer

@@ -5,8 +5,9 @@ require_relative "../adapters/editor_assembly"
 module Carat
   module Drivers
     # The single editor thread. One iteration: present when something
-    # changed or the signal port reports a resize, then pump one read
-    # through the input controller. Ends when the state asks to quit or
+    # changed or the signal port reports a resize, then pump one turn
+    # through the input controller, which ticks the async port in place of
+    # waiting for a key. Ends when the state asks to quit or
     # the signal port reports a request to end.
     class MainLoop
       attr_reader :assembly #: Adapters::EditorAssembly

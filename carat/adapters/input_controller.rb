@@ -54,6 +54,7 @@ module Carat
       attr_reader :signature #: Domain::SignatureRequest
       attr_reader :show_key_hints #: UseCases::ShowKeyHints
       attr_reader :plugins #: UseCases::PluginHost
+      attr_reader :tasks #: Ports::AsyncPort
 
       # @rbs @decoder: KeyDecoder
       # @rbs @wait_until: Float
@@ -61,8 +62,9 @@ module Carat
       # @rbs @hint_at: Float
       # @rbs @hinting: bool
 
-      #: (terminal: Ports::TerminalPort, clock: Ports::ClockPort, decoder: KeyDecoder, handle_key: UseCases::HandleKey, input: Domain::InputState, start_screen: Domain::StartScreen, services: Ports::LanguageServicePort, show_completion: UseCases::ShowCompletion, show_hover: UseCases::ShowHover, show_definition: UseCases::ShowDefinition, show_signature: UseCases::ShowSignature, signature: Domain::SignatureRequest, show_key_hints: UseCases::ShowKeyHints, notices: Domain::Notices, plugins: UseCases::PluginHost) -> void
-      def initialize(terminal:, clock:, decoder:, handle_key:, input:, start_screen:, services:, show_completion:, show_hover:, show_definition:, show_signature:, signature:, show_key_hints:, notices:, plugins:)
+      #: (terminal: Ports::TerminalPort, clock: Ports::ClockPort, decoder: KeyDecoder, handle_key: UseCases::HandleKey, input: Domain::InputState, start_screen: Domain::StartScreen, services: Ports::LanguageServicePort, show_completion: UseCases::ShowCompletion, show_hover: UseCases::ShowHover, show_definition: UseCases::ShowDefinition, show_signature: UseCases::ShowSignature, signature: Domain::SignatureRequest, show_key_hints: UseCases::ShowKeyHints, notices: Domain::Notices, plugins: UseCases::PluginHost, tasks: Ports::AsyncPort) -> void
+      def initialize(terminal:, clock:, decoder:, handle_key:, input:, start_screen:, services:, show_completion:, show_hover:, show_definition:, show_signature:, signature:, show_key_hints:, notices:, plugins:, tasks:)
+        @tasks = tasks
         @plugins = plugins
         @notices = notices
         @show_key_hints = show_key_hints
@@ -84,14 +86,17 @@ module Carat
         @hinting = false
       end
 
-      # One read and everything it unlocks. Returns true when the state may
+      # One turn of the loop: the async port's tick in place of the wait, then
+      # one read and everything it unlocks. Returns true when the state may
       # have changed and the screen should be redrawn.
       #: (Domain::EditorState) -> bool
       def pump(state)
-        bytes = @terminal.read_key(next_timeout(state))
+        wait = @tasks.tick(next_timeout(state))
+        applied = @tasks.take_applied
+        bytes = @terminal.read_key(wait)
         if bytes.nil?
           if @decoder.pending?
-            return handle(state, @decoder.flush)
+            return handle(state, @decoder.flush) || applied
           end
           if @deadline && @input.pending? && @clock.now >= @wait_until
             @handle_key.call(state, Domain::Key::TIMEOUT)
@@ -129,7 +134,7 @@ module Carat
           # declare no trigger of their own (git_signs), so none of their
           # work, git included, runs before the editor is on screen.
           served = @plugins.idle || served
-          return tick || served
+          return tick || served || applied
         end
         start = @start_screen
         if start.showing
@@ -137,7 +142,7 @@ module Carat
           handle(state, @decoder.feed(bytes))
           return true
         end
-        handle(state, @decoder.feed(bytes))
+        handle(state, @decoder.feed(bytes)) || applied
       end
 
       #: () -> KeyDecoder
