@@ -1,0 +1,163 @@
+require_relative "../carat/test_support"
+require_relative "../carat/testing"
+
+# The test is this module's main. test/runner/run_all.rb runs it by name
+# with every other test in one program; the guard at the end runs it when
+# the file is compiled on its own (make test-one).
+module DriversFiberRunnerResultsTest
+  # A task that logs its steps through the port it parks at, then answers its
+  # name; apply logs the result. A step names how it parks: "pass", "sleep",
+  # or "read" (the pipe given).
+  class Steps < Carat::Domain::AsyncTask
+    # @rbs @tasks: Carat::Ports::AsyncPort
+    # @rbs @name: String
+    # @rbs @steps: Array[String]
+    # @rbs @log: Array[String]
+    # @rbs @pipe: IO
+
+    #: (Carat::Ports::AsyncPort, String, Array[String], Array[String], IO) -> void
+    def initialize(tasks, name, steps, log, pipe)
+      @tasks = tasks
+      @name = name
+      @steps = steps
+      @log = log
+      @pipe = pipe
+    end
+
+    # @rbs skip
+    def run
+      @log << "#{@name} start"
+      i = 0
+      while i < @steps.length
+        step = @steps[i]
+        @tasks.pass if step == "pass"
+        @tasks.sleep(0.05) if step == "sleep"
+        @tasks.wait_readable(@pipe) if step == "read"
+        @log << "#{@name} #{step}"
+        i += 1
+      end
+      "#{@name} result"
+    end
+
+    # @rbs result: String
+    def apply(result)
+      @log << "apply #{result}"
+    end
+  end
+
+  # A task that cancels another when it runs.
+  class Canceller < Carat::Domain::AsyncTask
+    # @rbs @tasks: Carat::Ports::AsyncPort
+    # @rbs @victim: Integer
+
+    #: (Carat::Ports::AsyncPort, Integer) -> void
+    def initialize(tasks, victim)
+      @tasks = tasks
+      @victim = victim
+    end
+
+    # @rbs skip
+    def run
+      @tasks.cancel(@victim)
+      "cancelled"
+    end
+
+    # @rbs result: String
+    def apply(result)
+    end
+  end
+
+  # A task that raises.
+  class Broken < Carat::Domain::AsyncTask
+    # @rbs skip
+    def run
+      raise "broken"
+    end
+
+    # @rbs result: String
+    def apply(result)
+    end
+  end
+
+  def self.ticks(runner, count)
+    i = 0
+    while i < count
+      runner.tick(0.0)
+      i += 1
+    end
+  end
+
+  def self.main
+    t = Carat::Testing.new("drivers_fiber_runner_results")
+    pipe, writer = IO.pipe
+
+    # A result is applied by the tick in which its task ends, after the task
+    # ran, and taken once.
+    runner = Carat::Drivers::FiberRunner.new(clock: Carat::Doubles::ManualClock.new)
+    log = []
+    id = runner.submit(Steps.new(runner, "a", ["pass"], log, pipe))
+    t.assert_equal([1, [], false], [id, log, runner.take_applied], "submit answers an id and runs nothing before a tick")
+    runner.tick(0.0)
+    t.assert_equal([["a start"], false], [log, runner.take_applied], "a task that parked has delivered nothing")
+    runner.tick(0.0)
+    t.assert_equal([["a start", "a pass", "apply a result"], true, false], [log, runner.take_applied, runner.take_applied], "its result is applied when it ends, and the flag is taken once")
+    t.assert_equal(0, runner.running, "the finished task is gone")
+
+    # Results are applied in the order the tasks ran, several in one tick.
+    log = []
+    runner.submit(Steps.new(runner, "x", [], log, pipe))
+    runner.submit(Steps.new(runner, "y", [], log, pipe))
+    runner.tick(0.0)
+    t.assert_equal(["x start", "y start", "apply x result", "apply y result"], log, "two tasks ending in one tick run, then apply in the order they ran")
+
+    # A cancelled task is never run and delivers nothing, wherever it waits.
+    runner.take_applied
+    log = []
+    ready = runner.submit(Steps.new(runner, "ready", ["pass"], log, pipe))
+    runner.cancel(ready)
+    ticks(runner, 2)
+    t.assert_equal([[], 0], [log, runner.running], "a task cancelled before its first tick never runs")
+    parked = runner.submit(Steps.new(runner, "parked", ["pass", "pass"], log, pipe))
+    runner.tick(0.0)
+    runner.cancel(parked)
+    ticks(runner, 3)
+    t.assert_equal([["parked start"], false], [log, runner.take_applied], "a cancelled ready task is not resumed and delivers nothing")
+    log = []
+    asleep = runner.submit(Steps.new(runner, "asleep", ["sleep"], log, pipe))
+    runner.tick(0.0)
+    runner.cancel(asleep)
+    ticks(runner, 3)
+    t.assert_equal([["asleep start"], 0], [log, runner.running], "a task cancelled on a timer is never resumed")
+    log = []
+    waiting = runner.submit(Steps.new(runner, "waiting", ["read"], log, pipe))
+    runner.tick(0.0)
+    runner.cancel(waiting)
+    writer.write("go")
+    ticks(runner, 3)
+    t.assert_equal([["waiting start"], false], [log, runner.take_applied], "a task cancelled on a handle that then becomes readable is not resumed")
+
+    # A task cancelling another before its turn, in the same tick.
+    log = []
+    first = runner.submit(Steps.new(runner, "first", ["pass"], log, pipe))
+    runner.submit(Canceller.new(runner, first + 2))
+    runner.submit(Steps.new(runner, "late", [], log, pipe))
+    ticks(runner, 3)
+    t.assert_equal(["first start", "first pass", "apply first result"], log, "a task cancelled by another before its turn never starts")
+
+    # Cancelling an id that is not running changes nothing.
+    runner.cancel(99)
+    t.assert_equal(0, runner.running, "an unknown id is ignored")
+
+    # A task that raises delivers nothing and the others go on.
+    log = []
+    failures = runner.failures
+    runner.submit(Broken.new)
+    runner.submit(Steps.new(runner, "ok", [], log, pipe))
+    runner.tick(0.0)
+    t.assert_equal([failures + 1, ["ok start", "apply ok result"]], [runner.failures, log], "a raising task is counted and applies nothing")
+
+    t.finish
+  end
+end
+
+DriversFiberRunnerResultsTest.main if __FILE__ == $0
