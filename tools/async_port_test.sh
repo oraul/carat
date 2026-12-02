@@ -124,7 +124,7 @@ group_idle_wrap() {
 group_crash_doc() {
   file=carat/domain/async_task.rb
   header=$(awk '/^ *class AsyncTask/ { exit } { print }' "$file" 2> /dev/null | tr '\n' ' ' | sed 's/# */ /g; s/  */ /g')
-  for need in "cancels itself" "crashed" "abandon"; do
+  for need in "cancels itself is abandoned once" "neither told it crashed nor applied"; do
     case $header in
       *"$need"*) ;;
       *) echo "fail: the header of $file does not say: $need"; fail=1 ;;
