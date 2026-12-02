@@ -53,12 +53,12 @@ module PluginsProgramTaskTest
       host = @host
       return if host.nil?
       case name
-      when "plugin.runner.log" then report(host.submit_task("program", ["git", "log"]))
-      when "plugin.runner.fetch" then report(host.submit_task("program", ["git", "fetch"]))
-      when "plugin.runner.svn" then report(host.submit_task("program", ["svn", "info"]))
-      when "plugin.runner.blob" then report(host.submit_task("program", ["git", "blob"]))
-      when "plugin.runner.path" then report(host.submit_task("program", ["./git", "log"]))
-      when "plugin.runner.none" then report(host.submit_task("program", []))
+      when "plugin.runner.log" then report(host.submit_task("program", ["git", "log"], "test task"))
+      when "plugin.runner.fetch" then report(host.submit_task("program", ["git", "fetch"], "test task"))
+      when "plugin.runner.svn" then report(host.submit_task("program", ["svn", "info"], "test task"))
+      when "plugin.runner.blob" then report(host.submit_task("program", ["git", "blob"], "test task"))
+      when "plugin.runner.path" then report(host.submit_task("program", ["./git", "log"], "test task"))
+      when "plugin.runner.none" then report(host.submit_task("program", [], "test task"))
       end
     end
 

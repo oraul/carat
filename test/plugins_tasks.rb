@@ -45,9 +45,9 @@ module PluginsTasksTest
       host = @host
       return if host.nil?
       case name
-      when "plugin.tasker.go" then report(host.submit_task("sleep", ["250"]))
-      when "plugin.tasker.kind" then report(host.submit_task("walk", []))
-      when "plugin.tasker.arg" then report(host.submit_task("sleep", ["soon"]))
+      when "plugin.tasker.go" then report(host.submit_task("sleep", ["250"], "test task"))
+      when "plugin.tasker.kind" then report(host.submit_task("walk", [], "test task"))
+      when "plugin.tasker.arg" then report(host.submit_task("sleep", ["soon"], "test task"))
       when "plugin.tasker.many" then many(host)
       when "plugin.tasker.raise" then @raises = true
       end
@@ -69,7 +69,7 @@ module PluginsTasksTest
       last = ""
       i = 0
       while i < 20
-        response = host.submit_task("sleep", ["10"])
+        response = host.submit_task("sleep", ["10"], "test task")
         if response.ok
           accepted += 1
         else

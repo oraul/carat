@@ -1,0 +1,12 @@
+ok   a plugin's task is listed under its name and its label
+ok   a label that names another owner leaves the owner the plugin's own
+ok   an empty label is refused
+ok   a label of blanks alone is refused
+ok   control and format characters are shown as spaces
+ok   a long label is cut at 40 cells
+ok   a wide label is cut at 40 cells, not 40 characters
+ok   a byte that is not UTF-8 is shown as a question mark
+ok   blanks around the label are dropped
+ok   the grep picker's load is named
+ok   git's ask for the signs is named
+plugins_tasks_names: 11 passed, 0 failed

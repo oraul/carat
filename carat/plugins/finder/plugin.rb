@@ -279,7 +279,7 @@ module Carat
         #: (Carat::PluginApi::Host) -> void
         def stream(host)
           return unless @index.loading?
-          response = host.submit_task("sleep", [SLICE_WAIT])
+          response = host.submit_task("sleep", [SLICE_WAIT], "grep load")
           if response.ok
             @load_task = response.number
             return

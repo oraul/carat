@@ -92,6 +92,7 @@ module PluginsTasksNamesTest
 
     # The host sets the owner to the plugin's name, and the label is the
     # plugin's own.
+    # Scenario: The owner is the plugin's name
     h = editor
     h.type(" np")
     t.assert_equal(["submitted 1", "namer|build index"], [h.message, newest(h)], "a plugin's task is listed under its name and its label")
@@ -99,6 +100,7 @@ module PluginsTasksNamesTest
     t.assert_equal("namer|editor: idle work", newest(h), "a label that names another owner leaves the owner the plugin's own")
 
     # An empty label is refused, and nothing is submitted.
+    # Scenario: An empty label is refused
     h = editor
     h.type(" ne")
     t.assert_equal(["failed A task needs a label", "none"], [h.message, newest(h)], "an empty label is refused")
@@ -106,6 +108,7 @@ module PluginsTasksNamesTest
     t.assert_equal(["failed A task needs a label", "none"], [h.message, newest(h)], "a label of blanks alone is refused")
 
     # The label is one line, safe, and at most 40 cells.
+    # Scenario: A label is cleaned and cut
     h = editor
     h.type(" nm")
     t.assert_equal("namer|a b [31m c", newest(h), "control and format characters are shown as spaces")

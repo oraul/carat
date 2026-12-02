@@ -220,7 +220,7 @@ module Carat
         # (outside a trusted root, or too many tasks) ends, nothing shown.
         #: (Carat::PluginApi::Host, Ask, Array[String]) -> void
         def submit(host, ask, argv)
-          response = host.submit_task("program", argv)
+          response = host.submit_task("program", argv, "git signs")
           if response.ok
             ask.task = response.number
           else

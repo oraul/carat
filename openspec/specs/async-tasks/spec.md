@@ -30,3 +30,14 @@ Cancelling a task SHALL stop it before its next resume and SHALL apply no result
 #### Scenario: Cancel before the result
 - **WHEN** a task is cancelled while it waits for a handle and the handle becomes readable
 - **THEN** no result is applied and the task is not resumed
+
+### Requirement: Every task has an owner and a label, and the port lists the running tasks
+Every async task SHALL have an owner (the editor, or a plugin's name) and a one-line label, the port SHALL stamp its start time at submit, and the port SHALL list the id, owner, label, and start time of each running task. A task that was cancelled or ended SHALL no longer be listed. The editor's own tasks (the idle work, the program jobs, and the tasks of its own plugins) SHALL each be named.
+
+#### Scenario: A running task is listed with its names
+- **WHEN** a task is submitted and has not ended
+- **THEN** the port lists its id, its owner, its label, and the time it was submitted
+
+#### Scenario: A cancelled or ended task is not listed
+- **WHEN** a task is cancelled or ends
+- **THEN** the port no longer lists it

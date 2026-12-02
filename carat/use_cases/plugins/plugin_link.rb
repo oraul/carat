@@ -259,10 +259,11 @@ module Carat
       # Returns a Response.
       # @rbs kind: String
       # @rbs args: Array[String]
-      def submit_task(kind, args)
+      # @rbs label: String
+      def submit_task(kind, args, label)
         why = refusal
         return PluginApi::Response.failure(why) unless why.empty?
-        @tasks.submit_task(@name, kind, args)
+        @tasks.submit_task(@name, kind, args, label)
       end
 
       # Returns a Response.

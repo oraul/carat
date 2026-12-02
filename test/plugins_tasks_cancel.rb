@@ -92,7 +92,7 @@ module PluginsTasksCancelTest
 
     #: (Carat::PluginApi::Host) -> void
     def submit(host)
-      response = host.submit_task("sleep", ["250"])
+      response = host.submit_task("sleep", ["250"], "test task")
       @last = response.number
       host.message("submitted #{response.number}", false)
     end
