@@ -21,7 +21,7 @@ module PluginsTasksCancelTest
     # @rbs skip
     def manifest
       Carat::PluginApi::Manifest.new(
-        name: "canceller", version: "1.0.0", api_version: "2.17",
+        name: "canceller", version: "1.0.0", api_version: "2.18",
         actions: {
           "plugin.canceller.go" => "Submit a sleep task",
           "plugin.canceller.stop" => "Cancel the last task",
@@ -119,7 +119,7 @@ module PluginsTasksCancelTest
     # @rbs skip
     def manifest
       Carat::PluginApi::Manifest.new(
-        name: "sweeper", version: "1.0.0", api_version: "2.17",
+        name: "sweeper", version: "1.0.0", api_version: "2.18",
         actions: { "plugin.sweeper.sweep" => "Cancel every task number" },
         commands: {},
         bindings: ["keymap.normal <leader>ks plugin.sweeper.sweep"],

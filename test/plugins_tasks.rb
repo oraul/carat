@@ -21,7 +21,7 @@ module PluginsTasksTest
     # @rbs skip
     def manifest
       Carat::PluginApi::Manifest.new(
-        name: "tasker", version: "1.0.0", api_version: "2.17",
+        name: "tasker", version: "1.0.0", api_version: "2.18",
         actions: {
           "plugin.tasker.go" => "Submit a sleep task",
           "plugin.tasker.kind" => "Submit a task of a kind the host lacks",
