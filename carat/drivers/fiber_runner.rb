@@ -12,10 +12,14 @@ module Carat
     # report. spawn is the runner's own primitive, a block as a task; the
     # port's submit builds on it.
     class FiberRunner < Ports::AsyncPort
+      # The most bytes one read takes from a handle.
+      READ_CHUNK = 16384
+
       # @rbs @clock: Ports::ClockPort
       # @rbs @tasks: Array[FiberTask]
       # @rbs @next: Integer
       # @rbs @current: Integer
+      # @rbs @at: Integer
       # @rbs @failures: Integer
 
       # How many tasks ended by raising.
@@ -27,6 +31,7 @@ module Carat
         @tasks = []
         @next = 1
         @current = 0
+        @at = 0
         @failures = 0
       end
 
@@ -44,7 +49,7 @@ module Carat
             @failures += 1
           end
         end
-        @tasks << FiberTask.new(id: id, fiber: fiber)
+        @tasks << FiberTask.new(id: id, fiber: fiber, state: FiberTask::READY, io: nil)
         id
       end
 
@@ -59,12 +64,35 @@ module Carat
         Fiber.yield if @current > 0
       end
 
+      # @rbs io: IO
+      def wait_readable(io)
+        return if @current == 0
+        @tasks[@at].park(io)
+        Fiber.yield
+      end
+
+      # @rbs io: IO
+      def read_all(io)
+        out = +""
+        while true
+          chunk = read_chunk(io)
+          break if chunk.nil?
+          if chunk.is_a?(String)
+            out << chunk
+          else
+            break if @current == 0
+            wait_readable(io)
+          end
+        end
+        out.force_encoding(Encoding::UTF_8)
+      end
+
       # @rbs timeout: Float
       def tick(timeout)
         count = @tasks.length
         i = 0
         while i < count
-          step(@tasks[i])
+          step(i)
           i += 1
         end
         live = []
@@ -74,17 +102,78 @@ module Carat
           j += 1
         end
         @tasks = live
+        wait(timeout)
         0.0
       end
 
       private
 
       # Runs the task until it parks or ends.
-      #: (FiberTask) -> void
-      def step(task)
+      #: (Integer) -> void
+      def step(at)
+        task = @tasks[at]
+        return if task.parked?
+        @at = at
         @current = task.id
         task.fiber.resume if task.alive?
         @current = 0
+      end
+
+      # One read of at most READ_CHUNK bytes: the bytes, :wait_readable when
+      # none can be read yet, nil at the end of file or when the handle
+      # cannot be read.
+      #: (IO) -> untyped
+      def read_chunk(io)
+        begin
+          io.read_nonblock(READ_CHUNK, exception: false)
+        rescue StandardError
+          nil
+        end
+      end
+
+      # Waits on the parked handles for at most timeout seconds, none when a
+      # task is ready to run again, and wakes the tasks whose handle can be
+      # read or was closed.
+      #: (Float) -> void
+      def wait(timeout)
+        handles = []
+        i = 0
+        while i < @tasks.length
+          task = @tasks[i]
+          i += 1
+          next unless task.parked?
+          handle = task.io
+          next if handle.nil?
+          if handle.closed?
+            task.wake
+          else
+            handles << handle
+          end
+        end
+        return if handles.empty?
+        limit = ready? ? 0.0 : timeout
+        found = IO.select(handles, nil, nil, limit)
+        return if found.nil?
+        readable = found[0]
+        i = 0
+        while i < @tasks.length
+          task = @tasks[i]
+          i += 1
+          next unless task.parked?
+          handle = task.io
+          task.wake if !handle.nil? && readable.include?(handle)
+        end
+      end
+
+      # Whether a task is ready to run at the next tick.
+      #: () -> bool
+      def ready?
+        i = 0
+        while i < @tasks.length
+          return true unless @tasks[i].parked?
+          i += 1
+        end
+        false
       end
     end
   end
