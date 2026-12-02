@@ -7,4 +7,9 @@ ok   no signal at first
 ok   WINCH sets the resize flag
 ok   acknowledging clears it
 ok   TERM sets the terminate flag
-drivers_main_loop: 9 passed, 0 failed
+ok   an idle pump ticks the port with the key wait, and a result it applied redraws
+ok   the next idle pump ticks again and draws nothing
+ok   a pump with a key waiting ticks first, then reads it
+ok   with no key the tick waits its timeout and leaves no wait to the terminal
+ok   a key ends the wait though a task sleeps, and the terminal reads it
+drivers_main_loop: 14 passed, 0 failed

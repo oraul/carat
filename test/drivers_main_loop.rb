@@ -5,6 +5,27 @@ require_relative "../carat/testing"
 # with every other test in one program; the guard at the end runs it when
 # the file is compiled on its own (make test-one).
 module DriversMainLoopTest
+  # A task that logs when it runs and when its result is applied.
+  class Marker < Carat::Domain::AsyncTask
+    # @rbs @log: Array[String]
+
+    #: (Array[String]) -> void
+    def initialize(log)
+      @log = log
+    end
+
+    # @rbs skip
+    def run
+      @log << "ran"
+      "done"
+    end
+
+    # @rbs result: String
+    def apply(result)
+      @log << "applied #{result}"
+    end
+  end
+
   def self.editor
     files = Carat::Doubles::MemoryFiles.new
     files.put("a.txt", "one\ntwo\n")
@@ -79,6 +100,44 @@ module DriversMainLoopTest
       i += 1
     end
     t.assert_equal(true, real.terminated?, "TERM sets the terminate flag")
+
+    # The loop's wait is the async port's tick: a pump ticks it with the key
+    # wait before it reads, runs what was submitted, and reports the change
+    # a result made so the screen is drawn.
+    h = editor
+    state = h.assembly.state
+    log = []
+    h.tasks.submit(Marker.new(log))
+    changed = h.assembly.controller.pump(state)
+    t.assert_equal([[Carat::Adapters::InputController::IDLE_TIMEOUT], ["ran", "applied done"], true], [h.tasks.ticks, log, changed], "an idle pump ticks the port with the key wait, and a result it applied redraws")
+    changed = h.assembly.controller.pump(state)
+    t.assert_equal([2, false], [h.tasks.ticks.length, changed], "the next idle pump ticks again and draws nothing")
+    h.terminal.push("j")
+    changed = h.assembly.controller.pump(state)
+    t.assert_equal([3, true], [h.tasks.ticks.length, changed], "a pump with a key waiting ticks first, then reads it")
+
+    # Over the real runner and a terminal on two pipes: a key ends the wait,
+    # as the terminal's own wait did, and the terminal then reads it at once.
+    keys, sender = IO.pipe
+    screen, painted = IO.pipe
+    terminal = Carat::Drivers::AnsiTerminal.new(input: keys, output: painted)
+    clock = Carat::Drivers::MonotonicClock.new
+    runner = Carat::Drivers::FiberRunner.new(clock: clock)
+    runner.listen(keys)
+    start = clock.now
+    left = runner.tick(0.2)
+    waited = clock.now - start
+    t.assert_equal([0.0, true, true], [left, waited >= 0.15, waited < 1.0], "with no key the tick waits its timeout and leaves no wait to the terminal")
+    runner.spawn do
+      runner.sleep(10.0)
+    end
+    sender.write("x")
+    start = clock.now
+    runner.tick(5.0)
+    waited = clock.now - start
+    t.assert_equal([true, "x"], [waited < 1.0, terminal.read_key(0.0)], "a key ends the wait though a task sleeps, and the terminal reads it")
+    screen.close
+    painted.close
 
     t.finish
   end
