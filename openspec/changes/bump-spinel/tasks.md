@@ -1,0 +1,26 @@
+# Tasks
+
+## 1. The pin (sprint task 1, spinel-bump)
+
+- [ ] 1.1 Pin SPINEL_REF at 13ec4862 and regenerate the vendored header with make spinel-header [sprint 1] (test: sh tools/spinel_pin_test.sh pin)
+- [ ] 1.2 Record the test-build and diagnose seconds at the new pin beside the old pin's in docs/spinel-notes.md [sprint 1] (test: sh tools/spinel_pin_test.sh timing)
+
+## 2. The notes (sprint task 2, spinel-notes-recheck)
+
+- [ ] 2.1 Recheck the dated facts of docs/spinel-notes.md (Symbol#to_s, String#inspect, Process.wait in a Fiber, private_constant, File.file? and FIFO opens, byteindex from a continuation byte) at 13ec4862 [sprint 1] (test: sh tools/spinel_pin_test.sh facts)
+- [ ] 2.2 Recheck the open notes (line[i, 1], destructured values, string returns, the empty array literal, slab release, versioned entries, when CONST folding, make types) at 13ec4862, and name each pitfall that is gone with its workaround for the workarounds theme [sprint 1] (test: sh tools/spinel_pin_test.sh open-notes)
+- [ ] 2.3 Leave no note citing 2f6c2486 as the pin [sprint 1] (test: sh tools/spinel_pin_test.sh pin-cites)
+
+## 3. The concurrency facts (sprint task 3, concurrency-facts)
+
+- [ ] 3.1 Record in sections 1, 2.1, 8.4, and 13 of docs/architecture.md the concurrency facts confirmed at 13ec4862: Ractor has no runtime, the fiber scheduler is not supported, threads run in parallel on an M:N scheduler [sprint 1] (test: sh tools/spinel_pin_test.sh concurrency)
+
+## 4. The workarounds (sprint task 4, spinel-workarounds)
+
+- [ ] 4.1 Run, keep, or replay the keys queued by a dispatch from step and from complete as dispatch's contract says, or drop the contract with its note [sprint 1] (test: make test-one T=test/editor_key_queue.rb)
+- [ ] 4.2 Guard ExRange against a continuation byte after a comma with a row that fails when the guard is removed [sprint 1] (test: make test-one T=test/domain_ex_range.rb)
+- [ ] 4.3 Guard MarkdownText against a continuation byte after a newline and inside a link target with rows that fail when a guard is removed [sprint 1] (test: make test-one T=test/domain_markdown_text.rb)
+- [ ] 4.4 Format Key::INSERT and an unknown code with rows, and fold KeyNotation's case when the pitfall still holds [sprint 1] (test: make test-one T=test/domain_keys.rb)
+- [ ] 4.5 Refuse a byteindex or byterindex offset outside Utf8.boundary in lint, the plugin_api.rb copy allowed [sprint 1] (test: make test-one T=test/lint_boundary.rb)
+- [ ] 4.6 Return typed records from lint's expected_declaration and typed_readers helpers, with no Carat::Json.element read left on them [sprint 1] (test: make test-one T=test/lint_records.rb)
+- [ ] 4.7 Read the language gateway's and SymbolOutline's JSON through typed readers, with a lower SP_TIMING rebuild count at the pin [sprint 1] (test: make test-one T=test/json.rb)
