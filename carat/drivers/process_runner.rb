@@ -225,7 +225,6 @@ module Carat
         nil
       end
 
-
       # Whether the last capture was killed at the deadline; a bool.
       # @rbs skip
       def timed_out?
