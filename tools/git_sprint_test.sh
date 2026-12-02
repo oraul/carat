@@ -1,6 +1,6 @@
 #!/bin/sh
 # Tests that the git sprint says what its code review found missing.
-# Usage: sh tools/git_sprint_test.sh [GROUP...]   with no group, every group runs; groups: diff, blame, hooks, sync
+# Usage: sh tools/git_sprint_test.sh [GROUP...]   with no group, every group runs; groups: diff, blame, hooks, sync, paths
 set -u
 SPRINT=docs/sprints/sprint.20261202T134859Z.md
 fail=0
@@ -45,10 +45,16 @@ group_sync() {
   cites 'a plugin that sends a remote, a URL, or a refspec refused'
 }
 
-groups=${*:-diff blame hooks sync}
+group_paths() {
+  cites '`git --literal-pathspecs add -- PATH` and `git --literal-pathspecs restore --staged -- PATH`'
+  cites 'a stub git row with files named `--help` and `:(glob)*` staging only the one chosen'
+}
+
+groups=${*:-diff blame hooks sync paths}
 for g in $groups; do
   case $g in
     diff) group_diff ;;
+    paths) group_paths ;;
     sync) group_sync ;;
     hooks) group_hooks ;;
     blame) group_blame ;;
