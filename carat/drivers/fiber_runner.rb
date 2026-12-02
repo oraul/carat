@@ -95,7 +95,12 @@ module Carat
           next unless task.id == id && !task.cancelled?
           task.cancel
           job = task.job
-          job.abandon unless job.nil? || task.finished
+          next if job.nil? || task.finished
+          begin
+            job.abandon
+          rescue StandardError, ScriptError, SystemStackError
+            @failures += 1
+          end
         end
       end
 
