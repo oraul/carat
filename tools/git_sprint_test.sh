@@ -2,7 +2,7 @@
 # Tests that the git sprint says what its code review found missing.
 # tools/tools_test.sh runs only its refusals, in an empty directory, so a sprint edit needs no tools-test run;
 # drop this test once the sprint is delivered.
-# Usage: sh tools/git_sprint_test.sh [GROUP...]   with no group, every group runs; groups: diff, blame, hooks, sync, paths, specs, status, safety, transports, unstage, untracked, tracked, request, scope, root, commit, literal, environment, locks
+# Usage: sh tools/git_sprint_test.sh [GROUP...]   with no group, every group runs; groups: diff, blame, hooks, sync, paths, specs, status, safety, transports, unstage, untracked, tracked, request, scope, root, commit, literal, environment, locks, reload
 set -u
 SPRINT=docs/sprints/sprint.20261202T134859Z.md
 fail=0
@@ -136,10 +136,15 @@ group_locks() {
   cites 'a stub git row that fails a run without it'
 }
 
-groups=${*:-diff blame hooks sync paths specs status safety transports unstage untracked tracked request scope root commit literal environment locks}
+group_reload() {
+  cites 'a pull that moved HEAD marking the open buffers of the files it changed as changed on disk and refreshing the git_signs marks'
+}
+
+groups=${*:-diff blame hooks sync paths specs status safety transports unstage untracked tracked request scope root commit literal environment locks reload}
 for g in $groups; do
   case $g in
     diff) group_diff ;;
+    reload) group_reload ;;
     locks) group_locks ;;
     environment) group_environment ;;
     literal) group_literal ;;
