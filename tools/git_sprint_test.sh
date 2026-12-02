@@ -2,7 +2,7 @@
 # Tests that the git sprint says what its code review found missing.
 # tools/tools_test.sh runs only its refusals, in an empty directory, so a sprint edit needs no tools-test run;
 # drop this test once the sprint is delivered.
-# Usage: sh tools/git_sprint_test.sh [GROUP...]   with no group, every group runs; groups: diff, blame, hooks, sync, paths, specs, status, safety, transports, unstage, untracked, tracked, request, scope, root, commit, literal
+# Usage: sh tools/git_sprint_test.sh [GROUP...]   with no group, every group runs; groups: diff, blame, hooks, sync, paths, specs, status, safety, transports, unstage, untracked, tracked, request, scope, root, commit, literal, environment
 set -u
 SPRINT=docs/sprints/sprint.20261202T134859Z.md
 fail=0
@@ -126,10 +126,16 @@ group_literal() {
   cites 'a tracked file named `*.rb` beside modified a.rb and b.rb showing only its own diff'
 }
 
-groups=${*:-diff blame hooks sync paths specs status safety transports unstage untracked tracked request scope root commit literal}
+group_environment() {
+  cites 'the jobs run without GIT_SSH_COMMAND, GIT_SSH, GIT_ASKPASS, and SSH_ASKPASS, a stub program for each set in the editor'"'"'s environment that must not run'
+  cites 'a push or a pull that needs an https credential failing with its status shown, the ssh agent the one way in'
+}
+
+groups=${*:-diff blame hooks sync paths specs status safety transports unstage untracked tracked request scope root commit literal environment}
 for g in $groups; do
   case $g in
     diff) group_diff ;;
+    environment) group_environment ;;
     literal) group_literal ;;
     commit) group_commit ;;
     root) group_root ;;
