@@ -265,6 +265,14 @@ module Carat
         @tasks.submit_task(@name, kind, args)
       end
 
+      # Returns a Response.
+      # @rbs id: Integer
+      def cancel_task(id)
+        why = refusal
+        return PluginApi::Response.failure(why) unless why.empty?
+        @tasks.cancel_task(@name, id)
+      end
+
       # Returns a TextResponse.
       # @rbs name: String
       def icon(name)

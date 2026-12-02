@@ -7,7 +7,7 @@ require_relative "plugin_tasks"
 
 module Carat
   module UseCases
-    # The task requests of the plugin API: submitting a task, which the
+    # The task requests of the plugin API: submitting a task, cancelling it, which the
     # async port runs apart from the keys, and delivering its result to the
     # plugin on the editor thread, at the tick that applies it, through the
     # router, with the events the plugin caused flushed after. The
@@ -40,6 +40,13 @@ module Carat
         return PluginApi::Response.failure("Too many tasks") unless @running.room?(name)
         job = PluginTask.new(owner: name, kind: kind, milliseconds: args[0].to_i, tasks: @tasks, requests: self)
         PluginApi::Response.success("", @running.hold(job))
+      end
+
+      # Cancels the plugin's own running task, which delivers nothing.
+      #: (String, Integer) -> PluginApi::Response
+      def cancel_task(name, id)
+        return PluginApi::Response.failure("No task #{id}") if @running.cancel(name, id) == 0
+        PluginApi::Response.success("", id)
       end
 
       # The port applied the task's result: delivers it to its owner.

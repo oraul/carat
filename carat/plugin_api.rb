@@ -763,6 +763,16 @@ module Carat
         raise NotImplementedError, "Host#submit_task"
       end
 
+      # Cancels a task the plugin submitted before its result arrives, and
+      # returns a Response (API 2.18); no result is delivered for it.
+      # Failed with "No task N" for an id that is not one of the plugin's
+      # running tasks: one that ended, one already cancelled, another
+      # plugin's, or one that never was.
+      # @rbs id: Integer
+      def cancel_task(id)
+        raise NotImplementedError, "Host#cancel_task"
+      end
+
       # Returns a TextResponse with the plugin's option value as text,
       # failed for an unknown name.
       # @rbs name: String

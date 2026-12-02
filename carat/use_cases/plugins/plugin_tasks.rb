@@ -47,6 +47,42 @@ module Carat
         id
       end
 
+      # Cancels the plugin's own task with the id on the port and forgets it;
+      # returns how many it cancelled, 0 when the plugin runs none with that
+      # id.
+      #: (String, Integer) -> Integer
+      def cancel(owner, id)
+        i = 0
+        while i < @jobs.length
+          job = @jobs[i]
+          if job.task_id == id && job.plugin_name == owner
+            @port.cancel(id)
+            release(job)
+            return 1
+          end
+          i += 1
+        end
+        0
+      end
+
+      # Cancels every task of the plugin, as it is disabled or deactivated.
+      #: (String) -> void
+      def cancel_all(owner)
+        mine = []
+        i = 0
+        while i < @jobs.length
+          mine << @jobs[i] if @jobs[i].plugin_name == owner
+          i += 1
+        end
+        i = 0
+        while i < mine.length
+          @port.cancel(mine[i].task_id)
+          release(mine[i])
+          i += 1
+        end
+        nil
+      end
+
       # Forgets a task that ended.
       #: (PluginTask) -> void
       def release(job)
