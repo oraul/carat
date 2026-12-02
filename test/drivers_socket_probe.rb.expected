@@ -1,0 +1,10 @@
+ok   the server task read every frame a socket pair carried
+ok   the client task read every answer, in order, UTF-8 text
+ok   the loop kept turning while the tasks waited on the pair
+ok   the longest gap between loop turns stays under 0.3 seconds
+ok   framed messages crossed the loopback socket both ways
+ok   the loop kept turning, its longest gap under 0.3 seconds
+ok   half a frame leaves the reading task parked
+ok   the frame is whole when its rest comes, then nil at the end of file
+ok   a stream that breaks a frame limit is refused
+drivers_socket_probe: 9 passed, 0 failed
