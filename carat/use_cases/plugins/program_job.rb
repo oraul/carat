@@ -131,9 +131,17 @@ module Carat
       end
 
       # Hands one line to the listener, its carriage return dropped, or a
-      # note in place of one that is not UTF-8.
+      # note in place of one that is not UTF-8; a line over LINE_LIMIT bytes
+      # goes in pieces of at most that, each cut before a character.
       #: (String) -> void
       def deliver(text)
+        if text.bytesize > LINE_LIMIT
+          cut = LINE_LIMIT
+          cut -= 1 while cut > 0 && (text.getbyte(cut).to_i & 0xC0) == 0x80
+          deliver(text.byteslice(0, cut).to_s)
+          deliver(text.byteslice(cut, text.bytesize - cut).to_s)
+          return
+        end
         line = text
         line = line.byteslice(0, line.bytesize - 1).to_s if line.getbyte(line.bytesize - 1).to_i == 13
         @listener.line(line.valid_encoding? ? line : NOT_UTF8)
