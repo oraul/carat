@@ -45,3 +45,4 @@
 - [x] 2.37 [review] list the commit request, its docs row, and its spec in task 1 and move the generic refusal of commit, push, and pull to task 1 (test: sh tools/git_sprint_test.sh commitreq)
 - [x] 2.38 [review] run every git argv with -C ROOT and a root-relative PATH, and list cat-file and config among the argv without optional locks (test: sh tools/git_sprint_test.sh relative)
 - [x] 2.39 [review] read the anchors from the Where and Accepted-when lines only, and say in the header that the tools cases and the map line go with the test (test: sh tools/git_sprint_test.sh sections)
+- [ ] 2.40 [review] read design.md from the archive once the change is archived, so the design group passes after the archive (test: sh tools/git_sprint_test.sh archive)
