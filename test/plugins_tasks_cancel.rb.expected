@@ -1,0 +1,11 @@
+ok   a task cancelled before its result arrives is stopped
+ok   and its result is never delivered
+ok   a task already cancelled is no task
+ok   a task that never existed is refused
+ok   a task that delivered its result is no task
+ok   a plugin cancels only its own tasks
+ok   the owner's task still delivers its result
+ok   a plugin disabled with a task running has the task cancelled
+ok   and no result is delivered
+ok   a deactivated plugin's tasks are cancelled as the editor ends
+plugins_tasks_cancel: 10 passed, 0 failed
