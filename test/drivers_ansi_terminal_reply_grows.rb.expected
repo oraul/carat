@@ -1,0 +1,4 @@
+ok   a second piece is held with the first
+ok   a start 0.3 seconds old but fed 0.15 seconds ago is still held
+ok   the last piece completes the answer and no byte of it is a key
+drivers_ansi_terminal_reply_grows: 3 passed, 0 failed

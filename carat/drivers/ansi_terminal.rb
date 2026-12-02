@@ -82,8 +82,8 @@ module Carat
       # awaited, a read that times out drops the held start of an answer
       # as cut short and ends the awaiting, so the rest of an answer
       # delayed past the timeout arrives as keys. A read that waited no time
-      # is a timeout only once REPLY_SECONDS have passed since the start was
-      # held.
+      # is a timeout only once REPLY_SECONDS have passed since the last piece
+      # of the held start came.
       # @rbs timeout: Float
       def read_key(timeout)
         ask_background if @asking
@@ -93,11 +93,10 @@ module Carat
           finish_reply(Domain::TerminalBackground::UNKNOWN) if timed_out?(timeout)
           return nil
         end
-        fresh = @reply.empty?
-        data = fresh ? bytes : @reply + bytes
+        data = @reply.empty? ? bytes : @reply + bytes
         @reply = ""
         keys = take_reply(data)
-        @held_at = now if fresh && !@reply.empty?
+        @held_at = now unless @reply.empty?
         return nil if keys.empty?
         keys
       end
