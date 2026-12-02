@@ -1,5 +1,6 @@
 require_relative "../../plugin_api"
 require_relative "line_diff"
+require_relative "ask"
 
 module Carat
   module Plugins
@@ -11,9 +12,13 @@ module Carat
       # when above zero, at the branch's priority; the signs are the
       # git_added, git_changed, and git_deleted icons LineDiff places,
       # comparing the buffer's text, unsaved edits included, with the
-      # file's text at HEAD. It asks git through the host's run_program
-      # when it activates, when a buffer opens or is saved, and when a
-      # window gains the focus; every command reads refs and objects only,
+      # file's text at HEAD. It asks git through the host's program tasks,
+      # one after another (the branch, the counts, the text), when it
+      # activates, when a buffer opens or is saved, and when a window gains
+      # the focus, so keys are handled and frames drawn while git runs and
+      # each answer is applied when it comes; a newer ask for a buffer, or
+      # its closing, cancels the older one. Every command reads refs and
+      # objects only,
       # never the work tree, so no filter or hook a repository configures
       # runs. A focus asks no git while the HEAD key, what .git/HEAD, its
       # branch's ref file, packed-refs, and logs/HEAD read, is the one of
@@ -54,6 +59,7 @@ module Carat
         # @rbs @keys: Array[String]
         # @rbs @paths: Array[String]
         # @rbs @texts: Array[String]
+        # @rbs @asks: Array[Ask]
 
         #: () -> void
         def initialize
@@ -66,6 +72,7 @@ module Carat
           @keys = []
           @paths = []
           @texts = []
+          @asks = []
         end
 
         # @rbs skip
@@ -84,15 +91,36 @@ module Carat
         #: () -> void
         def deactivate
           @host = nil
+          @asks.clear
         end
 
         #: (Carat::PluginApi::Event) -> void
         def on_event(event)
           if event.name == "buffer_close"
+            host = @host
+            cancel(host, event.buffer) unless host.nil?
             drop(event.buffer)
             return
           end
           refresh(event.name, event.buffer, event.path)
+        end
+
+        # A program task ended: its answer takes its ask to the next stage.
+        # A run past the host's deadline records the HEAD key as stalled.
+        #: (Carat::PluginApi::TaskResult) -> void
+        def on_task(result)
+          host = @host
+          return if host.nil?
+          ask = find(result.id)
+          return if ask.nil?
+          ask.task = 0
+          if !result.ok && result.message.end_with?(TIMEOUT)
+            @stalled = true
+            @stalled_key = ask.key
+            finish(ask)
+            return
+          end
+          advance(host, ask, result.ok ? result.text : "")
         end
 
         private
@@ -109,13 +137,15 @@ module Carat
           @keys.clear
           @paths.clear
           @texts.clear
+          @asks.clear
         end
 
         # Sets the segment and the signs of the buffer at path, asking git
         # unless the event is a focus with nothing git knows changed, or a
         # command timed out at the current HEAD key; a timeout stops the
         # event's remaining commands and keeps what shows. The buffer is
-        # read only to place its signs.
+        # read only to place its signs. The asking starts here and goes on
+        # as each answer comes (advance).
         #: (String, Integer, String) -> void
         def refresh(name, buffer, path)
           host = @host
@@ -132,32 +162,108 @@ module Carat
               return
             end
           end
-          branch = branch_name(run(host, BRANCH, key))
-          return if @stalled
-          text = segment(host, branch, key)
-          return if @stalled
-          show_segment(host, text)
-          @key = key
-          if branch.empty?
-            drop(buffer)
-            return
-          end
-          file = relative_path(host, path)
-          return if file.empty?
-          unless held?(buffer, key, file)
-            output = run(host, TEXT + ["HEAD:./#{file}"], key)
-            return if @stalled
-            keep(buffer, key, file, output)
-          end
-          show_signs(host, buffer, held_text(buffer))
+          cancel(host, buffer)
+          view = host.read_buffer(buffer)
+          ask = Ask.new(task: 0, buffer: buffer, path: path, key: key, stage: Ask::BRANCH, branch: "", file: "", text: view.ok ? view.lines.join("\n") : "")
+          @asks << ask
+          submit(host, ask, BRANCH)
         end
 
-        # The segment's text, "" when there is no branch to show.
+        # Takes an ask to its next stage with the output git answered ("" when
+        # the program did not run): the branch, then the counts and the
+        # segment, then the file's text and the signs.
+        #: (Carat::PluginApi::Host, Ask, String) -> void
+        def advance(host, ask, output)
+          if ask.stage == Ask::BRANCH
+            branch = branch_name(output)
+            if branch.empty?
+              show_segment(host, "")
+              @key = ask.key
+              drop(ask.buffer)
+              finish(ask)
+              return
+            end
+            ask.branch = branch
+            ask.stage = Ask::COUNTS
+            submit(host, ask, COUNTS)
+          elsif ask.stage == Ask::COUNTS
+            show_segment(host, segment(host, ask.branch, output))
+            @key = ask.key
+            file = relative_path(host, ask.path)
+            ask.file = file
+            if file.empty?
+              finish(ask)
+            elsif held?(ask.buffer, ask.key, file)
+              show_signs(host, ask.buffer, held_text(ask.buffer))
+              finish(ask)
+            else
+              ask.stage = Ask::TEXT
+              submit(host, ask, TEXT + ["HEAD:./#{file}"])
+            end
+          else
+            keep(ask.buffer, ask.key, ask.file, output)
+            show_signs(host, ask.buffer, held_text(ask.buffer))
+            finish(ask)
+          end
+        end
+
+        # Asks git the command as a program task; an ask the host refuses
+        # (outside a trusted root, or too many tasks) ends, nothing shown.
+        #: (Carat::PluginApi::Host, Ask, Array[String]) -> void
+        def submit(host, ask, argv)
+          response = host.submit_task("program", argv)
+          if response.ok
+            ask.task = response.number
+          else
+            finish(ask)
+          end
+        end
+
+        # The ask whose task has the id, or nil.
+        #: (Integer) -> Ask?
+        def find(id)
+          i = 0
+          while i < @asks.length
+            return @asks[i] if @asks[i].task == id
+            i += 1
+          end
+          nil
+        end
+
+        # Forgets an ask that ended.
+        #: (Ask) -> void
+        def finish(ask)
+          kept = []
+          i = 0
+          while i < @asks.length
+            kept << @asks[i] unless @asks[i].equal?(ask)
+            i += 1
+          end
+          @asks = kept
+          nil
+        end
+
+        # Cancels the buffer's ask in flight, whose answer is then never
+        # delivered.
+        #: (Carat::PluginApi::Host, Integer) -> void
+        def cancel(host, buffer)
+          i = 0
+          while i < @asks.length
+            ask = @asks[i]
+            i += 1
+            next unless ask.buffer == buffer
+            host.cancel_task(ask.task) if ask.task > 0
+            finish(ask)
+          end
+        end
+
+        # The segment's text, "" when there is no branch to show; the
+        # counts are the output of the counts command.
         #: (Carat::PluginApi::Host, String, String) -> String
-        def segment(host, branch, key)
+        def segment(host, branch, output)
           return "" if branch.empty?
           text = "#{host.icon("git").text} #{branch}"
-          counts = run(host, COUNTS, key).split
+          counts = output.split
           ahead = counts.length == 2 ? count(counts[0]) : 0
           behind = counts.length == 2 ? count(counts[1]) : 0
           text += " #{host.icon("ahead").text}#{ahead}" if ahead > 0
@@ -171,19 +277,6 @@ module Carat
           return if text == @shown
           @shown = text
           host.set_segment(text, PRIORITY)
-        end
-
-        # git's output, "" when it did not run; a run past the deadline
-        # records the HEAD key as stalled.
-        #: (Carat::PluginApi::Host, Array[String], String) -> String
-        def run(host, argv, key)
-          response = host.run_program(argv)
-          return response.text if response.ok
-          if response.message.end_with?(TIMEOUT)
-            @stalled = true
-            @stalled_key = key
-          end
-          ""
         end
 
         # What .git/HEAD, its branch's ref file, packed-refs, and logs/HEAD
