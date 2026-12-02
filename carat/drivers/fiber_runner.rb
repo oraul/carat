@@ -276,10 +276,10 @@ module Carat
           next if job.nil?
           begin
             job.apply(task.result)
+            @applied = true if job.redraw?
           rescue StandardError, ScriptError, SystemStackError
             @failures += 1
           end
-          @applied = true if job.redraw?
         end
       end
 
