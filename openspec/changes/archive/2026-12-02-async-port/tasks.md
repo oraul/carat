@@ -83,6 +83,6 @@
 
 ## 13. The review loop, round 3
 
-- [ ] 13.1 Guard the job's abandon in cancel as the other call sites guard it, a raise from it counted as a failure and never ending the editor from a key's drop of the idle task [review] (test: make test-one T=test/drivers_fiber_runner_cancel_raise.rb)
+- [x] 13.1 Guard the job's abandon in cancel as the other call sites guard it, a raise from it counted as a failure and never ending the editor from a key's drop of the idle task [review] (test: make test-one T=test/drivers_fiber_runner_cancel_raise.rb)
 - [ ] 13.2 Guard the job's redraw? in the tick's apply as its apply is guarded, a raise from it counted and never ending the editor [review] (test: make test-one T=test/drivers_fiber_runner_redraw_raise.rb)
 - [ ] 13.3 Say in the AsyncTask header that a task that cancels itself is neither told it crashed nor applied, abandon having run once at the cancel, so no owner relies on crashed or the empty result after cancelling its own task [review] (test: sh tools/async_port_test.sh crash-doc)
