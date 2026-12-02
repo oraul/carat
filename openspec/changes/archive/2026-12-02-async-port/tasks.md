@@ -111,3 +111,12 @@
 - [x] 16.1 Cut every line a program job hands its listener at 64 KiB before a character, the line whose break comes in a later chunk than the one that filled the limit included, so no listener hears a line the header promises it never will [review] (test: make test-one T=test/drivers_program_job_long.rb)
 - [x] 16.2 Declare API 2.18 in the manifests of the test plugins that submit a task, which declared 2.17, so the tests run against a manifest that matches the API they use [review] (test: sh tools/async_port_test.sh test-versions)
 - [ ] 16.3 Decide again the findings of tasks 11.7, 11.8, 11.9, and 15.8, the burst of zero-wait turns of the idle task, git signs of a buffer edited while git runs, the commit subjects over 72 characters, and the whole-buffer join of git signs, which the second round of the loop repeated [review] (test: make test-one T=test/editor_git_signs_fingerprint.rb)
+
+## 17. The review loop, round 7
+
+- [ ] 17.1 Have the manual port's cancel call the task's abandon once, as the fiber runner's does, so a test over the harness sees the cancel-to-abandon path of a plugin task and a job [review] (test: make test-one T=test/ports_async_abandon.rb)
+- [ ] 17.2 Drop the require of task_requests from plugin_task.rb, which task_requests requires back, so the three files hold no circular require [review] (test: sh tools/async_port_test.sh requires)
+- [ ] 17.3 Decide again the finding that the runner's failure and overrun counters are never surfaced, now a medium one, which task 15.7 holds for the user: what the editor shows is a design choice, and the port's table, its doubles, and docs/design.md would change with it [review] (test: make test-one T=test/drivers_fiber_runner_surface.rb)
+- [ ] 17.4 Decide the finding that GitSigns cancel skips the ask after the one it removes, which no path reaches while refresh cancels before it adds, so a buffer holds one ask [review] (test: make test-one T=test/editor_git_signs_cancel_two.rb)
+- [ ] 17.5 Decide the finding that SocketChannel loops when called outside a task, which its header rules out and its one caller, a task, honours [review] (test: make test-one T=test/drivers_socket_probe_off_task.rb)
+- [ ] 17.6 Decide the finding that FakeProcesses keeps the writer of a silent or held capture open after end_capture, a descriptor of a test double that ends with its test [review] (test: make test-one T=test/doubles_fake_processes_close.rb)
