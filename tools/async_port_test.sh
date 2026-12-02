@@ -3,7 +3,7 @@
 # notes record of the async port and its fiber runner.
 # Usage: sh tools/async_port_test.sh [GROUP...]   with no group, every group runs;
 # groups: architecture, plugin-version, socket-notes, idle-wording, idle-wrap,
-# crash-doc, blank-lines
+# crash-doc, blank-lines, test-versions
 # Run from the repository root.
 set -u
 fail=0
@@ -145,7 +145,22 @@ group_blank_lines() {
   [ "$twice" -eq 0 ] || { echo "fail: $file has $twice blank line(s) that follow a blank line"; fail=1; }
 }
 
-groups=${*:-architecture plugin-version socket-notes idle-wording idle-wrap crash-doc blank-lines}
+# group_test_versions: a test plugin that submits a task, an API 2.18 request,
+# declares an API version of 2.18 or later in its manifest, so the tests run
+# against a manifest that matches the API they use.
+group_test_versions() {
+  for file in test/*.rb; do
+    grep -q 'submit_task' "$file" 2> /dev/null || continue
+    for old in 2.0 2.1 2.2 2.3 2.4 2.5 2.6 2.7 2.8 2.9 2.10 2.11 2.12 2.13 2.14 2.15 2.16 2.17; do
+      if grep -q "api_version: \"$old\"" "$file" 2> /dev/null; then
+        echo "fail: $file submits a task but declares api_version $old"
+        fail=1
+      fi
+    done
+  done
+}
+
+groups=${*:-architecture plugin-version socket-notes idle-wording idle-wrap crash-doc blank-lines test-versions}
 for g in $groups; do
   case $g in
     architecture) group_architecture ;;
@@ -155,6 +170,7 @@ for g in $groups; do
     idle-wrap) group_idle_wrap ;;
     crash-doc) group_crash_doc ;;
     blank-lines) group_blank_lines ;;
+    test-versions) group_test_versions ;;
     *) echo "unknown group: $g"; exit 2 ;;
   esac
 done
