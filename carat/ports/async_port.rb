@@ -47,6 +47,17 @@ module Carat
         raise NotImplementedError, "AsyncPort#read_all"
       end
 
+      # Reads like read_all but stops once more than limit bytes were read,
+      # answering what it read, a String that may run past limit by a chunk,
+      # or nil when the seconds pass before the end of file with the handle
+      # still open.
+      # @rbs io: IO
+      # @rbs limit: Integer
+      # @rbs seconds: Float
+      def read_within(io, limit, seconds)
+        raise NotImplementedError, "AsyncPort#read_within"
+      end
+
       # Parks the task for the seconds, a timer the loop wakes.
       #: (Float) -> void
       def sleep(seconds)

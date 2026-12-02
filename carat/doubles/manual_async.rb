@@ -71,6 +71,23 @@ module Carat
         ""
       end
 
+      # Reads what the handle holds without waiting, up to its end or more
+      # than limit bytes: the text, or nil when it has more to give later,
+      # the seconds having passed at once.
+      # @rbs io: IO
+      # @rbs limit: Integer
+      # @rbs seconds: Float
+      def read_within(io, limit, seconds)
+        out = +""
+        while out.bytesize <= limit
+          chunk = io.read_nonblock(16384, exception: false)
+          return out.force_encoding(Encoding::UTF_8) if chunk.nil?
+          return nil unless chunk.is_a?(String)
+          out << chunk
+        end
+        out.force_encoding(Encoding::UTF_8)
+      end
+
       #: (Float) -> void
       def sleep(seconds)
       end

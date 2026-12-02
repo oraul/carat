@@ -136,8 +136,7 @@ module Carat
       # a plugin can tell a slow program from a missing one.
       #: (String, Array[String]) -> PluginApi::TextResponse
       def run_program(name, argv)
-        return PluginApi::TextResponse.failure("a program runs only under a root of language.trusted_roots") unless @trusted
-        why = program_refusal(argv)
+        why = program_refusal_for(argv)
         return PluginApi::TextResponse.failure(why) unless why.empty?
         words = argv.map { |word| word.dup }
         output = @processes.capture(words, PROGRAM_ENVIRONMENT)
@@ -145,6 +144,21 @@ module Carat
         return PluginApi::TextResponse.failure("cannot run #{words[0]}") if output.nil?
         return PluginApi::TextResponse.failure("#{words[0]} answered bytes that are not UTF-8") unless output.valid_encoding?
         PluginApi::TextResponse.success(output.dup)
+      end
+
+      # Why the words are not run, "" when they may be: the working
+      # directory is not trusted, or the words do not name a program on the
+      # PATH. A program task checks the same.
+      #: (Array[String]) -> String
+      def program_refusal_for(argv)
+        return "a program runs only under a root of language.trusted_roots" unless @trusted
+        program_refusal(argv)
+      end
+
+      # The variables added to a program's environment, a copy.
+      #: () -> Hash[String, String]
+      def program_environment
+        PROGRAM_ENVIRONMENT.dup
       end
 
       private

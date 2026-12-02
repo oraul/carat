@@ -144,6 +144,30 @@ module Carat
         out.force_encoding(Encoding::UTF_8)
       end
 
+      # Reads like read_all, but stops once more than limit bytes were read
+      # and answers what it read (a chunk past the limit may be in it), or
+      # nil when the seconds pass first with the handle still open.
+      # @rbs io: IO
+      # @rbs limit: Integer
+      # @rbs seconds: Float
+      def read_within(io, limit, seconds)
+        out = +""
+        deadline = @clock.now + seconds
+        while out.bytesize <= limit
+          chunk = read_chunk(io)
+          break if chunk.nil?
+          if chunk.is_a?(String)
+            out << chunk
+            pass
+          else
+            return nil if @current == 0 || @clock.now >= deadline
+            @tasks[@at].park_until(io, deadline)
+            Fiber.yield
+          end
+        end
+        out.force_encoding(Encoding::UTF_8)
+      end
+
       #: (Float) -> void
       def sleep(seconds)
         return if @current == 0
@@ -290,7 +314,7 @@ module Carat
         end
       end
 
-      # The seconds until the first sleeping task is due, 0.0 when one is,
+      # The seconds until the first sleeping or timed task is due, 0.0 when one is,
       # -1.0 when none sleeps.
       #: () -> Float
       def next_timer
@@ -300,7 +324,7 @@ module Carat
         while i < @tasks.length
           task = @tasks[i]
           i += 1
-          next unless task.sleeping?
+          next unless task.timing?
           left = task.wake_at - now
           left = 0.0 if left < 0.0
           soonest = left if soonest < 0.0 || left < soonest
@@ -308,7 +332,7 @@ module Carat
         soonest
       end
 
-      # Makes ready the sleeping tasks whose time has come.
+      # Makes ready the sleeping and timed tasks whose time has come.
       #: () -> void
       def wake_due
         now = @clock.now
@@ -316,7 +340,7 @@ module Carat
         while i < @tasks.length
           task = @tasks[i]
           i += 1
-          task.wake if task.sleeping? && task.wake_at <= now
+          task.wake if task.timing? && task.wake_at <= now
         end
       end
 

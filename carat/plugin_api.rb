@@ -752,11 +752,17 @@ module Carat
       # handling keys and drawing frames while it waits, and returns a
       # Response whose number is the task's id (API 2.18). The kind names
       # what the task does and args are its arguments, text: "sleep"
-      # waits the one argument's milliseconds, 1 to 60000. The result
+      # waits the one argument's milliseconds, 1 to 60000; "program" runs
+      # the words as run_program does, a name on the PATH with its
+      # arguments, and its result text is the output, at most 64 KiB. The result
       # arrives through Plugin#on_task on the editor thread, once, at a
       # later turn of the loop, never during the request. Failed with "No
       # task kind K" for another kind, with the kind's own reason for a
-      # bad argument, and with "Too many tasks" while the plugin holds 16.
+      # bad argument (a program's, as run_program's, outside a trusted
+      # root too), and with "Too many tasks" while the plugin holds 16. A
+      # program that cannot start, runs past 2 seconds, or answers bytes
+      # that are not UTF-8 ends with an on_task result that is not ok, its
+      # message the reason run_program gives.
       # @rbs kind: String
       # @rbs args: Array[String]
       def submit_task(kind, args)

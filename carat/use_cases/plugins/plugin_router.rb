@@ -83,12 +83,13 @@ module Carat
       end
 
       # Delivers the result of a task to the plugin that submitted it, when
-      # that plugin is still enabled.
-      #: (String, Integer, String) -> void
-      def task_result(name, id, text)
+      # that plugin is still enabled: a failure when the task says why it
+      # failed, else the text.
+      #: (String, Integer, String, String) -> void
+      def task_result(name, id, text, failure)
         entry = @registry.find(name)
         return if entry.nil? || !entry.enabled
-        result = PluginApi::TaskResult.success(id, text.dup)
+        result = failure.empty? ? PluginApi::TaskResult.success(id, text.dup) : PluginApi::TaskResult.failure(id, failure.dup)
         guarded(entry) { entry.plugin.on_task(result) }
       end
 

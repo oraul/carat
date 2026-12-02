@@ -1,37 +1,51 @@
 require_relative "../../domain/async_task"
 require_relative "../../ports/async_port"
 require_relative "task_requests"
+require_relative "program_read"
 
 module Carat
   module UseCases
     # One task a plugin submitted, for the async port to run apart from the
     # keys: its owner (the plugin's name), its kind and its arguments, the
-    # id the port gave it, and the port its run parks on. The only kind is
+    # id the port gave it, and the port its run parks on. The kinds are
     # "sleep", which waits the milliseconds its argument names and answers
-    # no text. When the port applies the result, on the editor thread, the
-    # task hands it to the requests, which deliver it to the owner.
+    # no text, and "program", which runs its words through ProgramRead and
+    # answers the output, or no text with failure saying why. When the port
+    # applies the result, on the editor thread, the task hands it to the
+    # requests, which deliver it to the owner.
     class PluginTask < Domain::AsyncTask
       attr_reader :plugin_name #: String
       attr_reader :kind #: String
       attr_reader :milliseconds #: Integer
       attr_accessor :task_id #: Integer
+      # Why the task failed, "" when it did not; set by run.
+      attr_reader :failure #: String
 
       # @rbs @tasks: Ports::AsyncPort
       # @rbs @requests: TaskRequests
+      # @rbs @read: ProgramRead
+      # @rbs @argv: Array[String]
+      # @rbs @environment: Hash[String, String]
 
-      #: (owner: String, kind: String, milliseconds: Integer, tasks: Ports::AsyncPort, requests: TaskRequests) -> void
-      def initialize(owner:, kind:, milliseconds:, tasks:, requests:)
+      #: (owner: String, kind: String, milliseconds: Integer, argv: Array[String], environment: Hash[String, String], tasks: Ports::AsyncPort, read: ProgramRead, requests: TaskRequests) -> void
+      def initialize(owner:, kind:, milliseconds:, argv:, environment:, tasks:, read:, requests:)
         @plugin_name = owner
         @kind = kind
         @milliseconds = milliseconds
+        @argv = argv
+        @environment = environment
         @tasks = tasks
+        @read = read
         @requests = requests
         @task_id = 0
+        @failure = ""
       end
 
-      # Waits the milliseconds, parked, and answers no text.
+      # Waits the milliseconds, parked, and answers no text; or reads the
+      # program's output.
       # @rbs skip
       def run
+        return program if @kind == "program"
         @tasks.sleep(@milliseconds / 1000.0)
         ""
       end
@@ -39,6 +53,16 @@ module Carat
       # @rbs result: String
       def apply(result)
         @requests.deliver(self, result)
+      end
+
+      private
+
+      # Reads the program, noting why it failed.
+      #: () -> String
+      def program
+        text = @read.read(@argv, @environment)
+        @failure = @read.failure
+        text
       end
     end
   end

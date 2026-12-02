@@ -3,8 +3,8 @@ require_relative "../domain/async_task"
 module Carat
   module Drivers
     # A task the fiber runner holds: its id, the fiber that runs it, whether
-    # it is ready to run, parked on a handle, or asleep until a time, and the
-    # handle or the time, and whether its fiber ran once; a task submitted
+    # it is ready to run, parked on a handle (for good, or until a time), or
+    # asleep until a time, and the handle or the time, and whether its fiber ran once; a task submitted
     # through the port holds its job and, once its run ended, the result.
     class FiberTask < Struct.new(:id, :fiber, :state, :io, :wake_at, :job, :result, :finished, :started, keyword_init: true)
       # @rbs @id: Integer
@@ -25,6 +25,9 @@ module Carat
       SLEEPING = 2
       # The task was cancelled: it is never resumed and delivers nothing.
       CANCELLED = 3
+      # The task waits for its handle to be readable, or for a time, the
+      # first to come.
+      TIMED = 4
 
       # Whether the task has more to run: false once its fiber ended.
       #: () -> bool
@@ -32,10 +35,22 @@ module Carat
         fiber.alive?
       end
 
-      # Whether the task waits for its handle.
+      # Whether the task waits for its handle, for good or until a time.
       #: () -> bool
       def parked?
-        state == PARKED
+        state == PARKED || state == TIMED
+      end
+
+      # Whether the task waits for its handle until a time.
+      #: () -> bool
+      def timed?
+        state == TIMED
+      end
+
+      # Whether the task waits for a time, asleep or until its deadline.
+      #: () -> bool
+      def timing?
+        state == SLEEPING || state == TIMED
       end
 
       # Parks the task on the handle.
@@ -45,10 +60,18 @@ module Carat
         self.state = PARKED
       end
 
-      # Whether the task waits for a time.
+      # Whether the task sleeps until a time.
       #: () -> bool
       def sleeping?
         state == SLEEPING
+      end
+
+      # Parks the task on the handle until the time, in the clock's seconds.
+      #: (IO, Float) -> void
+      def park_until(handle, time)
+        self.io = handle
+        self.wake_at = time
+        self.state = TIMED
       end
 
       # Whether the task was cancelled.
