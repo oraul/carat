@@ -79,6 +79,8 @@ module DriversFiberRunnerNamesTest
 
     # The fiber runner stamps the start at submit and lists a task from its
     # submit to its end or its cancel.
+    # Scenario: A running task is listed with its names
+    # Scenario: A cancelled or ended task is not listed
     clock = Carat::Doubles::ManualClock.new
     runner = Carat::Drivers::FiberRunner.new(clock: clock)
     t.assert_equal([], describe(runner.running), "nothing runs before a submit")
