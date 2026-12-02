@@ -105,3 +105,9 @@
 - [ ] 15.8 Decide the finding that git signs joins the whole buffer's lines to keep the text it asked for, a copy per ask that sprint task 6 accepts to drop an answer for an edited buffer [review] (test: make test-one T=test/editor_git_signs_copy.rb)
 - [ ] 15.9 Decide the finding that ProgramJob, JobListener, SocketChannel, begin_job, end_job, and job_status are not called from a production path, which sprint tasks 8 and 9 ask for as the base of the git and debugger sprints [review] (test: make test-one T=test/drivers_program_job_wired.rb)
 - [ ] 15.10 Decide again the findings of tasks 11.7, 11.8, and 11.9, the burst of zero-wait turns of the idle task, git signs of a buffer edited while git runs, and the commit subjects over 72 characters, which the round repeated [review] (test: sh tools/async_port_test.sh commit-subjects)
+
+## 16. The review loop, round 6
+
+- [ ] 16.1 Cut every line a program job hands its listener at 64 KiB before a character, the line whose break comes in a later chunk than the one that filled the limit included, so no listener hears a line the header promises it never will [review] (test: make test-one T=test/drivers_program_job_long.rb)
+- [ ] 16.2 Declare API 2.18 in the manifests of the test plugins that submit a task, which declared 2.17, so the tests run against a manifest that matches the API they use [review] (test: sh tools/async_port_test.sh test-versions)
+- [ ] 16.3 Decide again the findings of tasks 11.7, 11.8, 11.9, and 15.8, the burst of zero-wait turns of the idle task, git signs of a buffer edited while git runs, the commit subjects over 72 characters, and the whole-buffer join of git signs, which the second round of the loop repeated [review] (test: make test-one T=test/editor_git_signs_fingerprint.rb)
