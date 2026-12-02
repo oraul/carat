@@ -2,7 +2,7 @@
 # Tests the Spinel bump: the pin, the compile times recorded beside the old
 # pin's, and the notes and architecture text rechecked at the new pin.
 # Usage: sh tools/spinel_pin_test.sh [GROUP...]   with no group, every group runs;
-# groups: pin header timing facts open-notes
+# groups: pin header timing facts open-notes pin-cites
 # Run from the repository root.
 set -u
 NEW=13ec4862e649cb93f58a39ba544812982b5f367f
@@ -93,7 +93,24 @@ group_open_notes() {
   done
 }
 
-groups=${*:-pin header timing facts open-notes}
+# group_pin_cites: no note cites the old pin alone, as the pin: a line of
+# docs/spinel-notes.md, or of its backlog entries, that names it names the new
+# pin too, as a note does that compares the two.
+group_pin_cites() {
+  for file in docs/spinel-notes.md docs/backlog/docs/spinel-notes.md.md; do
+    grep -n -F "$OLD_SHORT" "$file" 2> /dev/null | while IFS= read -r hit; do
+      case $hit in
+        *"$NEW_SHORT"*) ;;
+        *) echo "fail: $file:${hit%%:*} cites $OLD_SHORT with no $NEW_SHORT"; echo x >> "$cites_marker" ;;
+      esac
+    done
+  done
+  if [ -s "$cites_marker" ]; then fail=1; fi
+}
+
+groups=${*:-pin header timing facts open-notes pin-cites}
+cites_marker=$(mktemp)
+trap 'rm -f "$cites_marker"' EXIT
 for g in $groups; do
   case $g in
     pin) group_pin ;;
@@ -101,6 +118,7 @@ for g in $groups; do
     timing) group_timing ;;
     facts) group_facts ;;
     open-notes) group_open_notes ;;
+    pin-cites) group_pin_cites ;;
     *) echo "unknown group: $g"; exit 2 ;;
   esac
 done

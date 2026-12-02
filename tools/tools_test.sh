@@ -1893,5 +1893,9 @@ expect "spinel pin: a directory without the notes fails the facts group" 1 '^fai
 
 expect "spinel pin: a directory without the notes fails the open-notes group" 1 '^fail: docs/spinel-notes[.]md holds no note with: Open: `line.i, 1.`$' sh -c 'cd "$1" && sh "$2" open-notes' _ "$work/spinel_pin" "$here/spinel_pin_test.sh"
 
+mkdir -p "$work/spinel_pin/docs"
+printf -- '- Open: rechecked at 2f6c2486.\n' > "$work/spinel_pin/docs/spinel-notes.md"
+expect "spinel pin: a note citing the old pin alone fails the pin-cites group" 1 '^fail: docs/spinel-notes[.]md:1 cites 2f6c2486 with no 13ec4862$' sh -c 'cd "$1" && sh "$2" pin-cites' _ "$work/spinel_pin" "$here/spinel_pin_test.sh"
+
 echo "$passed/$total passed"
 test "$passed" -eq "$total"
