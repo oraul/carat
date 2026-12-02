@@ -1,14 +1,20 @@
+require_relative "../domain/async_task"
+
 module Carat
   module Drivers
     # A task the fiber runner holds: its id, the fiber that runs it, whether
     # it is ready to run, parked on a handle, or asleep until a time, and the
-    # handle or the time.
-    class FiberTask < Struct.new(:id, :fiber, :state, :io, :wake_at, keyword_init: true)
+    # handle or the time; a task submitted through the port holds its job
+    # and, once its run ended, the result.
+    class FiberTask < Struct.new(:id, :fiber, :state, :io, :wake_at, :job, :result, :finished, keyword_init: true)
       # @rbs @id: Integer
       # @rbs @fiber: Fiber
       # @rbs @state: Integer
       # @rbs @io: IO?
       # @rbs @wake_at: Float
+      # @rbs @job: Domain::AsyncTask?
+      # @rbs @result: String
+      # @rbs @finished: bool
 
       # The task runs at the next tick.
       READY = 0
@@ -16,6 +22,8 @@ module Carat
       PARKED = 1
       # The task waits for a time.
       SLEEPING = 2
+      # The task was cancelled: it is never resumed and delivers nothing.
+      CANCELLED = 3
 
       # Whether the task has more to run: false once its fiber ended.
       #: () -> bool
@@ -40,6 +48,19 @@ module Carat
       #: () -> bool
       def sleeping?
         state == SLEEPING
+      end
+
+      # Whether the task was cancelled.
+      #: () -> bool
+      def cancelled?
+        state == CANCELLED
+      end
+
+      # Stops the task for good.
+      #: () -> void
+      def cancel
+        self.io = nil
+        self.state = CANCELLED
       end
 
       # Whether the task runs at the next tick.

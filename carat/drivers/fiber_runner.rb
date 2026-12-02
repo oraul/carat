@@ -21,6 +21,7 @@ module Carat
       # @rbs @current: Integer
       # @rbs @at: Integer
       # @rbs @failures: Integer
+      # @rbs @applied: bool
 
       # How many tasks ended by raising.
       attr_reader :failures #: Integer
@@ -33,6 +34,7 @@ module Carat
         @current = 0
         @at = 0
         @failures = 0
+        @applied = false
       end
 
       # Starts the block as a task, run from the next tick, and returns its
@@ -49,8 +51,37 @@ module Carat
             @failures += 1
           end
         end
-        @tasks << FiberTask.new(id: id, fiber: fiber, state: FiberTask::READY, io: nil, wake_at: 0.0)
+        @tasks << FiberTask.new(id: id, fiber: fiber, state: FiberTask::READY, io: nil, wake_at: 0.0, job: nil, result: "", finished: false)
         id
+      end
+
+      # Runs the job as a task: its run is the task's body, and when it ends,
+      # unless it was cancelled, the tick applies its result.
+      # @rbs job: Domain::AsyncTask
+      def submit(job)
+        id = spawn do
+          finish(job.run)
+        end
+        @tasks[@tasks.length - 1].job = job
+        id
+      end
+
+      # Stops the task before its next step and drops its result; an id that
+      # is not running changes nothing.
+      #: (Integer) -> void
+      def cancel(id)
+        i = 0
+        while i < @tasks.length
+          @tasks[i].cancel if @tasks[i].id == id
+          i += 1
+        end
+      end
+
+      # @rbs skip
+      def take_applied
+        taken = @applied
+        @applied = false
+        taken
       end
 
       # How many tasks are started or waiting to start.
@@ -103,10 +134,11 @@ module Carat
           step(i)
           i += 1
         end
+        apply_results(count)
         live = []
         j = 0
         while j < @tasks.length
-          live << @tasks[j] if @tasks[j].alive?
+          live << @tasks[j] if @tasks[j].alive? && !@tasks[j].cancelled?
           j += 1
         end
         @tasks = live
@@ -115,6 +147,35 @@ module Carat
       end
 
       private
+
+      # Keeps the result of the task that is running, for the tick to apply.
+      #: (String) -> void
+      def finish(result)
+        task = @tasks[@at]
+        task.result = result
+        task.finished = true
+      end
+
+      # Applies, on the editor thread, the result of each of the first count
+      # tasks that ended in this tick and was not cancelled, in their order.
+      #: (Integer) -> void
+      def apply_results(count)
+        i = 0
+        while i < count
+          task = @tasks[i]
+          i += 1
+          next unless task.finished && !task.cancelled?
+          task.finished = false
+          job = task.job
+          next if job.nil?
+          begin
+            job.apply(task.result)
+          rescue StandardError
+            @failures += 1
+          end
+          @applied = true
+        end
+      end
 
       # Runs the task until it parks or ends.
       #: (Integer) -> void
