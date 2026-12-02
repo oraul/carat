@@ -15,7 +15,7 @@
 - [x] 2.7 [review] add rows for renames, copies, conflicts, the two status columns, and paths relative to the repository root (test: sh tools/git_sprint_test.sh status)
 - [x] 2.8 [review] carry the safety words on every git argv of the sprint, the commit, push, and pull included, with askpass and fsmonitor stub rows (test: sh tools/git_sprint_test.sh safety)
 - [x] 2.9 [review] name the transports the push and the pull allow and keep file, git, and ext refused, with an uploadpack stub row (test: sh tools/git_sprint_test.sh transports)
-- [ ] 2.10 [review] unstage with rm --cached while HEAD does not resolve, and both paths of a staged rename (test: sh tools/git_sprint_test.sh unstage)
+- [x] 2.10 [review] unstage with rm --cached while HEAD does not resolve, and both paths of a staged rename (test: sh tools/git_sprint_test.sh unstage)
 - [ ] 2.11 [review] list untracked files one by one with --untracked-files=all and add an untracked directory row (test: sh tools/git_sprint_test.sh untracked)
 - [ ] 2.12 [review] name the git run that decides a file is tracked, the blame line range, and the rows for no commit and an uncommitted line (test: sh tools/git_sprint_test.sh tracked)
 - [ ] 2.13 [review] name where the push and pull request, its docs row, its spec, and each job's fixed environment are added (test: sh tools/git_sprint_test.sh request)
