@@ -1,0 +1,7 @@
+ok   the task answers the program's whole output once it ends
+ok   the program ran about as long as it slept
+ok   the loop turned many times while the child slept
+ok   the longest gap between loop turns stays under 0.3 seconds
+ok   each program answers its own output
+ok   two programs that sleep 0.3 seconds each ran together, not one after the other
+drivers_program_task: 6 passed, 0 failed
