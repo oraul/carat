@@ -14,6 +14,9 @@ module Carat
     class FiberRunner < Ports::AsyncPort
       # The most bytes one read takes from a handle.
       READ_CHUNK = 16384
+      # The seconds one step of a task may run without parking before the
+      # tick reports it; the main loop's key waits are far shorter.
+      OVERRUN_SECONDS = 0.05
 
       # @rbs @clock: Ports::ClockPort
       # @rbs @tasks: Array[FiberTask]
@@ -22,9 +25,13 @@ module Carat
       # @rbs @at: Integer
       # @rbs @failures: Integer
       # @rbs @applied: bool
+      # @rbs @overrun: Float
+      # @rbs @overruns: Integer
 
       # How many tasks ended by raising.
       attr_reader :failures #: Integer
+      # How many steps ran past OVERRUN_SECONDS, over every tick.
+      attr_reader :overruns #: Integer
 
       #: (clock: Ports::ClockPort) -> void
       def initialize(clock:)
@@ -35,6 +42,8 @@ module Carat
         @at = 0
         @failures = 0
         @applied = false
+        @overrun = 0.0
+        @overruns = 0
       end
 
       # Starts the block as a task, run from the next tick, and returns its
@@ -75,6 +84,11 @@ module Carat
           @tasks[i].cancel if @tasks[i].id == id
           i += 1
         end
+      end
+
+      # @rbs skip
+      def overrun
+        @overrun
       end
 
       # @rbs skip
@@ -127,6 +141,7 @@ module Carat
 
       # @rbs timeout: Float
       def tick(timeout)
+        @overrun = 0.0
         wake_due
         count = @tasks.length
         i = 0
@@ -184,8 +199,13 @@ module Carat
         return unless task.ready?
         @at = at
         @current = task.id
+        started = @clock.now
         task.fiber.resume if task.alive?
         @current = 0
+        took = @clock.now - started
+        return unless took > OVERRUN_SECONDS
+        @overruns += 1
+        @overrun = took if took > @overrun
       end
 
       # One read of at most READ_CHUNK bytes: the bytes, :wait_readable when
