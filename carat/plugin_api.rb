@@ -321,6 +321,27 @@ module Carat
       end
     end
 
+    # What on_task receives when a task the plugin submitted ends (API
+    # 2.18): the id submit_task answered, whether it succeeded, a message
+    # ("" for none, the reason when it failed), and the text it answered
+    # ("" when it failed). A Data value.
+    class TaskResult < Data.define(:id, :ok, :message, :text)
+      # @rbs @id: Integer
+      # @rbs @ok: bool
+      # @rbs @message: String
+      # @rbs @text: String
+
+      #: (Integer, String) -> TaskResult
+      def self.success(id, text)
+        TaskResult.new(id: id, ok: true, message: "", text: text)
+      end
+
+      #: (Integer, String) -> TaskResult
+      def self.failure(id, message)
+        TaskResult.new(id: id, ok: false, message: message, text: "")
+      end
+    end
+
     # Pure path functions over "/"-separated text, for plugins and the
     # host alike: nothing here touches the disk. An absolute path starts
     # with "/"; normalize resolves "." and ".." and repeated slashes.
@@ -727,6 +748,21 @@ module Carat
         TextResponse.failure("Host#run_program is not implemented")
       end
 
+      # Submits a task that runs apart from the keys, so the editor keeps
+      # handling keys and drawing frames while it waits, and returns a
+      # Response whose number is the task's id (API 2.18). The kind names
+      # what the task does and args are its arguments, text: "sleep"
+      # waits the one argument's milliseconds, 1 to 60000. The result
+      # arrives through Plugin#on_task on the editor thread, once, at a
+      # later turn of the loop, never during the request. Failed with "No
+      # task kind K" for another kind, with the kind's own reason for a
+      # bad argument, and with "Too many tasks" while the plugin holds 16.
+      # @rbs kind: String
+      # @rbs args: Array[String]
+      def submit_task(kind, args)
+        raise NotImplementedError, "Host#submit_task"
+      end
+
       # Returns a TextResponse with the plugin's option value as text,
       # failed for an unknown name.
       # @rbs name: String
@@ -962,7 +998,8 @@ module Carat
     # event, on_action for every
     # action of the plugin, on_command for every ex command of the
     # plugin, on_input when a prompt the plugin opened ends,
-    # on_prompt_change when a live prompt's text changed, and tokenize
+    # on_prompt_change when a live prompt's text changed, on_task when a
+    # task it submitted ended, and tokenize
     # for each line the editor highlights in a filetype the manifest
     # declares. A plugin
     # that raises anything in any of them, an unimplemented method's
@@ -1001,6 +1038,11 @@ module Carat
       # The text of a live prompt the plugin opened changed (API 2.5).
       #: (Input) -> void
       def on_prompt_change(input)
+      end
+
+      # A task the plugin submitted ended (API 2.18), on the editor thread.
+      #: (TaskResult) -> void
+      def on_task(result)
       end
 
       # Tokenizes one line of a buffer whose filetype the manifest

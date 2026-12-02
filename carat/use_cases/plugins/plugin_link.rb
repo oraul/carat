@@ -4,6 +4,7 @@ require_relative "buffer_requests"
 require_relative "window_requests"
 require_relative "file_requests"
 require_relative "ui_requests"
+require_relative "task_requests"
 
 module Carat
   module UseCases
@@ -20,15 +21,17 @@ module Carat
       # @rbs @windows: WindowRequests
       # @rbs @files: FileRequests
       # @rbs @ui: UiRequests
+      # @rbs @tasks: TaskRequests
 
-      #: (name: String, registry: PluginRegistry, buffer_requests: BufferRequests, window_requests: WindowRequests, file_requests: FileRequests, ui_requests: UiRequests) -> void
-      def initialize(name:, registry:, buffer_requests:, window_requests:, file_requests:, ui_requests:)
+      #: (name: String, registry: PluginRegistry, buffer_requests: BufferRequests, window_requests: WindowRequests, file_requests: FileRequests, ui_requests: UiRequests, task_requests: TaskRequests) -> void
+      def initialize(name:, registry:, buffer_requests:, window_requests:, file_requests:, ui_requests:, task_requests:)
         @name = name
         @registry = registry
         @buffers = buffer_requests
         @windows = window_requests
         @files = file_requests
         @ui = ui_requests
+        @tasks = task_requests
       end
 
       #: () -> String
@@ -251,6 +254,15 @@ module Carat
         why = refusal
         return PluginApi::TextResponse.failure(why) unless why.empty?
         @files.run_program(@name, argv)
+      end
+
+      # Returns a Response.
+      # @rbs kind: String
+      # @rbs args: Array[String]
+      def submit_task(kind, args)
+        why = refusal
+        return PluginApi::Response.failure(why) unless why.empty?
+        @tasks.submit_task(@name, kind, args)
       end
 
       # Returns a TextResponse.

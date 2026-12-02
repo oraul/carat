@@ -13,7 +13,7 @@ module Carat
     # Routes what the user does to the plugin that owns it: a
     # plugin.<name>.<action> action with the count, register, and cursor
     # of the command, an ex command a plugin declared, and the answer to a
-    # prompt a plugin opened. Every call into a plugin is guarded.
+    # prompt a plugin opened, and a task's result. Every call into a plugin is guarded.
     class PluginRouter
       include Guarded
 
@@ -80,6 +80,16 @@ module Carat
         return if entry.nil? || !entry.enabled
         input = PluginApi::Input.new(id: id, text: cancelled ? "" : text.dup, cancelled: cancelled)
         guarded(entry) { entry.plugin.on_input(input) }
+      end
+
+      # Delivers the result of a task to the plugin that submitted it, when
+      # that plugin is still enabled.
+      #: (String, Integer, String) -> void
+      def task_result(name, id, text)
+        entry = @registry.find(name)
+        return if entry.nil? || !entry.enabled
+        result = PluginApi::TaskResult.success(id, text.dup)
+        guarded(entry) { entry.plugin.on_task(result) }
       end
 
       # Reports a live prompt's changed text to the plugin that opened it.
