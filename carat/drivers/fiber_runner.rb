@@ -58,7 +58,7 @@ module Carat
         fiber = Fiber.new do
           begin
             block.call
-          rescue StandardError
+          rescue StandardError, ScriptError, SystemStackError
             @failures += 1
           end
         end
@@ -75,7 +75,7 @@ module Carat
         id = spawn do
           begin
             finish(job.run)
-          rescue StandardError
+          rescue StandardError, ScriptError, SystemStackError
             ended_by_raise(job)
           end
         end
@@ -239,12 +239,12 @@ module Carat
         return if @tasks[@at].cancelled?
         begin
           job.abandon
-        rescue StandardError
+        rescue StandardError, ScriptError, SystemStackError
           @failures += 1
         end
         begin
           job.crashed
-        rescue StandardError
+        rescue StandardError, ScriptError, SystemStackError
           @failures += 1
         end
       end
@@ -271,7 +271,7 @@ module Carat
           next if job.nil?
           begin
             job.apply(task.result)
-          rescue StandardError
+          rescue StandardError, ScriptError, SystemStackError
             @failures += 1
           end
           @applied = true if job.redraw?
