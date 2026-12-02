@@ -12,7 +12,7 @@ module Carat
     # runs past SECONDS and is killed ("NAME ran past 2 seconds"), or
     # answers bytes that are not UTF-8; failure is "" after a read that
     # went well. A read that is cancelled midway, abandon, kills and reaps
-    # the child.
+    # the child, and so does one that stops at the limit.
     class ProgramRead
       LIMIT = 65_536
       SECONDS = 2.0
@@ -52,8 +52,9 @@ module Carat
           @failure = "#{argv[0]} ran past 2 seconds"
           return ""
         end
-        @processes.end_capture(output, false)
-        text = text.byteslice(0, cut_point(text)).to_s if text.bytesize > LIMIT
+        past = text.bytesize > LIMIT
+        @processes.end_capture(output, past)
+        text = text.byteslice(0, cut_point(text)).to_s if past
         unless text.valid_encoding?
           @failure = "#{argv[0]} answered bytes that are not UTF-8"
           return ""
