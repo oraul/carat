@@ -2,7 +2,7 @@
 # Tests that the git sprint says what its code review found missing.
 # tools/tools_test.sh runs only its refusals, in an empty directory, so a sprint edit needs no tools-test run;
 # drop this test once the sprint is delivered.
-# Usage: sh tools/git_sprint_test.sh [GROUP...]   with no group, every group runs; groups: diff, blame, hooks, sync, paths, specs, status, safety, transports, unstage, untracked, tracked, request, scope, root
+# Usage: sh tools/git_sprint_test.sh [GROUP...]   with no group, every group runs; groups: diff, blame, hooks, sync, paths, specs, status, safety, transports, unstage, untracked, tracked, request, scope, root, commit
 set -u
 SPRINT=docs/sprints/sprint.20261202T134859Z.md
 fail=0
@@ -117,10 +117,15 @@ group_root() {
   cites 'a row that opens the panel from a subdirectory and stages a file in a sibling directory'
 }
 
-groups=${*:-diff blame hooks sync paths specs status safety transports unstage untracked tracked request scope root}
+group_commit() {
+  cites 'the commit a host-built request with a fixed argv (`git commit -m MESSAGE`), the message its only plugin input, so no plugin can run it without the policy words'
+}
+
+groups=${*:-diff blame hooks sync paths specs status safety transports unstage untracked tracked request scope root commit}
 for g in $groups; do
   case $g in
     diff) group_diff ;;
+    commit) group_commit ;;
     root) group_root ;;
     scope) group_scope ;;
     request) group_request ;;
