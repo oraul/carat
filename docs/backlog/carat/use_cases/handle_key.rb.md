@@ -17,15 +17,6 @@
 - Category: editor
 - Added: 2026-11-04
 
-## HandleKey#step discards the queue dispatch returns
-
-- Where: `step` in `carat/use_cases/handle_key.rb` (line 172 at `leader-layout`) ignores the queue `dispatch` returns, though `dispatch`'s comment says the caller assigns it; it works only because `call`'s queue starts as the one key. Quality advisory of `leader-layout`.
-- Why it matters: the two call sites follow different rules, so a later change to the queue in `step` can silently drop or replay keys.
-- Fix outline: assign the result in `step` too, or narrow the comment to the timeout path.
-- Raised again as "HandleKey drops the queue dispatch returns": Where: `carat/use_cases/handle_key.rb:247` (`step`) and :272 (`complete`), against dispatch's contract at :278-280. Periodic quality at bd86828. Why it matters: the contract exists because the pinned Spinel can lose appends to the caller's array; `step` relies on in-place mutation anyway. Fix outline: honor the contract or drop it, with a test that fails without the fix. Queue item `spinel-workarounds`.
-- Category: editor
-- Added: 2026-11-05
-
 ## A multi-key keymap.completion line loads and never fires
 
 - Where: `completion_key?` in `carat/use_cases/handle_key.rb` (line 201 at 334d899) answers only a single-key `:match`, while `Keymap#add_checked` accepts any `keymap.completion` line. Quality advisory in `completion`.
