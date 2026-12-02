@@ -1,6 +1,6 @@
 #!/bin/sh
 # Tests that the git sprint says what its code review found missing.
-# Usage: sh tools/git_sprint_test.sh [GROUP...]   with no group, every group runs; groups: diff, blame, hooks, sync, paths, specs, status, safety, transports, unstage, untracked, tracked
+# Usage: sh tools/git_sprint_test.sh [GROUP...]   with no group, every group runs; groups: diff, blame, hooks, sync, paths, specs, status, safety, transports, unstage, untracked, tracked, request
 set -u
 SPRINT=docs/sprints/sprint.20261202T134859Z.md
 fail=0
@@ -94,10 +94,17 @@ group_tracked() {
   cites 'a line not yet committed shown as not committed yet, with no commit, author, or date'
 }
 
-groups=${*:-diff blame hooks sync paths specs status safety transports unstage untracked tracked}
+group_request() {
+  cites 'carat/plugin_api.rb:726 (run_program), beside which the push and pull request is added'
+  cites 'a row for the new request in the docs/plugins.md Requests table and a requirement for it in openspec/specs/plugin-host/spec.md'
+  cites 'the host owns each job'"'"'s fixed environment (GIT_EDITOR=true for the commit, GIT_TERMINAL_PROMPT=0 for the push and the pull), never taken from the plugin'
+}
+
+groups=${*:-diff blame hooks sync paths specs status safety transports unstage untracked tracked request}
 for g in $groups; do
   case $g in
     diff) group_diff ;;
+    request) group_request ;;
     tracked) group_tracked ;;
     untracked) group_untracked ;;
     unstage) group_unstage ;;
