@@ -407,12 +407,18 @@ module Carat
           return queue
         end
         codes = parsed.codes
-        i = codes.length - 1
-        while i >= 0
-          queue.unshift(codes[i])
-          i -= 1
+        fresh = Array.new(0, 0)
+        i = 0
+        while i < codes.length
+          fresh << codes[i]
+          i += 1
         end
-        queue
+        i = 0
+        while i < queue.length
+          fresh << queue[i]
+          i += 1
+        end
+        fresh
       end
 
       #: (Domain::EditorState, Array[Integer]) -> void
