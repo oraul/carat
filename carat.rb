@@ -372,6 +372,7 @@ require_relative "carat/drivers/monotonic_clock"
 require_relative "carat/drivers/signals"
 require_relative "carat/drivers/runtime_queue"
 require_relative "carat/drivers/process_runner"
+require_relative "carat/drivers/fiber_runner"
 require_relative "carat/drivers/main_loop"
 
 # Compiled plugins: the generated registry and, through it, every plugin
