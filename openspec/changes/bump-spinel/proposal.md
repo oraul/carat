@@ -19,6 +19,12 @@ This change is outside the roadmap of `docs/architecture.md`: it moves a toolcha
 - The async sprint, which this lands before; carat's concurrency stays threads and queues.
 - The feature hold of 2026-11-23 for other sprints.
 
+## Docs left unchanged
+
+- CLAUDE.md: unchanged, the bump moves a toolchain pin and changes no hard rule, workflow step, or command of the process.
+- docs/conventions.md: unchanged, no make target is added or removed and the stack rules stay.
+- docs/workflow.md: unchanged, the workflow's steps are not touched.
+
 ## Impact
 
 - `Makefile`, `tools/spinel/`, `docs/spinel-notes.md`, `docs/architecture.md`, `carat/` and `test/` where a workaround goes or a failure is fixed, `tools/spinel_pin_test.sh`.
