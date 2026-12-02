@@ -85,7 +85,7 @@ module Carat
         len = body.bytesize
         start = 0
         while start <= len && doc.count < row_limit
-          found = body.byteindex("\n", start)
+          found = body.byteindex("\n", Utf8.boundary(body, start))
           stop = found.nil? ? len : found.to_i
           line = ControlText.line(body.byteslice(start, stop - start).to_s, raw_limit)
           start = stop + 1
@@ -415,7 +415,7 @@ module Carat
       # start of body, or the body's end.
       #: (String, Integer) -> Integer
       def self.line_end(body, start)
-        found = body.byteindex("\n", start)
+        found = body.byteindex("\n", Utf8.boundary(body, start))
         found.nil? ? body.bytesize : found.to_i
       end
 
@@ -881,7 +881,7 @@ module Carat
             open = true
             i += 1
           elsif b == 0x5D && open && text.getbyte(i + 1).to_i == 0x28 && closes
-            found = text.byteindex(")", i + 2)
+            found = text.byteindex(")", Utf8.boundary(text, i + 2))
             open = false
             if found.nil?
               closes = false
