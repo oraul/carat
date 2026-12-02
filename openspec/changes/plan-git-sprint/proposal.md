@@ -22,4 +22,5 @@ This change is outside the roadmap of `docs/architecture.md`: it plans work and 
 ## Impact
 
 - `docs/sprints/sprint.20261202T134859Z.md` and `docs/queue-feature.md`.
+- `tools/git_sprint_test.sh`, the test of the review findings the code review raised on the sprint, run by `tools/tools_test.sh`, and its line in `docs/codebase-map.md`.
 - No delta specs (`skip_specs: true`).
