@@ -39,13 +39,6 @@ Simplicity: score and field each repeat the a >= b comparison. Fix: one if a >= 
 - Category: editor
 - Added: 2026-11-17
 
-### The palette's PmenuExtra token may give an end column as its length
-- Location: carat/use_cases/discovery/follow_palette.rb `styles`, the `tokens << char_count(line, Domain::DisplayWidth.bytes_within(line, room + NAME_WIDTH))` line
-- Why: a `SyntaxLine` token is (start column, length, group), but this pushes the column where the name's column ends, so the run reaches past the name into the key column, which would then draw in PmenuExtra; no test reads a key cell's group.
-- Fix: push that end column less `from` as the length, and add a palette test reading a key cell's group.
-- Category: editor
-- Added: 2026-11-20
-
 ### styles pushes the name column end, char_count(line, bytes_within(line, room at carat/use_cases/discovery/follow_palette.rb:212 (sprint-26 sweep quality, note 15)
 
 - Location: carat/use_cases/discovery/follow_palette.rb:212

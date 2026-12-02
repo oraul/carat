@@ -89,13 +89,6 @@
 - Category: plugins
 - Added: 2026-11-18
 
-### Each float request resolves the same float three times (sprint-23 review quality)
-- Location: carat/use_cases/plugins/window_requests.rb:370 (`unlisted_float_tab`), :281 (`set_float_lines`), :308 (`style_float`).
-- Why: unlisted_float_tab resolves the float through float_in after own_float_tab already did, and both requests call float_in(index, id) again, three lookups per request; picker-styles-b's quality advisory (its run state note 2) raised the same copy.
-- Fix: one private helper returning the plugin's unlisted float or nil, used by both requests in place of unlisted_float_tab plus float_in, with the existing float tests unchanged.
-- Category: plugins
-- Added: 2026-11-20
-
 ### Two plugin requests copy the keymap error loop (sprint-24 sweep quality)
 
 - Location: `carat/use_cases/plugins/window_requests.rb:101`, `carat/use_cases/plugins/ui_requests.rb:83`

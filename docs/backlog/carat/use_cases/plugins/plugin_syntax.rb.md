@@ -8,14 +8,6 @@
 - Category: plugins
 - Added: 2026-11-18
 
-### A tokenizer's token length reaches the painter uncut
-- Location: carat/use_cases/plugins/plugin_syntax.rb `copied_tokens` and carat/adapters/frame_presenter.rb `paint_tokens`
-- Why: `copied_tokens` keeps any length of 1 or more, and `paint_tokens` adds it to the start column before cutting at the line's size, so a plugin token with a length near the integer limit makes that sum overflow if Spinel's integers are fixed width; `style_float` cuts its span lengths to `LONGEST_SPAN` for this reason, the tokenizer path does not.
-- Fix: cut the length in `copied_tokens` (or compare `from + length` as `length > size - from` in `paint_tokens`), with a test of a token whose length is 1 << 40.
-- Also: carat/adapters/frame_presenter.rb
-- Category: plugins
-- Added: 2026-11-20
-
 ### The span bound and clamp are written twice at carat/use_cases/plugins/plugin_syntax.rb:82 (sprint-30 review quality)
 
 - Location: carat/use_cases/plugins/plugin_syntax.rb:82, :84; carat/use_cases/plugins/window_requests.rb:422, :460
