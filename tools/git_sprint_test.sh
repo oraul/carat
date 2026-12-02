@@ -1,6 +1,6 @@
 #!/bin/sh
 # Tests that the git sprint says what its code review found missing.
-# Usage: sh tools/git_sprint_test.sh [GROUP...]   with no group, every group runs; groups: diff, blame, hooks, sync, paths, specs, status
+# Usage: sh tools/git_sprint_test.sh [GROUP...]   with no group, every group runs; groups: diff, blame, hooks, sync, paths, specs, status, safety
 set -u
 SPRINT=docs/sprints/sprint.20261202T134859Z.md
 fail=0
@@ -63,10 +63,17 @@ group_status() {
   cites 'Enter on a path in a subdirectory opening the file joined to the repository root, checked against language.trusted_roots'
 }
 
-groups=${*:-diff blame hooks sync paths specs status}
+group_safety() {
+  cites 'every git argv of this sprint carries the safety words (`-c protocol.ext.allow=never -c core.fsmonitor=false`), the commit, the push, and the pull included'
+  cites '`-c core.askPass=`'
+  cites 'a stub core.fsmonitor program and a stub core.askPass program in the repository that must not run'
+}
+
+groups=${*:-diff blame hooks sync paths specs status safety}
 for g in $groups; do
   case $g in
     diff) group_diff ;;
+    safety) group_safety ;;
     status) group_status ;;
     specs) group_specs ;;
     paths) group_paths ;;
