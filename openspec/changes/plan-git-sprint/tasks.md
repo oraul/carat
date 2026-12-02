@@ -39,7 +39,7 @@
 - [x] 2.31 [review] show the blame in a float, as design.md says (test: sh tools/git_sprint_test.sh float)
 - [x] 2.32 [review] lengthen the test's trivial anchors so each names a fact (test: sh tools/git_sprint_test.sh anchors)
 - [x] 2.33 [review] shorten the two branch commit subjects over 72 characters, 1060776 and 61727a2, which squash-merge replaces (gone: git log --format=%s origin/main..HEAD | awk 'length > 72 { found = 1 } END { exit !found }')
-- [ ] 2.34 [review] unstage with rm --cached --force while HEAD does not resolve, with a row that edits a staged file first (test: sh tools/git_sprint_test.sh force)
+- [x] 2.34 [review] unstage with rm --cached --force while HEAD does not resolve, with a row that edits a staged file first (test: sh tools/git_sprint_test.sh force)
 - [ ] 2.35 [review] read the filter drivers from the effective configuration with its origin, refusing only on a repository-controlled origin (test: sh tools/git_sprint_test.sh origin)
 - [ ] 2.36 [review] turn off push signing, pull signature checks, and the gpg programs of the push and the pull (test: sh tools/git_sprint_test.sh signing)
 - [ ] 2.37 [review] list the commit request, its docs row, and its spec in task 1 and move the generic refusal of commit, push, and pull to task 1 (test: sh tools/git_sprint_test.sh commitreq)
