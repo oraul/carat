@@ -87,6 +87,7 @@ require_relative "../editor_grammar"
 require_relative "../editor_insert"
 require_relative "../editor_jumps"
 require_relative "../editor_key_hints"
+require_relative "../editor_key_queue"
 require_relative "../editor_lazy_plugins"
 require_relative "../editor_leader"
 require_relative "../editor_line_commands"
@@ -119,6 +120,8 @@ require_relative "../editor_windows"
 require_relative "../editor_word_completion"
 require_relative "../json"
 require_relative "../lint"
+require_relative "../lint_boundary"
+require_relative "../lint_records"
 require_relative "../plugins_explorer"
 require_relative "../plugins_finder_matcher"
 require_relative "../plugins_git_signs_diff"
@@ -216,6 +219,7 @@ when "editor_grammar" then EditorGrammarTest.main
 when "editor_insert" then EditorInsertTest.main
 when "editor_jumps" then EditorJumpsTest.main
 when "editor_key_hints" then EditorKeyHintsTest.main
+when "editor_key_queue" then EditorKeyQueueTest.main
 when "editor_lazy_plugins" then EditorLazyPluginsTest.main
 when "editor_leader" then EditorLeaderTest.main
 when "editor_line_commands" then EditorLineCommandsTest.main
@@ -248,6 +252,8 @@ when "editor_windows" then EditorWindowsTest.main
 when "editor_word_completion" then EditorWordCompletionTest.main
 when "json" then JsonTest.main
 when "lint" then LintTest.main
+when "lint_boundary" then LintBoundaryTest.main
+when "lint_records" then LintRecordsTest.main
 when "plugins_explorer" then PluginsExplorerTest.main
 when "plugins_finder_matcher" then PluginsFinderMatcherTest.main
 when "plugins_git_signs_diff" then PluginsGitSignsDiffTest.main

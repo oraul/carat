@@ -45,6 +45,8 @@ ok   nul
 ok   control caret
 ok   control backslash
 ok   delete
+ok   insert
+ok   an unknown code
 ok   f5
 ok   letter is printable
 ok   space is printable
@@ -64,4 +66,4 @@ ok   a named control keeps its name
 ok   Esc keeps its name
 ok   a letter is itself
 ok   F1 keeps its name
-domain_keys: 66 passed, 0 failed
+domain_keys: 68 passed, 0 failed

@@ -1,0 +1,15 @@
+ok   a use case is in the use case namespace
+ok   a plugin file adds the plugin's namespace
+ok   a file of the plugins directory is in Plugins
+ok   a domain file is in the domain namespace
+ok   a file named an exception declares none
+ok   a file of no layer declares none
+ok   a file too deep in a plugin declares none
+ok   a reader of one name keeps its bare type
+ok   a namespaced type keeps its last name
+ok   a reader with no type is left out
+ok   a text with no reader has none
+ok   each keyword with a type
+ok   a part with no name and type is left out
+ok   a signature with no keyword has none
+lint_records: 14 passed, 0 failed

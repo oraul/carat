@@ -1,0 +1,194 @@
+#!/bin/sh
+# Tests the Spinel bump: the pin, the compile times recorded beside the old
+# pin's, and the notes and architecture text rechecked at the new pin.
+# Usage: sh tools/spinel_pin_test.sh [GROUP...]   with no group, every group runs;
+# groups: pin header timing facts open-notes pin-cites concurrency sprint-tags
+# Run from the repository root.
+set -u
+NEW=13ec4862e649cb93f58a39ba544812982b5f367f
+NEW_SHORT=13ec4862
+OLD_SHORT=2f6c2486
+fail=0
+
+# group_pin: make spinel-rev prints the head of Spinel's master branch.
+group_pin() {
+  got=$(make -s spinel-rev 2>&1)
+  if [ "$got" != "$NEW" ]; then
+    echo "fail: make spinel-rev prints $got, not $NEW"
+    fail=1
+  fi
+}
+
+# group_header: every array lib/sp_poly_cold.c of the Spinel checkout reads
+# (SPINEL_SRC, default tmp/.spinel, at the pin) is one the vendored header holds.
+group_header() {
+  src=${SPINEL_SRC:-tmp/.spinel}
+  header=tools/spinel/spinel_rt_responds_generated.h
+  head=$(git -C "$src" rev-parse HEAD 2>&1)
+  if [ "$head" != "$NEW" ]; then
+    echo "fail: the Spinel checkout $src is at $head, not $NEW"
+    fail=1
+    return
+  fi
+  for name in $(grep -o -E 'sp_gen_responds_[a-z]+' "$src/lib/sp_poly_cold.c" | sort -u); do
+    if ! grep -q "const char [*]const $name\[\]" "$header"; then
+      echo "fail: $header holds no $name, which lib/sp_poly_cold.c reads"
+      fail=1
+    fi
+  done
+}
+
+# group_timing: the compile-time note of docs/spinel-notes.md (the one that
+# names 2440954d1) records make test-build and make diagnose at the new pin
+# beside the old pin's.
+group_timing() {
+  line=$(grep -F '2440954d1' docs/spinel-notes.md | head -1)
+  for need in "$NEW_SHORT" "$OLD_SHORT" 'make test-build' 'make diagnose'; do
+    case $line in
+      *"$need"*) ;;
+      *) echo "fail: the compile-time note of docs/spinel-notes.md does not say: $need"; fail=1 ;;
+    esac
+  done
+}
+
+# note_line KEY: the line of docs/spinel-notes.md holding the fixed string KEY.
+note_line() {
+  grep -F -- "$1" docs/spinel-notes.md 2> /dev/null | head -1
+}
+
+# group_facts: each dated fact of docs/spinel-notes.md says it was rechecked at
+# the new pin.
+group_facts() {
+  for key in 'Symbol#to_s` allocates' '`String#inspect` and `#dump`' \
+             '`Process.wait` of a child inside a `Fiber`' '`private_constant` compiled' \
+             '`File.file?` answers true for a FIFO' 'Only UTF-8 and binary encodings exist'; do
+    line=$(note_line "$key")
+    case $line in
+      "") echo "fail: docs/spinel-notes.md holds no note with: $key"; fail=1 ;;
+      *"echecked at $NEW_SHORT"*) ;;
+      *) echo "fail: the note with '$key' does not say: Rechecked at $NEW_SHORT"; fail=1 ;;
+    esac
+  done
+}
+
+# group_open_notes: each open note of docs/spinel-notes.md says it was
+# rechecked at the new pin, or says its pitfall is gone at the new pin and
+# names spinel-workarounds, the theme that removes the workaround.
+group_open_notes() {
+  for key in 'Open: `line[i, 1]`' 'Open: values destructured' 'Open: some string returns' \
+             'Open: an empty array literal' 'Open: the runtime releases free slab' \
+             'a method a later file may still redefine' 'a `when CONST` whose bare name' \
+             'Open: `make types` leaves'; do
+    line=$(note_line "$key")
+    case $line in
+      "") echo "fail: docs/spinel-notes.md holds no note with: $key"; fail=1 ;;
+      *"echecked at $NEW_SHORT"*) ;;
+      *"one at $NEW_SHORT"*)
+        case $line in
+          *spinel-workarounds*) ;;
+          *) echo "fail: the gone note with '$key' does not name spinel-workarounds"; fail=1 ;;
+        esac ;;
+      *) echo "fail: the open note with '$key' does not say: Rechecked at $NEW_SHORT"; fail=1 ;;
+    esac
+  done
+}
+
+# group_pin_cites: no note cites the old pin alone, as the pin: a line of
+# docs/spinel-notes.md, or of its backlog entries, that names it names the new
+# pin too, as a note does that compares the two.
+group_pin_cites() {
+  for file in docs/spinel-notes.md docs/backlog/docs/spinel-notes.md.md; do
+    grep -n -F "$OLD_SHORT" "$file" 2> /dev/null | while IFS= read -r hit; do
+      case $hit in
+        *"$NEW_SHORT"*) ;;
+        *) echo "fail: $file:${hit%%:*} cites $OLD_SHORT with no $NEW_SHORT"; echo x >> "$cites_marker" ;;
+      esac
+    done
+  done
+  if [ -s "$cites_marker" ]; then fail=1; fi
+}
+
+# section_text HEADING: the lines of docs/architecture.md from the heading
+# line that starts with HEADING up to the next heading of any level.
+section_text() {
+  awk -v h="$1" 'index($0, h) == 1 { on = 1; next } /^#/ { on = 0 } on' docs/architecture.md 2> /dev/null
+}
+
+# need_in HEADING KEY...: the section names the commit and each fixed string.
+need_in() {
+  heading=$1
+  shift
+  text=$(section_text "$heading")
+  if [ -z "$text" ]; then
+    echo "fail: docs/architecture.md holds no section $heading"
+    fail=1
+    return
+  fi
+  for key in "$NEW_SHORT" "$@"; do
+    case $text in
+      *"$key"*) ;;
+      *) echo "fail: docs/architecture.md section $heading does not say: $key"; fail=1 ;;
+    esac
+  done
+}
+
+# group_concurrency: sections 1, 2.1, 8.4, and 13 of docs/architecture.md name
+# the commit the concurrency facts were checked at and record them: Ractor has
+# no runtime, the fiber scheduler is not supported, threads run in parallel on
+# an M:N scheduler; the text no longer says Spinel never mentions Ractor.
+group_concurrency() {
+  need_in '## 1. ' 'Ractor' 'no runtime' 'threads and queues'
+  need_in '### 2.1 ' 'no global lock' 'M:N' 'work stealing' 'preemption'
+  need_in '### 8.4 ' 'M:N' 'true parallelism' 'sleep and blocking IO'
+  need_in '## 13. ' 'Ractor' 'no runtime' 'Fiber.scheduler' 'always nil' 'M:N'
+  if grep -q 'never mentions' docs/architecture.md 2> /dev/null; then
+    echo "fail: docs/architecture.md still says Spinel never mentions Ractor"
+    fail=1
+  fi
+}
+
+# group_sprint_tags: the change's tasks.md tags each task of section N with
+# "[sprint N]", the number of the sprint task it serves, so the outcome step
+# reports every sprint task done, and docs/sprints/deferred.md holds no entry
+# the outcome step wrote for the sprint of the Spinel bump.
+group_sprint_tags() {
+  tasks=$(ls openspec/changes/archive/*-bump-spinel/tasks.md openspec/changes/bump-spinel/tasks.md 2> /dev/null | head -1)
+  if [ -z "$tasks" ]; then
+    echo "fail: no tasks.md for the change bump-spinel"
+    fail=1
+    return
+  fi
+  bad=$(awk '
+    /^- \[[ x]\] [0-9]+[.][0-9]+ / && /\[sprint [0-9]+\]/ {
+      id = $3; sub(/[.].*/, "", id)
+      tag = $0; sub(/.*\[sprint /, "", tag); sub(/\].*/, "", tag)
+      if (id != tag && id <= 4) print $3 " is tagged [sprint " tag "]"
+    }' "$tasks")
+  if [ -n "$bad" ]; then
+    echo "$bad" | while IFS= read -r line; do echo "fail: $tasks: task $line, not its own sprint task"; done
+    fail=1
+  fi
+  if grep -q -F -x -- '- From: docs/sprints/sprint.20261202T094742Z.md' docs/sprints/deferred.md 2> /dev/null; then
+    echo "fail: docs/sprints/deferred.md holds an entry from sprint.20261202T094742Z.md, whose tasks are done"
+    fail=1
+  fi
+}
+
+groups=${*:-pin header timing facts open-notes pin-cites concurrency sprint-tags}
+cites_marker=$(mktemp)
+trap 'rm -f "$cites_marker"' EXIT
+for g in $groups; do
+  case $g in
+    pin) group_pin ;;
+    header) group_header ;;
+    timing) group_timing ;;
+    facts) group_facts ;;
+    open-notes) group_open_notes ;;
+    pin-cites) group_pin_cites ;;
+    concurrency) group_concurrency ;;
+    sprint-tags) group_sprint_tags ;;
+    *) echo "unknown group: $g"; exit 2 ;;
+  esac
+done
+if [ "$fail" -eq 0 ]; then echo "ok   spinel pin: $groups"; fi
+exit "$fail"

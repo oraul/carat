@@ -347,17 +347,17 @@ module AdaptersScreenPresenterTest
     end
     files = Carat::Doubles::MemoryFiles.new
     files.put("a.txt", lines_text)
-    themed = Carat::Doubles::EditorHarness.new(files: files, config: Carat::Doubles::FixedConfig.with("option.background theme\n"), rows: 10, cols: 40, plugins: [])
+    painted_editor = Carat::Doubles::EditorHarness.new(files: files, config: Carat::Doubles::FixedConfig.with("option.background theme\n"), rows: 10, cols: 40, plugins: [])
     normal = Carat::Adapters::SgrTable.sequence(D::Themes.find(D::Themes::DEFAULT, "theme"), H::NORMAL, C256)
-    themed.open("a.txt")
+    painted_editor.open("a.txt")
     t.assert_equal("\e[0;38;5;252;48;5;234m", normal, "the painted Normal is carat-dark's text color on its background")
-    t.assert_true(themed.terminal.last_write.include?("#{normal}\e[2J"), "the screen is cleared after the painted Normal sequence")
-    first = themed.terminal.last_write
+    t.assert_true(painted_editor.terminal.last_write.include?("#{normal}\e[2J"), "the screen is cleared after the painted Normal sequence")
+    first = painted_editor.terminal.last_write
     # Line 0 is on the cursor line, carat-dark's own background at 256
     # colors, so line 1 shows a Normal cell.
     t.assert_true(first.include?("#{normal}line 1"), "a Normal cell is written in the palette's colors")
-    themed.type("jjjjjjjj")
-    t.assert_true(themed.terminal.last_write.include?("#{normal}\e[1;8r\e[1S"), "a region scrolls after the painted Normal sequence")
+    painted_editor.type("jjjjjjjj")
+    t.assert_true(painted_editor.terminal.last_write.include?("#{normal}\e[1;8r\e[1S"), "a region scrolls after the painted Normal sequence")
     # The terminal's background, named by a line over the painted default.
     h = Carat::Doubles::EditorHarness.new(files: files, config: Carat::Doubles::FixedConfig.with("option.background terminal\n"), rows: 10, cols: 40, plugins: [])
     h.open("a.txt")
