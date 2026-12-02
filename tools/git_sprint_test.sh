@@ -1,13 +1,14 @@
 #!/bin/sh
 # Tests that the git sprint says what its code review found missing.
 # tools/tools_test.sh runs only its refusals, in an empty directory, so a sprint edit needs no tools-test run;
-# drop this test once the sprint is delivered.
+# drop this test once the sprint is delivered; its two tools_test cases and its docs/codebase-map.md line go with it.
+# It reads the headings and the Where and Accepted when lines of the sprint only.
 # It pins the sprint's wording by design, red before each fix; a reworded sprint updates its anchors.
 # Usage: sh tools/git_sprint_test.sh [GROUP...]   with no group, every group runs; groups: diff, blame, hooks, sync, paths, specs, status, safety, transports, unstage, untracked, tracked, request, scope, root, commit, literal, environment, locks, reload, notice, design, queue, pins, batch, filters, helpers, added, truncated, generic, float, anchors, force, origin, signing, commitreq, relative, sections
 set -u
 SPRINT=docs/sprints/sprint.20261202T134859Z.md
 fail=0
-sprint_text=$(cat "$SPRINT" 2>/dev/null)
+sprint_text=$(awk '/^## Task|^- (Where|Accepted when):/' "$SPRINT" 2>/dev/null)
 
 # cites TEXT: the sprint says TEXT.
 cites() {
