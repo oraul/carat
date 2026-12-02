@@ -86,3 +86,9 @@
 - [x] 13.1 Guard the job's abandon in cancel as the other call sites guard it, a raise from it counted as a failure and never ending the editor from a key's drop of the idle task [review] (test: make test-one T=test/drivers_fiber_runner_cancel_raise.rb)
 - [x] 13.2 Guard the job's redraw? in the tick's apply as its apply is guarded, a raise from it counted and never ending the editor [review] (test: make test-one T=test/drivers_fiber_runner_redraw_raise.rb)
 - [x] 13.3 Say in the AsyncTask header that a task that cancels itself is neither told it crashed nor applied, abandon having run once at the cancel, so no owner relies on crashed or the empty result after cancelling its own task [review] (test: sh tools/async_port_test.sh crash-doc)
+
+## 14. The review loop, round 4
+
+- [ ] 14.1 Redraw after a job whose apply raised, its changes unknown, as the tick did before apply and redraw? shared a guard [review] (test: make test-one T=test/drivers_fiber_runner_apply_raise.rb)
+- [ ] 14.2 Never abandon a job whose run ended: cancel skips a task whose fiber is no longer alive, so a cancel landing while its result is applied abandons nothing [review] (test: make test-one T=test/drivers_fiber_runner_cancel_applied.rb)
+- [ ] 14.3 Make the crash-doc group say the whole sentence, that a task that cancels itself is abandoned once and neither told it crashed nor applied, not only the words the header held before [review] (test: sh tools/tools_test.sh)
