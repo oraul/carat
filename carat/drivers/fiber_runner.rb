@@ -279,6 +279,7 @@ module Carat
             @applied = true if job.redraw?
           rescue StandardError, ScriptError, SystemStackError
             @failures += 1
+            @applied = true
           end
         end
       end
