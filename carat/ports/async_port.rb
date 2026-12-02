@@ -1,0 +1,82 @@
+require_relative "../domain/async_task"
+
+module Carat
+  module Ports
+    # Work that waits, apart from the keys: a caller submits a Domain::AsyncTask,
+    # may cancel it, and has its result applied on the editor thread. A task
+    # never makes a blocking call: it parks at pass, wait_readable, read_all,
+    # or sleep, which the adapter runs without stopping the editor. The main
+    # loop calls tick in place of its wait. The first adapter is a cooperative
+    # fiber runner; a thread adapter or a Ractor adapter may follow behind the
+    # same port. Return types of overridden methods are described in prose
+    # because the compiler applies only the parameter types of a method a
+    # subclass overrides.
+    class AsyncPort
+      # Queues the task and returns its id, a positive number. It runs at the
+      # next ticks; its result is applied by a tick, never from another
+      # thread.
+      # @rbs task: Domain::AsyncTask
+      def submit(task)
+        raise NotImplementedError, "AsyncPort#submit"
+      end
+
+      # Stops the task before its next step and drops its result, whether it
+      # waits on a handle, on a timer, or is ready; an id that is not running
+      # changes nothing.
+      #: (Integer) -> void
+      def cancel(id)
+        raise NotImplementedError, "AsyncPort#cancel"
+      end
+
+      # Lets the loop turn, then continues the task that called it.
+      #: () -> void
+      def pass
+        raise NotImplementedError, "AsyncPort#pass"
+      end
+
+      # Parks the task until the handle can be read.
+      # @rbs io: IO
+      def wait_readable(io)
+        raise NotImplementedError, "AsyncPort#wait_readable"
+      end
+
+      # Reads the handle to its end without blocking, parking while nothing
+      # can be read, and returns what it read, a String.
+      # @rbs io: IO
+      def read_all(io)
+        raise NotImplementedError, "AsyncPort#read_all"
+      end
+
+      # Parks the task for the seconds, a timer the loop wakes.
+      #: (Float) -> void
+      def sleep(seconds)
+        raise NotImplementedError, "AsyncPort#sleep"
+      end
+
+      # One turn of the loop in place of its wait: continues the ready tasks
+      # and the timers that are due, applies the results, then waits for at
+      # most timeout seconds, ending early when a handle or a timer is ready.
+      # Returns the part of timeout it did not wait, a Float the caller
+      # waits itself (0.0 for an adapter that waited the whole of it).
+      # @rbs timeout: Float
+      def tick(timeout)
+        raise NotImplementedError, "AsyncPort#tick"
+      end
+
+      # Returns whether a result was applied since the last call, and clears
+      # the flag, so the loop draws what the result changed.
+      # @rbs skip
+      def take_applied
+        raise NotImplementedError, "AsyncPort#take_applied"
+      end
+
+      # Returns the seconds the longest step of the last tick ran without
+      # parking, a Float, 0.0 when none ran past its limit: a task that never
+      # parks stalls the editor thread, and this is how it is found.
+      # @rbs skip
+      def overrun
+        raise NotImplementedError, "AsyncPort#overrun"
+      end
+    end
+  end
+end

@@ -1,0 +1,24 @@
+module Carat
+  module Domain
+    # One piece of work that waits, for the async port to run apart from the
+    # keys: run does the work, parking at the port's waits (pass,
+    # wait_readable, read_all, sleep) and never making a blocking call
+    # itself, and answers its result as text; apply takes that result on the
+    # editor thread, once, and is never called for a task that was
+    # cancelled. A use case or a plugin subclasses it and keeps what it needs
+    # in its own instance variables, the port among them.
+    class AsyncTask
+      # Does the work and returns its result, a String.
+      # @rbs skip
+      def run
+        raise NotImplementedError, "AsyncTask#run"
+      end
+
+      # Takes the result run answered, on the editor thread.
+      # @rbs result: String
+      def apply(result)
+        raise NotImplementedError, "AsyncTask#apply"
+      end
+    end
+  end
+end

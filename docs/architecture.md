@@ -213,6 +213,7 @@ Ports to the outside are the interfaces use cases depend on. Each is a Ruby clas
 | `LanguageServicePort` | `poll(state)` when idle, `start(state)`, `restart(state)`, `saved(buffer)`, `waiting?`, `stop` | `JsonRpcLanguageGateway` | `FakeLanguageServices` |
 | `CompletionPort` | `ready?`, `candidates`, `documentation`, `request`, never waits | `ServerCompletions` | `FixedCompletions` |
 | `ProcessPort` | `spawn(argv)` returning a handle (0 if none), `write(handle, bytes)`, `stop(handle)`; output on the queue; one-shot `capture(argv)`, `timed_out?` | `ProcessRunner` | `FakeProcesses` |
+| `AsyncPort` | `submit(task)`, `cancel(id)`, `pass`, `wait_readable(io)`, `read_all(io)`, `sleep(seconds)`, `tick(timeout)`, `take_applied`, `overrun` | `FiberRunner` | `ManualAsync` |
 | `MessageQueuePort` | `push(message)`, `pop` (nil at once when empty) | `RuntimeQueue` | `MemoryQueue` |
 
 ## 7. Configuration and key maps in .caratrc files
@@ -403,7 +404,7 @@ openspec/                       specs are the behavioral source of truth
 
 ## 12. Roadmap as OpenSpec changes
 
-Each item is one OpenSpec change and one pull request, in this order. Each leaves the editor usable and `make check` green.
+Each item is one OpenSpec change and one pull request, in this order. Each leaves `make check` green.
 
 1. `project-skeleton`: `spin.toml`, the `carat.rb` require graph, `Carat::Testing`, the `Json` entity with its tests, the default configuration with the generator executable and the `config_sync` test, the `lint` test, continuous integration that builds Spinel and runs `spin build` and `spin test`, and a `bin/carat.rb` that opens a file and quits.
 2. `editor-foundation`: ports and drivers, `Buffer` with the four primitives, `KeyDecoder`, `Keymap` from the configuration, `HandleKey`, `FramePresenter` and `ScreenPresenter` for one window, normal and insert modes with the foundation bindings, command-line mode with `:w :q :wq :e`, and the editor test harness.
@@ -411,8 +412,8 @@ Each item is one OpenSpec change and one pull request, in this order. Each leave
 4. `undo-and-registers`: `Transaction`, `UndoTree`, `u`, `Ctrl-R`, the dot command, numbered and named registers. Delivered after `visual-modes`, with `U`, `g-`, `g+`, the undo ex commands, and `:registers`.
 5. `visual-modes`: charwise, linewise, and blockwise selection with operators. Delivered ahead of item 4 at the user's request.
 6. `search-and-substitute`: `/ ? n N * #`, `hlsearch`, `incsearch`, `:s`, `:g`, `:v`.
-7. `buffers-windows-tabs`: buffer list, splits, `Ctrl-W` commands, tab pages, and their ex commands. Delivered in two changes: `windows-and-splits` (layout, `Ctrl-W`, tab pages) ahead of the plugins, `buffer-list` (`:ls`, `:bn`, `:bp`, `:bd`, `:b N`, the `E162` line of `:qa`) after them.
-8. `syntax-highlighting`: tokenizer interface, Ruby tokenizer, themes, color output. Delivered with the engine in the core and each language a plugin (filetype detection, the groups, the syntax cache, the `ruby` plugin, two themes, three color depths).
+7. `buffers-windows-tabs`: buffer list, splits, `Ctrl-W` commands, tab pages, and their ex commands. Delivered in two changes: `windows-and-splits` (layout, `Ctrl-W`, tab pages) ahead of the plugins, `buffer-list` after them.
+8. `syntax-highlighting`: tokenizer interface, Ruby tokenizer, themes, color output. Delivered with the engine in the core and each language a plugin.
 9. `options-and-config`: `:set`, local options, user and project config files with merge and unbinding. The configuration files came first, at the user's request (`caratrc-config`, section 7); `set-options` added `:set` and `:colorscheme`; left: local options.
 10. `language-services`: `ProcessPort`, the service threads, `JsonRpcLanguageGateway`, `ruby-lsp` integration, diagnostics, go-to-definition, hover, completion menu. Delivered (map).
 11. `plugin-host`: `carat/plugin_api.rb`, the manifest, the plugin host use cases, the generated registry from the plugin list, events, scratch buffers with plugin-owned keymaps, and the lint rule for plugin dependencies. Proven by a built-in `hello` plugin.

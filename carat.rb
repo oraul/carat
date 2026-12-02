@@ -143,11 +143,13 @@ require_relative "carat/domain/selection_cut"
 require_relative "carat/domain/operator_kind"
 require_relative "carat/domain/messages"
 require_relative "carat/domain/last_change"
+require_relative "carat/domain/async_task"
 
 # Ports
 require_relative "carat/ports/terminal_port"
 require_relative "carat/ports/clock_port"
 require_relative "carat/ports/process_port"
+require_relative "carat/ports/async_port"
 require_relative "carat/ports/message_queue_port"
 require_relative "carat/ports/language_service_port"
 require_relative "carat/ports/completion_port"
