@@ -59,7 +59,7 @@
 
 ## 11. The review loop, round 1
 
-- [ ] 11.1 Flush a pending escape byte only once ESCAPE_TIMEOUT has passed since it was read, so a task that is ready or a timer that is due, which ends the tick early, no longer turns the first byte of an arrow key into a lone Escape [review] (test: make test-one T=test/adapters_escape_wait.rb)
+- [x] 11.1 Flush a pending escape byte only once ESCAPE_TIMEOUT has passed since it was read, so a task that is ready or a timer that is due, which ends the tick early, no longer turns the first byte of an arrow key into a lone Escape [review] (test: make test-one T=test/adapters_escape_wait.rb)
 - [ ] 11.2 Drop the held start of the terminal's background reply only when a read waited its timeout or the reply has been held REPLY_SECONDS, so the zero-timeout read after an early tick no longer cuts it short [review] (test: make test-one T=test/drivers_ansi_terminal_reply.rb)
 - [ ] 11.3 End a task whose run raised as the runner ends a cancelled one: abandon what it holds, tell it it crashed, and apply its empty result, so an idle task that raised is done and the idle work starts again [review] (test: make test-one T=test/drivers_fiber_runner_crash.rb)
 - [ ] 11.4 Deliver a plugin's task that crashed as a failure and release its slot, and tell a program job's listener it failed, with the child ended [review] (test: make test-one T=test/plugins_tasks_crash.rb)
