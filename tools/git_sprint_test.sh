@@ -2,7 +2,7 @@
 # Tests that the git sprint says what its code review found missing.
 # tools/tools_test.sh runs only its refusals, in an empty directory, so a sprint edit needs no tools-test run;
 # drop this test once the sprint is delivered.
-# Usage: sh tools/git_sprint_test.sh [GROUP...]   with no group, every group runs; groups: diff, blame, hooks, sync, paths, specs, status, safety, transports, unstage, untracked, tracked, request, scope, root, commit, literal, environment, locks, reload, notice, design
+# Usage: sh tools/git_sprint_test.sh [GROUP...]   with no group, every group runs; groups: diff, blame, hooks, sync, paths, specs, status, safety, transports, unstage, untracked, tracked, request, scope, root, commit, literal, environment, locks, reload, notice, design, queue
 set -u
 SPRINT=docs/sprints/sprint.20261202T134859Z.md
 fail=0
@@ -154,10 +154,17 @@ group_design() {
   done
 }
 
-groups=${*:-diff blame hooks sync paths specs status safety transports unstage untracked tracked request scope root commit literal environment locks reload notice design}
+group_queue() {
+  case $(cat docs/queue-feature.md 2>/dev/null) in
+    *'in delivery now'*) echo "fail: docs/queue-feature.md still says: in delivery now"; fail=1 ;;
+  esac
+}
+
+groups=${*:-diff blame hooks sync paths specs status safety transports unstage untracked tracked request scope root commit literal environment locks reload notice design queue}
 for g in $groups; do
   case $g in
     diff) group_diff ;;
+    queue) group_queue ;;
     design) group_design ;;
     notice) group_notice ;;
     reload) group_reload ;;
