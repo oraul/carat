@@ -4,7 +4,7 @@
 
 - [x] 1.1 Pin SPINEL_REF at 13ec4862 [sprint 1] (test: sh tools/spinel_pin_test.sh pin)
 - [x] 1.2 Port Spinel's new respond-to generator (it reads lib/sp_poly_cold.c and src/core_class_methods.inc and writes twelve more arrays) into tools/spinel/gen_respond_to_tables.rb and regenerate the vendored header with make spinel-header, which the old header fails to build with [sprint 1] (test: sh tools/spinel_pin_test.sh header)
-- [ ] 1.3 Record the test-build and diagnose seconds at the new pin beside the old pin's in docs/spinel-notes.md [sprint 1] (test: sh tools/spinel_pin_test.sh timing)
+- [x] 1.3 Record the test-build and diagnose seconds at the new pin beside the old pin's in docs/spinel-notes.md [sprint 1] (test: sh tools/spinel_pin_test.sh timing)
 
 - [x] 1.4 Stop test/adapters_screen_presenter.rb reusing the local painted for a theme and for a harness, which the new Spinel types poly and warns of (unresolved call open) in make diagnose [sprint 1] (test: make diagnose-one T=test/runner/run_all.rb DIAGNOSE_SKIP=behavior,build,inference,advice)
 
