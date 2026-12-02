@@ -57,7 +57,10 @@ module DomainExRangeTest
       ["a semicolon", ["1;2", 0, 5, -1, -1], [0, 0, true, "Not implemented: range 1;2"]],
       ["percent with another address", ["%,2", 0, 5, -1, -1], [0, 0, true, "Not implemented: range %,2"]],
       ["numbers joined by a blank", ["1 2", 0, 5, -1, -1], [0, 0, true, "Not implemented: range 1 2"]],
-      ["text that is no address", ["x", 0, 5, -1, -1], [0, 0, true, "E16: Invalid range"]]
+      ["text that is no address", ["x", 0, 5, -1, -1], [0, 0, true, "E16: Invalid range"]],
+      ["a continuation byte after a comma", ["1,\xA9", 0, 5, -1, -1], [0, 0, true, "E16: Invalid range"]],
+      ["a continuation byte after two commas", ["1,,\x80\x80", 0, 5, -1, -1], [0, 0, true, "E16: Invalid range"]],
+      ["a lone continuation byte", ["\xBF", 0, 5, -1, -1], [0, 0, true, "E16: Invalid range"]]
     ]) do |input|
       resolve(input[0], input[1], input[2], input[3], input[4])
     end
@@ -80,7 +83,8 @@ module DomainExRangeTest
       ["another mark as the target", ["'a", 0, 5], [0, "Not implemented: address 'a"]],
       ["an unset visual mark as the target", ["'<", 0, 5], [0, "E20: Mark not set"]],
       ["numbers joined by a blank as the target", ["1 2", 0, 5], [0, "Not implemented: address 1 2"]],
-      ["a percent target is no address", ["%", 0, 5], [0, "E16: Invalid range"]]
+      ["a percent target is no address", ["%", 0, 5], [0, "E16: Invalid range"]],
+      ["a continuation byte as the target", ["\xA9", 0, 5], [0, "E16: Invalid range"]]
     ]) do |input|
       target(input[0], input[1], input[2])
     end
