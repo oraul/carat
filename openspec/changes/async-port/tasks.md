@@ -49,5 +49,5 @@
 
 ## 9. The socket probe (sprint task 9, socket-probe)
 
-- [ ] 9.1 Read and write framed messages over a loopback socket from a task through wait_readable while the loop keeps turning, compiled by Spinel at the pin [sprint 9] (test: make test-one T=test/drivers_socket_probe.rb)
+- [x] 9.1 Read and write framed messages over a loopback socket from a task through wait_readable while the loop keeps turning, compiled by Spinel at the pin [sprint 9] (test: make test-one T=test/drivers_socket_probe.rb)
 - [ ] 9.2 Record what Spinel at the pin compiles and refuses of the socket library and its nonblocking reads in docs/spinel-notes.md with the reduced probe [sprint 9] (test: sh tools/async_port_test.sh socket-notes)
