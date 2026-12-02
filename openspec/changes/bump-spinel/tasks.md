@@ -2,8 +2,9 @@
 
 ## 1. The pin (sprint task 1, spinel-bump)
 
-- [ ] 1.1 Pin SPINEL_REF at 13ec4862 and regenerate the vendored header with make spinel-header [sprint 1] (test: sh tools/spinel_pin_test.sh pin)
-- [ ] 1.2 Record the test-build and diagnose seconds at the new pin beside the old pin's in docs/spinel-notes.md [sprint 1] (test: sh tools/spinel_pin_test.sh timing)
+- [x] 1.1 Pin SPINEL_REF at 13ec4862 [sprint 1] (test: sh tools/spinel_pin_test.sh pin)
+- [x] 1.2 Port Spinel's new respond-to generator (it reads lib/sp_poly_cold.c and src/core_class_methods.inc and writes twelve more arrays) into tools/spinel/gen_respond_to_tables.rb and regenerate the vendored header with make spinel-header, which the old header fails to build with [sprint 1] (test: sh tools/spinel_pin_test.sh header)
+- [ ] 1.3 Record the test-build and diagnose seconds at the new pin beside the old pin's in docs/spinel-notes.md [sprint 1] (test: sh tools/spinel_pin_test.sh timing)
 
 ## 2. The notes (sprint task 2, spinel-notes-recheck)
 
