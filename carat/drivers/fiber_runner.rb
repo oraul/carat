@@ -116,6 +116,8 @@ module Carat
         Fiber.yield
       end
 
+      # Reads READ_CHUNK bytes at a time and passes after each, so a source
+      # that is always readable still lets the loop turn.
       # @rbs io: IO
       def read_all(io)
         out = +""
@@ -124,6 +126,7 @@ module Carat
           break if chunk.nil?
           if chunk.is_a?(String)
             out << chunk
+            pass
           else
             break if @current == 0
             wait_readable(io)
