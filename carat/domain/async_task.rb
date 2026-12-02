@@ -10,7 +10,9 @@ module Carat
     # something outside the editor, a child process, frees it in abandon,
     # which the port calls when the task is cancelled before its end, or
     # when its run raises (crashed then tells it so, and apply takes an empty
-    # result). Its owner and label name it for the port's list of running
+    # result). A task that cancels itself is abandoned once, at the cancel,
+    # and is neither told it crashed nor applied, whatever its run does
+    # next. Its owner and label name it for the port's list of running
     # tasks.
     class AsyncTask
       # Does the work and returns its result, a String.
