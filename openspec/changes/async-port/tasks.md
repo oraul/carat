@@ -7,7 +7,7 @@
 ## 2. The port and the fiber runner (sprint task 2, background-spike)
 
 - [x] 2.1 Add Ports::AsyncPort (submit, cancel, a result applied on the editor thread) with its row in the port table of section 6 and a manual double [sprint 2] (test: make test-one T=test/ports_async.rb)
-- [ ] 2.2 Add Drivers::FiberRunner spawn, pass, and tick, a task run as a fiber and resumed each tick [sprint 2] (test: make test-one T=test/drivers_fiber_runner.rb)
+- [x] 2.2 Add Drivers::FiberRunner spawn, pass, and tick, a task run as a fiber and resumed each tick [sprint 2] (test: make test-one T=test/drivers_fiber_runner.rb)
 - [ ] 2.3 Add wait_readable and read_all over a pipe, read_nonblock with exception: false parking on :wait_readable until end of file [sprint 2] (test: make test-one T=test/drivers_fiber_runner_io.rb)
 - [ ] 2.4 Add sleep, a timer the loop wakes, and tick waiting on IO.select or sleeping for at most the timeout or the next timer [sprint 2] (test: make test-one T=test/drivers_fiber_runner_timers.rb)
 - [ ] 2.5 Add cancel and a result applied on the editor thread, a cancelled task never resumed and delivering nothing [sprint 2] (test: make test-one T=test/drivers_fiber_runner_results.rb)
