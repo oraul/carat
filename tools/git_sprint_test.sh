@@ -3,7 +3,7 @@
 # tools/tools_test.sh runs only its refusals, in an empty directory, so a sprint edit needs no tools-test run;
 # drop this test once the sprint is delivered.
 # It pins the sprint's wording by design, red before each fix; a reworded sprint updates its anchors.
-# Usage: sh tools/git_sprint_test.sh [GROUP...]   with no group, every group runs; groups: diff, blame, hooks, sync, paths, specs, status, safety, transports, unstage, untracked, tracked, request, scope, root, commit, literal, environment, locks, reload, notice, design, queue, pins, batch
+# Usage: sh tools/git_sprint_test.sh [GROUP...]   with no group, every group runs; groups: diff, blame, hooks, sync, paths, specs, status, safety, transports, unstage, untracked, tracked, request, scope, root, commit, literal, environment, locks, reload, notice, design, queue, pins, batch, filters
 set -u
 SPRINT=docs/sprints/sprint.20261202T134859Z.md
 fail=0
@@ -176,10 +176,16 @@ group_batch() {
   cites 'a stub ssh that fails if it opens the controlling terminal'
 }
 
-groups=${*:-diff blame hooks sync paths specs status safety transports unstage untracked tracked request scope root commit literal environment locks reload notice design queue pins batch}
+group_filters() {
+  cites 'the commands that can run a filter driver (status, add, diff, blame, pull, commit) refused with a message while the repository'"'"'s local configuration sets a filter driver (`git config --local --name-only --get-regexp filter`)'
+  cites 'a stub clean filter and a stub smudge filter that must not run'
+}
+
+groups=${*:-diff blame hooks sync paths specs status safety transports unstage untracked tracked request scope root commit literal environment locks reload notice design queue pins batch filters}
 for g in $groups; do
   case $g in
     diff) group_diff ;;
+    filters) group_filters ;;
     batch) group_batch ;;
     pins) group_pins ;;
     queue) group_queue ;;
