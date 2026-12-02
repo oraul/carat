@@ -2,7 +2,7 @@
 # Tests the async port sprint's documents: what docs/architecture.md and the
 # notes record of the async port and its fiber runner.
 # Usage: sh tools/async_port_test.sh [GROUP...]   with no group, every group runs;
-# groups: architecture, plugin-version, socket-notes, idle-wording
+# groups: architecture, plugin-version, socket-notes, idle-wording, idle-wrap
 # Run from the repository root.
 set -u
 fail=0
@@ -104,13 +104,27 @@ group_idle_wording() {
   done
 }
 
-groups=${*:-architecture plugin-version socket-notes idle-wording}
+# group_idle_wrap: no line of the idle task's header is wider than 80 columns,
+# the width of the rest of the file.
+group_idle_wrap() {
+  file=carat/adapters/idle_task.rb
+  if [ ! -f "$file" ]; then
+    echo "fail: $file does not exist"
+    fail=1
+    return
+  fi
+  wide=$(awk '/^ *class IdleTask/ { exit } length($0) > 80 { n++ } END { print n + 0 }' "$file")
+  [ "$wide" -eq 0 ] || { echo "fail: the header of $file has $wide line(s) wider than 80 columns"; fail=1; }
+}
+
+groups=${*:-architecture plugin-version socket-notes idle-wording idle-wrap}
 for g in $groups; do
   case $g in
     architecture) group_architecture ;;
     plugin-version) group_plugin_version ;;
     socket-notes) group_socket_notes ;;
     idle-wording) group_idle_wording ;;
+    idle-wrap) group_idle_wrap ;;
     *) echo "unknown group: $g"; exit 2 ;;
   esac
 done
