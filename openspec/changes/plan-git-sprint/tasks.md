@@ -38,4 +38,4 @@
 - [x] 2.30 [review] have the generic program and task requests refuse a git commit, push, or pull argv (test: sh tools/git_sprint_test.sh generic)
 - [x] 2.31 [review] show the blame in a float, as design.md says (test: sh tools/git_sprint_test.sh float)
 - [x] 2.32 [review] lengthen the test's trivial anchors so each names a fact (test: sh tools/git_sprint_test.sh anchors)
-- [ ] 2.33 [review] shorten the two branch commit subjects over 72 characters, 1060776 and 61727a2, which squash-merge replaces (gone: git log --format=%s origin/main..HEAD | awk 'length > 72 { found = 1 } END { exit !found }')
+- [x] 2.33 [review] shorten the two branch commit subjects over 72 characters, 1060776 and 61727a2, which squash-merge replaces (gone: git log --format=%s origin/main..HEAD | awk 'length > 72 { found = 1 } END { exit !found }')
