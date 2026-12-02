@@ -2,7 +2,7 @@
 # Tests the Spinel bump: the pin, the compile times recorded beside the old
 # pin's, and the notes and architecture text rechecked at the new pin.
 # Usage: sh tools/spinel_pin_test.sh [GROUP...]   with no group, every group runs;
-# groups: pin header timing facts open-notes pin-cites
+# groups: pin header timing facts open-notes pin-cites concurrency
 # Run from the repository root.
 set -u
 NEW=13ec4862e649cb93f58a39ba544812982b5f367f
@@ -108,7 +108,46 @@ group_pin_cites() {
   if [ -s "$cites_marker" ]; then fail=1; fi
 }
 
-groups=${*:-pin header timing facts open-notes pin-cites}
+# section_text HEADING: the lines of docs/architecture.md from the heading
+# line that starts with HEADING up to the next heading of any level.
+section_text() {
+  awk -v h="$1" 'index($0, h) == 1 { on = 1; next } /^#/ { on = 0 } on' docs/architecture.md 2> /dev/null
+}
+
+# need_in HEADING KEY...: the section names the commit and each fixed string.
+need_in() {
+  heading=$1
+  shift
+  text=$(section_text "$heading")
+  if [ -z "$text" ]; then
+    echo "fail: docs/architecture.md holds no section $heading"
+    fail=1
+    return
+  fi
+  for key in "$NEW_SHORT" "$@"; do
+    case $text in
+      *"$key"*) ;;
+      *) echo "fail: docs/architecture.md section $heading does not say: $key"; fail=1 ;;
+    esac
+  done
+}
+
+# group_concurrency: sections 1, 2.1, 8.4, and 13 of docs/architecture.md name
+# the commit the concurrency facts were checked at and record them: Ractor has
+# no runtime, the fiber scheduler is not supported, threads run in parallel on
+# an M:N scheduler; the text no longer says Spinel never mentions Ractor.
+group_concurrency() {
+  need_in '## 1. ' 'Ractor' 'no runtime' 'threads and queues'
+  need_in '### 2.1 ' 'no global lock' 'M:N' 'work stealing' 'preemption'
+  need_in '### 8.4 ' 'M:N' 'true parallelism' 'sleep and blocking IO'
+  need_in '## 13. ' 'Ractor' 'no runtime' 'Fiber.scheduler' 'always nil' 'M:N'
+  if grep -q 'never mentions' docs/architecture.md 2> /dev/null; then
+    echo "fail: docs/architecture.md still says Spinel never mentions Ractor"
+    fail=1
+  fi
+}
+
+groups=${*:-pin header timing facts open-notes pin-cites concurrency}
 cites_marker=$(mktemp)
 trap 'rm -f "$cites_marker"' EXIT
 for g in $groups; do
@@ -119,6 +158,7 @@ for g in $groups; do
     facts) group_facts ;;
     open-notes) group_open_notes ;;
     pin-cites) group_pin_cites ;;
+    concurrency) group_concurrency ;;
     *) echo "unknown group: $g"; exit 2 ;;
   esac
 done
