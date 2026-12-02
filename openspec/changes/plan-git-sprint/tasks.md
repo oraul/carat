@@ -34,7 +34,7 @@
 - [x] 2.26 [review] refuse the commands that run a filter driver while the repository's local configuration sets one (test: sh tools/git_sprint_test.sh filters)
 - [x] 2.27 [review] add the transport helper rows: a remote's vcs setting and a NAME:: URL refused by the allow list (test: sh tools/git_sprint_test.sh helpers)
 - [x] 2.28 [review] answer a file added and not yet committed with a message and no blame run (test: sh tools/git_sprint_test.sh added)
-- [ ] 2.29 [review] end a status list past the read cap at a whole record with a truncated marker row (test: sh tools/git_sprint_test.sh truncated)
+- [x] 2.29 [review] end a status list past the read cap at a whole record with a truncated marker row (test: sh tools/git_sprint_test.sh truncated)
 - [ ] 2.30 [review] have the generic program and task requests refuse a git commit, push, or pull argv (test: sh tools/git_sprint_test.sh generic)
 - [ ] 2.31 [review] show the blame in a float, as design.md says (test: sh tools/git_sprint_test.sh float)
 - [ ] 2.32 [review] lengthen the test's trivial anchors so each names a fact (test: sh tools/git_sprint_test.sh anchors)
