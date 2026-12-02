@@ -1,0 +1,14 @@
+ok   a tick sleeps to the next timer, not to its timeout
+ok   the due timer wakes the task, and the idle tick then sleeps its timeout
+ok   four ticks of half a second reach the timer and the task still sleeps
+ok   the next tick finds the timer due and the task ends
+ok   the earlier timer wakes first and the wait runs on to the later one
+ok   then the later one
+ok   a task that passed is ready, so the tick does not wait
+ok   with nothing left the tick waits its timeout
+ok   a zero sleep ends at the next tick and sleep outside a task returns at once
+ok   an idle tick sleeps about its timeout
+ok   a parked handle and a timer: the wait ends at the timer
+ok   the timer's task ran and the handle's still waits
+ok   the handle wakes its task when it can be read
+drivers_fiber_runner_timers: 13 passed, 0 failed
