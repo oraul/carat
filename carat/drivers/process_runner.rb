@@ -26,7 +26,9 @@ module Carat
     # editor thread instead: the same spawn without a shell, its output read
     # with IO.select until it ends, CAPTURE_LIMIT bytes are kept, or
     # CAPTURE_SECONDS pass, when the child is killed and timed_out? says
-    # so until the next capture.
+    # so until the next capture. begin_capture starts the same child for a
+    # task that reads its output on the async port, and end_capture closes
+    # that output and reaps the child, killed first when asked.
     class ProcessRunner < Ports::ProcessPort
       READ_SIZE = 65_536
       CAPTURE_LIMIT = 65_536
@@ -39,6 +41,8 @@ module Carat
       # @rbs @outboxes: Array[untyped]
       # @rbs @open: Array[bool]
       # @rbs @timed_out: bool
+      # @rbs @outputs: Array[IO]
+      # @rbs @children: Array[Integer]
 
       #: (messages: Ports::MessageQueuePort) -> void
       def initialize(messages:)
@@ -47,6 +51,8 @@ module Carat
         @outboxes = []
         @open = []
         @timed_out = false
+        @outputs = []
+        @children = []
         Signal.trap("PIPE") { nil }
       end
 
@@ -120,6 +126,40 @@ module Carat
         end
         Process.detach(pid)
         text
+      end
+
+      # The read end of the child's output, which the task reads without
+      # blocking, or nil when the command cannot start.
+      # @rbs argv: Array[String]
+      # @rbs environment: Hash[String, String]
+      def begin_capture(argv, environment)
+        return nil if argv.empty?
+        output = IO.pipe
+        pid = start_quiet(argv, environment, output[1])
+        output[1].close
+        if pid == 0
+          output[0].close
+          return nil
+        end
+        @outputs << output[0]
+        @children << pid
+        output[0]
+      end
+
+      # Closes the output and reaps its child, killed first when asked.
+      # @rbs output: IO
+      # @rbs kill: bool
+      def end_capture(output, kill)
+        at = 0
+        at += 1 while at < @outputs.length && !@outputs[at].equal?(output)
+        return if at >= @outputs.length
+        pid = @children[at]
+        @outputs.delete_at(at)
+        @children.delete_at(at)
+        output.close unless output.closed?
+        kill(pid) if kill
+        Process.detach(pid)
+        nil
       end
 
       # Whether the last capture was killed at the deadline; a bool.

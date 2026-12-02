@@ -8,7 +8,11 @@ module Carat
     # recorded for a test to read. A capture answers the output a test
     # scripted for the command, "" for an installed command with none,
     # and nil for one not installed or one a test made time out, after
-    # which timed_out? is true until the next capture.
+    # which timed_out? is true until the next capture. begin_capture
+    # answers a pipe holding the scripted output, ended, for a task to read
+    # (what a pipe holds, 64 KiB, is the most it keeps), or a pipe that
+    # stays open and silent for a command made to time out; end_capture
+    # records the end and whether the child was killed.
     class FakeProcesses < Ports::ProcessPort
       # @rbs @installed: Array[String]
       # @rbs @spawned: Array[String]
@@ -22,6 +26,9 @@ module Carat
       # @rbs @slow: Array[String]
       # @rbs @timed_out: bool
       # @rbs @attempts: Integer
+      # @rbs @begun: Array[IO]
+      # @rbs @held: Array[IO]
+      # @rbs @killed: Array[bool]
 
       attr_reader :spawned #: Array[String]
       attr_reader :bodies #: Array[String]
@@ -31,6 +38,9 @@ module Carat
       # Every spawn asked for, one refused for a command not installed
       # included.
       attr_reader :attempts #: Integer
+      # For each output begin_capture answered and end_capture closed, in
+      # the order closed, whether the child was killed.
+      attr_reader :killed #: Array[bool]
 
       #: () -> void
       def initialize
@@ -46,6 +56,9 @@ module Carat
         @slow = []
         @timed_out = false
         @attempts = 0
+        @begun = []
+        @held = []
+        @killed = []
       end
 
       # Gives the command, its words joined by spaces, the output a capture
@@ -125,6 +138,44 @@ module Carat
         at.nil? ? "" : @outputs[at]
       end
 
+      # Records the command as capture does and answers a pipe: with the
+      # scripted output and at its end, or, for a command made to time out,
+      # open and silent. Nil for a command not installed.
+      # @rbs argv: Array[String]
+      # @rbs environment: Hash[String, String]
+      def begin_capture(argv, environment)
+        return nil if argv.empty? || !@installed.include?(argv[0])
+        command = argv.join(" ")
+        @captured << command
+        words = []
+        environment.each { |name, value| words << "#{name}=#{value}" }
+        @environments << words.join(" ")
+        pipe = IO.pipe
+        @held << pipe[1]
+        if @slow.include?(command)
+          @begun << pipe[0]
+          return pipe[0]
+        end
+        at = @scripted.index(command)
+        fill(pipe[1], at.nil? ? "" : @outputs[at])
+        pipe[1].close
+        @begun << pipe[0]
+        pipe[0]
+      end
+
+      # Closes the output and records whether the child was killed.
+      # @rbs output: IO
+      # @rbs kill: bool
+      def end_capture(output, kill)
+        at = 0
+        at += 1 while at < @begun.length && !@begun[at].equal?(output)
+        return if at >= @begun.length
+        @begun.delete_at(at)
+        output.close unless output.closed?
+        @killed << kill
+        nil
+      end
+
       # Whether the last capture was of a command made to time out; a
       # bool.
       # @rbs skip
@@ -141,6 +192,19 @@ module Carat
           names << (value.is_a?(Hash) && Json.field(value, "method").is_a?(String) ? Json.field(value, "method").to_s : "result")
         end
         names
+      end
+
+      private
+
+      # Writes as much of the text as the pipe takes without waiting.
+      #: (IO, String) -> void
+      def fill(pipe, text)
+        written = 0
+        while written < text.bytesize
+          count = pipe.write_nonblock(text.byteslice(written, text.bytesize - written).to_s, exception: false)
+          break unless count.is_a?(Integer)
+          written += count
+        end
       end
     end
   end
