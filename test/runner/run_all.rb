@@ -76,6 +76,7 @@ require_relative "../drivers_fiber_runner_timers"
 require_relative "../drivers_main_loop"
 require_relative "../drivers_process_runner"
 require_relative "../drivers_program_task"
+require_relative "../drivers_program_task_cancel"
 require_relative "../editor_buffers"
 require_relative "../editor_case_operators"
 require_relative "../editor_cmdline"
@@ -221,6 +222,7 @@ when "drivers_fiber_runner_timers" then DriversFiberRunnerTimersTest.main
 when "drivers_main_loop" then DriversMainLoopTest.main
 when "drivers_process_runner" then DriversProcessRunnerTest.main
 when "drivers_program_task" then DriversProgramTaskTest.main
+when "drivers_program_task_cancel" then DriversProgramTaskCancelTest.main
 when "editor_buffers" then EditorBuffersTest.main
 when "editor_case_operators" then EditorCaseOperatorsTest.main
 when "editor_cmdline" then EditorCmdlineTest.main
