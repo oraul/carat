@@ -16,3 +16,7 @@ Three of the four tasks come from the user's request alone, with no queue line o
 ## Risks
 
 - About 2876 Spinel commits may bring more build, test, diagnose, or bench failures than one delivery closes; what a contributor start leaves open goes to `docs/sprints/deferred.md` with its whole entry, and the bump is not merged half done, since the pin and its fixes land together.
+
+## Review round 1
+
+The code review found the sprint's Where lines stale against HEAD: the notes' line numbers for the dated facts (:13 to :16, :25) and the compile-time note (:50) are each one line off, the gateway's and SymbolOutline's reader counts are the old entry's, and only 3 of the 17 `Carat::Json.element` reads of test/lint.rb are named. Tasks 2.1 and 2.2 correct them in the sprint file, with `tools/sprint_refs_test.sh` checking each cited line against the file it cites. The security review found nothing: the diff is documentation and plans.
