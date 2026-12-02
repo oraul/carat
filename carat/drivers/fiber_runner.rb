@@ -49,7 +49,7 @@ module Carat
             @failures += 1
           end
         end
-        @tasks << FiberTask.new(id: id, fiber: fiber, state: FiberTask::READY, io: nil)
+        @tasks << FiberTask.new(id: id, fiber: fiber, state: FiberTask::READY, io: nil, wake_at: 0.0)
         id
       end
 
@@ -87,8 +87,16 @@ module Carat
         out.force_encoding(Encoding::UTF_8)
       end
 
+      #: (Float) -> void
+      def sleep(seconds)
+        return if @current == 0
+        @tasks[@at].sleep_until(@clock.now + seconds)
+        Fiber.yield
+      end
+
       # @rbs timeout: Float
       def tick(timeout)
+        wake_due
         count = @tasks.length
         i = 0
         while i < count
@@ -112,7 +120,7 @@ module Carat
       #: (Integer) -> void
       def step(at)
         task = @tasks[at]
-        return if task.parked?
+        return unless task.ready?
         @at = at
         @current = task.id
         task.fiber.resume if task.alive?
@@ -131,9 +139,10 @@ module Carat
         end
       end
 
-      # Waits on the parked handles for at most timeout seconds, none when a
-      # task is ready to run again, and wakes the tasks whose handle can be
-      # read or was closed.
+      # Waits for at most timeout seconds, none when a task is ready to run
+      # again and no longer than the next timer: on the parked handles with
+      # IO.select, waking the tasks whose handle can be read or was closed,
+      # or, when none is parked, asleep on the clock.
       #: (Float) -> void
       def wait(timeout)
         handles = []
@@ -150,8 +159,13 @@ module Carat
             handles << handle
           end
         end
-        return if handles.empty?
         limit = ready? ? 0.0 : timeout
+        due = next_timer
+        limit = due if due >= 0.0 && due < limit
+        if handles.empty?
+          @clock.sleep(limit) if limit > 0.0
+          return
+        end
         found = IO.select(handles, nil, nil, limit)
         return if found.nil?
         readable = found[0]
@@ -165,12 +179,42 @@ module Carat
         end
       end
 
+      # The seconds until the first sleeping task is due, 0.0 when one is,
+      # -1.0 when none sleeps.
+      #: () -> Float
+      def next_timer
+        soonest = -1.0
+        now = @clock.now
+        i = 0
+        while i < @tasks.length
+          task = @tasks[i]
+          i += 1
+          next unless task.sleeping?
+          left = task.wake_at - now
+          left = 0.0 if left < 0.0
+          soonest = left if soonest < 0.0 || left < soonest
+        end
+        soonest
+      end
+
+      # Makes ready the sleeping tasks whose time has come.
+      #: () -> void
+      def wake_due
+        now = @clock.now
+        i = 0
+        while i < @tasks.length
+          task = @tasks[i]
+          i += 1
+          task.wake if task.sleeping? && task.wake_at <= now
+        end
+      end
+
       # Whether a task is ready to run at the next tick.
       #: () -> bool
       def ready?
         i = 0
         while i < @tasks.length
-          return true unless @tasks[i].parked?
+          return true if @tasks[i].ready?
           i += 1
         end
         false
