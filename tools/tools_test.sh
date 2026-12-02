@@ -1901,5 +1901,11 @@ expect "spinel pin: a directory without the architecture fails the concurrency g
 
 expect "spinel pin: a directory without the change's tasks fails the sprint-tags group" 1 '^fail: no tasks[.]md for the change bump-spinel$' sh -c 'cd "$1" && sh "$2" sprint-tags' _ "$work/spinel_pin" "$here/spinel_pin_test.sh"
 
+# The async port sprint's document test (tools/async_port_test.sh): an unknown
+# group is refused, and a directory without the architecture fails its group.
+expect "async port: an unknown group is refused" 2 "^unknown group: nope$" sh "$here/async_port_test.sh" nope
+mkdir -p "$work/async_port"
+expect "async port: a directory without the architecture fails the architecture group" 1 '^fail: docs/architecture[.]md holds no section ## 1[.] $' sh -c 'cd "$1" && sh "$2" architecture' _ "$work/async_port" "$here/async_port_test.sh"
+
 echo "$passed/$total passed"
 test "$passed" -eq "$total"

@@ -1,0 +1,64 @@
+#!/bin/sh
+# Tests the async port sprint's documents: what docs/architecture.md and the
+# notes record of the async port and its fiber runner.
+# Usage: sh tools/async_port_test.sh [GROUP...]   with no group, every group runs;
+# groups: architecture
+# Run from the repository root.
+set -u
+fail=0
+
+# section_text HEADING: the lines of docs/architecture.md from the heading
+# line that starts with HEADING up to the next heading of any level.
+section_text() {
+  awk -v h="$1" 'index($0, h) == 1 { on = 1; next } /^#/ { on = 0 } on' docs/architecture.md 2> /dev/null
+}
+
+# need_in HEADING KEY...: the section says each fixed string.
+need_in() {
+  heading=$1
+  shift
+  text=$(section_text "$heading")
+  if [ -z "$text" ]; then
+    echo "fail: docs/architecture.md holds no section $heading"
+    fail=1
+    return
+  fi
+  for key in "$@"; do
+    case $text in
+      *"$key"*) ;;
+      *) echo "fail: docs/architecture.md section $heading does not say: $key"; fail=1 ;;
+    esac
+  done
+}
+
+# group_architecture: docs/architecture.md records the user's decision of
+# 2026-12-02: the async port (submit a task, cancel it, a result applied on
+# the editor thread), its first adapter a cooperative fiber runner on
+# IO.select with no fiber scheduler, a thread adapter or a Ractor adapter
+# allowed later behind the same port, and no blocking call made directly by
+# a task. Section 13 chooses them and no longer rejects async with fibers.
+group_architecture() {
+  need_in '## 1. ' 'async port' 'Ractor adapter'
+  need_in '### 2.1 ' 'fiber runner' 'async port'
+  need_in '## 3. ' 'async port' 'blocking call'
+  need_in '### 8.4 ' 'AsyncPort' 'FiberRunner' 'MainLoop' 'IO.select' 'Fiber.scheduler' 'always nil' 'submit' 'cancel' 'editor thread' 'blocking call' 'thread adapter' 'Ractor adapter'
+  need_in '## 13. ' 'async port' 'fiber runner' 'IO.select' 'thread adapter' 'Ractor adapter'
+  if grep -q 'concurrency is threads and queues alone' docs/architecture.md 2> /dev/null; then
+    echo "fail: docs/architecture.md still says carat's concurrency is threads and queues alone"
+    fail=1
+  fi
+  row=$(grep '^| Concurrency |' docs/architecture.md 2> /dev/null)
+  case $row in
+    *'async with fibers'*) echo "fail: docs/architecture.md section 13 still lists async with fibers as an alternative"; fail=1 ;;
+  esac
+}
+
+groups=${*:-architecture}
+for g in $groups; do
+  case $g in
+    architecture) group_architecture ;;
+    *) echo "unknown group: $g"; exit 2 ;;
+  esac
+done
+if [ "$fail" -eq 0 ]; then echo "ok   async port: $groups"; fi
+exit "$fail"
