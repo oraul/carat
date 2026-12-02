@@ -82,9 +82,10 @@ module Carat
         raise NotImplementedError, "ProcessPort#job_status"
       end
 
-      # Closes the output begin_job answered and forgets the job; an output
-      # that is not an open job's changes nothing. cancel says the job was
-      # cancelled before its end.
+      # Closes the output begin_job answered and forgets the job. With
+      # cancel true the child is also ended: TERM at once, KILL STOP_SECONDS
+      # later if it still runs, reaped, never waiting. An output that is not
+      # an open job's changes nothing.
       # @rbs output: IO
       # @rbs cancel: bool
       def end_job(output, cancel)

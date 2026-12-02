@@ -15,7 +15,9 @@ module Carat
     # output ends the job waits for the child's exit status, polling with a
     # sleep, and the port applies the end: the listener hears the status
     # once. A line is cut at LINE_LIMIT bytes before a character, and one
-    # that is not UTF-8 is replaced by a note. The caller checks the program as
+    # that is not UTF-8 is replaced by a note. A job that is cancelled,
+    # abandon, has the process port end its child, TERM and then KILL, and
+    # its listener hears nothing more. The caller checks the program as
     # run_program does (a trusted root, a name on the PATH).
     class ProgramJob < Domain::AsyncTask
       LINE_LIMIT = 65_536
@@ -80,6 +82,15 @@ module Carat
       # @rbs result: String
       def apply(result)
         @listener.ended(@status, @failure)
+      end
+
+      # Ends the child of a job cancelled before its end.
+      #: () -> void
+      def abandon
+        output = @output
+        return if output.nil?
+        @output = nil
+        @processes.end_job(output, true)
       end
 
       private

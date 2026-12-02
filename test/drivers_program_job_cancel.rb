@@ -162,7 +162,7 @@ module DriversProgramJobCancelTest
     manual.submit(quick)
     manual.tick(0.0)
     quick.abandon
-    t.assert_equal([false], fake.job_ends, "a job that ended is ended once, not cancelled, and a later abandon changes nothing")
+    t.assert_equal([true, false], fake.job_ends, "a job that ended is ended once, not cancelled, after the cancelled one, and a later abandon changes nothing")
     t.assert_equal(["line done", "ended 0"], listening.events, "the job that ended told its listener")
 
     t.finish

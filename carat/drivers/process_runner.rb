@@ -30,7 +30,8 @@ module Carat
     # task that reads its output on the async port, and end_capture closes
     # that output and reaps the child, killed first when asked. begin_job
     # starts a child with no deadline, its output and error output on one
-    # pipe, job_status reads its exit status, and end_job closes the output.
+    # pipe, job_status reads its exit status, and end_job closes the output,
+    # a cancelled child getting TERM and KILL STOP_SECONDS later.
     class ProcessRunner < Ports::ProcessPort
       READ_SIZE = 65_536
       CAPTURE_LIMIT = 65_536
@@ -204,17 +205,23 @@ module Carat
         status.exitstatus.to_i
       end
 
-      # Closes the output and forgets the job; the detached thread reaps the
-      # child when it ends.
+      # Closes the output and forgets the job. A cancelled job that still
+      # runs gets TERM at once and, from a thread that waits for its reaping
+      # at most STOP_SECONDS, KILL, so the editor thread never waits.
       # @rbs output: IO
       # @rbs cancel: bool
       def end_job(output, cancel)
         at = job_at(output)
         return if at < 0
+        pid = @job_pids[at]
+        waiter = @job_waiters[at]
         @job_outputs.delete_at(at)
         @job_pids.delete_at(at)
         @job_waiters.delete_at(at)
         output.close unless output.closed?
+        return unless cancel && waiter.alive?
+        terminate(pid)
+        Thread.new { escalate(pid, waiter) }
         nil
       end
 
@@ -236,6 +243,13 @@ module Carat
           at += 1
         end
         -1
+      end
+
+      # The thread of a cancelled job: KILL when the child has not ended
+      # STOP_SECONDS after its TERM, the same window stop leaves.
+      #: (Integer, Thread) -> void
+      def escalate(pid, waiter)
+        kill(pid) if waiter.join(STOP_SECONDS).nil? && waiter.alive?
       end
 
       # The child's pid with no input, its standard and error output on the

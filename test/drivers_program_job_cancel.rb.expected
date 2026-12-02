@@ -1,3 +1,15 @@
-ok   an empty line has no characters
-ok   a word counts its characters
-drivers_program_job_cancel: 2 passed, 0 failed
+ok   the child runs while the job waits for its output
+ok   the cancel does not wait for the child
+ok   a cancelled job's child is ended and reaped
+ok   the child was told to end with TERM
+ok   a cancelled job tells its listener nothing and leaves the runner
+ok   the child that ignores TERM runs
+ok   the cancel of a child that ignores TERM does not wait either
+ok   a child that ignores TERM is not ended before STOP_SECONDS
+ok   it is killed and reaped after STOP_SECONDS
+ok   its listener heard nothing
+ok   a job cancelled before it started has no child to end
+ok   a silent job cancelled is ended once and tells nothing
+ok   a job that ended is ended once, not cancelled, after the cancelled one, and a later abandon changes nothing
+ok   the job that ended told its listener
+drivers_program_job_cancel: 14 passed, 0 failed
