@@ -3,7 +3,7 @@
 # tools/tools_test.sh runs only its refusals, in an empty directory, so a sprint edit needs no tools-test run;
 # drop this test once the sprint is delivered.
 # It pins the sprint's wording by design, red before each fix; a reworded sprint updates its anchors.
-# Usage: sh tools/git_sprint_test.sh [GROUP...]   with no group, every group runs; groups: diff, blame, hooks, sync, paths, specs, status, safety, transports, unstage, untracked, tracked, request, scope, root, commit, literal, environment, locks, reload, notice, design, queue, pins, batch, filters, helpers
+# Usage: sh tools/git_sprint_test.sh [GROUP...]   with no group, every group runs; groups: diff, blame, hooks, sync, paths, specs, status, safety, transports, unstage, untracked, tracked, request, scope, root, commit, literal, environment, locks, reload, notice, design, queue, pins, batch, filters, helpers, added
 set -u
 SPRINT=docs/sprints/sprint.20261202T134859Z.md
 fail=0
@@ -185,10 +185,15 @@ group_helpers() {
   cites 'a remote whose remote.origin.vcs names a stub git-remote helper and a NAME:: URL for it, refused by the allow list, the helper never run'
 }
 
-groups=${*:-diff blame hooks sync paths specs status safety transports unstage untracked tracked request scope root commit literal environment locks reload notice design queue pins batch filters helpers}
+group_added() {
+  cites 'a file added and not yet committed (`git cat-file -e HEAD:PATH` failing) answered with a message and no blame run'
+}
+
+groups=${*:-diff blame hooks sync paths specs status safety transports unstage untracked tracked request scope root commit literal environment locks reload notice design queue pins batch filters helpers added}
 for g in $groups; do
   case $g in
     diff) group_diff ;;
+    added) group_added ;;
     helpers) group_helpers ;;
     filters) group_filters ;;
     batch) group_batch ;;
