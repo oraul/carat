@@ -4,7 +4,7 @@
 # drop this test once the sprint is delivered; its two tools_test cases and its docs/codebase-map.md line go with it.
 # It reads the headings and the Where and Accepted when lines of the sprint only.
 # It pins the sprint's wording by design, red before each fix; a reworded sprint updates its anchors.
-# Usage: sh tools/git_sprint_test.sh [GROUP...]   with no group, every group runs; groups: diff, blame, hooks, sync, paths, specs, status, safety, transports, unstage, untracked, tracked, request, scope, root, commit, literal, environment, locks, reload, notice, design, queue, pins, batch, filters, helpers, added, truncated, generic, float, anchors, force, origin, signing, commitreq, relative, sections
+# Usage: sh tools/git_sprint_test.sh [GROUP...]   with no group, every group runs; groups: archive, diff, blame, hooks, sync, paths, specs, status, safety, transports, unstage, untracked, tracked, request, scope, root, commit, literal, environment, locks, reload, notice, design, queue, pins, batch, filters, helpers, added, truncated, generic, float, anchors, force, origin, signing, commitreq, relative, sections
 set -u
 SPRINT=docs/sprints/sprint.20261202T134859Z.md
 fail=0
@@ -156,6 +156,11 @@ group_design() {
   done
 }
 
+# The design group reads the design of the change, archived or not.
+group_archive() {
+  group_design
+}
+
 group_queue() {
   case $(cat docs/queue-feature.md 2>/dev/null) in
     *'in delivery now'*) echo "fail: docs/queue-feature.md still says: in delivery now"; fail=1 ;;
@@ -271,6 +276,7 @@ for g in $groups; do
     pins) group_pins ;;
     queue) group_queue ;;
     design) group_design ;;
+    archive) group_archive ;;
     notice) group_notice ;;
     reload) group_reload ;;
     locks) group_locks ;;
