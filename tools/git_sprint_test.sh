@@ -177,7 +177,7 @@ group_batch() {
 }
 
 group_filters() {
-  cites 'the commands that can run a filter driver (status, add, diff, blame, pull, commit) refused with a message while the repository'"'"'s local configuration sets a filter driver (`git config --local --name-only --get-regexp filter`)'
+  cites 'the commands that can run a filter driver (status, add, diff, blame, pull, commit) refused with a message while the repository'"'"'s configuration sets a filter driver (`git config --includes --show-origin --get-regexp ^filter[.].*[.](clean|smudge|process)$`'
   cites 'a stub clean filter and a stub smudge filter that must not run'
 }
 
