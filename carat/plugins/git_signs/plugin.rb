@@ -16,9 +16,9 @@ module Carat
       # one after another (the branch, the counts, the text), when it
       # activates, when a buffer opens or is saved, and when a window gains
       # the focus, so keys are handled and frames drawn while git runs and
-      # each answer is applied when it comes; a newer ask for a buffer, or
-      # its closing, cancels the older one. Every command reads refs and
-      # objects only,
+      # each answer is applied when it comes, but not to a buffer edited or
+      # closed since it was asked; a newer ask for a buffer, or its closing,
+      # cancels the older one. Every command reads refs and objects only,
       # never the work tree, so no filter or hook a repository configures
       # runs. A focus asks no git while the HEAD key, what .git/HEAD, its
       # branch's ref file, packed-refs, and logs/HEAD read, is the one of
@@ -194,7 +194,7 @@ module Carat
             if file.empty?
               finish(ask)
             elsif held?(ask.buffer, ask.key, file)
-              show_signs(host, ask.buffer, held_text(ask.buffer))
+              show_signs(host, ask.buffer, held_text(ask.buffer)) if asked?(host, ask)
               finish(ask)
             else
               ask.stage = Ask::TEXT
@@ -202,9 +202,18 @@ module Carat
             end
           else
             keep(ask.buffer, ask.key, ask.file, output)
-            show_signs(host, ask.buffer, held_text(ask.buffer))
+            show_signs(host, ask.buffer, held_text(ask.buffer)) if asked?(host, ask)
             finish(ask)
           end
+        end
+
+        # Whether the buffer still holds the text it held when git was asked,
+        # and is open: an answer for one edited or closed since is dropped,
+        # the text at HEAD it brought kept for the next ask.
+        #: (Carat::PluginApi::Host, Ask) -> bool
+        def asked?(host, ask)
+          view = host.read_buffer(ask.buffer)
+          view.ok && view.lines.join("\n") == ask.text
         end
 
         # Asks git the command as a program task; an ask the host refuses
