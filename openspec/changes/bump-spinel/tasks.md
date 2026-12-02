@@ -10,7 +10,7 @@
 
 ## 2. The notes (sprint task 2, spinel-notes-recheck)
 
-- [ ] 2.1 Recheck the dated facts of docs/spinel-notes.md (Symbol#to_s, String#inspect, Process.wait in a Fiber, private_constant, File.file? and FIFO opens, byteindex from a continuation byte) at 13ec4862 [sprint 1] (test: sh tools/spinel_pin_test.sh facts)
+- [x] 2.1 Recheck the dated facts of docs/spinel-notes.md (Symbol#to_s, String#inspect, Process.wait in a Fiber, private_constant, File.file? and FIFO opens, byteindex from a continuation byte) at 13ec4862 [sprint 1] (test: sh tools/spinel_pin_test.sh facts)
 - [ ] 2.2 Recheck the open notes (line[i, 1], destructured values, string returns, the empty array literal, slab release, versioned entries, when CONST folding, make types) at 13ec4862, and name each pitfall that is gone with its workaround for the workarounds theme [sprint 1] (test: sh tools/spinel_pin_test.sh open-notes)
 - [ ] 2.3 Leave no note citing 2f6c2486 as the pin [sprint 1] (test: sh tools/spinel_pin_test.sh pin-cites)
 
