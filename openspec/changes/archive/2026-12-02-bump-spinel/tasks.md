@@ -30,4 +30,4 @@
 
 ## 5. Review (round 1)
 
-- [ ] 5.1 Tag each task of sections 2 to 4 with the number of the sprint task it serves, not the first, which made the outcome step defer sprint tasks 2, 3, and 4 though their tasks are done, and drop the three deferred entries it wrote [review] (test: sh tools/spinel_pin_test.sh sprint-tags)
+- [x] 5.1 Tag each task of sections 2 to 4 with the number of the sprint task it serves, not the first, which made the outcome step defer sprint tasks 2, 3, and 4 though their tasks are done, and drop the three deferred entries it wrote [review] (test: sh tools/spinel_pin_test.sh sprint-tags)
