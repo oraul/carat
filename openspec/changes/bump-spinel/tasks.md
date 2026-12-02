@@ -25,5 +25,5 @@
 - [x] 4.3 Guard MarkdownText against a continuation byte after a newline and inside a link target with rows that fail when a guard is removed [sprint 1] (test: make test-one T=test/domain_markdown_text.rb)
 - [x] 4.4 Format Key::INSERT and an unknown code with rows, and fold KeyNotation's case when the pitfall still holds [sprint 1] (test: make test-one T=test/domain_keys.rb)
 - [x] 4.5 Refuse a byteindex or byterindex offset outside Utf8.boundary in lint, the plugin_api.rb copy allowed [sprint 1] (test: make test-one T=test/lint_boundary.rb)
-- [ ] 4.6 Return typed records from lint's expected_declaration and typed_readers helpers, with no Carat::Json.element read left on them [sprint 1] (test: make test-one T=test/lint_records.rb)
+- [x] 4.6 Return typed records from lint's expected_declaration and typed_readers helpers, with no Carat::Json.element read left on them [sprint 1] (test: make test-one T=test/lint_records.rb)
 - [ ] 4.7 Read the language gateway's and SymbolOutline's JSON through typed readers, with a lower SP_TIMING rebuild count at the pin [sprint 1] (test: make test-one T=test/json.rb)
