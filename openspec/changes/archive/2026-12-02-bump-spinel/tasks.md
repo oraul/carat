@@ -27,3 +27,7 @@
 - [x] 4.5 Refuse a byteindex or byterindex offset outside Utf8.boundary in lint, the plugin_api.rb copy allowed [sprint 1] (test: make test-one T=test/lint_boundary.rb)
 - [x] 4.6 Return typed records from lint's expected_declaration and typed_readers helpers, with no Carat::Json.element read left on them [sprint 1] (test: make test-one T=test/lint_records.rb)
 - [x] 4.7 Close the entry of the language gateway's and SymbolOutline's untyped reads: at 13ec4862 both read every parsed value through Json.field, element, and reach, and no string-keyed read on a parsed value is left [sprint 1] (gone: grep -nE '[a-z_)]\["[^"]+"\]' carat/adapters/symbol_outline.rb carat/adapters/json_rpc_language_gateway.rb | grep -v -E '\["[^"]+"\] = |^[^:]*:[0-9]+: *#')
+
+## 5. Review (round 1)
+
+- [ ] 5.1 Tag each task of sections 2 to 4 with the number of the sprint task it serves, not the first, which made the outcome step defer sprint tasks 2, 3, and 4 though their tasks are done, and drop the three deferred entries it wrote [review] (test: sh tools/spinel_pin_test.sh sprint-tags)
