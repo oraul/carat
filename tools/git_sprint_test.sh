@@ -1,6 +1,6 @@
 #!/bin/sh
 # Tests that the git sprint says what its code review found missing.
-# Usage: sh tools/git_sprint_test.sh [GROUP...]   with no group, every group runs; groups: diff, blame
+# Usage: sh tools/git_sprint_test.sh [GROUP...]   with no group, every group runs; groups: diff, blame, hooks
 set -u
 SPRINT=docs/sprints/sprint.20261202T134859Z.md
 fail=0
@@ -34,10 +34,16 @@ group_blame() {
   refuses '(`git blame --porcelain` with the safety words)'
 }
 
-groups=${*:-diff blame}
+group_hooks() {
+  cites 'run with `-c core.hooksPath=/dev/null`, `-c commit.gpgsign=false`, and `GIT_EDITOR=true`, a stub pre-commit hook in the repository that must not run'
+  cites 'run with `-c core.hooksPath=/dev/null`, `-c core.sshCommand=ssh`, and `-c credential.helper=`, a stub pre-push hook and a stub core.sshCommand in the repository that must not run'
+}
+
+groups=${*:-diff blame hooks}
 for g in $groups; do
   case $g in
     diff) group_diff ;;
+    hooks) group_hooks ;;
     blame) group_blame ;;
     *) echo "unknown group: $g"; exit 2 ;;
   esac
