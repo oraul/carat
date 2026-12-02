@@ -75,6 +75,13 @@ module Carat
         @read.abandon
       end
 
+      # The run raised: the plugin is told the task failed.
+      #: () -> void
+      def crashed
+        @failure = "the task failed"
+        nil
+      end
+
       private
 
       # Reads the program, noting why it failed.

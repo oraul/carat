@@ -1,0 +1,5 @@
+ok   the host takes the program task
+ok   a task that raised is delivered to the plugin as a failure
+ok   every failed task gives its slot back
+ok   a job that raised tells its listener it failed
+plugins_tasks_crash: 4 passed, 0 failed

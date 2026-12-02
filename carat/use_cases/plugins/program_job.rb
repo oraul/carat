@@ -95,9 +95,12 @@ module Carat
         @listener.ended(@status, @failure)
       end
 
-      # Ends the child of a job cancelled before its end.
+      # Ends the child of a job cancelled before its end, or whose run raised;
+      # a cancelled job is never applied, so the failure it keeps is the one
+      # the listener hears of a job that raised.
       #: () -> void
       def abandon
+        @failure = "the job failed" if @failure.empty?
         output = @output
         return if output.nil?
         @output = nil
