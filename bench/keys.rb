@@ -300,6 +300,10 @@ def run(scenario, count, size)
     i += 1
   end
   if plugins == "grep"
+    # The picker reads its files as a task: one tick of the manual port
+    # reads them all before the keys are timed.
+    assembly.controller.pump(assembly.state)
+    assembly.render(ROWS, COLS)
     # The picker must have stored every generated line and the lines of
     # a.rb, or the keys would time an empty or a cut index.
     stored = "of #{GREP_FILES * GREP_LINES + lines} lines"

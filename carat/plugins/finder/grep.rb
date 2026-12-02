@@ -6,8 +6,9 @@ module Carat
   module Plugins
     module Finder
       # The content index of the finder's grep picker: the text of the
-      # listed files, read once when the picker opens, and the search
-      # over it. Each file is read whole through the host's read_file,
+      # listed files, read once, a slice of files at a time as the picker's
+      # task asks (start, then load_slice until loading? is false), and the
+      # search over it. Each file is read whole through the host's read_file,
       # FILE_ROWS being as many lines as the request's 256 KiB can hold,
       # and only when the file is small enough for that request; a file
       # that cannot be read or holds a NUL byte is skipped, and a line is
@@ -35,6 +36,8 @@ module Carat
         READ_BUDGET = 16_777_216
         HIT_ROOM = 255
         LINE_BUDGET = 30_000
+        SLICE_FILES = 32
+        SLICE_BYTES = 1_048_576
 
         # @rbs @files: Array[String]
         # @rbs @file_of: Array[Integer]
@@ -48,6 +51,10 @@ module Carat
         # @rbs @hits: Array[Integer]
         # @rbs @terms: Array[String]
         # @rbs @capped: bool
+        # @rbs @root: String
+        # @rbs @listed: Array[String]
+        # @rbs @next_file: Integer
+        # @rbs @read_bytes: Integer
 
         #: () -> void
         def initialize
@@ -63,24 +70,48 @@ module Carat
           @hits = Grep.no_ints
           @terms = Grep.no_strings
           @capped = false
+          @root = ""
+          @listed = Grep.no_strings
+          @next_file = 0
+          @read_bytes = 0
         end
 
-        # Reads every file of paths, relative to root, until a line does not
-        # fit in MAX_LINES stored lines, or the files read hold READ_BUDGET
-        # bytes: the reads run on the editor thread, and a listing of
-        # files of empty lines stores no line, so only the bytes bound them.
-        #: (Carat::PluginApi::Host, String, Array[String]) -> void
-        def load(host, root, paths)
-          p = 0
+        # Sets the files to read, paths relative to root, none read yet.
+        #: (String, Array[String]) -> void
+        def start(root, paths)
+          @root = root
+          @listed = paths
+          @next_file = 0
+          @read_bytes = 0
+        end
+
+        # Whether files are left to read: the listing is not at its end and
+        # no line did not fit in MAX_LINES stored lines, nor the files read
+        # hold READ_BUDGET bytes.
+        #: () -> bool
+        def loading?
+          !@capped && @next_file < @listed.length
+        end
+
+        # Reads the next files of the listing, at most SLICE_FILES of them
+        # and until the slice holds SLICE_BYTES bytes, so the editor thread
+        # reads a bounded part at a time; a listing of files of empty lines
+        # stores no line, so only the bytes bound the whole.
+        #: (Carat::PluginApi::Host) -> void
+        def load_slice(host)
+          files = 0
           bytes = 0
-          while p < paths.length && !@capped
-            read = host.read_file(PluginApi::Paths.join(root, paths[p]), FILE_ROWS)
-            if read.ok
-              add_file(paths[p], read.lines)
-              bytes += byte_size(read.lines)
-              @capped = true if bytes >= READ_BUDGET
-            end
-            p += 1
+          while loading? && files < SLICE_FILES && bytes < SLICE_BYTES
+            path = @listed[@next_file]
+            @next_file += 1
+            files += 1
+            read = host.read_file(PluginApi::Paths.join(@root, path), FILE_ROWS)
+            next unless read.ok
+            add_file(path, read.lines)
+            size = byte_size(read.lines)
+            bytes += size
+            @read_bytes += size
+            @capped = true if @read_bytes >= READ_BUDGET
           end
         end
 
@@ -143,12 +174,14 @@ module Carat
         # The counts for the title: "F of M files, L of N lines", the
         # files the rows show, the files with a match, the matching lines,
         # and the stored lines; a "+" after M and L while the search left
-        # lines unchecked, and after N when the store cap cut the tree.
+        # lines unchecked, and after N a "+" when the store cap cut the tree
+        # or a "…" while files are still being read.
         #: () -> String
         def counts
           more = !@terms.empty? && @scanned < @texts.length ? "+" : ""
           shown = @matched_files > MAX_ROWS ? MAX_ROWS : @matched_files
           stored = @capped ? "#{@texts.length}+" : @texts.length.to_s
+          stored = "#{@texts.length}…" if loading?
           "#{shown} of #{@matched_files}#{more} files, #{@found.length}#{more} of #{stored} lines"
         end
 
@@ -163,6 +196,23 @@ module Carat
           text = @texts[i]
           return "#{mark}#{file}:#{@numbers[i]}: #{text}" if SafeText.plain?(file) && SafeText.plain?(text)
           mark + SafeText.of("#{file}:#{@numbers[i]}: #{text}")
+        end
+
+        # The index of the stored line the row shows.
+        #: (Integer) -> Integer
+        def line_at(row)
+          @hits[row]
+        end
+
+        # The row showing the stored line, -1 when none does.
+        #: (Integer) -> Integer
+        def row_of(line)
+          row = 0
+          while row < @hits.length
+            return row if @hits[row] == line
+            row += 1
+          end
+          -1
         end
 
         #: (Integer) -> String

@@ -407,6 +407,7 @@ module EditorFinderTest
     t.assert_equal([1, 60, 60, 119], boxes(h), "The finder boxes share an edge without a border: the host's frame closes the gap")
     # Scenario: Space f R resumes the grep picker.
     h = session("<Space>fgb<Esc><Space>fR", 80)
+    h.wait
     t.assert_equal([:cmdline, "> b", true], [h.mode, prompt_row(h), floats(h)[0].to_s.include?("lib/beta.rb")], "Space f R resumes the grep picker: the prompt keeps b and the matching line of lib/beta.rb is listed")
 
     # Scenario: The buffer picker's rows in both themes.
@@ -465,6 +466,7 @@ module EditorFinderTest
 
     # Scenario: Ctrl-G switches the file finder to the grep picker.
     h = session("<Space>ffb<C-g>", 80)
+    h.wait
     t.assert_equal([:cmdline, "> b|Grep"], [h.mode, prompt_and_kind(h)], "Ctrl-G switches the file finder to the grep picker: the prompt keeps b and the float is the grep picker's")
     t.assert_equal(true, floats(h)[0].to_s.include?("lib/beta.rb"), "and the grep rows list the line of lib/beta.rb that holds b")
     # Scenario: Ctrl-G switches the grep picker to the file finder.
@@ -489,6 +491,7 @@ module EditorFinderTest
 
     # Scenario: Space f w on a word opens the grep picker with it.
     h = word_session("hello world\n", "w<Space>fw")
+    h.wait
     t.assert_equal([:cmdline, "> world|Grep"], [h.mode, prompt_and_kind(h)], "Space f w on a word opens the grep picker with the word on the prompt")
     t.assert_equal(true, floats(h)[0].to_s.include?("lib/alpha.rb"), "and the grep rows list the line of the word")
     # Scenario: Space f w takes the whole word.

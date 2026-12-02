@@ -210,6 +210,7 @@ module EditorFinderGrepTest
   def self.shown_in(files, keys)
     h = editor_on(files, "")
     h.type(keys.to_s)
+    h.wait
     floats(h)
   end
 
