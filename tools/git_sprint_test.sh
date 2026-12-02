@@ -1,0 +1,39 @@
+#!/bin/sh
+# Tests that the git sprint says what its code review found missing.
+# Usage: sh tools/git_sprint_test.sh [GROUP...]   with no group, every group runs; groups: diff
+set -u
+SPRINT=docs/sprints/sprint.20261202T134859Z.md
+fail=0
+sprint_text=$(cat "$SPRINT" 2>/dev/null)
+
+# cites TEXT: the sprint says TEXT.
+cites() {
+  case $sprint_text in
+    *"$1"*) ;;
+    *) echo "fail: the sprint does not say: $1"; fail=1 ;;
+  esac
+}
+
+# refuses TEXT: the sprint does not say TEXT.
+refuses() {
+  case $sprint_text in
+    *"$1"*) echo "fail: the sprint still says: $1"; fail=1 ;;
+  esac
+}
+
+group_diff() {
+  cites '`git diff HEAD --no-color --no-ext-diff --no-textconv -- PATH` with the safety words'
+  cites 'a change staged and not yet committed shown in the diff'
+  cites 'a modified unsaved buffer answered with a note that the diff and the blame are of the saved file'
+  refuses '(`git diff --no-color --no-ext-diff --no-textconv` with the safety words)'
+}
+
+groups=${*:-diff}
+for g in $groups; do
+  case $g in
+    diff) group_diff ;;
+    *) echo "unknown group: $g"; exit 2 ;;
+  esac
+done
+if [ "$fail" -eq 0 ]; then echo "ok   git sprint: $groups"; fi
+exit "$fail"
