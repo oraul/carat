@@ -9,7 +9,7 @@
 - [x] 2.1 Add Ports::AsyncPort (submit, cancel, a result applied on the editor thread) with its row in the port table of section 6 and a manual double [sprint 2] (test: make test-one T=test/ports_async.rb)
 - [x] 2.2 Add Drivers::FiberRunner spawn, pass, and tick, a task run as a fiber and resumed each tick [sprint 2] (test: make test-one T=test/drivers_fiber_runner.rb)
 - [x] 2.3 Add wait_readable and read_all over a pipe, read_nonblock with exception: false parking on :wait_readable until end of file [sprint 2] (test: make test-one T=test/drivers_fiber_runner_io.rb)
-- [ ] 2.4 Add sleep, a timer the loop wakes, and tick waiting on IO.select or sleeping for at most the timeout or the next timer [sprint 2] (test: make test-one T=test/drivers_fiber_runner_timers.rb)
+- [x] 2.4 Add sleep, a timer the loop wakes, and tick waiting on IO.select or sleeping for at most the timeout or the next timer [sprint 2] (test: make test-one T=test/drivers_fiber_runner_timers.rb)
 - [ ] 2.5 Add cancel and a result applied on the editor thread, a cancelled task never resumed and delivering nothing [sprint 2] (test: make test-one T=test/drivers_fiber_runner_results.rb)
 - [ ] 2.6 Catch a task that never yields with a tick reporting the overrun, and document the limit beside the port in section 8.4 [sprint 2] (test: make test-one T=test/drivers_fiber_runner_overrun.rb)
 - [ ] 2.7 Run git through a pipe as a task while a CPU task passes between its reads and the loop keeps turning, the longest gap between turns under a stated bound [sprint 2] (test: make test-one T=test/drivers_fiber_runner_git.rb)
