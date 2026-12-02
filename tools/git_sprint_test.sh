@@ -114,7 +114,7 @@ group_scope() {
 }
 
 group_root() {
-  cites 'the repository root found by `git rev-parse --show-toplevel`, every status, add, restore, rm, and commit argv run with `-C ROOT`, ROOT checked against language.trusted_roots'
+  cites 'the repository root found by `git rev-parse --show-toplevel`, every git argv of this sprint run with `-C ROOT`, its PATH root-relative, ROOT checked against language.trusted_roots'
   cites 'a row that opens the panel from a subdirectory and stages a file in a sibling directory'
 }
 
@@ -133,7 +133,7 @@ group_environment() {
 }
 
 group_locks() {
-  cites '`--no-optional-locks` on the status and on every read-only git argv of this sprint (rev-parse, ls-files, diff, blame)'
+  cites '`--no-optional-locks` on the status and on every read-only git argv of this sprint (rev-parse, ls-files, cat-file, config, diff, blame)'
   cites 'a stub git row that fails a run without it'
 }
 
