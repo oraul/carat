@@ -114,8 +114,8 @@
 
 ## 17. The review loop, round 7
 
-- [ ] 17.1 Have the manual port's cancel call the task's abandon once, as the fiber runner's does, so a test over the harness sees the cancel-to-abandon path of a plugin task and a job [review] (test: make test-one T=test/ports_async_abandon.rb)
-- [ ] 17.2 Drop the require of task_requests from plugin_task.rb, which task_requests requires back, so the three files hold no circular require [review] (test: sh tools/async_port_test.sh requires)
+- [x] 17.1 Have the manual port's cancel call the task's abandon once, as the fiber runner's does, so a test over the harness sees the cancel-to-abandon path of a plugin task and a job [review] (test: make test-one T=test/ports_async_abandon.rb)
+- [x] 17.2 Drop the require of task_requests from plugin_task.rb, which task_requests requires back, so the three files hold no circular require [review] (test: sh tools/async_port_test.sh requires)
 - [ ] 17.3 Decide again the finding that the runner's failure and overrun counters are never surfaced, now a medium one, which task 15.7 holds for the user: what the editor shows is a design choice, and the port's table, its doubles, and docs/design.md would change with it [review] (test: make test-one T=test/drivers_fiber_runner_surface.rb)
 - [ ] 17.4 Decide the finding that GitSigns cancel skips the ask after the one it removes, which no path reaches while refresh cancels before it adds, so a buffer holds one ask [review] (test: make test-one T=test/editor_git_signs_cancel_two.rb)
 - [ ] 17.5 Decide the finding that SocketChannel loops when called outside a task, which its header rules out and its one caller, a task, honours [review] (test: make test-one T=test/drivers_socket_probe_off_task.rb)
