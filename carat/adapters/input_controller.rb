@@ -62,6 +62,7 @@ module Carat
       # @rbs @deadline: bool
       # @rbs @hint_at: Float
       # @rbs @hinting: bool
+      # @rbs @escape_at: Float
       # @rbs @idle: IdleTask?
       # @rbs @idle_id: Integer
 
@@ -87,6 +88,7 @@ module Carat
         @deadline = false
         @hint_at = 0.0
         @hinting = false
+        @escape_at = 0.0
         @idle = nil
         @idle_id = 0
       end
@@ -103,6 +105,10 @@ module Carat
         drop_idle unless bytes.nil?
         if bytes.nil?
           if @decoder.pending?
+            # The tick may end early (a task is ready, a timer is due) and
+            # the read after it waits for nothing: the byte is the Escape
+            # key only once ESCAPE_TIMEOUT has passed since it was read.
+            return applied if @clock.now < @escape_at
             return handle(state, @decoder.flush) || applied
           end
           if @deadline && @input.pending? && @clock.now >= @wait_until
@@ -124,10 +130,10 @@ module Carat
         start = @start_screen
         if start.showing
           start.dismiss
-          handle(state, @decoder.feed(bytes))
+          feed(state, bytes)
           return true
         end
-        handle(state, @decoder.feed(bytes)) || applied
+        feed(state, bytes) || applied
       end
 
       #: () -> KeyDecoder
@@ -218,6 +224,15 @@ module Carat
         return false unless start.due?(now)
         start.advance(now)
         true
+      end
+
+      # Decodes the bytes and handles the keys; what stays pending waits
+      # ESCAPE_TIMEOUT from now for the rest of its sequence.
+      #: (Domain::EditorState, String) -> bool
+      def feed(state, bytes)
+        handled = handle(state, @decoder.feed(bytes))
+        @escape_at = @clock.now + ESCAPE_TIMEOUT if @decoder.pending?
+        handled
       end
 
       #: (Domain::EditorState, Array[Integer]) -> bool

@@ -1,0 +1,6 @@
+ok   an escape byte is read and waits for the rest of a sequence
+ok   a tick ended early by a ready task does not flush it
+ok   the rest of the sequence arrives and is decoded with it
+ok   a second escape byte waits
+ok   it is flushed when ESCAPE_TIMEOUT has passed
+adapters_escape_wait: 5 passed, 0 failed
