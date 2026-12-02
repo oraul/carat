@@ -2,7 +2,8 @@
 # Tests the async port sprint's documents: what docs/architecture.md and the
 # notes record of the async port and its fiber runner.
 # Usage: sh tools/async_port_test.sh [GROUP...]   with no group, every group runs;
-# groups: architecture, plugin-version, socket-notes, idle-wording, idle-wrap
+# groups: architecture, plugin-version, socket-notes, idle-wording, idle-wrap,
+# crash-doc
 # Run from the repository root.
 set -u
 fail=0
@@ -117,7 +118,21 @@ group_idle_wrap() {
   [ "$wide" -eq 0 ] || { echo "fail: the header of $file has $wide line(s) wider than 80 columns"; fail=1; }
 }
 
-groups=${*:-architecture plugin-version socket-notes idle-wording idle-wrap}
+# group_crash_doc: the header of Domain::AsyncTask says what a task that
+# cancels itself gets: abandon once, at the cancel, and neither crashed nor an
+# applied result, so no owner relies on them after cancelling its own task.
+group_crash_doc() {
+  file=carat/domain/async_task.rb
+  header=$(awk '/^ *class AsyncTask/ { exit } { print }' "$file" 2> /dev/null | tr '\n' ' ' | sed 's/# */ /g; s/  */ /g')
+  for need in "cancels itself" "crashed" "abandon"; do
+    case $header in
+      *"$need"*) ;;
+      *) echo "fail: the header of $file does not say: $need"; fail=1 ;;
+    esac
+  done
+}
+
+groups=${*:-architecture plugin-version socket-notes idle-wording idle-wrap crash-doc}
 for g in $groups; do
   case $g in
     architecture) group_architecture ;;
@@ -125,6 +140,7 @@ for g in $groups; do
     socket-notes) group_socket_notes ;;
     idle-wording) group_idle_wording ;;
     idle-wrap) group_idle_wrap ;;
+    crash-doc) group_crash_doc ;;
     *) echo "unknown group: $g"; exit 2 ;;
   esac
 done
