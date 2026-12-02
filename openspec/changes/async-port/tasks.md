@@ -11,7 +11,7 @@
 - [x] 2.3 Add wait_readable and read_all over a pipe, read_nonblock with exception: false parking on :wait_readable until end of file [sprint 2] (test: make test-one T=test/drivers_fiber_runner_io.rb)
 - [x] 2.4 Add sleep, a timer the loop wakes, and tick waiting on IO.select or sleeping for at most the timeout or the next timer [sprint 2] (test: make test-one T=test/drivers_fiber_runner_timers.rb)
 - [x] 2.5 Add cancel and a result applied on the editor thread, a cancelled task never resumed and delivering nothing [sprint 2] (test: make test-one T=test/drivers_fiber_runner_results.rb)
-- [ ] 2.6 Catch a task that never yields with a tick reporting the overrun, and document the limit beside the port in section 8.4 [sprint 2] (test: make test-one T=test/drivers_fiber_runner_overrun.rb)
+- [x] 2.6 Catch a task that never yields with a tick reporting the overrun, and document the limit beside the port in section 8.4 [sprint 2] (test: make test-one T=test/drivers_fiber_runner_overrun.rb)
 - [ ] 2.7 Run git through a pipe as a task while a CPU task passes between its reads and the loop keeps turning, the longest gap between turns under a stated bound [sprint 2] (test: make test-one T=test/drivers_fiber_runner_git.rb)
 - [ ] 2.8 Call tick in place of the main loop's wait, the terminal's input among the handles, so a key ends the wait as before [sprint 2] (test: make test-one T=test/drivers_main_loop.rb)
 
