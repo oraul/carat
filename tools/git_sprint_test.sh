@@ -147,7 +147,10 @@ group_notice() {
 }
 
 group_design() {
-  text=$(cat openspec/changes/plan-git-sprint/design.md 2>/dev/null)
+  text=
+  for file in openspec/changes/plan-git-sprint/design.md openspec/changes/archive/*-plan-git-sprint/design.md; do
+    if [ -f "$file" ]; then text=$(cat "$file"); break; fi
+  done
   for want in '`git status --porcelain -z --untracked-files=all`' '`git diff HEAD`' 'a dedicated host request' '`https:ssh`' 'a host-built commit request' '`git rev-parse --show-toplevel`'; do
     case $text in
       *"$want"*) ;;
