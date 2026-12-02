@@ -54,9 +54,10 @@ module Carat
         state == SLEEPING || state == TIMED
       end
 
-      # Parks the task on the handle.
+      # Parks the task on the handle; a cancelled task stays cancelled.
       #: (IO) -> void
       def park(handle)
+        return if cancelled?
         self.io = handle
         self.state = PARKED
       end
@@ -67,9 +68,11 @@ module Carat
         state == SLEEPING
       end
 
-      # Parks the task on the handle until the time, in the clock's seconds.
+      # Parks the task on the handle until the time, in the clock's seconds; a
+      # cancelled task stays cancelled.
       #: (IO, Float) -> void
       def park_until(handle, time)
+        return if cancelled?
         self.io = handle
         self.wake_at = time
         self.state = TIMED
@@ -94,9 +97,11 @@ module Carat
         state == READY
       end
 
-      # Puts the task to sleep until the time, in the clock's seconds.
+      # Puts the task to sleep until the time, in the clock's seconds; a
+      # cancelled task stays cancelled.
       #: (Float) -> void
       def sleep_until(time)
+        return if cancelled?
         self.wake_at = time
         self.state = SLEEPING
       end

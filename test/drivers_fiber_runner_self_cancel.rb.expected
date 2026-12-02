@@ -1,0 +1,2 @@
+ok   a task that cancelled itself is not resumed after it slept or waited on a handle
+drivers_fiber_runner_self_cancel: 1 passed, 0 failed
