@@ -159,6 +159,7 @@ module PluginsTasksCancelTest
   def self.main
     t = Carat::Testing.new("plugins_tasks_cancel")
 
+    # Scenario: A cancel stops the task
     # Scenario "A plugin cancels a task": it never delivers its result.
     h = editor
     h.type(" kx")
@@ -192,6 +193,7 @@ module PluginsTasksCancelTest
     h.wait
     t.assert_equal("Plugin canceller disabled: boom", h.message, "and no result is delivered")
 
+    # Scenario: A deactivated plugin's tasks end
     # A plugin deactivated as the editor ends has its tasks cancelled.
     h = editor
     h.type(" kq")

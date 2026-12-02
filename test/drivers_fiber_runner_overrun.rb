@@ -51,6 +51,7 @@ module DriversFiberRunnerOverrunTest
     end
     t.assert_equal([0.0, 0], [longest, runner.running], "a task in slices under the limit is never reported")
 
+    # Scenario: An overrun is reported
     # Over the real clock a busy loop that never parks is caught.
     real = Carat::Drivers::MonotonicClock.new
     runner = Carat::Drivers::FiberRunner.new(clock: real)

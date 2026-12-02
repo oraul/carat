@@ -100,6 +100,7 @@ module PluginsTasksTest
   def self.main
     t = Carat::Testing.new("plugins_tasks")
 
+    # Scenario: A result is delivered on the editor thread
     # Scenario "A plugin submits a task": the task waits for a tick, and the
     # tick delivers its result to the plugin, on the editor thread.
     h = editor

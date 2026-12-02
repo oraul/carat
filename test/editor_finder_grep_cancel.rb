@@ -212,6 +212,7 @@ module EditorFinderGrepCancelTest
     t.assert_equal("Grep 200 of #{FILES} files, #{FILES} of #{STORED} lines", r.title, "the rows hold every file when the load ends")
     t.assert_equal([], r.runner.cancelled, "a load that ended is not cancelled")
 
+    # Scenario: Closing cancels the load
     # Scenario "Closing the picker cancels the load": Esc.
     r = rig
     r.type("<Space>fg")

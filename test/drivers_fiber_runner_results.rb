@@ -110,6 +110,7 @@ module DriversFiberRunnerResultsTest
     runner.tick(0.0)
     t.assert_equal(["x start", "y start", "apply x result", "apply y result"], log, "two tasks ending in one tick run, then apply in the order they ran")
 
+    # Scenario: Cancel before the result
     # A cancelled task is never run and delivers nothing, wherever it waits.
     runner.take_applied
     log = []

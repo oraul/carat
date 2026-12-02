@@ -62,6 +62,7 @@ module DriversFiberRunnerGitTest
     clock = Carat::Drivers::MonotonicClock.new
     make_dirs(DIR)
 
+    # Scenario: Git is read through a pipe while the loop keeps turning
     # git log through a pipe, read whole by read_all, beside a CPU task.
     expected_path = "#{DIR}/git_log.txt"
     pid = Process.spawn("git", "log", "--stat", "-n", "300", in: File::NULL, out: expected_path, err: File::NULL)

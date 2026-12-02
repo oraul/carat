@@ -47,6 +47,7 @@ module EditorGitSignsStaleTest
   def self.main
     t = Carat::Testing.new("editor_git_signs_stale")
 
+    # Scenario: The buffer changed since the ask
     # Scenario "A buffer edited since the ask": the save asks git, the first
     # line is edited before git answers, and the answer is dropped: the
     # signs keep what they were, not recomputed on text git never saw.
