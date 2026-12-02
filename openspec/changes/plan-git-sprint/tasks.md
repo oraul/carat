@@ -20,7 +20,7 @@
 - [x] 2.12 [review] name the git run that decides a file is tracked, the blame line range, and the rows for no commit and an uncommitted line (test: sh tools/git_sprint_test.sh tracked)
 - [x] 2.13 [review] name where the push and pull request, its docs row, its spec, and each job's fixed environment are added (test: sh tools/git_sprint_test.sh request)
 - [x] 2.14 [review] record in the test's header that the tools case runs only its refusals in an empty directory, so a sprint edit needs no tools-test run, and that the test is dropped once the sprint is delivered; the finding's premise (a CI scope miss) is wrong (test: sh tools/git_sprint_test.sh scope)
-- [ ] 2.15 [review] find the repository root with rev-parse --show-toplevel and run status, add, restore, rm, and commit with -C ROOT, the root checked against the trusted roots (test: sh tools/git_sprint_test.sh root)
+- [x] 2.15 [review] find the repository root with rev-parse --show-toplevel and run status, add, restore, rm, and commit with -C ROOT, the root checked against the trusted roots (test: sh tools/git_sprint_test.sh root)
 - [ ] 2.16 [review] make the commit a host-built request with a fixed argv, the message its only plugin input (test: sh tools/git_sprint_test.sh commit)
 - [ ] 2.17 [review] put --literal-pathspecs on the diff and the tracked check, with a glob-named file row (test: sh tools/git_sprint_test.sh literal)
 - [ ] 2.18 [review] scrub the ssh and askpass environment variables of the jobs and state the https credential limit (test: sh tools/git_sprint_test.sh environment)
