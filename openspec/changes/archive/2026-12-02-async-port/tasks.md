@@ -96,7 +96,7 @@
 ## 15. The review loop, round 5
 
 - [x] 15.1 Keep an ask the host refused for lack of room waiting and submit it again when a task of the plugin ends or is cancelled, so buffers opened together past the plugin's 16 tasks still get their signs and segment [review] (test: make test-one T=test/editor_git_signs_many.rb)
-- [ ] 15.2 Kill the child of a program task whose output passed the 64 KiB limit as the read stops, as a child past its deadline is killed, so one that is blocked on its pipe is not left running with nothing tracking it [review] (test: make test-one T=test/plugins_program_task_limit.rb)
+- [x] 15.2 Kill the child of a program task whose output passed the 64 KiB limit as the read stops, as a child past its deadline is killed, so one that is blocked on its pipe is not left running with nothing tracking it [review] (test: make test-one T=test/plugins_program_task_limit.rb)
 - [ ] 15.3 Remove the stray double blank line after end_job in the process runner [review] (test: sh tools/async_port_test.sh blank-lines)
 - [ ] 15.4 Decide the finding that the finder starts a pointless load task, or reads every file, for a non-grep picker, which the code does not do: close sets a new index, so loading? is false for any picker opened after one that is closed, and a picker is never opened over another [review] (test: make test-one T=test/editor_finder_grep_closed.rb)
 - [ ] 15.5 Decide the finding that Plugin#forget clears the asks without cancelling their tasks, which only activate calls, after a deactivate that cleared the asks and the host that cancelled all of the plugin's tasks, so no ask holds one then [review] (test: make test-one T=test/editor_git_signs_forget.rb)
