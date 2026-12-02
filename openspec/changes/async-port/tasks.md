@@ -35,7 +35,7 @@
 ## 6. Git's signs (sprint task 6, git-signs-tasks)
 
 - [x] 6.1 Ask git for the signs and the branch segment as tasks, keys handled and frames drawn while a slow git runs, the answer applied when it comes [sprint 6] (test: make test-one T=test/editor_git_signs_tasks.rb)
-- [ ] 6.2 Drop an answer for a buffer changed or closed since it was asked, and keep the stalled-HEAD rule [sprint 6] (test: make test-one T=test/editor_git_signs_stale.rb)
+- [x] 6.2 Drop an answer for a buffer changed or closed since it was asked, and keep the stalled-HEAD rule [sprint 6] (test: make test-one T=test/editor_git_signs_stale.rb)
 
 ## 7. The finder's stream (sprint task 7, finder-streaming)
 
