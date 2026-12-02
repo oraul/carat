@@ -30,7 +30,7 @@
 - [x] 2.22 [review] bring design.md to the sprint's decisions (test: sh tools/git_sprint_test.sh design)
 - [x] 2.23 [review] drop "in delivery now" from the queue's Decisions (test: sh tools/git_sprint_test.sh queue)
 - [x] 2.24 [review] record in the test's header that it pins the sprint's wording by design; the finding that this is brittle is a trade-off, not a defect (test: sh tools/git_sprint_test.sh pins)
-- [ ] 2.25 [review] run ssh with BatchMode so it never opens the editor's terminal (test: sh tools/git_sprint_test.sh batch)
+- [x] 2.25 [review] run ssh with BatchMode so it never opens the editor's terminal (test: sh tools/git_sprint_test.sh batch)
 - [ ] 2.26 [review] refuse the commands that run a filter driver while the repository's local configuration sets one (test: sh tools/git_sprint_test.sh filters)
 - [ ] 2.27 [review] add the transport helper rows: a remote's vcs setting and a NAME:: URL refused by the allow list (test: sh tools/git_sprint_test.sh helpers)
 - [ ] 2.28 [review] answer a file added and not yet committed with a message and no blame run (test: sh tools/git_sprint_test.sh added)
