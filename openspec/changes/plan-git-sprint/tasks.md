@@ -13,7 +13,7 @@
 - [x] 2.5 [review] stage and unstage with `--literal-pathspecs` and `--`, with rows for names that look like options and pathspecs (test: sh tools/git_sprint_test.sh paths)
 - [x] 2.6 [review] list the specs and the docs row the transport change of task 2 changes, and require its delta spec (test: sh tools/git_sprint_test.sh specs)
 - [x] 2.7 [review] add rows for renames, copies, conflicts, the two status columns, and paths relative to the repository root (test: sh tools/git_sprint_test.sh status)
-- [ ] 2.8 [review] carry the safety words on every git argv of the sprint, the commit, push, and pull included, with askpass and fsmonitor stub rows (test: sh tools/git_sprint_test.sh safety)
+- [x] 2.8 [review] carry the safety words on every git argv of the sprint, the commit, push, and pull included, with askpass and fsmonitor stub rows (test: sh tools/git_sprint_test.sh safety)
 - [ ] 2.9 [review] name the transports the push and the pull allow and keep file, git, and ext refused, with an uploadpack stub row (test: sh tools/git_sprint_test.sh transports)
 - [ ] 2.10 [review] unstage with rm --cached while HEAD does not resolve, and both paths of a staged rename (test: sh tools/git_sprint_test.sh unstage)
 - [ ] 2.11 [review] list untracked files one by one with --untracked-files=all and add an untracked directory row (test: sh tools/git_sprint_test.sh untracked)
