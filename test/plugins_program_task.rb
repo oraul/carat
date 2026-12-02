@@ -165,7 +165,7 @@ module PluginsProgramTaskTest
     job = Reading.new(read, ["git", "log"])
     runner.submit(job)
     i = 0
-    while runner.running > 0 && i < 100
+    while runner.running.length > 0 && i < 100
       runner.tick(0.0)
       i += 1
     end
@@ -244,11 +244,11 @@ module PluginsProgramTaskTest
     runner.tick(0.0)
     clock.advance(1.9)
     runner.tick(0.0)
-    t.assert_equal([1, [], ""], [runner.running, processes.killed, read.failure], "a silent child is waited for until the deadline")
+    t.assert_equal([1, [], ""], [runner.running.length, processes.killed, read.failure], "a silent child is waited for until the deadline")
     clock.advance(0.2)
     runner.tick(0.0)
     runner.tick(0.0)
-    t.assert_equal([0, [true], "git ran past 2 seconds", [""]], [runner.running, processes.killed, read.failure, job.answers], "a silent child is killed at the deadline and the task ends")
+    t.assert_equal([0, [true], "git ran past 2 seconds", [""]], [runner.running.length, processes.killed, read.failure, job.answers], "a silent child is killed at the deadline and the task ends")
 
     t.finish
   end

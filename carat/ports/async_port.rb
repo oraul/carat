@@ -1,4 +1,5 @@
 require_relative "../domain/async_task"
+require_relative "../domain/running_task"
 
 module Carat
   module Ports
@@ -27,6 +28,15 @@ module Carat
       #: (Integer) -> void
       def cancel(id)
         raise NotImplementedError, "AsyncPort#cancel"
+      end
+
+      # Returns the tasks that run, each a Domain::RunningTask with its id,
+      # owner, label, and the time the port stamped at submit, in the order
+      # they were submitted; a task that was cancelled or ended is no longer
+      # listed, a task submitted and not yet started is.
+      # @rbs skip
+      def running
+        raise NotImplementedError, "AsyncPort#running"
       end
 
       # Lets the loop turn, then continues the task that called it.

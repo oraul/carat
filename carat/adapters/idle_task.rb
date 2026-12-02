@@ -62,6 +62,16 @@ module Carat
         @steps = 0
       end
 
+      # @rbs skip
+      def owner
+        "editor"
+      end
+
+      # @rbs skip
+      def label
+        "idle work"
+      end
+
       # Runs the slices in order and answers "1" when one changed the state.
       # The services read and send in the first; a completion answer they
       # kept fills the popup, resolved documentation the float beside it, a

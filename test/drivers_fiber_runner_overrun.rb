@@ -49,7 +49,7 @@ module DriversFiberRunnerOverrunTest
       longest = runner.overrun if runner.overrun > longest
       i += 1
     end
-    t.assert_equal([0.0, 0], [longest, runner.running], "a task in slices under the limit is never reported")
+    t.assert_equal([0.0, 0], [longest, runner.running.length], "a task in slices under the limit is never reported")
 
     # Scenario: An overrun is reported
     # Over the real clock a busy loop that never parks is caught.

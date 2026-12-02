@@ -62,7 +62,7 @@ module Carat
             @failures += 1
           end
         end
-        @tasks << FiberTask.new(id: id, fiber: fiber, state: FiberTask::READY, io: nil, wake_at: 0.0, job: nil, result: "", finished: false, started: false)
+        @tasks << FiberTask.new(id: id, fiber: fiber, state: FiberTask::READY, io: nil, wake_at: 0.0, job: nil, result: "", finished: false, started: false, since: @clock.now)
         id
       end
 
@@ -112,10 +112,27 @@ module Carat
         @inputs << io
       end
 
-      # How many tasks are started or waiting to start.
-      #: () -> Integer
+      # The tasks that run or wait to start, with the owner and label of
+      # their job (empty for a task spawned with a block) and the time they
+      # were submitted; a cancelled task is not listed.
+      # @rbs skip
       def running
-        @tasks.length
+        list = []
+        i = 0
+        while i < @tasks.length
+          task = @tasks[i]
+          i += 1
+          next if task.cancelled? || !task.alive?
+          job = task.job
+          owner = ""
+          label = ""
+          unless job.nil?
+            owner = job.owner
+            label = job.label
+          end
+          list << Domain::RunningTask.new(id: task.id, owner: owner, label: label, started: task.since)
+        end
+        list
       end
 
       #: () -> void

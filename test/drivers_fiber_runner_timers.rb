@@ -36,9 +36,9 @@ module DriversFiberRunnerTimersTest
       runner.tick(0.5)
       i += 1
     end
-    t.assert_equal([[], 2.0, 1], [log, clock.now, runner.running], "four ticks of half a second reach the timer and the task still sleeps")
+    t.assert_equal([[], 2.0, 1], [log, clock.now, runner.running.length], "four ticks of half a second reach the timer and the task still sleeps")
     runner.tick(0.5)
-    t.assert_equal([["end"], 0], [log, runner.running], "the next tick finds the timer due and the task ends")
+    t.assert_equal([["end"], 0], [log, runner.running.length], "the next tick finds the timer due and the task ends")
 
     # Timers wake in the order they fall due.
     clock = Carat::Doubles::ManualClock.new

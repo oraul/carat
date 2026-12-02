@@ -67,7 +67,7 @@ module EditorGitSignsTasksTest
     #: (Integer) -> void
     def settle(count)
       i = 0
-      while i < 60 && (@processes.captured.length < count || @runner.running > 1)
+      while i < 60 && (@processes.captured.length < count || @runner.running.length > 1)
         pump
         i += 1
       end

@@ -47,7 +47,7 @@ module DriversFiberRunnerGitTest
     count = 0
     longest = 0.0
     last = clock.now
-    while runner.running > 0 && count < 100000
+    while runner.running.length > 0 && count < 100000
       runner.tick(0.005)
       now = clock.now
       longest = now - last if now - last > longest

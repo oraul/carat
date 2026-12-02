@@ -83,7 +83,7 @@ module Carat
       #: (String, String, Integer, Array[String]) -> PluginTask
       def job_for(name, kind, milliseconds, words)
         read = ProgramRead.new(processes: @processes, tasks: @tasks)
-        PluginTask.new(owner: name, kind: kind, milliseconds: milliseconds, argv: words, environment: @programs.program_environment, tasks: @tasks, read: read, requests: self)
+        PluginTask.new(owner: name, label: kind, kind: kind, milliseconds: milliseconds, argv: words, environment: @programs.program_environment, tasks: @tasks, read: read, requests: self)
       end
 
       # Whether the text is a number of milliseconds, 1 to SLEEP_MAX, in

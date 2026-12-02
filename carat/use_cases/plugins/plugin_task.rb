@@ -21,15 +21,17 @@ module Carat
       # Why the task failed, "" when it did not; set by run.
       attr_reader :failure #: String
 
+      # @rbs @label: String
       # @rbs @tasks: Ports::AsyncPort
       # @rbs @requests: TaskRequests
       # @rbs @read: ProgramRead
       # @rbs @argv: Array[String]
       # @rbs @environment: Hash[String, String]
 
-      #: (owner: String, kind: String, milliseconds: Integer, argv: Array[String], environment: Hash[String, String], tasks: Ports::AsyncPort, read: ProgramRead, requests: TaskRequests) -> void
-      def initialize(owner:, kind:, milliseconds:, argv:, environment:, tasks:, read:, requests:)
+      #: (owner: String, label: String, kind: String, milliseconds: Integer, argv: Array[String], environment: Hash[String, String], tasks: Ports::AsyncPort, read: ProgramRead, requests: TaskRequests) -> void
+      def initialize(owner:, label:, kind:, milliseconds:, argv:, environment:, tasks:, read:, requests:)
         @plugin_name = owner
+        @label = label
         @kind = kind
         @milliseconds = milliseconds
         @argv = argv
@@ -39,6 +41,18 @@ module Carat
         @requests = requests
         @task_id = 0
         @failure = ""
+      end
+
+      # The plugin's name.
+      # @rbs skip
+      def owner
+        @plugin_name
+      end
+
+      # What the task is called in the port's list.
+      # @rbs skip
+      def label
+        @label
       end
 
       # Waits the milliseconds, parked, and answers no text; or reads the

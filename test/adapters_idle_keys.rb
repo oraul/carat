@@ -25,7 +25,7 @@ module AdaptersIdleKeysTest
     state = assembly.state
     controller.pump(state)
     idle = controller.idle
-    t.assert_equal([false, 1, 1], [idle.nil?, idle.nil? ? 0 : idle.steps, runner.running], "an idle read starts the idle task, which parks after its first slice")
+    t.assert_equal([false, 1, 1], [idle.nil?, idle.nil? ? 0 : idle.steps, runner.running.length], "an idle read starts the idle task, which parks after its first slice")
     terminal.push("j")
     before = clock.now
     controller.pump(state)

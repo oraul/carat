@@ -74,7 +74,7 @@ module DriversProgramJobTest
     count = 0
     longest = 0.0
     last = clock.now
-    while runner.running > 0 && count < 2000
+    while runner.running.length > 0 && count < 2000
       runner.tick(TIMEOUT)
       now = clock.now
       longest = now - last if now - last > longest

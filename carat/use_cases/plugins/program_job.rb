@@ -49,6 +49,17 @@ module Carat
         @failure = ""
       end
 
+      # @rbs skip
+      def owner
+        "editor"
+      end
+
+      # The program's name, the first word.
+      # @rbs skip
+      def label
+        "program #{@argv[0]}"
+      end
+
       # Starts the program and reads it to its end, line by line, then its
       # exit status; answers no text.
       # @rbs skip

@@ -101,7 +101,7 @@ module DriversFiberRunnerResultsTest
     t.assert_equal([["a start"], false], [log, runner.take_applied], "a task that parked has delivered nothing")
     runner.tick(0.0)
     t.assert_equal([["a start", "a pass", "apply a result"], true, false], [log, runner.take_applied, runner.take_applied], "its result is applied when it ends, and the flag is taken once")
-    t.assert_equal(0, runner.running, "the finished task is gone")
+    t.assert_equal(0, runner.running.length, "the finished task is gone")
 
     # Results are applied in the order the tasks ran, several in one tick.
     log = []
@@ -117,7 +117,7 @@ module DriversFiberRunnerResultsTest
     ready = runner.submit(Steps.new(runner, "ready", ["pass"], log, pipe))
     runner.cancel(ready)
     ticks(runner, 2)
-    t.assert_equal([[], 0], [log, runner.running], "a task cancelled before its first tick never runs")
+    t.assert_equal([[], 0], [log, runner.running.length], "a task cancelled before its first tick never runs")
     parked = runner.submit(Steps.new(runner, "parked", ["pass", "pass"], log, pipe))
     runner.tick(0.0)
     runner.cancel(parked)
@@ -128,7 +128,7 @@ module DriversFiberRunnerResultsTest
     runner.tick(0.0)
     runner.cancel(asleep)
     ticks(runner, 3)
-    t.assert_equal([["asleep start"], 0], [log, runner.running], "a task cancelled on a timer is never resumed")
+    t.assert_equal([["asleep start"], 0], [log, runner.running.length], "a task cancelled on a timer is never resumed")
     log = []
     waiting = runner.submit(Steps.new(runner, "waiting", ["read"], log, pipe))
     runner.tick(0.0)
@@ -147,7 +147,7 @@ module DriversFiberRunnerResultsTest
 
     # Cancelling an id that is not running changes nothing.
     runner.cancel(99)
-    t.assert_equal(0, runner.running, "an unknown id is ignored")
+    t.assert_equal(0, runner.running.length, "an unknown id is ignored")
 
     # A task that raises delivers nothing and the others go on.
     log = []

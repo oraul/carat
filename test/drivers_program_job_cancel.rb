@@ -120,7 +120,7 @@ module DriversProgramJobCancelTest
     t.assert_equal("term\n", read(marker), "the child was told to end with TERM")
     runner.tick(0.0)
     runner.tick(0.0)
-    t.assert_equal([[], 0], [listening.events, runner.running], "a cancelled job tells its listener nothing and leaves the runner")
+    t.assert_equal([[], 0], [listening.events, runner.running.length], "a cancelled job tells its listener nothing and leaves the runner")
 
     # A child that ignores TERM is still there before STOP_SECONDS, and
     # killed and reaped after it.
@@ -151,13 +151,13 @@ module DriversProgramJobCancelTest
     id = stepped.submit(slow)
     stepped.cancel(id)
     stepped.tick(0.0)
-    t.assert_equal([[], 0], [fake.job_ends, stepped.running], "a job cancelled before it started has no child to end")
+    t.assert_equal([[], 0], [fake.job_ends, stepped.running.length], "a job cancelled before it started has no child to end")
     id = stepped.submit(slow)
     stepped.tick(0.0)
     stepped.cancel(id)
     stepped.cancel(id)
     stepped.tick(0.0)
-    t.assert_equal([[true], [], 0], [fake.job_ends, listening.events, stepped.running], "a silent job cancelled is ended once and tells nothing")
+    t.assert_equal([[true], [], 0], [fake.job_ends, listening.events, stepped.running.length], "a silent job cancelled is ended once and tells nothing")
     quick = Carat::UseCases::ProgramJob.new(processes: fake, tasks: manual, listener: listening, argv: ["git", "log"], environment: {})
     manual.submit(quick)
     manual.tick(0.0)

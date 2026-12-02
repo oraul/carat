@@ -8,7 +8,8 @@ module Carat
     # cancelled. A use case or a plugin subclasses it and keeps what it needs
     # in its own instance variables, the port among them. A task that holds
     # something outside the editor, a child process, frees it in abandon,
-    # which the port calls when the task is cancelled before its end.
+    # which the port calls when the task is cancelled before its end. Its
+    # owner and label name it for the port's list of running tasks.
     class AsyncTask
       # Does the work and returns its result, a String.
       # @rbs skip
@@ -27,6 +28,21 @@ module Carat
       # task is not resumed again. Nothing by default.
       #: () -> void
       def abandon
+      end
+
+      # Who the task works for: "editor" for the editor's own work, a plugin's
+      # name for a plugin's task. Empty for a task that names nothing; the
+      # port lists it with the label.
+      # @rbs skip
+      def owner
+        ""
+      end
+
+      # What the task does, one line a notice or a task list can show.
+      # Empty for a task that names nothing.
+      # @rbs skip
+      def label
+        ""
       end
 
       # Whether applying the result changed what the screen shows, so the

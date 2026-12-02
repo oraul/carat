@@ -14,6 +14,7 @@ module Carat
       # @rbs @applied: bool
       # @rbs @submitted: Integer
       # @rbs @passes: Integer
+      # @rbs @since: Array[Float]
 
       # The timeout of each tick, in order.
       attr_reader :ticks #: Array[Float]
@@ -21,6 +22,8 @@ module Carat
       attr_reader :submitted #: Integer
       # How many times a task parked at pass.
       attr_reader :passes #: Integer
+      # The time a task submitted now is stamped with; a test sets it.
+      attr_accessor :now #: Float
 
       #: () -> void
       def initialize
@@ -31,6 +34,8 @@ module Carat
         @applied = false
         @submitted = 0
         @passes = 0
+        @since = []
+        @now = 0.0
       end
 
       # @rbs task: Domain::AsyncTask
@@ -40,6 +45,7 @@ module Carat
         @submitted += 1
         @queued << task
         @ids << id
+        @since << @now
         id
       end
 
@@ -49,6 +55,19 @@ module Carat
         return if at.nil?
         @queued.delete_at(at)
         @ids.delete_at(at)
+        @since.delete_at(at)
+      end
+
+      # The queued tasks, with the time each was submitted.
+      # @rbs skip
+      def running
+        list = []
+        i = 0
+        while i < @queued.length
+          list << Domain::RunningTask.new(id: @ids[i], owner: @queued[i].owner, label: @queued[i].label, started: @since[i])
+          i += 1
+        end
+        list
       end
 
       # How many tasks wait for a tick.
@@ -98,6 +117,7 @@ module Carat
         while @queued.length > 0
           task = @queued.shift
           @ids.shift
+          @since.shift
           task.apply(task.run)
           @applied = true if task.redraw?
         end

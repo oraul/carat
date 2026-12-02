@@ -24,13 +24,13 @@ module DriversFiberRunnerTest
       runner.pass
       log << "b2"
     end
-    t.assert_equal([1, 2, 2, []], [first, second, runner.running, log], "spawn answers ids and starts nothing before a tick")
+    t.assert_equal([1, 2, 2, []], [first, second, runner.running.length, log], "spawn answers ids and starts nothing before a tick")
     left = runner.tick(0.0)
     t.assert_equal([["a1", "b1"], 0.0], [log, left], "the first tick starts each task and answers no wait left")
     runner.tick(0.0)
-    t.assert_equal([["a1", "b1", "a2", "b2"], 1], [log, runner.running], "a pass lets the next task step, and an ended task is dropped")
+    t.assert_equal([["a1", "b1", "a2", "b2"], 1], [log, runner.running.length], "a pass lets the next task step, and an ended task is dropped")
     runner.tick(0.0)
-    t.assert_equal([["a1", "b1", "a2", "b2", "a3"], 0], [log, runner.running], "the last task ends and none is left")
+    t.assert_equal([["a1", "b1", "a2", "b2", "a3"], 0], [log, runner.running.length], "the last task ends and none is left")
     t.assert_equal(0.0, runner.tick(0.0), "a tick with no task answers at once")
 
     # A task spawned by a task starts at the next tick.
@@ -48,14 +48,14 @@ module DriversFiberRunnerTest
 
     # pass outside a task is a no-op.
     runner.pass
-    t.assert_equal(0, runner.running, "pass outside a task parks nothing")
+    t.assert_equal(0, runner.running.length, "pass outside a task parks nothing")
 
     # A task that raises ends alone: the others go on and tick does not raise.
     log = []
     runner.spawn { raise "boom" }
     runner.spawn { log << "after" }
     runner.tick(0.0)
-    t.assert_equal([["after"], 1, 0], [log, runner.failures, runner.running], "a raising task is dropped and counted, the next one runs")
+    t.assert_equal([["after"], 1, 0], [log, runner.failures, runner.running.length], "a raising task is dropped and counted, the next one runs")
 
     t.finish
   end

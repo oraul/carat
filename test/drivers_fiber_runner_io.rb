@@ -34,7 +34,7 @@ module DriversFiberRunnerIoTest
     writer.write("x")
     ticks_until(runner, log, 2)
     t.assert_equal(["parked", "woken"], log, "a byte on the pipe wakes the task")
-    t.assert_equal(0, runner.running, "the woken task ran to its end")
+    t.assert_equal(0, runner.running.length, "the woken task ran to its end")
 
     # The wait is a select: it ends at the timeout with nothing to read, and
     # at once when a handle is readable.
@@ -67,14 +67,14 @@ module DriversFiberRunnerIoTest
     writer3.write("ab")
     runner.tick(0.05)
     runner.tick(0.05)
-    t.assert_equal([[], 1], [got, runner.running], "read_all holds the task while the pipe is open")
+    t.assert_equal([[], 1], [got, runner.running.length], "read_all holds the task while the pipe is open")
     writer3.write("céd")
     runner.tick(0.05)
     runner.tick(0.05)
     writer3.close
     ticks_until(runner, got, 1)
     t.assert_equal(["abcéd"], got, "read_all answers everything written, as UTF-8 text, at the end of file")
-    t.assert_equal(0, runner.running, "the reading task ended at the end of file")
+    t.assert_equal(0, runner.running.length, "the reading task ended at the end of file")
 
     # Outside a task read_all answers what can be read now and never waits.
     reader4, writer4 = IO.pipe
@@ -92,7 +92,7 @@ module DriversFiberRunnerIoTest
     runner.tick(0.0)
     reader5.close
     ticks_until(runner, got, 1)
-    t.assert_equal([[""], 0], [got, runner.running], "a closed handle ends the read with what it had")
+    t.assert_equal([[""], 0], [got, runner.running.length], "a closed handle ends the read with what it had")
     writer5.close
 
     t.finish

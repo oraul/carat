@@ -106,7 +106,7 @@ module DriversProgramTaskCancelTest
     t.assert_equal(true, gone?(pid), "a cancelled program task's child is killed and reaped")
     runner.tick(0.0)
     runner.tick(0.0)
-    t.assert_equal([[], 0], [job.answers, runner.running], "a cancelled program task delivers nothing and leaves the runner")
+    t.assert_equal([[], 0], [job.answers, runner.running.length], "a cancelled program task delivers nothing and leaves the runner")
 
     # Over the double: a silent child cancelled is recorded as killed, one
     # that ended is not, and cancelling twice kills once.
@@ -123,7 +123,7 @@ module DriversProgramTaskCancelTest
     runner.cancel(id)
     runner.cancel(id)
     runner.tick(0.0)
-    t.assert_equal([[true], [], 0], [fake.killed, slow.answers, runner.running], "a cancelled silent child is killed once and delivers nothing")
+    t.assert_equal([[true], [], 0], [fake.killed, slow.answers, runner.running.length], "a cancelled silent child is killed once and delivers nothing")
     quick = Reading.new(Carat::UseCases::ProgramRead.new(processes: fake, tasks: runner), ["git", "log"])
     id = runner.submit(quick)
     runner.tick(0.0)
