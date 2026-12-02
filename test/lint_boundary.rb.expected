@@ -1,0 +1,15 @@
+ok   a byteindex with no offset
+ok   a byterindex with no offset
+ok   an offset through Utf8.boundary
+ok   an offset through the Domain namespace
+ok   a bare offset
+ok   an offset counted by hand
+ok   a byterindex with a bare offset
+ok   an offset that only mentions the guard
+ok   a needle holding a comma has no offset
+ok   a needle built by a call of two arguments has no offset
+ok   a bare offset after a needle built by a call
+ok   the second call of a line is read too
+ok   a trailing comment is no code
+ok   another method named in a string is no call
+lint_boundary: 14 passed, 0 failed

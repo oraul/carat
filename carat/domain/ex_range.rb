@@ -51,7 +51,7 @@ module Carat
         while start <= size
           comma = text.byteindex(",", Utf8.boundary(text, start))
           stop = comma.nil? ? size : comma
-          piece = text.byteslice(start, stop - start).to_s.strip
+          piece = Utf8.trim(text.byteslice(start, stop - start).to_s)
           # "%" is a range of its own, not an address, as in Neovim.
           return refused("#{UNREAD}range #{text}") if piece.start_with?("%")
           line = line_of(piece, row, line_count, selection)
@@ -71,7 +71,7 @@ module Carat
       # Empty text is E16; the rest is what line_of answers.
       #: (String, Integer, Integer, Selection) -> ExRange
       def self.target(text, row, line_count, selection)
-        address_text = text.strip
+        address_text = Utf8.trim(text)
         return refused(INVALID) if address_text.empty?
         line_of(address_text, row, line_count, selection)
       end

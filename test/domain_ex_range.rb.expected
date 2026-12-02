@@ -22,6 +22,9 @@ ok   a semicolon
 ok   percent with another address
 ok   numbers joined by a blank
 ok   text that is no address
+ok   a continuation byte after a comma
+ok   a continuation byte after two commas
+ok   a lone continuation byte
 ok   a target line number
 ok   target 0 is above the first line
 ok   a target dot is the cursor line
@@ -37,6 +40,7 @@ ok   another mark as the target
 ok   an unset visual mark as the target
 ok   numbers joined by a blank as the target
 ok   a percent target is no address
+ok   a continuation byte as the target
 ok   a count from the last row
 ok   a count stops at the last row
 ok   a count of one is the last row
@@ -46,4 +50,4 @@ ok   two addresses
 ok   three addresses count as two
 ok   percent counts as two
 ok   a refused range has none
-domain_ex_range: 48 passed, 0 failed
+domain_ex_range: 52 passed, 0 failed

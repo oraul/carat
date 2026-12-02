@@ -9,13 +9,17 @@
 # Spinel's own generator, tools/gen_respond_to_tables.rb, is a CRuby
 # script: it requires tools/builtin_row_gen.rb, which loads prism, json,
 # and digest for its probes and does not compile with Spinel. The header
-# needs only the part of the two files that reads text: the rows of
+# needs only the part of the files that reads text: the rows of
 # src/builtin_ops.c's bop_rows[] and src/builtin_zero_ops.inc, the
-# receiver families of builtin_row_gen.rb that serve them, and the
-# hand-kept arrays of lib/spinel_rt.h. This program is that part, with
-# the same patterns, exclusions, coverage checks, and output; it wrote
-# the header that CRuby wrote at 001419ff byte for byte. A Spinel bump
-# whose generator changes ports the change here in the same pull request.
+# receiver families of builtin_row_gen.rb that serve them, the
+# hand-kept arrays of lib/sp_poly_cold.c, and the own public methods of
+# src/core_class_methods.inc. This program is that part, with the same
+# patterns, exclusions, coverage checks, and output; it wrote the header
+# that CRuby wrote at 001419ff byte for byte, and ported the generator of
+# 13ec4862, whose core families come from src/core_class_methods.inc and
+# whose hand-kept arrays moved from lib/spinel_rt.h to lib/sp_poly_cold.c.
+# A Spinel bump whose generator changes ports the change here in the
+# same pull request.
 module GenRespondToTables
   # The families the header holds an array for, in its order.
   FAMILIES = ["Array", "Hash", "String", "Integer", "Float"].freeze
@@ -41,14 +45,54 @@ module GenRespondToTables
   # two-argument pack is Array#pack's row under TY_POLY.
   FALSE_POSITIVE = { "String" => ["pack"] }.freeze
 
-  # The hand-kept arrays sp_poly_responds_builtin already ORs in for
+  # The shared arrays sp_poly_responds_builtin_ex already ORs in for
   # each family; a name they hold is not repeated in the generated one.
+  # enumm is the Enumerable family below, not a hand-kept array.
   SHARED_ARRAYS = {
     "Array" => ["uni", "enumm"],
     "Hash" => ["uni", "enumm"],
     "String" => ["uni"],
     "Integer" => ["uni", "numm"],
     "Float" => ["uni", "numm"],
+  }.freeze
+
+  # Core classes and modules whose arrays are generated from the own
+  # public methods of src/core_class_methods.inc: the family, the classes
+  # whose methods it holds, and the extra names it adds.
+  class CoreFamily
+    attr_reader :name #: String
+    attr_reader :classes #: Array[String]
+    attr_reader :extras #: Array[String]
+
+    #: (name: String, classes: Array[String], extras: Array[String]) -> void
+    def initialize(name:, classes:, extras:)
+      @name = name
+      @classes = classes
+      @extras = extras
+    end
+  end
+
+  CORE_FAMILIES = [
+    CoreFamily.new(name: "Enumerable", classes: ["Enumerable"], extras: ["each", "size"]),
+    CoreFamily.new(name: "Symbol", classes: ["Symbol", "Comparable"], extras: []),
+    CoreFamily.new(name: "Proc", classes: ["Proc"], extras: []),
+    CoreFamily.new(name: "Time", classes: ["Time", "Comparable"], extras: []),
+    CoreFamily.new(name: "Method", classes: ["Method"], extras: []),
+    CoreFamily.new(name: "UnboundMethod", classes: ["UnboundMethod"], extras: []),
+    CoreFamily.new(name: "Regexp", classes: ["Regexp"], extras: []),
+    CoreFamily.new(name: "MatchData", classes: ["MatchData"], extras: []),
+    CoreFamily.new(name: "Complex", classes: ["Complex", "Numeric"], extras: []),
+    CoreFamily.new(name: "Rational", classes: ["Rational", "Numeric", "Comparable"], extras: []),
+    CoreFamily.new(name: "NilClass", classes: ["NilClass"], extras: []),
+    CoreFamily.new(name: "TrueClass", classes: ["TrueClass"], extras: []),
+  ].freeze
+
+  # Methods of core_class_methods.inc that Spinel refuses at compile time
+  # or does not dispatch on boxed receivers, per family.
+  CORE_EXCLUDES = {
+    "Proc" => ["ruby2_keywords"],
+    "Complex" => ["singleton_method_added"],
+    "Rational" => ["singleton_method_added", "step"],
   }.freeze
 
   RANGE_FAMILIES = ["Range", "Range(Float)", "Range(String)"].freeze
@@ -77,21 +121,32 @@ module GenRespondToTables
   end
 
   # The header's text for the checkout at root, or raises with what a
-  # human has to add to lib/spinel_rt.h by hand.
+  # human has to add to lib/sp_poly_cold.c by hand.
   #: (String) -> String
   def self.generate(root)
     rows = rows_of(root)
-    text = File.read(File.join(root, "lib/spinel_rt.h")).to_s
+    text = File.read(File.join(root, "lib/sp_poly_cold.c")).to_s
+    ccm = File.read(File.join(root, "src/core_class_methods.inc")).to_s
     uni = array_literal_names(text, "uni")
-    enumm = array_literal_names(text, "enumm")
     numm = array_literal_names(text, "numm")
-    check(rows, ["Proc"], uni + array_literal_names(text, "procm"), "Proc", "procm[]/uni[]", "procm[]")
+    own = core_methods(ccm, "CCM", ", 1)")
+    undefined = core_methods(ccm, "CCU", ")")
+    core = {}
+    CORE_FAMILIES.each do |family|
+      excluded = CORE_EXCLUDES.fetch(family.name, []) + names_of(undefined, family.classes[0].to_s)
+      names = []
+      family.classes.each { |klass| names.concat(names_of(own, klass)) }
+      names.concat(family.extras)
+      core[family.name] = names.reject { |name| uni.include?(name) || excluded.include?(name) }.sort.uniq
+    end
+    enumm = core.fetch("Enumerable")
+    check(rows, ["Proc"], uni + core.fetch("Proc"), "Proc", "procm[]/uni[]", "procm[]")
     check(rows, RANGE_FAMILIES, uni + enumm + array_literal_names(text, "rngm") + RANGE_FALSE_POSITIVE, "Range", "rngm[]/enumm[]/uni[]", "rngm[]")
-    check(rows, ["Symbol"], uni + array_literal_names(text, "symm") + SYMBOL_FALSE_POSITIVE, "Symbol", "symm[]/uni[]", "symm[]")
+    check(rows, ["Symbol"], uni + core.fetch("Symbol") + SYMBOL_FALSE_POSITIVE, "Symbol", "symm[]/uni[]", "symm[]")
     check(rows, ["Exception"], uni + array_literal_names(text, "excm") + exception_gated_names(text), "Exception", "excm[]/the subclass-gating if-chain/uni[]", "excm[] or the if-chain")
     out = +"/* Generated by tools/gen_respond_to_tables.rb from src/builtin_ops.c's\n" \
-           " * bop_rows[]. Do not edit by hand -- edit bop_rows[] and regenerate.\n" \
-           " * See this script's own comments for the design rationale.\n" \
+           " * bop_rows[] and src/core_class_methods.inc. Do not edit by hand --\n" \
+           " * regenerate via Makefile.\n" \
            " */\n"
     FAMILIES.each do |family|
       shared = []
@@ -102,11 +157,46 @@ module GenRespondToTables
       end
       excluded = FALSE_POSITIVE.fetch(family, []) + shared
       names = family_names(rows, [family]).reject { |name| excluded.include?(name) }.sort.uniq
-      out << "static const char *const sp_gen_responds_#{family.downcase}[] = {\n"
-      names.each { |name| out << "  #{name.inspect},\n" }
-      out << "  NULL\n};\n"
+      render(out, family, names)
     end
+    CORE_FAMILIES.each { |family| render(out, family.name, core.fetch(family.name)) }
     out
+  end
+
+  # One array of the header.
+  #: (String, String, Array[String]) -> void
+  def self.render(out, family, names)
+    out << "static const char *const sp_gen_responds_#{family.downcase}[] = {\n"
+    names.each { |name| out << "  #{name.inspect},\n" }
+    out << "  NULL\n};\n"
+  end
+
+  # The class and method names of the CCM (own public methods) or CCU
+  # (undefined methods) lines of src/core_class_methods.inc, as class,
+  # name pairs flattened into one array.
+  #: (String, String, String) -> Array[String]
+  def self.core_methods(text, tag, tail)
+    pairs = []
+    text.each_line do |line|
+      next unless line.start_with?("#{tag}(\"") && line.rstrip.end_with?(tail)
+      quoted = line.scan(QUOTED)
+      next if quoted.length < 2
+      pairs << quoted[0][0].to_s
+      pairs << quoted[1][0].to_s
+    end
+    pairs
+  end
+
+  # The names core_methods paired with klass.
+  #: (Array[String], String) -> Array[String]
+  def self.names_of(pairs, klass)
+    names = []
+    i = 0
+    while i + 1 < pairs.length
+      names << pairs[i + 1].to_s if pairs[i] == klass
+      i += 2
+    end
+    names
   end
 
   # builtin_row_gen.rb's rows: every bop_rows entry, then the BZ_IO and
@@ -161,17 +251,17 @@ module GenRespondToTables
     missing = family_names(rows, families).reject { |name| covered.include?(name) }
     return if missing.empty?
 
-    raise "bop_rows now has #{family} method(s) #{arrays} in lib/spinel_rt.h don't cover: " \
+    raise "bop_rows now has #{family} method(s) #{arrays} in lib/sp_poly_cold.c don't cover: " \
           "#{missing.join(", ")}. Add them to #{target} by hand (#{family} is not generated)."
   end
 
-  # The strcmp(m, "...") names of sp_poly_responds_builtin's Exception arm.
+  # The strcmp(m, "...") names of sp_poly_responds_builtin_ex's Exception arm.
   #: (String) -> Array[String]
   def self.exception_gated_names(text)
     start = text.index("v.cls_id == SP_BUILTIN_EXCEPTION")
-    raise "no Exception arm found in lib/spinel_rt.h" if start.nil?
+    raise "no Exception arm found in lib/sp_poly_cold.c" if start.nil?
     stop = text.index(/return 0;\s*\}/, start)
-    raise "Exception arm in lib/spinel_rt.h has no closing `return 0; }`" if stop.nil?
+    raise "Exception arm in lib/sp_poly_cold.c has no closing `return 0; }`" if stop.nil?
     names = []
     text[start...stop].to_s.scan(GATED).each { |match| names << match[0].to_s }
     names.uniq
@@ -181,9 +271,9 @@ module GenRespondToTables
   #: (String, String) -> Array[String]
   def self.array_literal_names(text, array_name)
     start = text.index("static const char *const #{array_name}[] = {")
-    raise "no #{array_name}[] array found in lib/spinel_rt.h" if start.nil?
+    raise "no #{array_name}[] array found in lib/sp_poly_cold.c" if start.nil?
     stop = text.index("};", start)
-    raise "#{array_name}[] array in lib/spinel_rt.h has no closing };" if stop.nil?
+    raise "#{array_name}[] array in lib/sp_poly_cold.c has no closing };" if stop.nil?
     names = []
     text[start...stop].to_s.scan(QUOTED).each { |match| names << unescape(match[0].to_s) }
     names
