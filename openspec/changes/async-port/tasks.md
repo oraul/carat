@@ -2,7 +2,7 @@
 
 ## 1. The architecture (sprint task 1, async-architecture)
 
-- [ ] 1.1 Record the async port, the fiber runner, and the later thread and Ractor adapters in sections 1, 2.1, 3, 8.4, and 13 of docs/architecture.md, which today rejects async with fibers, trimming the roadmap's spike paragraph to stay in the byte budget [sprint 1] (test: sh tools/async_port_test.sh architecture)
+- [x] 1.1 Record the async port, the fiber runner, and the later thread and Ractor adapters in sections 1, 2.1, 3, 8.4, and 13 of docs/architecture.md, which today rejects async with fibers, trimming the roadmap's spike paragraph to stay in the byte budget [sprint 1] (test: sh tools/async_port_test.sh architecture)
 
 ## 2. The port and the fiber runner (sprint task 2, background-spike)
 
