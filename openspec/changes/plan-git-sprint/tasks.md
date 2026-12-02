@@ -19,4 +19,4 @@
 - [x] 2.11 [review] list untracked files one by one with --untracked-files=all and add an untracked directory row (test: sh tools/git_sprint_test.sh untracked)
 - [x] 2.12 [review] name the git run that decides a file is tracked, the blame line range, and the rows for no commit and an uncommitted line (test: sh tools/git_sprint_test.sh tracked)
 - [x] 2.13 [review] name where the push and pull request, its docs row, its spec, and each job's fixed environment are added (test: sh tools/git_sprint_test.sh request)
-- [ ] 2.14 [review] record in the test's header that the tools case runs only its refusals in an empty directory, so a sprint edit needs no tools-test run, and that the test is dropped once the sprint is delivered; the finding's premise (a CI scope miss) is wrong (test: sh tools/git_sprint_test.sh scope)
+- [x] 2.14 [review] record in the test's header that the tools case runs only its refusals in an empty directory, so a sprint edit needs no tools-test run, and that the test is dropped once the sprint is delivered; the finding's premise (a CI scope miss) is wrong (test: sh tools/git_sprint_test.sh scope)
