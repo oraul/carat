@@ -92,3 +92,7 @@
 - [x] 14.1 Redraw after a job whose apply raised, its changes unknown, as the tick did before apply and redraw? shared a guard [review] (test: make test-one T=test/drivers_fiber_runner_apply_raise.rb)
 - [x] 14.2 Never abandon a job whose run ended: cancel skips a task whose fiber is no longer alive, so a cancel landing while its result is applied abandons nothing [review] (test: make test-one T=test/drivers_fiber_runner_cancel_applied.rb)
 - [x] 14.3 Make the crash-doc group say the whole sentence, that a task that cancels itself is abandoned once and neither told it crashed nor applied, not only the words the header held before [review] (test: sh tools/tools_test.sh)
+
+## 15. The review loop, round 5
+
+- [ ] 15.1 Keep an ask the host refused for lack of room waiting and submit it again when a task of the plugin ends or is cancelled, so buffers opened together past the plugin's 16 tasks still get their signs and segment [review] (test: make test-one T=test/editor_git_signs_many.rb)
