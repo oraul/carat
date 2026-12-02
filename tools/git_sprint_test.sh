@@ -1,6 +1,6 @@
 #!/bin/sh
 # Tests that the git sprint says what its code review found missing.
-# Usage: sh tools/git_sprint_test.sh [GROUP...]   with no group, every group runs; groups: diff, blame, hooks
+# Usage: sh tools/git_sprint_test.sh [GROUP...]   with no group, every group runs; groups: diff, blame, hooks, sync
 set -u
 SPRINT=docs/sprints/sprint.20261202T134859Z.md
 fail=0
@@ -39,10 +39,17 @@ group_hooks() {
   cites 'run with `-c core.hooksPath=/dev/null`, `-c core.sshCommand=ssh`, and `-c credential.helper=`, a stub pre-push hook and a stub core.sshCommand in the repository that must not run'
 }
 
-groups=${*:-diff blame hooks}
+group_sync() {
+  cites 'a dedicated host request that takes the word push or pull and no argv, whose argv the host builds'
+  cites '`git pull --ff-only --no-edit`'
+  cites 'a plugin that sends a remote, a URL, or a refspec refused'
+}
+
+groups=${*:-diff blame hooks sync}
 for g in $groups; do
   case $g in
     diff) group_diff ;;
+    sync) group_sync ;;
     hooks) group_hooks ;;
     blame) group_blame ;;
     *) echo "unknown group: $g"; exit 2 ;;
