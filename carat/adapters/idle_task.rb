@@ -18,8 +18,9 @@ module Carat
     # signature answers, the notices whose time came, and the plugins' first
     # idle, each a slice, the task parking between two so a key that arrives
     # is handled at the next pass. The controller submits it at an idle read
-    # and cancels it when a key is read, so a slice never runs while a key
-    # waits. A slice is a check that does nothing when there is nothing to
+    # and cancels it when a key is read: a slice already started goes on to
+    # its next pass while a key waits, and a task submitted while a key waits
+    # starts only after the key was read. A slice is a check that does nothing when there is nothing to
     # serve, so a task cancelled midway loses nothing the next one does not
     # find again. Its result says whether any slice changed the state, which
     # asks the screen to be drawn.
