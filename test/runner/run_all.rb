@@ -78,6 +78,7 @@ require_relative "../drivers_fiber_runner_crash_order"
 require_relative "../drivers_fiber_runner_git"
 require_relative "../drivers_fiber_runner_io"
 require_relative "../drivers_fiber_runner_overrun"
+require_relative "../drivers_fiber_runner_redraw_raise"
 require_relative "../drivers_fiber_runner_results"
 require_relative "../drivers_fiber_runner_script_error"
 require_relative "../drivers_fiber_runner_self_cancel"
@@ -243,6 +244,7 @@ when "drivers_fiber_runner_crash_order" then DriversFiberRunnerCrashOrderTest.ma
 when "drivers_fiber_runner_git" then DriversFiberRunnerGitTest.main
 when "drivers_fiber_runner_io" then DriversFiberRunnerIoTest.main
 when "drivers_fiber_runner_overrun" then DriversFiberRunnerOverrunTest.main
+when "drivers_fiber_runner_redraw_raise" then DriversFiberRunnerRedrawRaiseTest.main
 when "drivers_fiber_runner_results" then DriversFiberRunnerResultsTest.main
 when "drivers_fiber_runner_script_error" then DriversFiberRunnerScriptErrorTest.main
 when "drivers_fiber_runner_self_cancel" then DriversFiberRunnerSelfCancelTest.main
