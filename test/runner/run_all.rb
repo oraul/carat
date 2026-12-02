@@ -92,6 +92,7 @@ require_relative "../editor_finder_grep_preview"
 require_relative "../editor_floats"
 require_relative "../editor_folds"
 require_relative "../editor_git_signs"
+require_relative "../editor_git_signs_tasks"
 require_relative "../editor_global"
 require_relative "../editor_grammar"
 require_relative "../editor_insert"
@@ -238,6 +239,7 @@ when "editor_finder_grep_preview" then EditorFinderGrepPreviewTest.main
 when "editor_floats" then EditorFloatsTest.main
 when "editor_folds" then EditorFoldsTest.main
 when "editor_git_signs" then EditorGitSignsTest.main
+when "editor_git_signs_tasks" then EditorGitSignsTasksTest.main
 when "editor_global" then EditorGlobalTest.main
 when "editor_grammar" then EditorGrammarTest.main
 when "editor_insert" then EditorInsertTest.main

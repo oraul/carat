@@ -1,0 +1,9 @@
+ok   git is started at the first idle and has not answered
+ok   a key is handled and a frame drawn while git has not answered
+ok   and another, the segment still waiting
+ok   the segment is applied when git answers, the counts and the text asked after it
+ok   and the status bar shows it
+ok   the first idle asks git and the tick applies its answer
+ok   a save asks git and returns, the old segment shown while the ask waits
+ok   the tick applies the answer
+editor_git_signs_tasks: 8 passed, 0 failed

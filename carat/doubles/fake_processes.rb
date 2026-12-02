@@ -11,8 +11,9 @@ module Carat
     # which timed_out? is true until the next capture. begin_capture
     # answers a pipe holding the scripted output, ended, for a task to read
     # (what a pipe holds, 64 KiB, is the most it keeps), or a pipe that
-    # stays open and silent for a command made to time out; end_capture
-    # records the end and whether the child was killed.
+    # stays open and silent for a command made to time out, or one a test
+    # holds until it releases it with the output; end_capture records the
+    # end and whether the child was killed.
     class FakeProcesses < Ports::ProcessPort
       # @rbs @installed: Array[String]
       # @rbs @spawned: Array[String]
@@ -26,6 +27,9 @@ module Carat
       # @rbs @slow: Array[String]
       # @rbs @timed_out: bool
       # @rbs @attempts: Integer
+      # @rbs @holding: Array[String]
+      # @rbs @waiting: Array[String]
+      # @rbs @writers: Array[IO]
       # @rbs @begun: Array[IO]
       # @rbs @held: Array[IO]
       # @rbs @killed: Array[bool]
@@ -56,6 +60,9 @@ module Carat
         @slow = []
         @timed_out = false
         @attempts = 0
+        @holding = []
+        @waiting = []
+        @writers = []
         @begun = []
         @held = []
         @killed = []
@@ -79,6 +86,26 @@ module Carat
       #: (String) -> void
       def time_out(command)
         @slow << command
+      end
+
+      # Makes a begun capture of the command, its words joined by spaces,
+      # answer nothing until release gives it its output, as a slow child.
+      #: (String) -> void
+      def hold(command)
+        @holding << command
+      end
+
+      # Gives the oldest held capture of the command its output and ends it,
+      # as a child that answered at last; nothing when none waits.
+      #: (String, String) -> void
+      def release(command, output)
+        at = @waiting.index(command)
+        return if at.nil?
+        writer = @writers[at]
+        @waiting.delete_at(at)
+        @writers.delete_at(at)
+        fill(writer, output)
+        writer.close
       end
 
       # Lets a command start.
@@ -153,6 +180,12 @@ module Carat
         pipe = IO.pipe
         @held << pipe[1]
         if @slow.include?(command)
+          @begun << pipe[0]
+          return pipe[0]
+        end
+        if @holding.include?(command)
+          @waiting << command
+          @writers << pipe[1]
           @begun << pipe[0]
           return pipe[0]
         end
