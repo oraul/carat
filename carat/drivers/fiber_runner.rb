@@ -77,14 +77,19 @@ module Carat
         id
       end
 
-      # Stops the task before its next step and drops its result; an id that
-      # is not running changes nothing.
+      # Stops the task before its next step and drops its result, telling
+      # its job to abandon what it holds unless its run already ended; an
+      # id that is not running changes nothing.
       #: (Integer) -> void
       def cancel(id)
         i = 0
         while i < @tasks.length
-          @tasks[i].cancel if @tasks[i].id == id
+          task = @tasks[i]
           i += 1
+          next unless task.id == id && !task.cancelled?
+          task.cancel
+          job = task.job
+          job.abandon unless job.nil? || task.finished
         end
       end
 

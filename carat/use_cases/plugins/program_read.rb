@@ -11,7 +11,8 @@ module Carat
     # failure saying why when the program cannot start ("cannot run NAME"),
     # runs past SECONDS and is killed ("NAME ran past 2 seconds"), or
     # answers bytes that are not UTF-8; failure is "" after a read that
-    # went well.
+    # went well. A read that is cancelled midway, abandon, kills and reaps
+    # the child.
     class ProgramRead
       LIMIT = 65_536
       SECONDS = 2.0
@@ -20,6 +21,7 @@ module Carat
       # @rbs @processes: Ports::ProcessPort
       # @rbs @tasks: Ports::AsyncPort
       # @rbs @failure: String
+      # @rbs @output: IO?
 
       # Why the last read failed, "" when it did not.
       attr_reader :failure #: String
@@ -29,6 +31,7 @@ module Carat
         @processes = processes
         @tasks = tasks
         @failure = ""
+        @output = nil
       end
 
       # Runs the program with the variables added to its environment and
@@ -41,7 +44,9 @@ module Carat
           @failure = "cannot run #{argv[0]}"
           return ""
         end
+        @output = output
         text = @tasks.read_within(output, LIMIT, SECONDS)
+        @output = nil
         if text.nil?
           @processes.end_capture(output, true)
           @failure = "#{argv[0]} ran past 2 seconds"
@@ -54,6 +59,16 @@ module Carat
           return ""
         end
         text
+      end
+
+      # Kills and reaps the child of a read that is cancelled before it
+      # ends; nothing when none runs.
+      #: () -> void
+      def abandon
+        output = @output
+        return if output.nil?
+        @output = nil
+        @processes.end_capture(output, true)
       end
 
       private

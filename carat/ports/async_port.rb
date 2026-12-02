@@ -21,8 +21,9 @@ module Carat
       end
 
       # Stops the task before its next step and drops its result, whether it
-      # waits on a handle, on a timer, or is ready; an id that is not running
-      # changes nothing.
+      # waits on a handle, on a timer, or is ready, and has the task abandon
+      # what it holds (a child process is killed and reaped); an id that is
+      # not running changes nothing.
       #: (Integer) -> void
       def cancel(id)
         raise NotImplementedError, "AsyncPort#cancel"

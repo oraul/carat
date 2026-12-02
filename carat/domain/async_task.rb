@@ -6,7 +6,9 @@ module Carat
     # itself, and answers its result as text; apply takes that result on the
     # editor thread, once, and is never called for a task that was
     # cancelled. A use case or a plugin subclasses it and keeps what it needs
-    # in its own instance variables, the port among them.
+    # in its own instance variables, the port among them. A task that holds
+    # something outside the editor, a child process, frees it in abandon,
+    # which the port calls when the task is cancelled before its end.
     class AsyncTask
       # Does the work and returns its result, a String.
       # @rbs skip
@@ -18,6 +20,13 @@ module Carat
       # @rbs result: String
       def apply(result)
         raise NotImplementedError, "AsyncTask#apply"
+      end
+
+      # Frees what the task holds outside the editor when the port cancels
+      # it before its run ended, never called for a task that ended: the
+      # task is not resumed again. Nothing by default.
+      #: () -> void
+      def abandon
       end
 
       # Whether applying the result changed what the screen shows, so the

@@ -55,6 +55,12 @@ module Carat
         @requests.deliver(self, result)
       end
 
+      # Kills and reaps a program's child when the task is cancelled.
+      #: () -> void
+      def abandon
+        @read.abandon
+      end
+
       private
 
       # Reads the program, noting why it failed.
