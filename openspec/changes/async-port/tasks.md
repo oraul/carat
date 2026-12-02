@@ -44,7 +44,7 @@
 
 ## 8. The jobs (sprint task 8, program-jobs)
 
-- [ ] 8.1 Run a program past 2 seconds as a job, its output lines reaching its owner in order and its exit status reported when it ends, the loop turning throughout [sprint 8] (test: make test-one T=test/drivers_program_job.rb)
+- [x] 8.1 Run a program past 2 seconds as a job, its output lines reaching its owner in order and its exit status reported when it ends, the loop turning throughout [sprint 8] (test: make test-one T=test/drivers_program_job.rb)
 - [ ] 8.2 Cancel a job with TERM, then KILL after STOP_SECONDS, and reap the child [sprint 8] (test: make test-one T=test/drivers_program_job_cancel.rb)
 
 ## 9. The socket probe (sprint task 9, socket-probe)
