@@ -1,6 +1,6 @@
 #!/bin/sh
 # Tests that the git sprint says what its code review found missing.
-# Usage: sh tools/git_sprint_test.sh [GROUP...]   with no group, every group runs; groups: diff, blame, hooks, sync, paths, specs, status, safety, transports, unstage, untracked
+# Usage: sh tools/git_sprint_test.sh [GROUP...]   with no group, every group runs; groups: diff, blame, hooks, sync, paths, specs, status, safety, transports, unstage, untracked, tracked
 set -u
 SPRINT=docs/sprints/sprint.20261202T134859Z.md
 fail=0
@@ -87,10 +87,18 @@ group_untracked() {
   refuses 'changed files of `git status --porcelain -z` with'
 }
 
-groups=${*:-diff blame hooks sync paths specs status safety transports unstage untracked}
+group_tracked() {
+  cites 'a file git does not track (decided by `git ls-files --error-unmatch -- PATH`, the one git run before the diff and the blame)'
+  cites 'the blame run for the cursor'"'"'s line only as `-L LINE,LINE -- PATH`'
+  cites 'a repository with no commit answered with a message and no diff run'
+  cites 'a line not yet committed shown as not committed yet, with no commit, author, or date'
+}
+
+groups=${*:-diff blame hooks sync paths specs status safety transports unstage untracked tracked}
 for g in $groups; do
   case $g in
     diff) group_diff ;;
+    tracked) group_tracked ;;
     untracked) group_untracked ;;
     unstage) group_unstage ;;
     transports) group_transports ;;
