@@ -3,7 +3,7 @@
 # tools/tools_test.sh runs only its refusals, in an empty directory, so a sprint edit needs no tools-test run;
 # drop this test once the sprint is delivered.
 # It pins the sprint's wording by design, red before each fix; a reworded sprint updates its anchors.
-# Usage: sh tools/git_sprint_test.sh [GROUP...]   with no group, every group runs; groups: diff, blame, hooks, sync, paths, specs, status, safety, transports, unstage, untracked, tracked, request, scope, root, commit, literal, environment, locks, reload, notice, design, queue, pins, batch, filters, helpers, added, truncated, generic, float
+# Usage: sh tools/git_sprint_test.sh [GROUP...]   with no group, every group runs; groups: diff, blame, hooks, sync, paths, specs, status, safety, transports, unstage, untracked, tracked, request, scope, root, commit, literal, environment, locks, reload, notice, design, queue, pins, batch, filters, helpers, added, truncated, generic, float, anchors
 set -u
 SPRINT=docs/sprints/sprint.20261202T134859Z.md
 fail=0
@@ -201,10 +201,18 @@ group_float() {
   cites 'must not run) in a float (open_float) with its commit, author, and date'
 }
 
-groups=${*:-diff blame hooks sync paths specs status safety transports unstage untracked tracked request scope root commit literal environment locks reload notice design queue pins batch filters helpers added truncated generic float}
+group_anchors() {
+  short=$(awk '/^  (cites|refuses) / { if (length($0) - 9 < 30) print }' tools/git_sprint_test.sh)
+  if [ -n "$short" ]; then
+    echo "fail: an anchor of 30 characters or fewer names no fact: $short"; fail=1
+  fi
+}
+
+groups=${*:-diff blame hooks sync paths specs status safety transports unstage untracked tracked request scope root commit literal environment locks reload notice design queue pins batch filters helpers added truncated generic float anchors}
 for g in $groups; do
   case $g in
     diff) group_diff ;;
+    anchors) group_anchors ;;
     float) group_float ;;
     generic) group_generic ;;
     truncated) group_truncated ;;
