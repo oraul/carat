@@ -12,6 +12,7 @@ require_relative "../adapters_float_painter"
 require_relative "../adapters_frame_presenter"
 require_relative "../adapters_hover"
 require_relative "../adapters_definitions"
+require_relative "../adapters_escape_wait"
 require_relative "../adapters_idle_keys"
 require_relative "../adapters_idle_tasks"
 require_relative "../adapters_indent_guides"
@@ -167,6 +168,7 @@ when "adapters_float_painter" then AdaptersFloatPainterTest.main
 when "adapters_frame_presenter" then AdaptersFramePresenterTest.main
 when "adapters_hover" then AdaptersHoverTest.main
 when "adapters_definitions" then AdaptersDefinitionsTest.main
+when "adapters_escape_wait" then AdaptersEscapeWaitTest.main
 when "adapters_idle_keys" then AdaptersIdleKeysTest.main
 when "adapters_idle_tasks" then AdaptersIdleTasksTest.main
 when "adapters_indent_guides" then AdaptersIndentGuidesTest.main
