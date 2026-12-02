@@ -12,4 +12,4 @@
 - [x] 2.4 [review] name how the host recognises push and pull (a dedicated request with a fixed argv) and make the pull `--ff-only --no-edit` (test: sh tools/git_sprint_test.sh sync)
 - [x] 2.5 [review] stage and unstage with `--literal-pathspecs` and `--`, with rows for names that look like options and pathspecs (test: sh tools/git_sprint_test.sh paths)
 - [x] 2.6 [review] list the specs and the docs row the transport change of task 2 changes, and require its delta spec (test: sh tools/git_sprint_test.sh specs)
-- [ ] 2.7 [review] add rows for renames, copies, conflicts, the two status columns, and paths relative to the repository root (test: sh tools/git_sprint_test.sh status)
+- [x] 2.7 [review] add rows for renames, copies, conflicts, the two status columns, and paths relative to the repository root (test: sh tools/git_sprint_test.sh status)
