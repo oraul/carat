@@ -72,6 +72,7 @@ require_relative "../drivers_fiber_runner_git"
 require_relative "../drivers_fiber_runner_io"
 require_relative "../drivers_fiber_runner_overrun"
 require_relative "../drivers_fiber_runner_results"
+require_relative "../drivers_fiber_runner_names"
 require_relative "../drivers_fiber_runner_timers"
 require_relative "../drivers_main_loop"
 require_relative "../drivers_process_runner"
@@ -225,6 +226,7 @@ when "drivers_fiber_runner_git" then DriversFiberRunnerGitTest.main
 when "drivers_fiber_runner_io" then DriversFiberRunnerIoTest.main
 when "drivers_fiber_runner_overrun" then DriversFiberRunnerOverrunTest.main
 when "drivers_fiber_runner_results" then DriversFiberRunnerResultsTest.main
+when "drivers_fiber_runner_names" then DriversFiberRunnerNamesTest.main
 when "drivers_fiber_runner_timers" then DriversFiberRunnerTimersTest.main
 when "drivers_main_loop" then DriversMainLoopTest.main
 when "drivers_process_runner" then DriversProcessRunnerTest.main
