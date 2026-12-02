@@ -80,7 +80,7 @@ group_transports() {
 }
 
 group_unstage() {
-  cites 'unstaging with `git --literal-pathspecs rm --cached -- PATH` while HEAD does not resolve'
+  cites 'unstaging with `git --literal-pathspecs rm --cached --force -- PATH` while HEAD does not resolve'
   cites 'a staged rename unstaged through both its paths'
 }
 
