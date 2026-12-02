@@ -2,7 +2,7 @@
 # Tests the Spinel bump: the pin, the compile times recorded beside the old
 # pin's, and the notes and architecture text rechecked at the new pin.
 # Usage: sh tools/spinel_pin_test.sh [GROUP...]   with no group, every group runs;
-# groups: pin header timing facts open-notes pin-cites concurrency
+# groups: pin header timing facts open-notes pin-cites concurrency sprint-tags
 # Run from the repository root.
 set -u
 NEW=13ec4862e649cb93f58a39ba544812982b5f367f
@@ -147,7 +147,34 @@ group_concurrency() {
   fi
 }
 
-groups=${*:-pin header timing facts open-notes pin-cites concurrency}
+# group_sprint_tags: the change's tasks.md tags each task of section N with
+# "[sprint N]", the number of the sprint task it serves, so the outcome step
+# reports every sprint task done, and docs/sprints/deferred.md holds no entry
+# the outcome step wrote for the sprint of the Spinel bump.
+group_sprint_tags() {
+  tasks=$(ls openspec/changes/archive/*-bump-spinel/tasks.md openspec/changes/bump-spinel/tasks.md 2> /dev/null | head -1)
+  if [ -z "$tasks" ]; then
+    echo "fail: no tasks.md for the change bump-spinel"
+    fail=1
+    return
+  fi
+  bad=$(awk '
+    /^- \[[ x]\] [0-9]+[.][0-9]+ / && /\[sprint [0-9]+\]/ {
+      id = $3; sub(/[.].*/, "", id)
+      tag = $0; sub(/.*\[sprint /, "", tag); sub(/\].*/, "", tag)
+      if (id != tag && id <= 4) print $3 " is tagged [sprint " tag "]"
+    }' "$tasks")
+  if [ -n "$bad" ]; then
+    echo "$bad" | while IFS= read -r line; do echo "fail: $tasks: task $line, not its own sprint task"; done
+    fail=1
+  fi
+  if grep -q -F -x -- '- From: docs/sprints/sprint.20261202T094742Z.md' docs/sprints/deferred.md 2> /dev/null; then
+    echo "fail: docs/sprints/deferred.md holds an entry from sprint.20261202T094742Z.md, whose tasks are done"
+    fail=1
+  fi
+}
+
+groups=${*:-pin header timing facts open-notes pin-cites concurrency sprint-tags}
 cites_marker=$(mktemp)
 trap 'rm -f "$cites_marker"' EXIT
 for g in $groups; do
@@ -159,6 +186,7 @@ for g in $groups; do
     open-notes) group_open_notes ;;
     pin-cites) group_pin_cites ;;
     concurrency) group_concurrency ;;
+    sprint-tags) group_sprint_tags ;;
     *) echo "unknown group: $g"; exit 2 ;;
   esac
 done
