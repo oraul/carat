@@ -2,7 +2,7 @@
 # Tests the async port sprint's documents: what docs/architecture.md and the
 # notes record of the async port and its fiber runner.
 # Usage: sh tools/async_port_test.sh [GROUP...]   with no group, every group runs;
-# groups: architecture, plugin-version
+# groups: architecture, plugin-version, socket-notes
 # Run from the repository root.
 set -u
 fail=0
@@ -65,11 +65,32 @@ group_plugin_version() {
   grep -q -F 'Version 2.18 adds `submit_task`' "$doc" 2> /dev/null || { echo "fail: $doc does not record that version 2.18 adds submit_task"; fail=1; }
 }
 
-groups=${*:-architecture plugin-version}
+# group_socket_notes: docs/spinel-notes.md records, in the one note that
+# names UNIXSocket.pair, what Spinel at the pin compiles and refuses of the
+# socket library and its nonblocking reads, with the reduced probe, the test
+# that runs it, and what the debugger's channel may therefore use.
+group_socket_notes() {
+  notes=docs/spinel-notes.md
+  line=$(grep -F 'UNIXSocket.pair' "$notes" 2> /dev/null | head -1)
+  if [ -z "$line" ]; then
+    echo "fail: $notes holds no note naming UNIXSocket.pair"
+    fail=1
+    return
+  fi
+  for need in 'require "socket"' 'TCPServer' 'TCPSocket' 'accept_nonblock' 'connect_nonblock' 'read_nonblock' 'write_nonblock' 'exception: false' ':wait_readable' 'IO.select' 'refuses' 'ECONNRESET' 'accept_loop' 'NoMethodError' 'test/drivers_socket_probe.rb' 'SocketChannel' 'pipes' 'debug-channel' 'echecked at'; do
+    case $line in
+      *"$need"*) ;;
+      *) echo "fail: the socket note of $notes does not say: $need"; fail=1 ;;
+    esac
+  done
+}
+
+groups=${*:-architecture plugin-version socket-notes}
 for g in $groups; do
   case $g in
     architecture) group_architecture ;;
     plugin-version) group_plugin_version ;;
+    socket-notes) group_socket_notes ;;
     *) echo "unknown group: $g"; exit 2 ;;
   esac
 done
