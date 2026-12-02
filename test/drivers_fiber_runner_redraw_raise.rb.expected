@@ -1,2 +1,2 @@
-FAIL a raising redraw? is counted and the tick goes on: expected [["apply", "after"], 1], got [["after", "apply"], 1]
-drivers_fiber_runner_redraw_raise: 0 passed, 1 failed
+ok   a raising redraw? is counted and the tick goes on
+drivers_fiber_runner_redraw_raise: 1 passed, 0 failed
