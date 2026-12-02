@@ -17,6 +17,8 @@ The sprint file `docs/sprints/sprint.20261202T105008Z.md` has nine tasks in the 
 - Plugin API 2.18 adds one request to submit a task and one to cancel it (task 4); a plugin still requires only `carat/plugin_api.rb`. A plugin's tasks end when it is deactivated, with no result delivered.
 - `socket-probe` records what Spinel at the pin compiles and refuses of the socket library with the reduced probe, so `debug-channel` knows whether it can use a socket or must use pipes.
 
+- Every task carries an owner and a one-line label, and the port records its start time and lists the running tasks. A later running count, a task list, or a notice can then say "git signs" or "grep" without another plugin API version. The label is part of API 2.18 because 2.18 has not shipped; the owner of a plugin's task is the plugin's name, set by the host, so a plugin cannot pose as another owner, and its label is untrusted text cut to one line.
+
 ## Risks
 
 - A runner test that bounds a gap in milliseconds can fail on a loaded machine: the bound is stated in the test and set several times above the scratch proof's 19.9 ms.

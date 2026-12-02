@@ -51,3 +51,8 @@
 
 - [x] 9.1 Read and write framed messages over a loopback socket from a task through wait_readable while the loop keeps turning, compiled by Spinel at the pin [sprint 9] (test: make test-one T=test/drivers_socket_probe.rb)
 - [x] 9.2 Record what Spinel at the pin compiles and refuses of the socket library and its nonblocking reads in docs/spinel-notes.md with the reduced probe [sprint 9] (test: sh tools/async_port_test.sh socket-notes)
+
+## 10. The task names (the user's request of 2026-12-02, from the Facet council)
+
+- [ ] 10.1 Give every Domain::AsyncTask an owner and a one-line label, have the port stamp its start time at submit, and add AsyncPort#running answering the id, owner, label, and start time of each running task, a cancelled or ended task no longer listed; the editor's own tasks (the idle work, git_signs, the grep load, program tasks and jobs) each named [user] (test: make test-one T=test/drivers_fiber_runner_names.rb)
+- [ ] 10.2 Have the plugin's submit_task take a label as API 2.18 before it ships, the owner set by the host to the plugin's name and never taken from the plugin, the label cut to one line of at most 40 cells with control and format characters shown safe, an empty label refused, with its row in docs/plugins.md and the requirements in openspec/specs/async-tasks/spec.md and openspec/specs/plugin-host/spec.md [user] (test: make test-one T=test/plugins_tasks_names.rb)
