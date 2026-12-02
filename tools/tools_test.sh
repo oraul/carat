@@ -1906,6 +1906,7 @@ expect "spinel pin: a directory without the change's tasks fails the sprint-tags
 expect "async port: an unknown group is refused" 2 "^unknown group: nope$" sh "$here/async_port_test.sh" nope
 mkdir -p "$work/async_port"
 expect "async port: a directory without the architecture fails the architecture group" 1 '^fail: docs/architecture[.]md holds no section ## 1[.] $' sh -c 'cd "$1" && sh "$2" architecture' _ "$work/async_port" "$here/async_port_test.sh"
+expect "async port: a directory without the plugin API fails the plugin-version group" 1 '^fail: carat/plugin_api[.]rb does not say MINOR = 18$' sh -c 'cd "$1" && sh "$2" plugin-version' _ "$work/async_port" "$here/async_port_test.sh"
 
 echo "$passed/$total passed"
 test "$passed" -eq "$total"

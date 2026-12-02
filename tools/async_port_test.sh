@@ -2,7 +2,7 @@
 # Tests the async port sprint's documents: what docs/architecture.md and the
 # notes record of the async port and its fiber runner.
 # Usage: sh tools/async_port_test.sh [GROUP...]   with no group, every group runs;
-# groups: architecture
+# groups: architecture, plugin-version
 # Run from the repository root.
 set -u
 fail=0
@@ -53,10 +53,23 @@ group_architecture() {
   esac
 }
 
-groups=${*:-architecture}
+# group_plugin_version: the plugin API is at 2.18, which adds the host
+# requests to submit and cancel a task: carat/plugin_api.rb names the version
+# and docs/plugins.md records it in its version list.
+group_plugin_version() {
+  api=carat/plugin_api.rb
+  doc=docs/plugins.md
+  grep -q '^    MINOR = 18$' "$api" 2> /dev/null || { echo "fail: $api does not say MINOR = 18"; fail=1; }
+  grep -q '^    VERSION = "2[.]18"$' "$api" 2> /dev/null || { echo "fail: $api does not say VERSION = \"2.18\""; fail=1; }
+  grep -q -F '`"2.18"` today' "$doc" 2> /dev/null || { echo "fail: $doc does not give 2.18 as today's api_version"; fail=1; }
+  grep -q -F 'Version 2.18 adds `submit_task`' "$doc" 2> /dev/null || { echo "fail: $doc does not record that version 2.18 adds submit_task"; fail=1; }
+}
+
+groups=${*:-architecture plugin-version}
 for g in $groups; do
   case $g in
     architecture) group_architecture ;;
+    plugin-version) group_plugin_version ;;
     *) echo "unknown group: $g"; exit 2 ;;
   esac
 done
