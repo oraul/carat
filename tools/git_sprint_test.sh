@@ -1,6 +1,6 @@
 #!/bin/sh
 # Tests that the git sprint says what its code review found missing.
-# Usage: sh tools/git_sprint_test.sh [GROUP...]   with no group, every group runs; groups: diff, blame, hooks, sync, paths, specs, status, safety
+# Usage: sh tools/git_sprint_test.sh [GROUP...]   with no group, every group runs; groups: diff, blame, hooks, sync, paths, specs, status, safety, transports
 set -u
 SPRINT=docs/sprints/sprint.20261202T134859Z.md
 fail=0
@@ -69,10 +69,18 @@ group_safety() {
   cites 'a stub core.fsmonitor program and a stub core.askPass program in the repository that must not run'
 }
 
-groups=${*:-diff blame hooks sync paths specs status safety}
+group_transports() {
+  cites 'GIT_ALLOW_PROTOCOL set to `https:ssh` for these two commands alone'
+  cites 'file, git, and ext still refused'
+  cites 'a stub local-path remote whose remote.origin.uploadpack names a program that must not run'
+  refuses 'every transport but the ones a push or a pull needs'
+}
+
+groups=${*:-diff blame hooks sync paths specs status safety transports}
 for g in $groups; do
   case $g in
     diff) group_diff ;;
+    transports) group_transports ;;
     safety) group_safety ;;
     status) group_status ;;
     specs) group_specs ;;
