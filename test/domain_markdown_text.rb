@@ -28,6 +28,17 @@ module DomainMarkdownTextTest
     texts(text.to_s, "ascii").join("|")
   end
 
+  # The text inline reads from a line, which parse hands it cleaned, here
+  # raw, so a continuation byte can fall where a link's target starts:
+  # the text and the spans it added, joined with "|". A typed helper, as
+  # rows is.
+  def self.inline_of(text)
+    doc = D::DocsText.new
+    doc.add_row("", "", 0)
+    out = D::MarkdownText.inline(text.to_s, 0, doc, 0)
+    "#{out}|#{span_names(doc)}"
+  end
+
   # The rows of a file read with the reading caps at 80 cells.
   def self.reading(text)
     raw = D::MarkdownText::READING_RAW_LIMIT
@@ -119,6 +130,8 @@ module DomainMarkdownTextTest
       ["blank runs read as one, none leads or trails", "\n\na\n\n\n\nb\n\n", "a||b"],
       ["escape sequences and controls go", "\e[31mred\e[0m\e]0;title\a\x01!", "red!"],
       ["an illegal byte reads as U+FFFD", "a\xFFb", "a\u{FFFD}b"],
+      ["a continuation byte after a newline reads as U+FFFD", "a\n\x80b", "a \u{FFFD}b"],
+      ["a continuation byte after a blank line reads as U+FFFD", "a\n\n\x80\n\xBF", "a||\u{FFFD} \u{FFFD}"],
       ["a long row wraps at its last space", "one two three four five six seven eight nine ten", "one two three four five six seven eight|nine ten"],
       ["a word longer than the width is cut", "x" * 50, "x" * 40 + "|" + "x" * 10],
       ["a code row before a long word is cut on a character, not its indent", "```\n" + "y" * 45 + "\n```", "  " + "y" * 38 + "|" + "y" * 7],
@@ -129,6 +142,16 @@ module DomainMarkdownTextTest
       ["a document reads as plain rows", "# Title\n\nUse **`map`** or [each](#each).\n\n- one\n\n```ruby\nx = 1\n```", "Title||Use map or each.||• one||  x = 1"]
     ]) do |text|
       rows(text)
+    end
+
+    # A continuation byte where a link's target starts is skipped, not
+    # refused as inside a character. Rows are [label, text, the text and
+    # the spans joined with "|"].
+    t.table([
+      ["a continuation byte starts a link target", "[a](\x80b) c", "a c|0:0+1 @markup.link.label"],
+      ["a continuation byte starts a link target with no end", "[a](\x80b", "[a](\x80b|"]
+    ]) do |text|
+      inline_of(text)
     end
 
     # The markers of the ascii set (hover-docs, scenario "Documentation
@@ -224,7 +247,9 @@ module DomainMarkdownTextTest
       ["a short row is padded, a long one cut, markup and escapes read out", ["a | b\n---|---\n**x** |\n`y` | z \\| w | extra", 40], "┌────┬───────┐|│ a  │ b     │|├────┼───────┤|│ x  │       │|│ y  │ z | w │|└────┴───────┘"],
       ["text right after a table is its own row", ["| a |\n| - |\n| b |\nafter", 40], "┌────┐|│ a  │|├────┤|│ b  │|└────┘|after"],
       ["a table after text is parted by a blank row", ["before\n\n| a |\n|:-:|", 40], "before||┌────┐|│ a  │|└────┘"],
-      ["a pipe inside fenced code is code", ["```\n| a |\n|---|\n```", 40], "  | a ||  |---|"]
+      ["a pipe inside fenced code is code", ["```\n| a |\n|---|\n```", 40], "  | a ||  |---|"],
+      ["a continuation byte after the separator line of a table", ["| a |\n| - |\n\x80 | b", 40], "┌────┐|│ a  │|├────┤|│ \u{FFFD}  │|└────┘"],
+      ["a continuation byte after the header line of a table", ["| a |\n\x80\n| b |", 40], "| a | \u{FFFD} | b |"]
     ]) do |input|
       drawn(input[0], "unicode", input[1]).split("\n").join("|")
     end

@@ -21,6 +21,8 @@ ok   tilde fences too
 ok   blank runs read as one, none leads or trails
 ok   escape sequences and controls go
 ok   an illegal byte reads as U+FFFD
+ok   a continuation byte after a newline reads as U+FFFD
+ok   a continuation byte after a blank line reads as U+FFFD
 ok   a long row wraps at its last space
 ok   a word longer than the width is cut
 ok   a code row before a long word is cut on a character, not its indent
@@ -29,6 +31,8 @@ ok   a quote bar stays with the long word after it and starts its next row
 ok   a bullet's text still wraps at a space
 ok   wide characters wrap by cells
 ok   a document reads as plain rows
+ok   a continuation byte starts a link target
+ok   a continuation byte starts a link target with no end
 ok   ascii list markers are stars
 ok   an ascii quote is a pipe per level
 ok   an ascii thematic break is a rule of hyphens
@@ -88,6 +92,8 @@ ok   a short row is padded, a long one cut, markup and escapes read out
 ok   text right after a table is its own row
 ok   a table after text is parted by a blank row
 ok   a pipe inside fenced code is code
+ok   a continuation byte after the separator line of a table
+ok   a continuation byte after the header line of a table
 ok   a heading with a pipe right after a table is its own row
 ok   a quote with a pipe right after a table is its own row
 ok   a list item with a pipe right after a table is its own row
@@ -129,4 +135,4 @@ ok   two fenced blocks are two frames
 ok   a measure under six columns keeps the code indented
 ok   a megabyte line is gathered only to the 262,144-byte cap
 ok   lines under the cap are joined whole, a crossing line cut to the cap on a character boundary
-domain_markdown_text: 103 passed, 0 failed
+domain_markdown_text: 109 passed, 0 failed
