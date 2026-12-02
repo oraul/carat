@@ -1,6 +1,6 @@
 #!/bin/sh
 # Tests that the git sprint says what its code review found missing.
-# Usage: sh tools/git_sprint_test.sh [GROUP...]   with no group, every group runs; groups: diff, blame, hooks, sync, paths, specs, status, safety, transports, unstage
+# Usage: sh tools/git_sprint_test.sh [GROUP...]   with no group, every group runs; groups: diff, blame, hooks, sync, paths, specs, status, safety, transports, unstage, untracked
 set -u
 SPRINT=docs/sprints/sprint.20261202T134859Z.md
 fail=0
@@ -81,10 +81,17 @@ group_unstage() {
   cites 'a staged rename unstaged through both its paths'
 }
 
-groups=${*:-diff blame hooks sync paths specs status safety transports unstage}
+group_untracked() {
+  cites 'changed files of `git status --porcelain -z --untracked-files=all`'
+  cites 'an untracked directory listed as its files one by one, none as a directory row'
+  refuses 'changed files of `git status --porcelain -z` with'
+}
+
+groups=${*:-diff blame hooks sync paths specs status safety transports unstage untracked}
 for g in $groups; do
   case $g in
     diff) group_diff ;;
+    untracked) group_untracked ;;
     unstage) group_unstage ;;
     transports) group_transports ;;
     safety) group_safety ;;
