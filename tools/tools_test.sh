@@ -1874,5 +1874,11 @@ MULT=1
 # so make tools-test runs them.
 expect "workflow: tools/workflow_test.sh passes every group" 0 '^[0-9]+/[0-9]+ passed$' sh "$here/workflow_test.sh"
 
+# The Spinel bump sprint's reference test (tools/sprint_refs_test.sh): an unknown
+# group is refused, and a directory without the notes fails the cited lines.
+expect "sprint refs: an unknown group is refused" 2 "^unknown group: nope$" sh "$here/sprint_refs_test.sh" nope
+mkdir -p "$work/sprint_refs"
+expect "sprint refs: a directory without the notes fails the cited lines" 1 "^fail: docs/spinel-notes[.]md:12 does not hold Symbol#to_s$" sh -c 'cd "$1" && sh "$2" notes' _ "$work/sprint_refs" "$here/sprint_refs_test.sh"
+
 echo "$passed/$total passed"
 test "$passed" -eq "$total"

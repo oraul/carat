@@ -12,15 +12,6 @@ One clear way to do each thing: the boundary rule is applied by hand at seven `b
 - Category: editor
 - Added: 2026-11-14
 
-## Nothing enforces Utf8.boundary on an offset byteindex
-
-- Where: `carat/domain/utf8.rb:54`; `carat/plugin_api.rb:347` repeats the loop inline. Sprint-3 quality review of `spinel-rebump`.
-- Why it matters: a new `byteindex(needle, offset)` call that skips `Utf8.boundary` raises under the pinned Spinel on a continuation byte, and only memory keeps the rule.
-- Fix outline: a `test/lint.rb` rule refusing a `byteindex` with an offset argument outside `Utf8.boundary`, the `plugin_api.rb` copy allowed. Queue item `spinel-workarounds`.
-- Also: carat/plugin_api.rb, test/lint.rb
-- Category: editor
-- Added: 2026-11-14
-
 ### carat/domain/utf8.rb:49: the byteindex guard comment cites the wrong Spinel commit
 
 - Location: carat/domain/utf8.rb:49, carat/plugin_api.rb:345, docs/spinel-notes.md:21 (spinel-rebump and spinel-compile-time quality advisories, merged by the sprint-4 grooming).

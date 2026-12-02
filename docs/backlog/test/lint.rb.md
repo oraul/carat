@@ -77,14 +77,6 @@
 - Category: code-quality
 - Added: 2026-11-10
 
-### test/lint.rb helpers return arrays to destructure
-
-- Location: test/lint.rb:255 (`expected_declaration` returns namespaces and base) and :862 (`typed_readers` returns name and type pairs), read back through `Carat::Json.element` at 283, 874, 892, 893, 1290, 1298 to 1300. Sprint-6 review, quality advisory. Queue item `spinel-workarounds`.
-- Why: the tests rule asks a helper returning several values to return an object with typed readers.
-- Fix outline: small typed records (a declaration with namespaces and base, a reader with name and type) and drop those element reads.
-- Category: code-quality
-- Added: 2026-11-15
-
 ### Lint misreports a typed readerless keyword behind a parenthesized type
 - Location: test/lint.rb:941
 - Why: a keyword the signature does type, but behind a type holding a parenthesis before `) ->` (the self-test's `^(Integer) -> void` row), is reported as one the signature does not type, sending the reader to fix a signature that is correct.

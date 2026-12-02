@@ -24,15 +24,6 @@ Tests beside every behavior change: the new `Utf8.boundary` calls in `ExRange` a
 - Category: editor
 - Added: 2026-11-14
 
-## The Spinel boundary guards in ExRange and MarkdownText have no test
-
-- Where: `carat/domain/ex_range.rb:46`, `carat/domain/markdown_text.rb:53` and `:277`. Sprint-3 quality review of `spinel-rebump`.
-- Why it matters: under the pinned Spinel a `byteindex` from a continuation byte raises `IndexError` without the `Utf8.boundary` guard; `RpcFramer`, `TextLines`, `VimPattern`, `Paths`, and `read_file` each got a regression row, these three did not, so removing a guard passes the suite.
-- Fix outline: rows in `test/domain_ex_range.rb` (a range such as `1,` then a continuation byte) and `test/domain_markdown_text.rb` (a continuation byte after a newline and inside a link target). Queue item `spinel-workarounds`.
-- Also: carat/domain/markdown_text.rb, test/domain_ex_range.rb, test/domain_markdown_text.rb
-- Category: editor
-- Added: 2026-11-14
-
 ### A range alone past the last line gives E16
 - Location: carat/domain/ex_range.rb:51
 - Why: :99 on five lines is refused, but Neovim and docs/compatibility.md move to the last line, E16 only before a command. Folded into core-correctness-b.
