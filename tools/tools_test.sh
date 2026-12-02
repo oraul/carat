@@ -1891,5 +1891,7 @@ expect "spinel pin: a Spinel checkout that is no repository fails the header gro
 
 expect "spinel pin: a directory without the notes fails the facts group" 1 '^fail: docs/spinel-notes[.]md holds no note with: Symbol#to_s` allocates$' sh -c 'cd "$1" && sh "$2" facts' _ "$work/spinel_pin" "$here/spinel_pin_test.sh"
 
+expect "spinel pin: a directory without the notes fails the open-notes group" 1 '^fail: docs/spinel-notes[.]md holds no note with: Open: `line.i, 1.`$' sh -c 'cd "$1" && sh "$2" open-notes' _ "$work/spinel_pin" "$here/spinel_pin_test.sh"
+
 echo "$passed/$total passed"
 test "$passed" -eq "$total"

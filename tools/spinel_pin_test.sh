@@ -2,7 +2,7 @@
 # Tests the Spinel bump: the pin, the compile times recorded beside the old
 # pin's, and the notes and architecture text rechecked at the new pin.
 # Usage: sh tools/spinel_pin_test.sh [GROUP...]   with no group, every group runs;
-# groups: pin header timing facts
+# groups: pin header timing facts open-notes
 # Run from the repository root.
 set -u
 NEW=13ec4862e649cb93f58a39ba544812982b5f367f
@@ -71,13 +71,36 @@ group_facts() {
   done
 }
 
-groups=${*:-pin header timing facts}
+# group_open_notes: each open note of docs/spinel-notes.md says it was
+# rechecked at the new pin, or says its pitfall is gone at the new pin and
+# names spinel-workarounds, the theme that removes the workaround.
+group_open_notes() {
+  for key in 'Open: `line[i, 1]`' 'Open: values destructured' 'Open: some string returns' \
+             'Open: an empty array literal' 'Open: the runtime releases free slab' \
+             'a method a later file may still redefine' 'a `when CONST` whose bare name' \
+             'Open: `make types` leaves'; do
+    line=$(note_line "$key")
+    case $line in
+      "") echo "fail: docs/spinel-notes.md holds no note with: $key"; fail=1 ;;
+      *"echecked at $NEW_SHORT"*) ;;
+      *"one at $NEW_SHORT"*)
+        case $line in
+          *spinel-workarounds*) ;;
+          *) echo "fail: the gone note with '$key' does not name spinel-workarounds"; fail=1 ;;
+        esac ;;
+      *) echo "fail: the open note with '$key' does not say: Rechecked at $NEW_SHORT"; fail=1 ;;
+    esac
+  done
+}
+
+groups=${*:-pin header timing facts open-notes}
 for g in $groups; do
   case $g in
     pin) group_pin ;;
     header) group_header ;;
     timing) group_timing ;;
     facts) group_facts ;;
+    open-notes) group_open_notes ;;
     *) echo "unknown group: $g"; exit 2 ;;
   esac
 done
