@@ -62,7 +62,7 @@ module Carat
             @failures += 1
           end
         end
-        @tasks << FiberTask.new(id: id, fiber: fiber, state: FiberTask::READY, io: nil, wake_at: 0.0, job: nil, result: "", finished: false)
+        @tasks << FiberTask.new(id: id, fiber: fiber, state: FiberTask::READY, io: nil, wake_at: 0.0, job: nil, result: "", finished: false, started: false)
         id
       end
 
@@ -156,9 +156,10 @@ module Carat
         @overrun = 0.0
         wake_due
         count = @tasks.length
+        held = key_waiting?
         i = 0
         while i < count
-          step(i)
+          step(i, held)
           i += 1
         end
         apply_results(count)
@@ -204,11 +205,23 @@ module Carat
         end
       end
 
-      # Runs the task until it parks or ends.
-      #: (Integer) -> void
-      def step(at)
+      # Whether a handle of the terminal's input can be read now, a key
+      # waiting.
+      #: () -> bool
+      def key_waiting?
+        return false if @inputs.empty?
+        !IO.select(@inputs, nil, nil, 0.0).nil?
+      end
+
+      # Runs the task until it parks or ends, a task that never ran only
+      # when no key waits: it starts after the key was read, while one that
+      # started goes on at its next pass.
+      #: (Integer, bool) -> void
+      def step(at, held)
         task = @tasks[at]
         return unless task.ready?
+        return if held && !task.started
+        task.started = true
         @at = at
         @current = task.id
         started = @clock.now

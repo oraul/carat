@@ -4,9 +4,9 @@ module Carat
   module Drivers
     # A task the fiber runner holds: its id, the fiber that runs it, whether
     # it is ready to run, parked on a handle, or asleep until a time, and the
-    # handle or the time; a task submitted through the port holds its job
-    # and, once its run ended, the result.
-    class FiberTask < Struct.new(:id, :fiber, :state, :io, :wake_at, :job, :result, :finished, keyword_init: true)
+    # handle or the time, and whether its fiber ran once; a task submitted
+    # through the port holds its job and, once its run ended, the result.
+    class FiberTask < Struct.new(:id, :fiber, :state, :io, :wake_at, :job, :result, :finished, :started, keyword_init: true)
       # @rbs @id: Integer
       # @rbs @fiber: Fiber
       # @rbs @state: Integer
@@ -15,6 +15,7 @@ module Carat
       # @rbs @job: Domain::AsyncTask?
       # @rbs @result: String
       # @rbs @finished: bool
+      # @rbs @started: bool
 
       # The task runs at the next tick.
       READY = 0
