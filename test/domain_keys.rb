@@ -71,6 +71,8 @@ module DomainKeysTest
       ["control caret", 30, "<C-^>"],
       ["control backslash", 28, "<C-\\>"],
       ["delete", K::DELETE, "<Del>"],
+      ["insert", K::INSERT, "<Insert>"],
+      ["an unknown code", K::UNKNOWN, "<Unknown>"],
       ["f5", K::F5, "<F5>"]
     ]) { |code| N.format(code) }
 

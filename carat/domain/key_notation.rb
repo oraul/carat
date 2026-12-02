@@ -165,7 +165,6 @@ module Carat
         when Key::RIGHT then "<Right>"
         when Key::HOME then "<Home>"
         when Key::END_KEY then "<End>"
-        when Key::INSERT then "<Insert>"
         when Key::PAGE_UP then "<PageUp>"
         when Key::PAGE_DOWN then "<PageDown>"
         when Key::SHIFT_LEFT then "<S-Left>"
@@ -187,7 +186,6 @@ module Carat
         when Key::F10 then "<F10>"
         when Key::F11 then "<F11>"
         when Key::F12 then "<F12>"
-        when Key::UNKNOWN then "<Unknown>"
         else nil
         end
       end
