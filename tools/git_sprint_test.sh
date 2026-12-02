@@ -3,7 +3,7 @@
 # tools/tools_test.sh runs only its refusals, in an empty directory, so a sprint edit needs no tools-test run;
 # drop this test once the sprint is delivered.
 # It pins the sprint's wording by design, red before each fix; a reworded sprint updates its anchors.
-# Usage: sh tools/git_sprint_test.sh [GROUP...]   with no group, every group runs; groups: diff, blame, hooks, sync, paths, specs, status, safety, transports, unstage, untracked, tracked, request, scope, root, commit, literal, environment, locks, reload, notice, design, queue, pins, batch, filters, helpers, added, truncated, generic, float, anchors, force, origin
+# Usage: sh tools/git_sprint_test.sh [GROUP...]   with no group, every group runs; groups: diff, blame, hooks, sync, paths, specs, status, safety, transports, unstage, untracked, tracked, request, scope, root, commit, literal, environment, locks, reload, notice, design, queue, pins, batch, filters, helpers, added, truncated, generic, float, anchors, force, origin, signing
 set -u
 SPRINT=docs/sprints/sprint.20261202T134859Z.md
 fail=0
@@ -218,10 +218,15 @@ group_origin() {
   cites 'a stub filter set through an included file and through config.worktree that must not run, a partial clone'"'"'s remote.origin.partialclonefilter not refused'
 }
 
-groups=${*:-diff blame hooks sync paths specs status safety transports unstage untracked tracked request scope root commit literal environment locks reload notice design queue pins batch filters helpers added truncated generic float anchors force origin}
+group_signing() {
+  cites '`-c push.gpgSign=false`, `-c merge.verifySignatures=false`, `-c gpg.program=`, and `-c gpg.ssh.program=`, a stub gpg program in the repository'"'"'s configuration that must not run'
+}
+
+groups=${*:-diff blame hooks sync paths specs status safety transports unstage untracked tracked request scope root commit literal environment locks reload notice design queue pins batch filters helpers added truncated generic float anchors force origin signing}
 for g in $groups; do
   case $g in
     diff) group_diff ;;
+    signing) group_signing ;;
     origin) group_origin ;;
     force) group_force ;;
     anchors) group_anchors ;;
