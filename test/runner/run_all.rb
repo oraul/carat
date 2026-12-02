@@ -71,6 +71,7 @@ require_relative "../drivers_ansi_terminal_reply"
 require_relative "../drivers_disk_files"
 require_relative "../drivers_fiber_runner"
 require_relative "../drivers_fiber_runner_crash"
+require_relative "../drivers_fiber_runner_crash_order"
 require_relative "../drivers_fiber_runner_git"
 require_relative "../drivers_fiber_runner_io"
 require_relative "../drivers_fiber_runner_overrun"
@@ -231,6 +232,7 @@ when "drivers_ansi_terminal_reply" then DriversAnsiTerminalReplyTest.main
 when "drivers_disk_files" then DriversDiskFilesTest.main
 when "drivers_fiber_runner" then DriversFiberRunnerTest.main
 when "drivers_fiber_runner_crash" then DriversFiberRunnerCrashTest.main
+when "drivers_fiber_runner_crash_order" then DriversFiberRunnerCrashOrderTest.main
 when "drivers_fiber_runner_git" then DriversFiberRunnerGitTest.main
 when "drivers_fiber_runner_io" then DriversFiberRunnerIoTest.main
 when "drivers_fiber_runner_overrun" then DriversFiberRunnerOverrunTest.main
