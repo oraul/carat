@@ -67,6 +67,7 @@ require_relative "../domain_undo_tree"
 require_relative "../domain_utf8"
 require_relative "../domain_vim_pattern"
 require_relative "../drivers_ansi_terminal"
+require_relative "../drivers_ansi_terminal_reply"
 require_relative "../drivers_disk_files"
 require_relative "../drivers_fiber_runner"
 require_relative "../drivers_fiber_runner_git"
@@ -223,6 +224,7 @@ when "domain_undo_tree" then DomainUndoTreeTest.main
 when "domain_utf8" then DomainUtf8Test.main
 when "domain_vim_pattern" then DomainVimPatternTest.main
 when "drivers_ansi_terminal" then DriversAnsiTerminalTest.main
+when "drivers_ansi_terminal_reply" then DriversAnsiTerminalReplyTest.main
 when "drivers_disk_files" then DriversDiskFilesTest.main
 when "drivers_fiber_runner" then DriversFiberRunnerTest.main
 when "drivers_fiber_runner_git" then DriversFiberRunnerGitTest.main
