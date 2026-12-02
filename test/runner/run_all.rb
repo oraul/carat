@@ -120,6 +120,7 @@ require_relative "../editor_word_completion"
 require_relative "../json"
 require_relative "../lint"
 require_relative "../lint_boundary"
+require_relative "../lint_records"
 require_relative "../plugins_explorer"
 require_relative "../plugins_finder_matcher"
 require_relative "../plugins_git_signs_diff"
@@ -250,6 +251,7 @@ when "editor_word_completion" then EditorWordCompletionTest.main
 when "json" then JsonTest.main
 when "lint" then LintTest.main
 when "lint_boundary" then LintBoundaryTest.main
+when "lint_records" then LintRecordsTest.main
 when "plugins_explorer" then PluginsExplorerTest.main
 when "plugins_finder_matcher" then PluginsFinderMatcherTest.main
 when "plugins_git_signs_diff" then PluginsGitSignsDiffTest.main
