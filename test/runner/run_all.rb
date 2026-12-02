@@ -165,6 +165,7 @@ require_relative "../plugins_tasks_cancel"
 require_relative "../plugins_tasks_crash"
 require_relative "../plugins_tasks_names"
 require_relative "../ports_async"
+require_relative "../ports_async_abandon"
 require_relative "../smoke_editor"
 require_relative "../use_cases_actions"
 require_relative "../use_cases_arrange_view"
@@ -336,6 +337,7 @@ when "plugins_tasks_cancel" then PluginsTasksCancelTest.main
 when "plugins_tasks_crash" then PluginsTasksCrashTest.main
 when "plugins_tasks_names" then PluginsTasksNamesTest.main
 when "ports_async" then PortsAsyncTest.main
+when "ports_async_abandon" then PortsAsyncAbandonTest.main
 when "smoke_editor" then SmokeEditorTest.main
 when "use_cases_actions" then UseCasesActionsTest.main
 when "use_cases_arrange_view" then UseCasesArrangeViewTest.main
