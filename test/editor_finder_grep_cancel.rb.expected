@@ -1,0 +1,14 @@
+ok   the load is still running when the query is typed, some of the lines stored
+ok   the rows hold the matches of what has arrived, not of every file
+ok   another key during the load filters again
+ok   the rows hold every file when the load ends
+ok   a load that ended is not cancelled
+ok   Esc during the load closes the picker and cancels its task
+ok   no file is read after the picker closes
+ok   and not every file was read before
+ok   Enter during the load opens the row's file and cancels the task
+ok   no file is read after the pick
+ok   the switch key during the load cancels it and opens the file picker
+ok   no file is read after the switch
+ok   Esc after the load ended cancels nothing
+editor_finder_grep_cancel: 13 passed, 0 failed
