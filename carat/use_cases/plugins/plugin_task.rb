@@ -1,6 +1,5 @@
 require_relative "../../domain/async_task"
 require_relative "../../ports/async_port"
-require_relative "task_requests"
 require_relative "program_read"
 
 module Carat
