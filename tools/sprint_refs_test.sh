@@ -1,6 +1,6 @@
 #!/bin/sh
 # Tests that the line numbers the Spinel bump sprint cites are the lines they describe.
-# Usage: sh tools/sprint_refs_test.sh [GROUP...]   with no group, every group runs; groups: notes
+# Usage: sh tools/sprint_refs_test.sh [GROUP...]   with no group, every group runs; groups: notes, reads
 set -u
 SPRINT=docs/sprints/sprint.20261202T094742Z.md
 NOTES=docs/spinel-notes.md
@@ -50,10 +50,24 @@ group_notes() {
   refuses 'for docs/spinel-notes.md:25)'
 }
 
-groups=${*:-notes}
+# count FILE: how many times a Json reader (field, element, or reach) is called in FILE.
+count() {
+  awk '{ n += gsub(/Json\.(field|element|reach)/, "&") } END { print n + 0 }' "$1"
+}
+
+group_reads() {
+  gateway=$(count carat/adapters/json_rpc_language_gateway.rb)
+  outline=$(count carat/adapters/symbol_outline.rb)
+  lint=$(awk '/Carat::Json\.element/ { n++ } END { print n + 0 }' test/lint.rb)
+  cites "read $gateway times in carat/adapters/json_rpc_language_gateway.rb and $outline in carat/adapters/symbol_outline.rb"
+  cites "read back through Carat::Json.element in $lint lines of test/lint.rb, from :294 to :1470"
+}
+
+groups=${*:-notes reads}
 for g in $groups; do
   case $g in
     notes) group_notes ;;
+    reads) group_reads ;;
     *) echo "unknown group: $g"; exit 2 ;;
   esac
 done
