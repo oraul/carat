@@ -1,6 +1,6 @@
 #!/bin/sh
 # Tests that the git sprint says what its code review found missing.
-# Usage: sh tools/git_sprint_test.sh [GROUP...]   with no group, every group runs; groups: diff, blame, hooks, sync, paths
+# Usage: sh tools/git_sprint_test.sh [GROUP...]   with no group, every group runs; groups: diff, blame, hooks, sync, paths, specs
 set -u
 SPRINT=docs/sprints/sprint.20261202T134859Z.md
 fail=0
@@ -50,10 +50,18 @@ group_paths() {
   cites 'a stub git row with files named `--help` and `:(glob)*` staging only the one chosen'
 }
 
-groups=${*:-diff blame hooks sync paths}
+group_specs() {
+  cites 'openspec/specs/plugin-host/spec.md:720 and :721 (the requirement that every program the run_program request starts has an empty GIT_ALLOW_PROTOCOL)'
+  cites 'docs/plugins.md:94 (the run_program row)'
+  cites 'openspec/specs/git-status/spec.md:71 to :76 (git runs with no command from the repository'"'"'s configuration)'
+  cites 'a delta spec that modifies those requirements for the push and the pull alone'
+}
+
+groups=${*:-diff blame hooks sync paths specs}
 for g in $groups; do
   case $g in
     diff) group_diff ;;
+    specs) group_specs ;;
     paths) group_paths ;;
     sync) group_sync ;;
     hooks) group_hooks ;;
