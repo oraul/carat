@@ -29,4 +29,4 @@
 - [x] 2.21 [review] say in the docs row and the job's first line that the commit runs with hooks and signing off (test: sh tools/git_sprint_test.sh notice)
 - [x] 2.22 [review] bring design.md to the sprint's decisions (test: sh tools/git_sprint_test.sh design)
 - [x] 2.23 [review] drop "in delivery now" from the queue's Decisions (test: sh tools/git_sprint_test.sh queue)
-- [ ] 2.24 [review] record in the test's header that it pins the sprint's wording by design; the finding that this is brittle is a trade-off, not a defect (test: sh tools/git_sprint_test.sh pins)
+- [x] 2.24 [review] record in the test's header that it pins the sprint's wording by design; the finding that this is brittle is a trade-off, not a defect (test: sh tools/git_sprint_test.sh pins)
