@@ -80,3 +80,9 @@
 - [ ] 12.6 Decide the finding that ProgramJob sets its failure in abandon instead of overriding crashed, which the pinned Spinel refuses: a crashed override of ProgramJob makes Boundary.copied_lines take a poly array and the C compile fail, with a nil, a status, or a string body alike [review] (test: make test-one T=test/use_cases_program_job_crashed.rb)
 - [ ] 12.7 Decide the finding that AnsiTerminal reads the monotonic clock itself instead of an injected ClockPort, as ProcessRunner does, so its test sleeps 0.3 seconds [review] (test: make test-one T=test/drivers_ansi_terminal_clock.rb)
 - [ ] 12.8 Decide the finding, present before this change, that a key typed while the start of the terminal's reply is held joins it, the drop waiting for the idle timeout [review] (test: make test-one T=test/drivers_ansi_terminal_held_key.rb)
+
+## 13. The review loop, round 3
+
+- [ ] 13.1 Guard the job's abandon in cancel as the other call sites guard it, a raise from it counted as a failure and never ending the editor from a key's drop of the idle task [review] (test: make test-one T=test/drivers_fiber_runner_cancel_raise.rb)
+- [ ] 13.2 Guard the job's redraw? in the tick's apply as its apply is guarded, a raise from it counted and never ending the editor [review] (test: make test-one T=test/drivers_fiber_runner_redraw_raise.rb)
+- [ ] 13.3 Say in the AsyncTask header that a task that cancels itself is neither told it crashed nor applied, abandon having run once at the cancel, so no owner relies on crashed or the empty result after cancelling its own task [review] (test: sh tools/async_port_test.sh crash-doc)
