@@ -95,4 +95,4 @@
 
 ## 15. The review loop, round 5
 
-- [ ] 15.1 Keep an ask the host refused for lack of room waiting and submit it again when a task of the plugin ends or is cancelled, so buffers opened together past the plugin's 16 tasks still get their signs and segment [review] (test: make test-one T=test/editor_git_signs_many.rb)
+- [x] 15.1 Keep an ask the host refused for lack of room waiting and submit it again when a task of the plugin ends or is cancelled, so buffers opened together past the plugin's 16 tasks still get their signs and segment [review] (test: make test-one T=test/editor_git_signs_many.rb)
