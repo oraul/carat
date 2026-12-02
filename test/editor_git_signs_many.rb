@@ -33,7 +33,8 @@ module EditorGitSignsManyTest
     h.processes.install("git")
     h.processes.script(BRANCH, "main\n")
     h.open(names[0])
-    names.each { |name| h.assembly.runner.call(h.state, "tabedit #{name}") }
+    h.wait
+    names.drop(1).each { |name| h.assembly.runner.call(h.state, "tabedit #{name}") }
     20.times { h.wait }
     asked = 0
     names.each do |name|
