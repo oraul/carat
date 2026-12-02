@@ -69,3 +69,14 @@
 - [ ] 11.8 Decide the finding that git signs for a buffer edited while git runs stay missing until the next open, save, or focus, which sprint task 6 accepts (an answer for a buffer changed since the ask is dropped) [review] (test: make test-one T=test/editor_git_signs_reask.rb)
 - [ ] 11.9 Decide the finding that six commit subjects of the branch are longer than 72 characters, which the squash merge replaces with the pull request title [review] (test: sh tools/async_port_test.sh commit-subjects)
 - [ ] 11.10 Decide the finding that the architecture's byte-budget trims reworded text the async port does not touch (section 4.2, the scroll keys of 5.3, the delivered notes of the roadmap) [review] (test: sh tools/async_port_test.sh architecture-kept)
+
+## 12. The review loop, round 2
+
+- [ ] 12.1 End a task whose run raised in an order no step can skip: apply its empty result first, a raising abandon or crashed never keeping the owner from hearing, and a task that cancelled itself before raising not abandoned twice [review] (test: make test-one T=test/drivers_fiber_runner_crash_order.rb)
+- [ ] 12.2 Have the runner catch what the plugin host catches, a ScriptError such as NotImplementedError or a SystemStackError raised in a task's run or apply, counted like any other failure, so no task ends the editor [review] (test: make test-one T=test/drivers_fiber_runner_script_error.rb)
+- [ ] 12.3 Wait for a pending escape byte the time it has left, not the whole ESCAPE_TIMEOUT again, so a tick shortened by a timer no longer flushes it late [review] (test: make test-one T=test/adapters_escape_remaining.rb)
+- [ ] 12.4 Hold the start of the terminal's reply REPLY_SECONDS from the last piece that came, not from the first [review] (test: make test-one T=test/drivers_ansi_terminal_reply_grows.rb)
+- [ ] 12.5 Wrap the idle task's header at the width of the rest of the file [review] (test: sh tools/async_port_test.sh idle-wrap)
+- [ ] 12.6 Decide the finding that ProgramJob sets its failure in abandon instead of overriding crashed, which the pinned Spinel refuses: a crashed override of ProgramJob makes Boundary.copied_lines take a poly array and the C compile fail, with a nil, a status, or a string body alike [review] (test: make test-one T=test/use_cases_program_job_crashed.rb)
+- [ ] 12.7 Decide the finding that AnsiTerminal reads the monotonic clock itself instead of an injected ClockPort, as ProcessRunner does, so its test sleeps 0.3 seconds [review] (test: make test-one T=test/drivers_ansi_terminal_clock.rb)
+- [ ] 12.8 Decide the finding, present before this change, that a key typed while the start of the terminal's reply is held joins it, the drop waiting for the idle timeout [review] (test: make test-one T=test/drivers_ansi_terminal_held_key.rb)
