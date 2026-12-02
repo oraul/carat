@@ -6,7 +6,8 @@ module Carat
     # thread never waits on a child. A short command a plugin runs is the
     # exception: capture waits for its output, within a deadline, while
     # begin_capture and end_capture start it and reap it for a task that
-    # reads the output without waiting, on the async port.
+    # reads the output without waiting, on the async port, and begin_job and
+    # end_job run a program with no deadline, a job.
     class ProcessPort
       # Starts the command and answers its handle, a positive number, or 0
       # when it cannot start.
@@ -61,6 +62,33 @@ module Carat
       # @rbs kill: bool
       def end_capture(output, kill)
         raise NotImplementedError, "ProcessPort#end_capture"
+      end
+
+      # Starts the command as a job, with no deadline and without waiting,
+      # and answers the read end of its output, standard and error output
+      # together, which only end_job closes, or nil when it cannot start.
+      # A task reads it through the async port.
+      # @rbs argv: Array[String]
+      # @rbs environment: Hash[String, String]
+      def begin_job(argv, environment)
+        raise NotImplementedError, "ProcessPort#begin_job"
+      end
+
+      # The exit status of the job's child, 128 and the signal's number for
+      # one a signal ended, or -1 while it runs or for an output that is not
+      # an open job's.
+      # @rbs output: IO
+      def job_status(output)
+        raise NotImplementedError, "ProcessPort#job_status"
+      end
+
+      # Closes the output begin_job answered and forgets the job; an output
+      # that is not an open job's changes nothing. cancel says the job was
+      # cancelled before its end.
+      # @rbs output: IO
+      # @rbs cancel: bool
+      def end_job(output, cancel)
+        raise NotImplementedError, "ProcessPort#end_job"
       end
 
       # Whether the last capture answered nil because it ran past its

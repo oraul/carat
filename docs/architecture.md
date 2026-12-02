@@ -18,7 +18,7 @@ Non-goals:
 
 - Vimscript or Lua compatibility. Configuration is `.caratrc` lines of `scope.name value`.
 - Loading Ruby source at run time. A Spinel binary is fixed at compile time, so plugins are either compiled in as packages or run as separate processes (section 9). There is no `require` of a user file.
-- Byte-for-byte Neovim parity. Where Neovim behavior is obscure, Carat picks the simple, documented behavior and records it in a spec.
+- Byte-for-byte Neovim parity. Where Neovim is obscure, Carat picks the simple, documented one and notes it in a spec.
 - GUI front ends. The only front end is a terminal.
 - Ractor, which has no runtime in Spinel at 13ec4862 (only builtin method-table names, no `Ractor.new`, no test) and which CRuby 4.0 still marks experimental. Carat's async work runs behind the async port (section 8.4); threads and queues carry the language servers, and a Ractor adapter may come behind the same port.
 
@@ -212,7 +212,7 @@ Ports to the outside are the interfaces use cases depend on. Each is a Ruby clas
 | `SignalPort` | `install`, `terminated?`, `resized?`, `acknowledge_resize` | `Signals` | `ManualSignals`, which a test trips |
 | `LanguageServicePort` | `poll(state)` when idle, `start(state)`, `restart(state)`, `saved(buffer)`, `waiting?`, `stop` | `JsonRpcLanguageGateway` | `FakeLanguageServices` |
 | `CompletionPort` | `ready?`, `candidates`, `documentation`, `request`, never waits | `ServerCompletions` | `FixedCompletions` |
-| `ProcessPort` | `spawn(argv)` returning a handle (0 if none), `write(handle, bytes)`, `stop(handle)`; output on the queue; one-shot `capture(argv, environment)`, `timed_out?`, `begin_capture`, `end_capture` | `ProcessRunner` | `FakeProcesses` |
+| `ProcessPort` | `spawn(argv)` returning a handle (0 if none), `write(handle, bytes)`, `stop(handle)`; output on the queue; one-shot `capture(argv, environment)`, `timed_out?`, `begin_capture`, `end_capture`, `begin_job`, `job_status`, `end_job` | `ProcessRunner` | `FakeProcesses` |
 | `AsyncPort` | `submit(task)`, `cancel(id)`, `pass`, `wait_readable(io)`, `read_all(io)`, `read_within(io, limit, seconds)`, `sleep(seconds)`, `tick(timeout)`, `take_applied`, `overrun` | `FiberRunner` | `ManualAsync` |
 | `MessageQueuePort` | `push(message)`, `pop` (nil at once when empty) | `RuntimeQueue` | `MemoryQueue` |
 
