@@ -1,6 +1,6 @@
 #!/bin/sh
 # Tests that the git sprint says what its code review found missing.
-# Usage: sh tools/git_sprint_test.sh [GROUP...]   with no group, every group runs; groups: diff, blame, hooks, sync, paths, specs
+# Usage: sh tools/git_sprint_test.sh [GROUP...]   with no group, every group runs; groups: diff, blame, hooks, sync, paths, specs, status
 set -u
 SPRINT=docs/sprints/sprint.20261202T134859Z.md
 fail=0
@@ -57,10 +57,17 @@ group_specs() {
   cites 'a delta spec that modifies those requirements for the push and the pull alone'
 }
 
-groups=${*:-diff blame hooks sync paths specs}
+group_status() {
+  cites 'a rename and a copy entry whose second NUL-separated path is read as part of the entry, not as a file of its own'
+  cites 'a conflicted entry (`UU`, `AA`, `DD`) and the staged and the unstaged column shown apart'
+  cites 'Enter on a path in a subdirectory opening the file joined to the repository root, checked against language.trusted_roots'
+}
+
+groups=${*:-diff blame hooks sync paths specs status}
 for g in $groups; do
   case $g in
     diff) group_diff ;;
+    status) group_status ;;
     specs) group_specs ;;
     paths) group_paths ;;
     sync) group_sync ;;
