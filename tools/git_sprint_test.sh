@@ -1,6 +1,6 @@
 #!/bin/sh
 # Tests that the git sprint says what its code review found missing.
-# Usage: sh tools/git_sprint_test.sh [GROUP...]   with no group, every group runs; groups: diff
+# Usage: sh tools/git_sprint_test.sh [GROUP...]   with no group, every group runs; groups: diff, blame
 set -u
 SPRINT=docs/sprints/sprint.20261202T134859Z.md
 fail=0
@@ -28,10 +28,17 @@ group_diff() {
   refuses '(`git diff --no-color --no-ext-diff --no-textconv` with the safety words)'
 }
 
-groups=${*:-diff}
+group_blame() {
+  cites '`git blame --porcelain --no-textconv` with the safety words'
+  cites 'a stub textconv driver set for the file that must not run'
+  refuses '(`git blame --porcelain` with the safety words)'
+}
+
+groups=${*:-diff blame}
 for g in $groups; do
   case $g in
     diff) group_diff ;;
+    blame) group_blame ;;
     *) echo "unknown group: $g"; exit 2 ;;
   esac
 done
