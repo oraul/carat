@@ -17,7 +17,7 @@
 
 ## 3. The idle scheduler (sprint task 3, idle-scheduler)
 
-- [ ] 3.1 Submit the idle work (the services' poll, the arrived answers, the notices, the plugins' first idle) to the async port, run in slices between keys, never while a key waits [sprint 3] (test: make test-one T=test/adapters_idle_tasks.rb)
+- [x] 3.1 Submit the idle work (the services' poll, the arrived answers, the notices, the plugins' first idle) to the async port, run in slices between keys, never while a key waits [sprint 3] (test: make test-one T=test/adapters_idle_tasks.rb)
 - [ ] 3.2 Handle a key arriving during a long idle task at the task's next pass within the tick's bound, and start idle work submitted while a key is pending only after it [sprint 3] (test: make test-one T=test/adapters_idle_keys.rb)
 
 ## 4. The plugin tasks (sprint task 4, plugin-tasks)
