@@ -108,6 +108,6 @@
 
 ## 16. The review loop, round 6
 
-- [ ] 16.1 Cut every line a program job hands its listener at 64 KiB before a character, the line whose break comes in a later chunk than the one that filled the limit included, so no listener hears a line the header promises it never will [review] (test: make test-one T=test/drivers_program_job_long.rb)
-- [ ] 16.2 Declare API 2.18 in the manifests of the test plugins that submit a task, which declared 2.17, so the tests run against a manifest that matches the API they use [review] (test: sh tools/async_port_test.sh test-versions)
+- [x] 16.1 Cut every line a program job hands its listener at 64 KiB before a character, the line whose break comes in a later chunk than the one that filled the limit included, so no listener hears a line the header promises it never will [review] (test: make test-one T=test/drivers_program_job_long.rb)
+- [x] 16.2 Declare API 2.18 in the manifests of the test plugins that submit a task, which declared 2.17, so the tests run against a manifest that matches the API they use [review] (test: sh tools/async_port_test.sh test-versions)
 - [ ] 16.3 Decide again the findings of tasks 11.7, 11.8, 11.9, and 15.8, the burst of zero-wait turns of the idle task, git signs of a buffer edited while git runs, the commit subjects over 72 characters, and the whole-buffer join of git signs, which the second round of the loop repeated [review] (test: make test-one T=test/editor_git_signs_fingerprint.rb)
