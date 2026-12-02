@@ -39,7 +39,7 @@
 
 ## 7. The finder's stream (sprint task 7, finder-streaming)
 
-- [ ] 7.1 Draw the grep picker's first frame before its files are read, the rows growing as files arrive with a mark on the count [sprint 7] (test: make test-one T=test/editor_finder_grep_stream.rb)
+- [x] 7.1 Draw the grep picker's first frame before its files are read, the rows growing as files arrive with a mark on the count [sprint 7] (test: make test-one T=test/editor_finder_grep_stream.rb)
 - [ ] 7.2 Filter what has arrived on a key typed during the load, and cancel the load when the picker closes [sprint 7] (test: make test-one T=test/editor_finder_grep_cancel.rb)
 
 ## 8. The jobs (sprint task 8, program-jobs)
