@@ -1889,5 +1889,7 @@ printf 'spinel-rev:\n\t@echo 2f6c24864127a5609533a786a6af120b7438de08\n' > "$wor
 expect "spinel pin: a Makefile pinning the old Spinel fails" 1 "^fail: make spinel-rev prints 2f6c24864127a5609533a786a6af120b7438de08, not 13ec4862" sh -c 'cd "$1" && sh "$2" pin' _ "$work/spinel_pin" "$here/spinel_pin_test.sh"
 expect "spinel pin: a Spinel checkout that is no repository fails the header group" 1 "^fail: the Spinel checkout .* is at .*, not 13ec4862" sh -c 'cd "$1" && SPINEL_SRC="$1" sh "$2" header' _ "$work/spinel_pin" "$here/spinel_pin_test.sh"
 
+expect "spinel pin: a directory without the notes fails the facts group" 1 '^fail: docs/spinel-notes[.]md holds no note with: Symbol#to_s` allocates$' sh -c 'cd "$1" && sh "$2" facts' _ "$work/spinel_pin" "$here/spinel_pin_test.sh"
+
 echo "$passed/$total passed"
 test "$passed" -eq "$total"

@@ -2,7 +2,7 @@
 # Tests the Spinel bump: the pin, the compile times recorded beside the old
 # pin's, and the notes and architecture text rechecked at the new pin.
 # Usage: sh tools/spinel_pin_test.sh [GROUP...]   with no group, every group runs;
-# groups: pin header timing
+# groups: pin header timing facts
 # Run from the repository root.
 set -u
 NEW=13ec4862e649cb93f58a39ba544812982b5f367f
@@ -51,12 +51,33 @@ group_timing() {
   done
 }
 
-groups=${*:-pin header timing}
+# note_line KEY: the line of docs/spinel-notes.md holding the fixed string KEY.
+note_line() {
+  grep -F -- "$1" docs/spinel-notes.md 2> /dev/null | head -1
+}
+
+# group_facts: each dated fact of docs/spinel-notes.md says it was rechecked at
+# the new pin.
+group_facts() {
+  for key in 'Symbol#to_s` allocates' '`String#inspect` and `#dump`' \
+             '`Process.wait` of a child inside a `Fiber`' '`private_constant` compiled' \
+             '`File.file?` answers true for a FIFO' 'Only UTF-8 and binary encodings exist'; do
+    line=$(note_line "$key")
+    case $line in
+      "") echo "fail: docs/spinel-notes.md holds no note with: $key"; fail=1 ;;
+      *"echecked at $NEW_SHORT"*) ;;
+      *) echo "fail: the note with '$key' does not say: Rechecked at $NEW_SHORT"; fail=1 ;;
+    esac
+  done
+}
+
+groups=${*:-pin header timing facts}
 for g in $groups; do
   case $g in
     pin) group_pin ;;
     header) group_header ;;
     timing) group_timing ;;
+    facts) group_facts ;;
     *) echo "unknown group: $g"; exit 2 ;;
   esac
 done
