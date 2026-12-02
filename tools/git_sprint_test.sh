@@ -68,7 +68,7 @@ group_status() {
 
 group_safety() {
   cites 'every git argv of this sprint carries the safety words (`-c protocol.ext.allow=never -c core.fsmonitor=false`), the commit, the push, and the pull included'
-  cites '`-c core.askPass=`'
+  cites 'with `-c core.askPass=` beside them'
   cites 'a stub core.fsmonitor program and a stub core.askPass program in the repository that must not run'
 }
 
