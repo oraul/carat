@@ -67,11 +67,17 @@ module Carat
       end
 
       # Runs the job as a task: its run is the task's body, and when it ends,
-      # unless it was cancelled, the tick applies its result.
+      # unless it was cancelled, the tick applies its result. A run that
+      # raises ends the task as a cancel does, abandon and crashed called and
+      # an empty result applied, so the owner learns it is over.
       # @rbs job: Domain::AsyncTask
       def submit(job)
         id = spawn do
-          finish(job.run)
+          begin
+            finish(job.run)
+          rescue StandardError
+            ended_by_raise(job)
+          end
         end
         @tasks[@tasks.length - 1].job = job
         id
@@ -221,6 +227,16 @@ module Carat
       end
 
       private
+
+      # The task that is running raised: its job abandons what it holds and
+      # learns it crashed, and the tick applies an empty result; counted.
+      #: (Domain::AsyncTask) -> void
+      def ended_by_raise(job)
+        @failures += 1
+        job.abandon
+        job.crashed
+        finish("")
+      end
 
       # Keeps the result of the task that is running, for the tick to apply.
       #: (String) -> void

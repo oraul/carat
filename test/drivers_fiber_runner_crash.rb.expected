@@ -1,0 +1,3 @@
+ok   a task that raised abandons what it holds, is told it crashed, and applies an empty result
+ok   an idle task whose slice raised is done
+drivers_fiber_runner_crash: 2 passed, 0 failed
