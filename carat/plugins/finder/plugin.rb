@@ -453,6 +453,8 @@ module Carat
 
         #: (Carat::PluginApi::Host) -> void
         def close(host)
+          host.cancel_task(@load_task) if @load_task != 0
+          @load_task = 0
           close_floats(host)
           @last_source = @source
           @last_query = @query
