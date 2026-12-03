@@ -413,7 +413,7 @@ const [file, scenario, argsJson] = process.argv.slice(2)
 const src = fs.readFileSync(file, 'utf8').replace(/^export const meta/m, 'const meta')
 // the title a settled scenario's reviewer reports, and the tasks.md it stands on
 const TITLE = 'Distinct settled finding title'
-const settledTitle = { settledgeneric: 'review', settledone: 'x', settledpart: 'Distinct settled finding', settledcase: 'distinct  SETTLED finding Title', settledmid: 'Match each [review] task title exactly', settledgh: 'Name the gh api merge call as the merger alone' }[scenario] || TITLE
+const settledTitle = { settledgeneric: 'review', settledone: 'x', settledpart: 'Distinct settled finding', settledcase: 'distinct  SETTLED finding Title', settledmid: 'Match each [review] task title exactly', settledgh: 'Name the gh api merge call as the merger alone', settledlong: `Long settled title ${'word '.repeat(1000)}` }[scenario] || TITLE
 function settledTasks(sc) {
   const t = (box, id, title) => `- [${box}] ${id} ${title} [review] (test: sh t)\n`
   if (sc === 'settledbare') return '- [ ] 1.1 something else [sprint 1]\n'
@@ -1988,6 +1988,12 @@ group_script_subjects() {
   expect "script-subjects: the pull request text commit subject names no change" 0 '[|] docs: add the pull request text$' scriptsubjects "$a"
 }
 
+group_settled_long() {
+  a='{"change":"c","branch":"chore/c","sprint":"docs/sprints/sprint.20261129T120000Z.md"}'
+  expect "settled-long: a settled title of 5000 characters that matches no task stops the run" 0 '"stopped":"settled finding\(s\) with no ticked \[review\] task proved by a test and no title in args\.decided: Long settled title' flow2 settledlong "$a"
+  expect "settled-long: the archive is not reached for such a title" 0 '^0$' flow2count '"contributor: archive"' settledlong "$a"
+}
+
 group_map_no_hook() {
   m="$root/docs/codebase-map.md"
   expect "map-no-hook: the code map names no hook running the merger guard" 1 '^$' grep -F 'the hook that runs the merger guard' "$m"
@@ -2005,7 +2011,7 @@ group_settled_stop() {
 # One-time checks of a migration, run only by name (tdd proves their
 # tasks so): they read files outside TOOLS_RE or pin content the planner
 # moves, so the default run never fails on them: tidy3 v1-records refs v1-design round15.
-for g in ${*:-sprint-check open tdd outcome pr message preflight loop runner wiring agents wait docs tdd2 checks2 open2 stages wiring2 guard docs2 guard2 checks3 wiring3 round3 docs3 round4 final round7 round8 review2 review3 claude conventions prdoc makehelp claude2 moved2 claude3 refs2 gates2 claude4 scope2 gates3 v1-process v1-tools v1-gates origin2 origin3 lanes2 origin4 migration origin5 tidy4 moved3 simplify origin6 origin7 origin8 round10 round11 round12 round13 round14 round16 round17 round18 round20 round21 round22 round23 round24 round25 round26 round27 round28 round29 trim rename round1 keeppin round2 round3b round4b round5b merge-agent merge-guard merge-reads merge-docs merge-allow review-settled resume-head body-words verify-tdd verify-refusal tdd-red title-quote put-refused settled-check tdd-red-file tdd-red-path tasks-superseded map-agents verify-docs tdd-docs review-docs reviewer-agent reviewer-clean branch-subjects settled-docs settled-docs-kept settled-exact settled-runner contributor-clean allow-narrow late-review-tree review-loop-docs tdd-header review-loop-claude proposal-archived proposal-line28 settled-trusted subjects-clean no-hook settled-trust-docs config-yaml script-subjects map-no-hook settled-stop}; do
+for g in ${*:-sprint-check open tdd outcome pr message preflight loop runner wiring agents wait docs tdd2 checks2 open2 stages wiring2 guard docs2 guard2 checks3 wiring3 round3 docs3 round4 final round7 round8 review2 review3 claude conventions prdoc makehelp claude2 moved2 claude3 refs2 gates2 claude4 scope2 gates3 v1-process v1-tools v1-gates origin2 origin3 lanes2 origin4 migration origin5 tidy4 moved3 simplify origin6 origin7 origin8 round10 round11 round12 round13 round14 round16 round17 round18 round20 round21 round22 round23 round24 round25 round26 round27 round28 round29 trim rename round1 keeppin round2 round3b round4b round5b merge-agent merge-guard merge-reads merge-docs merge-allow review-settled resume-head body-words verify-tdd verify-refusal tdd-red title-quote put-refused settled-check tdd-red-file tdd-red-path tasks-superseded map-agents verify-docs tdd-docs review-docs reviewer-agent reviewer-clean branch-subjects settled-docs settled-docs-kept settled-exact settled-runner contributor-clean allow-narrow late-review-tree review-loop-docs tdd-header review-loop-claude proposal-archived proposal-line28 settled-trusted subjects-clean no-hook settled-trust-docs config-yaml script-subjects map-no-hook settled-stop settled-long}; do
   fn="group_$(printf '%s' "$g" | tr '-' '_')"
   before=$total
   if command -v "$fn" > /dev/null 2>&1; then
