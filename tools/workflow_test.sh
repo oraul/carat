@@ -445,6 +445,7 @@ async function agent(prompt, opts) {
     if (label === 'runner: stages') out = 'docs-lint gates'
     if (label === 'runner: ids') out = '1.1'
     if (label === 'runner: reviewer clean' && /^dirty/.test(scenario)) return { exit: 0, output: 'run-exit=1' }
+    if (label === 'runner: contributor clean' && scenario === 'contribdirty') return { exit: 0, output: 'run-exit=1' }
     if (label === 'runner: settled') {
       // the real command, run on a fixture tasks.md, its output cut to the
       // last 4000 characters as the runner returns it
@@ -465,7 +466,7 @@ async function agent(prompt, opts) {
     if (scenario === 'sidemerge' && label === 'runner: merges') return { exit: 0, output: 'run-exit=1' }
     if (scenario === 'mgfail' && label === 'runner: merge gates' && !mgFailed) { mgFailed = true; return { exit: 0, output: 'FAIL origin: x\nrun-exit=1' } }
     if (label === 'runner: head') { out = scenario === 'badhead' ? 'x; touch y' : (heads++).toString(16).padStart(40, 'a'); lastHead = out }
-    if (/^runner: (stages|docs-lint|gates|build|tdd|sprint-check|outcome|push|merge gates|reviewer clean)/.test(label) && !cmd.includes(`: head ${lastHead} &&`)) headless.push(label)
+    if (/^runner: (stages|docs-lint|gates|build|tdd|sprint-check|outcome|push|merge gates|reviewer clean|contributor clean)/.test(label) && !cmd.includes(`: head ${lastHead} &&`)) headless.push(label)
     if (scenario === 'latefail' && label === 'runner: docs-lint' && lateSeen) return { exit: 0, output: 'FAIL budgets\nrun-exit=1' }
     if (scenario === 'liar' && label === 'runner: docs-lint' && !fixedLiar) { fixedLiar = true; return { exit: 0, output: 'FAIL budgets\nrun-exit=1' } }
     return { exit: code, output: /run-exit=/.test(cmd) ? `${out}\nrun-exit=${code}` : out }
@@ -1161,6 +1162,19 @@ group_reviewer_clean() {
   expect "reviewer-clean: workflow.md says the script checks the worktree is clean and HEAD unmoved after each reviewer start" 0 '^ok$' has "$w" 'worktree is clean and HEAD is the head it began at'
 }
 
+group_contributor_clean() {
+  a='{"change":"c","branch":"chore/c","sprint":"docs/sprints/sprint.20261129T120000Z.md"}'
+  w="$root/docs/workflow.md"
+  expect "contributor-clean: one runner call checks the tree right before each reviewer start" 0 '"runner: head","runner: contributor clean","reviewer: review 1\.1"' flow2 happy "$a"
+  expect "contributor-clean: the call checks the worktree is clean and carries the head, so a resume runs it live" 0 'contributor clean' flow2 happy "$a"
+  expect "contributor-clean: its command text is the clean test under the head" 0 ': head a{39}[0-9a-f] && test -z \\?"\$\(git status --porcelain\)\\?"; };' flow2 happy "$a"
+  expect "contributor-clean: no check runs without the head" 0 '^0$' flow2count '"headless":\["runner: contributor clean' happy "$a"
+  expect "contributor-clean: a round with findings checks again before its next reviewer start" 0 '"contributor: findings 1\.1".*"runner: head","runner: contributor clean","reviewer: review 1\.2"' flow2 findings "$a"
+  expect "contributor-clean: a tree the contributor left dirty stops the run, blamed on the contributor" 0 '"stopped":"the contributor left the worktree dirty' flow2 contribdirty "$a"
+  expect "contributor-clean: the stop comes before the reviewer start" 0 '^0$' flow2count '"reviewer: review' contribdirty "$a"
+  expect "contributor-clean: workflow.md says the script checks the worktree is clean after each contributor start" 0 '^ok$' has "$w" 'after each contributor start and before the reviewer'
+}
+
 group_branch_subjects() {
   d="$work/bs" st="$work/bs-state"
   mkdir -p "$d/openspec/changes/archive/2026-11-29-c" "$st"
@@ -1742,7 +1756,7 @@ group_round15() {
 # One-time checks of a migration, run only by name (tdd proves their
 # tasks so): they read files outside TOOLS_RE or pin content the planner
 # moves, so the default run never fails on them: tidy3 v1-records refs v1-design round15.
-for g in ${*:-sprint-check open tdd outcome pr message preflight loop runner wiring agents wait docs tdd2 checks2 open2 stages wiring2 guard docs2 guard2 checks3 wiring3 round3 docs3 round4 final round7 round8 review2 review3 claude conventions prdoc makehelp claude2 moved2 claude3 refs2 gates2 claude4 scope2 gates3 v1-process v1-tools v1-gates origin2 origin3 lanes2 origin4 migration origin5 tidy4 moved3 simplify origin6 origin7 origin8 round10 round11 round12 round13 round14 round16 round17 round18 round20 round21 round22 round23 round24 round25 round26 round27 round28 round29 trim rename round1 keeppin round2 round3b round4b round5b merge-agent merge-guard merge-reads merge-docs merge-allow review-settled resume-head body-words verify-tdd verify-refusal tdd-red title-quote put-refused settled-check tdd-red-file tdd-red-path tasks-superseded map-agents verify-docs tdd-docs review-docs reviewer-agent reviewer-clean branch-subjects settled-docs settled-docs-kept settled-exact settled-runner}; do
+for g in ${*:-sprint-check open tdd outcome pr message preflight loop runner wiring agents wait docs tdd2 checks2 open2 stages wiring2 guard docs2 guard2 checks3 wiring3 round3 docs3 round4 final round7 round8 review2 review3 claude conventions prdoc makehelp claude2 moved2 claude3 refs2 gates2 claude4 scope2 gates3 v1-process v1-tools v1-gates origin2 origin3 lanes2 origin4 migration origin5 tidy4 moved3 simplify origin6 origin7 origin8 round10 round11 round12 round13 round14 round16 round17 round18 round20 round21 round22 round23 round24 round25 round26 round27 round28 round29 trim rename round1 keeppin round2 round3b round4b round5b merge-agent merge-guard merge-reads merge-docs merge-allow review-settled resume-head body-words verify-tdd verify-refusal tdd-red title-quote put-refused settled-check tdd-red-file tdd-red-path tasks-superseded map-agents verify-docs tdd-docs review-docs reviewer-agent reviewer-clean branch-subjects settled-docs settled-docs-kept settled-exact settled-runner contributor-clean}; do
   fn="group_$(printf '%s' "$g" | tr '-' '_')"
   before=$total
   if command -v "$fn" > /dev/null 2>&1; then
