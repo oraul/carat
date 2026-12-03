@@ -1907,7 +1907,7 @@ mkdir -p "$work/spinel_pin/docs"
 printf -- '- Open: rechecked at 2f6c2486.\n' > "$work/spinel_pin/docs/spinel-notes.md"
 expect "spinel pin: a note citing the old pin alone fails the pin-cites group" 1 '^fail: docs/spinel-notes[.]md:1 cites 2f6c2486 with no 13ec4862$' sh -c 'cd "$1" && sh "$2" pin-cites' _ "$work/spinel_pin" "$here/spinel_pin_test.sh"
 
-expect "spinel pin: a directory without the architecture fails the concurrency group" 1 '^fail: docs/architecture[.]md holds no section ## Spinel rules$' sh -c 'cd "$1" && sh "$2" concurrency' _ "$work/spinel_pin" "$here/spinel_pin_test.sh"
+expect "spinel pin: a directory without the architecture fails the concurrency group" 1 '^fail: docs/architecture[.]md holds no section ## Principles$' sh -c 'cd "$1" && sh "$2" concurrency' _ "$work/spinel_pin" "$here/spinel_pin_test.sh"
 
 expect "spinel pin: a directory without the change's tasks fails the sprint-tags group" 1 '^fail: no tasks[.]md for the change bump-spinel$' sh -c 'cd "$1" && sh "$2" sprint-tags' _ "$work/spinel_pin" "$here/spinel_pin_test.sh"
 
@@ -1923,7 +1923,7 @@ expect "architecture map: the rules group passes" 0 "^ok   architecture map: rul
 # group is refused, and a directory without the architecture fails its group.
 expect "async port: an unknown group is refused" 2 "^unknown group: nope$" sh "$here/async_port_test.sh" nope
 mkdir -p "$work/async_port"
-expect "async port: a directory without the architecture fails the architecture group" 1 '^fail: docs/architecture[.]md holds no section ## 1[.] $' sh -c 'cd "$1" && sh "$2" architecture' _ "$work/async_port" "$here/async_port_test.sh"
+expect "async port: a directory without the architecture fails the architecture group" 1 '^fail: docs/architecture[.]md holds no section ## Principles$' sh -c 'cd "$1" && sh "$2" architecture' _ "$work/async_port" "$here/async_port_test.sh"
 expect "async port: a directory without the architecture fails the architecture-kept group" 1 '^fail: docs/architecture[.]md does not keep: Where Neovim behavior is obscure' sh -c 'cd "$1" && sh "$2" architecture-kept' _ "$work/async_port" "$here/async_port_test.sh"
 expect "async port: a directory without the plugin API fails the plugin-version group" 1 '^fail: carat/plugin_api[.]rb does not say MINOR = 18$' sh -c 'cd "$1" && sh "$2" plugin-version' _ "$work/async_port" "$here/async_port_test.sh"
 expect "async port: a directory without the idle task fails the idle-wording group" 1 '^fail: the header of carat/adapters/idle_task[.]rb does not say: next pass$' sh -c 'cd "$1" && sh "$2" idle-wording' _ "$work/async_port" "$here/async_port_test.sh"

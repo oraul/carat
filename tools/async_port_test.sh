@@ -28,7 +28,7 @@ need_in() {
   for key in "$@"; do
     case $text in
       *"$key"*) ;;
-      *) echo "fail: docs/architecture.md section $heading does not say: $key"; fail=1 ;;
+      *) echo "fail: docs/architecture.md, $heading, does not say: $key"; fail=1 ;;
     esac
   done
 }
@@ -38,20 +38,35 @@ need_in() {
 # the editor thread), its first adapter a cooperative fiber runner on
 # IO.select with no fiber scheduler, a thread adapter or a Ractor adapter
 # allowed later behind the same port, and no blocking call made directly by
-# a task. Section 13 chooses them and no longer rejects async with fibers.
+# a task. Its Principles, Layers, Spinel rules, Concurrency, and Decisions
+# sections say so, the Configuration and Concurrency sections hold tagged
+# rules, the Roadmap lists the items, and no heading carries a number.
 group_architecture() {
-  need_in '## 1. ' 'async port' 'Ractor adapter'
-  need_in '### 2.1 ' 'fiber runner' 'async port'
-  need_in '## 3. ' 'async port' 'blocking call'
-  need_in '### 8.4 ' 'AsyncPort' 'FiberRunner' 'MainLoop' 'IO.select' 'Fiber.scheduler' 'always nil' 'submit' 'cancel' 'editor thread' 'blocking call' 'thread adapter' 'Ractor adapter'
-  need_in '## 13. ' 'async port' 'fiber runner' 'IO.select' 'thread adapter' 'Ractor adapter'
+  need_in '## Principles' 'async port' 'Ractor adapter' 'Ractor' 'no runtime' 'threads and queues'
+  need_in '## Layers' 'async port' 'blocking call'
+  need_in '## Spinel rules' 'fiber runner' 'async port'
+  need_in '## Concurrency' 'AsyncPort' 'FiberRunner' 'MainLoop' 'IO.select' 'Fiber.scheduler' 'always nil' 'submit' 'cancel' 'editor thread' 'blocking call' 'thread adapter' 'Ractor adapter' 'M:N' 'true parallelism' 'sleep and blocking IO' '- review: there is one editor thread'
+  need_in '## Configuration' '- lint-checked: no key binding is written in Ruby' '`config_sync`' '`PROJECT_BINDABLE`' '- review: the project file is not trusted'
+  need_in '## Decisions' 'async port' 'fiber runner' 'IO.select' 'thread adapter' 'Ractor adapter' 'Ractor' 'no runtime' 'Fiber.scheduler' 'always nil' 'M:N'
+  need_in '## Roadmap' '`project-skeleton`' '`plugin-host`' '`release-build`'
+  for name in Principles Concurrency Configuration; do
+    untagged=$(section_text "## $name" | grep -E '^- ' | grep -v -E '^- (lint-checked|review): ' | head -1)
+    if [ -n "$untagged" ]; then
+      echo "fail: docs/architecture.md, $name, has a bullet with no lint-checked or review tag"
+      fail=1
+    fi
+  done
+  if grep -q -E '^#+ [0-9]' docs/architecture.md 2> /dev/null; then
+    echo "fail: docs/architecture.md still has a numbered heading"
+    fail=1
+  fi
   if grep -q 'concurrency is threads and queues alone' docs/architecture.md 2> /dev/null; then
     echo "fail: docs/architecture.md still says carat's concurrency is threads and queues alone"
     fail=1
   fi
   row=$(grep '^| Concurrency |' docs/architecture.md 2> /dev/null)
   case $row in
-    *'async with fibers'*) echo "fail: docs/architecture.md section 13 still lists async with fibers as an alternative"; fail=1 ;;
+    *'async with fibers'*) echo "fail: docs/architecture.md, Decisions, still lists async with fibers as an alternative"; fail=1 ;;
   esac
 }
 

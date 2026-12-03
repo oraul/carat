@@ -127,19 +127,23 @@ need_in() {
   for key in "$NEW_SHORT" "$@"; do
     case $text in
       *"$key"*) ;;
-      *) echo "fail: docs/architecture.md section $heading does not say: $key"; fail=1 ;;
+      *) echo "fail: docs/architecture.md, $heading, does not say: $key"; fail=1 ;;
     esac
   done
 }
 
-# group_concurrency: the Spinel rules section of docs/architecture.md names
-# the commit the concurrency facts were checked at and records them: threads
+# group_concurrency: the Principles, Spinel rules, Concurrency, and Decisions
+# sections of docs/architecture.md name the commit the concurrency facts were
+# checked at and record them: threads
 # run in parallel on an M:N scheduler with no global lock, work stealing, and
 # preemption, and Ractor has no runtime; every rule of the section starts with
 # its tag, lint-checked or review; the text no longer says Spinel never
 # mentions Ractor.
 group_concurrency() {
+  need_in '## Principles' 'Ractor' 'no runtime' 'threads and queues'
   need_in '## Spinel rules' 'Ractor' 'no global lock' 'M:N' 'work stealing' 'preemption'
+  need_in '## Concurrency' 'M:N' 'true parallelism' 'sleep and blocking IO'
+  need_in '## Decisions' 'Ractor' 'no runtime' 'Fiber.scheduler' 'always nil' 'M:N'
   untagged=$(section_text '## Spinel rules' | grep -E '^- ' | grep -v -E '^- (lint-checked|review): ' | head -1)
   if [ -n "$untagged" ]; then
     echo "fail: docs/architecture.md, Spinel rules, has a bullet with no lint-checked or review tag"
