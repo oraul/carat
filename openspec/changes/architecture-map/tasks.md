@@ -30,7 +30,7 @@
 - [x] 3.2 Give the three classes of carat/domain/json.rb a header and make the ProcessRunner header name the reader and writer threads, the escalate thread, and the Process.detach waiters, held by the header rule on the tree [sprint 3] (test: make test-one T=test/lint_headers_tree.rb)
 - [x] 4.2 Refuse a file in two groups of the map and a file in none [sprint 4] (test: make test-one T=test/lint_groups.rb)
 - [x] 4.3 Refuse a group whose "Uses:" line names a group its files do not require, or misses one their require_relative edges reach [sprint 4] (test: make test-one T=test/lint_uses.rb)
-- [ ] 4.4 Refuse Thread.new outside carat/drivers/ and Fiber.new outside carat/drivers/fiber_runner.rb [sprint 4] (test: make test-one T=test/lint_threads.rb)
+- [x] 4.4 Refuse Thread.new outside carat/drivers/ and Fiber.new outside carat/drivers/fiber_runner.rb [sprint 4] (test: make test-one T=test/lint_threads.rb)
 
 ## Decided by the user
 
