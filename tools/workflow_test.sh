@@ -1088,7 +1088,7 @@ group_tdd_red_path() {
 
 # task_line ID: the line of task ID in the workflow-fixes tasks.md, open or archived.
 task_line() {
-  for f in "$root"/openspec/changes/workflow-fixes/tasks.md "$root"/openspec/changes/archive/*-workflow-fixes/tasks.md; do
+  for f in "$root"/openspec/changes/workflow-fixes/tasks.md "$root"/openspec/changes/archive/????-??-??-workflow-fixes/tasks.md; do
     [ -f "$f" ] && grep -E "^- \[[ x]\] $1 " "$f" && return 0
   done
   return 1
@@ -1239,7 +1239,7 @@ group_tdd_header() {
 # proposal_file: this change's proposal.md, open or archived, as task_line
 # finds tasks.md; the open path when neither exists, so a grep fails.
 proposal_file() {
-  for f in "$root"/openspec/changes/workflow-fixes/proposal.md "$root"/openspec/changes/archive/*-workflow-fixes/proposal.md; do
+  for f in "$root"/openspec/changes/workflow-fixes/proposal.md "$root"/openspec/changes/archive/????-??-??-workflow-fixes/proposal.md; do
     [ -f "$f" ] && { echo "$f"; return 0; }
   done
   echo "$root/openspec/changes/workflow-fixes/proposal.md"
@@ -1259,8 +1259,10 @@ group_proposal_archived() {
   d="$work/pa"
   mkdir -p "$d/tools" "$d/docs" "$d/openspec/changes/archive/2026-12-03-workflow-fixes"
   cp "$here/workflow_test.sh" "$d/tools/" && cp "$root/CLAUDE.md" "$d/" && cp "$root/docs/codebase-map.md" "$d/docs/"
+  mkdir -p "$d/openspec/changes/archive/2026-12-03-plan-workflow-fixes"
+  printf '# Plan\n\nnothing of the change here\n' > "$d/openspec/changes/archive/2026-12-03-plan-workflow-fixes/proposal.md"
   cp "$root/openspec/changes/workflow-fixes/proposal.md" "$d/openspec/changes/archive/2026-12-03-workflow-fixes/proposal.md" 2>/dev/null ||
-    cp "$root"/openspec/changes/archive/*-workflow-fixes/proposal.md "$d/openspec/changes/archive/2026-12-03-workflow-fixes/proposal.md"
+    cp "$root"/openspec/changes/archive/????-??-??-workflow-fixes/proposal.md "$d/openspec/changes/archive/2026-12-03-workflow-fixes/proposal.md"
   expect "proposal-archived: review-loop-claude passes with the proposal in the archive" 0 '^5/5 passed$' sh "$d/tools/workflow_test.sh" review-loop-claude
   rm -f "$d/openspec/changes/archive/2026-12-03-workflow-fixes/proposal.md"
   expect "proposal-archived: it fails only when the proposal is in neither place" 1 'FAIL review-loop-claude: the proposal no longer says' sh "$d/tools/workflow_test.sh" review-loop-claude
@@ -1305,7 +1307,7 @@ group_settled_trust_docs() {
 
 # change_file NAME: the change's NAME.md, open or archived.
 change_file() {
-  for f in "$root/openspec/changes/workflow-fixes/$1" "$root"/openspec/changes/archive/*-workflow-fixes/"$1"; do
+  for f in "$root/openspec/changes/workflow-fixes/$1" "$root"/openspec/changes/archive/????-??-??-workflow-fixes/"$1"; do
     [ -f "$f" ] && { echo "$f"; return 0; }
   done
   echo "$root/openspec/changes/workflow-fixes/$1"
