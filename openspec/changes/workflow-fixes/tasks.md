@@ -43,7 +43,7 @@
 - [x] 8.4 Refuse a red in tdd only when the missing file is one its own command names, so a red that fails to load a file the fix adds still counts [review] (test: sh tools/workflow_test.sh tdd-red-file)
 - [x] 8.5 Describe verify's one tdd call in docs/workflow.md in place of one call a task [review] (test: sh tools/workflow_test.sh verify-docs)
 - [x] 8.6 Name in docs/workflow.md and contributor.md the red that tdd refuses for a missing test file [review] (test: sh tools/workflow_test.sh tdd-docs)
-- [ ] 8.7 Describe in docs/workflow.md the review's two skills a round, the start again, and the settled findings [review] (test: sh tools/workflow_test.sh review-docs)
+- [x] 8.7 Describe in docs/workflow.md the review's two skills a round, the start again, and the settled findings [review] (test: sh tools/workflow_test.sh review-docs)
 
 ## Decided by the user
 
