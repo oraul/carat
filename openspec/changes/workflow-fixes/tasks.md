@@ -93,6 +93,8 @@
 ## 15. Review findings (the review loop, round 8)
 
 - [x] 15.1 Have the settled-check awk program of deliver.js print the position of each title it did not find (`missing 3`) in place of the title's text, so a title longer than the runner's 4000-character output cannot be cut and pass, and add a settled-runner row with a 5000-character title that matches no task and expects the stop (finding: The settled check lets a missing title through when the title is longer than the runner's 4000-character output) [review] (test: sh tools/workflow_test.sh settled-long)
+- [ ] 15.2 Name the reviewer beside the contributor and planner in the `tools/agent_guard.sh` and `tools/workflow_guard.sh` entries of docs/codebase-map.md and in the header of tools/workflow_guard.sh, and describe the merger of the `tools/workflow_guard.sh` entry as it now works: four fixed `gh api -X GET` reads, the message written to build/workflow/CHANGE/message, one `gh api -X PUT` merge call (finding: The code map and the workflow_guard.sh header still name only the contributor and planner as agent_guard.sh users) [review] (test: sh tools/workflow_test.sh map-reviewer)
+- [ ] 15.3 Add a bullet to the proposal's What Changes saying the eighth review loop added task 15.1, the settled check printing the position of each missing title so that a title longer than the runner's 4000-character output still stops the run (finding: The proposal records review loops one to seven but not the eighth loop's task 15.1) [review] (test: sh tools/workflow_test.sh proposal-round8)
 
 ## Decided by the user
 
