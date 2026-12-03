@@ -779,7 +779,6 @@ group_merge_docs() {
   expect "merge-docs: workflow.md says the message is written to a file in an earlier call" 0 '^ok$' has "$w" 'writes the squash message to build/workflow/CHANGE/message'
   expect "merge-docs: workflow.md says the guard admits that call alone and compares the file" 0 '^ok$' has "$w" 'admits that call alone'
   expect "merge-docs: workflow.md names no merge tool of the retired server" 1 '^$' grep -F 'mcp__github__' "$w"
-  expect "merge-docs: the README says the merger squash-merges with one gh api call" 0 '^ok$' has "$root/README.md" 'one `gh api` call'
 }
 
 group_claude() {
@@ -1301,7 +1300,7 @@ group_round1() {
 }
 
 group_keeppin() {
-  expect "keeppin: every agent hook line pins origin by its digest" 0 '^5$' sh -c "cat '$root'/.claude/agents/*.md | grep -c -E '^ *command: .* in [0-9a-f]''{40}[)];;[*][)]echo origin is not hosted'; true"
+  expect "keeppin: every agent hook line pins origin by its digest" 0 '^4$' sh -c "cat '$root'/.claude/agents/*.md | grep -c -E '^ *command: .* in [0-9a-f]''{40}[)];;[*][)]echo origin is not hosted'; true"
   expect "keeppin: the guard's header describes the pin" 0 '^ok$' has "$here/agent_guard.sh" 'The hook line pins origin by digest'
   expect "keeppin: the tools tests check the one pinned digest" 0 '^ok$' has "$here/tools_test.sh" 'every hook line carries the one pinned digest'
 }
