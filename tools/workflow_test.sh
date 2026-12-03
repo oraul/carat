@@ -418,6 +418,11 @@ function settledTasks(sc) {
   const t = (box, id, title) => `- [${box}] ${id} ${title} [review] (test: sh t)\n`
   if (sc === 'settledbare') return '- [ ] 1.1 something else [sprint 1]\n'
   if (sc === 'settleddecided') return `## Decided by the user\n\n- ${TITLE}\n`
+  if (sc === 'settledargs') return '- [ ] 1.1 something else [sprint 1]\n'
+  if (sc === 'settledgone') return `- [x] 8.1 ${TITLE} [review] (gone: false)\n`
+  if (sc === 'settleddupgone') return `- [x] 8.1 ${TITLE} [review] (dup-of: 8.2)\n- [x] 8.2 Another task [review] (gone: false)\n`
+  if (sc === 'settleddupopen') return `- [x] 8.1 ${TITLE} [review] (dup-of: 8.2)\n- [ ] 8.2 Another task [review] (test: sh t)\n`
+  if (sc === 'settleddupok') return `- [x] 8.1 ${TITLE} [review] (dup-of: 8.2)\n- [x] 8.2 Another task [review] (test: sh t)\n`
   if (sc === 'settledfinding') return `- [x] 8.2 Rewrite the thing (finding: ${TITLE}) [review] (test: sh t)\n`
   if (sc === 'settledopen') return t(' ', '8.1', TITLE)
   if (sc === 'settledmid') return t('x', '10.1', 'Match each [review] task title exactly')
@@ -930,11 +935,11 @@ group_settled_check() {
   a='{"change":"c","branch":"chore/c","sprint":"docs/sprints/sprint.20261129T120000Z.md"}'
   c="$root/.claude/agents/contributor.md"
   expect "settled-check: a settled finding backed by a [review] task is read from tasks.md by one runner call, then the run goes on" 0 '"reviewer: review 1.1","runner: reviewer clean","runner: settled"' flow2 settled "$a"
-  expect "settled-check: the call reads the [review] lines and the Decided by the user entries of the change and its archive" 0 'awk .*review.*Decided by the user.*openspec/changes/c/tasks\.md openspec/changes/archive/' flow2 settled "$a"
+  expect "settled-check: the call reads the [review] lines of the change and its archive" 0 'awk .*review.*openspec/changes/c/tasks\.md openspec/changes/archive/' flow2 settled "$a"
   expect "settled-check: a settled finding with a [review] task does not stop the run" 0 '^0$' flow2count '"stopped":' settled "$a"
   expect "settled-check: a settled finding with no task and no entry stops the run before the archive" 0 '"stopped":"settled finding\(s\) with no \[review\] task and no Decided by the user entry: Distinct settled finding title' flow2 settledbare "$a"
   expect "settled-check: the archive is not reached for such a finding" 0 '^0$' flow2count '"contributor: archive"' settledbare "$a"
-  expect "settled-check: a settled finding under Decided by the user does not stop the run" 0 '^0$' flow2count '"stopped":' settleddecided "$a"
+  expect "settled-check: a settled finding under Decided by the user of tasks.md alone stops the run, since the contributor writes that section" 0 '"stopped":"settled finding\(s\) with no \[review\] task and no Decided by the user entry: Distinct settled finding title' flow2 settleddecided "$a"
   expect "settled-check: a review with no settled finding makes no settled call" 0 '^0$' flow2again '"runner: settled"' happy "$a"
   expect "settled-check: the findings prompt tells the contributor to write each finding's title in its task or entry" 0 '"findings":\[".*[Ww]rite each finding.s title verbatim in the title of its task or in its entry' flow2 findings "$a"
   expect "settled-check: contributor.md tells the start to write each finding's title in its task or entry" 0 '^ok$' has "$c" "Write each finding's title verbatim in the title of its task or in its entry"
@@ -948,7 +953,7 @@ group_settled_exact() {
   expect "settled-exact: the same words in another case and spacing are equal" 0 '^0$' flow2count '"stopped":' settledcase "$a"
   expect "settled-exact: a title holding the [review] marker is read whole from the end of its line" 0 '^0$' flow2count '"stopped":' settledmid "$a"
   expect "settled-exact: a title equal to a task's (finding: ...) text does not stop the run" 0 '^0$' flow2count '"stopped":' settledfinding "$a"
-  expect "settled-exact: a title equal to a Decided by the user entry does not stop the run" 0 '^0$' flow2count '"stopped":' settleddecided "$a"
+  expect "settled-exact: a title the orchestrating session passes in args.decided does not stop the run" 0 '^0$' flow2count '"stopped":' settledargs '{"change":"c","branch":"chore/c","sprint":"docs/sprints/sprint.20261129T120000Z.md","decided":["distinct SETTLED finding title"]}'
   expect "settled-exact: a title that is only part of a task's title stops the run" 0 '"stopped":"settled finding\(s\) with no \[review\] task and no Decided by the user entry: Distinct settled finding"' flow2 settledpart "$a"
   expect "settled-exact: an unticked [review] task settles nothing" 0 '"stopped":"settled finding\(s\) with no \[review\] task' flow2 settledopen "$a"
   expect "settled-exact: the bare word review settles nothing" 0 '"stopped":"settled finding\(s\) with no \[review\] task and no Decided by the user entry: review"' flow2 settledgeneric "$a"
@@ -1266,6 +1271,24 @@ group_proposal_line28() {
   expect "proposal-line28: the proposal no longer says line 28 waits for the user" 1 '^$' grep -F "waits for the user's answer" "$p"
   expect "proposal-line28: the proposal no longer calls task 11.4 open" 1 '^$' grep -F '(11.4, open)' "$p"
   expect "proposal-line28: the proposal says line 28 now names the contributor's test-first fixes and the archive" 0 '^ok$' has "$p" "CLAUDE.md line 28 now says the contributor applies the reviewer's findings test first and archives (11.4)"
+}
+
+group_settled_trusted() {
+  a='{"change":"c","branch":"chore/c","sprint":"docs/sprints/sprint.20261129T120000Z.md"}'
+  d='{"change":"c","branch":"chore/c","sprint":"docs/sprints/sprint.20261129T120000Z.md","decided":'
+  w="$root/docs/workflow.md"
+  stopped='"stopped":"settled finding\(s\) with no \[review\] task and no Decided by the user entry: Distinct settled finding title'
+  expect "settled-trusted: a Decided entry the contributor wrote in tasks.md settles nothing" 0 "$stopped" flow2 settleddecided "$a"
+  expect "settled-trusted: a ticked task whose proof is gone settles nothing" 0 "$stopped" flow2 settledgone "$a"
+  expect "settled-trusted: a dup-of task whose target has only a gone proof settles nothing" 0 "$stopped" flow2 settleddupgone "$a"
+  expect "settled-trusted: a dup-of task whose target is not ticked settles nothing" 0 "$stopped" flow2 settleddupopen "$a"
+  expect "settled-trusted: a dup-of task whose target has a test proof settles the finding" 0 '^0$' flow2count '"stopped":' settleddupok "$a"
+  expect "settled-trusted: a title in args.decided settles the finding with no task" 0 '^0$' flow2count '"stopped":' settledargs "$d"'["Distinct settled finding title"]}'
+  expect "settled-trusted: a title not in args.decided still stops the run" 0 "$stopped" flow2 settledargs "$d"'["Another decided finding title"]}'
+  expect "settled-trusted: args.decided that is not a list is refused before any agent" 0 '"labels":\[\].*"stopped":"invalid args' flow2 happy "$d"'"x"}'
+  expect "settled-trusted: a decided title of fewer than 12 characters is refused before any agent" 0 '"labels":\[\].*"stopped":"invalid args' flow2 happy "$d"'["review"]}'
+  expect "settled-trusted: workflow.md says the user's decision is passed in args.decided" 0 '^ok$' has "$w" 'args.decided'
+  expect "settled-trusted: workflow.md says a gone proof settles nothing" 0 '^ok$' has "$w" 'a gone proof settles nothing'
 }
 
 group_branch_subjects() {
@@ -1849,7 +1872,7 @@ group_round15() {
 # One-time checks of a migration, run only by name (tdd proves their
 # tasks so): they read files outside TOOLS_RE or pin content the planner
 # moves, so the default run never fails on them: tidy3 v1-records refs v1-design round15.
-for g in ${*:-sprint-check open tdd outcome pr message preflight loop runner wiring agents wait docs tdd2 checks2 open2 stages wiring2 guard docs2 guard2 checks3 wiring3 round3 docs3 round4 final round7 round8 review2 review3 claude conventions prdoc makehelp claude2 moved2 claude3 refs2 gates2 claude4 scope2 gates3 v1-process v1-tools v1-gates origin2 origin3 lanes2 origin4 migration origin5 tidy4 moved3 simplify origin6 origin7 origin8 round10 round11 round12 round13 round14 round16 round17 round18 round20 round21 round22 round23 round24 round25 round26 round27 round28 round29 trim rename round1 keeppin round2 round3b round4b round5b merge-agent merge-guard merge-reads merge-docs merge-allow review-settled resume-head body-words verify-tdd verify-refusal tdd-red title-quote put-refused settled-check tdd-red-file tdd-red-path tasks-superseded map-agents verify-docs tdd-docs review-docs reviewer-agent reviewer-clean branch-subjects settled-docs settled-docs-kept settled-exact settled-runner contributor-clean allow-narrow late-review-tree review-loop-docs tdd-header review-loop-claude proposal-archived proposal-line28}; do
+for g in ${*:-sprint-check open tdd outcome pr message preflight loop runner wiring agents wait docs tdd2 checks2 open2 stages wiring2 guard docs2 guard2 checks3 wiring3 round3 docs3 round4 final round7 round8 review2 review3 claude conventions prdoc makehelp claude2 moved2 claude3 refs2 gates2 claude4 scope2 gates3 v1-process v1-tools v1-gates origin2 origin3 lanes2 origin4 migration origin5 tidy4 moved3 simplify origin6 origin7 origin8 round10 round11 round12 round13 round14 round16 round17 round18 round20 round21 round22 round23 round24 round25 round26 round27 round28 round29 trim rename round1 keeppin round2 round3b round4b round5b merge-agent merge-guard merge-reads merge-docs merge-allow review-settled resume-head body-words verify-tdd verify-refusal tdd-red title-quote put-refused settled-check tdd-red-file tdd-red-path tasks-superseded map-agents verify-docs tdd-docs review-docs reviewer-agent reviewer-clean branch-subjects settled-docs settled-docs-kept settled-exact settled-runner contributor-clean allow-narrow late-review-tree review-loop-docs tdd-header review-loop-claude proposal-archived proposal-line28 settled-trusted}; do
   fn="group_$(printf '%s' "$g" | tr '-' '_')"
   before=$total
   if command -v "$fn" > /dev/null 2>&1; then
