@@ -129,6 +129,8 @@ fi
 rest=$(printf '%s\n' "$cmd" | sed -E "s#git push -q -u origin HEAD:refs/heads/(feature|bugfix|hotfix|release|chore)/$NAME *(;|&&|\$)#\\2#g")
 word='(^|[^A-Za-z0-9_.-])'
 end='([^A-Za-z0-9_-]|$)'
+# the gh api merge call is the merger's alone, whatever surrounds it
+printf '%s\n' "$rest" | grep -q -E "(^|[^A-Za-z0-9_.-])gh +api .*pulls/[0-9]+/merge" && refuse "the gh api merge call is the merger's alone"
 for t in curl wget ssh scp nc gh; do
   printf '%s\n' "$rest" | grep -q -E "$word$t$end" && refuse "$t reaches the network"
 done
