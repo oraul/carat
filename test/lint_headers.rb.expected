@@ -1,0 +1,12 @@
+ok   a class under a comment passes
+ok   a class with no comment is refused
+ok   a nested class is read by its own line
+ok   a class under a module line is refused
+ok   a blank line between comment and class is refused
+ok   a class with a superclass is named without it
+ok   a several-line header passes
+ok   a signature comment counts as the line before
+ok   the singleton class is no class
+ok   a record is no class line
+ok   two classes without headers are both refused
+lint_headers: 11 passed, 0 failed
