@@ -725,6 +725,136 @@ module LintTest
     problems
   end
 
+  # The map is a table of contents: a layer heading ("## Domain"), a context
+  # group heading under it ("### Edit path"), and in the group its Belongs:,
+  # Stays out:, and Uses: lines, then one entry per line. An entry lists
+  # code spans only, the files first and, after a colon, the class names;
+  # prose after a name is a class description, which the map does not hold.
+  # What follows the "## Delivered changes" heading is no layer.
+  MAP_DELIVERED = "## Delivered changes"
+
+  # Where a group row of map_groups starts its entries: the layer, the group,
+  # its Belongs: text, its Stays out: text, its Uses: text, then the entries.
+  MAP_ENTRY_FROM = 5
+
+  # The groups of a map text, in order, each a row of strings: the layer, the
+  # group, the Belongs: text, the Stays out: text, the Uses: text, and the
+  # entry lines. A group heading before any layer has the layer "", and the
+  # entries of a layer outside a group are a row with the group "".
+  def self.map_groups(text)
+    rows = []
+    layer = ""
+    at = -1
+    reading = true
+    text.each_line do |raw|
+      line = raw.rstrip
+      if line.start_with?("## ")
+        reading = line != MAP_DELIVERED
+        layer = line[3, line.length].to_s.strip
+        at = -1
+        next
+      end
+      next unless reading
+      if line.start_with?("### ")
+        rows << [layer, line[4, line.length].to_s.strip, "", "", ""]
+        at = rows.length - 1
+      elsif at >= 0 && line.start_with?("Belongs: ")
+        rows[at][2] = line[9, line.length].to_s.strip
+      elsif at >= 0 && line.start_with?("Stays out: ")
+        rows[at][3] = line[11, line.length].to_s.strip
+      elsif at >= 0 && line.start_with?("Uses: ")
+        rows[at][4] = line[6, line.length].to_s.strip
+      elsif line.start_with?("- ")
+        if at < 0
+          rows << [layer, "", "", "", ""]
+          at = rows.length - 1
+        end
+        rows[at] << line
+      end
+    end
+    rows
+  end
+
+  # The problem of one entry line of a group, "" when it lists code spans
+  # only: a span, then more spans after ", ", the names after one ": ". A
+  # class name no other file shares is bare; one in colliding is qualified.
+  def self.map_entry_problem(line, colliding)
+    body = line[2, line.length].to_s
+    described = "`#{line}` describes a class, an entry lists code spans only"
+    named = false
+    first = true
+    until body.empty?
+      unless first
+        if body.start_with?(", ")
+          body = body[2, body.length].to_s
+        elsif !named && body.start_with?(": ")
+          named = true
+          body = body[2, body.length].to_s
+        else
+          return described
+        end
+      end
+      first = false
+      return described unless body.start_with?("`")
+      close = body.index("`", 1)
+      return described if close.nil?
+      span = body[1, close - 1].to_s
+      body = body[close + 1, body.length].to_s
+      next unless span.match?(/\A[A-Z][A-Za-z0-9]*(::[A-Z][A-Za-z0-9]*)*\z/)
+      return "`#{span}` is declared in more than one file, so qualify it, as Owner::#{span}" if colliding.include?(span)
+    end
+    ""
+  end
+
+  # One line per fault of the map's layers and groups: a group under no
+  # layer, entries outside a group, a group named twice, a group with no
+  # boundary description or no Uses: line, and an entry that describes a
+  # class or names a colliding class bare.
+  def self.map_layout_problems(text, colliding)
+    problems = []
+    homes = {}
+    map_groups(text).each do |row|
+      layer = row[0].to_s
+      name = row[1].to_s
+      if name.empty?
+        problems << "the entries under #{layer} are in no group"
+        next
+      end
+      problems << "#{name} is under no layer" if layer.empty?
+      problems << "#{name} is a group of #{homes[name]} and of #{layer}" if homes.key?(name)
+      homes[name] = layer
+      problems << "#{name} has no boundary description, Belongs: and Stays out:" if row[2].to_s.empty? || row[3].to_s.empty?
+      problems << "#{name} has no Uses: line" if row[4].to_s.empty?
+      i = MAP_ENTRY_FROM
+      while i < row.length
+        problem = map_entry_problem(row[i].to_s, colliding)
+        problems << "#{name}: #{problem}" unless problem.empty?
+        i += 1
+      end
+    end
+    problems
+  end
+
+  # The class names that more than one file of the given sources declares,
+  # sorted: a bare name is no longer a single class, so the map qualifies it.
+  def self.colliding_class_names(sources)
+    counts = {}
+    sources.each do |source|
+      seen = []
+      source.each_line do |line|
+        stripped = line.strip
+        next unless stripped.start_with?("class ")
+        name = stripped[6, stripped.length].to_s.split(/[ <(]/)[0].to_s
+        next if name.empty? || seen.include?(name)
+        seen << name
+        counts[name] = counts.key?(name) ? counts[name] + 1 : 1
+      end
+    end
+    names = []
+    counts.each { |name, count| names << name if count > 1 }
+    names.sort
+  end
+
   # The Ruby file a line of the map is about: its first code span when the
   # line is a bullet starting with one, "" otherwise.
   def self.map_entry_path(line)
