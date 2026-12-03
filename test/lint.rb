@@ -725,6 +725,45 @@ module LintTest
     problems
   end
 
+  # The groups of a map text that name each file path, in order, per file:
+  # the group of a path is where an entry line names it, so a path in prose,
+  # under the delivered changes, or in a layer's entries outside a group has
+  # none. A path an entry names twice in one group is in that group once.
+  # (map_groups, below, reads the groups.)
+  def self.map_group_homes(text)
+    homes = {}
+    map_groups(text).each do |row|
+      name = row[1].to_s
+      next if name.empty?
+      i = MAP_ENTRY_FROM
+      while i < row.length
+        map_spans(row[i].to_s).each do |span|
+          next unless map_file?(span)
+          homes[span] = [] unless homes.key?(span)
+          homes[span] << name unless homes[span].include?(name)
+        end
+        i += 1
+      end
+    end
+    homes
+  end
+
+  # One line per file in no group, in more than one group, and per path a
+  # group names that does not exist: every file sits in exactly one group of
+  # the map text.
+  def self.map_group_problems(files, text)
+    homes = map_group_homes(text)
+    spans = homes.keys
+    problems = map_problems(files, spans)
+    files.each do |path|
+      owner = path.end_with?(".rb.expected") ? path[0, path.length - ".expected".length].to_s : path
+      next unless homes.key?(owner)
+      groups = homes[owner]
+      problems << "#{owner} is in more than one group of #{MAP}: #{groups.join(", ")}" if groups.length > 1 && owner == path
+    end
+    problems
+  end
+
   # The map is a table of contents: a layer heading ("## Domain"), a context
   # group heading under it ("### Edit path"), and in the group its Belongs:,
   # Stays out:, and Uses: lines, then one entry per line. An entry lists
@@ -1608,7 +1647,7 @@ module LintTest
     end
 
     # The code map covers every file of the five roots and names no missing one.
-    map_problems(map_files, map_spans(File.read(MAP).to_s)).each { |problem| violations << problem }
+    map_group_problems(map_files, File.read(MAP).to_s).each { |problem| violations << problem }
     # The map reads as layers, context groups with a boundary and a Uses:
     # line, and entries of names only; a class name that several files
     # declare is qualified.

@@ -40,9 +40,9 @@ module LintMapTreeTest
     layout.each { |problem| STDOUT.puts problem }
     t.assert_equal(0, layout.length, "the map reads as layers and groups, each with a boundary, a Uses: line, and names only")
 
-    coverage = LintTest.map_problems(LintTest.map_files, LintTest.map_spans(text))
+    coverage = LintTest.map_group_problems(LintTest.map_files, text)
     coverage.each { |problem| STDOUT.puts problem }
-    t.assert_equal(0, coverage.length, "every file of the five roots is in the map and every path it names exists")
+    t.assert_equal(0, coverage.length, "every file of the five roots is in one group of the map and every path a group names exists")
 
     t.assert_equal("", empty_groups(text), "every group lists at least one entry")
     t.assert_equal(true, group_count(text) >= 20, "the map has at least twenty context groups")
