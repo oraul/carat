@@ -2028,10 +2028,35 @@ group_map_reviewer() {
   expect "map-reviewer: the workflow_guard.sh header no longer names the contributor and planner alone" 1 '^$' grep -F 'the contributor and planner run the contributor' "$g"
 }
 
+# cguard TOOL INPUT: tools/agent_guard.sh contributor on a tool call whose
+# input is the JSON object INPUT, the project /w.
+cguard() {
+  printf '{"tool_name":"%s","tool_input":%s}' "$1" "$2" | CLAUDE_PROJECT_DIR=/w sh "$here/agent_guard.sh" contributor
+}
+
+group_message_write() {
+  m=tmp/.deliver-c/build/workflow/c/message
+  expect "message-write: the contributor cannot redirect into the merger's message file" 2 "the merger's message file" cguard Bash "{\"command\":\"echo x > $m\"}"
+  expect "message-write: it cannot write it with the Write tool" 2 "the merger's message file" cguard Write "{\"file_path\":\"/w/$m\",\"content\":\"x\"}"
+  expect "message-write: it cannot edit it with the Edit tool" 2 "the merger's message file" cguard Edit "{\"file_path\":\"/w/$m\",\"old_string\":\"a\",\"new_string\":\"b\"}"
+  expect "message-write: it cannot copy a file onto it" 2 "the merger's message file" cguard Bash "{\"command\":\"cp README $m\"}"
+  expect "message-write: it cannot move a file onto it" 2 "the merger's message file" cguard Bash "{\"command\":\"mv README $m\"}"
+  expect "message-write: it cannot touch it" 2 "the merger's message file" cguard Bash "{\"command\":\"touch $m\"}"
+  expect "message-write: it cannot remove it" 2 "the merger's message file" cguard Bash "{\"command\":\"rm $m\"}"
+  expect "message-write: it cannot reach it by a path with a step into its own directory" 2 "the merger's message file" cguard Bash "{\"command\":\"echo x > tmp/.deliver-c/build/workflow/c/./message\"}"
+  expect "message-write: it cannot write the file of another delivery either" 2 "the merger's message file" cguard Bash "{\"command\":\"echo x > tmp/.deliver-d/build/workflow/d/message\"}"
+  expect "message-write: it still writes the body of the pull request next to it" 0 '^$' cguard Bash '{"command":"echo x > tmp/.deliver-c/build/workflow/c/body.md"}'
+  expect "message-write: it still writes the title file next to it" 0 '^$' cguard Write '{"file_path":"/w/tmp/.deliver-c/build/workflow/c/title","content":"x"}'
+  expect "message-write: it still writes a file named message elsewhere" 0 '^$' cguard Bash '{"command":"echo x > docs/message"}'
+  expect "message-write: the guard header names the message file" 0 '^ok$' has "$here/agent_guard.sh" "the merger's message file"
+  expect "message-write: the code map names it in the agent_guard.sh entry" 0 '^ok$' has "$root/docs/codebase-map.md" "or of the merger's message file"
+  expect "message-write: workflow.md says the contributor profile refuses every write of the message file" 0 '^ok$' has "$root/docs/workflow.md" 'refuses every write of that message file'
+}
+
 # One-time checks of a migration, run only by name (tdd proves their
 # tasks so): they read files outside TOOLS_RE or pin content the planner
 # moves, so the default run never fails on them: tidy3 v1-records refs v1-design round15.
-for g in ${*:-sprint-check open tdd outcome pr message preflight loop runner wiring agents wait docs tdd2 checks2 open2 stages wiring2 guard docs2 guard2 checks3 wiring3 round3 docs3 round4 final round7 round8 review2 review3 claude conventions prdoc makehelp claude2 moved2 claude3 refs2 gates2 claude4 scope2 gates3 v1-process v1-tools v1-gates origin2 origin3 lanes2 origin4 migration origin5 tidy4 moved3 simplify origin6 origin7 origin8 round10 round11 round12 round13 round14 round16 round17 round18 round20 round21 round22 round23 round24 round25 round26 round27 round28 round29 trim rename round1 keeppin round2 round3b round4b round5b merge-agent merge-guard merge-reads merge-docs merge-allow review-settled resume-head body-words verify-tdd verify-refusal tdd-red title-quote put-refused settled-check tdd-red-file tdd-red-path tasks-superseded map-agents verify-docs tdd-docs review-docs reviewer-agent reviewer-clean branch-subjects settled-docs settled-docs-kept settled-exact settled-runner contributor-clean allow-narrow late-review-tree review-loop-docs tdd-header review-loop-claude proposal-archived proposal-line28 settled-trusted subjects-clean no-hook settled-trust-docs config-yaml script-subjects map-no-hook settled-stop settled-long proposal-round8 map-reviewer}; do
+for g in ${*:-sprint-check open tdd outcome pr message preflight loop runner wiring agents wait docs tdd2 checks2 open2 stages wiring2 guard docs2 guard2 checks3 wiring3 round3 docs3 round4 final round7 round8 review2 review3 claude conventions prdoc makehelp claude2 moved2 claude3 refs2 gates2 claude4 scope2 gates3 v1-process v1-tools v1-gates origin2 origin3 lanes2 origin4 migration origin5 tidy4 moved3 simplify origin6 origin7 origin8 round10 round11 round12 round13 round14 round16 round17 round18 round20 round21 round22 round23 round24 round25 round26 round27 round28 round29 trim rename round1 keeppin round2 round3b round4b round5b merge-agent merge-guard merge-reads merge-docs merge-allow review-settled resume-head body-words verify-tdd verify-refusal tdd-red title-quote put-refused settled-check tdd-red-file tdd-red-path tasks-superseded map-agents verify-docs tdd-docs review-docs reviewer-agent reviewer-clean branch-subjects settled-docs settled-docs-kept settled-exact settled-runner contributor-clean allow-narrow late-review-tree review-loop-docs tdd-header review-loop-claude proposal-archived proposal-line28 settled-trusted subjects-clean no-hook settled-trust-docs config-yaml script-subjects map-no-hook settled-stop settled-long proposal-round8 map-reviewer message-write}; do
   fn="group_$(printf '%s' "$g" | tr '-' '_')"
   before=$total
   if command -v "$fn" > /dev/null 2>&1; then
