@@ -51,7 +51,7 @@ module Carat
         COUNTS = ["git", "-c", "protocol.ext.allow=never", "-c", "core.fsmonitor=false", "rev-list", "--left-right", "--count", "HEAD...@{upstream}"]
         TEXT = ["git", "-c", "protocol.ext.allow=never", "-c", "core.fsmonitor=false", "cat-file", "blob"]
         SIGNS = ["", "git_added", "git_changed", "git_deleted"]
-        FULL = "Too many tasks"
+        FULL = Carat::PluginApi::TASKS_FULL
 
         # @rbs @host: Carat::PluginApi::Host?
         # @rbs @shown: String

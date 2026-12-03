@@ -54,7 +54,7 @@ module Carat
         return submit_program(name, args, shown) if kind == "program"
         return PluginApi::Response.failure("No task kind #{kind}") unless kind == "sleep"
         return PluginApi::Response.failure(NO_SLEEP) unless args.length == 1 && milliseconds?(args[0])
-        return PluginApi::Response.failure("Too many tasks") unless @running.room?(name)
+        return PluginApi::Response.failure(PluginApi::TASKS_FULL) unless @running.room?(name)
         none = [""]
         none.clear
         PluginApi::Response.success("", @running.hold(job_for(name, shown, kind, args[0].to_i, none)))
@@ -83,7 +83,7 @@ module Carat
       def submit_program(name, args, shown)
         why = @programs.program_refusal_for(args)
         return PluginApi::Response.failure(why) unless why.empty?
-        return PluginApi::Response.failure("Too many tasks") unless @running.room?(name)
+        return PluginApi::Response.failure(PluginApi::TASKS_FULL) unless @running.room?(name)
         words = args.map { |word| word.dup }
         PluginApi::Response.success("", @running.hold(job_for(name, shown, "program", 0, words)))
       end

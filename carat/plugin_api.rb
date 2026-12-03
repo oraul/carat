@@ -18,6 +18,10 @@ module Carat
     STATUS_PRIORITY = 10
     PRIORITY_MAX = 99
 
+    # The reason submit_task fails with while the plugin holds 16 tasks; a
+    # plugin that waits for room compares a refusal to it.
+    TASKS_FULL = "Too many tasks"
+
     # The events a plugin may subscribe to, by name. idle arrives with the
     # language services change, which gives the main loop an idle tick.
     EVENTS = ["buffer_open", "buffer_change", "buffer_save", "buffer_close", "buffer_rename", "cursor_move", "mode_change", "window_focus", "resize", "quit"]
