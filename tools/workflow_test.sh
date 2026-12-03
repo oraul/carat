@@ -426,6 +426,7 @@ async function agent(prompt, opts) {
     if (label === 'runner: open') out = opens.length > 1 ? opens.shift() : opens[0]
     if (label === 'runner: stages') out = 'docs-lint gates'
     if (label === 'runner: ids') out = '1.1'
+    if (label === 'runner: settled') out = scenario === 'settledbare' ? '- [ ] 1.1 something else [sprint 1]' : scenario === 'settleddecided' ? '## Decided by the user\n- x: the user decided it' : '- [x] 8.1 x [review] (test: sh t)'
     if (scenario === 'tddrefuse' && /^runner: tdd/.test(label)) return { exit: 0, output: 'confirmed 1.1\nrefused 1.2: its test passes at its red commit abc123def456\nconfirmed 1.3\nrun-exit=1' }
     if (scenario === 'tddnoline' && /^runner: tdd/.test(label)) return { exit: 0, output: 'boom\nrun-exit=1' }
     if (/^runner: tdd/.test(label)) out = scenario === 'tddnone' ? 'nothing to prove' : 'confirmed 1.1'
@@ -442,7 +443,7 @@ async function agent(prompt, opts) {
     const f = [{ severity: 'low', file: 'a.sh', title: 'x', detail: 'y' }]
     if (/^onesec/.test(scenario) && (scenario === 'onesecalways' || !oneSeen)) { oneSeen = true; return { status: 'stopped', rounds: 0, security: [], code: [], question: 'ran only the security-review skill' } }
     if (scenario === 'othersecstop') return { status: 'stopped', rounds: 0, security: [], code: [], question: 'which of the two?' }
-    if (scenario === 'settled') return { status: 'done', rounds: 1, security: [], code: [], settled: [{ ...f[0], reason: 'closed as task 1.9' }] }
+    if (/^settled/.test(scenario) && scenario !== 'settledopen') return { status: 'done', rounds: 1, security: [], code: [], settled: [{ ...f[0], reason: 'closed as task 1.9' }] }
     if (scenario === 'settledopen') return { status: 'done', rounds: 1, security: [], code: f, settled: [{ ...f[0], reason: 'closed as task 1.9' }] }
     if (scenario === 'stuckreview') return { status: 'done', rounds: 5, security: [], code: f }
     if ((scenario === 'findings' && label === 'contributor: review 1') || ((scenario === 'late' || scenario === 'latefail') && label === 'contributor: review 2')) return { status: 'done', rounds: 2, security: [], code: [] }
@@ -926,6 +927,20 @@ group_put_refused() {
   expect "put-refused: the runner refuses the merge call chained after another command" 2 "the merger's alone" guard runner "true && $call"
   expect "put-refused: the contributor and planner profile refuses the merge call" 2 'gh is not a command' contributor_call "$call"
   expect "put-refused: the contributor and planner profile refuses a merge by another method flag" 2 'gh is not a command' contributor_call "$other"
+}
+
+group_settled_check() {
+  a='{"change":"c","branch":"chore/c","sprint":"docs/sprints/sprint.20261129T120000Z.md"}'
+  c="$root/.claude/agents/contributor.md"
+  expect "settled-check: a settled finding backed by a [review] task is read from tasks.md by one runner call, then the run goes on" 0 '"contributor: review 1","runner: settled","runner: open"' flow2 settled "$a"
+  expect "settled-check: the call reads the [review] lines and the Decided by the user entries of the change and its archive" 0 'awk .*review.*Decided by the user.*openspec/changes/c/tasks\.md openspec/changes/archive/' flow2 settled "$a"
+  expect "settled-check: a settled finding with a [review] task does not stop the run" 0 '^0$' flow2count '"stopped":' settled "$a"
+  expect "settled-check: a settled finding with no task and no entry stops the run before the archive" 0 '"stopped":"settled finding\(s\) with no \[review\] task and no Decided by the user entry: x' flow2 settledbare "$a"
+  expect "settled-check: the archive is not reached for such a finding" 0 '^0$' flow2count '"contributor: archive"' settledbare "$a"
+  expect "settled-check: a settled finding under Decided by the user does not stop the run" 0 '^0$' flow2count '"stopped":' settleddecided "$a"
+  expect "settled-check: a review with no settled finding makes no settled call" 0 '^0$' flow2again '"runner: settled"' happy "$a"
+  expect "settled-check: the review prompt tells the start to write each finding's title in its task or entry" 0 '"reviewers":\[.*[Ww]rite each finding.s title verbatim in the title of its task or in its entry' flow2 happy "$a"
+  expect "settled-check: contributor.md tells the start to write each finding's title in its task or entry" 0 '^ok$' has "$c" "Write each finding's title verbatim in the title of its task or in its entry"
 }
 
 group_claude() {
@@ -1491,7 +1506,7 @@ group_round15() {
 # One-time checks of a migration, run only by name (tdd proves their
 # tasks so): they read files outside TOOLS_RE or pin content the planner
 # moves, so the default run never fails on them: tidy3 v1-records refs v1-design round15.
-for g in ${*:-sprint-check open tdd outcome pr message preflight loop runner wiring agents wait docs tdd2 checks2 open2 stages wiring2 guard docs2 guard2 checks3 wiring3 round3 docs3 round4 final round7 round8 review2 review3 claude conventions prdoc makehelp claude2 moved2 claude3 refs2 gates2 claude4 scope2 gates3 v1-process v1-tools v1-gates origin2 origin3 lanes2 origin4 migration origin5 tidy4 moved3 simplify origin6 origin7 origin8 round10 round11 round12 round13 round14 round16 round17 round18 round20 round21 round22 round23 round24 round25 round26 round27 round28 round29 trim rename round1 keeppin round2 round3b round4b round5b merge-agent merge-guard merge-reads merge-docs merge-allow review-settled settled-docs review-both review-again resume-head body-words verify-tdd verify-refusal tdd-red title-quote put-refused}; do
+for g in ${*:-sprint-check open tdd outcome pr message preflight loop runner wiring agents wait docs tdd2 checks2 open2 stages wiring2 guard docs2 guard2 checks3 wiring3 round3 docs3 round4 final round7 round8 review2 review3 claude conventions prdoc makehelp claude2 moved2 claude3 refs2 gates2 claude4 scope2 gates3 v1-process v1-tools v1-gates origin2 origin3 lanes2 origin4 migration origin5 tidy4 moved3 simplify origin6 origin7 origin8 round10 round11 round12 round13 round14 round16 round17 round18 round20 round21 round22 round23 round24 round25 round26 round27 round28 round29 trim rename round1 keeppin round2 round3b round4b round5b merge-agent merge-guard merge-reads merge-docs merge-allow review-settled settled-docs review-both review-again resume-head body-words verify-tdd verify-refusal tdd-red title-quote put-refused settled-check}; do
   fn="group_$(printf '%s' "$g" | tr '-' '_')"
   before=$total
   if command -v "$fn" > /dev/null 2>&1; then
