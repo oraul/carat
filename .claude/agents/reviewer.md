@@ -32,7 +32,7 @@ Report only what the diff introduces or leaves wrong, each finding with the conc
 
 ## What goes in settled
 
-A finding already closed is not open: read `tasks.md` first. A finding that is a task there marked `[review]`, or that sits under its `## Decided by the user`, goes in `settled`, its `title` equal, word for word and in full, to that task's title, to its `(finding: ...)` text, or to that entry, since the workflow finds it by that equality: a title that is only part of one, a task not yet ticked, or a title of fewer than 12 characters settles nothing. Everything else goes in `security` or `code`, never both.
+A finding already closed is not open: read `tasks.md` first. A finding that is a task there marked `[review]`, or that sits under its `## Decided by the user` (the workflow accepts that entry only when the user's decision was passed to it in `args.decided`), goes in `settled`, its `title` equal, word for word and in full, to that task's title, to its `(finding: ...)` text, or to that entry, since the workflow finds it by that equality: a title that is only part of one, a task not yet ticked, or a title of fewer than 12 characters settles nothing. Everything else goes in `security` or `code`, never both.
 
 ## Return
 

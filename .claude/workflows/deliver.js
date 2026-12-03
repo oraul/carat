@@ -20,6 +20,9 @@ export const meta = {
 const MAX_STARTS = 10
 const MAX_REVIEWS = 5
 const MAX_SHIPS = 3
+// norm: a title as lowercase words, every run of other characters one space.
+const norm = (x) => String(x).toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim()
+const MIN_TITLE = 12
 const TRAILER = 'Co-Authored-By: Claude <noreply@anthropic.com>'
 
 // nextLoop: after a contributor start, whether the OpenSpec loop goes on.
@@ -108,6 +111,10 @@ const change = String((args && args.change) || '')
 const branch = String((args && args.branch) || '')
 const sprint = String((args && args.sprint) || '')
 const plan = String((args && args.plan) || '')
+// decided: finding titles the user decided, given by the orchestrating
+// session in args, which the contributor cannot write; the Decided by the
+// user section of tasks.md is the contributor's, so it settles nothing
+const decided = (args && args.decided !== undefined) ? args.decided : []
 const ceiling = (args && args.ceiling !== undefined) ? args.ceiling : MAX_STARTS
 const tree = `tmp/.deliver-${change}`
 const state = `build/workflow/${change}`
@@ -125,8 +132,9 @@ function stop(why) {
 }
 
 if (!CHANGE_RE.test(change) || !BRANCH_RE.test(branch) || (sprint && !SPRINT_RE.test(sprint)) || (!sprint && !plan) || (sprint && plan)
-  || !Number.isInteger(ceiling) || ceiling < 1 || ceiling > MAX_STARTS) {
-  return stop('invalid args: change is kebab-case, branch type/kebab-case, sprint docs/sprints/sprint.YYYYMMDDTHHMMSSZ.md or plan given, ceiling 1 to 10')
+  || !Number.isInteger(ceiling) || ceiling < 1 || ceiling > MAX_STARTS
+  || !Array.isArray(decided) || !decided.every((x) => typeof x === 'string' && norm(x).length >= MIN_TITLE)) {
+  return stop('invalid args: change is kebab-case, branch type/kebab-case, sprint docs/sprints/sprint.YYYYMMDDTHHMMSSZ.md or plan given, ceiling 1 to 10, decided a list of finding titles of 12 characters or more')
 }
 
 // shell: one command through the runner, from the main checkout; the
@@ -195,19 +203,18 @@ async function head() {
 // a round has no finding, at most MAX_REVIEWS rounds. Returns the reviewed
 // head and whether a round's fixes were applied, or a stop reason when
 // findings are left or a start stops.
-// norm: a title as lowercase words, every run of other characters one space.
 // SETTLED_AWK is one line, since the runner guard refuses a command of
 // several lines. It decodes the titles given as hexadecimal digits in t (a
 // title worded like a network tool would be refused by that guard if written
-// in the command), collects the same form of each ticked [review] task's
-// title, its (finding: ...) text, and each Decided by the user entry, and
-// prints the titles it did not find, so the runner's 4000-character output
-// cap holds a short verdict, then a last line proving the program ran to its
-// end, since a crash that printed nothing must not read as every title found.
-const norm = (x) => String(x).toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim()
-const MIN_TITLE = 12
+// in the command), reads each ticked task's proof from the end of its line,
+// collects the title and the (finding: ...) text of each ticked [review] task
+// whose proof is a test, or a dup-of whose target is a ticked task with a
+// test proof (a gone proof settles nothing), and prints the titles it did not
+// find, so the runner's 4000-character output cap holds a short verdict, then
+// a last line proving the program ran to its end, since a crash that printed
+// nothing must not read as every title found.
 const hex = (x) => [...x].map((c) => c.charCodeAt(0).toString(16).padStart(2, '0')).join('')
-const SETTLED_AWK = String.raw`function norm(s) { s = tolower(s); gsub(/[^a-z0-9]+/, " ", s); sub(/^ /, "", s); sub(/ $/, "", s); return s } function dec(h, s, i, x) { s = ""; x = "0123456789abcdef"; for (i = 1; i < length(h); i += 2) s = s sprintf("%c", (index(x, substr(h, i, 1)) - 1) * 16 + index(x, substr(h, i + 1, 1)) - 1); return s } BEGIN { n = split(t, w, " ") } FNR == 1 { d = 0 } /^## / { d = ($0 == "## Decided by the user"); next } d && /^- / { f[norm(substr($0, 3))] = 1 } /^- \[x\] [0-9]+\.[0-9]+ / { l = $0; sub(/^- \[x\] [0-9]+\.[0-9]+ /, "", l); sub(/ \((test|gone|dup-of): .*\)$/, "", l); if (!sub(/ \[review\]$/, "", l)) next; k = index(l, " (finding: "); if (k) { x = substr(l, k + 11); sub(/\)$/, "", x); f[norm(x)] = 1; l = substr(l, 1, k - 1) } f[norm(l)] = 1 } END { for (i = 1; i <= n; i++) { s = dec(w[i]); if (!(s in f)) print s } print "settled check end" }`
+const SETTLED_AWK = String.raw`function norm(s) { s = tolower(s); gsub(/[^a-z0-9]+/, " ", s); sub(/^ /, "", s); sub(/ $/, "", s); return s } function dec(h, s, i, x) { s = ""; x = "0123456789abcdef"; for (i = 1; i < length(h); i += 2) s = s sprintf("%c", (index(x, substr(h, i, 1)) - 1) * 16 + index(x, substr(h, i + 1, 1)) - 1); return s } function last(s, u, r, o, p) { r = 0; o = 0; while ((p = index(substr(s, o + 1), u)) > 0) { r = o + p; o = r } return r } BEGIN { n = split(t, w, " ") } /^- \[x\] [0-9]+\.[0-9]+ / { l = $0; sub(/^- \[x\] /, "", l); id = l; sub(/ .*/, "", id); sub(/^[0-9]+\.[0-9]+ /, "", l); p = 0; kind = ""; a = last(l, " (test: "); if (a > p) { p = a; kind = "test" } a = last(l, " (gone: "); if (a > p) { p = a; kind = "gone" } a = last(l, " (dup-of: "); if (a > p) { p = a; kind = "dup" } if (p == 0 || l !~ /\)$/) next; x = substr(l, p); l = substr(l, 1, p - 1); if (kind == "test") ok[id] = 1; if (kind == "dup") { sub(/^ \(dup-of: /, "", x); sub(/\)$/, "", x); dup[id] = x } if (!sub(/ \[review\]$/, "", l)) next; k = index(l, " (finding: "); y = ""; if (k) { y = substr(l, k + 11); sub(/\)$/, "", y); l = substr(l, 1, k - 1) } c++; tid[c] = id; t1[c] = norm(l); t2[c] = norm(y) } END { for (i = 1; i <= c; i++) { g = tid[i]; if (ok[g] || (g in dup && ok[dup[g]])) { f[t1[i]] = 1; if (t2[i] != "") f[t2[i]] = 1 } } for (i = 1; i <= n; i++) { s = dec(w[i]); if (!(s in f)) print s } print "settled check end" }`
 
 let round = 0
 async function reviews(knownHead) {
@@ -239,19 +246,23 @@ async function reviews(knownHead) {
     const left = r.security.concat(r.code)
     const closed = Array.isArray(r.settled) ? r.settled : []
     say(`review ${round}.${n}: ${left.length} finding(s) left${closed.length > 0 ? `, ${closed.length} finding(s) settled` : ''}`)
-    // a settled finding must stand on a ticked [review] task or a Decided by
-    // the user entry of the change's tasks.md: its title, as lowercase words,
-    // equal to the task's title, its (finding: ...) text, or the entry
+    // a settled finding must stand on a ticked [review] task of the change's
+    // tasks.md with a test proof, or a title the user decided that the
+    // orchestrating session passed in args.decided: its title, as lowercase
+    // words, equal to the task's title or its (finding: ...) text, or to the
+    // decided title; the Decided by the user entries of tasks.md, which the
+    // contributor writes, settle nothing
     if (closed.length > 0) {
       const titles = closed.map((f) => norm(f.title || ''))
-      const long = titles.filter((x) => x.length >= MIN_TITLE)
+      const trusted = new Set(decided.map(norm))
+      const long = titles.filter((x) => x.length >= MIN_TITLE && !trusted.has(x))
       let missing = new Set()
       if (long.length > 0) {
         const t = await run(`awk -v t='${long.map(hex).join(' ')}' '${SETTLED_AWK}' $(ls openspec/changes/${change}/tasks.md openspec/changes/archive/????-??-??-${change}/tasks.md 2>/dev/null) < /dev/null; true`, 'runner: settled')
         const lines = t.output.split('\n').map((l) => l.trim()).filter(Boolean)
         missing = t.ok && lines.includes('settled check end') ? new Set(lines) : new Set(long)
       }
-      const bare = closed.filter((f, i) => titles[i].length < MIN_TITLE || missing.has(titles[i]))
+      const bare = closed.filter((f, i) => titles[i].length < MIN_TITLE || (!trusted.has(titles[i]) && missing.has(titles[i])))
       if (bare.length > 0) return { why: `settled finding(s) with no [review] task and no Decided by the user entry: ${bare.map((f) => f.title).join('; ').slice(0, 1000)}` }
     }
     if (left.length === 0) return { head: at, fixed: n > 1 }
