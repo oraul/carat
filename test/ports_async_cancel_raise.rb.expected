@@ -1,0 +1,3 @@
+ok   a cancel whose task's abandon raises does not raise
+ok   the other task is still cancelled and abandoned
+ports_async_cancel_raise: 2 passed, 0 failed
