@@ -328,14 +328,6 @@ none
 - Category: editor
 - Added: 2026-11-24
 
-### The current row's label is not bold
-- Location: `carat/adapters/frame_presenter.rb` (`paint_marked_row`)
-- Why: `docs/design.md` section 5 gives a selected row a bold label; only the fill and the bar are drawn.
-- Fix: also fill the cells after the icon with `PmenuLabelSel`, or fold it into the `one-accent` change that unifies the four selection marks.
-- Also: docs/design.md
-- Category: editor
-- Added: 2026-11-24
-
 ### public display_col and display_width wrap Domain::DisplayWidth, used only at line at carat/adapters/frame_presenter.rb:334 (sprint-32 sweep quality, note 41)
 - Location: carat/adapters/frame_presenter.rb:334
 - Why: public display_col and display_width wrap Domain::DisplayWidth, used only at line 517 and by test/adapters_frame_presenter.rb:599

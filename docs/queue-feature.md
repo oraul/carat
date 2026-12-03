@@ -22,12 +22,13 @@ Folded findings are in `docs/backlog/`. Every feature is also accepted with a do
 10. `vim-increment` (T2, estimated small); `language-any`, `vim-macros-marks` (T2, estimated medium each; `git-push-pull` and `git-diff-blame` planned into docs/sprints/sprint.20261202T134859Z.md).
 11. T5 (estimated medium each, pushed back 10, reason: after the UI track): `theme-tuning`, `semantic-highlight` (large), `plugin-protocol-a`, `formatting`, `plugin-protocol-b`, `release-build`, `sample-plugin`, `dogfooding`, `ux-fixes-b`, `definition-tab`, `finder-pickers`, `filetype-rules`, `syntax-definitions`, `syntax-forms`, `syntax-embedded`, `javascript-syntax`, `html-syntax`, `csv-viewer` (large).
 12. `bidi-controls` (T3 security Low, estimated small, pushed back 16, reason: its name part is Sprint 33 item 3): sprint-30 sweep notes 34 (finder preview rows), 45 (explorer names, check at HEAD), soft hyphen; `insert-copy` (T4, estimated small).
+13. `light-theme-contrast` (T2 user request, estimated small): the light theme's BORDER `#c9cdd9` and SEARCH `#f7e3a1`, the open questions of design section 3.
 
 ## Decisions
 
 - Security first (T0): none; sprint-32 review 3 Lows (6), (6), (4), sweep 3 Lows (5), (4), (3), none High or Medium, none disputed.
 - 3 features, 3 backlog (T2): items 1 to 3 from Pool 3, 7, 8 of sprint-32's queue, the user's tab and explorer items behind the pushed-back reason delivered (explorer-rows, tab-name-parent).
-- Hold (T2 user request, 2026-11-23, "Go this sprint and after on hold"): the hold of 2026-11-23 was lifted entirely on 2026-12-02 (the user's words: "Lift the hold entirely", typed "Life the hold entirely"); the planned sprint files deliver in this order: docs/sprints/sprint.20261202T094742Z.md (Spinel bump), docs/sprints/sprint.20261202T105008Z.md (async), docs/sprints/sprint.20261202T093540Z.md (facet design), then docs/sprints/sprint.20261202T134859Z.md (git).
+- Hold (T2 user request, 2026-11-23, "Go this sprint and after on hold"): the hold of 2026-11-23 was lifted entirely on 2026-12-02 (the user's words: "Lift the hold entirely", typed "Life the hold entirely"); the Spinel bump and async sprints merged, the planned sprint files deliver in this order (2026-12-03): docs/sprints/sprint.20261203T120216Z.md (architecture and map), docs/sprints/sprint.20261202T093540Z.md (facet design), then docs/sprints/sprint.20261202T134859Z.md (git).
 - Aging (T2): `background-theme` and `finder-path-safe` pushed back 6, drawn now.
 - Size (T2): medium each, 2 to 3 testable parts in one area; the last two rows under budget (tab-name-parent 561,129 on 2.5M, ui-groups-c 712,345 on 1.2M), no size-up; explorer-rows went over (1,412,911 on 1.2M).
 - Placed (T6): ui-groups-c findings as Pool 3; tab-name-parent findings as Pool 2; explorer-rows findings in item 1.
