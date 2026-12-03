@@ -163,6 +163,7 @@ require_relative "../lint_headers_tree"
 require_relative "../lint_map"
 require_relative "../lint_map_tree"
 require_relative "../lint_records"
+require_relative "../lint_uses"
 require_relative "../plugins_explorer"
 require_relative "../plugins_finder_matcher"
 require_relative "../plugins_git_signs_diff"
@@ -346,6 +347,7 @@ when "lint_headers_tree" then LintHeadersTreeTest.main
 when "lint_map" then LintMapTest.main
 when "lint_map_tree" then LintMapTreeTest.main
 when "lint_records" then LintRecordsTest.main
+when "lint_uses" then LintUsesTest.main
 when "plugins_explorer" then PluginsExplorerTest.main
 when "plugins_finder_matcher" then PluginsFinderMatcherTest.main
 when "plugins_git_signs_diff" then PluginsGitSignsDiffTest.main
