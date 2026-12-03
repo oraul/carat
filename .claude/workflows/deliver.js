@@ -265,7 +265,7 @@ async function reviews(knownHead) {
         missing = t.ok && lines.includes('settled check end') ? new Set(lines) : new Set(long)
       }
       const bare = closed.filter((f, i) => titles[i].length < MIN_TITLE || (!trusted.has(titles[i]) && missing.has(titles[i])))
-      if (bare.length > 0) return { why: `settled finding(s) with no [review] task and no Decided by the user entry: ${bare.map((f) => f.title).join('; ').slice(0, 1000)}` }
+      if (bare.length > 0) return { why: `settled finding(s) with no ticked [review] task proved by a test and no title in args.decided: ${bare.map((f) => f.title).join('; ').slice(0, 1000)}` }
     }
     if (left.length === 0) return { head: at, fixed: n > 1 }
     if (n >= MAX_REVIEWS) return { why: `findings left after ${n} review rounds: ${JSON.stringify(left).slice(0, 2000)}` }
