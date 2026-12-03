@@ -123,7 +123,7 @@
 
 ## 18. The review loop, round 8
 
-- [ ] 18.1 Cut a line of continuation bytes alone at the limit, which no character boundary lies in, so the cut never backs up to zero and a job never delivers empty pieces for ever [review] (test: make test-one T=test/drivers_program_job_long.rb)
+- [x] 18.1 Cut a line of continuation bytes alone at the limit, which no character boundary lies in, so the cut never backs up to zero and a job never delivers empty pieces for ever [review] (test: make test-one T=test/drivers_program_job_long.rb)
 - [ ] 18.2 Cancel every running task when the assembly closes, so the child of a program task or job is ended and reaped as the editor quits and not left to find its closed pipe [review] (test: make test-one T=test/adapters_editor_assembly_close.rb)
 - [ ] 18.3 Decide the finding that SocketChannel write_frame spins on a full socket, a zero-wait tick per turn inside a task and a hang outside one, which task 17.5 held for the outside case alone: the writable park needs a runner method the port lacks [review] (test: make test-one T=test/drivers_socket_write_full.rb)
 - [ ] 18.4 Decide again the findings of tasks 11.9, 12.7, 12.8, 15.6, 15.9, 17.3, 17.4, and the eight commit subjects over 72 characters, which the round repeated; each is held for the user [review] (test: make test-one T=test/editor_git_signs_cancel_again.rb)
