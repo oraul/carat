@@ -1218,6 +1218,20 @@ group_late_review_tree() {
   expect "late-review-tree: no narrowed git log or git show runs without -C" 0 '^0$' flow2again '`git (log|show) --' conflict "$a"
 }
 
+group_review_loop_docs() {
+  rd="$root/README.md"
+  m="$root/docs/codebase-map.md"
+  o="$root/openspec/config.yaml"
+  expect "review-loop-docs: README.md says the reviewer agent does both reviews each round and the contributor applies its findings" 0 '^ok$' has "$rd" 'a `reviewer` agent does the security review and the code review each round and the contributor applies its findings'
+  expect "review-loop-docs: README.md no longer has the contributor's own review loop" 1 '^$' grep -F "contributor's own review loop" "$rd"
+  expect "review-loop-docs: README.md no longer names the built-in security-review and code-review commands" 1 '^$' grep -F 'security-review` and `code-review` commands' "$rd"
+  expect "review-loop-docs: the code map says the reviewer does both reviews each round and the contributor applies its findings" 0 '^ok$' has "$m" 'the reviewer does the security review and the code review each round and the contributor applies its findings'
+  expect "review-loop-docs: the code map no longer says the contributor runs its review loop" 1 '^$' grep -F 'its review loop' "$m"
+  expect "review-loop-docs: openspec/config.yaml says the contributor applies the reviewer's findings" 0 '^ok$' has "$o" "the reviewer's findings"
+  expect "review-loop-docs: openspec/config.yaml no longer says its review loop" 1 '^$' grep -F 'its review loop' "$o"
+  expect "review-loop-docs: openspec/config.yaml no longer says the review loop ended" 1 '^$' grep -F 'the review loop ended' "$o"
+}
+
 group_branch_subjects() {
   d="$work/bs" st="$work/bs-state"
   mkdir -p "$d/openspec/changes/archive/2026-11-29-c" "$st"
@@ -1799,7 +1813,7 @@ group_round15() {
 # One-time checks of a migration, run only by name (tdd proves their
 # tasks so): they read files outside TOOLS_RE or pin content the planner
 # moves, so the default run never fails on them: tidy3 v1-records refs v1-design round15.
-for g in ${*:-sprint-check open tdd outcome pr message preflight loop runner wiring agents wait docs tdd2 checks2 open2 stages wiring2 guard docs2 guard2 checks3 wiring3 round3 docs3 round4 final round7 round8 review2 review3 claude conventions prdoc makehelp claude2 moved2 claude3 refs2 gates2 claude4 scope2 gates3 v1-process v1-tools v1-gates origin2 origin3 lanes2 origin4 migration origin5 tidy4 moved3 simplify origin6 origin7 origin8 round10 round11 round12 round13 round14 round16 round17 round18 round20 round21 round22 round23 round24 round25 round26 round27 round28 round29 trim rename round1 keeppin round2 round3b round4b round5b merge-agent merge-guard merge-reads merge-docs merge-allow review-settled resume-head body-words verify-tdd verify-refusal tdd-red title-quote put-refused settled-check tdd-red-file tdd-red-path tasks-superseded map-agents verify-docs tdd-docs review-docs reviewer-agent reviewer-clean branch-subjects settled-docs settled-docs-kept settled-exact settled-runner contributor-clean allow-narrow late-review-tree}; do
+for g in ${*:-sprint-check open tdd outcome pr message preflight loop runner wiring agents wait docs tdd2 checks2 open2 stages wiring2 guard docs2 guard2 checks3 wiring3 round3 docs3 round4 final round7 round8 review2 review3 claude conventions prdoc makehelp claude2 moved2 claude3 refs2 gates2 claude4 scope2 gates3 v1-process v1-tools v1-gates origin2 origin3 lanes2 origin4 migration origin5 tidy4 moved3 simplify origin6 origin7 origin8 round10 round11 round12 round13 round14 round16 round17 round18 round20 round21 round22 round23 round24 round25 round26 round27 round28 round29 trim rename round1 keeppin round2 round3b round4b round5b merge-agent merge-guard merge-reads merge-docs merge-allow review-settled resume-head body-words verify-tdd verify-refusal tdd-red title-quote put-refused settled-check tdd-red-file tdd-red-path tasks-superseded map-agents verify-docs tdd-docs review-docs reviewer-agent reviewer-clean branch-subjects settled-docs settled-docs-kept settled-exact settled-runner contributor-clean allow-narrow late-review-tree review-loop-docs}; do
   fn="group_$(printf '%s' "$g" | tr '-' '_')"
   before=$total
   if command -v "$fn" > /dev/null 2>&1; then
