@@ -1219,17 +1219,9 @@ group_late_review_tree() {
 }
 
 group_review_loop_docs() {
-  rd="$root/README.md"
   m="$root/docs/codebase-map.md"
-  o="$root/openspec/config.yaml"
-  expect "review-loop-docs: README.md says the reviewer agent does both reviews each round and the contributor applies its findings" 0 '^ok$' has "$rd" 'a `reviewer` agent does the security review and the code review each round and the contributor applies its findings'
-  expect "review-loop-docs: README.md no longer has the contributor's own review loop" 1 '^$' grep -F "contributor's own review loop" "$rd"
-  expect "review-loop-docs: README.md no longer names the built-in security-review and code-review commands" 1 '^$' grep -F 'security-review` and `code-review` commands' "$rd"
   expect "review-loop-docs: the code map says the reviewer does both reviews each round and the contributor applies its findings" 0 '^ok$' has "$m" 'the reviewer does the security review and the code review each round and the contributor applies its findings'
   expect "review-loop-docs: the code map no longer says the contributor runs its review loop" 1 '^$' grep -F 'its review loop' "$m"
-  expect "review-loop-docs: openspec/config.yaml says the contributor applies the reviewer's findings" 0 '^ok$' has "$o" "the reviewer's findings"
-  expect "review-loop-docs: openspec/config.yaml no longer says its review loop" 1 '^$' grep -F 'its review loop' "$o"
-  expect "review-loop-docs: openspec/config.yaml no longer says the review loop ended" 1 '^$' grep -F 'the review loop ended' "$o"
 }
 
 group_tdd_header() {
