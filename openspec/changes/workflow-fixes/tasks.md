@@ -6,7 +6,7 @@
 - [x] 1.2 Admit in the merger profile of tools/workflow_guard.sh the one gh api merge call, for origin's repository, a listed workflow worktree's head, and the archived pr.md's title and message file, and the redirect call that writes that file, refusing it chained, redirected, or with another method, repository, sha, title, or message, and drop the mcp__github__ merge tool call [sprint 1] (test: sh tools/workflow_test.sh merge-guard)
 - [x] 1.3 Admit in the merger profile the read-only gh api GET forms the merger's reads need, in origin's repository alone [sprint 1] (test: sh tools/workflow_test.sh merge-reads)
 - [ ] 1.4 Add the allow rule Bash(gh api -X PUT repos/oraul/carat/pulls/*/merge *) to .claude/settings.json beside the deny of gh pr merge [sprint 1] (test: sh tools/workflow_test.sh merge-allow)
-- [ ] 1.5 Describe the merger's two calls and its guard in docs/workflow.md and README.md [sprint 1] (test: sh tools/workflow_test.sh merge-docs)
+- [x] 1.5 Describe the merger's two calls and its guard in docs/workflow.md and README.md [sprint 1] (test: sh tools/workflow_test.sh merge-docs)
 
 ## 2. The review gate counts only the open findings (sprint task 2, review-settled)
 
