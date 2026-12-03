@@ -29,7 +29,7 @@ This change is outside the roadmap of `docs/architecture.md`: it changes the pro
 
 ## Docs left unchanged
 
-- CLAUDE.md: unchanged, no hard rule, command, or step of the process it lists changes.
+- CLAUDE.md: line 28 is reworded, since the reviewer agent now does the review each round and the contributor applies its findings test first and archives; no hard rule or command changes.
 - docs/conventions.md: unchanged, no make target is added or removed and the stack rules stay.
 - docs/architecture.md: unchanged, the workflow is not in it.
 
