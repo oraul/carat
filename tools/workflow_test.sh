@@ -1208,7 +1208,7 @@ group_contributor_clean() {
   w="$root/docs/workflow.md"
   expect "contributor-clean: one runner call checks the tree right before each reviewer start" 0 '"runner: head","runner: contributor clean","reviewer: review 1\.1"' flow2 happy "$a"
   expect "contributor-clean: the call checks the worktree is clean and carries the head, so a resume runs it live" 0 'contributor clean' flow2 happy "$a"
-  expect "contributor-clean: its command text is the clean test under the head" 0 ': head a{39}[0-9a-f] && test -z \\?"\$\(git status --porcelain\)\\?"; };' flow2 happy "$a"
+  expect "contributor-clean: its command text is the clean test under the head, then the subject test" 0 ': head a{39}[0-9a-f] && test -z \\?"\$\(git status --porcelain\)\\?" && s=\$\(git log --format=%s origin/main\.\.HEAD' flow2 happy "$a"
   expect "contributor-clean: no check runs without the head" 0 '^0$' flow2count '"headless":\["runner: contributor clean' happy "$a"
   expect "contributor-clean: a round with findings checks again before its next reviewer start" 0 '"contributor: findings 1\.1".*"runner: head","runner: contributor clean","reviewer: review 1\.2"' flow2 findings "$a"
   expect "contributor-clean: a tree the contributor left dirty stops the run, blamed on the contributor" 0 '"stopped":"the contributor left the worktree dirty' flow2 contribdirty "$a"
@@ -1323,6 +1323,31 @@ group_allow_hook() {
   expect "allow-hook: the guard refuses a second -f flag as well" 2 'is not the merge call alone' guard merger "gh api -X PUT repos/oraul/carat/pulls/7/merge -f merge_method=squash -f sha=$sha -f sha=$sha -f commit_title=x -F commit_message=@tmp/.deliver-a/build/workflow/a/message"
   expect "allow-hook: workflow.md no longer says the allow rule alone pre-approves no other merge call" 1 '^$' grep -F 'names exactly that form, so no other merge call is pre-approved' "$root/docs/workflow.md"
   expect "allow-hook: workflow.md says a project hook runs the merger guard on any gh api merge command" 0 '^ok$' has "$root/docs/workflow.md" 'a PreToolUse hook of the project settings runs the merger guard on any command holding gh api and /merge'
+}
+
+# tidycmd ARGS: the contributor clean command of a happy run, its head and
+# wrapper kept.
+tidycmd() {
+  flow2 happy "$1" | node -e 'const r = JSON.parse(require("fs").readFileSync(0, "utf8")); console.log(r.commands.find((c) => /git status --porcelain/.test(c) && !/rev-parse HEAD/.test(c)))'
+}
+
+group_subjects_clean() {
+  a='{"change":"c","branch":"chore/c","sprint":"docs/sprints/sprint.20261129T120000Z.md"}'
+  d="$work/sc"
+  mkdir -p "$d/tmp/.deliver-c"
+  (cd "$d/tmp/.deliver-c" && git_q init -q && echo base > README && commit_all "chore: base" && git_q update-ref refs/remotes/origin/main HEAD && echo a > a.txt && commit_all "feat(t1-1): add a.txt")
+  cmd=$(tidycmd "$a")
+  runtidy() { (cd "$d" && sh -c "$cmd" 2>&1); }
+  expect "subjects-clean: the clean command passes a tree whose subjects are all within 72 characters" 0 'run-exit=0$' runtidy
+  ok72=$(printf 'test(t1-2): %-60s' x | tr ' ' 'y')
+  (cd "$d/tmp/.deliver-c" && git_q commit -q --allow-empty -m "$ok72" -m "Co-Authored-By: Claude <noreply@anthropic.com>")
+  expect "subjects-clean: a subject of exactly 72 characters passes" 0 'run-exit=0$' runtidy
+  (cd "$d/tmp/.deliver-c" && git_q commit -q --allow-empty -m "${ok72}z" -m "Co-Authored-By: Claude <noreply@anthropic.com>")
+  expect "subjects-clean: a subject over 72 characters fails the command and names it" 0 'a commit subject over 72 characters: .*xy+z' runtidy
+  expect "subjects-clean: the command exits 1 for it" 0 'run-exit=1$' runtidy
+  expect "subjects-clean: the stop names the long subject beside the dirty tree" 0 '"stopped":"the contributor left the worktree dirty or a commit subject over 72 characters' flow2 contribdirty "$a"
+  expect "subjects-clean: workflow.md says the check after each contributor start covers the subjects" 0 '^ok$' has "$root/docs/workflow.md" 'and that no commit subject on the branch is over 72 characters'
+  expect "subjects-clean: contributor.md tells the start to keep each subject within 72 characters" 0 '^ok$' has "$root/.claude/agents/contributor.md" 'Keep each commit subject at most 72 characters'
 }
 
 group_branch_subjects() {
@@ -1906,7 +1931,7 @@ group_round15() {
 # One-time checks of a migration, run only by name (tdd proves their
 # tasks so): they read files outside TOOLS_RE or pin content the planner
 # moves, so the default run never fails on them: tidy3 v1-records refs v1-design round15.
-for g in ${*:-sprint-check open tdd outcome pr message preflight loop runner wiring agents wait docs tdd2 checks2 open2 stages wiring2 guard docs2 guard2 checks3 wiring3 round3 docs3 round4 final round7 round8 review2 review3 claude conventions prdoc makehelp claude2 moved2 claude3 refs2 gates2 claude4 scope2 gates3 v1-process v1-tools v1-gates origin2 origin3 lanes2 origin4 migration origin5 tidy4 moved3 simplify origin6 origin7 origin8 round10 round11 round12 round13 round14 round16 round17 round18 round20 round21 round22 round23 round24 round25 round26 round27 round28 round29 trim rename round1 keeppin round2 round3b round4b round5b merge-agent merge-guard merge-reads merge-docs merge-allow review-settled resume-head body-words verify-tdd verify-refusal tdd-red title-quote put-refused settled-check tdd-red-file tdd-red-path tasks-superseded map-agents verify-docs tdd-docs review-docs reviewer-agent reviewer-clean branch-subjects settled-docs settled-docs-kept settled-exact settled-runner contributor-clean allow-narrow late-review-tree review-loop-docs tdd-header review-loop-claude proposal-archived proposal-line28 settled-trusted allow-hook}; do
+for g in ${*:-sprint-check open tdd outcome pr message preflight loop runner wiring agents wait docs tdd2 checks2 open2 stages wiring2 guard docs2 guard2 checks3 wiring3 round3 docs3 round4 final round7 round8 review2 review3 claude conventions prdoc makehelp claude2 moved2 claude3 refs2 gates2 claude4 scope2 gates3 v1-process v1-tools v1-gates origin2 origin3 lanes2 origin4 migration origin5 tidy4 moved3 simplify origin6 origin7 origin8 round10 round11 round12 round13 round14 round16 round17 round18 round20 round21 round22 round23 round24 round25 round26 round27 round28 round29 trim rename round1 keeppin round2 round3b round4b round5b merge-agent merge-guard merge-reads merge-docs merge-allow review-settled resume-head body-words verify-tdd verify-refusal tdd-red title-quote put-refused settled-check tdd-red-file tdd-red-path tasks-superseded map-agents verify-docs tdd-docs review-docs reviewer-agent reviewer-clean branch-subjects settled-docs settled-docs-kept settled-exact settled-runner contributor-clean allow-narrow late-review-tree review-loop-docs tdd-header review-loop-claude proposal-archived proposal-line28 settled-trusted allow-hook subjects-clean}; do
   fn="group_$(printf '%s' "$g" | tr '-' '_')"
   before=$total
   if command -v "$fn" > /dev/null 2>&1; then
