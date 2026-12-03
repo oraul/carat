@@ -104,6 +104,10 @@
 - [x] 16.4 Set MAX_REVIEWS in .claude/workflows/deliver.js to 10, the user's new review limit for every sprint, and update docs/workflow.md, contributor.md, README.md, and every test naming the old limit of 5 rounds to 10 (decided by the user, 2026-12-03) [user] (test: sh tools/workflow_test.sh max-reviews)
 - [x] 16.5 Add a bullet to the proposal's What Changes saying the ninth review loop added tasks 16.1 to 16.3, the merger's message file closed to every other agent, the archive glob made exact, and config-yaml run by name, and that the user raised MAX_REVIEWS to 10 (16.4) (finding: The proposal records review loops one to eight but not the ninth loop's tasks 16.1 to 16.3) [review] (test: sh tools/workflow_test.sh proposal-round9)
 
+## 17. Verify failure
+
+- [ ] 17.1 Print the `ok   NAME` line of a passing case of tools/tools_test.sh only when TOOLS_TEST_VERBOSE=1, so a green run prints its FAIL lines (none) and the `P/T passed` line, not 38 KB the runner cannot return whole, and say so in the header of tools/tools_test.sh and in its line of docs/codebase-map.md (cause: the verify step failed because the runner agent saw only a preview of the 38.6 KB output of tools-test, without the last `run-exit=` line, though the run passed 647/647 with run-exit=0) (test: sh tools/workflow_test.sh tools-quiet)
+
 ## Decided by the user
 
 - 2026-12-03: add the seven code-review findings of round 1 as [review] tasks and fix them test first, edits to tools/workflow_guard.sh and files under .claude/ included; the gh api merge call is refused by every profile but the merger's, a title holding a single quote is refused by `workflow.sh pr`, deliver.js checks each settled finding against tasks.md, and the hollow-red check refuses only a missing file its own command names.
