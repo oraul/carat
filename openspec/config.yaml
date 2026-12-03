@@ -80,4 +80,4 @@ operations:
       - 'A review finding, blocking or not, becomes a new task of tasks.md, added with the update step, with its own failing test; none is dismissed'
   archive:
     guidance:
-      - 'Archive only when every task of tasks.md is done and the reviewer's last round found nothing'
+      - 'Archive only when every task of tasks.md is done and the reviewer''s last round found nothing'
