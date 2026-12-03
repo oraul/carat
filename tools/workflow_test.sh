@@ -402,7 +402,7 @@ group_stages() {
 # findings: the first review loop fixed findings in 2 rounds; late: the
 # same in the review before the push; latefail: the same, and every verify
 # after its fix fails; badhead: the head read is
-# no commit id; stuckreview: findings left after the loop's 5 rounds;
+# no commit id; stuckreview: findings left after the loop's 10 rounds;
 # sidemerge:
 # the conflict, and a merge whose second parent is not main's.
 flow2() {
@@ -780,7 +780,7 @@ group_review2() {
 
 group_review3() {
   a='{"change":"c","branch":"chore/c","sprint":"docs/sprints/sprint.20261129T120000Z.md"}'
-  expect "review3: findings left after the loop stop the run before the archive" 0 '"reviewer: review 1.5"[^]]*\].*"stopped":"findings left after 5 review rounds' flow2 stuckreview "$a"
+  expect "review3: findings left after the loop stop the run before the archive" 0 '"reviewer: review 1.10"[^]]*\].*"stopped":"findings left after 10 review rounds' flow2 stuckreview "$a"
   expect "review3: a loop that fixed findings reads the new head before the next round" 0 '"runner: head","runner: contributor clean","reviewer: review 1.1","runner: reviewer clean","contributor: findings 1.1","runner: open","runner: head","runner: contributor clean","reviewer: review 1.2","runner: reviewer clean","contributor: archive"' flow2 findings "$a"
 }
 
@@ -1172,9 +1172,9 @@ group_reviewer_agent() {
   expect "reviewer-agent: the findings prompt asks for a [review] task with its own red test, applied test first, by the OpenSpec update step" 0 '\[review\].*OpenSpec update step.*own red test.*test first' cprompt findings "$a"
   expect "reviewer-agent: the findings prompt names the change's tasks.md" 0 'openspec/changes/c/' cprompt findings "$a"
   expect "reviewer-agent: a clean round starts no contributor findings start" 0 '^0$' flow2again '"contributor: findings' happy "$a"
-  expect "reviewer-agent: at most 5 reviewer rounds, the last findings left stop the run" 0 '^5$' flow2again '"reviewer: review 1\.[0-9]"' stuckreview "$a"
-  expect "reviewer-agent: the contributor fixes only between rounds, 4 starts for 5 rounds" 0 '^4$' flow2again '"contributor: findings 1\.[0-9]"' stuckreview "$a"
-  expect "reviewer-agent: findings left after the rounds stop the run before the archive" 0 '"stopped":"findings left after 5 review rounds' flow2 stuckreview "$a"
+  expect "reviewer-agent: at most 10 reviewer rounds, the last findings left stop the run" 0 '^10$' flow2again '"reviewer: review 1\.[0-9]*"' stuckreview "$a"
+  expect "reviewer-agent: the contributor fixes only between rounds, 9 starts for 10 rounds" 0 '^9$' flow2again '"contributor: findings 1\.[0-9]*"' stuckreview "$a"
+  expect "reviewer-agent: findings left after the rounds stop the run before the archive" 0 '"stopped":"findings left after 10 review rounds' flow2 stuckreview "$a"
   expect "reviewer-agent: a reviewer that stopped stops the run with its question" 0 '"stopped":"reviewer: cannot read the diff"' flow2 reviewerstop "$a"
   expect "reviewer-agent: a reviewer that returned nothing stops the run" 0 '"stopped":"the review returned nothing' flow2 reviewernull "$a"
   expect "reviewer-agent: a reviewer that left out a list stops the run" 0 '"stopped":"the review returned nothing' flow2 reviewerbad "$a"
@@ -2101,10 +2101,21 @@ group_config_by_name() {
   expect "config-by-name: the group config-yaml still passes by name" 0 '^3/3 passed$' sh "$here/workflow_test.sh" config-yaml
 }
 
+group_max_reviews() {
+  a='{"change":"c","branch":"chore/c","sprint":"docs/sprints/sprint.20261129T120000Z.md"}'
+  expect "max-reviews: deliver.js sets MAX_REVIEWS to 10" 0 '^ok$' has "$wf" 'const MAX_REVIEWS = 10'
+  expect "max-reviews: the run stops after 10 rounds with findings left, naming the limit" 0 '"stopped":"findings left after 10 review rounds' flow2 stuckreview "$a"
+  expect "max-reviews: docs/workflow.md says at most 10 rounds" 0 '^ok$' has "$root/docs/workflow.md" 'no finding, at most 10 rounds'
+  expect "max-reviews: contributor.md says at most 10 rounds" 0 '^ok$' has "$root/.claude/agents/contributor.md" 'no finding, at most 10 rounds'
+  expect "max-reviews: README.md says at most 10 rounds" 0 '^ok$' has "$root/README.md" 'at most 10 rounds'
+  expect "max-reviews: the proposal says at most 10 rounds" 0 '^ok$' has "$(proposal_file)" 'no finding, at most 10 rounds'
+  expect "max-reviews: no doc, agent file, or proposal names the old limit of 5 rounds" 1 '^$' grep -F -e 'at most 5 rounds' "$root/docs/workflow.md" "$root/.claude/agents/contributor.md" "$root/README.md" "$(proposal_file)"
+}
+
 # One-time checks of a migration, run only by name (tdd proves their
 # tasks so): they read files outside TOOLS_RE or pin content the planner
 # moves, so the default run never fails on them: tidy3 v1-records refs v1-design round15 config-yaml.
-for g in ${*:-sprint-check open tdd outcome pr message preflight loop runner wiring agents wait docs tdd2 checks2 open2 stages wiring2 guard docs2 guard2 checks3 wiring3 round3 docs3 round4 final round7 round8 review2 review3 claude conventions prdoc makehelp claude2 moved2 claude3 refs2 gates2 claude4 scope2 gates3 v1-process v1-tools v1-gates origin2 origin3 lanes2 origin4 migration origin5 tidy4 moved3 simplify origin6 origin7 origin8 round10 round11 round12 round13 round14 round16 round17 round18 round20 round21 round22 round23 round24 round25 round26 round27 round28 round29 trim rename round1 keeppin round2 round3b round4b round5b merge-agent merge-guard merge-reads merge-docs merge-allow review-settled resume-head body-words verify-tdd verify-refusal tdd-red title-quote put-refused settled-check tdd-red-file tdd-red-path tasks-superseded map-agents verify-docs tdd-docs review-docs reviewer-agent reviewer-clean branch-subjects settled-docs settled-docs-kept settled-exact settled-runner contributor-clean allow-narrow late-review-tree review-loop-docs tdd-header review-loop-claude proposal-archived proposal-line28 settled-trusted subjects-clean no-hook settled-trust-docs script-subjects map-no-hook settled-stop settled-long proposal-round8 map-reviewer message-write archive-glob config-by-name}; do
+for g in ${*:-sprint-check open tdd outcome pr message preflight loop runner wiring agents wait docs tdd2 checks2 open2 stages wiring2 guard docs2 guard2 checks3 wiring3 round3 docs3 round4 final round7 round8 review2 review3 claude conventions prdoc makehelp claude2 moved2 claude3 refs2 gates2 claude4 scope2 gates3 v1-process v1-tools v1-gates origin2 origin3 lanes2 origin4 migration origin5 tidy4 moved3 simplify origin6 origin7 origin8 round10 round11 round12 round13 round14 round16 round17 round18 round20 round21 round22 round23 round24 round25 round26 round27 round28 round29 trim rename round1 keeppin round2 round3b round4b round5b merge-agent merge-guard merge-reads merge-docs merge-allow review-settled resume-head body-words verify-tdd verify-refusal tdd-red title-quote put-refused settled-check tdd-red-file tdd-red-path tasks-superseded map-agents verify-docs tdd-docs review-docs reviewer-agent reviewer-clean branch-subjects settled-docs settled-docs-kept settled-exact settled-runner contributor-clean allow-narrow late-review-tree review-loop-docs tdd-header review-loop-claude proposal-archived proposal-line28 settled-trusted subjects-clean no-hook settled-trust-docs script-subjects map-no-hook settled-stop settled-long proposal-round8 map-reviewer message-write archive-glob config-by-name max-reviews}; do
   fn="group_$(printf '%s' "$g" | tr '-' '_')"
   before=$total
   if command -v "$fn" > /dev/null 2>&1; then
