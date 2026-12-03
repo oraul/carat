@@ -112,13 +112,13 @@ module EditorFloatsTest
     # Editor-anchored float with a border and a title
     # The shipped border is rounded
     # Padding in NormalFloat
-    # A centered title
+    # A left title
     h = editor
     id = open(h, options("editor", 2, 4, 2, 10, true, "doc", 50, false), ["one", "two"])
     t.assert_equal(2, id, "the float's window gets the next window id")
     t.assert_equal([
       "  2 line 2",
-      "  3 ╭─── doc ────╮",
+      "  3 ╭ doc ───────╮",
       "  4 │ one        │",
       "  5 │ two        │",
       "  6 ╰────────────╯",
@@ -464,12 +464,12 @@ module EditorFloatsTest
       g = strings(Carat::Json.element(row, 2))
       small = configured(Carat::Json.element(row, 1).to_s, 12, 40)
       open(small, options("editor", 2, 4, 2, 10, true, "doc", 50, false), ["one", "two"])
-      expected = [g[0] + g[4] * 3 + " doc " + g[4] * 4 + g[1], g[5] + " one        " + g[5], g[5] + " two        " + g[5], g[2] + g[4] * 12 + g[3]]
+      expected = [g[0] + " doc " + g[4] * 7 + g[1], g[5] + " one        " + g[5], g[5] + " two        " + g[5], g[2] + g[4] * 12 + g[3]]
       got = [cells(small, 2, 4, 14), cells(small, 3, 4, 14), cells(small, 4, 4, 14), cells(small, 5, 4, 14)]
       t.assert_equal(expected, got, "frame #{name} at 40 by 12: #{got.join(" / ")}")
       large = configured(Carat::Json.element(row, 1).to_s, 36, 120)
       open(large, options("editor", 10, 30, 3, 50, true, "a longer title", 50, false), ["one", "two", "three"])
-      expected = [g[0] + g[4] * 18 + " a longer title " + g[4] * 18 + g[1], g[5] + " one" + " " * 48 + g[5], g[5] + " three" + " " * 46 + g[5], g[2] + g[4] * 52 + g[3]]
+      expected = [g[0] + " a longer title " + g[4] * 36 + g[1], g[5] + " one" + " " * 48 + g[5], g[5] + " three" + " " * 46 + g[5], g[2] + g[4] * 52 + g[3]]
       got = [cells(large, 10, 30, 54), cells(large, 11, 30, 54), cells(large, 13, 30, 54), cells(large, 14, 30, 54)]
       t.assert_equal(expected, got, "frame #{name} at 120 by 36: #{got.join(" / ")}")
     end
@@ -479,7 +479,7 @@ module EditorFloatsTest
     h.open("a.txt")
     open(h, options("editor", 2, 4, 2, 10, true, "doc", 50, false), ["one", "two"])
     got = [cells(h, 2, 4, 14), cells(h, 3, 4, 14), cells(h, 5, 4, 14)]
-    t.assert_equal(["+--- doc ----+", "| one        |", "+------------+"], got, "frame rounded under NO_COLOR: #{got.join(" / ")}")
+    t.assert_equal(["+ doc -------+", "| one        |", "+------------+"], got, "frame rounded under NO_COLOR: #{got.join(" / ")}")
     h = configured("option.winborder none\n", 12, 40)
     open(h, options("editor", 2, 4, 2, 10, true, "doc", 50, false), ["one", "two"])
     t.assert_equal(["  2 line 2", "  3  one        ", "  4  two        ", "  5 line 5"], [h.row(1).rstrip, cells(h, 2, 0, 16), cells(h, 3, 0, 16), h.row(4).rstrip], "with winborder none a bordered float has no edge and no title, its padding kept")
@@ -490,9 +490,9 @@ module EditorFloatsTest
     h = configured("option.winborder double\n", 12, 60)
     h.assembly.notices.add("disk almost full", D::MessageHistory::WARNING, h.clock.now)
     h.redraw
-    t.assert_equal(["╔════ Warning ═════╗", "║ disk almost full ║", "╚══════════════════╝"], [h.row(0)[39, 20], h.row(1)[39, 20], h.row(2)[39, 20]], "a notification box is drawn in the border style")
-    # Scenario: A notification title is centered like a float title.
-    t.assert_equal([D::Highlight::FLOAT_BORDER, D::Highlight::DIAGNOSTIC_WARN, D::Highlight::DIAGNOSTIC_WARN, D::Highlight::DIAGNOSTIC_WARN, D::Highlight::FLOAT_BORDER], [h.frame.hl_at(0, 43), h.frame.hl_at(0, 44), h.frame.hl_at(0, 48), h.frame.hl_at(0, 52), h.frame.hl_at(0, 53)], "A notification title is centered like a float title: the severity and its blanks in its group")
+    t.assert_equal(["╔ Warning ═════════╗", "║ disk almost full ║", "╚══════════════════╝"], [h.row(0)[39, 20], h.row(1)[39, 20], h.row(2)[39, 20]], "a notification box is drawn in the border style")
+    # Scenario: A notification title is at the left like a float title.
+    t.assert_equal([D::Highlight::FLOAT_BORDER, D::Highlight::DIAGNOSTIC_WARN, D::Highlight::DIAGNOSTIC_WARN, D::Highlight::DIAGNOSTIC_WARN, D::Highlight::FLOAT_BORDER], [h.frame.hl_at(0, 39), h.frame.hl_at(0, 40), h.frame.hl_at(0, 44), h.frame.hl_at(0, 48), h.frame.hl_at(0, 49)], "A notification title is at the left like a float title: the severity and its blanks in its group")
 
 
     # A float's own border style (set_float_border, API 2.13). Scenario:
@@ -510,7 +510,7 @@ module EditorFloatsTest
       id = open(h, options("editor", 2, 4, 2, 10, true, "doc", 50, false), ["one", "two"])
       set = h.plugins.window_requests.set_float_border("test", id, name)
       h.redraw
-      expected = [g[0] + g[4] * 3 + " doc " + g[4] * 4 + g[1], g[5] + " one        " + g[5], g[5] + " two        " + g[5], g[2] + g[4] * 12 + g[3]]
+      expected = [g[0] + " doc " + g[4] * 7 + g[1], g[5] + " one        " + g[5], g[5] + " two        " + g[5], g[2] + g[4] * 12 + g[3]]
       got = [cells(h, 2, 4, 14), cells(h, 3, 4, 14), cells(h, 4, 4, 14), cells(h, 5, 4, 14)]
       t.assert_equal([true, expected], [set.ok, got], "Each float border style: #{name} #{got.join(" / ")}")
     end
@@ -518,7 +518,7 @@ module EditorFloatsTest
     id = open(h, options("editor", 2, 4, 2, 10, true, "doc", 50, false), ["one", "two"])
     h.plugins.window_requests.set_float_border("test", id, "double")
     h.redraw
-    t.assert_equal("╔═══ doc ════╗", cells(h, 2, 4, 14), "the highlighted float draws its own double border")
+    t.assert_equal("╔ doc ═══════╗", cells(h, 2, 4, 14), "the highlighted float draws its own double border")
     t.assert_equal([D::Highlight::FLOAT_BORDER, D::Highlight::FLOAT_TITLE, D::Highlight::FLOAT_BORDER, D::Highlight::FLOAT_BORDER], [h.frame.hl_at(2, 4), h.frame.hl_at(2, 8), h.frame.hl_at(3, 4), h.frame.hl_at(5, 17)], "a float's own double border is in FloatBorder and its title in FloatTitle: #{cells(h, 2, 4, 14)}")
     # Scenario: A float border style in ASCII.
     h = configured("option.icons ascii\n", 12, 40)
@@ -526,7 +526,7 @@ module EditorFloatsTest
     h.plugins.window_requests.set_float_border("test", id, "double")
     h.redraw
     got = [cells(h, 2, 4, 14), cells(h, 3, 4, 14), cells(h, 5, 4, 14)]
-    t.assert_equal(["+--- doc ----+", "| one        |", "+------------+"], got, "A float border style in ASCII: double under option.icons ascii #{got.join(" / ")}")
+    t.assert_equal(["+ doc -------+", "| one        |", "+------------+"], got, "A float border style in ASCII: double under option.icons ascii #{got.join(" / ")}")
     h = configured("", 12, 40)
     h.terminal.no_color = true
     h.open("a.txt")
@@ -534,7 +534,7 @@ module EditorFloatsTest
     h.plugins.window_requests.set_float_border("test", id, "single")
     h.redraw
     got = [cells(h, 2, 4, 14), cells(h, 3, 4, 14), cells(h, 5, 4, 14)]
-    t.assert_equal(["+--- doc ----+", "| one        |", "+------------+"], got, "and single under NO_COLOR #{got.join(" / ")}")
+    t.assert_equal(["+ doc -------+", "| one        |", "+------------+"], got, "and single under NO_COLOR #{got.join(" / ")}")
     # Scenario: A float border style of none.
     h = editor
     id = open(h, options("editor", 2, 4, 2, 10, true, "doc", 50, false), ["one", "two"])
@@ -549,7 +549,7 @@ module EditorFloatsTest
     id = open(h, options("editor", 2, 4, 2, 10, false, "doc", 50, false), ["one", "two"])
     h.plugins.window_requests.set_float_border("test", id, "double")
     h.redraw
-    t.assert_equal(["╔═══ doc ════╗", "║ one        ║", "╚════════════╝"], [cells(h, 2, 4, 14), cells(h, 3, 4, 14), cells(h, 5, 4, 14)], "A float opened without a border gets one: double")
+    t.assert_equal(["╔ doc ═══════╗", "║ one        ║", "╚════════════╝"], [cells(h, 2, 4, 14), cells(h, 3, 4, 14), cells(h, 5, 4, 14)], "A float opened without a border gets one: double")
     h = editor
     open(h, options("editor", 2, 4, 2, 10, true, "doc", 50, true), ["one", "two"])
     current = h.plugins.window_requests.set_float_border("test", 0, "single")

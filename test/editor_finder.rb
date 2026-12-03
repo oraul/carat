@@ -420,11 +420,11 @@ module EditorFinderTest
       shown << "#{top}\n#{h.row(2)}\n#{h.row(3)}\n#{h.row(4)}\n#{h.row(20)}"
       t.assert_equal([theme.fg(Carat::Domain::Highlight::FLOAT_BORDER), theme.fg(Carat::Domain::Highlight::FLOAT_TITLE)], [theme.fg(h.frame.cell(1, 1).hl), theme.fg(h.frame.cell(1, at).hl)], "The buffer picker's rows in both themes: the edge in FloatBorder and the title in FloatTitle under #{name}")
     end
-    rounded = " ╭#{"─" * 31} Buffers 2/2 #{"─" * 32}╮\n~│ > #{" " * 73}│\n~│ ▎ lib/alpha.rb#{" " * 61}│\n~│   lib/beta.rb#{" " * 62}│\n~╰#{"─" * 76}╯"
+    rounded = " ╭ Buffers 2/2 #{"─" * 63}╮\n~│ > #{" " * 73}│\n~│ ▎ lib/alpha.rb#{" " * 61}│\n~│   lib/beta.rb#{" " * 62}│\n~╰#{"─" * 76}╯"
     t.assert_equal([rounded, rounded], shown, "The buffer picker's rows in both themes: the same rows, the title on the top edge")
     # Scenario: The recent files picker's rows in ASCII.
     h = configured("option.icons ascii\n", ":e lib/beta.rb<CR><Space>fr", 80)
-    t.assert_equal(" +#{"-" * 32} Recent 2/2 #{"-" * 32}+\n~| > #{" " * 73}|\n~| ▎ lib/beta.rb#{" " * 62}|\n~|   lib/alpha.rb#{" " * 61}|\n~+#{"-" * 76}+", "#{h.row(1)}\n#{h.row(2)}\n#{h.row(3)}\n#{h.row(4)}\n#{h.row(20)}", "The recent files picker's rows in ASCII: + and - on the edges, | at the sides")
+    t.assert_equal(" + Recent 2/2 #{"-" * 64}+\n~| > #{" " * 73}|\n~| ▎ lib/beta.rb#{" " * 62}|\n~|   lib/alpha.rb#{" " * 61}|\n~+#{"-" * 76}+", "#{h.row(1)}\n#{h.row(2)}\n#{h.row(3)}\n#{h.row(4)}\n#{h.row(20)}", "The recent files picker's rows in ASCII: + and - on the edges, | at the sides")
 
     # The selected row: the sapphire bar, the selection fill, and a bold
     # label (design section 5). The list float's first row after the query row is screen row 3,

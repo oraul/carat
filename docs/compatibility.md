@@ -691,7 +691,7 @@ Differences from Neovim: Neovim's `F1` opens `:help`, which Carat does not have.
 
 ## Float borders
 
-Every float has one blank column of padding inside its left and right sides. Bordered floats (hover, the definition peek, the finder, the palette, the key hints, a plugin's float) and the notification boxes are drawn in the `option.winborder` style, a float's title centered on its top edge in `FloatTitle` and cut between the corners when longer; the completion popup stays borderless, as Neovim's popup menu (`editor_floats`, `editor_messages`).
+Every float has one blank column of padding inside its left and right sides. Bordered floats (hover, the definition peek, the finder, the palette, the key hints, a plugin's float) and the notification boxes are drawn in the `option.winborder` style, a float's title at the left of its top edge in `FloatTitle`, its count (a last word that starts with a digit) dim and cut between the corners when longer; the completion popup stays borderless, as Neovim's popup menu (`editor_floats`, `editor_messages`).
 
 | Keys or line | Action name | Behavior | Problem | Tests |
 | --- | --- | --- | --- | --- |

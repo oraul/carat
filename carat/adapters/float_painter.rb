@@ -21,9 +21,10 @@ module Carat
     # a selected row's bar and label, PmenuMarkSel and PmenuLabelSel), the
     # border of option.winborder or the float's own style in FloatBorder
     # (none under none, ASCII when plain or under option.icons ascii),
-    # and the title centered on the top edge with a blank on each side in
-    # FloatTitle. The notifications follow at the top right in the same
-    # border, their severity centered as a title is, all in Normal and
+    # and the title at the left of the top edge with a blank on each side in
+    # FloatTitle, its count (a last word that starts with a digit) dim. The
+    # notifications follow at the top right in the same
+    # border, their severity at the left as a title is, all in Normal and
     # ASCII when plain (NO_COLOR). It keeps the boxes of a frame as its
     # key, STRIDE integers a box, which the presenter compares with the
     # frames' to know the rows to repaint and compare; painting a box
@@ -360,7 +361,7 @@ module Carat
 
       # The border cells of one row of a float's box in FloatBorder, in
       # the float's own border style or the frame's, and, on its top
-      # edge, its title centered between the corners.
+      # edge, its title from the left corner.
       #: (Domain::Frame, Domain::FloatWindow, Integer) -> void
       def paint_border_row(frame, float, r)
         left = float.box_left
@@ -373,19 +374,40 @@ module Carat
         paint_title(frame, r, left, last, title, Domain::Highlight::FLOAT_TITLE) if r == top && !title.empty?
       end
 
-      # A title between the corners at left and last, with a blank on each
-      # side, centered and cut to the cells between them, in hl: FloatTitle
-      # for a float, the severity's group for a notification.
+      # A title between the corners at left and last, from the cell after
+      # the left corner with a blank on each side, cut to the cells between
+      # the corners, in hl: FloatTitle for a float, the severity's group for
+      # a notification. A last word that starts with a digit is the count
+      # (`Files 2069`, `Commands 3/120`), drawn dim in MsgDim except when
+      # plain. Walked by bytes, so nothing is allocated.
       #: (Domain::Frame, Integer, Integer, Integer, String, Integer) -> void
       def paint_title(frame, r, left, last, title, hl)
         room = last - left - 1
         return if room < 3
         width = Domain::DisplayWidth.text_width(title, 0) + 2
         width = room if width > room
-        from = left + 1 + (room - width) / 2
-        frame.put_code(r, from, 0x20, 1, hl)
-        stop = frame.put_within(r, from + 1, title, hl, from + width - 1)
+        limit = left + width
+        frame.put_code(r, left + 1, 0x20, 1, hl)
+        split = count_at(title)
+        if split < title.bytesize && !@plain
+          named = left + 2 + Domain::DisplayWidth.text_width(title, 0) - Domain::DisplayWidth.text_width(title, split)
+          stop = frame.put_within(r, left + 2, title, hl, named < limit ? named : limit)
+          stop = frame.put_from(r, stop, title, split, Domain::Highlight::MESSAGE_DIM + Domain::Highlight::FLOAT_LAYER, limit) if stop == named
+        else
+          stop = frame.put_within(r, left + 2, title, hl, limit)
+        end
         frame.put_code(r, stop, 0x20, 1, hl)
+      end
+
+      # The byte where the count of a title starts, its last word when that
+      # starts with a digit and follows another word; the title's size when
+      # it has none.
+      #: (String) -> Integer
+      def count_at(title)
+        space = title.rindex(" ")
+        return title.bytesize if space.nil?
+        first = title.getbyte(space + 1).to_i
+        first >= 48 && first <= 57 ? space + 1 : title.bytesize
       end
     end
   end

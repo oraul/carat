@@ -139,7 +139,7 @@ module AdaptersFloatPainterTest
 
     t.assert_equal([3, 7, 1, 13, 0, 0, 0, 0, 0, -1, 0, 0, 3, 9, 29, 1, 1, 0, 0, 0, -1, 0], key_of, "the key: the float's box, then the notification's")
     t.assert_equal("//// │ one      │///", partial_rows, "with full off only a row painted again is painted")
-    t.assert_equal([H::FLOAT_BORDER, H::FLOAT_TITLE, H::NORMAL_FLOAT], groups("float", [3, 1, 3, 5, 4, 3]), "a float's corner in FloatBorder, its title in FloatTitle, its text in NormalFloat")
+    t.assert_equal([H::FLOAT_BORDER, H::FLOAT_TITLE, H::NORMAL_FLOAT], groups("float", [3, 1, 3, 3, 4, 3]), "a float's corner in FloatBorder, its title in FloatTitle, its text in NormalFloat")
     t.assert_equal([H::FLOAT_TITLE, H::FLOAT_TITLE, H::FLOAT_TITLE, H::MESSAGE_DIM + H::FLOAT_LAYER, H::MESSAGE_DIM + H::FLOAT_LAYER, H::FLOAT_TITLE], count_groups, "a float title's count is dim: the name and its blanks in FloatTitle, the count in MsgDim")
     t.assert_equal([H::FLOAT_BORDER, H::DIAGNOSTIC_WARN, H::NORMAL_FLOAT], groups("notice", [0, 9, 0, 11, 1, 11]), "a notification's corner in FloatBorder, its title in DiagnosticWarn, its text in NormalFloat")
     t.assert_equal([H::NORMAL, H::NORMAL, H::NORMAL], groups("plain", [0, 9, 0, 18, 1, 11]), "a plain notification all in Normal")
