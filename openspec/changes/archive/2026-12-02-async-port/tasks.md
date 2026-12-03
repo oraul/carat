@@ -114,8 +114,8 @@
 
 ## 20. The review loop, round 9
 
-- [ ] 20.1 Say "Too many tasks" once, as PluginApi::TASKS_FULL, which the host refuses with and git signs compares a refusal to, so rewording the one never turns a refusal for lack of room into an ask that ends silently [review] (test: make test-one T=test/plugins_tasks_full.rb)
-- [ ] 20.2 Close the finding that the rename of RunningTask's readers to task_label and submitted_at may leave a caller of AsyncPort#running reading label or started: none does, the one reader of a running task is the assembly's close, which reads id [review] (gone: grep -rnE "(running|listed)[^;]*\.(started|label)\b" carat test --include=*.rb | grep -v "RunningTask.new")
+- [x] 20.1 Say "Too many tasks" once, as PluginApi::TASKS_FULL, which the host refuses with and git signs compares a refusal to, so rewording the one never turns a refusal for lack of room into an ask that ends silently [review] (test: make test-one T=test/plugins_tasks_full.rb)
+- [x] 20.2 Close the finding that the rename of RunningTask's readers to task_label and submitted_at may leave a caller of AsyncPort#running reading label or started: none does, the one reader of a running task is the assembly's close, which reads id [review] (gone: grep -rnE "(running|listed)[^;]*\.(started|label)\b" carat test --include=*.rb | grep -v "RunningTask.new")
 
 ## Decided by the user
 
