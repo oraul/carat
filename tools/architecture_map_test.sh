@@ -8,6 +8,8 @@
 # Run from the repository root.
 set -u
 here=$(cd "$(dirname "$0")" && pwd)
+# the groups that read the tree read this repository, whatever the caller's directory
+cd "$here/.." || exit 2
 fail=0
 work=$(mktemp -d "${TMPDIR:-/tmp}/carat-architecture-map.XXXXXX")
 trap 'rm -rf "$work"' EXIT
