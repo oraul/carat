@@ -259,12 +259,12 @@ group_runner() {
 
 group_wiring() {
   a='{"change":"c","branch":"chore/c","sprint":"docs/sprints/sprint.20261129T120000Z.md"}'
-  expect "wiring: the steps run in order on a sprint delivery" 0 '"labels":\["runner: worktree","runner: preflight","contributor: propose","runner: open","contributor: apply 1","runner: open","runner: head","reviewer: review 1.1","runner: reviewer clean","contributor: archive","runner: head","runner: stages","runner: docs-lint","runner: gates","runner: tdd","runner: outcome","runner: head","runner: merges","reviewer: review 2.1","runner: reviewer clean","contributor: body","runner: head","runner: push","merger 1"\]' flow2 happy "$a"
+  expect "wiring: the steps run in order on a sprint delivery" 0 '"labels":\["runner: worktree","runner: preflight","contributor: propose","runner: open","contributor: apply 1","runner: open","runner: head","runner: contributor clean","reviewer: review 1.1","runner: reviewer clean","contributor: archive","runner: head","runner: stages","runner: docs-lint","runner: gates","runner: tdd","runner: outcome","runner: head","runner: merges","runner: contributor clean","reviewer: review 2.1","runner: reviewer clean","contributor: body","runner: head","runner: push","merger 1"\]' flow2 happy "$a"
   expect "wiring: a delivery that merges reports it" 0 '"merged: abc"' flow2 happy "$a"
-  expect "wiring: a review loop that fixed findings is reviewed again before the push" 0 '"reviewer: review 1.1".*"runner: merges","reviewer: review 2.1"' flow2 findings "$a"
+  expect "wiring: a review loop that fixed findings is reviewed again before the push" 0 '"reviewer: review 1.1".*"runner: merges","runner: contributor clean","reviewer: review 2.1"' flow2 findings "$a"
   expect "wiring: a start that closes no task stops the run" 0 '"stopped":"a start closed no task \(3 open\)' flow2 stuck "$a"
   expect "wiring: missing args stop the run before any agent" 0 '"labels":\[\],.*"stopped":"invalid args' flow2 happy '{"change":"c"}'
-  expect "wiring: a plan run starts the planner, not the contributor loop" 0 '"runner: preflight","planner","runner: head","reviewer: review 1.1"' flow2 happy '{"change":"p","branch":"chore/p","plan":"plan the run_state backlog"}'
+  expect "wiring: a plan run starts the planner, not the contributor loop" 0 '"runner: preflight","planner","runner: head","runner: contributor clean","reviewer: review 1.1"' flow2 happy '{"change":"p","branch":"chore/p","plan":"plan the run_state backlog"}'
 }
 
 # front FILE KEY: the value of KEY in an agent file's frontmatter.
@@ -769,14 +769,14 @@ group_round8() {
 
 group_review2() {
   a='{"change":"c","branch":"chore/c","sprint":"docs/sprints/sprint.20261129T120000Z.md"}'
-  expect "review2: each round is one reviewer start, after the head is read" 0 '"runner: head","reviewer: review 1.1","runner: reviewer clean","contributor: archive"' flow2 happy "$a"
+  expect "review2: each round is one reviewer start, after the head is read" 0 '"runner: head","runner: contributor clean","reviewer: review 1.1","runner: reviewer clean","contributor: archive"' flow2 happy "$a"
 }
 
 
 group_review3() {
   a='{"change":"c","branch":"chore/c","sprint":"docs/sprints/sprint.20261129T120000Z.md"}'
   expect "review3: findings left after the loop stop the run before the archive" 0 '"reviewer: review 1.5"[^]]*\].*"stopped":"findings left after 5 review rounds' flow2 stuckreview "$a"
-  expect "review3: a loop that fixed findings reads the new head before the next round" 0 '"runner: head","reviewer: review 1.1","runner: reviewer clean","contributor: findings 1.1","runner: open","runner: head","runner: contributor clean","reviewer: review 1.2","runner: reviewer clean","contributor: archive"' flow2 findings "$a"
+  expect "review3: a loop that fixed findings reads the new head before the next round" 0 '"runner: head","runner: contributor clean","reviewer: review 1.1","runner: reviewer clean","contributor: findings 1.1","runner: open","runner: head","runner: contributor clean","reviewer: review 1.2","runner: reviewer clean","contributor: archive"' flow2 findings "$a"
 }
 
 group_merge_agent() {
