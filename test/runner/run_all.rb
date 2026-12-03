@@ -155,6 +155,7 @@ require_relative "../editor_windows"
 require_relative "../editor_word_completion"
 require_relative "../json"
 require_relative "../lint"
+require_relative "../lint_architecture"
 require_relative "../lint_boundary"
 require_relative "../lint_records"
 require_relative "../plugins_explorer"
@@ -332,6 +333,7 @@ when "editor_windows" then EditorWindowsTest.main
 when "editor_word_completion" then EditorWordCompletionTest.main
 when "json" then JsonTest.main
 when "lint" then LintTest.main
+when "lint_architecture" then LintArchitectureTest.main
 when "lint_boundary" then LintBoundaryTest.main
 when "lint_records" then LintRecordsTest.main
 when "plugins_explorer" then PluginsExplorerTest.main
