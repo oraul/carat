@@ -111,17 +111,25 @@ tasks_file() {
   return 1
 }
 
-# runs_at SHA COMMAND: COMMAND's exit status in a throwaway worktree at
-# SHA, kept inside its own temporary directory, stdin closed.
+# runs_at SHA COMMAND [LOG]: COMMAND's exit status in a throwaway worktree
+# at SHA, kept inside its own temporary directory, stdin closed, its output
+# kept in LOG when given and dropped otherwise.
 runs_at() {
   dir=$(mktemp -d "${TMPDIR:-/tmp}/workflow-tdd.XXXXXX") || return 2
   git worktree add -q --detach "$dir/wt" "$1" > /dev/null 2>&1 || { rmdir "$dir"; echo "refused: no worktree at $1" >&2; return 2; }
   top=$(pwd -P)
-  (cd "$dir/wt" && PREFIX="$top/tmp/.toolchain" SPINEL_SRC="$top/tmp/.spinel" SPINEL_CACHE_DIR="$top/build/spinel-cache" sh -c "$2") < /dev/null > /dev/null 2>&1
+  (cd "$dir/wt" && PREFIX="$top/tmp/.toolchain" SPINEL_SRC="$top/tmp/.spinel" SPINEL_CACHE_DIR="$top/build/spinel-cache" sh -c "$2") < /dev/null > "${3:-/dev/null}" 2>&1
   status=$?
   git worktree remove --force "$dir/wt" > /dev/null 2>&1
   rm -rf "$dir"
   return $status
+}
+
+# hollow LOG: whether a failed run's output LOG names a missing file or a
+# load error and holds no FAIL row, since a failed assertion prints its own.
+hollow() {
+  grep -q -i -E 'no such file|cannot load|cannot open|can.t open|could not open|unable to open|loaderror' "$1" &&
+    ! grep -q -E '(^|[^A-Za-z])FAIL' "$1"
 }
 
 # field LINE N: the Nth group of a task line (1 mark, 2 id, 3 kind, 4 argument).
@@ -204,7 +212,10 @@ tdd() {
       after && (index($2, "(" s "):") || index($2, "(" s ")!:")) && index($2, "test(") != 1 { last = $1 }
       END { print last }')
     if [ -z "$red" ] || [ -z "$green" ]; then echo "refused $id: no test($scope) commit before its fix"; failed=1; continue; fi
-    if runs_at "$red" "$arg"; then echo "refused $id: its test passes at its red commit $(printf '%.12s' "$red")"; failed=1; continue; fi
+    redlog="$state/red-output"
+    if runs_at "$red" "$arg" "$redlog"; then rm -f "$redlog"; echo "refused $id: its test passes at its red commit $(printf '%.12s' "$red")"; failed=1; continue; fi
+    if hollow "$redlog"; then rm -f "$redlog"; echo "refused $id: its test fails at its red commit only on a missing file or a load error"; failed=1; continue; fi
+    rm -f "$redlog"
     if ! runs_at "$green" "$arg"; then echo "refused $id: its test fails at its fix commit $(printf '%.12s' "$green")"; failed=1; continue; fi
     confirm "$id"
   done 3<<LINES
