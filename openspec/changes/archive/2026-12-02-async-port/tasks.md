@@ -110,7 +110,7 @@
 
 ## 19. The verify fix
 
-- [ ] 19.1 Name the readers of a running task `task_label` and `submitted_at`, which no other class shares, so the tests' calls through a list of tasks resolve and `make diagnose` prints no warning [review] (test: make test-one T=test/domain_running_task.rb)
+- [x] 19.1 Name the readers of a running task `task_label` and `submitted_at`, which no other class shares, so the tests' calls through a list of tasks resolve and `make diagnose` prints no warning [review] (test: make test-one T=test/domain_running_task.rb)
 
 ## Decided by the user
 
