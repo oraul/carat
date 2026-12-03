@@ -221,6 +221,7 @@ async function reviews(knownHead) {
   const left = r.security.concat(r.code)
   const closed = Array.isArray(r.settled) ? r.settled : []
   say(`review ${round}: ${r.rounds} round(s), ${left.length} finding(s) left${closed.length > 0 ? `, ${closed.length} finding(s) settled` : ''}`)
+  const c = await counts()
   if (left.length > 0) return { why: `findings left after ${r.rounds} review rounds: ${JSON.stringify(left).slice(0, 2000)}` }
   // a settled finding must stand on a [review] task or a Decided by the
   // user entry of the change's tasks.md, found by its title
@@ -231,7 +232,6 @@ async function reviews(knownHead) {
     const bare = closed.filter((f) => !t.ok || !norm(f.title || '') || !text.includes(norm(f.title)))
     if (bare.length > 0) return { why: `settled finding(s) with no [review] task and no Decided by the user entry: ${bare.map((f) => f.title).join('; ').slice(0, 1000)}` }
   }
-  const c = await counts()
   if (c === null || c.open !== 0) return { why: `${c === null ? 'an unknown number of' : c.open} task(s) open after the review loop` }
   const fixed = r.rounds > 1
   const h = fixed ? await head() : at
