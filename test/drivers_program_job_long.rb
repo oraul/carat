@@ -7,9 +7,9 @@ require_relative "../carat/testing"
 #
 # A program job hands its listener no line longer than 64 KiB, whether the
 # line break comes in the chunk that fills the limit or a later one: a line
-# of 70000 bytes arrives as a piece of 65536 bytes and one of 4464. A line
-# of continuation bytes alone, which no character boundary lies in, is cut at
-# the limit all the same, and ends the job instead of cutting for ever.
+# of 70000 bytes arrives as a piece of 65536 bytes and one of 4464.
+# test/drivers_program_job_continuation.rb holds the line no character
+# boundary lies in.
 module DriversProgramJobLongTest
   DIR = "build/test-files/program_job_long"
 
@@ -108,11 +108,6 @@ module DriversProgramJobLongTest
 
     wide = heard("#{"é" * 40000}\nb\n")
     t.assert_equal([65536, 14464, 1], wide.sizes, "a cut of a long line falls before a character, never inside one")
-
-    # No lead byte for the cut to back up to: the line is cut at the limit and
-    # each piece, not UTF-8, is replaced by the note.
-    bytes = heard("#{"\x80" * 70000}\nb\n")
-    t.assert_equal([26, 26, 1], bytes.sizes, "a line of continuation bytes alone is cut at the limit, not cut for ever")
 
     t.finish
   end

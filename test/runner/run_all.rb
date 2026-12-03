@@ -92,6 +92,7 @@ require_relative "../drivers_main_loop"
 require_relative "../drivers_process_runner"
 require_relative "../drivers_program_job"
 require_relative "../drivers_program_job_cancel"
+require_relative "../drivers_program_job_continuation"
 require_relative "../drivers_program_job_long"
 require_relative "../drivers_program_task"
 require_relative "../drivers_program_task_cancel"
@@ -266,6 +267,7 @@ when "drivers_main_loop" then DriversMainLoopTest.main
 when "drivers_process_runner" then DriversProcessRunnerTest.main
 when "drivers_program_job" then DriversProgramJobTest.main
 when "drivers_program_job_cancel" then DriversProgramJobCancelTest.main
+when "drivers_program_job_continuation" then DriversProgramJobContinuationTest.main
 when "drivers_program_job_long" then DriversProgramJobLongTest.main
 when "drivers_program_task" then DriversProgramTaskTest.main
 when "drivers_program_task_cancel" then DriversProgramTaskCancelTest.main

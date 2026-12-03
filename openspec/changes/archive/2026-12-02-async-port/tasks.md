@@ -105,7 +105,7 @@
 
 ## 18. The review loop, round 8
 
-- [x] 18.1 Cut a line of continuation bytes alone at the limit, which no character boundary lies in, so the cut never backs up to zero and a job never delivers empty pieces for ever [review] (test: make test-one T=test/drivers_program_job_long.rb)
+- [x] 18.1 Cut a line of continuation bytes alone at the limit, which no character boundary lies in, so the cut never backs up to zero and a job never delivers empty pieces for ever [review] (test: make test-one T=test/drivers_program_job_continuation.rb)
 - [x] 18.2 Cancel every running task when the assembly closes, so the child of a program task or job is ended and reaped as the editor quits and not left to find its closed pipe [review] (test: make test-one T=test/adapters_editor_assembly_close.rb)
 
 ## 19. The verify fix
