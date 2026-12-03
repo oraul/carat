@@ -47,7 +47,6 @@ module Carat
         # @rbs @texts: Array[String]
         # @rbs @found: Array[Integer]
         # @rbs @scanned: Integer
-        # @rbs @matched_files: Integer
         # @rbs @hits: Array[Integer]
         # @rbs @terms: Array[String]
         # @rbs @capped: bool
@@ -66,7 +65,6 @@ module Carat
           @texts = Grep.no_strings
           @found = Grep.no_ints
           @scanned = 0
-          @matched_files = 0
           @hits = Grep.no_ints
           @terms = Grep.no_strings
           @capped = false
@@ -171,18 +169,16 @@ module Carat
           @hits.length
         end
 
-        # The counts for the title: "F of M files, L of N lines", the
-        # files the rows show, the files with a match, the matching lines,
-        # and the stored lines; a "+" after M and L while the search left
-        # lines unchecked, and after N a "+" when the store cap cut the tree
-        # or a "…" while files are still being read.
+        # The count for the title, the one `Name N/M` form of every picker:
+        # "L/N", the matching lines over the stored lines; a "+" after L
+        # while the search left lines unchecked, and after N a "+" when the
+        # store cap cut the tree or a "…" while files are still being read.
         #: () -> String
         def counts
           more = !@terms.empty? && @scanned < @texts.length ? "+" : ""
-          shown = @matched_files > MAX_ROWS ? MAX_ROWS : @matched_files
           stored = @capped ? "#{@texts.length}+" : @texts.length.to_s
           stored = "#{@texts.length}…" if loading?
-          "#{shown} of #{@matched_files}#{more} files, #{@found.length}#{more} of #{stored} lines"
+          "#{@found.length}#{more}/#{stored}"
         end
 
         # The row as shown after mark, the list's own prefix: path, line
@@ -394,7 +390,6 @@ module Carat
             end
             ends << sorted.length
           end
-          @matched_files = ends.length
           active = Grep.no_ints
           r = 0
           while r < ends.length
