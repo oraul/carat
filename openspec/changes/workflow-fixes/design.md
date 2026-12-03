@@ -22,6 +22,8 @@ The sprint file `docs/sprints/sprint.20261203T134754Z.md` has seven tasks in the
 
 - Review tasks (9.1 to 9.5): the reviewer runs under the contributor profile, so its Bash can write; deliver.js runs `test -z "$(git status --porcelain)" && test "$(git rev-parse HEAD)" = HEAD` as one runner call after each reviewer start and stops the run when it fails, before the settled check, the guards untouched; tdd's hollow check extracts the missing path of each message form (the text after `cannot load such file -- ` up to ` (`, the quoted path of `cannot open`, the path before `: No such file`) and compares the command's path words with it alone; 3.1 and 3.2 stand as `(dup-of: 3.3)`.
 
+- Review tasks (10.1 to 10.6): the settled titles go to one runner command as `grep -F -x` patterns against the title of each ticked `[review]` task line, its `(finding: ...)` text, and each Decided entry on its own line, and the command prints only the titles not found, so the runner's 4000-character cap holds a short verdict; the allow rule is narrowed to the one guarded merge form, or a project PreToolUse hook sends every `gh api` merge call through the merger profile of the guard, the user's choice since both edit `.claude/`; `group_settled_docs` returns with rows on the current contributor.md and reviewer.md wording and `settled-docs` returns to the default list; the clean check also runs after each contributor start, before the reviewer start.
+
 ## Risks
 
 - The reviewer's Bash runs under the contributor profile, so its read-only conduct rests on its tools (no Edit or Write) and its instructions; a read-only profile of `tools/workflow_guard.sh` is a later change for the user to decide.
