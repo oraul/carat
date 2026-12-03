@@ -179,6 +179,11 @@ async function loop(firstTask, nextTask, label) {
   }
 }
 
+// at: a command that carries the head it runs at as a leading no-op, so
+// its text changes with every commit and a resumed run runs it live
+// instead of replaying the result it cached at an earlier head.
+const at = (sha, command) => `: head ${sha} && ${command}`
+
 async function head() {
   const r = await run('git rev-parse HEAD', 'runner: head')
   const sha = r.ok ? r.output.trim().split('\n').pop() : ''
@@ -282,17 +287,21 @@ reviewedHead = first.head
 
 // verify: each check step the diff needs, then each task's proof, one
 // runner call each.
+let verifiedHead = null
 async function verify() {
-  const st = await run(`${TOOL} stages`, 'runner: stages')
+  const h = await head()
+  if (!h) return 'the head could not be read as a commit id'
+  verifiedHead = h
+  const st = await run(at(h, `${TOOL} stages`), 'runner: stages')
   if (!st.ok) return st.output
   const steps = st.output.trim().split('\n').filter((l) => !/^run-exit=/.test(l)).join(' ').split(/\s+/).filter(Boolean)
   for (const s of steps) {
     if (!/^[a-z-]+$/.test(s)) return `unknown stage ${s}`
-    const r = await run(s === 'build' ? 'make build' : `make check-stage S=${s}`, `runner: ${s}`)
+    const r = await run(at(h, s === 'build' ? 'make build' : `make check-stage S=${s}`), `runner: ${s}`)
     if (!r.ok) return `${s}: ${r.output.slice(-3000)}`
   }
   if (plan) {
-    const r = await run(`for f in docs/sprints/sprint.*.md; do ${TOOL} sprint-check "$f" || exit 1; done`, 'runner: sprint-check')
+    const r = await run(at(h, `for f in docs/sprints/sprint.*.md; do ${TOOL} sprint-check "$f" || exit 1; done`), 'runner: sprint-check')
     return r.ok ? null : r.output.slice(-3000)
   }
   const ids = await run(`: > ${state}/confirmed && awk '/^- \\[x\\] [0-9]/ { print $3 }' openspec/changes/archive/????-??-??-${change}/tasks.md`, 'runner: ids')
@@ -300,7 +309,7 @@ async function verify() {
   const list = ids.output.trim().split('\n').filter((l) => /^[0-9][0-9.]*$/.test(l))
   if (list.length === 0) return 'no done task to prove'
   for (const id of list) {
-    const r = await run(`${TOOL} tdd ${change} ${id}`, `runner: tdd ${id}`)
+    const r = await run(at(h, `${TOOL} tdd ${change} ${id}`), `runner: tdd ${id}`)
     if (!r.ok) return `task ${id}: ${r.output.slice(-3000)}`
   }
   return null
@@ -319,7 +328,7 @@ for (let attempt = 1; ; attempt++) {
 
 phase('Ship')
 if (sprint) {
-  const o = await run(`${TOOL} outcome ${change} ${sprint} && git add docs/sprints && { git diff --cached --quiet || git commit -q -m "docs(sprints): defer the tasks ${change} did not finish" -m "${TRAILER}"; }`, 'runner: outcome')
+  const o = await run(at(verifiedHead, `${TOOL} outcome ${change} ${sprint} && git add docs/sprints && { git diff --cached --quiet || git commit -q -m "docs(sprints): defer the tasks ${change} did not finish" -m "${TRAILER}"; }`), 'runner: outcome')
   if (!o.ok) return stop(`outcome: ${o.output}`)
   say(o.output.trim())
 }
@@ -337,7 +346,9 @@ const push = `test "$(git rev-parse --abbrev-ref HEAD)" = ${branch} && BASE=HEAD
 // the packaging start may not commit: HEAD must still be the reviewed
 // head, or after a restart its child holding only pr.md
 const atReviewed = `{ test "$(git rev-parse HEAD)" = ${reviewedHead} || { test "$(git rev-parse HEAD^)" = ${reviewedHead} && test "$(git diff --name-only HEAD^ HEAD)" = "$(ls -d ${prFile})"; }; }`
-const pushed = await run(`BASE=HEAD ${GATES} origin && ${atReviewed} && test -z "$(git status --porcelain)" && ${TOOL} pr ${change} && git add ${prFile} && { git diff --cached --quiet || git commit -q -m "docs: add the pull request text of ${change}" -m "${TRAILER}"; } && ${TOOL} preflight push && ${push}`, 'runner: push')
+const pushHead = await head()
+if (!pushHead) return stop('the head could not be read as a commit id')
+const pushed = await run(at(pushHead, `BASE=HEAD ${GATES} origin && ${atReviewed} && test -z "$(git status --porcelain)" && ${TOOL} pr ${change} && git add ${prFile} && { git diff --cached --quiet || git commit -q -m "docs: add the pull request text of ${change}" -m "${TRAILER}"; } && ${TOOL} preflight push && ${push}`), 'runner: push')
 if (!pushed.ok) return stop(`push: ${pushed.output}`)
 
 for (let ship = 1; ; ship++) {
@@ -349,7 +360,9 @@ for (let ship = 1; ; ship++) {
   if (m.status === 'conflict') {
     // the gates and the fetch, retried once inside, stop the run on failure;
     // only a failed merge goes to the contributor as a conflict
-    const mg = await run(`BASE=HEAD ${GATES} origin && ${fetchGate}`, 'runner: merge gates')
+    const conflictHead = await head()
+    if (!conflictHead) return stop('the head could not be read as a commit id')
+    const mg = await run(at(conflictHead, `BASE=HEAD ${GATES} origin && ${fetchGate}`), 'runner: merge gates')
     if (!mg.ok) return stop(`merge of main: ${mg.output.slice(-1500)}`)
     const mm = await run(`git merge -q --no-ff --no-commit origin/main && git commit -q -m "chore: merge main into the branch" -m "${TRAILER}"`, 'runner: merge main')
     if (!mm.ok) {
@@ -364,7 +377,9 @@ for (let ship = 1; ; ship++) {
   if (failed) return stop(`verify after ${m.status}: ${failed.slice(-1500)}`)
   const again = await settled()
   if (again) return stop(again)
-  const p = await run(`BASE=HEAD ${GATES} origin && test "$(git rev-parse HEAD)" = ${reviewedHead} && ${TOOL} pr ${change} && git diff --exit-code -- ${prFile} && ${TOOL} preflight push && ${push}`, 'runner: push again')
+  const againHead = await head()
+  if (!againHead) return stop('the head could not be read as a commit id')
+  const p = await run(at(againHead, `BASE=HEAD ${GATES} origin && test "$(git rev-parse HEAD)" = ${reviewedHead} && ${TOOL} pr ${change} && git diff --exit-code -- ${prFile} && ${TOOL} preflight push && ${push}`), 'runner: push again')
   if (!p.ok) return stop(`push after ${m.status}: ${p.output.slice(-1500)}`)
 }
 
