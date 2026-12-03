@@ -125,7 +125,7 @@ Frameworks and devices at the edge: the terminal, the files, the clock, the proc
 - review: `STDIN.raw` holds a single call in `bin/carat.rb`; signal handlers set a flag only, and a resize is a flag the main loop checks and acknowledges each iteration.
 - review: the terminal driver reads bytes with `readpartial`, so no bytes hide in a buffer `IO.select` cannot see.
 - review: a child runs by `Process.spawn` over `IO.pipe` pairs, never `IO.popen`; stopping it sends TERM, then KILL after a timeout, and `PIPE` is trapped.
-- review: `Thread.new` appears only in drivers and `Fiber.new` only in the fiber runner (Concurrency).
+- lint-checked: `Thread.new` appears only in drivers and `Fiber.new` only in the fiber runner (Concurrency).
 
 ## Plugins
 

@@ -974,6 +974,39 @@ module LintTest
     names.sort
   end
 
+  # The problem of one line of a file of the library or the executables
+  # (docs/architecture.md, Concurrency), "" when none: Thread.new starts a
+  # thread only under carat/drivers/, and Fiber.new a fiber only in
+  # carat/drivers/fiber_runner.rb. A comment line and a string literal are
+  # no call, and a name that only ends in Thread or Fiber is another class.
+  FIBER_RUNNER = "carat/drivers/fiber_runner.rb"
+
+  def self.thread_problem(path, line)
+    stripped = line.strip
+    return "" if stripped.start_with?("#")
+    code = code_of(stripped)
+    if creation?(code, "Thread") && !path.start_with?("carat/drivers/")
+      return "Thread.new starts a thread only under carat/drivers/, the editor runs on one thread"
+    end
+    if creation?(code, "Fiber") && path != FIBER_RUNNER
+      return "Fiber.new starts a fiber only in #{FIBER_RUNNER}"
+    end
+    ""
+  end
+
+  # Whether a line of code calls Klass.new, with or without a leading ::.
+  def self.creation?(code, klass)
+    target = "#{klass}.new"
+    at = code.index(target)
+    while !at.nil?
+      before = at > 0 ? code[at - 1, 1].to_s : ""
+      after = code[at + target.length, 1].to_s
+      return true unless before.match?(/[A-Za-z0-9_]/) || after.match?(/[A-Za-z0-9_]/)
+      at = code.index(target, at + 1)
+    end
+    false
+  end
+
   # One line per class of a source with no header comment, as "LINE: class
   # NAME has no header comment": a class header comment is the class
   # documentation (docs/conventions.md, Coding conventions), so the line
@@ -1563,6 +1596,8 @@ module LintTest
           problem = boundary_problem(stripped)
           violations << "#{path}:#{number}: #{problem}" unless problem.empty?
         end
+        problem = thread_problem(path, stripped)
+        violations << "#{path}:#{number}: #{problem}" unless problem.empty?
         if stripped.include?(".send(") && !stripped.include?(".send(:")
           violations << "#{path}:#{number}: send with a computed name is not compiled by Spinel"
         end
