@@ -776,7 +776,7 @@ group_review2() {
 group_review3() {
   a='{"change":"c","branch":"chore/c","sprint":"docs/sprints/sprint.20261129T120000Z.md"}'
   expect "review3: findings left after the loop stop the run before the archive" 0 '"reviewer: review 1.5"[^]]*\].*"stopped":"findings left after 5 review rounds' flow2 stuckreview "$a"
-  expect "review3: a loop that fixed findings reads the new head before the next round" 0 '"runner: head","reviewer: review 1.1","runner: reviewer clean","contributor: findings 1.1","runner: open","runner: head","reviewer: review 1.2","runner: reviewer clean","contributor: archive"' flow2 findings "$a"
+  expect "review3: a loop that fixed findings reads the new head before the next round" 0 '"runner: head","reviewer: review 1.1","runner: reviewer clean","contributor: findings 1.1","runner: open","runner: head","runner: contributor clean","reviewer: review 1.2","runner: reviewer clean","contributor: archive"' flow2 findings "$a"
 }
 
 group_merge_agent() {
@@ -1119,14 +1119,14 @@ group_reviewer_agent() {
   expect "reviewer-agent: reviewer.md changes nothing" 0 '^ok$' has "$r" 'Change nothing'
   expect "reviewer-agent: reviewer.md returns the security, code, and settled lists" 0 '^ok$' sh -c "grep -q -F '\`security\`' '$r' && grep -q -F '\`code\`' '$r' && grep -q -F '\`settled\`' '$r' && echo ok"
   expect "reviewer-agent: reviewer.md puts in settled a finding closed as a task or under Decided by the user" 0 '^ok$' sh -c "grep -q -F '[review]' '$r' && grep -q -F '## Decided by the user' '$r' && echo ok"
-  expect "reviewer-agent: a round starts the reviewer, labelled with the review and its round, after the head is read" 0 '"runner: head","reviewer: review 1.1"' flow2 happy "$a"
+  expect "reviewer-agent: a round starts the reviewer, labelled with the review and its round, after the head is read" 0 '"runner: head","runner: contributor clean","reviewer: review 1.1"' flow2 happy "$a"
   expect "reviewer-agent: no contributor start runs the review loop" 0 '^0$' flow2again '"contributor: review ' happy "$a"
   expect "reviewer-agent: the reviewer prompt names the worktree diff command" 0 'git -C tmp/\.deliver-c diff origin/main\.\.\.HEAD' rprompt happy "$a"
   expect "reviewer-agent: the reviewer prompt asks for both reviews and for nothing changed" 0 'both the security review and the code review.*[Cc]hange nothing' rprompt happy "$a"
   expect "reviewer-agent: the reviewer prompt carries the head, so a resume reviews it live" 0 'a{39}[0-9a-f]' rprompt happy "$a"
   expect "reviewer-agent: the reviewer prompt tells what goes in settled" 0 'in settled\. Follow \.claude/agents/reviewer\.md' rprompt happy "$a"
   expect "reviewer-agent: the reviewer prompt names no skill" 0 '^none$' noskill happy "$a"
-  expect "reviewer-agent: a round with findings starts the contributor, then reads the head and reviews again" 0 '"reviewer: review 1.1","runner: reviewer clean","contributor: findings 1.1","runner: open","runner: head","reviewer: review 1.2","runner: reviewer clean","contributor: archive"' flow2 findings "$a"
+  expect "reviewer-agent: a round with findings starts the contributor, then reads the head and reviews again" 0 '"reviewer: review 1.1","runner: reviewer clean","contributor: findings 1.1","runner: open","runner: head","runner: contributor clean","reviewer: review 1.2","runner: reviewer clean","contributor: archive"' flow2 findings "$a"
   expect "reviewer-agent: the findings prompt carries every finding, security and code" 0 '"title":"z".*"title":"x"' cprompt findings "$a"
   expect "reviewer-agent: the findings prompt asks for a [review] task with its own red test, applied test first, by the OpenSpec update step" 0 '\[review\].*OpenSpec update step.*own red test.*test first' cprompt findings "$a"
   expect "reviewer-agent: the findings prompt names the change's tasks.md" 0 'openspec/changes/c/' cprompt findings "$a"
