@@ -385,7 +385,7 @@ const pushed = await run(at(pushHead, `BASE=HEAD ${GATES} origin && ${atReviewed
 if (!pushed.ok) return stop(`push: ${pushed.output}`)
 
 for (let ship = 1; ; ship++) {
-  const m = await agent(`Merge the pull request of the branch ${branch} once CI is green on its head, with the squash message, in two calls: first write it to the file ${tree}/${state}/message with \`cd ${tree} && ${TOOL} message ${change} > ${state}/message\` as a Bash call of its own, then merge in a later Bash call holding only \`gh api -X PUT repos/OWNER/NAME/pulls/NUMBER/merge -f merge_method=squash -f sha=SHA -f commit_title='TITLE (#NUMBER)' -F commit_message=@${tree}/${state}/message\`. Worktree: ${tree}. Change: ${change}. Follow .claude/agents/merger.md.`,
+  const m = await agent(`Merge the pull request of the branch ${branch} once CI is green on its head, with the squash message, in two calls, each from the main checkout, your starting directory: first write it to the file ${tree}/${state}/message with \`cd ${tree} && ${TOOL} message ${change} > ${state}/message\` as a Bash call of its own, then merge in a later Bash call with no cd, holding only \`gh api -X PUT repos/OWNER/NAME/pulls/NUMBER/merge -f merge_method=squash -f sha=SHA -f commit_title='TITLE (#NUMBER)' -F commit_message=@${tree}/${state}/message\`, the file's path relative to the main checkout. Worktree: ${tree}. Change: ${change}. Follow .claude/agents/merger.md.`,
     { agentType: 'merger', schema: MERGED, label: `merger ${ship}` })
   if (m && m.status === 'merged') { say(`merged: ${m.sha || ''}`); break }
   if (ship >= MAX_SHIPS || !m || m.status === 'stopped') return stop(`merge: ${(m && (m.problem || m.status)) || 'no result'}`)

@@ -9,7 +9,7 @@
   },
   "permissions": {
     "allow": [
-      "Bash(gh api -X PUT repos/oraul/carat/pulls/*/merge *)"
+      "Bash(gh api -X PUT repos/oraul/carat/pulls/*/merge -f merge_method=squash -f sha=* -f commit_title=* -F commit_message=@tmp/.deliver-*/build/workflow/*/message)"
     ],
     "deny": [
       "Bash(gh pr merge:*)"
