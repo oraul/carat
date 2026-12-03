@@ -19,7 +19,7 @@
 
 - [x] 2.1 Read docs/codebase-map.md in test/lint.rb as layer, then context group, then class and file names: refuse a group with no boundary description or no "Uses:" line, a class description in a group, and a colliding class name (Plugin, Command, FileIcons) unless qualified, and accept files that are not classes in groups [sprint 2] (test: make test-one T=test/lint_map.rb)
 - [x] 2.2 Rewrite docs/codebase-map.md to pass those rules with every file still in the map, and retire the map method rule with the method lists [sprint 2] (test: make test-one T=test/lint_map_tree.rb)
-- [ ] 2.3 Make tools/new.sh take a context group name in place of the AREA number, its bullets landing in that group, with its new: cases in tools/tools_test.sh [sprint 2] (test: sh tools/architecture_map_test.sh new-groups)
+- [x] 2.3 Make tools/new.sh take a context group name in place of the AREA number, its bullets landing in that group, with its new: cases in tools/tools_test.sh [sprint 2] (test: sh tools/architecture_map_test.sh new-groups)
 - [ ] 2.4 Say GROUP in place of AREA in the generator text of the Makefile, docs/examples.md, and the README [sprint 2] (test: sh tools/architecture_map_test.sh generator-text)
 - [ ] 2.5 Rewrite the checks of tools/workflow_test.sh that pin map text to what the table of contents holds [sprint 2] (test: sh tools/workflow_test.sh map-contents)
 
