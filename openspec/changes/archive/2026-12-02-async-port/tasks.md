@@ -132,6 +132,11 @@
 - [x] 22.1 Close the finding that a git signs ask waiting for room may wait for ever, the plugin's tasks cancelled without its knowing, which repeats 21.2: the host ends a plugin's tasks only when the plugin is deactivated, which clears its asks, or disabled, after which no event reaches it [review] (dup-of: 21.2)
 - [x] 22.2 Close the finding that the job's redraw? sits inside the tick's guard, which repeats 13.2: guarding it there is that task, and a raise from it counts as a failure and draws again [review] (dup-of: 13.2)
 
+## 23. The review loop, round 12
+
+- [x] 23.1 Close the finding that on_task returns before resume for a result of an ask the plugin no longer holds, so a waiting ask may stay: a plugin's slot is freed by a task's end, whose result reaches on_task with its ask, or by a cancel the plugin makes, which resume follows in on_event, and the one other path, cancel_all, is the host's disable and deactivate of the plugin alone [review] (gone: grep -rn "cancel_all" carat --include=*.rb | grep -v "plugin_registry.rb\|plugin_tasks.rb")
+- [x] 23.2 Close the finding that the cut at the limit of a line of continuation bytes may land inside a character and show a note in its place, which repeats 18.1: the line has no character boundary to cut at, and the pieces are not empty [review] (dup-of: 18.1)
+
 ## Decided by the user
 
 These findings are settled (2026-12-03), and a later review round does not add them again.
