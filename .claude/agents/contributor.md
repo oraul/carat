@@ -59,7 +59,7 @@ Neither you nor a skill reviews: the `reviewer` agent does the security review a
 2. Apply those tasks test first, as above.
 3. Return `done`, or `stopped` with the question when a finding weakens a gate, edits a file the rules card names, or lies outside the sprint file's tasks.
 
-The workflow runs the reviewer again on the new head, until a round has no finding, at most 5 rounds. A finding already closed by a ticked `[review]` task with a test proof, or a `(dup-of: ID)` of one, is settled: the reviewer reports it as settled, never as open. A `## Decided by the user` entry in `tasks.md` records the user's answer but counts only when its title is passed in `args.decided` by the session that runs the workflow, and a `(gone: ...)` task settles nothing.
+The workflow runs the reviewer again on the new head, until a round has no finding, at most 10 rounds. A finding already closed by a ticked `[review]` task with a test proof, or a `(dup-of: ID)` of one, is settled: the reviewer reports it as settled, never as open. A `## Decided by the user` entry in `tasks.md` records the user's answer but counts only when its title is passed in `args.decided` by the session that runs the workflow, and a `(gone: ...)` task settles nothing.
 
 ## Archive and the body
 

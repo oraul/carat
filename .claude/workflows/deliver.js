@@ -18,7 +18,7 @@ export const meta = {
 // exit code alone.
 
 const MAX_STARTS = 10
-const MAX_REVIEWS = 5
+const MAX_REVIEWS = 10
 const MAX_SHIPS = 3
 // norm: a title as lowercase words, every run of other characters one space.
 const norm = (x) => String(x).toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim()
