@@ -451,15 +451,17 @@ module Carat
       # Forgets the window rows the boxes of a key cover.
       #: (Array[Integer], Integer) -> void
       def forget_rows(key, rows)
-        i = 0
-        while i < key.length
-          r = key[i] < 0 ? 0 : key[i]
-          last = key[i + 1] > rows ? rows : key[i + 1]
+        b = 0
+        while b < FloatPainter.box_count(key)
+          top = FloatPainter.box_top(key, b)
+          r = top < 0 ? 0 : top
+          bottom = FloatPainter.box_bottom(key, b)
+          last = bottom > rows ? rows : bottom
           while r < last
             @back_rows.forget(r)
             r += 1
           end
-          i += FloatPainter::STRIDE
+          b += 1
         end
       end
 
@@ -467,15 +469,17 @@ module Carat
       # before the box to the one after it, differ from the base's.
       #: (Domain::Frame, Domain::Frame, Array[Integer]) -> void
       def compare_boxes(frame, base, key)
-        i = 0
-        while i < key.length
-          r = key[i] < 0 ? 0 : key[i]
-          last = key[i + 1] > frame.rows ? frame.rows : key[i + 1]
+        b = 0
+        while b < FloatPainter.box_count(key)
+          top = FloatPainter.box_top(key, b)
+          r = top < 0 ? 0 : top
+          bottom = FloatPainter.box_bottom(key, b)
+          last = bottom > frame.rows ? frame.rows : bottom
           while r < last
-            frame.dirty[r] = 1 unless frame.same_cells?(r, key[i + 2] - 1, key[i + 3] + 1, base)
+            frame.dirty[r] = 1 unless frame.same_cells?(r, FloatPainter.box_left(key, b) - 1, FloatPainter.box_right(key, b) + 1, base)
             r += 1
           end
-          i += FloatPainter::STRIDE
+          b += 1
         end
       end
 
@@ -483,17 +487,7 @@ module Carat
       # rows from top to the row before bottom.
       #: (Integer, Integer) -> bool
       def under_float?(top, bottom)
-        covers?(@float_painter.key, top, bottom) || covers?(@front.floats, top, bottom)
-      end
-
-      #: (Array[Integer], Integer, Integer) -> bool
-      def covers?(key, top, bottom)
-        i = 0
-        while i < key.length
-          return true if key[i] < bottom && key[i + 1] > top
-          i += FloatPainter::STRIDE
-        end
-        false
+        FloatPainter.covers?(@float_painter.key, top, bottom) || FloatPainter.covers?(@front.floats, top, bottom)
       end
 
       #: (Integer) -> void

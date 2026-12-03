@@ -27,7 +27,8 @@ module Carat
     # border, their severity at the left as a title is, all in Normal and
     # ASCII when plain (NO_COLOR). It keeps the boxes of a frame as its
     # key, STRIDE integers a box, which the presenter compares with the
-    # frames' to know the rows to repaint and compare; painting a box
+    # frames' to know the rows to repaint and compare, asking the box
+    # queries (box_count, box_top, covers?) and never the offsets; painting a box
     # allocates nothing. Before the floats, a modal float (FloatWindow#modal)
     # dims the window text behind them to the GUIDE tone, never under
     # NO_COLOR.
@@ -84,6 +85,48 @@ module Carat
       #: (Domain::FloatLayer) -> bool
       def boxes?(floats)
         floats.count > 0 || @notices.count > 0
+      end
+
+      # The number of boxes a key holds.
+      #: (Array[Integer]) -> Integer
+      def self.box_count(key)
+        key.length / STRIDE
+      end
+
+      # The first screen row of box n of a key, its border included.
+      #: (Array[Integer], Integer) -> Integer
+      def self.box_top(key, n)
+        key[n * STRIDE]
+      end
+
+      # The screen row after box n of a key.
+      #: (Array[Integer], Integer) -> Integer
+      def self.box_bottom(key, n)
+        key[n * STRIDE + 1]
+      end
+
+      # The first screen column of box n of a key.
+      #: (Array[Integer], Integer) -> Integer
+      def self.box_left(key, n)
+        key[n * STRIDE + 2]
+      end
+
+      # The screen column after box n of a key.
+      #: (Array[Integer], Integer) -> Integer
+      def self.box_right(key, n)
+        key[n * STRIDE + 3]
+      end
+
+      # Whether a box of the key meets the rows from top to the row before
+      # bottom. Only these queries know the offsets of a box in the key.
+      #: (Array[Integer], Integer, Integer) -> bool
+      def self.covers?(key, top, bottom)
+        n = 0
+        while n < box_count(key)
+          return true if box_top(key, n) < bottom && box_bottom(key, n) > top
+          n += 1
+        end
+        false
       end
 
       # Whether a float of the layer is modal and the colors are on, so the
@@ -193,15 +236,16 @@ module Carat
       #: (Domain::Frame, Array[Integer], Integer, bool) -> void
       def paint_notices(frame, repainted, cols, full)
         key = @key
-        i = @notice_from
         n = 0
-        while i < key.length
-          r = key[i]
-          while r < key[i + 1]
-            paint_notice_row(frame, n, r, key[i], key[i + 2], key[i + 3], cols) if full || repainted[r] == 1
+        b = @notice_from / STRIDE
+        while b < FloatPainter.box_count(key)
+          top = FloatPainter.box_top(key, b)
+          r = top
+          while r < FloatPainter.box_bottom(key, b)
+            paint_notice_row(frame, n, r, top, FloatPainter.box_left(key, b), FloatPainter.box_right(key, b), cols) if full || repainted[r] == 1
             r += 1
           end
-          i += STRIDE
+          b += 1
           n += 1
         end
       end
