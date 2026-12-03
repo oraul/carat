@@ -2,7 +2,7 @@
 
 ## 1. The merger's merge as its own call (sprint task 1, merge-standalone)
 
-- [ ] 1.1 Drop the retired mcp__github__ tools and their hook from merger.md, write step 6 as two calls (the message file, then the one gh api merge call), and give the deliver.js merger prompt the same two calls [sprint 1] (test: sh tools/workflow_test.sh merge-agent)
+- [x] 1.1 Drop the retired mcp__github__ tools and their hook from merger.md, write step 6 as two calls (the message file, then the one gh api merge call), and give the deliver.js merger prompt the same two calls [sprint 1] (test: sh tools/workflow_test.sh merge-agent)
 - [ ] 1.2 Admit in the merger profile of tools/workflow_guard.sh the one gh api merge call, for origin's repository, a listed workflow worktree's head, and the archived pr.md's title and message file, and the redirect call that writes that file, refusing it chained, redirected, or with another method, repository, sha, title, or message, and drop the mcp__github__ merge tool call [sprint 1] (test: sh tools/workflow_test.sh merge-guard)
 - [ ] 1.3 Admit in the merger profile the read-only gh api GET forms the merger's reads need, in origin's repository alone [sprint 1] (test: sh tools/workflow_test.sh merge-reads)
 - [ ] 1.4 Add the allow rule Bash(gh api -X PUT repos/oraul/carat/pulls/*/merge *) to .claude/settings.json beside the deny of gh pr merge [sprint 1] (test: sh tools/workflow_test.sh merge-allow)
