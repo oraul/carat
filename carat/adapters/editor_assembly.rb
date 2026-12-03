@@ -631,11 +631,18 @@ module Carat
         report(@state, UseCases::Outcome.failure(more > 0 ? "#{first} (and #{more} more)" : first))
       end
 
-      # Ends the session's records: writes the recent files for the next
-      # run (save_recent_files), which never fails. The entry point calls it
-      # on every way out of the loop.
+      # Ends the session: cancels every task still running, so the child of
+      # a program task or job is ended and reaped, and writes the recent
+      # files for the next run (save_recent_files), which never fails. The
+      # entry point calls it on every way out of the loop.
       #: () -> void
       def close
+        running = @tasks.running
+        i = 0
+        while i < running.length
+          @tasks.cancel(running[i].id)
+          i += 1
+        end
         save_recent_files
       end
 
