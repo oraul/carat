@@ -11,7 +11,7 @@
 ## 2. The review gate counts only the open findings (sprint task 2, review-settled)
 
 - [x] 2.1 Add the settled field to the REVIEWED schema and report its findings as settled, never as left, while a finding still open stops the run [sprint 2] (test: sh tools/workflow_test.sh review-settled)
-- [ ] 2.2 Say in contributor.md which findings go in settled [sprint 2] (test: sh tools/workflow_test.sh settled-docs)
+- [x] 2.2 Say in contributor.md which findings go in settled [sprint 2] (test: sh tools/workflow_test.sh settled-docs)
 
 ## 3. Every review round runs both skills (sprint task 3, review-both-skills)
 
