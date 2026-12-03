@@ -228,7 +228,7 @@ group_runner() {
 
 group_wiring() {
   a='{"change":"c","branch":"chore/c","sprint":"docs/sprints/sprint.20261129T120000Z.md"}'
-  expect "wiring: the steps run in order on a sprint delivery" 0 '"labels":\["runner: worktree","runner: preflight","contributor: propose","runner: open","contributor: apply 1","runner: open","runner: head","contributor: review 1","runner: open","contributor: archive","runner: stages","runner: docs-lint","runner: gates","runner: ids","runner: tdd 1\.1","runner: outcome","runner: head","runner: merges","contributor: review 2","runner: open","contributor: body","runner: push","merger 1"\]' flow2 happy "$a"
+  expect "wiring: the steps run in order on a sprint delivery" 0 '"labels":\["runner: worktree","runner: preflight","contributor: propose","runner: open","contributor: apply 1","runner: open","runner: head","contributor: review 1","runner: open","contributor: archive","runner: head","runner: stages","runner: docs-lint","runner: gates","runner: ids","runner: tdd 1\.1","runner: outcome","runner: head","runner: merges","contributor: review 2","runner: open","contributor: body","runner: head","runner: push","merger 1"\]' flow2 happy "$a"
   expect "wiring: a delivery that merges reports it" 0 '"merged: abc"' flow2 happy "$a"
   expect "wiring: a review loop that fixed findings is reviewed again before the push" 0 '"contributor: review 1".*"runner: merges","contributor: review 2"' flow2 findings "$a"
   expect "wiring: a start that closes no task stops the run" 0 '"stopped":"a start closed no task \(3 open\)' flow2 stuck "$a"
@@ -382,7 +382,7 @@ const [file, scenario, argsJson] = process.argv.slice(2)
 const src = fs.readFileSync(file, 'utf8').replace(/^export const meta/m, 'const meta')
 const labels = [], commands = [], merger = [], reviewers = []
 const opens = scenario === 'stuck' ? ['3 0', '3 0'] : ['2 0', '0 2']
-let oneSeen = false, heads = 0, merges = 0, fixedLiar = false, lateSeen = false, mgFailed = false
+let oneSeen = false, lastHead = null, headless = [], heads = 0, merges = 0, fixedLiar = false, lateSeen = false, mgFailed = false
 async function agent(prompt, opts) {
   const label = opts.label || opts.agentType
   labels.push(label)
@@ -397,7 +397,8 @@ async function agent(prompt, opts) {
     if (label === 'runner: ids') out = '1.1'
     if (scenario === 'sidemerge' && label === 'runner: merges') return { exit: 0, output: 'run-exit=1' }
     if (scenario === 'mgfail' && label === 'runner: merge gates' && !mgFailed) { mgFailed = true; return { exit: 0, output: 'FAIL origin: x\nrun-exit=1' } }
-    if (label === 'runner: head') out = scenario === 'badhead' ? 'x; touch y' : 'a'.repeat(39) + (heads++)
+    if (label === 'runner: head') { out = scenario === 'badhead' ? 'x; touch y' : (heads++).toString(16).padStart(40, 'a'); lastHead = out }
+    if (/^runner: (stages|docs-lint|gates|build|tdd|sprint-check|outcome|push|merge gates)/.test(label) && !cmd.includes(`: head ${lastHead} &&`)) headless.push(label)
     if (scenario === 'latefail' && label === 'runner: docs-lint' && lateSeen) return { exit: 0, output: 'FAIL budgets\nrun-exit=1' }
     if (scenario === 'liar' && label === 'runner: docs-lint' && !fixedLiar) { fixedLiar = true; return { exit: 0, output: 'FAIL budgets\nrun-exit=1' } }
     return { exit: code, output: /run-exit=/.test(cmd) ? `${out}\nrun-exit=${code}` : out }
@@ -423,7 +424,7 @@ async function agent(prompt, opts) {
 }
 const run = new Function('agent', 'log', 'phase', 'args', `return (async () => {${src}\n})()`)
 run(agent, () => {}, () => {}, JSON.parse(argsJson))
-  .then((r) => console.log(JSON.stringify({ labels, commands, merger, reviewers, result: r })))
+  .then((r) => console.log(JSON.stringify({ labels, commands, merger, reviewers, result: r, headless })))
   .catch((e) => { console.log('error: ' + e.message); process.exit(1) })
 NODE
 }
@@ -431,7 +432,7 @@ NODE
 group_wiring2() {
   a='{"change":"c","branch":"chore/c","sprint":"docs/sprints/sprint.20261129T120000Z.md"}'
   expect "wiring2: verify runs each stage the diff needs, then each task's proof, one runner call each" 0 '"runner: stages","runner: docs-lint","runner: gates","runner: ids","runner: tdd 1\.1"' flow2 happy "$a"
-  expect "wiring2: commits after the reviews are reviewed again before the push" 0 '"contributor: review 2","runner: open","contributor: body","runner: push","merger 1"' flow2 happy "$a"
+  expect "wiring2: commits after the reviews are reviewed again before the push" 0 '"contributor: review 2","runner: open","contributor: body","runner: head","runner: push","merger 1"' flow2 happy "$a"
   expect "wiring2: the worktree is hidden and holds links to the toolchain" 0 'tmp/\.deliver-c.*ln -s' flow2 happy "$a"
   expect "wiring2: every runner command ends by printing its exit code" 0 'run-exit=\$\?' flow2 happy "$a"
   expect "wiring2: the push runs the gates and pushes HEAD to the branch" 0 'gates\.sh static.*git push -q -u origin HEAD:refs/heads/chore/c' flow2 happy "$a"
@@ -601,7 +602,7 @@ mergetitle() {
 group_round3() {
   a='{"change":"c","branch":"chore/c","sprint":"docs/sprints/sprint.20261129T120000Z.md"}'
   expect "round3: a late verify that keeps failing stops the run before the push" 0 '"contributor: verify fix late 3".*"stopped":"verify failed' flow2 latefail "$a"
-  expect "round3: the push needs HEAD at the reviewed head" 0 'rev-parse HEAD[)]\\" = a{39}1 ' flow2 happy "$a"
+  expect "round3: the push needs HEAD at the reviewed head" 0 'rev-parse HEAD[)]\\" = a{39}2 ' flow2 happy "$a"
   p="$work/merge3"
   merge_project "$p"
   expect "round3: the merger merges with pr.md's title and the number" 0 '^$' mergetitle "$p" 'feat: x (#7)'
@@ -640,8 +641,8 @@ group_round4() {
   expect "round4: the merger cannot merge with an uncommitted edit of pr.md" 2 'message' mergecall "$p" squash "$sha"
   expect "round4: a head that is no commit id stops the run" 0 '"stopped":"[^"]*head' flow2 badhead "$a"
   expect "round4: after a merge of main the reviewers see the branch's own commits" 0 'git log --first-parent --no-merges a{39}[0-9]+[.][.]HEAD' flow2 conflict "$a"
-  expect "round4: the first push runs again once its pr.md commit exists" 0 'rev-parse HEAD[)]\\" = a{39}1 [|][|] [{] test \\"[$][(]git rev-parse HEAD\^[)]\\" = a{39}1 .*[{] git diff --cached --quiet [|][|] git commit' flow2 happy "$a"
-  expect "round4: the push after a conflict needs HEAD at the head reviewed after it" 0 'rev-parse HEAD[)]\\" = a{39}2 && sh ' flow2 conflict "$a"
+  expect "round4: the first push runs again once its pr.md commit exists" 0 'rev-parse HEAD[)]\\" = a{39}2 [|][|] [{] test \\"[$][(]git rev-parse HEAD\^[)]\\" = a{39}2 .*[{] git diff --cached --quiet [|][|] git commit' flow2 happy "$a"
+  expect "round4: the push after a conflict needs HEAD at the head reviewed after it" 0 'rev-parse HEAD[)]\\" = a{39}6 && sh ' flow2 conflict "$a"
 }
 
 # narrowed SCENARIO ARGS: whether the run's last review prompt narrows
@@ -833,6 +834,15 @@ group_review_again() {
   expect "review-again: a start that keeps stopping after one skill is started again 3 times, no more" 0 '^3$' flow2again 'contributor: review 1 again [0-9]' onesecalways "$a"
   expect "review-again: after the 3 starts again the run stops with the start's question" 0 '"stopped":"contributor: ran only the security-review skill' flow2 onesecalways "$a"
   expect "review-again: a stop on another question is not started again" 0 '^0$' flow2again 'review 1 again' othersecstop "$a"
+}
+
+group_resume_head() {
+  a='{"change":"c","branch":"chore/c","sprint":"docs/sprints/sprint.20261129T120000Z.md"}'
+  expect "resume-head: in a delivery every tree-dependent runner command carries the head read just before it" 0 '"headless":\[\]' flow2 happy "$a"
+  expect "resume-head: the same steps after a conflict's merge of main carry the new head" 0 '"headless":\[\]' flow2 conflict "$a"
+  expect "resume-head: the same steps after a late review's fixes carry the new head" 0 '"headless":\[\]' flow2 late "$a"
+  expect "resume-head: verify reads the head right after the archive, before its stages" 0 '"contributor: archive","runner: head","runner: stages"' flow2 happy "$a"
+  expect "resume-head: the push reads the head right after the packaging start" 0 '"contributor: body","runner: head","runner: push"' flow2 happy "$a"
 }
 
 group_claude() {
@@ -1088,8 +1098,8 @@ group_migration() {
 
 group_origin5() {
   a='{"change":"c","branch":"chore/c","sprint":"docs/sprints/sprint.20261129T120000Z.md"}'
-  expect "origin5: the first push checks configuration and hooks before anything else" 0 'cd tmp/\.deliver-c && BASE=HEAD sh \.\./\.\./\.git/workflow/c/tools/gates\.sh origin && [{] test' flow2 happy "$a"
-  expect "origin5: the push after a merge of main checks them first too" 0 'cd tmp/\.deliver-c && BASE=HEAD sh \.\./\.\./\.git/workflow/c/tools/gates\.sh origin && test \\"[$][(]git rev-parse HEAD[)]\\" = ' flow2 conflict "$a"
+  expect "origin5: the first push checks configuration and hooks before anything else" 0 'cd tmp/\.deliver-c && : head a{39}[0-9a-f] && BASE=HEAD sh \.\./\.\./\.git/workflow/c/tools/gates\.sh origin && [{] test' flow2 happy "$a"
+  expect "origin5: the push after a merge of main checks them first too" 0 'cd tmp/\.deliver-c && : head a{39}[0-9a-f] && BASE=HEAD sh \.\./\.\./\.git/workflow/c/tools/gates\.sh origin && test \\"[$][(]git rev-parse HEAD[)]\\" = ' flow2 conflict "$a"
 }
 
 
@@ -1120,13 +1130,13 @@ group_simplify() {
 group_origin6() {
   a='{"change":"c","branch":"chore/c","sprint":"docs/sprints/sprint.20261129T120000Z.md"}'
   expect "origin6: the fetch and origin gate run again once when main moved between them" 0 '[{] [{] git fetch -q origin main && sh \.\./\.\./\.git/workflow/c/tools/gates\.sh origin; [}] > /dev/null 2>&1 [|][|] [{] BASE=HEAD sh \.\./\.\./\.git/workflow/c/tools/gates\.sh origin && git fetch -q origin main && sh \.\./\.\./\.git/workflow/c/tools/gates\.sh origin' flow2 happy "$a"
-  expect "origin6: the merge of main checks configuration and hooks first" 0 'cd tmp/\.deliver-c && BASE=HEAD sh \.\./\.\./\.git/workflow/c/tools/gates\.sh origin && [{] [{] git fetch -q origin main && sh \.\./\.\./\.git/workflow/c/tools/gates\.sh origin; [}] > /dev/null 2>&1 [|][|]' flow2 conflict "$a"
+  expect "origin6: the merge of main checks configuration and hooks first" 0 'cd tmp/\.deliver-c && : head a{39}[0-9a-f] && BASE=HEAD sh \.\./\.\./\.git/workflow/c/tools/gates\.sh origin && [{] [{] git fetch -q origin main && sh \.\./\.\./\.git/workflow/c/tools/gates\.sh origin; [}] > /dev/null 2>&1 [|][|]' flow2 conflict "$a"
   expect "origin6: no tools test comment credits the removed checker" 0 '^0$' sh -c "grep -c -F 'so the checker runs it before the push' '$here/tools_test.sh'; true"
 }
 
 group_origin7() {
   a='{"change":"c","branch":"chore/c","sprint":"docs/sprints/sprint.20261129T120000Z.md"}'
-  expect "origin7: the merge of main runs the full origin gate after its fetch, before the merge" 0 'cd tmp/\.deliver-c && BASE=HEAD sh \.\./\.\./\.git/workflow/c/tools/gates\.sh origin && [{] [{] git fetch -q origin main && sh \.\./\.\./\.git/workflow/c/tools/gates\.sh origin; [}] > /dev/null 2>&1 [|][|]' flow2 conflict "$a"
+  expect "origin7: the merge of main runs the full origin gate after its fetch, before the merge" 0 'cd tmp/\.deliver-c && : head a{39}[0-9a-f] && BASE=HEAD sh \.\./\.\./\.git/workflow/c/tools/gates\.sh origin && [{] [{] git fetch -q origin main && sh \.\./\.\./\.git/workflow/c/tools/gates\.sh origin; [}] > /dev/null 2>&1 [|][|]' flow2 conflict "$a"
   expect "origin7: the docs lint ignores an untracked sprint file" 0 '^0$' sh -c "grep -c -F 'ls-files --others' '$here/docs_lint.sh'; true"
 }
 
@@ -1398,7 +1408,7 @@ group_round15() {
 # One-time checks of a migration, run only by name (tdd proves their
 # tasks so): they read files outside TOOLS_RE or pin content the planner
 # moves, so the default run never fails on them: tidy3 v1-records refs v1-design round15.
-for g in ${*:-sprint-check open tdd outcome pr message preflight loop runner wiring agents wait docs tdd2 checks2 open2 stages wiring2 guard docs2 guard2 checks3 wiring3 round3 docs3 round4 final round7 round8 review2 review3 claude conventions prdoc makehelp claude2 moved2 claude3 refs2 gates2 claude4 scope2 gates3 v1-process v1-tools v1-gates origin2 origin3 lanes2 origin4 migration origin5 tidy4 moved3 simplify origin6 origin7 origin8 round10 round11 round12 round13 round14 round16 round17 round18 round20 round21 round22 round23 round24 round25 round26 round27 round28 round29 trim rename round1 keeppin round2 round3b round4b round5b merge-agent merge-guard merge-reads merge-docs merge-allow review-settled settled-docs review-both review-again}; do
+for g in ${*:-sprint-check open tdd outcome pr message preflight loop runner wiring agents wait docs tdd2 checks2 open2 stages wiring2 guard docs2 guard2 checks3 wiring3 round3 docs3 round4 final round7 round8 review2 review3 claude conventions prdoc makehelp claude2 moved2 claude3 refs2 gates2 claude4 scope2 gates3 v1-process v1-tools v1-gates origin2 origin3 lanes2 origin4 migration origin5 tidy4 moved3 simplify origin6 origin7 origin8 round10 round11 round12 round13 round14 round16 round17 round18 round20 round21 round22 round23 round24 round25 round26 round27 round28 round29 trim rename round1 keeppin round2 round3b round4b round5b merge-agent merge-guard merge-reads merge-docs merge-allow review-settled settled-docs review-both review-again resume-head}; do
   fn="group_$(printf '%s' "$g" | tr '-' '_')"
   before=$total
   if command -v "$fn" > /dev/null 2>&1; then
