@@ -380,7 +380,7 @@ flow2() {
 const fs = require('fs')
 const [file, scenario, argsJson] = process.argv.slice(2)
 const src = fs.readFileSync(file, 'utf8').replace(/^export const meta/m, 'const meta')
-const labels = [], commands = [], merger = [], reviewers = []
+const labels = [], commands = [], merger = [], reviewers = [], bodies = []
 const opens = scenario === 'stuck' ? ['3 0', '3 0'] : ['2 0', '0 2']
 let oneSeen = false, lastHead = null, headless = [], heads = 0, merges = 0, fixedLiar = false, lateSeen = false, mgFailed = false
 async function agent(prompt, opts) {
@@ -419,12 +419,13 @@ async function agent(prompt, opts) {
     if ((scenario === 'conflict' || scenario === 'sidemerge' || scenario === 'mgfail') && merges++ === 0) return { status: 'conflict' }
     return { status: 'merged', sha: 'abc' }
   }
+  if (label === 'contributor: body') bodies.push(prompt)
   if (label === 'contributor: body') return { title: 'feat(tools): add the thing', summary: 's' }
   return { status: 'done', summary: 'did it' }
 }
 const run = new Function('agent', 'log', 'phase', 'args', `return (async () => {${src}\n})()`)
 run(agent, () => {}, () => {}, JSON.parse(argsJson))
-  .then((r) => console.log(JSON.stringify({ labels, commands, merger, reviewers, result: r, headless })))
+  .then((r) => console.log(JSON.stringify({ labels, commands, merger, reviewers, result: r, headless, bodies })))
   .catch((e) => { console.log('error: ' + e.message); process.exit(1) })
 NODE
 }
@@ -843,6 +844,15 @@ group_resume_head() {
   expect "resume-head: the same steps after a late review's fixes carry the new head" 0 '"headless":\[\]' flow2 late "$a"
   expect "resume-head: verify reads the head right after the archive, before its stages" 0 '"contributor: archive","runner: head","runner: stages"' flow2 happy "$a"
   expect "resume-head: the push reads the head right after the packaging start" 0 '"contributor: body","runner: head","runner: push"' flow2 happy "$a"
+}
+
+group_body_words() {
+  a='{"change":"c","branch":"chore/c","sprint":"docs/sprints/sprint.20261129T120000Z.md"}'
+  c="$root/.claude/agents/contributor.md"
+  expect "body-words: the packaging prompt gives the exact words the Testing section names" 0 '"bodies":\[".*[Tt]esting section names, in these exact words, .{1,3}the security review.{1,3} and .{1,3}the code review' flow2 happy "$a"
+  expect "body-words: the packaging prompt tells the start to run the pr-body gate on the body and fix it until it passes" 0 '"bodies":\[".*Before you return, run .*tools/gates\.sh pr-body [^ ]*body\.md.* on the body, and fix the body until it passes' flow2 happy "$a"
+  expect "body-words: contributor.md gives the exact words the Testing section names" 0 '^ok$' has "$c" 'in these exact words, `the security review` and `the code review`'
+  expect "body-words: contributor.md tells the start to run the pr-body gate before it returns" 0 '^ok$' has "$c" 'Before you return, run `BASE=origin/main sh tools/gates.sh pr-body build/workflow/CHANGE/body.md` on the body, and fix the body until it passes'
 }
 
 group_claude() {
@@ -1408,7 +1418,7 @@ group_round15() {
 # One-time checks of a migration, run only by name (tdd proves their
 # tasks so): they read files outside TOOLS_RE or pin content the planner
 # moves, so the default run never fails on them: tidy3 v1-records refs v1-design round15.
-for g in ${*:-sprint-check open tdd outcome pr message preflight loop runner wiring agents wait docs tdd2 checks2 open2 stages wiring2 guard docs2 guard2 checks3 wiring3 round3 docs3 round4 final round7 round8 review2 review3 claude conventions prdoc makehelp claude2 moved2 claude3 refs2 gates2 claude4 scope2 gates3 v1-process v1-tools v1-gates origin2 origin3 lanes2 origin4 migration origin5 tidy4 moved3 simplify origin6 origin7 origin8 round10 round11 round12 round13 round14 round16 round17 round18 round20 round21 round22 round23 round24 round25 round26 round27 round28 round29 trim rename round1 keeppin round2 round3b round4b round5b merge-agent merge-guard merge-reads merge-docs merge-allow review-settled settled-docs review-both review-again resume-head}; do
+for g in ${*:-sprint-check open tdd outcome pr message preflight loop runner wiring agents wait docs tdd2 checks2 open2 stages wiring2 guard docs2 guard2 checks3 wiring3 round3 docs3 round4 final round7 round8 review2 review3 claude conventions prdoc makehelp claude2 moved2 claude3 refs2 gates2 claude4 scope2 gates3 v1-process v1-tools v1-gates origin2 origin3 lanes2 origin4 migration origin5 tidy4 moved3 simplify origin6 origin7 origin8 round10 round11 round12 round13 round14 round16 round17 round18 round20 round21 round22 round23 round24 round25 round26 round27 round28 round29 trim rename round1 keeppin round2 round3b round4b round5b merge-agent merge-guard merge-reads merge-docs merge-allow review-settled settled-docs review-both review-again resume-head body-words}; do
   fn="group_$(printf '%s' "$g" | tr '-' '_')"
   before=$total
   if command -v "$fn" > /dev/null 2>&1; then
