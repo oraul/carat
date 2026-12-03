@@ -1,0 +1,3 @@
+ok   a running task names its id, owner, label, and submit time
+ok   age is the time since the submit
+domain_running_task: 2 passed, 0 failed

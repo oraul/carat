@@ -108,6 +108,10 @@
 - [x] 18.1 Cut a line of continuation bytes alone at the limit, which no character boundary lies in, so the cut never backs up to zero and a job never delivers empty pieces for ever [review] (test: make test-one T=test/drivers_program_job_long.rb)
 - [x] 18.2 Cancel every running task when the assembly closes, so the child of a program task or job is ended and reaped as the editor quits and not left to find its closed pipe [review] (test: make test-one T=test/adapters_editor_assembly_close.rb)
 
+## 19. The verify fix
+
+- [ ] 19.1 Name the readers of a running task `task_label` and `submitted_at`, which no other class shares, so the tests' calls through a list of tasks resolve and `make diagnose` prints no warning [review] (test: make test-one T=test/domain_running_task.rb)
+
 ## Decided by the user
 
 These findings are settled (2026-12-03), and a later review round does not add them again.
