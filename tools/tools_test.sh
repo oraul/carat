@@ -9,8 +9,10 @@
 # tools/spec_validate.sh (the archive preview, with a stub openspec),
 # tools/spinel_warnings.sh (the build targets on a stub toolchain), every
 # gate of tools/gates.sh, each passing and refusing, and tools/workflow_test.sh.
-# Prints "ok   NAME" or "FAIL NAME" and the output, then "P/T passed";
-# exits 1 when any failed. Run by make tools-test.
+# Prints "FAIL NAME" and the output of each failing case, then "P/T passed";
+# with TOOLS_TEST_VERBOSE=1 it also prints "ok   NAME" for each passing case
+# (a green run is otherwise a single line, small enough for the workflow's
+# runner to return whole); exits 1 when any failed. Run by make tools-test.
 #
 # Forbidden text (addresses, links, model names) is assembled from pieces
 # here, so this file does not trip the content gate it tests.
@@ -37,7 +39,7 @@ expect() {
   got=$?
   if [ "$got" = "$want" ] && printf '%s\n' "$out" | grep -q -E -- "$pattern"; then
     passed=$((passed + 1))
-    echo "ok   $name"
+    if [ "${TOOLS_TEST_VERBOSE:-}" = 1 ]; then echo "ok   $name"; fi
   else
     echo "FAIL $name (exit $got, wanted $want and /$pattern/)"
     printf '%s\n' "$out" | sed 's/^/  | /'
