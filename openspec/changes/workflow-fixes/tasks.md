@@ -51,7 +51,7 @@
 - [ ] 9.1 Run in deliver.js, after each reviewer start and before the settled check, one runner call that fails unless the worktree is clean and HEAD is the head the review began at, stop the run when it fails, and correct docs/workflow.md to say the reviewer's Bash is held only by the contributor profile of the guard [review] (test: sh tools/workflow_test.sh reviewer-clean)
 - [x] 9.2 Compare in tdd's hollow check the path words of the command with the missing path alone, taken per message form and never the FILE:LINE: location, so a Spinel red naming the test file in its prefix still counts [review] (test: sh tools/workflow_test.sh tdd-red-path)
 - [x] 9.3 Mark tasks 3.1 and 3.2 as duplicates of 3.3 with titles saying 3.3 replaced them, and retitle 8.7 to the settled-findings check its test covers [review] (test: sh tools/workflow_test.sh tasks-superseded)
-- [ ] 9.4 Correct docs/codebase-map.md to the five agents and to the settings.json allow of the gh api squash merge beside the denied gh pr merge [review] (test: sh tools/workflow_test.sh map-agents)
+- [x] 9.4 Correct docs/codebase-map.md to the five agents and to the settings.json allow of the gh api squash merge beside the denied gh pr merge [review] (test: sh tools/workflow_test.sh map-agents)
 - [ ] 9.5 Reword the 21 commit subjects of the branch over 72 characters, keeping each scope and the single trailer [review] (test: sh tools/workflow_test.sh branch-subjects)
 
 ## Decided by the user
