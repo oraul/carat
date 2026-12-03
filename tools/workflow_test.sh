@@ -963,7 +963,7 @@ group_settled_runner() {
   expect "settled-runner: a title worded like a network tool (gh api) still passes the runner guard and settles" 0 '^0$' flow2count '"stopped":' settledgh "$a"
   expect "settled-runner: a correct settled title is found in a tasks.md whose entries overrun the runner's 4000-character output" 0 '^0$' flow2count '"stopped":' settledbig "$a"
   expect "settled-runner: a title not found still stops the run" 0 '"stopped":"settled finding\(s\) with no \[review\] task and no Decided by the user entry: Distinct settled finding title' flow2 settledbare "$a"
-  expect "settled-runner: the command holds the title as hexadecimal digits" 0 '^1$' flow2again "$(printf '%s' 'distinct settled finding title' | od -An -tx1 | tr -d ' \n')" settled "$a"
+  expect "settled-runner: each settled command holds the title as hexadecimal digits" 0 '^2$' flow2again "$(printf '%s' 'distinct settled finding title' | od -An -tx1 | tr -d ' \n')" settled "$a"
   expect "settled-runner: the command holds no title in the clear" 0 '^0$' flow2again '[Dd]istinct settled' settled "$a"
 }
 
