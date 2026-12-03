@@ -1232,6 +1232,13 @@ group_review_loop_docs() {
   expect "review-loop-docs: openspec/config.yaml no longer says the review loop ended" 1 '^$' grep -F 'the review loop ended' "$o"
 }
 
+group_tdd_header() {
+  h="$root/tools/workflow.sh"
+  expect "tdd-header: the tdd entry lists the refusal of a red that fails only on a missing file or a load error its command names" 0 '^ok$' sh -c "sed -n '1,45p' '$h' | tr '\n#' '  ' | tr -s ' ' | grep -q -F 'a red that fails only on a missing file or a load error its command names' && echo ok"
+  expect "tdd-header: the entry gives the exception, a FAIL row" 0 '^ok$' sh -c "sed -n '1,45p' '$h' | tr '\n#' '  ' | tr -s ' ' | grep -q -F 'unless its output holds a FAIL row' && echo ok"
+  expect "tdd-header: the entry names the red output file" 0 '^ok$' sh -c "sed -n '1,45p' '$h' | grep -q -F 'red-output' && echo ok"
+}
+
 group_branch_subjects() {
   d="$work/bs" st="$work/bs-state"
   mkdir -p "$d/openspec/changes/archive/2026-11-29-c" "$st"
@@ -1813,7 +1820,7 @@ group_round15() {
 # One-time checks of a migration, run only by name (tdd proves their
 # tasks so): they read files outside TOOLS_RE or pin content the planner
 # moves, so the default run never fails on them: tidy3 v1-records refs v1-design round15.
-for g in ${*:-sprint-check open tdd outcome pr message preflight loop runner wiring agents wait docs tdd2 checks2 open2 stages wiring2 guard docs2 guard2 checks3 wiring3 round3 docs3 round4 final round7 round8 review2 review3 claude conventions prdoc makehelp claude2 moved2 claude3 refs2 gates2 claude4 scope2 gates3 v1-process v1-tools v1-gates origin2 origin3 lanes2 origin4 migration origin5 tidy4 moved3 simplify origin6 origin7 origin8 round10 round11 round12 round13 round14 round16 round17 round18 round20 round21 round22 round23 round24 round25 round26 round27 round28 round29 trim rename round1 keeppin round2 round3b round4b round5b merge-agent merge-guard merge-reads merge-docs merge-allow review-settled resume-head body-words verify-tdd verify-refusal tdd-red title-quote put-refused settled-check tdd-red-file tdd-red-path tasks-superseded map-agents verify-docs tdd-docs review-docs reviewer-agent reviewer-clean branch-subjects settled-docs settled-docs-kept settled-exact settled-runner contributor-clean allow-narrow late-review-tree review-loop-docs}; do
+for g in ${*:-sprint-check open tdd outcome pr message preflight loop runner wiring agents wait docs tdd2 checks2 open2 stages wiring2 guard docs2 guard2 checks3 wiring3 round3 docs3 round4 final round7 round8 review2 review3 claude conventions prdoc makehelp claude2 moved2 claude3 refs2 gates2 claude4 scope2 gates3 v1-process v1-tools v1-gates origin2 origin3 lanes2 origin4 migration origin5 tidy4 moved3 simplify origin6 origin7 origin8 round10 round11 round12 round13 round14 round16 round17 round18 round20 round21 round22 round23 round24 round25 round26 round27 round28 round29 trim rename round1 keeppin round2 round3b round4b round5b merge-agent merge-guard merge-reads merge-docs merge-allow review-settled resume-head body-words verify-tdd verify-refusal tdd-red title-quote put-refused settled-check tdd-red-file tdd-red-path tasks-superseded map-agents verify-docs tdd-docs review-docs reviewer-agent reviewer-clean branch-subjects settled-docs settled-docs-kept settled-exact settled-runner contributor-clean allow-narrow late-review-tree review-loop-docs tdd-header}; do
   fn="group_$(printf '%s' "$g" | tr '-' '_')"
   before=$total
   if command -v "$fn" > /dev/null 2>&1; then
