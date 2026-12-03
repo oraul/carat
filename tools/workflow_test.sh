@@ -405,6 +405,8 @@ async function agent(prompt, opts) {
   if (/^contributor: review /.test(label)) {
     reviewers.push(prompt)
     const f = [{ severity: 'low', file: 'a.sh', title: 'x', detail: 'y' }]
+    if (scenario === 'settled') return { status: 'done', rounds: 1, security: [], code: [], settled: [{ ...f[0], reason: 'closed as task 1.9' }] }
+    if (scenario === 'settledopen') return { status: 'done', rounds: 1, security: [], code: f, settled: [{ ...f[0], reason: 'closed as task 1.9' }] }
     if (scenario === 'stuckreview') return { status: 'done', rounds: 5, security: [], code: f }
     if ((scenario === 'findings' && label === 'contributor: review 1') || ((scenario === 'late' || scenario === 'latefail') && label === 'contributor: review 2')) return { status: 'done', rounds: 2, security: [], code: [] }
     return { status: 'done', rounds: 1, security: [], code: [] }
@@ -786,6 +788,19 @@ group_merge_allow() {
   expect "merge-allow: settings.json allows the one gh api merge form of origin's repository" 0 '^ok$' has "$c" '"Bash(gh api -X PUT repos/oraul/carat/pulls/*/merge *)"'
   expect "merge-allow: settings.json keeps the deny of gh pr merge" 0 '^ok$' has "$c" '"Bash(gh pr merge:*)"'
   expect "merge-allow: settings.json holds the allow rule and the deny rule and no other Bash rule" 0 '^1$' sh -c "grep -c -F 'Bash(' '$c' | awk '{print \$1 - 1}'"
+}
+
+# flow2count PATTERN SCENARIO ARGS: how many lines of flow2's output match.
+flow2count() { p=$1; shift; flow2 "$@" | grep -c -E -- "$p"; return 0; }
+
+group_review_settled() {
+  a='{"change":"c","branch":"chore/c","sprint":"docs/sprints/sprint.20261129T120000Z.md"}'
+  expect "review-settled: a review whose findings are all settled goes on to the archive and reports them as settled, none left" 0 '"contributor: archive".*review 1: 1 round\(s\), 0 finding\(s\) left, 1 finding\(s\) settled' flow2 settled "$a"
+  expect "review-settled: a review whose findings are all settled does not stop the run" 0 '^0$' flow2count '"stopped":' settled "$a"
+  expect "review-settled: a finding still open stops the run as left, beside a settled one" 0 'findings left after 1 review rounds' flow2 settledopen "$a"
+  expect "review-settled: a finding still open does not reach the archive" 0 '^0$' flow2count '"contributor: archive"' settledopen "$a"
+  expect "review-settled: the review prompt tells the start what goes in settled" 0 '"reviewers":\["[^]]*settled' flow2 happy "$a"
+  expect "review-settled: the REVIEWED schema holds the settled field" 0 '^ok$' has "$wf" "settled: { type: 'array', items: FINDING"
 }
 
 group_claude() {
@@ -1351,7 +1366,7 @@ group_round15() {
 # One-time checks of a migration, run only by name (tdd proves their
 # tasks so): they read files outside TOOLS_RE or pin content the planner
 # moves, so the default run never fails on them: tidy3 v1-records refs v1-design round15.
-for g in ${*:-sprint-check open tdd outcome pr message preflight loop runner wiring agents wait docs tdd2 checks2 open2 stages wiring2 guard docs2 guard2 checks3 wiring3 round3 docs3 round4 final round7 round8 review2 review3 claude conventions prdoc makehelp claude2 moved2 claude3 refs2 gates2 claude4 scope2 gates3 v1-process v1-tools v1-gates origin2 origin3 lanes2 origin4 migration origin5 tidy4 moved3 simplify origin6 origin7 origin8 round10 round11 round12 round13 round14 round16 round17 round18 round20 round21 round22 round23 round24 round25 round26 round27 round28 round29 trim rename round1 keeppin round2 round3b round4b round5b merge-agent merge-guard merge-reads merge-docs merge-allow}; do
+for g in ${*:-sprint-check open tdd outcome pr message preflight loop runner wiring agents wait docs tdd2 checks2 open2 stages wiring2 guard docs2 guard2 checks3 wiring3 round3 docs3 round4 final round7 round8 review2 review3 claude conventions prdoc makehelp claude2 moved2 claude3 refs2 gates2 claude4 scope2 gates3 v1-process v1-tools v1-gates origin2 origin3 lanes2 origin4 migration origin5 tidy4 moved3 simplify origin6 origin7 origin8 round10 round11 round12 round13 round14 round16 round17 round18 round20 round21 round22 round23 round24 round25 round26 round27 round28 round29 trim rename round1 keeppin round2 round3b round4b round5b merge-agent merge-guard merge-reads merge-docs merge-allow review-settled}; do
   fn="group_$(printf '%s' "$g" | tr '-' '_')"
   before=$total
   if command -v "$fn" > /dev/null 2>&1; then
