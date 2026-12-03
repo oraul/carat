@@ -34,3 +34,17 @@
 ## 7. A red that is real (sprint task 7, tdd-real-red)
 
 - [x] 7.1 Refuse in tdd a task whose test fails at its red commit only on a missing file or a load error, and confirm one that fails on its own assertion [sprint 7] (test: sh tools/workflow_test.sh tdd-red)
+
+## 8. Review findings (the review loop, round 1)
+
+- [ ] 8.1 Refuse in `workflow.sh pr` a title holding a single quote, and say so in the packaging prompt and contributor.md [review] (test: sh tools/workflow_test.sh title-quote)
+- [ ] 8.2 Name in the runner profile of workflow_guard.sh the gh api merge call as the merger's alone, and keep every other profile's refusal of it under test [review] (test: sh tools/workflow_test.sh put-refused)
+- [ ] 8.3 Check in deliver.js each settled finding against tasks.md: refuse one with no [review] task and no Decided by the user entry [review] (test: sh tools/workflow_test.sh settled-check)
+- [ ] 8.4 Refuse a red in tdd only when the missing file is one its own command names, so a red that fails to load a file the fix adds still counts [review] (test: sh tools/workflow_test.sh tdd-red-file)
+- [ ] 8.5 Describe verify's one tdd call in docs/workflow.md in place of one call a task [review] (test: sh tools/workflow_test.sh verify-docs)
+- [ ] 8.6 Name in docs/workflow.md and contributor.md the red that tdd refuses for a missing test file [review] (test: sh tools/workflow_test.sh tdd-docs)
+- [ ] 8.7 Describe in docs/workflow.md the review's two skills a round, the start again, and the settled findings [review] (test: sh tools/workflow_test.sh review-docs)
+
+## Decided by the user
+
+- 2026-12-03: add the seven code-review findings of round 1 as [review] tasks and fix them test first, edits to tools/workflow_guard.sh and files under .claude/ included; the gh api merge call is refused by every profile but the merger's, a title holding a single quote is refused by `workflow.sh pr`, deliver.js checks each settled finding against tasks.md, and the hollow-red check refuses only a missing file its own command names.
