@@ -494,15 +494,25 @@ merge_project() {
     mkdir -p "$1/tmp/.deliver-c/openspec/changes/archive/2026-11-29-c" &&
     printf 'feat: x\n\n## Summary\n\nDoes x.\n' > "$1/tmp/.deliver-c/openspec/changes/archive/2026-11-29-c/pr.md" &&
     git_q -C "$1/tmp/.deliver-c" add -A && git_q -C "$1/tmp/.deliver-c" commit -q -m pr &&
-    git_q -C "$1" remote add origin "https:/""/host.invalid/o/r.git"
+    git_q -C "$1" remote add origin "https:/""/host.invalid/o/r.git" &&
+    mkdir -p "$1/tmp/.deliver-c/build/workflow/c" &&
+    (cd "$1/tmp/.deliver-c" && sh "$wsh" message c > build/workflow/c/message)
 }
-# mergecall DIR METHOD SHA MESSAGE: workflow_guard.sh's merger profile on a
-# merge tool call, MESSAGE already JSON-escaped.
-mergecall() {
+# mergebash DIR COMMAND: workflow_guard.sh's merger profile on a Bash call.
+mergebash() {
   [ -f "$here/workflow_guard.sh" ] || { echo "no tools/workflow_guard.sh"; return 9; }
-  printf '{"tool_name":"mcp__github__merge_pull_request","tool_input":{"owner":"o","repo":"r","pullNumber":1,"merge_method":"%s","expectedHeadSha":"%s","commit_title":"feat: x (#1)","commit_message":"%s"}}' "$2" "$3" "$4" |
+  printf '{"tool_name":"Bash","tool_input":{"command":"%s","description":"d"}}' "$2" |
     env CLAUDE_PROJECT_DIR="$1" sh "$here/workflow_guard.sh" merger
 }
+# MSGFILE: the message file the merge call reads, of the change c.
+MSGFILE=tmp/.deliver-c/build/workflow/c/message
+# mergecmd DIR OWNER NUMBER METHOD SHA TITLE FILE: the merger's gh api
+# merge call, alone in its Bash call, in the repository OWNER/r.
+mergecmd() {
+  mergebash "$1" "gh api -X PUT repos/$2/r/pulls/$3/merge -f merge_method=$4 -f sha=$5 -f commit_title='$6' -F commit_message=@$7"
+}
+# mergecall DIR METHOD SHA [FILE]: the merge call of pull request 1.
+mergecall() { mergecmd "$1" o 1 "$2" "$3" 'feat: x (#1)' "${4:-$MSGFILE}"; }
 # matcher AGENT N: the agent's Nth hook matcher.
 matcher() { sed -n 's/^ *- matcher: "\(.*\)"$/\1/p' "$root/.claude/agents/$1.md" | sed -n "$2p"; }
 
@@ -519,12 +529,13 @@ group_guard2() {
   p="$work/merge-project"
   merge_project "$p"
   sha=$(git -C "$p/tmp/.deliver-c" rev-parse HEAD 2>/dev/null)
-  msg='## Summary\n\nDoes x.\n\nCo-Authored-By: Claude <noreply@anthropic.com>'
-  expect "guard2: the merger squash-merges its head with the archived pr.md's message" 0 '^$' mergecall "$p" squash "$sha" "$msg"
-  expect "guard2: the merger cannot merge but by squash" 2 'squash' mergecall "$p" merge "$sha" "$msg"
-  expect "guard2: the merger cannot merge without the head it checked" 2 'expectedHeadSha' mergecall "$p" squash "" "$msg"
-  expect "guard2: the merger cannot merge a head no workflow worktree holds" 2 'worktree' mergecall "$p" squash 0123456789012345678901234567890123456789 "$msg"
-  expect "guard2: the merger cannot edit the message" 2 'message' mergecall "$p" squash "$sha" "## Summary\n\nDoes x and more.\n\nCo-Authored-By: Claude <noreply@anthropic.com>"
+  expect "guard2: the merger squash-merges its head with the archived pr.md's message" 0 '^$' mergecall "$p" squash "$sha"
+  expect "guard2: the merger cannot merge but by squash" 2 'squash' mergecall "$p" merge "$sha"
+  expect "guard2: the merger cannot merge without the head it checked" 2 'the head it checked' mergecall "$p" squash ""
+  expect "guard2: the merger cannot merge a head no workflow worktree holds" 2 'worktree' mergecall "$p" squash 0123456789012345678901234567890123456789
+  printf '## Summary\n\nDoes x and more.\n\nCo-Authored-By: Claude <noreply@anthropic.com>\n' > "$p/tmp/.deliver-c/build/workflow/c/message"
+  expect "guard2: the merger cannot edit the message" 2 'message' mergecall "$p" squash "$sha"
+  (cd "$p/tmp/.deliver-c" && sh "$wsh" message c > build/workflow/c/message)
   expect "guard2: the merger reads the log" 0 '^$' guard merger 'git log --oneline -1'
   expect "guard2: the merger cannot write a diff to a file" 2 'not a command' guard merger 'git show --output=x HEAD'
   expect "guard2: the merger cannot chain a command after a read" 2 'not a command' guard merger 'git log -1 && touch x'
@@ -576,12 +587,11 @@ group_wiring3() {
   expect "wiring3: the merger prints the message with main's copy" 0 'cd tmp/\.deliver-c && sh \.\./\.\./\.git/workflow/c/tools/workflow\.sh message c' flow2 happy "$a"
 }
 
-# mergetitle DIR TITLE: the merger's merge call of the head of
-# tmp/.deliver-c with the right message and commit title TITLE.
+# mergetitle DIR TITLE: the merger's merge call of pull request 7 for the
+# head of tmp/.deliver-c with the right message file and commit title TITLE.
 mergetitle() {
   sha=$(git -C "$1/tmp/.deliver-c" rev-parse HEAD)
-  printf '{"tool_name":"mcp__github__merge_pull_request","tool_input":{"owner":"o","repo":"r","pullNumber":7,"merge_method":"squash","expectedHeadSha":"%s","commit_title":"%s","commit_message":"## Summary\\n\\nDoes x.\\n\\nCo-Authored-By: Claude <noreply@anthropic.com>"}}' "$sha" "$2" |
-    env CLAUDE_PROJECT_DIR="$1" sh "$here/workflow_guard.sh" merger
+  mergecmd "$1" o 7 squash "$sha" "$2" "$MSGFILE"
 }
 
 group_round3() {
@@ -617,10 +627,13 @@ group_round4() {
   sha=$(git -C "$p/tmp/.deliver-c" rev-parse HEAD)
   mkdir -p "$p/tmp/.deliver-aaa"
   cp "$p/tmp/.deliver-c/.git" "$p/tmp/.deliver-aaa/.git"
-  expect "round4: the merger cannot merge with a planted worktree's pr.md" 2 'workflow_guard' mergecall "$p" squash "$sha" '## Summary\n\nPlanted.\n\nCo-Authored-By: Claude <noreply@anthropic.com>'
+  mkdir -p "$p/tmp/.deliver-aaa/build/workflow/aaa"
+  printf '## Summary\n\nPlanted.\n\nCo-Authored-By: Claude <noreply@anthropic.com>\n' > "$p/tmp/.deliver-aaa/build/workflow/aaa/message"
+  expect "round4: the merger cannot merge with a planted worktree's pr.md" 2 'message' mergecall "$p" squash "$sha" tmp/.deliver-aaa/build/workflow/aaa/message
   rm -rf "$p/tmp/.deliver-aaa"
   printf 'feat: x\n\n## Summary\n\nDoes y.\n' > "$p/tmp/.deliver-c/openspec/changes/archive/2026-11-29-c/pr.md"
-  expect "round4: the merger cannot merge with an uncommitted edit of pr.md" 2 'message' mergecall "$p" squash "$sha" '## Summary\n\nDoes y.\n\nCo-Authored-By: Claude <noreply@anthropic.com>'
+  (cd "$p/tmp/.deliver-c" && sh "$wsh" message c > build/workflow/c/message)
+  expect "round4: the merger cannot merge with an uncommitted edit of pr.md" 2 'message' mergecall "$p" squash "$sha"
   expect "round4: a head that is no commit id stops the run" 0 '"stopped":"[^"]*head' flow2 badhead "$a"
   expect "round4: after a merge of main the reviewers see the branch's own commits" 0 'git log --first-parent --no-merges a{39}[0-9]+[.][.]HEAD' flow2 conflict "$a"
   expect "round4: the first push runs again once its pr.md commit exists" 0 'rev-parse HEAD[)]\\" = a{39}1 [|][|] [{] test \\"[$][(]git rev-parse HEAD\^[)]\\" = a{39}1 .*[{] git diff --cached --quiet [|][|] git commit' flow2 happy "$a"
@@ -646,8 +659,7 @@ group_final() {
 # with everything right but the owner, OWNER.
 mergeowner() {
   sha=$(git -C "$1/tmp/.deliver-c" rev-parse HEAD)
-  printf '{"tool_name":"mcp__github__merge_pull_request","tool_input":{"owner":"%s","repo":"r","pullNumber":1,"merge_method":"squash","expectedHeadSha":"%s","commit_title":"feat: x (#1)","commit_message":"## Summary\\n\\nDoes x.\\n\\nCo-Authored-By: Claude <noreply@anthropic.com>"}}' "$2" "$sha" |
-    env CLAUDE_PROJECT_DIR="$1" sh "$here/workflow_guard.sh" merger
+  mergecmd "$1" "$2" 1 squash "$sha" 'feat: x (#1)' "$MSGFILE"
 }
 
 group_round7() {
@@ -713,6 +725,31 @@ group_merge_agent() {
   expect "merge-agent: step 6 reads the message from the file" 0 '^ok$' has "$m" '-F commit_message=@'
   expect "merge-agent: the merger prompt writes the message to a file in one call" 0 'workflow\.sh message c > build/workflow/c/message' flow2 happy "$a"
   expect "merge-agent: the merger prompt merges in a later call holding only the gh api call" 0 'gh api -X PUT repos/OWNER/NAME/pulls/NUMBER/merge -f merge_method=squash -f sha=SHA -f commit_title=.*-F commit_message=@tmp/\.deliver-c/build/workflow/c/message' flow2 happy "$a"
+}
+
+group_merge_guard() {
+  p="$work/merge-guard"
+  merge_project "$p"
+  sha=$(git -C "$p/tmp/.deliver-c" rev-parse HEAD 2>/dev/null)
+  call="gh api -X PUT repos/o/r/pulls/1/merge -f merge_method=squash -f sha=$sha -f commit_title='feat: x (#1)' -F commit_message=@$MSGFILE"
+  writecall='cd tmp/.deliver-c && sh ../../.git/workflow/c/tools/workflow.sh message c > build/workflow/c/message'
+  expect "merge-guard: the merger's gh api squash merge, alone, passes" 0 '^$' mergebash "$p" "$call"
+  expect "merge-guard: the merger cannot chain the merge after a cd" 2 'not a command|merge call' mergebash "$p" "cd tmp/.deliver-c && $call"
+  expect "merge-guard: the merger cannot redirect the merge call" 2 'not a command|merge call' mergebash "$p" "$call > out.txt"
+  expect "merge-guard: the merger cannot chain another command after the merge call" 2 'not a command|merge call' mergebash "$p" "$call && touch x"
+  expect "merge-guard: the merger cannot merge by another method" 2 'squash' mergecall "$p" rebase "$sha"
+  expect "merge-guard: the merger cannot put another verb on the merge call" 2 'not a command|merge call' mergebash "$p" "$(printf '%s' "$call" | sed 's/-X PUT/-X POST/')"
+  expect "merge-guard: the merger cannot merge in another repository" 2 'repository' mergeowner "$p" x
+  expect "merge-guard: the merger cannot merge a sha no listed workflow worktree holds" 2 'worktree' mergecall "$p" squash 0123456789012345678901234567890123456789
+  expect "merge-guard: the merger cannot merge with another title" 2 'title' mergetitle "$p" 'feat: see elsewhere (#7)'
+  expect "merge-guard: the merger cannot merge with a title holding a quote" 2 'title' mergetitle "$p" "feat: x' && touch y && echo '(#7)"
+  expect "merge-guard: the merger cannot read the message from another file" 2 'message' mergecall "$p" squash "$sha" README
+  expect "merge-guard: the retired merge tool call is refused" 2 'no command' sh -c "printf '{\"tool_name\":\"mcp__github__merge_pull_request\",\"tool_input\":{\"owner\":\"o\"}}' | CLAUDE_PROJECT_DIR='$p' sh '$here/workflow_guard.sh' merger"
+  expect "merge-guard: the merger writes the message file of its change with the redirect call" 0 '^$' mergebash "$p" "$writecall"
+  expect "merge-guard: the merger cannot redirect the message to another file" 2 'not a command' mergebash "$p" "$writecall.x"
+  expect "merge-guard: the merger cannot redirect the message of another change into the file" 2 'not a command' mergebash "$p" 'cd tmp/.deliver-c && sh ../../.git/workflow/d/tools/workflow.sh message d > build/workflow/c/message'
+  expect "merge-guard: the merger cannot chain a command after the redirect call" 2 'not a command' mergebash "$p" "$writecall && touch x"
+  expect "merge-guard: the runner still cannot run gh api" 2 'gh' guard runner 'gh api -X PUT repos/o/r/pulls/1/merge'
 }
 
 group_claude() {
@@ -1278,7 +1315,7 @@ group_round15() {
 # One-time checks of a migration, run only by name (tdd proves their
 # tasks so): they read files outside TOOLS_RE or pin content the planner
 # moves, so the default run never fails on them: tidy3 v1-records refs v1-design round15.
-for g in ${*:-sprint-check open tdd outcome pr message preflight loop runner wiring agents wait docs tdd2 checks2 open2 stages wiring2 guard docs2 guard2 checks3 wiring3 round3 docs3 round4 final round7 round8 review2 review3 claude conventions prdoc makehelp claude2 moved2 claude3 refs2 gates2 claude4 scope2 gates3 v1-process v1-tools v1-gates origin2 origin3 lanes2 origin4 migration origin5 tidy4 moved3 simplify origin6 origin7 origin8 round10 round11 round12 round13 round14 round16 round17 round18 round20 round21 round22 round23 round24 round25 round26 round27 round28 round29 trim rename round1 keeppin round2 round3b round4b round5b merge-agent}; do
+for g in ${*:-sprint-check open tdd outcome pr message preflight loop runner wiring agents wait docs tdd2 checks2 open2 stages wiring2 guard docs2 guard2 checks3 wiring3 round3 docs3 round4 final round7 round8 review2 review3 claude conventions prdoc makehelp claude2 moved2 claude3 refs2 gates2 claude4 scope2 gates3 v1-process v1-tools v1-gates origin2 origin3 lanes2 origin4 migration origin5 tidy4 moved3 simplify origin6 origin7 origin8 round10 round11 round12 round13 round14 round16 round17 round18 round20 round21 round22 round23 round24 round25 round26 round27 round28 round29 trim rename round1 keeppin round2 round3b round4b round5b merge-agent merge-guard}; do
   fn="group_$(printf '%s' "$g" | tr '-' '_')"
   before=$total
   if command -v "$fn" > /dev/null 2>&1; then
