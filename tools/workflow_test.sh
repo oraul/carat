@@ -154,7 +154,7 @@ group_tdd_red() {
   run_red() { (cd "$work/tddred" && BASE=base WORKFLOW_STATE="$work/tddred-state" sh "$wsh" tdd c); }
   expect "tdd-red: refuses a task whose test fails at its red commit only on a file its test commit never added" 1 '^refused 1\.1: its test fails at its red commit only on a missing file or a load error$' run_red
   expect "tdd-red: confirms a task whose red fails on its own assertion, its row naming a missing file" 1 '^confirmed 1\.2$' run_red
-  expect "tdd-red: refuses a task whose red fails only on a load error" 1 '^refused 1\.3: its test fails at its red commit only on a missing file or a load error$' run_red
+  expect "tdd-red: confirms a task whose red fails to load a file its fix adds" 1 '^confirmed 1\.3$' run_red
 }
 
 group_outcome() {
@@ -943,6 +943,41 @@ group_settled_check() {
   expect "settled-check: contributor.md tells the start to write each finding's title in its task or entry" 0 '^ok$' has "$c" "Write each finding's title verbatim in the title of its task or in its entry"
 }
 
+# tdd_file_repo DIR: reds that fail on the test file their own command names
+# and the fix adds (2.1, 2.3), to load a library the fix adds (2.2), and on a
+# missing data file the command does not name (2.4).
+tdd_file_repo() {
+  mkdir -p "$1" && cd "$1" && git_q init -q && echo base > README && commit_all "chore: base" && git_q tag base
+  echo n > n1.txt && commit_all "test(t2-1): note the test file"
+  printf 'test -f a.txt\n' > check_a.sh && echo a > a.txt && commit_all "feat(t2-1): add the check and a.txt"
+  printf 'test -f lib_b.sh || { echo "cannot load such file -- lib_b"; exit 1; }\n' > check_b.sh && commit_all "test(t2-2): require lib_b.sh"
+  echo b > lib_b.sh && commit_all "feat(t2-2): add lib_b.sh"
+  printf 'sh "$1"\n' > run_c.sh && echo n > n3.txt && commit_all "test(t2-3): note the runner script"
+  printf 'test -f c.txt\n' > check_c.sh && echo c > c.txt && commit_all "feat(t2-3): add the check and c.txt"
+  printf 'test -f d.txt || { echo "no such file d.txt"; exit 1; }\n' > check_d.sh && commit_all "test(t2-4): require d.txt"
+  echo d > d.txt && commit_all "feat(t2-4): add d.txt"
+  mkdir -p openspec/changes/c
+  cat > openspec/changes/c/tasks.md <<'EOF2'
+# Tasks
+
+- [x] 2.1 test file missing at red (test: sh check_a.sh)
+- [x] 2.2 library the fix adds (test: sh check_b.sh)
+- [x] 2.3 test file named as an argument and missing at red (test: sh run_c.sh check_c.sh)
+- [x] 2.4 data file the command does not name (test: sh check_d.sh)
+EOF2
+  commit_all "docs: tasks"
+  cd "$root"
+}
+
+group_tdd_red_file() {
+  tdd_file_repo "$work/tddfile"
+  run_file() { (cd "$work/tddfile" && BASE=base WORKFLOW_STATE="$work/tddfile-state" sh "$wsh" tdd c); }
+  expect "tdd-red-file: refuses a red that fails because the test file its command names is not there yet" 1 '^refused 2\.1: its test fails at its red commit only on a missing file or a load error$' run_file
+  expect "tdd-red-file: confirms a red that fails to load a library only the fix adds" 1 '^confirmed 2\.2$' run_file
+  expect "tdd-red-file: refuses a red whose missing test file is a word of the command, not its first" 1 '^refused 2\.3: its test fails at its red commit only on a missing file or a load error$' run_file
+  expect "tdd-red-file: confirms a red that fails on a missing file its command does not name" 1 '^confirmed 2\.4$' run_file
+}
+
 group_claude() {
   c="$root/CLAUDE.md"
   expect "claude: CLAUDE.md is at most 4096 bytes" 0 '^ok$' sh -c "test \$(wc -c < '$c') -le 4096 && echo ok"
@@ -1506,7 +1541,7 @@ group_round15() {
 # One-time checks of a migration, run only by name (tdd proves their
 # tasks so): they read files outside TOOLS_RE or pin content the planner
 # moves, so the default run never fails on them: tidy3 v1-records refs v1-design round15.
-for g in ${*:-sprint-check open tdd outcome pr message preflight loop runner wiring agents wait docs tdd2 checks2 open2 stages wiring2 guard docs2 guard2 checks3 wiring3 round3 docs3 round4 final round7 round8 review2 review3 claude conventions prdoc makehelp claude2 moved2 claude3 refs2 gates2 claude4 scope2 gates3 v1-process v1-tools v1-gates origin2 origin3 lanes2 origin4 migration origin5 tidy4 moved3 simplify origin6 origin7 origin8 round10 round11 round12 round13 round14 round16 round17 round18 round20 round21 round22 round23 round24 round25 round26 round27 round28 round29 trim rename round1 keeppin round2 round3b round4b round5b merge-agent merge-guard merge-reads merge-docs merge-allow review-settled settled-docs review-both review-again resume-head body-words verify-tdd verify-refusal tdd-red title-quote put-refused settled-check}; do
+for g in ${*:-sprint-check open tdd outcome pr message preflight loop runner wiring agents wait docs tdd2 checks2 open2 stages wiring2 guard docs2 guard2 checks3 wiring3 round3 docs3 round4 final round7 round8 review2 review3 claude conventions prdoc makehelp claude2 moved2 claude3 refs2 gates2 claude4 scope2 gates3 v1-process v1-tools v1-gates origin2 origin3 lanes2 origin4 migration origin5 tidy4 moved3 simplify origin6 origin7 origin8 round10 round11 round12 round13 round14 round16 round17 round18 round20 round21 round22 round23 round24 round25 round26 round27 round28 round29 trim rename round1 keeppin round2 round3b round4b round5b merge-agent merge-guard merge-reads merge-docs merge-allow review-settled settled-docs review-both review-again resume-head body-words verify-tdd verify-refusal tdd-red title-quote put-refused settled-check tdd-red-file}; do
   fn="group_$(printf '%s' "$g" | tr '-' '_')"
   before=$total
   if command -v "$fn" > /dev/null 2>&1; then
