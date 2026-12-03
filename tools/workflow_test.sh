@@ -932,7 +932,7 @@ group_put_refused() {
 group_settled_check() {
   a='{"change":"c","branch":"chore/c","sprint":"docs/sprints/sprint.20261129T120000Z.md"}'
   c="$root/.claude/agents/contributor.md"
-  expect "settled-check: a settled finding backed by a [review] task is read from tasks.md by one runner call, then the run goes on" 0 '"contributor: review 1","runner: settled","runner: open"' flow2 settled "$a"
+  expect "settled-check: a settled finding backed by a [review] task is read from tasks.md by one runner call, then the run goes on" 0 '"contributor: review 1","runner: open","runner: settled"' flow2 settled "$a"
   expect "settled-check: the call reads the [review] lines and the Decided by the user entries of the change and its archive" 0 'awk .*review.*Decided by the user.*openspec/changes/c/tasks\.md openspec/changes/archive/' flow2 settled "$a"
   expect "settled-check: a settled finding with a [review] task does not stop the run" 0 '^0$' flow2count '"stopped":' settled "$a"
   expect "settled-check: a settled finding with no task and no entry stops the run before the archive" 0 '"stopped":"settled finding\(s\) with no \[review\] task and no Decided by the user entry: x' flow2 settledbare "$a"
