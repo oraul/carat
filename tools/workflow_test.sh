@@ -126,6 +126,37 @@ group_tdd() {
   expect "tdd: refuses a change with no tasks file" 1 'refused: no tasks.md for change nochange' sh -c "cd '$work/tdd' && BASE=base sh '$wsh' tdd nochange"
 }
 
+# tdd_red_repo DIR: a repository whose red commits fail by a missing file
+# the test commit never added (1.1), on their own assertion even though
+# its row names a missing file (1.2), and by a load error (1.3).
+tdd_red_repo() {
+  mkdir -p "$1" && cd "$1" && git_q init -q && echo base > README && commit_all "chore: base" && git_q tag base
+  echo note > h_note.txt && commit_all "test(t1-1): note the hollow test"
+  printf 'test -f h.txt\n' > check_h.sh && echo h > h.txt && commit_all "feat(t1-1): add the check and h.txt"
+  printf 'echo "FAIL i: no such file i.txt"\ntest -f i.txt\n' > check_i.sh && commit_all "test(t1-2): require i.txt"
+  echo i > i.txt && commit_all "feat(t1-2): add i.txt"
+  printf 'test -f lib_j.sh || { echo "cannot load such file -- lib_j"; exit 1; }\n' > check_j.sh && commit_all "test(t1-3): require lib_j.sh"
+  echo j > lib_j.sh && commit_all "feat(t1-3): add lib_j.sh"
+  mkdir -p openspec/changes/c
+  cat > openspec/changes/c/tasks.md <<'EOF2'
+# Tasks
+
+- [x] 1.1 hollow red (test: sh check_h.sh)
+- [x] 1.2 real red (test: sh check_i.sh)
+- [x] 1.3 load error red (test: sh check_j.sh)
+EOF2
+  commit_all "docs: tasks"
+  cd "$root"
+}
+
+group_tdd_red() {
+  tdd_red_repo "$work/tddred"
+  run_red() { (cd "$work/tddred" && BASE=base WORKFLOW_STATE="$work/tddred-state" sh "$wsh" tdd c); }
+  expect "tdd-red: refuses a task whose test fails at its red commit only on a file its test commit never added" 1 '^refused 1\.1: its test fails at its red commit only on a missing file or a load error$' run_red
+  expect "tdd-red: confirms a task whose red fails on its own assertion, its row naming a missing file" 1 '^confirmed 1\.2$' run_red
+  expect "tdd-red: refuses a task whose red fails only on a load error" 1 '^refused 1\.3: its test fails at its red commit only on a missing file or a load error$' run_red
+}
+
 group_outcome() {
   mkdir -p "$work/oc/docs/sprints" "$work/oc/openspec/changes/c" "$work/oc-state"
   sprint "$work/oc/docs/sprints/sprint.20261129T120000Z.md"
@@ -1437,7 +1468,7 @@ group_round15() {
 # One-time checks of a migration, run only by name (tdd proves their
 # tasks so): they read files outside TOOLS_RE or pin content the planner
 # moves, so the default run never fails on them: tidy3 v1-records refs v1-design round15.
-for g in ${*:-sprint-check open tdd outcome pr message preflight loop runner wiring agents wait docs tdd2 checks2 open2 stages wiring2 guard docs2 guard2 checks3 wiring3 round3 docs3 round4 final round7 round8 review2 review3 claude conventions prdoc makehelp claude2 moved2 claude3 refs2 gates2 claude4 scope2 gates3 v1-process v1-tools v1-gates origin2 origin3 lanes2 origin4 migration origin5 tidy4 moved3 simplify origin6 origin7 origin8 round10 round11 round12 round13 round14 round16 round17 round18 round20 round21 round22 round23 round24 round25 round26 round27 round28 round29 trim rename round1 keeppin round2 round3b round4b round5b merge-agent merge-guard merge-reads merge-docs merge-allow review-settled settled-docs review-both review-again resume-head body-words verify-tdd verify-refusal}; do
+for g in ${*:-sprint-check open tdd outcome pr message preflight loop runner wiring agents wait docs tdd2 checks2 open2 stages wiring2 guard docs2 guard2 checks3 wiring3 round3 docs3 round4 final round7 round8 review2 review3 claude conventions prdoc makehelp claude2 moved2 claude3 refs2 gates2 claude4 scope2 gates3 v1-process v1-tools v1-gates origin2 origin3 lanes2 origin4 migration origin5 tidy4 moved3 simplify origin6 origin7 origin8 round10 round11 round12 round13 round14 round16 round17 round18 round20 round21 round22 round23 round24 round25 round26 round27 round28 round29 trim rename round1 keeppin round2 round3b round4b round5b merge-agent merge-guard merge-reads merge-docs merge-allow review-settled settled-docs review-both review-again resume-head body-words verify-tdd verify-refusal tdd-red}; do
   fn="group_$(printf '%s' "$g" | tr '-' '_')"
   before=$total
   if command -v "$fn" > /dev/null 2>&1; then
