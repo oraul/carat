@@ -1,14 +1,5 @@
 # Backlog: carat/adapters/key_decoder.rb
 
-## Key handling allocates two dozen objects per key
-
-- Where: the key path outside rendering: the byte slices of `Carat::Adapters::KeyDecoder` in `carat/adapters/key_decoder.rb`, the `Command` the grammar builds, the `Motion` and `Position` values of `carat/domain/motions.rb`, the `Transaction` and `ChangeRecord` the dispatcher and the buffer open for every command in `carat/use_cases/dispatcher.rb` and `carat/domain/buffer.rb`, and the `KeymapMatch` of `Keymap#lookup` in `carat/domain/keymap.rb`.
-- Why it matters: after `render-core` a key takes about 14 us and rendering allocates about nine objects, so these allocations set how often Spinel collects; typing spends 3.43 percent of its time in the collector (about six collections per 10,000 typed keys, each marking a live set of 10 to 16 MB) against the 3 percent target.
-- Fix outline: decode from an offset into the pending bytes instead of slicing them, reuse one `KeymapMatch` and one `Command` per `HandleKey` (they are read before the next key), return motion targets as two integers instead of a `Position`, and open a transaction only when the command edits, creating it on the first change record; measure with `make bench` and lower the budget of `make bench-budget` to what the cursor and typing scenarios reach.
-- Also: carat/domain/motions.rb, carat/use_cases/dispatcher.rb, carat/domain/buffer.rb, carat/domain/keymap.rb
-- Category: editor
-- Added: 2026-11-01
-
 ## The key decoder repeats the letter finals
 
 - Where: `carat/adapters/key_decoder.rb` line 143 (csi_key) against line 186 (ss3_key) at c1b3a12 (periodic quality). Queued in item 46.
@@ -77,22 +68,6 @@
 - Why: a terminal that sends the start mark and loses the end mark leaves every later byte read as pasted text, in which Escape and Ctrl-C are dropped, so the user cannot leave insert mode; ending the paste on an idle timeout would instead let a slow paste's remainder run as commands. A pasted end mark inside the text, which terminals strip, would end the paste early.
 - Fix: end a paste after a long idle timeout (several seconds) with a message, or accept a key chord such as the quit chord inside a paste.
 - Category: editor
-- Added: 2026-11-23
-
-### A paste ended early by an end mark in its text is not defended in depth
-- Location: carat/adapters/key_decoder.rb decode_paste
-- Why: on a terminal that does not filter ESC [ 201 ~ out of the clipboard text, the paste ends there and the bytes after it decode as typed keys (security Low (4)); the decoder now documents the reliance and a decoder row shows it.
-- Fix: after a paste ends, flag or drop the keys read in the same feed straight after the mark, changing the "a key after the paste is a key again" and "keys before and after" rows and their scenarios.
-- Category: security
-- Added: 2026-11-23
-
-### A paste can end itself early on a terminal that passes the end mark through (security Low (4))
-- Location: carat/adapters/key_decoder.rb:186 (decode_paste)
-- Why: If the clipboard text contains a literal ESC [ 201 ~ and the terminal does not strip it, decode_paste leaves paste mode there and decodes every byte after it as typed keys (for example Esc, then :w!, then Enter). Modern terminals filter this mark, so it only matters on terminals that do not. This change documents the reliance and adds a decoder test row showing it, which satisfies the fallback outline but does not remove the behavior.
-- Fix: As defense in depth, drop or flag keys that arrive in the same read straight after the end mark.
-
-none
-- Category: security
 - Added: 2026-11-23
 
 ### the class comment says every control byte of a at carat/adapters/key_decoder.rb:213 (sprint-30 sweep quality, note 10)

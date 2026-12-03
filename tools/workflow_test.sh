@@ -1616,7 +1616,7 @@ group_tidy3() {
   expect "tidy3: the code map names the planner's branch among the docs lint's both-lane cases" 0 '^ok$' has "$root/docs/codebase-map.md" 'adds a sprint file'
   expect "tidy3: the open-pr Action's comment names workflow.sh pr for pr.md" 0 '^0$' sh -c "grep -c -F '(tools/open_pr.sh write)' '$root/.github/workflows/open-pr.yml'; true"
   expect "tidy3: the workflow tests keep no unused lane helper" 0 '^0$' sh -c "grep -c -E '^(lanes_repo|bothlanes)[(][)]' '$here/workflow_test.sh'; true"
-  expect "tidy3: the deferred list records the backlog entries left on removed code" 0 '^ok$' has "$root/docs/sprints/deferred.md" 'backlog entries whose only location is removed v1 code'
+  expect "tidy3: the deferred or planned list records the backlog entries left on removed code" 0 '^ok$' sh -c "grep -q -r -F 'backlog entries whose only location is removed v1 code' '$root/docs/sprints' && echo ok"
   expect "tidy3: the README names the origin and static gates for the push" 0 '^ok$' has "$root/README.md" '`tools/gates.sh origin` and `static`'
 }
 
@@ -1741,7 +1741,7 @@ group_round14() {
 group_v1_design() {
   expect "v1-design: the proposal says it is outside the roadmap and what is out of scope" 0 '^ok$' sh -c "p=\$(cat '$root'/openspec/changes/remove-workflow-v1/proposal.md '$root'/openspec/changes/archive/*-remove-workflow-v1/proposal.md 2>/dev/null); printf '%s\\n' \"\$p\" | grep -q -F 'outside the roadmap' && printf '%s\\n' \"\$p\" | grep -q -F '## Out of scope' && echo ok"
   expect "simplify: the gates header and the OpenSpec config name every process script" 0 '^ok$' sh -c "grep -q -F 'workflow.sh, workflow_guard.sh, open_pr.sh, scan_text.sh, and rules.sh' '$here/gates.sh' && grep -q -F 'workflow.sh, workflow_guard.sh, open_pr.sh, scan_text.sh, and rules.sh' '$root/openspec/config.yaml' && echo ok"
-  expect "round13: the runner's global git configuration waits as a deferred entry" 0 '^ok$' has "$root/docs/sprints/deferred.md" "## Keep the runner's git off global configuration"
+  expect "round13: the runner's global git configuration waits as a deferred or planned entry" 0 '^ok$' sh -c "grep -q -r -F \"Keep the runner's git off global configuration\" '$root/docs/sprints' && echo ok"
   expect "simplify: the design records that this change is pushed from the main session" 0 '^ok$' sh -c "cat '$root'/openspec/changes/remove-workflow-v1/design.md '$root'/openspec/changes/archive/*-remove-workflow-v1/design.md 2>/dev/null | grep -q -F 'pushed from the main session' && echo ok"
   expect "origin7: tasks 6.1 and 7.1 prove the gate gone" 0 '^2$' sh -c "cat '$root'/openspec/changes/remove-workflow-v1/tasks.md '$root'/openspec/changes/archive/*-remove-workflow-v1/tasks.md 2>/dev/null | grep -c -E '^- \[x\] (6\.1|7\.1) .*[(]gone: '"
   expect "origin8: each review round heads one section" 0 '^0$' sh -c "cat '$root'/openspec/changes/remove-workflow-v1/tasks.md '$root'/openspec/changes/archive/*-remove-workflow-v1/tasks.md 2>/dev/null | sed -n 's/^## [0-9]*[.] Review round //p' | sort | uniq -d | wc -l | tr -d ' '"
@@ -1912,7 +1912,7 @@ group_round2() {
 group_round3b() {
   expect "round3b: the workflow's temporary directories carry no v2 name" 0 '^0$' sh -c "grep -c -E 'v2''(tdd|test)[.]X' '$here/workflow.sh' '$here/workflow_test.sh' | awk -F: '{ n += \$2 } END { print n }'"
   expect "round3b: no by-name migration group fails at the head" 0 '^ok$' sh -c "sh '$here/workflow_test.sh' \$(sed -n 's/^# moves, so the default run never fails on them: \(.*\)[.]\$/\1/p' '$here/workflow_test.sh') > /dev/null && echo ok"
-  expect "round3b: the deferred backlog entry names the agent paths the rename reused" 0 '^ok$' has "$root/docs/sprints/deferred.md" 'the four agent files the rename reused'
+  expect "round3b: the backlog entry, deferred or planned, names the agent paths the rename reused" 0 '^ok$' sh -c "grep -q -r -F 'the four agent files the rename reused' '$root/docs/sprints' && echo ok"
 }
 
 group_round4b() {
@@ -1921,7 +1921,7 @@ group_round4b() {
 
 group_round5b() {
   expect "round5b: the contributor cannot remove the build directory itself" 2 'a write of the build directory itself' sh -c "printf '{\"tool_name\":\"Bash\",\"tool_input\":{\"command\":\"rm -rf build\"}}' | CLAUDE_PROJECT_DIR=/w sh '$here/agent_guard.sh' contributor"
-  expect "round5b: the deferred backlog entry names the profiles and steps this change removed" 0 '^ok$' has "$root/docs/sprints/deferred.md" 'the read, close, merger, and runner profiles of'
+  expect "round5b: the backlog entry, deferred or planned, names the profiles and steps this change removed" 0 '^ok$' sh -c "grep -q -r -F 'the read, close, merger, and runner profiles of' '$root/docs/sprints' && echo ok"
 }
 
 # defaultreads TEXT: how many lines of the default groups hold TEXT.

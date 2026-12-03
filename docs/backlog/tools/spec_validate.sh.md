@@ -18,19 +18,6 @@
 - Category: security
 - Added: 2026-11-05
 
-## Security Lows of the periodic review at 186ddfb
-
-- Where: `tools/spec_validate.sh` line 17 runs the unpinned `npx -y @fission-ai/openspec@latest`, Low (5), queued in `ci-hardening`; `JsonRpcLanguageGateway#path_of` (`carat/adapters/json_rpc_language_gateway.rb` line 789) keeps `.` and `..` segments, so `VisitTarget`'s lexical inside check passes a path only `ResolveInside` refuses, Low (4), queued in `bidi-controls`; `list_dir` and `read_file` in `carat/use_cases/plugins/file_requests.rb` (lines 47 and 72) take any path with no root, Low (3), queued in `file-access-tidy`.
-- Why it matters: a compromised npm release runs with push credentials; one file gets different titles and keys; a plugin joining an unchecked name reads outside the project.
-- Fix outline: pin the version in one `OPENSPEC_VERSION` variable used by CLAUDE.md, the Makefile, and the script; return `PluginApi::Paths.normalize(out)` from `path_of` with a `..` row; take a root and require `Paths.inside?` and `ResolveInside`, with rows.
-- Merged: ### Security Lows of the periodic review at 186ddfb
-- Location: the locations listed under this heading in the backlog; the queue line of review-trust-lows names tools/run_state.sh:201 and the sprint and delivery workflows
-- Why: a security or review Low handed to review-trust-lows, whose first part fixed only the instruction-record settle; left open here.
-- Fix: queued by this heading in review-trust-lows-b (docs/queue-backlog.md Sprint 24) and now in lane-guard-lows-c (Pool), which holds `tools/spec_validate.sh:20` and the gateway's path_of since review-trust-lows-c went with workflow v1's Pool items; each part adds a tools-test case that fails before its fix.
-- Also: carat/adapters/json_rpc_language_gateway.rb, carat/use_cases/plugins/file_requests.rb, CLAUDE.md, Makefile, tools/run_state.sh, docs/queue-backlog.md
-- Category: security
-- Added: 2026-11-10
-
 ### spec_validate removes a failed preview
 
 - Location: tools/spec_validate.sh:25 (sprint-4 sweep, quality).
@@ -75,11 +62,3 @@
 - Location: `tools/spec_validate.sh:26`
 - Why: rm -rf of build/spec-preview for every active change removes the preview of an earlier failed change, so the message the preview is in build/spec-preview (line 37) and the header claim a failed preview is kept are wrong with two active changes
 - Fix: one preview directory per change (build/spec-preview/NAME), or stop after the first failure
-
-### tools/spec_validate.sh runs the command of OPENSPEC_CMD, and path_of (security Lows of the periodic review at 186ddfb)
-- Location: tools/spec_validate.sh:20, carat/adapters/json_rpc_language_gateway.rb path_of
-- Why: not fixed here; the queue entry names the two locations only, and the delivery cannot open the backlog heading that states each Low. path_of already refuses NUL, dot segments, overlong and surrogate escapes, and a path over its limit; control characters below 0x20 in a decoded path are the one open case seen.
-- Fix: read the heading's text, then refuse the case with a test per heading (a carat/ edit also runs the benchmark phase).
-- Also: carat/adapters/json_rpc_language_gateway.rb
-- Category: security
-- Added: 2026-11-23

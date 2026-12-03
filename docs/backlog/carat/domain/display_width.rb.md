@@ -32,9 +32,3 @@
 - Fix: add them to `format_char?` after checking how Neovim draws each, with a row in the width table
 - Category: editor
 - Added: 2026-11-24
-
-### Two tables of the format code points drift apart at carat/domain/display_width.rb:190 (sprint-32 review quality)
-- Location: carat/domain/display_width.rb:190 (format_char?, render-text-lows), carat/plugins/finder/safe_text.rb:71 (format_control?)
-- Why: the editor marks U+2060 to U+206F while the finder blanks only U+2066 to U+2069, and nothing keeps the two lists in step, so a word joiner or invisible operator is marked in file text but passes raw through the finder's rows.
-- Fix: one table offered to plugins through the plugin API that both read, with a test row per range.
-- Category: quality

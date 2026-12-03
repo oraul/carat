@@ -321,13 +321,6 @@ none
 - Category: editor
 - Added: 2026-11-23
 
-### The current row's icon loses its file-type color
-- Location: `carat/adapters/frame_presenter.rb` (`paint_marked_row`)
-- Why: the fill puts the whole row in `PmenuSel`, so the icon cell is drawn in the selection group, not its `DevIcon` group; a cell holds one group and no selection layer exists.
-- Fix: a selection layer beside the cursor-line and sidebar layers in `Highlight` and `Themes.from_palette`, so any group keeps its foreground over the selection background.
-- Category: editor
-- Added: 2026-11-24
-
 ### public display_col and display_width wrap Domain::DisplayWidth, used only at line at carat/adapters/frame_presenter.rb:334 (sprint-32 sweep quality, note 41)
 - Location: carat/adapters/frame_presenter.rb:334
 - Why: public display_col and display_width wrap Domain::DisplayWidth, used only at line 517 and by test/adapters_frame_presenter.rb:599

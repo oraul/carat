@@ -1,22 +1,5 @@
 # Backlog: carat/use_cases/handle_key.rb
 
-## A lone prefix of a user binding waits with no time limit
-
-- Where: `HandleKey` in `carat/use_cases/handle_key.rb` (line 165 answers `:waiting` for every `:prefix` in a grammar mode), and `InputController#handle`, which sets no deadline then; `timeoutlen` (`config/default.caratrc` line 28) no longer applies there. Advisory of the periodic quality review at 66fd52b, left by `window-navigation-and-scroll`.
-- Why it matters: Neovim waits without a limit only on its built-in multi-key commands and times user mappings out, so a configuration binding such as `<leader>x` with `<leader>` alone bound to nothing never resolves on its own here.
-- Fix outline: mark the keymap trie nodes that only configuration-origin (user and project) bindings pass through, and have `HandleKey` answer `:pending` for such a prefix so `timeoutlen` applies, with a row in `test/editor_normal.rb`.
-- Also: config/default.caratrc, test/editor_normal.rb
-- Category: editor
-- Added: 2026-11-03
-
-## Resuming a pattern prompt resets the mode a second time
-
-- Where: `HandleKey#resume` in `carat/use_cases/handle_key.rb` (line 215), which sets the mode to normal outside visual although `CancelCommandLine` and `ExecuteCommandLine` already restored the prompt's return mode. Quality advisory of `buffer-search` at 2b54295641e0 and again at a36858a2bc88.
-- Why it matters: two places decide the mode after the prompt, so a change to the return mode of the prompt has to be made in both or the second one overrides it.
-- Fix outline: drop the line and keep the return mode the command line restores, checked by the existing `editor_search` rows. Queued in `search-structure`.
-- Category: editor
-- Added: 2026-11-04
-
 ## A multi-key keymap.completion line loads and never fires
 
 - Where: `completion_key?` in `carat/use_cases/handle_key.rb` (line 201 at 334d899) answers only a single-key `:match`, while `Keymap#add_checked` accepts any `keymap.completion` line. Quality advisory in `completion`.
@@ -187,14 +170,6 @@ Location: `carat/use_cases/handle_key.rb:145`. Why: one way to do each thing; `H
 - Category: editor
 - Added: 2026-11-20
 
-### HandleKey#step drops the queue dispatch returns (sprint-24 sweep quality)
-
-- Location: `carat/use_cases/handle_key.rb:259`, `:290`
-- Why: dispatch's comment says the caller must assign the returned queue because appends on the pinned Spinel are lost, while step discards it and replay mutates in place.
-- Fix: settle one contract, timeout's path included, and make the comment match.
-- Category: editor
-- Added: 2026-11-21
-
 ### HandleKey clears the message twice and compares bare key codes (sprint-24 sweep quality)
 
 - Location: `carat/use_cases/handle_key.rb:236`, `:391`
@@ -236,14 +211,6 @@ Location: `carat/use_cases/handle_key.rb:145`. Why: one way to do each thing; `H
 - Location: carat/use_cases/handle_key.rb, paste.
 - Why: Neovim puts pasted text in at the cursor in normal mode, and in the visual modes replaces the selection; here the paste is ignored outside insert mode and the command line, which is safe but a missing feature.
 - Fix: add a paste use case that puts the text as a charwise put after the cursor in normal mode and replaces the selection in the visual modes, called from paste for those modes.
-- Category: editor
-- Added: 2026-11-23
-
-### a pasted newline in insert mode goes through call(state at carat/use_cases/handle_key.rb:186 (sprint-30 sweep quality, blocking, note 5)
-
-- Location: carat/use_cases/handle_key.rb:186
-- Why: blocking quality finding of the sprint-30 whole-tree review: a pasted newline in insert mode goes through call(state, Key::CR), so it is looked up in the keymaps: with the completion popup showing, step (line 281) runs the completion layer binding (default keymap.completion <CR> completion.insert) and inserts the selected candidate instead of breaking the line, and a user keymap.insert <CR> remap applies too, against the key-input spec (a pasted code is never looked up in a keymap); no test pastes with the popup open
-- Fix: break the line through the insert.newline handler or BreakLine directly (closing the popup first) and add an editor_insert row pasting x, a newline, and y with the popup shown
 - Category: editor
 - Added: 2026-11-23
 
