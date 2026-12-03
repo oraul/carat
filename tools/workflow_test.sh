@@ -711,7 +711,7 @@ group_round4() {
   (cd "$p/tmp/.deliver-c" && sh "$wsh" message c > build/workflow/c/message)
   expect "round4: the merger cannot merge with an uncommitted edit of pr.md" 2 'message' mergecall "$p" squash "$sha"
   expect "round4: a head that is no commit id stops the run" 0 '"stopped":"[^"]*head' flow2 badhead "$a"
-  expect "round4: after a merge of main the reviewers see the branch's own commits" 0 'git log --first-parent --no-merges a{39}[0-9]+[.][.]HEAD' flow2 conflict "$a"
+  expect "round4: after a merge of main the reviewers see the branch's own commits" 0 'git -C tmp/[.]deliver-c log --first-parent --no-merges a{39}[0-9]+[.][.]HEAD' flow2 conflict "$a"
   expect "round4: the first push runs again once its pr.md commit exists" 0 'rev-parse HEAD[)]\\" = a{39}2 [|][|] [{] test \\"[$][(]git rev-parse HEAD\^[)]\\" = a{39}2 .*[{] git diff --cached --quiet [|][|] git commit' flow2 happy "$a"
   expect "round4: the push after a conflict needs HEAD at the head reviewed after it" 0 'rev-parse HEAD[)]\\" = a{39}6 && sh ' flow2 conflict "$a"
 }
@@ -1209,6 +1209,13 @@ group_contributor_clean() {
   expect "contributor-clean: a tree the contributor left dirty stops the run, blamed on the contributor" 0 '"stopped":"the contributor left the worktree dirty' flow2 contribdirty "$a"
   expect "contributor-clean: the stop comes before the reviewer start" 0 '^0$' flow2count '"reviewer: review' contribdirty "$a"
   expect "contributor-clean: workflow.md says the script checks the worktree is clean after each contributor start" 0 '^ok$' has "$w" 'after each contributor start and before the reviewer'
+}
+
+group_late_review_tree() {
+  a='{"change":"c","branch":"chore/c","sprint":"docs/sprints/sprint.20261129T120000Z.md"}'
+  expect "late-review-tree: the narrowed log runs in the worktree, not the main checkout" 0 'git -C tmp/\.deliver-c log --first-parent --no-merges a{39}[0-9]+\.\.HEAD' flow2 conflict "$a"
+  expect "late-review-tree: the conflict resolution is shown from the worktree, for each merge since the reviewed head" 0 'git -C tmp/\.deliver-c show --remerge-diff' flow2 conflict "$a"
+  expect "late-review-tree: no narrowed git log or git show runs without -C" 0 '^0$' flow2again '`git (log|show) --' conflict "$a"
 }
 
 group_branch_subjects() {
@@ -1792,7 +1799,7 @@ group_round15() {
 # One-time checks of a migration, run only by name (tdd proves their
 # tasks so): they read files outside TOOLS_RE or pin content the planner
 # moves, so the default run never fails on them: tidy3 v1-records refs v1-design round15.
-for g in ${*:-sprint-check open tdd outcome pr message preflight loop runner wiring agents wait docs tdd2 checks2 open2 stages wiring2 guard docs2 guard2 checks3 wiring3 round3 docs3 round4 final round7 round8 review2 review3 claude conventions prdoc makehelp claude2 moved2 claude3 refs2 gates2 claude4 scope2 gates3 v1-process v1-tools v1-gates origin2 origin3 lanes2 origin4 migration origin5 tidy4 moved3 simplify origin6 origin7 origin8 round10 round11 round12 round13 round14 round16 round17 round18 round20 round21 round22 round23 round24 round25 round26 round27 round28 round29 trim rename round1 keeppin round2 round3b round4b round5b merge-agent merge-guard merge-reads merge-docs merge-allow review-settled resume-head body-words verify-tdd verify-refusal tdd-red title-quote put-refused settled-check tdd-red-file tdd-red-path tasks-superseded map-agents verify-docs tdd-docs review-docs reviewer-agent reviewer-clean branch-subjects settled-docs settled-docs-kept settled-exact settled-runner contributor-clean allow-narrow}; do
+for g in ${*:-sprint-check open tdd outcome pr message preflight loop runner wiring agents wait docs tdd2 checks2 open2 stages wiring2 guard docs2 guard2 checks3 wiring3 round3 docs3 round4 final round7 round8 review2 review3 claude conventions prdoc makehelp claude2 moved2 claude3 refs2 gates2 claude4 scope2 gates3 v1-process v1-tools v1-gates origin2 origin3 lanes2 origin4 migration origin5 tidy4 moved3 simplify origin6 origin7 origin8 round10 round11 round12 round13 round14 round16 round17 round18 round20 round21 round22 round23 round24 round25 round26 round27 round28 round29 trim rename round1 keeppin round2 round3b round4b round5b merge-agent merge-guard merge-reads merge-docs merge-allow review-settled resume-head body-words verify-tdd verify-refusal tdd-red title-quote put-refused settled-check tdd-red-file tdd-red-path tasks-superseded map-agents verify-docs tdd-docs review-docs reviewer-agent reviewer-clean branch-subjects settled-docs settled-docs-kept settled-exact settled-runner contributor-clean allow-narrow late-review-tree}; do
   fn="group_$(printf '%s' "$g" | tr '-' '_')"
   before=$total
   if command -v "$fn" > /dev/null 2>&1; then
