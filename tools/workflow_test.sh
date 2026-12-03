@@ -937,9 +937,9 @@ group_settled_check() {
   expect "settled-check: a settled finding backed by a [review] task is read from tasks.md by one runner call, then the run goes on" 0 '"reviewer: review 1.1","runner: reviewer clean","runner: settled"' flow2 settled "$a"
   expect "settled-check: the call reads the [review] lines of the change and its archive" 0 'awk .*review.*openspec/changes/c/tasks\.md openspec/changes/archive/' flow2 settled "$a"
   expect "settled-check: a settled finding with a [review] task does not stop the run" 0 '^0$' flow2count '"stopped":' settled "$a"
-  expect "settled-check: a settled finding with no task and no entry stops the run before the archive" 0 '"stopped":"settled finding\(s\) with no \[review\] task and no Decided by the user entry: Distinct settled finding title' flow2 settledbare "$a"
+  expect "settled-check: a settled finding with no task and no entry stops the run before the archive" 0 '"stopped":"settled finding\(s\) with no ticked \[review\] task proved by a test and no title in args\.decided: Distinct settled finding title' flow2 settledbare "$a"
   expect "settled-check: the archive is not reached for such a finding" 0 '^0$' flow2count '"contributor: archive"' settledbare "$a"
-  expect "settled-check: a settled finding under Decided by the user of tasks.md alone stops the run, since the contributor writes that section" 0 '"stopped":"settled finding\(s\) with no \[review\] task and no Decided by the user entry: Distinct settled finding title' flow2 settleddecided "$a"
+  expect "settled-check: a settled finding under Decided by the user of tasks.md alone stops the run, since the contributor writes that section" 0 '"stopped":"settled finding\(s\) with no ticked \[review\] task proved by a test and no title in args\.decided: Distinct settled finding title' flow2 settleddecided "$a"
   expect "settled-check: a review with no settled finding makes no settled call" 0 '^0$' flow2again '"runner: settled"' happy "$a"
   expect "settled-check: the findings prompt tells the contributor to write each finding's title in its task or finding text" 0 '"findings":\[".*[Ww]rite each finding.s title verbatim in the title of its task or in its [(]finding: [.][.][.][)] text' flow2 findings "$a"
   expect "settled-check: contributor.md tells the start to write each finding's title in its task or finding text" 0 '^ok$' has "$c" "Write each finding's title verbatim in the title of its task or in its \`(finding: ...)\` text"
@@ -954,10 +954,10 @@ group_settled_exact() {
   expect "settled-exact: a title holding the [review] marker is read whole from the end of its line" 0 '^0$' flow2count '"stopped":' settledmid "$a"
   expect "settled-exact: a title equal to a task's (finding: ...) text does not stop the run" 0 '^0$' flow2count '"stopped":' settledfinding "$a"
   expect "settled-exact: a title the orchestrating session passes in args.decided does not stop the run" 0 '^0$' flow2count '"stopped":' settledargs '{"change":"c","branch":"chore/c","sprint":"docs/sprints/sprint.20261129T120000Z.md","decided":["distinct SETTLED finding title"]}'
-  expect "settled-exact: a title that is only part of a task's title stops the run" 0 '"stopped":"settled finding\(s\) with no \[review\] task and no Decided by the user entry: Distinct settled finding"' flow2 settledpart "$a"
-  expect "settled-exact: an unticked [review] task settles nothing" 0 '"stopped":"settled finding\(s\) with no \[review\] task' flow2 settledopen "$a"
-  expect "settled-exact: the bare word review settles nothing" 0 '"stopped":"settled finding\(s\) with no \[review\] task and no Decided by the user entry: review"' flow2 settledgeneric "$a"
-  expect "settled-exact: a title of one letter settles nothing" 0 '"stopped":"settled finding\(s\) with no \[review\] task and no Decided by the user entry: x"' flow2 settledone "$a"
+  expect "settled-exact: a title that is only part of a task's title stops the run" 0 '"stopped":"settled finding\(s\) with no ticked \[review\] task proved by a test and no title in args\.decided: Distinct settled finding"' flow2 settledpart "$a"
+  expect "settled-exact: an unticked [review] task settles nothing" 0 '"stopped":"settled finding\(s\) with no ticked \[review\] task' flow2 settledopen "$a"
+  expect "settled-exact: the bare word review settles nothing" 0 '"stopped":"settled finding\(s\) with no ticked \[review\] task proved by a test and no title in args\.decided: review"' flow2 settledgeneric "$a"
+  expect "settled-exact: a title of one letter settles nothing" 0 '"stopped":"settled finding\(s\) with no ticked \[review\] task proved by a test and no title in args\.decided: x"' flow2 settledone "$a"
   expect "settled-exact: the archive is not reached for the bare word" 0 '^0$' flow2count '"contributor: archive"' settledgeneric "$a"
   expect "settled-exact: reviewer.md says the settled title is given word for word and in full" 0 '^ok$' has "$r" 'word for word and in full'
   expect "settled-exact: workflow.md says each settled finding is checked by an equal title" 0 '^ok$' has "$w" 'each checked against tasks.md by an equal title'
@@ -968,7 +968,7 @@ group_settled_runner() {
   expect "settled-runner: the settled command passes the runner's own guard and the run goes on" 0 '^0$' flow2count '"stopped":' settled "$a"
   expect "settled-runner: a title worded like a network tool (gh api) still passes the runner guard and settles" 0 '^0$' flow2count '"stopped":' settledgh "$a"
   expect "settled-runner: a correct settled title is found in a tasks.md whose entries overrun the runner's 4000-character output" 0 '^0$' flow2count '"stopped":' settledbig "$a"
-  expect "settled-runner: a title not found still stops the run" 0 '"stopped":"settled finding\(s\) with no \[review\] task and no Decided by the user entry: Distinct settled finding title' flow2 settledbare "$a"
+  expect "settled-runner: a title not found still stops the run" 0 '"stopped":"settled finding\(s\) with no ticked \[review\] task proved by a test and no title in args\.decided: Distinct settled finding title' flow2 settledbare "$a"
   expect "settled-runner: each settled command holds the title as hexadecimal digits" 0 '^2$' flow2again "$(printf '%s' 'distinct settled finding title' | od -An -tx1 | tr -d ' \n')" settled "$a"
   expect "settled-runner: the command holds no title in the clear" 0 '^0$' flow2again '[Dd]istinct settled' settled "$a"
 }
@@ -1277,7 +1277,7 @@ group_settled_trusted() {
   a='{"change":"c","branch":"chore/c","sprint":"docs/sprints/sprint.20261129T120000Z.md"}'
   d='{"change":"c","branch":"chore/c","sprint":"docs/sprints/sprint.20261129T120000Z.md","decided":'
   w="$root/docs/workflow.md"
-  stopped='"stopped":"settled finding\(s\) with no \[review\] task and no Decided by the user entry: Distinct settled finding title'
+  stopped='"stopped":"settled finding\(s\) with no ticked \[review\] task proved by a test and no title in args\.decided: Distinct settled finding title'
   expect "settled-trusted: a Decided entry the contributor wrote in tasks.md settles nothing" 0 "$stopped" flow2 settleddecided "$a"
   expect "settled-trusted: a ticked task whose proof is gone settles nothing" 0 "$stopped" flow2 settledgone "$a"
   expect "settled-trusted: a dup-of task whose target has only a gone proof settles nothing" 0 "$stopped" flow2 settleddupgone "$a"
@@ -1994,10 +1994,18 @@ group_map_no_hook() {
   expect "map-no-hook: the code map still names the allowed squash merge and the denied gh pr merge" 0 '^ok$' has "$m" 'the allowed gh api squash merge, the denied gh pr merge'
 }
 
+group_settled_stop() {
+  a='{"change":"c","branch":"chore/c","sprint":"docs/sprints/sprint.20261129T120000Z.md"}'
+  expect "settled-stop: the stop names a ticked [review] task proved by a test and a title in args.decided" 0 '"stopped":"settled finding\(s\) with no ticked \[review\] task proved by a test and no title in args\.decided: Distinct settled finding title' flow2 settledbare "$a"
+  expect "settled-stop: a Decided entry of tasks.md the user wrote is not said to be missing" 0 '^0$' flow2count 'no Decided by the user entry' settleddecided "$a"
+  expect "settled-stop: a ticked task whose proof is gone gets the same stop, which no longer says it has no [review] task" 0 '^0$' flow2count 'with no \[review\] task and' settledgone "$a"
+  expect "settled-stop: deliver.js holds no stop text naming a Decided by the user entry" 1 '^$' grep -F 'no Decided by the user entry' "$wf"
+}
+
 # One-time checks of a migration, run only by name (tdd proves their
 # tasks so): they read files outside TOOLS_RE or pin content the planner
 # moves, so the default run never fails on them: tidy3 v1-records refs v1-design round15.
-for g in ${*:-sprint-check open tdd outcome pr message preflight loop runner wiring agents wait docs tdd2 checks2 open2 stages wiring2 guard docs2 guard2 checks3 wiring3 round3 docs3 round4 final round7 round8 review2 review3 claude conventions prdoc makehelp claude2 moved2 claude3 refs2 gates2 claude4 scope2 gates3 v1-process v1-tools v1-gates origin2 origin3 lanes2 origin4 migration origin5 tidy4 moved3 simplify origin6 origin7 origin8 round10 round11 round12 round13 round14 round16 round17 round18 round20 round21 round22 round23 round24 round25 round26 round27 round28 round29 trim rename round1 keeppin round2 round3b round4b round5b merge-agent merge-guard merge-reads merge-docs merge-allow review-settled resume-head body-words verify-tdd verify-refusal tdd-red title-quote put-refused settled-check tdd-red-file tdd-red-path tasks-superseded map-agents verify-docs tdd-docs review-docs reviewer-agent reviewer-clean branch-subjects settled-docs settled-docs-kept settled-exact settled-runner contributor-clean allow-narrow late-review-tree review-loop-docs tdd-header review-loop-claude proposal-archived proposal-line28 settled-trusted subjects-clean no-hook settled-trust-docs config-yaml script-subjects map-no-hook}; do
+for g in ${*:-sprint-check open tdd outcome pr message preflight loop runner wiring agents wait docs tdd2 checks2 open2 stages wiring2 guard docs2 guard2 checks3 wiring3 round3 docs3 round4 final round7 round8 review2 review3 claude conventions prdoc makehelp claude2 moved2 claude3 refs2 gates2 claude4 scope2 gates3 v1-process v1-tools v1-gates origin2 origin3 lanes2 origin4 migration origin5 tidy4 moved3 simplify origin6 origin7 origin8 round10 round11 round12 round13 round14 round16 round17 round18 round20 round21 round22 round23 round24 round25 round26 round27 round28 round29 trim rename round1 keeppin round2 round3b round4b round5b merge-agent merge-guard merge-reads merge-docs merge-allow review-settled resume-head body-words verify-tdd verify-refusal tdd-red title-quote put-refused settled-check tdd-red-file tdd-red-path tasks-superseded map-agents verify-docs tdd-docs review-docs reviewer-agent reviewer-clean branch-subjects settled-docs settled-docs-kept settled-exact settled-runner contributor-clean allow-narrow late-review-tree review-loop-docs tdd-header review-loop-claude proposal-archived proposal-line28 settled-trusted subjects-clean no-hook settled-trust-docs config-yaml script-subjects map-no-hook settled-stop}; do
   fn="group_$(printf '%s' "$g" | tr '-' '_')"
   before=$total
   if command -v "$fn" > /dev/null 2>&1; then
