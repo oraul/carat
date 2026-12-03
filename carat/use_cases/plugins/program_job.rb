@@ -122,12 +122,21 @@ module Carat
         end
         rest = text.byteslice(at, text.bytesize - at).to_s
         while rest.bytesize > LINE_LIMIT
-          cut = LINE_LIMIT
-          cut -= 1 while cut > 0 && (rest.getbyte(cut).to_i & 0xC0) == 0x80
+          cut = cut_point(rest)
           deliver(rest.byteslice(0, cut).to_s)
           rest = rest.byteslice(cut, rest.bytesize - cut).to_s
         end
         rest
+      end
+
+      # Where a text over LINE_LIMIT bytes is cut: before the character that
+      # holds the byte at the limit, or at the limit itself when only
+      # continuation bytes lie before it, so a cut is never at zero.
+      #: (String) -> Integer
+      def cut_point(text)
+        cut = LINE_LIMIT
+        cut -= 1 while cut > 0 && (text.getbyte(cut).to_i & 0xC0) == 0x80
+        cut == 0 ? LINE_LIMIT : cut
       end
 
       # Hands one line to the listener, its carriage return dropped, or a
@@ -136,8 +145,7 @@ module Carat
       #: (String) -> void
       def deliver(text)
         if text.bytesize > LINE_LIMIT
-          cut = LINE_LIMIT
-          cut -= 1 while cut > 0 && (text.getbyte(cut).to_i & 0xC0) == 0x80
+          cut = cut_point(text)
           deliver(text.byteslice(0, cut).to_s)
           deliver(text.byteslice(cut, text.bytesize - cut).to_s)
           return
