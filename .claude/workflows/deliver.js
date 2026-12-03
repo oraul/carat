@@ -19,6 +19,7 @@ export const meta = {
 
 const MAX_STARTS = 10
 const MAX_REVIEWS = 5
+const MAX_AGAIN = 3
 const MAX_SHIPS = 3
 const TRAILER = 'Co-Authored-By: Claude <noreply@anthropic.com>'
 
@@ -191,6 +192,10 @@ async function head() {
 // MAX_REVIEWS rounds. Returns the reviewed head and whether the loop fixed
 // anything, or a stop reason when findings or open tasks are left.
 let round = 0
+function ranOnly(question) {
+  const m = /^ran only the (security|code)-review skill$/.exec(question || '')
+  return m ? `${m[1]}-review` : null
+}
 async function reviews(knownHead) {
   round += 1
   const at = knownHead || await head()
@@ -199,8 +204,13 @@ async function reviews(knownHead) {
   // every merge since brought in main's commits alone
   const mainOnly = reviewedHead ? (await run(`git merge-base --is-ancestor ${reviewedHead} HEAD && bad=0; for m in $(git rev-list --merges ${reviewedHead}..HEAD); do git merge-base --is-ancestor "$m^2" origin/main || bad=1; done; test $bad = 0`, 'runner: merges')).ok : false
   const since = mainOnly ? ` Only the branch's own commits since the last clean review are new, \`git log --first-parent --no-merges ${reviewedHead}..HEAD\`, and of a merge of main only its conflict resolution, \`git show --remerge-diff\`; the rest was reviewed clean, so review those.` : ''
-  const r = await agent(`Run the review loop on the diff of ${branch} from origin/main in the worktree ${tree}.${since} Every round runs both skills to the end, the security-review skill and then the code-review skill, before you return; if you ran only one, return stopped with the question "ran only the security-review skill" or "ran only the code-review skill". Each round: run the security-review skill, then the code-review skill; add every finding to the change's tasks.md (openspec/changes/${change}/, or its archive once archived) with the OpenSpec update step as a task "[review]" with its own red test, and apply those tasks test first; then run both again. Stop at a round with no finding, or after at most ${MAX_REVIEWS} rounds, and return the rounds you ran and the findings of the last round: those still open in security and code, and those you closed as a task with its reason, or that tasks.md lists under "## Decided by the user", in settled. Follow .claude/agents/contributor.md.`,
-    { agentType: 'contributor', schema: REVIEWED, label: `contributor: review ${round}` })
+  const ask = (lead) => `Run the review loop on the diff of ${branch} from origin/main in the worktree ${tree}.${lead} Every round runs both skills to the end, the security-review skill and then the code-review skill, before you return; if you ran only one, return stopped with the question "ran only the security-review skill" or "ran only the code-review skill". Each round: run the security-review skill, then the code-review skill; add every finding to the change's tasks.md (openspec/changes/${change}/, or its archive once archived) with the OpenSpec update step as a task "[review]" with its own red test, and apply those tasks test first; then run both again. Stop at a round with no finding, or after at most ${MAX_REVIEWS} rounds, and return the rounds you ran and the findings of the last round: those still open in security and code, and those you closed as a task with its reason, or that tasks.md lists under "## Decided by the user", in settled. Follow .claude/agents/contributor.md.`
+  let r = await agent(ask(since), { agentType: 'contributor', schema: REVIEWED, label: `contributor: review ${round}` })
+  // a start that ran one skill alone is not the end of the review: it
+  // starts again, at most MAX_AGAIN times, then its question stops the run
+  for (let again = 1; again <= MAX_AGAIN && r && r.status === 'stopped' && ranOnly(r.question); again += 1) {
+    r = await agent(ask(`${since} Your last start ran only the ${ranOnly(r.question)} skill, run both.`), { agentType: 'contributor', schema: REVIEWED, label: `contributor: review ${round} again ${again}` })
+  }
   if (!r || !Array.isArray(r.security) || !Array.isArray(r.code) || !Number.isInteger(r.rounds)) return { why: `the review loop returned nothing (review ${round})` }
   if (r.status === 'stopped') return { why: `contributor: ${r.question || 'stopped in the review loop'}` }
   const left = r.security.concat(r.code)
