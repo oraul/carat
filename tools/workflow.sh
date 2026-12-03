@@ -125,11 +125,17 @@ runs_at() {
   return $status
 }
 
-# hollow LOG: whether a failed run's output LOG names a missing file or a
-# load error and holds no FAIL row, since a failed assertion prints its own.
+# hollow LOG COMMAND: whether a failed run's output LOG names a missing file
+# or a load error that mentions a path word of COMMAND, the test file itself,
+# and holds no FAIL row, since a failed assertion prints its own; a red that
+# fails to load a file only the fix adds is a real red.
 hollow() {
-  grep -q -i -E 'no such file|cannot load|cannot open|can.t open|could not open|unable to open|loaderror' "$1" &&
-    ! grep -q -E '(^|[^A-Za-z])FAIL' "$1"
+  grep -q -E '(^|[^A-Za-z])FAIL' "$1" && return 1
+  miss=$(grep -i -E 'no such file|cannot load|cannot open|can.t open|could not open|unable to open|loaderror' "$1") || return 1
+  printf '%s\n' "$2" | tr ' ' '\n' | sed -e 's/^[^=]*=//' -e "s/^[\"']//" -e "s/[\"']\$//" | grep -E '[./]' |
+    while IFS= read -r w; do
+      printf '%s\n' "$miss" | grep -q -F -e "$w" && echo hit
+    done | grep -q hit
 }
 
 # field LINE N: the Nth group of a task line (1 mark, 2 id, 3 kind, 4 argument).
@@ -214,7 +220,7 @@ tdd() {
     if [ -z "$red" ] || [ -z "$green" ]; then echo "refused $id: no test($scope) commit before its fix"; failed=1; continue; fi
     redlog="$state/red-output"
     if runs_at "$red" "$arg" "$redlog"; then rm -f "$redlog"; echo "refused $id: its test passes at its red commit $(printf '%.12s' "$red")"; failed=1; continue; fi
-    if hollow "$redlog"; then rm -f "$redlog"; echo "refused $id: its test fails at its red commit only on a missing file or a load error"; failed=1; continue; fi
+    if hollow "$redlog" "$arg"; then rm -f "$redlog"; echo "refused $id: its test fails at its red commit only on a missing file or a load error"; failed=1; continue; fi
     rm -f "$redlog"
     if ! runs_at "$green" "$arg"; then echo "refused $id: its test fails at its fix commit $(printf '%.12s' "$green")"; failed=1; continue; fi
     confirm "$id"
