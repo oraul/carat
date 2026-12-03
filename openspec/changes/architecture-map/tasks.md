@@ -17,7 +17,7 @@
 
 ## 3. The codebase map as a table of contents (sprint task 2, map-contents)
 
-- [ ] 2.1 Read docs/codebase-map.md in test/lint.rb as layer, then context group, then class and file names: refuse a group with no boundary description or no "Uses:" line, a class description in a group, and a colliding class name (Plugin, Command, FileIcons) unless qualified, and accept files that are not classes in groups [sprint 2] (test: make test-one T=test/lint_map.rb)
+- [x] 2.1 Read docs/codebase-map.md in test/lint.rb as layer, then context group, then class and file names: refuse a group with no boundary description or no "Uses:" line, a class description in a group, and a colliding class name (Plugin, Command, FileIcons) unless qualified, and accept files that are not classes in groups [sprint 2] (test: make test-one T=test/lint_map.rb)
 - [ ] 2.2 Rewrite docs/codebase-map.md to pass those rules with every file still in the map, and retire the map method rule with the method lists [sprint 2] (test: make test-one T=test/lint_map_tree.rb)
 
 ## 4. Class headers and the map checks (sprint tasks 3 and 4, class-headers and map-checks)
