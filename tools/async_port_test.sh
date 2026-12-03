@@ -2,7 +2,8 @@
 # Tests the async port sprint's documents: what docs/architecture.md and the
 # notes record of the async port and its fiber runner.
 # Usage: sh tools/async_port_test.sh [GROUP...]   with no group, every group runs;
-# groups: architecture, plugin-version, socket-notes, idle-wording, idle-wrap,
+# groups: architecture, architecture-kept,
+# plugin-version, socket-notes, idle-wording, idle-wrap,
 # crash-doc, blank-lines, test-versions, requires
 # Run from the repository root.
 set -u
@@ -52,6 +53,49 @@ group_architecture() {
   case $row in
     *'async with fibers'*) echo "fail: docs/architecture.md section 13 still lists async with fibers as an alternative"; fail=1 ;;
   esac
+}
+
+# group_architecture_kept: docs/architecture.md keeps, word for word, the text
+# the async port does not touch, which its byte-budget trims once reworded
+# (section 4.2, the scroll keys, arrange, and highlight lines of section 5.3,
+# the process, testing, and bench lines, the roadmap's delivered notes and
+# spike paragraph), and tools/docs_lint.sh gives the file the budget of 90000
+# bytes the user chose on 2026-12-03 to hold them beside the port's text.
+group_architecture_kept() {
+  while IFS= read -r phrase; do
+    if ! grep -q -F -e "$phrase" docs/architecture.md 2> /dev/null; then
+      echo "fail: docs/architecture.md does not keep: $phrase"
+      fail=1
+    fi
+  done << 'PHRASES'
+Where Neovim behavior is obscure, Carat picks the simple, documented behavior and records it in a spec.
+Highlighting follows the edit path instead of rescanning.
+takes one line and the state at its start, an integer, and gives the line's tokens and the state at its end.
+Only the rows a window shows and the rows above them are ever tokenized
+`ScrollWindow` (`<C-f>`, `<C-d>`, `<C-e>`, `zt`, and the rest)
+(`Layout#split`, `neighbour`, the minimum width of a split, `H M L`) is always that of the next frame.
+and makes sure every visible row has its tokens, so the frame presenter only reads them.
+`PIPE` trapped (design `lsp-diagnostics`, Spike).
+to be written with the first process plugin.
+It is about one hundred lines, uses no reflection, and is the only test dependency.
+so a new failure shows up as a diff with the failing table row in it.
+(cursor moves, scrolling, typing, word motion, line edits, undo, and redo on 100,000 lines
+the explorer open, the dot command beside the commands it repeats, a thousand single-line edits, and grep over 150,000 lines
+Each leaves the editor usable and `make check` green.
+This change proves the whole toolchain before any editing exists.
+`docs/compatibility.md` starts here.
+Delivered after `visual-modes`: the undo tree with `U`, `g-`, `g+`, and the undo ex commands, the dot command over every change including the visual operators, and the numbered, small delete, black hole, and read-only registers with `:registers`.
+Delivered ahead of item 4 at the user's request; the `'<` and `'>` marks arrive with the change that brings marks, set from the selection each window already keeps.
+`windows-and-splits` brought the layout, the `Ctrl-W` commands, the tab pages, and the buffer list that windows share, ahead of the plugins that need a side window; `buffer-list` brought `:ls`, `:bn`, `:bp`, `:bd`, `:b N`, and the `E162` line of `:qa`, after the plugin items.
+plugin: filetype detection, the highlight groups, the syntax cache that the edit path invalidates, the `ruby` plugin, the two themes, and truecolor, 256-color, and 16-color output, with `:syntax` and a `:set` limited to `filetype` and `syntax`.
+arrived first, outside the order, with `caratrc-config` at the user's request: the `.caratrc` format of section 7, the user file and the project file over the defaults, later lines winning, `none` to unbind, problems by file and line.
+`set-options` and its parts added `:set` and `:colorscheme`; left: local options.
+Delivered (map).
+Proven by a tiny built-in `hello` plugin that adds one action and one ex command.
+Delivered: `plugin-explorer` (the tree, icons, file requests in a root, a prompt), `file-finder` (API 2.5), `buffer-picker` (API 2.14).
+Before item 10 starts, a short spike verifies on Spinel that a subprocess with piped stdin and stdout can be read from a thread while the main thread sits in `IO.select`. The spike result is recorded in the change's design document.
+PHRASES
+  grep -q '^docs/architecture.md 90000"$' tools/docs_lint.sh 2> /dev/null || { echo "fail: tools/docs_lint.sh does not give docs/architecture.md a budget of 90000 bytes"; fail=1; }
 }
 
 # group_plugin_version: the plugin API is at 2.18, which adds the host
@@ -176,10 +220,11 @@ group_requires() {
   fi
 }
 
-groups=${*:-architecture plugin-version socket-notes idle-wording idle-wrap crash-doc blank-lines test-versions requires}
+groups=${*:-architecture architecture-kept plugin-version socket-notes idle-wording idle-wrap crash-doc blank-lines test-versions requires}
 for g in $groups; do
   case $g in
     architecture) group_architecture ;;
+    architecture-kept) group_architecture_kept ;;
     plugin-version) group_plugin_version ;;
     socket-notes) group_socket_notes ;;
     idle-wording) group_idle_wording ;;
