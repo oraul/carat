@@ -24,7 +24,7 @@
 
 ## 5. The body the gate passes (sprint task 5, body-gate-words)
 
-- [ ] 5.1 Give the packaging prompt and contributor.md the exact words the Testing section names, and tell the start to run tools/gates.sh pr-body on the body before it returns [sprint 5] (test: sh tools/workflow_test.sh body-words)
+- [x] 5.1 Give the packaging prompt and contributor.md the exact words the Testing section names, and tell the start to run tools/gates.sh pr-body on the body before it returns [sprint 5] (test: sh tools/workflow_test.sh body-words)
 
 ## 6. Verify in one tdd run (sprint task 6, verify-one-tdd)
 
