@@ -15,7 +15,7 @@ This change is outside the roadmap of `docs/architecture.md`: it changes documen
 
 ## Impact
 
-- README.md: unchanged, no command or behavior it describes changes.
+- README.md: two lines change, the description of `docs/architecture.md` and the docs-lint line, since the agent file `.claude/agents/contributor.md` cites the architecture by heading now; no command or behavior it describes changes.
 - docs/architecture.md: rewritten (task 1).
 - CLAUDE.md, docs/conventions.md, docs/workflow.md: docs/conventions.md changes (the testing section, the class header rule); CLAUDE.md and docs/workflow.md unchanged.
 
