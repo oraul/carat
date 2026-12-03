@@ -737,7 +737,7 @@ Files:
 - `bench/run.sh`: runs the scenarios pinned to one core with `SPINEL_ALLOC_REPORT`, allocations per key, and the budget (`--budget`, and `--budgets` for a list of name:maximum pairs, every pair checked); with no scenario named it runs the default list, the float, finder, and palette scenarios among them.
 - `bench/profile.sh`: the `perf` report with Ruby names from the symbol map.
 
-Tests: every file under `test/`; snapshots only through `make snapshots`, diff reviewed, `test/lint_architecture.rb` (the rows of lint's port table and plugin reference rules), `test/lint_boundary.rb` (the rows of lint's rule for a byteindex offset), `test/lint_records.rb` (the records lint's helpers answer).
+Tests: every file under `test/`; snapshots only through `make snapshots`, diff reviewed, `test/lint_architecture.rb` (the rows of lint's port table and plugin reference rules), `test/lint_boundary.rb` (the rows of lint's rule for a byteindex offset), `test/lint_map.rb` (the rows of lint's reading of this map as groups of names), `test/lint_records.rb` (the records lint's helpers answer).
 
 Designs: `test-build` (One runner, one process per test; The helpers that returned arrays return objects), `analysis-speed` (The widening is fixed where it starts, in the tests), `render-core` (Benchmark, profile, and budget), `editor-foundation` (Tests), `agents-and-map` (The coverage rule lives in the lint test).
 

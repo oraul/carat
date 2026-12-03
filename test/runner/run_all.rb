@@ -157,6 +157,7 @@ require_relative "../json"
 require_relative "../lint"
 require_relative "../lint_architecture"
 require_relative "../lint_boundary"
+require_relative "../lint_map"
 require_relative "../lint_records"
 require_relative "../plugins_explorer"
 require_relative "../plugins_finder_matcher"
@@ -335,6 +336,7 @@ when "json" then JsonTest.main
 when "lint" then LintTest.main
 when "lint_architecture" then LintArchitectureTest.main
 when "lint_boundary" then LintBoundaryTest.main
+when "lint_map" then LintMapTest.main
 when "lint_records" then LintRecordsTest.main
 when "plugins_explorer" then PluginsExplorerTest.main
 when "plugins_finder_matcher" then PluginsFinderMatcherTest.main
