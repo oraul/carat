@@ -374,7 +374,7 @@ for (let attempt = 1; ; attempt++) {
 
 phase('Ship')
 if (sprint) {
-  const o = await run(at(verifiedHead, `${TOOL} outcome ${change} ${sprint} && git add docs/sprints && { git diff --cached --quiet || git commit -q -m "docs(sprints): defer the tasks ${change} did not finish" -m "${TRAILER}"; }`), 'runner: outcome')
+  const o = await run(at(verifiedHead, `${TOOL} outcome ${change} ${sprint} && git add docs/sprints && { git diff --cached --quiet || git commit -q -m "docs(sprints): defer the unfinished tasks" -m "${TRAILER}"; }`), 'runner: outcome')
   if (!o.ok) return stop(`outcome: ${o.output}`)
   say(o.output.trim())
 }
@@ -394,7 +394,7 @@ const push = `test "$(git rev-parse --abbrev-ref HEAD)" = ${branch} && BASE=HEAD
 const atReviewed = `{ test "$(git rev-parse HEAD)" = ${reviewedHead} || { test "$(git rev-parse HEAD^)" = ${reviewedHead} && test "$(git diff --name-only HEAD^ HEAD)" = "$(ls -d ${prFile})"; }; }`
 const pushHead = await head()
 if (!pushHead) return stop('the head could not be read as a commit id')
-const pushed = await run(at(pushHead, `BASE=HEAD ${GATES} origin && ${atReviewed} && test -z "$(git status --porcelain)" && ${TOOL} pr ${change} && git add ${prFile} && { git diff --cached --quiet || git commit -q -m "docs: add the pull request text of ${change}" -m "${TRAILER}"; } && ${TOOL} preflight push && ${push}`), 'runner: push')
+const pushed = await run(at(pushHead, `BASE=HEAD ${GATES} origin && ${atReviewed} && test -z "$(git status --porcelain)" && ${TOOL} pr ${change} && git add ${prFile} && { git diff --cached --quiet || git commit -q -m "docs: add the pull request text" -m "${TRAILER}"; } && ${TOOL} preflight push && ${push}`), 'runner: push')
 if (!pushed.ok) return stop(`push: ${pushed.output}`)
 
 for (let ship = 1; ; ship++) {
