@@ -21,7 +21,7 @@ Every command is a Makefile target; `make help` prints each one's description an
 - Build: `make build` (release), `dev-build`, `run FILE=path`, `install`, `pack`, `clean` (never `tmp/`).
 - Test: `make test` (`build`, `test-build`, `test-run`), `test-one T=test/NAME.rb`, `lint`, `snapshots` (rewrite every `.expected`, review the diff). A test without a snapshot fails.
 - Analysis: `make diagnose` and `diagnose-one T=path` (`spinel-doctor`, must be clean), `types`, `analysis-budget`.
-- Performance: `make bench` (`SCENARIOS`, named per area in the map), `bench-budget`, `profile`, `metrics`, `metrics-compare` (fails on more allocations or rounds).
+- Performance: `make bench` (`SCENARIOS`), `bench-budget`, `profile`, `metrics`, `metrics-compare` (fails on more allocations or rounds).
 - Configuration: `make gen-config`, `config-current`. Authoring: `make new-use-case`, `new-action`, `new-ex-command`, `new-test`, `new-plugin` (kinds in `docs/examples.md`).
 - Checks: `make check` runs `CHECK_STAGES` in order, `make stages` prints `FAST_STAGES`, run before every push, CI running the rest, and `make check-stage S=NAME` runs one; the Makefile records why CI leaves out two. `make docs-lint`, `tools-test`, `gates` (`tools/gates.sh static`).
 - `sh tools/workflow.sh STEP`: the workflow's mechanical steps (`docs/workflow.md`), every step in its header; `sh tools/workflow_test.sh [GROUP]` tests them and the workflow's helpers.
