@@ -4,7 +4,7 @@
 # which paths tools/rules.sh and tools/workflow.sh treat as documentation, and
 # what the documents say.
 # Usage: sh tools/architecture_map_test.sh [GROUP...]   with no group, every group runs;
-# groups: refs, stages, moved, rules
+# groups: refs, stages, moved, rules, tree-refs
 # Run from the repository root.
 set -u
 here=$(cd "$(dirname "$0")" && pwd)
@@ -278,13 +278,35 @@ PHRASES
 PHRASES
 }
 
-groups=${*:-refs stages moved rules}
+# group_tree_refs: no document, test, tool, or agent file of the repository
+# names a section of docs/architecture.md by number, and every reference that
+# names a heading resolves to one: docs_lint.sh's refs check passes on the
+# tree, and a search of the files it does not read (the agents, the tests, the
+# tools, the OpenSpec configuration) finds no numbered reference.
+group_tree_refs() {
+  out=$(sh "$here/docs_lint.sh" . 2>&1)
+  case $out in
+    *"ok   refs: "*) ;;
+    *) echo "fail: docs_lint.sh refs fails on the tree"; printf '%s\n' "$out" | grep -A8 'FAIL refs' | cut -c1-160 | sed 's/^/  | /'; fail=1 ;;
+  esac
+  hits=$(grep -n -E -e 'architecture([.]md)?`?[:,]? +sections? +[0-9]' -e 'sections? +[0-9][0-9.]*[^`]* (of|in) `?docs/architecture' -e 'architecture sections? [0-9]' \
+    .claude/agents/*.md openspec/config.yaml README.md CLAUDE.md test/*.rb tools/*.sh Makefile 2> /dev/null |
+    grep -v -e '^tools/architecture_map_test.sh:' -e '^tools/docs_lint.sh:' -e '^tools/tools_test.sh:' || true)
+  if [ -n "$hits" ]; then
+    echo "fail: a numbered reference to docs/architecture.md outside the documents:"
+    printf '%s\n' "$hits" | cut -c1-160 | sed 's/^/  | /'
+    fail=1
+  fi
+}
+
+groups=${*:-refs stages moved rules tree-refs}
 for g in $groups; do
   case $g in
     refs) group_refs ;;
     stages) group_stages ;;
     moved) group_moved ;;
     rules) group_rules ;;
+    tree-refs) group_tree_refs ;;
     *) echo "unknown group: $g"; exit 2 ;;
   esac
 done
