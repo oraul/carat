@@ -116,6 +116,9 @@
 
 - [x] 20.1 Say "Too many tasks" once, as PluginApi::TASKS_FULL, which the host refuses with and git signs compares a refusal to, so rewording the one never turns a refusal for lack of room into an ask that ends silently [review] (test: make test-one T=test/plugins_tasks_full.rb)
 - [x] 20.2 Close the finding that the rename of RunningTask's readers to task_label and submitted_at may leave a caller of AsyncPort#running reading label or started: none does, the one reader of a running task is the assembly's close, which reads id [review] (gone: grep -rnE "(running|listed)[^;]*\.(started|label)\b" carat test --include=*.rb | grep -v "RunningTask.new")
+- [x] 20.3 Close the finding that timed_out? takes a positive timeout for a wait that may end early: IO.select returns nil only once the whole timeout passed, and no caller passes a positive wait, the loop's tick answering 0.0 [review] (gone: grep -rnE "read_key\([0-9]*\.?[0-9]*[1-9]" carat --include=*.rb | grep -v "def read_key")
+- [x] 20.4 Close the finding that close drops a program job's listener without its ended call: a cancel delivers nothing by the port's contract, and no production code builds a ProgramJob, sprint tasks 8 and 9 asking for it as the base of later sprints [review] (gone: grep -rn "ProgramJob.new" carat --include=*.rb)
+- [x] 20.5 Close the finding that an ask git signs holds for lack of room has no way to be dropped: refresh cancels the older ask of a buffer before it asks again, and the close of a buffer cancels it, so the gap the finding names is closed [review] (gone: sh -c 'grep -q "^ *cancel(host, buffer)$" carat/plugins/git_signs/plugin.rb && exit 1; exit 0')
 
 ## Decided by the user
 
