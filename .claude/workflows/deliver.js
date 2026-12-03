@@ -285,8 +285,8 @@ const first = await reviews(null)
 if (first.why) return stop(first.why)
 reviewedHead = first.head
 
-// verify: each check step the diff needs, then each task's proof, one
-// runner call each.
+// verify: each check step the diff needs, then the proof of every done
+// task in one tdd call (it empties the confirmed file itself).
 let verifiedHead = null
 async function verify() {
   const h = await head()
@@ -304,14 +304,9 @@ async function verify() {
     const r = await run(at(h, `for f in docs/sprints/sprint.*.md; do ${TOOL} sprint-check "$f" || exit 1; done`), 'runner: sprint-check')
     return r.ok ? null : r.output.slice(-3000)
   }
-  const ids = await run(`: > ${state}/confirmed && awk '/^- \\[x\\] [0-9]/ { print $3 }' openspec/changes/archive/????-??-??-${change}/tasks.md`, 'runner: ids')
-  if (!ids.ok) return ids.output
-  const list = ids.output.trim().split('\n').filter((l) => /^[0-9][0-9.]*$/.test(l))
-  if (list.length === 0) return 'no done task to prove'
-  for (const id of list) {
-    const r = await run(at(h, `${TOOL} tdd ${change} ${id}`), `runner: tdd ${id}`)
-    if (!r.ok) return `task ${id}: ${r.output.slice(-3000)}`
-  }
+  const t = await run(at(h, `${TOOL} tdd ${change}`), 'runner: tdd')
+  if (!t.ok) return `tdd: ${t.output.slice(-3000)}`
+  if (!/^confirmed /m.test(t.output)) return 'no done task to prove'
   return null
 }
 
