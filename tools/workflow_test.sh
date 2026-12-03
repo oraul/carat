@@ -850,7 +850,7 @@ group_merge_docs() {
 
 group_merge_allow() {
   c="$root/.claude/settings.json"
-  expect "merge-allow: settings.json allows the one gh api merge form of origin's repository" 0 '^ok$' has "$c" '"Bash(gh api -X PUT repos/oraul/carat/pulls/*/merge *)"'
+  expect "merge-allow: settings.json allows the one gh api merge form of origin's repository" 0 '^ok$' has "$c" '"Bash(gh api -X PUT repos/oraul/carat/pulls/*/merge -f merge_method=squash -f sha=* -f commit_title=* -F commit_message=@tmp/.deliver-*/build/workflow/*/message)"'
   expect "merge-allow: settings.json keeps the deny of gh pr merge" 0 '^ok$' has "$c" '"Bash(gh pr merge:*)"'
   expect "merge-allow: settings.json holds the allow rule and the deny rule and no other Bash rule" 0 '^1$' sh -c "grep -c -F 'Bash(' '$c' | awk '{print \$1 - 1}'"
 }
@@ -966,6 +966,42 @@ group_settled_runner() {
   expect "settled-runner: a title not found still stops the run" 0 '"stopped":"settled finding\(s\) with no \[review\] task and no Decided by the user entry: Distinct settled finding title' flow2 settledbare "$a"
   expect "settled-runner: each settled command holds the title as hexadecimal digits" 0 '^2$' flow2again "$(printf '%s' 'distinct settled finding title' | od -An -tx1 | tr -d ' \n')" settled "$a"
   expect "settled-runner: the command holds no title in the clear" 0 '^0$' flow2again '[Dd]istinct settled' settled "$a"
+}
+
+# rulematch CALL: prints match when CALL is matched by the gh api allow rule
+# of .claude/settings.json, a * standing for any text.
+rulematch() {
+  rule=$(sed -n 's/^ *"Bash(\(gh api -X PUT[^"]*\))",\{0,1\}$/\1/p' "$root/.claude/settings.json")
+  [ -n "$rule" ] || return 1
+  re=$(printf '%s' "$rule" | sed -e 's/[][\.^$+?(){}|]/\\&/g' -e 's/\*/.*/g')
+  printf '%s\n' "$1" | grep -q -x -E "$re" && echo match
+}
+
+# promptmatch ARGS SHA: the merge call of the merger prompt, its placeholders
+# filled, run through rulematch.
+promptmatch() {
+  c=$(flow2 happy "$1" | sed -n 's/.*holding only `\(gh api[^`]*\)`.*/\1/p' | sed -e 's/OWNER/oraul/' -e 's/NAME/carat/' -e 's/NUMBER/42/g' -e "s/SHA/$2/" -e 's/TITLE/t/' | sed 1q)
+  [ -n "$c" ] || return 1
+  rulematch "$c"
+}
+
+group_allow_narrow() {
+  a='{"change":"c","branch":"chore/c","sprint":"docs/sprints/sprint.20261129T120000Z.md"}'
+  m="$root/.claude/agents/merger.md"
+  sha=$(printf '%040d' 7)
+  call="gh api -X PUT repos/oraul/carat/pulls/42/merge -f merge_method=squash -f sha=$sha -f commit_title='t (#42)' -F commit_message=@tmp/.deliver-c/build/workflow/c/message"
+  expect "allow-narrow: the allow rule names the squash method, the sha, the title, and the message file" 0 '^ok$' has "$root/.claude/settings.json" 'Bash(gh api -X PUT repos/oraul/carat/pulls/*/merge -f merge_method=squash -f sha=* -f commit_title=* -F commit_message=@tmp/.deliver-*/build/workflow/*/message)'
+  expect "allow-narrow: the wide rule ending in merge * is gone" 1 '^$' grep -F 'merge *)' "$root/.claude/settings.json"
+  expect "allow-narrow: the rule matches the merger's call" 0 '^match$' rulematch "$call"
+  expect "allow-narrow: the rule does not match a merge or a rebase method" 1 '^$' rulematch "gh api -X PUT repos/oraul/carat/pulls/42/merge -f merge_method=merge -f sha=$sha -f commit_title='t (#42)' -F commit_message=@tmp/.deliver-c/build/workflow/c/message"
+  expect "allow-narrow: the rule does not match a call with no sha" 1 '^$' rulematch "gh api -X PUT repos/oraul/carat/pulls/42/merge -f merge_method=squash -f commit_title='t (#42)' -F commit_message=@tmp/.deliver-c/build/workflow/c/message"
+  expect "allow-narrow: the rule does not match a message read from another file" 1 '^$' rulematch "gh api -X PUT repos/oraul/carat/pulls/42/merge -f merge_method=squash -f sha=$sha -f commit_title='t (#42)' -F commit_message=@/etc/passwd"
+  expect "allow-narrow: the rule does not match another repository" 1 '^$' rulematch "gh api -X PUT repos/other/carat/pulls/42/merge -f merge_method=squash -f sha=$sha -f commit_title='t (#42)' -F commit_message=@tmp/.deliver-c/build/workflow/c/message"
+  expect "allow-narrow: the rule does not match a call with a word after the message file" 1 '^$' rulematch "$call; rm -rf x"
+  expect "allow-narrow: the merger prompt's merge call, its placeholders filled, matches the rule" 0 '^match$' promptmatch "$a" "$sha"
+  expect "allow-narrow: the merger prompt merges from the main checkout, the message path relative to it" 0 'from the main checkout.*-F commit_message=@tmp/\.deliver-c/build/workflow/c/message' flow2 happy "$a"
+  expect "allow-narrow: merger.md merges from the main checkout with the message path relative to it" 0 '^ok$' has "$m" 'from the main checkout'
+  expect "allow-narrow: merger.md names the message file by its relative path" 0 '^ok$' has "$m" '-F commit_message=@tmp/.deliver-CHANGE/build/workflow/CHANGE/message'
 }
 
 group_settled_docs() {
@@ -1756,7 +1792,7 @@ group_round15() {
 # One-time checks of a migration, run only by name (tdd proves their
 # tasks so): they read files outside TOOLS_RE or pin content the planner
 # moves, so the default run never fails on them: tidy3 v1-records refs v1-design round15.
-for g in ${*:-sprint-check open tdd outcome pr message preflight loop runner wiring agents wait docs tdd2 checks2 open2 stages wiring2 guard docs2 guard2 checks3 wiring3 round3 docs3 round4 final round7 round8 review2 review3 claude conventions prdoc makehelp claude2 moved2 claude3 refs2 gates2 claude4 scope2 gates3 v1-process v1-tools v1-gates origin2 origin3 lanes2 origin4 migration origin5 tidy4 moved3 simplify origin6 origin7 origin8 round10 round11 round12 round13 round14 round16 round17 round18 round20 round21 round22 round23 round24 round25 round26 round27 round28 round29 trim rename round1 keeppin round2 round3b round4b round5b merge-agent merge-guard merge-reads merge-docs merge-allow review-settled resume-head body-words verify-tdd verify-refusal tdd-red title-quote put-refused settled-check tdd-red-file tdd-red-path tasks-superseded map-agents verify-docs tdd-docs review-docs reviewer-agent reviewer-clean branch-subjects settled-docs settled-docs-kept settled-exact settled-runner contributor-clean}; do
+for g in ${*:-sprint-check open tdd outcome pr message preflight loop runner wiring agents wait docs tdd2 checks2 open2 stages wiring2 guard docs2 guard2 checks3 wiring3 round3 docs3 round4 final round7 round8 review2 review3 claude conventions prdoc makehelp claude2 moved2 claude3 refs2 gates2 claude4 scope2 gates3 v1-process v1-tools v1-gates origin2 origin3 lanes2 origin4 migration origin5 tidy4 moved3 simplify origin6 origin7 origin8 round10 round11 round12 round13 round14 round16 round17 round18 round20 round21 round22 round23 round24 round25 round26 round27 round28 round29 trim rename round1 keeppin round2 round3b round4b round5b merge-agent merge-guard merge-reads merge-docs merge-allow review-settled resume-head body-words verify-tdd verify-refusal tdd-red title-quote put-refused settled-check tdd-red-file tdd-red-path tasks-superseded map-agents verify-docs tdd-docs review-docs reviewer-agent reviewer-clean branch-subjects settled-docs settled-docs-kept settled-exact settled-runner contributor-clean allow-narrow}; do
   fn="group_$(printf '%s' "$g" | tr '-' '_')"
   before=$total
   if command -v "$fn" > /dev/null 2>&1; then
