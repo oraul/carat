@@ -739,13 +739,9 @@ group_review2() {
   expect "review2: each round is one reviewer start, after the head is read" 0 '"runner: head","reviewer: review 1.1","contributor: archive"' flow2 happy "$a"
 }
 
-# nofindings SCENARIO ARGS: whether the run started no findings start of
-# its own.
-nofindings() { flow2 "$1" "$2" | node -e 'const j = JSON.parse(require("fs").readFileSync(0)); console.log(j.labels.some((l) => /^contributor: findings/.test(l)) ? "found" : "none")'; }
 
 group_review3() {
   a='{"change":"c","branch":"chore/c","sprint":"docs/sprints/sprint.20261129T120000Z.md"}'
-  expect "review3: the workflow starts no findings start of its own" 0 '^none$' nofindings findings "$a"
   expect "review3: findings left after the loop stop the run before the archive" 0 '"reviewer: review 1.5"[^]]*\].*"stopped":"findings left after 5 review rounds' flow2 stuckreview "$a"
   expect "review3: a loop that fixed findings reads the new head before the next round" 0 '"runner: head","reviewer: review 1.1","contributor: findings 1.1","runner: open","runner: head","reviewer: review 1.2","contributor: archive"' flow2 findings "$a"
 }
@@ -831,7 +827,7 @@ flow2count() { p=$1; shift; flow2 "$@" | grep -c -E -- "$p"; return 0; }
 
 group_review_settled() {
   a='{"change":"c","branch":"chore/c","sprint":"docs/sprints/sprint.20261129T120000Z.md"}'
-  expect "review-settled: a review whose findings are all settled goes on to the archive and reports them as settled, none left" 0 '"contributor: archive".*review 1: 1 round\(s\), 0 finding\(s\) left, 1 finding\(s\) settled' flow2 settled "$a"
+  expect "review-settled: a review whose findings are all settled goes on to the archive and reports them as settled, none left" 0 '"contributor: archive".*review 1\.1: 0 finding\(s\) left, 1 finding\(s\) settled' flow2 settled "$a"
   expect "review-settled: a review whose findings are all settled does not stop the run" 0 '^0$' flow2count '"stopped":' settled "$a"
   expect "review-settled: the review prompt tells the start what goes in settled" 0 '"reviewers":\[.*in settled\. Follow' flow2 happy "$a"
   expect "review-settled: the REVIEWED schema holds the settled field" 0 '^ok$' has "$wf" "settled: { type: 'array', items: FINDING"
@@ -1533,7 +1529,7 @@ group_round1() {
 }
 
 group_keeppin() {
-  expect "keeppin: every agent hook line pins origin by its digest" 0 '^4$' sh -c "cat '$root'/.claude/agents/*.md | grep -c -E '^ *command: .* in [0-9a-f]''{40}[)];;[*][)]echo origin is not hosted'; true"
+  expect "keeppin: every agent hook line pins origin by its digest" 0 '^5$' sh -c "cat '$root'/.claude/agents/*.md | grep -c -E '^ *command: .* in [0-9a-f]''{40}[)];;[*][)]echo origin is not hosted'; true"
   expect "keeppin: the guard's header describes the pin" 0 '^ok$' has "$here/agent_guard.sh" 'The hook line pins origin by digest'
   expect "keeppin: the tools tests check the one pinned digest" 0 '^ok$' has "$here/tools_test.sh" 'every hook line carries the one pinned digest'
 }

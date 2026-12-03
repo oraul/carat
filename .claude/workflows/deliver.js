@@ -12,14 +12,13 @@ export const meta = {
 }
 
 // The workflow (docs/workflow.md). Agents do judgment work: the planner
-// writes the sprint files, the contributor edits, the reviewers read. Every
+// writes the sprint files, the contributor edits, the reviewer reads. Every
 // mechanical step is a command of tools/workflow.sh or git that the runner
 // agent runs and returns as { exit, output }; this script decides from the
 // exit code alone.
 
 const MAX_STARTS = 10
 const MAX_REVIEWS = 5
-const MAX_AGAIN = 3
 const MAX_SHIPS = 3
 const TRAILER = 'Co-Authored-By: Claude <noreply@anthropic.com>'
 
@@ -69,13 +68,12 @@ const REVIEWED = {
   type: 'object',
   properties: {
     status: { type: 'string', enum: ['done', 'stopped'] },
-    rounds: { type: 'integer', description: 'the review rounds run in this start' },
-    security: { type: 'array', items: FINDING, description: 'the security-review findings of the last round still open, empty when clean' },
-    code: { type: 'array', items: FINDING, description: 'the code-review findings of the last round still open, empty when clean' },
-    settled: { type: 'array', items: FINDING, description: 'the findings the start closed as a task with its reason, or that tasks.md lists under "## Decided by the user"; never counted as left' },
+    security: { type: 'array', items: FINDING, description: 'the security findings still open, empty when clean' },
+    code: { type: 'array', items: FINDING, description: 'the code findings still open, empty when clean' },
+    settled: { type: 'array', items: FINDING, description: 'the findings already closed: a [review] task of tasks.md, or an entry under "## Decided by the user"; never counted as left' },
     question: { type: 'string', description: 'when stopped: the exact question for the user' },
   },
-  required: ['status', 'rounds', 'security', 'code'],
+  required: ['status', 'security', 'code'],
 }
 const WORK = {
   type: 'object',
@@ -190,52 +188,50 @@ async function head() {
   return /^[0-9a-f]{40}$/.test(sha) ? sha : null
 }
 
-// reviews: one contributor start runs the review loop itself, before the
-// archive (and again over later commits): the security-review and
-// code-review skills on the diff, every finding a task added with the
-// OpenSpec update step and applied test first, then both again, at most
-// MAX_REVIEWS rounds. Returns the reviewed head and whether the loop fixed
-// anything, or a stop reason when findings or open tasks are left.
+// reviews: the reviewer agent does the security review and the code review
+// of the worktree diff itself, once a round, and changes nothing; the
+// contributor adds each finding as a [review] task with its own red test and
+// applies it test first; then the reviewer runs again on the new head, until
+// a round has no finding, at most MAX_REVIEWS rounds. Returns the reviewed
+// head and whether a round's fixes were applied, or a stop reason when
+// findings are left or a start stops.
 let round = 0
-function ranOnly(question) {
-  const m = /^ran only the (security|code)-review skill$/.exec(question || '')
-  return m ? `${m[1]}-review` : null
-}
 async function reviews(knownHead) {
   round += 1
-  const at = knownHead || await head()
+  let at = knownHead || await head()
   if (!at) return { why: 'the head could not be read as a commit id' }
   // narrowed only while the reviewed head is still on the branch and
   // every merge since brought in main's commits alone
   const mainOnly = reviewedHead ? (await run(`git merge-base --is-ancestor ${reviewedHead} HEAD && bad=0; for m in $(git rev-list --merges ${reviewedHead}..HEAD); do git merge-base --is-ancestor "$m^2" origin/main || bad=1; done; test $bad = 0`, 'runner: merges')).ok : false
   const since = mainOnly ? ` Only the branch's own commits since the last clean review are new, \`git log --first-parent --no-merges ${reviewedHead}..HEAD\`, and of a merge of main only its conflict resolution, \`git show --remerge-diff\`; the rest was reviewed clean, so review those.` : ''
-  const ask = (lead) => `Run the review loop on the diff of ${branch} from origin/main in the worktree ${tree}.${lead} Every round runs both skills to the end, the security-review skill and then the code-review skill, before you return; if you ran only one, return stopped with the question "ran only the security-review skill" or "ran only the code-review skill". Each round: run the security-review skill, then the code-review skill; add every finding to the change's tasks.md (openspec/changes/${change}/, or its archive once archived) with the OpenSpec update step as a task "[review]" with its own red test, and apply those tasks test first; write each finding's title verbatim in the title of its task or in its entry; then run both again. Stop at a round with no finding, or after at most ${MAX_REVIEWS} rounds, and return the rounds you ran and the findings of the last round: those still open in security and code, and those you closed as a task with its reason, or that tasks.md lists under "## Decided by the user", in settled. Follow .claude/agents/contributor.md.`
-  let r = await agent(ask(since), { agentType: 'contributor', schema: REVIEWED, label: `contributor: review ${round}` })
-  // a start that ran one skill alone is not the end of the review: it
-  // starts again, at most MAX_AGAIN times, then its question stops the run
-  for (let again = 1; again <= MAX_AGAIN && r && r.status === 'stopped' && ranOnly(r.question); again += 1) {
-    r = await agent(ask(`${since} Your last start ran only the ${ranOnly(r.question)} skill, run both.`), { agentType: 'contributor', schema: REVIEWED, label: `contributor: review ${round} again ${again}` })
+  for (let n = 1; ; n += 1) {
+    if (n > 1) {
+      at = await head()
+      if (!at) return { why: 'the head could not be read as a commit id' }
+    }
+    const r = await agent(`Review the diff of ${branch} at ${at} in the worktree ${tree}: read git -C ${tree} diff origin/main...HEAD, git -C ${tree} log --oneline origin/main..HEAD, and any file you need.${since} Do both the security review and the code review yourself, the security review first. Change nothing. Return the security findings still open in security, the code findings still open in code, and those already closed as a [review] task of the change's tasks.md (openspec/changes/${change}/, or its archive once archived) or listed there under "## Decided by the user", each with the title of that task or entry, in settled. Follow .claude/agents/reviewer.md.`,
+      { agentType: 'reviewer', schema: REVIEWED, label: `reviewer: review ${round}.${n}` })
+    if (!r || !Array.isArray(r.security) || !Array.isArray(r.code)) return { why: `the review returned nothing (review ${round}.${n})` }
+    if (r.status === 'stopped') return { why: `reviewer: ${r.question || 'stopped in the review'}` }
+    const left = r.security.concat(r.code)
+    const closed = Array.isArray(r.settled) ? r.settled : []
+    say(`review ${round}.${n}: ${left.length} finding(s) left${closed.length > 0 ? `, ${closed.length} finding(s) settled` : ''}`)
+    // a settled finding must stand on a [review] task or a Decided by the
+    // user entry of the change's tasks.md, found by its title
+    if (closed.length > 0) {
+      const t = await run(`awk 'FNR == 1 { d = 0 } /^## / { d = ($0 == "## Decided by the user") } /\\[review\\]/ || d' openspec/changes/${change}/tasks.md openspec/changes/archive/????-??-??-${change}/tasks.md 2>/dev/null; true`, 'runner: settled')
+      const norm = (x) => String(x).toLowerCase().replace(/\s+/g, ' ').trim()
+      const text = norm(t.output)
+      const bare = closed.filter((f) => !t.ok || !norm(f.title || '') || !text.includes(norm(f.title)))
+      if (bare.length > 0) return { why: `settled finding(s) with no [review] task and no Decided by the user entry: ${bare.map((f) => f.title).join('; ').slice(0, 1000)}` }
+    }
+    if (left.length === 0) return { head: at, fixed: n > 1 }
+    if (n >= MAX_REVIEWS) return { why: `findings left after ${n} review rounds: ${JSON.stringify(left).slice(0, 2000)}` }
+    const why = await loop(`The review round ${round}.${n} of ${branch} found these findings:\n\n${JSON.stringify(left)}\n\nAdd each finding, blocking or not, to the change's tasks.md (openspec/changes/${change}/, or its archive once archived) as a task "[review]", using the OpenSpec update step, with its own red test, and apply those tasks test first. Write each finding's title verbatim in the title of its task or in its entry. Never dismiss a finding: if one is wrong, its task's test shows it, and you say so in the summary.`,
+      `Apply the next open tasks of tasks.md for the review round ${round}.${n}, test first: for each task a test(tID) commit holding only its failing test, then its fix commit; tick each task when its test passes.`,
+      (k) => k === 0 ? `contributor: findings ${round}.${n}` : `contributor: findings ${round}.${n} more ${k}`)
+    if (why) return { why }
   }
-  if (!r || !Array.isArray(r.security) || !Array.isArray(r.code) || !Number.isInteger(r.rounds)) return { why: `the review loop returned nothing (review ${round})` }
-  if (r.status === 'stopped') return { why: `contributor: ${r.question || 'stopped in the review loop'}` }
-  const left = r.security.concat(r.code)
-  const closed = Array.isArray(r.settled) ? r.settled : []
-  say(`review ${round}: ${r.rounds} round(s), ${left.length} finding(s) left${closed.length > 0 ? `, ${closed.length} finding(s) settled` : ''}`)
-  const c = await counts()
-  if (left.length > 0) return { why: `findings left after ${r.rounds} review rounds: ${JSON.stringify(left).slice(0, 2000)}` }
-  // a settled finding must stand on a [review] task or a Decided by the
-  // user entry of the change's tasks.md, found by its title
-  if (closed.length > 0) {
-    const t = await run(`awk 'FNR == 1 { d = 0 } /^## / { d = ($0 == "## Decided by the user") } /\\[review\\]/ || d' openspec/changes/${change}/tasks.md openspec/changes/archive/????-??-??-${change}/tasks.md 2>/dev/null; true`, 'runner: settled')
-    const norm = (x) => String(x).toLowerCase().replace(/\s+/g, ' ').trim()
-    const text = norm(t.output)
-    const bare = closed.filter((f) => !t.ok || !norm(f.title || '') || !text.includes(norm(f.title)))
-    if (bare.length > 0) return { why: `settled finding(s) with no [review] task and no Decided by the user entry: ${bare.map((f) => f.title).join('; ').slice(0, 1000)}` }
-  }
-  if (c === null || c.open !== 0) return { why: `${c === null ? 'an unknown number of' : c.open} task(s) open after the review loop` }
-  const fixed = r.rounds > 1
-  const h = fixed ? await head() : at
-  return h ? { head: h, fixed } : { why: 'the head could not be read as a commit id' }
 }
 
 // reviewed: before a push, the reviews run again when commits came after

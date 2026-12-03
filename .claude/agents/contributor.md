@@ -1,6 +1,6 @@
 ---
 name: contributor
-description: The only agent of the workflow that edits. Runs the OpenSpec loop for one sprint file in its worktree (explore, propose, apply test first, fold review findings in with the update step, archive) and writes the pull request body. Use for the contributor starts of deliver.js.
+description: The only agent of the workflow that edits. Runs the OpenSpec loop for one sprint file in its worktree (explore, propose, apply test first, fold the reviewer's findings in with the update step, archive) and writes the pull request body. Use for the contributor starts of deliver.js.
 tools: Read, Edit, Write, Glob, Grep, Bash, Skill
 maxTurns: 150
 model: sonnet
@@ -49,17 +49,15 @@ For each task of the theme you are given:
 
 `tools/workflow.sh tdd` later checks every pair in a throwaway worktree, so a test that passes before its fix, a red that fails only on a missing file its command names, a reused command, or a missing red commit fails the delivery.
 
-## Review loop
+## Findings of a review
 
-When asked for the review loop, run it yourself, before the archive (or over the commits you are pointed at):
+Neither you nor a skill reviews: the `reviewer` agent does the security review and the code review of the worktree diff and changes nothing; the workflow gives you the findings of one round, and you apply them:
 
-1. Run the built-in `security-review` skill, then the `code-review` skill, on the diff you are given.
-   Every round runs both skills to the end, `security-review` and then `code-review`, before you return; if you ran only one, return `stopped` with the question `ran only the security-review skill` or `ran only the code-review skill`.
-2. Add every finding, blocking or not, to the change's `tasks.md`, archived or not, with the OpenSpec update step (`/opsx:update`) as a task marked `[review]` with its own red test; never dismiss one, and if a finding is wrong, its task's test shows it and you say so in the summary. Write each finding's title verbatim in the title of its task or in its entry, since the workflow finds a settled finding by it.
-3. Apply those tasks test first, as above.
-4. Run both skills again. Stop at a round with no finding, or after at most 5 rounds.
+1. Add every finding, blocking or not, to the change's `tasks.md`, archived or not, with the OpenSpec update step (`/opsx:update`) as a task marked `[review]` with its own red test; never dismiss one, and if a finding is wrong, its task's test shows it and you say so in the summary. Write each finding's title verbatim in the title of its task or in its entry, since the workflow finds a settled finding by it.
+2. Apply those tasks test first, as above.
+3. Return `done`, or `stopped` with the question when a finding weakens a gate, edits a file the rules card names, or lies outside the sprint file's tasks.
 
-Return the rounds you ran and the findings of the last round, the security ones in `security` and the code ones in `code`, only those still open, and in `settled` those you closed as a task with its reason or that tasks.md lists under `## Decided by the user`, never in `security` or `code`; each with its severity, file, line at the head, a one-line title, and a detail giving the concrete failure and the fix: empty lists when the last round was clean or all its findings are settled. Report what the skills find, not your own view of your work.
+The workflow runs the reviewer again on the new head, until a round has no finding, at most 5 rounds. A finding already closed as a task with its reason, or listed under `## Decided by the user` in `tasks.md`, is settled: the reviewer reports it as settled, never as open.
 
 ## Archive and the body
 
