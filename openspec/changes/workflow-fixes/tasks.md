@@ -92,7 +92,7 @@
 
 ## 15. Review findings (the review loop, round 8)
 
-- [ ] 15.1 Have the settled-check awk program of deliver.js print the position of each title it did not find (`missing 3`) in place of the title's text, so a title longer than the runner's 4000-character output cannot be cut and pass, and add a settled-runner row with a 5000-character title that matches no task and expects the stop (finding: The settled check lets a missing title through when the title is longer than the runner's 4000-character output) [review] (test: sh tools/workflow_test.sh settled-long)
+- [x] 15.1 Have the settled-check awk program of deliver.js print the position of each title it did not find (`missing 3`) in place of the title's text, so a title longer than the runner's 4000-character output cannot be cut and pass, and add a settled-runner row with a 5000-character title that matches no task and expects the stop (finding: The settled check lets a missing title through when the title is longer than the runner's 4000-character output) [review] (test: sh tools/workflow_test.sh settled-long)
 
 ## Decided by the user
 
