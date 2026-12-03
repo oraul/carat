@@ -23,7 +23,10 @@
 #       search that exits 1 at HEAD. Refuses an open task, a command
 #       another task names (after dropping "./"), a grep anywhere in a
 #       command, a duplicate of another sprint task, and an ID with no
-#       task line it can read; the fix is the
+#       task line it can read, and a red that fails only on a missing
+#       file or a load error its command names, unless its output holds
+#       a FAIL row (the red's output is written to
+#       $WORKFLOW_STATE/red-output while it is checked); the fix is the
 #       last commit of the scope. Test commands run with stdin closed. Prints
 #       "confirmed ID" or "refused ID: why" per task, writes the
 #       confirmed ids to $WORKFLOW_STATE/confirmed (default build/workflow/CHANGE),
