@@ -412,7 +412,48 @@ group_new_groups() {
   esac
 }
 
-groups=${*:-refs stages moved rules tree-refs new-groups}
+# group_generator_text: the text around the generators says GROUP, the name
+# of a context group of the map, where it said AREA, a section number: the
+# Makefile targets and their comment, the arguments table and the wiring
+# lists of docs/examples.md, and the performance line of docs/conventions.md,
+# which no longer says the map names scenarios per area.
+group_generator_text() {
+  if awk '/^new-(use-case|action|ex-command|test|plugin):/ { on = 1; print; next } on && /^\t/ { print; on = 0 }
+    /^## new-/ || /^# snake_case; / { print }' Makefile | grep -q 'AREA'; then
+    echo "fail: a make new-* target still names AREA"
+    fail=1
+  fi
+  for kind in use-case action ex-command test plugin; do
+    if ! awk -v k="new-$kind:" '$1 == k { getline; print }' Makefile | grep -q '"$(GROUP)"'; then
+      echo "fail: make new-$kind does not pass GROUP to tools/new.sh"
+      fail=1
+    fi
+  done
+  if ! grep -q -F 'GROUP is the name of a context group of docs/codebase-map.md' Makefile; then
+    echo "fail: the Makefile does not say what GROUP is"
+    fail=1
+  fi
+  if grep -q -E 'AREA|the area.s Tests line|an area of its own' docs/examples.md; then
+    echo "fail: docs/examples.md still names AREA or an area"
+    fail=1
+  fi
+  has_phrases docs/examples.md generator-text << 'PHRASES'
+`make new-use-case NAME= [DIR=] GROUP=`
+`make new-test NAME= GROUP=`
+`GROUP` is the name of a context group of `docs/codebase-map.md`
+its entry in the map group (generator)
+PHRASES
+  if grep -q -F 'named per area in the map' docs/conventions.md; then
+    echo "fail: docs/conventions.md still says the map names scenarios per area"
+    fail=1
+  fi
+  if ! grep -q -F 'its entry in a map group' README.md; then
+    echo "fail: the README does not say the generators write an entry in a map group"
+    fail=1
+  fi
+}
+
+groups=${*:-refs stages moved rules tree-refs new-groups generator-text}
 for g in $groups; do
   case $g in
     refs) group_refs ;;
@@ -421,6 +462,7 @@ for g in $groups; do
     rules) group_rules ;;
     tree-refs) group_tree_refs ;;
     new-groups) group_new_groups ;;
+    generator-text) group_generator_text ;;
     *) echo "unknown group: $g"; exit 2 ;;
   esac
 done

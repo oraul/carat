@@ -1933,6 +1933,7 @@ expect "architecture map: the moved group passes" 0 "^ok   architecture map: mov
 expect "architecture map: the rules group passes" 0 "^ok   architecture map: rules$" sh "$here/architecture_map_test.sh" rules
 expect "architecture map: the tree-refs group passes" 0 "^ok   architecture map: tree-refs$" sh "$here/architecture_map_test.sh" tree-refs
 expect "architecture map: the new-groups group passes" 0 "^ok   architecture map: new-groups$" sh "$here/architecture_map_test.sh" new-groups
+expect "architecture map: the generator-text group passes" 0 "^ok   architecture map: generator-text$" sh "$here/architecture_map_test.sh" generator-text
 
 # The async port sprint's document test (tools/async_port_test.sh): an unknown
 # group is refused, and a directory without the architecture fails its group.
