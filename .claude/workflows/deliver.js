@@ -223,6 +223,10 @@ async function reviews(knownHead) {
       at = await head()
       if (!at) return { why: 'the head could not be read as a commit id' }
     }
+    // the contributor starts that came before this reviewer start must have
+    // committed everything, so a dirty tree is blamed on the contributor
+    const tidy = await run(`: head ${at} && test -z "$(git status --porcelain)"`, 'runner: contributor clean')
+    if (!tidy.ok) return { why: `the contributor left the worktree dirty before review ${round}.${n}: ${tidy.output.slice(0, 500)}` }
     const r = await agent(`Review the diff of ${branch} at ${at} in the worktree ${tree}: read git -C ${tree} diff origin/main...HEAD, git -C ${tree} log --oneline origin/main..HEAD, and any file you need.${since} Do both the security review and the code review yourself, the security review first. Change nothing. Return the security findings still open in security, the code findings still open in code, and those already closed as a [review] task of the change's tasks.md (openspec/changes/${change}/, or its archive once archived) or listed there under "## Decided by the user", each with the title of that task or entry, word for word and in full, in settled. Follow .claude/agents/reviewer.md.`,
       { agentType: 'reviewer', schema: REVIEWED, label: `reviewer: review ${round}.${n}` })
     // the reviewer's Bash is held only by the contributor profile of the
