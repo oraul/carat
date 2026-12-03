@@ -4,7 +4,7 @@
 # which paths tools/rules.sh and tools/workflow.sh treat as documentation, and
 # what the documents say.
 # Usage: sh tools/architecture_map_test.sh [GROUP...]   with no group, every group runs;
-# groups: refs, stages, moved, rules, tree-refs, new-groups, generator-text
+# groups: refs, stages, moved, rules, tree-refs, new-groups, generator-text, conventions
 # Run from the repository root.
 set -u
 here=$(cd "$(dirname "$0")" && pwd)
@@ -453,7 +453,32 @@ PHRASES
   fi
 }
 
-groups=${*:-refs stages moved rules tree-refs new-groups generator-text}
+# group_conventions: docs/conventions.md records that a class header comment
+# is the class documentation, read with ruby-lsp, and that ruby-lsp as a
+# reading tool is allowed while CRuby still never builds or tests carat; the
+# rule is in the Coding conventions, and the header rule of test/lint.rb is
+# named there.
+group_conventions() {
+  text=$(awk '/^## Coding conventions$/ { on = 1; next } /^## / { on = 0 } on' docs/conventions.md 2> /dev/null)
+  if [ -z "$text" ]; then
+    echo "fail: docs/conventions.md holds no Coding conventions section"
+    fail=1
+    return
+  fi
+  for phrase in \
+    'class header comment is the class documentation' \
+    'read with `ruby-lsp`' \
+    'allowed as a reading tool' \
+    'CRuby never builds or tests carat' \
+    '`lint` refuses a class under `carat/` with no header comment'; do
+    case $text in
+      *"$phrase"*) ;;
+      *) echo "fail: docs/conventions.md, Coding conventions, does not say: $phrase"; fail=1 ;;
+    esac
+  done
+}
+
+groups=${*:-refs stages moved rules tree-refs new-groups generator-text conventions}
 for g in $groups; do
   case $g in
     refs) group_refs ;;
@@ -463,6 +488,7 @@ for g in $groups; do
     tree-refs) group_tree_refs ;;
     new-groups) group_new_groups ;;
     generator-text) group_generator_text ;;
+    conventions) group_conventions ;;
     *) echo "unknown group: $g"; exit 2 ;;
   esac
 done
