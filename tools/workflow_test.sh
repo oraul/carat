@@ -259,7 +259,7 @@ group_runner() {
 
 group_wiring() {
   a='{"change":"c","branch":"chore/c","sprint":"docs/sprints/sprint.20261129T120000Z.md"}'
-  expect "wiring: the steps run in order on a sprint delivery" 0 '"labels":\["runner: worktree","runner: preflight","contributor: propose","runner: open","contributor: apply 1","runner: open","runner: head","reviewer: review 1.1","contributor: archive","runner: head","runner: stages","runner: docs-lint","runner: gates","runner: tdd","runner: outcome","runner: head","runner: merges","reviewer: review 2.1","contributor: body","runner: head","runner: push","merger 1"\]' flow2 happy "$a"
+  expect "wiring: the steps run in order on a sprint delivery" 0 '"labels":\["runner: worktree","runner: preflight","contributor: propose","runner: open","contributor: apply 1","runner: open","runner: head","reviewer: review 1.1","runner: reviewer clean","contributor: archive","runner: head","runner: stages","runner: docs-lint","runner: gates","runner: tdd","runner: outcome","runner: head","runner: merges","reviewer: review 2.1","runner: reviewer clean","contributor: body","runner: head","runner: push","merger 1"\]' flow2 happy "$a"
   expect "wiring: a delivery that merges reports it" 0 '"merged: abc"' flow2 happy "$a"
   expect "wiring: a review loop that fixed findings is reviewed again before the push" 0 '"reviewer: review 1.1".*"runner: merges","reviewer: review 2.1"' flow2 findings "$a"
   expect "wiring: a start that closes no task stops the run" 0 '"stopped":"a start closed no task \(3 open\)' flow2 stuck "$a"
@@ -426,6 +426,7 @@ async function agent(prompt, opts) {
     if (label === 'runner: open') out = opens.length > 1 ? opens.shift() : opens[0]
     if (label === 'runner: stages') out = 'docs-lint gates'
     if (label === 'runner: ids') out = '1.1'
+    if (label === 'runner: reviewer clean' && /^dirty/.test(scenario)) return { exit: 0, output: 'run-exit=1' }
     if (label === 'runner: settled') out = scenario === 'settledbare' ? '- [ ] 1.1 something else [sprint 1]' : scenario === 'settleddecided' ? '## Decided by the user\n- x: the user decided it' : '- [x] 8.1 x [review] (test: sh t)'
     if (scenario === 'tddrefuse' && /^runner: tdd/.test(label)) return { exit: 0, output: 'confirmed 1.1\nrefused 1.2: its test passes at its red commit abc123def456\nconfirmed 1.3\nrun-exit=1' }
     if (scenario === 'tddnoline' && /^runner: tdd/.test(label)) return { exit: 0, output: 'boom\nrun-exit=1' }
@@ -433,7 +434,7 @@ async function agent(prompt, opts) {
     if (scenario === 'sidemerge' && label === 'runner: merges') return { exit: 0, output: 'run-exit=1' }
     if (scenario === 'mgfail' && label === 'runner: merge gates' && !mgFailed) { mgFailed = true; return { exit: 0, output: 'FAIL origin: x\nrun-exit=1' } }
     if (label === 'runner: head') { out = scenario === 'badhead' ? 'x; touch y' : (heads++).toString(16).padStart(40, 'a'); lastHead = out }
-    if (/^runner: (stages|docs-lint|gates|build|tdd|sprint-check|outcome|push|merge gates)/.test(label) && !cmd.includes(`: head ${lastHead} &&`)) headless.push(label)
+    if (/^runner: (stages|docs-lint|gates|build|tdd|sprint-check|outcome|push|merge gates|reviewer clean)/.test(label) && !cmd.includes(`: head ${lastHead} &&`)) headless.push(label)
     if (scenario === 'latefail' && label === 'runner: docs-lint' && lateSeen) return { exit: 0, output: 'FAIL budgets\nrun-exit=1' }
     if (scenario === 'liar' && label === 'runner: docs-lint' && !fixedLiar) { fixedLiar = true; return { exit: 0, output: 'FAIL budgets\nrun-exit=1' } }
     return { exit: code, output: /run-exit=/.test(cmd) ? `${out}\nrun-exit=${code}` : out }
@@ -445,7 +446,7 @@ async function agent(prompt, opts) {
     if (scenario === 'reviewerstop') return { status: 'stopped', security: [], code: [], question: 'cannot read the diff' }
     if (scenario === 'reviewernull') return null
     if (scenario === 'reviewerbad') return { status: 'done', code: [] }
-    if (/^settled/.test(scenario)) return { status: 'done', security: [], code: [], settled: [{ ...f[0], reason: 'closed as task 1.9' }] }
+    if (/^settled/.test(scenario) || scenario === 'dirtysettled') return { status: 'done', security: [], code: [], settled: [{ ...f[0], reason: 'closed as task 1.9' }] }
     if (scenario === 'stuckreview') return { status: 'done', security: g, code: f }
     if ((scenario === 'findings' && label === 'reviewer: review 1.1') || ((scenario === 'late' || scenario === 'latefail') && label === 'reviewer: review 2.1')) return { status: 'done', security: g, code: f }
     return { status: 'done', security: [], code: [] }
@@ -470,7 +471,7 @@ NODE
 group_wiring2() {
   a='{"change":"c","branch":"chore/c","sprint":"docs/sprints/sprint.20261129T120000Z.md"}'
   expect "wiring2: verify runs each stage the diff needs, then the proof of every task in one runner call" 0 '"runner: stages","runner: docs-lint","runner: gates","runner: tdd"' flow2 happy "$a"
-  expect "wiring2: commits after the reviews are reviewed again before the push" 0 '"reviewer: review 2.1","contributor: body","runner: head","runner: push","merger 1"' flow2 happy "$a"
+  expect "wiring2: commits after the reviews are reviewed again before the push" 0 '"reviewer: review 2.1","runner: reviewer clean","contributor: body","runner: head","runner: push","merger 1"' flow2 happy "$a"
   expect "wiring2: the worktree is hidden and holds links to the toolchain" 0 'tmp/\.deliver-c.*ln -s' flow2 happy "$a"
   expect "wiring2: every runner command ends by printing its exit code" 0 'run-exit=\$\?' flow2 happy "$a"
   expect "wiring2: the push runs the gates and pushes HEAD to the branch" 0 'gates\.sh static.*git push -q -u origin HEAD:refs/heads/chore/c' flow2 happy "$a"
@@ -736,14 +737,14 @@ group_round8() {
 
 group_review2() {
   a='{"change":"c","branch":"chore/c","sprint":"docs/sprints/sprint.20261129T120000Z.md"}'
-  expect "review2: each round is one reviewer start, after the head is read" 0 '"runner: head","reviewer: review 1.1","contributor: archive"' flow2 happy "$a"
+  expect "review2: each round is one reviewer start, after the head is read" 0 '"runner: head","reviewer: review 1.1","runner: reviewer clean","contributor: archive"' flow2 happy "$a"
 }
 
 
 group_review3() {
   a='{"change":"c","branch":"chore/c","sprint":"docs/sprints/sprint.20261129T120000Z.md"}'
   expect "review3: findings left after the loop stop the run before the archive" 0 '"reviewer: review 1.5"[^]]*\].*"stopped":"findings left after 5 review rounds' flow2 stuckreview "$a"
-  expect "review3: a loop that fixed findings reads the new head before the next round" 0 '"runner: head","reviewer: review 1.1","contributor: findings 1.1","runner: open","runner: head","reviewer: review 1.2","contributor: archive"' flow2 findings "$a"
+  expect "review3: a loop that fixed findings reads the new head before the next round" 0 '"runner: head","reviewer: review 1.1","runner: reviewer clean","contributor: findings 1.1","runner: open","runner: head","reviewer: review 1.2","runner: reviewer clean","contributor: archive"' flow2 findings "$a"
 }
 
 group_merge_agent() {
@@ -896,7 +897,7 @@ group_put_refused() {
 group_settled_check() {
   a='{"change":"c","branch":"chore/c","sprint":"docs/sprints/sprint.20261129T120000Z.md"}'
   c="$root/.claude/agents/contributor.md"
-  expect "settled-check: a settled finding backed by a [review] task is read from tasks.md by one runner call, then the run goes on" 0 '"reviewer: review 1.1","runner: settled"' flow2 settled "$a"
+  expect "settled-check: a settled finding backed by a [review] task is read from tasks.md by one runner call, then the run goes on" 0 '"reviewer: review 1.1","runner: reviewer clean","runner: settled"' flow2 settled "$a"
   expect "settled-check: the call reads the [review] lines and the Decided by the user entries of the change and its archive" 0 'awk .*review.*Decided by the user.*openspec/changes/c/tasks\.md openspec/changes/archive/' flow2 settled "$a"
   expect "settled-check: a settled finding with a [review] task does not stop the run" 0 '^0$' flow2count '"stopped":' settled "$a"
   expect "settled-check: a settled finding with no task and no entry stops the run before the archive" 0 '"stopped":"settled finding\(s\) with no \[review\] task and no Decided by the user entry: x' flow2 settledbare "$a"
@@ -1050,7 +1051,7 @@ group_reviewer_agent() {
   expect "reviewer-agent: the reviewer prompt carries the head, so a resume reviews it live" 0 'a{39}[0-9a-f]' rprompt happy "$a"
   expect "reviewer-agent: the reviewer prompt tells what goes in settled" 0 'in settled\. Follow \.claude/agents/reviewer\.md' rprompt happy "$a"
   expect "reviewer-agent: the reviewer prompt names no skill" 0 '^none$' noskill happy "$a"
-  expect "reviewer-agent: a round with findings starts the contributor, then reads the head and reviews again" 0 '"reviewer: review 1.1","contributor: findings 1.1","runner: open","runner: head","reviewer: review 1.2","contributor: archive"' flow2 findings "$a"
+  expect "reviewer-agent: a round with findings starts the contributor, then reads the head and reviews again" 0 '"reviewer: review 1.1","runner: reviewer clean","contributor: findings 1.1","runner: open","runner: head","reviewer: review 1.2","runner: reviewer clean","contributor: archive"' flow2 findings "$a"
   expect "reviewer-agent: the findings prompt carries every finding, security and code" 0 '"title":"z".*"title":"x"' cprompt findings "$a"
   expect "reviewer-agent: the findings prompt asks for a [review] task with its own red test, applied test first, by the OpenSpec update step" 0 '\[review\].*OpenSpec update step.*own red test.*test first' cprompt findings "$a"
   expect "reviewer-agent: the findings prompt names the change's tasks.md" 0 'openspec/changes/c/' cprompt findings "$a"
@@ -1069,6 +1070,21 @@ group_reviewer_agent() {
   expect "reviewer-agent: workflow.md says why, the skills saw an empty diff" 0 '^ok$' has "$w" 'saw an empty diff'
   expect "reviewer-agent: workflow.md says the loop, reviewer then contributor, until a round has no finding" 0 '^ok$' has "$w" 'reviewer then contributor until a round has no finding'
   expect "reviewer-agent: workflow.md lists the reviewer among the agents" 0 '^ok$' sh -c "grep -q -F -- '- \`reviewer\`:' '$w' && echo ok"
+}
+
+group_reviewer_clean() {
+  a='{"change":"c","branch":"chore/c","sprint":"docs/sprints/sprint.20261129T120000Z.md"}'
+  w="$root/docs/workflow.md"
+  expect "reviewer-clean: each reviewer start is followed by one runner call, before anything else" 0 '"reviewer: review 1.1","runner: reviewer clean","contributor: archive"' flow2 happy "$a"
+  expect "reviewer-clean: the call checks the worktree is clean and HEAD is the reviewed head" 0 'test -z \\?"\$\(git status --porcelain\)\\?" && test \\?"\$\(git rev-parse HEAD\)\\?" = a{39}[0-9a-f]' flow2 happy "$a"
+  expect "reviewer-clean: the call carries the head in its command text, so a resume runs it live" 0 '^0$' flow2count '"headless":\["runner: reviewer clean' happy "$a"
+  expect "reviewer-clean: a worktree or head the reviewer changed stops the run" 0 '"stopped":"the reviewer changed the worktree or its head' flow2 dirty "$a"
+  expect "reviewer-clean: the stop comes before the archive" 0 '^0$' flow2count '"contributor: archive"' dirty "$a"
+  expect "reviewer-clean: a reviewer that changed the tree is stopped before the settled check reads tasks.md" 0 '^0$' flow2count '"runner: settled"' dirtysettled "$a"
+  expect "reviewer-clean: a round with findings checks each reviewer start" 0 '"reviewer: review 1.2","runner: reviewer clean"' flow2 findings "$a"
+  expect "reviewer-clean: workflow.md no longer says the reviewer holds no file-writing tool" 1 '^$' grep -F 'the reviewer holding no file-writing tool' "$w"
+  expect "reviewer-clean: workflow.md says the reviewer's Bash is held only by the contributor profile of the guard" 0 '^ok$' has "$w" "the reviewer's Bash is held only by the contributor profile of the guard"
+  expect "reviewer-clean: workflow.md says the script checks the worktree is clean and HEAD unmoved after each reviewer start" 0 '^ok$' has "$w" 'worktree is clean and HEAD is the head it began at'
 }
 
 group_claude() {
@@ -1634,7 +1650,7 @@ group_round15() {
 # One-time checks of a migration, run only by name (tdd proves their
 # tasks so): they read files outside TOOLS_RE or pin content the planner
 # moves, so the default run never fails on them: tidy3 v1-records refs v1-design round15.
-for g in ${*:-sprint-check open tdd outcome pr message preflight loop runner wiring agents wait docs tdd2 checks2 open2 stages wiring2 guard docs2 guard2 checks3 wiring3 round3 docs3 round4 final round7 round8 review2 review3 claude conventions prdoc makehelp claude2 moved2 claude3 refs2 gates2 claude4 scope2 gates3 v1-process v1-tools v1-gates origin2 origin3 lanes2 origin4 migration origin5 tidy4 moved3 simplify origin6 origin7 origin8 round10 round11 round12 round13 round14 round16 round17 round18 round20 round21 round22 round23 round24 round25 round26 round27 round28 round29 trim rename round1 keeppin round2 round3b round4b round5b merge-agent merge-guard merge-reads merge-docs merge-allow review-settled resume-head body-words verify-tdd verify-refusal tdd-red title-quote put-refused settled-check tdd-red-file tdd-red-path tasks-superseded map-agents verify-docs tdd-docs review-docs reviewer-agent}; do
+for g in ${*:-sprint-check open tdd outcome pr message preflight loop runner wiring agents wait docs tdd2 checks2 open2 stages wiring2 guard docs2 guard2 checks3 wiring3 round3 docs3 round4 final round7 round8 review2 review3 claude conventions prdoc makehelp claude2 moved2 claude3 refs2 gates2 claude4 scope2 gates3 v1-process v1-tools v1-gates origin2 origin3 lanes2 origin4 migration origin5 tidy4 moved3 simplify origin6 origin7 origin8 round10 round11 round12 round13 round14 round16 round17 round18 round20 round21 round22 round23 round24 round25 round26 round27 round28 round29 trim rename round1 keeppin round2 round3b round4b round5b merge-agent merge-guard merge-reads merge-docs merge-allow review-settled resume-head body-words verify-tdd verify-refusal tdd-red title-quote put-refused settled-check tdd-red-file tdd-red-path tasks-superseded map-agents verify-docs tdd-docs review-docs reviewer-agent reviewer-clean}; do
   fn="group_$(printf '%s' "$g" | tr '-' '_')"
   before=$total
   if command -v "$fn" > /dev/null 2>&1; then
