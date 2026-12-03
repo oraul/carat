@@ -58,7 +58,7 @@ When asked for the review loop, run it yourself, before the archive (or over the
 3. Apply those tasks test first, as above.
 4. Run both skills again. Stop at a round with no finding, or after at most 5 rounds.
 
-Return the rounds you ran and the findings of the last round, the security ones in `security` and the code ones in `code`, each with its severity, file, line at the head, a one-line title, and a detail giving the concrete failure and the fix: empty lists when the last round was clean. Report what the skills find, not your own view of your work.
+Return the rounds you ran and the findings of the last round, the security ones in `security` and the code ones in `code`, only those still open, and in `settled` those you closed as a task with its reason or that tasks.md lists under `## Decided by the user`, never in `security` or `code`; each with its severity, file, line at the head, a one-line title, and a detail giving the concrete failure and the fix: empty lists when the last round was clean or all its findings are settled. Report what the skills find, not your own view of your work.
 
 ## Archive and the body
 
