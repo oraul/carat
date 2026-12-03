@@ -125,13 +125,32 @@ runs_at() {
   return $status
 }
 
-# hollow LOG COMMAND: whether a failed run's output LOG names a missing file
-# or a load error that mentions a path word of COMMAND, the test file itself,
-# and holds no FAIL row, since a failed assertion prints its own; a red that
-# fails to load a file only the fix adds is a real red.
+# missing_paths LOG: the missing path each missing-file line of the output LOG
+# names, by message form: the word after "cannot load such file -- ", the
+# quoted or bare word after "cannot open", the word before ": No such file";
+# never the FILE:LINE: location a diagnostic starts with. A line of no known
+# form stands whole.
+missing_paths() {
+  q="'"
+  grep -i -E 'no such file|cannot load|cannot open|can.t open|could not open|unable to open|loaderror' "$1" |
+    while IFS= read -r l; do
+      p=$(printf '%s\n' "$l" | sed -n -E \
+        -e "s/.*[Cc]annot load such file -- ([^ ]+).*/\\1/p" -e t \
+        -e "s/.*(annot|an.t|ould not|nable to) open $q([^$q]*)$q.*/\\2/p" -e t \
+        -e "s/.*(annot|an.t|ould not|nable to) open ([^ :]+).*/\\2/p" -e t \
+        -e "s/^(.* )?([^ :]+) *: *[Nn]o such file.*/\\2/p")
+      printf '%s\n' "${p:-$l}"
+    done
+}
+
+# hollow LOG COMMAND: whether a failed run's output LOG names a missing path
+# that is a path word of COMMAND, the test file itself, and holds no FAIL
+# row, since a failed assertion prints its own; a red that fails to load a
+# file only the fix adds is a real red.
 hollow() {
   grep -q -E '(^|[^A-Za-z])FAIL' "$1" && return 1
-  miss=$(grep -i -E 'no such file|cannot load|cannot open|can.t open|could not open|unable to open|loaderror' "$1") || return 1
+  miss=$(missing_paths "$1")
+  [ -n "$miss" ] || return 1
   printf '%s\n' "$2" | tr ' ' '\n' | sed -e 's/^[^=]*=//' -e "s/^[\"']//" -e "s/[\"']\$//" | grep -E '[./]' |
     while IFS= read -r w; do
       printf '%s\n' "$miss" | grep -q -F -e "$w" && echo hit
