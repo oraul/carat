@@ -36,6 +36,10 @@
 # trailing blank lines dropped, a blank line, and the co-author trailer), and
 # TITLE exactly pr.md's title, which holds no single quote, and " (#N)", N
 # the call's pull request number.
+# The merger's reads are gh api -X GET repos/OWNER/NAME/PATH with no other
+# word, in origin's repository, PATH one of pulls -f state=open -f
+# head=OWNER:TYPE/BRANCH (a branch of origin's owner), pulls/N,
+# commits/SHA/check-runs (SHA 40 digits), or actions/jobs/ID/logs.
 set -u
 
 TRAILER='Co-Authored-By: Claude <noreply@anthropic.com>'
@@ -84,6 +88,24 @@ merge_call() {
   exit 0
 }
 
+# merger_read: the merger's reads of GitHub, gh api -X GET in origin's
+# repository and one of four paths; exits 0 or refuses.
+merger_read() {
+  origin=$(git -C "${CLAUDE_PROJECT_DIR:-.}" remote get-url origin 2>/dev/null)
+  origin=${origin%.git}
+  repo=$(printf '%s' "$origin" | awk -F/ '{ print $(NF - 1) "/" $NF }')
+  [ -n "$origin" ] || refuse "$cmd with no origin to read"
+  rest=${cmd#"gh api -X GET repos/$repo/"}
+  [ "$rest" != "$cmd" ] || refuse "$cmd is not a command of this profile: a gh api read of a repository other than origin's"
+  owner=${repo%/*}
+  printf '%s\n' "$rest" | grep -q -x -E "pulls/[0-9]+|commits/[0-9a-f]{40}/check-runs|actions/jobs/[0-9]+/logs" && exit 0
+  case "$rest" in
+    "pulls -f state=open -f head=$owner:"*)
+      printf '%s\n' "${rest#"pulls -f state=open -f head=$owner:"}" | grep -q -x -E "(feature|bugfix|hotfix|release|chore)/$NAME" && exit 0 ;;
+  esac
+  refuse "$cmd is not a command of this profile"
+}
+
 cmd_raw=$(raw command)
 [ -n "$cmd_raw" ] || refuse "no command in the tool call"
 case "$cmd_raw" in *'\n'*|*'\r'*|*'\u'*|*'\t'*) refuse "a command is one line" ;; esac
@@ -94,7 +116,7 @@ if [ "$profile" = merger ]; then
   # the message written to the one file the merge reads: all four names agree
   names=$(printf '%s\n' "$cmd" | sed -n -E "s#^cd tmp/\.deliver-($NAME) && sh \.\./\.\./\.git/workflow/($NAME)/tools/workflow\.sh message ($NAME) > build/workflow/($NAME)/message\$#\1 \2 \3 \4#p")
   case "$names" in ?*) [ "$(printf '%s\n' $names | sort -u | wc -l)" -eq 1 ] && exit 0 ;; esac
-  case "$cmd" in "gh api -X PUT "*) merge_call ;; esac
+  case "$cmd" in "gh api -X PUT "*) merge_call ;; "gh api -X GET "*) merger_read ;; esac
   # a plain read: log, status, rev-parse, or show, words of safe characters
   # only, no option that writes or runs a program
   if printf '%s\n' "$cmd" | grep -q -x -E "git( -C tmp/\.deliver-$NAME)? (log|status|rev-parse|show)( [A-Za-z0-9.:/=_^~-]+)*"; then
