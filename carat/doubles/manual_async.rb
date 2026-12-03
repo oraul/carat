@@ -57,7 +57,11 @@ module Carat
         @queued.delete_at(at)
         @ids.delete_at(at)
         @since.delete_at(at)
-        task.abandon
+        begin
+          task.abandon
+        rescue StandardError, ScriptError, SystemStackError
+          nil
+        end
         nil
       end
 
