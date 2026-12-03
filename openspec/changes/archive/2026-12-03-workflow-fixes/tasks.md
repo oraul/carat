@@ -106,7 +106,7 @@
 
 ## 17. Verify failure
 
-- [ ] 17.1 Print the `ok   NAME` line of a passing case of tools/tools_test.sh only when TOOLS_TEST_VERBOSE=1, so a green run prints its FAIL lines (none) and the `P/T passed` line, not 38 KB the runner cannot return whole, and say so in the header of tools/tools_test.sh and in its line of docs/codebase-map.md (cause: the verify step failed because the runner agent saw only a preview of the 38.6 KB output of tools-test, without the last `run-exit=` line, though the run passed 647/647 with run-exit=0) (test: sh tools/workflow_test.sh tools-quiet)
+- [x] 17.1 Print the `ok   NAME` line of a passing case of tools/tools_test.sh only when TOOLS_TEST_VERBOSE=1, so a green run prints its FAIL lines (none) and the `P/T passed` line, not 38 KB the runner cannot return whole, and say so in the header of tools/tools_test.sh and in its line of docs/codebase-map.md (cause: the verify step failed because the runner agent saw only a preview of the 38.6 KB output of tools-test, without the last `run-exit=` line, though the run passed 647/647 with run-exit=0) (test: sh tools/workflow_test.sh tools-quiet)
 
 ## Decided by the user
 
