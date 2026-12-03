@@ -2053,10 +2053,40 @@ group_message_write() {
   expect "message-write: workflow.md says the contributor profile refuses every write of the message file" 0 '^ok$' has "$root/docs/workflow.md" 'refuses every write of that message file'
 }
 
+# archivefix ROOTDIR: a copy of what the helpers read, with the change's
+# files in the archive of 2026-12-03 and a sibling archive of the planner's
+# change of the same date, whose name ends in the change's, holding files
+# that say none of what the change's do (and, in its design, what no-hook
+# refuses), so only the exact name finds the change's own.
+archivefix() {
+  d=$1
+  mkdir -p "$d/tools" "$d/docs" "$d/.claude" "$d/openspec/changes/archive/2026-12-03-workflow-fixes" "$d/openspec/changes/archive/2026-12-03-plan-workflow-fixes"
+  cp "$here/workflow_test.sh" "$d/tools/" && cp "$root/CLAUDE.md" "$d/" && cp "$root/docs/codebase-map.md" "$root/docs/workflow.md" "$d/docs/" && cp "$root/.claude/settings.json" "$d/.claude/"
+  for f in proposal.md design.md tasks.md; do
+    cp "$root/openspec/changes/workflow-fixes/$f" "$d/openspec/changes/archive/2026-12-03-workflow-fixes/$f" 2>/dev/null ||
+      cp "$root"/openspec/changes/archive/????-??-??-workflow-fixes/$f "$d/openspec/changes/archive/2026-12-03-workflow-fixes/$f"
+  done
+  printf '# Plan\n\nnothing of the change here\n' > "$d/openspec/changes/archive/2026-12-03-plan-workflow-fixes/proposal.md"
+  printf '# Tasks\n\n- [x] 3.1 unrelated (test: sh t)\n' > "$d/openspec/changes/archive/2026-12-03-plan-workflow-fixes/tasks.md"
+  printf '# Design\n\na project hook on Bash runs the merger guard\n' > "$d/openspec/changes/archive/2026-12-03-plan-workflow-fixes/design.md"
+}
+
+group_archive_glob() {
+  d="$work/ag"
+  archivefix "$d"
+  expect "archive-glob: review-loop-claude reads the change's proposal beside the planner's archive" 0 '^5/5 passed$' sh "$d/tools/workflow_test.sh" review-loop-claude
+  expect "archive-glob: proposal-line28 reads the change's proposal beside the planner's archive" 0 '^3/3 passed$' sh "$d/tools/workflow_test.sh" proposal-line28
+  expect "archive-glob: proposal-round8 reads the change's proposal beside the planner's archive" 0 '^2/2 passed$' sh "$d/tools/workflow_test.sh" proposal-round8
+  expect "archive-glob: tasks-superseded reads the change's tasks beside the planner's archive" 0 '^8/8 passed$' sh "$d/tools/workflow_test.sh" tasks-superseded
+  expect "archive-glob: no-hook reads the change's design and proposal beside the planner's archive" 0 '^9/9 passed$' sh "$d/tools/workflow_test.sh" no-hook
+  expect "archive-glob: the proposal-archived fixture holds the planner's sibling archive" 0 '^ok$' has "$here/workflow_test.sh" "mkdir -p \"\$d/openspec/changes/archive/2026-12-03-plan-workflow-fixes\""
+  expect "archive-glob: no helper globs the archive by a bare star before the change's name" 1 '^$' grep -E 'archive/[*]-workflow-fixes' "$here/workflow_test.sh"
+}
+
 # One-time checks of a migration, run only by name (tdd proves their
 # tasks so): they read files outside TOOLS_RE or pin content the planner
 # moves, so the default run never fails on them: tidy3 v1-records refs v1-design round15.
-for g in ${*:-sprint-check open tdd outcome pr message preflight loop runner wiring agents wait docs tdd2 checks2 open2 stages wiring2 guard docs2 guard2 checks3 wiring3 round3 docs3 round4 final round7 round8 review2 review3 claude conventions prdoc makehelp claude2 moved2 claude3 refs2 gates2 claude4 scope2 gates3 v1-process v1-tools v1-gates origin2 origin3 lanes2 origin4 migration origin5 tidy4 moved3 simplify origin6 origin7 origin8 round10 round11 round12 round13 round14 round16 round17 round18 round20 round21 round22 round23 round24 round25 round26 round27 round28 round29 trim rename round1 keeppin round2 round3b round4b round5b merge-agent merge-guard merge-reads merge-docs merge-allow review-settled resume-head body-words verify-tdd verify-refusal tdd-red title-quote put-refused settled-check tdd-red-file tdd-red-path tasks-superseded map-agents verify-docs tdd-docs review-docs reviewer-agent reviewer-clean branch-subjects settled-docs settled-docs-kept settled-exact settled-runner contributor-clean allow-narrow late-review-tree review-loop-docs tdd-header review-loop-claude proposal-archived proposal-line28 settled-trusted subjects-clean no-hook settled-trust-docs config-yaml script-subjects map-no-hook settled-stop settled-long proposal-round8 map-reviewer message-write}; do
+for g in ${*:-sprint-check open tdd outcome pr message preflight loop runner wiring agents wait docs tdd2 checks2 open2 stages wiring2 guard docs2 guard2 checks3 wiring3 round3 docs3 round4 final round7 round8 review2 review3 claude conventions prdoc makehelp claude2 moved2 claude3 refs2 gates2 claude4 scope2 gates3 v1-process v1-tools v1-gates origin2 origin3 lanes2 origin4 migration origin5 tidy4 moved3 simplify origin6 origin7 origin8 round10 round11 round12 round13 round14 round16 round17 round18 round20 round21 round22 round23 round24 round25 round26 round27 round28 round29 trim rename round1 keeppin round2 round3b round4b round5b merge-agent merge-guard merge-reads merge-docs merge-allow review-settled resume-head body-words verify-tdd verify-refusal tdd-red title-quote put-refused settled-check tdd-red-file tdd-red-path tasks-superseded map-agents verify-docs tdd-docs review-docs reviewer-agent reviewer-clean branch-subjects settled-docs settled-docs-kept settled-exact settled-runner contributor-clean allow-narrow late-review-tree review-loop-docs tdd-header review-loop-claude proposal-archived proposal-line28 settled-trusted subjects-clean no-hook settled-trust-docs config-yaml script-subjects map-no-hook settled-stop settled-long proposal-round8 map-reviewer message-write archive-glob}; do
   fn="group_$(printf '%s' "$g" | tr '-' '_')"
   before=$total
   if command -v "$fn" > /dev/null 2>&1; then
