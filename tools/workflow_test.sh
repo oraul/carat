@@ -1231,9 +1231,18 @@ group_tdd_header() {
   expect "tdd-header: the entry names the red output file" 0 '^ok$' sh -c "sed -n '1,45p' '$h' | grep -q -F 'red-output' && echo ok"
 }
 
+# proposal_file: this change's proposal.md, open or archived, as task_line
+# finds tasks.md; the open path when neither exists, so a grep fails.
+proposal_file() {
+  for f in "$root"/openspec/changes/workflow-fixes/proposal.md "$root"/openspec/changes/archive/*-workflow-fixes/proposal.md; do
+    [ -f "$f" ] && { echo "$f"; return 0; }
+  done
+  echo "$root/openspec/changes/workflow-fixes/proposal.md"
+}
+
 group_review_loop_claude() {
   c="$root/CLAUDE.md"
-  p="$root/openspec/changes/workflow-fixes/proposal.md"
+  p=$(proposal_file)
   expect "review-loop-claude: CLAUDE.md says the contributor applies the reviewer's findings test first and archives" 0 '^ok$' has "$c" "the contributor applies the reviewer's findings test first and archives"
   expect "review-loop-claude: CLAUDE.md and the code map no longer say its review loop" 1 '^$' grep -F 'its review loop' "$c" "$root/docs/codebase-map.md"
   expect "review-loop-claude: neither says the skills are the contributor's review commands" 1 '^$' grep -F 'security-review` and `code-review` commands' "$c" "$root/docs/codebase-map.md"
