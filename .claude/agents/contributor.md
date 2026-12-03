@@ -54,6 +54,7 @@ For each task of the theme you are given:
 When asked for the review loop, run it yourself, before the archive (or over the commits you are pointed at):
 
 1. Run the built-in `security-review` skill, then the `code-review` skill, on the diff you are given.
+   Every round runs both skills to the end, `security-review` and then `code-review`, before you return; if you ran only one, return `stopped` with the question `ran only the security-review skill` or `ran only the code-review skill`.
 2. Add every finding, blocking or not, to the change's `tasks.md`, archived or not, with the OpenSpec update step (`/opsx:update`) as a task marked `[review]` with its own red test; never dismiss one, and if a finding is wrong, its task's test shows it and you say so in the summary.
 3. Apply those tasks test first, as above.
 4. Run both skills again. Stop at a round with no finding, or after at most 5 rounds.
