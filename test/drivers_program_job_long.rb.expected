@@ -1,4 +1,5 @@
 ok   a line of 70000 bytes ended by a break in a later chunk arrives in pieces of at most 64 KiB
 ok   a line of exactly 64 KiB arrives whole
 ok   a cut of a long line falls before a character, never inside one
-drivers_program_job_long: 3 passed, 0 failed
+ok   a line of continuation bytes alone is cut at the limit, not cut for ever
+drivers_program_job_long: 4 passed, 0 failed
