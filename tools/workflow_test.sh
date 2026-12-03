@@ -917,6 +917,17 @@ group_title_quote() {
   expect "title-quote: contributor.md says the title holds no single quote" 0 '^ok$' has "$root/.claude/agents/contributor.md" 'a conventional commit subject of at most 72 characters holding no single quote'
 }
 
+group_put_refused() {
+  call="gh api -X PUT repos/o/r/pulls/1/merge -f merge_method=squash -f sha=0123456789012345678901234567890123456789 -f commit_title='feat: x (#1)' -F commit_message=@$MSGFILE"
+  other="gh api --method PUT repos/o/r/pulls/1/merge -f merge_method=merge"
+  contributor_call() { printf '{"tool_name":"Bash","tool_input":{"command":"%s","description":"d"}}' "$1" | CLAUDE_PROJECT_DIR=/w sh "$here/agent_guard.sh" contributor; }
+  expect "put-refused: the runner refuses the merge call and names it the merger's alone" 2 "the merger's alone" guard runner "$call"
+  expect "put-refused: the runner refuses a merge by another method flag and names it the merger's alone" 2 "the merger's alone" guard runner "$other"
+  expect "put-refused: the runner refuses the merge call chained after another command" 2 "the merger's alone" guard runner "true && $call"
+  expect "put-refused: the contributor and planner profile refuses the merge call" 2 'gh is not a command' contributor_call "$call"
+  expect "put-refused: the contributor and planner profile refuses a merge by another method flag" 2 'gh is not a command' contributor_call "$other"
+}
+
 group_claude() {
   c="$root/CLAUDE.md"
   expect "claude: CLAUDE.md is at most 4096 bytes" 0 '^ok$' sh -c "test \$(wc -c < '$c') -le 4096 && echo ok"
@@ -1480,7 +1491,7 @@ group_round15() {
 # One-time checks of a migration, run only by name (tdd proves their
 # tasks so): they read files outside TOOLS_RE or pin content the planner
 # moves, so the default run never fails on them: tidy3 v1-records refs v1-design round15.
-for g in ${*:-sprint-check open tdd outcome pr message preflight loop runner wiring agents wait docs tdd2 checks2 open2 stages wiring2 guard docs2 guard2 checks3 wiring3 round3 docs3 round4 final round7 round8 review2 review3 claude conventions prdoc makehelp claude2 moved2 claude3 refs2 gates2 claude4 scope2 gates3 v1-process v1-tools v1-gates origin2 origin3 lanes2 origin4 migration origin5 tidy4 moved3 simplify origin6 origin7 origin8 round10 round11 round12 round13 round14 round16 round17 round18 round20 round21 round22 round23 round24 round25 round26 round27 round28 round29 trim rename round1 keeppin round2 round3b round4b round5b merge-agent merge-guard merge-reads merge-docs merge-allow review-settled settled-docs review-both review-again resume-head body-words verify-tdd verify-refusal tdd-red title-quote}; do
+for g in ${*:-sprint-check open tdd outcome pr message preflight loop runner wiring agents wait docs tdd2 checks2 open2 stages wiring2 guard docs2 guard2 checks3 wiring3 round3 docs3 round4 final round7 round8 review2 review3 claude conventions prdoc makehelp claude2 moved2 claude3 refs2 gates2 claude4 scope2 gates3 v1-process v1-tools v1-gates origin2 origin3 lanes2 origin4 migration origin5 tidy4 moved3 simplify origin6 origin7 origin8 round10 round11 round12 round13 round14 round16 round17 round18 round20 round21 round22 round23 round24 round25 round26 round27 round28 round29 trim rename round1 keeppin round2 round3b round4b round5b merge-agent merge-guard merge-reads merge-docs merge-allow review-settled settled-docs review-both review-again resume-head body-words verify-tdd verify-refusal tdd-red title-quote put-refused}; do
   fn="group_$(printf '%s' "$g" | tr '-' '_')"
   before=$total
   if command -v "$fn" > /dev/null 2>&1; then
