@@ -446,7 +446,7 @@ config-current:
 tools-test:
 	sh tools/tools_test.sh
 
-## docs-lint: check the documents agents read (tools/docs_lint.sh): CLAUDE.md within 4 KiB, each agent file within 8 KiB, docs/architecture.md within its budget, no URL, email, session id, or model name, no hard-wrapped pull request text, and no backticked path that does not exist
+## docs-lint: check the documents agents read (tools/docs_lint.sh): CLAUDE.md within 4 KiB, each agent file within 8 KiB, docs/architecture.md within its budget, no URL, email, session id, or model name, no hard-wrapped pull request text, and no backticked path that does not exist, no numbered section reference to docs/architecture.md
 docs-lint:
 	sh tools/docs_lint.sh
 

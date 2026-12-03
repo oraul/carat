@@ -16,6 +16,12 @@
 #             queue item of the change being checked (DOCS_LINT_CHANGE, else
 #             the branch name after its type), which names the paths the
 #             change removes
+#   refs      a reference to docs/architecture.md names a heading, never a
+#             section number: "section 6" beside the file's name, or inside
+#             the file itself, is refused, and the capitalized name after a
+#             backticked docs/architecture.md and a comma must start with a
+#             heading of the file as written; the backlog, which keeps its
+#             entries as written, is not read
 #   queue     every numbered item of the lane queues, docs/queue-feature.md
 #             and docs/queue-backlog.md, names a tier T0 to T6 and
 #             "estimated small", "estimated medium", or "estimated large";
@@ -187,6 +193,48 @@ $dead"
   [ $failed -ne $start ] || ok "$(printf '%s\n' "$spans" | grep -c .) path(s) exist"
 }
 
+# The references to docs/architecture.md, outside the backlog: the lines
+# that name a section by number, and the heading-name references (a
+# backticked docs/architecture.md, a comma, and a capitalized name) whose
+# name starts no heading of the file. Prints "FILE:LINE: TEXT" for each
+# fault, then "refs N" with the count of heading references read.
+reference_faults() {
+  heads=$(mktemp "${TMPDIR:-/tmp}/carat-docs-lint.XXXXXX")
+  [ ! -f docs/architecture.md ] || grep '^#' docs/architecture.md | sed -E 's/^#+ +//; s/^[0-9]+([.][0-9]+)*[.]? +//' > "$heads"
+  # shellcheck disable=SC2046
+  awk -v heads="$heads" '
+    BEGIN { while ((getline h < heads) > 0) names[++n] = h; count = 0 }
+    FNR == 1 { inline = 0 }
+    /^```/ { inline = !inline }
+    {
+      line = $0
+      if (FILENAME == "docs/architecture.md" && line ~ /[Ss]ections? [0-9]/) print FILENAME ":" FNR ": a numbered section reference: " line
+      else if (line ~ /architecture([.]md)?`?,? +sections? +[0-9]/ || line ~ /sections? +[0-9][0-9.]*[^`]* (of|in) `?docs\/architecture/) print FILENAME ":" FNR ": a numbered section reference: " line
+      while (match(line, /docs\/architecture[.]md`, [A-Z]/)) {
+        rest = substr(line, RSTART + RLENGTH - 1)
+        line = substr(line, RSTART + RLENGTH)
+        count++
+        found = 0
+        for (i = 1; i <= n; i++) {
+          if (index(rest, names[i]) == 1 && substr(rest, length(names[i]) + 1, 1) !~ /[A-Za-z0-9]/) found = 1
+        }
+        if (!found) print FILENAME ":" FNR ": a heading reference that starts no heading of docs/architecture.md: " substr(rest, 1, 40)
+      }
+    }
+    END { print "refs " count }' $(documents | grep -v '^docs/backlog/')
+  rm -f "$heads"
+}
+
+check_refs() {
+  gate=refs
+  start=$failed
+  out=$(reference_faults)
+  hits=$(printf '%s\n' "$out" | grep -v '^refs [0-9]*$')
+  [ -z "$hits" ] || bad "a reference to docs/architecture.md that names no heading; cite the heading, as in \`docs/architecture.md\`, Ports:
+$hits"
+  [ $failed -ne $start ] || ok "$(printf '%s\n' "$out" | sed -n 's/^refs //p') heading reference(s) resolve, none numbered"
+}
+
 # The lane being checked: DOCS_LINT_LANE (feature, backlog, or all), else
 # the lane whose queue holds the checked change's item (own_change), else
 # the branch's type: feature/ the feature lane, another type the backlog
@@ -297,5 +345,6 @@ check_required
 check_content
 check_wraps
 check_paths
+check_refs
 check_queue
 [ "$failed" -eq 0 ]
