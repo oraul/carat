@@ -4,7 +4,7 @@
 # which paths tools/rules.sh and tools/workflow.sh treat as documentation, and
 # what the documents say.
 # Usage: sh tools/architecture_map_test.sh [GROUP...]   with no group, every group runs;
-# groups: refs
+# groups: refs, stages
 # Run from the repository root.
 set -u
 here=$(cd "$(dirname "$0")" && pwd)
@@ -73,10 +73,50 @@ group_refs() {
   esac
 }
 
-groups=${*:-refs}
+# group_stages: docs/architecture.md is a document the lint test and the tools
+# tests read, so a change touching only it is no documentation-only change:
+# documentation() of tools/rules.sh answers false for it, TOOLS_RE matches it,
+# and tools/workflow.sh stages prints the build and every fast stage for a diff
+# of it alone, test-run, which runs the lint test, among them.
+group_stages() {
+  if (. "$here/rules.sh"; documentation docs/architecture.md); then
+    echo "fail: documentation() of tools/rules.sh says docs/architecture.md is documentation no test reads"
+    fail=1
+  fi
+  if ! (. "$here/rules.sh"; documentation docs/notes.md); then
+    echo "fail: documentation() of tools/rules.sh no longer says docs/notes.md is documentation"
+    fail=1
+  fi
+  if ! (. "$here/rules.sh"; printf '%s\n' docs/architecture.md | grep -q -E "$TOOLS_RE"); then
+    echo "fail: TOOLS_RE of tools/rules.sh does not match docs/architecture.md"
+    fail=1
+  fi
+  d="$work/stages"
+  rm -rf "$d"
+  mkdir -p "$d/docs"
+  (
+    cd "$d" || exit 1
+    git -c init.defaultBranch=main init -q
+    echo base > README
+    git add -A
+    git -c user.name=Claude -c user.email=noreply@anthropic.com commit -q -m "chore: base"
+    git tag base
+    echo x > docs/architecture.md
+    git add -A
+    git -c user.name=Claude -c user.email=noreply@anthropic.com commit -q -m "chore: touch the architecture"
+    BASE=base sh "$here/workflow.sh" stages
+  ) > "$work/stages.out" 2>&1
+  case $(cat "$work/stages.out") in
+    "build docs-lint dev-build test-build test-run "*) ;;
+    *) echo "fail: stages for a diff of docs/architecture.md alone prints: $(cat "$work/stages.out")"; fail=1 ;;
+  esac
+}
+
+groups=${*:-refs stages}
 for g in $groups; do
   case $g in
     refs) group_refs ;;
+    stages) group_stages ;;
     *) echo "unknown group: $g"; exit 2 ;;
   esac
 done
