@@ -1,0 +1,35 @@
+# Proposal: fix the merge and the workflow
+
+## Why
+
+The user asked on 2026-12-03 for the issues on the merge and in the workflow to be fixed first, before the other sprints. The delivery of the async port and its late review showed seven faults: the merger's squash merge was refused by the auto mode classifier because it chained `cd`, the message redirect, and the merge into one command that no allow rule matched; the review gate stopped the run on findings that were all closed or decided; a review start stopped after the security review alone and the script took it for the end; a resumed run replayed a cached tdd failure and a cached push refusal after both were fixed by hand; the packaging start wrote "security-review skill", which the pr-body gate refuses; verify spent about 68 runner starts and over an hour on one tdd call per task; and tdd accepted a red that failed only on a file the test needed and the fix then added.
+
+## What Changes
+
+This change is outside the roadmap of `docs/architecture.md`: it changes the process only, no editor behavior.
+
+- The merger merges with `gh api` REST only (sprint task 1): its squash merge is its own Bash call, `gh api -X PUT repos/OWNER/NAME/pulls/NUMBER/merge` with the squash method, the head sha, the title, and the message file an earlier call wrote; `tools/workflow_guard.sh` admits that call alone, for origin's repository, a listed workflow worktree's head, and the archived `pr.md`'s title and message, and a few read-only `gh api` forms for the merger's reads; `.claude/settings.json` holds the allow rule beside the kept deny of `gh pr merge`; the retired `mcp__github__` tools and the hook on them leave `merger.md`.
+- The review gate counts as left only the findings still open (task 2): a `settled` list of the review schema holds the findings closed as a task with its reason or decided by the user, reported, never left.
+- Every review round runs both skills to the end (task 3): a start that ran only one returns `stopped` saying so, and the script runs the review start again, within a bound.
+- Every tree-dependent runner command carries the current HEAD in its command text (task 4), so a resume runs it live.
+- The packaging start is told the exact words the pr-body gate checks and runs the gate on its body (task 5).
+- Verify runs `tools/workflow.sh tdd CHANGE` once for all the done tasks (task 6).
+- tdd refuses a red whose only failure is a missing file or a load error (task 7).
+
+## Out of scope
+
+- The two workflow items already in `docs/sprints/deferred.md` (the origin gate before the outcome commit, and the conflict on a main already merged).
+- Any change to `tools/gates.sh`, `tools/scan_text.sh`, or `tools/agent_guard.sh`: no gate is weakened or changed.
+- The architecture-and-map, facet, and git sprints, which follow.
+
+## Docs left unchanged
+
+- CLAUDE.md: unchanged, no hard rule, command, or step of the process it lists changes.
+- docs/conventions.md: unchanged, no make target is added or removed and the stack rules stay.
+- docs/architecture.md: unchanged, the workflow is not in it.
+
+## Impact
+
+- `.claude/agents/merger.md`, `.claude/agents/contributor.md`, `.claude/workflows/deliver.js`, `.claude/settings.json`, `tools/workflow_guard.sh`, `tools/workflow.sh`, `tools/workflow_test.sh`.
+- `docs/workflow.md` and `README.md`: changed, they describe the merger's REST merge, the review loop, and verify's one tdd run.
+- No delta specs (`skip_specs: true`).
