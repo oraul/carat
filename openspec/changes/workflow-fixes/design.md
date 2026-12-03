@@ -16,6 +16,8 @@ The sprint file `docs/sprints/sprint.20261203T134754Z.md` has seven tasks in the
 - Verify's tdd call is `tools/workflow.sh tdd CHANGE`, which empties the confirmed file itself; a refused task's line stays in the output verify returns, the confirmed lines dropped.
 - tdd keeps the output of a test it ran and refuses a red whose output holds a cannot-load, no-such-file, or cannot-open message and no `FAIL` line, since an assertion that failed prints its own row.
 
+- Review tasks (8.1 to 8.7): a title holding a single quote is refused at `pr`, since the merge call single-quotes it; the gh api merge call is refused in the runner profile by name, and the contributor and planner profiles, an allowlist with no gh, refuse it already, which a test now holds; a settled finding is found by its title in a `[review]` task line or an entry under `## Decided by the user`, read by one runner call labelled `runner: settled` that follows the open count; tdd's hollow check reads the path words of the task's command (not its first word alone) and refuses only when the output's missing-file line names one, since a file only the fix adds is the point of a red.
+
 ## Risks
 
 - A whole-change tdd run is one runner call with the runner's 10 minute Bash timeout; a change of many slow `make test-one` proofs could pass it, and the run then fails closed with no exit line.
