@@ -4,7 +4,7 @@
 # which paths tools/rules.sh and tools/workflow.sh treat as documentation, and
 # what the documents say.
 # Usage: sh tools/architecture_map_test.sh [GROUP...]   with no group, every group runs;
-# groups: refs, stages, moved, rules, tree-refs
+# groups: refs, stages, moved, rules, tree-refs, new-groups, generator-text
 # Run from the repository root.
 set -u
 here=$(cd "$(dirname "$0")" && pwd)
@@ -301,7 +301,118 @@ group_tree_refs() {
   fi
 }
 
-groups=${*:-refs stages moved rules tree-refs}
+# kit NAME: a copy of the files tools/new.sh writes into, from this
+# repository's tree; prints its path.
+kit() {
+  d="$work/$1"
+  rm -rf "$d"
+  mkdir -p "$d"
+  tar -cf - carat.rb carat/adapters/editor_assembly.rb docs/codebase-map.md docs/actions.md docs/compatibility.md \
+    test/runner/run_all.rb test/lint.rb config/plugins.caratrc config/default.caratrc | (cd "$d" && tar -xf -)
+  echo "$d"
+}
+
+# generate DIR ARGS...: tools/new.sh on the copy DIR, its output.
+generate() {
+  d=$1
+  shift
+  NEW_ROOT="$d" sh "$here/new.sh" "$@" 2>&1
+}
+
+# placed DIR PATH: the group heading and the line after the entry of PATH in
+# the map of DIR, as "HEADING|NEXT", NEXT the line that follows the entry.
+placed() {
+  awk -v path="$2" '/^#+ / { g = $0 }
+    taken == 0 && hit == 1 { next_line = $0; taken = 1 }
+    index($0, "- `" path "`") == 1 { hit = 1; heading = g }
+    END { print heading "|" next_line }' "$1/docs/codebase-map.md"
+}
+
+# group_new_groups: tools/new.sh takes the name of a context group of the map
+# where it took the number of an area: the entry lands after the last entry
+# of that group, a number or an unknown name is refused with nothing written,
+# the action and ex command generators default to the groups of their
+# handlers, and a plugin with no group named gets a group of its own in the
+# Plugins layer with a boundary and a Uses: line.
+group_new_groups() {
+  d=$(kit use)
+  out=$(generate "$d" use-case scroll_view "Windows tabs and buffers" windows)
+  case $out in
+    *"wrote carat/use_cases/windows/scroll_view.rb"*"Windows tabs and buffers"*) ;;
+    *) echo "fail: new.sh use-case does not name the group it wrote to: $out"; fail=1 ;;
+  esac
+  got=$(placed "$d" carat/use_cases/windows/scroll_view.rb)
+  case $got in
+    "### Windows tabs and buffers|") ;;
+    *) echo "fail: the use case entry is not the last of its group: $got"; fail=1 ;;
+  esac
+  if ! grep -q -x -F -e '- `carat/use_cases/windows/scroll_view.rb`: `ScrollView`' "$d/docs/codebase-map.md"; then
+    echo "fail: the use case entry lists its class name only"
+    fail=1
+  fi
+  before=$(cat "$d/carat.rb" "$d/docs/codebase-map.md" | cksum)
+  out=$(generate "$d" use-case scroll_more 11)
+  case $out in
+    *"has no group 11"*) ;;
+    *) echo "fail: new.sh does not refuse a section number as a group: $out"; fail=1 ;;
+  esac
+  out=$(generate "$d" use-case scroll_more "No such group")
+  case $out in
+    *"has no group No such group"*) ;;
+    *) echo "fail: new.sh does not refuse an unknown group: $out"; fail=1 ;;
+  esac
+  if [ -e "$d/carat/use_cases/scroll_more.rb" ] || [ "$(cat "$d/carat.rb" "$d/docs/codebase-map.md" | cksum)" != "$before" ]; then
+    echo "fail: a refused group wrote something"
+    fail=1
+  fi
+  d=$(kit action)
+  generate "$d" action wiggle wiggle.now > /dev/null
+  got=$(placed "$d" carat/use_cases/actions/wiggle_handler.rb)
+  case $got in
+    "### Dispatch and key handling|") ;;
+    *) echo "fail: the action handler does not default to its group: $got"; fail=1 ;;
+  esac
+  d=$(kit ex)
+  generate "$d" ex-command sort 'sor[t]' > /dev/null
+  got=$(placed "$d" carat/use_cases/ex/sort_command_handler.rb)
+  case $got in
+    "### Ex commands and files|") ;;
+    *) echo "fail: the ex handler does not default to its group: $got"; fail=1 ;;
+  esac
+  d=$(kit test)
+  generate "$d" test domain_widget "Window tests" > /dev/null
+  got=$(placed "$d" test/domain_widget.rb)
+  case $got in
+    "### Window tests|") ;;
+    *) echo "fail: the test entry is not in its group: $got"; fail=1 ;;
+  esac
+  d=$(kit plugin)
+  generate "$d" plugin greeter > /dev/null
+  got=$(placed "$d" carat/plugins/greeter/plugin.rb)
+  case $got in
+    "### Greeter plugin|") ;;
+    *) echo "fail: a plugin with no group is not in a group of its own: $got"; fail=1 ;;
+  esac
+  group=$(awk '/^### Greeter plugin$/ { on = 1; next } on && /^#/ { exit } on' "$d/docs/codebase-map.md")
+  for line in 'Belongs: ' 'Stays out: ' 'Uses: Plugin contract' 'Rules: '; do
+    case $group in
+      *"$line"*) ;;
+      *) echo "fail: the new plugin group has no $line line"; fail=1 ;;
+    esac
+  done
+  if ! awk '/^## Plugins$/ { on = 1; next } on && /^## / { exit } on && /^### Greeter plugin$/ { found = 1 } END { exit !found }' "$d/docs/codebase-map.md"; then
+    echo "fail: the new plugin group is not in the Plugins layer"
+    fail=1
+  fi
+  generate "$d" plugin helper "Hello plugin" > /dev/null
+  got=$(placed "$d" carat/plugins/helper/plugin.rb)
+  case $got in
+    "### Hello plugin|") ;;
+    *) echo "fail: a plugin named into a group is not in it: $got"; fail=1 ;;
+  esac
+}
+
+groups=${*:-refs stages moved rules tree-refs new-groups}
 for g in $groups; do
   case $g in
     refs) group_refs ;;
@@ -309,6 +420,7 @@ for g in $groups; do
     moved) group_moved ;;
     rules) group_rules ;;
     tree-refs) group_tree_refs ;;
+    new-groups) group_new_groups ;;
     *) echo "unknown group: $g"; exit 2 ;;
   esac
 done
