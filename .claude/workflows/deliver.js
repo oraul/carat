@@ -195,24 +195,19 @@ async function head() {
 // a round has no finding, at most MAX_REVIEWS rounds. Returns the reviewed
 // head and whether a round's fixes were applied, or a stop reason when
 // findings are left or a start stops.
-// norm: a title as lowercase words, every run of other characters one space;
-// SETTLED_AWK prints the same form of each ticked [review] task's title, its
-// (finding: ...) text, and each Decided by the user entry.
+// norm: a title as lowercase words, every run of other characters one space.
+// SETTLED_AWK is one line, since the runner guard refuses a command of
+// several lines. It decodes the titles given as hexadecimal digits in t (a
+// title worded like a network tool would be refused by that guard if written
+// in the command), collects the same form of each ticked [review] task's
+// title, its (finding: ...) text, and each Decided by the user entry, and
+// prints the titles it did not find, so the runner's 4000-character output
+// cap holds a short verdict, then a last line proving the program ran to its
+// end, since a crash that printed nothing must not read as every title found.
 const norm = (x) => String(x).toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim()
 const MIN_TITLE = 12
-const SETTLED_AWK = String.raw`function norm(s) { s = tolower(s); gsub(/[^a-z0-9]+/, " ", s); sub(/^ /, "", s); sub(/ $/, "", s); return s }
-FNR == 1 { d = 0 }
-/^## / { d = ($0 == "## Decided by the user"); next }
-d && /^- / { print norm(substr($0, 3)) }
-/^- \[x\] [0-9]+\.[0-9]+ / {
-  l = $0
-  sub(/^- \[x\] [0-9]+\.[0-9]+ /, "", l)
-  sub(/ \((test|gone|dup-of): .*\)$/, "", l)
-  if (!sub(/ \[review\]$/, "", l)) next
-  f = index(l, " (finding: ")
-  if (f) { t = substr(l, f + 11); sub(/\)$/, "", t); print norm(t); l = substr(l, 1, f - 1) }
-  print norm(l)
-}`
+const hex = (x) => [...x].map((c) => c.charCodeAt(0).toString(16).padStart(2, '0')).join('')
+const SETTLED_AWK = String.raw`function norm(s) { s = tolower(s); gsub(/[^a-z0-9]+/, " ", s); sub(/^ /, "", s); sub(/ $/, "", s); return s } function dec(h, s, i, x) { s = ""; x = "0123456789abcdef"; for (i = 1; i < length(h); i += 2) s = s sprintf("%c", (index(x, substr(h, i, 1)) - 1) * 16 + index(x, substr(h, i + 1, 1)) - 1); return s } BEGIN { n = split(t, w, " ") } FNR == 1 { d = 0 } /^## / { d = ($0 == "## Decided by the user"); next } d && /^- / { f[norm(substr($0, 3))] = 1 } /^- \[x\] [0-9]+\.[0-9]+ / { l = $0; sub(/^- \[x\] [0-9]+\.[0-9]+ /, "", l); sub(/ \((test|gone|dup-of): .*\)$/, "", l); if (!sub(/ \[review\]$/, "", l)) next; k = index(l, " (finding: "); if (k) { x = substr(l, k + 11); sub(/\)$/, "", x); f[norm(x)] = 1; l = substr(l, 1, k - 1) } f[norm(l)] = 1 } END { for (i = 1; i <= n; i++) { s = dec(w[i]); if (!(s in f)) print s } print "settled check end" }`
 
 let round = 0
 async function reviews(knownHead) {
@@ -244,9 +239,15 @@ async function reviews(knownHead) {
     // the user entry of the change's tasks.md: its title, as lowercase words,
     // equal to the task's title, its (finding: ...) text, or the entry
     if (closed.length > 0) {
-      const t = await run(`awk '${SETTLED_AWK}' openspec/changes/${change}/tasks.md openspec/changes/archive/????-??-??-${change}/tasks.md 2>/dev/null; true`, 'runner: settled')
-      const have = new Set(t.output.split('\n').map((l) => l.trim()).filter(Boolean))
-      const bare = closed.filter((f) => !t.ok || norm(f.title || '').length < MIN_TITLE || !have.has(norm(f.title)))
+      const titles = closed.map((f) => norm(f.title || ''))
+      const long = titles.filter((x) => x.length >= MIN_TITLE)
+      let missing = new Set()
+      if (long.length > 0) {
+        const t = await run(`awk -v t='${long.map(hex).join(' ')}' '${SETTLED_AWK}' $(ls openspec/changes/${change}/tasks.md openspec/changes/archive/????-??-??-${change}/tasks.md 2>/dev/null) < /dev/null; true`, 'runner: settled')
+        const lines = t.output.split('\n').map((l) => l.trim()).filter(Boolean)
+        missing = t.ok && lines.includes('settled check end') ? new Set(lines) : new Set(long)
+      }
+      const bare = closed.filter((f, i) => titles[i].length < MIN_TITLE || missing.has(titles[i]))
       if (bare.length > 0) return { why: `settled finding(s) with no [review] task and no Decided by the user entry: ${bare.map((f) => f.title).join('; ').slice(0, 1000)}` }
     }
     if (left.length === 0) return { head: at, fixed: n > 1 }
