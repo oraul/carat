@@ -16,7 +16,7 @@
 ## 3. Every review round runs both skills (sprint task 3, review-both-skills)
 
 - [x] 3.1 Say in the review prompt and contributor.md that every round runs security-review then code-review to the end before the start returns, and that a start that ran only one returns stopped saying so [sprint 3] (test: sh tools/workflow_test.sh review-both)
-- [ ] 3.2 Run the review start again, labelled again, when it returns stopped after one skill alone, at most 3 times [sprint 3] (test: sh tools/workflow_test.sh review-again)
+- [x] 3.2 Run the review start again, labelled again, when it returns stopped after one skill alone, at most 3 times [sprint 3] (test: sh tools/workflow_test.sh review-again)
 
 ## 4. A resumed run checks at its head (sprint task 4, resume-at-head)
 
