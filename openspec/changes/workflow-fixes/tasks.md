@@ -33,4 +33,4 @@
 
 ## 7. A red that is real (sprint task 7, tdd-real-red)
 
-- [ ] 7.1 Refuse in tdd a task whose test fails at its red commit only on a missing file or a load error, and confirm one that fails on its own assertion [sprint 7] (test: sh tools/workflow_test.sh tdd-red)
+- [x] 7.1 Refuse in tdd a task whose test fails at its red commit only on a missing file or a load error, and confirm one that fails on its own assertion [sprint 7] (test: sh tools/workflow_test.sh tdd-red)
