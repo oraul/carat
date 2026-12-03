@@ -90,6 +90,10 @@
 - [x] 14.3 Drop the hook from the `.claude/settings.json` entry of docs/codebase-map.md, which 13.1 removed from the file, and add a no-hook row that greps the code map for the hook (finding: The code map still lists the project hook that task 13.1 removed from settings.json) [review] (test: sh tools/workflow_test.sh map-no-hook)
 - [x] 14.4 Reword the settled-check stop of deliver.js to `settled finding(s) with no ticked [review] task proved by a test and no title in args.decided`, and update the stopped pattern of every settled group to match (finding: The settled-check stop still says a Decided by the user entry would have settled the finding) [review] (test: sh tools/workflow_test.sh settled-stop)
 
+## 15. Review findings (the review loop, round 8)
+
+- [ ] 15.1 Have the settled-check awk program of deliver.js print the position of each title it did not find (`missing 3`) in place of the title's text, so a title longer than the runner's 4000-character output cannot be cut and pass, and add a settled-runner row with a 5000-character title that matches no task and expects the stop (finding: The settled check lets a missing title through when the title is longer than the runner's 4000-character output) [review] (test: sh tools/workflow_test.sh settled-long)
+
 ## Decided by the user
 
 - 2026-12-03: add the seven code-review findings of round 1 as [review] tasks and fix them test first, edits to tools/workflow_guard.sh and files under .claude/ included; the gh api merge call is refused by every profile but the merger's, a title holding a single quote is refused by `workflow.sh pr`, deliver.js checks each settled finding against tasks.md, and the hollow-red check refuses only a missing file its own command names.
