@@ -36,7 +36,8 @@
 #       "- From: SPRINT" line, to docs/sprints/deferred.md, so nothing
 #       planning moved out of the backlog is lost
 #   sh tools/workflow.sh pr CHANGE [TITLE]   gates TITLE (else $WORKFLOW_STATE/title) (a conventional commit
-#       subject of at most 72 characters, scanned for forbidden text)
+#       subject of at most 72 characters, scanned for forbidden text),
+#       the subjects of the commits from BASE (none over 72 characters),
 #       and $WORKFLOW_STATE/body.md (tools/gates.sh pr-body), then writes the
 #       title, a blank line, and the body to pr.md in the change's one
 #       archive directory, which the pull request Action opens from
@@ -334,6 +335,10 @@ pr() {
   if [ ${#title} -gt 72 ] || ! printf '%s\n' "$title" | grep -q -E "$TITLE_RE"; then
     refuse "the title is not a conventional commit subject of at most 72 characters: $title"
   fi
+  base=${BASE:-origin/main}
+  subjects=$(git log --format=%s "$base..HEAD") || refuse "no commits to read from $base"
+  long=$(printf '%s\n' "$subjects" | awk 'length > 72' | head -n 5)
+  [ -z "$long" ] || refuse "a commit subject over 72 characters on the branch: $(printf '%s' "$long" | head -n 1)"
   title_file=$(mktemp "${TMPDIR:-/tmp}/workflow-title.XXXXXX") || exit 2
   printf '%s\n' "$title" > "$title_file"
   scan=$(sh "$here/scan_text.sh" "$title_file" 2>&1)
