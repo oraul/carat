@@ -5,7 +5,7 @@
 - [x] 1.1 Dim the window text behind a modal float to the GUIDE tone, never under NO_COLOR nor behind a non-modal float [sprint 1] (test: make test-one T=test/adapters_float_dim.rb)
 - [x] 1.2 Draw float and notice titles from the left corner with the count dim [sprint 2] (test: make test-one T=test/adapters_float_painter.rb)
 - [x] 1.3 Give the grep title the one `Name N/M` form [sprint 2] (test: make test-one T=test/editor_finder_grep.rb)
-- [ ] 1.4 Move the float key's box queries into FloatPainter [sprint 2] (test: make test-one T=test/adapters_float_boxes.rb)
+- [x] 1.4 Move the float key's box queries into FloatPainter [sprint 2] (test: make test-one T=test/adapters_float_boxes.rb)
 
 ## 2. Splits and diagnostics (sprint tasks 3 and 9)
 
