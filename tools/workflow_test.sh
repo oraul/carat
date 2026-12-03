@@ -1291,6 +1291,38 @@ group_settled_trusted() {
   expect "settled-trusted: workflow.md says a gone proof settles nothing" 0 '^ok$' has "$w" 'a gone proof settles nothing'
 }
 
+# change_file NAME: the change's NAME.md, open or archived.
+change_file() {
+  for f in "$root/openspec/changes/workflow-fixes/$1" "$root"/openspec/changes/archive/*-workflow-fixes/"$1"; do
+    [ -f "$f" ] && { echo "$f"; return 0; }
+  done
+  echo "$root/openspec/changes/workflow-fixes/$1"
+}
+
+# closed_by_user ID: ok when task ID is ticked, closed by a gone search and
+# the user's reason, with no test.
+closed_by_user() {
+  l=$(task_line "$1") || return 1
+  case $l in
+    *'(test:'*) return 1 ;;
+    *'the user chose only to narrow the allow rule'*'(gone: '*) echo ok ;;
+  esac
+}
+
+group_no_hook() {
+  c="$root/.claude/settings.json"
+  w="$root/docs/workflow.md"
+  expect "no-hook: settings.json holds no PreToolUse hook" 1 '^$' grep -F 'PreToolUse' "$c"
+  expect "no-hook: the narrowed allow rule stays" 0 '^ok$' has "$c" 'Bash(gh api -X PUT repos/oraul/carat/pulls/*/merge -f merge_method=squash -f sha=* -f commit_title=* -F commit_message=@tmp/.deliver-*/build/workflow/*/message)'
+  expect "no-hook: the gh pr merge deny stays" 0 '^ok$' has "$c" 'Bash(gh pr merge:*)'
+  expect "no-hook: the allow-hook group is gone" 1 'FAIL allow-hook: no tests for this group' sh "$here/workflow_test.sh" allow-hook
+  expect "no-hook: workflow.md names no project hook" 1 '^$' grep -F 'PreToolUse hook of the project settings' "$w"
+  expect "no-hook: workflow.md says the merger's own guard refuses any call but the exact form" 0 '^ok$' has "$w" "the merger's own guard refuses any call but that exact form"
+  expect "no-hook: task 12.1 is closed with the user's reason and no test" 0 '^ok$' closed_by_user 12.1
+  expect "no-hook: the design names no project hook" 1 '^$' grep -F 'a project hook on Bash runs' "$(change_file design.md)"
+  expect "no-hook: the proposal names no project hook" 1 '^$' grep -F 'a PreToolUse hook in `.claude/settings.json` runs' "$(change_file proposal.md)"
+}
+
 # settingshook: the command of the PreToolUse hook of .claude/settings.json,
 # its JSON escapes undone.
 settingshook() {
@@ -1931,7 +1963,7 @@ group_round15() {
 # One-time checks of a migration, run only by name (tdd proves their
 # tasks so): they read files outside TOOLS_RE or pin content the planner
 # moves, so the default run never fails on them: tidy3 v1-records refs v1-design round15.
-for g in ${*:-sprint-check open tdd outcome pr message preflight loop runner wiring agents wait docs tdd2 checks2 open2 stages wiring2 guard docs2 guard2 checks3 wiring3 round3 docs3 round4 final round7 round8 review2 review3 claude conventions prdoc makehelp claude2 moved2 claude3 refs2 gates2 claude4 scope2 gates3 v1-process v1-tools v1-gates origin2 origin3 lanes2 origin4 migration origin5 tidy4 moved3 simplify origin6 origin7 origin8 round10 round11 round12 round13 round14 round16 round17 round18 round20 round21 round22 round23 round24 round25 round26 round27 round28 round29 trim rename round1 keeppin round2 round3b round4b round5b merge-agent merge-guard merge-reads merge-docs merge-allow review-settled resume-head body-words verify-tdd verify-refusal tdd-red title-quote put-refused settled-check tdd-red-file tdd-red-path tasks-superseded map-agents verify-docs tdd-docs review-docs reviewer-agent reviewer-clean branch-subjects settled-docs settled-docs-kept settled-exact settled-runner contributor-clean allow-narrow late-review-tree review-loop-docs tdd-header review-loop-claude proposal-archived proposal-line28 settled-trusted allow-hook subjects-clean}; do
+for g in ${*:-sprint-check open tdd outcome pr message preflight loop runner wiring agents wait docs tdd2 checks2 open2 stages wiring2 guard docs2 guard2 checks3 wiring3 round3 docs3 round4 final round7 round8 review2 review3 claude conventions prdoc makehelp claude2 moved2 claude3 refs2 gates2 claude4 scope2 gates3 v1-process v1-tools v1-gates origin2 origin3 lanes2 origin4 migration origin5 tidy4 moved3 simplify origin6 origin7 origin8 round10 round11 round12 round13 round14 round16 round17 round18 round20 round21 round22 round23 round24 round25 round26 round27 round28 round29 trim rename round1 keeppin round2 round3b round4b round5b merge-agent merge-guard merge-reads merge-docs merge-allow review-settled resume-head body-words verify-tdd verify-refusal tdd-red title-quote put-refused settled-check tdd-red-file tdd-red-path tasks-superseded map-agents verify-docs tdd-docs review-docs reviewer-agent reviewer-clean branch-subjects settled-docs settled-docs-kept settled-exact settled-runner contributor-clean allow-narrow late-review-tree review-loop-docs tdd-header review-loop-claude proposal-archived proposal-line28 settled-trusted allow-hook subjects-clean no-hook}; do
   fn="group_$(printf '%s' "$g" | tr '-' '_')"
   before=$total
   if command -v "$fn" > /dev/null 2>&1; then
