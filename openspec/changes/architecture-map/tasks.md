@@ -28,7 +28,7 @@
 - [x] 4.1 Refuse a class under carat/ with no header comment in test/lint.rb [sprint 4] (test: make test-one T=test/lint_headers.rb)
 - [x] 3.1 Record in docs/conventions.md that class header comments are the class documentation, read with ruby-lsp, which is allowed as a reading tool while CRuby never builds or tests carat [sprint 3] (test: sh tools/architecture_map_test.sh conventions)
 - [x] 3.2 Give the three classes of carat/domain/json.rb a header and make the ProcessRunner header name the reader and writer threads, the escalate thread, and the Process.detach waiters, held by the header rule on the tree [sprint 3] (test: make test-one T=test/lint_headers_tree.rb)
-- [ ] 4.2 Refuse a file in two groups of the map and a file in none [sprint 4] (test: make test-one T=test/lint_groups.rb)
+- [x] 4.2 Refuse a file in two groups of the map and a file in none [sprint 4] (test: make test-one T=test/lint_groups.rb)
 - [ ] 4.3 Refuse a group whose "Uses:" line names a group its files do not require, or misses one their require_relative edges reach [sprint 4] (test: make test-one T=test/lint_uses.rb)
 - [ ] 4.4 Refuse Thread.new outside carat/drivers/ and Fiber.new outside carat/drivers/fiber_runner.rb [sprint 4] (test: make test-one T=test/lint_threads.rb)
 
