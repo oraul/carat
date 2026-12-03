@@ -408,9 +408,26 @@ group_stages() {
 flow2() {
   [ -f "$wf" ] || { echo "no workflow file $wf"; return 1; }
   node - "$wf" "$1" "$2" <<'NODE'
-const fs = require('fs')
+const fs = require('fs'), os = require('os'), path = require('path'), cp = require('child_process')
 const [file, scenario, argsJson] = process.argv.slice(2)
 const src = fs.readFileSync(file, 'utf8').replace(/^export const meta/m, 'const meta')
+// the title a settled scenario's reviewer reports, and the tasks.md it stands on
+const TITLE = 'Distinct settled finding title'
+const settledTitle = { settledgeneric: 'review', settledone: 'x', settledpart: 'Distinct settled finding', settledcase: 'distinct  SETTLED finding Title', settledmid: 'Match each [review] task title exactly' }[scenario] || TITLE
+function settledTasks(sc) {
+  const t = (box, id, title) => `- [${box}] ${id} ${title} [review] (test: sh t)\n`
+  if (sc === 'settledbare') return '- [ ] 1.1 something else [sprint 1]\n'
+  if (sc === 'settleddecided') return `## Decided by the user\n\n- ${TITLE}\n`
+  if (sc === 'settledfinding') return `- [x] 8.2 Rewrite the thing (finding: ${TITLE}) [review] (test: sh t)\n`
+  if (sc === 'settledopen') return t(' ', '8.1', TITLE)
+  if (sc === 'settledmid') return t('x', '10.1', 'Match each [review] task title exactly')
+  if (sc === 'settledbig') {
+    let big = t('x', '8.1', TITLE)
+    for (let i = 2; i < 40; i++) big += t('x', `8.${i}`, `A long task title number ${i} that fills the tasks file with words the runner output cap cuts ${'w'.repeat(100)}`)
+    return big
+  }
+  return t('x', '8.1', TITLE) + t('x', '8.2', 'Another task')
+}
 const labels = [], commands = [], merger = [], reviewers = [], findings = [], bodies = []
 const opens = scenario === 'stuck' ? ['3 0', '3 0'] : ['2 0', '0 2']
 let lastHead = null, headless = [], heads = 0, merges = 0, fixedLiar = false, lateSeen = false, mgFailed = false
@@ -427,7 +444,16 @@ async function agent(prompt, opts) {
     if (label === 'runner: stages') out = 'docs-lint gates'
     if (label === 'runner: ids') out = '1.1'
     if (label === 'runner: reviewer clean' && /^dirty/.test(scenario)) return { exit: 0, output: 'run-exit=1' }
-    if (label === 'runner: settled') out = scenario === 'settledbare' ? '- [ ] 1.1 something else [sprint 1]' : scenario === 'settleddecided' ? '## Decided by the user\n- x: the user decided it' : '- [x] 8.1 x [review] (test: sh t)'
+    if (label === 'runner: settled') {
+      // the real command, run on a fixture tasks.md, its output cut to the
+      // last 4000 characters as the runner returns it
+      const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'settled-'))
+      fs.mkdirSync(`${dir}/tmp/.deliver-c/openspec/changes/c`, { recursive: true })
+      fs.writeFileSync(`${dir}/tmp/.deliver-c/openspec/changes/c/tasks.md`, settledTasks(scenario))
+      const r = cp.spawnSync('sh', ['-c', cmd], { cwd: dir, encoding: 'utf8' })
+      fs.rmSync(dir, { recursive: true, force: true })
+      return { exit: 0, output: String(r.stdout + r.stderr).slice(-4000) }
+    }
     if (scenario === 'tddrefuse' && /^runner: tdd/.test(label)) return { exit: 0, output: 'confirmed 1.1\nrefused 1.2: its test passes at its red commit abc123def456\nconfirmed 1.3\nrun-exit=1' }
     if (scenario === 'tddnoline' && /^runner: tdd/.test(label)) return { exit: 0, output: 'boom\nrun-exit=1' }
     if (/^runner: tdd/.test(label)) out = scenario === 'tddnone' ? 'nothing to prove' : 'confirmed 1.1'
@@ -446,7 +472,7 @@ async function agent(prompt, opts) {
     if (scenario === 'reviewerstop') return { status: 'stopped', security: [], code: [], question: 'cannot read the diff' }
     if (scenario === 'reviewernull') return null
     if (scenario === 'reviewerbad') return { status: 'done', code: [] }
-    if (/^settled/.test(scenario) || scenario === 'dirtysettled') return { status: 'done', security: [], code: [], settled: [{ ...f[0], reason: 'closed as task 1.9' }] }
+    if (/^settled/.test(scenario) || scenario === 'dirtysettled') return { status: 'done', security: [], code: [], settled: [{ ...f[0], title: settledTitle, reason: 'closed as task 1.9' }] }
     if (scenario === 'stuckreview') return { status: 'done', security: g, code: f }
     if ((scenario === 'findings' && label === 'reviewer: review 1.1') || ((scenario === 'late' || scenario === 'latefail') && label === 'reviewer: review 2.1')) return { status: 'done', security: g, code: f }
     return { status: 'done', security: [], code: [] }
@@ -900,12 +926,30 @@ group_settled_check() {
   expect "settled-check: a settled finding backed by a [review] task is read from tasks.md by one runner call, then the run goes on" 0 '"reviewer: review 1.1","runner: reviewer clean","runner: settled"' flow2 settled "$a"
   expect "settled-check: the call reads the [review] lines and the Decided by the user entries of the change and its archive" 0 'awk .*review.*Decided by the user.*openspec/changes/c/tasks\.md openspec/changes/archive/' flow2 settled "$a"
   expect "settled-check: a settled finding with a [review] task does not stop the run" 0 '^0$' flow2count '"stopped":' settled "$a"
-  expect "settled-check: a settled finding with no task and no entry stops the run before the archive" 0 '"stopped":"settled finding\(s\) with no \[review\] task and no Decided by the user entry: x' flow2 settledbare "$a"
+  expect "settled-check: a settled finding with no task and no entry stops the run before the archive" 0 '"stopped":"settled finding\(s\) with no \[review\] task and no Decided by the user entry: Distinct settled finding title' flow2 settledbare "$a"
   expect "settled-check: the archive is not reached for such a finding" 0 '^0$' flow2count '"contributor: archive"' settledbare "$a"
   expect "settled-check: a settled finding under Decided by the user does not stop the run" 0 '^0$' flow2count '"stopped":' settleddecided "$a"
   expect "settled-check: a review with no settled finding makes no settled call" 0 '^0$' flow2again '"runner: settled"' happy "$a"
   expect "settled-check: the findings prompt tells the contributor to write each finding's title in its task or entry" 0 '"findings":\[".*[Ww]rite each finding.s title verbatim in the title of its task or in its entry' flow2 findings "$a"
   expect "settled-check: contributor.md tells the start to write each finding's title in its task or entry" 0 '^ok$' has "$c" "Write each finding's title verbatim in the title of its task or in its entry"
+}
+
+group_settled_exact() {
+  a='{"change":"c","branch":"chore/c","sprint":"docs/sprints/sprint.20261129T120000Z.md"}'
+  r="$root/.claude/agents/reviewer.md"
+  w="$root/docs/workflow.md"
+  expect "settled-exact: a settled title equal to a ticked [review] task's title does not stop the run" 0 '^0$' flow2count '"stopped":' settled "$a"
+  expect "settled-exact: the same words in another case and spacing are equal" 0 '^0$' flow2count '"stopped":' settledcase "$a"
+  expect "settled-exact: a title holding the [review] marker is read whole from the end of its line" 0 '^0$' flow2count '"stopped":' settledmid "$a"
+  expect "settled-exact: a title equal to a task's (finding: ...) text does not stop the run" 0 '^0$' flow2count '"stopped":' settledfinding "$a"
+  expect "settled-exact: a title equal to a Decided by the user entry does not stop the run" 0 '^0$' flow2count '"stopped":' settleddecided "$a"
+  expect "settled-exact: a title that is only part of a task's title stops the run" 0 '"stopped":"settled finding\(s\) with no \[review\] task and no Decided by the user entry: Distinct settled finding"' flow2 settledpart "$a"
+  expect "settled-exact: an unticked [review] task settles nothing" 0 '"stopped":"settled finding\(s\) with no \[review\] task' flow2 settledopen "$a"
+  expect "settled-exact: the bare word review settles nothing" 0 '"stopped":"settled finding\(s\) with no \[review\] task and no Decided by the user entry: review"' flow2 settledgeneric "$a"
+  expect "settled-exact: a title of one letter settles nothing" 0 '"stopped":"settled finding\(s\) with no \[review\] task and no Decided by the user entry: x"' flow2 settledone "$a"
+  expect "settled-exact: the archive is not reached for the bare word" 0 '^0$' flow2count '"contributor: archive"' settledgeneric "$a"
+  expect "settled-exact: reviewer.md says the settled title is given word for word and in full" 0 '^ok$' has "$r" 'word for word and in full'
+  expect "settled-exact: workflow.md says each settled finding is checked by an equal title" 0 '^ok$' has "$w" 'each checked against tasks.md by an equal title'
 }
 
 group_settled_docs() {
@@ -1035,7 +1079,7 @@ group_tdd_docs() {
 
 group_review_docs() {
   w="$root/docs/workflow.md"
-  expect "review-docs: workflow.md says a settled finding is checked against tasks.md by its title" 0 '^ok$' has "$w" 'each checked against tasks.md by its title'
+  expect "review-docs: workflow.md says a settled finding is checked against tasks.md by an equal title" 0 '^ok$' has "$w" 'each checked against tasks.md by an equal title'
 }
 
 # rprompt SCENARIO ARGS: the first reviewer prompt of a run; cprompt: the
@@ -1683,7 +1727,7 @@ group_round15() {
 # One-time checks of a migration, run only by name (tdd proves their
 # tasks so): they read files outside TOOLS_RE or pin content the planner
 # moves, so the default run never fails on them: tidy3 v1-records refs v1-design round15.
-for g in ${*:-sprint-check open tdd outcome pr message preflight loop runner wiring agents wait docs tdd2 checks2 open2 stages wiring2 guard docs2 guard2 checks3 wiring3 round3 docs3 round4 final round7 round8 review2 review3 claude conventions prdoc makehelp claude2 moved2 claude3 refs2 gates2 claude4 scope2 gates3 v1-process v1-tools v1-gates origin2 origin3 lanes2 origin4 migration origin5 tidy4 moved3 simplify origin6 origin7 origin8 round10 round11 round12 round13 round14 round16 round17 round18 round20 round21 round22 round23 round24 round25 round26 round27 round28 round29 trim rename round1 keeppin round2 round3b round4b round5b merge-agent merge-guard merge-reads merge-docs merge-allow review-settled resume-head body-words verify-tdd verify-refusal tdd-red title-quote put-refused settled-check tdd-red-file tdd-red-path tasks-superseded map-agents verify-docs tdd-docs review-docs reviewer-agent reviewer-clean branch-subjects settled-docs settled-docs-kept}; do
+for g in ${*:-sprint-check open tdd outcome pr message preflight loop runner wiring agents wait docs tdd2 checks2 open2 stages wiring2 guard docs2 guard2 checks3 wiring3 round3 docs3 round4 final round7 round8 review2 review3 claude conventions prdoc makehelp claude2 moved2 claude3 refs2 gates2 claude4 scope2 gates3 v1-process v1-tools v1-gates origin2 origin3 lanes2 origin4 migration origin5 tidy4 moved3 simplify origin6 origin7 origin8 round10 round11 round12 round13 round14 round16 round17 round18 round20 round21 round22 round23 round24 round25 round26 round27 round28 round29 trim rename round1 keeppin round2 round3b round4b round5b merge-agent merge-guard merge-reads merge-docs merge-allow review-settled resume-head body-words verify-tdd verify-refusal tdd-red title-quote put-refused settled-check tdd-red-file tdd-red-path tasks-superseded map-agents verify-docs tdd-docs review-docs reviewer-agent reviewer-clean branch-subjects settled-docs settled-docs-kept settled-exact}; do
   fn="group_$(printf '%s' "$g" | tr '-' '_')"
   before=$total
   if command -v "$fn" > /dev/null 2>&1; then
