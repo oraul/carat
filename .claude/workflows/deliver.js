@@ -209,7 +209,7 @@ async function reviews(knownHead) {
   // every merge since brought in main's commits alone
   const mainOnly = reviewedHead ? (await run(`git merge-base --is-ancestor ${reviewedHead} HEAD && bad=0; for m in $(git rev-list --merges ${reviewedHead}..HEAD); do git merge-base --is-ancestor "$m^2" origin/main || bad=1; done; test $bad = 0`, 'runner: merges')).ok : false
   const since = mainOnly ? ` Only the branch's own commits since the last clean review are new, \`git log --first-parent --no-merges ${reviewedHead}..HEAD\`, and of a merge of main only its conflict resolution, \`git show --remerge-diff\`; the rest was reviewed clean, so review those.` : ''
-  const ask = (lead) => `Run the review loop on the diff of ${branch} from origin/main in the worktree ${tree}.${lead} Every round runs both skills to the end, the security-review skill and then the code-review skill, before you return; if you ran only one, return stopped with the question "ran only the security-review skill" or "ran only the code-review skill". Each round: run the security-review skill, then the code-review skill; add every finding to the change's tasks.md (openspec/changes/${change}/, or its archive once archived) with the OpenSpec update step as a task "[review]" with its own red test, and apply those tasks test first; then run both again. Stop at a round with no finding, or after at most ${MAX_REVIEWS} rounds, and return the rounds you ran and the findings of the last round: those still open in security and code, and those you closed as a task with its reason, or that tasks.md lists under "## Decided by the user", in settled. Follow .claude/agents/contributor.md.`
+  const ask = (lead) => `Run the review loop on the diff of ${branch} from origin/main in the worktree ${tree}.${lead} Every round runs both skills to the end, the security-review skill and then the code-review skill, before you return; if you ran only one, return stopped with the question "ran only the security-review skill" or "ran only the code-review skill". Each round: run the security-review skill, then the code-review skill; add every finding to the change's tasks.md (openspec/changes/${change}/, or its archive once archived) with the OpenSpec update step as a task "[review]" with its own red test, and apply those tasks test first; write each finding's title verbatim in the title of its task or in its entry; then run both again. Stop at a round with no finding, or after at most ${MAX_REVIEWS} rounds, and return the rounds you ran and the findings of the last round: those still open in security and code, and those you closed as a task with its reason, or that tasks.md lists under "## Decided by the user", in settled. Follow .claude/agents/contributor.md.`
   let r = await agent(ask(since), { agentType: 'contributor', schema: REVIEWED, label: `contributor: review ${round}` })
   // a start that ran one skill alone is not the end of the review: it
   // starts again, at most MAX_AGAIN times, then its question stops the run
@@ -221,8 +221,17 @@ async function reviews(knownHead) {
   const left = r.security.concat(r.code)
   const closed = Array.isArray(r.settled) ? r.settled : []
   say(`review ${round}: ${r.rounds} round(s), ${left.length} finding(s) left${closed.length > 0 ? `, ${closed.length} finding(s) settled` : ''}`)
-  const c = await counts()
   if (left.length > 0) return { why: `findings left after ${r.rounds} review rounds: ${JSON.stringify(left).slice(0, 2000)}` }
+  // a settled finding must stand on a [review] task or a Decided by the
+  // user entry of the change's tasks.md, found by its title
+  if (closed.length > 0) {
+    const t = await run(`awk 'FNR == 1 { d = 0 } /^## / { d = ($0 == "## Decided by the user") } /\\[review\\]/ || d' openspec/changes/${change}/tasks.md openspec/changes/archive/????-??-??-${change}/tasks.md 2>/dev/null; true`, 'runner: settled')
+    const norm = (x) => String(x).toLowerCase().replace(/\s+/g, ' ').trim()
+    const text = norm(t.output)
+    const bare = closed.filter((f) => !t.ok || !norm(f.title || '') || !text.includes(norm(f.title)))
+    if (bare.length > 0) return { why: `settled finding(s) with no [review] task and no Decided by the user entry: ${bare.map((f) => f.title).join('; ').slice(0, 1000)}` }
+  }
+  const c = await counts()
   if (c === null || c.open !== 0) return { why: `${c === null ? 'an unknown number of' : c.open} task(s) open after the review loop` }
   const fixed = r.rounds > 1
   const h = fixed ? await head() : at
