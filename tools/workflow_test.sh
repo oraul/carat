@@ -382,7 +382,7 @@ const [file, scenario, argsJson] = process.argv.slice(2)
 const src = fs.readFileSync(file, 'utf8').replace(/^export const meta/m, 'const meta')
 const labels = [], commands = [], merger = [], reviewers = []
 const opens = scenario === 'stuck' ? ['3 0', '3 0'] : ['2 0', '0 2']
-let heads = 0, merges = 0, fixedLiar = false, lateSeen = false, mgFailed = false
+let oneSeen = false, heads = 0, merges = 0, fixedLiar = false, lateSeen = false, mgFailed = false
 async function agent(prompt, opts) {
   const label = opts.label || opts.agentType
   labels.push(label)
@@ -405,6 +405,8 @@ async function agent(prompt, opts) {
   if (/^contributor: review /.test(label)) {
     reviewers.push(prompt)
     const f = [{ severity: 'low', file: 'a.sh', title: 'x', detail: 'y' }]
+    if (/^onesec/.test(scenario) && (scenario === 'onesecalways' || !oneSeen)) { oneSeen = true; return { status: 'stopped', rounds: 0, security: [], code: [], question: 'ran only the security-review skill' } }
+    if (scenario === 'othersecstop') return { status: 'stopped', rounds: 0, security: [], code: [], question: 'which of the two?' }
     if (scenario === 'settled') return { status: 'done', rounds: 1, security: [], code: [], settled: [{ ...f[0], reason: 'closed as task 1.9' }] }
     if (scenario === 'settledopen') return { status: 'done', rounds: 1, security: [], code: f, settled: [{ ...f[0], reason: 'closed as task 1.9' }] }
     if (scenario === 'stuckreview') return { status: 'done', rounds: 5, security: [], code: f }
@@ -818,6 +820,19 @@ group_review_both() {
   expect "review-both: the review prompt says a start that ran only one returns stopped saying so" 0 '"reviewers":\[.*if you ran only one, return stopped with the question .*ran only the security-review skill.* or .*ran only the code-review skill' flow2 happy "$a"
   expect "review-both: contributor.md says every round runs both skills to the end before the start returns" 0 '^ok$' has "$c" 'Every round runs both skills to the end, `security-review` and then `code-review`, before you return'
   expect "review-both: contributor.md says a start that ran only one returns stopped saying so" 0 '^ok$' has "$c" 'if you ran only one, return `stopped` with the question `ran only the security-review skill` or `ran only the code-review skill`'
+}
+
+# flow2again PATTERN SCENARIO ARGS: how many times PATTERN occurs in flow2's output.
+flow2again() { p=$1; shift; flow2 "$@" | grep -o -E -- "$p" | wc -l | tr -d ' '; return 0; }
+
+group_review_again() {
+  a='{"change":"c","branch":"chore/c","sprint":"docs/sprints/sprint.20261129T120000Z.md"}'
+  expect "review-again: a review start stopped after one skill alone is started again, labelled again, before the archive" 0 '"contributor: review 1","contributor: review 1 again 1","runner: open","contributor: archive"' flow2 onesec "$a"
+  expect "review-again: the run goes on, no stop, once the start again returns done" 0 '^0$' flow2count '"stopped":' onesec "$a"
+  expect "review-again: the prompt of the start again says which skill the last start ran alone" 0 'Your last start ran only the security-review skill, run both' flow2 onesec "$a"
+  expect "review-again: a start that keeps stopping after one skill is started again 3 times, no more" 0 '^3$' flow2again 'contributor: review 1 again [0-9]' onesecalways "$a"
+  expect "review-again: after the 3 starts again the run stops with the start's question" 0 '"stopped":"contributor: ran only the security-review skill' flow2 onesecalways "$a"
+  expect "review-again: a stop on another question is not started again" 0 '^0$' flow2again 'review 1 again' othersecstop "$a"
 }
 
 group_claude() {
@@ -1383,7 +1398,7 @@ group_round15() {
 # One-time checks of a migration, run only by name (tdd proves their
 # tasks so): they read files outside TOOLS_RE or pin content the planner
 # moves, so the default run never fails on them: tidy3 v1-records refs v1-design round15.
-for g in ${*:-sprint-check open tdd outcome pr message preflight loop runner wiring agents wait docs tdd2 checks2 open2 stages wiring2 guard docs2 guard2 checks3 wiring3 round3 docs3 round4 final round7 round8 review2 review3 claude conventions prdoc makehelp claude2 moved2 claude3 refs2 gates2 claude4 scope2 gates3 v1-process v1-tools v1-gates origin2 origin3 lanes2 origin4 migration origin5 tidy4 moved3 simplify origin6 origin7 origin8 round10 round11 round12 round13 round14 round16 round17 round18 round20 round21 round22 round23 round24 round25 round26 round27 round28 round29 trim rename round1 keeppin round2 round3b round4b round5b merge-agent merge-guard merge-reads merge-docs merge-allow review-settled settled-docs review-both}; do
+for g in ${*:-sprint-check open tdd outcome pr message preflight loop runner wiring agents wait docs tdd2 checks2 open2 stages wiring2 guard docs2 guard2 checks3 wiring3 round3 docs3 round4 final round7 round8 review2 review3 claude conventions prdoc makehelp claude2 moved2 claude3 refs2 gates2 claude4 scope2 gates3 v1-process v1-tools v1-gates origin2 origin3 lanes2 origin4 migration origin5 tidy4 moved3 simplify origin6 origin7 origin8 round10 round11 round12 round13 round14 round16 round17 round18 round20 round21 round22 round23 round24 round25 round26 round27 round28 round29 trim rename round1 keeppin round2 round3b round4b round5b merge-agent merge-guard merge-reads merge-docs merge-allow review-settled settled-docs review-both review-again}; do
   fn="group_$(printf '%s' "$g" | tr '-' '_')"
   before=$total
   if command -v "$fn" > /dev/null 2>&1; then
