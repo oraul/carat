@@ -25,13 +25,6 @@
 - Category: editor
 - Added: 2026-11-21
 
-### The head reuses three existing groups
-- Location: `carat/adapters/tab_bar.rb`, `paint_head` (Normal, NonText, MsgDim lifted onto the sidebar layer)
-- Why: the groups are named for other uses, so a theme author cannot restyle the head alone; the council's `one-accent` item adds a bold no-fill group the head could take.
-- Fix: when `one-accent` adds its groups, give the head its own (project, dot, branch) and drop the reuse; the tests name the groups by id, so they change with it.
-- Category: editor
-- Added: 2026-11-23
-
 ### The project name is the base directory of the last opened file
 - Location: `carat/adapters/tab_bar.rb`, `paint_head` (reads `BufferList#base`)
 - Why: `base` is set at startup and by `OpenFile`, not by `:cd`, so after a directory change the head can name the old project until a file is opened; the explorer's root row follows the working directory.
