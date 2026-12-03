@@ -764,6 +764,86 @@ module LintTest
     problems
   end
 
+  # The Ruby files whose require_relative edges the "Uses:" lines are held
+  # to, sorted: carat.rb and every .rb under the roots that start programs
+  # or hold them.
+  def self.map_ruby_files
+    files = ["carat.rb"]
+    ["carat", "bin", "test", "bench"].each do |root|
+      Dir.glob(root + "/**/*.rb").each { |path| files << path.to_s }
+    end
+    files.sort
+  end
+
+  # The files a source requires with require_relative, as paths from the
+  # repository root, in order of the lines; a comment line requires nothing.
+  def self.required_paths(path, source)
+    found = []
+    source.each_line do |raw|
+      stripped = raw.strip
+      next unless stripped.start_with?("require_relative ")
+      target = stripped.sub("require_relative ", "").delete("\"'")
+      found << File.expand_path(target, File.dirname(path)).sub(Dir.pwd + "/", "") + ".rb"
+    end
+    found
+  end
+
+  # The names a "Uses:" text lists, "none" listing none.
+  def self.map_uses_names(text)
+    names = []
+    return names if text == "none"
+    text.split(",").each { |name| names << name.strip }
+    names
+  end
+
+  # One line per fault of a group's "Uses:" line against the require_relative
+  # edges of its files: a name that is no group or the group itself, a group
+  # named that its files do not require, and a group their edges reach that
+  # the line misses. The sources are those of the paths, in step; an edge to
+  # or from a file in no group is no edge.
+  def self.map_uses_problems(text, paths, sources)
+    homes = map_group_homes(text)
+    groups = []
+    uses = {}
+    reach = {}
+    map_groups(text).each do |row|
+      name = row[1].to_s
+      next if name.empty?
+      groups << name
+      uses[name] = row[4].to_s
+      reach[name] = []
+    end
+    i = 0
+    while i < paths.length
+      from = homes.key?(paths[i]) ? homes[paths[i]][0].to_s : ""
+      unless from.empty?
+        required_paths(paths[i], sources[i].to_s).each do |target|
+          next unless homes.key?(target)
+          to = homes[target][0].to_s
+          reach[from] << to unless to == from || reach[from].include?(to)
+        end
+      end
+      i += 1
+    end
+    problems = []
+    groups.each do |name|
+      declared = map_uses_names(uses[name].to_s)
+      declared.each do |used|
+        if used == name
+          problems << "#{name}: Uses: names #{used}, which is its own group"
+        elsif !groups.include?(used)
+          problems << "#{name}: Uses: names #{used}, which is no group of the map"
+        elsif !reach[name].include?(used)
+          problems << "#{name}: Uses: names #{used}, which its files do not require"
+        end
+      end
+      reach[name].sort.each do |used|
+        problems << "#{name}: Uses: misses #{used}, which its files require" unless declared.include?(used)
+      end
+    end
+    problems
+  end
+
   # The map is a table of contents: a layer heading ("## Domain"), a context
   # group heading under it ("### Edit path"), and in the group its Belongs:,
   # Stays out:, and Uses: lines, then one entry per line. An entry lists
@@ -1654,6 +1734,12 @@ module LintTest
     declared = []
     Dir.glob("carat/**/*.rb").sort.each { |path| declared << File.read(path).to_s }
     map_layout_problems(File.read(MAP).to_s, colliding_class_names(declared)).each { |problem| violations << problem }
+    # Each group's Uses: line names the groups its files require with
+    # require_relative, no more and no fewer.
+    uses_paths = map_ruby_files
+    uses_sources = []
+    uses_paths.each { |path| uses_sources << File.read(path).to_s }
+    map_uses_problems(File.read(MAP).to_s, uses_paths, uses_sources).each { |problem| violations << problem }
 
     # Lists of program objects: no bare Array[untyped] parameter, and a
     # member pinned Array[untyped] assigned only where it is pinned.
