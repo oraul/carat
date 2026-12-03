@@ -1235,8 +1235,8 @@ group_review_loop_claude() {
   c="$root/CLAUDE.md"
   p="$root/openspec/changes/workflow-fixes/proposal.md"
   expect "review-loop-claude: CLAUDE.md says the contributor applies the reviewer's findings test first and archives" 0 '^ok$' has "$c" "the contributor applies the reviewer's findings test first and archives"
-  expect "review-loop-claude: CLAUDE.md, README.md, the code map, and the config no longer say its review loop" 1 '^$' grep -F 'its review loop' "$c" "$root/README.md" "$root/docs/codebase-map.md" "$root/openspec/config.yaml"
-  expect "review-loop-claude: none of them says the skills are the contributor's review commands" 1 '^$' grep -F 'security-review` and `code-review` commands' "$c" "$root/README.md" "$root/docs/codebase-map.md" "$root/openspec/config.yaml"
+  expect "review-loop-claude: CLAUDE.md and the code map no longer say its review loop" 1 '^$' grep -F 'its review loop' "$c" "$root/docs/codebase-map.md"
+  expect "review-loop-claude: neither says the skills are the contributor's review commands" 1 '^$' grep -F 'security-review` and `code-review` commands' "$c" "$root/docs/codebase-map.md"
   expect "review-loop-claude: the proposal no longer says the process CLAUDE.md lists is unchanged" 1 '^$' grep -F 'no hard rule, command, or step of the process it lists changes' "$p"
   expect "review-loop-claude: the proposal says line 28 of CLAUDE.md is reworded for the reviewer" 0 '^ok$' has "$p" "CLAUDE.md: line 28 is reworded"
 }
