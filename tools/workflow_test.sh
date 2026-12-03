@@ -799,7 +799,7 @@ group_review_settled() {
   expect "review-settled: a review whose findings are all settled does not stop the run" 0 '^0$' flow2count '"stopped":' settled "$a"
   expect "review-settled: a finding still open stops the run as left, beside a settled one" 0 'findings left after 1 review rounds' flow2 settledopen "$a"
   expect "review-settled: a finding still open does not reach the archive" 0 '^0$' flow2count '"contributor: archive"' settledopen "$a"
-  expect "review-settled: the review prompt tells the start what goes in settled" 0 '"reviewers":\["[^]]*settled' flow2 happy "$a"
+  expect "review-settled: the review prompt tells the start what goes in settled" 0 '"reviewers":\[.*in settled\. Follow' flow2 happy "$a"
   expect "review-settled: the REVIEWED schema holds the settled field" 0 '^ok$' has "$wf" "settled: { type: 'array', items: FINDING"
 }
 

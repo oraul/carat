@@ -69,8 +69,9 @@ const REVIEWED = {
   properties: {
     status: { type: 'string', enum: ['done', 'stopped'] },
     rounds: { type: 'integer', description: 'the review rounds run in this start' },
-    security: { type: 'array', items: FINDING, description: 'the security-review findings of the last round, empty when clean' },
-    code: { type: 'array', items: FINDING, description: 'the code-review findings of the last round, empty when clean' },
+    security: { type: 'array', items: FINDING, description: 'the security-review findings of the last round still open, empty when clean' },
+    code: { type: 'array', items: FINDING, description: 'the code-review findings of the last round still open, empty when clean' },
+    settled: { type: 'array', items: FINDING, description: 'the findings the start closed as a task with its reason, or that tasks.md lists under "## Decided by the user"; never counted as left' },
     question: { type: 'string', description: 'when stopped: the exact question for the user' },
   },
   required: ['status', 'rounds', 'security', 'code'],
@@ -198,12 +199,13 @@ async function reviews(knownHead) {
   // every merge since brought in main's commits alone
   const mainOnly = reviewedHead ? (await run(`git merge-base --is-ancestor ${reviewedHead} HEAD && bad=0; for m in $(git rev-list --merges ${reviewedHead}..HEAD); do git merge-base --is-ancestor "$m^2" origin/main || bad=1; done; test $bad = 0`, 'runner: merges')).ok : false
   const since = mainOnly ? ` Only the branch's own commits since the last clean review are new, \`git log --first-parent --no-merges ${reviewedHead}..HEAD\`, and of a merge of main only its conflict resolution, \`git show --remerge-diff\`; the rest was reviewed clean, so review those.` : ''
-  const r = await agent(`Run the review loop on the diff of ${branch} from origin/main in the worktree ${tree}.${since} Each round: run the security-review skill, then the code-review skill; add every finding to the change's tasks.md (openspec/changes/${change}/, or its archive once archived) with the OpenSpec update step as a task "[review]" with its own red test, and apply those tasks test first; then run both again. Stop at a round with no finding, or after at most ${MAX_REVIEWS} rounds, and return the rounds you ran and the findings of the last round. Follow .claude/agents/contributor.md.`,
+  const r = await agent(`Run the review loop on the diff of ${branch} from origin/main in the worktree ${tree}.${since} Each round: run the security-review skill, then the code-review skill; add every finding to the change's tasks.md (openspec/changes/${change}/, or its archive once archived) with the OpenSpec update step as a task "[review]" with its own red test, and apply those tasks test first; then run both again. Stop at a round with no finding, or after at most ${MAX_REVIEWS} rounds, and return the rounds you ran and the findings of the last round: those still open in security and code, and those you closed as a task with its reason, or that tasks.md lists under "## Decided by the user", in settled. Follow .claude/agents/contributor.md.`,
     { agentType: 'contributor', schema: REVIEWED, label: `contributor: review ${round}` })
   if (!r || !Array.isArray(r.security) || !Array.isArray(r.code) || !Number.isInteger(r.rounds)) return { why: `the review loop returned nothing (review ${round})` }
   if (r.status === 'stopped') return { why: `contributor: ${r.question || 'stopped in the review loop'}` }
   const left = r.security.concat(r.code)
-  say(`review ${round}: ${r.rounds} round(s), ${left.length} finding(s) left`)
+  const closed = Array.isArray(r.settled) ? r.settled : []
+  say(`review ${round}: ${r.rounds} round(s), ${left.length} finding(s) left${closed.length > 0 ? `, ${closed.length} finding(s) settled` : ''}`)
   const c = await counts()
   if (left.length > 0) return { why: `findings left after ${r.rounds} review rounds: ${JSON.stringify(left).slice(0, 2000)}` }
   if (c === null || c.open !== 0) return { why: `${c === null ? 'an unknown number of' : c.open} task(s) open after the review loop` }
