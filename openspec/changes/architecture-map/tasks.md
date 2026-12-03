@@ -8,7 +8,7 @@
 
 ## 2. The architecture document and the tests that pin it (sprint task 1, architecture-rules)
 
-- [ ] 1.4 Move the testing section of docs/architecture.md to docs/conventions.md and the Spinel pin facts of its runtime section to docs/spinel-notes.md [sprint 1] (test: sh tools/architecture_map_test.sh moved)
+- [x] 1.4 Move the testing section of docs/architecture.md to docs/conventions.md and the Spinel pin facts of its runtime section to docs/spinel-notes.md [sprint 1] (test: sh tools/architecture_map_test.sh moved)
 - [ ] 1.5 Rewrite the layer sections of docs/architecture.md (layers, entities, edit path, syntax path, use cases, ports, adapters, drivers, plugins) as each layer's concept and hard rules, each rule tagged lint-checked or review, with no class description [sprint 1] (test: sh tools/architecture_map_test.sh rules)
 - [ ] 1.6 Rewrite the Spinel rules section of docs/architecture.md under its own heading, and rewrite group_concurrency of tools/spinel_pin_test.sh and its tools_test.sh messages to the new headings [sprint 1] (test: sh tools/spinel_pin_test.sh concurrency)
 - [ ] 1.7 Rewrite the principles, concurrency, configuration, roadmap, and decisions sections of docs/architecture.md, and rewrite group_architecture of tools/async_port_test.sh and its tools_test.sh messages to the new headings [sprint 1] (test: sh tools/async_port_test.sh architecture)
