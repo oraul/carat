@@ -81,7 +81,7 @@
 ## 13. Review findings (the review loop, round 6)
 
 - [x] 13.1 Remove the project PreToolUse hook that 12.1 added to .claude/settings.json, with its allow-hook test group and its lines in docs/workflow.md, the design, and the proposal, and close 12.1 as a ticked [review] task giving the user's reason: the user chose only to narrow the allow rule, never a project-wide hook, so the narrowed allow rule and the merger's own guard stay (finding: The project hook refuses every agent's read command that mentions gh api and /merge) [review] (test: sh tools/workflow_test.sh no-hook)
-- [ ] 13.2 Reword contributor.md, the paragraph on what settles a finding and step 1, to match 12.4 (a ticked [review] task with a test proof, or a dup-of one; a Decided entry only when its title is passed in args.decided), and name decided in meta.whenToUse of deliver.js (finding: contributor.md still says a Decided by the user entry or a task closed with its reason settles a finding) [review] (test: sh tools/workflow_test.sh settled-trust-docs)
+- [x] 13.2 Reword contributor.md, the paragraph on what settles a finding and step 1, to match 12.4 (a ticked [review] task with a test proof, or a dup-of one; a Decided entry only when its title is passed in args.decided), and name decided in meta.whenToUse of deliver.js (finding: contributor.md still says a Decided by the user entry or a task closed with its reason settles a finding) [review] (test: sh tools/workflow_test.sh settled-trust-docs)
 
 ## Decided by the user
 
