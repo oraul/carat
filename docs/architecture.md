@@ -27,22 +27,6 @@ Design principles, binding:
 - Deep modules (John Ousterhout, A Philosophy of Software Design): a module's interface is much simpler than the work it hides, so a class or port earns its interface by the complexity it absorbs; a constructor or interface that widens with every feature is a shallow-module smell, as the architecture review's H2 and M5 found (`openspec/changes/archive/2026-11-15-architecture-review/design.md`).
 - No broken windows (The Pragmatic Programmer): a defect, shortcut, or rule break found is fixed in the change that finds it when it is in that change's lines, or else queued at once, never left to spread.
 
-## 2. Runtime and compiler
-
-- The compiler, the pinned commit, the toolchain, and how the tests run are in `docs/spinel-notes.md` (Toolchain) and `docs/conventions.md` (Testing).
-- One codebase, one runtime. Code that Spinel cannot compile is a bug and fails `spin build`.
-
-### 2.1 Spinel rules for all production code
-
-These come from Spinel's limitations document and from the notes gathered while building Carat; `docs/spinel-notes.md` holds each one with its reason, its symptom, and what enforces it, and is binding with this section. They are enforced by the compiler, by the `lint` test program (section 10), and by `spinel-doctor`.
-
-- Standard library only, and only the parts Spinel bundles; no gems, no `json` library (Carat ships `Carat::Json`, section 5.4), no `minitest` (tests use `Carat::Testing`).
-- No `IO.popen`, which the compiler refuses: `Process.spawn` with `IO.pipe`, or `Open3.capture2` and `capture3`. No `eval`, `method_missing`, computed `send`, `define_method` under a runtime condition, or computed instance variable or constant access. No custom `hash` or `eql?` on hash keys, and no arrays as keys.
-- String literals are frozen; line arrays hold only strings. Every instance variable is assigned in `initialize`. `require_relative` is inlined, so the require graph is the module graph. Only UTF-8 and binary encodings exist.
-- `STDIN.raw { }` holds a single call; signal handlers set a flag only, and `SIGINT` and `SIGTERM` are trapped before the first thread. Threads, checked at 13ec4862, run in parallel with no global lock on an M:N scheduler with work stealing and preemption, and share state only through `Mutex` or `Queue`; the editor core starts none, its waiting work running as fibers on the fiber runner of the async port.
-- Immutable values are `Data` subclasses and mutable records `Struct` subclasses with `keyword_init: true`, in the subclass form and built with keywords (the notes' Records); behavior classes are plain classes.
-- Every method and attribute carries an inline RBS signature in Spinel's comment form, trusted unverified; methods take required parameters only (the notes' Signatures and inference).
-
 ## Layers
 
 Carat follows Clean Architecture: business rules at the center, devices and frameworks at the edge, and source dependencies pointing inward only. Each layer is a namespace and a directory; a feature subdirectory such as `use_cases/windows/` groups files and adds no namespace.
@@ -207,6 +191,19 @@ language.ruby.lsp ruby-lsp
 - The project file is not trusted to name a program or type keys: a `language.*` or `keymap.leader` line, a binding to a replay or an action outside `PROJECT_BINDABLE` (no write, quit, `cmdline.*`, `plugin.*`; text modes `TEXT_BINDABLE`; prompts in normal, visual, off typed keys), and one of or around a key trusted files bind so or to `mode.cmdline` (`none` too) are refused, so a directory never picks what Carat runs or writes. Servers start on their own, and a plugin's `run_program` runs, only under a `language.trusted_roots` root. Later program or replay settings follow it.
 - A plugin's own default bindings and option defaults live in its manifest as lines of the same format and are applied before the configuration's, so the user file wins.
 - `config/plugins.caratrc` lists the compiled plugins, one `plugin.<name> <path> <class>` line each, a file of its own so the runtime configuration holds only settings; section 9.2.
+
+## Spinel rules
+
+Carat is built, tested, and shipped with Spinel, an ahead-of-time Ruby-to-C compiler at the Ruby 4 language level, and with nothing else: no CRuby anywhere, not even to build Spinel. Spinel parses the program with Prism, infers types across all of it, and emits C, so what it cannot compile is a bug that fails `spin build`. A binary is fixed at compile time, which is why plugins are compiled in or run as processes and no user file is ever required. These rules bind all production code; `docs/spinel-notes.md` holds each with its reason, its symptom, and what enforces it, and is binding with this section.
+
+- lint-checked: standard library only, and only the parts Spinel bundles: no gems, no `json` library (Carat ships `Carat::Json`), no `minitest` (tests use `Carat::Testing`).
+- lint-checked: no `IO.popen`, `eval`, `instance_eval`, `class_eval`, `method_missing`, `define_method`, computed instance variable or constant access, and no `Ractor`, which has no runtime in Spinel at 13ec4862; child processes use `Process.spawn` with `IO.pipe`, or `Open3`.
+- review: no computed `send`, no custom `hash` or `eql?` on hash keys, no arrays as keys; string literals are frozen and line arrays hold only strings; every instance variable is assigned in `initialize`; `require_relative` is inlined, so the require graph is the module graph; only UTF-8 and binary encodings exist.
+- review: `STDIN.raw { }` holds a single call; signal handlers set a flag only, and `SIGINT` and `SIGTERM` are trapped before the first thread.
+- review: threads, checked at 13ec4862, run in parallel with no global lock on an M:N scheduler with work stealing and preemption, and share state only through `Mutex` or `Queue`; the editor core starts none.
+- lint-checked: immutable values are `Data` subclasses and mutable records `Struct` subclasses with `keyword_init: true`, in the subclass form and built with keywords; behavior classes are plain classes.
+- lint-checked: every method and attribute carries an inline RBS signature in Spinel's comment form, trusted unverified, with required parameters only.
+- review: `docs/spinel-notes.md` is read before code is written, and a pitfall found is added to it with its reason and its check; the compiler, `lint`, and `spinel-doctor` enforce the rest.
 
 ## 11. Repository layout
 
