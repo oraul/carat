@@ -1207,6 +1207,8 @@ Rules: CLAUDE.md Hard rules and docs/conventions.md Commands; snapshots only thr
 - `test/lint.rb`
 - `test/lint_architecture.rb`
 - `test/lint_boundary.rb`
+- `test/lint_headers.rb`
+- `test/lint_headers_tree.rb`
 - `test/lint_map.rb`
 - `test/lint_map_tree.rb`
 - `test/lint_records.rb`

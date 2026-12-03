@@ -17,6 +17,8 @@ module Carat
     MAX_DEPTH = 64
     REPLACEMENT = "\u{FFFD}"
 
+    # What the parser and the writer raise, the message holding the byte
+    # offset or the unwritable class.
     class Error < StandardError
     end
 
@@ -94,6 +96,8 @@ module Carat
       out
     end
 
+    # Reads one JSON text byte by byte into Ruby values, at most MAX_DEPTH
+    # deep; parse raises Error with the byte offset of the first fault.
     class Parser
       # @rbs @text: String
       # @rbs @pos: Integer
@@ -356,6 +360,9 @@ module Carat
       end
     end
 
+    # Writes a value as JSON text into the string it is given, compact or
+    # pretty with two spaces a level; a value that is not nil, a bool, a
+    # number, a string, an Array, or a Hash raises Error.
     class Writer
       # @rbs @out: String
       # @rbs @pretty: bool
