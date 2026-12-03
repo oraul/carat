@@ -942,6 +942,33 @@ group_tdd_red_file() {
   expect "tdd-red-file: confirms a red that fails on a missing file its command does not name" 1 '^confirmed 2\.4$' run_file
 }
 
+# tdd_path_repo DIR: reds whose Spinel diagnostic starts with the test file's
+# own location, FILE:LINE:, and names a library only the fix adds (3.1) or the
+# test file itself (3.2).
+tdd_path_repo() {
+  mkdir -p "$1" && cd "$1" && git_q init -q && echo base > README && commit_all "chore: base" && git_q tag base
+  printf 'test -f lib_e.sh || { echo "spinel: check_e.sh:1: cannot load such file -- lib_e (strict)"; exit 1; }\n' > check_e.sh && commit_all "test(t3-1): require lib_e.sh"
+  echo e > lib_e.sh && commit_all "feat(t3-1): add lib_e.sh"
+  printf 'test -f f.txt || { echo "spinel: check_f.sh:1: cannot load such file -- ../check_f.sh (strict)"; exit 1; }\n' > check_f.sh && commit_all "test(t3-2): require f.txt"
+  echo f > f.txt && commit_all "feat(t3-2): add f.txt"
+  mkdir -p openspec/changes/c
+  cat > openspec/changes/c/tasks.md <<'EOF2'
+# Tasks
+
+- [x] 3.1 library the fix adds, the location prefix naming the test file (test: sh check_e.sh)
+- [x] 3.2 the missing path is the test file itself (test: sh check_f.sh)
+EOF2
+  commit_all "docs: tasks"
+  cd "$root"
+}
+
+group_tdd_red_path() {
+  tdd_path_repo "$work/tddpath"
+  run_path() { (cd "$work/tddpath" && BASE=base WORKFLOW_STATE="$work/tddpath-state" sh "$wsh" tdd c); }
+  expect "tdd-red-path: confirms a red whose diagnostic starts with the test file's location and names a library only the fix adds" 1 '^confirmed 3\.1$' run_path
+  expect "tdd-red-path: refuses a red whose diagnostic names the test file itself as the missing path" 1 '^refused 3\.2: its test fails at its red commit only on a missing file or a load error$' run_path
+}
+
 group_verify_docs() {
   w="$root/docs/workflow.md"
   expect "verify-docs: workflow.md says tdd confirms every done task in one call" 0 '^ok$' has "$w" 'confirms every done task in one call'
@@ -1573,7 +1600,7 @@ group_round15() {
 # One-time checks of a migration, run only by name (tdd proves their
 # tasks so): they read files outside TOOLS_RE or pin content the planner
 # moves, so the default run never fails on them: tidy3 v1-records refs v1-design round15.
-for g in ${*:-sprint-check open tdd outcome pr message preflight loop runner wiring agents wait docs tdd2 checks2 open2 stages wiring2 guard docs2 guard2 checks3 wiring3 round3 docs3 round4 final round7 round8 review2 review3 claude conventions prdoc makehelp claude2 moved2 claude3 refs2 gates2 claude4 scope2 gates3 v1-process v1-tools v1-gates origin2 origin3 lanes2 origin4 migration origin5 tidy4 moved3 simplify origin6 origin7 origin8 round10 round11 round12 round13 round14 round16 round17 round18 round20 round21 round22 round23 round24 round25 round26 round27 round28 round29 trim rename round1 keeppin round2 round3b round4b round5b merge-agent merge-guard merge-reads merge-docs merge-allow review-settled resume-head body-words verify-tdd verify-refusal tdd-red title-quote put-refused settled-check tdd-red-file verify-docs tdd-docs review-docs reviewer-agent}; do
+for g in ${*:-sprint-check open tdd outcome pr message preflight loop runner wiring agents wait docs tdd2 checks2 open2 stages wiring2 guard docs2 guard2 checks3 wiring3 round3 docs3 round4 final round7 round8 review2 review3 claude conventions prdoc makehelp claude2 moved2 claude3 refs2 gates2 claude4 scope2 gates3 v1-process v1-tools v1-gates origin2 origin3 lanes2 origin4 migration origin5 tidy4 moved3 simplify origin6 origin7 origin8 round10 round11 round12 round13 round14 round16 round17 round18 round20 round21 round22 round23 round24 round25 round26 round27 round28 round29 trim rename round1 keeppin round2 round3b round4b round5b merge-agent merge-guard merge-reads merge-docs merge-allow review-settled resume-head body-words verify-tdd verify-refusal tdd-red title-quote put-refused settled-check tdd-red-file tdd-red-path verify-docs tdd-docs review-docs reviewer-agent}; do
   fn="group_$(printf '%s' "$g" | tr '-' '_')"
   before=$total
   if command -v "$fn" > /dev/null 2>&1; then
