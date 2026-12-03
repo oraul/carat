@@ -120,6 +120,13 @@
 - [x] 20.4 Close the finding that close drops a program job's listener without its ended call: a cancel delivers nothing by the port's contract, and no production code builds a ProgramJob, sprint tasks 8 and 9 asking for it as the base of later sprints [review] (gone: grep -rn "ProgramJob.new" carat --include=*.rb)
 - [x] 20.5 Close the finding that an ask git signs holds for lack of room has no way to be dropped: refresh cancels the older ask of a buffer before it asks again, and the close of a buffer cancels it, so the gap the finding names is closed [review] (gone: sh -c 'grep -q "^ *cancel(host, buffer)$" carat/plugins/git_signs/plugin.rb && exit 1; exit 0')
 
+## 21. The review loop, round 10
+
+- [ ] 21.1 Guard the abandon the manual port's cancel calls as the fiber runner guards it, so a raising abandon neither ends a test's cancel nor, in the assembly's close, keeps the other tasks from being cancelled [review] (test: make test-one T=test/ports_async_cancel_raise.rb)
+- [x] 21.2 Close the finding that a git signs ask waiting for room may wait for ever: every task of the plugin is a program task of git signs, which ends in on_task or is cancelled by the plugin itself, and both retry the waiting ask, the plugin submitting no sleep task [review] (gone: grep -nE 'submit_task\("sleep"' carat/plugins/git_signs/plugin.rb)
+- [x] 21.3 Close the finding that an empty result applied to a task that raised misleads an owner that takes it as an answer: the three tasks of the editor are the idle task, whose empty result is no change, the program job, which ignores its result, and the plugin task, which is told it crashed, and the tree listing is no task [review] (gone: grep -rn "AsyncTask" carat/use_cases/files)
+- [x] 21.4 Close the finding that the comment of ListTree#listing does not say its form is a workaround: it says the port's answer assigned to names widened the method to untyped, and the analysis needed another round [review] (gone: sh -c 'grep -q "widened$" carat/use_cases/files/list_tree.rb && exit 1; exit 0')
+
 ## Decided by the user
 
 These findings are settled (2026-12-03), and a later review round does not add them again.
