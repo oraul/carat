@@ -15,8 +15,8 @@
 
 ## 3. Every review round runs both skills (sprint task 3, review-both-skills)
 
-- [x] 3.1 Say in the review prompt and contributor.md that every round runs security-review then code-review to the end before the start returns, and that a start that ran only one returns stopped saying so [sprint 3] (test: sh tools/workflow_test.sh review-both)
-- [x] 3.2 Run the review start again, labelled again, when it returns stopped after one skill alone, at most 3 times [sprint 3] (test: sh tools/workflow_test.sh review-again)
+- [x] 3.1 Say in the review prompt and contributor.md that every round runs both skills, replaced by 3.3, which dropped the skill prompt and starts one reviewer agent [sprint 3] (dup-of: 3.3)
+- [x] 3.2 Run the review start again after one skill alone, replaced by 3.3, which dropped the start again with the skills [sprint 3] (dup-of: 3.3)
 - [x] 3.3 Start one reviewer agent per round in deliver.js in place of the contributor's review loop, because the security-review skill's own git commands run in the main checkout, so every run saw an empty diff (all seven checked, async #350 included), and the forked code-review skill returns only "Skill execution completed": the reviewer does both the security review and the code review of the worktree diff itself (git -C WORKTREE diff origin/main...HEAD, its log, any file it needs), changes nothing, and returns the security findings, the code findings, and the settled ones in a fixed schema; the contributor then adds each finding as a "[review]" task with its own red test and applies it test first; the script loops reviewer then contributor until a round has no finding, at most MAX_REVIEWS rounds; the user chose one reviewer for both reviews, not two agents (2026-12-03); update docs/workflow.md and contributor.md to match [sprint 3] (test: sh tools/workflow_test.sh reviewer-agent)
 
 ## 4. A resumed run checks at its head (sprint task 4, resume-at-head)
@@ -44,7 +44,7 @@
 - [x] 8.4 Refuse a red in tdd only when the missing file is one its own command names, so a red that fails to load a file the fix adds still counts [review] (test: sh tools/workflow_test.sh tdd-red-file)
 - [x] 8.5 Describe verify's one tdd call in docs/workflow.md in place of one call a task [review] (test: sh tools/workflow_test.sh verify-docs)
 - [x] 8.6 Name in docs/workflow.md and contributor.md the red that tdd refuses for a missing test file [review] (test: sh tools/workflow_test.sh tdd-docs)
-- [x] 8.7 Describe in docs/workflow.md the review's two skills a round, the start again, and the settled findings [review] (test: sh tools/workflow_test.sh review-docs)
+- [x] 8.7 Describe in docs/workflow.md the review rounds and the settled findings, each checked against tasks.md by its title [review] (test: sh tools/workflow_test.sh review-docs)
 
 ## 9. Review findings (the review loop, round 2)
 
