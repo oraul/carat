@@ -127,6 +127,11 @@
 - [x] 21.3 Close the finding that an empty result applied to a task that raised misleads an owner that takes it as an answer: the three tasks of the editor are the idle task, whose empty result is no change, the program job, which ignores its result, and the plugin task, which is told it crashed, and the tree listing is no task [review] (gone: grep -rn "AsyncTask" carat/use_cases/files)
 - [x] 21.4 Close the finding that the comment of ListTree#listing does not say its form is a workaround: it says the port's answer assigned to names widened the method to untyped, and the analysis needed another round [review] (gone: sh -c 'grep -q "widened$" carat/use_cases/files/list_tree.rb && exit 1; exit 0')
 
+## 22. The review loop, round 11
+
+- [x] 22.1 Close the finding that a git signs ask waiting for room may wait for ever, the plugin's tasks cancelled without its knowing, which repeats 21.2: the host ends a plugin's tasks only when the plugin is deactivated, which clears its asks [review] (dup-of: 21.2)
+- [x] 22.2 Close the finding that the job's redraw? sits inside the tick's guard, which repeats 13.2: guarding it there is that task, and a raise from it counts as a failure and draws again [review] (dup-of: 13.2)
+
 ## Decided by the user
 
 These findings are settled (2026-12-03), and a later review round does not add them again.
