@@ -450,7 +450,7 @@ module EditorFloatsTest
 
     # The frame: each border style and the ASCII form at a small and a
     # large screen. Scenarios: Each border style, The ASCII border, No
-    # border, A long title is cut, A notification follows the border style.
+    # border, A long title is cut at the left, A notification follows the border style.
     frames = [
       ["rounded", "", ["╭", "╮", "╰", "╯", "─", "│"]],
       ["single", "option.winborder single\n", ["┌", "┐", "└", "┘", "─", "│"]],

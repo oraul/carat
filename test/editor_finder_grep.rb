@@ -259,7 +259,7 @@ module EditorFinderGrepTest
       shown(keys)
     end
 
-    # Scenario: The rows are capped and the title says so
+    # Scenario: The rows are capped and the title counts lines
     h = editor_on(crowded, "")
     h.type("<Space>fgneedle")
     layer = h.state.tab.floats
