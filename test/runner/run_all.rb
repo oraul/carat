@@ -6,6 +6,7 @@
 # treats only test/*.rb as test programs, so this file, one directory
 # down, is not run as a test of its own.
 require_relative "../adapters_assembly"
+require_relative "../adapters_editor_assembly_close"
 require_relative "../adapters_config_gateway"
 require_relative "../adapters_dirty_rows"
 require_relative "../adapters_float_painter"
@@ -178,6 +179,7 @@ require_relative "../use_cases_toggle_reading"
 
 case ARGV[0]
 when "adapters_assembly" then AdaptersAssemblyTest.main
+when "adapters_editor_assembly_close" then AdaptersEditorAssemblyCloseTest.main
 when "adapters_config_gateway" then AdaptersConfigGatewayTest.main
 when "adapters_dirty_rows" then AdaptersDirtyRowsTest.main
 when "adapters_float_painter" then AdaptersFloatPainterTest.main

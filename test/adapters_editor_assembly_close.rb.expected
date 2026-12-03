@@ -1,0 +1,3 @@
+ok   a task runs before the assembly closes
+ok   closing the assembly cancels the tasks still running
+adapters_editor_assembly_close: 2 passed, 0 failed
