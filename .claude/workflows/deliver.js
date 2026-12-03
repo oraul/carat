@@ -195,6 +195,25 @@ async function head() {
 // a round has no finding, at most MAX_REVIEWS rounds. Returns the reviewed
 // head and whether a round's fixes were applied, or a stop reason when
 // findings are left or a start stops.
+// norm: a title as lowercase words, every run of other characters one space;
+// SETTLED_AWK prints the same form of each ticked [review] task's title, its
+// (finding: ...) text, and each Decided by the user entry.
+const norm = (x) => String(x).toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim()
+const MIN_TITLE = 12
+const SETTLED_AWK = String.raw`function norm(s) { s = tolower(s); gsub(/[^a-z0-9]+/, " ", s); sub(/^ /, "", s); sub(/ $/, "", s); return s }
+FNR == 1 { d = 0 }
+/^## / { d = ($0 == "## Decided by the user"); next }
+d && /^- / { print norm(substr($0, 3)) }
+/^- \[x\] [0-9]+\.[0-9]+ / {
+  l = $0
+  sub(/^- \[x\] [0-9]+\.[0-9]+ /, "", l)
+  sub(/ \((test|gone|dup-of): .*\)$/, "", l)
+  if (!sub(/ \[review\]$/, "", l)) next
+  f = index(l, " (finding: ")
+  if (f) { t = substr(l, f + 11); sub(/\)$/, "", t); print norm(t); l = substr(l, 1, f - 1) }
+  print norm(l)
+}`
+
 let round = 0
 async function reviews(knownHead) {
   round += 1
@@ -209,7 +228,7 @@ async function reviews(knownHead) {
       at = await head()
       if (!at) return { why: 'the head could not be read as a commit id' }
     }
-    const r = await agent(`Review the diff of ${branch} at ${at} in the worktree ${tree}: read git -C ${tree} diff origin/main...HEAD, git -C ${tree} log --oneline origin/main..HEAD, and any file you need.${since} Do both the security review and the code review yourself, the security review first. Change nothing. Return the security findings still open in security, the code findings still open in code, and those already closed as a [review] task of the change's tasks.md (openspec/changes/${change}/, or its archive once archived) or listed there under "## Decided by the user", each with the title of that task or entry, in settled. Follow .claude/agents/reviewer.md.`,
+    const r = await agent(`Review the diff of ${branch} at ${at} in the worktree ${tree}: read git -C ${tree} diff origin/main...HEAD, git -C ${tree} log --oneline origin/main..HEAD, and any file you need.${since} Do both the security review and the code review yourself, the security review first. Change nothing. Return the security findings still open in security, the code findings still open in code, and those already closed as a [review] task of the change's tasks.md (openspec/changes/${change}/, or its archive once archived) or listed there under "## Decided by the user", each with the title of that task or entry, word for word and in full, in settled. Follow .claude/agents/reviewer.md.`,
       { agentType: 'reviewer', schema: REVIEWED, label: `reviewer: review ${round}.${n}` })
     // the reviewer's Bash is held only by the contributor profile of the
     // guard, so it could write: the worktree must still be clean and HEAD
@@ -221,13 +240,13 @@ async function reviews(knownHead) {
     const left = r.security.concat(r.code)
     const closed = Array.isArray(r.settled) ? r.settled : []
     say(`review ${round}.${n}: ${left.length} finding(s) left${closed.length > 0 ? `, ${closed.length} finding(s) settled` : ''}`)
-    // a settled finding must stand on a [review] task or a Decided by the
-    // user entry of the change's tasks.md, found by its title
+    // a settled finding must stand on a ticked [review] task or a Decided by
+    // the user entry of the change's tasks.md: its title, as lowercase words,
+    // equal to the task's title, its (finding: ...) text, or the entry
     if (closed.length > 0) {
-      const t = await run(`awk 'FNR == 1 { d = 0 } /^## / { d = ($0 == "## Decided by the user") } /\\[review\\]/ || d' openspec/changes/${change}/tasks.md openspec/changes/archive/????-??-??-${change}/tasks.md 2>/dev/null; true`, 'runner: settled')
-      const norm = (x) => String(x).toLowerCase().replace(/\s+/g, ' ').trim()
-      const text = norm(t.output)
-      const bare = closed.filter((f) => !t.ok || !norm(f.title || '') || !text.includes(norm(f.title)))
+      const t = await run(`awk '${SETTLED_AWK}' openspec/changes/${change}/tasks.md openspec/changes/archive/????-??-??-${change}/tasks.md 2>/dev/null; true`, 'runner: settled')
+      const have = new Set(t.output.split('\n').map((l) => l.trim()).filter(Boolean))
+      const bare = closed.filter((f) => !t.ok || norm(f.title || '').length < MIN_TITLE || !have.has(norm(f.title)))
       if (bare.length > 0) return { why: `settled finding(s) with no [review] task and no Decided by the user entry: ${bare.map((f) => f.title).join('; ').slice(0, 1000)}` }
     }
     if (left.length === 0) return { head: at, fixed: n > 1 }
