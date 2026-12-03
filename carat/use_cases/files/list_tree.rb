@@ -72,17 +72,20 @@ module Carat
         end
       end
 
-      # The directory's names, none when it cannot be read.
+      # The directory's names, none when it cannot be read. The port's answer
+      # goes into its own local, not into names: assigned to names it widened
+      # the method to untyped, and the analysis needed a third re-narrowing
+      # round.
       #: (String) -> Array[String]
       def listing(dir)
         names = [""]
         names.clear
         begin
-          names = @files.list(dir)
+          found = @files.list(dir)
+          return found
         rescue StandardError
           return names
         end
-        names
       end
 
       # Whether the link's target, every link resolved, lies strictly
