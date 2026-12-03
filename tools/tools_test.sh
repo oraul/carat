@@ -1916,6 +1916,7 @@ expect "spinel pin: a directory without the change's tasks fails the sprint-tags
 expect "architecture map: an unknown group is refused" 2 "^unknown group: nope$" sh "$here/architecture_map_test.sh" nope
 expect "architecture map: the refs group passes" 0 "^ok   architecture map: refs$" sh "$here/architecture_map_test.sh" refs
 expect "architecture map: the stages group passes" 0 "^ok   architecture map: stages$" sh "$here/architecture_map_test.sh" stages
+expect "architecture map: the moved group passes" 0 "^ok   architecture map: moved$" sh "$here/architecture_map_test.sh" moved
 
 # The async port sprint's document test (tools/async_port_test.sh): an unknown
 # group is refused, and a directory without the architecture fails its group.

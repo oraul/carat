@@ -4,7 +4,7 @@
 # which paths tools/rules.sh and tools/workflow.sh treat as documentation, and
 # what the documents say.
 # Usage: sh tools/architecture_map_test.sh [GROUP...]   with no group, every group runs;
-# groups: refs, stages
+# groups: refs, stages, moved
 # Run from the repository root.
 set -u
 here=$(cd "$(dirname "$0")" && pwd)
@@ -112,11 +112,67 @@ group_stages() {
   esac
 }
 
-groups=${*:-refs stages}
+# has_phrases FILE LABEL: each phrase read from standard input is in FILE,
+# word for word; a missing one is reported under LABEL.
+has_phrases() {
+  while IFS= read -r phrase; do
+    if ! grep -q -F -e "$phrase" "$1" 2> /dev/null; then
+      echo "fail: $1 does not hold ($2): $phrase"
+      fail=1
+    fi
+  done
+}
+
+# group_moved: the testing section of docs/architecture.md is in
+# docs/conventions.md under its own heading, and the Spinel pin facts of its
+# runtime section (the compiler, the toolchain location) are in
+# docs/spinel-notes.md, Toolchain; docs/architecture.md holds neither.
+group_moved() {
+  if grep -q -E '^#+ .*[Tt]esting' docs/architecture.md 2> /dev/null; then
+    echo "fail: docs/architecture.md still has a testing heading"
+    fail=1
+  fi
+  if ! grep -q -E '^## Testing$' docs/conventions.md 2> /dev/null; then
+    echo "fail: docs/conventions.md has no Testing heading"
+    fail=1
+  fi
+  has_phrases docs/conventions.md testing << 'PHRASES'
+`test/runner/run_all.rb`, the test runner, requires every test
+`make test-one T=test/NAME.rb` compiles one test on its own
+`spinel -O 0` and, for the runner and a single test, `--incremental`
+`carat/testing.rb` is Carat's assertion harness
+It is about one hundred lines, uses no reflection, and is the only test dependency.
+so a new failure shows up as a diff with the failing table row in it.
+(cursor moves, scrolling, typing, word motion, line edits, undo, and redo on 100,000 lines
+the explorer open, the dot command beside the commands it repeats, a thousand single-line edits, and grep over 150,000 lines
+The test doubles are not in the production require graph
+`test/adapters_assembly.rb` is the shared-instance guard
+The analysis budget fails when Spinel's analysis of a compile root needs more than 2 re-narrowing rounds
+`make diagnose` runs `spinel-doctor`
+Continuous integration is two workflows.
+PHRASES
+  has_phrases docs/spinel-notes.md toolchain << 'PHRASES'
+- Compiler: Spinel parses Ruby with Prism, infers types across the whole program, emits C, and calls the system C compiler
+The project pins one exact Spinel commit in the Makefile
+`make toolchain` fetches the pinned commit into `tmp/.spinel`
+`SPINEL_SRC` and `PREFIX` override them
+`make toolchain-clean`
+A clone needs a C compiler, `make`, `git`, and `curl`.
+PHRASES
+  for gone in 'Toolchain location' 'one exact Spinel commit' 'tmp/.toolchain' 'toolchain-clean' 'It is about one hundred lines' 'test/runner/run_all.rb' 'make test-one T=test/NAME.rb' 'SPINEL_CACHE_DIR' 'make bench-budget'; do
+    if grep -q -F -e "$gone" docs/architecture.md 2> /dev/null; then
+      echo "fail: docs/architecture.md still holds moved text: $gone"
+      fail=1
+    fi
+  done
+}
+
+groups=${*:-refs stages moved}
 for g in $groups; do
   case $g in
     refs) group_refs ;;
     stages) group_stages ;;
+    moved) group_moved ;;
     *) echo "unknown group: $g"; exit 2 ;;
   esac
 done

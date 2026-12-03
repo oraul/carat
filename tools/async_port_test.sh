@@ -58,7 +58,7 @@ group_architecture() {
 # group_architecture_kept: docs/architecture.md keeps, word for word, the text
 # the async port does not touch, which its byte-budget trims once reworded
 # (section 4.2, the scroll keys, arrange, and highlight lines of section 5.3,
-# the process, testing, and bench lines, the roadmap's delivered notes and
+# the process lines, the roadmap's delivered notes and
 # spike paragraph), and tools/docs_lint.sh gives the file the budget of 90000
 # bytes the user chose on 2026-12-03 to hold them beside the port's text.
 group_architecture_kept() {
@@ -77,10 +77,6 @@ Only the rows a window shows and the rows above them are ever tokenized
 and makes sure every visible row has its tokens, so the frame presenter only reads them.
 `PIPE` trapped (design `lsp-diagnostics`, Spike).
 to be written with the first process plugin.
-It is about one hundred lines, uses no reflection, and is the only test dependency.
-so a new failure shows up as a diff with the failing table row in it.
-(cursor moves, scrolling, typing, word motion, line edits, undo, and redo on 100,000 lines
-the explorer open, the dot command beside the commands it repeats, a thousand single-line edits, and grep over 150,000 lines
 Each leaves the editor usable and `make check` green.
 This change proves the whole toolchain before any editing exists.
 `docs/compatibility.md` starts here.
