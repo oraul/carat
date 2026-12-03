@@ -17,6 +17,7 @@ This change is outside the roadmap of `docs/architecture.md`: it changes the pro
 - Verify runs `tools/workflow.sh tdd CHANGE` once for all the done tasks (task 6).
 - tdd refuses a red whose only failure is a missing file or a load error (task 7).
 - The review loop of this change added seven tasks (8.1 to 8.7): `workflow.sh pr` refuses a title holding a single quote, which the merge call cannot carry, and the prompts say so; the runner profile of the guard names the gh api merge call as the merger's alone, the other profiles' refusals kept under test; deliver.js checks each settled finding by its title against the `[review]` tasks and the `## Decided by the user` entries of tasks.md; tdd refuses a red only when the missing file is one its command names, so a red that fails to load a file the fix adds counts; and docs/workflow.md describes verify's one tdd call, the refused red, and the review rounds.
+- The second review loop added five tasks (9.1 to 9.5): deliver.js checks after each reviewer start that the worktree is clean and HEAD unmoved, since the reviewer's Bash can write; tdd's hollow check compares the command's path words with the missing path alone, not the Spinel location prefix, which names the test file; tasks 3.1 and 3.2, replaced by 3.3, become duplicates of it; the code map names five agents; and the branch's long commit subjects are reworded.
 
 ## Out of scope
 

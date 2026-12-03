@@ -46,6 +46,14 @@
 - [x] 8.6 Name in docs/workflow.md and contributor.md the red that tdd refuses for a missing test file [review] (test: sh tools/workflow_test.sh tdd-docs)
 - [x] 8.7 Describe in docs/workflow.md the review's two skills a round, the start again, and the settled findings [review] (test: sh tools/workflow_test.sh review-docs)
 
+## 9. Review findings (the review loop, round 2)
+
+- [ ] 9.1 Run in deliver.js, after each reviewer start and before the settled check, one runner call that fails unless the worktree is clean and HEAD is the head the review began at, stop the run when it fails, and correct docs/workflow.md to say the reviewer's Bash is held only by the contributor profile of the guard [review] (test: sh tools/workflow_test.sh reviewer-clean)
+- [ ] 9.2 Compare in tdd's hollow check the path words of the command with the missing path alone, taken per message form and never the FILE:LINE: location, so a Spinel red naming the test file in its prefix still counts [review] (test: sh tools/workflow_test.sh tdd-red-path)
+- [ ] 9.3 Mark tasks 3.1 and 3.2 as duplicates of 3.3 with titles saying 3.3 replaced them, and retitle 8.7 to the settled-findings check its test covers [review] (test: sh tools/workflow_test.sh tasks-superseded)
+- [ ] 9.4 Correct docs/codebase-map.md to the five agents and to the settings.json allow of the gh api squash merge beside the denied gh pr merge [review] (test: sh tools/workflow_test.sh map-agents)
+- [ ] 9.5 Reword the 21 commit subjects of the branch over 72 characters, keeping each scope and the single trailer [review] (test: sh tools/workflow_test.sh branch-subjects)
+
 ## Decided by the user
 
 - 2026-12-03: add the seven code-review findings of round 1 as [review] tasks and fix them test first, edits to tools/workflow_guard.sh and files under .claude/ included; the gh api merge call is refused by every profile but the merger's, a title holding a single quote is refused by `workflow.sh pr`, deliver.js checks each settled finding against tasks.md, and the hollow-red check refuses only a missing file its own command names.
