@@ -29,7 +29,7 @@
 ## 6. Verify in one tdd run (sprint task 6, verify-one-tdd)
 
 - [x] 6.1 Start one runner call tools/workflow.sh tdd CHANGE for all the done tasks, no ids call and no call a task, and rewrite the label rows [sprint 6] (test: sh tools/workflow_test.sh verify-tdd)
-- [ ] 6.2 Fail verify with the refusal line of the task tdd refuses [sprint 6] (test: sh tools/workflow_test.sh verify-refusal)
+- [x] 6.2 Fail verify with the refusal line of the task tdd refuses [sprint 6] (test: sh tools/workflow_test.sh verify-refusal)
 
 ## 7. A red that is real (sprint task 7, tdd-real-red)
 
