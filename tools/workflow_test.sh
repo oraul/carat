@@ -228,7 +228,7 @@ group_runner() {
 
 group_wiring() {
   a='{"change":"c","branch":"chore/c","sprint":"docs/sprints/sprint.20261129T120000Z.md"}'
-  expect "wiring: the steps run in order on a sprint delivery" 0 '"labels":\["runner: worktree","runner: preflight","contributor: propose","runner: open","contributor: apply 1","runner: open","runner: head","contributor: review 1","runner: open","contributor: archive","runner: head","runner: stages","runner: docs-lint","runner: gates","runner: ids","runner: tdd 1\.1","runner: outcome","runner: head","runner: merges","contributor: review 2","runner: open","contributor: body","runner: head","runner: push","merger 1"\]' flow2 happy "$a"
+  expect "wiring: the steps run in order on a sprint delivery" 0 '"labels":\["runner: worktree","runner: preflight","contributor: propose","runner: open","contributor: apply 1","runner: open","runner: head","contributor: review 1","runner: open","contributor: archive","runner: head","runner: stages","runner: docs-lint","runner: gates","runner: tdd","runner: outcome","runner: head","runner: merges","contributor: review 2","runner: open","contributor: body","runner: head","runner: push","merger 1"\]' flow2 happy "$a"
   expect "wiring: a delivery that merges reports it" 0 '"merged: abc"' flow2 happy "$a"
   expect "wiring: a review loop that fixed findings is reviewed again before the push" 0 '"contributor: review 1".*"runner: merges","contributor: review 2"' flow2 findings "$a"
   expect "wiring: a start that closes no task stops the run" 0 '"stopped":"a start closed no task \(3 open\)' flow2 stuck "$a"
@@ -395,6 +395,7 @@ async function agent(prompt, opts) {
     if (label === 'runner: open') out = opens.length > 1 ? opens.shift() : opens[0]
     if (label === 'runner: stages') out = 'docs-lint gates'
     if (label === 'runner: ids') out = '1.1'
+    if (/^runner: tdd/.test(label)) out = scenario === 'tddnone' ? 'nothing to prove' : 'confirmed 1.1'
     if (scenario === 'sidemerge' && label === 'runner: merges') return { exit: 0, output: 'run-exit=1' }
     if (scenario === 'mgfail' && label === 'runner: merge gates' && !mgFailed) { mgFailed = true; return { exit: 0, output: 'FAIL origin: x\nrun-exit=1' } }
     if (label === 'runner: head') { out = scenario === 'badhead' ? 'x; touch y' : (heads++).toString(16).padStart(40, 'a'); lastHead = out }
@@ -432,7 +433,7 @@ NODE
 
 group_wiring2() {
   a='{"change":"c","branch":"chore/c","sprint":"docs/sprints/sprint.20261129T120000Z.md"}'
-  expect "wiring2: verify runs each stage the diff needs, then each task's proof, one runner call each" 0 '"runner: stages","runner: docs-lint","runner: gates","runner: ids","runner: tdd 1\.1"' flow2 happy "$a"
+  expect "wiring2: verify runs each stage the diff needs, then the proof of every task in one runner call" 0 '"runner: stages","runner: docs-lint","runner: gates","runner: tdd"' flow2 happy "$a"
   expect "wiring2: commits after the reviews are reviewed again before the push" 0 '"contributor: review 2","runner: open","contributor: body","runner: head","runner: push","merger 1"' flow2 happy "$a"
   expect "wiring2: the worktree is hidden and holds links to the toolchain" 0 'tmp/\.deliver-c.*ln -s' flow2 happy "$a"
   expect "wiring2: every runner command ends by printing its exit code" 0 'run-exit=\$\?' flow2 happy "$a"
@@ -585,7 +586,7 @@ group_checks3() {
 group_wiring3() {
   a='{"change":"c","branch":"chore/c","sprint":"docs/sprints/sprint.20261129T120000Z.md"}'
   expect "wiring3: Prepare copies main's tools out of the branch's reach" 0 'git archive FETCH_HEAD tools [|] tar -x -C \.git/workflow/c' flow2 happy "$a"
-  expect "wiring3: the steps run that copy" 0 'sh \.\./\.\./\.git/workflow/c/tools/workflow\.sh tdd c 1\.1' flow2 happy "$a"
+  expect "wiring3: the steps run that copy" 0 'sh \.\./\.\./\.git/workflow/c/tools/workflow\.sh tdd c; ' flow2 happy "$a"
   expect "wiring3: the tasks are counted by the change's name" 0 'workflow\.sh open c; [}]' flow2 happy "$a"
   expect "wiring3: a late review's fixes are verified again before the push" 0 '"contributor: review 2".*"runner: stages".*"contributor: body"' flow2 late "$a"
   expect "wiring3: pr needs a clean tree, reads the title file, and only pr.md is staged" 0 'git status --porcelain.*workflow\.sh pr c && git add openspec/changes/archive/[?]{4}-[?]{2}-[?]{2}-c/pr\.md && [{] git diff --cached' flow2 happy "$a"
@@ -654,7 +655,7 @@ group_final() {
   a='{"change":"c","branch":"chore/c","sprint":"docs/sprints/sprint.20261129T120000Z.md"}'
   expect "final: the re-review checks each merge brought in only main's commits" 0 'git rev-list --merges a{39}[0-9]+[.][.]HEAD.*git merge-base --is-ancestor' flow2 conflict "$a"
   expect "final: a merge of anything but main is reviewed whole" 0 '^whole$' narrowed sidemerge "$a"
-  expect "final: verify empties the confirmed ids before proving the tasks" 0 ': > build/workflow/c/confirmed && awk' flow2 happy "$a"
+  expect "final: verify leaves emptying the confirmed ids to the one tdd call" 0 '^0$' flow2count ': > build/workflow/c/confirmed' happy "$a"
   expect "final: sprint and plan together stop the run before any agent" 0 '"labels":\[\].*"stopped":"invalid args' flow2 happy '{"change":"c","branch":"chore/c","sprint":"docs/sprints/sprint.20261129T120000Z.md","plan":"p"}'
   expect "final: a branch the push would refuse stops the run before any agent" 0 '"labels":\[\].*"stopped":"invalid args' flow2 happy '{"change":"c","branch":"chore/a-","sprint":"docs/sprints/sprint.20261129T120000Z.md"}'
   expect "final: the contributor is not told never to commit after the reviews" 1 '^$' grep -F 'never commit after the reviews' "$root/.claude/agents/contributor.md"
@@ -853,6 +854,15 @@ group_body_words() {
   expect "body-words: the packaging prompt tells the start to run the pr-body gate on the body and fix it until it passes" 0 '"bodies":\[".*Before you return, run .*tools/gates\.sh pr-body [^ ]*body\.md.* on the body, and fix the body until it passes' flow2 happy "$a"
   expect "body-words: contributor.md gives the exact words the Testing section names" 0 '^ok$' has "$c" 'in these exact words, `the security review` and `the code review`'
   expect "body-words: contributor.md tells the start to run the pr-body gate before it returns" 0 '^ok$' has "$c" 'Before you return, run `BASE=origin/main sh tools/gates.sh pr-body build/workflow/CHANGE/body.md` on the body, and fix the body until it passes'
+}
+
+group_verify_tdd() {
+  a='{"change":"c","branch":"chore/c","sprint":"docs/sprints/sprint.20261129T120000Z.md"}'
+  expect "verify-tdd: verify starts one runner call for the proof of every done task" 0 '^1$' flow2again '"runner: tdd"' happy "$a"
+  expect "verify-tdd: the one call is labelled runner: tdd, after the stages" 0 '"runner: stages","runner: docs-lint","runner: gates","runner: tdd","runner: outcome"' flow2 happy "$a"
+  expect "verify-tdd: there is no ids call" 0 '^0$' flow2again '"runner: ids"' happy "$a"
+  expect "verify-tdd: the call is workflow.sh tdd CHANGE alone, no task id" 0 'workflow\.sh tdd c; [}]; echo' flow2 happy "$a"
+  expect "verify-tdd: a tdd output with no confirmed task is no proof" 0 'verify failed 3 times: no done task to prove' flow2 tddnone "$a"
 }
 
 group_claude() {
@@ -1418,7 +1428,7 @@ group_round15() {
 # One-time checks of a migration, run only by name (tdd proves their
 # tasks so): they read files outside TOOLS_RE or pin content the planner
 # moves, so the default run never fails on them: tidy3 v1-records refs v1-design round15.
-for g in ${*:-sprint-check open tdd outcome pr message preflight loop runner wiring agents wait docs tdd2 checks2 open2 stages wiring2 guard docs2 guard2 checks3 wiring3 round3 docs3 round4 final round7 round8 review2 review3 claude conventions prdoc makehelp claude2 moved2 claude3 refs2 gates2 claude4 scope2 gates3 v1-process v1-tools v1-gates origin2 origin3 lanes2 origin4 migration origin5 tidy4 moved3 simplify origin6 origin7 origin8 round10 round11 round12 round13 round14 round16 round17 round18 round20 round21 round22 round23 round24 round25 round26 round27 round28 round29 trim rename round1 keeppin round2 round3b round4b round5b merge-agent merge-guard merge-reads merge-docs merge-allow review-settled settled-docs review-both review-again resume-head body-words}; do
+for g in ${*:-sprint-check open tdd outcome pr message preflight loop runner wiring agents wait docs tdd2 checks2 open2 stages wiring2 guard docs2 guard2 checks3 wiring3 round3 docs3 round4 final round7 round8 review2 review3 claude conventions prdoc makehelp claude2 moved2 claude3 refs2 gates2 claude4 scope2 gates3 v1-process v1-tools v1-gates origin2 origin3 lanes2 origin4 migration origin5 tidy4 moved3 simplify origin6 origin7 origin8 round10 round11 round12 round13 round14 round16 round17 round18 round20 round21 round22 round23 round24 round25 round26 round27 round28 round29 trim rename round1 keeppin round2 round3b round4b round5b merge-agent merge-guard merge-reads merge-docs merge-allow review-settled settled-docs review-both review-again resume-head body-words verify-tdd}; do
   fn="group_$(printf '%s' "$g" | tr '-' '_')"
   before=$total
   if command -v "$fn" > /dev/null 2>&1; then
