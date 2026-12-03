@@ -159,14 +159,6 @@
 - Category: pipeline
 - Added: 2026-11-11
 
-### RISKY_CONFIG omits pager keys (sprint-14 sweep security Low (3))
-
-- Location: tools/agent_guard.sh:884.
-- Why: a pager.CMD key runs a shell command whenever a git verb pages, and the guard does not refuse it.
-- Fix outline: add pager keys to RISKY_CONFIG and its copy, with a tools-test case. Queued in `lane-guards`.
-- Category: security
-- Added: 2026-11-17
-
 ### moved writes the run state yet stays a read-profile verb for agents
 - Location: tools/agent_guard.sh:612
 - Why: security: moved now writes the run state (drop_key, write_key) and its record gates the review record the merge gate reads, yet the checker and reviewers may run it with any commit.
@@ -268,14 +260,6 @@ none
 - Fix: give the benchmark its own guard profile (or an `only_profiles` check on `save`) and add the guard cases for the other profiles refusing it.
 none
 - Category: pipeline
-- Added: 2026-11-23
-
-### RISKY_CONFIG omits pager keys (sprint-14 sweep security Low (3))
-- Location: tools/agent_guard.sh RISKY_CONFIG, tools/rules.sh:60
-- Why: the line must change in tools/rules.sh with the guard's copy (tools/tools_test.sh requires them equal), and the brief stops a change that edits tools/rules.sh; moved to risky-config-pager (Pool 1), not fixed here.
-- Fix: add the pager keys to both lines in the one change that may edit tools/rules.sh.
-- Also: tools/rules.sh, tools/tools_test.sh
-- Category: security
 - Added: 2026-11-23
 
 ### the runner profile admits run_state.sh review and phase with at tools/agent_guard.sh:707 (sprint-30 sweep security Low (4), note 1)

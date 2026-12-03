@@ -23,14 +23,6 @@
 - Category: plugins
 - Added: 2026-11-19
 
-### Grep.safe passes bidi and zero-width format code points into rows
-- Location: carat/plugins/finder/grep.rb (Grep.safe, Grep.utf8_size, and the class comment wrap)
-- Why: U+202A to U+202E and U+2066 to U+2069 from untrusted files reach the rows, so a row can show another path or line; Grep.safe and Grep.utf8_size are public though used only inside Grep, and the class comment overruns the wrap. Not delivered by finder-grep-b.
-- Fix: replace those code points in Grep.safe, make Grep.safe and Grep.utf8_size private class methods, rewrap the class comment, with a test row per replaced code point.
-none
-- Category: plugins
-- Added: 2026-11-20
-
 ### Grep rows still pass the other invisible format code points
 
 - Location: carat/plugins/finder/grep.rb:221 (`format_control?`), security Low (3)
