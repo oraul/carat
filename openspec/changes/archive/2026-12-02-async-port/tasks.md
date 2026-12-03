@@ -65,7 +65,7 @@
 - [x] 11.4 Deliver a plugin's task that crashed as a failure and release its slot, and tell a program job's listener it failed, with the child ended [review] (test: make test-one T=test/plugins_tasks_crash.rb)
 - [x] 11.5 Keep a task that cancels itself cancelled when it next parks, sleeps, or waits on a handle, so it is never resumed and never delivers [review] (test: make test-one T=test/drivers_fiber_runner_self_cancel.rb)
 - [x] 11.6 Word the idle task's header as the design has it: a started slice goes on to its next pass when a key waits, and the task is dropped once the key is read [review] (test: sh tools/async_port_test.sh idle-wording)
-- [ ] 11.10 Decide the finding that the architecture's byte-budget trims reworded text the async port does not touch (section 4.2, the scroll keys of 5.3, the delivered notes of the roadmap) [review] (test: sh tools/async_port_test.sh architecture-kept)
+- [ ] 11.10 Restore the untouched wording the byte-budget trims of docs/architecture.md reworded (section 4.2, the scroll keys and the arrange and highlight lines of section 5.3, the process, testing, and bench lines, the roadmap's delivered notes and spike paragraph), and raise the budget of docs/architecture.md in tools/docs_lint.sh from 88064 to 90000 bytes, decided by the user 2026-12-03 [review] (test: sh tools/async_port_test.sh architecture-kept)
 
 ## 12. The review loop, round 2
 
