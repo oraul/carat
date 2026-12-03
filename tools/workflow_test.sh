@@ -1113,11 +1113,10 @@ group_tasks_superseded() {
 }
 
 group_map_agents() {
-  m="$root/docs/codebase-map.md"
-  expect "map-agents: the code map names the five agents" 0 '^ok$' has "$m" 'its five agents'
-  expect "map-agents: the code map no longer says four agents" 1 '^$' grep -F 'its four agents' "$m"
-  expect "map-agents: the code map names the allowed gh api squash merge beside the denied gh pr merge" 0 '^ok$' has "$m" 'the allowed gh api squash merge, the denied gh pr merge'
-  expect "map-agents: the code map no longer lists the denied merge alone" 1 '^$' grep -F 'the OpenSpec telemetry, the denied merge)' "$m"
+  s="$root/.claude/settings.json"
+  expect "map-agents: .claude/agents holds the five agents" 0 '^5$' sh -c "ls '$root'/.claude/agents/*.md | wc -l | tr -d ' '"
+  expect "map-agents: the settings allow the gh api squash merge" 0 '^ok$' has "$s" 'merge_method=squash'
+  expect "map-agents: the settings deny gh pr merge" 0 '^ok$' has "$s" 'Bash(gh pr merge:*)'
 }
 
 group_verify_docs() {
@@ -1224,9 +1223,7 @@ group_late_review_tree() {
 }
 
 group_review_loop_docs() {
-  m="$root/docs/codebase-map.md"
-  expect "review-loop-docs: the code map says the reviewer does both reviews each round and the contributor applies its findings" 0 '^ok$' has "$m" 'the reviewer does the security review and the code review each round and the contributor applies its findings'
-  expect "review-loop-docs: the code map no longer says the contributor runs its review loop" 1 '^$' grep -F 'its review loop' "$m"
+  expect "review-loop-docs: docs/workflow.md says the reviewer does both reviews itself and the contributor applies its findings" 0 '^ok$' sh -c "grep -q -F 'does both reviews itself' '$root/docs/workflow.md' && grep -q -F 'The contributor then adds each finding' '$root/docs/workflow.md' && echo ok"
 }
 
 group_tdd_header() {
@@ -1612,8 +1609,8 @@ group_origin4() {
 }
 
 group_tidy3() {
-  expect "tidy3: the code map says the push runs the origin and static gates" 0 '^ok$' has "$root/docs/codebase-map.md" 'origin` and `static'
-  expect "tidy3: the code map names the planner's branch among the docs lint's both-lane cases" 0 '^ok$' has "$root/docs/codebase-map.md" 'adds a sprint file'
+  expect "tidy3: docs/workflow.md says the push runs the origin and static gates" 0 '^ok$' has "$root/docs/workflow.md" 'origin` and `static'
+  expect "tidy3: the docs lint names the planner's branch among its both-lane cases" 0 '^ok$' has "$here/docs_lint.sh" 'adds a sprint file'
   expect "tidy3: the open-pr Action's comment names workflow.sh pr for pr.md" 0 '^0$' sh -c "grep -c -F '(tools/open_pr.sh write)' '$root/.github/workflows/open-pr.yml'; true"
   expect "tidy3: the workflow tests keep no unused lane helper" 0 '^0$' sh -c "grep -c -E '^(lanes_repo|bothlanes)[(][)]' '$here/workflow_test.sh'; true"
   expect "tidy3: the deferred list records the backlog entries left on removed code" 0 '^ok$' has "$root/docs/sprints/deferred.md" 'backlog entries whose only location is removed v1 code'
@@ -1997,9 +1994,7 @@ group_settled_long() {
 }
 
 group_map_no_hook() {
-  m="$root/docs/codebase-map.md"
-  expect "map-no-hook: the code map names no hook running the merger guard" 1 '^$' grep -F 'the hook that runs the merger guard' "$m"
-  expect "map-no-hook: the code map still names the allowed squash merge and the denied gh pr merge" 0 '^ok$' has "$m" 'the allowed gh api squash merge, the denied gh pr merge'
+  expect "map-no-hook: the settings still allow the gh api squash merge and deny gh pr merge" 0 '^ok$' sh -c "grep -q -F 'merge_method=squash' '$root/.claude/settings.json' && grep -q -F 'Bash(gh pr merge:*)' '$root/.claude/settings.json' && echo ok"
 }
 
 group_settled_stop() {
@@ -2017,15 +2012,9 @@ group_proposal_round8() {
 }
 
 group_map_reviewer() {
-  m="$root/docs/codebase-map.md"
   g="$root/tools/workflow_guard.sh"
-  expect "map-reviewer: the agent_guard.sh entry names the reviewer beside the contributor and planner" 0 '^ok$' has "$m" 'the guard of the contributor, planner, and reviewer, its one profile'
-  expect "map-reviewer: the workflow_guard.sh entry names the reviewer among the agent_guard.sh users" 0 '^ok$' has "$m" '(the contributor, planner, and reviewer run `tools/agent_guard.sh`)'
-  expect "map-reviewer: the workflow_guard.sh entry no longer names the contributor and planner alone" 1 '^$' grep -F '(the contributor and planner run `tools/agent_guard.sh`)' "$m"
-  expect "map-reviewer: the entry describes the merger's four fixed gh api GET reads" 0 '^ok$' has "$m" 'reads GitHub with four fixed `gh api -X GET` forms'
-  expect "map-reviewer: the entry names the message file the merger writes" 0 '^ok$' has "$m" 'build/workflow/CHANGE/message'
-  expect "map-reviewer: the entry names the one gh api PUT merge call" 0 '^ok$' has "$m" 'one `gh api -X PUT` call'
-  expect "map-reviewer: the entry no longer says the merger prints the message and merges its head" 1 '^$' grep -F 'prints the squash message, and merges only its head' "$m"
+  expect "map-reviewer: the guard header names the message file the merger writes" 0 '^ok$' has "$g" 'build/workflow/NAME/message'
+  expect "map-reviewer: the guard header names the one gh api PUT merge call" 0 '^ok$' has "$g" 'holding only gh api -X PUT'
   expect "map-reviewer: the workflow_guard.sh header names the reviewer" 0 '^ok$' has "$g" 'the contributor, planner, and reviewer run the contributor'
   expect "map-reviewer: the workflow_guard.sh header no longer names the contributor and planner alone" 1 '^$' grep -F 'the contributor and planner run the contributor' "$g"
 }
@@ -2051,7 +2040,6 @@ group_message_write() {
   expect "message-write: it still writes the title file next to it" 0 '^$' cguard Write '{"file_path":"/w/tmp/.deliver-c/build/workflow/c/title","content":"x"}'
   expect "message-write: it still writes a file named message elsewhere" 0 '^$' cguard Bash '{"command":"echo x > docs/message"}'
   expect "message-write: the guard header names the message file" 0 '^ok$' has "$here/agent_guard.sh" "the merger's message file"
-  expect "message-write: the code map names it in the agent_guard.sh entry" 0 '^ok$' has "$root/docs/codebase-map.md" "or of the merger's message file"
   expect "message-write: workflow.md says the contributor profile refuses every write of the message file" 0 '^ok$' has "$root/docs/workflow.md" 'refuses every write of that message file'
 }
 
@@ -2138,7 +2126,6 @@ group_tools_quiet() {
   expect "tools-quiet: a failing case of tools_test.sh still prints its FAIL line by default" 0 '^FAIL a failing case' quiet_expect TOOLS_TEST_VERBOSE=
   expect "tools-quiet: TOOLS_TEST_VERBOSE=1 prints the ok line of a passing case" 0 '^ok   a passing case$' quiet_expect TOOLS_TEST_VERBOSE=1
   expect "tools-quiet: the header of tools_test.sh names TOOLS_TEST_VERBOSE" 0 '^ok$' has "$here/tools_test.sh" 'TOOLS_TEST_VERBOSE=1'
-  expect "tools-quiet: the code map names TOOLS_TEST_VERBOSE under tools/tools_test.sh" 0 '^ok$' has "$root/docs/codebase-map.md" 'TOOLS_TEST_VERBOSE=1'
 }
 
 # The code map is a table of contents (layers, context groups, names), so
