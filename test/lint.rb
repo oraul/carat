@@ -855,6 +855,27 @@ module LintTest
     names.sort
   end
 
+  # One line per class of a source with no header comment, as "LINE: class
+  # NAME has no header comment": a class header comment is the class
+  # documentation (docs/conventions.md, Coding conventions), so the line
+  # before a `class Name` line is a comment line. `class << self` opens no
+  # class of the program and a record is no class line.
+  def self.header_problems(text)
+    problems = []
+    previous = ""
+    number = 0
+    text.each_line do |raw|
+      number += 1
+      stripped = raw.strip
+      if stripped.match?(/\Aclass [A-Z]/) && !previous.start_with?("#")
+        name = stripped[6, stripped.length].to_s.split(/[ <(]/)[0].to_s
+        problems << "#{number}: class #{name} has no header comment"
+      end
+      previous = stripped
+    end
+    problems
+  end
+
   # ---------------------------------------------- lists of program objects
   #
   # docs/spinel-notes.md: a list of objects of a program class is a class of
@@ -1461,6 +1482,7 @@ module LintTest
       next if path == "carat/domain/default_config.rb"
       text = File.read(path)
       shadow_problems(text).each { |problem| violations << "#{path}:#{problem}" }
+      header_problems(text).each { |problem| violations << "#{path}:#{problem}" }
       lines = text.lines
       expected = expected_declaration(path)
       if expected.declared?
