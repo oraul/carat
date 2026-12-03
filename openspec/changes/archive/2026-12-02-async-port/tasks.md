@@ -65,9 +65,6 @@
 - [x] 11.4 Deliver a plugin's task that crashed as a failure and release its slot, and tell a program job's listener it failed, with the child ended [review] (test: make test-one T=test/plugins_tasks_crash.rb)
 - [x] 11.5 Keep a task that cancels itself cancelled when it next parks, sleeps, or waits on a handle, so it is never resumed and never delivers [review] (test: make test-one T=test/drivers_fiber_runner_self_cancel.rb)
 - [x] 11.6 Word the idle task's header as the design has it: a started slice goes on to its next pass when a key waits, and the task is dropped once the key is read [review] (test: sh tools/async_port_test.sh idle-wording)
-- [ ] 11.7 Decide the finding that the idle work spins a core with the real runner, which the code does not do: the task parks READY for six turns, ends, and the next tick waits the whole idle timeout [review] (test: make test-one T=test/adapters_idle_wait.rb)
-- [ ] 11.8 Decide the finding that git signs for a buffer edited while git runs stay missing until the next open, save, or focus, which sprint task 6 accepts (an answer for a buffer changed since the ask is dropped) [review] (test: make test-one T=test/editor_git_signs_reask.rb)
-- [ ] 11.9 Decide the finding that six commit subjects of the branch are longer than 72 characters, which the squash merge replaces with the pull request title [review] (test: sh tools/async_port_test.sh commit-subjects)
 - [ ] 11.10 Decide the finding that the architecture's byte-budget trims reworded text the async port does not touch (section 4.2, the scroll keys of 5.3, the delivered notes of the roadmap) [review] (test: sh tools/async_port_test.sh architecture-kept)
 
 ## 12. The review loop, round 2
@@ -77,9 +74,6 @@
 - [x] 12.3 Wait for a pending escape byte the time it has left, not the whole ESCAPE_TIMEOUT again, so a tick shortened by a timer no longer flushes it late [review] (test: make test-one T=test/adapters_escape_remaining.rb)
 - [x] 12.4 Hold the start of the terminal's reply REPLY_SECONDS from the last piece that came, not from the first [review] (test: make test-one T=test/drivers_ansi_terminal_reply_grows.rb)
 - [x] 12.5 Wrap the idle task's header at the width of the rest of the file [review] (test: sh tools/async_port_test.sh idle-wrap)
-- [ ] 12.6 Decide the finding that ProgramJob sets its failure in abandon instead of overriding crashed, which the pinned Spinel refuses: a crashed override of ProgramJob makes Boundary.copied_lines take a poly array and the C compile fail, with a nil, a status, or a string body alike [review] (test: make test-one T=test/use_cases_program_job_crashed.rb)
-- [ ] 12.7 Decide the finding that AnsiTerminal reads the monotonic clock itself instead of an injected ClockPort, as ProcessRunner does, so its test sleeps 0.3 seconds [review] (test: make test-one T=test/drivers_ansi_terminal_clock.rb)
-- [ ] 12.8 Decide the finding, present before this change, that a key typed while the start of the terminal's reply is held joins it, the drop waiting for the idle timeout [review] (test: make test-one T=test/drivers_ansi_terminal_held_key.rb)
 
 ## 13. The review loop, round 3
 
@@ -98,32 +92,57 @@
 - [x] 15.1 Keep an ask the host refused for lack of room waiting and submit it again when a task of the plugin ends or is cancelled, so buffers opened together past the plugin's 16 tasks still get their signs and segment [review] (test: make test-one T=test/editor_git_signs_many.rb)
 - [x] 15.2 Kill the child of a program task whose output passed the 64 KiB limit as the read stops, as a child past its deadline is killed, so one that is blocked on its pipe is not left running with nothing tracking it [review] (test: make test-one T=test/plugins_program_task_limit.rb)
 - [x] 15.3 Remove the stray double blank line after end_job in the process runner [review] (test: sh tools/async_port_test.sh blank-lines)
-- [ ] 15.4 Decide the finding that the finder starts a pointless load task, or reads every file, for a non-grep picker, which the code does not do: close sets a new index, so loading? is false for any picker opened after one that is closed, and a picker is never opened over another [review] (test: make test-one T=test/editor_finder_grep_closed.rb)
-- [ ] 15.5 Decide the finding that Plugin#forget clears the asks without cancelling their tasks, which only activate calls, after a deactivate that cleared the asks and the host that cancelled all of the plugin's tasks, so no ask holds one then [review] (test: make test-one T=test/editor_git_signs_forget.rb)
-- [ ] 15.6 Decide the finding that ProgramJob#run spins when read_within answers nil at once, which the real runner does only outside a task and ManualAsync only for a silent open pipe, neither a path of the editor [review] (test: make test-one T=test/use_cases_program_job_nil.rb)
-- [ ] 15.7 Decide the finding that the runner's failure and overrun counters are never surfaced to the user, a choice of what the editor shows that sprint task 2 leaves to the later threads sprint [review] (test: make test-one T=test/drivers_fiber_runner_surface.rb)
-- [ ] 15.8 Decide the finding that git signs joins the whole buffer's lines to keep the text it asked for, a copy per ask that sprint task 6 accepts to drop an answer for an edited buffer [review] (test: make test-one T=test/editor_git_signs_copy.rb)
-- [ ] 15.9 Decide the finding that ProgramJob, JobListener, SocketChannel, begin_job, end_job, and job_status are not called from a production path, which sprint tasks 8 and 9 ask for as the base of the git and debugger sprints [review] (test: make test-one T=test/drivers_program_job_wired.rb)
-- [ ] 15.10 Decide again the findings of tasks 11.7, 11.8, and 11.9, the burst of zero-wait turns of the idle task, git signs of a buffer edited while git runs, and the commit subjects over 72 characters, which the round repeated [review] (test: sh tools/async_port_test.sh commit-subjects)
 
 ## 16. The review loop, round 6
 
 - [x] 16.1 Cut every line a program job hands its listener at 64 KiB before a character, the line whose break comes in a later chunk than the one that filled the limit included, so no listener hears a line the header promises it never will [review] (test: make test-one T=test/drivers_program_job_long.rb)
 - [x] 16.2 Declare API 2.18 in the manifests of the test plugins that submit a task, which declared 2.17, so the tests run against a manifest that matches the API they use [review] (test: sh tools/async_port_test.sh test-versions)
-- [ ] 16.3 Decide again the findings of tasks 11.7, 11.8, 11.9, and 15.8, the burst of zero-wait turns of the idle task, git signs of a buffer edited while git runs, the commit subjects over 72 characters, and the whole-buffer join of git signs, which the second round of the loop repeated [review] (test: make test-one T=test/editor_git_signs_fingerprint.rb)
 
 ## 17. The review loop, round 7
 
 - [x] 17.1 Have the manual port's cancel call the task's abandon once, as the fiber runner's does, so a test over the harness sees the cancel-to-abandon path of a plugin task and a job [review] (test: make test-one T=test/ports_async_abandon.rb)
 - [x] 17.2 Drop the require of task_requests from plugin_task.rb, which task_requests requires back, so the three files hold no circular require [review] (test: sh tools/async_port_test.sh requires)
-- [ ] 17.3 Decide again the finding that the runner's failure and overrun counters are never surfaced, now a medium one, which task 15.7 holds for the user: what the editor shows is a design choice, and the port's table, its doubles, and docs/design.md would change with it [review] (test: make test-one T=test/drivers_fiber_runner_surface.rb)
-- [ ] 17.4 Decide the finding that GitSigns cancel skips the ask after the one it removes, which no path reaches while refresh cancels before it adds, so a buffer holds one ask [review] (test: make test-one T=test/editor_git_signs_cancel_two.rb)
-- [ ] 17.5 Decide the finding that SocketChannel loops when called outside a task, which its header rules out and its one caller, a task, honours [review] (test: make test-one T=test/drivers_socket_probe_off_task.rb)
-- [ ] 17.6 Decide the finding that FakeProcesses keeps the writer of a silent or held capture open after end_capture, a descriptor of a test double that ends with its test [review] (test: make test-one T=test/doubles_fake_processes_close.rb)
 
 ## 18. The review loop, round 8
 
 - [x] 18.1 Cut a line of continuation bytes alone at the limit, which no character boundary lies in, so the cut never backs up to zero and a job never delivers empty pieces for ever [review] (test: make test-one T=test/drivers_program_job_long.rb)
 - [x] 18.2 Cancel every running task when the assembly closes, so the child of a program task or job is ended and reaped as the editor quits and not left to find its closed pipe [review] (test: make test-one T=test/adapters_editor_assembly_close.rb)
-- [ ] 18.3 Decide the finding that SocketChannel write_frame spins on a full socket, a zero-wait tick per turn inside a task and a hang outside one, which task 17.5 held for the outside case alone: the writable park needs a runner method the port lacks [review] (test: make test-one T=test/drivers_socket_write_full.rb)
-- [ ] 18.4 Decide again the findings of tasks 11.9, 12.7, 12.8, 15.6, 15.9, 17.3, 17.4, and the eight commit subjects over 72 characters, which the round repeated; each is held for the user [review] (test: make test-one T=test/editor_git_signs_cancel_again.rb)
+
+## Decided by the user
+
+These findings are settled (2026-12-03), and a later review round does not add them again.
+
+Kept as is, the reviewer's own note says it cannot happen or no path reaches it:
+
+- 11.7 The idle work spins a core with the real runner: the code does not, the task parks READY for six turns and ends. Kept as is.
+- 15.4 The finder starts a pointless load task for a non-grep picker: the code does not, close sets a new index. Kept as is.
+- 15.5 Plugin#forget clears asks without cancelling their tasks: no ask holds one by then. Kept as is.
+- 15.6 ProgramJob#run spins when read_within answers nil at once: no path of the editor does. Kept as is.
+- 17.4 GitSigns cancel skips the ask after the one it removes: no path reaches it, a buffer holds one ask. Kept as is.
+- 17.5 SocketChannel loops when called outside a task: its header rules it out. Kept as is.
+- 17.6 FakeProcesses keeps the writer of a silent capture open after end_capture: a test double's descriptor ends with its test. Kept as is.
+
+Kept as is, the sprint accepts it:
+
+- 11.8 Git signs of a buffer edited while git runs stay missing until the next open, save, or focus: sprint task 6 accepts it. Kept as is.
+- 15.8 Git signs joins the whole buffer's lines per ask: sprint task 6 accepts it. Kept as is.
+- 15.9 ProgramJob, JobListener, SocketChannel, begin_job, end_job, and job_status have no production caller: sprint tasks 8 and 9 ask for them as the base of the git and debugger sprints. Kept as is.
+- 12.6 ProgramJob sets its failure in abandon instead of overriding crashed, which the pinned Spinel refuses. Kept as is.
+
+Kept as is, the squash merge replaces the subjects with the pull request title:
+
+- 11.9 Six commit subjects of the branch are longer than 72 characters, and 18.4 counts the subjects again. Kept as is.
+
+Set aside to docs/sprints/deferred.md:
+
+- 18.3 SocketChannel write_frame spins on a full socket, which matters once the debugger sprint gives SocketChannel a caller. Set aside.
+- 12.7 AnsiTerminal reads the monotonic clock itself, so its test sleeps 0.3 seconds. Set aside.
+- 12.8 A key typed while the start of the terminal's reply is held joins it, a finding present before this change. Set aside.
+- 15.7 The runner's failure and overrun counters are never shown to the user. Set aside.
+- 17.3 The same finding again, now medium; it overlaps the running-task count the user decides separately. Set aside.
+
+Repeats, closed with their originals:
+
+- 15.10 Repeats 11.7, 11.8, and 11.9. Closed with them.
+- 16.3 Repeats 11.7, 11.8, 11.9, and 15.8. Closed with them.
+- 18.4 Repeats 11.9, 12.7, 12.8, 15.6, 15.9, 17.3, and 17.4, and the commit subjects. Closed with them.
