@@ -84,9 +84,9 @@ module LintTest
   end
 
   # A plugin names nothing of the editor's layers, even without requiring
-  # it: the namespaces of the entities, use cases, adapters, drivers, and
-  # doubles are refused outside comments.
-  PLUGIN_REFERENCES = ["Domain::", "UseCases::", "Adapters::", "Drivers::", "Doubles::"]
+  # it: the namespaces of the entities, ports, use cases, adapters, drivers,
+  # and doubles are refused outside comments.
+  PLUGIN_REFERENCES = ["Domain::", "Ports::", "UseCases::", "Adapters::", "Drivers::", "Doubles::"]
 
   def self.plugin_reference?(stripped)
     return false if stripped.start_with?("#")
@@ -883,10 +883,18 @@ module LintTest
 
   # ------------------------------------------------------------- ports
   #
-  # The port table of docs/architecture.md section 6 names every method of
-  # every port under carat/ports/, and only those: it is the contract an
-  # agent reads.
+  # The Ports table of docs/architecture.md names every method of every port
+  # under carat/ports/, and only those: it is the contract an agent reads.
+  # The section is found by its heading name, never by a number.
   ARCHITECTURE = "docs/architecture.md"
+
+  # The name of a section heading line: the text after its hashes with a
+  # leading section number dropped ("## 6. Ports" and "## Ports" both name
+  # Ports), "" for a line that is no heading of the second level.
+  def self.section_name(stripped)
+    return "" unless stripped.start_with?("## ")
+    stripped[3, stripped.length].to_s.sub(/\A[0-9]+(\.[0-9]+)*\.? +/, "").strip
+  end
 
   # The rows of the port table: the port's name, then the method names the
   # code spans of its second cell give, each cut at its parenthesis; a span
@@ -896,7 +904,7 @@ module LintTest
     inside = false
     text.each_line do |line|
       stripped = line.strip
-      inside = stripped.start_with?("## 6. ") if stripped.start_with?("## ")
+      inside = section_name(stripped) == "Ports" if stripped.start_with?("## ")
       next unless inside && stripped.start_with?("| `")
       cells = stripped.split("|")
       row = [cells[1].to_s.delete("`").strip]
@@ -942,17 +950,17 @@ module LintTest
       listed = []
       rows.each { |row| listed = row if Carat::Json.element(row, 0).to_s == name }
       if listed.empty?
-        problems << "#{ARCHITECTURE} section 6 has no row for #{name}"
+        problems << "the Ports table of #{ARCHITECTURE} has no row for #{name}"
         next
       end
       i = 1
       while i < port.length
-        problems << "#{name}##{Carat::Json.element(port, i)} is missing from the port table of #{ARCHITECTURE} section 6" unless listed.include?(Carat::Json.element(port, i).to_s)
+        problems << "#{name}##{Carat::Json.element(port, i)} is missing from the Ports table of #{ARCHITECTURE}" unless listed.include?(Carat::Json.element(port, i).to_s)
         i += 1
       end
       i = 1
       while i < listed.length
-        problems << "the port table of #{ARCHITECTURE} section 6 names #{name}##{Carat::Json.element(listed, i)}, which #{name} does not define" unless port.include?(Carat::Json.element(listed, i).to_s)
+        problems << "the Ports table of #{ARCHITECTURE} names #{name}##{Carat::Json.element(listed, i)}, which #{name} does not define" unless port.include?(Carat::Json.element(listed, i).to_s)
         i += 1
       end
     end
@@ -1645,9 +1653,9 @@ module LintTest
     t.assert_equal(["", "a constructor takes keyword arguments", "", ""], [constructor_problem("def initialize(actions:, files:)"), constructor_problem("def initialize(actions, files)"), constructor_problem("def initialize(store: Store.new)"), constructor_problem("def call(state, command)")], "the constructor rule")
     member = "a member or keyword is named for its value, not with get_, is_, or has_"
     t.assert_equal([member, member, member, member, "", "", "", ""], [member_problem("attr_reader :has_text #: bool"), member_problem("class Mark < Struct.new(:row, :is_open, keyword_init: true)"), member_problem("class Pair < Data.define(:get_x)"), member_problem("def initialize(row:, has_x:)"), member_problem("class LastSubstitute < Struct.new(:pattern, :replacement_kept, keyword_init: true)"), member_problem("def initialize(history:, actions:)"), member_problem("def find(is_x, count)"), member_problem("attr_reader :text #: String")], "the member and keyword name rule")
-    table = "## 6. Ports\n\n| Port | Methods |\n| --- | --- |\n| `ClockPort` | `now`, `sleep(seconds)` returning `Time` or `\"\"` |\n| `FilePort` | `read(path)` (at most `limit` bytes), `gone` |\n\n## 7. Next\n\n| `SignalPort` | `install` |\n"
-    t.assert_equal([["ClockPort", "now", "sleep"], ["FilePort", "read", "gone"]], port_rows(table), "the port table rows read the method spans of section 6")
-    t.assert_equal(["FilePort#write is missing from the port table of docs/architecture.md section 6", "the port table of docs/architecture.md section 6 names FilePort#gone, which FilePort does not define", "docs/architecture.md section 6 has no row for SignalPort"], port_problems([["ClockPort", "now", "sleep"], ["FilePort", "read", "write"], ["SignalPort", "install"]], port_rows(table)), "the port table rule")
+    table = "## Ports\n\n| Port | Methods |\n| --- | --- |\n| `ClockPort` | `now`, `sleep(seconds)` returning `Time` or `\"\"` |\n| `FilePort` | `read(path)` (at most `limit` bytes), `gone` |\n\n## Next\n\n| `SignalPort` | `install` |\n"
+    t.assert_equal([["ClockPort", "now", "sleep"], ["FilePort", "read", "gone"]], port_rows(table), "the port table rows read the method spans of the Ports section")
+    t.assert_equal(["FilePort#write is missing from the Ports table of docs/architecture.md", "the Ports table of docs/architecture.md names FilePort#gone, which FilePort does not define", "the Ports table of docs/architecture.md has no row for SignalPort"], port_problems([["ClockPort", "now", "sleep"], ["FilePort", "read", "write"], ["SignalPort", "install"]], port_rows(table)), "the port table rule")
     holder = "class X\n  attr_reader :clock #: Ports::ClockPort\n  attr_reader :feed #: Domain::BufferFeed\n  attr_reader :depth #: Integer\n  # @rbs @actions: ActionTable\n  # @rbs @cache: Domain::LineCache\n  def initialize(actions:, clock:, feed:, cache:, depth:)\n    @actions = actions\n    @cache = cache\n"
     shared = ["ActionTable", "ClockPort", "BufferFeed"]
     named = "strangers(a.clock, [[\"dispatcher\", a.dispatcher.clock]])"

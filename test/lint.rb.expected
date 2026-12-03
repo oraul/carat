@@ -10,7 +10,7 @@ ok   the constant rule
 ok   the method name rules
 ok   the constructor rule
 ok   the member and keyword name rule
-ok   the port table rows read the method spans of section 6
+ok   the port table rows read the method spans of the Ports section
 ok   the port table rule
 ok   the shared holder rule
 ok   the shared holder rule takes a ledger record of the object the construction passes for its slot, read by the test, of a keyword the holder stores
