@@ -1909,6 +1909,11 @@ expect "spinel pin: a directory without the architecture fails the concurrency g
 
 expect "spinel pin: a directory without the change's tasks fails the sprint-tags group" 1 '^fail: no tasks[.]md for the change bump-spinel$' sh -c 'cd "$1" && sh "$2" sprint-tags' _ "$work/spinel_pin" "$here/spinel_pin_test.sh"
 
+# The architecture-and-map sprint's test (tools/architecture_map_test.sh): an
+# unknown group is refused, and each group runs on trees it builds itself.
+expect "architecture map: an unknown group is refused" 2 "^unknown group: nope$" sh "$here/architecture_map_test.sh" nope
+expect "architecture map: the refs group passes" 0 "^ok   architecture map: refs$" sh "$here/architecture_map_test.sh" refs
+
 # The async port sprint's document test (tools/async_port_test.sh): an unknown
 # group is refused, and a directory without the architecture fails its group.
 expect "async port: an unknown group is refused" 2 "^unknown group: nope$" sh "$here/async_port_test.sh" nope
