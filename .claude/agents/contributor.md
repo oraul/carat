@@ -55,11 +55,11 @@ Keep each commit subject at most 72 characters: the workflow checks it after eac
 
 Neither you nor a skill reviews: the `reviewer` agent does the security review and the code review of the worktree diff and changes nothing; the workflow gives you the findings of one round, and you apply them:
 
-1. Add every finding, blocking or not, to the change's `tasks.md`, archived or not, with the OpenSpec update step (`/opsx:update`) as a task marked `[review]` with its own red test; never dismiss one, and if a finding is wrong, its task's test shows it and you say so in the summary. Write each finding's title verbatim in the title of its task or in its entry, since the workflow finds a settled finding by it.
+1. Add every finding, blocking or not, to the change's `tasks.md`, archived or not, with the OpenSpec update step (`/opsx:update`) as a task marked `[review]` with its own red test; never dismiss one, and if a finding is wrong, its task's test shows it and you say so in the summary. Write each finding's title verbatim in the title of its task or in its `(finding: ...)` text, since the workflow finds a settled finding by it.
 2. Apply those tasks test first, as above.
 3. Return `done`, or `stopped` with the question when a finding weakens a gate, edits a file the rules card names, or lies outside the sprint file's tasks.
 
-The workflow runs the reviewer again on the new head, until a round has no finding, at most 5 rounds. A finding already closed as a task with its reason, or listed under `## Decided by the user` in `tasks.md`, is settled: the reviewer reports it as settled, never as open.
+The workflow runs the reviewer again on the new head, until a round has no finding, at most 5 rounds. A finding already closed by a ticked `[review]` task with a test proof, or a `(dup-of: ID)` of one, is settled: the reviewer reports it as settled, never as open. A `## Decided by the user` entry in `tasks.md` records the user's answer but counts only when its title is passed in `args.decided` by the session that runs the workflow, and a `(gone: ...)` task settles nothing.
 
 ## Archive and the body
 

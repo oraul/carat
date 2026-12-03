@@ -941,8 +941,8 @@ group_settled_check() {
   expect "settled-check: the archive is not reached for such a finding" 0 '^0$' flow2count '"contributor: archive"' settledbare "$a"
   expect "settled-check: a settled finding under Decided by the user of tasks.md alone stops the run, since the contributor writes that section" 0 '"stopped":"settled finding\(s\) with no \[review\] task and no Decided by the user entry: Distinct settled finding title' flow2 settleddecided "$a"
   expect "settled-check: a review with no settled finding makes no settled call" 0 '^0$' flow2again '"runner: settled"' happy "$a"
-  expect "settled-check: the findings prompt tells the contributor to write each finding's title in its task or entry" 0 '"findings":\[".*[Ww]rite each finding.s title verbatim in the title of its task or in its entry' flow2 findings "$a"
-  expect "settled-check: contributor.md tells the start to write each finding's title in its task or entry" 0 '^ok$' has "$c" "Write each finding's title verbatim in the title of its task or in its entry"
+  expect "settled-check: the findings prompt tells the contributor to write each finding's title in its task or finding text" 0 '"findings":\[".*[Ww]rite each finding.s title verbatim in the title of its task or in its [(]finding: [.][.][.][)] text' flow2 findings "$a"
+  expect "settled-check: contributor.md tells the start to write each finding's title in its task or finding text" 0 '^ok$' has "$c" "Write each finding's title verbatim in the title of its task or in its \`(finding: ...)\` text"
 }
 
 group_settled_exact() {

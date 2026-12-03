@@ -1,7 +1,7 @@
 export const meta = {
   name: 'deliver',
   description: 'The workflow: plan every sprint file, or deliver one: the OpenSpec loop, a security and a code review of the diff, verify, package, merge',
-  whenToUse: 'The user names a sprint file to deliver ({ change, branch, sprint }), or asks for the sprints to be planned ({ change, branch, plan })',
+  whenToUse: 'The user names a sprint file to deliver ({ change, branch, sprint }), or asks for the sprints to be planned ({ change, branch, plan }); add decided, a list of the finding titles the user decided (12 characters or more each), whenever the user has answered a stopped question about a review finding',
   phases: [
     { title: 'Prepare', detail: 'the worktree and the preflight' },
     { title: 'Build', detail: 'the OpenSpec loop: explore, propose, apply, one theme a start' },
@@ -269,7 +269,7 @@ async function reviews(knownHead) {
     }
     if (left.length === 0) return { head: at, fixed: n > 1 }
     if (n >= MAX_REVIEWS) return { why: `findings left after ${n} review rounds: ${JSON.stringify(left).slice(0, 2000)}` }
-    const why = await loop(`The review round ${round}.${n} of ${branch} found these findings:\n\n${JSON.stringify(left)}\n\nAdd each finding, blocking or not, to the change's tasks.md (openspec/changes/${change}/, or its archive once archived) as a task "[review]", using the OpenSpec update step, with its own red test, and apply those tasks test first. Write each finding's title verbatim in the title of its task or in its entry. Never dismiss a finding: if one is wrong, its task's test shows it, and you say so in the summary.`,
+    const why = await loop(`The review round ${round}.${n} of ${branch} found these findings:\n\n${JSON.stringify(left)}\n\nAdd each finding, blocking or not, to the change's tasks.md (openspec/changes/${change}/, or its archive once archived) as a task "[review]", using the OpenSpec update step, with its own red test, and apply those tasks test first. Write each finding's title verbatim in the title of its task or in its (finding: ...) text. Never dismiss a finding: if one is wrong, its task's test shows it, and you say so in the summary.`,
       `Apply the next open tasks of tasks.md for the review round ${round}.${n}, test first: for each task a test(tID) commit holding only its failing test, then its fix commit; tick each task when its test passes.`,
       (k) => k === 0 ? `contributor: findings ${round}.${n}` : `contributor: findings ${round}.${n} more ${k}`)
     if (why) return { why }
