@@ -67,7 +67,7 @@ module Carat
         list = []
         i = 0
         while i < @queued.length
-          list << Domain::RunningTask.new(id: @ids[i], owner: @queued[i].owner, label: @queued[i].label, started: @since[i])
+          list << Domain::RunningTask.new(id: @ids[i], owner: @queued[i].owner, task_label: @queued[i].label, submitted_at: @since[i])
           i += 1
         end
         list

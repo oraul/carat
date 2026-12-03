@@ -76,7 +76,7 @@ module PluginsTasksNamesTest
     list = h.tasks.running
     return "none" if list.empty?
     last = list[list.length - 1]
-    "#{last.owner}|#{last.label}"
+    "#{last.owner}|#{last.task_label}"
   end
 
   def self.editor

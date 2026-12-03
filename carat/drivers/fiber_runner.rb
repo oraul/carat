@@ -141,7 +141,7 @@ module Carat
             owner = job.owner
             label = job.label
           end
-          list << Domain::RunningTask.new(id: task.id, owner: owner, label: label, started: task.since)
+          list << Domain::RunningTask.new(id: task.id, owner: owner, task_label: label, submitted_at: task.since)
         end
         list
       end

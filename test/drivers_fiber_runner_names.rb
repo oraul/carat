@@ -65,7 +65,7 @@ module DriversFiberRunnerNamesTest
   #: (Array[Carat::Domain::RunningTask]) -> Array[String]
   def self.describe(list)
     out = []
-    list.each { |r| out << "#{r.id}|#{r.owner}|#{r.label}|#{r.started}" }
+    list.each { |r| out << "#{r.id}|#{r.owner}|#{r.task_label}|#{r.submitted_at}" }
     out
   end
 
@@ -131,7 +131,7 @@ module DriversFiberRunnerNamesTest
     assembly.render(10, 40)
     assembly.controller.pump(assembly.state)
     listed = idle_runner.running
-    t.assert_equal([1, "editor", "idle work"], [listed.length, listed[0].owner, listed[0].label], "the idle work is named")
+    t.assert_equal([1, "editor", "idle work"], [listed.length, listed[0].owner, listed[0].task_label], "the idle work is named")
 
     t.finish
   end
