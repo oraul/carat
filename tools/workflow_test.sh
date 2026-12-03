@@ -1101,7 +1101,7 @@ group_branch_subjects() {
   expect "branch-subjects: a subject of exactly 72 characters passes" 0 '^pr: wrote ' run_bs
   empty_commit "${ok72}z"
   expect "branch-subjects: pr refuses a commit subject over 72 characters on the branch" 1 'refused: a commit subject over 72 characters' run_bs
-  expect "branch-subjects: the refusal names the subject" 1 'test\(t1-2\): xyyy' run_bs
+  expect "branch-subjects: the refusal names the subject" 1 'xy+z$' run_bs
   expect "branch-subjects: workflow.md says pr refuses a commit subject over 72 characters" 0 '^ok$' has "$root/docs/workflow.md" 'refuses a commit subject over 72 characters on the branch'
 }
 
