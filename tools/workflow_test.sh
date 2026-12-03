@@ -969,6 +969,32 @@ group_tdd_red_path() {
   expect "tdd-red-path: refuses a red whose diagnostic names the test file itself as the missing path" 1 '^refused 3\.2: its test fails at its red commit only on a missing file or a load error$' run_path
 }
 
+# task_line ID: the line of task ID in the workflow-fixes tasks.md, open or archived.
+task_line() {
+  for f in "$root"/openspec/changes/workflow-fixes/tasks.md "$root"/openspec/changes/archive/*-workflow-fixes/tasks.md; do
+    [ -f "$f" ] && grep -E "^- \[[ x]\] $1 " "$f" && return 0
+  done
+  return 1
+}
+
+# task_without ID WORDS: ok when task ID's line exists and lacks WORDS.
+task_without() {
+  line=$(task_line "$1") || return 1
+  printf '%s\n' "$line" | grep -q -F -e "$2" && return 1
+  echo ok
+}
+
+group_tasks_superseded() {
+  expect "tasks-superseded: task 3.1 stands as a duplicate of 3.3" 0 '\(dup-of: 3\.3\)$' task_line 3.1
+  expect "tasks-superseded: task 3.1 says 3.3 replaced it" 0 'replaced by 3\.3' task_line 3.1
+  expect "tasks-superseded: task 3.1 keeps its sprint 3" 0 '\[sprint 3\]' task_line 3.1
+  expect "tasks-superseded: task 3.2 stands as a duplicate of 3.3" 0 '\(dup-of: 3\.3\)$' task_line 3.2
+  expect "tasks-superseded: task 3.2 says 3.3 replaced it" 0 'replaced by 3\.3' task_line 3.2
+  expect "tasks-superseded: task 3.2 keeps its sprint 3" 0 '\[sprint 3\]' task_line 3.2
+  expect "tasks-superseded: task 8.7 names the settled findings" 0 'settled findings' task_line 8.7
+  expect "tasks-superseded: task 8.7 no longer says the start again" 0 '^ok$' task_without 8.7 'start again'
+}
+
 group_verify_docs() {
   w="$root/docs/workflow.md"
   expect "verify-docs: workflow.md says tdd confirms every done task in one call" 0 '^ok$' has "$w" 'confirms every done task in one call'
@@ -1600,7 +1626,7 @@ group_round15() {
 # One-time checks of a migration, run only by name (tdd proves their
 # tasks so): they read files outside TOOLS_RE or pin content the planner
 # moves, so the default run never fails on them: tidy3 v1-records refs v1-design round15.
-for g in ${*:-sprint-check open tdd outcome pr message preflight loop runner wiring agents wait docs tdd2 checks2 open2 stages wiring2 guard docs2 guard2 checks3 wiring3 round3 docs3 round4 final round7 round8 review2 review3 claude conventions prdoc makehelp claude2 moved2 claude3 refs2 gates2 claude4 scope2 gates3 v1-process v1-tools v1-gates origin2 origin3 lanes2 origin4 migration origin5 tidy4 moved3 simplify origin6 origin7 origin8 round10 round11 round12 round13 round14 round16 round17 round18 round20 round21 round22 round23 round24 round25 round26 round27 round28 round29 trim rename round1 keeppin round2 round3b round4b round5b merge-agent merge-guard merge-reads merge-docs merge-allow review-settled resume-head body-words verify-tdd verify-refusal tdd-red title-quote put-refused settled-check tdd-red-file tdd-red-path verify-docs tdd-docs review-docs reviewer-agent}; do
+for g in ${*:-sprint-check open tdd outcome pr message preflight loop runner wiring agents wait docs tdd2 checks2 open2 stages wiring2 guard docs2 guard2 checks3 wiring3 round3 docs3 round4 final round7 round8 review2 review3 claude conventions prdoc makehelp claude2 moved2 claude3 refs2 gates2 claude4 scope2 gates3 v1-process v1-tools v1-gates origin2 origin3 lanes2 origin4 migration origin5 tidy4 moved3 simplify origin6 origin7 origin8 round10 round11 round12 round13 round14 round16 round17 round18 round20 round21 round22 round23 round24 round25 round26 round27 round28 round29 trim rename round1 keeppin round2 round3b round4b round5b merge-agent merge-guard merge-reads merge-docs merge-allow review-settled resume-head body-words verify-tdd verify-refusal tdd-red title-quote put-refused settled-check tdd-red-file tdd-red-path tasks-superseded verify-docs tdd-docs review-docs reviewer-agent}; do
   fn="group_$(printf '%s' "$g" | tr '-' '_')"
   before=$total
   if command -v "$fn" > /dev/null 2>&1; then
