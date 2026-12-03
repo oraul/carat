@@ -1,6 +1,6 @@
 # Golden examples
 
-One small file per common kind, already in the tree, that follows every rule the checks enforce: copy its shape instead of searching for one. Each is compiled, linted, and tested on every run, so it stays current; `make docs-lint` fails when one moves without this page. A generator writes the kind and wires it in, so the tree compiles and passes lint and the tests at once; the Wiring list says what it does and what is left. The Spinel rules behind the shapes are in `docs/spinel-notes.md`; the layer rules in `docs/architecture.md` sections 3 and 5.
+One small file per common kind, already in the tree, that follows every rule the checks enforce: copy its shape instead of searching for one. Each is compiled, linted, and tested on every run, so it stays current; `make docs-lint` fails when one moves without this page. A generator writes the kind and wires it in, so the tree compiles and passes lint and the tests at once; the Wiring list says what it does and what is left. The Spinel rules behind the shapes are in `docs/spinel-notes.md`; the layer rules in `docs/architecture.md`, Layers, and `docs/architecture.md`, Use cases.
 
 | Kind | Golden files | Generator |
 | --- | --- | --- |

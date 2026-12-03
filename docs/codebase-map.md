@@ -67,7 +67,7 @@ Tests: `make check` itself; `tools/tools_test.sh`; `test/smoke_editor.rb` (area 
 
 Designs: `test-build` (One runner, one process per test; Development builds; The analysis budget comes from the runner's own compile; CI), `ci-speed-2` (The compile cache; The allocation budget at `-O 0`; The smoke test on a development build), `analysis-speed` (The budget counts re-narrowing rounds), `delivery-pipeline` (every section), `planner-and-metrics` (every section), `authoring-kit` (every section), `pipeline-speed` (every section).
 
-Rules: CLAUDE.md Hard rules and docs/conventions.md Commands; `docs/architecture.md` sections 2 and 10. A new command gets a target, a docs/conventions.md Commands line, and a README line; a new stage goes into `CHECK_STAGES` and CI or the recorded reasons; a new generator writes the shape of its golden example in `docs/examples.md` and gets a test in `tools/tools_test.sh`.
+Rules: CLAUDE.md Hard rules and docs/conventions.md Commands; `docs/architecture.md`, Spinel rules; docs/conventions.md Testing. A new command gets a target, a docs/conventions.md Commands line, and a README line; a new stage goes into `CHECK_STAGES` and CI or the recorded reasons; a new generator writes the shape of its golden example in `docs/examples.md` and gets a test in `tools/tools_test.sh`.
 
 ## 2. Toolchain
 
@@ -113,7 +113,7 @@ Tests: `test/domain_rc_parser.rb`, `test/domain_options_config.rb`, `test/adapte
 
 Designs: `caratrc-config` (all Decisions), `dependency-injection` (Configuration problems at load time), `state-and-ports` (Configuration).
 
-Rules: docs/conventions.md Coding conventions (key bindings are never hard-coded; regenerate with `make gen-config`); `docs/architecture.md` section 7.
+Rules: docs/conventions.md Coding conventions (key bindings are never hard-coded; regenerate with `make gen-config`); `docs/architecture.md`, Configuration.
 
 ## 4. Composition and state
 
@@ -140,7 +140,7 @@ Tests: `test/adapters_assembly.rb` (every holder of a shared object holds the on
 
 Designs: `state-and-ports` (The records; Wiring; Constructors), `dependency-injection` (Outcomes and the Reporting concern; Constructors), `editor-foundation` (Entities; Use cases), `data-value-objects`, `struct-record-types`, `struct-keyword-init` (all Decisions).
 
-Rules: docs/conventions.md Coding conventions (keyword constructors, shared objects built once in `EditorAssembly`, record kinds, concerns); `docs/architecture.md` sections 3 and 4.
+Rules: docs/conventions.md Coding conventions (keyword constructors, shared objects built once in `EditorAssembly`, record kinds, concerns); `docs/architecture.md`, Layers; `docs/architecture.md`, Entities.
 
 ## 5. Grammar and keymap
 
@@ -182,7 +182,7 @@ Tests: `test/domain_keys.rb`, `test/domain_keymap.rb`, `test/domain_grammar.rb`,
 
 Designs: `command-grammar` (The grammar sits between the keymap and the dispatcher; Counts are optional; Dispatcher receives a Command; Bindings), `dependency-injection` (Input ports; The grammar reads kinds), `editor-foundation` (Use cases).
 
-Rules: docs/conventions.md Coding conventions (bindings in `config/default.caratrc` only; every action has a handler and a line in `docs/actions.md`; the action kinds; a new motion binds in five modes); `docs/architecture.md` sections 4, 5.1, and 8.1.
+Rules: docs/conventions.md Coding conventions (bindings in `config/default.caratrc` only; every action has a handler and a line in `docs/actions.md`; the action kinds; a new motion binds in five modes); `docs/architecture.md`, Entities; `docs/architecture.md`, Use cases; `docs/architecture.md`, Adapters.
 
 Bench: `palette` (typing into the command palette, each key refiltering its entries and reopening the menu float).
 
@@ -300,7 +300,7 @@ Tests: `test/domain_buffer.rb`, `test/domain_edits.rb` (splice, records, transac
 
 Designs: `edit-pipeline` (all Decisions; Measured result), `state-and-ports` (Cursor clamping from the change records), `plugin-host-hardening` (Events from the edit path).
 
-Rules: docs/conventions.md Coding conventions (buffer text changes only through the primitives; never mutate a line string; the modified flag is derived; who opens transactions); `docs/architecture.md` section 4.1; the lint rule on `lines`.
+Rules: docs/conventions.md Coding conventions (buffer text changes only through the primitives; never mutate a line string; the modified flag is derived; who opens transactions); `docs/architecture.md`, Edit path; the lint rule on `lines`.
 
 Bench: `insert`, `ddp`, `memory`, `memory-10k`.
 
@@ -482,7 +482,7 @@ Bench: `cmdline-tab` (`<Tab>` and `<S-Tab>` stepping through the `:` prompt's co
 
 Designs: `ex-write-quit-all` (all Decisions), `dependency-injection` (Ex names; ExecuteEx moves to use_cases/ex), `editor-foundation` (Use cases), `plugin-explorer` (The file requests are validated in the host), `use-case-boundaries` (The splits), `buffer-substitute` (all Decisions), `buffer-global` (all Decisions).
 
-Rules: docs/conventions.md Coding conventions (a new ex command is an `ExHandler` registered in the order of `docs/compatibility.md`; every Neovim command gets a row there and a table-driven test); `docs/architecture.md` section 5.2.
+Rules: docs/conventions.md Coding conventions (a new ex command is an `ExHandler` registered in the order of `docs/compatibility.md`; every Neovim command gets a row there and a table-driven test); `docs/architecture.md`, Use cases.
 
 ## 13. Rendering
 
@@ -517,7 +517,7 @@ Tests: `test/domain_frame.rb`, `test/domain_line_cache.rb`, `test/adapters_frame
 
 Designs: `render-core` (all Decisions; Measured result), `escape-c1-control-codes` (all Decisions), `windows-and-splits` (Rendering), `visual-modes` (Rendering), `cursor-shapes` (all Decisions), `bars` (all Decisions), `floating-windows` (Painting by z with a float key), `diagnostics-display` (The message row), `completion` (The popup is a float).
 
-Rules: the presenters read the state only; `docs/architecture.md` section 8.2; what they draw follows `docs/design.md`, the binding look (its Known drift lists the gaps).
+Rules: the presenters read the state only; `docs/architecture.md`, Adapters; what they draw follows `docs/design.md`, the binding look (its Known drift lists the gaps).
 
 Bench: `lh`, `j`, `long-ascii`, `long-utf8`, `open-plain`, `lh-float` (a 60 by 15 float open), `lh-winbar` (two file windows with winbars, as many allocations per key as two without), `lh-noguides`, `j-noguides`, `insert-noguides` (the indent guides off; the shipped `lh`, `j`, and `insert` draw them, two levels a row); `make profile` for `j` and `lh`; `make bench-budget` on `lh`, and on `lh-float` with `finder` and `palette` through `PICKER_BUDGETS`, a doubled figure failing.
 
@@ -552,7 +552,7 @@ Tests: `test/domain_filetype.rb`, `test/domain_theme.rb`, `test/domain_syntax_ca
 
 Designs: `syntax-highlighting` (all ten Decisions), `cursor-shapes` (The cursor line is a layer of group ids).
 
-Rules: `docs/architecture.md` section 4.2; the plugin rules of area 15. Range highlights, virtual text, other languages, user themes, and semantic highlighting are in `docs/backlog/`.
+Rules: `docs/architecture.md`, Syntax path; the plugin rules of area 15. Range highlights, virtual text, other languages, user themes, and semantic highlighting are in `docs/backlog/`.
 
 Bench: `lh-ruby`, `j-ruby`, `insert-ruby`, `heredoc-ruby`, `string-ruby`, `quote-ruby`, `open-ruby`, `G-ruby`.
 
@@ -608,7 +608,7 @@ Bench: `finder` (typing into the finder over 10,000 files, every key filtering a
 
 Designs: `plugin-host` (all Decisions), `plugin-host-hardening` (all Decisions), `plugin-explorer` (The API grows by requests; The prompt reuses command-line mode; Window rules), `caratrc-config` (Plugin manifests use lines), `use-case-boundaries` (The plugin side).
 
-Rules: docs/conventions.md Coding conventions (plugins require only `carat/plugin_api.rb`; ids across the API; strings copied; a new request is a `Host` method, a `PluginLink` override, and a family method with a minor version bump; every plugin call guarded; icons by name); `docs/architecture.md` section 9; `docs/plugins.md`. The host leaving `use_cases/plugins/` is in `docs/backlog/`.
+Rules: docs/conventions.md Coding conventions (plugins require only `carat/plugin_api.rb`; ids across the API; strings copied; a new request is a `Host` method, a `PluginLink` override, and a family method with a minor version bump; every plugin call guarded; icons by name); `docs/architecture.md`, Plugins; `docs/plugins.md`. The host leaving `use_cases/plugins/` is in `docs/backlog/`.
 
 ## 16. Explorer plugin
 
@@ -710,7 +710,7 @@ Tests: `test/drivers_main_loop.rb` (a resize, a terminate, and `:q` over the sig
 
 Designs: `state-and-ports` (Signals; The stat value; Configuration), `editor-foundation` (Ports, adapters, drivers, doubles), `cursor-shapes` (Every exit path), `lsp-diagnostics` (Spike; Three ports, two drivers, two doubles; The gateway works only on idle ticks; Untrusted output), `diagnostics-display` (The buffer keeps what is shown; The gateway applies a publish at the idle tick), `completion` (A source port that never waits), `completion-request` (all Decisions).
 
-Rules: `docs/architecture.md` sections 2.1 (signal handlers set a flag; `STDIN.raw` single call; `Process.spawn` with `IO.pipe`), 6, and 8.4. An overridden port method carries `# @rbs` parameter lines, not an applied return type.
+Rules: `docs/architecture.md`, Spinel rules (signal handlers set a flag; `STDIN.raw` single call; `Process.spawn` with `IO.pipe`); `docs/architecture.md`, Ports; `docs/architecture.md`, Drivers. An overridden port method carries `# @rbs` parameter lines, not an applied return type.
 
 ## 18. Tests and benchmarks
 
@@ -730,7 +730,7 @@ Files:
 - `carat/doubles/manual_signals.rb`: `ManualSignals`; `resize`, `terminate`, `resize_after`, `terminate_after`.
 - `carat/doubles/editor_harness.rb`: `EditorHarness`; `default` (no plugins), `with_plugins`, `open`, `type`, `raw`, `wait`, `resize`, `lines`, `cursor`, `mode`, `message`, `screen`, `row`, `window_count`, `tab_count`, `status_row`.
 - `test/runner/run_all.rb`: the runner; a new test file gets a `require_relative` and a `when` line here; an unknown name exits 2.
-- `test/lint.rb`: `LintTest`, the rules the compiler does not enforce (layer requires and references, plugin references, `PluginLink` coverage, concerns, naming, including `get_`, `is_`, and `has_` members and keywords, constructors, records, use case rules, the `lines` rule, inline RBS, this map's coverage and its method lists (`map_methods`, `defines?`), lists of program objects (no bare `Array[untyped]` parameter, `UNTYPED_PARAMETERS`, no pinned list assigned from another file, `UNTYPED_SHARED`), the port table of `docs/architecture.md` section 6, the holders the assembly test checks (by reader, or by a wiring ledger record matching the construction, of a keyword it passes and the holder stores as `@slot = slot`, every keyword a readerless holder's signature types shared recorded, read from that one-line signature alone, which must type each keyword of its `def initialize`, `signature_keywords`), no public reader or accessor in a use case of `READERLESS_DIRS`, a Vim message spelled in a second file (`message_literals`, `repeat_problems`, `KNOWN_REPEATED_MESSAGES`), a def replacing a reader of its class (`shadow_problems`), the declaration a file is expected to hold and the name and type of a reader or keyword as typed records (`Declaration`, `NamedType`), a `byteindex` or `byterindex` offset not from `Utf8.boundary` (`boundary_problem`, outside `carat/plugin_api.rb`), and a `keymap.<mode>` literal outside `carat/plugins/` (`binding_modes`, `binding_literal?`)), each with a self-check.
+- `test/lint.rb`: `LintTest`, the rules the compiler does not enforce (layer requires and references, plugin references, `PluginLink` coverage, concerns, naming, including `get_`, `is_`, and `has_` members and keywords, constructors, records, use case rules, the `lines` rule, inline RBS, this map's coverage and its method lists (`map_methods`, `defines?`), lists of program objects (no bare `Array[untyped]` parameter, `UNTYPED_PARAMETERS`, no pinned list assigned from another file, `UNTYPED_SHARED`), the port table of `docs/architecture.md`, Ports, the holders the assembly test checks (by reader, or by a wiring ledger record matching the construction, of a keyword it passes and the holder stores as `@slot = slot`, every keyword a readerless holder's signature types shared recorded, read from that one-line signature alone, which must type each keyword of its `def initialize`, `signature_keywords`), no public reader or accessor in a use case of `READERLESS_DIRS`, a Vim message spelled in a second file (`message_literals`, `repeat_problems`, `KNOWN_REPEATED_MESSAGES`), a def replacing a reader of its class (`shadow_problems`), the declaration a file is expected to hold and the name and type of a reader or keyword as typed records (`Declaration`, `NamedType`), a `byteindex` or `byterindex` offset not from `Utf8.boundary` (`boundary_problem`, outside `carat/plugin_api.rb`), and a `keymap.<mode>` literal outside `carat/plugins/` (`binding_modes`, `binding_literal?`)), each with a self-check.
 - `test/smoke_editor.rb`: the binary (`build/bin/carat` or `CARAT_BIN`) in a pseudo-terminal, also in a hostile project and home, and the bar's and the visual indicator's bytes at 16 colors, 256 colors, and under `NO_COLOR`.
 - `tools/run_tests.sh`: runs tests from a compiled runner, compares each with its snapshot, prints a diff and a summary.
 - `bench/keys.rb`: the key benchmark over the doubles at 200 by 60; `SCENARIOS` (name, keys, count, lines, setup, text kind, plugins); time per key, slowest key, bytes, collector share, open time, lines tokenized, live heap.
@@ -741,7 +741,7 @@ Tests: every file under `test/`; snapshots only through `make snapshots`, diff r
 
 Designs: `test-build` (One runner, one process per test; The helpers that returned arrays return objects), `analysis-speed` (The widening is fixed where it starts, in the tests), `render-core` (Benchmark, profile, and budget), `editor-foundation` (Tests), `agents-and-map` (The coverage rule lives in the lint test).
 
-Rules: CLAUDE.md Hard rules (tests, snapshots, and benchmarks only through `make`) and docs/conventions.md Coding conventions (test modules, typed table values, helpers returning objects); `docs/architecture.md` section 10.
+Rules: CLAUDE.md Hard rules (tests, snapshots, and benchmarks only through `make`) and docs/conventions.md Coding conventions (test modules, typed table values, helpers returning objects); docs/conventions.md Testing.
 
 Bench: every scenario, `lh` for the allocation budget, and `lh j insert ddp undo dot-ciw lh-ruby open-ruby grep` for `make metrics`.
 
@@ -749,7 +749,7 @@ Bench: every scenario, `lh` for the allocation budget, and `lh j insert ddp undo
 
 ## Delivered changes
 
-In merge order, by pull request number, with the roadmap item of `docs/architecture.md` section 12 where there is one; from #7 on each is archived under `openspec/changes/archive/`.
+In merge order, by pull request number, with the roadmap item of `docs/architecture.md`, Roadmap where there is one; from #7 on each is archived under `openspec/changes/archive/`.
 
 - #1 to #6: the conventions, OpenSpec, the contributor agent, the architecture, the Makefile, and item 1, `project-skeleton` (manifest, require graph, `Carat::Json`, `Carat::Testing`, the config generator, the lint and config tests).
 - #7, item 2, `editor-foundation`: one window; normal, insert, and command-line modes; `:w`, `:q`, `:wq`, `:x`, `:e` with bang and long forms; the editor harness over doubles; the smoke test.

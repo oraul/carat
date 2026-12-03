@@ -248,7 +248,7 @@ module LintTest
 
   # Files that do not declare one class named after them, and why.
   DECLARATION_EXCEPTIONS = {
-    "carat/domain/json.rb" => "Carat::Json, the shared JSON library of architecture section 5.4",
+    "carat/domain/json.rb" => "Carat::Json, the shared JSON library named in the Entities section of docs/architecture.md",
     "carat/domain/default_config.rb" => "generated, a constant only"
   }
 
