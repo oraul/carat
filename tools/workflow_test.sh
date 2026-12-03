@@ -2120,6 +2120,27 @@ group_proposal_round9() {
   expect "proposal-round9: the bullet says the user raised the review limit to 10 rounds (16.4)" 0 '^ok$' has "$p" "MAX_REVIEWS to 10 (16.4)"
 }
 
+# quiet_expect [ENV=VALUE] ...: the expect function of tools/tools_test.sh,
+# cut out of that file and run on one passing and one failing case, so the
+# whole file (minutes of work) does not run.
+quiet_expect() {
+  fn=$(sed -n '/^expect() {$/,/^}$/p' "$here/tools_test.sh")
+  env "$@" sh -c "passed=0 total=0; $fn
+expect 'a passing case' 0 '^a\$' echo a
+expect 'a failing case' 0 '^b\$' echo a" _
+}
+
+# quiet_count [ENV=VALUE]: how many lines of quiet_expect name the passing case.
+quiet_count() { quiet_expect "$@" | grep -c -F 'passing case'; true; }
+
+group_tools_quiet() {
+  expect "tools-quiet: a passing case of tools_test.sh prints no line by default" 0 '^0$' quiet_count TOOLS_TEST_VERBOSE=
+  expect "tools-quiet: a failing case of tools_test.sh still prints its FAIL line by default" 0 '^FAIL a failing case' quiet_expect TOOLS_TEST_VERBOSE=
+  expect "tools-quiet: TOOLS_TEST_VERBOSE=1 prints the ok line of a passing case" 0 '^ok   a passing case$' quiet_expect TOOLS_TEST_VERBOSE=1
+  expect "tools-quiet: the header of tools_test.sh names TOOLS_TEST_VERBOSE" 0 '^ok$' has "$here/tools_test.sh" 'TOOLS_TEST_VERBOSE=1'
+  expect "tools-quiet: the code map names TOOLS_TEST_VERBOSE under tools/tools_test.sh" 0 '^ok$' has "$root/docs/codebase-map.md" 'TOOLS_TEST_VERBOSE=1'
+}
+
 # by name only: the README is outside the tools scope
 group_max_reviews_readme() {
   expect "max-reviews-readme: README.md says at most 10 rounds" 0 '^ok$' has "$root/README.md" 'at most 10 rounds'
@@ -2129,7 +2150,7 @@ group_max_reviews_readme() {
 # One-time checks of a migration, run only by name (tdd proves their
 # tasks so): they read files outside TOOLS_RE or pin content the planner
 # moves, so the default run never fails on them: tidy3 v1-records refs v1-design round15 config-yaml max-reviews-readme.
-for g in ${*:-sprint-check open tdd outcome pr message preflight loop runner wiring agents wait docs tdd2 checks2 open2 stages wiring2 guard docs2 guard2 checks3 wiring3 round3 docs3 round4 final round7 round8 review2 review3 claude conventions prdoc makehelp claude2 moved2 claude3 refs2 gates2 claude4 scope2 gates3 v1-process v1-tools v1-gates origin2 origin3 lanes2 origin4 migration origin5 tidy4 moved3 simplify origin6 origin7 origin8 round10 round11 round12 round13 round14 round16 round17 round18 round20 round21 round22 round23 round24 round25 round26 round27 round28 round29 trim rename round1 keeppin round2 round3b round4b round5b merge-agent merge-guard merge-reads merge-docs merge-allow review-settled resume-head body-words verify-tdd verify-refusal tdd-red title-quote put-refused settled-check tdd-red-file tdd-red-path tasks-superseded map-agents verify-docs tdd-docs review-docs reviewer-agent reviewer-clean branch-subjects settled-docs settled-docs-kept settled-exact settled-runner contributor-clean allow-narrow late-review-tree review-loop-docs tdd-header review-loop-claude proposal-archived proposal-line28 settled-trusted subjects-clean no-hook settled-trust-docs script-subjects map-no-hook settled-stop settled-long proposal-round8 map-reviewer message-write archive-glob config-by-name max-reviews proposal-round9}; do
+for g in ${*:-sprint-check open tdd outcome pr message preflight loop runner wiring agents wait docs tdd2 checks2 open2 stages wiring2 guard docs2 guard2 checks3 wiring3 round3 docs3 round4 final round7 round8 review2 review3 claude conventions prdoc makehelp claude2 moved2 claude3 refs2 gates2 claude4 scope2 gates3 v1-process v1-tools v1-gates origin2 origin3 lanes2 origin4 migration origin5 tidy4 moved3 simplify origin6 origin7 origin8 round10 round11 round12 round13 round14 round16 round17 round18 round20 round21 round22 round23 round24 round25 round26 round27 round28 round29 trim rename round1 keeppin round2 round3b round4b round5b merge-agent merge-guard merge-reads merge-docs merge-allow review-settled resume-head body-words verify-tdd verify-refusal tdd-red title-quote put-refused settled-check tdd-red-file tdd-red-path tasks-superseded map-agents verify-docs tdd-docs review-docs reviewer-agent reviewer-clean branch-subjects settled-docs settled-docs-kept settled-exact settled-runner contributor-clean allow-narrow late-review-tree review-loop-docs tdd-header review-loop-claude proposal-archived proposal-line28 settled-trusted subjects-clean no-hook settled-trust-docs script-subjects map-no-hook settled-stop settled-long proposal-round8 map-reviewer message-write archive-glob config-by-name max-reviews proposal-round9 tools-quiet}; do
   fn="group_$(printf '%s' "$g" | tr '-' '_')"
   before=$total
   if command -v "$fn" > /dev/null 2>&1; then
