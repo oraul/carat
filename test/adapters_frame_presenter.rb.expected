@@ -1,3 +1,10 @@
+ok   rounded keeps the Facet look
+ok   single draws the single lines
+ok   double draws the double lines
+ok   none keeps a visible line between two windows
+ok   solid keeps a visible line between two windows
+ok   double under ascii draws the ascii pair
+ok   none under ascii draws the ascii pair
 ok   window rows with numbers and a tilde
 ok   the status bar keeps the mode and the file at 14 columns
 ok   message row is blank
@@ -286,4 +293,4 @@ ok   a block in visual line mode
 ok   a block in visual block mode
 ok   a block while an operator waits
 ok   Shape per mode: a bar on the command line, which every query prompt shares
-adapters_frame_presenter: 288 passed, 0 failed
+adapters_frame_presenter: 295 passed, 0 failed

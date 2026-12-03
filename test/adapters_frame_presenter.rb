@@ -350,8 +350,39 @@ module AdaptersFramePresenterTest
     t.assert_equal([folded + D::Highlight::CURSOR_LINE_LAYER, folded + D::Highlight::CURSOR_LINE_LAYER, D::Highlight::NORMAL], [f.cell(0, 4).hl, f.cell(0, 29).hl, f.cell(1, 4).hl], "the fold row on the cursor line is Folded on the cursor-line layer")
   end
 
+  # The characters of the split separators, the row's and the column's,
+  # of a window split both ways under a border style and an icon set:
+  # the cells in WinSeparator, sorted.
+  #: (String, String) -> Array[String]
+  def self.split_separators(winborder, icons)
+    s = state_for(["one", "two", "three"], "a.txt")
+    s.options.winborder = winborder
+    s.options.icons = icons
+    draw(s, 12, 30)
+    s.tab.layout.split(0, true, 0, 5)
+    s.tab.layout.split(0, false, 0, 5)
+    separator_chars(draw(s, 12, 30))
+  end
+
+  # The split separators follow option.winborder: the row's and the
+  # column's lines of the style, the single line where the style draws
+  # none, the ASCII pair under option.icons ascii.
+  def self.separator_checks(t)
+    t.cases([
+      ["rounded keeps the Facet look", ["rounded", "unicode"], ["\u2500", "\u2502"]],
+      ["single draws the single lines", ["single", "unicode"], ["\u2500", "\u2502"]],
+      ["double draws the double lines", ["double", "unicode"], ["\u2550", "\u2551"]],
+      ["none keeps a visible line between two windows", ["none", "unicode"], ["\u2500", "\u2502"]],
+      ["solid keeps a visible line between two windows", ["solid", "unicode"], ["\u2500", "\u2502"]],
+      ["double under ascii draws the ascii pair", ["double", "ascii"], ["-", "|"]],
+      ["none under ascii draws the ascii pair", ["none", "ascii"], ["-", "|"]]
+    ]) { |pair| split_separators(pair[0].to_s, pair[1].to_s) }
+  end
+
   def self.main
     t = Carat::Testing.new("adapters_frame_presenter")
+
+    separator_checks(t)
 
     # Layout of three lines in a six-row frame.
     s = state_for(["one", "two", "three"], "a.txt")
