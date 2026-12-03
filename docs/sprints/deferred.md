@@ -64,3 +64,30 @@ Sprint tasks a delivery did not finish, each with its whole entry.
 - Where: `failures`, `overruns`, and `overrun` of `carat/drivers/fiber_runner.rb`, what the editor shows (`docs/design.md`), and `test/drivers_fiber_runner_surface.rb`
 - Accepted when: the user is shown what the runner counts (failed tasks, steps past 50 ms) in the place `docs/design.md` names, with the port's table, its doubles, and the design changed with it, or the counters are removed; decided with the running-task count the user decides separately
 - Entry: the runner counts failed tasks and overruns but the editor never shows them; what the editor shows is a design choice, overlapping the count of running tasks.
+
+## Count the missing titles in the settled check's end line
+
+- From: the review of workflow-fixes 2026-12-03
+- Source: task 15.1 of the workflow-fixes change
+- Heading: Count the missing titles in the settled check's end line
+- Where: the settled check of `.claude/workflows/deliver.js` (the awk program and the parse of its output) and its flow2 scenarios
+- Accepted when: the awk program prints the count of missing titles in its end line (`settled check end M`), `deliver.js` treats every title as missing unless exactly M `missing` lines were parsed, and a flow2 scenario with about 350 padded titles whose output passes 4000 characters stops on the real open finding
+- Entry: the runner returns only the last 4000 characters of a command's output, and the awk program prints one `missing N` line per title it cannot find; a reviewer that pads `settled` with many copies of a 12-character title pushes the early `missing` lines out of the tail while `settled check end` stays, so a real open finding passes as settled; task 15.1 closed the long-title form only; a cap on `closed.length` or a deduplicated `long` before the call is the alternative fix (severity medium).
+
+## Refuse the removal of a message file's parent directory
+
+- From: the review of workflow-fixes 2026-12-03
+- Source: task 16.1 of the workflow-fixes change
+- Heading: Refuse the removal of a message file's parent directory
+- Where: `message_file` in `tools/agent_guard.sh`, its test rows, and `docs/workflow.md` line 51
+- Accepted when: the contributor profile also refuses a write target that is build, build/workflow, or build/workflow/NAME, at the project top or under tmp/.deliver-NAME, written or real, the way LOCAL_SETTINGS covers the .claude directory itself, with message-write rows for `rm -r` and `mv` onto build/workflow/NAME
+- Entry: `message_file` refuses only a path ending in build/workflow/NAME/message, so an agent with the contributor profile can write its own message in another directory and swap that directory in with `rm -r` then `mv` between the merger guard's cmp and the read of the file; `docs/workflow.md` claims the profile refuses every write of that message file so nothing can change it (severity low); a change to `tools/agent_guard.sh` needs the user's decision.
+
+## Align the workflow-fixes proposal with the final rules
+
+- From: the review of workflow-fixes 2026-12-03
+- Source: tasks 12.4 and 16.1 of the workflow-fixes change
+- Heading: Align the workflow-fixes proposal with the final rules
+- Where: `openspec/changes/workflow-fixes/proposal.md` (the Out of scope bullet on `tools/agent_guard.sh` and the task 2 bullet on `settled`)
+- Accepted when: the Out of scope bullet excludes only `tools/gates.sh` and `tools/scan_text.sh` and notes that the change to `tools/agent_guard.sh` of task 16.1 only strengthens it, and the task 2 bullet states the 12.4 rule: only a ticked [review] task with a test proof (or a dup-of one), or a title in args.decided, settles a finding
+- Entry: the proposal still says no change to `tools/agent_guard.sh` although task 16.1 adds `message_file`, and it still describes `settled` as findings closed as a task with its reason or decided by the user (severity advisory).

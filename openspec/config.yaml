@@ -70,8 +70,9 @@ rules:
 #       guidance:
 #         - Summarize the archive outcome before finishing
 
-# The workflow's contributor applies, reviews, and archives a change
-# (docs/workflow.md): test first, then its review loop before the archive.
+# The workflow's contributor applies and archives a change and applies
+# the reviewer's findings (docs/workflow.md): test first, then the
+# reviewer's rounds before the archive.
 operations:
   apply:
     guidance:
@@ -79,4 +80,4 @@ operations:
       - 'A review finding, blocking or not, becomes a new task of tasks.md, added with the update step, with its own failing test; none is dismissed'
   archive:
     guidance:
-      - 'Archive only when every task of tasks.md is done and the review loop ended with no finding'
+      - 'Archive only when every task of tasks.md is done and the reviewer''s last round found nothing'

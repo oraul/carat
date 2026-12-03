@@ -69,8 +69,10 @@
 # mv touch chmod, a file tool's path) has no parent step, and its real
 # path, links followed, lies in the project, outside .git/, and names no
 # local settings file of Claude Code (LOCAL_SETTINGS) nor its .claude
-# directory, written or real. A link target whose parent step follows a
-# missing directory is refused, since the write resolves it lexically.
+# directory, written or real, and is not the merger's message file
+# build/workflow/NAME/message, written or real (message_file). A link
+# target whose parent step follows a missing directory is refused, since the
+# write resolves it lexically.
 #
 # The guard stops an agent that text in the tree led astray; the
 # contributor edits the scripts and the Makefile it runs, so for it the
@@ -280,6 +282,17 @@ word_rules() {
 local_settings() {
   ! matches "$1" "$LOCAL_SETTINGS" || settings_write "$2"
 }
+# message_file PATH WORD: PATH, WORD's written or real path relative to the
+# project, is not the merger's message file build/workflow/NAME/message
+# (under a worktree tmp/.deliver-NAME, or at the top of one that is the
+# project), which the merge reads after the merger's guard has compared it
+# with the archived pr.md: no agent of this profile, of this delivery or
+# another running at the same time, may change it in between.
+message_file() {
+  flat=$(printf '%s' "$1" | sed -e ':a' -e 's#/\./#/#' -e 'ta' -e 's#//*#/#g' -e 's#/\.$##' -e 's#/$##')
+  ! matches "$flat" '(^|/)build/workflow/[^/]+/message$' ||
+    refuse "a write of $2, the merger's message file, which the merge reads after the merger's guard has compared it with the archived pr.md"
+}
 settings_write() {
   refuse "a write of $1, a local settings file of Claude Code or its .claude directory, which can turn the hooks off for the next agent"
 }
@@ -292,6 +305,7 @@ write_target() {
   parent_step "$1"
   relative "$1"
   local_settings "$rel" "$1"
+  message_file "$rel" "$1"
   real_path "$1"
   case "$real" in
     "$project_real"/*) ;;
@@ -299,6 +313,7 @@ write_target() {
   esac
   rel=${real#"$project_real"/}
   local_settings "$rel" "$1"
+  message_file "$rel" "$1"
   # The real path of each of LOCAL_FILES, for a link on the way to it (a
   # linked .claude) that neither the written nor the real name shows.
   held=$real

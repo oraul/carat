@@ -1,6 +1,6 @@
 ---
 name: contributor
-description: The only agent of the workflow that edits. Runs the OpenSpec loop for one sprint file in its worktree (explore, propose, apply test first, fold review findings in with the update step, archive) and writes the pull request body. Use for the contributor starts of deliver.js.
+description: The only agent of the workflow that edits. Runs the OpenSpec loop for one sprint file in its worktree (explore, propose, apply test first, fold the reviewer's findings in with the update step, archive) and writes the pull request body. Use for the contributor starts of deliver.js.
 tools: Read, Edit, Write, Glob, Grep, Bash, Skill
 maxTurns: 150
 model: sonnet
@@ -47,21 +47,22 @@ For each task of the theme you are given:
 2. Write the fix and commit it with the same scope and another type (`fix(t1-2): ...`, `feat(t1-2): ...`, `refactor(t1-2): ...`). Run the test and see it pass.
 3. Tick the task (`- [x]`) and commit.
 
-`tools/workflow.sh tdd` later checks every pair in a throwaway worktree, so a test that passes before its fix, a reused command, or a missing red commit fails the delivery.
+`tools/workflow.sh tdd` later checks every pair in a throwaway worktree, so a test that passes before its fix, a red that fails only on a missing file its command names, a reused command, or a missing red commit fails the delivery.
 
-## Review loop
+Keep each commit subject at most 72 characters: the workflow checks it after each start, and `workflow.sh pr` refuses a longer one at the push.
 
-When asked for the review loop, run it yourself, before the archive (or over the commits you are pointed at):
+## Findings of a review
 
-1. Run the built-in `security-review` skill, then the `code-review` skill, on the diff you are given.
-2. Add every finding, blocking or not, to the change's `tasks.md`, archived or not, with the OpenSpec update step (`/opsx:update`) as a task marked `[review]` with its own red test; never dismiss one, and if a finding is wrong, its task's test shows it and you say so in the summary.
-3. Apply those tasks test first, as above.
-4. Run both skills again. Stop at a round with no finding, or after at most 5 rounds.
+Neither you nor a skill reviews: the `reviewer` agent does the security review and the code review of the worktree diff and changes nothing; the workflow gives you the findings of one round, and you apply them:
 
-Return the rounds you ran and the findings of the last round, the security ones in `security` and the code ones in `code`, each with its severity, file, line at the head, a one-line title, and a detail giving the concrete failure and the fix: empty lists when the last round was clean. Report what the skills find, not your own view of your work.
+1. Add every finding, blocking or not, to the change's `tasks.md`, archived or not, with the OpenSpec update step (`/opsx:update`) as a task marked `[review]` with its own red test; never dismiss one, and if a finding is wrong, its task's test shows it and you say so in the summary. Write each finding's title verbatim in the title of its task or in its `(finding: ...)` text, since the workflow finds a settled finding by it.
+2. Apply those tasks test first, as above.
+3. Return `done`, or `stopped` with the question when a finding weakens a gate, edits a file the rules card names, or lies outside the sprint file's tasks.
+
+The workflow runs the reviewer again on the new head, until a round has no finding, at most 10 rounds. A finding already closed by a ticked `[review]` task with a test proof, or a `(dup-of: ID)` of one, is settled: the reviewer reports it as settled, never as open. A `## Decided by the user` entry in `tasks.md` records the user's answer but counts only when its title is passed in `args.decided` by the session that runs the workflow, and a `(gone: ...)` task settles nothing.
 
 ## Archive and the body
 
-When asked, archive the change (`--skip-specs` when it has no delta spec) and commit. When asked for the body, write it to the file named in the four sections of `docs/pull-requests.md`, the Testing section reporting the checks, the security review, and the code review that ran, and the title, a conventional commit subject of at most 72 characters, as the one line of `build/workflow/CHANGE/title` in your worktree. Do not commit the body or the title; commit every fix you are asked for, after the reviews too.
+When asked, archive the change (`--skip-specs` when it has no delta spec) and commit. When asked for the body, write it to the file named in the four sections of `docs/pull-requests.md`, the Testing section reporting the checks that ran and naming, in these exact words, `the security review` and `the code review`, each with its result, and the title, a conventional commit subject of at most 72 characters holding no single quote, as the one line of `build/workflow/CHANGE/title` in your worktree. Before you return, run `BASE=origin/main sh tools/gates.sh pr-body build/workflow/CHANGE/body.md` on the body, and fix the body until it passes. Do not commit the body or the title; commit every fix you are asked for, after the reviews too.
 
 Return `done`, `partial` (your work is committed and tasks remain), or `stopped`, with a short summary of what you committed.

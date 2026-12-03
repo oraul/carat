@@ -23,7 +23,10 @@
 #       search that exits 1 at HEAD. Refuses an open task, a command
 #       another task names (after dropping "./"), a grep anywhere in a
 #       command, a duplicate of another sprint task, and an ID with no
-#       task line it can read; the fix is the
+#       task line it can read, and a red that fails only on a missing
+#       file or a load error its command names, unless its output holds
+#       a FAIL row (the red's output is written to
+#       $WORKFLOW_STATE/red-output while it is checked); the fix is the
 #       last commit of the scope. Test commands run with stdin closed. Prints
 #       "confirmed ID" or "refused ID: why" per task, writes the
 #       confirmed ids to $WORKFLOW_STATE/confirmed (default build/workflow/CHANGE),
@@ -36,7 +39,8 @@
 #       "- From: SPRINT" line, to docs/sprints/deferred.md, so nothing
 #       planning moved out of the backlog is lost
 #   sh tools/workflow.sh pr CHANGE [TITLE]   gates TITLE (else $WORKFLOW_STATE/title) (a conventional commit
-#       subject of at most 72 characters, scanned for forbidden text)
+#       subject of at most 72 characters, scanned for forbidden text),
+#       the subjects of the commits from BASE (none over 72 characters),
 #       and $WORKFLOW_STATE/body.md (tools/gates.sh pr-body), then writes the
 #       title, a blank line, and the body to pr.md in the change's one
 #       archive directory, which the pull request Action opens from
@@ -111,17 +115,50 @@ tasks_file() {
   return 1
 }
 
-# runs_at SHA COMMAND: COMMAND's exit status in a throwaway worktree at
-# SHA, kept inside its own temporary directory, stdin closed.
+# runs_at SHA COMMAND [LOG]: COMMAND's exit status in a throwaway worktree
+# at SHA, kept inside its own temporary directory, stdin closed, its output
+# kept in LOG when given and dropped otherwise.
 runs_at() {
   dir=$(mktemp -d "${TMPDIR:-/tmp}/workflow-tdd.XXXXXX") || return 2
   git worktree add -q --detach "$dir/wt" "$1" > /dev/null 2>&1 || { rmdir "$dir"; echo "refused: no worktree at $1" >&2; return 2; }
   top=$(pwd -P)
-  (cd "$dir/wt" && PREFIX="$top/tmp/.toolchain" SPINEL_SRC="$top/tmp/.spinel" SPINEL_CACHE_DIR="$top/build/spinel-cache" sh -c "$2") < /dev/null > /dev/null 2>&1
+  (cd "$dir/wt" && PREFIX="$top/tmp/.toolchain" SPINEL_SRC="$top/tmp/.spinel" SPINEL_CACHE_DIR="$top/build/spinel-cache" sh -c "$2") < /dev/null > "${3:-/dev/null}" 2>&1
   status=$?
   git worktree remove --force "$dir/wt" > /dev/null 2>&1
   rm -rf "$dir"
   return $status
+}
+
+# missing_paths LOG: the missing path each missing-file line of the output LOG
+# names, by message form: the word after "cannot load such file -- ", the
+# quoted or bare word after "cannot open", the word before ": No such file";
+# never the FILE:LINE: location a diagnostic starts with. A line of no known
+# form stands whole.
+missing_paths() {
+  q="'"
+  grep -i -E 'no such file|cannot load|cannot open|can.t open|could not open|unable to open|loaderror' "$1" |
+    while IFS= read -r l; do
+      p=$(printf '%s\n' "$l" | sed -n -E \
+        -e "s/.*[Cc]annot load such file -- ([^ ]+).*/\\1/p" -e t \
+        -e "s/.*(annot|an.t|ould not|nable to) open $q([^$q]*)$q.*/\\2/p" -e t \
+        -e "s/.*(annot|an.t|ould not|nable to) open ([^ :]+).*/\\2/p" -e t \
+        -e "s/^(.* )?([^ :]+) *: *[Nn]o such file.*/\\2/p")
+      printf '%s\n' "${p:-$l}"
+    done
+}
+
+# hollow LOG COMMAND: whether a failed run's output LOG names a missing path
+# that is a path word of COMMAND, the test file itself, and holds no FAIL
+# row, since a failed assertion prints its own; a red that fails to load a
+# file only the fix adds is a real red.
+hollow() {
+  grep -q -E '(^|[^A-Za-z])FAIL' "$1" && return 1
+  miss=$(missing_paths "$1")
+  [ -n "$miss" ] || return 1
+  printf '%s\n' "$2" | tr ' ' '\n' | sed -e 's/^[^=]*=//' -e "s/^[\"']//" -e "s/[\"']\$//" | grep -E '[./]' |
+    while IFS= read -r w; do
+      printf '%s\n' "$miss" | grep -q -F -e "$w" && echo hit
+    done | grep -q hit
 }
 
 # field LINE N: the Nth group of a task line (1 mark, 2 id, 3 kind, 4 argument).
@@ -204,7 +241,10 @@ tdd() {
       after && (index($2, "(" s "):") || index($2, "(" s ")!:")) && index($2, "test(") != 1 { last = $1 }
       END { print last }')
     if [ -z "$red" ] || [ -z "$green" ]; then echo "refused $id: no test($scope) commit before its fix"; failed=1; continue; fi
-    if runs_at "$red" "$arg"; then echo "refused $id: its test passes at its red commit $(printf '%.12s' "$red")"; failed=1; continue; fi
+    redlog="$state/red-output"
+    if runs_at "$red" "$arg" "$redlog"; then rm -f "$redlog"; echo "refused $id: its test passes at its red commit $(printf '%.12s' "$red")"; failed=1; continue; fi
+    if hollow "$redlog" "$arg"; then rm -f "$redlog"; echo "refused $id: its test fails at its red commit only on a missing file or a load error"; failed=1; continue; fi
+    rm -f "$redlog"
     if ! runs_at "$green" "$arg"; then echo "refused $id: its test fails at its fix commit $(printf '%.12s' "$green")"; failed=1; continue; fi
     confirm "$id"
   done 3<<LINES
@@ -294,9 +334,14 @@ pr() {
   cr=$(printf '\r')
   case "$title" in *'
 '*|*"$cr"*) refuse "the title holds a line break" ;; esac
+  case "$title" in *"'"*) refuse "the title holds a single quote, which the merger's merge call cannot carry" ;; esac
   if [ ${#title} -gt 72 ] || ! printf '%s\n' "$title" | grep -q -E "$TITLE_RE"; then
     refuse "the title is not a conventional commit subject of at most 72 characters: $title"
   fi
+  base=${BASE:-origin/main}
+  subjects=$(git log --format=%s "$base..HEAD") || refuse "no commits to read from $base"
+  long=$(printf '%s\n' "$subjects" | awk 'length > 72' | head -n 5)
+  [ -z "$long" ] || refuse "a commit subject over 72 characters on the branch: $(printf '%s' "$long" | head -n 1)"
   title_file=$(mktemp "${TMPDIR:-/tmp}/workflow-title.XXXXXX") || exit 2
   printf '%s\n' "$title" > "$title_file"
   scan=$(sh "$here/scan_text.sh" "$title_file" 2>&1)
