@@ -14,6 +14,7 @@ require_relative "../use_cases/discovery/show_key_hints"
 require_relative "../domain/signature_request"
 require_relative "../use_cases/plugins/plugin_host"
 require_relative "key_decoder"
+require_relative "idle_task"
 
 module Carat
   module Adapters
@@ -54,15 +55,20 @@ module Carat
       attr_reader :signature #: Domain::SignatureRequest
       attr_reader :show_key_hints #: UseCases::ShowKeyHints
       attr_reader :plugins #: UseCases::PluginHost
+      attr_reader :tasks #: Ports::AsyncPort
 
       # @rbs @decoder: KeyDecoder
       # @rbs @wait_until: Float
       # @rbs @deadline: bool
       # @rbs @hint_at: Float
       # @rbs @hinting: bool
+      # @rbs @escape_at: Float
+      # @rbs @idle: IdleTask?
+      # @rbs @idle_id: Integer
 
-      #: (terminal: Ports::TerminalPort, clock: Ports::ClockPort, decoder: KeyDecoder, handle_key: UseCases::HandleKey, input: Domain::InputState, start_screen: Domain::StartScreen, services: Ports::LanguageServicePort, show_completion: UseCases::ShowCompletion, show_hover: UseCases::ShowHover, show_definition: UseCases::ShowDefinition, show_signature: UseCases::ShowSignature, signature: Domain::SignatureRequest, show_key_hints: UseCases::ShowKeyHints, notices: Domain::Notices, plugins: UseCases::PluginHost) -> void
-      def initialize(terminal:, clock:, decoder:, handle_key:, input:, start_screen:, services:, show_completion:, show_hover:, show_definition:, show_signature:, signature:, show_key_hints:, notices:, plugins:)
+      #: (terminal: Ports::TerminalPort, clock: Ports::ClockPort, decoder: KeyDecoder, handle_key: UseCases::HandleKey, input: Domain::InputState, start_screen: Domain::StartScreen, services: Ports::LanguageServicePort, show_completion: UseCases::ShowCompletion, show_hover: UseCases::ShowHover, show_definition: UseCases::ShowDefinition, show_signature: UseCases::ShowSignature, signature: Domain::SignatureRequest, show_key_hints: UseCases::ShowKeyHints, notices: Domain::Notices, plugins: UseCases::PluginHost, tasks: Ports::AsyncPort) -> void
+      def initialize(terminal:, clock:, decoder:, handle_key:, input:, start_screen:, services:, show_completion:, show_hover:, show_definition:, show_signature:, signature:, show_key_hints:, notices:, plugins:, tasks:)
+        @tasks = tasks
         @plugins = plugins
         @notices = notices
         @show_key_hints = show_key_hints
@@ -82,16 +88,28 @@ module Carat
         @deadline = false
         @hint_at = 0.0
         @hinting = false
+        @escape_at = 0.0
+        @idle = nil
+        @idle_id = 0
       end
 
-      # One read and everything it unlocks. Returns true when the state may
+      # One turn of the loop: the async port's tick in place of the wait, then
+      # one read and everything it unlocks. Returns true when the state may
       # have changed and the screen should be redrawn.
       #: (Domain::EditorState) -> bool
       def pump(state)
-        bytes = @terminal.read_key(next_timeout(state))
+        wait = @tasks.tick(next_timeout(state))
+        applied = @tasks.take_applied
+        applied = take_idle || applied
+        bytes = @terminal.read_key(wait)
+        drop_idle unless bytes.nil?
         if bytes.nil?
           if @decoder.pending?
-            return handle(state, @decoder.flush)
+            # The tick may end early (a task is ready, a timer is due) and
+            # the read after it waits for nothing: the byte is the Escape
+            # key only once ESCAPE_TIMEOUT has passed since it was read.
+            return applied if @clock.now < @escape_at
+            return handle(state, @decoder.flush) || applied
           end
           if @deadline && @input.pending? && @clock.now >= @wait_until
             @handle_key.call(state, Domain::Key::TIMEOUT)
@@ -102,42 +120,20 @@ module Carat
             @show_key_hints.call(state)
             return true
           end
-          # Idle: the language services read and send here, never while a
-          # key waits; a completion answer they kept fills the popup, and
-          # resolved documentation the float beside it, a hover answer the
-          # documentation float, and a definition answer its target.
-          served = @services.poll(state)
-          request = @show_completion.source.request
-          if request.arrived || request.docs.arrived
-            @show_completion.call(state, false)
-            served = true
-          end
-          if @show_hover.hover.arrived
-            @show_hover.call(state)
-            served = true
-          end
-          if @show_definition.definition.arrived
-            @show_definition.call(state)
-            served = true
-          end
-          if @signature.arrived
-            @show_signature.call(state)
-            served = true
-          end
-          served = @notices.expire(@clock.now) || served if @notices.count > 0
-          # The first idle after the first frame activates the plugins that
-          # declare no trigger of their own (git_signs), so none of their
-          # work, git included, runs before the editor is on screen.
-          served = @plugins.idle || served
-          return tick || served
+          # Idle: the editor's idle work (the language services' poll, the
+          # answers they kept, the notices, the plugins' first idle) runs as
+          # a task of the async port, in slices between keys, never while a
+          # key waits.
+          served = idle_work(state)
+          return tick || served || applied
         end
         start = @start_screen
         if start.showing
           start.dismiss
-          handle(state, @decoder.feed(bytes))
+          take_bytes(state, bytes)
           return true
         end
-        handle(state, @decoder.feed(bytes))
+        take_bytes(state, bytes) || applied
       end
 
       #: () -> KeyDecoder
@@ -145,11 +141,20 @@ module Carat
         @decoder
       end
 
+      # The idle task last submitted and not dropped, or nil.
+      #: () -> IdleTask?
+      def idle
+        @idle
+      end
+
       private
 
       #: (Domain::EditorState) -> Float
       def next_timeout(state)
-        return ESCAPE_TIMEOUT if @decoder.pending?
+        if @decoder.pending?
+          left = @escape_at - @clock.now
+          return left > 0.0 ? left : 0.0
+        end
         if (@deadline || @hinting) && @input.pending?
           remaining = (@deadline ? @wait_until : @hint_at) - @clock.now
           return remaining > 0.0 ? remaining : 0.0
@@ -167,6 +172,51 @@ module Carat
         wait
       end
 
+      # At an idle read: submits the idle task when none runs and ticks the
+      # port with no wait, so it takes its first slice at once, and a port
+      # that runs a task to its end (the manual double) serves in the same
+      # read; the later slices of the fiber runner run at the next ticks.
+      # True when a slice changed the state.
+      #: (Domain::EditorState) -> bool
+      def idle_work(state)
+        current = @idle
+        changed = false
+        if current.nil? || current.done
+          current = IdleTask.new(state: state, tasks: @tasks, clock: @clock, services: @services, notices: @notices, show_completion: @show_completion, show_hover: @show_hover, show_definition: @show_definition, show_signature: @show_signature, signature: @signature, plugins: @plugins)
+          @idle = current
+          @idle_id = submit(current)
+          @tasks.tick(0.0)
+          changed = @tasks.take_applied
+        end
+        take_idle || changed
+      end
+
+      # Hands the job to the port as the base type: the port's entry takes the
+      # class of its call's argument (docs/spinel-notes.md), and a double or
+      # another caller passes another subclass.
+      #: (Domain::AsyncTask) -> Integer
+      def submit(job)
+        @tasks.submit(job)
+      end
+
+      # Whether the idle task's slices changed the state since the last call.
+      #: () -> bool
+      def take_idle
+        current = @idle
+        return false if current.nil?
+        current.take_served
+      end
+
+      # A key was read: the idle task, if it still runs, is cancelled and
+      # forgotten, and the next idle read starts it again.
+      #: () -> void
+      def drop_idle
+        current = @idle
+        return if current.nil?
+        @tasks.cancel(@idle_id) unless current.done
+        @idle = nil
+      end
+
       # Moves the start screen to the frame of the clock when its next one
       # is due; true when it moved and the screen should be redrawn.
       #: () -> bool
@@ -177,6 +227,15 @@ module Carat
         return false unless start.due?(now)
         start.advance(now)
         true
+      end
+
+      # Decodes the bytes and handles the keys; what stays pending waits
+      # ESCAPE_TIMEOUT from now for the rest of its sequence.
+      #: (Domain::EditorState, String) -> bool
+      def take_bytes(state, bytes)
+        handled = handle(state, @decoder.feed(bytes))
+        @escape_at = @clock.now + ESCAPE_TIMEOUT if @decoder.pending?
+        handled
       end
 
       #: (Domain::EditorState, Array[Integer]) -> bool

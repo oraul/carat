@@ -23,7 +23,9 @@ module Carat
       # or as a tab; Esc closes it. Each change closes the floats and
       # opens them again, as the command palette does.
       # The grep picker (plugin.finder.grep) is the same picker over the
-      # lines of the files: Grep reads them once when it opens, each row
+      # lines of the files: Grep reads them once, after the first frame, as
+      # a task of the host a slice of files at a time (SLICE_WAIT) with the
+      # rows growing as they arrive, each row
       # is a line, Enter opens the file at its line and column, and a wide
       # screen previews the highlighted row's file around its line, from the
       # text Grep read when it opened.
@@ -57,6 +59,7 @@ module Carat
         RESUME = "plugin.finder.resume"
         WORD = "plugin.finder.word"
         SWITCH = "plugin.finder.switch"
+        SLICE_WAIT = "1"
         BUFFERS_TITLE = "Buffers"
         RECENT_TITLE = "Recent"
         NOTHING_TO_RESUME = "No search to resume"
@@ -82,6 +85,7 @@ module Carat
         # @rbs @last_query: String
         # @rbs @last_selected: Integer
         # @rbs @index: Grep
+        # @rbs @load_task: Integer
         # @rbs @paths: Array[String]
         # @rbs @matches: Array[Integer]
         # @rbs @selected: Integer
@@ -104,6 +108,7 @@ module Carat
           @last_query = ""
           @last_selected = 0
           @index = Grep.new
+          @load_task = 0
           @open = false
           @root = ""
           @paths = Grep.no_strings
@@ -202,6 +207,20 @@ module Carat
           refresh(host)
         end
 
+        # A slice of the grep picker's files was due: reads it, lets the rows
+        # grow, and asks for the next. A task the picker closed is never
+        # delivered, and one of an older opening is ignored.
+        #: (Carat::PluginApi::TaskResult) -> void
+        def on_task(result)
+          host = @host
+          return if host.nil? || result.id != @load_task
+          @load_task = 0
+          return if !@open || !grep?
+          @index.load_slice(host)
+          grow(host)
+          stream(host)
+        end
+
         # Enter opens the highlighted file; a cancel opens nothing. Enter
         # with no match opens the prompt again on the typed text, the list
         # and its floats kept, so a typo costs only its correction.
@@ -226,7 +245,7 @@ module Carat
 
         # Lists the source's paths and opens the prompt on the query, the
         # highlight on the row selected or the last match; a grep also
-        # reads the files' text.
+        # reads the files' text, after the first frame, as a task.
         #: (Carat::PluginApi::Host, Symbol, String, Integer) -> void
         def open(host, source, query, selected)
           return if @open
@@ -245,12 +264,44 @@ module Carat
           @root = root
           @paths = listing.lines
           @source = source
-          @index.load(host, root, @paths) if grep?
+          @index.start(root, @paths) if grep?
           @open = true
           filter(query)
           last = @matches.length - 1
           @selected = selected > last ? last : selected
           @selected = 0 if @selected < 0
+          refresh(host)
+          stream(host)
+        end
+
+        # Asks the host for a task that wakes the picker for the next slice
+        # of files; when the host refuses, reads what is left now.
+        #: (Carat::PluginApi::Host) -> void
+        def stream(host)
+          return unless @index.loading?
+          response = host.submit_task("sleep", [SLICE_WAIT], "grep load")
+          if response.ok
+            @load_task = response.number
+            return
+          end
+          @index.load_slice(host) while @index.loading?
+          grow(host)
+        end
+
+        # Searches what has arrived again under the typed text, the
+        # highlight kept on its line when it is still listed and on its row
+        # otherwise, and draws the rows and the counts.
+        #: (Carat::PluginApi::Host) -> void
+        def grow(host)
+          if !@index.idle?
+            kept = @matches.empty? ? -1 : @index.line_at(@matches[@selected])
+            row = @selected
+            filter_lines(@query)
+            at = kept < 0 ? -1 : @index.row_of(kept)
+            row = at if at >= 0
+            row = @matches.length - 1 if row >= @matches.length
+            @selected = row < 0 ? 0 : row
+          end
           refresh(host)
         end
 
@@ -402,6 +453,8 @@ module Carat
 
         #: (Carat::PluginApi::Host) -> void
         def close(host)
+          host.cancel_task(@load_task) if @load_task != 0
+          @load_task = 0
           close_floats(host)
           @last_source = @source
           @last_query = @query

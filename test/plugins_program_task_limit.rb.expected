@@ -1,0 +1,3 @@
+ok   a child whose output passed the limit is killed as the read stops
+ok   a child whose output came whole under the limit is not killed
+plugins_program_task_limit: 2 passed, 0 failed

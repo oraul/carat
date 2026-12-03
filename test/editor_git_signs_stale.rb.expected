@@ -1,0 +1,9 @@
+ok   before the save the changed line has its sign
+ok   the save asks git and returns
+ok   an answer for a buffer edited since it was asked is dropped
+ok   the next ask, for the buffer as it is, is drawn
+ok   an answer for a buffer closed since it was asked is dropped and nothing is drawn
+ok   a run past the deadline is the last git asked
+ok   no git is asked while HEAD stays where the stall was recorded
+ok   git is asked again after HEAD moves
+editor_git_signs_stale: 8 passed, 0 failed

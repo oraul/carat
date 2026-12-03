@@ -1,0 +1,8 @@
+ok   a task submitted through the host waits for a tick
+ok   the tick delivers the task's result to the plugin, naming the task
+ok   the result is delivered once
+ok   an unknown kind is refused
+ok   a sleep that is not a number of milliseconds is refused
+ok   a plugin holds at most 16 tasks
+ok   a plugin that raises when a result arrives is disabled
+plugins_tasks: 7 passed, 0 failed

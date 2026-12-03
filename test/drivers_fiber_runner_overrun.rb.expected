@@ -1,0 +1,8 @@
+ok   the limit is a stated fraction of a second
+ok   a step under the limit reports nothing
+ok   a task that never yields past the limit is reported by the tick that ran it
+ok   the next tick clears the report and the count keeps the total
+ok   the longest of several steps is reported and every one counted
+ok   a task in slices under the limit is never reported
+ok   a busy task is reported over the real clock
+drivers_fiber_runner_overrun: 7 passed, 0 failed

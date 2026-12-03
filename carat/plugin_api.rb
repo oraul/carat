@@ -8,8 +8,8 @@ module Carat
   # it cannot reach an entity, a use case, or a driver.
   module PluginApi
     MAJOR = 2
-    MINOR = 17
-    VERSION = "2.17"
+    MINOR = 18
+    VERSION = "2.18"
 
     # The priority of a status bar segment set with set_status, and the
     # highest a plugin may give with set_segment (from 2.2). When the bar
@@ -17,6 +17,10 @@ module Carat
     # editor's own run from 20 (the encoding) to 100 (the mode).
     STATUS_PRIORITY = 10
     PRIORITY_MAX = 99
+
+    # The reason submit_task fails with while the plugin holds 16 tasks; a
+    # plugin that waits for room compares a refusal to it.
+    TASKS_FULL = "Too many tasks"
 
     # The events a plugin may subscribe to, by name. idle arrives with the
     # language services change, which gives the main loop an idle tick.
@@ -318,6 +322,27 @@ module Carat
       #: () -> bool
       def answered?
         !cancelled && !text.empty?
+      end
+    end
+
+    # What on_task receives when a task the plugin submitted ends (API
+    # 2.18): the id submit_task answered, whether it succeeded, a message
+    # ("" for none, the reason when it failed), and the text it answered
+    # ("" when it failed). A Data value.
+    class TaskResult < Data.define(:id, :ok, :message, :text)
+      # @rbs @id: Integer
+      # @rbs @ok: bool
+      # @rbs @message: String
+      # @rbs @text: String
+
+      #: (Integer, String) -> TaskResult
+      def self.success(id, text)
+        TaskResult.new(id: id, ok: true, message: "", text: text)
+      end
+
+      #: (Integer, String) -> TaskResult
+      def self.failure(id, message)
+        TaskResult.new(id: id, ok: false, message: message, text: "")
       end
     end
 
@@ -727,6 +752,42 @@ module Carat
         TextResponse.failure("Host#run_program is not implemented")
       end
 
+      # Submits a task that runs apart from the keys, so the editor keeps
+      # handling keys and drawing frames while it waits, and returns a
+      # Response whose number is the task's id (API 2.18). The kind names
+      # what the task does and args are its arguments, text: "sleep"
+      # waits the one argument's milliseconds, 1 to 60000; "program" runs
+      # the words as run_program does, a name on the PATH with its
+      # arguments, and its result text is the output, at most 64 KiB. The label
+      # names the task for the editor's task list and notices: one line of
+      # at most 40 cells, shown with control and format characters as
+      # spaces, and never empty; the owner is the plugin's name, set by
+      # the host, so a label cannot name another owner. The result
+      # arrives through Plugin#on_task on the editor thread, once, at a
+      # later turn of the loop, never during the request. Failed with "No
+      # task kind K" for another kind, with the kind's own reason for a
+      # bad argument (a program's, as run_program's, outside a trusted
+      # root too), with "A task needs a label" for a label with nothing to show, and with "Too many tasks" while the plugin holds 16. A
+      # program that cannot start, runs past 2 seconds, or answers bytes
+      # that are not UTF-8 ends with an on_task result that is not ok, its
+      # message the reason run_program gives.
+      # @rbs kind: String
+      # @rbs args: Array[String]
+      # @rbs label: String
+      def submit_task(kind, args, label)
+        raise NotImplementedError, "Host#submit_task"
+      end
+
+      # Cancels a task the plugin submitted before its result arrives, and
+      # returns a Response (API 2.18); no result is delivered for it.
+      # Failed with "No task N" for an id that is not one of the plugin's
+      # running tasks: one that ended, one already cancelled, another
+      # plugin's, or one that never was.
+      # @rbs id: Integer
+      def cancel_task(id)
+        raise NotImplementedError, "Host#cancel_task"
+      end
+
       # Returns a TextResponse with the plugin's option value as text,
       # failed for an unknown name.
       # @rbs name: String
@@ -962,7 +1023,8 @@ module Carat
     # event, on_action for every
     # action of the plugin, on_command for every ex command of the
     # plugin, on_input when a prompt the plugin opened ends,
-    # on_prompt_change when a live prompt's text changed, and tokenize
+    # on_prompt_change when a live prompt's text changed, on_task when a
+    # task it submitted ended, and tokenize
     # for each line the editor highlights in a filetype the manifest
     # declares. A plugin
     # that raises anything in any of them, an unimplemented method's
@@ -1001,6 +1063,11 @@ module Carat
       # The text of a live prompt the plugin opened changed (API 2.5).
       #: (Input) -> void
       def on_prompt_change(input)
+      end
+
+      # A task the plugin submitted ended (API 2.18), on the editor thread.
+      #: (TaskResult) -> void
+      def on_task(result)
       end
 
       # Tokenizes one line of a buffer whose filetype the manifest

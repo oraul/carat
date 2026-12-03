@@ -6,12 +6,17 @@
 # treats only test/*.rb as test programs, so this file, one directory
 # down, is not run as a test of its own.
 require_relative "../adapters_assembly"
+require_relative "../adapters_editor_assembly_close"
 require_relative "../adapters_config_gateway"
 require_relative "../adapters_dirty_rows"
 require_relative "../adapters_float_painter"
 require_relative "../adapters_frame_presenter"
 require_relative "../adapters_hover"
 require_relative "../adapters_definitions"
+require_relative "../adapters_escape_wait"
+require_relative "../adapters_escape_remaining"
+require_relative "../adapters_idle_keys"
+require_relative "../adapters_idle_tasks"
 require_relative "../adapters_indent_guides"
 require_relative "../adapters_whitespace_marks"
 require_relative "../domain_command_line_text"
@@ -50,6 +55,7 @@ require_relative "../domain_plugin_manifest"
 require_relative "../domain_rc_parser"
 require_relative "../domain_registers"
 require_relative "../domain_rpc_framer"
+require_relative "../domain_running_task"
 require_relative "../domain_search"
 require_relative "../domain_selection"
 require_relative "../domain_signature_request"
@@ -64,9 +70,33 @@ require_relative "../domain_undo_tree"
 require_relative "../domain_utf8"
 require_relative "../domain_vim_pattern"
 require_relative "../drivers_ansi_terminal"
+require_relative "../drivers_ansi_terminal_reply"
+require_relative "../drivers_ansi_terminal_reply_grows"
 require_relative "../drivers_disk_files"
+require_relative "../drivers_fiber_runner"
+require_relative "../drivers_fiber_runner_apply_raise"
+require_relative "../drivers_fiber_runner_cancel_applied"
+require_relative "../drivers_fiber_runner_cancel_raise"
+require_relative "../drivers_fiber_runner_crash"
+require_relative "../drivers_fiber_runner_crash_order"
+require_relative "../drivers_fiber_runner_git"
+require_relative "../drivers_fiber_runner_io"
+require_relative "../drivers_fiber_runner_overrun"
+require_relative "../drivers_fiber_runner_redraw_raise"
+require_relative "../drivers_fiber_runner_results"
+require_relative "../drivers_fiber_runner_script_error"
+require_relative "../drivers_fiber_runner_self_cancel"
+require_relative "../drivers_fiber_runner_names"
+require_relative "../drivers_fiber_runner_timers"
 require_relative "../drivers_main_loop"
 require_relative "../drivers_process_runner"
+require_relative "../drivers_program_job"
+require_relative "../drivers_program_job_cancel"
+require_relative "../drivers_program_job_continuation"
+require_relative "../drivers_program_job_long"
+require_relative "../drivers_program_task"
+require_relative "../drivers_program_task_cancel"
+require_relative "../drivers_socket_probe"
 require_relative "../editor_buffers"
 require_relative "../editor_case_operators"
 require_relative "../editor_cmdline"
@@ -78,10 +108,15 @@ require_relative "../editor_completion"
 require_relative "../editor_explorer"
 require_relative "../editor_finder"
 require_relative "../editor_finder_grep"
+require_relative "../editor_finder_grep_cancel"
 require_relative "../editor_finder_grep_preview"
+require_relative "../editor_finder_grep_stream"
 require_relative "../editor_floats"
 require_relative "../editor_folds"
 require_relative "../editor_git_signs"
+require_relative "../editor_git_signs_stale"
+require_relative "../editor_git_signs_many"
+require_relative "../editor_git_signs_tasks"
 require_relative "../editor_global"
 require_relative "../editor_grammar"
 require_relative "../editor_insert"
@@ -125,7 +160,17 @@ require_relative "../lint_records"
 require_relative "../plugins_explorer"
 require_relative "../plugins_finder_matcher"
 require_relative "../plugins_git_signs_diff"
+require_relative "../plugins_program_task"
+require_relative "../plugins_program_task_limit"
 require_relative "../plugins_ruby"
+require_relative "../plugins_tasks"
+require_relative "../plugins_tasks_cancel"
+require_relative "../plugins_tasks_crash"
+require_relative "../plugins_tasks_full"
+require_relative "../plugins_tasks_names"
+require_relative "../ports_async"
+require_relative "../ports_async_abandon"
+require_relative "../ports_async_cancel_raise"
 require_relative "../smoke_editor"
 require_relative "../use_cases_actions"
 require_relative "../use_cases_arrange_view"
@@ -138,12 +183,17 @@ require_relative "../use_cases_toggle_reading"
 
 case ARGV[0]
 when "adapters_assembly" then AdaptersAssemblyTest.main
+when "adapters_editor_assembly_close" then AdaptersEditorAssemblyCloseTest.main
 when "adapters_config_gateway" then AdaptersConfigGatewayTest.main
 when "adapters_dirty_rows" then AdaptersDirtyRowsTest.main
 when "adapters_float_painter" then AdaptersFloatPainterTest.main
 when "adapters_frame_presenter" then AdaptersFramePresenterTest.main
 when "adapters_hover" then AdaptersHoverTest.main
 when "adapters_definitions" then AdaptersDefinitionsTest.main
+when "adapters_escape_wait" then AdaptersEscapeWaitTest.main
+when "adapters_escape_remaining" then AdaptersEscapeRemainingTest.main
+when "adapters_idle_keys" then AdaptersIdleKeysTest.main
+when "adapters_idle_tasks" then AdaptersIdleTasksTest.main
 when "adapters_indent_guides" then AdaptersIndentGuidesTest.main
 when "adapters_whitespace_marks" then AdaptersWhitespaceMarksTest.main
 when "domain_command_line_text" then DomainCommandLineTextTest.main
@@ -182,6 +232,7 @@ when "domain_plugin_manifest" then DomainPluginManifestTest.main
 when "domain_rc_parser" then DomainRcParserTest.main
 when "domain_registers" then DomainRegistersTest.main
 when "domain_rpc_framer" then DomainRpcFramerTest.main
+when "domain_running_task" then DomainRunningTaskTest.main
 when "domain_search" then DomainSearchTest.main
 when "domain_selection" then DomainSelectionTest.main
 when "domain_signature_request" then DomainSignatureRequestTest.main
@@ -196,9 +247,33 @@ when "domain_undo_tree" then DomainUndoTreeTest.main
 when "domain_utf8" then DomainUtf8Test.main
 when "domain_vim_pattern" then DomainVimPatternTest.main
 when "drivers_ansi_terminal" then DriversAnsiTerminalTest.main
+when "drivers_ansi_terminal_reply" then DriversAnsiTerminalReplyTest.main
+when "drivers_ansi_terminal_reply_grows" then DriversAnsiTerminalReplyGrowsTest.main
 when "drivers_disk_files" then DriversDiskFilesTest.main
+when "drivers_fiber_runner" then DriversFiberRunnerTest.main
+when "drivers_fiber_runner_apply_raise" then DriversFiberRunnerApplyRaiseTest.main
+when "drivers_fiber_runner_cancel_applied" then DriversFiberRunnerCancelAppliedTest.main
+when "drivers_fiber_runner_cancel_raise" then DriversFiberRunnerCancelRaiseTest.main
+when "drivers_fiber_runner_crash" then DriversFiberRunnerCrashTest.main
+when "drivers_fiber_runner_crash_order" then DriversFiberRunnerCrashOrderTest.main
+when "drivers_fiber_runner_git" then DriversFiberRunnerGitTest.main
+when "drivers_fiber_runner_io" then DriversFiberRunnerIoTest.main
+when "drivers_fiber_runner_overrun" then DriversFiberRunnerOverrunTest.main
+when "drivers_fiber_runner_redraw_raise" then DriversFiberRunnerRedrawRaiseTest.main
+when "drivers_fiber_runner_results" then DriversFiberRunnerResultsTest.main
+when "drivers_fiber_runner_script_error" then DriversFiberRunnerScriptErrorTest.main
+when "drivers_fiber_runner_self_cancel" then DriversFiberRunnerSelfCancelTest.main
+when "drivers_fiber_runner_names" then DriversFiberRunnerNamesTest.main
+when "drivers_fiber_runner_timers" then DriversFiberRunnerTimersTest.main
 when "drivers_main_loop" then DriversMainLoopTest.main
 when "drivers_process_runner" then DriversProcessRunnerTest.main
+when "drivers_program_job" then DriversProgramJobTest.main
+when "drivers_program_job_cancel" then DriversProgramJobCancelTest.main
+when "drivers_program_job_continuation" then DriversProgramJobContinuationTest.main
+when "drivers_program_job_long" then DriversProgramJobLongTest.main
+when "drivers_program_task" then DriversProgramTaskTest.main
+when "drivers_program_task_cancel" then DriversProgramTaskCancelTest.main
+when "drivers_socket_probe" then DriversSocketProbeTest.main
 when "editor_buffers" then EditorBuffersTest.main
 when "editor_case_operators" then EditorCaseOperatorsTest.main
 when "editor_cmdline" then EditorCmdlineTest.main
@@ -210,10 +285,15 @@ when "editor_completion" then EditorCompletionTest.main
 when "editor_explorer" then EditorExplorerTest.main
 when "editor_finder" then EditorFinderTest.main
 when "editor_finder_grep" then EditorFinderGrepTest.main
+when "editor_finder_grep_cancel" then EditorFinderGrepCancelTest.main
 when "editor_finder_grep_preview" then EditorFinderGrepPreviewTest.main
+when "editor_finder_grep_stream" then EditorFinderGrepStreamTest.main
 when "editor_floats" then EditorFloatsTest.main
 when "editor_folds" then EditorFoldsTest.main
 when "editor_git_signs" then EditorGitSignsTest.main
+when "editor_git_signs_stale" then EditorGitSignsStaleTest.main
+when "editor_git_signs_many" then EditorGitSignsManyTest.main
+when "editor_git_signs_tasks" then EditorGitSignsTasksTest.main
 when "editor_global" then EditorGlobalTest.main
 when "editor_grammar" then EditorGrammarTest.main
 when "editor_insert" then EditorInsertTest.main
@@ -257,7 +337,17 @@ when "lint_records" then LintRecordsTest.main
 when "plugins_explorer" then PluginsExplorerTest.main
 when "plugins_finder_matcher" then PluginsFinderMatcherTest.main
 when "plugins_git_signs_diff" then PluginsGitSignsDiffTest.main
+when "plugins_program_task" then PluginsProgramTaskTest.main
+when "plugins_program_task_limit" then PluginsProgramTaskLimitTest.main
 when "plugins_ruby" then PluginsRubyTest.main
+when "plugins_tasks" then PluginsTasksTest.main
+when "plugins_tasks_cancel" then PluginsTasksCancelTest.main
+when "plugins_tasks_crash" then PluginsTasksCrashTest.main
+when "plugins_tasks_full" then PluginsTasksFullTest.main
+when "plugins_tasks_names" then PluginsTasksNamesTest.main
+when "ports_async" then PortsAsyncTest.main
+when "ports_async_abandon" then PortsAsyncAbandonTest.main
+when "ports_async_cancel_raise" then PortsAsyncCancelRaiseTest.main
 when "smoke_editor" then SmokeEditorTest.main
 when "use_cases_actions" then UseCasesActionsTest.main
 when "use_cases_arrange_view" then UseCasesArrangeViewTest.main

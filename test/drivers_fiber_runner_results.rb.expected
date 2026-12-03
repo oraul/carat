@@ -1,0 +1,13 @@
+ok   submit answers an id and runs nothing before a tick
+ok   a task that parked has delivered nothing
+ok   its result is applied when it ends, and the flag is taken once
+ok   the finished task is gone
+ok   two tasks ending in one tick run, then apply in the order they ran
+ok   a task cancelled before its first tick never runs
+ok   a cancelled ready task is not resumed and delivers nothing
+ok   a task cancelled on a timer is never resumed
+ok   a task cancelled on a handle that then becomes readable is not resumed
+ok   a task cancelled by another before its turn never starts
+ok   an unknown id is ignored
+ok   a raising task is counted and applies nothing
+drivers_fiber_runner_results: 12 passed, 0 failed

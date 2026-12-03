@@ -1,0 +1,5 @@
+ok   the task reads the whole of git log through the pipe
+ok   the CPU task passed between the reads and ran to its end
+ok   the longest gap between loop turns stays under 0.25 seconds
+ok   read_all lets the loop turn after each chunk it reads
+drivers_fiber_runner_git: 4 passed, 0 failed

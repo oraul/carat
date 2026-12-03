@@ -1,0 +1,7 @@
+ok   an idle read starts the idle task, which parks after its first slice
+ok   a key is handled at the task's next pass with no wait, and drops the task
+ok   the next idle read starts the idle work again from its first slice
+ok   a task submitted while a key waits does not start
+ok   it starts once the key was read
+ok   a started task goes on at its next pass while a key waits
+adapters_idle_keys: 6 passed, 0 failed

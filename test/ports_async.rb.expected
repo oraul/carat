@@ -1,0 +1,22 @@
+ok   the port's submit is the adapter's
+ok   the port's cancel is the adapter's
+ok   the port's pass is the adapter's
+ok   the port's wait_readable is the adapter's
+ok   the port's read_all is the adapter's
+ok   the port's sleep is the adapter's
+ok   the port's tick is the adapter's
+ok   the port's take_applied is the adapter's
+ok   the port's overrun is the adapter's
+ok   a task's run is the subclass's
+ok   a task's apply is the subclass's
+ok   a submit answers a positive id and waits for a tick
+ok   nothing runs before a tick
+ok   nothing was applied before a tick
+ok   a tick runs each task and applies its result on the calling thread
+ok   a tick answers the whole timeout, as the double waited for none, and records it
+ok   the applied flag is taken once
+ok   a cancelled task is not run and delivers no result
+ok   ids keep counting up
+ok   cancelling an unknown id changes nothing
+ok   the double's waits return at once and it reports no overrun
+ports_async: 21 passed, 0 failed

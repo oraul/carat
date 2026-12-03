@@ -28,3 +28,39 @@ Sprint tasks a delivery did not finish, each with its whole entry.
 - Where: the merge of main in `.claude/workflows/deliver.js`, after the merge gates
 - Accepted when: a conflict reported while origin/main is already an ancestor of HEAD stops the run with that reason, asking no contributor and pushing nothing again, with a flow2 scenario for it
 - Entry: the merge of main then has nothing to commit, so its commit fails and the contributor is asked to resolve a conflict that does not exist; treating it as success instead pushes the same head into the same conflict until the ship limit.
+
+## Park SocketChannel's write on a writable socket
+
+- From: the review of the async port, 2026-12-03, decided by the user
+- Source: task 18.3 of the async-port change
+- Heading: Park SocketChannel's write on a writable socket
+- Where: `write_frame` in `carat/drivers/socket_channel.rb`, and the `AsyncPort` and `FiberRunner` (`carat/drivers/fiber_runner.rb`), which lack a method that parks until a handle is writable
+- Accepted when: writing a frame to a full socket parks the task until the socket is writable, a zero-wait turn per loop in a task and a hang outside one both gone, with a test over a socket pair whose buffer is full
+- Entry: `write_frame` spins on a full socket, a zero-wait tick per turn inside a task and a hang outside one; the debugger sprint gives SocketChannel its first caller, so it matters then, and the fix needs a writable park (`wait_writable`) on the port that the port lacks.
+
+## Inject the clock into AnsiTerminal
+
+- From: the review of the async port, 2026-12-03, decided by the user
+- Source: task 12.7 of the async-port change
+- Heading: Inject the clock into AnsiTerminal
+- Where: the monotonic clock read of `carat/drivers/ansi_terminal.rb` and `test/drivers_ansi_terminal_clock.rb`
+- Accepted when: AnsiTerminal takes a `ClockPort` as `ProcessRunner` does, and its test advances a fake clock instead of sleeping 0.3 seconds
+- Entry: AnsiTerminal reads `Process.clock_gettime` itself, so the test of the held reply waits real time; `ProcessRunner` takes an injected `ClockPort`.
+
+## Drop a key typed while the terminal's reply start is held
+
+- From: the review of the async port, 2026-12-03, decided by the user
+- Source: task 12.8 of the async-port change
+- Heading: Drop a key typed while the terminal's reply start is held
+- Where: the held reply of `carat/drivers/ansi_terminal.rb` (`REPLY_SECONDS`) and `test/drivers_ansi_terminal_held_key.rb`
+- Accepted when: a key typed while the start of the terminal's background reply is held reaches the editor at once and is not joined to the reply, with a test
+- Entry: pre-existing, not caused by the async port: a key typed while the start of the terminal's reply is held joins it, and the drop waits for the idle timeout.
+
+## Show the runner's counters and the running tasks
+
+- From: the review of the async port, 2026-12-03, decided by the user
+- Source: tasks 15.7 and 17.3 of the async-port change
+- Heading: Show the runner's counters and the running tasks
+- Where: `failures`, `overruns`, and `overrun` of `carat/drivers/fiber_runner.rb`, what the editor shows (`docs/design.md`), and `test/drivers_fiber_runner_surface.rb`
+- Accepted when: the user is shown what the runner counts (failed tasks, steps past 50 ms) in the place `docs/design.md` names, with the port's table, its doubles, and the design changed with it, or the counters are removed; decided with the running-task count the user decides separately
+- Entry: the runner counts failed tasks and overruns but the editor never shows them; what the editor shows is a design choice, overlapping the count of running tasks.

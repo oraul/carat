@@ -1,0 +1,54 @@
+require_relative "../carat/test_support"
+require_relative "../carat/testing"
+
+# The test is this module's main. test/runner/run_all.rb runs it by name
+# with every other test in one program; the guard at the end runs it when
+# the file is compiled on its own (make test-one).
+#
+# A job whose redraw? raises, as the tick applies its result, never ends
+# the editor: the raise is counted as a failure and the next task goes on.
+module DriversFiberRunnerRedrawRaiseTest
+  # A task whose redraw? raises a ScriptError.
+  class Unsure < Carat::Domain::AsyncTask
+    # @rbs @log: Array[String]
+
+    #: (Array[String]) -> void
+    def initialize(log)
+      @log = log
+    end
+
+    # @rbs skip
+    def run
+      ""
+    end
+
+    # @rbs result: String
+    def apply(result)
+      @log << "apply"
+    end
+
+    # @rbs skip
+    def redraw?
+      raise NotImplementedError, "redraw not done"
+    end
+  end
+
+  def self.main
+    t = Carat::Testing.new("drivers_fiber_runner_redraw_raise")
+
+    clock = Carat::Doubles::ManualClock.new
+    runner = Carat::Drivers::FiberRunner.new(clock: clock)
+    log = [""]
+    log.clear
+    runner.submit(Unsure.new(log))
+    runner.spawn do
+      log << "after"
+    end
+    runner.tick(0.0)
+    t.assert_equal([["after", "apply"], 1], [log, runner.failures], "a raising redraw? is counted and the tick goes on")
+
+    t.finish
+  end
+end
+
+DriversFiberRunnerRedrawRaiseTest.main if __FILE__ == $0

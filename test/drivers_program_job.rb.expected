@@ -1,0 +1,18 @@
+ok   the lines come in order, then the end with the exit status
+ok   the end is reported once, with no failure
+ok   the job ran past the 2 seconds of a program task
+ok   each line came when it was written, not when the job ended
+ok   the loop turned many times while the job ran
+ok   the longest gap between loop turns stays under 0.3 seconds
+ok   a split line is joined, and the error output follows the standard output
+ok   a child ended by TERM ends with 143
+ok   a program that cannot start is reported with its name
+ok   a line without a break is cut at 64 KiB
+ok   a line that is not UTF-8 is replaced by a note
+ok   each job reports its own lines
+ok   two jobs that sleep 0.3 seconds each ran together
+ok   a job reports nothing before its tick
+ok   the double's output and status reach the listener
+ok   the child was started once and ended without a kill
+ok   a program that is not installed cannot run
+drivers_program_job: 17 passed, 0 failed

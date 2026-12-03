@@ -1,0 +1,14 @@
+ok   a program submitted as a task starts at a tick, not during the request
+ok   the result is the program's output, started with run_program's environment, its child not killed
+ok   a program past 2 seconds is killed and named, as run_program names it
+ok   a program that cannot start fails with cannot run
+ok   bytes that are not UTF-8 are refused
+ok   a program given by a path is refused
+ok   no program is refused
+ok   a program runs only under a trusted root
+ok   output past 64 KiB is cut at the limit
+ok   a cut that would split a character stops before it
+ok   output under the limit is whole
+ok   a silent child is waited for until the deadline
+ok   a silent child is killed at the deadline and the task ends
+plugins_program_task: 13 passed, 0 failed

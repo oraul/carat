@@ -1,0 +1,414 @@
+require_relative "../ports/async_port"
+require_relative "../ports/clock_port"
+require_relative "fiber_task"
+
+module Carat
+  module Drivers
+    # The async port's first adapter: each task is a Fiber on the editor
+    # thread, cooperative, with no fiber scheduler (Spinel supports none and
+    # Fiber.scheduler is always nil). The main loop's tick resumes the ready
+    # fibers, one step each, so a task that parks (pass) lets the loop turn;
+    # one that never parks stalls the editor thread, which tick can only
+    # report. spawn is the runner's own primitive, a block as a task; the
+    # port's submit builds on it.
+    class FiberRunner < Ports::AsyncPort
+      # The most bytes one read takes from a handle.
+      READ_CHUNK = 16384
+      # The seconds one step of a task may run without parking before the
+      # tick reports it; the main loop's key waits are far shorter.
+      OVERRUN_SECONDS = 0.05
+
+      # @rbs @clock: Ports::ClockPort
+      # @rbs @tasks: Array[FiberTask]
+      # @rbs @inputs: Array[IO]
+      # @rbs @next: Integer
+      # @rbs @current: Integer
+      # @rbs @at: Integer
+      # @rbs @failures: Integer
+      # @rbs @applied: bool
+      # @rbs @overrun: Float
+      # @rbs @overruns: Integer
+
+      # How many tasks ended by raising.
+      attr_reader :failures #: Integer
+      # How many steps ran past OVERRUN_SECONDS, over every tick.
+      attr_reader :overruns #: Integer
+
+      #: (clock: Ports::ClockPort) -> void
+      def initialize(clock:)
+        @clock = clock
+        @tasks = []
+        @inputs = []
+        @next = 1
+        @current = 0
+        @at = 0
+        @failures = 0
+        @applied = false
+        @overrun = 0.0
+        @overruns = 0
+      end
+
+      # Starts the block as a task, run from the next tick, and returns its
+      # id, a positive number. A task that raises ends alone and is counted
+      # in failures.
+      #: () { () -> void } -> Integer
+      def spawn(&block)
+        id = @next
+        @next += 1
+        fiber = Fiber.new do
+          begin
+            block.call
+          rescue StandardError, ScriptError, SystemStackError
+            @failures += 1
+          end
+        end
+        @tasks << FiberTask.new(id: id, fiber: fiber, state: FiberTask::READY, io: nil, wake_at: 0.0, job: nil, result: "", finished: false, started: false, since: @clock.now)
+        id
+      end
+
+      # Runs the job as a task: its run is the task's body, and when it ends,
+      # unless it was cancelled, the tick applies its result. A run that
+      # raises ends the task as a cancel does, abandon and crashed called and
+      # an empty result applied, so the owner learns it is over.
+      # @rbs job: Domain::AsyncTask
+      def submit(job)
+        id = spawn do
+          begin
+            finish(job.run)
+          rescue StandardError, ScriptError, SystemStackError
+            ended_by_raise(job)
+          end
+        end
+        @tasks[@tasks.length - 1].job = job
+        id
+      end
+
+      # Stops the task before its next step and drops its result, telling
+      # its job to abandon what it holds unless its run already ended; an
+      # id that is not running changes nothing.
+      #: (Integer) -> void
+      def cancel(id)
+        i = 0
+        while i < @tasks.length
+          task = @tasks[i]
+          i += 1
+          next unless task.id == id && !task.cancelled?
+          task.cancel
+          job = task.job
+          next if job.nil? || task.finished || !task.alive?
+          begin
+            job.abandon
+          rescue StandardError, ScriptError, SystemStackError
+            @failures += 1
+          end
+        end
+      end
+
+      # @rbs skip
+      def overrun
+        @overrun
+      end
+
+      # @rbs skip
+      def take_applied
+        taken = @applied
+        @applied = false
+        taken
+      end
+
+      # Adds a handle the tick's wait also ends on, the terminal's input: a
+      # key ends the wait as the terminal's own wait did. It wakes no task.
+      #: (IO) -> void
+      def listen(io)
+        @inputs << io
+      end
+
+      # The tasks that run or wait to start, with the owner and label of
+      # their job (empty for a task spawned with a block) and the time they
+      # were submitted; a cancelled task is not listed.
+      # @rbs skip
+      def running
+        list = []
+        i = 0
+        while i < @tasks.length
+          task = @tasks[i]
+          i += 1
+          next if task.cancelled? || !task.alive?
+          job = task.job
+          owner = ""
+          label = ""
+          unless job.nil?
+            owner = job.owner
+            label = job.label
+          end
+          list << Domain::RunningTask.new(id: task.id, owner: owner, task_label: label, submitted_at: task.since)
+        end
+        list
+      end
+
+      #: () -> void
+      def pass
+        Fiber.yield if @current > 0
+      end
+
+      # @rbs io: IO
+      def wait_readable(io)
+        return if @current == 0
+        @tasks[@at].park(io)
+        Fiber.yield
+      end
+
+      # Reads READ_CHUNK bytes at a time and passes after each, so a source
+      # that is always readable still lets the loop turn.
+      # @rbs io: IO
+      def read_all(io)
+        out = +""
+        while true
+          chunk = read_chunk(io)
+          break if chunk.nil?
+          if chunk.is_a?(String)
+            out << chunk
+            pass
+          else
+            break if @current == 0
+            wait_readable(io)
+          end
+        end
+        out.force_encoding(Encoding::UTF_8)
+      end
+
+      # Reads like read_all, but stops once more than limit bytes were read
+      # and answers what it read (a chunk past the limit may be in it), or
+      # nil when the seconds pass first with the handle still open.
+      # @rbs io: IO
+      # @rbs limit: Integer
+      # @rbs seconds: Float
+      def read_within(io, limit, seconds)
+        out = +""
+        deadline = @clock.now + seconds
+        while out.bytesize <= limit
+          chunk = read_chunk(io)
+          break if chunk.nil?
+          if chunk.is_a?(String)
+            out << chunk
+            pass
+          else
+            return nil if @current == 0 || @clock.now >= deadline
+            @tasks[@at].park_until(io, deadline)
+            Fiber.yield
+          end
+        end
+        out.force_encoding(Encoding::UTF_8)
+      end
+
+      #: (Float) -> void
+      def sleep(seconds)
+        return if @current == 0
+        @tasks[@at].sleep_until(@clock.now + seconds)
+        Fiber.yield
+      end
+
+      # @rbs timeout: Float
+      def tick(timeout)
+        @overrun = 0.0
+        wake_due
+        count = @tasks.length
+        held = key_waiting?
+        i = 0
+        while i < count
+          step(i, held)
+          i += 1
+        end
+        apply_results(count)
+        live = []
+        j = 0
+        while j < @tasks.length
+          live << @tasks[j] if @tasks[j].alive? && !@tasks[j].cancelled?
+          j += 1
+        end
+        @tasks = live
+        wait(timeout)
+        0.0
+      end
+
+      private
+
+      # The task that is running raised: counted, and the tick applies an
+      # empty result; unless it cancelled itself first, its job abandons what
+      # it holds and learns it crashed, neither of them able to keep the
+      # other, or the result, from happening.
+      #: (Domain::AsyncTask) -> void
+      def ended_by_raise(job)
+        @failures += 1
+        finish("")
+        return if @tasks[@at].cancelled?
+        begin
+          job.abandon
+        rescue StandardError, ScriptError, SystemStackError
+          @failures += 1
+        end
+        begin
+          job.crashed
+        rescue StandardError, ScriptError, SystemStackError
+          @failures += 1
+        end
+      end
+
+      # Keeps the result of the task that is running, for the tick to apply.
+      #: (String) -> void
+      def finish(result)
+        task = @tasks[@at]
+        task.result = result
+        task.finished = true
+      end
+
+      # Applies, on the editor thread, the result of each of the first count
+      # tasks that ended in this tick and was not cancelled, in their order.
+      #: (Integer) -> void
+      def apply_results(count)
+        i = 0
+        while i < count
+          task = @tasks[i]
+          i += 1
+          next unless task.finished && !task.cancelled?
+          task.finished = false
+          job = task.job
+          next if job.nil?
+          begin
+            job.apply(task.result)
+            @applied = true if job.redraw?
+          rescue StandardError, ScriptError, SystemStackError
+            @failures += 1
+            @applied = true
+          end
+        end
+      end
+
+      # Whether a handle of the terminal's input can be read now, a key
+      # waiting.
+      #: () -> bool
+      def key_waiting?
+        return false if @inputs.empty?
+        !IO.select(@inputs, nil, nil, 0.0).nil?
+      end
+
+      # Runs the task until it parks or ends, a task that never ran only
+      # when no key waits: it starts after the key was read, while one that
+      # started goes on at its next pass.
+      #: (Integer, bool) -> void
+      def step(at, held)
+        task = @tasks[at]
+        return unless task.ready?
+        return if held && !task.started
+        task.started = true
+        @at = at
+        @current = task.id
+        started = @clock.now
+        task.fiber.resume if task.alive?
+        @current = 0
+        took = @clock.now - started
+        return unless took > OVERRUN_SECONDS
+        @overruns += 1
+        @overrun = took if took > @overrun
+      end
+
+      # One read of at most READ_CHUNK bytes: the bytes, :wait_readable when
+      # none can be read yet, nil at the end of file or when the handle
+      # cannot be read.
+      #: (IO) -> untyped
+      def read_chunk(io)
+        begin
+          io.read_nonblock(READ_CHUNK, exception: false)
+        rescue StandardError
+          nil
+        end
+      end
+
+      # Waits for at most timeout seconds, none when a task is ready to run
+      # again and no longer than the next timer: on the parked handles with
+      # IO.select, waking the tasks whose handle can be read or was closed,
+      # or, when none is parked, asleep on the clock.
+      #: (Float) -> void
+      def wait(timeout)
+        handles = []
+        i = 0
+        while i < @tasks.length
+          task = @tasks[i]
+          i += 1
+          next unless task.parked?
+          handle = task.io
+          next if handle.nil?
+          if handle.closed?
+            task.wake
+          else
+            handles << handle
+          end
+        end
+        i = 0
+        while i < @inputs.length
+          handles << @inputs[i]
+          i += 1
+        end
+        limit = ready? ? 0.0 : timeout
+        due = next_timer
+        limit = due if due >= 0.0 && due < limit
+        if handles.empty?
+          @clock.sleep(limit) if limit > 0.0
+          return
+        end
+        found = IO.select(handles, nil, nil, limit)
+        return if found.nil?
+        readable = found[0]
+        i = 0
+        while i < @tasks.length
+          task = @tasks[i]
+          i += 1
+          next unless task.parked?
+          handle = task.io
+          task.wake if !handle.nil? && readable.include?(handle)
+        end
+      end
+
+      # The seconds until the first sleeping or timed task is due, 0.0 when one is,
+      # -1.0 when none sleeps.
+      #: () -> Float
+      def next_timer
+        soonest = -1.0
+        now = @clock.now
+        i = 0
+        while i < @tasks.length
+          task = @tasks[i]
+          i += 1
+          next unless task.timing?
+          left = task.wake_at - now
+          left = 0.0 if left < 0.0
+          soonest = left if soonest < 0.0 || left < soonest
+        end
+        soonest
+      end
+
+      # Makes ready the sleeping and timed tasks whose time has come.
+      #: () -> void
+      def wake_due
+        now = @clock.now
+        i = 0
+        while i < @tasks.length
+          task = @tasks[i]
+          i += 1
+          task.wake if task.timing? && task.wake_at <= now
+        end
+      end
+
+      # Whether a task is ready to run at the next tick.
+      #: () -> bool
+      def ready?
+        i = 0
+        while i < @tasks.length
+          return true if @tasks[i].ready?
+          i += 1
+        end
+        false
+      end
+    end
+  end
+end

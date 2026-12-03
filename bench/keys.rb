@@ -263,7 +263,7 @@ def run(scenario, count, size)
       f += 1
     end
   end
-  assembly = Carat::Adapters::EditorAssembly.new(terminal: terminal, clock: clock, files: files, config: Carat::Doubles::FixedConfig.new(value: Carat::Doubles::FixedConfig.defaults), processes: Carat::Doubles::FakeProcesses.new, messages: Carat::Doubles::MemoryQueue.new, completions: Carat::Adapters::ServerCompletions.new, plugin_list: list)
+  assembly = Carat::Adapters::EditorAssembly.new(terminal: terminal, clock: clock, files: files, config: Carat::Doubles::FixedConfig.new(value: Carat::Doubles::FixedConfig.defaults), processes: Carat::Doubles::FakeProcesses.new, messages: Carat::Doubles::MemoryQueue.new, completions: Carat::Adapters::ServerCompletions.new, tasks: Carat::Doubles::ManualAsync.new, plugin_list: list)
   assembly.screen_presenter.enter
   assembly.state.options.indentguides = false if plugins == "noguides"
   opened = now
@@ -300,6 +300,10 @@ def run(scenario, count, size)
     i += 1
   end
   if plugins == "grep"
+    # The picker reads its files as a task: one tick of the manual port
+    # reads them all before the keys are timed.
+    assembly.controller.pump(assembly.state)
+    assembly.render(ROWS, COLS)
     # The picker must have stored every generated line and the lines of
     # a.rb, or the keys would time an empty or a cut index.
     stored = "of #{GREP_FILES * GREP_LINES + lines} lines"

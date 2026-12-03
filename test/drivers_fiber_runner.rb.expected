@@ -1,0 +1,10 @@
+ok   spawn answers ids and starts nothing before a tick
+ok   the first tick starts each task and answers no wait left
+ok   a pass lets the next task step, and an ended task is dropped
+ok   the last task ends and none is left
+ok   a tick with no task answers at once
+ok   a task spawned in a tick waits for the next one
+ok   the spawned task starts at the next tick, after the older one
+ok   pass outside a task parks nothing
+ok   a raising task is dropped and counted, the next one runs
+drivers_fiber_runner: 9 passed, 0 failed

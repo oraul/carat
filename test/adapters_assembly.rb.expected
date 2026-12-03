@@ -65,6 +65,7 @@ ok   the command palette
 ok   the key handler and the key hints hold the one HideKeyHints, the key handler the one FollowPalette, the input controller the one ShowKeyHints
 ok   the keymap, in the key hints and the palette
 ok   the input state, in the key hints
+ok   the async port, in the input controller
 ok   the plugin host, in the key hints and the palette
 ok   the ex table, in the palette
 ok   the plugin UI, in the palette
@@ -108,4 +109,4 @@ ok   the gateway reads the shipped defaults through the file port it was given
 ok   the assembly and the gateway hold the one file port
 ok   a configuration without lines falls back to Vim's defaults
 ok   a configuration problem names its file and line
-adapters_assembly: 110 passed, 0 failed
+adapters_assembly: 111 passed, 0 failed

@@ -1,0 +1,6 @@
+ok   the child runs while the task waits for its output
+ok   a cancelled program task's child is killed and reaped
+ok   a cancelled program task delivers nothing and leaves the runner
+ok   a cancelled silent child is killed once and delivers nothing
+ok   a program that ended is not killed by a cancel after it
+drivers_program_task_cancel: 5 passed, 0 failed

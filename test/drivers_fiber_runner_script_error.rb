@@ -1,0 +1,55 @@
+require_relative "../carat/test_support"
+require_relative "../carat/testing"
+
+# The test is this module's main. test/runner/run_all.rb runs it by name
+# with every other test in one program; the guard at the end runs it when
+# the file is compiled on its own (make test-one).
+#
+# The runner catches what the plugin host catches, so a ScriptError such as
+# NotImplementedError raised by a task's run, its apply, or a bare task
+# counts as a failure and never ends the editor.
+module DriversFiberRunnerScriptErrorTest
+  # A task whose run or apply raises NotImplementedError.
+  class Unfinished < Carat::Domain::AsyncTask
+    # @rbs @in_apply: bool
+
+    #: (bool) -> void
+    def initialize(in_apply)
+      @in_apply = in_apply
+    end
+
+    # @rbs skip
+    def run
+      raise NotImplementedError, "not done" unless @in_apply
+      ""
+    end
+
+    # @rbs result: String
+    def apply(result)
+      raise NotImplementedError, "not done" if @in_apply
+    end
+  end
+
+  def self.main
+    t = Carat::Testing.new("drivers_fiber_runner_script_error")
+
+    clock = Carat::Doubles::ManualClock.new
+    runner = Carat::Drivers::FiberRunner.new(clock: clock)
+    log = [""]
+    log.clear
+    runner.submit(Unfinished.new(false))
+    runner.spawn do
+      raise NotImplementedError, "not done"
+    end
+    runner.submit(Unfinished.new(true))
+    runner.spawn do
+      log << "after"
+    end
+    runner.tick(0.0)
+    t.assert_equal([["after"], 3, 0], [log, runner.failures, runner.running.length], "a NotImplementedError in a task's run, a bare task, or an apply is counted and the next task runs")
+
+    t.finish
+  end
+end
+
+DriversFiberRunnerScriptErrorTest.main if __FILE__ == $0

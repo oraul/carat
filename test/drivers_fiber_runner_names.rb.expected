@@ -1,0 +1,15 @@
+ok   a task that names nothing has an empty owner and label
+ok   the port's running is the adapter's
+ok   nothing runs before a submit
+ok   a task is listed from its submit, with its start time
+ok   a task that parks is still listed
+ok   a cancelled task is no longer listed, before the next tick
+ok   an ended task is no longer listed
+ok   a task that names nothing is listed with empty names
+ok   age is the time since the start
+ok   the double lists its queued tasks
+ok   a cancelled task leaves the double's list
+ok   a task the double ran leaves its list
+ok   a program job is named after its program
+ok   the idle work is named
+drivers_fiber_runner_names: 14 passed, 0 failed

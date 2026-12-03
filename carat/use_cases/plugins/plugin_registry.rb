@@ -10,6 +10,7 @@ require_relative "../../domain/mode"
 require_relative "../concerns/guarded"
 require_relative "plugin_entry"
 require_relative "plugin_entries"
+require_relative "plugin_tasks"
 
 module Carat
   module UseCases
@@ -31,20 +32,22 @@ module Carat
       attr_reader :keymap #: Domain::Keymap
 
       # @rbs @leader: String
+      # @rbs @running: PluginTasks
       # @rbs @entries: PluginEntries
       # @rbs @errors: Array[String]
       # @rbs @causes: Array[String]
       # @rbs @rows: Integer
       # @rbs @cols: Integer
 
-      #: (state: Domain::EditorState, buffers: Domain::BufferList, tabs: Domain::TabList, plugin_ui: Domain::PluginUi, keymap: Domain::Keymap, leader: String) -> void
-      def initialize(state:, buffers:, tabs:, plugin_ui:, keymap:, leader:)
+      #: (state: Domain::EditorState, buffers: Domain::BufferList, tabs: Domain::TabList, plugin_ui: Domain::PluginUi, keymap: Domain::Keymap, leader: String, running: PluginTasks) -> void
+      def initialize(state:, buffers:, tabs:, plugin_ui:, keymap:, leader:, running:)
         @state = state
         @buffers = buffers
         @tabs = tabs
         @plugin_ui = plugin_ui
         @keymap = keymap
         @leader = leader
+        @running = running
         @entries = PluginEntries.new
         @errors = []
         @causes = []
@@ -303,7 +306,10 @@ module Carat
         i = 0
         while i < count
           e = entry(i)
-          guarded(e) { e.plugin.deactivate } if e.enabled && e.active
+          if e.enabled && e.active
+            @running.cancel_all(e.name)
+            guarded(e) { e.plugin.deactivate }
+          end
           i += 1
         end
       end
@@ -318,6 +324,7 @@ module Carat
       def disable(e, why)
         e.enabled = false
         e.reason = why
+        @running.cancel_all(e.name)
         @state.show("Plugin #{e.name} disabled: #{why}", true)
         clean_up(e.name)
       end

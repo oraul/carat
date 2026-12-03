@@ -11,6 +11,7 @@ require_relative "../../domain/command"
 require_relative "../../domain/ex_command"
 require_relative "../../ports/file_port"
 require_relative "../../ports/process_port"
+require_relative "../../ports/async_port"
 require_relative "../outcome"
 require_relative "../files/open_file"
 require_relative "../files/probe_path"
@@ -33,6 +34,8 @@ require_relative "buffer_requests"
 require_relative "window_requests"
 require_relative "file_requests"
 require_relative "ui_requests"
+require_relative "plugin_tasks"
+require_relative "task_requests"
 require_relative "plugin_link"
 require_relative "plugin_syntax"
 require_relative "../../domain/trusted_roots"
@@ -45,7 +48,7 @@ module Carat
     # of those, the first idle after the first frame), routes plugin actions, ex commands,
     # and prompt answers to them, and delivers events, through the
     # registry, the router, and the events it is built from; each plugin
-    # gets a PluginLink over the four request families, and the plugins
+    # gets a PluginLink over the five request families, and the plugins
     # that tokenize are called through the syntax part. Events caused
     # during a plugin call are delivered after the outermost call, so
     # every entry point that may call a plugin ends by flushing them when
@@ -66,6 +69,7 @@ module Carat
       attr_reader :window_requests #: WindowRequests
       attr_reader :file_requests #: FileRequests
       attr_reader :ui_requests #: UiRequests
+      attr_reader :task_requests #: TaskRequests
       attr_reader :syntax #: PluginSyntax
 
       # @rbs @router: PluginRouter
@@ -76,8 +80,8 @@ module Carat
       # are the editor's own, built once by the assembly; the registry, the
       # router, the events, the other path use cases, and the request
       # families are the host's parts and built here from them.
-      #: (state: Domain::EditorState, buffers: Domain::BufferList, tabs: Domain::TabList, input: Domain::InputState, plugin_ui: Domain::PluginUi, files: Ports::FilePort, processes: Ports::ProcessPort, open_file: OpenFile, probe_path: ProbePath, split_window: SplitWindow, open_side_window: OpenSideWindow, open_float: OpenFloat, close_float: CloseFloat, open_tab: OpenTab, keymap: Domain::Keymap, leader: String, runner: CommandRunner) -> void
-      def initialize(state:, buffers:, tabs:, input:, plugin_ui:, files:, processes:, open_file:, probe_path:, split_window:, open_side_window:, open_float:, close_float:, open_tab:, keymap:, leader:, runner:)
+      #: (state: Domain::EditorState, buffers: Domain::BufferList, tabs: Domain::TabList, input: Domain::InputState, plugin_ui: Domain::PluginUi, files: Ports::FilePort, processes: Ports::ProcessPort, tasks: Ports::AsyncPort, open_file: OpenFile, probe_path: ProbePath, split_window: SplitWindow, open_side_window: OpenSideWindow, open_float: OpenFloat, close_float: CloseFloat, open_tab: OpenTab, keymap: Domain::Keymap, leader: String, runner: CommandRunner) -> void
+      def initialize(state:, buffers:, tabs:, input:, plugin_ui:, files:, processes:, tasks:, open_file:, probe_path:, split_window:, open_side_window:, open_float:, close_float:, open_tab:, keymap:, leader:, runner:)
         @state = state
         @plugin_ui = plugin_ui
         @probe_path = probe_path
@@ -85,13 +89,15 @@ module Carat
         @make_path = MakePath.new(files: files, probe_path: @probe_path, resolve_inside: resolve_inside)
         @rename_path = RenamePath.new(files: files, buffers: buffers, probe_path: @probe_path, resolve_inside: resolve_inside)
         @delete_path = DeletePath.new(files: files, buffers: buffers, probe_path: @probe_path, resolve_inside: resolve_inside)
-        @registry = PluginRegistry.new(state: state, buffers: buffers, tabs: tabs, plugin_ui: plugin_ui, keymap: keymap, leader: leader)
+        running = PluginTasks.new(port: tasks)
+        @registry = PluginRegistry.new(state: state, buffers: buffers, tabs: tabs, plugin_ui: plugin_ui, keymap: keymap, leader: leader, running: running)
         @router = PluginRouter.new(state: state, registry: @registry, plugin_ui: plugin_ui)
         @events = PluginEvents.new(state: state, buffers: buffers, tabs: tabs, registry: @registry)
         @buffer_requests = BufferRequests.new(state: state, buffers: buffers, registry: @registry, files: files)
         @window_requests = WindowRequests.new(state: state, buffers: buffers, tabs: tabs, registry: @registry, open_file: open_file, split_window: split_window, open_tab: open_tab, open_side_window: open_side_window, open_float: open_float, close_float: close_float, files: files)
         @file_requests = FileRequests.new(files: files, processes: processes, probe_path: @probe_path, make_path: @make_path, rename_path: @rename_path, delete_path: @delete_path, list_tree: ListTree.new(files: files))
         @ui_requests = UiRequests.new(state: state, registry: @registry, files: files, plugin_ui: plugin_ui, input: input, runner: runner)
+        @task_requests = TaskRequests.new(router: @router, running: running, tasks: tasks, events: @events, programs: @file_requests, processes: processes)
         @syntax = PluginSyntax.new(registry: @registry)
         @drawn = false
         @woken = false
@@ -103,7 +109,7 @@ module Carat
       #: (PluginApi::Plugin) -> void
       def register(plugin)
         registered = @registry.register(plugin)
-        registered.attach(PluginLink.new(name: registered.name, registry: @registry, buffer_requests: @buffer_requests, window_requests: @window_requests, file_requests: @file_requests, ui_requests: @ui_requests))
+        registered.attach(PluginLink.new(name: registered.name, registry: @registry, buffer_requests: @buffer_requests, window_requests: @window_requests, file_requests: @file_requests, ui_requests: @ui_requests, task_requests: @task_requests))
         flush
       end
 

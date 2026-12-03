@@ -1,0 +1,3 @@
+ok   a cancelled task abandons what it holds, once, and is never run or applied
+ok   a second cancel of the same id abandons nothing more
+ports_async_abandon: 2 passed, 0 failed

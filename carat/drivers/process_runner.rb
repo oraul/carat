@@ -26,7 +26,12 @@ module Carat
     # editor thread instead: the same spawn without a shell, its output read
     # with IO.select until it ends, CAPTURE_LIMIT bytes are kept, or
     # CAPTURE_SECONDS pass, when the child is killed and timed_out? says
-    # so until the next capture.
+    # so until the next capture. begin_capture starts the same child for a
+    # task that reads its output on the async port, and end_capture closes
+    # that output and reaps the child, killed first when asked. begin_job
+    # starts a child with no deadline, its output and error output on one
+    # pipe, job_status reads its exit status, and end_job closes the output,
+    # a cancelled child getting TERM and KILL STOP_SECONDS later.
     class ProcessRunner < Ports::ProcessPort
       READ_SIZE = 65_536
       CAPTURE_LIMIT = 65_536
@@ -39,6 +44,11 @@ module Carat
       # @rbs @outboxes: Array[untyped]
       # @rbs @open: Array[bool]
       # @rbs @timed_out: bool
+      # @rbs @outputs: Array[IO]
+      # @rbs @children: Array[Integer]
+      # @rbs @job_outputs: Array[IO]
+      # @rbs @job_pids: Array[Integer]
+      # @rbs @job_waiters: Array[Thread]
 
       #: (messages: Ports::MessageQueuePort) -> void
       def initialize(messages:)
@@ -47,6 +57,11 @@ module Carat
         @outboxes = []
         @open = []
         @timed_out = false
+        @outputs = []
+        @children = []
+        @job_outputs = []
+        @job_pids = []
+        @job_waiters = []
         Signal.trap("PIPE") { nil }
       end
 
@@ -122,6 +137,94 @@ module Carat
         text
       end
 
+      # The read end of the child's output, which the task reads without
+      # blocking, or nil when the command cannot start.
+      # @rbs argv: Array[String]
+      # @rbs environment: Hash[String, String]
+      def begin_capture(argv, environment)
+        return nil if argv.empty?
+        output = IO.pipe
+        pid = start_quiet(argv, environment, output[1])
+        output[1].close
+        if pid == 0
+          output[0].close
+          return nil
+        end
+        @outputs << output[0]
+        @children << pid
+        output[0]
+      end
+
+      # Closes the output and reaps its child, killed first when asked.
+      # @rbs output: IO
+      # @rbs kill: bool
+      def end_capture(output, kill)
+        at = 0
+        at += 1 while at < @outputs.length && !@outputs[at].equal?(output)
+        return if at >= @outputs.length
+        pid = @children[at]
+        @outputs.delete_at(at)
+        @children.delete_at(at)
+        output.close unless output.closed?
+        kill(pid) if kill
+        Process.detach(pid)
+        nil
+      end
+
+      # The read end of the output, standard and error together, of a child
+      # started as a job, which a task reads without blocking, or nil when
+      # the command cannot start. Process.detach reaps the child when it
+      # ends and keeps its status for job_status.
+      # @rbs argv: Array[String]
+      # @rbs environment: Hash[String, String]
+      def begin_job(argv, environment)
+        return nil if argv.empty?
+        output = IO.pipe
+        pid = start_merged(argv, environment, output[1])
+        output[1].close
+        if pid == 0
+          output[0].close
+          return nil
+        end
+        @job_outputs << output[0]
+        @job_pids << pid
+        @job_waiters << Process.detach(pid)
+        output[0]
+      end
+
+      # The child's exit status, 128 and the signal's number when a signal
+      # ended it, -1 while it runs.
+      # @rbs output: IO
+      def job_status(output)
+        at = job_at(output)
+        return -1 if at < 0
+        waiter = @job_waiters[at]
+        return -1 if waiter.alive?
+        status = waiter.value
+        return 128 + status.termsig.to_i if status.signaled?
+        status.exitstatus.to_i
+      end
+
+      # Closes the output and forgets the job. A cancelled job that still
+      # runs gets TERM at once and, from a thread that waits for its reaping
+      # at most STOP_SECONDS, KILL, so the editor thread never waits.
+      # @rbs output: IO
+      # @rbs cancel: bool
+      def end_job(output, cancel)
+        at = job_at(output)
+        return if at < 0
+        pid = @job_pids[at]
+        waiter = @job_waiters[at]
+        @job_outputs.delete_at(at)
+        @job_pids.delete_at(at)
+        @job_waiters.delete_at(at)
+        output.close unless output.closed?
+        return unless cancel && waiter.alive?
+        terminate(pid)
+        Thread.new { escalate(pid, waiter) }
+        nil
+      end
+
       # Whether the last capture was killed at the deadline; a bool.
       # @rbs skip
       def timed_out?
@@ -129,6 +232,36 @@ module Carat
       end
 
       private
+
+      # The place of the job's output in the lists, -1 when it is none.
+      #: (IO) -> Integer
+      def job_at(output)
+        at = 0
+        while at < @job_outputs.length
+          return at if @job_outputs[at].equal?(output)
+          at += 1
+        end
+        -1
+      end
+
+      # The thread of a cancelled job: KILL when the child has not ended
+      # STOP_SECONDS after its TERM, the same window stop leaves.
+      #: (Integer, Thread) -> void
+      def escalate(pid, waiter)
+        kill(pid) if waiter.join(STOP_SECONDS).nil? && waiter.alive?
+      end
+
+      # The child's pid with no input, its standard and error output on the
+      # one pipe, the variables added to its environment, or 0 when the
+      # command cannot start.
+      #: (Array[String], Hash[String, String], IO) -> Integer
+      def start_merged(argv, environment, output)
+        program = program_path(argv[0])
+        return 0 if program.empty?
+        Process.spawn(environment, [program, program], *argv.drop(1), in: File::NULL, out: output, err: output)
+      rescue SystemCallError
+        0
+      end
 
       # The child's pid with no input and no error output, the variables
       # added to its environment, or 0 when the command cannot start.

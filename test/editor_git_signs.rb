@@ -100,6 +100,7 @@ module EditorGitSignsTest
     # Scenario "The segment under ascii icons".
     h.assembly.state.options.icons = "ascii"
     h.type(":w<CR>")
+    h.wait
     t.assert_equal("g main +1 -2", segment(h), "the segment under ascii icons is all ASCII")
     t.assert_equal(true, segment(h).bytes.all? { |byte| byte < 128 }, "every character of it")
 
@@ -107,6 +108,7 @@ module EditorGitSignsTest
     h.processes.script(BRANCH, "topic\n")
     h.processes.script(COUNTS, "0\t0\n")
     h.type(":w<CR>")
+    h.wait
     t.assert_equal("g topic", segment(h), "the segment follows a branch change on save, no zero count shown")
 
     # Scenario "The segment follows a branch change on focus".
@@ -115,9 +117,11 @@ module EditorGitSignsTest
     h.processes.script(BRANCH, "main\n")
     start(h, "a.txt")
     h.type("<C-w>s")
+    h.wait
     t.assert_equal("± main", segment(h), "a split keeps the branch")
     h.processes.script(BRANCH, "topic\n")
     h.type("<C-w>w")
+    h.wait
     t.assert_equal("± topic", segment(h), "the segment follows a branch change on focus")
 
     # Scenario "Git runs only after the first frame" (it replaces "The
@@ -177,6 +181,7 @@ module EditorGitSignsTest
     h.processes.script(COUNTS, "1\t2\n")
     start(h, "a.txt")
     h.type(":w<CR>")
+    h.wait
     t.assert_equal(["", []], [segment(h), h.processes.captured], "outside a trusted root no git runs and no segment shows, with no trusted_roots line")
     t.assert_equal(false, h.message.include?("git") || h.message.include?("trusted"), "and no message names git or the trust")
     h = editor_with(Carat::Doubles::FixedConfig.with_user("language.trusted_roots /elsewhere ~/src\n"))
@@ -218,20 +223,25 @@ module EditorGitSignsTest
 
     # Scenario "A focus with HEAD and the file unchanged runs no git".
     h.type("<C-w>s")
+    h.wait
     h.type("<C-w>w")
+    h.wait
     t.assert_equal([3, ["", "┇", "", "┃", "▁"]], [h.processes.captured.length, signs(h, 5)], "a focus with HEAD and the file unchanged runs no git and the signs stay")
     h.type(":w<CR>")
+    h.wait
     t.assert_equal([BRANCH, COUNTS], h.processes.captured.drop(3), "a save asks for the branch and counts, not the text it holds")
 
     # Scenario "The signs follow an unsaved edit on focus".
     h.type("3Goadded<Esc>")
     h.type("<C-w>w")
+    h.wait
     t.assert_equal(["", "┇", "", "┃", "┃", "▁"], signs(h, 6), "the signs follow an unsaved edit on focus: the added line has the added sign")
     t.assert_equal(5, h.processes.captured.length, "with no git run")
 
     # Scenario "A focus after HEAD moved asks git again".
     h.files.put(".git/refs/heads/main", "2222222\n")
     h.type("<C-w>w")
+    h.wait
     t.assert_equal([BRANCH, COUNTS, TEXT_A], h.processes.captured.drop(5), "a focus after HEAD moved asks git for the branch, the counts, and the text again")
 
     # Scenario "A renamed buffer asks git for its new path".
@@ -242,9 +252,11 @@ module EditorGitSignsTest
     renamed = h.assembly.plugins.rename_path.call("/project", "a.txt", "c.txt")
     t.assert_equal([true, "c.txt"], [renamed.ok, h.buffer.path.to_s], "the open buffer follows the rename")
     h.type("<C-w>s")
+    h.wait
     t.assert_equal([BRANCH, COUNTS, TEXT_C], h.processes.captured.drop(3), "a renamed buffer asks git for its new path on focus, .git unchanged")
     t.assert_equal(["", ""], signs(h, 2), "and the signs compare with the new path's text at HEAD")
     h.type(":w<CR>")
+    h.wait
     t.assert_equal([BRANCH, COUNTS], h.processes.captured.drop(6), "a save after it holds the new path's text")
 
     # A HEAD naming a ref outside refs/ gives no key: a focus asks git.
@@ -253,6 +265,7 @@ module EditorGitSignsTest
     h.files.put("secret", "1111111\n")
     start(h, "a.txt")
     h.type("<C-w>s")
+    h.wait
     t.assert_equal([BRANCH, COUNTS, TEXT_A, BRANCH, COUNTS, TEXT_A], h.processes.captured, "a HEAD naming a ref outside refs/ is not followed, so a focus asks git")
 
     # Scenario "Lines removed at the top mark the first line".
@@ -276,8 +289,11 @@ module EditorGitSignsTest
     start(h, "a.txt")
     h.processes.time_out(BRANCH)
     h.type(":w<CR>")
+    h.wait
     h.type("<C-w>s")
+    h.wait
     h.type("<C-w>w")
+    h.wait
     start(h, "b.txt")
     t.assert_equal([BRANCH, COUNTS, TEXT_A, BRANCH], h.processes.captured, "a timed-out capture stalls no later event: no git runs after the one that timed out")
     t.assert_equal(["± main", false], [segment(h), h.message.include?("git")], "and the segment stays, nothing said")
@@ -285,6 +301,7 @@ module EditorGitSignsTest
     h.processes.time_out(TEXT_A)
     start(h, "a.txt")
     h.type(":w<CR>")
+    h.wait
     t.assert_equal([BRANCH, COUNTS, TEXT_A], h.processes.captured, "a timed-out text capture stalls the save after it too")
 
     # Scenario "git runs again after HEAD moves".
