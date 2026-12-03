@@ -249,7 +249,7 @@ group_agents() {
   done
   expect "agents: the runner can only run commands" 0 '^Bash$' front "$root/.claude/agents/runner.md" tools
   expect "agents: the contributor runs on a short tier alias at high effort" 0 '^tier high$' sh -c ". '$here/rules.sh'; grep -q -x -E \"\$MODEL_LINE_RE\" '$root/.claude/agents/contributor.md' && ! grep -q -x 'model: inherit' '$root/.claude/agents/contributor.md' && echo \"tier $(front "$root/.claude/agents/contributor.md" effort)\""
-  expect "agents: the merger holds the GitHub merge tool" 0 'mcp__github__merge_pull_request' front "$root/.claude/agents/merger.md" tools
+  expect "agents: the merger holds no GitHub tool of the retired server" 0 '^Bash, Read$' front "$root/.claude/agents/merger.md" tools
 }
 
 group_wait() {
@@ -515,7 +515,7 @@ group_guard2() {
   for a in contributor planner; do
     expect "guard2: $a's hook runs main's tools/agent_guard.sh contributor profile on every edit and MCP tool" 0 '^same$' sh -c 'case "$1" in *"agent_guard contributor || exit 2") ;; *) exit 1 ;; esac; test "$1" = "$2" && test "$3" = "$4" && echo same' _ "$(hookline "$a")" "$(hookline contributor)" "$(matcher "$a" 1)" 'Bash|Edit|Write|NotebookEdit|mcp__.*'
   done
-  expect "guard2: the merger's merge call goes through workflow_guard.sh" 0 '^mcp__github__merge_pull_request$' matcher merger 2
+  expect "guard2: the merger has one hook, on Bash, and no matcher of the retired GitHub tools" 0 '^$' matcher merger 2
   p="$work/merge-project"
   merge_project "$p"
   sha=$(git -C "$p/tmp/.deliver-c" rev-parse HEAD 2>/dev/null)
@@ -698,6 +698,21 @@ group_review3() {
   expect "review3: findings left after the loop stop the run before the archive" 0 '"contributor: review 1","runner: open"[^]]*\].*"stopped":"findings left after 5 review rounds' flow2 stuckreview "$a"
   expect "review3: a loop that fixed findings reads the new head before the archive" 0 '"runner: head","contributor: review 1","runner: open","runner: head","contributor: archive"' flow2 findings "$a"
   expect "review3: the contributor runs the review loop before archiving" 0 '^ok$' sh -c "grep -q -F 'Review loop' '$root/.claude/agents/contributor.md' && grep -q -F 'at most 5 rounds' '$root/.claude/agents/contributor.md' && echo ok"
+}
+
+group_merge_agent() {
+  m="$root/.claude/agents/merger.md"
+  a='{"change":"c","branch":"chore/c","sprint":"docs/sprints/sprint.20261129T120000Z.md"}'
+  expect "merge-agent: the merger's tools hold no mcp__github__ tool" 0 '^Bash, Read$' front "$m" tools
+  expect "merge-agent: the merger file names no mcp__github__ tool, in its tools or its hooks" 1 '^$' grep -F 'mcp__github__' "$m"
+  expect "merge-agent: the merger has one hook matcher, Bash" 0 '^Bash$' matcher merger 1
+  expect "merge-agent: the merger has no second hook matcher" 0 '^$' matcher merger 2
+  expect "merge-agent: step 6 writes the message to a file in an earlier call" 0 '^ok$' has "$m" 'in an earlier call'
+  expect "merge-agent: step 6 merges in its own Bash call" 0 '^ok$' has "$m" 'in its own Bash call'
+  expect "merge-agent: step 6 gives the one gh api merge call" 0 '^ok$' has "$m" 'gh api -X PUT repos/OWNER/NAME/pulls/NUMBER/merge -f merge_method=squash -f sha=SHA -f commit_title='
+  expect "merge-agent: step 6 reads the message from the file" 0 '^ok$' has "$m" '-F commit_message=@'
+  expect "merge-agent: the merger prompt writes the message to a file in one call" 0 'workflow\.sh message c > build/workflow/c/message' flow2 happy "$a"
+  expect "merge-agent: the merger prompt merges in a later call holding only the gh api call" 0 'gh api -X PUT repos/OWNER/NAME/pulls/NUMBER/merge -f merge_method=squash -f sha=SHA -f commit_title=.*-F commit_message=@tmp/\.deliver-c/build/workflow/c/message' flow2 happy "$a"
 }
 
 group_claude() {
@@ -1263,7 +1278,7 @@ group_round15() {
 # One-time checks of a migration, run only by name (tdd proves their
 # tasks so): they read files outside TOOLS_RE or pin content the planner
 # moves, so the default run never fails on them: tidy3 v1-records refs v1-design round15.
-for g in ${*:-sprint-check open tdd outcome pr message preflight loop runner wiring agents wait docs tdd2 checks2 open2 stages wiring2 guard docs2 guard2 checks3 wiring3 round3 docs3 round4 final round7 round8 review2 review3 claude conventions prdoc makehelp claude2 moved2 claude3 refs2 gates2 claude4 scope2 gates3 v1-process v1-tools v1-gates origin2 origin3 lanes2 origin4 migration origin5 tidy4 moved3 simplify origin6 origin7 origin8 round10 round11 round12 round13 round14 round16 round17 round18 round20 round21 round22 round23 round24 round25 round26 round27 round28 round29 trim rename round1 keeppin round2 round3b round4b round5b}; do
+for g in ${*:-sprint-check open tdd outcome pr message preflight loop runner wiring agents wait docs tdd2 checks2 open2 stages wiring2 guard docs2 guard2 checks3 wiring3 round3 docs3 round4 final round7 round8 review2 review3 claude conventions prdoc makehelp claude2 moved2 claude3 refs2 gates2 claude4 scope2 gates3 v1-process v1-tools v1-gates origin2 origin3 lanes2 origin4 migration origin5 tidy4 moved3 simplify origin6 origin7 origin8 round10 round11 round12 round13 round14 round16 round17 round18 round20 round21 round22 round23 round24 round25 round26 round27 round28 round29 trim rename round1 keeppin round2 round3b round4b round5b merge-agent}; do
   fn="group_$(printf '%s' "$g" | tr '-' '_')"
   before=$total
   if command -v "$fn" > /dev/null 2>&1; then
