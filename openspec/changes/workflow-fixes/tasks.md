@@ -20,7 +20,7 @@
 
 ## 4. A resumed run checks at its head (sprint task 4, resume-at-head)
 
-- [ ] 4.1 Carry the current HEAD in the command text of the stages, each check stage, tdd, the outcome, the push, the merge gates, and the push again [sprint 4] (test: sh tools/workflow_test.sh resume-head)
+- [x] 4.1 Carry the current HEAD in the command text of the stages, each check stage, tdd, the outcome, the push, the merge gates, and the push again [sprint 4] (test: sh tools/workflow_test.sh resume-head)
 
 ## 5. The body the gate passes (sprint task 5, body-gate-words)
 
