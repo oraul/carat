@@ -102,6 +102,7 @@ scope_case false docs/backlog/_general.md
 scope_case false docs/backlog/carat/adapters/tab_bar.rb.md
 scope_case false docs/queue-feature.md
 scope_case true docs/codebase-map.md
+scope_case true docs/architecture.md
 scope_case true docs/actions.md
 scope_case true tools/x.sh
 scope_case false LICENSE
@@ -127,6 +128,7 @@ tools_case true Makefile
 tools_case true docs/conventions.md
 tools_case true docs/sprints/deferred.md
 tools_case true docs/codebase-map.md
+tools_case true docs/architecture.md
 tools_case true test/lint.rb
 tools_case false carat/domain/x.rb
 tools_case false test/x.rb
