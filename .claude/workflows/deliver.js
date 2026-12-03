@@ -333,7 +333,7 @@ if (sprint) {
 }
 const late = await settled()
 if (late) return stop(late)
-const pkg = await agent(`Write the pull request body for ${change} to ${tree}/${state}/body.md in the four sections of docs/pull-requests.md (Summary, Changes, Testing, Notes), each paragraph and bullet on one line; the Testing section names, in these exact words, "the security review" and "the code review", each with its result; and its title, a conventional commit subject of at most 72 characters, as the one line of ${tree}/${state}/title. Before you return, run \`BASE=origin/main sh tools/gates.sh pr-body ${state}/body.md\` from ${tree} on the body, and fix the body until it passes. Do not commit. Follow .claude/agents/contributor.md.`,
+const pkg = await agent(`Write the pull request body for ${change} to ${tree}/${state}/body.md in the four sections of docs/pull-requests.md (Summary, Changes, Testing, Notes), each paragraph and bullet on one line; the Testing section names, in these exact words, "the security review" and "the code review", each with its result; and its title, a conventional commit subject of at most 72 characters holding no single quote, as the one line of ${tree}/${state}/title. Before you return, run \`BASE=origin/main sh tools/gates.sh pr-body ${state}/body.md\` from ${tree} on the body, and fix the body until it passes. Do not commit. Follow .claude/agents/contributor.md.`,
   { agentType: 'contributor', schema: PACKAGED, label: 'contributor: body' })
 if (!pkg) return stop('no pull request text')
 const prFile = `openspec/changes/archive/????-??-??-${change}/pr.md`

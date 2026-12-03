@@ -37,7 +37,7 @@
 
 ## 8. Review findings (the review loop, round 1)
 
-- [ ] 8.1 Refuse in `workflow.sh pr` a title holding a single quote, and say so in the packaging prompt and contributor.md [review] (test: sh tools/workflow_test.sh title-quote)
+- [x] 8.1 Refuse in `workflow.sh pr` a title holding a single quote, and say so in the packaging prompt and contributor.md [review] (test: sh tools/workflow_test.sh title-quote)
 - [ ] 8.2 Name in the runner profile of workflow_guard.sh the gh api merge call as the merger's alone, and keep every other profile's refusal of it under test [review] (test: sh tools/workflow_test.sh put-refused)
 - [ ] 8.3 Check in deliver.js each settled finding against tasks.md: refuse one with no [review] task and no Decided by the user entry [review] (test: sh tools/workflow_test.sh settled-check)
 - [ ] 8.4 Refuse a red in tdd only when the missing file is one its own command names, so a red that fails to load a file the fix adds still counts [review] (test: sh tools/workflow_test.sh tdd-red-file)
