@@ -1087,6 +1087,24 @@ group_reviewer_clean() {
   expect "reviewer-clean: workflow.md says the script checks the worktree is clean and HEAD unmoved after each reviewer start" 0 '^ok$' has "$w" 'worktree is clean and HEAD is the head it began at'
 }
 
+group_branch_subjects() {
+  d="$work/bs" st="$work/bs-state"
+  mkdir -p "$d/openspec/changes/archive/2026-11-29-c" "$st"
+  (cd "$d" && git_q init -q && echo base > README && commit_all "chore: base" && git_q tag base && echo a > a.txt && commit_all "feat(t1-1): add a.txt")
+  body "$st/body.md"
+  run_bs() { (cd "$d" && BASE=base WORKFLOW_STATE="$st" sh "$wsh" pr c "feat(tools): add the thing"); }
+  empty_commit() { (cd "$d" && git_q commit -q --allow-empty -m "$1" -m "Co-Authored-By: Claude <noreply@anthropic.com>"); }
+  expect "branch-subjects: pr accepts a branch whose subjects are all within 72 characters" 0 '^pr: wrote ' run_bs
+  # 72 characters exactly
+  ok72=$(printf 'test(t1-2): %-60s' x | tr ' ' 'y')
+  empty_commit "$ok72"
+  expect "branch-subjects: a subject of exactly 72 characters passes" 0 '^pr: wrote ' run_bs
+  empty_commit "${ok72}z"
+  expect "branch-subjects: pr refuses a commit subject over 72 characters on the branch" 1 'refused: a commit subject over 72 characters' run_bs
+  expect "branch-subjects: the refusal names the subject" 1 'test\(t1-2\): xyyy' run_bs
+  expect "branch-subjects: workflow.md says pr refuses a commit subject over 72 characters" 0 '^ok$' has "$root/docs/workflow.md" 'refuses a commit subject over 72 characters on the branch'
+}
+
 group_claude() {
   c="$root/CLAUDE.md"
   expect "claude: CLAUDE.md is at most 4096 bytes" 0 '^ok$' sh -c "test \$(wc -c < '$c') -le 4096 && echo ok"
@@ -1650,7 +1668,7 @@ group_round15() {
 # One-time checks of a migration, run only by name (tdd proves their
 # tasks so): they read files outside TOOLS_RE or pin content the planner
 # moves, so the default run never fails on them: tidy3 v1-records refs v1-design round15.
-for g in ${*:-sprint-check open tdd outcome pr message preflight loop runner wiring agents wait docs tdd2 checks2 open2 stages wiring2 guard docs2 guard2 checks3 wiring3 round3 docs3 round4 final round7 round8 review2 review3 claude conventions prdoc makehelp claude2 moved2 claude3 refs2 gates2 claude4 scope2 gates3 v1-process v1-tools v1-gates origin2 origin3 lanes2 origin4 migration origin5 tidy4 moved3 simplify origin6 origin7 origin8 round10 round11 round12 round13 round14 round16 round17 round18 round20 round21 round22 round23 round24 round25 round26 round27 round28 round29 trim rename round1 keeppin round2 round3b round4b round5b merge-agent merge-guard merge-reads merge-docs merge-allow review-settled resume-head body-words verify-tdd verify-refusal tdd-red title-quote put-refused settled-check tdd-red-file tdd-red-path tasks-superseded map-agents verify-docs tdd-docs review-docs reviewer-agent reviewer-clean}; do
+for g in ${*:-sprint-check open tdd outcome pr message preflight loop runner wiring agents wait docs tdd2 checks2 open2 stages wiring2 guard docs2 guard2 checks3 wiring3 round3 docs3 round4 final round7 round8 review2 review3 claude conventions prdoc makehelp claude2 moved2 claude3 refs2 gates2 claude4 scope2 gates3 v1-process v1-tools v1-gates origin2 origin3 lanes2 origin4 migration origin5 tidy4 moved3 simplify origin6 origin7 origin8 round10 round11 round12 round13 round14 round16 round17 round18 round20 round21 round22 round23 round24 round25 round26 round27 round28 round29 trim rename round1 keeppin round2 round3b round4b round5b merge-agent merge-guard merge-reads merge-docs merge-allow review-settled resume-head body-words verify-tdd verify-refusal tdd-red title-quote put-refused settled-check tdd-red-file tdd-red-path tasks-superseded map-agents verify-docs tdd-docs review-docs reviewer-agent reviewer-clean branch-subjects}; do
   fn="group_$(printf '%s' "$g" | tr '-' '_')"
   before=$total
   if command -v "$fn" > /dev/null 2>&1; then
