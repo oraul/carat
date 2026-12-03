@@ -211,6 +211,11 @@ async function reviews(knownHead) {
     }
     const r = await agent(`Review the diff of ${branch} at ${at} in the worktree ${tree}: read git -C ${tree} diff origin/main...HEAD, git -C ${tree} log --oneline origin/main..HEAD, and any file you need.${since} Do both the security review and the code review yourself, the security review first. Change nothing. Return the security findings still open in security, the code findings still open in code, and those already closed as a [review] task of the change's tasks.md (openspec/changes/${change}/, or its archive once archived) or listed there under "## Decided by the user", each with the title of that task or entry, in settled. Follow .claude/agents/reviewer.md.`,
       { agentType: 'reviewer', schema: REVIEWED, label: `reviewer: review ${round}.${n}` })
+    // the reviewer's Bash is held only by the contributor profile of the
+    // guard, so it could write: the worktree must still be clean and HEAD
+    // the head the review began at, before anything it reported is read
+    const clean = await run(`: head ${at} && test -z "$(git status --porcelain)" && test "$(git rev-parse HEAD)" = ${at}`, 'runner: reviewer clean')
+    if (!clean.ok) return { why: `the reviewer changed the worktree or its head (review ${round}.${n}): ${clean.output.slice(0, 500)}` }
     if (!r || !Array.isArray(r.security) || !Array.isArray(r.code)) return { why: `the review returned nothing (review ${round}.${n})` }
     if (r.status === 'stopped') return { why: `reviewer: ${r.question || 'stopped in the review'}` }
     const left = r.security.concat(r.code)
