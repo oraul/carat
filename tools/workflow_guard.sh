@@ -1,6 +1,6 @@
 #!/bin/sh
 # The guard of the workflow runner and merger (.claude/agents/runner.md,
-# merger.md); the contributor and planner run the contributor
+# merger.md); the contributor, planner, and reviewer run the contributor
 # profile of tools/agent_guard.sh. Each hook fetches this file from
 # origin's main the way theirs fetch tools/agent_guard.sh, so a branch
 # cannot change it, and runs it with the profile and the tool call's
