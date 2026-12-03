@@ -259,19 +259,19 @@ group_runner() {
 
 group_wiring() {
   a='{"change":"c","branch":"chore/c","sprint":"docs/sprints/sprint.20261129T120000Z.md"}'
-  expect "wiring: the steps run in order on a sprint delivery" 0 '"labels":\["runner: worktree","runner: preflight","contributor: propose","runner: open","contributor: apply 1","runner: open","runner: head","contributor: review 1","runner: open","contributor: archive","runner: head","runner: stages","runner: docs-lint","runner: gates","runner: tdd","runner: outcome","runner: head","runner: merges","contributor: review 2","runner: open","contributor: body","runner: head","runner: push","merger 1"\]' flow2 happy "$a"
+  expect "wiring: the steps run in order on a sprint delivery" 0 '"labels":\["runner: worktree","runner: preflight","contributor: propose","runner: open","contributor: apply 1","runner: open","runner: head","reviewer: review 1.1","contributor: archive","runner: head","runner: stages","runner: docs-lint","runner: gates","runner: tdd","runner: outcome","runner: head","runner: merges","reviewer: review 2.1","contributor: body","runner: head","runner: push","merger 1"\]' flow2 happy "$a"
   expect "wiring: a delivery that merges reports it" 0 '"merged: abc"' flow2 happy "$a"
-  expect "wiring: a review loop that fixed findings is reviewed again before the push" 0 '"contributor: review 1".*"runner: merges","contributor: review 2"' flow2 findings "$a"
+  expect "wiring: a review loop that fixed findings is reviewed again before the push" 0 '"reviewer: review 1.1".*"runner: merges","reviewer: review 2.1"' flow2 findings "$a"
   expect "wiring: a start that closes no task stops the run" 0 '"stopped":"a start closed no task \(3 open\)' flow2 stuck "$a"
   expect "wiring: missing args stop the run before any agent" 0 '"labels":\[\],.*"stopped":"invalid args' flow2 happy '{"change":"c"}'
-  expect "wiring: a plan run starts the planner, not the contributor loop" 0 '"runner: preflight","planner","runner: head","contributor: review 1"' flow2 happy '{"change":"p","branch":"chore/p","plan":"plan the run_state backlog"}'
+  expect "wiring: a plan run starts the planner, not the contributor loop" 0 '"runner: preflight","planner","runner: head","reviewer: review 1.1"' flow2 happy '{"change":"p","branch":"chore/p","plan":"plan the run_state backlog"}'
 }
 
 # front FILE KEY: the value of KEY in an agent file's frontmatter.
 front() { awk -v k="$2" 'NR == 1 && $0 == "---" { on = 1; next } on && $0 == "---" { exit } on && index($0, k ": ") == 1 { print substr($0, length(k) + 3) }' "$1"; }
 
 group_agents() {
-  for a in planner contributor runner merger; do
+  for a in planner contributor runner merger reviewer; do
     f="$root/.claude/agents/$a.md"
     expect "agents: $a exists and names itself" 0 "^$a\$" front "$f" name
     expect "agents: $a has a description and its tools" 0 '^ok$' sh -c "test -n \"$(front "$f" description)\" && test -n \"$(front "$f" tools)\" && echo ok"
@@ -411,13 +411,13 @@ flow2() {
 const fs = require('fs')
 const [file, scenario, argsJson] = process.argv.slice(2)
 const src = fs.readFileSync(file, 'utf8').replace(/^export const meta/m, 'const meta')
-const labels = [], commands = [], merger = [], reviewers = [], bodies = []
+const labels = [], commands = [], merger = [], reviewers = [], findings = [], bodies = []
 const opens = scenario === 'stuck' ? ['3 0', '3 0'] : ['2 0', '0 2']
-let oneSeen = false, lastHead = null, headless = [], heads = 0, merges = 0, fixedLiar = false, lateSeen = false, mgFailed = false
+let lastHead = null, headless = [], heads = 0, merges = 0, fixedLiar = false, lateSeen = false, mgFailed = false
 async function agent(prompt, opts) {
   const label = opts.label || opts.agentType
   labels.push(label)
-  if (scenario === 'latefail' && label === 'contributor: review 2') lateSeen = true
+  if (scenario === 'latefail' && label === 'contributor: findings 2.1') lateSeen = true
   if (opts.agentType === 'runner') {
     const m = prompt.match(/once:\n\n([\s\S]*?)\n\nReturn/)
     const cmd = m ? m[1] : ''
@@ -438,17 +438,19 @@ async function agent(prompt, opts) {
     if (scenario === 'liar' && label === 'runner: docs-lint' && !fixedLiar) { fixedLiar = true; return { exit: 0, output: 'FAIL budgets\nrun-exit=1' } }
     return { exit: code, output: /run-exit=/.test(cmd) ? `${out}\nrun-exit=${code}` : out }
   }
-  if (/^contributor: review /.test(label)) {
+  if (opts.agentType === 'reviewer') {
     reviewers.push(prompt)
     const f = [{ severity: 'low', file: 'a.sh', title: 'x', detail: 'y' }]
-    if (/^onesec/.test(scenario) && (scenario === 'onesecalways' || !oneSeen)) { oneSeen = true; return { status: 'stopped', rounds: 0, security: [], code: [], question: 'ran only the security-review skill' } }
-    if (scenario === 'othersecstop') return { status: 'stopped', rounds: 0, security: [], code: [], question: 'which of the two?' }
-    if (/^settled/.test(scenario) && scenario !== 'settledopen') return { status: 'done', rounds: 1, security: [], code: [], settled: [{ ...f[0], reason: 'closed as task 1.9' }] }
-    if (scenario === 'settledopen') return { status: 'done', rounds: 1, security: [], code: f, settled: [{ ...f[0], reason: 'closed as task 1.9' }] }
-    if (scenario === 'stuckreview') return { status: 'done', rounds: 5, security: [], code: f }
-    if ((scenario === 'findings' && label === 'contributor: review 1') || ((scenario === 'late' || scenario === 'latefail') && label === 'contributor: review 2')) return { status: 'done', rounds: 2, security: [], code: [] }
-    return { status: 'done', rounds: 1, security: [], code: [] }
+    const g = [{ severity: 'high', file: 'b.sh', line: 3, title: 'z', detail: 'w' }]
+    if (scenario === 'reviewerstop') return { status: 'stopped', security: [], code: [], question: 'cannot read the diff' }
+    if (scenario === 'reviewernull') return null
+    if (scenario === 'reviewerbad') return { status: 'done', code: [] }
+    if (/^settled/.test(scenario)) return { status: 'done', security: [], code: [], settled: [{ ...f[0], reason: 'closed as task 1.9' }] }
+    if (scenario === 'stuckreview') return { status: 'done', security: g, code: f }
+    if ((scenario === 'findings' && label === 'reviewer: review 1.1') || ((scenario === 'late' || scenario === 'latefail') && label === 'reviewer: review 2.1')) return { status: 'done', security: g, code: f }
+    return { status: 'done', security: [], code: [] }
   }
+  if (/^contributor: findings /.test(label)) findings.push(prompt)
   if (opts.agentType === 'merger') {
     merger.push(prompt)
     if ((scenario === 'conflict' || scenario === 'sidemerge' || scenario === 'mgfail') && merges++ === 0) return { status: 'conflict' }
@@ -460,7 +462,7 @@ async function agent(prompt, opts) {
 }
 const run = new Function('agent', 'log', 'phase', 'args', `return (async () => {${src}\n})()`)
 run(agent, () => {}, () => {}, JSON.parse(argsJson))
-  .then((r) => console.log(JSON.stringify({ labels, commands, merger, reviewers, result: r, headless, bodies })))
+  .then((r) => console.log(JSON.stringify({ labels, commands, merger, reviewers, findings, result: r, headless, bodies })))
   .catch((e) => { console.log('error: ' + e.message); process.exit(1) })
 NODE
 }
@@ -468,7 +470,7 @@ NODE
 group_wiring2() {
   a='{"change":"c","branch":"chore/c","sprint":"docs/sprints/sprint.20261129T120000Z.md"}'
   expect "wiring2: verify runs each stage the diff needs, then the proof of every task in one runner call" 0 '"runner: stages","runner: docs-lint","runner: gates","runner: tdd"' flow2 happy "$a"
-  expect "wiring2: commits after the reviews are reviewed again before the push" 0 '"contributor: review 2","runner: open","contributor: body","runner: head","runner: push","merger 1"' flow2 happy "$a"
+  expect "wiring2: commits after the reviews are reviewed again before the push" 0 '"reviewer: review 2.1","contributor: body","runner: head","runner: push","merger 1"' flow2 happy "$a"
   expect "wiring2: the worktree is hidden and holds links to the toolchain" 0 'tmp/\.deliver-c.*ln -s' flow2 happy "$a"
   expect "wiring2: every runner command ends by printing its exit code" 0 'run-exit=\$\?' flow2 happy "$a"
   expect "wiring2: the push runs the gates and pushes HEAD to the branch" 0 'gates\.sh static.*git push -q -u origin HEAD:refs/heads/chore/c' flow2 happy "$a"
@@ -622,7 +624,7 @@ group_wiring3() {
   expect "wiring3: Prepare copies main's tools out of the branch's reach" 0 'git archive FETCH_HEAD tools [|] tar -x -C \.git/workflow/c' flow2 happy "$a"
   expect "wiring3: the steps run that copy" 0 'sh \.\./\.\./\.git/workflow/c/tools/workflow\.sh tdd c; ' flow2 happy "$a"
   expect "wiring3: the tasks are counted by the change's name" 0 'workflow\.sh open c; [}]' flow2 happy "$a"
-  expect "wiring3: a late review's fixes are verified again before the push" 0 '"contributor: review 2".*"runner: stages".*"contributor: body"' flow2 late "$a"
+  expect "wiring3: a late review's fixes are verified again before the push" 0 '"contributor: findings 2.1".*"reviewer: review 2.2".*"runner: stages".*"contributor: body"' flow2 late "$a"
   expect "wiring3: pr needs a clean tree, reads the title file, and only pr.md is staged" 0 'git status --porcelain.*workflow\.sh pr c && git add openspec/changes/archive/[?]{4}-[?]{2}-[?]{2}-c/pr\.md && [{] git diff --cached' flow2 happy "$a"
   expect "wiring3: a later push gates pr.md again" 0 'workflow\.sh pr c && git diff --exit-code -- openspec/changes/archive/[?]{4}-[?]{2}-[?]{2}-c/pr\.md' flow2 conflict "$a"
   expect "wiring3: the merger prints the message with main's copy" 0 'cd tmp/\.deliver-c && sh \.\./\.\./\.git/workflow/c/tools/workflow\.sh message c' flow2 happy "$a"
@@ -734,10 +736,7 @@ group_round8() {
 
 group_review2() {
   a='{"change":"c","branch":"chore/c","sprint":"docs/sprints/sprint.20261129T120000Z.md"}'
-  expect "review2: there is no custom reviewer agent" 0 '^gone$' sh -c "test ! -e '$root/.claude/agents/v2-reviewer.md' && echo gone"
-  expect "review2: each round is one contributor start, after the head is read" 0 '"runner: head","contributor: review 1","runner: open","contributor: archive"' flow2 happy "$a"
-  expect "review2: the review start runs the security-review and code-review skills" 0 'security-review.*code-review' flow2 happy "$a"
-  expect "review2: the contributor is told to run both skills" 0 '^ok$' sh -c "grep -q -F 'security-review' '$root/.claude/agents/contributor.md' && grep -q -F 'code-review' '$root/.claude/agents/contributor.md' && echo ok"
+  expect "review2: each round is one reviewer start, after the head is read" 0 '"runner: head","reviewer: review 1.1","contributor: archive"' flow2 happy "$a"
 }
 
 # nofindings SCENARIO ARGS: whether the run started no findings start of
@@ -746,11 +745,9 @@ nofindings() { flow2 "$1" "$2" | node -e 'const j = JSON.parse(require("fs").rea
 
 group_review3() {
   a='{"change":"c","branch":"chore/c","sprint":"docs/sprints/sprint.20261129T120000Z.md"}'
-  expect "review3: the review start loops itself, at most 5 rounds, adding each finding as a task" 0 'OpenSpec update step.*at most 5 rounds' flow2 happy "$a"
   expect "review3: the workflow starts no findings start of its own" 0 '^none$' nofindings findings "$a"
-  expect "review3: findings left after the loop stop the run before the archive" 0 '"contributor: review 1","runner: open"[^]]*\].*"stopped":"findings left after 5 review rounds' flow2 stuckreview "$a"
-  expect "review3: a loop that fixed findings reads the new head before the archive" 0 '"runner: head","contributor: review 1","runner: open","runner: head","contributor: archive"' flow2 findings "$a"
-  expect "review3: the contributor runs the review loop before archiving" 0 '^ok$' sh -c "grep -q -F 'Review loop' '$root/.claude/agents/contributor.md' && grep -q -F 'at most 5 rounds' '$root/.claude/agents/contributor.md' && echo ok"
+  expect "review3: findings left after the loop stop the run before the archive" 0 '"reviewer: review 1.5"[^]]*\].*"stopped":"findings left after 5 review rounds' flow2 stuckreview "$a"
+  expect "review3: a loop that fixed findings reads the new head before the next round" 0 '"runner: head","reviewer: review 1.1","contributor: findings 1.1","runner: open","runner: head","reviewer: review 1.2","contributor: archive"' flow2 findings "$a"
 }
 
 group_merge_agent() {
@@ -836,41 +833,12 @@ group_review_settled() {
   a='{"change":"c","branch":"chore/c","sprint":"docs/sprints/sprint.20261129T120000Z.md"}'
   expect "review-settled: a review whose findings are all settled goes on to the archive and reports them as settled, none left" 0 '"contributor: archive".*review 1: 1 round\(s\), 0 finding\(s\) left, 1 finding\(s\) settled' flow2 settled "$a"
   expect "review-settled: a review whose findings are all settled does not stop the run" 0 '^0$' flow2count '"stopped":' settled "$a"
-  expect "review-settled: a finding still open stops the run as left, beside a settled one" 0 'findings left after 1 review rounds' flow2 settledopen "$a"
-  expect "review-settled: a finding still open does not reach the archive" 0 '^0$' flow2count '"contributor: archive"' settledopen "$a"
   expect "review-settled: the review prompt tells the start what goes in settled" 0 '"reviewers":\[.*in settled\. Follow' flow2 happy "$a"
   expect "review-settled: the REVIEWED schema holds the settled field" 0 '^ok$' has "$wf" "settled: { type: 'array', items: FINDING"
 }
 
-group_settled_docs() {
-  c="$root/.claude/agents/contributor.md"
-  expect "settled-docs: contributor.md names the settled field" 0 '^ok$' has "$c" '`settled`'
-  expect "settled-docs: contributor.md puts in settled a finding closed as a task with its reason" 0 '^ok$' has "$c" 'closed as a task with its reason'
-  expect "settled-docs: contributor.md puts in settled a finding under Decided by the user" 0 '^ok$' has "$c" '## Decided by the user'
-  expect "settled-docs: contributor.md keeps in security and code only the findings still open" 0 '^ok$' has "$c" 'still open'
-}
-
-group_review_both() {
-  a='{"change":"c","branch":"chore/c","sprint":"docs/sprints/sprint.20261129T120000Z.md"}'
-  c="$root/.claude/agents/contributor.md"
-  expect "review-both: the review prompt says every round runs both skills to the end before the start returns" 0 '"reviewers":\[.*[Ee]very round runs both skills to the end, the security-review skill and then the code-review skill, before you return' flow2 happy "$a"
-  expect "review-both: the review prompt says a start that ran only one returns stopped saying so" 0 '"reviewers":\[.*if you ran only one, return stopped with the question .*ran only the security-review skill.* or .*ran only the code-review skill' flow2 happy "$a"
-  expect "review-both: contributor.md says every round runs both skills to the end before the start returns" 0 '^ok$' has "$c" 'Every round runs both skills to the end, `security-review` and then `code-review`, before you return'
-  expect "review-both: contributor.md says a start that ran only one returns stopped saying so" 0 '^ok$' has "$c" 'if you ran only one, return `stopped` with the question `ran only the security-review skill` or `ran only the code-review skill`'
-}
-
 # flow2again PATTERN SCENARIO ARGS: how many times PATTERN occurs in flow2's output.
 flow2again() { p=$1; shift; flow2 "$@" | grep -o -E -- "$p" | wc -l | tr -d ' '; return 0; }
-
-group_review_again() {
-  a='{"change":"c","branch":"chore/c","sprint":"docs/sprints/sprint.20261129T120000Z.md"}'
-  expect "review-again: a review start stopped after one skill alone is started again, labelled again, before the archive" 0 '"contributor: review 1","contributor: review 1 again 1","runner: open","contributor: archive"' flow2 onesec "$a"
-  expect "review-again: the run goes on, no stop, once the start again returns done" 0 '^0$' flow2count '"stopped":' onesec "$a"
-  expect "review-again: the prompt of the start again says which skill the last start ran alone" 0 'Your last start ran only the security-review skill, run both' flow2 onesec "$a"
-  expect "review-again: a start that keeps stopping after one skill is started again 3 times, no more" 0 '^3$' flow2again 'contributor: review 1 again [0-9]' onesecalways "$a"
-  expect "review-again: after the 3 starts again the run stops with the start's question" 0 '"stopped":"contributor: ran only the security-review skill' flow2 onesecalways "$a"
-  expect "review-again: a stop on another question is not started again" 0 '^0$' flow2again 'review 1 again' othersecstop "$a"
-}
 
 group_resume_head() {
   a='{"change":"c","branch":"chore/c","sprint":"docs/sprints/sprint.20261129T120000Z.md"}'
@@ -932,14 +900,14 @@ group_put_refused() {
 group_settled_check() {
   a='{"change":"c","branch":"chore/c","sprint":"docs/sprints/sprint.20261129T120000Z.md"}'
   c="$root/.claude/agents/contributor.md"
-  expect "settled-check: a settled finding backed by a [review] task is read from tasks.md by one runner call, then the run goes on" 0 '"contributor: review 1","runner: open","runner: settled"' flow2 settled "$a"
+  expect "settled-check: a settled finding backed by a [review] task is read from tasks.md by one runner call, then the run goes on" 0 '"reviewer: review 1.1","runner: settled"' flow2 settled "$a"
   expect "settled-check: the call reads the [review] lines and the Decided by the user entries of the change and its archive" 0 'awk .*review.*Decided by the user.*openspec/changes/c/tasks\.md openspec/changes/archive/' flow2 settled "$a"
   expect "settled-check: a settled finding with a [review] task does not stop the run" 0 '^0$' flow2count '"stopped":' settled "$a"
   expect "settled-check: a settled finding with no task and no entry stops the run before the archive" 0 '"stopped":"settled finding\(s\) with no \[review\] task and no Decided by the user entry: x' flow2 settledbare "$a"
   expect "settled-check: the archive is not reached for such a finding" 0 '^0$' flow2count '"contributor: archive"' settledbare "$a"
   expect "settled-check: a settled finding under Decided by the user does not stop the run" 0 '^0$' flow2count '"stopped":' settleddecided "$a"
   expect "settled-check: a review with no settled finding makes no settled call" 0 '^0$' flow2again '"runner: settled"' happy "$a"
-  expect "settled-check: the review prompt tells the start to write each finding's title in its task or entry" 0 '"reviewers":\[.*[Ww]rite each finding.s title verbatim in the title of its task or in its entry' flow2 happy "$a"
+  expect "settled-check: the findings prompt tells the contributor to write each finding's title in its task or entry" 0 '"findings":\[".*[Ww]rite each finding.s title verbatim in the title of its task or in its entry' flow2 findings "$a"
   expect "settled-check: contributor.md tells the start to write each finding's title in its task or entry" 0 '^ok$' has "$c" "Write each finding's title verbatim in the title of its task or in its entry"
 }
 
@@ -994,9 +962,56 @@ group_tdd_docs() {
 
 group_review_docs() {
   w="$root/docs/workflow.md"
-  expect "review-docs: workflow.md says every round runs both skills to the end" 0 '^ok$' has "$w" 'every round runs both skills to the end'
-  expect "review-docs: workflow.md says a start that ran only one skill is started again, at most 3 times" 0 '^ok$' has "$w" 'a start that ran only one is started again, at most 3 times'
   expect "review-docs: workflow.md says a settled finding is checked against tasks.md by its title" 0 '^ok$' has "$w" 'each checked against tasks.md by its title'
+}
+
+# rprompt SCENARIO ARGS: the first reviewer prompt of a run; cprompt: the
+# first contributor findings prompt.
+nametools() { printf '%s|%s\n' "$(front "$1" name)" "$(front "$1" tools)"; }
+noskill() { rprompt "$@" | grep -q -i skill && echo found || echo none; }
+rprompt() { flow2 "$@" | node -e 'const j = JSON.parse(require("fs").readFileSync(0)); console.log(j.reviewers[0] || "")'; }
+cprompt() { flow2 "$@" | node -e 'const j = JSON.parse(require("fs").readFileSync(0)); console.log(j.findings[0] || "")'; }
+
+group_reviewer_agent() {
+  a='{"change":"c","branch":"chore/c","sprint":"docs/sprints/sprint.20261129T120000Z.md"}'
+  r="$root/.claude/agents/reviewer.md"
+  c="$root/.claude/agents/contributor.md"
+  w="$root/docs/workflow.md"
+  expect "reviewer-agent: reviewer.md names itself and holds only reading tools, no Edit, Write, or Skill" 0 '^reviewer\|Read, Glob, Grep, Bash$' nametools "$r"
+  expect "reviewer-agent: reviewer.md fits the docs lint's 8 KiB and holds no URL" 0 '^ok$' sh -c "test -f '$r' && test \$(wc -c < '$r') -le 8192 && ! grep -q '://' '$r' && echo ok"
+  expect "reviewer-agent: reviewer.md runs on a short tier alias" 0 '^ok$' sh -c ". '$here/rules.sh'; grep -q -x -E \"\$MODEL_LINE_RE\" '$r' && ! grep -q -x 'model: inherit' '$r' && echo ok"
+  expect "reviewer-agent: reviewer.md runs the contributor profile of the guard from origin's main" 0 '^ok$' has "$r" 'agent_guard contributor'
+  expect "reviewer-agent: reviewer.md does the security review and the code review itself" 0 '^ok$' sh -c "grep -q -F 'security review' '$r' && grep -q -F 'code review' '$r' && grep -q -F 'yourself' '$r' && echo ok"
+  expect "reviewer-agent: reviewer.md reads the worktree diff, its log, and any file it needs" 0 '^ok$' has "$r" 'git -C WORKTREE diff origin/main...HEAD'
+  expect "reviewer-agent: reviewer.md changes nothing" 0 '^ok$' has "$r" 'Change nothing'
+  expect "reviewer-agent: reviewer.md returns the security, code, and settled lists" 0 '^ok$' sh -c "grep -q -F '\`security\`' '$r' && grep -q -F '\`code\`' '$r' && grep -q -F '\`settled\`' '$r' && echo ok"
+  expect "reviewer-agent: reviewer.md puts in settled a finding closed as a task or under Decided by the user" 0 '^ok$' sh -c "grep -q -F '[review]' '$r' && grep -q -F '## Decided by the user' '$r' && echo ok"
+  expect "reviewer-agent: a round starts the reviewer, labelled with the review and its round, after the head is read" 0 '"runner: head","reviewer: review 1.1"' flow2 happy "$a"
+  expect "reviewer-agent: no contributor start runs the review loop" 0 '^0$' flow2again '"contributor: review ' happy "$a"
+  expect "reviewer-agent: the reviewer prompt names the worktree diff command" 0 'git -C tmp/\.deliver-c diff origin/main\.\.\.HEAD' rprompt happy "$a"
+  expect "reviewer-agent: the reviewer prompt asks for both reviews and for nothing changed" 0 'both the security review and the code review.*[Cc]hange nothing' rprompt happy "$a"
+  expect "reviewer-agent: the reviewer prompt carries the head, so a resume reviews it live" 0 'a{39}[0-9a-f]' rprompt happy "$a"
+  expect "reviewer-agent: the reviewer prompt tells what goes in settled" 0 'in settled\. Follow \.claude/agents/reviewer\.md' rprompt happy "$a"
+  expect "reviewer-agent: the reviewer prompt names no skill" 0 '^none$' noskill happy "$a"
+  expect "reviewer-agent: a round with findings starts the contributor, then reads the head and reviews again" 0 '"reviewer: review 1.1","contributor: findings 1.1","runner: open","runner: head","reviewer: review 1.2","contributor: archive"' flow2 findings "$a"
+  expect "reviewer-agent: the findings prompt carries every finding, security and code" 0 '"title":"z".*"title":"x"' cprompt findings "$a"
+  expect "reviewer-agent: the findings prompt asks for a [review] task with its own red test, applied test first, by the OpenSpec update step" 0 '\[review\].*OpenSpec update step.*own red test.*test first' cprompt findings "$a"
+  expect "reviewer-agent: the findings prompt names the change's tasks.md" 0 'openspec/changes/c/' cprompt findings "$a"
+  expect "reviewer-agent: a clean round starts no contributor findings start" 0 '^0$' flow2again '"contributor: findings' happy "$a"
+  expect "reviewer-agent: at most 5 reviewer rounds, the last findings left stop the run" 0 '^5$' flow2again '"reviewer: review 1\.[0-9]"' stuckreview "$a"
+  expect "reviewer-agent: the contributor fixes only between rounds, 4 starts for 5 rounds" 0 '^4$' flow2again '"contributor: findings 1\.[0-9]"' stuckreview "$a"
+  expect "reviewer-agent: findings left after the rounds stop the run before the archive" 0 '"stopped":"findings left after 5 review rounds' flow2 stuckreview "$a"
+  expect "reviewer-agent: a reviewer that stopped stops the run with its question" 0 '"stopped":"reviewer: cannot read the diff"' flow2 reviewerstop "$a"
+  expect "reviewer-agent: a reviewer that returned nothing stops the run" 0 '"stopped":"the review returned nothing' flow2 reviewernull "$a"
+  expect "reviewer-agent: a reviewer that left out a list stops the run" 0 '"stopped":"the review returned nothing' flow2 reviewerbad "$a"
+  expect "reviewer-agent: the reviewer schema holds the settled list beside security and code" 0 '^ok$' has "$wf" "settled: { type: 'array', items: FINDING"
+  expect "reviewer-agent: contributor.md names the reviewer agent as the one that finds" 0 '^ok$' has "$c" 'the `reviewer` agent'
+  expect "reviewer-agent: contributor.md no longer has the contributor run the review skills" 1 '^$' grep -E 'Run the built-in|ran only' "$c"
+  expect "reviewer-agent: contributor.md tells how to apply the findings it is given" 0 '^ok$' has "$c" 'Findings of a review'
+  expect "reviewer-agent: workflow.md says the reviewer agent does both reviews itself" 0 '^ok$' has "$w" 'one `reviewer` agent a round does both reviews itself'
+  expect "reviewer-agent: workflow.md says why, the skills saw an empty diff" 0 '^ok$' has "$w" 'saw an empty diff'
+  expect "reviewer-agent: workflow.md says the loop, reviewer then contributor, until a round has no finding" 0 '^ok$' has "$w" 'reviewer then contributor until a round has no finding'
+  expect "reviewer-agent: workflow.md lists the reviewer among the agents" 0 '^ok$' sh -c "grep -q -F -- '- \`reviewer\`:' '$w' && echo ok"
 }
 
 group_claude() {
@@ -1562,7 +1577,7 @@ group_round15() {
 # One-time checks of a migration, run only by name (tdd proves their
 # tasks so): they read files outside TOOLS_RE or pin content the planner
 # moves, so the default run never fails on them: tidy3 v1-records refs v1-design round15.
-for g in ${*:-sprint-check open tdd outcome pr message preflight loop runner wiring agents wait docs tdd2 checks2 open2 stages wiring2 guard docs2 guard2 checks3 wiring3 round3 docs3 round4 final round7 round8 review2 review3 claude conventions prdoc makehelp claude2 moved2 claude3 refs2 gates2 claude4 scope2 gates3 v1-process v1-tools v1-gates origin2 origin3 lanes2 origin4 migration origin5 tidy4 moved3 simplify origin6 origin7 origin8 round10 round11 round12 round13 round14 round16 round17 round18 round20 round21 round22 round23 round24 round25 round26 round27 round28 round29 trim rename round1 keeppin round2 round3b round4b round5b merge-agent merge-guard merge-reads merge-docs merge-allow review-settled settled-docs review-both review-again resume-head body-words verify-tdd verify-refusal tdd-red title-quote put-refused settled-check tdd-red-file verify-docs tdd-docs review-docs}; do
+for g in ${*:-sprint-check open tdd outcome pr message preflight loop runner wiring agents wait docs tdd2 checks2 open2 stages wiring2 guard docs2 guard2 checks3 wiring3 round3 docs3 round4 final round7 round8 review2 review3 claude conventions prdoc makehelp claude2 moved2 claude3 refs2 gates2 claude4 scope2 gates3 v1-process v1-tools v1-gates origin2 origin3 lanes2 origin4 migration origin5 tidy4 moved3 simplify origin6 origin7 origin8 round10 round11 round12 round13 round14 round16 round17 round18 round20 round21 round22 round23 round24 round25 round26 round27 round28 round29 trim rename round1 keeppin round2 round3b round4b round5b merge-agent merge-guard merge-reads merge-docs merge-allow review-settled resume-head body-words verify-tdd verify-refusal tdd-red title-quote put-refused settled-check tdd-red-file verify-docs tdd-docs review-docs reviewer-agent}; do
   fn="group_$(printf '%s' "$g" | tr '-' '_')"
   before=$total
   if command -v "$fn" > /dev/null 2>&1; then
