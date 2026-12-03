@@ -305,7 +305,11 @@ async function verify() {
     return r.ok ? null : r.output.slice(-3000)
   }
   const t = await run(at(h, `${TOOL} tdd ${change}`), 'runner: tdd')
-  if (!t.ok) return `tdd: ${t.output.slice(-3000)}`
+  if (!t.ok) {
+    // the refusal lines alone, the other tasks' confirmed lines dropped
+    const refused = t.output.split('\n').filter((l) => /^refused /.test(l)).join('\n')
+    return (refused || t.output).slice(-3000)
+  }
   if (!/^confirmed /m.test(t.output)) return 'no done task to prove'
   return null
 }
