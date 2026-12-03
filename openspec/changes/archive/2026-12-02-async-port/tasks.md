@@ -129,7 +129,7 @@
 
 ## 22. The review loop, round 11
 
-- [x] 22.1 Close the finding that a git signs ask waiting for room may wait for ever, the plugin's tasks cancelled without its knowing, which repeats 21.2: the host ends a plugin's tasks only when the plugin is deactivated, which clears its asks [review] (dup-of: 21.2)
+- [x] 22.1 Close the finding that a git signs ask waiting for room may wait for ever, the plugin's tasks cancelled without its knowing, which repeats 21.2: the host ends a plugin's tasks only when the plugin is deactivated, which clears its asks, or disabled, after which no event reaches it [review] (dup-of: 21.2)
 - [x] 22.2 Close the finding that the job's redraw? sits inside the tick's guard, which repeats 13.2: guarding it there is that task, and a raise from it counts as a failure and draws again [review] (dup-of: 13.2)
 
 ## Decided by the user
