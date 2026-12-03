@@ -2,7 +2,7 @@
 
 ## 1. The checks of the architecture document (sprint task 1, architecture-rules)
 
-- [ ] 1.1 Read the port table of docs/architecture.md in test/lint.rb by the heading named Ports with no number, and refuse Ports:: in a plugin file (PLUGIN_REFERENCES) [sprint 1] (test: make test-one T=test/lint_architecture.rb)
+- [x] 1.1 Read the port table of docs/architecture.md in test/lint.rb by the heading named Ports with no number, and refuse Ports:: in a plugin file (PLUGIN_REFERENCES) [sprint 1] (test: make test-one T=test/lint_architecture.rb)
 - [ ] 1.2 Refuse in tools/docs_lint.sh a numbered section reference to docs/architecture.md and a heading-name reference that resolves to no heading of it [sprint 1] (test: sh tools/architecture_map_test.sh refs)
 - [ ] 1.3 Name docs/architecture.md in documentation() of tools/rules.sh as not documentation, in TOOLS_RE, and in the stages regex of tools/workflow.sh, so a diff touching only it runs the lint test [sprint 1] (test: sh tools/architecture_map_test.sh stages)
 
