@@ -4,7 +4,7 @@
 # which paths tools/rules.sh and tools/workflow.sh treat as documentation, and
 # what the documents say.
 # Usage: sh tools/architecture_map_test.sh [GROUP...]   with no group, every group runs;
-# groups: refs, stages, moved
+# groups: refs, stages, moved, rules
 # Run from the repository root.
 set -u
 here=$(cd "$(dirname "$0")" && pwd)
@@ -167,12 +167,124 @@ PHRASES
   done
 }
 
-groups=${*:-refs stages moved}
+# arch_section NAME: the lines of docs/architecture.md under the second-level
+# heading "## NAME", up to the next second-level heading.
+arch_section() {
+  awk -v h="## $1" '$0 == h { on = 1; next } /^## / { on = 0 } on' docs/architecture.md 2> /dev/null
+}
+
+# rule_phrases NAME: each phrase read from standard input is in the section.
+rule_phrases() {
+  text=$(arch_section "$1")
+  if [ -z "$text" ]; then
+    echo "fail: docs/architecture.md holds no section $1"
+    fail=1
+    return
+  fi
+  while IFS= read -r phrase; do
+    case $text in
+      *"$phrase"*) ;;
+      *) echo "fail: docs/architecture.md, $1, does not say: $phrase"; fail=1 ;;
+    esac
+  done
+}
+
+# group_rules: the layer sections of docs/architecture.md (Layers, Entities,
+# Edit path, Syntax path, Use cases, Ports, Adapters, Drivers, Plugins) give
+# each layer's concept and its hard rules and no class description: every
+# bullet is a rule that starts with its tag, "lint-checked:" for a rule a
+# test or a gate fails on, "review:" for one the reviewer holds; no section
+# has a subsection; the rules the sprint keeps are there.
+group_rules() {
+  for name in "Layers" "Entities" "Edit path" "Syntax path" "Use cases" "Ports" "Adapters" "Drivers" "Plugins"; do
+    text=$(arch_section "$name")
+    if [ -z "$text" ]; then
+      echo "fail: docs/architecture.md holds no section $name"
+      fail=1
+      continue
+    fi
+    untagged=$(printf '%s\n' "$text" | grep -E '^- ' | grep -v -E '^- (lint-checked|review): ' | head -1)
+    if [ -n "$untagged" ]; then
+      echo "fail: docs/architecture.md, $name, has a bullet with no lint-checked or review tag: $(printf '%s' "$untagged" | cut -c1-60)"
+      fail=1
+    fi
+    if ! printf '%s\n' "$text" | grep -q -E '^- (lint-checked|review): '; then
+      echo "fail: docs/architecture.md, $name, holds no tagged rule"
+      fail=1
+    fi
+  done
+  if awk '/^## (Layers|Entities|Edit path|Syntax path|Use cases|Ports|Adapters|Drivers|Plugins)$/ { on = 1; next } /^## / { on = 0 } on && /^### /' docs/architecture.md 2> /dev/null | grep -q .; then
+    echo "fail: a layer section of docs/architecture.md has a subsection"
+    fail=1
+  fi
+  rule_phrases "Layers" << 'PHRASES'
+`Carat::Domain`
+`Carat::Ports`
+`Carat::UseCases`
+`Carat::Adapters`
+`Carat::Drivers`
+`Carat::Doubles`
+`Carat::Plugins::<Name>`
+- lint-checked: a file requires only files of its own rank or a lower one.
+- lint-checked: a line of code names only layers of its own rank or a lower one
+- lint-checked: the doubles and the drivers never name each other.
+- lint-checked: the test doubles are not in the production require graph
+- review: plain values cross a boundary
+- review: waiting work starts only through the async port
+PHRASES
+  rule_phrases "Entities" << 'PHRASES'
+- review: entities do no I/O
+- review: one owner per piece of state
+PHRASES
+  rule_phrases "Edit path" << 'PHRASES'
+- lint-checked: only `Buffer` changes its line array
+five primitives
+one private splice
+transactions
+- review: undo and redo replay
+PHRASES
+  rule_phrases "Syntax path" << 'PHRASES'
+Highlighting follows the edit path instead of rescanning.
+end state
+- review: only the rows a window shows
+PHRASES
+  rule_phrases "Use cases" << 'PHRASES'
+- lint-checked: a use case has one public method, `call`
+`private_constant`
+required keyword arguments
+- lint-checked: a concern holds behavior only
+- review: input ports live in `use_cases/`
+`use_cases/plugins/`
+PHRASES
+  rule_phrases "Ports" << 'PHRASES'
+- lint-checked: the table below names every method of every port
+| Port | Methods | Driver | Test double |
+- review: three bases answer a failure value
+PHRASES
+  rule_phrases "Adapters" << 'PHRASES'
+- review: presenters read the editor state only
+- review: gateways give use cases plain values
+PHRASES
+  rule_phrases "Drivers" << 'PHRASES'
+- review: drivers are the only place that names a concrete terminal
+`bin/carat.rb`
+PHRASES
+  rule_phrases "Plugins" << 'PHRASES'
+- lint-checked: a compiled plugin requires only `carat/plugin_api.rb` and files of its own directory
+`registry.rb`
+`Ports::`
+- review: the editor starts, edits, saves, and quits with every plugin disabled
+- review: a plugin that raises is disabled
+PHRASES
+}
+
+groups=${*:-refs stages moved rules}
 for g in $groups; do
   case $g in
     refs) group_refs ;;
     stages) group_stages ;;
     moved) group_moved ;;
+    rules) group_rules ;;
     *) echo "unknown group: $g"; exit 2 ;;
   esac
 done
