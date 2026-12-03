@@ -235,7 +235,7 @@ module Carat
         layout = tab.layout
         ids = layout.leaves
         ensure_slots(rows, ids.length)
-        build_key(rows, cols, tabline, tabstop, @guides.configure(options), @marks.configure(options), options.relativenumber ? 1 : 0, layout, ids)
+        build_key(rows, cols, tabline, tabstop, @guides.configure(options), @marks.configure(options), options.relativenumber ? 1 : 0, @float_painter.dimming?(tab.floats) ? 1 : 0, layout, ids)
         unless same_ints?(@key, back.layout)
           @back_rows.invalidate
           copy_ints(@key, back.layout)
@@ -401,9 +401,11 @@ module Carat
 
       # The geometry a frame is painted with: the size, the tab line, the
       # tabstop, the indent guides' and the whitespace marks' settings,
-      # whether numbers are relative, and every window's rectangle.
-      #: (Integer, Integer, Integer, Integer, Integer, Integer, Integer, Domain::Layout, Array[Integer]) -> void
-      def build_key(rows, cols, tabline, tabstop, guides, marks, relative, layout, ids)
+      # whether numbers are relative, whether a modal float dims the
+      # windows (so opening or closing one repaints every window row), and
+      # every window's rectangle.
+      #: (Integer, Integer, Integer, Integer, Integer, Integer, Integer, Integer, Domain::Layout, Array[Integer]) -> void
+      def build_key(rows, cols, tabline, tabstop, guides, marks, relative, dim, layout, ids)
         key = @key
         key.clear
         key << rows
@@ -413,6 +415,7 @@ module Carat
         key << guides
         key << marks
         key << relative
+        key << dim
         i = 0
         while i < ids.length
           window = layout.window_at(ids[i])

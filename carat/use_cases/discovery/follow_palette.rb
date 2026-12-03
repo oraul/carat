@@ -155,6 +155,7 @@ module Carat
         buffer.styles = styled unless matches.empty?
         float = Domain::FloatWindow.new(window: Domain::Window.new(buffer: buffer), spec: spec)
         float.centered = true
+        float.modal = true
         float.selected = matches.empty? ? -1 : palette.selected - top + QUERY_ROWS
         return unless @open_float.call(state, float, false).ok
         palette.float_id = float.id

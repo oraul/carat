@@ -27,7 +27,9 @@ module Carat
     # ASCII when plain (NO_COLOR). It keeps the boxes of a frame as its
     # key, STRIDE integers a box, which the presenter compares with the
     # frames' to know the rows to repaint and compare; painting a box
-    # allocates nothing.
+    # allocates nothing. Before the floats, a modal float (FloatWindow#modal)
+    # dims the window text behind them to the GUIDE tone, never under
+    # NO_COLOR.
     class FloatPainter
       # The integers of a box in the key.
       STRIDE = 11
@@ -83,6 +85,19 @@ module Carat
         floats.count > 0 || @notices.count > 0
       end
 
+      # Whether a float of the layer is modal and the colors are on, so the
+      # window text behind the floats is dimmed (never under NO_COLOR).
+      #: (Domain::FloatLayer) -> bool
+      def dimming?(floats)
+        return false if @plain
+        i = 0
+        while i < floats.count
+          return true if floats.at(i).modal
+          i += 1
+        end
+        false
+      end
+
       # Fills the key with the boxes to paint: the floats', then the
       # notifications' below the tab row.
       #: (Domain::FloatLayer, Integer, Integer, Integer) -> void
@@ -96,6 +111,7 @@ module Carat
       # in repainted.
       #: (Domain::Frame, Domain::FloatLayer, Array[Integer], Integer, Integer, Integer, bool) -> void
       def paint(frame, floats, repainted, tabstop, rows, cols, full)
+        dim_behind(frame, rows, cols) if dimming?(floats)
         paint_floats(frame, floats, repainted, tabstop, rows, cols, full)
         paint_notices(frame, repainted, cols, full)
       end
@@ -237,6 +253,29 @@ module Carat
         return Domain::Highlight::DIAGNOSTIC_ERROR if level == Domain::MessageHistory::ERROR
         return Domain::Highlight::DIAGNOSTIC_WARN if level == Domain::MessageHistory::WARNING
         Domain::Highlight::DIAGNOSTIC_INFO
+      end
+
+      # The window text behind a modal float in the GUIDE tone: every cell
+      # of the rows above the message row that holds a glyph in Normal,
+      # LineNr, or a syntax, icon, or markup group takes IblIndent, whose
+      # foreground is GUIDE, keeping the cell's layer (the cursor line's,
+      # a sidebar's) for its background. Blanks, the bars, and the tab
+      # row's groups stay as they are.
+      #: (Domain::Frame, Integer, Integer) -> void
+      def dim_behind(frame, rows, cols)
+        r = 0
+        while r < rows - 1
+          c = 0
+          while c < cols
+            hl = frame.hl_at(r, c)
+            base = Domain::Highlight.base(hl)
+            if frame.code_at(r, c) != 0x20 && (base == Domain::Highlight::NORMAL || base == Domain::Highlight::LINE_NUMBER || Domain::Highlight.token?(base))
+              frame.set_hl(r, c, Domain::Highlight::INDENT_GUIDE + hl - base)
+            end
+            c += 1
+          end
+          r += 1
+        end
       end
 
       # Each float in drawing order, one whose box leaves the screen above
