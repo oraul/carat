@@ -803,6 +803,14 @@ group_review_settled() {
   expect "review-settled: the REVIEWED schema holds the settled field" 0 '^ok$' has "$wf" "settled: { type: 'array', items: FINDING"
 }
 
+group_settled_docs() {
+  c="$root/.claude/agents/contributor.md"
+  expect "settled-docs: contributor.md names the settled field" 0 '^ok$' has "$c" '`settled`'
+  expect "settled-docs: contributor.md puts in settled a finding closed as a task with its reason" 0 '^ok$' has "$c" 'closed as a task with its reason'
+  expect "settled-docs: contributor.md puts in settled a finding under Decided by the user" 0 '^ok$' has "$c" '## Decided by the user'
+  expect "settled-docs: contributor.md keeps in security and code only the findings still open" 0 '^ok$' has "$c" 'still open'
+}
+
 group_claude() {
   c="$root/CLAUDE.md"
   expect "claude: CLAUDE.md is at most 4096 bytes" 0 '^ok$' sh -c "test \$(wc -c < '$c') -le 4096 && echo ok"
@@ -1366,7 +1374,7 @@ group_round15() {
 # One-time checks of a migration, run only by name (tdd proves their
 # tasks so): they read files outside TOOLS_RE or pin content the planner
 # moves, so the default run never fails on them: tidy3 v1-records refs v1-design round15.
-for g in ${*:-sprint-check open tdd outcome pr message preflight loop runner wiring agents wait docs tdd2 checks2 open2 stages wiring2 guard docs2 guard2 checks3 wiring3 round3 docs3 round4 final round7 round8 review2 review3 claude conventions prdoc makehelp claude2 moved2 claude3 refs2 gates2 claude4 scope2 gates3 v1-process v1-tools v1-gates origin2 origin3 lanes2 origin4 migration origin5 tidy4 moved3 simplify origin6 origin7 origin8 round10 round11 round12 round13 round14 round16 round17 round18 round20 round21 round22 round23 round24 round25 round26 round27 round28 round29 trim rename round1 keeppin round2 round3b round4b round5b merge-agent merge-guard merge-reads merge-docs merge-allow review-settled}; do
+for g in ${*:-sprint-check open tdd outcome pr message preflight loop runner wiring agents wait docs tdd2 checks2 open2 stages wiring2 guard docs2 guard2 checks3 wiring3 round3 docs3 round4 final round7 round8 review2 review3 claude conventions prdoc makehelp claude2 moved2 claude3 refs2 gates2 claude4 scope2 gates3 v1-process v1-tools v1-gates origin2 origin3 lanes2 origin4 migration origin5 tidy4 moved3 simplify origin6 origin7 origin8 round10 round11 round12 round13 round14 round16 round17 round18 round20 round21 round22 round23 round24 round25 round26 round27 round28 round29 trim rename round1 keeppin round2 round3b round4b round5b merge-agent merge-guard merge-reads merge-docs merge-allow review-settled settled-docs}; do
   fn="group_$(printf '%s' "$g" | tr '-' '_')"
   before=$total
   if command -v "$fn" > /dev/null 2>&1; then
