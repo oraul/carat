@@ -407,13 +407,13 @@ group_stages() {
 # the conflict, and a merge whose second parent is not main's.
 flow2() {
   [ -f "$wf" ] || { echo "no workflow file $wf"; return 1; }
-  node - "$wf" "$1" "$2" <<'NODE'
+  WG="$here/workflow_guard.sh" node - "$wf" "$1" "$2" <<'NODE'
 const fs = require('fs'), os = require('os'), path = require('path'), cp = require('child_process')
 const [file, scenario, argsJson] = process.argv.slice(2)
 const src = fs.readFileSync(file, 'utf8').replace(/^export const meta/m, 'const meta')
 // the title a settled scenario's reviewer reports, and the tasks.md it stands on
 const TITLE = 'Distinct settled finding title'
-const settledTitle = { settledgeneric: 'review', settledone: 'x', settledpart: 'Distinct settled finding', settledcase: 'distinct  SETTLED finding Title', settledmid: 'Match each [review] task title exactly' }[scenario] || TITLE
+const settledTitle = { settledgeneric: 'review', settledone: 'x', settledpart: 'Distinct settled finding', settledcase: 'distinct  SETTLED finding Title', settledmid: 'Match each [review] task title exactly', settledgh: 'Name the gh api merge call as the merger alone' }[scenario] || TITLE
 function settledTasks(sc) {
   const t = (box, id, title) => `- [${box}] ${id} ${title} [review] (test: sh t)\n`
   if (sc === 'settledbare') return '- [ ] 1.1 something else [sprint 1]\n'
@@ -421,6 +421,7 @@ function settledTasks(sc) {
   if (sc === 'settledfinding') return `- [x] 8.2 Rewrite the thing (finding: ${TITLE}) [review] (test: sh t)\n`
   if (sc === 'settledopen') return t(' ', '8.1', TITLE)
   if (sc === 'settledmid') return t('x', '10.1', 'Match each [review] task title exactly')
+  if (sc === 'settledgh') return t('x', '8.2', 'Name the gh api merge call as the merger alone')
   if (sc === 'settledbig') {
     let big = t('x', '8.1', TITLE)
     for (let i = 2; i < 40; i++) big += t('x', `8.${i}`, `A long task title number ${i} that fills the tasks file with words the runner output cap cuts ${'w'.repeat(100)}`)
@@ -450,6 +451,10 @@ async function agent(prompt, opts) {
       const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'settled-'))
       fs.mkdirSync(`${dir}/tmp/.deliver-c/openspec/changes/c`, { recursive: true })
       fs.writeFileSync(`${dir}/tmp/.deliver-c/openspec/changes/c/tasks.md`, settledTasks(scenario))
+      // the runner's own guard first: a command it refuses never runs
+      const hook = JSON.stringify({ tool_name: 'Bash', tool_input: { command: cmd, description: 'd' } })
+      const g = cp.spawnSync('sh', [process.env.WG, 'runner'], { input: hook, encoding: 'utf8' })
+      if (g.status !== 0) { fs.rmSync(dir, { recursive: true, force: true }); return { exit: 0, output: String(g.stderr).slice(-4000) } }
       const r = cp.spawnSync('sh', ['-c', cmd], { cwd: dir, encoding: 'utf8' })
       fs.rmSync(dir, { recursive: true, force: true })
       return { exit: 0, output: String(r.stdout + r.stderr).slice(-4000) }
@@ -950,6 +955,16 @@ group_settled_exact() {
   expect "settled-exact: the archive is not reached for the bare word" 0 '^0$' flow2count '"contributor: archive"' settledgeneric "$a"
   expect "settled-exact: reviewer.md says the settled title is given word for word and in full" 0 '^ok$' has "$r" 'word for word and in full'
   expect "settled-exact: workflow.md says each settled finding is checked by an equal title" 0 '^ok$' has "$w" 'each checked against tasks.md by an equal title'
+}
+
+group_settled_runner() {
+  a='{"change":"c","branch":"chore/c","sprint":"docs/sprints/sprint.20261129T120000Z.md"}'
+  expect "settled-runner: the settled command passes the runner's own guard and the run goes on" 0 '^0$' flow2count '"stopped":' settled "$a"
+  expect "settled-runner: a title worded like a network tool (gh api) still passes the runner guard and settles" 0 '^0$' flow2count '"stopped":' settledgh "$a"
+  expect "settled-runner: a correct settled title is found in a tasks.md whose entries overrun the runner's 4000-character output" 0 '^0$' flow2count '"stopped":' settledbig "$a"
+  expect "settled-runner: a title not found still stops the run" 0 '"stopped":"settled finding\(s\) with no \[review\] task and no Decided by the user entry: Distinct settled finding title' flow2 settledbare "$a"
+  expect "settled-runner: the command holds the title as hexadecimal digits" 0 '^1$' flow2again "$(printf '%s' 'distinct settled finding title' | od -An -tx1 | tr -d ' \n')" settled "$a"
+  expect "settled-runner: the command holds no title in the clear" 0 '^0$' flow2again '[Dd]istinct settled' settled "$a"
 }
 
 group_settled_docs() {
@@ -1727,7 +1742,7 @@ group_round15() {
 # One-time checks of a migration, run only by name (tdd proves their
 # tasks so): they read files outside TOOLS_RE or pin content the planner
 # moves, so the default run never fails on them: tidy3 v1-records refs v1-design round15.
-for g in ${*:-sprint-check open tdd outcome pr message preflight loop runner wiring agents wait docs tdd2 checks2 open2 stages wiring2 guard docs2 guard2 checks3 wiring3 round3 docs3 round4 final round7 round8 review2 review3 claude conventions prdoc makehelp claude2 moved2 claude3 refs2 gates2 claude4 scope2 gates3 v1-process v1-tools v1-gates origin2 origin3 lanes2 origin4 migration origin5 tidy4 moved3 simplify origin6 origin7 origin8 round10 round11 round12 round13 round14 round16 round17 round18 round20 round21 round22 round23 round24 round25 round26 round27 round28 round29 trim rename round1 keeppin round2 round3b round4b round5b merge-agent merge-guard merge-reads merge-docs merge-allow review-settled resume-head body-words verify-tdd verify-refusal tdd-red title-quote put-refused settled-check tdd-red-file tdd-red-path tasks-superseded map-agents verify-docs tdd-docs review-docs reviewer-agent reviewer-clean branch-subjects settled-docs settled-docs-kept settled-exact}; do
+for g in ${*:-sprint-check open tdd outcome pr message preflight loop runner wiring agents wait docs tdd2 checks2 open2 stages wiring2 guard docs2 guard2 checks3 wiring3 round3 docs3 round4 final round7 round8 review2 review3 claude conventions prdoc makehelp claude2 moved2 claude3 refs2 gates2 claude4 scope2 gates3 v1-process v1-tools v1-gates origin2 origin3 lanes2 origin4 migration origin5 tidy4 moved3 simplify origin6 origin7 origin8 round10 round11 round12 round13 round14 round16 round17 round18 round20 round21 round22 round23 round24 round25 round26 round27 round28 round29 trim rename round1 keeppin round2 round3b round4b round5b merge-agent merge-guard merge-reads merge-docs merge-allow review-settled resume-head body-words verify-tdd verify-refusal tdd-red title-quote put-refused settled-check tdd-red-file tdd-red-path tasks-superseded map-agents verify-docs tdd-docs review-docs reviewer-agent reviewer-clean branch-subjects settled-docs settled-docs-kept settled-exact settled-runner}; do
   fn="group_$(printf '%s' "$g" | tr '-' '_')"
   before=$total
   if command -v "$fn" > /dev/null 2>&1; then
