@@ -47,7 +47,7 @@ For each task of the theme you are given:
 2. Write the fix and commit it with the same scope and another type (`fix(t1-2): ...`, `feat(t1-2): ...`, `refactor(t1-2): ...`). Run the test and see it pass.
 3. Tick the task (`- [x]`) and commit.
 
-`tools/workflow.sh tdd` later checks every pair in a throwaway worktree, so a test that passes before its fix, a reused command, or a missing red commit fails the delivery.
+`tools/workflow.sh tdd` later checks every pair in a throwaway worktree, so a test that passes before its fix, a red that fails only on a missing file its command names, a reused command, or a missing red commit fails the delivery.
 
 ## Review loop
 
