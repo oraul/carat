@@ -752,6 +752,27 @@ group_merge_guard() {
   expect "merge-guard: the runner still cannot run gh api" 2 'gh' guard runner 'gh api -X PUT repos/o/r/pulls/1/merge'
 }
 
+group_merge_reads() {
+  p="$work/merge-reads"
+  merge_project "$p"
+  sha=$(git -C "$p/tmp/.deliver-c" rev-parse HEAD 2>/dev/null)
+  rd() { mergebash "$p" "gh api -X GET repos/$1"; }
+  expect "merge-reads: the merger lists the open pull requests of a branch of origin's owner" 0 '^$' rd "o/r/pulls -f state=open -f head=o:chore/c"
+  expect "merge-reads: the merger reads a pull request" 0 '^$' rd "o/r/pulls/12"
+  expect "merge-reads: the merger reads the check runs of a head" 0 '^$' rd "o/r/commits/$sha/check-runs"
+  expect "merge-reads: the merger reads a job's log" 0 '^$' rd "o/r/actions/jobs/123/logs"
+  expect "merge-reads: the merger cannot read another repository" 2 'not a command' rd "x/r/pulls/12"
+  expect "merge-reads: the merger cannot list the pull requests of a fork" 2 'not a command' rd "o/r/pulls -f state=open -f head=x:chore/c"
+  expect "merge-reads: the merger cannot read any other path" 2 'not a command' rd "o/r/contents/README"
+  expect "merge-reads: the merger cannot add a flag to a read" 2 'not a command' rd "o/r/pulls/12 --jq .title"
+  expect "merge-reads: the merger cannot read a short head" 2 'not a command' rd "o/r/commits/abc/check-runs"
+  expect "merge-reads: the merger cannot chain a command after a read" 2 'not a command' rd "o/r/pulls/12 && touch x"
+  expect "merge-reads: the merger cannot redirect a read" 2 'not a command' rd "o/r/pulls/12 > out.txt"
+  expect "merge-reads: the merger cannot post to a pull request" 2 'not a command|merge call' mergebash "$p" "gh api -X POST repos/o/r/pulls/12"
+  expect "merge-reads: the merger cannot read without naming GET" 2 'not a command' mergebash "$p" "gh api repos/o/r/pulls/12"
+  expect "merge-reads: the runner still cannot read with gh" 2 'gh' guard runner 'gh api -X GET repos/o/r/pulls/12'
+}
+
 group_claude() {
   c="$root/CLAUDE.md"
   expect "claude: CLAUDE.md is at most 4096 bytes" 0 '^ok$' sh -c "test \$(wc -c < '$c') -le 4096 && echo ok"
@@ -1315,7 +1336,7 @@ group_round15() {
 # One-time checks of a migration, run only by name (tdd proves their
 # tasks so): they read files outside TOOLS_RE or pin content the planner
 # moves, so the default run never fails on them: tidy3 v1-records refs v1-design round15.
-for g in ${*:-sprint-check open tdd outcome pr message preflight loop runner wiring agents wait docs tdd2 checks2 open2 stages wiring2 guard docs2 guard2 checks3 wiring3 round3 docs3 round4 final round7 round8 review2 review3 claude conventions prdoc makehelp claude2 moved2 claude3 refs2 gates2 claude4 scope2 gates3 v1-process v1-tools v1-gates origin2 origin3 lanes2 origin4 migration origin5 tidy4 moved3 simplify origin6 origin7 origin8 round10 round11 round12 round13 round14 round16 round17 round18 round20 round21 round22 round23 round24 round25 round26 round27 round28 round29 trim rename round1 keeppin round2 round3b round4b round5b merge-agent merge-guard}; do
+for g in ${*:-sprint-check open tdd outcome pr message preflight loop runner wiring agents wait docs tdd2 checks2 open2 stages wiring2 guard docs2 guard2 checks3 wiring3 round3 docs3 round4 final round7 round8 review2 review3 claude conventions prdoc makehelp claude2 moved2 claude3 refs2 gates2 claude4 scope2 gates3 v1-process v1-tools v1-gates origin2 origin3 lanes2 origin4 migration origin5 tidy4 moved3 simplify origin6 origin7 origin8 round10 round11 round12 round13 round14 round16 round17 round18 round20 round21 round22 round23 round24 round25 round26 round27 round28 round29 trim rename round1 keeppin round2 round3b round4b round5b merge-agent merge-guard merge-reads}; do
   fn="group_$(printf '%s' "$g" | tr '-' '_')"
   before=$total
   if command -v "$fn" > /dev/null 2>&1; then
