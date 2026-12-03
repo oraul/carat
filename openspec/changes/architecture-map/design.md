@@ -14,6 +14,9 @@ The sprint file `docs/sprints/sprint.20261203T120216Z.md` has four tasks in the 
 - Each rule that `test/lint.rb` or another gate checks is tagged `lint-checked` in the document, each other rule `review`; the tag is the first word of the rule's bullet, so a reader and a test tell them apart.
 - The byte budget of `docs/architecture.md` is 30000, set after the rewrite fits it with headroom; docs-lint's BUDGETS line replaces the 90000 raised for async.
 - The map's "Uses:" check reads the `require_relative` edges the way the layer require check does, grouping each file by its map group; a file that is in no group or two is refused before the edges are read.
+- The map's group names carry no comma and are unique across layers; a group is a feature slice inside one layer, so a feature that crosses layers is a group in each, and a "Uses:" line names groups, written from the `require_relative` edges the layer require check reads. The method lists go with the class descriptions, so the map method rule is retired, not rewritten.
+- User decision (2026-12-03): the map rewrite and its dependents are one theme. `tools/new.sh` takes a context group name (the heading text of a group) in place of the AREA number and appends its bullet after the group's last entry, a plugin with no group named getting a group of its own in the Plugins layer; the generator text of the Makefile and `docs/examples.md` says GROUP; the `tools/workflow_test.sh` checks that pinned class descriptions of the map are replaced by one group, `map-contents`, that reads what a table of contents holds (each tool file an entry, no description). Tasks 2.3 to 2.5 carry them, each with its own test.
+- User decision (2026-12-03): each group has one short `Rules:` line naming headings of `docs/architecture.md` (and `docs/conventions.md` where the rule lives there), the line `.claude/agents/contributor.md` already points at, so that file stays as it is.
 
 ## Risks
 

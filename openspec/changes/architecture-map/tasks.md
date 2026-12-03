@@ -19,6 +19,9 @@
 
 - [x] 2.1 Read docs/codebase-map.md in test/lint.rb as layer, then context group, then class and file names: refuse a group with no boundary description or no "Uses:" line, a class description in a group, and a colliding class name (Plugin, Command, FileIcons) unless qualified, and accept files that are not classes in groups [sprint 2] (test: make test-one T=test/lint_map.rb)
 - [ ] 2.2 Rewrite docs/codebase-map.md to pass those rules with every file still in the map, and retire the map method rule with the method lists [sprint 2] (test: make test-one T=test/lint_map_tree.rb)
+- [ ] 2.3 Make tools/new.sh take a context group name in place of the AREA number, its bullets landing in that group, with its new: cases in tools/tools_test.sh [sprint 2] (test: sh tools/architecture_map_test.sh new-groups)
+- [ ] 2.4 Say GROUP in place of AREA in the generator text of the Makefile, docs/examples.md, and the README [sprint 2] (test: sh tools/architecture_map_test.sh generator-text)
+- [ ] 2.5 Rewrite the checks of tools/workflow_test.sh that pin map text to what the table of contents holds [sprint 2] (test: sh tools/workflow_test.sh map-contents)
 
 ## 4. Class headers and the map checks (sprint tasks 3 and 4, class-headers and map-checks)
 
@@ -28,3 +31,8 @@
 - [ ] 4.2 Refuse a file in two groups of the map and a file in none [sprint 4] (test: make test-one T=test/lint_groups.rb)
 - [ ] 4.3 Refuse a group whose "Uses:" line names a group its files do not require, or misses one their require_relative edges reach [sprint 4] (test: make test-one T=test/lint_uses.rb)
 - [ ] 4.4 Refuse Thread.new outside carat/drivers/ and Fiber.new outside carat/drivers/fiber_runner.rb [sprint 4] (test: make test-one T=test/lint_threads.rb)
+
+## Decided by the user
+
+- 2026-12-03, task 2.2, answer 1: adapt everything in the same task: the map rewrite also makes tools/new.sh take a context group name in place of the AREA number, with new tools_test.sh `new:` cases, updates the generator text in the Makefile and docs/examples.md, and rewrites the tools/workflow_test.sh checks that pin map text, each test first (tasks 2.3 to 2.5).
+- 2026-12-03, task 2.2, answer 2: each context group keeps one short `Rules:` line pointing at rule heading names in docs/architecture.md, so .claude/agents/contributor.md stays as it is.
