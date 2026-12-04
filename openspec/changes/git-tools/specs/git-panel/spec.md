@@ -133,3 +133,14 @@ A status whose task fails, as one naming a file in bytes that are not UTF-8 does
 #### Scenario: A list is replaced by the message and no key acts on it
 - **WHEN** a refresh meets such a name after a list was shown
 - **THEN** the message replaces the list and `s`, `u`, and Enter run no git and open nothing
+
+### Requirement: The panel commits with a message read through a prompt
+`c` in the panel SHALL open a prompt for the commit message and, on Enter, ask the host to commit with it; a cancelled prompt SHALL run nothing and an empty message SHALL show the host's reason. The panel SHALL read the list again when the commit job ends.
+
+#### Scenario: c opens a prompt and the list is read again after the commit
+- **WHEN** `c` is pressed, a message typed, and Enter pressed
+- **THEN** the host runs the commit and the panel lists the changed files again when it ends
+
+#### Scenario: A cancelled prompt and an empty message run nothing
+- **WHEN** the prompt is cancelled, or Enter is pressed with no message
+- **THEN** no commit runs, and the empty message shows why

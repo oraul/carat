@@ -31,7 +31,10 @@ module Carat
       # then the list is read again; u first asks whether HEAD resolves and,
       # in a repository with no commit, runs `rm --cached --force -- PATH`
       # in place of the restore, a renamed file unstaged through both its
-      # paths. A status that fails, as one naming a file in bytes that are not
+      # paths. c reads a commit message through a prompt and asks the host
+      # to commit, a host request that builds the argv (hooks and signing
+      # off) and runs it as a job whose lines and status the host shows;
+      # the list is read again when the job ends. A status that fails, as one naming a file in bytes that are not
       # UTF-8 does, which the host cannot give whole, shows its message as
       # the panel's one row in place of the list. git's output is untrusted text.
       class Plugin < Carat::PluginApi::Plugin
@@ -41,6 +44,7 @@ module Carat
         STATUS_STAGE = 2
         CHANGE_STAGE = 3
         HEAD_STAGE = 4
+        COMMIT_ID = "commit"
         NO_CHANGES = "No changes"
         CUT = "(list cut at the read cap)"
 
@@ -51,6 +55,8 @@ module Carat
         # @rbs @entries: Array[StatusEntry]
         # @rbs @change: String
         # @rbs @unstaged: Array[String]
+        # @rbs @job: Integer
+        # @rbs @listed: bool
 
         #: () -> void
         def initialize
@@ -61,6 +67,8 @@ module Carat
           @entries = []
           @change = ""
           @unstaged = []
+          @job = 0
+          @listed = false
         end
 
         # Returns the manifest: default bindings and options are
@@ -77,6 +85,7 @@ module Carat
               "plugin.git.open" => "Open the file under the cursor in the editing window",
               "plugin.git.stage" => "Stage the file under the cursor",
               "plugin.git.unstage" => "Unstage the file under the cursor",
+              "plugin.git.commit" => "Commit the staged changes with a message read in a prompt",
               "plugin.git.close" => "Close the git panel"
             },
             commands: { "Git" => "" },
@@ -97,6 +106,7 @@ module Carat
         def deactivate
           @host = nil
           @task = 0
+          @job = 0
         end
 
         #: (String, Carat::PluginApi::Context) -> void
@@ -109,6 +119,23 @@ module Carat
           when "plugin.git.open" then open_row(host, context.row)
           when "plugin.git.stage" then stage_row(host, context.row)
           when "plugin.git.unstage" then unstage_row(host, context.row)
+          when "plugin.git.commit" then ask_message(host)
+          end
+        end
+
+        # The commit message the prompt read: the host runs the commit as a
+        # job, builds its argv, and shows its lines and status; a cancelled
+        # prompt runs nothing, and an empty message is the host's to refuse
+        # with its reason.
+        #: (Carat::PluginApi::Input) -> void
+        def on_input(input)
+          host = @host
+          return if host.nil? || input.id != COMMIT_ID || input.cancelled
+          response = host.commit(input.text)
+          if response.ok
+            @job = response.number
+          else
+            host.message("git: #{response.message}", true)
           end
         end
 
@@ -125,6 +152,11 @@ module Carat
         def on_task(result)
           host = @host
           return if host.nil?
+          if result.id == @job
+            @job = 0
+            start(host) if @listed
+            return
+          end
           return unless result.id == @task
           @task = 0
           unless result.ok
@@ -155,9 +187,17 @@ module Carat
           ask(host, Argv.read("", ["rev-parse", "--show-toplevel"]), "git root")
         end
 
+        # Opens the prompt that reads the commit message.
+        #: (Carat::PluginApi::Host) -> void
+        def ask_message(host)
+          response = host.prompt(COMMIT_ID, "Commit message: ", "")
+          host.message("git: #{response.message}", true) unless response.ok
+        end
+
         # Closes the panel and any ask in flight for it.
         #: (Carat::PluginApi::Host) -> void
         def close(host)
+          @listed = false
           cancel(host)
           host.close_scratch(TITLE)
         end
@@ -314,6 +354,7 @@ module Carat
         #: (Carat::PluginApi::Host, StatusList) -> void
         def show(host, list)
           @entries = list.entries
+          @listed = true
           width = panel_width(host)
           lines = [""]
           lines.clear
@@ -331,6 +372,7 @@ module Carat
         #: (Carat::PluginApi::Host, String) -> void
         def show_failure(host, message)
           @entries = []
+          @listed = true
           width = panel_width(host)
           row = SafeText.of(message)
           row = row[0, width].to_s if row.length > width
@@ -365,7 +407,7 @@ module Carat
         # through to the normal keymap.
         #: () -> Array[String]
         def keymap
-          ["keymap.normal <CR> plugin.git.open", "keymap.normal s plugin.git.stage", "keymap.normal u plugin.git.unstage", "keymap.normal R plugin.git.refresh", "keymap.normal q plugin.git.close"]
+          ["keymap.normal <CR> plugin.git.open", "keymap.normal s plugin.git.stage", "keymap.normal u plugin.git.unstage", "keymap.normal c plugin.git.commit", "keymap.normal R plugin.git.refresh", "keymap.normal q plugin.git.close"]
         end
       end
     end

@@ -8,8 +8,8 @@ module Carat
   # it cannot reach an entity, a use case, or a driver.
   module PluginApi
     MAJOR = 2
-    MINOR = 18
-    VERSION = "2.18"
+    MINOR = 19
+    VERSION = "2.19"
 
     # The priority of a status bar segment set with set_status, and the
     # highest a plugin may give with set_segment (from 2.2). When the bar
@@ -786,6 +786,30 @@ module Carat
       # @rbs id: Integer
       def cancel_task(id)
         raise NotImplementedError, "Host#cancel_task"
+      end
+
+      # Commits the staged changes of the working directory's repository
+      # with the message, run by the host as a job apart from the keys
+      # (API 2.19), and returns a Response whose number is the job's id.
+      # The message is the plugin's only input: the host builds the argv
+      # itself, `git commit -m MESSAGE` under the safety words with hooks
+      # (`core.hooksPath` set to /dev/null) and signing
+      # (`commit.gpgsign` false) off on the command line and GIT_EDITOR set
+      # to true, so no plugin can run a commit without the policy. The
+      # host shows the job's first line, which says that hooks and signing
+      # are off, then each line of its output and its exit status in the
+      # message row, as untrusted text with its controls dropped, and
+      # delivers an on_task result with the job's id when it ends: ok when
+      # the exit status is 0, its message the reason otherwise. Failed
+      # with "A commit needs a message" for a message with nothing but
+      # blanks, with "a message holding NUL cannot be run" for one holding
+      # a NUL, with "A commit is already running" while one runs, with the
+      # refusal run_program gives outside a trusted root, and with "cannot
+      # run git" when git cannot start. The generic program requests
+      # refuse a git commit, push, or pull.
+      # @rbs message: String
+      def commit(message)
+        raise NotImplementedError, "Host#commit"
       end
 
       # Returns a TextResponse with the plugin's option value as text,

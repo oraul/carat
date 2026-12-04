@@ -171,8 +171,17 @@ module Carat
       # PATH. A program task checks the same.
       #: (Array[String]) -> String
       def program_refusal_for(argv)
-        return "a program runs only under a root of language.trusted_roots" unless @trusted
+        why = trusted_refusal
+        return why unless why.empty?
         program_refusal(argv)
+      end
+
+      # Why no program runs for a plugin, "" when the working directory is
+      # under a trusted root: the check the host's own git requests make
+      # for the argv they build themselves.
+      #: () -> String
+      def trusted_refusal
+        @trusted ? "" : "a program runs only under a root of language.trusted_roots"
       end
 
       # The variables added to a program's environment, a copy.

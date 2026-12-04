@@ -252,6 +252,7 @@ In the Modes column, `visual` stands for the three visual maps, `visual`, `visua
 | `plugin.git.open` | `git` | `<CR>` in the panel | Open the file under the cursor in the editing window, as a tab when no window shows a file |
 | `plugin.git.stage` | `git` | `s` in the panel | Stage the file under the cursor with `git --literal-pathspecs add -- PATH`, then list the changed files again |
 | `plugin.git.unstage` | `git` | `u` in the panel | Unstage the file under the cursor with `git --literal-pathspecs restore --staged -- PATH`, then list the changed files again |
+| `plugin.git.commit` | `git` | `c` in the panel | Read a commit message through a prompt and ask the host to commit with it, run as a job with hooks and signing off |
 | `plugin.git.refresh` | `git` | `R` in the panel | List the changed files again |
 | `plugin.git.close` | `git` | `q` in the panel | Close the git panel |
 
