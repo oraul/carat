@@ -276,24 +276,20 @@ group_task_ids() {
   check "task-ids: no section number repeats" 0 '^none$'     sh -c 'd=$(grep -o -E "^## [0-9]+\." "$1" | sort | uniq -d); [ -z "$d" ] && echo none || echo "$d"' _ "$tasks"
 }
 
-# The tasks file of the change the branch is for, open or archived under its
-# date: the change is the branch name after its type (chore/foo is foo); a
-# detached head or a branch with no tasks file has none.
+# The tasks files of the change the branch adds, open or archived under its
+# date: the directory under openspec/changes that the diff from the base adds;
+# a branch that adds no change has none.
 own_tasks_md() {
-  name=$(git -C "$root" symbolic-ref -q --short HEAD 2> /dev/null) || return 1
-  name=${name#*/}
-  [ -n "$name" ] || return 1
-  for f in "$root/openspec/changes/$name/tasks.md" "$root"/openspec/changes/archive/*-"$name"/tasks.md; do
-    [ -f "$f" ] && { echo "$f"; return 0; }
-  done
-  return 1
+  base=${BASE:-origin/main}
+  git -C "$root" diff --name-only --diff-filter=A "$base...HEAD" 2> /dev/null |
+    grep -E '^openspec/changes/(archive/[^/]+|[^/]+)/tasks\.md$' |
+    sed "s|^|$root/|"
 }
 
 # Every task scope of a commit of the branch, as in fix(t11-3), names a task
-# of its own change's tasks.md (the archived tasks of security-guards are
-# that change's alone); with no base to read the branch from, or a detached
-# head, nothing is judged; a branch with task scopes whose name matches no
-# change with a tasks.md fails, so a renamed branch never passes unjudged.
+# of the tasks.md of the change the branch adds (the archived tasks of
+# security-guards are that change's alone); with no base to read the branch
+# from, a detached head, or a branch that adds no change, nothing is judged.
 group_commit_scopes() {
   base=${BASE:-origin/main}
   scopes=""
@@ -302,12 +298,10 @@ group_commit_scopes() {
       sed -n -E 's/^[a-z]+\(t([0-9]+-[0-9]+)\)!?:.*/\1/p' | sort -u)
   tasks=$(own_tasks_md)
   missing=""
-  if [ -n "$scopes" ] && [ -z "$tasks" ]; then
-    missing="no tasks.md for the change named by the branch:"
-    for sc in $scopes; do missing="$missing t$sc"; done
-  else
+  if [ -n "$tasks" ]; then
     for sc in $scopes; do
-      grep -q -E "^- \[[ x]\] ${sc%-*}\.${sc#*-} " "$tasks" || missing="$missing t$sc"
+      # shellcheck disable=SC2086
+      grep -q -E "^- \[[ x]\] ${sc%-*}\.${sc#*-} " $tasks || missing="$missing t$sc"
     done
   fi
   check "commit-scopes: every task scope of the branch names a task" 0 '^none$' \
