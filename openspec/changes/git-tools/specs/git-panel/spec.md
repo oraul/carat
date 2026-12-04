@@ -341,3 +341,14 @@ The diff and the blame SHALL refuse with a message, and run no diff or blame, a 
 #### Scenario: The user's own filter driver is not refused
 - **WHEN** the filter check answers a key of the scope `global`
 - **THEN** the diff runs
+
+### Requirement: The panel and the explorer read the root from one clean line
+The git panel and the explorer's git state SHALL run nothing after the repository root question unless its answer is exactly one absolute line holding no control character, as the pull, the diff, and the blame do, so an answer of two lines is never read as the root named by its first line; the panel SHALL say the repository could not be read, and the explorer SHALL show no mark.
+
+#### Scenario: A root answer of two lines runs nothing more
+- **WHEN** the root question answers `/project` and a second line
+- **THEN** no filter check and no status run, the panel lists nothing and says so, and the explorer shows no mark
+
+#### Scenario: A root answer holding a control character runs nothing more
+- **WHEN** the root question answers a line holding a control character
+- **THEN** no filter check and no status run
