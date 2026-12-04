@@ -42,3 +42,7 @@
 ## 10. Review round 7 (findings of the reviewer)
 
 - [x] 10.1 git mv, git rm, git restore earlier on the line are not counted as a write of a -F file (finding: git mv, git rm, git restore earlier on the line are not counted as a write of a -F file) [review] (test: sh tools/commit_subject_guard_test.sh review-git-write)
+
+## 11. Review round 8 (findings of the reviewer)
+
+- [ ] 11.1 A -F file written by make, sh, openspec, npx, or git merge earlier on the line is not counted as a write (finding: A -F file written by make, sh, openspec, npx, or git merge earlier on the line is not counted as a write) [review] (test: sh tools/commit_subject_guard_test.sh review-script-write)
