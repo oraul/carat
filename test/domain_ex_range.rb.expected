@@ -16,6 +16,8 @@ ok   past the last line
 ok   a huge number
 ok   backwards
 ok   no selection for the marks
+ok   a named mark is not set
+ok   a named mark of the second address
 ok   another mark
 ok   an offset after the cursor line
 ok   an offset alone
@@ -63,4 +65,4 @@ ok   two addresses
 ok   three addresses count as two
 ok   percent counts as two
 ok   a refused range has none
-domain_ex_range: 65 passed, 0 failed
+domain_ex_range: 67 passed, 0 failed
