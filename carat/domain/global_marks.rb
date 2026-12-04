@@ -21,9 +21,12 @@ module Carat
         self.low = 0
       end
 
+      # Whether a marked row may still be taken: from a mark until a take
+      # finds none, and never for a mark of no row. A splice moves no
+      # mark when this is false, since an inserted line has none.
       #: () -> bool
       def active?
-        !flags.empty?
+        low < flags.length
       end
 
       # Marks rows, sorted, of a buffer of line_count lines.
@@ -57,10 +60,10 @@ module Carat
       end
 
       # Moves the marks by an edit at row that replaced removed rows with
-      # inserted ones; nothing when no global runs.
+      # inserted ones; nothing when none may still be taken.
       #: (Integer, Integer, Integer) -> void
       def shift(row, removed, inserted)
-        return if flags.empty?
+        return unless active?
         LineSplice.shift_marks(flags, row, removed, inserted)
         self.low = row if row < low
       end

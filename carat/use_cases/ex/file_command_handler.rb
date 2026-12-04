@@ -6,6 +6,7 @@ require_relative "../files/save_file"
 require_relative "../files/save_all"
 require_relative "../files/quit"
 require_relative "../files/quit_all"
+require_relative "../files/write_quit_all"
 require_relative "ex_handler"
 require_relative "ex_table"
 
@@ -20,6 +21,8 @@ module Carat
     # unless it has the bang; :e of the current file reloads it, so a
     # modified buffer refuses it either way.
     class FileCommandHandler < ExHandler
+      attr_reader :write_quit_all #: WriteQuitAll
+
       # @rbs @save_file: SaveFile
       # @rbs @save_all: SaveAll
       # @rbs @quit: Quit
@@ -28,13 +31,14 @@ module Carat
       # @rbs @buffers: Domain::BufferList
       # @rbs @variant: Symbol
 
-      #: (spec: String, save_file: SaveFile, save_all: SaveAll, quit: Quit, quit_all: QuitAll, open_file: OpenFile, buffers: Domain::BufferList, variant: Symbol) -> void
-      def initialize(spec:, save_file:, save_all:, quit:, quit_all:, open_file:, buffers:, variant:)
+      #: (spec: String, save_file: SaveFile, save_all: SaveAll, quit: Quit, quit_all: QuitAll, write_quit_all: WriteQuitAll, open_file: OpenFile, buffers: Domain::BufferList, variant: Symbol) -> void
+      def initialize(spec:, save_file:, save_all:, quit:, quit_all:, write_quit_all:, open_file:, buffers:, variant:)
         super(spec: spec)
         @save_file = save_file
         @save_all = save_all
         @quit = quit
         @quit_all = quit_all
+        @write_quit_all = write_quit_all
         @open_file = open_file
         @buffers = buffers
         @variant = variant
@@ -50,21 +54,21 @@ module Carat
         when :exit then exit_editor(state, command)
         when :write_all then @save_all.call(state)
         when :quit_all then @quit_all.call(state, command.bang)
-        when :write_quit_all then write_quit_all(state)
+        when :write_quit_all then @write_quit_all.call(state)
         else edit(state, command)
         end
       end
 
       # Registers the file commands in the order of docs/compatibility.md,
       # which is their order of precedence.
-      #: (ExTable, save_file: SaveFile, save_all: SaveAll, quit: Quit, quit_all: QuitAll, open_file: OpenFile, buffers: Domain::BufferList) -> void
-      def self.register(table, save_file:, save_all:, quit:, quit_all:, open_file:, buffers:)
+      #: (ExTable, save_file: SaveFile, save_all: SaveAll, quit: Quit, quit_all: QuitAll, write_quit_all: WriteQuitAll, open_file: OpenFile, buffers: Domain::BufferList) -> void
+      def self.register(table, save_file:, save_all:, quit:, quit_all:, write_quit_all:, open_file:, buffers:)
         specs = ["w[rite]", "q[uit]", "wq", "x[it]", "exi[t]", "wa[ll]", "qa[ll]", "quita[ll]", "wqa[ll]", "xa[ll]", "e[dit]"]
         variants = [:write, :quit, :write_quit, :exit, :exit, :write_all, :quit_all, :quit_all, :write_quit_all, :write_quit_all, :edit]
         descriptions = ["Write the buffer", "Close the window", "Write and close the window", "Write if changed and close", "Write if changed and close", "Write all buffers", "Quit the editor", "Quit the editor", "Write all and quit", "Write all and quit", "Edit a file"]
         i = 0
         while i < specs.length
-          table.register(FileCommandHandler.new(spec: specs[i], save_file: save_file, save_all: save_all, quit: quit, quit_all: quit_all, open_file: open_file, buffers: buffers, variant: variants[i]), descriptions[i])
+          table.register(FileCommandHandler.new(spec: specs[i], save_file: save_file, save_all: save_all, quit: quit, quit_all: quit_all, write_quit_all: write_quit_all, open_file: open_file, buffers: buffers, variant: variants[i]), descriptions[i])
           i += 1
         end
       end
@@ -88,13 +92,6 @@ module Carat
           return written unless written.ok
         end
         @quit.call(state, :written)
-      end
-
-      #: (Domain::EditorState) -> Outcome
-      def write_quit_all(state)
-        written = @save_all.call(state)
-        return written unless written.ok
-        @quit_all.call(state, true)
       end
 
       #: (Domain::EditorState, Domain::ExCommand) -> Outcome

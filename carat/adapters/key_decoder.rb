@@ -11,7 +11,11 @@ module Carat
     # feed, or CRLF one pasted CR, and every other control byte,
     # Escape included, is dropped, so pasted text cannot leave insert
     # mode or run a command. A paste that stops short waits for the rest
-    # however long it takes, and flush leaves it.
+    # however long it takes, and flush leaves it. The keys read in the
+    # same feed straight after an end mark are dropped, so a terminal
+    # that passes an end mark through inside the pasted text cannot have
+    # the bytes after it run as keys; the next read decodes as usual, a key
+    # cut short at the end of the feed included.
     class KeyDecoder
       # What is pending when nothing is: one string kept for that, since
       # most reads decode whole.
@@ -21,12 +25,14 @@ module Carat
       # @rbs @pending: String
       # @rbs @pasting: bool
       # @rbs @after_cr: bool
+      # @rbs @dropping: bool
 
       #: () -> void
       def initialize
         @pending = "".b
         @pasting = false
         @after_cr = false
+        @dropping = false
       end
 
       #: () -> bool
@@ -37,7 +43,7 @@ module Carat
       # Decodes as many keys as the bytes so far allow.
       #: (String) -> Array[Integer]
       def feed(bytes)
-        @pending = @pending.empty? ? bytes.b : @pending + bytes.b
+        @pending = @pending.empty? ? bytes : @pending.b + bytes.b
         decode
       end
 
@@ -46,6 +52,7 @@ module Carat
       #: () -> Array[Integer]
       def flush
         return [] if @pending.empty? || @pasting
+        @dropping = false
         codes = []
         if @pending.getbyte(0) == 27
           codes << Domain::Key::ESC
@@ -108,6 +115,7 @@ module Carat
             break unless decode_paste(codes)
             next
           end
+          mark = codes.length
           b = @pending.getbyte(0)
           if b == 27
             break unless decode_escape(codes)
@@ -117,7 +125,9 @@ module Carat
           else
             break unless decode_utf8(0, codes, 0)
           end
+          codes.pop while @dropping && codes.length > mark
         end
+        @dropping = false
         codes
       end
 
@@ -171,10 +181,11 @@ module Carat
 
       # Reads pasted text up to the end mark, leaving the paste when the
       # mark is read. This relies on the terminal filtering an end mark out
-      # of the pasted text, as the terminals that bracket a paste do: one
-      # that passes it through ends the paste there and the bytes after it
-      # are keys (a decoder row shows it). Returns false when the bytes so far stop inside the
-      # mark or a character, and more are needed.
+      # of the pasted text, as the terminals that bracket a paste do; one
+      # that passes it through ends the paste there, and the keys of the
+      # same read after it are dropped (the @dropping flag, set here and
+      # cleared when the read is decoded). Returns false when the bytes
+      # so far stop inside the mark or a character, and more are needed.
       #: (Array[Integer]) -> bool
       def decode_paste(codes)
         size = @pending.bytesize
@@ -216,7 +227,10 @@ module Carat
             @after_cr = false
           end
         end
-        @pasting = false if done
+        if done
+          @pasting = false
+          @dropping = true
+        end
         consume(i)
         !more
       end

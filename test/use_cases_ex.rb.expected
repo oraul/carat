@@ -194,4 +194,9 @@ ok   normal is normal
 ok   nor is not normal
 ok   p is print
 ok   prin is print
-use_cases_ex: 196 passed, 0 failed
+ok   SubstituteLines substitutes the rows it is given
+ok   the handler counts from the cursor line
+ok   the handler counts from the range's last row
+ok   the handler stops at the last row
+ok   the handler without a count keeps the range
+use_cases_ex: 201 passed, 0 failed

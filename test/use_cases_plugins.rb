@@ -138,7 +138,7 @@ module UseCasesPluginsTest
     state = Carat::Domain::EditorState.new(message_history: Carat::Domain::MessageHistory.new, tabs: tabs, options: Carat::Domain::Options.new)
     keymap = Carat::Domain::Keymap.new
     commands = Carat::UseCases::ExTable.new
-    ex = Carat::UseCases::ExecuteEx.new(commands: commands)
+    ex = Carat::UseCases::ExecuteEx.new(commands: commands, last_search: Carat::Domain::LastSearch.new, last_substitute: Carat::Domain::LastSubstitute.new)
     probe_path = Carat::UseCases::ProbePath.new(files: files)
     open_file = Carat::UseCases::OpenFile.new(files: files, buffers: buffers, probe_path: probe_path)
     close_window = Carat::UseCases::CloseWindow.new(buffers: buffers, tabs: tabs)
@@ -150,7 +150,7 @@ module UseCasesPluginsTest
     save_all = Carat::UseCases::SaveAll.new(save_file: save_file, buffers: buffers)
     quit = Carat::UseCases::Quit.new(buffers: buffers, tabs: tabs)
     quit_all = Carat::UseCases::QuitAll.new(buffers: buffers)
-    Carat::UseCases::FileCommandHandler.register(commands, save_file: save_file, save_all: save_all, quit: quit, quit_all: quit_all, open_file: open_file, buffers: buffers)
+    Carat::UseCases::FileCommandHandler.register(commands, save_file: save_file, save_all: save_all, quit: quit, quit_all: quit_all, write_quit_all: Carat::UseCases::WriteQuitAll.new(save_all: save_all, quit_all: quit_all), open_file: open_file, buffers: buffers)
     Carat::UseCases::WindowCommandHandler.register(commands, split_window: split_window, close_window: close_window, close_other_windows: Carat::UseCases::CloseOtherWindows.new(buffers: buffers, tabs: tabs))
     Carat::UseCases::TabCommandHandler.register(commands, open_tab: open_tab, close_tab: Carat::UseCases::CloseTab.new(buffers: buffers, tabs: tabs), close_other_tabs: Carat::UseCases::CloseOtherTabs.new(buffers: buffers, tabs: tabs), switch_tab: Carat::UseCases::SwitchTab.new(tabs: tabs))
     Carat::UseCases::PluginCommandHandler.register(commands, plugins: host)

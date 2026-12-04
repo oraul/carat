@@ -201,6 +201,21 @@ module EditorSearchTest
       [h.message, h.frame.hl_at(0, 0) >= Carat::Domain::Highlight::CURSOR_LINE_LAYER]
     end
 
+    # The mode after a pattern prompt is the one the prompt returns to,
+    # decided once, where the command line closes: the search command that
+    # follows leaves it as it is, a visual mode included.
+    h = editor("foo bar\nbar\n", 0, 0)
+    h.type("/")
+    h.assembly.search_prompt.return_mode = Carat::Domain::Mode::OPERATOR_PENDING
+    h.type("bar<CR>")
+    t.assert_equal([:operator_pending, [0, 4]], [h.mode, h.cursor], "prompt mode: the return mode the prompt holds is the mode after the pattern")
+    h = editor("foo bar\nbar\n", 0, 0)
+    h.type("v/bar<CR>")
+    t.assert_equal([:visual, [0, 4]], [h.mode, h.cursor], "prompt mode: a visual mode stays through its search")
+    h = editor("foo bar\nbar\n", 0, 0)
+    h.type("d/bar<CR>")
+    t.assert_equal([:normal, "bar\nbar"], [h.mode, h.lines.join("\n")], "prompt mode: an operator and its search end in normal mode")
+
     t.finish
   end
 end

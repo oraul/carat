@@ -40,8 +40,10 @@ module EditorSubstituteTest
       ["colon in charwise visual mode", ["ab\nab\n", [0, 1], "vj:s/a/x/<CR>"], [[1, 0], "", "xb|xb"]],
       ["past the last line", ["a\na\n", [0, 0], ":5s/a/b/<CR>"], [[0, 0], "E16: Invalid range", "a|a"]],
       ["backwards", ["a\na\na\n", [0, 0], ":3,1s/a/b/<CR>"], [[0, 0], "E493: Backwards range given", "a|a|a"]],
+      # Scenario: No selection yet.
       ["no selection for the marks", ["a\n", [0, 0], ":'<lt>,'>s/a/b/<CR>"], [[0, 0], "E20: Mark not set", "a"]],
-      ["arithmetic is not implemented", ["a\na\n", [0, 0], ":.+1s/a/b/<CR>"], [[0, 0], "Not implemented: range .+1", "a|a"]],
+      ["an offset is read", ["a\na\n", [0, 0], ":.+1s/a/b/<CR>"], [[1, 0], "", "a|b"]],
+      # Scenario: A command that takes no range.
       ["a range before a command that takes none", ["a\n", [0, 0], ":1w<CR>"], [[0, 0], "E481: No range allowed", "a"]],
       ["a number moves the cursor", ["a\nbc\nd\n", [0, 1], ":2<CR>"], [[1, 1], "", "a|bc|d"]],
       ["dollar moves to the last line", ["ab\nc\nde\n", [0, 0], ":$<CR>"], [[2, 0], "", "ab|c|de"]],

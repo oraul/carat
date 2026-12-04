@@ -46,7 +46,7 @@ module UseCasesExTest
     buffers.add(buffer)
     state = D::EditorState.new(message_history: D::MessageHistory.new, tabs: tabs, options: D::Options.new)
     commands = U::ExTable.new
-    ex = U::ExecuteEx.new(commands: commands)
+    ex = U::ExecuteEx.new(commands: commands, last_search: D::LastSearch.new, last_substitute: D::LastSubstitute.new)
     probe_path = U::ProbePath.new(files: files)
     open_file = U::OpenFile.new(files: files, buffers: buffers, probe_path: probe_path)
     close_window = U::CloseWindow.new(buffers: buffers, tabs: tabs)
@@ -58,7 +58,7 @@ module UseCasesExTest
     save_all = U::SaveAll.new(save_file: save_file, buffers: buffers)
     quit = U::Quit.new(buffers: buffers, tabs: tabs)
     quit_all = U::QuitAll.new(buffers: buffers)
-    U::FileCommandHandler.register(commands, save_file: save_file, save_all: save_all, quit: quit, quit_all: quit_all, open_file: open_file, buffers: buffers)
+    U::FileCommandHandler.register(commands, save_file: save_file, save_all: save_all, quit: quit, quit_all: quit_all, write_quit_all: U::WriteQuitAll.new(save_all: save_all, quit_all: quit_all), open_file: open_file, buffers: buffers)
     U::WindowCommandHandler.register(commands, split_window: split_window, close_window: close_window, close_other_windows: U::CloseOtherWindows.new(buffers: buffers, tabs: tabs))
     U::TabCommandHandler.register(commands, open_tab: open_tab, close_tab: U::CloseTab.new(buffers: buffers, tabs: tabs), close_other_tabs: U::CloseOtherTabs.new(buffers: buffers, tabs: tabs), switch_tab: U::SwitchTab.new(tabs: tabs))
     U::PluginCommandHandler.register(commands, plugins: plugins)
@@ -88,6 +88,26 @@ module UseCasesExTest
   E141 = "E141: No file name for buffer 1"
   E212 = "E212: Can't open file for writing: Permission denied"
   WRITTEN = "\"a.txt\" 1L, 4B written"
+
+  # :s over three lines "a" with a count, the lines after it joined: the
+  # count is the handler's, which turns it into a range as :d does
+  # (ExRange#counted), so SubstituteLines substitutes exactly the rows it
+  # is given. through is :lines for SubstituteLines called with rows
+  # first to last and the count in its arguments, :handler for the ex
+  # command with the range text and the argument.
+  def self.counted_substitute(through, range, argument, first, last, count)
+    s_w = world(Carat::Doubles::MemoryFiles.new, ["a", "a", "a"], "a.txt")
+    s = s_w.state
+    lines = U::SubstituteLines.new(last_substitute: D::LastSubstitute.new, last_search: D::LastSearch.new, registers: D::Registers.new, search_history: D::History.new)
+    if through == :lines
+      args = D::SubstituteArgs.new(fresh: true, pattern: "a", replacement: "b", flags: "", count: count, error: "")
+      lines.call(s, first, last, args)
+    else
+      handler = U::SubstituteCommandHandler.new(spec: "s[ubstitute]", substitute_lines: lines, allow_pattern: true)
+      handler.call(s, D::ExCommand.new(range: range, name: "s", bang: false, args: argument, literal: argument))
+    end
+    s.buffer.lines.join("|")
+  end
 
   # Windows and tab pages through the registry, on a state laid out at 23 by
   # 80: rows are [label, command line, [ok, message, windows, tab pages]].
@@ -561,6 +581,19 @@ module UseCasesExTest
     ]) do |typed|
       handler = table.find(typed)
       handler.nil? ? "" : handler.name.full
+    end
+
+    # The count of :s is read by its handler, which counts the rows from
+    # the range's last row as :d does. Rows are [label, [through, range,
+    # argument, first, last, count], lines].
+    t.cases([
+      ["SubstituteLines substitutes the rows it is given", [:lines, "", "", 0, 0, 2], "b|a|a"],
+      ["the handler counts from the cursor line", [:handler, "", "/a/b/ 2", 0, 0, 0], "b|b|a"],
+      ["the handler counts from the range's last row", [:handler, "2", "/a/b/ 2", 0, 0, 0], "a|b|b"],
+      ["the handler stops at the last row", [:handler, "2", "/a/b/ 9", 0, 0, 0], "a|b|b"],
+      ["the handler without a count keeps the range", [:handler, "1,2", "/a/b/", 0, 0, 0], "b|b|a"]
+    ]) do |input|
+      counted_substitute(input[0], input[1].to_s, input[2].to_s, input[3].to_i, input[4].to_i, input[5].to_i)
     end
 
     t.finish

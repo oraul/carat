@@ -1,4 +1,5 @@
 require_relative "delimited_pattern"
+require_relative "ex_count"
 
 module Carat
   module Domain
@@ -6,11 +7,11 @@ module Carat
     # and a string were typed (fresh), the pattern ("" for the last one),
     # the replacement string as typed, the flags as typed, the count (-1
     # for none), and the error that refused it ("" when none). A fresh
-    # argument starts with its delimiter, any ASCII character but a letter,
-    # a digit, a blank, "\", '"', or "|"; the pattern ends at the next
-    # delimiter that no backslash escapes and no collection holds, the
-    # string at the next unescaped one, and a missing delimiter ends either
-    # at the end. A Data value.
+    # argument starts with its delimiter, which DelimitedPattern reads
+    # with the pattern, but not a character that is a flag, a count, '"',
+    # or "|" (:s with those is :s with flags or a count); the
+    # string ends at the next delimiter no backslash escapes, and a missing
+    # delimiter ends it at the end. A Data value.
     class SubstituteArgs < Data.define(:fresh, :pattern, :replacement, :flags, :count, :error)
       # @rbs @fresh: bool
       # @rbs @pattern: String
@@ -23,8 +24,6 @@ module Carat
       FLAG_CHARS = "cegriIpn#l"
       # The characters after :s that are flags or a count, not a delimiter.
       NOT_DELIMITERS = "0123456789cegriIp|\""
-      # A count is read up to this, which no buffer reaches.
-      MAX_COUNT = 1_000_000_000
 
       #: () -> bool
       def ok?
@@ -36,14 +35,17 @@ module Carat
         SubstituteArgs.new(fresh: false, pattern: "", replacement: "", flags: "", count: -1, error: message)
       end
 
-      # Parses text, the argument after the name; a pattern is read only
-      # when allow_pattern is true (:s, not :&).
+      # Parses text, the argument after the name, read from its first
+      # byte that is not a blank; a pattern is read only when
+      # allow_pattern is true (:s, not :&).
       #: (String, bool) -> SubstituteArgs
       def self.parse(text, allow_pattern)
-        size = text.bytesize
-        first = size > 0 ? text.getbyte(0).to_i : 0
-        return tail(false, "", "", text) unless allow_pattern && size > 0 && first != 32 && first != 9 && !listed?(NOT_DELIMITERS, first)
-        delimited = DelimitedPattern.parse(text, ":s")
+        start = ExCount.blanks_end(text, 0)
+        body = start == 0 ? text : text.byteslice(start, text.bytesize - start).to_s
+        size = body.bytesize
+        first = size > 0 ? body.getbyte(0).to_i : 0
+        return tail(false, "", "", body) unless allow_pattern && size > 0 && !listed?(NOT_DELIMITERS, first)
+        delimited = DelimitedPattern.parse(body, ":s")
         return refused(delimited.error) unless delimited.ok?
         after = delimited.rest
         cut = string_end(after, first)
@@ -75,16 +77,10 @@ module Carat
         i += 1 if n > 0 && text.getbyte(0) == 38
         i += 1 while i < n && listed?(FLAG_CHARS, text.getbyte(i).to_i)
         flags = text.byteslice(0, i).to_s
-        i += 1 while i < n && (text.getbyte(i) == 32 || text.getbyte(i) == 9)
-        count = -1
-        if i < n && digit?(text.getbyte(i).to_i)
-          count = 0
-          while i < n && digit?(text.getbyte(i).to_i)
-            count = count * 10 + (text.getbyte(i).to_i - 48) if count < MAX_COUNT
-            i += 1
-          end
-        end
-        i += 1 while i < n && (text.getbyte(i) == 32 || text.getbyte(i) == 9)
+        i = ExCount.blanks_end(text, i)
+        read = ExCount.read(text, i)
+        count = read.value
+        i = ExCount.blanks_end(text, read.stop)
         if i < n && text.getbyte(i) != 34
           return refused("E488: Trailing characters: #{text.byteslice(i, n - i)}")
         end
@@ -95,11 +91,6 @@ module Carat
       #: (String, Integer) -> bool
       def self.listed?(list, byte)
         byte < 128 && list.include?(byte.chr)
-      end
-
-      #: (Integer) -> bool
-      def self.digit?(byte)
-        byte >= 48 && byte <= 57
       end
     end
   end

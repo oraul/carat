@@ -16,9 +16,24 @@ ok   past the last line
 ok   a huge number
 ok   backwards
 ok   no selection for the marks
+ok   a named mark is not set
+ok   a named mark of the second address
 ok   another mark
-ok   arithmetic
+ok   an offset after the cursor line
+ok   an offset alone
+ok   a minus offset
+ok   an offset after a number and blanks
+ok   an offset to line 0 is line 1
+ok   an offset to the first of the range
+ok   an offset before line 0
+ok   an offset past the last line
+ok   an offset after the visual mark
 ok   a semicolon
+ok   a semicolon counts the second address from the first
+ok   a comma counts the second address from the cursor
+ok   a semicolon makes the next dot the first address
+ok   a sign with text after it
+ok   a pattern with no search to read it
 ok   percent with another address
 ok   numbers joined by a blank
 ok   text that is no address
@@ -50,4 +65,4 @@ ok   two addresses
 ok   three addresses count as two
 ok   percent counts as two
 ok   a refused range has none
-domain_ex_range: 52 passed, 0 failed
+domain_ex_range: 67 passed, 0 failed
