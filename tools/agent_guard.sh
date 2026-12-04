@@ -446,18 +446,18 @@ subject_of_message() {
   subject_judge "$subject"
 }
 
-# subject_of_file FILE: judges the first paragraph of FILE, its lines joined
-# as subject_of_message does, after its leading blank lines, in
-# the -C worktree when given, else in the project. A relative FILE after a
-# cd of the line is refused, since git would read it in the directory cd
+# subject_of_file FILE: judges the first paragraph of FILE, its lines
+# joined as subject_of_message does, after its leading blank lines, in the
+# -C worktree when given, else in the project. A relative FILE after a cd
+# of the line is refused, since git would read it in the directory cd
 # chose, which an operator before it (a pipe, ||) may not even have
 # changed. A FILE after a write of the line (a redirect but to /dev/null,
 # cp, mv, touch, rm, git mv, git rm, git restore, git merge, git checkout,
 # make, sh, openspec, npx) is refused too, since the file is read now,
-# before that write runs, and its old content would be judged. A file that does not exist, one that is not a readable regular
-# file, and standard input
-# pass: git fails on a missing file itself, and a pipe cannot be read
-# twice.
+# before that write runs, and its old content would be judged. A file that
+# does not exist, one that is not a readable regular file, and standard
+# input pass: git fails on a missing file itself, and a pipe cannot be
+# read twice.
 subject_of_file() {
   [ "$1" != - ] || return 0
   [ -z "$wrote" ] || refuse "git commit -F with a file written earlier on the line, which the guard reads before that write runs: write the file in a call of its own, then commit: $1"
