@@ -57,8 +57,9 @@
 # is the first paragraph of the first -m message or of the first -F file,
 # its lines joined with spaces as git log --format=%s joins them; a file
 # that does not exist passes, and a -F file is refused after a cd of the
-# line (relative) or a write of the line (a redirect, cp, mv, touch, rm),
-# since the guard reads it before the line runs);
+# line (relative) or a write of the line (a redirect, cp, mv, touch, rm,
+# git mv, git rm, git restore), since the guard reads it before the line
+# runs);
 # make -s -k [-C tmp/.NAME] TARGET with the variables of MAKE_VARS, no
 # shell character in a value; openspec and npx of the Makefile's
 # OPENSPEC_PACKAGE alone; mkdir rm cp mv touch chmod; [BASE=REV] sh
@@ -450,9 +451,10 @@ subject_of_message() {
 # cd of the line is refused, since git would read it in the directory cd
 # chose, which an operator before it (a pipe, ||) may not even have
 # changed. A FILE after a write of the line (a redirect but to /dev/null,
-# cp, mv, touch, rm) is refused too, since the file is read now, before
-# that write runs, and its old content would be judged. A file that does
-# not exist, one that is not a readable regular file, and standard input
+# cp, mv, touch, rm, git mv, git rm, git restore) is refused too, since
+# the file is read now, before that write runs, and its old content would
+# be judged. A file that does not exist, one that is not a readable regular
+# file, and standard input
 # pass: git fails on a missing file itself, and a pipe cannot be read
 # twice.
 subject_of_file() {
@@ -631,7 +633,8 @@ git_form() {
         esac
       done ;;
     commit) commit_form "$@" ;;
-    add|mv|rm|restore) ;;
+    mv|rm|restore) wrote_now=1 ;;
+    add) ;;
     *) refuse "git $verb is not a command of this profile" ;;
   esac
 }
