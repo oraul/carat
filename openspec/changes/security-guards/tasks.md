@@ -32,7 +32,7 @@
 - [x] 4.5 Call handle once in pump and drop tick's second animating? check [sprint 4] (test: make test-one T=test/editor_start_screen.rb)
 - [x] 4.6 Share one WriteQuitAll use case between :wqa and leader q w [sprint 4] (test: make test-one T=test/editor_leader.rb)
 - [x] 4.7 Inject the completion request and the hover request from EditorAssembly [sprint 4] (test: make test-one T=test/adapters_assembly.rb)
-- [ ] 4.8 Settle one contract for the queue step gets from dispatch [sprint 4] (test: make test-one T=test/editor_key_queue.rb)
+- [x] 4.8 Settle one contract for the queue step gets from dispatch: at 13ec4862 dispatch, replay, step, complete, and timeout already queue in place and say so, test/editor_key_queue.rb holding it [sprint 4] (gone: grep -n "must assign the returned queue" carat/use_cases/handle_key.rb)
 - [ ] 4.9 Lower the allocations per key and record the number [sprint 4] (test: make bench-budget)
 
 ## 5. The OpenSpec command and the gateway's decoded paths (sprint task 5, lane-guard-lows-c)
