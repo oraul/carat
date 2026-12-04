@@ -72,9 +72,10 @@ module Carat
         end
 
         # The highlight group name of the mark of the entry on row i, ""
-        # for none.
+        # for none, and for every row of a window too narrow to draw a mark.
         #: (Integer) -> String
         def git_group(i)
+          return "" if @width < GitState::MIN_WIDTH
           GitState.group_name(git_mark(i), @dot)
         end
 

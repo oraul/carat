@@ -22,6 +22,7 @@ module Carat
         TEXT_LIMIT = 65_532
         LETTERS = "MADRCTU? !"
         MARKER = "!"
+        MIN_WIDTH = 6
 
         # @rbs @letters: Hash[String, String]
         # @rbs @dots: Hash[String, String]
@@ -168,7 +169,7 @@ module Carat
         # some text, are left as they are.
         #: (String, String, Integer) -> String
         def self.place(line, mark, width)
-          return line if mark.empty? || width < 6
+          return line if mark.empty? || width < MIN_WIDTH
           room = width - 2
           text = line
           text = text[0, room - 1].to_s + "…" if text.length > room

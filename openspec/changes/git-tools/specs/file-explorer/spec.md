@@ -15,6 +15,10 @@ Inside a git repository under a root of `language.trusted_roots`, the tree SHALL
 - **WHEN** git does not answer a repository root for the tree's root
 - **THEN** no row shows a mark
 
+#### Scenario: A window too narrow for a mark colors nothing
+- **WHEN** the explorer's width is under six cells and a file is modified
+- **THEN** no mark is drawn and no cell of its row is colored as a mark
+
 #### Scenario: A path holding a format code point shows a marker
 - **WHEN** git lists a file whose name holds U+202E
 - **THEN** its row shows the name with `?` for U+202E and `!` in dim in the last cell
