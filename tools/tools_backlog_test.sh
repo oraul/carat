@@ -3,7 +3,7 @@
 # admits and refuses, and the other tools the sprint's tasks touch.
 # tools/tools_test.sh runs every group as a case.
 # Usage: sh tools/tools_backlog_test.sh [GROUP...]   with no group, every group runs;
-# groups: redirect-read, cp-target, openspec-pin, modules, hook-cwd, json-escapes, tilde, uniq-value, cd-relative, change-lookup, printf-header, dangling-link
+# groups: redirect-read, cp-target, openspec-pin, modules, hook-cwd, json-escapes, tilde, uniq-value, cd-relative, change-lookup, printf-header, dangling-link, worktree-once
 # Run from anywhere; paths come from this file's place.
 set -u
 here=$(cd "$(dirname "$0")" && pwd)
@@ -268,7 +268,33 @@ group_dangling_link() {
   check "dangling-link: admits a write when .claude is a directory" 0 '^$' guard_in "$dl" 'mkdir -p tmp/x'
 }
 
-groups=${*:-redirect-read cp-target openspec-pin modules hook-cwd json-escapes tilde uniq-value cd-relative change-lookup printf-header dangling-link}
+# common_dir_lookups DIR COMMAND: how many times the guard asks git for the
+# common git directory while it judges COMMAND with DIR as the project: a git
+# that logs each such call stands first on the path.
+common_dir_lookups() {
+  shim=$proj/shim
+  mkdir -p "$shim"
+  real_git=$(command -v git)
+  printf '#!/bin/sh\ncase "$*" in *--git-common-dir*) echo x >> "$GIT_LOG" ;; esac\nexec "%s" "$@"\n' "$real_git" > "$shim/git"
+  chmod +x "$shim/git"
+  : > "$proj/git.log"
+  PATH="$shim:$PATH" GIT_LOG="$proj/git.log" PROJECT=$1 bash_call "$2" > /dev/null 2>&1
+  wc -l < "$proj/git.log" | tr -d ' '
+}
+
+group_worktree_once() {
+  w=$(mod_repo once)
+  git -C "$w" worktree add -q --detach "$w/tmp/.wt" > /dev/null 2>&1
+  git -C "$w" worktree add -q --detach "$w/tmp/.wu" > /dev/null 2>&1
+  check "worktree-once: one lookup for a call naming a worktree three times" 0 '^1$' \
+    common_dir_lookups "$w" 'cd tmp/.wt && git -C tmp/.wu status && git -C tmp/.wt log && make -s -C tmp/.wu lint'
+  check "worktree-once: one lookup for a call naming none" 0 '^1$' common_dir_lookups "$w" 'ls'
+  check "worktree-once: still refuses a worktree of another repository" 2 'cd other than to the project or a worktree' \
+    guard_in "$w" 'cd /elsewhere'
+  check "worktree-once: still admits a worktree of the project" 0 '^$' guard_in "$w" 'git -C tmp/.wt status'
+}
+
+groups=${*:-redirect-read cp-target openspec-pin modules hook-cwd json-escapes tilde uniq-value cd-relative change-lookup printf-header dangling-link worktree-once}
 for g in $groups; do
   case $g in
     redirect-read) group_redirect_read ;;
@@ -283,6 +309,7 @@ for g in $groups; do
     change-lookup) group_change_lookup ;;
     printf-header) group_printf_header ;;
     dangling-link) group_dangling_link ;;
+    worktree-once) group_worktree_once ;;
     *) echo "unknown group: $g"; exit 2 ;;
   esac
 done
