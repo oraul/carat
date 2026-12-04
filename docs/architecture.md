@@ -125,7 +125,7 @@ Frameworks and devices at the edge: the terminal, the files, the clock, the proc
 - review: `STDIN.raw` holds a single call in `bin/carat.rb`; signal handlers set a flag only, and a resize is a flag the main loop checks and acknowledges each iteration.
 - review: the terminal driver reads bytes with `readpartial`, so no bytes hide in a buffer `IO.select` cannot see.
 - review: a child runs by `Process.spawn` over `IO.pipe` pairs, never `IO.popen`; stopping it sends TERM, then KILL after a timeout, and `PIPE` is trapped.
-- lint-checked: `Thread.new` appears only in drivers and `Fiber.new` only in the fiber runner (Concurrency).
+- lint-checked: `Thread.new` appears only in drivers and `Fiber.new` only in the fiber runner.
 
 ## Plugins
 
@@ -170,7 +170,7 @@ Carat is built, tested, and shipped with Spinel, an ahead-of-time Ruby-to-C comp
 
 One editor thread runs everything that touches the editor state; work that waits goes through the async port. `AsyncPort` submits a task, cancels it, and has its result applied on the editor thread. Its first adapter, `FiberRunner`, runs each task as a `Fiber` on the editor thread, which yields, parks until a handle is readable, or sleeps; `tick(timeout)` resumes the ready fibers and due timers, then waits on `IO.select` on the parked handles and the keys, and `MainLoop` ticks it in every iteration before it handles the ready keys or polls the language services and presents what is dirty. Spinel has no fiber scheduler (`Fiber.scheduler` is always nil), so the runner is Carat's own; a thread adapter or a Ractor adapter may follow behind the same port. The reader and writer threads `ProcessRunner` starts per child are the only threads so far; at 13ec4862 they run in true parallelism on Spinel's M:N scheduler, with scheduler-aware sleep and blocking IO, and share only queues with the editor thread.
 
-- review: there is one editor thread, `Thread.new` appears only in drivers, and `Fiber.new` only in the fiber runner.
+- review: there is one editor thread.
 - review: a task never makes a blocking call directly; one that never yields stalls the editor thread, so `tick` times each step and `overrun` reports the longest past 50 ms.
 - review: a thread hands work to the editor thread only through a queue port, and a result is applied on the editor thread.
 
