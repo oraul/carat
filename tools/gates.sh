@@ -337,8 +337,12 @@ gate_attribution() {
   start=$failed
   file="$(git rev-parse --show-toplevel)/.claude/settings.json"
   [ -f "$file" ] || { bad "no .claude/settings.json"; return; }
-  for want in '"attribution": {' "\"commit\": \"$TRAILER\"" '"pr": ""' '"sessionUrl": false'; do
-    grep -q -F -e "$want" "$file" || bad ".claude/settings.json lacks the line $want"
+  grep -q -F -e '"attribution": {' "$file" || bad ".claude/settings.json lacks the line \"attribution\": {"
+  # The three values count only inside the attribution object, from its
+  # opening line to the first closing brace after it.
+  block=$(sed -n '/"attribution": {/,/}/p' "$file")
+  for want in "\"commit\": \"$TRAILER\"" '"pr": ""' '"sessionUrl": false'; do
+    printf '%s\n' "$block" | grep -q -F -e "$want" || bad ".claude/settings.json lacks the line $want"
   done
   [ $failed -ne $start ] || ok "the trailer only, no pull request text, no session link"
 }
