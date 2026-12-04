@@ -122,3 +122,14 @@ Every git argv of the plugin SHALL be built in one place and carry `-c protocol.
 #### Scenario: A session of the panel runs only safe git
 - **WHEN** the panel is listed, a file staged, and files unstaged with and without a commit
 - **THEN** every git command run passes the check
+
+### Requirement: A status that fails is shown in place of the list
+A status whose task fails, as one naming a file in bytes that are not UTF-8 does since the host fails a program task whole on them, SHALL leave the panel with the failure message as its one row, as safe text, in place of the list, and no row of an earlier list SHALL be left to act on. No raw byte of a name SHALL reach the panel.
+
+#### Scenario: A name that is not UTF-8 shows safe
+- **WHEN** git answers a status holding a file name in bytes that are not UTF-8
+- **THEN** the panel's one row is the host's message and holds no raw byte
+
+#### Scenario: A list is replaced by the message and no key acts on it
+- **WHEN** a refresh meets such a name after a list was shown
+- **THEN** the message replaces the list and `s`, `u`, and Enter run no git and open nothing

@@ -31,7 +31,9 @@ module Carat
       # then the list is read again; u first asks whether HEAD resolves and,
       # in a repository with no commit, runs `rm --cached --force -- PATH`
       # in place of the restore, a renamed file unstaged through both its
-      # paths. git's output is untrusted text.
+      # paths. A status that fails, as one naming a file in bytes that are not
+      # UTF-8 does, which the host cannot give whole, shows its message as
+      # the panel's one row in place of the list. git's output is untrusted text.
       class Plugin < Carat::PluginApi::Plugin
         NAME = "git"
         TITLE = "git"
@@ -127,6 +129,7 @@ module Carat
           @task = 0
           unless result.ok
             host.message("git: #{result.message}", true)
+            show_failure(host, result.message) if @stage == STATUS_STAGE
             return
           end
           if @stage == ROOT_STAGE
@@ -319,6 +322,19 @@ module Carat
           lines << CUT if list.truncated
           opened = host.open_scratch(TITLE, panel_side(host), width, lines, keymap)
           host.message(opened.message, true) unless opened.ok || opened.message.empty?
+        end
+
+        # A status that failed, as git answered bytes that are not UTF-8 for
+        # a file name the host cannot give whole: the panel shows the
+        # message as its one row in place of the list, safe text cut to the
+        # window, and no row of an earlier list is left to act on.
+        #: (Carat::PluginApi::Host, String) -> void
+        def show_failure(host, message)
+          @entries = []
+          width = panel_width(host)
+          row = SafeText.of(message)
+          row = row[0, width].to_s if row.length > width
+          host.open_scratch(TITLE, panel_side(host), width, [row], keymap)
         end
 
         # One row: the path as safe text, cut to leave a space before the
