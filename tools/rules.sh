@@ -1,8 +1,8 @@
 # The forbidden content of CLAUDE.md's hard rules as patterns, secrets
 # included, read by tools/scan_text.sh, the one scanner, which
 # tools/gates.sh (the content and pr-body gates), tools/docs_lint.sh, and
-# tools/pr_scan.sh run; report and scanned, which pass the scanner's output to
-# bad() (defined by the sourcing script); and the repository configuration the
+# tools/pr_scan.sh run; bad, ok, report, and scanned, the checks' lines and the
+# scanner's output through them; and the repository configuration the
 # origin gate refuses.
 
 # The patterns are written so that this file does not match them. A URL is
@@ -36,6 +36,19 @@ QUOTE="[\"']"
 ASSIGN_RE="(password|passwd|secret|token|api_?key)$QUOTE?[[:space:]]*(=|:|=>)[[:space:]]*$QUOTE[^\"'[:space:]]{8,}$QUOTE"
 CONFIG_PATH_RE='(^|/)[^/]*caratrc$|\.(ya?ml|toml|sh|bash)$'
 BARE_ASSIGN_RE="(password|passwd|secret|token|api_?key)$QUOTE?[[:space:]]*(=|:|=>)[[:space:]]*[A-Za-z0-9][^\"'\$\`()[:space:]]{7,}([[:space:]]|\$)|^[[:space:]]*[A-Za-z0-9_.-]*\.[A-Za-z0-9_-]*(password|passwd|secret|token|api_?key)[[:space:]]+[A-Za-z0-9][^\"'\$\`()[:space:]]{7,}[[:space:]]*\$"
+
+# bad WHY and ok [WHAT], the checks' two lines: bad prints "FAIL GATE: WHY"
+# and counts the failure in failed, ok prints "ok   GATE: WHAT"; the
+# sourcing script sets gate and failed (to 0), and compares failed with its
+# value at the start of a check to print ok only for a check that did not fail.
+bad() {
+  echo "FAIL $gate: $*"
+  failed=$((failed + 1))
+}
+
+ok() {
+  echo "ok   $gate${1:+: $1}"
+}
 
 # report OUTPUT: each hit line of tools/scan_text.sh's OUTPUT through bad(),
 # each note printed. A here-document, not a pipeline, so bad() runs in this

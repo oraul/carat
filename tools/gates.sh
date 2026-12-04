@@ -68,17 +68,8 @@ TRAILER='Co-Authored-By: Claude <noreply@anthropic.com>'
 failed=0
 gate=""
 
-# The patterns of the content and pr-body gates, and report.
+# The patterns of the content and pr-body gates, bad, ok, report, and scanned.
 . "$here/rules.sh"
-
-bad() {
-  echo "FAIL $gate: $*"
-  failed=$((failed + 1))
-}
-
-ok() {
-  echo "ok   $gate${1:+: $1}"
-}
 
 require_base() {
   git rev-parse --verify -q "$base" >/dev/null || {

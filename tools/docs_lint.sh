@@ -50,17 +50,8 @@ TAB=$(printf '\t')
 failed=0
 gate=""
 
-# The forbidden-content patterns and scan, shared with tools/gates.sh.
+# The forbidden-content patterns, bad, ok, and scan, shared with tools/gates.sh.
 . "$here/rules.sh"
-
-bad() {
-  echo "FAIL $gate: $*"
-  failed=$((failed + 1))
-}
-
-ok() {
-  echo "ok   $gate${1:+: $1}"
-}
 
 # "PATTERN BYTES" lines: every file the pattern matches is at most BYTES.
 # Raising a budget is a reviewed line of this file. README.md's 6144 leaves
