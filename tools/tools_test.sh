@@ -2086,6 +2086,7 @@ expect "tools backlog: the ruby-guard group passes" 0 '^ok   tools backlog: ruby
 expect "tools backlog: the trailer-copies group passes" 0 '^ok   tools backlog: trailer-copies$' sh "$here/tools_backlog_test.sh" trailer-copies
 expect "tools backlog: the binary-scan group passes" 0 '^ok   tools backlog: binary-scan$' sh "$here/tools_backlog_test.sh" binary-scan
 expect "tools backlog: the gate-paths group passes" 0 '^ok   tools backlog: gate-paths$' sh "$here/tools_backlog_test.sh" gate-paths
+expect "tools backlog: the replace-refs group passes" 0 '^ok   tools backlog: replace-refs$' sh "$here/tools_backlog_test.sh" replace-refs
 
 echo "$passed/$total passed"
 test "$passed" -eq "$total"

@@ -3,7 +3,7 @@
 # admits and refuses, and the other tools the sprint's tasks touch.
 # tools/tools_test.sh runs every group as a case.
 # Usage: sh tools/tools_backlog_test.sh [GROUP...]   with no group, every group runs;
-# groups: redirect-read, cp-target, openspec-pin, modules, hook-cwd, json-escapes, tilde, uniq-value, cd-relative, change-lookup, printf-header, dangling-link, worktree-once, ruby-guard, trailer-copies, binary-scan, gate-paths
+# groups: redirect-read, cp-target, openspec-pin, modules, hook-cwd, json-escapes, tilde, uniq-value, cd-relative, change-lookup, printf-header, dangling-link, worktree-once, ruby-guard, trailer-copies, binary-scan, gate-paths, replace-refs
 # Run from anywhere; paths come from this file's place.
 set -u
 here=$(cd "$(dirname "$0")" && pwd)
@@ -430,7 +430,21 @@ group_gate_paths() {
   check "gate-paths: snapshots names a path with a space whole" 1 'test/a b[.]rb[.]expected has no test test/a b[.]rb' gate_in "$proj/path4" snapshots
 }
 
-groups=${*:-redirect-read cp-target openspec-pin modules hook-cwd json-escapes tilde uniq-value cd-relative change-lookup printf-header dangling-link worktree-once ruby-guard trailer-copies binary-scan gate-paths}
+group_replace_refs() {
+  gate_repo rep1
+  echo x >> README.md
+  gq add -A
+  gq commit -q -m "chore: no trailer"
+  bad=$(git rev-parse HEAD)
+  good=$(git commit-tree -p "$(git rev-parse HEAD~1)" -m "chore: good" -m "$TRAILER" "$(git rev-parse 'HEAD^{tree}')")
+  git replace "$bad" "$good"
+  check "replace-refs: the trailer gate reads the commit, not its replacement" 1 'FAIL trailer: .*the last line is not the co-author trailer' gate_in "$proj/rep1" trailer
+  check "replace-refs: the origin gate refuses a refs/replace ref" 1 'FAIL origin: .*refs/replace' sh -c 'cd "$1/rep1" && BASE=HEAD sh "$2/gates.sh" origin' _ "$proj" "$here"
+  gate_repo rep2
+  check "replace-refs: the origin gate passes a clone without one" 0 'ok   origin' sh -c 'cd "$1/rep2" && BASE=HEAD sh "$2/gates.sh" origin' _ "$proj" "$here"
+}
+
+groups=${*:-redirect-read cp-target openspec-pin modules hook-cwd json-escapes tilde uniq-value cd-relative change-lookup printf-header dangling-link worktree-once ruby-guard trailer-copies binary-scan gate-paths replace-refs}
 for g in $groups; do
   case $g in
     redirect-read) group_redirect_read ;;
@@ -450,6 +464,7 @@ for g in $groups; do
     trailer-copies) group_trailer_copies ;;
     binary-scan) group_binary_scan ;;
     gate-paths) group_gate_paths ;;
+    replace-refs) group_replace_refs ;;
     *) echo "unknown group: $g"; exit 2 ;;
   esac
 done
