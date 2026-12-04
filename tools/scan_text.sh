@@ -8,7 +8,7 @@
 # alias. Run by the content and pr-body gates (tools/gates.sh), the docs
 # lint, and the pull request scan (tools/pr_scan.sh).
 #
-# Usage: sh tools/scan_text.sh [--diff] [--where NAME] [FILE...]
+# Usage: sh tools/scan_text.sh [--diff] [--log RANGE] [--where NAME] [FILE...]
 #   Reads each FILE, or standard input, and prints every hit as
 #   "WHERE:LINE: KIND: TEXT", KIND one of url, email, session id, model
 #   name, and secret, whose text is never shown (a secret shape inside a
@@ -20,7 +20,12 @@
 #   commits); only its added lines are scanned, each at its path and new
 #   line number, a +++ line read as a path header only before the first
 #   hunk of its file, and a binary file's diff noted, not read.
-# Exits 1 when anything matched, 2 on a usage error, else 0.
+#   --log RANGE: the input is the log of RANGE in the current repository,
+#   its commits' added lines against each parent (-m, so a merge's
+#   resolution too), every file read as text whatever its bytes or its
+#   attributes (--text), so no file hides its lines; implies --diff, exits
+#   2 when git cannot read RANGE
+# Exits 1 when anything matched, 2 on a usage error or an unreadable range, else 0.
 set -u
 
 here=$(cd "$(dirname "$0")" && pwd)
@@ -34,10 +39,12 @@ usage() {
 }
 
 diff=0
+range=""
 where=""
 while [ $# -gt 0 ]; do
   case "$1" in
     --diff) diff=1; shift ;;
+    --log) [ $# -ge 2 ] || usage; case "$2" in -*) usage ;; esac; range=$2; diff=1; shift 2 ;;
     --where) [ $# -ge 2 ] || usage; where=$2; shift 2 ;;
     --) shift; break ;;
     -?*) usage ;;
@@ -79,6 +86,14 @@ header { next }
 '
 
 if [ "$diff" -eq 1 ]; then
+  if [ -n "$range" ]; then
+    git log -p -m -U0 --no-color --no-renames --no-ext-diff --no-textconv --text --format= "$range" -- > "$work/log" || exit 2
+    set -- "$work/log"
+  fi
+  if [ -n "$range" ]; then
+    git log -p -m -U0 --no-color --no-renames --no-ext-diff --no-textconv --text --format= "$range" -- > "$work/log" || exit 2
+    set -- "$work/log"
+  fi
   cat "$@" | awk -v mode=diff -v notes="$work/notes" "$ROWS" > "$work/rows" || exit 2
 else
   if [ $# -eq 0 ]; then
@@ -117,7 +132,7 @@ awk -v dir="$work" '
 # found KIND FILE PATTERN [GREP-OPTION]: each match as WHERE:LINE: KIND: TEXT.
 found() {
   [ -s "$work/$2" ] || return 0
-  grep -n -o ${4:+"$4"} -E -e "$3" "$work/$2" | awk -v kind="$1" -v address="$ADDRESS" '
+  grep -a -n -o ${4:+"$4"} -E -e "$3" "$work/$2" | awk -v kind="$1" -v address="$ADDRESS" '
     NR == FNR { label[NR] = $0; next }
     {
       n = $0; sub(/:.*/, "", n); m = $0; sub(/^[0-9]+:/, "", m)
@@ -136,7 +151,7 @@ found() {
 found "model name" model "$MODEL_RE" -i >> "$work/hits"
 # Only the label: a log, which CI may print, never repeats a secret.
 if [ -s "$work/text" ]; then
-  { grep -n -E -e "$KEY_RE|$TOKEN_RE" "$work/text"; grep -n -i -E -e "$ASSIGN_RE" "$work/text"; grep -n -i -E -e "$BARE_ASSIGN_RE" "$work/config"; } |
+  { grep -a -n -E -e "$KEY_RE|$TOKEN_RE" "$work/text"; grep -a -n -i -E -e "$ASSIGN_RE" "$work/text"; grep -a -n -i -E -e "$BARE_ASSIGN_RE" "$work/config"; } |
     cut -d: -f1 | sort -n -u | awk '
       NR == FNR { label[NR] = $0; next }
       { print label[$0] ": secret: [not shown]" }' "$work/labels" - >> "$work/hits"

@@ -46,8 +46,7 @@ for c in $commits; do
   out=$(git log -1 --format=%B "$c" | sh "$scan" --where "commit $(git rev-parse --short "$c")")
   shown "$out" $?
 done
-out=$(git log -p -m -U0 --no-color --no-renames --no-ext-diff --no-textconv --format= "$BASE_SHA..$HEAD_SHA" |
-  sh "$scan" --diff)
+out=$(sh "$scan" --log "$BASE_SHA..$HEAD_SHA")
 status=$?
 shown "$(printf '%s\n' "$out" | sort -u | grep .)" "$status"
 

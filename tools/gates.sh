@@ -176,8 +176,7 @@ gate_trailer() {
 gate_content() {
   gate=content
   start=$failed
-  report "$(git log -p -m -U0 --no-color --no-renames --no-ext-diff --no-textconv --format= "$base..HEAD" |
-    sh "$here/scan_text.sh" --diff | sort -u)"
+  report "$(sh "$here/scan_text.sh" --log "$base..HEAD" | sort -u)"
   # The names unquoted (-z), so a path git would quote matches too.
   added=$(git log -z -m --no-renames --diff-filter=A --name-only --format= "$base..HEAD" | tr '\000' '\n')
   envs=$(printf '%s\n' "$added" | grep -E '(^|/)\.env(\.[^/]*)?$' | sort -u)
