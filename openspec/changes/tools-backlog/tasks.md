@@ -183,7 +183,15 @@
 
 ## 8. The spec preview, the test runner, and the warnings wrapper (sprint task 6)
 
-- [ ] 8.1 Triage the entries of tools/spec_validate.sh, tools/run_tests.sh, and tools/spinel_warnings.sh, close those whose code is gone, and fix the live ones, split at the start that reaches it [sprint 6] (test: sh tools/tools_backlog_test.sh spec-preview)
+- [ ] 8.1 Fix "The spec preview of a failed change is deleted by the next change's": preview each change in build/spec-preview/NAME and remove only that directory [sprint 6] (test: sh tools/tools_backlog_test.sh spec-preview-kept)
+- [ ] 8.2 Fix "spec_validate hard-codes the OpenSpec version (sprint-24 sweep quality)": read the package from the Makefile's OPENSPEC_PACKAGE, its OPENSPEC_CMD part staying the security sprint's [sprint 6] (test: sh tools/tools_backlog_test.sh spec-pin-makefile)
+- [ ] 8.3 Fix "runner=$1 under set -u fails with the shell's parameter-not-set at tools/run_tests.sh:17 (sprint-30 sweep quality, note 43)": print the usage with exit 1 when no runner is given [sprint 6] (test: sh tools/tools_backlog_test.sh run-tests-usage)
+- [ ] 8.4 Fix "tools/spinel_warnings.sh:42 the wrapper's temporary file has no trap": remove it in an EXIT trap that INT and TERM exit through [sprint 6] (test: sh tools/tools_backlog_test.sh spinel-trap)
+- [ ] 8.5 Close "The spec preview copies symbolic links under openspec/": the script refuses a link before the copy, held by the rows of tools/tools_test.sh:1268 to :1274 [sprint 6] (gone: sh -c 'w=$(pwd); d=$(mktemp -d) && mkdir "$d/openspec" && ln -s x "$d/openspec/l" && cd "$d" && sh "$w/tools/spec_validate.sh" > /dev/null 2>&1; s=$?; rm -rf "$d"; exit $s')
+- [ ] 8.6 Fix "spec_validate removes a failed preview" as 8.1 [sprint 6] (dup-of: 8.1)
+- [ ] 8.7 Fix "spec_validate.sh deletes the failed preview it promises to keep" as 8.1 [sprint 6] (dup-of: 8.1)
+- [ ] 8.8 Fix "Each active change's iteration runs rm -rf on build/spec-preview (sprint-20 sweep quality, spec_validate.sh:25)" as 8.1 [sprint 6] (dup-of: 8.1)
+- [ ] 8.9 Fix "correctness of the report: the preview is removed and at tools/spec_validate.sh:26 (sprint-26 sweep quality, note 42)" as 8.1 [sprint 6] (dup-of: 8.1)
 
 ## 9. The docs lint (sprint task 7)
 

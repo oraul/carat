@@ -201,3 +201,25 @@ The fixes, one group each of tools/tools_backlog_test.sh:
 - The comments (7.9). The comment of `documentation` says it decides the compile, test, and bench stages, and that `.claude/commands/`, CLAUDE.md, and the tools tests' other inputs are read by make tools-test, decided by TOOLS_RE alone; tools/ci_scope.sh's header says the same.
 
 The closures name their searches: 7.12 runs `documentation docs/architecture.md` (status 1, so not documentation), 7.13 searches rules.sh for the backlog alternative and the retired file. The duplicates are 7.10 and 7.11, whose defect, one wrong comment, is fixed once in 7.9.
+
+## The spec preview, the test runner, and the warnings wrapper (sprint task 6, tasks 8.1 to 8.9)
+
+tools/spec_validate.sh is 60 lines at the base, tools/run_tests.sh 50, tools/spinel_warnings.sh 50, all as at planning except that the security sprint (#360) added the symbolic-link refusal (:37) and the OPENSPEC_CMD marker (:27 to :34) to the first. Each of the 9 entries is read against them:
+
+| Entry | Now | Task |
+| --- | --- | --- |
+| the spec preview of a failed change is deleted by the next change's (with its two raised-again lines) | live: `rm -rf "$preview"` (:46) runs for every active change, so with two active changes the first failed preview is gone, and the message names the directory of the wrong change | 8.1 |
+| spec_validate removes a failed preview; deletes the failed preview it promises to keep; each active change's iteration runs rm -rf; correctness of the report (with its merged heading) | the same defect four more times | 8.6 to 8.9 |
+| the preview copies symbolic links under openspec/ | fixed already: `find openspec -type l` (:37) refuses before the copy (:48), held by the rows of tools/tools_test.sh:1268 to :1274 | 8.5 |
+| spec_validate hard-codes the OpenSpec version | live: the literal at :26 is a fourth copy of the Makefile's OPENSPEC_PACKAGE, held equal only by the `one_pin` row of tools/tools_test.sh:1296; its OPENSPEC_CMD part stays the security sprint's lane-guard-lows-c, which keeps the marker | 8.2 |
+| runner=$1 under set -u fails with the shell's message | live: tools/run_tests.sh:18 | 8.3 |
+| the wrapper's temporary file has no trap | live: tools/spinel_warnings.sh:44 and :49 remove it only when the wrapper runs to its end | 8.4 |
+
+The fixes, one group each of tools/tools_backlog_test.sh:
+
+- A kept preview (8.1). Each change is previewed in `build/spec-preview/NAME`, and only that directory is removed before its run, so every failed preview is kept and the message names the directory of the change it reports. The entries' other fix, stopping at the first failure, would hide the later changes' failures. The header says one directory per change.
+- One pin (8.2). The script reads the package from the `OPENSPEC_PACKAGE :=` line of the Makefile in the directory it runs from (the top of the work tree, as its usage says) and refuses with a word when that line is missing, so the literal goes; the entry's alternative, passing OPENSPEC_CMD from the target, would widen the variable the security sprint narrowed. The `pins` function of tools/tools_test.sh counts three copies, and the stub run gets a Makefile.
+- The runner's usage (8.3). With no argument the script prints `usage: sh tools/run_tests.sh RUNNER [test/NAME.rb ...]` to standard error and exits 1, before `set -u` can speak.
+- The temporary file (8.4). The wrapper removes its file in an EXIT trap, and INT and TERM exit through it with 130 and 143, since a trap on a signal alone would let the script run on.
+
+The closure names its search: 8.5 runs the script over a tree holding a symbolic link and takes its refusal (exit 1) as the answer. The four duplicates (8.6 to 8.9) name 8.1.
