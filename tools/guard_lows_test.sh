@@ -315,11 +315,12 @@ added_tasks_md() {
     done
 }
 
-# Every task scope of a commit of the branch, as in fix(t11-3), names a task
-# of the change the branch adds, else of its own change by name (the archived
-# tasks of security-guards are that change's alone); with no base to read the
-# branch from, or a detached head, nothing is judged; a branch with task
-# scopes and no such change fails, so a renamed branch never passes unjudged.
+# Every task scope of a commit of the branch, as in fix(t11-3), names a
+# task of the change the branch adds, else of its own change by name (the
+# archived tasks of security-guards are that change's alone); with no base
+# to read the branch from, or a detached head, nothing is judged; a branch
+# with task scopes and no such change fails, so a renamed branch never
+# passes unjudged.
 group_commit_scopes() {
   base=${BASE:-origin/main}
   scopes=""
