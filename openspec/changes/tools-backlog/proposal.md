@@ -1,0 +1,16 @@
+# Proposal: triage the tools backlog
+
+## Why
+
+The user's request of 2026-12-03 planned this sprint (docs/sprints/sprint.20261203T225535Z.md): the 236 backlog entries of the files under tools/ are mostly written against the v1 workflow, which the v1 removal (2573b13, #343) and the trim-guard-rename-workflow change (915da83, #344) cut away, so many describe code that is gone and the live ones cite lines that moved. Each task of the sprint closes the entries whose code is gone, re-points the live ones at today's lines in the design, and fixes the live ones test first.
+
+## What Changes
+
+- The guard (sprint task 1): the 35 entries of tools/agent_guard.sh and the `ruby-guard` queue line are accounted for: 14 fixes (input redirections, cp and mv's target directory, the bare openspec command, a submodule's configuration, the hook's working directory, the JSON escapes \b and \f, a tilde after = or :, uniq's valued options, a relative write after a cd, the printf header, the dangling-link message, one worktree lookup, a named refusal of CRuby, the trailer copies), the rest closed as gone or as duplicates, and one entry (the agent files later starts load) put to the user.
+- The gates, the CI scope, the pull request tool, the rules and scanners, the spec preview and test runner, the docs lint, the metrics, the generators, and the tools test (sprint tasks 2 to 10): one task each for now, split into their fixes and closures at the start that reaches them.
+
+No editor behavior changes, so the change has no delta spec.
+
+## Out of scope
+
+The security sprint's tools items (skill-guard, risky-config-pager, lane-guard-lows-c), which are delivered, and any entry of a backlog file outside tools/.
