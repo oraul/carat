@@ -1181,6 +1181,7 @@ Rules: docs/conventions.md Testing.
 - `test/editor_git_diff_marker.rb`
 - `test/editor_git_blame.rb`
 - `test/editor_git_diff_refusals.rb`
+- `test/editor_git_view_root.rb`
 - `test/editor_git_filters.rb`
 
 ### Language service tests

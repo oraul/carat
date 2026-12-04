@@ -1,0 +1,13 @@
+ok   the root is asked alone first, then every command is -C the root with the path relative to it, from a working directory below it
+ok   the blame runs from the root the same way
+ok   a root outside the trusted roots runs only the question for the root: no diff
+ok   a root outside the trusted roots runs only the question for the root: no blame
+ok   the root answer "" runs no other git and the message names the repository root
+ok   the root answer "" runs no blame either
+ok   the root answer "/project\n/other\n" runs no other git and the message names the repository root
+ok   the root answer "/project\n/other\n" runs no blame either
+ok   the root answer "project\n" runs no other git and the message names the repository root
+ok   the root answer "project\n" runs no blame either
+ok   the root answer "/pro\nject\n" runs no other git and the message names the repository root
+ok   the root answer "/pro\nject\n" runs no blame either
+editor_git_view_root: 12 passed, 0 failed
