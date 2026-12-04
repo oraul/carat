@@ -4,7 +4,7 @@
 # subject is over 72 characters, and the lines of the agent file and the
 # documents that say so. tools/tools_test.sh runs every group as a case.
 # Usage: sh tools/commit_subject_guard_test.sh [GROUP...]   with no group, every group runs;
-# groups: subject-m
+# groups: subject-m, subject-file
 # Run from anywhere; paths come from this file's place.
 set -u
 here=$(cd "$(dirname "$0")" && pwd)
@@ -85,10 +85,50 @@ group_subject_m() {
   check "guard: contributor does not judge a merge message" 0 '^$' bash_call "git merge --no-edit -m \\\"$s80\\\" origin/main"
 }
 
-groups=${*:-subject-m}
+group_subject_file() {
+  s72=$(subj 72)
+  s73=$(subj 73)
+  s80=$(subj 80)
+  tail_73="a commit subject of 73 characters, over the limit of 72: shorten it and commit again"
+  git -C "$proj" -c user.name=Claude -c user.email=noreply@anthropic.com commit -q --allow-empty -m base > /dev/null 2>&1
+  git -C "$proj" worktree add -q --detach tmp/.wt > /dev/null 2>&1
+  mkdir -p "$proj/tmp"
+  printf '%s\n\n%s\n' "$s72" "$s80" > "$proj/tmp/ok72.txt"
+  printf '%s\n\nbody\n' "$s73" > "$proj/tmp/long73.txt"
+  printf '\n\n%s\nbody\n' "$s73" > "$proj/tmp/blank-first.txt"
+  printf '%s\n' "$s73" > "$proj/tmp/.wt/wt73.txt"
+  printf '%s\n' "$s72" > "$proj/tmp/.wt/wt72.txt"
+  printf '%s\n' "$s73" > "$proj/same.txt"
+  printf '%s\n' "$s72" > "$proj/tmp/.wt/same.txt"
+  check "guard: contributor passes -F of a file whose first line is 72 characters" 0 '^$' bash_call "git commit -q -F tmp/ok72.txt"
+  check "guard: contributor refuses -F of a file whose first line is 73 characters" 2 "$tail_73" bash_call "git commit -q -F tmp/long73.txt"
+  check "guard: contributor judges -FFILE" 2 "$tail_73" bash_call "git commit -q -Ftmp/long73.txt"
+  check "guard: contributor passes -FFILE at 72" 0 '^$' bash_call "git commit -q -Ftmp/ok72.txt"
+  check "guard: contributor judges --file=FILE" 2 "$tail_73" bash_call "git commit -q --file=tmp/long73.txt"
+  check "guard: contributor passes --file=FILE at 72" 0 '^$' bash_call "git commit -q --file=tmp/ok72.txt"
+  check "guard: contributor judges --file FILE" 2 "$tail_73" bash_call "git commit -q --file tmp/long73.txt"
+  check "guard: contributor passes --file FILE at 72" 0 '^$' bash_call "git commit -q --file tmp/ok72.txt"
+  check "guard: contributor judges -F in a cluster of short options" 2 "$tail_73" bash_call "git commit -qF tmp/long73.txt"
+  check "guard: contributor judges an amend from a file" 2 "$tail_73" bash_call "git commit --amend -F tmp/long73.txt"
+  check "guard: contributor skips the blank lines before the subject" 2 "$tail_73" bash_call "git commit -q -F tmp/blank-first.txt"
+  check "guard: contributor judges the file given by an absolute path" 2 "$tail_73" bash_call "git commit -q -F $proj/tmp/long73.txt"
+  check "guard: contributor judges the first message option, a short -m before a long file" 0 '^$' \
+    bash_call "git commit -q -m \\\"feat: x\\\" -F tmp/long73.txt"
+  check "guard: contributor judges the first message option, a long file before a short -m" 2 "$tail_73" \
+    bash_call "git commit -q -F tmp/long73.txt -m \\\"feat: x\\\""
+  check "guard: contributor reads the file against the -C worktree" 2 "$tail_73" bash_call "git -C tmp/.wt commit -q -F wt73.txt"
+  check "guard: contributor passes a 72-character file of the -C worktree" 0 '^$' bash_call "git -C tmp/.wt commit -q -F wt72.txt"
+  check "guard: contributor reads a file in the worktree, not the project's of the same name" 0 '^$' bash_call "git -C tmp/.wt commit -q -F same.txt"
+  check "guard: contributor reads a file in the project, not the worktree's of the same name" 2 "$tail_73" bash_call "git commit -q -F same.txt"
+  check "guard: contributor passes a file that does not exist yet" 0 '^$' bash_call "git commit -q -F tmp/missing.txt"
+  check "guard: contributor passes a message from standard input" 0 '^$' bash_call "git commit -q -F -"
+}
+
+groups=${*:-subject-m subject-file}
 for g in $groups; do
   case $g in
     subject-m) group_subject_m ;;
+    subject-file) group_subject_file ;;
     *) echo "unknown group: $g"; exit 2 ;;
   esac
 done
