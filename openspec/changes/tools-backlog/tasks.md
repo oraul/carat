@@ -140,7 +140,7 @@
 
 ## 6. The pull request tool (sprint task 4)
 
-- [ ] 6.1 Fix "pr-on-push quality advisory at tools/open_pr.sh:43": read leaves a branch it does not take, with nothing to open and exit 0 [sprint 4] (test: sh tools/tools_backlog_test.sh open-pr-branch-read)
+- [x] 6.1 Fix "pr-on-push quality advisory at tools/open_pr.sh:43": read leaves a branch it does not take, with nothing to open and exit 0 [sprint 4] (test: sh tools/tools_backlog_test.sh open-pr-branch-read)
 - [ ] 6.2 Fix "The branch types are written in three places (`sprint-1` review quality)": one name pattern for open_pr.sh and workflow.sh, and rows holding the type lists equal [sprint 4] (test: sh tools/tools_backlog_test.sh open-pr-branch-types)
 - [ ] 6.3 Fix "One title and body equality helper in open_pr.sh (quality advisory)": one same_part helper for the early exit and the read-back [sprint 4] (test: sh tools/tools_backlog_test.sh open-pr-same-part)
 - [ ] 6.4 Fix "open_pr.sh's wait step, double read, and branch pattern": read the title and body with one gh pr view call, its wait clause being 6.7 and its branch pattern clause 6.2 [sprint 4] (test: sh tools/tools_backlog_test.sh open-pr-view-once)
