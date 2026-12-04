@@ -26,3 +26,28 @@ The request `set_float_footer(window, text)` (API 2.19) SHALL give one of the pl
 #### Scenario: The plugin API is 2.19
 - **WHEN** the host's API version is read
 - **THEN** it is 2.19, and a plugin written against an older 2.x still loads
+
+### Requirement: A float span admits only the popup menu's five groups beside the token groups
+A span's group SHALL be a syntax, file-icon, or markup group, `PmenuSel`, `PmenuMatch`, `PmenuMarkSel`, `PmenuLabelSel` (the last two from API 2.15), or `PmenuExtra` (from API 2.19); any other id SHALL fail with "No float group N". `syntax_group` SHALL resolve those five names and still refuse every other UI group's name, and a tokenizer's token in any of the five SHALL still be dropped.
+
+#### Scenario: Other UI groups are refused
+- **WHEN** the plugin styles its float with a span in `Visual`, `PmenuMatchSel`, `Normal`, `MsgDim`, a negative id, or an id past the last group
+- **THEN** each request fails with "No float group N" and the float keeps its previous style
+
+#### Scenario: The popup menu groups resolve
+- **WHEN** a plugin asks `syntax_group` for "PmenuSel", "PmenuMatch", "PmenuMarkSel", "PmenuLabelSel", "PmenuExtra", and "Visual"
+- **THEN** the first five answer their group ids and "Visual" fails with "No highlight group named Visual"
+
+#### Scenario: The selected row's mark and label groups style a span
+- **WHEN** a plugin styles its float with its first row selected, a `PmenuMarkSel` span on its first cell and a `PmenuLabelSel` span on the rest of the row
+- **THEN** the request succeeds, the first cell is in `PmenuMarkSel`, the rest of the row's text in `PmenuLabelSel`, and the row's padding in `PmenuSel`
+
+#### Scenario: A PmenuExtra span is drawn dim
+- **WHEN** a plugin styles its float with a `PmenuExtra` span over three cells of a row
+- **THEN** the request succeeds and those cells are in `PmenuExtra`
+
+## REMOVED Requirements
+
+### Requirement: A float span admits only the popup menu's four groups beside the token groups
+**Reason**: `PmenuExtra`, the dim group, joined the groups a span may carry (API 2.19), so the finder can draw a folder dim.
+**Migration**: The requirement A float span admits only the popup menu's five groups beside the token groups states it.

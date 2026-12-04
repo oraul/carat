@@ -862,9 +862,10 @@ module Carat
       # id, in code point columns, drawn as tokenize's tokens are, a later
       # span over an earlier one, a PmenuMatch span on the selected row in
       # PmenuMatchSel. A span's group is a syntax, file-icon, or markup
-      # group, PmenuSel, PmenuMatch, or (from 2.15) PmenuMarkSel and
+      # group, PmenuSel, PmenuMatch, (from 2.15) PmenuMarkSel and
       # PmenuLabelSel, a selected row's mark and bold label on its fill,
-      # by its id from syntax_group; under NO_COLOR only the spans in
+      # or (from 2.19) PmenuExtra, the dim group, by its id from
+      # syntax_group; under NO_COLOR only the spans in
       # PmenuMarkSel and PmenuLabelSel are drawn. Fails
       # with "No float N" as set_float_lines does, "No row N" for a
       # selected row or a span row outside the float's lines, "Spans are
@@ -1012,10 +1013,10 @@ module Carat
       # group ("Comment", "String", ... "Todo", "Error") or the file-icon
       # group ("DevIconDefault", "DevIconRb", ... "DevIconLock", API 2.1)
       # with that name, or PmenuSel or PmenuMatch (2.12), PmenuMarkSel or
-      # PmenuLabelSel (2.15) for style_float's spans, failed with "No
-      # highlight group named x" for any other name. A tokenizer resolves
-      # its groups once, in activate, and gives the ids in its tokens; a
-      # token in one of those four is dropped.
+      # PmenuLabelSel (2.15), PmenuExtra (2.19) for style_float's spans,
+      # failed with "No highlight group named x" for any other name. A
+      # tokenizer resolves its groups once, in activate, and gives the ids
+      # in its tokens; a token in one of those five is dropped.
       # @rbs name: String
       def syntax_group(name)
         raise NotImplementedError, "Host#syntax_group"

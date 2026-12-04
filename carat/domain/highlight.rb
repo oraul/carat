@@ -201,7 +201,7 @@ module Carat
       end
 
       # The UI groups a plugin float's span may carry beside a token's.
-      FLOAT_GROUPS = [POPUP_MENU_SELECTED, POPUP_MENU_MATCH, POPUP_MENU_MARK_SELECTED, POPUP_MENU_LABEL_SELECTED]
+      FLOAT_GROUPS = [POPUP_MENU_SELECTED, POPUP_MENU_MATCH, POPUP_MENU_MARK_SELECTED, POPUP_MENU_LABEL_SELECTED, POPUP_MENU_EXTRA]
       private_constant :FLOAT_GROUPS
 
       # Whether a float span in the group id is still drawn under NO_COLOR,
@@ -215,7 +215,7 @@ module Carat
 
       # Whether id is a group a plugin float's span may carry: a token's
       # group or one of FLOAT_GROUPS (PmenuSel, PmenuMatch, PmenuMarkSel,
-      # PmenuLabelSel); every other UI group is refused.
+      # PmenuLabelSel, PmenuExtra); every other UI group is refused.
       #: (Integer) -> bool
       def self.float_style?(id)
         return true if token?(id)
