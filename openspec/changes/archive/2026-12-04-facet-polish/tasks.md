@@ -67,3 +67,7 @@
 
 - [x] 11.1 commit-scopes skips a change the branch archives by rename (finding: commit-scopes skips a change the branch archives by rename) [review] (test: sh tools/guard_lows_test.sh commit-scopes-rename)
 - [x] 11.2 commit-scopes judges every scope against only the first added tasks.md (finding: commit-scopes judges every scope against only the first added tasks.md) [review] (test: sh tools/guard_lows_test.sh commit-scopes-many)
+
+## 12. Review round 3.1
+
+- [ ] 12.1 Pull request text says README.md is documented, but the branch leaves README.md unchanged (finding: Pull request text says README.md is documented, but the branch leaves README.md unchanged) [review] (test: make test-one T=test/docs_pr_text_review.rb)
