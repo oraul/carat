@@ -17,7 +17,7 @@
 - [x] 2.3 Refuse a README.md paragraph past the set length in tools/docs_lint.sh [sprint 1] (test: sh tools/readme_rewrite_test.sh paragraphs)
 - [x] 2.4 Refuse in tools/docs_lint.sh a README.md that holds other than one mermaid block naming the planner, contributor, reviewer, and merger, or a link in it [sprint 1] (test: sh tools/readme_rewrite_test.sh mermaid)
 - [x] 2.5 Make the README rows of tools/gates.sh, its header, and its tools_test.sh cases require the document that holds the moved text [sprint 1] (test: sh tools/readme_rewrite_test.sh gates)
-- [ ] 2.6 Make the commit-scopes group of tools/guard_lows_test.sh judge the task scopes of a branch against the tasks.md of the branch's own change in place of the archived security-guards tasks, so make check-stage S=tools-test passes on this branch [sprint 1] (test: sh tools/readme_rewrite_test.sh commit-scopes)
+- [x] 2.6 Make the commit-scopes group of tools/guard_lows_test.sh judge the task scopes of a branch against the tasks.md of the branch's own change in place of the archived security-guards tasks, so make check-stage S=tools-test passes on this branch [sprint 1] (test: sh tools/readme_rewrite_test.sh commit-scopes)
 
 ## 3. The backlog of README.md [sprint 1]
 
