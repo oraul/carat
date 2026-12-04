@@ -28,11 +28,11 @@
 #
 # Environment: EVENT (github.event_name), REPO (owner/name), SHA (the
 # commit checked out), GH_TOKEN for the gh calls, CACHED on a push, and on
-# a pull request
-# PR (its number) and HEAD_SHA (its head). The checkout needs the commit's
-# first parent (fetch-depth 2): on a pull request the checked out commit
-# is the merge of the head into the base, whose first parent is the base;
-# a green head missing from the checkout is fetched by its sha.
+# a pull request PR (its number) and HEAD_SHA (its head). The checkout
+# needs the commit's first parent (fetch-depth 2): on a pull request the
+# checked out commit is the merge of the head into the base, whose first
+# parent is the base; a green head missing from the checkout is fetched by
+# its sha.
 set -u
 # No word is a glob: a changed path such as docs/[a-z]* names itself.
 set -f
