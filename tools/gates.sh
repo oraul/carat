@@ -42,9 +42,10 @@
 #   static     trailer, content, snapshots, docs, scenarios, cases,
 #              attribution (make gates; the workflow runs it before its push)
 #   origin     no risky configuration key (core.hooksPath among them), no
-#              hook but a sample in .git/hooks, none in a submodule's own
-#              configuration and hooks under .git/modules, the default fetch
-#              refspec for every base (none only for a local base);
+#              hook but a sample in .git/hooks, nor in a submodule's own
+#              configuration and hooks under .git/modules, the
+#              default fetch refspec for every base (none only for a local
+#              base);
 #              an origin/ base equal to origin's
 # Environment: BASE (origin/main), TEST_BIN (build/test/run_all).
 set -u
