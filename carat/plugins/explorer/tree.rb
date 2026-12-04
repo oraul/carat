@@ -1,6 +1,7 @@
 require_relative "../../plugin_api"
 require_relative "node"
 require_relative "file_icons"
+require_relative "git_state"
 
 module Carat
   module Plugins
@@ -10,7 +11,10 @@ module Carat
       # the current editing window), and the visible lines of the last
       # build. build lists every expanded directory through the host,
       # directories first and then files, each group by name ignoring
-      # case; lines renders them with icons from the host's table.
+      # case; lines renders them with icons from the host's table, and, once
+      # show_git gave it the git state, the mark of each changed file and
+      # of each folder holding a change right-aligned in the last cell of
+      # a row of the window's width.
       class Tree
         # @rbs @root: String
         # @rbs @expanded: Hash[String, String]
@@ -18,6 +22,9 @@ module Carat
         # @rbs @ignore: Array[String]
         # @rbs @marked: String
         # @rbs @nodes: Array[untyped]
+        # @rbs @git: GitState
+        # @rbs @width: Integer
+        # @rbs @dot: String
 
         #: (String, bool, Array[String]) -> void
         def initialize(root, show_hidden, ignore)
@@ -27,6 +34,9 @@ module Carat
           @ignore = ignore
           @marked = ""
           @nodes = []
+          @git = GitState.new
+          @width = 0
+          @dot = ""
         end
 
         #: () -> String
@@ -42,6 +52,31 @@ module Carat
         #: () -> void
         def toggle_hidden
           @show_hidden = !@show_hidden
+        end
+
+        # Shows the git state in rows of width cells, a folder holding a
+        # change as the dot glyph given; an empty state shows nothing.
+        #: (GitState, Integer, String) -> void
+        def show_git(state, width, dot)
+          @git = state
+          @width = width
+          @dot = dot
+        end
+
+        # The git mark of the entry on row i: its letter, the dot of a
+        # folder holding a change, "" for none.
+        #: (Integer) -> String
+        def git_mark(i)
+          n = node(i)
+          @git.mark(n.path, n.directory, @dot)
+        end
+
+        # The highlight group name of the mark of the entry on row i, ""
+        # for none, and for every row of a window too narrow to draw a mark.
+        #: (Integer) -> String
+        def git_group(i)
+          return "" if @width < GitState::MIN_WIDTH
+          GitState.group_name(git_mark(i), @dot)
         end
 
         # Makes a directory the root; the expanded set is kept.
@@ -161,7 +196,7 @@ module Carat
 
         # The lines: a marker column holding the current icon on the marked
         # entry, two spaces per level below the first, the icon, a space,
-        # and the name.
+        # and the name, then the git mark in the last cell when it has one.
         #: (PluginApi::Host) -> Array[String]
         def lines(host)
           out = []
@@ -171,7 +206,9 @@ module Carat
             n = node(i)
             mark = n.path == @marked ? current : " "
             icon = host.icon(icon_name(i)).text
-            out << mark + ("  " * n.depth) + icon + " " + n.name
+            sign = git_mark(i)
+            name = sign == GitState::MARKER ? GitState.shown(n.name) : n.name
+            out << GitState.place(mark + ("  " * n.depth) + icon + " " + name, sign, @width)
             i += 1
           end
           out

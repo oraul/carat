@@ -1,0 +1,13 @@
+ok   the root and the check ran, no pull after them, and the message names the key as an error
+ok   <leader>gl is refused as the command is
+ok   "local\tfile:.git/extra\tfilter.x.process cat\n" refuses the pull
+ok   "worktree\tfile:.git/config.worktree\tfilter.x.clean cat\n" refuses the pull
+ok   no escape of the key reaches the message
+ok   the pull runs after the check for "global\tfile:/home/me/.gitconfig\tfilter.lfs.smudge git-lfs smudge -- %f\n"
+ok   the pull runs after the check for "system\tfile:/etc/gitconfig\tfilter.lfs.clean git-lfs clean -- %f\n"
+ok   the pull runs after the check for "command\tcommand line:\tfilter.x.clean cat\n"
+ok   the pull runs after the check for "local\tfile:.git/config\tremote.origin.partialclonefilter blob:none\n"
+ok   the pull runs after the check for ""
+ok   with no root no check and no pull run
+ok   a push reads the root and the check, and no filter refuses it
+editor_git_pull_filters: 12 passed, 0 failed

@@ -1,0 +1,14 @@
+ok   both modified, UU
+ok   both added, AA
+ok   both deleted, DD
+ok   added by us, AU
+ok   added by them, UA
+ok   deleted by them, UD
+ok   deleted by us, DU
+ok   a staged add is still A
+ok   a staged add edited in the work tree is still A
+ok   a delete is still D
+ok   a staged delete is still D
+ok   a modified file is still M
+ok   an untracked file is still ?
+plugins_explorer_git_conflict: 13 passed, 0 failed

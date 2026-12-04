@@ -1,0 +1,16 @@
+ok   no buffer is modified before the pull
+ok   git is asked for HEAD before, the pull runs, then HEAD after and the files that differ
+ok   the open buffers of the files the pull changed are marked changed on disk, one of a subdirectory too, and a buffer of an unchanged file is not
+ok   the message names how many and how to read them again
+ok   a marked buffer is not left without asking
+ok   one buffer is one buffer
+ok   the segment shows the commits behind before the pull
+ok   the segment reads the counts again when the pull ends
+ok   the status and the last line are shown as an error
+ok   HEAD is not read again and no buffer is marked
+ok   the same HEAD lists no file and marks no buffer
+ok   an answer that is not a full object name lists no file
+ok   no HEAD before the pull, no comparison
+ok   an absolute path and a path with .. are not read as a file of the repository
+ok   <leader>gl marks the buffers as the command does
+editor_git_pull_buffers: 15 passed, 0 failed

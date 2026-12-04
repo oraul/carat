@@ -1,0 +1,15 @@
+ok   git grep -C 3 x is not refused
+ok   git diff -C HEAD is not refused
+ok   git log -C is not refused
+ok   git -C /project log -C is not refused
+ok   git -C /project grep -C 3 x is not refused
+ok   git -c core.pager=cat log -C -- a.txt is not refused
+ok   git status -C is not refused
+ok   git -C /elsewhere grep -C 3 x is refused by run_program and by the program task
+ok   git -C /elsewhere log is refused by run_program and by the program task
+ok   git -c a=b -C /elsewhere status is refused by run_program and by the program task
+ok   git -C /project -C /elsewhere status is refused by run_program and by the program task
+ok   git -C relative status is refused by run_program and by the program task
+ok   git -C is refused by run_program and by the program task
+ok   a refused request holds no task
+use_cases_git_subcommand_dirs: 14 passed, 0 failed

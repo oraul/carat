@@ -1,0 +1,61 @@
+ok   a modified file is M
+ok   a staged add is A
+ok   an untracked file is ?
+ok   a deleted file is D
+ok   a staged delete is D
+ok   a renamed file is M, by its new path
+ok   the original path of a rename is no entry
+ok   a conflicted file is M
+ok   an add edited in the work tree is A
+ok   an untracked file in a nested directory is ?
+ok   an ignored file has no letter
+ok   a file git did not list has no letter
+ok   a path outside the repository has no letter
+ok   a folder holding a staged file
+ok   a folder holding an untracked file
+ok   a folder holding a file two levels down
+ok   the folder between them
+ok   a folder with no change
+ok   the root has no row, so no dot
+ok   a folder's mark is the dot glyph, a file's its letter, and a folder is never given a letter
+ok   a path with U+202E, an escape, or a zero-width character shows the marker, a plain path its letter
+ok   an absolute path and a path climbing out of the repository are skipped
+ok   an empty status marks nothing
+ok   clear forgets every file
+ok   the changes of the table above
+ok   a rename and a copy with their originals
+ok   a record with no space or no path
+ok   a status cut at the read cap
+ok   a status under the read cap
+ok   a row with a mark fills the window's width
+ok   a folder holding a change shows a dot in the last cell, two folders here
+ok   a file shows its letter in the last cell, a file git did not list nothing
+ok   an added file shows A and an untracked file ?
+ok   a tree with no git state keeps its plain rows
+ok   a short line is padded
+ok   a line that just fits keeps a space before the mark
+ok   a long line is cut with an ellipsis
+ok   no mark leaves the line as it is
+ok   a window too narrow for a mark leaves the line
+ok   a line of exactly the room is whole, one more is cut
+ok   M is cyan
+ok   A is green
+ok   ? is dim
+ok   D is red
+ok   the dot is cyan
+ok   the marker is dim
+ok   no mark has no group
+ok   the groups are the file-icon groups the themes draw cyan, green, dim, and red
+ok   the repository root
+ok   the filter drivers
+ok   the status
+ok   a command beyond the three, and no directory, give no argv
+ok   an argv is safe with the words, -C, the lock option, and one of the three commands
+ok   a filter of the repository's own file
+ok   a filter of config.worktree
+ok   a filter of the user's global file
+ok   a partial clone filter is no filter
+ok   the first of two lines the repository sets
+ok   no line
+ok   the filter check asks git what the git plugin's does
+plugins_explorer_git: 60 passed, 0 failed

@@ -1,0 +1,49 @@
+ok   a soft hyphen
+ok   a word joiner
+ok   a function application mark
+ok   an invisible plus
+ok   a reserved code point between the invisible operators
+ok   an inhibit symmetric swapping mark
+ok   a nominal digit shapes mark
+ok   an interlinear annotation anchor
+ok   an interlinear annotation terminator
+ok   the first tag character
+ok   the tag space
+ok   the last tag character
+ok   a zero-width space
+ok   a right-to-left override
+ok   the byte order mark
+ok   a letter
+ok   a plain space
+ok   a section sign
+ok   a registered sign
+ok   a hyphen
+ok   a superscript zero after the invisible operators
+ok   the object replacement character
+ok   the replacement character
+ok   the first code point after the tag block
+ok   a soft hyphen
+ok   a word joiner
+ok   a function application mark
+ok   an invisible plus
+ok   a reserved code point between the invisible operators
+ok   an inhibit symmetric swapping mark
+ok   a nominal digit shapes mark
+ok   an interlinear annotation anchor
+ok   an interlinear annotation terminator
+ok   the first tag character
+ok   the tag space
+ok   the last tag character
+ok   a zero-width space
+ok   a right-to-left override
+ok   the byte order mark
+ok   a letter
+ok   a plain space
+ok   a section sign
+ok   a registered sign
+ok   a hyphen
+ok   a superscript zero after the invisible operators
+ok   the object replacement character
+ok   the replacement character
+ok   the first code point after the tag block
+plugins_git_invisible: 48 passed, 0 failed

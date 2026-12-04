@@ -1,0 +1,7 @@
+ok   from /project/sub the root is /project and the check and the status run from it, trusted by the host
+ok   the panel lists the changes of the whole repository
+ok   a file of the sibling directory is staged by its path relative to the root
+ok   Enter opens a file of the sibling directory, outside the working directory, by its absolute path
+ok   with only /project/sub trusted the host refuses -C /project, so no status runs and the message names the roots
+ok   a root answered with a dot segment is read as the directory it names, outside the trusted root
+editor_git_root: 6 passed, 0 failed

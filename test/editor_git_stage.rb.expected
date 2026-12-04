@@ -1,0 +1,10 @@
+ok   s asks git as a task and returns: nothing ran yet
+ok   the add of the first row stages a.txt alone, with the safety words and -C ROOT
+ok   the list is read again and shows the file staged
+ok   git ran the root, the check, the status, the check, the add, then the root, the check, and the status again, and no other command
+ok   the add runs with lazy fetching off and no transport allowed
+ok   a file named --help and one named :(glob)* are each staged alone, after --
+ok   u on the staged s.txt restores it from the index alone
+ok   a clean tree has no row to stage
+ok   an add that fails says so and the list stays
+editor_git_stage: 9 passed, 0 failed

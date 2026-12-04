@@ -1,0 +1,4 @@
+ok   no panel row is drawn in a diff color, whatever its file is named
+ok   the diff's first row is a marker row that starts with a control character
+ok   the header, the hunk, a removed and an added line keep their colors under the marker
+editor_git_diff_marker: 3 passed, 0 failed

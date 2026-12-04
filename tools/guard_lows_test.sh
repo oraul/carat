@@ -327,13 +327,14 @@ group_commit_scopes() {
   git -C "$root" symbolic-ref -q HEAD > /dev/null 2>&1 &&
     scopes=$(git -C "$root" log --format=%s "$base..HEAD" 2>/dev/null |
       sed -n -E 's/^[a-z]+\(t([0-9]+-[0-9]+)\)!?:.*/\1/p' | sort -u)
-  tasks=""
-  for f in $(added_tasks_md "$base"); do tasks="$tasks$(cat "$f")
-"; done
-  [ -n "$tasks" ] || tasks=$(own_tasks_md | while read -r f; do cat "$f"; done)
+  # the paths are read a line at a time, so a space in the root splits none
+  tasks=$(added_tasks_md "$base" | while IFS= read -r f; do cat "$f"; echo; done)
+  [ -n "$tasks" ] || tasks=$(own_tasks_md | while IFS= read -r f; do cat "$f"; echo; done)
   missing=""
   if [ -n "$scopes" ] && [ -z "$tasks" ]; then
-    missing="no tasks.md for the change named by the branch:"
+    # the message on a line of its own, the scopes after it on the next
+    missing="no tasks.md for the change named by the branch:
+"
     for sc in $scopes; do missing="$missing t$sc"; done
   else
     for sc in $scopes; do

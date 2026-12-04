@@ -133,6 +133,17 @@ module Carat
         queue("buffer_save", buffer, row, col, "", @registry.cause)
       end
 
+      # A job of the host's git requests ended, the push or the pull, which
+      # can change what git tells of the repository, the ahead and behind
+      # counts of its branch and the text of a file at HEAD: queued as
+      # git_change for the current buffer, with no plugin as its cause, so
+      # a plugin that shows such a thing asks git again.
+      #: () -> void
+      def repository_changed
+        collect
+        queue("git_change", @state.buffer, @state.cursor.row, @state.cursor.col, "", "")
+      end
+
       # The editor was drawn at a size: queues resize when it changed.
       #: (Integer, Integer) -> void
       def resized(rows, cols)

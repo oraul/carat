@@ -1,0 +1,44 @@
+ok   plugin.git.panel has a row
+ok   plugin.git.refresh has a row
+ok   plugin.git.open has a row
+ok   plugin.git.stage has a row
+ok   plugin.git.unstage has a row
+ok   plugin.git.commit has a row
+ok   plugin.git.push has a row
+ok   plugin.git.pull has a row
+ok   plugin.git.cancel has a row
+ok   plugin.git.diff has a row
+ok   plugin.git.blame has a row
+ok   plugin.git.diff_close has a row
+ok   plugin.git.close has a row
+ok   the rows above name every action of the manifest
+ok   <leader>gs opens the panel
+ok   <leader>gp pushes
+ok   <leader>gl pulls
+ok   <leader>gx cancels
+ok   <leader>gd opens the diff
+ok   <leader>gb shows the blame
+ok   q closes the diff
+ok   Enter opens the file
+ok   s stages
+ok   u unstages
+ok   c commits
+ok   R refreshes
+ok   q closes
+ok   the rows above name every key of the manifest and of the panel
+ok   :Git opens the panel
+ok   :GitPush pushes
+ok   :GitPull pulls
+ok   :GitCancel cancels
+ok   :GitDiff opens the diff
+ok   :GitBlame shows the blame
+ok   the rows above name every command of the manifest
+ok   plugin.git.width
+ok   plugin.git.side
+ok   plugin.git.diff_width
+ok   the rows above name every option of the manifest
+ok   docs/plugins.md has the row of the commit request
+ok   docs/plugins.md has the row of the push and pull request
+ok   the plugin-host spec has the requirement of the commit request
+ok   the plugin-host spec has the requirement of the push and pull request
+plugins_git_docs: 43 passed, 0 failed

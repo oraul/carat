@@ -1,0 +1,23 @@
+ok   git commit -m x is refused by run_program and by the program task
+ok   git push is refused by run_program and by the program task
+ok   git pull --ff-only is refused by run_program and by the program task
+ok   git -c core.hooksPath=/dev/null commit -m x is refused by run_program and by the program task
+ok   git -C /project commit -m x is refused by run_program and by the program task
+ok   git --no-pager push origin main is refused by run_program and by the program task
+ok   git --git-dir /project/.git commit is refused by run_program and by the program task
+ok   git --work-tree=/project pull is refused by run_program and by the program task
+ok   git -c a=b -C /project --no-optional-locks push is refused by run_program and by the program task
+ok   git --literal-pathspecs commit is refused by run_program and by the program task
+ok   git -c alias.ci=commit ci -m x is refused by run_program and by the program task
+ok   git -c alias.up=!git-push up is refused by run_program and by the program task
+ok   git --config-env=alias.go=GO go is refused by run_program and by the program task
+ok   a refused request starts nothing and holds no task
+ok   git status is not refused
+ok   git log --grep commit is not refused
+ok   git -C /project diff -- commit is not refused
+ok   git cat-file -p HEAD:push is not refused
+ok   git rev-parse --verify pull is not refused
+ok   git -c protocol.ext.allow=never -c core.fsmonitor=false --no-optional-locks status --porcelain -z is not refused
+ok   git -c core.pager=cat log is not refused
+ok   a program that is not git runs whatever its words
+use_cases_git_refusal: 22 passed, 0 failed
