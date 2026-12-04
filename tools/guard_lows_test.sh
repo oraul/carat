@@ -6,7 +6,7 @@
 # groups: skill-guard, skill-matchers, skill-docs, pager, openspec-cmd, spec-range,
 # prefix-docs, map-order, count-docs, paste-docs, openspec-words, design-parent,
 # paste-reads, deferred-links, scenario-names, readme-ranges, task-ids, commit-scopes, commit-scopes-own, commit-scopes-diff,
-# commit-scopes-rename, commit-scopes-many
+# commit-scopes-rename, commit-scopes-many, commit-scopes-cwd
 # Run from anywhere; paths come from this file's place.
 set -u
 here=$(cd "$(dirname "$0")" && pwd)
@@ -457,7 +457,21 @@ group_commit_scopes_many() {
   done
 }
 
-groups=${*:-skill-guard skill-matchers skill-docs pager openspec-cmd spec-range prefix-docs map-order count-docs paste-docs openspec-words design-parent paste-reads deferred-links scenario-names readme-ranges task-ids commit-scopes commit-scopes-own commit-scopes-diff commit-scopes-rename commit-scopes-many}
+# The scopes are judged the same from any working directory and under a root
+# holding a space: the paths of the branch's tasks.md files are read against
+# the root, and nothing is written to stderr.
+group_commit_scopes_cwd() {
+  for dir in plain "with space"; do
+    fx="$proj/cwd/$dir/repo"
+    scopes_fixture "$fx" own
+    check "commit-scopes-cwd: a cwd outside the root ($dir) judges the scope" 0 '^ok   guard lows: commit-scopes$' \
+      sh -c 'cd / && BASE=main sh "$1/tools/guard_lows_test.sh" commit-scopes 2>&1; r=$?; exit $r' _ "$fx"
+    check "commit-scopes-cwd: a cwd outside the root ($dir) writes nothing to stderr" 0 '^0$' \
+      sh -c 'cd / && BASE=main sh "$1/tools/guard_lows_test.sh" commit-scopes 2>&1 > /dev/null | wc -l' _ "$fx"
+  done
+}
+
+groups=${*:-skill-guard skill-matchers skill-docs pager openspec-cmd spec-range prefix-docs map-order count-docs paste-docs openspec-words design-parent paste-reads deferred-links scenario-names readme-ranges task-ids commit-scopes commit-scopes-own commit-scopes-diff commit-scopes-rename commit-scopes-many commit-scopes-cwd}
 for g in $groups; do
   case $g in
     skill-guard) group_skill_guard ;;
@@ -482,6 +496,7 @@ for g in $groups; do
     commit-scopes-diff) group_commit_scopes_diff ;;
     commit-scopes-rename) group_commit_scopes_rename ;;
     commit-scopes-many) group_commit_scopes_many ;;
+    commit-scopes-cwd) group_commit_scopes_cwd ;;
     *) echo "unknown group: $g"; exit 2 ;;
   esac
 done

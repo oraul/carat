@@ -75,3 +75,7 @@
 ## 13. Review round 3.2
 
 - [x] 13.1 Pull request text counts 35 task pairs and nine review tasks, tasks.md now has 36 and ten (finding: Pull request text counts 35 task pairs and nine review tasks, tasks.md now has 36 and ten) [review] (test: make test-one T=test/docs_pr_counts_review.rb)
+
+## 14. Review round 6.1
+
+- [ ] 14.1 The merge keeps main's own_tasks_md under the branch's comments and caller (finding: The merge keeps main's own_tasks_md under the branch's comments and caller) [review] (test: sh tools/guard_lows_test.sh commit-scopes-cwd)
