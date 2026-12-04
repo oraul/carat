@@ -6,8 +6,7 @@
 # Usage: sh tools/architecture_map_test.sh [GROUP...]   with no group, every group runs;
 # groups: refs, stages, moved, rules, tree-refs, new-groups, new-uses, generator-text, conventions,
 # concurrency-tags, refs-fence, change-notes, cruby-scope, queue-groups, thread-kinds,
-# deferred-tests, guard-group; agent-wording runs only when named until the contributor
-# agent's wording lands
+# deferred-tests, guard-group, agent-wording
 # Run from the repository root.
 set -u
 here=$(cd "$(dirname "$0")" && pwd)
@@ -611,10 +610,7 @@ guard_says() {
 }
 
 # group_agent_wording: the contributor agent's reading list says the map
-# gives the group of each file, the map having groups and no areas. Deferred
-# to the user (the edit lies under .claude/ and the permission system refused
-# the guard edit of the same round), so it runs only when named, and fails
-# until that one word changes.
+# gives the group of each file, the map having groups and no areas.
 group_agent_wording() {
   if ! grep -q -F 'the group of each file, and the Rules line naming what applies there' .claude/agents/contributor.md; then
     echo "fail: .claude/agents/contributor.md does not say: the group of each file, and the Rules line naming what applies there"
@@ -737,7 +733,7 @@ group_deferred_tests() {
   done
 }
 
-groups=${*:-refs stages moved rules tree-refs new-groups new-uses generator-text conventions concurrency-tags refs-fence change-notes cruby-scope queue-groups thread-kinds deferred-tests guard-group}
+groups=${*:-refs stages moved rules tree-refs new-groups new-uses generator-text conventions concurrency-tags refs-fence change-notes cruby-scope queue-groups thread-kinds deferred-tests guard-group agent-wording}
 for g in $groups; do
   case $g in
     refs) group_refs ;;
