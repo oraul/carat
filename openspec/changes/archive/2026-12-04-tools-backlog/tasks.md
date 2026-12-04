@@ -342,3 +342,7 @@
 ## 21. The review of round 2.1
 
 - [x] 21.1 group_commit_scopes comment still says the scopes are judged against the branch's own change only (finding: group_commit_scopes comment still says the scopes are judged against the branch's own change only) [review] (test: sh tools/tools_backlog_test.sh scopes-comment)
+
+## 22. The CI fix
+
+- [x] 22.1 CI: the replace-refs group fails on a runner with no git identity (finding: CI: the replace-refs group fails on a runner with no git identity) [review] (test: sh tools/tools_backlog_test.sh replace-refs-identity)
