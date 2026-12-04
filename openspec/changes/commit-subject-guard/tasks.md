@@ -51,3 +51,8 @@
 
 - [x] 12.1 No tools_test.sh case runs the review-script-write group of task 11.1 (finding: No tools_test.sh case runs the review-script-write group of task 11.1) [review] (test: sh tools/commit_subject_guard_test.sh review-tools-case)
 - [x] 12.2 Comment of subject_of_file has a run-on line of about 125 characters and ragged wrapping (finding: Comment of subject_of_file has a run-on line of about 125 characters and ragged wrapping) [review] (test: sh tools/commit_subject_guard_test.sh review-comment-width)
+
+## 13. Review round 10 (findings of the reviewer)
+
+- [ ] 13.1 An empty or blank first -m passes, though git then takes the next -m as the subject (finding: An empty or blank first -m passes, though git then takes the next -m as the subject) [review] (test: sh tools/commit_subject_guard_test.sh review-blank-m)
+- [ ] 13.2 git worktree add earlier on the line is not counted as a write of a relative -F file (finding: git worktree add earlier on the line is not counted as a write of a relative -F file) [review] (test: sh tools/commit_subject_guard_test.sh review-worktree-write)
