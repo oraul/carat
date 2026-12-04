@@ -13,7 +13,7 @@ module DomainThemeTest
   # label that already mark the row), and
   # the groups that carry no text, exempt from the contrast rule.
   DECORATIONS = [H::LINE_NUMBER, H::NON_TEXT, H::END_OF_BUFFER, H::WINDOW_SEPARATOR, H::FLOAT_BORDER, H::WHITESPACE, H::SIGN_COLUMN, H::INDENT_GUIDE, H::INDENT_GUIDE_SCOPE, H::POPUP_MENU_MARK_SELECTED]
-  NO_TEXT = [H::TAB_LINE_FILL, H::POPUP_MENU_SCROLLBAR, H::POPUP_MENU_THUMB]
+  NO_TEXT = [H::TAB_LINE_FILL, H::POPUP_MENU_SCROLLBAR, H::POPUP_MENU_THUMB, H::START_GEM_LEFT, H::START_GEM_RIGHT]
   # The palettes whose indent guides recede behind the text, ordered
   # below Comment rather than held to 3:1, and whose float border keeps
   # its own 1.3:1 floor, and the guide groups, Whitespace among them since
@@ -332,12 +332,14 @@ module DomainThemeTest
     # UI group is -1), The search groups have colors,
     # Every UI group has a color in every palette,
     # Every palette passes (the contrast tables), and Comments are readable.
-    # The group table: the 70 UI groups first, then the thirty syntax
+    # The group table: the 72 UI groups first, then the thirty syntax
     # groups, then the thirteen file-icon groups, then the six markup
     # groups.
     t.assert_equal(H::COUNT, H::NAMES.length, "every id has a name")
     t.assert_equal(["IblScope", "FloatTitle", "PmenuMatch", "PmenuMatchSel", "PmenuExtra", "PmenuExtraSel", "Added", "Changed", "Removed", "LineNrFifth", "MsgDim", "Folded", "StatusLineDim", "TabLineName", "DiagnosticUnderline", "Comment"], [H::NAMES[H::INDENT_GUIDE_SCOPE], H::NAMES[H::FLOAT_TITLE], H::NAMES[H::POPUP_MENU_MATCH], H::NAMES[H::POPUP_MENU_MATCH_SELECTED], H::NAMES[H::POPUP_MENU_EXTRA], H::NAMES[H::POPUP_MENU_EXTRA_SELECTED], H::NAMES[H::ADDED], H::NAMES[H::CHANGED], H::NAMES[H::REMOVED], H::NAMES[H::LINE_NUMBER_FIFTH], H::NAMES[H::MESSAGE_DIM], H::NAMES[H::FOLDED], H::NAMES[H::STATUS_DIM], H::NAMES[H::TAB_LINE_NAME], H::NAMES[H::DIAGNOSTIC_UNDERLINE], H::NAMES[H::SYNTAX_FIRST]], "FloatTitle follows the indent guides, then the popup menu's match and extra groups, and Added, Changed, Removed, LineNrFifth, MsgDim, Folded, StatusLineDim, TabLineName, and DiagnosticUnderline are the last UI groups")
-    t.assert_equal([70, 30, 13, 6], [H::SYNTAX_FIRST, H::ICON_FIRST - H::SYNTAX_FIRST, H::MARKUP_FIRST - H::ICON_FIRST, H::COUNT - H::MARKUP_FIRST], "70 UI groups, thirty syntax groups, thirteen file-icon groups, six markup groups")
+    t.assert_equal([72, 30, 13, 6], [H::SYNTAX_FIRST, H::ICON_FIRST - H::SYNTAX_FIRST, H::MARKUP_FIRST - H::ICON_FIRST, H::COUNT - H::MARKUP_FIRST], "72 UI groups, thirty syntax groups, thirteen file-icon groups, six markup groups")
+    # Scenario: The gem's seam groups.
+    t.assert_equal(["StartGemLeft", "StartGemRight", -1], [H::NAMES[H::START_GEM_LEFT], H::NAMES[H::START_GEM_RIGHT], H.token_id("StartGemLeft")], "the start screen gem's two seam groups follow DiagnosticUnderline and no plugin token may carry them")
     t.assert_equal(["@markup.heading", "@markup.strong", "@markup.italic", "@markup.raw", "@markup.link.label", "@markup.raw.block"], [H::NAMES[H::MARKUP_HEADING], H::NAMES[H::MARKUP_STRONG], H::NAMES[H::MARKUP_ITALIC], H::NAMES[H::MARKUP_RAW], H::NAMES[H::MARKUP_LINK], H::NAMES[H::MARKUP_RAW_BLOCK]], "the markup groups after the file-icon groups")
     t.assert_equal(["StatusLineModeNormal", "StatusLineLspError"], [H.name_of(H::STATUS_MODE_NORMAL), H.name_of(H::STATUS_LSP_ERROR)], "the status bar's groups follow Neovim's")
     # Scenario: The UI groups. The status bar's count groups follow the lsp groups.

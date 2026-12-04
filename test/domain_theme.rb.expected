@@ -1,6 +1,7 @@
 ok   every id has a name
 ok   FloatTitle follows the indent guides, then the popup menu's match and extra groups, and Added, Changed, Removed, LineNrFifth, MsgDim, Folded, StatusLineDim, TabLineName, and DiagnosticUnderline are the last UI groups
-ok   70 UI groups, thirty syntax groups, thirteen file-icon groups, six markup groups
+ok   72 UI groups, thirty syntax groups, thirteen file-icon groups, six markup groups
+ok   the start screen gem's two seam groups follow DiagnosticUnderline and no plugin token may carry them
 ok   the markup groups after the file-icon groups
 ok   the status bar's groups follow Neovim's
 ok   the status bar's count groups follow its lsp groups
@@ -418,4 +419,4 @@ ok   vt100
 ok   xterm-color
 ok   a -16color name
 ok   another COLORTERM
-domain_theme: 420 passed, 0 failed
+domain_theme: 421 passed, 0 failed
