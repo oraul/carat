@@ -50,6 +50,7 @@ module Carat
         MARK_GROUP = "PmenuMarkSel"
         LABEL_GROUP = "PmenuLabelSel"
         MATCH_GROUP = "PmenuMatch"
+        EXTRA_GROUP = "PmenuExtra"
         PREVIEW_COLUMNS = 100
         Z = 900
         OPEN = "plugin.finder.open"
@@ -102,6 +103,8 @@ module Carat
         # @rbs @styled: bool
         # @rbs @matched: bool
         # @rbs @match_group: Integer
+        # @rbs @dimmed: bool
+        # @rbs @extra_group: Integer
         # @rbs @mark_group: Integer
         # @rbs @label_group: Integer
 
@@ -131,6 +134,8 @@ module Carat
           @styled = false
           @matched = false
           @match_group = 0
+          @dimmed = false
+          @extra_group = 0
           @mark_group = 0
           @label_group = 0
         end
@@ -174,6 +179,9 @@ module Carat
           match = host.syntax_group(MATCH_GROUP)
           @matched = match.ok
           @match_group = match.number
+          extra = host.syntax_group(EXTRA_GROUP)
+          @dimmed = extra.ok
+          @extra_group = extra.number
           @mark_group = mark.number
           @label_group = label.number
         end
@@ -638,22 +646,60 @@ module Carat
           top < 0 ? 0 : top
         end
 
-        # Styles the list float's highlighted row as design section 5 draws
-        # a selected list row, after every fill, which drops the style: the
-        # row in the selection fill, its mark in PmenuMarkSel and its label,
-        # the text after the mark, in PmenuLabelSel; with no span, the fill
-        # alone, when the host refused either group's name in activate. The
-        # empty list (No match, the grep hint) is left unstyled.
+        # Styles the list float's rows after every fill, which drops the
+        # style. The highlighted row as design section 5 draws a selected
+        # list row: the row in the selection fill, its mark in PmenuMarkSel
+        # and its label, the text after the mark, in PmenuLabelSel; with no
+        # such span, the fill alone, when the host refused either group's
+        # name in activate. Every other row with its folder dim (PmenuExtra)
+        # and, on every row, the letters the typed text matched in PmenuMatch
+        # (PmenuMatchSel on the highlighted row), where the host resolved
+        # those groups and the row's text is printable ASCII. The empty list
+        # (No match, the grep hint) is left unstyled.
         #: (Carat::PluginApi::Host, Array[String], Integer) -> void
         def style_list(host, rows, height)
           return if @list_float == 0 || @matches.empty?
-          row = @selected - list_top(height) + QUERY_ROWS
-          length = rows[row].length - MARK.length
+          top = list_top(height)
+          row = @selected - top + QUERY_ROWS
           spans = Grep.no_ints
-          if @styled
-            spans = length > 0 ? [row, 0, 1, @mark_group, row, MARK.length, length, @label_group] : [row, 0, 1, @mark_group]
+          r = 0
+          while top + r < @matches.length && r < height
+            style_row(spans, QUERY_ROWS + r, @matches[top + r], top + r == @selected, rows[QUERY_ROWS + r].length - MARK.length)
+            r += 1
           end
           host.style_float(@list_float, row, spans)
+        end
+
+        # Appends the spans of one row of the list at the screen row of the
+        # float: for the highlighted row its mark and label, for another its
+        # folder dim, then the matched letters.
+        #: (Array[Integer], Integer, Integer, bool, Integer) -> void
+        def style_row(spans, row, match, chosen, length)
+          if chosen
+            if @styled
+              spans << row << 0 << 1 << @mark_group
+              spans << row << MARK.length << length << @label_group if length > 0
+            end
+          end
+          folder = 0
+          found = Grep.no_ints
+          if grep?
+            folder = @index.folder_chars(match)
+            @index.match_columns(match, found)
+          else
+            path = @paths[match]
+            if SafeText.plain?(path)
+              folder = Matcher.name_start(path)
+              Matcher.pieces(@query, path, found)
+            end
+          end
+          spans << row << MARK.length << folder << @extra_group if @dimmed && !chosen && folder > 0
+          return unless @matched
+          k = 0
+          while k + 1 < found.length
+            spans << row << MARK.length + found[k] << found[k + 1] << @match_group
+            k += 2
+          end
         end
 
         # Styles the grep preview's matched line after every fill, which

@@ -60,6 +60,33 @@ The grep preview's matched line, which starts with `▎ `, SHALL have its bar dr
 - **WHEN** `NO_COLOR` is set
 - **THEN** the bar is the plain glyph in `NormalFloat`
 
+### Requirement: The finder's folders are dim and its matched letters sapphire
+Each row of the list SHALL draw the folder of its path (the characters up to and including the last `/`) in `PmenuExtra`, the dim group, the file name in the row's own group, and the letters the typed text matched in `PmenuMatch`, sapphire and bold (`PmenuMatchSel` on the highlighted row, whose folder keeps `PmenuLabelSel`), for a file row and for a grep row alike (a grep row's matched words in its text). The finder SHALL do so only where the host resolved the group names and the row's text is printable ASCII, and under `NO_COLOR` the spans SHALL not be drawn.
+
+#### Scenario: A file row has its folder dim and its matched letters sapphire
+- **WHEN** the user types `a` in the file picker
+- **THEN** the row `lib/alpha.rb` has `lib/` in `PmenuExtra`, the `a` of `alpha.rb` in `PmenuMatch`, and the rest in `Pmenu`
+
+#### Scenario: The highlighted row keeps its label and shows its matched letters
+- **WHEN** the highlighted row is `lib/a.txt`
+- **THEN** its folder is in `PmenuLabelSel` and the `a` of `a.txt` in `PmenuMatchSel`
+
+#### Scenario: The matched letters are drawn at every color depth
+- **WHEN** the theme is `carat-dark` under truecolor or 16 colors
+- **THEN** the matched letter is sapphire and bold under truecolor, and the letter and the folder differ from the file name at 16 colors
+
+#### Scenario: Initials and several terms mark every term's place
+- **WHEN** the user types `lb rb`
+- **THEN** the `l` and the `b` of `lib/beta.rb` are matched for `lb` and the `rb` at its end
+
+#### Scenario: A grep row has its folder dim and its matched words sapphire
+- **WHEN** the user types `needle` in the grep picker
+- **THEN** the folder of each row is in `PmenuExtra` and each `needle` of its text in `PmenuMatch`, in `PmenuMatchSel` on the highlighted row
+
+#### Scenario: The spans are not drawn under NO_COLOR
+- **WHEN** `NO_COLOR` is set
+- **THEN** the folder and the matched letters keep the row's group
+
 ## REMOVED Requirements
 
 ### Requirement: The rows are capped and the title says so

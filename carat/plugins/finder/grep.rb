@@ -38,6 +38,7 @@ module Carat
         LINE_BUDGET = 30_000
         SLICE_FILES = 32
         SLICE_BYTES = 1_048_576
+        MAX_MATCHES = 8
 
         # @rbs @files: Array[String]
         # @rbs @file_of: Array[Integer]
@@ -194,6 +195,40 @@ module Carat
           text = @texts[i]
           return "#{mark}#{file}:#{@numbers[i]}: #{text}" if SafeText.plain?(file) && SafeText.plain?(text)
           mark + SafeText.of("#{file}:#{@numbers[i]}: #{text}")
+        end
+
+        # The characters of the row's path up to and including its last
+        # "/", 0 for a path with no folder or one a row shows changed (a
+        # control byte or invalid UTF-8).
+        #: (Integer) -> Integer
+        def folder_chars(row)
+          file = @files[@file_of[@hits[row]]]
+          return 0 unless SafeText.plain?(file)
+          Matcher.char_column(file, Matcher.name_start(file))
+        end
+
+        # Appends to out the places of the row's text where the query's terms
+        # lie, as pairs of a column and a length in characters counted from
+        # the first character after the list's mark, at most MAX_MATCHES
+        # pairs; none for a row shown changed (SafeText).
+        #: (Integer, Array[Integer]) -> void
+        def match_columns(row, out)
+          i = @hits[row]
+          file = @files[@file_of[i]]
+          text = @texts[i]
+          return unless SafeText.plain?(file) && SafeText.plain?(text)
+          prefix = "#{file}:#{@numbers[i]}: ".length
+          t = 0
+          while t < @terms.length
+            term = @terms[t]
+            j = Matcher.find(term, text, 0)
+            while j >= 0 && out.length < 2 * MAX_MATCHES
+              out << prefix + Matcher.char_column(text, j)
+              out << Matcher.char_column(term, term.bytesize)
+              j = Matcher.find(term, text, j + term.bytesize)
+            end
+            t += 1
+          end
         end
 
         # The index of the stored line the row shows.
