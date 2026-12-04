@@ -88,6 +88,20 @@ module DomainGlobalTest
     buffer.global_marks.clear
     t.assert_equal([false, -1], [buffer.global_marks.active?, buffer.global_marks.take], "clear drops the marks")
 
+    # Marks are active while one may still be taken, and a splice moves
+    # nothing when they are not.
+    none = D::GlobalMarks.new
+    none.mark(Array.new(0, 0), 3)
+    t.assert_equal(false, none.active?, "marking no row leaves nothing active")
+    none.shift(0, 0, 2)
+    t.assert_equal(3, none.flags.length, "an edit with nothing marked moves nothing")
+    spent = D::GlobalMarks.new
+    spent.mark([1], 3)
+    t.assert_equal([1, true], [spent.take, spent.active?], "a mark taken leaves the marks active until a take finds none")
+    t.assert_equal([-1, false], [spent.take, spent.active?], "marks with none left to take are not active")
+    spent.shift(0, 0, 2)
+    t.assert_equal(3, spent.flags.length, "an edit after the last take moves nothing")
+
     # A plugin edit that fails part way inside :g: GlobalCommand#visit has
     # marked the rows and opened the transaction, BufferRequests#edit_buffer
     # applied some edits and reverts them with revert_to.
