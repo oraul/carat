@@ -63,3 +63,44 @@ The contributor's write of `.claude/agents`, `.claude/workflows`, and `.claude/s
 ## The change of a branch (task 2.10)
 
 The commit-scopes group of tools/guard_lows_test.sh reads the change from the branch name after its type, so the assigned branch chore/triage-tools-backlog of the change tools-backlog fails it with "no tasks.md for the change named by the branch", and the tools check with it. `own_tasks_md` keeps that lookup first and falls back to the one active change under openspec/changes whose name the branch name ends with after a hyphen (triage-tools-backlog ends with -tools-backlog); a branch named foo-2 for the change foo, or with none or several such changes, still fails, so a renamed branch never passes unjudged, as the review-scopes group of tools/readme_rewrite_test.sh holds. The task is outside the sprint file's entries and is named in the summary: it keeps this delivery's own `make tools-test` green.
+
+## The gates (sprint task 2, tasks 4.1 to 4.63)
+
+tools/gates.sh is 378 lines at the base, cut from 761 by the v1 removal (#343), which took the records, findings, stages, pushes, passed, security, pre-push, and merge gates, groom_row, carrier_unproven, and every run-state read. What stands: gate_origin (:95), gate_trailer (:153), gate_content (:176), gate_snapshots (:192), gate_docs (:217), gate_scenarios (:274), gate_cases (:300), gate_attribution (:319), gate_pr_body (:330), the static group (:375). Each of the 49 entries is read against it:
+
+| Entry | Now | Task |
+| --- | --- | --- |
+| the content gate skips binary files | live: `git log -p` (:179) prints no lines for a file with a NUL byte or a `-diff` attribute, and tools/pr_scan.sh:49 has the same call | 4.1 |
+| no case for a merge resolution | live: every secret case is a linear commit | 4.4 |
+| paths split on spaces and globs | live: `for f in $changed` (:198), `for p in $proposals` (:251), `for spec in $deltas` (:279) | 4.2 |
+| origin/main through replace refs | live: no `GIT_NO_REPLACE_OBJECTS`, no refs/replace check in `gate_origin` | 4.3 |
+| a gate after a failed one prints ok | live: `bad` sets `failed=1`, each gate compares it with its start (:155, :178) | 4.5 |
+| the scanner's exit status | live: `report "$(... \| scan_text.sh ... \| sort -u)"` (:179, :187, :357) and tools/docs_lint.sh:177 | 4.6 |
+| the attribution values anywhere | live: `gate_attribution` (:324) greps the whole file | 4.7 |
+| a scenario named anywhere | live: `git grep -i -F` over all of test/ and tools/tools_test.sh (:287) | 4.8 |
+| two rules for one agent-file case, stays nested | live: :237 and :265 both refuse an added agent file, two FAIL lines; `stays` (:250) is defined in the body | 4.9 |
+| the session line pattern | live: :350 matches the word anywhere in a line | 4.10 |
+| shell helpers copied | live: `bad` and `ok` in tools/gates.sh (:69, :74) and tools/docs_lint.sh (:56, :61); the log pipeline in tools/pr_scan.sh (:49) and tools/gates.sh (:179); the hex copy of the gates is gone | 4.11, 4.1 |
+| header and comments | live: the doubled close (:12 to :13), the cases comment (:296 to :299, "per script"), the origin header's wrap (:44 to :49) | 4.12 |
+| TAB unused | gone from tools/gates.sh; live in tools/docs_lint.sh:49 | 4.13 |
+| the hosted origin judged by a denylist | live: `gate_origin` (:136 to :139) against `local_origin` of tools/agent_guard.sh (:377), an allowlist | 4.14 |
+| every other entry | gone with the v1 removal (#343), or a duplicate of a task above | 4.15 to 4.63 |
+
+The fixes, one group each of tools/tools_backlog_test.sh:
+
+- Binary files (4.1). tools/scan_text.sh gains `--log RANGE`, which runs the one log scan (`git log -p -m -U0 --no-color --no-renames --no-ext-diff --no-textconv --text --format=`) and scans its added lines, so the gates' content gate and tools/pr_scan.sh call it instead of holding two copies; `--text` makes git print the lines of a file with a NUL byte or a `-diff` or `binary` attribute, so a secret there is refused. The case "content notes a binary file and does not read it" now expects the refusal of the address in the file.
+- Paths (4.2). The gates read the changed paths with `-z` into loops of `read -r`, each quoted, and the snapshot runner call takes its files as arguments, so a path with a space or a glob character is read as itself.
+- Replace refs (4.3). The gates export `GIT_NO_REPLACE_OBJECTS=1`, and `gate_origin` refuses a ref under refs/replace. The guard's own git calls already pass `--no-replace-objects` (:583), and it reads no ref of origin/main for a judgment, so its half of the entry holds.
+- The merge resolution (4.4). A case with a secret only in a merge's resolution; the code scans with `-m` today, so its red commit drops `-m` from the log scan, as 2.9's does for the trailer, and the fix restores it.
+- Failures (4.5). `bad` counts, each gate compares the count with its start, and the script exits 1 when the count is not 0.
+- The scanner's status (4.6). `scanned` of tools/rules.sh runs the scanner, calls `bad` when it exits 2, and reports its hits; the content, pr-body, and docs-lint checks use it.
+- The attribution block (4.7). The four lines are matched inside the lines from `"attribution": {` to its closing brace.
+- Scenario names (4.8). A name is matched as a whole word in a `.rb` file under test/ or in tools/tools_test.sh, not in a snapshot or any other file.
+- The docs gate (4.9). The added or removed agent, command, or workflow file check keeps its stricter rule, no proposal excuse, and the later process check skips what it already refused, so one cause prints one line; the entry's own fix, dropping the stricter rule, would let a proposal excuse an added agent file, a weaker gate that is not made here. `stays` is a top-level function reading the proposals it is given.
+- The session line (4.10). The pattern starts at a line start after bullet marks and spaces.
+- The helpers (4.11). `bad` and `ok` live in tools/rules.sh beside `report`, which already calls `bad`, and tools/gates.sh and tools/docs_lint.sh source them.
+- The header (4.12). The cases gate says what it checks: a changed code line of a script under tools/ needs an added expect case in tools/tools_test.sh, not one per script, since the cases call scripts by subcommand and by function; the entry's alternative, an expect line naming each script, would refuse the cases written through a helper such as `gates`.
+- TAB (4.13). The assignment is deleted from tools/docs_lint.sh; the test finds a top-level variable assigned and never read.
+- The hosted origin (4.14). tools/rules.sh holds `HOSTED_ORIGIN_RE`, `gate_origin` refuses an origin address that does not match it, and tools/agent_guard.sh keeps a copy held equal by a case, as `RISKY_CONFIG` is.
+
+The entries' clauses on other files: "Small tidy-ups found at bd86828" names carat/ code in six clauses (options.rb, ex_table.rb, ui_requests.rb, walk_history.rb, repeat_last.rb, plugin_host.rb, plugin_events.rb, syntax_cache.rb), which lie outside tools/ and stay with the backlog files of their code, `KEYHINTS_DELAY` and `@index` being read now; its spec_validate.sh clause names a line that is gone. "Tools gates fail open on edge inputs" names tools/open_pr.sh:123 (task 6.1) and tools/metrics.sh:71 (task 10.1).
