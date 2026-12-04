@@ -580,6 +580,31 @@ The built-in `explorer` plugin is Carat's own, not part of Neovim; its keys foll
 
 `j`, `k`, `gg`, `G`, counts, `<C-w>` commands, and `:` work in the tree as in any window. The tree's first row is its slot's header, and `<leader>ls` hides and shows it with its cursor (Layout slots). The tree keeps its width on `<C-w>=` and on resizes, and `:q` in it closes only the tree. Not implemented: copy, cut, and paste of files, bookmarks, git status, recursive delete, trash, and live updates when files change outside the editor.
 
+### The file tree
+
+Each tab page has a left and a right sidebar and a bottom panel. A plugin's view opens in one of them; the left sidebar is headed by the project and branch (`carat · main`) on the buffer tabs row, or on its first row when no tabs row shows, and by a header row naming its views once it holds two, the other slots keeping a header row naming theirs; the buffer tabs start at the editor's first column, after the left sidebar, with no file icon and no separator glyph between them, two blank cells apart, a dim parent folder before the name while another tab has the same name (`a/x.rb` beside `b/x.rb`), the current tab bold on the editor's background and the current tab-page number, winbar name, and shown view bold with no accent fill (at 16 colors and under NO_COLOR the row has no fill); a sidebar is drawn on a darker background than the editor and no separator glyph stands where it meets the editor (the glyph stays under NO_COLOR and at 16 colors, where the backgrounds do not show the edge), while two editor windows side by side keep their `│` line, and its rows below its text are blank, not `~`; a sidebar keeps its width and the panel its height when windows are equalized, and `<leader>ls`, `<leader>lr`, and `<leader>lp` hide and show them.
+
+With two or more file windows each shows a winbar on its first row: its file's path and, when the language server offers document symbols, the class and method the cursor is in, as `a.rb › Foo › bar` (`a.rb > Foo > bar` under `option.icons ascii`), the path and the outer names dimmed and the innermost name, or the path when there is none, on the accent the selected buffer tab shares in the current window. `option.breadcrumbs always` shows it on a single window too and `never` turns it off. The selected buffer tab reads by its accent background and bold, with no gem. Every tab ends in a thin `│` (`|`).
+
+`<leader>e` (Space, then `e`) or `:Explorer` opens a file tree in the left sidebar, 30 columns wide, rooted at the directory you started Carat in (the tab row above names it, so the tree starts at its entries), with the current file revealed and its row drawn as a full-width highlight with a bar at its left edge; the same key focuses the tree when it is open and closes it when it is focused. `:ExplorerFind` reveals the current file in the tree. Inside the tree:
+
+- `<CR>` or `l` opens a file in the window you came from; on a directory `<CR>` and `o` toggle it, `l` expands it, and `h` collapses it or goes to the parent (a top-level entry has none).
+- `s`, `v`, and `t` open the file in a horizontal split, a vertical split, or a new tab page.
+- `a` creates a file next to the entry, or a directory when the name ends with `/`; `r` renames; `d` deletes a file or an empty directory after asking `y` or `n`. The name is typed on the command line, Enter confirms, Escape cancels.
+- `R` refreshes, `H` shows dot files, `-` moves the root up, `C` makes the directory under the cursor the root, `q` closes the tree, and `?` shows these keys.
+- `j`, `k`, `gg`, `G`, and the `<C-w>` commands work as in any window; `:q` in the last file window quits even while the tree is open.
+
+The tree draws its folders and file types with the icons of Icons and Nerd Fonts, so it reads well with or without a Nerd Font. Its options live in your configuration:
+
+```
+plugin.explorer.width 30
+plugin.explorer.side left
+plugin.explorer.show_hidden false
+plugin.explorer.ignore .git build tmp
+```
+
+`side` is `left` or `right`, `show_hidden` lists names starting with a dot from the start, and `ignore` names entries the tree never lists. Add `plugin.explorer.enabled false` to turn the tree off, and bind `<leader>e` to something else, or to `none`, to free the key.
+
 ## File finder
 
 The built-in `finder` plugin is Carat's own, not part of Neovim; its keys follow the conventions of Neovim's fuzzy finders, such as telescope and fzf-lua. Every row is covered by `test/editor_finder.rb` (the word under the cursor also by `test/plugins_finder_matcher.rb`), and the ranking by `test/plugins_finder_matcher.rb`.
@@ -602,6 +627,22 @@ The built-in `finder` plugin is Carat's own, not part of Neovim; its keys follow
 ## Syntax highlighting
 
 The filetype of a buffer comes from its name (`ruby` for `.rb`, `.rake`, `.gemspec`, `.ru`, `Gemfile`, `Rakefile`, `config.ru`) or from a `#!` line naming `ruby`, directly or through `env` (`domain_filetype`). A plugin that declares the filetype tokenizes it, the built-in `ruby` plugin for Ruby (`plugins_ruby`), and the visible rows are drawn in Neovim's standard groups (`Comment`, `String`, `Type`, ...) colored by the theme (`editor_syntax`, `adapters_screen_presenter`). Differences from Neovim: there are no syntax files, `:highlight`, or `syntax sync` options; a tokenizer works line by line with an integer state, so a construct the Ruby plugin cannot encode (a third nested string or heredoc at the end of a line) is highlighted less precisely after it; the colors come from the options of Themes below, which `:colo[rscheme]` and `:set` change while the editor runs.
+
+### Highlighting and themes
+
+Carat highlights the files whose filetype a plugin tokenizes; the built-in `ruby` plugin covers Ruby: `.rb`, `.rake`, `.gemspec`, and `.ru` files, `Gemfile`, `Rakefile`, `config.ru`, and any file whose first line is a `ruby` shebang. Comments and their `TODO`s, keywords, definitions, constants, variables, symbols, numbers, strings with escapes and nested interpolation, percent literals, heredocs, and regular expressions get Neovim's standard highlight groups, and a construct that spans lines keeps its color on the lines that follow. Only the rows on the screen and the rows above them are ever tokenized, so a large file opens as fast as a plain one, and an edit re-highlights only until the colors after it are the same as before.
+
+- `:syntax off` draws every buffer plain and `:syntax on` brings the colors back.
+- `:set filetype=ruby` (or `:set ft=ruby`) highlights the current buffer as Ruby, `:set syntax=OFF` turns one buffer plain, and `:set ft?` shows the filetype.
+
+The colors come from a palette, chosen by the `option.theme` line of the configuration: Carat's own `carat-dark`, the default, and `carat-light`, with a sapphire accent, or the other editors' `one_dark` and `dark_plus` (Visual Studio Code's Dark+) for a dark terminal and `one_light` and `light_plus` for a light one. `:colorscheme one_dark` (`:colo`, `<Tab>` completing the names) or `:set theme=one_dark` switches the palette while the editor runs, every color drawn again at once, `:colorscheme` alone shows its name, and `:set bg=terminal` switches the background. Each palette has its own syntax colors and colors the status bar and its mode pill, the file name and the position leading in bold while the file's folder, the branch, the server's name, the file type, the encoding, and the percent step back in a quiet color of the bar's own that reads at 4.5:1 at every color depth, the groups of the bar three cells apart, the language server's segment and the diagnostics counts drawn on the bar's own background and readable there at 16 colors too, the buffer tabs, the line numbers, the selection, the search matches, the messages (the visual modes' `-- VISUAL --` indicator in bold normal text), and the file tree's icons as well, and every text color in it is readable on its background and on the cursor line at WCAG AA contrast. Carat's two palettes frame floats in a border color of their own that stays out of the text's way, draw the search matches on a soft tint, and keep their panels apart from the background at 256 colors; the command line's mode pill is cyan in every palette. Each sign takes its kind's color: an error red, a warning yellow, and git's added, changed, and deleted lines green, cyan, and red. By default the palette paints its own background under every cell, the cleared screen included, which needs a terminal that clears with the current background color, as most do; `option.background terminal` keeps the terminal's own background instead. In the bottom row an error shows an icon, its code in bold red, and its text, any other message, the visual mode indicator, and the command line's prompt and pending keys are dim, and insert mode leaves the row blank, since the status bar's pill shows the mode.
+
+```
+option.theme light_plus
+option.background terminal
+```
+
+Carat writes 24-bit colors when the terminal sets `COLORTERM` to `truecolor` or `24bit` (most modern terminals do), the 256-color palette otherwise, and the 16 basic colors when `TERM` names a terminal that has only those, such as the Linux console (`linux`). To turn the Ruby highlighting off, add the line `plugin.ruby.enabled false`.
 
 ## Themes
 
@@ -732,3 +773,22 @@ Differences from Neovim: Neovim's `winborder` is empty by default, drawing no bo
 ## Options read so far
 
 `number`, `relativenumber`, `tabstop`, `shiftwidth`, `expandtab`, `autoindent`, `scroll`, `scrolloff`, `timeoutlen`, `keyhints.delay` (Key hints), `layout.left_width`, `layout.right_width`, and `layout.panel_height` (Layout slots), `breadcrumbs` (Breadcrumbs), `undolevels`, `icons`, `theme`, and `background` (Themes), `showtabline` (Status bar and buffer tabs), `startscreen` and `reducedmotion` (Start screen), `indentguides` and `indentguides.char` (Indent guides), `list` and `listchars` (Whitespace marks), `hidden` (the `:e` and `:b` rows), `winborder` (Float borders), from the `option.*` lines of the configuration files; every one of them but `theme`, `background`, `keyhints.delay`, the `layout.*` sizes, `indentguides`, and `indentguides.char` is set by `:set` too (`startscreen` only at startup), checked by the rule of its line, and shows at once (the frame drawn again, the number column, tab stops, and winbars following), `name&` resetting it to the value the shipped configuration gives it; `ignorecase`, `smartcase`, `hlsearch`, `incsearch`, and `cursorline` have Neovim's defaults (off, off, on, on, off; the shipped configuration turns `smartcase` and `cursorline` on); `hidden` is on, as in Neovim: a switch to another buffer leaves a modified one hidden, and `option.hidden false` refuses it with `E37` (the `:e` and buffer rows); `filetype` and `syntax` per buffer, set by `:set`. `scrolloff` is capped at half the window height as in Neovim. `scroll` of 0 scrolls half the window, as in Neovim, but the option is global. `shiftwidth` of 0 uses `tabstop`, as in Neovim.
+
+### Icons and Nerd Fonts
+
+The file explorer, the diagnostics, and the plugins draw small icons: folders, file types, error and warning markers. By default they are triangles, bullets, and geometric shapes that common terminal fonts already have, each one cell wide, so no extra font is needed. The `icons` option chooses the set:
+
+```
+option.icons unicode
+```
+
+`unicode` is the default; `nerd` draws Nerd Font glyphs and needs a Nerd Font, below; `ascii` uses plain characters such as `+`, `-`, `*`, and `!`, and also draws the window separators as `|` and `-`, the progress bar as `#` and `-`, and the bullets, quote bars, rules, and table borders of documentation and the reading view as `*`, `|`, `-`, and `+`, so the whole screen is ASCII. Plugins ask for icons by name, so the option switches every icon in the editor.
+
+To use the Nerd Font icons, install a Nerd Font, select it in your terminal, and set `option.icons nerd`. JetBrainsMono Nerd Font is a good choice.
+
+- macOS: `brew install --cask font-jetbrains-mono-nerd-font`, then pick "JetBrainsMono Nerd Font" in the terminal's profile settings.
+- Arch Linux: `pacman -S ttf-jetbrains-mono-nerd`.
+- Other Linux distributions: download the `JetBrainsMono` archive from the Nerd Fonts project's releases, unpack it into `~/.local/share/fonts/`, and run `fc-cache -f`.
+- Windows: install the font on the Windows side (unpack the same archive and select the font files, then "Install") and choose it in Windows Terminal's profile, so a terminal running Carat under WSL draws with it.
+
+Then select the font in the terminal: in iTerm2, Terminal.app, Windows Terminal, GNOME Terminal, Konsole, Alacritty, WezTerm, kitty, and the others, the font is a setting of the profile or the configuration file; the terminal, not Carat, draws the glyphs. Without a Nerd Font the `nerd` icon cells show boxes or blanks.
