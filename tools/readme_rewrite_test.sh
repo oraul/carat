@@ -775,7 +775,48 @@ group_backlog_closed() {
   fi
 }
 
-groups=${*:-targets workflow-docs config-docs ex-docs view-docs key-docs summary-docs readme budget paragraphs mermaid gates commit-scopes backlog-closed}
+# moved_entry FILE TITLE: the entry moved to FILE with its text, its location
+# line naming FILE, and it is gone from the README's backlog file.
+moved_entry() {
+  has_entry "$1" "$2"
+  no_entry docs/backlog/README.md.md "$2"
+  entry "$1" "$2" | grep -E '^- (Where|Location):' | head -1 > "$work/loc"
+  doc=$(printf '%s\n' "$1" | sed -e 's|^docs/backlog/||' -e 's|[.]md$||')
+  if ! grep -q -F -e "$doc" "$work/loc"; then
+    echo "fail: the location line of the entry in $1 does not name $doc: $2"
+    fail=1
+  fi
+}
+
+# group_backlog_moved: the other entries of docs/backlog/README.md.md moved
+# with their text to the backlog file of the document that holds the text now;
+# the one whose text the README still holds stays.
+group_backlog_moved() {
+  conv=docs/backlog/docs/conventions.md.md
+  comp=docs/backlog/docs/compatibility.md.md
+  moved_entry $conv "The README's commands table omits six make targets"
+  moved_entry $conv "The README omits gt and node (sprint-18 sweep quality)"
+  moved_entry $comp "Completion docs advisories"
+  moved_entry $comp "The README's parameter-info sentence splits a paragraph"
+  moved_entry $comp "Quality advisory: README says finder boxes share an edge under every border (README.md:58)"
+  has_entry docs/backlog/README.md.md "Spinel's MIT notice does not travel with the vendored generated header (README.md:212)"
+  # the moved entries carry their whole text: the merged entry and the facts
+  grep -q -F -e "the commands table omits make pack, clean, spinel-rev, and help" $conv 2> /dev/null || {
+    echo "fail: $conv lost the merged entry of the commands table"
+    fail=1
+  }
+  head -1 $conv 2> /dev/null | grep -q -x '# Backlog: docs/conventions.md' || {
+    echo "fail: $conv does not start with its backlog heading"
+    fail=1
+  }
+  n=$(grep -c '^##' docs/backlog/README.md.md)
+  if [ "$n" != 1 ]; then
+    echo "fail: docs/backlog/README.md.md holds $n entries, wanted the one the README still holds"
+    fail=1
+  fi
+}
+
+groups=${*:-targets workflow-docs config-docs ex-docs view-docs key-docs summary-docs readme budget paragraphs mermaid gates commit-scopes backlog-closed backlog-moved}
 for g in $groups; do
   case $g in
     targets) group_targets ;;
@@ -792,6 +833,7 @@ for g in $groups; do
     gates) group_gates ;;
     commit-scopes) group_commit_scopes ;;
     backlog-closed) group_backlog_closed ;;
+    backlog-moved) group_backlog_moved ;;
     *) echo "unknown group: $g"; exit 2 ;;
   esac
 done

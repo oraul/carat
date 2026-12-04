@@ -2029,6 +2029,7 @@ expect "readme rewrite: the mermaid group passes" 0 '^ok   readme rewrite: merma
 expect "readme rewrite: the gates group passes" 0 '^ok   readme rewrite: gates$' sh "$here/readme_rewrite_test.sh" gates
 expect "readme rewrite: the commit-scopes group passes" 0 '^ok   readme rewrite: commit-scopes$' sh "$here/readme_rewrite_test.sh" commit-scopes
 expect "readme rewrite: the backlog-closed group passes" 0 '^ok   readme rewrite: backlog-closed$' sh "$here/readme_rewrite_test.sh" backlog-closed
+expect "readme rewrite: the backlog-moved group passes" 0 '^ok   readme rewrite: backlog-moved$' sh "$here/readme_rewrite_test.sh" backlog-moved
 
 echo "$passed/$total passed"
 test "$passed" -eq "$total"
