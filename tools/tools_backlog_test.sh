@@ -3,7 +3,7 @@
 # admits and refuses, and the other tools the sprint's tasks touch.
 # tools/tools_test.sh runs every group as a case.
 # Usage: sh tools/tools_backlog_test.sh [GROUP...]   with no group, every group runs;
-# groups: redirect-read, cp-target, openspec-pin, modules, hook-cwd, json-escapes, tilde, uniq-value, cd-relative, change-lookup, printf-header, dangling-link, worktree-once, ruby-guard, trailer-copies, binary-scan, gate-paths, replace-refs, merge-resolution, fail-count, scanner-status, attribution-block, scenario-names, docs-one-fail, session-line, shared-helpers, gates-header, unused-vars, hosted-origin, ci-scope, ci-scope-renames, ci-scope-one-call, ci-scope-spin-passed, ci-scope-sha-case, ci-scope-defaults, ci-scope-answer-comment
+# groups: redirect-read, cp-target, openspec-pin, modules, hook-cwd, json-escapes, tilde, uniq-value, cd-relative, change-lookup, printf-header, dangling-link, worktree-once, ruby-guard, trailer-copies, binary-scan, gate-paths, replace-refs, merge-resolution, fail-count, scanner-status, attribution-block, scenario-names, docs-one-fail, session-line, shared-helpers, gates-header, unused-vars, hosted-origin, ci-scope, ci-scope-renames, ci-scope-one-call, ci-scope-spin-passed, ci-scope-sha-case, ci-scope-defaults, ci-scope-answer-comment, ci-scope-environment
 # Run from anywhere; paths come from this file's place.
 set -u
 here=$(cd "$(dirname "$0")" && pwd)
@@ -912,7 +912,14 @@ group_ci_scope_answer_comment() {
   check "ci-scope-answer-comment: the answer comment names the compile line" 0 '^1$' lines_with "$proj/answer" 'compile='
 }
 
-groups=${*:-redirect-read cp-target openspec-pin modules hook-cwd json-escapes tilde uniq-value cd-relative change-lookup printf-header dangling-link worktree-once ruby-guard trailer-copies binary-scan gate-paths replace-refs merge-resolution fail-count scanner-status attribution-block scenario-names docs-one-fail session-line shared-helpers gates-header unused-vars hosted-origin ci-scope ci-scope-renames ci-scope-one-call ci-scope-spin-passed ci-scope-sha-case ci-scope-defaults ci-scope-answer-comment}
+group_ci_scope_environment() {
+  header_of "$here/ci_scope.sh" > "$proj/scope-header"
+  check "ci-scope-environment: the header leaves no orphan line a pull request" 0 '^0$' lines_with "$proj/scope-header" '^# a pull request$'
+  check "ci-scope-environment: the header is within 76 columns" 0 '^0$' over76 "$proj/scope-header"
+  check "ci-scope-environment: the header names PR and HEAD_SHA on one line" 0 '^1$' lines_with "$proj/scope-header" 'PR [(]its number[)] and HEAD_SHA'
+}
+
+groups=${*:-redirect-read cp-target openspec-pin modules hook-cwd json-escapes tilde uniq-value cd-relative change-lookup printf-header dangling-link worktree-once ruby-guard trailer-copies binary-scan gate-paths replace-refs merge-resolution fail-count scanner-status attribution-block scenario-names docs-one-fail session-line shared-helpers gates-header unused-vars hosted-origin ci-scope ci-scope-renames ci-scope-one-call ci-scope-spin-passed ci-scope-sha-case ci-scope-defaults ci-scope-answer-comment ci-scope-environment}
 for g in $groups; do
   case $g in
     redirect-read) group_redirect_read ;;
@@ -951,6 +958,7 @@ for g in $groups; do
     ci-scope-sha-case) group_ci_scope_sha_case ;;
     ci-scope-defaults) group_ci_scope_defaults ;;
     ci-scope-answer-comment) group_ci_scope_answer_comment ;;
+    ci-scope-environment) group_ci_scope_environment ;;
     *) echo "unknown group: $g"; exit 2 ;;
   esac
 done
