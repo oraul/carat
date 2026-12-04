@@ -79,5 +79,5 @@
 
 - [x] 11.1 A pass-through end mark still lets keys of later reads run (finding: A pass-through end mark still lets keys of later reads run) [review] (test: sh tools/guard_lows_test.sh paste-reads)
   Reword the paste sentence of docs/compatibility.md and the key-input delta spec to the bytes of the same read, and say a later read decodes as usual
-- [ ] 11.2 DeletePath and RenamePath promise a later change that no backlog or deferred entry records (finding: DeletePath and RenamePath promise a later change that no backlog or deferred entry records) [review] (test: sh tools/guard_lows_test.sh deferred-links)
+- [x] 11.2 DeletePath and RenamePath promise a later change that no backlog or deferred entry records (finding: DeletePath and RenamePath promise a later change that no backlog or deferred entry records) [review] (test: sh tools/guard_lows_test.sh deferred-links)
   Add the entry to docs/sprints/deferred.md (rename and delete by descriptor, the Spinel limit unknown) and make the two comments point at it
