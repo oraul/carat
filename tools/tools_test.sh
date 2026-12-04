@@ -2135,5 +2135,6 @@ expect "tools backlog: the docs-lint-header-lanes group passes" 0 '^ok   tools b
 expect "tools backlog: the metrics-compare-missing group passes" 0 '^ok   tools backlog: metrics-compare-missing$' sh "$here/tools_backlog_test.sh" metrics-compare-missing
 expect "tools backlog: the metrics-field-read group passes" 0 '^ok   tools backlog: metrics-field-read$' sh "$here/tools_backlog_test.sh" metrics-field-read
 expect "tools backlog: the metrics-field-glob group passes" 0 '^ok   tools backlog: metrics-field-glob$' sh "$here/tools_backlog_test.sh" metrics-field-glob
+expect "tools backlog: the metrics-pickers group passes" 0 '^ok   tools backlog: metrics-pickers$' sh "$here/tools_backlog_test.sh" metrics-pickers
 echo "$passed/$total passed"
 test "$passed" -eq "$total"
