@@ -34,6 +34,17 @@ The list and the preview of a picker SHALL read as one frame: the preview's box 
 - **WHEN** `option.icons ascii` is set and the finder opens on a 120-column screen
 - **THEN** the corners and the joints are `+`, the edges `-` and `|`, and the keys stay in the bottom border
 
+### Requirement: The finder styles its rows only with groups the host resolved
+The finder SHALL check the host's answer for the group names `PmenuMarkSel` and `PmenuLabelSel` when it activates, and when either was refused it SHALL style the highlighted row with no span, the selection fill alone, so no request names an unresolved group.
+
+#### Scenario: A host that accepts the group names gets the row's spans
+- **WHEN** the finder opens and the highlight moves on a host that resolves both names
+- **THEN** each restyle holds the highlighted row's `PmenuMarkSel` span on its bar and `PmenuLabelSel` span on its label
+
+#### Scenario: A host that refuses the group names leaves the selection fill alone
+- **WHEN** the finder opens and the highlight moves on a host that refuses both names
+- **THEN** each restyle holds no span, every request succeeds, and none names group 0
+
 ## REMOVED Requirements
 
 ### Requirement: The rows are capped and the title says so

@@ -98,6 +98,7 @@ module Carat
         # @rbs @preview_box: String
         # @rbs @rows: Integer
         # @rbs @cols: Integer
+        # @rbs @styled: bool
         # @rbs @mark_group: Integer
         # @rbs @label_group: Integer
 
@@ -124,6 +125,7 @@ module Carat
           @preview_box = ""
           @rows = 24
           @cols = 80
+          @styled = false
           @mark_group = 0
           @label_group = 0
         end
@@ -161,8 +163,11 @@ module Carat
         #: (Carat::PluginApi::Host) -> void
         def activate(host)
           @host = host
-          @mark_group = host.syntax_group(MARK_GROUP).number
-          @label_group = host.syntax_group(LABEL_GROUP).number
+          mark = host.syntax_group(MARK_GROUP)
+          label = host.syntax_group(LABEL_GROUP)
+          @styled = mark.ok && label.ok
+          @mark_group = mark.number
+          @label_group = label.number
         end
 
         #: () -> void
@@ -627,14 +632,18 @@ module Carat
         # Styles the list float's highlighted row as design section 5 draws
         # a selected list row, after every fill, which drops the style: the
         # row in the selection fill, its mark in PmenuMarkSel and its label,
-        # the text after the mark, in PmenuLabelSel. The empty list (No
-        # match, the grep hint) is left unstyled.
+        # the text after the mark, in PmenuLabelSel; with no span, the fill
+        # alone, when the host refused either group's name in activate. The
+        # empty list (No match, the grep hint) is left unstyled.
         #: (Carat::PluginApi::Host, Array[String], Integer) -> void
         def style_list(host, rows, height)
           return if @list_float == 0 || @matches.empty?
           row = @selected - list_top(height) + QUERY_ROWS
           length = rows[row].length - MARK.length
-          spans = length > 0 ? [row, 0, 1, @mark_group, row, MARK.length, length, @label_group] : [row, 0, 1, @mark_group]
+          spans = Grep.no_ints
+          if @styled
+            spans = length > 0 ? [row, 0, 1, @mark_group, row, MARK.length, length, @label_group] : [row, 0, 1, @mark_group]
+          end
           host.style_float(@list_float, row, spans)
         end
 
