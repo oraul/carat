@@ -1,7 +1,7 @@
 #!/bin/sh
-# Tests that the git-tools change's panel spec says what the code and docs/plugins.md say.
-# It reads the spec only; drop this test once the change is delivered, and its docs/codebase-map.md line with it.
-# Usage: sh tools/git_tools_docs_test.sh [GROUP...]   with no group, every group runs; groups: spec
+# Tests that the git-tools change's panel spec and the host comments of carat/plugin_api.rb say what the code and docs/plugins.md say.
+# It reads the spec and the comment above each named method only; drop this test once the change is delivered, and its docs/codebase-map.md line with it.
+# Usage: sh tools/git_tools_docs_test.sh [GROUP...]   with no group, every group runs; groups: spec, comments
 set -u
 API=carat/plugin_api.rb
 fail=0
@@ -33,10 +33,23 @@ group_spec() {
   denies 'accepted only inside the working directory' "$line" "the panel's async-port requirement"
 }
 
-groups=${*:-spec}
+group_comments() {
+  cancel=$(comment cancel_task)
+  says 'push or pull' "$cancel" "the comment of Host#cancel_task"
+  says 'transport' "$cancel" "the comment of Host#cancel_task"
+  says 'not one of the plugin' "$cancel" "the comment of Host#cancel_task"
+  program=$(comment run_program)
+  says 'git commit, push, or pull' "$program" "the comment of Host#run_program"
+  says '--git-dir' "$program" "the comment of Host#run_program"
+  says '--work-tree' "$program" "the comment of Host#run_program"
+  says 'trusted roots' "$program" "the comment of Host#run_program"
+}
+
+groups=${*:-spec comments}
 for g in $groups; do
   case $g in
     spec) group_spec ;;
+    comments) group_comments ;;
     *) echo "unknown group: $g"; exit 2 ;;
   esac
 done
