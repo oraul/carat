@@ -1,0 +1,17 @@
+ok   git --git-dir=/elsewhere/.git status is refused by run_program and by the program task
+ok   git --git-dir /elsewhere/.git log is refused by run_program and by the program task
+ok   git --work-tree /elsewhere status is refused by run_program and by the program task
+ok   git --work-tree=/elsewhere status is refused by run_program and by the program task
+ok   git -C /project --git-dir=/elsewhere/.git status is refused by run_program and by the program task
+ok   git --git-dir=/project/.git --work-tree=/elsewhere status is refused by run_program and by the program task
+ok   git --git-dir=.git status is refused by run_program and by the program task
+ok   git --work-tree=sub status is refused by run_program and by the program task
+ok   git --git-dir=/project/../elsewhere/.git status is refused by run_program and by the program task
+ok   git --git-dir is refused by run_program and by the program task
+ok   a refused request starts nothing and holds no task
+ok   git --git-dir=/project/.git status is not refused
+ok   git --git-dir /project/.git --work-tree /project status is not refused
+ok   git -C /project --git-dir=/project/.git log is not refused
+ok   git --work-tree=/project/sub status is not refused
+ok   git status is not refused
+use_cases_git_dirs: 16 passed, 0 failed

@@ -1,0 +1,16 @@
+ok   the plugin API has 2.20, the version that adds the push and pull request
+ok   the word push starts one job
+ok   git runs push with no remote, URL, or refspec
+ok   the word pull starts a job once the push ended
+ok   a pull is fast-forward only and never opens an editor
+ok   the argv starts with the safety words
+ok   a remote, a URL, a refspec, an option, an empty word, or another spelling is refused
+ok   a refused word starts no job and runs no git
+ok   the last line and the exit status are shown when the job ends
+ok   a pull that cannot fast-forward ends with its status as an error
+ok   an escape of the job's output does not reach the message
+ok   the first request starts
+ok   a second request while the first has not ended is refused and starts no second job
+ok   only the first ran
+ok   outside a trusted root the request starts nothing
+use_cases_git_transport: 15 passed, 0 failed

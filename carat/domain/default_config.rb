@@ -232,7 +232,7 @@ module Carat
       keymap.normal <C-i> jump.newer
       keymap.normal <C-s> file.save
       # The leader groups: w windows, q quit, f files, b buffers, d docs, l
-      # layout; e is the explorer plugin's.
+      # layout; e is the explorer plugin's, g the git plugin's.
       # keymap.group <keys> <name> names a normal-mode prefix in the key hints.
       keymap.group <leader> leader
       keymap.group <leader>w windows
@@ -241,6 +241,7 @@ module Carat
       keymap.group <leader>b buffers
       keymap.group <leader>d docs
       keymap.group <leader>l layout
+      keymap.group <leader>g git
       keymap.group g goto
       keymap.group z view
       keymap.group <C-w> window
@@ -853,6 +854,7 @@ module Carat
       plugin.finder.enabled true
       plugin.finder.ignore .git build tmp
       plugin.git_signs.enabled true
+      plugin.git.enabled true
     CARATRC
   end
 end

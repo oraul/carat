@@ -5,7 +5,7 @@ require_relative "../carat/testing"
 # with every other test in one program; the guard at the end runs it when
 # the file is compiled on its own (make test-one).
 #
-# A float's footer (set_float_footer, API 2.19): the keys that matter sit
+# A float's footer (set_float_footer, API 2.21): the keys that matter sit
 # in the bottom border, from the cell after its left corner, as the title
 # sits in the top one (docs/design.md section 1).
 module EditorFloatFooterTest
@@ -89,8 +89,8 @@ module EditorFloatFooterTest
     other = h.plugins.window_requests.set_float_footer("other", id, "x")
     t.assert_equal([false, "No float 99", false, "No float #{id}"], [missing.ok, missing.message, other.ok, other.message], "A bad footer request is refused: an unknown float and another plugin's float fail with No float N")
 
-    # Scenario: The plugin API is 2.19.
-    t.assert_equal("2.19", API::VERSION, "the plugin API is 2.19")
+    # Scenario: The plugin API is 2.21.
+    t.assert_equal("2.21", API::VERSION, "the plugin API is 2.21")
 
     t.finish
   end

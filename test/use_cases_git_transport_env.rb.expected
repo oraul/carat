@@ -1,0 +1,8 @@
+ok   the push and the pull carry the safety words and the policy words on the command line
+ok   both run with https and ssh allowed, no prompt, and the ssh and askpass variables removed
+ok   a program the plugin runs starts
+ok   the commit and a generic program allow no transport, and neither removes a variable
+ok   a program after a push is back to an empty GIT_ALLOW_PROTOCOL
+ok   without the removal the child sees the four variables of the editor's environment
+ok   with the removal the child sees none of them and the protocols given
+use_cases_git_transport_env: 7 passed, 0 failed

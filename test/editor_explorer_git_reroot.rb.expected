@@ -1,0 +1,5 @@
+ok   the tree shows a mark for each of the three changed files before the reroot
+ok   the root moved up to a directory outside every trusted root, the host refused its git, nothing ran, and no row keeps a mark
+ok   the marks show before the new root
+ok   a new root that is no repository shows no mark either
+editor_explorer_git_reroot: 4 passed, 0 failed

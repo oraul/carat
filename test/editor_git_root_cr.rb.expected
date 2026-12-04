@@ -1,0 +1,10 @@
+ok   the diff takes the root answer "/project\r\n" for no root, runs nothing after it and says so
+ok   the blame takes the root answer "/project\r\n" for no root, runs nothing after it and says so
+ok   the explorer takes the root answer "/project\r\n" for no root and runs nothing after it
+ok   the diff takes the root answer "/project\r" for no root, runs nothing after it and says so
+ok   the blame takes the root answer "/project\r" for no root, runs nothing after it and says so
+ok   the explorer takes the root answer "/project\r" for no root and runs nothing after it
+ok   the diff takes the root answer "/project\r\r\n" for no root, runs nothing after it and says so
+ok   the blame takes the root answer "/project\r\r\n" for no root, runs nothing after it and says so
+ok   the explorer takes the root answer "/project\r\r\n" for no root and runs nothing after it
+editor_git_root_cr: 9 passed, 0 failed

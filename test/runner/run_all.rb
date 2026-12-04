@@ -125,6 +125,8 @@ require_relative "../editor_ex_marks"
 require_relative "../editor_ex_offsets"
 require_relative "../editor_ex_patterns"
 require_relative "../editor_explorer"
+require_relative "../editor_explorer_git"
+require_relative "../editor_explorer_git_reroot"
 require_relative "../editor_finder"
 require_relative "../editor_finder_grep"
 require_relative "../editor_finder_grep_cancel"
@@ -136,10 +138,35 @@ require_relative "../editor_float_footer"
 require_relative "../editor_float_joint"
 require_relative "../editor_floats"
 require_relative "../editor_folds"
+require_relative "../editor_git_panel"
+require_relative "../editor_git_panel_open"
+require_relative "../editor_git_panel_slow"
 require_relative "../editor_git_signs"
 require_relative "../editor_git_signs_stale"
 require_relative "../editor_git_signs_many"
 require_relative "../editor_git_signs_tasks"
+require_relative "../editor_git_bytes"
+require_relative "../editor_git_commit"
+require_relative "../use_cases_git_transport"
+require_relative "../use_cases_git_transport_env"
+require_relative "../editor_git_push_pull"
+require_relative "../editor_git_pull_buffers"
+require_relative "../editor_git_pull_filters"
+require_relative "../editor_git_pull_root"
+require_relative "../editor_git_push_root"
+require_relative "../editor_git_transport_busy"
+require_relative "../editor_git_diff"
+require_relative "../editor_git_diff_marker"
+require_relative "../editor_git_blame"
+require_relative "../editor_git_diff_refusals"
+require_relative "../editor_git_view_root"
+require_relative "../editor_git_filters"
+require_relative "../editor_git_words"
+require_relative "../editor_git_root"
+require_relative "../editor_git_root_lines"
+require_relative "../editor_git_root_cr"
+require_relative "../editor_git_unstage"
+require_relative "../editor_git_stage"
 require_relative "../editor_global"
 require_relative "../editor_grammar"
 require_relative "../editor_insert"
@@ -189,8 +216,15 @@ require_relative "../lint_records"
 require_relative "../lint_threads"
 require_relative "../lint_uses"
 require_relative "../plugins_explorer"
+require_relative "../plugins_explorer_git"
+require_relative "../plugins_explorer_git_narrow"
+require_relative "../plugins_explorer_git_conflict"
 require_relative "../plugins_finder_matcher"
 require_relative "../plugins_git_signs_diff"
+require_relative "../plugins_git_docs"
+require_relative "../plugins_git_status"
+require_relative "../plugins_git_invisible"
+require_relative "../plugins_git_format_ranges"
 require_relative "../plugins_program_task"
 require_relative "../plugins_program_task_limit"
 require_relative "../plugins_ruby"
@@ -206,6 +240,9 @@ require_relative "../smoke_editor"
 require_relative "../use_cases_actions"
 require_relative "../use_cases_arrange_view"
 require_relative "../use_cases_ex"
+require_relative "../use_cases_git_refusal"
+require_relative "../use_cases_git_dirs"
+require_relative "../use_cases_git_subcommand_dirs"
 require_relative "../use_cases_plugin_files"
 require_relative "../use_cases_plugin_floats"
 require_relative "../use_cases_plugin_hardening"
@@ -335,6 +372,8 @@ when "editor_ex_marks" then EditorExMarksTest.main
 when "editor_ex_offsets" then EditorExOffsetsTest.main
 when "editor_ex_patterns" then EditorExPatternsTest.main
 when "editor_explorer" then EditorExplorerTest.main
+when "editor_explorer_git" then EditorExplorerGitTest.main
+when "editor_explorer_git_reroot" then EditorExplorerGitRerootTest.main
 when "editor_finder" then EditorFinderTest.main
 when "editor_finder_grep" then EditorFinderGrepTest.main
 when "editor_finder_grep_cancel" then EditorFinderGrepCancelTest.main
@@ -346,10 +385,35 @@ when "editor_float_footer" then EditorFloatFooterTest.main
 when "editor_float_joint" then EditorFloatJointTest.main
 when "editor_floats" then EditorFloatsTest.main
 when "editor_folds" then EditorFoldsTest.main
+when "editor_git_panel" then EditorGitPanelTest.main
+when "editor_git_panel_open" then EditorGitPanelOpenTest.main
+when "editor_git_panel_slow" then EditorGitPanelSlowTest.main
 when "editor_git_signs" then EditorGitSignsTest.main
 when "editor_git_signs_stale" then EditorGitSignsStaleTest.main
 when "editor_git_signs_many" then EditorGitSignsManyTest.main
 when "editor_git_signs_tasks" then EditorGitSignsTasksTest.main
+when "editor_git_bytes" then EditorGitBytesTest.main
+when "editor_git_commit" then EditorGitCommitTest.main
+when "use_cases_git_transport" then UseCasesGitTransportTest.main
+when "use_cases_git_transport_env" then UseCasesGitTransportEnvTest.main
+when "editor_git_push_pull" then EditorGitPushPullTest.main
+when "editor_git_pull_buffers" then EditorGitPullBuffersTest.main
+when "editor_git_pull_filters" then EditorGitPullFiltersTest.main
+when "editor_git_pull_root" then EditorGitPullRootTest.main
+when "editor_git_push_root" then EditorGitPushRootTest.main
+when "editor_git_transport_busy" then EditorGitTransportBusyTest.main
+when "editor_git_diff" then EditorGitDiffTest.main
+when "editor_git_diff_marker" then EditorGitDiffMarkerTest.main
+when "editor_git_blame" then EditorGitBlameTest.main
+when "editor_git_diff_refusals" then EditorGitDiffRefusalsTest.main
+when "editor_git_view_root" then EditorGitViewRootTest.main
+when "editor_git_filters" then EditorGitFiltersTest.main
+when "editor_git_words" then EditorGitWordsTest.main
+when "editor_git_root" then EditorGitRootTest.main
+when "editor_git_root_lines" then EditorGitRootLinesTest.main
+when "editor_git_root_cr" then EditorGitRootCrTest.main
+when "editor_git_unstage" then EditorGitUnstageTest.main
+when "editor_git_stage" then EditorGitStageTest.main
 when "editor_global" then EditorGlobalTest.main
 when "editor_grammar" then EditorGrammarTest.main
 when "editor_insert" then EditorInsertTest.main
@@ -399,8 +463,15 @@ when "lint_records" then LintRecordsTest.main
 when "lint_threads" then LintThreadsTest.main
 when "lint_uses" then LintUsesTest.main
 when "plugins_explorer" then PluginsExplorerTest.main
+when "plugins_explorer_git" then PluginsExplorerGitTest.main
+when "plugins_explorer_git_narrow" then PluginsExplorerGitNarrowTest.main
+when "plugins_explorer_git_conflict" then PluginsExplorerGitConflictTest.main
 when "plugins_finder_matcher" then PluginsFinderMatcherTest.main
 when "plugins_git_signs_diff" then PluginsGitSignsDiffTest.main
+when "plugins_git_docs" then PluginsGitDocsTest.main
+when "plugins_git_status" then PluginsGitStatusTest.main
+when "plugins_git_invisible" then PluginsGitInvisibleTest.main
+when "plugins_git_format_ranges" then PluginsGitFormatRangesTest.main
 when "plugins_program_task" then PluginsProgramTaskTest.main
 when "plugins_program_task_limit" then PluginsProgramTaskLimitTest.main
 when "plugins_ruby" then PluginsRubyTest.main
@@ -416,6 +487,9 @@ when "smoke_editor" then SmokeEditorTest.main
 when "use_cases_actions" then UseCasesActionsTest.main
 when "use_cases_arrange_view" then UseCasesArrangeViewTest.main
 when "use_cases_ex" then UseCasesExTest.main
+when "use_cases_git_refusal" then UseCasesGitRefusalTest.main
+when "use_cases_git_dirs" then UseCasesGitDirsTest.main
+when "use_cases_git_subcommand_dirs" then UseCasesGitSubcommandDirsTest.main
 when "use_cases_plugin_files" then UseCasesPluginFilesTest.main
 when "use_cases_plugin_floats" then UseCasesPluginFloatsTest.main
 when "use_cases_plugin_hardening" then UseCasesPluginHardeningTest.main

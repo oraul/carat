@@ -1932,6 +1932,15 @@ expect "git sprint: an unknown group is refused" 2 "^unknown group: nope$" sh "$
 mkdir -p "$work/git_sprint"
 expect "git sprint: a directory without the sprint fails the cited text" 1 "^fail: the sprint does not say: " sh -c 'cd "$1" && sh "$2" diff' _ "$work/git_sprint" "$here/git_sprint_test.sh"
 
+# The git-tools docs test (tools/git_tools_docs_test.sh): an unknown group is
+# refused, and a directory without the spec or the plugin API fails the
+# cited text.
+expect "git tools docs: an unknown group is refused" 2 "^unknown group: nope$" sh "$here/git_tools_docs_test.sh" nope
+mkdir -p "$work/git_tools_docs"
+expect "git tools docs: a directory without the spec fails the spec group" 1 "^fail: the panel's async-port requirement does not say: " sh -c 'cd "$1" && sh "$2" spec' _ "$work/git_tools_docs" "$here/git_tools_docs_test.sh"
+expect "git tools docs: a directory without the plugin API fails the comments group" 1 "^fail: the comment of Host#cancel_task does not say: " sh -c 'cd "$1" && sh "$2" comments' _ "$work/git_tools_docs" "$here/git_tools_docs_test.sh"
+expect "git tools docs: a directory without the version test fails the labels group" 1 "^fail: test/use_cases_plugins[.]rb holds no label that names the host version$" sh -c 'cd "$1" && sh "$2" labels' _ "$work/git_tools_docs" "$here/git_tools_docs_test.sh"
+
 # The Spinel bump's pin test (tools/spinel_pin_test.sh): an unknown group is
 # refused, a Makefile that pins the old Spinel fails the pin group, and a
 # Spinel checkout that is no repository fails the header group.
@@ -1980,7 +1989,7 @@ expect "async port: an unknown group is refused" 2 "^unknown group: nope$" sh "$
 mkdir -p "$work/async_port"
 expect "async port: a directory without the architecture fails the architecture group" 1 '^fail: docs/architecture[.]md holds no section ## Principles$' sh -c 'cd "$1" && sh "$2" architecture' _ "$work/async_port" "$here/async_port_test.sh"
 expect "async port: a directory without the architecture fails the architecture-kept group" 1 '^fail: docs/architecture[.]md does not keep: where Neovim behavior is obscure' sh -c 'cd "$1" && sh "$2" architecture-kept' _ "$work/async_port" "$here/async_port_test.sh"
-expect "async port: a directory without the plugin API fails the plugin-version group" 1 '^fail: carat/plugin_api[.]rb does not say MINOR = 19$' sh -c 'cd "$1" && sh "$2" plugin-version' _ "$work/async_port" "$here/async_port_test.sh"
+expect "async port: a directory without the plugin API fails the plugin-version group" 1 '^fail: carat/plugin_api[.]rb does not say MINOR = 21$' sh -c 'cd "$1" && sh "$2" plugin-version' _ "$work/async_port" "$here/async_port_test.sh"
 expect "async port: a directory without the idle task fails the idle-wording group" 1 '^fail: the header of carat/adapters/idle_task[.]rb does not say: next pass$' sh -c 'cd "$1" && sh "$2" idle-wording' _ "$work/async_port" "$here/async_port_test.sh"
 expect "async port: a directory without the idle task fails the idle-wrap group" 1 '^fail: carat/adapters/idle_task[.]rb does not exist$' sh -c 'cd "$1" && sh "$2" idle-wrap' _ "$work/async_port" "$here/async_port_test.sh"
 expect "async port: a directory without the AsyncTask fails the crash-doc group" 1 '^fail: the header of carat/domain/async_task[.]rb does not say: cancels itself is abandoned once$' sh -c 'cd "$1" && sh "$2" crash-doc' _ "$work/async_port" "$here/async_port_test.sh"
@@ -2017,6 +2026,25 @@ expect "guard lows: the commit-scopes-own group passes" 0 '^ok   guard lows: com
 expect "guard lows: the commit-scopes-diff group passes" 0 '^ok   guard lows: commit-scopes-diff$' sh "$here/guard_lows_test.sh" commit-scopes-diff
 expect "guard lows: the commit-scopes-rename group passes" 0 '^ok   guard lows: commit-scopes-rename$' sh "$here/guard_lows_test.sh" commit-scopes-rename
 expect "guard lows: the commit-scopes-many group passes" 0 '^ok   guard lows: commit-scopes-many$' sh "$here/guard_lows_test.sh" commit-scopes-many
+
+# The commit-scopes group judges the task scopes of a branch against the
+# tasks.md of the change the branch adds, whatever the branch is named; a
+# branch that adds none, with task scopes, fails.
+scopes_case() {
+  fresh "$1"
+  cp "$here/guard_lows_test.sh" tools/guard_lows_test.sh
+  commit "chore: add the guard lows test"
+  if [ "$2" = own ]; then
+    mkdir -p openspec/changes/archive/2026-01-01-other-name
+    printf '%s\n' "- [x] 3.2 Do the thing" > openspec/changes/archive/2026-01-01-other-name/tasks.md
+  fi
+  echo x > file.txt
+  commit "fix(t$3): do the thing"
+  BASE=main sh tools/guard_lows_test.sh commit-scopes
+}
+expect "guard lows: a branch whose own change holds its task numbers passes commit-scopes" 0 '^ok   guard lows: commit-scopes$' scopes_case scopes-own own 3-2
+expect "guard lows: a branch whose own change lacks a task number fails commit-scopes" 1 '^  \|  t3-9$' scopes_case scopes-lack own 3-9
+expect "guard lows: a branch that adds no change fails commit-scopes" 1 '^  \| .*t3-2$' scopes_case scopes-none none 3-2
 
 # The commit subject guard's test (tools/commit_subject_guard_test.sh): an
 # unknown group is refused, and each group passes. A group added to that
@@ -2061,7 +2089,15 @@ expect "readme rewrite: the backlog-closed group passes" 0 '^ok   readme rewrite
 expect "readme rewrite: the backlog-moved group passes" 0 '^ok   readme rewrite: backlog-moved$' sh "$here/readme_rewrite_test.sh" backlog-moved
 expect "readme rewrite: the review-docs-lint group passes" 0 '^ok   readme rewrite: review-docs-lint$' sh "$here/readme_rewrite_test.sh" review-docs-lint
 expect "readme rewrite: the review-scopes group passes" 0 '^ok   readme rewrite: review-scopes$' sh "$here/readme_rewrite_test.sh" review-scopes
+expect "readme rewrite: the review-scopes-none group passes" 0 '^ok   readme rewrite: review-scopes-none$' sh "$here/readme_rewrite_test.sh" review-scopes-none
+expect "readme rewrite: the review-scopes-space group passes" 0 '^ok   readme rewrite: review-scopes-space$' sh "$here/readme_rewrite_test.sh" review-scopes-space
 expect "readme rewrite: the review-backlog group passes" 0 '^ok   readme rewrite: review-backlog$' sh "$here/readme_rewrite_test.sh" review-backlog
+
+# The reading view sprint's wording test (tools/reading_mermaid_sprint_test.sh): an
+# unknown group is refused, and a directory without the sprint fails the cited text.
+expect "reading mermaid sprint: an unknown group is refused" 2 "^unknown group: nope$" sh "$here/reading_mermaid_sprint_test.sh" nope
+mkdir -p "$work/reading_mermaid"
+expect "reading mermaid sprint: a directory without the sprint fails the rows group" 1 "^fail: task 6 of the sprint does not say: " sh -c 'cd "$1" && sh "$2" rows' _ "$work/reading_mermaid" "$here/reading_mermaid_sprint_test.sh"
 
 echo "$passed/$total passed"
 test "$passed" -eq "$total"

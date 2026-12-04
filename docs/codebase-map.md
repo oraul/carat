@@ -30,6 +30,7 @@ Rules: `docs/architecture.md`, Configuration; docs/conventions.md Coding convent
 - `carat/domain/registry_source.rb`: `RegistrySource`
 - `carat/domain/root_word.rb`: `RootWord`
 - `carat/domain/trusted_roots.rb`: `TrustedRoots`
+- `carat/domain/git_subcommand.rb`: `GitSubcommand`
 
 ### Editor state and messages
 
@@ -639,7 +640,9 @@ Rules: `docs/architecture.md`, Plugins; `docs/architecture.md`, Use cases.
 - `carat/use_cases/ex/plugin_command_handler.rb`: `PluginCommandHandler`
 - `carat/use_cases/plugins/boundary.rb`: `Boundary`
 - `carat/use_cases/plugins/buffer_requests.rb`: `BufferRequests`
+- `carat/use_cases/plugins/commit_listener.rb`: `CommitListener`
 - `carat/use_cases/plugins/file_requests.rb`: `FileRequests`
+- `carat/use_cases/plugins/git_requests.rb`: `GitRequests`
 - `carat/use_cases/plugins/pending_event.rb`: `PendingEvent`
 - `carat/use_cases/plugins/plugin_entries.rb`: `PluginEntries`
 - `carat/use_cases/plugins/plugin_entry.rb`: `PluginEntry`
@@ -891,6 +894,9 @@ Uses: Plugin contract
 Rules: `docs/architecture.md`, Plugins.
 
 - `carat/plugins/explorer/file_icons.rb`: `Explorer::FileIcons`
+- `carat/plugins/explorer/git_filters.rb`: `Explorer::GitFilters`
+- `carat/plugins/explorer/git_state.rb`: `Explorer::GitState`
+- `carat/plugins/explorer/git_words.rb`: `Explorer::GitWords`
 - `carat/plugins/explorer/node.rb`: `Node`
 - `carat/plugins/explorer/plugin.rb`: `Explorer::Plugin`
 - `carat/plugins/explorer/tree.rb`: `Tree`
@@ -907,6 +913,27 @@ Rules: `docs/architecture.md`, Plugins.
 
 - `carat/plugins/hello/plugin.rb`: `Hello::Plugin`
 
+### Git plugin
+
+Belongs: the git tools: the changed files of the working tree read from git's status, and the commands built on them.
+
+Stays out: anything outside its own directory but the plugin API.
+
+Uses: Plugin contract
+
+Rules: `docs/architecture.md`, Plugins.
+
+- `carat/plugins/git/argv.rb`: `Git::Argv`
+- `carat/plugins/git/blame_reader.rb`: `Git::BlameReader`
+- `carat/plugins/git/diff_tokens.rb`: `Git::DiffTokens`
+- `carat/plugins/git/file_view.rb`: `Git::FileView`
+- `carat/plugins/git/filter_check.rb`: `Git::FilterCheck`
+- `carat/plugins/git/plugin.rb`: `Git::Plugin`
+- `carat/plugins/git/safe_text.rb`: `Git::SafeText`
+- `carat/plugins/git/status_entry.rb`: `StatusEntry`
+- `carat/plugins/git/status_list.rb`: `StatusList`
+- `carat/plugins/git/status_reader.rb`: `StatusReader`
+
 ## Composition
 
 ### Entry points
@@ -915,7 +942,7 @@ Belongs: the production require graph, the version, the executables, the generat
 
 Stays out: any behavior beyond wiring and starting the editor.
 
-Uses: Assembly, Async and JSON, Async runtime, Buffer and edits, Configuration gateway, Configuration records, Definitions and docs, Device drivers, Dispatch and key handling, Editor state and messages, Ex commands and files, Ex grammar and substitution, Explorer plugin, Finder plugin, Frame and display, Git signs plugin, Grammar and keymap, Input and idle, Inserting and completing, Language service adapters, Language service records, Motions and search, Moving and searching, Operating on text, Operators and registers, Outcome and concerns, Plugin contract, Plugin host, Plugin records, Port interfaces, Presenters, Ruby plugin, Selections, Syntax and options, Syntax and themes, Undo history, Undoing and repeating, Visual selection, Windows and layout, Windows tabs and buffers
+Uses: Assembly, Async and JSON, Async runtime, Buffer and edits, Configuration gateway, Configuration records, Definitions and docs, Device drivers, Dispatch and key handling, Editor state and messages, Ex commands and files, Ex grammar and substitution, Explorer plugin, Finder plugin, Frame and display, Git plugin, Git signs plugin, Grammar and keymap, Input and idle, Inserting and completing, Language service adapters, Language service records, Motions and search, Moving and searching, Operating on text, Operators and registers, Outcome and concerns, Plugin contract, Plugin host, Plugin records, Port interfaces, Presenters, Ruby plugin, Selections, Syntax and options, Syntax and themes, Undo history, Undoing and repeating, Visual selection, Windows and layout, Windows tabs and buffers
 
 Rules: `docs/architecture.md`, Layers; `docs/architecture.md`, Configuration; docs/conventions.md Coding conventions (key bindings in the configuration only).
 
@@ -1152,6 +1179,43 @@ Rules: docs/conventions.md Testing.
 - `test/use_cases_plugin_hardening.rb`
 - `test/use_cases_plugins.rb`
 - `test/use_cases_plugin_host_base.rb`
+- `test/plugins_git_status.rb`
+- `test/plugins_git_invisible.rb`
+- `test/plugins_git_format_ranges.rb`
+- `test/plugins_git_docs.rb`
+- `test/editor_git_panel.rb`
+- `test/editor_git_panel_open.rb`
+- `test/editor_git_panel_slow.rb`
+- `test/editor_git_stage.rb`
+- `test/editor_git_unstage.rb`
+- `test/editor_git_root.rb`
+- `test/editor_git_root_lines.rb`
+- `test/editor_git_root_cr.rb`
+- `test/editor_git_words.rb`
+- `test/editor_git_bytes.rb`
+- `test/use_cases_git_refusal.rb`
+- `test/use_cases_git_dirs.rb`
+- `test/use_cases_git_subcommand_dirs.rb`
+- `test/plugins_explorer_git.rb`
+- `test/plugins_explorer_git_narrow.rb`
+- `test/plugins_explorer_git_conflict.rb`
+- `test/editor_explorer_git.rb`
+- `test/editor_explorer_git_reroot.rb`
+- `test/editor_git_commit.rb`
+- `test/use_cases_git_transport.rb`
+- `test/use_cases_git_transport_env.rb`
+- `test/editor_git_push_pull.rb`
+- `test/editor_git_pull_buffers.rb`
+- `test/editor_git_pull_filters.rb`
+- `test/editor_git_pull_root.rb`
+- `test/editor_git_push_root.rb`
+- `test/editor_git_transport_busy.rb`
+- `test/editor_git_diff.rb`
+- `test/editor_git_diff_marker.rb`
+- `test/editor_git_blame.rb`
+- `test/editor_git_diff_refusals.rb`
+- `test/editor_git_view_root.rb`
+- `test/editor_git_filters.rb`
 
 ### Language service tests
 
@@ -1366,7 +1430,9 @@ Rules: CLAUDE.md Hard rules and docs/conventions.md Commands.
 - `tools/async_port_test.sh`
 - `tools/commit_subject_guard_test.sh`
 - `tools/git_sprint_test.sh`
+- `tools/git_tools_docs_test.sh`
 - `tools/guard_lows_test.sh`
+- `tools/reading_mermaid_sprint_test.sh`
 - `tools/readme_rewrite_test.sh`
 - `tools/spinel_pin_test.sh`
 - `tools/sprint_refs_test.sh`

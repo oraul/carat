@@ -1,0 +1,18 @@
+ok   the key opens the tree at once with no mark, asks git as a task, and runs nothing yet
+ok   git is asked for the root, the filter drivers, then the status, with the safety words, -C ROOT, and --no-optional-locks
+ok   each with lazy fetching off and no transport allowed
+ok   a changed file shows its letter in the last cell, a folder holding a change deep down a dot, the rest nothing
+ok   the dot and M are cyan, A green, ? dim, D red
+ok   R asks git again as a task
+ok   R reads the status again and the marks follow it
+ok   C makes the folder the root, asks git from it, and outside a repository the tree shows no mark
+ok   the file whose name holds U+202E shows the marker in dim, its neighbour its letter
+ok   its row shows the name with U+202E as a question mark, so the marker stays in the last cell
+ok   outside a repository git is asked for the root only and no mark shows
+ok   outside a trusted root no git runs and no mark shows
+ok   a filter driver of the repository's own file stops the chain before the status and no mark shows
+ok   a filter driver of the user's own file does not
+ok   git was asked for the root, the filters, and the status, and the marks wait
+ok   a key is handled and a frame drawn while git has not answered: the cursor moved a row in the tree
+ok   the marks are applied when git answers
+editor_explorer_git: 17 passed, 0 failed

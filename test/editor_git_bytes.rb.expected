@@ -1,0 +1,7 @@
+ok   a status holding a name that is not UTF-8 shows the host's message as the panel's one row
+ok   and the message row says so
+ok   no raw byte reaches the panel
+ok   a refresh that meets such a name replaces the list by the message
+ok   s, u, and Enter on the message row run no git and open nothing
+ok   a byte that is not UTF-8 is shown as a question mark
+editor_git_bytes: 6 passed, 0 failed

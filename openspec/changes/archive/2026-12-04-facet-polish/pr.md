@@ -10,7 +10,7 @@ Redraws the existing surfaces of the editor to the look that docs/design.md deci
 
 - Dim the window text behind a modal float to the guide tone, draw float and notice titles from the left corner with a dim count, give the grep title the one name and count form, and move the float key box queries into the float painter
 - Join the finder query, list, and preview in one frame with its keys in the border, draw folders dim and matched letters sapphire, mark the grep preview line, and style rows with checked group ids
-- Add set_float_footer, plugin API 2.19, to draw a float footer in its bottom border, join floats that share an edge with tee glyphs, and let a float span carry the dim PmenuExtra group
+- Add set_float_footer, plugin API 2.21, to draw a float footer in its bottom border, join floats that share an edge with tee glyphs, and let a float span carry the dim PmenuExtra group
 - Dock the key hints above the status bar in four columns and draw the start screen gem in half blocks, with a test card of its tone letters
 - Draw a menu selected row as the one accent look, the sidebar header bright with no fill, and the tab head in its own groups
 - Show progress as a dim ellipsis and one spinner cell, and show the cursor line diagnostic after its code with an underline that keeps the selection, search, and pair highlights

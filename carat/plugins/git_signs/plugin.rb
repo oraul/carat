@@ -14,11 +14,14 @@ module Carat
       # LineDiff places, comparing the buffer's text, unsaved edits
       # included, with the file's text at HEAD. It asks git through the
       # host's program tasks, one after another (the branch, the counts,
-      # the text), when it activates, when a buffer opens or is saved, and
-      # when a window gains the focus, so keys are handled and frames drawn
-      # while git runs and each answer is applied when it comes, but not to
-      # a buffer edited or closed since it was asked; a newer ask for a
-      # buffer, or its closing, cancels the older one. An ask the host refuses for lack of room, the
+      # the text), when it activates, when a buffer opens or is saved, when
+      # a window gains the focus, and when a push or a pull ended
+      # (git_change, which asks as a save does, since the counts it
+      # changed need no new HEAD key), so keys are handled and frames
+      # drawn while git runs and each answer is applied when it comes, but
+      # not to a buffer edited or closed since it was asked; a newer ask
+      # for a buffer, or its closing, cancels the older one. An ask the
+      # host refuses for lack of room, the
       # plugin holding 16 tasks, waits and goes on when a task of the plugin
       # ends or is cancelled. Every command reads refs and objects only,
       # never the work tree, so no filter or hook a repository configures
@@ -80,7 +83,7 @@ module Carat
 
         # @rbs skip
         def manifest
-          Carat::PluginApi::Manifest.new(name: NAME, version: "0.1.0", api_version: Carat::PluginApi::VERSION, actions: {}, commands: {}, bindings: [], events: ["buffer_open", "buffer_save", "buffer_close", "window_focus"], options: [], option_types: {}, filetypes: [])
+          Carat::PluginApi::Manifest.new(name: NAME, version: "0.1.0", api_version: Carat::PluginApi::VERSION, actions: {}, commands: {}, bindings: [], events: ["buffer_open", "buffer_save", "buffer_close", "window_focus", "git_change"], options: [], option_types: {}, filetypes: [])
         end
 
         #: (Carat::PluginApi::Host) -> void

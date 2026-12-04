@@ -1,0 +1,23 @@
+ok   the plugin API has 2.20, the version that adds the push and pull request
+ok   c opens a prompt for the message and runs nothing yet
+ok   Enter asks for the filter drivers first and starts no commit yet
+ok   the job's first line says hooks and signing are off
+ok   git runs the host-built argv: the safety words, hooks and signing off, the message after -m
+ok   the commit runs with no editor, no transport, and lazy fetching off
+ok   the exit status and the last line are shown when the job ends
+ok   the filter check ran before the commit, and the list is read again when it ends
+ok   a status that is not 0 is shown as an error with the last line
+ok   an escape of the job's output does not reach the message
+ok   a cancelled prompt runs no commit
+ok   an empty message runs no commit and says why
+ok   the request shows the job's first line at once
+ok   a second commit while the first has not ended is refused and starts no second job
+ok   only the first commit ran
+ok   a commit may start once the one before ended
+ok   the third commit ran after the first ended
+ok   a message that reads like options is accepted as one word
+ok   the message is one word after -m, and no option of the plugin's reaches the argv
+ok   an empty or blank message is refused
+ok   a message holding NUL is refused
+ok   outside a trusted root the commit starts nothing
+editor_git_commit: 22 passed, 0 failed

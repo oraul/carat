@@ -70,6 +70,7 @@ module Carat
       attr_reader :file_requests #: FileRequests
       attr_reader :ui_requests #: UiRequests
       attr_reader :task_requests #: TaskRequests
+      attr_reader :git_requests #: GitRequests
       attr_reader :syntax #: PluginSyntax
 
       # @rbs @router: PluginRouter
@@ -98,6 +99,7 @@ module Carat
         @file_requests = FileRequests.new(files: files, processes: processes, probe_path: @probe_path, make_path: @make_path, rename_path: @rename_path, delete_path: @delete_path, list_tree: ListTree.new(files: files))
         @ui_requests = UiRequests.new(state: state, registry: @registry, files: files, plugin_ui: plugin_ui, input: input, runner: runner)
         @task_requests = TaskRequests.new(router: @router, running: running, tasks: tasks, events: @events, programs: @file_requests, processes: processes)
+        @git_requests = GitRequests.new(state: state, router: @router, events: @events, tasks: tasks, processes: processes, programs: @file_requests)
         @syntax = PluginSyntax.new(registry: @registry)
         @drawn = false
         @woken = false
@@ -109,7 +111,7 @@ module Carat
       #: (PluginApi::Plugin) -> void
       def register(plugin)
         registered = @registry.register(plugin)
-        registered.attach(PluginLink.new(name: registered.name, registry: @registry, buffer_requests: @buffer_requests, window_requests: @window_requests, file_requests: @file_requests, ui_requests: @ui_requests, task_requests: @task_requests))
+        registered.attach(PluginLink.new(name: registered.name, registry: @registry, buffer_requests: @buffer_requests, window_requests: @window_requests, file_requests: @file_requests, ui_requests: @ui_requests, task_requests: @task_requests, git_requests: @git_requests))
         flush
       end
 
@@ -121,6 +123,7 @@ module Carat
       def prepare_all(config)
         files = @file_requests.files
         @file_requests.trusted = Domain::TrustedRoots.cover?(config, files.cwd, files.home)
+        @file_requests.roots = config
         @registry.prepare_all(config)
         flush
       end

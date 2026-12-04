@@ -1,0 +1,6 @@
+ok   git was asked for the root, the filter drivers, and the status, and the list waits
+ok   a key is handled and a frame drawn while git has not answered
+ok   and another, the list still waiting
+ok   the list is applied when git answers
+ok   its row is the changed file with its letters
+editor_git_panel_slow: 5 passed, 0 failed

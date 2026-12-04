@@ -1,0 +1,11 @@
+ok   the root alone, the check from that root, then the push
+ok   the key takes the same road
+ok   a filter driver of the repository does not refuse the push
+ok   the host refuses the check of a root that is not trusted, and no push follows
+ok   the key is refused the same way, as an error
+ok   the root answer "" runs no check and no push, and the message says so as an error
+ok   the root answer "/project\n/other\n" runs no check and no push, and the message says so as an error
+ok   the root answer "/pro\nject\n" runs no check and no push, and the message says so as an error
+ok   the root answer "project\n" runs no check and no push, and the message says so as an error
+ok   the root answer "/project\n\n" runs no check and no push, and the message says so as an error
+editor_git_push_root: 10 passed, 0 failed

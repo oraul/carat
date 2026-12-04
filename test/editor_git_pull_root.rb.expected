@@ -1,0 +1,10 @@
+ok   the root alone, the check and HEAD from that root, then the pull
+ok   a HEAD that does not resolve does not drop the check of the root
+ok   the root answer "" runs no check and no pull, and the message says so as an error
+ok   the root answer "/project\n/other\n" runs no check and no pull, and the message says so as an error
+ok   the root answer "/pro\nject\n" runs no check and no pull, and the message says so as an error
+ok   the root answer "project\n" runs no check and no pull, and the message says so as an error
+ok   the root answer "/project\n\n" runs no check and no pull, and the message says so as an error
+ok   an empty root read refuses the key's pull too
+ok   the host refuses the check of a root that is not trusted, and no pull follows
+editor_git_pull_root: 9 passed, 0 failed
