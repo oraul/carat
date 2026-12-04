@@ -120,6 +120,7 @@ require_relative "../editor_git_signs"
 require_relative "../editor_git_signs_stale"
 require_relative "../editor_git_signs_many"
 require_relative "../editor_git_signs_tasks"
+require_relative "../editor_git_stage"
 require_relative "../editor_global"
 require_relative "../editor_grammar"
 require_relative "../editor_insert"
@@ -309,6 +310,7 @@ when "editor_git_signs" then EditorGitSignsTest.main
 when "editor_git_signs_stale" then EditorGitSignsStaleTest.main
 when "editor_git_signs_many" then EditorGitSignsManyTest.main
 when "editor_git_signs_tasks" then EditorGitSignsTasksTest.main
+when "editor_git_stage" then EditorGitStageTest.main
 when "editor_global" then EditorGlobalTest.main
 when "editor_grammar" then EditorGrammarTest.main
 when "editor_insert" then EditorInsertTest.main
