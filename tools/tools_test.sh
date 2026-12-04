@@ -140,8 +140,7 @@ cat > "$work/bin/gh" <<'EOF'
 #!/bin/sh
 case "$*" in
   *"/commits?per_page"*) printf '%s\n' $FAKE_COMMITS ;;
-  *head.sha*) echo "$FAKE_HEAD" ;;
-  *number*) echo 7 ;;
+  *head.sha*number*) echo "$FAKE_HEAD 7" ;;
   *tree.sha*) echo "$FAKE_TREE" ;;
   *check-runs*)
     if [ -n "${FAKE_GREEN:-}" ]; then
@@ -261,7 +260,7 @@ well_formed() {
     sed -n 3p "$work/scope-out" | grep -q -E '^tools=(true|false)$' &&
     [ "$(sed -n 4p "$work/scope-out")" = "compile=true" ] && echo well-formed
 }
-expect "ci_scope: a push whose number query answers an error body runs" 0 "^run=true: tools/x[.]sh is code" err_scope number
+expect "ci_scope: a push whose pull request query answers an error body runs" 0 "^run=true: tools/x[.]sh is code" err_scope pulls
 expect "ci_scope: an error body leaves GITHUB_OUTPUT one run, one reason, one tools, and one compile line" 0 "^well-formed$" well_formed
 expect "ci_scope: a push whose every query answers an error body runs" 0 "^run=true: tools/x[.]sh is code" err_scope ""
 expect "ci_scope: every query failing leaves GITHUB_OUTPUT one run, one reason, one tools, and one compile line" 0 "^well-formed$" well_formed

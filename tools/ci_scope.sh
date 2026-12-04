@@ -92,8 +92,11 @@ if [ "$event" != "pull_request" ] && [ "$event" != "push" ]; then
 fi
 
 if [ "$event" = "push" ]; then
-  head=$(hex "$(gh api "repos/$REPO/commits/$SHA/pulls" --jq '.[0].head.sha // empty' 2>/dev/null)")
-  number=$(digits "$(gh api "repos/$REPO/commits/$SHA/pulls" --jq '.[0].number // empty' 2>/dev/null)")
+  # One answer, "HEAD NUMBER": any other shape is unknown.
+  pull=$(gh api "repos/$REPO/commits/$SHA/pulls" --jq '.[0] // empty | "\(.head.sha) \(.number)"' 2>/dev/null)
+  head="" number=""
+  set -- $pull
+  if [ $# -eq 2 ]; then head=$(hex "$1"); number=$(digits "$2"); fi
   if [ -n "$head" ] && [ -n "$number" ]; then
     head_tree=$(hex "$(gh api "repos/$REPO/commits/$head" --jq '.commit.tree.sha' 2>/dev/null)")
     passed=$(digits "$(gh api "repos/$REPO/commits/$head/check-runs?check_name=spin" --jq '[.check_runs[] | select(.conclusion == "success")] | length' 2>/dev/null)")
