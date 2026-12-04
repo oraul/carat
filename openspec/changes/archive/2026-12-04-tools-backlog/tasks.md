@@ -346,3 +346,7 @@
 ## 22. The CI fix
 
 - [x] 22.1 CI: the replace-refs group fails on a runner with no git identity (finding: CI: the replace-refs group fails on a runner with no git identity) [review] (test: sh tools/tools_backlog_test.sh replace-refs-identity)
+
+## 23. The review of round 4.1
+
+- [ ] 23.1 Added comment line runs 77 columns, past the 76-column wrap (finding: Added comment line runs 77 columns, past the 76-column wrap) [review] (test: sh tools/tools_backlog_test.sh identity-comment-wrap)
