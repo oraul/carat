@@ -2138,6 +2138,15 @@ group_gates_header_wrap() {
   check "gates-header-wrap: the docs entry still names every script" 0 'scan_text[.]sh, and rules[.]sh needs CLAUDE[.]md' docs_entry
 }
 
+# check_help_line: make help's line of the check target.
+check_help_line() {
+  (cd "$root" && make -s help 2>&1 | grep -E '^  check[[:space:]]')
+}
+
+group_check_help_stage() {
+  check "check-help-stage: the check help lists generators-check right after test-run" 0 'test-run, generators-check, diagnose' check_help_line
+}
+
 groups=${*:-redirect-read cp-target openspec-pin modules hook-cwd json-escapes tilde uniq-value cd-relative change-lookup printf-header dangling-link worktree-once ruby-guard trailer-copies binary-scan gate-paths replace-refs merge-resolution fail-count scanner-status attribution-block scenario-names docs-one-fail session-line shared-helpers gates-header unused-vars hosted-origin ci-scope ci-scope-renames ci-scope-one-call ci-scope-spin-passed ci-scope-sha-case ci-scope-defaults ci-scope-answer-comment ci-scope-environment open-pr-branch-read open-pr-branch-types open-pr-same-part open-pr-view-once open-pr-scanner-status open-pr-whole-match risky-config config-formats scan-missing-file scan-scheme-host bare-assign-compare scan-log-once shared-patterns rules-header documentation-comment spec-preview-kept spec-pin-makefile run-tests-usage spinel-trap docs-lint-budget-comment docs-lint-sprint-once docs-lint-own-change docs-lint-header-lanes metrics-compare-missing metrics-field-read metrics-field-glob metrics-pickers metrics-grep-lowest analysis-rounds-digits generators-compile generators-header docs-lint-placeholders new-comment-wrap new-fill-comment gen-rows-typed gen-one-lookup tools-test-scope-fallbacks tools-test-scope-filters tools-test-scope-alone tools-test-blank-line tools-test-open-pr-refusals tools-test-forged-git tools-test-hook-count tools-test-hook-tmpdir tools-test-spec-cases tools-test-bare-boundary tools-test-records-once tools-test-line-start tools-test-wrapper-status tools-test-none-copy tools-test-pr-scan-name tools-test-toolchain-case tools-test-refspec-once tools-test-compare-message count-names origin-url-lines}
 for g in $groups; do
   case $g in
@@ -2233,6 +2242,7 @@ for g in $groups; do
     tools-test-refspec-once) group_tools_test_refspec_once ;;
     tools-test-compare-message) group_tools_test_compare_message ;;
     count-names) group_count_names ;;
+    check-help-stage) group_check_help_stage ;;
     gates-header-wrap) group_gates_header_wrap ;;
     scan-header-wrap) group_scan_header_wrap ;;
     bare-assign-flow) group_bare_assign_flow ;;

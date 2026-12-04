@@ -2229,6 +2229,7 @@ expect "tools backlog: the tools-test-toolchain-case group passes" 0 '^ok   tool
 expect "tools backlog: the tools-test-refspec-once group passes" 0 '^ok   tools backlog: tools-test-refspec-once$' sh "$here/tools_backlog_test.sh" tools-test-refspec-once
 expect "tools backlog: the tools-test-compare-message group passes" 0 '^ok   tools backlog: tools-test-compare-message$' sh "$here/tools_backlog_test.sh" tools-test-compare-message
 expect "tools backlog: the count-names group passes" 0 '^ok   tools backlog: count-names$' sh "$here/tools_backlog_test.sh" count-names
+expect "tools backlog: the check-help-stage group passes" 0 '^ok   tools backlog: check-help-stage$' sh "$here/tools_backlog_test.sh" check-help-stage
 expect "tools backlog: the gates-header-wrap group passes" 0 '^ok   tools backlog: gates-header-wrap$' sh "$here/tools_backlog_test.sh" gates-header-wrap
 expect "tools backlog: the scan-header-wrap group passes" 0 '^ok   tools backlog: scan-header-wrap$' sh "$here/tools_backlog_test.sh" scan-header-wrap
 expect "tools backlog: the bare-assign-flow group passes" 0 '^ok   tools backlog: bare-assign-flow$' sh "$here/tools_backlog_test.sh" bare-assign-flow
