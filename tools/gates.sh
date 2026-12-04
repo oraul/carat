@@ -106,10 +106,18 @@ gate_origin() {
   [ -z "$planted" ] || bad "the hooks directory holds ${planted% }, which git runs on a checkout or a fetch; remove it"
   # a populated submodule keeps its own configuration and hooks under the
   # common directory's modules folder, which git reads as it reads these
+  # git submodule add writes core.worktree into a module's configuration,
+  # pointing at its checkout inside the project: that key alone is admitted
+  # when it resolves there (outside .git), and refused otherwise
+  top_real=$(cd "$(git rev-parse --show-toplevel)" 2>/dev/null && pwd -P)
   modules=${git_common:+$git_common/modules}
   if [ -n "$modules" ] && [ -d "$modules" ]; then
     mod_keys=$(find "$modules" -type f -name config -not -path '*/refs/*' -not -path '*/objects/*' | while IFS= read -r f; do
-      k=$(git config --file "$f" --name-only --list 2>/dev/null | grep -i -E "$RISKY_CONFIG" | sort -u | tr '\n' ' ')
+      w=$(git config --file "$f" --get core.worktree 2>/dev/null)
+      [ -z "$w" ] || w=$(cd "$(dirname "$f")" && cd "$w" 2>/dev/null && pwd -P)
+      drop='^$'
+      case "$w" in "$top_real"/.git|"$top_real"/.git/*) ;; "$top_real"/*) drop='^core[.]worktree$' ;; esac
+      k=$(git config --file "$f" --name-only --list 2>/dev/null | grep -i -E "$RISKY_CONFIG" | grep -v -i -E "$drop" | sort -u | tr '\n' ' ')
       [ -z "$k" ] || printf '%s in %s; ' "${k% }" "${f#"$git_common"/}"
     done)
     [ -z "$mod_keys" ] || bad "a submodule's configuration sets ${mod_keys%; }, which runs a command or redirects origin; remove it"

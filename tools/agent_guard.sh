@@ -936,10 +936,18 @@ risky=$(git -C "$project_dir" config --local --name-only --list 2>/dev/null | gr
 # common directory's modules folder (nested ones under their parent's), and
 # git reads them as it reads the project's: any key of RISKY_CONFIG there, or
 # a hook but a sample, refuses every call too.
+# git submodule add writes core.worktree into a module's configuration,
+# pointing at its checkout inside the project: that key alone is admitted
+# when it resolves there (outside .git), and refused otherwise.
+top_real=$project_real
 modules=${git_common:+$git_common/modules}
 if [ -n "$modules" ] && [ -d "$modules" ]; then
   mod_risky=$(find "$modules" -type f -name config -not -path '*/refs/*' -not -path '*/objects/*' | while IFS= read -r f; do
-    k=$(git config --file "$f" --name-only --list 2>/dev/null | grep -i -E "$RISKY_CONFIG" | sort -u | tr '\n' ' ')
+    w=$(git config --file "$f" --get core.worktree 2>/dev/null)
+    [ -z "$w" ] || w=$(cd "$(dirname "$f")" && cd "$w" 2>/dev/null && pwd -P)
+    drop='^$'
+    case "$w" in "$top_real"/.git|"$top_real"/.git/*) ;; "$top_real"/*) drop='^core[.]worktree$' ;; esac
+    k=$(git config --file "$f" --name-only --list 2>/dev/null | grep -i -E "$RISKY_CONFIG" | grep -v -i -E "$drop" | sort -u | tr '\n' ' ')
     [ -z "$k" ] || printf '%s in %s; ' "${k% }" "${f#"$git_common"/}"
   done)
   [ -z "$mod_risky" ] || refuse "every call while a submodule's configuration sets ${mod_risky%; }, which runs a command or redirects origin"
