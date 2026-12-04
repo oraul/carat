@@ -453,11 +453,11 @@ subject_of_message() {
 # chose, which an operator before it (a pipe, ||) may not even have
 # changed. A FILE after a write of the line (a redirect but to /dev/null,
 # cp, mv, touch, rm, git mv, git rm, git restore, git merge, git checkout,
-# make, sh, openspec, npx) is refused too, since the file is read now,
-# before that write runs, and its old content would be judged. A file that
-# does not exist, one that is not a readable regular file, and standard
-# input pass: git fails on a missing file itself, and a pipe cannot be
-# read twice.
+# git worktree add, make, sh, openspec, npx) is refused too, since the
+# file is read now, before that write runs, and its old content would be
+# judged. A file that does not exist, one that is not a readable regular
+# file, and standard input pass: git fails on a missing file itself, and a
+# pipe cannot be read twice.
 subject_of_file() {
   [ "$1" != - ] || return 0
   [ -z "$wrote" ] || refuse "git commit -F with a file written earlier on the line, which the guard reads before that write runs: write the file in a call of its own, then commit: $1"
@@ -620,7 +620,8 @@ git_form() {
                 fi ;;
             esac
           done
-          [ $paths -ge 1 ] || refuse "git worktree add without a path" ;;
+          [ $paths -ge 1 ] || refuse "git worktree add without a path"
+          wrote_now=1 ;;
         remove)
           paths=0
           for a in "$@"; do
