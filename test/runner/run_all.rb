@@ -62,6 +62,7 @@ require_relative "../domain_search"
 require_relative "../domain_selection"
 require_relative "../domain_signature_request"
 require_relative "../domain_slot"
+require_relative "../domain_start_gem"
 require_relative "../domain_substitute"
 require_relative "../domain_syntax_cache"
 require_relative "../domain_tab_list"
@@ -255,6 +256,7 @@ when "domain_search" then DomainSearchTest.main
 when "domain_selection" then DomainSelectionTest.main
 when "domain_signature_request" then DomainSignatureRequestTest.main
 when "domain_slot" then DomainSlotTest.main
+when "domain_start_gem" then DomainStartGemTest.main
 when "domain_substitute" then DomainSubstituteTest.main
 when "domain_syntax_cache" then DomainSyntaxCacheTest.main
 when "domain_tab_list" then DomainTabListTest.main

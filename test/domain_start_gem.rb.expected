@@ -1,0 +1,46 @@
+stage 0:
+  |                 |
+  |                 |
+  |                 |
+  |                 |
+  |                 |
+  |                 |
+  |                 |
+stage 1:
+  |    █████████    |
+  |    █████████    |
+  |    ▀▀▀▀▀▀▀▀▀    |
+  |                 |
+  |                 |
+  |                 |
+  |                 |
+stage 2:
+  |   ▄█████████▄   |
+  | ▄█████████████▄ |
+  |▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀|
+  |                 |
+  |                 |
+  |                 |
+  |                 |
+stage 3:
+  |   ▄█████████▄   |
+  | ▄█████████████▄ |
+  |▀▀▀▀█████████▀▀▀▀|
+  | ▀█████████████▀ |
+  |   ▀█████████▀   |
+  |     ▀█████▀     |
+  |       ▀█▀       |
+ok   the gem is 17 pixels wide and 14 tall, 7 cell rows of 2 pixels
+ok   the table is 14 rows of 17 letters
+ok   the gem is its own mirror image, a facing c and d facing e
+ok   a and e are Function, b and f Operator, c and d Keyword, a blank none
+ok   the table shows at stage 1, the crown's facets at 2, the pavilion at 3, a blank never
+ok   the upper, lower, and full blocks
+ok   no pixel shows before stage 1
+ok   stage 1 shows the table
+ok   stage 2 adds the crown
+ok   stage 3 is the whole gem
+ok   the crown alone has no two-toned cell: its facets are Function over nothing
+ok   the whole gem has two-toned cells only where the crown meets the pavilion: Function over Keyword on the left, Keyword over Function on the right
+ok   a blank cell and a cell outside the table have no glyph
+domain_start_gem: 13 passed, 0 failed

@@ -1090,6 +1090,7 @@ Rules: docs/conventions.md Testing.
 - `test/editor_syntax.rb`
 - `test/plugins_ruby.rb`
 - `test/use_cases_plugin_syntax.rb`
+- `test/domain_start_gem.rb`
 
 ### Plugin tests
 
