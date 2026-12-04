@@ -135,6 +135,34 @@ module EditorInsertTest
     h.raw("\e[Cc")
     t.assert_equal(["acb"], h.lines, "paste: keys after the paste are keys again, the arrow moving the cursor")
 
+    # A pasted newline breaks the line as the insert.newline action does,
+    # whatever the keymaps bind <CR> to: with the completion popup showing
+    # the candidate is not inserted, and a user <CR> remap is not applied.
+    # The key-input scenario "A pasted newline is not looked up in a keymap".
+    files = Carat::Doubles::MemoryFiles.new
+    files.put("a.txt", "fi\nfixed\n")
+    h = Carat::Doubles::EditorHarness.default(files, 10, 40)
+    h.open("a.txt")
+    h.type("A<C-n>")
+    t.assert_equal(true, h.assembly.completion_menu.showing?, "paste newline: the completion popup shows")
+    h.raw("\e[200~x\ry\e[201~")
+    t.assert_equal(["fix", "y", "fixed"], h.lines, "paste newline: the line breaks, the candidate is not inserted")
+    t.assert_equal([1, 1], h.cursor, "paste newline: the cursor is after the pasted y")
+    t.assert_equal(:insert, h.mode, "paste newline: the mode stays insert")
+    t.assert_equal(false, h.assembly.completion_menu.showing?, "paste newline: the popup is closed")
+
+    files = Carat::Doubles::MemoryFiles.new
+    files.put("a.txt", "ab\n")
+    remap = Carat::Doubles::FixedConfig.with_user("keymap.insert <CR> mode.normal\n")
+    h = Carat::Doubles::EditorHarness.new(files: files, config: remap, rows: 10, cols: 40, plugins: [])
+    h.open("a.txt")
+    h.type("A")
+    h.raw("\e[200~c\rd\e[201~")
+    t.assert_equal(["abc", "d"], h.lines, "paste newline: a user <CR> remap does not apply to a pasted newline")
+    t.assert_equal(:insert, h.mode, "paste newline: the remap did not leave insert mode")
+    h.type("<CR>")
+    t.assert_equal(:normal, h.mode, "paste newline: a typed <CR> still takes the remap")
+
     t.finish
   end
 end
