@@ -3,7 +3,7 @@
 ## 1. Where the README's details land (sprint task 1, readme-rewrite)
 
 - [x] 1.1 Move the build steps and the make target table of README.md to the Commands section of docs/conventions.md, word for word [sprint 1] (test: sh tools/readme_rewrite_test.sh targets)
-- [ ] 1.2 Move the gates and the document budget paragraphs of README.md to a section of docs/workflow.md, worded for the gates as they will read [sprint 1] (test: sh tools/readme_rewrite_test.sh workflow-docs)
+- [x] 1.2 Move the gates and the document budget paragraphs of README.md to a section of docs/workflow.md, worded for the gates as they will read [sprint 1] (test: sh tools/readme_rewrite_test.sh workflow-docs)
 - [ ] 1.3 Move the configuration section of README.md to docs/examples.md [sprint 1] (test: sh tools/readme_rewrite_test.sh config-docs)
 - [ ] 1.4 Move the search, substitute, and global details of README.md to the Search, Substitute, and Global sections of docs/compatibility.md [sprint 1] (test: sh tools/readme_rewrite_test.sh ex-docs)
 - [ ] 1.5 Move the syntax highlighting, file tree, and icons details of README.md to docs/compatibility.md [sprint 1] (test: sh tools/readme_rewrite_test.sh view-docs)
