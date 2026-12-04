@@ -20,7 +20,7 @@
 
 - [x] 1.10 The generic program and task requests refuse a git argv whose subcommand is commit, push, or pull [sprint 1] (test: make test-one T=test/use_cases_git_refusal.rb)
 - [x] 1.11 The commit request: a host-built argv `git commit -m MESSAGE` run as a job with hooks and signing off and `GIT_EDITOR=true`, its exit status shown, the message read through a prompt [sprint 1] (test: make test-one T=test/editor_git_commit.rb)
-- [ ] 1.12 The commands that can run a filter driver (status, add, diff, blame, pull, commit) refused with a message while the repository's own configuration sets one [sprint 1] (test: make test-one T=test/editor_git_filters.rb)
+- [x] 1.12 The commands that can run a filter driver (status, add, diff, blame, pull, commit) refused with a message while the repository's own configuration sets one [sprint 1] (test: make test-one T=test/editor_git_filters.rb)
 - [ ] 1.13 A docs row and a table-driven test for every command, key, and option of the panel, the commit request in docs/plugins.md and the plugin-host spec [sprint 1] (test: make test-one T=test/plugins_git_docs.rb)
 
 ## 4. The explorer shows each file's git state (sprint task 2, explorer-git)
