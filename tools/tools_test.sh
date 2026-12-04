@@ -546,6 +546,12 @@ for p in contributor; do
   expect "guard: $p refuses an environment assignment" 2 "an assignment of GIT_DIR" guard $p 'GIT_DIR=x git status'
   expect "guard: $p refuses a fake make for the checks" 2 "an assignment of MAKE" guard $p 'MAKE=true STAGES=lint sh tools/gates.sh docs'
   expect "guard: $p refuses xargs" 2 "xargs is not a command" guard $p 'echo push | xargs git'
+  expect "guard: $p refuses CRuby naming the Spinel rule" 2 "Spinel.*make" guard $p 'ruby -e 1'
+  expect "guard: $p refuses irb naming the Spinel rule" 2 "Spinel.*make" guard $p 'irb'
+  expect "guard: $p refuses gem naming the Spinel rule" 2 "Spinel.*make" guard $p 'gem install x'
+  expect "guard: $p refuses bundle naming the Spinel rule" 2 "Spinel.*make" guard $p 'bundle exec x'
+  expect "guard: $p refuses rake naming the Spinel rule" 2 "Spinel.*make" guard $p 'rake test'
+  expect "guard: $p refuses python3 naming the Spinel rule" 2 "Spinel.*make" guard $p 'python3 -c 1'
   expect "guard: $p refuses sh -c" 2 "a shell option: sh -c" guard $p 'sh -c \"git push origin x\"'
   expect "guard: $p refuses bash -c" 2 "bash is not a command" guard $p 'bash -c \"git push origin x\"'
   expect "guard: $p refuses eval" 2 "eval is not a command" guard $p 'eval git push origin x'
@@ -2076,6 +2082,7 @@ expect "tools backlog: the change-lookup group passes" 0 '^ok   tools backlog: c
 expect "tools backlog: the printf-header group passes" 0 '^ok   tools backlog: printf-header$' sh "$here/tools_backlog_test.sh" printf-header
 expect "tools backlog: the dangling-link group passes" 0 '^ok   tools backlog: dangling-link$' sh "$here/tools_backlog_test.sh" dangling-link
 expect "tools backlog: the worktree-once group passes" 0 '^ok   tools backlog: worktree-once$' sh "$here/tools_backlog_test.sh" worktree-once
+expect "tools backlog: the ruby-guard group passes" 0 '^ok   tools backlog: ruby-guard$' sh "$here/tools_backlog_test.sh" ruby-guard
 
 echo "$passed/$total passed"
 test "$passed" -eq "$total"

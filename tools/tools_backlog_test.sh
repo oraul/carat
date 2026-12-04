@@ -3,7 +3,7 @@
 # admits and refuses, and the other tools the sprint's tasks touch.
 # tools/tools_test.sh runs every group as a case.
 # Usage: sh tools/tools_backlog_test.sh [GROUP...]   with no group, every group runs;
-# groups: redirect-read, cp-target, openspec-pin, modules, hook-cwd, json-escapes, tilde, uniq-value, cd-relative, change-lookup, printf-header, dangling-link, worktree-once
+# groups: redirect-read, cp-target, openspec-pin, modules, hook-cwd, json-escapes, tilde, uniq-value, cd-relative, change-lookup, printf-header, dangling-link, worktree-once, ruby-guard
 # Run from anywhere; paths come from this file's place.
 set -u
 here=$(cd "$(dirname "$0")" && pwd)
@@ -294,7 +294,17 @@ group_worktree_once() {
   check "worktree-once: still admits a worktree of the project" 0 '^$' guard_in "$w" 'git -C tmp/.wt status'
 }
 
-groups=${*:-redirect-read cp-target openspec-pin modules hook-cwd json-escapes tilde uniq-value cd-relative change-lookup printf-header dangling-link worktree-once}
+group_ruby_guard() {
+  for c in 'ruby -e 1' 'irb' 'gem install x' 'bundle exec x' 'bundler install' 'rake test' 'python3 -c 1' 'python x.py'; do
+    check "ruby-guard: contributor refuses $c naming the Spinel rule" 2 'Spinel.*make' bash_call "$c"
+  done
+  check "ruby-guard: names the command" 2 'ruby is CRuby' bash_call 'ruby -e 1'
+  check "ruby-guard: refuses CRuby in a pipeline" 2 'Spinel.*make' bash_call 'ls | ruby -e 1'
+  check "ruby-guard: still refuses another command with the generic reason" 2 'awk is not a command of this profile' bash_call 'awk 1'
+  check "ruby-guard: the header's forms name the refusal" 0 'ruby irb gem bundle' header_forms
+}
+
+groups=${*:-redirect-read cp-target openspec-pin modules hook-cwd json-escapes tilde uniq-value cd-relative change-lookup printf-header dangling-link worktree-once ruby-guard}
 for g in $groups; do
   case $g in
     redirect-read) group_redirect_read ;;
@@ -310,6 +320,7 @@ for g in $groups; do
     printf-header) group_printf_header ;;
     dangling-link) group_dangling_link ;;
     worktree-once) group_worktree_once ;;
+    ruby-guard) group_ruby_guard ;;
     *) echo "unknown group: $g"; exit 2 ;;
   esac
 done
