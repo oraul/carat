@@ -1,0 +1,41 @@
+# Tasks
+
+## 1. The agents' Skill tool goes through the guard (sprint task 1, skill-guard)
+
+- [ ] 1.1 Judge a Skill call in the contributor profile of tools/agent_guard.sh: admit one naming an openspec-* skill under .claude/skills/, refuse any other name, no name, and a name holding a path [sprint 1] (test: sh tools/guard_lows_test.sh skill-guard)
+- [ ] 1.2 Add Skill to the PreToolUse matchers of contributor.md and planner.md, and to the two cases that read the matcher [sprint 1] (test: sh tools/guard_lows_test.sh skill-matchers)
+- [ ] 1.3 Say in docs/workflow.md and the code map that each agent's hook judges Skill calls [sprint 1] (test: sh tools/guard_lows_test.sh skill-docs)
+
+## 2. The risky git keys include the pager keys (sprint task 2, risky-config-pager)
+
+- [ ] 2.1 Add the pager keys to the two RISKY_CONFIG lines of tools/rules.sh and tools/agent_guard.sh together, refused by the guard and the origin gate, core.pager still refused [sprint 2] (test: sh tools/guard_lows_test.sh pager)
+
+## 3. File operations and ex ranges (sprint task 3, ex-files-lows)
+
+- [ ] 3.1 Resolve +N, -N, and ; in an ex range, and a count before the colon, as Vim does [sprint 3] (test: make test-one T=test/editor_ex_offsets.rb)
+- [ ] 3.2 Resolve /pat/ and ?pat? in an ex range under a budget [sprint 3] (test: make test-one T=test/editor_ex_patterns.rb)
+- [ ] 3.3 Resolve the marks 'a to 'z in an ex range [sprint 3] (test: make test-one T=test/editor_ex_marks.rb)
+- [ ] 3.4 Share one capped number reader, one letter test, and one count reader between ExRange, SubstituteArgs, and RegisterCount [sprint 3] (test: make test-one T=test/domain_substitute.rb)
+- [ ] 3.5 Share one count range between :d and :s [sprint 3] (test: make test-one T=test/use_cases_ex.rb)
+- [ ] 3.6 Drop the unread given member of ExRange [sprint 3] (test: make test-one T=test/domain_ex_range.rb)
+- [ ] 3.7 Use GlobalMarks#active? in shift and point GlobalArgs' comment at DelimitedPattern [sprint 3] (test: make test-one T=test/domain_global.rb)
+- [ ] 3.8 Build RegisterCount.writable? on Registers [sprint 3] (test: make test-one T=test/domain_registers.rb)
+- [ ] 3.9 Drop the blank tests SubstituteArgs.parse never decides, and the dead GlobalArgs prose [sprint 3] (test: make test-one T=test/domain_ex_grammar.rb)
+- [ ] 3.10 Create under a parent swapped for a link after ResolveInside refused, or record the Spinel limit [sprint 3] (test: make test-one T=test/drivers_disk_files.rb)
+
+## 4. Pastes and the key path (sprint task 4, key-input-lows)
+
+- [ ] 4.1 Drop the keys read in the same feed straight after a paste's end mark [sprint 4] (test: make test-one T=test/adapters_key_decoder.rb)
+- [ ] 4.2 Break the line of a pasted newline in insert mode without the keymaps, the popup shown [sprint 4] (test: make test-one T=test/editor_insert.rb)
+- [ ] 4.3 Time out a lone prefix of a user binding after timeoutlen [sprint 4] (test: make test-one T=test/editor_normal.rb)
+- [ ] 4.4 Decide the mode once after a pattern prompt [sprint 4] (test: make test-one T=test/editor_search.rb)
+- [ ] 4.5 Call handle once in pump and drop tick's second animating? check [sprint 4] (test: make test-one T=test/editor_start_screen.rb)
+- [ ] 4.6 Share one WriteQuitAll use case between :wqa and leader q w [sprint 4] (test: make test-one T=test/editor_leader.rb)
+- [ ] 4.7 Inject the completion request and the hover request from EditorAssembly [sprint 4] (test: make test-one T=test/adapters_assembly.rb)
+- [ ] 4.8 Settle one contract for the queue step gets from dispatch [sprint 4] (test: make test-one T=test/editor_key_queue.rb)
+- [ ] 4.9 Lower the allocations per key and record the number [sprint 4] (test: make bench-budget)
+
+## 5. The OpenSpec command and the gateway's decoded paths (sprint task 5, lane-guard-lows-c)
+
+- [ ] 5.1 Answer no path for a URI that decodes to a control character in the gateway's path_of [sprint 5] (test: make test-one T=test/adapters_language_gateway.rb)
+- [ ] 5.2 Honour OPENSPEC_CMD in tools/spec_validate.sh only for the tools test's stub [sprint 5] (test: sh tools/guard_lows_test.sh openspec-cmd)
