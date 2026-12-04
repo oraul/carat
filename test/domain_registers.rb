@@ -110,6 +110,27 @@ module DomainRegistersTest
     t.assert_equal("pat", r.read("/").text, "the search register reads the last pattern")
     t.assert_equal([true, true, true, true, false, false], [D::Registers.read_only?("."), D::Registers.read_only?(":"), D::Registers.read_only?("%"), D::Registers.read_only?("/"), D::Registers.read_only?("a"), D::Registers.read_only?("")], "which names are read-only")
 
+    # The register names a line command may write are the names Registers
+    # accepts less the read-only ones, so a register added there is added
+    # for :d x too. Rows are [label, byte, writable].
+    t.table([
+      ["a lower case letter", 97, true],
+      ["an upper case letter", 90, true],
+      ["the quote of the unnamed register", 34, true],
+      ["the small delete register", 45, true],
+      ["the black hole", 95, true],
+      ["a digit is a register Registers names", 53, true],
+      ["the inserted-text register is read only", 46, false],
+      ["the command-line register is read only", 58, false],
+      ["the file-name register is read only", 37, false],
+      ["the search register is read only", 47, false],
+      ["a blank is no register", 32, false],
+      ["a bar is no register", 124, false],
+      ["a byte past ASCII is no register", 233, false]
+    ]) do |byte|
+      D::RegisterCount.writable?(byte.to_i)
+    end
+
     t.finish
   end
 end
