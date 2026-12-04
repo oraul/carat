@@ -131,7 +131,7 @@ layer_end() {
     on && /^## / { print NR; exit }' "$MAP"
 }
 
-# fill TOKEN=VALUE...: standard input with each @TOKEN@ replaced.
+# fill NAME=VALUE...: standard input with each @NAME@ replaced.
 fill() {
   script=""
   for pair in "$@"; do
