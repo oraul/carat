@@ -12,7 +12,7 @@ Every Neovim command Carat implements has a row here and a table-driven test. Th
 | `<Esc>` in operator-pending mode | Cancel the pending operator, count, and register | `editor_grammar` |
 | unbound key | Drop the pending count and register | `editor_grammar` |
 | pending keys | The keys typed so far show at the right of the message row in `MsgDim`, as `showcmd` | `editor_grammar`, `adapters_frame_presenter` |
-| prefix wait | Keys that only begin a command (`g`, `z`, `<C-w>`, `<leader>`) wait for the next key with no time limit, as Neovim's built-in commands do; a key that is bound and begins a longer binding, and a prefix in insert or command-line mode, are resolved after `timeoutlen` | `editor_normal`, `editor_windows`, `editor_explorer`, `smoke_editor` |
+| prefix wait | Keys that only begin a command (`g`, `z`, `<C-w>`, `<leader>`) wait for the next key with no time limit, as Neovim's built-in commands do; a key that is bound and begins a longer binding, a prefix in insert or command-line mode, and a prefix that only configured bindings (the user's or a project's keymap lines) begin, are resolved after `timeoutlen`, the last unless the key hints open first | `editor_normal`, `editor_windows`, `editor_explorer`, `smoke_editor` |
 
 Differences from Neovim: a different operator after a pending one cancels silently instead of beeping; the `o_v`, `o_V`, and `o_CTRL-V` prefixes are not implemented; counts before `i a I A o O :` are ignored.
 
@@ -684,7 +684,7 @@ Differences from Neovim: Neovim's `winbar` is an empty statusline format by defa
 
 ## Key hints and command palette
 
-Carat's own, in place of the which-key and command palette plugins Neovim users add. Keys that only begin bindings (the leader, `g`, `z`, `<C-w>`), left with no key for `option.keyhints.delay` milliseconds, show a bordered panel centered at the bottom titled with the keys and their group name, one row per next key: its action's description, a group's name, the first segment shared by the actions under an unnamed prefix (`group` when they share none), or the keys a remap replays, in columns when taller than the screen. The next key closes it and is handled as usual. A prefix that is bound itself shows no hints, as `timeoutlen` resolves it; insert and command-line modes show none (`editor_key_hints`, `domain_keymap`).
+Carat's own, in place of the which-key and command palette plugins Neovim users add. Keys that only begin bindings (the leader, `g`, `z`, `<C-w>`), left with no key for `option.keyhints.delay` milliseconds, show a bordered panel centered at the bottom titled with the keys and their group name, one row per next key: its action's description, a group's name, the first segment shared by the actions under an unnamed prefix (`group` when they share none), or the keys a remap replays, in columns when taller than the screen. The next key closes it and is handled as usual. A prefix that is bound itself shows no hints, as `timeoutlen` resolves it; a prefix that only configured bindings begin waits at most `timeoutlen` unless these hints open first, and with `option.keyhints.delay` at 0 it is dropped after `timeoutlen`; insert and command-line modes show none (`editor_key_hints`, `domain_keymap`).
 
 | Keys or line | Action name | Behavior | Problem | Tests |
 | --- | --- | --- | --- | --- |
