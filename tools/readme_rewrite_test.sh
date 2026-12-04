@@ -5,7 +5,8 @@
 # Usage: sh tools/readme_rewrite_test.sh [GROUP...]   with no group, every group runs;
 # groups: targets, workflow-docs, config-docs, ex-docs, view-docs, key-docs,
 # summary-docs, readme, budget, paragraphs, mermaid, gates, backlog-closed,
-# backlog-moved, review-docs-lint, review-scopes, review-backlog, review-plugins
+# backlog-moved, review-docs-lint, review-scopes, review-scopes-none,
+# review-scopes-space, review-backlog, review-plugins
 # The groups of the moved text read the documents the text lands in, never
 # README.md, which stops holding it. Run from the repository root.
 set -u
@@ -666,22 +667,25 @@ group_gates() {
 }
 
 # scope_repo NAME BRANCH: a repository holding a copy of tools/guard_lows_test.sh
-# as its own tools/, with a base commit on main, the branch BRANCH checked out,
-# the tasks of the change foo open (3.1) and the archived tasks of
-# security-guards (9.9), and one commit each for the scopes t3-1 and, when a
-# third argument SCOPE is given, that scope; changed into.
+# as its own tools/, with a base commit on main holding the archived tasks of
+# security-guards (9.9), the branch BRANCH checked out, a commit of it adding
+# the tasks of the change foo (3.1), and one commit each for the scopes t3-1
+# and, when a third argument SCOPE is given, that scope; changed into.
 scope_repo() {
   cd "$work" || exit 2
   rm -rf "$1"
   git_q init -q "$1"
   cd "$1" || exit 2
-  mkdir -p tools openspec/changes/foo openspec/changes/archive/2026-01-01-security-guards
+  mkdir -p tools openspec/changes/archive/2026-01-01-security-guards
   cp "$here/guard_lows_test.sh" tools/guard_lows_test.sh
-  printf '# Tasks\n\n- [x] 3.1 A task [sprint 1] (test: sh t.sh)\n' > openspec/changes/foo/tasks.md
   printf '# Tasks\n\n- [x] 9.9 A task [sprint 1] (test: sh t.sh)\n' > openspec/changes/archive/2026-01-01-security-guards/tasks.md
   git_q add -A
   git_q commit -q -m "chore: base" -m "Co-Authored-By: Claude <noreply@anthropic.com>"
   git_q checkout -q -b "$2"
+  mkdir -p openspec/changes/foo
+  printf '# Tasks\n\n- [x] 3.1 A task [sprint 1] (test: sh t.sh)\n' > openspec/changes/foo/tasks.md
+  git_q add -A
+  git_q commit -q -m "chore: add the change foo" -m "Co-Authored-By: Claude <noreply@anthropic.com>"
   for sc in t3-1 ${3:-}; do
     echo "$sc" >> note
     git_q add -A
@@ -703,8 +707,8 @@ expect_scopes() {
 }
 
 # group_commit_scopes: the commit-scopes group of tools/guard_lows_test.sh
-# judges the task scopes of a branch against the tasks.md of the branch's own
-# change, open or archived, and no longer against the archived tasks of
+# judges the task scopes of a branch against the tasks.md of the change the
+# branch adds, open or archived, and no longer against the archived tasks of
 # security-guards; a detached head has no change, so nothing is judged.
 group_commit_scopes() {
   scope_repo scopes-open chore/foo
@@ -714,12 +718,13 @@ group_commit_scopes() {
   scope_repo scopes-archived chore/foo
   mkdir -p openspec/changes/archive/2026-02-02-foo
   git_q mv openspec/changes/foo/tasks.md openspec/changes/archive/2026-02-02-foo/tasks.md
+  git_q commit -q -m "chore: archive the change foo" -m "Co-Authored-By: Claude <noreply@anthropic.com>"
   expect_scopes "an archived tasks.md of the change is read" 0 '^ok   guard lows: commit-scopes$'
   scope_repo scopes-detached chore/foo t9-9
   git_q checkout -q --detach
   expect_scopes "a detached head judges nothing" 0 '^ok   guard lows: commit-scopes$'
   scope_repo scopes-feature feature/foo
-  expect_scopes "the type of the branch is not part of the change name" 0 '^ok   guard lows: commit-scopes$'
+  expect_scopes "the name of the branch is no part of the judgment" 0 '^ok   guard lows: commit-scopes$'
   cd "$here/.." || exit 2
 }
 
@@ -842,16 +847,47 @@ PHRASES
   }
 }
 
-# group_review_scopes: a branch whose commits name task scopes and whose name
-# matches no change with a tasks.md fails commit-scopes with a message, never
-# passes with nothing judged; a detached head still judges nothing (review
-# round 1).
+# group_review_scopes: a branch named for no change still has its scopes
+# judged against the change it adds; a detached head judges nothing (review
+# round 1; a branch that adds no change is group_review_scopes_none).
 group_review_scopes() {
   scope_repo scopes-renamed chore/foo-2
-  expect_scopes "a branch named for no change fails with its scopes named" 1 'no tasks[.]md.*t3-1'
+  expect_scopes "a branch named for no change is judged by the change it adds" 0 '^ok   guard lows: commit-scopes$'
   scope_repo scopes-renamed-detached chore/foo-2
   git_q checkout -q --detach
   expect_scopes "a detached head with no change still judges nothing" 0 '^ok   guard lows: commit-scopes$'
+  cd "$here/.." || exit 2
+}
+
+# group_review_scopes_none: a branch whose commits name task scopes fails
+# commit-scopes, naming them, when it adds no tasks.md, whether it adds no
+# change at all or only renames a change opened on main into the archive
+# (review round 8).
+group_review_scopes_none() {
+  scope_repo scopes-nochange chore/foo-2 t9-9
+  git_q rm -q -r openspec/changes/foo
+  git_q commit -q -m "chore: drop the change foo" -m "Co-Authored-By: Claude <noreply@anthropic.com>"
+  expect_scopes "a branch that adds no change fails with its scopes named" 1 't3-1 t9-9$'
+  scope_repo scopes-rename chore/foo
+  git_q checkout -q main
+  git_q merge -q --ff-only chore/foo
+  git_q checkout -q -b chore/bar
+  echo t9-9 >> note
+  git_q add -A
+  git_q commit -q -m "test(t9-9): a test" -m "Co-Authored-By: Claude <noreply@anthropic.com>"
+  mkdir -p openspec/changes/archive/2026-02-02-foo
+  git_q mv openspec/changes/foo/tasks.md openspec/changes/archive/2026-02-02-foo/tasks.md
+  git_q commit -q -m "chore: archive the change foo" -m "Co-Authored-By: Claude <noreply@anthropic.com>"
+  expect_scopes "a branch that renames a change into the archive is judged by it" 1 '[|]  t9-9$'
+  cd "$here/.." || exit 2
+}
+
+# group_review_scopes_space: a checkout whose path holds a space is read
+# whole, so a branch whose scopes name tasks of its change passes
+# commit-scopes (review round 8).
+group_review_scopes_space() {
+  scope_repo "scopes spaced dir" chore/foo
+  expect_scopes "a space in the repository path splits no tasks.md path" 0 '^ok   guard lows: commit-scopes$'
   cd "$here/.." || exit 2
 }
 
@@ -893,7 +929,7 @@ group_review_plugins() {
   }
 }
 
-groups=${*:-targets workflow-docs config-docs ex-docs view-docs key-docs summary-docs readme budget paragraphs mermaid gates commit-scopes backlog-closed backlog-moved review-docs-lint review-scopes review-backlog review-plugins}
+groups=${*:-targets workflow-docs config-docs ex-docs view-docs key-docs summary-docs readme budget paragraphs mermaid gates commit-scopes backlog-closed backlog-moved review-docs-lint review-scopes review-scopes-none review-scopes-space review-backlog review-plugins}
 for g in $groups; do
   case $g in
     targets) group_targets ;;
@@ -913,6 +949,8 @@ for g in $groups; do
     backlog-moved) group_backlog_moved ;;
     review-docs-lint) group_review_docs_lint ;;
     review-scopes) group_review_scopes ;;
+    review-scopes-none) group_review_scopes_none ;;
+    review-scopes-space) group_review_scopes_space ;;
     review-backlog) group_review_backlog ;;
     review-plugins) group_review_plugins ;;
     *) echo "unknown group: $g"; exit 2 ;;

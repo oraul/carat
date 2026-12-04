@@ -1,0 +1,12 @@
+ok   the panel takes the root answer "/trusted/x\ny\n" for no root, runs nothing after it and says so
+ok   the explorer takes the root answer "/trusted/x\ny\n" for no root and runs nothing after it, so no row shows a mark
+ok   the panel takes the root answer "/trusted/x\n\n" for no root, runs nothing after it and says so
+ok   the explorer takes the root answer "/trusted/x\n\n" for no root and runs nothing after it, so no row shows a mark
+ok   the panel takes the root answer "/trusted/x\ny" for no root, runs nothing after it and says so
+ok   the explorer takes the root answer "/trusted/x\ny" for no root and runs nothing after it, so no row shows a mark
+ok   the panel takes the root answer "/trusted/\u0001x\n" for no root, runs nothing after it and says so
+ok   the explorer takes the root answer "/trusted/\u0001x\n" for no root and runs nothing after it, so no row shows a mark
+ok   the panel takes the root answer "/trusted/x\ry\n" for no root, runs nothing after it and says so
+ok   the explorer takes the root answer "/trusted/x\ry\n" for no root and runs nothing after it, so no row shows a mark
+ok   one clean absolute line is the root and the status runs from it
+editor_git_root_lines: 11 passed, 0 failed

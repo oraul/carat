@@ -1,0 +1,16 @@
+ok   the key asks git as a task and returns: nothing ran yet
+ok   git ran the root, the tracked check, the filter check, HEAD, whether HEAD holds the file, then the blame of line 2 alone, and no other command
+ok   the blame runs with lazy fetching off and no transport allowed
+ok   the float holds the commit, the author, the date in the author's zone, and the summary, git's text as safe text
+ok   Esc closes the float
+ok   the command :GitBlame runs the same commands and shows the same float
+ok   a line of the zero commit is shown as not committed yet, with no commit, author, or date
+ok   from /project/sub every command is -C the root /project, the path relative to it
+ok   the note says the blame is of the saved file, which is blamed
+ok   an empty answer opens no float and names the line
+ok   git was asked the six commands, the blame the last, which waits
+ok   a key is handled and a frame drawn while git has not answered
+ok   the float opens when git answers
+ok   without the option the driver of the repository runs under a blame
+ok   the argv the plugin built is accepted by the installed git, which runs no textconv driver
+editor_git_blame: 15 passed, 0 failed

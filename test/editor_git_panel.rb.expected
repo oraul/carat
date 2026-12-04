@@ -1,0 +1,15 @@
+ok   the key asks git as a task and returns: nothing ran, nothing listed
+ok   the panel lists each changed file with its letters in the last two cells: a rename once, an untracked directory as its files, a conflict with both letters
+ok   the panel is a window of 40 columns at the right, a separator column before it
+ok   git is asked for the root, the filter drivers of the configuration, then the status, with the safety words, -C ROOT, and --no-optional-locks
+ok   each with lazy fetching off and no transport allowed
+ok   :Git opens the same panel
+ok   a clean tree lists a row saying so
+ok   a status past the cap lists whole entries only and ends with the truncated marker
+ok   a name holding an escape and U+202E shows with spaces in their place
+ok   R in the panel lists the status again
+ok   q closes the panel
+ok   outside a trusted root no git runs, nothing is listed, and the message names the trust
+ok   outside a repository the status is not asked and the message says so
+ok   a root outside every trusted root is refused by the host and no status runs
+editor_git_panel: 14 passed, 0 failed

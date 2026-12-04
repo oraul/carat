@@ -1,0 +1,17 @@
+ok   the key asks git as a task and returns: nothing ran yet
+ok   git ran the root, the tracked check, the filter check, HEAD, then the diff against HEAD, each with the safety words and -C ROOT, and no other command
+ok   the diff runs with lazy fetching off and no transport allowed
+ok   the scratch buffer holds the diff, so a change staged and not committed is in it
+ok   the diff is in a scratch window beside the file's
+ok   the header is a comment, the hunk line a function, a removed line an exception, an added line a string
+ok   q in the diff closes its window and its buffer
+ok   the command :GitDiff runs the same diff and shows it
+ok   the note says the diff is of the saved file, and the diff of the saved file is shown
+ok   an empty diff opens nothing and says there is no change
+ok   a diff of the read cap or more ends at a whole line and a marker row
+ok   the tracked check and the diff of *.rb carry --literal-pathspecs and the name after --
+ok   only the diff of the file named *.rb is shown, not those of a.rb and b.rb
+ok   git was asked for the root, the check, the filters, HEAD, and the diff, which waits
+ok   a key is handled and a frame drawn while git has not answered
+ok   the diff is shown when git answers
+editor_git_diff: 16 passed, 0 failed

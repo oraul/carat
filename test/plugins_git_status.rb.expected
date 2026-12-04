@@ -1,0 +1,23 @@
+ok   an empty status has no entry
+ok   an unstaged change
+ok   a staged change beside an unstaged one of the same file
+ok   a staged add and an untracked file
+ok   a deleted file in the work tree and a staged delete
+ok   an untracked directory comes as its files, no directory row
+ok   a staged rename reads its original path as part of the entry
+ok   a rename edited in the work tree
+ok   a copy in the work tree column
+ok   a rename whose original is a name that looks like an entry
+ok   conflicted entries show their two letters
+ok   the other conflict pairs
+ok   a record too short to hold a path is skipped
+ok   a record with no space after its letters is skipped
+ok   an escape and a right-to-left override show as spaces
+ok   the original path of a rename shows safe too
+ok   a tab and a newline in a name show as spaces
+ok   a status of 65533 bytes is cut at a whole record and marked truncated
+ok   a status at the cap is read as cut
+ok   a status past the cap is cut at a whole record
+ok   a status under the cap is whole, no marker
+ok   a status one byte under the cap is whole, no marker
+plugins_git_status: 22 passed, 0 failed

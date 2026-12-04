@@ -8,8 +8,8 @@ module Carat
   # it cannot reach an entity, a use case, or a driver.
   module PluginApi
     MAJOR = 2
-    MINOR = 18
-    VERSION = "2.18"
+    MINOR = 20
+    VERSION = "2.20"
 
     # The priority of a status bar segment set with set_status, and the
     # highest a plugin may give with set_segment (from 2.2). When the bar
@@ -24,7 +24,7 @@ module Carat
 
     # The events a plugin may subscribe to, by name. idle arrives with the
     # language services change, which gives the main loop an idle tick.
-    EVENTS = ["buffer_open", "buffer_change", "buffer_save", "buffer_close", "buffer_rename", "cursor_move", "mode_change", "window_focus", "resize", "quit"]
+    EVENTS = ["buffer_open", "buffer_change", "buffer_save", "buffer_close", "buffer_rename", "cursor_move", "mode_change", "window_focus", "resize", "quit", "git_change"]
 
     # The types an option may have. Defaults and settings are written as
     # configuration lines; values reach the plugin as text: "true" or
@@ -745,7 +745,15 @@ module Carat
       # is stopped, or answers bytes that are not UTF-8; a program killed
       # at the deadline fails with its name and "ran past 2 seconds", one
       # that cannot start with "cannot run" and its name. The output is the
-      # program's, so a plugin treats it as untrusted text.
+      # program's, so a plugin treats it as untrusted text. A git commit,
+      # push, or pull, found by the subcommand read past git's global
+      # options, runs only through the host's own requests and is refused
+      # here, as is a git argv whose global options set an alias or an
+      # include, and one whose -C directory, or whose --git-dir or
+      # --work-tree value, is not an absolute path under a root of
+      # language.trusted_roots (the trusted roots), since a trusted working
+      # directory makes no repository above it trusted; the program task
+      # refuses the same.
       # The base answers a failure rather than raising, as stat does.
       # @rbs argv: Array[String]
       def run_program(argv)
@@ -782,10 +790,78 @@ module Carat
       # returns a Response (API 2.18); no result is delivered for it.
       # Failed with "No task N" for an id that is not one of the plugin's
       # running tasks: one that ended, one already cancelled, another
-      # plugin's, or one that never was.
+      # plugin's, or one that never was. The id `transport` answered is
+      # accepted too: the push or pull it started is a job of the host, not
+      # one of the plugin's running tasks, and cancelling it ends its child
+      # and delivers nothing.
       # @rbs id: Integer
       def cancel_task(id)
         raise NotImplementedError, "Host#cancel_task"
+      end
+
+      # Commits the staged changes of the working directory's repository
+      # with the message, run by the host as a job apart from the keys
+      # (API 2.19), and returns a Response whose number is the job's id.
+      # The message is the plugin's only input: the host builds the argv
+      # itself, `git commit -m MESSAGE` under the safety words with hooks
+      # (`core.hooksPath` set to /dev/null) and signing
+      # (`commit.gpgsign` false) off on the command line and GIT_EDITOR set
+      # to true, so no plugin can run a commit without the policy. The
+      # host shows the job's first line, which says that hooks and signing
+      # are off, then each line of its output and its exit status in the
+      # message row, as untrusted text with its controls dropped, and
+      # delivers an on_task result with the job's id when it ends: ok when
+      # the exit status is 0, its message the reason otherwise. Failed
+      # with "A commit needs a message" for a message with nothing but
+      # blanks, with "a message holding NUL cannot be run" for one holding
+      # a NUL, with "a message may hold at most 16384 bytes" for a longer
+      # one, with "A commit is already running" while one runs, and with
+      # the refusal run_program gives outside a trusted root. The job ends
+      # with "cannot run git" when git cannot start, delivered through
+      # on_task, not as a failed request. The generic program requests
+      # refuse a git commit, push, or pull.
+      # The host reads no repository root: a trusted working directory makes
+      # no repository above it trusted, so the plugin owns the check of the
+      # repository root, asking git for it and holding it to
+      # language.trusted_roots before it calls.
+      # @rbs message: String
+      def commit(message)
+        raise NotImplementedError, "Host#commit"
+      end
+
+      # Pushes or pulls the current branch of the working directory's
+      # repository to or from its upstream, run by the host as a job apart
+      # from the keys (API 2.20), and returns a Response whose number is the
+      # job's id. The word is the only input and is exactly "push" or
+      # "pull": the host builds `git push` or `git pull --ff-only
+      # --no-edit` itself, so a remote, a URL, a refspec, or an option is
+      # never part of the argv, and failed with "A transport takes the word
+      # push or pull" for any other word. The host shows the job's lines
+      # and its exit status in the message row as untrusted text and
+      # delivers an on_task result with the job's id when it ends, ok when
+      # the exit status is 0. Failed with "A push or pull is already
+      # running" while one runs, and with the refusal run_program gives
+      # outside a trusted root.
+      # The host reads no repository root: a trusted working directory makes
+      # no repository above it trusted, so the plugin owns the check of the
+      # repository root, asking git for it and holding it to
+      # language.trusted_roots before it calls.
+      # @rbs word: String
+      def transport(word)
+        raise NotImplementedError, "Host#transport"
+      end
+
+      # Marks the open buffers whose files are the paths as changed on disk
+      # (API 2.20), as a pull that changed those files does, and returns a
+      # Response whose number is how many buffers it marked. Each marked
+      # buffer stays listed with its text and becomes modified, as the
+      # buffer of a deleted file does, so a write or a quit asks first and
+      # `:e!` reads the file again. A path is absolute or taken from the
+      # working directory; a scratch buffer and a path no buffer shows are
+      # not marked, so the answer 0 is no failure.
+      # @rbs paths: Array[String]
+      def mark_changed(paths)
+        raise NotImplementedError, "Host#mark_changed"
       end
 
       # Returns a TextResponse with the plugin's option value as text,

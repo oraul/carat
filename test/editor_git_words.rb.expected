@@ -1,0 +1,23 @@
+ok   rev-parse runs from the root with the safety words and --no-optional-locks
+ok   ls-files runs from the root with the safety words and --no-optional-locks
+ok   cat-file runs from the root with the safety words and --no-optional-locks
+ok   config runs from the root with the safety words and --no-optional-locks
+ok   diff runs from the root with the safety words and --no-optional-locks
+ok   blame runs from the root with the safety words and --no-optional-locks
+ok   status runs from the root with the safety words and --no-optional-locks
+ok   the root question has no -C, and still the words and --no-optional-locks
+ok   add, commit, and no command are not built as read-only argvs
+ok   a change of the index reads its paths literally and takes no lock option
+ok   status, commit, push, pull, and a change with no root are not built as changes
+ok   the stub git runs git -c protocol.ext.allow=never -c core.fsmonitor=false --no-optional-locks status
+ok   the stub git runs git -c protocol.ext.allow=never -c core.fsmonitor=false -C /project --no-optional-locks diff HEAD
+ok   the stub git runs git -c protocol.ext.allow=never -c core.fsmonitor=false --literal-pathspecs -C /project rm --cached --force -- x
+ok   the stub git fails git status
+ok   the stub git fails git -c protocol.ext.allow=never status
+ok   the stub git fails git -c protocol.ext.allow=never -c core.fsmonitor=false -C /project status
+ok   the stub git fails git -c protocol.ext.allow=never -c core.fsmonitor=false -C /project blame --porcelain x
+ok   the stub git fails git -c protocol.ext.allow=never -c core.fsmonitor=false commit -m x
+ok   the stub git fails git -c core.fsmonitor=false -c protocol.ext.allow=never --no-optional-locks status
+ok   listing, staging, and unstaging with a commit ran eighteen git commands, each with the words
+ok   unstaging with no commit ran eight git commands, each with the words
+editor_git_words: 22 passed, 0 failed

@@ -1,0 +1,8 @@
+ok   Enter on the row of a.txt opens a.txt in the editing window
+ok   Enter on src/e.txt opens the file at the root joined to its path
+ok   and its text is the file's
+ok   Enter on a renamed file opens its new path, not the original
+ok   with no file window Enter opens the file as a buffer tab of the one tab page
+ok   Enter on a file the work tree no longer holds opens nothing and says so
+ok   Enter on a path that leaves the repository opens nothing
+editor_git_panel_open: 7 passed, 0 failed

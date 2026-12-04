@@ -276,40 +276,33 @@ group_task_ids() {
   check "task-ids: no section number repeats" 0 '^none$'     sh -c 'd=$(grep -o -E "^## [0-9]+\." "$1" | sort | uniq -d); [ -z "$d" ] && echo none || echo "$d"' _ "$tasks"
 }
 
-# The tasks file of the change the branch is for, open or archived under its
-# date: the change is the branch name after its type (chore/foo is foo); a
-# detached head or a branch with no tasks file has none.
+# The tasks files of the change the branch adds, open or archived under its
+# date, as paths from the root, one per line: the directory under
+# openspec/changes that the diff from the base adds or renames into place
+# (a change opened on main and archived by the branch is a rename).
 own_tasks_md() {
-  name=$(git -C "$root" symbolic-ref -q --short HEAD 2> /dev/null) || return 1
-  name=${name#*/}
-  [ -n "$name" ] || return 1
-  for f in "$root/openspec/changes/$name/tasks.md" "$root"/openspec/changes/archive/*-"$name"/tasks.md; do
-    [ -f "$f" ] && { echo "$f"; return 0; }
-  done
-  return 1
+  base=${BASE:-origin/main}
+  git -C "$root" diff --name-only --diff-filter=AR "$base...HEAD" 2> /dev/null |
+    grep -E '^openspec/changes/(archive/[^/]+|[^/]+)/tasks\.md$'
 }
 
 # Every task scope of a commit of the branch, as in fix(t11-3), names a task
-# of its own change's tasks.md (the archived tasks of security-guards are
-# that change's alone); with no base to read the branch from, or a detached
-# head, nothing is judged; a branch with task scopes whose name matches no
-# change with a tasks.md fails, so a renamed branch never passes unjudged.
+# of the tasks.md of the change the branch adds or archives (the archived
+# tasks of security-guards are that change's alone); a branch with task
+# scopes and no such tasks.md fails, naming them. With no base to read the
+# branch from, or a detached head, there are no scopes and nothing is judged.
 group_commit_scopes() {
   base=${BASE:-origin/main}
   scopes=""
   git -C "$root" symbolic-ref -q HEAD > /dev/null 2>&1 &&
     scopes=$(git -C "$root" log --format=%s "$base..HEAD" 2>/dev/null |
       sed -n -E 's/^[a-z]+\(t([0-9]+-[0-9]+)\)!?:.*/\1/p' | sort -u)
-  tasks=$(own_tasks_md)
+  # the paths are read a line at a time, so a space in the root splits none
+  held=$(own_tasks_md | while IFS= read -r f; do cat "$root/$f"; done)
   missing=""
-  if [ -n "$scopes" ] && [ -z "$tasks" ]; then
-    missing="no tasks.md for the change named by the branch:"
-    for sc in $scopes; do missing="$missing t$sc"; done
-  else
-    for sc in $scopes; do
-      grep -q -E "^- \[[ x]\] ${sc%-*}\.${sc#*-} " "$tasks" || missing="$missing t$sc"
-    done
-  fi
+  for sc in $scopes; do
+    printf '%s\n' "$held" | grep -q -E "^- \[[ x]\] ${sc%-*}\.${sc#*-} " || missing="$missing t$sc"
+  done
   check "commit-scopes: every task scope of the branch names a task" 0 '^none$' \
     sh -c 'if [ -z "$1" ]; then echo none; else echo "$1"; fi' _ "$missing"
 }

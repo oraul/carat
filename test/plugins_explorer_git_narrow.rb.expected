@@ -1,0 +1,6 @@
+ok   a window of 1 cells draws no mark and records no group
+ok   a window of 3 cells draws no mark and records no group
+ok   a window of 5 cells draws no mark and records no group
+ok   a window of six cells draws the marks and records their groups
+ok   a wide window records the groups too
+plugins_explorer_git_narrow: 5 passed, 0 failed

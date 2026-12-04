@@ -1,0 +1,20 @@
+ok   the root and the check ran, and no status after them
+ok   the message names the filter key and the panel's one row says so
+ok   the row says the command was refused
+ok   filter.x.clean of the repository's file is refused
+ok   filter.x.smudge of the repository's file is refused
+ok   filter.x.process of the repository's file is refused
+ok   a filter set through a file the repository's configuration includes is refused
+ok   a filter set in config.worktree is refused
+ok   the status runs for "global\tfile:/home/me/.gitconfig\tfilter.lfs.clean git-lfs clean -- %f\n"
+ok   the status runs for "system\tfile:/etc/gitconfig\tfilter.lfs.smudge git-lfs smudge -- %f\n"
+ok   the status runs for "command\tcommand line:\tfilter.x.clean cat\n"
+ok   the status runs for "local\tfile:.git/config\tremote.origin.partialclonefilter blob:none\n"
+ok   the status runs for ""
+ok   no escape of the key reaches the message or the panel
+ok   s runs the check, then no add, and the list stays
+ok   u runs no filter, so it is not refused
+ok   the commit is refused and no job runs
+ok   with no filter the commit runs after the check
+ok   the check is read-only: the safety words, -C ROOT, --no-optional-locks
+editor_git_filters: 19 passed, 0 failed

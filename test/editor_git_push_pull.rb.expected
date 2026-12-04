@@ -1,0 +1,16 @@
+ok   the segment shows the commit ahead before the push
+ok   the command asks the host for the job and returns: nothing ran yet
+ok   git runs the host-built push
+ok   the last line and the exit status are shown when the job ends
+ok   <leader>gp pushes
+ok   <leader>gl pulls, fast-forward only
+ok   the command :GitPull pulls
+ok   a failing status is an error and no escape reaches the message row
+ok   a cancel stops the job before it runs and says so
+ok   a cancel with nothing running says so
+ok   a pull starts after the cancel
+ok   the segment drops the ahead count once the push ended
+ok   and shows the behind count the pull left
+ok   an open panel lists the changed files again after the push
+ok   outside a trusted root nothing runs and the message says why
+editor_git_push_pull: 15 passed, 0 failed
