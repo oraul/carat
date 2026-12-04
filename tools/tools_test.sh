@@ -2144,5 +2144,6 @@ expect "tools backlog: the docs-lint-placeholders group passes" 0 '^ok   tools b
 expect "tools backlog: the new-comment-wrap group passes" 0 '^ok   tools backlog: new-comment-wrap$' sh "$here/tools_backlog_test.sh" new-comment-wrap
 expect "tools backlog: the new-fill-comment group passes" 0 '^ok   tools backlog: new-fill-comment$' sh "$here/tools_backlog_test.sh" new-fill-comment
 expect "tools backlog: the gen-rows-typed group passes" 0 '^ok   tools backlog: gen-rows-typed$' sh "$here/tools_backlog_test.sh" gen-rows-typed
+expect "tools backlog: the gen-one-lookup group passes" 0 '^ok   tools backlog: gen-one-lookup$' sh "$here/tools_backlog_test.sh" gen-one-lookup
 echo "$passed/$total passed"
 test "$passed" -eq "$total"
