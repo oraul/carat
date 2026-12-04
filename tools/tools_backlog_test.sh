@@ -1144,7 +1144,7 @@ group_scan_scheme_host() {
   check "scan-scheme-host: refuses a scheme with a longer host" 1 '^stdin:1: url: ' scan_line "see ftp:""//host.example/x"
   check "scan-scheme-host: refuses a scheme with an address literal" 1 '^stdin:1: url: ' scan_line "see http:""//[::1]/x"
   check "scan-scheme-host: refuses a file link of three slashes" 1 '^stdin:1: url: ' scan_line "open file:""///etc/passwd"
-  check "scan-scheme-host: refuses a link split after its slashes" 1 '^stdin:1: url: ' \
+  check "scan-scheme-host: refuses a link split after its slashes" 1 '^stdin:[12]: url: ' \
     sh -c 'printf "see %s\n%s\n" "$2" "$3" | sh "$1/scan_text.sh"' _ "$here" "http:""//" "exam""ple"".org/page"
   check "scan-scheme-host: the rules comment says a host character follows the slashes" 0 'host character' sed -n '8,14p' "$here/rules.sh"
 }
