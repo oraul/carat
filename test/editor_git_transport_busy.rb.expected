@@ -1,0 +1,8 @@
+ok   the pull reads the root and HEAD, then runs as a job that waits
+ok   no buffer is marked while the pull runs
+ok   with no second command the pull's end marks the buffer of its file
+ok   a push while the pull runs asks no git, says so as an error, and the pull marks its buffer
+ok   a second pull asks no git either and the first still marks its buffer
+ok   <leader>gp is refused the same way
+ok   <leader>gl is refused the same way
+editor_git_transport_busy: 7 passed, 0 failed
