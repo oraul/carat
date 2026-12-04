@@ -1,7 +1,7 @@
 ## ADDED Requirements
 
 ### Requirement: The host checks the directory of a git argv against the trusted roots
-A program the host runs for a plugin, by `run_program` or as a task, whose argv is `git` SHALL be refused, with nothing started, when a `-C` directory among the global options (before the subcommand, and before any `--`), or the value of `--git-dir` or `--work-tree` (also in the form `--git-dir=VALUE`) there, is not an absolute path with no dot segment under a root of `language.trusted_roots`, or when the roots are not known. A `-C` after the subcommand (`git grep -C 3 x`, `git log -C`) is an option of that subcommand and SHALL NOT be read as a directory. The working directory being trusted SHALL NOT make the repository above it trusted.
+A program the host runs for a plugin, by `run_program` or as a task, whose argv is `git` SHALL be refused, with nothing started, when a `-C` directory, or the value of `--git-dir` or `--work-tree` (also as `--git-dir=VALUE`), among its global options is not an absolute path with no dot segment under a root of `language.trusted_roots`, or when the roots are not known. The working directory being trusted SHALL NOT make the repository above it trusted.
 
 #### Scenario: A root outside every trusted root is refused by the host
 - **WHEN** the working directory is /project/sub, only /project/sub is a trusted root, and a plugin runs git with `-C /project`
