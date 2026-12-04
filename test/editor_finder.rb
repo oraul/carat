@@ -398,10 +398,37 @@ module EditorFinderTest
     h.type("<Space>ff")
     t.assert_equal(:cmdline, h.mode, "and Space f f still opens the finder")
 
+    # Scenario: The finder is one frame with its keys in the border.
+    keys = "⏎ open ^s split ^v vsplit ^t tab"
+    h = session("<Space>ff", 120)
+    rule = "─"
+    t.assert_equal(["╭ Files 3/3 " + rule * 46 + "┬ docs/guide.md " + rule * 43 + "╮", "╰ " + keys + " " + rule * 23 + "┴" + rule * 58 + "╯"], [h.row(1)[1, 118], h.row(20)[1, 118]], "The finder is one frame with its keys in the border: the list and the preview joined by ┬ and ┴, titled on the left with the count, the keys in the bottom border")
+    sides = []
+    r = 2
+    while r < 20
+      sides << h.row(r)[59, 1].to_s
+      r += 1
+    end
+    t.assert_equal("│" * 18, sides.join(""), "The finder's joined frame has one │ between the list and the preview on every row")
+    t.assert_equal([Carat::Domain::Highlight::FLOAT_BORDER, Carat::Domain::Highlight::FLOAT_BORDER, Carat::Domain::Highlight::MESSAGE_DIM + Carat::Domain::Highlight::FLOAT_LAYER, Carat::Domain::Highlight::MESSAGE_DIM + Carat::Domain::Highlight::FLOAT_LAYER], [h.frame.hl_at(1, 59), h.frame.hl_at(20, 59), h.frame.hl_at(20, 3), h.frame.hl_at(20, 34)], "The joint is in FloatBorder and the keys are dim on the float")
+    # Scenario: A finder without a preview keeps its keys.
+    h = session("<Space>ff", 80)
+    t.assert_equal(["╭ Files 3/3 " + rule * 65 + "╮", "╰ " + keys + " " + rule * 42 + "╯"], [h.row(1)[1, 78], h.row(20)[1, 78]], "The finder is one frame with its keys in the border: without a preview the list's frame is its own, the keys in its bottom border")
+    h = session("<Space>ffzzz", 120)
+    t.assert_equal(["╭ Files 0/3 " + rule * 46 + "╮", "╰ " + keys + " " + rule * 23 + "╯"], [h.row(1)[1, 59], h.row(20)[1, 59]], "A finder with no match has no preview and keeps its keys: the list keeps its width and takes its own corners")
+    # Scenario: The buffer and grep pickers have the finder's keys.
+    h = session("<Space>fb", 80)
+    t.assert_equal("╰ " + keys + " " + rule * 42 + "╯", h.row(20)[1, 78], "The buffer picker has the finder's keys in its bottom border")
+    h = session("<Space>fg", 80)
+    t.assert_equal("╰ " + keys + " " + rule * 42 + "╯", h.row(20)[1, 78], "The grep picker has the finder's keys in its bottom border")
+    # Scenario: The finder's frame under option.icons ascii.
+    h = configured("option.icons ascii\n", "<Space>ff", 120)
+    t.assert_equal(["+ Files 3/3 " + "-" * 46 + "+ docs/guide.md " + "-" * 43 + "+", "+ " + keys + " " + "-" * 23 + "+" + "-" * 58 + "+"], [h.row(1)[1, 118], h.row(20)[1, 118]], "The finder's frame under option.icons ascii: the joints are + and the keys stay in the bottom border")
+
     # Scenario: The finder boxes share an edge.
     h = configured("", "<Space>ffbet", 120)
     top = h.row(1)
-    t.assert_equal([[1, 60, 60, 119], "╮╭"], [boxes(h), top[59, 2].to_s], "The finder boxes share an edge: the list from column 1, the preview from the column after it to one before the right edge")
+    t.assert_equal([[1, 60, 59, 119], "┬"], [boxes(h), top[59, 1].to_s], "The finder boxes share an edge: the list from column 1, the preview from the list's last column, the shared column, to one before the right edge")
     # Scenario: The finder boxes share an edge without a border.
     h = configured("option.winborder none\n", "<Space>ffbet", 120)
     t.assert_equal([1, 60, 60, 119], boxes(h), "The finder boxes share an edge without a border: the host's frame closes the gap")
@@ -420,11 +447,11 @@ module EditorFinderTest
       shown << "#{top}\n#{h.row(2)}\n#{h.row(3)}\n#{h.row(4)}\n#{h.row(20)}"
       t.assert_equal([theme.fg(Carat::Domain::Highlight::FLOAT_BORDER), theme.fg(Carat::Domain::Highlight::FLOAT_TITLE)], [theme.fg(h.frame.cell(1, 1).hl), theme.fg(h.frame.cell(1, at).hl)], "The buffer picker's rows in both themes: the edge in FloatBorder and the title in FloatTitle under #{name}")
     end
-    rounded = " ╭ Buffers 2/2 #{"─" * 63}╮\n~│ > #{" " * 73}│\n~│ ▎ lib/alpha.rb#{" " * 61}│\n~│   lib/beta.rb#{" " * 62}│\n~╰#{"─" * 76}╯"
+    rounded = " ╭ Buffers 2/2 #{"─" * 63}╮\n~│ > #{" " * 73}│\n~│ ▎ lib/alpha.rb#{" " * 61}│\n~│   lib/beta.rb#{" " * 62}│\n~╰ #{keys} #{"─" * 42}╯"
     t.assert_equal([rounded, rounded], shown, "The buffer picker's rows in both themes: the same rows, the title on the top edge")
     # Scenario: The recent files picker's rows in ASCII.
     h = configured("option.icons ascii\n", ":e lib/beta.rb<CR><Space>fr", 80)
-    t.assert_equal(" + Recent 2/2 #{"-" * 64}+\n~| > #{" " * 73}|\n~| ▎ lib/beta.rb#{" " * 62}|\n~|   lib/alpha.rb#{" " * 61}|\n~+#{"-" * 76}+", "#{h.row(1)}\n#{h.row(2)}\n#{h.row(3)}\n#{h.row(4)}\n#{h.row(20)}", "The recent files picker's rows in ASCII: + and - on the edges, | at the sides")
+    t.assert_equal(" + Recent 2/2 #{"-" * 64}+\n~| > #{" " * 73}|\n~| ▎ lib/beta.rb#{" " * 62}|\n~|   lib/alpha.rb#{" " * 61}|\n~+ #{keys} #{"-" * 42}+", "#{h.row(1)}\n#{h.row(2)}\n#{h.row(3)}\n#{h.row(4)}\n#{h.row(20)}", "The recent files picker's rows in ASCII: + and - on the edges, | at the sides")
 
     # The selected row: the sapphire bar, the selection fill, and a bold
     # label (design section 5). The list float's first row after the query row is screen row 3,

@@ -73,7 +73,15 @@ ok   Ten thousand files are listed
 ok   Ten thousand files are listed and filtered
 ok   the configuration removes the Ctrl-P binding
 ok   and Space f f still opens the finder
-ok   The finder boxes share an edge: the list from column 1, the preview from the column after it to one before the right edge
+ok   The finder is one frame with its keys in the border: the list and the preview joined by ┬ and ┴, titled on the left with the count, the keys in the bottom border
+ok   The finder's joined frame has one │ between the list and the preview on every row
+ok   The joint is in FloatBorder and the keys are dim on the float
+ok   The finder is one frame with its keys in the border: without a preview the list's frame is its own, the keys in its bottom border
+ok   A finder with no match has no preview and keeps its keys: the list keeps its width and takes its own corners
+ok   The buffer picker has the finder's keys in its bottom border
+ok   The grep picker has the finder's keys in its bottom border
+ok   The finder's frame under option.icons ascii: the joints are + and the keys stay in the bottom border
+ok   The finder boxes share an edge: the list from column 1, the preview from the list's last column, the shared column, to one before the right edge
 ok   The finder boxes share an edge without a border: the host's frame closes the gap
 ok   Space f R resumes the grep picker: the prompt keeps b and the matching line of lib/beta.rb is listed
 ok   The buffer picker's rows in both themes: the edge in FloatBorder and the title in FloatTitle under carat-dark
@@ -119,4 +127,4 @@ ok   The finder attaches its prompt to the list float
 ok   The finder asks for the attachment once for each float, not at every refill
 ok   The finder attaches the reopened prompt to the same float
 ok   The prompt leaves the float when the finder closes
-editor_finder: 121 passed, 0 failed
+editor_finder: 129 passed, 0 failed
