@@ -6,7 +6,7 @@
 - [x] 1.2 Refuse a cp or mv cluster that holds t, T, or S, which names a target directory or a suffix [sprint 1] (test: sh tools/tools_backlog_test.sh cp-target)
 - [x] 1.3 Refuse the bare openspec command, which resolves through PATH outside the pin [sprint 1] (test: sh tools/tools_backlog_test.sh openspec-pin)
 - [x] 1.4 Refuse every call while a submodule's configuration or hooks under the common directory's modules folder run a command, in the guard and the origin gate [sprint 1] (test: sh tools/tools_backlog_test.sh modules)
-- [ ] 1.5 Refuse a git call whose hook working directory is neither the project nor a worktree tmp/.NAME [sprint 1] (test: sh tools/tools_backlog_test.sh hook-cwd)
+- [x] 1.5 Refuse a git call whose hook working directory is neither the project nor a worktree tmp/.NAME [sprint 1] (test: sh tools/tools_backlog_test.sh hook-cwd)
 
 ## 2. The guard's lexer and forms (sprint task 1)
 
