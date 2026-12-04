@@ -1982,6 +1982,7 @@ expect "guard lows: the design-parent group passes" 0 '^ok   guard lows: design-
 expect "guard lows: the paste-reads group passes" 0 '^ok   guard lows: paste-reads$' sh "$here/guard_lows_test.sh" paste-reads
 expect "guard lows: the deferred-links group passes" 0 '^ok   guard lows: deferred-links$' sh "$here/guard_lows_test.sh" deferred-links
 expect "guard lows: the scenario-names group passes" 0 '^ok   guard lows: scenario-names$' sh "$here/guard_lows_test.sh" scenario-names
+expect "guard lows: the readme-ranges group passes" 0 '^ok   guard lows: readme-ranges$' sh "$here/guard_lows_test.sh" readme-ranges
 
 echo "$passed/$total passed"
 test "$passed" -eq "$total"

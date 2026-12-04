@@ -5,7 +5,7 @@
 # Usage: sh tools/guard_lows_test.sh [GROUP...]   with no group, every group runs;
 # groups: skill-guard, skill-matchers, skill-docs, pager, openspec-cmd, spec-range,
 # prefix-docs, map-order, count-docs, paste-docs, openspec-words, design-parent,
-# paste-reads, deferred-links, scenario-names
+# paste-reads, deferred-links, scenario-names, readme-ranges
 # Run from anywhere; paths come from this file's place.
 set -u
 here=$(cd "$(dirname "$0")" && pwd)
@@ -253,7 +253,15 @@ group_scenario_names() {
   done
 }
 
-groups=${*:-skill-guard skill-matchers skill-docs pager openspec-cmd spec-range prefix-docs map-order count-docs paste-docs openspec-words design-parent paste-reads deferred-links scenario-names}
+# README.md names the ex range forms the change added.
+group_readme_ranges() {
+  check "readme-ranges: the range list holds the offsets, the semicolon, the patterns" 0 '^yes$' \
+    sh -c 'grep -q -F -e "offsets \`+N\` and \`-N\`, \`;\`, \`/pat/\` and \`?pat?\`" "$1" && echo yes' _ "$root/README.md"
+  check "readme-ranges: the substitute paragraph shows an offset range and a count" 0 '^yes$' \
+    sh -c 'grep -q -F -e ":.,+3s/a/b/" "$1" && grep -q -F -e "\`3:\`" "$1" && echo yes' _ "$root/README.md"
+}
+
+groups=${*:-skill-guard skill-matchers skill-docs pager openspec-cmd spec-range prefix-docs map-order count-docs paste-docs openspec-words design-parent paste-reads deferred-links scenario-names readme-ranges}
 for g in $groups; do
   case $g in
     skill-guard) group_skill_guard ;;
@@ -271,6 +279,7 @@ for g in $groups; do
     paste-reads) group_paste_reads ;;
     deferred-links) group_deferred_links ;;
     scenario-names) group_scenario_names ;;
+    readme-ranges) group_readme_ranges ;;
     *) echo "unknown group: $g"; exit 2 ;;
   esac
 done
