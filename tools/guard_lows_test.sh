@@ -283,7 +283,7 @@ group_task_ids() {
 # the branch adds counts: one it deletes or edits belongs to an older change.
 group_commit_scopes() {
   base=${BASE:-origin/main}
-  tasks=$(git -C "$root" diff --name-only --diff-filter=A "$base...HEAD" 2>/dev/null |
+  tasks=$(git -C "$root" diff --no-renames --name-only --diff-filter=A "$base...HEAD" 2>/dev/null |
     grep -E '^openspec/changes/(archive/[^/]+|[^/]+)/tasks\.md$' | head -n 1)
   scopes=""
   [ -n "$tasks" ] && scopes=$(git -C "$root" log --format=%s "$base..HEAD" 2>/dev/null |
