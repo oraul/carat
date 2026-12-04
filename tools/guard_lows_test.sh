@@ -4,7 +4,7 @@
 # tools/tools_test.sh runs every group as a case.
 # Usage: sh tools/guard_lows_test.sh [GROUP...]   with no group, every group runs;
 # groups: skill-guard, skill-matchers, skill-docs, pager, openspec-cmd, spec-range,
-# prefix-docs
+# prefix-docs, map-order
 # Run from anywhere; paths come from this file's place.
 set -u
 here=$(cd "$(dirname "$0")" && pwd)
@@ -161,7 +161,15 @@ group_prefix_docs() {
     sh -c 'grep "^Carat.s own, in place of the which-key" "$1" | grep -q -F -e "only configured bindings" && echo yes' _ "$doc"
 }
 
-groups=${*:-skill-guard skill-matchers skill-docs pager openspec-cmd spec-range prefix-docs}
+# The codebase map lists test/drivers_disk_files_leak.rb right after
+# test/drivers_disk_files.rb.
+group_map_order() {
+  map="$root/docs/codebase-map.md"
+  check "map-order: the leak test follows the disk files test" 0 '^yes$' \
+    sh -c 'a=$(grep -n -F -x -e "- \`test/drivers_disk_files.rb\`" "$1" | cut -d: -f1); b=$(grep -n -F -x -e "- \`test/drivers_disk_files_leak.rb\`" "$1" | cut -d: -f1); [ -n "$a" ] && [ "$b" = "$((a + 1))" ] && echo yes' _ "$map"
+}
+
+groups=${*:-skill-guard skill-matchers skill-docs pager openspec-cmd spec-range prefix-docs map-order}
 for g in $groups; do
   case $g in
     skill-guard) group_skill_guard ;;
@@ -171,6 +179,7 @@ for g in $groups; do
     openspec-cmd) group_openspec_cmd ;;
     spec-range) group_spec_range ;;
     prefix-docs) group_prefix_docs ;;
+    map-order) group_map_order ;;
     *) echo "unknown group: $g"; exit 2 ;;
   esac
 done
