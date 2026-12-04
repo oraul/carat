@@ -260,7 +260,7 @@
 - [x] 12.17 Fix the stand-in clause of "Leftovers of the commit hooks in the tools tests and the map": the fakespinel and tooled setup and its make toolchain case go, the grep case stays [sprint 10] (test: sh tools/tools_backlog_test.sh tools-test-toolchain-case)
 - [x] 12.18 Fix the refspec clause of "Tooling header, refspec, and compare message drift": tools/rules.sh holds DEFAULT_FETCH, the gates read it, and the guard's copy is kept equal by a case [sprint 10] (test: sh tools/tools_backlog_test.sh tools-test-refspec-once)
 - [x] 12.19 Fix the compare clause of "Tooling header, refspec, and compare message drift": compare says the figures grew or were not measured [sprint 10] (test: sh tools/tools_backlog_test.sh tools-test-compare-message)
-- [ ] 12.20 Fix the second count_in of tools/tools_backlog_test.sh, which shadows the gates-output counter of the fail-count group: the file counter takes its own name [sprint 10] (test: sh tools/tools_backlog_test.sh count-names)
+- [x] 12.20 Fix the second count_in of tools/tools_backlog_test.sh, which shadows the gates-output counter of the fail-count group: the file counter takes its own name [sprint 10] (test: sh tools/tools_backlog_test.sh count-names)
 
 ## 13. The tools test's entries whose code is gone (sprint task 10)
 

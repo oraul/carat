@@ -368,11 +368,12 @@ The fixes, one group each of tools/tools_backlog_test.sh (slice sections are nam
 - The boundary (12.10). In config/app.yml a value of seven characters passes and one of eight is refused, the lines assembled from pieces so this file passes its own content gate. The copies of rules.sh read {6,} and {8,}.
 - The records (12.11, 12.12). One expectation lists, with grep -l, the files of tools/ holding the literal list beside RECORDS_RE's name, and expects tools/rules.sh alone (this file and the backlog test excluded); another expects ci_scope.sh to call documentation. The copies add the literal list to another tool and remove the call.
 - The marker (12.13). The marker sits mid-line ("Note: The user-approved exception (Guide): ...") and the lint takes the failure; the copy of docs_lint.sh matches the marker anywhere.
-- The wrapper (12.14). The stub spinel exits with STUB_EXIT (default 0); a case expects the wrapper to exit with 3 when it is set, and dev-build and diagnose-one pass without a warning. The copy of spinel_warnings.sh exits 0.
+- The wrapper (12.14). The stub spinel exits with STUB_STATUS (default 0) and prints the timing lines of a report when SP_TIMING is set, so dev-build can pass; a case expects the wrapper to exit with 3 when STUB_STATUS is 3, and dev-build and diagnose-one pass without a warning. The copy of spinel_warnings.sh exits 0.
 - The copies (12.15). The two substitutions become cp; the group reads the file.
 - The pr_scan name (12.16). The case reads "pr_scan: reads the scanner beside itself, never the checkout's"; the group reads the file.
 - The toolchain case (12.17). The fakespinel and tooled lines and the case after them go; the case of the Makefile's lacking hooks stays; the group reads the file.
 - The refspec (12.18). tools/rules.sh holds DEFAULT_FETCH, which tools/gates.sh uses in its comparison; the guard's copy stays, and the group's case compares the two lines as the risky-config case does.
-- The compare message (12.19). The final line of compare reads "metrics: allocations or analysis rounds grew or were not measured; see the FAIL lines". The group runs compare over a base holding a name the run lacks.
+- The compare message (12.19). The final line of compare reads "metrics: allocations or analysis rounds grew or were not measured; see the FAIL lines". The group runs the slice of the metrics and ci_scope sections, whose two new cases take the line after a figure that grew and after one not measured; the copy of metrics.sh says only "grew".
+- The count_in shadow (12.20). The file counter that the groups of 12.6 and 12.15 to 12.18 use takes the name file_count, since the second definition of count_in replaced the gates-output counter of the fail-count group; the group counts one definition and runs fail-count.
 
 The closures name their searches in tasks.md.
