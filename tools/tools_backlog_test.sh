@@ -3,7 +3,7 @@
 # admits and refuses, and the other tools the sprint's tasks touch.
 # tools/tools_test.sh runs every group as a case.
 # Usage: sh tools/tools_backlog_test.sh [GROUP...]   with no group, every group runs;
-# groups: redirect-read, cp-target, openspec-pin, modules, hook-cwd, json-escapes, tilde, uniq-value, cd-relative, change-lookup, printf-header, dangling-link, worktree-once, ruby-guard, trailer-copies, binary-scan, gate-paths, replace-refs, merge-resolution, fail-count, scanner-status, attribution-block, scenario-names, docs-one-fail, session-line, shared-helpers, gates-header, unused-vars, hosted-origin, ci-scope, ci-scope-renames, ci-scope-one-call, ci-scope-spin-passed, ci-scope-sha-case, ci-scope-defaults, ci-scope-answer-comment, ci-scope-environment, open-pr-branch-read, open-pr-branch-types, open-pr-same-part, open-pr-view-once, open-pr-scanner-status, open-pr-whole-match, risky-config, config-formats, scan-missing-file, scan-scheme-host, bare-assign-compare, scan-log-once, shared-patterns, rules-header, documentation-comment, spec-preview-kept, spec-pin-makefile, run-tests-usage, spinel-trap, docs-lint-budget-comment, docs-lint-sprint-once, docs-lint-own-change, docs-lint-header-lanes, metrics-compare-missing, metrics-field-read, metrics-field-glob, metrics-pickers, metrics-grep-lowest, analysis-rounds-digits, generators-compile, generators-header
+# groups: redirect-read, cp-target, openspec-pin, modules, hook-cwd, json-escapes, tilde, uniq-value, cd-relative, change-lookup, printf-header, dangling-link, worktree-once, ruby-guard, trailer-copies, binary-scan, gate-paths, replace-refs, merge-resolution, fail-count, scanner-status, attribution-block, scenario-names, docs-one-fail, session-line, shared-helpers, gates-header, unused-vars, hosted-origin, ci-scope, ci-scope-renames, ci-scope-one-call, ci-scope-spin-passed, ci-scope-sha-case, ci-scope-defaults, ci-scope-answer-comment, ci-scope-environment, open-pr-branch-read, open-pr-branch-types, open-pr-same-part, open-pr-view-once, open-pr-scanner-status, open-pr-whole-match, risky-config, config-formats, scan-missing-file, scan-scheme-host, bare-assign-compare, scan-log-once, shared-patterns, rules-header, documentation-comment, spec-preview-kept, spec-pin-makefile, run-tests-usage, spinel-trap, docs-lint-budget-comment, docs-lint-sprint-once, docs-lint-own-change, docs-lint-header-lanes, metrics-compare-missing, metrics-field-read, metrics-field-glob, metrics-pickers, metrics-grep-lowest, analysis-rounds-digits, generators-compile, generators-header, docs-lint-placeholders
 # Run from anywhere; paths come from this file's place.
 set -u
 here=$(cd "$(dirname "$0")" && pwd)
@@ -1634,7 +1634,34 @@ group_generators_header() {
   check "generators-header: the temporary directory is removed" 0 '^left=0$' gh_report
 }
 
-groups=${*:-redirect-read cp-target openspec-pin modules hook-cwd json-escapes tilde uniq-value cd-relative change-lookup printf-header dangling-link worktree-once ruby-guard trailer-copies binary-scan gate-paths replace-refs merge-resolution fail-count scanner-status attribution-block scenario-names docs-one-fail session-line shared-helpers gates-header unused-vars hosted-origin ci-scope ci-scope-renames ci-scope-one-call ci-scope-spin-passed ci-scope-sha-case ci-scope-defaults ci-scope-answer-comment ci-scope-environment open-pr-branch-read open-pr-branch-types open-pr-same-part open-pr-view-once open-pr-scanner-status open-pr-whole-match risky-config config-formats scan-missing-file scan-scheme-host bare-assign-compare scan-log-once shared-patterns rules-header documentation-comment spec-preview-kept spec-pin-makefile run-tests-usage spinel-trap docs-lint-budget-comment docs-lint-sprint-once docs-lint-own-change docs-lint-header-lanes metrics-compare-missing metrics-field-read metrics-field-glob metrics-pickers metrics-grep-lowest analysis-rounds-digits generators-compile generators-header}
+# dl_placeholder FILE LINE: the docs lint over a passing tree whose FILE holds
+# LINE (the file's directory made).
+dl_placeholder() {
+  d="$proj/dl-ph"
+  rm -rf "$d"
+  dl_tree "$d"
+  mkdir -p "$d/$(dirname "$1")"
+  printf '%s\n' "$2" > "$d/$1"
+  sh "$here/docs_lint.sh" "$d"
+}
+
+group_docs_lint_placeholders() {
+  check "docs-lint-placeholders: a clean tree passes" 0 'ok   placeholders' dl_placeholder docs/actions.md '| `a.b` | normal | Splits |'
+  check "docs-lint-placeholders: a left action row fails with its place" 1 'FAIL placeholders: ' dl_placeholder docs/actions.md '| `a.b` | normal | TODO: the effect |'
+  check "docs-lint-placeholders: the action row's file and line are named" 1 '^docs/actions[.]md:1:' dl_placeholder docs/actions.md '| `a.b` | normal | TODO: the effect |'
+  check "docs-lint-placeholders: a left compatibility row fails" 1 '^docs/compatibility[.]md:1:' dl_placeholder docs/compatibility.md '| `:zz` | TODO: the behavior | `x` | `y` |'
+  check "docs-lint-placeholders: a left map line fails" 1 '^docs/codebase-map[.]md:1:' dl_placeholder docs/codebase-map.md 'Belongs: TODO: what the plugin adds.'
+  check "docs-lint-placeholders: a left description in the code fails" 1 '^carat/use_cases/x[.]rb:1:' dl_placeholder carat/use_cases/x.rb 'table.register("a.b", H.new, "TODO: short description")'
+  check "docs-lint-placeholders: a left comment in the code fails" 1 '^carat/plugins/p/plugin[.]rb:1:' dl_placeholder carat/plugins/p/plugin.rb '      # TODO: what the plugin adds, in the editor'"'"'s terms.'
+  check "docs-lint-placeholders: a left line in the config fails" 1 '^config/default[.]caratrc:1:' dl_placeholder config/default.caratrc 'option x TODO: value'
+  check "docs-lint-placeholders: a left test comment fails" 1 '^test/probe[.]rb:1:' dl_placeholder test/probe.rb '    # Rows are [label, input, expected]. TODO: the rows of the behavior'
+  check "docs-lint-placeholders: a TODO inside a test's string passes" 0 'ok   placeholders' dl_placeholder test/plugins_ruby.rb '["a comment with Todo", ["x = 1 # TODO: later"], ["Comment"]],'
+  check "docs-lint-placeholders: prose that names TODO passes" 0 'ok   placeholders' dl_placeholder docs/compatibility.md '`:g/TODO/d` deletes those lines, and `TODO`s are highlighted.'
+  header_of "$here/docs_lint.sh" > "$proj/dl-ph.header"
+  check "docs-lint-placeholders: the header lists the check" 0 '^#   placeholders ' cat "$proj/dl-ph.header"
+}
+
+groups=${*:-redirect-read cp-target openspec-pin modules hook-cwd json-escapes tilde uniq-value cd-relative change-lookup printf-header dangling-link worktree-once ruby-guard trailer-copies binary-scan gate-paths replace-refs merge-resolution fail-count scanner-status attribution-block scenario-names docs-one-fail session-line shared-helpers gates-header unused-vars hosted-origin ci-scope ci-scope-renames ci-scope-one-call ci-scope-spin-passed ci-scope-sha-case ci-scope-defaults ci-scope-answer-comment ci-scope-environment open-pr-branch-read open-pr-branch-types open-pr-same-part open-pr-view-once open-pr-scanner-status open-pr-whole-match risky-config config-formats scan-missing-file scan-scheme-host bare-assign-compare scan-log-once shared-patterns rules-header documentation-comment spec-preview-kept spec-pin-makefile run-tests-usage spinel-trap docs-lint-budget-comment docs-lint-sprint-once docs-lint-own-change docs-lint-header-lanes metrics-compare-missing metrics-field-read metrics-field-glob metrics-pickers metrics-grep-lowest analysis-rounds-digits generators-compile generators-header docs-lint-placeholders}
 for g in $groups; do
   case $g in
     redirect-read) group_redirect_read ;;
@@ -1705,6 +1732,7 @@ for g in $groups; do
     analysis-rounds-digits) group_analysis_rounds_digits ;;
     generators-compile) group_generators_compile ;;
     generators-header) group_generators_header ;;
+    docs-lint-placeholders) group_docs_lint_placeholders ;;
     *) echo "unknown group: $g"; exit 2 ;;
   esac
 done
