@@ -42,8 +42,9 @@ MODEL_LINE_RE="^model: ($TIERS|inherit)\$"
 # (CONFIG_PATH_RE: YAML, TOML, shell, JSON, INI, conf, cfg, and properties
 # files, .env files, and caratrc), where an unquoted value is a literal and
 # not a name as in code, BARE_ASSIGN_RE also refuses such a name (not one
-# that follows a dollar sign or a brace, so a shell test comparing a variable
-# passes) assigned with =, :, or => an unquoted literal of eight characters
+# that follows a dollar sign and a brace, so a shell test comparing a
+# variable passes, but one after a brace that stands alone, as in a flow
+# mapping) assigned with =, :, or => an unquoted literal of eight characters
 # or more starting with a letter or digit, holding no quote, dollar sign,
 # backquote, or parenthesis (so a variable, a substitution, or a call
 # passes), and ending at a space or the line's end; or a whole caratrc line
@@ -53,7 +54,7 @@ TOKEN_RE='(^|[^A-Za-z0-9])((AKIA|ASIA)[A-Z0-9]{16}|gh[pousr]_[A-Za-z0-9]{36,}|gi
 QUOTE="[\"']"
 ASSIGN_RE="(password|passwd|secret|token|api_?key)$QUOTE?[[:space:]]*(=|:|=>)[[:space:]]*$QUOTE[^\"'[:space:]]{8,}$QUOTE"
 CONFIG_PATH_RE='(^|/)[^/]*caratrc$|\.(ya?ml|toml|sh|bash|json|ini|conf|cfg|properties)$|(^|/)\.env(\.[^/]*)?$'
-BARE_ASSIGN_RE="(^|[^\$A-Za-z0-9_{])[A-Za-z0-9_-]*(password|passwd|secret|token|api_?key)$QUOTE?[[:space:]]*(=|:|=>)[[:space:]]*[A-Za-z0-9][^\"'\$\`()[:space:]]{7,}([[:space:]]|\$)|^[[:space:]]*[A-Za-z0-9_.-]*\.[A-Za-z0-9_-]*(password|passwd|secret|token|api_?key)[[:space:]]+[A-Za-z0-9][^\"'\$\`()[:space:]]{7,}[[:space:]]*\$"
+BARE_ASSIGN_RE="(^|^\{|[^\$A-Za-z0-9_{]|[^\$]\{)[A-Za-z0-9_-]*(password|passwd|secret|token|api_?key)$QUOTE?[[:space:]]*(=|:|=>)[[:space:]]*[A-Za-z0-9][^\"'\$\`()[:space:]]{7,}([[:space:]]|\$)|^[[:space:]]*[A-Za-z0-9_.-]*\.[A-Za-z0-9_-]*(password|passwd|secret|token|api_?key)[[:space:]]+[A-Za-z0-9][^\"'\$\`()[:space:]]{7,}[[:space:]]*\$"
 
 # bad WHY and ok [WHAT], the checks' two lines: bad prints "FAIL GATE: WHY"
 # and counts the failure in failed, ok prints "ok   GATE: WHAT"; the
