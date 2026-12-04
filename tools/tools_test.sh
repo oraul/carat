@@ -799,9 +799,8 @@ done
 expect "guard: contributor refuses a checkout in a planted repository" 2 "git -C other than" guard contributor 'git -C tmp/.planted checkout -q --detach origin/main'
 expect "guard: contributor adds a worktree not there yet and uses it" 0 "^$" guard contributor 'git worktree add --detach tmp/.new origin/main || git -C tmp/.new checkout -q --detach origin/main'
 expect "guard: contributor removes a worktree by its name" 0 "^$" guard contributor 'git worktree remove --force tmp/.planted'
-printf 'gitdir: %s\n' "$(cat "$proj/tmp/.base/.git" | sed 's/^gitdir: //')" > "$proj/tmp/.planted/.gitfile"
 rm -rf "$proj/tmp/.planted/.git"
-mv "$proj/tmp/.planted/.gitfile" "$proj/tmp/.planted/.git"
+cp "$proj/tmp/.base/.git" "$proj/tmp/.planted/.git"
 expect "guard: contributor refuses a .git file naming another worktree's record" 2 "git -C other than" guard contributor 'git -C tmp/.planted status'
 PROJECT=/w
 
