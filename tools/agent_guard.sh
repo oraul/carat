@@ -409,10 +409,28 @@ subject_of_message() {
   subject_judge "${1%%;*}"
 }
 
+# subject_of_file FILE: judges the first line of FILE that is not blank, in
+# the -C worktree when given, else in the project. A file that does not
+# exist yet (an earlier command of the line may write it), one that is not
+# a readable regular file, and standard input pass: git fails on a missing
+# file itself, and a pipe cannot be read twice.
+subject_of_file() {
+  [ "$1" != - ] || return 0
+  path=$1
+  case "$path" in
+    /*) ;;
+    *) case "${wt:-.}" in /*) path="$wt/$path" ;; *) path="$project/${wt:-.}/$path" ;; esac ;;
+  esac
+  { [ -f "$path" ] && [ -r "$path" ]; } || return 0
+  first=$(grep -a -m 1 -v '^[[:space:]]*$' "$path" 2> /dev/null) || return 0
+  subject_judge "$first"
+}
+
 # commit_form WORD...: the words of git commit after its verb. The first
 # message option decides: -m VALUE, -mVALUE, --message=VALUE, --message
-# VALUE (any prefix of --message), and a cluster of short options ending
-# in m (-qm, -am). Later message options are the body and the trailer.
+# VALUE (any prefix of --message), a cluster of short options ending in m
+# (-qm, -am), and for a file -F FILE, -FFILE, --file=FILE, --file FILE
+# (from --fil on). Later message options are the body and the trailer.
 # Words after -- are paths.
 commit_form() {
   while [ $# -gt 0 ]; do
@@ -428,13 +446,14 @@ commit_form() {
         kind=""
         if [ -n "$name" ]; then
           case message in "$name"*) kind=m ;; esac
+          case file in "$name"*) [ ${#name} -ge 3 ] && kind=f ;; esac
         fi
         [ -n "$kind" ] || continue
         if [ -z "$has" ]; then
           [ $# -gt 0 ] || return 0
           val=$1
         fi
-        subject_of_message "$val"
+        if [ "$kind" = m ]; then subject_of_message "$val"; else subject_of_file "$val"; fi
         return 0 ;;
       -?*)
         rest=${a#-}
@@ -442,12 +461,12 @@ commit_form() {
           ch=${rest%"${rest#?}"}
           rest=${rest#?}
           case "$ch" in
-            m)
+            m|F)
               if [ -z "$rest" ]; then
                 [ $# -gt 0 ] || return 0
                 rest=$1
               fi
-              subject_of_message "$rest"
+              if [ "$ch" = m ]; then subject_of_message "$rest"; else subject_of_file "$rest"; fi
               return 0 ;;
             C|c|t)
               [ -n "$rest" ] || { [ $# -eq 0 ] || shift; }
