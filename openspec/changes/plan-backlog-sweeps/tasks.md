@@ -11,3 +11,7 @@
 ## 3. Sweep four
 
 - [x] 3.1 write sprint 20261204T215002Z (test: sh tools/workflow.sh sprint-check docs/sprints/sprint.20261204T215002Z.md)
+
+## 4. Review round 1.1
+
+- [ ] 4.1 Task 1 both fixes and holds the git_signs PATH entry (finding: Task 1 both fixes and holds the git_signs PATH entry) [review] (test: sh tools/backlog_sweeps_sprint_test.sh path)
