@@ -20,7 +20,7 @@ module Carat
     # directory and shown relative to it in messages. It still acts by
     # path after the check, so a directory swapped for a link in between
     # is followed: MakePath's create_within closes that for a create, and
-    # this follows it in a later change.
+    # the gap left here is recorded in docs/sprints/deferred.md.
     class RenamePath
       attr_reader :files #: Ports::FilePort
       attr_reader :buffers #: Domain::BufferList

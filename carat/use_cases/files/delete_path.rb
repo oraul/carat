@@ -18,8 +18,8 @@ module Carat
     # modified. Paths are resolved against the working directory and
     # shown relative to it in messages. It still acts by path after the
     # check, so a directory swapped for a link in between is followed:
-    # MakePath's create_within closes that for a create, and this
-    # follows it in a later change.
+    # MakePath's create_within closes that for a create, and the gap
+    # left here is recorded in docs/sprints/deferred.md.
     class DeletePath
       attr_reader :files #: Ports::FilePort
       attr_reader :buffers #: Domain::BufferList
