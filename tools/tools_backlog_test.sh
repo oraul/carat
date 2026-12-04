@@ -3,7 +3,7 @@
 # admits and refuses, and the other tools the sprint's tasks touch.
 # tools/tools_test.sh runs every group as a case.
 # Usage: sh tools/tools_backlog_test.sh [GROUP...]   with no group, every group runs;
-# groups: redirect-read, cp-target, openspec-pin, modules, hook-cwd, json-escapes, tilde, uniq-value, cd-relative, change-lookup, printf-header, dangling-link, worktree-once, ruby-guard, trailer-copies, binary-scan, gate-paths, replace-refs, merge-resolution, fail-count, scanner-status, attribution-block, scenario-names, docs-one-fail, session-line, shared-helpers, gates-header, unused-vars, hosted-origin
+# groups: redirect-read, cp-target, openspec-pin, modules, hook-cwd, json-escapes, tilde, uniq-value, cd-relative, change-lookup, printf-header, dangling-link, worktree-once, ruby-guard, trailer-copies, binary-scan, gate-paths, replace-refs, merge-resolution, fail-count, scanner-status, attribution-block, scenario-names, docs-one-fail, session-line, shared-helpers, gates-header, unused-vars, hosted-origin, ci-scope
 # Run from anywhere; paths come from this file's place.
 set -u
 here=$(cd "$(dirname "$0")" && pwd)
@@ -731,7 +731,104 @@ group_hosted_origin() {
   check "hosted-origin: the guard keeps the gates' allowlist" 0 '^same$' hosted_equal
 }
 
-groups=${*:-redirect-read cp-target openspec-pin modules hook-cwd json-escapes tilde uniq-value cd-relative change-lookup printf-header dangling-link worktree-once ruby-guard trailer-copies binary-scan gate-paths replace-refs merge-resolution fail-count scanner-status attribution-block scenario-names docs-one-fail session-line shared-helpers gates-header unused-vars hosted-origin}
+# ci_repo NAME: gate_repo NAME with docs/notes.md and tools/y.sh added to
+# its base, rename detection on; the branch's change goes in commits after.
+ci_repo() {
+  gate_repo "$1"
+  echo notes > docs/notes.md
+  echo y > tools/y.sh
+  gq config diff.renames true
+  gcommit "chore: more base"
+}
+
+# scope_gh: a gh stub in $proj/bin that logs each call to GH_LOG and answers
+# as the GitHub API would: the commit's pull request (FAKE_PULLS when set,
+# else the head FAKE_HEAD and the number 7, by the fields the query names),
+# the pull request's commits (FAKE_COMMITS), a commit's tree (FAKE_TREE),
+# and the spin check runs (one success for the commit FAKE_GREEN only).
+scope_gh() {
+  mkdir -p "$proj/bin"
+  cat > "$proj/bin/gh" <<'EOF'
+#!/bin/sh
+echo "$*" >> "$GH_LOG"
+case "$*" in
+  *"/commits?per_page"*) printf '%s\n' $FAKE_COMMITS ;;
+  *"/pulls --jq"*)
+    if [ -n "${FAKE_PULLS+x}" ]; then printf '%s\n' "$FAKE_PULLS"; exit 0; fi
+    case "$*" in
+      *head.sha*number*) echo "$FAKE_HEAD 7" ;;
+      *head.sha*) echo "$FAKE_HEAD" ;;
+      *number*) echo 7 ;;
+    esac ;;
+  *tree.sha*) echo "$FAKE_TREE" ;;
+  *check-runs*) case "$*" in *"commits/${FAKE_GREEN:-none}/"*) echo 1 ;; *) echo 0 ;; esac ;;
+esac
+EOF
+  chmod +x "$proj/bin/gh"
+}
+
+# scope_in NAME ENV...: tools/ci_scope.sh run in the repository NAME with
+# the gh stub first on the path, ENV... (NAME=VALUE words) set, and the
+# stub's log emptied.
+scope_in() {
+  d=$1
+  shift
+  scope_gh
+  : > "$proj/gh.log"
+  (cd "$proj/$d" && env PATH="$proj/bin:$PATH" GH_LOG="$proj/gh.log" REPO=owner/carat SHA=x "$@" sh "$here/ci_scope.sh")
+}
+
+# green_repo NAME CHANGE: a pull request's merge commit in the repository
+# NAME, as CI checks it out: the heads are A (code) and B (CHANGE run in the
+# worktree), merged into the base with no fast-forward. Sets green_a and
+# green_b, and leaves the merge checked out.
+green_repo() {
+  ci_repo "$1"
+  base=$(gq rev-parse HEAD)
+  echo code >> tools/x.sh
+  gcommit "chore: code"
+  green_a=$(gq rev-parse HEAD)
+  "$2"
+  gcommit "chore: the second head"
+  green_b=$(gq rev-parse HEAD)
+  gq checkout -q --detach "$base"
+  gq merge -q --no-ff -m merge "$green_b"
+}
+
+# green_in NAME: the scope of the pull request 7 whose heads are A and B,
+# A's spin check having passed.
+green_in() {
+  scope_in "$1" EVENT=pull_request PR=7 HEAD_SHA="$green_b" FAKE_COMMITS="$green_a $green_b" FAKE_GREEN="$green_a"
+}
+
+# A path of two words that are documentation, whose whole is not.
+change_spaced() { echo x > "docs/a.md LICENSE"; }
+# A path that, expanded as a glob, names the documentation file docs/notes.md.
+change_globbed() { echo x > "docs/notes.m[d]"; }
+
+group_ci_scope() {
+  ci_repo cs1
+  change_spaced
+  gcommit "chore: a spaced path"
+  check "ci-scope: a path of two documentation words is code" 0 '^run=true: docs/a[.]md LICENSE is code' \
+    scope_in cs1 EVENT=pull_request
+  ci_repo cs2
+  change_globbed
+  gcommit "chore: a globbed path"
+  check "ci-scope: a path that globs to documentation is code" 0 '^run=true: docs/notes[.]m\[d\] is code' \
+    scope_in cs2 EVENT=pull_request
+  green_repo cs3 change_spaced
+  check "ci-scope: a spaced path since the last green head is code" 0 '^run=true: docs/a[.]md LICENSE is code.*changed since the last green head' green_in cs3
+  green_repo cs4 change_globbed
+  check "ci-scope: a globbed path since the last green head is code" 0 '^run=true: docs/notes[.]m\[d\] is code.*changed since the last green head' green_in cs4
+  ci_repo cs5
+  echo more >> docs/notes.md
+  gcommit "chore: a plain documentation change"
+  check "ci-scope: a plain documentation change still skips" 0 '^run=false: only documentation that no test reads changed' \
+    scope_in cs5 EVENT=pull_request
+}
+
+groups=${*:-redirect-read cp-target openspec-pin modules hook-cwd json-escapes tilde uniq-value cd-relative change-lookup printf-header dangling-link worktree-once ruby-guard trailer-copies binary-scan gate-paths replace-refs merge-resolution fail-count scanner-status attribution-block scenario-names docs-one-fail session-line shared-helpers gates-header unused-vars hosted-origin ci-scope}
 for g in $groups; do
   case $g in
     redirect-read) group_redirect_read ;;
@@ -763,6 +860,7 @@ for g in $groups; do
     gates-header) group_gates_header ;;
     unused-vars) group_unused_vars ;;
     hosted-origin) group_hosted_origin ;;
+    ci-scope) group_ci_scope ;;
     *) echo "unknown group: $g"; exit 2 ;;
   esac
 done
