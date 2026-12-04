@@ -2094,6 +2094,7 @@ expect "tools backlog: the attribution-block group passes" 0 '^ok   tools backlo
 expect "tools backlog: the scenario-names group passes" 0 '^ok   tools backlog: scenario-names$' sh "$here/tools_backlog_test.sh" scenario-names
 expect "tools backlog: the docs-one-fail group passes" 0 '^ok   tools backlog: docs-one-fail$' sh "$here/tools_backlog_test.sh" docs-one-fail
 expect "tools backlog: the session-line group passes" 0 '^ok   tools backlog: session-line$' sh "$here/tools_backlog_test.sh" session-line
+expect "tools backlog: the shared-helpers group passes" 0 '^ok   tools backlog: shared-helpers$' sh "$here/tools_backlog_test.sh" shared-helpers
 
 echo "$passed/$total passed"
 test "$passed" -eq "$total"

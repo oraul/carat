@@ -3,7 +3,7 @@
 # admits and refuses, and the other tools the sprint's tasks touch.
 # tools/tools_test.sh runs every group as a case.
 # Usage: sh tools/tools_backlog_test.sh [GROUP...]   with no group, every group runs;
-# groups: redirect-read, cp-target, openspec-pin, modules, hook-cwd, json-escapes, tilde, uniq-value, cd-relative, change-lookup, printf-header, dangling-link, worktree-once, ruby-guard, trailer-copies, binary-scan, gate-paths, replace-refs, merge-resolution, fail-count, scanner-status, attribution-block, scenario-names, docs-one-fail, session-line
+# groups: redirect-read, cp-target, openspec-pin, modules, hook-cwd, json-escapes, tilde, uniq-value, cd-relative, change-lookup, printf-header, dangling-link, worktree-once, ruby-guard, trailer-copies, binary-scan, gate-paths, replace-refs, merge-resolution, fail-count, scanner-status, attribution-block, scenario-names, docs-one-fail, session-line, shared-helpers
 # Run from anywhere; paths come from this file's place.
 set -u
 here=$(cd "$(dirname "$0")" && pwd)
@@ -618,7 +618,30 @@ group_session_line() {
   check "session-line: a quoted session link line is refused" 0 '^1$' session_lines '> session link: abcdef'
 }
 
-groups=${*:-redirect-read cp-target openspec-pin modules hook-cwd json-escapes tilde uniq-value cd-relative change-lookup printf-header dangling-link worktree-once ruby-guard trailer-copies binary-scan gate-paths replace-refs merge-resolution fail-count scanner-status attribution-block scenario-names docs-one-fail session-line}
+# defined_in NAME: the scripts under tools/ other than the tests that define
+# the function NAME at a line start, by file name.
+defined_in() {
+  for f in "$here"/*.sh; do
+    case "$f" in *_test.sh) continue ;; esac
+    grep -q -E "^$1\(\) \{" "$f" && basename "$f"
+  done | tr '\n' ' '
+  true
+}
+
+# helper_run: bad and ok as a script that sources tools/rules.sh gets them.
+helper_run() {
+  sh -c '. "$1/rules.sh"; failed=0; gate=g; bad one; bad two; ok fine; echo "failed=$failed"' _ "$here"
+}
+
+group_shared_helpers() {
+  check "shared-helpers: bad is defined once, in rules.sh" 0 '^rules[.]sh $' defined_in bad
+  check "shared-helpers: ok is defined once, in rules.sh" 0 '^rules[.]sh $' defined_in ok
+  check "shared-helpers: bad names the gate and counts" 0 'FAIL g: one' helper_run
+  check "shared-helpers: bad counts each call" 0 'failed=2' helper_run
+  check "shared-helpers: ok names the gate and the text" 0 'ok   g: fine' helper_run
+}
+
+groups=${*:-redirect-read cp-target openspec-pin modules hook-cwd json-escapes tilde uniq-value cd-relative change-lookup printf-header dangling-link worktree-once ruby-guard trailer-copies binary-scan gate-paths replace-refs merge-resolution fail-count scanner-status attribution-block scenario-names docs-one-fail session-line shared-helpers}
 for g in $groups; do
   case $g in
     redirect-read) group_redirect_read ;;
@@ -646,6 +669,7 @@ for g in $groups; do
     scenario-names) group_scenario_names ;;
     docs-one-fail) group_docs_one_fail ;;
     session-line) group_session_line ;;
+    shared-helpers) group_shared_helpers ;;
     *) echo "unknown group: $g"; exit 2 ;;
   esac
 done
