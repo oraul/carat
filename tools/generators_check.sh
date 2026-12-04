@@ -1,12 +1,13 @@
 #!/bin/sh
 # Compiles what the generators write, as the stage generators-check of make
 # check and of CI: tools/new.sh's five generators (make new-use-case,
-# new-action, new-ex-command, new-test, new-plugin) write files and wire them
-# in, and nothing else would say that a later change to a base class, an
-# anchor's neighbor, or a lint rule left them writing code that no longer
+# new-action, new-ex-command, new-test, new-plugin) write files and wire
+# them in, and nothing else would say that a later change to a base class,
+# an anchor's neighbor, or a lint rule left them writing code that no longer
 # compiles, lints, or passes.
 #
-# Usage: sh tools/generators_check.sh generators|header [ROOT]   (default: this repository)
+# Usage: sh tools/generators_check.sh generators|header [ROOT]
+#   (default: this repository)
 #   generators  copy ROOT (without .git, tmp, and build) to a temporary
 #               directory, run each generator there once, then run make
 #               gen-config, lint, test-build, and test-run in the copy, the

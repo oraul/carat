@@ -21,12 +21,12 @@ BRANCH_RE='^(feature|bugfix|hotfix|release|chore)/[a-z0-9]+(-[a-z0-9]+)*$'
 # The patterns are written so that this file does not match them. A URL is
 # a scheme followed by :// and a host character (any but a blank, a colon,
 # or a bar, so a token such as a sed substitution with colon or bar
-# delimiters is no link, while an empty userinfo, a percent-encoded host, and
-# a host starting with an underscore, a dash, or a dot are hits), a scheme
-# followed by :// and a colon, then anything but a slash or a blank, then an
-# at sign (an empty user with a password), a host starting with www and a
-# dot, or a bare host and path: a name ending in a common top-level domain,
-# followed by a slash.
+# delimiters is no link, while an empty userinfo, a percent-encoded host,
+# and a host starting with an underscore, a dash, or a dot are hits), a
+# scheme followed by :// and a colon, then anything but a slash or a blank,
+# then an at sign (an empty user with a password), a host starting with www
+# and a dot, or a bare host and path: a name ending in a common top-level
+# domain, followed by a slash.
 URL_RE='[a-z][a-z0-9+.-]*://[^[:space:]:|]|[a-z][a-z0-9+.-]*://:[^/[:space:]]*@|www[.]|([a-z0-9-]+[.])+(com|org|net|io|ai|dev|app|gov|edu|co|me|info|xyz)/'
 EMAIL_RE='[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}'
 SESSION_RE='session_[A-Za-z0-9]{16,}'
@@ -61,7 +61,8 @@ BARE_ASSIGN_RE="(^|^\{|[^\$A-Za-z0-9_{]|[^\$]\{)[A-Za-z0-9_-]*(password|passwd|s
 # bad WHY and ok [WHAT], the checks' two lines: bad prints "FAIL GATE: WHY"
 # and counts the failure in failed, ok prints "ok   GATE: WHAT"; the
 # sourcing script sets gate and failed (to 0), and compares failed with its
-# value at the start of a check to print ok only for a check that did not fail.
+# value at the start of a check to print ok only for a check that did not
+# fail.
 bad() {
   echo "FAIL $gate: $*"
   failed=$((failed + 1))
@@ -108,21 +109,23 @@ RISKY_CONFIG='^(core\.(fsmonitor|hookspath|sshcommand|gitproxy|pager|editor|askp
 
 # The addresses of a hosted origin: a scheme http, https, ssh, or git with a
 # host, or user@host:path. Anything else, a path, file:, a remote helper's
-# X::, or a bare name, is not hosted: branch code run by the checks can point
-# remote.origin.url at a repository it built. The origin gate matches it, and
-# tools/agent_guard.sh holds a copy (a tools/tools_backlog_test.sh case keeps
-# the two equal), as for RISKY_CONFIG.
+# X::, or a bare name, is not hosted: branch code run by the checks can
+# point remote.origin.url at a repository it built. The origin gate matches
+# it, and tools/agent_guard.sh holds a copy (a tools/tools_backlog_test.sh
+# case keeps the two equal), as for RISKY_CONFIG.
 HOSTED_ORIGIN_RE='^((https?|ssh|git)://[^/]|[A-Za-z0-9._-]+@[A-Za-z0-9.-]+:[^/])'
 
 # The fetch refspec a clone sets, the one under which origin/main is
 # origin's main: the origin gate refuses another, which could have a fetch
 # write a local branch or a fake origin/main. tools/agent_guard.sh holds a
-# copy (a tools/tools_test.sh case keeps the two equal), as for RISKY_CONFIG.
+# copy (a tools/tools_test.sh case keeps the two equal), as for
+# RISKY_CONFIG.
 DEFAULT_FETCH='+refs/heads/*:refs/remotes/origin/*'
 
 # The records-only paths, an extended regular expression without anchors:
 # the OpenSpec records, the backlog (the Markdown files of docs/backlog/),
-# and the queues, which no check but docs-lint reads. Read by documentation() below.
+# and the queues, which no check but docs-lint reads. Read by
+# documentation() below.
 RECORDS_RE='openspec/|docs/(queue-feature|queue-backlog)\.md$|docs/backlog/.+\.md$'
 
 # documentation PATH: true when PATH is documentation the compile, test, and
@@ -149,12 +152,10 @@ documentation() {
 
 # The paths make tools-test (tools/tools_test.sh) reads from this
 # repository: the tools, the agents, workflows, commands, and settings,
-# .github/, the Makefile, CLAUDE.md (its workflow rules), the docs the workflow
-# tests read (conventions, pull-requests, workflow, the deferred list, and
-# the architecture, which the async port and Spinel pin tests read),
-# and the files
-# the generator cases copy (kit).
-# tools-test runs, in CI, only when a changed path
-# matches (a path git quotes keeps its leading quote); a tools_test.sh
-# case fails on a path it reads that this misses.
+# .github/, the Makefile, CLAUDE.md (its workflow rules), the docs the
+# workflow tests read (conventions, pull-requests, workflow, the deferred
+# list, and the architecture, which the async port and Spinel pin tests
+# read), and the files the generator cases copy (kit). tools-test runs, in
+# CI, only when a changed path matches (a path git quotes keeps its leading
+# quote); a tools_test.sh case fails on a path it reads that this misses.
 TOOLS_RE='^"?(tools/|[.]claude/(agents|workflows|commands)/|[.]claude/settings[.]json$|[.]github/|Makefile$|carat[.]rb$|carat/adapters/editor_assembly[.]rb$|CLAUDE[.]md$|docs/(codebase-map|actions|compatibility|architecture)[.]md$|test/runner/run_all[.]rb$|test/lint[.]rb$|config/(plugins|default)[.]caratrc$|docs/(conventions|pull-requests|workflow)[.]md$|docs/sprints/deferred[.]md$)'
