@@ -43,4 +43,4 @@
 ## 6. Review round 1.1 findings
 
 - [x] 6.1 [review] The MODIFIED range-refusal requirement contradicts the ADDED one: reword the modified clause to refuse only a mark other than `'<`, `'>`, and `'a` to `'z` (finding: The MODIFIED range-refusal requirement contradicts the ADDED one) (test: sh tools/guard_lows_test.sh spec-range)
-- [ ] 6.2 [review] create_within leaks the cwd descriptor when opening the parent raises: open the parent inside the begin block and close what was opened (finding: create_within leaks the cwd descriptor when opening the parent raises) (test: make test-one T=test/drivers_disk_files_leak.rb)
+- [x] 6.2 [review] create_within leaks the cwd descriptor when opening the parent raises: open the parent inside the begin block and close what was opened (finding: create_within leaks the cwd descriptor when opening the parent raises) (test: make test-one T=test/drivers_disk_files_leak.rb)
