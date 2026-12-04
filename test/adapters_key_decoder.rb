@@ -104,6 +104,7 @@ module AdaptersKeyDecoderTest
       ["paste: a lead byte does not swallow the end mark", "\e[200~\xc3\e[201~z", [0xFFFD | pa]],
       ["paste: trailing blanks are kept", "\e[200~a  \e[201~", [97 | pa, 32 | pa, 32 | pa]],
       ["paste: the end mark outside a paste is an unknown key", "\e[201~", [K::UNKNOWN]],
+      # Scenario: Bytes after a mid-paste end mark.
       ["paste: an end mark inside the text ends the paste early, the keys after it in the same read are dropped (a terminal that passes the mark through)", "\e[200~a\e[201~\e:w!\r\e[201~", [97 | pa]],
       ["paste: a second paste after an early end mark is still text", "\e[200~a\e[201~:w!\e[200~b\e[201~", [97 | pa, 98 | pa]]
     ]) { |bytes| Decoder.new.feed(bytes) }

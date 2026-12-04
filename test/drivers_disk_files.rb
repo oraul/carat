@@ -223,7 +223,7 @@ module DriversDiskFilesTest
     t.assert_equal([false, "keep\n", true], [planted.ok, File.read("#{base}/outside/keep.rb"), File.symlink?("#{base}/tree/planted.rb")], "a link planted at the target after the checks is refused and its target keeps its text")
     File.delete("#{base}/tree/planted.rb")
 
-    # Scenario: A parent swapped for a link after the check. The directory
+    # Scenario: A parent swapped for a link after the checks. The directory
     # tree/sub is a real one when ResolveInside looks and a link to the
     # outside when the entry is made: rows are [label, name, directory],
     # [ok, message, the entry landed outside].

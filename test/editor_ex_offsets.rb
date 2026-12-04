@@ -36,7 +36,8 @@ module EditorExOffsetsTest
     t = Carat::Testing.new("editor_ex_offsets")
 
     # Rows are [label, [text, cursor row, keys], [cursor, message,
-    # lines]]: an address read with its offsets, the second address of a
+    # lines]]: an address read with its offsets (Scenario: A relative range),
+    # the second address of a
     # ";" counted from the first, and a count typed before the colon.
     t.cases([
       ["an offset after the cursor line", ["a\na\na\na\na\na\n", 0, ":.,+3s/a/b/<CR>"], [[3, 0], "4 substitutions on 4 lines", "b|b|b|b|a|a"]],

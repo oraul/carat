@@ -137,6 +137,8 @@ module EditorNormalTest
     # out; the shipped prefixes (g above) wait without a limit. With the
     # key hints on, the hints open first (keyhints.delay comes before
     # timeoutlen) and the prefix then waits for its next key.
+    # Scenario: A configured prefix with nothing bound at its own (the
+    # first harness, the hints off).
     files = Carat::Doubles::MemoryFiles.new
     files.put("a.txt", "abcdef\n")
     h = H.new(files: files, config: Carat::Doubles::FixedConfig.with_user("keymap.normal Qx cursor.line_end\noption.keyhints.delay 0\n"), rows: 10, cols: 80, plugins: [])
@@ -152,6 +154,7 @@ module EditorNormalTest
     h.type("l")
     t.assert_equal([0, 1], h.cursor, "a key after a timed out prefix is a key again")
 
+    # Scenario: A configured prefix whose hints open (the default delay).
     h = H.new(files: files, config: Carat::Doubles::FixedConfig.with_user("keymap.normal Qx cursor.line_end\n"), rows: 10, cols: 80, plugins: [])
     h.open("a.txt")
     h.type("Q")
