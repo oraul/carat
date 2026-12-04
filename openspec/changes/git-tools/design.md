@@ -34,7 +34,7 @@
 6. The diff and the blame (4.1 to 4.3).
 7. The findings of the review (5.1 to 5.6).
 8. The findings of the review round 3 (6.1 to 6.3): a push reads and checks the repository root as a pull does, a mark's color only where a mark is drawn, and every invisible format character blanked in the panel and the explorer.
-9. The findings of the review round 4 (7.1 to 7.4): the diff and the blame check the repository root first, a push or pull while a pull runs is refused before it clears the pull's state, and the spec and the host comments say what the code and docs/plugins.md do.
+9. The findings of the review round 4 (7.1 to 7.5): the diff and the blame check the repository root first, a push or pull while a pull runs is refused before it clears the pull's state, and the spec and the host comments say what the code and docs/plugins.md do, the Host#commit comment too: the 16384-byte refusal is a failed request, and "cannot run git" ends the job through on_task.
 
 ## Risks
 
