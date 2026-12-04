@@ -78,6 +78,12 @@ chomped() {
   printf '%s' "$(cat "$1")"
 }
 
+# same_part DIR PART: DIR/PART, pr.md's title or body, equals DIR/PART.live,
+# the pull request's, but for trailing newlines.
+same_part() {
+  [ "$(chomped "$1/$2")" = "$(chomped "$1/$2.live")" ]
+}
+
 cmd=${1:-}
 [ -n "$cmd" ] || usage
 shift
@@ -169,7 +175,7 @@ $found"
     if [ "$count" -eq 1 ]; then
       number=$numbers
       live_text "$number" "$dir"
-      if [ "$(chomped "$dir/title")" = "$(chomped "$dir/title.live")" ] && [ "$(chomped "$dir/body")" = "$(chomped "$dir/body.live")" ]; then
+      if same_part "$dir" title && same_part "$dir" body; then
         echo "open_pr: the open pull request $number of $branch already holds pr.md's title and body"
         exit 0
       fi
@@ -186,7 +192,7 @@ $found"
     fi
     live_text "$number" "$dir"
     for part in title body; do
-      [ "$(chomped "$dir/$part")" = "$(chomped "$dir/$part.live")" ] ||
+      same_part "$dir" "$part" ||
         refuse "the pull request's $part differs from pr.md's"
     done
     echo "open_pr: $done_text, its title and body equal to pr.md's" ;;
