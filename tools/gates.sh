@@ -87,7 +87,8 @@ require_base() {
 # the fetch refspec is the default for every base
 # (another could have a fetch write a local branch; none is allowed only
 # for a local base), and
-# an origin/NAME base is origin's NAME: an origin whose address is a hosted
+# an origin/NAME base is origin's NAME: an origin whose address, its lines
+# joined as the guard joins them, is a hosted
 # one (HOSTED_ORIGIN_RE of tools/rules.sh, the guard's allowlist too), not a
 # local repository whose fake branch ls-remote would report, and the ref equal
 # to the branch git ls-remote reports.
@@ -133,7 +134,7 @@ gate_origin() {
   case "$base" in
     origin/*)
       name=${base#origin/}
-      url=$(git config --local --get remote.origin.url 2>/dev/null)
+      url=$(git config --local --get remote.origin.url 2>/dev/null | tr -d '\n')
       printf '%s\n' "$url" | grep -q -E "$HOSTED_ORIGIN_RE" ||
         bad "origin is \"$url\", not an address of a hosted repository (a path, a file, a remote helper, a bare name, or none)"
       # a flagged key or hook would act on ls-remote too: stop before it
