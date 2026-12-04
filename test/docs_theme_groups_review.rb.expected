@@ -1,0 +1,4 @@
+ok   the count is the number of UI groups
+ok   every group from DiagnosticUnderline to SidebarBranch is named
+ok   the gem's two seams and the sidebar head's three groups are named together
+docs_theme_groups_review: 3 passed, 0 failed
