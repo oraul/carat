@@ -3,7 +3,7 @@
 # admits and refuses, and the other tools the sprint's tasks touch.
 # tools/tools_test.sh runs every group as a case.
 # Usage: sh tools/tools_backlog_test.sh [GROUP...]   with no group, every group runs;
-# groups: redirect-read, cp-target, openspec-pin, modules, hook-cwd, json-escapes, tilde, uniq-value, cd-relative, change-lookup, printf-header, dangling-link, worktree-once, ruby-guard, trailer-copies, binary-scan, gate-paths, replace-refs, merge-resolution, fail-count, scanner-status, attribution-block, scenario-names, docs-one-fail, session-line, shared-helpers, gates-header, unused-vars, hosted-origin, ci-scope, ci-scope-renames, ci-scope-one-call, ci-scope-spin-passed, ci-scope-sha-case, ci-scope-defaults, ci-scope-answer-comment, ci-scope-environment, open-pr-branch-read, open-pr-branch-types, open-pr-same-part, open-pr-view-once, open-pr-scanner-status, open-pr-whole-match, risky-config, config-formats, scan-missing-file, scan-scheme-host, bare-assign-compare, scan-log-once, shared-patterns, rules-header, documentation-comment, spec-preview-kept
+# groups: redirect-read, cp-target, openspec-pin, modules, hook-cwd, json-escapes, tilde, uniq-value, cd-relative, change-lookup, printf-header, dangling-link, worktree-once, ruby-guard, trailer-copies, binary-scan, gate-paths, replace-refs, merge-resolution, fail-count, scanner-status, attribution-block, scenario-names, docs-one-fail, session-line, shared-helpers, gates-header, unused-vars, hosted-origin, ci-scope, ci-scope-renames, ci-scope-one-call, ci-scope-spin-passed, ci-scope-sha-case, ci-scope-defaults, ci-scope-answer-comment, ci-scope-environment, open-pr-branch-read, open-pr-branch-types, open-pr-same-part, open-pr-view-once, open-pr-scanner-status, open-pr-whole-match, risky-config, config-formats, scan-missing-file, scan-scheme-host, bare-assign-compare, scan-log-once, shared-patterns, rules-header, documentation-comment, spec-preview-kept, spec-pin-makefile
 # Run from anywhere; paths come from this file's place.
 set -u
 here=$(cd "$(dirname "$0")" && pwd)
@@ -1281,7 +1281,36 @@ group_spec_preview_kept() {
   check "spec-preview-kept: the real tree is as it was" 0 '^short$' cat "$d/openspec/specs/s/spec.md"
 }
 
-groups=${*:-redirect-read cp-target openspec-pin modules hook-cwd json-escapes tilde uniq-value cd-relative change-lookup printf-header dangling-link worktree-once ruby-guard trailer-copies binary-scan gate-paths replace-refs merge-resolution fail-count scanner-status attribution-block scenario-names docs-one-fail session-line shared-helpers gates-header unused-vars hosted-origin ci-scope ci-scope-renames ci-scope-one-call ci-scope-spin-passed ci-scope-sha-case ci-scope-defaults ci-scope-answer-comment ci-scope-environment open-pr-branch-read open-pr-branch-types open-pr-same-part open-pr-view-once open-pr-scanner-status open-pr-whole-match risky-config config-formats scan-missing-file scan-scheme-host bare-assign-compare scan-log-once shared-patterns rules-header documentation-comment spec-preview-kept}
+# spec_npx_run DIR: tools/spec_validate.sh run in DIR with a stub npx first
+# on the PATH and no OPENSPEC_CMD, which logs its words to spec.log.
+spec_npx_run() {
+  mkdir -p "$proj/npxbin"
+  printf '#!/bin/sh\necho "npx $*" >> "$STUB_LOG"\nshift 2\nexec sh "%s/stub_openspec" "$@"\n' "$proj" > "$proj/npxbin/npx"
+  chmod +x "$proj/npxbin/npx"
+  (cd "$1" && env -u OPENSPEC_CMD -u OPENSPEC_STUB PATH="$proj/npxbin:$PATH" STUB_LOG="$proj/spec.log" sh "$here/spec_validate.sh")
+}
+
+group_spec_pin_makefile() {
+  spec_stub "$proj/stub_openspec"
+  d=$proj/specm
+  rm -rf "$d"
+  mkdir -p "$d/openspec/specs/s"
+  echo short > "$d/openspec/specs/s/spec.md"
+  printf 'OPENSPEC_PACKAGE := @fission-ai/openspec@9.8.7\nOPENSPEC   := npx -y $(OPENSPEC_PACKAGE)\n' > "$d/Makefile"
+  : > "$proj/spec.log"
+  spec_npx_run "$d" > /dev/null 2>&1
+  check "spec-pin-makefile: the first npx call names the Makefile's package" 0 '^npx -y @fission-ai/openspec@9[.]8[.]7 validate --all --strict --no-interactive$' head -n 1 "$proj/spec.log"
+  check "spec-pin-makefile: every npx call names it" 0 '^0$' sh -c 'grep -c -v "^npx -y @fission-ai/openspec@9[.]8[.]7 " "$1"; true' _ "$proj/spec.log"
+  printf 'all:\n' > "$d/Makefile"
+  : > "$proj/spec.log"
+  check "spec-pin-makefile: refuses a Makefile with no OPENSPEC_PACKAGE" 1 'no OPENSPEC_PACKAGE line in Makefile' spec_npx_run "$d"
+  check "spec-pin-makefile: runs nothing when the pin is missing" 0 '^0$' sh -c 'wc -c < "$1" | tr -d " "' _ "$proj/spec.log"
+  rm -f "$d/Makefile"
+  check "spec-pin-makefile: refuses a missing Makefile" 1 'no OPENSPEC_PACKAGE line in Makefile' spec_npx_run "$d"
+  check "spec-pin-makefile: the stub command needs no Makefile" 0 'passes|^$' spec_run "$d"
+}
+
+groups=${*:-redirect-read cp-target openspec-pin modules hook-cwd json-escapes tilde uniq-value cd-relative change-lookup printf-header dangling-link worktree-once ruby-guard trailer-copies binary-scan gate-paths replace-refs merge-resolution fail-count scanner-status attribution-block scenario-names docs-one-fail session-line shared-helpers gates-header unused-vars hosted-origin ci-scope ci-scope-renames ci-scope-one-call ci-scope-spin-passed ci-scope-sha-case ci-scope-defaults ci-scope-answer-comment ci-scope-environment open-pr-branch-read open-pr-branch-types open-pr-same-part open-pr-view-once open-pr-scanner-status open-pr-whole-match risky-config config-formats scan-missing-file scan-scheme-host bare-assign-compare scan-log-once shared-patterns rules-header documentation-comment spec-preview-kept spec-pin-makefile}
 for g in $groups; do
   case $g in
     redirect-read) group_redirect_read ;;
@@ -1337,6 +1366,7 @@ for g in $groups; do
     rules-header) group_rules_header ;;
     documentation-comment) group_documentation_comment ;;
     spec-preview-kept) group_spec_preview_kept ;;
+    spec-pin-makefile) group_spec_pin_makefile ;;
     *) echo "unknown group: $g"; exit 2 ;;
   esac
 done

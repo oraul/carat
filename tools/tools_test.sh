@@ -2124,5 +2124,6 @@ expect "tools backlog: the rules-header group passes" 0 '^ok   tools backlog: ru
 expect "tools backlog: the documentation-comment group passes" 0 '^ok   tools backlog: documentation-comment$' sh "$here/tools_backlog_test.sh" documentation-comment
 
 expect "tools backlog: the spec-preview-kept group passes" 0 '^ok   tools backlog: spec-preview-kept$' sh "$here/tools_backlog_test.sh" spec-preview-kept
+expect "tools backlog: the spec-pin-makefile group passes" 0 '^ok   tools backlog: spec-pin-makefile$' sh "$here/tools_backlog_test.sh" spec-pin-makefile
 echo "$passed/$total passed"
 test "$passed" -eq "$total"
