@@ -14,7 +14,7 @@
 - [x] 2.2 Refuse an unquoted tilde right after = or : in an assignment-like word [sprint 1] (test: sh tools/tools_backlog_test.sh tilde)
 - [x] 2.3 Skip the value word of uniq -f, -s, and -w [sprint 1] (test: sh tools/tools_backlog_test.sh uniq-value)
 - [x] 2.4 Refuse a relative write target after a cd away from the project [sprint 1] (test: sh tools/tools_backlog_test.sh cd-relative)
-- [ ] 2.5 Say in the header's forms that printf takes no leading option [sprint 1] (test: sh tools/tools_backlog_test.sh printf-header)
+- [x] 2.5 Say in the header's forms that printf takes no leading option [sprint 1] (test: sh tools/tools_backlog_test.sh printf-header)
 - [ ] 2.6 Name the write and the cause when a dangling .claude link refuses it [sprint 1] (test: sh tools/tools_backlog_test.sh dangling-link)
 - [ ] 2.7 Resolve the common git directory once for every worktree check of a call [sprint 1] (test: sh tools/tools_backlog_test.sh worktree-once)
 - [ ] 2.8 Refuse CRuby and its tools by name, naming the Spinel rule and make [sprint 1] (test: sh tools/tools_backlog_test.sh ruby-guard)
