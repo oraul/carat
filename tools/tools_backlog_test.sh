@@ -3,7 +3,7 @@
 # admits and refuses, and the other tools the sprint's tasks touch.
 # tools/tools_test.sh runs every group as a case.
 # Usage: sh tools/tools_backlog_test.sh [GROUP...]   with no group, every group runs;
-# groups: redirect-read, cp-target, openspec-pin, modules, hook-cwd, json-escapes, tilde, uniq-value, cd-relative, change-lookup, printf-header, dangling-link, worktree-once, ruby-guard, trailer-copies, binary-scan, gate-paths, replace-refs, merge-resolution, fail-count, scanner-status, attribution-block, scenario-names, docs-one-fail, session-line, shared-helpers, gates-header, unused-vars, hosted-origin, ci-scope, ci-scope-renames, ci-scope-one-call, ci-scope-spin-passed, ci-scope-sha-case, ci-scope-defaults, ci-scope-answer-comment, ci-scope-environment, open-pr-branch-read, open-pr-branch-types, open-pr-same-part
+# groups: redirect-read, cp-target, openspec-pin, modules, hook-cwd, json-escapes, tilde, uniq-value, cd-relative, change-lookup, printf-header, dangling-link, worktree-once, ruby-guard, trailer-copies, binary-scan, gate-paths, replace-refs, merge-resolution, fail-count, scanner-status, attribution-block, scenario-names, docs-one-fail, session-line, shared-helpers, gates-header, unused-vars, hosted-origin, ci-scope, ci-scope-renames, ci-scope-one-call, ci-scope-spin-passed, ci-scope-sha-case, ci-scope-defaults, ci-scope-answer-comment, ci-scope-environment, open-pr-branch-read, open-pr-branch-types, open-pr-same-part, open-pr-view-once
 # Run from anywhere; paths come from this file's place.
 set -u
 here=$(cd "$(dirname "$0")" && pwd)
@@ -981,7 +981,70 @@ group_open_pr_same_part() {
   check "open-pr-same-part: the early exit and the read-back both call it" 0 '^2$' lines_with "$here/open_pr.sh" 'same_part "'
 }
 
-groups=${*:-redirect-read cp-target openspec-pin modules hook-cwd json-escapes tilde uniq-value cd-relative change-lookup printf-header dangling-link worktree-once ruby-guard trailer-copies binary-scan gate-paths replace-refs merge-resolution fail-count scanner-status attribution-block scenario-names docs-one-fail session-line shared-helpers gates-header unused-vars hosted-origin ci-scope ci-scope-renames ci-scope-one-call ci-scope-spin-passed ci-scope-sha-case ci-scope-defaults ci-scope-answer-comment ci-scope-environment open-pr-branch-read open-pr-branch-types open-pr-same-part}
+# pr_gh DIR: a gh stub in DIR/bin that logs each call to DIR/calls, lists
+# no pull request, keeps the title and body of a create or an edit, prints
+# a created pull request's number 9 last, and prints them back for a view,
+# the title alone, the body alone, or both, title first, the body with
+# GH_FOOTER after it.
+pr_gh() {
+  mkdir -p "$1/bin"
+  : > "$1/calls"
+  cat > "$1/bin/gh" <<'GH'
+#!/bin/sh
+echo "$*" >> "$GH_DIR/calls"
+case "$1 $2" in
+  "pr list") ;;
+  "pr create"|"pr edit")
+    verb=$2
+    while [ $# -gt 0 ]; do
+      case "$1" in
+        --title) printf '%s\n' "$2" > "$GH_DIR/title"; shift ;;
+        --body-file) cat "$2" > "$GH_DIR/body"; shift ;;
+      esac
+      shift
+    done
+    [ "$verb" != create ] || echo "o/r/pull/9" ;;
+  "pr view")
+    case "$*" in
+      *"--json title,body"*) cat "$GH_DIR/title" "$GH_DIR/body"; printf '%s' "${GH_FOOTER:-}" ;;
+      *"--json title"*) cat "$GH_DIR/title" ;;
+      *) cat "$GH_DIR/body"; printf '%s' "${GH_FOOTER:-}" ;;
+    esac ;;
+  *) exit 1 ;;
+esac
+GH
+  chmod +x "$1/bin/gh"
+}
+
+# pr_open DIR [VAR=VALUE...]: open_pr.sh open for chore/c, whose pr.md text
+# is in DIR/pr, with the stub of DIR.
+pr_open() {
+  d=$1
+  shift
+  env PATH="$d/bin:$PATH" GH_DIR="$d" GH_REPO=o/r "$@" sh "$here/open_pr.sh" open chore/c "$d/pr"
+}
+
+# view_calls DIR: how many gh pr view calls DIR's stub logged.
+view_calls() {
+  grep -c 'pr view' "$1/calls"
+  true
+}
+
+group_open_pr_view_once() {
+  d=$proj/opr-view
+  rm -rf "$d"
+  pr_gh "$d"
+  mkdir -p "$d/pr"
+  printf 'chore(tools): a title\n' > "$d/pr/title"
+  printf '## Summary\n\nA body.\n\n## Testing\n\nMore.\n' > "$d/pr/body"
+  check "open-pr-view-once: open creates and reads back equal" 0 'opened the pull request 9 of chore/c' pr_open "$d"
+  check "open-pr-view-once: the read-back is one gh pr view call" 0 '^1$' view_calls "$d"
+  check "open-pr-view-once: the one call reads the title and the body" 0 'pr view 9 .*--json title,body' cat "$d/calls"
+  check "open-pr-view-once: a body read back with a footer is refused" 1 "the pull request's body differs" \
+    pr_open "$d" GH_FOOTER="A footer"
+}
+
+groups=${*:-redirect-read cp-target openspec-pin modules hook-cwd json-escapes tilde uniq-value cd-relative change-lookup printf-header dangling-link worktree-once ruby-guard trailer-copies binary-scan gate-paths replace-refs merge-resolution fail-count scanner-status attribution-block scenario-names docs-one-fail session-line shared-helpers gates-header unused-vars hosted-origin ci-scope ci-scope-renames ci-scope-one-call ci-scope-spin-passed ci-scope-sha-case ci-scope-defaults ci-scope-answer-comment ci-scope-environment open-pr-branch-read open-pr-branch-types open-pr-same-part open-pr-view-once}
 for g in $groups; do
   case $g in
     redirect-read) group_redirect_read ;;
@@ -1024,6 +1087,7 @@ for g in $groups; do
     open-pr-branch-read) group_open_pr_branch_read ;;
     open-pr-branch-types) group_open_pr_branch_types ;;
     open-pr-same-part) group_open_pr_same_part ;;
+    open-pr-view-once) group_open_pr_view_once ;;
     *) echo "unknown group: $g"; exit 2 ;;
   esac
 done

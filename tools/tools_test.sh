@@ -408,7 +408,8 @@ expect "open_pr: a body failing the pr-body gate is refused" 1 "fails the pr-bod
 # head branch's name as "NUMBER CROSS-REPOSITORY" lines split at ";", as
 # open's filter prints them; pr create and pr edit keep the title and body
 # file in GH_DIR, pr create printing the new pull request's path, number
-# GH_NEW (9), last; pr view prints them back, the body with GH_FOOTER;
+# GH_NEW (9), last; pr view prints them back, the title, the body, or both,
+# the body with GH_FOOTER;
 # api prints the environment AI's rule, GH_POLICY ("false true": custom
 # refs, not protected branches), and its refs, GH_RULES ("branch main"),
 # failing when GH_RULES_FAIL is set.
@@ -430,6 +431,7 @@ case "$1 $2" in
     [ "$verb" != create ] || echo "o/r/pull/${GH_NEW-9}" ;;
   "pr view")
     case "$*" in
+      *"--json title,body"*) cat "$GH_DIR/title" "$GH_DIR/body"; printf '%s' "${GH_FOOTER:-}" ;;
       *"--json title"*) cat "$GH_DIR/title" ;;
       *) cat "$GH_DIR/body"; printf '%s' "${GH_FOOTER:-}" ;;
     esac ;;
@@ -2108,6 +2110,7 @@ expect "tools backlog: the ci-scope-environment group passes" 0 '^ok   tools bac
 expect "tools backlog: the open-pr-branch-read group passes" 0 '^ok   tools backlog: open-pr-branch-read$' sh "$here/tools_backlog_test.sh" open-pr-branch-read
 expect "tools backlog: the open-pr-branch-types group passes" 0 '^ok   tools backlog: open-pr-branch-types$' sh "$here/tools_backlog_test.sh" open-pr-branch-types
 expect "tools backlog: the open-pr-same-part group passes" 0 '^ok   tools backlog: open-pr-same-part$' sh "$here/tools_backlog_test.sh" open-pr-same-part
+expect "tools backlog: the open-pr-view-once group passes" 0 '^ok   tools backlog: open-pr-view-once$' sh "$here/tools_backlog_test.sh" open-pr-view-once
 
 echo "$passed/$total passed"
 test "$passed" -eq "$total"
