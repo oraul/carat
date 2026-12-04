@@ -40,6 +40,11 @@
 #             being checked
 #             (own_lane, DOCS_LINT_LANE feature, backlog, or all), both on
 #             main, a detached head, and a branch adding a sprint file
+#   placeholders  no line of docs/actions.md, docs/compatibility.md, or
+#             docs/codebase-map.md, and no line of a file under carat/ or
+#             config/, holds "TODO: ", and no comment line of a file under
+#             test/ does: the text the generators of tools/new.sh write for an
+#             author to replace, so none reaches a merge
 #   required  each file of REQUIRED exists (docs/design.md, the binding look)
 set -u
 
@@ -389,6 +394,24 @@ check_required() {
   [ $failed -ne $start ] || ok "$(printf '%s\n' $REQUIRED | grep -c .) file(s)"
 }
 
+# The "TODO: " placeholders the generators write (tools/new.sh) and the
+# files they write them into; a test's string that holds one is no comment.
+check_placeholders() {
+  gate=placeholders
+  start=$failed
+  hits=$(
+    for f in docs/actions.md docs/compatibility.md docs/codebase-map.md; do
+      [ ! -f "$f" ] || grep -n -F 'TODO: ' "$f" | sed "s|^|$f:|"
+    done
+    [ ! -d carat ] || grep -r -I -n -F 'TODO: ' carat
+    [ ! -d config ] || grep -r -I -n -F 'TODO: ' config
+    [ ! -d test ] || grep -r -I -n -E '^[[:space:]]*#.*TODO: ' test
+  )
+  [ -z "$hits" ] || bad "a generator's placeholder is left; write the text it stands for:
+$hits"
+  [ $failed -ne $start ] || ok "no TODO: placeholder in the files the generators write"
+}
+
 check_budgets
 check_required
 check_paragraphs
@@ -398,4 +421,5 @@ check_wraps
 check_paths
 check_refs
 check_queue
+check_placeholders
 [ "$failed" -eq 0 ]
