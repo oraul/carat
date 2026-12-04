@@ -114,6 +114,7 @@ require_relative "../editor_finder_grep_cancel"
 require_relative "../editor_finder_grep_preview"
 require_relative "../editor_finder_grep_stream"
 require_relative "../editor_float_footer"
+require_relative "../editor_float_joint"
 require_relative "../editor_floats"
 require_relative "../editor_folds"
 require_relative "../editor_git_signs"
@@ -295,6 +296,7 @@ when "editor_finder_grep_cancel" then EditorFinderGrepCancelTest.main
 when "editor_finder_grep_preview" then EditorFinderGrepPreviewTest.main
 when "editor_finder_grep_stream" then EditorFinderGrepStreamTest.main
 when "editor_float_footer" then EditorFloatFooterTest.main
+when "editor_float_joint" then EditorFloatJointTest.main
 when "editor_floats" then EditorFloatsTest.main
 when "editor_folds" then EditorFoldsTest.main
 when "editor_git_signs" then EditorGitSignsTest.main
