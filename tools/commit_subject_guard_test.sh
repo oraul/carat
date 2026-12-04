@@ -4,7 +4,7 @@
 # subject is over 72 characters, and the lines of the agent file and the
 # documents that say so. tools/tools_test.sh runs every group as a case.
 # Usage: sh tools/commit_subject_guard_test.sh [GROUP...]   with no group, every group runs;
-# groups: subject-m, subject-file
+# groups: subject-m, subject-file, subject-docs
 # Run from anywhere; paths come from this file's place.
 set -u
 here=$(cd "$(dirname "$0")" && pwd)
@@ -124,11 +124,33 @@ group_subject_file() {
   check "guard: contributor passes a message from standard input" 0 '^$' bash_call "git commit -q -F -"
 }
 
-groups=${*:-subject-m subject-file}
+# has FILE TEXT: FILE holds TEXT, as a fixed string.
+has() {
+  grep -q -F -e "$2" "$1" && echo yes
+}
+
+group_subject_docs() {
+  head -n 80 "$here/agent_guard.sh" > "$proj/header.txt"
+  check "subject-docs: the header of the guard names the limit of a commit subject" 0 '^yes$' \
+    has "$proj/header.txt" "a commit whose subject is over 72 characters"
+  check "subject-docs: the header names the first -m message and the first line of the -F file" 0 '^yes$' \
+    has "$proj/header.txt" "the first -m message or the first line of the first -F file"
+  check "subject-docs: contributor.md keeps its limit of 72 characters" 0 '^yes$' \
+    has "$root/.claude/agents/contributor.md" "Keep each commit subject at most 72 characters"
+  check "subject-docs: contributor.md says to count the subject before committing" 0 '^yes$' \
+    has "$root/.claude/agents/contributor.md" "count the subject before you commit"
+  check "subject-docs: contributor.md says the guard refuses a longer one" 0 '^yes$' \
+    has "$root/.claude/agents/contributor.md" "the guard refuses a longer one"
+  check "subject-docs: workflow.md names the guard's check of a commit subject" 0 '^yes$' \
+    has "$root/docs/workflow.md" "the guard refuses a git commit whose subject is over 72 characters when it runs"
+}
+
+groups=${*:-subject-m subject-file subject-docs}
 for g in $groups; do
   case $g in
     subject-m) group_subject_m ;;
     subject-file) group_subject_file ;;
+    subject-docs) group_subject_docs ;;
     *) echo "unknown group: $g"; exit 2 ;;
   esac
 done
