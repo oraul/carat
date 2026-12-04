@@ -409,10 +409,22 @@ subject_judge() {
 # subject_of_message MESSAGE: judges a -m value by its first line. The
 # lexer keeps a line break inside quotes as the character \001, so the
 # message is cut at its first \001: a body never counts, and a ";" belongs
-# to the subject, judged whole.
+# to the subject, judged whole. Leading blank lines (\001, spaces, tabs)
+# are dropped first, as git does and subject_of_file does, so the subject is
+# the first line that is not blank, its own leading spaces still counting.
 subject_of_message() {
   lb=$(printf '\001')
-  subject_judge "${1%%"$lb"*}"
+  tab=$(printf '\t')
+  rest=$1
+  while :; do
+    # a blank line: spaces and tabs up to a \001, dropped with it
+    pad=${rest%%[!" $tab"]*}
+    case "${rest#"$pad"}" in
+      "$lb"*) rest=${rest#"$pad"}; rest=${rest#?} ;;
+      *) break ;;
+    esac
+  done
+  subject_judge "${rest%%"$lb"*}"
 }
 
 # subject_of_file FILE: judges the first line of FILE that is not blank, in
