@@ -98,7 +98,7 @@ module EditorStartScreenTest
   def self.main
     t = Carat::Testing.new("editor_start_screen")
 
-    # Every frame on the clock, 0.125 s apart.
+    # Scenario "Frames on the clock": every frame on the clock, 0.125 s apart.
     h = started("")
     start = h.assembly.start_screen
     print_frame("frame 0", h)
@@ -210,7 +210,8 @@ module EditorStartScreenTest
     t.assert_equal([true, true], plain_cells(h), "NO_COLOR draws ASCII glyphs in the Normal group")
     t.assert_equal(["c a r a t", "v" + Carat::VERSION, "i      insert text   SPC p  commands"], [h.row(13).strip, h.row(14).strip, h.row(16).strip], "the plain wordmark, version, and hints in two columns")
 
-    # A small window: the wordmark alone, cut at the edge.
+    # Scenario "Small terminal": a small window shows the wordmark alone,
+    # cut at the edge.
     h = editor("", 10, 40)
     h.open("")
     t.assert_equal(["", "", "", "               c a r a t", "", "", "", ""], h.screen[0, 8], "a 10 by 40 terminal shows only the wordmark on the window's middle row")

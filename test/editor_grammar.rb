@@ -68,7 +68,8 @@ module EditorGrammarTest
     t.assert_equal([2, 0], h.cursor, "a digit after a prefix is not a count")
     t.assert_equal([], h.assembly.input.pending_keys, "the unbound sequence is dropped")
 
-    # The pending-keys display.
+    # The pending-keys display, scenarios "Pending operator with a count"
+    # and "Cleared after completion".
     h = editor("a\nb\nc\n")
     h.type("j")
     t.assert_equal("", h.message_row, "nothing pending after a motion")

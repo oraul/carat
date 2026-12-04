@@ -135,6 +135,7 @@ module EditorKeyHintsTest
       # Scenario "Group hints list actions".
       ["a group lists its actions", ["", 24, "<Space>w", 1, "s  Split window"], [1, "␣w windows", true]],
       ["a group lists the vertical split", ["", 24, "<Space>w", 1, "v  Split window vertically"], [1, "␣w windows", true]],
+      # Scenario "Shipped groups": g is goto and the leader's groups are named.
       ["g lists the tab keys", ["", 24, "g", 1, "t  Next buffer tab or tab page"], [1, "g goto", true]],
       ["Ctrl-W names its keys with a caret", ["", 24, "<C-w>", 1, "^S  Split window"], [1, "^W window", true]],
       ["no hint before the delay", ["", 24, "<Space>", 0, "w  +windows"], [0, "", false]],
@@ -184,6 +185,7 @@ module EditorKeyHintsTest
     h.type("ws")
     t.assert_equal([0, 2], [h.state.tab.floats.count, h.window_count], "a key completes the binding and closes the hints")
 
+    # Scenario "Esc cancels".
     h = session("", 24, "<Space>", 1)
     h.type("<Esc>")
     t.assert_equal([0, false, :normal], [h.state.tab.floats.count, h.assembly.input.pending?, h.mode], "Esc closes the hints and cancels the keys")
@@ -216,7 +218,9 @@ module EditorKeyHintsTest
     floats = h.state.tab.floats
     t.assert_equal([1, 74, 7], [floats.count, floats.at(0).window.width, floats.at(0).window.height], "Ctrl-W hints fill several columns of the room")
 
-    # A hint row of wide or combining characters is cut to the float's
+    # Scenario "A remap of wide characters" (the group name stands for it,
+    # a project file reading no remap): a hint row of wide or combining
+    # characters is cut to the float's
     # width in cells, a wide character that would pass it dropped (the 74
     # cells of the text room hold "y  +" and 35 of them); a group name is
     # the text, since a project file reads no remap. The two entries of
@@ -259,9 +263,10 @@ module EditorKeyHintsTest
       [floats.count == 0 ? 0 : floats.at(0).window.width, widest(h), shown(h, "group-")]
     end
 
-    # Scenarios "Four columns with the prefixes in sapphire", "The footer
-    # names the keys that leave", and "The leader is drawn as a space
-    # mark": the hints are four columns across the dock, the entries
+    # Scenario "Four columns with the prefixes in sapphire".
+    # Scenario "The footer names the keys that leave".
+    # Scenario "The leader is drawn as a space mark".
+    # The hints are four columns across the dock, the entries
     # running down each column, a prefix's text in PmenuMatch (sapphire)
     # and an action plain, the keys that leave in the border, and the
     # pending keys dim at the right of the command line. Nine entries of eleven cells on 80
