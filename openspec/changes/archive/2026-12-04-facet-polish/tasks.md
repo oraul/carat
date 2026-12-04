@@ -78,4 +78,4 @@
 
 ## 14. Review round 6.1
 
-- [ ] 14.1 The merge keeps main's own_tasks_md under the branch's comments and caller (finding: The merge keeps main's own_tasks_md under the branch's comments and caller) [review] (test: sh tools/guard_lows_test.sh commit-scopes-cwd)
+- [x] 14.1 The merge keeps main's own_tasks_md under the branch's comments and caller (finding: The merge keeps main's own_tasks_md under the branch's comments and caller) [review] (test: sh tools/guard_lows_test.sh commit-scopes-cwd)
