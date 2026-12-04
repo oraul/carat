@@ -13,6 +13,10 @@ require_relative "../carat/testing"
 # trusted root. The policy words of the argv and the environment of the job
 # are the test of use_cases_git_transport_env.
 module UseCasesGitTransportTest
+  SAFE = "git -c protocol.ext.allow=never -c core.fsmonitor=false"
+  PUSH = "#{SAFE} push"
+  PULL = "#{SAFE} pull --ff-only --no-edit"
+
   # A test plugin that asks the host to push or pull, to prove the request
   # with no panel in between.
   class Syncer < Carat::PluginApi::Plugin
@@ -103,7 +107,7 @@ module UseCasesGitTransportTest
     # Scenario "The host builds the argv of a push and of a pull".
     syncer = Syncer.new
     h = editor("/project", syncer)
-    h.processes.script("git push", "unused\n")
+    h.processes.script(PUSH, "unused\n")
     t.assert_equal(["ok", 1], [syncer.send_word("push"), h.tasks.pending], "the word push starts one job")
     h.wait
     t.assert_equal(["git push"], runs(h), "git runs push with no remote, URL, or refspec")
@@ -131,20 +135,20 @@ module UseCasesGitTransportTest
     # Scenario "The job shows its lines and its status".
     syncer = Syncer.new
     h = editor("/project", syncer)
-    h.processes.script("git pull --ff-only --no-edit", "Already up to date.\n")
+    h.processes.script(PULL, "Already up to date.\n")
     syncer.send_word("pull")
     h.wait
     t.assert_equal(["git pull done: Already up to date.", false], [h.message, h.state.message_error], "the last line and the exit status are shown when the job ends")
     syncer = Syncer.new
     h = editor("/project", syncer)
-    h.processes.script("git pull --ff-only --no-edit", "fatal: Not possible to fast-forward, aborting.\n")
-    h.processes.exit_with("git pull --ff-only --no-edit", 128)
+    h.processes.script(PULL, "fatal: Not possible to fast-forward, aborting.\n")
+    h.processes.exit_with(PULL, 128)
     syncer.send_word("pull")
     h.wait
     t.assert_equal(["git pull failed with status 128: fatal: Not possible to fast-forward, aborting.", true], [h.message, h.state.message_error], "a pull that cannot fast-forward ends with its status as an error")
     syncer = Syncer.new
     h = editor("/project", syncer)
-    h.processes.script("git push", "remote: \e[31mred\e[0m ‮end\n")
+    h.processes.script(PUSH, "remote: \e[31mred\e[0m ‮end\n")
     syncer.send_word("push")
     h.wait
     t.assert_equal(false, h.message.include?("\e"), "an escape of the job's output does not reach the message")

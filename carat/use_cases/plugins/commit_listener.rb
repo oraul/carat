@@ -6,7 +6,8 @@ require_relative "plugin_events"
 
 module Carat
   module UseCases
-    # What owns the commit job the host runs for a plugin: it shows each
+    # What owns a git job the host runs for a plugin, the commit, the push,
+    # or the pull, under the label it was given ("git commit"): it shows each
     # line of the job's output in the message row as untrusted text (the
     # escape sequences and controls dropped, cut to LINE_BYTES), keeps the
     # last one, and when the job ends shows its exit status with that line,
@@ -21,18 +22,20 @@ module Carat
       # @rbs @router: PluginRouter
       # @rbs @events: PluginEvents
       # @rbs @owner: String
+      # @rbs @label: String
       # @rbs @last: String
       # @rbs @done: bool
 
       # The id the port gave the job, set once it is submitted.
       attr_accessor :job_id #: Integer
 
-      #: (state: Domain::EditorState, router: PluginRouter, events: PluginEvents, owner: String) -> void
-      def initialize(state:, router:, events:, owner:)
+      #: (state: Domain::EditorState, router: PluginRouter, events: PluginEvents, owner: String, label: String) -> void
+      def initialize(state:, router:, events:, owner:, label:)
         @state = state
         @router = router
         @events = events
         @owner = owner
+        @label = label
         @last = ""
         @done = false
         @job_id = 0
@@ -50,7 +53,7 @@ module Carat
         shown = Domain::ControlText.plain(text, LINE_BYTES).strip
         return if shown.empty?
         @last = shown
-        @state.show("git commit: #{shown}", false)
+        @state.show("#{@label}: #{shown}", false)
       end
 
       # Shows how the job ended and tells the plugin.
@@ -58,9 +61,9 @@ module Carat
       # @rbs failure: String
       def ended(status, failure)
         @done = true
-        reason = failure.empty? && status == 0 ? "" : (failure.empty? ? "git commit failed with status #{status}" : "git commit: #{failure}")
+        reason = failure.empty? && status == 0 ? "" : (failure.empty? ? "#{@label} failed with status #{status}" : "#{@label}: #{failure}")
         tail = @last.empty? ? "" : ": #{@last}"
-        @state.show(reason.empty? ? "git commit done#{tail}" : "#{reason}#{tail}", !reason.empty?)
+        @state.show(reason.empty? ? "#{@label} done#{tail}" : "#{reason}#{tail}", !reason.empty?)
         @router.task_result(@owner, @job_id, "", reason)
         @events.flush
       end

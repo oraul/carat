@@ -48,3 +48,26 @@ API 2.19 SHALL give a plugin a host request, `commit(message)`, with the message
 #### Scenario: A commit runs only under a trusted root
 - **WHEN** the working directory is outside every root of `language.trusted_roots`
 - **THEN** the request fails and no job starts
+
+### Requirement: Push and pull are a host request of one word run as a job
+API 2.20 SHALL give a plugin a host request, `transport(word)`, whose only input is the word `push` or `pull`. The host SHALL build the argv itself, `git push` or `git pull --ff-only --no-edit` under the safety words, with no remote, URL, refspec, or option from the plugin, and run it as a job on the async port in the working directory. The request SHALL fail for any other word, while a push or a pull runs, and outside a trusted root, starting nothing. The host SHALL show the job's lines as untrusted text and its exit status, an error for a status that is not 0, and tell the plugin when the job ends with a task result of the job's id.
+
+#### Scenario: The host builds the argv of a push and of a pull
+- **WHEN** a plugin asks for `push`, then for `pull`
+- **THEN** git runs `push` and `pull --ff-only --no-edit` with no other word of the plugin's
+
+#### Scenario: A word that is not push or pull is refused
+- **WHEN** a plugin sends a remote, a URL, a refspec, an option, an empty word, or `PUSH`
+- **THEN** the request fails with "A transport takes the word push or pull" and no job starts
+
+#### Scenario: A pull that cannot fast-forward ends with its status
+- **WHEN** the pull job ends with a status that is not 0
+- **THEN** the message row shows the status and the last line as an error and no merge was started
+
+#### Scenario: One push or pull runs at a time
+- **WHEN** a request arrives while a push or a pull runs
+- **THEN** it fails with "A push or pull is already running" and starts no job
+
+#### Scenario: A push or a pull runs only under a trusted root
+- **WHEN** the working directory is outside every root of `language.trusted_roots`
+- **THEN** the request fails and no job starts

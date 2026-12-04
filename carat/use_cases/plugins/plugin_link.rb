@@ -285,6 +285,14 @@ module Carat
         @git.commit(@name, message)
       end
 
+      # Returns a Response.
+      # @rbs word: String
+      def transport(word)
+        why = refusal
+        return PluginApi::Response.failure(why) unless why.empty?
+        @git.transport(@name, word)
+      end
+
       # Returns a TextResponse.
       # @rbs name: String
       def icon(name)

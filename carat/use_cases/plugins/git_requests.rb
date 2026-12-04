@@ -21,10 +21,18 @@ module Carat
     # job's lines, the first of which says hooks and signing are off, and
     # its exit status. The generic program requests refuse a git commit,
     # push, or pull (FileRequests), so this is the one way a plugin commits.
+    # The push and the pull are the other host request, transport: its one
+    # input is the word push or pull, from which the host builds `git push`
+    # or `git pull --ff-only --no-edit` itself, so no remote, URL, or
+    # refspec of a plugin reaches the argv, and runs it as a job the same
+    # way, one at a time, under a trusted root.
     class GitRequests
       NOTE = "hooks and signing are off for this commit"
+      WORDS = ["push", "pull"]
+      WORD_ONLY = "A transport takes the word push or pull"
+      TRANSPORT_RUNNING = "A push or pull is already running"
       MESSAGE_BYTES = 16_384
-      private_constant :NOTE, :MESSAGE_BYTES
+      private_constant :NOTE, :MESSAGE_BYTES, :WORDS, :WORD_ONLY, :TRANSPORT_RUNNING
 
       # @rbs @state: Domain::EditorState
       # @rbs @router: PluginRouter
@@ -33,6 +41,7 @@ module Carat
       # @rbs @processes: Ports::ProcessPort
       # @rbs @programs: FileRequests
       # @rbs @commit: CommitListener?
+      # @rbs @transport: CommitListener?
 
       #: (state: Domain::EditorState, router: PluginRouter, events: PluginEvents, tasks: Ports::AsyncPort, processes: Ports::ProcessPort, programs: FileRequests) -> void
       def initialize(state:, router:, events:, tasks:, processes:, programs:)
@@ -43,6 +52,7 @@ module Carat
         @processes = processes
         @programs = programs
         @commit = nil
+        @transport = nil
       end
 
       # Starts the commit of the staged changes with the message as a job;
@@ -55,12 +65,31 @@ module Carat
         return PluginApi::Response.failure(why) unless why.empty?
         environment = @programs.program_environment
         environment["GIT_EDITOR"] = "true"
-        listener = CommitListener.new(state: @state, router: @router, events: @events, owner: name)
+        listener = CommitListener.new(state: @state, router: @router, events: @events, owner: name, label: "git commit")
         job = ProgramJob.new(processes: @processes, tasks: @tasks, listener: listener, argv: commit_words(message.dup), environment: environment)
         id = @tasks.submit(job)
         listener.job_id = id
         @commit = listener
         listener.line(NOTE)
+        PluginApi::Response.success("", id)
+      end
+
+      # Starts the push or the pull as a job; the response's number is the
+      # job's id. The word is the only input: anything else (a remote, a
+      # URL, a refspec, an option, another spelling) is refused, as is a
+      # request outside a trusted root and one while a push or a pull runs.
+      #: (String, String) -> PluginApi::Response
+      def transport(name, word)
+        return PluginApi::Response.failure(WORD_ONLY) unless WORDS.include?(word)
+        why = @programs.trusted_refusal
+        return PluginApi::Response.failure(why) unless why.empty?
+        running = @transport
+        return PluginApi::Response.failure(TRANSPORT_RUNNING) if !running.nil? && !running.done?
+        listener = CommitListener.new(state: @state, router: @router, events: @events, owner: name, label: "git #{word}")
+        job = ProgramJob.new(processes: @processes, tasks: @tasks, listener: listener, argv: transport_words(word), environment: @programs.program_environment)
+        id = @tasks.submit(job)
+        listener.job_id = id
+        @transport = listener
         PluginApi::Response.success("", id)
       end
 
@@ -77,6 +106,15 @@ module Carat
         running = @commit
         return "A commit is already running" if !running.nil? && !running.done?
         ""
+      end
+
+      # The argv of the push or the pull: the safety words and the command
+      # the word names, the pull only a fast-forward and with no editor.
+      #: (String) -> Array[String]
+      def transport_words(word)
+        words = ["git", "-c", "protocol.ext.allow=never", "-c", "core.fsmonitor=false", word]
+        words << "--ff-only" << "--no-edit" if word == "pull"
+        words
       end
 
       # The argv of the commit: the safety words, hooks and signing off,

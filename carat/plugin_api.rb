@@ -8,8 +8,8 @@ module Carat
   # it cannot reach an entity, a use case, or a driver.
   module PluginApi
     MAJOR = 2
-    MINOR = 19
-    VERSION = "2.19"
+    MINOR = 20
+    VERSION = "2.20"
 
     # The priority of a status bar segment set with set_status, and the
     # highest a plugin may give with set_segment (from 2.2). When the bar
@@ -810,6 +810,24 @@ module Carat
       # @rbs message: String
       def commit(message)
         raise NotImplementedError, "Host#commit"
+      end
+
+      # Pushes or pulls the current branch of the working directory's
+      # repository to or from its upstream, run by the host as a job apart
+      # from the keys (API 2.20), and returns a Response whose number is the
+      # job's id. The word is the only input and is exactly "push" or
+      # "pull": the host builds `git push` or `git pull --ff-only
+      # --no-edit` itself, so a remote, a URL, a refspec, or an option is
+      # never part of the argv, and failed with "A transport takes the word
+      # push or pull" for any other word. The host shows the job's lines
+      # and its exit status in the message row as untrusted text and
+      # delivers an on_task result with the job's id when it ends, ok when
+      # the exit status is 0. Failed with "A push or pull is already
+      # running" while one runs, and with the refusal run_program gives
+      # outside a trusted root.
+      # @rbs word: String
+      def transport(word)
+        raise NotImplementedError, "Host#transport"
       end
 
       # Returns a TextResponse with the plugin's option value as text,
