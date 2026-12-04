@@ -72,4 +72,4 @@
 
 ## 11. The findings of the review round 6
 
-- [ ] 9.1 The panel and the explorer read the root from the first line of a multi-line rev-parse answer (finding: The panel and the explorer read the root from the first line of a multi-line rev-parse answer) [review] (test: make test-one T=test/editor_git_root_lines.rb)
+- [x] 9.1 The panel and the explorer read the root from the first line of a multi-line rev-parse answer (finding: The panel and the explorer read the root from the first line of a multi-line rev-parse answer) [review] (test: make test-one T=test/editor_git_root_lines.rb)
