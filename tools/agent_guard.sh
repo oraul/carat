@@ -35,10 +35,11 @@
 #
 # The forms: ls cat head tail wc grep diff cmp sort (the short options of
 # SORT_FLAGS, -k, and -t) uniq (one file at most) cut tr nl comm basename
-# dirname realpath readlink stat du pwd echo printf true; date with its
-# read options, -d, -r, and a +FORMAT operand only; find without -exec
-# -execdir -ok -okdir -delete -fprint -fprint0 -fprintf -fls; sed -n with
-# a line-number print script; cd to the project or a worktree tmp/.NAME;
+# dirname realpath readlink stat du pwd echo printf (no leading option)
+# true; date with its read options, -d, -r, and a +FORMAT operand only;
+# find without -exec -execdir -ok -okdir -delete -fprint -fprint0 -fprintf
+# -fls; sed -n with a line-number print script; cd to the project or a
+# worktree tmp/.NAME;
 # git, after GIT_CONFIG_GLOBAL=/dev/null and GIT_CONFIG_NOSYSTEM=1 at
 # most, with the global options -C (the project or a worktree tmp/.NAME),
 # -c core.hooksPath=/dev/null, -c user.name=X, -c user.email=Y,
