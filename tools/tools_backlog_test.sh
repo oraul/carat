@@ -3,7 +3,7 @@
 # admits and refuses, and the other tools the sprint's tasks touch.
 # tools/tools_test.sh runs every group as a case.
 # Usage: sh tools/tools_backlog_test.sh [GROUP...]   with no group, every group runs;
-# groups: redirect-read, cp-target, openspec-pin, modules, hook-cwd, json-escapes, tilde, uniq-value, cd-relative, change-lookup, printf-header, dangling-link, worktree-once, ruby-guard, trailer-copies, binary-scan, gate-paths, replace-refs, merge-resolution, fail-count, scanner-status, attribution-block, scenario-names, docs-one-fail
+# groups: redirect-read, cp-target, openspec-pin, modules, hook-cwd, json-escapes, tilde, uniq-value, cd-relative, change-lookup, printf-header, dangling-link, worktree-once, ruby-guard, trailer-copies, binary-scan, gate-paths, replace-refs, merge-resolution, fail-count, scanner-status, attribution-block, scenario-names, docs-one-fail, session-line
 # Run from anywhere; paths come from this file's place.
 set -u
 here=$(cd "$(dirname "$0")" && pwd)
@@ -595,7 +595,30 @@ group_docs_one_fail() {
   check "docs-one-fail: a changed agent file without its document prints one FAIL line" 0 '^1$' sh -c 'cd "$1/d3" && BASE=main sh "$2/gates.sh" docs | grep -c "^FAIL docs"' _ "$proj" "$here"
 }
 
-groups=${*:-redirect-read cp-target openspec-pin modules hook-cwd json-escapes tilde uniq-value cd-relative change-lookup printf-header dangling-link worktree-once ruby-guard trailer-copies binary-scan gate-paths replace-refs merge-resolution fail-count scanner-status attribution-block scenario-names docs-one-fail}
+# body_with LINE: a pull request body whose Notes section holds LINE, in
+# the file $proj/body.md.
+body_with() {
+  printf '## Summary\n\nA summary.\n\n---\n\n## Changes\n\n- A change.\n\n---\n\n## Testing\n\n- The security review found nothing.\n\n---\n\n## Notes\n\n%s\n' "$1" > "$proj/body.md"
+}
+
+# session_lines LINE: how many session-line refusals the pr-body gate prints
+# for a body whose Notes hold LINE.
+session_lines() {
+  body_with "$1"
+  (cd "$proj/sl" && BASE=main sh "$here/gates.sh" pr-body "$proj/body.md") 2>&1 | grep -c 'a session line'
+  true
+}
+
+group_session_line() {
+  gate_repo sl
+  check "session-line: a sentence about the next session: passes" 0 '^0$' session_lines 'We shall talk about it in the next session: the plan.'
+  check "session-line: a line starting with Session: is refused" 0 '^1$' session_lines 'Session: abcdef'
+  check "session-line: a bullet naming a session id is refused" 0 '^1$' session_lines '- session id: abcdef'
+  check "session-line: an indented claude-session line is refused" 0 '^1$' session_lines '  claude-session: abcdef'
+  check "session-line: a quoted session link line is refused" 0 '^1$' session_lines '> session link: abcdef'
+}
+
+groups=${*:-redirect-read cp-target openspec-pin modules hook-cwd json-escapes tilde uniq-value cd-relative change-lookup printf-header dangling-link worktree-once ruby-guard trailer-copies binary-scan gate-paths replace-refs merge-resolution fail-count scanner-status attribution-block scenario-names docs-one-fail session-line}
 for g in $groups; do
   case $g in
     redirect-read) group_redirect_read ;;
@@ -622,6 +645,7 @@ for g in $groups; do
     attribution-block) group_attribution_block ;;
     scenario-names) group_scenario_names ;;
     docs-one-fail) group_docs_one_fail ;;
+    session-line) group_session_line ;;
     *) echo "unknown group: $g"; exit 2 ;;
   esac
 done
