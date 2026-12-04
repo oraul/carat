@@ -27,7 +27,7 @@
 - [x] 5.1 Join the finder's query, list, and preview in one frame with its keys in the border [sprint 6] (test: make test-one T=test/editor_finder.rb)
 - [x] 5.2 Mark the grep preview's matched line as design.md decides [sprint 6] (test: make test-one T=test/editor_finder_grep_preview.rb)
 - [x] 5.3 Style the finder's rows with checked group ids [sprint 6] (test: make test-one T=test/editor_finder_groups.rb)
-- [ ] 5.4 Name the key in the finder's and the explorer's empty views [sprint 12] (test: make test-one T=test/editor_empty_states.rb)
+- [x] 5.4 Name the key in the finder's and the explorer's empty views [sprint 12] (test: make test-one T=test/editor_empty_states.rb)
 - [x] 5.5 Draw a float's footer in its bottom border with set_float_footer, API 2.19 [sprint 6] (test: make test-one T=test/editor_float_footer.rb)
 - [x] 5.6 Join two floats that share an edge with the tee glyphs [sprint 6] (test: make test-one T=test/editor_float_joint.rb)
 - [x] 5.7 Let a float span carry PmenuExtra, the dim group [sprint 6] (test: make test-one T=test/use_cases_plugin_syntax.rb)
