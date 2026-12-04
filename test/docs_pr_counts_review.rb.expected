@@ -1,0 +1,5 @@
+ok   the text counts every task pair of tasks.md
+ok   the text counts the review tasks of the later rounds
+ok   the text counts every review task
+ok   the text ends the review task list with the last one
+docs_pr_counts_review: 4 passed, 0 failed

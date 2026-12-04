@@ -25,6 +25,7 @@ require_relative "../adapters_selected_row"
 require_relative "../adapters_whitespace_marks"
 require_relative "../config_icons_comment_review"
 require_relative "../docs_finder_empty_review"
+require_relative "../docs_pr_counts_review"
 require_relative "../docs_pr_text_review"
 require_relative "../docs_readme_progress_review"
 require_relative "../docs_start_screen_review"
@@ -234,6 +235,7 @@ when "adapters_selected_row" then AdaptersSelectedRowTest.main
 when "adapters_whitespace_marks" then AdaptersWhitespaceMarksTest.main
 when "config_icons_comment_review" then ConfigIconsCommentReviewTest.main
 when "docs_finder_empty_review" then DocsFinderEmptyReviewTest.main
+when "docs_pr_counts_review" then DocsPrCountsReviewTest.main
 when "docs_pr_text_review" then DocsPrTextReviewTest.main
 when "docs_readme_progress_review" then DocsReadmeProgressReviewTest.main
 when "docs_start_screen_review" then DocsStartScreenReviewTest.main
