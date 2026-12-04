@@ -254,7 +254,7 @@ In the Modes column, `visual` stands for the three visual maps, `visual`, `visua
 | `plugin.git.unstage` | `git` | `u` in the panel | Unstage the file under the cursor with `git --literal-pathspecs restore --staged -- PATH`, then list the changed files again |
 | `plugin.git.commit` | `git` | `c` in the panel | Read a commit message through a prompt and ask the host to commit with it, run as a job with hooks and signing off |
 | `plugin.git.push` | `git` | `<leader>gp`, `:GitPush` | Push the current branch to its upstream as a job of the host's transport request: the argv, the policy words, and the environment are the host's, the job's lines are shown as untrusted text with its exit status, and the branch counts and an open panel are read again when it ends |
-| `plugin.git.pull` | `git` | `<leader>gl`, `:GitPull` | Pull the current branch from its upstream as a job, fast-forward only with no editor, a pull that cannot fast-forward ending with its status and no merge started |
+| `plugin.git.pull` | `git` | `<leader>gl`, `:GitPull` | Pull the current branch from its upstream as a job, fast-forward only with no editor, a pull that cannot fast-forward ending with its status and no merge started, and a pull that moved HEAD marking the open buffers of the files it changed as changed on disk (modified, `:e!` reads them again) |
 | `plugin.git.cancel` | `git` | `<leader>gx`, `:GitCancel` | Cancel the push or pull that is running, which ends its child |
 | `plugin.git.refresh` | `git` | `R` in the panel | List the changed files again |
 | `plugin.git.close` | `git` | `q` in the panel | Close the git panel |

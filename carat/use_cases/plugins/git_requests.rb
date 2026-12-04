@@ -25,7 +25,9 @@ module Carat
     # input is the word push or pull, from which the host builds `git push`
     # or `git pull --ff-only --no-edit` itself, so no remote, URL, or
     # refspec of a plugin reaches the argv, and runs it as a job the same
-    # way, one at a time, under a trusted root.
+    # way, one at a time, under a trusted root. mark_changed is what a pull
+    # that moved HEAD asks for the files it changed: each open buffer of
+    # one becomes modified, as the buffer of a deleted file does.
     class GitRequests
       NOTE = "hooks and signing are off for this commit"
       WORDS = ["push", "pull"]
@@ -96,6 +98,31 @@ module Carat
         listener.job_id = id
         @transport = listener
         PluginApi::Response.success("", id)
+      end
+
+      # Marks the listed buffers of the paths as changed on disk: each
+      # becomes modified, keeping its text, so a write or a quit asks first.
+      # A path is absolute or taken from the working directory; the number
+      # of the response is how many buffers were marked.
+      #: (Array[String]) -> PluginApi::Response
+      def mark_changed(paths)
+        here = @programs.files.cwd
+        wanted = [""]
+        wanted.clear
+        paths.each { |path| wanted << PluginApi::Paths.absolute(here, path) }
+        list = @events.buffers
+        marked = 0
+        i = 0
+        while i < list.count
+          buffer = list.buffer_at(i)
+          path = buffer.path
+          if !path.nil? && !buffer.scratch? && wanted.include?(PluginApi::Paths.absolute(here, path))
+            buffer.mark_unsaved
+            marked += 1
+          end
+          i += 1
+        end
+        PluginApi::Response.success("", marked)
       end
 
       # Cancels the push or the pull the plugin started, the job with the

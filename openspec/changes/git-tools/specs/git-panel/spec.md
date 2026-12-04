@@ -186,3 +186,22 @@ Before the status, an add, and a commit the plugin SHALL read `git config --incl
 #### Scenario: The counts and the list are read again
 - **WHEN** a push or a pull ends, with the panel open
 - **THEN** the branch segment shows the counts git now reports and the panel lists the changed files again
+
+### Requirement: A pull that moved HEAD marks the buffers of its files
+A pull SHALL first read the repository root and HEAD, and when it ends with status 0 read HEAD again and, when it moved and both are full object names, the files that differ between the two, with a read-only diff. The plugin SHALL ask the host to mark the open buffers of those files as changed on disk and say how many it marked. A path that is absolute or leaves the repository SHALL NOT be read as a file of the repository. A pull that ends with another status, leaves HEAD where it was, or has no HEAD before it SHALL mark nothing, and the host's git_change event SHALL make git_signs read the branch, its counts, and the text at HEAD again.
+
+#### Scenario: A pull that moved HEAD marks the buffers of its files
+- **WHEN** a pull moves HEAD and a.txt and sub/d.txt differ between the two, with those buffers open
+- **THEN** both become modified and the message says 2 open buffers changed on disk
+
+#### Scenario: A pull that cannot fast-forward marks nothing
+- **WHEN** the pull ends with status 128
+- **THEN** its status and last line are shown as an error, HEAD is not read again, and no buffer is marked
+
+#### Scenario: HEAD that did not move or is not an object name marks nothing
+- **WHEN** HEAD after the pull is the same, or is not a full object name
+- **THEN** no file is listed and no buffer is marked
+
+#### Scenario: A path that leaves the repository marks nothing
+- **WHEN** the diff names an absolute path or one holding `..`
+- **THEN** no buffer is marked

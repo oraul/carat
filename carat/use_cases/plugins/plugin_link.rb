@@ -294,6 +294,14 @@ module Carat
         @git.transport(@name, word)
       end
 
+      # Returns a Response.
+      # @rbs paths: Array[String]
+      def mark_changed(paths)
+        why = refusal
+        return PluginApi::Response.failure(why) unless why.empty?
+        @git.mark_changed(paths)
+      end
+
       # Returns a TextResponse.
       # @rbs name: String
       def icon(name)

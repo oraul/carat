@@ -43,7 +43,15 @@ module Carat
       # status; :GitCancel and <leader>gx cancel that job through
       # cancel_task, which ends its child. When the job ends the list is
       # read again when the panel is open, and the host tells git_signs, so
-      # the branch's ahead and behind counts are read again. Before the status, an add,
+      # the branch's ahead and behind counts are read again. A pull first
+      # reads the repository root and HEAD (`rev-parse --show-toplevel
+      # HEAD`), and when the pull ends well reads HEAD again and, when it
+      # moved and both are full object names, the files that differ between
+      # the two (`diff --name-only -z`, no renames, no external diff, no
+      # textconv), then asks the host to mark the open buffers of those
+      # files changed on disk, which the message names; a path that is
+      # absolute or leaves the repository is not read as one of its files.
+      # These reads are tasks of their own, apart from the panel's. Before the status, an add,
       # and a commit, the plugin reads the filter drivers the configuration
       # names (FilterCheck) and refuses with a message while the
       # repository's own file, a file it includes, or config.worktree sets
@@ -62,6 +70,9 @@ module Carat
         AFTER_STATUS = 1
         AFTER_ADD = 2
         AFTER_COMMIT = 3
+        PULL_HEAD = 1
+        AFTER_HEAD = 2
+        DIFF_FILES = 3
         TRANSPORT_WORDS = { "GitPush" => "push", "GitPull" => "pull" }
         COMMIT_ID = "commit"
         NO_CHANGES = "No changes"
@@ -82,6 +93,10 @@ module Carat
         # @rbs @listed: bool
         # @rbs @transport: Integer
         # @rbs @sending: String
+        # @rbs @pulling: Integer
+        # @rbs @pull_stage: Integer
+        # @rbs @pull_root: String
+        # @rbs @pull_head: String
 
         #: () -> void
         def initialize
@@ -100,6 +115,10 @@ module Carat
           @listed = false
           @transport = 0
           @sending = ""
+          @pulling = 0
+          @pull_stage = 0
+          @pull_root = ""
+          @pull_head = ""
         end
 
         # Returns the manifest: default bindings and options are
@@ -142,6 +161,8 @@ module Carat
           @task = 0
           @job = 0
           @transport = 0
+          @pulling = 0
+          @pull_stage = 0
         end
 
         #: (String, Carat::PluginApi::Context) -> void
@@ -156,7 +177,7 @@ module Carat
           when "plugin.git.unstage" then unstage_row(host, context.row)
           when "plugin.git.commit" then ask_message(host)
           when "plugin.git.push" then send_transport(host, "push")
-          when "plugin.git.pull" then send_transport(host, "pull")
+          when "plugin.git.pull" then pull(host)
           when "plugin.git.cancel" then cancel_transport(host)
           end
         end
@@ -184,7 +205,7 @@ module Carat
           if command.name == "GitCancel"
             cancel_transport(host)
           elsif TRANSPORT_WORDS.key?(command.name)
-            send_transport(host, TRANSPORT_WORDS[command.name].to_s)
+            send_word(host, TRANSPORT_WORDS[command.name].to_s)
           else
             start(host)
           end
@@ -204,9 +225,16 @@ module Carat
         def on_task(result)
           host = @host
           return if host.nil?
+          if @pulling > 0 && result.id == @pulling
+            pulled(host, result)
+            return
+          end
           if result.id == @job || (@transport > 0 && result.id == @transport)
             @job = 0 if result.id == @job
-            @transport = 0 if result.id == @transport
+            if result.id == @transport
+              @transport = 0
+              read_head(host) if @sending == "pull" && result.ok
+            end
             start(host) if @listed
             return
           end
@@ -247,6 +275,112 @@ module Carat
         def ask_message(host)
           response = host.prompt(COMMIT_ID, "Commit message: ", "")
           host.message("git: #{response.message}", true) unless response.ok
+        end
+
+        # The command or the key of a push or a pull: a pull reads HEAD first.
+        #: (Carat::PluginApi::Host, String) -> void
+        def send_word(host, word)
+          if word == "pull"
+            pull(host)
+          else
+            send_transport(host, word)
+          end
+        end
+
+        # Starts a pull: asks for the root and HEAD, as a task apart from
+        # the panel's, then the host runs the pull when it answers.
+        #: (Carat::PluginApi::Host) -> void
+        def pull(host)
+          cancel_pull(host)
+          @pull_root = ""
+          @pull_head = ""
+          ask_pull(host, ["rev-parse", "--show-toplevel", "HEAD"], "", PULL_HEAD)
+        end
+
+        # Submits a read-only git command of the pull's comparison as a task
+        # of its own. Where the refusal of the host ended the pull before it
+        # began, it is shown as an error.
+        #: (Carat::PluginApi::Host, Array[String], String, Integer) -> void
+        def ask_pull(host, words, root, stage)
+          argv = Argv.read(root, words)
+          response = host.submit_task("program", argv, "git pull")
+          if response.ok
+            @pulling = response.number
+            @pull_stage = stage
+          else
+            @pulling = 0
+            host.message("git: #{response.message}", true)
+          end
+        end
+
+        # Cancels the comparison task in flight.
+        #: (Carat::PluginApi::Host) -> void
+        def cancel_pull(host)
+          host.cancel_task(@pulling) if @pulling > 0
+          @pulling = 0
+          @pull_stage = 0
+        end
+
+        # A task of the pull's comparison answered: HEAD before, which starts
+        # the pull, HEAD after, or the files that differ.
+        #: (Carat::PluginApi::Host, Carat::PluginApi::TaskResult) -> void
+        def pulled(host, result)
+          stage = @pull_stage
+          @pulling = 0
+          @pull_stage = 0
+          text = result.ok ? result.text : ""
+          if stage == PULL_HEAD
+            lines = text.lines
+            root = lines.length == 2 ? first_line(lines[0].to_s) : ""
+            head = lines.length == 2 ? first_line(lines[1].to_s) : ""
+            if root.start_with?("/") && object_name?(head)
+              @pull_root = PluginApi::Paths.normalize(root)
+              @pull_head = head
+            end
+            send_transport(host, "pull")
+          elsif stage == AFTER_HEAD
+            head = first_line(text)
+            return if !object_name?(head) || head == @pull_head
+            ask_pull(host, ["diff", "--name-only", "-z", "--no-renames", "--no-ext-diff", "--no-textconv", @pull_head, head, "--"], @pull_root, DIFF_FILES)
+          elsif stage == DIFF_FILES
+            mark_files(host, text)
+          end
+        end
+
+        # The pull ended well: reads HEAD again when HEAD was read before.
+        #: (Carat::PluginApi::Host) -> void
+        def read_head(host)
+          return if @pull_head.empty?
+          ask_pull(host, ["rev-parse", "HEAD"], @pull_root, AFTER_HEAD)
+        end
+
+        # Asks the host to mark the open buffers of the files the pull
+        # changed, the paths git gave joined to the root, and says how many.
+        #: (Carat::PluginApi::Host, String) -> void
+        def mark_files(host, text)
+          paths = [""]
+          paths.clear
+          text.split("\0").each do |name|
+            paths << PluginApi::Paths.join(@pull_root, name) unless name.empty? || leaves?(name)
+          end
+          return if paths.empty?
+          response = host.mark_changed(paths)
+          return unless response.ok && response.number > 0
+          if response.number == 1
+            host.message("git: 1 open buffer changed on disk, :e! reloads it", false)
+          else
+            host.message("git: #{response.number} open buffers changed on disk, :e! reloads them", false)
+          end
+        end
+
+        # Whether the text is a full object name: 40 or 64 hex digits.
+        #: (String) -> bool
+        def object_name?(text)
+          return false unless text.length == 40 || text.length == 64
+          text.each_char do |char|
+            return false unless (char >= "0" && char <= "9") || (char >= "a" && char <= "f")
+          end
+          true
         end
 
         # Asks the host to push or pull the current branch, a job it runs

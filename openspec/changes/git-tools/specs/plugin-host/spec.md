@@ -98,6 +98,13 @@ API 2.20 SHALL add the event `git_change`, queued for the current buffer when th
 - **WHEN** a plugin cancels the push it started before it ends
 - **THEN** its child is ended, no result is delivered, and a pull may start
 
+### Requirement: A plugin marks the open buffers of changed files
+API 2.20 SHALL give a plugin a host request, `mark_changed(paths)`, that marks each open, non-scratch buffer whose file is one of the paths, absolute or taken from the working directory, as changed on disk: the buffer SHALL stay listed with its text and become modified, as the buffer of a deleted file does. The response's number SHALL be how many buffers were marked, 0 being no failure.
+
+#### Scenario: Buffers of the paths become modified
+- **WHEN** a plugin marks `/project/a.txt` and `/project/sub/d.txt` while buffers of a.txt, b.txt, and sub/d.txt are open
+- **THEN** the buffers of a.txt and sub/d.txt are modified, the buffer of b.txt is not, and the number is 2
+
 ## MODIFIED Requirements
 
 ### Requirement: The host runs a program with every git transport refused

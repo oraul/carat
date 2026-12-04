@@ -96,6 +96,7 @@ module EditorGitPullBuffersTest
     t = Carat::Testing.new("editor_git_pull_buffers")
 
     # Scenario "A pull that moved HEAD marks the buffers of its files".
+    # Scenario "Buffers of the paths become modified".
     h = editor
     t.assert_equal([], marked(h), "no buffer is modified before the pull")
     h.type(":GitPull<CR>")
@@ -122,7 +123,7 @@ module EditorGitPullBuffersTest
     h.wait
     t.assert_equal("± main", segment(h), "the segment reads the counts again when the pull ends")
 
-    # Scenario "A pull that cannot fast-forward ends with its status".
+    # Scenario "A pull that cannot fast-forward marks nothing".
     h = editor
     h.processes.script(PULL, "fatal: Not possible to fast-forward, aborting.\n")
     h.processes.exit_with(PULL, 128)
@@ -131,7 +132,7 @@ module EditorGitPullBuffersTest
     t.assert_equal(["git pull failed with status 128: fatal: Not possible to fast-forward, aborting.", true], [h.message, h.state.message_error], "the status and the last line are shown as an error")
     t.assert_equal([[BEFORE], []], [reads(h), marked(h)], "HEAD is not read again and no buffer is marked")
 
-    # Scenario "A pull that left HEAD where it was marks nothing".
+    # Scenario "HEAD that did not move or is not an object name marks nothing".
     h = editor
     h.processes.script(AFTER, "#{OLD}\n")
     h.type(":GitPull<CR>")

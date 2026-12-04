@@ -830,6 +830,19 @@ module Carat
         raise NotImplementedError, "Host#transport"
       end
 
+      # Marks the open buffers whose files are the paths as changed on disk
+      # (API 2.20), as a pull that changed those files does, and returns a
+      # Response whose number is how many buffers it marked. Each marked
+      # buffer stays listed with its text and becomes modified, as the
+      # buffer of a deleted file does, so a write or a quit asks first and
+      # `:e!` reads the file again. A path is absolute or taken from the
+      # working directory; a scratch buffer and a path no buffer shows are
+      # not marked, so the answer 0 is no failure.
+      # @rbs paths: Array[String]
+      def mark_changed(paths)
+        raise NotImplementedError, "Host#mark_changed"
+      end
+
       # Returns a TextResponse with the plugin's option value as text,
       # failed for an unknown name.
       # @rbs name: String
