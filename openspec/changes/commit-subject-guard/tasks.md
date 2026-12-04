@@ -46,3 +46,8 @@
 ## 11. Review round 8 (findings of the reviewer)
 
 - [x] 11.1 A -F file written by make, sh, openspec, npx, or git merge earlier on the line is not counted as a write (finding: A -F file written by make, sh, openspec, npx, or git merge earlier on the line is not counted as a write) [review] (test: sh tools/commit_subject_guard_test.sh review-script-write)
+
+## 12. Review round 9 (findings of the reviewer)
+
+- [ ] 12.1 No tools_test.sh case runs the review-script-write group of task 11.1 (finding: No tools_test.sh case runs the review-script-write group of task 11.1) [review] (test: sh tools/commit_subject_guard_test.sh review-tools-case)
+- [ ] 12.2 Comment of subject_of_file has a run-on line of about 125 characters and ragged wrapping (finding: Comment of subject_of_file has a run-on line of about 125 characters and ragged wrapping) [review] (test: sh tools/commit_subject_guard_test.sh review-comment-width)
