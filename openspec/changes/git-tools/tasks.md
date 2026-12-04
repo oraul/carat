@@ -13,7 +13,7 @@
 - [x] 1.5 Stage and unstage the file under the cursor with `git --literal-pathspecs add -- PATH` and `restore --staged -- PATH`, then refresh the list, a file named `--help` or `:(glob)*` staging only itself [sprint 1] (test: make test-one T=test/editor_git_stage.rb)
 - [x] 1.6 Unstage with `rm --cached --force -- PATH` while HEAD does not resolve, and a staged rename through both its paths [sprint 1] (test: make test-one T=test/editor_git_unstage.rb)
 - [x] 1.7 Open the panel from a subdirectory with ROOT checked against language.trusted_roots by the host, and stage a file of a sibling directory [sprint 1] (test: make test-one T=test/editor_git_root.rb)
-- [ ] 1.8 Every git argv of the sprint carries the safety words and `--no-optional-locks` on each read-only one (rev-parse, ls-files, cat-file, config, diff, blame), a stub git that fails a run without it [sprint 1] (test: make test-one T=test/editor_git_words.rb)
+- [x] 1.8 Every git argv of the sprint carries the safety words and `--no-optional-locks` on each read-only one (rev-parse, ls-files, cat-file, config, diff, blame), a stub git that fails a run without it [sprint 1] (test: make test-one T=test/editor_git_words.rb)
 - [ ] 1.9 A file name holding bytes that are not UTF-8 shown safe [sprint 1] (test: make test-one T=test/editor_git_bytes.rb)
 
 ## 3. The host policy of the commit (sprint task 1, git-panel)
