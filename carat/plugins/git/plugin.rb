@@ -550,13 +550,14 @@ module Carat
           end
         end
 
-        # The root git answered: its first line, an absolute path, then the
-        # status from it. The root may lie above the working directory; the
-        # host refuses the status unless the root is under a root of
-        # language.trusted_roots.
+        # The root git answered: exactly one line, an absolute path holding
+        # no control character (a second line names another directory than
+        # the first), then the status from it. The root may lie above the
+        # working directory; the host refuses the status unless the root is
+        # under a root of language.trusted_roots.
         #: (Carat::PluginApi::Host, String) -> void
         def found_root(host, text)
-          root = first_line(text)
+          root = text.lines.length == 1 ? first_line(text) : ""
           if root.empty? || !root.start_with?("/")
             host.message("git: Not a git repository", true)
             return

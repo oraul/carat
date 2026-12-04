@@ -599,11 +599,13 @@ module Carat
           end
         end
 
-        # The root git answered, its first line an absolute path: the filter
-        # drivers of its configuration are asked for next.
+        # The root git answered, exactly one line, an absolute path holding
+        # no control character: the filter drivers of its configuration are
+        # asked for next. Any other answer, a second line included, is no
+        # root.
         #: (Carat::PluginApi::Host, String) -> void
         def found_root(host, text)
-          line = text.lines.empty? ? "" : text.lines[0].to_s.chomp
+          line = root_line(text)
           if line.empty? || !line.start_with?("/")
             no_git_state(host)
             return
@@ -611,6 +613,19 @@ module Carat
           @git_root = PluginApi::Paths.normalize(line)
           @git_stage = FILTER_STAGE
           submit_git(host, GitWords.read(@git_root, GitFilters::WORDS), "explorer git filters")
+        end
+
+        # The one line of the root's answer, "" for any other answer: none, a
+        # second line, or a control character in it.
+        #: (String) -> String
+        def root_line(text)
+          lines = text.lines
+          return "" unless lines.length == 1
+          line = lines[0].to_s.chomp
+          line.each_char do |char|
+            return "" if char.ord < 32 || char.ord == 127
+          end
+          line
         end
 
         # The filter check answered: a repository whose own configuration
