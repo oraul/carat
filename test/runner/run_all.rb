@@ -158,8 +158,16 @@ require_relative "../editor_windows"
 require_relative "../editor_word_completion"
 require_relative "../json"
 require_relative "../lint"
+require_relative "../lint_architecture"
 require_relative "../lint_boundary"
+require_relative "../lint_groups"
+require_relative "../lint_headers"
+require_relative "../lint_headers_tree"
+require_relative "../lint_map"
+require_relative "../lint_map_tree"
 require_relative "../lint_records"
+require_relative "../lint_threads"
+require_relative "../lint_uses"
 require_relative "../plugins_explorer"
 require_relative "../plugins_finder_matcher"
 require_relative "../plugins_git_signs_diff"
@@ -338,8 +346,16 @@ when "editor_windows" then EditorWindowsTest.main
 when "editor_word_completion" then EditorWordCompletionTest.main
 when "json" then JsonTest.main
 when "lint" then LintTest.main
+when "lint_architecture" then LintArchitectureTest.main
 when "lint_boundary" then LintBoundaryTest.main
+when "lint_groups" then LintGroupsTest.main
+when "lint_headers" then LintHeadersTest.main
+when "lint_headers_tree" then LintHeadersTreeTest.main
+when "lint_map" then LintMapTest.main
+when "lint_map_tree" then LintMapTreeTest.main
 when "lint_records" then LintRecordsTest.main
+when "lint_threads" then LintThreadsTest.main
+when "lint_uses" then LintUsesTest.main
 when "plugins_explorer" then PluginsExplorerTest.main
 when "plugins_finder_matcher" then PluginsFinderMatcherTest.main
 when "plugins_git_signs_diff" then PluginsGitSignsDiffTest.main

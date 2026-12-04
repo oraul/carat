@@ -73,19 +73,17 @@ module Carat
       end
 
       # The directory's names, none when it cannot be read. The port's answer
-      # goes into its own local, not into names: assigned to names it widened
-      # the method to untyped, and the analysis needed a third re-narrowing
-      # round.
+      # is the method's value and the rescue builds the empty list, with no
+      # local assigned the answer inside a begin: that form widened the
+      # method to untyped and cost the analysis a third re-narrowing round
+      # (docs/spinel-notes.md, Toolchain).
       #: (String) -> Array[String]
       def listing(dir)
-        names = [""]
-        names.clear
-        begin
-          found = @files.list(dir)
-          return found
-        rescue StandardError
-          return names
-        end
+        @files.list(dir)
+      rescue StandardError
+        none = [""]
+        none.clear
+        none
       end
 
       # Whether the link's target, every link resolved, lies strictly

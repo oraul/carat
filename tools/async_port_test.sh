@@ -28,7 +28,7 @@ need_in() {
   for key in "$@"; do
     case $text in
       *"$key"*) ;;
-      *) echo "fail: docs/architecture.md section $heading does not say: $key"; fail=1 ;;
+      *) echo "fail: docs/architecture.md, $heading, does not say: $key"; fail=1 ;;
     esac
   done
 }
@@ -38,29 +38,43 @@ need_in() {
 # the editor thread), its first adapter a cooperative fiber runner on
 # IO.select with no fiber scheduler, a thread adapter or a Ractor adapter
 # allowed later behind the same port, and no blocking call made directly by
-# a task. Section 13 chooses them and no longer rejects async with fibers.
+# a task. Its Principles, Layers, Spinel rules, Concurrency, and Decisions
+# sections say so, the Configuration and Concurrency sections hold tagged
+# rules, the Roadmap lists the items, and no heading carries a number.
 group_architecture() {
-  need_in '## 1. ' 'async port' 'Ractor adapter'
-  need_in '### 2.1 ' 'fiber runner' 'async port'
-  need_in '## 3. ' 'async port' 'blocking call'
-  need_in '### 8.4 ' 'AsyncPort' 'FiberRunner' 'MainLoop' 'IO.select' 'Fiber.scheduler' 'always nil' 'submit' 'cancel' 'editor thread' 'blocking call' 'thread adapter' 'Ractor adapter'
-  need_in '## 13. ' 'async port' 'fiber runner' 'IO.select' 'thread adapter' 'Ractor adapter'
+  need_in '## Principles' 'async port' 'Ractor adapter' 'Ractor' 'no runtime' 'threads and queues'
+  need_in '## Layers' 'async port' 'blocking call'
+  need_in '## Spinel rules' 'fiber runner' 'async port'
+  need_in '## Concurrency' 'AsyncPort' 'FiberRunner' 'MainLoop' 'IO.select' 'Fiber.scheduler' 'always nil' 'submit' 'cancel' 'editor thread' 'blocking call' 'thread adapter' 'Ractor adapter' 'M:N' 'true parallelism' 'sleep and blocking IO' '- review: there is one editor thread'
+  need_in '## Configuration' '- lint-checked: no key binding is written in Ruby' '`config_sync`' '`PROJECT_BINDABLE`' '- review: the project file is not trusted'
+  need_in '## Decisions' 'async port' 'fiber runner' 'IO.select' 'thread adapter' 'Ractor adapter' 'Ractor' 'no runtime' 'Fiber.scheduler' 'always nil' 'M:N'
+  need_in '## Roadmap' '`project-skeleton`' '`plugin-host`' '`release-build`'
+  for name in Principles Concurrency Configuration; do
+    untagged=$(section_text "## $name" | grep -E '^- ' | grep -v -E '^- (lint-checked|review): ' | head -1)
+    if [ -n "$untagged" ]; then
+      echo "fail: docs/architecture.md, $name, has a bullet with no lint-checked or review tag"
+      fail=1
+    fi
+  done
+  if grep -q -E '^#+ [0-9]' docs/architecture.md 2> /dev/null; then
+    echo "fail: docs/architecture.md still has a numbered heading"
+    fail=1
+  fi
   if grep -q 'concurrency is threads and queues alone' docs/architecture.md 2> /dev/null; then
     echo "fail: docs/architecture.md still says carat's concurrency is threads and queues alone"
     fail=1
   fi
   row=$(grep '^| Concurrency |' docs/architecture.md 2> /dev/null)
   case $row in
-    *'async with fibers'*) echo "fail: docs/architecture.md section 13 still lists async with fibers as an alternative"; fail=1 ;;
+    *'async with fibers'*) echo "fail: docs/architecture.md, Decisions, still lists async with fibers as an alternative"; fail=1 ;;
   esac
 }
 
-# group_architecture_kept: docs/architecture.md keeps, word for word, the text
-# the async port does not touch, which its byte-budget trims once reworded
-# (section 4.2, the scroll keys, arrange, and highlight lines of section 5.3,
-# the process, testing, and bench lines, the roadmap's delivered notes and
-# spike paragraph), and tools/docs_lint.sh gives the file the budget of 90000
-# bytes the user chose on 2026-12-03 to hold them beside the port's text.
+# group_architecture_kept: docs/architecture.md keeps, word for word, the
+# rules and the concepts the rewrite of 2026-12-03 settled (the rank table,
+# the lint-checked rules, the review rules, the syntax path, the roadmap), which
+# its byte budget would trim first, and tools/docs_lint.sh gives the file its
+# own budget of 30000 bytes in place of the 90000 raised for the async port.
 group_architecture_kept() {
   while IFS= read -r phrase; do
     if ! grep -q -F -e "$phrase" docs/architecture.md 2> /dev/null; then
@@ -68,34 +82,37 @@ group_architecture_kept() {
       fail=1
     fi
   done << 'PHRASES'
-Where Neovim behavior is obscure, Carat picks the simple, documented behavior and records it in a spec.
+where Neovim behavior is obscure, Carat picks the simple, documented behavior and records it in a spec
+| Entities | `Carat::Domain` | `carat/domain/` | 0 |
+| Plugin API, a ring beside the entities | `Carat::PluginApi` | `carat/plugin_api.rb` | 0 |
+| Ports | `Carat::Ports` | `carat/ports/` | 1 |
+| Use cases | `Carat::UseCases` | `carat/use_cases/` | 2 |
+| Interface adapters | `Carat::Adapters` | `carat/adapters/` | 3 |
+| Frameworks and drivers | `Carat::Drivers` | `carat/drivers/` | 4 |
+| Test doubles, at the edge beside the drivers | `Carat::Doubles` | `carat/doubles/` | 4 |
+| Compiled plugins | `Carat::Plugins::<Name>` | `carat/plugins/<name>/` | 9 |
+- lint-checked: a file requires only files of its own rank or a lower one.
+- lint-checked: the doubles and the drivers never name each other.
+- lint-checked: the test doubles are not in the production require graph
+- lint-checked: only `Buffer` changes its line array
+- lint-checked: a use case has one public method, `call`
+- lint-checked: a concern holds behavior only
+- lint-checked: the table below names every method of every port under `carat/ports/`, and only those, method by method.
+- lint-checked: a compiled plugin requires only `carat/plugin_api.rb` and files of its own directory
+- lint-checked: no key binding is written in Ruby
+- review: entities do no I/O and name nothing outside the domain.
+- review: input ports live in `use_cases/`
+- review: drivers are the only place that names a concrete terminal, file system, process, or thread, and they are built only in `bin/carat.rb`
+- review: the editor starts, edits, saves, and quits with every plugin disabled
+- review: the project file is not trusted to name a program or type keys
+- review: there is one editor thread.
 Highlighting follows the edit path instead of rescanning.
 takes one line and the state at its start, an integer, and gives the line's tokens and the state at its end.
-Only the rows a window shows and the rows above them are ever tokenized
-`ScrollWindow` (`<C-f>`, `<C-d>`, `<C-e>`, `zt`, and the rest)
-(`Layout#split`, `neighbour`, the minimum width of a split, `H M L`) is always that of the next frame.
-and makes sure every visible row has its tokens, so the frame presenter only reads them.
-`PIPE` trapped (design `lsp-diagnostics`, Spike).
-to be written with the first process plugin.
-It is about one hundred lines, uses no reflection, and is the only test dependency.
-so a new failure shows up as a diff with the failing table row in it.
-(cursor moves, scrolling, typing, word motion, line edits, undo, and redo on 100,000 lines
-the explorer open, the dot command beside the commands it repeats, a thousand single-line edits, and grep over 150,000 lines
-Each leaves the editor usable and `make check` green.
-This change proves the whole toolchain before any editing exists.
-`docs/compatibility.md` starts here.
-Delivered after `visual-modes`: the undo tree with `U`, `g-`, `g+`, and the undo ex commands, the dot command over every change including the visual operators, and the numbered, small delete, black hole, and read-only registers with `:registers`.
-Delivered ahead of item 4 at the user's request; the `'<` and `'>` marks arrive with the change that brings marks, set from the selection each window already keeps.
-`windows-and-splits` brought the layout, the `Ctrl-W` commands, the tab pages, and the buffer list that windows share, ahead of the plugins that need a side window; `buffer-list` brought `:ls`, `:bn`, `:bp`, `:bd`, `:b N`, and the `E162` line of `:qa`, after the plugin items.
-plugin: filetype detection, the highlight groups, the syntax cache that the edit path invalidates, the `ruby` plugin, the two themes, and truecolor, 256-color, and 16-color output, with `:syntax` and a `:set` limited to `filetype` and `syntax`.
-arrived first, outside the order, with `caratrc-config` at the user's request: the `.caratrc` format of section 7, the user file and the project file over the defaults, later lines winning, `none` to unbind, problems by file and line.
-`set-options` and its parts added `:set` and `:colorscheme`; left: local options.
-Delivered (map).
-Proven by a tiny built-in `hello` plugin that adds one action and one ex command.
-Delivered: `plugin-explorer` (the tree, icons, file requests in a root, a prompt), `file-finder` (API 2.5), `buffer-picker` (API 2.14).
-Before item 10 starts, a short spike verifies on Spinel that a subprocess with piped stdin and stdout can be read from a thread while the main thread sits in `IO.select`. The spike result is recorded in the change's design document.
+only the rows a window shows and the rows above them are ever tokenized
+Each item is one OpenSpec change and one pull request, in this order
+Planned: 13 `plugin-protocol`, 14 `plugin-git-and-formatting`, 15 `release-build`.
 PHRASES
-  grep -q '^docs/architecture.md 90000"$' tools/docs_lint.sh 2> /dev/null || { echo "fail: tools/docs_lint.sh does not give docs/architecture.md a budget of 90000 bytes"; fail=1; }
+  grep -q '^docs/architecture.md 30000"$' tools/docs_lint.sh 2> /dev/null || { echo "fail: tools/docs_lint.sh does not give docs/architecture.md a budget of 30000 bytes"; fail=1; }
 }
 
 # group_plugin_version: the plugin API is at 2.18, which adds the host

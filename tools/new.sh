@@ -9,23 +9,28 @@
 # leaves the tree as it was.
 #
 # Usage: sh tools/new.sh KIND ARGS
-#   use-case NAME AREA [DIR]   carat/use_cases/[DIR/]NAME.rb, its require in
-#                              carat.rb, a Files bullet in map area AREA
-#   action NAME ACTION [AREA]  carat/use_cases/actions/NAME_handler.rb for the
+#   use-case NAME GROUP [DIR]  carat/use_cases/[DIR/]NAME.rb, its require in
+#                              carat.rb, an entry in map group GROUP
+#   action NAME ACTION [GROUP] carat/use_cases/actions/NAME_handler.rb for the
 #                              action ACTION, its requires and registration,
-#                              its docs/actions.md row, a bullet in AREA (5)
-#   ex-command NAME SPEC [AREA]
+#                              its docs/actions.md row, an entry in GROUP
+#                              (Dispatch and key handling)
+#   ex-command NAME SPEC [GROUP]
 #                              carat/use_cases/ex/NAME_command_handler.rb for
 #                              the Vim name SPEC (sor[t]), its requires and
 #                              registration, its docs/compatibility.md row,
-#                              a bullet in AREA (12)
-#   test NAME AREA             test/NAME.rb with a table, its snapshot, its
-#                              runner lines, and an entry on AREA's Tests line
-#   plugin NAME [AREA]         carat/plugins/NAME/plugin.rb, its
+#                              an entry in GROUP (Ex commands and files)
+#   test NAME GROUP            test/NAME.rb with a table, its snapshot, its
+#                              runner lines, and an entry in GROUP
+#   plugin NAME [GROUP]        carat/plugins/NAME/plugin.rb, its
 #                              config/plugins.caratrc and enabled lines, its
-#                              docs/actions.md row, a bullet in AREA (15);
-#                              make new-plugin then runs make gen-config
+#                              docs/actions.md row, an entry in GROUP, or in a
+#                              group of its own in the Plugins layer when none
+#                              is named; make new-plugin then runs make
+#                              gen-config
 #
+# GROUP is the name of a context group of docs/codebase-map.md, the text of
+# its ### heading, as "Window tests"; quote it.
 # NAME is snake_case. NEW_ROOT names the tree to write into (default this
 # repository); tools/tools_test.sh points it at a copy.
 set -u
@@ -66,9 +71,19 @@ anchor() {
   grep -q -F -- "$2" "$1" || die "$1 has no line containing '$2' to insert next to; update tools/new.sh"
 }
 
-check_area() {
-  printf '%s\n' "$1" | grep -q -E '^[0-9]+$' || die "AREA must be the number of a section of $MAP: '$1'"
-  grep -q -E "^## $1\. " "$MAP" || die "$MAP has no area $1"
+# group_last GROUP: the line number of the last entry of the map group
+# GROUP, the last "- " line before the next heading; nothing when it has none.
+group_last() {
+  GROUP=$1 awk 'BEGIN { head = "### " ENVIRON["GROUP"] }
+    $0 == head { on = 1; next }
+    on && /^#/ { exit }
+    on && /^- / { n = NR }
+    END { if (n) print n }' "$MAP"
+}
+
+check_group() {
+  grep -q -x -F -- "### $1" "$MAP" || die "$MAP has no group $1; GROUP is the text of a ### heading"
+  [ -n "$(group_last "$1")" ] || die "group $1 of $MAP has no entry to add after"
 }
 
 # put_after FILE LINE TEXT: TEXT as the line after line LINE (0: first).
@@ -100,34 +115,20 @@ sorted() {
   put_after "$1" "$n" "$4"
 }
 
-# section_line AREA REGEX [LAST]: the line number in area AREA of the map of
-# the first line matching REGEX, or with LAST of the last one after the
-# "Files:" line and before "Tests:".
-section_line() {
-  AREA=$1 RE=$2 LAST=${3:-} awk 'BEGIN { head = "## " ENVIRON["AREA"] ". " }
-    index($0, head) == 1 { on = 1; next }
-    on && /^## / { exit }
-    on && ENVIRON["LAST"] == "" && $0 ~ ENVIRON["RE"] { print NR; exit }
-    on && ENVIRON["LAST"] != "" && /^Files:/ { files = 1 }
-    on && ENVIRON["LAST"] != "" && /^Tests:/ { exit }
-    on && files && $0 ~ ENVIRON["RE"] { n = NR }
-    END { if (ENVIRON["LAST"] != "" && n) print n }' "$MAP"
-}
-
-# map_file AREA PATH TEXT: a bullet for PATH after the last bullet of the
-# area's Files list.
+# map_file GROUP PATH [NAMES]: an entry for PATH after the last entry of the
+# group, with the class NAMES (code spans) after a colon.
 map_file() {
-  n=$(section_line "$1" '^- ' last)
-  [ -n "$n" ] || die "area $1 of $MAP has no Files list"
-  put_after "$MAP" "$n" "- \`$2\`: $3"
+  n=$(group_last "$1")
+  [ -n "$n" ] || die "group $1 of $MAP has no entry to add after"
+  put_after "$MAP" "$n" "- \`$2\`${3:+: $3}"
 }
 
-# map_test AREA PATH: PATH added at the end of the area's Tests line.
-map_test() {
-  n=$(section_line "$1" '^Tests: ')
-  [ -n "$n" ] || die "area $1 of $MAP has no Tests line"
-  P=$2 N=$n awk 'NR == ENVIRON["N"] + 0 { sub(/\.$/, ""); $0 = $0 ", `" ENVIRON["P"] "`." } { print }' "$MAP" > "$MAP.new" &&
-    mv "$MAP.new" "$MAP"
+# layer_end LAYER: the line number of the heading that ends the layer LAYER,
+# the next "## " line; nothing when the layer is absent or the last one.
+layer_end() {
+  LAYER=$1 awk 'BEGIN { head = "## " ENVIRON["LAYER"] }
+    $0 == head { on = 1; next }
+    on && /^## / { print NR; exit }' "$MAP"
 }
 
 # fill TOKEN=VALUE...: standard input with each @TOKEN@ replaced.
@@ -142,14 +143,13 @@ fill() {
 # ------------------------------------------------------------------ kinds
 
 use_case() {
-  name=$1 area=$2 dir=${3:-}
+  name=$1 group=$2 dir=${3:-}
   check_name "$name"
-  check_area "$area"
+  check_group "$group"
   [ -z "$dir" ] || check_name "$dir"
   path=carat/use_cases/${dir:+$dir/}$name.rb
   absent "$path"
   anchor carat.rb 'require_relative "carat/use_cases/actions/action_handler"'
-  [ -n "$(section_line "$area" '^- ' last)" ] || die "area $area of $MAP has no Files list"
   class=$(camel "$name")
   up=../ outcome=outcome
   [ -z "$dir" ] || { up=../../ outcome=../outcome; }
@@ -173,15 +173,15 @@ module Carat
 end
 EOF
   before carat.rb 'require_relative "carat/use_cases/actions/action_handler"' "require_relative \"${path%.rb}\""
-  map_file "$area" "$path" "\`$class#call\`; TODO: one line on what it does."
-  echo "wrote $path; required it in carat.rb; listed it in area $area of $MAP"
-  echo "next: build it in EditorAssembly and hand it to the handler that calls it; describe it in the map; test it (make new-test)"
+  map_file "$group" "$path" "\`$class\`"
+  echo "wrote $path; required it in carat.rb; listed it in group $group of $MAP"
+  echo "next: build it in EditorAssembly and hand it to the handler that calls it; test it (make new-test)"
 }
 
 action() {
-  name=$1 action=$2 area=${3:-5}
+  name=$1 action=$2 group=${3:-Dispatch and key handling}
   check_name "$name"
-  check_area "$area"
+  check_group "$group"
   printf '%s\n' "$action" | grep -q -E '^[a-z][a-z0-9_]*(\.[a-z][a-z0-9_]*)+$' ||
     die "ACTION must be dotted snake_case, as window.equalize: '$action'"
   case "$action" in plugin.*) die "a plugin action is declared in its manifest (make new-plugin)" ;; esac
@@ -229,15 +229,15 @@ EOF
   before "$ASSEMBLY" 'UseCases::PluginActionHandler.register(@actions' "        UseCases::$class.register(@actions)"
   n=$(awk '/^## Implemented/ { on = 1; next } on && /^## / { exit } on && /^\| `/ { n = NR } END { print n }' docs/actions.md)
   put_after docs/actions.md "$n" "| \`$action\` | normal | TODO: the effect |"
-  map_file "$area" "$path" "\`$class.register\` (\`$action\`); TODO: one line on what it does."
-  echo "wrote $path; required and registered it; listed $action in docs/actions.md and the handler in area $area of $MAP"
+  map_file "$group" "$path" "\`$class\`"
+  echo "wrote $path; required and registered it; listed $action in docs/actions.md and the handler in group $group of $MAP"
   echo "next: bind it with keymap.<mode> <keys> $action in config/default.caratrc and run make gen-config; fill in its docs/actions.md row; write the behavior and its test"
 }
 
 ex_command() {
-  name=$1 spec=$2 area=${3:-12}
+  name=$1 spec=$2 group=${3:-Ex commands and files}
   check_name "$name"
-  check_area "$area"
+  check_group "$group"
   printf '%s\n' "$spec" | grep -q -E '^[a-z]+(\[[a-z]+\])?$' ||
     die "SPEC must be a Vim name, as sor[t] or new: '$spec'"
   full=$(printf '%s' "$spec" | tr -d '[]')
@@ -287,22 +287,21 @@ EOF
   before "$ASSEMBLY" 'require_relative "../use_cases/ex/plugin_command_handler"' "require_relative \"../use_cases/ex/${name}_command_handler\""
   before "$ASSEMBLY" 'UseCases::PluginCommandHandler.register(@commands' "        UseCases::$class.register(@commands)"
   before docs/compatibility.md '| unknown |' "| \`:$spec\` | TODO: the behavior | \`Not implemented: :$full\` | \`use_cases_ex\` |"
-  map_file "$area" "$path" "\`$class.register\` (\`:$spec\`); TODO: one line on what it does."
-  echo "wrote $path; required and registered it last before the plugin commands; added its docs/compatibility.md row before unknown; listed it in area $area of $MAP"
+  map_file "$group" "$path" "\`$class\`"
+  echo "wrote $path; required and registered it last before the plugin commands; added its docs/compatibility.md row before unknown; listed it in group $group of $MAP"
   echo "next: move its registration and its row to Vim's precedence when another command shares its abbreviation; write the behavior and a table-driven test"
 }
 
 test_program() {
-  name=$1 area=$2
+  name=$1 group=$2
   check_name "$name"
-  check_area "$area"
+  check_group "$group"
   path=test/$name.rb
   absent "$path"
   absent "$path.expected"
   ! grep -q -F "when \"$name\"" "$RUNNER" || die "$RUNNER already runs $name"
   anchor "$RUNNER" 'require_relative "../'
   anchor "$RUNNER" 'case ARGV[0]'
-  [ -n "$(section_line "$area" '^Tests: ')" ] || die "area $area of $MAP has no Tests line"
   module=$(camel "$name")Test
   mkdir -p "$(dirname "$path")" && fill MODULE="$module" NAME="$name" > "$path" <<'EOF' || die "cannot write $path"
 require_relative "../carat/test_support"
@@ -343,15 +342,47 @@ ok   a word counts its characters
 EOF
   sorted "$RUNNER" '^require_relative "\.\./' "../$name" "require_relative \"../$name\""
   sorted "$RUNNER" '^when "' "$name" "when \"$name\" then $module.main"
-  map_test "$area" "$path"
-  echo "wrote $path and its snapshot; added its runner lines; listed it in area $area of $MAP"
+  map_file "$group" "$path"
+  echo "wrote $path and its snapshot; added its runner lines; listed it in group $group of $MAP"
   echo "next: replace the rows, run make test-one T=$path, then make snapshots and review the diff"
 }
 
+# entry_uses_add GROUP: GROUP in the "Uses:" line of the Entry points group
+# in sorted order, unless it is there: the generated plugin registry lives in
+# that group and requires the plugin, an edge lint reads.
+entry_uses_add() {
+  GROUP=$1 LC_ALL=C awk 'BEGIN { g = ENVIRON["GROUP"] }
+    $0 == "### Entry points" { on = 1 }
+    on && /^Uses: / {
+      on = 0
+      n = split(substr($0, 7), names, ", ")
+      out = ""
+      done = 0
+      for (i = 1; i <= n; i++) {
+        if (names[i] == g) done = 1
+        if (!done && names[i] > g) { out = out (out == "" ? "" : ", ") g; done = 1 }
+        out = out (out == "" ? "" : ", ") names[i]
+      }
+      if (!done) out = out (out == "" ? "" : ", ") g
+      print "Uses: " out
+      next
+    }
+    { print }' "$MAP" > "$MAP.new" && mv "$MAP.new" "$MAP"
+}
+
 plugin() {
-  name=$1 area=${2:-15}
+  name=$1 group=${2:-}
   check_name "$name"
-  check_area "$area"
+  class=$(camel "$name")
+  if [ -n "$group" ]; then
+    check_group "$group"
+  else
+    group="$class plugin"
+    ! grep -q -x -F -- "### $group" "$MAP" || die "$MAP already has the group $group; name it as GROUP or pick another NAME"
+    [ -n "$(layer_end Plugins)" ] || die "$MAP has no layer Plugins followed by another layer to put the group in"
+  fi
+  awk '$0 == "### Entry points" { on = 1; next } on && /^#/ { exit } on && /^Uses: / { found = 1 } END { exit !found }' "$MAP" ||
+    die "$MAP has no Uses: line under Entry points to name the plugin's group in"
   dir=carat/plugins/$name
   path=$dir/plugin.rb
   absent "$dir"
@@ -360,7 +391,6 @@ plugin() {
   anchor config/plugins.caratrc 'plugin.'
   anchor config/default.caratrc 'plugin.'
   anchor docs/actions.md '## Plugins'
-  class=$(camel "$name")
   mkdir -p "$(dirname "$path")" && fill CLASS="$class" NAME="$name" > "$path" <<'EOF' || die "cannot write $path"
 require_relative "../../plugin_api"
 
@@ -421,9 +451,26 @@ EOF
   n=$(awk '/^## Plugins/ { on = 1; next } on && /^## / { exit } on && /^\| `/ { n = NR } END { print n }' docs/actions.md)
   [ -n "$n" ] || n=$(grep -n '^## Plugins' docs/actions.md | cut -d: -f1)
   put_after docs/actions.md "$n" "| \`plugin.$name.run\` | \`$name\` | none | TODO: the effect |"
-  map_file "$area" "$path" "\`$class::Plugin\`; \`manifest\`, \`activate\`, \`on_action\`; TODO: one line on what it adds."
-  echo "wrote $path; listed it in config/plugins.caratrc, enabled it in config/default.caratrc, added plugin.$name.run to docs/actions.md, listed it in area $area of $MAP"
-  echo "next: make gen-config (make new-plugin runs it); declare bindings and options in the manifest; give a plugin of substance its own map area and test (make new-test)"
+  if grep -q -x -F -- "### $group" "$MAP"; then
+    map_file "$group" "$path" "\`$class::Plugin\`"
+  else
+    n=$(layer_end Plugins)
+    put_after "$MAP" $((n - 1)) "### $group
+
+Belongs: TODO: what the plugin adds.
+
+Stays out: anything outside its own directory but the plugin API.
+
+Uses: Plugin contract
+
+Rules: \`docs/architecture.md\`, Plugins.
+
+- \`$path\`: \`$class::Plugin\`
+"
+  fi
+  entry_uses_add "$group"
+  echo "wrote $path; listed it in config/plugins.caratrc, enabled it in config/default.caratrc, added plugin.$name.run to docs/actions.md, listed it in group $group of $MAP and in the Uses: line of Entry points"
+  echo "next: make gen-config (make new-plugin runs it); declare bindings and options in the manifest and write the Belongs: and Stays out: lines of its group; test it (make new-test)"
 }
 
 [ $# -ge 2 ] || usage

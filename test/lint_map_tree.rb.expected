@@ -1,0 +1,6 @@
+ok   the map reads as layers and groups, each with a boundary, a Uses: line, and names only
+ok   every file of the five roots is in one group of the map and every path a group names exists
+ok   every group lists at least one entry
+ok   the map has at least twenty context groups
+ok   the tree still declares Plugin and Command in several files
+lint_map_tree: 5 passed, 0 failed

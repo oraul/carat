@@ -1,0 +1,14 @@
+ok   a table under a heading named Ports is read
+ok   a heading named Ports at the end of the text
+ok   a table under another heading is not read
+ok   a table after the Ports section is not read
+ok   a heading that only starts with Ports is not the section
+ok   a nested heading stays inside the section
+ok   a missing method, an extra one, and a missing row
+ok   no Ports section at all
+ok   a plugin naming Ports::
+ok   a plugin naming Ports:: inside a qualified name
+ok   a plugin naming Ports:: in a comment
+ok   a plugin naming the plugin API
+ok   a plugin naming Domain::
+lint_architecture: 13 passed, 0 failed

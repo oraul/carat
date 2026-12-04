@@ -59,7 +59,7 @@
 #       needs, in order: when it touches carat code (carat/, bin/, test/,
 #       bench/, config/, carat.rb, the Makefile, tools/spinel/,
 #       tools/metrics.sh, and the docs the Ruby tests read: actions.md,
-#       compatibility.md, codebase-map.md) "build" then every fast stage,
+#       compatibility.md, codebase-map.md, architecture.md) "build" then every fast stage,
 #       tools-test included; otherwise only
 #       docs-lint and gates, with tools-test when a path the tools tests
 #       read changed (TOOLS_RE of tools/rules.sh, or .claude/). "build" is
@@ -413,7 +413,7 @@ case "$cmd" in
   stages)
     paths=$(git diff --name-only "${BASE:-origin/main}...HEAD") || refuse "no diff from ${BASE:-origin/main}"
     . "$here/rules.sh"
-    if printf '%s\n' "$paths" | grep -q -E '^(carat/|bin/|test/|bench/|config/|tools/spinel/)|^(carat\.rb|Makefile|tools/metrics\.sh|docs/(actions|compatibility|codebase-map)\.md)$'; then
+    if printf '%s\n' "$paths" | grep -q -E '^(carat/|bin/|test/|bench/|config/|tools/spinel/)|^(carat\.rb|Makefile|tools/metrics\.sh|docs/(actions|compatibility|codebase-map|architecture)\.md)$'; then
       echo "build docs-lint dev-build test-build test-run diagnose bench-budget metrics tools-test gates"
     elif printf '%s\n' "$paths" | grep -q -E "$TOOLS_RE|^\\.claude/"; then
       echo "docs-lint gates tools-test"
