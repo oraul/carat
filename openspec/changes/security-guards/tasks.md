@@ -30,7 +30,7 @@
 - [x] 4.3 Time out a lone prefix of a user binding after timeoutlen [sprint 4] (test: make test-one T=test/editor_normal.rb)
 - [x] 4.4 Decide the mode once after a pattern prompt [sprint 4] (test: make test-one T=test/editor_search.rb)
 - [x] 4.5 Call handle once in pump and drop tick's second animating? check [sprint 4] (test: make test-one T=test/editor_start_screen.rb)
-- [ ] 4.6 Share one WriteQuitAll use case between :wqa and leader q w [sprint 4] (test: make test-one T=test/editor_leader.rb)
+- [x] 4.6 Share one WriteQuitAll use case between :wqa and leader q w [sprint 4] (test: make test-one T=test/editor_leader.rb)
 - [ ] 4.7 Inject the completion request and the hover request from EditorAssembly [sprint 4] (test: make test-one T=test/adapters_assembly.rb)
 - [ ] 4.8 Settle one contract for the queue step gets from dispatch [sprint 4] (test: make test-one T=test/editor_key_queue.rb)
 - [ ] 4.9 Lower the allocations per key and record the number [sprint 4] (test: make bench-budget)
