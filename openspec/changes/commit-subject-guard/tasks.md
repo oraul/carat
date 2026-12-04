@@ -25,4 +25,4 @@
 
 ## 6. Review round 3 (findings of the reviewer)
 
-- [ ] 6.1 The guard cuts the subject at its first line break, but the workflow counts the whole first paragraph (finding: The guard cuts the subject at its first line break, but the workflow counts the whole first paragraph) [review] (test: sh tools/commit_subject_guard_test.sh review-paragraph)
+- [x] 6.1 The guard cuts the subject at its first line break, but the workflow counts the whole first paragraph (finding: The guard cuts the subject at its first line break, but the workflow counts the whole first paragraph) [review] (test: sh tools/commit_subject_guard_test.sh review-paragraph)
