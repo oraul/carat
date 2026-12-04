@@ -258,7 +258,7 @@
 - [x] 12.15 Fix "delivery-speed quality advisory at tools/tools_test.sh:1992": the two no-op sed substitutions of the pr-body cases are copies [sprint 10] (test: sh tools/tools_backlog_test.sh tools-test-none-copy)
 - [x] 12.16 Fix the pr_scan clause of "Leftovers of the commit hooks in the tools tests and the map": the case that runs the scanner beside pr_scan.sh is named for what it guards [sprint 10] (test: sh tools/tools_backlog_test.sh tools-test-pr-scan-name)
 - [x] 12.17 Fix the stand-in clause of "Leftovers of the commit hooks in the tools tests and the map": the fakespinel and tooled setup and its make toolchain case go, the grep case stays [sprint 10] (test: sh tools/tools_backlog_test.sh tools-test-toolchain-case)
-- [ ] 12.18 Fix the refspec clause of "Tooling header, refspec, and compare message drift": tools/rules.sh holds DEFAULT_FETCH, the gates read it, and the guard's copy is kept equal by a case [sprint 10] (test: sh tools/tools_backlog_test.sh tools-test-refspec-once)
+- [x] 12.18 Fix the refspec clause of "Tooling header, refspec, and compare message drift": tools/rules.sh holds DEFAULT_FETCH, the gates read it, and the guard's copy is kept equal by a case [sprint 10] (test: sh tools/tools_backlog_test.sh tools-test-refspec-once)
 - [ ] 12.19 Fix the compare clause of "Tooling header, refspec, and compare message drift": compare says the figures grew or were not measured [sprint 10] (test: sh tools/tools_backlog_test.sh tools-test-compare-message)
 
 ## 13. The tools test's entries whose code is gone (sprint task 10)
