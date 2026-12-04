@@ -3,7 +3,7 @@
 # admits and refuses, and the other tools the sprint's tasks touch.
 # tools/tools_test.sh runs every group as a case.
 # Usage: sh tools/tools_backlog_test.sh [GROUP...]   with no group, every group runs;
-# groups: redirect-read, cp-target, openspec-pin, modules, hook-cwd, json-escapes, tilde
+# groups: redirect-read, cp-target, openspec-pin, modules, hook-cwd, json-escapes, tilde, uniq-value
 # Run from anywhere; paths come from this file's place.
 set -u
 here=$(cd "$(dirname "$0")" && pwd)
@@ -166,7 +166,19 @@ group_tilde() {
   check "tilde: admits a tilde after : outside an assignment-like word" 0 '^$' bash_call 'cat a:~'
 }
 
-groups=${*:-redirect-read cp-target openspec-pin modules hook-cwd json-escapes tilde}
+group_uniq_value() {
+  check "uniq-value: admits -f with its value as a separate word" 0 '^$' bash_call 'uniq -f 1 a'
+  check "uniq-value: admits -s with its value" 0 '^$' bash_call 'uniq -s 2 a'
+  check "uniq-value: admits -w with its value" 0 '^$' bash_call 'uniq -w 3 a'
+  check "uniq-value: admits a cluster ending in f with its value" 0 '^$' bash_call 'uniq -cf 1 a'
+  check "uniq-value: admits the value with no file, reading standard input" 0 '^$' bash_call 'sort a | uniq -f 1'
+  check "uniq-value: admits -f with its value attached" 0 '^$' bash_call 'uniq -f1 a'
+  check "uniq-value: refuses a second operand after the value" 2 'uniq with a second operand' bash_call 'uniq -f 1 a b'
+  check "uniq-value: refuses an output file after standard input" 2 'uniq with a second operand' bash_call 'uniq -f 1 - .git/config'
+  check "uniq-value: refuses two operands after --" 2 'uniq with a second operand' bash_call 'uniq -f 1 -- -a Makefile'
+}
+
+groups=${*:-redirect-read cp-target openspec-pin modules hook-cwd json-escapes tilde uniq-value}
 for g in $groups; do
   case $g in
     redirect-read) group_redirect_read ;;
@@ -176,6 +188,7 @@ for g in $groups; do
     hook-cwd) group_hook_cwd ;;
     json-escapes) group_json_escapes ;;
     tilde) group_tilde ;;
+    uniq-value) group_uniq_value ;;
     *) echo "unknown group: $g"; exit 2 ;;
   esac
 done
