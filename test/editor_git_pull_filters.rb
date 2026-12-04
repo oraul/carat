@@ -91,11 +91,13 @@ module EditorGitPullFiltersTest
     h.wait
     t.assert_equal([BEFORE], ran(h), "with no root no check and no pull run")
 
-    # A push runs no filter and is not checked.
+    # A push runs no filter: it reads the root and the check for the host's
+    # trusted-root check only, and a filter it finds does not refuse it
+    # (test/editor_git_push_root.rb).
     h = editor(LOCAL)
     h.type(":GitPush<CR>")
     h.wait
-    t.assert_equal([], ran(h), "a push reads neither the root nor the filters")
+    t.assert_equal([BEFORE, CONFIG], ran(h), "a push reads the root and the check, and no filter refuses it")
 
     t.finish
   end

@@ -9,5 +9,5 @@ ok   the pull runs after the check for "command\tcommand line:\tfilter.x.clean c
 ok   the pull runs after the check for "local\tfile:.git/config\tremote.origin.partialclonefilter blob:none\n"
 ok   the pull runs after the check for ""
 ok   with no root no check and no pull run
-ok   a push reads neither the root nor the filters
+ok   a push reads the root and the check, and no filter refuses it
 editor_git_pull_filters: 12 passed, 0 failed

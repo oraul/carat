@@ -45,11 +45,12 @@ module Carat
       # status; :GitCancel and <leader>gx cancel that job through
       # cancel_task, which ends its child. When the job ends the list is
       # read again when the panel is open, and the host tells git_signs, so
-      # the branch's ahead and behind counts are read again. A pull first
+      # the branch's ahead and behind counts are read again. A push or a pull first
       # reads the repository root alone (`rev-parse --show-toplevel`) and
       # refuses unless the answer is one absolute line, checks the filter
-      # drivers from that root, which the host holds to the trusted roots,
-      # reads HEAD from it, and when the pull ends well reads HEAD again
+      # drivers from that root, which the host holds to the trusted roots
+      # (a push goes on after the check, whatever it finds), a pull reads
+      # HEAD from it, and when the pull ends well reads HEAD again
       # and, when it moved and both are full object names, the files that
       # differ between the two (`diff --name-only -z`, no renames, no external diff, no
       # textconv), then asks the host to mark the open buffers of those
@@ -108,6 +109,7 @@ module Carat
         # @rbs @pull_stage: Integer
         # @rbs @pull_root: String
         # @rbs @pull_head: String
+        # @rbs @pull_word: String
         # @rbs @view: FileView
         # @rbs @groups: Array[Integer]
 
@@ -132,6 +134,7 @@ module Carat
           @pull_stage = 0
           @pull_root = ""
           @pull_head = ""
+          @pull_word = "pull"
           @view = FileView.new
           @groups = [-1, -1, -1, -1]
         end
@@ -196,8 +199,8 @@ module Carat
           when "plugin.git.stage" then stage_row(host, context.row)
           when "plugin.git.unstage" then unstage_row(host, context.row)
           when "plugin.git.commit" then ask_message(host)
-          when "plugin.git.push" then send_transport(host, "push")
-          when "plugin.git.pull" then pull(host)
+          when "plugin.git.push" then rooted_transport(host, "push")
+          when "plugin.git.pull" then rooted_transport(host, "pull")
           when "plugin.git.cancel" then cancel_transport(host)
           when "plugin.git.diff" then @view.start(host, "diff")
           when "plugin.git.blame" then @view.start(host, "blame")
@@ -232,7 +235,7 @@ module Carat
           elsif command.name == "GitBlame"
             @view.start(host, "blame")
           elsif TRANSPORT_WORDS.key?(command.name)
-            send_word(host, TRANSPORT_WORDS[command.name].to_s)
+            rooted_transport(host, TRANSPORT_WORDS[command.name].to_s)
           else
             start(host)
           end
@@ -326,21 +329,13 @@ module Carat
           host.message("git: #{response.message}", true) unless response.ok
         end
 
-        # The command or the key of a push or a pull: a pull reads the root first.
+        # Starts a push or a pull: asks for the root alone, as a task apart
+        # from the panel's; the check follows its answer, then, for a pull,
+        # HEAD, and then the host's job.
         #: (Carat::PluginApi::Host, String) -> void
-        def send_word(host, word)
-          if word == "pull"
-            pull(host)
-          else
-            send_transport(host, word)
-          end
-        end
-
-        # Starts a pull: asks for the root alone, as a task apart from the
-        # panel's; the check, HEAD, and the host's pull follow its answer.
-        #: (Carat::PluginApi::Host) -> void
-        def pull(host)
+        def rooted_transport(host, word)
           cancel_pull(host)
+          @pull_word = word
           @pull_root = ""
           @pull_head = ""
           ask_pull(host, ["rev-parse", "--show-toplevel"], "", PULL_ROOT)
@@ -408,18 +403,24 @@ module Carat
             @pull_root = PluginApi::Paths.normalize(root)
             ask_pull(host, FilterCheck::WORDS, @pull_root, PULL_FILTER)
           else
-            host.message("git: the repository root could not be read, nothing was pulled", true)
+            host.message("git: the repository root could not be read, nothing was #{@pull_word == "push" ? "pushed" : "pulled"}", true)
           end
         end
 
         # The filter check of the pull answered: the pull goes on only when
         # the check ran and the repository's own configuration names no
         # filter driver, which a fast-forward would run on the files it
-        # writes; HEAD is read next, and the pull runs even with none.
+        # writes; HEAD is read next, and the pull runs even with none. A push
+        # runs no filter: the check is the host's trusted-root check of the
+        # root, so the push goes on whatever the check finds, once it ran.
         #: (Carat::PluginApi::Host, Carat::PluginApi::TaskResult) -> void
         def pull_checked(host, result)
           unless result.ok
             host.message("git: #{result.message}", true)
+            return
+          end
+          if @pull_word == "push"
+            send_transport(host, "push")
             return
           end
           key = FilterCheck.repository_key(result.text)
@@ -481,9 +482,15 @@ module Carat
         end
 
         # Cancels the push or the pull that runs, through cancel_task, which
-        # ends its child; says so, or says that none runs.
+        # ends its child, or the reads that come before the job; says so, or
+        # says that none runs.
         #: (Carat::PluginApi::Host) -> void
         def cancel_transport(host)
+          if @transport == 0 && @pulling > 0 && @pull_stage != AFTER_HEAD && @pull_stage != DIFF_FILES
+            cancel_pull(host)
+            host.message("git: Cancelled the #{@pull_word}", false)
+            return
+          end
           if @transport == 0
             host.message("git: No push or pull is running", true)
             return
