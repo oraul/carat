@@ -12,6 +12,7 @@ This change is outside the roadmap of `docs/architecture.md`: it changes documen
 - `tools/docs_lint.sh` gives README.md a byte budget that leaves room for the diagram, refuses a README paragraph past a set length, and checks that README.md holds exactly one fenced mermaid block, naming the planner, contributor, reviewer, and merger, with no link in it.
 - `tools/gates.sh`: the rows that required README.md (a default configuration change, a spec change) require the document that now holds the moved text.
 - The tests that read README text follow the new text; the entries of `docs/backlog/README.md.md` the rewrite makes obsolete are closed as such and the others move with their text to the backlog file of the document that now holds it.
+- Review round 1 (theme 4): the `make docs-lint` row of `docs/conventions.md` and the budget paragraph of `docs/workflow.md` name the README budget, paragraph limit, and mermaid rule; `commit-scopes` fails when a branch has task scopes and no tasks.md of its change; the remaining backlog entry of `README.md` drops its stale line number.
 
 ## Impact
 
