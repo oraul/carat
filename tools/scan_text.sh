@@ -87,11 +87,11 @@ header { next }
 
 if [ "$diff" -eq 1 ]; then
   if [ -n "$range" ]; then
-    git log -p -U0 --no-color --no-renames --no-ext-diff --no-textconv --text --format= "$range" -- > "$work/log" || exit 2
+    git log -p -m -U0 --no-color --no-renames --no-ext-diff --no-textconv --text --format= "$range" -- > "$work/log" || exit 2
     set -- "$work/log"
   fi
   if [ -n "$range" ]; then
-    git log -p -U0 --no-color --no-renames --no-ext-diff --no-textconv --text --format= "$range" -- > "$work/log" || exit 2
+    git log -p -m -U0 --no-color --no-renames --no-ext-diff --no-textconv --text --format= "$range" -- > "$work/log" || exit 2
     set -- "$work/log"
   fi
   cat "$@" | awk -v mode=diff -v notes="$work/notes" "$ROWS" > "$work/rows" || exit 2
