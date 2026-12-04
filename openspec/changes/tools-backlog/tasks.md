@@ -167,7 +167,19 @@
 
 ## 7. The rules and the two scanners (sprint task 5)
 
-- [ ] 7.1 Triage the entries of tools/rules.sh, tools/scan_text.sh, and tools/pr_scan.sh, close those whose code is gone, and fix the live ones, split at the start that reaches it [sprint 5] (test: sh tools/tools_backlog_test.sh rules)
+- [ ] 7.1 Fix "RISKY_CONFIG omits command-bearing keys": refuse submodule.NAME.update, submodule.recurse, and trailer.TOKEN.cmd and command in both copies, the pager keys being there since #360 [sprint 5] (test: sh tools/tools_backlog_test.sh risky-config)
+- [ ] 7.2 Fix "The configuration-file pattern of the secret check leaves out common formats": add the .json, .ini, .conf, .cfg, .properties, and .env forms to CONFIG_PATH_RE [sprint 5] (test: sh tools/tools_backlog_test.sh config-formats)
+- [ ] 7.3 Fix "The scanner and gates miss statuses and paths found at bd86828": exit 2 from scan_text.sh --diff on a missing file, its docs gate clause not made [sprint 5] (test: sh tools/tools_backlog_test.sh scan-missing-file)
+- [ ] 7.4 Fix "`scan-scheme-host` (critical b tools/scan_text.sh)": URL_RE's scheme form asks for a host character after the two slashes [sprint 5] (test: sh tools/tools_backlog_test.sh scan-scheme-host)
+- [ ] 7.5 Fix "The bare assignment pattern refuses a shell test comparison": the name may not follow a dollar sign or a brace [sprint 5] (test: sh tools/tools_backlog_test.sh bare-assign-compare)
+- [ ] 7.6 Fix "The range scan of commit messages and added lines has two copies": run the log scan once in scan_text.sh, which the content gate and pr_scan.sh both call [sprint 5] (test: sh tools/tools_backlog_test.sh scan-log-once)
+- [ ] 7.7 Fix "The branch pattern and the trailer are spelled three times each": one BRANCH_RE and one TRAILER in tools/rules.sh, the guards' copies held equal by cases [sprint 5] (test: sh tools/tools_backlog_test.sh shared-patterns)
+- [ ] 7.8 Fix "Tooling headers and double negatives found at 8b9bf6a": name documentation, RECORDS_RE, and TOOLS_RE in the header and write documentation() with plain tests [sprint 5] (test: sh tools/tools_backlog_test.sh rules-header)
+- [ ] 7.9 Fix "tools/rules.sh:68: the documentation() comment says no tool case reads a (sprint-22 sweep quality)": say documentation() decides the compile and test stages and TOOLS_RE the tools stage, here and in tools/ci_scope.sh [sprint 5] (test: sh tools/tools_backlog_test.sh documentation-comment)
+- [ ] 7.10 Fix "rules.sh documentation() comment disagrees with TOOLS_RE on .claude/commands" as 7.9 [sprint 5] (dup-of: 7.9)
+- [ ] 7.11 Fix "rules.sh documentation comment misstates tools-test scope" as 7.9, its ci_scope.sh clause included [sprint 5] (dup-of: 7.9)
+- [ ] 7.12 Close "A docs/architecture.md-only change skips the tests that read it": documentation() returns 1 for docs/architecture.md [sprint 5] (gone: sh -c '. tools/rules.sh; documentation docs/architecture.md')
+- [ ] 7.13 Close "RECORDS_RE still names the removed docs/backlog.md": the alternative and the comment's file are gone, the records_case of tools/tools_test.sh reads it as no [sprint 5] (gone: grep -n -E 'backlog[|]|[|]goals|docs/backlog[.]md' tools/rules.sh)
 
 ## 8. The spec preview, the test runner, and the warnings wrapper (sprint task 6)
 

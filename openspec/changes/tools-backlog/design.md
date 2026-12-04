@@ -2,7 +2,7 @@
 
 ## Tests
 
-Tools tasks name their own script's test, one group per task, written to fail before its fix: the new script tools/tools_backlog_test.sh holds the groups, and tools/tools_test.sh runs each group as a case, so the tools check holds it. A task that closes an entry whose code is gone names a search that finds nothing, and one that repeats another's defect is a `dup-of` of it. Tasks 4 to 12 are one line each until the start that reaches their sprint task splits them into their fixes and closures, each entry of the sprint file named in this design.
+Tools tasks name their own script's test, one group per task, written to fail before its fix: the new script tools/tools_backlog_test.sh holds the groups, and tools/tools_test.sh runs each group as a case, so the tools check holds it. A task that closes an entry whose code is gone names a search that finds nothing, and one that repeats another's defect is a `dup-of` of it. Tasks 8 to 12 are one line each until the start that reaches their sprint task splits them into their fixes and closures, each entry of the sprint file named in this design.
 
 ## The guard (sprint task 1, tasks 1 to 3)
 
@@ -120,7 +120,7 @@ tools/ci_scope.sh is 126 lines at the base, unchanged by the v1 removal (#343), 
 | the answer comment overruns its wrap and omits the tools line (two headings) | live: :38 is 110 columns and names one run= and one reason= line, though four are written | 5.7 |
 | an orphan line in the Environment comment | live: `# a pull request` (:31) stands alone | 5.8 |
 | the executable bit | decided, not a fix: every caller runs the script as `sh tools/ci_scope.sh` or `sh "$RUNNER_TEMP/base-tools/ci_scope.sh"` (ci.yml:61, main.yml:67), the way tools/gates.sh and tools/workflow.sh are run, so the mode is never read; the base's script is fetched with `git show`, which carries no mode | 5.9 |
-| the header names RECORDS_RE and the records test is a double negation | gone from this file: the header says "documentation in tools/rules.sh", and the test is `documentation()` in tools/rules.sh (:111), whose `! ... \|\| return 0` stays for task 7.1, which reads that file | 5.10 |
+| the header names RECORDS_RE and the records test is a double negation | gone from this file: the header says "documentation in tools/rules.sh", and the test is `documentation()` in tools/rules.sh (:111), whose `! ... \|\| return 0` stays for task 7.8, which reads that file | 5.10 |
 
 The fixes, one group each of tools/tools_backlog_test.sh:
 
@@ -169,3 +169,35 @@ The fixes, one group each of tools/tools_backlog_test.sh:
 - The helper's name (6.6). `matches` becomes `whole_match`, so the name says the match is of the whole line and no longer means two things across the two scripts.
 
 The closures name their searches of tools/open_pr.sh: 6.7 WAIT_STEP, 6.8 the deadline, 6.9 a view by branch name, 6.10 the run state, 6.11 the run state and findings, 6.13 a view or edit with --head, 6.14 the benchmark, 6.16 the pushed head, 6.17 the claim check, 6.19 the message step, 6.21 the wait step, 6.23 the merge hook's names in the guard and this file; the duplicates (6.12, 6.15, 6.18, 6.20, 6.22, 6.24) name the task that closes the defect once.
+
+## The rules and the two scanners (sprint task 5, tasks 7.1 to 7.13)
+
+tools/rules.sh is 131 lines at the base, tools/scan_text.sh 161, tools/pr_scan.sh 57. Since the entries were written the v1 removal (#343) took the groom dispatch of run_state.sh, the security sprint (#360) added the pager keys to RISKY_CONFIG, and the gates task of this change (4.1, 4.6, 4.11, 4.14) added `--log` to the scanner and `bad`, `ok`, `scanned`, and HOSTED_ORIGIN_RE to the rules. Each of the 12 entries and the `scan-scheme-host` queue line is read against them (rules.sh:12 URL_RE, :37 CONFIG_PATH_RE, :38 BARE_ASSIGN_RE, :86 RISKY_CONFIG, :99 RECORDS_RE, :111 documentation, :131 TOOLS_RE; scan_text.sh:88 to :97, the --diff read):
+
+| Entry | Now | Task |
+| --- | --- | --- |
+| RISKY_CONFIG omits command-bearing keys | live: no submodule or trailer key at :86 and its copy at tools/agent_guard.sh:918; the pager keys (`pager\..+`, `core.pager`) stand since #360, so that clause is fixed already | 7.1 |
+| the configuration-file pattern leaves out formats | live: CONFIG_PATH_RE (:37) holds caratrc, yaml, toml, sh, bash | 7.2 |
+| a missing file scans clean under --diff; the docs gate's process files | live in scan_text.sh: `cat "$@" \| awk` keeps awk's status (:97); the docs gate clause is not made: gate_docs's process list (:236 of tools/gates.sh) has been the agents, commands, and workflows of .claude/ since before the v1 removal, a tool or workflow file added or removed already needs docs/codebase-map.md, and asking CLAUDE.md or docs/workflow.md for every added scanner would make a new script a process change | 7.3 |
+| a sed token with a scheme and no host is refused as a link (`scan-scheme-host`) | live: URL_RE's first form (:12) asks for nothing after the two slashes | 7.4 |
+| the bare assignment pattern refuses a shell test comparison | live: BARE_ASSIGN_RE (:38) lets a closing quote stand before = | 7.5 |
+| the range scan has two copies | live in a new place: the content gate and pr_scan.sh both call `scan_text.sh --log` since 4.1, but the scanner holds its own log read twice (:89 to :96), an artifact of 4.1 and 4.4 | 7.6 |
+| the branch pattern and the trailer spelled three times each | live: BRANCH_RE in tools/open_pr.sh and tools/workflow.sh, TRAILER in tools/gates.sh, tools/workflow.sh, and tools/workflow_guard.sh, ADDRESS in tools/scan_text.sh; the guard's copies must stand, since a hook runs alone from main | 7.7 |
+| the rules header omits RECORDS_RE; the double negative | live: the header (:1 to :6) names neither RECORDS_RE, documentation, nor TOOLS_RE, and :112 reads `! ... \|\| return 0`; the ci_scope.sh and run_state.sh clauses are gone (5.10, #343) | 7.8 |
+| the documentation() comment misstates tools-test scope (three headings) | live: the comment (:101 to :110) says documentation() is what no tool case reads, but `.claude/commands/` returns 0 while TOOLS_RE (:131) runs tools-test on it; the same words stand in tools/ci_scope.sh:6 to :9 | 7.9 to 7.11 |
+| a docs/architecture.md-only change skips the tests | fixed already: `documentation` returns 1 for it (:114), the tools tests read it, and scope_case and tools_case of tools/tools_test.sh hold it | 7.12 |
+| RECORDS_RE still names docs/backlog.md | fixed already: :99 holds `docs/backlog/.+\.md$` alone, and `records_case no docs/backlog.md` holds it | 7.13 |
+
+The fixes, one group each of tools/tools_backlog_test.sh:
+
+- RISKY_CONFIG (7.1). Both copies gain `submodule\..+\.update`, `submodule\.recurse`, and `trailer\..+\.(cmd|command)`, edited together; the case that holds the copies equal stays, and the group sets each key in a repository and expects the guard and the origin gate to refuse it.
+- Formats (7.2). CONFIG_PATH_RE gains `.json`, `.ini`, `.conf`, `.cfg`, `.properties`, and `(^|/)\.env(\.[^/]*)?$`, so an unquoted credential in one is refused as in a YAML file; the comment above the secret patterns lists them.
+- A missing file (7.3). `--diff` checks each FILE is a file before the read, as the text mode does, and exits 2 with the same message; the header's Exits line says so.
+- A hostless scheme (7.4). The scheme form of URL_RE becomes `[a-z][a-z0-9+.-]*://[a-z0-9[/]`, a host character (a letter, a digit, or the bracket of an address literal) right after the slashes, or a third slash, so a file link with no host is still refused (the entry's token has a colon there); a token such as the sed substitution with colon delimiters passes, a scheme with a host is refused as before, and a form split where a line wraps is still joined, since the join row asks the same pattern of the whole. The comments of tools/rules.sh and tools/scan_text.sh say so.
+- The shell comparison (7.5). The first form of BARE_ASSIGN_RE asks the secret word's name not to follow a dollar sign or a brace: `(^|[^$A-Za-z0-9_{])[A-Za-z0-9_-]*` before the word, so `"$token" = expected_value` passes and `token = expected_value` and `export MY_TOKEN=expected_value` are refused as before.
+- One log read (7.6). The second, identical `if [ -n "$range" ]` block of tools/scan_text.sh goes, so the scanner holds one `git log -p` and the content gate and pr_scan.sh, which both call it, hold none.
+- One pattern each (7.7). tools/rules.sh holds `BRANCH_RE` and `TRAILER`; tools/gates.sh, tools/open_pr.sh (which sources rules.sh beside it), and tools/workflow.sh (in `message` and `preflight`) use them, and tools/scan_text.sh takes ADDRESS from TRAILER; tools/workflow_guard.sh keeps its TRAILER and its branch pattern, a hook running alone from main, held equal to rules.sh by the cases of the trailer-copies and open-pr-branch-types groups, which now read rules.sh for the one definition.
+- The header and the tests (7.8). The header names `documentation`, `RECORDS_RE`, and `TOOLS_RE`, and `documentation` is written with `if` tests, no `! cmd || return`.
+- The comments (7.9). The comment of `documentation` says it decides the compile, test, and bench stages, and that `.claude/commands/`, CLAUDE.md, and the tools tests' other inputs are read by make tools-test, decided by TOOLS_RE alone; tools/ci_scope.sh's header says the same.
+
+The closures name their searches: 7.12 runs `documentation docs/architecture.md` (status 1, so not documentation), 7.13 searches rules.sh for the backlog alternative and the retired file. The duplicates are 7.10 and 7.11, whose defect, one wrong comment, is fixed once in 7.9.
