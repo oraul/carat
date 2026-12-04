@@ -42,7 +42,10 @@ module Carat
       MAX_ROWS = READ_LIMIT
       PROGRAM_ENVIRONMENT = { "GIT_NO_LAZY_FETCH" => "1", "GIT_ALLOW_PROTOCOL" => "" }
       HOST_ONLY_GIT = "git commit, push, and pull run only through the host's own requests"
-      private_constant :MAX_FILES, :READ_LIMIT, :MAX_ROWS, :PROGRAM_ENVIRONMENT, :HOST_ONLY_GIT
+      OUTSIDE_ROOTS = "a git -C, --git-dir, or --work-tree directory is outside every root of language.trusted_roots"
+      DIRECTORY_OPTIONS = ["-C", "--git-dir", "--work-tree"]
+      DIRECTORY_FORMS = ["--git-dir=", "--work-tree="]
+      private_constant :MAX_FILES, :READ_LIMIT, :MAX_ROWS, :PROGRAM_ENVIRONMENT, :HOST_ONLY_GIT, :OUTSIDE_ROOTS, :DIRECTORY_OPTIONS, :DIRECTORY_FORMS
 
       attr_reader :files #: Ports::FilePort
       attr_reader :probe_path #: ProbePath
@@ -75,8 +78,9 @@ module Carat
         @trusted = value
       end
 
-      # The configuration whose language.trusted_roots a git -C directory
-      # is checked against. Without it every -C directory is refused.
+      # The configuration whose language.trusted_roots a git -C, --git-dir, or
+      # --work-tree directory is checked against. Without it every such
+      # directory is refused.
       #: (Domain::Config) -> void
       def roots=(config)
         @roots = config
@@ -206,17 +210,26 @@ module Carat
         directory_refusal(argv)
       end
 
-      # Why a git argv is not run for its -C directories, "" when each is
-      # an absolute path with no dot segment under a trusted root. A word
-      # after -- is a path of git's, not an option.
+      # Why a git argv is not run for its directories, "" when each -C
+      # directory and each value of --git-dir and --work-tree (also in the
+      # form --git-dir=VALUE) is an absolute path with no dot segment under
+      # a trusted root: the repository git ends up reading is the one whose
+      # own configuration it runs. A word after -- is a path of git's, not
+      # an option.
       #: (Array[String]) -> String
       def directory_refusal(argv)
         return "" unless argv[0] == "git"
         i = 1
         while i < argv.length && argv[i] != "--"
-          if argv[i] == "-C"
+          word = argv[i]
+          if DIRECTORY_OPTIONS.include?(word)
             i += 1
-            return "a git -C directory is outside every root of language.trusted_roots" unless trusted_directory?(i < argv.length ? argv[i] : "")
+            return OUTSIDE_ROOTS unless trusted_directory?(i < argv.length ? argv[i] : "")
+          else
+            DIRECTORY_FORMS.each do |form|
+              next unless word.start_with?(form)
+              return OUTSIDE_ROOTS unless trusted_directory?(word.byteslice(form.bytesize, word.bytesize - form.bytesize).to_s)
+            end
           end
           i += 1
         end
