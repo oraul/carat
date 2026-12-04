@@ -8,8 +8,8 @@ module Carat
   # it cannot reach an entity, a use case, or a driver.
   module PluginApi
     MAJOR = 2
-    MINOR = 18
-    VERSION = "2.18"
+    MINOR = 19
+    VERSION = "2.19"
 
     # The priority of a status bar segment set with set_status, and the
     # highest a plugin may give with set_segment (from 2.2). When the bar
@@ -894,6 +894,19 @@ module Carat
       # @rbs style: String
       def set_float_border(window, style)
         raise NotImplementedError, "Host#set_float_border"
+      end
+
+      # Gives the plugin's float with the window id, 0 for the current
+      # window, a footer, the text of its bottom edge, and returns a
+      # Response (from 2.19): drawn dim from the cell after the left
+      # corner with a blank on each side, cut to fit between the corners,
+      # the place of the keys that matter; "" removes it. set_float_lines keeps it, and a float with no edge
+      # (border style "none") draws none. Fails with "No float N" for
+      # another plugin's float or an unknown id.
+      # @rbs window: Integer
+      # @rbs text: String
+      def set_float_footer(window, text)
+        raise NotImplementedError, "Host#set_float_footer"
       end
 
       # Returns a FloatFrame (from 2.6): the frame a float the plugin opens

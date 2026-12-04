@@ -343,6 +343,21 @@ module Carat
         PluginApi::Response.success("", 0)
       end
 
+      # Gives the plugin's float the text of its bottom edge, "" for none,
+      # a copy of the text; the float is any of the plugin's, as
+      # set_float_border's, since the edge belongs to the window. Raising
+      # the style count repaints a footer that keeps the box; a refill
+      # keeps it.
+      #: (String, Integer, String) -> PluginApi::Response
+      def set_float_footer(name, id, text)
+        index = own_float_tab(name, id)
+        return PluginApi::Response.failure("No float #{id}") if index < 0
+        float = float_in(index, id)
+        float.footer = String.new(text)
+        float.style_count += 1
+        PluginApi::Response.success("", 0)
+      end
+
       # The frame a float of the plugin would have, bordered or not, under
       # the current border style: its edge, padding, and margin cells.
       #: (String, bool) -> PluginApi::FloatFrame

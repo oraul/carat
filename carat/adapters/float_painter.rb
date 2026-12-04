@@ -22,7 +22,8 @@ module Carat
     # border of option.winborder or the float's own style in FloatBorder
     # (none under none, ASCII when plain or under option.icons ascii),
     # and the title at the left of the top edge with a blank on each side in
-    # FloatTitle, its count (a last word that starts with a digit) dim. The
+    # FloatTitle, its count (a last word that starts with a digit) dim, and
+    # a footer the same way on the bottom edge, dim all through. The
     # notifications follow at the top right in the same
     # border, their severity at the left as a title is, all in Normal and
     # ASCII when plain (NO_COLOR). It keeps the boxes of a frame as its
@@ -416,9 +417,19 @@ module Carat
         paint_edge(frame, r, left, last, top, float.box_bottom - 1, Domain::Highlight::FLOAT_BORDER, glyphs)
         title = float.spec.title
         paint_title(frame, r, left, last, title, Domain::Highlight::FLOAT_TITLE) if r == top && !title.empty?
+        footer = float.footer
+        paint_title(frame, r, left, last, footer, footer_group) if r == float.box_bottom - 1 && !footer.empty?
       end
 
-      # A title between the corners at left and last, from the cell after
+      # The group of a footer: the dim group on the float, the title's
+      # when plain.
+      #: () -> Integer
+      def footer_group
+        @plain ? Domain::Highlight::FLOAT_TITLE : Domain::Highlight::MESSAGE_DIM + Domain::Highlight::FLOAT_LAYER
+      end
+
+      # A title (or a footer, on the bottom edge) between the corners at
+      # left and last, from the cell after
       # the left corner with a blank on each side, cut to the cells between
       # the corners, in hl: FloatTitle for a float, the severity's group for
       # a notification. A last word that starts with a digit is the count
