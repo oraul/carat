@@ -195,7 +195,20 @@
 
 ## 9. The docs lint (sprint task 7)
 
-- [ ] 9.1 Triage the 14 entries of tools/docs_lint.sh, close those whose code is gone, and fix the live ones, split at the start that reaches it [sprint 7] (test: sh tools/tools_backlog_test.sh docs-lint)
+- [ ] 9.1 Fix "The docs_lint budget comment has a sentence with no subject": the comment above the queue budgets says the budget bounds what the planner rewrites [sprint 7] (test: sh tools/tools_backlog_test.sh docs-lint-budget-comment)
+- [ ] 9.2 Fix "docs-lint scans the sprint section twice": one sprint_section helper printing the section's lines, which the items and the marker both read [sprint 7] (test: sh tools/tools_backlog_test.sh docs-lint-sprint-once)
+- [ ] 9.3 Fix "docs-lint's own queue item skip needs a symbolic branch (pipeline-diet quality)": say in the comment that a detached head names no change and skips no item [sprint 7] (test: sh tools/tools_backlog_test.sh docs-lint-own-change)
+- [ ] 9.4 Fix "tools/docs_lint.sh:23: the header says the backlog lane Sprint holds 0 (sprint-22 sweep quality)": say 0 to 3 in each lane in the header [sprint 7] (test: sh tools/tools_backlog_test.sh docs-lint-header-lanes)
+- [ ] 9.5 Fix "docs_lint and the map say a backlog sprint holds 0 to 2 items (sprint-24 sweep quality)" as 9.4 [sprint 7] (dup-of: 9.4)
+- [ ] 9.6 Fix "drift: the header says a sprint holds 0 to at tools/docs_lint.sh:22 (sprint-26 sweep quality, note 40)" as 9.4 [sprint 7] (dup-of: 9.4)
+- [ ] 9.7 Close "The backlog-lane sprint size entry repeats the drift entry": its two lines were in docs/backlog.md, which docs/backlog/ replaced [sprint 7] (gone: test -e docs/backlog.md)
+- [ ] 9.8 Close "The architecture and the queue sit at their byte budgets": docs/architecture.md is under 29,500 of its 30,000 bytes and the contributor under 8,000 of 8,192 since the v1 removal (2573b13, #343) and the README sprint [sprint 7] (gone: sh -c 'a=$(wc -c < docs/architecture.md); c=$(wc -c < .claude/agents/contributor.md); [ "$a" -gt 29500 ] || [ "$c" -gt 8000 ]')
+- [ ] 9.9 Close "The backlog has no byte budget": docs/backlog.md is gone, replaced by one file per source file under docs/backlog/ [sprint 7] (gone: test -e docs/backlog.md)
+- [ ] 9.10 Close "docs_lint header gives the old sprint size (`sprint-planning` quality advisory)": the header no longer says 1 to 5 [sprint 7] (gone: grep -n '1 to 5' tools/docs_lint.sh)
+- [ ] 9.11 Close "The contributor budget is enforced twice": tools/tools_test.sh holds no 7000 limit, the agents' 8192 standing in BUDGETS [sprint 7] (gone: grep -n -E '7000' tools/tools_test.sh)
+- [ ] 9.12 Close "docs-lint counts beyond-the-sprint items in the sprint cap": the beyond-the-sprint mark went with run_state.sh in the v1 removal (2573b13, #343) [sprint 7] (gone: grep -rn 'beyond the sprint' tools docs/queue-feature.md docs/queue-backlog.md docs/workflow.md .claude CLAUDE.md)
+- [ ] 9.13 Close "The docs-lint path check fails a delivery that removes a file its own queue entry names (ruby-structure-remove retro)": own_items skips the path of the checked change's own queue item, held by the rows of tools/tools_test.sh:1143 to :1146 [sprint 7] (gone: sh -c 'w=$(pwd); d=$(mktemp -d) && cd "$d" && mkdir docs && echo design > docs/design.md && printf "1. \140gone-tidy\140 (T1, estimated small): \140tools/lost.sh\140\n" > docs/queue-backlog.md && DOCS_LINT_CHANGE=gone-tidy sh "$w/tools/docs_lint.sh" "$d" | grep -q "^FAIL paths"; s=$?; cd "$w"; rm -rf "$d"; exit $s')
+- [ ] 9.14 Close "A plan's queue cut that greens a red main docs-lint waits for the package step": plan-apply and the one QUEUE_BUDGET went with the v1 removal (2573b13, #343) and the lanes [sprint 7] (gone: grep -rn -E 'plan-apply|QUEUE_BUDGET=' tools/docs_lint.sh tools/gates.sh tools/workflow.sh docs/workflow.md)
 
 ## 10. The metrics and the analysis budget (sprint task 8)
 

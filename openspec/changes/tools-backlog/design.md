@@ -2,7 +2,7 @@
 
 ## Tests
 
-Tools tasks name their own script's test, one group per task, written to fail before its fix: the new script tools/tools_backlog_test.sh holds the groups, and tools/tools_test.sh runs each group as a case, so the tools check holds it. A task that closes an entry whose code is gone names a search that finds nothing, and one that repeats another's defect is a `dup-of` of it. Tasks 8 to 12 are one line each until the start that reaches their sprint task splits them into their fixes and closures, each entry of the sprint file named in this design.
+Tools tasks name their own script's test, one group per task, written to fail before its fix: the new script tools/tools_backlog_test.sh holds the groups, and tools/tools_test.sh runs each group as a case, so the tools check holds it. A task that closes an entry whose code is gone names a search that finds nothing, and one that repeats another's defect is a `dup-of` of it. Tasks 10 to 12 are one line each until the start that reaches their sprint task splits them into their fixes and closures, each entry of the sprint file named in this design.
 
 ## The guard (sprint task 1, tasks 1 to 3)
 
@@ -223,3 +223,31 @@ The fixes, one group each of tools/tools_backlog_test.sh:
 - The temporary file (8.4). The wrapper removes its file in an EXIT trap, and INT and TERM exit through it with 130 and 143, since a trap on a signal alone would let the script run on.
 
 The closure names its search: 8.5 runs the script over a tree holding a symbolic link and takes its refusal (exit 1) as the answer. The four duplicates (8.6 to 8.9) name 8.1.
+
+## The docs lint (sprint task 7, tasks 9.1 to 9.14)
+
+tools/docs_lint.sh is 393 lines at the base (301 at planning, the README sprint (#361) having added the paragraph, mermaid, and refs checks and the lane queues' own budgets). Its header (:1 to :46) lists each check, BUDGETS is at :58, the queue budgets at :68 and :69, own_change at :203, own_items at :211, check_paths at :218, own_lane at :292, check_queue at :323, and check_lane at :352; the cases are tools/tools_test.sh:974 to :1155. Each of the 14 entries is read against them:
+
+| Entry | Now | Task |
+| --- | --- | --- |
+| the budget comment has a sentence with no subject | live: the comment above the queue budgets (:62 to :67) reads "Each lane queue's own budget, what the planner rewrites and every agent may read", the budget no longer bounding anything in the sentence | 9.1 |
+| the architecture and the queue sit at their byte budgets | fixed already: docs/architecture.md is 28,886 of 30,000 bytes, the contributor 6,852 of 8,192, the queues 5,612 of 6,976 and 5,675 of 10,993 | 9.8 |
+| the backlog has no byte budget | gone: docs/backlog.md is replaced by docs/backlog/, one file per source file | 9.9 |
+| the header gives the old sprint size (1 to 5) | gone: the header says nothing of 1 to 5 | 9.10 |
+| the contributor budget is enforced twice | gone: tools/tools_test.sh holds no 7000 limit and no grep of BUDGETS; the agents' 8192 stands in BUDGETS, tools/workflow_test.sh:278 and :1154 asking each agent file for its own fit | 9.11 |
+| docs-lint scans the sprint section twice | live: check_lane reads the section in the awk of :364 and again in the awk of the marker (:370) | 9.2 |
+| docs-lint counts beyond-the-sprint items in the sprint cap | gone: the mark went with run_state.sh (#343), no queue, tool, or workflow text names it | 9.12 |
+| the path check fails a delivery that removes a file its own queue entry names | fixed already: own_items (:211) skips the path of the checked change's own queue item, held by the rows at tools/tools_test.sh:1143 to :1146 | 9.13 |
+| the own queue item skip needs a symbolic branch | live: own_change (:203) reads only a symbolic branch, and its comment says nothing of a detached head | 9.3 |
+| the backlog-lane sprint size entry repeats the drift entry | gone: both lines were in docs/backlog.md | 9.7 |
+| the header says the backlog lane Sprint holds 0 (to 2); docs_lint and the map say 0 to 2; the drift entry | live, one defect three times: the header (:34 to :36) says 0 to 2 in the backlog lane while check_queue passes a share of 3 to both lanes (:333); docs/codebase-map.md says nothing of the size, so only the header is wrong | 9.4 to 9.6 |
+| a plan's queue cut that greens a red main docs-lint | gone: plan-apply and the one QUEUE_BUDGET went with the v1 removal (#343) and the lane budgets | 9.14 |
+
+The fixes, one group each of tools/tools_backlog_test.sh:
+
+- The budget comment (9.1). It reads "Each lane queue's own budget bounds what the planner rewrites and every agent may read at a start", so the sentence has its subject and its verb.
+- One section read (9.2). A `sprint_section FILE` function prints the lines of the sprint section, up to the next "## " heading; check_lane takes its items (the lines that start with a number and a period) and its exception lines from it, so the section is scanned once. The group runs a lane queue holding a sprint, with and without an exception line, as a regression.
+- The detached head (9.3). The comment of own_change says a detached head, as CI's merge ref, names no change and so skips no queue item; the entry's other fix, a fallback to the head ref of the pull request, would let a pull request branch name its way past the path check, so it is not made.
+- The lanes' size (9.4). The header says the items under a "## Sprint" heading are 0 to 3 in each lane, as check_queue passes, the two lanes' shares being 3 and 3. The duplicates (9.5, 9.6) name 9.4.
+
+The closures name their searches: 9.7 and 9.9 test for docs/backlog.md, 9.8 compares the sizes with the budgets, 9.10 searches the header for 1 to 5, 9.11 searches tools/tools_test.sh for 7000, 9.12 searches for the mark, 9.13 runs the lint over a tree whose one document names a missing path on its own queue item and takes a pass (no FAIL paths line) as the answer, and 9.14 searches for plan-apply and the one budget.
