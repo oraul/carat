@@ -4,7 +4,7 @@
 # subject is over 72 characters, and the lines of the agent file and the
 # documents that say so. tools/tools_test.sh runs every group as a case.
 # Usage: sh tools/commit_subject_guard_test.sh [GROUP...]   with no group, every group runs;
-# groups: subject-m, subject-file, subject-docs, review-cd, review-semicolon, review-leading-break, review-paragraph, review-header-width, review-design-subject, review-stale-file, review-git-write, review-script-write, review-tools-case
+# groups: subject-m, subject-file, subject-docs, review-cd, review-semicolon, review-leading-break, review-paragraph, review-header-width, review-design-subject, review-stale-file, review-git-write, review-script-write, review-tools-case, review-comment-width
 # Run from anywhere; paths come from this file's place.
 set -u
 here=$(cd "$(dirname "$0")" && pwd)
@@ -443,7 +443,18 @@ group_review_tools_case() {
     missing_tools_cases
 }
 
-groups=${*:-subject-m subject-file subject-docs review-cd review-semicolon review-leading-break review-paragraph review-header-width review-design-subject review-stale-file review-git-write review-script-write review-tools-case}
+# wide_comment_lines: the lines of the comment above subject_of_file over 76
+# characters.
+wide_comment_lines() {
+  awk '/^# subject_of_file FILE/ { on = 1 } /^subject_of_file\(\)/ { exit } on && length > 76 { n++ } END { print n + 0 }' "$here/agent_guard.sh"
+}
+
+group_review_comment_width() {
+  check "review-comment-width: no line of the subject_of_file comment is over 76 characters" 0 '^0$' \
+    wide_comment_lines
+}
+
+groups=${*:-subject-m subject-file subject-docs review-cd review-semicolon review-leading-break review-paragraph review-header-width review-design-subject review-stale-file review-git-write review-script-write review-tools-case review-comment-width}
 for g in $groups; do
   case $g in
     subject-m) group_subject_m ;;
@@ -459,6 +470,7 @@ for g in $groups; do
     review-git-write) group_review_git_write ;;
     review-script-write) group_review_script_write ;;
     review-tools-case) group_review_tools_case ;;
+    review-comment-width) group_review_comment_width ;;
     *) echo "unknown group: $g"; exit 2 ;;
   esac
 done
