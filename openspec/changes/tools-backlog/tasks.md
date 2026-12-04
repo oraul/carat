@@ -212,7 +212,20 @@
 
 ## 10. The metrics and the analysis budget (sprint task 8)
 
-- [ ] 10.1 Triage the entries of tools/metrics.sh and tools/analysis_budget.sh, close those whose code is gone, and fix the live ones, split at the start that reaches it [sprint 8] (test: sh tools/tools_backlog_test.sh metrics)
+- [ ] 10.1 Fix "metrics compare passes a strict metric missing from the run": compare fails each allocs.* or rounds.* name of the base the current run lacks, and counts an empty value as not measured [sprint 8] (test: sh tools/tools_backlog_test.sh metrics-compare-missing)
+- [ ] 10.2 Fix "metrics.sh ignores a failed field read": read each report's fields into a variable with || die, and remove the temporary file on a failure [sprint 8] (test: sh tools/tools_backlog_test.sh metrics-field-read)
+- [ ] 10.3 Fix "metrics compare ignores a missing figure": its compare half is 10.1, the other half splits the fields of a report without expanding a ? against the files of the directory [sprint 8] (test: sh tools/tools_backlog_test.sh metrics-field-glob)
+- [ ] 10.4 Fix "The benchmark cannot see growth in the float, finder, or palette allocations (picker-speed retro note 4)": measure records lh-float, finder, and palette, at 20 and 120 keys as make bench-budget runs them [sprint 8] (test: sh tools/tools_backlog_test.sh metrics-pickers)
+- [ ] 10.5 Fix "allocs.grep measured 685.3 once on identical sources": measure runs the grep scenario three times and keeps the line of the fewest allocations [sprint 8] (test: sh tools/tools_backlog_test.sh metrics-grep-lowest)
+- [ ] 10.6 Fix "tools/analysis_budget.sh:202: the rounds comparison runs inside an if, so a (sprint-22 sweep quality)": fail a report whose rounds value is not digits [sprint 8] (test: sh tools/tools_backlog_test.sh analysis-rounds-digits)
+- [ ] 10.7 Fix "metrics.sh compare passes a base key the current run lacks" as 10.1 [sprint 8] (dup-of: 10.1)
+- [ ] 10.8 Fix "metrics.sh compare passes a base name never measured" as 10.1 [sprint 8] (dup-of: 10.1)
+- [ ] 10.9 Fix "metrics compare passes a strict base name the current run lacks (sprint-24 sweep quality)" as 10.1, its empty value included [sprint 8] (dup-of: 10.1)
+- [ ] 10.10 Fix "compare ignores a name present only in BASE, so at tools/metrics.sh:110 (sprint-26 sweep quality, note 43)" as 10.1 [sprint 8] (dup-of: 10.1)
+- [ ] 10.11 Fix "metrics compare passes a base name current lacks at tools/metrics.sh:104 (sprint-28 sweep quality, notes 11, 43)" as 10.1 [sprint 8] (dup-of: 10.1)
+- [ ] 10.12 Fix "compare walks only the current file, so an allocs.* at tools/metrics.sh:105 (sprint-30 sweep quality, note 57)" as 10.1 [sprint 8] (dup-of: 10.1)
+- [ ] 10.13 Fix "compare reports only the names in the current measurement, so at tools/metrics.sh:105 (sprint-32 sweep quality, note 54)" as 10.1 [sprint 8] (dup-of: 10.1)
+- [ ] 10.14 Fix the metrics.sh clause of "Tools pass what their usage says fails (sprint-18 sweep quality)" as 10.1, its has() clause being 4.42, run_state.sh's gone, spec_validate.sh's 8.1, and ci_scope.sh's 5.3 [sprint 8] (dup-of: 10.1)
 
 ## 11. The generators (sprint task 9)
 

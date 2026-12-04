@@ -2,7 +2,7 @@
 
 ## Tests
 
-Tools tasks name their own script's test, one group per task, written to fail before its fix: the new script tools/tools_backlog_test.sh holds the groups, and tools/tools_test.sh runs each group as a case, so the tools check holds it. A task that closes an entry whose code is gone names a search that finds nothing, and one that repeats another's defect is a `dup-of` of it. Tasks 10 to 12 are one line each until the start that reaches their sprint task splits them into their fixes and closures, each entry of the sprint file named in this design.
+Tools tasks name their own script's test, one group per task, written to fail before its fix: the new script tools/tools_backlog_test.sh holds the groups, and tools/tools_test.sh runs each group as a case, so the tools check holds it. A task that closes an entry whose code is gone names a search that finds nothing, and one that repeats another's defect is a `dup-of` of it. Tasks 11 and 12 are one line each until the start that reaches their sprint task splits them into their fixes and closures, each entry of the sprint file named in this design.
 
 ## The guard (sprint task 1, tasks 1 to 3)
 
@@ -251,3 +251,27 @@ The fixes, one group each of tools/tools_backlog_test.sh:
 - The lanes' size (9.4). The header says the items under a "## Sprint" heading are 0 to 3 in each lane, as check_queue passes, the two lanes' shares being 3 and 3. The duplicates (9.5, 9.6) name 9.4.
 
 The closures name their searches: 9.7 and 9.9 test for docs/backlog.md, 9.8 compares the sizes with the budgets, 9.10 searches the header for 1 to 5, 9.11 searches tools/tools_test.sh for 7000, 9.12 searches for the mark, 9.13 runs the lint over a tree whose one document names a missing path on its own queue item and takes a pass (no FAIL paths line) as the answer, and 9.14 searches for plan-apply and the one budget.
+
+## The metrics and the analysis budget (sprint task 8, tasks 10.1 to 10.14)
+
+tools/metrics.sh is 135 lines at the base, unchanged by the v1 removal (#343): DEFAULT_SCENARIOS is at :34, measure at :45 (its field reads at :74 and :76, its bench calls at :64 and :68), compare at :95 and its awk walk over the current names at :104 to :123. tools/analysis_budget.sh is 98 lines (the entry cites :202 past its end): check is at :53 and its rounds comparison at :67. The cases are tools/tools_test.sh:325 to :366. Every entry is live, so this task closes none as gone; the 14 entries are read against these lines:
+
+| Entry | Now | Task |
+| --- | --- | --- |
+| compare passes a strict metric missing from the run (and eight more headings: a base key, a base name never measured, the sprint-24, -26, -28, -30, and -32 sweeps) | live, one defect nine times: the awk walks only the current file (:105 to :123), so a base allocs.* or rounds.* name the run lacks passes, against the usage (:18 to :19) | 10.1; 10.7 to 10.13 name it |
+| compare ignores a missing figure | live, two defects: its compare half is 10.1, and measure's `set -- $(...)` (:74, :76) expands a "?" field against the files of the directory | 10.3 |
+| ignores a failed field read | live: a failed `analysis_budget.sh --fields` leaves `set --` empty, "$2" stops on set -u with no message and the temporary file stays | 10.2 |
+| Tools pass what their usage says fails (sprint-18) | live in its metrics.sh clause only: has() is fixed (4.42), run_state.sh is gone (#343), the spec preview is 8.1, the push path's second call is 5.3 | 10.14, a duplicate of 10.1 |
+| float, finder, and palette allocations | live: DEFAULT_SCENARIOS holds none of the three, the budgets of make bench-budget (PICKER_BUDGETS) letting each grow about 60 percent | 10.4 |
+| allocs.grep measured 685.3 once | live: measure runs the grep scenario once; a load-dependent count cannot be reproduced without a Spinel build here, so the entry's second fix is made | 10.5 |
+| analysis_budget.sh rounds comparison inside an if | live at :67: `[ "$rounds" -gt "$max_rounds" ]` errors on a non-number, which an if reads as false | 10.6 |
+
+The fixes, one group each of tools/tools_backlog_test.sh:
+
+- Compare (10.1). The awk marks each name of the current file it reads and, in END, prints a FAIL line "not measured" for each allocs.* or rounds.* name of the base never seen, and fails; a current value that is empty counts as "?", as an empty base value does. A time name of the base the run lacks stays silent. The group compares a base holding a name the current file lacks, and an empty value, taking exit 1, and one holding only a lacking us.* name, taking a pass.
+- The field read (10.2, 10.3). measure reads each report into a variable with `|| die`, and the two fields come out of it by parameter expansion, so nothing expands against the directory; the brace group's temporary file is removed when a read dies, through the same die path that exits. The group copies metrics.sh beside a stub analysis_budget.sh that fails, and another that prints "? ?" in a directory holding a file named x.
+- The pickers (10.4). lh-float, finder, and palette run in one bench call at 20 and 120 keys, as the `--budgets` call of make bench-budget runs them; the grep scenario keeps its own call. The group runs measure with the fake bench and takes allocs.lh-float, allocs.finder, and allocs.palette at 20.120.
+- The grep runs (10.5). The grep call runs GREP_RUNS times (3) and the awk keeps the line whose allocs= field is the smallest, so a count that varies with load reads its floor. The group's fake bench counts its calls and prints a larger count on the first.
+- The rounds (10.6). check refuses a rounds value that is not made of digits, as a report with no value: it prints the report and returns 1. The group runs --check over a report with `rounds=x`.
+
+The duplicates (10.7 to 10.14) name 10.1.
