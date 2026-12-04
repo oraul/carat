@@ -2027,6 +2027,7 @@ expect "readme rewrite: the budget group passes" 0 '^ok   readme rewrite: budget
 expect "readme rewrite: the paragraphs group passes" 0 '^ok   readme rewrite: paragraphs$' sh "$here/readme_rewrite_test.sh" paragraphs
 expect "readme rewrite: the mermaid group passes" 0 '^ok   readme rewrite: mermaid$' sh "$here/readme_rewrite_test.sh" mermaid
 expect "readme rewrite: the gates group passes" 0 '^ok   readme rewrite: gates$' sh "$here/readme_rewrite_test.sh" gates
+expect "readme rewrite: the commit-scopes group passes" 0 '^ok   readme rewrite: commit-scopes$' sh "$here/readme_rewrite_test.sh" commit-scopes
 
 echo "$passed/$total passed"
 test "$passed" -eq "$total"

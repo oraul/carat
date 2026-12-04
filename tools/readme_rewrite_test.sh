@@ -665,7 +665,65 @@ group_gates() {
   cd "$here/.." || exit 2
 }
 
-groups=${*:-targets workflow-docs config-docs ex-docs view-docs key-docs summary-docs readme budget paragraphs mermaid gates}
+# scope_repo NAME BRANCH: a repository holding a copy of tools/guard_lows_test.sh
+# as its own tools/, with a base commit on main, the branch BRANCH checked out,
+# the tasks of the change foo open (3.1) and the archived tasks of
+# security-guards (9.9), and one commit each for the scopes t3-1 and, when a
+# third argument SCOPE is given, that scope; changed into.
+scope_repo() {
+  cd "$work" || exit 2
+  rm -rf "$1"
+  git_q init -q "$1"
+  cd "$1" || exit 2
+  mkdir -p tools openspec/changes/foo openspec/changes/archive/2026-01-01-security-guards
+  cp "$here/guard_lows_test.sh" tools/guard_lows_test.sh
+  printf '# Tasks\n\n- [x] 3.1 A task [sprint 1] (test: sh t.sh)\n' > openspec/changes/foo/tasks.md
+  printf '# Tasks\n\n- [x] 9.9 A task [sprint 1] (test: sh t.sh)\n' > openspec/changes/archive/2026-01-01-security-guards/tasks.md
+  git_q add -A
+  git_q commit -q -m "chore: base" -m "Co-Authored-By: Claude <noreply@anthropic.com>"
+  git_q checkout -q -b "$2"
+  for sc in t3-1 ${3:-}; do
+    echo "$sc" >> note
+    git_q add -A
+    git_q commit -q -m "test($sc): a test" -m "Co-Authored-By: Claude <noreply@anthropic.com>"
+  done
+}
+
+# expect_scopes NAME STATUS PATTERN: the commit-scopes group of the copy of
+# tools/guard_lows_test.sh in the repository changed into ends with STATUS
+# and prints PATTERN.
+expect_scopes() {
+  out=$(BASE=main sh tools/guard_lows_test.sh commit-scopes 2>&1)
+  status=$?
+  if [ "$status" != "$2" ] || ! printf '%s\n' "$out" | grep -q -E -- "$3"; then
+    echo "fail: $1: commit-scopes ended with $status, wanted $2 and /$3/"
+    printf '%s\n' "$out" | sed 's/^/  | /'
+    fail=1
+  fi
+}
+
+# group_commit_scopes: the commit-scopes group of tools/guard_lows_test.sh
+# judges the task scopes of a branch against the tasks.md of the branch's own
+# change, open or archived, and no longer against the archived tasks of
+# security-guards; a detached head has no change, so nothing is judged.
+group_commit_scopes() {
+  scope_repo scopes-open chore/foo
+  expect_scopes "a scope of the branch's own change passes" 0 '^ok   guard lows: commit-scopes$'
+  scope_repo scopes-missing chore/foo t9-9
+  expect_scopes "a scope the branch's change lacks fails, though security-guards has it" 1 '[|]  t9-9$'
+  scope_repo scopes-archived chore/foo
+  mkdir -p openspec/changes/archive/2026-02-02-foo
+  git_q mv openspec/changes/foo/tasks.md openspec/changes/archive/2026-02-02-foo/tasks.md
+  expect_scopes "an archived tasks.md of the change is read" 0 '^ok   guard lows: commit-scopes$'
+  scope_repo scopes-detached chore/foo t9-9
+  git_q checkout -q --detach
+  expect_scopes "a detached head judges nothing" 0 '^ok   guard lows: commit-scopes$'
+  scope_repo scopes-feature feature/foo
+  expect_scopes "the type of the branch is not part of the change name" 0 '^ok   guard lows: commit-scopes$'
+  cd "$here/.." || exit 2
+}
+
+groups=${*:-targets workflow-docs config-docs ex-docs view-docs key-docs summary-docs readme budget paragraphs mermaid gates commit-scopes}
 for g in $groups; do
   case $g in
     targets) group_targets ;;
@@ -680,6 +738,7 @@ for g in $groups; do
     paragraphs) group_paragraphs ;;
     mermaid) group_mermaid ;;
     gates) group_gates ;;
+    commit-scopes) group_commit_scopes ;;
     *) echo "unknown group: $g"; exit 2 ;;
   esac
 done
