@@ -115,7 +115,7 @@
 
 - [x] 5.1 Fix "The CI scope script word-splits the changed paths": judge each changed path whole, one per line, with no glob expansion [sprint 3] (test: sh tools/tools_backlog_test.sh ci-scope)
 - [x] 5.2 Fix "The CI scope reads a moved code file by its new path": list the changed paths without rename detection [sprint 3] (test: sh tools/tools_backlog_test.sh ci-scope-renames)
-- [ ] 5.3 Fix "The CI scope asks the same API twice": read the push branch's head and number from one call [sprint 3] (test: sh tools/tools_backlog_test.sh ci-scope-one-call)
+- [x] 5.3 Fix "The CI scope asks the same API twice": read the push branch's head and number from one call [sprint 3] (test: sh tools/tools_backlog_test.sh ci-scope-one-call)
 - [ ] 5.4 Fix "ci_scope.sh repeats its API calls": ask the spin check-runs query through one spin_passed helper [sprint 3] (test: sh tools/tools_backlog_test.sh ci-scope-spin-passed)
 - [ ] 5.5 Fix "Keep the case pattern for the sha test in tools/ci_scope.sh:107": test a listed sha with the case pattern, not a command substitution [sprint 3] (test: sh tools/tools_backlog_test.sh ci-scope-sha-case)
 - [ ] 5.6 Fix "Redundant parameter defaults in ci_scope.sh (`ci-time` quality advisory)": use PR and HEAD_SHA after the guard that names them [sprint 3] (test: sh tools/tools_backlog_test.sh ci-scope-defaults)
