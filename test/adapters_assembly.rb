@@ -56,8 +56,9 @@ module AdaptersAssemblyTest
     t.assert_equal([true, true], [a.controller.show_completion.equal?(a.show_completion), a.services.completion.equal?(h.completions.request)], "the input controller holds the one ShowCompletion and the gateway the source's request")
     t.assert_equal([], strangers(a.hover, [
       ["services", a.services.hover], ["request_hover", a.request_hover.hover], ["show_hover", a.show_hover.hover],
-      ["follow_hover", a.follow_hover.hover], ["pin_hover", a.pin_hover.hover]
+      ["follow_hover", a.follow_hover.hover], ["pin_hover", a.pin_hover.hover], ["handle_key", a.handle_key.hover], ["input_controller", a.controller.hover]
     ]), "the hover request")
+    t.assert_equal([], strangers(h.completions.request, [["services", a.services.completion], ["input_controller", a.controller.completion_request]]), "the completion request")
     t.assert_equal([], strangers(a.symbols, [
       ["services", a.services.symbols], ["winbar", a.frame_presenter.winbar.symbols]
     ]), "the symbol request")
