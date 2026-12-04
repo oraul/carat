@@ -36,7 +36,7 @@
 
 - [x] 5.1 [review] make new-plugin with no GROUP leaves lint failing on the registry group's Uses line (finding: make new-plugin with no GROUP leaves lint failing on the registry group's Uses line): tools/new.sh adds the plugin's group, new or named, to the Uses line of Entry points in sorted order (test: sh tools/architecture_map_test.sh new-uses)
 - [x] 5.2 [review] Concurrency section tags the Thread.new and Fiber.new rule review while the lint now checks it (finding: Concurrency section tags the Thread.new and Fiber.new rule review while the lint now checks it): the Concurrency bullet keeps only the one editor thread, the lint-checked rule living in Drivers (test: sh tools/architecture_map_test.sh concurrency-tags)
-- [ ] 5.3 [review] reference_faults sets a code-fence flag it never reads (finding: reference_faults sets a code-fence flag it never reads): the two dead statements go, a numbered reference in a fenced block stays refused, since skipping fences would weaken the gate (test: sh tools/architecture_map_test.sh refs-fence)
+- [x] 5.3 [review] reference_faults sets a code-fence flag it never reads (finding: reference_faults sets a code-fence flag it never reads): the two dead statements go, a numbered reference in a fenced block stays refused, since skipping fences would weaken the gate (test: sh tools/architecture_map_test.sh refs-fence)
 - [ ] 5.4 [review] An unplanned production edit rides in a fix commit with no test and no task (finding: An unplanned production edit rides in a fix commit with no test and no task): design.md names the ListTree#listing edit and the analysis budget check that justifies it (test: sh tools/architecture_map_test.sh change-notes)
 
 ## Decided by the user
