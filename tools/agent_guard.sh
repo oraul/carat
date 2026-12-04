@@ -68,9 +68,9 @@
 # cluster (they name a target directory or a suffix);
 # [BASE=REV] sh tools/gates.sh GATE... or pr-body FILE; never git push and
 # never a pull request create tool or API. A tmp/.NAME that exists is a
-# worktree only when it is a linked worktree of the project (worktree). A git
-# call is refused when the hook reports a working directory other than the
-# project or a worktree tmp/.NAME (the toolchain clone tmp/.spinel, say).
+# worktree only when it is a linked worktree of the project (worktree). A
+# git call is refused when the hook reports a working directory other than
+# the project or a worktree tmp/.NAME (the toolchain clone tmp/.spinel).
 #
 # Every call is refused while .git/config sets a RISKY_CONFIG key or a
 # fetch refspec other than a clone's, while the hooks directory holds a
