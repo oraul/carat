@@ -814,9 +814,11 @@ module Carat
       # the exit status is 0, its message the reason otherwise. Failed
       # with "A commit needs a message" for a message with nothing but
       # blanks, with "a message holding NUL cannot be run" for one holding
-      # a NUL, with "A commit is already running" while one runs, with the
-      # refusal run_program gives outside a trusted root, and with "cannot
-      # run git" when git cannot start. The generic program requests
+      # a NUL, with "a message may hold at most 16384 bytes" for a longer
+      # one, with "A commit is already running" while one runs, and with
+      # the refusal run_program gives outside a trusted root. The job ends
+      # with "cannot run git" when git cannot start, delivered through
+      # on_task, not as a failed request. The generic program requests
       # refuse a git commit, push, or pull.
       # @rbs message: String
       def commit(message)
