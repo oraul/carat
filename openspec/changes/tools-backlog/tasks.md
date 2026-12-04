@@ -229,7 +229,15 @@
 
 ## 11. The generators (sprint task 9)
 
-- [ ] 11.1 Triage the entries of tools/new.sh and tools/spinel/gen_respond_to_tables.rb, close those whose code is gone, and fix the live ones, split at the start that reaches it [sprint 9] (test: sh tools/tools_backlog_test.sh generators)
+- [ ] 11.1 Fix "Nothing compiles the generators' output on every check": tools/generators_check.sh runs the five generators in a copy of the tree, then make gen-config, lint, test-build, and test-run there, as the stage generators-check [sprint 9] (test: sh tools/tools_backlog_test.sh generators-compile)
+- [ ] 11.2 Fix "Nothing checks the vendored Spinel header against its generator": the same script compiles tools/spinel/gen_respond_to_tables.rb and fails when its output on the checkout at SPINEL_REF differs from the vendored header [sprint 9] (test: sh tools/tools_backlog_test.sh generators-header)
+- [ ] 11.3 Fix "Generator TODO placeholders can reach a merge (sprint-24 sweep quality)": the docs lint refuses a TODO: placeholder in the documents and the code the generators write into [sprint 9] (test: sh tools/tools_backlog_test.sh docs-lint-placeholders)
+- [ ] 11.4 Fix "The generated action description passes the length check": the placeholder description is refused by 11.3 wherever a registration holds it (dup-of: 11.3)
+- [ ] 11.5 Fix "tools/new.sh:280 generated TODO description placeholder passes the description check (quality)": as 11.4, for the action and the ex command (dup-of: 11.3)
+- [ ] 11.6 Fix "tools/new.sh:275 hand-reflowed template comment (quality, style)": rewrap the register comment of the ex command template to the width of its neighbors [sprint 9] (test: sh tools/tools_backlog_test.sh new-comment-wrap)
+- [ ] 11.7 Fix "A placeholder comment in the generator now matches the bare assignment pattern": reword the comment above fill so the content gate passes tools/new.sh [sprint 9] (test: sh tools/tools_backlog_test.sh new-fill-comment)
+- [ ] 11.8 Fix "gen_respond_to_tables types Row arrays as untyped": type the row arrays Array[Row] where every element is a Row [sprint 9] (test: sh tools/tools_backlog_test.sh gen-rows-typed)
+- [ ] 11.9 Fix "gen_respond_to_tables.rb repeats work and types its rows loosely": one name-to-array hash before the family loop and one uniq, its typing being 11.8 [sprint 9] (test: sh tools/tools_backlog_test.sh gen-one-lookup)
 
 ## 12. The tools test (sprint task 10)
 

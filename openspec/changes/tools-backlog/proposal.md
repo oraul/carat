@@ -14,7 +14,8 @@ The user's request of 2026-12-03 planned this sprint (docs/sprints/sprint.202612
 - The spec preview, the test runner, and the warnings wrapper (sprint task 6): the 9 entries of tools/spec_validate.sh, tools/run_tests.sh, and tools/spinel_warnings.sh are accounted for: 4 fixes (one preview directory per change, the OpenSpec package read from the Makefile, the runner's usage, the wrapper's trap), 1 closure (the symbolic links, fixed already), the rest duplicates.
 - The docs lint (sprint task 7): the 14 entries of tools/docs_lint.sh are accounted for: 4 fixes (the budget comment's subject, one read of the sprint section, the own-change comment on a detached head, the lanes' sprint size in the header), 2 duplicates of the header fix, the rest closed as gone.
 - The metrics and the analysis budget (sprint task 8): the 14 entries of tools/metrics.sh and tools/analysis_budget.sh are accounted for: 6 fixes (compare failing a base name the run lacks, the field read's failure and glob, the picker allocations, the grep floor, the rounds digits), the other 8 duplicates of the compare fix.
-- The generators and the tools test (sprint tasks 9 and 10): one task each for now, split into their fixes and closures at the start that reaches them.
+- The generators (sprint task 9): the 9 entries of tools/new.sh and tools/spinel/gen_respond_to_tables.rb are accounted for: 7 fixes (the generators' output compiled and the header generator checked by a generators-check stage, a docs-lint placeholder check, the template comment's wrap, the fill comment, the rows' type, the one lookup), 2 duplicates of the placeholder check, none gone.
+- The tools test (sprint task 10): one task for now, split into its fixes and closures at the start that reaches it.
 
 No editor behavior changes, so the change has no delta spec.
 
