@@ -345,7 +345,13 @@ gate_attribution() {
   [ -f "$file" ] || { bad "no .claude/settings.json"; return; }
   grep -q -F -e '"attribution": {' "$file" || bad ".claude/settings.json lacks the line \"attribution\": {"
   # The three values count only inside the attribution object, from its
-  # opening line to the first closing brace after it.
+  # opening line to the first closing brace after it. A sed range does not
+  # test its end on the line that starts it, so an object written on one line
+  # would run on to the next closing brace: that form is refused.
+  opening=$(grep -F -e '"attribution": {' "$file" | sed -n 1p)
+  case "$opening" in
+    *}*) bad ".claude/settings.json: the attribution object must span lines"; return ;;
+  esac
   block=$(sed -n '/"attribution": {/,/}/p' "$file")
   for want in "\"commit\": \"$TRAILER\"" '"pr": ""' '"sessionUrl": false'; do
     printf '%s\n' "$block" | grep -q -F -e "$want" || bad ".claude/settings.json lacks the line $want"
