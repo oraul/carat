@@ -18,7 +18,7 @@
 
 ## 4. Plugin tokens and bounds (sprint task 5)
 
-- [ ] 4.1 Read a key cell's group in the palette and push the name's length as the token's [sprint 5] (test: make test-one T=test/editor_palette.rb)
+- [x] 4.1 Read a key cell's group in the palette and push the name's length as the token's [sprint 5] (test: make test-one T=test/editor_palette.rb)
 - [ ] 4.2 Resolve a plugin's unlisted float once for set_float_lines and style_float [sprint 5] (test: make test-one T=test/use_cases_plugin_floats.rb)
 - [ ] 4.3 Check a style_float span at column 1 << 40 and a token of length 1 << 40 [sprint 5] (test: make test-one T=test/editor_floats.rb)
 
