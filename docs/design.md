@@ -65,7 +65,7 @@ One meaning per glyph. The AI owns `✦` and `◈`; nothing else uses them.
 | `▲` | Warning | Not `⚠`, which can turn into an emoji on the Mac |
 | `◆` | Information | The constant icon gives it up |
 | `▎` sapphire | This row: the selected row of every list | Full-width selection fill, bold label; its clash with the git sign is open until the glyph audit (below) |
-| `│` solid | The cursor's indent block (GUIDE_SCOPE); a split between two windows of one color (BORDER) | Never a row mark |
+| `│` solid | The cursor's indent block (GUIDE_SCOPE); a split between two windows of one color (BORDER), in the style of `option.winborder` (`║` under `double`, `|` under ascii) | Never a row mark |
 | `┊` | An indent guide (GUIDE) | Faint everywhere |
 | `┃` | A scrollbar thumb | Nothing else is heavy |
 | `●` after a name | State: a tab's modified mark, the language server, the AI | After the label |

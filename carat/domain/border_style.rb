@@ -7,7 +7,7 @@ module Carat
     # used by the boxes that keep their edge, the notifications'. The
     # ASCII form replaces the line characters of the three styles that
     # have them. Each set is a frozen constant, so a lookup allocates
-    # nothing.
+    # nothing; splits gives the set the lines between split windows use.
     module BorderStyle
       STYLES = ["none", "single", "double", "rounded", "solid"].freeze
       DEFAULT = "rounded"
@@ -45,6 +45,16 @@ module Carat
         return SINGLE if name == "single"
         return DOUBLE if name == "double"
         ROUNDED
+      end
+
+      # The code points of the lines between split windows under a style:
+      # the style's own, and the single line (the ASCII form when ascii)
+      # where the style draws none, so two windows of one color keep a
+      # visible edge.
+      #: (String, bool) -> Array[Integer]
+      def self.splits(name, ascii)
+        return ascii ? ASCII : SINGLE if name == "none" || name == "solid"
+        glyphs(name, ascii)
       end
     end
   end

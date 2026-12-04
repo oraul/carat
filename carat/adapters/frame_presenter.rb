@@ -106,12 +106,7 @@ module Carat
     class FramePresenter
       SHOWCMD_WIDTH = 10
       HIT_ENTER = "Press ENTER or type command to continue"
-      SEPARATOR = "│"
       PALETTE_PROMPT = Domain::Palette::PROMPT
-      ROW_SEPARATOR = "─"
-      # The window separators under option.icons ascii.
-      ASCII_SEPARATOR = "|"
-      ASCII_ROW_SEPARATOR = "-"
       FAR = 1 << 30
       # The tokens of a closed fold's row: its text, cut at the label's
       # end, in Folded. One shared value, so the row cache's identity key
@@ -281,7 +276,7 @@ module Carat
           i += 1
         end
         ascii = options.icons == "ascii"
-        paint_separators(back, layout, layout.root, ascii ? ASCII_SEPARATOR : SEPARATOR, !@plain && !@basic_colors)
+        paint_separators(back, layout, layout.root, Domain::BorderStyle.splits(options.winborder, ascii)[Domain::BorderStyle::VERTICAL], !@plain && !@basic_colors)
         paint_headers(back, tab, options.icons)
         paint_winbars(back, tab, in_float, ascii)
         if bar >= tabline
@@ -692,10 +687,10 @@ module Carat
         return if below == bar
         frame.blank(below, x, x + width)
         @repainted[below] = 1 if @floating
-        glyph = options.icons == "ascii" ? ASCII_ROW_SEPARATOR : ROW_SEPARATOR
+        code = Domain::BorderStyle.splits(options.winborder, options.icons == "ascii")[Domain::BorderStyle::HORIZONTAL]
         c = x
         while c < x + width
-          frame.put(below, c, glyph, Domain::Highlight::WINDOW_SEPARATOR)
+          frame.put_code(below, c, code, 1, Domain::Highlight::WINDOW_SEPARATOR)
           c += 1
         end
         @chrome << below
@@ -1043,13 +1038,13 @@ module Carat
         frame.put(frame_row, col + eol - left, " ", Domain::Highlight::VISUAL)
       end
 
-      # A separator column of glyph after every child of a row but the
-      # last, over the row's whole height, then the same inside nested
-      # splits. Where one of the two children is a sidebar and by_color
+      # A separator column of the code point after every child of a row
+      # but the last, over the row's whole height, then the same inside
+      # nested splits. Where one of the two children is a sidebar and by_color
       # says its background shows the edge, the column is a blank cell of
       # the sidebar's layer instead, no glyph.
-      #: (Domain::Frame, Domain::Layout, Integer, String, bool) -> void
-      def paint_separators(frame, layout, id, glyph, by_color)
+      #: (Domain::Frame, Domain::Layout, Integer, Integer, bool) -> void
+      def paint_separators(frame, layout, id, code, by_color)
         current = layout.node(id)
         return if current.leaf?
         children = current.children
@@ -1059,15 +1054,14 @@ module Carat
           if current.kind == :row && i < children.length - 1
             sep = child.col + child.width
             surface = by_color && (layout.sidebar?(children[i]) || layout.sidebar?(children[i + 1]))
-            text = surface ? " " : glyph
             group = surface ? Domain::Highlight::NORMAL + Domain::Highlight::SIDEBAR_LAYER : Domain::Highlight::WINDOW_SEPARATOR
             r = current.row
             while r < current.row + current.height
-              frame.put(r, sep, text, group)
+              frame.put_code(r, sep, surface ? 0x20 : code, 1, group)
               r += 1
             end
           end
-          paint_separators(frame, layout, children[i], glyph, by_color)
+          paint_separators(frame, layout, children[i], code, by_color)
           i += 1
         end
       end
