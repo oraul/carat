@@ -3,7 +3,7 @@
 # admits and refuses, and the other tools the sprint's tasks touch.
 # tools/tools_test.sh runs every group as a case.
 # Usage: sh tools/tools_backlog_test.sh [GROUP...]   with no group, every group runs;
-# groups: redirect-read, cp-target, openspec-pin, modules, hook-cwd, json-escapes, tilde, uniq-value, cd-relative, change-lookup, printf-header, dangling-link, worktree-once, ruby-guard, trailer-copies, binary-scan, gate-paths, replace-refs, merge-resolution, fail-count, scanner-status
+# groups: redirect-read, cp-target, openspec-pin, modules, hook-cwd, json-escapes, tilde, uniq-value, cd-relative, change-lookup, printf-header, dangling-link, worktree-once, ruby-guard, trailer-copies, binary-scan, gate-paths, replace-refs, merge-resolution, fail-count, scanner-status, attribution-block
 # Run from anywhere; paths come from this file's place.
 set -u
 here=$(cd "$(dirname "$0")" && pwd)
@@ -510,7 +510,38 @@ group_scanner_status() {
   check "scanner-status: the content gate passes with a working scanner" 0 'ok   content' gate_in "$proj/ss1" content
 }
 
-groups=${*:-redirect-read cp-target openspec-pin modules hook-cwd json-escapes tilde uniq-value cd-relative change-lookup printf-header dangling-link worktree-once ruby-guard trailer-copies binary-scan gate-paths replace-refs merge-resolution fail-count scanner-status}
+# settings DIR ATTRIBUTION-BODY: .claude/settings.json in DIR with the
+# attribution object holding BODY and, after it, another object holding the
+# three values the gate looks for.
+settings() {
+  mkdir -p "$1/.claude"
+  printf '{\n  "attribution": {\n%s\n  },\n  "other": {\n    "pr": "",\n    "sessionUrl": false,\n    "commit": "%s"\n  }\n}\n' "$2" "${TRAILER}" > "$1/.claude/settings.json"
+}
+
+group_attribution_block() {
+  good='    "commit": "'"$TRAILER"'",
+    "pr": "",
+    "sessionUrl": false'
+  gate_repo ab1
+  settings "$proj/ab1" "$good"
+  check "attribution-block: passes the three values inside the object" 0 'ok   attribution' gate_in "$proj/ab1" attribution
+  gate_repo ab2
+  settings "$proj/ab2" '    "commit": "'"$TRAILER"'",
+    "pr": "text for pull requests",
+    "sessionUrl": false'
+  check "attribution-block: refuses a pull request text a value outside the object hides" 1 'lacks the line "pr": ""' gate_in "$proj/ab2" attribution
+  gate_repo ab3
+  settings "$proj/ab3" '    "commit": "'"$TRAILER"'",
+    "pr": ""'
+  check "attribution-block: refuses a session link setting left outside the object" 1 'lacks the line "sessionUrl": false' gate_in "$proj/ab3" attribution
+  gate_repo ab4
+  settings "$proj/ab4" '    "commit": "other"
+    "pr": "",
+    "sessionUrl": false'
+  check "attribution-block: refuses another commit trailer a value outside the object hides" 1 'lacks the line "commit"' gate_in "$proj/ab4" attribution
+}
+
+groups=${*:-redirect-read cp-target openspec-pin modules hook-cwd json-escapes tilde uniq-value cd-relative change-lookup printf-header dangling-link worktree-once ruby-guard trailer-copies binary-scan gate-paths replace-refs merge-resolution fail-count scanner-status attribution-block}
 for g in $groups; do
   case $g in
     redirect-read) group_redirect_read ;;
@@ -534,6 +565,7 @@ for g in $groups; do
     merge-resolution) group_merge_resolution ;;
     fail-count) group_fail_count ;;
     scanner-status) group_scanner_status ;;
+    attribution-block) group_attribution_block ;;
     *) echo "unknown group: $g"; exit 2 ;;
   esac
 done
