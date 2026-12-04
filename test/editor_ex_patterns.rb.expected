@@ -1,0 +1,22 @@
+ok   a pattern address is the next line holding it
+ok   a pattern address going backward
+ok   a pattern after the last line wraps to the top
+ok   a pattern backward from the top wraps to the bottom
+ok   an offset after a pattern
+ok   a range from the cursor to a pattern
+ok   a comma searches the second pattern from the cursor
+ok   a semicolon searches the second pattern from the first
+ok   a pattern then a command that reads a pattern
+ok   a comma inside a pattern
+ok   an escaped slash inside a pattern
+ok   a pattern alone moves the cursor
+ok   an empty pattern is the last search
+ok   an empty pattern with no last search
+ok   a pattern that is nowhere
+ok   a pattern address inside a global
+ok   a pattern address and a backwards range
+ok   a pattern within its budget
+ok   a pattern past its budget
+ok   a pattern that is nowhere
+ok   a refused pattern
+editor_ex_patterns: 21 passed, 0 failed

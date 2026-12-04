@@ -216,4 +216,10 @@ ok   a narrow window cuts the wordmark
 ok   a directory shows the start screen over an empty buffer
 ok   with startscreen off a directory is refused as before
 ok   a file shows no start screen
-editor_start_screen: 26 passed, 0 failed
+ok   advance: a screen that does not show does not move
+ok   advance: a frame not yet due moves nothing
+ok   advance: a frame whose time has come moves one step
+ok   advance: several late frames move at once
+ok   advance: the last frame is reached
+ok   advance: the last frame stays
+editor_start_screen: 32 passed, 0 failed

@@ -85,4 +85,18 @@ ok   the escapes and a carriage return
 ok   multi-byte characters
 ok   a match holding a multi-byte character
 ok   a replacement past the budget is never built
-domain_substitute: 87 passed, 0 failed
+ok   digits then text
+ok   no digit
+ok   from the middle
+ok   from the end
+ok   a count past the cap is the cap
+ok   blanks are skipped from a byte
+ok   a letter
+ok   a capital letter
+ok   a digit is no letter
+ok   a blank is no letter
+ok   a byte past ASCII is no letter
+ok   a substitute count
+ok   a register count
+ok   a line count
+domain_substitute: 101 passed, 0 failed

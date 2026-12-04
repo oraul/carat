@@ -20,6 +20,9 @@ ok   leader q q is refused by unsaved work
 ok   leader q w writes and quits
 ok   leader q alone does not quit
 ok   leader q q refused shows what :qa shows
+ok   write quit all: the leader action and :wqa hold the assembly's one use case
+ok   write quit all: the use case writes every modified buffer and quits
+ok   write quit all: a write that fails keeps the editor open
 ok   leader b n goes to the next buffer
 ok   leader b p goes back
 ok   leader b p wraps to the last buffer
@@ -31,4 +34,4 @@ ok   leader b d refused shows what :bd shows
 ok   leader b d with a count of no buffer shows E516
 ok   leader b b lists the buffers as :ls does
 ok   A timeoutlen binding closes the hover: the float stays while leader w waits and closes when the binding moves the cursor
-editor_leader: 33 passed, 0 failed
+editor_leader: 36 passed, 0 failed

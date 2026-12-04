@@ -26,6 +26,8 @@ ok   a dangling link leading out is an existing entry
 ok   a file below a link that stays inside
 ok   a file below a linked root
 ok   a link planted at the target after the checks is refused and its target keeps its text
+ok   a file below a parent swapped for a link
+ok   a directory below a parent swapped for a link
 ok   a rename below a link leading out of the root
 ok   a delete below a link leading out of the root
 ok   a rename below a link that stays inside
@@ -35,4 +37,4 @@ ok   the link is gone and its target stays
 ok   a private directory is made 0700 and a private file 0600 holding its text
 ok   a private create refuses a file, a link, and a dangling link, and writes through none
 ok   a rename over a link replaces the link and leaves its target
-drivers_disk_files: 37 passed, 0 failed
+drivers_disk_files: 39 passed, 0 failed

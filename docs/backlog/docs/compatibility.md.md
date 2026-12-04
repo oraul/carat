@@ -106,3 +106,28 @@
 - Fix: write that the column is one cell where Neovim's sign column (yes:1 or the default auto) takes two.
 - Category: design
 - Added: 2026-11-19
+
+## Completion docs advisories
+
+- Where: `docs/compatibility.md`, moved from `README.md` by `readme-rewrite`: `README.md` (line 63 at 334d899), where the raw-mode sentence explaining why Ctrl-S works moved to the end of the completion paragraph; the language-services area of `docs/codebase-map.md` (line 593) names only `test/domain_rpc_framer.rb` for `ControlText`, though `test/domain_fuzzy_match.rb` (line 267 of the map) also holds the `ControlText.plain`, `CompletionItem`, and `CompletionList` tables; the 5.3 bullet of `docs/architecture.md` (line 180) says these use cases answer an unavailable service with an empty response and a message, while completion with no ready source opens nothing and reports nothing. Quality advisories in `completion`.
+- Why it matters: the README sentence no longer follows the Ctrl-S sentence it explains, the map hides where the `ControlText.plain` table lives, and the architecture contradicts the completion spec (typing behaves as without completion).
+- Fix outline: put the raw-mode sentence back after "Ctrl-S saves ... stay in insert mode." and keep the completion paragraph on its own; name `test/domain_fuzzy_match.rb` for `ControlText.plain` in the language-services line or move those tables to a test named after them; say completion stays silent when its source is not ready, or state the `CompletionPort` route in the 5.1 completion bullet instead.
+- Also: docs/codebase-map.md, test/domain_rpc_framer.rb, test/domain_fuzzy_match.rb, docs/architecture.md
+- Category: design
+- Added: 2026-11-07
+
+## The README's parameter-info sentence splits a paragraph
+
+- Where: `docs/compatibility.md`, moved from `README.md` by `readme-rewrite`: `README.md` line 64 at c1b3a12 (periodic quality). Queued in `docs-index`.
+- Why it matters: the sentence follows the raw-mode Ctrl-S note, separating it from the language-service description.
+- Fix outline: move it before the raw-mode sentence.
+- Category: design
+- Added: 2026-11-09
+
+### Quality advisory: README says finder boxes share an edge under every border (README.md:58)
+
+- Location: `docs/compatibility.md`, moved from `README.md` by `readme-rewrite`: README.md:58
+- Why: docs currency; it says the finder's list and preview boxes share an edge, but under option.winborder none they stand two columns apart.
+- Fix: say they share an edge under a drawn border and keep a gap under none.
+- Category: design
+- Added: 2026-11-14

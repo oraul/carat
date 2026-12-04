@@ -603,7 +603,8 @@ expect "guard: an unknown profile refuses" 2 "no such profile" guard writer 'ls'
 # A dry run of the contributor's commands as its file under
 # .claude/agents/ names them.
 expect "guard: contributor proposes and validates" 0 "^$" guard contributor 'npx -y @fission-ai/openspec@2.1.1 new change c && npx @fission-ai/openspec@2.1.1 validate \"c\" --strict --no-interactive && openspec status --change c --json'
-expect "guard: contributor generates and checks" 0 "^$" guard contributor 'make new-ex-command NAME=sort SPEC=\"sor[t]\" AREA=12 && make test-one T=test/domain_buffer.rb && make diagnose-one T=carat/domain/buffer.rb && make -s lint docs-lint gates && make snapshots && make spec-validate'
+expect "guard: contributor generates and checks" 0 "^$" guard contributor 'make new-ex-command NAME=sort SPEC=\"sor[t]\" GROUP=\"Ex commands and files\" && make test-one T=test/domain_buffer.rb && make diagnose-one T=carat/domain/buffer.rb && make -s lint docs-lint gates && make snapshots && make spec-validate'
+expect "guard: contributor passes a GROUP value with spaces" 0 "^$" guard contributor 'make new-use-case NAME=x GROUP=\"Windows tabs and buffers\"'
 expect "guard: contributor commits" 0 "^$" guard contributor 'git add -A && git -c user.name=\"Claude\" -c user.email=\"noreply@anthropic.com\" commit -q -m \"feat: x\" -m \"Co-Authored-By: Claude <noreply@anthropic.com>\" && git commit -q -F tmp/message.txt'
 expect "guard: contributor records the plan" 0 "^$" guard contributor 'cp build/plan/queue-backlog.md docs/queue-backlog.md && cp build/plan/goals.md docs/goals.md'
 expect "guard: contributor archives" 0 "^$" guard contributor 'npx @fission-ai/openspec@2.1.1 archive c -y --skip-specs && npx @fission-ai/openspec@2.1.1 validate --all --strict --no-interactive'
@@ -902,8 +903,8 @@ mcp_hook() {
   line=$(hook_line "$1" 1)
   printf '{"tool_name":"%s","tool_input":{"owner":"o","repo":"r","pullNumber":7,"body":"b"}}' "$2" | answered env CLAUDE_PROJECT_DIR="$hooks" sh -c "$line"
 }
-expect "guard: the contributor hook matches every MCP tool" 0 'matcher: "Bash[|]Edit[|]Write[|]NotebookEdit[|]mcp__[.][*]"' \
-  grep -F 'matcher: "Bash|Edit|Write|NotebookEdit|mcp__.*"' "$agents/contributor.md"
+expect "guard: the contributor hook matches every MCP tool" 0 'matcher: "Bash[|]Edit[|]Write[|]NotebookEdit[|]Skill[|]mcp__[.][*]"' \
+  grep -F 'matcher: "Bash|Edit|Write|NotebookEdit|Skill|mcp__.*"' "$agents/contributor.md"
 expect "guard: the contributor hook refuses a pull request update tool" 2 "the tool mcp__github__update_pull_request, which this guard does not judge" \
   mcp_hook "$agents/contributor.md" mcp__github__update_pull_request
 expect "guard: the contributor hook refuses a pull request create tool" 2 "the tool mcp__github__create_pull_request, which this guard does not judge" \
@@ -965,6 +966,12 @@ cd "$work" || exit 1
 
 # ---------------------------------------------------------- docs_lint.sh
 
+# readme_ok: a README.md that passes the docs lint: one mermaid block
+# naming the planner, contributor, reviewer, and merger.
+readme_ok() {
+  printf '%s\n' '# readme' '' '```mermaid' 'flowchart TD' '  P["Planner"] --> C["Contributor"] --> R["Reviewer"] --> M["Merger"]' '```'
+}
+
 # docs NAME: a tree of the documents docs_lint.sh reads, all passing;
 # changes into it.
 docs() {
@@ -974,7 +981,7 @@ docs() {
   cd "$1" || exit 1
   printf '# Rules\n\nSee `tools/x.sh`, `test/NAME.rb`, and `carat/<layer>/`.\n\n%s\n' "$TRAILER" > CLAUDE.md
   printf '# Pull requests\n\n### Example\n\n```\n## Summary\n\nOne line.\n\n---\n\n- A bullet\n- Another\n```\n' > docs/pull-requests.md
-  echo "# readme" > README.md
+  readme_ok > README.md
   echo "# design" > docs/design.md
   echo "echo x" > tools/x.sh
   printf -- '---\nname: x\nmodel: %s\n---\n\nAn agent.\n' "$TIER" > .claude/agents/x.md
@@ -998,6 +1005,17 @@ docs budget
 # Short lines: one long line takes the content checks seconds.
 head -c 4097 /dev/zero | tr '\0' x | fold -w 64 >> CLAUDE.md
 expect "docs_lint: refuses CLAUDE.md over its budget" 1 "FAIL budgets: CLAUDE.md is [0-9]+ bytes, over its budget of 4096" doclint
+docs readmemermaid
+echo "# readme" > README.md
+expect "docs_lint: refuses a README.md without a mermaid block" 1 "FAIL mermaid: README[.]md holds 0 mermaid blocks, not 1" doclint
+docs readmebudget
+head -c 6145 /dev/zero | tr '\0' x | fold -w 64 > README.md
+expect "docs_lint: refuses README.md over its budget" 1 "FAIL budgets: README.md is [0-9]+ bytes, over its budget of 6144" doclint
+docs readmepara
+printf '# readme\n\n%s\n' "$(head -c 601 /dev/zero | tr '\0' x)" > README.md
+expect "docs_lint: refuses a README.md paragraph over 600 bytes" 1 "FAIL paragraphs: README[.]md:3 is 601 bytes, over the 600 of a paragraph" doclint
+{ readme_ok; printf '\n%s\n' "$(head -c 600 /dev/zero | tr '\0' x)"; } > README.md
+expect "docs_lint: passes a README.md paragraph of 600 bytes" 0 "ok   paragraphs: " doclint
 docs agent
 head -c 8193 /dev/zero | tr '\0' x >> .claude/agents/x.md
 expect "docs_lint: refuses an agent file over its budget" 1 "FAIL budgets: .claude/agents/x.md" doclint
@@ -1231,7 +1249,7 @@ echo short > specv/openspec/specs/a/spec.md
 echo "skip_specs: true" > specv/openspec/changes/good/.openspec.yaml
 echo "TOO LONG" > specv/openspec/changes/long/specs/a/spec.md
 specv() {
-  (cd "$work/specv" && STUB_LOG="$work/specv.log" OPENSPEC_CMD="sh $work/stub_openspec" sh "$here/spec_validate.sh")
+  (cd "$work/specv" && STUB_LOG="$work/specv.log" OPENSPEC_STUB=tools-test OPENSPEC_CMD="sh $work/stub_openspec" sh "$here/spec_validate.sh")
 }
 : > specv.log
 expect "spec_validate: refuses a change whose archive leaves an invalid spec" 1 "archiving long leaves fail strict validation" specv
@@ -1261,7 +1279,7 @@ expect "spec_validate: runs the pinned OpenSpec when no command is given" 0 "^np
 # the guard's npx case, and of CLAUDE.md's OpenSpec line, one per line.
 pins() {
   sed -n 's/^OPENSPEC_PACKAGE := //p' "$here/../Makefile"
-  sed -n 's/^openspec=[$]{OPENSPEC_CMD:-npx -y \(.*\)}$/\1/p' "$here/spec_validate.sh"
+  sed -n 's/^openspec="npx -y \(.*\)"$/\1/p' "$here/spec_validate.sh"
   sed -n 's/^ *case "[$]pkg" in \(@fission-ai[^)]*\)).*/\1/p' "$here/agent_guard.sh"
   sed -n 's/^- Run it with `npx \(@fission-ai[^ `]*\) .*/\1/p' "$here/../CLAUDE.md"
 }
@@ -1559,14 +1577,23 @@ mkdir -p .claude/agents
 echo agent > .claude/agents/new.md
 commit "chore: agent"
 expect "gates: docs refuses a new agent without CLAUDE.md, docs/conventions.md, or docs/workflow.md" 1 "nor docs/workflow.md changed" gates docs
-expect "gates: docs refuses a process change without README.md" 1 "README.md did not" gates docs
 printf '## lint: check\n' >> Makefile
 echo agents >> CLAUDE.md
-echo agents >> README.md
 commit "docs: rules"
-expect "gates: docs passes with CLAUDE.md and README.md" 0 "ok   docs" gates docs
+expect "gates: docs passes with CLAUDE.md, no README.md asked" 0 "ok   docs" gates docs
 
-# A spec change touches README.md and docs/architecture.md, a process
+# A default configuration change touches docs/compatibility.md or
+# docs/examples.md, the documents that hold the configuration lines.
+fresh docconfig
+mkdir -p config
+echo "option.number true" > config/default.caratrc
+commit "feat: option"
+expect "gates: docs refuses a default configuration change without the documents" 1 "neither docs/compatibility.md nor docs/examples.md" gates docs
+echo more >> docs/examples.md
+commit "docs: examples"
+expect "gates: docs passes a default configuration change with docs/examples.md" 0 "ok   docs" gates docs
+
+# A spec change touches docs/compatibility.md and docs/architecture.md, a process
 # change CLAUDE.md, or the proposal says why each stays.
 spec_file() {
   mkdir -p "$1"
@@ -1576,20 +1603,20 @@ fresh docspec
 spec_file openspec/changes/c/specs/a
 echo "# Proposal" > openspec/changes/c/proposal.md
 commit "feat: spec"
-expect "gates: docs refuses a spec change without README.md" 1 "a spec changed, but README.md did not" gates docs
+expect "gates: docs refuses a spec change without docs/compatibility.md" 1 "a spec changed, but docs/compatibility.md did not" gates docs
 expect "gates: docs refuses a spec change without docs/architecture.md" 1 "a spec changed, but docs/architecture.md did not" gates docs
-printf -- '- README.md: unchanged,\n' >> openspec/changes/c/proposal.md
+printf -- '- docs/compatibility.md: unchanged,\n' >> openspec/changes/c/proposal.md
 commit "docs: no reason"
-expect "gates: docs refuses an unchanged line without a reason" 1 "a spec changed, but README.md did not" gates docs
-printf -- '- README.md: unchanged, no key changes\n- `docs/architecture.md`: unchanged, no layer changes\n' >> openspec/changes/c/proposal.md
+expect "gates: docs refuses an unchanged line without a reason" 1 "a spec changed, but docs/compatibility.md did not" gates docs
+printf -- '- docs/compatibility.md: unchanged, no key changes\n- `docs/architecture.md`: unchanged, no layer changes\n' >> openspec/changes/c/proposal.md
 commit "docs: say why"
 expect "gates: docs passes a spec change whose proposal says why each doc stays" 0 "ok   docs" gates docs
 fresh docspec2
 spec_file openspec/changes/archive/2026-01-01-c/specs/a
-echo x >> README.md
+echo x >> docs/compatibility.md
 echo x > docs/architecture.md
 commit "feat: archived spec with docs"
-expect "gates: docs passes an archived spec change with README.md and docs/architecture.md" 0 "ok   docs" gates docs
+expect "gates: docs passes an archived spec change with docs/compatibility.md and docs/architecture.md" 0 "ok   docs" gates docs
 fresh docproc
 echo "# a note" >> Makefile
 commit "build: note"
@@ -1954,6 +1981,7 @@ expect "architecture map: the cruby-scope group passes" 0 "^ok   architecture ma
 expect "architecture map: the queue-groups group passes" 0 "^ok   architecture map: queue-groups$" sh "$here/architecture_map_test.sh" queue-groups
 expect "architecture map: the thread-kinds group passes" 0 "^ok   architecture map: thread-kinds$" sh "$here/architecture_map_test.sh" thread-kinds
 expect "architecture map: the deferred-tests group passes" 0 "^ok   architecture map: deferred-tests$" sh "$here/architecture_map_test.sh" deferred-tests
+expect "architecture map: the guard-group group passes" 0 "^ok   architecture map: guard-group$" sh "$here/architecture_map_test.sh" guard-group
 
 # The async port sprint's document test (tools/async_port_test.sh): an unknown
 # group is refused, and a directory without the architecture fails its group.
@@ -1972,6 +2000,73 @@ expect "async port: a test plugin that submits a task and declares 2.17 fails th
 expect "async port: a test plugin that submits a task and declares 2.18 passes the test-versions group" 0 '^ok   async port: test-versions$' sh -c 'rm -rf "$1/new" && mkdir -p "$1/new/test" && printf "%s\n" "host.submit_task" "api_version: \"2.18\"," > "$1/new/test/new.rb" && cd "$1/new" && sh "$2" test-versions' _ "$work/async_port" "$here/async_port_test.sh"
 expect "async port: a directory without the plugin task fails the requires group" 1 '^fail: carat/use_cases/plugins/plugin_task[.]rb does not exist$' sh -c 'cd "$1" && sh "$2" requires' _ "$work/async_port" "$here/async_port_test.sh"
 expect "async port: a plugin task that requires task_requests fails the requires group" 1 '^fail: carat/use_cases/plugins/plugin_task[.]rb requires task_requests, which requires it back$' sh -c 'rm -rf "$1/req" && mkdir -p "$1/req/carat/use_cases/plugins" && printf "%s\n" "require_relative \"task_requests\"" > "$1/req/carat/use_cases/plugins/plugin_task.rb" && cd "$1/req" && sh "$2" requires' _ "$work/async_port" "$here/async_port_test.sh"
+
+# The guard lows' test (tools/guard_lows_test.sh): an unknown group is refused,
+# and each group passes.
+expect "guard lows: an unknown group is refused" 2 "^unknown group: nope$" sh "$here/guard_lows_test.sh" nope
+expect "guard lows: the skill-guard group passes" 0 '^ok   guard lows: skill-guard$' sh "$here/guard_lows_test.sh" skill-guard
+expect "guard lows: the skill-matchers group passes" 0 '^ok   guard lows: skill-matchers$' sh "$here/guard_lows_test.sh" skill-matchers
+expect "guard lows: the skill-docs group passes" 0 '^ok   guard lows: skill-docs$' sh "$here/guard_lows_test.sh" skill-docs
+expect "guard lows: the pager group passes" 0 '^ok   guard lows: pager$' sh "$here/guard_lows_test.sh" pager
+expect "guard lows: the openspec-cmd group passes" 0 '^ok   guard lows: openspec-cmd$' sh "$here/guard_lows_test.sh" openspec-cmd
+expect "guard lows: the spec-range group passes" 0 '^ok   guard lows: spec-range$' sh "$here/guard_lows_test.sh" spec-range
+expect "guard lows: the prefix-docs group passes" 0 '^ok   guard lows: prefix-docs$' sh "$here/guard_lows_test.sh" prefix-docs
+expect "guard lows: the map-order group passes" 0 '^ok   guard lows: map-order$' sh "$here/guard_lows_test.sh" map-order
+expect "guard lows: the count-docs group passes" 0 '^ok   guard lows: count-docs$' sh "$here/guard_lows_test.sh" count-docs
+expect "guard lows: the paste-docs group passes" 0 '^ok   guard lows: paste-docs$' sh "$here/guard_lows_test.sh" paste-docs
+expect "guard lows: the openspec-words group passes" 0 '^ok   guard lows: openspec-words$' sh "$here/guard_lows_test.sh" openspec-words
+expect "guard lows: the design-parent group passes" 0 '^ok   guard lows: design-parent$' sh "$here/guard_lows_test.sh" design-parent
+expect "guard lows: the paste-reads group passes" 0 '^ok   guard lows: paste-reads$' sh "$here/guard_lows_test.sh" paste-reads
+expect "guard lows: the deferred-links group passes" 0 '^ok   guard lows: deferred-links$' sh "$here/guard_lows_test.sh" deferred-links
+expect "guard lows: the scenario-names group passes" 0 '^ok   guard lows: scenario-names$' sh "$here/guard_lows_test.sh" scenario-names
+expect "guard lows: the readme-ranges group passes" 0 '^ok   guard lows: readme-ranges$' sh "$here/guard_lows_test.sh" readme-ranges
+expect "guard lows: the task-ids group passes" 0 '^ok   guard lows: task-ids$' sh "$here/guard_lows_test.sh" task-ids
+expect "guard lows: the commit-scopes group passes" 0 '^ok   guard lows: commit-scopes$' sh "$here/guard_lows_test.sh" commit-scopes
+
+# The commit subject guard's test (tools/commit_subject_guard_test.sh): an
+# unknown group is refused, and each group passes. A group added to that
+# test gets its case here in the same commit (review-tools-case checks it).
+expect "commit subject guard: an unknown group is refused" 2 "^unknown group: nope$" sh "$here/commit_subject_guard_test.sh" nope
+expect "commit subject guard: the subject-m group passes" 0 '^ok   commit subject guard: subject-m$' sh "$here/commit_subject_guard_test.sh" subject-m
+expect "commit subject guard: the subject-file group passes" 0 '^ok   commit subject guard: subject-file$' sh "$here/commit_subject_guard_test.sh" subject-file
+expect "commit subject guard: the subject-docs group passes" 0 '^ok   commit subject guard: subject-docs$' sh "$here/commit_subject_guard_test.sh" subject-docs
+expect "commit subject guard: the review-cd group passes" 0 '^ok   commit subject guard: review-cd$' sh "$here/commit_subject_guard_test.sh" review-cd
+expect "commit subject guard: the review-semicolon group passes" 0 '^ok   commit subject guard: review-semicolon$' sh "$here/commit_subject_guard_test.sh" review-semicolon
+expect "commit subject guard: the review-leading-break group passes" 0 '^ok   commit subject guard: review-leading-break$' sh "$here/commit_subject_guard_test.sh" review-leading-break
+expect "commit subject guard: the review-paragraph group passes" 0 '^ok   commit subject guard: review-paragraph$' sh "$here/commit_subject_guard_test.sh" review-paragraph
+expect "commit subject guard: the review-header-width group passes" 0 '^ok   commit subject guard: review-header-width$' sh "$here/commit_subject_guard_test.sh" review-header-width
+expect "commit subject guard: the review-design-subject group passes" 0 '^ok   commit subject guard: review-design-subject$' sh "$here/commit_subject_guard_test.sh" review-design-subject
+expect "commit subject guard: the review-stale-file group passes" 0 '^ok   commit subject guard: review-stale-file$' sh "$here/commit_subject_guard_test.sh" review-stale-file
+expect "commit subject guard: the review-git-write group passes" 0 '^ok   commit subject guard: review-git-write$' sh "$here/commit_subject_guard_test.sh" review-git-write
+expect "commit subject guard: the review-script-write group passes" 0 '^ok   commit subject guard: review-script-write$' sh "$here/commit_subject_guard_test.sh" review-script-write
+expect "commit subject guard: the review-tools-case group passes" 0 '^ok   commit subject guard: review-tools-case$' sh "$here/commit_subject_guard_test.sh" review-tools-case
+expect "commit subject guard: the review-comment-width group passes" 0 '^ok   commit subject guard: review-comment-width$' sh "$here/commit_subject_guard_test.sh" review-comment-width
+expect "commit subject guard: the review-blank-m group passes" 0 '^ok   commit subject guard: review-blank-m$' sh "$here/commit_subject_guard_test.sh" review-blank-m
+expect "commit subject guard: the review-worktree-write group passes" 0 '^ok   commit subject guard: review-worktree-write$' sh "$here/commit_subject_guard_test.sh" review-worktree-write
+expect "commit subject guard: the review-design-missing-file group passes" 0 '^ok   commit subject guard: review-design-missing-file$' sh "$here/commit_subject_guard_test.sh" review-design-missing-file
+expect "commit subject guard: the review-ci-config group passes" 0 '^ok   commit subject guard: review-ci-config$' sh "$here/commit_subject_guard_test.sh" review-ci-config
+
+# The README rewrite's test (tools/readme_rewrite_test.sh): an unknown group is
+# refused, and each group reads the documents the old README's text moved to.
+expect "readme rewrite: an unknown group is refused" 2 "^unknown group: nope$" sh "$here/readme_rewrite_test.sh" nope
+expect "readme rewrite: the targets group passes" 0 '^ok   readme rewrite: targets$' sh "$here/readme_rewrite_test.sh" targets
+expect "readme rewrite: the workflow-docs group passes" 0 '^ok   readme rewrite: workflow-docs$' sh "$here/readme_rewrite_test.sh" workflow-docs
+expect "readme rewrite: the config-docs group passes" 0 '^ok   readme rewrite: config-docs$' sh "$here/readme_rewrite_test.sh" config-docs
+expect "readme rewrite: the ex-docs group passes" 0 '^ok   readme rewrite: ex-docs$' sh "$here/readme_rewrite_test.sh" ex-docs
+expect "readme rewrite: the view-docs group passes" 0 '^ok   readme rewrite: view-docs$' sh "$here/readme_rewrite_test.sh" view-docs
+expect "readme rewrite: the key-docs group passes" 0 '^ok   readme rewrite: key-docs$' sh "$here/readme_rewrite_test.sh" key-docs
+expect "readme rewrite: the summary-docs group passes" 0 '^ok   readme rewrite: summary-docs$' sh "$here/readme_rewrite_test.sh" summary-docs
+expect "readme rewrite: the readme group passes" 0 '^ok   readme rewrite: readme$' sh "$here/readme_rewrite_test.sh" readme
+expect "readme rewrite: the budget group passes" 0 '^ok   readme rewrite: budget$' sh "$here/readme_rewrite_test.sh" budget
+expect "readme rewrite: the paragraphs group passes" 0 '^ok   readme rewrite: paragraphs$' sh "$here/readme_rewrite_test.sh" paragraphs
+expect "readme rewrite: the mermaid group passes" 0 '^ok   readme rewrite: mermaid$' sh "$here/readme_rewrite_test.sh" mermaid
+expect "readme rewrite: the gates group passes" 0 '^ok   readme rewrite: gates$' sh "$here/readme_rewrite_test.sh" gates
+expect "readme rewrite: the commit-scopes group passes" 0 '^ok   readme rewrite: commit-scopes$' sh "$here/readme_rewrite_test.sh" commit-scopes
+expect "readme rewrite: the backlog-closed group passes" 0 '^ok   readme rewrite: backlog-closed$' sh "$here/readme_rewrite_test.sh" backlog-closed
+expect "readme rewrite: the backlog-moved group passes" 0 '^ok   readme rewrite: backlog-moved$' sh "$here/readme_rewrite_test.sh" backlog-moved
+expect "readme rewrite: the review-docs-lint group passes" 0 '^ok   readme rewrite: review-docs-lint$' sh "$here/readme_rewrite_test.sh" review-docs-lint
+expect "readme rewrite: the review-scopes group passes" 0 '^ok   readme rewrite: review-scopes$' sh "$here/readme_rewrite_test.sh" review-scopes
+expect "readme rewrite: the review-backlog group passes" 0 '^ok   readme rewrite: review-backlog$' sh "$here/readme_rewrite_test.sh" review-backlog
 
 echo "$passed/$total passed"
 test "$passed" -eq "$total"

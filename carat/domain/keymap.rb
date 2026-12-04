@@ -70,7 +70,7 @@ module Carat
         while i < n
           line = config.line_at(i)
           words = line.words
-          keymap.bind_text(Mode::NORMAL, words[0].to_s, words[1].to_s, leader, "") if line.scope == "keymap" && line.name == PICK && words.length == 2
+          keymap.bind_text(Mode::NORMAL, words[0].to_s, words[1].to_s, leader, "", config.shipped?(line)) if line.scope == "keymap" && line.name == PICK && words.length == 2
           i += 1
         end
         keymap
@@ -103,7 +103,7 @@ module Carat
             errors << "#{text}: #{parsed.error}"
           elsif !parsed.blank?
             line = RcLine.from_parse("", 0, 0, parsed)
-            problem = line.scope == "keymap" ? apply(line, leader, owner, none, false) : "not a keymap line"
+            problem = line.scope == "keymap" ? apply(line, leader, owner, none, false, true) : "not a keymap line"
             errors << "#{text}: #{problem}" unless problem.empty?
           end
         end
@@ -123,7 +123,7 @@ module Carat
         while i < n
           line = config.line_at(i)
           if line.scope == "keymap"
-            problem = apply(line, leader, "", known, true)
+            problem = apply(line, leader, "", known, true, config.shipped?(line))
             config.note(line, problem) unless problem.empty?
           end
           i += 1
@@ -133,9 +133,11 @@ module Carat
       # Applies one keymap line for the owner and returns its problem, ""
       # when it bound or was a good leader line. Only the configuration
       # (owner "") may set the leader; with check, an action name known
-      # does not hold is refused.
-      #: (RcLine, String, String, Hash[String, bool], bool) -> String
-      def apply(line, leader, owner, known, check)
+      # does not hold is refused. builtin says the line is not the
+      # user's or a project's: a shipped default or a plugin's, whose
+      # prefixes wait without a time limit.
+      #: (RcLine, String, String, Hash[String, bool], bool, bool) -> String
+      def apply(line, leader, owner, known, check, builtin)
         name = line.name
         words = line.words
         if name == Config::LEADER
@@ -151,17 +153,18 @@ module Carat
         return "unknown action #{value}" if check && Keymap.action_name?(value) && !known.key?(value)
         # A pick line is checked on a keymap of its own and bound only by
         # pick_from, never in an editor mode.
-        return Keymap.new.bind_text(mode, words[0].to_s, value, leader, owner) if pick
-        bind_text(mode, words[0].to_s, value, leader, owner)
+        return Keymap.new.bind_text(mode, words[0].to_s, value, leader, owner, builtin) if pick
+        bind_text(mode, words[0].to_s, value, leader, owner, builtin)
       end
 
       # Binds keys in notation to an action name or a key sequence, or
       # unbinds them for "none", for the owner, and returns the problem, ""
       # when there is none, keys longer than MAX_KEYS included. A plugin's
       # binding of keys another plugin holds is recorded in conflicts
-      # instead.
-      #: (Symbol, String, String, String, String) -> String
-      def bind_text(mode, keys, value, leader, owner)
+      # instead. builtin marks the nodes the keys pass through as ones a
+      # shipped default or a plugin uses (KeymapNode#builtin).
+      #: (Symbol, String, String, String, String, bool) -> String
+      def bind_text(mode, keys, value, leader, owner, builtin)
         parsed = KeyNotation.parse(keys, leader)
         return parsed.error.to_s unless parsed.ok?
         return "empty key" if parsed.codes.empty?
@@ -172,7 +175,7 @@ module Carat
           conflicts << "#{Mode.name_of(mode)}.#{keys} is already bound by plugin #{holder}"
           return ""
         end
-        bind_owned(mode, parsed.codes, value == Config::NONE ? nil : value, owner)
+        bind_owned(mode, parsed.codes, value == Config::NONE ? nil : value, owner, builtin)
         ""
       end
 
@@ -186,11 +189,11 @@ module Carat
 
       #: (Symbol, Array[Integer], String?) -> void
       def bind(mode, codes, value)
-        bind_owned(mode, codes, value, "")
+        bind_owned(mode, codes, value, "", false)
       end
 
-      #: (Symbol, Array[Integer], String?, String) -> void
-      def bind_owned(mode, codes, value, owner)
+      #: (Symbol, Array[Integer], String?, String, bool) -> void
+      def bind_owned(mode, codes, value, owner, builtin)
         if value.nil?
           unbind(mode, codes)
           return
@@ -199,6 +202,7 @@ module Carat
         i = 0
         while i < codes.length
           node = node.child_for(codes[i])
+          node.builtin = true if builtin
           i += 1
         end
         node.value = value
@@ -260,18 +264,19 @@ module Carat
         node = root(mode)
         i = 0
         while i < codes.length
-          return KeymapMatch.new(kind: :none, value: nil) unless node.child?(codes[i])
+          return KeymapMatch.new(kind: :none, value: nil, builtin: false) unless node.child?(codes[i])
           node = node.child_for(codes[i])
           i += 1
         end
         value = node.value
+        builtin = node.builtin
         if value.nil?
-          return KeymapMatch.new(kind: :none, value: nil) if node.leaf?
-          KeymapMatch.new(kind: :prefix, value: nil)
+          return KeymapMatch.new(kind: :none, value: nil, builtin: false) if node.leaf?
+          KeymapMatch.new(kind: :prefix, value: nil, builtin: builtin)
         elsif node.leaf?
-          KeymapMatch.new(kind: :match, value: value)
+          KeymapMatch.new(kind: :match, value: value, builtin: builtin)
         else
-          KeymapMatch.new(kind: :match_prefix, value: value)
+          KeymapMatch.new(kind: :match_prefix, value: value, builtin: builtin)
         end
       end
 

@@ -1,0 +1,27 @@
+ok   disk, file ""
+ok   disk, directory ""
+ok   memory, file ""
+ok   memory, directory ""
+ok   disk, file "."
+ok   disk, directory "."
+ok   memory, file "."
+ok   memory, directory "."
+ok   disk, file ".."
+ok   disk, directory ".."
+ok   memory, file ".."
+ok   memory, directory ".."
+ok   disk, file "../x"
+ok   disk, directory "../x"
+ok   memory, file "../x"
+ok   memory, directory "../x"
+ok   disk, file "sub/x"
+ok   disk, directory "sub/x"
+ok   memory, file "sub/x"
+ok   memory, directory "sub/x"
+ok   disk, one name for a file
+ok   disk, one name for a directory
+ok   memory, one name for a file
+ok   memory, one name for a directory
+ok   the disk makes nothing outside the one name
+ok   the memory makes nothing outside the one name
+drivers_disk_files_names: 26 passed, 0 failed

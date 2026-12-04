@@ -1,3 +1,5 @@
+require_relative "vim_pattern"
+
 module Carat
   module Domain
     # Parses a command line into an ExCommand: leading colons and blanks are
@@ -21,7 +23,7 @@ module Carat
         if s.start_with?("&") || s.start_with?(">") || s.start_with?("<")
           j = 1
         else
-          j += 1 while j < s.length && letter?(s[j, 1])
+          j += 1 while j < s.length && letter?(s[j, 1].to_s.ord)
         end
         name = s[0, j]
         rest = s[j, s.length - j]
@@ -31,7 +33,8 @@ module Carat
       end
 
       # Where the range at the start of s ends: digits, ". $ % , ; + -",
-      # blanks, and a mark "'" with the character after it.
+      # blanks, a mark "'" with the character after it, and a pattern
+      # between "/" or "?" and its closing delimiter.
       #: (String) -> Integer
       def self.range_end(s)
         i = 0
@@ -40,6 +43,8 @@ module Carat
           if ch == "'"
             break if i + 1 >= s.length
             i += 2
+          elsif ch == "/" || ch == "?"
+            i = pattern_stop(s, i)
           elsif address_char?(ch)
             i += 1
           else
@@ -49,16 +54,27 @@ module Carat
         i
       end
 
+      # The index after the pattern whose delimiter is at index i of s:
+      # past its closing delimiter, or the end of s when none closes it.
+      #: (String, Integer) -> Integer
+      def self.pattern_stop(s, i)
+        rest = s[i + 1, s.length - i - 1].to_s
+        stop = VimPattern.pattern_end(rest, s[i, 1].to_s.ord)
+        j = i + 1 + rest.byteslice(0, stop).to_s.length
+        j < s.length ? j + 1 : j
+      end
+
       #: (String) -> bool
       def self.address_char?(ch)
         code = ch.ord
         (code >= 48 && code <= 57) || ".$%,;+- ".include?(ch)
       end
 
-      #: (String) -> bool
-      def self.letter?(ch)
-        code = ch.ord
-        (code >= 97 && code <= 122) || (code >= 65 && code <= 90)
+      # Whether a byte is an ASCII letter, the one test of the ex text:
+      # a command name's letters and a delimiter that is not one.
+      #: (Integer) -> bool
+      def self.letter?(byte)
+        (byte >= 97 && byte <= 122) || (byte >= 65 && byte <= 90)
       end
     end
   end

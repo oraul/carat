@@ -1,3 +1,4 @@
+require_relative "ex_grammar"
 require_relative "vim_pattern"
 
 module Carat
@@ -27,8 +28,7 @@ module Carat
       def self.parse(text, name)
         size = text.bytesize
         first = size > 0 ? text.getbyte(0).to_i : 0
-        letter = (first >= 65 && first <= 90) || (first >= 97 && first <= 122)
-        return refused("E146: Regular expressions can't be delimited by letters") if letter
+        return refused("E146: Regular expressions can't be delimited by letters") if ExGrammar.letter?(first)
         return refused("Not implemented: \\ as the delimiter of " + name) if first == 92
         return refused("Not implemented: a delimiter that is not ASCII") if first >= 128
         after = size > 0 ? text.byteslice(1, size - 1).to_s : ""

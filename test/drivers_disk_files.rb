@@ -95,6 +95,34 @@ module DriversDiskFilesTest
     end
   end
 
+  # DiskFiles that swaps the directory swap for a link to target after it
+  # has resolved two paths, the root and the parent that ResolveInside
+  # asks about, so the swap lands between MakePath's check and its create.
+  class SwappingDisk < Carat::Drivers::DiskFiles
+    # @rbs @swap: String
+    # @rbs @target: String
+    # @rbs @asked: Integer
+
+    #: (swap: String, target: String) -> void
+    def initialize(swap:, target:)
+      @swap = swap
+      @target = target
+      @asked = 0
+    end
+
+    # Resolves the path, and swaps the directory after the second.
+    # @rbs path: String
+    def real_path(path)
+      found = super(path)
+      @asked += 1
+      if @asked == 2
+        File.rename(@swap, "#{@swap}.moved")
+        File.symlink(@target, @swap)
+      end
+      found
+    end
+  end
+
   # The flags of a stat: exists, directory, symlink, regular.
   def self.flags(files, path)
     info = files.stat(path)
@@ -194,6 +222,24 @@ module DriversDiskFilesTest
     planted = plant.call("#{base}/tree", "#{base}/tree/planted.rb", false)
     t.assert_equal([false, "keep\n", true], [planted.ok, File.read("#{base}/outside/keep.rb"), File.symlink?("#{base}/tree/planted.rb")], "a link planted at the target after the checks is refused and its target keeps its text")
     File.delete("#{base}/tree/planted.rb")
+
+    # Scenario: A parent swapped for a link after the checks. The directory
+    # tree/sub is a real one when ResolveInside looks and a link to the
+    # outside when the entry is made: rows are [label, name, directory],
+    # [ok, message, the entry landed outside].
+    t.cases([
+      ["a file below a parent swapped for a link", ["raced.rb", false], [false, "Outside the tree root: #{DIR}/tree/sub/raced.rb", false]],
+      ["a directory below a parent swapped for a link", ["racedir", true], [false, "Outside the tree root: #{DIR}/tree/sub/racedir", false]]
+    ]) do |input|
+      Dir.mkdir("#{base}/tree/sub")
+      swapping = SwappingDisk.new(swap: "#{base}/tree/sub", target: "#{base}/outside")
+      race = Carat::UseCases::MakePath.new(files: swapping, probe_path: Carat::UseCases::ProbePath.new(files: swapping), resolve_inside: Carat::UseCases::ResolveInside.new(files: swapping))
+      raced = race.call("#{base}/tree", "#{base}/tree/sub/#{input[0]}", input[1] == true)
+      landed = File.exist?("#{base}/outside/#{input[0]}")
+      File.delete("#{base}/tree/sub")
+      Dir.rmdir("#{base}/tree/sub.moved")
+      [raced.ok, raced.message, landed]
+    end
 
     # Renames and deletes through links: rows are [label, [root, path,
     # new name or "" to delete, the entry to look for], [ok, message,

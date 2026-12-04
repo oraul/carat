@@ -45,4 +45,12 @@ ok   paste: a pasted Escape and newline do not leave or run the command line
 ok   paste: a typed Escape still leaves the command line
 ok   paste: an empty paste inserts nothing
 ok   paste: keys after the paste are keys again, the arrow moving the cursor
-editor_insert: 47 passed, 0 failed
+ok   paste newline: the completion popup shows
+ok   paste newline: the line breaks, the candidate is not inserted
+ok   paste newline: the cursor is after the pasted y
+ok   paste newline: the mode stays insert
+ok   paste newline: the popup is closed
+ok   paste newline: a user <CR> remap does not apply to a pasted newline
+ok   paste newline: the remap did not leave insert mode
+ok   paste newline: a typed <CR> still takes the remap
+editor_insert: 55 passed, 0 failed

@@ -50,4 +50,17 @@ ok   the read-only registers start empty
 ok   they read the inserted text, the command line, and the file name
 ok   the search register reads the last pattern
 ok   which names are read-only
-domain_registers: 52 passed, 0 failed
+ok   a lower case letter
+ok   an upper case letter
+ok   the quote of the unnamed register
+ok   the small delete register
+ok   the black hole
+ok   a digit is a register Registers names
+ok   the inserted-text register is read only
+ok   the command-line register is read only
+ok   the file-name register is read only
+ok   the search register is read only
+ok   a blank is no register
+ok   a bar is no register
+ok   a byte past ASCII is no register
+domain_registers: 65 passed, 0 failed

@@ -17,9 +17,10 @@
 #              code map; make targets added or removed need CLAUDE.md or
 #              docs/conventions.md (the command list), and agent, command,
 #              or workflow files added or removed CLAUDE.md or
-#              docs/workflow.md; the default configuration, the
-#              compatibility table, make targets, or process files need
-#              README.md; a spec change needs README.md and
+#              docs/workflow.md; the default configuration needs
+#              docs/compatibility.md or docs/examples.md, the documents
+#              that hold the configuration lines; a spec change needs
+#              docs/compatibility.md and
 #              docs/architecture.md, and a change to agents, workflows,
 #              commands, the Makefile, or the scripts gates.sh,
 #              agent_guard.sh, workflow.sh, workflow_guard.sh, open_pr.sh, scan_text.sh, and rules.sh
@@ -217,15 +218,15 @@ gate_docs() {
   if [ -n "$process" ] && ! has CLAUDE.md && ! has docs/workflow.md; then
     bad "agent, command, or workflow files were added or removed, but neither CLAUDE.md nor docs/workflow.md changed"
   fi
-  visible=$(printf '%s\n' "$names" |
-    grep -E '^(config/default\.caratrc|docs/compatibility\.md|\.claude/agents/.*|\.claude/commands/[^/]*|\.claude/workflows/.*)$')
-  if { [ $target_change -eq 1 ] || [ -n "$visible" ]; } && ! has README.md; then
-    bad "a command, binding, option, make target, or the process changed, but README.md did not"
+  # The default configuration lines live in docs/compatibility.md and
+  # docs/examples.md; the README no longer holds them (readme-rewrite).
+  if has config/default.caratrc && ! has docs/compatibility.md && ! has docs/examples.md; then
+    bad "the default configuration changed, but neither docs/compatibility.md nor docs/examples.md did"
   fi
-  # Doc prose a change leaves behind: a spec change touches README.md and
-  # docs/architecture.md, a process change CLAUDE.md, docs/conventions.md,
-  # or docs/workflow.md, or a proposal in the
-  # diff says why one stays ("- README.md: unchanged, REASON").
+  # Doc prose a change leaves behind: a spec change touches
+  # docs/compatibility.md and docs/architecture.md, a process change CLAUDE.md,
+  # docs/conventions.md, or docs/workflow.md, or a proposal in the
+  # diff says why one stays ("- docs/compatibility.md: unchanged, REASON").
   proposals=$(printf '%s\n' "$names" | grep -E '^openspec/changes/(archive/)?[^/]+/proposal\.md$')
   stays() {
     for p in $proposals; do
@@ -235,7 +236,7 @@ gate_docs() {
   }
   specs=$(printf '%s\n' "$names" | grep -E '^openspec/(specs/[^/]+/spec\.md|changes/.+/specs/.+\.md)$')
   if [ -n "$specs" ]; then
-    for doc in README.md docs/architecture.md; do
+    for doc in docs/compatibility.md docs/architecture.md; do
       has "$doc" || stays "$doc" ||
         bad "a spec changed, but $doc did not; update it or say why in the proposal: - $doc: unchanged, REASON"
     done
@@ -245,7 +246,7 @@ gate_docs() {
   if [ -n "$process_change" ] && ! has CLAUDE.md && ! has docs/conventions.md && ! has docs/workflow.md && ! stays CLAUDE.md && ! stays docs/conventions.md && ! stays docs/workflow.md; then
     bad "a process file changed, but CLAUDE.md did not, nor docs/conventions.md or docs/workflow.md; update one or say why in the proposal: - CLAUDE.md: unchanged, REASON (or docs/conventions.md or docs/workflow.md)"
   fi
-  [ $failed -ne $start ] || ok "map, CLAUDE.md or its moved docs, and README.md"
+  [ $failed -ne $start ] || ok "map, CLAUDE.md or its moved docs, and the documents of the configuration and the specs"
 }
 
 # Every ADDED or MODIFIED scenario of a delta spec in the diff, archived or

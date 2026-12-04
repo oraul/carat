@@ -10,6 +10,11 @@ ok   a buffer starts with no marks
 ok   an edit with no global running marks nothing
 ok   marking makes the marks active
 ok   clear drops the marks
+ok   marking no row leaves nothing active
+ok   an edit with nothing marked moves nothing
+ok   a mark taken leaves the marks active until a take finds none
+ok   marks with none left to take are not active
+ok   an edit after the last take moves nothing
 ok   A reverted plugin edit inside a global: the marks stay on their lines
 ok   pattern and command
 ok   a command with its own delimiters
@@ -50,4 +55,4 @@ ok   a count alone
 ok   no count
 ok   a letter is trailing text
 ok   a zero count alone
-domain_global: 52 passed, 0 failed
+domain_global: 57 passed, 0 failed

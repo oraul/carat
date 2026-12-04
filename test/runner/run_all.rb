@@ -23,6 +23,7 @@ require_relative "../domain_command_line_text"
 require_relative "../domain_folds"
 require_relative "../domain_jump_list"
 require_relative "../adapters_key_decoder"
+require_relative "../adapters_key_decoder_split"
 require_relative "../adapters_language_gateway"
 require_relative "../adapters_pathless_language"
 require_relative "../adapters_screen_presenter"
@@ -73,6 +74,8 @@ require_relative "../drivers_ansi_terminal"
 require_relative "../drivers_ansi_terminal_reply"
 require_relative "../drivers_ansi_terminal_reply_grows"
 require_relative "../drivers_disk_files"
+require_relative "../drivers_disk_files_leak"
+require_relative "../drivers_disk_files_names"
 require_relative "../drivers_fiber_runner"
 require_relative "../drivers_fiber_runner_apply_raise"
 require_relative "../drivers_fiber_runner_cancel_applied"
@@ -105,6 +108,9 @@ require_relative "../editor_cmdline_edit"
 require_relative "../editor_colorscheme"
 require_relative "../editor_comments"
 require_relative "../editor_completion"
+require_relative "../editor_ex_marks"
+require_relative "../editor_ex_offsets"
+require_relative "../editor_ex_patterns"
 require_relative "../editor_explorer"
 require_relative "../editor_explorer_git"
 require_relative "../editor_explorer_git_reroot"
@@ -245,6 +251,7 @@ when "domain_command_line_text" then DomainCommandLineTextTest.main
 when "domain_folds" then DomainFoldsTest.main
 when "domain_jump_list" then DomainJumpListTest.main
 when "adapters_key_decoder" then AdaptersKeyDecoderTest.main
+when "adapters_key_decoder_split" then AdaptersKeyDecoderSplitTest.main
 when "adapters_language_gateway" then AdaptersLanguageGatewayTest.main
 when "adapters_pathless_language" then AdaptersPathlessLanguageTest.main
 when "adapters_screen_presenter" then AdaptersScreenPresenterTest.main
@@ -295,6 +302,8 @@ when "drivers_ansi_terminal" then DriversAnsiTerminalTest.main
 when "drivers_ansi_terminal_reply" then DriversAnsiTerminalReplyTest.main
 when "drivers_ansi_terminal_reply_grows" then DriversAnsiTerminalReplyGrowsTest.main
 when "drivers_disk_files" then DriversDiskFilesTest.main
+when "drivers_disk_files_leak" then DriversDiskFilesLeakTest.main
+when "drivers_disk_files_names" then DriversDiskFilesNamesTest.main
 when "drivers_fiber_runner" then DriversFiberRunnerTest.main
 when "drivers_fiber_runner_apply_raise" then DriversFiberRunnerApplyRaiseTest.main
 when "drivers_fiber_runner_cancel_applied" then DriversFiberRunnerCancelAppliedTest.main
@@ -327,6 +336,9 @@ when "editor_cmdline_edit" then EditorCmdlineEditTest.main
 when "editor_colorscheme" then EditorColorschemeTest.main
 when "editor_comments" then EditorCommentsTest.main
 when "editor_completion" then EditorCompletionTest.main
+when "editor_ex_marks" then EditorExMarksTest.main
+when "editor_ex_offsets" then EditorExOffsetsTest.main
+when "editor_ex_patterns" then EditorExPatternsTest.main
 when "editor_explorer" then EditorExplorerTest.main
 when "editor_explorer_git" then EditorExplorerGitTest.main
 when "editor_explorer_git_reroot" then EditorExplorerGitRerootTest.main

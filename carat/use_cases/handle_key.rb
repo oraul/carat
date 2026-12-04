@@ -39,9 +39,13 @@ module Carat
     # visual mode an operator completes at once and the mode stays until
     # the command ends it. Returns :handled, :pending when the keymap waits
     # for more keys until timeoutlen (keys that are bound and begin a longer
-    # binding, or any prefix in insert and command-line modes), or :waiting
-    # when it waits with no time limit (keys that only begin a binding, in
-    # the grammar modes, as Neovim's built-in commands wait).
+    # binding, or any prefix in insert and command-line modes), :waiting
+    # when it waits with no time limit (keys that only begin a binding of
+    # a shipped default or a plugin, in the grammar modes, as Neovim's
+    # built-in commands wait), or :expiring when it waits until timeoutlen
+    # unless the key hints open first, which then wait for the next key
+    # (keys that only begin bindings of the user's or a project's
+    # configuration, in the grammar modes).
     # A remap sequence is queued in front of the keys still to handle, so
     # replay is a loop, not a recursion; one key may cause at most
     # MAX_REPLAYS remaps before E223 stops it. A key is looked up first in
@@ -95,6 +99,7 @@ module Carat
       attr_reader :search_prompt #: Domain::SearchPrompt
       attr_reader :open_search_prompt #: OpenSearchPrompt
       attr_reader :follow_hover #: FollowHover
+      attr_reader :hover #: Domain::HoverRequest
       attr_reader :definition #: Domain::DefinitionRequest
       attr_reader :follow_definition #: FollowDefinition
       attr_reader :request_signature #: RequestSignature
@@ -113,10 +118,9 @@ module Carat
 
       # @rbs @replays: Integer
       # @rbs @plugin_ui: Domain::PluginUi
-      # @rbs @hover: Domain::HoverRequest
 
-      #: (keymap: Domain::Keymap, input: Domain::InputState, actions: ActionTable, dispatcher: Dispatcher, insert_text: InsertText, command_line: EditCommandLine, completion: Domain::CompletionMenu, show_completion: ShowCompletion, plugins: PluginHost, arrange_view: ArrangeView, search_prompt: Domain::SearchPrompt, open_search_prompt: OpenSearchPrompt, follow_hover: FollowHover, definition: Domain::DefinitionRequest, follow_definition: FollowDefinition, request_signature: RequestSignature, follow_signature: FollowSignature, signature: Domain::SignatureRequest, key_hints: Domain::KeyHints, hide_key_hints: HideKeyHints, palette: Domain::Palette, follow_palette: FollowPalette, cmdline_menu: Domain::CmdlineMenu, close_cmdline_menu: CloseCmdlineMenu) -> void
-      def initialize(keymap:, input:, actions:, dispatcher:, insert_text:, command_line:, completion:, show_completion:, plugins:, arrange_view:, search_prompt:, open_search_prompt:, follow_hover:, definition:, follow_definition:, request_signature:, follow_signature:, signature:, key_hints:, hide_key_hints:, palette:, follow_palette:, cmdline_menu:, close_cmdline_menu:)
+      #: (keymap: Domain::Keymap, input: Domain::InputState, actions: ActionTable, dispatcher: Dispatcher, insert_text: InsertText, command_line: EditCommandLine, completion: Domain::CompletionMenu, show_completion: ShowCompletion, plugins: PluginHost, arrange_view: ArrangeView, search_prompt: Domain::SearchPrompt, open_search_prompt: OpenSearchPrompt, follow_hover: FollowHover, hover: Domain::HoverRequest, definition: Domain::DefinitionRequest, follow_definition: FollowDefinition, request_signature: RequestSignature, follow_signature: FollowSignature, signature: Domain::SignatureRequest, key_hints: Domain::KeyHints, hide_key_hints: HideKeyHints, palette: Domain::Palette, follow_palette: FollowPalette, cmdline_menu: Domain::CmdlineMenu, close_cmdline_menu: CloseCmdlineMenu) -> void
+      def initialize(keymap:, input:, actions:, dispatcher:, insert_text:, command_line:, completion:, show_completion:, plugins:, arrange_view:, search_prompt:, open_search_prompt:, follow_hover:, hover:, definition:, follow_definition:, request_signature:, follow_signature:, signature:, key_hints:, hide_key_hints:, palette:, follow_palette:, cmdline_menu:, close_cmdline_menu:)
         @key_hints = key_hints
         @hide_key_hints = hide_key_hints
         @palette = palette
@@ -140,7 +144,7 @@ module Carat
         @search_prompt = search_prompt
         @open_search_prompt = open_search_prompt
         @follow_hover = follow_hover
-        @hover = follow_hover.hover
+        @hover = hover
         @definition = definition
         @follow_definition = follow_definition
         @replays = 0
@@ -175,16 +179,21 @@ module Carat
       private
 
       # One pasted character: text in insert mode, where a pasted newline
-      # breaks the line as Enter does, and in the command line, where a
-      # newline is dropped so a paste never runs the command; the
-      # completion popup is not asked for each character.
+      # breaks the line through the insert.newline action, not the keymaps
+      # (the popup is closed first, and no <CR> binding applies), and in
+      # the command line, where a newline is dropped so a paste never runs
+      # the command; the completion popup is not asked for each character.
       #: (Domain::EditorState, Integer) -> Symbol
       def paste(state, code)
         key = code & ~Domain::Key::PASTED
         mode = state.mode
         if mode == Domain::Mode::INSERT
-          return call(state, Domain::Key::CR) if key == Domain::Key::CR
-          @insert_text.call(state, key == Domain::Key::TAB ? "\t" : Domain::Key.char(key))
+          if key == Domain::Key::CR
+            @show_completion.close_completion.call(state) if @completion.showing?
+            @dispatcher.call(state, Domain::Command.plain("insert.newline"))
+          else
+            @insert_text.call(state, key == Domain::Key::TAB ? "\t" : Domain::Key.char(key))
+          end
           follow(state)
         elsif mode == Domain::Mode::CMDLINE && Domain::Key.printable?(key)
           @command_line.call(state, Domain::Key.char(key))
@@ -216,6 +225,7 @@ module Carat
       # :idle when no key was pending.
       #: (Domain::EditorState) -> Symbol
       def timeout(state)
+        @hide_key_hints.call(state) if @key_hints.showing?
         input = @input
         keys = input.pending_keys
         return :idle if keys.empty?
@@ -298,7 +308,8 @@ module Carat
           dispatch(state, match.value, keys, queue)
           :handled
         when :prefix
-          grammar_mode?(state) ? :waiting : :pending
+          return :pending unless grammar_mode?(state)
+          match.builtin ? :waiting : :expiring
         when :match_prefix
           :pending
         else
@@ -346,7 +357,9 @@ module Carat
 
       # The search prompt has closed: the text entered finishes the
       # waiting search command, which is dispatched in the mode the prompt
-      # returned to; a cancelled prompt drops the command.
+      # returned to (OpenSearchPrompt chose it, the command line restored
+      # it, and nothing here decides it again); a cancelled prompt drops
+      # the command.
       #: (Domain::EditorState) -> void
       def resume(state)
         grammar = @input.grammar
@@ -356,7 +369,6 @@ module Carat
           return
         end
         command = grammar.pattern(prompt.take_text)
-        state.mode = Domain::Mode::NORMAL unless Domain::Mode.visual?(state.mode)
         @dispatcher.call(state, command)
       end
 

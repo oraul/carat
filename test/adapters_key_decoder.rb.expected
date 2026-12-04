@@ -46,8 +46,8 @@ ok   paste: plain text
 ok   paste: an Escape and a colon are text, not keys
 ok   paste: a lone Escape before the end mark is dropped
 ok   paste: an empty paste
-ok   paste: keys before and after
-ok   paste: a key after the paste is a key again
+ok   paste: a key before the paste is a key, the one straight after its end mark is dropped
+ok   paste: a key read straight after the end mark in the same read is dropped
 ok   paste: two pastes in one read
 ok   paste: an arrow sequence inside is text
 ok   paste: LF is a newline
@@ -61,10 +61,13 @@ ok   paste: an illegal byte is U+FFFD
 ok   paste: a lead byte does not swallow the end mark
 ok   paste: trailing blanks are kept
 ok   paste: the end mark outside a paste is an unknown key
-ok   paste: an end mark inside the text ends the paste early, so the rest is keys (a terminal that passes the mark through)
+ok   paste: an end mark inside the text ends the paste early, the keys after it in the same read are dropped (a terminal that passes the mark through)
+ok   paste: a second paste after an early end mark is still text
 ok   paste: a paste split inside the mark and a character, flushed mid-mark, keeps its text
-ok   paste: the end mark finished in the next read ends the paste
+ok   paste: a key read after the end mark finished in the next read is dropped with it
 ok   paste: nothing pending after the paste
+ok   paste: a key of the next read after a paste is a key again
+ok   paste: nothing pending after the key
 ok   paste: flush does not turn a pasted Escape into the Escape key
 ok   paste: the text goes on after a pause; the Escape not starting the end mark is dropped
 ok   paste: a LF after a CR read apart is no second newline
@@ -84,4 +87,4 @@ ok   alt x
 ok   unicode
 ok   pasted letter
 ok   every key round-trips through encode and feed
-adapters_key_decoder: 86 passed, 0 failed
+adapters_key_decoder: 89 passed, 0 failed

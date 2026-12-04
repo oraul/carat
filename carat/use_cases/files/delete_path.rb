@@ -16,7 +16,10 @@ module Carat
     # through, and an empty directory when it is one. A link is removed,
     # never followed. A listed buffer of the file stays and becomes
     # modified. Paths are resolved against the working directory and
-    # shown relative to it in messages.
+    # shown relative to it in messages. It still acts by path after the
+    # check, so a directory swapped for a link in between is followed:
+    # MakePath's create_within closes that for a create, and the gap
+    # left here is recorded in docs/sprints/deferred.md.
     class DeletePath
       attr_reader :files #: Ports::FilePort
       attr_reader :buffers #: Domain::BufferList

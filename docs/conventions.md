@@ -34,6 +34,47 @@ From the hard rules, kept here when CLAUDE.md was made short:
 - Run tests, snapshots, and benchmarks only through `make` (`make test`, `make test-one`, `make lint`, `make snapshots`, `make bench`, `make check`), never `spin test` or `spin test --regen` directly: they compare or write a test with no `.expected` snapshot against the `ruby` on the `PATH`, and every `make` target puts the refusing stub `tools/noruby/ruby` first on it, so a missing snapshot fails instead of reaching a CRuby.
 - `tools/gates.sh` checks these rules before the push (`make gates` runs those that need only git, as the workflow does with `tools/gates.sh origin` and `static`), `tools/scan_text.sh` being the one scanner of forbidden text it and the `scan` check of each pull request's title, body, commits, and added lines (with the base commit's scanner) run; no local commit hook is installed and the gates refuse any `core.hooksPath`; rely on it, not on memory.
 
+### Building from source
+
+The prerequisites are a C compiler, `make`, `git`, and `curl`. No Ruby interpreter is needed, not even to build the compiler, and none is ever used: every `make` target puts `tools/noruby` first on its `PATH`, whose `ruby` refuses to run, so a CRuby installed on the machine is never reached.
+
+1. `make toolchain` fetches the pinned Spinel commit into `tmp/.spinel`, builds it, and installs `spinel`, `spin`, and `spinel-doctor` under `tmp/.toolchain`. Both directories are ignored by git, every `make` target finds the toolchain there on its own, and `make toolchain-clean` removes them.
+2. `make build` compiles the editor to `build/bin/carat` and prints the alias line to add to your shell profile to run it from anywhere; `make install` puts it on the `PATH` instead.
+3. `make check` runs the canonical stage list: the toolchain check, the documents' size and quality, the release and development builds, the generated config's freshness, every test against its snapshot, `spinel-doctor`, the `make no-cruby` proof, the allocation budget, the tests of the shell tools, and the rule gates; run it before every push. `make test-one T=test/NAME.rb` compiles and runs one test on its own. Run tests, snapshots, and benchmarks only through `make`, never with `spin test` directly: for a test program without a snapshot, `spin test` compares against the `ruby` on your `PATH`.
+
+### Make targets
+
+| Command | What it does |
+| --- | --- |
+| `make doctor` | Check that `spinel`, `spin`, a C compiler, and `node` are on the path, and that the `ruby` every target reaches is the refusing stub |
+| `make no-cruby` | Prove that a test program without a snapshot fails instead of being compared against a CRuby |
+| `make toolchain` | Fetch, build without Ruby, and install the pinned Spinel commit under `tmp/` |
+| `make spinel-header` | Regenerate the vendored Spinel header for `SPINEL_REF` with the installed Spinel, no Ruby; run it when bumping the pin, before `make toolchain` |
+| `make toolchain-clean` | Remove `tmp/`, the Spinel checkout and the installed toolchain |
+| `make build` | Compile `bin/*.rb` into `build/bin` and print how to run it from anywhere |
+| `make dev-build` | Compile the editor with the development flags into `build/dev/carat`, the binary CI's smoke test runs on pull requests, and check its analysis budget |
+| `make run FILE=path` | Build and run the editor on a file |
+| `make test` | Build, compile every test into the one test runner, then run each test against its snapshot |
+| `make test-build`, `make test-run` | The two halves of the test step: compile the runner, run the tests from it |
+| `make test-one T=test/NAME.rb` | Compile one test program on its own and run it against its snapshot |
+| `make lint` | Run the lint test program only |
+| `make types` | Print the signatures Spinel inferred |
+| `make diagnose` | Run `spinel-doctor` on every compile root: `bin/*.rb` and the test runner |
+| `make diagnose-one T=path` | Run `spinel-doctor` on one file |
+| `make bench` | Build and run the key benchmark: time, bytes written, collector share, and allocations per key |
+| `make bench-budget` | Build the benchmark with the development flags, fail when a key of the cursor scenario allocates 100 objects or more or a key of the float, finder, or palette scenario allocates its maximum of 40, 600, or 450 objects or more, and print the time per key of the grep scenario over 150,000 lines; CI runs it |
+| `make analysis-budget` | Fail when Spinel's analysis of `bin/carat.rb` or the test runner needs more than 2 re-narrowing rounds, a sign that a value widened to `untyped`; `make dev-build` and `make test-build` check their own reports on every build |
+| `make profile` | Build the benchmark with `spinel --profile` and print the top functions with `perf` when it works |
+| `make snapshots` | Rebuild the test runner and rewrite every test's snapshot from it |
+| `make gen-config` | Regenerate the default config mirror and the plugin registry |
+| `make config-current` | Fail when `make gen-config` rewrote the config mirror or the plugin registry |
+| `make docs-lint` | Check the documents agents read: `docs/design.md` present, byte budgets (`CLAUDE.md` 4 KiB, each agent file 8 KiB, `README.md` 6 KiB with no paragraph past 600 bytes and one linkless mermaid block naming the planner, contributor, reviewer, and merger, `docs/architecture.md`, each lane queue against its own budget), no link, address, session id, or model name, no hard-wrapped pull request text, no backticked path that does not exist, no numbered section reference to `docs/architecture.md` and every heading reference resolving, every item of the lane queues tagged with a tier and a size |
+| `make tools-test` | Test the shell tools behind CI and the workflow in temporary repositories |
+| `make gates` | Check the branch against the rules: the commit trailer, no link, address, or session id, snapshots from the runner, the docs kept current, a test naming every added or modified spec scenario, a case for every changed tool script, and the attribution settings |
+| `make check` | Run every stage of `CHECK_STAGES` in order (`make stages` prints `FAST_STAGES`, the stages a push needs); `make check-stage S=NAME` runs one |
+| `make new-use-case`, `make new-action`, `make new-ex-command`, `make new-test`, `make new-plugin` | Scaffold one file of that kind from its golden example and wire it in: signatures, its entry in a map group, requires and registrations, the documentation row, the runner lines, and a snapshot; `docs/examples.md` lists the arguments |
+| `make spec-list`, `make spec-validate`, `make spec-update` | The OpenSpec commands, run at the one version the Makefile's `OPENSPEC_PACKAGE` pins; `spec-validate` also validates each active change as its archive would leave the specs |
+
 ## Layout
 
 Laid out in the shape `spin` expects. `carat.rb` is the production require graph, innermost layer first, ending with the plugin registry, with no test double. `carat/` holds `plugin_api.rb` (the only file a plugin may require), the layers, the doubles `doubles/` (required only by `carat/test_support.rb`), and `plugins/`. `bin/carat.rb` is the composition root, the only place drivers are constructed; `config/default.caratrc` holds every default, mirrored by the generated `carat/domain/default_config.rb`. `build/`, `dist/`, and `tmp/` are ignored, the toolchain in the hidden `tmp/.spinel` and `tmp/.toolchain`, since `spin` reads every visible directory as source.
@@ -77,7 +118,7 @@ Every test is compiled with Spinel and run through `make`. There is no CRuby tes
 - Features beyond core modal editing are plugins (`docs/plugins.md`, `docs/architecture.md`, Plugins). A plugin requires only `carat/plugin_api.rb` and files in its own directory and names no `Domain::`, `UseCases::`, `Adapters::`, `Drivers::`, or `Doubles::` constant (`lint` checks both); buffers and windows cross the API by id, enumerations as strings, strings copied, every call through the host's one guarded path, so a plugin that raises is disabled, never the editor. A new host request is a `PluginApi::Host` method, a `PluginLink` override (`lint` checks), and a request family method, with a minor version bump. Icons are requested by name.
 - Buffer text changes only through the `Buffer` primitives (`insert`, `delete`, `replace`, `set_lines`, `reload`): never assign `lines` or an element, call a mutating method on it outside `carat/domain/buffer.rb`, or mutate a line string in place, since change records share the strings. The modified flag is derived (`mark_saved` after a write, `mark_unsaved` when no saved text matches). A use case grouping edits opens a transaction with `begin_transaction` and commits it only when the open returned true, as the dispatcher, `LeaveInsert`, and the plugin host's edit requests do; any other edit is its own transaction.
 - A review finding goes into the change's `tasks.md` as a task with its own failing test, none dismissed (`docs/workflow.md`); one found outside a delivery goes to the backlog file under `docs/backlog/` of the file it names, with its location, why it matters, and a fix outline. During a delivery no agent reads the backlog or removes an entry; only the planner moves entries into sprint files, and the review loop sees any removal in the diff.
-- Keep CLAUDE.md, this file, the code map, and the README in sync with the code: a spec change touches the README and `docs/architecture.md`, a process change CLAUDE.md, this file, or `docs/workflow.md`, or the proposal says why one stays (`- README.md: unchanged, REASON`), which `make gates` checks. Ask before deleting files, dropping data, or making any change that is hard to reverse.
+- Keep CLAUDE.md, this file, the code map, and the compatibility table in sync with the code: a spec change touches `docs/compatibility.md` and `docs/architecture.md`, a default configuration change `docs/compatibility.md` or `docs/examples.md`, a process change CLAUDE.md, this file, or `docs/workflow.md`, or the proposal says why one stays (`- docs/compatibility.md: unchanged, REASON`), which `make gates` checks. Ask before deleting files, dropping data, or making any change that is hard to reverse.
 
 ## OpenSpec
 

@@ -210,6 +210,25 @@ module AdaptersLanguageGatewayTest
     sent.empty? ? "none" : sent.join(",")
   end
 
+  # The buffer shown after gd whose server answers with the file URI of
+  # /project/b, the escape given, and .rb, the project holding b.rb and a
+  # file of the decoded name: where the editor went.
+  def self.definition_target(escape, decoded)
+    init = "{\"jsonrpc\":\"2.0\",\"id\":1,\"result\":{\"capabilities\":{\"definitionProvider\":true},\"serverInfo\":{\"name\":\"ruby-lsp\"}}}"
+    h = ready_with(init)
+    h.files.put("/project/b.rb", "y = 2\n")
+    h.files.put("/project/b#{decoded}.rb", "z = 3\n")
+    h.type("gd")
+    h.wait
+    id = J.field(last_body(h), "id").to_i
+    at = { "line" => 0, "character" => 0 }
+    uri = "file:" + "//" + "/project/b" + escape + ".rb"
+    result = [{ "uri" => uri, "range" => { "start" => at, "end" => at } }]
+    h.messages.body(1, J.generate({ "jsonrpc" => "2.0", "id" => id, "result" => result }))
+    h.wait
+    h.buffer.path_text
+  end
+
   def self.notify(h, method, params)
     h.messages.body(1, J.generate({ "jsonrpc" => "2.0", "method" => method, "params" => params }))
     h.wait
@@ -527,6 +546,18 @@ module AdaptersLanguageGatewayTest
     h.open("b.txt")
     h.wait
     t.assert_equal([], h.processes.spawned, "a text file starts nothing")
+
+    # A target whose path decodes to a control character is no path: the
+    # editor stays where it was, as it goes to the plain name (%62 is b).
+    t.cases([
+      ["a decoded escape of a letter is a path", ["%62", "b"], "bb.rb"],
+      ["a decoded SOH is no path", ["%01", "\u0001"], "a.rb"],
+      ["a decoded ESC is no path", ["%1B", "\u001b"], "a.rb"],
+      ["a decoded newline is no path", ["%0A", "\n"], "a.rb"],
+      ["a decoded tab is no path", ["%09", "\t"], "a.rb"],
+      ["a decoded DEL is no path", ["%7F", "\u007f"], "a.rb"],
+      ["a raw control byte is no path", ["\u0001", "\u0001"], "a.rb"]
+    ]) { |input| definition_target(input[0].to_s, input[1].to_s) }
 
     t.finish
   end

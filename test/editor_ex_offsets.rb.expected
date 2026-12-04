@@ -1,0 +1,23 @@
+ok   an offset after the cursor line
+ok   an offset alone is from the cursor line
+ok   a minus offset alone
+ok   an offset after the last line
+ok   an offset after a number
+ok   a sign without a number is one
+ok   offsets add up
+ok   both ends with offsets
+ok   a semicolon counts the second address from the first
+ok   a comma counts the second address from the cursor
+ok   a dot then a semicolon then an offset
+ok   an offset past the last line
+ok   an offset before the first line
+ok   a range alone with an offset moves the cursor
+ok   a count before the colon is the range of that many lines
+ok   a count of one is the cursor line
+ok   a count before the colon past the end is refused as Vim does
+ok   a count before the colon with a substitute
+ok   a count of three
+ok   a count of one
+ok   no count
+ok   a count and typed text
+editor_ex_offsets: 22 passed, 0 failed

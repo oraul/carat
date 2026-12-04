@@ -276,6 +276,8 @@ module LintTest
     "take_bytes" => "decodes the bytes of a read and handles their keys, answering whether any key was handled",
     "take_idle" => "takes whether the idle task's slices changed the state since the last call, and clears it",
     "tick" => "moves the start screen to the frame of the clock",
+    "advance" => "moves the start screen to the latest frame whose time has come, answering whether it moved",
+    "create_within" => "creates a file or a directory by name in a directory held by its descriptor, answering whether the directory was the root or inside it",
     "open_at" => "opens the closed fold at a row (zo), answering whether a fold holds the row",
     "close_at" => "closes the innermost open fold at a row (zc), answering whether a fold holds the row",
     "toggle_at" => "opens or closes the fold at a row (za), answering whether a fold holds the row",

@@ -57,7 +57,7 @@ module DomainSubstituteTest
       ["nothing", ["", true], [false, "", "", "", -1, ""]],
       ["the & command reads flags only", ["&g", false], [false, "", "", "&g", -1, ""]],
       ["the & command refuses a pattern", ["/a/", false], [false, "", "", "", -1, "E488: Trailing characters: /a/"]],
-      ["a huge count", ["99999999999999999999", true], [false, "", "", "", 9999999999, ""]]
+      ["a huge count", ["99999999999999999999", true], [false, "", "", "", 1000000000, ""]]
     ]) do |input|
       args(input[0], input[1])
     end
@@ -161,8 +161,8 @@ module DomainSubstituteTest
     # The budget: replacement text is charged, so a long string stops it.
     budget = D::SearchBudget.new(left: 1000)
     compiled = D::VimPattern.compile_substitute("a", false, false, "", false)
-    r = D::Substitution.line(compiled, "aaaa", "x" * 100, true, false, budget)
-    t.assert_equal([true, "aaaa", 0], [budget.stopped, r.text, r.count], "replacement text past the budget stops it and changes nothing")
+    stopped_run = D::Substitution.line(compiled, "aaaa", "x" * 100, true, false, budget)
+    t.assert_equal([true, "aaaa", 0], [budget.stopped, stopped_run.text, stopped_run.count], "replacement text past the budget stops it and changes nothing")
 
     # The size of a replacement is counted without building it, item by
     # item as expand reads them: [replacement, line, pattern].
@@ -189,8 +189,48 @@ module DomainSubstituteTest
     long = "x" * 131_072
     budget = D::SearchBudget.new(left: D::SearchBudget::SEARCH)
     compiled = D::VimPattern.compile_substitute(".*", false, false, "", false)
-    r = D::Substitution.line(compiled, long, "&" * 131_072, false, false, budget)
-    t.assert_equal([true, 0, true], [budget.stopped, r.count, r.text.equal?(long)], "a replacement past the budget is never built")
+    built_run = D::Substitution.line(compiled, long, "&" * 131_072, false, false, budget)
+    t.assert_equal([true, 0, true], [budget.stopped, built_run.count, built_run.text.equal?(long)], "a replacement past the budget is never built")
+
+    # The one reader of a count, the one letter test, and the blanks
+    # test that ExRange, SubstituteArgs, and RegisterCount share. Rows are
+    # [label, [text, from], [value, stop]]: the capped value, -1 for no
+    # digit, and the byte after the digits.
+    t.cases([
+      ["digits then text", ["12ab", 0, 0], [12, 2]],
+      ["no digit", ["ab", 0, 0], [-1, 0]],
+      ["from the middle", ["x 34 y", 2, 0], [34, 4]],
+      ["from the end", ["12", 2, 0], [-1, 2]],
+      ["a count past the cap is the cap", ["99999999999999999999", 0, 0], [D::ExCount::MAX, 20]],
+      ["blanks are skipped from a byte", ["a \t b", 1, 1], [-1, 4]],
+      ["a letter", ["a", 0, 2], [-1, 1]],
+      ["a capital letter", ["Z", 0, 2], [-1, 1]],
+      ["a digit is no letter", ["7", 0, 2], [-1, 0]],
+      ["a blank is no letter", [" ", 0, 2], [-1, 0]],
+      ["a byte past ASCII is no letter", ["\u00e9", 0, 2], [-1, 0]]
+    ]) do |input|
+      text = input[0].to_s
+      from = input[1].to_i
+      case input[2].to_i
+      when 0
+        r = D::ExCount.read(text, from)
+        [r.value, r.stop]
+      when 1
+        [-1, D::ExCount.blanks_end(text, from)]
+      else
+        [-1, D::ExGrammar.letter?(text.getbyte(from).to_i) ? 1 : 0]
+      end
+    end
+
+    # The readers of a count agree on one past the cap. Rows are [label,
+    # count read, the cap].
+    t.table([
+      ["a substitute count", D::SubstituteArgs.parse("/a/b/ 99999999999999999999", true).count, D::ExCount::MAX],
+      ["a register count", D::RegisterCount.parse("99999999999999999999").count, D::ExCount::MAX],
+      ["a line count", D::RegisterCount.parse_count("99999999999999999999").count, D::ExCount::MAX]
+    ]) do |count|
+      count
+    end
 
     t.finish
   end

@@ -41,16 +41,16 @@ module Carat
         showing && step < StartArt::LAST
       end
 
-      # Whether the next frame's time has come at now.
+      # Moves to the latest frame whose time has come at now; true when it
+      # moved, false when nothing was due or the screen is not animating.
       #: (Float) -> bool
-      def due?(now)
-        animating? && now >= next_time
-      end
-
-      # Moves to the latest frame whose time has come at now.
-      #: (Float) -> void
       def advance(now)
-        self.step = step + 1 while animating? && now >= next_time
+        moved = false
+        while animating? && now >= next_time
+          self.step = step + 1
+          moved = true
+        end
+        moved
       end
 
       # Seconds from now to the next frame, 0.0 when it is due.

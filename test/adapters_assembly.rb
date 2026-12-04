@@ -56,8 +56,9 @@ module AdaptersAssemblyTest
     t.assert_equal([true, true], [a.controller.show_completion.equal?(a.show_completion), a.services.completion.equal?(h.completions.request)], "the input controller holds the one ShowCompletion and the gateway the source's request")
     t.assert_equal([], strangers(a.hover, [
       ["services", a.services.hover], ["request_hover", a.request_hover.hover], ["show_hover", a.show_hover.hover],
-      ["follow_hover", a.follow_hover.hover], ["pin_hover", a.pin_hover.hover]
+      ["follow_hover", a.follow_hover.hover], ["pin_hover", a.pin_hover.hover], ["handle_key", a.handle_key.hover], ["input_controller", a.controller.hover]
     ]), "the hover request")
+    t.assert_equal([], strangers(h.completions.request, [["services", a.services.completion], ["input_controller", a.controller.completion_request]]), "the completion request")
     t.assert_equal([], strangers(a.symbols, [
       ["services", a.services.symbols], ["winbar", a.frame_presenter.winbar.symbols]
     ]), "the symbol request")
@@ -165,6 +166,8 @@ module AdaptersAssemblyTest
     t.assert_equal([], strangers(a.find_match, [["jump_to_match", a.jump_to_match.find_match], ["operate", a.operate.find_match]]), "the find match use case")
     t.assert_equal([], strangers(a.walk_history, [["undo_step", a.undo_step.walk_history], ["redo_step", a.redo_step.walk_history], ["undo_to_state", a.undo_to_state.walk_history], ["travel_history", a.travel_history.walk_history]]), "the undo history walk")
     t.assert_equal([], strangers(a.save_file, [["save_all", a.save_all.save_file]]), "the save file use case")
+    t.assert_equal([], strangers(a.save_all, [["write_quit_all", a.write_quit_all.save_all]]), "the save all use case, in write quit all")
+    t.assert_equal([], strangers(a.quit_all, [["write_quit_all", a.write_quit_all.quit_all]]), "the quit all use case, in write quit all")
     t.assert_equal([], strangers(a.open_float, [["show_hover", a.show_hover.open_float]]), "the open float use case, in the hover")
     t.assert_equal([], strangers(a.open_float, [["show_signature", a.show_signature.open_float]]), "the open float use case, in the signature")
     t.assert_equal([], strangers(a.close_float, [["show_signature", a.show_signature.close_float], ["follow_signature", a.follow_signature.close_float]]), "the close float use case, in the signature")

@@ -2,6 +2,8 @@ require_relative "../domain/async_task"
 require_relative "../domain/editor_state"
 require_relative "../domain/notices"
 require_relative "../domain/signature_request"
+require_relative "../domain/completion_request"
+require_relative "../domain/hover_request"
 require_relative "../ports/async_port"
 require_relative "../ports/clock_port"
 require_relative "../ports/language_service_port"
@@ -31,7 +33,9 @@ module Carat
       # @rbs @services: Ports::LanguageServicePort
       # @rbs @notices: Domain::Notices
       # @rbs @show_completion: UseCases::ShowCompletion
+      # @rbs @completion_request: Domain::CompletionRequest
       # @rbs @show_hover: UseCases::ShowHover
+      # @rbs @hover: Domain::HoverRequest
       # @rbs @show_definition: UseCases::ShowDefinition
       # @rbs @show_signature: UseCases::ShowSignature
       # @rbs @signature: Domain::SignatureRequest
@@ -45,8 +49,8 @@ module Carat
       # Whether the task ended and its result was applied.
       attr_reader :done #: bool
 
-      #: (state: Domain::EditorState, tasks: Ports::AsyncPort, clock: Ports::ClockPort, services: Ports::LanguageServicePort, notices: Domain::Notices, show_completion: UseCases::ShowCompletion, show_hover: UseCases::ShowHover, show_definition: UseCases::ShowDefinition, show_signature: UseCases::ShowSignature, signature: Domain::SignatureRequest, plugins: UseCases::PluginHost) -> void
-      def initialize(state:, tasks:, clock:, services:, notices:, show_completion:, show_hover:, show_definition:, show_signature:, signature:, plugins:)
+      #: (state: Domain::EditorState, tasks: Ports::AsyncPort, clock: Ports::ClockPort, services: Ports::LanguageServicePort, notices: Domain::Notices, show_completion: UseCases::ShowCompletion, completion_request: Domain::CompletionRequest, show_hover: UseCases::ShowHover, hover: Domain::HoverRequest, show_definition: UseCases::ShowDefinition, show_signature: UseCases::ShowSignature, signature: Domain::SignatureRequest, plugins: UseCases::PluginHost) -> void
+      def initialize(state:, tasks:, clock:, services:, notices:, show_completion:, completion_request:, show_hover:, hover:, show_definition:, show_signature:, signature:, plugins:)
         @state = state
         @tasks = tasks
         @clock = clock
@@ -54,6 +58,8 @@ module Carat
         @notices = notices
         @show_completion = show_completion
         @show_hover = show_hover
+        @completion_request = completion_request
+        @hover = hover
         @show_definition = show_definition
         @show_signature = show_signature
         @signature = signature
@@ -86,13 +92,13 @@ module Carat
       def run
         serve(@services.poll(@state))
         rest
-        request = @show_completion.source.request
+        request = @completion_request
         if request.arrived || request.docs.arrived
           @show_completion.call(@state, false)
           serve(true)
         end
         rest
-        if @show_hover.hover.arrived
+        if @hover.arrived
           @show_hover.call(@state)
           serve(true)
         end

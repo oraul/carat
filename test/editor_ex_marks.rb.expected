@@ -1,0 +1,9 @@
+ok   two named marks
+ok   one named mark
+ok   the last letter
+ok   a mark with an offset
+ok   a mark alone
+ok   a mark inside a global
+ok   a mark that is no letter is not implemented
+ok   a global mark is not implemented
+editor_ex_marks: 8 passed, 0 failed

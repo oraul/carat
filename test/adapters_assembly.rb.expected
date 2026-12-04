@@ -7,6 +7,7 @@ ok   the documentation float shares the popup's source and float use cases
 ok   keyword completion shares the popup, its menu, its closing, and the buffer list
 ok   the input controller holds the one ShowCompletion and the gateway the source's request
 ok   the hover request
+ok   the completion request
 ok   the symbol request
 ok   the signature request
 ok   the input controller holds the one ShowSignature and the key handler the one RequestSignature and FollowSignature
@@ -56,6 +57,8 @@ ok   the open search prompt use case
 ok   the find match use case
 ok   the undo history walk
 ok   the save file use case
+ok   the save all use case, in write quit all
+ok   the quit all use case, in write quit all
 ok   the open float use case, in the hover
 ok   the open float use case, in the signature
 ok   the close float use case, in the signature
@@ -109,4 +112,4 @@ ok   the gateway reads the shipped defaults through the file port it was given
 ok   the assembly and the gateway hold the one file port
 ok   a configuration without lines falls back to Vim's defaults
 ok   a configuration problem names its file and line
-adapters_assembly: 111 passed, 0 failed
+adapters_assembly: 114 passed, 0 failed

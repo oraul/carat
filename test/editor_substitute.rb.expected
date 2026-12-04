@@ -8,7 +8,7 @@ ok   colon in charwise visual mode
 ok   past the last line
 ok   backwards
 ok   no selection for the marks
-ok   arithmetic is not implemented
+ok   an offset is read
 ok   a range before a command that takes none
 ok   a number moves the cursor
 ok   dollar moves to the last line

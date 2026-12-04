@@ -604,7 +604,7 @@ group_guard2() {
   expect "guard2: workflow_guard.sh has no reviewer profile, v1's read guard has" 2 'no such profile' guard reviewer 'ls'
   expect "guard2: workflow_guard.sh has no contributor profile, v1's guard has" 2 'no such profile' guard contributor 'ls'
   for a in contributor planner; do
-    expect "guard2: $a's hook runs main's tools/agent_guard.sh contributor profile on every edit and MCP tool" 0 '^same$' sh -c 'case "$1" in *"agent_guard contributor || exit 2") ;; *) exit 1 ;; esac; test "$1" = "$2" && test "$3" = "$4" && echo same' _ "$(hookline "$a")" "$(hookline contributor)" "$(matcher "$a" 1)" 'Bash|Edit|Write|NotebookEdit|mcp__.*'
+    expect "guard2: $a's hook runs main's tools/agent_guard.sh contributor profile on every edit and MCP tool" 0 '^same$' sh -c 'case "$1" in *"agent_guard contributor || exit 2") ;; *) exit 1 ;; esac; test "$1" = "$2" && test "$3" = "$4" && echo same' _ "$(hookline "$a")" "$(hookline contributor)" "$(matcher "$a" 1)" 'Bash|Edit|Write|NotebookEdit|Skill|mcp__.*'
   done
   expect "guard2: the merger has one hook, on Bash, and no matcher of the retired GitHub tools" 0 '^$' matcher merger 2
   p="$work/merge-project"
@@ -1614,7 +1614,6 @@ group_tidy3() {
   expect "tidy3: the open-pr Action's comment names workflow.sh pr for pr.md" 0 '^0$' sh -c "grep -c -F '(tools/open_pr.sh write)' '$root/.github/workflows/open-pr.yml'; true"
   expect "tidy3: the workflow tests keep no unused lane helper" 0 '^0$' sh -c "grep -c -E '^(lanes_repo|bothlanes)[(][)]' '$here/workflow_test.sh'; true"
   expect "tidy3: the deferred or planned list records the backlog entries left on removed code" 0 '^ok$' sh -c "grep -q -r -F 'backlog entries whose only location is removed v1 code' '$root/docs/sprints' && echo ok"
-  expect "tidy3: the README names the origin and static gates for the push" 0 '^ok$' has "$root/README.md" '`tools/gates.sh origin` and `static`'
 }
 
 # default_groups: the groups a plain run of this file runs.

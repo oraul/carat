@@ -52,18 +52,30 @@
 # origin is a local repository, local_origin), ls-remote origin with
 # listing options and branch names, worktree add, remove, list, and prune
 # of a worktree tmp/.NAME, checkout -q --detach origin/main inside one
-# (-C), add commit mv rm restore, and merge origin/main; make -s -k [-C
-# tmp/.NAME] TARGET with the variables of MAKE_VARS, no shell character in
-# a value; openspec and npx of the Makefile's OPENSPEC_PACKAGE alone;
-# mkdir rm cp mv touch chmod; [BASE=REV] sh tools/gates.sh GATE... or
-# pr-body FILE; never git push and never a pull request create tool or
-# API. A tmp/.NAME that exists is a worktree only when it is a linked
-# worktree of the project (worktree).
+# (-C), add mv rm restore, and merge origin/main, and commit with any
+# message but a commit whose subject is over 72 characters (the subject
+# is the first paragraph of the first -m message or of the first -F file,
+# its lines joined with spaces as git log --format=%s joins them; a file
+# that does not exist passes, and a -F file is refused after a cd of the
+# line (relative) or a write of the line (a redirect, cp, mv, touch, rm,
+# git mv, git rm, git restore, git merge, git checkout, make, sh, openspec,
+# npx: a script or a target may write any file, so its call counts), since
+# the guard reads it before the line runs);
+# make -s -k [-C tmp/.NAME] TARGET with the variables of MAKE_VARS, no
+# shell character in a value; openspec and npx of the Makefile's
+# OPENSPEC_PACKAGE alone; mkdir rm cp mv touch chmod; [BASE=REV] sh
+# tools/gates.sh GATE... or pr-body FILE; never git push and never a pull
+# request create tool or API. A tmp/.NAME that exists is a worktree only
+# when it is a linked worktree of the project (worktree).
 #
 # Every call is refused while .git/config sets a RISKY_CONFIG key or a
 # fetch refspec other than a clone's, while the hooks directory holds a
 # hook but a sample, and while one of LOCAL_FILES stands untracked at the
 # top of the project.
+#
+# A Skill call is admitted when its skill name is one of SKILLS, the
+# openspec-* skills under .claude/skills/, and refused with no name, a name
+# holding a path, or any other name (update-config, a plugin's skill).
 #
 # A write target (a redirection's target, a path argument of mkdir rm cp
 # mv touch chmod, a file tool's path) has no parent step, and its real
@@ -81,7 +93,12 @@ set -u
 
 profile=${1:-}
 project=${CLAUDE_PROJECT_DIR:-$(pwd)}
-MAKE_VARS='T S FILE TESTS SCENARIOS BASE_METRICS ALLOC_BUDGET ANALYSIS_ROUNDS DIAGNOSE_SKIP CARAT_BIN TEST_OPT NAME AREA DIR ACTION SPEC'
+# The skills the agents run through the Skill tool, the openspec-* skills
+# under .claude/skills/ (a tools/guard_lows_test.sh case keeps the two
+# equal): a list here, in the copy at origin's main, since the branch can add
+# a skill directory.
+SKILLS='openspec-apply-change openspec-archive-change openspec-explore openspec-propose openspec-sync-specs openspec-update-change'
+MAKE_VARS='T S FILE TESTS SCENARIOS BASE_METRICS ALLOC_BUDGET ANALYSIS_ROUNDS DIAGNOSE_SKIP CARAT_BIN TEST_OPT NAME GROUP DIR ACTION SPEC'
 # The local files Claude Code reads beside the tracked ones: its settings
 # (permissions and hooks), its servers, and its instructions, none of them
 # reviewed. A write of one can turn the hooks off, so the next agent runs
@@ -151,8 +168,9 @@ field() {
 # escapes removed, O and an operator, R and w (a write), r (a read), or d
 # (a descriptor copy, or a write when its target is not a descriptor)
 # before the redirection's target word, or E and the reason to refuse. A
-# line break (\001 from field) is a ";" between commands and inside quotes;
-# a backslash before it outside single quotes joins the lines, and it ends
+# line break (\001 from field) is a ";" between commands and stays the
+# character \001 inside quotes, where a ";" is only itself; a backslash
+# before it outside single quotes joins the lines, and it ends
 # a comment, where a backslash escapes nothing. Only a bare digit run, no
 # quote or backslash in it, is the descriptor before a redirection.
 lex() {
@@ -165,13 +183,13 @@ lex() {
       for (i = 1; i <= n; i++) {
         c = substr(s, i, 1)
         d = substr(s, i + 1, 1)
-        if (q == "\047") { if (c == "\047") q = ""; else w = w (c == NL ? ";" : c); continue }
+        if (q == "\047") { if (c == "\047") q = ""; else w = w c; continue }
         if (q == "\"") {
           if (c == "\"") { q = ""; continue }
           if (c == "$" || c == "`") fail("a $ expansion or a command substitution inside double quotes")
           if (c == "\\" && d == NL) { i++; continue }
           if (c == "\\" && i < n && index("\"\\$`", d)) { i++; w = w d; continue }
-          w = w (c == NL ? ";" : c)
+          w = w c
           continue
         }
         if (c == "\\" && d == NL) { i++; continue }
@@ -382,6 +400,145 @@ options_in() {
   done
 }
 
+# The longest commit subject, in characters, the way tools/workflow.sh
+# counts a branch's subjects (awk's length).
+SUBJECT_LIMIT=72
+
+# subject_judge SUBJECT: refuses a commit subject over SUBJECT_LIMIT.
+subject_judge() {
+  len=$(printf '%s\n' "$1" | awk '{ print length }')
+  [ "$len" -le "$SUBJECT_LIMIT" ] || refuse "a commit subject of $len characters, over the limit of $SUBJECT_LIMIT: shorten it and commit again"
+}
+
+# subject_of_message MESSAGE: judges a -m value by its first paragraph, as
+# git log --format=%s does and tools/workflow.sh counts: the lines up to the
+# first blank line, each stripped of its trailing spaces and tabs, joined
+# with single spaces. The lexer keeps a line break inside quotes as the
+# character \001, so the lines are cut at \001: a body after a blank line
+# never counts, and a ";" belongs to the subject, judged whole. Leading
+# blank lines (\001, spaces, tabs) are dropped first, as git does and
+# subject_of_file does, so the subject starts at the first line that is not
+# blank, its own leading spaces still counting.
+subject_of_message() {
+  lb=$(printf '\001')
+  tab=$(printf '\t')
+  rest=$1
+  while :; do
+    # a blank line: spaces and tabs up to a \001, dropped with it
+    pad=${rest%%[!" $tab"]*}
+    case "${rest#"$pad"}" in
+      "$lb"*) rest=${rest#"$pad"}; rest=${rest#?} ;;
+      *) break ;;
+    esac
+  done
+  subject=
+  sep=
+  while :; do
+    line=${rest%%"$lb"*}
+    line=${line%"${line##*[!" $tab"]}"}
+    subject="$subject$sep$line"
+    sep=" "
+    case "$rest" in *"$lb"*) rest=${rest#*"$lb"} ;; *) break ;; esac
+    # the paragraph ends at a blank line or at the end of the message
+    pad=${rest%%[!" $tab"]*}
+    case "${rest#"$pad"}" in "$lb"* | "") break ;; esac
+  done
+  subject_judge "$subject"
+}
+
+# subject_of_file FILE: judges the first paragraph of FILE, its lines
+# joined as subject_of_message does, after its leading blank lines, in the
+# -C worktree when given, else in the project. A relative FILE after a cd
+# of the line is refused, since git would read it in the directory cd
+# chose, which an operator before it (a pipe, ||) may not even have
+# changed. A FILE after a write of the line (a redirect but to /dev/null,
+# cp, mv, touch, rm, git mv, git rm, git restore, git merge, git checkout,
+# git worktree add, make, sh, openspec, npx) is refused too, since the
+# file is read now, before that write runs, and its old content would be
+# judged. A file that does not exist, one that is not a readable regular
+# file, and standard input pass: git fails on a missing file itself, and a
+# pipe cannot be read twice.
+subject_of_file() {
+  [ "$1" != - ] || return 0
+  [ -z "$wrote" ] || refuse "git commit -F with a file written earlier on the line, which the guard reads before that write runs: write the file in a call of its own, then commit: $1"
+  path=$1
+  case "$path" in
+    /*) ;;
+    *)
+      [ -z "$moved" ] || refuse "git commit -F with a relative path after a cd, which the guard cannot read: give the file as an absolute path or commit with git -C tmp/.NAME instead of a cd: $path"
+      case "${wt:-.}" in /*) path="$wt/$path" ;; *) path="$project/${wt:-.}/$path" ;; esac ;;
+  esac
+  { [ -f "$path" ] && [ -r "$path" ]; } || return 0
+  first=$(awk '/^[ \t\r]*$/ { if (n) exit; next } { sub(/[ \t\r]+$/, ""); s = n ? s " " $0 : $0; n = 1 } END { print s }' "$path" 2> /dev/null) || return 0
+  subject_judge "$first"
+}
+
+# blank_message VALUE: true when a -m value is only spaces, tabs, and line
+# breaks (the lexer's \001), which git drops as it joins the -m paragraphs.
+blank_message() {
+  case "$1" in
+    *[!" $(printf '\t\001')"]*) return 1 ;;
+  esac
+  return 0
+}
+
+# commit_form WORD...: the words of git commit after its verb. The first
+# message option decides: -m VALUE, -mVALUE, --message=VALUE, --message
+# VALUE (any prefix of --message), a cluster of short options ending in m
+# (-qm, -am), and for a file -F FILE, -FFILE, --file=FILE, --file FILE
+# (from --fil on). A blank -m is skipped, since git drops it and takes the
+# next -m as the subject. Later message options are the body and the
+# trailer. Words after -- are paths.
+commit_form() {
+  while [ $# -gt 0 ]; do
+    a=$1
+    shift
+    case "$a" in
+      --) return 0 ;;
+      --?*)
+        name=${a#--}
+        val=""
+        has=""
+        case "$name" in *=*) val=${name#*=}; has=1; name=${name%%=*} ;; esac
+        kind=""
+        if [ -n "$name" ]; then
+          case message in "$name"*) kind=m ;; esac
+          case file in "$name"*) [ ${#name} -ge 3 ] && kind=f ;; esac
+        fi
+        [ -n "$kind" ] || continue
+        if [ -z "$has" ]; then
+          [ $# -gt 0 ] || return 0
+          val=$1
+          shift
+        fi
+        if [ "$kind" = m ] && blank_message "$val"; then continue; fi
+        if [ "$kind" = m ]; then subject_of_message "$val"; else subject_of_file "$val"; fi
+        return 0 ;;
+      -?*)
+        rest=${a#-}
+        while [ -n "$rest" ]; do
+          ch=${rest%"${rest#?}"}
+          rest=${rest#?}
+          case "$ch" in
+            m|F)
+              if [ -z "$rest" ]; then
+                [ $# -gt 0 ] || return 0
+                rest=$1
+                shift
+              fi
+              if [ "$ch" = m ] && blank_message "$rest"; then rest=""; continue; fi
+              if [ "$ch" = m ]; then subject_of_message "$rest"; else subject_of_file "$rest"; fi
+              return 0 ;;
+            C|c|t)
+              [ -n "$rest" ] || { [ $# -eq 0 ] || shift; }
+              rest="" ;;
+            S|u) rest="" ;;
+          esac
+        done ;;
+    esac
+  done
+}
+
 git_form() {
   shift
   wt=""
@@ -463,7 +620,8 @@ git_form() {
                 fi ;;
             esac
           done
-          [ $paths -ge 1 ] || refuse "git worktree add without a path" ;;
+          [ $paths -ge 1 ] || refuse "git worktree add without a path"
+          wrote_now=1 ;;
         remove)
           paths=0
           for a in "$@"; do
@@ -480,6 +638,7 @@ git_form() {
       esac ;;
     checkout)
       [ -n "$wt" ] && worktree "$wt" || refuse "git checkout outside a worktree tmp/.NAME"
+      wrote_now=1
       options_in "-q --quiet --detach -f --force origin/main" "$@" || refuse "git checkout other than of origin/main"
       case " $* " in *" origin/main "*) ;; *) refuse "git checkout other than of origin/main" ;; esac ;;
     merge)
@@ -489,8 +648,11 @@ git_form() {
           -m) [ $# -ge 2 ] || refuse "git merge -m without a message"; shift 2 ;;
           *) refuse "git merge other than of origin/main: $1" ;;
         esac
-      done ;;
-    add|commit|mv|rm|restore) ;;
+      done
+      wrote_now=1 ;;
+    commit) commit_form "$@" ;;
+    mv|rm|restore) wrote_now=1 ;;
+    add) ;;
     *) refuse "git $verb is not a command of this profile" ;;
   esac
 }
@@ -560,6 +722,7 @@ files_form() {
       esac
     fi
     write_target "$a" command
+    case "$cmd" in cp|mv|touch|rm) wrote_now=1 ;; esac
   done
 }
 
@@ -676,16 +839,18 @@ judge() {
       shift 3
       for a in "$@"; do case "$a" in -*) refuse "the sed option $a" ;; esac; done ;;
     cd)
-      [ $# -eq 2 ] && project_or_worktree "$2" || refuse "cd other than to the project or a worktree tmp/.NAME: ${2:-}" ;;
+      [ $# -eq 2 ] && project_or_worktree "$2" || refuse "cd other than to the project or a worktree tmp/.NAME: ${2:-}"
+      moved=1 ;;
     git) git_form "$@" ;;
-    make) make_form "$@" ;;
-    sh) script_form "$@" ;;
+    make) make_form "$@"; wrote_now=1 ;;
+    sh) script_form "$@"; wrote_now=1 ;;
     mkdir|rm|cp|mv|touch|chmod) files_form "$@" ;;
-    openspec) ;;
+    openspec) wrote_now=1 ;;
     npx)
       pkg=${2:-}
       case "$pkg" in -y|--yes) pkg=${3:-} ;; esac
-      case "$pkg" in @fission-ai/openspec@2.1.1) ;; *) refuse "npx of other than the Makefile's OPENSPEC_PACKAGE" ;; esac ;;
+      case "$pkg" in @fission-ai/openspec@2.1.1) ;; *) refuse "npx of other than the Makefile's OPENSPEC_PACKAGE" ;; esac
+      wrote_now=1 ;;
     *) refuse "$1 is not a command of this profile" ;;
   esac
   for w in "$@"; do
@@ -698,8 +863,8 @@ redirect() {
   word_rules "$2"
   case "$1" in
     r) ;;
-    d) matches "$2" '^([0-9]+|-)$' || write_target "$2" redirect ;;
-    *) write_target "$2" redirect ;;
+    d) matches "$2" '^([0-9]+|-)$' || { write_target "$2" redirect; [ "$2" = /dev/null ] || wrote_now=1; } ;;
+    *) write_target "$2" redirect; [ "$2" = /dev/null ] || wrote_now=1 ;;
   esac
 }
 
@@ -709,7 +874,7 @@ redirect() {
 # case keeps the two equal). While the project's .git/config sets one,
 # which branch code run by the checks can write, every call is refused, so
 # no git command an agent runs starts a command the branch chose.
-RISKY_CONFIG='^(core\.(fsmonitor|hookspath|sshcommand|gitproxy|pager|editor|askpass|alternaterefscommand|worktree)|diff\.external|diff\..+\.(textconv|command)|filter\..+|merge\..+\.driver|sequence\.editor|credential\..+|gpg\..+|uploadpack\..+|url\..+\.(insteadof|pushinsteadof)|remote\.origin\.(pushurl|uploadpack|receivepack|proxy|vcs)|http\..+|protocol\..+|include\..+|includeif\..+|extensions\.worktreeconfig)$'
+RISKY_CONFIG='^(core\.(fsmonitor|hookspath|sshcommand|gitproxy|pager|editor|askpass|alternaterefscommand|worktree)|diff\.external|pager\..+|diff\..+\.(textconv|command)|filter\..+|merge\..+\.driver|sequence\.editor|credential\..+|gpg\..+|uploadpack\..+|url\..+\.(insteadof|pushinsteadof)|remote\.origin\.(pushurl|uploadpack|receivepack|proxy|vcs)|http\..+|protocol\..+|include\..+|includeif\..+|extensions\.worktreeconfig)$'
 # The guard's git reads no global or system configuration, which branch
 # code can write too (a global insteadOf would answer for a fake origin).
 GIT_CONFIG_GLOBAL=/dev/null
@@ -753,6 +918,18 @@ case "$tool" in
     [ -n "$path" ] || refuse "a file edit without a path"
     write_target "$path" file
     exit 0 ;;
+  Skill)
+    skill=$(printf '%s' "$input" | field skill)
+    [ -n "$skill" ] || refuse "a Skill call without a skill name"
+    case "$skill" in
+      */*|*\\*|*..*) refuse "a skill name holding a path: $skill" ;;
+    esac
+    listed=""
+    for s in $SKILLS; do
+      [ "$skill" != "$s" ] || listed=yes
+    done
+    [ -n "$listed" ] || refuse "the skill $skill, which is none of the openspec skills the agents run: $SKILLS"
+    exit 0 ;;
   *) refuse "the tool ${tool:-without a name}, which this guard does not judge" ;;
 esac
 
@@ -762,6 +939,9 @@ IFS='
 '
 set -f
 pending=""
+moved=""
+wrote=""
+wrote_now=""
 set --
 for t in $tokens; do
   IFS=$default_ifs
@@ -775,7 +955,7 @@ for t in $tokens; do
         set -- "$@" "${t#W}"
       fi ;;
     R*) [ -z "$pending" ] || refuse "a redirection without a target"; pending=${t#R} ;;
-    O*) [ -z "$pending" ] || refuse "a redirection without a target"; judge "$@"; set -- ;;
+    O*) [ -z "$pending" ] || refuse "a redirection without a target"; judge "$@"; set --; [ -z "$wrote_now" ] || wrote=1 ;;
   esac
 done
 IFS=$default_ifs

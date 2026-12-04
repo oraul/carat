@@ -69,6 +69,30 @@ module Carat
         hit
       end
 
+      # The first row, from row from looking forward or backward and round
+      # the end of the buffer, whose line the pattern matches, -1 when
+      # none does or the budget ran out (the budget says which). from may
+      # lie one line past either end, and is the row looked at first.
+      #: (Buffer, SearchPattern, Integer, bool, SearchBudget) -> Integer
+      def self.row_matching(buffer, pattern, from, forward, budget)
+        lines = buffer.line_count
+        at = from
+        at += lines while at < 0
+        at -= lines while at >= lines
+        seen = 0
+        while seen < lines
+          text = searchable(buffer.line(at))
+          found = match_at(pattern, text, text.length, 0, budget)
+          return -1 if budget.stopped
+          return at unless found.nil?
+          at += forward ? 1 : -1
+          at = 0 if at >= lines
+          at = lines - 1 if at < 0
+          seen += 1
+        end
+        -1
+      end
+
       # The text the engine matches for a line: the line itself when it
       # is valid UTF-8, else a copy with U+FFFD for each illegal byte.
       #: (String) -> String

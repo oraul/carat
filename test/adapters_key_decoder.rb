@@ -89,8 +89,8 @@ module AdaptersKeyDecoderTest
       ["paste: an Escape and a colon are text, not keys", "\e[200~a\e:w!\e[201~", [97 | pa, 0x3A | pa, 119 | pa, 0x21 | pa]],
       ["paste: a lone Escape before the end mark is dropped", "\e[200~\e\e[201~", []],
       ["paste: an empty paste", "\e[200~\e[201~", []],
-      ["paste: keys before and after", "x\e[200~y\e[201~z", [120, 121 | pa, 122]],
-      ["paste: a key after the paste is a key again", "\e[200~a\e[201~\e[A", [97 | pa, K::UP]],
+      ["paste: a key before the paste is a key, the one straight after its end mark is dropped", "x\e[200~y\e[201~z", [120, 121 | pa]],
+      ["paste: a key read straight after the end mark in the same read is dropped", "\e[200~a\e[201~\e[A", [97 | pa]],
       ["paste: two pastes in one read", "\e[200~a\e[201~\e[200~b\e[201~", [97 | pa, 98 | pa]],
       ["paste: an arrow sequence inside is text", "\e[200~\e[A\e[201~", [0x5B | pa, 65 | pa]],
       ["paste: LF is a newline", "\e[200~a\nb\e[201~", [97 | pa, 13 | pa, 98 | pa]],
@@ -101,10 +101,12 @@ module AdaptersKeyDecoderTest
       ["paste: other control bytes and DEL are dropped", "\e[200~a\x01\x03\x7fb\e[201~", [97 | pa, 98 | pa]],
       ["paste: a multi-byte character", "\e[200~é日\e[201~", [233 | pa, 0x65E5 | pa]],
       ["paste: an illegal byte is U+FFFD", "\e[200~\xff\e[201~", [0xFFFD | pa]],
-      ["paste: a lead byte does not swallow the end mark", "\e[200~\xc3\e[201~z", [0xFFFD | pa, 122]],
+      ["paste: a lead byte does not swallow the end mark", "\e[200~\xc3\e[201~z", [0xFFFD | pa]],
       ["paste: trailing blanks are kept", "\e[200~a  \e[201~", [97 | pa, 32 | pa, 32 | pa]],
       ["paste: the end mark outside a paste is an unknown key", "\e[201~", [K::UNKNOWN]],
-      ["paste: an end mark inside the text ends the paste early, so the rest is keys (a terminal that passes the mark through)", "\e[200~a\e[201~:w!\e[201~", [97 | pa, 0x3A, 119, 0x21, K::UNKNOWN]]
+      # Scenario: Bytes after a mid-paste end mark.
+      ["paste: an end mark inside the text ends the paste early, the keys after it in the same read are dropped (a terminal that passes the mark through)", "\e[200~a\e[201~\e:w!\r\e[201~", [97 | pa]],
+      ["paste: a second paste after an early end mark is still text", "\e[200~a\e[201~:w!\e[200~b\e[201~", [97 | pa, 98 | pa]]
     ]) { |bytes| Decoder.new.feed(bytes) }
 
     # A paste split across reads, at the start mark, inside a character,
@@ -115,8 +117,13 @@ module AdaptersKeyDecoderTest
     got.concat(d.feed("\xa9\e[2".b))
     got.concat(d.flush)
     t.assert_equal([97 | pa, 233 | pa], got, "paste: a paste split inside the mark and a character, flushed mid-mark, keeps its text")
-    t.assert_equal([122], d.feed("01~z"), "paste: the end mark finished in the next read ends the paste")
+    t.assert_equal([], d.feed("01~z"), "paste: a key read after the end mark finished in the next read is dropped with it")
     t.assert_equal(false, d.pending?, "paste: nothing pending after the paste")
+
+    d = Decoder.new
+    d.feed("\e[200~a\e[201~")
+    t.assert_equal([122], d.feed("z"), "paste: a key of the next read after a paste is a key again")
+    t.assert_equal(false, d.pending?, "paste: nothing pending after the key")
 
     d = Decoder.new
     d.feed("\e[200~a\e")

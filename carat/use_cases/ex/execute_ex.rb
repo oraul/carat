@@ -1,6 +1,11 @@
 require_relative "../../domain/editor_state"
 require_relative "../../domain/ex_grammar"
+require_relative "../../domain/ex_command"
 require_relative "../../domain/ex_range"
+require_relative "../../domain/last_search"
+require_relative "../../domain/last_substitute"
+require_relative "../../domain/range_finder"
+require_relative "../../domain/search_budget"
 require_relative "../../domain/messages"
 require_relative "../../domain/motions"
 require_relative "../outcome"
@@ -22,9 +27,16 @@ module Carat
     class ExecuteEx < CommandRunner
       attr_reader :commands #: ExTable
 
-      #: (commands: ExTable) -> void
-      def initialize(commands:)
+      # @rbs @last_search: Domain::LastSearch
+      # @rbs @last_substitute: Domain::LastSubstitute
+      # @rbs @budget: Domain::SearchBudget
+
+      #: (commands: ExTable, last_search: Domain::LastSearch, last_substitute: Domain::LastSubstitute) -> void
+      def initialize(commands:, last_search:, last_substitute:)
         @commands = commands
+        @last_search = last_search
+        @last_substitute = last_substitute
+        @budget = Domain::SearchBudget.new(left: Domain::SearchBudget::SEARCH)
       end
 
       # Returns the handler's outcome, E492, or E481.
@@ -32,6 +44,11 @@ module Carat
       # @rbs text: String
       def call(state, text)
         command = Domain::ExGrammar.parse(text)
+        if searched?(command.range)
+          lines = pattern_lines(state, command.range)
+          return Outcome.failure(lines.error) unless lines.ok?
+          command = numbered(command, lines)
+        end
         if command.name.empty?
           return unknown(text) unless command.args.empty?
           return command.range.empty? ? Outcome.none : go_to(state, command.range)
@@ -43,6 +60,32 @@ module Carat
       end
 
       private
+
+      # Whether a range holds a pattern address, which the handlers do not
+      # read: it is turned into line numbers before they run.
+      #: (String) -> bool
+      def searched?(range)
+        range.include?("/") || range.include?("?")
+      end
+
+      # The lines a range with a pattern names, the patterns read under
+      # one search budget for the whole command.
+      #: (Domain::EditorState, String) -> Domain::ExRange
+      def pattern_lines(state, range)
+        memory = @last_substitute
+        options = state.options
+        @budget.reset(Domain::SearchBudget::SEARCH)
+        finder = Domain::RangeFinder.new(buffer: state.buffer, last_source: @last_search.pattern, ignorecase: options.ignorecase, smartcase: options.smartcase, previous: memory.previous, previous_kept: memory.previous_kept, budget: @budget, enabled: true)
+        Domain::ExRange.resolve_with(range, state.cursor.row, state.buffer.line_count, state.window.last_selection, finder)
+      end
+
+      # The command with its range as the line numbers lines holds, one
+      # address for one, two for more.
+      #: (Domain::ExCommand, Domain::ExRange) -> Domain::ExCommand
+      def numbered(command, lines)
+        range = lines.addresses == 1 ? (lines.first + 1).to_s : "#{lines.first + 1},#{lines.last + 1}"
+        Domain::ExCommand.new(range: range, name: command.name, bang: command.bang, args: command.args, literal: command.literal)
+      end
 
       # A range alone: the cursor to its last line, recording the position
       # left in the window's jump list.
