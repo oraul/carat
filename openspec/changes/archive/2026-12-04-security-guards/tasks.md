@@ -86,3 +86,10 @@
 
 - [x] 9.1 Name the seven scenarios no test named, as "# Scenario:" comments in the tests that hold them [verify] (test: sh tools/guard_lows_test.sh scenario-names)
 - [x] 9.2 Say in README.md the ex range forms the change added, as its spec changed [verify] (test: sh tools/guard_lows_test.sh readme-ranges)
+
+## 13. Review round 2.1 findings
+
+- [ ] 13.1 Verify section reuses the numbers 9.1 and 9.2 of review round 1.4 (finding: Verify section reuses the numbers 9.1 and 9.2 of review round 1.4) [review] (test: sh tools/guard_lows_test.sh task-ids)
+  Number the verify section 12 and its tasks 12.1 and 12.2, each with its own test first commit, and let no task number or section number repeat in this file
+- [ ] 13.2 Commit 5d1b5eb is a test-only rename typed fix and names a task that does not exist (finding: Commit 5d1b5eb is a test-only rename typed fix and names a task that does not exist) [review] (test: sh tools/guard_lows_test.sh commit-scopes)
+  Record the rename as task 11.3, a gone task since its reused locals are gone, and let every task scope of a commit of the branch name a task of this file
