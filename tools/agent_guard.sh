@@ -56,7 +56,9 @@
 # message but a commit whose subject is over 72 characters (the subject
 # is the first paragraph of the first -m message or of the first -F file,
 # its lines joined with spaces as git log --format=%s joins them; a file
-# not yet written passes, and a relative file after a cd is refused);
+# that does not exist passes, and a -F file is refused after a cd of the
+# line (relative) or a write of the line (a redirect, cp, mv, touch, rm),
+# since the guard reads it before the line runs);
 # make -s -k [-C tmp/.NAME] TARGET with the variables of MAKE_VARS, no
 # shell character in a value; openspec and npx of the Makefile's
 # OPENSPEC_PACKAGE alone; mkdir rm cp mv touch chmod; [BASE=REV] sh
@@ -447,12 +449,15 @@ subject_of_message() {
 # the -C worktree when given, else in the project. A relative FILE after a
 # cd of the line is refused, since git would read it in the directory cd
 # chose, which an operator before it (a pipe, ||) may not even have
-# changed. A file that does not exist yet (an earlier command of the line
-# may write it), one that is not a readable regular file, and standard
-# input pass: git fails on a missing file itself, and a pipe cannot be read
+# changed. A FILE after a write of the line (a redirect but to /dev/null,
+# cp, mv, touch, rm) is refused too, since the file is read now, before
+# that write runs, and its old content would be judged. A file that does
+# not exist, one that is not a readable regular file, and standard input
+# pass: git fails on a missing file itself, and a pipe cannot be read
 # twice.
 subject_of_file() {
   [ "$1" != - ] || return 0
+  [ -z "$wrote" ] || refuse "git commit -F with a file written earlier on the line, which the guard reads before that write runs: write the file in a call of its own, then commit: $1"
   path=$1
   case "$path" in
     /*) ;;
@@ -696,6 +701,7 @@ files_form() {
       esac
     fi
     write_target "$a" command
+    case "$cmd" in cp|mv|touch|rm) wrote_now=1 ;; esac
   done
 }
 
@@ -835,8 +841,8 @@ redirect() {
   word_rules "$2"
   case "$1" in
     r) ;;
-    d) matches "$2" '^([0-9]+|-)$' || write_target "$2" redirect ;;
-    *) write_target "$2" redirect ;;
+    d) matches "$2" '^([0-9]+|-)$' || { write_target "$2" redirect; [ "$2" = /dev/null ] || wrote_now=1; } ;;
+    *) write_target "$2" redirect; [ "$2" = /dev/null ] || wrote_now=1 ;;
   esac
 }
 
@@ -912,6 +918,8 @@ IFS='
 set -f
 pending=""
 moved=""
+wrote=""
+wrote_now=""
 set --
 for t in $tokens; do
   IFS=$default_ifs
@@ -925,7 +933,7 @@ for t in $tokens; do
         set -- "$@" "${t#W}"
       fi ;;
     R*) [ -z "$pending" ] || refuse "a redirection without a target"; pending=${t#R} ;;
-    O*) [ -z "$pending" ] || refuse "a redirection without a target"; judge "$@"; set -- ;;
+    O*) [ -z "$pending" ] || refuse "a redirection without a target"; judge "$@"; set --; [ -z "$wrote_now" ] || wrote=1 ;;
   esac
 done
 IFS=$default_ifs
