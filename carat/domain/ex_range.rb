@@ -1,5 +1,6 @@
 require_relative "selection"
 require_relative "messages"
+require_relative "ex_count"
 require_relative "range_finder"
 require_relative "utf8"
 require_relative "vim_pattern"
@@ -27,8 +28,6 @@ module Carat
       BACKWARDS = "E493: Backwards range given"
       NO_MARK = "E20: Mark not set"
       UNREAD = "Not implemented: "
-      # A line number is read up to this, which no buffer reaches.
-      MAX_NUMBER = 1_000_000_000
 
       #: () -> bool
       def ok?
@@ -132,40 +131,25 @@ module Carat
           line = hit.line
           i = 1 + stop + (stop < rest.bytesize ? 1 : 0)
         elsif first >= 48 && first <= 57
-          i = digits_end(text, 0)
-          line = line_number(text.byteslice(0, i).to_s)
-          j = skip_blanks(text, i)
-          return refused("#{UNREAD}address #{text}") if j < n && text.getbyte(j).to_i >= 48 && text.getbyte(j).to_i <= 57
+          read = ExCount.read(text, 0)
+          line = read.value
+          i = read.stop
+          j = ExCount.blanks_end(text, i)
+          return refused("#{UNREAD}address #{text}") if j < n && ExCount.digit?(text.getbyte(j).to_i)
         end
         while i < n
-          i = skip_blanks(text, i)
+          i = ExCount.blanks_end(text, i)
           break if i >= n
           sign = text.getbyte(i).to_i
           return refused(INVALID) unless sign == 43 || sign == 45
           i += 1
-          stop = digits_end(text, i)
-          amount = stop > i ? line_number(text.byteslice(i, stop - i).to_s) : 1
+          read = ExCount.read(text, i)
+          amount = read.value < 0 ? 1 : read.value
           line += sign == 43 ? amount : -amount
-          i = stop
+          i = read.stop
         end
         return refused(INVALID) if line < 0 || line > line_count
         ExRange.new(first: line, last: line, given: true, error: "", addresses: 1)
-      end
-
-      # The byte after the run of decimal digits of text from byte i.
-      #: (String, Integer) -> Integer
-      def self.digits_end(text, i)
-        j = i
-        j += 1 while j < text.bytesize && text.getbyte(j).to_i >= 48 && text.getbyte(j).to_i <= 57
-        j
-      end
-
-      # The byte after the run of blanks of text from byte i.
-      #: (String, Integer) -> Integer
-      def self.skip_blanks(text, i)
-        j = i
-        j += 1 while j < text.bytesize && (text.getbyte(j) == 32 || text.getbyte(j) == 9)
-        j
       end
 
       # The target address of :m, :co, and :t as the row the lines are put
@@ -238,16 +222,9 @@ module Carat
       # The decimal number text holds, -1 when it holds anything else.
       #: (String) -> Integer
       def self.line_number(text)
-        value = 0
-        i = 0
-        n = text.bytesize
-        while i < n
-          byte = text.getbyte(i).to_i
-          return -1 if byte < 48 || byte > 57
-          value = value * 10 + (byte - 48) if value < MAX_NUMBER
-          i += 1
-        end
-        value
+        read = ExCount.read(text, 0)
+        return -1 if read.value < 0 || read.stop != text.bytesize
+        read.value
       end
     end
   end

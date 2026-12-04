@@ -1,4 +1,5 @@
 require_relative "delimited_pattern"
+require_relative "ex_count"
 
 module Carat
   module Domain
@@ -23,8 +24,6 @@ module Carat
       FLAG_CHARS = "cegriIpn#l"
       # The characters after :s that are flags or a count, not a delimiter.
       NOT_DELIMITERS = "0123456789cegriIp|\""
-      # A count is read up to this, which no buffer reaches.
-      MAX_COUNT = 1_000_000_000
 
       #: () -> bool
       def ok?
@@ -75,16 +74,10 @@ module Carat
         i += 1 if n > 0 && text.getbyte(0) == 38
         i += 1 while i < n && listed?(FLAG_CHARS, text.getbyte(i).to_i)
         flags = text.byteslice(0, i).to_s
-        i += 1 while i < n && (text.getbyte(i) == 32 || text.getbyte(i) == 9)
-        count = -1
-        if i < n && digit?(text.getbyte(i).to_i)
-          count = 0
-          while i < n && digit?(text.getbyte(i).to_i)
-            count = count * 10 + (text.getbyte(i).to_i - 48) if count < MAX_COUNT
-            i += 1
-          end
-        end
-        i += 1 while i < n && (text.getbyte(i) == 32 || text.getbyte(i) == 9)
+        i = ExCount.blanks_end(text, i)
+        read = ExCount.read(text, i)
+        count = read.value
+        i = ExCount.blanks_end(text, read.stop)
         if i < n && text.getbyte(i) != 34
           return refused("E488: Trailing characters: #{text.byteslice(i, n - i)}")
         end
@@ -95,11 +88,6 @@ module Carat
       #: (String, Integer) -> bool
       def self.listed?(list, byte)
         byte < 128 && list.include?(byte.chr)
-      end
-
-      #: (Integer) -> bool
-      def self.digit?(byte)
-        byte >= 48 && byte <= 57
       end
     end
   end
