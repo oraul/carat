@@ -3,7 +3,7 @@
 # admits and refuses, and the other tools the sprint's tasks touch.
 # tools/tools_test.sh runs every group as a case.
 # Usage: sh tools/tools_backlog_test.sh [GROUP...]   with no group, every group runs;
-# groups: redirect-read, cp-target, openspec-pin, modules, hook-cwd, json-escapes, tilde, uniq-value, cd-relative, change-lookup, printf-header, dangling-link, worktree-once, ruby-guard, trailer-copies, binary-scan, gate-paths, replace-refs
+# groups: redirect-read, cp-target, openspec-pin, modules, hook-cwd, json-escapes, tilde, uniq-value, cd-relative, change-lookup, printf-header, dangling-link, worktree-once, ruby-guard, trailer-copies, binary-scan, gate-paths, replace-refs, merge-resolution
 # Run from anywhere; paths come from this file's place.
 set -u
 here=$(cd "$(dirname "$0")" && pwd)
@@ -444,7 +444,28 @@ group_replace_refs() {
   check "replace-refs: the origin gate passes a clone without one" 0 'ok   origin' sh -c 'cd "$1/rep2" && BASE=HEAD sh "$2/gates.sh" origin' _ "$proj" "$here"
 }
 
-groups=${*:-redirect-read cp-target openspec-pin modules hook-cwd json-escapes tilde uniq-value cd-relative change-lookup printf-header dangling-link worktree-once ruby-guard trailer-copies binary-scan gate-paths replace-refs}
+group_merge_resolution() {
+  AWS_KEY="AK""IAABCDEFGHIJKLMNOP"
+  gate_repo mr1
+  printf 'one\ntwo\nthree\n' > conf.txt
+  gcommit "chore: a file"
+  gq checkout -q main
+  gq merge -q --ff-only chore/mr1
+  gq checkout -q -b side
+  printf 'one\ntwo side\nthree\n' > conf.txt
+  gcommit "chore: the side change"
+  gq checkout -q chore/mr1
+  printf 'one\ntwo branch\nthree\n' > conf.txt
+  gcommit "chore: the branch change"
+  gq merge -q side > /dev/null 2>&1
+  printf 'one\naws_id = %s\nthree\n' "$AWS_KEY" > conf.txt
+  gq add -A
+  gq commit -q -m "chore: resolve the merge" -m "$TRAILER"
+  check "merge-resolution: the content gate reads a secret only a merge's resolution adds" 1 'FAIL content: conf[.]txt:2: secret: ' gate_in "$proj/mr1" content
+  check "merge-resolution: the log scan reads it" 1 'conf[.]txt:2: secret: ' sh -c 'cd "$1/mr1" && sh "$2/scan_text.sh" --log main..HEAD' _ "$proj" "$here"
+}
+
+groups=${*:-redirect-read cp-target openspec-pin modules hook-cwd json-escapes tilde uniq-value cd-relative change-lookup printf-header dangling-link worktree-once ruby-guard trailer-copies binary-scan gate-paths replace-refs merge-resolution}
 for g in $groups; do
   case $g in
     redirect-read) group_redirect_read ;;
@@ -465,6 +486,7 @@ for g in $groups; do
     binary-scan) group_binary_scan ;;
     gate-paths) group_gate_paths ;;
     replace-refs) group_replace_refs ;;
+    merge-resolution) group_merge_resolution ;;
     *) echo "unknown group: $g"; exit 2 ;;
   esac
 done
