@@ -276,7 +276,7 @@ module Carat
           i += 1
         end
         ascii = options.icons == "ascii"
-        paint_separators(back, layout, layout.root, Domain::BorderStyle.splits(options.winborder, ascii)[Domain::BorderStyle::VERTICAL], !@plain && !@basic_colors)
+        paint_separators(back, layout, layout.root, split_code(options.winborder, ascii, Domain::BorderStyle::VERTICAL), !@plain && !@basic_colors)
         paint_headers(back, tab, options.icons)
         paint_winbars(back, tab, in_float, ascii)
         if bar >= tabline
@@ -687,7 +687,7 @@ module Carat
         return if below == bar
         frame.blank(below, x, x + width)
         @repainted[below] = 1 if @floating
-        code = Domain::BorderStyle.splits(options.winborder, options.icons == "ascii")[Domain::BorderStyle::HORIZONTAL]
+        code = split_code(options.winborder, options.icons == "ascii", Domain::BorderStyle::HORIZONTAL)
         c = x
         while c < x + width
           frame.put_code(below, c, code, 1, Domain::Highlight::WINDOW_SEPARATOR)
@@ -1036,6 +1036,18 @@ module Carat
         eol = @sel_end
         return unless eol >= 0 && eol >= left && eol < left + width
         frame.put(frame_row, col + eol - left, " ", Domain::Highlight::VISUAL)
+      end
+
+      # The code point of the line between split windows under a border
+      # style at an index of its set (BorderStyle::VERTICAL for the column,
+      # HORIZONTAL for the row): the style's own, and the single line (the
+      # ASCII form when ascii) where the style draws none, so two windows
+      # of one color keep a visible edge.
+      #: (String, bool, Integer) -> Integer
+      def split_code(style, ascii, index)
+        edge = Domain::BorderStyle.glyphs(style, ascii)
+        edge = ascii ? Domain::BorderStyle::ASCII : Domain::BorderStyle::SINGLE if style == "none" || style == "solid"
+        edge[index]
       end
 
       # A separator column of the code point after every child of a row
