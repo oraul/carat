@@ -1938,6 +1938,7 @@ expect "architecture map: the generator-text group passes" 0 "^ok   architecture
 expect "architecture map: the conventions group passes" 0 "^ok   architecture map: conventions$" sh "$here/architecture_map_test.sh" conventions
 expect "architecture map: the concurrency-tags group passes" 0 "^ok   architecture map: concurrency-tags$" sh "$here/architecture_map_test.sh" concurrency-tags
 expect "architecture map: the refs-fence group passes" 0 "^ok   architecture map: refs-fence$" sh "$here/architecture_map_test.sh" refs-fence
+expect "architecture map: the change-notes group passes" 0 "^ok   architecture map: change-notes$" sh "$here/architecture_map_test.sh" change-notes
 
 # The async port sprint's document test (tools/async_port_test.sh): an unknown
 # group is refused, and a directory without the architecture fails its group.

@@ -5,7 +5,7 @@
 # what the documents say.
 # Usage: sh tools/architecture_map_test.sh [GROUP...]   with no group, every group runs;
 # groups: refs, stages, moved, rules, tree-refs, new-groups, new-uses, generator-text, conventions,
-# concurrency-tags, refs-fence
+# concurrency-tags, refs-fence, change-notes
 # Run from the repository root.
 set -u
 here=$(cd "$(dirname "$0")" && pwd)
@@ -480,6 +480,31 @@ group_refs_fence() {
   fi
 }
 
+# group_change_notes: the change's design.md names the one production edit
+# of a docs-and-tools change, ListTree#listing in carat/use_cases/files/
+# list_tree.rb, and the analysis budget check that justifies it; the file is
+# read from the change or, once archived, from its archive entry.
+group_change_notes() {
+  design=openspec/changes/architecture-map/design.md
+  [ -f "$design" ] || design=$(ls openspec/changes/archive/*-architecture-map/design.md 2> /dev/null | tail -1)
+  if [ -z "$design" ] || [ ! -f "$design" ]; then
+    echo "fail: no design.md of the architecture-map change"
+    fail=1
+    return
+  fi
+  for phrase in \
+    '`carat/use_cases/files/list_tree.rb`' \
+    '`ListTree#listing`' \
+    'no test is red before it' \
+    '`make test-build`' \
+    'ANALYSIS_ROUNDS'; do
+    if ! grep -q -F -e "$phrase" "$design"; then
+      echo "fail: design.md of the architecture-map change does not say: $phrase"
+      fail=1
+    fi
+  done
+}
+
 # group_generator_text: the text around the generators says GROUP, the name
 # of a context group of the map, where it said AREA, a section number: the
 # Makefile targets and their comment, the arguments table and the wiring
@@ -546,7 +571,7 @@ group_conventions() {
   done
 }
 
-groups=${*:-refs stages moved rules tree-refs new-groups new-uses generator-text conventions concurrency-tags refs-fence}
+groups=${*:-refs stages moved rules tree-refs new-groups new-uses generator-text conventions concurrency-tags refs-fence change-notes}
 for g in $groups; do
   case $g in
     refs) group_refs ;;
@@ -558,6 +583,7 @@ for g in $groups; do
     new-uses) group_new_uses ;;
     concurrency-tags) group_concurrency_tags ;;
     refs-fence) group_refs_fence ;;
+    change-notes) group_change_notes ;;
     generator-text) group_generator_text ;;
     conventions) group_conventions ;;
     *) echo "unknown group: $g"; exit 2 ;;
