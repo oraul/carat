@@ -1880,8 +1880,9 @@ cd "$work" || exit 1
 # Spinel warnings (tools/spinel_warnings.sh): the real build targets run
 # against a stub toolchain under PREFIX, which the Makefile's PATH puts
 # first, with every output in the temporary directory. The stub compiler
-# writes its -o file and prints one warning unless STUB_CLEAN is set; the
-# stub spinel-doctor runs SPINEL, as spinel-doctor does.
+# writes its -o file, prints the timing lines of a report when SP_TIMING is
+# set and one warning unless STUB_CLEAN is set, and exits STUB_STATUS (0
+# unless set); the stub spinel-doctor runs SPINEL, as spinel-doctor does.
 tc="$work/stub-toolchain"
 mkdir -p "$tc/bin" "$tc/out"
 WARNING='spinel: x.rb:1:1: warning: inline RBS: a stub warning'
@@ -1890,8 +1891,9 @@ cat > "$tc/bin/spinel" <<EOF
 out=
 while [ \$# -gt 0 ]; do [ "\$1" = -o ] && out=\$2; shift; done
 [ -n "\$out" ] && : > "\$out"
+[ -n "\${SP_TIMING:-}" ] && printf 'spinel-timing: phase=analysis ms=1.0\nspinel-timing: phase=analysis_renarrow rounds=0\n' >&2
 [ -n "\${STUB_CLEAN:-}" ] || echo "$WARNING" >&2
-exit 0
+exit \${STUB_STATUS:-0}
 EOF
 cat > "$tc/bin/spin" <<'EOF'
 #!/bin/sh
@@ -1915,6 +1917,7 @@ stub_make() {
     BUILD_BINS="$tc/out/carat" GEN_CONFIG_BIN="$tc/out/gen-config" \
     BENCH_KEYS="$tc/out/keys" BUDGET_BIN="$tc/out/keys-budget" TYPES_RBS="$tc/out/carat.rbs" "$target"
 }
+expect "spinel warnings: make dev-build passes without a warning" 0 "^spinel bin/carat[.]rb" stub_make dev-build STUB_CLEAN=1
 expect "spinel warnings: a warning fails make dev-build" 2 "dev-build: Spinel printed 1 warning" stub_make dev-build
 expect "spinel warnings: a warning fails make test-build" 2 "test-build: Spinel printed 1 warning" stub_make test-build
 expect "spinel warnings: a warning fails make build" 2 "build: Spinel printed 1 warning" stub_make build
@@ -1923,6 +1926,8 @@ expect "spinel warnings: a warning fails make diagnose, each line once" 2 "^diag
 expect "spinel warnings: make diagnose passes without a warning" 0 "^spinel-doctor: clean$" stub_make diagnose STUB_CLEAN=1
 expect "spinel warnings: make build passes without a warning" 0 "^Built " stub_make build STUB_CLEAN=1
 expect "spinel warnings: a warning fails make test-one, before any test runs" 2 "^test-one: Spinel printed 1 warning" stub_make test-one T=test/lint.rb
+expect "spinel warnings: a warning fails make diagnose-one" 2 "^diagnose-one: Spinel printed 1 warning" stub_make diagnose-one T=test/lint.rb
+expect "spinel warnings: make diagnose-one passes without a warning" 0 "^spinel-doctor --quiet" stub_make diagnose-one T=test/lint.rb STUB_CLEAN=1
 expect "spinel warnings: a warning fails make bench, before any scenario runs" 2 "^bench: Spinel printed 1 warning" stub_make bench
 expect "spinel warnings: a warning fails make bench-budget" 2 "^bench-budget: Spinel printed 1 warning" stub_make bench-budget
 expect "spinel warnings: a warning fails make types" 2 "^types: Spinel printed 1 warning" stub_make types
@@ -1939,6 +1944,8 @@ expect "spinel warnings: check prints the warning and fails" 1 "^spinel: x[.]rb:
 printf 'spinel: warning: type inference did not converge\n' > "$tc/out/bare.log"
 expect "spinel warnings: check fails on a warning without a location" 1 "^label: Spinel printed 1 warning" \
   sh "$here/spinel_warnings.sh" check label "$tc/out/clean.log" "$tc/out/bare.log"
+expect "spinel warnings: the wrapper keeps a failing status of spinel" 3 "^$WARNING$" \
+  sh -c 'PATH="$1/bin:$PATH" STUB_STATUS=3 SPINEL_WARNINGS_LOG="$1/out/failed.log" "$2" a.rb -o "$1/out/a"' _ "$tc" "$here/spinel_warnings.sh"
 expect "spinel warnings: the wrapper keeps spinel's status and logs its warnings" 0 "^1$" \
   sh -c 'PATH="$1/bin:$PATH" SPINEL_WARNINGS_LOG="$1/out/wrapped.log" "$2" a.rb -o "$1/out/a" 2> /dev/null && grep -c "warning:" "$1/out/wrapped.log"' _ "$tc" "$here/spinel_warnings.sh"
 
