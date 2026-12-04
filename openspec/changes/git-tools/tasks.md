@@ -2,7 +2,7 @@
 
 ## 1. The status reader, the panel, and opening a file (sprint task 1, git-panel)
 
-- [ ] 1.1 Read `git status --porcelain -z --untracked-files=all` into entries: the staged and the unstaged column, a conflicted entry, a rename or a copy with its second path read as part of the entry, a list cut at a whole record with a truncated marker past the read cap, names through the plugin's safe text [sprint 1] (test: make test-one T=test/plugins_git_status.rb)
+- [x] 1.1 Read `git status --porcelain -z --untracked-files=all` into entries: the staged and the unstaged column, a conflicted entry, a rename or a copy with its second path read as part of the entry, a list cut at a whole record with a truncated marker past the read cap, names through the plugin's safe text [sprint 1] (test: make test-one T=test/plugins_git_status.rb)
 - [ ] 1.2 A command and its key open the git panel in a slot, listing the changed files with right-aligned letters, from git run as tasks on the async port (rev-parse then status, each `-c protocol.ext.allow=never -c core.fsmonitor=false`, `-C ROOT`, `--no-optional-locks`), never through run_program, an untracked directory listed as its files [sprint 1] (test: make test-one T=test/editor_git_panel.rb)
 - [ ] 1.3 Enter on a row opens the file joined to the repository root, a row of a subdirectory too, a renamed file by its new path [sprint 1] (test: make test-one T=test/editor_git_panel_open.rb)
 - [ ] 1.4 A slow git leaves keys handled and frames drawn while the list waits, and nothing runs outside a trusted root [sprint 1] (test: make test-one T=test/editor_git_panel_slow.rb)
