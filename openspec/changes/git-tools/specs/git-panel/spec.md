@@ -103,3 +103,22 @@ The repository root found by `git rev-parse --show-toplevel` MAY lie above the w
 #### Scenario: The panel opens from a subdirectory and stages a file of a sibling directory
 - **WHEN** the working directory is /project/sub, /project is trusted, and `s` is pressed on a row of `other/b.txt`
 - **THEN** git runs the add of `other/b.txt` with `-C /project`
+
+### Requirement: Every git argv carries the safety words
+Every git argv of the plugin SHALL be built in one place and carry `-c protocol.ext.allow=never -c core.fsmonitor=false`, and every read-only one (rev-parse, ls-files, cat-file, config, diff, blame, status) SHALL carry `--no-optional-locks` as well; a command that changes the index SHALL read its paths literally. The plugin SHALL submit no argv that fails that check, and no commit, push, or pull argv SHALL be built.
+
+#### Scenario: Every read-only git argv carries the safety words and no optional locks
+- **WHEN** an argv is built for rev-parse, ls-files, cat-file, config, diff, blame, or status
+- **THEN** it holds the safety words and `--no-optional-locks`
+
+#### Scenario: A command that is not read-only is not built as one
+- **WHEN** an argv is asked for add, commit, or no command as a read-only one, or for status, commit, push, or pull as a change
+- **THEN** none is built
+
+#### Scenario: A stub git fails an argv without the words
+- **WHEN** an argv lacks the safety words, or is read-only without `--no-optional-locks`
+- **THEN** the stub git's check fails it
+
+#### Scenario: A session of the panel runs only safe git
+- **WHEN** the panel is listed, a file staged, and files unstaged with and without a commit
+- **THEN** every git command run passes the check

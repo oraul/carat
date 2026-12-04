@@ -1,4 +1,5 @@
 require_relative "../../plugin_api"
+require_relative "argv"
 require_relative "safe_text"
 require_relative "status_reader"
 
@@ -19,7 +20,9 @@ module Carat
       # task of the host, run on the async port, never a blocking request,
       # so keys are handled and frames drawn while git runs, and each
       # carries the safety words that refuse the ext:: transport and the
-      # fsmonitor hook on its command line, and --no-optional-locks. Outside
+      # fsmonitor hook on its command line, and --no-optional-locks on each
+      # read-only one, all built by Argv, which no plugin file bypasses and
+      # whose safe? check ask makes before anything is submitted. Outside
       # a root of language.trusted_roots the host runs no program, and the
       # panel says so. s and u in the panel stage and unstage the file under
       # the cursor, `git --literal-pathspecs add -- PATH` and `restore
@@ -32,7 +35,6 @@ module Carat
       class Plugin < Carat::PluginApi::Plugin
         NAME = "git"
         TITLE = "git"
-        SAFE = ["git", "-c", "protocol.ext.allow=never", "-c", "core.fsmonitor=false"]
         ROOT_STAGE = 1
         STATUS_STAGE = 2
         CHANGE_STAGE = 3
@@ -147,7 +149,7 @@ module Carat
         def start(host)
           cancel(host)
           @stage = ROOT_STAGE
-          ask(host, SAFE + ["--no-optional-locks", "rev-parse", "--show-toplevel"], "git root")
+          ask(host, Argv.read("", ["rev-parse", "--show-toplevel"]), "git root")
         end
 
         # Closes the panel and any ask in flight for it.
@@ -164,10 +166,15 @@ module Carat
           @task = 0
         end
 
-        # Submits the program of the words as a task; a refusal (outside a
-        # trusted root, too many tasks) is shown as an error.
+        # Submits the program of the words as a task; words Argv does not
+        # call safe (none, built by Argv) and a refusal of the host (outside
+        # a trusted root, too many tasks) are shown as an error.
         #: (Carat::PluginApi::Host, Array[String], String) -> void
         def ask(host, words, label)
+          unless Argv.safe?(words)
+            host.message("git: refused a command without the safety words", true)
+            return
+          end
           response = host.submit_task("program", words, label)
           if response.ok
             @task = response.number
@@ -190,7 +197,7 @@ module Carat
           root = PluginApi::Paths.normalize(root)
           @root = root
           @stage = STATUS_STAGE
-          ask(host, SAFE + ["-C", root, "--no-optional-locks", "status", "--porcelain", "-z", "--untracked-files=all"], "git status")
+          ask(host, Argv.read(root, ["status", "--porcelain", "-z", "--untracked-files=all"]), "git status")
         end
 
         # Opens the file of the panel's row in the editing window, or as a
@@ -239,7 +246,7 @@ module Carat
           @unstaged << original if !original.empty? && !leaves?(original)
           cancel(host)
           @stage = HEAD_STAGE
-          ask(host, SAFE + ["-C", @root, "--no-optional-locks", "rev-parse", "--verify", "--quiet", "HEAD"], "git HEAD")
+          ask(host, Argv.read(@root, ["rev-parse", "--verify", "--quiet", "HEAD"]), "git HEAD")
         end
 
         # HEAD answered: with a commit, `git --literal-pathspecs restore
@@ -284,7 +291,7 @@ module Carat
           cancel(host)
           @stage = CHANGE_STAGE
           @change = note
-          ask(host, SAFE + ["--literal-pathspecs", "-C", @root] + words, label)
+          ask(host, Argv.change(@root, words), label)
         end
 
         # The first line of the text without its newline, "" when it holds
