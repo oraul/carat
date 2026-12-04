@@ -962,6 +962,7 @@ Rules: docs/conventions.md Testing.
 - `test/adapters_idle_keys.rb`
 - `test/adapters_idle_tasks.rb`
 - `test/adapters_key_decoder.rb`
+- `test/adapters_key_decoder_split.rb`
 - `test/domain_grammar.rb`
 - `test/domain_keymap.rb`
 - `test/domain_keys.rb`

@@ -23,6 +23,7 @@ require_relative "../domain_command_line_text"
 require_relative "../domain_folds"
 require_relative "../domain_jump_list"
 require_relative "../adapters_key_decoder"
+require_relative "../adapters_key_decoder_split"
 require_relative "../adapters_language_gateway"
 require_relative "../adapters_pathless_language"
 require_relative "../adapters_screen_presenter"
@@ -213,6 +214,7 @@ when "domain_command_line_text" then DomainCommandLineTextTest.main
 when "domain_folds" then DomainFoldsTest.main
 when "domain_jump_list" then DomainJumpListTest.main
 when "adapters_key_decoder" then AdaptersKeyDecoderTest.main
+when "adapters_key_decoder_split" then AdaptersKeyDecoderSplitTest.main
 when "adapters_language_gateway" then AdaptersLanguageGatewayTest.main
 when "adapters_pathless_language" then AdaptersPathlessLanguageTest.main
 when "adapters_screen_presenter" then AdaptersScreenPresenterTest.main
