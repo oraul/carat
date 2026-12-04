@@ -947,6 +947,7 @@ Rules: docs/conventions.md Testing.
 - `test/docs_theme_groups_review.rb`
 - `test/docs_finder_empty_review.rb`
 - `test/docs_readme_progress_review.rb`
+- `test/config_icons_comment_review.rb`
 
 ### Grammar motion and operator tests
 
