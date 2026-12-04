@@ -1009,6 +1009,8 @@ rm -f .claude/settings.local.json
 rmdir .claude
 expect "guard: the guard's risky keys are the gates'" 0 "^same$" \
   sh -c '[ "$(grep "^RISKY_CONFIG=" "$1/agent_guard.sh")" = "$(grep "^RISKY_CONFIG=" "$1/rules.sh")" ] && echo same' _ "$here"
+expect "guard: the guard's default fetch refspec is rules.sh's" 0 "^same$" \
+  sh -c '[ "$(grep "^DEFAULT_FETCH=" "$1/agent_guard.sh")" = "$(grep "^DEFAULT_FETCH=" "$1/rules.sh")" ] && echo same' _ "$here"
 # records_case WANT PATH: PATH matches RECORDS_RE as its readers anchor it
 # (yes) or not (no); the backlog folder's Markdown files are records,
 # the retired docs/backlog.md not (backlog-records-rule).

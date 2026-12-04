@@ -5,9 +5,9 @@
 # BRANCH_RE, the commit trailer and the branch name; bad, ok, report, and
 # scanned, the checks' lines and the scanner's output through them;
 # RISKY_CONFIG and HOSTED_ORIGIN_RE, the repository configuration and the
-# origin the origin gate refuses; and RECORDS_RE, documentation, and
-# TOOLS_RE, which paths tools/ci_scope.sh runs the tests and the tools tests
-# for.
+# origin the origin gate refuses; DEFAULT_FETCH, the fetch refspec it
+# requires; and RECORDS_RE, documentation, and TOOLS_RE, which paths
+# tools/ci_scope.sh runs the tests and the tools tests for.
 
 # The co-author trailer every commit ends with (CLAUDE.md), whose address is
 # the one email the scanner allows, and the branch name (a type and a
@@ -109,6 +109,12 @@ RISKY_CONFIG='^(core\.(fsmonitor|hookspath|sshcommand|gitproxy|pager|editor|askp
 # tools/agent_guard.sh holds a copy (a tools/tools_backlog_test.sh case keeps
 # the two equal), as for RISKY_CONFIG.
 HOSTED_ORIGIN_RE='^((https?|ssh|git)://[^/]|[A-Za-z0-9._-]+@[A-Za-z0-9.-]+:[^/])'
+
+# The fetch refspec a clone sets, the one under which origin/main is
+# origin's main: the origin gate refuses another, which could have a fetch
+# write a local branch or a fake origin/main. tools/agent_guard.sh holds a
+# copy (a tools/tools_test.sh case keeps the two equal), as for RISKY_CONFIG.
+DEFAULT_FETCH='+refs/heads/*:refs/remotes/origin/*'
 
 # The records-only paths, an extended regular expression without anchors:
 # the OpenSpec records, the backlog (the Markdown files of docs/backlog/),

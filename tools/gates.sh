@@ -125,7 +125,7 @@ gate_origin() {
   # none refused only for an origin base
   fetch=$(git config --local --get-all remote.origin.fetch 2>/dev/null)
   if [ -n "$fetch" ]; then
-    [ "$fetch" = '+refs/heads/*:refs/remotes/origin/*' ] ||
+    [ "$fetch" = "$DEFAULT_FETCH" ] ||
       bad "remote.origin.fetch is \"$(printf '%s' "$fetch" | tr '\n' ' ')\", not the default refspec, the one the agent guard takes"
   elif [ "${base#origin/}" != "$base" ]; then
     bad "remote.origin.fetch is unset, so a fetch cannot restore $base"
