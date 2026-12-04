@@ -50,6 +50,6 @@
 - [x] 8.1 Diagnostic underline overwrites the selection, search, and pair highlights (finding: Diagnostic underline overwrites the selection, search, and pair highlights) [review] (test: make test-one T=test/adapters_diagnostic_selection.rb)
 - [x] 8.2 Start screen doc still gives the old minimum size and the progress bar (finding: Start screen doc still gives the old minimum size and the progress bar) [review] (test: make test-one T=test/docs_start_screen_review.rb)
 - [x] 8.3 UI group count is 70 and the five other new groups are not named (finding: UI group count is 70 and the five other new groups are not named) [review] (test: make test-one T=test/docs_theme_groups_review.rb)
-- [ ] 8.4 Finder empty-list text in the doc is the old `No match` (finding: Finder empty-list text in the doc is the old `No match`) [review] (test: make test-one T=test/docs_finder_empty_review.rb)
+- [x] 8.4 Finder empty-list text in the doc is the old `No match` (finding: Finder empty-list text in the doc is the old `No match`) [review] (test: make test-one T=test/docs_finder_empty_review.rb)
 - [ ] 8.5 README still describes the bottom-row diagnostic and the progress bar (finding: README still describes the bottom-row diagnostic and the progress bar) [review] (test: make test-one T=test/docs_readme_progress_review.rb)
 - [ ] 8.6 Option.icons comment still says the ascii set draws the progress bar (finding: Option.icons comment still says the ascii set draws the progress bar) [review] (test: make test-one T=test/config_icons_comment_review.rb)
