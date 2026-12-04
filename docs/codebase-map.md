@@ -232,6 +232,7 @@ Rules: `docs/architecture.md`, Entities.
 - `carat/domain/identity_table.rb`: `IdentityTable`
 - `carat/domain/line_cache.rb`: `LineCache`
 - `carat/domain/start_art.rb`: `StartArt`
+- `carat/domain/start_gem.rb`: `StartGem`
 - `carat/domain/start_screen.rb`: `StartScreen`
 - `carat/domain/status_slots.rb`: `StatusSlots`
 - `carat/domain/terminal_background.rb`: `TerminalBackground`
