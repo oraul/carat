@@ -1,0 +1,3 @@
+ok   A host that accepts the group names gets the row's spans: the bar in PmenuMarkSel and the label in PmenuLabelSel, on the highlighted row, after the open and after the move
+ok   A host that refuses the group names leaves the selection fill alone: the highlighted row is styled with no span, each style_float succeeds, and no request names group 0
+editor_finder_groups: 2 passed, 0 failed
