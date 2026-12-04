@@ -4,7 +4,7 @@
 
 - [x] 1.1 Judge a Skill call in the contributor profile of tools/agent_guard.sh: admit one naming an openspec-* skill under .claude/skills/, refuse any other name, no name, and a name holding a path [sprint 1] (test: sh tools/guard_lows_test.sh skill-guard)
 - [x] 1.2 Add Skill to the PreToolUse matchers of contributor.md and planner.md, and to the two cases that read the matcher [sprint 1] (test: sh tools/guard_lows_test.sh skill-matchers)
-- [ ] 1.3 Say in docs/workflow.md and the code map that each agent's hook judges Skill calls [sprint 1] (test: sh tools/guard_lows_test.sh skill-docs)
+- [x] 1.3 Say in docs/workflow.md and the code map that each agent's hook judges Skill calls [sprint 1] (test: sh tools/guard_lows_test.sh skill-docs)
 
 ## 2. The risky git keys include the pager keys (sprint task 2, risky-config-pager)
 
