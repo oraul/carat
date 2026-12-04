@@ -49,7 +49,7 @@ Enter on a row SHALL open the file in the editing window, its path joined to the
 - **THEN** the file at the repository root joined to `src/b.txt` opens
 
 ### Requirement: Git runs on the async port under the safety words
-Every git process of the panel SHALL run as a task on the async port, never through `run_program`, with `-c protocol.ext.allow=never -c core.fsmonitor=false`, and the status with `-C ROOT` (ROOT found by `git rev-parse --show-toplevel` and accepted only inside the working directory) and `--no-optional-locks`. While git waits, keys SHALL be handled and frames drawn, and outside a root of `language.trusted_roots` no git SHALL run.
+Every git process of the panel SHALL run as a task on the async port, never through `run_program`, with `-c protocol.ext.allow=never -c core.fsmonitor=false`, and the status with `-C ROOT` (ROOT found by `git rev-parse --show-toplevel` and checked by the host against `language.trusted_roots`, so it may lie above the working directory) and `--no-optional-locks`. While git waits, keys SHALL be handled and frames drawn, and outside a root of `language.trusted_roots` no git SHALL run.
 
 #### Scenario: Git runs with the safety words and the root
 - **WHEN** the panel is opened in a repository under a trusted root
