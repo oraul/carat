@@ -5,7 +5,7 @@
 # what the documents say.
 # Usage: sh tools/architecture_map_test.sh [GROUP...]   with no group, every group runs;
 # groups: refs, stages, moved, rules, tree-refs, new-groups, new-uses, generator-text, conventions,
-# concurrency-tags, refs-fence, change-notes, cruby-scope
+# concurrency-tags, refs-fence, change-notes, cruby-scope, guard-group
 # Run from the repository root.
 set -u
 here=$(cd "$(dirname "$0")" && pwd)
@@ -600,7 +600,49 @@ group_cruby_scope() {
   fi
 }
 
-groups=${*:-refs stages moved rules tree-refs new-groups new-uses generator-text conventions concurrency-tags refs-fence change-notes cruby-scope}
+# guard_says COMMAND: the contributor guard's exit status and output for a
+# Bash call of COMMAND, given already escaped for JSON.
+guard_says() {
+  printf '{"session_id":"s","hook_event_name":"PreToolUse","tool_name":"Bash","tool_input":{"command":"%s","description":"d"}}' "$1" |
+    CLAUDE_PROJECT_DIR="$PWD" sh tools/agent_guard.sh contributor 2>&1
+  echo "exit $?"
+}
+
+# group_guard_group: the generators take GROUP, so the contributor guard
+# admits the make variable GROUP, with a value of spaces, and no longer
+# AREA; the guard case of tools/tools_test.sh says GROUP and a case holds a
+# GROUP value with spaces passing.
+group_guard_group() {
+  out=$(guard_says 'make new-use-case NAME=x GROUP=\"Windows tabs and buffers\"')
+  case $out in
+    *"exit 0") ;;
+    *) echo "fail: the contributor guard refuses make new-use-case with a GROUP of spaces"; printf '%s\n' "$out" | sed 's/^/  | /'; fail=1 ;;
+  esac
+  out=$(guard_says 'make new-test NAME=x GROUP=Window')
+  case $out in
+    *"exit 0") ;;
+    *) echo "fail: the contributor guard refuses make new-test with a one-word GROUP"; fail=1 ;;
+  esac
+  out=$(guard_says 'make new-ex-command NAME=sort SPEC=\"sor[t]\" AREA=12')
+  case $out in
+    *"exit 2"*) ;;
+    *) echo "fail: the contributor guard still admits the make variable AREA"; fail=1 ;;
+  esac
+  if grep -q 'AREA' tools/tools_test.sh; then
+    echo "fail: tools/tools_test.sh still names AREA"
+    fail=1
+  fi
+  if ! grep -q -F 'GROUP=\"Ex commands and files\"' tools/tools_test.sh; then
+    echo "fail: the guard case of tools/tools_test.sh does not take GROUP=\"Ex commands and files\""
+    fail=1
+  fi
+  if ! grep -q -F 'GROUP=\"Windows tabs and buffers\"' tools/tools_test.sh; then
+    echo "fail: tools/tools_test.sh holds no guard case of a GROUP value with spaces"
+    fail=1
+  fi
+}
+
+groups=${*:-refs stages moved rules tree-refs new-groups new-uses generator-text conventions concurrency-tags refs-fence change-notes cruby-scope guard-group}
 for g in $groups; do
   case $g in
     refs) group_refs ;;
@@ -616,6 +658,7 @@ for g in $groups; do
     generator-text) group_generator_text ;;
     conventions) group_conventions ;;
     cruby-scope) group_cruby_scope ;;
+    guard-group) group_guard_group ;;
     *) echo "unknown group: $g"; exit 2 ;;
   esac
 done
