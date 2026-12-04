@@ -65,5 +65,5 @@
 
 - [x] 9.1 create_within checks the directory but trusts the name (finding: create_within checks the directory but trusts the name) [review] (test: make test-one T=test/drivers_disk_files_names.rb)
   Refuse an empty name, `.`, `..`, and any name holding `/` at the top of create_within in DiskFiles and in MemoryFiles, with a test row for each
-- [ ] 9.2 OPENSPEC_STUB=tools-test is a fixed string in the same environment as OPENSPEC_CMD (finding: OPENSPEC_STUB=tools-test is a fixed string in the same environment as OPENSPEC_CMD) [review] (test: sh tools/guard_lows_test.sh openspec-words)
+- [x] 9.2 OPENSPEC_STUB=tools-test is a fixed string in the same environment as OPENSPEC_CMD (finding: OPENSPEC_STUB=tools-test is a fixed string in the same environment as OPENSPEC_CMD) [review] (test: sh tools/guard_lows_test.sh openspec-words)
   Word the header of tools/spec_validate.sh and the design as protection against a leftover value only, not against one planted with its marker
