@@ -70,16 +70,15 @@ measure() {
     lines="$lines
 $more"
   fi
-  # Each report's "MS ROUNDS", read before the output file is opened, so a
+  # Each report's "MS ROUNDS" (a ? for a figure that is absent, which a
+  # word split would expand against the files of the directory), read before the output file is opened, so a
   # failure leaves no file.
   carat_fields=$(sh "$here/analysis_budget.sh" --fields "$carat") || die "the fields of $carat cannot be read"
   runner_fields=$(sh "$here/analysis_budget.sh" --fields "$runner") || die "the fields of $runner cannot be read"
   mkdir -p "$(dirname "$out")"
   {
-    set -- $carat_fields
-    printf 'rounds.carat\t%s\nanalysis_ms.carat\t%s\n' "$2" "$1"
-    set -- $runner_fields
-    printf 'rounds.runner\t%s\nanalysis_ms.runner\t%s\n' "$2" "$1"
+    printf 'rounds.carat\t%s\nanalysis_ms.carat\t%s\n' "${carat_fields#* }" "${carat_fields%% *}"
+    printf 'rounds.runner\t%s\nanalysis_ms.runner\t%s\n' "${runner_fields#* }" "${runner_fields%% *}"
     # A bench line: "NAME lines=... total=   68.7us ... allocs=27.0 ...".
     printf '%s\n' "$lines" | awk '
       NF {
