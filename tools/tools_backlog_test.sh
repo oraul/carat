@@ -2147,6 +2147,35 @@ group_check_help_stage() {
   check "check-help-stage: the check help lists generators-check right after test-run" 0 'test-run, generators-check, diagnose' check_help_line
 }
 
+# spec_package_run VALUE: spec_npx_run over a Makefile whose OPENSPEC_PACKAGE
+# is VALUE, with a fresh log.
+spec_package_run() {
+  spec_stub "$proj/stub_openspec"
+  d=$proj/specw
+  rm -rf "$d"
+  mkdir -p "$d/openspec/specs/s"
+  echo short > "$d/openspec/specs/s/spec.md"
+  printf 'OPENSPEC_PACKAGE := %s\n' "$1" > "$d/Makefile"
+  : > "$proj/spec.log"
+  spec_npx_run "$d"
+}
+
+# spec_package_calls VALUE: spec_package_run's first npx call, "none" when
+# it made no call.
+spec_package_calls() {
+  spec_package_run "$1" > /dev/null 2>&1
+  head -n 1 "$proj/spec.log" | grep . || echo none
+}
+
+group_spec_package_words() {
+  check "spec-package-words: refuses a package followed by words" 1 'no OPENSPEC_PACKAGE line in Makefile' spec_package_run '@fission-ai/openspec@1.2.3 --registry X'
+  check "spec-package-words: runs nothing for a package followed by words" 0 '^none$' spec_package_calls '@fission-ai/openspec@1.2.3 --registry X'
+  check "spec-package-words: refuses a version followed by a blank and a word" 1 'no OPENSPEC_PACKAGE line in Makefile' spec_package_run '@fission-ai/openspec@1.2.3 x'
+  check "spec-package-words: refuses a version followed by letters" 1 'no OPENSPEC_PACKAGE line in Makefile' spec_package_run '@fission-ai/openspec@1.2.3beta'
+  check "spec-package-words: refuses a package with a shell character" 1 'no OPENSPEC_PACKAGE line in Makefile' spec_package_run '@fission-ai/openspec@1.2.3;x'
+  check "spec-package-words: admits an exact version" 0 '^npx -y @fission-ai/openspec@1[.]2[.]3 validate' spec_package_calls @fission-ai/openspec@1.2.3
+}
+
 groups=${*:-redirect-read cp-target openspec-pin modules hook-cwd json-escapes tilde uniq-value cd-relative change-lookup printf-header dangling-link worktree-once ruby-guard trailer-copies binary-scan gate-paths replace-refs merge-resolution fail-count scanner-status attribution-block scenario-names docs-one-fail session-line shared-helpers gates-header unused-vars hosted-origin ci-scope ci-scope-renames ci-scope-one-call ci-scope-spin-passed ci-scope-sha-case ci-scope-defaults ci-scope-answer-comment ci-scope-environment open-pr-branch-read open-pr-branch-types open-pr-same-part open-pr-view-once open-pr-scanner-status open-pr-whole-match risky-config config-formats scan-missing-file scan-scheme-host bare-assign-compare scan-log-once shared-patterns rules-header documentation-comment spec-preview-kept spec-pin-makefile run-tests-usage spinel-trap docs-lint-budget-comment docs-lint-sprint-once docs-lint-own-change docs-lint-header-lanes metrics-compare-missing metrics-field-read metrics-field-glob metrics-pickers metrics-grep-lowest analysis-rounds-digits generators-compile generators-header docs-lint-placeholders new-comment-wrap new-fill-comment gen-rows-typed gen-one-lookup tools-test-scope-fallbacks tools-test-scope-filters tools-test-scope-alone tools-test-blank-line tools-test-open-pr-refusals tools-test-forged-git tools-test-hook-count tools-test-hook-tmpdir tools-test-spec-cases tools-test-bare-boundary tools-test-records-once tools-test-line-start tools-test-wrapper-status tools-test-none-copy tools-test-pr-scan-name tools-test-toolchain-case tools-test-refspec-once tools-test-compare-message count-names origin-url-lines}
 for g in $groups; do
   case $g in
@@ -2242,6 +2271,7 @@ for g in $groups; do
     tools-test-refspec-once) group_tools_test_refspec_once ;;
     tools-test-compare-message) group_tools_test_compare_message ;;
     count-names) group_count_names ;;
+    spec-package-words) group_spec_package_words ;;
     check-help-stage) group_check_help_stage ;;
     gates-header-wrap) group_gates_header_wrap ;;
     scan-header-wrap) group_scan_header_wrap ;;
