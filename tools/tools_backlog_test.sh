@@ -3,7 +3,7 @@
 # admits and refuses, and the other tools the sprint's tasks touch.
 # tools/tools_test.sh runs every group as a case.
 # Usage: sh tools/tools_backlog_test.sh [GROUP...]   with no group, every group runs;
-# groups: redirect-read, cp-target, openspec-pin, modules, hook-cwd, json-escapes, tilde, uniq-value, cd-relative, change-lookup, printf-header, dangling-link, worktree-once, ruby-guard, trailer-copies, binary-scan, gate-paths, replace-refs, merge-resolution, fail-count, scanner-status, attribution-block, scenario-names, docs-one-fail, session-line, shared-helpers, gates-header, unused-vars, hosted-origin, ci-scope, ci-scope-renames, ci-scope-one-call, ci-scope-spin-passed, ci-scope-sha-case, ci-scope-defaults, ci-scope-answer-comment, ci-scope-environment, open-pr-branch-read, open-pr-branch-types, open-pr-same-part, open-pr-view-once, open-pr-scanner-status, open-pr-whole-match, risky-config, config-formats, scan-missing-file, scan-scheme-host, bare-assign-compare, scan-log-once, shared-patterns, rules-header, documentation-comment, spec-preview-kept, spec-pin-makefile, run-tests-usage, spinel-trap, docs-lint-budget-comment, docs-lint-sprint-once, docs-lint-own-change, docs-lint-header-lanes, metrics-compare-missing, metrics-field-read, metrics-field-glob, metrics-pickers, metrics-grep-lowest, analysis-rounds-digits, generators-compile, generators-header, docs-lint-placeholders
+# groups: redirect-read, cp-target, openspec-pin, modules, hook-cwd, json-escapes, tilde, uniq-value, cd-relative, change-lookup, printf-header, dangling-link, worktree-once, ruby-guard, trailer-copies, binary-scan, gate-paths, replace-refs, merge-resolution, fail-count, scanner-status, attribution-block, scenario-names, docs-one-fail, session-line, shared-helpers, gates-header, unused-vars, hosted-origin, ci-scope, ci-scope-renames, ci-scope-one-call, ci-scope-spin-passed, ci-scope-sha-case, ci-scope-defaults, ci-scope-answer-comment, ci-scope-environment, open-pr-branch-read, open-pr-branch-types, open-pr-same-part, open-pr-view-once, open-pr-scanner-status, open-pr-whole-match, risky-config, config-formats, scan-missing-file, scan-scheme-host, bare-assign-compare, scan-log-once, shared-patterns, rules-header, documentation-comment, spec-preview-kept, spec-pin-makefile, run-tests-usage, spinel-trap, docs-lint-budget-comment, docs-lint-sprint-once, docs-lint-own-change, docs-lint-header-lanes, metrics-compare-missing, metrics-field-read, metrics-field-glob, metrics-pickers, metrics-grep-lowest, analysis-rounds-digits, generators-compile, generators-header, docs-lint-placeholders, new-comment-wrap
 # Run from anywhere; paths come from this file's place.
 set -u
 here=$(cd "$(dirname "$0")" && pwd)
@@ -1661,7 +1661,40 @@ group_docs_lint_placeholders() {
   check "docs-lint-placeholders: the header lists the check" 0 '^#   placeholders ' cat "$proj/dl-ph.header"
 }
 
-groups=${*:-redirect-read cp-target openspec-pin modules hook-cwd json-escapes tilde uniq-value cd-relative change-lookup printf-header dangling-link worktree-once ruby-guard trailer-copies binary-scan gate-paths replace-refs merge-resolution fail-count scanner-status attribution-block scenario-names docs-one-fail session-line shared-helpers gates-header unused-vars hosted-origin ci-scope ci-scope-renames ci-scope-one-call ci-scope-spin-passed ci-scope-sha-case ci-scope-defaults ci-scope-answer-comment ci-scope-environment open-pr-branch-read open-pr-branch-types open-pr-same-part open-pr-view-once open-pr-scanner-status open-pr-whole-match risky-config config-formats scan-missing-file scan-scheme-host bare-assign-compare scan-log-once shared-patterns rules-header documentation-comment spec-preview-kept spec-pin-makefile run-tests-usage spinel-trap docs-lint-budget-comment docs-lint-sprint-once docs-lint-own-change docs-lint-header-lanes metrics-compare-missing metrics-field-read metrics-field-glob metrics-pickers metrics-grep-lowest analysis-rounds-digits generators-compile generators-header docs-lint-placeholders}
+# nc_comment: the register comment of the ex command tools/new.sh writes for
+# the Vim name zzzzzz (as long as the template's @FULL@), from "# Registers"
+# to the line above the signature, in the kit of the generators; prints the
+# lines, then "short=N", how many of them could take the first word of the
+# next, and "wide=N", how many are over 76 columns.
+nc_comment() {
+  rm -rf "$proj/nc"
+  mkdir -p "$proj/nc"
+  (cd "$root" && tar -cf - carat.rb carat/adapters/editor_assembly.rb docs/codebase-map.md \
+    docs/actions.md docs/compatibility.md test/runner/run_all.rb test/lint.rb \
+    config/plugins.caratrc config/default.caratrc) | (cd "$proj/nc" && tar -xf -)
+  (cd "$proj/nc" && NEW_ROOT=. sh "$here/new.sh" ex-command zzzzzz zzzzzz > /dev/null) || return 1
+  awk '/^ *# Registers :/ { on = 1 }
+    on && /^ *#: \(ExTable\)/ { exit }
+    on { line[++n] = $0; print }
+    END {
+      for (i = 1; i < n; i++) {
+        split(line[i + 1], w, " ")
+        if (length(line[i]) + 1 + length(w[2]) <= 76) short++
+      }
+      for (i = 1; i <= n; i++) if (length(line[i]) > 76) wide++
+      print "short=" short + 0
+      print "wide=" wide + 0
+    }' "$proj/nc/carat/use_cases/ex/zzzzzz_command_handler.rb"
+}
+
+group_new_comment_wrap() {
+  check "new-comment-wrap: the comment is there" 0 '# Registers :zzzzzz in the order of docs/compatibility.md' nc_comment
+  check "new-comment-wrap: no line takes the next line's first word" 0 '^short=0$' nc_comment
+  check "new-comment-wrap: no line is over 76 columns" 0 '^wide=0$' nc_comment
+  check "new-comment-wrap: the comment still ends with the keyword sentence" 0 'required keyword here and in initialize[.]$|^ *# in initialize[.]$' nc_comment
+}
+
+groups=${*:-redirect-read cp-target openspec-pin modules hook-cwd json-escapes tilde uniq-value cd-relative change-lookup printf-header dangling-link worktree-once ruby-guard trailer-copies binary-scan gate-paths replace-refs merge-resolution fail-count scanner-status attribution-block scenario-names docs-one-fail session-line shared-helpers gates-header unused-vars hosted-origin ci-scope ci-scope-renames ci-scope-one-call ci-scope-spin-passed ci-scope-sha-case ci-scope-defaults ci-scope-answer-comment ci-scope-environment open-pr-branch-read open-pr-branch-types open-pr-same-part open-pr-view-once open-pr-scanner-status open-pr-whole-match risky-config config-formats scan-missing-file scan-scheme-host bare-assign-compare scan-log-once shared-patterns rules-header documentation-comment spec-preview-kept spec-pin-makefile run-tests-usage spinel-trap docs-lint-budget-comment docs-lint-sprint-once docs-lint-own-change docs-lint-header-lanes metrics-compare-missing metrics-field-read metrics-field-glob metrics-pickers metrics-grep-lowest analysis-rounds-digits generators-compile generators-header docs-lint-placeholders new-comment-wrap}
 for g in $groups; do
   case $g in
     redirect-read) group_redirect_read ;;
@@ -1733,6 +1766,7 @@ for g in $groups; do
     generators-compile) group_generators_compile ;;
     generators-header) group_generators_header ;;
     docs-lint-placeholders) group_docs_lint_placeholders ;;
+    new-comment-wrap) group_new_comment_wrap ;;
     *) echo "unknown group: $g"; exit 2 ;;
   esac
 done

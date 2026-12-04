@@ -2141,5 +2141,6 @@ expect "tools backlog: the analysis-rounds-digits group passes" 0 '^ok   tools b
 expect "tools backlog: the generators-compile group passes" 0 '^ok   tools backlog: generators-compile$' sh "$here/tools_backlog_test.sh" generators-compile
 expect "tools backlog: the generators-header group passes" 0 '^ok   tools backlog: generators-header$' sh "$here/tools_backlog_test.sh" generators-header
 expect "tools backlog: the docs-lint-placeholders group passes" 0 '^ok   tools backlog: docs-lint-placeholders$' sh "$here/tools_backlog_test.sh" docs-lint-placeholders
+expect "tools backlog: the new-comment-wrap group passes" 0 '^ok   tools backlog: new-comment-wrap$' sh "$here/tools_backlog_test.sh" new-comment-wrap
 echo "$passed/$total passed"
 test "$passed" -eq "$total"
