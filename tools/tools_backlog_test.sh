@@ -3,7 +3,7 @@
 # admits and refuses, and the other tools the sprint's tasks touch.
 # tools/tools_test.sh runs every group as a case.
 # Usage: sh tools/tools_backlog_test.sh [GROUP...]   with no group, every group runs;
-# groups: redirect-read, cp-target, openspec-pin, modules, hook-cwd, json-escapes, tilde, uniq-value, cd-relative, change-lookup, printf-header, dangling-link, worktree-once, ruby-guard, trailer-copies, binary-scan, gate-paths, replace-refs, merge-resolution, fail-count, scanner-status, attribution-block, scenario-names, docs-one-fail, session-line, shared-helpers, gates-header, unused-vars, hosted-origin, ci-scope, ci-scope-renames, ci-scope-one-call, ci-scope-spin-passed, ci-scope-sha-case, ci-scope-defaults, ci-scope-answer-comment, ci-scope-environment, open-pr-branch-read, open-pr-branch-types, open-pr-same-part, open-pr-view-once, open-pr-scanner-status, open-pr-whole-match, risky-config, config-formats, scan-missing-file
+# groups: redirect-read, cp-target, openspec-pin, modules, hook-cwd, json-escapes, tilde, uniq-value, cd-relative, change-lookup, printf-header, dangling-link, worktree-once, ruby-guard, trailer-copies, binary-scan, gate-paths, replace-refs, merge-resolution, fail-count, scanner-status, attribution-block, scenario-names, docs-one-fail, session-line, shared-helpers, gates-header, unused-vars, hosted-origin, ci-scope, ci-scope-renames, ci-scope-one-call, ci-scope-spin-passed, ci-scope-sha-case, ci-scope-defaults, ci-scope-answer-comment, ci-scope-environment, open-pr-branch-read, open-pr-branch-types, open-pr-same-part, open-pr-view-once, open-pr-scanner-status, open-pr-whole-match, risky-config, config-formats, scan-missing-file, scan-scheme-host
 # Run from anywhere; paths come from this file's place.
 set -u
 here=$(cd "$(dirname "$0")" && pwd)
@@ -1130,7 +1130,26 @@ group_scan_missing_file() {
   check "scan-missing-file: the header's Exits line names a missing file" 0 'missing file' sed -n '/^# Exits/p' "$here/scan_text.sh"
 }
 
-groups=${*:-redirect-read cp-target openspec-pin modules hook-cwd json-escapes tilde uniq-value cd-relative change-lookup printf-header dangling-link worktree-once ruby-guard trailer-copies binary-scan gate-paths replace-refs merge-resolution fail-count scanner-status attribution-block scenario-names docs-one-fail session-line shared-helpers gates-header unused-vars hosted-origin ci-scope ci-scope-renames ci-scope-one-call ci-scope-spin-passed ci-scope-sha-case ci-scope-defaults ci-scope-answer-comment ci-scope-environment open-pr-branch-read open-pr-branch-types open-pr-same-part open-pr-view-once open-pr-scanner-status open-pr-whole-match risky-config config-formats scan-missing-file}
+# scan_line TEXT: the scanner's answer to TEXT as one line of standard input.
+scan_line() {
+  printf '%s\n' "$1" | sh "$here/scan_text.sh"
+}
+
+group_scan_scheme_host() {
+  sed_colon=$(printf 's:%s:g' '//')
+  sed_bar=$(printf 's|%s|x|g' '://')
+  check "scan-scheme-host: allows a sed substitution with colon delimiters" 0 '^$' scan_line "sed -e '$sed_colon' file"
+  check "scan-scheme-host: allows a sed substitution with bar delimiters" 0 '^$' scan_line "sed -e '$sed_bar' file"
+  check "scan-scheme-host: refuses a scheme with a host right after the slashes" 1 '^stdin:1: url: ssh:' scan_line "clone ssh:""//h"
+  check "scan-scheme-host: refuses a scheme with a longer host" 1 '^stdin:1: url: ' scan_line "see ftp:""//host.example/x"
+  check "scan-scheme-host: refuses a scheme with an address literal" 1 '^stdin:1: url: ' scan_line "see http:""//[::1]/x"
+  check "scan-scheme-host: refuses a file link of three slashes" 1 '^stdin:1: url: ' scan_line "open file:""///etc/passwd"
+  check "scan-scheme-host: refuses a link split after its slashes" 1 '^stdin:1: url: ' \
+    sh -c 'printf "see %s\n%s\n" "$2" "$3" | sh "$1/scan_text.sh"' _ "$here" "http:""//" "exam""ple"".org/page"
+  check "scan-scheme-host: the rules comment says a host character follows the slashes" 0 'host character' sed -n '8,14p' "$here/rules.sh"
+}
+
+groups=${*:-redirect-read cp-target openspec-pin modules hook-cwd json-escapes tilde uniq-value cd-relative change-lookup printf-header dangling-link worktree-once ruby-guard trailer-copies binary-scan gate-paths replace-refs merge-resolution fail-count scanner-status attribution-block scenario-names docs-one-fail session-line shared-helpers gates-header unused-vars hosted-origin ci-scope ci-scope-renames ci-scope-one-call ci-scope-spin-passed ci-scope-sha-case ci-scope-defaults ci-scope-answer-comment ci-scope-environment open-pr-branch-read open-pr-branch-types open-pr-same-part open-pr-view-once open-pr-scanner-status open-pr-whole-match risky-config config-formats scan-missing-file scan-scheme-host}
 for g in $groups; do
   case $g in
     redirect-read) group_redirect_read ;;
@@ -1179,6 +1198,7 @@ for g in $groups; do
     risky-config) group_risky_config ;;
     config-formats) group_config_formats ;;
     scan-missing-file) group_scan_missing_file ;;
+    scan-scheme-host) group_scan_scheme_host ;;
     *) echo "unknown group: $g"; exit 2 ;;
   esac
 done
