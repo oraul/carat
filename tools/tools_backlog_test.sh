@@ -3,7 +3,7 @@
 # admits and refuses, and the other tools the sprint's tasks touch.
 # tools/tools_test.sh runs every group as a case.
 # Usage: sh tools/tools_backlog_test.sh [GROUP...]   with no group, every group runs;
-# groups: redirect-read, cp-target, openspec-pin, modules, hook-cwd, json-escapes, tilde, uniq-value, cd-relative, change-lookup, printf-header, dangling-link, worktree-once, ruby-guard, trailer-copies, binary-scan, gate-paths, replace-refs, merge-resolution, fail-count, scanner-status, attribution-block, scenario-names, docs-one-fail, session-line, shared-helpers, gates-header, unused-vars, hosted-origin, ci-scope, ci-scope-renames, ci-scope-one-call, ci-scope-spin-passed, ci-scope-sha-case, ci-scope-defaults, ci-scope-answer-comment, ci-scope-environment, open-pr-branch-read, open-pr-branch-types, open-pr-same-part, open-pr-view-once, open-pr-scanner-status
+# groups: redirect-read, cp-target, openspec-pin, modules, hook-cwd, json-escapes, tilde, uniq-value, cd-relative, change-lookup, printf-header, dangling-link, worktree-once, ruby-guard, trailer-copies, binary-scan, gate-paths, replace-refs, merge-resolution, fail-count, scanner-status, attribution-block, scenario-names, docs-one-fail, session-line, shared-helpers, gates-header, unused-vars, hosted-origin, ci-scope, ci-scope-renames, ci-scope-one-call, ci-scope-spin-passed, ci-scope-sha-case, ci-scope-defaults, ci-scope-answer-comment, ci-scope-environment, open-pr-branch-read, open-pr-branch-types, open-pr-same-part, open-pr-view-once, open-pr-scanner-status, open-pr-whole-match
 # Run from anywhere; paths come from this file's place.
 set -u
 here=$(cd "$(dirname "$0")" && pwd)
@@ -1069,7 +1069,14 @@ group_open_pr_scanner_status() {
     sh "$here/open_pr.sh" gate "$d/pr" "$d/hit"
 }
 
-groups=${*:-redirect-read cp-target openspec-pin modules hook-cwd json-escapes tilde uniq-value cd-relative change-lookup printf-header dangling-link worktree-once ruby-guard trailer-copies binary-scan gate-paths replace-refs merge-resolution fail-count scanner-status attribution-block scenario-names docs-one-fail session-line shared-helpers gates-header unused-vars hosted-origin ci-scope ci-scope-renames ci-scope-one-call ci-scope-spin-passed ci-scope-sha-case ci-scope-defaults ci-scope-answer-comment ci-scope-environment open-pr-branch-read open-pr-branch-types open-pr-same-part open-pr-view-once open-pr-scanner-status}
+group_open_pr_whole_match() {
+  check "open-pr-whole-match: no helper is named matches" 0 '^0$' lines_with "$here/open_pr.sh" '^[^#]*(^|[^_a-z])matches[(" ]'
+  check "open-pr-whole-match: whole_match is defined once" 0 '^1$' lines_with "$here/open_pr.sh" '^whole_match[(][)] [{]'
+  check "open-pr-whole-match: the branch checks and the number check call it" 0 '^3$' lines_with "$here/open_pr.sh" 'whole_match "'
+  check "open-pr-whole-match: the helper matches the whole line" 0 '[-]x' sed -n '/^whole_match/,/^}/p' "$here/open_pr.sh"
+}
+
+groups=${*:-redirect-read cp-target openspec-pin modules hook-cwd json-escapes tilde uniq-value cd-relative change-lookup printf-header dangling-link worktree-once ruby-guard trailer-copies binary-scan gate-paths replace-refs merge-resolution fail-count scanner-status attribution-block scenario-names docs-one-fail session-line shared-helpers gates-header unused-vars hosted-origin ci-scope ci-scope-renames ci-scope-one-call ci-scope-spin-passed ci-scope-sha-case ci-scope-defaults ci-scope-answer-comment ci-scope-environment open-pr-branch-read open-pr-branch-types open-pr-same-part open-pr-view-once open-pr-scanner-status open-pr-whole-match}
 for g in $groups; do
   case $g in
     redirect-read) group_redirect_read ;;
@@ -1114,6 +1121,7 @@ for g in $groups; do
     open-pr-same-part) group_open_pr_same_part ;;
     open-pr-view-once) group_open_pr_view_once ;;
     open-pr-scanner-status) group_open_pr_scanner_status ;;
+    open-pr-whole-match) group_open_pr_whole_match ;;
     *) echo "unknown group: $g"; exit 2 ;;
   esac
 done
