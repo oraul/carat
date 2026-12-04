@@ -23,6 +23,7 @@ require_relative "../adapters_idle_tasks"
 require_relative "../adapters_indent_guides"
 require_relative "../adapters_selected_row"
 require_relative "../adapters_whitespace_marks"
+require_relative "../docs_finder_empty_review"
 require_relative "../docs_start_screen_review"
 require_relative "../docs_theme_groups_review"
 require_relative "../domain_command_line_text"
@@ -221,6 +222,7 @@ when "adapters_idle_tasks" then AdaptersIdleTasksTest.main
 when "adapters_indent_guides" then AdaptersIndentGuidesTest.main
 when "adapters_selected_row" then AdaptersSelectedRowTest.main
 when "adapters_whitespace_marks" then AdaptersWhitespaceMarksTest.main
+when "docs_finder_empty_review" then DocsFinderEmptyReviewTest.main
 when "docs_start_screen_review" then DocsStartScreenReviewTest.main
 when "docs_theme_groups_review" then DocsThemeGroupsReviewTest.main
 when "domain_command_line_text" then DomainCommandLineTextTest.main

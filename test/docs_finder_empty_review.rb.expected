@@ -1,0 +1,4 @@
+ok   the finder row gives the empty-list sentence, dim in PmenuExtra
+ok   the finder row no longer says No match
+ok   the palette row keeps its own No match
+docs_finder_empty_review: 3 passed, 0 failed
