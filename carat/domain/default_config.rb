@@ -234,6 +234,7 @@ module Carat
       # The leader groups: w windows, q quit, f files, b buffers, d docs, l
       # layout; e is the explorer plugin's.
       # keymap.group <keys> <name> names a normal-mode prefix in the key hints.
+      keymap.group <leader> leader
       keymap.group <leader>w windows
       keymap.group <leader>q quit
       keymap.group <leader>f files

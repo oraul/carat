@@ -83,3 +83,30 @@ A float SHALL show its buffer in a box of the given text rows and columns, padde
 #### Scenario: A float too large for the screen is cut and moved in
 - **WHEN** a float of 30 rows by 100 columns is opened at row 5, column 50 in a 40 by 12 editor
 - **THEN** its box spans rows 1 to 9 and columns 1 to 38, leaving the top row, the row above the message row, and the first and last columns to the windows under it
+
+### Requirement: A float's text fits the screen beside its frame
+A float's frame SHALL be its padding, one column on each side, and its border, one column on each side, when it is bordered and `option.winborder` draws an edge. The floats the editor opens (the palette, the documentation, signature, and definition floats, and the key hints) SHALL lay their rows out no wider than the screen less its margin and that frame, so placement cuts none of their rows.
+
+#### Scenario: The palette keeps its right border while the filter shrinks
+- **WHEN** the screen is 120 by 36 or 60 by 24 and "<Space>p" is typed and then a filter one key at a time until nothing matches
+- **THEN** after each key every row of the palette's box ends with its right border in the box's last column, and each row is shown whole up to the padding before that border
+
+#### Scenario: Without an edge the palette uses the border columns
+- **WHEN** `option.winborder none` is set, the screen is 60 by 24, and "<Space>p" is typed
+- **THEN** the palette's text is 56 columns wide, the screen less its margin and its padding, and each row is shown whole
+
+#### Scenario: An 80-column hover row shows its last word
+- **WHEN** the screen is 80 columns wide and `K` shows documentation of one paragraph longer than the screen
+- **THEN** the float's rows are wrapped at 74 columns and the last word of each row is drawn inside the box, before its right padding and border
+
+#### Scenario: The signature and the peek fit a narrow screen
+- **WHEN** the screen is 40 columns wide and a signature label or a peeked definition line is longer than the screen
+- **THEN** the float's text is 34 columns wide and shown whole inside its border
+
+#### Scenario: The key hints use the border columns without an edge
+- **WHEN** the screen is 38 by 8 and "<Space>x" shows nine hints of 11 cells, or a hint longer than the screen, once under `rounded` and once under `none`
+- **THEN** the hints' text is 32 columns wide under `rounded` and 34 under `none`, the docked width, fitting 2 columns of hints, the long hint cut to that width, and every hint row laid out is shown
+
+#### Scenario: The frame rule
+- **WHEN** a float's widest text is asked for a 40-column screen under `rounded` and under `none`
+- **THEN** it is 34 and 36 columns, and a placed box of that text fills the screen less its margin, never cut

@@ -10,6 +10,9 @@ require_relative "../../domain/buffer"
 require_relative "../../domain/window"
 require_relative "../../domain/float_spec"
 require_relative "../../domain/float_window"
+require_relative "../../domain/highlight"
+require_relative "../../domain/syntax_line"
+require_relative "../../domain/key"
 require_relative "../actions/action_table"
 require_relative "../plugins/plugin_host"
 require_relative "../windows/open_float"
@@ -20,19 +23,24 @@ module Carat
     # Shows the key hints once a waiting prefix has waited keyhints.delay:
     # in a mode the grammar reads (Mode.grammar?), when the pending keys
     # lead to a node of the mode's keymap with children, a bordered float
-    # titled with the keys and the prefix's group name lists each child's
-    # key and what it does (the action's description, its plugin's for a
-    # plugin action, the keys a remap replays, or the name of a prefix:
-    # its group name, else the first segment every action under it
-    # shares, else "group"), in columns when taller than the room, as a
-    # panel centered at the bottom of the editor. A hints float already
+    # titled on the left with the keys as the screen draws them (`␣` for
+    # a space, `^W` for Ctrl-W) and the prefix's group name lists each
+    # child's key and what it does (the action's description, its
+    # plugin's for a plugin action, the keys a remap replays, or, for a
+    # prefix, a plus and its group name, else the first segment every
+    # action under it shares, else "group"; the prefix's text in
+    # PmenuMatch, sapphire), in up to four columns, as a panel docked
+    # across the bottom of the editor above the status bar, with
+    # `⌫ back Esc close` in its bottom border. A hints float already
     # shown is closed first through HideKeyHints, which also closes it on
     # the next key.
     class ShowKeyHints
       Z = 950
       GAP = 2
+      COLUMNS = 4
       UNNAMED = "group"
-      private_constant :Z, :GAP, :UNNAMED
+      FOOTER = "⌫ back Esc close"
+      private_constant :Z, :GAP, :COLUMNS, :UNNAMED, :FOOTER
 
       # @rbs @keymap: Domain::Keymap
       # @rbs @input: Domain::InputState
@@ -62,40 +70,53 @@ module Carat
         return if keys.empty?
         node = @keymap.node_at(mode, keys)
         return if node.leaf?
-        rows = entries(mode, keys, node)
+        marks = Array.new(0, 0)
+        rows = entries(mode, keys, node, marks)
         name = title(keys)
         group = @keymap.group_of(mode, keys)
         name = "#{name} #{group}" unless group.empty?
-        open(state, name, rows)
+        open(state, name, rows, marks)
       end
 
       private
 
       # One "key  meaning" text per child of the node the keys lead to, in
-      # the order bound.
-      #: (Symbol, Array[Integer], Domain::KeymapNode) -> Array[String]
-      def entries(mode, keys, node)
+      # the order bound; marks gets, per row, the character where a
+      # prefix's meaning starts, -1 for an action.
+      #: (Symbol, Array[Integer], Domain::KeymapNode, Array[Integer]) -> Array[String]
+      def entries(mode, keys, node, marks)
         rows = []
         children = node.child_keys
         i = 0
         while i < children.length
           code = children[i].to_i
           child = node.child_named(children[i])
-          rows << "#{Domain::KeyNotation.format(code)}  #{meaning(child, @keymap.group_of(mode, keys + [code]))}"
+          head = "#{key_text(code)}  "
+          rows << head + meaning(child, @keymap.group_of(mode, keys + [code]))
+          marks << (child.leaf? ? -1 : head.length)
           i += 1
         end
         rows
       end
 
-      # What a child means: its group name, the segment its actions share,
-      # or UNNAMED when it is a prefix, else its action's description or
-      # its keys.
+      # How the screen draws a key: `␣` for the space, `⏎` for Enter, `^W`
+      # for a control key, else its notation.
+      #: (Integer) -> String
+      def key_text(code)
+        return "␣" if code == Domain::Key::SPACE
+        return "⏎" if code == Domain::Key::CR
+        Domain::KeyNotation.caret(code)
+      end
+
+      # What a child means: a plus and its group name, the segment its
+      # actions share, or UNNAMED when it is a prefix, else its action's
+      # description or its keys.
       #: (Domain::KeymapNode, String) -> String
       def meaning(child, group)
         unless child.leaf?
-          return group unless group.empty?
+          return "+#{group}" unless group.empty?
           shared = segment(child)
-          return shared.empty? ? UNNAMED : shared
+          return shared.empty? ? "+#{UNNAMED}" : "+#{shared}"
         end
         value = child.value
         return "" if value.nil?
@@ -143,21 +164,26 @@ module Carat
         text = +""
         i = 0
         while i < keys.length
-          text << Domain::KeyNotation.format(keys[i])
+          text << key_text(keys[i])
           i += 1
         end
         text
       end
 
-      # Lays the entries out in as many columns as the room above the
-      # message row, less the float margin and the border, needs, leaving
-      # out those that do not fit, and opens the float as a panel centered
-      # at the bottom of the editor (FloatWindow#centered, so it stays
-      # centered after a resize); a screen with no text column left opens none.
-      #: (Domain::EditorState, String, Array[String]) -> void
-      def open(state, title, rows)
+      # Lays the entries out in up to COLUMNS columns, fewer when the
+      # widest entry does not fit that many in the room, and in fewer rows
+      # than the room above the message row, less the float margin and the
+      # border, leaves, an entry that does not fit left out, and opens the
+      # float as a panel docked across the bottom of the editor above the
+      # status bar (FloatWindow#centered with the whole text room as its
+      # width, so it stays docked after a resize), its footer the keys that
+      # leave; a screen with no text column left opens none.
+      #: (Domain::EditorState, String, Array[String], Array[Integer]) -> void
+      def open(state, title, rows, marks)
         room = state.screen_rows - 3 - 2 * Domain::FloatWindow::MARGIN
         return if room < 1 || state.screen_cols < 6
+        limit = Domain::FloatWindow.text_room(state.screen_cols, state.options.winborder)
+        return if limit < 1
         width = 1
         i = 0
         while i < rows.length
@@ -165,28 +191,34 @@ module Carat
           width = w if w > width
           i += 1
         end
-        limit = Domain::FloatWindow.text_room(state.screen_cols, state.options.winborder)
-        return if limit < 1
         width = limit if width > limit
-        height = rows.length < room ? rows.length : room
-        columns = (rows.length + height - 1) / height
         fit = (limit + GAP) / (width + GAP)
+        fit = 1 if fit < 1
+        grid = fit < COLUMNS ? fit : COLUMNS
+        height = (rows.length + grid - 1) / grid
+        height = room if height > room
+        columns = (rows.length + height - 1) / height
         columns = fit if columns > fit
-        columns = 1 if columns < 1
-        lines = layout(rows, height, columns, width)
-        total = columns * width + (columns - 1) * GAP
-        spec = Domain::FloatSpec.new(anchor: "editor", row: state.screen_rows, col: 0, height: height, width: total, border: true, title: title, z: Z)
+        grid = columns if columns > grid
+        slot = (limit - (grid - 1) * GAP) / grid
+        spans = Array.new(0, 0)
+        lines = layout(rows, marks, height, columns, slot, spans)
+        spec = Domain::FloatSpec.new(anchor: "editor", row: state.screen_rows, col: 0, height: height, width: limit, border: true, title: title, z: Z)
         buffer = Domain::Buffer.new(lines: lines, path: nil, line_ending: "\n")
         buffer.owner = Domain::KeyHints::OWNER
+        buffer.styles = styles(lines, spans)
         float = Domain::FloatWindow.new(window: Domain::Window.new(buffer: buffer), spec: spec)
         float.centered = true
+        float.footer = String.new(FOOTER)
         @hints.float_id = float.id if @open_float.call(state, float, false).ok
       end
 
       # The rows of the float: entry r of each column side by side, each
-      # but the last padded to the column width, an entry cut to it.
-      #: (Array[String], Integer, Integer, Integer) -> Array[String]
-      def layout(rows, height, columns, width)
+      # but the last padded to the column width, an entry cut to it; spans
+      # gets a (row, column, length, group) quadruple per prefix, its
+      # meaning in PmenuMatch.
+      #: (Array[String], Array[Integer], Integer, Integer, Integer, Array[Integer]) -> Array[String]
+      def layout(rows, marks, height, columns, slot, spans)
         lines = []
         r = 0
         while r < height
@@ -196,9 +228,18 @@ module Carat
             at = c * height + r
             if at < rows.length
               used = Domain::DisplayWidth.text_width(line, 0)
-              target = c * (width + GAP)
+              target = c * (slot + GAP)
               line << " " * (target - used) if target > used
-              line << Domain::DisplayWidth.cut(rows[at], width)
+              from = line.length
+              shown = Domain::DisplayWidth.cut(rows[at], slot)
+              line << shown
+              mark = marks[at]
+              if mark >= 0 && shown.length > mark
+                spans << r
+                spans << from + mark
+                spans << shown.length - mark
+                spans << Domain::Highlight::POPUP_MENU_MATCH
+              end
             end
             c += 1
           end
@@ -206,6 +247,28 @@ module Carat
           r += 1
         end
         lines
+      end
+
+      # The style of each line: the tokens of the spans of its row.
+      #: (Array[String], Array[Integer]) -> Array[untyped]
+      def styles(lines, spans)
+        out = Array.new(0, nil)
+        r = 0
+        while r < lines.length
+          tokens = Array.new(0, 0)
+          i = 0
+          while i + 3 < spans.length
+            if spans[i] == r
+              tokens << spans[i + 1]
+              tokens << spans[i + 2]
+              tokens << spans[i + 3]
+            end
+            i += 4
+          end
+          out << Domain::SyntaxLine.new(text: lines[r], start: 0, tokens: tokens, end_state: 0)
+          r += 1
+        end
+        out
       end
     end
   end

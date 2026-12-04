@@ -62,7 +62,7 @@ The leader is Space. Its keys come in groups named by their first letter, and ea
 - `<leader>e` opens the file tree, as before.
 - `<leader>p` (or F1) opens the command palette: every action and ex command, each row its description first, then its dotted name, dimmed, and its key on the right (a control key as `^W`), a text too long for its column cut with `…` (`>` under `option.icons ascii`) and the name left out on a narrow screen, the key too on the narrowest, so a row always shows its description, filtered as you type with the typed letters marked; Ctrl-N and Ctrl-P move the selection, Enter runs it, Escape closes it.
 
-Pause after a group key, or after `g`, `z`, or `<C-w>`, and a panel centered at the bottom lists the keys that may follow and what each does, a group of your own named by the actions under it. `option.keyhints.delay` sets the pause in milliseconds (300; 0 turns the hints off), and `keymap.group <keys> <name>` names a group of your own, as `keymap.group <leader>w panes`.
+Pause after a group key, or after `g`, `z`, or `<C-w>`, and a panel docked at the bottom above the status bar lists the keys that may follow and what each does in up to four columns, a group (`+files`) in sapphire and named by the actions under it when you name none, `⌫ back Esc close` in its border; Backspace drops the last key. `option.keyhints.delay` sets the pause in milliseconds (300; 0 turns the hints off), and `keymap.group <keys> <name>` names a group of your own, as `keymap.group <leader>w panes`.
 
 Ctrl-S saves in normal and in insert mode, where you stay in insert mode.
 
