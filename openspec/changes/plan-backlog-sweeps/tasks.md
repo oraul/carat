@@ -14,4 +14,4 @@
 
 ## 4. Review round 1.1
 
-- [ ] 4.1 Task 1 both fixes and holds the git_signs PATH entry (finding: Task 1 both fixes and holds the git_signs PATH entry) [review] (test: sh tools/backlog_sweeps_sprint_test.sh path)
+- [x] 4.1 Task 1 both fixes and holds the git_signs PATH entry (finding: Task 1 both fixes and holds the git_signs PATH entry) [review] (test: sh tools/backlog_sweeps_sprint_test.sh path)
