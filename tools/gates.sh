@@ -1,39 +1,42 @@
 #!/bin/sh
 # The rule gates of CLAUDE.md as checks: each gate compares the branch with
 # BASE (origin/main) and prints "ok GATE" or "FAIL GATE: why" lines; the
-# script exits 1 when any gate failed; each failure counts, so a gate that
-# fails after another still prints its FAIL line and no ok line.
+# script exits 1 when any gate failed. Each failure counts, so a gate that
+# fails after another prints its FAIL line and no ok line.
 #
 # Usage: sh tools/gates.sh GATE|GROUP [PR-BODY-FILE]
-#   trailer    every branch commit ends with the co-author trailer, once, after
-#              a blank line, and has no other trailer line
+#   trailer    every branch commit ends with the co-author trailer, once,
+#              after a blank line, and has no other trailer line
 #   content    the added lines of every branch commit, against each parent,
 #              and the commit messages hold no URL, no email address but the
 #              trailer's, no session id, no model name, and no secret (a
-#              private key, a platform token, a literal password or token);
-#              (tools/scan_text.sh); no commit adds a .env or .env.* file
+#              private key, a platform token, a literal password or token),
+#              through tools/scan_text.sh, which reads a binary file too; no
+#              commit adds a .env or .env.* file
 #   snapshots  a changed test/*.rb.expected has its test and equals the
 #              runner's output (build/test/run_all, from make test-build)
-#   docs       files added, moved, or removed under the source roots need the
-#              code map; make targets added or removed need CLAUDE.md or
+#   docs       files added, moved, or removed under the source roots need
+#              the code map; make targets added or removed need CLAUDE.md or
 #              docs/conventions.md (the command list), and agent, command,
 #              or workflow files added or removed CLAUDE.md or
 #              docs/workflow.md; the default configuration needs
 #              docs/compatibility.md or docs/examples.md, the documents
 #              that hold the configuration lines; a spec change needs
-#              docs/compatibility.md and
-#              docs/architecture.md, and a change to agents, workflows,
-#              commands, the Makefile, or the scripts gates.sh,
-#              agent_guard.sh, workflow.sh, workflow_guard.sh, open_pr.sh, scan_text.sh, and rules.sh
-#              needs CLAUDE.md, docs/conventions.md, or
-#              docs/workflow.md, unless a proposal in the diff holds
-#              "- CLAUDE.md: unchanged, REASON" or that line for one of the other two
-#   scenarios  every ADDED or MODIFIED scenario of a delta spec in the diff is
-#              named, in any case and as whole words, by a .rb file under test/
-#              or tools/tools_test.sh
+#              docs/compatibility.md and docs/architecture.md, and a change
+#              to agents, workflows, commands, the Makefile, or the scripts
+#              gates.sh, agent_guard.sh, workflow.sh, workflow_guard.sh,
+#              open_pr.sh, scan_text.sh, and rules.sh needs CLAUDE.md,
+#              docs/conventions.md, or docs/workflow.md, unless a proposal
+#              in the diff holds "- CLAUDE.md: unchanged, REASON" or that
+#              line for one of the other two
+#   scenarios  every ADDED or MODIFIED scenario of a delta spec in the diff
+#              is named, in any case and as whole words, by a .rb file under
+#              test/ or by tools/tools_test.sh
 #   cases      a branch changing a code line (not blank, not a comment) of a
 #              shell script under tools/ other than tools_test.sh adds or
-#              changes an expect case in tools/tools_test.sh
+#              changes an expect case in tools/tools_test.sh; one case
+#              serves every changed script, since the cases call a script by
+#              subcommand or through a helper, not by its file name
 #   attribution  .claude/settings.json sets Claude Code's attribution to
 #              exactly the trailer on commits, no pull request text, and no
 #              session link
@@ -44,11 +47,10 @@
 #   static     trailer, content, snapshots, docs, scenarios, cases,
 #              attribution (make gates; the workflow runs it before its push)
 #   origin     no risky configuration key (core.hooksPath among them), no
-#              hook but a sample in .git/hooks, nor in a submodule's own
-#              configuration and hooks under .git/modules, the
-#              default fetch refspec for every base (none only for a local
-#              base);
-#              an origin/ base equal to origin's
+#              hook but a sample in .git/hooks, no refs/replace ref, nor
+#              in a submodule's own configuration and hooks under
+#              .git/modules; the default fetch refspec for every base (none
+#              only for a local base); an origin/ base equal to origin's
 # Environment: BASE (origin/main), TEST_BIN (build/test/run_all).
 set -u
 
@@ -285,8 +287,7 @@ gate_docs() {
 
 # Every ADDED or MODIFIED scenario of a delta spec in the diff, archived or
 # not, is named (in any case, as whole words) by a .rb file under test/ or by
-# tools/tools_test.sh
-# at HEAD, in a label or a comment.
+# tools/tools_test.sh at HEAD, in a label or a comment.
 gate_scenarios() {
   gate=scenarios
   start=$failed
@@ -315,8 +316,9 @@ DELTAS
 
 # The shell scripts under tools/ whose diff from the base changes a line that is
 # not blank and not a comment, beside tools/tools_test.sh, need a case: the
-# diff of tools/tools_test.sh adds an expect line. Per script, since the
-# cases call the scripts by subcommand, not by function.
+# diff of tools/tools_test.sh adds an expect line. The cases call a script
+# by subcommand or through a helper, so one added line serves every changed
+# script.
 gate_cases() {
   gate=cases
   scripts=$(git diff --name-only --diff-filter=d "$base...HEAD" -- tools/ | grep -E "\.sh\$" | grep -v -x "tools/tools_test.sh" |
