@@ -67,6 +67,11 @@ digits() {
 hex() {
   case "$1" in ""|*[!0-9a-f]*) ;; *) printf '%s' "$1" ;; esac
 }
+# spin_passed SHA: how many successful runs of the check named spin the
+# commit SHA has, as digits does, so nothing when the answer is no count.
+spin_passed() {
+  digits "$(gh api "repos/$REPO/commits/$1/check-runs?check_name=spin" --jq '[.check_runs[] | select(.conclusion == "success")] | length' 2>/dev/null)"
+}
 
 here=$(cd "$(dirname "$0")" && pwd)
 . "$here/rules.sh"
@@ -99,7 +104,7 @@ if [ "$event" = "push" ]; then
   if [ $# -eq 2 ]; then head=$(hex "$1"); number=$(digits "$2"); fi
   if [ -n "$head" ] && [ -n "$number" ]; then
     head_tree=$(hex "$(gh api "repos/$REPO/commits/$head" --jq '.commit.tree.sha' 2>/dev/null)")
-    passed=$(digits "$(gh api "repos/$REPO/commits/$head/check-runs?check_name=spin" --jq '[.check_runs[] | select(.conclusion == "success")] | length' 2>/dev/null)")
+    passed=$(spin_passed "$head")
     tree=$(git rev-parse HEAD^{tree})
     if [ -n "$head_tree" ] && [ "$head_tree" = "$tree" ] && [ "${passed:-0}" -gt 0 ]; then
       tools=false
@@ -129,7 +134,7 @@ for sha in $(printf '%s\n' "$commits" | awk '{ l[NR] = $0 } END { for (i = NR; i
   [ "$sha" != "${HEAD_SHA:-}" ] || continue
   lookups=$((lookups + 1))
   [ "$lookups" -le "$GREEN_LOOKUPS" ] || break
-  passed=$(digits "$(gh api "repos/$REPO/commits/$sha/check-runs?check_name=spin" --jq '[.check_runs[] | select(.conclusion == "success")] | length' 2>/dev/null)")
+  passed=$(spin_passed "$sha")
   if [ "${passed:-0}" -gt 0 ]; then green=$sha; break; fi
 done
 [ -n "$green" ] || answer true "$code is code, configuration, or a document a test reads, and no earlier head of the pull request passed"
