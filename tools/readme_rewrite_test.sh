@@ -723,7 +723,59 @@ group_commit_scopes() {
   cd "$here/.." || exit 2
 }
 
-groups=${*:-targets workflow-docs config-docs ex-docs view-docs key-docs summary-docs readme budget paragraphs mermaid gates commit-scopes}
+# entry FILE TITLE: the backlog entry titled TITLE in FILE, from its heading
+# (## or ###) to the next heading; empty when the file or the entry is missing.
+entry() {
+  awk -v t="$2" '
+    /^##+ / { on = ($0 == "## " t || $0 == "### " t) }
+    on { print }' "$1" 2> /dev/null
+}
+
+# has_entry FILE TITLE: the entry is in FILE.
+has_entry() {
+  if [ -z "$(entry "$1" "$2")" ]; then
+    echo "fail: $1 holds no entry titled: $2"
+    fail=1
+  fi
+}
+
+# no_entry FILE TITLE: the entry is not in FILE; a missing FILE holds none.
+no_entry() {
+  if [ -n "$(entry "$1" "$2")" ]; then
+    echo "fail: $1 still holds the entry titled: $2"
+    fail=1
+  fi
+}
+
+# the entries the rewrite made obsolete, the text each corrected being gone
+# from the README; the entries that move with their text to the document
+# that holds it now
+closed_titles() {
+  cat << 'TITLES'
+The README says the merger runs the metric line before its work
+check-isolation's open quality advisories
+The scout step's README line says the area plan's figures are apart
+README wording of the miss rule differs from the agent file
+README summary still says fuzzy file finder
+The README names a PRUNE_COUNT all value that does not exist (sprint-24 sweep quality)
+TITLES
+}
+
+# group_backlog_closed: the entries of docs/backlog/README.md.md that the
+# rewrite made obsolete are closed: in no backlog file, as none of them moved.
+group_backlog_closed() {
+  closed_titles | while IFS= read -r title; do
+    for f in docs/backlog/README.md.md docs/backlog/docs/*.md.md; do
+      no_entry "$f" "$title"
+    done
+  done > "$work/closed"
+  if [ -s "$work/closed" ]; then
+    cat "$work/closed"
+    fail=1
+  fi
+}
+
+groups=${*:-targets workflow-docs config-docs ex-docs view-docs key-docs summary-docs readme budget paragraphs mermaid gates commit-scopes backlog-closed}
 for g in $groups; do
   case $g in
     targets) group_targets ;;
@@ -739,6 +791,7 @@ for g in $groups; do
     mermaid) group_mermaid ;;
     gates) group_gates ;;
     commit-scopes) group_commit_scopes ;;
+    backlog-closed) group_backlog_closed ;;
     *) echo "unknown group: $g"; exit 2 ;;
   esac
 done
