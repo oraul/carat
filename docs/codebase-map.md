@@ -1145,6 +1145,7 @@ Rules: docs/conventions.md Testing.
 - `test/editor_git_panel_open.rb`
 - `test/editor_git_panel_slow.rb`
 - `test/editor_git_stage.rb`
+- `test/editor_git_unstage.rb`
 
 ### Language service tests
 
