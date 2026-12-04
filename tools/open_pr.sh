@@ -12,11 +12,11 @@
 # copy of this script, never the branch's.
 #
 # Usage:
-#   sh tools/open_pr.sh read BRANCH DIR      the workflow: refuses a branch
-#       of no allowed type; fetches the branch's tip and reads the one
-#       pr.md of an archived change that HEAD's tree (main's) lacks into
-#       DIR/title and DIR/body; leaves DIR empty, with nothing to open,
-#       when the branch is gone or holds no new pr.md
+#   sh tools/open_pr.sh read BRANCH DIR      the workflow: fetches the
+#       branch's tip and reads the one pr.md of an archived change that
+#       HEAD's tree (main's) lacks into DIR/title and DIR/body; leaves DIR
+#       empty, with nothing to open, when the branch is of no allowed
+#       type, is gone, or holds no new pr.md
 #   sh tools/open_pr.sh gate DIR TOOLS       the workflow: TOOLS/gates.sh
 #       pr-body on DIR/body and TOOLS/scan_text.sh on DIR/title, TOOLS
 #       the tools directory of main's checkout
@@ -85,7 +85,12 @@ case "$cmd" in
     [ $# -eq 2 ] || usage
     branch=$1
     dir=$2
-    matches "$branch" "$BRANCH_RE" || refuse "not a Conventional Branch of an allowed type: $branch"
+    # branch-push fires on every type/** push: a name this tool does not
+    # take has no pull request to open, and is no failure of open-pr.
+    if ! matches "$branch" "$BRANCH_RE"; then
+      echo "open_pr: not a Conventional Branch of an allowed type: $branch: nothing to open"
+      exit 0
+    fi
     mkdir -p "$dir" || exit 1
     if ! git ls-remote --exit-code --heads origin "refs/heads/$branch" >/dev/null 2>&1; then
       echo "open_pr: no branch $branch on origin: nothing to open"
