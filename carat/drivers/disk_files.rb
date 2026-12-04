@@ -49,28 +49,31 @@ module Carat
       # dir, or into any directory above it, after a caller's check
       # changes which directory the open reaches, never what is checked
       # and then acted in. The working directory is the entered one only
-      # inside this call, in which nothing else runs. The file is made as
-      # create makes it.
+      # inside this call, in which nothing else runs. A descriptor opened is
+      # closed when a later open raises. The file is made as create makes it.
       #: (String, String, String, bool) -> bool
       def create_within(root, dir, name, directory)
         real_root = File.realpath(root)
         home = Dir.new(".")
-        held = Dir.new(dir)
         made = false
         begin
-          Dir.fchdir(held.fileno)
-          here = Dir.pwd
-          if here == real_root || Domain::PathPolicy.inside?(real_root, here)
-            if directory
-              Dir.mkdir(name)
-            else
-              File.open(name, File::WRONLY | File::CREAT | File::EXCL | File::NOFOLLOW).close
+          held = Dir.new(dir)
+          begin
+            Dir.fchdir(held.fileno)
+            here = Dir.pwd
+            if here == real_root || Domain::PathPolicy.inside?(real_root, here)
+              if directory
+                Dir.mkdir(name)
+              else
+                File.open(name, File::WRONLY | File::CREAT | File::EXCL | File::NOFOLLOW).close
+              end
+              made = true
             end
-            made = true
+          ensure
+            Dir.fchdir(home.fileno)
+            held.close
           end
         ensure
-          Dir.fchdir(home.fileno)
-          held.close
           home.close
         end
         made
