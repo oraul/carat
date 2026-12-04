@@ -1912,6 +1912,7 @@ expect "git tools docs: an unknown group is refused" 2 "^unknown group: nope$" s
 mkdir -p "$work/git_tools_docs"
 expect "git tools docs: a directory without the spec fails the spec group" 1 "^fail: the panel's async-port requirement does not say: " sh -c 'cd "$1" && sh "$2" spec' _ "$work/git_tools_docs" "$here/git_tools_docs_test.sh"
 expect "git tools docs: a directory without the plugin API fails the comments group" 1 "^fail: the comment of Host#cancel_task does not say: " sh -c 'cd "$1" && sh "$2" comments' _ "$work/git_tools_docs" "$here/git_tools_docs_test.sh"
+expect "git tools docs: a directory without the version test fails the labels group" 1 "^fail: test/use_cases_plugins[.]rb holds no label that names the host version$" sh -c 'cd "$1" && sh "$2" labels' _ "$work/git_tools_docs" "$here/git_tools_docs_test.sh"
 
 # The Spinel bump's pin test (tools/spinel_pin_test.sh): an unknown group is
 # refused, a Makefile that pins the old Spinel fails the pin group, and a

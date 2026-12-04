@@ -1,7 +1,7 @@
 #!/bin/sh
-# Tests that the git-tools change's panel spec and the host comments of carat/plugin_api.rb say what the code and docs/plugins.md say.
+# Tests that the git-tools change's panel spec and the host comments of carat/plugin_api.rb say what the code and docs/plugins.md say, and that the labels of the plugin version test name the host it runs against.
 # It reads the spec and the comment above each named method only; drop this test once the change is delivered, and its docs/codebase-map.md line with it.
-# Usage: sh tools/git_tools_docs_test.sh [GROUP...]   with no group, every group runs; groups: spec, comments, commit
+# Usage: sh tools/git_tools_docs_test.sh [GROUP...]   with no group, every group runs; groups: spec, comments, commit, labels
 set -u
 API=carat/plugin_api.rb
 fail=0
@@ -52,12 +52,30 @@ group_commit() {
   denies 'and with "cannot run git"' "$commit" "the comment of Host#commit"
 }
 
-groups=${*:-spec comments commit}
+# The plugin version test's labels name the host version its assertions run
+# against (the VERSION of carat/plugin_api.rb), in the test and its snapshot.
+group_labels() {
+  version=$(sed -n 's/^ *VERSION = "\([0-9.]*\)".*/\1/p' "$API" 2>/dev/null | sed -n 1p)
+  for f in test/use_cases_plugins.rb test/use_cases_plugins.rb.expected; do
+    labels=$(grep -o 'still loads on the [0-9.]* host' "$f" 2>/dev/null)
+    case $labels in
+      "") echo "fail: $f holds no label that names the host version"; fail=1; continue ;;
+    esac
+    others=$(printf '%s\n' "$labels" | grep -v "still loads on the $version host")
+    case $others in
+      "") ;;
+      *) echo "fail: $f names a host other than $version: $others"; fail=1 ;;
+    esac
+  done
+}
+
+groups=${*:-spec comments commit labels}
 for g in $groups; do
   case $g in
     spec) group_spec ;;
     comments) group_comments ;;
     commit) group_commit ;;
+    labels) group_labels ;;
     *) echo "unknown group: $g"; exit 2 ;;
   esac
 done
