@@ -2191,5 +2191,6 @@ expect "tools backlog: the tools-test-scope-fallbacks group passes" 0 '^ok   too
 expect "tools backlog: the tools-test-scope-filters group passes" 0 '^ok   tools backlog: tools-test-scope-filters$' sh "$here/tools_backlog_test.sh" tools-test-scope-filters
 expect "tools backlog: the tools-test-scope-alone group passes" 0 '^ok   tools backlog: tools-test-scope-alone$' sh "$here/tools_backlog_test.sh" tools-test-scope-alone
 expect "tools backlog: the tools-test-blank-line group passes" 0 '^ok   tools backlog: tools-test-blank-line$' sh "$here/tools_backlog_test.sh" tools-test-blank-line
+expect "tools backlog: the tools-test-open-pr-refusals group passes" 0 '^ok   tools backlog: tools-test-open-pr-refusals$' sh "$here/tools_backlog_test.sh" tools-test-open-pr-refusals
 echo "$passed/$total passed"
 test "$passed" -eq "$total"
