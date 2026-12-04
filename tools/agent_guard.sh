@@ -39,9 +39,9 @@
 # true; date with its read options, -d, -r, and a +FORMAT operand only;
 # find without -exec -execdir -ok -okdir -delete -fprint -fprint0 -fprintf
 # -fls; sed -n with a line-number print script; cd to the project or a
-# worktree tmp/.NAME;
-# git, after GIT_CONFIG_GLOBAL=/dev/null and GIT_CONFIG_NOSYSTEM=1 at
-# most, with the global options -C (the project or a worktree tmp/.NAME),
+# worktree tmp/.NAME; git, after GIT_CONFIG_GLOBAL=/dev/null and
+# GIT_CONFIG_NOSYSTEM=1 at most, with the global options -C (the project or
+# a worktree tmp/.NAME),
 # -c core.hooksPath=/dev/null, -c user.name=X, -c user.email=Y,
 # --no-replace-objects (which only stops git following refs/replace), and
 # --no-pager, and the verbs status log show diff rev-parse merge-base
@@ -69,10 +69,12 @@
 # mkdir rm touch chmod; cp and mv with no t, T, or S in a short option
 # cluster (they name a target directory or a suffix);
 # [BASE=REV] sh tools/gates.sh GATE... or pr-body FILE; never git push and
-# never a pull request create tool or API. A tmp/.NAME that exists is a
-# worktree only when it is a linked worktree of the project (worktree). A
-# git call is refused when the hook reports a working directory other than
-# the project or a worktree tmp/.NAME (the toolchain clone tmp/.spinel).
+# never a pull request create tool or API, and never ruby irb gem bundle
+# bundler rake python python3, refused by name (Ruby runs through Spinel
+# and make alone). A tmp/.NAME that exists is a worktree only when it is a
+# linked worktree of the project (worktree). A git call is refused when the
+# hook reports a working directory other than the project or a worktree
+# tmp/.NAME (the toolchain clone tmp/.spinel).
 #
 # Every call is refused while .git/config sets a RISKY_CONFIG key or a
 # fetch refspec other than a clone's, while the hooks directory holds a
@@ -885,6 +887,7 @@ judge() {
       case "$pkg" in -y|--yes) pkg=${3:-} ;; esac
       case "$pkg" in @fission-ai/openspec@2.1.1) ;; *) refuse "npx of other than the Makefile's OPENSPEC_PACKAGE" ;; esac
       wrote_now=1 ;;
+    ruby|irb|gem|bundle|bundler|rake|python|python3) refuse "$1 is CRuby or another interpreter, which carat never runs: its Ruby 4 builds and tests through Spinel only, behind make (make build, make test, make test-one T=test/NAME.rb), as CLAUDE.md says" ;;
     *) refuse "$1 is not a command of this profile" ;;
   esac
   for w in "$@"; do
