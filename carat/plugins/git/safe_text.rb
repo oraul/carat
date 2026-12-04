@@ -67,14 +67,18 @@ module Carat
         # (U+061C, U+200E, U+200F, U+202A to U+202E, U+2066 to U+2069), a
         # zero-width character (U+200B to U+200D, U+FEFF), the line or
         # paragraph separator (U+2028, U+2029), the soft hyphen (U+00AD),
-        # the word joiner and the invisible operators (U+2060 to U+206F),
-        # the interlinear annotation marks (U+FFF9 to U+FFFB), or a tag
-        # character (U+E0000 to U+E007F).
+        # the prepended concatenation marks (U+0600 to U+0605, U+06DD,
+        # U+070F, U+08E2), the Mongolian vowel separator (U+180E), the word
+        # joiner and the invisible operators (U+2060 to U+206F), the
+        # interlinear annotation marks (U+FFF9 to U+FFFB), the musical
+        # format controls (U+1D173 to U+1D17A), or a tag character (U+E0000
+        # to U+E007F).
         #: (Integer) -> bool
         def self.format_control?(code)
-          code == 0x00AD || code == 0x061C || code == 0xFEFF || (code >= 0x200B && code <= 0x200F) ||
-            (code >= 0x2028 && code <= 0x202E) || (code >= 0x2060 && code <= 0x206F) ||
-            (code >= 0xFFF9 && code <= 0xFFFB) || (code >= 0xE0000 && code <= 0xE007F)
+          return true if code == 0x00AD || code == 0x061C || code == 0xFEFF || code == 0x06DD || code == 0x070F || code == 0x08E2 || code == 0x180E
+          return true if (code >= 0x0600 && code <= 0x0605) || (code >= 0x200B && code <= 0x200F) || (code >= 0x2028 && code <= 0x202E)
+          return true if (code >= 0x2060 && code <= 0x206F) || (code >= 0xFFF9 && code <= 0xFFFB)
+          (code >= 0x1D173 && code <= 0x1D17A) || (code >= 0xE0000 && code <= 0xE007F)
         end
       end
     end

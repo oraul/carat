@@ -167,12 +167,14 @@ module Carat
         end
 
         # Whether the code point is a control or an invisible format or
-        # separator character.
+        # separator character: the ranges SafeText.format_control? holds.
         #: (Integer) -> bool
         def self.odd_code?(code)
           return true if code < 0x20 || (code >= 0x7F && code < 0xA0) || code == 0x00AD || code == 0x061C || code == 0xFEFF
+          return true if code == 0x06DD || code == 0x070F || code == 0x08E2 || code == 0x180E || (code >= 0x0600 && code <= 0x0605)
           return true if (code >= 0x200B && code <= 0x200F) || (code >= 0x2028 && code <= 0x202E) || (code >= 0x2060 && code <= 0x206F)
-          (code >= 0xFFF9 && code <= 0xFFFB) || (code >= 0xE0000 && code <= 0xE007F)
+          return true if (code >= 0xFFF9 && code <= 0xFFFB) || (code >= 0x1D173 && code <= 0x1D17A)
+          code >= 0xE0000 && code <= 0xE007F
         end
 
         # The line with the mark in the last cell of a row of width cells,
