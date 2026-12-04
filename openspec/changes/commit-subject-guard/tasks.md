@@ -18,3 +18,7 @@
 
 - [x] 4.1 A relative -F file is read against the project, not against a preceding cd (finding: A relative -F file is read against the project, not against a preceding cd) [review] (test: sh tools/commit_subject_guard_test.sh review-cd)
 - [x] 4.2 A -m subject holding a semicolon is judged only up to it, with no test row (finding: A -m subject holding a semicolon is judged only up to it, with no test row) [review] (test: sh tools/commit_subject_guard_test.sh review-semicolon)
+
+## 5. Review round 2 (findings of the reviewer)
+
+- [ ] 5.1 A -m message that starts with a line break passes the subject check with an empty subject (finding: A -m message that starts with a line break passes the subject check with an empty subject) [review] (test: sh tools/commit_subject_guard_test.sh review-leading-break)
