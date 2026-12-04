@@ -4,7 +4,7 @@
 # subject is over 72 characters, and the lines of the agent file and the
 # documents that say so. tools/tools_test.sh runs every group as a case.
 # Usage: sh tools/commit_subject_guard_test.sh [GROUP...]   with no group, every group runs;
-# groups: subject-m, subject-file, subject-docs, review-cd, review-semicolon, review-leading-break, review-paragraph
+# groups: subject-m, subject-file, subject-docs, review-cd, review-semicolon, review-leading-break, review-paragraph, review-header-width
 # Run from anywhere; paths come from this file's place.
 set -u
 here=$(cd "$(dirname "$0")" && pwd)
@@ -283,7 +283,19 @@ group_subject_docs() {
     has "$root/docs/workflow.md" "the guard refuses a git commit whose subject is over 72 characters when it runs"
 }
 
-groups=${*:-subject-m subject-file subject-docs review-cd review-semicolon review-leading-break review-paragraph}
+# wide_header_lines: the lines of the header comment of the guard over 76
+# characters, counted from the top of the file to its first line that is
+# not a comment.
+wide_header_lines() {
+  awk '!/^#/ { exit } length > 76 { n++ } END { print n + 0 }' "$here/agent_guard.sh"
+}
+
+group_review_header_width() {
+  check "review-header-width: no header line of the guard is over 76 characters" 0 '^0$' \
+    wide_header_lines
+}
+
+groups=${*:-subject-m subject-file subject-docs review-cd review-semicolon review-leading-break review-paragraph review-header-width}
 for g in $groups; do
   case $g in
     subject-m) group_subject_m ;;
@@ -293,6 +305,7 @@ for g in $groups; do
     review-semicolon) group_review_semicolon ;;
     review-leading-break) group_review_leading_break ;;
     review-paragraph) group_review_paragraph ;;
+    review-header-width) group_review_header_width ;;
     *) echo "unknown group: $g"; exit 2 ;;
   esac
 done
