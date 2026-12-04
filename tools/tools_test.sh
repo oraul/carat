@@ -2015,7 +2015,8 @@ expect "guard lows: the task-ids group passes" 0 '^ok   guard lows: task-ids$' s
 expect "guard lows: the commit-scopes group passes" 0 '^ok   guard lows: commit-scopes$' sh "$here/guard_lows_test.sh" commit-scopes
 
 # The commit subject guard's test (tools/commit_subject_guard_test.sh): an
-# unknown group is refused, and each group passes.
+# unknown group is refused, and each group passes. A group added to that
+# test gets its case here in the same commit (review-tools-case checks it).
 expect "commit subject guard: an unknown group is refused" 2 "^unknown group: nope$" sh "$here/commit_subject_guard_test.sh" nope
 expect "commit subject guard: the subject-m group passes" 0 '^ok   commit subject guard: subject-m$' sh "$here/commit_subject_guard_test.sh" subject-m
 expect "commit subject guard: the subject-file group passes" 0 '^ok   commit subject guard: subject-file$' sh "$here/commit_subject_guard_test.sh" subject-file
