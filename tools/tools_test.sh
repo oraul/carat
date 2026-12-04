@@ -1231,7 +1231,7 @@ echo short > specv/openspec/specs/a/spec.md
 echo "skip_specs: true" > specv/openspec/changes/good/.openspec.yaml
 echo "TOO LONG" > specv/openspec/changes/long/specs/a/spec.md
 specv() {
-  (cd "$work/specv" && STUB_LOG="$work/specv.log" OPENSPEC_CMD="sh $work/stub_openspec" sh "$here/spec_validate.sh")
+  (cd "$work/specv" && STUB_LOG="$work/specv.log" OPENSPEC_STUB=tools-test OPENSPEC_CMD="sh $work/stub_openspec" sh "$here/spec_validate.sh")
 }
 : > specv.log
 expect "spec_validate: refuses a change whose archive leaves an invalid spec" 1 "archiving long leaves fail strict validation" specv
@@ -1261,7 +1261,7 @@ expect "spec_validate: runs the pinned OpenSpec when no command is given" 0 "^np
 # the guard's npx case, and of CLAUDE.md's OpenSpec line, one per line.
 pins() {
   sed -n 's/^OPENSPEC_PACKAGE := //p' "$here/../Makefile"
-  sed -n 's/^openspec=[$]{OPENSPEC_CMD:-npx -y \(.*\)}$/\1/p' "$here/spec_validate.sh"
+  sed -n 's/^openspec="npx -y \(.*\)"$/\1/p' "$here/spec_validate.sh"
   sed -n 's/^ *case "[$]pkg" in \(@fission-ai[^)]*\)).*/\1/p' "$here/agent_guard.sh"
   sed -n 's/^- Run it with `npx \(@fission-ai[^ `]*\) .*/\1/p' "$here/../CLAUDE.md"
 }
@@ -1971,6 +1971,7 @@ expect "guard lows: the skill-guard group passes" 0 '^ok   guard lows: skill-gua
 expect "guard lows: the skill-matchers group passes" 0 '^ok   guard lows: skill-matchers$' sh "$here/guard_lows_test.sh" skill-matchers
 expect "guard lows: the skill-docs group passes" 0 '^ok   guard lows: skill-docs$' sh "$here/guard_lows_test.sh" skill-docs
 expect "guard lows: the pager group passes" 0 '^ok   guard lows: pager$' sh "$here/guard_lows_test.sh" pager
+expect "guard lows: the openspec-cmd group passes" 0 '^ok   guard lows: openspec-cmd$' sh "$here/guard_lows_test.sh" openspec-cmd
 
 echo "$passed/$total passed"
 test "$passed" -eq "$total"

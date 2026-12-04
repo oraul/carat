@@ -11,13 +11,23 @@
 # copy, fails the run before any validation.
 #
 # Usage: sh tools/spec_validate.sh (from the top of the work tree)
-# Environment: OPENSPEC_CMD, the command to run (npx of OpenSpec at the
-# exact version OPENSPEC_PACKAGE of the Makefile pins when unset, never a
-# tag the registry moves; the tools test sets a stub).
+# Environment: the command is npx of OpenSpec at the exact version
+# OPENSPEC_PACKAGE of the Makefile pins, never a tag the registry moves.
+# OPENSPEC_CMD names another command only when OPENSPEC_STUB is
+# tools-test, which the tools test sets for its stub; anywhere else a
+# value left in the environment is ignored with a word, so it never runs
+# in place of the pinned command.
 set -u
 
 export OPENSPEC_TELEMETRY=0
-openspec=${OPENSPEC_CMD:-npx -y @fission-ai/openspec@2.1.1}
+openspec="npx -y @fission-ai/openspec@2.1.1"
+if [ -n "${OPENSPEC_CMD:-}" ]; then
+  if [ "${OPENSPEC_STUB:-}" = tools-test ]; then
+    openspec=$OPENSPEC_CMD
+  else
+    echo "spec-validate: OPENSPEC_CMD is ignored outside the tools test; the pinned command runs" >&2
+  fi
+fi
 preview=$(pwd)/build/spec-preview
 failed=0
 
