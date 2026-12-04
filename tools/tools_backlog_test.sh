@@ -3,7 +3,7 @@
 # admits and refuses, and the other tools the sprint's tasks touch.
 # tools/tools_test.sh runs every group as a case.
 # Usage: sh tools/tools_backlog_test.sh [GROUP...]   with no group, every group runs;
-# groups: redirect-read, cp-target, openspec-pin, modules, hook-cwd, json-escapes, tilde, uniq-value, cd-relative, change-lookup, printf-header, dangling-link, worktree-once, ruby-guard, trailer-copies, binary-scan, gate-paths, replace-refs, merge-resolution, fail-count, scanner-status, attribution-block, scenario-names, docs-one-fail, session-line, shared-helpers, gates-header, unused-vars, hosted-origin, ci-scope, ci-scope-renames, ci-scope-one-call, ci-scope-spin-passed, ci-scope-sha-case, ci-scope-defaults, ci-scope-answer-comment, ci-scope-environment, open-pr-branch-read, open-pr-branch-types, open-pr-same-part, open-pr-view-once, open-pr-scanner-status, open-pr-whole-match, risky-config
+# groups: redirect-read, cp-target, openspec-pin, modules, hook-cwd, json-escapes, tilde, uniq-value, cd-relative, change-lookup, printf-header, dangling-link, worktree-once, ruby-guard, trailer-copies, binary-scan, gate-paths, replace-refs, merge-resolution, fail-count, scanner-status, attribution-block, scenario-names, docs-one-fail, session-line, shared-helpers, gates-header, unused-vars, hosted-origin, ci-scope, ci-scope-renames, ci-scope-one-call, ci-scope-spin-passed, ci-scope-sha-case, ci-scope-defaults, ci-scope-answer-comment, ci-scope-environment, open-pr-branch-read, open-pr-branch-types, open-pr-same-part, open-pr-view-once, open-pr-scanner-status, open-pr-whole-match, risky-config, config-formats
 # Run from anywhere; paths come from this file's place.
 set -u
 here=$(cd "$(dirname "$0")" && pwd)
@@ -1099,7 +1099,26 @@ group_risky_config() {
   check "risky-config: the guard's keys are the gates'" 0 '^same$' sh -c '[ "$(grep "^RISKY_CONFIG=" "$1/agent_guard.sh")" = "$(grep "^RISKY_CONFIG=" "$1/rules.sh")" ] && echo same' _ "$here"
 }
 
-groups=${*:-redirect-read cp-target openspec-pin modules hook-cwd json-escapes tilde uniq-value cd-relative change-lookup printf-header dangling-link worktree-once ruby-guard trailer-copies binary-scan gate-paths replace-refs merge-resolution fail-count scanner-status attribution-block scenario-names docs-one-fail session-line shared-helpers gates-header unused-vars hosted-origin ci-scope ci-scope-renames ci-scope-one-call ci-scope-spin-passed ci-scope-sha-case ci-scope-defaults ci-scope-answer-comment ci-scope-environment open-pr-branch-read open-pr-branch-types open-pr-same-part open-pr-view-once open-pr-scanner-status open-pr-whole-match risky-config}
+# config_hit PATH LINE: the scanner's answer to a diff adding LINE as line 2
+# of PATH.
+config_hit() {
+  printf 'diff --git a/%s b/%s\n--- a/%s\n+++ b/%s\n@@ -1,0 +2 @@\n+%s\n' "$1" "$1" "$1" "$1" "$2" |
+    sh "$here/scan_text.sh" --diff
+}
+
+group_config_formats() {
+  line="pass""word=hunter2hunter2"
+  for path in app.json conf/app.ini conf/app.conf conf/app.cfg conf/app.properties .env config/.env .env.local config/.env.production; do
+    check "config-formats: refuses an unquoted secret in $path" 1 "^$path:2: secret: \[not shown\]\$" config_hit "$path" "$line"
+  done
+  for path in app.txt notes.md carat/x.rb docs/environment tools/env.txt .environment config/envfile; do
+    check "config-formats: leaves $path alone" 0 '^$' config_hit "$path" "$line"
+  done
+  check "config-formats: still refuses a yaml file" 1 '^app[.]yml:2: secret: ' config_hit app.yml "$line"
+  check "config-formats: still refuses a caratrc file" 1 '^[.]caratrc:2: secret: ' config_hit .caratrc "$line"
+}
+
+groups=${*:-redirect-read cp-target openspec-pin modules hook-cwd json-escapes tilde uniq-value cd-relative change-lookup printf-header dangling-link worktree-once ruby-guard trailer-copies binary-scan gate-paths replace-refs merge-resolution fail-count scanner-status attribution-block scenario-names docs-one-fail session-line shared-helpers gates-header unused-vars hosted-origin ci-scope ci-scope-renames ci-scope-one-call ci-scope-spin-passed ci-scope-sha-case ci-scope-defaults ci-scope-answer-comment ci-scope-environment open-pr-branch-read open-pr-branch-types open-pr-same-part open-pr-view-once open-pr-scanner-status open-pr-whole-match risky-config config-formats}
 for g in $groups; do
   case $g in
     redirect-read) group_redirect_read ;;
@@ -1146,6 +1165,7 @@ for g in $groups; do
     open-pr-scanner-status) group_open_pr_scanner_status ;;
     open-pr-whole-match) group_open_pr_whole_match ;;
     risky-config) group_risky_config ;;
+    config-formats) group_config_formats ;;
     *) echo "unknown group: $g"; exit 2 ;;
   esac
 done
