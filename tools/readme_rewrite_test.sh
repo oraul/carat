@@ -494,7 +494,67 @@ group_paragraphs() {
   esac
 }
 
-groups=${*:-targets workflow-docs config-docs ex-docs view-docs key-docs summary-docs readme budget paragraphs}
+# diagram [WORD...]: a mermaid block naming the planner, contributor,
+# reviewer, and merger, then each WORD as a line of its own inside it.
+diagram() {
+  printf '%s\n' '```mermaid' 'flowchart TD' '  P["Planner: sprints"]' '  C["Contributor: tasks"]' \
+    '  R["Reviewer: rounds"]' '  M["Merger: squash"]' '  P --> C' '  C --> R' '  R --> M'
+  for w in "$@"; do printf '  %s\n' "$w"; done
+  echo '```'
+}
+
+# mermaid_out NAME: the docs_lint output on a tree whose README.md is the
+# standard input.
+mermaid_out() {
+  d=$(lint_tree "mermaid-$1")
+  cat > "$d/README.md"
+  lint_out "$d"
+}
+
+# group_mermaid: tools/docs_lint.sh refuses a README.md that holds other than
+# one mermaid block, a block that does not name the planner, contributor,
+# reviewer, and merger, or a link in the block; this repository's README.md
+# passes.
+group_mermaid() {
+  out=$({ echo "# readme"; echo; } | mermaid_out none)
+  case $out in
+    *"FAIL mermaid: README.md holds 0 mermaid blocks, not 1"*) ;;
+    *) echo "fail: docs_lint does not refuse a README.md without a mermaid block"; printf '%s\n' "$out" | grep mermaid | sed 's/^/  | /'; fail=1 ;;
+  esac
+  out=$({ echo "# readme"; echo; diagram; echo; diagram; } | mermaid_out two)
+  case $out in
+    *"FAIL mermaid: README.md holds 2 mermaid blocks, not 1"*) ;;
+    *) echo "fail: docs_lint does not refuse a README.md with two mermaid blocks"; printf '%s\n' "$out" | grep mermaid | sed 's/^/  | /'; fail=1 ;;
+  esac
+  for role in Planner Contributor Reviewer Merger; do
+    out=$({ echo "# readme"; echo; diagram | grep -v "\"$role"; } | mermaid_out "no-$role")
+    word=$(printf '%s' "$role" | tr 'A-Z' 'a-z')
+    case $out in
+      *"FAIL mermaid: the mermaid block of README.md does not name the $word"*) ;;
+      *) echo "fail: docs_lint does not refuse a mermaid block without the $word"; printf '%s\n' "$out" | grep mermaid | sed 's/^/  | /'; fail=1 ;;
+    esac
+  done
+  for link in 'click P href "docs/workflow.md"' 'P --> X["a [link](docs/workflow.md)"]' 'click C call go()'; do
+    out=$({ echo "# readme"; echo; diagram "$link"; } | mermaid_out link)
+    case $out in
+      *"FAIL mermaid: the mermaid block of README.md holds a link"*) ;;
+      *) echo "fail: docs_lint does not refuse a link in the mermaid block: $link"; printf '%s\n' "$out" | grep mermaid | sed 's/^/  | /'; fail=1 ;;
+    esac
+  done
+  out=$({ echo "# readme"; echo; diagram; echo; echo 'See [the text](docs/workflow.md).'; } | mermaid_out outside)
+  case $out in
+    *"FAIL mermaid"*) echo "fail: docs_lint refuses a link outside the mermaid block"; printf '%s\n' "$out" | grep mermaid | sed 's/^/  | /'; fail=1 ;;
+    *"ok   mermaid: "*) ;;
+    *) echo "fail: docs_lint prints no mermaid line"; fail=1 ;;
+  esac
+  out=$(lint_out "$PWD")
+  case $out in
+    *"ok   mermaid: "*) ;;
+    *) echo "fail: the mermaid check does not pass on this repository's README.md"; printf '%s\n' "$out" | grep mermaid | sed 's/^/  | /'; fail=1 ;;
+  esac
+}
+
+groups=${*:-targets workflow-docs config-docs ex-docs view-docs key-docs summary-docs readme budget paragraphs mermaid}
 for g in $groups; do
   case $g in
     targets) group_targets ;;
@@ -507,6 +567,7 @@ for g in $groups; do
     readme) group_readme ;;
     budget) group_budget ;;
     paragraphs) group_paragraphs ;;
+    mermaid) group_mermaid ;;
     *) echo "unknown group: $g"; exit 2 ;;
   esac
 done

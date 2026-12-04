@@ -965,6 +965,12 @@ cd "$work" || exit 1
 
 # ---------------------------------------------------------- docs_lint.sh
 
+# readme_ok: a README.md that passes the docs lint: one mermaid block
+# naming the planner, contributor, reviewer, and merger.
+readme_ok() {
+  printf '%s\n' '# readme' '' '```mermaid' 'flowchart TD' '  P["Planner"] --> C["Contributor"] --> R["Reviewer"] --> M["Merger"]' '```'
+}
+
 # docs NAME: a tree of the documents docs_lint.sh reads, all passing;
 # changes into it.
 docs() {
@@ -974,7 +980,7 @@ docs() {
   cd "$1" || exit 1
   printf '# Rules\n\nSee `tools/x.sh`, `test/NAME.rb`, and `carat/<layer>/`.\n\n%s\n' "$TRAILER" > CLAUDE.md
   printf '# Pull requests\n\n### Example\n\n```\n## Summary\n\nOne line.\n\n---\n\n- A bullet\n- Another\n```\n' > docs/pull-requests.md
-  echo "# readme" > README.md
+  readme_ok > README.md
   echo "# design" > docs/design.md
   echo "echo x" > tools/x.sh
   printf -- '---\nname: x\nmodel: %s\n---\n\nAn agent.\n' "$TIER" > .claude/agents/x.md
@@ -998,13 +1004,16 @@ docs budget
 # Short lines: one long line takes the content checks seconds.
 head -c 4097 /dev/zero | tr '\0' x | fold -w 64 >> CLAUDE.md
 expect "docs_lint: refuses CLAUDE.md over its budget" 1 "FAIL budgets: CLAUDE.md is [0-9]+ bytes, over its budget of 4096" doclint
+docs readmemermaid
+echo "# readme" > README.md
+expect "docs_lint: refuses a README.md without a mermaid block" 1 "FAIL mermaid: README[.]md holds 0 mermaid blocks, not 1" doclint
 docs readmebudget
 head -c 6145 /dev/zero | tr '\0' x | fold -w 64 > README.md
 expect "docs_lint: refuses README.md over its budget" 1 "FAIL budgets: README.md is [0-9]+ bytes, over its budget of 6144" doclint
 docs readmepara
 printf '# readme\n\n%s\n' "$(head -c 601 /dev/zero | tr '\0' x)" > README.md
 expect "docs_lint: refuses a README.md paragraph over 600 bytes" 1 "FAIL paragraphs: README[.]md:3 is 601 bytes, over the 600 of a paragraph" doclint
-printf '# readme\n\n%s\n' "$(head -c 600 /dev/zero | tr '\0' x)" > README.md
+{ readme_ok; printf '\n%s\n' "$(head -c 600 /dev/zero | tr '\0' x)"; } > README.md
 expect "docs_lint: passes a README.md paragraph of 600 bytes" 0 "ok   paragraphs: " doclint
 docs agent
 head -c 8193 /dev/zero | tr '\0' x >> .claude/agents/x.md
@@ -2007,6 +2016,7 @@ expect "readme rewrite: the summary-docs group passes" 0 '^ok   readme rewrite: 
 expect "readme rewrite: the readme group passes" 0 '^ok   readme rewrite: readme$' sh "$here/readme_rewrite_test.sh" readme
 expect "readme rewrite: the budget group passes" 0 '^ok   readme rewrite: budget$' sh "$here/readme_rewrite_test.sh" budget
 expect "readme rewrite: the paragraphs group passes" 0 '^ok   readme rewrite: paragraphs$' sh "$here/readme_rewrite_test.sh" paragraphs
+expect "readme rewrite: the mermaid group passes" 0 '^ok   readme rewrite: mermaid$' sh "$here/readme_rewrite_test.sh" mermaid
 
 echo "$passed/$total passed"
 test "$passed" -eq "$total"
