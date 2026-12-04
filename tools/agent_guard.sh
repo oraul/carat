@@ -106,8 +106,8 @@ profile=${1:-}
 project=${CLAUDE_PROJECT_DIR:-$(pwd)}
 # The skills the agents run through the Skill tool, the openspec-* skills
 # under .claude/skills/ (a tools/guard_lows_test.sh case keeps the two
-# equal): a list here, in the copy at origin's main, since the branch can add
-# a skill directory.
+# equal): a list here, in the copy at origin's main, since the branch can
+# add a skill directory.
 SKILLS='openspec-apply-change openspec-archive-change openspec-explore openspec-propose openspec-sync-specs openspec-update-change'
 MAKE_VARS='T S FILE TESTS SCENARIOS BASE_METRICS ALLOC_BUDGET ANALYSIS_ROUNDS DIAGNOSE_SKIP CARAT_BIN TEST_OPT NAME GROUP DIR ACTION SPEC'
 # The local files Claude Code reads beside the tracked ones: its settings

@@ -45,7 +45,8 @@
 #              footer, URL, email, session id, or model name, and a Testing
 #              line naming the security review
 #   static     trailer, content, snapshots, docs, scenarios, cases,
-#              attribution (make gates; the workflow runs it before its push)
+#              attribution (make gates; the workflow runs it before its
+#              push)
 #   origin     no risky configuration key (core.hooksPath among them), no
 #              hook but a sample in .git/hooks, no refs/replace ref, nor
 #              in a submodule's own configuration and hooks under
