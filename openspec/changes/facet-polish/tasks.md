@@ -24,7 +24,7 @@
 
 ## 5. The finder and empty views (sprint tasks 6 and 12)
 
-- [ ] 5.1 Join the finder's query, list, and preview in one frame with its keys in the border [sprint 6] (test: make test-one T=test/editor_finder.rb)
+- [x] 5.1 Join the finder's query, list, and preview in one frame with its keys in the border [sprint 6] (test: make test-one T=test/editor_finder.rb)
 - [ ] 5.2 Mark the grep preview's matched line as design.md decides [sprint 6] (test: make test-one T=test/editor_finder_grep_preview.rb)
 - [ ] 5.3 Style the finder's rows with checked group ids [sprint 6] (test: make test-one T=test/editor_finder_groups.rb)
 - [ ] 5.4 Name the key in the finder's and the explorer's empty views [sprint 12] (test: make test-one T=test/editor_empty_states.rb)
