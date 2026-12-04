@@ -45,6 +45,6 @@
 ## 7. The findings of the review round 1
 
 - [x] 5.1 The pull runs with no filter-driver check (finding: The pull runs with no filter-driver check) [review] (test: make test-one T=test/editor_git_pull_filters.rb)
-- [ ] 5.2 git --git-dir and --work-tree skip the trusted -C directory check (finding: git --git-dir and --work-tree skip the trusted -C directory check) [review] (test: make test-one T=test/use_cases_git_dirs.rb)
+- [x] 5.2 git --git-dir and --work-tree skip the trusted -C directory check (finding: git --git-dir and --work-tree skip the trusted -C directory check) [review] (test: make test-one T=test/use_cases_git_dirs.rb)
 - [ ] 5.3 The -C scan reads past the subcommand and refuses git grep -C 3 (finding: The -C scan reads past the subcommand and refuses git grep -C 3) [review] (test: make test-one T=test/use_cases_git_subcommand_dirs.rb)
 - [ ] 5.4 A refused git submit after a reroot leaves the old root's marks (finding: A refused git submit after a reroot leaves the old root's marks) [review] (test: make test-one T=test/editor_explorer_git_reroot.rb)
