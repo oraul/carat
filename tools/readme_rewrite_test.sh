@@ -720,6 +720,19 @@ group_commit_scopes() {
   expect_scopes "a detached head judges nothing" 0 '^ok   guard lows: commit-scopes$'
   scope_repo scopes-feature feature/foo
   expect_scopes "the type of the branch is not part of the change name" 0 '^ok   guard lows: commit-scopes$'
+  scope_repo scopes-added chore/triage-bar
+  mkdir -p openspec/changes/archive/2026-02-02-bar
+  printf '# Tasks\n\n- [x] 3.1 A task [sprint 1] (test: sh t.sh)\n- [x] 7.7 A task [sprint 1] (test: sh u.sh)\n' > openspec/changes/archive/2026-02-02-bar/tasks.md
+  echo t7-7 >> note
+  git_q add -A
+  git_q commit -q -m "test(t7-7): a test" -m "Co-Authored-By: Claude <noreply@anthropic.com>"
+  expect_scopes "the change the branch adds holds its task numbers" 0 '^ok   guard lows: commit-scopes$'
+  scope_repo scopes-added-lacks chore/triage-bar t7-7
+  mkdir -p openspec/changes/archive/2026-02-02-bar
+  printf '# Tasks\n\n- [x] 7.7 A task [sprint 1] (test: sh u.sh)\n' > openspec/changes/archive/2026-02-02-bar/tasks.md
+  git_q add -A
+  git_q commit -q -m "chore: add the change bar" -m "Co-Authored-By: Claude <noreply@anthropic.com>"
+  expect_scopes "a scope the added change lacks fails" 1 '[|]  t3-1$'
   cd "$here/.." || exit 2
 }
 
