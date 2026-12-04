@@ -14,8 +14,9 @@ require_relative "../carat/testing"
 # are the test of use_cases_git_transport_env.
 module UseCasesGitTransportTest
   SAFE = "git -c protocol.ext.allow=never -c core.fsmonitor=false"
-  PUSH = "#{SAFE} push"
-  PULL = "#{SAFE} pull --ff-only --no-edit"
+  POLICY = "-c core.hooksPath=/dev/null -c core.sshCommand=ssh -o BatchMode=yes -c credential.helper= -c core.askPass= -c push.gpgSign=false -c merge.verifySignatures=false -c gpg.program= -c gpg.ssh.program="
+  PUSH = "#{SAFE} #{POLICY} push"
+  PULL = "#{SAFE} #{POLICY} pull --ff-only --no-edit"
 
   # A test plugin that asks the host to push or pull, to prove the request
   # with no panel in between.
