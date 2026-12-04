@@ -2082,12 +2082,12 @@ expect "readme rewrite: the mermaid group passes" 0 '^ok   readme rewrite: merma
 expect "readme rewrite: the gates group passes" 0 '^ok   readme rewrite: gates$' sh "$here/readme_rewrite_test.sh" gates
 expect "readme rewrite: the commit-scopes group passes" 0 '^ok   readme rewrite: commit-scopes$' sh "$here/readme_rewrite_test.sh" commit-scopes
 expect "readme rewrite: the backlog-closed group passes" 0 '^ok   readme rewrite: backlog-closed$' sh "$here/readme_rewrite_test.sh" backlog-closed
-expect "readme rewrite: the backlog-moved group passes" 0 '^ok   readme rewrite: backlog-moved$' sh "$here/readme_rewrite_test.sh" backlog-moved
+expect "readme rewrite: the backlog-moved group passes, reading the folder sweeps" 0 '^ok   readme rewrite: backlog-moved$' sh "$here/readme_rewrite_test.sh" backlog-moved
 expect "readme rewrite: the review-docs-lint group passes" 0 '^ok   readme rewrite: review-docs-lint$' sh "$here/readme_rewrite_test.sh" review-docs-lint
 expect "readme rewrite: the review-scopes group passes" 0 '^ok   readme rewrite: review-scopes$' sh "$here/readme_rewrite_test.sh" review-scopes
 expect "readme rewrite: the review-scopes-none group passes" 0 '^ok   readme rewrite: review-scopes-none$' sh "$here/readme_rewrite_test.sh" review-scopes-none
 expect "readme rewrite: the review-scopes-space group passes" 0 '^ok   readme rewrite: review-scopes-space$' sh "$here/readme_rewrite_test.sh" review-scopes-space
-expect "readme rewrite: the review-backlog group passes" 0 '^ok   readme rewrite: review-backlog$' sh "$here/readme_rewrite_test.sh" review-backlog
+expect "readme rewrite: the review-backlog group passes, reading sweep six" 0 '^ok   readme rewrite: review-backlog$' sh "$here/readme_rewrite_test.sh" review-backlog
 
 # The reading view sprint's wording test (tools/reading_mermaid_sprint_test.sh): an
 # unknown group is refused, and a directory without the sprint fails the cited text.
