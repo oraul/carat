@@ -278,10 +278,11 @@ group_task_ids() {
 # Every task scope of a commit of the branch, as in fix(t11-3), names a task
 # of the tasks.md of the change the branch adds (the openspec/changes/NAME or
 # openspec/changes/archive/DATE-NAME directory git diff names); with no base
-# to read the branch from, or no change added, nothing is judged.
+# to read the branch from, or no change added, nothing is judged. Only a file
+# the branch adds counts: one it deletes or edits belongs to an older change.
 group_commit_scopes() {
   base=${BASE:-origin/main}
-  tasks=$(git -C "$root" diff --name-only "$base...HEAD" 2>/dev/null |
+  tasks=$(git -C "$root" diff --name-only --diff-filter=A "$base...HEAD" 2>/dev/null |
     grep -E '^openspec/changes/(archive/[^/]+|[^/]+)/tasks\.md$' | head -n 1)
   scopes=""
   [ -n "$tasks" ] && scopes=$(git -C "$root" log --format=%s "$base..HEAD" 2>/dev/null |
