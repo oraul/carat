@@ -4,7 +4,7 @@
 # subject is over 72 characters, and the lines of the agent file and the
 # documents that say so. tools/tools_test.sh runs every group as a case.
 # Usage: sh tools/commit_subject_guard_test.sh [GROUP...]   with no group, every group runs;
-# groups: subject-m, subject-file, subject-docs, review-cd, review-semicolon, review-leading-break, review-paragraph, review-header-width, review-design-subject, review-stale-file, review-git-write, review-script-write, review-tools-case, review-comment-width, review-blank-m, review-worktree-write
+# groups: subject-m, subject-file, subject-docs, review-cd, review-semicolon, review-leading-break, review-paragraph, review-header-width, review-design-subject, review-stale-file, review-git-write, review-script-write, review-tools-case, review-comment-width, review-blank-m, review-worktree-write, review-design-missing-file
 # Run from anywhere; paths come from this file's place.
 set -u
 here=$(cd "$(dirname "$0")" && pwd)
@@ -503,7 +503,14 @@ group_review_worktree_write() {
     bash_call "git worktree list && git commit -q -F tmp/message.txt"
 }
 
-groups=${*:-subject-m subject-file subject-docs review-cd review-semicolon review-leading-break review-paragraph review-header-width review-design-subject review-stale-file review-git-write review-script-write review-tools-case review-comment-width review-blank-m review-worktree-write}
+group_review_design_missing_file() {
+  check "review-design-missing-file: the section says a missing file passes only when no write precedes" 0 '^yes$' \
+    design_subject_has "passes only when no write precedes the commit on the line"
+  check "review-design-missing-file: the section no longer says a write earlier on the line lets it pass" 0 '^yes$' \
+    design_subject_lacks "which a command earlier in the same line may write"
+}
+
+groups=${*:-subject-m subject-file subject-docs review-cd review-semicolon review-leading-break review-paragraph review-header-width review-design-subject review-stale-file review-git-write review-script-write review-tools-case review-comment-width review-blank-m review-worktree-write review-design-missing-file}
 for g in $groups; do
   case $g in
     subject-m) group_subject_m ;;
@@ -522,6 +529,7 @@ for g in $groups; do
     review-comment-width) group_review_comment_width ;;
     review-blank-m) group_review_blank_m ;;
     review-worktree-write) group_review_worktree_write ;;
+    review-design-missing-file) group_review_design_missing_file ;;
     *) echo "unknown group: $g"; exit 2 ;;
   esac
 done
