@@ -291,7 +291,6 @@ nl_scope() {
 expect "ci_scope: a path with a line break runs" 0 '^run=true: "tools/x\\nrun=false[.]sh" is code' nl_scope
 expect "ci_scope: a path with a line break leaves GITHUB_OUTPUT one run, one reason, and one tools line" 0 "^well-formed$" well_scope nl_scope
 
-
 # A pull request's merge commit against its newest earlier head whose spin
 # check passed (FAKE_GREEN): the heads are A (code) and B, merged into the
 # base with no fast-forward, so the diff against the base holds code.
