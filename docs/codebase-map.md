@@ -1173,6 +1173,7 @@ Rules: docs/conventions.md Testing.
 - `test/editor_git_push_pull.rb`
 - `test/editor_git_pull_buffers.rb`
 - `test/editor_git_pull_filters.rb`
+- `test/editor_git_pull_root.rb`
 - `test/editor_git_diff.rb`
 - `test/editor_git_blame.rb`
 - `test/editor_git_diff_refusals.rb`
