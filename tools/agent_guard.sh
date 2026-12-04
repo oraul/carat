@@ -130,9 +130,9 @@ case "$profile" in contributor) ;; *) refuse "no such profile" ;; esac
 # reads a line break: inside single quotes a character of the word, at the
 # end of a comment its end, after a backslash elsewhere a line continuation
 # dropped with it, and otherwise the end of a command. A raw \001 becomes
-# "?". An escaped carriage return becomes "?" too, since the shell reads
-# it as a character of the word, not a blank; a raw one, JSON whitespace
-# between fields, a blank. A \u escape of a printable ASCII character is
+# "?". An escaped carriage return, backspace, or form feed becomes "?"
+# too, since the shell reads each as a character of the word, not a blank;
+# a raw carriage return, JSON whitespace between fields, a blank. A \u escape of a printable ASCII character is
 # that character, any other one "?", which the lexer refuses outside quotes.
 field() {
   tr '\n\r\001' '  ?' | K="$1" awk '
@@ -150,7 +150,7 @@ field() {
           c = substr(s, i, 1)
           if (c == "n") c = NL
           else if (c == "t") c = " "
-          else if (c == "r") c = "?"
+          else if (c == "r" || c == "b" || c == "f") c = "?"
           else if (c == "u") {
             h = tolower(substr(s, i + 1, 4))
             i += 4
