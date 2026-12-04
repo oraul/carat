@@ -212,7 +212,7 @@
 
 ## 10. The metrics and the analysis budget (sprint task 8)
 
-- [ ] 10.1 Fix "metrics compare passes a strict metric missing from the run": compare fails each allocs.* or rounds.* name of the base the current run lacks, and counts an empty value as not measured [sprint 8] (test: sh tools/tools_backlog_test.sh metrics-compare-missing)
+- [x] 10.1 Fix "metrics compare passes a strict metric missing from the run": compare fails each allocs.* or rounds.* name of the base the current run lacks, and counts an empty value as not measured [sprint 8] (test: sh tools/tools_backlog_test.sh metrics-compare-missing)
 - [ ] 10.2 Fix "metrics.sh ignores a failed field read": read each report's fields into a variable with || die, and remove the temporary file on a failure [sprint 8] (test: sh tools/tools_backlog_test.sh metrics-field-read)
 - [ ] 10.3 Fix "metrics compare ignores a missing figure": its compare half is 10.1, the other half splits the fields of a report without expanding a ? against the files of the directory [sprint 8] (test: sh tools/tools_backlog_test.sh metrics-field-glob)
 - [ ] 10.4 Fix "The benchmark cannot see growth in the float, finder, or palette allocations (picker-speed retro note 4)": measure records lh-float, finder, and palette, at 20 and 120 keys as make bench-budget runs them [sprint 8] (test: sh tools/tools_backlog_test.sh metrics-pickers)
