@@ -3,7 +3,7 @@
 # admits and refuses, and the other tools the sprint's tasks touch.
 # tools/tools_test.sh runs every group as a case.
 # Usage: sh tools/tools_backlog_test.sh [GROUP...]   with no group, every group runs;
-# groups: redirect-read, cp-target, openspec-pin, modules, hook-cwd, json-escapes, tilde, uniq-value, cd-relative, change-lookup, printf-header, dangling-link, worktree-once, ruby-guard, trailer-copies, binary-scan, gate-paths, replace-refs, merge-resolution, fail-count, scanner-status, attribution-block, scenario-names, docs-one-fail, session-line, shared-helpers, gates-header, unused-vars, hosted-origin, ci-scope, ci-scope-renames, ci-scope-one-call, ci-scope-spin-passed, ci-scope-sha-case, ci-scope-defaults, ci-scope-answer-comment, ci-scope-environment, open-pr-branch-read
+# groups: redirect-read, cp-target, openspec-pin, modules, hook-cwd, json-escapes, tilde, uniq-value, cd-relative, change-lookup, printf-header, dangling-link, worktree-once, ruby-guard, trailer-copies, binary-scan, gate-paths, replace-refs, merge-resolution, fail-count, scanner-status, attribution-block, scenario-names, docs-one-fail, session-line, shared-helpers, gates-header, unused-vars, hosted-origin, ci-scope, ci-scope-renames, ci-scope-one-call, ci-scope-spin-passed, ci-scope-sha-case, ci-scope-defaults, ci-scope-answer-comment, ci-scope-environment, open-pr-branch-read, open-pr-branch-types
 # Run from anywhere; paths come from this file's place.
 set -u
 here=$(cd "$(dirname "$0")" && pwd)
@@ -943,7 +943,39 @@ group_open_pr_branch_read() {
     env GH_REPO=o/r sh "$here/open_pr.sh" open wip/x "$proj/opr-open"
 }
 
-groups=${*:-redirect-read cp-target openspec-pin modules hook-cwd json-escapes tilde uniq-value cd-relative change-lookup printf-header dangling-link worktree-once ruby-guard trailer-copies binary-scan gate-paths replace-refs merge-resolution fail-count scanner-status attribution-block scenario-names docs-one-fail session-line shared-helpers gates-header unused-vars hosted-origin ci-scope ci-scope-renames ci-scope-one-call ci-scope-spin-passed ci-scope-sha-case ci-scope-defaults ci-scope-answer-comment ci-scope-environment open-pr-branch-read}
+# branch_re FILE: the BRANCH_RE assignment of FILE, its value.
+branch_re() {
+  sed -n "s/^BRANCH_RE='\(.*\)'\$/\1/p" "$1"
+}
+
+# types_of FILE: the branch types FILE lists, as type|type|..., from its
+# BRANCH_RE, its first guard pattern, or its push filter.
+types_of() {
+  case $1 in
+    *.yml) sed -n "s/^ *branches: \[\(.*\)\]\$/\1/p" "$1" | sed "s|/[*][*]'||g; s/'//g; s/, /|/g" ;;
+    *workflow_guard.sh) grep -o -m 1 '([a-z|]*)/[$]NAME' "$1" | sed 's/^(//; s/).*//' ;;
+    *) branch_re "$1" | sed 's/^^(//; s/).*//' ;;
+  esac
+}
+
+group_open_pr_branch_types() {
+  mkdir -p "$proj/nogh"
+  printf '#!/bin/sh\nexit 1\n' > "$proj/nogh/gh"
+  chmod +x "$proj/nogh/gh"
+  check "open-pr-branch-types: open refuses a name with a doubled hyphen" 1 'not a Conventional Branch of an allowed type: chore/a--b' \
+    env PATH="$proj/nogh:$PATH" GH_REPO=o/r sh "$here/open_pr.sh" open chore/a--b "$proj/opr-types"
+  check "open-pr-branch-types: open refuses a name ending in a hyphen" 1 'not a Conventional Branch of an allowed type: chore/a-$' \
+    env PATH="$proj/nogh:$PATH" GH_REPO=o/r sh "$here/open_pr.sh" open chore/a- "$proj/opr-types"
+  check "open-pr-branch-types: read leaves a name with a doubled hyphen alone" 0 'not a Conventional Branch of an allowed type: chore/a--b: nothing to open' \
+    open_pr read chore/a--b "$proj/opr-types"
+  check "open-pr-branch-types: the name part equals tools/workflow.sh's" 0 '^same$' \
+    sh -c 'test -n "$1" && test "$1" = "$2" && echo same' _ "$(branch_re "$here/open_pr.sh")" "$(branch_re "$here/workflow.sh")"
+  for f in "$here/open_pr.sh" "$here/workflow.sh" "$here/workflow_guard.sh" "$root/.github/workflows/branch-push.yml"; do
+    check "open-pr-branch-types: ${f##*/} lists the five branch types" 0 '^feature[|]bugfix[|]hotfix[|]release[|]chore$' types_of "$f"
+  done
+}
+
+groups=${*:-redirect-read cp-target openspec-pin modules hook-cwd json-escapes tilde uniq-value cd-relative change-lookup printf-header dangling-link worktree-once ruby-guard trailer-copies binary-scan gate-paths replace-refs merge-resolution fail-count scanner-status attribution-block scenario-names docs-one-fail session-line shared-helpers gates-header unused-vars hosted-origin ci-scope ci-scope-renames ci-scope-one-call ci-scope-spin-passed ci-scope-sha-case ci-scope-defaults ci-scope-answer-comment ci-scope-environment open-pr-branch-read open-pr-branch-types}
 for g in $groups; do
   case $g in
     redirect-read) group_redirect_read ;;
@@ -984,6 +1016,7 @@ for g in $groups; do
     ci-scope-answer-comment) group_ci_scope_answer_comment ;;
     ci-scope-environment) group_ci_scope_environment ;;
     open-pr-branch-read) group_open_pr_branch_read ;;
+    open-pr-branch-types) group_open_pr_branch_types ;;
     *) echo "unknown group: $g"; exit 2 ;;
   esac
 done
