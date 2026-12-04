@@ -276,16 +276,19 @@ group_task_ids() {
 }
 
 # Every task scope of a commit of the branch, as in fix(t11-3), names a task
-# of the change's tasks.md; with no base to read the branch from, nothing
-# is judged.
+# of the tasks.md of the change the branch adds (the openspec/changes/NAME or
+# openspec/changes/archive/DATE-NAME directory git diff names); with no base
+# to read the branch from, or no change added, nothing is judged.
 group_commit_scopes() {
-  tasks=$(tasks_md)
   base=${BASE:-origin/main}
-  scopes=$(git -C "$root" log --format=%s "$base..HEAD" 2>/dev/null |
+  tasks=$(git -C "$root" diff --name-only "$base...HEAD" 2>/dev/null |
+    grep -E '^openspec/changes/(archive/[^/]+|[^/]+)/tasks\.md$' | head -n 1)
+  scopes=""
+  [ -n "$tasks" ] && scopes=$(git -C "$root" log --format=%s "$base..HEAD" 2>/dev/null |
     sed -n -E 's/^[a-z]+\(t([0-9]+-[0-9]+)\)!?:.*/\1/p' | sort -u)
   missing=""
   for sc in $scopes; do
-    grep -q -E "^- \[[ x]\] ${sc%-*}\.${sc#*-} " "$tasks" || missing="$missing t$sc"
+    grep -q -E "^- \[[ x]\] ${sc%-*}\.${sc#*-} " "$root/$tasks" || missing="$missing t$sc"
   done
   check "commit-scopes: every task scope of the branch names a task" 0 '^none$' \
     sh -c 'if [ -z "$1" ]; then echo none; else echo "$1"; fi' _ "$missing"
