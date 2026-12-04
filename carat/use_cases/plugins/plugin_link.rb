@@ -274,6 +274,7 @@ module Carat
       def cancel_task(id)
         why = refusal
         return PluginApi::Response.failure(why) unless why.empty?
+        return @git.cancel(@name, id) if @git.transport?(@name, id)
         @tasks.cancel_task(@name, id)
       end
 

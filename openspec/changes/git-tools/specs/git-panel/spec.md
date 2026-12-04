@@ -167,3 +167,22 @@ Before the status, an add, and a commit the plugin SHALL read `git config --incl
 #### Scenario: A filter driver refuses the commit
 - **WHEN** a filter driver of the repository is set and a commit message is entered
 - **THEN** no commit job starts and the message names the key
+
+### Requirement: A command and a key push and pull the branch as jobs
+`:GitPush` and `<leader>gp` SHALL ask the host to push, `:GitPull` and `<leader>gl` to pull, the current branch to or from its upstream, as jobs of the host's transport request, and `:GitCancel` and `<leader>gx` SHALL cancel the job that runs. The panel SHALL read its list again when the job ends, when it is open, and the host SHALL show the job's lines as untrusted text and its exit status. A refusal of the host, as outside a trusted root, SHALL be shown as an error, and a cancel with no job running SHALL say so.
+
+#### Scenario: A command pushes as a job
+- **WHEN** `:GitPush` is run
+- **THEN** keys are handled while the job waits, the host-built push runs, and its last line and exit status are shown when it ends
+
+#### Scenario: A key pushes and a key pulls
+- **WHEN** `<leader>gp` and then `<leader>gl` are pressed
+- **THEN** the push runs, then the pull with `--ff-only --no-edit`
+
+#### Scenario: A cancel ends the job
+- **WHEN** `:GitCancel` is run while a push has not ended
+- **THEN** the job stops, the message says so, and a pull may start
+
+#### Scenario: The counts and the list are read again
+- **WHEN** a push or a pull ends, with the panel open
+- **THEN** the branch segment shows the counts git now reports and the panel lists the changed files again

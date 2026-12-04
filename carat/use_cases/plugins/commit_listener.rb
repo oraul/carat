@@ -13,7 +13,9 @@ module Carat
     # last one, and when the job ends shows its exit status with that line,
     # an error for a status that is not 0, then tells the plugin that
     # submitted it, once, as a task result with the job's id, so its panel
-    # can read the list again. Both calls arrive on the editor thread.
+    # can read the list again; for the push and the pull it also queues the
+    # git_change event, so the plugins that show the repository's state ask
+    # git again. Both calls arrive on the editor thread.
     class CommitListener < Domain::JobListener
       LINE_BYTES = 200
       private_constant :LINE_BYTES
@@ -23,19 +25,21 @@ module Carat
       # @rbs @events: PluginEvents
       # @rbs @owner: String
       # @rbs @label: String
+      # @rbs @refresh: bool
       # @rbs @last: String
       # @rbs @done: bool
 
       # The id the port gave the job, set once it is submitted.
       attr_accessor :job_id #: Integer
 
-      #: (state: Domain::EditorState, router: PluginRouter, events: PluginEvents, owner: String, label: String) -> void
-      def initialize(state:, router:, events:, owner:, label:)
+      #: (state: Domain::EditorState, router: PluginRouter, events: PluginEvents, owner: String, label: String, refresh: bool) -> void
+      def initialize(state:, router:, events:, owner:, label:, refresh:)
         @state = state
         @router = router
         @events = events
         @owner = owner
         @label = label
+        @refresh = refresh
         @last = ""
         @done = false
         @job_id = 0
@@ -45,6 +49,19 @@ module Carat
       #: () -> bool
       def done?
         @done
+      end
+
+      # Whether the plugin of that name submitted the job.
+      #: (String) -> bool
+      def owned_by?(name)
+        @owner == name
+      end
+
+      # The job was cancelled: it ends here, and its listener hears nothing
+      # more.
+      #: () -> void
+      def stop
+        @done = true
       end
 
       # Shows the line, cleaned.
@@ -65,6 +82,7 @@ module Carat
         tail = @last.empty? ? "" : ": #{@last}"
         @state.show(reason.empty? ? "#{@label} done#{tail}" : "#{reason}#{tail}", !reason.empty?)
         @router.task_result(@owner, @job_id, "", reason)
+        @events.repository_changed if @refresh
         @events.flush
       end
     end

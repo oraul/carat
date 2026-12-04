@@ -35,7 +35,15 @@ module Carat
       # paths. c reads a commit message through a prompt and asks the host
       # to commit, a host request that builds the argv (hooks and signing
       # off) and runs it as a job whose lines and status the host shows;
-      # the list is read again when the job ends. Before the status, an add,
+      # the list is read again when the job ends. :GitPush and <leader>gp,
+      # :GitPull and <leader>gl ask the host to push or pull the current
+      # branch, a host request of the word push or pull alone, which builds
+      # the argv, the policy words, and the environment itself and runs a
+      # job whose lines the host shows as untrusted text with its exit
+      # status; :GitCancel and <leader>gx cancel that job through
+      # cancel_task, which ends its child. When the job ends the list is
+      # read again when the panel is open, and the host tells git_signs, so
+      # the branch's ahead and behind counts are read again. Before the status, an add,
       # and a commit, the plugin reads the filter drivers the configuration
       # names (FilterCheck) and refuses with a message while the
       # repository's own file, a file it includes, or config.worktree sets
@@ -54,6 +62,7 @@ module Carat
         AFTER_STATUS = 1
         AFTER_ADD = 2
         AFTER_COMMIT = 3
+        TRANSPORT_WORDS = { "GitPush" => "push", "GitPull" => "pull" }
         COMMIT_ID = "commit"
         NO_CHANGES = "No changes"
         CUT = "(list cut at the read cap)"
@@ -71,6 +80,8 @@ module Carat
         # @rbs @label: String
         # @rbs @message: String
         # @rbs @listed: bool
+        # @rbs @transport: Integer
+        # @rbs @sending: String
 
         #: () -> void
         def initialize
@@ -87,6 +98,8 @@ module Carat
           @label = ""
           @message = ""
           @listed = false
+          @transport = 0
+          @sending = ""
         end
 
         # Returns the manifest: default bindings and options are
@@ -104,10 +117,13 @@ module Carat
               "plugin.git.stage" => "Stage the file under the cursor",
               "plugin.git.unstage" => "Unstage the file under the cursor",
               "plugin.git.commit" => "Commit the staged changes with a message read in a prompt",
+              "plugin.git.push" => "Push the current branch to its upstream as a job",
+              "plugin.git.pull" => "Pull the current branch from its upstream as a job, fast-forward only",
+              "plugin.git.cancel" => "Cancel the push or pull that is running",
               "plugin.git.close" => "Close the git panel"
             },
-            commands: { "Git" => "" },
-            bindings: ["keymap.normal <leader>gs plugin.git.panel"],
+            commands: { "Git" => "", "GitPush" => "", "GitPull" => "", "GitCancel" => "" },
+            bindings: ["keymap.normal <leader>gs plugin.git.panel", "keymap.normal <leader>gp plugin.git.push", "keymap.normal <leader>gl plugin.git.pull", "keymap.normal <leader>gx plugin.git.cancel"],
             events: [],
             options: ["plugin.git.width 40", "plugin.git.side right"],
             option_types: { "width" => "integer", "side" => "string" },
@@ -125,6 +141,7 @@ module Carat
           @host = nil
           @task = 0
           @job = 0
+          @transport = 0
         end
 
         #: (String, Carat::PluginApi::Context) -> void
@@ -138,6 +155,9 @@ module Carat
           when "plugin.git.stage" then stage_row(host, context.row)
           when "plugin.git.unstage" then unstage_row(host, context.row)
           when "plugin.git.commit" then ask_message(host)
+          when "plugin.git.push" then send_transport(host, "push")
+          when "plugin.git.pull" then send_transport(host, "pull")
+          when "plugin.git.cancel" then cancel_transport(host)
           end
         end
 
@@ -161,7 +181,13 @@ module Carat
         def on_command(command)
           host = @host
           return if host.nil?
-          start(host)
+          if command.name == "GitCancel"
+            cancel_transport(host)
+          elsif TRANSPORT_WORDS.key?(command.name)
+            send_transport(host, TRANSPORT_WORDS[command.name].to_s)
+          else
+            start(host)
+          end
         end
 
         # The panel window's own keys, as keymap lines; the rest fall
@@ -178,8 +204,9 @@ module Carat
         def on_task(result)
           host = @host
           return if host.nil?
-          if result.id == @job
-            @job = 0
+          if result.id == @job || (@transport > 0 && result.id == @transport)
+            @job = 0 if result.id == @job
+            @transport = 0 if result.id == @transport
             start(host) if @listed
             return
           end
@@ -220,6 +247,37 @@ module Carat
         def ask_message(host)
           response = host.prompt(COMMIT_ID, "Commit message: ", "")
           host.message("git: #{response.message}", true) unless response.ok
+        end
+
+        # Asks the host to push or pull the current branch, a job it runs
+        # and shows; its refusal (not a trusted root, one running already)
+        # is shown as an error.
+        #: (Carat::PluginApi::Host, String) -> void
+        def send_transport(host, word)
+          response = host.transport(word)
+          if response.ok
+            @transport = response.number
+            @sending = word
+          else
+            host.message("git: #{response.message}", true)
+          end
+        end
+
+        # Cancels the push or the pull that runs, through cancel_task, which
+        # ends its child; says so, or says that none runs.
+        #: (Carat::PluginApi::Host) -> void
+        def cancel_transport(host)
+          if @transport == 0
+            host.message("git: No push or pull is running", true)
+            return
+          end
+          response = host.cancel_task(@transport)
+          @transport = 0
+          if response.ok
+            host.message("git: Cancelled the #{@sending}", false)
+          else
+            host.message("git: #{response.message}", true)
+          end
         end
 
         # Closes the panel and any ask in flight for it.

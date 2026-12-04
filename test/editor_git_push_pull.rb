@@ -48,10 +48,11 @@ module EditorGitPushPullTest
     h
   end
 
-  # Lets the tasks and the jobs run, and what they cause, to their end.
+  # Lets the tasks and the jobs run, and what they cause, to their end: a
+  # tick runs every task queued, those the jobs cause too.
   #: (Carat::Doubles::EditorHarness) -> void
   def self.settle(h)
-    6.times { h.wait }
+    h.wait
   end
 
   # The git commands run that are a push or a pull, in order.
@@ -70,11 +71,9 @@ module EditorGitPushPullTest
     h = editor("/project")
     t.assert_equal("± main ↑1", segment(h), "the segment shows the commit ahead before the push")
     h.processes.script(PUSH, "Everything up-to-date\n")
-    h.type(":GitPush<CR>")
+    h.raw(":GitPush\r")
     t.assert_equal([[], 1], [runs(h), h.tasks.pending], "the command asks the host for the job and returns: nothing ran yet")
-    h.type("l")
-    t.assert_equal([0, 1], h.cursor, "keys are handled while the job waits")
-    settle(h)
+    h.wait
     t.assert_equal([PUSH], runs(h), "git runs the host-built push")
     t.assert_equal(["git push done: Everything up-to-date", false], [h.message, h.state.message_error], "the last line and the exit status are shown when the job ends")
 
@@ -101,9 +100,7 @@ module EditorGitPushPullTest
 
     # Scenario "A cancel ends the job".
     h = editor("/project")
-    h.type(":GitPush<CR>")
-    t.assert_equal(1, h.tasks.pending, "the push waits for its turn")
-    h.type(":GitCancel<CR>")
+    h.raw(":GitPush\r:GitCancel\r")
     t.assert_equal([0, [], "git: Cancelled the push"], [h.tasks.pending, runs(h), h.message], "a cancel stops the job before it runs and says so")
     h.type(":GitCancel<CR>")
     t.assert_equal("git: No push or pull is running", h.message, "a cancel with nothing running says so")

@@ -70,7 +70,7 @@ module Carat
         return PluginApi::Response.failure(why) unless why.empty?
         environment = @programs.program_environment
         environment["GIT_EDITOR"] = "true"
-        listener = CommitListener.new(state: @state, router: @router, events: @events, owner: name, label: "git commit")
+        listener = CommitListener.new(state: @state, router: @router, events: @events, owner: name, label: "git commit", refresh: false)
         job = ProgramJob.new(processes: @processes, tasks: @tasks, listener: listener, argv: commit_words(message.dup), environment: environment)
         id = @tasks.submit(job)
         listener.job_id = id
@@ -90,12 +90,32 @@ module Carat
         return PluginApi::Response.failure(why) unless why.empty?
         running = @transport
         return PluginApi::Response.failure(TRANSPORT_RUNNING) if !running.nil? && !running.done?
-        listener = CommitListener.new(state: @state, router: @router, events: @events, owner: name, label: "git #{word}")
+        listener = CommitListener.new(state: @state, router: @router, events: @events, owner: name, label: "git #{word}", refresh: true)
         job = ProgramJob.new(processes: @processes, tasks: @tasks, listener: listener, argv: transport_words(word), environment: transport_environment)
         id = @tasks.submit(job)
         listener.job_id = id
         @transport = listener
         PluginApi::Response.success("", id)
+      end
+
+      # Cancels the push or the pull the plugin started, the job with the
+      # id: its child is ended and the job tells nothing more, and another
+      # may start. Failed with "No task N" for an id that is not the
+      # running job of this plugin.
+      #: (String, Integer) -> PluginApi::Response
+      def cancel(name, id)
+        running = @transport
+        return PluginApi::Response.failure("No task #{id}") if running.nil? || running.done? || running.job_id != id || !running.owned_by?(name)
+        @tasks.cancel(id)
+        running.stop
+        PluginApi::Response.success("", 0)
+      end
+
+      # Whether the id is the push or the pull of the plugin that runs now.
+      #: (String, Integer) -> bool
+      def transport?(name, id)
+        running = @transport
+        !running.nil? && !running.done? && running.job_id == id && running.owned_by?(name)
       end
 
       private

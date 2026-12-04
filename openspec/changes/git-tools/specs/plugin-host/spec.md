@@ -87,6 +87,17 @@ The argv of the push and of the pull SHALL carry, after the safety words, `-c co
 - **WHEN** a plugin runs a program, or a commit
 - **THEN** `GIT_ALLOW_PROTOCOL` is the empty string and no variable is removed
 
+### Requirement: A push or a pull ends with a git_change event and can be cancelled
+API 2.20 SHALL add the event `git_change`, queued for the current buffer when the job of a `transport` request ends, with no plugin as its cause, so a plugin that shows what git tells of the repository asks git again. `cancel_task` with the id `transport` answered SHALL end the job's child, deliver no result, and let another push or pull start; any other id of a job SHALL fail with "No task N".
+
+#### Scenario: git_signs reads the counts again after a push
+- **WHEN** a push job ends and the branch's counts changed
+- **THEN** the segment of git_signs shows the new counts
+
+#### Scenario: A cancel ends the job
+- **WHEN** a plugin cancels the push it started before it ends
+- **THEN** its child is ended, no result is delivered, and a pull may start
+
 ## MODIFIED Requirements
 
 ### Requirement: The host runs a program with every git transport refused
