@@ -199,7 +199,9 @@ $hits"
 }
 
 # The change being checked: DOCS_LINT_CHANGE, else the current branch
-# name after its type (the check clone checks out the branch's name).
+# name after its type (the check clone checks out the branch's name). A
+# detached head, as CI's merge ref, names no change, so it skips no queue
+# item and the path check reads every item's paths.
 own_change() {
   name=${DOCS_LINT_CHANGE:-$(git symbolic-ref -q --short HEAD 2>/dev/null)}
   name=${name#*/}
