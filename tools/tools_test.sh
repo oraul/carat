@@ -430,6 +430,13 @@ git_q checkout -q -b chore/bare main
 echo plain >> README.md
 commit "chore: no pr.md"
 git_q push -q origin chore/bare 2>/dev/null
+git_q checkout -q -b chore/twice main
+for d in 2026-11-12-one 2026-11-12-two; do
+  mkdir -p "openspec/changes/archive/$d"
+  cp "$work/openpr-good.md" "openspec/changes/archive/$d/pr.md"
+done
+commit "chore: two pull request texts"
+git_q push -q origin chore/twice 2>/dev/null
 git_q checkout -q chore/openpr
 git_q clone -q --no-local --depth=1 --branch main "$work/openpr.git" "$work/openpr-ws" 2>/dev/null
 cd "$work/openpr-ws" || exit 1
@@ -438,6 +445,7 @@ expect "open_pr: pr.md is parsed into the title and the body" 0 "^same$" \
 expect "open_pr: a branch without a new pr.md is left alone" 0 "holds no new pr.md: nothing to open" \
   sh "$here/open_pr.sh" read chore/bare "$work/openpr-bare"
 expect "open_pr: a branch without a new pr.md leaves nothing to open" 0 "^$" ls -A "$work/openpr-bare"
+expect "open_pr: a branch with two new pr.md files is refused" 1 "holds more than one new pr[.]md" sh "$here/open_pr.sh" read chore/twice "$work/openpr-twice"
 expect "open_pr: a branch gone from origin is left alone" 0 "no branch chore/absent on origin: nothing to open" \
   sh "$here/open_pr.sh" read chore/absent "$work/openpr-absent"
 expect "open_pr: a branch of no allowed type is left alone" 0 "not a Conventional Branch of an allowed type.*nothing to open" sh "$here/open_pr.sh" read wip/openpr "$work/openpr-wip"
@@ -446,6 +454,9 @@ expect "open_pr: the read title and body pass the gates" 0 "pass" sh "$here/open
 cp -R "$work/openpr-read" "$work/openpr-bad"
 echo "Generated with a tool" >> "$work/openpr-bad/body"
 expect "open_pr: a body failing the pr-body gate is refused" 1 "fails the pr-body gate" sh "$here/open_pr.sh" gate "$work/openpr-bad" "$here"
+cp -R "$work/openpr-read" "$work/openpr-badtitle"
+printf 'chore: see %s\n' "$LINK" > "$work/openpr-badtitle/title"
+expect "open_pr: a title with forbidden text is refused at the gate" 1 "the title holds forbidden text" sh "$here/open_pr.sh" gate "$work/openpr-badtitle" "$here"
 # The stand-in gh: pr list prints GH_PRS, the open pull requests of the
 # head branch's name as "NUMBER CROSS-REPOSITORY" lines split at ";", as
 # open's filter prints them; pr create and pr edit keep the title and body
