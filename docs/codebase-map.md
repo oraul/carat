@@ -1175,6 +1175,7 @@ Rules: docs/conventions.md Testing.
 - `test/editor_git_pull_filters.rb`
 - `test/editor_git_pull_root.rb`
 - `test/editor_git_diff.rb`
+- `test/editor_git_diff_marker.rb`
 - `test/editor_git_blame.rb`
 - `test/editor_git_diff_refusals.rb`
 - `test/editor_git_filters.rb`

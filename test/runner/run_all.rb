@@ -131,6 +131,7 @@ require_relative "../editor_git_pull_buffers"
 require_relative "../editor_git_pull_filters"
 require_relative "../editor_git_pull_root"
 require_relative "../editor_git_diff"
+require_relative "../editor_git_diff_marker"
 require_relative "../editor_git_blame"
 require_relative "../editor_git_diff_refusals"
 require_relative "../editor_git_filters"
@@ -343,6 +344,7 @@ when "editor_git_pull_buffers" then EditorGitPullBuffersTest.main
 when "editor_git_pull_filters" then EditorGitPullFiltersTest.main
 when "editor_git_pull_root" then EditorGitPullRootTest.main
 when "editor_git_diff" then EditorGitDiffTest.main
+when "editor_git_diff_marker" then EditorGitDiffMarkerTest.main
 when "editor_git_blame" then EditorGitBlameTest.main
 when "editor_git_diff_refusals" then EditorGitDiffRefusalsTest.main
 when "editor_git_filters" then EditorGitFiltersTest.main
