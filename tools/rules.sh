@@ -19,12 +19,13 @@ TRAILER='Co-Authored-By: Claude <noreply@anthropic.com>'
 BRANCH_RE='^(feature|bugfix|hotfix|release|chore)/[a-z0-9]+(-[a-z0-9]+)*$'
 
 # The patterns are written so that this file does not match them. A URL is
-# a scheme followed by :// and a host character (a letter, a digit, a
-# bracket, or a third slash, so a token such as a sed substitution with
-# colon delimiters is no link), a host starting with www and a dot, or a bare
-# host and path: a name ending in a common top-level domain, followed by a
-# slash.
-URL_RE='[a-z][a-z0-9+.-]*://[a-z0-9[/]|www[.]|([a-z0-9-]+[.])+(com|org|net|io|ai|dev|app|gov|edu|co|me|info|xyz)/'
+# a scheme followed by :// and a host character (any but a blank, a colon,
+# or a bar, so a token such as a sed substitution with colon or bar
+# delimiters is no link, while an empty userinfo, a percent-encoded host, and
+# a host starting with an underscore, a dash, or a dot are hits), a host
+# starting with www and a dot, or a bare host and path: a name ending in a
+# common top-level domain, followed by a slash.
+URL_RE='[a-z][a-z0-9+.-]*://[^[:space:]:|]|www[.]|([a-z0-9-]+[.])+(com|org|net|io|ai|dev|app|gov|edu|co|me|info|xyz)/'
 EMAIL_RE='[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}'
 SESSION_RE='session_[A-Za-z0-9]{16,}'
 TIERS="hai""ku|son""net|op""us"
