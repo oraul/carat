@@ -277,8 +277,9 @@ group_task_ids() {
 }
 
 # The tasks file of the change the branch is for, open or archived under its
-# date: the change is the branch name after its type (chore/foo is foo); a
-# detached head or a branch with no tasks file has none.
+# date: the change is the branch name after its type (chore/foo is foo), or,
+# when none is named so, the one active change; a detached head or a branch
+# with no tasks file has none.
 own_tasks_md() {
   name=$(git -C "$root" symbolic-ref -q --short HEAD 2> /dev/null) || return 1
   name=${name#*/}
@@ -286,6 +287,15 @@ own_tasks_md() {
   for f in "$root/openspec/changes/$name/tasks.md" "$root"/openspec/changes/archive/*-"$name"/tasks.md; do
     [ -f "$f" ] && { echo "$f"; return 0; }
   done
+  # A branch named otherwise (an assigned name) has the one active change.
+  found=""
+  n=0
+  for f in "$root"/openspec/changes/*/tasks.md; do
+    [ -f "$f" ] || continue
+    found=$f
+    n=$((n + 1))
+  done
+  [ "$n" -eq 1 ] && { echo "$found"; return 0; }
   return 1
 }
 
