@@ -60,3 +60,7 @@
 ## 14. Review round 11 (findings of the reviewer)
 
 - [x] 14.1 design.md still says a missing -F file passes though a write earlier on the line is refused (finding: design.md still says a missing -F file passes though a write earlier on the line is refused) [review] (test: sh tools/commit_subject_guard_test.sh review-design-missing-file)
+
+## 15. CI failure on the pull request (the check run spin)
+
+- [x] 15.1 The guard-group cases depend on the runner git config (finding: The guard-group cases depend on the runner git config) [review] (test: sh tools/commit_subject_guard_test.sh review-ci-config)
