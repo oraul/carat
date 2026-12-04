@@ -1662,7 +1662,7 @@ expect "gates: docs passes a default configuration change with docs/examples.md"
 # change CLAUDE.md, or the proposal says why each stays.
 spec_file() {
   mkdir -p "$1"
-  printf '## ADDED Requirements\n\n### Requirement: Ghosts\n\n#### Scenario: Lint refuses a ghost\n\n#### Scenario: Tab completes a word\n\n## REMOVED Requirements\n\n### Requirement: Old\n\n#### Scenario: An old thing\n' > "$1/spec.md"
+  printf '## ADDED Requirements\n\n### Requirement: Ghosts\n\n#### Scenario: Lint refuses a ghost\n\n#### Scenario: Tab completes a word\n\n## MODIFIED Requirements\n\n### Requirement: Edits\n\n#### Scenario: A changed thing\n\n## REMOVED Requirements\n\n### Requirement: Old\n\n#### Scenario: An old thing\n' > "$1/spec.md"
 }
 fresh docspec
 spec_file openspec/changes/c/specs/a
@@ -1682,6 +1682,11 @@ echo x >> docs/compatibility.md
 echo x > docs/architecture.md
 commit "feat: archived spec with docs"
 expect "gates: docs passes an archived spec change with docs/compatibility.md and docs/architecture.md" 0 "ok   docs" gates docs
+fresh docspec3
+spec_file openspec/changes/archive/2026-01-01-c/specs/a
+printf -- '- docs/compatibility.md: unchanged, no key changes\n- `docs/architecture.md`: unchanged, no layer changes\n' > openspec/changes/archive/2026-01-01-c/proposal.md
+commit "feat: archived spec and proposal"
+expect "gates: docs passes an archived spec change whose archived proposal says why each doc stays" 0 "ok   docs" gates docs
 fresh docproc
 echo "# a note" >> Makefile
 commit "build: note"
@@ -1703,7 +1708,10 @@ commit "feat: spec"
 expect "gates: scenarios refuses a scenario no test names and names it" 1 'scenario "Tab completes a word" is named by no test' gates scenarios
 echo "# Scenario: Tab completes a word" >> tools/tools_test.sh
 commit "test: name it"
-expect "gates: scenarios passes when tests name each added scenario, a removed one left out" 0 "ok   scenarios: 2 scenarios named by tests" gates scenarios
+expect "gates: scenarios refuses a MODIFIED scenario no test names and names it" 1 'scenario "A changed thing" is named by no test' gates scenarios
+echo "# Scenario: A changed thing" >> tools/tools_test.sh
+commit "test: name the modified one"
+expect "gates: scenarios passes when tests name each added scenario, a removed one left out" 0 "ok   scenarios: 3 scenarios named by tests" gates scenarios
 fresh scenarios2
 spec_file openspec/changes/archive/2026-01-01-c/specs/a
 commit "feat: archived spec"
