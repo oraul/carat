@@ -91,3 +91,21 @@ Sprint tasks a delivery did not finish, each with its whole entry.
 - Where: `openspec/changes/workflow-fixes/proposal.md` (the Out of scope bullet on `tools/agent_guard.sh` and the task 2 bullet on `settled`)
 - Accepted when: the Out of scope bullet excludes only `tools/gates.sh` and `tools/scan_text.sh` and notes that the change to `tools/agent_guard.sh` of task 16.1 only strengthens it, and the task 2 bullet states the 12.4 rule: only a ticked [review] task with a test proof (or a dup-of one), or a title in args.decided, settles a finding
 - Entry: the proposal still says no change to `tools/agent_guard.sh` although task 16.1 adds `message_file`, and it still describes `settled` as findings closed as a task with its reason or decided by the user (severity advisory).
+
+## Contributor guard refuses the GROUP make variable that the generators now take
+
+- From: the review of architecture-map 2026-12-04, round 1.1 (severity medium)
+- Source: task 5.6 of the architecture-map change
+- Heading: Contributor guard refuses the GROUP make variable that the generators now take
+- Where: `MAKE_VARS` and `make_var()` of `tools/agent_guard.sh` (line 84), the guard case at line 606 of `tools/tools_test.sh`, and the `guard-group` group of `tools/architecture_map_test.sh`
+- Accepted when: `MAKE_VARS` admits GROUP and no longer AREA, the guard case of `tools/tools_test.sh` takes `GROUP="Ex commands and files"`, a case holds a GROUP value with spaces passing the guard, and `sh tools/architecture_map_test.sh guard-group` passes, after which `guard-group` joins the default groups of that script and its `expect` row joins `tools/tools_test.sh`
+- Entry: the architecture-map change renamed the generator variable from AREA to GROUP in the Makefile, `tools/new.sh`, `docs/examples.md`, and the README, but the contributor profile admits only the variables of MAKE_VARS, so `make new-use-case NAME=x GROUP='Windows tabs and buffers'` is refused with "refuse the make variable GROUP" while the AREA form no longer works either, and nothing notices because `tools/tools_test.sh` still runs the guard case with AREA=12; the like-for-like fix is to put GROUP in MAKE_VARS in place of AREA and update those cases, no new reach. The orchestrating session decided and approved it on 2026-12-04, but the permission system refused the edit to `tools/agent_guard.sh` and that refusal stands, so the user decides in the morning. The red test is already committed as the `guard-group` group, run only when named.
+
+## The contributor agent still says the map gives the area of each file
+
+- From: the review of architecture-map 2026-12-04, round 1.1 (severity advisory)
+- Source: task 5.7 of the architecture-map change
+- Heading: The contributor agent still says the map gives the area of each file
+- Where: line 32 of `.claude/agents/contributor.md`
+- Accepted when: the line reads "`docs/codebase-map.md`: the group of each file, and the Rules line naming what applies there", that one word alone changing and nothing else in the file
+- Entry: the map is now layers and context groups with no areas, so the word "area" in the contributor agent's reading list is stale; the like-for-like fix is one word, "area" to "group". The orchestrating session decided and approved it on 2026-12-04, but the edit lies under `.claude/` and the permission system refused the guard edit of the same round, so the user decides in the morning.
