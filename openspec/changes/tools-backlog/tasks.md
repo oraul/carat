@@ -60,7 +60,7 @@
 - [x] 4.11 Keep the shell helpers bad and ok once, in tools/rules.sh [sprint 2] (test: sh tools/tools_backlog_test.sh shared-helpers)
 - [x] 4.12 Say what the cases gate checks, close the content header, and wrap the origin header [sprint 2] (test: sh tools/tools_backlog_test.sh gates-header)
 - [x] 4.13 Delete the unused TAB of tools/docs_lint.sh [sprint 2] (test: sh tools/tools_backlog_test.sh unused-vars)
-- [ ] 4.14 Judge a hosted origin by one allowlist in the origin gate and the guard [sprint 2] (test: sh tools/tools_backlog_test.sh hosted-origin)
+- [x] 4.14 Judge a hosted origin by one allowlist in the origin gate and the guard [sprint 2] (test: sh tools/tools_backlog_test.sh hosted-origin)
 - [ ] 4.15 Close "The merge's stages gate cannot pass a renamed or removed stage": the stages gate went with #343 [sprint 2] (gone: grep -n -E 'CHECK_STAGES|stage_list|gate_stages' tools/gates.sh)
 - [ ] 4.16 Fix "The content gate skips files git treats as binary" as 4.1 [sprint 2] (dup-of: 4.1)
 - [ ] 4.17 Fix "No case covers a secret only in a merge resolution" as 4.4 [sprint 2] (dup-of: 4.4)
