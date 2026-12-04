@@ -25,6 +25,6 @@ Each theme's delta specs are written by the start that applies it, so the spec t
 
 ## Impact
 
-- README.md: changed by each theme that changes what it names; the floats theme rewrites its float title sentence and the grep title example.
+- README.md: unchanged, this is a rewrite of how existing surfaces are drawn and no command, binding, option, or make target changes.
 - docs/architecture.md: unchanged, no layer, port, or roadmap item changes.
 - docs/design.md: sections 1, 4, 5, 7, and 8 follow each closed row.
