@@ -167,7 +167,7 @@ compare() {
         }
       }
       exit failed
-    }' "$base" "$current" || { echo "metrics: allocations or analysis rounds grew; see the FAIL lines"; return 1; }
+    }' "$base" "$current" || { echo "metrics: allocations or analysis rounds grew or were not measured; see the FAIL lines"; return 1; }
   echo "metrics: no allocation or analysis-round regression"
 }
 

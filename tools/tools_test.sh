@@ -400,6 +400,8 @@ expect "metrics: compare passes the same measurement" 0 "no allocation or analys
 expect "metrics: compare fails on more allocations per key" 1 "FAIL +allocs[.]lh +27[.]0 -> 27[.]5" compare 's/^allocs[.]lh\t27[.]0/allocs.lh\t27.5/'
 expect "metrics: compare fails on more analysis rounds" 1 "FAIL +rounds[.]carat +2 -> 3" compare 's/^rounds[.]carat\t2/rounds.carat\t3/'
 expect "metrics: compare fails on an unmeasured round count" 1 "not measured" compare 's/^rounds[.]carat\t2/rounds.carat\t?/'
+expect "metrics: compare says the figures grew or were not measured for a figure that grew" 1 "allocations or analysis rounds grew or were not measured; see the FAIL lines" compare 's/^allocs[.]lh\t27[.]0/allocs.lh\t27.5/'
+expect "metrics: compare says the figures grew or were not measured for a figure not measured" 1 "allocations or analysis rounds grew or were not measured; see the FAIL lines" compare 's/^rounds[.]carat\t2/rounds.carat\t?/'
 expect "metrics: compare passes fewer allocations" 0 "ok +allocs[.]lh +27[.]0 -> 20[.]0" compare 's/^allocs[.]lh\t27[.]0/allocs.lh\t20.0/'
 expect "metrics: compare only warns on slower time" 0 "warning +us[.]lh +50[.]0 -> 80[.]0: 60% slower" compare 's/^us[.]lh\t50[.]0/us.lh\t80.0/'
 expect "metrics: compare annotates a warning on GitHub Actions" 0 "::warning::us[.]lh is 60% slower" compare 's/^us[.]lh\t50[.]0/us.lh\t80.0/' GITHUB_ACTIONS=true
