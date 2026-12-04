@@ -603,7 +603,8 @@ expect "guard: an unknown profile refuses" 2 "no such profile" guard writer 'ls'
 # A dry run of the contributor's commands as its file under
 # .claude/agents/ names them.
 expect "guard: contributor proposes and validates" 0 "^$" guard contributor 'npx -y @fission-ai/openspec@2.1.1 new change c && npx @fission-ai/openspec@2.1.1 validate \"c\" --strict --no-interactive && openspec status --change c --json'
-expect "guard: contributor generates and checks" 0 "^$" guard contributor 'make new-ex-command NAME=sort SPEC=\"sor[t]\" AREA=12 && make test-one T=test/domain_buffer.rb && make diagnose-one T=carat/domain/buffer.rb && make -s lint docs-lint gates && make snapshots && make spec-validate'
+expect "guard: contributor generates and checks" 0 "^$" guard contributor 'make new-ex-command NAME=sort SPEC=\"sor[t]\" GROUP=\"Ex commands and files\" && make test-one T=test/domain_buffer.rb && make diagnose-one T=carat/domain/buffer.rb && make -s lint docs-lint gates && make snapshots && make spec-validate'
+expect "guard: contributor passes a GROUP value with spaces" 0 "^$" guard contributor 'make new-use-case NAME=x GROUP=\"Windows tabs and buffers\"'
 expect "guard: contributor commits" 0 "^$" guard contributor 'git add -A && git -c user.name=\"Claude\" -c user.email=\"noreply@anthropic.com\" commit -q -m \"feat: x\" -m \"Co-Authored-By: Claude <noreply@anthropic.com>\" && git commit -q -F tmp/message.txt'
 expect "guard: contributor records the plan" 0 "^$" guard contributor 'cp build/plan/queue-backlog.md docs/queue-backlog.md && cp build/plan/goals.md docs/goals.md'
 expect "guard: contributor archives" 0 "^$" guard contributor 'npx @fission-ai/openspec@2.1.1 archive c -y --skip-specs && npx @fission-ai/openspec@2.1.1 validate --all --strict --no-interactive'
@@ -1971,6 +1972,7 @@ expect "architecture map: the cruby-scope group passes" 0 "^ok   architecture ma
 expect "architecture map: the queue-groups group passes" 0 "^ok   architecture map: queue-groups$" sh "$here/architecture_map_test.sh" queue-groups
 expect "architecture map: the thread-kinds group passes" 0 "^ok   architecture map: thread-kinds$" sh "$here/architecture_map_test.sh" thread-kinds
 expect "architecture map: the deferred-tests group passes" 0 "^ok   architecture map: deferred-tests$" sh "$here/architecture_map_test.sh" deferred-tests
+expect "architecture map: the guard-group group passes" 0 "^ok   architecture map: guard-group$" sh "$here/architecture_map_test.sh" guard-group
 
 # The async port sprint's document test (tools/async_port_test.sh): an unknown
 # group is refused, and a directory without the architecture fails its group.
