@@ -58,8 +58,9 @@
 # its lines joined with spaces as git log --format=%s joins them; a file
 # that does not exist passes, and a -F file is refused after a cd of the
 # line (relative) or a write of the line (a redirect, cp, mv, touch, rm,
-# git mv, git rm, git restore), since the guard reads it before the line
-# runs);
+# git mv, git rm, git restore, git merge, git checkout, make, sh, openspec,
+# npx: a script or a target may write any file, so its call counts), since
+# the guard reads it before the line runs);
 # make -s -k [-C tmp/.NAME] TARGET with the variables of MAKE_VARS, no
 # shell character in a value; openspec and npx of the Makefile's
 # OPENSPEC_PACKAGE alone; mkdir rm cp mv touch chmod; [BASE=REV] sh
@@ -451,9 +452,9 @@ subject_of_message() {
 # cd of the line is refused, since git would read it in the directory cd
 # chose, which an operator before it (a pipe, ||) may not even have
 # changed. A FILE after a write of the line (a redirect but to /dev/null,
-# cp, mv, touch, rm, git mv, git rm, git restore) is refused too, since
-# the file is read now, before that write runs, and its old content would
-# be judged. A file that does not exist, one that is not a readable regular
+# cp, mv, touch, rm, git mv, git rm, git restore, git merge, git checkout,
+# make, sh, openspec, npx) is refused too, since the file is read now,
+# before that write runs, and its old content would be judged. A file that does not exist, one that is not a readable regular
 # file, and standard input
 # pass: git fails on a missing file itself, and a pipe cannot be read
 # twice.
@@ -622,6 +623,7 @@ git_form() {
       esac ;;
     checkout)
       [ -n "$wt" ] && worktree "$wt" || refuse "git checkout outside a worktree tmp/.NAME"
+      wrote_now=1
       options_in "-q --quiet --detach -f --force origin/main" "$@" || refuse "git checkout other than of origin/main"
       case " $* " in *" origin/main "*) ;; *) refuse "git checkout other than of origin/main" ;; esac ;;
     merge)
@@ -631,7 +633,8 @@ git_form() {
           -m) [ $# -ge 2 ] || refuse "git merge -m without a message"; shift 2 ;;
           *) refuse "git merge other than of origin/main: $1" ;;
         esac
-      done ;;
+      done
+      wrote_now=1 ;;
     commit) commit_form "$@" ;;
     mv|rm|restore) wrote_now=1 ;;
     add) ;;
@@ -824,14 +827,15 @@ judge() {
       [ $# -eq 2 ] && project_or_worktree "$2" || refuse "cd other than to the project or a worktree tmp/.NAME: ${2:-}"
       moved=1 ;;
     git) git_form "$@" ;;
-    make) make_form "$@" ;;
-    sh) script_form "$@" ;;
+    make) make_form "$@"; wrote_now=1 ;;
+    sh) script_form "$@"; wrote_now=1 ;;
     mkdir|rm|cp|mv|touch|chmod) files_form "$@" ;;
-    openspec) ;;
+    openspec) wrote_now=1 ;;
     npx)
       pkg=${2:-}
       case "$pkg" in -y|--yes) pkg=${3:-} ;; esac
-      case "$pkg" in @fission-ai/openspec@2.1.1) ;; *) refuse "npx of other than the Makefile's OPENSPEC_PACKAGE" ;; esac ;;
+      case "$pkg" in @fission-ai/openspec@2.1.1) ;; *) refuse "npx of other than the Makefile's OPENSPEC_PACKAGE" ;; esac
+      wrote_now=1 ;;
     *) refuse "$1 is not a command of this profile" ;;
   esac
   for w in "$@"; do
