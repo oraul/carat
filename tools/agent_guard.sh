@@ -473,12 +473,22 @@ subject_of_file() {
   subject_judge "$first"
 }
 
+# blank_message VALUE: true when a -m value is only spaces, tabs, and line
+# breaks (the lexer's \001), which git drops as it joins the -m paragraphs.
+blank_message() {
+  case "$1" in
+    *[!" $(printf '\t\001')"]*) return 1 ;;
+  esac
+  return 0
+}
+
 # commit_form WORD...: the words of git commit after its verb. The first
 # message option decides: -m VALUE, -mVALUE, --message=VALUE, --message
 # VALUE (any prefix of --message), a cluster of short options ending in m
 # (-qm, -am), and for a file -F FILE, -FFILE, --file=FILE, --file FILE
-# (from --fil on). Later message options are the body and the trailer.
-# Words after -- are paths.
+# (from --fil on). A blank -m is skipped, since git drops it and takes the
+# next -m as the subject. Later message options are the body and the
+# trailer. Words after -- are paths.
 commit_form() {
   while [ $# -gt 0 ]; do
     a=$1
@@ -499,7 +509,9 @@ commit_form() {
         if [ -z "$has" ]; then
           [ $# -gt 0 ] || return 0
           val=$1
+          shift
         fi
+        if [ "$kind" = m ] && blank_message "$val"; then continue; fi
         if [ "$kind" = m ]; then subject_of_message "$val"; else subject_of_file "$val"; fi
         return 0 ;;
       -?*)
@@ -512,7 +524,9 @@ commit_form() {
               if [ -z "$rest" ]; then
                 [ $# -gt 0 ] || return 0
                 rest=$1
+                shift
               fi
+              if [ "$ch" = m ] && blank_message "$rest"; then rest=""; continue; fi
               if [ "$ch" = m ]; then subject_of_message "$rest"; else subject_of_file "$rest"; fi
               return 0 ;;
             C|c|t)
