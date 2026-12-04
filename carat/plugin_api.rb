@@ -820,6 +820,10 @@ module Carat
       # with "cannot run git" when git cannot start, delivered through
       # on_task, not as a failed request. The generic program requests
       # refuse a git commit, push, or pull.
+      # The host reads no repository root: a trusted working directory makes
+      # no repository above it trusted, so the plugin owns the check of the
+      # repository root, asking git for it and holding it to
+      # language.trusted_roots before it calls.
       # @rbs message: String
       def commit(message)
         raise NotImplementedError, "Host#commit"
@@ -838,6 +842,10 @@ module Carat
       # the exit status is 0. Failed with "A push or pull is already
       # running" while one runs, and with the refusal run_program gives
       # outside a trusted root.
+      # The host reads no repository root: a trusted working directory makes
+      # no repository above it trusted, so the plugin owns the check of the
+      # repository root, asking git for it and holding it to
+      # language.trusted_roots before it calls.
       # @rbs word: String
       def transport(word)
         raise NotImplementedError, "Host#transport"
