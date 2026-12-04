@@ -325,4 +325,4 @@
 
 ## 18. The review of round 1.5 (sprint task 10)
 
-- [ ] 18.1 Origin gate reads the last remote.origin.url while git and the guard use the first (finding: Origin gate reads the last remote.origin.url while git and the guard use the first) [review] (test: sh tools/tools_backlog_test.sh origin-url-first)
+- [x] 18.1 Origin gate reads the last remote.origin.url while git and the guard use the first (finding: Origin gate reads the last remote.origin.url while git and the guard use the first) [review] (test: sh tools/tools_backlog_test.sh origin-url-first)
