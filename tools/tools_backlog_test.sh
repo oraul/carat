@@ -3,7 +3,7 @@
 # admits and refuses, and the other tools the sprint's tasks touch.
 # tools/tools_test.sh runs every group as a case.
 # Usage: sh tools/tools_backlog_test.sh [GROUP...]   with no group, every group runs;
-# groups: redirect-read, cp-target, openspec-pin, modules, hook-cwd, json-escapes, tilde, uniq-value, cd-relative, change-lookup, printf-header, dangling-link, worktree-once, ruby-guard, trailer-copies, binary-scan, gate-paths, replace-refs, merge-resolution, fail-count, scanner-status, attribution-block, scenario-names, docs-one-fail, session-line, shared-helpers
+# groups: redirect-read, cp-target, openspec-pin, modules, hook-cwd, json-escapes, tilde, uniq-value, cd-relative, change-lookup, printf-header, dangling-link, worktree-once, ruby-guard, trailer-copies, binary-scan, gate-paths, replace-refs, merge-resolution, fail-count, scanner-status, attribution-block, scenario-names, docs-one-fail, session-line, shared-helpers, gates-header
 # Run from anywhere; paths come from this file's place.
 set -u
 here=$(cd "$(dirname "$0")" && pwd)
@@ -641,7 +641,46 @@ group_shared_helpers() {
   check "shared-helpers: ok names the gate and the text" 0 'ok   g: fine' helper_run
 }
 
-groups=${*:-redirect-read cp-target openspec-pin modules hook-cwd json-escapes tilde uniq-value cd-relative change-lookup printf-header dangling-link worktree-once ruby-guard trailer-copies binary-scan gate-paths replace-refs merge-resolution fail-count scanner-status attribution-block scenario-names docs-one-fail session-line shared-helpers}
+# header_of FILE: the header comment of FILE, up to its first line that is not
+# a comment.
+header_of() {
+  awk 'NR > 1 && !/^#/ { exit } { print }' "$1"
+}
+
+# comment_above FILE FUNCTION: the comment block just above FUNCTION in FILE.
+comment_above() {
+  awk -v f="$2() {" '
+    $0 == f { for (i = n; i >= 1 && c[i] ~ /^#/; i--) out = c[i] "\n" out; printf "%s", out; exit }
+    { c[++n] = $0 }' "$1"
+}
+
+# wide FILE: header lines of FILE over 78 columns, counted.
+wide() {
+  header_of "$1" | awk 'length > 78 { n++ } END { print n + 0 }'
+}
+
+# lines_with FILE PATTERN: how many lines of FILE match the extended regular
+# expression PATTERN.
+lines_with() {
+  grep -c -E -e "$2" "$1"
+  true
+}
+
+group_gates_header() {
+  header_of "$here/gates.sh" > "$proj/header"
+  check "gates-header: the content paragraph has no doubled close" 0 '^0$' lines_with "$proj/header" 'token\);$'
+  check "gates-header: the content paragraph names the scanner after a comma" 0 '^1$' lines_with "$proj/header" 'token\),$'
+  check "gates-header: the cases paragraph says one case serves every changed script" 0 '^1$' lines_with "$proj/header" 'one case'
+  check "gates-header: the origin paragraph names the replace refs" 0 '^1$' lines_with "$proj/header" 'no refs/replace ref'
+  check "gates-header: the header is within 78 columns" 0 '^0$' wide "$here/gates.sh"
+  comment_above "$here/gates.sh" gate_cases > "$proj/cases"
+  check "gates-header: the cases comment does not say per script" 0 '^0$' lines_with "$proj/cases" '[Pp]er script'
+  check "gates-header: the cases comment says what the cases call" 0 '^1$' lines_with "$proj/cases" 'by subcommand'
+  comment_above "$here/gates.sh" gate_scenarios > "$proj/scenarios"
+  check "gates-header: the scenarios comment wraps whole" 0 '^0$' lines_with "$proj/scenarios" '^# tools/tools_test.sh$'
+}
+
+groups=${*:-redirect-read cp-target openspec-pin modules hook-cwd json-escapes tilde uniq-value cd-relative change-lookup printf-header dangling-link worktree-once ruby-guard trailer-copies binary-scan gate-paths replace-refs merge-resolution fail-count scanner-status attribution-block scenario-names docs-one-fail session-line shared-helpers gates-header}
 for g in $groups; do
   case $g in
     redirect-read) group_redirect_read ;;
@@ -670,6 +709,7 @@ for g in $groups; do
     docs-one-fail) group_docs_one_fail ;;
     session-line) group_session_line ;;
     shared-helpers) group_shared_helpers ;;
+    gates-header) group_gates_header ;;
     *) echo "unknown group: $g"; exit 2 ;;
   esac
 done
