@@ -1,0 +1,5 @@
+ok   the minimum size is the art's width by height
+ok   the note names the progress spinner, not a bar
+ok   the introduction names the version row and the six hints in two columns
+ok   the art holds six hints
+docs_start_screen_review: 4 passed, 0 failed

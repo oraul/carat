@@ -943,6 +943,7 @@ Rules: docs/conventions.md Testing.
 - `test/domain_rc_parser.rb`
 - `test/domain_trusted_roots.rb`
 - `test/editor_normal.rb`
+- `test/docs_start_screen_review.rb`
 
 ### Grammar motion and operator tests
 
