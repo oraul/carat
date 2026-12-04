@@ -1905,6 +1905,14 @@ expect "git sprint: an unknown group is refused" 2 "^unknown group: nope$" sh "$
 mkdir -p "$work/git_sprint"
 expect "git sprint: a directory without the sprint fails the cited text" 1 "^fail: the sprint does not say: " sh -c 'cd "$1" && sh "$2" diff' _ "$work/git_sprint" "$here/git_sprint_test.sh"
 
+# The git-tools docs test (tools/git_tools_docs_test.sh): an unknown group is
+# refused, and a directory without the spec or the plugin API fails the
+# cited text.
+expect "git tools docs: an unknown group is refused" 2 "^unknown group: nope$" sh "$here/git_tools_docs_test.sh" nope
+mkdir -p "$work/git_tools_docs"
+expect "git tools docs: a directory without the spec fails the spec group" 1 "^fail: the panel's async-port requirement does not say: " sh -c 'cd "$1" && sh "$2" spec' _ "$work/git_tools_docs" "$here/git_tools_docs_test.sh"
+expect "git tools docs: a directory without the plugin API fails the comments group" 1 "^fail: the comment of Host#cancel_task does not say: " sh -c 'cd "$1" && sh "$2" comments' _ "$work/git_tools_docs" "$here/git_tools_docs_test.sh"
+
 # The Spinel bump's pin test (tools/spinel_pin_test.sh): an unknown group is
 # refused, a Makefile that pins the old Spinel fails the pin group, and a
 # Spinel checkout that is no repository fails the header group.
