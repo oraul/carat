@@ -1,8 +1,8 @@
 # The forbidden content of CLAUDE.md's hard rules as patterns, secrets
 # included, read by tools/scan_text.sh, the one scanner, which
 # tools/gates.sh (the content and pr-body gates), tools/docs_lint.sh, and
-# tools/pr_scan.sh run; report, which passes the scanner's output to bad()
-# (defined by the sourcing script); and the repository configuration the
+# tools/pr_scan.sh run; report and scanned, which pass the scanner's output to
+# bad() (defined by the sourcing script); and the repository configuration the
 # origin gate refuses.
 
 # The patterns are written so that this file does not match them. A URL is
@@ -50,6 +50,19 @@ report() {
   done <<EOF
 $1
 EOF
+}
+
+# scanned TEXT ARG...: runs tools/scan_text.sh with ARG... on TEXT as its
+# standard input, reports its hits sorted once through report, and calls
+# bad() when it exits 2, since a scanner that errs read nothing and must not
+# leave its check printing ok. Not a pipeline, so bad() runs in this shell.
+# A caller with files passes an empty TEXT.
+scanned() {
+  text=$1
+  shift
+  hits=$(printf '%s\n' "$text" | sh "$here/scan_text.sh" "$@")
+  [ $? -ne 2 ] || bad "tools/scan_text.sh failed, so nothing was read"
+  report "$(printf '%s\n' "$hits" | sort -u)"
 }
 
 # Repository configuration keys that run a command or redirect origin or

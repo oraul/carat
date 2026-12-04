@@ -174,7 +174,7 @@ check_content() {
   gate=content
   start=$failed
   # shellcheck disable=SC2046
-  report "$(sh "$here/scan_text.sh" $(documents))"
+  scanned "" $(documents)
   [ $failed -ne $start ] || ok "$(documents | wc -l | tr -d ' ') document(s)"
 }
 

@@ -182,14 +182,14 @@ gate_trailer() {
 gate_content() {
   gate=content
   start=$failed
-  report "$(sh "$here/scan_text.sh" --log "$base..HEAD" | sort -u)"
+  scanned "" --log "$base..HEAD"
   # The names unquoted (-z), so a path git would quote matches too.
   added=$(git log -z -m --no-renames --diff-filter=A --name-only --format= "$base..HEAD" | tr '\000' '\n')
   envs=$(printf '%s\n' "$added" | grep -E '(^|/)\.env(\.[^/]*)?$' | sort -u)
   [ -z "$envs" ] || bad "an added .env file (secrets stay out of the repository):
 $envs"
   for c in $(git rev-list "$base..HEAD"); do
-    report "$(git log -1 --format=%B "$c" | sh "$here/scan_text.sh" --where "commit $(git rev-parse --short "$c")")"
+    scanned "$(git log -1 --format=%B "$c")" --where "commit $(git rev-parse --short "$c")"
   done
   [ $failed -ne $start ] || ok "every commit's added lines and files, and commit messages"
 }
@@ -370,7 +370,7 @@ $hits"
   address=${TRAILER#*<}
   hits=$(grep -n -F "${address%>}" "$file")
   [ -z "$hits" ] || bad "an email address: $hits"
-  report "$(sh "$here/scan_text.sh" --where pr-body "$file")"
+  scanned "" --where pr-body "$file"
   [ $failed -ne $start ] || ok "$file"
 }
 
