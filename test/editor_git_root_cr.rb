@@ -48,6 +48,7 @@ module EditorGitRootCrTest
     t = Carat::Testing.new("editor_git_root_cr")
 
     # Scenario "A root answer ending in a carriage return runs nothing more".
+    # Scenario "A root answer holding a control character runs nothing more".
     ANSWERS.each do |answer|
       [[" gd", "diff"], [" gb", "blame"]].each do |pair|
         h = editor(answer, "/project/sub")
