@@ -133,3 +133,39 @@ The fixes, one group each of tools/tools_backlog_test.sh:
 - The comments (5.7, 5.8). The answer comment is wrapped within 76 columns and names the run=, reason=, tools=, and compile= lines; the Environment comment is reflowed.
 
 The closures name their searches: 5.9 searches the callers for a direct run of the script (none), 5.10 searches the file for the records pattern, the two records files, and the double negation (none).
+
+## The pull request tool (sprint task 4, tasks 6.1 to 6.24)
+
+tools/open_pr.sh is 188 lines at the base, cut from 243 by the trim-guard-rename-workflow change (915da83, #344), which removed its write, message, and wait steps, and from 295 by the v1 removal (2573b13, #343). What stands: `read` (:84), `gate` (:116), `rule` (:120), and `open` (:143), with BRANCH_RE (:40), `matches` (:53), `gate_text` (:59), `live_text` (:70), and `chomped` (:76). Each of the 24 entries is read against it:
+
+| Entry | Now | Task |
+| --- | --- | --- |
+| BRANCH_RE takes no dot, so a pushed release/1.2.0 turns open-pr red (:43) | live: `read` (:88) refuses a branch that the filter of branch-push.yml fires on | 6.1 |
+| the branch types are written in three places | live in four: BRANCH_RE (:40), tools/workflow.sh:370, tools/workflow_guard.sh (:104, :129), .github/workflows/branch-push.yml:10; the name part differs: BRANCH_RE takes `chore/a--b` and `chore/a-`, tools/workflow.sh does not | 6.2 |
+| the title and body equality written twice | live: the early exit (:166) and the loop (:183) of `open` | 6.3 |
+| two gh pr view calls read title and body, with a wait step and a branch pattern | live: `live_text` (:70); its branch pattern clause is 6.2, its WAIT_STEP clause 6.7 | 6.4 |
+| scanner errors pass the text gates | live in this file: `gate_text` (:63) drops the scanner's status; the gates.sh clause is 4.6, the docs_lint.sh clause is task 9's, the scan_text.sh clause is task 7's | 6.5 |
+| `matches` is a whole-line match here and unanchored in tools/agent_guard.sh | live: :53 and agent_guard.sh:291; CHANGE_RE is gone from both | 6.6 |
+| WAIT_STEP accepts 0 (five headings: :112, :132, :138, :137, :138) | gone: the wait step, WAIT_STEP, and its loop went with #344 | 6.7, 6.15, 6.18, 6.20, 6.24 |
+| wait counts only its sleeps toward the poll's deadline | gone with the wait step, #344 | 6.8 |
+| the read-back looks the pull request up by branch name (:180) | gone: `live_text` views by number, which `open` takes from its list or its create | 6.9 |
+| wait replaces a recorded pull request number | gone with the wait step and the run state, #343 and #344 | 6.10 |
+| finding counts hand-written in the body (two headings) | gone: the run state, its reviews, and the prtext phase went with #343; the pr-body gate reads no count | 6.11, 6.12 |
+| gh pr list, view, and edit by `--head` match a fork's pull request (:196) | fixed already: `open` lists with `isCrossRepository`, counts only same-repository numbers, and views and edits by number; the rows of tools/tools_test.sh:467 to :483 hold it | 6.13 |
+| a benchmark figure comparing different builds | gone: us_per_key went with the run state, #343, and the Testing section is the contributor's text | 6.14 |
+| a fork's pull request delays a first push's wait | gone with the wait step, #344 | 6.16 |
+| the claim check blocks a first pass | gone: the claim check and the prtext phase went with #343; `gate_text` runs the pr-body gate and the title scan | 6.17 |
+| message skips the blank-line check | gone: the message step went with #344; `read` (:110) checks line 2 | 6.19 |
+| wait records a fork's lone pull request (two headings) | gone with the wait step, #344 | 6.21, 6.22 |
+| the merge hook does not check pullNumber or commit_title | gone from the guard, now tools/workflow_guard.sh:85 to :87: the number is in the call's path, and the title must be the archived pr.md title, a space, and `(#NUMBER)` | 6.23 |
+
+The fixes, one group each of tools/tools_backlog_test.sh:
+
+- A branch the tool does not take (6.1). `read` prints that the branch is not a Conventional Branch of an allowed type and that there is nothing to open, and exits 0 with DIR left empty, before any git call, so a push of release/1.2.0 or wip/x no longer turns open-pr red, and no pull request opens for it. `open`, reached only after `read` found a title, still refuses such a name. The two rows of tools/tools_test.sh that expected a refusal from `read` expect the exit 0 and the message. The entry's other fix, a narrower filter in branch-push.yml, cannot say the kebab-case rule in a glob.
+- One pattern (6.2). BRANCH_RE takes tools/workflow.sh's name part, `[a-z0-9]+(-[a-z0-9]+)*`, so `chore/a--b` and `chore/a-` are refused by both; rows compare the two patterns and the type lists of open_pr.sh, workflow.sh, workflow_guard.sh, and branch-push.yml. tools/workflow_guard.sh is not edited: its `NAME` is looser, and the file is one the rules card keeps for the user.
+- The equality helper (6.3). `same_part DIR PART` compares the chomped PART file with its `.live` copy; the early exit and the read-back loop call it, the loop keeping its per-part message.
+- One view call (6.4). `live_text` runs `gh pr view NUMBER --json title,body --jq '.title, .body'` once into DIR/view.live and splits it at the first line: the title is one line, which `gate_text` checked, so the first line is the title and the rest the body; a live title holding a line break splits wrongly and then differs from pr.md's, so the read-back still refuses it.
+- The scanner's status (6.5). `gate_text` refuses when tools/scan_text.sh exits 2, as `scanned` of tools/rules.sh does, instead of reading an empty output as clean.
+- The helper's name (6.6). `matches` becomes `whole_match`, so the name says the match is of the whole line and no longer means two things across the two scripts.
+
+The closures name their searches of tools/open_pr.sh: 6.7 WAIT_STEP, 6.8 the deadline, 6.9 a view by branch name, 6.10 the run state, 6.11 the run state and findings, 6.13 a view or edit with --head, 6.14 the benchmark, 6.16 the pushed head, 6.17 the claim check, 6.19 the message step, 6.21 the wait step, 6.23 the merge hook's names in the guard and this file; the duplicates (6.12, 6.15, 6.18, 6.20, 6.22, 6.24) name the task that closes the defect once.
