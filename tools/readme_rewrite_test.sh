@@ -255,7 +255,55 @@ with the icons of Icons and Nerd Fonts, so it reads well with or without a Nerd 
 PHRASES
 }
 
-groups=${*:-targets workflow-docs config-docs ex-docs view-docs}
+# group_key_docs: the starting, cursor, leader key, completion, and command
+# line text of the old README is in the Start screen, Cursor line and cursor
+# shape, Key hints and command palette, Completion popup, and Command-line
+# mode sections of docs/compatibility.md.
+group_key_docs() {
+  has_in docs/compatibility.md '### Starting' << 'PHRASES'
+`carat FILE` opens a file, or starts a new one when noth
+cture is drawn in plain ASCII without colors of its own.
+PHRASES
+  has_in docs/compatibility.md '### The cursor and the terminal' << 'PHRASES'
+The cursor is a block in normal mode, a bar in insert mo
+inal gets its own cursor shape and its main screen back.
+PHRASES
+  has_in docs/compatibility.md '### Leader keys' << 'PHRASES'
+The leader is Space. Its keys come in groups named by th
+r the next key however long it takes; Escape cancels it.
+- `<leader>w` windows: `ws` split, `wv` split vertically
+ `wo` keep only this one; a count works as with `<C-w>`.
+- `<leader>q` quit: `qq` quits as `:qa` does, `qw` writes every changed buffer and quits as `:wqa` does.
+- `<leader>f` files: `fs` saves as `:w` does; `ff`, like
+file picker and the grep picker, keeping what you typed.
+- `<leader>b` buffers: `bb` lists them as `:ls` does, `b
+tes this one, or with a count the buffer of that number.
+- `<leader>d` docs: `dp` pins the documentation float `K
+dd` peeks at the definition under the cursor in a float.
+- `<leader>l` layout: `ls` hides the left sidebar and sh
+ame for the right sidebar and `lp` for the bottom panel.
+- `<leader>e` opens the file tree, as before.
+- `<leader>p` (or F1) opens the command palette: every a
+l-P move the selection, Enter runs it, Escape closes it.
+Pause after a group key, or after `g`, `z`, or `<C-w>`, 
+ a group of your own, as `keymap.group <leader>w panes`.
+Ctrl-S saves in normal and in insert mode, where you stay in insert mode.
+Text pasted through the terminal is text, never keys: in
+ped on the command line), and the other modes ignore it.
+These keys moved: `<leader>w` used to write the file and
+p.normal <leader>q :q<CR>` to `~/.config/carat/caratrc`.
+PHRASES
+  has_in docs/compatibility.md '#### In use' << 'PHRASES'
+In insert mode a completion popup lists the names the la
+rgument and closes when you leave the call or press Esc.
+PHRASES
+  has_in docs/compatibility.md '### The command line' << 'PHRASES'
+`:` opens the command line, `/` and `?` the search promp
+here yet; `docs/compatibility.md` lists the differences.
+PHRASES
+}
+
+groups=${*:-targets workflow-docs config-docs ex-docs view-docs key-docs}
 for g in $groups; do
   case $g in
     targets) group_targets ;;
@@ -263,6 +311,7 @@ for g in $groups; do
     config-docs) group_config_docs ;;
     ex-docs) group_ex_docs ;;
     view-docs) group_view_docs ;;
+    key-docs) group_key_docs ;;
     *) echo "unknown group: $g"; exit 2 ;;
   esac
 done
