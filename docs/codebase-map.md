@@ -1124,6 +1124,7 @@ Rules: docs/conventions.md Testing.
 - `test/use_cases_plugin_files.rb`
 - `test/use_cases_plugin_hardening.rb`
 - `test/use_cases_plugins.rb`
+- `test/plugins_git_status.rb`
 
 ### Language service tests
 
