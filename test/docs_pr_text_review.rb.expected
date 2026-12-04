@@ -1,0 +1,4 @@
+ok   the bullet that documents the new look is found
+ok   the bullet does not name README.md
+ok   the bullet names the four docs the branch changed
+docs_pr_text_review: 3 passed, 0 failed
