@@ -3,7 +3,7 @@
 # admits and refuses, and the other tools the sprint's tasks touch.
 # tools/tools_test.sh runs every group as a case.
 # Usage: sh tools/tools_backlog_test.sh [GROUP...]   with no group, every group runs;
-# groups: redirect-read, cp-target, openspec-pin, modules, hook-cwd, json-escapes, tilde, uniq-value, cd-relative, change-lookup, printf-header, dangling-link, worktree-once, ruby-guard, trailer-copies, binary-scan, gate-paths, replace-refs, merge-resolution, fail-count, scanner-status, attribution-block, scenario-names, docs-one-fail, session-line, shared-helpers, gates-header, unused-vars, hosted-origin, ci-scope, ci-scope-renames, ci-scope-one-call, ci-scope-spin-passed, ci-scope-sha-case, ci-scope-defaults, ci-scope-answer-comment, ci-scope-environment, open-pr-branch-read, open-pr-branch-types, open-pr-same-part, open-pr-view-once, open-pr-scanner-status, open-pr-whole-match, risky-config, config-formats, scan-missing-file, scan-scheme-host, bare-assign-compare, scan-log-once, shared-patterns, rules-header, documentation-comment
+# groups: redirect-read, cp-target, openspec-pin, modules, hook-cwd, json-escapes, tilde, uniq-value, cd-relative, change-lookup, printf-header, dangling-link, worktree-once, ruby-guard, trailer-copies, binary-scan, gate-paths, replace-refs, merge-resolution, fail-count, scanner-status, attribution-block, scenario-names, docs-one-fail, session-line, shared-helpers, gates-header, unused-vars, hosted-origin, ci-scope, ci-scope-renames, ci-scope-one-call, ci-scope-spin-passed, ci-scope-sha-case, ci-scope-defaults, ci-scope-answer-comment, ci-scope-environment, open-pr-branch-read, open-pr-branch-types, open-pr-same-part, open-pr-view-once, open-pr-scanner-status, open-pr-whole-match, risky-config, config-formats, scan-missing-file, scan-scheme-host, bare-assign-compare, scan-log-once, shared-patterns, rules-header, documentation-comment, spec-preview-kept
 # Run from anywhere; paths come from this file's place.
 set -u
 here=$(cd "$(dirname "$0")" && pwd)
@@ -1235,7 +1235,53 @@ group_documentation_comment() {
   check "documentation-comment: ci_scope.sh no longer says a tools case reads a path" 0 '^0$' lines_with "$proj/scope.header" 'tools case'
 }
 
-groups=${*:-redirect-read cp-target openspec-pin modules hook-cwd json-escapes tilde uniq-value cd-relative change-lookup printf-header dangling-link worktree-once ruby-guard trailer-copies binary-scan gate-paths replace-refs merge-resolution fail-count scanner-status attribution-block scenario-names docs-one-fail session-line shared-helpers gates-header unused-vars hosted-origin ci-scope ci-scope-renames ci-scope-one-call ci-scope-spin-passed ci-scope-sha-case ci-scope-defaults ci-scope-answer-comment ci-scope-environment open-pr-branch-read open-pr-branch-types open-pr-same-part open-pr-view-once open-pr-scanner-status open-pr-whole-match risky-config config-formats scan-missing-file scan-scheme-host bare-assign-compare scan-log-once shared-patterns rules-header documentation-comment}
+# spec_stub FILE: a stub openspec, as tools/tools_test.sh writes: archive
+# merges the change's specs into openspec/specs and moves the change under
+# archive; validate fails on a spec holding TOO LONG.
+spec_stub() {
+  cat > "$1" <<'STUB'
+echo "$*" >> "$STUB_LOG"
+case "$1" in
+  archive)
+    [ ! -d "openspec/changes/$2/specs" ] || cp -R "openspec/changes/$2/specs/." openspec/specs/
+    mkdir -p openspec/changes/archive
+    mv "openspec/changes/$2" "openspec/changes/archive/x-$2" ;;
+  validate) ! grep -r -q "TOO LONG" openspec/specs ;;
+esac
+STUB
+}
+
+# spec_run DIR: tools/spec_validate.sh run in DIR with the stub openspec.
+spec_run() {
+  (cd "$1" && STUB_LOG="$proj/spec.log" OPENSPEC_STUB=tools-test OPENSPEC_CMD="sh $proj/stub_openspec" sh "$here/spec_validate.sh")
+}
+
+# is_file PATH: prints yes when PATH is a file.
+is_file() {
+  if [ -f "$1" ]; then echo yes; else echo no; fi
+}
+
+group_spec_preview_kept() {
+  spec_stub "$proj/stub_openspec"
+  d=$proj/specp
+  rm -rf "$d"
+  mkdir -p "$d/openspec/specs/s" "$d/openspec/changes/a/specs/s" "$d/openspec/changes/b/specs/s" "$d/build/spec-preview/old"
+  echo short > "$d/openspec/specs/s/spec.md"
+  : > "$d/build/spec-preview/old/x"
+  echo "TOO LONG" > "$d/openspec/changes/a/specs/s/spec.md"
+  echo "TOO LONG" > "$d/openspec/changes/b/specs/s/spec.md"
+  : > "$proj/spec.log"
+  spec_run "$d" > "$proj/spec.out" 2>&1
+  check "spec-preview-kept: refuses both failing changes" 0 'archiving a leaves.*archiving b leaves|archiving b leaves' sh -c 'tr "\n" " " < "$1"' _ "$proj/spec.out"
+  check "spec-preview-kept: keeps the failed preview of the first change" 0 '^yes$' is_file "$d/build/spec-preview/a/archive.log"
+  check "spec-preview-kept: keeps the failed preview of the second change" 0 '^yes$' is_file "$d/build/spec-preview/b/archive.log"
+  check "spec-preview-kept: the message names the directory of the first change" 0 'archiving a leaves fail strict validation; the preview is in build/spec-preview/a$' cat "$proj/spec.out"
+  check "spec-preview-kept: the message names the directory of the second change" 0 'archiving b leaves fail strict validation; the preview is in build/spec-preview/b$' cat "$proj/spec.out"
+  check "spec-preview-kept: a preview of an earlier run is gone" 0 '^no$' is_file "$d/build/spec-preview/old/x"
+  check "spec-preview-kept: the real tree is as it was" 0 '^short$' cat "$d/openspec/specs/s/spec.md"
+}
+
+groups=${*:-redirect-read cp-target openspec-pin modules hook-cwd json-escapes tilde uniq-value cd-relative change-lookup printf-header dangling-link worktree-once ruby-guard trailer-copies binary-scan gate-paths replace-refs merge-resolution fail-count scanner-status attribution-block scenario-names docs-one-fail session-line shared-helpers gates-header unused-vars hosted-origin ci-scope ci-scope-renames ci-scope-one-call ci-scope-spin-passed ci-scope-sha-case ci-scope-defaults ci-scope-answer-comment ci-scope-environment open-pr-branch-read open-pr-branch-types open-pr-same-part open-pr-view-once open-pr-scanner-status open-pr-whole-match risky-config config-formats scan-missing-file scan-scheme-host bare-assign-compare scan-log-once shared-patterns rules-header documentation-comment spec-preview-kept}
 for g in $groups; do
   case $g in
     redirect-read) group_redirect_read ;;
@@ -1290,6 +1336,7 @@ for g in $groups; do
     shared-patterns) group_shared_patterns ;;
     rules-header) group_rules_header ;;
     documentation-comment) group_documentation_comment ;;
+    spec-preview-kept) group_spec_preview_kept ;;
     *) echo "unknown group: $g"; exit 2 ;;
   esac
 done

@@ -2123,5 +2123,6 @@ expect "tools backlog: the shared-patterns group passes" 0 '^ok   tools backlog:
 expect "tools backlog: the rules-header group passes" 0 '^ok   tools backlog: rules-header$' sh "$here/tools_backlog_test.sh" rules-header
 expect "tools backlog: the documentation-comment group passes" 0 '^ok   tools backlog: documentation-comment$' sh "$here/tools_backlog_test.sh" documentation-comment
 
+expect "tools backlog: the spec-preview-kept group passes" 0 '^ok   tools backlog: spec-preview-kept$' sh "$here/tools_backlog_test.sh" spec-preview-kept
 echo "$passed/$total passed"
 test "$passed" -eq "$total"
