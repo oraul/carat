@@ -207,7 +207,7 @@ Files:
 - `carat/use_cases/actions/text_object_handler.rb`: `TextObjectHandler.register`, registers `TextObjects::NAMES`.
 - `carat/domain/vim_pattern.rb`: `VimPattern`; `compile`, `compile_search` (`~` the last replacement), `compile_substitute`, `escape`, `pattern_end` and the compiler's one collection scan `collection_close`; the magic modes, Vim's errors, `MAX_SIZE`, and no backtracking construct.
 - `carat/domain/search_pattern.rb`: `SearchPattern` value (`source`, `regexp`, `size`, `error`); `ok?`, `refused`, `none`.
-- `carat/domain/search.rb`: `Search`; `find`, `match_at`, `last_before`, `searchable` (U+FFFD for illegal bytes), `action?`, `PROMPT_NAMES`, `MOTION_NAMES`, and the messages.
+- `carat/domain/search.rb`: `Search`; `find`, `match_at`, `last_before`, `row_matching` (the first row matching a pattern from a row, either way, round the buffer, for a range's pattern address), `searchable` (U+FFFD for illegal bytes), `action?`, `PROMPT_NAMES`, `MOTION_NAMES`, and the messages.
 - `carat/domain/search_budget.rb`: `SearchBudget`, the work a search (`SEARCH`) or a frame (`FRAME`) may do; `charge`, `refund`, `reset`.
 - `carat/domain/search_hit.rb`: `SearchHit`, where a search landed, its status and message; `land`, `refused`.
 - `carat/domain/last_search.rb`: `LastSearch`, the pattern `n` repeats and what is highlighted; `remember`, `hide`, `show`, `recompile`, `preview_at`, `highlighted`, `drawn`.
@@ -420,8 +420,9 @@ Flow: `CommandLineHandler` runs `EnterCommandLine` (`:`), `EditCommandLine` (typ
 Files:
 
 - `carat/domain/ex_command.rb`: `ExCommand` value (`range`, `name`, `bang`, `args`, and `literal`, the argument with its trailing blanks that `:normal` reads).
-- `carat/domain/ex_grammar.rb`: `ExGrammar.parse`, `range_end`, `letter?`; the `&` name.
-- `carat/domain/ex_range.rb`: `ExRange` value (`first`, `last`, `given`, `error`, `addresses`, the count of addresses typed); `resolve` (`%`, `.`, `$`, numbers, `'<`, `'>`, `E16`, `E20`, `E493`); `target`, the one address of `:m`, `:co`, and `:t`, as the row the lines are put at; `line_of`, the one reading of an address both use (`E16`, `E20`, `Not implemented`); `counted`, a count after a line command.
+- `carat/domain/ex_grammar.rb`: `ExGrammar.parse`, `range_end` (which keeps a `/pat/` or `?pat?` pattern whole), `letter?`; the `&` name.
+- `carat/domain/range_finder.rb`, `carat/domain/range_hit.rb`: `RangeFinder` (the buffer, last pattern, case options, and search budget a range's pattern address is read with; `OFF` for a range read with none; `find`) and `RangeHit` (the line found or the error).
+- `carat/domain/ex_range.rb`: `ExRange` value (`first`, `last`, `given`, `error`, `addresses`, the count of addresses typed); `resolve` and `resolve_with` (`%`, `.`, `$`, numbers, `+N` and `-N` offsets, `;`, `/pat/` and `?pat?` through a `RangeFinder`, `'<`, `'>`, `'a` to `'z` as `E20`, `E16`, `E20`, `E493`); `target`, the one address of `:m`, `:co`, and `:t`, as the row the lines are put at; `line_of`, the one reading of an address both use (`E16`, `E20`, `Not implemented`); `counted`, a count after a line command.
 - `carat/domain/delimited_pattern.rb`: `DelimitedPattern` value; `parse` (the delimiter and pattern of `:s`, `:g`, and `:v`; `E146`), the one reader `SubstituteArgs` and `GlobalArgs` call, and `typed` (a `/` or `?` prompt's pattern and offset).
 - `carat/domain/substitute_args.rb`: `SubstituteArgs` value; `parse` (delimiter, pattern, string, flags, count; `E146`, `E488`).
 - `carat/domain/last_substitute.rb`: `LastSubstitute`, what the next substitute reuses; `apply_flags`, `keep_replacement`, `keep_previous`.
@@ -433,7 +434,7 @@ Files:
 - `carat/domain/register_count.rb`: `RegisterCount` value; `parse` (`[x] [count]` of a line command; `E488`, `E939`), `parse_count` (`[count]` of a line command that takes no register, as `:j` and `:p`).
 - `carat/domain/ex_name.rb`: `ExName` in Vim's `name[suffix]` notation; `parse`, `match?`, `to_s`; the one matcher for core and plugin commands.
 - `carat/use_cases/ex/command_runner.rb`: `CommandRunner`, the interface the command line and the plugin host depend on.
-- `carat/use_cases/ex/execute_ex.rb`: `ExecuteEx#call`.
+- `carat/use_cases/ex/execute_ex.rb`: `ExecuteEx#call`, which turns a range holding a pattern into line numbers under one search budget before the handler runs.
 - `carat/use_cases/ex/ex_handler.rb`: `ExHandler`; `matches?`, `call`.
 - `carat/use_cases/ex/ex_table.rb`: `ExTable`, handlers in order of precedence; `register`, `find`, `names`, `full_names`, `describe` (the short description each command is registered with, for the palette).
 - `carat/use_cases/ex/file_command_handler.rb`: `FileCommandHandler.register`; `:e` leaves a modified buffer hidden under `option.hidden`, and `reload?` keeps `E37` for the reload of the current file.
@@ -445,7 +446,7 @@ Files:
 - `carat/use_cases/delete_lines.rb`: `DeleteLines#call(state, first, last, register)`, the linewise delete into a register.
 - `carat/use_cases/search/substitute_lines.rb`: `SubstituteLines#call(state, first, last, args)`, the one substitute use case.
 - `carat/use_cases/actions/substitute_handler.rb`: `SubstituteHandler.register` (`substitute.repeat`, `substitute.repeat_all`).
-- `carat/use_cases/enter_command_line.rb`, `carat/use_cases/edit_command_line.rb`, `carat/use_cases/erase_command_line.rb`, `carat/use_cases/cancel_command_line.rb`, `carat/use_cases/execute_command_line.rb`: `call`.
+- `carat/use_cases/enter_command_line.rb` (with the count typed before `:`), `carat/use_cases/edit_command_line.rb`, `carat/use_cases/erase_command_line.rb`, `carat/use_cases/cancel_command_line.rb`, `carat/use_cases/execute_command_line.rb`: `call`.
 - `carat/use_cases/actions/command_line_handler.rb`: `CommandLineHandler.register`.
 - `carat/use_cases/files/open_file.rb`: `OpenFile#call` (`:e!` reloads through `Buffer#reload`; one `ProbePath` question per path; a directory, a FIFO, a device, a dangling link, or a file over 64 MiB is refused; under `option.gt buffers` it retires the startup buffer).
 - `carat/use_cases/files/save_file.rb`: `SaveFile#call` (`E382` for a scratch buffer, `E45` for a read-only one, `mark_saved`, `buffer_save` to the host).

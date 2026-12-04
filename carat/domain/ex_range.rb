@@ -1,18 +1,21 @@
 require_relative "selection"
 require_relative "messages"
+require_relative "range_finder"
 require_relative "utf8"
+require_relative "vim_pattern"
 
 module Carat
   module Domain
     # The lines a command line's range names, as rows from first to last,
     # whether a range was typed, and the error that refused it ("" when
     # none). resolve reads the range as ExGrammar kept it: "%" for every
-    # line, or one address or two joined by ",", each ".", "$", a line
-    # number, "'<" or "'>" (the window's last visual selection), or empty
-    # for the cursor line. Line 0 is line 1, as for every command Carat
-    # has. addresses is how many addresses the range typed, as Neovim's
-    # addr_count reads for the checks Carat has: 0 for none, 1, or 2 for
-    # "%" or two or more. A Data value.
+    # line, or one address or two joined by "," or ";", each an address
+    # (".", "$", a line number, "'<" or "'>" (the window's last visual
+    # selection), a pattern between "/" or "?", or empty for the cursor
+    # line) and any "+N" or "-N" offsets after it. Line 0 is line 1, as
+    # for every command Carat has. addresses is how many addresses the
+    # range typed, as Neovim's addr_count reads for the checks Carat has:
+    # 0 for none, 1, or 2 for "%" or two or more. A Data value.
     class ExRange < Data.define(:first, :last, :given, :error, :addresses)
       # @rbs @first: Integer
       # @rbs @last: Integer
@@ -43,6 +46,12 @@ module Carat
       # with the whole range.
       #: (String, Integer, Integer, Selection) -> ExRange
       def self.resolve(text, row, line_count, selection)
+        resolve_with(text, row, line_count, selection, RangeFinder::OFF)
+      end
+
+      # As resolve, reading "/pat/" and "?pat?" addresses through finder.
+      #: (String, Integer, Integer, Selection, RangeFinder) -> ExRange
+      def self.resolve_with(text, row, line_count, selection, finder)
         return ExRange.new(first: row, last: row, given: false, error: "", addresses: 0) if text.empty?
         return ExRange.new(first: 0, last: line_count - 1, given: true, error: "", addresses: 2) if text == "%"
         numbers = Array.new(0, 0)
@@ -54,7 +63,7 @@ module Carat
           piece = Utf8.trim(text.byteslice(start, stop - start).to_s)
           # "%" is a range of its own, not an address, as in Neovim.
           return refused("#{UNREAD}range #{text}") if piece.start_with?("%")
-          line = term(piece, cursor, line_count, selection)
+          line = term(piece, cursor, line_count, selection, finder)
           return refused(line.error.start_with?(UNREAD) ? "#{UNREAD}range #{text}" : line.error) unless line.ok?
           numbers << line.first
           # A ";" moves the cursor to the address before the next is read.
@@ -68,7 +77,7 @@ module Carat
       end
 
       # The byte where the term of text that starts at start ends: the
-      # next "," or ";", or the end.
+      # next "," or ";" that no pattern or mark holds, or the end.
       #: (String, Integer) -> Integer
       def self.term_end(text, start)
         size = text.bytesize
@@ -76,21 +85,26 @@ module Carat
         while i < size
           byte = text.getbyte(i).to_i
           return i if byte == 44 || byte == 59
-          i += 1
+          if byte == 47 || byte == 63
+            i += 2 + VimPattern.pattern_end(text.byteslice(i + 1, size - i - 1).to_s, byte)
+          else
+            i += byte == 39 ? 2 : 1
+          end
         end
         size
       end
 
       # The 1-based line one term names with the cursor on line cursor,
       # in first and last (0 is above the first line): an address, empty
-      # for the cursor line, then any number of offsets, "+N" and "-N"
+      # for the cursor line, a pattern finder reads, then any number of
+      # offsets, "+N" and "-N"
       # (a sign alone is one), each counted from what came before. A
       # refusal is E20 for an unset visual mark, E16 for a line before
       # the first or past the last and for text that is not an address,
       # and "Not implemented" for numbers joined by blanks, which Neovim
       # adds, and for a mark other than the visual ones.
-      #: (String, Integer, Integer, Selection) -> ExRange
-      def self.term(text, cursor, line_count, selection)
+      #: (String, Integer, Integer, Selection, RangeFinder) -> ExRange
+      def self.term(text, cursor, line_count, selection, finder)
         n = text.bytesize
         first = n > 0 ? text.getbyte(0).to_i : 0
         line = cursor
@@ -106,6 +120,14 @@ module Carat
           mark = text.getbyte(1) == 60 ? selection.top + 1 : selection.bottom + 1
           line = mark > line_count ? line_count : mark
           i = 2
+        elsif first == 47 || first == 63
+          return refused("#{UNREAD}address #{text}") unless finder.enabled
+          rest = text.byteslice(1, n - 1).to_s
+          stop = VimPattern.pattern_end(rest, first)
+          hit = finder.find(rest.byteslice(0, stop).to_s, cursor, first == 47)
+          return refused(hit.error) unless hit.ok?
+          line = hit.line
+          i = 1 + stop + (stop < rest.bytesize ? 1 : 0)
         elsif first >= 48 && first <= 57
           i = digits_end(text, 0)
           line = line_number(text.byteslice(0, i).to_s)

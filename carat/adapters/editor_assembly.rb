@@ -386,7 +386,7 @@ module Carat
         @arrange_view = UseCases::ArrangeView.new(cache: @cache, buffers: @buffers)
         @actions = UseCases::ActionTable.new
         @commands = UseCases::ExTable.new
-        @runner = UseCases::ExecuteEx.new(commands: @commands)
+        @runner = UseCases::ExecuteEx.new(commands: @commands, last_search: @last_search, last_substitute: @last_substitute)
         @config_errors = []
 
         @move = UseCases::Move.new(last_find: @last_find)

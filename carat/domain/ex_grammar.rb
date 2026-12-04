@@ -1,3 +1,5 @@
+require_relative "vim_pattern"
+
 module Carat
   module Domain
     # Parses a command line into an ExCommand: leading colons and blanks are
@@ -31,7 +33,8 @@ module Carat
       end
 
       # Where the range at the start of s ends: digits, ". $ % , ; + -",
-      # blanks, and a mark "'" with the character after it.
+      # blanks, a mark "'" with the character after it, and a pattern
+      # between "/" or "?" and its closing delimiter.
       #: (String) -> Integer
       def self.range_end(s)
         i = 0
@@ -40,6 +43,8 @@ module Carat
           if ch == "'"
             break if i + 1 >= s.length
             i += 2
+          elsif ch == "/" || ch == "?"
+            i = pattern_stop(s, i)
           elsif address_char?(ch)
             i += 1
           else
@@ -47,6 +52,16 @@ module Carat
           end
         end
         i
+      end
+
+      # The index after the pattern whose delimiter is at index i of s:
+      # past its closing delimiter, or the end of s when none closes it.
+      #: (String, Integer) -> Integer
+      def self.pattern_stop(s, i)
+        rest = s[i + 1, s.length - i - 1].to_s
+        stop = VimPattern.pattern_end(rest, s[i, 1].to_s.ord)
+        j = i + 1 + rest.byteslice(0, stop).to_s.length
+        j < s.length ? j + 1 : j
       end
 
       #: (String) -> bool
