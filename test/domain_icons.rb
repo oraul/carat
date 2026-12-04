@@ -92,8 +92,8 @@ module DomainIconsTest
 
     t.assert_equal(39, I::NAMES.length, "thirty-nine icon names, twelve of them completion kinds, two the branch counts, and four the git line signs")
 
-    # One meaning per glyph (docs/design.md section 4): the names holding
-    # each glyph of a clash, in a set. Rows are [label, [glyph, set], names].
+    # Scenario "A clash settled". One meaning per glyph (docs/design.md
+    # section 4): the names holding each glyph of a clash, in a set. Rows are [label, [glyph, set], names].
     t.table([
       ["information alone holds ◆", ["◆", "unicode"], ["info"]],
       ["no icon holds the AI's ◈", ["◈", "unicode"], []],
@@ -107,7 +107,8 @@ module DomainIconsTest
       holders(pair[0], pair[1])
     end
 
-    # Completion kinds are letters in the unicode and the ascii sets, the
+    # Scenarios "Every kind in every set" and "A completion kind": completion
+    # kinds are letters in the unicode and the ascii sets, the
     # same letter in both, so no kind shares a mark with another icon.
     kinds = I::NAMES.select { |name| name.start_with?("kind_") }
     t.table(kinds.map { |name| ["the #{name} glyph is a letter in unicode and the ascii letter", name, [true, I.glyph(name, "ascii")]] }) do |name|

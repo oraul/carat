@@ -417,7 +417,8 @@ module EditorExplorerTest
       end
       rows
     end
-    # Icons in their file type's color, through the tree's own syntax.
+    # Scenarios "A Ruby file and a directory" and "Syntax on again": icons
+    # in their file type's color, through the tree's own syntax.
     h = editor_on("a.md", config_with("unicode", ""))
     h.type(" e")
     t.assert_equal([H::ICON_FOLDER, H::ICON_FOLDER, H::ICON_RUBY], [H.base(h.frame.hl_at(1, 1)), H.base(h.frame.hl_at(2, 1)), H.base(h.frame.hl_at(4, 1))], "each icon is drawn in its file type's group, right after the marker column")
