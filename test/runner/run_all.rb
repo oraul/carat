@@ -123,6 +123,7 @@ require_relative "../editor_git_signs_many"
 require_relative "../editor_git_signs_tasks"
 require_relative "../editor_git_bytes"
 require_relative "../editor_git_commit"
+require_relative "../use_cases_git_transport"
 require_relative "../editor_git_filters"
 require_relative "../editor_git_words"
 require_relative "../editor_git_root"
@@ -323,6 +324,7 @@ when "editor_git_signs_many" then EditorGitSignsManyTest.main
 when "editor_git_signs_tasks" then EditorGitSignsTasksTest.main
 when "editor_git_bytes" then EditorGitBytesTest.main
 when "editor_git_commit" then EditorGitCommitTest.main
+when "use_cases_git_transport" then UseCasesGitTransportTest.main
 when "editor_git_filters" then EditorGitFiltersTest.main
 when "editor_git_words" then EditorGitWordsTest.main
 when "editor_git_root" then EditorGitRootTest.main
