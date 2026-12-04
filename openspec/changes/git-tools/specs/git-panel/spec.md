@@ -1,0 +1,60 @@
+## ADDED Requirements
+
+### Requirement: The git panel lists the changed files of the working tree
+The `git` plugin SHALL open, on its command `:Git` and its key `<leader>gs`, a panel in a slot (`plugin.git.side`, default right, `plugin.git.width`, default 40) listing the entries of `git status --porcelain -z --untracked-files=all`, one row each: the path, then the staged letter and the unstaged letter in the last two cells, a blank for none, an untracked file showing `?` in the unstaged cell. An untracked directory SHALL be listed as its files, never as a directory row. A rename or a copy SHALL be one row whose second NUL-separated path is read as part of the entry, and a conflicted entry (`UU`, `AA`, `DD`) SHALL show its two letters.
+
+#### Scenario: The panel lists the changed files with their letters
+- **WHEN** git answers a modified, a staged added, and an untracked file and the panel is opened
+- **THEN** the panel holds one row for each with its letters right-aligned in the last two cells
+
+#### Scenario: An untracked directory is listed as its files
+- **WHEN** git answers the files of an untracked directory one by one
+- **THEN** the panel lists each file and no row for the directory
+
+#### Scenario: A rename's second path is part of its entry
+- **WHEN** git answers a rename entry followed by its original path
+- **THEN** the panel shows one row, the new path, and the original path is not a row of its own
+
+#### Scenario: A conflicted entry shows both letters
+- **WHEN** git answers entries `UU`, `AA`, and `DD`
+- **THEN** each row shows its two letters, the staged and the unstaged column apart
+
+### Requirement: A long status is cut at a whole record
+A status output at or above the read cap of 65,532 bytes SHALL show the list cut at a whole record, ending with a truncated marker row.
+
+#### Scenario: A status past the read cap ends with a truncated marker
+- **WHEN** git answers more untracked files than the read cap holds
+- **THEN** the panel lists whole entries only and its last row is the truncated marker
+
+### Requirement: Names from git are shown as safe text
+The panel SHALL show each path with its control characters and invisible format characters (an escape, U+202E) as spaces, so a name cannot send an escape sequence or reorder its row.
+
+#### Scenario: A name holding an escape and U+202E shows safe
+- **WHEN** git answers a file whose name holds an escape character and U+202E
+- **THEN** the panel's row holds neither character
+
+### Requirement: Enter opens the file under the cursor
+Enter on a row SHALL open the file in the editing window, its path joined to the repository root when the row is in a subdirectory, a renamed file by its new path.
+
+#### Scenario: Enter opens the file
+- **WHEN** the cursor is on the row of a.txt and Enter is pressed
+- **THEN** a.txt is the buffer of the editing window
+
+#### Scenario: Enter on a path in a subdirectory opens the file joined to the root
+- **WHEN** the cursor is on the row `src/b.txt` and Enter is pressed
+- **THEN** the file at the repository root joined to `src/b.txt` opens
+
+### Requirement: Git runs on the async port under the safety words
+Every git process of the panel SHALL run as a task on the async port, never through `run_program`, with `-c protocol.ext.allow=never -c core.fsmonitor=false`, and the status with `-C ROOT` (ROOT found by `git rev-parse --show-toplevel` and accepted only inside the working directory) and `--no-optional-locks`. While git waits, keys SHALL be handled and frames drawn, and outside a root of `language.trusted_roots` no git SHALL run.
+
+#### Scenario: Git runs with the safety words and the root
+- **WHEN** the panel is opened in a repository under a trusted root
+- **THEN** git is asked for the root and then the status, each with the safety words, the status with `-C ROOT` and `--no-optional-locks`
+
+#### Scenario: A slow git leaves keys handled
+- **WHEN** git has not answered the status and a key is pressed
+- **THEN** the key is handled and a frame is drawn, and the list is applied when git answers
+
+#### Scenario: Outside a trusted root no git runs
+- **WHEN** the working directory is outside every root of `language.trusted_roots` and the panel is opened
+- **THEN** no git command starts and the panel lists nothing

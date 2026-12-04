@@ -1,0 +1,41 @@
+# Tasks
+
+## 1. The status reader, the panel, and opening a file (sprint task 1, git-panel)
+
+- [ ] 1.1 Read `git status --porcelain -z --untracked-files=all` into entries: the staged and the unstaged column, a conflicted entry, a rename or a copy with its second path read as part of the entry, a list cut at a whole record with a truncated marker past the read cap, names through the plugin's safe text [sprint 1] (test: make test-one T=test/plugins_git_status.rb)
+- [ ] 1.2 A command and its key open the git panel in a slot, listing the changed files with right-aligned letters, from git run as tasks on the async port (rev-parse then status, each `-c protocol.ext.allow=never -c core.fsmonitor=false`, `-C ROOT`, `--no-optional-locks`), never through run_program, an untracked directory listed as its files [sprint 1] (test: make test-one T=test/editor_git_panel.rb)
+- [ ] 1.3 Enter on a row opens the file joined to the repository root, a row of a subdirectory too, a renamed file by its new path [sprint 1] (test: make test-one T=test/editor_git_panel_open.rb)
+- [ ] 1.4 A slow git leaves keys handled and frames drawn while the list waits, and nothing runs outside a trusted root [sprint 1] (test: make test-one T=test/editor_git_panel_slow.rb)
+
+## 2. Staging and the root of every git argv (sprint task 1, git-panel)
+
+- [ ] 1.5 Stage and unstage the file under the cursor with `git --literal-pathspecs add -- PATH` and `restore --staged -- PATH`, then refresh the list, a file named `--help` or `:(glob)*` staging only itself [sprint 1] (test: make test-one T=test/editor_git_stage.rb)
+- [ ] 1.6 Unstage with `rm --cached --force -- PATH` while HEAD does not resolve, and a staged rename through both its paths [sprint 1] (test: make test-one T=test/editor_git_unstage.rb)
+- [ ] 1.7 Open the panel from a subdirectory with ROOT checked against language.trusted_roots by the host, and stage a file of a sibling directory [sprint 1] (test: make test-one T=test/editor_git_root.rb)
+- [ ] 1.8 Every git argv of the sprint carries the safety words and `--no-optional-locks` on each read-only one (rev-parse, ls-files, cat-file, config, diff, blame), a stub git that fails a run without it [sprint 1] (test: make test-one T=test/editor_git_words.rb)
+- [ ] 1.9 A file name holding bytes that are not UTF-8 shown safe [sprint 1] (test: make test-one T=test/editor_git_bytes.rb)
+
+## 3. The host policy of the commit (sprint task 1, git-panel)
+
+- [ ] 1.10 The generic program and task requests refuse a git argv whose subcommand is commit, push, or pull [sprint 1] (test: make test-one T=test/use_cases_git_refusal.rb)
+- [ ] 1.11 The commit request: a host-built argv `git commit -m MESSAGE` run as a job with hooks and signing off and `GIT_EDITOR=true`, its exit status shown, the message read through a prompt [sprint 1] (test: make test-one T=test/editor_git_commit.rb)
+- [ ] 1.12 The commands that can run a filter driver (status, add, diff, blame, pull, commit) refused with a message while the repository's own configuration sets one [sprint 1] (test: make test-one T=test/editor_git_filters.rb)
+- [ ] 1.13 A docs row and a table-driven test for every command, key, and option of the panel, the commit request in docs/plugins.md and the plugin-host spec [sprint 1] (test: make test-one T=test/plugins_git_docs.rb)
+
+## 4. The explorer shows each file's git state (sprint task 2, explorer-git)
+
+- [ ] 2.1 The explorer rows of a modified, an added, an untracked, and a deleted file carry `M A ? D` right-aligned in cyan, green, dim, and red, a folder holding a change a cyan dot, nothing outside a repository [sprint 2] (test: make test-one T=test/plugins_explorer_git.rb)
+- [ ] 2.2 The letters come from the status reader as a task on the async port, a path holding a format code point shown as a marker, a slow git leaving keys handled [sprint 2] (test: make test-one T=test/editor_explorer_git.rb)
+
+## 5. Push and pull as jobs (sprint task 3, git-push-pull)
+
+- [ ] 3.1 A dedicated host request takes the word push or pull and builds `git push` and `git pull --ff-only --no-edit`, refusing a remote, a URL, or a refspec [sprint 3] (test: make test-one T=test/use_cases_git_transport.rb)
+- [ ] 3.2 The environment of the two jobs: GIT_ALLOW_PROTOCOL `https:ssh`, no terminal prompt, no GIT_SSH_COMMAND, GIT_SSH, GIT_ASKPASS, or SSH_ASKPASS, the policy words on the command line [sprint 3] (test: make test-one T=test/use_cases_git_transport_env.rb)
+- [ ] 3.3 A command and its key push and pull as jobs whose lines are shown as untrusted text, whose status is reported, and which a cancel stops, the branch counts refreshed at the end [sprint 3] (test: make test-one T=test/editor_git_push_pull.rb)
+- [ ] 3.4 A pull that moved HEAD marks the open buffers of its files changed on disk and refreshes the signs, a pull that cannot fast-forward ending with its status [sprint 3] (test: make test-one T=test/editor_git_pull_buffers.rb)
+
+## 6. The diff and the blame (sprint task 4, git-diff-blame)
+
+- [ ] 4.1 A command and its key open the file's diff against HEAD in a scratch buffer beside it, colored by the plugin's tokenizer, a tracked check first, a note for an unsaved buffer [sprint 4] (test: make test-one T=test/editor_git_diff.rb)
+- [ ] 4.2 A command and its key show the blame of the cursor's line in a float with its commit, author, and date as safe text, a line not committed yet shown so [sprint 4] (test: make test-one T=test/editor_git_blame.rb)
+- [ ] 4.3 An untracked file, a new buffer, a path outside the tree, a repository with no commit, and a file added and not committed answered with a message and no git run beyond the check [sprint 4] (test: make test-one T=test/editor_git_diff_refusals.rb)
