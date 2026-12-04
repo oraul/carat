@@ -1517,17 +1517,18 @@ STUB
   : > "$proj/gc.log"
 }
 
-# gc_report: tools/generators_check.sh generators over the kit with the stub
-# make (carat.rb of the kit emptied when GC_BREAK is set); prints the script's
-# output, then its status, the stub's targets in order, the calls that found a
-# generated file missing, the calls that ran in the kit itself, the entries
-# the temporary directory keeps, and whether the kit's own files are as they
+# gc_report: tools/generators_check.sh generators, with no PREFIX or
+# CARAT_BIN of the caller's, over the kit with the stub make (carat.rb of
+# the kit emptied when GC_BREAK is set); prints the script's output, then
+# its status, the stub's targets in order, the calls that found a generated
+# file missing, the calls that ran in the kit itself, the entries the
+# temporary directory keeps, and whether the kit's own files are as they
 # were.
 gc_report() {
   gc_kit
   [ -z "${GC_BREAK:-}" ] || : > "$proj/gc/carat.rb"
   before=$(cat "$proj/gc/carat.rb" "$proj/gc/docs/codebase-map.md" | cksum)
-  GC_LOG=$proj/gc.log MAKE="sh $proj/gc-make.sh" TMPDIR=$proj/gc-tmp sh "$here/generators_check.sh" generators "$proj/gc" 2>&1
+  (unset PREFIX CARAT_BIN; GC_LOG=$proj/gc.log MAKE="sh $proj/gc-make.sh" TMPDIR=$proj/gc-tmp sh "$here/generators_check.sh" generators "$proj/gc" 2>&1)
   echo "status=$?"
   echo "order=$(grep '^make' "$proj/gc.log" | awk '{ print $2 }' | tr '\n' ' ' | sed 's/ *$//')"
   echo "missing=$(grep -c '^missing' "$proj/gc.log")"
