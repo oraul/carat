@@ -399,3 +399,8 @@ The seven findings of the first review round, each one group of tools/tools_back
 
 - The default group list (16.1). The groups= default of tools/tools_backlog_test.sh and the groups line of its header gain the eight names of the review rounds 1.1 and 1.2 (url-userinfo, url-userinfo-colon, bare-assign-flow, scan-header-wrap, gates-header-wrap, check-help-stage, spec-package-words, header-wrap-76), in the dispatcher's order, plus the new default-groups. The default-groups group reads the case labels of the dispatcher and names each one the default list or the header lacks, so a group added later without its place in both lists fails.
 - The GREP_RUNS value (16.2). tools/metrics.sh refuses a GREP_RUNS that is not digits with die(), before the first benchmark run, as tools/analysis_budget.sh refuses a rounds value that is not a number; the file is not written.
+
+## The review of round 1.4 (tasks 17.1 and 17.2)
+
+- The one-line attribution object (17.1). A sed range does not test its end on the line that starts it, so gate_attribution reads the object's own span instead: when the opening line also holds a closing brace the object is on one line and the gate fails with a message saying the object must span lines, rather than reading on to the next closing brace. A new case in the attribution-block family covers the one-line form.
+- The zero count (17.2). tools/metrics.sh refuses a GREP_RUNS of zero as it refuses a word, with the same die() before the first run: the case pattern also matches a value of zeros only, so the grep scenario is never silently left unmeasured.

@@ -317,3 +317,8 @@
 
 - [x] 16.1 Eight review-round groups are missing from the default group list and the header (finding: Eight review-round groups are missing from the default group list and the header) [review] (test: sh tools/tools_backlog_test.sh default-groups)
 - [x] 16.2 GREP_RUNS is not checked to be digits (finding: GREP_RUNS is not checked to be digits) [review] (test: sh tools/tools_backlog_test.sh grep-runs-digits)
+
+## 17. The review of round 1.4 (sprint task 10)
+
+- [ ] 17.1 attribution gate's block reads past a one-line attribution object (finding: attribution gate's block reads past a one-line attribution object) [review] (test: sh tools/tools_backlog_test.sh attribution-one-line)
+- [ ] 17.2 GREP_RUNS=0 passes the digits check and leaves grep unmeasured (finding: GREP_RUNS=0 passes the digits check and leaves grep unmeasured) [review] (test: sh tools/tools_backlog_test.sh grep-runs-zero)
