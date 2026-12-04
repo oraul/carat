@@ -71,3 +71,7 @@
 ## 12. Review round 3.1
 
 - [x] 12.1 Pull request text says README.md is documented, but the branch leaves README.md unchanged (finding: Pull request text says README.md is documented, but the branch leaves README.md unchanged) [review] (test: make test-one T=test/docs_pr_text_review.rb)
+
+## 13. Review round 3.2
+
+- [ ] 13.1 Pull request text counts 35 task pairs and nine review tasks, tasks.md now has 36 and ten (finding: Pull request text counts 35 task pairs and nine review tasks, tasks.md now has 36 and ten) [review] (test: make test-one T=test/docs_pr_counts_review.rb)
