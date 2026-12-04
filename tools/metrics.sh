@@ -11,9 +11,10 @@
 #          analysis_ms.runner from make test-build's, and allocs.S (objects
 #          per key) and us.S (microseconds per key, handling and rendering)
 #          for each scenario S, from bench/run.sh on make bench-budget's
-#          binary, grep's allocation runs at 20 and 120 keys as make
-#          bench-budget runs them, since a grep key takes milliseconds; the
-#          scenarios default to DEFAULT_SCENARIOS below
+#          binary, the allocation runs of lh-float, finder, palette, and grep
+#          at 20 and 120 keys as make bench-budget runs them, since a grep
+#          key takes milliseconds; the scenarios default to
+#          DEFAULT_SCENARIOS below
 #        sh tools/metrics.sh compare BASE CURRENT
 #          print every name with both values; fail when an allocs.* or
 #          rounds.* value grew or was not measured, a name of BASE missing
@@ -29,10 +30,11 @@ set -u
 
 here=$(cd "$(dirname "$0")" && pwd)
 # Cursor motion, scrolling, insert, delete and put, undo, repeat, the Ruby
-# tokenizer, opening a file, and the grep picker over 150,000 lines, its
+# tokenizer, opening a file, the float over the middle of the window, the
+# finder, the command palette, and the grep picker over 150,000 lines, its
 # preview float drawn: about eleven seconds on four cores, and the grep
 # scenario's runs besides.
-DEFAULT_SCENARIOS="lh j insert ddp undo dot-ciw lh-ruby open-ruby grep"
+DEFAULT_SCENARIOS="lh j insert ddp undo dot-ciw lh-ruby open-ruby lh-float finder palette grep"
 
 die() {
   echo "metrics: $*" >&2
@@ -55,14 +57,27 @@ measure() {
   bin=${BENCH_BIN:-build/bench/keys-budget}
   run=${BENCH_RUN:-sh bench/run.sh}
   others=""
+  pickers=""
   with_grep=""
   for scenario in $scenarios; do
-    if [ "$scenario" = grep ]; then with_grep=yes; else others="$others $scenario"; fi
+    case "$scenario" in
+      grep) with_grep=yes ;;
+      lh-float | finder | palette) pickers="$pickers $scenario" ;;
+      *) others="$others $scenario" ;;
+    esac
   done
   lines=""
   if [ -n "$others" ]; then
     # shellcheck disable=SC2086
     lines=$(BENCH_BIN=$bin $run $others) || die "the benchmark failed for:$others"
+  fi
+  # The float, finder, and palette scenarios run at 20 and 120 keys, as make
+  # bench-budget runs them against its maxima.
+  if [ -n "$pickers" ]; then
+    # shellcheck disable=SC2086
+    more=$(BENCH_BIN=$bin BENCH_SMALL=20 BENCH_LARGE=120 $run $pickers) || die "the benchmark failed for:$pickers"
+    lines="$lines
+$more"
   fi
   if [ -n "$with_grep" ]; then
     # shellcheck disable=SC2086
@@ -70,9 +85,9 @@ measure() {
     lines="$lines
 $more"
   fi
-  # Each report's "MS ROUNDS" (a ? for a figure that is absent, which a
-  # word split would expand against the files of the directory), read before the output file is opened, so a
-  # failure leaves no file.
+  # Each report's "MS ROUNDS" (a ? for a figure that is absent, which a word
+  # split would expand against the files of the directory), read before the
+  # output file is opened, so a failure leaves no file.
   carat_fields=$(sh "$here/analysis_budget.sh" --fields "$carat") || die "the fields of $carat cannot be read"
   runner_fields=$(sh "$here/analysis_budget.sh" --fields "$runner") || die "the fields of $runner cannot be read"
   mkdir -p "$(dirname "$out")"
