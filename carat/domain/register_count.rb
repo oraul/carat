@@ -1,4 +1,5 @@
 require_relative "ex_count"
+require_relative "registers"
 
 module Carat
   module Domain
@@ -57,9 +58,13 @@ module Carat
         refused("E488: Trailing characters: #{text.byteslice(i, text.bytesize - i)}")
       end
 
+      # Whether the ASCII byte names a register a line command may write:
+      # one Registers accepts that is not read only.
       #: (Integer) -> bool
       def self.writable?(byte)
-        (byte >= 65 && byte <= 90) || (byte >= 97 && byte <= 122) || byte == 34 || byte == 45 || byte == 95
+        return false if byte >= 128
+        name = byte.chr
+        Registers.valid_name?(name) && !Registers.read_only?(name)
       end
     end
   end
