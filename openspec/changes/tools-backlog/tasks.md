@@ -335,6 +335,6 @@
 
 ## 20. The review of round 1.7
 
-- [ ] 20.1 Empty stray file test/editor_float_footer.rb.new committed by the t19-1 fix (finding: Empty stray file test/editor_float_footer.rb.new committed by the t19-1 fix) [review] (test: sh tools/tools_backlog_test.sh stray-new-file)
-- [ ] 20.2 File modes flipped: agent_guard.sh loses its executable bit, spec_validate.sh gains one (finding: File modes flipped: agent_guard.sh loses its executable bit, spec_validate.sh gains one) [review] (test: sh tools/tools_backlog_test.sh script-modes)
-- [ ] 20.3 New comment lines of 77 to 80 columns in gates.sh, docs_lint.sh, metrics.sh, and spinel_warnings.sh (finding: New comment lines of 77 to 80 columns in gates.sh, docs_lint.sh, metrics.sh, and spinel_warnings.sh) [review] (test: sh tools/tools_backlog_test.sh added-comment-wrap-76)
+- [x] 20.1 Empty stray file test/editor_float_footer.rb.new committed by the t19-1 fix (finding: Empty stray file test/editor_float_footer.rb.new committed by the t19-1 fix) [review] (test: sh tools/tools_backlog_test.sh stray-new-file)
+- [x] 20.2 File modes flipped: agent_guard.sh loses its executable bit, spec_validate.sh gains one (finding: File modes flipped: agent_guard.sh loses its executable bit, spec_validate.sh gains one) [review] (test: sh tools/tools_backlog_test.sh script-modes)
+- [x] 20.3 New comment lines of 77 to 80 columns in gates.sh, docs_lint.sh, metrics.sh, and spinel_warnings.sh (finding: New comment lines of 77 to 80 columns in gates.sh, docs_lint.sh, metrics.sh, and spinel_warnings.sh) [review] (test: sh tools/tools_backlog_test.sh added-comment-wrap-76)
