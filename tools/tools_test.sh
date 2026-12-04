@@ -2224,5 +2224,6 @@ expect "tools backlog: the tools-test-hook-count group passes" 0 '^ok   tools ba
 expect "tools backlog: the tools-test-hook-tmpdir group passes" 0 '^ok   tools backlog: tools-test-hook-tmpdir$' sh "$here/tools_backlog_test.sh" tools-test-hook-tmpdir
 expect "tools backlog: the tools-test-spec-cases group passes" 0 '^ok   tools backlog: tools-test-spec-cases$' sh "$here/tools_backlog_test.sh" tools-test-spec-cases
 expect "tools backlog: the tools-test-bare-boundary group passes" 0 '^ok   tools backlog: tools-test-bare-boundary$' sh "$here/tools_backlog_test.sh" tools-test-bare-boundary
+expect "tools backlog: the tools-test-records-once group passes" 0 '^ok   tools backlog: tools-test-records-once$' sh "$here/tools_backlog_test.sh" tools-test-records-once
 echo "$passed/$total passed"
 test "$passed" -eq "$total"
