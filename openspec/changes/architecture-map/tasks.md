@@ -45,7 +45,7 @@
 - [x] 5.5 ruby-lsp allowed as a reading tool contradicts the no-CRuby rule that the same file and CLAUDE.md state (finding: ruby-lsp allowed as a reading tool contradicts the no-CRuby rule that the same file and CLAUDE.md state) [review] (test: sh tools/architecture_map_test.sh cruby-scope)
   the Stack section of docs/conventions.md scopes its CRuby rule to building and testing carat and names ruby-lsp as the one reading-tool exception, CLAUDE.md staying as it is
 
-- [ ] 5.8 Queue items still cite map area numbers the rewritten codebase map no longer has (finding: Queue items still cite map area numbers the rewritten codebase map no longer has) [review] (test: sh tools/architecture_map_test.sh queue-groups)
+- [x] 5.8 Queue items still cite map area numbers the rewritten codebase map no longer has (finding: Queue items still cite map area numbers the rewritten codebase map no longer has) [review] (test: sh tools/architecture_map_test.sh queue-groups)
   the nine items of docs/queue-backlog.md and docs/queue-feature.md that say "area N" name the context group instead, in as few bytes as the lane budgets allow
 - [ ] 5.9 Stack and Decisions still say a reader and a writer thread per server after the ProcessRunner header names three kinds (finding: Stack and Decisions still say a reader and a writer thread per server after the ProcessRunner header names three kinds) [review] (test: sh tools/architecture_map_test.sh thread-kinds)
   docs/conventions.md Stack, the Concurrency row of the Decisions table, and the Concurrency section's closing sentence of docs/architecture.md name the three kinds, the process runner header holding the detail
