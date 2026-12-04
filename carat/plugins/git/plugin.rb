@@ -24,7 +24,10 @@ module Carat
       # the cursor, `git --literal-pathspecs add -- PATH` and `restore
       # --staged -- PATH` from the root (the path read literally, after --,
       # so a name that looks like an option or a pathspec stages itself),
-      # then the list is read again. git's output is untrusted text.
+      # then the list is read again; u first asks whether HEAD resolves and,
+      # in a repository with no commit, runs `rm --cached --force -- PATH`
+      # in place of the restore, a renamed file unstaged through both its
+      # paths. git's output is untrusted text.
       class Plugin < Carat::PluginApi::Plugin
         NAME = "git"
         TITLE = "git"
@@ -32,6 +35,7 @@ module Carat
         ROOT_STAGE = 1
         STATUS_STAGE = 2
         CHANGE_STAGE = 3
+        HEAD_STAGE = 4
         NO_CHANGES = "No changes"
         CUT = "(list cut at the read cap)"
 
@@ -41,6 +45,7 @@ module Carat
         # @rbs @root: String
         # @rbs @entries: Array[StatusEntry]
         # @rbs @change: String
+        # @rbs @unstaged: Array[String]
 
         #: () -> void
         def initialize
@@ -50,6 +55,7 @@ module Carat
           @root = ""
           @entries = []
           @change = ""
+          @unstaged = []
         end
 
         # Returns the manifest: default bindings and options are
@@ -122,6 +128,8 @@ module Carat
           end
           if @stage == ROOT_STAGE
             found_root(host, result.text)
+          elsif @stage == HEAD_STAGE
+            unstage(host, result.text)
           elsif @stage == CHANGE_STAGE
             host.message(@change, false)
             start(host)
@@ -221,13 +229,33 @@ module Carat
           change(host, ["add", "--", path], "Staged #{SafeText.of(path)}", "git add")
         end
 
-        # Unstages the file of the panel's row: `git --literal-pathspecs
-        # restore --staged -- PATH` from the root, then the list again.
+        # Unstages the file of the panel's row: first asks whether HEAD
+        # resolves, then unstage takes the way that fits. A renamed file is
+        # unstaged through both its paths.
         #: (Carat::PluginApi::Host, Integer) -> void
         def unstage_row(host, row)
           path = row_path(host, row)
-          return if path.empty?
-          change(host, ["restore", "--staged", "--", path], "Unstaged #{SafeText.of(path)}", "git restore")
+          return if path.empty? || @root.empty?
+          original = @entries[row].original
+          @unstaged = [path]
+          @unstaged << original if !original.empty? && !leaves?(original)
+          cancel(host)
+          @stage = HEAD_STAGE
+          ask(host, SAFE + ["-C", @root, "--no-optional-locks", "rev-parse", "--verify", "--quiet", "HEAD"], "git HEAD")
+        end
+
+        # HEAD answered: with a commit, `git --literal-pathspecs restore
+        # --staged -- PATHS`; with none, where there is nothing to restore
+        # from, `rm --cached --force -- PATH` takes the file out of the
+        # index.
+        #: (Carat::PluginApi::Host, String) -> void
+        def unstage(host, text)
+          shown = SafeText.of(@unstaged[0].to_s)
+          if first_line(text).empty?
+            change(host, ["rm", "--cached", "--force", "--", @unstaged[0].to_s], "Unstaged #{shown}", "git rm")
+          else
+            change(host, ["restore", "--staged", "--"] + @unstaged, "Unstaged #{shown}", "git restore")
+          end
         end
 
         # The path of the panel's row, "" when the row is no entry or its

@@ -77,3 +77,22 @@ Every git process of the panel SHALL run as a task on the async port, never thro
 #### Scenario: A failed add is shown and the list stays
 - **WHEN** the add fails
 - **THEN** the message says so and the panel keeps its rows
+
+### Requirement: Unstaging asks whether HEAD resolves
+`u` SHALL first run `git rev-parse --verify --quiet HEAD` from the root with `--no-optional-locks`. With a commit it SHALL run `restore --staged -- PATH`; while HEAD does not resolve it SHALL run `rm --cached --force -- PATH`, since there is nothing to restore from. A staged rename SHALL be unstaged through both its new and its original path.
+
+#### Scenario: A repository with a commit unstages with restore
+- **WHEN** HEAD resolves and `u` is pressed on a staged file
+- **THEN** the file is restored from the index after the HEAD check
+
+#### Scenario: A repository with no commit unstages with rm cached
+- **WHEN** HEAD does not resolve and `u` is pressed on a staged file
+- **THEN** git runs `rm --cached --force -- PATH`
+
+#### Scenario: A file staged in a repository with no commit is edited and unstaged
+- **WHEN** a file is staged in a repository with no commit, edited, and unstaged
+- **THEN** it is staged with add, shows both letters, and is unstaged with `rm --cached --force`, never restore
+
+#### Scenario: A staged rename is unstaged through both its paths
+- **WHEN** HEAD resolves and `u` is pressed on a staged rename
+- **THEN** git runs `restore --staged -- NEW ORIGINAL`
