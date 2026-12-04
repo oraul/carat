@@ -1200,6 +1200,7 @@ Rules: docs/conventions.md Testing; `docs/architecture.md`, Concurrency.
 - `test/ports_async.rb`
 - `test/ports_async_abandon.rb`
 - `test/ports_async_cancel_raise.rb`
+- `test/drivers_disk_files_leak.rb`
 
 ### Lint smoke and runner
 
