@@ -398,8 +398,8 @@ expect "open_pr: a branch without a new pr.md is left alone" 0 "holds no new pr.
 expect "open_pr: a branch without a new pr.md leaves nothing to open" 0 "^$" ls -A "$work/openpr-bare"
 expect "open_pr: a branch gone from origin is left alone" 0 "no branch chore/absent on origin: nothing to open" \
   sh "$here/open_pr.sh" read chore/absent "$work/openpr-absent"
-expect "open_pr: a branch of no allowed type is refused" 1 "not a Conventional Branch" sh "$here/open_pr.sh" read wip/openpr "$work/openpr-wip"
-expect "open_pr: main is refused as a branch" 1 "not a Conventional Branch" sh "$here/open_pr.sh" read main "$work/openpr-main"
+expect "open_pr: a branch of no allowed type is left alone" 0 "not a Conventional Branch of an allowed type.*nothing to open" sh "$here/open_pr.sh" read wip/openpr "$work/openpr-wip"
+expect "open_pr: main is left alone as a branch" 0 "not a Conventional Branch of an allowed type.*nothing to open" sh "$here/open_pr.sh" read main "$work/openpr-main"
 expect "open_pr: the read title and body pass the gates" 0 "pass" sh "$here/open_pr.sh" gate "$work/openpr-read" "$here"
 cp -R "$work/openpr-read" "$work/openpr-bad"
 echo "Generated with a tool" >> "$work/openpr-bad/body"
@@ -2105,6 +2105,7 @@ expect "tools backlog: the ci-scope-sha-case group passes" 0 '^ok   tools backlo
 expect "tools backlog: the ci-scope-defaults group passes" 0 '^ok   tools backlog: ci-scope-defaults$' sh "$here/tools_backlog_test.sh" ci-scope-defaults
 expect "tools backlog: the ci-scope-answer-comment group passes" 0 '^ok   tools backlog: ci-scope-answer-comment$' sh "$here/tools_backlog_test.sh" ci-scope-answer-comment
 expect "tools backlog: the ci-scope-environment group passes" 0 '^ok   tools backlog: ci-scope-environment$' sh "$here/tools_backlog_test.sh" ci-scope-environment
+expect "tools backlog: the open-pr-branch-read group passes" 0 '^ok   tools backlog: open-pr-branch-read$' sh "$here/tools_backlog_test.sh" open-pr-branch-read
 
 echo "$passed/$total passed"
 test "$passed" -eq "$total"

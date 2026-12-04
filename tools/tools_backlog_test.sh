@@ -3,7 +3,7 @@
 # admits and refuses, and the other tools the sprint's tasks touch.
 # tools/tools_test.sh runs every group as a case.
 # Usage: sh tools/tools_backlog_test.sh [GROUP...]   with no group, every group runs;
-# groups: redirect-read, cp-target, openspec-pin, modules, hook-cwd, json-escapes, tilde, uniq-value, cd-relative, change-lookup, printf-header, dangling-link, worktree-once, ruby-guard, trailer-copies, binary-scan, gate-paths, replace-refs, merge-resolution, fail-count, scanner-status, attribution-block, scenario-names, docs-one-fail, session-line, shared-helpers, gates-header, unused-vars, hosted-origin, ci-scope, ci-scope-renames, ci-scope-one-call, ci-scope-spin-passed, ci-scope-sha-case, ci-scope-defaults, ci-scope-answer-comment, ci-scope-environment
+# groups: redirect-read, cp-target, openspec-pin, modules, hook-cwd, json-escapes, tilde, uniq-value, cd-relative, change-lookup, printf-header, dangling-link, worktree-once, ruby-guard, trailer-copies, binary-scan, gate-paths, replace-refs, merge-resolution, fail-count, scanner-status, attribution-block, scenario-names, docs-one-fail, session-line, shared-helpers, gates-header, unused-vars, hosted-origin, ci-scope, ci-scope-renames, ci-scope-one-call, ci-scope-spin-passed, ci-scope-sha-case, ci-scope-defaults, ci-scope-answer-comment, ci-scope-environment, open-pr-branch-read
 # Run from anywhere; paths come from this file's place.
 set -u
 here=$(cd "$(dirname "$0")" && pwd)
@@ -919,7 +919,31 @@ group_ci_scope_environment() {
   check "ci-scope-environment: the header names PR and HEAD_SHA on one line" 0 '^1$' lines_with "$proj/scope-header" 'PR [(]its number[)] and HEAD_SHA'
 }
 
-groups=${*:-redirect-read cp-target openspec-pin modules hook-cwd json-escapes tilde uniq-value cd-relative change-lookup printf-header dangling-link worktree-once ruby-guard trailer-copies binary-scan gate-paths replace-refs merge-resolution fail-count scanner-status attribution-block scenario-names docs-one-fail session-line shared-helpers gates-header unused-vars hosted-origin ci-scope ci-scope-renames ci-scope-one-call ci-scope-spin-passed ci-scope-sha-case ci-scope-defaults ci-scope-answer-comment ci-scope-environment}
+# open_pr ARG...: tools/open_pr.sh ARG... in the scratch repository, which
+# has no origin.
+open_pr() {
+  (cd "$proj" && sh "$here/open_pr.sh" "$@")
+}
+
+# no_title DIR: succeeds when DIR holds no title, the file whose presence
+# tells the workflow there is a pull request to open.
+no_title() {
+  [ ! -e "$1/title" ]
+}
+
+group_open_pr_branch_read() {
+  for b in release/1.2.0 wip/x chore/Upper main; do
+    check "open-pr-branch-read: read leaves $b alone" 0 "not a Conventional Branch of an allowed type.*nothing to open" \
+      open_pr read "$b" "$proj/opr-read"
+    check "open-pr-branch-read: read leaves nothing to open for $b" 0 '^$' no_title "$proj/opr-read"
+  done
+  check "open-pr-branch-read: read still takes a branch of an allowed type" 0 'no branch chore/absent on origin: nothing to open' \
+    open_pr read chore/absent "$proj/opr-read"
+  check "open-pr-branch-read: open still refuses a branch of no allowed type" 1 'not a Conventional Branch of an allowed type: wip/x' \
+    env GH_REPO=o/r sh "$here/open_pr.sh" open wip/x "$proj/opr-open"
+}
+
+groups=${*:-redirect-read cp-target openspec-pin modules hook-cwd json-escapes tilde uniq-value cd-relative change-lookup printf-header dangling-link worktree-once ruby-guard trailer-copies binary-scan gate-paths replace-refs merge-resolution fail-count scanner-status attribution-block scenario-names docs-one-fail session-line shared-helpers gates-header unused-vars hosted-origin ci-scope ci-scope-renames ci-scope-one-call ci-scope-spin-passed ci-scope-sha-case ci-scope-defaults ci-scope-answer-comment ci-scope-environment open-pr-branch-read}
 for g in $groups; do
   case $g in
     redirect-read) group_redirect_read ;;
@@ -959,6 +983,7 @@ for g in $groups; do
     ci-scope-defaults) group_ci_scope_defaults ;;
     ci-scope-answer-comment) group_ci_scope_answer_comment ;;
     ci-scope-environment) group_ci_scope_environment ;;
+    open-pr-branch-read) group_open_pr_branch_read ;;
     *) echo "unknown group: $g"; exit 2 ;;
   esac
 done
