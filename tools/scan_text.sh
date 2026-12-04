@@ -5,8 +5,9 @@
 # email address, a session id, a model name, and a secret. The only
 # exceptions are the co-author trailer's address, the Spinel clone address on
 # the Makefile's remote add line of the toolchain target, and an agent's
-# frontmatter tier alias. Run by the content and pr-body gates (tools/gates.sh), the docs
-# lint, and the pull request scan (tools/pr_scan.sh).
+# frontmatter tier alias. Run by the content and pr-body gates
+# (tools/gates.sh), the docs lint, and the pull request scan
+# (tools/pr_scan.sh).
 #
 # Usage: sh tools/scan_text.sh [--diff] [--log RANGE] [--where NAME] [FILE...]
 #   Reads each FILE, or standard input, and prints every hit as
@@ -25,7 +26,8 @@
 #   resolution too), every file read as text whatever its bytes or its
 #   attributes (--text), so no file hides its lines; implies --diff, exits
 #   2 when git cannot read RANGE
-# Exits 1 when anything matched, 2 on a usage error, a missing file, or a bad range, else 0.
+# Exits 1 when anything matched, 2 on a usage error, a missing file, or a
+#   bad range, else 0.
 set -u
 
 here=$(cd "$(dirname "$0")" && pwd)
@@ -35,7 +37,7 @@ ADDRESS=${TRAILER#*<}
 ADDRESS=${ADDRESS%>*}
 
 usage() {
-  sed -n '/^# Usage:/,/^# Exits/p' "$0" | sed 's/^# \{0,1\}//' >&2
+  sed -n '/^# Usage:/,/^set -u/p' "$0" | sed -e '$d' -e 's/^# \{0,1\}//' >&2
   exit 2
 }
 
