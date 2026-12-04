@@ -3,7 +3,7 @@
 # admits and refuses, and the other tools the sprint's tasks touch.
 # tools/tools_test.sh runs every group as a case.
 # Usage: sh tools/tools_backlog_test.sh [GROUP...]   with no group, every group runs;
-# groups: redirect-read, cp-target, openspec-pin, modules, hook-cwd, json-escapes, tilde, uniq-value, cd-relative, change-lookup, printf-header, dangling-link, worktree-once, ruby-guard, trailer-copies, binary-scan, gate-paths, replace-refs, merge-resolution, fail-count, scanner-status, attribution-block, scenario-names, docs-one-fail, session-line, shared-helpers, gates-header, unused-vars, hosted-origin, ci-scope, ci-scope-renames, ci-scope-one-call, ci-scope-spin-passed, ci-scope-sha-case, ci-scope-defaults, ci-scope-answer-comment, ci-scope-environment, open-pr-branch-read, open-pr-branch-types, open-pr-same-part, open-pr-view-once, open-pr-scanner-status, open-pr-whole-match, risky-config, config-formats
+# groups: redirect-read, cp-target, openspec-pin, modules, hook-cwd, json-escapes, tilde, uniq-value, cd-relative, change-lookup, printf-header, dangling-link, worktree-once, ruby-guard, trailer-copies, binary-scan, gate-paths, replace-refs, merge-resolution, fail-count, scanner-status, attribution-block, scenario-names, docs-one-fail, session-line, shared-helpers, gates-header, unused-vars, hosted-origin, ci-scope, ci-scope-renames, ci-scope-one-call, ci-scope-spin-passed, ci-scope-sha-case, ci-scope-defaults, ci-scope-answer-comment, ci-scope-environment, open-pr-branch-read, open-pr-branch-types, open-pr-same-part, open-pr-view-once, open-pr-scanner-status, open-pr-whole-match, risky-config, config-formats, scan-missing-file
 # Run from anywhere; paths come from this file's place.
 set -u
 here=$(cd "$(dirname "$0")" && pwd)
@@ -1118,7 +1118,19 @@ group_config_formats() {
   check "config-formats: still refuses a caratrc file" 1 '^[.]caratrc:2: secret: ' config_hit .caratrc "$line"
 }
 
-groups=${*:-redirect-read cp-target openspec-pin modules hook-cwd json-escapes tilde uniq-value cd-relative change-lookup printf-header dangling-link worktree-once ruby-guard trailer-copies binary-scan gate-paths replace-refs merge-resolution fail-count scanner-status attribution-block scenario-names docs-one-fail session-line shared-helpers gates-header unused-vars hosted-origin ci-scope ci-scope-renames ci-scope-one-call ci-scope-spin-passed ci-scope-sha-case ci-scope-defaults ci-scope-answer-comment ci-scope-environment open-pr-branch-read open-pr-branch-types open-pr-same-part open-pr-view-once open-pr-scanner-status open-pr-whole-match risky-config config-formats}
+group_scan_missing_file() {
+  printf 'diff --git a/x b/x\n--- a/x\n+++ b/x\n@@ -1,0 +1 @@\n+a plain line\n' > "$proj/clean.diff"
+  check "scan-missing-file: --diff refuses a missing file" 2 'scan_text: no file .*no-such[.]diff' sh "$here/scan_text.sh" --diff "$proj/no-such.diff"
+  check "scan-missing-file: --diff refuses a missing file after a readable one" 2 'scan_text: no file .*no-such[.]diff' \
+    sh "$here/scan_text.sh" --diff "$proj/clean.diff" "$proj/no-such.diff"
+  check "scan-missing-file: --diff prints no hit line for it" 0 '^0$' \
+    sh -c 'sh "$1/scan_text.sh" --diff "$2/no-such.diff" 2>/dev/null | grep -c .; true' _ "$here" "$proj"
+  check "scan-missing-file: --diff reads a file that stands" 0 '^$' sh "$here/scan_text.sh" --diff "$proj/clean.diff"
+  check "scan-missing-file: --diff reads a diff on standard input" 0 '^$' sh -c 'sh "$1/scan_text.sh" --diff < "$2/clean.diff"' _ "$here" "$proj"
+  check "scan-missing-file: the header's Exits line names a missing file" 0 'missing file' sed -n '/^# Exits/p' "$here/scan_text.sh"
+}
+
+groups=${*:-redirect-read cp-target openspec-pin modules hook-cwd json-escapes tilde uniq-value cd-relative change-lookup printf-header dangling-link worktree-once ruby-guard trailer-copies binary-scan gate-paths replace-refs merge-resolution fail-count scanner-status attribution-block scenario-names docs-one-fail session-line shared-helpers gates-header unused-vars hosted-origin ci-scope ci-scope-renames ci-scope-one-call ci-scope-spin-passed ci-scope-sha-case ci-scope-defaults ci-scope-answer-comment ci-scope-environment open-pr-branch-read open-pr-branch-types open-pr-same-part open-pr-view-once open-pr-scanner-status open-pr-whole-match risky-config config-formats scan-missing-file}
 for g in $groups; do
   case $g in
     redirect-read) group_redirect_read ;;
@@ -1166,6 +1178,7 @@ for g in $groups; do
     open-pr-whole-match) group_open_pr_whole_match ;;
     risky-config) group_risky_config ;;
     config-formats) group_config_formats ;;
+    scan-missing-file) group_scan_missing_file ;;
     *) echo "unknown group: $g"; exit 2 ;;
   esac
 done

@@ -2115,6 +2115,7 @@ expect "tools backlog: the open-pr-scanner-status group passes" 0 '^ok   tools b
 expect "tools backlog: the open-pr-whole-match group passes" 0 '^ok   tools backlog: open-pr-whole-match$' sh "$here/tools_backlog_test.sh" open-pr-whole-match
 expect "tools backlog: the risky-config group passes" 0 '^ok   tools backlog: risky-config$' sh "$here/tools_backlog_test.sh" risky-config
 expect "tools backlog: the config-formats group passes" 0 '^ok   tools backlog: config-formats$' sh "$here/tools_backlog_test.sh" config-formats
+expect "tools backlog: the scan-missing-file group passes" 0 '^ok   tools backlog: scan-missing-file$' sh "$here/tools_backlog_test.sh" scan-missing-file
 
 echo "$passed/$total passed"
 test "$passed" -eq "$total"
