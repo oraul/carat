@@ -2136,5 +2136,6 @@ expect "tools backlog: the metrics-compare-missing group passes" 0 '^ok   tools 
 expect "tools backlog: the metrics-field-read group passes" 0 '^ok   tools backlog: metrics-field-read$' sh "$here/tools_backlog_test.sh" metrics-field-read
 expect "tools backlog: the metrics-field-glob group passes" 0 '^ok   tools backlog: metrics-field-glob$' sh "$here/tools_backlog_test.sh" metrics-field-glob
 expect "tools backlog: the metrics-pickers group passes" 0 '^ok   tools backlog: metrics-pickers$' sh "$here/tools_backlog_test.sh" metrics-pickers
+expect "tools backlog: the metrics-grep-lowest group passes" 0 '^ok   tools backlog: metrics-grep-lowest$' sh "$here/tools_backlog_test.sh" metrics-grep-lowest
 echo "$passed/$total passed"
 test "$passed" -eq "$total"

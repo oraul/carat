@@ -3,7 +3,7 @@
 # admits and refuses, and the other tools the sprint's tasks touch.
 # tools/tools_test.sh runs every group as a case.
 # Usage: sh tools/tools_backlog_test.sh [GROUP...]   with no group, every group runs;
-# groups: redirect-read, cp-target, openspec-pin, modules, hook-cwd, json-escapes, tilde, uniq-value, cd-relative, change-lookup, printf-header, dangling-link, worktree-once, ruby-guard, trailer-copies, binary-scan, gate-paths, replace-refs, merge-resolution, fail-count, scanner-status, attribution-block, scenario-names, docs-one-fail, session-line, shared-helpers, gates-header, unused-vars, hosted-origin, ci-scope, ci-scope-renames, ci-scope-one-call, ci-scope-spin-passed, ci-scope-sha-case, ci-scope-defaults, ci-scope-answer-comment, ci-scope-environment, open-pr-branch-read, open-pr-branch-types, open-pr-same-part, open-pr-view-once, open-pr-scanner-status, open-pr-whole-match, risky-config, config-formats, scan-missing-file, scan-scheme-host, bare-assign-compare, scan-log-once, shared-patterns, rules-header, documentation-comment, spec-preview-kept, spec-pin-makefile, run-tests-usage, spinel-trap, docs-lint-budget-comment, docs-lint-sprint-once, docs-lint-own-change, docs-lint-header-lanes, metrics-compare-missing, metrics-field-read, metrics-field-glob, metrics-pickers
+# groups: redirect-read, cp-target, openspec-pin, modules, hook-cwd, json-escapes, tilde, uniq-value, cd-relative, change-lookup, printf-header, dangling-link, worktree-once, ruby-guard, trailer-copies, binary-scan, gate-paths, replace-refs, merge-resolution, fail-count, scanner-status, attribution-block, scenario-names, docs-one-fail, session-line, shared-helpers, gates-header, unused-vars, hosted-origin, ci-scope, ci-scope-renames, ci-scope-one-call, ci-scope-spin-passed, ci-scope-sha-case, ci-scope-defaults, ci-scope-answer-comment, ci-scope-environment, open-pr-branch-read, open-pr-branch-types, open-pr-same-part, open-pr-view-once, open-pr-scanner-status, open-pr-whole-match, risky-config, config-formats, scan-missing-file, scan-scheme-host, bare-assign-compare, scan-log-once, shared-patterns, rules-header, documentation-comment, spec-preview-kept, spec-pin-makefile, run-tests-usage, spinel-trap, docs-lint-budget-comment, docs-lint-sprint-once, docs-lint-own-change, docs-lint-header-lanes, metrics-compare-missing, metrics-field-read, metrics-field-glob, metrics-pickers, metrics-grep-lowest
 # Run from anywhere; paths come from this file's place.
 set -u
 here=$(cd "$(dirname "$0")" && pwd)
@@ -1410,7 +1410,7 @@ group_metrics_compare_missing() {
 # mx_measure STUB: tools/metrics.sh measure beside an analysis_budget.sh whose
 # body is STUB, over the scenarios of MX_SCENARIOS (lh when unset, the default
 # ones when empty), in a directory holding the two reports, a fake benchmark,
-# and a file named x; prints the command's output and "left=N", the count of
+# and a file named x (the benchmark's body is MX_BENCH when set); prints the command's output and "left=N", the count of
 # files its output directory holds.
 mx_measure() {
   w=$proj/mxm
@@ -1418,7 +1418,11 @@ mx_measure() {
   mkdir -p "$w/tools" "$w/work/out"
   cp "$here/metrics.sh" "$w/tools/metrics.sh"
   printf '#!/bin/sh\n%s\n' "$1" > "$w/tools/analysis_budget.sh"
-  printf '#!/bin/sh\nfor s in "$@"; do echo "$s lines=1 total=   5.0us allocs=${BENCH_SMALL:-1}.${BENCH_LARGE:-0}"; done\n' > "$w/work/bench"
+  if [ -n "${MX_BENCH:-}" ]; then
+    printf '#!/bin/sh\n%s\n' "$MX_BENCH" > "$w/work/bench"
+  else
+    printf '#!/bin/sh\nfor s in "$@"; do echo "$s lines=1 total=   5.0us allocs=${BENCH_SMALL:-1}.${BENCH_LARGE:-0}"; done\n' > "$w/work/bench"
+  fi
   : > "$w/work/x"
   : > "$w/work/carat.timing"
   : > "$w/work/runner.timing"
@@ -1453,7 +1457,28 @@ group_metrics_pickers() {
   check "metrics-pickers: the grep scenario keeps its 20 and 120 keys" 0 'allocs[.]grep.20[.]120$' mx_default
 }
 
-groups=${*:-redirect-read cp-target openspec-pin modules hook-cwd json-escapes tilde uniq-value cd-relative change-lookup printf-header dangling-link worktree-once ruby-guard trailer-copies binary-scan gate-paths replace-refs merge-resolution fail-count scanner-status attribution-block scenario-names docs-one-fail session-line shared-helpers gates-header unused-vars hosted-origin ci-scope ci-scope-renames ci-scope-one-call ci-scope-spin-passed ci-scope-sha-case ci-scope-defaults ci-scope-answer-comment ci-scope-environment open-pr-branch-read open-pr-branch-types open-pr-same-part open-pr-view-once open-pr-scanner-status open-pr-whole-match risky-config config-formats scan-missing-file scan-scheme-host bare-assign-compare scan-log-once shared-patterns rules-header documentation-comment spec-preview-kept spec-pin-makefile run-tests-usage spinel-trap docs-lint-budget-comment docs-lint-sprint-once docs-lint-own-change docs-lint-header-lanes metrics-compare-missing metrics-field-read metrics-field-glob metrics-pickers}
+# mx_counted SCENARIO: mx_measure of SCENARIO beside a benchmark whose calls
+# count in the file "count" and whose allocations are 685.3, 685.0, and
+# 685.1 on its first, second, and third; prints the calls it saw.
+mx_counted() {
+  (
+    MX_SCENARIOS=$1
+    MX_BENCH='n=$(cat count 2>/dev/null || echo 0); n=$((n + 1)); echo $n > count
+case $n in 1) a=685.3 ;; 2) a=685.0 ;; *) a=685.1 ;; esac
+echo "$1 lines=1 total=   ${n}0.0us allocs=$a"'
+    mx_measure 'echo "1.0 2"'
+  )
+  echo "calls=$(cat "$proj/mxm/work/count")"
+}
+
+group_metrics_grep_lowest() {
+  check "metrics-grep-lowest: the grep scenario runs three times" 0 'calls=3$' mx_counted grep
+  check "metrics-grep-lowest: the fewest allocations are kept" 0 'allocs[.]grep.685[.]0$' mx_counted grep
+  check "metrics-grep-lowest: the time of the same run is kept" 0 'us[.]grep.20[.]0$' mx_counted grep
+  check "metrics-grep-lowest: the other scenarios run once" 0 'calls=1$' mx_counted lh
+}
+
+groups=${*:-redirect-read cp-target openspec-pin modules hook-cwd json-escapes tilde uniq-value cd-relative change-lookup printf-header dangling-link worktree-once ruby-guard trailer-copies binary-scan gate-paths replace-refs merge-resolution fail-count scanner-status attribution-block scenario-names docs-one-fail session-line shared-helpers gates-header unused-vars hosted-origin ci-scope ci-scope-renames ci-scope-one-call ci-scope-spin-passed ci-scope-sha-case ci-scope-defaults ci-scope-answer-comment ci-scope-environment open-pr-branch-read open-pr-branch-types open-pr-same-part open-pr-view-once open-pr-scanner-status open-pr-whole-match risky-config config-formats scan-missing-file scan-scheme-host bare-assign-compare scan-log-once shared-patterns rules-header documentation-comment spec-preview-kept spec-pin-makefile run-tests-usage spinel-trap docs-lint-budget-comment docs-lint-sprint-once docs-lint-own-change docs-lint-header-lanes metrics-compare-missing metrics-field-read metrics-field-glob metrics-pickers metrics-grep-lowest}
 for g in $groups; do
   case $g in
     redirect-read) group_redirect_read ;;
@@ -1520,6 +1545,7 @@ for g in $groups; do
     metrics-field-read) group_metrics_field_read ;;
     metrics-field-glob) group_metrics_field_glob ;;
     metrics-pickers) group_metrics_pickers ;;
+    metrics-grep-lowest) group_metrics_grep_lowest ;;
     *) echo "unknown group: $g"; exit 2 ;;
   esac
 done
