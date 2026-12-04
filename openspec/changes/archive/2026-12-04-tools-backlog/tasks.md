@@ -349,4 +349,4 @@
 
 ## 23. The review of round 4.1
 
-- [ ] 23.1 Added comment line runs 77 columns, past the 76-column wrap (finding: Added comment line runs 77 columns, past the 76-column wrap) [review] (test: sh tools/tools_backlog_test.sh identity-comment-wrap)
+- [x] 23.1 Added comment line runs 77 columns, past the 76-column wrap (finding: Added comment line runs 77 columns, past the 76-column wrap) [review] (test: sh tools/tools_backlog_test.sh identity-comment-wrap)
