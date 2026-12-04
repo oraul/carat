@@ -14,7 +14,7 @@ RISKY_CONFIG in tools/rules.sh and its copy in tools/agent_guard.sh gain `pager\
 
 ## Ex files (theme 2)
 
-The create parent is opened once without following links when the pinned Spinel exposes a descriptor-relative call; otherwise the limit is recorded in the class comment of make_path.rb and the security Low stays in the backlog with that reason. ExRange resolves the missing addresses; one capped number reader and one letter predicate live in the domain; one count range serves `:d` and `:s`.
+The create parent is held by its descriptor, entered, and its physical path checked against the root, so a link swapped in after a caller's check changes which directory is reached, never what is checked and then acted in (DiskFiles#create_within; the open itself follows links, the check comes after it). ExRange resolves the missing addresses; one capped number reader and one letter predicate live in the domain; one count range serves `:d` and `:s`.
 
 ## Key input (theme 3)
 
