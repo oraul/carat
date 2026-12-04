@@ -4,7 +4,7 @@
 # subject is over 72 characters, and the lines of the agent file and the
 # documents that say so. tools/tools_test.sh runs every group as a case.
 # Usage: sh tools/commit_subject_guard_test.sh [GROUP...]   with no group, every group runs;
-# groups: subject-m, subject-file, subject-docs, review-cd, review-semicolon, review-leading-break, review-paragraph, review-header-width, review-design-subject, review-stale-file
+# groups: subject-m, subject-file, subject-docs, review-cd, review-semicolon, review-leading-break, review-paragraph, review-header-width, review-design-subject, review-stale-file, review-git-write
 # Run from anywhere; paths come from this file's place.
 set -u
 here=$(cd "$(dirname "$0")" && pwd)
@@ -374,7 +374,31 @@ group_review_stale_file() {
     bash_call "mkdir tmp/sub && git commit -q -F tmp/message.txt"
 }
 
-groups=${*:-subject-m subject-file subject-docs review-cd review-semicolon review-leading-break review-paragraph review-header-width review-design-subject review-stale-file}
+group_review_git_write() {
+  s72=$(subj 72)
+  stale_tail="git commit -F with a file written earlier on the line"
+  mkdir -p "$proj/tmp"
+  printf '%s\n' "$s72" > "$proj/tmp/src72.txt"
+  printf '%s\n' "$s72" > "$proj/tmp/message.txt"
+  check "review-git-write: contributor refuses a -F file git mv creates" 2 "$stale_tail" \
+    bash_call "git mv tmp/src72.txt tmp/renamed.txt && git commit -q -F tmp/renamed.txt"
+  check "review-git-write: contributor refuses a -F file git rm removes" 2 "$stale_tail" \
+    bash_call "git rm -q tmp/message.txt && git commit -q -F tmp/message.txt"
+  check "review-git-write: contributor refuses a -F file git restore rewrites" 2 "$stale_tail" \
+    bash_call "git restore tmp/message.txt && git commit -q -F tmp/message.txt"
+  check "review-git-write: contributor refuses a -F file git -C mv creates" 2 "$stale_tail" \
+    bash_call "git -C $proj mv tmp/src72.txt tmp/renamed.txt && git commit -q -F tmp/renamed.txt"
+  check "review-git-write: contributor refuses --file=FILE after git mv" 2 "$stale_tail" \
+    bash_call "git mv tmp/src72.txt tmp/renamed.txt && git commit -q --file=tmp/renamed.txt"
+  check "review-git-write: contributor passes git add before -F FILE" 0 '^$' \
+    bash_call "git add tmp/message.txt && git commit -q -F tmp/message.txt"
+  check "review-git-write: contributor passes git mv before a -m message" 0 '^$' \
+    bash_call "git mv tmp/src72.txt tmp/renamed.txt && git commit -q -m \\\"feat: x\\\""
+  check "review-git-write: contributor passes git mv after the commit" 0 '^$' \
+    bash_call "git commit -q -F tmp/message.txt && git mv tmp/src72.txt tmp/renamed.txt"
+}
+
+groups=${*:-subject-m subject-file subject-docs review-cd review-semicolon review-leading-break review-paragraph review-header-width review-design-subject review-stale-file review-git-write}
 for g in $groups; do
   case $g in
     subject-m) group_subject_m ;;
@@ -387,6 +411,7 @@ for g in $groups; do
     review-header-width) group_review_header_width ;;
     review-design-subject) group_review_design_subject ;;
     review-stale-file) group_review_stale_file ;;
+    review-git-write) group_review_git_write ;;
     *) echo "unknown group: $g"; exit 2 ;;
   esac
 done
