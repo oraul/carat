@@ -3,7 +3,7 @@
 # admits and refuses, and the other tools the sprint's tasks touch.
 # tools/tools_test.sh runs every group as a case.
 # Usage: sh tools/tools_backlog_test.sh [GROUP...]   with no group, every group runs;
-# groups: redirect-read, cp-target, openspec-pin, modules, hook-cwd, json-escapes, tilde, uniq-value
+# groups: redirect-read, cp-target, openspec-pin, modules, hook-cwd, json-escapes, tilde, uniq-value, cd-relative
 # Run from anywhere; paths come from this file's place.
 set -u
 here=$(cd "$(dirname "$0")" && pwd)
@@ -178,7 +178,25 @@ group_uniq_value() {
   check "uniq-value: refuses two operands after --" 2 'uniq with a second operand' bash_call 'uniq -f 1 -- -a Makefile'
 }
 
-groups=${*:-redirect-read cp-target openspec-pin modules hook-cwd json-escapes tilde uniq-value}
+group_cd_relative() {
+  r=$(mod_repo cdr)
+  git -C "$r" worktree add -q --detach "$r/tmp/.wt" > /dev/null 2>&1
+  check "cd-relative: refuses a relative directory after a cd to a worktree" 2 'a relative write target after a cd to a worktree' \
+    guard_in "$r" 'cd tmp/.wt && mkdir -p tmp/scout/x'
+  check "cd-relative: refuses a relative redirection after a cd to a worktree" 2 'a relative write target after a cd to a worktree' \
+    guard_in "$r" 'cd tmp/.wt && echo x > out.txt'
+  check "cd-relative: refuses a relative copy after a cd to a worktree" 2 'a relative write target after a cd to a worktree' \
+    guard_in "$r" 'cd tmp/.wt && cp a b'
+  check "cd-relative: refuses it after the cd of an earlier line" 2 'a relative write target after a cd to a worktree' \
+    guard_in "$r" 'cd tmp/.wt\nmkdir -p x'
+  check "cd-relative: admits an absolute target after a cd to a worktree" 0 '^$' guard_in "$r" "cd tmp/.wt && mkdir -p $r/tmp/scout"
+  check "cd-relative: admits a relative target after a cd to the project" 0 '^$' guard_in "$r" "cd $r && mkdir -p tmp/x"
+  check "cd-relative: admits a relative target after cd ." 0 '^$' guard_in "$r" 'cd . && mkdir -p tmp/x'
+  check "cd-relative: admits a relative target with no cd" 0 '^$' guard_in "$r" 'mkdir -p tmp/x'
+  check "cd-relative: admits reads and git after a cd to a worktree" 0 '^$' guard_in "$r" 'cd tmp/.wt && ls docs && git status'
+}
+
+groups=${*:-redirect-read cp-target openspec-pin modules hook-cwd json-escapes tilde uniq-value cd-relative}
 for g in $groups; do
   case $g in
     redirect-read) group_redirect_read ;;
@@ -189,6 +207,7 @@ for g in $groups; do
     json-escapes) group_json_escapes ;;
     tilde) group_tilde ;;
     uniq-value) group_uniq_value ;;
+    cd-relative) group_cd_relative ;;
     *) echo "unknown group: $g"; exit 2 ;;
   esac
 done

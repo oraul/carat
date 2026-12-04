@@ -2071,6 +2071,7 @@ expect "tools backlog: the hook-cwd group passes" 0 '^ok   tools backlog: hook-c
 expect "tools backlog: the json-escapes group passes" 0 '^ok   tools backlog: json-escapes$' sh "$here/tools_backlog_test.sh" json-escapes
 expect "tools backlog: the tilde group passes" 0 '^ok   tools backlog: tilde$' sh "$here/tools_backlog_test.sh" tilde
 expect "tools backlog: the uniq-value group passes" 0 '^ok   tools backlog: uniq-value$' sh "$here/tools_backlog_test.sh" uniq-value
+expect "tools backlog: the cd-relative group passes" 0 '^ok   tools backlog: cd-relative$' sh "$here/tools_backlog_test.sh" cd-relative
 
 echo "$passed/$total passed"
 test "$passed" -eq "$total"
