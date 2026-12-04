@@ -32,12 +32,12 @@
 #             and docs/queue-backlog.md, names a tier T0 to T6 and
 #             "estimated small", "estimated medium", or "estimated large";
 #             the items under a "## Sprint" heading, up to the next "## "
-#             heading, are 0 to 3 in the feature lane and 0 to 2 in the
-#             backlog lane, at most one of them saying "pipeline" in its
-#             parenthesis without T0, and that one a defect, unless a line
-#             of that section begins "The user-approved exception"; each
-#             file within its lane's budget, QUEUE_BUDGET_FEATURE or
-#             QUEUE_BUDGET_BACKLOG; only the lane being checked
+#             heading, are 0 to 3 in each lane, at most one of them saying
+#             "pipeline" in its parenthesis without T0, and that one a
+#             defect, unless a line of that section begins "The
+#             user-approved exception"; each file within its lane's budget,
+#             QUEUE_BUDGET_FEATURE or QUEUE_BUDGET_BACKLOG; only the lane
+#             being checked
 #             (own_lane, DOCS_LINT_LANE feature, backlog, or all), both on
 #             main, a detached head, and a branch adding a sprint file
 #   required  each file of REQUIRED exists (docs/design.md, the binding look)
