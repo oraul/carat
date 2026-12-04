@@ -55,7 +55,10 @@ set -u
 # insteadOf would let a fake origin answer for the real one.
 GIT_CONFIG_GLOBAL=/dev/null
 GIT_CONFIG_NOSYSTEM=1
-export GIT_CONFIG_GLOBAL GIT_CONFIG_NOSYSTEM
+# Nor does it follow a refs/replace ref, which would show it other objects
+# for origin/main or a branch commit than the ones that exist.
+GIT_NO_REPLACE_OBJECTS=1
+export GIT_CONFIG_GLOBAL GIT_CONFIG_NOSYSTEM GIT_NO_REPLACE_OBJECTS
 
 here=$(cd "$(dirname "$0")" && pwd)
 base=${BASE:-origin/main}
@@ -99,6 +102,8 @@ gate_origin() {
   git_common=$(git rev-parse --path-format=absolute --git-common-dir 2>/dev/null)
   keys=$(git config --local --name-only --list 2>/dev/null | grep -i -E "$RISKY_CONFIG" | sort -u | tr '\n' ' ')
   [ -z "$keys" ] || bad "the repository configuration sets ${keys% }, which runs a command or redirects origin; remove it from .git/config"
+  replaced=$(git for-each-ref --format='%(refname)' refs/replace 2>/dev/null | tr '\n' ' ')
+  [ -z "$replaced" ] || bad "the repository holds ${replaced% }, which shows git other objects than exist; delete it with git replace -d"
   hooks=${git_common:+$git_common/hooks}
   planted=$([ -z "$hooks" ] || ! [ -d "$hooks" ] || ls -A "$hooks" | grep -v -E "[.]sample\$" | tr "\n" " "; true)
   [ -z "$planted" ] || bad "the hooks directory holds ${planted% }, which git runs on a checkout or a fetch; remove it"
