@@ -22,3 +22,7 @@
 ## 5. Review round 2 (findings of the reviewer)
 
 - [x] 5.1 A -m message that starts with a line break passes the subject check with an empty subject (finding: A -m message that starts with a line break passes the subject check with an empty subject) [review] (test: sh tools/commit_subject_guard_test.sh review-leading-break)
+
+## 6. Review round 3 (findings of the reviewer)
+
+- [ ] 6.1 The guard cuts the subject at its first line break, but the workflow counts the whole first paragraph (finding: The guard cuts the subject at its first line break, but the workflow counts the whole first paragraph) [review] (test: sh tools/commit_subject_guard_test.sh review-paragraph)

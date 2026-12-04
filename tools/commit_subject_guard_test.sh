@@ -4,7 +4,7 @@
 # subject is over 72 characters, and the lines of the agent file and the
 # documents that say so. tools/tools_test.sh runs every group as a case.
 # Usage: sh tools/commit_subject_guard_test.sh [GROUP...]   with no group, every group runs;
-# groups: subject-m, subject-file, subject-docs, review-cd, review-semicolon, review-leading-break
+# groups: subject-m, subject-file, subject-docs, review-cd, review-semicolon, review-leading-break, review-paragraph
 # Run from anywhere; paths come from this file's place.
 set -u
 here=$(cd "$(dirname "$0")" && pwd)
@@ -176,8 +176,8 @@ group_review_semicolon() {
     bash_call "git commit -q -m \\\"$s73; more\\\""
   check "review-semicolon: contributor judges a single-quoted subject holding a semicolon whole" 2 'a commit subject of 80 characters' \
     bash_call "git commit -q -m '$m80'"
-  check "review-semicolon: contributor still ends the subject at a line break" 0 '^$' \
-    bash_call "git commit -q -m \\\"$s72\\nbody; $m80\\\""
+  check "review-semicolon: contributor still ends the subject at a blank line, after a body line" 0 '^$' \
+    bash_call "git commit -q -m \\\"$s72\\n\\nbody; $m80\\\""
   check "review-semicolon: contributor still ends the subject at a blank line" 0 '^$' \
     bash_call "git commit -q -m \\\"$s72\\n\\n$m80\\\""
   check "review-semicolon: contributor refuses a long subject before a line break" 2 'a commit subject of 73 characters' \
@@ -201,9 +201,65 @@ group_review_leading_break() {
   check "review-leading-break: contributor passes a subject of 72 after a line break" 0 '^$' \
     bash_call "git commit -q -m \\\"\\n$s72\\\""
   check "review-leading-break: contributor still ends the subject at its line break" 0 '^$' \
-    bash_call "git commit -q -m \\\"\\n$s72\\nbody $s73\\\""
+    bash_call "git commit -q -m \\\"\\n$s72\\n\\nbody $s73\\\""
   check "review-leading-break: contributor passes an empty message" 0 '^$' \
     bash_call "git commit -q -m \\\"\\n\\\""
+}
+
+# line N: a line of exactly N characters.
+line() {
+  awk -v n="$1" 'BEGIN { s = ""; while (length(s) < n) s = s "y"; print s }'
+}
+
+group_review_paragraph() {
+  l40=$(line 40)
+  l36=$(line 36)
+  l35=$(line 35)
+  tail_81="a commit subject of 81 characters, over the limit of 72: shorten it and commit again"
+  tail_73="a commit subject of 73 characters, over the limit of 72: shorten it and commit again"
+  printf '%s\n%s\n' "$l40" "$l40" > "$proj/two81.txt"
+  printf '%s\n%s\n' "$l36" "$l35" > "$proj/two72.txt"
+  printf '%s\n%s\n' "$l36" "$(line 36)" > "$proj/two73.txt"
+  printf '%s\n\n%s\n' "$l40" "$l40" > "$proj/blank81.txt"
+  printf '%s\n   \t\n%s\n%s\n' "$l36" "$l40" "$l40" > "$proj/spaceblank.txt"
+  printf '\n\n%s\n%s\n' "$l40" "$l40" > "$proj/lead81.txt"
+  printf '%s  \n%s\n' "$l36" "$l35" > "$proj/trail72.txt"
+  check "review-paragraph: contributor refuses two lines of 40 with no blank line between them" 2 "$tail_81" \
+    bash_call "git commit -q -m \\\"$l40\\n$l40\\\""
+  check "review-paragraph: contributor refuses them in a single-quoted message" 2 "$tail_81" \
+    bash_call "git commit -q -m '$l40\\n$l40'"
+  check "review-paragraph: contributor passes lines of 36 and 35, joined 72" 0 '^$' \
+    bash_call "git commit -q -m \\\"$l36\\n$l35\\\""
+  check "review-paragraph: contributor refuses lines of 36 and 36, joined 73" 2 "$tail_73" \
+    bash_call "git commit -q -m \\\"$l36\\n$(line 36)\\\""
+  check "review-paragraph: contributor joins three lines" 2 'a commit subject of 8[0-9] characters' \
+    bash_call "git commit -q -m \\\"$l36\\n$l36\\n$l36\\\""
+  check "review-paragraph: contributor ends the subject at a blank line" 0 '^$' \
+    bash_call "git commit -q -m \\\"$l40\\n\\n$l40\\n$l40\\\""
+  check "review-paragraph: contributor ends the subject at a blank line of spaces and tabs" 0 '^$' \
+    bash_call "git commit -q -m \\\"$l36\\n  \\t\\n$l40\\n$l40\\\""
+  check "review-paragraph: contributor drops the trailing spaces of a line, as git does" 0 '^$' \
+    bash_call "git commit -q -m \\\"$l36  \\n$l35\\\""
+  check "review-paragraph: contributor counts the leading spaces of a line" 2 "$tail_73" \
+    bash_call "git commit -q -m \\\"$l36\\n $l35\\\""
+  check "review-paragraph: contributor joins the lines after the leading line breaks" 2 "$tail_81" \
+    bash_call "git commit -q -m \\\"\\n\\n$l40\\n$l40\\\""
+  check "review-paragraph: contributor refuses two long lines above a body" 2 "$tail_81" \
+    bash_call "git commit -q -m \\\"$l40\\n$l40\\n\\nbody\\\""
+  check "review-paragraph: contributor refuses two lines of 40 in a -F file" 2 "$tail_81" \
+    bash_call "git commit -q -F two81.txt"
+  check "review-paragraph: contributor passes lines of 36 and 35 in a -F file" 0 '^$' \
+    bash_call "git commit -q -F two72.txt"
+  check "review-paragraph: contributor refuses lines of 36 and 36 in a -F file" 2 "$tail_73" \
+    bash_call "git commit -q -F two73.txt"
+  check "review-paragraph: contributor ends the file subject at a blank line" 0 '^$' \
+    bash_call "git commit -q -F blank81.txt"
+  check "review-paragraph: contributor ends the file subject at a line of spaces and tabs" 0 '^$' \
+    bash_call "git commit -q -F spaceblank.txt"
+  check "review-paragraph: contributor joins the lines of a file after its leading blank lines" 2 "$tail_81" \
+    bash_call "git commit -q -F lead81.txt"
+  check "review-paragraph: contributor drops the trailing spaces of a file line" 0 '^$' \
+    bash_call "git commit -q -F trail72.txt"
 }
 
 # has FILE TEXT: FILE holds TEXT, as a fixed string.
@@ -227,7 +283,7 @@ group_subject_docs() {
     has "$root/docs/workflow.md" "the guard refuses a git commit whose subject is over 72 characters when it runs"
 }
 
-groups=${*:-subject-m subject-file subject-docs review-cd review-semicolon review-leading-break}
+groups=${*:-subject-m subject-file subject-docs review-cd review-semicolon review-leading-break review-paragraph}
 for g in $groups; do
   case $g in
     subject-m) group_subject_m ;;
@@ -236,6 +292,7 @@ for g in $groups; do
     review-cd) group_review_cd ;;
     review-semicolon) group_review_semicolon ;;
     review-leading-break) group_review_leading_break ;;
+    review-paragraph) group_review_paragraph ;;
     *) echo "unknown group: $g"; exit 2 ;;
   esac
 done
