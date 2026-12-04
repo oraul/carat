@@ -46,7 +46,6 @@ set -u
 here=$(cd "$(dirname "$0")" && pwd)
 root=${1:-$(cd "$here/.." && pwd)}
 cd "$root" || exit 2
-TAB=$(printf '\t')
 failed=0
 gate=""
 
