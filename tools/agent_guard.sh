@@ -62,9 +62,10 @@
 # npx: a script or a target may write any file, so its call counts), since
 # the guard reads it before the line runs);
 # make -s -k [-C tmp/.NAME] TARGET with the variables of MAKE_VARS, no
-# shell character in a value; openspec and npx of the Makefile's
-# OPENSPEC_PACKAGE alone; mkdir rm touch chmod; cp and mv with no t, T, or
-# S in a short option cluster (they name a target directory or a suffix);
+# shell character in a value; npx of the Makefile's OPENSPEC_PACKAGE alone
+# (the bare openspec command is refused: PATH may name any installation);
+# mkdir rm touch chmod; cp and mv with no t, T, or S in a short option
+# cluster (they name a target directory or a suffix);
 # [BASE=REV] sh tools/gates.sh GATE... or pr-body FILE; never git push and
 # never a pull request create tool or API. A tmp/.NAME that exists is a
 # worktree only when it is a linked worktree of the project (worktree).
@@ -851,7 +852,7 @@ judge() {
     make) make_form "$@"; wrote_now=1 ;;
     sh) script_form "$@"; wrote_now=1 ;;
     mkdir|rm|cp|mv|touch|chmod) files_form "$@" ;;
-    openspec) wrote_now=1 ;;
+    openspec) refuse "the bare openspec command, which resolves through PATH to whatever installation exists, outside the version pin: run npx @fission-ai/openspec@2.1.1 instead" ;;
     npx)
       pkg=${2:-}
       case "$pkg" in -y|--yes) pkg=${3:-} ;; esac

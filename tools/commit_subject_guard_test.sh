@@ -410,8 +410,6 @@ group_review_script_write() {
     bash_call "make -s -k build; git commit -q -F tmp/message.txt"
   check "review-script-write: contributor refuses a -F file sh tools/gates.sh writes" 2 "$stale_tail" \
     bash_call "sh tools/gates.sh static && git commit -q -F tmp/message.txt"
-  check "review-script-write: contributor refuses a -F file openspec writes" 2 "$stale_tail" \
-    bash_call "openspec validate x && git commit -q -F tmp/message.txt"
   check "review-script-write: contributor refuses a -F file npx openspec writes" 2 "$stale_tail" \
     bash_call "npx $pkg archive x && git commit -q -F tmp/message.txt"
   check "review-script-write: contributor refuses a -F file git merge writes" 2 "$stale_tail" \
