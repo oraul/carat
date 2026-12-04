@@ -11,7 +11,7 @@
 ## 2. The guard's lexer and forms (sprint task 1)
 
 - [x] 2.1 Decode the JSON escapes \b and \f to ? as \u0008 and \u000c are [sprint 1] (test: sh tools/tools_backlog_test.sh json-escapes)
-- [ ] 2.2 Refuse an unquoted tilde right after = or : in an assignment-like word [sprint 1] (test: sh tools/tools_backlog_test.sh tilde)
+- [x] 2.2 Refuse an unquoted tilde right after = or : in an assignment-like word [sprint 1] (test: sh tools/tools_backlog_test.sh tilde)
 - [ ] 2.3 Skip the value word of uniq -f, -s, and -w [sprint 1] (test: sh tools/tools_backlog_test.sh uniq-value)
 - [ ] 2.4 Refuse a relative write target after a cd away from the project [sprint 1] (test: sh tools/tools_backlog_test.sh cd-relative)
 - [ ] 2.5 Say in the header's forms that printf takes no leading option [sprint 1] (test: sh tools/tools_backlog_test.sh printf-header)
