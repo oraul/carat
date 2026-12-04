@@ -1362,7 +1362,7 @@ Stays out: plans and records of work, which are the next group.
 
 Uses: none
 
-Rules: a spec change touches the README and `docs/architecture.md`; a process change touches CLAUDE.md, `docs/conventions.md`, or `docs/workflow.md`.
+Rules: a spec change touches `docs/compatibility.md` and `docs/architecture.md`; a default configuration change touches `docs/compatibility.md` or `docs/examples.md`; a process change touches CLAUDE.md, `docs/conventions.md`, or `docs/workflow.md`.
 
 - `CLAUDE.md`
 - `README.md`
