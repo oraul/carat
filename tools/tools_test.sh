@@ -2280,6 +2280,7 @@ expect "tools backlog: the stray-new-file group passes" 0 '^ok   tools backlog: 
 expect "tools backlog: the script-modes group passes" 0 '^ok   tools backlog: script-modes$' sh "$here/tools_backlog_test.sh" script-modes
 expect "tools backlog: the added-comment-wrap-76 group passes" 0 '^ok   tools backlog: added-comment-wrap-76$' sh "$here/tools_backlog_test.sh" added-comment-wrap-76
 expect "tools backlog: the scopes-comment group passes" 0 '^ok   tools backlog: scopes-comment$' sh "$here/tools_backlog_test.sh" scopes-comment
+expect "tools backlog: the replace-refs-identity group passes" 0 '^ok   tools backlog: replace-refs-identity$' sh "$here/tools_backlog_test.sh" replace-refs-identity
 
 # The reading view sprint's wording test (tools/reading_mermaid_sprint_test.sh): an
 # unknown group is refused, and a directory without the sprint fails the cited text.
