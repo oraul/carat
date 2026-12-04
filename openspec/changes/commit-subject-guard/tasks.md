@@ -8,7 +8,7 @@
 
 ## 2. The guard admits the GROUP make variable (sprint task 2)
 
-- [ ] 2.1 Put GROUP in MAKE_VARS in place of AREA, take GROUP="Ex commands and files" in the guard case and add a case of a GROUP value with spaces, and run guard-group by default with its expect row [sprint 2] (test: sh tools/architecture_map_test.sh guard-group)
+- [x] 2.1 Put GROUP in MAKE_VARS in place of AREA, take GROUP="Ex commands and files" in the guard case and add a case of a GROUP value with spaces, and run guard-group by default with its expect row [sprint 2] (test: sh tools/architecture_map_test.sh guard-group)
 
 ## 3. The contributor agent says the group of each file (sprint task 3)
 
