@@ -31,7 +31,8 @@ set -u
 here=$(cd "$(dirname "$0")" && pwd)
 . "$here/rules.sh"
 # The co-author trailer's address, the one email allowed.
-ADDRESS='noreply@anthropic.com'
+ADDRESS=${TRAILER#*<}
+ADDRESS=${ADDRESS%>*}
 
 usage() {
   sed -n '/^# Usage:/,/^# Exits/p' "$0" | sed 's/^# \{0,1\}//' >&2

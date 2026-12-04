@@ -5,6 +5,15 @@
 # scanner's output through them; and the repository configuration the
 # origin gate refuses.
 
+# The co-author trailer every commit ends with (CLAUDE.md), whose address is
+# the one email the scanner allows, and the branch name (a type and a
+# kebab-case name). tools/workflow_guard.sh holds a copy of each pattern, a
+# hook running alone from main, kept equal by cases of
+# tools/tools_backlog_test.sh; tools/gates.sh, tools/open_pr.sh,
+# tools/workflow.sh, and tools/scan_text.sh use these.
+TRAILER='Co-Authored-By: Claude <noreply@anthropic.com>'
+BRANCH_RE='^(feature|bugfix|hotfix|release|chore)/[a-z0-9]+(-[a-z0-9]+)*$'
+
 # The patterns are written so that this file does not match them. A URL is
 # a scheme followed by :// and a host character (a letter, a digit, a
 # bracket, or a third slash, so a token such as a sed substitution with

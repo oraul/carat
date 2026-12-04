@@ -67,7 +67,6 @@ export GIT_CONFIG_GLOBAL GIT_CONFIG_NOSYSTEM GIT_NO_REPLACE_OBJECTS
 
 here=$(cd "$(dirname "$0")" && pwd)
 base=${BASE:-origin/main}
-TRAILER='Co-Authored-By: Claude <noreply@anthropic.com>'
 failed=0
 gate=""
 
