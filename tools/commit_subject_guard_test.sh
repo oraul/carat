@@ -4,7 +4,7 @@
 # subject is over 72 characters, and the lines of the agent file and the
 # documents that say so. tools/tools_test.sh runs every group as a case.
 # Usage: sh tools/commit_subject_guard_test.sh [GROUP...]   with no group, every group runs;
-# groups: subject-m, subject-file, subject-docs, review-cd, review-semicolon, review-leading-break, review-paragraph, review-header-width, review-design-subject
+# groups: subject-m, subject-file, subject-docs, review-cd, review-semicolon, review-leading-break, review-paragraph, review-header-width, review-design-subject, review-stale-file
 # Run from anywhere; paths come from this file's place.
 set -u
 here=$(cd "$(dirname "$0")" && pwd)
@@ -322,7 +322,59 @@ group_review_design_subject() {
     design_subject_lacks "first line that is not blank"
 }
 
-groups=${*:-subject-m subject-file subject-docs review-cd review-semicolon review-leading-break review-paragraph review-header-width review-design-subject}
+group_review_stale_file() {
+  s40=$(subj 40)
+  s72=$(subj 72)
+  s73=$(subj 73)
+  s80=$(subj 80)
+  tail_80="a commit subject of 80 characters, over the limit of 72: shorten it and commit again"
+  stale_tail="git commit -F with a file written earlier on the line"
+  tail_73="a commit subject of 73 characters, over the limit of 72: shorten it and commit again"
+  mkdir -p "$proj/tmp"
+  printf '%s\n' "$s40" > "$proj/tmp/message.txt"
+  printf '%s\n' "$s80" > "$proj/tmp/old-long.txt"
+  printf '%s\n' "$s72" > "$proj/tmp/src72.txt"
+  check "review-stale-file: contributor refuses a -F file a redirect rewrites, stale short" 2 "$stale_tail" \
+    bash_call "printf '%s\\n' \\\"$s80\\\" > tmp/message.txt && git commit -q -F tmp/message.txt"
+  check "review-stale-file: contributor refuses a -F file a redirect rewrites, stale long" 2 "$stale_tail" \
+    bash_call "printf '%s\\n' \\\"$s40\\\" > tmp/old-long.txt && git commit -q -F tmp/old-long.txt"
+  check "review-stale-file: contributor refuses a -F file a redirect writes after a semicolon" 2 "$stale_tail" \
+    bash_call "echo x > tmp/message.txt; git commit -q -F tmp/message.txt"
+  check "review-stale-file: contributor refuses a -F file an append writes" 2 "$stale_tail" \
+    bash_call "echo x >> tmp/message.txt && git commit -q -F tmp/message.txt"
+  check "review-stale-file: contributor refuses a -F file cp writes" 2 "$stale_tail" \
+    bash_call "cp tmp/src72.txt tmp/message.txt && git commit -q -F tmp/message.txt"
+  check "review-stale-file: contributor refuses a -F file mv writes" 2 "$stale_tail" \
+    bash_call "mv tmp/src72.txt tmp/message.txt && git commit -q -F tmp/message.txt"
+  check "review-stale-file: contributor refuses a -F file touch writes" 2 "$stale_tail" \
+    bash_call "touch tmp/message.txt && git commit -q -F tmp/message.txt"
+  check "review-stale-file: contributor refuses a -F file rm removes" 2 "$stale_tail" \
+    bash_call "rm tmp/message.txt && git commit -q -F tmp/message.txt"
+  check "review-stale-file: contributor refuses -FFILE after a write" 2 "$stale_tail" \
+    bash_call "echo x > tmp/message.txt && git commit -q -Ftmp/message.txt"
+  check "review-stale-file: contributor refuses --file=FILE after a write" 2 "$stale_tail" \
+    bash_call "echo x > tmp/message.txt && git commit -q --file=tmp/message.txt"
+  check "review-stale-file: contributor refuses an absolute -F file after a write" 2 "$stale_tail" \
+    bash_call "echo x > tmp/message.txt && git commit -q -F $proj/tmp/message.txt"
+  check "review-stale-file: contributor passes a redirect of the commit itself" 0 '^$' \
+    bash_call "git commit -q -F tmp/message.txt > tmp/out.txt"
+  check "review-stale-file: contributor passes a redirect to /dev/null before -F" 0 '^$' \
+    bash_call "echo x > /dev/null && git commit -q -F tmp/message.txt"
+  check "review-stale-file: contributor still judges the subject after a redirect to /dev/null" 2 "$tail_80" \
+    bash_call "echo x > /dev/null && git commit -q -F tmp/old-long.txt"
+  check "review-stale-file: contributor passes -F - after a write" 0 '^$' \
+    bash_call "echo x > tmp/message.txt && git commit -q -F -"
+  check "review-stale-file: contributor judges a -m message after a write, 72" 0 '^$' \
+    bash_call "echo x > tmp/message.txt && git commit -q -m \\\"$s72\\\""
+  check "review-stale-file: contributor judges a -m message after a write, 73" 2 "$tail_73" \
+    bash_call "echo x > tmp/message.txt && git commit -q -m \\\"$s73\\\""
+  check "review-stale-file: contributor passes a write after the commit" 0 '^$' \
+    bash_call "git commit -q -F tmp/message.txt && echo x > tmp/out.txt"
+  check "review-stale-file: contributor passes a mkdir before -F" 0 '^$' \
+    bash_call "mkdir tmp/sub && git commit -q -F tmp/message.txt"
+}
+
+groups=${*:-subject-m subject-file subject-docs review-cd review-semicolon review-leading-break review-paragraph review-header-width review-design-subject review-stale-file}
 for g in $groups; do
   case $g in
     subject-m) group_subject_m ;;
@@ -334,6 +386,7 @@ for g in $groups; do
     review-paragraph) group_review_paragraph ;;
     review-header-width) group_review_header_width ;;
     review-design-subject) group_review_design_subject ;;
+    review-stale-file) group_review_stale_file ;;
     *) echo "unknown group: $g"; exit 2 ;;
   esac
 done
