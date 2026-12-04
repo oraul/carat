@@ -41,3 +41,10 @@
 - [x] 4.2 A command and its key show the blame of the cursor's line in a float with its commit, author, and date as safe text, a line not committed yet shown so [sprint 4] (test: make test-one T=test/editor_git_blame.rb)
 - [x] 4.3 An untracked file, a new buffer, a path outside the tree, a repository with no commit, and a file added and not committed answered with a message and no git run beyond the check [sprint 4] (dup-of: 4.1)
   the tracked check first, the checks of the filter drivers, HEAD, and whether HEAD holds the file, and each refusal message were the work of 4.1 and 4.2, whose chain already holds; test/editor_git_diff_refusals.rb adds a row for every refusal and both keys as proof, passing at once, so it has no red commit of its own
+
+## 7. The findings of the review round 1
+
+- [ ] 5.1 The pull runs with no filter-driver check (finding: The pull runs with no filter-driver check) [review] (test: make test-one T=test/editor_git_pull_filters.rb)
+- [ ] 5.2 git --git-dir and --work-tree skip the trusted -C directory check (finding: git --git-dir and --work-tree skip the trusted -C directory check) [review] (test: make test-one T=test/use_cases_git_dirs.rb)
+- [ ] 5.3 The -C scan reads past the subcommand and refuses git grep -C 3 (finding: The -C scan reads past the subcommand and refuses git grep -C 3) [review] (test: make test-one T=test/use_cases_git_subcommand_dirs.rb)
+- [ ] 5.4 A refused git submit after a reroot leaves the old root's marks (finding: A refused git submit after a reroot leaves the old root's marks) [review] (test: make test-one T=test/editor_explorer_git_reroot.rb)

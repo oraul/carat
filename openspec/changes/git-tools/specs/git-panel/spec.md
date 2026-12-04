@@ -146,7 +146,7 @@ A status whose task fails, as one naming a file in bytes that are not UTF-8 does
 - **THEN** no commit runs, and the empty message shows why
 
 ### Requirement: A filter driver of the repository's own configuration refuses the commands that can run it
-Before the status, an add, and a commit the plugin SHALL read `git config --includes --show-origin --show-scope --get-regexp ^filter[.].*[.](clean|smudge|process)$` from the root, with the safety words and `--no-optional-locks`, and SHALL refuse the command with a message naming the key, running no git beyond the check, while a key comes from the scope `local` (the repository's own file and a file it includes) or `worktree` (config.worktree). A key of the scope `system`, `global`, or `command`, and a key that is no filter command (a partial clone's `remote.NAME.partialclonefilter`), SHALL NOT be refused. A refused status SHALL show the message as the panel's one row.
+Before the status, an add, a commit, and a pull the plugin SHALL read `git config --includes --show-origin --show-scope --get-regexp ^filter[.].*[.](clean|smudge|process)$` from the root, with the safety words and `--no-optional-locks`, and SHALL refuse the command with a message naming the key, running no git beyond the check, while a key comes from the scope `local` (the repository's own file and a file it includes) or `worktree` (config.worktree). A key of the scope `system`, `global`, or `command`, and a key that is no filter command (a partial clone's `remote.NAME.partialclonefilter`), SHALL NOT be refused. A refused status SHALL show the message as the panel's one row.
 
 #### Scenario: A filter driver of the repository's own file refuses the status
 - **WHEN** the check answers `filter.lfs.clean` from the scope `local` and the panel is opened
@@ -167,6 +167,10 @@ Before the status, an add, and a commit the plugin SHALL read `git config --incl
 #### Scenario: A filter driver refuses the commit
 - **WHEN** a filter driver of the repository is set and a commit message is entered
 - **THEN** no commit job starts and the message names the key
+
+#### Scenario: A filter driver refuses the pull
+- **WHEN** a filter driver of the repository is set and a pull is asked for
+- **THEN** no pull job starts, no `git pull` runs, and the message names the key, while a pull with no such key runs after the check
 
 ### Requirement: A command and a key push and pull the branch as jobs
 `:GitPush` and `<leader>gp` SHALL ask the host to push, `:GitPull` and `<leader>gl` to pull, the current branch to or from its upstream, as jobs of the host's transport request, and `:GitCancel` and `<leader>gx` SHALL cancel the job that runs. The panel SHALL read its list again when the job ends, when it is open, and the host SHALL show the job's lines as untrusted text and its exit status. A refusal of the host, as outside a trusted root, SHALL be shown as an error, and a cancel with no job running SHALL say so.

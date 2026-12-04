@@ -1,11 +1,19 @@
 ## ADDED Requirements
 
 ### Requirement: The host checks the directory of a git argv against the trusted roots
-A program the host runs for a plugin, by `run_program` or as a task, whose argv is `git` SHALL be refused, with nothing started, when a `-C` directory before any `--` is not an absolute path with no dot segment under a root of `language.trusted_roots`, or when the roots are not known. The working directory being trusted SHALL NOT make the repository above it trusted.
+A program the host runs for a plugin, by `run_program` or as a task, whose argv is `git` SHALL be refused, with nothing started, when a `-C` directory among the global options (before the subcommand, and before any `--`), or the value of `--git-dir` or `--work-tree` (also in the form `--git-dir=VALUE`) there, is not an absolute path with no dot segment under a root of `language.trusted_roots`, or when the roots are not known. A `-C` after the subcommand (`git grep -C 3 x`, `git log -C`) is an option of that subcommand and SHALL NOT be read as a directory. The working directory being trusted SHALL NOT make the repository above it trusted.
 
 #### Scenario: A root outside every trusted root is refused by the host
 - **WHEN** the working directory is /project/sub, only /project/sub is a trusted root, and a plugin runs git with `-C /project`
 - **THEN** the request fails naming `language.trusted_roots` and no program starts
+
+#### Scenario: A git-dir or a work-tree outside every trusted root is refused
+- **WHEN** only /project is a trusted root and a plugin runs git with `--git-dir=/elsewhere/.git`, `--git-dir /elsewhere/.git`, or `--work-tree /elsewhere`
+- **THEN** the request fails naming `language.trusted_roots` and no program starts, while the same options under /project run
+
+#### Scenario: A -C after the subcommand is not a directory
+- **WHEN** a plugin runs `git grep -C 3 x`, `git diff -C HEAD`, or `git -C /project log -C`
+- **THEN** the program runs, no word after the subcommand being checked as a directory
 
 ### Requirement: The generic program requests refuse commit, push, and pull
 A git argv whose subcommand, read past git's global options (`-C`, `-c`, `--git-dir`, `--work-tree`, and the others that take a value), is `commit`, `push`, or `pull`, or whose global options set an alias or an include (`-c alias.x=`, `--config-env alias.x=`), SHALL be refused by `run_program` and by the program task, with nothing started, since the host's own requests run those under their policy words. Another subcommand, a word after `--`, and a program that is not git SHALL run as before.

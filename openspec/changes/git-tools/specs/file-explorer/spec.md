@@ -20,7 +20,7 @@ Inside a git repository under a root of `language.trusted_roots`, the tree SHALL
 - **THEN** its row shows the name with `?` for U+202E and `!` in dim in the last cell
 
 ### Requirement: The git state is read as tasks on the async port
-The tree SHALL read the state when it opens, on the refresh key, and when its root changes, as three program tasks of the async port and never through a blocking request: `git rev-parse --show-toplevel` from the tree's root, the check of the repository's filter drivers from the repository root, and `git status --porcelain -z --untracked-files=all` from it, each carrying the safety words (`-c protocol.ext.allow=never -c core.fsmonitor=false`), `-C DIRECTORY`, and `--no-optional-locks`. The tree SHALL be drawn and keys handled while git runs, the marks appearing when the status answers. A repository whose own configuration (its file, a file it includes, or config.worktree) sets a filter driver SHALL show no mark and run no status. A refusal of the host (a root outside `language.trusted_roots`, git not on the PATH), a failed task, and a text that is not a repository root SHALL leave no mark and no message. A status of 65,532 bytes or more SHALL be read as cut: its last record is dropped.
+The tree SHALL read the state when it opens, on the refresh key, and when its root changes, as three program tasks of the async port and never through a blocking request: `git rev-parse --show-toplevel` from the tree's root, the check of the repository's filter drivers from the repository root, and `git status --porcelain -z --untracked-files=all` from it, each carrying the safety words (`-c protocol.ext.allow=never -c core.fsmonitor=false`), `-C DIRECTORY`, and `--no-optional-locks`. The tree SHALL be drawn and keys handled while git runs, the marks appearing when the status answers. A repository whose own configuration (its file, a file it includes, or config.worktree) sets a filter driver SHALL show no mark and run no status. A refusal of the host (a root outside `language.trusted_roots`, git not on the PATH), a failed task, and a text that is not a repository root SHALL leave no mark and no message, and the marks read for an earlier root SHALL be dropped, so no row of a new root shows a letter or a dot of the old one. A status of 65,532 bytes or more SHALL be read as cut: its last record is dropped.
 
 #### Scenario: The letters come from tasks
 - **WHEN** the tree opens in a trusted repository
@@ -33,6 +33,10 @@ The tree SHALL read the state when it opens, on the refresh key, and when its ro
 #### Scenario: Outside a trusted root no git runs
 - **WHEN** the tree's root is outside every root of `language.trusted_roots`
 - **THEN** no git runs and no row shows a mark
+
+#### Scenario: A refused status after a reroot leaves no old mark
+- **WHEN** the tree shows marks and its root changes to a directory whose status the host refuses
+- **THEN** no row shows a letter or a dot
 
 #### Scenario: A filter driver of the repository's own file
 - **WHEN** the configuration check lists `filter.x.clean` from the repository's own file
