@@ -394,3 +394,8 @@ The seven findings of the first review round, each one group of tools/tools_back
 
 - The empty userinfo with a password colon (15.1). The host class of URL_RE keeps its colon and bar exclusion, so a sed substitution with those delimiters is no link, and URL_RE gains an alternative of a scheme, two slashes, a colon, any characters but a slash or a blank, and an at sign, so a scheme followed by an empty user, a password, and an at sign is a hit.
 - The wrap limit (15.2). The helpers long_in and long_before of tools/tools_backlog_test.sh hold 76 columns, the wrap of tasks 14.4 and 14.5; the lines past 76 in the header of tools/scan_text.sh (the Usage line gets a continuation line, inside the range usage() prints), the header of tools/gates.sh, and the comment above SKILLS in tools/agent_guard.sh are rewrapped.
+
+## The review of round 1.3 (tasks 16.1 and 16.2)
+
+- The default group list (16.1). The groups= default of tools/tools_backlog_test.sh and the groups line of its header gain the eight names of the review rounds 1.1 and 1.2 (url-userinfo, url-userinfo-colon, bare-assign-flow, scan-header-wrap, gates-header-wrap, check-help-stage, spec-package-words, header-wrap-76), in the dispatcher's order, plus the new default-groups. The default-groups group reads the case labels of the dispatcher and names each one the default list or the header lacks, so a group added later without its place in both lists fails.
+- The GREP_RUNS value (16.2). tools/metrics.sh refuses a GREP_RUNS that is not digits with die(), before the first benchmark run, as tools/analysis_budget.sh refuses a rounds value that is not a number; the file is not written.

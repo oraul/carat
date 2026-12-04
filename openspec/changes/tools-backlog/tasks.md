@@ -312,3 +312,8 @@
 
 - [x] 15.1 URL_RE passes a scheme followed by an empty userinfo and a password colon (finding: URL_RE passes a scheme followed by an empty userinfo and a password colon) [review] (test: sh tools/tools_backlog_test.sh url-userinfo-colon)
 - [x] 15.2 The header-wrap tests allow 78 columns where tasks 14.4 and 14.5 and the guard's own test hold 76 (finding: The header-wrap tests allow 78 columns where tasks 14.4 and 14.5 and the guard's own test hold 76) [review] (test: sh tools/tools_backlog_test.sh header-wrap-76)
+
+## 16. The review of round 1.3 (sprint task 10)
+
+- [ ] 16.1 Eight review-round groups are missing from the default group list and the header (finding: Eight review-round groups are missing from the default group list and the header) [review] (test: sh tools/tools_backlog_test.sh default-groups)
+- [ ] 16.2 GREP_RUNS is not checked to be digits (finding: GREP_RUNS is not checked to be digits) [review] (test: sh tools/tools_backlog_test.sh grep-runs-digits)
