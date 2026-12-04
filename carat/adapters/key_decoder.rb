@@ -42,7 +42,7 @@ module Carat
       # Decodes as many keys as the bytes so far allow.
       #: (String) -> Array[Integer]
       def feed(bytes)
-        @pending = @pending.empty? ? bytes.b : @pending + bytes.b
+        @pending = @pending.empty? ? bytes : @pending.b + bytes.b
         decode
       end
 

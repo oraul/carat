@@ -52,7 +52,9 @@ module Carat
       # page key in Neovim's insert mode does. Outside insert mode an
       # open transaction is a session that ended without LeaveInsert, and
       # is closed first, but for keys :normal feeds (normal_depth above 0),
-      # which join the transaction :normal keeps open.
+      # which join the transaction :normal keeps open. A motion opens
+      # none, since it takes no edit: it allocates no Transaction, and an
+      # edit that ever came of it would wrap itself in one of its own.
       #: (Domain::EditorState, Domain::Command) -> void
       def call(state, command)
         @feed.now = @clock.now
@@ -70,7 +72,7 @@ module Carat
         elsif buffer.transaction_open? && state.normal_depth == 0
           buffer.commit_transaction(before)
         end
-        opened = buffer.begin_transaction(before)
+        opened = handler.kind != :motion && buffer.begin_transaction(before)
         change = handler.repeat && mode != Domain::Mode::INSERT && mode != Domain::Mode::CMDLINE
         edits = buffer.transaction_edits
         if change
