@@ -1,5 +1,8 @@
 require_relative "../../plugin_api"
 require_relative "tree"
+require_relative "git_filters"
+require_relative "git_state"
+require_relative "git_words"
 
 module Carat
   module Plugins

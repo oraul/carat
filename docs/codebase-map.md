@@ -889,6 +889,9 @@ Uses: Plugin contract
 Rules: `docs/architecture.md`, Plugins.
 
 - `carat/plugins/explorer/file_icons.rb`: `Explorer::FileIcons`
+- `carat/plugins/explorer/git_filters.rb`: `Explorer::GitFilters`
+- `carat/plugins/explorer/git_state.rb`: `Explorer::GitState`
+- `carat/plugins/explorer/git_words.rb`: `Explorer::GitWords`
 - `carat/plugins/explorer/node.rb`: `Node`
 - `carat/plugins/explorer/plugin.rb`: `Explorer::Plugin`
 - `carat/plugins/explorer/tree.rb`: `Tree`
