@@ -34,18 +34,25 @@
 
 ## 5. Findings of review round 1.1 (review)
 
-- [x] 5.1 [review] make new-plugin with no GROUP leaves lint failing on the registry group's Uses line (finding: make new-plugin with no GROUP leaves lint failing on the registry group's Uses line): tools/new.sh adds the plugin's group, new or named, to the Uses line of Entry points in sorted order (test: sh tools/architecture_map_test.sh new-uses)
-- [x] 5.2 [review] Concurrency section tags the Thread.new and Fiber.new rule review while the lint now checks it (finding: Concurrency section tags the Thread.new and Fiber.new rule review while the lint now checks it): the Concurrency bullet keeps only the one editor thread, the lint-checked rule living in Drivers (test: sh tools/architecture_map_test.sh concurrency-tags)
-- [x] 5.3 [review] reference_faults sets a code-fence flag it never reads (finding: reference_faults sets a code-fence flag it never reads): the two dead statements go, a numbered reference in a fenced block stays refused, since skipping fences would weaken the gate (test: sh tools/architecture_map_test.sh refs-fence)
-- [x] 5.4 [review] An unplanned production edit rides in a fix commit with no test and no task (finding: An unplanned production edit rides in a fix commit with no test and no task): design.md names the ListTree#listing edit and the analysis budget check that justifies it (test: sh tools/architecture_map_test.sh change-notes)
-- [x] 5.5 [review] ruby-lsp allowed as a reading tool contradicts the no-CRuby rule that the same file and CLAUDE.md state (finding: ruby-lsp allowed as a reading tool contradicts the no-CRuby rule that the same file and CLAUDE.md state): the Stack section of docs/conventions.md scopes its CRuby rule to building and testing carat and names ruby-lsp as the one reading-tool exception, CLAUDE.md staying as it is (test: sh tools/architecture_map_test.sh cruby-scope)
+- [x] 5.1 make new-plugin with no GROUP leaves lint failing on the registry group's Uses line (finding: make new-plugin with no GROUP leaves lint failing on the registry group's Uses line) [review] (test: sh tools/architecture_map_test.sh new-uses)
+  tools/new.sh adds the plugin's group, new or named, to the Uses line of Entry points in sorted order
+- [x] 5.2 Concurrency section tags the Thread.new and Fiber.new rule review while the lint now checks it (finding: Concurrency section tags the Thread.new and Fiber.new rule review while the lint now checks it) [review] (test: sh tools/architecture_map_test.sh concurrency-tags)
+  the Concurrency bullet keeps only the one editor thread, the lint-checked rule living in Drivers
+- [x] 5.3 reference_faults sets a code-fence flag it never reads (finding: reference_faults sets a code-fence flag it never reads) [review] (test: sh tools/architecture_map_test.sh refs-fence)
+  the two dead statements go, a numbered reference in a fenced block stays refused, since skipping fences would weaken the gate
+- [x] 5.4 An unplanned production edit rides in a fix commit with no test and no task (finding: An unplanned production edit rides in a fix commit with no test and no task) [review] (test: sh tools/architecture_map_test.sh change-notes)
+  design.md names the ListTree#listing edit and the analysis budget check that justifies it
+- [x] 5.5 ruby-lsp allowed as a reading tool contradicts the no-CRuby rule that the same file and CLAUDE.md state (finding: ruby-lsp allowed as a reading tool contradicts the no-CRuby rule that the same file and CLAUDE.md state) [review] (test: sh tools/architecture_map_test.sh cruby-scope)
+  the Stack section of docs/conventions.md scopes its CRuby rule to building and testing carat and names ruby-lsp as the one reading-tool exception, CLAUDE.md staying as it is
 
 ## Deferred to the user
 
 Tasks of review round 1.1 that edit a file the rules card reserves to the user. The permission system refused the edit to `tools/agent_guard.sh`, and that refusal stands: no route to either file was tried again. They carry no checkbox, so the test-first check of the change skips them, and each has its own section of `docs/sprints/deferred.md`. The red test of 5.6 is kept as the `guard-group` group of `tools/architecture_map_test.sh`, which runs only when named and fails until the guard edit lands.
 
-- 5.6 [review] Contributor guard refuses the GROUP make variable that the generators now take (finding: Contributor guard refuses the GROUP make variable that the generators now take): tools/agent_guard.sh admits GROUP in MAKE_VARS and drops AREA, the guard case of tools/tools_test.sh takes GROUP="Ex commands and files", and a case holds a GROUP value with spaces passing; a guard file, approved under Decided by the user (test: sh tools/architecture_map_test.sh guard-group) Deferred to the user: the permission system refused the edit, so it is neither done nor dropped (see docs/sprints/deferred.md).
-- 5.7 [review] The contributor agent still says the map gives the area of each file (finding: The contributor agent still says the map gives the area of each file): .claude/agents/contributor.md reads "the group of each file", that word alone changing; a file under .claude/, approved under Decided by the user (test: sh tools/architecture_map_test.sh agent-wording) Deferred to the user: the permission system refused the edit, so it is neither done nor dropped (see docs/sprints/deferred.md).
+- 5.6 Contributor guard refuses the GROUP make variable that the generators now take (finding: Contributor guard refuses the GROUP make variable that the generators now take) [review] (test: sh tools/architecture_map_test.sh guard-group)
+  tools/agent_guard.sh admits GROUP in MAKE_VARS and drops AREA, the guard case of tools/tools_test.sh takes GROUP="Ex commands and files", and a case holds a GROUP value with spaces passing; a guard file, approved under Decided by the user. Deferred to the user: the permission system refused the edit, so it is neither done nor dropped (see docs/sprints/deferred.md).
+- 5.7 The contributor agent still says the map gives the area of each file (finding: The contributor agent still says the map gives the area of each file) [review] (test: sh tools/architecture_map_test.sh agent-wording)
+  .claude/agents/contributor.md reads "the group of each file", that word alone changing; a file under .claude/, approved under Decided by the user. Deferred to the user: the permission system refused the edit, so it is neither done nor dropped (see docs/sprints/deferred.md).
 
 ## Decided by the user
 
