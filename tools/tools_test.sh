@@ -2210,5 +2210,6 @@ expect "tools backlog: the tools-test-open-pr-refusals group passes" 0 '^ok   to
 expect "tools backlog: the tools-test-forged-git group passes" 0 '^ok   tools backlog: tools-test-forged-git$' sh "$here/tools_backlog_test.sh" tools-test-forged-git
 expect "tools backlog: the tools-test-hook-count group passes" 0 '^ok   tools backlog: tools-test-hook-count$' sh "$here/tools_backlog_test.sh" tools-test-hook-count
 expect "tools backlog: the tools-test-hook-tmpdir group passes" 0 '^ok   tools backlog: tools-test-hook-tmpdir$' sh "$here/tools_backlog_test.sh" tools-test-hook-tmpdir
+expect "tools backlog: the tools-test-spec-cases group passes" 0 '^ok   tools backlog: tools-test-spec-cases$' sh "$here/tools_backlog_test.sh" tools-test-spec-cases
 echo "$passed/$total passed"
 test "$passed" -eq "$total"
