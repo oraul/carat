@@ -1609,7 +1609,7 @@ printf '#!/bin/sh\ncat >/dev/null\nexit 0\n' > tools/scan_text.sh
 cp tools/scan_text.sh tools/pr_scan.sh
 echo "see $LINK" >> README.md
 commit "chore: a scanner that passes everything"
-expect "pr_scan: the base's scanner reads a head that replaces the scanner" 1 "^README[.]md:[0-9]+: url: " prscan "chore: clean" "## Summary"
+expect "pr_scan: reads the scanner beside itself, never the checkout's" 1 "^README[.]md:[0-9]+: url: " prscan "chore: clean" "## Summary"
 expect "repository: the scan workflow checks out the base's scanner to its own path, without credentials, and runs it in the head" 0 "^good$" \
   sh -c 'f="$1/../.github/workflows/scan.yml"
     awk "/^      - name:/ { step = \$0 } /ref: [$][{][{] github.event.pull_request.base.sha [}][}]\$/ { print step }" "$f" | grep -q "the base" &&
