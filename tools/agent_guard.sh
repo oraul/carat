@@ -22,15 +22,15 @@
 # Usage: sh tools/agent_guard.sh contributor < HOOK-JSON
 #
 # A Bash command is read as the shell reads it: words with their quotes
-# and escapes removed, operators (; && || | &), redirections, and
-# comments, which end at the line break with no continuation. Refused
-# outright, since the guard cannot know what they run: $ in any form
-# (variables, substitutions, ANSI-C quoting), backquotes, parentheses,
-# here-documents, unquoted * ? [ ] { }, a leading ~, a command named by a
-# path, and an assignment before a command other than BASE before
-# tools/gates.sh and the pinned git configuration before git. Every simple
-# command must then match a form of the profile; every word with a parent
-# step (..) as a path segment is refused.
+# and escapes removed, operators (; && || | &), redirections (none from
+# /dev/tcp or /dev/udp), and comments, which end at the line break with no
+# continuation. Refused outright, since the guard cannot know what they run:
+# $ in any form (variables, substitutions, ANSI-C quoting), backquotes,
+# parentheses, here-documents, unquoted * ? [ ] { }, a leading ~, a command
+# named by a path, and an assignment before a command other than BASE
+# before tools/gates.sh and the pinned git configuration before git. Every
+# simple command must then match a form of the profile; every word with a
+# parent step (..) as a path segment is refused.
 #
 # The forms: ls cat head tail wc grep diff cmp sort (the short options of
 # SORT_FLAGS, -k, and -t) uniq (one file at most) cut tr nl comm basename
@@ -862,7 +862,7 @@ judge() {
 redirect() {
   word_rules "$2"
   case "$1" in
-    r) ;;
+    r) case "$2" in /dev/tcp/*|/dev/udp/*) refuse "an input redirection from $2, which bash opens as a network connection" ;; esac ;;
     d) matches "$2" '^([0-9]+|-)$' || { write_target "$2" redirect; [ "$2" = /dev/null ] || wrote_now=1; } ;;
     *) write_target "$2" redirect; [ "$2" = /dev/null ] || wrote_now=1 ;;
   esac
