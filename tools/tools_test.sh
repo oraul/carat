@@ -2121,6 +2121,7 @@ expect "tools backlog: the bare-assign-compare group passes" 0 '^ok   tools back
 expect "tools backlog: the scan-log-once group passes" 0 '^ok   tools backlog: scan-log-once$' sh "$here/tools_backlog_test.sh" scan-log-once
 expect "tools backlog: the shared-patterns group passes" 0 '^ok   tools backlog: shared-patterns$' sh "$here/tools_backlog_test.sh" shared-patterns
 expect "tools backlog: the rules-header group passes" 0 '^ok   tools backlog: rules-header$' sh "$here/tools_backlog_test.sh" rules-header
+expect "tools backlog: the documentation-comment group passes" 0 '^ok   tools backlog: documentation-comment$' sh "$here/tools_backlog_test.sh" documentation-comment
 
 echo "$passed/$total passed"
 test "$passed" -eq "$total"

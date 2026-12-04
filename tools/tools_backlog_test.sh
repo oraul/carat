@@ -3,7 +3,7 @@
 # admits and refuses, and the other tools the sprint's tasks touch.
 # tools/tools_test.sh runs every group as a case.
 # Usage: sh tools/tools_backlog_test.sh [GROUP...]   with no group, every group runs;
-# groups: redirect-read, cp-target, openspec-pin, modules, hook-cwd, json-escapes, tilde, uniq-value, cd-relative, change-lookup, printf-header, dangling-link, worktree-once, ruby-guard, trailer-copies, binary-scan, gate-paths, replace-refs, merge-resolution, fail-count, scanner-status, attribution-block, scenario-names, docs-one-fail, session-line, shared-helpers, gates-header, unused-vars, hosted-origin, ci-scope, ci-scope-renames, ci-scope-one-call, ci-scope-spin-passed, ci-scope-sha-case, ci-scope-defaults, ci-scope-answer-comment, ci-scope-environment, open-pr-branch-read, open-pr-branch-types, open-pr-same-part, open-pr-view-once, open-pr-scanner-status, open-pr-whole-match, risky-config, config-formats, scan-missing-file, scan-scheme-host, bare-assign-compare, scan-log-once, shared-patterns, rules-header
+# groups: redirect-read, cp-target, openspec-pin, modules, hook-cwd, json-escapes, tilde, uniq-value, cd-relative, change-lookup, printf-header, dangling-link, worktree-once, ruby-guard, trailer-copies, binary-scan, gate-paths, replace-refs, merge-resolution, fail-count, scanner-status, attribution-block, scenario-names, docs-one-fail, session-line, shared-helpers, gates-header, unused-vars, hosted-origin, ci-scope, ci-scope-renames, ci-scope-one-call, ci-scope-spin-passed, ci-scope-sha-case, ci-scope-defaults, ci-scope-answer-comment, ci-scope-environment, open-pr-branch-read, open-pr-branch-types, open-pr-same-part, open-pr-view-once, open-pr-scanner-status, open-pr-whole-match, risky-config, config-formats, scan-missing-file, scan-scheme-host, bare-assign-compare, scan-log-once, shared-patterns, rules-header, documentation-comment
 # Run from anywhere; paths come from this file's place.
 set -u
 here=$(cd "$(dirname "$0")" && pwd)
@@ -1216,7 +1216,26 @@ lines_with_width() {
   awk -v n="$2" 'length > n { c++ } END { print c + 0 }' "$1"
 }
 
-groups=${*:-redirect-read cp-target openspec-pin modules hook-cwd json-escapes tilde uniq-value cd-relative change-lookup printf-header dangling-link worktree-once ruby-guard trailer-copies binary-scan gate-paths replace-refs merge-resolution fail-count scanner-status attribution-block scenario-names docs-one-fail session-line shared-helpers gates-header unused-vars hosted-origin ci-scope ci-scope-renames ci-scope-one-call ci-scope-spin-passed ci-scope-sha-case ci-scope-defaults ci-scope-answer-comment ci-scope-environment open-pr-branch-read open-pr-branch-types open-pr-same-part open-pr-view-once open-pr-scanner-status open-pr-whole-match risky-config config-formats scan-missing-file scan-scheme-host bare-assign-compare scan-log-once shared-patterns rules-header}
+# flat FILE: the comment lines of FILE as one line, with the marks gone.
+flat() {
+  sed 's/^# \{0,1\}//' "$1" | tr '\n' ' '
+}
+
+group_documentation_comment() {
+  comment_above "$here/rules.sh" documentation > "$proj/doc.comment"
+  header_of "$here/ci_scope.sh" > "$proj/scope.header"
+  flat "$proj/doc.comment" > "$proj/doc.flat"
+  flat "$proj/scope.header" > "$proj/scope.flat"
+  check "documentation-comment: the comment says which stages documentation decides" 0 'compile, test, and bench' cat "$proj/doc.flat"
+  check "documentation-comment: the comment says TOOLS_RE alone decides the tools stage" 0 'TOOLS_RE alone' cat "$proj/doc.flat"
+  check "documentation-comment: the comment names .claude/commands/ as a TOOLS_RE path" 0 '[.]claude/commands/' cat "$proj/doc.flat"
+  check "documentation-comment: the comment no longer says no tool case reads a path" 0 '^0$' lines_with "$proj/doc.comment" 'tool case'
+  check "documentation-comment: no line of it is over 76 columns" 0 '^0$' lines_with_width "$proj/doc.comment" 76
+  check "documentation-comment: ci_scope.sh says TOOLS_RE alone decides the tools output" 0 'TOOLS_RE in tools/rules.sh alone' cat "$proj/scope.flat"
+  check "documentation-comment: ci_scope.sh no longer says a tools case reads a path" 0 '^0$' lines_with "$proj/scope.header" 'tools case'
+}
+
+groups=${*:-redirect-read cp-target openspec-pin modules hook-cwd json-escapes tilde uniq-value cd-relative change-lookup printf-header dangling-link worktree-once ruby-guard trailer-copies binary-scan gate-paths replace-refs merge-resolution fail-count scanner-status attribution-block scenario-names docs-one-fail session-line shared-helpers gates-header unused-vars hosted-origin ci-scope ci-scope-renames ci-scope-one-call ci-scope-spin-passed ci-scope-sha-case ci-scope-defaults ci-scope-answer-comment ci-scope-environment open-pr-branch-read open-pr-branch-types open-pr-same-part open-pr-view-once open-pr-scanner-status open-pr-whole-match risky-config config-formats scan-missing-file scan-scheme-host bare-assign-compare scan-log-once shared-patterns rules-header documentation-comment}
 for g in $groups; do
   case $g in
     redirect-read) group_redirect_read ;;
@@ -1270,6 +1289,7 @@ for g in $groups; do
     scan-log-once) group_scan_log_once ;;
     shared-patterns) group_shared_patterns ;;
     rules-header) group_rules_header ;;
+    documentation-comment) group_documentation_comment ;;
     *) echo "unknown group: $g"; exit 2 ;;
   esac
 done
