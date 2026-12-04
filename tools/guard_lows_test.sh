@@ -3,7 +3,7 @@
 # admits and refuses, the lines of the agent files and docs it relies on.
 # tools/tools_test.sh runs every group as a case.
 # Usage: sh tools/guard_lows_test.sh [GROUP...]   with no group, every group runs;
-# groups: skill-guard, skill-matchers, skill-docs
+# groups: skill-guard, skill-matchers, skill-docs, pager
 # Run from anywhere; paths come from this file's place.
 set -u
 here=$(cd "$(dirname "$0")" && pwd)
@@ -84,12 +84,40 @@ group_skill_docs() {
     sh -c 'grep -q -F -e "- \`tools/guard_lows_test.sh\`:" "$1/docs/codebase-map.md" && echo yes' _ "$root"
 }
 
-groups=${*:-skill-guard skill-matchers skill-docs}
+# pager_call: the contributor profile's answer to a harmless Bash call in
+# the project $proj, whose .git/config the group sets keys in.
+pager_call() {
+  printf '{"session_id":"s","hook_event_name":"PreToolUse","tool_name":"Bash","tool_input":{"command":"ls"}}' |
+    CLAUDE_PROJECT_DIR=$proj sh "$here/agent_guard.sh" contributor
+}
+
+# pager_gate: the origin gate's answer for the project $proj, whose base is
+# the local HEAD, so no ls-remote runs.
+pager_gate() {
+  (cd "$proj" && BASE=HEAD sh "$here/gates.sh" origin)
+}
+
+group_pager() {
+  git -C "$proj" -c user.name=t -c user.email=t@t commit -q --allow-empty -m init > /dev/null 2>&1
+  check "pager: a clean configuration refuses no call" 0 '^$' pager_call
+  check "pager: the origin gate passes a clean configuration" 0 'ok   origin' pager_gate
+  for k in core.pager pager.log pager.diff pager.branch; do
+    git -C "$proj" config "$k" 'touch planted'
+    check "pager: the guard refuses $k" 2 "every call while the repository configuration sets $k" pager_call
+    check "pager: the origin gate refuses $k" 1 "FAIL origin: the repository configuration sets $k" pager_gate
+    git -C "$proj" config --unset "$k"
+  done
+  check "pager: the guard's risky keys are the gates'" 0 '^same$' \
+    sh -c '[ "$(grep "^RISKY_CONFIG=" "$1/agent_guard.sh")" = "$(grep "^RISKY_CONFIG=" "$1/rules.sh")" ] && echo same' _ "$here"
+}
+
+groups=${*:-skill-guard skill-matchers skill-docs pager}
 for g in $groups; do
   case $g in
     skill-guard) group_skill_guard ;;
     skill-matchers) group_skill_matchers ;;
     skill-docs) group_skill_docs ;;
+    pager) group_pager ;;
     *) echo "unknown group: $g"; exit 2 ;;
   esac
 done

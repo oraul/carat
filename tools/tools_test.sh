@@ -1935,6 +1935,7 @@ expect "guard lows: an unknown group is refused" 2 "^unknown group: nope$" sh "$
 expect "guard lows: the skill-guard group passes" 0 '^ok   guard lows: skill-guard$' sh "$here/guard_lows_test.sh" skill-guard
 expect "guard lows: the skill-matchers group passes" 0 '^ok   guard lows: skill-matchers$' sh "$here/guard_lows_test.sh" skill-matchers
 expect "guard lows: the skill-docs group passes" 0 '^ok   guard lows: skill-docs$' sh "$here/guard_lows_test.sh" skill-docs
+expect "guard lows: the pager group passes" 0 '^ok   guard lows: pager$' sh "$here/guard_lows_test.sh" pager
 
 echo "$passed/$total passed"
 test "$passed" -eq "$total"
