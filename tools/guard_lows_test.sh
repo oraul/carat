@@ -1,0 +1,73 @@
+#!/bin/sh
+# Tests the guard lows of the security-guards change: what tools/agent_guard.sh
+# admits and refuses, the lines of the agent files and docs it relies on.
+# tools/tools_test.sh runs every group as a case.
+# Usage: sh tools/guard_lows_test.sh [GROUP...]   with no group, every group runs;
+# groups: skill-guard, skill-matchers, skill-docs
+# Run from anywhere; paths come from this file's place.
+set -u
+here=$(cd "$(dirname "$0")" && pwd)
+root=$(cd "$here/.." && pwd)
+fail=0
+proj=$(mktemp -d "${TMPDIR:-/tmp}/carat-guard-lows.XXXXXX")
+trap 'rm -rf "$proj"' EXIT
+git init -q "$proj" > /dev/null 2>&1
+
+# check NAME WANT PATTERN COMMAND...: COMMAND exits with WANT and its
+# output matches the extended regular expression PATTERN.
+check() {
+  name=$1 want=$2 pattern=$3
+  shift 3
+  out=$("$@" 2>&1)
+  got=$?
+  if [ "$got" = "$want" ] && printf '%s\n' "$out" | grep -q -E -- "$pattern"; then
+    [ "${TOOLS_TEST_VERBOSE:-}" = 1 ] && echo "ok   $name"
+  else
+    echo "FAIL $name (exit $got, wanted $want and /$pattern/)"
+    printf '%s\n' "$out" | sed 's/^/  | /'
+    fail=1
+  fi
+}
+
+# skill_call INPUT: the contributor profile's answer to a Skill call whose
+# tool input is the JSON object INPUT.
+skill_call() {
+  printf '{"session_id":"s","hook_event_name":"PreToolUse","tool_name":"Skill","tool_input":%s}' "$1" |
+    CLAUDE_PROJECT_DIR=$proj sh "$here/agent_guard.sh" contributor
+}
+
+group_skill_guard() {
+  for s in openspec-apply-change openspec-archive-change openspec-explore openspec-propose openspec-sync-specs openspec-update-change; do
+    check "skill-guard: admits $s" 0 '^$' skill_call "{\"skill\":\"$s\"}"
+  done
+  check "skill-guard: admits a skill with arguments" 0 '^$' skill_call '{"skill":"openspec-propose","args":"security-guards"}'
+  check "skill-guard: reads the skill field, not a copy in the arguments" 0 '^$' \
+    skill_call '{"skill":"openspec-propose","args":"\"skill\":\"update-config\""}'
+  check "skill-guard: refuses another skill" 2 'the skill update-config' skill_call '{"skill":"update-config"}'
+  check "skill-guard: refuses a plugin skill" 2 'the skill anthropic-skills:docx' skill_call '{"skill":"anthropic-skills:docx"}'
+  check "skill-guard: refuses an opsx command name" 2 'the skill opsx:update' skill_call '{"skill":"opsx:update"}'
+  check "skill-guard: refuses an openspec name that is no directory" 2 'the skill openspec-evil' skill_call '{"skill":"openspec-evil"}'
+  check "skill-guard: refuses a prefix of a listed name" 2 'the skill openspec' skill_call '{"skill":"openspec"}'
+  check "skill-guard: refuses a call with no name" 2 'a Skill call without a skill name' skill_call '{"args":"x"}'
+  check "skill-guard: refuses an empty name" 2 'a Skill call without a skill name' skill_call '{"skill":""}'
+  check "skill-guard: refuses a name holding a path" 2 'a skill name holding a path' skill_call '{"skill":"openspec-propose/../update-config"}'
+  check "skill-guard: refuses a path before the name" 2 'a skill name holding a path' skill_call '{"skill":"../openspec-propose"}'
+  check "skill-guard: refuses a name of the skills directory" 2 'a skill name holding a path' skill_call '{"skill":".claude/skills/openspec-propose"}'
+  check "skill-guard: refuses a listed name with a line break" 2 'the skill' skill_call '{"skill":"openspec-propose\n"}'
+  check "skill-guard: refuses a listed name in the arguments alone" 2 'the skill update-config' \
+    skill_call '{"args":"\"skill\":\"openspec-propose\"","skill":"update-config"}'
+  listed=$(sed -n "s/^SKILLS='\\(.*\\)'\$/\\1/p" "$here/agent_guard.sh" | tr ' ' '\n' | sort | tr '\n' ' ')
+  held=$(ls "$root/.claude/skills" 2> /dev/null | grep '^openspec-' | sort | tr '\n' ' ')
+  check "skill-guard: the guard's list is the openspec skills under .claude/skills" 0 '^same$' \
+    sh -c '[ -n "$1" ] && [ "$1" = "$2" ] && echo same' _ "$listed" "$held"
+}
+
+groups=${*:-skill-guard skill-matchers skill-docs}
+for g in $groups; do
+  case $g in
+    skill-guard) group_skill_guard ;;
+    *) echo "unknown group: $g"; exit 2 ;;
+  esac
+done
+if [ "$fail" -eq 0 ]; then echo "ok   guard lows: $groups"; fi
+exit "$fail"

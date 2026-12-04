@@ -1929,5 +1929,10 @@ expect "async port: a test plugin that submits a task and declares 2.18 passes t
 expect "async port: a directory without the plugin task fails the requires group" 1 '^fail: carat/use_cases/plugins/plugin_task[.]rb does not exist$' sh -c 'cd "$1" && sh "$2" requires' _ "$work/async_port" "$here/async_port_test.sh"
 expect "async port: a plugin task that requires task_requests fails the requires group" 1 '^fail: carat/use_cases/plugins/plugin_task[.]rb requires task_requests, which requires it back$' sh -c 'rm -rf "$1/req" && mkdir -p "$1/req/carat/use_cases/plugins" && printf "%s\n" "require_relative \"task_requests\"" > "$1/req/carat/use_cases/plugins/plugin_task.rb" && cd "$1/req" && sh "$2" requires' _ "$work/async_port" "$here/async_port_test.sh"
 
+# The guard lows' test (tools/guard_lows_test.sh): an unknown group is refused,
+# and each group passes.
+expect "guard lows: an unknown group is refused" 2 "^unknown group: nope$" sh "$here/guard_lows_test.sh" nope
+expect "guard lows: the skill-guard group passes" 0 '^ok   guard lows: skill-guard$' sh "$here/guard_lows_test.sh" skill-guard
+
 echo "$passed/$total passed"
 test "$passed" -eq "$total"
