@@ -82,7 +82,7 @@
 - [x] 11.2 DeletePath and RenamePath promise a later change that no backlog or deferred entry records (finding: DeletePath and RenamePath promise a later change that no backlog or deferred entry records) [review] (test: sh tools/guard_lows_test.sh deferred-links)
   Add the entry to docs/sprints/deferred.md (rename and delete by descriptor, the Spinel limit unknown) and make the two comments point at it
 
-## 9. Verify failures of the static gates
+## 12. Verify failures of the static gates
 
 - [x] 12.1 Name the seven scenarios no test named, as "# Scenario:" comments in the tests that hold them [verify] (test: sh tools/guard_lows_test.sh scenario-names)
 - [x] 12.2 Say in README.md the ex range forms the change added, as its spec changed [verify] (test: sh tools/guard_lows_test.sh readme-ranges)
