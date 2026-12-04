@@ -14,7 +14,7 @@ Every Neovim command Carat implements has a row here and a table-driven test. Th
 | pending keys | The keys typed so far show at the right of the message row in `MsgDim`, as `showcmd` | `editor_grammar`, `adapters_frame_presenter` |
 | prefix wait | Keys that only begin a command (`g`, `z`, `<C-w>`, `<leader>`) wait for the next key with no time limit, as Neovim's built-in commands do; a key that is bound and begins a longer binding, a prefix in insert or command-line mode, and a prefix that only configured bindings (the user's or a project's keymap lines) begin, are resolved after `timeoutlen`, the last unless the key hints open first | `editor_normal`, `editor_windows`, `editor_explorer`, `smoke_editor` |
 
-Differences from Neovim: a different operator after a pending one cancels silently instead of beeping; the `o_v`, `o_V`, and `o_CTRL-V` prefixes are not implemented; counts before `i a I A o O :` are ignored.
+Differences from Neovim: a different operator after a pending one cancels silently instead of beeping; the `o_v`, `o_V`, and `o_CTRL-V` prefixes are not implemented; counts before `i a I A o O` are ignored.
 
 ## Normal mode
 
