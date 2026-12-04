@@ -3,7 +3,7 @@
 # admits and refuses, and the other tools the sprint's tasks touch.
 # tools/tools_test.sh runs every group as a case.
 # Usage: sh tools/tools_backlog_test.sh [GROUP...]   with no group, every group runs;
-# groups: redirect-read, cp-target, openspec-pin, modules, hook-cwd, json-escapes, tilde, uniq-value, cd-relative, change-lookup, printf-header, dangling-link, worktree-once, ruby-guard, trailer-copies, binary-scan, gate-paths, replace-refs, merge-resolution, fail-count, scanner-status, attribution-block, scenario-names, docs-one-fail, session-line, shared-helpers, gates-header, unused-vars, hosted-origin, ci-scope, ci-scope-renames, ci-scope-one-call, ci-scope-spin-passed, ci-scope-sha-case, ci-scope-defaults, ci-scope-answer-comment, ci-scope-environment, open-pr-branch-read, open-pr-branch-types, open-pr-same-part, open-pr-view-once, open-pr-scanner-status, open-pr-whole-match, risky-config, config-formats, scan-missing-file, scan-scheme-host, bare-assign-compare, scan-log-once, shared-patterns
+# groups: redirect-read, cp-target, openspec-pin, modules, hook-cwd, json-escapes, tilde, uniq-value, cd-relative, change-lookup, printf-header, dangling-link, worktree-once, ruby-guard, trailer-copies, binary-scan, gate-paths, replace-refs, merge-resolution, fail-count, scanner-status, attribution-block, scenario-names, docs-one-fail, session-line, shared-helpers, gates-header, unused-vars, hosted-origin, ci-scope, ci-scope-renames, ci-scope-one-call, ci-scope-spin-passed, ci-scope-sha-case, ci-scope-defaults, ci-scope-answer-comment, ci-scope-environment, open-pr-branch-read, open-pr-branch-types, open-pr-same-part, open-pr-view-once, open-pr-scanner-status, open-pr-whole-match, risky-config, config-formats, scan-missing-file, scan-scheme-host, bare-assign-compare, scan-log-once, shared-patterns, rules-header
 # Run from anywhere; paths come from this file's place.
 set -u
 here=$(cd "$(dirname "$0")" && pwd)
@@ -1192,7 +1192,31 @@ group_shared_patterns() {
     env GH_REPO=o/r sh "$here/open_pr.sh" open wip/x "$proj/opr-open"
 }
 
-groups=${*:-redirect-read cp-target openspec-pin modules hook-cwd json-escapes tilde uniq-value cd-relative change-lookup printf-header dangling-link worktree-once ruby-guard trailer-copies binary-scan gate-paths replace-refs merge-resolution fail-count scanner-status attribution-block scenario-names docs-one-fail session-line shared-helpers gates-header unused-vars hosted-origin ci-scope ci-scope-renames ci-scope-one-call ci-scope-spin-passed ci-scope-sha-case ci-scope-defaults ci-scope-answer-comment ci-scope-environment open-pr-branch-read open-pr-branch-types open-pr-same-part open-pr-view-once open-pr-scanner-status open-pr-whole-match risky-config config-formats scan-missing-file scan-scheme-host bare-assign-compare scan-log-once shared-patterns}
+# documented PATH: whether documentation() of tools/rules.sh takes PATH.
+documented() {
+  sh -c '. "$1/rules.sh"; if documentation "$2"; then echo yes; else echo no; fi' _ "$here" "$1"
+}
+
+group_rules_header() {
+  header_of "$here/rules.sh" > "$proj/rules.header"
+  for name in documentation RECORDS_RE TOOLS_RE TRAILER BRANCH_RE HOSTED_ORIGIN_RE RISKY_CONFIG; do
+    check "rules-header: the header names $name" 0 "$name" cat "$proj/rules.header"
+  done
+  check "rules-header: no header line is over 76 columns" 0 '^0$' lines_with_width "$proj/rules.header" 76
+  check "rules-header: no test is written as a negation followed by return" 0 '^0$' lines_with "$here/rules.sh" '^[[:space:]]*! .*[|][|] (return|exit)'
+  for row in openspec/changes/x/tasks.md:yes docs/queue-backlog.md:yes docs/backlog/tools/x.sh.md:yes docs/notes.md:yes LICENSE:yes \
+      carat/buffer.rb:no docs/actions.md:no docs/architecture.md:no docs/codebase-map.md:no .claude/agents/x.md:no \
+      .claude/settings.json:no .claude/commands/x.md:yes README.md:yes Makefile:no; do
+    check "rules-header: documentation answers ${row%:*} with ${row#*:}" 0 "^${row#*:}\$" documented "${row%:*}"
+  done
+}
+
+# lines_with_width FILE N: the count of lines of FILE longer than N columns.
+lines_with_width() {
+  awk -v n="$2" 'length > n { c++ } END { print c + 0 }' "$1"
+}
+
+groups=${*:-redirect-read cp-target openspec-pin modules hook-cwd json-escapes tilde uniq-value cd-relative change-lookup printf-header dangling-link worktree-once ruby-guard trailer-copies binary-scan gate-paths replace-refs merge-resolution fail-count scanner-status attribution-block scenario-names docs-one-fail session-line shared-helpers gates-header unused-vars hosted-origin ci-scope ci-scope-renames ci-scope-one-call ci-scope-spin-passed ci-scope-sha-case ci-scope-defaults ci-scope-answer-comment ci-scope-environment open-pr-branch-read open-pr-branch-types open-pr-same-part open-pr-view-once open-pr-scanner-status open-pr-whole-match risky-config config-formats scan-missing-file scan-scheme-host bare-assign-compare scan-log-once shared-patterns rules-header}
 for g in $groups; do
   case $g in
     redirect-read) group_redirect_read ;;
@@ -1245,6 +1269,7 @@ for g in $groups; do
     bare-assign-compare) group_bare_assign_compare ;;
     scan-log-once) group_scan_log_once ;;
     shared-patterns) group_shared_patterns ;;
+    rules-header) group_rules_header ;;
     *) echo "unknown group: $g"; exit 2 ;;
   esac
 done
