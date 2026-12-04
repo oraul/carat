@@ -3,7 +3,7 @@
 # admits and refuses, and the other tools the sprint's tasks touch.
 # tools/tools_test.sh runs every group as a case.
 # Usage: sh tools/tools_backlog_test.sh [GROUP...]   with no group, every group runs;
-# groups: redirect-read, cp-target, openspec-pin, modules, hook-cwd, json-escapes, tilde, uniq-value, cd-relative, change-lookup, printf-header, dangling-link, worktree-once, ruby-guard, trailer-copies, binary-scan, gate-paths, replace-refs, merge-resolution, fail-count, scanner-status, attribution-block, scenario-names, docs-one-fail, session-line, shared-helpers, gates-header, unused-vars, hosted-origin, ci-scope, ci-scope-renames, ci-scope-one-call, ci-scope-spin-passed, ci-scope-sha-case
+# groups: redirect-read, cp-target, openspec-pin, modules, hook-cwd, json-escapes, tilde, uniq-value, cd-relative, change-lookup, printf-header, dangling-link, worktree-once, ruby-guard, trailer-copies, binary-scan, gate-paths, replace-refs, merge-resolution, fail-count, scanner-status, attribution-block, scenario-names, docs-one-fail, session-line, shared-helpers, gates-header, unused-vars, hosted-origin, ci-scope, ci-scope-renames, ci-scope-one-call, ci-scope-spin-passed, ci-scope-sha-case, ci-scope-defaults
 # Run from anywhere; paths come from this file's place.
 set -u
 here=$(cd "$(dirname "$0")" && pwd)
@@ -892,7 +892,15 @@ group_ci_scope_sha_case() {
   check "ci-scope-sha-case: the loop tests the sha with a case pattern" 0 '^1$' lines_with "$here/ci_scope.sh" 'case "[$]sha" in'
 }
 
-groups=${*:-redirect-read cp-target openspec-pin modules hook-cwd json-escapes tilde uniq-value cd-relative change-lookup printf-header dangling-link worktree-once ruby-guard trailer-copies binary-scan gate-paths replace-refs merge-resolution fail-count scanner-status attribution-block scenario-names docs-one-fail session-line shared-helpers gates-header unused-vars hosted-origin ci-scope ci-scope-renames ci-scope-one-call ci-scope-spin-passed ci-scope-sha-case}
+group_ci_scope_defaults() {
+  check "ci-scope-defaults: PR and HEAD_SHA keep a default only in the guard that names them" 0 '^1$' lines_with "$here/ci_scope.sh" '[$][{](PR|HEAD_SHA):-[}]'
+  green_repo df1 change_notes
+  check "ci-scope-defaults: a named pull request still finds its green head" 0 "^run=false: only documentation that no test reads changed since the last green head $green_a\$" green_in df1
+  check "ci-scope-defaults: no pull request named still runs" 0 '^run=true: tools/x[.]sh is code, configuration, or a document a test reads, and no pull request was named' \
+    scope_in df1 EVENT=pull_request
+}
+
+groups=${*:-redirect-read cp-target openspec-pin modules hook-cwd json-escapes tilde uniq-value cd-relative change-lookup printf-header dangling-link worktree-once ruby-guard trailer-copies binary-scan gate-paths replace-refs merge-resolution fail-count scanner-status attribution-block scenario-names docs-one-fail session-line shared-helpers gates-header unused-vars hosted-origin ci-scope ci-scope-renames ci-scope-one-call ci-scope-spin-passed ci-scope-sha-case ci-scope-defaults}
 for g in $groups; do
   case $g in
     redirect-read) group_redirect_read ;;
@@ -929,6 +937,7 @@ for g in $groups; do
     ci-scope-one-call) group_ci_scope_one_call ;;
     ci-scope-spin-passed) group_ci_scope_spin_passed ;;
     ci-scope-sha-case) group_ci_scope_sha_case ;;
+    ci-scope-defaults) group_ci_scope_defaults ;;
     *) echo "unknown group: $g"; exit 2 ;;
   esac
 done
