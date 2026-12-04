@@ -120,15 +120,25 @@ module Carat
           LETTERS.include?(field.getbyte(0).to_i.chr) && LETTERS.include?(field.getbyte(1).to_i.chr)
         end
 
-        # The one letter a tree row shows for the two columns: D for a
+        # The one letter a tree row shows for the two columns: M for a
+        # conflict (both columns U, A, or D, or either one U), then D for a
         # deletion in either, A for an add, ? for an untracked file, M for
-        # any other change (a rename, a copy, a conflict included).
+        # any other change (a rename, a copy included).
         #: (String, String) -> String
         def self.letter_of(staged, unstaged)
+          return "M" if conflict?(staged, unstaged)
           return "D" if staged == "D" || unstaged == "D"
           return "A" if staged == "A"
           return "?" if unstaged == "?"
           "M"
+        end
+
+        # Whether the two columns are an unmerged pair: UU, AA, DD, AU, UA,
+        # DU, or UD.
+        #: (String, String) -> bool
+        def self.conflict?(staged, unstaged)
+          return true if staged == "U" || unstaged == "U"
+          (staged == "A" || staged == "D") && staged == unstaged
         end
 
         # Whether a path holds a control character or an invisible format
