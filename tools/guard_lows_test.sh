@@ -275,7 +275,23 @@ group_task_ids() {
   check "task-ids: no section number repeats" 0 '^none$'     sh -c 'd=$(grep -o -E "^## [0-9]+\." "$1" | sort | uniq -d); [ -z "$d" ] && echo none || echo "$d"' _ "$tasks"
 }
 
-groups=${*:-skill-guard skill-matchers skill-docs pager openspec-cmd spec-range prefix-docs map-order count-docs paste-docs openspec-words design-parent paste-reads deferred-links scenario-names readme-ranges task-ids}
+# Every task scope of a commit of the branch, as in fix(t11-3), names a task
+# of the change's tasks.md; with no base to read the branch from, nothing
+# is judged.
+group_commit_scopes() {
+  tasks=$(tasks_md)
+  base=${BASE:-origin/main}
+  scopes=$(git -C "$root" log --format=%s "$base..HEAD" 2>/dev/null |
+    sed -n -E 's/^[a-z]+\(t([0-9]+-[0-9]+)\)!?:.*/\1/p' | sort -u)
+  missing=""
+  for sc in $scopes; do
+    grep -q -E "^- \[[ x]\] ${sc%-*}\.${sc#*-} " "$tasks" || missing="$missing t$sc"
+  done
+  check "commit-scopes: every task scope of the branch names a task" 0 '^none$' \
+    sh -c 'if [ -z "$1" ]; then echo none; else echo "$1"; fi' _ "$missing"
+}
+
+groups=${*:-skill-guard skill-matchers skill-docs pager openspec-cmd spec-range prefix-docs map-order count-docs paste-docs openspec-words design-parent paste-reads deferred-links scenario-names readme-ranges task-ids commit-scopes}
 for g in $groups; do
   case $g in
     skill-guard) group_skill_guard ;;
@@ -295,6 +311,7 @@ for g in $groups; do
     scenario-names) group_scenario_names ;;
     readme-ranges) group_readme_ranges ;;
     task-ids) group_task_ids ;;
+    commit-scopes) group_commit_scopes ;;
     *) echo "unknown group: $g"; exit 2 ;;
   esac
 done
