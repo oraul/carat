@@ -320,5 +320,5 @@
 
 ## 17. The review of round 1.4 (sprint task 10)
 
-- [ ] 17.1 attribution gate's block reads past a one-line attribution object (finding: attribution gate's block reads past a one-line attribution object) [review] (test: sh tools/tools_backlog_test.sh attribution-one-line)
+- [x] 17.1 attribution gate's block reads past a one-line attribution object (finding: attribution gate's block reads past a one-line attribution object) [review] (test: sh tools/tools_backlog_test.sh attribution-one-line)
 - [ ] 17.2 GREP_RUNS=0 passes the digits check and leaves grep unmeasured (finding: GREP_RUNS=0 passes the digits check and leaves grep unmeasured) [review] (test: sh tools/tools_backlog_test.sh grep-runs-zero)
