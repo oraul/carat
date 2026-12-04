@@ -242,7 +242,7 @@
 ## 12. The tools test's live entries (sprint task 10)
 
 - [x] 12.1 Fix "ci_scope.sh fallbacks have no tools test (`ci-time` quality advisory)": a case each for no PR or HEAD_SHA, a green head that cannot be fetched, and the GREEN_LOOKUPS limit, each failing against the code it guards [sprint 10] (test: sh tools/tools_backlog_test.sh tools-test-scope-fallbacks)
-- [ ] 12.2 Fix "Exercise the head tree and check-run filters in tools/tools_test.sh:172": a case each for a head tree query and a check-run query that answer an error body, each running the checks [sprint 10] (test: sh tools/tools_backlog_test.sh tools-test-scope-filters)
+- [x] 12.2 Fix "Exercise the head tree and check-run filters in tools/tools_test.sh:172": a case each for a head tree query and a check-run query that answer an error body, each running the checks [sprint 10] (test: sh tools/tools_backlog_test.sh tools-test-scope-filters)
 - [ ] 12.3 Fix "Make each ci_scope expectation stand alone in tools/tools_test.sh:170": one helper runs the scope and checks the output file, so no expectation reads another's [sprint 10] (test: sh tools/tools_backlog_test.sh tools-test-scope-alone)
 - [ ] 12.4 Fix "Drop the extra blank line in tools/tools_test.sh:188": the ci_scope block ends with one blank line, now at :279 [sprint 10] (test: sh tools/tools_backlog_test.sh tools-test-blank-line)
 - [ ] 12.5 Fix "pr-on-push quality advisory at tools/tools_test.sh:558": a case each for a branch with two new pr.md files and a title with forbidden text at the gate, each failing against the refusal it guards [sprint 10] (test: sh tools/tools_backlog_test.sh tools-test-open-pr-refusals)
