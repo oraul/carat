@@ -3,7 +3,7 @@
 # admits and refuses, and the other tools the sprint's tasks touch.
 # tools/tools_test.sh runs every group as a case.
 # Usage: sh tools/tools_backlog_test.sh [GROUP...]   with no group, every group runs;
-# groups: redirect-read, cp-target, openspec-pin, modules, hook-cwd, json-escapes, tilde, uniq-value, cd-relative, change-lookup, printf-header, dangling-link, worktree-once, ruby-guard, trailer-copies, binary-scan, gate-paths, replace-refs, merge-resolution, fail-count, scanner-status, attribution-block, scenario-names, docs-one-fail, session-line, shared-helpers, gates-header, unused-vars, hosted-origin, ci-scope, ci-scope-renames, ci-scope-one-call, ci-scope-spin-passed, ci-scope-sha-case, ci-scope-defaults, ci-scope-answer-comment, ci-scope-environment, open-pr-branch-read, open-pr-branch-types, open-pr-same-part, open-pr-view-once, open-pr-scanner-status, open-pr-whole-match, risky-config, config-formats, scan-missing-file, scan-scheme-host
+# groups: redirect-read, cp-target, openspec-pin, modules, hook-cwd, json-escapes, tilde, uniq-value, cd-relative, change-lookup, printf-header, dangling-link, worktree-once, ruby-guard, trailer-copies, binary-scan, gate-paths, replace-refs, merge-resolution, fail-count, scanner-status, attribution-block, scenario-names, docs-one-fail, session-line, shared-helpers, gates-header, unused-vars, hosted-origin, ci-scope, ci-scope-renames, ci-scope-one-call, ci-scope-spin-passed, ci-scope-sha-case, ci-scope-defaults, ci-scope-answer-comment, ci-scope-environment, open-pr-branch-read, open-pr-branch-types, open-pr-same-part, open-pr-view-once, open-pr-scanner-status, open-pr-whole-match, risky-config, config-formats, scan-missing-file, scan-scheme-host, bare-assign-compare
 # Run from anywhere; paths come from this file's place.
 set -u
 here=$(cd "$(dirname "$0")" && pwd)
@@ -1149,7 +1149,21 @@ group_scan_scheme_host() {
   check "scan-scheme-host: the rules comment says a host character follows the slashes" 0 'host character' sed -n '8,14p' "$here/rules.sh"
 }
 
-groups=${*:-redirect-read cp-target openspec-pin modules hook-cwd json-escapes tilde uniq-value cd-relative change-lookup printf-header dangling-link worktree-once ruby-guard trailer-copies binary-scan gate-paths replace-refs merge-resolution fail-count scanner-status attribution-block scenario-names docs-one-fail session-line shared-helpers gates-header unused-vars hosted-origin ci-scope ci-scope-renames ci-scope-one-call ci-scope-spin-passed ci-scope-sha-case ci-scope-defaults ci-scope-answer-comment ci-scope-environment open-pr-branch-read open-pr-branch-types open-pr-same-part open-pr-view-once open-pr-scanner-status open-pr-whole-match risky-config config-formats scan-missing-file scan-scheme-host}
+group_bare_assign_compare() {
+  word="tok""en"
+  for row in "[ \"\$$word\" = expected_value ]" "if [ \$$word = expected_value ]" "[ \"\$MY_${word}\" = expected_value ]" \
+      "test \"\${$word}\" = expected_value"; do
+    check "bare-assign-compare: allows a comparison in a shell file: $row" 0 '^$' config_hit tools/check.sh "$row"
+  done
+  for row in "$word=expected_value" "export MY_${word}=expected_value" "  $word = expected_value" "--$word=expected_value" \
+      "db_pass""word: expected_value" "$word: expected_value"; do
+    check "bare-assign-compare: refuses an assignment in a shell file: $row" 1 '^tools/check[.]sh:2: secret: ' config_hit tools/check.sh "$row"
+  done
+  check "bare-assign-compare: refuses a name set in a yaml file" 1 '^app[.]yml:2: secret: ' config_hit app.yml "$word: expected_value"
+  check "bare-assign-compare: refuses a caratrc line" 1 '^[.]caratrc:2: secret: ' config_hit .caratrc "lsp.api_$word expected_value"
+}
+
+groups=${*:-redirect-read cp-target openspec-pin modules hook-cwd json-escapes tilde uniq-value cd-relative change-lookup printf-header dangling-link worktree-once ruby-guard trailer-copies binary-scan gate-paths replace-refs merge-resolution fail-count scanner-status attribution-block scenario-names docs-one-fail session-line shared-helpers gates-header unused-vars hosted-origin ci-scope ci-scope-renames ci-scope-one-call ci-scope-spin-passed ci-scope-sha-case ci-scope-defaults ci-scope-answer-comment ci-scope-environment open-pr-branch-read open-pr-branch-types open-pr-same-part open-pr-view-once open-pr-scanner-status open-pr-whole-match risky-config config-formats scan-missing-file scan-scheme-host bare-assign-compare}
 for g in $groups; do
   case $g in
     redirect-read) group_redirect_read ;;
@@ -1199,6 +1213,7 @@ for g in $groups; do
     config-formats) group_config_formats ;;
     scan-missing-file) group_scan_missing_file ;;
     scan-scheme-host) group_scan_scheme_host ;;
+    bare-assign-compare) group_bare_assign_compare ;;
     *) echo "unknown group: $g"; exit 2 ;;
   esac
 done

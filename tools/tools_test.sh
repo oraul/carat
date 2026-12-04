@@ -2117,6 +2117,7 @@ expect "tools backlog: the risky-config group passes" 0 '^ok   tools backlog: ri
 expect "tools backlog: the config-formats group passes" 0 '^ok   tools backlog: config-formats$' sh "$here/tools_backlog_test.sh" config-formats
 expect "tools backlog: the scan-missing-file group passes" 0 '^ok   tools backlog: scan-missing-file$' sh "$here/tools_backlog_test.sh" scan-missing-file
 expect "tools backlog: the scan-scheme-host group passes" 0 '^ok   tools backlog: scan-scheme-host$' sh "$here/tools_backlog_test.sh" scan-scheme-host
+expect "tools backlog: the bare-assign-compare group passes" 0 '^ok   tools backlog: bare-assign-compare$' sh "$here/tools_backlog_test.sh" bare-assign-compare
 
 echo "$passed/$total passed"
 test "$passed" -eq "$total"
