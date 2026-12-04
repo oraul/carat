@@ -118,7 +118,7 @@
 - [x] 5.3 Fix "The CI scope asks the same API twice": read the push branch's head and number from one call [sprint 3] (test: sh tools/tools_backlog_test.sh ci-scope-one-call)
 - [x] 5.4 Fix "ci_scope.sh repeats its API calls": ask the spin check-runs query through one spin_passed helper [sprint 3] (test: sh tools/tools_backlog_test.sh ci-scope-spin-passed)
 - [x] 5.5 Fix "Keep the case pattern for the sha test in tools/ci_scope.sh:107": test a listed sha with the case pattern, not a command substitution [sprint 3] (test: sh tools/tools_backlog_test.sh ci-scope-sha-case)
-- [ ] 5.6 Fix "Redundant parameter defaults in ci_scope.sh (`ci-time` quality advisory)": use PR and HEAD_SHA after the guard that names them [sprint 3] (test: sh tools/tools_backlog_test.sh ci-scope-defaults)
+- [x] 5.6 Fix "Redundant parameter defaults in ci_scope.sh (`ci-time` quality advisory)": use PR and HEAD_SHA after the guard that names them [sprint 3] (test: sh tools/tools_backlog_test.sh ci-scope-defaults)
 - [ ] 5.7 Fix "ci_scope.sh answer comment overruns its wrap and omits the tools line": rewrap the answer comment and name its four lines [sprint 3] (test: sh tools/tools_backlog_test.sh ci-scope-answer-comment)
 - [ ] 5.8 Fix "An orphan line in the ci_scope.sh Environment comment": reflow the Environment paragraph [sprint 3] (test: sh tools/tools_backlog_test.sh ci-scope-environment)
 - [ ] 5.9 Close "ci_scope.sh lost its executable bit (`ci-time` quality advisory)": every caller runs the script through sh, so its mode is never read [sprint 3] (gone: grep -n -E '(run:|[;&|]) *[.]?/?tools/ci_scope' .github/workflows/ci.yml .github/workflows/main.yml Makefile)
