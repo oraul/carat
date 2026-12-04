@@ -3,7 +3,7 @@
 # admits and refuses, and the other tools the sprint's tasks touch.
 # tools/tools_test.sh runs every group as a case.
 # Usage: sh tools/tools_backlog_test.sh [GROUP...]   with no group, every group runs;
-# groups: redirect-read
+# groups: redirect-read, cp-target
 # Run from anywhere; paths come from this file's place.
 set -u
 here=$(cd "$(dirname "$0")" && pwd)
@@ -51,10 +51,24 @@ group_redirect_read() {
   check "redirect-read: admits a read of a file named tcp" 0 '^$' bash_call 'cat < tmp/tcp'
 }
 
-groups=${*:-redirect-read}
+group_cp_target() {
+  check "cp-target: refuses cp -r -tbuild" 2 'the cp option -tbuild' bash_call 'cp -r -tbuild pipeline'
+  check "cp-target: refuses cp -rt with its directory word" 2 'the cp option -rt' bash_call 'cp -rt build pipeline'
+  check "cp-target: refuses cp -T" 2 'the cp option -T' bash_call 'cp -T a b'
+  check "cp-target: refuses cp -S" 2 'the cp option -S' bash_call 'cp -S .bak a b'
+  check "cp-target: refuses mv -t" 2 'the mv option -t' bash_call 'mv -t build a'
+  check "cp-target: refuses mv -ft" 2 'the mv option -ft' bash_call 'mv -ft build a'
+  check "cp-target: refuses mv -T" 2 'the mv option -T' bash_call 'mv -T a b'
+  check "cp-target: admits cp -r and cp -a" 0 '^$' bash_call 'cp -r tools/a tmp/b && cp -a x y'
+  check "cp-target: admits mv -f and mv -n" 0 '^$' bash_call 'mv -f tmp/a tmp/b && mv -n tmp/c tmp/d'
+  check "cp-target: admits rm -rf, mkdir -p, and touch -t" 0 '^$' bash_call 'rm -rf tmp/a && mkdir -p tmp/b && touch -t 200101010000 tmp/c'
+}
+
+groups=${*:-redirect-read cp-target}
 for g in $groups; do
   case $g in
     redirect-read) group_redirect_read ;;
+    cp-target) group_cp_target ;;
     *) echo "unknown group: $g"; exit 2 ;;
   esac
 done
