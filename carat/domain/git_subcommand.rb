@@ -14,7 +14,9 @@ module Carat
     module GitSubcommand
       HOST_ONLY = ["commit", "push", "pull"]
       WITH_VALUE = ["-C", "-c", "--git-dir", "--work-tree", "--namespace", "--super-prefix", "--config-env", "--attr-source"]
-      private_constant :HOST_ONLY, :WITH_VALUE
+      DIRECTORY_OPTIONS = ["-C", "--git-dir", "--work-tree"]
+      DIRECTORY_FORMS = ["--git-dir=", "--work-tree="]
+      private_constant :HOST_ONLY, :WITH_VALUE, :DIRECTORY_OPTIONS, :DIRECTORY_FORMS
 
       # The subcommand of the argv, whose first word is git: the first word
       # that is not a global option or its value, "" when there is none or
@@ -30,6 +32,35 @@ module Carat
           i += 1
         end
         ""
+      end
+
+      # The directories the global options of the argv, whose first word is
+      # git, name: the value of each -C, --git-dir, and --work-tree, also in
+      # the form --git-dir=VALUE, "" for an option with no value after it.
+      # The options end at the subcommand, so a -C after it (git grep -C 3,
+      # git log -C) is that subcommand's own option and is not read here,
+      # and a word -- ends them too.
+      #: (Array[String]) -> Array[String]
+      def self.directories(argv)
+        found = [""]
+        found.clear
+        i = 1
+        while i < argv.length
+          word = argv[i]
+          break if word == "--" || !word.start_with?("-")
+          if DIRECTORY_OPTIONS.include?(word)
+            i += 1
+            found << (i < argv.length ? argv[i] : "")
+          elsif WITH_VALUE.include?(word)
+            i += 1
+          else
+            DIRECTORY_FORMS.each do |form|
+              found << word.byteslice(form.bytesize, word.bytesize - form.bytesize).to_s if word.start_with?(form)
+            end
+          end
+          i += 1
+        end
+        found
       end
 
       # Whether the argv, of git, must go through the host's own requests:
