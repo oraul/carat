@@ -3,7 +3,7 @@
 # admits and refuses, and the other tools the sprint's tasks touch.
 # tools/tools_test.sh runs every group as a case.
 # Usage: sh tools/tools_backlog_test.sh [GROUP...]   with no group, every group runs;
-# groups: redirect-read, cp-target, openspec-pin, modules, hook-cwd, json-escapes, tilde, uniq-value, cd-relative, change-lookup, printf-header, dangling-link, worktree-once, ruby-guard
+# groups: redirect-read, cp-target, openspec-pin, modules, hook-cwd, json-escapes, tilde, uniq-value, cd-relative, change-lookup, printf-header, dangling-link, worktree-once, ruby-guard, trailer-copies
 # Run from anywhere; paths come from this file's place.
 set -u
 here=$(cd "$(dirname "$0")" && pwd)
@@ -304,7 +304,28 @@ group_ruby_guard() {
   check "ruby-guard: the header's forms name the refusal" 0 'ruby irb gem bundle' header_forms
 }
 
-groups=${*:-redirect-read cp-target openspec-pin modules hook-cwd json-escapes tilde uniq-value cd-relative change-lookup printf-header dangling-link worktree-once ruby-guard}
+# trailer_of FILE: the TRAILER line of FILE, as written.
+trailer_of() {
+  sed -n "s/^TRAILER='\(.*\)'\$/\1/p" "$1"
+}
+
+# same_trailer FILE FILE: both files hold the one TRAILER line, and the same.
+same_trailer() {
+  a=$(trailer_of "$1")
+  b=$(trailer_of "$2")
+  if [ -n "$a" ] && [ "$a" = "$b" ]; then echo same; else echo "differ: [$a] and [$b]"; fi
+}
+
+group_trailer_copies() {
+  check "trailer-copies: the workflow guard's trailer is the gates' trailer" 0 '^same$' same_trailer "$here/workflow_guard.sh" "$here/gates.sh"
+  check "trailer-copies: the workflow's trailer is the gates' trailer" 0 '^same$' same_trailer "$here/workflow.sh" "$here/gates.sh"
+  printf "TRAILER='a'\n" > "$proj/trailer.a"
+  printf "TRAILER='b'\n" > "$proj/trailer.b"
+  check "trailer-copies: the check sees a copy that differs" 0 '^differ: ' same_trailer "$proj/trailer.a" "$proj/trailer.b"
+  check "trailer-copies: the check sees a file with no trailer line" 0 '^differ: ' same_trailer "$proj/trailer.a" "$proj/none"
+}
+
+groups=${*:-redirect-read cp-target openspec-pin modules hook-cwd json-escapes tilde uniq-value cd-relative change-lookup printf-header dangling-link worktree-once ruby-guard trailer-copies}
 for g in $groups; do
   case $g in
     redirect-read) group_redirect_read ;;
@@ -321,6 +342,7 @@ for g in $groups; do
     dangling-link) group_dangling_link ;;
     worktree-once) group_worktree_once ;;
     ruby-guard) group_ruby_guard ;;
+    trailer-copies) group_trailer_copies ;;
     *) echo "unknown group: $g"; exit 2 ;;
   esac
 done

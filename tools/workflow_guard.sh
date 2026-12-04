@@ -42,7 +42,7 @@
 # commits/SHA/check-runs (SHA 40 digits), or actions/jobs/ID/logs.
 set -u
 
-TRAILER='Co-Authored-By: Claude <noreply@anthropic.com>'
+TRAILER='Co-Authored-By: Claude'
 profile=${1:-}
 refuse() { echo "workflow_guard: refused for the ${profile:-unnamed} profile: $1" >&2; exit 2; }
 
