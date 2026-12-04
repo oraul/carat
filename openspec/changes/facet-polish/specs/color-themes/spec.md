@@ -7,6 +7,13 @@ The group table SHALL hold `DiagnosticUnderline` after `TabLineName`, before the
 - **WHEN** the group named `DiagnosticUnderline` is looked up
 - **THEN** it is a UI group, not one a plugin token may carry, drawn with the underline attribute (`editor_lsp`)
 
+### Requirement: The start screen's gem has two seam groups
+The editor SHALL know the UI groups `StartGemLeft` and `StartGemRight`, after `DiagnosticUnderline` and before the syntax groups, colored in every palette as `Function` on `Keyword` and `Keyword` on `Function`, for the start screen's half-block cells where the crown meets the pavilion; they carry no text, so no contrast rule holds them, and a plugin cannot use them for tokens.
+
+#### Scenario: The gem's seam groups
+- **WHEN** the group table is read
+- **THEN** its UI groups end with `StartGemLeft` and `StartGemRight` before `Comment`, and a plugin token naming either is refused
+
 ## MODIFIED Requirements
 
 ### Requirement: Each sign is drawn in the group of its kind

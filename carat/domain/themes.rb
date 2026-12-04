@@ -180,6 +180,8 @@ module Carat
         Highlight::STATUS_DIM, PANEL_DIM, PANEL, 0, 0,
         Highlight::TAB_LINE_NAME, TAB_NAME, PANEL_NC, BOLD, BOLD,
         Highlight::DIAGNOSTIC_UNDERLINE, FG, NONE, UNDERLINE, UNDERLINE,
+        Highlight::START_GEM_LEFT, FUNCTION, KEYWORD, 0, 0,
+        Highlight::START_GEM_RIGHT, KEYWORD, FUNCTION, 0, 0,
         Highlight::COMMENT, COMMENT, NONE, ITALIC, ITALIC,
         Highlight::CONSTANT, CONSTANT, NONE, 0, 0,
         Highlight::STRING, STRING, NONE, 0, 0,

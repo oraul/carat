@@ -1,18 +1,22 @@
 require_relative "frame"
 require_relative "highlight"
+require_relative "start_gem"
 
 module Carat
   module Domain
     # The start screen's pictures, computed once when the screen starts: six
     # frames of a HEIGHT by WIDTH canvas, a code point and a highlight group
     # per cell (code 0 for a cell left blank), and the wordmark's one row
-    # for a window too small for the canvas. The gem comes from GEM, whose
-    # letters name an edge or a facet, each revealed at its stage: the
-    # point alone in frame 0, the table in 1, the crown in 2, the pavilion
-    # in 3, the sparkle in 4, and the wordmark and the key hints in 5. A
-    # plain picture, for NO_COLOR, draws ASCII glyphs in the Normal group;
-    # the other draws Unicode blocks and triangles in the theme's groups.
-    # Every glyph takes one cell. A Data value.
+    # for a window too small for the canvas. The gem is revealed in stages:
+    # the point alone in frame 0, the table in 1, the crown in 2, the
+    # pavilion in 3, the sparkle in 4, and the wordmark, the version, and
+    # the key hints in two columns in 5. At 24 bits and 256 colors the gem
+    # is drawn from StartGem in half blocks, two pixels to a cell, a cell
+    # where the crown meets the pavilion in two colors (the StartGemLeft
+    # and StartGemRight groups); at 16 colors it keeps the triangles of
+    # GEM, whose letters name an edge or a facet; a plain picture, for
+    # NO_COLOR, draws ASCII glyphs in the Normal group. Every glyph takes
+    # one cell. A Data value.
     class StartArt < Data.define(:codes, :hls, :mark_codes, :mark_hls)
       # @rbs @codes: Array[Integer]
       # @rbs @hls: Array[Integer]
@@ -21,11 +25,12 @@ module Carat
 
       FRAMES = 6
       LAST = 5
-      HEIGHT = 15
-      WIDTH = 20
+      HEIGHT = 16
+      WIDTH = 40
 
-      # The gem, its top row on canvas row GEM_TOP and its left column on
-      # canvas column GEM_LEFT: / and \ are the crown's edges, L and R the
+      # The gem of the 16-color and the plain picture, its top row on
+      # canvas row GEM_TOP and its left column on canvas column GEM_LEFT
+      # (the half-block gem shares both): / and \ are the crown's edges, L and R the
       # pavilion's, V the culet; a, b, and c are the crown's left facet,
       # table, and right facet, d, f, and e the pavilion's left, centre,
       # and right facets.
@@ -40,7 +45,7 @@ module Carat
         "        V        "
       ]
       GEM_TOP = 1
-      GEM_LEFT = 1
+      GEM_LEFT = 11
 
       # The legend's bytes, and per entry the Unicode glyph, the ASCII
       # glyph, the group, and the frame it appears in.
@@ -54,23 +59,33 @@ module Carat
       STAGES = [2, 2, 3, 3, 3, 2, 1, 2, 3, 3, 3]
 
       POINT_ROW = 4
-      POINT_COL = 9
+      POINT_COL = 19
       POINT = 0x2022
       SPARKLE_ROW = 0
-      SPARKLE_COL = 14
+      SPARKLE_COL = 24
       SPARKLE = 0x2726
       SPARKLE_FRAME = 4
       WORDMARK = "c a r a t"
       WORDMARK_ROW = 10
-      HINT_ROW = 12
-      HINT_KEY_WIDTH = 9
-      HINTS = ["i", "insert text", ":e file", "open a file", ":q", "quit"]
+      VERSION_ROW = 11
+      HINT_ROW = 13
+      HINT_LEFT = 1
+      HINT_RIGHT = 22
+      HINT_KEY_WIDTH = 7
+      # The key hints, four to a row: the key and its words of the left
+      # column, then the key and its words of the right one.
+      HINTS = ["i", "insert text", "␣p", "commands", ":e", "open a file", "␣e", "explorer", ":q", "quit", "␣bb", "buffers"]
+      # The tone of a StartGem letter's pixel, by tone, as a group: none,
+      # Function, Operator, Keyword.
+      TONE_GROUPS = [Highlight::NORMAL, Highlight::FUNCTION, Highlight::OPERATOR, Highlight::KEYWORD]
       ASCII_POINT = 46
       ASCII_SPARKLE = 42
 
-      # The six frames and the wordmark, in ASCII and Normal when plain.
-      #: (bool) -> StartArt
-      def self.from_plain(plain)
+      # The six frames and the wordmark: in ASCII and Normal when plain,
+      # with the triangles of GEM when basic (16 colors), else in half
+      # blocks; version is drawn dim under the wordmark.
+      #: (bool, bool, String) -> StartArt
+      def self.from_depth(plain, basic, version)
         size = HEIGHT * WIDTH
         codes = Array.new(FRAMES * size, 0)
         hls = Array.new(FRAMES * size, Highlight::NORMAL)
@@ -78,7 +93,11 @@ module Carat
         frame = 1
         while frame < FRAMES
           base = frame * size
-          StartArt.draw_gem(codes, hls, base, frame, plain)
+          if plain || basic
+            StartArt.draw_gem(codes, hls, base, frame, plain)
+          else
+            StartArt.draw_halves(codes, hls, base, frame)
+          end
           if frame >= SPARKLE_FRAME
             StartArt.place(codes, hls, base + SPARKLE_ROW * WIDTH + SPARKLE_COL, plain ? ASCII_SPARKLE : SPARKLE, plain ? Highlight::NORMAL : Highlight::TITLE)
           end
@@ -86,17 +105,29 @@ module Carat
         end
         base = LAST * size
         StartArt.write(codes, hls, base + WORDMARK_ROW * WIDTH + (WIDTH - WORDMARK.length) / 2, WORDMARK, plain ? Highlight::NORMAL : Highlight::TITLE)
+        shown = "v#{version}"
+        StartArt.write(codes, hls, base + VERSION_ROW * WIDTH + (WIDTH - shown.length) / 2, shown, plain ? Highlight::NORMAL : Highlight::MESSAGE_DIM)
         i = 0
-        while i + 1 < HINTS.length
-          start = base + (HINT_ROW + i / 2) * WIDTH
-          StartArt.write(codes, hls, start, HINTS[i], plain ? Highlight::NORMAL : Highlight::SPECIAL)
-          StartArt.write(codes, hls, start + HINT_KEY_WIDTH, HINTS[i + 1], plain ? Highlight::NORMAL : Highlight::COMMENT)
-          i += 2
+        while i + 3 < HINTS.length
+          start = base + (HINT_ROW + i / 4) * WIDTH
+          StartArt.write(codes, hls, start + HINT_LEFT, HINTS[i], plain ? Highlight::NORMAL : Highlight::SPECIAL)
+          StartArt.write(codes, hls, start + HINT_LEFT + HINT_KEY_WIDTH, HINTS[i + 1], plain ? Highlight::NORMAL : Highlight::COMMENT)
+          StartArt.write(codes, hls, start + HINT_RIGHT, StartArt.hint_key(HINTS[i + 2], plain), plain ? Highlight::NORMAL : Highlight::SPECIAL)
+          StartArt.write(codes, hls, start + HINT_RIGHT + HINT_KEY_WIDTH, HINTS[i + 3], plain ? Highlight::NORMAL : Highlight::COMMENT)
+          i += 4
         end
         mark_codes = Array.new(WORDMARK.length, 0)
         mark_hls = Array.new(WORDMARK.length, Highlight::NORMAL)
         StartArt.write(mark_codes, mark_hls, 0, WORDMARK, plain ? Highlight::NORMAL : Highlight::TITLE)
         StartArt.new(codes: codes, hls: hls, mark_codes: mark_codes, mark_hls: mark_hls)
+      end
+
+      # A hint's key as drawn: `␣` for the leader, which a plain picture
+      # spells SPC so it stays ASCII.
+      #: (String, bool) -> String
+      def self.hint_key(key, plain)
+        return key unless plain && key.start_with?("␣")
+        "SPC #{key[1, key.length - 1]}"
       end
 
       # A picture with no cells, the start screen's before it starts.
@@ -125,6 +156,39 @@ module Carat
         end
       end
 
+      # The gem in half blocks, the cells its stage (the frame, at most the
+      # pavilion's 3) shows, written into the frame's part of the canvas
+      # from base: a cell of one tone in that tone's group, a cell of two in
+      # StartGemLeft (Function over Keyword) or StartGemRight (Keyword over
+      # Function), any other pair in the upper pixel's tone.
+      #: (Array[Integer], Array[Integer], Integer, Integer) -> void
+      def self.draw_halves(codes, hls, base, frame)
+        stage = frame > 3 ? 3 : frame
+        r = 0
+        while r < StartGem::CELL_ROWS
+          c = 0
+          while c < StartGem::WIDTH
+            glyph = StartGem.code(r, c, stage)
+            if glyph != 0
+              both = StartGem.pair(r, c, stage)
+              StartArt.place(codes, hls, base + (GEM_TOP + r) * WIDTH + GEM_LEFT + c, glyph, StartArt.half_group(both / 4, both % 4))
+            end
+            c += 1
+          end
+          r += 1
+        end
+      end
+
+      # The group of a cell whose upper pixel has the tone upper and its
+      # lower pixel the tone lower (1 Function, 2 Operator, 3 Keyword, 0
+      # none).
+      #: (Integer, Integer) -> Integer
+      def self.half_group(upper, lower)
+        return Highlight::START_GEM_LEFT if upper == 1 && lower == 3
+        return Highlight::START_GEM_RIGHT if upper == 3 && lower == 1
+        TONE_GROUPS[upper == 0 ? lower : upper]
+      end
+
       # The index of a legend byte, -1 for a byte not in the legend.
       #: (Integer) -> Integer
       def self.entry_of(byte)
@@ -136,13 +200,13 @@ module Carat
         -1
       end
 
-      # ASCII text from index, its spaces in the text's group too, so a
-      # run of text is written in one group.
+      # Text from index, one cell a character, its spaces in the text's
+      # group too, so a run of text is written in one group.
       #: (Array[Integer], Array[Integer], Integer, String, Integer) -> void
       def self.write(codes, hls, index, text, hl)
         i = 0
-        while i < text.bytesize
-          StartArt.place(codes, hls, index + i, text.getbyte(i).to_i, hl)
+        text.each_char do |ch|
+          StartArt.place(codes, hls, index + i, ch.ord, hl)
           i += 1
         end
       end

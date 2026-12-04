@@ -7,7 +7,8 @@ module Carat
     # match and extra groups, then Neovim's Added, Changed, and Removed,
     # which the git signs are drawn in, LineNrFifth, MsgDim, Folded, the
     # finder's selected row mark and label PmenuMarkSel and PmenuLabelSel,
-    # StatusLineDim, and TabLineName; then the syntax
+    # StatusLineDim, TabLineName, DiagnosticUnderline, and the start
+    # screen gem's two seams StartGemLeft and StartGemRight; then the syntax
     # groups, from SYNTAX_FIRST on, with Neovim's standard
     # names in the order of its group-name help; then the file-icon groups,
     # from ICON_FIRST on, named as nvim-web-devicons names them; then the
@@ -87,62 +88,64 @@ module Carat
       STATUS_DIM = 67
       TAB_LINE_NAME = 68
       DIAGNOSTIC_UNDERLINE = 69
+      START_GEM_LEFT = 70
+      START_GEM_RIGHT = 71
 
-      SYNTAX_FIRST = 70
-      COMMENT = 70
-      CONSTANT = 71
-      STRING = 72
-      CHARACTER = 73
-      NUMBER = 74
-      BOOLEAN = 75
-      FLOAT = 76
-      IDENTIFIER = 77
-      FUNCTION = 78
-      STATEMENT = 79
-      CONDITIONAL = 80
-      REPEAT = 81
-      LABEL = 82
-      OPERATOR = 83
-      KEYWORD = 84
-      EXCEPTION = 85
-      PRE_PROC = 86
-      INCLUDE = 87
-      DEFINE = 88
-      MACRO = 89
-      TYPE = 90
-      STORAGE_CLASS = 91
-      STRUCTURE = 92
-      TYPEDEF = 93
-      SPECIAL = 94
-      SPECIAL_CHAR = 95
-      DELIMITER = 96
-      SPECIAL_COMMENT = 97
-      TODO = 98
-      ERROR = 99
+      SYNTAX_FIRST = 72
+      COMMENT = 72
+      CONSTANT = 73
+      STRING = 74
+      CHARACTER = 75
+      NUMBER = 76
+      BOOLEAN = 77
+      FLOAT = 78
+      IDENTIFIER = 79
+      FUNCTION = 80
+      STATEMENT = 81
+      CONDITIONAL = 82
+      REPEAT = 83
+      LABEL = 84
+      OPERATOR = 85
+      KEYWORD = 86
+      EXCEPTION = 87
+      PRE_PROC = 88
+      INCLUDE = 89
+      DEFINE = 90
+      MACRO = 91
+      TYPE = 92
+      STORAGE_CLASS = 93
+      STRUCTURE = 94
+      TYPEDEF = 95
+      SPECIAL = 96
+      SPECIAL_CHAR = 97
+      DELIMITER = 98
+      SPECIAL_COMMENT = 99
+      TODO = 100
+      ERROR = 101
 
-      ICON_FIRST = 100
-      ICON_DEFAULT = 100
-      ICON_FOLDER = 101
-      ICON_SYMLINK = 102
-      ICON_RUBY = 103
-      ICON_JSON = 104
-      ICON_MARKDOWN = 105
-      ICON_TOML = 106
-      ICON_MAKEFILE = 107
-      ICON_SHELL = 108
-      ICON_C = 109
-      ICON_YAML = 110
-      ICON_GIT = 111
-      ICON_LOCK = 112
+      ICON_FIRST = 102
+      ICON_DEFAULT = 102
+      ICON_FOLDER = 103
+      ICON_SYMLINK = 104
+      ICON_RUBY = 105
+      ICON_JSON = 106
+      ICON_MARKDOWN = 107
+      ICON_TOML = 108
+      ICON_MAKEFILE = 109
+      ICON_SHELL = 110
+      ICON_C = 111
+      ICON_YAML = 112
+      ICON_GIT = 113
+      ICON_LOCK = 114
 
-      MARKUP_FIRST = 113
-      MARKUP_HEADING = 113
-      MARKUP_STRONG = 114
-      MARKUP_ITALIC = 115
-      MARKUP_RAW = 116
-      MARKUP_LINK = 117
-      MARKUP_RAW_BLOCK = 118
-      COUNT = 119
+      MARKUP_FIRST = 115
+      MARKUP_HEADING = 115
+      MARKUP_STRONG = 116
+      MARKUP_ITALIC = 117
+      MARKUP_RAW = 118
+      MARKUP_LINK = 119
+      MARKUP_RAW_BLOCK = 120
+      COUNT = 121
 
       # A cell on the cursor line carries its group's id plus this layer:
       # the group drawn over the CursorLine background, unless it has a
@@ -169,7 +172,7 @@ module Carat
         "StatusLineModeNormal", "StatusLineModeInsert", "StatusLineModeVisual", "StatusLineModeReplace", "StatusLineModeCommand",
         "StatusLineLspStarting", "StatusLineLspReady", "StatusLineLspError",
         "StatusLineDiagnosticError", "StatusLineDiagnosticWarn", "StatusLineDiagnosticInfo", "StatusLineDiagnosticHint",
-        "IblIndent", "IblScope", "FloatTitle", "PmenuMatch", "PmenuMatchSel", "PmenuExtra", "PmenuExtraSel", "Added", "Changed", "Removed", "LineNrFifth", "MsgDim", "Folded", "PmenuMarkSel", "PmenuLabelSel", "StatusLineDim", "TabLineName", "DiagnosticUnderline",
+        "IblIndent", "IblScope", "FloatTitle", "PmenuMatch", "PmenuMatchSel", "PmenuExtra", "PmenuExtraSel", "Added", "Changed", "Removed", "LineNrFifth", "MsgDim", "Folded", "PmenuMarkSel", "PmenuLabelSel", "StatusLineDim", "TabLineName", "DiagnosticUnderline", "StartGemLeft", "StartGemRight",
         "Comment", "Constant", "String", "Character", "Number", "Boolean", "Float", "Identifier", "Function",
         "Statement", "Conditional", "Repeat", "Label", "Operator", "Keyword", "Exception",
         "PreProc", "Include", "Define", "Macro",
