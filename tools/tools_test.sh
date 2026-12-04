@@ -1995,6 +1995,7 @@ expect "readme rewrite: the config-docs group passes" 0 '^ok   readme rewrite: c
 expect "readme rewrite: the ex-docs group passes" 0 '^ok   readme rewrite: ex-docs$' sh "$here/readme_rewrite_test.sh" ex-docs
 expect "readme rewrite: the view-docs group passes" 0 '^ok   readme rewrite: view-docs$' sh "$here/readme_rewrite_test.sh" view-docs
 expect "readme rewrite: the key-docs group passes" 0 '^ok   readme rewrite: key-docs$' sh "$here/readme_rewrite_test.sh" key-docs
+expect "readme rewrite: the summary-docs group passes" 0 '^ok   readme rewrite: summary-docs$' sh "$here/readme_rewrite_test.sh" summary-docs
 
 echo "$passed/$total passed"
 test "$passed" -eq "$total"

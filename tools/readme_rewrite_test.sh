@@ -303,7 +303,30 @@ here yet; `docs/compatibility.md` lists the differences.
 PHRASES
 }
 
-groups=${*:-targets workflow-docs config-docs ex-docs view-docs key-docs}
+# group_summary_docs: the summary of what Carat implements, the old README's
+# opening list, is in docs/compatibility.md before the command grammar, saying
+# file finder, the plugin matching by substring or initials.
+group_summary_docs() {
+  has_in docs/compatibility.md '## What Carat implements today' << 'PHRASES'
+Today it is an editor with split windows, tab pages, a p
+ `docs/backlog/` the known items left for later changes.
+PHRASES
+  has_in docs/compatibility.md '## What Carat implements today' << 'PHRASES'
+a file tree, and a file finder: normal, insert
+the global commands `:g`, `:g!`, and `:v`
+manual folds per window with `zf zo zc za zd zE zR zM`
+A file that is not valid UTF-8 opens with its bytes kept
+the built-in `git_signs` plugin, which shows the git branch
+the file tree of the File explorer section
+This file lists every Neovim command it implements with its test, and `docs/backlog/` the known items left for later changes.
+PHRASES
+  if section docs/compatibility.md '## What Carat implements today' | grep -q -F 'fuzzy file finder'; then
+    echo "fail: the summary of docs/compatibility.md still says fuzzy file finder"
+    fail=1
+  fi
+}
+
+groups=${*:-targets workflow-docs config-docs ex-docs view-docs key-docs summary-docs}
 for g in $groups; do
   case $g in
     targets) group_targets ;;
@@ -312,6 +335,7 @@ for g in $groups; do
     ex-docs) group_ex_docs ;;
     view-docs) group_view_docs ;;
     key-docs) group_key_docs ;;
+    summary-docs) group_summary_docs ;;
     *) echo "unknown group: $g"; exit 2 ;;
   esac
 done
