@@ -18,6 +18,7 @@ require_relative "../carat/testing"
 module EditorGitDiffTest
   H = Carat::Domain::Highlight
   SAFE = "git -c protocol.ext.allow=never -c core.fsmonitor=false"
+  ROOT = "#{SAFE} --no-optional-locks rev-parse --show-toplevel"
   CONFIG = "#{SAFE} -C /project --no-optional-locks config --includes --show-origin --show-scope --get-regexp ^filter[.].*[.](clean|smudge|process)$"
   HEAD = "#{SAFE} -C /project --no-optional-locks rev-parse --verify --quiet HEAD"
   CUT = "(diff cut at the read cap)"
@@ -57,6 +58,7 @@ module EditorGitDiffTest
     config = Carat::Doubles::FixedConfig.with_user("language.trusted_roots /project\n")
     h = Carat::Doubles::EditorHarness.new(files: disk, config: config, rows: 24, cols: 120, plugins: [Carat::Plugins::Git::Plugin.new])
     h.processes.install("git")
+    h.processes.script(ROOT, "/project\n")
     h.processes.script(tracked("a.txt"), "a.txt\0")
     h.processes.script(tracked("*.rb"), "*.rb\0")
     h.processes.script(CONFIG, "")
@@ -178,6 +180,7 @@ module EditorGitDiffTest
     terminal = Carat::Doubles::FakeTerminal.new(clock: clock, rows: 24, cols: 120)
     processes = Carat::Doubles::FakeProcesses.new
     processes.install("git")
+    processes.script(ROOT, "/project\n")
     processes.script(tracked("a.txt"), "a.txt\0")
     processes.script(CONFIG, "")
     processes.script(HEAD, "0123456789abcdef\n")
@@ -199,8 +202,8 @@ module EditorGitDiffTest
     h.type(" gd")
     t.assert_equal([[], 1], [h.processes.captured, h.tasks.pending], "the key asks git as a task and returns: nothing ran yet")
     h.wait
-    t.assert_equal([tracked("a.txt"), CONFIG, HEAD, diff("a.txt")], h.processes.captured, "git ran the tracked check, the filter check, HEAD, then the diff against HEAD, each with the safety words and -C ROOT, and no other command")
-    t.assert_equal("GIT_NO_LAZY_FETCH=1 GIT_ALLOW_PROTOCOL=", h.processes.environments[3], "the diff runs with lazy fetching off and no transport allowed")
+    t.assert_equal([ROOT, tracked("a.txt"), CONFIG, HEAD, diff("a.txt")], h.processes.captured, "git ran the root, the tracked check, the filter check, HEAD, then the diff against HEAD, each with the safety words and -C ROOT, and no other command")
+    t.assert_equal("GIT_NO_LAZY_FETCH=1 GIT_ALLOW_PROTOCOL=", h.processes.environments[4], "the diff runs with lazy fetching off and no transport allowed")
     t.assert_equal([MARK] + TEXT.split("\n"), diff_lines(h), "the scratch buffer holds the diff, so a change staged and not committed is in it")
     t.assert_equal(["a.txt", ""], paths(h), "the diff is in a scratch window beside the file's")
 
@@ -243,14 +246,14 @@ module EditorGitDiffTest
     h = editor("*.rb")
     h.type(" gd")
     h.wait
-    t.assert_equal([tracked("*.rb"), CONFIG, HEAD, diff("*.rb")], h.processes.captured, "the tracked check and the diff of *.rb carry --literal-pathspecs and the name after --")
+    t.assert_equal([ROOT, tracked("*.rb"), CONFIG, HEAD, diff("*.rb")], h.processes.captured, "the tracked check and the diff of *.rb carry --literal-pathspecs and the name after --")
     t.assert_equal([MARK] + STAR.split("\n"), diff_lines(h), "only the diff of the file named *.rb is shown, not those of a.rb and b.rb")
 
     # Scenario "A slow git leaves keys handled while the diff waits".
     r = rig
     r.type(" gd")
-    r.until_asked(4)
-    t.assert_equal([[tracked("a.txt"), CONFIG, HEAD, diff("a.txt")], []], [r.processes.captured, r.lines], "git was asked for the check, the filters, HEAD, and the diff, which waits")
+    r.until_asked(5)
+    t.assert_equal([[ROOT, tracked("a.txt"), CONFIG, HEAD, diff("a.txt")], []], [r.processes.captured, r.lines], "git was asked for the root, the check, the filters, HEAD, and the diff, which waits")
     r.type("j")
     t.assert_equal([1, true, []], [r.assembly.state.cursor.row, r.frame.text_rows[0].include?("one"), r.lines], "a key is handled and a frame drawn while git has not answered")
     r.processes.release(diff("a.txt"), TEXT)

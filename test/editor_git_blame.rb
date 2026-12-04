@@ -23,6 +23,7 @@ module EditorGitBlameTest
   UNSAVED = "#{NONE} 2 2 1\nauthor Not Committed Yet\nauthor-mail <not.committed.yet>\nauthor-time 1764630000\nauthor-tz +0000\ncommitter Not Committed Yet\ncommitter-mail <not.committed.yet>\ncommitter-time 1764630000\ncommitter-tz +0000\nsummary Version of a.txt from a.txt\nfilename a.txt\n\ttwo\n"
   FLOAT = ["commit 1a2b3c4d", "author Ann  [31mLee", "date 2025-12-02", "summary fix  ]0;x title"]
   DIR = "build/test-files/gitblame"
+  ROOT = "#{SAFE} --no-optional-locks rev-parse --show-toplevel"
 
   # The tracked check of the path from the root.
   #: (String, String) -> String
@@ -57,7 +58,7 @@ module EditorGitBlameTest
   # The commands one blame of the path runs, in order.
   #: (String, Integer, String) -> Array[String]
   def self.chain(root, line, path)
-    [tracked(root, path), config(root), head(root), holds(root, path), blame(root, line, path)]
+    [ROOT, tracked(root, path), config(root), head(root), holds(root, path), blame(root, line, path)]
   end
 
   # A trusted editor over the path of the directory, which holds the
@@ -67,14 +68,16 @@ module EditorGitBlameTest
     files = Carat::Doubles::MemoryFiles.new
     files.move_to(cwd)
     files.put("#{cwd}/#{path}", "one\ntwo\n")
+    rel = cwd == "/project" ? path : "sub/#{path}"
     config = Carat::Doubles::FixedConfig.with_user("language.trusted_roots /project\n")
     h = Carat::Doubles::EditorHarness.new(files: files, config: config, rows: 24, cols: 100, plugins: [Carat::Plugins::Git::Plugin.new])
     h.processes.install("git")
-    h.processes.script(tracked(cwd, path), "#{path}\0")
-    h.processes.script(config(cwd), "")
-    h.processes.script(head(cwd), "0123456789abcdef\n")
-    h.processes.script(holds(cwd, path), "blob\n")
-    h.processes.script(blame(cwd, 2, path), answer)
+    h.processes.script(ROOT, "/project\n")
+    h.processes.script(tracked("/project", rel), "#{rel}\0")
+    h.processes.script(config("/project"), "")
+    h.processes.script(head("/project"), "0123456789abcdef\n")
+    h.processes.script(holds("/project", rel), "blob\n")
+    h.processes.script(blame("/project", 2, rel), answer)
     h.open(path)
     h
   end
@@ -157,6 +160,7 @@ module EditorGitBlameTest
     terminal = Carat::Doubles::FakeTerminal.new(clock: clock, rows: 24, cols: 100)
     processes = Carat::Doubles::FakeProcesses.new
     processes.install("git")
+    processes.script(ROOT, "/project\n")
     processes.script(tracked("/project", "a.txt"), "a.txt\0")
     processes.script(config("/project"), "")
     processes.script(head("/project"), "0123456789abcdef\n")
@@ -205,8 +209,8 @@ module EditorGitBlameTest
     h.type("j gb")
     t.assert_equal([[], 1], [h.processes.captured, h.tasks.pending], "the key asks git as a task and returns: nothing ran yet")
     h.wait
-    t.assert_equal(chain("/project", 2, "a.txt"), h.processes.captured, "git ran the tracked check, the filter check, HEAD, whether HEAD holds the file, then the blame of line 2 alone, and no other command")
-    t.assert_equal("GIT_NO_LAZY_FETCH=1 GIT_ALLOW_PROTOCOL=", h.processes.environments[4], "the blame runs with lazy fetching off and no transport allowed")
+    t.assert_equal(chain("/project", 2, "a.txt"), h.processes.captured, "git ran the root, the tracked check, the filter check, HEAD, whether HEAD holds the file, then the blame of line 2 alone, and no other command")
+    t.assert_equal("GIT_NO_LAZY_FETCH=1 GIT_ALLOW_PROTOCOL=", h.processes.environments[5], "the blame runs with lazy fetching off and no transport allowed")
     t.assert_equal([FLOAT], floats(h), "the float holds the commit, the author, the date in the author's zone, and the summary, git's text as safe text")
     built = h.processes.captured.last.to_s
     h.type("<Esc>")
@@ -224,11 +228,11 @@ module EditorGitBlameTest
     h.wait
     t.assert_equal([["Not committed yet"]], floats(h), "a line of the zero commit is shown as not committed yet, with no commit, author, or date")
 
-    # Scenario "A blame from a subdirectory runs from it".
+    # Scenario "A blame from a subdirectory runs from the root".
     h = editor("/project/sub", "x.txt", WHOLE)
     h.type("j gb")
     h.wait
-    t.assert_equal([chain("/project/sub", 2, "x.txt"), [FLOAT]], [h.processes.captured, floats(h)], "from /project/sub every command is -C /project/sub, the path relative to it")
+    t.assert_equal([chain("/project", 2, "sub/x.txt"), [FLOAT]], [h.processes.captured, floats(h)], "from /project/sub every command is -C the root /project, the path relative to it")
 
     # Scenario "A modified buffer is told the blame is of the saved file".
     h = editor("/project", "a.txt", WHOLE)
@@ -246,8 +250,8 @@ module EditorGitBlameTest
     # Scenario "A slow git leaves keys handled while the blame waits".
     r = rig
     r.type("j gb")
-    r.until_asked(5)
-    t.assert_equal(chain("/project", 2, "a.txt"), r.processes.captured, "git was asked the five commands, the blame the last, which waits")
+    r.until_asked(6)
+    t.assert_equal(chain("/project", 2, "a.txt"), r.processes.captured, "git was asked the six commands, the blame the last, which waits")
     r.type("k")
     t.assert_equal([0, true, 0], [r.assembly.state.cursor.row, r.frame.text_rows[0].include?("one"), r.assembly.state.tab.floats.count], "a key is handled and a frame drawn while git has not answered")
     r.processes.release(blame("/project", 2, "a.txt"), WHOLE)

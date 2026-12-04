@@ -227,19 +227,19 @@ A pull SHALL first read the repository root alone, and refuse with a message, ru
 - **THEN** no buffer is marked
 
 ### Requirement: A command and a key show the blame of the cursor's line in a float
-`:GitBlame` and `<leader>gb` SHALL show the blame of the cursor's line in a float at the cursor, from `git blame --porcelain --no-textconv -L LINE,LINE -- PATH` with the safety words, `--no-optional-locks`, and `-C` the working directory, the path relative to it so a subdirectory works, the installed git accepting `--no-textconv` so a textconv driver of the repository never runs. The float SHALL hold the commit (its first eight characters), the author, the date in the author's own zone, and the summary, the author and the summary as safe text; a line the working tree has not committed yet, the commit of all zeros, SHALL be shown as not committed yet with no commit, author, or date. Before the blame the plugin SHALL run, as tasks of the async port, the tracked check `git ls-files --error-unmatch -z -- PATH`, the filter check, `rev-parse --verify --quiet HEAD`, and `cat-file -t HEAD:./PATH`. An answer that is no blame SHALL say so for the line and open no float, and a modified buffer SHALL be told that the blame is of the saved file.
+`:GitBlame` and `<leader>gb` SHALL show the blame of the cursor's line in a float at the cursor, from `git blame --porcelain --no-textconv -L LINE,LINE -- PATH` with the safety words, `--no-optional-locks`, and `-C` the repository root (found by `git rev-parse --show-toplevel` from the working directory), the path relative to the root so a subdirectory works, the installed git accepting `--no-textconv` so a textconv driver of the repository never runs. The float SHALL hold the commit (its first eight characters), the author, the date in the author's own zone, and the summary, the author and the summary as safe text; a line the working tree has not committed yet, the commit of all zeros, SHALL be shown as not committed yet with no commit, author, or date. Before the blame the plugin SHALL run, as tasks of the async port, the root alone, which SHALL be exactly one absolute line, the host holding it to `language.trusted_roots` as `-C` of the next command (a trusted working directory says nothing of the repository above it), the tracked check `git ls-files --error-unmatch -z -- PATH`, the filter check, `rev-parse --verify --quiet HEAD`, and `cat-file -t HEAD:./PATH`. An answer that is no blame SHALL say so for the line and open no float, and a modified buffer SHALL be told that the blame is of the saved file.
 
 #### Scenario: A key shows the blame of the cursor's line in a float
 - **WHEN** `<leader>gb` is pressed on the second line of a tracked file with a commit
-- **THEN** the key returns at once, git runs the four checks and the blame of line 2 alone, and the float holds the commit, author, date, and summary as safe text, and Esc closes it
+- **THEN** the key returns at once, git runs the root, the four checks and the blame of line 2 alone, and the float holds the commit, author, date, and summary as safe text, and Esc closes it
 
 #### Scenario: A line not committed yet is shown so
 - **WHEN** git answers the zero commit for the line
 - **THEN** the float holds one row saying it is not committed yet
 
-#### Scenario: A blame from a subdirectory runs from it
+#### Scenario: A blame from a subdirectory runs from the root
 - **WHEN** the working directory is a subdirectory of the repository
-- **THEN** every command is `-C` that directory, the path relative to it
+- **THEN** the root is asked first and every later command is `-C` the root, the path relative to it
 
 #### Scenario: A modified buffer is told the blame is of the saved file
 - **WHEN** the buffer has unsaved changes and `<leader>gb` is pressed
@@ -258,11 +258,11 @@ A pull SHALL first read the repository root alone, and refuse with a message, ru
 - **THEN** git answers the blame and the driver does not run
 
 ### Requirement: A command and a key open the file's diff against HEAD beside it
-`:GitDiff` and `<leader>gd` SHALL open the current file's diff against HEAD in a scratch buffer in the panel's slot, beside the file, from `git diff HEAD --no-color --no-ext-diff --no-textconv -- PATH` with the safety words, `--literal-pathspecs`, `--no-optional-locks`, and `-C` the working directory, so a change staged and not yet committed is in it, and the path relative to the working directory so a subdirectory works. Before the diff the plugin SHALL run, as tasks of the async port, the tracked check `git ls-files --error-unmatch -z -- PATH`, the filter check of the repository, and `rev-parse --verify --quiet HEAD`. The scratch buffer's lines SHALL be safe text, ending at a whole line with a marker row when the output reached the read cap, and the diff buffer's first row SHALL be a marker row starting with U+0001, which no panel row can hold, and the plugin's tokenizer SHALL take a buffer for a diff only by that marker, so a file name of the panel never makes a row take a diff color; it SHALL color a file header as a comment, a hunk line as a function, an added line as a string, and a removed line as an exception. A diff with no line SHALL show a note and open nothing, `q` in the diff SHALL close it, and a modified buffer SHALL be told that the diff is of the saved file.
+`:GitDiff` and `<leader>gd` SHALL open the current file's diff against HEAD in a scratch buffer in the panel's slot, beside the file, from `git diff HEAD --no-color --no-ext-diff --no-textconv -- PATH` with the safety words, `--literal-pathspecs`, `--no-optional-locks`, and `-C` the repository root (found by `git rev-parse --show-toplevel` from the working directory), so a change staged and not yet committed is in it, and the path relative to the root so a subdirectory works. Before the diff the plugin SHALL run, as tasks of the async port, the root alone, which SHALL be exactly one absolute line, the host holding it to `language.trusted_roots` as `-C` of the next command (a trusted working directory says nothing of the repository above it), the tracked check `git ls-files --error-unmatch -z -- PATH`, the filter check of the repository, and `rev-parse --verify --quiet HEAD`. The scratch buffer's lines SHALL be safe text, ending at a whole line with a marker row when the output reached the read cap, and the diff buffer's first row SHALL be a marker row starting with U+0001, which no panel row can hold, and the plugin's tokenizer SHALL take a buffer for a diff only by that marker, so a file name of the panel never makes a row take a diff color; it SHALL color a file header as a comment, a hunk line as a function, an added line as a string, and a removed line as an exception. A diff with no line SHALL show a note and open nothing, `q` in the diff SHALL close it, and a modified buffer SHALL be told that the diff is of the saved file.
 
 #### Scenario: A key opens the diff against HEAD beside the file
 - **WHEN** `<leader>gd` is pressed over a tracked file with a commit
-- **THEN** the key returns at once, git runs the tracked check, the filter check, HEAD, and the diff against HEAD, and the diff is in a scratch window beside the file's
+- **THEN** the key returns at once, git runs the root, the tracked check, the filter check, HEAD, and the diff against HEAD, and the diff is in a scratch window beside the file's
 
 #### Scenario: The added and removed lines are colored by the tokenizer
 - **WHEN** the diff is shown
@@ -295,6 +295,21 @@ A pull SHALL first read the repository root alone, and refuse with a message, ru
 #### Scenario: A slow git leaves keys handled while the diff waits
 - **WHEN** the diff has not answered
 - **THEN** keys are handled and frames drawn, and the diff is shown when git answers
+
+### Requirement: The diff and the blame check the repository root first
+The diff and the blame SHALL ask for the repository root alone before any other git, from the working directory, and SHALL run nothing more unless the answer is exactly one absolute line with no control character; every later command SHALL be `-C` that root with the path relative to it, which the host SHALL hold to `language.trusted_roots`, so a repository above a trusted working directory that no root names runs nothing.
+
+#### Scenario: A diff and a blame run from the repository root
+- **WHEN** the working directory is /project/sub, /project is trusted and the root answers /project
+- **THEN** every command after the root is `-C /project`, the path `sub/x.txt`
+
+#### Scenario: A root outside every trusted root runs no diff and no blame
+- **WHEN** the root answers a directory outside every root of `language.trusted_roots`
+- **THEN** only the question for the root ran and the host refuses the next command
+
+#### Scenario: A root that is not one absolute line runs no diff and no blame
+- **WHEN** the root answers nothing, two lines, a relative path, or a line holding a control character
+- **THEN** only the question for the root ran and the message names the repository root
 
 ### Requirement: The diff and the blame refuse what git cannot show
 The diff and the blame SHALL refuse with a message, and run no diff or blame, a buffer with no file and a path outside the working directory (no git run at all), a file the tracked check does not name (only that check run), a repository with no commit (the check, the filter check, and HEAD run), a repository whose own configuration sets a filter driver (the check and the filter check run, the message naming the key), and, for the blame alone, a file added and not committed (the check that HEAD holds the file run, no blame). The diff of a file added and not committed SHALL be shown, the whole file as added, and a filter driver of the user's own configuration SHALL NOT refuse either.

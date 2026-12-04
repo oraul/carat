@@ -10,7 +10,12 @@ module Carat
   module Plugins
     module Git
       # The diff and the blame of the current file, one chain of tasks of the
-      # async port, apart from the panel's: the tracked check (`ls-files
+      # async port, apart from the panel's: the repository root alone first
+      # (`rev-parse --show-toplevel`, from the working directory, which may
+      # lie below the repository's root, and a trusted working directory says
+      # nothing of the repository above it, so the answer must be one
+      # absolute line and every later command is -C that root, which the host
+      # holds to language.trusted_roots), the tracked check (`ls-files
       # --error-unmatch -z -- PATH`, the one git run before the rest, so an
       # untracked file, a buffer with no file, and a path outside the working
       # directory run nothing more), the filter drivers of the repository's
@@ -18,9 +23,9 @@ module Carat
       # holds the file (`cat-file -t HEAD:./PATH`, a file added and not
       # committed holding none), then `diff HEAD --no-color --no-ext-diff
       # --no-textconv -- PATH` or `blame --porcelain --no-textconv -L N,N --
-      # PATH`. Every command is Argv's, run with -C from the working
-      # directory, the path relative to it, so a subdirectory works and a
-      # file outside it has none. The diff opens in a scratch buffer in the
+      # PATH`. Every command is Argv's, run with -C from the root, the path
+      # relative to it, so a subdirectory works; a file outside the working
+      # directory has none and runs no git at all. The diff opens in a scratch buffer in the
       # panel's slot, cut at a whole line with a marker at the read cap, its
       # lines safe text; the blame opens in a float at the cursor with
       # BlameReader's rows. Each refusal is a message and nothing more is
@@ -34,6 +39,7 @@ module Carat
         COMMIT = 3
         HOLDS = 4
         RUN = 5
+        FIND = 6
         CUT = "(diff cut at the read cap)"
         HEADING = "diff against HEAD"
         NO_CHANGES = "No changes against HEAD"
@@ -41,6 +47,8 @@ module Carat
         # @rbs @task: Integer
         # @rbs @stage: Integer
         # @rbs @kind: String
+        # @rbs @here: String
+        # @rbs @full: String
         # @rbs @root: String
         # @rbs @path: String
         # @rbs @line: Integer
@@ -52,6 +60,8 @@ module Carat
           @task = 0
           @stage = 0
           @kind = ""
+          @here = ""
+          @full = ""
           @root = ""
           @path = ""
           @line = 0
@@ -75,17 +85,16 @@ module Carat
             refuse(host, here.message)
             return
           end
-          @root = PluginApi::Paths.normalize(here.text)
-          full = PluginApi::Paths.absolute(@root, view.path)
-          if !PluginApi::Paths.inside?(@root, full) || full == @root
+          @here = PluginApi::Paths.normalize(here.text)
+          @full = PluginApi::Paths.absolute(@here, view.path)
+          if !PluginApi::Paths.inside?(@here, @full) || @full == @here
             refuse(host, "#{SafeText.of(view.path)} is outside the working directory")
             return
           end
-          @path = PluginApi::Paths.relative(@root, full)
           @line = view.row + 1
           @modified = view.modified
-          @stage = TRACKED
-          ask(host, Argv.literal(@root, ["ls-files", "--error-unmatch", "-z", "--", @path]))
+          @stage = FIND
+          ask(host, Argv.read("", ["rev-parse", "--show-toplevel"]))
         end
 
         # Cancels the task in flight, whose answer is then never delivered.
@@ -123,7 +132,9 @@ module Carat
             host.message("git: #{result.message}", true)
             return
           end
-          if @stage == TRACKED
+          if @stage == FIND
+            found_root(host, result.text)
+          elsif @stage == TRACKED
             tracked(host, result.text)
           elsif @stage == FILTERS
             filtered(host, result.text)
@@ -161,6 +172,41 @@ module Carat
         #: (Carat::PluginApi::Host, String) -> void
         def refuse(host, text)
           host.message("git: #{text}", true)
+        end
+
+        # The root answered: the chain goes on only with exactly one absolute
+        # line holding no control character, the root every later command
+        # runs from, so the host checks it against the trusted roots; the
+        # file's path is then relative to it. Any other answer ends the
+        # chain here, whatever git found.
+        #: (Carat::PluginApi::Host, String) -> void
+        def found_root(host, text)
+          line = root_line(text)
+          unless line.start_with?("/")
+            refuse(host, "the repository root could not be read, there is no #{@kind}")
+            return
+          end
+          @root = PluginApi::Paths.normalize(line)
+          if !PluginApi::Paths.inside?(@root, @full) || @full == @root
+            refuse(host, "#{SafeText.of(@full)} is outside the repository")
+            return
+          end
+          @path = PluginApi::Paths.relative(@root, @full)
+          @stage = TRACKED
+          ask(host, Argv.literal(@root, ["ls-files", "--error-unmatch", "-z", "--", @path]))
+        end
+
+        # The one line of the root's answer, "" for any other answer: none, a
+        # second line, or a control character in it.
+        #: (String) -> String
+        def root_line(text)
+          lines = text.lines
+          return "" unless lines.length == 1
+          line = lines[0].to_s.chomp
+          line.each_char do |char|
+            return "" if char.ord < 32 || char.ord == 127
+          end
+          line
         end
 
         # The tracked check answered: git names the path alone when the

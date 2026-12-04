@@ -14,6 +14,7 @@ require_relative "../carat/testing"
 # run for the diff key and for the blame key, over the process double.
 module EditorGitDiffRefusalsTest
   SAFE = "git -c protocol.ext.allow=never -c core.fsmonitor=false"
+  ROOT = "#{SAFE} --no-optional-locks rev-parse --show-toplevel"
   TRACKED = "#{SAFE} --literal-pathspecs -C /project --no-optional-locks ls-files --error-unmatch -z -- a.txt"
   CONFIG = "#{SAFE} -C /project --no-optional-locks config --includes --show-origin --show-scope --get-regexp ^filter[.].*[.](clean|smudge|process)$"
   HEAD = "#{SAFE} -C /project --no-optional-locks rev-parse --verify --quiet HEAD"
@@ -56,6 +57,7 @@ module EditorGitDiffRefusalsTest
     config = Carat::Doubles::FixedConfig.with_user("option.startscreen false\nlanguage.trusted_roots /project\n")
     h = Carat::Doubles::EditorHarness.new(files: files, config: config, rows: 24, cols: 100, plugins: [Carat::Plugins::Git::Plugin.new])
     h.processes.install("git")
+    h.processes.script(ROOT, "/project\n")
     h.processes.script(TRACKED, rows.tracked)
     h.processes.script(CONFIG, rows.filters)
     h.processes.script(HEAD, rows.head)
@@ -98,34 +100,34 @@ module EditorGitDiffRefusalsTest
     untracked = Rows.new(tracked: "", filters: "", head: "0123456789abcdef\n", holds: "blob\n")
     ["diff", "blame"].each do |kind|
       keys = kind == "diff" ? " gd" : " gb"
-      t.assert_equal([[TRACKED], true, 0], run(editor("a.txt", untracked), keys, "not tracked"), "an untracked file has no #{kind}: only the tracked check ran")
+      t.assert_equal([[ROOT, TRACKED], true, 0], run(editor("a.txt", untracked), keys, "not tracked"), "an untracked file has no #{kind}: only the tracked check ran")
     end
 
     # Scenario "A repository with no commit runs no diff and no blame".
     fresh = Rows.new(tracked: "a.txt\0", filters: "", head: "", holds: "")
     ["diff", "blame"].each do |kind|
       keys = kind == "diff" ? " gd" : " gb"
-      t.assert_equal([[TRACKED, CONFIG, HEAD], true, 0], run(editor("a.txt", fresh), keys, "no commit"), "a repository with no commit has no #{kind}: the check, the filters, and HEAD ran, no more")
+      t.assert_equal([[ROOT, TRACKED, CONFIG, HEAD], true, 0], run(editor("a.txt", fresh), keys, "no commit"), "a repository with no commit has no #{kind}: the check, the filters, and HEAD ran, no more")
     end
 
     # Scenario "A file added and not committed has a diff and no blame".
     added = Rows.new(tracked: "a.txt\0", filters: "", head: "0123456789abcdef\n", holds: "")
-    t.assert_equal([[TRACKED, CONFIG, HEAD, HOLDS], true, 0], run(editor("a.txt", added), " gb", "not committed yet"), "a file added and not committed has no blame: HEAD was asked whether it holds the file, and no blame ran")
+    t.assert_equal([[ROOT, TRACKED, CONFIG, HEAD, HOLDS], true, 0], run(editor("a.txt", added), " gb", "not committed yet"), "a file added and not committed has no blame: HEAD was asked whether it holds the file, and no blame ran")
     h = editor("a.txt", added)
     h.type(" gd")
     h.wait
-    t.assert_equal([[TRACKED, CONFIG, HEAD, DIFF], 1], [h.processes.captured, shown(h)], "its diff against HEAD runs and is shown: the whole file as added")
+    t.assert_equal([[ROOT, TRACKED, CONFIG, HEAD, DIFF], 1], [h.processes.captured, shown(h)], "its diff against HEAD runs and is shown: the whole file as added")
 
     # Scenario "A filter driver of the repository refuses the diff and the blame".
     filtered = Rows.new(tracked: "a.txt\0", filters: LOCAL, head: "0123456789abcdef\n", holds: "blob\n")
     ["diff", "blame"].each do |kind|
       keys = kind == "diff" ? " gd" : " gb"
-      t.assert_equal([[TRACKED, CONFIG], true, 0], run(editor("a.txt", filtered), keys, "filter.lfs.clean"), "a filter driver of the repository's own file refuses the #{kind}: the message names the key and nothing ran after the check")
+      t.assert_equal([[ROOT, TRACKED, CONFIG], true, 0], run(editor("a.txt", filtered), keys, "filter.lfs.clean"), "a filter driver of the repository's own file refuses the #{kind}: the message names the key and nothing ran after the check")
     end
 
     # Scenario "The user's own filter driver is not refused".
     own = Rows.new(tracked: "a.txt\0", filters: "global\tfile:/home/x/.gitconfig\tfilter.lfs.clean git-lfs clean -- %f\n", head: "0123456789abcdef\n", holds: "blob\n")
-    t.assert_equal([[TRACKED, CONFIG, HEAD, DIFF], false, 1], run(editor("a.txt", own), " gd", "refused"), "a filter driver of the global scope does not refuse the diff")
+    t.assert_equal([[ROOT, TRACKED, CONFIG, HEAD, DIFF], false, 1], run(editor("a.txt", own), " gd", "refused"), "a filter driver of the global scope does not refuse the diff")
 
     t.finish
   end
