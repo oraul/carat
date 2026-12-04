@@ -43,8 +43,8 @@
 #   placeholders  no line of docs/actions.md, docs/compatibility.md, or
 #             docs/codebase-map.md, and no line of a file under carat/ or
 #             config/, holds "TODO: ", and no comment line of a file under
-#             test/ does: the text the generators of tools/new.sh write for an
-#             author to replace, so none reaches a merge
+#             test/ does: the text the generators of tools/new.sh write
+#             for an author to replace, so none reaches a merge
 #   required  each file of REQUIRED exists (docs/design.md, the binding look)
 set -u
 
@@ -54,7 +54,8 @@ cd "$root" || exit 2
 failed=0
 gate=""
 
-# The forbidden-content patterns, bad, ok, and scan, shared with tools/gates.sh.
+# The forbidden-content patterns, bad, ok, and scan, shared with
+# tools/gates.sh.
 . "$here/rules.sh"
 
 # "PATTERN BYTES" lines: every file the pattern matches is at most BYTES.
@@ -64,12 +65,12 @@ BUDGETS="CLAUDE.md 4096
 .claude/agents/*.md 8192
 README.md 6144
 docs/architecture.md 30000"
-# Each lane queue's own budget bounds what the planner rewrites and every agent
-# may read at a start, so one lane's growth never fails the other lane's
-# check (lane-isolation): together the one queue's 17,369 bytes before the
-# lanes and 600 for the second file's title and opening line, split by the
-# queues' sizes at fa889a3 (feature 6,884, backlog 10,901) with 92 bytes of
-# headroom each.
+# Each lane queue's own budget bounds what the planner rewrites and
+# every agent may read at a start, so one lane's growth never fails the
+# other lane's check (lane-isolation): together the one queue's 17,369
+# bytes before the lanes and 600 for the second file's title and opening
+# line, split by the queues' sizes at fa889a3 (feature 6,884, backlog
+# 10,901) with 92 bytes of headroom each.
 QUEUE_BUDGET_FEATURE=6976
 QUEUE_BUDGET_BACKLOG=10993
 

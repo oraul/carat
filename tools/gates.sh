@@ -70,7 +70,8 @@ base=${BASE:-origin/main}
 failed=0
 gate=""
 
-# The patterns of the content and pr-body gates, bad, ok, report, and scanned.
+# The patterns of the content and pr-body gates, bad, ok, report, and
+# scanned.
 . "$here/rules.sh"
 
 require_base() {
@@ -199,8 +200,8 @@ $envs"
 gate_snapshots() {
   gate=snapshots
   start=$failed
-  # The names unquoted (-z), read one per line, each quoted, so a path with a
-  # space or a glob character is read as itself.
+  # The names unquoted (-z), read one per line, each quoted, so a path
+  # with a space or a glob character is read as itself.
   changed=$(git diff -z --name-only --diff-filter=AMR "$base...HEAD" -- 'test/*.expected' | tr '\000' '\n')
   [ -n "$changed" ] || { ok "no snapshot changed"; return; }
   set --
@@ -225,7 +226,8 @@ targets() {
   grep -o -E '^## [a-z-]+:' | sort
 }
 
-# has FILE: FILE is one of the changed paths in $names, which gate_docs sets.
+# has FILE: FILE is one of the changed paths in $names, which gate_docs
+# sets.
 has() {
   printf '%s\n' "$names" | grep -q -x -F -e "$1"
 }
@@ -293,9 +295,9 @@ gate_docs() {
   [ $failed -ne $start ] || ok "map, CLAUDE.md or its moved docs, and the documents of the configuration and the specs"
 }
 
-# Every ADDED or MODIFIED scenario of a delta spec in the diff, archived or
-# not, is named (in any case, as whole words) by a .rb file under test/ or by
-# tools/tools_test.sh at HEAD, in a label or a comment.
+# Every ADDED or MODIFIED scenario of a delta spec in the diff, archived
+# or not, is named (in any case, as whole words) by a .rb file under
+# test/ or by tools/tools_test.sh at HEAD, in a label or a comment.
 gate_scenarios() {
   gate=scenarios
   start=$failed
@@ -353,9 +355,10 @@ gate_attribution() {
   [ -f "$file" ] || { bad "no .claude/settings.json"; return; }
   grep -q -F -e '"attribution": {' "$file" || bad ".claude/settings.json lacks the line \"attribution\": {"
   # The three values count only inside the attribution object, from its
-  # opening line to the first closing brace after it. A sed range does not
-  # test its end on the line that starts it, so an object written on one line
-  # would run on to the next closing brace: that form is refused.
+  # opening line to the first closing brace after it. A sed range does
+  # not test its end on the line that starts it, so an object written on
+  # one line would run on to the next closing brace: that form is
+  # refused.
   opening=$(grep -F -e '"attribution": {' "$file" | sed -n 1p)
   case "$opening" in
     *}*) bad ".claude/settings.json: the attribution object must span lines"; return ;;
@@ -386,8 +389,9 @@ $hits"
   hits=$(grep -n -i -E 'generated with|co-authored-by' "$file")
   [ -z "$hits" ] || bad "a footer or attribution line: $hits"
   # The pull request is created with this file's text byte for byte, so a
-  # session line here would reach GitHub's activity: a line that starts, after
-  # bullet marks and spaces, with the word, not a sentence that holds it.
+  # session line here would reach GitHub's activity: a line that starts,
+  # after bullet marks and spaces, with the word, not a sentence that
+  # holds it.
   hits=$(grep -n -i -E '^[[:space:]>*-]*(claude-)?session([ _-]?(id|link|url))?:' "$file")
   [ -z "$hits" ] || bad "a session line: $hits"
   sed -n '/^## Testing/,/^## Notes/p' "$file" | grep -q -i 'security review' ||

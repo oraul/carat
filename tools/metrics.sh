@@ -11,9 +11,9 @@
 #          analysis_ms.runner from make test-build's, and allocs.S (objects
 #          per key) and us.S (microseconds per key, handling and rendering)
 #          for each scenario S, from bench/run.sh on make bench-budget's
-#          binary, the allocation runs of lh-float, finder, palette, and grep
-#          at 20 and 120 keys as make bench-budget runs them, since a grep
-#          key takes milliseconds; the scenarios default to
+#          binary, the allocation runs of lh-float, finder, palette, and
+#          grep at 20 and 120 keys as make bench-budget runs them, since a
+#          grep key takes milliseconds; the scenarios default to
 #          DEFAULT_SCENARIOS below
 #        sh tools/metrics.sh compare BASE CURRENT
 #          print every name with both values; fail when an allocs.* or
@@ -67,9 +67,9 @@ measure() {
       *) others="$others $scenario" ;;
     esac
   done
-  # A GREP_RUNS that is not digits makes the loop's test fail, which reads as
-  # false, and a zero skips the loop, so the grep scenario would never be
-  # measured: both are refused first.
+  # A GREP_RUNS that is not digits makes the loop's test fail, which
+  # reads as false, and a zero skips the loop, so the grep scenario would
+  # never be measured: both are refused first.
   case "${GREP_RUNS:-3}" in
     '' | *[!0-9]*) die "GREP_RUNS ${GREP_RUNS:-3} is not a number" ;;
     *[1-9]*) ;;
@@ -88,8 +88,8 @@ measure() {
     lines="$lines
 $more"
   fi
-  # The grep scenario's count varies with the load of the machine, so it runs
-  # GREP_RUNS times and the run of the fewest allocations is kept.
+  # The grep scenario's count varies with the load of the machine, so it
+  # runs GREP_RUNS times and the run of the fewest allocations is kept.
   if [ -n "$with_grep" ]; then
     run_number=0
     best=""
