@@ -114,6 +114,7 @@ require_relative "../editor_finder_grep_stream"
 require_relative "../editor_floats"
 require_relative "../editor_folds"
 require_relative "../editor_git_panel"
+require_relative "../editor_git_panel_open"
 require_relative "../editor_git_signs"
 require_relative "../editor_git_signs_stale"
 require_relative "../editor_git_signs_many"
@@ -301,6 +302,7 @@ when "editor_finder_grep_stream" then EditorFinderGrepStreamTest.main
 when "editor_floats" then EditorFloatsTest.main
 when "editor_folds" then EditorFoldsTest.main
 when "editor_git_panel" then EditorGitPanelTest.main
+when "editor_git_panel_open" then EditorGitPanelOpenTest.main
 when "editor_git_signs" then EditorGitSignsTest.main
 when "editor_git_signs_stale" then EditorGitSignsStaleTest.main
 when "editor_git_signs_many" then EditorGitSignsManyTest.main
