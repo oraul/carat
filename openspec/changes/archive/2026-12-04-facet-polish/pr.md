@@ -16,7 +16,7 @@ Redraws the existing surfaces of the editor to the look that docs/design.md deci
 - Show progress as a dim ellipsis and one spinner cell, and show the cursor line diagnostic after its code with an underline that keeps the selection, search, and pair highlights
 - Draw split separators from the border style and ascii, give each glyph one meaning, and name the key in the finder and explorer empty views
 - Read a palette key cell group, resolve a plugin unlisted float once, and bound a style_float span column and a token length
-- Document the new look in README.md, docs/design.md, and the Option.icons comment, and sync the delta specs of the archived facet-polish change
+- Document the new look in docs/examples.md, docs/design.md, docs/plugins.md, docs/compatibility.md, and the Option.icons comment, and sync the delta specs of the archived facet-polish change
 - Answer a failed text from a bare plugin host option and working directory so make diagnose resolves its readers, and expect the grep bench picker title with its counts
 - Fix the commit-scopes group of tools/guard_lows_test.sh to judge commit scopes against the tasks.md the branch itself adds, including a change it archives by rename and more than one added change
 
