@@ -77,7 +77,7 @@ module EditorGitPushPullTest
     t.assert_equal([PUSH], runs(h), "git runs the host-built push")
     t.assert_equal(["git push done: Everything up-to-date", false], [h.message, h.state.message_error], "the last line and the exit status are shown when the job ends")
 
-    # Scenario "A key pushes, a key pulls".
+    # Scenario "A key pushes and a key pulls".
     h = editor("/project")
     h.type(" gp")
     settle(h)
@@ -108,7 +108,8 @@ module EditorGitPushPullTest
     settle(h)
     t.assert_equal([PULL], runs(h), "a pull starts after the cancel")
 
-    # Scenario "The branch counts are read again when a job ends".
+    # Scenario "git_signs reads the counts again after a push".
+    # Scenario "The counts and the list are read again".
     h = editor("/project")
     h.processes.script(COUNTS, "0\t0\n")
     h.type(" gp")

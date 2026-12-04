@@ -101,7 +101,7 @@ module UseCasesGitTransportEnvTest
   def self.main
     t = Carat::Testing.new("use_cases_git_transport_env")
 
-    # Scenario "A push and a pull run with their own policy".
+    # Scenario "The two programs carry the policy words and the environment".
     syncer = Syncer.new
     h = editor(syncer)
     syncer.send_word("push")
@@ -112,6 +112,7 @@ module UseCasesGitTransportEnvTest
     t.assert_equal([ENVIRONMENT, ENVIRONMENT], h.processes.environments, "both run with https and ssh allowed, no prompt, and the ssh and askpass variables removed")
 
     # Scenario "Every other program keeps an empty GIT_ALLOW_PROTOCOL".
+    # Scenario "Only the push and the pull allow https and ssh".
     syncer = Syncer.new
     h = editor(syncer)
     syncer.send_commit("x")
@@ -123,7 +124,7 @@ module UseCasesGitTransportEnvTest
     syncer.run(["echo", "b"])
     t.assert_equal([ENVIRONMENT, PROGRAM], [h.processes.environments[2], h.processes.environments[3]], "a program after a push is back to an empty GIT_ALLOW_PROTOCOL")
 
-    # Scenario "The driver removes a variable and sets the others". Over a
+    # Scenario "The driver removes a variable of the editor's environment". Over a
     # real child: the variables are set in the editor's own environment, so
     # a program they name would run, and the child must not see them.
     names = ["GIT_SSH_COMMAND", "GIT_SSH", "GIT_ASKPASS", "SSH_ASKPASS"]

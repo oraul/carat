@@ -163,7 +163,7 @@ module UseCasesGitTransportTest
     h.wait
     t.assert_equal(["git push"], runs(h), "only the first ran")
 
-    # Scenario "A push or pull runs only under a trusted root".
+    # Scenario "A push or a pull runs only under a trusted root".
     syncer = Syncer.new
     h = editor("/other", syncer)
     t.assert_equal(["a program runs only under a root of language.trusted_roots", [], 0], [syncer.send_word("push"), h.processes.captured, h.tasks.pending], "outside a trusted root the request starts nothing")
