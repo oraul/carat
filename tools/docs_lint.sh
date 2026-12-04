@@ -346,6 +346,12 @@ check_queue() {
   fi
 }
 
+# The lines of a lane queue's sprint section, up to the next "## " heading,
+# read once for the items and the exception lines. sprint_section FILE
+sprint_section() {
+  awk '/^## / { on = /^## Sprint/; next } on' "$1"
+}
+
 # One lane file: its bytes against its lane's budget, its tiers, sizes,
 # and sprint share; its sprint items and exception lines are added to the
 # sprint's for check_queue. check_lane FILE SHARE LANE
@@ -361,13 +367,13 @@ $untiered"
   [ -z "$unsized" ] || bad "a queue item without \"estimated small\", \"estimated medium\", or \"estimated large\":
 $unsized"
   # A drained sprint, every item delivered, waits with 0 items.
-  sprint=$(awk '/^## / { on = /^## Sprint/; next } on && /^[0-9]+[.] /' "$1")
+  sprint=$(sprint_section "$1" | grep -E '^[0-9]+[.] ')
   if grep -q '^## Sprint' "$1"; then
     count=$(printf '%s\n' "$sprint" | grep -c .)
     [ "$count" -le "$2" ] || bad "$1: the sprint holds $count items, not 0 to $2"
     sprints="$sprints
 $sprint"
-    marked="$marked$(awk '/^## / { on = /^## Sprint/; next } on && /^The user-approved exception/' "$1")"
+    marked="$marked$(sprint_section "$1" | grep '^The user-approved exception')"
   fi
   total=$((total + $(printf '%s\n' "$items" | grep -c .)))
 }
