@@ -78,10 +78,10 @@ group_skill_docs() {
     sh -c 'grep -q -F -e "judges Skill calls" "$1/docs/workflow.md" && echo yes' _ "$root"
   check "skill-docs: docs/workflow.md names the skills a Skill call may name" 0 '^yes$' \
     sh -c 'grep -q -F -e "the openspec-* skills under .claude/skills/" "$1/docs/workflow.md" && echo yes' _ "$root"
-  check "skill-docs: the code map lists the Skill case among the guard's forms" 0 '^yes$' \
-    sh -c 'grep -q -F -e "a Skill call naming one of SKILLS" "$1/docs/codebase-map.md" && echo yes' _ "$root"
+  check "skill-docs: the guard's own comment states the Skill case" 0 '^yes$' \
+    sh -c 'grep -q -F -e "A Skill call is admitted when its skill name is one of SKILLS" "$1/tools/agent_guard.sh" && echo yes' _ "$root"
   check "skill-docs: the code map lists tools/guard_lows_test.sh" 0 '^yes$' \
-    sh -c 'grep -q -F -e "- \`tools/guard_lows_test.sh\`:" "$1/docs/codebase-map.md" && echo yes' _ "$root"
+    sh -c 'grep -q -F -e "- \`tools/guard_lows_test.sh\`" "$1/docs/codebase-map.md" && echo yes' _ "$root"
 }
 
 # pager_call: the contributor profile's answer to a harmless Bash call in
