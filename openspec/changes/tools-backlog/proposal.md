@@ -11,6 +11,11 @@ The user's request of 2026-12-03 planned this sprint (docs/sprints/sprint.202612
 
 No editor behavior changes, so the change has no delta spec.
 
+## Documents
+
+- CLAUDE.md: unchanged, no hard rule and no command changes; the guard and the gates only refuse more of what the rules already forbid
+- docs/workflow.md: unchanged, the agents and the steps are the same
+
 ## Out of scope
 
 The security sprint's tools items (skill-guard, risky-config-pager, lane-guard-lows-c), which are delivered, and any entry of a backlog file outside tools/.
