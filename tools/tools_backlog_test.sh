@@ -3,7 +3,7 @@
 # admits and refuses, and the other tools the sprint's tasks touch.
 # tools/tools_test.sh runs every group as a case.
 # Usage: sh tools/tools_backlog_test.sh [GROUP...]   with no group, every group runs;
-# groups: redirect-read, cp-target, openspec-pin, modules, hook-cwd
+# groups: redirect-read, cp-target, openspec-pin, modules, hook-cwd, json-escapes
 # Run from anywhere; paths come from this file's place.
 set -u
 here=$(cd "$(dirname "$0")" && pwd)
@@ -145,7 +145,17 @@ group_hook_cwd() {
     cwd_call /elsewhere 'git status # \"cwd\":\"'"$proj"'\"'
 }
 
-groups=${*:-redirect-read cp-target openspec-pin modules hook-cwd}
+group_json_escapes() {
+  check "json-escapes: reads the escape b as a character the lexer refuses" 2 'an unquoted glob or brace character [?]' bash_call 'ls\b'
+  check "json-escapes: reads the escape f as a character the lexer refuses" 2 'an unquoted glob or brace character [?]' bash_call 'ls\f'
+  check "json-escapes: reads the escape b before a comment mark as the shell does" 2 'an unquoted glob or brace character [?]' \
+    bash_call 'ls\b#; git push origin x'
+  check "json-escapes: still reads the escape u0008 as a refused character" 2 'an unquoted glob or brace character [?]' bash_call 'ls\u0008'
+  check "json-escapes: admits the escape b inside single quotes" 0 '^$' bash_call "echo 'a\bb'"
+  check "json-escapes: still reads an escaped slash as a slash" 0 '^$' bash_call 'cat tools\/x.sh'
+}
+
+groups=${*:-redirect-read cp-target openspec-pin modules hook-cwd json-escapes}
 for g in $groups; do
   case $g in
     redirect-read) group_redirect_read ;;
@@ -153,6 +163,7 @@ for g in $groups; do
     openspec-pin) group_openspec_pin ;;
     modules) group_modules ;;
     hook-cwd) group_hook_cwd ;;
+    json-escapes) group_json_escapes ;;
     *) echo "unknown group: $g"; exit 2 ;;
   esac
 done
