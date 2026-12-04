@@ -300,3 +300,79 @@ The fixes, one group each of tools/tools_backlog_test.sh:
 - The comment (11.6). The register comment of the ex command template is rewrapped to the width of its neighbors, a line broken only where the next word would pass the 72th column, and the group generates an ex command and checks that no line of the comment is shorter than the next word allows.
 - The fill comment (11.7). The comment reads "fill NAME=VALUE...", and the group runs tools/scan_text.sh over tools/new.sh and takes a pass.
 - The rows (11.8, 11.9). The rows are `Array[Row]` in the three signatures; the family loop reads the arrays from one hash built before it, `{"uni" => uni, "enumm" => enumm, "numm" => numm}`, and the second uniq goes. No Ruby runs here, so the group reads the file for the signatures, the hash, and the single uniq; the output being the same is what 11.2's check proves in a Spinel build. docs/spinel-notes.md says Array[T] pins only with builtin element types, so Spinel keeps reading the rows as before; the signatures are the entries' documentation and a wrong row's type the analysis may use later.
+
+## The tools test (sprint task 10, tasks 12.1 to 12.19 and 13.1 to 13.33)
+
+tools/tools_test.sh is 2,149 lines at this start (1,878 at the trim-guard-rename-workflow change (915da83, #344), plus the cases of this change's groups at its end, :2070 on); its sections are :81 (ci_scope.sh), :325 (metrics.sh), :368 (open_pr.sh), :513 (agent_guard.sh), :974 (docs_lint.sh), :1157 (new.sh), :1237 (spec_validate.sh), :1303 (gates.sh), :1425 (scan_text.sh), :1488 (make toolchain, pr_scan.sh), and :1872 (bench/run.sh). The whole file takes about two and a half minutes, so a group that must see a case fail against the code it guards cannot run the file; it runs a slice, the prelude of the file (its helpers, to the first banner) and the lines of one section, in a copy of the tree (`slice_run` of tools/tools_backlog_test.sh), once on the checkout and once on a copy whose tool carries the defect the case guards (a sed of the copy), and takes the case's name as an `ok` line in the first and a `FAIL` line in the second. A task that only rewords, renames, or drops lines of the test reads the lines (the entry's own fix is the text). The 46 entries are read against the file as it stands, 17 live in whole or in part (19 tasks, 12.12 a duplicate), the rest closed as gone:
+
+| Entry | Now | Task |
+| --- | --- | --- |
+| The queue budget test writes its filler twice | gone: the case pads with `pad` (:1035), one awk | 13.1 |
+| The workflow's verdict parsing has no test case | gone: checkVerdict and RERUN_WORDS went with the v1 removal (2573b13, #343) | 13.2 |
+| The backup's kept base and a failed backup deletion have no case | gone: branch_base and drop_backup went with it | 13.3 |
+| A tools test case repeats the spent-over case | gone: the run budgets went with it | 13.4 |
+| tools_test cases grep the workflow source instead of testing behavior | gone: no case reads deliver-change.js or periodic-review.js | 13.5 |
+| The tools test's wait for the runner's stage fails silently | gone: stage.slow and the runner went with it | 13.6 |
+| A tools test rebuilds the forged .git file by a round trip | live: :749 to :751, a printf of the base's gitdir line into .gitfile, a rm of .git, and a mv | 12.6 |
+| Tooling header, refspec, and compare message drift | three clauses: the header's tool-call caps and js cases are gone (13.8); the refspec is live, a literal at tools/gates.sh:128 and DEFAULT_FETCH at tools/agent_guard.sh:124 (12.18); the compare message is live, tools/metrics.sh:170 says only "grew" (12.19) | 13.8, 12.18, 12.19 |
+| The tools test leaves the MODIFIED scenario and archived attestation paths untested | live: spec_file (:1606) has no MODIFIED section, and no case puts a stays line in an archived proposal (gates.sh:271 reads openspec/changes/archive too) | 12.9 |
+| Leftovers of the commit hooks in the tools tests and the map | four clauses: the pr_scan case (:1547) runs the scanner beside pr_scan.sh, so its name says more than it proves (12.16); review-due is gone (13.9); the fakespinel and tooled setup (:1493 to :1510) is live (12.17); the map no longer names core.hooksPath (13.10) | 12.16, 12.17, 13.9, 13.10 |
+| delivery-speed quality advisory at tools/tools_test.sh:1992 | live: :1747 and :1750 copy body.md through a sed that changes nothing (:1753 changes it, and stays) | 12.15 |
+| pr-on-push quality advisory at tools/tools_test.sh:558 | two clauses live, one gone: tools/open_pr.sh refuses two new pr.md files (:124) and a title with forbidden text (:68) and no case says so (12.5); WAIT_STEP went with #344 (13.7) | 12.5, 13.7 |
+| ci_scope.sh fallbacks have no tools test | live: ci_scope.sh:127, :139, and :146 to :147 are held by no named case | 12.1 |
+| records-once quality advisory at tools/tools_test.sh:1564 | live at :970, one sh -c line holding two greps, a sed, and a printf | 12.11 |
+| Drop the duplicated contributor size test | gone: no case reads the contributor's size | 13.11 |
+| Exercise the head tree and check-run filters | live: err_scope (:251) is run with pulls and with every query only | 12.2 |
+| Make each ci_scope expectation stand alone | live: well_formed (:257) reads the file err_scope left, at :260 to :265 | 12.3 |
+| Drop the extra blank line in tools/tools_test.sh:188 | live, moved: two blank lines at :279 and :280, before the green_pr comment | 12.4 |
+| Define merge_hook once in the guard hook tests | gone: the merge hook went with #344 | 13.12 |
+| Stop hardcoding the hook count in the main-resolution check | live: :787 expects "3 1" | 12.7 |
+| Check the hook runs before the empty TMPDIR assertion | live: :851 and :852 discard their status and output before :853 | 12.8 |
+| the wrapper status case never sees a failing status | live: :1869, the stub spinel always exits 0 | 12.14 |
+| The docs-lint line-start marker case does not prove the line-start rule | live: :1093 rewrites the marker to "An exception" | 12.13 |
+| Static grep counts in tools_test prove text, not behavior | gone: no case counts args or agentType | 13.13 |
+| Records-only case labels ci_scope under RECORDS_RE | live at :970, one defect with 12.11, whose rewrite names ci_scope by its call | 12.12, a duplicate of 12.11 |
+| Scout tools_test cases grep the workflow source text | gone with the scout | 13.14 |
+| Pack-currency tools_test cases match prose by regex | gone with the scout | 13.15 |
+| Sprint-8 tools_test cases grep scout and workflow prose | gone with the scout and the v1 workflow | 13.16 |
+| No plan-needed case heads the feature lane | gone: plan-needed went with the v1 removal | 13.17 |
+| Lane and merge-main refusals have no tools-test case | gone: run_state.sh went with it | 13.18 |
+| The not-due parseDue case uses review-due's old text | gone | 13.19 |
+| the unstamped forged late-finding note | gone: the run state's notes | 13.20 |
+| tools_test pins whole prose sentences | gone: no case greps a sentence of planner.md or CLAUDE.md | 13.21 |
+| A lost runner's stage jobs keep running | gone: check_lost and the sleep | 13.22 |
+| The sprint and parallel-check tests grep source lines | gone: the sprint and parallel-check runs | 13.23 |
+| The planted-object case pins fsck's exact exit status | gone: the cases (:842 to :846) expect the guard's status 2 and its refusal text | 13.24 |
+| The unpinned-git case proves the add | gone: no such case | 13.25 |
+| No case for a merged sha git cannot resolve | gone: the merge phase | 13.26 |
+| No case refuses a carried review | gone: moved and the carried review | 13.27 |
+| No case pins the eight-character boundary of the bare assignment check | live: rules.sh:55 reads {7,} after one character, and the scan_text cases (:1470 to :1471) use values of 14 and 16 characters | 12.10 |
+| Fix-in-place round test checks only a hand-built state | gone | 13.28 |
+| 'workflow: a blocking round never settles' repeats other settle cases | gone | 13.29 |
+| Quality handler note test only greps the literal text | gone | 13.30 |
+| firstPassMiss cases duplicate each other | gone | 13.31 |
+| Sprint-row fixtures still write docs/backlog.md | gone: no fixture writes it | 13.32 |
+| The check round's carry has no end-to-end workflow test | gone | 13.33 |
+
+The fixes, one group each of tools/tools_backlog_test.sh (slice sections are named by their banner or opening comment):
+
+- The scope fallbacks (12.1). Three cases in the ci_scope section, each asserting the reason: a pull request with no PR names "no pull request was named"; a green head the repository lacks and no origin can fetch names "could not be fetched"; a head with eleven earlier heads whose only green one is the eleventh back takes "no earlier head of the pull request passed". The group's copy of ci_scope.sh drops the PR check, then the fetch fallback, then raises GREEN_LOOKUPS to 100, and each copy fails its case.
+- The filters (12.2). `err_scope tree.sha` and `err_scope check-runs`, each expecting the one line "run=true: ..." with nothing else printed. The copies read an unknown head tree as equal and an unknown check count as passed, and fail them.
+- Standing alone (12.3). `scope_wellformed PATTERN` runs err_scope and then well_formed in one function, and each expectation calls it. The group deletes every expectation that runs err_scope bare from a copy of the file and takes the well-formed cases still passing.
+- The blank line (12.4). No two blank lines in a row stay in tools/tools_test.sh; the group reads the file.
+- The open_pr refusals (12.5). A branch of origin holding two new pr.md files takes "holds more than one new pr.md"; a title holding a link takes "the title holds forbidden text". The copies change the count test to at least one and the scan's refusal to a pass.
+- The forged .git (12.6). The case copies the base's .git file with one cp; the group reads the case for the cp and no .gitfile.
+- The hook count (12.7). The case asserts one unique prefix and as many lines as there are command: lines under .claude/agents; the group adds an agent file to a copy and takes the case still passing (the old "3 1" fails).
+- The TMPDIR runs (12.8). The two runs are expectations of status 0 and 2; the copy's planner hook line fails at mktemp and the case fails, where the old one passed.
+- The spec cases (12.9). spec_file gains a MODIFIED section and a scenario that a test must name; one case attests the stays lines in openspec/changes/archive/DATE-c/proposal.md. The copies of gates.sh read only ADDED sections and only the live proposal path, each failing its case.
+- The boundary (12.10). In config/app.yml a value of seven characters passes and one of eight is refused, the lines assembled from pieces so this file passes its own content gate. The copies of rules.sh read {6,} and {8,}.
+- The records (12.11, 12.12). One expectation lists, with grep -l, the files of tools/ holding the literal list beside RECORDS_RE's name, and expects tools/rules.sh alone (this file and the backlog test excluded); another expects ci_scope.sh to call documentation. The copies add the literal list to another tool and remove the call.
+- The marker (12.13). The marker sits mid-line ("Note: The user-approved exception (Guide): ...") and the lint takes the failure; the copy of docs_lint.sh matches the marker anywhere.
+- The wrapper (12.14). The stub spinel exits with STUB_EXIT (default 0); a case expects the wrapper to exit with 3 when it is set, and dev-build and diagnose-one pass without a warning. The copy of spinel_warnings.sh exits 0.
+- The copies (12.15). The two substitutions become cp; the group reads the file.
+- The pr_scan name (12.16). The case reads "pr_scan: reads the scanner beside itself, never the checkout's"; the group reads the file.
+- The toolchain case (12.17). The fakespinel and tooled lines and the case after them go; the case of the Makefile's lacking hooks stays; the group reads the file.
+- The refspec (12.18). tools/rules.sh holds DEFAULT_FETCH, which tools/gates.sh uses in its comparison; the guard's copy stays, and the group's case compares the two lines as the risky-config case does.
+- The compare message (12.19). The final line of compare reads "metrics: allocations or analysis rounds grew or were not measured; see the FAIL lines". The group runs compare over a base holding a name the run lacks.
+
+The closures name their searches in tasks.md.
