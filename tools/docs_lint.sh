@@ -57,9 +57,11 @@ ok() {
 }
 
 # "PATTERN BYTES" lines: every file the pattern matches is at most BYTES.
-# Raising a budget is a reviewed line of this file.
+# Raising a budget is a reviewed line of this file. README.md's 6144 leaves
+# room for its one flowchart (readme-rewrite).
 BUDGETS="CLAUDE.md 4096
 .claude/agents/*.md 8192
+README.md 6144
 docs/architecture.md 30000"
 # Each lane queue's own budget, what the planner rewrites and every agent
 # may read at a start, so one lane's growth never fails the other lane's
