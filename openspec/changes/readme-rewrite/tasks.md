@@ -22,4 +22,4 @@
 ## 3. The backlog of README.md [sprint 1]
 
 - [x] 3.1 Close the entries of docs/backlog/README.md.md the rewrite made obsolete, each as such [sprint 1] (test: sh tools/readme_rewrite_test.sh backlog-closed)
-- [ ] 3.2 Move the other entries of docs/backlog/README.md.md with their text to the backlog file of the document that holds their text now [sprint 1] (test: sh tools/readme_rewrite_test.sh backlog-moved)
+- [x] 3.2 Move the other entries of docs/backlog/README.md.md with their text to the backlog file of the document that holds their text now [sprint 1] (test: sh tools/readme_rewrite_test.sh backlog-moved)
