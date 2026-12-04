@@ -95,14 +95,14 @@ module Carat
       end
 
       # The 1-based line one term names with the cursor on line cursor,
-      # in first and last (0 is above the first line): an address, empty
-      # for the cursor line, a pattern finder reads, then any number of
-      # offsets, "+N" and "-N"
-      # (a sign alone is one), each counted from what came before. A
-      # refusal is E20 for an unset visual mark, E16 for a line before
-      # the first or past the last and for text that is not an address,
-      # and "Not implemented" for numbers joined by blanks, which Neovim
-      # adds, and for a mark other than the visual ones.
+      # in first and last (0 is above the first line): an address (empty
+      # for the cursor line, a pattern finder reads), then any number of
+      # offsets, "+N" and "-N" (a sign alone is one), each counted from
+      # what came before. A refusal is E20 for a visual mark with no
+      # selection and for a named mark "'a" to "'z", none of which is set
+      # yet, E16 for a line before the first or past the last and for text
+      # that is not an address, and "Not implemented" for numbers joined
+      # by blanks, which Neovim adds, and for any other mark.
       #: (String, Integer, Integer, Selection, RangeFinder) -> ExRange
       def self.term(text, cursor, line_count, selection, finder)
         n = text.bytesize
@@ -115,7 +115,10 @@ module Carat
           line = line_count
           i = 1
         elsif first == 39
-          return refused("#{UNREAD}address #{text}") unless n > 1 && (text.getbyte(1) == 60 || text.getbyte(1) == 62)
+          letter = n > 1 ? text.getbyte(1).to_i : 0
+          # The editor sets no named mark yet, so one is never set.
+          return refused(NO_MARK) if letter >= 97 && letter <= 122
+          return refused("#{UNREAD}address #{text}") unless letter == 60 || letter == 62
           return refused(NO_MARK) unless selection.active?
           mark = text.getbyte(1) == 60 ? selection.top + 1 : selection.bottom + 1
           line = mark > line_count ? line_count : mark

@@ -362,6 +362,7 @@ A range comes before the command name; `:s`, `:&`, `:g`, `:v`, and the line comm
 | `%` | Every line | `editor_substitute`, `domain_ex_range` |
 | `.`, `$`, `N` | The cursor line, the last line, line N (0 is 1) | `editor_substitute`, `domain_ex_range` |
 | `'<`, `'>` | The first and last line of the window's last visual selection; `E20: Mark not set` without one | `editor_substitute`, `domain_ex_range` |
+| `'a` to `'z` | `E20: Mark not set`, since the editor sets no named mark yet | `editor_ex_marks`, `domain_ex_range` |
 | `a,b` | From a to b; an empty address is the cursor line, and of more than two the last two count | `editor_substitute`, `domain_ex_range` |
 | `+N`, `-N` | An offset after an address or alone (from the cursor line), a sign alone being one; each adds to what came before; line 0 is line 1, a line before it or past the last is `E16` | `editor_ex_offsets`, `domain_ex_range` |
 | `a;b` | As `a,b`, the second address read with the cursor on the first: `1;+2` is lines 1 to 3, where `1,+2` runs to two lines below the cursor | `editor_ex_offsets`, `domain_ex_range` |

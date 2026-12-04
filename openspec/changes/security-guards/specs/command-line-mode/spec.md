@@ -15,6 +15,10 @@ A range SHALL also accept `+N` and `-N` after an address or alone (a sign alone 
 - **WHEN** `3:` is typed
 - **THEN** the command line holds `.,.+2`
 
+#### Scenario: A named mark
+- **WHEN** `:'a,'bd` runs
+- **THEN** the message is "E20: Mark not set" and nothing changes
+
 #### Scenario: A pattern address
 - **WHEN** `:/foo/d` runs
 - **THEN** the next line holding "foo" is deleted
