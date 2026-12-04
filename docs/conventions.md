@@ -68,6 +68,7 @@ The prerequisites are a C compiler, `make`, `git`, and `curl`. No Ruby interpret
 | `make snapshots` | Rebuild the test runner and rewrite every test's snapshot from it |
 | `make gen-config` | Regenerate the default config mirror and the plugin registry |
 | `make config-current` | Fail when `make gen-config` rewrote the config mirror or the plugin registry |
+| `make generators-check` | Run the five generators in a copy of the tree, then `make gen-config`, `lint`, `test-build`, and `test-run` there; a stage of `make check` and of CI, not of `make stages` |
 | `make docs-lint` | Check the documents agents read: `docs/design.md` present, byte budgets (`CLAUDE.md` 4 KiB, each agent file 8 KiB, `README.md` 6 KiB with no paragraph past 600 bytes and one linkless mermaid block naming the planner, contributor, reviewer, and merger, `docs/architecture.md`, each lane queue against its own budget), no link, address, session id, or model name, no hard-wrapped pull request text, no backticked path that does not exist, no numbered section reference to `docs/architecture.md` and every heading reference resolving, every item of the lane queues tagged with a tier and a size |
 | `make tools-test` | Test the shell tools behind CI and the workflow in temporary repositories |
 | `make gates` | Check the branch against the rules: the commit trailer, no link, address, or session id, snapshots from the runner, the docs kept current, a test naming every added or modified spec scenario, a case for every changed tool script, and the attribution settings |

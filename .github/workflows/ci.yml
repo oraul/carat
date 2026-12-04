@@ -155,6 +155,14 @@ jobs:
         if: steps.scope.outputs.run == 'true'
         run: make test-run CARAT_BIN=build/dev/carat
 
+      # The five generators of tools/new.sh write their files in a copy of
+      # the tree, which is then compiled, linted, and tested, so a change
+      # that leaves a generator writing code that no longer builds fails
+      # here (tools/generators_check.sh).
+      - name: Generators
+        if: steps.scope.outputs.run == 'true'
+        run: make generators-check CARAT_BIN=build/dev/carat
+
       # One key of the cursor scenario of the benchmark must allocate fewer
       # than ALLOC_BUDGET objects, and one key of the float, finder, and
       # palette scenarios fewer than its PICKER_BUDGETS maximum (see the

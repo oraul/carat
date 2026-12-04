@@ -119,7 +119,11 @@ UNIT_SUMMARY := awk '/^spinel-timing: phase=analysis / { a = $$3 } /^spinel-timi
 # the release build, runs with its smoke test only on a push to main
 # (.github/workflows/main.yml), pull requests smoke testing dev-build. docs-lint
 # comes right after doctor: it needs no build and fails in a second.
-CHECK_STAGES := doctor docs-lint build dev-build config-current test-build test-run diagnose no-cruby bench-budget metrics tools-test gates
+# generators-check follows the tests: it copies the tree, runs the five
+# generators there, and compiles, lints, and tests the copy, so it takes a
+# second full analysis of the library; it is not one of FAST_STAGES, the push
+# runs the tests but not that copy, and CI runs it after the tests.
+CHECK_STAGES := doctor docs-lint build dev-build config-current test-build test-run generators-check diagnose no-cruby bench-budget metrics tools-test gates
 # The stages a push needs, which make stages prints and the workflow runs
 # each through make check-stage S=NAME (tools/workflow.sh stages names those a
 # branch's diff needs, build and this whole list for a code change, a test
@@ -454,6 +458,10 @@ tools-test:
 docs-lint:
 	sh tools/docs_lint.sh
 
+## generators-check: run the five generators of tools/new.sh in a copy of the tree, then make gen-config, lint, test-build, and test-run there, so the code they write compiles, lints, and passes its tests (tools/generators_check.sh)
+generators-check:
+	MAKE="$(MAKE)" PREFIX="$(PREFIX)" CARAT_BIN="$(CARAT_BIN)" sh tools/generators_check.sh generators
+
 ## gates: run the rule gates that need only git on the branch against origin/main (trailer, content, snapshots, docs, scenarios, cases, attribution); tools/gates.sh has the rest
 gates:
 	sh tools/gates.sh static
@@ -524,4 +532,4 @@ help:
 	@echo
 	@echo "Variables: SPINEL_SRC=$(SPINEL_SRC)  SPINEL_REPO=$(SPINEL_REPO)  SPINEL_REF=$(SPINEL_REF)  PREFIX=$(PREFIX)  FILE=$(FILE)  T=$(T)  TEST_OPT=$(TEST_OPT)  SPINEL_CACHE_DIR=$(SPINEL_CACHE_DIR)  CARAT_BIN=$(CARAT_BIN)  TESTS=$(TESTS)"
 
-.PHONY: toolchain spinel-header toolchain-clean spinel-rev doctor no-cruby build dev-build run install pack clean test test-build test-run test-one lint snapshots diagnose diagnose-one bench bench-budget analysis-budget profile types gen-config config-current tools-test docs-lint gates stages check-stage check new-use-case new-action new-ex-command new-test new-plugin spec-list spec-validate spec-update help
+.PHONY: toolchain spinel-header toolchain-clean spinel-rev doctor no-cruby build dev-build run install pack clean test test-build test-run test-one lint snapshots diagnose diagnose-one bench bench-budget analysis-budget profile types gen-config config-current generators-check tools-test docs-lint gates stages check-stage check new-use-case new-action new-ex-command new-test new-plugin spec-list spec-validate spec-update help
