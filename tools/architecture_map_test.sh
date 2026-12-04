@@ -4,7 +4,7 @@
 # which paths tools/rules.sh and tools/workflow.sh treat as documentation, and
 # what the documents say.
 # Usage: sh tools/architecture_map_test.sh [GROUP...]   with no group, every group runs;
-# groups: refs, stages, moved, rules, tree-refs, new-groups, generator-text, conventions
+# groups: refs, stages, moved, rules, tree-refs, new-groups, new-uses, generator-text, conventions
 # Run from the repository root.
 set -u
 here=$(cd "$(dirname "$0")" && pwd)
@@ -412,6 +412,37 @@ group_new_groups() {
   esac
 }
 
+# entry_uses DIR: the "Uses:" text of the Entry points group in the map of
+# DIR, whose files the generated plugin registry requires.
+entry_uses() {
+  awk '$0 == "### Entry points" { on = 1; next } on && /^#/ { exit } on && /^Uses: / { sub(/^Uses: /, ""); print; exit }' "$1/docs/codebase-map.md"
+}
+
+# group_new_uses: make new-plugin regenerates the plugin registry, which
+# requires the new plugin, so the Entry points group must name the plugin's
+# group in its "Uses:" line, in sorted order, whether the group is new or
+# named, or lint refuses the tree the generator leaves.
+group_new_uses() {
+  d=$(kit plugin-uses)
+  generate "$d" plugin greeter > /dev/null
+  uses=$(entry_uses "$d")
+  case ", $uses," in
+    *", Greeter plugin,"*) ;;
+    *) echo "fail: a plugin with no group leaves Entry points not naming its group"; fail=1 ;;
+  esac
+  if ! printf '%s\n' "$uses" | sed 's/, /\
+/g' | LC_ALL=C sort -c 2> /dev/null; then
+    echo "fail: the Uses: line of Entry points is not in sorted order after a plugin"
+    fail=1
+  fi
+  d=$(kit plugin-uses-named)
+  generate "$d" plugin helper "Hello plugin" > /dev/null
+  case ", $(entry_uses "$d")," in
+    *", Hello plugin,"*) ;;
+    *) echo "fail: a plugin named into a group leaves Entry points not naming it"; fail=1 ;;
+  esac
+}
+
 # group_generator_text: the text around the generators says GROUP, the name
 # of a context group of the map, where it said AREA, a section number: the
 # Makefile targets and their comment, the arguments table and the wiring
@@ -478,7 +509,7 @@ group_conventions() {
   done
 }
 
-groups=${*:-refs stages moved rules tree-refs new-groups generator-text conventions}
+groups=${*:-refs stages moved rules tree-refs new-groups new-uses generator-text conventions}
 for g in $groups; do
   case $g in
     refs) group_refs ;;
@@ -487,6 +518,7 @@ for g in $groups; do
     rules) group_rules ;;
     tree-refs) group_tree_refs ;;
     new-groups) group_new_groups ;;
+    new-uses) group_new_uses ;;
     generator-text) group_generator_text ;;
     conventions) group_conventions ;;
     *) echo "unknown group: $g"; exit 2 ;;

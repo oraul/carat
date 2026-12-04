@@ -32,6 +32,13 @@
 - [x] 4.3 Refuse a group whose "Uses:" line names a group its files do not require, or misses one their require_relative edges reach [sprint 4] (test: make test-one T=test/lint_uses.rb)
 - [x] 4.4 Refuse Thread.new outside carat/drivers/ and Fiber.new outside carat/drivers/fiber_runner.rb [sprint 4] (test: make test-one T=test/lint_threads.rb)
 
+## 5. Findings of review round 1.1 (review)
+
+- [ ] 5.1 [review] make new-plugin with no GROUP leaves lint failing on the registry group's Uses line (finding: make new-plugin with no GROUP leaves lint failing on the registry group's Uses line): tools/new.sh adds the plugin's group, new or named, to the Uses line of Entry points in sorted order (test: sh tools/architecture_map_test.sh new-uses)
+- [ ] 5.2 [review] Concurrency section tags the Thread.new and Fiber.new rule review while the lint now checks it (finding: Concurrency section tags the Thread.new and Fiber.new rule review while the lint now checks it): the Concurrency bullet keeps only the one editor thread, the lint-checked rule living in Drivers (test: sh tools/architecture_map_test.sh concurrency-tags)
+- [ ] 5.3 [review] reference_faults sets a code-fence flag it never reads (finding: reference_faults sets a code-fence flag it never reads): the two dead statements go, a numbered reference in a fenced block stays refused, since skipping fences would weaken the gate (test: sh tools/architecture_map_test.sh refs-fence)
+- [ ] 5.4 [review] An unplanned production edit rides in a fix commit with no test and no task (finding: An unplanned production edit rides in a fix commit with no test and no task): design.md names the ListTree#listing edit and the analysis budget check that justifies it (test: sh tools/architecture_map_test.sh change-notes)
+
 ## Decided by the user
 
 - 2026-12-03, task 2.2, answer 1: adapt everything in the same task: the map rewrite also makes tools/new.sh take a context group name in place of the AREA number, with new tools_test.sh `new:` cases, updates the generator text in the Makefile and docs/examples.md, and rewrites the tools/workflow_test.sh checks that pin map text, each test first (tasks 2.3 to 2.5).
