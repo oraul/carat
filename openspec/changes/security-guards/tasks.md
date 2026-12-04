@@ -18,7 +18,7 @@
 - [x] 3.4 Share one capped number reader, one letter test, and one count reader between ExRange, SubstituteArgs, and RegisterCount [sprint 3] (test: make test-one T=test/domain_substitute.rb)
 - [x] 3.5 Share one count range between :d and :s [sprint 3] (test: make test-one T=test/use_cases_ex.rb)
 - [x] 3.6 Drop the unread given member of ExRange [sprint 3] (test: make test-one T=test/domain_ex_range.rb)
-- [ ] 3.7 Use GlobalMarks#active? in shift and point GlobalArgs' comment at DelimitedPattern [sprint 3] (test: make test-one T=test/domain_global.rb)
+- [x] 3.7 Use GlobalMarks#active? in shift and point GlobalArgs' comment at DelimitedPattern [sprint 3] (test: make test-one T=test/domain_global.rb)
 - [ ] 3.8 Build RegisterCount.writable? on Registers [sprint 3] (test: make test-one T=test/domain_registers.rb)
 - [ ] 3.9 Drop the blank tests SubstituteArgs.parse never decides, and the dead GlobalArgs prose [sprint 3] (test: make test-one T=test/domain_ex_grammar.rb)
 - [ ] 3.10 Create under a parent swapped for a link after ResolveInside refused, or record the Spinel limit [sprint 3] (test: make test-one T=test/drivers_disk_files.rb)
