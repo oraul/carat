@@ -1152,6 +1152,7 @@ Rules: docs/conventions.md Testing.
 - `test/use_cases_plugin_hardening.rb`
 - `test/use_cases_plugins.rb`
 - `test/plugins_git_status.rb`
+- `test/plugins_git_invisible.rb`
 - `test/plugins_git_docs.rb`
 - `test/editor_git_panel.rb`
 - `test/editor_git_panel_open.rb`

@@ -195,6 +195,7 @@ require_relative "../plugins_finder_matcher"
 require_relative "../plugins_git_signs_diff"
 require_relative "../plugins_git_docs"
 require_relative "../plugins_git_status"
+require_relative "../plugins_git_invisible"
 require_relative "../plugins_program_task"
 require_relative "../plugins_program_task_limit"
 require_relative "../plugins_ruby"
@@ -410,6 +411,7 @@ when "plugins_finder_matcher" then PluginsFinderMatcherTest.main
 when "plugins_git_signs_diff" then PluginsGitSignsDiffTest.main
 when "plugins_git_docs" then PluginsGitDocsTest.main
 when "plugins_git_status" then PluginsGitStatusTest.main
+when "plugins_git_invisible" then PluginsGitInvisibleTest.main
 when "plugins_program_task" then PluginsProgramTaskTest.main
 when "plugins_program_task_limit" then PluginsProgramTaskLimitTest.main
 when "plugins_ruby" then PluginsRubyTest.main
