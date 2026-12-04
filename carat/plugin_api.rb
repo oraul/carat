@@ -745,7 +745,15 @@ module Carat
       # is stopped, or answers bytes that are not UTF-8; a program killed
       # at the deadline fails with its name and "ran past 2 seconds", one
       # that cannot start with "cannot run" and its name. The output is the
-      # program's, so a plugin treats it as untrusted text.
+      # program's, so a plugin treats it as untrusted text. A git commit,
+      # push, or pull, found by the subcommand read past git's global
+      # options, runs only through the host's own requests and is refused
+      # here, as is a git argv whose global options set an alias or an
+      # include, and one whose -C directory, or whose --git-dir or
+      # --work-tree value, is not an absolute path under a root of
+      # language.trusted_roots (the trusted roots), since a trusted working
+      # directory makes no repository above it trusted; the program task
+      # refuses the same.
       # The base answers a failure rather than raising, as stat does.
       # @rbs argv: Array[String]
       def run_program(argv)
@@ -782,7 +790,10 @@ module Carat
       # returns a Response (API 2.18); no result is delivered for it.
       # Failed with "No task N" for an id that is not one of the plugin's
       # running tasks: one that ended, one already cancelled, another
-      # plugin's, or one that never was.
+      # plugin's, or one that never was. The id `transport` answered is
+      # accepted too: the push or pull it started is a job of the host, not
+      # one of the plugin's running tasks, and cancelling it ends its child
+      # and delivers nothing.
       # @rbs id: Integer
       def cancel_task(id)
         raise NotImplementedError, "Host#cancel_task"
