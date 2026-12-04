@@ -54,11 +54,11 @@
 # of a worktree tmp/.NAME, checkout -q --detach origin/main inside one
 # (-C), add mv rm restore, and merge origin/main, and commit with any
 # message but a commit whose subject is over 72 characters (the subject
-# is the first -m message or the first line of the first -F file, cut at
-# a ";" in a -m message, which the lexer reads a line break as; a file
-# not yet written passes, and a relative file after a cd is refused);
-# make -s -k [-C tmp/.NAME] TARGET with the variables of MAKE_VARS, no
-# shell character in a value; openspec and npx of the Makefile's OPENSPEC_PACKAGE alone;
+# is the first -m message or the first line of the first -F file, a
+# message cut at its first line break; a file not yet written passes, and
+# a relative file after a cd is refused); make -s -k [-C tmp/.NAME] TARGET
+# with the variables of MAKE_VARS, no shell character in a value; openspec
+# and npx of the Makefile's OPENSPEC_PACKAGE alone;
 # mkdir rm cp mv touch chmod; [BASE=REV] sh tools/gates.sh GATE... or
 # pr-body FILE; never git push and never a pull request create tool or
 # API. A tmp/.NAME that exists is a worktree only when it is a linked
@@ -164,8 +164,9 @@ field() {
 # escapes removed, O and an operator, R and w (a write), r (a read), or d
 # (a descriptor copy, or a write when its target is not a descriptor)
 # before the redirection's target word, or E and the reason to refuse. A
-# line break (\001 from field) is a ";" between commands and inside quotes;
-# a backslash before it outside single quotes joins the lines, and it ends
+# line break (\001 from field) is a ";" between commands and stays the
+# character \001 inside quotes, where a ";" is only itself; a backslash
+# before it outside single quotes joins the lines, and it ends
 # a comment, where a backslash escapes nothing. Only a bare digit run, no
 # quote or backslash in it, is the descriptor before a redirection.
 lex() {
@@ -178,13 +179,13 @@ lex() {
       for (i = 1; i <= n; i++) {
         c = substr(s, i, 1)
         d = substr(s, i + 1, 1)
-        if (q == "\047") { if (c == "\047") q = ""; else w = w (c == NL ? ";" : c); continue }
+        if (q == "\047") { if (c == "\047") q = ""; else w = w c; continue }
         if (q == "\"") {
           if (c == "\"") { q = ""; continue }
           if (c == "$" || c == "`") fail("a $ expansion or a command substitution inside double quotes")
           if (c == "\\" && d == NL) { i++; continue }
           if (c == "\\" && i < n && index("\"\\$`", d)) { i++; w = w d; continue }
-          w = w (c == NL ? ";" : c)
+          w = w c
           continue
         }
         if (c == "\\" && d == NL) { i++; continue }
@@ -406,11 +407,12 @@ subject_judge() {
 }
 
 # subject_of_message MESSAGE: judges a -m value by its first line. The
-# lexer reads a line break inside quotes as a ";" of the word, so the
-# message is cut at its first ";": a body never counts, and a subject
-# holding a ";" is judged up to it only.
+# lexer keeps a line break inside quotes as the character \001, so the
+# message is cut at its first \001: a body never counts, and a ";" belongs
+# to the subject, judged whole.
 subject_of_message() {
-  subject_judge "${1%%;*}"
+  lb=$(printf '\001')
+  subject_judge "${1%%"$lb"*}"
 }
 
 # subject_of_file FILE: judges the first line of FILE that is not blank, in
