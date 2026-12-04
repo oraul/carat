@@ -3,7 +3,7 @@
 # admits and refuses, and the other tools the sprint's tasks touch.
 # tools/tools_test.sh runs every group as a case.
 # Usage: sh tools/tools_backlog_test.sh [GROUP...]   with no group, every group runs;
-# groups: redirect-read, cp-target, openspec-pin, modules, hook-cwd, json-escapes, tilde, uniq-value, cd-relative, change-lookup
+# groups: redirect-read, cp-target, openspec-pin, modules, hook-cwd, json-escapes, tilde, uniq-value, cd-relative, change-lookup, printf-header
 # Run from anywhere; paths come from this file's place.
 set -u
 here=$(cd "$(dirname "$0")" && pwd)
@@ -238,7 +238,18 @@ group_change_lookup() {
   check "change-lookup: a scope the one active change lacks fails" 1 '[|]  t3-1$' scopes_of missing
 }
 
-groups=${*:-redirect-read cp-target openspec-pin modules hook-cwd json-escapes tilde uniq-value cd-relative change-lookup}
+# header_forms: the header's paragraph of forms, as one line.
+header_forms() {
+  sed -n '/^# The forms:/,/^#$/p' "$here/agent_guard.sh" | sed 's/^# *//' | tr '\n' ' '
+}
+
+group_printf_header() {
+  check "printf-header: the forms say printf takes no leading option" 0 'printf [(]no leading option[)]' header_forms
+  check "printf-header: the guard refuses a leading printf option" 2 'printf with the option -v' bash_call 'printf -v x y'
+  check "printf-header: the guard admits printf with a format" 0 '^$' bash_call "printf '%s' x"
+}
+
+groups=${*:-redirect-read cp-target openspec-pin modules hook-cwd json-escapes tilde uniq-value cd-relative change-lookup printf-header}
 for g in $groups; do
   case $g in
     redirect-read) group_redirect_read ;;
@@ -251,6 +262,7 @@ for g in $groups; do
     uniq-value) group_uniq_value ;;
     cd-relative) group_cd_relative ;;
     change-lookup) group_change_lookup ;;
+    printf-header) group_printf_header ;;
     *) echo "unknown group: $g"; exit 2 ;;
   esac
 done
