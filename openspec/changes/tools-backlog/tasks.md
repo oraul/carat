@@ -168,7 +168,7 @@
 ## 7. The rules and the two scanners (sprint task 5)
 
 - [x] 7.1 Fix "RISKY_CONFIG omits command-bearing keys": refuse submodule.NAME.update, submodule.recurse, and trailer.TOKEN.cmd and command in both copies, the pager keys being there since #360 [sprint 5] (test: sh tools/tools_backlog_test.sh risky-config)
-- [ ] 7.2 Fix "The configuration-file pattern of the secret check leaves out common formats": add the .json, .ini, .conf, .cfg, .properties, and .env forms to CONFIG_PATH_RE [sprint 5] (test: sh tools/tools_backlog_test.sh config-formats)
+- [x] 7.2 Fix "The configuration-file pattern of the secret check leaves out common formats": add the .json, .ini, .conf, .cfg, .properties, and .env forms to CONFIG_PATH_RE [sprint 5] (test: sh tools/tools_backlog_test.sh config-formats)
 - [ ] 7.3 Fix "The scanner and gates miss statuses and paths found at bd86828": exit 2 from scan_text.sh --diff on a missing file, its docs gate clause not made [sprint 5] (test: sh tools/tools_backlog_test.sh scan-missing-file)
 - [ ] 7.4 Fix "`scan-scheme-host` (critical b tools/scan_text.sh)": URL_RE's scheme form asks for a host character after the two slashes [sprint 5] (test: sh tools/tools_backlog_test.sh scan-scheme-host)
 - [ ] 7.5 Fix "The bare assignment pattern refuses a shell test comparison": the name may not follow a dollar sign or a brace [sprint 5] (test: sh tools/tools_backlog_test.sh bare-assign-compare)
