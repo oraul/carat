@@ -24,9 +24,8 @@
 #              that hold the configuration lines; a spec change needs
 #              docs/compatibility.md and docs/architecture.md, and a change
 #              to agents, workflows, commands, the Makefile, or the scripts
-#              gates.sh, agent_guard.sh,
-#              workflow.sh, workflow_guard.sh, open_pr.sh, scan_text.sh, and rules.sh
-#              needs CLAUDE.md,
+#              gates.sh, agent_guard.sh, workflow.sh, workflow_guard.sh,
+#              open_pr.sh, scan_text.sh, and rules.sh needs CLAUDE.md,
 #              docs/conventions.md, or docs/workflow.md, unless a proposal
 #              in the diff holds "- CLAUDE.md: unchanged, REASON" or that
 #              line for one of the other two
@@ -88,10 +87,10 @@ require_base() {
 # (another could have a fetch write a local branch; none is allowed only
 # for a local base), and
 # an origin/NAME base is origin's NAME: an origin whose address, its lines
-# joined as the guard joins them, is a hosted
-# one (HOSTED_ORIGIN_RE of tools/rules.sh, the guard's allowlist too), not a
-# local repository whose fake branch ls-remote would report, and the ref equal
-# to the branch git ls-remote reports.
+# joined as the guard joins them, is a hosted one (HOSTED_ORIGIN_RE of
+# tools/rules.sh, the guard's allowlist too), not a local repository whose
+# fake branch ls-remote would report, and the ref equal to the branch git
+# ls-remote reports.
 gate_origin() {
   gate=origin
   remote=""

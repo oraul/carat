@@ -137,8 +137,9 @@ case "$profile" in contributor) ;; *) refuse "no such profile" ;; esac
 # dropped with it, and otherwise the end of a command. A raw \001 becomes
 # "?". An escaped carriage return, backspace, or form feed becomes "?"
 # too, since the shell reads each as a character of the word, not a blank;
-# a raw carriage return, JSON whitespace between fields, a blank. A \u escape of a printable ASCII character is
-# that character, any other one "?", which the lexer refuses outside quotes.
+# a raw carriage return, JSON whitespace between fields, a blank. A \u
+# escape of a printable ASCII character is that character, any other one
+# "?", which the lexer refuses outside quotes.
 field() {
   tr '\n\r\001' '  ?' | K="$1" awk '
     BEGIN { HEX = "0123456789abcdef"; NL = "\001" }
