@@ -2113,25 +2113,33 @@ group_bare_assign_flow() {
   check "bare-assign-flow: still allows a comparison of a variable" 0 '^$' config_hit tools/check.sh "test \"\${$word}\" = expected_value"
 }
 
-# long_in FILE FIRST LAST: the lines of FILE from line FIRST to the line
-# matching LAST that run past 78 columns, as "N:LENGTH", then "none" when no
-# line does.
+# long_in FILE FIRST LAST [LIMIT]: the lines of FILE from line FIRST to the
+# line matching LAST that run past LIMIT (76) columns, as "N:LENGTH", then
+# "none" when no line does.
 long_in() {
-  awk -v last="$3" -v first="$2" 'NR >= first { if (length($0) > 78) { print NR ":" length($0); found = 1 } if ($0 ~ last) exit } END { if (!found) print "none" }' "$1"
+  awk -v last="$3" -v first="$2" -v limit="${4:-76}" 'NR >= first { if (length($0) > limit) { print NR ":" length($0); found = 1 } if ($0 ~ last) exit } END { if (!found) print "none" }' "$1"
+}
+
+group_header_wrap_76() {
+  check "header-wrap-76: no header line of scan_text.sh runs past 76 columns" 0 '^none$' long_in "$here/scan_text.sh" 1 '^set -u' 76
+  check "header-wrap-76: no header line of gates.sh runs past 76 columns" 0 '^none$' long_in "$here/gates.sh" 1 '^[^#]' 76
+  check "header-wrap-76: no line of the comment above SKILLS runs past 76 columns" 0 '^none$' long_before "$here/agent_guard.sh" '^SKILLS=' 76
+  check "header-wrap-76: no line of the comment above field() runs past 76 columns" 0 '^none$' long_before "$here/agent_guard.sh" '^field[(][)]' 76
+  check "header-wrap-76: usage still prints the files and the exits" 2 'bad range, else 0[.]$' sh "$here/scan_text.sh" --nope
 }
 
 group_scan_header_wrap() {
-  check "scan-header-wrap: no header line of scan_text.sh runs past 78 columns" 0 '^none$' long_in "$here/scan_text.sh" 1 '^set -u'
+  check "scan-header-wrap: no header line of scan_text.sh runs past 76 columns" 0 '^none$' long_in "$here/scan_text.sh" 1 '^set -u'
   check "scan-header-wrap: usage prints the whole Exits sentence" 2 'bad range, else 0[.]$' sh "$here/scan_text.sh" --nope
   check "scan-header-wrap: usage prints no set line" 0 '^0$' sh -c 'sh "$1/scan_text.sh" --nope 2>&1 | grep -c "^set -u"; true' _ "$here"
   check "scan-header-wrap: the header's Exits line names a missing file" 0 'missing file' sed -n '/^# Exits/p' "$here/scan_text.sh"
 }
 
-# long_before FILE PATTERN: the lines of the comment block right above the
-# line of FILE matching PATTERN that run past 78 columns, as "N:LENGTH", then
-# "none" when no line does.
+# long_before FILE PATTERN [LIMIT]: the lines of the comment block right
+# above the line of FILE matching PATTERN that run past LIMIT (76) columns,
+# as "N:LENGTH", then "none" when no line does.
 long_before() {
-  awk -v pat="$2" '/^#/ { if (!inblock) { start = NR; inblock = 1 } block[NR] = length($0); next } { if ($0 ~ pat && inblock) { for (i = start; i < NR; i++) if (block[i] > 78) { print i ":" block[i]; found = 1 } if (!found) print "none"; done = 1; exit } inblock = 0 } END { if (!done) print "no block" }' "$1"
+  awk -v pat="$2" -v limit="${3:-76}" '/^#/ { if (!inblock) { start = NR; inblock = 1 } block[NR] = length($0); next } { if ($0 ~ pat && inblock) { for (i = start; i < NR; i++) if (block[i] > limit) { print i ":" block[i]; found = 1 } if (!found) print "none"; done = 1; exit } inblock = 0 } END { if (!done) print "no block" }' "$1"
 }
 
 # docs_entry: the docs entry of the header of tools/gates.sh as one line.
@@ -2140,8 +2148,8 @@ docs_entry() {
 }
 
 group_gates_header_wrap() {
-  check "gates-header-wrap: no header line of gates.sh runs past 78 columns" 0 '^none$' long_in "$here/gates.sh" 1 '^[^#]'
-  check "gates-header-wrap: no line of the comment above field() runs past 78 columns" 0 '^none$' long_before "$here/agent_guard.sh" '^field[(][)]'
+  check "gates-header-wrap: no header line of gates.sh runs past 76 columns" 0 '^none$' long_in "$here/gates.sh" 1 '^[^#]'
+  check "gates-header-wrap: no line of the comment above field() runs past 76 columns" 0 '^none$' long_before "$here/agent_guard.sh" '^field[(][)]'
   check "gates-header-wrap: the docs entry still names every script" 0 'scan_text[.]sh, and rules[.]sh needs CLAUDE[.]md' docs_entry
 }
 
@@ -2281,6 +2289,7 @@ for g in $groups; do
     spec-package-words) group_spec_package_words ;;
     check-help-stage) group_check_help_stage ;;
     gates-header-wrap) group_gates_header_wrap ;;
+    header-wrap-76) group_header_wrap_76 ;;
     url-userinfo-colon) group_url_userinfo_colon ;;
     scan-header-wrap) group_scan_header_wrap ;;
     bare-assign-flow) group_bare_assign_flow ;;
