@@ -22,7 +22,8 @@ module EditorGitPullBuffersTest
   PULL = "#{SAFE} #{POLICY} pull --ff-only --no-edit"
   BRANCH = "#{SAFE} symbolic-ref --short -q HEAD"
   COUNTS = "#{SAFE} rev-list --left-right --count HEAD...@{upstream}"
-  BEFORE = "#{SAFE} --no-optional-locks rev-parse --show-toplevel HEAD"
+  ROOT = "#{SAFE} --no-optional-locks rev-parse --show-toplevel"
+  BEFORE = "#{SAFE} -C /project --no-optional-locks rev-parse --verify --quiet HEAD"
   AFTER = "#{SAFE} -C /project --no-optional-locks rev-parse HEAD"
   OLD = "1111111111111111111111111111111111111111"
   NEW = "2222222222222222222222222222222222222222"
@@ -50,7 +51,8 @@ module EditorGitPullBuffersTest
     h.processes.install("git")
     h.processes.script(BRANCH, "main\n")
     h.processes.script(COUNTS, "0\t2\n")
-    h.processes.script(BEFORE, "/project\n#{OLD}\n")
+    h.processes.script(ROOT, "/project\n")
+    h.processes.script(BEFORE, "#{OLD}\n")
     h.processes.script(AFTER, "#{NEW}\n")
     h.processes.script(DIFF, "a.txt\0sub/d.txt\0c.txt\0")
     h.processes.script(PULL, "Updating #{OLD}..#{NEW}\n")
@@ -88,7 +90,7 @@ module EditorGitPullBuffersTest
   def self.reads(h)
     out = [""]
     out.clear
-    h.processes.captured.each { |command| out << command if command == BEFORE || command == AFTER || command == DIFF }
+    h.processes.captured.each { |command| out << command if command == ROOT || command == BEFORE || command == AFTER || command == DIFF }
     out
   end
 
@@ -101,7 +103,7 @@ module EditorGitPullBuffersTest
     t.assert_equal([], marked(h), "no buffer is modified before the pull")
     h.type(":GitPull<CR>")
     h.wait
-    t.assert_equal([BEFORE, AFTER, DIFF], reads(h), "git is asked for HEAD before, the pull runs, then HEAD after and the files that differ")
+    t.assert_equal([ROOT, BEFORE, AFTER, DIFF], reads(h), "git is asked for HEAD before, the pull runs, then HEAD after and the files that differ")
     t.assert_equal(["a.txt", "sub/d.txt"], marked(h), "the open buffers of the files the pull changed are marked changed on disk, one of a subdirectory too, and a buffer of an unchanged file is not")
     t.assert_equal(["git: 2 open buffers changed on disk, :e! reloads them", false], [h.message, h.state.message_error], "the message names how many and how to read them again")
     h.type(":q<CR>")
@@ -130,26 +132,26 @@ module EditorGitPullBuffersTest
     h.type(":GitPull<CR>")
     h.wait
     t.assert_equal(["git pull failed with status 128: fatal: Not possible to fast-forward, aborting.", true], [h.message, h.state.message_error], "the status and the last line are shown as an error")
-    t.assert_equal([[BEFORE], []], [reads(h), marked(h)], "HEAD is not read again and no buffer is marked")
+    t.assert_equal([[ROOT, BEFORE], []], [reads(h), marked(h)], "HEAD is not read again and no buffer is marked")
 
     # Scenario "HEAD that did not move or is not an object name marks nothing".
     h = editor
     h.processes.script(AFTER, "#{OLD}\n")
     h.type(":GitPull<CR>")
     h.wait
-    t.assert_equal([[BEFORE, AFTER], []], [reads(h), marked(h)], "the same HEAD lists no file and marks no buffer")
+    t.assert_equal([[ROOT, BEFORE, AFTER], []], [reads(h), marked(h)], "the same HEAD lists no file and marks no buffer")
 
     # Scenario "A HEAD that is not an object name is not used".
     h = editor
     h.processes.script(AFTER, "not a name\n")
     h.type(":GitPull<CR>")
     h.wait
-    t.assert_equal([[BEFORE, AFTER], []], [reads(h), marked(h)], "an answer that is not a full object name lists no file")
+    t.assert_equal([[ROOT, BEFORE, AFTER], []], [reads(h), marked(h)], "an answer that is not a full object name lists no file")
     h = editor
     h.processes.script(BEFORE, "")
     h.type(":GitPull<CR>")
     h.wait
-    t.assert_equal([[BEFORE], []], [reads(h), marked(h)], "no HEAD before the pull, no comparison")
+    t.assert_equal([[ROOT, BEFORE], []], [reads(h), marked(h)], "no HEAD before the pull, no comparison")
 
     # Scenario "A path that leaves the repository marks nothing".
     h = editor

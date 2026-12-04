@@ -7,21 +7,19 @@ require_relative "../carat/testing"
 #
 # A fast-forward pull rewrites the work tree, so git runs a smudge or
 # process filter driver the repository's own configuration names. After the
-# read of the root and HEAD, the git plugin reads the filter drivers from
-# that root (from the working directory when no root was read) and asks the
-# host to pull only while the repository's own file, a file it includes, or
-# config.worktree sets none. A refused pull runs no git pull and says which
+# read of the root, the git plugin reads the filter drivers from that root
+# and asks the host to pull only while the repository's own file, a file it
+# includes, or config.worktree sets none; with no root read it asks for
+# nothing more (test/editor_git_pull_root.rb). A refused pull runs no git pull and says which
 # key refused it; the user's own global filter does not.
 module EditorGitPullFiltersTest
   SAFE = "git -c protocol.ext.allow=never -c core.fsmonitor=false"
   POLICY = "-c core.hooksPath=/dev/null -c core.sshCommand=ssh -o BatchMode=yes -c credential.helper= -c core.askPass= -c push.gpgSign=false -c merge.verifySignatures=false -c gpg.program= -c gpg.ssh.program="
   PULL = "#{SAFE} #{POLICY} pull --ff-only --no-edit"
-  BEFORE = "#{SAFE} --no-optional-locks rev-parse --show-toplevel HEAD"
+  BEFORE = "#{SAFE} --no-optional-locks rev-parse --show-toplevel"
   WORDS = "config --includes --show-origin --show-scope --get-regexp ^filter[.].*[.](clean|smudge|process)$"
   CONFIG = "#{SAFE} -C /project --no-optional-locks #{WORDS}"
-  CONFIG_HERE = "#{SAFE} --no-optional-locks #{WORDS}"
-  OLD = "1111111111111111111111111111111111111111"
-  LOCAL = "local\tfile:.git/config\tfilter.lfs.smudge git-lfs smudge -- %f\n"
+    LOCAL = "local\tfile:.git/config\tfilter.lfs.smudge git-lfs smudge -- %f\n"
 
   # A trusted editor over a.txt in a repository at /project whose
   # configuration answers the text for the filter keys.
@@ -32,9 +30,8 @@ module EditorGitPullFiltersTest
     configuration = Carat::Doubles::FixedConfig.with_user("language.trusted_roots /project\n")
     h = Carat::Doubles::EditorHarness.new(files: files, config: configuration, rows: 24, cols: 80, plugins: [Carat::Plugins::Git::Plugin.new])
     h.processes.install("git")
-    h.processes.script(BEFORE, "/project\n#{OLD}\n")
+    h.processes.script(BEFORE, "/project\n")
     h.processes.script(CONFIG, config)
-    h.processes.script(CONFIG_HERE, config)
     h.processes.script(PULL, "Already up to date.\n")
     h.open("a.txt")
     h
@@ -46,7 +43,7 @@ module EditorGitPullFiltersTest
   def self.ran(h)
     out = [""]
     out.clear
-    h.processes.captured.each { |command| out << command if command == BEFORE || command == CONFIG || command == CONFIG_HERE || command == PULL }
+    h.processes.captured.each { |command| out << command if command == BEFORE || command == CONFIG || command == PULL }
     out
   end
 
@@ -87,17 +84,12 @@ module EditorGitPullFiltersTest
       t.assert_equal([BEFORE, CONFIG, PULL], ran(h), "the pull runs after the check for #{config.inspect}")
     end
 
-    # With no root read the check is read from the working directory.
+    # With no root read the pull is refused before any check.
     h = editor(LOCAL)
     h.processes.script(BEFORE, "")
     h.type(":GitPull<CR>")
     h.wait
-    t.assert_equal([[BEFORE, CONFIG_HERE], true], [ran(h), h.message.include?("filter.lfs.smudge")], "with no root the check runs from the working directory and refuses too")
-    h = editor("")
-    h.processes.script(BEFORE, "")
-    h.type(":GitPull<CR>")
-    h.wait
-    t.assert_equal([BEFORE, CONFIG_HERE, PULL], ran(h), "with no root and no filter the pull still runs after the check")
+    t.assert_equal([BEFORE], ran(h), "with no root no check and no pull run")
 
     # A push runs no filter and is not checked.
     h = editor(LOCAL)

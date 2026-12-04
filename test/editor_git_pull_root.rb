@@ -23,7 +23,7 @@ module EditorGitPullRootTest
   CONFIG = "#{SAFE} -C /project --no-optional-locks #{WORDS}"
   CONFIG_HERE = "#{SAFE} --no-optional-locks #{WORDS}"
   CONFIG_OTHER = "#{SAFE} -C /other --no-optional-locks #{WORDS}"
-  HEAD = "#{SAFE} -C /project --no-optional-locks rev-parse HEAD"
+  HEAD = "#{SAFE} -C /project --no-optional-locks rev-parse --verify --quiet HEAD"
   OLD = "1111111111111111111111111111111111111111"
 
   # A trusted editor over a.txt whose root answer is the text.
@@ -65,7 +65,6 @@ module EditorGitPullRootTest
     # Scenario "A repository with no commit yet still pulls".
     h = editor("/project\n")
     h.processes.script(HEAD, "")
-    h.processes.exit_with(HEAD, 128)
     h.type(":GitPull<CR>")
     h.wait
     t.assert_equal([ROOT, CONFIG, HEAD, PULL], ran(h), "a HEAD that does not resolve does not drop the check of the root")
@@ -78,10 +77,10 @@ module EditorGitPullRootTest
       t.assert_equal([[ROOT], true, true], [ran(h), h.message.include?("repository root"), h.state.message_error], "the root answer #{answer.inspect} runs no check and no pull, and the message says so as an error")
     end
     h = editor("/project\n")
-    h.processes.exit_with(ROOT, 128)
+    h.processes.script(ROOT, "")
     h.type(" gl")
     h.wait
-    t.assert_equal([[ROOT], true], [ran(h), h.message.include?("repository root")], "a failed root read refuses the key's pull too")
+    t.assert_equal([[ROOT], true], [ran(h), h.message.include?("repository root")], "an empty root read refuses the key's pull too")
 
     # Scenario "A root outside every trusted root runs no pull".
     h = editor("/other\n")

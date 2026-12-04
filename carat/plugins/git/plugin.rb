@@ -46,10 +46,12 @@ module Carat
       # cancel_task, which ends its child. When the job ends the list is
       # read again when the panel is open, and the host tells git_signs, so
       # the branch's ahead and behind counts are read again. A pull first
-      # reads the repository root and HEAD (`rev-parse --show-toplevel
-      # HEAD`), and when the pull ends well reads HEAD again and, when it
-      # moved and both are full object names, the files that differ between
-      # the two (`diff --name-only -z`, no renames, no external diff, no
+      # reads the repository root alone (`rev-parse --show-toplevel`) and
+      # refuses unless the answer is one absolute line, checks the filter
+      # drivers from that root, which the host holds to the trusted roots,
+      # reads HEAD from it, and when the pull ends well reads HEAD again
+      # and, when it moved and both are full object names, the files that
+      # differ between the two (`diff --name-only -z`, no renames, no external diff, no
       # textconv), then asks the host to mark the open buffers of those
       # files changed on disk, which the message names; a path that is
       # absolute or leaves the repository is not read as one of its files.
@@ -77,10 +79,11 @@ module Carat
         AFTER_STATUS = 1
         AFTER_ADD = 2
         AFTER_COMMIT = 3
-        PULL_HEAD = 1
+        PULL_ROOT = 1
         AFTER_HEAD = 2
         DIFF_FILES = 3
         PULL_FILTER = 4
+        PULL_BEFORE = 5
         TRANSPORT_WORDS = { "GitPush" => "push", "GitPull" => "pull" }
         COMMIT_ID = "commit"
         NO_CHANGES = "No changes"
@@ -323,7 +326,7 @@ module Carat
           host.message("git: #{response.message}", true) unless response.ok
         end
 
-        # The command or the key of a push or a pull: a pull reads HEAD first.
+        # The command or the key of a push or a pull: a pull reads the root first.
         #: (Carat::PluginApi::Host, String) -> void
         def send_word(host, word)
           if word == "pull"
@@ -333,14 +336,14 @@ module Carat
           end
         end
 
-        # Starts a pull: asks for the root and HEAD, as a task apart from
-        # the panel's, then the host runs the pull when it answers.
+        # Starts a pull: asks for the root alone, as a task apart from the
+        # panel's; the check, HEAD, and the host's pull follow its answer.
         #: (Carat::PluginApi::Host) -> void
         def pull(host)
           cancel_pull(host)
           @pull_root = ""
           @pull_head = ""
-          ask_pull(host, ["rev-parse", "--show-toplevel", "HEAD"], "", PULL_HEAD)
+          ask_pull(host, ["rev-parse", "--show-toplevel"], "", PULL_ROOT)
         end
 
         # Submits a read-only git command of the pull's comparison as a task
@@ -367,26 +370,23 @@ module Carat
           @pull_stage = 0
         end
 
-        # A task of the pull's comparison answered: HEAD before, which asks
-        # for the filter check, the check, which starts the pull, HEAD after,
-        # or the files that differ.
+        # A task of the pull's comparison answered: the root, which asks for
+        # the filter check, the check, which asks for HEAD, HEAD before,
+        # which starts the pull, HEAD after, or the files that differ.
         #: (Carat::PluginApi::Host, Carat::PluginApi::TaskResult) -> void
         def pulled(host, result)
           stage = @pull_stage
           @pulling = 0
           @pull_stage = 0
           text = result.ok ? result.text : ""
-          if stage == PULL_HEAD
-            lines = text.lines
-            root = lines.length == 2 ? first_line(lines[0].to_s) : ""
-            head = lines.length == 2 ? first_line(lines[1].to_s) : ""
-            if root.start_with?("/") && object_name?(head)
-              @pull_root = PluginApi::Paths.normalize(root)
-              @pull_head = head
-            end
-            ask_pull(host, FilterCheck::WORDS, @pull_root, PULL_FILTER)
+          if stage == PULL_ROOT
+            pull_rooted(host, text)
           elsif stage == PULL_FILTER
             pull_checked(host, result)
+          elsif stage == PULL_BEFORE
+            head = first_line(text)
+            @pull_head = head if object_name?(head)
+            send_transport(host, "pull")
           elsif stage == AFTER_HEAD
             head = first_line(text)
             return if !object_name?(head) || head == @pull_head
@@ -396,9 +396,26 @@ module Carat
           end
         end
 
-        # The filter check of the pull answered: the pull runs only when the
-        # check ran and the repository's own configuration names no filter
-        # driver, which a fast-forward would run on the files it writes.
+        # The root of the pull answered: the pull goes on only with exactly
+        # one absolute line, the root the filter check and every later read
+        # run from, so the host checks it against the trusted roots; any
+        # other answer ends the pull here, whatever git found.
+        #: (Carat::PluginApi::Host, String) -> void
+        def pull_rooted(host, text)
+          lines = text.lines
+          root = lines.length == 1 ? first_line(lines[0].to_s) : ""
+          if root.start_with?("/")
+            @pull_root = PluginApi::Paths.normalize(root)
+            ask_pull(host, FilterCheck::WORDS, @pull_root, PULL_FILTER)
+          else
+            host.message("git: the repository root could not be read, nothing was pulled", true)
+          end
+        end
+
+        # The filter check of the pull answered: the pull goes on only when
+        # the check ran and the repository's own configuration names no
+        # filter driver, which a fast-forward would run on the files it
+        # writes; HEAD is read next, and the pull runs even with none.
         #: (Carat::PluginApi::Host, Carat::PluginApi::TaskResult) -> void
         def pull_checked(host, result)
           unless result.ok
@@ -407,7 +424,7 @@ module Carat
           end
           key = FilterCheck.repository_key(result.text)
           if key.empty?
-            send_transport(host, "pull")
+            ask_pull(host, ["rev-parse", "--verify", "--quiet", "HEAD"], @pull_root, PULL_BEFORE)
           else
             host.message("git: refused, the repository's own configuration sets the filter driver #{SafeText.of(key)}", true)
           end

@@ -8,7 +8,6 @@ ok   the pull runs after the check for "system\tfile:/etc/gitconfig\tfilter.lfs.
 ok   the pull runs after the check for "command\tcommand line:\tfilter.x.clean cat\n"
 ok   the pull runs after the check for "local\tfile:.git/config\tremote.origin.partialclonefilter blob:none\n"
 ok   the pull runs after the check for ""
-ok   with no root the check runs from the working directory and refuses too
-ok   with no root and no filter the pull still runs after the check
+ok   with no root no check and no pull run
 ok   a push reads neither the root nor the filters
-editor_git_pull_filters: 13 passed, 0 failed
+editor_git_pull_filters: 12 passed, 0 failed
