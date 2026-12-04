@@ -5,7 +5,7 @@
 # Usage: sh tools/readme_rewrite_test.sh [GROUP...]   with no group, every group runs;
 # groups: targets, workflow-docs, config-docs, ex-docs, view-docs, key-docs,
 # summary-docs, readme, budget, paragraphs, mermaid, gates, backlog-closed,
-# backlog-moved, review-docs-lint, review-scopes
+# backlog-moved, review-docs-lint, review-scopes, review-backlog
 # The groups of the moved text read the documents the text lands in, never
 # README.md, which stops holding it. Run from the repository root.
 set -u
@@ -799,7 +799,7 @@ group_backlog_moved() {
   moved_entry $comp "Completion docs advisories"
   moved_entry $comp "The README's parameter-info sentence splits a paragraph"
   moved_entry $comp "Quality advisory: README says finder boxes share an edge under every border (README.md:58)"
-  has_entry docs/backlog/README.md.md "Spinel's MIT notice does not travel with the vendored generated header (README.md:212)"
+  has_entry docs/backlog/README.md.md "Spinel's MIT notice does not travel with the vendored generated header"
   # the moved entries carry their whole text: the merged entry and the facts
   grep -q -F -e "the commands table omits make pack, clean, spinel-rev, and help" $conv 2> /dev/null || {
     echo "fail: $conv lost the merged entry of the commands table"
@@ -855,7 +855,27 @@ group_review_scopes() {
   cd "$here/.." || exit 2
 }
 
-groups=${*:-targets workflow-docs config-docs ex-docs view-docs key-docs summary-docs readme budget paragraphs mermaid gates commit-scopes backlog-closed backlog-moved review-docs-lint review-scopes}
+# group_review_backlog: the one entry left in docs/backlog/README.md.md names
+# no README line number, which the rewrite made stale, and its location names
+# the credit line of README.md (review round 1).
+group_review_backlog() {
+  has_entry docs/backlog/README.md.md "Spinel's MIT notice does not travel with the vendored generated header"
+  if grep -q -E 'README[.]md:[0-9]+' docs/backlog/README.md.md; then
+    echo "fail: docs/backlog/README.md.md still names a line of README.md"
+    fail=1
+  fi
+  entry docs/backlog/README.md.md "Spinel's MIT notice does not travel with the vendored generated header" |
+    grep -q -F -e '- Location: README.md, the credit line, and tools/spinel/spinel_rt_responds_generated.h.' || {
+    echo "fail: the location of the credit line entry does not name the credit line of README.md"
+    fail=1
+  }
+  if ! grep -q -F -e 'MIT License' README.md; then
+    echo "fail: README.md holds no credit line for the entry to name"
+    fail=1
+  fi
+}
+
+groups=${*:-targets workflow-docs config-docs ex-docs view-docs key-docs summary-docs readme budget paragraphs mermaid gates commit-scopes backlog-closed backlog-moved review-docs-lint review-scopes review-backlog}
 for g in $groups; do
   case $g in
     targets) group_targets ;;
@@ -875,6 +895,7 @@ for g in $groups; do
     backlog-moved) group_backlog_moved ;;
     review-docs-lint) group_review_docs_lint ;;
     review-scopes) group_review_scopes ;;
+    review-backlog) group_review_backlog ;;
     *) echo "unknown group: $g"; exit 2 ;;
   esac
 done
