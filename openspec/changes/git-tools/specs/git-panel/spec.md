@@ -29,7 +29,7 @@ A status output at or above the read cap of 65,532 bytes SHALL show the list cut
 ### Requirement: Names from git are shown as safe text
 The panel SHALL show each path with its control characters and invisible format characters (an escape, U+202E, the soft hyphen, U+2060 to U+206F, U+FFF9 to U+FFFB, the tag characters U+E0000 to U+E007F) as spaces, so a name cannot send an escape sequence or reorder its row.
 
-#### Scenario: A name holding a word joiner differs from the plain name
+#### Scenario: An invisible format character shows as a space
 - **WHEN** git answers a file named with U+2060 between two letters beside one named with the letters alone
 - **THEN** the panel shows a space in place of U+2060, and the explorer shows `?` and the marker
 
@@ -206,7 +206,7 @@ A pull SHALL first read the repository root alone, and refuse with a message, ru
 - **WHEN** a pull starts and the root read answers nothing, fails, answers two lines, or answers a relative path
 - **THEN** no filter check and no pull run and the message says the repository root could not be read
 
-#### Scenario: A push reads and checks the root before it runs
+#### Scenario: The root is read and checked before the push
 - **WHEN** a push starts under a trusted working directory and the root read answers one absolute line
 - **THEN** the filter check runs from that root, where the host refuses a root outside every trusted root, and the push runs only after it; a filter driver the check finds does not refuse the push, and a root that is not one clean absolute line runs no check and no push
 
