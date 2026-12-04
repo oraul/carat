@@ -70,4 +70,4 @@
 
 ## 12. Review round 3.1
 
-- [ ] 12.1 Pull request text says README.md is documented, but the branch leaves README.md unchanged (finding: Pull request text says README.md is documented, but the branch leaves README.md unchanged) [review] (test: make test-one T=test/docs_pr_text_review.rb)
+- [x] 12.1 Pull request text says README.md is documented, but the branch leaves README.md unchanged (finding: Pull request text says README.md is documented, but the branch leaves README.md unchanged) [review] (test: make test-one T=test/docs_pr_text_review.rb)
