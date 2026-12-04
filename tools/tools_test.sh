@@ -2184,5 +2184,6 @@ expect "tools backlog: the gen-rows-typed group passes" 0 '^ok   tools backlog: 
 expect "tools backlog: the gen-one-lookup group passes" 0 '^ok   tools backlog: gen-one-lookup$' sh "$here/tools_backlog_test.sh" gen-one-lookup
 expect "tools backlog: the tools-test-scope-fallbacks group passes" 0 '^ok   tools backlog: tools-test-scope-fallbacks$' sh "$here/tools_backlog_test.sh" tools-test-scope-fallbacks
 expect "tools backlog: the tools-test-scope-filters group passes" 0 '^ok   tools backlog: tools-test-scope-filters$' sh "$here/tools_backlog_test.sh" tools-test-scope-filters
+expect "tools backlog: the tools-test-scope-alone group passes" 0 '^ok   tools backlog: tools-test-scope-alone$' sh "$here/tools_backlog_test.sh" tools-test-scope-alone
 echo "$passed/$total passed"
 test "$passed" -eq "$total"
