@@ -39,3 +39,8 @@
 
 - [x] 5.1 Answer no path for a URI that decodes to a control character in the gateway's path_of [sprint 5] (test: make test-one T=test/adapters_language_gateway.rb)
 - [x] 5.2 Honour OPENSPEC_CMD in tools/spec_validate.sh only for the tools test's stub [sprint 5] (test: sh tools/guard_lows_test.sh openspec-cmd)
+
+## 6. Review round 1.1 findings
+
+- [ ] 6.1 [review] The MODIFIED range-refusal requirement contradicts the ADDED one: reword the modified clause to refuse only a mark other than `'<`, `'>`, and `'a` to `'z` (finding: The MODIFIED range-refusal requirement contradicts the ADDED one) (test: sh tools/guard_lows_test.sh spec-range)
+- [ ] 6.2 [review] create_within leaks the cwd descriptor when opening the parent raises: open the parent inside the begin block and close what was opened (finding: create_within leaks the cwd descriptor when opening the parent raises) (test: make test-one T=test/drivers_disk_files_leak.rb)
