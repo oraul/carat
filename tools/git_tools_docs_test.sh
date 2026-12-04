@@ -1,7 +1,7 @@
 #!/bin/sh
 # Tests that the git-tools change's panel spec and the host comments of carat/plugin_api.rb say what the code and docs/plugins.md say.
 # It reads the spec and the comment above each named method only; drop this test once the change is delivered, and its docs/codebase-map.md line with it.
-# Usage: sh tools/git_tools_docs_test.sh [GROUP...]   with no group, every group runs; groups: spec, comments
+# Usage: sh tools/git_tools_docs_test.sh [GROUP...]   with no group, every group runs; groups: spec, comments, commit
 set -u
 API=carat/plugin_api.rb
 fail=0
@@ -45,11 +45,19 @@ group_comments() {
   says 'trusted roots' "$program" "the comment of Host#run_program"
 }
 
-groups=${*:-spec comments}
+group_commit() {
+  commit=$(comment commit)
+  says 'a message may hold at most 16384 bytes' "$commit" "the comment of Host#commit"
+  says 'ends with "cannot run git"' "$commit" "the comment of Host#commit"
+  denies 'and with "cannot run git"' "$commit" "the comment of Host#commit"
+}
+
+groups=${*:-spec comments commit}
 for g in $groups; do
   case $g in
     spec) group_spec ;;
     comments) group_comments ;;
+    commit) group_commit ;;
     *) echo "unknown group: $g"; exit 2 ;;
   esac
 done
