@@ -191,20 +191,24 @@ $envs"
 gate_snapshots() {
   gate=snapshots
   start=$failed
-  changed=$(git diff --name-only --diff-filter=AMR "$base...HEAD" -- 'test/*.expected')
+  # The names unquoted (-z), read one per line, each quoted, so a path with a
+  # space or a glob character is read as itself.
+  changed=$(git diff -z --name-only --diff-filter=AMR "$base...HEAD" -- 'test/*.expected' | tr '\000' '\n')
   [ -n "$changed" ] || { ok "no snapshot changed"; return; }
-  tests=""
-  for f in $changed; do
+  set --
+  while IFS= read -r f; do
+    [ -n "$f" ] || continue
     rb=${f%.expected}
-    if [ -f "$rb" ]; then tests="$tests $rb"; else bad "$f has no test $rb"; fi
-  done
+    if [ -f "$rb" ]; then set -- "$@" "$rb"; else bad "$f has no test $rb"; fi
+  done <<EOF
+$changed
+EOF
   runner=${TEST_BIN:-build/test/run_all}
   if [ ! -x "$runner" ]; then
     bad "$runner is missing; make test-build compiles the runner the snapshots must equal"
-  elif [ -n "$tests" ]; then
-    # shellcheck disable=SC2086
-    sh "$here/run_tests.sh" "$runner" $tests > /dev/null 2>&1 ||
-      bad "a changed snapshot differs from the runner's output; only make snapshots writes them:$tests"
+  elif [ $# -gt 0 ]; then
+    sh "$here/run_tests.sh" "$runner" "$@" > /dev/null 2>&1 ||
+      bad "a changed snapshot differs from the runner's output; only make snapshots writes them: $*"
   fi
   [ $failed -ne $start ] || ok "changed snapshots equal the runner's output"
 }
@@ -216,7 +220,7 @@ targets() {
 gate_docs() {
   gate=docs
   start=$failed
-  names=$(git diff --name-only "$base...HEAD")
+  names=$(git diff -z --name-only "$base...HEAD" | tr '\000' '\n')
   moved=$(git diff --name-status -M "$base...HEAD" |
     awk -F'\t' '$1 ~ /^[ADR]/ { print $2; if ($1 ~ /^R/) print $3 }')
   has() { printf '%s\n' "$names" | grep -q -x -F -e "$1"; }
@@ -247,9 +251,12 @@ gate_docs() {
   # diff says why one stays ("- docs/compatibility.md: unchanged, REASON").
   proposals=$(printf '%s\n' "$names" | grep -E '^openspec/changes/(archive/)?[^/]+/proposal\.md$')
   stays() {
-    for p in $proposals; do
+    while IFS= read -r p; do
+      [ -n "$p" ] || continue
       git show "HEAD:$p" 2>/dev/null | grep -q -E "^- \`?$(printf '%s' "$1" | sed 's/\./\\./g')\`?: unchanged, [^ ]" && return 0
-    done
+    done <<EOF
+$proposals
+EOF
     return 1
   }
   specs=$(printf '%s\n' "$names" | grep -E '^openspec/(specs/[^/]+/spec\.md|changes/.+/specs/.+\.md)$')
@@ -274,8 +281,10 @@ gate_scenarios() {
   gate=scenarios
   start=$failed
   count=0
-  deltas=$(git diff --name-only "$base...HEAD" | grep -E '^openspec/changes/.+/specs/.+\.md$')
-  for spec in $deltas; do
+  # The names unquoted (-z), read one per line, each quoted.
+  deltas=$(git diff -z --name-only "$base...HEAD" | tr '\000' '\n' | grep -E '^openspec/changes/.+/specs/.+\.md$')
+  while IFS= read -r spec; do
+    [ -n "$spec" ] || continue
     found=$(git show "HEAD:$spec" 2>/dev/null | awk '
       /^## / { keep = ($0 ~ /^## (ADDED|MODIFIED) /) }
       keep && /^#### Scenario:/ { sub(/^#### Scenario:[ \t]*/, ""); sub(/[ \t]+$/, ""); print }')
@@ -288,7 +297,9 @@ gate_scenarios() {
     done <<EOF
 $found
 EOF
-  done
+  done <<DELTAS
+$deltas
+DELTAS
   [ $failed -ne $start ] || ok "$count scenarios named by tests"
 }
 
