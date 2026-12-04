@@ -264,6 +264,14 @@ expect "ci_scope: a push whose pull request query answers an error body runs" 0 
 expect "ci_scope: an error body leaves GITHUB_OUTPUT one run, one reason, one tools, and one compile line" 0 "^well-formed$" well_formed
 expect "ci_scope: a push whose every query answers an error body runs" 0 "^run=true: tools/x[.]sh is code" err_scope ""
 expect "ci_scope: every query failing leaves GITHUB_OUTPUT one run, one reason, one tools, and one compile line" 0 "^well-formed$" well_formed
+# The head tree and check-run queries answering an error body alone: the
+# checks run, and nothing but the three answer lines are printed.
+only_answer() {
+  out=$(err_scope "$1" 2>&1)
+  [ "$(printf '%s\n' "$out" | wc -l)" -eq 3 ] && printf '%s\n' "$out"
+}
+expect "ci_scope: a push whose head tree query answers an error body runs" 0 "^run=true: tools/x[.]sh is code, configuration, or a document a test reads$" only_answer tree.sha
+expect "ci_scope: a push whose check-run query answers an error body runs" 0 "^run=true: tools/x[.]sh is code, configuration, or a document a test reads$" only_answer check-runs
 # A code path holding a line break, which git --name-only quotes as
 # "tools/x\nrun=false.sh": the reason that names it stays one line.
 fresh linebreak
