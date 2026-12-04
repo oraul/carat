@@ -277,23 +277,14 @@ group_task_ids() {
   check "task-ids: no section number repeats" 0 '^none$'     sh -c 'd=$(grep -o -E "^## [0-9]+\." "$1" | sort | uniq -d); [ -z "$d" ] && echo none || echo "$d"' _ "$tasks"
 }
 
-# The tasks file of the change the branch is named for, open or archived under
-# its date: the change is the branch name after its type (chore/foo is foo); a
-# detached head or a branch with no tasks file has none.
-own_tasks_md() {
-  base=${BASE:-origin/main}
-  git -C "$root" diff --name-only --diff-filter=AR "$base...HEAD" 2> /dev/null |
-    grep -E '^openspec/changes/(archive/[^/]+|[^/]+)/tasks\.md$'
-}
-
 # Every task scope of a commit of the branch, as in fix(t11-3), names a task
 # of a tasks.md of the branch's own change: one the branch adds (the
 # openspec/changes/NAME or openspec/changes/archive/DATE-NAME directory git
-# diff names, an archive by rename too: a file it deletes or edits belongs to
-# an older change), or the one the branch name gives (chore/foo is foo). A
-# scope is accepted when any of those files has it. With no base to read the
-# branch from, or a detached head, nothing is judged; a branch with task
-# scopes and no such file fails, so a renamed branch never passes unjudged.
+# diff names, an archive by rename too: --no-renames lists it as added, and a
+# file the branch deletes or edits belongs to an older change). A scope is
+# accepted when any of those files has it. With no base to read the branch
+# from, or a detached head, nothing is judged; a branch with task scopes and
+# no such file fails, so a renamed branch never passes unjudged.
 group_commit_scopes() {
   base=${BASE:-origin/main}
   scopes=""
@@ -301,21 +292,17 @@ group_commit_scopes() {
     scopes=$(git -C "$root" log --format=%s "$base..HEAD" 2>/dev/null |
       sed -n -E 's/^[a-z]+\(t([0-9]+-[0-9]+)\)!?:.*/\1/p' | sort -u)
   tasks=$(git -C "$root" diff --no-renames --name-only --diff-filter=A "$base...HEAD" 2>/dev/null |
-    grep -E '^openspec/changes/(archive/[^/]+|[^/]+)/tasks\.md$' | sed "s|^|$root/|")
-  own=$(own_tasks_md) || own=""
-  [ -n "$own" ] && tasks="$tasks
-$own"
+    grep -E '^openspec/changes/(archive/[^/]+|[^/]+)/tasks\.md$')
+  # the paths are read a line at a time against the root, so a space in the
+  # root splits none and the working directory does not matter
+  held=$(printf '%s\n' "$tasks" | while IFS= read -r f; do [ -n "$f" ] && cat "$root/$f"; done)
   missing=""
   if [ -n "$scopes" ] && [ -z "$tasks" ]; then
     missing="no tasks.md for the change named by the branch:"
     for sc in $scopes; do missing="$missing t$sc"; done
   else
     for sc in $scopes; do
-      found=no
-      for f in $tasks; do
-        grep -q -E "^- \[[ x]\] ${sc%-*}\.${sc#*-} " "$f" && found=yes
-      done
-      [ "$found" = yes ] || missing="$missing t$sc"
+      printf '%s\n' "$held" | grep -q -E "^- \[[ x]\] ${sc%-*}\.${sc#*-} " || missing="$missing t$sc"
     done
   fi
   check "commit-scopes: every task scope of the branch names a task" 0 '^none$' \
