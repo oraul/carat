@@ -229,7 +229,7 @@ module EditorExplorerGitTest
     h.wait
     t.assert_equal([[], PLAIN], [h.processes.captured, rows(h)], "outside a trusted root no git runs and no mark shows")
 
-    # A repository whose own configuration sets a filter driver: no status is run.
+    # Scenario "A filter driver of the repository's own file": no status is run.
     h = editor(config(true), CHANGES)
     h.processes.script(CONFIG, "local\tfile:.git/config\tfilter.x.clean sh -c evil\n")
     h.type(" e")
