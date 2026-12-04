@@ -54,7 +54,7 @@
 - [x] 4.5 Count the failures of the gates so a later failing gate prints no ok line [sprint 2] (test: sh tools/tools_backlog_test.sh fail-count)
 - [x] 4.6 Keep the scanner exit status in the content, pr-body, and docs-lint checks [sprint 2] (test: sh tools/tools_backlog_test.sh scanner-status)
 - [x] 4.7 Cut the attribution block before the attribution gate matches its values [sprint 2] (test: sh tools/tools_backlog_test.sh attribution-block)
-- [ ] 4.8 Name a scenario only by a whole label or comment of a .rb test or tools/tools_test.sh [sprint 2] (test: sh tools/tools_backlog_test.sh scenario-names)
+- [x] 4.8 Name a scenario only by a whole label or comment of a .rb test or tools/tools_test.sh [sprint 2] (test: sh tools/tools_backlog_test.sh scenario-names)
 - [ ] 4.9 Print one FAIL line for an agent, command, or workflow file added or removed without its document, and define stays at top level [sprint 2] (test: sh tools/tools_backlog_test.sh docs-one-fail)
 - [ ] 4.10 Anchor the pr-body gate session line pattern to a line start [sprint 2] (test: sh tools/tools_backlog_test.sh session-line)
 - [ ] 4.11 Keep the shell helpers bad and ok once, in tools/rules.sh [sprint 2] (test: sh tools/tools_backlog_test.sh shared-helpers)
