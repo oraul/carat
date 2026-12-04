@@ -332,7 +332,8 @@ module EditorFloatsTest
       ["a negative column", [-1, 0, -1, 2, match], "No span at column -1 length 2"],
       ["a length of zero", [-1, 0, 0, 0, match], "No span at column 0 length 0"],
       # Scenario: A float span starting past the longest span is refused
-      ["a column past the longest span", [-1, 0, 1_073_741_825, 2, match], "No span at column 1073741825 length 2"]
+      ["a column past the longest span", [-1, 0, 1_073_741_825, 2, match], "No span at column 1073741825 length 2"],
+      ["a column of 1 << 40", [-1, 0, 1 << 40, 1, match], "No span at column 1099511627776 length 1"]
     ]) do |row|
       values = ints(row)
       h.plugins.window_requests.style_float("test", id, values[0], values[1, 4]).message
@@ -376,6 +377,14 @@ module EditorFloatsTest
     multi = h.plugins.window_requests.style_float("test", id, -1, ints([0, 1, 1, match, 1, 0, 1 << 40, match]))
     h.redraw
     t.assert_equal([true, [plain, match, plain, plain], [match, plain, plain]], [multi.ok, float_groups(h, 0, 4), float_groups(h, 1, 3)], "a span over a multi-byte line counts code points, and a span past the line's end is cut there")
+
+    # A token of length 1 << 40 is cut to the line: the whole row is in
+    # the group and nothing past it, the same call giving a second row a
+    # token of length 1 << 40 from its last cell.
+    h.plugins.window_requests.set_float_lines("test", id, ["alpha", "beta"], "")
+    long = h.plugins.window_requests.style_float("test", id, -1, ints([0, 0, 1 << 40, match, 1, 3, 1 << 40, match]))
+    h.redraw
+    t.assert_equal([true, [match, match, match, match, match], [plain, plain, plain, match]], [long.ok, float_groups(h, 0, 5), float_groups(h, 1, 4)], "a token of length 1 << 40 is cut to its row: every cell of the first row, the last cell of the second")
 
     # Scenario: Another plugin's float is not styled.
     other = h.plugins.window_requests.style_float("other", id, 0, ints([]))
