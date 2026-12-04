@@ -291,18 +291,25 @@ own_tasks_md() {
 
 # Every task scope of a commit of the branch, as in fix(t11-3), names a task
 # of its own change's tasks.md (the archived tasks of security-guards are
-# that change's alone); with no base to read the branch from, or no change
-# (a detached head), nothing is judged.
+# that change's alone); with no base to read the branch from, or a detached
+# head, nothing is judged; a branch with task scopes whose name matches no
+# change with a tasks.md fails, so a renamed branch never passes unjudged.
 group_commit_scopes() {
-  tasks=$(own_tasks_md)
   base=${BASE:-origin/main}
   scopes=""
-  [ -z "$tasks" ] || scopes=$(git -C "$root" log --format=%s "$base..HEAD" 2>/dev/null |
-    sed -n -E 's/^[a-z]+\(t([0-9]+-[0-9]+)\)!?:.*/\1/p' | sort -u)
+  git -C "$root" symbolic-ref -q HEAD > /dev/null 2>&1 &&
+    scopes=$(git -C "$root" log --format=%s "$base..HEAD" 2>/dev/null |
+      sed -n -E 's/^[a-z]+\(t([0-9]+-[0-9]+)\)!?:.*/\1/p' | sort -u)
+  tasks=$(own_tasks_md)
   missing=""
-  for sc in $scopes; do
-    grep -q -E "^- \[[ x]\] ${sc%-*}\.${sc#*-} " "$tasks" || missing="$missing t$sc"
-  done
+  if [ -n "$scopes" ] && [ -z "$tasks" ]; then
+    missing="no tasks.md for the change named by the branch:"
+    for sc in $scopes; do missing="$missing t$sc"; done
+  else
+    for sc in $scopes; do
+      grep -q -E "^- \[[ x]\] ${sc%-*}\.${sc#*-} " "$tasks" || missing="$missing t$sc"
+    done
+  fi
   check "commit-scopes: every task scope of the branch names a task" 0 '^none$' \
     sh -c 'if [ -z "$1" ]; then echo none; else echo "$1"; fi' _ "$missing"
 }
