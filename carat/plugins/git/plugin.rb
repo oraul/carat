@@ -329,16 +329,30 @@ module Carat
           host.message("git: #{response.message}", true) unless response.ok
         end
 
-        # Starts a push or a pull: asks for the root alone, as a task apart
-        # from the panel's; the check follows its answer, then, for a pull,
-        # HEAD, and then the host's job.
+        # Starts a push or a pull: refused at once while a push or a pull
+        # runs, before any state is reset, since the running pull's HEAD and
+        # root are what marks its buffers when it ends (the host would refuse
+        # the job too, but only after they were cleared); else asks for the
+        # root alone, as a task apart from the panel's; the check follows its
+        # answer, then, for a pull, HEAD, and then the host's job.
         #: (Carat::PluginApi::Host, String) -> void
         def rooted_transport(host, word)
+          if transporting?
+            host.message("git: A push or pull is already running", true)
+            return
+          end
           cancel_pull(host)
           @pull_word = word
           @pull_root = ""
           @pull_head = ""
           ask_pull(host, ["rev-parse", "--show-toplevel"], "", PULL_ROOT)
+        end
+
+        # Whether a push or a pull is under way: its job runs, or the reads
+        # after a pull that ended are still asked.
+        #: () -> bool
+        def transporting?
+          @transport > 0 || (@pulling > 0 && (@pull_stage == AFTER_HEAD || @pull_stage == DIFF_FILES))
         end
 
         # Submits a read-only git command of the pull's comparison as a task

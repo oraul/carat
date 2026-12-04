@@ -210,6 +210,10 @@ A pull SHALL first read the repository root alone, and refuse with a message, ru
 - **WHEN** a push starts under a trusted working directory and the root read answers one absolute line
 - **THEN** the filter check runs from that root, where the host refuses a root outside every trusted root, and the push runs only after it; a filter driver the check finds does not refuse the push, and a root that is not one clean absolute line runs no check and no push
 
+#### Scenario: A push or pull while a pull runs is refused and the pull still marks
+- **WHEN** a pull job runs and a push or a pull starts by a command or a key
+- **THEN** the plugin refuses at once with "A push or pull is already running", asks no git, resets none of the running pull's state, and the pull, when it ends, marks the buffers of the files it changed
+
 #### Scenario: A repository with no commit yet still pulls
 - **WHEN** the root is read and HEAD does not resolve
 - **THEN** the filter check runs from the root and the pull runs, and no buffer is marked
