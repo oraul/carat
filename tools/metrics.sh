@@ -67,6 +67,11 @@ measure() {
       *) others="$others $scenario" ;;
     esac
   done
+  # A GREP_RUNS that is not digits makes the loop's test fail, which reads as
+  # false, so the grep scenario would never be measured: it is refused first.
+  case "${GREP_RUNS:-3}" in
+    '' | *[!0-9]*) die "GREP_RUNS ${GREP_RUNS:-3} is not a number" ;;
+  esac
   lines=""
   if [ -n "$others" ]; then
     # shellcheck disable=SC2086
