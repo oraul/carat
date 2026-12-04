@@ -5,9 +5,9 @@
 # what the documents say.
 # Usage: sh tools/architecture_map_test.sh [GROUP...]   with no group, every group runs;
 # groups: refs, stages, moved, rules, tree-refs, new-groups, new-uses, generator-text, conventions,
-# concurrency-tags, refs-fence, change-notes, cruby-scope; guard-group is deferred to the
-# user (the permission system refused the guard edit), so it runs only when named, and
-# fails until that edit lands
+# concurrency-tags, refs-fence, change-notes, cruby-scope, queue-groups, thread-kinds,
+# deferred-tests; guard-group and agent-wording are deferred to the user (the permission
+# system refused the guard edit), so they run only when named, and fail until those edits land
 # Run from the repository root.
 set -u
 here=$(cd "$(dirname "$0")" && pwd)
@@ -644,7 +644,26 @@ group_guard_group() {
   fi
 }
 
-groups=${*:-refs stages moved rules tree-refs new-groups new-uses generator-text conventions concurrency-tags refs-fence change-notes cruby-scope}
+# group_queue_groups: no item of the lane queues cites a map area number,
+# the map having context groups and no numbered areas; an item names its
+# group by the heading text instead.
+group_queue_groups() {
+  for f in docs/queue-backlog.md docs/queue-feature.md; do
+    if [ ! -f "$f" ]; then
+      echo "fail: $f is missing"
+      fail=1
+      continue
+    fi
+    hits=$(grep -n -E '(^|[^a-z])area [0-9]+' "$f" || true)
+    if [ -n "$hits" ]; then
+      echo "fail: $f cites a map area number the codebase map no longer has"
+      printf '%s\n' "$hits" | cut -c1-80 | sed 's/^/  | /'
+      fail=1
+    fi
+  done
+}
+
+groups=${*:-refs stages moved rules tree-refs new-groups new-uses generator-text conventions concurrency-tags refs-fence change-notes cruby-scope queue-groups}
 for g in $groups; do
   case $g in
     refs) group_refs ;;
@@ -660,6 +679,7 @@ for g in $groups; do
     generator-text) group_generator_text ;;
     conventions) group_conventions ;;
     cruby-scope) group_cruby_scope ;;
+    queue-groups) group_queue_groups ;;
     guard-group) group_guard_group ;;
     *) echo "unknown group: $g"; exit 2 ;;
   esac
