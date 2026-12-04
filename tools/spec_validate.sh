@@ -36,6 +36,7 @@ fi
 if [ -z "$openspec" ]; then
   package=$(sed -n 's/^OPENSPEC_PACKAGE := //p' Makefile 2> /dev/null | head -n 1)
   case "$package" in
+    *[!A-Za-z0-9@/.-]* | @fission-ai/openspec@*[!0-9.]*) package= ;;
     @fission-ai/openspec@[0-9]*.[0-9]*.[0-9]*) ;;
     *) package= ;;
   esac
