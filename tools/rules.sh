@@ -1,9 +1,13 @@
-# The forbidden content of CLAUDE.md's hard rules as patterns, secrets
-# included, read by tools/scan_text.sh, the one scanner, which
-# tools/gates.sh (the content and pr-body gates), tools/docs_lint.sh, and
-# tools/pr_scan.sh run; bad, ok, report, and scanned, the checks' lines and the
-# scanner's output through them; and the repository configuration the
-# origin gate refuses.
+# The shared rules of the tools: the forbidden content of CLAUDE.md's hard
+# rules as patterns, secrets included (URL_RE and the others), read by
+# tools/scan_text.sh, the one scanner, which tools/gates.sh (the content and
+# pr-body gates), tools/docs_lint.sh, and tools/pr_scan.sh run; TRAILER and
+# BRANCH_RE, the commit trailer and the branch name; bad, ok, report, and
+# scanned, the checks' lines and the scanner's output through them;
+# RISKY_CONFIG and HOSTED_ORIGIN_RE, the repository configuration and the
+# origin the origin gate refuses; and RECORDS_RE, documentation, and
+# TOOLS_RE, which paths tools/ci_scope.sh runs the tests and the tools tests
+# for.
 
 # The co-author trailer every commit ends with (CLAUDE.md), whose address is
 # the one email the scanner allows, and the branch name (a type and a
@@ -122,7 +126,9 @@ RECORDS_RE='openspec/|docs/(queue-feature|queue-backlog)\.md$|docs/backlog/.+\.m
 # under .claude/ other than the agents, the workflows, and
 # .claude/settings.json, which make tools-test reads.
 documentation() {
-  ! printf '%s\n' "$1" | grep -q -E "^($RECORDS_RE)" || return 0
+  if printf '%s\n' "$1" | grep -q -E "^($RECORDS_RE)"; then
+    return 0
+  fi
   case "$1" in
     docs/actions.md|docs/compatibility.md|docs/codebase-map.md|docs/architecture.md) return 1 ;;
     .claude/agents/*|.claude/workflows/*|.claude/settings.json) return 1 ;;
