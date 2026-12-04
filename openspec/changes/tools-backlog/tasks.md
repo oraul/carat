@@ -216,7 +216,7 @@
 - [x] 10.2 Fix "metrics.sh ignores a failed field read": read each report's fields into a variable with || die, and remove the temporary file on a failure [sprint 8] (test: sh tools/tools_backlog_test.sh metrics-field-read)
 - [x] 10.3 Fix "metrics compare ignores a missing figure": its compare half is 10.1, the other half splits the fields of a report without expanding a ? against the files of the directory [sprint 8] (test: sh tools/tools_backlog_test.sh metrics-field-glob)
 - [x] 10.4 Fix "The benchmark cannot see growth in the float, finder, or palette allocations (picker-speed retro note 4)": measure records lh-float, finder, and palette, at 20 and 120 keys as make bench-budget runs them [sprint 8] (test: sh tools/tools_backlog_test.sh metrics-pickers)
-- [ ] 10.5 Fix "allocs.grep measured 685.3 once on identical sources": measure runs the grep scenario three times and keeps the line of the fewest allocations [sprint 8] (test: sh tools/tools_backlog_test.sh metrics-grep-lowest)
+- [x] 10.5 Fix "allocs.grep measured 685.3 once on identical sources": measure runs the grep scenario three times and keeps the line of the fewest allocations [sprint 8] (test: sh tools/tools_backlog_test.sh metrics-grep-lowest)
 - [ ] 10.6 Fix "tools/analysis_budget.sh:202: the rounds comparison runs inside an if, so a (sprint-22 sweep quality)": fail a report whose rounds value is not digits [sprint 8] (test: sh tools/tools_backlog_test.sh analysis-rounds-digits)
 - [ ] 10.7 Fix "metrics.sh compare passes a base key the current run lacks" as 10.1 [sprint 8] (dup-of: 10.1)
 - [ ] 10.8 Fix "metrics.sh compare passes a base name never measured" as 10.1 [sprint 8] (dup-of: 10.1)
