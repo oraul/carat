@@ -30,7 +30,7 @@
 
 ## 5. Push and pull as jobs (sprint task 3, git-push-pull)
 
-- [ ] 3.1 A dedicated host request takes the word push or pull and builds `git push` and `git pull --ff-only --no-edit`, refusing a remote, a URL, or a refspec [sprint 3] (test: make test-one T=test/use_cases_git_transport.rb)
+- [x] 3.1 A dedicated host request takes the word push or pull and builds `git push` and `git pull --ff-only --no-edit`, refusing a remote, a URL, or a refspec [sprint 3] (test: make test-one T=test/use_cases_git_transport.rb)
 - [ ] 3.2 The environment of the two jobs: GIT_ALLOW_PROTOCOL `https:ssh`, no terminal prompt, no GIT_SSH_COMMAND, GIT_SSH, GIT_ASKPASS, or SSH_ASKPASS, the policy words on the command line [sprint 3] (test: make test-one T=test/use_cases_git_transport_env.rb)
 - [ ] 3.3 A command and its key push and pull as jobs whose lines are shown as untrusted text, whose status is reported, and which a cancel stops, the branch counts refreshed at the end [sprint 3] (test: make test-one T=test/editor_git_push_pull.rb)
 - [ ] 3.4 A pull that moved HEAD marks the open buffers of its files changed on disk and refreshes the signs, a pull that cannot fast-forward ending with its status [sprint 3] (test: make test-one T=test/editor_git_pull_buffers.rb)
