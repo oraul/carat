@@ -303,6 +303,35 @@ expect "ci_scope: no green head runs" 0 "^run=true: tools/x[.]sh is code.*no ear
 expect "ci_scope: the head itself is never the green head" 0 "^run=true: .*no earlier head" green_scope "$green_b"
 green_pr green-code tools/y.sh
 expect "ci_scope: code since the last green head runs" 0 "^run=true: tools/y[.]sh is code.*changed since the last green head $green_a$" green_scope "$green_a"
+# The fallbacks, each saying why it runs: a pull request with no PR number or
+# no HEAD_SHA, a green head the repository lacks and origin cannot give, and
+# a green head more than GREEN_LOOKUPS earlier heads back.
+fresh nopr
+echo code >> tools/x.sh
+commit "chore: code"
+expect "ci_scope: a pull request with no PR number runs and says none was named" 0 "^run=true: tools/x[.]sh is code.*no pull request was named$" \
+  env PATH="$work/bin:$PATH" FAKE_COMMITS="$green_a $green_b" FAKE_GREEN="$green_a" EVENT=pull_request REPO=owner/carat SHA=x PR= HEAD_SHA= sh "$here/ci_scope.sh"
+green_pr green-ghost docs/notes.md
+ghost=$(printf '%040d' 7)
+expect "ci_scope: a last green head that cannot be fetched runs and says so" 0 "^run=true: tools/x[.]sh is code, and the last green head $ghost could not be fetched$" \
+  env PATH="$work/bin:$PATH" FAKE_COMMITS="$ghost $green_b" FAKE_GREEN="$ghost" EVENT=pull_request REPO=owner/carat SHA=x PR=7 HEAD_SHA="$green_b" sh "$here/ci_scope.sh"
+fresh green-deep
+base=$(git rev-parse HEAD)
+echo code >> tools/x.sh
+commit "chore: code"
+n=0
+while [ "$n" -lt 11 ]; do
+  echo "$n" >> docs/notes.md
+  commit "chore: note $n"
+  n=$((n + 1))
+done
+deep_heads=$(git rev-list --reverse "$base..HEAD")
+deep_last=$(git rev-parse HEAD)
+deep_first=$(printf '%s\n' "$deep_heads" | sed -n 1p)
+git_q checkout -q --detach "$base"
+git_q merge -q --no-ff -m merge "$deep_last"
+expect "ci_scope: only the last GREEN_LOOKUPS earlier heads are looked up" 0 "^run=true: tools/x[.]sh is code.*no earlier head of the pull request passed$" \
+  env PATH="$work/bin:$PATH" FAKE_COMMITS="$deep_heads" FAKE_GREEN="$deep_first" EVENT=pull_request REPO=owner/carat SHA=x PR=7 HEAD_SHA="$deep_last" sh "$here/ci_scope.sh"
 # The fast stages make stages prints are check stages, tools-test among them.
 expect "make: every fast stage is a check stage" 0 "^none$" sh -c 'm="$1/../Makefile"; all=" $(sed -n "s/^CHECK_STAGES := //p" "$m") "; out=; for s in $(sed -n "s/^FAST_STAGES := //p" "$m"); do case "$all" in *" $s "*) ;; *) out="$out $s" ;; esac; done; [ -n "$(sed -n "s/^FAST_STAGES := //p" "$m")" ] && echo "${out:-none}"' _ "$here"
 # tools-test tests the workflow's tools, agents, and workflow, so the workflow runs
