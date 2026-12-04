@@ -65,5 +65,5 @@
 
 ## 11. Review round 3.2
 
-- [ ] 11.1 commit-scopes skips a change the branch archives by rename (finding: commit-scopes skips a change the branch archives by rename) [review] (test: sh tools/guard_lows_test.sh commit-scopes-rename)
+- [x] 11.1 commit-scopes skips a change the branch archives by rename (finding: commit-scopes skips a change the branch archives by rename) [review] (test: sh tools/guard_lows_test.sh commit-scopes-rename)
 - [ ] 11.2 commit-scopes judges every scope against only the first added tasks.md (finding: commit-scopes judges every scope against only the first added tasks.md) [review] (test: sh tools/guard_lows_test.sh commit-scopes-many)
