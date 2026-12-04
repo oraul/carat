@@ -64,13 +64,12 @@ module Carat
 
       #: (String, String) -> PluginApi::Response
       def list_dir(name, path)
-        names = []
         begin
-          names = @files.list(path)
+          found = @files.list(path)
         rescue StandardError => error
           return PluginApi::Response.failure(error.message)
         end
-        PluginApi::Response.listing(Boundary.copied_lines(names))
+        PluginApi::Response.listing(Boundary.copied_lines(found))
       end
 
       # The files below the root; a listing that reached MAX_FILES says so.
