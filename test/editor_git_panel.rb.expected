@@ -11,5 +11,5 @@ ok   R in the panel lists the status again
 ok   q closes the panel
 ok   outside a trusted root no git runs, nothing is listed, and the message names the trust
 ok   outside a repository the status is not asked and the message says so
-ok   a root outside the working directory is refused and no status runs
+ok   a root outside every trusted root is refused by the host and no status runs
 editor_git_panel: 14 passed, 0 failed

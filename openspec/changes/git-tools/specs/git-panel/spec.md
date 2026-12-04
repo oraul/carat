@@ -96,3 +96,10 @@ Every git process of the panel SHALL run as a task on the async port, never thro
 #### Scenario: A staged rename is unstaged through both its paths
 - **WHEN** HEAD resolves and `u` is pressed on a staged rename
 - **THEN** git runs `restore --staged -- NEW ORIGINAL`
+
+### Requirement: The panel opens from a subdirectory
+The repository root found by `git rev-parse --show-toplevel` MAY lie above the working directory: the plugin SHALL use it as `-C ROOT` for every later git argv, with the file paths relative to it, and the host SHALL check ROOT against `language.trusted_roots`, so with a root outside every trusted root no status runs and the panel lists nothing.
+
+#### Scenario: The panel opens from a subdirectory and stages a file of a sibling directory
+- **WHEN** the working directory is /project/sub, /project is trusted, and `s` is pressed on a row of `other/b.txt`
+- **THEN** git runs the add of `other/b.txt` with `-C /project`

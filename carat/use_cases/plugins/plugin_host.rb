@@ -121,6 +121,7 @@ module Carat
       def prepare_all(config)
         files = @file_requests.files
         @file_requests.trusted = Domain::TrustedRoots.cover?(config, files.cwd, files.home)
+        @file_requests.roots = config
         @registry.prepare_all(config)
         flush
       end

@@ -13,8 +13,9 @@ module Carat
       # two cells, a row saying so for a clean tree and a last row saying a
       # list was cut at the read cap. The repository root comes first, from
       # `git rev-parse --show-toplevel`, and the status runs from it with
-      # -C; a root outside the working directory, which the host trusts and
-      # a parent may not be, is refused. Every git process is a program
+      # -C; the host refuses a root that is not under a root of
+      # language.trusted_roots, so the repository above a subdirectory is
+      # listed when it is trusted. Every git process is a program
       # task of the host, run on the async port, never a blocking request,
       # so keys are handled and frames drawn while git runs, and each
       # carries the safety words that refuse the ext:: transport and the
@@ -175,8 +176,10 @@ module Carat
           end
         end
 
-        # The root git answered: its first line, an absolute path at or
-        # below the working directory, then the status from it.
+        # The root git answered: its first line, an absolute path, then the
+        # status from it. The root may lie above the working directory; the
+        # host refuses the status unless the root is under a root of
+        # language.trusted_roots.
         #: (Carat::PluginApi::Host, String) -> void
         def found_root(host, text)
           root = first_line(text)
@@ -184,12 +187,7 @@ module Carat
             host.message("git: Not a git repository", true)
             return
           end
-          cwd = PluginApi::Paths.normalize(host.working_directory.text)
           root = PluginApi::Paths.normalize(root)
-          unless root == cwd || PluginApi::Paths.inside?(cwd, root)
-            host.message("git: the repository root is outside the working directory", true)
-            return
-          end
           @root = root
           @stage = STATUS_STAGE
           ask(host, SAFE + ["-C", root, "--no-optional-locks", "status", "--porcelain", "-z", "--untracked-files=all"], "git status")

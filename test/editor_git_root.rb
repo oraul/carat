@@ -63,7 +63,7 @@ module EditorGitRootTest
     h.wait
     t.assert_equal(ADD, h.processes.captured[2], "a file of the sibling directory is staged by its path relative to the root")
     h.type("<CR>")
-    t.assert_equal("../other/b.txt", h.buffer.path.to_s, "Enter opens a file of the sibling directory by its path from the working directory")
+    t.assert_equal("/project/other/b.txt", h.buffer.path.to_s, "Enter opens a file of the sibling directory, outside the working directory, by its absolute path")
 
     # Scenario "A root outside every trusted root is refused by the host".
     h = subdirectory("/project/sub", "/project")
