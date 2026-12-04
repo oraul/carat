@@ -7,6 +7,9 @@
 #
 # Usage: sh tools/docs_lint.sh [ROOT]   (default: this repository)
 #   budgets   each file of BUDGETS is at most its bytes
+#   paragraphs  no paragraph of README.md is over 600 bytes: the lines of a run
+#             of non-blank lines joined by a space, a bullet or a numbered item
+#             being a paragraph of its own and a fenced line or a heading none
 #   content   no URL, no email address but the trailer's, no session id, no
 #             model name but an agent's frontmatter tier alias (tools/rules.sh)
 #   wraps     the pull request template and docs/pull-requests.md's example body have no
@@ -117,6 +120,33 @@ check_budgets() {
 $BUDGETS
 EOF
   [ $failed -ne $start ] || ok "$(echo "$report" | wc -w | tr -d ' ') file(s) within budget"
+}
+
+# The longest a paragraph of README.md may be, so it stays a page a person
+# reads (readme-rewrite).
+README_PARAGRAPH=600
+
+check_paragraphs() {
+  gate=paragraphs
+  start=$failed
+  [ -f README.md ] || return 0
+  hits=$(awk -v limit="$README_PARAGRAPH" '
+    function flush() {
+      if (len > limit) print "README.md:" first " is " len " bytes, over the " limit " of a paragraph"
+      len = 0; first = 0
+    }
+    /^```/ { flush(); fence = !fence; next }
+    fence { next }
+    $0 == "" || /^#/ { flush(); next }
+    /^(- |[0-9]+[.] )/ { flush() }
+    { if (first == 0) { first = NR; len = length($0) } else len += 1 + length($0) }
+    END { flush() }' README.md)
+  # split a long paragraph, or move its text to the document that owns it
+  printf '%s\n' "$hits" | while IFS= read -r hit; do
+    [ -z "$hit" ] || echo "FAIL $gate: $hit"
+  done
+  [ -z "$hits" ] || failed=$((failed + 1))
+  [ $failed -ne $start ] || ok "README.md paragraphs within $README_PARAGRAPH bytes"
 }
 
 check_content() {
@@ -342,6 +372,7 @@ check_required() {
 
 check_budgets
 check_required
+check_paragraphs
 check_content
 check_wraps
 check_paths
