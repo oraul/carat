@@ -3,7 +3,7 @@
 # admits and refuses, and the other tools the sprint's tasks touch.
 # tools/tools_test.sh runs every group as a case.
 # Usage: sh tools/tools_backlog_test.sh [GROUP...]   with no group, every group runs;
-# groups: redirect-read, cp-target, openspec-pin, modules, hook-cwd, json-escapes, tilde, uniq-value, cd-relative, change-lookup, printf-header, dangling-link, worktree-once, ruby-guard, trailer-copies, binary-scan, gate-paths, replace-refs, merge-resolution, fail-count, scanner-status, attribution-block, scenario-names, docs-one-fail, session-line, shared-helpers, gates-header
+# groups: redirect-read, cp-target, openspec-pin, modules, hook-cwd, json-escapes, tilde, uniq-value, cd-relative, change-lookup, printf-header, dangling-link, worktree-once, ruby-guard, trailer-copies, binary-scan, gate-paths, replace-refs, merge-resolution, fail-count, scanner-status, attribution-block, scenario-names, docs-one-fail, session-line, shared-helpers, gates-header, unused-vars
 # Run from anywhere; paths come from this file's place.
 set -u
 here=$(cd "$(dirname "$0")" && pwd)
@@ -680,7 +680,23 @@ group_gates_header() {
   check "gates-header: the scenarios comment wraps whole" 0 '^0$' lines_with "$proj/scenarios" '^# tools/tools_test.sh$'
 }
 
-groups=${*:-redirect-read cp-target openspec-pin modules hook-cwd json-escapes tilde uniq-value cd-relative change-lookup printf-header dangling-link worktree-once ruby-guard trailer-copies binary-scan gate-paths replace-refs merge-resolution fail-count scanner-status attribution-block scenario-names docs-one-fail session-line shared-helpers gates-header}
+# unused_in FILE: the top-level variables FILE assigns and never reads, that
+# is, whose name occurs on no other line of FILE.
+unused_in() {
+  for v in $(sed -n 's/^\([A-Za-z_][A-Za-z0-9_]*\)=.*/\1/p' "$1" | sort -u); do
+    [ "$(grep -c -w -e "$v" "$1")" -gt 1 ] || printf '%s ' "$v"
+  done
+  echo done
+}
+
+group_unused_vars() {
+  printf 'TAB=$(printf x)\nused=1\necho "$used"\n' > "$proj/sample.sh"
+  check "unused-vars: the check finds an unread assignment" 0 '^TAB done$' unused_in "$proj/sample.sh"
+  check "unused-vars: tools/docs_lint.sh reads every variable it assigns" 0 '^done$' unused_in "$here/docs_lint.sh"
+  check "unused-vars: tools/gates.sh reads every variable it assigns" 0 '^done$' unused_in "$here/gates.sh"
+}
+
+groups=${*:-redirect-read cp-target openspec-pin modules hook-cwd json-escapes tilde uniq-value cd-relative change-lookup printf-header dangling-link worktree-once ruby-guard trailer-copies binary-scan gate-paths replace-refs merge-resolution fail-count scanner-status attribution-block scenario-names docs-one-fail session-line shared-helpers gates-header unused-vars}
 for g in $groups; do
   case $g in
     redirect-read) group_redirect_read ;;
@@ -710,6 +726,7 @@ for g in $groups; do
     session-line) group_session_line ;;
     shared-helpers) group_shared_helpers ;;
     gates-header) group_gates_header ;;
+    unused-vars) group_unused_vars ;;
     *) echo "unknown group: $g"; exit 2 ;;
   esac
 done
