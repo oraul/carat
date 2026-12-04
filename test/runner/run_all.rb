@@ -125,6 +125,7 @@ require_relative "../editor_git_bytes"
 require_relative "../editor_git_commit"
 require_relative "../use_cases_git_transport"
 require_relative "../use_cases_git_transport_env"
+require_relative "../editor_git_push_pull"
 require_relative "../editor_git_filters"
 require_relative "../editor_git_words"
 require_relative "../editor_git_root"
@@ -327,6 +328,7 @@ when "editor_git_bytes" then EditorGitBytesTest.main
 when "editor_git_commit" then EditorGitCommitTest.main
 when "use_cases_git_transport" then UseCasesGitTransportTest.main
 when "use_cases_git_transport_env" then UseCasesGitTransportEnvTest.main
+when "editor_git_push_pull" then EditorGitPushPullTest.main
 when "editor_git_filters" then EditorGitFiltersTest.main
 when "editor_git_words" then EditorGitWordsTest.main
 when "editor_git_root" then EditorGitRootTest.main

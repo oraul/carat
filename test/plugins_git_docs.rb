@@ -9,10 +9,12 @@ require_relative "../carat/testing"
 # documentation is the code's: the manifest and the panel's own keymap
 # give the rows, so a new action, command, key, or option with no row in
 # docs/actions.md fails here. The commit request has its row in
-# docs/plugins.md and its requirement in the plugin-host spec.
+# docs/plugins.md and its requirement in the plugin-host spec, as the push
+# and pull request does.
 module PluginsGitDocsTest
   PLUGIN = Carat::Plugins::Git::Plugin
   COMMIT_REQUIREMENT = "### Requirement: The commit is a host request run as a job"
+  TRANSPORT_REQUIREMENT = "### Requirement: Push and pull are a host request of one word run as a job"
 
   # The text of the file, "" when it does not exist.
   #: (String) -> String
@@ -65,14 +67,20 @@ module PluginsGitDocsTest
       ["plugin.git.stage has a row", "plugin.git.stage", true],
       ["plugin.git.unstage has a row", "plugin.git.unstage", true],
       ["plugin.git.commit has a row", "plugin.git.commit", true],
+      ["plugin.git.push has a row", "plugin.git.push", true],
+      ["plugin.git.pull has a row", "plugin.git.pull", true],
+      ["plugin.git.cancel has a row", "plugin.git.cancel", true],
       ["plugin.git.close has a row", "plugin.git.close", true]
     ]) { |name| manifest.actions.key?(name.to_s) && !row(actions, name.to_s).empty? }
-    t.assert_equal(7, manifest.actions.length, "the rows above name every action of the manifest")
+    t.assert_equal(10, manifest.actions.length, "the rows above name every action of the manifest")
 
     # Every key of the panel, the manifest's binding and the panel's own
     # keymap, is in the row of its action.
     t.cases([
       ["<leader>gs opens the panel", ["plugin.git.panel", "<leader>gs"], true],
+      ["<leader>gp pushes", ["plugin.git.push", "<leader>gp"], true],
+      ["<leader>gl pulls", ["plugin.git.pull", "<leader>gl"], true],
+      ["<leader>gx cancels", ["plugin.git.cancel", "<leader>gx"], true],
       ["Enter opens the file", ["plugin.git.open", "<CR>"], true],
       ["s stages", ["plugin.git.stage", "s"], true],
       ["u unstages", ["plugin.git.unstage", "u"], true],
@@ -80,11 +88,16 @@ module PluginsGitDocsTest
       ["R refreshes", ["plugin.git.refresh", "R"], true],
       ["q closes", ["plugin.git.close", "q"], true]
     ]) { |pair| key_of(keys, pair[0].to_s) == pair[1].to_s && row(actions, pair[0].to_s).include?("`#{pair[1]}`") }
-    t.assert_equal(7, keys.length, "the rows above name every key of the manifest and of the panel")
+    t.assert_equal(10, keys.length, "the rows above name every key of the manifest and of the panel")
 
-    # The command opens the panel and its row names it.
-    t.assert_equal([true, true], [manifest.commands.key?("Git"), row(actions, "plugin.git.panel").include?("`:Git`")], "the command :Git has a place in the manifest and in the panel's row")
-    t.assert_equal(1, manifest.commands.length, "the manifest declares no other command")
+    # Each command is in the manifest and in the row of its action.
+    t.cases([
+      [":Git opens the panel", ["Git", "plugin.git.panel"], true],
+      [":GitPush pushes", ["GitPush", "plugin.git.push"], true],
+      [":GitPull pulls", ["GitPull", "plugin.git.pull"], true],
+      [":GitCancel cancels", ["GitCancel", "plugin.git.cancel"], true]
+    ]) { |pair| manifest.commands.key?(pair[0].to_s) && row(actions, pair[1].to_s).include?("`:#{pair[0]}`") }
+    t.assert_equal(4, manifest.commands.length, "the rows above name every command of the manifest")
 
     # Every option is documented with its default.
     t.cases([
@@ -97,8 +110,10 @@ module PluginsGitDocsTest
     # the plugin-host spec, in the change or, once archived, in the specs.
     plugins = read("docs/plugins.md")
     t.assert_equal(true, plugins.include?("| `commit(message)` |"), "docs/plugins.md has the row of the commit request")
+    t.assert_equal(true, plugins.include?("| `transport(word)` |"), "docs/plugins.md has the row of the push and pull request")
     spec = read("openspec/specs/plugin-host/spec.md") + read("openspec/changes/git-tools/specs/plugin-host/spec.md")
     t.assert_equal(true, spec.include?(COMMIT_REQUIREMENT), "the plugin-host spec has the requirement of the commit request")
+    t.assert_equal(true, spec.include?(TRANSPORT_REQUIREMENT), "the plugin-host spec has the requirement of the push and pull request")
 
     t.finish
   end
