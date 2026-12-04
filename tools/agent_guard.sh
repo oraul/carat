@@ -96,7 +96,8 @@
 # target whose parent step follows a missing directory is refused, since the
 # write resolves it lexically. After a cd to a worktree, or when the call
 # starts in a directory other than the project (the hook reports it), a
-# relative write target is refused: the shell writes it under that directory.
+# relative write target is refused: the shell writes it under that
+# directory.
 #
 # The guard stops an agent that text in the tree led astray; the
 # contributor edits the scripts and the Makefile it runs, so for it the
@@ -934,8 +935,8 @@ risky=$(git -C "$project_dir" config --local --name-only --list 2>/dev/null | gr
 [ -z "$risky" ] || refuse "every call while the repository configuration sets ${risky% }, which runs a command or redirects origin"
 # A populated submodule keeps its own configuration and hooks under the
 # common directory's modules folder (nested ones under their parent's), and
-# git reads them as it reads the project's: any key of RISKY_CONFIG there, or
-# a hook but a sample, refuses every call too.
+# git reads them as it reads the project's: any key of RISKY_CONFIG there,
+# or a hook but a sample, refuses every call too.
 # git submodule add writes core.worktree into a module's configuration,
 # pointing at its checkout inside the project: that key alone is admitted
 # when it resolves there (outside .git), and refused otherwise.
@@ -1010,10 +1011,10 @@ esac
 # toolchain clone tmp/.spinel, where the agents may start, would write its
 # repository (FETCH_HEAD, packs, refs) and void a check that links it.
 hook_cwd=$(printf '%s' "$input" | field cwd)
-# Claude Code keeps the shell's directory between calls, so a call may start
-# in a worktree or the toolchain clone after an earlier call's cd: a relative
-# write target is then written there while the guard judges it against the
-# project, as after a cd of the same call.
+# Claude Code keeps the shell's directory between calls, so a call may
+# start in a worktree or the toolchain clone after an earlier call's cd: a
+# relative write target is then written there while the guard judges it
+# against the project, as after a cd of the same call.
 if [ -n "$hook_cwd" ] && [ "$hook_cwd" != "$project" ] && [ "$hook_cwd" != "$project_real" ] &&
   [ "$(cd "$hook_cwd" 2>/dev/null && pwd -P)" != "$project_real" ]; then
   away="from the working directory $hook_cwd, where the call starts"
