@@ -1,0 +1,107 @@
+require_relative "../carat/test_support"
+require_relative "../carat/testing"
+
+# The test is this module's main. test/runner/run_all.rb runs it by name
+# with every other test in one program; the guard at the end runs it when
+# the file is compiled on its own (make test-one).
+#
+# Every command, key, and option of the git panel is documented, and the
+# documentation is the code's: the manifest and the panel's own keymap
+# give the rows, so a new action, command, key, or option with no row in
+# docs/actions.md fails here. The commit request has its row in
+# docs/plugins.md and its requirement in the plugin-host spec.
+module PluginsGitDocsTest
+  PLUGIN = Carat::Plugins::Git::Plugin
+  COMMIT_REQUIREMENT = "### Requirement: The commit is a host request run as a job"
+
+  # The text of the file, "" when it does not exist.
+  #: (String) -> String
+  def self.read(path)
+    File.exist?(path) ? File.read(path) : ""
+  end
+
+  # The line of the actions table that starts with the action's row, "" when
+  # there is none.
+  #: (String, String) -> String
+  def self.row(text, action)
+    text.each_line do |line|
+      return line if line.start_with?("| `#{action}` |")
+    end
+    ""
+  end
+
+  # The line that documents the option, one that names it in backticks and
+  # states its default, "" when there is none.
+  #: (String, String, String) -> String
+  def self.option_line(text, name, default)
+    text.each_line do |line|
+      return line if line.include?("`#{name}`") && line.include?("default #{default}")
+    end
+    ""
+  end
+
+  # The key of a keymap line, "keymap.normal KEY ACTION" -> KEY, for the
+  # action; "" when no line binds it.
+  #: (Array[String], String) -> String
+  def self.key_of(lines, action)
+    lines.each do |line|
+      words = line.split(" ")
+      return words[1].to_s if words.length == 3 && words[2] == action
+    end
+    ""
+  end
+
+  def self.main
+    t = Carat::Testing.new("plugins_git_docs")
+    actions = read("docs/actions.md")
+    manifest = PLUGIN.new.manifest
+    keys = manifest.bindings + PLUGIN.new.panel_keymap
+
+    # Every action of the manifest has a row of its own in docs/actions.md.
+    t.table([
+      ["plugin.git.panel has a row", "plugin.git.panel", true],
+      ["plugin.git.refresh has a row", "plugin.git.refresh", true],
+      ["plugin.git.open has a row", "plugin.git.open", true],
+      ["plugin.git.stage has a row", "plugin.git.stage", true],
+      ["plugin.git.unstage has a row", "plugin.git.unstage", true],
+      ["plugin.git.commit has a row", "plugin.git.commit", true],
+      ["plugin.git.close has a row", "plugin.git.close", true]
+    ]) { |name| manifest.actions.key?(name.to_s) && !row(actions, name.to_s).empty? }
+    t.assert_equal(7, manifest.actions.length, "the rows above name every action of the manifest")
+
+    # Every key of the panel, the manifest's binding and the panel's own
+    # keymap, is in the row of its action.
+    t.cases([
+      ["<leader>gs opens the panel", ["plugin.git.panel", "<leader>gs"], true],
+      ["Enter opens the file", ["plugin.git.open", "<CR>"], true],
+      ["s stages", ["plugin.git.stage", "s"], true],
+      ["u unstages", ["plugin.git.unstage", "u"], true],
+      ["c commits", ["plugin.git.commit", "c"], true],
+      ["R refreshes", ["plugin.git.refresh", "R"], true],
+      ["q closes", ["plugin.git.close", "q"], true]
+    ]) { |pair| key_of(keys, pair[0].to_s) == pair[1].to_s && row(actions, pair[0].to_s).include?("`#{pair[1]}`") }
+    t.assert_equal(7, keys.length, "the rows above name every key of the manifest and of the panel")
+
+    # The command opens the panel and its row names it.
+    t.assert_equal([true, true], [manifest.commands.key?("Git"), row(actions, "plugin.git.panel").include?("`:Git`")], "the command :Git has a place in the manifest and in the panel's row")
+    t.assert_equal(1, manifest.commands.length, "the manifest declares no other command")
+
+    # Every option is documented with its default.
+    t.cases([
+      ["plugin.git.width", ["plugin.git.width", "40"], true],
+      ["plugin.git.side", ["plugin.git.side", "right"], true]
+    ]) { |pair| manifest.options.include?("#{pair[0]} #{pair[1]}") && !option_line(actions, pair[0].to_s, pair[1].to_s).empty? }
+    t.assert_equal(2, manifest.options.length, "the rows above name every option of the manifest")
+
+    # The commit request: its row in docs/plugins.md, its requirement in
+    # the plugin-host spec, in the change or, once archived, in the specs.
+    plugins = read("docs/plugins.md")
+    t.assert_equal(true, plugins.include?("| `commit(message)` |"), "docs/plugins.md has the row of the commit request")
+    spec = read("openspec/specs/plugin-host/spec.md") + read("openspec/changes/git-tools/specs/plugin-host/spec.md")
+    t.assert_equal(true, spec.include?(COMMIT_REQUIREMENT), "the plugin-host spec has the requirement of the commit request")
+
+    t.finish
+  end
+end
+
+PluginsGitDocsTest.main if __FILE__ == $0
