@@ -39,7 +39,8 @@ module Carat
       end
 
       # Creates an empty regular file named name, or a directory when
-      # directory, in the directory dir, one name with no slash, and
+      # directory, in the directory dir, one name with no slash (raising
+      # for an empty name, ".", "..", and a name holding a slash), and
       # answers true; answers false, creating nothing, when dir, as the
       # open that reached it resolved it, with every link, is not root
       # with its links resolved or inside it. The check is of the

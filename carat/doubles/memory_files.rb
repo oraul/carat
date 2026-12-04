@@ -167,9 +167,12 @@ module Carat
       # Makes the file or directory name in dir, by dir's own path as
       # create and mkdir read it, after resolving the links of dir and
       # root, false and nothing made when dir is neither root nor inside
-      # it.
+      # it. Raises, as the driver does, for a name that is not one name:
+      # empty, "." or "..", or holding a slash.
       #: (String, String, String, bool) -> bool
       def create_within(root, dir, name, directory)
+        problem = Domain::PathPolicy.rename_problem(name)
+        raise ArgumentError, problem unless problem.empty?
         real_root = real_path(root)
         real_dir = real_path(dir)
         return false unless real_dir == real_root || Domain::PathPolicy.inside?(real_root, real_dir)
