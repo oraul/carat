@@ -900,8 +900,8 @@ mcp_hook() {
   line=$(hook_line "$1" 1)
   printf '{"tool_name":"%s","tool_input":{"owner":"o","repo":"r","pullNumber":7,"body":"b"}}' "$2" | answered env CLAUDE_PROJECT_DIR="$hooks" sh -c "$line"
 }
-expect "guard: the contributor hook matches every MCP tool" 0 'matcher: "Bash[|]Edit[|]Write[|]NotebookEdit[|]mcp__[.][*]"' \
-  grep -F 'matcher: "Bash|Edit|Write|NotebookEdit|mcp__.*"' "$agents/contributor.md"
+expect "guard: the contributor hook matches every MCP tool" 0 'matcher: "Bash[|]Edit[|]Write[|]NotebookEdit[|]Skill[|]mcp__[.][*]"' \
+  grep -F 'matcher: "Bash|Edit|Write|NotebookEdit|Skill|mcp__.*"' "$agents/contributor.md"
 expect "guard: the contributor hook refuses a pull request update tool" 2 "the tool mcp__github__update_pull_request, which this guard does not judge" \
   mcp_hook "$agents/contributor.md" mcp__github__update_pull_request
 expect "guard: the contributor hook refuses a pull request create tool" 2 "the tool mcp__github__create_pull_request, which this guard does not judge" \
@@ -1933,6 +1933,7 @@ expect "async port: a plugin task that requires task_requests fails the requires
 # and each group passes.
 expect "guard lows: an unknown group is refused" 2 "^unknown group: nope$" sh "$here/guard_lows_test.sh" nope
 expect "guard lows: the skill-guard group passes" 0 '^ok   guard lows: skill-guard$' sh "$here/guard_lows_test.sh" skill-guard
+expect "guard lows: the skill-matchers group passes" 0 '^ok   guard lows: skill-matchers$' sh "$here/guard_lows_test.sh" skill-matchers
 
 echo "$passed/$total passed"
 test "$passed" -eq "$total"

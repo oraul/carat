@@ -64,10 +64,20 @@ group_skill_guard() {
     sh -c '[ -n "$1" ] && [ "$1" = "$2" ] && echo same' _ "$listed" "$held"
 }
 
+group_skill_matchers() {
+  for a in contributor planner; do
+    check "skill-matchers: $a's hook matcher holds Skill" 0 'matcher: "Bash[|]Edit[|]Write[|]NotebookEdit[|]Skill[|]mcp__[.][*]"' \
+      grep -E '^ *- matcher:' "$root/.claude/agents/$a.md"
+  done
+  check "skill-matchers: the reviewer, runner, and merger hold no Skill" 1 '^$' \
+    sh -c 'cd "$1/.claude/agents" && grep -E "^(tools:|  *- matcher:).*Skill" reviewer.md runner.md merger.md' _ "$root"
+}
+
 groups=${*:-skill-guard skill-matchers skill-docs}
 for g in $groups; do
   case $g in
     skill-guard) group_skill_guard ;;
+    skill-matchers) group_skill_matchers ;;
     *) echo "unknown group: $g"; exit 2 ;;
   esac
 done

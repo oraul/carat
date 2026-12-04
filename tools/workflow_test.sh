@@ -604,7 +604,7 @@ group_guard2() {
   expect "guard2: workflow_guard.sh has no reviewer profile, v1's read guard has" 2 'no such profile' guard reviewer 'ls'
   expect "guard2: workflow_guard.sh has no contributor profile, v1's guard has" 2 'no such profile' guard contributor 'ls'
   for a in contributor planner; do
-    expect "guard2: $a's hook runs main's tools/agent_guard.sh contributor profile on every edit and MCP tool" 0 '^same$' sh -c 'case "$1" in *"agent_guard contributor || exit 2") ;; *) exit 1 ;; esac; test "$1" = "$2" && test "$3" = "$4" && echo same' _ "$(hookline "$a")" "$(hookline contributor)" "$(matcher "$a" 1)" 'Bash|Edit|Write|NotebookEdit|mcp__.*'
+    expect "guard2: $a's hook runs main's tools/agent_guard.sh contributor profile on every edit and MCP tool" 0 '^same$' sh -c 'case "$1" in *"agent_guard contributor || exit 2") ;; *) exit 1 ;; esac; test "$1" = "$2" && test "$3" = "$4" && echo same' _ "$(hookline "$a")" "$(hookline contributor)" "$(matcher "$a" 1)" 'Bash|Edit|Write|NotebookEdit|Skill|mcp__.*'
   done
   expect "guard2: the merger has one hook, on Bash, and no matcher of the retired GitHub tools" 0 '^$' matcher merger 2
   p="$work/merge-project"
