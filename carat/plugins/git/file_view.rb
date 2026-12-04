@@ -196,13 +196,15 @@ module Carat
           ask(host, Argv.literal(@root, ["ls-files", "--error-unmatch", "-z", "--", @path]))
         end
 
-        # The one line of the root's answer, "" for any other answer: none, a
-        # second line, or a control character in it.
+        # The one line of the root's answer without its one trailing line
+        # feed, "" for any other answer: none, a second line, or a control
+        # character in it, a carriage return included.
         #: (String) -> String
         def root_line(text)
           lines = text.lines
           return "" unless lines.length == 1
-          line = lines[0].to_s.chomp
+          line = lines[0].to_s
+          line = line.byteslice(0, line.bytesize - 1).to_s if line.end_with?("\n")
           line.each_char do |char|
             return "" if char.ord < 32 || char.ord == 127
           end
