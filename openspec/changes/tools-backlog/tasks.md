@@ -113,7 +113,7 @@
 
 ## 5. The CI scope (sprint task 3)
 
-- [ ] 5.1 Fix "The CI scope script word-splits the changed paths": judge each changed path whole, one per line, with no glob expansion [sprint 3] (test: sh tools/tools_backlog_test.sh ci-scope)
+- [x] 5.1 Fix "The CI scope script word-splits the changed paths": judge each changed path whole, one per line, with no glob expansion [sprint 3] (test: sh tools/tools_backlog_test.sh ci-scope)
 - [ ] 5.2 Fix "The CI scope reads a moved code file by its new path": list the changed paths without rename detection [sprint 3] (test: sh tools/tools_backlog_test.sh ci-scope-renames)
 - [ ] 5.3 Fix "The CI scope asks the same API twice": read the push branch's head and number from one call [sprint 3] (test: sh tools/tools_backlog_test.sh ci-scope-one-call)
 - [ ] 5.4 Fix "ci_scope.sh repeats its API calls": ask the spin check-runs query through one spin_passed helper [sprint 3] (test: sh tools/tools_backlog_test.sh ci-scope-spin-passed)
