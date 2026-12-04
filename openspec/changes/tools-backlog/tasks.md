@@ -19,6 +19,7 @@
 - [ ] 2.7 Resolve the common git directory once for every worktree check of a call [sprint 1] (test: sh tools/tools_backlog_test.sh worktree-once)
 - [ ] 2.8 Refuse CRuby and its tools by name, naming the Spinel rule and make [sprint 1] (test: sh tools/tools_backlog_test.sh ruby-guard)
 - [ ] 2.9 Keep the squash trailer of tools/workflow_guard.sh equal to the gates' trailer with a case [sprint 1] (test: sh tools/tools_backlog_test.sh trailer-copies)
+- [ ] 2.10 Find the change of the branch by its one active change when the branch is named otherwise, for the commit-scopes group of tools/guard_lows_test.sh [sprint 1] (test: sh tools/tools_backlog_test.sh change-lookup)
 
 ## 3. The guard's entries whose code is gone (sprint task 1)
 

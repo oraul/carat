@@ -59,3 +59,7 @@ The fixes, one group each of tools/tools_backlog_test.sh:
 ## The agent files later starts load (put to the user)
 
 The contributor's write of `.claude/agents`, `.claude/workflows`, and `.claude/settings.json` is allowed, and later starts load those files from the branch's working tree, so a misled contributor could drop a later agent's hook line. The entry's two fixes both need a choice: refusing the writes outright blocks the sprints that change those files (every sprint of the queue that names .claude/ does), and "unless the plan names the file" has no way for a guard fetched from main to read the plan. No task is written until the user answers.
+
+## The change of a branch (task 2.10)
+
+The commit-scopes group of tools/guard_lows_test.sh reads the change from the branch name after its type, so the assigned branch chore/triage-tools-backlog of the change tools-backlog fails it with "no tasks.md for the change named by the branch", and the tools check with it. `own_tasks_md` keeps that lookup first and falls back to the one active change under openspec/changes, when exactly one exists; with none or several, a branch with task scopes still fails, so a renamed branch never passes unjudged. The task is outside the sprint file's entries and is named in the summary: it keeps this delivery's own `make tools-test` green.
