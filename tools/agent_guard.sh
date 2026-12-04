@@ -72,8 +72,10 @@
 #
 # Every call is refused while .git/config sets a RISKY_CONFIG key or a
 # fetch refspec other than a clone's, while the hooks directory holds a
-# hook but a sample, and while one of LOCAL_FILES stands untracked at the
-# top of the project.
+# hook but a sample, while a submodule's configuration (under the common
+# directory's modules folder) sets such a key or its hooks directory holds
+# one, and while one of LOCAL_FILES stands untracked at the top of the
+# project.
 #
 # A Skill call is admitted when its skill name is one of SKILLS, the
 # openspec-* skills under .claude/skills/, and refused with no name, a name
@@ -891,6 +893,23 @@ project_dir=${CLAUDE_PROJECT_DIR:-.}
 git_common=$(git -C "$project_dir" rev-parse --path-format=absolute --git-common-dir 2>/dev/null)
 risky=$(git -C "$project_dir" config --local --name-only --list 2>/dev/null | grep -i -E "$RISKY_CONFIG" | sort -u | tr '\n' ' ')
 [ -z "$risky" ] || refuse "every call while the repository configuration sets ${risky% }, which runs a command or redirects origin"
+# A populated submodule keeps its own configuration and hooks under the
+# common directory's modules folder (nested ones under their parent's), and
+# git reads them as it reads the project's: any key of RISKY_CONFIG there, or
+# a hook but a sample, refuses every call too.
+modules=${git_common:+$git_common/modules}
+if [ -n "$modules" ] && [ -d "$modules" ]; then
+  mod_risky=$(find "$modules" -type f -name config -not -path '*/refs/*' -not -path '*/objects/*' | while IFS= read -r f; do
+    k=$(git config --file "$f" --name-only --list 2>/dev/null | grep -i -E "$RISKY_CONFIG" | sort -u | tr '\n' ' ')
+    [ -z "$k" ] || printf '%s in %s; ' "${k% }" "${f#"$git_common"/}"
+  done)
+  [ -z "$mod_risky" ] || refuse "every call while a submodule's configuration sets ${mod_risky%; }, which runs a command or redirects origin"
+  mod_hooks=$(find "$modules" -type d -name hooks -not -path '*/refs/*' -not -path '*/objects/*' | while IFS= read -r d; do
+    h=$(ls -A "$d" | grep -v -E "[.]sample\$" | tr '\n' ' ')
+    [ -z "$h" ] || printf '%s in %s; ' "${h% }" "${d#"$git_common"/}"
+  done)
+  [ -z "$mod_hooks" ] || refuse "every call while a submodule's hooks directory holds ${mod_hooks%; }, which git runs; remove it"
+fi
 # A fetch refspec other than a clone's maps another ref onto origin/main,
 # whose guard the hooks read: every call is refused while one is set,
 # before any fetch can use it.

@@ -42,8 +42,9 @@
 #   static     trailer, content, snapshots, docs, scenarios, cases,
 #              attribution (make gates; the workflow runs it before its push)
 #   origin     no risky configuration key (core.hooksPath among them), no
-#              hook but a sample in .git/hooks, the default fetch refspec for
-#              every base (none only for a local base);
+#              hook but a sample in .git/hooks, none in a submodule's own
+#              configuration and hooks under .git/modules, the default fetch
+#              refspec for every base (none only for a local base);
 #              an origin/ base equal to origin's
 # Environment: BASE (origin/main), TEST_BIN (build/test/run_all).
 set -u
@@ -100,6 +101,23 @@ gate_origin() {
   hooks=${git_common:+$git_common/hooks}
   planted=$([ -z "$hooks" ] || ! [ -d "$hooks" ] || ls -A "$hooks" | grep -v -E "[.]sample\$" | tr "\n" " "; true)
   [ -z "$planted" ] || bad "the hooks directory holds ${planted% }, which git runs on a checkout or a fetch; remove it"
+  # a populated submodule keeps its own configuration and hooks under the
+  # common directory's modules folder, which git reads as it reads these
+  modules=${git_common:+$git_common/modules}
+  if [ -n "$modules" ] && [ -d "$modules" ]; then
+    mod_keys=$(find "$modules" -type f -name config -not -path '*/refs/*' -not -path '*/objects/*' | while IFS= read -r f; do
+      k=$(git config --file "$f" --name-only --list 2>/dev/null | grep -i -E "$RISKY_CONFIG" | sort -u | tr '\n' ' ')
+      [ -z "$k" ] || printf '%s in %s; ' "${k% }" "${f#"$git_common"/}"
+    done)
+    [ -z "$mod_keys" ] || bad "a submodule's configuration sets ${mod_keys%; }, which runs a command or redirects origin; remove it"
+    mod_hooks=$(find "$modules" -type d -name hooks -not -path '*/refs/*' -not -path '*/objects/*' | while IFS= read -r d; do
+      h=$(ls -A "$d" | grep -v -E "[.]sample\$" | tr '\n' ' ')
+      [ -z "$h" ] || printf '%s in %s; ' "${h% }" "${d#"$git_common"/}"
+    done)
+    [ -z "$mod_hooks" ] || bad "a submodule's hooks directory holds ${mod_hooks%; }, which git runs; remove it"
+    planted="$planted$mod_keys$mod_hooks"
+    keys="$keys$mod_keys"
+  fi
   # the default refspec, the one the agent guard takes: another could have
   # a fetch write a local branch or fake origin's; checked for every base,
   # none refused only for an origin base
