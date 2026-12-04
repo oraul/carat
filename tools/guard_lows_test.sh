@@ -3,7 +3,8 @@
 # admits and refuses, the lines of the agent files and docs it relies on.
 # tools/tools_test.sh runs every group as a case.
 # Usage: sh tools/guard_lows_test.sh [GROUP...]   with no group, every group runs;
-# groups: skill-guard, skill-matchers, skill-docs, pager, openspec-cmd, spec-range
+# groups: skill-guard, skill-matchers, skill-docs, pager, openspec-cmd, spec-range,
+# prefix-docs
 # Run from anywhere; paths come from this file's place.
 set -u
 here=$(cd "$(dirname "$0")" && pwd)
@@ -150,7 +151,17 @@ group_spec_range() {
     sh -c 'grep -q -F -e "a mark other than \`'"'"'<\`, \`'"'"'>\`, and \`'"'"'a\` to \`'"'"'z\`" "$1" && echo yes' _ "$delta"
 }
 
-groups=${*:-skill-guard skill-matchers skill-docs pager openspec-cmd spec-range}
+# The compatibility doc says a prefix of only configured bindings times out,
+# in the prefix wait row and in the Key hints paragraph.
+group_prefix_docs() {
+  doc="$root/docs/compatibility.md"
+  check "prefix-docs: the prefix wait row names the configured prefix timeout" 0 '^yes$' \
+    sh -c 'grep "^| prefix wait |" "$1" | grep -q -F -e "only configured bindings" && grep "^| prefix wait |" "$1" | grep -q -F -e "key hints" && echo yes' _ "$doc"
+  check "prefix-docs: the Key hints paragraph names the configured prefix timeout" 0 '^yes$' \
+    sh -c 'grep "^Carat.s own, in place of the which-key" "$1" | grep -q -F -e "only configured bindings" && echo yes' _ "$doc"
+}
+
+groups=${*:-skill-guard skill-matchers skill-docs pager openspec-cmd spec-range prefix-docs}
 for g in $groups; do
   case $g in
     skill-guard) group_skill_guard ;;
@@ -159,6 +170,7 @@ for g in $groups; do
     pager) group_pager ;;
     openspec-cmd) group_openspec_cmd ;;
     spec-range) group_spec_range ;;
+    prefix-docs) group_prefix_docs ;;
     *) echo "unknown group: $g"; exit 2 ;;
   esac
 done
