@@ -26,3 +26,7 @@
 ## 6. Review round 3 (findings of the reviewer)
 
 - [x] 6.1 The guard cuts the subject at its first line break, but the workflow counts the whole first paragraph (finding: The guard cuts the subject at its first line break, but the workflow counts the whole first paragraph) [review] (test: sh tools/commit_subject_guard_test.sh review-paragraph)
+
+## 7. Review round 4 (findings of the reviewer)
+
+- [ ] 7.1 The reflowed header line of the make and openspec forms is 107 characters (finding: The reflowed header line of the make and openspec forms is 107 characters) [review] (test: sh tools/commit_subject_guard_test.sh review-header-width)
