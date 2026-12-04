@@ -12,4 +12,4 @@
 
 ## 3. The contributor agent says the group of each file (sprint task 3)
 
-- [ ] 3.1 Change the word area to group in the codebase-map line of contributor.md, and run agent-wording by default with its expect row [sprint 3] (test: sh tools/architecture_map_test.sh agent-wording)
+- [x] 3.1 Change the word area to group in the codebase-map line of contributor.md, and run agent-wording by default with its expect row [sprint 3] (test: sh tools/architecture_map_test.sh agent-wording)
