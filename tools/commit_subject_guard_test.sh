@@ -95,7 +95,7 @@ group_subject_file() {
   mkdir -p "$proj/tmp"
   printf '%s\n\n%s\n' "$s72" "$s80" > "$proj/tmp/ok72.txt"
   printf '%s\n\nbody\n' "$s73" > "$proj/tmp/long73.txt"
-  printf '\n\n%s\nbody\n' "$s73" > "$proj/tmp/blank-first.txt"
+  printf '\n\n%s\n\nbody\n' "$s73" > "$proj/tmp/blank-first.txt"
   printf '%s\n' "$s73" > "$proj/tmp/.wt/wt73.txt"
   printf '%s\n' "$s72" > "$proj/tmp/.wt/wt72.txt"
   printf '%s\n' "$s73" > "$proj/same.txt"
@@ -181,7 +181,7 @@ group_review_semicolon() {
   check "review-semicolon: contributor still ends the subject at a blank line" 0 '^$' \
     bash_call "git commit -q -m \\\"$s72\\n\\n$m80\\\""
   check "review-semicolon: contributor refuses a long subject before a line break" 2 'a commit subject of 73 characters' \
-    bash_call "git commit -q -m \\\"$s73\\nbody; x\\\""
+    bash_call "git commit -q -m \\\"$s73\\n\\nbody; x\\\""
 }
 
 group_review_leading_break() {
@@ -195,7 +195,7 @@ group_review_leading_break() {
   check "review-leading-break: contributor refuses a long subject after blank lines of spaces and tabs" 2 "$tail_73" \
     bash_call "git commit -q -m \\\"  \\n\\t\\n$s73\\\""
   check "review-leading-break: contributor refuses a long subject after a line break, with a body" 2 "$tail_73" \
-    bash_call "git commit -q -m \\\"\\n$s73\\nbody\\\""
+    bash_call "git commit -q -m \\\"\\n$s73\\n\\nbody\\\""
   check "review-leading-break: contributor refuses it in a single-quoted message" 2 "$tail_73" \
     bash_call "git commit -q -m '\\n$s73'"
   check "review-leading-break: contributor passes a subject of 72 after a line break" 0 '^$' \
@@ -232,7 +232,7 @@ group_review_paragraph() {
     bash_call "git commit -q -m \\\"$l36\\n$l35\\\""
   check "review-paragraph: contributor refuses lines of 36 and 36, joined 73" 2 "$tail_73" \
     bash_call "git commit -q -m \\\"$l36\\n$(line 36)\\\""
-  check "review-paragraph: contributor joins three lines" 2 'a commit subject of 8[0-9] characters' \
+  check "review-paragraph: contributor joins three lines" 2 'a commit subject of 110 characters' \
     bash_call "git commit -q -m \\\"$l36\\n$l36\\n$l36\\\""
   check "review-paragraph: contributor ends the subject at a blank line" 0 '^$' \
     bash_call "git commit -q -m \\\"$l40\\n\\n$l40\\n$l40\\\""
@@ -271,8 +271,8 @@ group_subject_docs() {
   head -n 80 "$here/agent_guard.sh" > "$proj/header.txt"
   check "subject-docs: the header of the guard names the limit of a commit subject" 0 '^yes$' \
     has "$proj/header.txt" "a commit whose subject is over 72 characters"
-  check "subject-docs: the header names the first -m message and the first line of the -F file" 0 '^yes$' \
-    has "$proj/header.txt" "the first -m message or the first line of the first -F file"
+  check "subject-docs: the header names the first paragraph of the first -m message or -F file" 0 '^yes$' \
+    has "$proj/header.txt" "the first paragraph of the first -m message or of the first -F file"
   check "subject-docs: contributor.md keeps its limit of 72 characters" 0 '^yes$' \
     has "$root/.claude/agents/contributor.md" "Keep each commit subject at most 72 characters"
   check "subject-docs: contributor.md says to count the subject before committing" 0 '^yes$' \

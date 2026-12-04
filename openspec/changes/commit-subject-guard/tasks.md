@@ -3,7 +3,7 @@
 ## 1. The guard refuses a commit subject over 72 characters (sprint task 1, commit-subject-guard)
 
 - [x] 1.1 Refuse in the commit arm of git_form a git commit whose first -m message (-m VALUE, -mVALUE, --message=VALUE, --message VALUE, a cluster as in -qm) is over 72 characters, judged by the first -m alone, an amend included, a here-document still refused [sprint 1] (test: sh tools/commit_subject_guard_test.sh subject-m)
-- [x] 1.2 Judge the first line of the first -F file (-F FILE, -FFILE, --file=FILE, --file FILE) the same way, read in the project or the -C worktree [sprint 1] (test: sh tools/commit_subject_guard_test.sh subject-file)
+- [x] 1.2 Judge the first paragraph of the first -F file (-F FILE, -FFILE, --file=FILE, --file FILE) the same way, read in the project or the -C worktree [sprint 1] (test: sh tools/commit_subject_guard_test.sh subject-file)
 - [x] 1.3 Name the limit in the header of tools/agent_guard.sh, say in contributor.md to count the subject and that the guard refuses a longer one, and name the guard's check in docs/workflow.md [sprint 1] (test: sh tools/commit_subject_guard_test.sh subject-docs)
 
 ## 2. The guard admits the GROUP make variable (sprint task 2)

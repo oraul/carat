@@ -54,10 +54,10 @@
 # of a worktree tmp/.NAME, checkout -q --detach origin/main inside one
 # (-C), add mv rm restore, and merge origin/main, and commit with any
 # message but a commit whose subject is over 72 characters (the subject
-# is the first -m message or the first line of the first -F file, a
-# message cut at its first line break; a file not yet written passes, and
-# a relative file after a cd is refused); make -s -k [-C tmp/.NAME] TARGET
-# with the variables of MAKE_VARS, no shell character in a value; openspec
+# is the first paragraph of the first -m message or of the first -F file,
+# its lines joined with spaces as git log --format=%s joins them; a file
+# not yet written passes, and a relative file after a cd is refused);
+# make -s -k [-C tmp/.NAME] TARGET with the variables of MAKE_VARS, no shell character in a value; openspec
 # and npx of the Makefile's OPENSPEC_PACKAGE alone;
 # mkdir rm cp mv touch chmod; [BASE=REV] sh tools/gates.sh GATE... or
 # pr-body FILE; never git push and never a pull request create tool or
@@ -406,12 +406,15 @@ subject_judge() {
   [ "$len" -le "$SUBJECT_LIMIT" ] || refuse "a commit subject of $len characters, over the limit of $SUBJECT_LIMIT: shorten it and commit again"
 }
 
-# subject_of_message MESSAGE: judges a -m value by its first line. The
-# lexer keeps a line break inside quotes as the character \001, so the
-# message is cut at its first \001: a body never counts, and a ";" belongs
-# to the subject, judged whole. Leading blank lines (\001, spaces, tabs)
-# are dropped first, as git does and subject_of_file does, so the subject is
-# the first line that is not blank, its own leading spaces still counting.
+# subject_of_message MESSAGE: judges a -m value by its first paragraph, as
+# git log --format=%s does and tools/workflow.sh counts: the lines up to the
+# first blank line, each stripped of its trailing spaces and tabs, joined
+# with single spaces. The lexer keeps a line break inside quotes as the
+# character \001, so the lines are cut at \001: a body after a blank line
+# never counts, and a ";" belongs to the subject, judged whole. Leading
+# blank lines (\001, spaces, tabs) are dropped first, as git does and
+# subject_of_file does, so the subject starts at the first line that is not
+# blank, its own leading spaces still counting.
 subject_of_message() {
   lb=$(printf '\001')
   tab=$(printf '\t')
@@ -424,10 +427,23 @@ subject_of_message() {
       *) break ;;
     esac
   done
-  subject_judge "${rest%%"$lb"*}"
+  subject=
+  sep=
+  while :; do
+    line=${rest%%"$lb"*}
+    line=${line%"${line##*[!" $tab"]}"}
+    subject="$subject$sep$line"
+    sep=" "
+    case "$rest" in *"$lb"*) rest=${rest#*"$lb"} ;; *) break ;; esac
+    # the paragraph ends at a blank line or at the end of the message
+    pad=${rest%%[!" $tab"]*}
+    case "${rest#"$pad"}" in "$lb"* | "") break ;; esac
+  done
+  subject_judge "$subject"
 }
 
-# subject_of_file FILE: judges the first line of FILE that is not blank, in
+# subject_of_file FILE: judges the first paragraph of FILE, its lines joined
+# as subject_of_message does, after its leading blank lines, in
 # the -C worktree when given, else in the project. A relative FILE after a
 # cd of the line is refused, since git would read it in the directory cd
 # chose, which an operator before it (a pipe, ||) may not even have
@@ -445,7 +461,7 @@ subject_of_file() {
       case "${wt:-.}" in /*) path="$wt/$path" ;; *) path="$project/${wt:-.}/$path" ;; esac ;;
   esac
   { [ -f "$path" ] && [ -r "$path" ]; } || return 0
-  first=$(grep -a -m 1 -v '^[[:space:]]*$' "$path" 2> /dev/null) || return 0
+  first=$(awk '/^[ \t\r]*$/ { if (n) exit; next } { sub(/[ \t\r]+$/, ""); s = n ? s " " $0 : $0; n = 1 } END { print s }' "$path" 2> /dev/null) || return 0
   subject_judge "$first"
 }
 
