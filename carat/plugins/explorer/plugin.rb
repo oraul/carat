@@ -573,7 +573,7 @@ module Carat
         # Asks git for the repository root of the tree's root, as a task,
         # cancelling the chain in flight; the filter check and the status
         # follow its answer. A refusal of the host (outside a trusted root,
-        # git not on the PATH, too many tasks) leaves the marks as they were.
+        # git not on the PATH, too many tasks) leaves no mark.
         #: (Carat::PluginApi::Host, Tree) -> void
         def ask_git(host, tree)
           host.cancel_task(@git_task) if @git_task > 0
@@ -583,11 +583,20 @@ module Carat
         end
 
         # Submits the git argv as a program task when GitWords calls it safe.
+        # Where it is not, or the host refuses it, no state can be read for
+        # this root, so the marks read for an earlier one are dropped.
         #: (Carat::PluginApi::Host, Array[String], String) -> void
         def submit_git(host, argv, label)
-          return unless GitWords.safe?(argv)
+          unless GitWords.safe?(argv)
+            no_git_state(host)
+            return
+          end
           response = host.submit_task("program", argv, label)
-          @git_task = response.number if response.ok
+          if response.ok
+            @git_task = response.number
+          else
+            no_git_state(host)
+          end
         end
 
         # The root git answered, its first line an absolute path: the filter
