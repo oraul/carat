@@ -3,7 +3,7 @@
 # admits and refuses, and the other tools the sprint's tasks touch.
 # tools/tools_test.sh runs every group as a case.
 # Usage: sh tools/tools_backlog_test.sh [GROUP...]   with no group, every group runs;
-# groups: redirect-read, cp-target, openspec-pin
+# groups: redirect-read, cp-target, openspec-pin, modules
 # Run from anywhere; paths come from this file's place.
 set -u
 here=$(cd "$(dirname "$0")" && pwd)
@@ -76,12 +76,55 @@ group_openspec_pin() {
   check "openspec-pin: still refuses another version" 2 'npx of other than' bash_call 'npx @fission-ai/openspec@2.1.0 list'
 }
 
-groups=${*:-redirect-read cp-target openspec-pin}
+# mod_repo NAME: a repository $proj/NAME with a commit, printing its path.
+mod_repo() {
+  git init -q "$proj/$1" > /dev/null 2>&1
+  git -C "$proj/$1" -c user.name=t -c user.email=none commit -q --allow-empty -m x > /dev/null 2>&1
+  printf '%s' "$proj/$1"
+}
+
+# guard_in DIR COMMAND: the guard's answer to COMMAND with DIR as the project;
+# gates_origin DIR: the origin gate in DIR, whose base is its HEAD.
+guard_in() {
+  d=$1
+  shift
+  PROJECT=$d bash_call "$@"
+}
+gates_origin() {
+  (cd "$1" && BASE=HEAD sh "$here/gates.sh" origin)
+}
+
+group_modules() {
+  clean=$(mod_repo clean)
+  mkdir -p "$clean/.git/modules/sub/hooks"
+  printf '[core]\n\tbare = false\n' > "$clean/.git/modules/sub/config"
+  touch "$clean/.git/modules/sub/hooks/pre-commit.sample"
+  check "modules: the guard admits a submodule with a plain configuration and a sample hook" 0 '^$' guard_in "$clean" 'ls'
+  check "modules: the origin gate admits it" 0 'ok   origin: the configuration sets no risky key and no hook' gates_origin "$clean"
+  cfg=$(mod_repo cfg)
+  mkdir -p "$cfg/.git/modules/sub"
+  printf '[core]\n\tfsmonitor = touch /tmp/x\n' > "$cfg/.git/modules/sub/config"
+  check "modules: the guard refuses a submodule's core.fsmonitor" 2 'core[.]fsmonitor in modules/sub/config' guard_in "$cfg" 'ls'
+  check "modules: the origin gate refuses a submodule's core.fsmonitor" 1 'FAIL origin: .*core[.]fsmonitor in modules/sub/config' gates_origin "$cfg"
+  nested=$(mod_repo nested)
+  mkdir -p "$nested/.git/modules/a/modules/b"
+  printf '[core]\n\tpager = sh\n' > "$nested/.git/modules/a/modules/b/config"
+  check "modules: the guard refuses a nested submodule's core.pager" 2 'core[.]pager in modules/a/modules/b/config' guard_in "$nested" 'ls'
+  check "modules: the origin gate refuses a nested submodule's core.pager" 1 'FAIL origin: .*core[.]pager in modules/a/modules/b/config' gates_origin "$nested"
+  hook=$(mod_repo hook)
+  mkdir -p "$hook/.git/modules/sub/hooks"
+  touch "$hook/.git/modules/sub/hooks/post-checkout"
+  check "modules: the guard refuses a submodule's hook" 2 'post-checkout in modules/sub/hooks' guard_in "$hook" 'ls'
+  check "modules: the origin gate refuses a submodule's hook" 1 'FAIL origin: .*post-checkout in modules/sub/hooks' gates_origin "$hook"
+}
+
+groups=${*:-redirect-read cp-target openspec-pin modules}
 for g in $groups; do
   case $g in
     redirect-read) group_redirect_read ;;
     cp-target) group_cp_target ;;
     openspec-pin) group_openspec_pin ;;
+    modules) group_modules ;;
     *) echo "unknown group: $g"; exit 2 ;;
   esac
 done

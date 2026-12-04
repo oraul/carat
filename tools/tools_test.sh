@@ -2066,6 +2066,7 @@ expect "tools backlog: an unknown group is refused" 2 "^unknown group: nope$" sh
 expect "tools backlog: the redirect-read group passes" 0 '^ok   tools backlog: redirect-read$' sh "$here/tools_backlog_test.sh" redirect-read
 expect "tools backlog: the cp-target group passes" 0 '^ok   tools backlog: cp-target$' sh "$here/tools_backlog_test.sh" cp-target
 expect "tools backlog: the openspec-pin group passes" 0 '^ok   tools backlog: openspec-pin$' sh "$here/tools_backlog_test.sh" openspec-pin
+expect "tools backlog: the modules group passes" 0 '^ok   tools backlog: modules$' sh "$here/tools_backlog_test.sh" modules
 
 echo "$passed/$total passed"
 test "$passed" -eq "$total"
