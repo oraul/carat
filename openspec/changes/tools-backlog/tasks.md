@@ -236,7 +236,7 @@
 - [x] 11.5 Fix "tools/new.sh:280 generated TODO description placeholder passes the description check (quality)": as 11.4, for the action and the ex command (dup-of: 11.3)
 - [x] 11.6 Fix "tools/new.sh:275 hand-reflowed template comment (quality, style)": rewrap the register comment of the ex command template to the width of its neighbors [sprint 9] (test: sh tools/tools_backlog_test.sh new-comment-wrap)
 - [x] 11.7 Fix "A placeholder comment in the generator now matches the bare assignment pattern": reword the comment above fill so the content gate passes tools/new.sh [sprint 9] (test: sh tools/tools_backlog_test.sh new-fill-comment)
-- [ ] 11.8 Fix "gen_respond_to_tables types Row arrays as untyped": type the row arrays Array[Row] where every element is a Row [sprint 9] (test: sh tools/tools_backlog_test.sh gen-rows-typed)
+- [x] 11.8 Fix "gen_respond_to_tables types Row arrays as untyped": type the row arrays Array[Row] where every element is a Row [sprint 9] (test: sh tools/tools_backlog_test.sh gen-rows-typed)
 - [ ] 11.9 Fix "gen_respond_to_tables.rb repeats work and types its rows loosely": one name-to-array hash before the family loop and one uniq, its typing being 11.8 [sprint 9] (test: sh tools/tools_backlog_test.sh gen-one-lookup)
 
 ## 12. The tools test (sprint task 10)
