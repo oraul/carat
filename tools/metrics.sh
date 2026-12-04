@@ -16,9 +16,10 @@
 #          scenarios default to DEFAULT_SCENARIOS below
 #        sh tools/metrics.sh compare BASE CURRENT
 #          print every name with both values; fail when an allocs.* or
-#          rounds.* value grew or was not measured; warn when a us.* or
-#          analysis_ms.* value grew by more than TIME_TOLERANCE percent; a
-#          missing BASE is a notice and passes
+#          rounds.* value grew or was not measured, a name of BASE missing
+#          from CURRENT included; warn when a us.* or analysis_ms.* value
+#          grew by more than TIME_TOLERANCE percent; a missing BASE is a
+#          notice and passes
 #
 # Environment: CARAT_TIMING (build/dev/carat.timing), RUNNER_TIMING
 # (build/test/run_all.timing), BENCH_BIN (build/bench/keys-budget),
@@ -105,10 +106,13 @@ compare() {
     NR == FNR { base[$1] = $2; next }
     {
       name = $1; cur = $2
+      seen[name] = 1
       kind = name; sub(/\..*/, "", kind)
       strict = (kind == "allocs" || kind == "rounds")
+      if (cur == "") cur = "?"
       if (!(name in base)) { printf "new      %-22s %s\n", name, cur; next }
       was = base[name]
+      if (was == "") was = "?"
       if (strict && (cur == "?" || was == "?")) {
         printf "FAIL     %-22s %s -> %s: not measured\n", name, was, cur; failed = 1
       } else if (strict && cur + 0 > was + 0) {
@@ -121,7 +125,16 @@ compare() {
         printf "ok       %-22s %s -> %s\n", name, was, cur
       }
     }
-    END { exit failed }' "$base" "$current" || { echo "metrics: allocations or analysis rounds grew; see the FAIL lines"; return 1; }
+    END {
+      # A strict name of the base the run lacks was not measured.
+      for (name in base) {
+        kind = name; sub(/\..*/, "", kind)
+        if ((kind == "allocs" || kind == "rounds") && !(name in seen)) {
+          printf "FAIL     %-22s %s -> ?: not measured\n", name, base[name]; failed = 1
+        }
+      }
+      exit failed
+    }' "$base" "$current" || { echo "metrics: allocations or analysis rounds grew; see the FAIL lines"; return 1; }
   echo "metrics: no allocation or analysis-round regression"
 }
 
