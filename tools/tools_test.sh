@@ -998,6 +998,9 @@ docs budget
 # Short lines: one long line takes the content checks seconds.
 head -c 4097 /dev/zero | tr '\0' x | fold -w 64 >> CLAUDE.md
 expect "docs_lint: refuses CLAUDE.md over its budget" 1 "FAIL budgets: CLAUDE.md is [0-9]+ bytes, over its budget of 4096" doclint
+docs readmebudget
+head -c 6145 /dev/zero | tr '\0' x | fold -w 64 > README.md
+expect "docs_lint: refuses README.md over its budget" 1 "FAIL budgets: README.md is [0-9]+ bytes, over its budget of 6144" doclint
 docs agent
 head -c 8193 /dev/zero | tr '\0' x >> .claude/agents/x.md
 expect "docs_lint: refuses an agent file over its budget" 1 "FAIL budgets: .claude/agents/x.md" doclint
@@ -1997,6 +2000,7 @@ expect "readme rewrite: the view-docs group passes" 0 '^ok   readme rewrite: vie
 expect "readme rewrite: the key-docs group passes" 0 '^ok   readme rewrite: key-docs$' sh "$here/readme_rewrite_test.sh" key-docs
 expect "readme rewrite: the summary-docs group passes" 0 '^ok   readme rewrite: summary-docs$' sh "$here/readme_rewrite_test.sh" summary-docs
 expect "readme rewrite: the readme group passes" 0 '^ok   readme rewrite: readme$' sh "$here/readme_rewrite_test.sh" readme
+expect "readme rewrite: the budget group passes" 0 '^ok   readme rewrite: budget$' sh "$here/readme_rewrite_test.sh" budget
 
 echo "$passed/$total passed"
 test "$passed" -eq "$total"

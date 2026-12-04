@@ -398,7 +398,63 @@ PHRASES
   sh tools/workflow_test.sh tidy3 max-reviews-readme > "$work/out" 2>&1 || { echo "fail: tidy3 or max-reviews-readme of tools/workflow_test.sh"; sed 's/^/  | /' "$work/out"; fail=1; }
 }
 
-groups=${*:-targets workflow-docs config-docs ex-docs view-docs key-docs summary-docs readme}
+# lint_tree NAME: a tree of the documents tools/docs_lint.sh reads, all
+# passing; prints its path. README.md holds one line, "# readme", for the
+# groups below to replace.
+lint_tree() {
+  d="$work/$1"
+  rm -rf "$d"
+  mkdir -p "$d/docs"
+  printf '# Rules\n' > "$d/CLAUDE.md"
+  echo "# readme" > "$d/README.md"
+  echo "# design" > "$d/docs/design.md"
+  echo "$d"
+}
+
+# lint_out DIR: the output of tools/docs_lint.sh on the tree DIR.
+lint_out() {
+  (cd "$1" && sh "$here/docs_lint.sh" . 2>&1)
+}
+
+# filled BYTES: a text of exactly BYTES bytes in lines of 80.
+filled() {
+  awk -v n="$1" 'BEGIN {
+    s = sprintf("%79s", ""); gsub(/ /, "x", s)
+    while (n >= 80) { print s; n -= 80 }
+    if (n > 0) print substr(s, 1, n - 1) }'
+}
+
+# group_budget: README.md has a byte budget in tools/docs_lint.sh, 6144 bytes,
+# which leaves room for the flowchart; a README of one byte more is refused,
+# and this repository's README, diagram included, is within it.
+group_budget() {
+  d=$(lint_tree budget-over)
+  filled 6145 > "$d/README.md"
+  out=$(lint_out "$d")
+  case $out in
+    *"FAIL budgets: README.md is 6145 bytes, over its budget of 6144"*) ;;
+    *) echo "fail: docs_lint does not refuse a README.md of 6145 bytes with its budget of 6144"; printf '%s\n' "$out" | grep budgets | sed 's/^/  | /'; fail=1 ;;
+  esac
+  d=$(lint_tree budget-at)
+  filled 6144 > "$d/README.md"
+  out=$(lint_out "$d")
+  case $out in
+    *"FAIL budgets"*) echo "fail: docs_lint refuses a README.md of 6144 bytes"; printf '%s\n' "$out" | grep budgets | sed 's/^/  | /'; fail=1 ;;
+    *"ok   budgets: "*) ;;
+    *) echo "fail: docs_lint prints no budgets line"; fail=1 ;;
+  esac
+  size=$(wc -c < README.md | tr -d ' ')
+  if [ "$size" -gt 6144 ]; then
+    echo "fail: README.md is $size bytes, over 6144"
+    fail=1
+  fi
+  if ! grep -q '^```mermaid$' README.md; then
+    echo "fail: README.md holds no diagram for the budget to leave room for"
+    fail=1
+  fi
+}
+
+groups=${*:-targets workflow-docs config-docs ex-docs view-docs key-docs summary-docs readme budget}
 for g in $groups; do
   case $g in
     targets) group_targets ;;
@@ -409,6 +465,7 @@ for g in $groups; do
     key-docs) group_key_docs ;;
     summary-docs) group_summary_docs ;;
     readme) group_readme ;;
+    budget) group_budget ;;
     *) echo "unknown group: $g"; exit 2 ;;
   esac
 done
