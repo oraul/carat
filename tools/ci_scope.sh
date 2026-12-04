@@ -105,7 +105,7 @@ if [ "$event" = "push" ]; then
   fi
 fi
 
-changed=$(git diff --name-only HEAD^1 HEAD 2>/dev/null) || answer true "the first parent is not available to compare with"
+changed=$(git diff --name-only --no-renames HEAD^1 HEAD 2>/dev/null) || answer true "the first parent is not available to compare with"
 if [ -z "$changed" ]; then
   answer true "no changed file was found"
 fi
@@ -131,7 +131,7 @@ for sha in $(printf '%s\n' "$commits" | awk '{ l[NR] = $0 } END { for (i = NR; i
 done
 [ -n "$green" ] || answer true "$code is code, configuration, or a document a test reads, and no earlier head of the pull request passed"
 git cat-file -e "$green^{commit}" 2>/dev/null || git fetch -q --depth=1 origin "$green" 2>/dev/null || answer true "$code is code, and the last green head $green could not be fetched"
-since=$(git diff --name-only "$green" HEAD 2>/dev/null) || answer true "$code is code, and the last green head $green could not be compared"
+since=$(git diff --name-only --no-renames "$green" HEAD 2>/dev/null) || answer true "$code is code, and the last green head $green could not be compared"
 path=$(first_code "$since")
 [ -z "$path" ] || answer true "$path is code, configuration, or a document a test reads, changed since the last green head $green"
 answer false "only documentation that no test reads changed since the last green head $green"
