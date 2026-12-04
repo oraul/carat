@@ -13,8 +13,13 @@ ok   :LspStart leaves a running server alone
 ok   :LspStart starts the server again after a crash
 ok   :LspStart on a buffer without a server
 ok   a published error is drawn as a sign, the cursor line's message, and a count
+ok   the cursor line's message is dim, after the code, the code in its own group
+ok   the message is cut with an ellipsis at the window's edge
+ok   the message is left out when the code leaves no room for it
+ok   another line's diagnostic shows no message, the message row stays empty
+ok   another line's error and warning are underlined from their column, information and hint are not
 ok   the sign and the message move with an inserted line
 ok   another buffer shows its own counts, none
 ok   a start after a crash clears the drawn diagnostics
 ok   :LspStart refuses arguments
-editor_lsp: 19 passed, 0 failed
+editor_lsp: 24 passed, 0 failed
