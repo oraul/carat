@@ -37,10 +37,11 @@ set -u
 # No word is a glob: a changed path such as docs/[a-z]* names itself.
 set -f
 
-# answer RUN REASON: writes RUN, REASON, tools, and compile; the reason goes on one line whatever it holds, so
-# GITHUB_OUTPUT keeps one run= and one reason= line. printf, never echo:
-# dash's echo expands backslash escapes, and git quotes a path holding a
-# line break as "x\ny", which echo would turn back into a line break.
+# answer RUN REASON: writes RUN, REASON, tools, and compile; the reason goes
+# on one line whatever it holds, so GITHUB_OUTPUT keeps one run=, one
+# reason=, one tools=, and one compile= line. printf, never echo: dash's
+# echo expands backslash escapes, and git quotes a path holding a line
+# break as "x\ny", which echo would turn back into a line break.
 answer() {
   reason=$(printf '%s' "$2" | tr '\r\n' '  ')
   compile=false
