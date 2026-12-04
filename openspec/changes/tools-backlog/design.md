@@ -377,3 +377,15 @@ The fixes, one group each of tools/tools_backlog_test.sh (slice sections are nam
 - The count_in shadow (12.20). The file counter that the groups of 12.6 and 12.15 to 12.18 use takes the name file_count, since the second definition of count_in replaced the gates-output counter of the fail-count group; the group counts one definition and runs fail-count.
 
 The closures name their searches in tasks.md.
+
+## The review of round 1.1 (tasks 14.1 to 14.7)
+
+The seven findings of the first review round, each one group of tools/tools_backlog_test.sh and a case in tools/tools_test.sh:
+
+- The origin url (14.1). The gate reads the url as the guard does, with its lines joined (git config ... | tr -d of the line breaks), so a url holding a line break is judged whole; a case sets remote.origin.url to a two-line value whose second line looks hosted and expects the refusal.
+- The URL host (14.2). URL_RE refuses a host starting with a space, a colon, or a bar only, not by the characters a host may hold, so a scheme and two slashes followed by an at sign, a percent sign, an underscore, a dash, or a dot are hits, and the sed substitutions with colon or bar delimiters still pass.
+- The flow mapping (14.3). BARE_ASSIGN_RE reads a name after a brace unless the brace follows a dollar sign, so "x: {token: VALUE}" in a YAML file is a hit and "${token}" is not.
+- The scanner header (14.4). The two long header lines of tools/scan_text.sh are rewrapped, the Exits line with its continuation inside the sed range that usage() prints.
+- The gates header (14.5). The docs entry of the header of tools/gates.sh and the comment above field() in tools/agent_guard.sh are rewrapped.
+- The check help (14.6). The help line of make check lists generators-check after test-run, the order of CHECK_STAGES.
+- The package pin (14.7). tools/spec_validate.sh refuses a package holding a character beyond letters, digits, and @ / . -, and a version holding anything beyond digits and dots, so no word of the Makefile's value becomes an npx argument.

@@ -297,3 +297,13 @@
 - [x] 13.31 Close "firstPassMiss cases duplicate each other": firstPassMiss went with the v1 removal (2573b13, #343) [sprint 10] (gone: grep -n -F 'firstPassMiss' tools/tools_test.sh)
 - [x] 13.32 Close "Sprint-row fixtures still write docs/backlog.md": the sprint-row and groom-refusal fixtures went with the v1 removal (2573b13, #343) [sprint 10] (gone: grep -n -F "printf '# Backlog\n' > docs/backlog.md" tools/tools_test.sh)
 - [x] 13.33 Close "The check round's carry has no end-to-end workflow test": rounds, carryWanted, and carriedRun went with the v1 removal (2573b13, #343) [sprint 10] (gone: grep -n -E 'carryWanted|carriedRun' tools/tools_test.sh .claude/workflows/deliver.js)
+
+## 14. The review of round 1.1 (sprint task 10)
+
+- [ ] 14.1 Origin gate judges a multi-line origin url by any line, so a local path passes as hosted (finding: Origin gate judges a multi-line origin url by any line, so a local path passes as hosted) [review] (test: sh tools/tools_backlog_test.sh origin-url-lines)
+- [ ] 14.2 URL_RE passes a scheme followed by @, %, an underscore, a dash, or a dot (finding: URL_RE passes a scheme followed by @, %, an underscore, a dash, or a dot) [review] (test: sh tools/tools_backlog_test.sh url-userinfo)
+- [ ] 14.3 BARE_ASSIGN_RE no longer sees a secret in a YAML flow mapping (finding: BARE_ASSIGN_RE no longer sees a secret in a YAML flow mapping) [review] (test: sh tools/tools_backlog_test.sh bare-assign-flow)
+- [ ] 14.4 Header comment lines of scan_text.sh run past the 76-column wrap (finding: Header comment lines of scan_text.sh run past the 76-column wrap) [review] (test: sh tools/tools_backlog_test.sh scan-header-wrap)
+- [ ] 14.5 Docs-gate header in gates.sh has a ragged unwrapped line (finding: Docs-gate header in gates.sh has a ragged unwrapped line) [review] (test: sh tools/tools_backlog_test.sh gates-header-wrap)
+- [ ] 14.6 The make check help line does not list the new generators-check stage (finding: The make check help line does not list the new generators-check stage) [review] (test: sh tools/tools_backlog_test.sh check-help-stage)
+- [ ] 14.7 The package read from the Makefile is checked with a glob that admits trailing words (finding: The package read from the Makefile is checked with a glob that admits trailing words) [review] (test: sh tools/tools_backlog_test.sh spec-package-words)
