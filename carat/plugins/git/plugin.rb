@@ -164,6 +164,14 @@ module Carat
           start(host)
         end
 
+        # The panel window's own keys, as keymap lines; the rest fall
+        # through to the normal keymap. Public so the docs test reads the
+        # keys it must find a row for.
+        #: () -> Array[String]
+        def panel_keymap
+          ["keymap.normal <CR> plugin.git.open", "keymap.normal s plugin.git.stage", "keymap.normal u plugin.git.unstage", "keymap.normal c plugin.git.commit", "keymap.normal R plugin.git.refresh", "keymap.normal q plugin.git.close"]
+        end
+
         # A program task ended: the root takes the panel to the status, the
         # status to the list.
         #: (Carat::PluginApi::TaskResult) -> void
@@ -436,7 +444,7 @@ module Carat
           @entries.each { |entry| lines << row(entry, width) }
           lines << NO_CHANGES if lines.empty? && !list.truncated
           lines << CUT if list.truncated
-          opened = host.open_scratch(TITLE, panel_side(host), width, lines, keymap)
+          opened = host.open_scratch(TITLE, panel_side(host), width, lines, panel_keymap)
           host.message(opened.message, true) unless opened.ok || opened.message.empty?
         end
 
@@ -451,7 +459,7 @@ module Carat
           width = panel_width(host)
           row = SafeText.of(message)
           row = row[0, width].to_s if row.length > width
-          host.open_scratch(TITLE, panel_side(host), width, [row], keymap)
+          host.open_scratch(TITLE, panel_side(host), width, [row], panel_keymap)
         end
 
         # One row: the path as safe text, cut to leave a space before the
@@ -476,13 +484,6 @@ module Carat
         def panel_side(host)
           side = host.option("side").text
           side == "left" || side == "bottom" ? side : "right"
-        end
-
-        # The panel window's own keys, as keymap lines; the rest fall
-        # through to the normal keymap.
-        #: () -> Array[String]
-        def keymap
-          ["keymap.normal <CR> plugin.git.open", "keymap.normal s plugin.git.stage", "keymap.normal u plugin.git.unstage", "keymap.normal c plugin.git.commit", "keymap.normal R plugin.git.refresh", "keymap.normal q plugin.git.close"]
         end
       end
     end

@@ -1,2 +1,24 @@
-ok   stub
-plugins_git_docs: 1 passed, 0 failed
+ok   plugin.git.panel has a row
+ok   plugin.git.refresh has a row
+ok   plugin.git.open has a row
+ok   plugin.git.stage has a row
+ok   plugin.git.unstage has a row
+ok   plugin.git.commit has a row
+ok   plugin.git.close has a row
+ok   the rows above name every action of the manifest
+ok   <leader>gs opens the panel
+ok   Enter opens the file
+ok   s stages
+ok   u unstages
+ok   c commits
+ok   R refreshes
+ok   q closes
+ok   the rows above name every key of the manifest and of the panel
+ok   the command :Git has a place in the manifest and in the panel's row
+ok   the manifest declares no other command
+ok   plugin.git.width
+ok   plugin.git.side
+ok   the rows above name every option of the manifest
+ok   docs/plugins.md has the row of the commit request
+ok   the plugin-host spec has the requirement of the commit request
+plugins_git_docs: 23 passed, 0 failed
