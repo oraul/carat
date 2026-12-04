@@ -70,11 +70,15 @@ measure() {
     lines="$lines
 $more"
   fi
+  # Each report's "MS ROUNDS", read before the output file is opened, so a
+  # failure leaves no file.
+  carat_fields=$(sh "$here/analysis_budget.sh" --fields "$carat") || die "the fields of $carat cannot be read"
+  runner_fields=$(sh "$here/analysis_budget.sh" --fields "$runner") || die "the fields of $runner cannot be read"
   mkdir -p "$(dirname "$out")"
   {
-    set -- $(sh "$here/analysis_budget.sh" --fields "$carat")
+    set -- $carat_fields
     printf 'rounds.carat\t%s\nanalysis_ms.carat\t%s\n' "$2" "$1"
-    set -- $(sh "$here/analysis_budget.sh" --fields "$runner")
+    set -- $runner_fields
     printf 'rounds.runner\t%s\nanalysis_ms.runner\t%s\n' "$2" "$1"
     # A bench line: "NAME lines=... total=   68.7us ... allocs=27.0 ...".
     printf '%s\n' "$lines" | awk '
@@ -88,7 +92,7 @@ $more"
         sub(/us$/, "", us)
         printf "allocs.%s\t%s\nus.%s\t%s\n", $1, allocs, $1, us
       }'
-  } > "$out.tmp.$$" && mv "$out.tmp.$$" "$out"
+  } > "$out.tmp.$$" && mv "$out.tmp.$$" "$out" || { rm -f "$out.tmp.$$"; die "could not write $out"; }
   echo "metrics: wrote $out"
   cat "$out"
 }
