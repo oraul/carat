@@ -110,11 +110,10 @@ An empty surface says one dim sentence and names one key (`Empty folder`, `no ma
 
 ## 7. Known drift
 
-Where the shipped code differs from this file at `6bb8f2a`, and the item that closes it. `one-accent` is a planned item, which reaches the queue through the planner's plan and is named here until then. A row leaves this table in the change that closes it.
+Where the shipped code differs from this file, and the item that closes it. A gap is added here when a change leaves one, and its row leaves in the change that closes it. No gap is open: `one-accent` closed the last two (the sidebar header's fill and the palette's band) and the table holds no row.
 
 | Gap | Where | Closing item |
 | --- | --- | --- |
-| The sidebar header is a sapphire fill | `carat/adapters/frame_presenter.rb:992` | `one-accent` |
 
 ## 8. Elements
 

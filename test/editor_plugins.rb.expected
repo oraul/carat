@@ -52,7 +52,7 @@ ok   the panel toggles off and on
 ok   a closed slot window empties the slot
 ok   the plugin's close lets go of the view its hidden slot kept: the buffer leaves the list and the slot is empty
 ok   a plugin that raised leaves no hidden slot holding its view
-ok   the header lists both views, the shown one selected
+ok   the header lists both views, the shown one bright and the other dim
 ok   the view let go leaves the buffer list
 ok   two views under a tab row keep the header under the project head
 ok   one view under a tab row has no header row: its text starts under the head

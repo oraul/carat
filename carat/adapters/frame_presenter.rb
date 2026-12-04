@@ -723,10 +723,9 @@ module Carat
 
       # The header row above each shown slot window that ArrangeView gave
       # one: the titles of the slot's views, each between spaces, the
-      # shown one in bold TabLineName and the others in TabLine, the rest of the
-      # row in TabLineFill; a left sidebar with one view reads the project
-      # and branch instead (TabBar#paint_head). The titles are the strings
-      # the slot holds, so nothing is allocated.
+      # shown one bright and the others dim, with no fill
+      # (TabBar#paint_views); a left sidebar with one view reads the project
+      # and branch instead (TabBar#paint_head).
       #: (Domain::Frame, Domain::TabPage, String) -> void
       def paint_headers(frame, tab, set)
         layout = tab.layout
@@ -773,19 +772,7 @@ module Carat
           @chrome << row
           return
         end
-        frame.blank(row, x, limit)
-        frame.fill(row, x, limit, Domain::Highlight::TAB_LINE_FILL)
-        shown = window.buffer.title
-        views = slot.views
-        c = x
-        k = 0
-        while k < views.length && c < limit
-          hl = views[k] == shown ? Domain::Highlight::TAB_LINE_NAME : Domain::Highlight::TAB_LINE
-          c = frame.put_within(row, c, " ", hl, limit)
-          c = frame.put_within(row, c, views[k], hl, limit)
-          c = frame.put_within(row, c, " ", hl, limit)
-          k += 1
-        end
+        @tab_bar.paint_views(frame, row, x, limit, slot.views, window.buffer.title, slot.side != :bottom)
         @repainted[row] = 1 if @floating
         @chrome << row
       end

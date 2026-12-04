@@ -196,13 +196,13 @@ ok   NO_COLOR keeps the glyph at the sidebar's edge
 ok   16 colors keep the glyph at the sidebar's edge
 ok   256 colors draw the blank cell again, the stale glyph gone
 ok   the tab row has no separator glyph, the head over the sidebar, the first tab at the editor's first column, no fill and Normal names under 16 colors and NO_COLOR: 24 bits
-ok   the head's cells are in the sidebar's layer, the project, the dot, and the branch in their groups: 24 bits
+ok   the head's cells are in the sidebar's layer, the project, the dot, and the branch in their own groups: 24 bits
 ok   no tilde stands in the sidebar's rows, the editor's own tilde rows stay: 24 bits
 ok   the tab row has no separator glyph, the head over the sidebar, the first tab at the editor's first column, no fill and Normal names under 16 colors and NO_COLOR: 16 colors
-ok   the head's cells are in the sidebar's layer, the project, the dot, and the branch in their groups: 16 colors
+ok   the head's cells are in the sidebar's layer, the project, the dot, and the branch in their own groups: 16 colors
 ok   no tilde stands in the sidebar's rows, the editor's own tilde rows stay: 16 colors
 ok   the tab row has no separator glyph, the head over the sidebar, the first tab at the editor's first column, no fill and Normal names under 16 colors and NO_COLOR: NO_COLOR
-ok   the head's cells are in the sidebar's layer, the project, the dot, and the branch in their groups: NO_COLOR
+ok   the head's cells are in the sidebar's layer, the project, the dot, and the branch in their own groups: NO_COLOR
 ok   no tilde stands in the sidebar's rows, the editor's own tilde rows stay: NO_COLOR
 ok   the prompt row and the cursor after it
 ok   a plugin's prompt is dim and its text is Normal

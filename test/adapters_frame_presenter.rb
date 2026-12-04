@@ -975,7 +975,7 @@ module AdaptersFramePresenterTest
       label = mode[0]
       bare = mode[1] || mode[2]
       t.assert_equal([false, " carat · main", "  a.txt    b.txt", D::Highlight::TAB_LINE_SELECTED, bare ? D::Highlight::NORMAL : D::Highlight::TAB_LINE_FILL, bare ? D::Highlight::NORMAL : D::Highlight::TAB_LINE], [f.row_text(0).include?("\u2502"), f.row_text(0)[0, 13], f.row_text(0)[31, 16], f.cell(0, 31).hl, f.cell(0, 79).hl, f.cell(0, 43).hl], "the tab row has no separator glyph, the head over the sidebar, the first tab at the editor's first column, no fill and Normal names under 16 colors and NO_COLOR: #{label}")
-      t.assert_equal([" ", D::Highlight::SIDEBAR_LAYER + D::Highlight::NORMAL, D::Highlight::SIDEBAR_LAYER + D::Highlight::NON_TEXT, D::Highlight::SIDEBAR_LAYER + D::Highlight::MESSAGE_DIM], [f.cell(0, 30).char, f.cell(0, 0).hl, f.cell(0, 7).hl, f.cell(0, 9).hl], "the head's cells are in the sidebar's layer, the project, the dot, and the branch in their groups: #{label}")
+      t.assert_equal([" ", D::Highlight::SIDEBAR_LAYER + D::Highlight::NORMAL, D::Highlight::SIDEBAR_LAYER + D::Highlight::SIDEBAR_DOT, D::Highlight::SIDEBAR_LAYER + D::Highlight::SIDEBAR_BRANCH], [f.cell(0, 30).char, f.cell(0, 0).hl, f.cell(0, 7).hl, f.cell(0, 9).hl], "the head's cells are in the sidebar's layer, the project, the dot, and the branch in their own groups: #{label}")
       sidebar_tildes = 0
       r = 1
       while r <= 5

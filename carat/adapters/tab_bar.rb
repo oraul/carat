@@ -124,9 +124,9 @@ module Carat
 
       # Paints a sidebar's head on a row over the cells [from, to): a
       # space, the project (the last segment of the base directory,
-      # bright), a dot (faint), and the branch (dim) when there is one,
-      # in the sidebar's layer. set is the icon set: ascii draws a hyphen
-      # for the dot.
+      # bright, SidebarProject), a dot (faint, SidebarDot), and the branch
+      # (dim, SidebarBranch) when there is one, in the sidebar's layer. set
+      # is the icon set: ascii draws a hyphen for the dot.
       #: (Domain::Frame, Integer, Integer, Integer, String, String) -> void
       def paint_head(frame, row, from, to, branch, set)
         frame.blank(row, from, to)
@@ -134,16 +134,36 @@ module Carat
         slash = path.byterindex("/")
         name = slash.nil? ? 0 : slash + 1
         name = 0 if name >= path.bytesize
-        x = frame.put_from(row, from + 1, path, name, Domain::Highlight::NORMAL, to)
+        x = frame.put_from(row, from + 1, path, name, Domain::Highlight::SIDEBAR_PROJECT, to)
         unless branch.empty?
           if !path.empty?
             x = frame.put_within(row, x, " ", Domain::Highlight::NORMAL, to)
-            x = frame.put_within(row, x, set == "ascii" ? HEAD_ASCII_DOT : HEAD_DOT, Domain::Highlight::NON_TEXT, to)
+            x = frame.put_within(row, x, set == "ascii" ? HEAD_ASCII_DOT : HEAD_DOT, Domain::Highlight::SIDEBAR_DOT, to)
             x = frame.put_within(row, x, " ", Domain::Highlight::NORMAL, to)
           end
-          frame.put_within(row, x, branch, Domain::Highlight::MESSAGE_DIM, to)
+          frame.put_within(row, x, branch, Domain::Highlight::SIDEBAR_BRANCH, to)
         end
         frame.lift(row, from, to, Domain::Highlight::SIDEBAR_LAYER)
+      end
+
+      # Paints the header of a slot with views over the cells [from, to):
+      # each title between spaces, the shown one bright (SidebarProject)
+      # and the others dim (SidebarBranch), with no fill, on the sidebar's
+      # layer when lifted (a sidebar, not the panel). The titles are the
+      # strings the slot holds, so nothing is allocated.
+      #: (Domain::Frame, Integer, Integer, Integer, Array[String], String, bool) -> void
+      def paint_views(frame, row, from, to, views, shown, lifted)
+        frame.blank(row, from, to)
+        c = from
+        k = 0
+        while k < views.length && c < to
+          hl = views[k] == shown ? Domain::Highlight::SIDEBAR_PROJECT : Domain::Highlight::SIDEBAR_BRANCH
+          c = frame.put_within(row, c, " ", hl, to)
+          c = frame.put_within(row, c, views[k], hl, to)
+          c = frame.put_within(row, c, " ", hl, to)
+          k += 1
+        end
+        frame.lift(row, from, to, Domain::Highlight::SIDEBAR_LAYER) if lifted
       end
 
       private
