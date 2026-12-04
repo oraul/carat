@@ -3,7 +3,7 @@
 # admits and refuses, and the other tools the sprint's tasks touch.
 # tools/tools_test.sh runs every group as a case.
 # Usage: sh tools/tools_backlog_test.sh [GROUP...]   with no group, every group runs;
-# groups: redirect-read, cp-target, openspec-pin, modules, hook-cwd, json-escapes, tilde, uniq-value, cd-relative, change-lookup, printf-header, dangling-link, worktree-once, ruby-guard, trailer-copies, binary-scan, gate-paths, replace-refs, merge-resolution, fail-count, scanner-status, attribution-block, scenario-names, docs-one-fail, session-line, shared-helpers, gates-header, unused-vars, hosted-origin, ci-scope, ci-scope-renames, ci-scope-one-call, ci-scope-spin-passed, ci-scope-sha-case, ci-scope-defaults, ci-scope-answer-comment, ci-scope-environment, open-pr-branch-read, open-pr-branch-types, open-pr-same-part, open-pr-view-once, open-pr-scanner-status, open-pr-whole-match, risky-config, config-formats, scan-missing-file, scan-scheme-host, bare-assign-compare, scan-log-once, shared-patterns, rules-header, documentation-comment, spec-preview-kept, spec-pin-makefile, run-tests-usage, spinel-trap, docs-lint-budget-comment, docs-lint-sprint-once, docs-lint-own-change, docs-lint-header-lanes, metrics-compare-missing, metrics-field-read, metrics-field-glob, metrics-pickers, metrics-grep-lowest, analysis-rounds-digits, generators-compile, generators-header, docs-lint-placeholders, new-comment-wrap, new-fill-comment, gen-rows-typed, gen-one-lookup, tools-test-scope-fallbacks, tools-test-scope-filters, tools-test-scope-alone, tools-test-blank-line, tools-test-open-pr-refusals, tools-test-forged-git, tools-test-hook-count, tools-test-hook-tmpdir, tools-test-spec-cases, tools-test-bare-boundary, tools-test-records-once, tools-test-line-start, tools-test-wrapper-status, tools-test-none-copy, tools-test-pr-scan-name, tools-test-toolchain-case, tools-test-refspec-once, tools-test-compare-message, count-names, origin-url-lines, spec-package-words, check-help-stage, gates-header-wrap, header-wrap-76, url-userinfo-colon, scan-header-wrap, bare-assign-flow, url-userinfo, default-groups, grep-runs-digits, attribution-one-line, grep-runs-zero, origin-url-first, hook-cwd-relative
+# groups: redirect-read, cp-target, openspec-pin, modules, hook-cwd, json-escapes, tilde, uniq-value, cd-relative, change-lookup, printf-header, dangling-link, worktree-once, ruby-guard, trailer-copies, binary-scan, gate-paths, replace-refs, merge-resolution, fail-count, scanner-status, attribution-block, scenario-names, docs-one-fail, session-line, shared-helpers, gates-header, unused-vars, hosted-origin, ci-scope, ci-scope-renames, ci-scope-one-call, ci-scope-spin-passed, ci-scope-sha-case, ci-scope-defaults, ci-scope-answer-comment, ci-scope-environment, open-pr-branch-read, open-pr-branch-types, open-pr-same-part, open-pr-view-once, open-pr-scanner-status, open-pr-whole-match, risky-config, config-formats, scan-missing-file, scan-scheme-host, bare-assign-compare, scan-log-once, shared-patterns, rules-header, documentation-comment, spec-preview-kept, spec-pin-makefile, run-tests-usage, spinel-trap, docs-lint-budget-comment, docs-lint-sprint-once, docs-lint-own-change, docs-lint-header-lanes, metrics-compare-missing, metrics-field-read, metrics-field-glob, metrics-pickers, metrics-grep-lowest, analysis-rounds-digits, generators-compile, generators-header, docs-lint-placeholders, new-comment-wrap, new-fill-comment, gen-rows-typed, gen-one-lookup, tools-test-scope-fallbacks, tools-test-scope-filters, tools-test-scope-alone, tools-test-blank-line, tools-test-open-pr-refusals, tools-test-forged-git, tools-test-hook-count, tools-test-hook-tmpdir, tools-test-spec-cases, tools-test-bare-boundary, tools-test-records-once, tools-test-line-start, tools-test-wrapper-status, tools-test-none-copy, tools-test-pr-scan-name, tools-test-toolchain-case, tools-test-refspec-once, tools-test-compare-message, count-names, origin-url-lines, spec-package-words, check-help-stage, gates-header-wrap, header-wrap-76, url-userinfo-colon, scan-header-wrap, bare-assign-flow, url-userinfo, default-groups, grep-runs-digits, attribution-one-line, grep-runs-zero, origin-url-first, hook-cwd-relative, modules-worktree
 # Run from anywhere; paths come from this file's place.
 set -u
 here=$(cd "$(dirname "$0")" && pwd)
@@ -2311,7 +2311,34 @@ group_hook_cwd_relative() {
     guard_in "$r" 'mkdir -p tmp/x'
 }
 
-groups=${*:-redirect-read cp-target openspec-pin modules hook-cwd json-escapes tilde uniq-value cd-relative change-lookup printf-header dangling-link worktree-once ruby-guard trailer-copies binary-scan gate-paths replace-refs merge-resolution fail-count scanner-status attribution-block scenario-names docs-one-fail session-line shared-helpers gates-header unused-vars hosted-origin ci-scope ci-scope-renames ci-scope-one-call ci-scope-spin-passed ci-scope-sha-case ci-scope-defaults ci-scope-answer-comment ci-scope-environment open-pr-branch-read open-pr-branch-types open-pr-same-part open-pr-view-once open-pr-scanner-status open-pr-whole-match risky-config config-formats scan-missing-file scan-scheme-host bare-assign-compare scan-log-once shared-patterns rules-header documentation-comment spec-preview-kept spec-pin-makefile run-tests-usage spinel-trap docs-lint-budget-comment docs-lint-sprint-once docs-lint-own-change docs-lint-header-lanes metrics-compare-missing metrics-field-read metrics-field-glob metrics-pickers metrics-grep-lowest analysis-rounds-digits generators-compile generators-header docs-lint-placeholders new-comment-wrap new-fill-comment gen-rows-typed gen-one-lookup tools-test-scope-fallbacks tools-test-scope-filters tools-test-scope-alone tools-test-blank-line tools-test-open-pr-refusals tools-test-forged-git tools-test-hook-count tools-test-hook-tmpdir tools-test-spec-cases tools-test-bare-boundary tools-test-records-once tools-test-line-start tools-test-wrapper-status tools-test-none-copy tools-test-pr-scan-name tools-test-toolchain-case tools-test-refspec-once tools-test-compare-message count-names origin-url-lines spec-package-words check-help-stage gates-header-wrap header-wrap-76 url-userinfo-colon scan-header-wrap bare-assign-flow url-userinfo default-groups grep-runs-digits attribution-one-line grep-runs-zero origin-url-first hook-cwd-relative}
+# mod_worktree NAME VALUE [KEY]: a repository $proj/NAME whose submodule
+# configuration sets core.worktree to VALUE, as git submodule add does
+# (relative to the module's directory), and KEY, a line of the same section.
+mod_worktree() {
+  m=$(mod_repo "$1")
+  mkdir -p "$m/.git/modules/sub" "$m/sub"
+  printf '[core]\n\tworktree = %s\n%s' "$2" "${3:+	$3
+}" > "$m/.git/modules/sub/config"
+  printf '%s' "$m"
+}
+
+group_modules_worktree() {
+  inside=$(mod_worktree mwi ../../../sub)
+  check "modules-worktree: the guard admits a submodule's core.worktree inside the project" 0 '^$' guard_in "$inside" 'ls'
+  check "modules-worktree: the origin gate admits it" 0 'ok   origin: the configuration sets no risky key and no hook' gates_origin "$inside"
+  mkdir -p "$proj/mwo-out"
+  outside=$(mod_worktree mwo ../../../../mwo-out)
+  check "modules-worktree: the guard refuses a core.worktree outside the project" 2 'core[.]worktree in modules/sub/config' guard_in "$outside" 'ls'
+  check "modules-worktree: the origin gate refuses it" 1 'FAIL origin: .*core[.]worktree in modules/sub/config' gates_origin "$outside"
+  missing=$(mod_worktree mwm ../../../nowhere)
+  check "modules-worktree: the guard refuses a core.worktree that does not resolve" 2 'core[.]worktree in modules/sub/config' guard_in "$missing" 'ls'
+  check "modules-worktree: the origin gate refuses it" 1 'FAIL origin: .*core[.]worktree in modules/sub/config' gates_origin "$missing"
+  both=$(mod_worktree mwb ../../../sub 'fsmonitor = touch /tmp/x')
+  check "modules-worktree: the guard still refuses another key beside an inside core.worktree" 2 'core[.]fsmonitor in modules/sub/config' guard_in "$both" 'ls'
+  check "modules-worktree: the origin gate still refuses it" 1 'FAIL origin: .*core[.]fsmonitor in modules/sub/config' gates_origin "$both"
+}
+
+groups=${*:-redirect-read cp-target openspec-pin modules hook-cwd json-escapes tilde uniq-value cd-relative change-lookup printf-header dangling-link worktree-once ruby-guard trailer-copies binary-scan gate-paths replace-refs merge-resolution fail-count scanner-status attribution-block scenario-names docs-one-fail session-line shared-helpers gates-header unused-vars hosted-origin ci-scope ci-scope-renames ci-scope-one-call ci-scope-spin-passed ci-scope-sha-case ci-scope-defaults ci-scope-answer-comment ci-scope-environment open-pr-branch-read open-pr-branch-types open-pr-same-part open-pr-view-once open-pr-scanner-status open-pr-whole-match risky-config config-formats scan-missing-file scan-scheme-host bare-assign-compare scan-log-once shared-patterns rules-header documentation-comment spec-preview-kept spec-pin-makefile run-tests-usage spinel-trap docs-lint-budget-comment docs-lint-sprint-once docs-lint-own-change docs-lint-header-lanes metrics-compare-missing metrics-field-read metrics-field-glob metrics-pickers metrics-grep-lowest analysis-rounds-digits generators-compile generators-header docs-lint-placeholders new-comment-wrap new-fill-comment gen-rows-typed gen-one-lookup tools-test-scope-fallbacks tools-test-scope-filters tools-test-scope-alone tools-test-blank-line tools-test-open-pr-refusals tools-test-forged-git tools-test-hook-count tools-test-hook-tmpdir tools-test-spec-cases tools-test-bare-boundary tools-test-records-once tools-test-line-start tools-test-wrapper-status tools-test-none-copy tools-test-pr-scan-name tools-test-toolchain-case tools-test-refspec-once tools-test-compare-message count-names origin-url-lines spec-package-words check-help-stage gates-header-wrap header-wrap-76 url-userinfo-colon scan-header-wrap bare-assign-flow url-userinfo default-groups grep-runs-digits attribution-one-line grep-runs-zero origin-url-first hook-cwd-relative modules-worktree}
 for g in $groups; do
   case $g in
     redirect-read) group_redirect_read ;;
@@ -2421,6 +2448,7 @@ for g in $groups; do
     grep-runs-zero) group_grep_runs_zero ;;
     origin-url-first) group_origin_url_first ;;
     hook-cwd-relative) group_hook_cwd_relative ;;
+    modules-worktree) group_modules_worktree ;;
     *) echo "unknown group: $g"; exit 2 ;;
   esac
 done
