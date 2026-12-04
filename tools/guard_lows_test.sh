@@ -261,6 +261,8 @@ group_readme_ranges() {
     sh -c 'grep -q -F -e "offsets \`+N\` and \`-N\`, \`;\`, \`/pat/\` and \`?pat?\`" "$1" && echo yes' _ "$root/README.md"
   check "readme-ranges: the substitute paragraph shows an offset range and a count" 0 '^yes$' \
     sh -c 'grep -q -F -e ":.,+3s/a/b/" "$1" && grep -q -F -e "\`3:\`" "$1" && echo yes' _ "$root/README.md"
+  check "readme-ranges: the verify task is numbered 12.2" 0 '^yes$' \
+    sh -c 'grep -q -E "^- \[[ x]\] 12\.2 Say in README.md" "$1" && echo yes' _ "$(tasks_md)"
 }
 
 # The tasks file of the change: open, or archived under its date.
