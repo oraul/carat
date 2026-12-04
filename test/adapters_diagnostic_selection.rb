@@ -64,8 +64,7 @@ module AdaptersDiagnosticSelectionTest
     f = frame_of(D::Mode::NORMAL, 0, 0)
     t.assert_equal("#{H::NORMAL}/#{H::DIAGNOSTIC_UNDERLINE}/#{H::DIAGNOSTIC_UNDERLINE}", row_one(f), "another line's error is underlined from its column on, and not before it")
 
-    # Scenario: A Visual selection across the line keeps its group where the
-    # underline would start.
+    # Scenario: The underline lies under a Visual selection
     f = frame_of(D::Mode::VISUAL, 2, 1)
     t.assert_equal("#{H::VISUAL}/#{H::VISUAL}/#{H::VISUAL}", row_one(f), "a Visual selection over a line with a diagnostic stays Visual from the diagnostic's column to the line's end")
     t.assert_equal(H::VISUAL, group_at(f, 2, 0), "the selected line with no diagnostic is Visual")
