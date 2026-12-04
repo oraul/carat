@@ -45,6 +45,21 @@ The finder SHALL check the host's answer for the group names `PmenuMarkSel` and 
 - **WHEN** the finder opens and the highlight moves on a host that refuses both names
 - **THEN** each restyle holds no span, every request succeeds, and none names group 0
 
+### Requirement: The grep preview marks its matched line with the sapphire bar alone
+The grep preview's matched line, which starts with `▎ `, SHALL have its bar drawn in `PmenuMatch`, sapphire and bold on the float, and its text and every other line in `NormalFloat`, with no fill, after every refill and under every color depth; under `NO_COLOR` the bar SHALL be the plain glyph.
+
+#### Scenario: The preview's matched line has the sapphire bar alone
+- **WHEN** the user opens the grep picker on a 120-column screen and types a word one line of the highlighted file holds
+- **THEN** the bar cell of the preview's matched line is in `PmenuMatch`, bold, sapphire under truecolor and bold and not reversed at 16 colors, with the padding, the space after the bar, the text, and every other line's cells in `NormalFloat`
+
+#### Scenario: The bar follows the highlight
+- **WHEN** the highlight moves to a row of another file
+- **THEN** the preview of that file has the bar on its matched line
+
+#### Scenario: The matched line's bar under NO_COLOR
+- **WHEN** `NO_COLOR` is set
+- **THEN** the bar is the plain glyph in `NormalFloat`
+
 ## REMOVED Requirements
 
 ### Requirement: The rows are capped and the title says so

@@ -54,6 +54,7 @@ module Carat
         # @rbs @listed: Array[String]
         # @rbs @next_file: Integer
         # @rbs @read_bytes: Integer
+        # @rbs @marked: Integer
 
         #: () -> void
         def initialize
@@ -72,6 +73,7 @@ module Carat
           @listed = Grep.no_strings
           @next_file = 0
           @read_bytes = 0
+          @marked = -1
         end
 
         # Sets the files to read, paths relative to root, none read yet.
@@ -229,11 +231,13 @@ module Carat
         # store cap when it cut the file), and shorter when the file is. A
         # line the store skipped for being empty shows as an empty line,
         # the empty lines at the file's end too; the row's line starts with
-        # mark and every other line with other. Each line is safe and shows
-        # at most MAX_BYTES bytes, as stored; no file is read.
+        # mark and every other line with other (marked_row tells its index).
+        # Each line is safe and shows at most MAX_BYTES bytes, as stored;
+        # no file is read.
         #: (Integer, Integer, String, String) -> Array[String]
         def preview(row, height, mark, other)
           at = @hits[row]
+          @marked = -1
           file = @file_of[at]
           first = @starts[file]
           stop = file + 1 < @starts.length ? @starts[file + 1] : @texts.length
@@ -250,6 +254,7 @@ module Carat
           n = top
           while n < top + height && n <= last
             if j < stop && @numbers[j] == n
+              @marked = out.length if n == wanted
               out << (n == wanted ? mark : other) + SafeText.of(@texts[j])
               j += 1
             else
@@ -258,6 +263,13 @@ module Carat
             n += 1
           end
           out
+        end
+
+        # The index, among the lines of the last preview, of the row's line
+        # that it marked.
+        #: () -> Integer
+        def marked_row
+          @marked
         end
 
         # The 1-based line number of the row in its file.

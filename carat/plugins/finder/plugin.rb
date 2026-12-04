@@ -49,6 +49,7 @@ module Carat
         SPACE = "  "
         MARK_GROUP = "PmenuMarkSel"
         LABEL_GROUP = "PmenuLabelSel"
+        MATCH_GROUP = "PmenuMatch"
         PREVIEW_COLUMNS = 100
         Z = 900
         OPEN = "plugin.finder.open"
@@ -99,6 +100,8 @@ module Carat
         # @rbs @rows: Integer
         # @rbs @cols: Integer
         # @rbs @styled: bool
+        # @rbs @matched: bool
+        # @rbs @match_group: Integer
         # @rbs @mark_group: Integer
         # @rbs @label_group: Integer
 
@@ -126,6 +129,8 @@ module Carat
           @rows = 24
           @cols = 80
           @styled = false
+          @matched = false
+          @match_group = 0
           @mark_group = 0
           @label_group = 0
         end
@@ -166,6 +171,9 @@ module Carat
           mark = host.syntax_group(MARK_GROUP)
           label = host.syntax_group(LABEL_GROUP)
           @styled = mark.ok && label.ok
+          match = host.syntax_group(MATCH_GROUP)
+          @matched = match.ok
+          @match_group = match.number
           @mark_group = mark.number
           @label_group = label.number
         end
@@ -534,6 +542,7 @@ module Carat
           shown = float_at(margin + width + frame - join, height, room - width - 2 * frame + join, preview_title)
           preview_box = box_key(shown)
           @preview_float = show_float(host, @preview_float, @preview_box == preview_box, shown, preview_lines(host, height))
+          style_preview(host)
           @preview_box = preview_box
         end
 
@@ -645,6 +654,20 @@ module Carat
             spans = length > 0 ? [row, 0, 1, @mark_group, row, MARK.length, length, @label_group] : [row, 0, 1, @mark_group]
           end
           host.style_float(@list_float, row, spans)
+        end
+
+        # Styles the grep preview's matched line after every fill, which
+        # drops the style: its bar in PmenuMatch, sapphire and bold on the
+        # float, the line itself in NormalFloat (docs/design.md section 8:
+        # the bar alone, since the preview is no list and a fill would
+        # read as a second selected row). A file preview has no matched
+        # line and no style.
+        #: (Carat::PluginApi::Host) -> void
+        def style_preview(host)
+          return if @preview_float == 0 || !grep? || !@matched
+          row = @index.marked_row
+          return if row < 0
+          host.style_float(@preview_float, -1, [row, 0, 1, @match_group])
         end
 
         # Opens the path, relative to the working directory, in the
