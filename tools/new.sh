@@ -347,6 +347,29 @@ EOF
   echo "next: replace the rows, run make test-one T=$path, then make snapshots and review the diff"
 }
 
+# entry_uses_add GROUP: GROUP in the "Uses:" line of the Entry points group
+# in sorted order, unless it is there: the generated plugin registry lives in
+# that group and requires the plugin, an edge lint reads.
+entry_uses_add() {
+  GROUP=$1 LC_ALL=C awk 'BEGIN { g = ENVIRON["GROUP"] }
+    $0 == "### Entry points" { on = 1 }
+    on && /^Uses: / {
+      on = 0
+      n = split(substr($0, 7), names, ", ")
+      out = ""
+      done = 0
+      for (i = 1; i <= n; i++) {
+        if (names[i] == g) done = 1
+        if (!done && names[i] > g) { out = out (out == "" ? "" : ", ") g; done = 1 }
+        out = out (out == "" ? "" : ", ") names[i]
+      }
+      if (!done) out = out (out == "" ? "" : ", ") g
+      print "Uses: " out
+      next
+    }
+    { print }' "$MAP" > "$MAP.new" && mv "$MAP.new" "$MAP"
+}
+
 plugin() {
   name=$1 group=${2:-}
   check_name "$name"
@@ -358,6 +381,8 @@ plugin() {
     ! grep -q -x -F -- "### $group" "$MAP" || die "$MAP already has the group $group; name it as GROUP or pick another NAME"
     [ -n "$(layer_end Plugins)" ] || die "$MAP has no layer Plugins followed by another layer to put the group in"
   fi
+  awk '$0 == "### Entry points" { on = 1; next } on && /^#/ { exit } on && /^Uses: / { found = 1 } END { exit !found }' "$MAP" ||
+    die "$MAP has no Uses: line under Entry points to name the plugin's group in"
   dir=carat/plugins/$name
   path=$dir/plugin.rb
   absent "$dir"
@@ -443,7 +468,8 @@ Rules: \`docs/architecture.md\`, Plugins.
 - \`$path\`: \`$class::Plugin\`
 "
   fi
-  echo "wrote $path; listed it in config/plugins.caratrc, enabled it in config/default.caratrc, added plugin.$name.run to docs/actions.md, listed it in group $group of $MAP"
+  entry_uses_add "$group"
+  echo "wrote $path; listed it in config/plugins.caratrc, enabled it in config/default.caratrc, added plugin.$name.run to docs/actions.md, listed it in group $group of $MAP and in the Uses: line of Entry points"
   echo "next: make gen-config (make new-plugin runs it); declare bindings and options in the manifest and write the Belongs: and Stays out: lines of its group; test it (make new-test)"
 }
 
