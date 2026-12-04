@@ -268,7 +268,7 @@ real_path() {
   up=$(dirname -- "$real")
   rest=$(basename -- "$real")
   while [ ! -d "$up" ]; do
-    [ ! -L "$up" ] || refuse "a path through a dangling link: $1"
+    [ ! -L "$up" ] || refuse "a path through a dangling link: $1${for_write:+, so the write of $for_write is refused until the link is removed}"
     rest="$(basename -- "$up")/$rest"
     up=$(dirname -- "$up")
   done
@@ -279,6 +279,7 @@ real_path() {
   case "$real" in //*) real=${real#/} ;; esac
 }
 
+for_write=""
 real_path "$project"
 project_real=$real
 # Set by a cd to a worktree: a relative write target is then refused.
@@ -349,12 +350,17 @@ write_target() {
   local_settings "$rel" "$1"
   message_file "$rel" "$1"
   # The real path of each of LOCAL_FILES, for a link on the way to it (a
-  # linked .claude) that neither the written nor the real name shows.
+  # linked .claude) that neither the written nor the real name shows. While
+  # .claude is a dangling link they cannot be resolved, so every write is
+  # refused, with the write and the cause named (the link's target, made in
+  # the same call, would hold the settings file).
   held=$real
+  for_write=$1
   for f in $LOCAL_FILES; do
     real_path "$f"
     [ "$real" != "$held" ] || settings_write "$1"
   done
+  for_write=""
   real=$held
   case "/$rel/" in */.git/*) refuse "a write under .git, whose hooks and configuration run commands: $1" ;; esac
   [ "$rel" != build ] || refuse "a write of the build directory itself, which holds the toolchain cache every worktree links: $1"
