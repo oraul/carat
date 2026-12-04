@@ -729,9 +729,11 @@ module LintTest
   # the group of a path is where an entry line names it, so a path in prose,
   # under the delivered changes, or in a layer's entries outside a group has
   # none. A path an entry names twice in one group is in that group once.
-  # (map_groups, below, reads the groups.)
-  def self.map_group_homes(text)
-    homes = {}
+  # (map_groups, below, reads the groups.) The answer is a flat list of
+  # strings, a path then its group, one pair for each group a path is in: a
+  # list of strings stays typed where a hash of lists widens to untyped.
+  def self.map_group_pairs(text)
+    pairs = []
     map_groups(text).each do |row|
       name = row[1].to_s
       next if name.empty?
@@ -739,27 +741,46 @@ module LintTest
       while i < row.length
         map_spans(row[i].to_s).each do |span|
           next unless map_file?(span)
-          homes[span] = [] unless homes.key?(span)
-          homes[span] << name unless homes[span].include?(name)
+          pairs << span << name unless pair_groups(pairs, span).include?(name)
         end
         i += 1
       end
     end
-    homes
+    pairs
+  end
+
+  # The groups of a path in a flat list of map_group_pairs, in order.
+  def self.pair_groups(pairs, path)
+    groups = []
+    i = 0
+    while i < pairs.length
+      groups << pairs[i + 1].to_s if pairs[i] == path
+      i += 2
+    end
+    groups
+  end
+
+  # The paths of a flat list of map_group_pairs, each once, in order.
+  def self.pair_paths(pairs)
+    paths = []
+    i = 0
+    while i < pairs.length
+      paths << pairs[i].to_s unless paths.include?(pairs[i])
+      i += 2
+    end
+    paths
   end
 
   # One line per file in no group, in more than one group, and per path a
   # group names that does not exist: every file sits in exactly one group of
   # the map text.
   def self.map_group_problems(files, text)
-    homes = map_group_homes(text)
-    spans = homes.keys
-    problems = map_problems(files, spans)
+    pairs = map_group_pairs(text)
+    problems = map_problems(files, pair_paths(pairs))
     files.each do |path|
-      owner = path.end_with?(".rb.expected") ? path[0, path.length - ".expected".length].to_s : path
-      next unless homes.key?(owner)
-      groups = homes[owner]
-      problems << "#{owner} is in more than one group of #{MAP}: #{groups.join(", ")}" if groups.length > 1 && owner == path
+      next if path.end_with?(".rb.expected")
+      groups = pair_groups(pairs, path)
+      problems << "#{path} is in more than one group of #{MAP}: #{groups.join(", ")}" if groups.length > 1
     end
     problems
   end
@@ -802,46 +823,57 @@ module LintTest
   # the line misses. The sources are those of the paths, in step; an edge to
   # or from a file in no group is no edge.
   def self.map_uses_problems(text, paths, sources)
-    homes = map_group_homes(text)
+    pairs = map_group_pairs(text)
     groups = []
-    uses = {}
-    reach = {}
+    texts = []
     map_groups(text).each do |row|
       name = row[1].to_s
       next if name.empty?
       groups << name
-      uses[name] = row[4].to_s
-      reach[name] = []
+      texts << row[4].to_s
     end
+    edges = []
     i = 0
     while i < paths.length
-      from = homes.key?(paths[i]) ? homes[paths[i]][0].to_s : ""
+      from = pair_groups(pairs, paths[i].to_s)[0].to_s
       unless from.empty?
-        required_paths(paths[i], sources[i].to_s).each do |target|
-          next unless homes.key?(target)
-          to = homes[target][0].to_s
-          reach[from] << to unless to == from || reach[from].include?(to)
+        required_paths(paths[i].to_s, sources[i].to_s).each do |target|
+          to = pair_groups(pairs, target)[0].to_s
+          edges << from << to unless to.empty? || to == from || reached(edges, from).include?(to)
         end
       end
       i += 1
     end
     problems = []
-    groups.each do |name|
-      declared = map_uses_names(uses[name].to_s)
+    groups.each_with_index do |name, at|
+      declared = map_uses_names(texts[at].to_s)
+      reach = reached(edges, name)
       declared.each do |used|
         if used == name
           problems << "#{name}: Uses: names #{used}, which is its own group"
         elsif !groups.include?(used)
           problems << "#{name}: Uses: names #{used}, which is no group of the map"
-        elsif !reach[name].include?(used)
+        elsif !reach.include?(used)
           problems << "#{name}: Uses: names #{used}, which its files do not require"
         end
       end
-      reach[name].sort.each do |used|
+      reach.sort.each do |used|
         problems << "#{name}: Uses: misses #{used}, which its files require" unless declared.include?(used)
       end
     end
     problems
+  end
+
+  # The groups a group reaches in a flat list of edges, a group then the group
+  # it requires, in order.
+  def self.reached(edges, name)
+    found = []
+    i = 0
+    while i < edges.length
+      found << edges[i + 1].to_s if edges[i] == name
+      i += 2
+    end
+    found
   end
 
   # The map is a table of contents: a layer heading ("## Domain"), a context
@@ -1596,7 +1628,7 @@ module LintTest
           problem = boundary_problem(stripped)
           violations << "#{path}:#{number}: #{problem}" unless problem.empty?
         end
-        problem = thread_problem(path, stripped)
+        problem = thread_problem(path, stripped.to_s)
         violations << "#{path}:#{number}: #{problem}" unless problem.empty?
         if stripped.include?(".send(") && !stripped.include?(".send(:")
           violations << "#{path}:#{number}: send with a computed name is not compiled by Spinel"

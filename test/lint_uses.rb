@@ -19,7 +19,7 @@ module LintUsesTest
   def self.problems(edits, drawing, fonts, middle)
     text = "## Domain\n\n### Edits\n\nBelongs: edits.\n\nStays out: drawing.\n\nUses: #{edits}\n\n- `carat/domain/a.rb`\n\n## Adapters\n\n### Drawing\n\nBelongs: frames.\n\nStays out: edits.\n\nUses: #{drawing}\n\n- `carat/adapters/b.rb`\n\n### Fonts\n\nBelongs: faces.\n\nStays out: frames.\n\nUses: #{fonts}\n\n- `carat/adapters/c.rb`\n"
     paths = ["carat/domain/a.rb", "carat/adapters/b.rb", "carat/adapters/c.rb"]
-    sources = ["class A\nend\n", middle, "require_relative \"b\"\nclass C\nend\n"]
+    sources = ["class A\nend\n", middle.to_s, "require_relative \"b\"\nclass C\nend\n"]
     LintTest.map_uses_problems(text, paths, sources).join("|")
   end
 

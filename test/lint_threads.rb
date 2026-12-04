@@ -15,8 +15,9 @@ module LintThreadsTest
   # The problem thread_problem finds in a line of a file, "" when none. A
   # typed helper: a table value is untyped, and an untyped argument widens
   # the library method it reaches for every test (docs/spinel-notes.md).
-  def self.problem(path, line)
-    LintTest.thread_problem(path.to_s, line.to_s)
+  #: (String, String) -> String
+  def self.refusal(path, line)
+    LintTest.thread_problem(path, line)
   end
 
   # The problems of every line of the library and the executables, joined
@@ -24,9 +25,12 @@ module LintThreadsTest
   def self.real
     found = []
     LintTest.source_files.each do |path|
-      File.read(path).to_s.each_line.with_index(1) do |line, number|
-        message = LintTest.thread_problem(path, line.to_s.strip)
-        found << "#{path}:#{number}: #{message}" unless message.empty?
+      lines = File.read(path).to_s.lines
+      i = 0
+      while i < lines.length
+        message = LintTest.thread_problem(path, lines[i].to_s.strip)
+        found << "#{path}:#{i + 1}: #{message}" unless message.empty?
+        i += 1
       end
     end
     found.join("|")
@@ -55,7 +59,7 @@ module LintThreadsTest
       ["Fiber.new in a use case is refused", ["carat/use_cases/save.rb", fiber], fibers_only],
       ["Fiber.yield creates nothing", ["carat/use_cases/save.rb", "Fiber.yield"], ""]
     ]) do |input|
-      problem(input[0], input[1])
+      refusal(input[0], input[1])
     end
 
     t.assert_equal("", real, "the library and the executables start threads and fibers only where the rule allows")
