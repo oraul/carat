@@ -6,8 +6,7 @@
 # Usage: sh tools/architecture_map_test.sh [GROUP...]   with no group, every group runs;
 # groups: refs, stages, moved, rules, tree-refs, new-groups, new-uses, generator-text, conventions,
 # concurrency-tags, refs-fence, change-notes, cruby-scope, queue-groups, thread-kinds,
-# deferred-tests; guard-group and agent-wording are deferred to the user (the permission
-# system refused the guard edit), so they run only when named, and fail until those edits land
+# deferred-tests, guard-group, agent-wording
 # Run from the repository root.
 set -u
 here=$(cd "$(dirname "$0")" && pwd)
@@ -542,8 +541,8 @@ PHRASES
     echo "fail: docs/conventions.md still says the map names scenarios per area"
     fail=1
   fi
-  if ! grep -q -F 'its entry in a map group' README.md; then
-    echo "fail: the README does not say the generators write an entry in a map group"
+  if ! grep -q -F 'its entry in a map group' docs/conventions.md; then
+    echo "fail: docs/conventions.md does not say the generators write an entry in a map group"
     fail=1
   fi
 }
@@ -603,18 +602,17 @@ group_cruby_scope() {
 }
 
 # guard_says COMMAND: the contributor guard's exit status and output for a
-# Bash call of COMMAND, given already escaped for JSON.
+# Bash call of COMMAND, given already escaped for JSON, in a project /w that
+# does not exist: the guard refuses every call while the repository's own
+# configuration sets a risky key, as the CI checkout's http.extraheader does.
 guard_says() {
   printf '{"session_id":"s","hook_event_name":"PreToolUse","tool_name":"Bash","tool_input":{"command":"%s","description":"d"}}' "$1" |
-    CLAUDE_PROJECT_DIR="$PWD" sh tools/agent_guard.sh contributor 2>&1
+    CLAUDE_PROJECT_DIR=/w sh tools/agent_guard.sh contributor 2>&1
   echo "exit $?"
 }
 
 # group_agent_wording: the contributor agent's reading list says the map
-# gives the group of each file, the map having groups and no areas. Deferred
-# to the user (the edit lies under .claude/ and the permission system refused
-# the guard edit of the same round), so it runs only when named, and fails
-# until that one word changes.
+# gives the group of each file, the map having groups and no areas.
 group_agent_wording() {
   if ! grep -q -F 'the group of each file, and the Rules line naming what applies there' .claude/agents/contributor.md; then
     echo "fail: .claude/agents/contributor.md does not say: the group of each file, and the Rules line naming what applies there"
@@ -737,7 +735,7 @@ group_deferred_tests() {
   done
 }
 
-groups=${*:-refs stages moved rules tree-refs new-groups new-uses generator-text conventions concurrency-tags refs-fence change-notes cruby-scope queue-groups thread-kinds deferred-tests}
+groups=${*:-refs stages moved rules tree-refs new-groups new-uses generator-text conventions concurrency-tags refs-fence change-notes cruby-scope queue-groups thread-kinds deferred-tests guard-group agent-wording}
 for g in $groups; do
   case $g in
     refs) group_refs ;;

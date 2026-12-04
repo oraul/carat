@@ -5,7 +5,8 @@ require_relative "../carat/testing"
 # with every other test in one program; the guard at the end runs it when
 # the file is compiled on its own (make test-one).
 #
-# The README's language server paragraph describes the diagnostic of the
+# The language server line of docs/examples.md (the README held it until its
+# rewrite) describes the diagnostic of the
 # cursor line after its code in any mode, the underline of the other
 # lines' errors and warnings, and the progress segment as a label, a dim
 # ellipsis, and one spinner cell, with no bottom-row message and no bar.
@@ -20,7 +21,7 @@ module DocsReadmeProgressReviewTest
 
   def self.main
     t = Carat::Testing.new("docs_readme_progress_review")
-    readme = File.read("README.md")
+    readme = File.read("docs/examples.md")
     lsp = line_starting(readme, "- `language.<name>.lsp` names the command")
 
     t.assert_true(lsp.length > 0, "the paragraph of the language server lines is found")

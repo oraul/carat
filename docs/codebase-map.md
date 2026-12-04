@@ -1362,8 +1362,10 @@ Rules: CLAUDE.md Hard rules and docs/conventions.md Commands.
 
 - `tools/architecture_map_test.sh`
 - `tools/async_port_test.sh`
+- `tools/commit_subject_guard_test.sh`
 - `tools/git_sprint_test.sh`
 - `tools/guard_lows_test.sh`
+- `tools/readme_rewrite_test.sh`
 - `tools/spinel_pin_test.sh`
 - `tools/sprint_refs_test.sh`
 - `tools/tools_test.sh`
@@ -1379,7 +1381,7 @@ Stays out: plans and records of work, which are the next group.
 
 Uses: none
 
-Rules: a spec change touches the README and `docs/architecture.md`; a process change touches CLAUDE.md, `docs/conventions.md`, or `docs/workflow.md`.
+Rules: a spec change touches `docs/compatibility.md` and `docs/architecture.md`; a default configuration change touches `docs/compatibility.md` or `docs/examples.md`; a process change touches CLAUDE.md, `docs/conventions.md`, or `docs/workflow.md`.
 
 - `CLAUDE.md`
 - `README.md`

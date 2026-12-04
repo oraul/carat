@@ -256,12 +256,13 @@ group_scenario_names() {
     sh -c 'grep -q -E "^- \[[ x]\] 12\.1 Name the seven scenarios" "$1" && echo yes' _ "$(tasks_md)"
 }
 
-# README.md names the ex range forms the change added.
+# docs/compatibility.md names the ex range forms the change added (the README
+# held them until the README rewrite).
 group_readme_ranges() {
   check "readme-ranges: the range list holds the offsets, the semicolon, the patterns" 0 '^yes$' \
-    sh -c 'grep -q -F -e "offsets \`+N\` and \`-N\`, \`;\`, \`/pat/\` and \`?pat?\`" "$1" && echo yes' _ "$root/README.md"
+    sh -c 'grep -q -F -e "offsets \`+N\` and \`-N\`, \`;\`, \`/pat/\` and \`?pat?\`" "$1" && echo yes' _ "$root/docs/compatibility.md"
   check "readme-ranges: the substitute paragraph shows an offset range and a count" 0 '^yes$' \
-    sh -c 'grep -q -F -e ":.,+3s/a/b/" "$1" && grep -q -F -e "\`3:\`" "$1" && echo yes' _ "$root/README.md"
+    sh -c 'grep -q -F -e ":.,+3s/a/b/" "$1" && grep -q -F -e "\`3:\`" "$1" && echo yes' _ "$root/docs/compatibility.md"
   check "readme-ranges: the verify task is numbered 12.2" 0 '^yes$' \
     sh -c 'grep -q -E "^- \[[ x]\] 12\.2 Say in README.md" "$1" && echo yes' _ "$(tasks_md)"
 }
@@ -276,27 +277,51 @@ group_task_ids() {
   check "task-ids: no section number repeats" 0 '^none$'     sh -c 'd=$(grep -o -E "^## [0-9]+\." "$1" | sort | uniq -d); [ -z "$d" ] && echo none || echo "$d"' _ "$tasks"
 }
 
+# The tasks file of the change the branch is named for, open or archived under
+# its date: the change is the branch name after its type (chore/foo is foo); a
+# detached head or a branch with no tasks file has none.
+own_tasks_md() {
+  name=$(git -C "$root" symbolic-ref -q --short HEAD 2> /dev/null) || return 1
+  name=${name#*/}
+  [ -n "$name" ] || return 1
+  for f in "$root/openspec/changes/$name/tasks.md" "$root"/openspec/changes/archive/*-"$name"/tasks.md; do
+    [ -f "$f" ] && { echo "$f"; return 0; }
+  done
+  return 1
+}
+
 # Every task scope of a commit of the branch, as in fix(t11-3), names a task
-# of a tasks.md of a change the branch adds (the openspec/changes/NAME or
-# openspec/changes/archive/DATE-NAME directory git diff names); with no base
-# to read the branch from, or no change added, nothing is judged. Only a file
-# the branch adds counts (an archive by rename too): one it deletes or edits
-# belongs to an older change. A scope is accepted when any added file has it.
+# of a tasks.md of the branch's own change: one the branch adds (the
+# openspec/changes/NAME or openspec/changes/archive/DATE-NAME directory git
+# diff names, an archive by rename too: a file it deletes or edits belongs to
+# an older change), or the one the branch name gives (chore/foo is foo). A
+# scope is accepted when any of those files has it. With no base to read the
+# branch from, or a detached head, nothing is judged; a branch with task
+# scopes and no such file fails, so a renamed branch never passes unjudged.
 group_commit_scopes() {
   base=${BASE:-origin/main}
-  tasks=$(git -C "$root" diff --no-renames --name-only --diff-filter=A "$base...HEAD" 2>/dev/null |
-    grep -E '^openspec/changes/(archive/[^/]+|[^/]+)/tasks\.md$')
   scopes=""
-  [ -n "$tasks" ] && scopes=$(git -C "$root" log --format=%s "$base..HEAD" 2>/dev/null |
-    sed -n -E 's/^[a-z]+\(t([0-9]+-[0-9]+)\)!?:.*/\1/p' | sort -u)
+  git -C "$root" symbolic-ref -q HEAD > /dev/null 2>&1 &&
+    scopes=$(git -C "$root" log --format=%s "$base..HEAD" 2>/dev/null |
+      sed -n -E 's/^[a-z]+\(t([0-9]+-[0-9]+)\)!?:.*/\1/p' | sort -u)
+  tasks=$(git -C "$root" diff --no-renames --name-only --diff-filter=A "$base...HEAD" 2>/dev/null |
+    grep -E '^openspec/changes/(archive/[^/]+|[^/]+)/tasks\.md$' | sed "s|^|$root/|")
+  own=$(own_tasks_md) || own=""
+  [ -n "$own" ] && tasks="$tasks
+$own"
   missing=""
-  for sc in $scopes; do
-    found=no
-    for f in $tasks; do
-      grep -q -E "^- \[[ x]\] ${sc%-*}\.${sc#*-} " "$root/$f" && found=yes
+  if [ -n "$scopes" ] && [ -z "$tasks" ]; then
+    missing="no tasks.md for the change named by the branch:"
+    for sc in $scopes; do missing="$missing t$sc"; done
+  else
+    for sc in $scopes; do
+      found=no
+      for f in $tasks; do
+        grep -q -E "^- \[[ x]\] ${sc%-*}\.${sc#*-} " "$f" && found=yes
+      done
+      [ "$found" = yes ] || missing="$missing t$sc"
     done
-    [ "$found" = yes ] || missing="$missing t$sc"
-  done
+  fi
   check "commit-scopes: every task scope of the branch names a task" 0 '^none$' \
     sh -c 'if [ -z "$1" ]; then echo none; else echo "$1"; fi' _ "$missing"
 }
@@ -327,13 +352,15 @@ scopes_fixture() {
 }
 
 # The scopes of a branch are judged against the tasks.md of the change the
-# branch adds, whatever that change's task numbers are.
+# branch adds, whatever that change's task numbers are; a branch that adds no
+# change and is named for none fails with its scopes named.
 group_commit_scopes_own() {
   for kind in own other none; do
     fx="$proj/scopes-$kind"
     scopes_fixture "$fx" "$kind"
     case $kind in
       other) want=1 pat='t3-4' ;;
+      none) want=1 pat='no tasks[.]md.*t3-4' ;;
       *) want=0 pat='^ok   guard lows: commit-scopes$' ;;
     esac
     check "commit-scopes-own: a branch whose change is $kind" "$want" "$pat" \
