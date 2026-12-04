@@ -18,4 +18,4 @@
 
 ## 5. Review round 1.2
 
-- [ ] 5.1 Task 9 fixes the capture-deadline entries without the hold check on git_signs and plugin_api.rb (finding: Task 9 fixes the capture-deadline entries without the hold check on git_signs and plugin_api.rb) [review] (test: sh tools/backlog_sweeps_sprint_test.sh capture)
+- [x] 5.1 Task 9 fixes the capture-deadline entries without the hold check on git_signs and plugin_api.rb (finding: Task 9 fixes the capture-deadline entries without the hold check on git_signs and plugin_api.rb) [review] (test: sh tools/backlog_sweeps_sprint_test.sh capture)
