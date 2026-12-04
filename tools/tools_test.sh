@@ -2100,6 +2100,7 @@ expect "tools backlog: the hosted-origin group passes" 0 '^ok   tools backlog: h
 expect "tools backlog: the ci-scope group passes" 0 '^ok   tools backlog: ci-scope$' sh "$here/tools_backlog_test.sh" ci-scope
 expect "tools backlog: the ci-scope-renames group passes" 0 '^ok   tools backlog: ci-scope-renames$' sh "$here/tools_backlog_test.sh" ci-scope-renames
 expect "tools backlog: the ci-scope-one-call group passes" 0 '^ok   tools backlog: ci-scope-one-call$' sh "$here/tools_backlog_test.sh" ci-scope-one-call
+expect "tools backlog: the ci-scope-spin-passed group passes" 0 '^ok   tools backlog: ci-scope-spin-passed$' sh "$here/tools_backlog_test.sh" ci-scope-spin-passed
 
 echo "$passed/$total passed"
 test "$passed" -eq "$total"
