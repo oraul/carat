@@ -2120,6 +2120,24 @@ group_scan_header_wrap() {
   check "scan-header-wrap: the header's Exits line names a missing file" 0 'missing file' sed -n '/^# Exits/p' "$here/scan_text.sh"
 }
 
+# long_before FILE PATTERN: the lines of the comment block right above the
+# line of FILE matching PATTERN that run past 78 columns, as "N:LENGTH", then
+# "none" when no line does.
+long_before() {
+  awk -v pat="$2" '/^#/ { if (!inblock) { start = NR; inblock = 1 } block[NR] = length($0); next } { if ($0 ~ pat && inblock) { for (i = start; i < NR; i++) if (block[i] > 78) { print i ":" block[i]; found = 1 } if (!found) print "none"; done = 1; exit } inblock = 0 } END { if (!done) print "no block" }' "$1"
+}
+
+# docs_entry: the docs entry of the header of tools/gates.sh as one line.
+docs_entry() {
+  sed -n '/^#   docs /,/^#   scenarios/p' "$here/gates.sh" | tr '\n#' '  ' | tr -s ' '
+}
+
+group_gates_header_wrap() {
+  check "gates-header-wrap: no header line of gates.sh runs past 78 columns" 0 '^none$' long_in "$here/gates.sh" 1 '^[^#]'
+  check "gates-header-wrap: no line of the comment above field() runs past 78 columns" 0 '^none$' long_before "$here/agent_guard.sh" '^field[(][)]'
+  check "gates-header-wrap: the docs entry still names every script" 0 'scan_text[.]sh, and rules[.]sh needs CLAUDE[.]md' docs_entry
+}
+
 groups=${*:-redirect-read cp-target openspec-pin modules hook-cwd json-escapes tilde uniq-value cd-relative change-lookup printf-header dangling-link worktree-once ruby-guard trailer-copies binary-scan gate-paths replace-refs merge-resolution fail-count scanner-status attribution-block scenario-names docs-one-fail session-line shared-helpers gates-header unused-vars hosted-origin ci-scope ci-scope-renames ci-scope-one-call ci-scope-spin-passed ci-scope-sha-case ci-scope-defaults ci-scope-answer-comment ci-scope-environment open-pr-branch-read open-pr-branch-types open-pr-same-part open-pr-view-once open-pr-scanner-status open-pr-whole-match risky-config config-formats scan-missing-file scan-scheme-host bare-assign-compare scan-log-once shared-patterns rules-header documentation-comment spec-preview-kept spec-pin-makefile run-tests-usage spinel-trap docs-lint-budget-comment docs-lint-sprint-once docs-lint-own-change docs-lint-header-lanes metrics-compare-missing metrics-field-read metrics-field-glob metrics-pickers metrics-grep-lowest analysis-rounds-digits generators-compile generators-header docs-lint-placeholders new-comment-wrap new-fill-comment gen-rows-typed gen-one-lookup tools-test-scope-fallbacks tools-test-scope-filters tools-test-scope-alone tools-test-blank-line tools-test-open-pr-refusals tools-test-forged-git tools-test-hook-count tools-test-hook-tmpdir tools-test-spec-cases tools-test-bare-boundary tools-test-records-once tools-test-line-start tools-test-wrapper-status tools-test-none-copy tools-test-pr-scan-name tools-test-toolchain-case tools-test-refspec-once tools-test-compare-message count-names origin-url-lines}
 for g in $groups; do
   case $g in
@@ -2215,6 +2233,7 @@ for g in $groups; do
     tools-test-refspec-once) group_tools_test_refspec_once ;;
     tools-test-compare-message) group_tools_test_compare_message ;;
     count-names) group_count_names ;;
+    gates-header-wrap) group_gates_header_wrap ;;
     scan-header-wrap) group_scan_header_wrap ;;
     bare-assign-flow) group_bare_assign_flow ;;
     url-userinfo) group_url_userinfo ;;
