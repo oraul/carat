@@ -217,7 +217,7 @@ module Carat
           file = @files[@file_of[i]]
           text = @texts[i]
           return unless SafeText.plain?(file) && SafeText.plain?(text)
-          prefix = "#{file}:#{@numbers[i]}: ".length
+          prefix = file.length + 1 + Grep.digits(@numbers[i]) + 2
           t = 0
           while t < @terms.length
             term = @terms[t]
@@ -331,6 +331,17 @@ module Carat
           out = [""]
           out.clear
           out
+        end
+
+        # The decimal digits of a line number, without the String to_s makes.
+        #: (Integer) -> Integer
+        def self.digits(n)
+          count = 1
+          while n >= 10
+            n /= 10
+            count += 1
+          end
+          count
         end
 
         # An empty list the compiler types as integers.

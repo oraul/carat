@@ -85,10 +85,18 @@ module Carat
           end
         end
 
-        # The characters before byte b of the text.
+        # The characters before byte b of the text: the bytes that do not
+        # continue a character, counted in place, since a row asks for it
+        # several times at every key.
         #: (String, Integer) -> Integer
         def self.char_column(text, b)
-          text.byteslice(0, b).to_s.length
+          n = 0
+          i = 0
+          while i < b
+            n += 1 if (text.getbyte(i).to_i & 0xC0) != 0x80
+            i += 1
+          end
+          n
         end
 
         # The sort key of a match: higher for a better score, then for a

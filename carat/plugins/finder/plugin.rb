@@ -98,6 +98,7 @@ module Carat
         # @rbs @preview_float: Integer
         # @rbs @list_box: String
         # @rbs @preview_box: String
+        # @rbs @preview_line: Integer
         # @rbs @rows: Integer
         # @rbs @cols: Integer
         # @rbs @styled: bool
@@ -129,6 +130,7 @@ module Carat
           @preview_float = 0
           @list_box = ""
           @preview_box = ""
+          @preview_line = -1
           @rows = 24
           @cols = 80
           @styled = false
@@ -506,6 +508,7 @@ module Carat
         def close_preview(host)
           host.close_float(@preview_float) if @preview_float != 0
           @preview_float = 0
+          @preview_line = -1
         end
 
         # Shows the list float, and the preview beside it on a wide
@@ -516,7 +519,10 @@ module Carat
         # the painter joins with tees, and in the column after it under
         # none; the list's bottom border holds the picker's keys (FOOTER).
         # A float whose box is unchanged is refilled in place, so typing
-        # and moving the highlight keep the floats the finder opened.
+        # and moving the highlight keep the floats the finder opened; the
+        # grep preview of the line it already shows is left as it is, since
+        # a key that kept the highlighted line would rebuild a screen of
+        # rows for the same text.
         #: (Carat::PluginApi::Host) -> void
         def refresh(host)
           cols = @cols
@@ -549,9 +555,12 @@ module Carat
           preview_title = grep? ? @index.shown_path(@matches[@selected]) : SafeText.of(selected_path)
           shown = float_at(margin + width + frame - join, height, room - width - 2 * frame + join, preview_title)
           preview_box = box_key(shown)
+          line = grep? ? @index.line_at(@matches[@selected]) : -1
+          return if line >= 0 && @preview_float != 0 && @preview_box == preview_box && @preview_line == line
           @preview_float = show_float(host, @preview_float, @preview_box == preview_box, shown, preview_lines(host, height))
           style_preview(host)
           @preview_box = preview_box
+          @preview_line = line
         end
 
         # Shows the typed text on the list float's first row, where the
@@ -667,9 +676,10 @@ module Carat
           top = list_top(height)
           row = @selected - top + QUERY_ROWS
           spans = Grep.no_ints
+          found = Grep.no_ints
           r = 0
           while top + r < @matches.length && r < height
-            style_row(spans, QUERY_ROWS + r, @matches[top + r], top + r == @selected, rows[QUERY_ROWS + r].length - MARK.length)
+            style_row(spans, found, QUERY_ROWS + r, @matches[top + r], top + r == @selected, rows[QUERY_ROWS + r].length - MARK.length)
             r += 1
           end
           host.style_float(@list_float, row, spans)
@@ -685,9 +695,10 @@ module Carat
 
         # Appends the spans of one row of the list at the screen row of the
         # float: for the highlighted row its mark and label, for another its
-        # folder dim, then the matched letters.
-        #: (Array[Integer], Integer, Integer, bool, Integer) -> void
-        def style_row(spans, row, match, chosen, length)
+        # folder dim, then the matched letters, which found holds, one
+        # list for every row of the list since a key restyles them all.
+        #: (Array[Integer], Array[Integer], Integer, Integer, bool, Integer) -> void
+        def style_row(spans, found, row, match, chosen, length)
           if chosen
             if @styled
               spans << row << 0 << 1 << @mark_group
@@ -695,7 +706,7 @@ module Carat
             end
           end
           folder = 0
-          found = Grep.no_ints
+          found.clear
           if grep?
             folder = @index.folder_chars(match)
             @index.match_columns(match, found)
