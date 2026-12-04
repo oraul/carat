@@ -132,12 +132,9 @@ module Carat
           return tick || served || applied
         end
         start = @start_screen
-        if start.showing
-          start.dismiss
-          take_bytes(state, bytes)
-          return true
-        end
-        take_bytes(state, bytes) || applied
+        shown = start.showing
+        start.dismiss
+        take_bytes(state, bytes) || shown || applied
       end
 
       #: () -> KeyDecoder
@@ -227,12 +224,7 @@ module Carat
       # is due; true when it moved and the screen should be redrawn.
       #: () -> bool
       def tick
-        start = @start_screen
-        return false unless start.animating?
-        now = @clock.now
-        return false unless start.due?(now)
-        start.advance(now)
-        true
+        @start_screen.advance(@clock.now)
       end
 
       # Decodes the bytes and handles the keys; what stays pending waits
