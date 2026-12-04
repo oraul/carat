@@ -4,7 +4,7 @@
 # subject is over 72 characters, and the lines of the agent file and the
 # documents that say so. tools/tools_test.sh runs every group as a case.
 # Usage: sh tools/commit_subject_guard_test.sh [GROUP...]   with no group, every group runs;
-# groups: subject-m, subject-file, subject-docs, review-cd, review-semicolon, review-leading-break, review-paragraph, review-header-width, review-design-subject, review-stale-file, review-git-write, review-script-write, review-tools-case, review-comment-width
+# groups: subject-m, subject-file, subject-docs, review-cd, review-semicolon, review-leading-break, review-paragraph, review-header-width, review-design-subject, review-stale-file, review-git-write, review-script-write, review-tools-case, review-comment-width, review-blank-m
 # Run from anywhere; paths come from this file's place.
 set -u
 here=$(cd "$(dirname "$0")" && pwd)
@@ -454,7 +454,37 @@ group_review_comment_width() {
     wide_comment_lines
 }
 
-groups=${*:-subject-m subject-file subject-docs review-cd review-semicolon review-leading-break review-paragraph review-header-width review-design-subject review-stale-file review-git-write review-script-write review-tools-case review-comment-width}
+group_review_blank_m() {
+  s72=$(subj 72)
+  s80=$(subj 80)
+  tail_80="a commit subject of 80 characters, over the limit of 72: shorten it and commit again"
+  mkdir -p "$proj/tmp"
+  printf '%s\n' "$s80" > "$proj/tmp/old-long.txt"
+  check "review-blank-m: contributor judges the second -m after an empty first one" 2 "$tail_80" \
+    bash_call "git commit -q -m '' -m \\\"$s80\\\""
+  check "review-blank-m: contributor judges the second -m after a blank first one" 2 "$tail_80" \
+    bash_call "git commit -q -m ' ' -m \\\"$s80\\\""
+  check "review-blank-m: contributor judges the second -m after an empty -mVALUE" 2 "$tail_80" \
+    bash_call "git commit -q -m'' -m \\\"$s80\\\""
+  check "review-blank-m: contributor judges the second -m after an empty --message=" 2 "$tail_80" \
+    bash_call "git commit -q --message= -m \\\"$s80\\\""
+  check "review-blank-m: contributor judges the second -m after an empty --message VALUE" 2 "$tail_80" \
+    bash_call "git commit -q --message '' --message \\\"$s80\\\""
+  check "review-blank-m: contributor judges the second -m after an empty -qm" 2 "$tail_80" \
+    bash_call "git commit -q -qm '' -m \\\"$s80\\\""
+  check "review-blank-m: contributor judges the third -m after two blank ones" 2 "$tail_80" \
+    bash_call "git commit -q -m '' -m ' ' -m \\\"$s80\\\""
+  check "review-blank-m: contributor judges a -F file after a blank -m" 2 "$tail_80" \
+    bash_call "git commit -q -m '' -F tmp/old-long.txt"
+  check "review-blank-m: contributor passes a 72-character second -m after an empty first" 0 '^$' \
+    bash_call "git commit -q -m '' -m \\\"$s72\\\""
+  check "review-blank-m: contributor passes a lone empty -m" 0 '^$' \
+    bash_call "git commit -q -m ''"
+  check "review-blank-m: contributor still judges a non-blank first -m only" 0 '^$' \
+    bash_call "git commit -q -m \\\"feat: x\\\" -m \\\"$s80\\\""
+}
+
+groups=${*:-subject-m subject-file subject-docs review-cd review-semicolon review-leading-break review-paragraph review-header-width review-design-subject review-stale-file review-git-write review-script-write review-tools-case review-comment-width review-blank-m}
 for g in $groups; do
   case $g in
     subject-m) group_subject_m ;;
@@ -471,6 +501,7 @@ for g in $groups; do
     review-script-write) group_review_script_write ;;
     review-tools-case) group_review_tools_case ;;
     review-comment-width) group_review_comment_width ;;
+    review-blank-m) group_review_blank_m ;;
     *) echo "unknown group: $g"; exit 2 ;;
   esac
 done
