@@ -602,10 +602,12 @@ group_cruby_scope() {
 }
 
 # guard_says COMMAND: the contributor guard's exit status and output for a
-# Bash call of COMMAND, given already escaped for JSON.
+# Bash call of COMMAND, given already escaped for JSON, in a project /w that
+# does not exist: the guard refuses every call while the repository's own
+# configuration sets a risky key, as the CI checkout's http.extraheader does.
 guard_says() {
   printf '{"session_id":"s","hook_event_name":"PreToolUse","tool_name":"Bash","tool_input":{"command":"%s","description":"d"}}' "$1" |
-    CLAUDE_PROJECT_DIR="$PWD" sh tools/agent_guard.sh contributor 2>&1
+    CLAUDE_PROJECT_DIR=/w sh tools/agent_guard.sh contributor 2>&1
   echo "exit $?"
 }
 
