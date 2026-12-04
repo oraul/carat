@@ -3,7 +3,7 @@
 # admits and refuses, and the other tools the sprint's tasks touch.
 # tools/tools_test.sh runs every group as a case.
 # Usage: sh tools/tools_backlog_test.sh [GROUP...]   with no group, every group runs;
-# groups: redirect-read, cp-target, openspec-pin, modules, hook-cwd, json-escapes, tilde, uniq-value, cd-relative, change-lookup, printf-header, dangling-link, worktree-once, ruby-guard, trailer-copies, binary-scan, gate-paths, replace-refs, merge-resolution, fail-count, scanner-status, attribution-block, scenario-names, docs-one-fail, session-line, shared-helpers, gates-header, unused-vars, hosted-origin, ci-scope, ci-scope-renames, ci-scope-one-call, ci-scope-spin-passed, ci-scope-sha-case, ci-scope-defaults, ci-scope-answer-comment, ci-scope-environment, open-pr-branch-read, open-pr-branch-types, open-pr-same-part, open-pr-view-once, open-pr-scanner-status, open-pr-whole-match, risky-config, config-formats, scan-missing-file, scan-scheme-host, bare-assign-compare, scan-log-once, shared-patterns, rules-header, documentation-comment, spec-preview-kept, spec-pin-makefile, run-tests-usage, spinel-trap, docs-lint-budget-comment, docs-lint-sprint-once, docs-lint-own-change, docs-lint-header-lanes, metrics-compare-missing, metrics-field-read, metrics-field-glob, metrics-pickers, metrics-grep-lowest, analysis-rounds-digits, generators-compile, generators-header, docs-lint-placeholders, new-comment-wrap, new-fill-comment, gen-rows-typed, gen-one-lookup, tools-test-scope-fallbacks, tools-test-scope-filters, tools-test-scope-alone, tools-test-blank-line, tools-test-open-pr-refusals, tools-test-forged-git
+# groups: redirect-read, cp-target, openspec-pin, modules, hook-cwd, json-escapes, tilde, uniq-value, cd-relative, change-lookup, printf-header, dangling-link, worktree-once, ruby-guard, trailer-copies, binary-scan, gate-paths, replace-refs, merge-resolution, fail-count, scanner-status, attribution-block, scenario-names, docs-one-fail, session-line, shared-helpers, gates-header, unused-vars, hosted-origin, ci-scope, ci-scope-renames, ci-scope-one-call, ci-scope-spin-passed, ci-scope-sha-case, ci-scope-defaults, ci-scope-answer-comment, ci-scope-environment, open-pr-branch-read, open-pr-branch-types, open-pr-same-part, open-pr-view-once, open-pr-scanner-status, open-pr-whole-match, risky-config, config-formats, scan-missing-file, scan-scheme-host, bare-assign-compare, scan-log-once, shared-patterns, rules-header, documentation-comment, spec-preview-kept, spec-pin-makefile, run-tests-usage, spinel-trap, docs-lint-budget-comment, docs-lint-sprint-once, docs-lint-own-change, docs-lint-header-lanes, metrics-compare-missing, metrics-field-read, metrics-field-glob, metrics-pickers, metrics-grep-lowest, analysis-rounds-digits, generators-compile, generators-header, docs-lint-placeholders, new-comment-wrap, new-fill-comment, gen-rows-typed, gen-one-lookup, tools-test-scope-fallbacks, tools-test-scope-filters, tools-test-scope-alone, tools-test-blank-line, tools-test-open-pr-refusals, tools-test-forged-git, tools-test-hook-count
 # Run from anywhere; paths come from this file's place.
 set -u
 here=$(cd "$(dirname "$0")" && pwd)
@@ -1861,7 +1861,21 @@ group_tools_test_forged_git() {
   check "tools-test-forged-git: the planted directory's own .git goes first" 0 '^1$' count_in "$here/tools_test.sh" '^rm -rf "[$]proj/tmp/[.]planted/[.]git"$'
 }
 
-groups=${*:-redirect-read cp-target openspec-pin modules hook-cwd json-escapes tilde uniq-value cd-relative change-lookup printf-header dangling-link worktree-once ruby-guard trailer-copies binary-scan gate-paths replace-refs merge-resolution fail-count scanner-status attribution-block scenario-names docs-one-fail session-line shared-helpers gates-header unused-vars hosted-origin ci-scope ci-scope-renames ci-scope-one-call ci-scope-spin-passed ci-scope-sha-case ci-scope-defaults ci-scope-answer-comment ci-scope-environment open-pr-branch-read open-pr-branch-types open-pr-same-part open-pr-view-once open-pr-scanner-status open-pr-whole-match risky-config config-formats scan-missing-file scan-scheme-host bare-assign-compare scan-log-once shared-patterns rules-header documentation-comment spec-preview-kept spec-pin-makefile run-tests-usage spinel-trap docs-lint-budget-comment docs-lint-sprint-once docs-lint-own-change docs-lint-header-lanes metrics-compare-missing metrics-field-read metrics-field-glob metrics-pickers metrics-grep-lowest analysis-rounds-digits generators-compile generators-header docs-lint-placeholders new-comment-wrap new-fill-comment gen-rows-typed gen-one-lookup tools-test-scope-fallbacks tools-test-scope-filters tools-test-scope-alone tools-test-blank-line tools-test-open-pr-refusals tools-test-forged-git}
+SLICE_HOOK_FROM='^agents='
+SLICE_HOOK_UNTIL='^fresh hooks$'
+
+group_tools_test_hook_count() {
+  n="guard: every hook line resolves main the same way"
+  m=$(tree_copy hook-count)
+  cp "$m/.claude/agents/contributor.md" "$m/.claude/agents/extra.md"
+  slice_run "$m" "$SLICE_HOOK_FROM" "$SLICE_HOOK_UNTIL" "" > "$proj/hook-count.out"
+  check "tools-test-hook-count: the slice over a tree with one more agent has the case" 0 '^ok$' case_state "$proj/hook-count.out" "$n"
+  real=$(tree_copy hook-count-real)
+  slice_run "$real" "$SLICE_HOOK_FROM" "$SLICE_HOOK_UNTIL" "" > "$proj/hook-count-real.out"
+  check "tools-test-hook-count: the checkout passes the case" 0 '^ok$' case_state "$proj/hook-count-real.out" "$n"
+}
+
+groups=${*:-redirect-read cp-target openspec-pin modules hook-cwd json-escapes tilde uniq-value cd-relative change-lookup printf-header dangling-link worktree-once ruby-guard trailer-copies binary-scan gate-paths replace-refs merge-resolution fail-count scanner-status attribution-block scenario-names docs-one-fail session-line shared-helpers gates-header unused-vars hosted-origin ci-scope ci-scope-renames ci-scope-one-call ci-scope-spin-passed ci-scope-sha-case ci-scope-defaults ci-scope-answer-comment ci-scope-environment open-pr-branch-read open-pr-branch-types open-pr-same-part open-pr-view-once open-pr-scanner-status open-pr-whole-match risky-config config-formats scan-missing-file scan-scheme-host bare-assign-compare scan-log-once shared-patterns rules-header documentation-comment spec-preview-kept spec-pin-makefile run-tests-usage spinel-trap docs-lint-budget-comment docs-lint-sprint-once docs-lint-own-change docs-lint-header-lanes metrics-compare-missing metrics-field-read metrics-field-glob metrics-pickers metrics-grep-lowest analysis-rounds-digits generators-compile generators-header docs-lint-placeholders new-comment-wrap new-fill-comment gen-rows-typed gen-one-lookup tools-test-scope-fallbacks tools-test-scope-filters tools-test-scope-alone tools-test-blank-line tools-test-open-pr-refusals tools-test-forged-git tools-test-hook-count}
 for g in $groups; do
   case $g in
     redirect-read) group_redirect_read ;;
@@ -1943,6 +1957,7 @@ for g in $groups; do
     tools-test-blank-line) group_tools_test_blank_line ;;
     tools-test-open-pr-refusals) group_tools_test_open_pr_refusals ;;
     tools-test-forged-git) group_tools_test_forged_git ;;
+    tools-test-hook-count) group_tools_test_hook_count ;;
     *) echo "unknown group: $g"; exit 2 ;;
   esac
 done
