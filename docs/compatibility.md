@@ -636,7 +636,7 @@ Differences from Neovim: `listchars` takes only `tab`, `trail`, and `nbsp`, refu
 
 ## Start screen
 
-Started with no argument or on a directory, Carat shows a start screen over the empty buffer in place of Neovim's intro message: a point, the gem's table, crown, and pavilion, a sparkle at its top, and then `c a r a t` with three key hints, six frames 0.125 s apart, the last staying until a key, which ends the screen and is handled as usual (`editor_start_screen`, every frame in its snapshot).
+Started with no argument or on a directory, Carat shows a start screen over the empty buffer in place of Neovim's intro message: a point, the gem's table, crown, and pavilion, a sparkle at its top, and then `c a r a t`, the version under it, and six key hints in two columns, six frames 0.125 s apart, the last staying until a key, which ends the screen and is handled as usual (`editor_start_screen`, every frame in its snapshot).
 
 | Option | Values | Effect | Problem | Tests |
 | --- | --- | --- | --- | --- |
@@ -644,7 +644,7 @@ Started with no argument or on a directory, Carat shows a start screen over the 
 | `option.reducedmotion` | `false` (default), `true` | Shows the last frame at once, with no animation | `file:line: option.reducedmotion takes true or false` | `editor_start_screen`, `domain_options_config` |
 | `NO_COLOR` (environment) | set and not empty | The start screen in ASCII glyphs and the `Normal` group; the rest of the editor keeps the theme | none | `editor_start_screen` |
 
-The gem takes the theme's `Operator`, `Function`, and `Keyword` colors, the point `Type`, the sparkle and the wordmark `Title`, and the hints `Special` and `Comment`. A window smaller than 20 columns or 15 rows shows only the wordmark. Differences from Neovim: there is no `:intro`, and the intro's `shortmess` flag `I` is `option.startscreen`; `:set reducedmotion` changes the progress bar at once, while `startscreen`, read only at startup, answers `Not implemented: :set startscreen live` to a form that would change it.
+The gem takes the theme's `Operator`, `Function`, and `Keyword` colors, the point `Type`, the sparkle and the wordmark `Title`, the version `MsgDim`, and the hints `Special` and `Comment`. A window smaller than 40 columns or 16 rows shows only the wordmark. Differences from Neovim: there is no `:intro`, and the intro's `shortmess` flag `I` is `option.startscreen`; `:set reducedmotion` changes the progress spinner at once, while `startscreen`, read only at startup, answers `Not implemented: :set startscreen live` to a form that would change it.
 
 ## Layout slots
 
