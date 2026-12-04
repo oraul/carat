@@ -316,4 +316,4 @@
 ## 16. The review of round 1.3 (sprint task 10)
 
 - [x] 16.1 Eight review-round groups are missing from the default group list and the header (finding: Eight review-round groups are missing from the default group list and the header) [review] (test: sh tools/tools_backlog_test.sh default-groups)
-- [ ] 16.2 GREP_RUNS is not checked to be digits (finding: GREP_RUNS is not checked to be digits) [review] (test: sh tools/tools_backlog_test.sh grep-runs-digits)
+- [x] 16.2 GREP_RUNS is not checked to be digits (finding: GREP_RUNS is not checked to be digits) [review] (test: sh tools/tools_backlog_test.sh grep-runs-digits)
