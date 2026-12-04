@@ -56,3 +56,10 @@
 - [x] 6.1 Push runs with no repository-root trusted check, the pull has one (finding: Push runs with no repository-root trusted check, the pull has one) [review] (test: make test-one T=test/editor_git_push_root.rb)
 - [x] 6.2 A narrow explorer colors the last character of a name with the git mark's group (finding: A narrow explorer colors the last character of a name with the git mark's group) [review] (test: make test-one T=test/plugins_explorer_git_narrow.rb)
 - [x] 6.3 SafeText does not blank every invisible format character it says it does (finding: SafeText does not blank every invisible format character it says it does) [review] (test: make test-one T=test/plugins_git_invisible.rb)
+
+## 9. The findings of the review round 4
+
+- [ ] 7.1 The diff and the blame run git from the working directory with no check of the repository root (finding: The diff and the blame run git from the working directory with no check of the repository root) [review] (test: make test-one T=test/editor_git_view_root.rb)
+- [ ] 7.2 A push or pull started while a pull runs clears the pull's HEAD and the buffers are never marked (finding: A push or pull started while a pull runs clears the pull's HEAD and the buffers are never marked) [review] (test: make test-one T=test/editor_git_transport_busy.rb)
+- [ ] 7.3 The git-panel spec still says the root is accepted only inside the working directory (finding: The git-panel spec still says the root is accepted only inside the working directory) [review] (test: sh tools/git_tools_docs_test.sh spec)
+- [ ] 7.4 Host#cancel_task and run_program comments do not say what docs/plugins.md now says (finding: Host#cancel_task and run_program comments do not say what docs/plugins.md now says) [review] (test: sh tools/git_tools_docs_test.sh comments)
