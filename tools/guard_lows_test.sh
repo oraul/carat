@@ -6,7 +6,7 @@
 # groups: skill-guard, skill-matchers, skill-docs, pager, openspec-cmd, spec-range,
 # prefix-docs, map-order, count-docs, paste-docs, openspec-words, design-parent,
 # paste-reads, deferred-links, scenario-names, readme-ranges, task-ids, commit-scopes, commit-scopes-own, commit-scopes-diff,
-# commit-scopes-rename
+# commit-scopes-rename, commit-scopes-many
 # Run from anywhere; paths come from this file's place.
 set -u
 here=$(cd "$(dirname "$0")" && pwd)
@@ -398,7 +398,38 @@ group_commit_scopes_rename() {
   done
 }
 
-groups=${*:-skill-guard skill-matchers skill-docs pager openspec-cmd spec-range prefix-docs map-order count-docs paste-docs openspec-words design-parent paste-reads deferred-links scenario-names readme-ranges task-ids commit-scopes commit-scopes-own commit-scopes-diff commit-scopes-rename}
+# many_fixture DIR SCOPE: a repository whose branch has one commit, with the
+# scope SCOPE, that adds two changes: aaa-first (task 1.1) and zzz-second (task 3.4).
+many_fixture() {
+  git init -q -b main "$1" > /dev/null 2>&1
+  mkdir -p "$1/tools"
+  cp "$here/guard_lows_test.sh" "$1/tools/guard_lows_test.sh"
+  git -C "$1" add -A
+  git -C "$1" -c user.name=t -c user.email=t@t commit -q -m "chore: base"
+  git -C "$1" checkout -q -b work
+  mkdir -p "$1/openspec/changes/aaa-first" "$1/openspec/changes/zzz-second"
+  echo "- [ ] 1.1 A task" > "$1/openspec/changes/aaa-first/tasks.md"
+  echo "- [ ] 3.4 A task" > "$1/openspec/changes/zzz-second/tasks.md"
+  git -C "$1" add -A
+  git -C "$1" -c user.name=t -c user.email=t@t commit -q -m "feat($2): a task"
+}
+
+# A branch that adds two changes: a scope is accepted when any added tasks.md
+# has the task, and refused when none has.
+group_commit_scopes_many() {
+  for sc in t3-4 t1-1 t9-9; do
+    fx="$proj/many-$sc"
+    many_fixture "$fx" "$sc"
+    case $sc in
+      t9-9) want=1 pat='t9-9' ;;
+      *) want=0 pat='^ok   guard lows: commit-scopes$' ;;
+    esac
+    check "commit-scopes-many: two changes added, the scope $sc" "$want" "$pat" \
+      sh -c 'cd "$1" && BASE=main sh tools/guard_lows_test.sh commit-scopes 2>&1; r=$?; exit $r' _ "$fx"
+  done
+}
+
+groups=${*:-skill-guard skill-matchers skill-docs pager openspec-cmd spec-range prefix-docs map-order count-docs paste-docs openspec-words design-parent paste-reads deferred-links scenario-names readme-ranges task-ids commit-scopes commit-scopes-own commit-scopes-diff commit-scopes-rename commit-scopes-many}
 for g in $groups; do
   case $g in
     skill-guard) group_skill_guard ;;
@@ -422,6 +453,7 @@ for g in $groups; do
     commit-scopes-own) group_commit_scopes_own ;;
     commit-scopes-diff) group_commit_scopes_diff ;;
     commit-scopes-rename) group_commit_scopes_rename ;;
+    commit-scopes-many) group_commit_scopes_many ;;
     *) echo "unknown group: $g"; exit 2 ;;
   esac
 done
