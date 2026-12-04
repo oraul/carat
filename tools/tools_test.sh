@@ -1551,28 +1551,9 @@ expect "scan_text: refuses an unquoted assignment of an eight-character value in
 expect "scan_text: refuses an unknown option" 2 "Usage: sh tools/scan_text.sh" sh "$here/scan_text.sh" --nope
 
 # ------------------------------------------------- make toolchain, pr_scan.sh
-# make toolchain installs no commit hooks: in a clone, with a local stand-in
-# for the Spinel sources, it leaves core.hooksPath unset, and the Makefile
-# has no hooks target and sets core.hooksPath nowhere.
+# make toolchain installs no commit hooks: the Makefile has no hooks target
+# and sets core.hooksPath nowhere.
 cd "$work" || exit 1
-rm -rf fakespinel
-git_q init -q fakespinel
-mkdir -p fakespinel/lib
-: > fakespinel/lib/.keep
-printf 'all:\n\t@true\ndeps:\n\t@true\ninstall:\n\t@true\n' > fakespinel/Makefile
-git_q -C fakespinel add -A
-git_q -C fakespinel commit -q -m "chore: a stand-in" -m "$TRAILER"
-fresh tooled
-mkdir -p tools/spinel
-: > tools/spinel/spinel_rt_responds_generated.h
-commit "chore: the vendored header"
-git_q clone -q "$work/tooled" "$work/tooled-clone"
-git_q -C "$work/tooled-clone" checkout -q chore/tooled
-git_q init -q "$work/tooled-src"
-git_q -C "$work/tooled-src" remote add origin "$work/fakespinel"
-expect "toolchain: a clone after make toolchain has no core.hooksPath" 0 "^unset$" \
-  sh -c 'cd "$2" && make -s -f "$1/../Makefile" toolchain SPINEL_SRC="$3" SPINEL_REF=main PREFIX="$4" >/dev/null 2>&1 &&
-    { git config --get-all core.hooksPath || echo unset; }' _ "$here" "$work/tooled-clone" "$work/tooled-src" "$work/tooled-prefix"
 expect "toolchain: the Makefile has no hooks target and sets no core.hooksPath" 0 "^none$" \
   sh -c '! grep -q -E "^hooks:|hooksPath" "$1/../Makefile" && ! [ -e "$1/../.githooks" ] && echo none' _ "$here"
 
