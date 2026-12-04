@@ -62,6 +62,7 @@ gate_text() {
   out=$(sh "$3/gates.sh" pr-body "$2") || refuse "the body fails the pr-body gate:
 $out"
   out=$(tr -d '\r' < "$1" | sh "$3/scan_text.sh" --where title)
+  [ $? -ne 2 ] || refuse "tools/scan_text.sh failed, so the title was not read"
   [ -z "$out" ] || refuse "the title holds forbidden text:
 $out"
 }
