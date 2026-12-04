@@ -1001,6 +1001,11 @@ expect "docs_lint: refuses CLAUDE.md over its budget" 1 "FAIL budgets: CLAUDE.md
 docs readmebudget
 head -c 6145 /dev/zero | tr '\0' x | fold -w 64 > README.md
 expect "docs_lint: refuses README.md over its budget" 1 "FAIL budgets: README.md is [0-9]+ bytes, over its budget of 6144" doclint
+docs readmepara
+printf '# readme\n\n%s\n' "$(head -c 601 /dev/zero | tr '\0' x)" > README.md
+expect "docs_lint: refuses a README.md paragraph over 600 bytes" 1 "FAIL paragraphs: README[.]md:3 is 601 bytes, over the 600 of a paragraph" doclint
+printf '# readme\n\n%s\n' "$(head -c 600 /dev/zero | tr '\0' x)" > README.md
+expect "docs_lint: passes a README.md paragraph of 600 bytes" 0 "ok   paragraphs: " doclint
 docs agent
 head -c 8193 /dev/zero | tr '\0' x >> .claude/agents/x.md
 expect "docs_lint: refuses an agent file over its budget" 1 "FAIL budgets: .claude/agents/x.md" doclint
@@ -2001,6 +2006,7 @@ expect "readme rewrite: the key-docs group passes" 0 '^ok   readme rewrite: key-
 expect "readme rewrite: the summary-docs group passes" 0 '^ok   readme rewrite: summary-docs$' sh "$here/readme_rewrite_test.sh" summary-docs
 expect "readme rewrite: the readme group passes" 0 '^ok   readme rewrite: readme$' sh "$here/readme_rewrite_test.sh" readme
 expect "readme rewrite: the budget group passes" 0 '^ok   readme rewrite: budget$' sh "$here/readme_rewrite_test.sh" budget
+expect "readme rewrite: the paragraphs group passes" 0 '^ok   readme rewrite: paragraphs$' sh "$here/readme_rewrite_test.sh" paragraphs
 
 echo "$passed/$total passed"
 test "$passed" -eq "$total"

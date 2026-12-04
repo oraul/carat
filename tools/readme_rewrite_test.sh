@@ -454,7 +454,47 @@ group_budget() {
   fi
 }
 
-groups=${*:-targets workflow-docs config-docs ex-docs view-docs key-docs summary-docs readme budget}
+# long_line BYTES: one line of exactly BYTES bytes of words.
+long_line() {
+  awk -v n="$1" 'BEGIN { s = ""; while (length(s) < n) s = s "word "; print substr(s, 1, n - 1) "x" }'
+}
+
+# group_paragraphs: tools/docs_lint.sh refuses a README.md paragraph past 600
+# bytes (the lines of a run of non-blank lines joined by a space; a bullet,
+# a heading, and a fenced line are each judged alone or not at all), and
+# this repository's README.md passes.
+group_paragraphs() {
+  d=$(lint_tree para-over)
+  { echo "# readme"; echo; long_line 601; } > "$d/README.md"
+  out=$(lint_out "$d")
+  case $out in
+    *"FAIL paragraphs: README.md:3 is 601 bytes, over the 600 of a paragraph"*) ;;
+    *) echo "fail: docs_lint does not refuse a README.md paragraph of 601 bytes"; printf '%s\n' "$out" | grep paragraphs | sed 's/^/  | /'; fail=1 ;;
+  esac
+  d=$(lint_tree para-wrapped)
+  { echo "# readme"; echo; long_line 300; long_line 300; } > "$d/README.md"
+  out=$(lint_out "$d")
+  case $out in
+    *"FAIL paragraphs: README.md:3 is 601 bytes"*) ;;
+    *) echo "fail: docs_lint does not count the lines of a wrapped README.md paragraph together"; printf '%s\n' "$out" | grep paragraphs | sed 's/^/  | /'; fail=1 ;;
+  esac
+  d=$(lint_tree para-at)
+  { echo "# readme"; echo; long_line 600; echo; long_line 590 | sed 's/^/- /'; long_line 50 | sed 's/^/- /'
+    echo; echo '```'; long_line 700; echo '```'; } > "$d/README.md"
+  out=$(lint_out "$d")
+  case $out in
+    *"FAIL paragraphs"*) echo "fail: docs_lint refuses a README.md paragraph of 600 bytes, bullets of 592 and 52, or a long fenced line"; printf '%s\n' "$out" | grep paragraphs | sed 's/^/  | /'; fail=1 ;;
+    *"ok   paragraphs: "*) ;;
+    *) echo "fail: docs_lint prints no paragraphs line"; fail=1 ;;
+  esac
+  out=$(lint_out "$PWD")
+  case $out in
+    *"ok   paragraphs: "*) ;;
+    *) echo "fail: the paragraphs check does not pass on this repository's README.md"; printf '%s\n' "$out" | grep paragraphs | sed 's/^/  | /'; fail=1 ;;
+  esac
+}
+
+groups=${*:-targets workflow-docs config-docs ex-docs view-docs key-docs summary-docs readme budget paragraphs}
 for g in $groups; do
   case $g in
     targets) group_targets ;;
@@ -466,6 +506,7 @@ for g in $groups; do
     summary-docs) group_summary_docs ;;
     readme) group_readme ;;
     budget) group_budget ;;
+    paragraphs) group_paragraphs ;;
     *) echo "unknown group: $g"; exit 2 ;;
   esac
 done
