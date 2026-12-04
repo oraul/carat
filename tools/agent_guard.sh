@@ -56,9 +56,9 @@
 # message but a commit whose subject is over 72 characters (the subject
 # is the first -m message or the first line of the first -F file, cut at
 # a ";" in a -m message, which the lexer reads a line break as; a file
-# not yet written passes); make -s -k [-C
-# tmp/.NAME] TARGET with the variables of MAKE_VARS, no shell character in
-# a value; openspec and npx of the Makefile's OPENSPEC_PACKAGE alone;
+# not yet written passes, and a relative file after a cd is refused);
+# make -s -k [-C tmp/.NAME] TARGET with the variables of MAKE_VARS, no
+# shell character in a value; openspec and npx of the Makefile's OPENSPEC_PACKAGE alone;
 # mkdir rm cp mv touch chmod; [BASE=REV] sh tools/gates.sh GATE... or
 # pr-body FILE; never git push and never a pull request create tool or
 # API. A tmp/.NAME that exists is a worktree only when it is a linked
@@ -414,16 +414,21 @@ subject_of_message() {
 }
 
 # subject_of_file FILE: judges the first line of FILE that is not blank, in
-# the -C worktree when given, else in the project. A file that does not
-# exist yet (an earlier command of the line may write it), one that is not
-# a readable regular file, and standard input pass: git fails on a missing
-# file itself, and a pipe cannot be read twice.
+# the -C worktree when given, else in the project. A relative FILE after a
+# cd of the line is refused, since git would read it in the directory cd
+# chose, which an operator before it (a pipe, ||) may not even have
+# changed. A file that does not exist yet (an earlier command of the line
+# may write it), one that is not a readable regular file, and standard
+# input pass: git fails on a missing file itself, and a pipe cannot be read
+# twice.
 subject_of_file() {
   [ "$1" != - ] || return 0
   path=$1
   case "$path" in
     /*) ;;
-    *) case "${wt:-.}" in /*) path="$wt/$path" ;; *) path="$project/${wt:-.}/$path" ;; esac ;;
+    *)
+      [ -z "$moved" ] || refuse "git commit -F with a relative path after a cd, which the guard cannot read: give the file as an absolute path or commit with git -C tmp/.NAME instead of a cd: $path"
+      case "${wt:-.}" in /*) path="$wt/$path" ;; *) path="$project/${wt:-.}/$path" ;; esac ;;
   esac
   { [ -f "$path" ] && [ -r "$path" ]; } || return 0
   first=$(grep -a -m 1 -v '^[[:space:]]*$' "$path" 2> /dev/null) || return 0
@@ -777,7 +782,8 @@ judge() {
       shift 3
       for a in "$@"; do case "$a" in -*) refuse "the sed option $a" ;; esac; done ;;
     cd)
-      [ $# -eq 2 ] && project_or_worktree "$2" || refuse "cd other than to the project or a worktree tmp/.NAME: ${2:-}" ;;
+      [ $# -eq 2 ] && project_or_worktree "$2" || refuse "cd other than to the project or a worktree tmp/.NAME: ${2:-}"
+      moved=1 ;;
     git) git_form "$@" ;;
     make) make_form "$@" ;;
     sh) script_form "$@" ;;
@@ -875,6 +881,7 @@ IFS='
 '
 set -f
 pending=""
+moved=""
 set --
 for t in $tokens; do
   IFS=$default_ifs
