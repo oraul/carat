@@ -3,7 +3,7 @@
 # admits and refuses, and the other tools the sprint's tasks touch.
 # tools/tools_test.sh runs every group as a case.
 # Usage: sh tools/tools_backlog_test.sh [GROUP...]   with no group, every group runs;
-# groups: redirect-read, cp-target, openspec-pin, modules, hook-cwd, json-escapes, tilde, uniq-value, cd-relative, change-lookup, printf-header, dangling-link, worktree-once, ruby-guard, trailer-copies, binary-scan, gate-paths, replace-refs, merge-resolution, fail-count, scanner-status, attribution-block, scenario-names, docs-one-fail, session-line, shared-helpers, gates-header, unused-vars, hosted-origin, ci-scope, ci-scope-renames, ci-scope-one-call, ci-scope-spin-passed, ci-scope-sha-case, ci-scope-defaults, ci-scope-answer-comment, ci-scope-environment, open-pr-branch-read, open-pr-branch-types, open-pr-same-part, open-pr-view-once, open-pr-scanner-status, open-pr-whole-match, risky-config, config-formats, scan-missing-file, scan-scheme-host, bare-assign-compare, scan-log-once, shared-patterns, rules-header, documentation-comment, spec-preview-kept, spec-pin-makefile, run-tests-usage, spinel-trap, docs-lint-budget-comment, docs-lint-sprint-once, docs-lint-own-change, docs-lint-header-lanes, metrics-compare-missing
+# groups: redirect-read, cp-target, openspec-pin, modules, hook-cwd, json-escapes, tilde, uniq-value, cd-relative, change-lookup, printf-header, dangling-link, worktree-once, ruby-guard, trailer-copies, binary-scan, gate-paths, replace-refs, merge-resolution, fail-count, scanner-status, attribution-block, scenario-names, docs-one-fail, session-line, shared-helpers, gates-header, unused-vars, hosted-origin, ci-scope, ci-scope-renames, ci-scope-one-call, ci-scope-spin-passed, ci-scope-sha-case, ci-scope-defaults, ci-scope-answer-comment, ci-scope-environment, open-pr-branch-read, open-pr-branch-types, open-pr-same-part, open-pr-view-once, open-pr-scanner-status, open-pr-whole-match, risky-config, config-formats, scan-missing-file, scan-scheme-host, bare-assign-compare, scan-log-once, shared-patterns, rules-header, documentation-comment, spec-preview-kept, spec-pin-makefile, run-tests-usage, spinel-trap, docs-lint-budget-comment, docs-lint-sprint-once, docs-lint-own-change, docs-lint-header-lanes, metrics-compare-missing, metrics-field-read
 # Run from anywhere; paths come from this file's place.
 set -u
 here=$(cd "$(dirname "$0")" && pwd)
@@ -1407,7 +1407,32 @@ group_metrics_compare_missing() {
   check "metrics-compare-missing: the same names still pass" 0 'no allocation or analysis-round regression' mx_compare 'allocs.lh\t27.0\nrounds.carat\t2\n' 'allocs.lh\t27.0\nrounds.carat\t2\n'
 }
 
-groups=${*:-redirect-read cp-target openspec-pin modules hook-cwd json-escapes tilde uniq-value cd-relative change-lookup printf-header dangling-link worktree-once ruby-guard trailer-copies binary-scan gate-paths replace-refs merge-resolution fail-count scanner-status attribution-block scenario-names docs-one-fail session-line shared-helpers gates-header unused-vars hosted-origin ci-scope ci-scope-renames ci-scope-one-call ci-scope-spin-passed ci-scope-sha-case ci-scope-defaults ci-scope-answer-comment ci-scope-environment open-pr-branch-read open-pr-branch-types open-pr-same-part open-pr-view-once open-pr-scanner-status open-pr-whole-match risky-config config-formats scan-missing-file scan-scheme-host bare-assign-compare scan-log-once shared-patterns rules-header documentation-comment spec-preview-kept spec-pin-makefile run-tests-usage spinel-trap docs-lint-budget-comment docs-lint-sprint-once docs-lint-own-change docs-lint-header-lanes metrics-compare-missing}
+# mx_measure STUB: tools/metrics.sh measure beside an analysis_budget.sh whose
+# body is STUB, in a directory holding the two reports and a file named x;
+# prints the command's output and "left=N", the files besides x, the reports,
+# and the fake benchmark that the output directory holds.
+mx_measure() {
+  w=$proj/mxm
+  rm -rf "$w"
+  mkdir -p "$w/tools" "$w/work/out"
+  cp "$here/metrics.sh" "$w/tools/metrics.sh"
+  printf '#!/bin/sh\n%s\n' "$1" > "$w/tools/analysis_budget.sh"
+  printf '#!/bin/sh\necho "$1 lines=1 total=   5.0us allocs=1.0"\n' > "$w/work/bench"
+  : > "$w/work/x"
+  : > "$w/work/carat.timing"
+  : > "$w/work/runner.timing"
+  (cd "$w/work" && env CARAT_TIMING=carat.timing RUNNER_TIMING=runner.timing BENCH_RUN="sh bench" sh "$w/tools/metrics.sh" measure out/m.tsv lh 2>&1)
+  echo "status=$? left=$(ls -A "$w/work/out" | wc -l | tr -d ' ')"
+}
+
+group_metrics_field_read() {
+  check "metrics-field-read: a failed field read dies with a message of its own" 0 'metrics: the fields of carat[.]timing cannot be read' mx_measure 'echo boom >&2; exit 1'
+  check "metrics-field-read: a failed field read leaves no temporary file" 0 'status=1 left=0$' mx_measure 'exit 1'
+  check "metrics-field-read: a failed read of the runner's report names it" 0 'the fields of runner[.]timing cannot be read' mx_measure 'case $2 in *runner*) exit 1;; esac; echo "1.0 2"'
+  check "metrics-field-read: a read that works writes the measurement" 0 'status=0 left=1$' mx_measure 'echo "1.0 2"'
+}
+
+groups=${*:-redirect-read cp-target openspec-pin modules hook-cwd json-escapes tilde uniq-value cd-relative change-lookup printf-header dangling-link worktree-once ruby-guard trailer-copies binary-scan gate-paths replace-refs merge-resolution fail-count scanner-status attribution-block scenario-names docs-one-fail session-line shared-helpers gates-header unused-vars hosted-origin ci-scope ci-scope-renames ci-scope-one-call ci-scope-spin-passed ci-scope-sha-case ci-scope-defaults ci-scope-answer-comment ci-scope-environment open-pr-branch-read open-pr-branch-types open-pr-same-part open-pr-view-once open-pr-scanner-status open-pr-whole-match risky-config config-formats scan-missing-file scan-scheme-host bare-assign-compare scan-log-once shared-patterns rules-header documentation-comment spec-preview-kept spec-pin-makefile run-tests-usage spinel-trap docs-lint-budget-comment docs-lint-sprint-once docs-lint-own-change docs-lint-header-lanes metrics-compare-missing metrics-field-read}
 for g in $groups; do
   case $g in
     redirect-read) group_redirect_read ;;
@@ -1471,6 +1496,7 @@ for g in $groups; do
     docs-lint-own-change) group_docs_lint_own_change ;;
     docs-lint-header-lanes) group_docs_lint_header_lanes ;;
     metrics-compare-missing) group_metrics_compare_missing ;;
+    metrics-field-read) group_metrics_field_read ;;
     *) echo "unknown group: $g"; exit 2 ;;
   esac
 done
