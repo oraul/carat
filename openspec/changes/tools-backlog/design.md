@@ -2,7 +2,7 @@
 
 ## Tests
 
-Tools tasks name their own script's test, one group per task, written to fail before its fix: the new script tools/tools_backlog_test.sh holds the groups, and tools/tools_test.sh runs each group as a case, so the tools check holds it. A task that closes an entry whose code is gone names a search that finds nothing, and one that repeats another's defect is a `dup-of` of it. Tasks 11 and 12 are one line each until the start that reaches their sprint task splits them into their fixes and closures, each entry of the sprint file named in this design.
+Tools tasks name their own script's test, one group per task, written to fail before its fix: the new script tools/tools_backlog_test.sh holds the groups, and tools/tools_test.sh runs each group as a case, so the tools check holds it. A task that closes an entry whose code is gone names a search that finds nothing, and one that repeats another's defect is a `dup-of` of it. Every sprint task is split into its fixes and closures, each entry of the sprint file named in this design.
 
 ## The guard (sprint task 1, tasks 1 to 3)
 
