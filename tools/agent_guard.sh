@@ -57,12 +57,12 @@
 # is the first paragraph of the first -m message or of the first -F file,
 # its lines joined with spaces as git log --format=%s joins them; a file
 # not yet written passes, and a relative file after a cd is refused);
-# make -s -k [-C tmp/.NAME] TARGET with the variables of MAKE_VARS, no shell character in a value; openspec
-# and npx of the Makefile's OPENSPEC_PACKAGE alone;
-# mkdir rm cp mv touch chmod; [BASE=REV] sh tools/gates.sh GATE... or
-# pr-body FILE; never git push and never a pull request create tool or
-# API. A tmp/.NAME that exists is a worktree only when it is a linked
-# worktree of the project (worktree).
+# make -s -k [-C tmp/.NAME] TARGET with the variables of MAKE_VARS, no
+# shell character in a value; openspec and npx of the Makefile's
+# OPENSPEC_PACKAGE alone; mkdir rm cp mv touch chmod; [BASE=REV] sh
+# tools/gates.sh GATE... or pr-body FILE; never git push and never a pull
+# request create tool or API. A tmp/.NAME that exists is a worktree only
+# when it is a linked worktree of the project (worktree).
 #
 # Every call is refused while .git/config sets a RISKY_CONFIG key or a
 # fetch refspec other than a clone's, while the hooks directory holds a
