@@ -51,3 +51,27 @@ The tree's icons SHALL be drawn plain while syntax highlighting is off.
 #### Scenario: Syntax on again
 - **WHEN** `:syntax on` follows `:syntax off` with the tree shown
 - **THEN** the cell of "◊" on the "b.rb" line is in DevIconRb again
+
+### Requirement: The current file is marked and revealed
+The line of the file shown in the current window SHALL carry the `current` icon, the bar, in the marker column and SHALL be the current row, drawn as the selected row of design section 5 (the host's `mark_scratch_row`): the bar in its marker cell in `PmenuMarkSel` and the rest of the row, the label, bold in `PmenuLabelSel` on the selection fill (the bar and the bold label under `NO_COLOR` too), and the directories between the root and that file SHALL be expanded, when the tree opens and whenever another file becomes current. A file outside the root, an unnamed buffer, or a plugin window SHALL change nothing.
+
+#### Scenario: Revealed on open
+- **WHEN** the editor shows "lib/deep/x.rb" and the tree is opened with the ascii set
+- **THEN** "lib" and "deep" are expanded, the line of "x.rb" starts with "|", and the tree's cursor is on it
+
+#### Scenario: Follows another file
+- **WHEN** the tree is open and ":e docs/guide.md" is run in the file window
+- **THEN** "docs" is expanded and the line of "guide.md" is marked
+
+#### Scenario: The current row is a full-width highlight
+- **WHEN** the tree is open with the unicode icon set and "a.md" is the current file
+- **THEN** the first cell of the "a.md" row holds "▎" in `PmenuMarkSel`, its other cells across the window are in `PmenuLabelSel`, and the other rows are not
+
+#### Scenario: The highlight follows the current file
+- **WHEN** ":e b.rb" is run in the file window
+- **THEN** the highlight and the bar are on the "b.rb" row and the "a.md" row has neither
+
+#### Scenario: The current row is the bar and a bold label at every color depth
+- **WHEN** the tree is open at 24-bit color, at 16 colors, and under `NO_COLOR`
+- **THEN** the current row's first cell is in `PmenuMarkSel` and its other cells in `PmenuLabelSel` in each
+

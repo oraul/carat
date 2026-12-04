@@ -279,6 +279,7 @@ module EditorFloatsTest
     # Scenario: A row and spans styled.
     hl = D::Highlight
     sel = hl::POPUP_MENU_SELECTED
+    label = hl::POPUP_MENU_LABEL_SELECTED
     menu = hl::POPUP_MENU
     match = hl::POPUP_MENU_MATCH
     plain = hl::NORMAL_FLOAT
@@ -287,7 +288,7 @@ module EditorFloatsTest
     styled = h.plugins.window_requests.style_float("test", id, 1, ints([0, 0, 2, match, 1, 1, 2, match]))
     h.redraw
     h.redraw
-    t.assert_equal([true, [match, match, menu, menu], [sel, hl::POPUP_MENU_MATCH_SELECTED, hl::POPUP_MENU_MATCH_SELECTED, sel], [menu, menu, menu, menu]], [styled.ok, float_groups(h, 0, 4), float_groups(h, 1, 4), float_groups(h, 2, 4)], "A row and spans styled: the selected row in PmenuSel, the others in Pmenu, the span in PmenuMatch and on the selected row in PmenuMatchSel")
+    t.assert_equal([true, [match, match, menu, menu], [label, hl::POPUP_MENU_MATCH_SELECTED, hl::POPUP_MENU_MATCH_SELECTED, label], [menu, menu, menu, menu]], [styled.ok, float_groups(h, 0, 4), float_groups(h, 1, 4), float_groups(h, 2, 4)], "A row and spans styled: the selected row in PmenuLabelSel, the others in Pmenu, the span in PmenuMatch and on the selected row in PmenuMatchSel")
     drawn = [float_groups(h, 0, 10), float_groups(h, 1, 10), float_groups(h, 2, 10)]
     shown = h.screen
     h.resize(12, 40)
@@ -298,7 +299,7 @@ module EditorFloatsTest
     h.plugins.window_requests.style_float("test", id, 1, ints([2, 1, 3, match]))
     h.redraw
     drawn = [float_groups(h, 0, 5), float_groups(h, 1, 5), float_groups(h, 2, 5)]
-    t.assert_equal([count + 1, [menu, menu, menu, menu, menu], [sel, sel, sel, sel, sel], [menu, match, match, match, menu]], [h.state.tab.floats.at(0).style_count, drawn[0], drawn[1], drawn[2]], "A restyle repaints: the old spans are gone and the new one is drawn, with the lines and the selected row unchanged")
+    t.assert_equal([count + 1, [menu, menu, menu, menu, menu], [label, label, label, label, label], [menu, match, match, match, menu]], [h.state.tab.floats.at(0).style_count, drawn[0], drawn[1], drawn[2]], "A restyle repaints: the old spans are gone and the new one is drawn, with the lines and the selected row unchanged")
     h.resize(12, 40)
     t.assert_equal(drawn, [float_groups(h, 0, 5), float_groups(h, 1, 5), float_groups(h, 2, 5)], "the restyled float equals a full repaint")
 
@@ -352,7 +353,7 @@ module EditorFloatsTest
     styled = h.plugins.window_requests.style_float("test", id, 0, ints([0, 0, 1, mark, 0, 1, 4, label]))
     h.redraw
     window = float.window
-    t.assert_equal([true, [mark, label, label, label, label, sel], sel], [styled.ok, float_groups(h, 0, 6), hl.base(h.frame.hl_at(window.row, window.col - 1))], "The selected row's mark and label groups style a span: the first cell in PmenuMarkSel, the rest of alpha in PmenuLabelSel, the padding in PmenuSel")
+    t.assert_equal([true, [mark, label, label, label, label, label], sel], [styled.ok, float_groups(h, 0, 6), hl.base(h.frame.hl_at(window.row, window.col - 1))], "The selected row's mark and label groups style a span: the first cell in PmenuMarkSel, the rest of alpha in PmenuLabelSel, the padding in PmenuSel with no second bar")
     h.plugins.window_requests.style_float("test", id, -1, ints([]))
 
     # Scenario: Selected row spans under NO_COLOR.

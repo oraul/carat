@@ -39,7 +39,7 @@ ok   Tab at another prompt does nothing
 ok   Tab at another prompt does nothing: the palette
 ok   The bounded directory read offers 1000 of 1001 entries
 ok   The popup stands above the command line: bordered, ending above the status bar, its text under the word's last name
-ok   The popup stands above the command line: the match in PmenuSel, the others in Pmenu
+ok   The popup stands above the command line: the match in PmenuLabelSel, the others in Pmenu
 ok   The popup stands above the command line: the typed characters in PmenuMatch
 ok   The popup stands above the command line: the typed text keeps the rows a menu, none selected
 ok   Tab at another prompt does nothing: Ctrl-N moves the palette

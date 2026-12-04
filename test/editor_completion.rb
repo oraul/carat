@@ -96,13 +96,13 @@ module EditorCompletionTest
     h.type("ifi<C-p>")
     float = h.state.tab.floats.at(0)
     t.assert_equal(["v file_name  String", "f filter     Array ", "k final            "], [float.window.buffer.line(2), float.window.buffer.line(1), float.window.buffer.line(0)], "each row is the kind icon, the label, and the detail on the right")
-    t.assert_equal(["  1 fi_tail", " k final", " f filter     Array", " v file_name  String"], [h.row(0), h.row(1)[1, 21].to_s.rstrip, h.row(2)[1, 21].to_s.rstrip, h.row(3)[1, 21].to_s.rstrip], "the popup stands under the line, its labels under the word")
-    t.assert_equal([D::Highlight::POPUP_MENU, D::Highlight::POPUP_MENU_SELECTED], [h.frame.hl_at(1, 3), h.frame.hl_at(3, 3)], "the rows are drawn in Pmenu and the selected one in PmenuSel")
+    t.assert_equal(["  1 fi_tail", " k final", " f filter     Array", "|v file_name  String"], [h.row(0), h.row(1)[1, 21].to_s.rstrip, h.row(2)[1, 21].to_s.rstrip, h.row(3)[1, 21].to_s.rstrip], "the popup stands under the line, its labels under the word")
+    t.assert_equal([D::Highlight::POPUP_MENU, D::Highlight::POPUP_MENU_LABEL_SELECTED], [h.frame.hl_at(1, 3), h.frame.hl_at(3, 3)], "the rows are drawn in Pmenu and the selected one in PmenuLabelSel")
     # Scenario: The popup pads one column: the float's padding on each
     # side of the text, the icon right after the box's left edge.
     t.assert_equal([1, 1, "v"], [float.window.col - float.box_left, float.box_right - float.window.col - float.window.width, h.row(3)[float.box_left + 1, 1].to_s], "The popup pads one column on each side, its icon after the box's left edge")
-    # Scenario: The selected row spans the padding.
-    t.assert_equal([0, D::Highlight::POPUP_MENU_SELECTED, D::Highlight::POPUP_MENU_SELECTED, D::Highlight::POPUP_MENU], [float.edge, h.frame.hl_at(3, float.box_left), h.frame.hl_at(3, float.box_right - 1), h.frame.hl_at(1, float.box_left)], "the popup has no border and its selected row is in PmenuSel across its padding")
+    # Scenario: The selected row spans the padding: the bar at the left.
+    t.assert_equal([0, D::Highlight::POPUP_MENU_MARK_SELECTED, D::Highlight::POPUP_MENU_SELECTED, D::Highlight::POPUP_MENU], [float.edge, h.frame.hl_at(3, float.box_left), h.frame.hl_at(3, float.box_right - 1), h.frame.hl_at(1, float.box_left)], "the popup has no border and its selected row has the bar in its left padding and PmenuSel in its right")
     t.assert_equal(1, h.completions.asked, "the source is asked once for the word")
     h.type("l<BS>")
     t.assert_equal(1, h.completions.asked, "filtering asks the source no more")

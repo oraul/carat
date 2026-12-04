@@ -25,9 +25,9 @@ ok   switching to another buffer after a word closes the popup
 ok   with no ready source no popup opens, the source is not asked, and Ctrl-N inserts nothing
 ok   each row is the kind icon, the label, and the detail on the right
 ok   the popup stands under the line, its labels under the word
-ok   the rows are drawn in Pmenu and the selected one in PmenuSel
+ok   the rows are drawn in Pmenu and the selected one in PmenuLabelSel
 ok   The popup pads one column on each side, its icon after the box's left edge
-ok   the popup has no border and its selected row is in PmenuSel across its padding
+ok   the popup has no border and its selected row has the bar in its left padding and PmenuSel in its right
 ok   the source is asked once for the word
 ok   filtering asks the source no more
 ok   the popup equals a full repaint

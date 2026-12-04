@@ -885,12 +885,13 @@ module Carat
       end
 
       # Draws the row a plugin marked in its scratch buffer as the current
-      # entry (design section 8): the whole row over the selection fill,
-      # PmenuSel, and its first cell, which holds the bar, in PmenuMarkSel;
-      # under NO_COLOR only the bar. Both groups carry the window's layer.
+      # entry (design sections 5 and 8): the bar in its first cell in
+      # PmenuMarkSel and the rest of the row, the label, in PmenuLabelSel,
+      # bold over the selection fill; under NO_COLOR too, which keeps the
+      # bar and the weight. Both groups carry the window's layer.
       #: (Domain::Frame, Integer, Integer, Integer, Integer) -> void
       def paint_marked_row(frame, frame_row, x, width, surface)
-        frame.fill(frame_row, x, x + width, Domain::Highlight::POPUP_MENU_SELECTED + surface) unless @plain
+        frame.fill(frame_row, x + 1, x + width, Domain::Highlight::POPUP_MENU_LABEL_SELECTED + surface)
         frame.fill(frame_row, x, x + 1, Domain::Highlight::POPUP_MENU_MARK_SELECTED + surface)
       end
 

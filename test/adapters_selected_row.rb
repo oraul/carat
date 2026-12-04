@@ -49,8 +49,8 @@ module AdaptersSelectedRowTest
     [f.cell(4, 2).char, H.base(f.cell(4, 2).hl), H.base(f.cell(4, 3).hl), H.base(f.cell(4, 10).hl), H.base(f.cell(4, 11).hl), f.cell(3, 2).char, H.base(f.cell(3, 2).hl), H.base(f.cell(3, 3).hl)]
   end
 
-  # The [row, column] of every bar glyph in PmenuMarkSel of the editor's
-  # screen, as "row,column" text.
+  # The [row, column] of every bar glyph, a bar or a pipe, in PmenuMarkSel
+  # of the editor's screen, as "row,column" text.
   def self.bars(h)
     out = []
     r = 0
@@ -58,7 +58,7 @@ module AdaptersSelectedRowTest
       c = 0
       while c < h.state.screen_cols
         cell = h.frame.cell(r, c)
-        out << "#{r},#{c}" if cell.char == "▎" && H.base(cell.hl) == H::POPUP_MENU_MARK_SELECTED
+        out << "#{r},#{c}" if (cell.char == "▎" || cell.char == "|") && H.base(cell.hl) == H::POPUP_MENU_MARK_SELECTED
         c += 1
       end
       r += 1

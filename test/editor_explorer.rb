@@ -438,14 +438,14 @@ module EditorExplorerTest
     t.assert_equal(["▸ docs", "▸ lib"], [tree_lines(h)[0].strip, tree_lines(h)[1].strip], "no line of the tree repeats the root")
 
     # Scenario "The current row is a full-width highlight": the current
-    # file's row is PmenuSel across the tree window with the bar in
+    # file's row is PmenuLabelSel across the tree window with the bar in
     # PmenuMarkSel, the others stay on the panel.
-    t.assert_equal(["▎", H::POPUP_MENU_MARK_SELECTED, H::POPUP_MENU_SELECTED, H::POPUP_MENU_SELECTED, H::NORMAL, H::NORMAL], [h.row(3)[0, 1], H.base(h.frame.hl_at(3, 0)), H.base(h.frame.hl_at(3, 10)), H.base(h.frame.hl_at(3, 29)), H.base(h.frame.hl_at(4, 10)), H.base(h.frame.hl_at(2, 29))], "the current row is a full-width highlight with the bar in its first cell, the other rows are not")
-    t.assert_equal([H::SIDEBAR_LAYER + H::POPUP_MENU_SELECTED, H::NORMAL], [h.frame.hl_at(3, 29), H.base(h.frame.hl_at(3, 30))], "the highlight keeps the sidebar's layer and ends at the window's edge")
+    t.assert_equal(["▎", H::POPUP_MENU_MARK_SELECTED, H::POPUP_MENU_LABEL_SELECTED, H::POPUP_MENU_LABEL_SELECTED, H::NORMAL, H::NORMAL], [h.row(3)[0, 1], H.base(h.frame.hl_at(3, 0)), H.base(h.frame.hl_at(3, 10)), H.base(h.frame.hl_at(3, 29)), H.base(h.frame.hl_at(4, 10)), H.base(h.frame.hl_at(2, 29))], "the current row is a full-width highlight with the bar in its first cell, the other rows are not")
+    t.assert_equal([H::SIDEBAR_LAYER + H::POPUP_MENU_LABEL_SELECTED, H::NORMAL], [h.frame.hl_at(3, 29), H.base(h.frame.hl_at(3, 30))], "the highlight keeps the sidebar's layer and ends at the window's edge")
     h.type("<C-w>l:e b.rb<CR>")
-    t.assert_equal([" ", "▎", H::POPUP_MENU_SELECTED, H::NORMAL], [h.row(3)[0, 1], h.row(4)[0, 1], H.base(h.frame.hl_at(4, 10)), H.base(h.frame.hl_at(3, 10))], "The highlight follows the current file: it moves to the file that becomes current")
+    t.assert_equal([" ", "▎", H::POPUP_MENU_LABEL_SELECTED, H::NORMAL], [h.row(3)[0, 1], h.row(4)[0, 1], H.base(h.frame.hl_at(4, 10)), H.base(h.frame.hl_at(3, 10))], "The highlight follows the current file: it moves to the file that becomes current")
     h.type("<C-w>h")
-    t.assert_equal(H::POPUP_MENU_SELECTED, H.base(h.frame.hl_at(4, 10)), "and stays on its row with the tree focused, the cursor line under it")
+    t.assert_equal(H::POPUP_MENU_LABEL_SELECTED, H.base(h.frame.hl_at(4, 10)), "and stays on its row with the tree focused, the cursor line under it")
 
     h = editor_on("a.md", config_with("ascii", ""))
     h.type(" e")

@@ -44,7 +44,7 @@ ok   Refilled with no lines, the float shows one empty line
 ok   Another plugin's float is not refilled, nor an unknown id or a layout window
 ok   the float keeps its lines and title and the layout window its text
 ok   A float showing a scratch buffer is not refilled and the scratch buffer keeps its lines and title
-ok   A row and spans styled: the selected row in PmenuSel, the others in Pmenu, the span in PmenuMatch and on the selected row in PmenuMatchSel
+ok   A row and spans styled: the selected row in PmenuLabelSel, the others in Pmenu, the span in PmenuMatch and on the selected row in PmenuMatchSel
 ok   the styled float equals a full repaint
 ok   A restyle repaints: the old spans are gone and the new one is drawn, with the lines and the selected row unchanged
 ok   the restyled float equals a full repaint
@@ -66,7 +66,7 @@ ok   a column past the longest span
 ok   a column of 1 << 40
 ok   Bad rows and spans are refused: five integers are not quadruples, and the float keeps its previous style
 ok   An empty style clears it: every row in NormalFloat again
-ok   The selected row's mark and label groups style a span: the first cell in PmenuMarkSel, the rest of alpha in PmenuLabelSel, the padding in PmenuSel
+ok   The selected row's mark and label groups style a span: the first cell in PmenuMarkSel, the rest of alpha in PmenuLabelSel, the padding in PmenuSel with no second bar
 ok   Selected row spans under NO_COLOR: the PmenuMarkSel and PmenuLabelSel spans are drawn, the Comment and PmenuMatch spans are not
 ok   A refill drops the style: the rows are drawn in NormalFloat with no span
 ok   a span over a multi-byte line counts code points, and a span past the line's end is cut there

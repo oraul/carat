@@ -115,7 +115,6 @@ Where the shipped code differs from this file at `6bb8f2a`, and the item that cl
 | Gap | Where | Closing item |
 | --- | --- | --- |
 | The sidebar header is a sapphire fill | `carat/adapters/frame_presenter.rb:992` | `one-accent` |
-| Four selection marks: the palette band (PmenuSel) | `carat/adapters/frame_presenter.rb:714` | `one-accent` |
 
 ## 8. Elements
 

@@ -2,6 +2,7 @@ require_relative "../domain/frame"
 require_relative "../domain/highlight"
 require_relative "../domain/display_width"
 require_relative "../domain/border_style"
+require_relative "../domain/icons"
 require_relative "../domain/line_cache"
 require_relative "../domain/options"
 require_relative "../domain/float_layer"
@@ -15,7 +16,8 @@ module Carat
     # Paints the floating windows of the tab page and the notification
     # boxes, the frame presenter calling it after the windows, the bars,
     # and the start screen. The floats are drawn by z: their text in
-    # NormalFloat (a menu's in Pmenu, its selected row in PmenuSel) with
+    # NormalFloat (a menu's in Pmenu, its selected row in PmenuSel, its
+    # label in PmenuLabelSel after a bar in PmenuMarkSel) with
     # a column of padding in the same colors on each side, a
     # documentation row's styles on the float layer (under plain only
     # a selected row's bar and label, PmenuMarkSel and PmenuLabelSel), the
@@ -37,6 +39,9 @@ module Carat
     class FloatPainter
       # The integers of a box in the key.
       STRIDE = 11
+      # The code of the bar a row of the unicode and nerd icon sets starts
+      # with when it marks itself (the finder's rows).
+      BAR = 0x258E
       # The title of a notification box by its level.
       NOTICE_TITLES = ["Info", "Warning", "Error"]
       # The rows of a notification box and its narrowest width.
@@ -54,6 +59,7 @@ module Carat
       # @rbs @notice_from: Integer
       # @rbs @border: Array[Integer]
       # @rbs @ascii: bool
+      # @rbs @bar: Integer
 
       #: (cache: Domain::LineCache, notices: Domain::Notices) -> void
       def initialize(cache:, notices:)
@@ -65,6 +71,7 @@ module Carat
         @plain = false
         @border = Domain::BorderStyle::ROUNDED
         @ascii = false
+        @bar = BAR
       end
 
       # Draws the boxes with ASCII glyphs and no color when plain, as
@@ -80,6 +87,7 @@ module Carat
       def configure(options)
         @ascii = @plain || options.icons == "ascii"
         @border = Domain::BorderStyle.glyphs(options.winborder, @ascii)
+        @bar = Domain::Icons.glyph("current", @ascii ? "ascii" : "unicode").ord
       end
 
       # Whether a float of the tab page or a notification is there to
@@ -380,13 +388,34 @@ module Carat
           frame.blank(r, inner_left, x)
           frame.blank(r, x + width, inner_right)
           frame.fill(r, inner_left, inner_right, float_group(float, row))
+          chosen = float.menu? && row == float.selected
+          paint_label(frame, r, x, width) if chosen
           if text && buffer.styled?
             line = buffer.line(row)
             @lines.paint_tokens(frame, r, x, @cache.fetch(line, tabstop), width, window.left, buffer.style_at(row, line).tokens, Domain::Highlight::FLOAT_LAYER, @plain)
           end
+          paint_bar(frame, r, inner_left, x) if chosen
           paint_mark(frame, float, r, x, width) if row == 0 && float.marked?
         end
         paint_border_row(frame, float, r) if float.edged?
+      end
+
+      # A menu's selected row as design section 5 draws a selected list
+      # row, the label across the text cells in PmenuLabelSel, bold on the
+      # fill; the tokens and spans of the row come after it.
+      #: (Domain::Frame, Integer, Integer, Integer) -> void
+      def paint_label(frame, r, x, width)
+        frame.fill(r, x, x + width, Domain::Highlight::POPUP_MENU_LABEL_SELECTED)
+      end
+
+      # The bar of a menu's selected row in PmenuMarkSel, in the padding
+      # cell at the left of the text, unless the row marks itself: its text
+      # starts with a bar or its first cell is in PmenuMarkSel (the finder's
+      # rows, a plugin's own mark).
+      #: (Domain::Frame, Integer, Integer, Integer) -> void
+      def paint_bar(frame, r, pad, x)
+        return if frame.code_at(r, x) == BAR || Domain::Highlight.base(frame.hl_at(r, x)) == Domain::Highlight::POPUP_MENU_MARK_SELECTED
+        frame.put_code(r, pad, @bar, 1, Domain::Highlight::POPUP_MENU_MARK_SELECTED)
       end
 
       # The marked columns of a float's first row in Visual, within its
@@ -402,7 +431,7 @@ module Carat
       end
 
       # The group of a float's text row: NormalFloat, or for a menu Pmenu
-      # and PmenuSel on its selected row.
+      # and PmenuSel on its selected row, the fill of its padding.
       #: (Domain::FloatWindow, Integer) -> Integer
       def float_group(float, row)
         return Domain::Highlight::NORMAL_FLOAT unless float.menu?
