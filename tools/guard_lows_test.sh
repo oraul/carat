@@ -4,7 +4,7 @@
 # tools/tools_test.sh runs every group as a case.
 # Usage: sh tools/guard_lows_test.sh [GROUP...]   with no group, every group runs;
 # groups: skill-guard, skill-matchers, skill-docs, pager, openspec-cmd, spec-range,
-# prefix-docs, map-order
+# prefix-docs, map-order, count-docs
 # Run from anywhere; paths come from this file's place.
 set -u
 here=$(cd "$(dirname "$0")" && pwd)
@@ -169,7 +169,15 @@ group_map_order() {
     sh -c 'a=$(grep -n -F -x -e "- \`test/drivers_disk_files.rb\`" "$1" | cut -d: -f1); b=$(grep -n -F -x -e "- \`test/drivers_disk_files_leak.rb\`" "$1" | cut -d: -f1); [ -n "$a" ] && [ "$b" = "$((a + 1))" ] && echo yes' _ "$map"
 }
 
-groups=${*:-skill-guard skill-matchers skill-docs pager openspec-cmd spec-range prefix-docs map-order}
+# The compatibility doc's key grammar differences no longer say a count
+# before : is ignored.
+group_count_docs() {
+  doc="$root/docs/compatibility.md"
+  check "count-docs: the ignored counts leave out the colon" 0 '^yes$' \
+    sh -c 'grep "^Differences from Neovim: a different operator after a pending one" "$1" | grep -q -F -e "counts before \`i a I A o O\` are ignored" && echo yes' _ "$doc"
+}
+
+groups=${*:-skill-guard skill-matchers skill-docs pager openspec-cmd spec-range prefix-docs map-order count-docs}
 for g in $groups; do
   case $g in
     skill-guard) group_skill_guard ;;
@@ -180,6 +188,7 @@ for g in $groups; do
     spec-range) group_spec_range ;;
     prefix-docs) group_prefix_docs ;;
     map-order) group_map_order ;;
+    count-docs) group_count_docs ;;
     *) echo "unknown group: $g"; exit 2 ;;
   esac
 done
