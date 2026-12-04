@@ -398,8 +398,8 @@ worktree() {
   at=$project_real/$rel
   [ -e "$at" ] || [ -L "$at" ] || return 0
   [ -d "$at" ] && [ ! -L "$at" ] && [ -f "$at/.git" ] && [ ! -L "$at/.git" ] || return 1
-  common=$(git -C "$project_dir" rev-parse --path-format=absolute --git-common-dir 2>/dev/null)
-  [ -n "$common" ] && common=$(cd "$common" 2>/dev/null && pwd -P) || return 1
+  common=$common_real
+  [ -n "$common" ] || return 1
   record=$(sed -n '1s/^gitdir: //p' "$at/.git")
   matches "${record#"$common"/worktrees/}" '^[A-Za-z0-9_-][A-Za-z0-9._-]*$' && [ "$record" != "${record#"$common"/worktrees/}" ] || return 1
   [ ! -L "$record" ] && [ "$(cat "$record/gitdir" 2>/dev/null)" = "$at/.git" ] && [ "$(cat "$record/commondir" 2>/dev/null)" = ../.. ]
@@ -916,6 +916,10 @@ GIT_CONFIG_NOSYSTEM=1
 export GIT_CONFIG_GLOBAL GIT_CONFIG_NOSYSTEM
 project_dir=${CLAUDE_PROJECT_DIR:-.}
 git_common=$(git -C "$project_dir" rev-parse --path-format=absolute --git-common-dir 2>/dev/null)
+# The common directory's physical path, resolved here once for every
+# worktree check of the call.
+common_real=""
+[ -z "$git_common" ] || common_real=$(cd "$git_common" 2>/dev/null && pwd -P)
 risky=$(git -C "$project_dir" config --local --name-only --list 2>/dev/null | grep -i -E "$RISKY_CONFIG" | sort -u | tr '\n' ' ')
 [ -z "$risky" ] || refuse "every call while the repository configuration sets ${risky% }, which runs a command or redirects origin"
 # A populated submodule keeps its own configuration and hooks under the
