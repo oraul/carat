@@ -865,10 +865,11 @@ module Carat
         @lines.paint_tokens(frame, frame_row, x + gutter, decoded, text_width, left, syntax.tokens, 0, false) unless syntax.tokens.empty?
         @guides.paint(frame, frame_row, @guide_row, x + gutter, text_width, left) if @guide_row >= 0
         @marks.paint(frame, frame_row, x + gutter, decoded, text_width, left) if @mark_here
+        # The diagnostic goes under the matches, the pair, and the selection.
+        paint_diagnostic(frame, frame_row, x + gutter, decoded, text_width, left, @cursor_col) if @diagnostic.severity > 0
         paint_matches(frame, frame_row, x + gutter, decoded, text_width, left, line, row, current) if @drawn > 0
         paint_pair(frame, frame_row, x + gutter, decoded, text_width, left, row) if @pair_here > 0
         paint_selection(frame, frame_row, x + gutter, text_width, left) if @sel_from <= @sel_to || @sel_end >= 0
-        paint_diagnostic(frame, frame_row, x + gutter, decoded, text_width, left, @cursor_col) if @diagnostic.severity > 0
       end
 
       # Draws the row a plugin marked in its scratch buffer as the current
