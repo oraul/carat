@@ -154,12 +154,49 @@ oned repository cannot hang or exhaust Carat at startup.
 PHRASES
 }
 
-groups=${*:-targets workflow-docs config-docs}
+# group_ex_docs: the search, substitute, and global details of the old README
+# are in the Search, Substitute, and Global sections of docs/compatibility.md.
+group_ex_docs() {
+  has_in docs/compatibility.md '### Searching' << 'PHRASES'
+`/pattern<CR>` searches forward and `?pattern<CR>` backw
+rlier patterns or commands starting with what you typed.
+- Patterns are Vim's magic patterns: `. * \+ \= \{n,m} ^
+ring; back references and look-around are not supported.
+- `hlsearch` (on) highlights every match until `:noh`, t
+ view, are painted in `MatchParen` (not in insert mode).
+- A pattern can never hang Carat: one too large is refus
+ a search that would scan too long stops with a message.
+- `:messages` keeps what the message row told you, an er
+left out, the wrap message and a failed search are kept.
+PHRASES
+  has_in docs/compatibility.md '### Substituting' << 'PHRASES'
+`:s/pattern/string/` replaces the first match on the cur
+g, `\u \U \l \L \e` for case, and `\r` for a line break.
+- The flags `& e g i I n r p #` work as in Vim: `:%s/x//
+Not implemented and leave the last substitute as it was.
+- `:&`, `:s` alone, and `&` repeat the last substitute o
+&` on every line with the last search pattern and flags.
+- A substitute is one undo step, its pattern becomes the
+ would work too long changes nothing and reports `E363`.
+PHRASES
+  has_in docs/compatibility.md '### Running commands on matching lines' << 'PHRASES'
+`:g/pattern/command` runs an ex command on every line th
+he lines (`:10,20g/x/d`); without one every line counts.
+- A line is visited only if it matched before the comman
+command deletes or inserts are never visited by mistake.
+- `:[range]d [x] [count]` deletes lines into a register, the numbered registers shifting as with `dd`.
+- A global is one undo step, its pattern becomes the las
+arch for `n`, and like a search it can never hang Carat.
+PHRASES
+}
+
+groups=${*:-targets workflow-docs config-docs ex-docs}
 for g in $groups; do
   case $g in
     targets) group_targets ;;
     workflow-docs) group_workflow_docs ;;
     config-docs) group_config_docs ;;
+    ex-docs) group_ex_docs ;;
     *) echo "unknown group: $g"; exit 2 ;;
   esac
 done
