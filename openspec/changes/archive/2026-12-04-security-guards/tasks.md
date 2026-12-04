@@ -81,7 +81,7 @@
   Reword the paste sentence of docs/compatibility.md and the key-input delta spec to the bytes of the same read, and say a later read decodes as usual
 - [x] 11.2 DeletePath and RenamePath promise a later change that no backlog or deferred entry records (finding: DeletePath and RenamePath promise a later change that no backlog or deferred entry records) [review] (test: sh tools/guard_lows_test.sh deferred-links)
   Add the entry to docs/sprints/deferred.md (rename and delete by descriptor, the Spinel limit unknown) and make the two comments point at it
-- [x] 11.3 Name the substitute test runs apart from the count reader, so make diagnose finds no poly receiver (gone: grep -n -E '^ +r = D::Substitution' test/domain_substitute.rb)
+- [x] 11.3 Name the substitute test runs apart from the count reader, so make diagnose finds no poly receiver (gone: grep -n -E ' r = D::Substitution.line\(compiled, ("aaaa"|long),' test/domain_substitute.rb)
   Done in 5d1b5eb, a test-only rename of locals, recorded here since its scope named no task
 
 ## 12. Verify failures of the static gates
