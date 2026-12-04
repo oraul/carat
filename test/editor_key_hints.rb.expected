@@ -5,7 +5,7 @@ ok   the leader hints describe the palette
 ok   a group lists its actions
 ok   a group lists the vertical split
 ok   g lists the tab keys
-ok   Ctrl-W names its keys in notation
+ok   Ctrl-W names its keys with a caret
 ok   no hint before the delay
 ok   a user names a group
 ok   a prefix without a group is named by its actions
@@ -14,7 +14,7 @@ ok   a delay of 0 shows no hints
 ok   insert mode shows no hints
 ok   a prefix of a key sequence is a group
 ok   the grammar reads keys, and the hints show, in normal, operator-pending, and the visual modes only
-ok   The hints are a centered bottom panel at 80 columns and again at 60
+ok   The hints dock across the bottom above the status bar at 80 columns and again at 60
 ok   a plugin's binding shows its manifest's description
 ok   a disabled plugin's prefix shows no hints
 ok   a key completes the binding and closes the hints
@@ -28,14 +28,21 @@ ok   Ctrl-W hints fill several columns of the room
 ok   a group name of fifty wide characters
 ok   a group name of wide characters with combining marks
 ok   a group name of letters with combining marks fits whole
-ok   rounded fits two columns of ten-cell hints
-ok   none fits three columns of ten-cell hints
+ok   rounded fits two columns of eleven-cell hints
+ok   none fits two columns of eleven-cell hints
 ok   rounded cuts a long hint to 32 columns
 ok   none cuts a long hint to 34 columns
 ok   rounded opens no hints without a text column
 ok   none cuts the hints to 2 columns of a six-column screen
+ok   The hints are four columns with the prefixes in sapphire and the keys that leave in the border
+ok   The hints draw above the status bar with the title and the footer in the border
+ok   The pending keys are dim at the right of the command line
+ok   A group of actions only has no sapphire
+ok   Backspace drops the last pending key and closes the hints at once
+ok   The level above shows after the delay
+ok   Backspace over the one pending key ends the keys
 ok   a prefix that is also bound shows no hints and timeoutlen resolves it
 ok   a delay out of range is reported
 ok   the delay stays the default
 ok   a group line without a name is reported
-editor_key_hints: 40 passed, 0 failed
+editor_key_hints: 47 passed, 0 failed
