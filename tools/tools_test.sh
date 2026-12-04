@@ -2107,6 +2107,7 @@ expect "tools backlog: the ci-scope-answer-comment group passes" 0 '^ok   tools 
 expect "tools backlog: the ci-scope-environment group passes" 0 '^ok   tools backlog: ci-scope-environment$' sh "$here/tools_backlog_test.sh" ci-scope-environment
 expect "tools backlog: the open-pr-branch-read group passes" 0 '^ok   tools backlog: open-pr-branch-read$' sh "$here/tools_backlog_test.sh" open-pr-branch-read
 expect "tools backlog: the open-pr-branch-types group passes" 0 '^ok   tools backlog: open-pr-branch-types$' sh "$here/tools_backlog_test.sh" open-pr-branch-types
+expect "tools backlog: the open-pr-same-part group passes" 0 '^ok   tools backlog: open-pr-same-part$' sh "$here/tools_backlog_test.sh" open-pr-same-part
 
 echo "$passed/$total passed"
 test "$passed" -eq "$total"
