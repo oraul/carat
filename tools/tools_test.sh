@@ -2085,6 +2085,7 @@ expect "tools backlog: the worktree-once group passes" 0 '^ok   tools backlog: w
 expect "tools backlog: the ruby-guard group passes" 0 '^ok   tools backlog: ruby-guard$' sh "$here/tools_backlog_test.sh" ruby-guard
 expect "tools backlog: the trailer-copies group passes" 0 '^ok   tools backlog: trailer-copies$' sh "$here/tools_backlog_test.sh" trailer-copies
 expect "tools backlog: the binary-scan group passes" 0 '^ok   tools backlog: binary-scan$' sh "$here/tools_backlog_test.sh" binary-scan
+expect "tools backlog: the gate-paths group passes" 0 '^ok   tools backlog: gate-paths$' sh "$here/tools_backlog_test.sh" gate-paths
 
 echo "$passed/$total passed"
 test "$passed" -eq "$total"

@@ -3,7 +3,7 @@
 # admits and refuses, and the other tools the sprint's tasks touch.
 # tools/tools_test.sh runs every group as a case.
 # Usage: sh tools/tools_backlog_test.sh [GROUP...]   with no group, every group runs;
-# groups: redirect-read, cp-target, openspec-pin, modules, hook-cwd, json-escapes, tilde, uniq-value, cd-relative, change-lookup, printf-header, dangling-link, worktree-once, ruby-guard, trailer-copies, binary-scan
+# groups: redirect-read, cp-target, openspec-pin, modules, hook-cwd, json-escapes, tilde, uniq-value, cd-relative, change-lookup, printf-header, dangling-link, worktree-once, ruby-guard, trailer-copies, binary-scan, gate-paths
 # Run from anywhere; paths come from this file's place.
 set -u
 here=$(cd "$(dirname "$0")" && pwd)
@@ -400,7 +400,37 @@ group_binary_scan() {
   check "binary-scan: the scanner still notes a binary file it is given" 0 'note: .*data[.]bin: a binary file, not scanned' sh "$here/scan_text.sh" "$proj/data.bin"
 }
 
-groups=${*:-redirect-read cp-target openspec-pin modules hook-cwd json-escapes tilde uniq-value cd-relative change-lookup printf-header dangling-link worktree-once ruby-guard trailer-copies binary-scan}
+# delta_spec DIR [NAME]: a delta spec in DIR with the scenario NAME (default
+# "Lint refuses a ghost").
+delta_spec() {
+  mkdir -p "$1"
+  printf "## ADDED Requirements\n\n### Requirement: Ghosts\n\n#### Scenario: %s\n" "${2:-Lint refuses a ghost}" > "$1/spec.md"
+}
+
+group_gate_paths() {
+  gate_repo path1
+  delta_spec "openspec/changes/a b/specs/x"
+  gcommit "feat: a spec in a path with a space"
+  check "gate-paths: scenarios reads a delta spec whose path holds a space" 1 'scenario "Lint refuses a ghost" is named by no test' gate_in "$proj/path1" scenarios
+  gate_repo path2
+  delta_spec "openspec/changes/[x]/specs/x" "Lint refuses a phantom"
+  mkdir -p test
+  delta_spec openspec/changes/x/specs/x
+  echo 't.assert_equal(1, 1, "lint refuses a ghost")' > test/a.rb
+  gcommit "feat: two specs"
+  check "gate-paths: scenarios reads a delta spec whose path is a glob" 1 'openspec/changes/\[x\]/specs/x/spec[.]md: scenario "Lint refuses a phantom" is named by no test' gate_in "$proj/path2" scenarios
+  gate_repo path3
+  delta_spec "openspec/changes/a b/specs/x"
+  printf '# Proposal\n\n- docs/compatibility.md: unchanged, nothing\n- docs/architecture.md: unchanged, nothing\n' > "openspec/changes/a b/proposal.md"
+  gcommit "feat: a spec and its proposal in a path with a space"
+  check "gate-paths: docs reads a proposal whose path holds a space" 0 'ok   docs' gate_in "$proj/path3" docs
+  gate_repo path4
+  echo "out" > "test/a b.rb.expected"
+  gcommit "test: a snapshot in a path with a space"
+  check "gate-paths: snapshots names a path with a space whole" 1 'test/a b[.]rb[.]expected has no test test/a b[.]rb' gate_in "$proj/path4" snapshots
+}
+
+groups=${*:-redirect-read cp-target openspec-pin modules hook-cwd json-escapes tilde uniq-value cd-relative change-lookup printf-header dangling-link worktree-once ruby-guard trailer-copies binary-scan gate-paths}
 for g in $groups; do
   case $g in
     redirect-read) group_redirect_read ;;
@@ -419,6 +449,7 @@ for g in $groups; do
     ruby-guard) group_ruby_guard ;;
     trailer-copies) group_trailer_copies ;;
     binary-scan) group_binary_scan ;;
+    gate-paths) group_gate_paths ;;
     *) echo "unknown group: $g"; exit 2 ;;
   esac
 done
