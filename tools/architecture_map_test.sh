@@ -4,7 +4,8 @@
 # which paths tools/rules.sh and tools/workflow.sh treat as documentation, and
 # what the documents say.
 # Usage: sh tools/architecture_map_test.sh [GROUP...]   with no group, every group runs;
-# groups: refs, stages, moved, rules, tree-refs, new-groups, new-uses, generator-text, conventions
+# groups: refs, stages, moved, rules, tree-refs, new-groups, new-uses, generator-text, conventions,
+# concurrency-tags
 # Run from the repository root.
 set -u
 here=$(cd "$(dirname "$0")" && pwd)
@@ -443,6 +444,25 @@ group_new_uses() {
   esac
 }
 
+# group_concurrency_tags: the rule that Thread.new appears only in drivers
+# and Fiber.new only in the fiber runner is checked by lint, so it is tagged
+# lint-checked, in Drivers, and the Concurrency section keeps no review
+# bullet that carries it; one editor thread stays a review rule.
+group_concurrency_tags() {
+  if arch_section "Concurrency" | grep -E '^- review: ' | grep -q -E 'Thread[.]new|Fiber[.]new'; then
+    echo "fail: docs/architecture.md, Concurrency, tags the Thread.new and Fiber.new rule review"
+    fail=1
+  fi
+  if ! arch_section "Concurrency" | grep -q -x -F -e '- review: there is one editor thread.'; then
+    echo "fail: docs/architecture.md, Concurrency, does not keep the review rule of one editor thread"
+    fail=1
+  fi
+  if ! arch_section "Drivers" | grep -q -F -e '- lint-checked: `Thread.new` appears only in drivers and `Fiber.new` only in the fiber runner'; then
+    echo "fail: docs/architecture.md, Drivers, does not tag the Thread.new and Fiber.new rule lint-checked"
+    fail=1
+  fi
+}
+
 # group_generator_text: the text around the generators says GROUP, the name
 # of a context group of the map, where it said AREA, a section number: the
 # Makefile targets and their comment, the arguments table and the wiring
@@ -509,7 +529,7 @@ group_conventions() {
   done
 }
 
-groups=${*:-refs stages moved rules tree-refs new-groups new-uses generator-text conventions}
+groups=${*:-refs stages moved rules tree-refs new-groups new-uses generator-text conventions concurrency-tags}
 for g in $groups; do
   case $g in
     refs) group_refs ;;
@@ -519,6 +539,7 @@ for g in $groups; do
     tree-refs) group_tree_refs ;;
     new-groups) group_new_groups ;;
     new-uses) group_new_uses ;;
+    concurrency-tags) group_concurrency_tags ;;
     generator-text) group_generator_text ;;
     conventions) group_conventions ;;
     *) echo "unknown group: $g"; exit 2 ;;

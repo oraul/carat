@@ -105,7 +105,7 @@ where Neovim behavior is obscure, Carat picks the simple, documented behavior an
 - review: drivers are the only place that names a concrete terminal, file system, process, or thread, and they are built only in `bin/carat.rb`
 - review: the editor starts, edits, saves, and quits with every plugin disabled
 - review: the project file is not trusted to name a program or type keys
-- review: there is one editor thread, `Thread.new` appears only in drivers, and `Fiber.new` only in the fiber runner.
+- review: there is one editor thread.
 Highlighting follows the edit path instead of rescanning.
 takes one line and the state at its start, an integer, and gives the line's tokens and the state at its end.
 only the rows a window shows and the rows above them are ever tokenized
