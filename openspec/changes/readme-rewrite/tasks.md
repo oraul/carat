@@ -1,0 +1,24 @@
+# Tasks
+
+## 1. Where the README's details land (sprint task 1, readme-rewrite)
+
+- [ ] 1.1 Move the build steps and the make target table of README.md to the Commands section of docs/conventions.md, word for word [sprint 1] (test: sh tools/readme_rewrite_test.sh targets)
+- [ ] 1.2 Move the gates and the document budget paragraphs of README.md to a section of docs/workflow.md, worded for the gates as they will read [sprint 1] (test: sh tools/readme_rewrite_test.sh workflow-docs)
+- [ ] 1.3 Move the configuration section of README.md to docs/examples.md [sprint 1] (test: sh tools/readme_rewrite_test.sh config-docs)
+- [ ] 1.4 Move the search, substitute, and global details of README.md to the Search, Substitute, and Global sections of docs/compatibility.md [sprint 1] (test: sh tools/readme_rewrite_test.sh ex-docs)
+- [ ] 1.5 Move the syntax highlighting, file tree, and icons details of README.md to docs/compatibility.md [sprint 1] (test: sh tools/readme_rewrite_test.sh view-docs)
+- [ ] 1.6 Move the starting, cursor, leader keys, completion, and command line text of README.md to docs/compatibility.md [sprint 1] (test: sh tools/readme_rewrite_test.sh key-docs)
+- [ ] 1.7 Move the summary of what carat implements to docs/compatibility.md, saying file finder in place of fuzzy file finder [sprint 1] (test: sh tools/readme_rewrite_test.sh summary-docs)
+
+## 2. The README for people and the checks that hold it (sprint task 1, readme-rewrite)
+
+- [ ] 2.1 Rewrite README.md for people in the sprint's order with one Mermaid flowchart, and make the tests that read its old text read the documents that hold it now [sprint 1] (test: sh tools/readme_rewrite_test.sh readme)
+- [ ] 2.2 Give README.md a byte budget in tools/docs_lint.sh that leaves room for the diagram [sprint 1] (test: sh tools/readme_rewrite_test.sh budget)
+- [ ] 2.3 Refuse a README.md paragraph past the set length in tools/docs_lint.sh [sprint 1] (test: sh tools/readme_rewrite_test.sh paragraphs)
+- [ ] 2.4 Refuse in tools/docs_lint.sh a README.md that holds other than one mermaid block naming the planner, contributor, reviewer, and merger, or a link in it [sprint 1] (test: sh tools/readme_rewrite_test.sh mermaid)
+- [ ] 2.5 Make the README rows of tools/gates.sh, its header, and its tools_test.sh cases require the document that holds the moved text [sprint 1] (test: sh tools/readme_rewrite_test.sh gates)
+
+## 3. The backlog of README.md [sprint 1]
+
+- [ ] 3.1 Close the entries of docs/backlog/README.md.md the rewrite made obsolete, each as such [sprint 1] (test: sh tools/readme_rewrite_test.sh backlog-closed)
+- [ ] 3.2 Move the other entries of docs/backlog/README.md.md with their text to the backlog file of the document that holds their text now [sprint 1] (test: sh tools/readme_rewrite_test.sh backlog-moved)
