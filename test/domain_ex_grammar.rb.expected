@@ -28,4 +28,10 @@ ok   letters after s are the name
 ok   the literal argument keeps its trailing blanks
 ok   the literal argument skips only its leading blanks
 ok   the literal argument of a name alone is empty
-domain_ex_grammar: 30 passed, 0 failed
+ok   no blanks
+ok   blanks before the delimiter
+ok   a tab before the delimiter
+ok   blanks before the repeat flags
+ok   blanks only
+ok   blanks before a count
+domain_ex_grammar: 36 passed, 0 failed

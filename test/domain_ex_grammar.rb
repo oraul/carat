@@ -54,6 +54,22 @@ module DomainExGrammarTest
       G.parse(text).literal
     end
 
+    # SubstituteArgs.parse reads text with blanks before it, which
+    # ExGrammar's trimmed argument never has, as it reads the trimmed
+    # text. Rows are [label, [argument, pattern allowed], [fresh, pattern,
+    # flags, error]].
+    t.cases([
+      ["no blanks", ["/a/b/g", true], [true, "a", "g", ""]],
+      ["blanks before the delimiter", ["  /a/b/g", true], [true, "a", "g", ""]],
+      ["a tab before the delimiter", ["\t/a/b/", true], [true, "a", "", ""]],
+      ["blanks before the repeat flags", ["  &g", false], [false, "", "&g", ""]],
+      ["blanks only", ["   ", true], [false, "", "", ""]],
+      ["blanks before a count", ["  3", true], [false, "", "", ""]]
+    ]) do |input|
+      a = Carat::Domain::SubstituteArgs.parse(input[0].to_s, input[1] == true)
+      [a.fresh, a.pattern, a.flags, a.error]
+    end
+
     t.finish
   end
 end
