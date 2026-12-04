@@ -4,7 +4,7 @@
 # subject is over 72 characters, and the lines of the agent file and the
 # documents that say so. tools/tools_test.sh runs every group as a case.
 # Usage: sh tools/commit_subject_guard_test.sh [GROUP...]   with no group, every group runs;
-# groups: subject-m, subject-file, subject-docs, review-cd
+# groups: subject-m, subject-file, subject-docs, review-cd, review-semicolon
 # Run from anywhere; paths come from this file's place.
 set -u
 here=$(cd "$(dirname "$0")" && pwd)
@@ -155,6 +155,35 @@ group_review_cd() {
     bash_call "git -C tmp/.wt commit -q -F wt72.txt"
 }
 
+# semi N: a commit subject of exactly N characters holding a ";".
+semi() {
+  awk -v n="$1" 'BEGIN { s = "feat(guard): x; "; while (length(s) < n) s = s "y"; print s }'
+}
+
+group_review_semicolon() {
+  s72=$(subj 72)
+  s73=$(subj 73)
+  m72=$(semi 72)
+  m73=$(semi 73)
+  m80=$(semi 80)
+  check "review-semicolon: contributor refuses a subject of 80 characters holding a semicolon" 2 \
+    'a commit subject of 80 characters, over the limit of 72' bash_call "git commit -q -m \\\"$m80\\\""
+  check "review-semicolon: contributor refuses a subject of 73 characters holding a semicolon" 2 \
+    'a commit subject of 73 characters' bash_call "git commit -q -m \\\"$m73\\\""
+  check "review-semicolon: contributor passes a subject of 72 characters holding a semicolon" 0 '^$' \
+    bash_call "git commit -q -m \\\"$m72\\\""
+  check "review-semicolon: contributor refuses a long part before the semicolon" 2 'a commit subject of 7[0-9] characters' \
+    bash_call "git commit -q -m \\\"$s73; more\\\""
+  check "review-semicolon: contributor judges a single-quoted subject holding a semicolon whole" 2 'a commit subject of 80 characters' \
+    bash_call "git commit -q -m '$m80'"
+  check "review-semicolon: contributor still ends the subject at a line break" 0 '^$' \
+    bash_call "git commit -q -m \\\"$s72\\nbody; $m80\\\""
+  check "review-semicolon: contributor still ends the subject at a blank line" 0 '^$' \
+    bash_call "git commit -q -m \\\"$s72\\n\\n$m80\\\""
+  check "review-semicolon: contributor refuses a long subject before a line break" 2 'a commit subject of 73 characters' \
+    bash_call "git commit -q -m \\\"$s73\\nbody; x\\\""
+}
+
 # has FILE TEXT: FILE holds TEXT, as a fixed string.
 has() {
   grep -q -F -e "$2" "$1" && echo yes
@@ -176,13 +205,14 @@ group_subject_docs() {
     has "$root/docs/workflow.md" "the guard refuses a git commit whose subject is over 72 characters when it runs"
 }
 
-groups=${*:-subject-m subject-file subject-docs review-cd}
+groups=${*:-subject-m subject-file subject-docs review-cd review-semicolon}
 for g in $groups; do
   case $g in
     subject-m) group_subject_m ;;
     subject-file) group_subject_file ;;
     subject-docs) group_subject_docs ;;
     review-cd) group_review_cd ;;
+    review-semicolon) group_review_semicolon ;;
     *) echo "unknown group: $g"; exit 2 ;;
   esac
 done

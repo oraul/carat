@@ -2021,6 +2021,7 @@ expect "commit subject guard: the subject-m group passes" 0 '^ok   commit subjec
 expect "commit subject guard: the subject-file group passes" 0 '^ok   commit subject guard: subject-file$' sh "$here/commit_subject_guard_test.sh" subject-file
 expect "commit subject guard: the subject-docs group passes" 0 '^ok   commit subject guard: subject-docs$' sh "$here/commit_subject_guard_test.sh" subject-docs
 expect "commit subject guard: the review-cd group passes" 0 '^ok   commit subject guard: review-cd$' sh "$here/commit_subject_guard_test.sh" review-cd
+expect "commit subject guard: the review-semicolon group passes" 0 '^ok   commit subject guard: review-semicolon$' sh "$here/commit_subject_guard_test.sh" review-semicolon
 
 # The README rewrite's test (tools/readme_rewrite_test.sh): an unknown group is
 # refused, and each group reads the documents the old README's text moved to.
