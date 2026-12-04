@@ -83,13 +83,6 @@
 - Category: plugins
 - Added: 2026-11-19
 
-### The file finder shows paths as the file lists them
-- Location: carat/plugins/finder/plugin.rb, `list_lines` and the file finder's preview title in `refresh`
-- Why: the grep rows and the grep preview's title show a path through `Grep#safe`, but the file finder's rows and preview title show the listed path as it is, so a file name with a control byte or a bidirectional override reaches the terminal there.
-- Fix: pass the file finder's row text and preview title through the same safe-text path (make it a public `Finder` helper shared with `Grep`); accepted when a test lists a file named with a tab and an escape and shows spaces in the list and the title.
-- Category: plugins
-- Added: 2026-11-20
-
 ## Findings of finder-grep-preview after its package step
 
 - security Low (5) carat/plugins/finder/plugin.rb:333 The file finder's preview title and rows still show the listed path without sanitizing it. A file name checked into an untrusted repository can contain U+202E or a zero-width character and make the finder display a different path from the one it opens. C0 control bytes are already shown as X by the frame presenter, so no escape sequence reaches t
