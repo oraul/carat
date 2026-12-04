@@ -192,6 +192,7 @@ require_relative "../smoke_editor"
 require_relative "../use_cases_actions"
 require_relative "../use_cases_arrange_view"
 require_relative "../use_cases_ex"
+require_relative "../use_cases_git_refusal"
 require_relative "../use_cases_plugin_files"
 require_relative "../use_cases_plugin_hardening"
 require_relative "../use_cases_plugin_syntax"
@@ -386,6 +387,7 @@ when "smoke_editor" then SmokeEditorTest.main
 when "use_cases_actions" then UseCasesActionsTest.main
 when "use_cases_arrange_view" then UseCasesArrangeViewTest.main
 when "use_cases_ex" then UseCasesExTest.main
+when "use_cases_git_refusal" then UseCasesGitRefusalTest.main
 when "use_cases_plugin_files" then UseCasesPluginFilesTest.main
 when "use_cases_plugin_hardening" then UseCasesPluginHardeningTest.main
 when "use_cases_plugin_syntax" then UseCasesPluginSyntaxTest.main
