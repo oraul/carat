@@ -5,9 +5,10 @@
 # GITHUB_OUTPUT (to standard output when that is not set).
 #
 # The checks are skipped when
-#   - every file the change touches is documentation that no test reads
-#     (documentation in tools/rules.sh: the records, a LICENSE file, and
-#     Markdown or .claude/ files but those a test or tools case reads);
+#   - every file the change touches is documentation the compile and test
+#     stages need not run for (documentation in tools/rules.sh: the
+#     records, a LICENSE file, and Markdown or .claude/ files but those a
+#     test reads);
 #   - on a pull request, every file the merge commit changes against the
 #     newest earlier head of the pull request whose spin check passed is
 #     such documentation (GREEN_LOOKUPS heads back at most);
@@ -15,8 +16,9 @@
 #     the same tree and whose spin check passed: the tests ran on exactly
 #     these files already.
 # It also writes tools=true or tools=false: whether make tools-test reads
-# a changed file (TOOLS_RE in tools/rules.sh), true on a run by hand or
-# when the changed files are unknown, false on the equal-tree push. And it
+# a changed file (TOOLS_RE in tools/rules.sh alone, so a documentation path
+# such as .claude/commands/ still runs it), true on a run by hand or when
+# the changed files are unknown, false on the equal-tree push. And it
 # writes compile=true or compile=false: whether the steps that compile run,
 # true when the checks run, and on a push also when CACHED, the hit of a
 # lookup-only probe of the compile cache's exact entry, is not true, so an

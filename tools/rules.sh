@@ -115,16 +115,16 @@ HOSTED_ORIGIN_RE='^((https?|ssh|git)://[^/]|[A-Za-z0-9._-]+@[A-Za-z0-9.-]+:[^/])
 # and the queues, which no check but docs-lint reads. Read by documentation() below.
 RECORDS_RE='openspec/|docs/(queue-feature|queue-backlog)\.md$|docs/backlog/.+\.md$'
 
-# documentation PATH: true when PATH is documentation no test, build, or
-# tool case reads, so CI (tools/ci_scope.sh) skips the compile, test, and
-# bench stages for it: a records-only path (RECORDS_RE), a LICENSE file, a
-# Markdown file other than docs/actions.md and docs/compatibility.md,
-# which the action and ex tests compare with the code, and
-# docs/codebase-map.md, whose coverage the lint test checks, and
-# docs/architecture.md, whose Ports table the lint test checks and whose text
-# the tools tests read, or a file
-# under .claude/ other than the agents, the workflows, and
-# .claude/settings.json, which make tools-test reads.
+# documentation PATH: true when PATH is documentation the compile, test, and
+# bench stages need not run for, so CI (tools/ci_scope.sh) skips them: a
+# records-only path (RECORDS_RE), a LICENSE file, a Markdown file other than
+# docs/actions.md and docs/compatibility.md, which the action and ex tests
+# compare with the code, docs/codebase-map.md, whose coverage the lint test
+# checks, and docs/architecture.md, whose Ports table the lint test checks,
+# or a file under .claude/ other than the agents, the workflows, and
+# .claude/settings.json. The tools stage is decided by TOOLS_RE alone: a
+# path it matches, such as .claude/commands/ or CLAUDE.md, runs make
+# tools-test whatever this says.
 documentation() {
   if printf '%s\n' "$1" | grep -q -E "^($RECORDS_RE)"; then
     return 0
