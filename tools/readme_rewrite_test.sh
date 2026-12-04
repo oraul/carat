@@ -5,7 +5,8 @@
 # Usage: sh tools/readme_rewrite_test.sh [GROUP...]   with no group, every group runs;
 # groups: targets, workflow-docs, config-docs, ex-docs, view-docs, key-docs,
 # summary-docs, readme, budget, paragraphs, mermaid, gates, backlog-closed,
-# backlog-moved, review-docs-lint, review-scopes, review-backlog, review-plugins
+# backlog-moved, review-docs-lint, review-scopes, review-scopes-none,
+# review-backlog, review-plugins
 # The groups of the moved text read the documents the text lands in, never
 # README.md, which stops holding it. Run from the repository root.
 set -u
@@ -847,18 +848,37 @@ PHRASES
 }
 
 # group_review_scopes: a branch named for no change still has its scopes
-# judged against the change it adds; a branch that adds no change, and a
-# detached head, judge nothing (review round 1).
+# judged against the change it adds; a detached head judges nothing (review
+# round 1; a branch that adds no change is group_review_scopes_none).
 group_review_scopes() {
   scope_repo scopes-renamed chore/foo-2
   expect_scopes "a branch named for no change is judged by the change it adds" 0 '^ok   guard lows: commit-scopes$'
-  scope_repo scopes-nochange chore/foo-2 t9-9
-  git_q rm -q -r openspec/changes/foo
-  git_q commit -q -m "chore: drop the change foo" -m "Co-Authored-By: Claude <noreply@anthropic.com>"
-  expect_scopes "a branch that adds no change judges nothing" 0 '^ok   guard lows: commit-scopes$'
   scope_repo scopes-renamed-detached chore/foo-2
   git_q checkout -q --detach
   expect_scopes "a detached head with no change still judges nothing" 0 '^ok   guard lows: commit-scopes$'
+  cd "$here/.." || exit 2
+}
+
+# group_review_scopes_none: a branch whose commits name task scopes fails
+# commit-scopes, naming them, when it adds no tasks.md, whether it adds no
+# change at all or only renames a change opened on main into the archive
+# (review round 8).
+group_review_scopes_none() {
+  scope_repo scopes-nochange chore/foo-2 t9-9
+  git_q rm -q -r openspec/changes/foo
+  git_q commit -q -m "chore: drop the change foo" -m "Co-Authored-By: Claude <noreply@anthropic.com>"
+  expect_scopes "a branch that adds no change fails with its scopes named" 1 't3-1 t9-9$'
+  scope_repo scopes-rename chore/foo
+  git_q checkout -q main
+  git_q merge -q --ff-only chore/foo
+  git_q checkout -q -b chore/bar
+  echo t9-9 >> note
+  git_q add -A
+  git_q commit -q -m "test(t9-9): a test" -m "Co-Authored-By: Claude <noreply@anthropic.com>"
+  mkdir -p openspec/changes/archive/2026-02-02-foo
+  git_q mv openspec/changes/foo/tasks.md openspec/changes/archive/2026-02-02-foo/tasks.md
+  git_q commit -q -m "chore: archive the change foo" -m "Co-Authored-By: Claude <noreply@anthropic.com>"
+  expect_scopes "a branch that renames a change into the archive is judged by it" 1 '[|]  t9-9$'
   cd "$here/.." || exit 2
 }
 
@@ -900,7 +920,7 @@ group_review_plugins() {
   }
 }
 
-groups=${*:-targets workflow-docs config-docs ex-docs view-docs key-docs summary-docs readme budget paragraphs mermaid gates commit-scopes backlog-closed backlog-moved review-docs-lint review-scopes review-backlog review-plugins}
+groups=${*:-targets workflow-docs config-docs ex-docs view-docs key-docs summary-docs readme budget paragraphs mermaid gates commit-scopes backlog-closed backlog-moved review-docs-lint review-scopes review-scopes-none review-backlog review-plugins}
 for g in $groups; do
   case $g in
     targets) group_targets ;;
@@ -920,6 +940,7 @@ for g in $groups; do
     backlog-moved) group_backlog_moved ;;
     review-docs-lint) group_review_docs_lint ;;
     review-scopes) group_review_scopes ;;
+    review-scopes-none) group_review_scopes_none ;;
     review-backlog) group_review_backlog ;;
     review-plugins) group_review_plugins ;;
     *) echo "unknown group: $g"; exit 2 ;;

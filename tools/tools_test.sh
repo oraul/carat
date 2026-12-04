@@ -2024,7 +2024,8 @@ expect "guard lows: the task-ids group passes" 0 '^ok   guard lows: task-ids$' s
 expect "guard lows: the commit-scopes group passes" 0 '^ok   guard lows: commit-scopes$' sh "$here/guard_lows_test.sh" commit-scopes
 
 # The commit-scopes group judges the task scopes of a branch against the
-# tasks.md of the change the branch adds, whatever the branch is named.
+# tasks.md of the change the branch adds, whatever the branch is named; a
+# branch that adds none, with task scopes, fails.
 scopes_case() {
   fresh "$1"
   cp "$here/guard_lows_test.sh" tools/guard_lows_test.sh
@@ -2039,7 +2040,7 @@ scopes_case() {
 }
 expect "guard lows: a branch whose own change holds its task numbers passes commit-scopes" 0 '^ok   guard lows: commit-scopes$' scopes_case scopes-own own 3-2
 expect "guard lows: a branch whose own change lacks a task number fails commit-scopes" 1 '^  \|  t3-9$' scopes_case scopes-lack own 3-9
-expect "guard lows: a branch that adds no change judges nothing in commit-scopes" 0 '^ok   guard lows: commit-scopes$' scopes_case scopes-none none 3-2
+expect "guard lows: a branch that adds no change fails commit-scopes" 1 '^  \|  t3-2$' scopes_case scopes-none none 3-2
 
 # The commit subject guard's test (tools/commit_subject_guard_test.sh): an
 # unknown group is refused, and each group passes. A group added to that
@@ -2084,6 +2085,7 @@ expect "readme rewrite: the backlog-closed group passes" 0 '^ok   readme rewrite
 expect "readme rewrite: the backlog-moved group passes" 0 '^ok   readme rewrite: backlog-moved$' sh "$here/readme_rewrite_test.sh" backlog-moved
 expect "readme rewrite: the review-docs-lint group passes" 0 '^ok   readme rewrite: review-docs-lint$' sh "$here/readme_rewrite_test.sh" review-docs-lint
 expect "readme rewrite: the review-scopes group passes" 0 '^ok   readme rewrite: review-scopes$' sh "$here/readme_rewrite_test.sh" review-scopes
+expect "readme rewrite: the review-scopes-none group passes" 0 '^ok   readme rewrite: review-scopes-none$' sh "$here/readme_rewrite_test.sh" review-scopes-none
 expect "readme rewrite: the review-backlog group passes" 0 '^ok   readme rewrite: review-backlog$' sh "$here/readme_rewrite_test.sh" review-backlog
 
 echo "$passed/$total passed"
