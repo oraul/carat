@@ -915,7 +915,7 @@ redirect() {
 # case keeps the two equal). While the project's .git/config sets one,
 # which branch code run by the checks can write, every call is refused, so
 # no git command an agent runs starts a command the branch chose.
-RISKY_CONFIG='^(core\.(fsmonitor|hookspath|sshcommand|gitproxy|pager|editor|askpass|alternaterefscommand|worktree)|diff\.external|pager\..+|diff\..+\.(textconv|command)|filter\..+|merge\..+\.driver|sequence\.editor|credential\..+|gpg\..+|uploadpack\..+|url\..+\.(insteadof|pushinsteadof)|remote\.origin\.(pushurl|uploadpack|receivepack|proxy|vcs)|http\..+|protocol\..+|include\..+|includeif\..+|extensions\.worktreeconfig)$'
+RISKY_CONFIG='^(core\.(fsmonitor|hookspath|sshcommand|gitproxy|pager|editor|askpass|alternaterefscommand|worktree)|diff\.external|pager\..+|diff\..+\.(textconv|command)|filter\..+|merge\..+\.driver|sequence\.editor|credential\..+|gpg\..+|uploadpack\..+|url\..+\.(insteadof|pushinsteadof)|remote\.origin\.(pushurl|uploadpack|receivepack|proxy|vcs)|http\..+|protocol\..+|include\..+|includeif\..+|extensions\.worktreeconfig|submodule\..+\.update|submodule\.recurse|trailer\..+\.(cmd|command))$'
 # The guard's git reads no global or system configuration, which branch
 # code can write too (a global insteadOf would answer for a fake origin).
 GIT_CONFIG_GLOBAL=/dev/null

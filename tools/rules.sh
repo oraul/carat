@@ -83,7 +83,7 @@ scanned() {
 # git config --local --name-only --list: the origin gate refuses them, and
 # tools/agent_guard.sh holds a copy (a tools/tools_test.sh case keeps the
 # two equal), since branch code run by the checks can write .git/config.
-RISKY_CONFIG='^(core\.(fsmonitor|hookspath|sshcommand|gitproxy|pager|editor|askpass|alternaterefscommand|worktree)|diff\.external|pager\..+|diff\..+\.(textconv|command)|filter\..+|merge\..+\.driver|sequence\.editor|credential\..+|gpg\..+|uploadpack\..+|url\..+\.(insteadof|pushinsteadof)|remote\.origin\.(pushurl|uploadpack|receivepack|proxy|vcs)|http\..+|protocol\..+|include\..+|includeif\..+|extensions\.worktreeconfig)$'
+RISKY_CONFIG='^(core\.(fsmonitor|hookspath|sshcommand|gitproxy|pager|editor|askpass|alternaterefscommand|worktree)|diff\.external|pager\..+|diff\..+\.(textconv|command)|filter\..+|merge\..+\.driver|sequence\.editor|credential\..+|gpg\..+|uploadpack\..+|url\..+\.(insteadof|pushinsteadof)|remote\.origin\.(pushurl|uploadpack|receivepack|proxy|vcs)|http\..+|protocol\..+|include\..+|includeif\..+|extensions\.worktreeconfig|submodule\..+\.update|submodule\.recurse|trailer\..+\.(cmd|command))$'
 
 # The addresses of a hosted origin: a scheme http, https, ssh, or git with a
 # host, or user@host:path. Anything else, a path, file:, a remote helper's
