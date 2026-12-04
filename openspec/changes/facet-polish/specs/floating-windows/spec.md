@@ -141,6 +141,6 @@ A menu float's selected row, the palette's, the completion menu's, the command l
 - **WHEN** the selected row's text is `▎ two`
 - **THEN** the left padding cell holds no bar and takes the fill
 
-#### Scenario: The palette, the completion menu, and the command line's menu draw it at every depth
+#### Scenario: The palette's selected row is the bar and a bold label
 - **WHEN** the palette, the completion menu, or the command line's menu is open at 24-bit color, at 16 colors, or under `NO_COLOR`
 - **THEN** exactly one bar is drawn, on the selected row, and the cells after it are in `PmenuLabelSel`

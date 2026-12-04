@@ -13,7 +13,9 @@ module Carat
     # Paints the one status bar across a frame row, as Neovim's
     # laststatus=3, for the current window: the mode pill, the file with
     # the modified icon, the git branch, and the diagnostics counts at the
-    # left; the plugins' segments, the progress of long work, the lsp slot, the file type, the
+    # left; the plugins' segments, the progress of long work (its label, a
+    # dim ellipsis, and one spinner cell, once the work has run a moment),
+    # the lsp slot, the file type, the
     # encoding, the position, and the percent at the right end. Each
     # segment is its text with a space on each side, and one more cell
     # before it where an independent group starts (GAP), so the bar has no
@@ -55,10 +57,13 @@ module Carat
       # The cells before a segment that starts an independent group: with
       # the segment's own padding, three cells between groups.
       GAP = 1
-      # The cells of the progress bar, and the done cells of one without a
-      # percent, which move one cell for each report.
-      BAR_CELLS = 10
-      BAR_RUN = 3
+      # The spinner's frames, one cell each: braille dots, four a second,
+      # and the ASCII set under option.icons ascii and NO_COLOR.
+      SPINNER = ["⠋", "⠙", "⠹", "⠸", "⠼", "⠴", "⠦", "⠧", "⠇", "⠏"]
+      SPINNER_ASCII = ["|", "/", "-", "\\"]
+      # The ellipsis after the progress label, and its ASCII form.
+      ELLIPSIS = "…"
+      ELLIPSIS_ASCII = "..."
 
       attr_reader :plugin_ui #: Domain::PluginUi
       attr_reader :slots #: Domain::StatusSlots
@@ -111,8 +116,8 @@ module Carat
         end
       end
 
-      # Draws the progress bar with ASCII glyphs and no color when plain,
-      # as NO_COLOR asks.
+      # Draws the progress with ASCII glyphs and no color when plain, as
+      # NO_COLOR asks.
       #: (bool) -> void
       def plain=(value)
         @plain = value
@@ -179,7 +184,7 @@ module Carat
           add(PLUGIN, text_width(ui.text_at(k)) + 2, k)
           k += 1
         end
-        add(PROGRESS, progress_width(state), -1) if slots.progress?
+        add(PROGRESS, progress_width(state), -1) if slots.progress_shown?
         add(LSP, lsp_width(set), -1) if slots.lsp?
         add(FILETYPE, text_width(buffer.filetype) + 2, -1) unless buffer.filetype.empty?
         add(ENCODING, ENCODING_TEXT.length + 2, -1)
@@ -272,7 +277,7 @@ module Carat
         elsif kind == PROGRESS
           x = frame.put_within(row, x, " ", hl, limit)
           x = frame.put_within(row, x, slots.progress_label, hl, limit)
-          x = paint_bar(frame, row, x, limit, set == "ascii") if bar?(state)
+          x = paint_spinner(frame, row, x, limit, set == "ascii" || @plain, state.options.reducedmotion)
         elsif kind == LSP
           x = paint_lsp(frame, row, x, limit, set)
           hl = StatusBar.lsp_group(slots.lsp_state)
@@ -302,13 +307,6 @@ module Carat
           end
         end
         frame.put_within(row, x, " ", hl, limit)
-      end
-
-      # Whether the progress shows a bar: always with a percent, without one
-      # only when motion is not reduced.
-      #: (Domain::EditorState) -> bool
-      def bar?(state)
-        @slots.progress_percent >= 0 || !state.options.reducedmotion
       end
 
       # The file name from x: the folder before its last segment in
@@ -363,40 +361,26 @@ module Carat
         width
       end
 
-      # The cells of the progress segment: its label, the bar with the space
-      # before it when it shows, and a space on each side.
+      # The cells of the progress segment: a space, its label, the ellipsis,
+      # a space, the spinner cell, and a space.
       #: (Domain::EditorState) -> Integer
       def progress_width(state)
-        label = @slots.progress_label
-        width = text_width(label) + 2
-        width += BAR_CELLS + (label.empty? ? 0 : 1) if bar?(state)
-        width
+        ascii = @plain || state.options.icons == "ascii"
+        text_width(@slots.progress_label) + text_width(ascii ? ELLIPSIS_ASCII : ELLIPSIS) + 4
       end
 
-      # The bar from x: a done cell per ten percent, or BAR_RUN done cells
-      # at the report count's place without a percent; returns the column
-      # after it. The cells are # and - when plain or ascii; only plain
-      # drops the done cells' color.
-      #: (Domain::Frame, Integer, Integer, Integer, bool) -> Integer
-      def paint_bar(frame, row, x, limit, ascii)
-        slots = @slots
-        x = frame.put_within(row, x, " ", Domain::Highlight::STATUS, limit) unless slots.progress_label.empty?
-        percent = slots.progress_percent
-        from = 0
-        to = percent * BAR_CELLS / 100
-        if percent < 0
-          from = (slots.progress_step - 1) % (BAR_CELLS - BAR_RUN + 1)
-          to = from + BAR_RUN
-        end
-        done = @plain ? Domain::Highlight::STATUS : Domain::Highlight::STATUS_LSP_READY
-        flat = @plain || ascii
-        c = 0
-        while c < BAR_CELLS && x < limit
-          on = c >= from && c < to
-          x = frame.put_code(row, x, on ? (flat ? 0x23 : 0x2501) : (flat ? 0x2D : 0x2500), 1, on ? done : Domain::Highlight::STATUS_DIM)
-          c += 1
-        end
-        x
+      # The ellipsis, dim, and after a space the spinner cell from x: the
+      # frame of the clock's time, frame 0 when steady (reduced motion);
+      # plain draws both in StatusLine. Returns the column after it.
+      #: (Domain::Frame, Integer, Integer, Integer, bool, bool) -> Integer
+      def paint_spinner(frame, row, x, limit, ascii, steady)
+        quiet = @plain ? Domain::Highlight::STATUS : Domain::Highlight::STATUS_DIM
+        x = frame.put_within(row, x, ascii ? ELLIPSIS_ASCII : ELLIPSIS, quiet, limit)
+        x = frame.put_within(row, x, " ", Domain::Highlight::STATUS, limit)
+        tick = @slots.progress_frame(steady)
+        glyphs = ascii ? SPINNER_ASCII : SPINNER
+        group = @plain ? Domain::Highlight::STATUS : Domain::Highlight::STATUS_LSP_STARTING
+        frame.put_within(row, x, glyphs[(tick < 0 ? 0 : tick) % glyphs.length], group, limit)
       end
 
       # One diagnostics count above zero as a space, its icon, a space, and

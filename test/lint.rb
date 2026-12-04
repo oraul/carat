@@ -261,7 +261,7 @@ module LintTest
     "idle" => "activates the plugins with no trigger at the first idle after the first frame, answering whether one woke",
     "wake_idle" => "activates the plugins that declare no trigger, answering whether one woke",
     "expire" => "drops the notifications whose time has come, answering whether any went",
-    "clear_progress" => "ends the long work on the bar, answering whether some was shown",
+    "advance" => "moves the status slots' progress clock, answering whether the spinner frame drawn changed",
     "pump" => "reads and handles the keys that are ready",
     "show" => "shows a language server on the bar, answering whether the slot changed",
     "hold" => "shows a language server waiting for :LspStart on the bar, answering whether the slot changed",

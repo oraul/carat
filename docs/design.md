@@ -15,7 +15,7 @@ Facet means: calm, readable, carat's own personality, never a copy of another ed
 - Spacing. One cell of padding inside every surface. Two cells between a pill and the next group, between a label and its detail, and between the gutter and the code; three cells between independent groups. No padding rows in lists or floats; blank rows only in reading surfaces (the start screen, the markdown view, between hover blocks). A float keeps one cell from the screen edge and never covers the cursor row.
 - Surfaces, back to front. The editor (BG); panels (row 0, sidebars, the bottom panel); the status bar and keycaps (PANEL); floats (FLOAT); and, behind a modal float, the dimmed backdrop. Modal floats (finder, palette, pick lists) dim the screen behind them; non-modal ones (completion, hover, hints, notifications) do not.
 - Focus. The focused window shows the cursor line across the gutter, the cursor's number bold, and its winbar file name bright. An unfocused window loses the cursor line; its code is never dimmed, since windows are read side by side.
-- Motion. None, except the start screen's gem reveal and a 4 fps spinner in its own status cell; reduced motion freezes both.
+- Motion. None, except the start screen's gem reveal and a 4 fps spinner in its own status cell; reduced motion freezes both. The spinner's frames are the braille dots `⠋⠙⠹⠸⠼⠴⠦⠧⠇⠏`, and `|/-\` under `option.icons ascii` and `NO_COLOR`; with `option.reducedmotion` the cell holds the first frame. The segment shows only after the work has run 0.3 seconds and stays 0.5 seconds after the work ends, so work that comes and goes on every buffer switch never blinks.
 - Cursor and pills. The cursor is the main mode signal (steady block in normal, visual, and operator-pending; bar in insert, the command line, and every prompt; underline in replace; no blink); the mode pill is the second, and the pills differ in lightness as well as hue.
 
 ## 2. Decisions R1 to R7
@@ -75,7 +75,7 @@ One meaning per glyph. The AI owns `✦` and `◈`; nothing else uses them.
 | `▸` `▾` | A fold's closed gap; the chevrons of the tree | Faint |
 | `⋯` | A closed fold's count (`⋯ 12 lines`, dim) | |
 | `›` | A separator in the winbar (faint), the lead of a query, the user's words in the AI panel (sapphire) | Never a selection mark |
-| `…` | Cut text, dim; a slow request while loading | |
+| `…` | Cut text, dim; a slow request while loading: the status bar's progress reads its label, a dim `…`, and one spinner cell (`...` and `|/-\` in ascii) | The spinner's frames are in section 1, Motion |
 | `↪` | A wrapped row | Faint |
 | `→` `·` `␣` | Whitespace marks, off by default | GUIDE |
 | `⌫` | Back, in the key hints' border | |

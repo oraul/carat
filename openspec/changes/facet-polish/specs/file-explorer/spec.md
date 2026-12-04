@@ -71,7 +71,7 @@ The line of the file shown in the current window SHALL carry the `current` icon,
 - **WHEN** ":e b.rb" is run in the file window
 - **THEN** the highlight and the bar are on the "b.rb" row and the "a.md" row has neither
 
-#### Scenario: The current row is the bar and a bold label at every color depth
+#### Scenario: The explorer's current row is the bar and a bold label across the tree
 - **WHEN** the tree is open at 24-bit color, at 16 colors, and under `NO_COLOR`
 - **THEN** the current row's first cell is in `PmenuMarkSel` and its other cells in `PmenuLabelSel` in each
 

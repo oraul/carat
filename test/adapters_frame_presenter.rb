@@ -761,18 +761,20 @@ module AdaptersFramePresenterTest
     t.assert_equal(["-", "|"], separator_chars(f), "the cells in WinSeparator are the ascii separators | and -")
 
     # No byte above 127 in an ascii frame: two listed tabs, both splits, a
-    # modified buffer, and progress at 40 percent; the same frame in the
+    # modified buffer, and a progress shown; the same frame in the
     # unicode set holds box drawing and shapes.
     LISTED.add(s.buffer)
     other = D::Buffer.new(lines: ["zz"], path: "b.txt", line_ending: "\n")
     LISTED.add(other)
     s.buffer.mark_unsaved
-    SLOTS.set_progress("Indexing", "", 40)
+    SLOTS.set_progress("Indexing", "", 40, 10.0)
+    SLOTS.advance(11.0, false)
     f = draw(s, 12, 80)
-    t.assert_equal([true, true, true], [f.row_text(0).include?("a.txt"), f.text_rows.join("\n").include?("Indexing ####------"), ascii_frame?(f)], "an ascii frame with tabs, splits, a modified buffer, and progress holds no code point above 127")
+    t.assert_equal([true, true, true], [f.row_text(0).include?("a.txt"), f.text_rows.join("\n").include?("Indexing... "), ascii_frame?(f)], "an ascii frame with tabs, splits, a modified buffer, and progress holds no code point above 127")
     s.options.icons = "unicode"
     t.assert_equal(false, ascii_frame?(draw(s, 12, 80)), "the same frame in the unicode set holds code points above 127")
-    SLOTS.clear_progress
+    SLOTS.clear_progress(12.0)
+    SLOTS.advance(20.0, false)
     LISTED.remove(other)
     LISTED.remove(s.buffer)
 

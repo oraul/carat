@@ -175,7 +175,7 @@ The file explorer, the diagnostics, and the plugins draw small icons: folders, f
 option.icons unicode
 ```
 
-`unicode` is the default; `nerd` draws Nerd Font glyphs and needs a Nerd Font, below; `ascii` uses plain characters such as `+`, `-`, `*`, and `!`, and also draws the window separators as `|` and `-`, the progress bar as `#` and `-`, and the bullets, quote bars, rules, and table borders of documentation and the reading view as `*`, `|`, `-`, and `+`, so the whole screen is ASCII. Plugins ask for icons by name, so the option switches every icon in the editor.
+`unicode` is the default; `nerd` draws Nerd Font glyphs and needs a Nerd Font, below; `ascii` uses plain characters such as `+`, `-`, `*`, and `!`, and also draws the window separators as `|` and `-`, the progress spinner as `|`, `/`, `-`, and `\`, and the bullets, quote bars, rules, and table borders of documentation and the reading view as `*`, `|`, `-`, and `+`, so the whole screen is ASCII. Plugins ask for icons by name, so the option switches every icon in the editor.
 
 To use the Nerd Font icons, install a Nerd Font, select it in your terminal, and set `option.icons nerd`. JetBrainsMono Nerd Font is a good choice.
 
