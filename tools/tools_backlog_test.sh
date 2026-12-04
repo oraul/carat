@@ -3,7 +3,7 @@
 # admits and refuses, and the other tools the sprint's tasks touch.
 # tools/tools_test.sh runs every group as a case.
 # Usage: sh tools/tools_backlog_test.sh [GROUP...]   with no group, every group runs;
-# groups: redirect-read, cp-target, openspec-pin, modules, hook-cwd, json-escapes, tilde, uniq-value, cd-relative, change-lookup, printf-header, dangling-link, worktree-once, ruby-guard, trailer-copies, binary-scan, gate-paths, replace-refs, merge-resolution, fail-count, scanner-status, attribution-block, scenario-names, docs-one-fail, session-line, shared-helpers, gates-header, unused-vars, hosted-origin, ci-scope, ci-scope-renames, ci-scope-one-call, ci-scope-spin-passed, ci-scope-sha-case, ci-scope-defaults, ci-scope-answer-comment, ci-scope-environment, open-pr-branch-read, open-pr-branch-types, open-pr-same-part, open-pr-view-once
+# groups: redirect-read, cp-target, openspec-pin, modules, hook-cwd, json-escapes, tilde, uniq-value, cd-relative, change-lookup, printf-header, dangling-link, worktree-once, ruby-guard, trailer-copies, binary-scan, gate-paths, replace-refs, merge-resolution, fail-count, scanner-status, attribution-block, scenario-names, docs-one-fail, session-line, shared-helpers, gates-header, unused-vars, hosted-origin, ci-scope, ci-scope-renames, ci-scope-one-call, ci-scope-spin-passed, ci-scope-sha-case, ci-scope-defaults, ci-scope-answer-comment, ci-scope-environment, open-pr-branch-read, open-pr-branch-types, open-pr-same-part, open-pr-view-once, open-pr-scanner-status
 # Run from anywhere; paths come from this file's place.
 set -u
 here=$(cd "$(dirname "$0")" && pwd)
@@ -1044,7 +1044,32 @@ group_open_pr_view_once() {
     pr_open "$d" GH_FOOTER="A footer"
 }
 
-groups=${*:-redirect-read cp-target openspec-pin modules hook-cwd json-escapes tilde uniq-value cd-relative change-lookup printf-header dangling-link worktree-once ruby-guard trailer-copies binary-scan gate-paths replace-refs merge-resolution fail-count scanner-status attribution-block scenario-names docs-one-fail session-line shared-helpers gates-header unused-vars hosted-origin ci-scope ci-scope-renames ci-scope-one-call ci-scope-spin-passed ci-scope-sha-case ci-scope-defaults ci-scope-answer-comment ci-scope-environment open-pr-branch-read open-pr-branch-types open-pr-same-part open-pr-view-once}
+# fake_tools DIR STATUS OUTPUT: a tools directory whose gates.sh passes and
+# whose scan_text.sh prints OUTPUT, if any, and exits with STATUS.
+fake_tools() {
+  mkdir -p "$1"
+  printf '#!/bin/sh\nexit 0\n' > "$1/gates.sh"
+  printf '#!/bin/sh\ncat > /dev/null\n[ -z "%s" ] || echo "%s"\nexit %s\n' "$3" "$3" "$2" > "$1/scan_text.sh"
+}
+
+group_open_pr_scanner_status() {
+  d=$proj/opr-scan
+  rm -rf "$d"
+  mkdir -p "$d/pr"
+  printf 'chore(tools): a title\n' > "$d/pr/title"
+  printf '## Summary\n\nA body.\n' > "$d/pr/body"
+  fake_tools "$d/clean" 0 ""
+  fake_tools "$d/broken" 2 ""
+  fake_tools "$d/hit" 1 "title:1: url: a link"
+  check "open-pr-scanner-status: gate passes a title the scanner finds clean" 0 'the title and body pass' \
+    sh "$here/open_pr.sh" gate "$d/pr" "$d/clean"
+  check "open-pr-scanner-status: gate refuses when the scanner errs with no output" 1 'tools/scan_text.sh failed' \
+    sh "$here/open_pr.sh" gate "$d/pr" "$d/broken"
+  check "open-pr-scanner-status: gate refuses a title the scanner flags" 1 'the title holds forbidden text' \
+    sh "$here/open_pr.sh" gate "$d/pr" "$d/hit"
+}
+
+groups=${*:-redirect-read cp-target openspec-pin modules hook-cwd json-escapes tilde uniq-value cd-relative change-lookup printf-header dangling-link worktree-once ruby-guard trailer-copies binary-scan gate-paths replace-refs merge-resolution fail-count scanner-status attribution-block scenario-names docs-one-fail session-line shared-helpers gates-header unused-vars hosted-origin ci-scope ci-scope-renames ci-scope-one-call ci-scope-spin-passed ci-scope-sha-case ci-scope-defaults ci-scope-answer-comment ci-scope-environment open-pr-branch-read open-pr-branch-types open-pr-same-part open-pr-view-once open-pr-scanner-status}
 for g in $groups; do
   case $g in
     redirect-read) group_redirect_read ;;
@@ -1088,6 +1113,7 @@ for g in $groups; do
     open-pr-branch-types) group_open_pr_branch_types ;;
     open-pr-same-part) group_open_pr_same_part ;;
     open-pr-view-once) group_open_pr_view_once ;;
+    open-pr-scanner-status) group_open_pr_scanner_status ;;
     *) echo "unknown group: $g"; exit 2 ;;
   esac
 done

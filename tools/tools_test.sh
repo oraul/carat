@@ -2111,6 +2111,7 @@ expect "tools backlog: the open-pr-branch-read group passes" 0 '^ok   tools back
 expect "tools backlog: the open-pr-branch-types group passes" 0 '^ok   tools backlog: open-pr-branch-types$' sh "$here/tools_backlog_test.sh" open-pr-branch-types
 expect "tools backlog: the open-pr-same-part group passes" 0 '^ok   tools backlog: open-pr-same-part$' sh "$here/tools_backlog_test.sh" open-pr-same-part
 expect "tools backlog: the open-pr-view-once group passes" 0 '^ok   tools backlog: open-pr-view-once$' sh "$here/tools_backlog_test.sh" open-pr-view-once
+expect "tools backlog: the open-pr-scanner-status group passes" 0 '^ok   tools backlog: open-pr-scanner-status$' sh "$here/tools_backlog_test.sh" open-pr-scanner-status
 
 echo "$passed/$total passed"
 test "$passed" -eq "$total"
