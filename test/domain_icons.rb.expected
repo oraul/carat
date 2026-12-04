@@ -36,6 +36,7 @@ ok   nerd behind is a pua glyph
 ok   nerd git_added is a pua glyph
 ok   nerd git_changed is a pua glyph
 ok   nerd git_deleted is a pua glyph
+ok   nerd git_topdelete is a pua glyph
 ok   unicode folder_closed is a unicode glyph
 ok   unicode folder_open is a unicode glyph
 ok   unicode file is a unicode glyph
@@ -57,23 +58,24 @@ ok   unicode yaml is a unicode glyph
 ok   unicode git is a unicode glyph
 ok   unicode lock is a unicode glyph
 ok   unicode default is a unicode glyph
-ok   unicode kind_text is a unicode glyph
-ok   unicode kind_method is a unicode glyph
-ok   unicode kind_function is a unicode glyph
-ok   unicode kind_constructor is a unicode glyph
-ok   unicode kind_field is a unicode glyph
-ok   unicode kind_variable is a unicode glyph
-ok   unicode kind_class is a unicode glyph
-ok   unicode kind_module is a unicode glyph
-ok   unicode kind_property is a unicode glyph
-ok   unicode kind_keyword is a unicode glyph
-ok   unicode kind_snippet is a unicode glyph
-ok   unicode kind_constant is a unicode glyph
+ok   unicode kind_text is a ascii glyph
+ok   unicode kind_method is a ascii glyph
+ok   unicode kind_function is a ascii glyph
+ok   unicode kind_constructor is a ascii glyph
+ok   unicode kind_field is a ascii glyph
+ok   unicode kind_variable is a ascii glyph
+ok   unicode kind_class is a ascii glyph
+ok   unicode kind_module is a ascii glyph
+ok   unicode kind_property is a ascii glyph
+ok   unicode kind_keyword is a ascii glyph
+ok   unicode kind_snippet is a ascii glyph
+ok   unicode kind_constant is a ascii glyph
 ok   unicode ahead is a unicode glyph
 ok   unicode behind is a unicode glyph
 ok   unicode git_added is a unicode glyph
 ok   unicode git_changed is a unicode glyph
 ok   unicode git_deleted is a unicode glyph
+ok   unicode git_topdelete is a unicode glyph
 ok   ascii folder_closed is a ascii glyph
 ok   ascii folder_open is a ascii glyph
 ok   ascii file is a ascii glyph
@@ -112,6 +114,7 @@ ok   ascii behind is a ascii glyph
 ok   ascii git_added is a ascii glyph
 ok   ascii git_changed is a ascii glyph
 ok   ascii git_deleted is a ascii glyph
+ok   ascii git_topdelete is a ascii glyph
 ok   ascii closed folder
 ok   ascii open folder
 ok   ascii error
@@ -123,7 +126,8 @@ ok   unknown name in ascii
 ok   unknown set reads as the default, unicode
 ok   ascii function kind
 ok   ascii variable kind
-ok   unicode class kind
+ok   unicode class kind is a letter
+ok   unicode ruby icon
 ok   the ahead and behind glyphs per set: unicode ahead
 ok   unicode behind
 ok   ascii ahead
@@ -131,12 +135,15 @@ ok   ascii behind
 ok   the git sign glyphs per set: unicode git_added
 ok   unicode git_changed
 ok   unicode git_deleted
+ok   unicode git_topdelete
+ok   ascii git_topdelete
 ok   ascii git_added
 ok   ascii git_changed
 ok   ascii git_deleted
 ok   nerd git_added
 ok   nerd git_changed
 ok   nerd git_deleted
+ok   nerd git_topdelete
 ok   the default folder_closed is one cell outside the private use areas
 ok   the default folder_open is one cell outside the private use areas
 ok   the default file is one cell outside the private use areas
@@ -175,7 +182,28 @@ ok   the default behind is one cell outside the private use areas
 ok   the default git_added is one cell outside the private use areas
 ok   the default git_changed is one cell outside the private use areas
 ok   the default git_deleted is one cell outside the private use areas
-ok   thirty-eight icon names, twelve of them completion kinds, two the branch counts, and three the git line signs
+ok   the default git_topdelete is one cell outside the private use areas
+ok   thirty-nine icon names, twelve of them completion kinds, two the branch counts, and four the git line signs
+ok   information alone holds ◆
+ok   no icon holds the AI's ◈
+ok   the closed folder alone holds ▸
+ok   the hint alone holds ◇
+ok   JSON alone holds ▣
+ok   the scrollbar thumb's ┃ is no icon's
+ok   the bar ▎ is the current marker and the added and changed signs
+ok   the added sign alone holds + in ascii
+ok   the kind_text glyph is a letter in unicode and the ascii letter
+ok   the kind_method glyph is a letter in unicode and the ascii letter
+ok   the kind_function glyph is a letter in unicode and the ascii letter
+ok   the kind_constructor glyph is a letter in unicode and the ascii letter
+ok   the kind_field glyph is a letter in unicode and the ascii letter
+ok   the kind_variable glyph is a letter in unicode and the ascii letter
+ok   the kind_class glyph is a letter in unicode and the ascii letter
+ok   the kind_module glyph is a letter in unicode and the ascii letter
+ok   the kind_property glyph is a letter in unicode and the ascii letter
+ok   the kind_keyword glyph is a letter in unicode and the ascii letter
+ok   the kind_snippet glyph is a letter in unicode and the ascii letter
+ok   the kind_constant glyph is a letter in unicode and the ascii letter
 ok   the current marker is the bar ▎, a vertical bar in ascii
 ok   unicode is a set
 ok   emoji is not a set
@@ -199,4 +227,4 @@ ok   a wide character is still wide
 ok   a unicode icon
 ok   private_use? for a nerd glyph
 ok   private_use? for a letter
-domain_icons: 201 passed, 0 failed
+domain_icons: 229 passed, 0 failed

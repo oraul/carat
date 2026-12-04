@@ -37,6 +37,7 @@ module DomainIconsTest
     I::SETS.each do |set|
       I::NAMES.each do |name|
         expected = set == "nerd" ? "pua" : set
+        expected = "ascii" if set == "unicode" && name.start_with?("kind_")
         t.assert_equal(expected, classify(I.glyph(name, set)), "#{set} #{name} is a #{expected} glyph")
       end
     end

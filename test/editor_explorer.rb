@@ -98,11 +98,11 @@ module EditorExplorerTest
     out
   end
 
-  TREE = [" + docs", " + lib", "|m a.md", " r b.rb"]
+  TREE = [" > docs", " > lib", "|m a.md", " r b.rb"]
   OPEN = [[0, 30, "explorer"], [31, 49, "a.md"]]
-  DOCS = [" - docs", "   m guide.md", " + lib", "|m a.md", " r b.rb"]
-  LIB = [" + docs", " - lib", "   + deep", "|m a.md", " r b.rb"]
-  DEEP = [" + docs", " - lib", "   - deep", "     r x.rb", "|m a.md", " r b.rb"]
+  DOCS = [" - docs", "   m guide.md", " > lib", "|m a.md", " r b.rb"]
+  LIB = [" > docs", " - lib", "   > deep", "|m a.md", " r b.rb"]
+  DEEP = [" > docs", " - lib", "   - deep", "     r x.rb", "|m a.md", " r b.rb"]
 
   def self.main
     t = Carat::Testing.new("editor_explorer")
@@ -207,9 +207,9 @@ module EditorExplorerTest
     # Follow: the current file is revealed and marked.
     h = editor_on("lib/deep/x.rb", config_with("ascii", ""))
     h.type(" e")
-    t.assert_equal([[" + docs", " - lib", "   - deep", "|    r x.rb", " m a.md", " r b.rb"], [3, 0]], [tree_lines(h), h.cursor], "the directories above the current file are expanded on open and the cursor is on it")
+    t.assert_equal([[" > docs", " - lib", "   - deep", "|    r x.rb", " m a.md", " r b.rb"], [3, 0]], [tree_lines(h), h.cursor], "the directories above the current file are expanded on open and the cursor is on it")
     h = session(" e<C-w>l:e docs/guide.md<CR>")
-    t.assert_equal([" - docs", "|  m guide.md", " + lib", " m a.md", " r b.rb"], tree_lines(h), "the tree follows another file")
+    t.assert_equal([" - docs", "|  m guide.md", " > lib", " m a.md", " r b.rb"], tree_lines(h), "the tree follows another file")
     h.type(":e b.rb<CR>")
     t.assert_equal("|r b.rb", tree_lines(h)[4], "and the next one")
     h = session(" e<C-w>l:e lib/deep/x.rb<CR><C-w>hggjh<C-w>l:ExplorerFind<CR>")
@@ -312,9 +312,9 @@ module EditorExplorerTest
       ["Enter toggles in the tree reached through Ctrl-W w", " e<C-w>w<C-w>wggjlj<CR><CR>", [LIB, [2, 0]]],
       ["h on a file goes to its parent", " eggljh", [DOCS, [0, 0]]],
       ["h on a top-level entry does nothing", " eh", [TREE, [2, 0]]],
-      ["H shows hidden files but not ignored ones", " eH", [[" + docs", " + lib", " . .env", "|m a.md", " r b.rb"], [2, 0]]],
+      ["H shows hidden files but not ignored ones", " eH", [[" > docs", " > lib", " . .env", "|m a.md", " r b.rb"], [2, 0]]],
       ["H again hides them", " eHH", [TREE, [2, 0]]],
-      ["- moves the root up and keeps the old root expanded", " e-", [[" - proj", "   + docs", "   + lib", "|  m a.md", "   r b.rb"], [0, 0]]],
+      ["- moves the root up and keeps the old root expanded", " e-", [[" - proj", "   > docs", "   > lib", "|  m a.md", "   r b.rb"], [0, 0]]],
       ["C makes the directory under the cursor the root", " eggC", [[" m guide.md"], [0, 0]]],
       ["C on a file makes its directory the root", " eC", [TREE, [0, 0]]]
     ]) do |keys|
@@ -331,10 +331,10 @@ module EditorExplorerTest
 
     # Create: rows are [label, keys, [tree lines, cursor, message, mode]].
     t.table([
-      ["a on a top-level file creates a file in the root", " ea" + "new.rb<CR>", [[" + docs", " + lib", "|m a.md", " r b.rb", " r new.rb"], [4, 0], "Created new.rb", :normal]],
-      ["a trailing slash creates a directory", " ea" + "pkg/<CR>", [[" + docs", " + lib", " + pkg", "|m a.md", " r b.rb"], [2, 0], "Created pkg", :normal]],
-      ["a on a directory creates inside it", " egga" + "n.md<CR>", [[" - docs", "   m guide.md", "   m n.md", " + lib", "|m a.md", " r b.rb"], [2, 0], "Created docs/n.md", :normal]],
-      ["a on a file creates next to it", " ea" + "c.c<CR>", [[" + docs", " + lib", "|m a.md", " r b.rb", " c c.c"], [4, 0], "Created c.c", :normal]],
+      ["a on a top-level file creates a file in the root", " ea" + "new.rb<CR>", [[" > docs", " > lib", "|m a.md", " r b.rb", " r new.rb"], [4, 0], "Created new.rb", :normal]],
+      ["a trailing slash creates a directory", " ea" + "pkg/<CR>", [[" > docs", " > lib", " > pkg", "|m a.md", " r b.rb"], [2, 0], "Created pkg", :normal]],
+      ["a on a directory creates inside it", " egga" + "n.md<CR>", [[" - docs", "   m guide.md", "   m n.md", " > lib", "|m a.md", " r b.rb"], [2, 0], "Created docs/n.md", :normal]],
+      ["a on a file creates next to it", " ea" + "c.c<CR>", [[" > docs", " > lib", "|m a.md", " r b.rb", " c c.c"], [4, 0], "Created c.c", :normal]],
       ["Escape cancels", " ea" + "x<Esc>", [TREE, [2, 0], "", :normal]],
       ["an empty name creates nothing", " ea<CR>", [TREE, [2, 0], "", :normal]],
       ["an existing name is refused", " ea" + "b.rb<CR>", [TREE, [2, 0], "Already exists: b.rb", :normal]],
@@ -381,7 +381,7 @@ module EditorExplorerTest
     h = session(" ejd")
     t.assert_equal("Delete b.rb? (y/n): ", h.message_row.rstrip + " ", "the confirmation names the entry")
     h.type("y<CR>")
-    t.assert_equal([false, [" + lib", "|m a.md"], "Deleted b.rb"], [h.files.exist?("b.rb"), tree_lines(h)[1, 2], h.message], "yes deletes the file")
+    t.assert_equal([false, [" > lib", "|m a.md"], "Deleted b.rb"], [h.files.exist?("b.rb"), tree_lines(h)[1, 2], h.message], "yes deletes the file")
     t.assert_equal(3, tree_lines(h).length, "and it is no longer listed")
     t.table([
       ["n declines", " ejd" + "n<CR>", [true, "Delete cancelled"]],
@@ -403,8 +403,8 @@ module EditorExplorerTest
     # The tree window in every icon set, as the presenter draws it, under
     # the left slot's header on row 0.
     t.table([
-      ["ascii", "ascii", [" + docs", " + lib", "|m a.md", " r b.rb"]],
-      ["unicode", "unicode", [" ▸ docs", " ▸ lib", "▎¶ a.md", " ◈ b.rb"]],
+      ["ascii", "ascii", [" > docs", " > lib", "|m a.md", " r b.rb"]],
+      ["unicode", "unicode", [" ▸ docs", " ▸ lib", "▎¶ a.md", " ◊ b.rb"]],
       ["nerd", "nerd", [" \u{F07B} docs", " \u{F07B} lib", "\u{F054}\u{E73E} a.md", " \u{E791} b.rb"]]
     ]) do |set|
       h = editor_on("a.md", config_with(set.to_s, ""))
@@ -449,7 +449,7 @@ module EditorExplorerTest
     h = editor_on("a.md", config_with("ascii", ""))
     h.type(" e")
     t.assert_equal([" ", H::SIDEBAR_LAYER, " "], [h.row(0)[30, 1], h.frame.hl_at(0, 30), h.row(6)[0, 1]], "the tree has no line numbers and no separator glyph at its right, a blank cell of its darker layer, and no tilde under its rows")
-    t.assert_equal([" proj", H::SIDEBAR_LAYER, H::SIDEBAR_LAYER, " + docs"], [h.row(0)[0, 30].rstrip, h.frame.hl_at(0, 1), h.frame.hl_at(0, 12), h.row(1)[0, 30].rstrip], "the left slot's one view has no explorer title: its first row reads the project, the tree starts under it at the root's first entry")
+    t.assert_equal([" proj", H::SIDEBAR_LAYER, H::SIDEBAR_LAYER, " > docs"], [h.row(0)[0, 30].rstrip, h.frame.hl_at(0, 1), h.frame.hl_at(0, 12), h.row(1)[0, 30].rstrip], "the left slot's one view has no explorer title: its first row reads the project, the tree starts under it at the root's first entry")
 
     # Names with a space or a bar open as named, never parsed as an ex
     # command line.

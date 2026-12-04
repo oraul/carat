@@ -6,3 +6,24 @@ The group table SHALL hold `DiagnosticUnderline` after `TabLineName`, before the
 #### Scenario: The group is a UI group
 - **WHEN** the group named `DiagnosticUnderline` is looked up
 - **THEN** it is a UI group, not one a plugin token may carry, drawn with the underline attribute (`editor_lsp`)
+
+## MODIFIED Requirements
+
+### Requirement: Each sign is drawn in the group of its kind
+A sign SHALL be drawn in the highlight group of its icon: `error` in `DiagnosticError`, `warning` in `DiagnosticWarn`, `info` in `DiagnosticInfo`, `hint` in `DiagnosticHint`, `git_added` in `Added`, `git_changed` in `Changed`, `git_deleted` and `git_topdelete` in `Removed`, and any other icon in `SignColumn`; a diagnostic sign SHALL take the group of its severity, and empty sign cells stay in `SignColumn`.
+
+#### Scenario: Diagnostic signs are red and yellow
+- **WHEN** an error sign is on row 0 and a warning sign on row 1, with carat-dark and with carat-light
+- **THEN** the frame draws the error glyph in `DiagnosticError`, written in the palette's red, and the warning glyph in `DiagnosticWarn`, written in its yellow
+
+#### Scenario: Git signs are green and cyan
+- **WHEN** the git signs plugin marks row 0 added and row 1 changed, with carat-dark and with carat-light
+- **THEN** the frame draws the added glyph in `Added`, written in the palette's green, and the changed glyph in `Changed`, written in its cyan
+
+#### Scenario: A sign of another icon keeps the sign column's group
+- **WHEN** a plugin places a sign with the icon `ruby`
+- **THEN** its glyph is drawn in `SignColumn`
+
+#### Scenario: A diagnostic sign takes its severity's group
+- **WHEN** a language server publishes an error on row 0 and a warning on row 1
+- **THEN** the sign of row 0 is in `DiagnosticError` and that of row 1 in `DiagnosticWarn`

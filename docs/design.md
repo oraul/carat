@@ -59,19 +59,19 @@ One meaning per glyph. The AI owns `✦` and `◈`; nothing else uses them.
 | Glyph | Meaning | Rule |
 | --- | --- | --- |
 | `✦` | The AI: insights, the status bar while a request waits, the file segment while the panel has focus (`✦ AI`) | AI only; shape and place, not color |
-| `◈` | The AI | AI only; the ruby and class icons give it up (section 7) |
+| `◈` | The AI | AI only; no icon holds it |
 | `◇` | Any suggestion, language-server hints included | |
 | `✖` | Error | Shape first; the status bar's counts and the sign cell both read `✖ ▲ ◆ ◇` (error, warning, information, hint) |
 | `▲` | Warning | Not `⚠`, which can turn into an emoji on the Mac |
-| `◆` | Information | The constant icon gives it up |
-| `▎` sapphire | This row: the selected row of every list | Full-width selection fill, bold label; its clash with the git sign is open until the glyph audit (below) |
+| `◆` | Information | No other icon holds it |
+| `▎` sapphire | This row: the selected row of every list | Full-width selection fill, bold label; the git signs also use the bar, on the sign column, a surface that is no list and in green or cyan (below) |
 | `│` solid | The cursor's indent block (GUIDE_SCOPE); a split between two windows of one color (BORDER), in the style of `option.winborder` (`║` under `double`, `|` under ascii) | Never a row mark |
 | `┊` | An indent guide (GUIDE) | Faint everywhere |
 | `┃` | A scrollbar thumb | Nothing else is heavy |
 | `●` after a name | State: a tab's modified mark, the language server, the AI | After the label |
 | `●` before a name | Type: the explorer's file-type dot (Ruby red, Markdown sapphire, data cyan, shell green, others faint) | Before the label; a tab has no type dot |
 | `M A ? D` | Git state, right-aligned: M cyan, A green, ? dim, D red; a folder with changes shows a cyan dot | |
-| `▎` green or cyan, `▁▔` red | Git signs in the sign column: added, changed, deleted | A diagnostic glyph wins the cell; the `▎` is the open clash with the selected row, settled by the glyph audit (below); the deleted sign ships as `▁` alone, a Known drift row |
+| `▎` green or cyan, `▁▔` red | Git signs in the sign column: added, changed, deleted | A diagnostic glyph wins the cell; `▁` is a deletion below the line above it, `▔` one at the top of the file, drawn on the first line; the `▎` is the selected row's bar in another surface and color (below) |
 | `▸` `▾` | A fold's closed gap; the chevrons of the tree | Faint |
 | `⋯` | A closed fold's count (`⋯ 12 lines`, dim) | |
 | `›` | A separator in the winbar (faint), the lead of a query, the user's words in the AI panel (sapphire) | Never a selection mark |
@@ -81,15 +81,15 @@ One meaning per glyph. The AI owns `✦` and `◈`; nothing else uses them.
 | `⌫` | Back, in the key hints' border | |
 | `▀` | The start screen's gem, two colored halves per cell | Sapphire sparkle |
 
-Completion kinds become letters, so the kind icons stop sharing the marks above. The open clashes the glyph audit settles, one meaning for each:
+Completion kinds are letters, the same in the unicode and ascii sets, so the kind icons share no mark with the table above. The glyph audit settled each clash with one meaning:
 
-- `◆` information versus the constant icon.
-- `◈` the ruby icon and the class icon, now also the AI's.
-- `▸` the folder icon versus the property icon.
-- `◇` a hint versus the keyword icon, and `▣` the JSON icon versus the module icon.
-- `+` in the ascii set: the closed folder, ahead, and added.
-- `▎` the selected row versus the git sign.
-- `┃` the scrollbar thumb versus the git added sign, which ships as `┃`.
+- `◆` is information alone; the constant kind is `K`.
+- `◈` is the AI's alone; the ruby icon is `◊` and the class kind is `C`.
+- `▸` is the closed folder alone; the property kind is `p`.
+- `◇` is a hint alone, and `▣` is the JSON icon alone; the keyword kind is `k` and the module kind `M`.
+- `+` in the ascii set is the added sign alone; the closed folder is `>`, ahead `^`, and behind `v`.
+- `▎` is the selected row's bar in a list and the added and changed sign in the sign column, two surfaces that never share a cell, told apart by color (sapphire, green, cyan); the sign column holds no list.
+- `┃` is the scrollbar thumb alone; the added sign is `▎` and the changed sign `▎`, and no icon holds `┃`.
 
 ## 5. One accent
 
@@ -110,20 +110,12 @@ An empty surface says one dim sentence and names one key (`Empty folder`, `no ma
 
 ## 7. Known drift
 
-Where the shipped code differs from this file at `6bb8f2a`, and the item that closes it. `one-accent` and `glyph-audit` are planned items, which reach the queue through the planner's plan and are named here until then. A row leaves this table in the change that closes it.
+Where the shipped code differs from this file at `6bb8f2a`, and the item that closes it. `one-accent` is a planned item, which reaches the queue through the planner's plan and is named here until then. A row leaves this table in the change that closes it.
 
 | Gap | Where | Closing item |
 | --- | --- | --- |
 | The sidebar header is a sapphire fill | `carat/adapters/frame_presenter.rb:992` | `one-accent` |
 | Four selection marks: the palette band (PmenuSel) | `carat/adapters/frame_presenter.rb:714` | `one-accent` |
-| `◆` is information and constant | `carat/domain/icons.rb:66`, `:90` | `glyph-audit` |
-| `◈` is ruby and class | `carat/domain/icons.rb:68`, `:85` | `glyph-audit` |
-| `▸` is folder and property | `carat/domain/icons.rb:58`, `:87` | `glyph-audit` |
-| `◇` is hint and keyword | `carat/domain/icons.rb:67`, `:88` | `glyph-audit` |
-| `▣` is JSON and module | `carat/domain/icons.rb:69`, `:86` | `glyph-audit` |
-| The git signs ship `┃` added and `┇` changed, while `┃` is the scrollbar thumb only | `carat/domain/icons.rb:93`, `:94` | `glyph-audit` |
-| The deleted git sign ships `▁` alone, where the table decides `▁▔` | `carat/domain/icons.rb:95` | `glyph-audit` |
-| `+` is the closed folder, ahead, and added in ascii | `carat/domain/icons.rb:99`, `:132`, `:134` | `glyph-audit` |
 
 ## 8. Elements
 

@@ -73,11 +73,11 @@ module PluginsExplorerTest
     host = FakeHost.new(files, "ascii")
     tree = tree_over(files)
     tree.build(host)
-    t.assert_equal([" + docs", " + Lib", " m a.md", " r b.rb", " M Makefile"], tree.lines(host), "the root's entries, directories then files, each sorted ignoring case, no line for the root")
+    t.assert_equal([" > docs", " > Lib", " m a.md", " r b.rb", " M Makefile"], tree.lines(host), "the root's entries, directories then files, each sorted ignoring case, no line for the root")
     t.assert_equal(["docs", 0], [tree.node(0).name, tree.node(0).depth], "the first node is the root's first entry, at depth 0")
     tree.expand("/home/ada/proj/docs")
     tree.build(host)
-    t.assert_equal([" - docs", "   + deep", "   m guide.md", " + Lib", " m a.md", " r b.rb", " M Makefile"], tree.lines(host), "an expanded directory lists its entries two spaces deeper")
+    t.assert_equal([" - docs", "   > deep", "   m guide.md", " > Lib", " m a.md", " r b.rb", " M Makefile"], tree.lines(host), "an expanded directory lists its entries two spaces deeper")
     t.assert_equal([0, 0, 0, -1, -1], [tree.row_of("/home/ada/proj/docs"), tree.parent_row(1), tree.parent_row(2), tree.parent_row(0), tree.parent_row(3)], "rows and parents: a top-level entry has none, the root has no row")
     tree.collapse("/home/ada/proj/docs")
     tree.build(host)
@@ -116,10 +116,10 @@ module PluginsExplorerTest
     tree.reroot("/home/ada")
     tree.expand("/home/ada/proj")
     tree.build(host)
-    t.assert_equal([" - proj", "   + docs", "   + Lib"], tree.lines(host)[0, 3], "the parent as root keeps the old root expanded")
+    t.assert_equal([" - proj", "   > docs", "   > Lib"], tree.lines(host)[0, 3], "the parent as root keeps the old root expanded")
     tree.reroot("/home/ada/proj/docs")
     tree.build(host)
-    t.assert_equal(" + deep", tree.lines(host)[0], "a directory as root starts at its entries")
+    t.assert_equal(" > deep", tree.lines(host)[0], "a directory as root starts at its entries")
 
     # Symbolic links.
     files = disk
@@ -157,8 +157,8 @@ module PluginsExplorerTest
     # The same tree in every icon set.
     files = disk
     t.table([
-      ["ascii", "ascii", [" + docs", " r b.rb", " M Makefile"]],
-      ["unicode", "unicode", [" ▸ docs", " ◈ b.rb", " ▤ Makefile"]],
+      ["ascii", "ascii", [" > docs", " r b.rb", " M Makefile"]],
+      ["unicode", "unicode", [" ▸ docs", " ◊ b.rb", " ▤ Makefile"]],
       ["nerd", "nerd", [" \u{F07B} docs", " \u{E791} b.rb", " \u{E779} Makefile"]]
     ]) do |set|
       h = FakeHost.new(files, set)

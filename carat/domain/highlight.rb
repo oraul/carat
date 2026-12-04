@@ -269,7 +269,7 @@ module Carat
         return DIAGNOSTIC_HINT if icon == "hint"
         return ADDED if icon == "git_added"
         return CHANGED if icon == "git_changed"
-        return REMOVED if icon == "git_deleted"
+        return REMOVED if icon == "git_deleted" || icon == "git_topdelete"
         SIGN_COLUMN
       end
 
