@@ -31,6 +31,7 @@ ok   a semicolon counts the second address from the first
 ok   a comma counts the second address from the cursor
 ok   a semicolon makes the next dot the first address
 ok   a sign with text after it
+ok   a pattern with no search to read it
 ok   percent with another address
 ok   numbers joined by a blank
 ok   text that is no address
@@ -62,4 +63,4 @@ ok   two addresses
 ok   three addresses count as two
 ok   percent counts as two
 ok   a refused range has none
-domain_ex_range: 64 passed, 0 failed
+domain_ex_range: 65 passed, 0 failed

@@ -67,6 +67,7 @@ module DomainExRangeTest
       ["a comma counts the second address from the cursor", ["2,+1", 0, 5, -1, -1], [1, 1, true, ""]],
       ["a semicolon makes the next dot the first address", ["3;.", 0, 5, -1, -1], [2, 2, true, ""]],
       ["a sign with text after it", ["+x", 0, 5, -1, -1], [0, 0, true, "E16: Invalid range"]],
+      ["a pattern with no search to read it", ["/a/", 0, 5, -1, -1], [0, 0, true, "Not implemented: range /a/"]],
       ["percent with another address", ["%,2", 0, 5, -1, -1], [0, 0, true, "Not implemented: range %,2"]],
       ["numbers joined by a blank", ["1 2", 0, 5, -1, -1], [0, 0, true, "Not implemented: range 1 2"]],
       ["text that is no address", ["x", 0, 5, -1, -1], [0, 0, true, "E16: Invalid range"]],

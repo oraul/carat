@@ -46,7 +46,7 @@ module UseCasesExTest
     buffers.add(buffer)
     state = D::EditorState.new(message_history: D::MessageHistory.new, tabs: tabs, options: D::Options.new)
     commands = U::ExTable.new
-    ex = U::ExecuteEx.new(commands: commands)
+    ex = U::ExecuteEx.new(commands: commands, last_search: D::LastSearch.new, last_substitute: D::LastSubstitute.new)
     probe_path = U::ProbePath.new(files: files)
     open_file = U::OpenFile.new(files: files, buffers: buffers, probe_path: probe_path)
     close_window = U::CloseWindow.new(buffers: buffers, tabs: tabs)

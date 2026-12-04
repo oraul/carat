@@ -138,7 +138,7 @@ module UseCasesPluginsTest
     state = Carat::Domain::EditorState.new(message_history: Carat::Domain::MessageHistory.new, tabs: tabs, options: Carat::Domain::Options.new)
     keymap = Carat::Domain::Keymap.new
     commands = Carat::UseCases::ExTable.new
-    ex = Carat::UseCases::ExecuteEx.new(commands: commands)
+    ex = Carat::UseCases::ExecuteEx.new(commands: commands, last_search: Carat::Domain::LastSearch.new, last_substitute: Carat::Domain::LastSubstitute.new)
     probe_path = Carat::UseCases::ProbePath.new(files: files)
     open_file = Carat::UseCases::OpenFile.new(files: files, buffers: buffers, probe_path: probe_path)
     close_window = Carat::UseCases::CloseWindow.new(buffers: buffers, tabs: tabs)
