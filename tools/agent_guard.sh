@@ -279,6 +279,8 @@ real_path() {
 
 real_path "$project"
 project_real=$real
+# Set by a cd to a worktree: a relative write target is then refused.
+away=""
 
 # matches TEXT REGEX: TEXT, one line, matches the extended REGEX.
 matches() {
@@ -329,6 +331,10 @@ settings_write() {
 write_target() {
   if [ "$2" = redirect ] && [ "$1" = /dev/null ]; then return 0; fi
   parent_step "$1"
+  case "$1" in
+    /*) ;;
+    *) [ -z "$away" ] || refuse "a relative write target after a cd to a worktree, which the shell writes under that worktree while the guard judges it against the project: give an absolute path or use git -C and make -C: $1" ;;
+  esac
   relative "$1"
   local_settings "$rel" "$1"
   message_file "$rel" "$1"
@@ -859,7 +865,8 @@ judge() {
       for a in "$@"; do case "$a" in -*) refuse "the sed option $a" ;; esac; done ;;
     cd)
       [ $# -eq 2 ] && project_or_worktree "$2" || refuse "cd other than to the project or a worktree tmp/.NAME: ${2:-}"
-      moved=1 ;;
+      moved=1
+      case "$2" in "$project"|"$project_real"|.) ;; *) away=1 ;; esac ;;
     git) git_form "$@" ;;
     make) make_form "$@"; wrote_now=1 ;;
     sh) script_form "$@"; wrote_now=1 ;;
