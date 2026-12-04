@@ -2059,5 +2059,11 @@ expect "readme rewrite: the review-docs-lint group passes" 0 '^ok   readme rewri
 expect "readme rewrite: the review-scopes group passes" 0 '^ok   readme rewrite: review-scopes$' sh "$here/readme_rewrite_test.sh" review-scopes
 expect "readme rewrite: the review-backlog group passes" 0 '^ok   readme rewrite: review-backlog$' sh "$here/readme_rewrite_test.sh" review-backlog
 
+# The reading view sprint's wording test (tools/reading_mermaid_sprint_test.sh): an
+# unknown group is refused, and a directory without the sprint fails the cited text.
+expect "reading mermaid sprint: an unknown group is refused" 2 "^unknown group: nope$" sh "$here/reading_mermaid_sprint_test.sh" nope
+mkdir -p "$work/reading_mermaid"
+expect "reading mermaid sprint: a directory without the sprint fails the rows group" 1 "^fail: task 6 of the sprint does not say: " sh -c 'cd "$1" && sh "$2" rows' _ "$work/reading_mermaid" "$here/reading_mermaid_sprint_test.sh"
+
 echo "$passed/$total passed"
 test "$passed" -eq "$total"
