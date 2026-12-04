@@ -12,11 +12,13 @@ module Carat
     # a usable name, the path strictly inside the root, the target absent,
     # its parent a directory, and that parent, with every symbolic link
     # resolved, the root or inside it, both resolved, so a link inside the
-    # tree that leads out of it is never created through. A file is made
-    # by the port's exclusive create, so a link planted at the target
-    # after the checks is refused, not written through. Paths are
-    # resolved against the working directory and shown relative to it in
-    # messages.
+    # tree that leads out of it is never created through. The entry is
+    # made by the port's create_within, which checks again the directory
+    # it acts in, held by a descriptor, so a parent or any directory above
+    # it swapped for a link after the checks is refused, and which
+    # creates a file exclusively, so a link planted at the target is
+    # refused, not written through. Paths are resolved against the
+    # working directory and shown relative to it in messages.
     class MakePath
       attr_reader :files #: Ports::FilePort
       attr_reader :probe_path #: ProbePath
@@ -42,15 +44,13 @@ module Carat
         return Outcome.failure("No such directory: #{Domain::PathPolicy.shown(here, parent)}") unless @probe_path.call(parent).directory
         resolved = @resolve_inside.call(base, parent, target)
         return resolved unless resolved.ok
+        made = false
         begin
-          if directory
-            @files.mkdir(target)
-          else
-            @files.create(target)
-          end
+          made = @files.create_within(base, parent, PluginApi::Paths.basename(target), directory)
         rescue StandardError => error
           return Outcome.failure(error.message)
         end
+        return Outcome.failure("Outside the tree root: #{Domain::PathPolicy.shown(here, target)}") unless made
         Outcome.success("")
       end
     end

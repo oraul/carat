@@ -164,6 +164,24 @@ module Carat
         @files[k] = ""
       end
 
+      # Makes the file or directory name in dir, by dir's own path as
+      # create and mkdir read it, after resolving the links of dir and
+      # root, false and nothing made when dir is neither root nor inside
+      # it.
+      #: (String, String, String, bool) -> bool
+      def create_within(root, dir, name, directory)
+        real_root = real_path(root)
+        real_dir = real_path(dir)
+        return false unless real_dir == real_root || Domain::PathPolicy.inside?(real_root, real_dir)
+        entry = PluginApi::Paths.join(dir, name)
+        if directory
+          mkdir(entry)
+        else
+          create(entry)
+        end
+        true
+      end
+
       # Puts a file with the text at path as create does, marked as
       # readable by its owner alone (owner_only?); raises on a path in
       # unwritable.
