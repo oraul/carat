@@ -83,4 +83,4 @@
 ## 13. The findings of the review round 8
 
 - [x] 11.1 The commit-scopes guard passes a branch that adds no change with any task scope (finding: The commit-scopes guard passes a branch that adds no change with any task scope) [review] (test: sh tools/readme_rewrite_test.sh review-scopes-none)
-- [ ] 11.2 Unquoted $tasks splits on a space in the repository path (finding: Unquoted $tasks splits on a space in the repository path) [review] (test: sh tools/readme_rewrite_test.sh review-scopes-space)
+- [x] 11.2 Unquoted $tasks splits on a space in the repository path (finding: Unquoted $tasks splits on a space in the repository path) [review] (test: sh tools/readme_rewrite_test.sh review-scopes-space)
