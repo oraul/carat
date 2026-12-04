@@ -23,7 +23,8 @@ module Carat
     # (none under none, ASCII when plain or under option.icons ascii),
     # and the title at the left of the top edge with a blank on each side in
     # FloatTitle, its count (a last word that starts with a digit) dim, and
-    # a footer the same way on the bottom edge, dim all through. The
+    # a footer the same way on the bottom edge, dim all through; a corner
+    # that lies on the opposite corner of another box is drawn as a tee. The
     # notifications follow at the top right in the same
     # border, their severity at the left as a title is, all in Normal and
     # ASCII when plain (NO_COLOR). It keeps the boxes of a frame as its
@@ -278,8 +279,12 @@ module Carat
       #: (Domain::Frame, Integer, Integer, Integer, Integer, Integer, Integer, Array[Integer]) -> void
       def paint_edge(frame, r, left, last, top, bottom, hl, glyphs)
         if r == top || r == bottom
-          frame.put_code(r, left, glyphs[r == top ? Domain::BorderStyle::TOP_LEFT : Domain::BorderStyle::BOTTOM_LEFT], 1, hl)
-          frame.put_code(r, last, glyphs[r == top ? Domain::BorderStyle::TOP_RIGHT : Domain::BorderStyle::BOTTOM_RIGHT], 1, hl)
+          upper = r == top
+          corner = glyphs[upper ? Domain::BorderStyle::TOP_LEFT : Domain::BorderStyle::BOTTOM_LEFT]
+          other = glyphs[upper ? Domain::BorderStyle::TOP_RIGHT : Domain::BorderStyle::BOTTOM_RIGHT]
+          tee = glyphs[upper ? Domain::BorderStyle::TEE_DOWN : Domain::BorderStyle::TEE_UP]
+          frame.put_code(r, left, joined?(frame, r, left, other, hl) ? tee : corner, 1, hl)
+          frame.put_code(r, last, joined?(frame, r, last, corner, hl) ? tee : other, 1, hl)
           code = glyphs[Domain::BorderStyle::HORIZONTAL]
           c = left + 1
           while c < last
@@ -291,6 +296,14 @@ module Carat
           frame.put_code(r, left, code, 1, hl)
           frame.put_code(r, last, code, 1, hl)
         end
+      end
+
+      # Whether the cell of the row at col holds the opposite corner, in
+      # hl, of another box: this box's corner lies on it, so the two share
+      # an edge and the cell is a tee.
+      #: (Domain::Frame, Integer, Integer, Integer, Integer) -> bool
+      def joined?(frame, r, col, opposite, hl)
+        frame.code_at(r, col) == opposite && frame.hl_at(r, col) == hl
       end
 
       # The diagnostic group of a notification level's title.

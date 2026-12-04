@@ -38,6 +38,29 @@ A modal float, the command palette and a plugin float attached to a prompt (the 
 - **WHEN** the user opens the finder over a file and closes it with `<Esc>`
 - **THEN** the file's text is in `IblIndent` while the finder is open and in its own groups after it closes
 
+### Requirement: Floats that share an edge are joined by tees
+Where a box's top or bottom corner lies on the opposite corner of another box, in the border group, the painter SHALL draw the cell as a tee, `┬` on a top edge and `┴` on a bottom edge, in the style's own glyph (`╦` and `╩` under `double`, `+` in ASCII, none under `solid`), whichever box is drawn last; boxes that only touch, or leave a column between them, keep their corners.
+
+#### Scenario: Floats that share an edge are joined by tees
+- **WHEN** a float of 10 columns at column 4 and a float of 8 columns at column 17, both at row 2 with 2 rows, are open
+- **THEN** their top edges read `╭ doc ───────┬──────────╮`, their text rows hold one `│` in column 17, and their bottom edges read `╰────────────┴──────────╯`, the tees in the border group
+
+#### Scenario: The tee does not depend on which float is drawn last
+- **WHEN** the right float is opened before the left one
+- **THEN** the same rows are drawn
+
+#### Scenario: Floats side by side with no shared edge keep their corners
+- **WHEN** the right float starts in column 18
+- **THEN** each box keeps its own corners and no tee is drawn
+
+#### Scenario: A tee takes the border style and its ASCII form
+- **WHEN** `option.winborder double` or `single` is set, or `option.icons ascii`
+- **THEN** the tees are `╦` and `╩`, `┬` and `┴`, or `+`
+
+#### Scenario: A joined frame repaints as a full repaint does
+- **WHEN** one of the joined floats is refilled and an edit is made under them
+- **THEN** the screen equals a full repaint and the tee stays
+
 ## REMOVED Requirements
 
 ### Requirement: The title is centered on the top edge

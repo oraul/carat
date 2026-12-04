@@ -2,7 +2,9 @@ module Carat
   module Domain
     # The border styles of option.winborder, Neovim's names, and the code
     # points each draws: the top-left, top-right, bottom-left, and
-    # bottom-right corners, the horizontal edge, and the vertical side.
+    # bottom-right corners, the horizontal edge, the vertical side, and
+    # the tees where two boxes share an edge, `┬` on a top edge and `┴` on a
+    # bottom one.
     # "none" draws no edge around a float; its set is the blank one,
     # used by the boxes that keep their edge, the notifications'. The
     # ASCII form replaces the line characters of the three styles that
@@ -12,11 +14,11 @@ module Carat
       STYLES = ["none", "single", "double", "rounded", "solid"].freeze
       DEFAULT = "rounded"
 
-      SINGLE = [0x250C, 0x2510, 0x2514, 0x2518, 0x2500, 0x2502].freeze
-      DOUBLE = [0x2554, 0x2557, 0x255A, 0x255D, 0x2550, 0x2551].freeze
-      ROUNDED = [0x256D, 0x256E, 0x2570, 0x256F, 0x2500, 0x2502].freeze
-      BLANK = [0x20, 0x20, 0x20, 0x20, 0x20, 0x20].freeze
-      ASCII = [0x2B, 0x2B, 0x2B, 0x2B, 0x2D, 0x7C].freeze
+      SINGLE = [0x250C, 0x2510, 0x2514, 0x2518, 0x2500, 0x2502, 0x252C, 0x2534].freeze
+      DOUBLE = [0x2554, 0x2557, 0x255A, 0x255D, 0x2550, 0x2551, 0x2566, 0x2569].freeze
+      ROUNDED = [0x256D, 0x256E, 0x2570, 0x256F, 0x2500, 0x2502, 0x252C, 0x2534].freeze
+      BLANK = [0x20, 0x20, 0x20, 0x20, 0x20, 0x20, 0x20, 0x20].freeze
+      ASCII = [0x2B, 0x2B, 0x2B, 0x2B, 0x2D, 0x7C, 0x2B, 0x2B].freeze
 
       # The index of each code point in a set.
       TOP_LEFT = 0
@@ -25,6 +27,8 @@ module Carat
       BOTTOM_RIGHT = 3
       HORIZONTAL = 4
       VERTICAL = 5
+      TEE_DOWN = 6
+      TEE_UP = 7
 
       #: (String) -> bool
       def self.style?(name)
