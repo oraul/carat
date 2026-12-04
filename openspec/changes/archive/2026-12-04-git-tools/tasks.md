@@ -79,3 +79,8 @@
 - [x] 10.1 The diff and blame root reader strips a trailing CR with chomp and accepts a root git did not name (finding: The diff and blame root reader strips a trailing CR with chomp and accepts a root git did not name) [review] (test: make test-one T=test/editor_git_root_cr.rb)
 - [x] 10.2 SafeText leaves invisible format characters outside its list shown as they are (finding: SafeText leaves invisible format characters outside its list shown as they are) [review] (test: make test-one T=test/plugins_git_format_ranges.rb)
 - [x] 10.3 Host commit and transport run git in the working directory with no trusted-root check of the repository above it (finding: Host commit and transport run git in the working directory with no trusted-root check of the repository above it) [review] (test: sh tools/git_tools_docs_test.sh owner)
+
+## 13. The findings of the review round 8
+
+- [ ] 11.1 The commit-scopes guard passes a branch that adds no change with any task scope (finding: The commit-scopes guard passes a branch that adds no change with any task scope) [review] (test: sh tools/readme_rewrite_test.sh review-scopes-none)
+- [ ] 11.2 Unquoted $tasks splits on a space in the repository path (finding: Unquoted $tasks splits on a space in the repository path) [review] (test: sh tools/readme_rewrite_test.sh review-scopes-space)

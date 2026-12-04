@@ -36,6 +36,7 @@
 8. The findings of the review round 3 (6.1 to 6.3): a push reads and checks the repository root as a pull does, a mark's color only where a mark is drawn, and every invisible format character blanked in the panel and the explorer.
 9. The findings of the review round 4 (7.1 to 7.5): the diff and the blame check the repository root first, a push or pull while a pull runs is refused before it clears the pull's state, and the spec and the host comments say what the code and docs/plugins.md do, the Host#commit comment too: the 16384-byte refusal is a failed request, and "cannot run git" ends the job through on_task.
 10. The findings of the review round 5 (8.1 to 8.2): a conflicted file (both columns U, A, or D, or either one U) shows M in the explorer, whatever its columns, and the test labels name the 2.20 host the assertions run against.
+11. The findings of the review round 8 (11.1 to 11.2): the commit-scopes guard reads the tasks.md the branch adds or renames into the archive and fails a branch that names task scopes with no such file, and it reads the paths one per line, so a space in the checkout path breaks nothing.
 
 ## Risks
 
