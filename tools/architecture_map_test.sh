@@ -5,7 +5,7 @@
 # what the documents say.
 # Usage: sh tools/architecture_map_test.sh [GROUP...]   with no group, every group runs;
 # groups: refs, stages, moved, rules, tree-refs, new-groups, new-uses, generator-text, conventions,
-# concurrency-tags, refs-fence, change-notes
+# concurrency-tags, refs-fence, change-notes, cruby-scope
 # Run from the repository root.
 set -u
 here=$(cd "$(dirname "$0")" && pwd)
@@ -571,7 +571,36 @@ group_conventions() {
   done
 }
 
-groups=${*:-refs stages moved rules tree-refs new-groups new-uses generator-text conventions concurrency-tags refs-fence change-notes}
+# group_cruby_scope: the Stack section of docs/conventions.md scopes its
+# CRuby rule to building and testing carat and names ruby-lsp as the one
+# reading-tool exception, in place of "No CRuby anywhere"; CLAUDE.md's hard
+# rule stays as it is.
+group_cruby_scope() {
+  text=$(awk '/^## Stack$/ { on = 1; next } /^## / { on = 0 } on' docs/conventions.md 2> /dev/null)
+  if [ -z "$text" ]; then
+    echo "fail: docs/conventions.md holds no Stack section"
+    fail=1
+    return
+  fi
+  case $text in
+    *'No CRuby anywhere'*) echo "fail: docs/conventions.md, Stack, still says: No CRuby anywhere"; fail=1 ;;
+  esac
+  for phrase in \
+    'CRuby never builds or tests carat' \
+    'not even to build Spinel' \
+    '`ruby-lsp` is the one reading-tool exception'; do
+    case $text in
+      *"$phrase"*) ;;
+      *) echo "fail: docs/conventions.md, Stack, does not say: $phrase"; fail=1 ;;
+    esac
+  done
+  if ! grep -q -F 'Ruby 4 through Spinel only, never CRuby' CLAUDE.md; then
+    echo "fail: CLAUDE.md no longer holds its hard rule: Ruby 4 through Spinel only, never CRuby"
+    fail=1
+  fi
+}
+
+groups=${*:-refs stages moved rules tree-refs new-groups new-uses generator-text conventions concurrency-tags refs-fence change-notes cruby-scope}
 for g in $groups; do
   case $g in
     refs) group_refs ;;
@@ -586,6 +615,7 @@ for g in $groups; do
     change-notes) group_change_notes ;;
     generator-text) group_generator_text ;;
     conventions) group_conventions ;;
+    cruby-scope) group_cruby_scope ;;
     *) echo "unknown group: $g"; exit 2 ;;
   esac
 done
