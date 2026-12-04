@@ -227,9 +227,13 @@ group_change_lookup() {
   scope_repo named chore/foo foo
   check "change-lookup: a branch named after its change passes" 0 '^ok   guard lows: commit-scopes$' scopes_of named
   scope_repo other chore/triage-foo foo
-  check "change-lookup: a branch named otherwise finds the one active change" 0 '^ok   guard lows: commit-scopes$' scopes_of other
-  scope_repo two chore/triage-foo foo bar
+  check "change-lookup: a branch named PREFIX-NAME finds the active change" 0 '^ok   guard lows: commit-scopes$' scopes_of other
+  scope_repo suffixed chore/triage-foo foo bar
+  check "change-lookup: the active change the branch name ends with is found among two" 0 '^ok   guard lows: commit-scopes$' scopes_of suffixed
+  scope_repo two chore/triage-baz foo bar
   check "change-lookup: two active changes and a branch of neither name fails" 1 'no tasks.md for the change named by the branch' scopes_of two
+  scope_repo prefixed chore/foo-2 foo
+  check "change-lookup: a branch that only starts with the change name fails" 1 'no tasks.md for the change named by the branch' scopes_of prefixed
   scope_repo none chore/triage-foo
   rm -rf "$proj/none/openspec/changes/foo"
   check "change-lookup: no active change fails" 1 'no tasks.md for the change named by the branch' scopes_of none
