@@ -2230,5 +2230,6 @@ expect "tools backlog: the tools-test-spec-cases group passes" 0 '^ok   tools ba
 expect "tools backlog: the tools-test-bare-boundary group passes" 0 '^ok   tools backlog: tools-test-bare-boundary$' sh "$here/tools_backlog_test.sh" tools-test-bare-boundary
 expect "tools backlog: the tools-test-records-once group passes" 0 '^ok   tools backlog: tools-test-records-once$' sh "$here/tools_backlog_test.sh" tools-test-records-once
 expect "tools backlog: the tools-test-line-start group passes" 0 '^ok   tools backlog: tools-test-line-start$' sh "$here/tools_backlog_test.sh" tools-test-line-start
+expect "tools backlog: the tools-test-wrapper-status group passes" 0 '^ok   tools backlog: tools-test-wrapper-status$' sh "$here/tools_backlog_test.sh" tools-test-wrapper-status
 echo "$passed/$total passed"
 test "$passed" -eq "$total"
