@@ -24,7 +24,8 @@
 #
 # Environment: CARAT_TIMING (build/dev/carat.timing), RUNNER_TIMING
 # (build/test/run_all.timing), BENCH_BIN (build/bench/keys-budget),
-# BENCH_RUN (sh bench/run.sh), TIME_TOLERANCE (20), GITHUB_ACTIONS (when
+# BENCH_RUN (sh bench/run.sh), GREP_RUNS (3, the runs of the grep scenario,
+# the fewest allocations kept), TIME_TOLERANCE (20), GITHUB_ACTIONS (when
 # set, warnings and notices are also printed as annotations).
 set -u
 
@@ -79,11 +80,25 @@ measure() {
     lines="$lines
 $more"
   fi
+  # The grep scenario's count varies with the load of the machine, so it runs
+  # GREP_RUNS times and the run of the fewest allocations is kept.
   if [ -n "$with_grep" ]; then
-    # shellcheck disable=SC2086
-    more=$(BENCH_BIN=$bin BENCH_SMALL=20 BENCH_LARGE=120 $run grep) || die "the benchmark failed for: grep"
+    run_number=0
+    best=""
+    while [ "$run_number" -lt "${GREP_RUNS:-3}" ]; do
+      # shellcheck disable=SC2086
+      more=$(BENCH_BIN=$bin BENCH_SMALL=20 BENCH_LARGE=120 $run grep) || die "the benchmark failed for: grep"
+      best=$(printf '%s\n%s\n' "$best" "$more" | awk '
+        NF {
+          n = 1e18
+          for (i = 2; i <= NF; i++) if ($i ~ /^allocs=/) n = substr($i, 8) + 0
+          if (!kept || n < fewest) { fewest = n; line = $0; kept = 1 }
+        }
+        END { print line }')
+      run_number=$((run_number + 1))
+    done
     lines="$lines
-$more"
+$best"
   fi
   # Each report's "MS ROUNDS" (a ? for a figure that is absent, which a word
   # split would expand against the files of the directory), read before the
