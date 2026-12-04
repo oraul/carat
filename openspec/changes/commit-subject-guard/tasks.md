@@ -37,4 +37,4 @@
 
 ## 9. Review round 6 (findings of the reviewer)
 
-- [ ] 9.1 A -F file written earlier on the same line is judged by its old content (finding: A -F file written earlier on the same line is judged by its old content) [review] (test: sh tools/commit_subject_guard_test.sh review-stale-file)
+- [x] 9.1 A -F file written earlier on the same line is judged by its old content (finding: A -F file written earlier on the same line is judged by its old content) [review] (test: sh tools/commit_subject_guard_test.sh review-stale-file)
