@@ -3,7 +3,7 @@
 # admits and refuses, and the other tools the sprint's tasks touch.
 # tools/tools_test.sh runs every group as a case.
 # Usage: sh tools/tools_backlog_test.sh [GROUP...]   with no group, every group runs;
-# groups: redirect-read, cp-target, openspec-pin, modules, hook-cwd, json-escapes, tilde, uniq-value, cd-relative, change-lookup, printf-header, dangling-link, worktree-once, ruby-guard, trailer-copies, binary-scan, gate-paths, replace-refs, merge-resolution, fail-count, scanner-status, attribution-block
+# groups: redirect-read, cp-target, openspec-pin, modules, hook-cwd, json-escapes, tilde, uniq-value, cd-relative, change-lookup, printf-header, dangling-link, worktree-once, ruby-guard, trailer-copies, binary-scan, gate-paths, replace-refs, merge-resolution, fail-count, scanner-status, attribution-block, scenario-names
 # Run from anywhere; paths come from this file's place.
 set -u
 here=$(cd "$(dirname "$0")" && pwd)
@@ -541,7 +541,36 @@ group_attribution_block() {
   check "attribution-block: refuses another commit trailer a value outside the object hides" 1 'lacks the line "commit"' gate_in "$proj/ab4" attribution
 }
 
-groups=${*:-redirect-read cp-target openspec-pin modules hook-cwd json-escapes tilde uniq-value cd-relative change-lookup printf-header dangling-link worktree-once ruby-guard trailer-copies binary-scan gate-paths replace-refs merge-resolution fail-count scanner-status attribution-block}
+group_scenario_names() {
+  gate_repo sn1
+  delta_spec openspec/changes/c/specs/a "Tab completes"
+  echo "Tab completes" > test/a.expected
+  gcommit "feat: a spec named only by a snapshot"
+  check "scenario-names: refuses a name found only in a snapshot" 1 'scenario "Tab completes" is named by no test' gate_in "$proj/sn1" scenarios
+  gate_repo sn2
+  delta_spec openspec/changes/c/specs/a "Tab"
+  echo 't.assert_equal(1, 1, "tabs are folded")' > test/a.rb
+  gcommit "feat: a spec named only inside a longer word"
+  check "scenario-names: refuses a name found only inside a longer word" 1 'scenario "Tab" is named by no test' gate_in "$proj/sn2" scenarios
+  gate_repo sn3
+  delta_spec openspec/changes/c/specs/a "Tab completes"
+  echo "Tab completes" > test/notes.md
+  gcommit "feat: a spec named only in a note under test/"
+  check "scenario-names: refuses a name found only in a file that is no test" 1 'scenario "Tab completes" is named by no test' gate_in "$proj/sn3" scenarios
+  gate_repo sn4
+  delta_spec openspec/changes/c/specs/a "Tab completes"
+  mkdir -p test/sub
+  echo 't.assert_equal(1, 1, "TAB COMPLETES a word")' > test/sub/a.rb
+  gcommit "feat: a spec named by a nested test"
+  check "scenario-names: passes a whole name in any case in a nested .rb test" 0 'ok   scenarios: 1 scenarios named by tests' gate_in "$proj/sn4" scenarios
+  gate_repo sn5
+  delta_spec openspec/changes/c/specs/a "Tab completes"
+  echo "# Scenario: Tab completes a word" > tools/tools_test.sh
+  gcommit "feat: a spec named by a comment of the tools test"
+  check "scenario-names: passes a whole name in a comment of tools/tools_test.sh" 0 'ok   scenarios: 1 scenarios named by tests' gate_in "$proj/sn5" scenarios
+}
+
+groups=${*:-redirect-read cp-target openspec-pin modules hook-cwd json-escapes tilde uniq-value cd-relative change-lookup printf-header dangling-link worktree-once ruby-guard trailer-copies binary-scan gate-paths replace-refs merge-resolution fail-count scanner-status attribution-block scenario-names}
 for g in $groups; do
   case $g in
     redirect-read) group_redirect_read ;;
@@ -566,6 +595,7 @@ for g in $groups; do
     fail-count) group_fail_count ;;
     scanner-status) group_scanner_status ;;
     attribution-block) group_attribution_block ;;
+    scenario-names) group_scenario_names ;;
     *) echo "unknown group: $g"; exit 2 ;;
   esac
 done
