@@ -6,7 +6,7 @@
 # groups: targets, workflow-docs, config-docs, ex-docs, view-docs, key-docs,
 # summary-docs, readme, budget, paragraphs, mermaid, gates, backlog-closed,
 # backlog-moved, review-docs-lint, review-scopes, review-scopes-none,
-# review-backlog, review-plugins
+# review-scopes-space, review-backlog, review-plugins
 # The groups of the moved text read the documents the text lands in, never
 # README.md, which stops holding it. Run from the repository root.
 set -u
@@ -882,6 +882,15 @@ group_review_scopes_none() {
   cd "$here/.." || exit 2
 }
 
+# group_review_scopes_space: a checkout whose path holds a space is read
+# whole, so a branch whose scopes name tasks of its change passes
+# commit-scopes (review round 8).
+group_review_scopes_space() {
+  scope_repo "scopes spaced dir" chore/foo
+  expect_scopes "a space in the repository path splits no tasks.md path" 0 '^ok   guard lows: commit-scopes$'
+  cd "$here/.." || exit 2
+}
+
 # group_review_backlog: the one entry left in docs/backlog/README.md.md names
 # no README line number, which the rewrite made stale, and its location names
 # the credit line of README.md (review round 1).
@@ -920,7 +929,7 @@ group_review_plugins() {
   }
 }
 
-groups=${*:-targets workflow-docs config-docs ex-docs view-docs key-docs summary-docs readme budget paragraphs mermaid gates commit-scopes backlog-closed backlog-moved review-docs-lint review-scopes review-scopes-none review-backlog review-plugins}
+groups=${*:-targets workflow-docs config-docs ex-docs view-docs key-docs summary-docs readme budget paragraphs mermaid gates commit-scopes backlog-closed backlog-moved review-docs-lint review-scopes review-scopes-none review-scopes-space review-backlog review-plugins}
 for g in $groups; do
   case $g in
     targets) group_targets ;;
@@ -941,6 +950,7 @@ for g in $groups; do
     review-docs-lint) group_review_docs_lint ;;
     review-scopes) group_review_scopes ;;
     review-scopes-none) group_review_scopes_none ;;
+    review-scopes-space) group_review_scopes_space ;;
     review-backlog) group_review_backlog ;;
     review-plugins) group_review_plugins ;;
     *) echo "unknown group: $g"; exit 2 ;;

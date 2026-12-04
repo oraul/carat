@@ -2086,6 +2086,7 @@ expect "readme rewrite: the backlog-moved group passes" 0 '^ok   readme rewrite:
 expect "readme rewrite: the review-docs-lint group passes" 0 '^ok   readme rewrite: review-docs-lint$' sh "$here/readme_rewrite_test.sh" review-docs-lint
 expect "readme rewrite: the review-scopes group passes" 0 '^ok   readme rewrite: review-scopes$' sh "$here/readme_rewrite_test.sh" review-scopes
 expect "readme rewrite: the review-scopes-none group passes" 0 '^ok   readme rewrite: review-scopes-none$' sh "$here/readme_rewrite_test.sh" review-scopes-none
+expect "readme rewrite: the review-scopes-space group passes" 0 '^ok   readme rewrite: review-scopes-space$' sh "$here/readme_rewrite_test.sh" review-scopes-space
 expect "readme rewrite: the review-backlog group passes" 0 '^ok   readme rewrite: review-backlog$' sh "$here/readme_rewrite_test.sh" review-backlog
 
 echo "$passed/$total passed"
