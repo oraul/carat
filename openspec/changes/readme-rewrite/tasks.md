@@ -13,7 +13,7 @@
 ## 2. The README for people and the checks that hold it (sprint task 1, readme-rewrite)
 
 - [x] 2.1 Rewrite README.md for people in the sprint's order with one Mermaid flowchart, and make the tests that read its old text read the documents that hold it now [sprint 1] (test: sh tools/readme_rewrite_test.sh readme)
-- [ ] 2.2 Give README.md a byte budget in tools/docs_lint.sh that leaves room for the diagram [sprint 1] (test: sh tools/readme_rewrite_test.sh budget)
+- [x] 2.2 Give README.md a byte budget in tools/docs_lint.sh that leaves room for the diagram [sprint 1] (test: sh tools/readme_rewrite_test.sh budget)
 - [ ] 2.3 Refuse a README.md paragraph past the set length in tools/docs_lint.sh [sprint 1] (test: sh tools/readme_rewrite_test.sh paragraphs)
 - [ ] 2.4 Refuse in tools/docs_lint.sh a README.md that holds other than one mermaid block naming the planner, contributor, reviewer, and merger, or a link in it [sprint 1] (test: sh tools/readme_rewrite_test.sh mermaid)
 - [ ] 2.5 Make the README rows of tools/gates.sh, its header, and its tools_test.sh cases require the document that holds the moved text [sprint 1] (test: sh tools/readme_rewrite_test.sh gates)
