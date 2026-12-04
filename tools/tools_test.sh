@@ -1934,6 +1934,7 @@ expect "async port: a plugin task that requires task_requests fails the requires
 expect "guard lows: an unknown group is refused" 2 "^unknown group: nope$" sh "$here/guard_lows_test.sh" nope
 expect "guard lows: the skill-guard group passes" 0 '^ok   guard lows: skill-guard$' sh "$here/guard_lows_test.sh" skill-guard
 expect "guard lows: the skill-matchers group passes" 0 '^ok   guard lows: skill-matchers$' sh "$here/guard_lows_test.sh" skill-matchers
+expect "guard lows: the skill-docs group passes" 0 '^ok   guard lows: skill-docs$' sh "$here/guard_lows_test.sh" skill-docs
 
 echo "$passed/$total passed"
 test "$passed" -eq "$total"

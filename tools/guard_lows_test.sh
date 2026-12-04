@@ -73,11 +73,23 @@ group_skill_matchers() {
     sh -c 'cd "$1/.claude/agents" && grep -E "^(tools:|  *- matcher:).*Skill" reviewer.md runner.md merger.md' _ "$root"
 }
 
+group_skill_docs() {
+  check "skill-docs: docs/workflow.md says each hook judges Skill calls" 0 '^yes$' \
+    sh -c 'grep -q -F -e "judges Skill calls" "$1/docs/workflow.md" && echo yes' _ "$root"
+  check "skill-docs: docs/workflow.md names the skills a Skill call may name" 0 '^yes$' \
+    sh -c 'grep -q -F -e "the openspec-* skills under .claude/skills/" "$1/docs/workflow.md" && echo yes' _ "$root"
+  check "skill-docs: the code map lists the Skill case among the guard's forms" 0 '^yes$' \
+    sh -c 'grep -q -F -e "a Skill call naming one of SKILLS" "$1/docs/codebase-map.md" && echo yes' _ "$root"
+  check "skill-docs: the code map lists tools/guard_lows_test.sh" 0 '^yes$' \
+    sh -c 'grep -q -F -e "- \`tools/guard_lows_test.sh\`:" "$1/docs/codebase-map.md" && echo yes' _ "$root"
+}
+
 groups=${*:-skill-guard skill-matchers skill-docs}
 for g in $groups; do
   case $g in
     skill-guard) group_skill_guard ;;
     skill-matchers) group_skill_matchers ;;
+    skill-docs) group_skill_docs ;;
     *) echo "unknown group: $g"; exit 2 ;;
   esac
 done
