@@ -68,9 +68,12 @@ measure() {
     esac
   done
   # A GREP_RUNS that is not digits makes the loop's test fail, which reads as
-  # false, so the grep scenario would never be measured: it is refused first.
+  # false, and a zero skips the loop, so the grep scenario would never be
+  # measured: both are refused first.
   case "${GREP_RUNS:-3}" in
     '' | *[!0-9]*) die "GREP_RUNS ${GREP_RUNS:-3} is not a number" ;;
+    *[1-9]*) ;;
+    *) die "GREP_RUNS ${GREP_RUNS:-3} is not a count of one or more" ;;
   esac
   lines=""
   if [ -n "$others" ]; then
