@@ -12,10 +12,24 @@ module Carat
       # current file marked and revealed, and the keys of common Neovim
       # tree plugins in the window's own keymap. Every change to the file
       # system goes through the host's validated requests, and names and
-      # confirmations are asked for with the host's prompt.
+      # confirmations are asked for with the host's prompt. A changed file
+      # shows the letter of its git state (M A ? D) and a folder holding a
+      # change a dot in the last cell of its row, drawn in the file-icon
+      # groups the themes color cyan, green, dim, and red; the state is read
+      # when the tree opens, refreshes, or changes its root, by three
+      # git programs run as tasks of the async port, never a blocking
+      # request: the repository root, the filter drivers of its
+      # configuration, and the status, each with the safety words, -C, and
+      # --no-optional-locks built by GitWords. Outside a trusted root, a
+      # repository, or a repository whose own configuration sets a filter
+      # driver, or when git fails, no mark is shown and nothing is said; no
+      # text of git's is ever drawn.
       class Plugin < Carat::PluginApi::Plugin
         NAME = "explorer"
         TITLE = "explorer"
+        ROOT_STAGE = 1
+        FILTER_STAGE = 2
+        STATUS_STAGE = 3
         HELP = "<CR>/o toggle  l open  h close  s/v split/vsplit  t buffer tab or tab page (option.gt)  a add  r rename  d delete  R refresh  H hidden  - up  C root  q quit"
 
         # @rbs @host: Carat::PluginApi::Host?
@@ -25,6 +39,12 @@ module Carat
         # @rbs @pending: String
         # @rbs @icon_groups: Hash[String, Integer]
         # @rbs @line_groups: Hash[String, Integer]
+        # @rbs @mark_groups: Hash[String, Integer]
+        # @rbs @line_marks: Hash[String, Integer]
+        # @rbs @git: GitState
+        # @rbs @git_task: Integer
+        # @rbs @git_stage: Integer
+        # @rbs @git_root: String
 
         #: () -> void
         def initialize
@@ -35,6 +55,12 @@ module Carat
           @pending = ""
           @icon_groups = {}
           @line_groups = {}
+          @mark_groups = {}
+          @line_marks = {}
+          @git = GitState.new
+          @git_task = 0
+          @git_stage = 0
+          @git_root = ""
         end
 
         # Returns the manifest.
@@ -79,6 +105,7 @@ module Carat
         def activate(host)
           @host = host
           @icon_groups = icon_groups(host)
+          @mark_groups = mark_groups(host)
           view = host.read_buffer(0)
           follow(host, view.path) if view.ok
         end
@@ -86,6 +113,29 @@ module Carat
         #: () -> void
         def deactivate
           @host = nil
+          @git_task = 0
+        end
+
+        # A git task ended: the root takes the explorer to the filter
+        # check, the check to the status, the status to the marks. Any
+        # failure clears the marks and says nothing.
+        #: (Carat::PluginApi::TaskResult) -> void
+        def on_task(result)
+          host = @host
+          return if host.nil? || result.id != @git_task
+          @git_task = 0
+          unless result.ok
+            no_git_state(host)
+            return
+          end
+          if @git_stage == ROOT_STAGE
+            found_root(host, result.text)
+          elsif @git_stage == FILTER_STAGE
+            checked(host, result.text)
+          else
+            @git.load(@git_root, result.text)
+            redraw(host)
+          end
         end
 
         # Follows the file of the current window: buffer_open, window_focus,
@@ -139,14 +189,34 @@ module Carat
         # Colors the icon of a tree line: one token over the icon's cell, in
         # the file-icon group the line's entry was drawn with. The marker
         # takes one code point and the indentation is spaces, so the icon's
-        # column is one past them. Returns 0: a tree line carries no state.
+        # column is one past them. A line with a git mark has a second token
+        # over its last cell, in the mark's group. Returns 0: a tree line
+        # carries no state.
         # @rbs filetype: String
         # @rbs text: String
         # @rbs state: Integer
         # @rbs tokens: Array[Integer]
         def tokenize(filetype, text, state, tokens)
           group = @line_groups[text]
-          return 0 if group.nil? || text.empty?
+          return 0 if text.empty?
+          mark = @line_marks[text]
+          return 0 if group.nil? && mark.nil?
+          unless group.nil?
+            icon_token(text, group, tokens)
+          end
+          unless mark.nil?
+            tokens << (text.length - 1)
+            tokens << 1
+            tokens << mark
+          end
+          0
+        end
+
+        private
+
+        # The token over the icon's cell of a line.
+        #: (String, Integer, Array[Integer]) -> void
+        def icon_token(text, group, tokens)
           lead = text.getbyte(0).to_i
           i = lead < 0x80 ? 1 : (lead < 0xe0 ? 2 : (lead < 0xf0 ? 3 : 4))
           column = 1
@@ -157,10 +227,7 @@ module Carat
           tokens << column
           tokens << 1
           tokens << group
-          0
         end
-
-        private
 
         # ---------------------------------------------------------- opening
 
@@ -202,6 +269,7 @@ module Carat
           mark_current(host, tree)
           row = tree.row_of(@followed)
           host.move_cursor(row, 0) if row >= 0
+          ask_git(host, tree)
         end
 
         # The id of the current window, for an ex command, which carries no
@@ -248,7 +316,9 @@ module Carat
           when "plugin.explorer.create" then ask_create(host, tree, row)
           when "plugin.explorer.rename" then ask_rename(host, tree, row)
           when "plugin.explorer.delete" then ask_delete(host, tree, row)
-          when "plugin.explorer.refresh" then refresh(host, tree)
+          when "plugin.explorer.refresh"
+            refresh(host, tree)
+            ask_git(host, tree)
           when "plugin.explorer.toggle_hidden"
             tree.toggle_hidden
             refresh(host, tree)
@@ -336,6 +406,7 @@ module Carat
           tree.reroot(PluginApi::Paths.dirname(old))
           tree.expand(old)
           refresh(host, tree)
+          ask_git(host, tree)
           row = tree.row_of(old)
           host.move_cursor(row, 0) if row >= 0
         end
@@ -347,6 +418,7 @@ module Carat
           tree.reroot(n.directory ? n.path : PluginApi::Paths.dirname(n.path))
           refresh(host, tree)
           host.move_cursor(0, 0)
+          ask_git(host, tree)
         end
 
         # ------------------------------------------------ file operations
@@ -465,16 +537,99 @@ module Carat
         # same icon.
         #: (Carat::PluginApi::Host, Tree) -> Array[String]
         def tree_lines(host, tree)
+          tree.show_git(@git, width(host), host.icon("modified").text)
           lines = tree.lines(host)
           groups = {}
+          marks = {}
           i = 0
           while i < lines.length
             group = @icon_groups[tree.icon_name(i)]
             groups[lines[i]] = group unless group.nil?
+            mark = @mark_groups[tree.git_group(i)]
+            marks[lines[i]] = mark unless mark.nil?
             i += 1
           end
           @line_groups = groups
+          @line_marks = marks
           lines
+        end
+
+        # The id of each group a git mark is drawn in, resolved once.
+        #: (Carat::PluginApi::Host) -> Hash[String, Integer]
+        def mark_groups(host)
+          ids = {}
+          names = ["DevIconSymlink", "DevIconSh", "DevIconDefault", "DevIconRb"]
+          i = 0
+          while i < names.length
+            found = host.syntax_group(names[i])
+            ids[names[i]] = found.number.to_i if found.ok
+            i += 1
+          end
+          ids
+        end
+
+        # ------------------------------------------------------- git state
+
+        # Asks git for the repository root of the tree's root, as a task,
+        # cancelling the chain in flight; the filter check and the status
+        # follow its answer. A refusal of the host (outside a trusted root,
+        # git not on the PATH, too many tasks) leaves the marks as they were.
+        #: (Carat::PluginApi::Host, Tree) -> void
+        def ask_git(host, tree)
+          host.cancel_task(@git_task) if @git_task > 0
+          @git_task = 0
+          @git_stage = ROOT_STAGE
+          submit_git(host, GitWords.read(tree.root, ["rev-parse", "--show-toplevel"]), "explorer git root")
+        end
+
+        # Submits the git argv as a program task when GitWords calls it safe.
+        #: (Carat::PluginApi::Host, Array[String], String) -> void
+        def submit_git(host, argv, label)
+          return unless GitWords.safe?(argv)
+          response = host.submit_task("program", argv, label)
+          @git_task = response.number if response.ok
+        end
+
+        # The root git answered, its first line an absolute path: the filter
+        # drivers of its configuration are asked for next.
+        #: (Carat::PluginApi::Host, String) -> void
+        def found_root(host, text)
+          line = text.lines.empty? ? "" : text.lines[0].to_s.chomp
+          if line.empty? || !line.start_with?("/")
+            no_git_state(host)
+            return
+          end
+          @git_root = PluginApi::Paths.normalize(line)
+          @git_stage = FILTER_STAGE
+          submit_git(host, GitWords.read(@git_root, GitFilters::WORDS), "explorer git filters")
+        end
+
+        # The filter check answered: a repository whose own configuration
+        # sets a filter driver is not asked for its status, which would run
+        # it; any other goes on to the status.
+        #: (Carat::PluginApi::Host, String) -> void
+        def checked(host, text)
+          unless GitFilters.repository_key(text).empty?
+            no_git_state(host)
+            return
+          end
+          @git_stage = STATUS_STAGE
+          submit_git(host, GitWords.read(@git_root, ["status", "--porcelain", "-z", "--untracked-files=all"]), "explorer git status")
+        end
+
+        # Shows no git state: the marks are cleared and the tree drawn again.
+        #: (Carat::PluginApi::Host) -> void
+        def no_git_state(host)
+          @git.clear
+          redraw(host)
+        end
+
+        # Draws the tree again from the state held, when it is open.
+        #: (Carat::PluginApi::Host) -> void
+        def redraw(host)
+          tree = @tree
+          return if tree.nil? || host.scratch_window(TITLE).window == 0
+          refresh(host, tree)
         end
 
         #: (Carat::PluginApi::Host) -> Tree

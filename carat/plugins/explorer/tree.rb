@@ -205,7 +205,9 @@ module Carat
             n = node(i)
             mark = n.path == @marked ? current : " "
             icon = host.icon(icon_name(i)).text
-            out << GitState.place(mark + ("  " * n.depth) + icon + " " + n.name, git_mark(i), @width)
+            sign = git_mark(i)
+            name = sign == GitState::MARKER ? GitState.shown(n.name) : n.name
+            out << GitState.place(mark + ("  " * n.depth) + icon + " " + name, sign, @width)
             i += 1
           end
           out

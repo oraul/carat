@@ -16,7 +16,8 @@ module Carat
       # to the same entries. The text is git's, untrusted: no part of it is
       # ever drawn. A row shows one of a fixed set of letters or the dot,
       # chosen here, and a path that holds a control or an invisible format
-      # character shows the marker MARKER in place of its letter.
+      # character shows the marker MARKER in place of its letter, its name
+      # in the row with each such character shown as "?".
       class GitState
         TEXT_LIMIT = 65_532
         LETTERS = "MADRCTU? !"
@@ -135,11 +136,30 @@ module Carat
         #: (String) -> bool
         def self.odd?(path)
           path.each_char do |char|
-            code = char.ord
-            return true if code < 0x20 || (code >= 0x7F && code < 0xA0) || code == 0x061C || code == 0xFEFF
-            return true if (code >= 0x200B && code <= 0x200F) || (code >= 0x2028 && code <= 0x202E) || (code >= 0x2066 && code <= 0x2069)
+            return true if odd_code?(char.ord)
           end
           false
+        end
+
+        # The text with each such character shown as "?", so a marked row
+        # takes one cell for each character it holds and cannot send a
+        # control sequence or reorder itself.
+        #: (String) -> String
+        def self.shown(text)
+          return text unless odd?(text)
+          out = +""
+          text.each_char do |char|
+            out << (odd_code?(char.ord) ? "?" : char)
+          end
+          out
+        end
+
+        # Whether the code point is a control or an invisible format or
+        # separator character.
+        #: (Integer) -> bool
+        def self.odd_code?(code)
+          return true if code < 0x20 || (code >= 0x7F && code < 0xA0) || code == 0x061C || code == 0xFEFF
+          (code >= 0x200B && code <= 0x200F) || (code >= 0x2028 && code <= 0x202E) || (code >= 0x2066 && code <= 0x2069)
         end
 
         # The line with the mark in the last cell of a row of width cells,
