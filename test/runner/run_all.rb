@@ -141,6 +141,7 @@ require_relative "../editor_git_filters"
 require_relative "../editor_git_words"
 require_relative "../editor_git_root"
 require_relative "../editor_git_root_lines"
+require_relative "../editor_git_root_cr"
 require_relative "../editor_git_unstage"
 require_relative "../editor_git_stage"
 require_relative "../editor_global"
@@ -361,6 +362,7 @@ when "editor_git_filters" then EditorGitFiltersTest.main
 when "editor_git_words" then EditorGitWordsTest.main
 when "editor_git_root" then EditorGitRootTest.main
 when "editor_git_root_lines" then EditorGitRootLinesTest.main
+when "editor_git_root_cr" then EditorGitRootCrTest.main
 when "editor_git_unstage" then EditorGitUnstageTest.main
 when "editor_git_stage" then EditorGitStageTest.main
 when "editor_global" then EditorGlobalTest.main
