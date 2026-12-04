@@ -326,3 +326,9 @@
 ## 18. The review of round 1.5 (sprint task 10)
 
 - [x] 18.1 Origin gate reads the last remote.origin.url while git and the guard use the first (finding: Origin gate reads the last remote.origin.url while git and the guard use the first) [review] (test: sh tools/tools_backlog_test.sh origin-url-first)
+
+## 19. The review of round 1.6 (sprint tasks 2, 5, and 10)
+
+- [ ] 19.1 A relative write is admitted when the hook's working directory is a worktree (finding: A relative write is admitted when the hook's working directory is a worktree) [review] (test: sh tools/tools_backlog_test.sh hook-cwd-relative)
+- [ ] 19.2 Any populated submodule makes the guard and the origin gate refuse every call (finding: Any populated submodule makes the guard and the origin gate refuse every call) [review] (test: sh tools/tools_backlog_test.sh modules-worktree)
+- [ ] 19.3 Header comment lines run past the 76-column wrap the other new headers hold (finding: Header comment lines run past the 76-column wrap the other new headers hold) [review] (test: sh tools/tools_backlog_test.sh comment-wrap-76)

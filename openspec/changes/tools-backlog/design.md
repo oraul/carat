@@ -408,3 +408,9 @@ The seven findings of the first review round, each one group of tools/tools_back
 ## The review of round 1.5 (task 18.1)
 
 - The first origin url (18.1). gate_origin reads the address with git remote get-url origin, as the agent guard's local_origin does, instead of config --get, which returns the last of two remote.origin.url values while git and ls-remote use the first. The address the hosted test judges is then the one ls-remote asks. A new origin-url-first group covers a local first url with a hosted second one.
+
+## The review of round 1.6 (tasks 19.1 to 19.3)
+
+- The reported directory (19.1). Claude Code keeps the shell's directory between calls, so a call may start in a worktree after an earlier call's cd; the guard now sets the away flag of 2.4 as soon as the reported directory is set and is neither the project nor its real path, so a relative write target is refused the way it is after a cd in the same call, and so is one from tmp/.spinel, where the git check lets an agent start. Absolute targets and git -C and make -C stay admitted.
+- The submodule's core.worktree (19.2). git submodule add writes core.worktree into the module's configuration, pointing back at the checkout inside the project. The modules scan of the guard and of the origin gate therefore reads core.worktree apart from the other keys: it is admitted when it resolves, from the module's directory, to a place inside the project, and refused when it points elsewhere or does not resolve. Every other RISKY_CONFIG key is refused there as before.
+- The wrap (19.3). The comment lines of tools/rules.sh and tools/generators_check.sh are rewrapped to 76 columns, the usage range of tools/generators_check.sh on two lines; a new group keeps both files wrapped.
