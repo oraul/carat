@@ -80,6 +80,15 @@ module PluginsExplorerGitTest
     out
   end
 
+  # A typed helper: a table value is untyped, and an untyped argument
+  # widens the library method it reaches for every test (docs/spinel-notes.md).
+  #: (Array[untyped]) -> Array[String]
+  def self.strings(values)
+    out = Array.new(0, "")
+    values.each { |v| out << v.to_s }
+    out
+  end
+
   # The root's tree over the disk, its git state shown in 30 cells.
   #: (String) -> Array[String]
   def self.tree_lines(text)
@@ -161,7 +170,7 @@ module PluginsExplorerGitTest
       ["a status cut at the read cap", big, git_entries(big)],
       ["a status under the read cap", big.byteslice(0, 65_000).to_s, git_entries(big.byteslice(0, 65_000).to_s)]
     ]) do |text|
-      explorer_entries(E::GitState.parse(text))
+      explorer_entries(E::GitState.parse(text.to_s))
     end
 
     # Scenario "The rows carry the letters right-aligned".
@@ -195,7 +204,7 @@ module PluginsExplorerGitTest
       ["the marker is dim", "!", "DevIconDefault"],
       ["no mark has no group", "", ""]
     ]) do |mark|
-      E::GitState.group_name(mark, "*")
+      E::GitState.group_name(mark.to_s, "*")
     end
     t.assert_equal(["DevIconSymlink", "DevIconSh", "DevIconDefault", "DevIconRb"], [Carat::PluginApi::FileIcons.group_of("symlink"), Carat::PluginApi::FileIcons.group_of("shell"), Carat::PluginApi::FileIcons.group_of("default"), Carat::PluginApi::FileIcons.group_of("ruby")], "the groups are the file-icon groups the themes draw cyan, green, dim, and red")
 
@@ -205,7 +214,7 @@ module PluginsExplorerGitTest
       ["the filter drivers", E::GitFilters::WORDS, G::Argv.read("/p", G::FilterCheck::WORDS)],
       ["the status", ["status", "--porcelain", "-z", "--untracked-files=all"], G::Argv.read("/p", ["status", "--porcelain", "-z", "--untracked-files=all"])]
     ]) do |words|
-      E::GitWords.read("/p", words)
+      E::GitWords.read("/p", strings(words))
     end
     t.assert_equal([[], [], []], [E::GitWords.read("/p", ["add", "--", "x"]), E::GitWords.read("/p", ["commit", "-m", "x"]), E::GitWords.read("", ["status"])], "a command beyond the three, and no directory, give no argv")
     safe = E::GitWords.read("/p", ["status", "--porcelain", "-z", "--untracked-files=all"])
@@ -219,7 +228,7 @@ module PluginsExplorerGitTest
       ["the first of two lines the repository sets", config, "filter.lfs.clean"],
       ["no line", "", ""]
     ]) do |text|
-      E::GitFilters.repository_key(text)
+      E::GitFilters.repository_key(text.to_s)
     end
     t.assert_equal(G::FilterCheck::WORDS, E::GitFilters::WORDS, "the filter check asks git what the git plugin's does")
 

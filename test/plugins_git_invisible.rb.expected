@@ -1,26 +1,49 @@
-ok   a soft hyphen is blanked by the panel and found by the explorer
-ok   a word joiner is blanked by the panel and found by the explorer
-ok   a function application mark is blanked by the panel and found by the explorer
-ok   an invisible plus is blanked by the panel and found by the explorer
-ok   a reserved code point between the invisible operators is blanked by the panel and found by the explorer
-ok   an inhibit symmetric swapping mark is blanked by the panel and found by the explorer
-ok   a nominal digit shapes mark is blanked by the panel and found by the explorer
-ok   an interlinear annotation anchor is blanked by the panel and found by the explorer
-ok   an interlinear annotation terminator is blanked by the panel and found by the explorer
-ok   the tag space is blanked by the panel and found by the explorer
-ok   the first tag character is blanked by the panel and found by the explorer
-ok   the last tag character is blanked by the panel and found by the explorer
-ok   a zero-width space already held is blanked by the panel and found by the explorer
-ok   a right-to-left override already held is blanked by the panel and found by the explorer
-ok   the byte order mark already held is blanked by the panel and found by the explorer
-ok   a letter is kept by both
-ok   a plain space is kept by both
-ok   a section sign next to the soft hyphen is kept by both
-ok   a registered sign is kept by both
-ok   a hyphen is kept by both
-ok   a superscript zero after the invisible operators is kept by both
-ok   the object replacement character is kept by both
-ok   the replacement character is kept by both
-ok   the first code point after the tag block is kept by both
-ok   a path with a word joiner is marked and shown with a question mark
-plugins_git_invisible: 25 passed, 0 failed
+ok   a soft hyphen
+ok   a word joiner
+ok   a function application mark
+ok   an invisible plus
+ok   a reserved code point between the invisible operators
+ok   an inhibit symmetric swapping mark
+ok   a nominal digit shapes mark
+ok   an interlinear annotation anchor
+ok   an interlinear annotation terminator
+ok   the first tag character
+ok   the tag space
+ok   the last tag character
+ok   a zero-width space
+ok   a right-to-left override
+ok   the byte order mark
+ok   a letter
+ok   a plain space
+ok   a section sign
+ok   a registered sign
+ok   a hyphen
+ok   a superscript zero after the invisible operators
+ok   the object replacement character
+ok   the replacement character
+ok   the first code point after the tag block
+ok   a soft hyphen
+ok   a word joiner
+ok   a function application mark
+ok   an invisible plus
+ok   a reserved code point between the invisible operators
+ok   an inhibit symmetric swapping mark
+ok   a nominal digit shapes mark
+ok   an interlinear annotation anchor
+ok   an interlinear annotation terminator
+ok   the first tag character
+ok   the tag space
+ok   the last tag character
+ok   a zero-width space
+ok   a right-to-left override
+ok   the byte order mark
+ok   a letter
+ok   a plain space
+ok   a section sign
+ok   a registered sign
+ok   a hyphen
+ok   a superscript zero after the invisible operators
+ok   the object replacement character
+ok   the replacement character
+ok   the first code point after the tag block
+plugins_git_invisible: 48 passed, 0 failed

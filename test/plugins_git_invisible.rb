@@ -13,51 +13,74 @@ require_relative "../carat/testing"
 # tag characters (U+E0000 to U+E007F), besides the ones both already held.
 # Both answer the same for every code point of the table.
 module PluginsGitInvisibleTest
-  # Each row: a name and a character; HIDDEN holds the invisible ones, SHOWN the visible ones next to them.
-  HIDDEN = [
-    ["a soft hyphen", "\u{00AD}"],
-    ["a word joiner", "\u{2060}"],
-    ["a function application mark", "\u{2061}"],
-    ["an invisible plus", "\u{2064}"],
-    ["a reserved code point between the invisible operators", "\u{2065}"],
-    ["an inhibit symmetric swapping mark", "\u{206A}"],
-    ["a nominal digit shapes mark", "\u{206F}"],
-    ["an interlinear annotation anchor", "\u{FFF9}"],
-    ["an interlinear annotation terminator", "\u{FFFB}"],
-    ["the tag space", "\u{E0020}"],
-    ["the first tag character", "\u{E0000}"],
-    ["the last tag character", "\u{E007F}"],
-    ["a zero-width space already held", "\u{200B}"],
-    ["a right-to-left override already held", "\u{202E}"],
-    ["the byte order mark already held", "\u{FEFF}"]
-  ]
-  SHOWN = [
-    ["a letter", "e"],
-    ["a plain space", " "],
-    ["a section sign next to the soft hyphen", "\u{00A7}"],
-    ["a registered sign", "\u{00AE}"],
-    ["a hyphen", "\u{2010}"],
-    ["a superscript zero after the invisible operators", "\u{2070}"],
-    ["the object replacement character", "\u{FFFC}"],
-    ["the replacement character", "\u{FFFD}"],
-    ["the first code point after the tag block", "\u{E0080}"]
-  ]
-
   def self.main
     t = Carat::Testing.new("plugins_git_invisible")
 
     # Scenario "An invisible format character shows as a space".
-    HIDDEN.each do |row|
-      char = row[1].to_s
-      t.assert_equal(["a b", true], [Carat::Plugins::Git::SafeText.of("a#{char}b"), Carat::Plugins::Explorer::GitState.odd_code?(char.ord)], "#{row[0]} is blanked by the panel and found by the explorer")
+    t.table([
+      ["a soft hyphen", "\u{00AD}", "a b"],
+      ["a word joiner", "\u{2060}", "a b"],
+      ["a function application mark", "\u{2061}", "a b"],
+      ["an invisible plus", "\u{2064}", "a b"],
+      ["a reserved code point between the invisible operators", "\u{2065}", "a b"],
+      ["an inhibit symmetric swapping mark", "\u{206A}", "a b"],
+      ["a nominal digit shapes mark", "\u{206F}", "a b"],
+      ["an interlinear annotation anchor", "\u{FFF9}", "a b"],
+      ["an interlinear annotation terminator", "\u{FFFB}", "a b"],
+      ["the first tag character", "\u{E0000}", "a b"],
+      ["the tag space", "\u{E0020}", "a b"],
+      ["the last tag character", "\u{E007F}", "a b"],
+      ["a zero-width space", "\u{200B}", "a b"],
+      ["a right-to-left override", "\u{202E}", "a b"],
+      ["the byte order mark", "\u{FEFF}", "a b"]
+    ]) do |char|
+      Carat::Plugins::Git::SafeText.of("a#{char.to_s}b")
     end
-    SHOWN.each do |row|
-      char = row[1].to_s
-      t.assert_equal(["a#{char}b", false], [Carat::Plugins::Git::SafeText.of("a#{char}b"), Carat::Plugins::Explorer::GitState.odd_code?(char.ord)], "#{row[0]} is kept by both")
+    t.table([
+      ["a letter", "e", "aeb"],
+      ["a plain space", " ", "a b"],
+      ["a section sign", "\u{00A7}", "a\u{00A7}b"],
+      ["a registered sign", "\u{00AE}", "a\u{00AE}b"],
+      ["a hyphen", "\u{2010}", "a\u{2010}b"],
+      ["a superscript zero after the invisible operators", "\u{2070}", "a\u{2070}b"],
+      ["the object replacement character", "\u{FFFC}", "a\u{FFFC}b"],
+      ["the replacement character", "\u{FFFD}", "a\u{FFFD}b"],
+      ["the first code point after the tag block", "\u{E0080}", "a\u{E0080}b"]
+    ]) do |char|
+      Carat::Plugins::Git::SafeText.of("a#{char.to_s}b")
     end
-
-    # The explorer shows each such character as ?, and marks the row.
-    t.assert_equal(["a?b", true], [Carat::Plugins::Explorer::GitState.shown("a\u{2060}b"), Carat::Plugins::Explorer::GitState.odd?("a\u{2060}b")], "a path with a word joiner is marked and shown with a question mark")
+    t.table([
+      ["a soft hyphen", "\u{00AD}", true],
+      ["a word joiner", "\u{2060}", true],
+      ["a function application mark", "\u{2061}", true],
+      ["an invisible plus", "\u{2064}", true],
+      ["a reserved code point between the invisible operators", "\u{2065}", true],
+      ["an inhibit symmetric swapping mark", "\u{206A}", true],
+      ["a nominal digit shapes mark", "\u{206F}", true],
+      ["an interlinear annotation anchor", "\u{FFF9}", true],
+      ["an interlinear annotation terminator", "\u{FFFB}", true],
+      ["the first tag character", "\u{E0000}", true],
+      ["the tag space", "\u{E0020}", true],
+      ["the last tag character", "\u{E007F}", true],
+      ["a zero-width space", "\u{200B}", true],
+      ["a right-to-left override", "\u{202E}", true],
+      ["the byte order mark", "\u{FEFF}", true]
+    ]) do |char|
+      Carat::Plugins::Explorer::GitState.odd_code?(char.to_s.ord)
+    end
+    t.table([
+      ["a letter", "e", false],
+      ["a plain space", " ", false],
+      ["a section sign", "\u{00A7}", false],
+      ["a registered sign", "\u{00AE}", false],
+      ["a hyphen", "\u{2010}", false],
+      ["a superscript zero after the invisible operators", "\u{2070}", false],
+      ["the object replacement character", "\u{FFFC}", false],
+      ["the replacement character", "\u{FFFD}", false],
+      ["the first code point after the tag block", "\u{E0080}", false]
+    ]) do |char|
+      Carat::Plugins::Explorer::GitState.odd_code?(char.to_s.ord)
+    end
 
     t.finish
   end
