@@ -445,17 +445,17 @@ module AdaptersFramePresenterTest
     f = draw(s, 6, 30)
     t.assert_equal(" NORMAL  [No Name]", f.row_text(4)[0, 18], "unnamed buffer")
 
-    # The cursor line's diagnostic in the message row.
+    # The cursor line's diagnostic after its code.
     s = state_for(["ab", "cd"], "a.rb")
     published = D::DiagnosticList.new
     published.add(D::Diagnostic.new(row: 0, col: 0, severity: 2, message: "unused"))
     published.add(D::Diagnostic.new(row: 1, col: 0, severity: 1, message: "x" * 80))
     s.buffer.set_diagnostics(published, ["X", "!", "i", "?"])
     f = draw(s, 6, 30)
-    t.assert_equal(["unused", D::Highlight::DIAGNOSTIC_WARN, "! "], [f.row_text(5).strip, f.cell(5, 0).hl, f.row_text(0)[0, 2]], "the cursor line's diagnostic in its severity's group, its sign in the gutter")
+    t.assert_equal(["!  1 ab  unused", D::Highlight::MESSAGE_DIM, D::Highlight::NORMAL, ""], [f.row_text(0).strip, f.cell(0, 9).hl, f.cell(0, 6).hl, f.row_text(5).strip], "the cursor line's diagnostic after its code in MsgDim, its sign in the gutter, the message row blank")
     s.window.cursor.row = 1
     f = draw(s, 6, 30)
-    t.assert_equal(["x" * 30, D::Highlight::DIAGNOSTIC_ERROR], [f.row_text(5), f.cell(5, 29).hl], "a long message is cut at the screen's width")
+    t.assert_equal(["X  2 cd  " + "x" * 20 + "\u2026", D::Highlight::MESSAGE_DIM, ""], [f.row_text(1), f.cell(1, 29).hl, f.row_text(5).strip], "a long message is cut with an ellipsis at the window's edge")
     s.show("written", false)
     f = draw(s, 6, 30)
     t.assert_equal("written", f.row_text(5).strip, "a pending message wins over the diagnostic")

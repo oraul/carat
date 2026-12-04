@@ -1,4 +1,5 @@
 require_relative "../domain/syntax_line"
+require_relative "../domain/diagnostic"
 
 module Carat
   module Adapters
@@ -17,7 +18,8 @@ module Carat
     # whose tokens it was painted with (by identity, SyntaxLine::NONE for
     # none), and the stamp of the search highlighting it shows (0 for
     # none), the key of its indent guides (0 for none, IndentGuides#key), the
-    # columns of the matching brackets it shows (0 for none);
+    # columns of the matching brackets it shows (0 for none), the diagnostic
+    # of its row (by identity, Diagnostic::NONE for none);
     # and, to recognize a scroll, the window id and its first visible row.
     class PaintedRows
       UNSET = String.new("unset")
@@ -45,6 +47,7 @@ module Carat
       # @rbs @searches: Array[Integer]
       # @rbs @guides: Array[Integer]
       # @rbs @pairs: Array[Integer]
+      # @rbs @diagnostics: Array[untyped]
 
       #: (rows: Integer, slots: Integer) -> void
       def initialize(rows:, slots:)
@@ -69,6 +72,7 @@ module Carat
         @searches = Array.new(size, 0)
         @guides = Array.new(size, 0)
         @pairs = Array.new(size, 0)
+        @diagnostics = Array.new(size, Domain::Diagnostic::NONE)
       end
 
       # The segment of a frame row in the window at a place of the layout
@@ -100,12 +104,18 @@ module Carat
       end
 
       # Whether segment i shows exactly this.
-      #: (Integer, String, Integer, Integer, Integer, Integer, String, Integer, Integer, Integer, Integer, Integer, Integer, Domain::SyntaxLine, Integer, Integer, Integer) -> bool
-      def same?(i, line, left, width, gutter, number, sign, sign_group, sel_from, sel_to, sel_end, cursor, layer, syntax, search, guide, pair)
+      #: (Integer, String, Integer, Integer, Integer, Integer, String, Integer, Integer, Integer, Integer, Integer, Integer, Domain::SyntaxLine, Integer, Integer, Integer, Domain::Diagnostic) -> bool
+      def same?(i, line, left, width, gutter, number, sign, sign_group, sel_from, sel_to, sel_end, cursor, layer, syntax, search, guide, pair, diagnostic)
         @lines[i].equal?(line) && @lefts[i] == left && @widths[i] == width && @gutters[i] == gutter &&
           @numbers[i] == number && @sel_froms[i] == sel_from && @sel_tos[i] == sel_to && @sel_ends[i] == sel_end &&
           @cursors[i] == cursor && @layers[i] == layer && @signs[i] == sign && @sign_groups[i] == sign_group && syntax_at(i).equal?(syntax) && @searches[i] == search &&
-          @guides[i] == guide && @pairs[i] == pair
+          @guides[i] == guide && @pairs[i] == pair && diagnostic_at(i).equal?(diagnostic)
+      end
+
+      # The diagnostic segment i was painted with.
+      #: (Integer) -> Domain::Diagnostic
+      def diagnostic_at(i)
+        @diagnostics[i]
       end
 
       # The syntax entry segment i was painted with.
@@ -115,8 +125,8 @@ module Carat
       end
 
       # Records what segment i shows.
-      #: (Integer, String, Integer, Integer, Integer, Integer, String, Integer, Integer, Integer, Integer, Integer, Integer, Domain::SyntaxLine, Integer, Integer, Integer) -> void
-      def store(i, line, left, width, gutter, number, sign, sign_group, sel_from, sel_to, sel_end, cursor, layer, syntax, search, guide, pair)
+      #: (Integer, String, Integer, Integer, Integer, Integer, String, Integer, Integer, Integer, Integer, Integer, Integer, Domain::SyntaxLine, Integer, Integer, Integer, Domain::Diagnostic) -> void
+      def store(i, line, left, width, gutter, number, sign, sign_group, sel_from, sel_to, sel_end, cursor, layer, syntax, search, guide, pair, diagnostic)
         @lines[i] = line
         @lefts[i] = left
         @widths[i] = width
@@ -133,6 +143,7 @@ module Carat
         @searches[i] = search
         @guides[i] = guide
         @pairs[i] = pair
+        @diagnostics[i] = diagnostic
       end
 
       # Records which window painted segment i and its first visible row.

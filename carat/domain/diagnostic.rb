@@ -11,6 +11,10 @@ module Carat
       # @rbs @severity: Integer
       # @rbs @message: String
 
+      # The diagnostic of a row with none, severity 0: what the painted
+      # rows keep so a row's cache key always holds one.
+      NONE = Diagnostic.new(row: -1, col: 0, severity: 0, message: String.new("none"))
+
       # Whether the diagnostic is an error.
       #: () -> bool
       def error?

@@ -27,8 +27,8 @@ ok   absolute numbers stay LineNr, even a fifth
 ok   a modified buffer shows the modified icon
 ok   the bar shows row:col and All
 ok   unnamed buffer
-ok   the cursor line's diagnostic in its severity's group, its sign in the gutter
-ok   a long message is cut at the screen's width
+ok   the cursor line's diagnostic after its code in MsgDim, its sign in the gutter, the message row blank
+ok   a long message is cut with an ellipsis at the window's edge
 ok   a pending message wins over the diagnostic
 ok   an information message is dim
 ok   insert mode draws no indicator over the diagnostic

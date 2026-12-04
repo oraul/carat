@@ -179,6 +179,7 @@ module Carat
         Highlight::POPUP_MENU_LABEL_SELECTED, FG, SELECTION, BOLD, REVERSE | BOLD,
         Highlight::STATUS_DIM, PANEL_DIM, PANEL, 0, 0,
         Highlight::TAB_LINE_NAME, TAB_NAME, PANEL_NC, BOLD, BOLD,
+        Highlight::DIAGNOSTIC_UNDERLINE, FG, NONE, UNDERLINE, UNDERLINE,
         Highlight::COMMENT, COMMENT, NONE, ITALIC, ITALIC,
         Highlight::CONSTANT, CONSTANT, NONE, 0, 0,
         Highlight::STRING, STRING, NONE, 0, 0,

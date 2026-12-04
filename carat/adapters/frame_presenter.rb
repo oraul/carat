@@ -105,6 +105,11 @@ module Carat
     # compared in full and the first frame after them repaints the window.
     class FramePresenter
       SHOWCMD_WIDTH = 10
+
+      # The cells between a line's code and its diagnostic's message, and
+      # the code point of the ellipsis that cuts the message.
+      DIAGNOSTIC_GAP = 2
+      ELLIPSIS = 0x2026
       HIT_ENTER = "Press ENTER or type command to continue"
       PALETTE_PROMPT = Domain::Palette::PROMPT
       FAR = 1 << 30
@@ -153,6 +158,7 @@ module Carat
       # @rbs @pair_b_row: Integer
       # @rbs @pair_b_col: Integer
       # @rbs @pair_here: Integer
+      # @rbs @diagnostic: Domain::Diagnostic
       # @rbs @floating: bool
       # @rbs @basic_colors: bool
       # @rbs @repainted: Array[Integer]
@@ -188,6 +194,7 @@ module Carat
         @pair_b_row = -1
         @pair_b_col = -1
         @pair_here = 0
+        @diagnostic = Domain::Diagnostic::NONE
         @floating = false
         @repainted = [1]
         @front = Domain::Frame.new(rows: 1, cols: 1)
@@ -624,6 +631,7 @@ module Carat
           @sel_to = -2
           @sel_end = -1
           pair = row < count ? pair_key(row) : 0
+          diagnostic = Domain::Diagnostic::NONE
           @pair_here = pair
           fold = folded && row < count ? folds.closed_at(row) : -1
           @mark_here = marked && fold < 0 && row < count
@@ -649,6 +657,8 @@ module Carat
               layer = lit
             end
             select_columns(selection, buffer, row, line, tabstop, block) if selecting
+            found = buffer.diagnostic_at(row)
+            diagnostic = found unless found.nil?
           end
           if signs && row < count
             shown = buffer.shown_layer_index(row)
@@ -658,8 +668,9 @@ module Carat
               sign_group = sign_layer.group_at(row)
             end
           end
-          unless @back_rows.same?(seg, line, left, width, gutter, number, sign, sign_group, @sel_from, @sel_to, @sel_end, cur, layer, syntax, search, guide, pair)
+          unless @back_rows.same?(seg, line, left, width, gutter, number, sign, sign_group, @sel_from, @sel_to, @sel_end, cur, layer, syntax, search, guide, pair, diagnostic)
             @cursor_col = fold >= 0 ? -1 : cur
+            @diagnostic = diagnostic
             paint_row(frame, frame_row, x, width, gutter, line, number, sign, sign_group, signs, text_width, left, tabstop, syntax, row, current, number_group(layer, cur, number, options))
             @repainted[frame_row] = 1 if @floating
             frame.lift(frame_row, x, x + width, layer) if layer > 0
@@ -668,7 +679,7 @@ module Carat
             # matches, so its stamp is one no frame draws and the next
             # frame, with a fresh budget, paints it again.
             stamp = search > 0 && @budget.stopped ? -1 : search
-            @back_rows.store(seg, line, left, width, gutter, number, sign, sign_group, @sel_from, @sel_to, @sel_end, cur, layer, syntax, stamp, guide, pair)
+            @back_rows.store(seg, line, left, width, gutter, number, sign, sign_group, @sel_from, @sel_to, @sel_end, cur, layer, syntax, stamp, guide, pair, diagnostic)
           end
           @back_rows.place(seg, window.id, top)
           if base_same
@@ -678,7 +689,7 @@ module Carat
               source = j >= 0 && j < height ? wrow + j : -1
               frame.sources[frame_row] = source
             end
-            frame.dirty[frame_row] = 1 if source < 0 || !@front_rows.same?(@front_rows.index(source, slot), line, left, width, gutter, number, sign, sign_group, @sel_from, @sel_to, @sel_end, cur, layer, syntax, search, guide, pair)
+            frame.dirty[frame_row] = 1 if source < 0 || !@front_rows.same?(@front_rows.index(source, slot), line, left, width, gutter, number, sign, sign_group, @sel_from, @sel_to, @sel_end, cur, layer, syntax, search, guide, pair, diagnostic)
           end
           row = shown_last + 1
           i += 1
@@ -870,6 +881,7 @@ module Carat
         paint_matches(frame, frame_row, x + gutter, decoded, text_width, left, line, row, current) if @drawn > 0
         paint_pair(frame, frame_row, x + gutter, decoded, text_width, left, row) if @pair_here > 0
         paint_selection(frame, frame_row, x + gutter, text_width, left) if @sel_from <= @sel_to || @sel_end >= 0
+        paint_diagnostic(frame, frame_row, x + gutter, decoded, text_width, left, @cursor_col) if @diagnostic.severity > 0
       end
 
       # Draws the row a plugin marked in its scratch buffer as the current
@@ -1138,13 +1150,48 @@ module Carat
         end
       end
 
-      # The message of the diagnostic shown on the cursor's line of the
-      # window, in its severity's group; nothing for none.
-      #: (Domain::Frame, Integer, Domain::Window) -> void
-      def paint_diagnostic(frame, frame_row, window)
-        diagnostic = window.buffer.diagnostic_at(window.cursor.row)
-        return if diagnostic.nil?
-        frame.put(frame_row, 0, diagnostic.message, Domain::Highlight.diagnostic_group(diagnostic.severity))
+      # The diagnostic of a row, which the cursor's column says is the
+      # cursor's: its message after the code, dim in MsgDim, two cells
+      # past the code and cut with an ellipsis at the window's edge, drawn
+      # only when its start is in view and at least two cells are left; on another row an error or
+      # a warning underlines the code from its column on, in
+      # DiagnosticUnderline and not under NO_COLOR, an information or a
+      # hint only its sign.
+      #: (Domain::Frame, Integer, Integer, Domain::DecodedLine, Integer, Integer, Integer) -> void
+      def paint_diagnostic(frame, frame_row, col, decoded, width, left, cursor_col)
+        diagnostic = @diagnostic
+        if cursor_col < 0
+          return if @plain || diagnostic.severity > 2
+          fill_columns(frame, frame_row, col, decoded, left, left + width, utf16_index(decoded, diagnostic.col), decoded.size, Domain::Highlight::DIAGNOSTIC_UNDERLINE)
+          return
+        end
+        start = col + decoded.width - left + DIAGNOSTIC_GAP
+        limit = col + width
+        return if start < col || limit - start < 2
+        text = diagnostic.message
+        hl = Domain::Highlight::MESSAGE_DIM
+        if display_width(text, 1) <= limit - start
+          frame.put_within(frame_row, start, text, hl, limit)
+        else
+          stop = frame.put_within(frame_row, start, text, hl, limit - 1)
+          frame.put_code(frame_row, stop, ELLIPSIS, 1, hl)
+        end
+      end
+
+      # The index of the code point of a decoded line that the UTF-16
+      # column units of a server's position reach: a code point past the
+      # basic plane counts two units, one that straddles the column
+      # starts at it.
+      #: (Domain::DecodedLine, Integer) -> Integer
+      def utf16_index(decoded, units)
+        i = 0
+        used = 0
+        size = decoded.size
+        while i < size && used < units
+          used += decoded.code(i) > 0xFFFF ? 2 : 1
+          i += 1
+        end
+        i
       end
 
       # The pending message: an error as the error icon, its code, and the
@@ -1194,8 +1241,6 @@ module Carat
           frame.put(frame_row, 0, "-- VISUAL LINE --", Domain::Highlight::MESSAGE_MODE)
         elsif state.mode == Domain::Mode::VISUAL_BLOCK
           frame.put(frame_row, 0, "-- VISUAL BLOCK --", Domain::Highlight::MESSAGE_MODE)
-        elsif state.mode == Domain::Mode::NORMAL
-          paint_diagnostic(frame, frame_row, state.window)
         end
         showcmd = showcmd_text
         return if showcmd.empty?
