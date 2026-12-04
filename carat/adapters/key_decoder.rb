@@ -14,7 +14,8 @@ module Carat
     # however long it takes, and flush leaves it. The keys read in the
     # same feed straight after an end mark are dropped, so a terminal
     # that passes an end mark through inside the pasted text cannot have
-    # the bytes after it run as keys; the next read decodes as usual.
+    # the bytes after it run as keys; the next read decodes as usual, a key
+    # cut short at the end of the feed included.
     class KeyDecoder
       # What is pending when nothing is: one string kept for that, since
       # most reads decode whole.
@@ -126,7 +127,7 @@ module Carat
           end
           codes.pop while @dropping && codes.length > mark
         end
-        @dropping = false if @pending.empty?
+        @dropping = false
         codes
       end
 
@@ -183,7 +184,7 @@ module Carat
       # of the pasted text, as the terminals that bracket a paste do; one
       # that passes it through ends the paste there, and the keys of the
       # same read after it are dropped (the @dropping flag, set here and
-      # cleared when the read is used up). Returns false when the bytes
+      # cleared when the read is decoded). Returns false when the bytes
       # so far stop inside the mark or a character, and more are needed.
       #: (Array[Integer]) -> bool
       def decode_paste(codes)
