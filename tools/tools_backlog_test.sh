@@ -1852,15 +1852,15 @@ group_tools_test_open_pr_refusals() {
   check "tools-test-open-pr-refusals: a gate passing a forbidden title fails the title case" 0 '^FAIL$' case_state "$proj/opr-title.out" "$b"
 }
 
-# count_in FILE REGEX: how many lines of FILE match the extended REGEX.
-count_in() {
+# file_count FILE REGEX: how many lines of FILE match the extended REGEX.
+file_count() {
   grep -c -E -e "$2" "$1" || true
 }
 
 group_tools_test_forged_git() {
-  check "tools-test-forged-git: the forged .git file is no round trip through .gitfile" 0 '^0$' count_in "$here/tools_test.sh" '[.]gitfile'
-  check "tools-test-forged-git: the forged .git file is one copy of the base worktree's" 0 '^1$' count_in "$here/tools_test.sh" '^cp "[$]proj/tmp/[.]base/[.]git" "[$]proj/tmp/[.]planted/[.]git"$'
-  check "tools-test-forged-git: the planted directory's own .git goes first" 0 '^1$' count_in "$here/tools_test.sh" '^rm -rf "[$]proj/tmp/[.]planted/[.]git"$'
+  check "tools-test-forged-git: the forged .git file is no round trip through .gitfile" 0 '^0$' file_count "$here/tools_test.sh" '[.]gitfile'
+  check "tools-test-forged-git: the forged .git file is one copy of the base worktree's" 0 '^1$' file_count "$here/tools_test.sh" '^cp "[$]proj/tmp/[.]base/[.]git" "[$]proj/tmp/[.]planted/[.]git"$'
+  check "tools-test-forged-git: the planted directory's own .git goes first" 0 '^1$' file_count "$here/tools_test.sh" '^rm -rf "[$]proj/tmp/[.]planted/[.]git"$'
 }
 
 SLICE_HOOK_FROM='^agents='
@@ -1988,8 +1988,8 @@ SLICE_PRB_UNTIL='^# attribution: Claude Code'
 group_tools_test_none_copy() {
   a="gates: pr-body refuses a footer"
   b="gates: pr-body refuses a session line"
-  check "tools-test-none-copy: no sed of tools/tools_test.sh substitutes a line by itself" 0 '^0$' count_in "$here/tools_test.sh" 's/\^None\$/None/'"'"
-  check "tools-test-none-copy: the footer and session bodies are copies of body.md made by cp" 0 '^2$' count_in "$here/tools_test.sh" '^cp body[.]md (footer|session)[.]md$'
+  check "tools-test-none-copy: no sed of tools/tools_test.sh substitutes a line by itself" 0 '^0$' file_count "$here/tools_test.sh" 's/\^None\$/None/'"'"
+  check "tools-test-none-copy: the footer and session bodies are copies of body.md made by cp" 0 '^2$' file_count "$here/tools_test.sh" '^cp body[.]md (footer|session)[.]md$'
   real=$(tree_copy none-real)
   slice_run "$real" "$SLICE_PRB_FROM" "$SLICE_PRB_UNTIL" "" > "$proj/none-real.out"
   check "tools-test-none-copy: the checkout's slice passes whole" 0 '^all passed$' slice_passed "$proj/none-real.out"
@@ -2004,7 +2004,7 @@ SLICE_PRS_UNTIL='^# The open-pr job stores no token'
 group_tools_test_pr_scan_name() {
   n="pr_scan: reads the scanner beside itself, never the checkout's"
   old="pr_scan: the base's scanner reads a head that replaces the scanner"
-  check "tools-test-pr-scan-name: no case keeps the name that claims the base's checkout" 0 '^0$' count_in "$here/tools_test.sh" "expect \"$old\""
+  check "tools-test-pr-scan-name: no case keeps the name that claims the base's checkout" 0 '^0$' file_count "$here/tools_test.sh" "expect \"$old\""
   real=$(tree_copy pr-scan-real)
   slice_run "$real" "$SLICE_PRS_FROM" "$SLICE_PRS_UNTIL" "" > "$proj/pr-scan-real.out"
   check "tools-test-pr-scan-name: the checkout's slice passes whole" 0 '^all passed$' slice_passed "$proj/pr-scan-real.out"
@@ -2018,9 +2018,9 @@ SLICE_TC_UNTIL='^# The pull request scan of '
 
 group_tools_test_toolchain_case() {
   n="toolchain: the Makefile has no hooks target and sets no core.hooksPath"
-  check "tools-test-toolchain-case: no stand-in Spinel repository is built" 0 '^0$' count_in "$here/tools_test.sh" 'fakespinel'
-  check "tools-test-toolchain-case: no tooled repository is built or cloned" 0 '^0$' count_in "$here/tools_test.sh" 'tooled'
-  check "tools-test-toolchain-case: no case runs the make toolchain target" 0 '^0$' count_in "$here/tools_test.sh" 'make -s -f .* toolchain'
+  check "tools-test-toolchain-case: no stand-in Spinel repository is built" 0 '^0$' file_count "$here/tools_test.sh" 'fakespinel'
+  check "tools-test-toolchain-case: no tooled repository is built or cloned" 0 '^0$' file_count "$here/tools_test.sh" 'tooled'
+  check "tools-test-toolchain-case: no case runs the make toolchain target" 0 '^0$' file_count "$here/tools_test.sh" 'make -s -f .* toolchain'
   real=$(tree_copy toolchain-real)
   slice_run "$real" "$SLICE_TC_FROM" "$SLICE_TC_UNTIL" "" > "$proj/toolchain-real.out"
   check "tools-test-toolchain-case: the checkout's slice passes whole" 0 '^all passed$' slice_passed "$proj/toolchain-real.out"
@@ -2036,9 +2036,9 @@ SLICE_FETCH_UNTIL='^# records_case WANT PATH'
 
 group_tools_test_refspec_once() {
   n="guard: the guard's default fetch refspec is rules.sh's"
-  check "tools-test-refspec-once: tools/rules.sh holds DEFAULT_FETCH once" 0 '^1$' count_in "$here/rules.sh" '^DEFAULT_FETCH='
-  check "tools-test-refspec-once: tools/gates.sh holds no refspec of its own" 0 '^0$' count_in "$here/gates.sh" 'refs/heads/[*]:refs/remotes/origin/[*]'
-  check "tools-test-refspec-once: tools/gates.sh compares with DEFAULT_FETCH" 0 '^1$' count_in "$here/gates.sh" '= "[$]DEFAULT_FETCH"'
+  check "tools-test-refspec-once: tools/rules.sh holds DEFAULT_FETCH once" 0 '^1$' file_count "$here/rules.sh" '^DEFAULT_FETCH='
+  check "tools-test-refspec-once: tools/gates.sh holds no refspec of its own" 0 '^0$' file_count "$here/gates.sh" 'refs/heads/[*]:refs/remotes/origin/[*]'
+  check "tools-test-refspec-once: tools/gates.sh compares with DEFAULT_FETCH" 0 '^1$' file_count "$here/gates.sh" '= "[$]DEFAULT_FETCH"'
   header_of "$here/rules.sh" > "$proj/refspec.header"
   check "tools-test-refspec-once: the header of tools/rules.sh names DEFAULT_FETCH" 0 'DEFAULT_FETCH' cat "$proj/refspec.header"
   real=$(tree_copy refspec-real)
