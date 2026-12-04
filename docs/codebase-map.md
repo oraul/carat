@@ -1350,6 +1350,7 @@ Rules: CLAUDE.md Hard rules and docs/conventions.md Commands.
 - `tools/readme_rewrite_test.sh`
 - `tools/spinel_pin_test.sh`
 - `tools/sprint_refs_test.sh`
+- `tools/tools_backlog_test.sh`
 - `tools/tools_test.sh`
 - `tools/workflow_test.sh`
 
