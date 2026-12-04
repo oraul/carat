@@ -307,3 +307,8 @@
 - [x] 14.5 Docs-gate header in gates.sh has a ragged unwrapped line (finding: Docs-gate header in gates.sh has a ragged unwrapped line) [review] (test: sh tools/tools_backlog_test.sh gates-header-wrap)
 - [x] 14.6 The make check help line does not list the new generators-check stage (finding: The make check help line does not list the new generators-check stage) [review] (test: sh tools/tools_backlog_test.sh check-help-stage)
 - [x] 14.7 The package read from the Makefile is checked with a glob that admits trailing words (finding: The package read from the Makefile is checked with a glob that admits trailing words) [review] (test: sh tools/tools_backlog_test.sh spec-package-words)
+
+## 15. The review of round 1.2 (sprint task 10)
+
+- [ ] 15.1 URL_RE passes a scheme followed by an empty userinfo and a password colon (finding: URL_RE passes a scheme followed by an empty userinfo and a password colon) [review] (test: sh tools/tools_backlog_test.sh url-userinfo-colon)
+- [ ] 15.2 The header-wrap tests allow 78 columns where tasks 14.4 and 14.5 and the guard's own test hold 76 (finding: The header-wrap tests allow 78 columns where tasks 14.4 and 14.5 and the guard's own test hold 76) [review] (test: sh tools/tools_backlog_test.sh header-wrap-76)

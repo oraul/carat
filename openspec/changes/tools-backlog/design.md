@@ -389,3 +389,8 @@ The seven findings of the first review round, each one group of tools/tools_back
 - The gates header (14.5). The docs entry of the header of tools/gates.sh and the comment above field() in tools/agent_guard.sh are rewrapped.
 - The check help (14.6). The help line of make check lists generators-check after test-run, the order of CHECK_STAGES.
 - The package pin (14.7). tools/spec_validate.sh refuses a package holding a character beyond letters, digits, and @ / . -, and a version holding anything beyond digits and dots, so no word of the Makefile's value becomes an npx argument.
+
+## The review of round 1.2 (tasks 15.1 and 15.2)
+
+- The empty userinfo with a password colon (15.1). The host class of URL_RE keeps its colon and bar exclusion, so a sed substitution with those delimiters is no link, and URL_RE gains an alternative of a scheme, two slashes, a colon, any characters but a slash or a blank, and an at sign, so a scheme followed by an empty user, a password, and an at sign is a hit.
+- The wrap limit (15.2). The helpers long_in and long_before of tools/tools_backlog_test.sh hold 76 columns, the wrap of tasks 14.4 and 14.5; the lines past 76 in the header of tools/scan_text.sh (the Usage line gets a continuation line, inside the range usage() prints), the header of tools/gates.sh, and the comment above SKILLS in tools/agent_guard.sh are rewrapped.
