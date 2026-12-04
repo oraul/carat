@@ -15,8 +15,11 @@
 # OPENSPEC_PACKAGE of the Makefile pins, never a tag the registry moves.
 # OPENSPEC_CMD names another command only when OPENSPEC_STUB is
 # tools-test, which the tools test sets for its stub; anywhere else a
-# value left in the environment is ignored with a word, so it never runs
-# in place of the pinned command.
+# value left in the environment is ignored with a word, so a leftover
+# value never runs by accident in place of the pinned command. The marker
+# protects against a leftover value only, not one planted with its marker
+# beside it: whoever can set both variables of the environment can run a
+# command, as whoever can set PATH can.
 set -u
 
 export OPENSPEC_TELEMETRY=0

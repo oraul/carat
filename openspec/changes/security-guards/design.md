@@ -22,4 +22,4 @@ The decoder drops the keys read in the same feed straight after an end mark. A p
 
 ## Lane guard lows (theme 4)
 
-Each Low of the 186ddfb entry is read at HEAD first; the fixed ones are closed with the commit named. OPENSPEC_CMD is honoured only when the tools test's stub marker is set; path_of answers no path for a decoded control character.
+Each Low of the 186ddfb entry is read at HEAD first; the fixed ones are closed with the commit named. OPENSPEC_CMD is honoured only when the tools test's stub marker (OPENSPEC_STUB=tools-test) is set, which protects against a leftover value only, not one planted with its marker beside it, since whoever can set both variables of the environment can run a command as whoever can set PATH can; path_of answers no path for a decoded control character.
