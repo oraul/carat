@@ -175,16 +175,21 @@ module Carat
       private
 
       # One pasted character: text in insert mode, where a pasted newline
-      # breaks the line as Enter does, and in the command line, where a
-      # newline is dropped so a paste never runs the command; the
-      # completion popup is not asked for each character.
+      # breaks the line through the insert.newline action, not the keymaps
+      # (the popup is closed first, and no <CR> binding applies), and in
+      # the command line, where a newline is dropped so a paste never runs
+      # the command; the completion popup is not asked for each character.
       #: (Domain::EditorState, Integer) -> Symbol
       def paste(state, code)
         key = code & ~Domain::Key::PASTED
         mode = state.mode
         if mode == Domain::Mode::INSERT
-          return call(state, Domain::Key::CR) if key == Domain::Key::CR
-          @insert_text.call(state, key == Domain::Key::TAB ? "\t" : Domain::Key.char(key))
+          if key == Domain::Key::CR
+            @show_completion.close_completion.call(state) if @completion.showing?
+            @dispatcher.call(state, Domain::Command.plain("insert.newline"))
+          else
+            @insert_text.call(state, key == Domain::Key::TAB ? "\t" : Domain::Key.char(key))
+          end
           follow(state)
         elsif mode == Domain::Mode::CMDLINE && Domain::Key.printable?(key)
           @command_line.call(state, Domain::Key.char(key))
