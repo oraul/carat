@@ -836,8 +836,8 @@ hook() {
 }
 agents="$here/../.claude/agents"
 expect "guard: no hook line reads the local origin/main" 1 "^$" sh -c 'grep -h "command: .*origin/main" "$1"/*.md' _ "$agents"
-expect "guard: every hook line resolves main the same way" 0 "^3 1$" \
-  sh -c 'l=$(sed -n "s/^ *command: '\''\\(.*show FETCH_HEAD:tools\\/agent_guard[.]sh)\\).*/\\1/p" "$1"/*.md); echo "$(printf "%s\n" "$l" | grep -c .) $(printf "%s\n" "$l" | sort -u | grep -c .)"' _ "$agents"
+expect "guard: every hook line resolves main the same way" 0 "^same$" \
+  sh -c 'n=$(cat "$1"/*.md | grep -c "^ *command:"); l=$(cat "$1"/*.md | sed -n "s/^ *command: '\''\\(.*show FETCH_HEAD:tools\\/\\)[a-z_]*[.]sh.*/\\1/p"); [ "$(printf "%s\n" "$l" | grep -c .)" -eq "$n" ] && [ "$(printf "%s\n" "$l" | sort -u | grep -c .)" -eq 1 ] && echo same' _ "$agents"
 fresh hooks
 hooks=$PWD
 hosted="https:/""/host.invalid/o/carat.git"
