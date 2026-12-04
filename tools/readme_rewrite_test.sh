@@ -190,13 +190,79 @@ arch for `n`, and like a search it can never hang Carat.
 PHRASES
 }
 
-groups=${*:-targets workflow-docs config-docs ex-docs}
+# group_view_docs: the syntax highlighting, file tree, and icons details of the
+# old README are in the Syntax highlighting, File explorer, and Options read
+# so far sections of docs/compatibility.md.
+group_view_docs() {
+  has_in docs/compatibility.md '### Highlighting and themes' << 'PHRASES'
+Carat highlights the files whose filetype a plugin token
+s only until the colors after it are the same as before.
+- `:syntax off` draws every buffer plain and `:syntax on` brings the colors back.
+- `:set filetype=ruby` (or `:set ft=ruby`) highlights th
+rns one buffer plain, and `:set ft?` shows the filetype.
+The colors come from a palette, chosen by the `option.th
+e row blank, since the status bar's pill shows the mode.
+option.theme light_plus
+option.background terminal
+Carat writes 24-bit colors when the terminal sets `COLOR
+hlighting off, add the line `plugin.ruby.enabled false`.
+PHRASES
+  has_in docs/compatibility.md '### The file tree' << 'PHRASES'
+Each tab page has a left and a right sidebar and a botto
+>ls`, `<leader>lr`, and `<leader>lp` hide and show them.
+With two or more file windows each shows a winbar on its
+bold, with no gem. Every tab ends in a thin `│` (`|`).
+`<leader>e` (Space, then `e`) or `:Explorer` opens a fil
+` reveals the current file in the tree. Inside the tree:
+- `<CR>` or `l` opens a file in the window you came from
+s it or goes to the parent (a top-level entry has none).
+- `s`, `v`, and `t` open the file in a horizontal split, a vertical split, or a new tab page.
+- `a` creates a file next to the entry, or a directory w
+ped on the command line, Enter confirms, Escape cancels.
+- `R` refreshes, `H` shows dot files, `-` moves the root
+the root, `q` closes the tree, and `?` shows these keys.
+- `j`, `k`, `gg`, `G`, and the `<C-w>` commands work as 
+ the last file window quits even while the tree is open.
+The tree draws its folders and file types with the icons
+out a Nerd Font. Its options live in your configuration:
+plugin.explorer.width 30
+plugin.explorer.side left
+plugin.explorer.show_hidden false
+plugin.explorer.ignore .git build tmp
+`side` is `left` or `right`, `show_hidden` lists names s
+der>e` to something else, or to `none`, to free the key.
+PHRASES
+  has_in docs/compatibility.md '### Icons and Nerd Fonts' << 'PHRASES'
+The file explorer, the diagnostics, and the plugins draw
+xtra font is needed. The `icons` option chooses the set:
+option.icons unicode
+`unicode` is the default; `nerd` draws Nerd Font glyphs 
+y name, so the option switches every icon in the editor.
+To use the Nerd Font icons, install a Nerd Font, select 
+n.icons nerd`. JetBrainsMono Nerd Font is a good choice.
+- macOS: `brew install --cask font-jetbrains-mono-nerd-f
+rainsMono Nerd Font" in the terminal's profile settings.
+- Arch Linux: `pacman -S ttf-jetbrains-mono-nerd`.
+- Other Linux distributions: download the `JetBrainsMono
+ it into `~/.local/share/fonts/`, and run `fc-cache -f`.
+- Windows: install the font on the Windows side (unpack 
+le, so a terminal running Carat under WSL draws with it.
+Then select the font in the terminal: in iTerm2, Termina
+ a Nerd Font the `nerd` icon cells show boxes or blanks.
+PHRASES
+  has_in docs/compatibility.md '### The file tree' << 'PHRASES'
+with the icons of Icons and Nerd Fonts, so it reads well with or without a Nerd Font
+PHRASES
+}
+
+groups=${*:-targets workflow-docs config-docs ex-docs view-docs}
 for g in $groups; do
   case $g in
     targets) group_targets ;;
     workflow-docs) group_workflow_docs ;;
     config-docs) group_config_docs ;;
     ex-docs) group_ex_docs ;;
+    view-docs) group_view_docs ;;
     *) echo "unknown group: $g"; exit 2 ;;
   esac
 done
