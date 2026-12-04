@@ -5,7 +5,7 @@
 # Usage: sh tools/readme_rewrite_test.sh [GROUP...]   with no group, every group runs;
 # groups: targets, workflow-docs, config-docs, ex-docs, view-docs, key-docs,
 # summary-docs, readme, budget, paragraphs, mermaid, gates, backlog-closed,
-# backlog-moved
+# backlog-moved, review-docs-lint
 # The groups of the moved text read the documents the text lands in, never
 # README.md, which stops holding it. Run from the repository root.
 set -u
@@ -816,7 +816,33 @@ group_backlog_moved() {
   fi
 }
 
-groups=${*:-targets workflow-docs config-docs ex-docs view-docs key-docs summary-docs readme budget paragraphs mermaid gates commit-scopes backlog-closed backlog-moved}
+# group_review_docs_lint: the make docs-lint row of docs/conventions.md and
+# the budget paragraph of docs/workflow.md name the README checks of
+# tools/docs_lint.sh: the byte budget, the paragraph limit, and the one
+# linkless mermaid block naming the four roles (review round 1).
+group_review_docs_lint() {
+  has_in docs/conventions.md '### Make targets' << 'PHRASES'
+`README.md` 6 KiB
+no paragraph past 600 bytes
+one linkless mermaid block naming the planner, contributor, reviewer, and merger
+PHRASES
+  has_in docs/workflow.md '## Gates and the document budget' << 'PHRASES'
+`README.md` within 6 KiB
+no paragraph past 600 bytes
+one linkless mermaid block naming the planner, contributor, reviewer, and merger
+PHRASES
+  # the numbers the documents state are the ones the lint holds
+  grep -q -E '^README.md 6144$' tools/docs_lint.sh || {
+    echo "fail: tools/docs_lint.sh does not budget README.md at 6144 bytes, the 6 KiB the documents name"
+    fail=1
+  }
+  grep -q -E '^README_PARAGRAPH=600$' tools/docs_lint.sh || {
+    echo "fail: tools/docs_lint.sh does not limit a README.md paragraph to 600 bytes"
+    fail=1
+  }
+}
+
+groups=${*:-targets workflow-docs config-docs ex-docs view-docs key-docs summary-docs readme budget paragraphs mermaid gates commit-scopes backlog-closed backlog-moved review-docs-lint}
 for g in $groups; do
   case $g in
     targets) group_targets ;;
@@ -834,6 +860,7 @@ for g in $groups; do
     commit-scopes) group_commit_scopes ;;
     backlog-closed) group_backlog_closed ;;
     backlog-moved) group_backlog_moved ;;
+    review-docs-lint) group_review_docs_lint ;;
     *) echo "unknown group: $g"; exit 2 ;;
   esac
 done
