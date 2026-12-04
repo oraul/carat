@@ -29,7 +29,8 @@
 #              docs/workflow.md, unless a proposal in the diff holds
 #              "- CLAUDE.md: unchanged, REASON" or that line for one of the other two
 #   scenarios  every ADDED or MODIFIED scenario of a delta spec in the diff is
-#              named, in any case, by a file under test/ or tools/tools_test.sh
+#              named, in any case and as whole words, by a .rb file under test/
+#              or tools/tools_test.sh
 #   cases      a branch changing a code line (not blank, not a comment) of a
 #              shell script under tools/ other than tools_test.sh adds or
 #              changes an expect case in tools/tools_test.sh
@@ -281,7 +282,8 @@ EOF
 }
 
 # Every ADDED or MODIFIED scenario of a delta spec in the diff, archived or
-# not, is named (in any case) by a file under test/ or by tools/tools_test.sh
+# not, is named (in any case, as whole words) by a .rb file under test/ or by
+# tools/tools_test.sh
 # at HEAD, in a label or a comment.
 gate_scenarios() {
   gate=scenarios
@@ -298,7 +300,7 @@ gate_scenarios() {
     while IFS= read -r scenario; do
       [ -n "$scenario" ] || continue
       count=$((count + 1))
-      git grep -q -i -F -e "$scenario" HEAD -- test tools/tools_test.sh 2>/dev/null ||
+      git grep -q -i -F -w -e "$scenario" HEAD -- "test/*.rb" tools/tools_test.sh 2>/dev/null ||
         bad "$spec: scenario \"$scenario\" is named by no test under test/ or in tools/tools_test.sh"
     done <<EOF
 $found
