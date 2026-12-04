@@ -56,3 +56,7 @@
 
 - [x] 13.1 An empty or blank first -m passes, though git then takes the next -m as the subject (finding: An empty or blank first -m passes, though git then takes the next -m as the subject) [review] (test: sh tools/commit_subject_guard_test.sh review-blank-m)
 - [x] 13.2 git worktree add earlier on the line is not counted as a write of a relative -F file (finding: git worktree add earlier on the line is not counted as a write of a relative -F file) [review] (test: sh tools/commit_subject_guard_test.sh review-worktree-write)
+
+## 14. Review round 11 (findings of the reviewer)
+
+- [ ] 14.1 design.md still says a missing -F file passes though a write earlier on the line is refused (finding: design.md still says a missing -F file passes though a write earlier on the line is refused) [review] (test: sh tools/commit_subject_guard_test.sh review-design-missing-file)
