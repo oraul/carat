@@ -90,10 +90,6 @@ if [ "$diff" -eq 1 ]; then
     git log -p -m -U0 --no-color --no-renames --no-ext-diff --no-textconv --text --format= "$range" -- > "$work/log" || exit 2
     set -- "$work/log"
   fi
-  if [ -n "$range" ]; then
-    git log -p -m -U0 --no-color --no-renames --no-ext-diff --no-textconv --text --format= "$range" -- > "$work/log" || exit 2
-    set -- "$work/log"
-  fi
   for f in "$@"; do
     [ -f "$f" ] || { echo "scan_text: no file $f" >&2; exit 2; }
   done
