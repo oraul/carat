@@ -38,3 +38,7 @@
 ## 9. Review round 6 (findings of the reviewer)
 
 - [x] 9.1 A -F file written earlier on the same line is judged by its old content (finding: A -F file written earlier on the same line is judged by its old content) [review] (test: sh tools/commit_subject_guard_test.sh review-stale-file)
+
+## 10. Review round 7 (findings of the reviewer)
+
+- [ ] 10.1 git mv, git rm, git restore earlier on the line are not counted as a write of a -F file (finding: git mv, git rm, git restore earlier on the line are not counted as a write of a -F file) [review] (test: sh tools/commit_subject_guard_test.sh review-git-write)
