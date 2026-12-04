@@ -790,16 +790,18 @@ module Carat
 
       # Returns a TextResponse with the plugin's option value as text,
       # failed for an unknown name.
+      # The base answers a failure rather than raising, as icon does.
       # @rbs name: String
       def option(name)
-        raise NotImplementedError, "Host#option"
+        TextResponse.failure("Host#option is not implemented")
       end
 
       # Returns a TextResponse with the absolute path of the editor's
       # working directory.
+      # The base answers a failure rather than raising, as icon does.
       # @rbs skip
       def working_directory
-        raise NotImplementedError, "Host#working_directory"
+        TextResponse.failure("Host#working_directory is not implemented")
       end
 
       # Returns a WindowResponse with the window to open a file in: the
