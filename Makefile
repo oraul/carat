@@ -477,7 +477,7 @@ check-stage:
 	@case " $(CHECK_STAGES) " in *" $(S) "*) ;; *) echo "usage: make check-stage S=STAGE, one of: $(CHECK_STAGES)" >&2; exit 2 ;; esac
 	@$(MAKE) --no-print-directory $(S) DIAGNOSE_SKIP=$(DIAGNOSE_SKIP)
 
-## check: everything a push needs, the stages of CHECK_STAGES in order: doctor, docs-lint, build, dev-build and test-build with their analysis budgets, config-current, test-run, diagnose with the legs that can fail it, no-cruby, bench-budget, metrics, tools-test, and gates
+## check: everything a push needs, the stages of CHECK_STAGES in order: doctor, docs-lint, build, dev-build and test-build with their analysis budgets, config-current, test-run, generators-check, diagnose with the legs that can fail it, no-cruby, bench-budget, metrics, tools-test, and gates
 check: DIAGNOSE_SKIP = $(CHECK_SKIP)
 check: $(CHECK_STAGES)
 
