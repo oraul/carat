@@ -21,4 +21,4 @@
 
 ## 5. Review round 2 (findings of the reviewer)
 
-- [ ] 5.1 A -m message that starts with a line break passes the subject check with an empty subject (finding: A -m message that starts with a line break passes the subject check with an empty subject) [review] (test: sh tools/commit_subject_guard_test.sh review-leading-break)
+- [x] 5.1 A -m message that starts with a line break passes the subject check with an empty subject (finding: A -m message that starts with a line break passes the subject check with an empty subject) [review] (test: sh tools/commit_subject_guard_test.sh review-leading-break)
