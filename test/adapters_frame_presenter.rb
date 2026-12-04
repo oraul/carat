@@ -367,6 +367,8 @@ module AdaptersFramePresenterTest
   # The split separators follow option.winborder: the row's and the
   # column's lines of the style, the single line where the style draws
   # none, the ASCII pair under option.icons ascii.
+  # Scenario: Separators follow the border style
+  # Scenario: A style with no line keeps the single lines
   def self.separator_checks(t)
     t.cases([
       ["rounded keeps the Facet look", ["rounded", "unicode"], ["\u2500", "\u2502"]],

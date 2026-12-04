@@ -75,7 +75,8 @@ module EditorEmptyStatesTest
     h = finder("<Space>fg", false)
     t.assert_equal(["Type to search the files' lines"], list(h), "The grep picker's hint stays before any text is typed")
 
-    # Scenario: The explorer's empty folder names its key.
+    # Scenario: The explorer's empty folder names its key
+    # Scenario: An empty folder names its key
     h = explorer("ascii")
     t.assert_equal([" Empty folder  a add", " ", ""], [h.row(1)[0, 20], h.row(2)[0, 1], h.row(2)[1, 29].to_s.strip], "The explorer's empty folder reads one sentence with its key, and no other row")
     t.assert_equal([H::COMMENT, H::COMMENT, H::COMMENT], [H.base(h.frame.hl_at(1, 1)), H.base(h.frame.hl_at(1, 10)), H.base(h.frame.hl_at(1, 19))], "The explorer's empty folder is dim: its sentence in the comment group")

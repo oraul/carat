@@ -230,6 +230,10 @@ module EditorLspTest
       [":LspStart leaves a running server alone", "start a running server", "ruby-lsp |ruby-lsp starting"],
       [":LspStart starts the server again after a crash", "start after a crash", "2 |ruby-lsp starting"],
       [":LspStart on a buffer without a server", "start a text buffer", "No language server for this buffer|NORMAL  b.txt                             utf-8   1:1  All"],
+      # Scenario: The cursor line's message follows its code
+      # Scenario: No room for the message
+      # Scenario: Another line shows no message
+      # Scenario: The group is a UI group (DiagnosticUnderline)
       ["a published error is drawn as a sign, the cursor line's message, and a count", "diagnostics", "|X  1 x = 1  expected end found EOF[31m|NORMAL  a.rb   X 1 ? 1        ruby-lsp *   ruby   1:1  All"],
       ["the cursor line's message is dim, after the code, the code in its own group", "message group", "DiagnosticError|Normal|Normal|MsgDim|MsgDim"],
       ["the message is cut with an ellipsis at the window's edge", "message cut", "X  1 x = 1  expected en…|MsgDim"],
