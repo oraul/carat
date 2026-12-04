@@ -3,7 +3,7 @@
 # admits and refuses, and the other tools the sprint's tasks touch.
 # tools/tools_test.sh runs every group as a case.
 # Usage: sh tools/tools_backlog_test.sh [GROUP...]   with no group, every group runs;
-# groups: redirect-read, cp-target, openspec-pin, modules, hook-cwd, json-escapes, tilde, uniq-value, cd-relative, change-lookup, printf-header, dangling-link, worktree-once, ruby-guard, trailer-copies, binary-scan, gate-paths, replace-refs, merge-resolution, fail-count, scanner-status, attribution-block, scenario-names, docs-one-fail, session-line, shared-helpers, gates-header, unused-vars, hosted-origin, ci-scope, ci-scope-renames, ci-scope-one-call, ci-scope-spin-passed, ci-scope-sha-case, ci-scope-defaults, ci-scope-answer-comment, ci-scope-environment, open-pr-branch-read, open-pr-branch-types, open-pr-same-part, open-pr-view-once, open-pr-scanner-status, open-pr-whole-match, risky-config, config-formats, scan-missing-file, scan-scheme-host, bare-assign-compare, scan-log-once, shared-patterns, rules-header, documentation-comment, spec-preview-kept, spec-pin-makefile, run-tests-usage
+# groups: redirect-read, cp-target, openspec-pin, modules, hook-cwd, json-escapes, tilde, uniq-value, cd-relative, change-lookup, printf-header, dangling-link, worktree-once, ruby-guard, trailer-copies, binary-scan, gate-paths, replace-refs, merge-resolution, fail-count, scanner-status, attribution-block, scenario-names, docs-one-fail, session-line, shared-helpers, gates-header, unused-vars, hosted-origin, ci-scope, ci-scope-renames, ci-scope-one-call, ci-scope-spin-passed, ci-scope-sha-case, ci-scope-defaults, ci-scope-answer-comment, ci-scope-environment, open-pr-branch-read, open-pr-branch-types, open-pr-same-part, open-pr-view-once, open-pr-scanner-status, open-pr-whole-match, risky-config, config-formats, scan-missing-file, scan-scheme-host, bare-assign-compare, scan-log-once, shared-patterns, rules-header, documentation-comment, spec-preview-kept, spec-pin-makefile, run-tests-usage, spinel-trap
 # Run from anywhere; paths come from this file's place.
 set -u
 here=$(cd "$(dirname "$0")" && pwd)
@@ -1316,7 +1316,29 @@ group_run_tests_usage() {
   check "run-tests-usage: a runner that is missing still says it did not compile" 1 'no runner at /nonexistent/runner; it did not compile' sh "$here/run_tests.sh" /nonexistent/runner
 }
 
-groups=${*:-redirect-read cp-target openspec-pin modules hook-cwd json-escapes tilde uniq-value cd-relative change-lookup printf-header dangling-link worktree-once ruby-guard trailer-copies binary-scan gate-paths replace-refs merge-resolution fail-count scanner-status attribution-block scenario-names docs-one-fail session-line shared-helpers gates-header unused-vars hosted-origin ci-scope ci-scope-renames ci-scope-one-call ci-scope-spin-passed ci-scope-sha-case ci-scope-defaults ci-scope-answer-comment ci-scope-environment open-pr-branch-read open-pr-branch-types open-pr-same-part open-pr-view-once open-pr-scanner-status open-pr-whole-match risky-config config-formats scan-missing-file scan-scheme-host bare-assign-compare scan-log-once shared-patterns rules-header documentation-comment spec-preview-kept spec-pin-makefile run-tests-usage}
+# spinel_wrap SIGNAL STATUS: tools/spinel_warnings.sh wrapping a stub spinel
+# that sends SIGNAL (none when empty) to the wrapper and exits with STATUS,
+# with a TMPDIR of its own; prints the wrapper's status and the count of
+# files it left in the TMPDIR.
+spinel_wrap() {
+  w=$proj/spw
+  rm -rf "$w"
+  mkdir -p "$w/bin" "$w/tmp"
+  printf '#!/bin/sh\necho "spinel: a.rb:1:1: warning: w" >&2\n[ -z "$SIG" ] || kill -$SIG $PPID\nexit $STATUS\n' > "$w/bin/spinel"
+  chmod +x "$w/bin/spinel"
+  (env TMPDIR="$w/tmp" PATH="$w/bin:$PATH" SPINEL_WARNINGS_LOG="$w/log" SIG="$1" STATUS="$2" sh "$here/spinel_warnings.sh" a.rb > /dev/null 2>&1)
+  status=$?
+  echo "status=$status left=$(ls -A "$w/tmp" | wc -l | tr -d ' ')"
+}
+
+group_spinel_trap() {
+  check "spinel-trap: a run to its end leaves no file and keeps spinel's status" 0 '^status=3 left=0$' spinel_wrap "" 3
+  check "spinel-trap: a run to its end logs the warning" 0 '^1$' sh -c 'grep -c "warning: w" "$1/spw/log"' _ "$proj"
+  check "spinel-trap: a TERM leaves no file and exits 143" 0 '^status=143 left=0$' spinel_wrap TERM 0
+  check "spinel-trap: an INT leaves no file and exits 130" 0 '^status=130 left=0$' spinel_wrap INT 0
+}
+
+groups=${*:-redirect-read cp-target openspec-pin modules hook-cwd json-escapes tilde uniq-value cd-relative change-lookup printf-header dangling-link worktree-once ruby-guard trailer-copies binary-scan gate-paths replace-refs merge-resolution fail-count scanner-status attribution-block scenario-names docs-one-fail session-line shared-helpers gates-header unused-vars hosted-origin ci-scope ci-scope-renames ci-scope-one-call ci-scope-spin-passed ci-scope-sha-case ci-scope-defaults ci-scope-answer-comment ci-scope-environment open-pr-branch-read open-pr-branch-types open-pr-same-part open-pr-view-once open-pr-scanner-status open-pr-whole-match risky-config config-formats scan-missing-file scan-scheme-host bare-assign-compare scan-log-once shared-patterns rules-header documentation-comment spec-preview-kept spec-pin-makefile run-tests-usage spinel-trap}
 for g in $groups; do
   case $g in
     redirect-read) group_redirect_read ;;
@@ -1374,6 +1396,7 @@ for g in $groups; do
     spec-preview-kept) group_spec_preview_kept ;;
     spec-pin-makefile) group_spec_pin_makefile ;;
     run-tests-usage) group_run_tests_usage ;;
+    spinel-trap) group_spinel_trap ;;
     *) echo "unknown group: $g"; exit 2 ;;
   esac
 done
