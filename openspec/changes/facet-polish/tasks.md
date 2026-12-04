@@ -42,5 +42,5 @@
 ## 7. One accent and the spinner (sprint tasks 10 and 11)
 
 - [x] 7.1 Draw a menu's selected row as section 5's selected row [sprint 10] (test: make test-one T=test/adapters_selected_row.rb)
-- [ ] 7.2 Draw the sidebar header's shown title bright with no fill and the head in its own groups [sprint 10] (test: make test-one T=test/adapters_tab_bar.rb)
+- [x] 7.2 Draw the sidebar header's shown title bright with no fill and the head in its own groups [sprint 10] (test: make test-one T=test/adapters_tab_bar.rb)
 - [ ] 7.3 Show progress as a dim ellipsis and one spinner cell [sprint 11] (test: make test-one T=test/adapters_status_bar.rb)
