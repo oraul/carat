@@ -107,6 +107,7 @@ require_relative "../editor_cmdline_edit"
 require_relative "../editor_colorscheme"
 require_relative "../editor_comments"
 require_relative "../editor_completion"
+require_relative "../editor_empty_states"
 require_relative "../editor_explorer"
 require_relative "../editor_finder"
 require_relative "../editor_finder_grep"
@@ -299,6 +300,7 @@ when "editor_cmdline_edit" then EditorCmdlineEditTest.main
 when "editor_colorscheme" then EditorColorschemeTest.main
 when "editor_comments" then EditorCommentsTest.main
 when "editor_completion" then EditorCompletionTest.main
+when "editor_empty_states" then EditorEmptyStatesTest.main
 when "editor_explorer" then EditorExplorerTest.main
 when "editor_finder" then EditorFinderTest.main
 when "editor_finder_grep" then EditorFinderGrepTest.main

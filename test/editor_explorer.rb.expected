@@ -114,7 +114,7 @@ ok   an empty name creates nothing
 ok   an existing name is refused
 ok   a name leaving the root is refused
 ok   the prompt names the directory
-ok   an empty tree lists no line and marks no row
+ok   an empty tree lists one sentence and marks no row
 ok   r and d with no entry under the cursor do nothing
 ok   a with no entry under the cursor creates in the root
 ok   the directory exists on disk and no file was made

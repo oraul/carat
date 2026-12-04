@@ -96,7 +96,7 @@ ok   The selected row under NO_COLOR: ▎, the bar and the bold label in their g
 ok   The selected row under option.icons ascii: ▎ in PmenuMarkSel and the label in PmenuLabelSel
 ok   The style follows the highlight: Ctrl-N moves the bar, the fill, and the bold label to the second row
 ok   A grep row is styled as a file row: ▎ in PmenuMarkSel and the row in PmenuLabelSel
-ok   No match shows no highlighted row: the float reads No match in NormalFloat
+ok   No match shows no highlighted row: the float reads No matches and the key that leaves in PmenuExtra
 ok   Ctrl-G switches the file finder to the grep picker: the prompt keeps b and the float is the grep picker's
 ok   and the grep rows list the line of lib/beta.rb that holds b
 ok   Ctrl-G switches the grep picker to the file finder: the prompt keeps b and the files matching it are listed

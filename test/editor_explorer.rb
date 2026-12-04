@@ -348,7 +348,7 @@ module EditorExplorerTest
     # A tree with no entry has no row under the cursor: a creates in the root.
     h = editor_on("a.md", config_with("ascii", "plugin.explorer.ignore a.md b.rb docs lib\n"))
     h.type(" e")
-    t.assert_equal([[], -1], [tree_lines(h).reject { |line| line.empty? }, h.buffer.marked_row], "an empty tree lists no line and marks no row")
+    t.assert_equal([[" Empty folder  a add"], -1], [tree_lines(h).reject { |line| line.empty? }, h.buffer.marked_row], "an empty tree lists one sentence and marks no row")
     h.type("rd")
     t.assert_equal([:normal, ""], [h.mode, h.message], "r and d with no entry under the cursor do nothing")
     h.type("a" + "x.rb<CR>")
