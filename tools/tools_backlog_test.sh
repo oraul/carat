@@ -3,7 +3,7 @@
 # admits and refuses, and the other tools the sprint's tasks touch.
 # tools/tools_test.sh runs every group as a case.
 # Usage: sh tools/tools_backlog_test.sh [GROUP...]   with no group, every group runs;
-# groups: redirect-read, cp-target, openspec-pin, modules, hook-cwd, json-escapes, tilde, uniq-value, cd-relative, change-lookup, printf-header, dangling-link, worktree-once, ruby-guard, trailer-copies, binary-scan, gate-paths, replace-refs, merge-resolution, fail-count, scanner-status, attribution-block, scenario-names, docs-one-fail, session-line, shared-helpers, gates-header, unused-vars, hosted-origin, ci-scope, ci-scope-renames, ci-scope-one-call, ci-scope-spin-passed, ci-scope-sha-case, ci-scope-defaults, ci-scope-answer-comment, ci-scope-environment, open-pr-branch-read, open-pr-branch-types, open-pr-same-part, open-pr-view-once, open-pr-scanner-status, open-pr-whole-match, risky-config, config-formats, scan-missing-file, scan-scheme-host, bare-assign-compare, scan-log-once, shared-patterns, rules-header, documentation-comment, spec-preview-kept, spec-pin-makefile, run-tests-usage, spinel-trap, docs-lint-budget-comment, docs-lint-sprint-once, docs-lint-own-change, docs-lint-header-lanes, metrics-compare-missing, metrics-field-read, metrics-field-glob, metrics-pickers, metrics-grep-lowest, analysis-rounds-digits, generators-compile
+# groups: redirect-read, cp-target, openspec-pin, modules, hook-cwd, json-escapes, tilde, uniq-value, cd-relative, change-lookup, printf-header, dangling-link, worktree-once, ruby-guard, trailer-copies, binary-scan, gate-paths, replace-refs, merge-resolution, fail-count, scanner-status, attribution-block, scenario-names, docs-one-fail, session-line, shared-helpers, gates-header, unused-vars, hosted-origin, ci-scope, ci-scope-renames, ci-scope-one-call, ci-scope-spin-passed, ci-scope-sha-case, ci-scope-defaults, ci-scope-answer-comment, ci-scope-environment, open-pr-branch-read, open-pr-branch-types, open-pr-same-part, open-pr-view-once, open-pr-scanner-status, open-pr-whole-match, risky-config, config-formats, scan-missing-file, scan-scheme-host, bare-assign-compare, scan-log-once, shared-patterns, rules-header, documentation-comment, spec-preview-kept, spec-pin-makefile, run-tests-usage, spinel-trap, docs-lint-budget-comment, docs-lint-sprint-once, docs-lint-own-change, docs-lint-header-lanes, metrics-compare-missing, metrics-field-read, metrics-field-glob, metrics-pickers, metrics-grep-lowest, analysis-rounds-digits, generators-compile, generators-header
 # Run from anywhere; paths come from this file's place.
 set -u
 here=$(cd "$(dirname "$0")" && pwd)
@@ -1572,7 +1572,69 @@ group_generators_compile() {
   check "generators-compile: a refused generator runs no make" 0 '^order=$' gc_broken
 }
 
-groups=${*:-redirect-read cp-target openspec-pin modules hook-cwd json-escapes tilde uniq-value cd-relative change-lookup printf-header dangling-link worktree-once ruby-guard trailer-copies binary-scan gate-paths replace-refs merge-resolution fail-count scanner-status attribution-block scenario-names docs-one-fail session-line shared-helpers gates-header unused-vars hosted-origin ci-scope ci-scope-renames ci-scope-one-call ci-scope-spin-passed ci-scope-sha-case ci-scope-defaults ci-scope-answer-comment ci-scope-environment open-pr-branch-read open-pr-branch-types open-pr-same-part open-pr-view-once open-pr-scanner-status open-pr-whole-match risky-config config-formats scan-missing-file scan-scheme-host bare-assign-compare scan-log-once shared-patterns rules-header documentation-comment spec-preview-kept spec-pin-makefile run-tests-usage spinel-trap docs-lint-budget-comment docs-lint-sprint-once docs-lint-own-change docs-lint-header-lanes metrics-compare-missing metrics-field-read metrics-field-glob metrics-pickers metrics-grep-lowest analysis-rounds-digits generators-compile}
+# gh_report [REF]: tools/generators_check.sh header over a kit holding the
+# vendored header "header-one" and a generator file, with a stub spinel on
+# the PATH whose binary prints GH_PRINT (header-one when unset) and a
+# SPINEL_SRC that is a git repository at one commit (REF when given as the
+# pin); prints the script's output, its status, the files the stub compiled,
+# and the entries its temporary directory keeps.
+gh_report() {
+  rm -rf "$proj/gh" "$proj/gh-bin" "$proj/gh-src" "$proj/gh-tmp"
+  mkdir -p "$proj/gh/tools/spinel" "$proj/gh-bin" "$proj/gh-src" "$proj/gh-tmp"
+  echo "# generator" > "$proj/gh/tools/spinel/gen_respond_to_tables.rb"
+  echo "header-one" > "$proj/gh/tools/spinel/spinel_rt_responds_generated.h"
+  git init -q "$proj/gh-src" > /dev/null 2>&1
+  git -C "$proj/gh-src" -c user.name=t -c user.email=t@t commit -q --allow-empty -m one > /dev/null 2>&1
+  head=$(git -C "$proj/gh-src" rev-parse HEAD)
+  cat > "$proj/gh-bin/spinel" <<'STUB'
+#!/bin/sh
+echo "compiled $1" >> "$GH_LOG"
+[ -z "${GH_COMPILE_FAIL:-}" ] || { echo "no luck" >&2; exit 1; }
+printf '#!/bin/sh\nprintf "%%s\\n" "${GH_PRINT:-header-one}"\n' > "$3"
+chmod +x "$3"
+STUB
+  chmod +x "$proj/gh-bin/spinel"
+  : > "$proj/gh.log"
+  PATH=$proj/gh-bin:$PATH GH_LOG=$proj/gh.log TMPDIR=$proj/gh-tmp SPINEL_SRC=$proj/gh-src \
+    SPINEL_REF=${1:-$head} sh "$here/generators_check.sh" header "$proj/gh" 2>&1
+  echo "status=$?"
+  echo "$(cat "$proj/gh.log")"
+  echo "left=$(ls -A "$proj/gh-tmp" | wc -l | tr -d ' ')"
+  return 0
+}
+
+gh_changed() {
+  GH_PRINT=header-two
+  export GH_PRINT
+  gh_report
+}
+
+gh_broken() {
+  GH_COMPILE_FAIL=1
+  export GH_COMPILE_FAIL
+  gh_report
+}
+
+gh_other() {
+  GH_PRINT=header-two
+  export GH_PRINT
+  gh_report 0000000000000000000000000000000000000000
+}
+
+group_generators_header() {
+  check "generators-header: an equal header passes" 0 'the vendored header matches' gh_report
+  check "generators-header: an equal header exits 0" 0 '^status=0$' gh_report
+  check "generators-header: the header generator of the tree is compiled" 0 "^compiled $proj/gh/tools/spinel/gen_respond_to_tables.rb\$" gh_report
+  check "generators-header: a changed output fails and names the target" 0 'differs from the generator.*make spinel-header' gh_changed
+  check "generators-header: a changed output exits 1" 0 '^status=1$' gh_changed
+  check "generators-header: a generator that does not compile fails" 0 'did not compile' gh_broken
+  check "generators-header: a generator that does not compile exits 1" 0 '^status=1$' gh_broken
+  check "generators-header: a checkout at another commit is not compared" 0 'no checkout of 0{40} in' gh_other
+  check "generators-header: a checkout at another commit passes" 0 '^status=0$' gh_other
+  check "generators-header: the temporary directory is removed" 0 '^left=0$' gh_report
+}
+
+groups=${*:-redirect-read cp-target openspec-pin modules hook-cwd json-escapes tilde uniq-value cd-relative change-lookup printf-header dangling-link worktree-once ruby-guard trailer-copies binary-scan gate-paths replace-refs merge-resolution fail-count scanner-status attribution-block scenario-names docs-one-fail session-line shared-helpers gates-header unused-vars hosted-origin ci-scope ci-scope-renames ci-scope-one-call ci-scope-spin-passed ci-scope-sha-case ci-scope-defaults ci-scope-answer-comment ci-scope-environment open-pr-branch-read open-pr-branch-types open-pr-same-part open-pr-view-once open-pr-scanner-status open-pr-whole-match risky-config config-formats scan-missing-file scan-scheme-host bare-assign-compare scan-log-once shared-patterns rules-header documentation-comment spec-preview-kept spec-pin-makefile run-tests-usage spinel-trap docs-lint-budget-comment docs-lint-sprint-once docs-lint-own-change docs-lint-header-lanes metrics-compare-missing metrics-field-read metrics-field-glob metrics-pickers metrics-grep-lowest analysis-rounds-digits generators-compile generators-header}
 for g in $groups; do
   case $g in
     redirect-read) group_redirect_read ;;
@@ -1642,6 +1704,7 @@ for g in $groups; do
     metrics-grep-lowest) group_metrics_grep_lowest ;;
     analysis-rounds-digits) group_analysis_rounds_digits ;;
     generators-compile) group_generators_compile ;;
+    generators-header) group_generators_header ;;
     *) echo "unknown group: $g"; exit 2 ;;
   esac
 done
