@@ -1166,6 +1166,7 @@ Rules: docs/conventions.md Testing.
 - `test/use_cases_git_transport_env.rb`
 - `test/editor_git_push_pull.rb`
 - `test/editor_git_pull_buffers.rb`
+- `test/editor_git_diff.rb`
 - `test/editor_git_filters.rb`
 
 ### Language service tests
