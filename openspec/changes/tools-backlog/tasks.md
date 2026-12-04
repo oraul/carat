@@ -196,7 +196,7 @@
 ## 9. The docs lint (sprint task 7)
 
 - [x] 9.1 Fix "The docs_lint budget comment has a sentence with no subject": the comment above the queue budgets says the budget bounds what the planner rewrites [sprint 7] (test: sh tools/tools_backlog_test.sh docs-lint-budget-comment)
-- [ ] 9.2 Fix "docs-lint scans the sprint section twice": one sprint_section helper printing the section's lines, which the items and the marker both read [sprint 7] (test: sh tools/tools_backlog_test.sh docs-lint-sprint-once)
+- [x] 9.2 Fix "docs-lint scans the sprint section twice": one sprint_section helper printing the section's lines, which the items and the marker both read [sprint 7] (test: sh tools/tools_backlog_test.sh docs-lint-sprint-once)
 - [ ] 9.3 Fix "docs-lint's own queue item skip needs a symbolic branch (pipeline-diet quality)": say in the comment that a detached head names no change and skips no item [sprint 7] (test: sh tools/tools_backlog_test.sh docs-lint-own-change)
 - [ ] 9.4 Fix "tools/docs_lint.sh:23: the header says the backlog lane Sprint holds 0 (sprint-22 sweep quality)": say 0 to 3 in each lane in the header [sprint 7] (test: sh tools/tools_backlog_test.sh docs-lint-header-lanes)
 - [ ] 9.5 Fix "docs_lint and the map say a backlog sprint holds 0 to 2 items (sprint-24 sweep quality)" as 9.4 [sprint 7] (dup-of: 9.4)
