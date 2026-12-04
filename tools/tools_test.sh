@@ -1987,6 +1987,7 @@ expect "guard lows: the task-ids group passes" 0 '^ok   guard lows: task-ids$' s
 expect "guard lows: the commit-scopes group passes" 0 '^ok   guard lows: commit-scopes$' sh "$here/guard_lows_test.sh" commit-scopes
 expect "guard lows: the commit-scopes-own group passes" 0 '^ok   guard lows: commit-scopes-own$' sh "$here/guard_lows_test.sh" commit-scopes-own
 expect "guard lows: the commit-scopes-diff group passes" 0 '^ok   guard lows: commit-scopes-diff$' sh "$here/guard_lows_test.sh" commit-scopes-diff
+expect "guard lows: the commit-scopes-rename group passes" 0 '^ok   guard lows: commit-scopes-rename$' sh "$here/guard_lows_test.sh" commit-scopes-rename
 
 echo "$passed/$total passed"
 test "$passed" -eq "$total"

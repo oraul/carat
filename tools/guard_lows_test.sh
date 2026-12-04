@@ -5,7 +5,8 @@
 # Usage: sh tools/guard_lows_test.sh [GROUP...]   with no group, every group runs;
 # groups: skill-guard, skill-matchers, skill-docs, pager, openspec-cmd, spec-range,
 # prefix-docs, map-order, count-docs, paste-docs, openspec-words, design-parent,
-# paste-reads, deferred-links, scenario-names, readme-ranges, task-ids, commit-scopes, commit-scopes-own, commit-scopes-diff
+# paste-reads, deferred-links, scenario-names, readme-ranges, task-ids, commit-scopes, commit-scopes-own, commit-scopes-diff,
+# commit-scopes-rename
 # Run from anywhere; paths come from this file's place.
 set -u
 here=$(cd "$(dirname "$0")" && pwd)
@@ -367,7 +368,37 @@ group_commit_scopes_diff() {
   done
 }
 
-groups=${*:-skill-guard skill-matchers skill-docs pager openspec-cmd spec-range prefix-docs map-order count-docs paste-docs openspec-words design-parent paste-reads deferred-links scenario-names readme-ranges task-ids commit-scopes commit-scopes-own commit-scopes-diff}
+# rename_fixture DIR SCOPE: a repository whose base holds the change own-change
+# (task 3.4) and whose branch has one commit, with the scope SCOPE, that
+# archives it by rename (openspec/changes/archive/DATE-own-change).
+rename_fixture() {
+  git init -q -b main "$1" > /dev/null 2>&1
+  mkdir -p "$1/tools" "$1/openspec/changes/own-change"
+  cp "$here/guard_lows_test.sh" "$1/tools/guard_lows_test.sh"
+  echo "- [ ] 3.4 A task" > "$1/openspec/changes/own-change/tasks.md"
+  git -C "$1" add -A
+  git -C "$1" -c user.name=t -c user.email=t@t commit -q -m "chore: base"
+  git -C "$1" checkout -q -b work
+  mkdir -p "$1/openspec/changes/archive"
+  git -C "$1" mv openspec/changes/own-change openspec/changes/archive/2026-01-01-own-change
+  git -C "$1" -c user.name=t -c user.email=t@t commit -q -m "feat($2): archive the change"
+}
+
+# A change the branch archives by rename counts as added, so its scopes are judged.
+group_commit_scopes_rename() {
+  for sc in t3-4 t9-9; do
+    fx="$proj/rename-$sc"
+    rename_fixture "$fx" "$sc"
+    case $sc in
+      t9-9) want=1 pat='t9-9' ;;
+      *) want=0 pat='^ok   guard lows: commit-scopes$' ;;
+    esac
+    check "commit-scopes-rename: an archive by rename with the scope $sc" "$want" "$pat" \
+      sh -c 'cd "$1" && BASE=main sh tools/guard_lows_test.sh commit-scopes 2>&1; r=$?; exit $r' _ "$fx"
+  done
+}
+
+groups=${*:-skill-guard skill-matchers skill-docs pager openspec-cmd spec-range prefix-docs map-order count-docs paste-docs openspec-words design-parent paste-reads deferred-links scenario-names readme-ranges task-ids commit-scopes commit-scopes-own commit-scopes-diff commit-scopes-rename}
 for g in $groups; do
   case $g in
     skill-guard) group_skill_guard ;;
@@ -390,6 +421,7 @@ for g in $groups; do
     commit-scopes) group_commit_scopes ;;
     commit-scopes-own) group_commit_scopes_own ;;
     commit-scopes-diff) group_commit_scopes_diff ;;
+    commit-scopes-rename) group_commit_scopes_rename ;;
     *) echo "unknown group: $g"; exit 2 ;;
   esac
 done
