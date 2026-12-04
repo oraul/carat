@@ -53,6 +53,11 @@ module EditorKeyHintsTest
     floats.at(floats.count - 1).spec.title
   end
 
+  # Whether the grammar reads keys in the mode.
+  def self.reads?(mode)
+    Carat::Domain::Mode.grammar?(mode)
+  end
+
   # Whether a line of the hints holds the text.
   def self.lists?(h, text)
     lines = hint_lines(h)
@@ -162,7 +167,7 @@ module EditorKeyHintsTest
     t.assert_equal([1, true], [h.state.tab.floats.count, lists?(h, "x  +group")], "a prefix of a key sequence is a group")
 
     m = Carat::Domain::Mode
-    t.assert_equal([true, true, true, true, true, false, false, false], [m.grammar?(m::NORMAL), m.grammar?(m::OPERATOR_PENDING), m.grammar?(m::VISUAL), m.grammar?(m::VISUAL_LINE), m.grammar?(m::VISUAL_BLOCK), m.grammar?(m::INSERT), m.grammar?(m::REPLACE), m.grammar?(m::CMDLINE)], "the grammar reads keys, and the hints show, in normal, operator-pending, and the visual modes only")
+    t.assert_equal([true, true, true, true, true, false, false, false], [reads?(m::NORMAL), reads?(m::OPERATOR_PENDING), reads?(m::VISUAL), reads?(m::VISUAL_LINE), reads?(m::VISUAL_BLOCK), reads?(m::INSERT), reads?(m::REPLACE), reads?(m::CMDLINE)], "the grammar reads keys, and the hints show, in normal, operator-pending, and the visual modes only")
 
     # Scenario "The hints dock above the status bar": on 80 by 24 the
     # area above the message row is rows 0 to 22, so the box ends on row
