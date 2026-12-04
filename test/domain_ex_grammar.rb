@@ -28,6 +28,10 @@ module DomainExGrammarTest
       ["dot and dollar with blanks", ":. , $ s/x/y/", [". , $", "s", false, "/x/y/"]],
       ["arithmetic is read as range", ".+1;$-2s", [".+1;$-2", "s", false, ""]],
       ["a mark at the end", "'", ["", "", false, "'"]],
+      ["a pattern is read as range", "/foo/d", ["/foo/", "d", false, ""]],
+      ["a pattern holding a comma and an escaped slash", "/a\\/b,c/,$d", ["/a\\/b,c/,$", "d", false, ""]],
+      ["a backward pattern", "?x?s/a/b/", ["?x?", "s", false, "/a/b/"]],
+      ["a pattern with no closing delimiter is the whole range", "/foo", ["/foo", "", false, ""]],
       ["ampersand is a name", "&&", ["", "&", false, "&"]],
       ["ampersand with a range", "%&g", ["%", "&", false, "g"]],
       ["a shift is a one-character name", "3>> 2", ["3", ">", false, "> 2"]],
@@ -48,6 +52,22 @@ module DomainExGrammarTest
       ["the literal argument of a name alone is empty", "normal  ", ""]
     ]) do |text|
       G.parse(text).literal
+    end
+
+    # SubstituteArgs.parse reads text with blanks before it, which
+    # ExGrammar's trimmed argument never has, as it reads the trimmed
+    # text. Rows are [label, [argument, pattern allowed], [fresh, pattern,
+    # flags, error]].
+    t.cases([
+      ["no blanks", ["/a/b/g", true], [true, "a", "g", ""]],
+      ["blanks before the delimiter", ["  /a/b/g", true], [true, "a", "g", ""]],
+      ["a tab before the delimiter", ["\t/a/b/", true], [true, "a", "", ""]],
+      ["blanks before the repeat flags", ["  &g", false], [false, "", "&g", ""]],
+      ["blanks only", ["   ", true], [false, "", "", ""]],
+      ["blanks before a count", ["  3", true], [false, "", "", ""]]
+    ]) do |input|
+      a = Carat::Domain::SubstituteArgs.parse(input[0].to_s, input[1] == true)
+      [a.fresh, a.pattern, a.flags, a.error]
     end
 
     t.finish

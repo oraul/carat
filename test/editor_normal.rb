@@ -133,6 +133,39 @@ module EditorNormalTest
     h.type("ab")
     t.assert_equal([0, 5], h.cursor, "longer binding fires when completed in time")
 
+    # A lone prefix of a user binding times out, as Neovim times a mapping
+    # out; the shipped prefixes (g above) wait without a limit. With the
+    # key hints on, the hints open first (keyhints.delay comes before
+    # timeoutlen) and the prefix then waits for its next key.
+    # Scenario: A configured prefix with nothing bound at its own (the
+    # first harness, the hints off).
+    files = Carat::Doubles::MemoryFiles.new
+    files.put("a.txt", "abcdef\n")
+    h = H.new(files: files, config: Carat::Doubles::FixedConfig.with_user("keymap.normal Qx cursor.line_end\noption.keyhints.delay 0\n"), rows: 10, cols: 80, plugins: [])
+    h.open("a.txt")
+    h.type("Q")
+    t.assert_equal([[0, 0], [81]], [h.cursor, h.assembly.input.pending_keys], "a lone prefix of a user binding is pending")
+    h.wait
+    t.assert_equal([[0, 0], []], [h.cursor, h.assembly.input.pending_keys], "a lone prefix of a user binding times out after timeoutlen")
+    h.type("Qx")
+    t.assert_equal([0, 5], h.cursor, "the user binding completes in time")
+    h.type("0Q")
+    h.wait
+    h.type("l")
+    t.assert_equal([0, 1], h.cursor, "a key after a timed out prefix is a key again")
+
+    # Scenario: A configured prefix whose hints open (the default delay).
+    h = H.new(files: files, config: Carat::Doubles::FixedConfig.with_user("keymap.normal Qx cursor.line_end\n"), rows: 10, cols: 80, plugins: [])
+    h.open("a.txt")
+    h.type("Q")
+    h.wait
+    t.assert_equal([1, [81]], [h.state.tab.floats.count, h.assembly.input.pending_keys], "the hints of a user prefix open before timeoutlen")
+    h.wait
+    h.wait
+    t.assert_equal([1, [81]], [h.state.tab.floats.count, h.assembly.input.pending_keys], "the prefix waits on while its hints show")
+    h.type("x")
+    t.assert_equal([[0, 5], 0], [h.cursor, h.state.tab.floats.count], "the user binding completes however late, closing the hints")
+
     # Remaps: the user line that brings back the old leader w replays :w,
     # after timeoutlen, since the window group's keys begin with it.
     remap_files = Carat::Doubles::MemoryFiles.new

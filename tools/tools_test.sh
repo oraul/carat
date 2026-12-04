@@ -902,8 +902,8 @@ mcp_hook() {
   line=$(hook_line "$1" 1)
   printf '{"tool_name":"%s","tool_input":{"owner":"o","repo":"r","pullNumber":7,"body":"b"}}' "$2" | answered env CLAUDE_PROJECT_DIR="$hooks" sh -c "$line"
 }
-expect "guard: the contributor hook matches every MCP tool" 0 'matcher: "Bash[|]Edit[|]Write[|]NotebookEdit[|]mcp__[.][*]"' \
-  grep -F 'matcher: "Bash|Edit|Write|NotebookEdit|mcp__.*"' "$agents/contributor.md"
+expect "guard: the contributor hook matches every MCP tool" 0 'matcher: "Bash[|]Edit[|]Write[|]NotebookEdit[|]Skill[|]mcp__[.][*]"' \
+  grep -F 'matcher: "Bash|Edit|Write|NotebookEdit|Skill|mcp__.*"' "$agents/contributor.md"
 expect "guard: the contributor hook refuses a pull request update tool" 2 "the tool mcp__github__update_pull_request, which this guard does not judge" \
   mcp_hook "$agents/contributor.md" mcp__github__update_pull_request
 expect "guard: the contributor hook refuses a pull request create tool" 2 "the tool mcp__github__create_pull_request, which this guard does not judge" \
@@ -1231,7 +1231,7 @@ echo short > specv/openspec/specs/a/spec.md
 echo "skip_specs: true" > specv/openspec/changes/good/.openspec.yaml
 echo "TOO LONG" > specv/openspec/changes/long/specs/a/spec.md
 specv() {
-  (cd "$work/specv" && STUB_LOG="$work/specv.log" OPENSPEC_CMD="sh $work/stub_openspec" sh "$here/spec_validate.sh")
+  (cd "$work/specv" && STUB_LOG="$work/specv.log" OPENSPEC_STUB=tools-test OPENSPEC_CMD="sh $work/stub_openspec" sh "$here/spec_validate.sh")
 }
 : > specv.log
 expect "spec_validate: refuses a change whose archive leaves an invalid spec" 1 "archiving long leaves fail strict validation" specv
@@ -1261,7 +1261,7 @@ expect "spec_validate: runs the pinned OpenSpec when no command is given" 0 "^np
 # the guard's npx case, and of CLAUDE.md's OpenSpec line, one per line.
 pins() {
   sed -n 's/^OPENSPEC_PACKAGE := //p' "$here/../Makefile"
-  sed -n 's/^openspec=[$]{OPENSPEC_CMD:-npx -y \(.*\)}$/\1/p' "$here/spec_validate.sh"
+  sed -n 's/^openspec="npx -y \(.*\)"$/\1/p' "$here/spec_validate.sh"
   sed -n 's/^ *case "[$]pkg" in \(@fission-ai[^)]*\)).*/\1/p' "$here/agent_guard.sh"
   sed -n 's/^- Run it with `npx \(@fission-ai[^ `]*\) .*/\1/p' "$here/../CLAUDE.md"
 }
@@ -1963,6 +1963,28 @@ expect "async port: a test plugin that submits a task and declares 2.17 fails th
 expect "async port: a test plugin that submits a task and declares 2.18 passes the test-versions group" 0 '^ok   async port: test-versions$' sh -c 'rm -rf "$1/new" && mkdir -p "$1/new/test" && printf "%s\n" "host.submit_task" "api_version: \"2.18\"," > "$1/new/test/new.rb" && cd "$1/new" && sh "$2" test-versions' _ "$work/async_port" "$here/async_port_test.sh"
 expect "async port: a directory without the plugin task fails the requires group" 1 '^fail: carat/use_cases/plugins/plugin_task[.]rb does not exist$' sh -c 'cd "$1" && sh "$2" requires' _ "$work/async_port" "$here/async_port_test.sh"
 expect "async port: a plugin task that requires task_requests fails the requires group" 1 '^fail: carat/use_cases/plugins/plugin_task[.]rb requires task_requests, which requires it back$' sh -c 'rm -rf "$1/req" && mkdir -p "$1/req/carat/use_cases/plugins" && printf "%s\n" "require_relative \"task_requests\"" > "$1/req/carat/use_cases/plugins/plugin_task.rb" && cd "$1/req" && sh "$2" requires' _ "$work/async_port" "$here/async_port_test.sh"
+
+# The guard lows' test (tools/guard_lows_test.sh): an unknown group is refused,
+# and each group passes.
+expect "guard lows: an unknown group is refused" 2 "^unknown group: nope$" sh "$here/guard_lows_test.sh" nope
+expect "guard lows: the skill-guard group passes" 0 '^ok   guard lows: skill-guard$' sh "$here/guard_lows_test.sh" skill-guard
+expect "guard lows: the skill-matchers group passes" 0 '^ok   guard lows: skill-matchers$' sh "$here/guard_lows_test.sh" skill-matchers
+expect "guard lows: the skill-docs group passes" 0 '^ok   guard lows: skill-docs$' sh "$here/guard_lows_test.sh" skill-docs
+expect "guard lows: the pager group passes" 0 '^ok   guard lows: pager$' sh "$here/guard_lows_test.sh" pager
+expect "guard lows: the openspec-cmd group passes" 0 '^ok   guard lows: openspec-cmd$' sh "$here/guard_lows_test.sh" openspec-cmd
+expect "guard lows: the spec-range group passes" 0 '^ok   guard lows: spec-range$' sh "$here/guard_lows_test.sh" spec-range
+expect "guard lows: the prefix-docs group passes" 0 '^ok   guard lows: prefix-docs$' sh "$here/guard_lows_test.sh" prefix-docs
+expect "guard lows: the map-order group passes" 0 '^ok   guard lows: map-order$' sh "$here/guard_lows_test.sh" map-order
+expect "guard lows: the count-docs group passes" 0 '^ok   guard lows: count-docs$' sh "$here/guard_lows_test.sh" count-docs
+expect "guard lows: the paste-docs group passes" 0 '^ok   guard lows: paste-docs$' sh "$here/guard_lows_test.sh" paste-docs
+expect "guard lows: the openspec-words group passes" 0 '^ok   guard lows: openspec-words$' sh "$here/guard_lows_test.sh" openspec-words
+expect "guard lows: the design-parent group passes" 0 '^ok   guard lows: design-parent$' sh "$here/guard_lows_test.sh" design-parent
+expect "guard lows: the paste-reads group passes" 0 '^ok   guard lows: paste-reads$' sh "$here/guard_lows_test.sh" paste-reads
+expect "guard lows: the deferred-links group passes" 0 '^ok   guard lows: deferred-links$' sh "$here/guard_lows_test.sh" deferred-links
+expect "guard lows: the scenario-names group passes" 0 '^ok   guard lows: scenario-names$' sh "$here/guard_lows_test.sh" scenario-names
+expect "guard lows: the readme-ranges group passes" 0 '^ok   guard lows: readme-ranges$' sh "$here/guard_lows_test.sh" readme-ranges
+expect "guard lows: the task-ids group passes" 0 '^ok   guard lows: task-ids$' sh "$here/guard_lows_test.sh" task-ids
+expect "guard lows: the commit-scopes group passes" 0 '^ok   guard lows: commit-scopes$' sh "$here/guard_lows_test.sh" commit-scopes
 
 echo "$passed/$total passed"
 test "$passed" -eq "$total"

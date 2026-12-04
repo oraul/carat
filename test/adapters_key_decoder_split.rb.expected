@@ -1,0 +1,8 @@
+ok   an Escape cut short after the end mark waits
+ok   the Escape is pending
+ok   the rest of the key, read later, is a key again
+ok   nothing pending after the key
+ok   an Escape and a letter read later are an Alt key
+ok   a whole key of the same feed is still dropped
+ok   the next feed decodes as usual
+adapters_key_decoder_split: 7 passed, 0 failed

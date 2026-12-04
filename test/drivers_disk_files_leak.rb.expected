@@ -1,0 +1,6 @@
+ok   a parent that is gone, for a file
+ok   a parent that is gone, for a directory
+ok   a parent replaced by a file
+ok   a parent that is the root
+ok   nothing is made below a parent that cannot be opened
+drivers_disk_files_leak: 5 passed, 0 failed

@@ -67,7 +67,7 @@ module Carat
         # No begin and ensure: Spinel's exception frames are 64 in all, and
         # each nested :normal would hold one.
         state.normal_depth += 1
-        if lines.given
+        if lines.addresses > 0
           row = lines.first
           while !@stopping && row <= lines.last && row < buffer.line_count && state.buffer.equal?(buffer)
             state.cursor.move_to(row, 0)

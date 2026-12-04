@@ -14,20 +14,21 @@ require_relative "../outcome"
 
 module Carat
   module UseCases
-    # :s, :&, "&", and "g&" on the rows first to last: the pattern and the
-    # string typed, or the last substitute's, with the flags Vim's rules
-    # give (LastSubstitute keeps what the next one reuses). The pattern is
-    # compiled as a search pattern with capturing groups and becomes the
-    # last search pattern, the "/" register, and, when typed, a search
-    # history entry; n and N read it with the case options, not the i or
-    # I flag. The c and l flags are refused before anything is kept. Every
-    # line is substituted under one budget before anything changes; the
-    # changed rows are then replaced in one splice, which is one undo
-    # state inside the dispatcher's transaction, and the cursor goes to
-    # the first non-blank of the last line changed. The messages are
-    # Vim's: E33, E35, E486 (not with "e"), E939, E363 when the budget ran
-    # out, the count above two substitutions, the count of "n", or the
-    # last line with "p" or "#".
+    # :s, :&, "&", and "g&" on the rows first to last, which a count has
+    # already narrowed (the command handler counts them as :d does): the
+    # pattern and the string typed, or the last substitute's, with the
+    # flags Vim's rules give (LastSubstitute keeps what the next one
+    # reuses). The pattern is compiled as a search pattern with capturing
+    # groups and becomes the last search pattern, the "/" register, and,
+    # when typed, a search history entry; n and N read it with the case
+    # options, not the i or I flag. The c and l flags are refused before
+    # anything is kept. Every line is substituted under one budget before
+    # anything changes; the changed rows are then replaced in one splice,
+    # which is one undo state inside the dispatcher's transaction, and
+    # the cursor goes to the first non-blank of the last line changed.
+    # The messages are Vim's: E33, E35, E486 (not with "e"), E939, E363
+    # when the budget ran out, the count above two substitutions, the
+    # count of "n", or the last line with "p" or "#".
     class SubstituteLines
       attr_reader :last_substitute #: Domain::LastSubstitute
       attr_reader :last_search #: Domain::LastSearch
@@ -61,11 +62,6 @@ module Carat
         memory.apply_flags(flags)
         if args.count == 0
           return memory.report ? Outcome.failure("E939: Positive count required") : Outcome.none
-        end
-        if args.count > 0
-          first = last
-          last += args.count - 1
-          last = state.buffer.line_count - 1 if last > state.buffer.line_count - 1
         end
         use_search = args.fresh || flags.include?("r")
         source = pattern_source(args, use_search)

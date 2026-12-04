@@ -12,6 +12,8 @@ require_relative "../use_cases/definitions/show_definition"
 require_relative "../use_cases/docs/show_signature"
 require_relative "../use_cases/discovery/show_key_hints"
 require_relative "../domain/signature_request"
+require_relative "../domain/completion_request"
+require_relative "../domain/hover_request"
 require_relative "../use_cases/plugins/plugin_host"
 require_relative "key_decoder"
 require_relative "idle_task"
@@ -34,8 +36,11 @@ module Carat
     # Keys HandleKey keeps :waiting arm the key hints: once
     # keyhints.delay passes with the keys still pending, a read that times
     # out shows them through ShowKeyHints. Keys kept :pending get none, as
-    # timeoutlen resolves them. The clock is read for the hints only after
-    # a :waiting key, as for timeoutlen after a :pending one.
+    # timeoutlen resolves them. Keys kept :expiring get both: the hints
+    # open at keyhints.delay when that comes before timeoutlen, and then
+    # the keys wait as :waiting ones do, else timeoutlen resolves them.
+    # The clock is read for the hints only after a :waiting or :expiring
+    # key, as for timeoutlen after a :pending or :expiring one.
     class InputController
       ESCAPE_TIMEOUT = 0.05
       IDLE_TIMEOUT = 0.25
@@ -50,6 +55,8 @@ module Carat
       attr_reader :notices #: Domain::Notices
       attr_reader :show_completion #: UseCases::ShowCompletion
       attr_reader :show_hover #: UseCases::ShowHover
+      attr_reader :completion_request #: Domain::CompletionRequest
+      attr_reader :hover #: Domain::HoverRequest
       attr_reader :show_definition #: UseCases::ShowDefinition
       attr_reader :show_signature #: UseCases::ShowSignature
       attr_reader :signature #: Domain::SignatureRequest
@@ -66,8 +73,8 @@ module Carat
       # @rbs @idle: IdleTask?
       # @rbs @idle_id: Integer
 
-      #: (terminal: Ports::TerminalPort, clock: Ports::ClockPort, decoder: KeyDecoder, handle_key: UseCases::HandleKey, input: Domain::InputState, start_screen: Domain::StartScreen, services: Ports::LanguageServicePort, show_completion: UseCases::ShowCompletion, show_hover: UseCases::ShowHover, show_definition: UseCases::ShowDefinition, show_signature: UseCases::ShowSignature, signature: Domain::SignatureRequest, show_key_hints: UseCases::ShowKeyHints, notices: Domain::Notices, plugins: UseCases::PluginHost, tasks: Ports::AsyncPort) -> void
-      def initialize(terminal:, clock:, decoder:, handle_key:, input:, start_screen:, services:, show_completion:, show_hover:, show_definition:, show_signature:, signature:, show_key_hints:, notices:, plugins:, tasks:)
+      #: (terminal: Ports::TerminalPort, clock: Ports::ClockPort, decoder: KeyDecoder, handle_key: UseCases::HandleKey, input: Domain::InputState, start_screen: Domain::StartScreen, services: Ports::LanguageServicePort, show_completion: UseCases::ShowCompletion, completion_request: Domain::CompletionRequest, show_hover: UseCases::ShowHover, hover: Domain::HoverRequest, show_definition: UseCases::ShowDefinition, show_signature: UseCases::ShowSignature, signature: Domain::SignatureRequest, show_key_hints: UseCases::ShowKeyHints, notices: Domain::Notices, plugins: UseCases::PluginHost, tasks: Ports::AsyncPort) -> void
+      def initialize(terminal:, clock:, decoder:, handle_key:, input:, start_screen:, services:, show_completion:, completion_request:, show_hover:, hover:, show_definition:, show_signature:, signature:, show_key_hints:, notices:, plugins:, tasks:)
         @tasks = tasks
         @plugins = plugins
         @notices = notices
@@ -76,6 +83,8 @@ module Carat
         @signature = signature
         @services = services
         @show_hover = show_hover
+        @completion_request = completion_request
+        @hover = hover
         @show_definition = show_definition
         @show_completion = show_completion
         @terminal = terminal
@@ -117,6 +126,7 @@ module Carat
           end
           if @hinting && @input.pending? && @clock.now >= @hint_at
             @hinting = false
+            @deadline = false
             @show_key_hints.call(state)
             return true
           end
@@ -128,12 +138,9 @@ module Carat
           return tick || served || applied
         end
         start = @start_screen
-        if start.showing
-          start.dismiss
-          take_bytes(state, bytes)
-          return true
-        end
-        take_bytes(state, bytes) || applied
+        shown = start.showing
+        start.dismiss
+        take_bytes(state, bytes) || shown || applied
       end
 
       #: () -> KeyDecoder
@@ -156,7 +163,9 @@ module Carat
           return left > 0.0 ? left : 0.0
         end
         if (@deadline || @hinting) && @input.pending?
-          remaining = (@deadline ? @wait_until : @hint_at) - @clock.now
+          due = @deadline ? @wait_until : @hint_at
+          due = @hint_at if @hinting && @hint_at < due
+          remaining = due - @clock.now
           return remaining > 0.0 ? remaining : 0.0
         end
         if @start_screen.animating?
@@ -182,7 +191,7 @@ module Carat
         current = @idle
         changed = false
         if current.nil? || current.done
-          current = IdleTask.new(state: state, tasks: @tasks, clock: @clock, services: @services, notices: @notices, show_completion: @show_completion, show_hover: @show_hover, show_definition: @show_definition, show_signature: @show_signature, signature: @signature, plugins: @plugins)
+          current = IdleTask.new(state: state, tasks: @tasks, clock: @clock, services: @services, notices: @notices, show_completion: @show_completion, completion_request: @completion_request, show_hover: @show_hover, hover: @hover, show_definition: @show_definition, show_signature: @show_signature, signature: @signature, plugins: @plugins)
           @idle = current
           @idle_id = submit(current)
           @tasks.tick(0.0)
@@ -221,12 +230,7 @@ module Carat
       # is due; true when it moved and the screen should be redrawn.
       #: () -> bool
       def tick
-        start = @start_screen
-        return false unless start.animating?
-        now = @clock.now
-        return false unless start.due?(now)
-        start.advance(now)
-        true
+        @start_screen.advance(@clock.now)
       end
 
       # Decodes the bytes and handles the keys; what stays pending waits
@@ -244,9 +248,9 @@ module Carat
         i = 0
         while i < codes.length
           result = @handle_key.call(state, codes[i])
-          @deadline = result == :pending
+          @deadline = result == :pending || result == :expiring
           @wait_until = @clock.now + state.options.timeoutlen / 1000.0 if @deadline
-          @hinting = result == :waiting && state.options.keyhints_delay > 0
+          @hinting = (result == :waiting || result == :expiring) && state.options.keyhints_delay > 0
           @hint_at = @clock.now + state.options.keyhints_delay / 1000.0 if @hinting
           i += 1
         end

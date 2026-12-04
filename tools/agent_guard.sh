@@ -65,6 +65,10 @@
 # hook but a sample, and while one of LOCAL_FILES stands untracked at the
 # top of the project.
 #
+# A Skill call is admitted when its skill name is one of SKILLS, the
+# openspec-* skills under .claude/skills/, and refused with no name, a name
+# holding a path, or any other name (update-config, a plugin's skill).
+#
 # A write target (a redirection's target, a path argument of mkdir rm cp
 # mv touch chmod, a file tool's path) has no parent step, and its real
 # path, links followed, lies in the project, outside .git/, and names no
@@ -81,6 +85,11 @@ set -u
 
 profile=${1:-}
 project=${CLAUDE_PROJECT_DIR:-$(pwd)}
+# The skills the agents run through the Skill tool, the openspec-* skills
+# under .claude/skills/ (a tools/guard_lows_test.sh case keeps the two
+# equal): a list here, in the copy at origin's main, since the branch can add
+# a skill directory.
+SKILLS='openspec-apply-change openspec-archive-change openspec-explore openspec-propose openspec-sync-specs openspec-update-change'
 MAKE_VARS='T S FILE TESTS SCENARIOS BASE_METRICS ALLOC_BUDGET ANALYSIS_ROUNDS DIAGNOSE_SKIP CARAT_BIN TEST_OPT NAME AREA DIR ACTION SPEC'
 # The local files Claude Code reads beside the tracked ones: its settings
 # (permissions and hooks), its servers, and its instructions, none of them
@@ -709,7 +718,7 @@ redirect() {
 # case keeps the two equal). While the project's .git/config sets one,
 # which branch code run by the checks can write, every call is refused, so
 # no git command an agent runs starts a command the branch chose.
-RISKY_CONFIG='^(core\.(fsmonitor|hookspath|sshcommand|gitproxy|pager|editor|askpass|alternaterefscommand|worktree)|diff\.external|diff\..+\.(textconv|command)|filter\..+|merge\..+\.driver|sequence\.editor|credential\..+|gpg\..+|uploadpack\..+|url\..+\.(insteadof|pushinsteadof)|remote\.origin\.(pushurl|uploadpack|receivepack|proxy|vcs)|http\..+|protocol\..+|include\..+|includeif\..+|extensions\.worktreeconfig)$'
+RISKY_CONFIG='^(core\.(fsmonitor|hookspath|sshcommand|gitproxy|pager|editor|askpass|alternaterefscommand|worktree)|diff\.external|pager\..+|diff\..+\.(textconv|command)|filter\..+|merge\..+\.driver|sequence\.editor|credential\..+|gpg\..+|uploadpack\..+|url\..+\.(insteadof|pushinsteadof)|remote\.origin\.(pushurl|uploadpack|receivepack|proxy|vcs)|http\..+|protocol\..+|include\..+|includeif\..+|extensions\.worktreeconfig)$'
 # The guard's git reads no global or system configuration, which branch
 # code can write too (a global insteadOf would answer for a fake origin).
 GIT_CONFIG_GLOBAL=/dev/null
@@ -752,6 +761,18 @@ case "$tool" in
     [ -n "$path" ] || path=$(printf '%s' "$input" | field notebook_path)
     [ -n "$path" ] || refuse "a file edit without a path"
     write_target "$path" file
+    exit 0 ;;
+  Skill)
+    skill=$(printf '%s' "$input" | field skill)
+    [ -n "$skill" ] || refuse "a Skill call without a skill name"
+    case "$skill" in
+      */*|*\\*|*..*) refuse "a skill name holding a path: $skill" ;;
+    esac
+    listed=""
+    for s in $SKILLS; do
+      [ "$skill" != "$s" ] || listed=yes
+    done
+    [ -n "$listed" ] || refuse "the skill $skill, which is none of the openspec skills the agents run: $SKILLS"
     exit 0 ;;
   *) refuse "the tool ${tool:-without a name}, which this guard does not judge" ;;
 esac

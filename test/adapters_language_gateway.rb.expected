@@ -96,4 +96,11 @@ ok   an idle tick with no server reads no configuration line: a line read after 
 ok   a missing command leaves the slot empty
 ok   a missing command leaves the slot empty and later idle ticks start nothing: it is tried once
 ok   a text file starts nothing
-adapters_language_gateway: 98 passed, 0 failed
+ok   a decoded escape of a letter is a path
+ok   a decoded SOH is no path
+ok   a decoded ESC is no path
+ok   a decoded newline is no path
+ok   a decoded tab is no path
+ok   a decoded DEL is no path
+ok   a raw control byte is no path
+adapters_language_gateway: 105 passed, 0 failed

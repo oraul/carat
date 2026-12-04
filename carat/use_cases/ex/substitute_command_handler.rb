@@ -12,8 +12,9 @@ module Carat
     # :[range]s[ubstitute]/pattern/string/[flags] [count], and
     # :[range]& with flags and a count, which repeats the last substitute
     # (":&&" keeps its flags), through SubstituteLines on the range, the
-    # cursor line without one. A bad range reports what ExRange gives, a
-    # bang E477.
+    # cursor line without one; a count takes the rows from the range's
+    # last line, stopping at the buffer's last line, as :d takes them. A
+    # bad range reports what ExRange gives, a bang E477.
     class SubstituteCommandHandler < ExHandler
       attr_reader :substitute_lines #: SubstituteLines
 
@@ -39,6 +40,7 @@ module Carat
         lines = Domain::ExRange.resolve(command.range, state.cursor.row, state.buffer.line_count, state.window.last_selection)
         return Outcome.failure(lines.error) unless lines.ok?
         args = Domain::SubstituteArgs.parse(command.args, @allow_pattern)
+        lines = lines.counted(args.count, state.buffer.line_count) if args.ok? && args.count > 0
         @substitute_lines.call(state, lines.first, lines.last, args)
       end
 

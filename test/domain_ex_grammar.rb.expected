@@ -14,6 +14,10 @@ ok   visual marks
 ok   dot and dollar with blanks
 ok   arithmetic is read as range
 ok   a mark at the end
+ok   a pattern is read as range
+ok   a pattern holding a comma and an escaped slash
+ok   a backward pattern
+ok   a pattern with no closing delimiter is the whole range
 ok   ampersand is a name
 ok   ampersand with a range
 ok   a shift is a one-character name
@@ -24,4 +28,10 @@ ok   letters after s are the name
 ok   the literal argument keeps its trailing blanks
 ok   the literal argument skips only its leading blanks
 ok   the literal argument of a name alone is empty
-domain_ex_grammar: 26 passed, 0 failed
+ok   no blanks
+ok   blanks before the delimiter
+ok   a tab before the delimiter
+ok   blanks before the repeat flags
+ok   blanks only
+ok   blanks before a count
+domain_ex_grammar: 36 passed, 0 failed

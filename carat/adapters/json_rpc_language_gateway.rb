@@ -810,9 +810,10 @@ module Carat
 
       # The absolute path of a file URI, percent escapes decoded; "" for
       # another scheme, a malformed escape or UTF-8 sequence, a byte not
-      # ASCII, a path not absolute, one holding a NUL or a . or ..
-      # segment (RootWord's rule, so no path reads as inside the project
-      # while it leaves it), or one over PATH_LIMIT bytes.
+      # ASCII, a path not absolute, one holding a control character (a
+      # raw byte or a decoded escape below 0x20 or DEL, NUL among them) or
+      # a . or .. segment (RootWord's rule, so no path reads as inside the
+      # project while it leaves it), or one over PATH_LIMIT bytes.
       #: (String) -> String
       def path_of(uri)
         prefix = "#{FILE_SCHEME}//"
@@ -822,7 +823,7 @@ module Carat
         i = prefix.bytesize
         while i < n
           b = uri.getbyte(i).to_i
-          return "" if b == 0 || b >= 0x80
+          return "" if b < 0x20 || b == 0x7F || b >= 0x80
           if b != 37
             out << b.chr
             i += 1
@@ -831,6 +832,7 @@ module Carat
           value = escaped(uri, i)
           return "" if value <= 0
           if value < 0x80
+            return "" if value < 0x20 || value == 0x7F
             out << value.chr
             i += 3
             next

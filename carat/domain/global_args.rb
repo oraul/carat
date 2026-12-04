@@ -5,10 +5,8 @@ module Carat
     # The argument of :g, :g!, and :v, parsed as Vim reads it: the pattern
     # ("" for the last search pattern), the command to run on each marked
     # line ("" to list them), and the error that refused it ("" when none).
-    # The delimiter is the first character, any ASCII character but a
-    # letter; the pattern ends at the next delimiter that no backslash
-    # escapes and no collection holds, and the command is the rest. A Data
-    # value.
+    # DelimitedPattern reads the delimiter and the pattern, and the
+    # command is the rest. A Data value.
     class GlobalArgs < Data.define(:pattern, :command, :error)
       # @rbs @pattern: String
       # @rbs @command: String

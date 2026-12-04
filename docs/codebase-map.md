@@ -203,12 +203,15 @@ Rules: `docs/architecture.md`, Entities.
 - `carat/domain/command_line_text.rb`: `CommandLineText`
 - `carat/domain/delimited_pattern.rb`: `DelimitedPattern`
 - `carat/domain/ex_command.rb`: `ExCommand`
+- `carat/domain/ex_count.rb`: `ExCount`
 - `carat/domain/ex_grammar.rb`: `ExGrammar`
 - `carat/domain/ex_name.rb`: `ExName`
 - `carat/domain/ex_range.rb`: `ExRange`
 - `carat/domain/global_args.rb`: `GlobalArgs`
 - `carat/domain/global_marks.rb`: `GlobalMarks`
 - `carat/domain/last_substitute.rb`: `LastSubstitute`
+- `carat/domain/range_finder.rb`: `RangeFinder`
+- `carat/domain/range_hit.rb`: `RangeHit`
 - `carat/domain/register_count.rb`: `RegisterCount`
 - `carat/domain/replacement.rb`: `Replacement`
 - `carat/domain/substitute_args.rb`: `SubstituteArgs`
@@ -600,6 +603,7 @@ Rules: `docs/architecture.md`, Use cases; docs/conventions.md Coding conventions
 - `carat/use_cases/files/resolve_inside.rb`: `ResolveInside`
 - `carat/use_cases/files/save_all.rb`: `SaveAll`
 - `carat/use_cases/files/save_file.rb`: `SaveFile`
+- `carat/use_cases/files/write_quit_all.rb`: `WriteQuitAll`
 - `carat/use_cases/move_command_line_cursor.rb`: `MoveCommandLineCursor`
 - `carat/use_cases/recall_history.rb`: `RecallHistory`
 - `carat/use_cases/search/global_command.rb`: `GlobalCommand`
@@ -958,6 +962,7 @@ Rules: docs/conventions.md Testing.
 - `test/adapters_idle_keys.rb`
 - `test/adapters_idle_tasks.rb`
 - `test/adapters_key_decoder.rb`
+- `test/adapters_key_decoder_split.rb`
 - `test/domain_grammar.rb`
 - `test/domain_keymap.rb`
 - `test/domain_keys.rb`
@@ -1047,6 +1052,9 @@ Rules: docs/conventions.md Testing.
 - `test/editor_cmdline.rb`
 - `test/editor_cmdline_complete.rb`
 - `test/editor_cmdline_edit.rb`
+- `test/editor_ex_marks.rb`
+- `test/editor_ex_offsets.rb`
+- `test/editor_ex_patterns.rb`
 - `test/editor_global.rb`
 - `test/editor_line_commands.rb`
 - `test/editor_messages.rb`
@@ -1166,6 +1174,8 @@ Rules: docs/conventions.md Testing; `docs/architecture.md`, Concurrency.
 - `test/drivers_ansi_terminal_reply.rb`
 - `test/drivers_ansi_terminal_reply_grows.rb`
 - `test/drivers_disk_files.rb`
+- `test/drivers_disk_files_leak.rb`
+- `test/drivers_disk_files_names.rb`
 - `test/drivers_fiber_runner.rb`
 - `test/drivers_fiber_runner_apply_raise.rb`
 - `test/drivers_fiber_runner_cancel_applied.rb`
@@ -1335,6 +1345,7 @@ Rules: CLAUDE.md Hard rules and docs/conventions.md Commands.
 - `tools/architecture_map_test.sh`
 - `tools/async_port_test.sh`
 - `tools/git_sprint_test.sh`
+- `tools/guard_lows_test.sh`
 - `tools/spinel_pin_test.sh`
 - `tools/sprint_refs_test.sh`
 - `tools/tools_test.sh`

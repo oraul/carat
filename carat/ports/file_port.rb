@@ -38,6 +38,20 @@ module Carat
         raise NotImplementedError, "FilePort#create"
       end
 
+      # Creates an empty regular file named name, or a directory when
+      # directory, in the directory dir, one name with no slash (raising
+      # for an empty name, ".", "..", and a name holding a slash), and
+      # answers true; answers false, creating nothing, when dir, as the
+      # open that reached it resolved it, with every link, is not root
+      # with its links resolved or inside it. The check is of the
+      # directory the create then acts in, not of a path a link may have
+      # been swapped into since an earlier check. Raises when anything is
+      # at the name, a symbolic link included, which it never follows.
+      #: (String, String, String, bool) -> bool
+      def create_within(root, dir, name, directory)
+        raise NotImplementedError, "FilePort#create_within"
+      end
+
       # Creates a regular file at path readable and writable by its owner
       # alone (mode 0600) holding text, raising when anything is there, a
       # symbolic link included, which it never follows: what it makes is
