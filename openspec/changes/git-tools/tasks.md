@@ -53,6 +53,6 @@
 
 ## 8. The findings of the review round 3
 
-- [ ] 6.1 Push runs with no repository-root trusted check, the pull has one (finding: Push runs with no repository-root trusted check, the pull has one) [review] (test: make test-one T=test/editor_git_push_root.rb)
+- [x] 6.1 Push runs with no repository-root trusted check, the pull has one (finding: Push runs with no repository-root trusted check, the pull has one) [review] (test: make test-one T=test/editor_git_push_root.rb)
 - [ ] 6.2 A narrow explorer colors the last character of a name with the git mark's group (finding: A narrow explorer colors the last character of a name with the git mark's group) [review] (test: make test-one T=test/plugins_explorer_git_narrow.rb)
 - [ ] 6.3 SafeText does not blank every invisible format character it says it does (finding: SafeText does not blank every invisible format character it says it does) [review] (test: make test-one T=test/plugins_git_invisible.rb)
