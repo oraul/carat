@@ -414,3 +414,9 @@ The seven findings of the first review round, each one group of tools/tools_back
 - The reported directory (19.1). Claude Code keeps the shell's directory between calls, so a call may start in a worktree after an earlier call's cd; the guard now sets the away flag of 2.4 as soon as the reported directory is set and is neither the project nor its real path, so a relative write target is refused the way it is after a cd in the same call, and so is one from tmp/.spinel, where the git check lets an agent start. Absolute targets and git -C and make -C stay admitted.
 - The submodule's core.worktree (19.2). git submodule add writes core.worktree into the module's configuration, pointing back at the checkout inside the project. The modules scan of the guard and of the origin gate therefore reads core.worktree apart from the other keys: it is admitted when it resolves, from the module's directory, to a place inside the project, and refused when it points elsewhere or does not resolve. Every other RISKY_CONFIG key is refused there as before.
 - The wrap (19.3). The comment lines of tools/rules.sh and tools/generators_check.sh are rewrapped to 76 columns, the usage range of tools/generators_check.sh on two lines; a new group keeps both files wrapped.
+
+## The review of round 1.7 (tasks 20.1 to 20.3)
+
+- The stray file (20.1). The empty test/editor_float_footer.rb.new is removed; no task names it and origin/main has none.
+- The modes (20.2). tools/agent_guard.sh keeps its executable bit and tools/spec_validate.sh stays without one, as on origin/main; no task changes a mode, and every caller runs both through sh.
+- The wrap (20.3). The comment lines this change adds to tools/gates.sh, tools/docs_lint.sh, tools/metrics.sh, and tools/spinel_warnings.sh are rewrapped at 76 columns; a new group reads the added lines against the merge base, so a long comment line that origin/main already holds is left alone.
