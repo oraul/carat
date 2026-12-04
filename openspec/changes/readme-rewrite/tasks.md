@@ -32,4 +32,4 @@
 
 ## 5. Findings of review round 2
 
-- [ ] 5.1 docs/plugins.md still sends the reader to the README for the icon fonts (finding: docs/plugins.md still sends the reader to the README for the icon fonts) [review] (test: sh tools/readme_rewrite_test.sh review-plugins)
+- [x] 5.1 docs/plugins.md still sends the reader to the README for the icon fonts (finding: docs/plugins.md still sends the reader to the README for the icon fonts) [review] (test: sh tools/readme_rewrite_test.sh review-plugins)
