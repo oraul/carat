@@ -94,8 +94,9 @@
 # directory, written or real, and is not the merger's message file
 # build/workflow/NAME/message, written or real (message_file). A link
 # target whose parent step follows a missing directory is refused, since the
-# write resolves it lexically. After a cd to a worktree a relative write
-# target is refused: the shell writes it under that worktree.
+# write resolves it lexically. After a cd to a worktree, or when the call
+# starts in a directory other than the project (the hook reports it), a
+# relative write target is refused: the shell writes it under that directory.
 #
 # The guard stops an agent that text in the tree led astray; the
 # contributor edits the scripts and the Makefile it runs, so for it the
@@ -285,7 +286,8 @@ real_path() {
 for_write=""
 real_path "$project"
 project_real=$real
-# Set by a cd to a worktree: a relative write target is then refused.
+# Set, as the reason, by a cd to a worktree or by a reported working
+# directory other than the project: a relative write target is then refused.
 away=""
 
 # matches TEXT REGEX: TEXT, one line, matches the extended REGEX.
@@ -339,7 +341,7 @@ write_target() {
   parent_step "$1"
   case "$1" in
     /*) ;;
-    *) [ -z "$away" ] || refuse "a relative write target after a cd to a worktree, which the shell writes under that worktree while the guard judges it against the project: give an absolute path or use git -C and make -C: $1" ;;
+    *) [ -z "$away" ] || refuse "a relative write target $away, which the shell writes under that directory while the guard judges it against the project: give an absolute path or use git -C and make -C: $1" ;;
   esac
   relative "$1"
   local_settings "$rel" "$1"
@@ -881,7 +883,7 @@ judge() {
     cd)
       [ $# -eq 2 ] && project_or_worktree "$2" || refuse "cd other than to the project or a worktree tmp/.NAME: ${2:-}"
       moved=1
-      case "$2" in "$project"|"$project_real"|.) ;; *) away=1 ;; esac ;;
+      case "$2" in "$project"|"$project_real"|.) ;; *) away="after a cd to a worktree" ;; esac ;;
     git) git_form "$@" ;;
     make) make_form "$@"; wrote_now=1 ;;
     sh) script_form "$@"; wrote_now=1 ;;
@@ -1000,6 +1002,14 @@ esac
 # toolchain clone tmp/.spinel, where the agents may start, would write its
 # repository (FETCH_HEAD, packs, refs) and void a check that links it.
 hook_cwd=$(printf '%s' "$input" | field cwd)
+# Claude Code keeps the shell's directory between calls, so a call may start
+# in a worktree or the toolchain clone after an earlier call's cd: a relative
+# write target is then written there while the guard judges it against the
+# project, as after a cd of the same call.
+if [ -n "$hook_cwd" ] && [ "$hook_cwd" != "$project" ] && [ "$hook_cwd" != "$project_real" ] &&
+  [ "$(cd "$hook_cwd" 2>/dev/null && pwd -P)" != "$project_real" ]; then
+  away="from the working directory $hook_cwd, where the call starts"
+fi
 tokens=$(printf '%s' "$input" | field command | lex)
 default_ifs=$IFS
 IFS='
