@@ -173,7 +173,7 @@
 - [x] 7.4 Fix "`scan-scheme-host` (critical b tools/scan_text.sh)": URL_RE's scheme form asks for a host character after the two slashes [sprint 5] (test: sh tools/tools_backlog_test.sh scan-scheme-host)
 - [x] 7.5 Fix "The bare assignment pattern refuses a shell test comparison": the name may not follow a dollar sign or a brace [sprint 5] (test: sh tools/tools_backlog_test.sh bare-assign-compare)
 - [x] 7.6 Fix "The range scan of commit messages and added lines has two copies": run the log scan once in scan_text.sh, which the content gate and pr_scan.sh both call [sprint 5] (test: sh tools/tools_backlog_test.sh scan-log-once)
-- [ ] 7.7 Fix "The branch pattern and the trailer are spelled three times each": one BRANCH_RE and one TRAILER in tools/rules.sh, the guards' copies held equal by cases [sprint 5] (test: sh tools/tools_backlog_test.sh shared-patterns)
+- [x] 7.7 Fix "The branch pattern and the trailer are spelled three times each": one BRANCH_RE and one TRAILER in tools/rules.sh, the guards' copies held equal by cases [sprint 5] (test: sh tools/tools_backlog_test.sh shared-patterns)
 - [ ] 7.8 Fix "Tooling headers and double negatives found at 8b9bf6a": name documentation, RECORDS_RE, and TOOLS_RE in the header and write documentation() with plain tests [sprint 5] (test: sh tools/tools_backlog_test.sh rules-header)
 - [ ] 7.9 Fix "tools/rules.sh:68: the documentation() comment says no tool case reads a (sprint-22 sweep quality)": say documentation() decides the compile and test stages and TOOLS_RE the tools stage, here and in tools/ci_scope.sh [sprint 5] (test: sh tools/tools_backlog_test.sh documentation-comment)
 - [ ] 7.10 Fix "rules.sh documentation() comment disagrees with TOOLS_RE on .claude/commands" as 7.9 [sprint 5] (dup-of: 7.9)
