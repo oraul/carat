@@ -38,7 +38,7 @@ module Carat
       option.clipboard ""
       # The icon set: unicode (shapes common terminal fonts have), nerd (needs
       # a Nerd Font), or ascii, which also draws the window separators and the
-      # progress bar in ASCII.
+      # progress spinner in ASCII.
       option.icons unicode
       option.undolevels 1000
       option.timeoutlen 500
