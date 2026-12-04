@@ -48,7 +48,7 @@
 ## 4. The gates (sprint task 2)
 
 - [x] 4.1 Scan the added lines of a file git treats as binary, once for the content gate and the pull request scan [sprint 2] (test: sh tools/tools_backlog_test.sh binary-scan)
-- [ ] 4.2 Read the changed paths of the docs, scenarios, and snapshots gates one per line, quoted [sprint 2] (test: sh tools/tools_backlog_test.sh gate-paths)
+- [x] 4.2 Read the changed paths of the docs, scenarios, and snapshots gates one per line, quoted [sprint 2] (test: sh tools/tools_backlog_test.sh gate-paths)
 - [ ] 4.3 Read origin/main without replace objects and refuse a refs/replace ref in the origin gate [sprint 2] (test: sh tools/tools_backlog_test.sh replace-refs)
 - [ ] 4.4 Hold the merge resolution scan with a case that fails when the log scan drops -m [sprint 2] (test: sh tools/tools_backlog_test.sh merge-resolution)
 - [ ] 4.5 Count the failures of the gates so a later failing gate prints no ok line [sprint 2] (test: sh tools/tools_backlog_test.sh fail-count)
