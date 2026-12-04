@@ -35,7 +35,7 @@
 
 ## 6. Key hints and the start screen (sprint tasks 7 and 8)
 
-- [ ] 6.1 Dock the key hints above the status bar [sprint 7] (test: make test-one T=test/editor_key_hints.rb)
+- [x] 6.1 Dock the key hints above the status bar [sprint 7] (test: make test-one T=test/editor_key_hints.rb)
 - [ ] 6.2 Draw a test card of the start screen's gem [sprint 8] (test: make test-one T=test/domain_start_gem.rb)
 - [ ] 6.3 Draw the gem in half blocks [sprint 8] (test: make test-one T=test/editor_start_screen.rb)
 
