@@ -21,3 +21,11 @@ MAKE_VARS lists GROUP in place of AREA, the like-for-like fix the deferred entry
 ## The agent wording (theme 3)
 
 One word of .claude/agents/contributor.md changes, area to group, nothing else in the file for this task; agent-wording joins the default groups and its header no longer names it deferred.
+
+## Review round 1 (theme 4)
+
+Update of the change after the first review (the OpenSpec update step); both findings stay inside the guard's commit arm.
+
+A relative -F file is read against the project, not against a preceding cd (task 4.1). The guard allows `cd tmp/.NAME && git commit -F msg.txt`, where git reads tmp/.NAME/msg.txt, while subject_of_file looks in the project or the -C worktree. The guard now remembers a cd of the same line (judge sets `moved`, in the one shell that walks every command, whatever the operator before it) and refuses a git commit whose first message option is a -F file with a relative path after it, naming the absolute path or git -C as the way out. A refusal is chosen over tracking the directory because an operator such as a pipe or `||` can leave the real directory unchanged, so a tracked one could still name the wrong file. An absolute path and a -m message are not affected.
+
+A -m subject holding a semicolon is judged only up to it, with no test row (task 4.2). The cut at the first ";" came from the lexer reading a line break inside quotes as a ";", which a literal ";" of the subject cannot be told from, so a subject of 73 characters or more holding a ";" passed. The lexer now keeps a line break inside quotes as the character \001 in the word, and subject_of_message cuts at the first \001: a body after a line break never counts, and a ";" belongs to the subject, judged whole. The rows of the review-semicolon group pin it: a subject with a ";" over 72 characters in all is refused, one of 72 passes, and a line break still ends the subject.

@@ -13,3 +13,8 @@
 ## 3. The contributor agent says the group of each file (sprint task 3)
 
 - [x] 3.1 Change the word area to group in the codebase-map line of contributor.md, and run agent-wording by default with its expect row [sprint 3] (test: sh tools/architecture_map_test.sh agent-wording)
+
+## 4. Review round 1 (findings of the reviewer)
+
+- [ ] 4.1 A relative -F file is read against the project, not against a preceding cd (finding: A relative -F file is read against the project, not against a preceding cd) [review] (test: sh tools/commit_subject_guard_test.sh review-cd)
+- [ ] 4.2 A -m subject holding a semicolon is judged only up to it, with no test row (finding: A -m subject holding a semicolon is judged only up to it, with no test row) [review] (test: sh tools/commit_subject_guard_test.sh review-semicolon)
