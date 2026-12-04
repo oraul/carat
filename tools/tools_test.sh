@@ -2103,6 +2103,7 @@ expect "tools backlog: the ci-scope-one-call group passes" 0 '^ok   tools backlo
 expect "tools backlog: the ci-scope-spin-passed group passes" 0 '^ok   tools backlog: ci-scope-spin-passed$' sh "$here/tools_backlog_test.sh" ci-scope-spin-passed
 expect "tools backlog: the ci-scope-sha-case group passes" 0 '^ok   tools backlog: ci-scope-sha-case$' sh "$here/tools_backlog_test.sh" ci-scope-sha-case
 expect "tools backlog: the ci-scope-defaults group passes" 0 '^ok   tools backlog: ci-scope-defaults$' sh "$here/tools_backlog_test.sh" ci-scope-defaults
+expect "tools backlog: the ci-scope-answer-comment group passes" 0 '^ok   tools backlog: ci-scope-answer-comment$' sh "$here/tools_backlog_test.sh" ci-scope-answer-comment
 
 echo "$passed/$total passed"
 test "$passed" -eq "$total"

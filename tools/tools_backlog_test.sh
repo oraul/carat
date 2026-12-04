@@ -3,7 +3,7 @@
 # admits and refuses, and the other tools the sprint's tasks touch.
 # tools/tools_test.sh runs every group as a case.
 # Usage: sh tools/tools_backlog_test.sh [GROUP...]   with no group, every group runs;
-# groups: redirect-read, cp-target, openspec-pin, modules, hook-cwd, json-escapes, tilde, uniq-value, cd-relative, change-lookup, printf-header, dangling-link, worktree-once, ruby-guard, trailer-copies, binary-scan, gate-paths, replace-refs, merge-resolution, fail-count, scanner-status, attribution-block, scenario-names, docs-one-fail, session-line, shared-helpers, gates-header, unused-vars, hosted-origin, ci-scope, ci-scope-renames, ci-scope-one-call, ci-scope-spin-passed, ci-scope-sha-case, ci-scope-defaults
+# groups: redirect-read, cp-target, openspec-pin, modules, hook-cwd, json-escapes, tilde, uniq-value, cd-relative, change-lookup, printf-header, dangling-link, worktree-once, ruby-guard, trailer-copies, binary-scan, gate-paths, replace-refs, merge-resolution, fail-count, scanner-status, attribution-block, scenario-names, docs-one-fail, session-line, shared-helpers, gates-header, unused-vars, hosted-origin, ci-scope, ci-scope-renames, ci-scope-one-call, ci-scope-spin-passed, ci-scope-sha-case, ci-scope-defaults, ci-scope-answer-comment
 # Run from anywhere; paths come from this file's place.
 set -u
 here=$(cd "$(dirname "$0")" && pwd)
@@ -900,7 +900,19 @@ group_ci_scope_defaults() {
     scope_in df1 EVENT=pull_request
 }
 
-groups=${*:-redirect-read cp-target openspec-pin modules hook-cwd json-escapes tilde uniq-value cd-relative change-lookup printf-header dangling-link worktree-once ruby-guard trailer-copies binary-scan gate-paths replace-refs merge-resolution fail-count scanner-status attribution-block scenario-names docs-one-fail session-line shared-helpers gates-header unused-vars hosted-origin ci-scope ci-scope-renames ci-scope-one-call ci-scope-spin-passed ci-scope-sha-case ci-scope-defaults}
+# over76 FILE: how many lines of FILE are over 76 columns.
+over76() {
+  awk 'length > 76 { n++ } END { print n + 0 }' "$1"
+}
+
+group_ci_scope_answer_comment() {
+  comment_above "$here/ci_scope.sh" answer > "$proj/answer"
+  check "ci-scope-answer-comment: the answer comment is within 76 columns" 0 '^0$' over76 "$proj/answer"
+  check "ci-scope-answer-comment: the answer comment names the tools line" 0 '^1$' lines_with "$proj/answer" 'tools='
+  check "ci-scope-answer-comment: the answer comment names the compile line" 0 '^1$' lines_with "$proj/answer" 'compile='
+}
+
+groups=${*:-redirect-read cp-target openspec-pin modules hook-cwd json-escapes tilde uniq-value cd-relative change-lookup printf-header dangling-link worktree-once ruby-guard trailer-copies binary-scan gate-paths replace-refs merge-resolution fail-count scanner-status attribution-block scenario-names docs-one-fail session-line shared-helpers gates-header unused-vars hosted-origin ci-scope ci-scope-renames ci-scope-one-call ci-scope-spin-passed ci-scope-sha-case ci-scope-defaults ci-scope-answer-comment}
 for g in $groups; do
   case $g in
     redirect-read) group_redirect_read ;;
@@ -938,6 +950,7 @@ for g in $groups; do
     ci-scope-spin-passed) group_ci_scope_spin_passed ;;
     ci-scope-sha-case) group_ci_scope_sha_case ;;
     ci-scope-defaults) group_ci_scope_defaults ;;
+    ci-scope-answer-comment) group_ci_scope_answer_comment ;;
     *) echo "unknown group: $g"; exit 2 ;;
   esac
 done
