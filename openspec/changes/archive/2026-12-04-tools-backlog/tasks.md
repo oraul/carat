@@ -341,4 +341,4 @@
 
 ## 21. The review of round 2.1
 
-- [ ] 21.1 group_commit_scopes comment still says the scopes are judged against the branch's own change only (finding: group_commit_scopes comment still says the scopes are judged against the branch's own change only) [review] (test: sh tools/tools_backlog_test.sh scopes-comment)
+- [x] 21.1 group_commit_scopes comment still says the scopes are judged against the branch's own change only (finding: group_commit_scopes comment still says the scopes are judged against the branch's own change only) [review] (test: sh tools/tools_backlog_test.sh scopes-comment)
