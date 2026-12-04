@@ -8,8 +8,8 @@ module Carat
     # the replacement string as typed, the flags as typed, the count (-1
     # for none), and the error that refused it ("" when none). A fresh
     # argument starts with its delimiter, which DelimitedPattern reads
-    # with the pattern, but not a character that is a flag, a count, a
-    # blank, '"', or "|" (:s with those is :s with flags or a count); the
+    # with the pattern, but not a character that is a flag, a count, '"',
+    # or "|" (:s with those is :s with flags or a count); the
     # string ends at the next delimiter no backslash escapes, and a missing
     # delimiter ends it at the end. A Data value.
     class SubstituteArgs < Data.define(:fresh, :pattern, :replacement, :flags, :count, :error)
@@ -35,14 +35,17 @@ module Carat
         SubstituteArgs.new(fresh: false, pattern: "", replacement: "", flags: "", count: -1, error: message)
       end
 
-      # Parses text, the argument after the name; a pattern is read only
-      # when allow_pattern is true (:s, not :&).
+      # Parses text, the argument after the name, read from its first
+      # byte that is not a blank; a pattern is read only when
+      # allow_pattern is true (:s, not :&).
       #: (String, bool) -> SubstituteArgs
       def self.parse(text, allow_pattern)
-        size = text.bytesize
-        first = size > 0 ? text.getbyte(0).to_i : 0
-        return tail(false, "", "", text) unless allow_pattern && size > 0 && first != 32 && first != 9 && !listed?(NOT_DELIMITERS, first)
-        delimited = DelimitedPattern.parse(text, ":s")
+        start = ExCount.blanks_end(text, 0)
+        body = start == 0 ? text : text.byteslice(start, text.bytesize - start).to_s
+        size = body.bytesize
+        first = size > 0 ? body.getbyte(0).to_i : 0
+        return tail(false, "", "", body) unless allow_pattern && size > 0 && !listed?(NOT_DELIMITERS, first)
+        delimited = DelimitedPattern.parse(body, ":s")
         return refused(delimited.error) unless delimited.ok?
         after = delimited.rest
         cut = string_end(after, first)
