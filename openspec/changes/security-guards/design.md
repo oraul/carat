@@ -18,7 +18,7 @@ The create parent is opened once without following links when the pinned Spinel 
 
 ## Key input (theme 3)
 
-The decoder drops the keys read in the same feed straight after an end mark. A pasted newline in insert mode goes through the insert.newline handler, not the keymap. Keymap trie nodes only configuration bindings pass through answer pending, so timeoutlen applies. The remaining items are structure: one mode decision after a prompt, one handle call, WriteQuitAll, injected holders, one queue contract; `make bench` records allocations per key before and after.
+The decoder drops the keys read in the same feed straight after an end mark. A pasted newline in insert mode goes through the insert.newline handler, not the keymap. A keymap trie node records whether a shipped default or a plugin binding passes through it (`builtin`); a prefix reaching only nodes the user's or a project's lines made answers `:expiring`, so timeoutlen applies unless the key hints open first (the hints of a configured prefix are a shipped feature, and a hint float that vanished 200 ms after opening would be useless), after which the keys wait as `:waiting` ones do. The remaining items are structure: one mode decision after a prompt, one handle call, WriteQuitAll, injected holders, one queue contract; `make bench` records allocations per key before and after.
 
 ## Lane guard lows (theme 4)
 
