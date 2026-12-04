@@ -2129,5 +2129,6 @@ expect "tools backlog: the spec-pin-makefile group passes" 0 '^ok   tools backlo
 expect "tools backlog: the run-tests-usage group passes" 0 '^ok   tools backlog: run-tests-usage$' sh "$here/tools_backlog_test.sh" run-tests-usage
 expect "tools backlog: the spinel-trap group passes" 0 '^ok   tools backlog: spinel-trap$' sh "$here/tools_backlog_test.sh" spinel-trap
 expect "tools backlog: the docs-lint-budget-comment group passes" 0 '^ok   tools backlog: docs-lint-budget-comment$' sh "$here/tools_backlog_test.sh" docs-lint-budget-comment
+expect "tools backlog: the docs-lint-sprint-once group passes" 0 '^ok   tools backlog: docs-lint-sprint-once$' sh "$here/tools_backlog_test.sh" docs-lint-sprint-once
 echo "$passed/$total passed"
 test "$passed" -eq "$total"

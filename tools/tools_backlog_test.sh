@@ -3,7 +3,7 @@
 # admits and refuses, and the other tools the sprint's tasks touch.
 # tools/tools_test.sh runs every group as a case.
 # Usage: sh tools/tools_backlog_test.sh [GROUP...]   with no group, every group runs;
-# groups: redirect-read, cp-target, openspec-pin, modules, hook-cwd, json-escapes, tilde, uniq-value, cd-relative, change-lookup, printf-header, dangling-link, worktree-once, ruby-guard, trailer-copies, binary-scan, gate-paths, replace-refs, merge-resolution, fail-count, scanner-status, attribution-block, scenario-names, docs-one-fail, session-line, shared-helpers, gates-header, unused-vars, hosted-origin, ci-scope, ci-scope-renames, ci-scope-one-call, ci-scope-spin-passed, ci-scope-sha-case, ci-scope-defaults, ci-scope-answer-comment, ci-scope-environment, open-pr-branch-read, open-pr-branch-types, open-pr-same-part, open-pr-view-once, open-pr-scanner-status, open-pr-whole-match, risky-config, config-formats, scan-missing-file, scan-scheme-host, bare-assign-compare, scan-log-once, shared-patterns, rules-header, documentation-comment, spec-preview-kept, spec-pin-makefile, run-tests-usage, spinel-trap, docs-lint-budget-comment
+# groups: redirect-read, cp-target, openspec-pin, modules, hook-cwd, json-escapes, tilde, uniq-value, cd-relative, change-lookup, printf-header, dangling-link, worktree-once, ruby-guard, trailer-copies, binary-scan, gate-paths, replace-refs, merge-resolution, fail-count, scanner-status, attribution-block, scenario-names, docs-one-fail, session-line, shared-helpers, gates-header, unused-vars, hosted-origin, ci-scope, ci-scope-renames, ci-scope-one-call, ci-scope-spin-passed, ci-scope-sha-case, ci-scope-defaults, ci-scope-answer-comment, ci-scope-environment, open-pr-branch-read, open-pr-branch-types, open-pr-same-part, open-pr-view-once, open-pr-scanner-status, open-pr-whole-match, risky-config, config-formats, scan-missing-file, scan-scheme-host, bare-assign-compare, scan-log-once, shared-patterns, rules-header, documentation-comment, spec-preview-kept, spec-pin-makefile, run-tests-usage, spinel-trap, docs-lint-budget-comment, docs-lint-sprint-once
 # Run from anywhere; paths come from this file's place.
 set -u
 here=$(cd "$(dirname "$0")" && pwd)
@@ -1345,7 +1345,28 @@ group_docs_lint_budget_comment() {
   check "docs-lint-budget-comment: the old wording is gone" 0 '^0$' lines_with "$proj/budget.flat" "budget, what the planner"
 }
 
-groups=${*:-redirect-read cp-target openspec-pin modules hook-cwd json-escapes tilde uniq-value cd-relative change-lookup printf-header dangling-link worktree-once ruby-guard trailer-copies binary-scan gate-paths replace-refs merge-resolution fail-count scanner-status attribution-block scenario-names docs-one-fail session-line shared-helpers gates-header unused-vars hosted-origin ci-scope ci-scope-renames ci-scope-one-call ci-scope-spin-passed ci-scope-sha-case ci-scope-defaults ci-scope-answer-comment ci-scope-environment open-pr-branch-read open-pr-branch-types open-pr-same-part open-pr-view-once open-pr-scanner-status open-pr-whole-match risky-config config-formats scan-missing-file scan-scheme-host bare-assign-compare scan-log-once shared-patterns rules-header documentation-comment spec-preview-kept spec-pin-makefile run-tests-usage spinel-trap docs-lint-budget-comment}
+# dl_tree DIR: a tree the docs lint passes: docs/design.md, a README-less
+# root, and an empty backlog lane queue with a sprint heading.
+dl_tree() {
+  mkdir -p "$1/docs"
+  echo design > "$1/docs/design.md"
+  printf '# Queue: backlog\n\n## Sprint 1\n\n## Pool\n' > "$1/docs/queue-backlog.md"
+}
+
+group_docs_lint_sprint_once() {
+  check "docs-lint-sprint-once: the sprint section is matched once" 0 '^1$' lines_with "$here/docs_lint.sh" '## Sprint/'
+  check "docs-lint-sprint-once: sprint_section is the one reader" 0 '^1$' lines_with "$here/docs_lint.sh" '^sprint_section[(][)] [{]'
+  d="$proj/dl-once"
+  dl_tree "$d"
+  printf '# Queue: backlog\n\n## Sprint 1\n\nThe user-approved exception: two pipeline items.\n\n1. `a` (T1 pipeline, estimated small): x\n2. `b` (T1 pipeline, estimated small): y\n\n## Pool\n' > "$d/docs/queue-backlog.md"
+  check "docs-lint-sprint-once: an exception line in the section lifts the pipeline limit" 0 'ok   queue: 2 item' sh "$here/docs_lint.sh" "$d"
+  sed -i '/user-approved/d' "$d/docs/queue-backlog.md"
+  check "docs-lint-sprint-once: without it two pipeline items fail" 1 'FAIL queue: the sprint holds 2 pipeline items' sh "$here/docs_lint.sh" "$d"
+  printf '# Queue: backlog\n\n## Sprint 1\n\n1. `a` (T1, estimated small): x\n\n## Pool\n\nThe user-approved exception: outside.\n\n1. `b` (T1 pipeline, estimated small): y\n2. `c` (T1 pipeline, estimated small): z\n' > "$d/docs/queue-backlog.md"
+  check "docs-lint-sprint-once: items and an exception line outside the section count for nothing" 0 'ok   queue: 3 item' sh "$here/docs_lint.sh" "$d"
+}
+
+groups=${*:-redirect-read cp-target openspec-pin modules hook-cwd json-escapes tilde uniq-value cd-relative change-lookup printf-header dangling-link worktree-once ruby-guard trailer-copies binary-scan gate-paths replace-refs merge-resolution fail-count scanner-status attribution-block scenario-names docs-one-fail session-line shared-helpers gates-header unused-vars hosted-origin ci-scope ci-scope-renames ci-scope-one-call ci-scope-spin-passed ci-scope-sha-case ci-scope-defaults ci-scope-answer-comment ci-scope-environment open-pr-branch-read open-pr-branch-types open-pr-same-part open-pr-view-once open-pr-scanner-status open-pr-whole-match risky-config config-formats scan-missing-file scan-scheme-host bare-assign-compare scan-log-once shared-patterns rules-header documentation-comment spec-preview-kept spec-pin-makefile run-tests-usage spinel-trap docs-lint-budget-comment docs-lint-sprint-once}
 for g in $groups; do
   case $g in
     redirect-read) group_redirect_read ;;
@@ -1405,6 +1426,7 @@ for g in $groups; do
     run-tests-usage) group_run_tests_usage ;;
     spinel-trap) group_spinel_trap ;;
     docs-lint-budget-comment) group_docs_lint_budget_comment ;;
+    docs-lint-sprint-once) group_docs_lint_sprint_once ;;
     *) echo "unknown group: $g"; exit 2 ;;
   esac
 done
