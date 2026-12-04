@@ -1,7 +1,7 @@
 ## MODIFIED Requirements
 
 ### Requirement: The tree lists the root and its entries in order
-The root, which is the working directory when the tree first opens, SHALL have no line of its own, the tab row's head naming it: the first line SHALL be the first entry of the root. Each entry SHALL be on its own line, indented two spaces per level below the root's entries, as the entry's icon, a space, and its name; directories SHALL come before files, and each group SHALL be sorted by name ignoring case. Every line SHALL start with a one-cell marker column.
+The root, which is the working directory when the tree first opens, SHALL have no line of its own, the tab row's head naming it: the first line SHALL be the first entry of the root. Each entry SHALL be on its own line, indented two spaces per level below the root's entries, as the entry's icon, a space, and its name; directories SHALL come before files, and each group SHALL be sorted by name ignoring case. Every line SHALL start with a one-cell marker column. A root with no entry to list SHALL show the one line ` Empty folder  a add`, dim in the comment group, which names the key that creates, and no entry stands on it.
 
 #### Scenario: Top level
 - **WHEN** the working directory "proj" holds "b.rb", "Lib/", "a.md", and "docs/", and the tree is opened with the ascii icon set
@@ -10,6 +10,10 @@ The root, which is the working directory when the tree first opens, SHALL have n
 #### Scenario: Nested
 - **WHEN** "docs" is expanded and holds "guide.md"
 - **THEN** the line after " - docs" is "   m guide.md"
+
+#### Scenario: An empty folder names its key
+- **WHEN** the tree is opened on a root with no entry to list
+- **THEN** its one line is ` Empty folder  a add`, drawn in the comment group, and `a` creates in the root
 
 #### Scenario: The tree starts at the root's entries
 - **WHEN** the tree is opened on "proj" holding "docs/" and "a.md" with the unicode icon set

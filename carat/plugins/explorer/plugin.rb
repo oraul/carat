@@ -13,6 +13,8 @@ module Carat
       class Plugin < Carat::PluginApi::Plugin
         NAME = "explorer"
         TITLE = "explorer"
+        EMPTY_TREE = " Empty folder  a add"
+        DIM_GROUP = "Comment"
         HELP = "<CR>/o toggle  l open  h close  s/v split/vsplit  t buffer tab or tab page (option.gt)  a add  r rename  d delete  R refresh  H hidden  - up  C root  q quit"
 
         # @rbs @host: Carat::PluginApi::Host?
@@ -22,6 +24,7 @@ module Carat
         # @rbs @pending: String
         # @rbs @icon_groups: Hash[String, Integer]
         # @rbs @line_groups: Hash[String, Integer]
+        # @rbs @dim: Integer
 
         #: () -> void
         def initialize
@@ -32,6 +35,7 @@ module Carat
           @pending = ""
           @icon_groups = {}
           @line_groups = {}
+          @dim = 0
         end
 
         # Returns the manifest.
@@ -76,6 +80,8 @@ module Carat
         def activate(host)
           @host = host
           @icon_groups = icon_groups(host)
+          dim = host.syntax_group(DIM_GROUP)
+          @dim = dim.number if dim.ok
           view = host.read_buffer(0)
           follow(host, view.path) if view.ok
         end
@@ -133,15 +139,24 @@ module Carat
           end
         end
 
-        # Colors the icon of a tree line: one token over the icon's cell, in
-        # the file-icon group the line's entry was drawn with. The marker
-        # takes one code point and the indentation is spaces, so the icon's
-        # column is one past them. Returns 0: a tree line carries no state.
+        # Colors the sentence of an empty tree in the dim group, one token
+        # over the whole line, and the icon of any other tree line: one
+        # token over the icon's cell, in the file-icon group the line's
+        # entry was drawn with. The marker takes one code point and the
+        # indentation is spaces, so the icon's column is one past them.
+        # Returns 0: a tree line carries no state.
         # @rbs filetype: String
         # @rbs text: String
         # @rbs state: Integer
         # @rbs tokens: Array[Integer]
         def tokenize(filetype, text, state, tokens)
+          if text == EMPTY_TREE
+            return 0 if @dim == 0
+            tokens << 0
+            tokens << text.length
+            tokens << @dim
+            return 0
+          end
           group = @line_groups[text]
           return 0 if group.nil? || text.empty?
           lead = text.getbyte(0).to_i
@@ -459,7 +474,8 @@ module Carat
 
         # The tree's lines, each recorded with its icon's group for
         # tokenize; equal lines show the same entry kind and name, so the
-        # same icon.
+        # same icon. A tree with no entry lists EMPTY_TREE, a line no entry
+        # stands on.
         #: (Carat::PluginApi::Host, Tree) -> Array[String]
         def tree_lines(host, tree)
           lines = tree.lines(host)
@@ -471,6 +487,7 @@ module Carat
             i += 1
           end
           @line_groups = groups
+          lines << EMPTY_TREE if lines.empty?
           lines
         end
 

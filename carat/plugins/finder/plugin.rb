@@ -44,7 +44,7 @@ module Carat
         PROMPT = "> "
         QUERY_ROWS = 1
         TITLE = "Files"
-        EMPTY = "No match"
+        EMPTY = "No matches  Esc close"
         MARK = "▎ "
         SPACE = "  "
         MARK_GROUP = "PmenuMarkSel"
@@ -655,10 +655,15 @@ module Carat
         # and, on every row, the letters the typed text matched in PmenuMatch
         # (PmenuMatchSel on the highlighted row), where the host resolved
         # those groups and the row's text is printable ASCII. The empty list
-        # (No match, the grep hint) is left unstyled.
+        # says EMPTY in PmenuExtra, dim, where the host resolved that group;
+        # the grep hint is left unstyled.
         #: (Carat::PluginApi::Host, Array[String], Integer) -> void
         def style_list(host, rows, height)
-          return if @list_float == 0 || @matches.empty?
+          return if @list_float == 0
+          if @matches.empty?
+            style_empty(host) unless grep? && @index.idle?
+            return
+          end
           top = list_top(height)
           row = @selected - top + QUERY_ROWS
           spans = Grep.no_ints
@@ -668,6 +673,14 @@ module Carat
             r += 1
           end
           host.style_float(@list_float, row, spans)
+        end
+
+        # Styles the list float's one sentence, EMPTY, dim, with no row
+        # highlighted; nothing when the host refused PmenuExtra.
+        #: (Carat::PluginApi::Host) -> void
+        def style_empty(host)
+          return unless @dimmed
+          host.style_float(@list_float, -1, [QUERY_ROWS, 0, EMPTY.length, @extra_group])
         end
 
         # Appends the spans of one row of the list at the screen row of the

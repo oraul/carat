@@ -87,6 +87,17 @@ Each row of the list SHALL draw the folder of its path (the characters up to and
 - **WHEN** `NO_COLOR` is set
 - **THEN** the folder and the matched letters keep the row's group
 
+### Requirement: The finder's empty list names the key that leaves
+When no file or line matches the typed text, the list SHALL read the one sentence `No matches  Esc close`, drawn in `PmenuExtra`, the dim group, where the host resolved it, with no row highlighted; the grep picker's hint before any text is typed stays as it is, and under `NO_COLOR` the sentence is plain.
+
+#### Scenario: The finder's empty list names the key that leaves
+- **WHEN** the user types `zzz` in the file picker or the grep picker
+- **THEN** the list reads `No matches  Esc close` with every cell in `PmenuExtra`
+
+#### Scenario: The empty list under NO_COLOR
+- **WHEN** `NO_COLOR` is set and the typed text matches nothing
+- **THEN** the sentence is the same and its cells keep the float's group
+
 ## REMOVED Requirements
 
 ### Requirement: The rows are capped and the title says so
@@ -112,3 +123,138 @@ The finder SHALL size its boxes from the float frame the host answers, so under 
 #### Scenario: The finder boxes share an edge without a border
 - **WHEN** the screen is 120 columns wide under `option.winborder none` and the finder opens on a project with a file
 - **THEN** the list box spans columns 1 to 59 and the preview box columns 60 to 118, no column between them
+
+### Requirement: Typing filters the files best match first
+Every change of the typed text SHALL filter the listed files again. The text is terms between spaces, and a file SHALL match when its relative path matches every term, in any order, ignoring ASCII case. A text with no term (empty, or only spaces) SHALL list every file in listing order. The highlight SHALL return to the first row. With no match the float SHALL read `No matches  Esc close`.
+
+#### Scenario: Typing filters the files
+- **WHEN** the finder lists `lib/alpha.rb`, `lib/beta.rb`, and `docs/guide.md` and the user types `bet`
+- **THEN** the float is titled `Files 1/3` and lists only `lib/beta.rb`
+
+#### Scenario: No file matches
+- **WHEN** the user types a text no path matches
+- **THEN** the float is titled `Files 0/M` and reads `No matches  Esc close`
+
+#### Scenario: A query of spaces lists every file in listing order
+- **WHEN** the user types only spaces
+- **THEN** every file is listed in listing order
+
+#### Scenario: Ten thousand files are listed and filtered
+- **WHEN** the project holds 10,000 files and the user types two letters
+- **THEN** the finder lists all 10,000 and shows the matches of the two letters
+
+### Requirement: A pick opens in the window, a split, a vertical split, or a tab page
+`<CR>` SHALL close the finder and open the highlighted file in the editing window; `<C-x>` and `<C-s>` in a horizontal split of it, `<C-v>` in a vertical split, and `<C-t>` as a tab, as the next requirement says. The mode SHALL be normal afterwards and the floats gone. `<CR>` with no match SHALL keep the finder open on the typed text: the prompt with the same text, the float reading `No matches  Esc close`, and nothing opened, so a typo costs only the keys that fix it.
+
+#### Scenario: Enter opens the file
+- **WHEN** the user types `bet` and presses `<CR>`
+- **THEN** the current buffer is `lib/beta.rb`, in the same window, in normal mode, and no float shows
+
+#### Scenario: Ctrl-X opens it in a split
+- **WHEN** the user presses `<C-x>` on a highlighted file
+- **THEN** the window is split and the new, current window shows the file
+
+#### Scenario: Ctrl-V opens it in a vertical split
+- **WHEN** the user presses `<C-v>` on a highlighted file
+- **THEN** the window is split side by side and the new, current window shows the file
+
+#### Scenario: Ctrl-T opens it in a tab page
+- **WHEN** `option.gt tabpages` is set and the user presses `<C-t>` on a highlighted file
+- **THEN** a second tab page is current and shows the file
+
+#### Scenario: Enter with no match opens nothing
+- **WHEN** nothing matches and the user presses `<CR>`
+- **THEN** no file is opened and the current buffer is unchanged
+
+#### Scenario: Enter with no match keeps the finder open
+- **WHEN** the user presses `<C-p>`, types `zzqx`, which no file matches, and presses `<CR>`
+- **THEN** the mode is still command-line with the prompt reading `> zzqx`, the float reads `No matches  Esc close`, and the current buffer is unchanged
+
+#### Scenario: The query is kept for a correction
+- **WHEN** after `<C-p>zzqx<CR>` the user presses `<BS>` four times and types `bet`, then `<CR>`
+- **THEN** the current buffer is `lib/beta.rb` and no float shows
+
+### Requirement: Typing lists the matching lines best first
+Every change of the typed text SHALL list again, among the stored lines the key checks within its per-key bound, the lines that hold every term of the text as a substring, in any order, ignoring ASCII case; the terms are the runs of bytes between spaces, and a text with no term lists nothing. Each row SHALL show the file's path, the line number, and the line's text. With no match the float SHALL read `No matches  Esc close`. Letters that appear in order but not together SHALL NOT match.
+
+#### Scenario: Typing lists the matching lines best first
+- **WHEN** the user types `hello`
+- **THEN** the rows run from the line holding it as a whole word on the shorter path to the lines on longer paths, equal paths in listing order
+
+#### Scenario: Scattered letters do not match
+- **WHEN** the user types `wrt` and no line holds those three bytes together
+- **THEN** the float reads `No matches  Esc close`
+
+#### Scenario: Two terms match in any order
+- **WHEN** the user types `open explorer` or `explorer open` and a line reads `explorer open`
+- **THEN** the line is listed for both, and a line holding only one of the terms is not listed
+
+#### Scenario: Case is ignored in the query
+- **WHEN** the user types `EXPLORER`
+- **THEN** the same rows are listed as for `explorer`
+
+#### Scenario: A query of only spaces lists nothing
+- **WHEN** the user types spaces only
+- **THEN** the float reads `Type to search the files' lines`
+
+#### Scenario: No line matches
+- **WHEN** the user types a text no line holds
+- **THEN** the float reads `No matches  Esc close`
+
+### Requirement: A path matches a term as a substring or as runs at word starts
+A path SHALL match a term in one of two ways and in no other: the term is a contiguous substring of the path, or it is at most four contiguous runs, in order, each run after the first starting at a segment or word start (the first byte, after `/`, `_`, `-`, `.`, or a space, or an uppercase letter after a lowercase one), as initials do. A run that starts inside a word SHALL NOT match.
+
+#### Scenario: Initials match
+- **WHEN** the finder lists `lib/alpha.rb`, `lib/beta.rb`, and `docs/guide.md` and the user types `la`
+- **THEN** the float is titled `Files 1/3` and lists only `lib/alpha.rb`
+
+#### Scenario: A run that starts mid-word does not match
+- **WHEN** the finder lists `lib/alpha.rb`, `lib/beta.rb`, and `docs/guide.md` and the user types `ibh`
+- **THEN** the float is titled `Files 0/3` and reads `No matches  Esc close`
+
+#### Scenario: A scattered path is not listed
+- **WHEN** the finder lists `ezzzxpzzzlzzzozzzrzzezrrr` and the user types `explorer`
+- **THEN** that path is not listed
+
+#### Scenario: Two terms match in any order
+- **WHEN** the finder lists `lib/beta.rb` and the user types `beta lib` or `lib beta`
+- **THEN** `lib/beta.rb` is listed, and a path that lacks one of the terms is not
+
+#### Scenario: A multi-byte path matches by its bytes
+- **WHEN** the finder lists `src/café.rb` and `src/cafe.rb` and the user types `café`
+- **THEN** only `src/café.rb` is listed
+
+#### Scenario: Case is ignored
+- **WHEN** the finder lists `lib/beta.rb` and the user types `BET`
+- **THEN** the float lists `lib/beta.rb`
+
+### Requirement: The highlighted row is the sapphire bar, the selection fill, and a bold label
+In every picker of the finder the highlighted row SHALL start with `▎ `, the others with two spaces, no row with `> `. It SHALL be drawn in the selection fill (`PmenuSel`), its `▎` in `PmenuMarkSel` and its label in `PmenuLabelSel`, the other rows in `Pmenu`, at every color depth, under `NO_COLOR`, under `option.icons ascii`, and after every refill. An empty list SHALL show no highlighted row.
+
+#### Scenario: The selected row under truecolor
+- **WHEN** the user presses `<Space>ff` in a project with three files on a 24-bit terminal
+- **THEN** the first row reads `▎ docs/guide.md`, its `▎` cell is in `PmenuMarkSel` in the theme's sapphire on the selection color and bold, its label cells in `PmenuLabelSel`, bold on the selection color, the float's padding on that row in `PmenuSel`, and the second row in `Pmenu` with no `>` on any row
+
+#### Scenario: The selected row at 16 colors
+- **WHEN** the same finder is drawn at 16 colors
+- **THEN** the `▎` and label cells carry their groups, whose 16-color attributes are reverse and bold
+
+#### Scenario: The selected row under NO_COLOR
+- **WHEN** `NO_COLOR` is set and the user presses `<Space>ff`
+- **THEN** the first row reads `▎ docs/guide.md`, its `▎` cell in `PmenuMarkSel` and its label in `PmenuLabelSel`, bold
+
+#### Scenario: The selected row under option.icons ascii
+- **WHEN** `option.icons ascii` is set and the user presses `<Space>fr` after opening `lib/beta.rb`
+- **THEN** the edge is drawn in `+`, `-`, and `|`, the first row reads `▎ lib/beta.rb` with its `▎` in `PmenuMarkSel` and its label in `PmenuLabelSel`
+
+#### Scenario: The style follows the highlight
+- **WHEN** the user presses `<Space>ff` and then `<C-n>`
+- **THEN** the second row is the one in `PmenuMarkSel` and `PmenuLabelSel` and the first is in `Pmenu`, reading `  docs/guide.md`
+
+#### Scenario: A grep row is styled as a file row
+- **WHEN** the user presses `<Space>fg` and types a word one line holds
+- **THEN** the highlighted grep row starts with `▎ ` and is drawn in `PmenuMarkSel` and `PmenuLabelSel`
+
+#### Scenario: No match shows no highlighted row
+- **WHEN** the typed text matches no file
+- **THEN** the float reads `No matches  Esc close` in `PmenuExtra`
