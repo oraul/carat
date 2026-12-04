@@ -53,3 +53,7 @@
 - [x] 8.4 Finder empty-list text in the doc is the old `No match` (finding: Finder empty-list text in the doc is the old `No match`) [review] (test: make test-one T=test/docs_finder_empty_review.rb)
 - [x] 8.5 README still describes the bottom-row diagnostic and the progress bar (finding: README still describes the bottom-row diagnostic and the progress bar) [review] (test: make test-one T=test/docs_readme_progress_review.rb)
 - [x] 8.6 Option.icons comment still says the ascii set draws the progress bar (finding: Option.icons comment still says the ascii set draws the progress bar) [review] (test: make test-one T=test/config_icons_comment_review.rb)
+
+## 9. Verify
+
+- [x] 9.1 Answer a failed text from a bare host's option and working directory, so make diagnose leaves their readers resolved (test: make test-one T=test/use_cases_plugin_host_base.rb)
