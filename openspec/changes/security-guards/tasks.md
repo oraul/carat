@@ -21,7 +21,7 @@
 - [x] 3.7 Use GlobalMarks#active? in shift and point GlobalArgs' comment at DelimitedPattern [sprint 3] (test: make test-one T=test/domain_global.rb)
 - [x] 3.8 Build RegisterCount.writable? on Registers [sprint 3] (test: make test-one T=test/domain_registers.rb)
 - [x] 3.9 Drop the blank tests SubstituteArgs.parse never decides, and the dead GlobalArgs prose [sprint 3] (test: make test-one T=test/domain_ex_grammar.rb)
-- [ ] 3.10 Create under a parent swapped for a link after ResolveInside refused, or record the Spinel limit [sprint 3] (test: make test-one T=test/drivers_disk_files.rb)
+- [x] 3.10 Create under a parent swapped for a link after ResolveInside refused, or record the Spinel limit [sprint 3] (test: make test-one T=test/drivers_disk_files.rb)
 
 ## 4. Pastes and the key path (sprint task 4, key-input-lows)
 
