@@ -121,6 +121,7 @@ require_relative "../editor_git_signs_stale"
 require_relative "../editor_git_signs_many"
 require_relative "../editor_git_signs_tasks"
 require_relative "../editor_git_bytes"
+require_relative "../editor_git_commit"
 require_relative "../editor_git_words"
 require_relative "../editor_git_root"
 require_relative "../editor_git_unstage"
@@ -316,6 +317,7 @@ when "editor_git_signs_stale" then EditorGitSignsStaleTest.main
 when "editor_git_signs_many" then EditorGitSignsManyTest.main
 when "editor_git_signs_tasks" then EditorGitSignsTasksTest.main
 when "editor_git_bytes" then EditorGitBytesTest.main
+when "editor_git_commit" then EditorGitCommitTest.main
 when "editor_git_words" then EditorGitWordsTest.main
 when "editor_git_root" then EditorGitRootTest.main
 when "editor_git_unstage" then EditorGitUnstageTest.main

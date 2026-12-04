@@ -1152,6 +1152,7 @@ Rules: docs/conventions.md Testing.
 - `test/editor_git_words.rb`
 - `test/editor_git_bytes.rb`
 - `test/use_cases_git_refusal.rb`
+- `test/editor_git_commit.rb`
 
 ### Language service tests
 
