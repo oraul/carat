@@ -852,6 +852,7 @@ module Carat
       plugin.finder.enabled true
       plugin.finder.ignore .git build tmp
       plugin.git_signs.enabled true
+      plugin.git.enabled true
     CARATRC
   end
 end

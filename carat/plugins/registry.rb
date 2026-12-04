@@ -5,13 +5,14 @@ require_relative "explorer/plugin"
 require_relative "ruby/plugin"
 require_relative "finder/plugin"
 require_relative "git_signs/plugin"
+require_relative "git/plugin"
 
 module Carat
   module Plugins
     # The built-in compiled plugins in registry order, one constructor
     # call each, so the compiler sees a fixed list.
     module Registry
-      NAMES = ["explorer", "ruby", "finder", "git_signs"]
+      NAMES = ["explorer", "ruby", "finder", "git_signs", "git"]
 
       #: () -> Array[untyped]
       def self.all
@@ -20,6 +21,7 @@ module Carat
         list << Carat::Plugins::Ruby::Plugin.new
         list << Carat::Plugins::Finder::Plugin.new
         list << Carat::Plugins::GitSigns::Plugin.new
+        list << Carat::Plugins::Git::Plugin.new
         list
       end
     end
