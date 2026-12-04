@@ -326,7 +326,79 @@ PHRASES
   fi
 }
 
-groups=${*:-targets workflow-docs config-docs ex-docs view-docs key-docs summary-docs}
+# group_readme: README.md is written for people, in the order of the sprint:
+# what carat is, a quick start of three commands, what it does today, first
+# steps in the editor, where everything else lives (one line per document),
+# how it is built with AI with one mermaid block, and the license with the
+# Spinel notice; the details it held live in the documents the groups above
+# read, and the tests that read its old text read those documents now.
+group_readme() {
+  grep '^#' README.md > "$work/headings"
+  printf '%s\n' '# carat' '## Quick start' '## What it does today' '## First steps' \
+    '## Where everything else lives' '## How carat is built with AI' '## License' > "$work/want"
+  if ! cmp -s "$work/headings" "$work/want"; then
+    echo "fail: the headings of README.md are not, in order: Quick start, What it does today, First steps, Where everything else lives, How carat is built with AI, License"
+    sed 's/^/  | /' "$work/headings"
+    fail=1
+  fi
+  has_in README.md '## Quick start' << 'PHRASES'
+make toolchain
+make build
+build/bin/carat
+PHRASES
+  if [ "$(section README.md '## Quick start' | grep -c -E '^(make toolchain|make build|build/bin/carat)')" -ne 3 ]; then
+    echo "fail: the quick start of README.md is not three command lines: make toolchain, make build, build/bin/carat"
+    fail=1
+  fi
+  has_in README.md '## First steps' << 'PHRASES'
+<leader>e
+<leader>f
+<C-p>
+PHRASES
+  for doc in architecture design codebase-map conventions compatibility examples plugins spinel-notes workflow pull-requests actions; do
+    if ! section README.md '## Where everything else lives' | grep -q -E "^- \`docs/$doc\.md\`"; then
+      echo "fail: the section Where everything else lives of README.md has no bullet for docs/$doc.md"
+      fail=1
+    fi
+  done
+  has_in README.md '## How carat is built with AI' << 'PHRASES'
+at most 10 rounds
+```mermaid
+PHRASES
+  if [ "$(grep -c '^```mermaid$' README.md)" -ne 1 ]; then
+    echo "fail: README.md does not hold exactly one mermaid block"
+    fail=1
+  fi
+  has_in README.md '## License' << 'PHRASES'
+MIT License
+`LICENSE`
+Spinel
+PHRASES
+  for old in '| `make doctor` |' 'hlsearch' 'fuzzy file finder' 'option.number true' 'JetBrainsMono' '`:g/pattern/command`'; do
+    if grep -q -F -e "$old" README.md; then
+      echo "fail: README.md still holds text that moved to a document: $old"
+      fail=1
+    fi
+  done
+  # the tests that read the README's old text read the documents now, and pass
+  if grep -q -F '$root/README.md' tools/guard_lows_test.sh; then
+    echo "fail: tools/guard_lows_test.sh still reads README.md"
+    fail=1
+  fi
+  if grep -q -F "map group' README.md" tools/architecture_map_test.sh; then
+    echo "fail: tools/architecture_map_test.sh still reads README.md"
+    fail=1
+  fi
+  if grep -q -F 'tidy3: the README names' tools/workflow_test.sh; then
+    echo "fail: tools/workflow_test.sh still reads README.md in its tidy3 group"
+    fail=1
+  fi
+  sh tools/guard_lows_test.sh readme-ranges > "$work/out" 2>&1 || { echo "fail: readme-ranges of tools/guard_lows_test.sh"; sed 's/^/  | /' "$work/out"; fail=1; }
+  sh tools/architecture_map_test.sh generator-text > "$work/out" 2>&1 || { echo "fail: generator-text of tools/architecture_map_test.sh"; sed 's/^/  | /' "$work/out"; fail=1; }
+  sh tools/workflow_test.sh tidy3 max-reviews-readme > "$work/out" 2>&1 || { echo "fail: tidy3 or max-reviews-readme of tools/workflow_test.sh"; sed 's/^/  | /' "$work/out"; fail=1; }
+}
+
+groups=${*:-targets workflow-docs config-docs ex-docs view-docs key-docs summary-docs readme}
 for g in $groups; do
   case $g in
     targets) group_targets ;;
@@ -336,6 +408,7 @@ for g in $groups; do
     view-docs) group_view_docs ;;
     key-docs) group_key_docs ;;
     summary-docs) group_summary_docs ;;
+    readme) group_readme ;;
     *) echo "unknown group: $g"; exit 2 ;;
   esac
 done
