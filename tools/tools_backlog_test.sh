@@ -3,7 +3,7 @@
 # admits and refuses, and the other tools the sprint's tasks touch.
 # tools/tools_test.sh runs every group as a case.
 # Usage: sh tools/tools_backlog_test.sh [GROUP...]   with no group, every group runs;
-# groups: redirect-read, cp-target, openspec-pin, modules, hook-cwd, json-escapes, tilde, uniq-value, cd-relative, change-lookup, printf-header, dangling-link, worktree-once, ruby-guard, trailer-copies, binary-scan, gate-paths, replace-refs, merge-resolution, fail-count, scanner-status, attribution-block, scenario-names, docs-one-fail, session-line, shared-helpers, gates-header, unused-vars
+# groups: redirect-read, cp-target, openspec-pin, modules, hook-cwd, json-escapes, tilde, uniq-value, cd-relative, change-lookup, printf-header, dangling-link, worktree-once, ruby-guard, trailer-copies, binary-scan, gate-paths, replace-refs, merge-resolution, fail-count, scanner-status, attribution-block, scenario-names, docs-one-fail, session-line, shared-helpers, gates-header, unused-vars, hosted-origin
 # Run from anywhere; paths come from this file's place.
 set -u
 here=$(cd "$(dirname "$0")" && pwd)
@@ -696,7 +696,42 @@ group_unused_vars() {
   check "unused-vars: tools/gates.sh reads every variable it assigns" 0 '^done$' unused_in "$here/gates.sh"
 }
 
-groups=${*:-redirect-read cp-target openspec-pin modules hook-cwd json-escapes tilde uniq-value cd-relative change-lookup printf-header dangling-link worktree-once ruby-guard trailer-copies binary-scan gate-paths replace-refs merge-resolution fail-count scanner-status attribution-block scenario-names docs-one-fail session-line shared-helpers gates-header unused-vars}
+# origin_with URL: the origin gate's output in a clone whose origin is URL
+# and whose base origin/main is itself.
+origin_with() {
+  gate_repo "or$$"
+  gq remote add origin "$1"
+  gq update-ref refs/remotes/origin/main HEAD
+  gq config remote.origin.fetch '+refs/heads/*:refs/remotes/origin/*'
+  (cd "$proj/or$$" && BASE=origin/main sh "$here/gates.sh" origin 2>&1)
+}
+
+# hosted_msgs URL: how many refusals of a non-hosted address the origin gate
+# prints for URL.
+hosted_msgs() {
+  origin_with "$1" | grep -c "not an address of a hosted"
+  true
+}
+
+# hosted_equal: the gates' allowlist of hosted origins and the guard's copy
+# are one non-empty line.
+hosted_equal() {
+  a=$(grep '^HOSTED_ORIGIN_RE=' "$here/rules.sh")
+  b=$(grep '^HOSTED_ORIGIN_RE=' "$here/agent_guard.sh")
+  if [ -n "$a" ] && [ "$a" = "$b" ]; then echo same; else echo "differ: [$a] and [$b]"; fi
+}
+
+group_hosted_origin() {
+  FTP="ftp:""//host/x"
+  check "hosted-origin: the gate refuses an address that is no hosted form" 1 "FAIL origin: origin is \"$FTP\", not an address of a hosted repository" origin_with "$FTP"
+  check "hosted-origin: the gate refuses a bare name" 1 'FAIL origin: origin is "somewhere", not an address of a hosted repository' origin_with somewhere
+  check "hosted-origin: the gate refuses a local path" 1 'FAIL origin: origin is "/some/where.git", not an address of a hosted repository' origin_with /some/where.git
+  check "hosted-origin: the gate admits an https address" 0 '^0$' hosted_msgs "$SCHEME//host/x.git"
+  check "hosted-origin: the gate admits a user@host:path address" 0 '^0$' hosted_msgs git@host:x/y.git
+  check "hosted-origin: the guard keeps the gates' allowlist" 0 '^same$' hosted_equal
+}
+
+groups=${*:-redirect-read cp-target openspec-pin modules hook-cwd json-escapes tilde uniq-value cd-relative change-lookup printf-header dangling-link worktree-once ruby-guard trailer-copies binary-scan gate-paths replace-refs merge-resolution fail-count scanner-status attribution-block scenario-names docs-one-fail session-line shared-helpers gates-header unused-vars hosted-origin}
 for g in $groups; do
   case $g in
     redirect-read) group_redirect_read ;;
@@ -727,6 +762,7 @@ for g in $groups; do
     shared-helpers) group_shared_helpers ;;
     gates-header) group_gates_header ;;
     unused-vars) group_unused_vars ;;
+    hosted-origin) group_hosted_origin ;;
     *) echo "unknown group: $g"; exit 2 ;;
   esac
 done

@@ -2097,6 +2097,7 @@ expect "tools backlog: the session-line group passes" 0 '^ok   tools backlog: se
 expect "tools backlog: the shared-helpers group passes" 0 '^ok   tools backlog: shared-helpers$' sh "$here/tools_backlog_test.sh" shared-helpers
 expect "tools backlog: the gates-header group passes" 0 '^ok   tools backlog: gates-header$' sh "$here/tools_backlog_test.sh" gates-header
 expect "tools backlog: the unused-vars group passes" 0 '^ok   tools backlog: unused-vars$' sh "$here/tools_backlog_test.sh" unused-vars
+expect "tools backlog: the hosted-origin group passes" 0 '^ok   tools backlog: hosted-origin$' sh "$here/tools_backlog_test.sh" hosted-origin
 
 echo "$passed/$total passed"
 test "$passed" -eq "$total"
