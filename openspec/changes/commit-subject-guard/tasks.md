@@ -34,3 +34,7 @@
 ## 8. Review round 5 (findings of the reviewer)
 
 - [x] 8.1 design.md still says the subject is the text up to the first line break (finding: design.md still says the subject is the text up to the first line break) [review] (test: sh tools/commit_subject_guard_test.sh review-design-subject)
+
+## 9. Review round 6 (findings of the reviewer)
+
+- [ ] 9.1 A -F file written earlier on the same line is judged by its old content (finding: A -F file written earlier on the same line is judged by its old content) [review] (test: sh tools/commit_subject_guard_test.sh review-stale-file)
