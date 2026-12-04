@@ -127,6 +127,7 @@ require_relative "../use_cases_git_transport"
 require_relative "../use_cases_git_transport_env"
 require_relative "../editor_git_push_pull"
 require_relative "../editor_git_pull_buffers"
+require_relative "../editor_git_pull_filters"
 require_relative "../editor_git_diff"
 require_relative "../editor_git_blame"
 require_relative "../editor_git_diff_refusals"
@@ -334,6 +335,7 @@ when "use_cases_git_transport" then UseCasesGitTransportTest.main
 when "use_cases_git_transport_env" then UseCasesGitTransportEnvTest.main
 when "editor_git_push_pull" then EditorGitPushPullTest.main
 when "editor_git_pull_buffers" then EditorGitPullBuffersTest.main
+when "editor_git_pull_filters" then EditorGitPullFiltersTest.main
 when "editor_git_diff" then EditorGitDiffTest.main
 when "editor_git_blame" then EditorGitBlameTest.main
 when "editor_git_diff_refusals" then EditorGitDiffRefusalsTest.main
