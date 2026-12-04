@@ -2138,5 +2138,6 @@ expect "tools backlog: the metrics-field-glob group passes" 0 '^ok   tools backl
 expect "tools backlog: the metrics-pickers group passes" 0 '^ok   tools backlog: metrics-pickers$' sh "$here/tools_backlog_test.sh" metrics-pickers
 expect "tools backlog: the metrics-grep-lowest group passes" 0 '^ok   tools backlog: metrics-grep-lowest$' sh "$here/tools_backlog_test.sh" metrics-grep-lowest
 expect "tools backlog: the analysis-rounds-digits group passes" 0 '^ok   tools backlog: analysis-rounds-digits$' sh "$here/tools_backlog_test.sh" analysis-rounds-digits
+expect "tools backlog: the generators-compile group passes" 0 '^ok   tools backlog: generators-compile$' sh "$here/tools_backlog_test.sh" generators-compile
 echo "$passed/$total passed"
 test "$passed" -eq "$total"

@@ -3,7 +3,7 @@
 # admits and refuses, and the other tools the sprint's tasks touch.
 # tools/tools_test.sh runs every group as a case.
 # Usage: sh tools/tools_backlog_test.sh [GROUP...]   with no group, every group runs;
-# groups: redirect-read, cp-target, openspec-pin, modules, hook-cwd, json-escapes, tilde, uniq-value, cd-relative, change-lookup, printf-header, dangling-link, worktree-once, ruby-guard, trailer-copies, binary-scan, gate-paths, replace-refs, merge-resolution, fail-count, scanner-status, attribution-block, scenario-names, docs-one-fail, session-line, shared-helpers, gates-header, unused-vars, hosted-origin, ci-scope, ci-scope-renames, ci-scope-one-call, ci-scope-spin-passed, ci-scope-sha-case, ci-scope-defaults, ci-scope-answer-comment, ci-scope-environment, open-pr-branch-read, open-pr-branch-types, open-pr-same-part, open-pr-view-once, open-pr-scanner-status, open-pr-whole-match, risky-config, config-formats, scan-missing-file, scan-scheme-host, bare-assign-compare, scan-log-once, shared-patterns, rules-header, documentation-comment, spec-preview-kept, spec-pin-makefile, run-tests-usage, spinel-trap, docs-lint-budget-comment, docs-lint-sprint-once, docs-lint-own-change, docs-lint-header-lanes, metrics-compare-missing, metrics-field-read, metrics-field-glob, metrics-pickers, metrics-grep-lowest, analysis-rounds-digits
+# groups: redirect-read, cp-target, openspec-pin, modules, hook-cwd, json-escapes, tilde, uniq-value, cd-relative, change-lookup, printf-header, dangling-link, worktree-once, ruby-guard, trailer-copies, binary-scan, gate-paths, replace-refs, merge-resolution, fail-count, scanner-status, attribution-block, scenario-names, docs-one-fail, session-line, shared-helpers, gates-header, unused-vars, hosted-origin, ci-scope, ci-scope-renames, ci-scope-one-call, ci-scope-spin-passed, ci-scope-sha-case, ci-scope-defaults, ci-scope-answer-comment, ci-scope-environment, open-pr-branch-read, open-pr-branch-types, open-pr-same-part, open-pr-view-once, open-pr-scanner-status, open-pr-whole-match, risky-config, config-formats, scan-missing-file, scan-scheme-host, bare-assign-compare, scan-log-once, shared-patterns, rules-header, documentation-comment, spec-preview-kept, spec-pin-makefile, run-tests-usage, spinel-trap, docs-lint-budget-comment, docs-lint-sprint-once, docs-lint-own-change, docs-lint-header-lanes, metrics-compare-missing, metrics-field-read, metrics-field-glob, metrics-pickers, metrics-grep-lowest, analysis-rounds-digits, generators-compile
 # Run from anywhere; paths come from this file's place.
 set -u
 here=$(cd "$(dirname "$0")" && pwd)
@@ -1494,7 +1494,85 @@ group_analysis_rounds_digits() {
   check "analysis-rounds-digits: a rounds value within the budget passes" 0 'root within 3 re-narrowing rounds' ab_report 3
 }
 
-groups=${*:-redirect-read cp-target openspec-pin modules hook-cwd json-escapes tilde uniq-value cd-relative change-lookup printf-header dangling-link worktree-once ruby-guard trailer-copies binary-scan gate-paths replace-refs merge-resolution fail-count scanner-status attribution-block scenario-names docs-one-fail session-line shared-helpers gates-header unused-vars hosted-origin ci-scope ci-scope-renames ci-scope-one-call ci-scope-spin-passed ci-scope-sha-case ci-scope-defaults ci-scope-answer-comment ci-scope-environment open-pr-branch-read open-pr-branch-types open-pr-same-part open-pr-view-once open-pr-scanner-status open-pr-whole-match risky-config config-formats scan-missing-file scan-scheme-host bare-assign-compare scan-log-once shared-patterns rules-header documentation-comment spec-preview-kept spec-pin-makefile run-tests-usage spinel-trap docs-lint-budget-comment docs-lint-sprint-once docs-lint-own-change docs-lint-header-lanes metrics-compare-missing metrics-field-read metrics-field-glob metrics-pickers metrics-grep-lowest analysis-rounds-digits}
+# gc_kit: a copy of the files tools/new.sh writes into, in $proj/gc, and a
+# stub make that logs each call (its words and its directory) to $proj/gc.log,
+# counts a generated file missing when it runs, and fails on the target
+# GC_FAIL.
+gc_kit() {
+  rm -rf "$proj/gc" "$proj/gc-tmp"
+  mkdir -p "$proj/gc" "$proj/gc-tmp"
+  (cd "$root" && tar -cf - carat.rb carat/adapters/editor_assembly.rb docs/codebase-map.md \
+    docs/actions.md docs/compatibility.md test/runner/run_all.rb test/lint.rb \
+    config/plugins.caratrc config/default.caratrc) | (cd "$proj/gc" && tar -xf -)
+  cat > "$proj/gc-make.sh" <<'STUB'
+#!/bin/sh
+echo "make $* in $(pwd)" >> "$GC_LOG"
+for f in carat/use_cases/probe_use_case.rb carat/use_cases/actions/probe_action_handler.rb \
+  carat/use_cases/ex/probe_ex_command_handler.rb test/probe_test.rb carat/plugins/probe_plugin/plugin.rb; do
+  [ -f "$f" ] || echo "missing $f" >> "$GC_LOG"
+done
+[ "${GC_FAIL:-}" = "$1" ] && exit 3
+exit 0
+STUB
+  : > "$proj/gc.log"
+}
+
+# gc_report: tools/generators_check.sh generators over the kit with the stub
+# make (carat.rb of the kit emptied when GC_BREAK is set); prints the script's
+# output, then its status, the stub's targets in order, the calls that found a
+# generated file missing, the calls that ran in the kit itself, the entries
+# the temporary directory keeps, and whether the kit's own files are as they
+# were.
+gc_report() {
+  gc_kit
+  [ -z "${GC_BREAK:-}" ] || : > "$proj/gc/carat.rb"
+  before=$(cat "$proj/gc/carat.rb" "$proj/gc/docs/codebase-map.md" | cksum)
+  GC_LOG=$proj/gc.log MAKE="sh $proj/gc-make.sh" TMPDIR=$proj/gc-tmp sh "$here/generators_check.sh" generators "$proj/gc" 2>&1
+  echo "status=$?"
+  echo "order=$(grep '^make' "$proj/gc.log" | awk '{ print $2 }' | tr '\n' ' ' | sed 's/ *$//')"
+  echo "missing=$(grep -c '^missing' "$proj/gc.log")"
+  echo "intree=$(grep -c " in $proj/gc\$" "$proj/gc.log")"
+  echo "left=$(ls -A "$proj/gc-tmp" | wc -l | tr -d ' ')"
+  [ "$before" = "$(cat "$proj/gc/carat.rb" "$proj/gc/docs/codebase-map.md" | cksum)" ] && echo "kit=same"
+  return 0
+}
+
+# gc_prefix: the first call of the stub make, after a run.
+gc_prefix() {
+  gc_report > /dev/null
+  head -1 "$proj/gc.log"
+}
+
+# gc_failing: gc_report with a stub make that fails on lint.
+gc_failing() {
+  GC_FAIL=lint
+  export GC_FAIL
+  gc_report
+}
+
+# gc_broken: gc_report over a kit whose carat.rb is empty.
+gc_broken() {
+  GC_BREAK=1
+  gc_report
+}
+
+group_generators_compile() {
+  check "generators-compile: a run that works says so" 0 'generators-check: the output of the five generators compiles' gc_report
+  check "generators-compile: a run that works exits 0" 0 '^status=0$' gc_report
+  check "generators-compile: the four targets run in order" 0 '^order=gen-config lint test-build test-run$' gc_report
+  check "generators-compile: every generated file is there when make runs" 0 '^missing=0$' gc_report
+  check "generators-compile: make runs in a copy, not in the tree" 0 '^intree=0$' gc_report
+  check "generators-compile: the toolchain of the tree is the make PREFIX" 0 "PREFIX=$proj/gc/tmp/.toolchain" gc_prefix
+  check "generators-compile: the copy is removed" 0 '^left=0$' gc_report
+  check "generators-compile: the tree's own files are not touched" 0 '^kit=same$' gc_report
+  check "generators-compile: a failing lint fails the script and names it" 0 'generators-check: make lint failed' gc_failing
+  check "generators-compile: a failing lint ends the run" 0 '^order=gen-config lint$' gc_failing
+  check "generators-compile: a failing lint exits 1" 0 '^status=1$' gc_failing
+  check "generators-compile: a refused generator fails the script and names it" 0 'generators-check: new.sh use-case failed' gc_broken
+  check "generators-compile: a refused generator runs no make" 0 '^order=$' gc_broken
+}
+
+groups=${*:-redirect-read cp-target openspec-pin modules hook-cwd json-escapes tilde uniq-value cd-relative change-lookup printf-header dangling-link worktree-once ruby-guard trailer-copies binary-scan gate-paths replace-refs merge-resolution fail-count scanner-status attribution-block scenario-names docs-one-fail session-line shared-helpers gates-header unused-vars hosted-origin ci-scope ci-scope-renames ci-scope-one-call ci-scope-spin-passed ci-scope-sha-case ci-scope-defaults ci-scope-answer-comment ci-scope-environment open-pr-branch-read open-pr-branch-types open-pr-same-part open-pr-view-once open-pr-scanner-status open-pr-whole-match risky-config config-formats scan-missing-file scan-scheme-host bare-assign-compare scan-log-once shared-patterns rules-header documentation-comment spec-preview-kept spec-pin-makefile run-tests-usage spinel-trap docs-lint-budget-comment docs-lint-sprint-once docs-lint-own-change docs-lint-header-lanes metrics-compare-missing metrics-field-read metrics-field-glob metrics-pickers metrics-grep-lowest analysis-rounds-digits generators-compile}
 for g in $groups; do
   case $g in
     redirect-read) group_redirect_read ;;
@@ -1563,6 +1641,7 @@ for g in $groups; do
     metrics-pickers) group_metrics_pickers ;;
     metrics-grep-lowest) group_metrics_grep_lowest ;;
     analysis-rounds-digits) group_analysis_rounds_digits ;;
+    generators-compile) group_generators_compile ;;
     *) echo "unknown group: $g"; exit 2 ;;
   esac
 done
