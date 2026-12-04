@@ -5,7 +5,7 @@
 # Usage: sh tools/guard_lows_test.sh [GROUP...]   with no group, every group runs;
 # groups: skill-guard, skill-matchers, skill-docs, pager, openspec-cmd, spec-range,
 # prefix-docs, map-order, count-docs, paste-docs, openspec-words, design-parent,
-# paste-reads, deferred-links, scenario-names, readme-ranges, task-ids, commit-scopes, commit-scopes-own
+# paste-reads, deferred-links, scenario-names, readme-ranges, task-ids, commit-scopes, commit-scopes-own, commit-scopes-diff
 # Run from anywhere; paths come from this file's place.
 set -u
 here=$(cd "$(dirname "$0")" && pwd)
@@ -334,7 +334,39 @@ group_commit_scopes_own() {
   done
 }
 
-groups=${*:-skill-guard skill-matchers skill-docs pager openspec-cmd spec-range prefix-docs map-order count-docs paste-docs openspec-words design-parent paste-reads deferred-links scenario-names readme-ranges task-ids commit-scopes commit-scopes-own}
+# older_fixture DIR KIND: a repository whose base holds the change aaa-old
+# (task 1.1); the branch has one commit with the scope t3-4 that adds the change
+# own-change (task 3.4) and, as KIND says, deletes or edits aaa-old's tasks.md.
+older_fixture() {
+  git init -q -b main "$1" > /dev/null 2>&1
+  mkdir -p "$1/tools" "$1/openspec/changes/aaa-old"
+  cp "$here/guard_lows_test.sh" "$1/tools/guard_lows_test.sh"
+  echo "- [ ] 1.1 An old task" > "$1/openspec/changes/aaa-old/tasks.md"
+  git -C "$1" add -A
+  git -C "$1" -c user.name=t -c user.email=t@t commit -q -m "chore: base"
+  git -C "$1" checkout -q -b work
+  case $2 in
+    deleted) rm "$1/openspec/changes/aaa-old/tasks.md" ;;
+    *) echo "- [x] 1.1 An old task" > "$1/openspec/changes/aaa-old/tasks.md" ;;
+  esac
+  mkdir -p "$1/openspec/changes/own-change"
+  echo "- [ ] 3.4 A task" > "$1/openspec/changes/own-change/tasks.md"
+  git -C "$1" add -A
+  git -C "$1" -c user.name=t -c user.email=t@t commit -q -m "feat(t3-4): a task"
+}
+
+# A tasks.md the branch only deletes or edits is not the branch's change: the
+# one the branch adds is.
+group_commit_scopes_diff() {
+  for kind in deleted edited; do
+    fx="$proj/older-$kind"
+    older_fixture "$fx" "$kind"
+    check "commit-scopes-diff: an older change's tasks.md is $kind" 0 '^ok   guard lows: commit-scopes$' \
+      sh -c 'cd "$1" && BASE=main sh tools/guard_lows_test.sh commit-scopes 2>&1; r=$?; exit $r' _ "$fx"
+  done
+}
+
+groups=${*:-skill-guard skill-matchers skill-docs pager openspec-cmd spec-range prefix-docs map-order count-docs paste-docs openspec-words design-parent paste-reads deferred-links scenario-names readme-ranges task-ids commit-scopes commit-scopes-own commit-scopes-diff}
 for g in $groups; do
   case $g in
     skill-guard) group_skill_guard ;;
@@ -356,6 +388,7 @@ for g in $groups; do
     task-ids) group_task_ids ;;
     commit-scopes) group_commit_scopes ;;
     commit-scopes-own) group_commit_scopes_own ;;
+    commit-scopes-diff) group_commit_scopes_diff ;;
     *) echo "unknown group: $g"; exit 2 ;;
   esac
 done
