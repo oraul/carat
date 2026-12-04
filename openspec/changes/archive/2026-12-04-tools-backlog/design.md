@@ -420,3 +420,7 @@ The seven findings of the first review round, each one group of tools/tools_back
 - The stray file (20.1). The empty test/editor_float_footer.rb.new is removed; no task names it and origin/main has none.
 - The modes (20.2). tools/agent_guard.sh keeps its executable bit and tools/spec_validate.sh stays without one, as on origin/main; no task changes a mode, and every caller runs both through sh.
 - The wrap (20.3). The comment lines this change adds to tools/gates.sh, tools/docs_lint.sh, tools/metrics.sh, and tools/spinel_warnings.sh are rewrapped at 76 columns; a new group reads the added lines against the merge base, so a long comment line that origin/main already holds is left alone.
+
+## The review of round 2.1 (task 21.1)
+
+- The scopes comment (21.1). The comment above group_commit_scopes in tools/readme_rewrite_test.sh now says that the tasks.md of each change the branch adds is read first and the branch's own change by name is the fallback; a new group reads that comment.
