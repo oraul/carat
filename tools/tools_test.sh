@@ -2229,6 +2229,7 @@ expect "tools backlog: the tools-test-toolchain-case group passes" 0 '^ok   tool
 expect "tools backlog: the tools-test-refspec-once group passes" 0 '^ok   tools backlog: tools-test-refspec-once$' sh "$here/tools_backlog_test.sh" tools-test-refspec-once
 expect "tools backlog: the tools-test-compare-message group passes" 0 '^ok   tools backlog: tools-test-compare-message$' sh "$here/tools_backlog_test.sh" tools-test-compare-message
 expect "tools backlog: the count-names group passes" 0 '^ok   tools backlog: count-names$' sh "$here/tools_backlog_test.sh" count-names
+expect "tools backlog: the url-userinfo group passes" 0 '^ok   tools backlog: url-userinfo$' sh "$here/tools_backlog_test.sh" url-userinfo
 expect "tools backlog: the origin-url-lines group passes" 0 '^ok   tools backlog: origin-url-lines$' sh "$here/tools_backlog_test.sh" origin-url-lines
 echo "$passed/$total passed"
 test "$passed" -eq "$total"
