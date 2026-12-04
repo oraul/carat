@@ -4,7 +4,7 @@
 # subject is over 72 characters, and the lines of the agent file and the
 # documents that say so. tools/tools_test.sh runs every group as a case.
 # Usage: sh tools/commit_subject_guard_test.sh [GROUP...]   with no group, every group runs;
-# groups: subject-m, subject-file, subject-docs, review-cd, review-semicolon, review-leading-break, review-paragraph, review-header-width, review-design-subject, review-stale-file, review-git-write, review-script-write, review-tools-case, review-comment-width, review-blank-m
+# groups: subject-m, subject-file, subject-docs, review-cd, review-semicolon, review-leading-break, review-paragraph, review-header-width, review-design-subject, review-stale-file, review-git-write, review-script-write, review-tools-case, review-comment-width, review-blank-m, review-worktree-write
 # Run from anywhere; paths come from this file's place.
 set -u
 here=$(cd "$(dirname "$0")" && pwd)
@@ -484,7 +484,26 @@ group_review_blank_m() {
     bash_call "git commit -q -m \\\"feat: x\\\" -m \\\"$s80\\\""
 }
 
-groups=${*:-subject-m subject-file subject-docs review-cd review-semicolon review-leading-break review-paragraph review-header-width review-design-subject review-stale-file review-git-write review-script-write review-tools-case review-comment-width review-blank-m}
+group_review_worktree_write() {
+  s72=$(subj 72)
+  stale_tail="git commit -F with a file written earlier on the line"
+  mkdir -p "$proj/tmp"
+  printf '%s\n' "$s72" > "$proj/tmp/message.txt"
+  check "review-worktree-write: contributor refuses a -F file git worktree add checks out" 2 "$stale_tail" \
+    bash_call "git worktree add tmp/.zz && git -C tmp/.zz commit -q -F m.txt"
+  check "review-worktree-write: contributor refuses --file=FILE after git worktree add" 2 "$stale_tail" \
+    bash_call "git worktree add --detach tmp/.zz origin/main && git commit -q --file=tmp/message.txt"
+  check "review-worktree-write: contributor passes git worktree add before a -m message" 0 '^$' \
+    bash_call "git worktree add tmp/.zz && git -C tmp/.zz commit -q -m \\\"feat: x\\\""
+  check "review-worktree-write: contributor passes git worktree add before -F -" 0 '^$' \
+    bash_call "git worktree add tmp/.zz && git commit -q -F -"
+  check "review-worktree-write: contributor passes git worktree add after the commit" 0 '^$' \
+    bash_call "git commit -q -F tmp/message.txt && git worktree add tmp/.zz"
+  check "review-worktree-write: contributor passes git worktree list before -F FILE" 0 '^$' \
+    bash_call "git worktree list && git commit -q -F tmp/message.txt"
+}
+
+groups=${*:-subject-m subject-file subject-docs review-cd review-semicolon review-leading-break review-paragraph review-header-width review-design-subject review-stale-file review-git-write review-script-write review-tools-case review-comment-width review-blank-m review-worktree-write}
 for g in $groups; do
   case $g in
     subject-m) group_subject_m ;;
@@ -502,6 +521,7 @@ for g in $groups; do
     review-tools-case) group_review_tools_case ;;
     review-comment-width) group_review_comment_width ;;
     review-blank-m) group_review_blank_m ;;
+    review-worktree-write) group_review_worktree_write ;;
     *) echo "unknown group: $g"; exit 2 ;;
   esac
 done

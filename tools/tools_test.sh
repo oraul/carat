@@ -2032,6 +2032,7 @@ expect "commit subject guard: the review-script-write group passes" 0 '^ok   com
 expect "commit subject guard: the review-tools-case group passes" 0 '^ok   commit subject guard: review-tools-case$' sh "$here/commit_subject_guard_test.sh" review-tools-case
 expect "commit subject guard: the review-comment-width group passes" 0 '^ok   commit subject guard: review-comment-width$' sh "$here/commit_subject_guard_test.sh" review-comment-width
 expect "commit subject guard: the review-blank-m group passes" 0 '^ok   commit subject guard: review-blank-m$' sh "$here/commit_subject_guard_test.sh" review-blank-m
+expect "commit subject guard: the review-worktree-write group passes" 0 '^ok   commit subject guard: review-worktree-write$' sh "$here/commit_subject_guard_test.sh" review-worktree-write
 
 # The README rewrite's test (tools/readme_rewrite_test.sh): an unknown group is
 # refused, and each group reads the documents the old README's text moved to.
