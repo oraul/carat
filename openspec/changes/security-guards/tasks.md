@@ -8,7 +8,7 @@
 
 ## 2. The risky git keys include the pager keys (sprint task 2, risky-config-pager)
 
-- [ ] 2.1 Add the pager keys to the two RISKY_CONFIG lines of tools/rules.sh and tools/agent_guard.sh together, refused by the guard and the origin gate, core.pager still refused [sprint 2] (test: sh tools/guard_lows_test.sh pager)
+- [x] 2.1 Add the pager keys to the two RISKY_CONFIG lines of tools/rules.sh and tools/agent_guard.sh together, refused by the guard and the origin gate, core.pager still refused [sprint 2] (test: sh tools/guard_lows_test.sh pager)
 
 ## 3. File operations and ex ranges (sprint task 3, ex-files-lows)
 
