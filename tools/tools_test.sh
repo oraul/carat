@@ -2099,6 +2099,7 @@ expect "tools backlog: the gates-header group passes" 0 '^ok   tools backlog: ga
 expect "tools backlog: the unused-vars group passes" 0 '^ok   tools backlog: unused-vars$' sh "$here/tools_backlog_test.sh" unused-vars
 expect "tools backlog: the hosted-origin group passes" 0 '^ok   tools backlog: hosted-origin$' sh "$here/tools_backlog_test.sh" hosted-origin
 expect "tools backlog: the ci-scope group passes" 0 '^ok   tools backlog: ci-scope$' sh "$here/tools_backlog_test.sh" ci-scope
+expect "tools backlog: the ci-scope-renames group passes" 0 '^ok   tools backlog: ci-scope-renames$' sh "$here/tools_backlog_test.sh" ci-scope-renames
 
 echo "$passed/$total passed"
 test "$passed" -eq "$total"

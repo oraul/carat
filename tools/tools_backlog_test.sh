@@ -3,7 +3,7 @@
 # admits and refuses, and the other tools the sprint's tasks touch.
 # tools/tools_test.sh runs every group as a case.
 # Usage: sh tools/tools_backlog_test.sh [GROUP...]   with no group, every group runs;
-# groups: redirect-read, cp-target, openspec-pin, modules, hook-cwd, json-escapes, tilde, uniq-value, cd-relative, change-lookup, printf-header, dangling-link, worktree-once, ruby-guard, trailer-copies, binary-scan, gate-paths, replace-refs, merge-resolution, fail-count, scanner-status, attribution-block, scenario-names, docs-one-fail, session-line, shared-helpers, gates-header, unused-vars, hosted-origin, ci-scope
+# groups: redirect-read, cp-target, openspec-pin, modules, hook-cwd, json-escapes, tilde, uniq-value, cd-relative, change-lookup, printf-header, dangling-link, worktree-once, ruby-guard, trailer-copies, binary-scan, gate-paths, replace-refs, merge-resolution, fail-count, scanner-status, attribution-block, scenario-names, docs-one-fail, session-line, shared-helpers, gates-header, unused-vars, hosted-origin, ci-scope, ci-scope-renames
 # Run from anywhere; paths come from this file's place.
 set -u
 here=$(cd "$(dirname "$0")" && pwd)
@@ -828,7 +828,25 @@ group_ci_scope() {
     scope_in cs5 EVENT=pull_request
 }
 
-groups=${*:-redirect-read cp-target openspec-pin modules hook-cwd json-escapes tilde uniq-value cd-relative change-lookup printf-header dangling-link worktree-once ruby-guard trailer-copies binary-scan gate-paths replace-refs merge-resolution fail-count scanner-status attribution-block scenario-names docs-one-fail session-line shared-helpers gates-header unused-vars hosted-origin ci-scope}
+# A code file moved to a Markdown path, whole, so git lists it as a rename.
+change_moved() { gq mv tools/y.sh docs/y.md; }
+
+group_ci_scope_renames() {
+  ci_repo rn1
+  change_moved
+  gcommit "chore: move a code file to a Markdown path"
+  check "ci-scope-renames: a code file moved to a Markdown path runs" 0 '^run=true: tools/y[.]sh is code' \
+    scope_in rn1 EVENT=pull_request
+  green_repo rn2 change_moved
+  check "ci-scope-renames: a code file moved since the last green head runs" 0 '^run=true: tools/y[.]sh is code.*changed since the last green head' green_in rn2
+  ci_repo rn3
+  gq mv docs/notes.md docs/moved.md
+  gcommit "chore: move documentation"
+  check "ci-scope-renames: a documentation file moved to a documentation path still skips" 0 '^run=false: only documentation that no test reads changed' \
+    scope_in rn3 EVENT=pull_request
+}
+
+groups=${*:-redirect-read cp-target openspec-pin modules hook-cwd json-escapes tilde uniq-value cd-relative change-lookup printf-header dangling-link worktree-once ruby-guard trailer-copies binary-scan gate-paths replace-refs merge-resolution fail-count scanner-status attribution-block scenario-names docs-one-fail session-line shared-helpers gates-header unused-vars hosted-origin ci-scope ci-scope-renames}
 for g in $groups; do
   case $g in
     redirect-read) group_redirect_read ;;
@@ -861,6 +879,7 @@ for g in $groups; do
     unused-vars) group_unused_vars ;;
     hosted-origin) group_hosted_origin ;;
     ci-scope) group_ci_scope ;;
+    ci-scope-renames) group_ci_scope_renames ;;
     *) echo "unknown group: $g"; exit 2 ;;
   esac
 done
