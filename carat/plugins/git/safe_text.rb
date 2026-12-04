@@ -65,12 +65,16 @@ module Carat
         # Whether the code point is an invisible format or separator
         # character: a bidirectional embedding, override, isolate, or mark
         # (U+061C, U+200E, U+200F, U+202A to U+202E, U+2066 to U+2069), a
-        # zero-width character (U+200B to U+200D, U+FEFF), or the line or
-        # paragraph separator (U+2028, U+2029).
+        # zero-width character (U+200B to U+200D, U+FEFF), the line or
+        # paragraph separator (U+2028, U+2029), the soft hyphen (U+00AD),
+        # the word joiner and the invisible operators (U+2060 to U+206F),
+        # the interlinear annotation marks (U+FFF9 to U+FFFB), or a tag
+        # character (U+E0000 to U+E007F).
         #: (Integer) -> bool
         def self.format_control?(code)
-          code == 0x061C || code == 0xFEFF || (code >= 0x200B && code <= 0x200F) ||
-            (code >= 0x2028 && code <= 0x202E) || (code >= 0x2066 && code <= 0x2069)
+          code == 0x00AD || code == 0x061C || code == 0xFEFF || (code >= 0x200B && code <= 0x200F) ||
+            (code >= 0x2028 && code <= 0x202E) || (code >= 0x2060 && code <= 0x206F) ||
+            (code >= 0xFFF9 && code <= 0xFFFB) || (code >= 0xE0000 && code <= 0xE007F)
         end
       end
     end

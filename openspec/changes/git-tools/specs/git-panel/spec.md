@@ -27,7 +27,11 @@ A status output at or above the read cap of 65,532 bytes SHALL show the list cut
 - **THEN** the panel lists whole entries only and its last row is the truncated marker
 
 ### Requirement: Names from git are shown as safe text
-The panel SHALL show each path with its control characters and invisible format characters (an escape, U+202E) as spaces, so a name cannot send an escape sequence or reorder its row.
+The panel SHALL show each path with its control characters and invisible format characters (an escape, U+202E, the soft hyphen, U+2060 to U+206F, U+FFF9 to U+FFFB, the tag characters U+E0000 to U+E007F) as spaces, so a name cannot send an escape sequence or reorder its row.
+
+#### Scenario: A name holding a word joiner differs from the plain name
+- **WHEN** git answers a file named with U+2060 between two letters beside one named with the letters alone
+- **THEN** the panel shows a space in place of U+2060, and the explorer shows `?` and the marker
 
 #### Scenario: A name holding an escape and U+202E shows safe
 - **WHEN** git answers a file whose name holds an escape character and U+202E

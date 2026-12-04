@@ -133,7 +133,8 @@ module Carat
 
         # Whether a path holds a control character or an invisible format
         # or separator character (a bidirectional control, a zero-width
-        # character, the line or paragraph separator).
+        # character, the line or paragraph separator, the soft hyphen, the
+        # word joiner and invisible operators, an annotation mark, a tag).
         #: (String) -> bool
         def self.odd?(path)
           path.each_char do |char|
@@ -159,8 +160,9 @@ module Carat
         # separator character.
         #: (Integer) -> bool
         def self.odd_code?(code)
-          return true if code < 0x20 || (code >= 0x7F && code < 0xA0) || code == 0x061C || code == 0xFEFF
-          (code >= 0x200B && code <= 0x200F) || (code >= 0x2028 && code <= 0x202E) || (code >= 0x2066 && code <= 0x2069)
+          return true if code < 0x20 || (code >= 0x7F && code < 0xA0) || code == 0x00AD || code == 0x061C || code == 0xFEFF
+          return true if (code >= 0x200B && code <= 0x200F) || (code >= 0x2028 && code <= 0x202E) || (code >= 0x2060 && code <= 0x206F)
+          (code >= 0xFFF9 && code <= 0xFFFB) || (code >= 0xE0000 && code <= 0xE007F)
         end
 
         # The line with the mark in the last cell of a row of width cells,
