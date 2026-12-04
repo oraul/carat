@@ -271,3 +271,30 @@ A pull SHALL first read the repository root and HEAD, and when it ends with stat
 #### Scenario: A slow git leaves keys handled while the diff waits
 - **WHEN** the diff has not answered
 - **THEN** keys are handled and frames drawn, and the diff is shown when git answers
+
+### Requirement: The diff and the blame refuse what git cannot show
+The diff and the blame SHALL refuse with a message, and run no diff or blame, a buffer with no file and a path outside the working directory (no git run at all), a file the tracked check does not name (only that check run), a repository with no commit (the check, the filter check, and HEAD run), a repository whose own configuration sets a filter driver (the check and the filter check run, the message naming the key), and, for the blame alone, a file added and not committed (the check that HEAD holds the file run, no blame). The diff of a file added and not committed SHALL be shown, the whole file as added, and a filter driver of the user's own configuration SHALL NOT refuse either.
+
+#### Scenario: A buffer with no file, and a path outside the tree, run no git
+- **WHEN** `<leader>gd` or `<leader>gb` is pressed in a buffer with no file or over a file outside the working directory
+- **THEN** no git runs and the message says why
+
+#### Scenario: An untracked file runs only the tracked check
+- **WHEN** the tracked check names no file
+- **THEN** only that check ran and the message says the file is not tracked
+
+#### Scenario: A repository with no commit runs no diff and no blame
+- **WHEN** HEAD does not resolve
+- **THEN** the checks and HEAD ran, no diff or blame ran, and the message says there is no commit
+
+#### Scenario: A file added and not committed has a diff and no blame
+- **WHEN** HEAD holds no such file
+- **THEN** the blame is refused with a message and no blame runs, while the diff against HEAD runs and shows the whole file as added
+
+#### Scenario: A filter driver of the repository refuses the diff and the blame
+- **WHEN** the filter check answers a key of the scope `local`
+- **THEN** nothing runs after the check and the message names the key
+
+#### Scenario: The user's own filter driver is not refused
+- **WHEN** the filter check answers a key of the scope `global`
+- **THEN** the diff runs

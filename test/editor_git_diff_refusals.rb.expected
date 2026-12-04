@@ -1,0 +1,14 @@
+ok   a buffer with no file has no diff: no git ran and the message says so
+ok   a file outside the working directory has no diff: no git ran and the message says so
+ok   a buffer with no file has no blame: no git ran and the message says so
+ok   a file outside the working directory has no blame: no git ran and the message says so
+ok   an untracked file has no diff: only the tracked check ran
+ok   an untracked file has no blame: only the tracked check ran
+ok   a repository with no commit has no diff: the check, the filters, and HEAD ran, no more
+ok   a repository with no commit has no blame: the check, the filters, and HEAD ran, no more
+ok   a file added and not committed has no blame: HEAD was asked whether it holds the file, and no blame ran
+ok   its diff against HEAD runs and is shown: the whole file as added
+ok   a filter driver of the repository's own file refuses the diff: the message names the key and nothing ran after the check
+ok   a filter driver of the repository's own file refuses the blame: the message names the key and nothing ran after the check
+ok   a filter driver of the global scope does not refuse the diff
+editor_git_diff_refusals: 13 passed, 0 failed

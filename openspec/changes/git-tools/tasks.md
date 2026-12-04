@@ -39,4 +39,5 @@
 
 - [x] 4.1 A command and its key open the file's diff against HEAD in a scratch buffer beside it, colored by the plugin's tokenizer, a tracked check first, a note for an unsaved buffer [sprint 4] (test: make test-one T=test/editor_git_diff.rb)
 - [x] 4.2 A command and its key show the blame of the cursor's line in a float with its commit, author, and date as safe text, a line not committed yet shown so [sprint 4] (test: make test-one T=test/editor_git_blame.rb)
-- [ ] 4.3 An untracked file, a new buffer, a path outside the tree, a repository with no commit, and a file added and not committed answered with a message and no git run beyond the check [sprint 4] (test: make test-one T=test/editor_git_diff_refusals.rb)
+- [ ] 4.3 An untracked file, a new buffer, a path outside the tree, a repository with no commit, and a file added and not committed answered with a message and no git run beyond the check [sprint 4] (dup-of: 4.1)
+  the tracked check first, the checks of the filter drivers, HEAD, and whether HEAD holds the file, and each refusal message were the work of 4.1 and 4.2, whose chain already holds; test/editor_git_diff_refusals.rb adds a row for every refusal and both keys as proof, passing at once, so it has no red commit of its own
