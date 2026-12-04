@@ -1540,7 +1540,7 @@ group_v1_records() {
   done
   gone=$(cd "$root/docs/backlog" && for f in $(for a in benchmark checker contributor merger planner quality-reviewer security-reviewer scout; do echo "_claude/agents/$a.md.md"; done) _claude/commands/review.md.md _claude/workflows/deliver-change.js.md _claude/workflows/periodic-review.js.md _claude/workflows/sprint-planning.js.md docs/contributor-notes.md.md docs/goals.md.md docs/metrics-backlog.tsv.md docs/metrics-feature.tsv.md docs/sprints.tsv.md tools/brief.sh.md tools/ci_wait.sh.md tools/lane_facts.sh.md tools/run_state.sh.md; do [ ! -e "$f" ] || echo "$f"; done)
   expect "v1-records: no backlog file is about a removed file" 0 '^none$' echo "${gone:-none}"
-  expect "v1-records: the other backlog files stay for the planner" 0 '^ok$' sh -c "test -f '$root/docs/backlog/carat/adapters/frame_presenter.rb.md' && test -f '$root/docs/backlog/carat/drivers/process_runner.rb.md' && echo ok"
+  expect "v1-records: the other backlog files stay for the planner" 0 '^ok$' sh -c "test -f '$root/docs/backlog/carat/adapters/frame_presenter.rb.md' && test -f '$root/docs/backlog/docs/compatibility.md.md' && echo ok"
   expect "v1-records: the queues hold no item about v1's workflows, run state, lanes, or records" 0 '^0$' sh -c "cat '$root/docs/queue-feature.md' '$root/docs/queue-backlog.md' | grep -c -E 'deliver-change|sprint-planning|periodic-review|run_state|run-state-sweep|lane_facts|brief[.]sh|ci_wait|WAIT_STEP|goals[.]md|sprints[.]tsv|metrics-(feature|backlog)|docs/findings'; true"
   expect "v1-records: the workflow tests read no removed record" 0 '^0$' sh -c "grep -c -F '/docs/goals''.md' '$here/workflow_test.sh'; true"
 }
