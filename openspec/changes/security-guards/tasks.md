@@ -13,7 +13,7 @@
 ## 3. File operations and ex ranges (sprint task 3, ex-files-lows)
 
 - [x] 3.1 Resolve +N, -N, and ; in an ex range, and a count before the colon, as Vim does [sprint 3] (test: make test-one T=test/editor_ex_offsets.rb)
-- [ ] 3.2 Resolve /pat/ and ?pat? in an ex range under a budget [sprint 3] (test: make test-one T=test/editor_ex_patterns.rb)
+- [x] 3.2 Resolve /pat/ and ?pat? in an ex range under a budget [sprint 3] (test: make test-one T=test/editor_ex_patterns.rb)
 - [ ] 3.3 Resolve the marks 'a to 'z in an ex range [sprint 3] (test: make test-one T=test/editor_ex_marks.rb)
 - [ ] 3.4 Share one capped number reader, one letter test, and one count reader between ExRange, SubstituteArgs, and RegisterCount [sprint 3] (test: make test-one T=test/domain_substitute.rb)
 - [ ] 3.5 Share one count range between :d and :s [sprint 3] (test: make test-one T=test/use_cases_ex.rb)
