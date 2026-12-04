@@ -3,7 +3,7 @@
 # admits and refuses, the lines of the agent files and docs it relies on.
 # tools/tools_test.sh runs every group as a case.
 # Usage: sh tools/guard_lows_test.sh [GROUP...]   with no group, every group runs;
-# groups: skill-guard, skill-matchers, skill-docs, pager, openspec-cmd
+# groups: skill-guard, skill-matchers, skill-docs, pager, openspec-cmd, spec-range
 # Run from anywhere; paths come from this file's place.
 set -u
 here=$(cd "$(dirname "$0")" && pwd)
@@ -138,7 +138,19 @@ group_openspec_cmd() {
   check "openspec-cmd: no npx ran for the stub marker" 0 '^$' spec_npx
 }
 
-groups=${*:-skill-guard skill-matchers skill-docs pager openspec-cmd}
+# The change's delta of the command-line-mode spec: its modified range
+# requirement refuses no pattern and no mark a to z, which its added
+# requirement resolves.
+group_spec_range() {
+  delta="$root/openspec/changes/security-guards/specs/command-line-mode/spec.md"
+  [ -f "$delta" ] || delta="$(ls -d "$root"/openspec/changes/archive/*-security-guards 2> /dev/null | tail -1)/specs/command-line-mode/spec.md"
+  check "spec-range: the modified requirement no longer refuses a pattern" 0 '^none$' \
+    sh -c 'grep -q -F -e "a pattern or a mark other than" "$1" || echo none' _ "$delta"
+  check "spec-range: the modified requirement refuses only a mark other than the resolved ones" 0 '^yes$' \
+    sh -c 'grep -q -F -e "a mark other than \`'"'"'<\`, \`'"'"'>\`, and \`'"'"'a\` to \`'"'"'z\`" "$1" && echo yes' _ "$delta"
+}
+
+groups=${*:-skill-guard skill-matchers skill-docs pager openspec-cmd spec-range}
 for g in $groups; do
   case $g in
     skill-guard) group_skill_guard ;;
@@ -146,6 +158,7 @@ for g in $groups; do
     skill-docs) group_skill_docs ;;
     pager) group_pager ;;
     openspec-cmd) group_openspec_cmd ;;
+    spec-range) group_spec_range ;;
     *) echo "unknown group: $g"; exit 2 ;;
   esac
 done

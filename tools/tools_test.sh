@@ -1972,6 +1972,7 @@ expect "guard lows: the skill-matchers group passes" 0 '^ok   guard lows: skill-
 expect "guard lows: the skill-docs group passes" 0 '^ok   guard lows: skill-docs$' sh "$here/guard_lows_test.sh" skill-docs
 expect "guard lows: the pager group passes" 0 '^ok   guard lows: pager$' sh "$here/guard_lows_test.sh" pager
 expect "guard lows: the openspec-cmd group passes" 0 '^ok   guard lows: openspec-cmd$' sh "$here/guard_lows_test.sh" openspec-cmd
+expect "guard lows: the spec-range group passes" 0 '^ok   guard lows: spec-range$' sh "$here/guard_lows_test.sh" spec-range
 
 echo "$passed/$total passed"
 test "$passed" -eq "$total"
