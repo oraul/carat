@@ -554,7 +554,118 @@ group_mermaid() {
   esac
 }
 
-groups=${*:-targets workflow-docs config-docs ex-docs view-docs key-docs summary-docs readme budget paragraphs mermaid}
+# git_q ARGS: git as Claude, on a main branch.
+git_q() {
+  git -c user.name=Claude -c user.email=noreply@anthropic.com -c init.defaultBranch=main "$@"
+}
+
+# gate_repo NAME: a repository with a base commit on main and the branch
+# chore/NAME checked out, changed into; nothing printed.
+gate_repo() {
+  cd "$work" || exit 2
+  rm -rf "$1"
+  git_q init -q "$1"
+  cd "$1" || exit 2
+  mkdir -p docs config tools
+  printf '## build: compile\nbuild:\n\ttrue\n' > Makefile
+  echo "# map" > docs/codebase-map.md
+  echo "# rules" > CLAUDE.md
+  echo "# readme" > README.md
+  echo "# conventions" > docs/conventions.md
+  echo "# examples" > docs/examples.md
+  echo "# compatibility" > docs/compatibility.md
+  echo "# architecture" > docs/architecture.md
+  echo "# workflow" > docs/workflow.md
+  echo "option.number true" > config/default.caratrc
+  git_q add -A
+  git_q commit -q -m "chore: base" -m "Co-Authored-By: Claude <noreply@anthropic.com>"
+  git_q checkout -q -b "chore/$1"
+}
+
+# gate_commit: commit everything.
+gate_commit() {
+  git_q add -A
+  git_q commit -q -m "chore: change" -m "Co-Authored-By: Claude <noreply@anthropic.com>"
+}
+
+# gate_docs: the docs gate of tools/gates.sh against main, its status and
+# output on standard output, the status on the last line.
+gate_docs() {
+  BASE=main sh "$here/gates.sh" docs 2>&1
+  echo "status $?"
+}
+
+# expect_gate NAME STATUS PATTERN: the docs gate ends with STATUS and says PATTERN.
+expect_gate() {
+  out=$(gate_docs)
+  case $out in
+    *"status $2"*) ;;
+    *) echo "fail: $1: the docs gate did not end with status $2"; printf '%s\n' "$out" | sed 's/^/  | /'; fail=1; return ;;
+  esac
+  printf '%s\n' "$out" | grep -q -E -- "$3" || { echo "fail: $1: the docs gate did not say /$3/"; printf '%s\n' "$out" | sed 's/^/  | /'; fail=1; }
+}
+
+# spec_delta: a delta spec of a change c, with one added scenario.
+spec_delta() {
+  mkdir -p openspec/changes/c/specs/a
+  printf '## ADDED Requirements\n\n### Requirement: Ghosts\n\n#### Scenario: Lint refuses a ghost\n' > openspec/changes/c/specs/a/spec.md
+}
+
+# group_gates: the docs gate of tools/gates.sh asks for the document that
+# holds the moved text in place of README.md: a default configuration
+# change needs docs/compatibility.md or docs/examples.md, and a spec change
+# needs docs/compatibility.md and docs/architecture.md, or a proposal line
+# saying why one stays; nothing else asks for README.md.
+group_gates() {
+  gate_repo gates-config
+  echo "option.tabstop 2" >> config/default.caratrc
+  gate_commit
+  expect_gate "a default configuration change without a document" 1 "neither docs/compatibility.md nor docs/examples.md"
+  echo more >> README.md
+  gate_commit
+  expect_gate "a README.md change does not stand for the documents" 1 "neither docs/compatibility.md nor docs/examples.md"
+  echo more >> docs/examples.md
+  gate_commit
+  expect_gate "a default configuration change with docs/examples.md" 0 "ok   docs"
+  gate_repo gates-config2
+  echo "option.tabstop 2" >> config/default.caratrc
+  echo more >> docs/compatibility.md
+  gate_commit
+  expect_gate "a default configuration change with docs/compatibility.md" 0 "ok   docs"
+  gate_repo gates-compat
+  echo more >> docs/compatibility.md
+  gate_commit
+  expect_gate "a compatibility table change asks for no README.md" 0 "ok   docs"
+  gate_repo gates-agent
+  mkdir -p .claude/agents
+  echo agent > .claude/agents/new.md
+  echo more >> CLAUDE.md
+  gate_commit
+  expect_gate "an agent change with CLAUDE.md asks for no README.md" 0 "ok   docs"
+  gate_repo gates-spec
+  spec_delta
+  echo "# Proposal" > openspec/changes/c/proposal.md
+  echo more >> README.md
+  gate_commit
+  expect_gate "a spec change with README.md only: compatibility" 1 "a spec changed, but docs/compatibility.md did not"
+  expect_gate "a spec change with README.md only: architecture" 1 "a spec changed, but docs/architecture.md did not"
+  echo more >> docs/compatibility.md
+  echo more >> docs/architecture.md
+  gate_commit
+  expect_gate "a spec change with both documents" 0 "ok   docs"
+  gate_repo gates-spec2
+  spec_delta
+  printf '# Proposal\n\n- docs/compatibility.md: unchanged, no key changes\n- `docs/architecture.md`: unchanged, no layer changes\n' > openspec/changes/c/proposal.md
+  gate_commit
+  expect_gate "a spec change whose proposal says why each document stays" 0 "ok   docs"
+  if sed -n '1,45p' "$here/gates.sh" | grep -q 'README'; then
+    echo "fail: the header of tools/gates.sh still names README.md"
+    fail=1
+  fi
+  cd "$here/.." || exit 2
+}
+
+groups=${*:-targets workflow-docs config-docs ex-docs view-docs key-docs summary-docs readme budget paragraphs mermaid gates}
 for g in $groups; do
   case $g in
     targets) group_targets ;;
@@ -568,6 +679,7 @@ for g in $groups; do
     budget) group_budget ;;
     paragraphs) group_paragraphs ;;
     mermaid) group_mermaid ;;
+    gates) group_gates ;;
     *) echo "unknown group: $g"; exit 2 ;;
   esac
 done

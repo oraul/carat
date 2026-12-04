@@ -1576,14 +1576,23 @@ mkdir -p .claude/agents
 echo agent > .claude/agents/new.md
 commit "chore: agent"
 expect "gates: docs refuses a new agent without CLAUDE.md, docs/conventions.md, or docs/workflow.md" 1 "nor docs/workflow.md changed" gates docs
-expect "gates: docs refuses a process change without README.md" 1 "README.md did not" gates docs
 printf '## lint: check\n' >> Makefile
 echo agents >> CLAUDE.md
-echo agents >> README.md
 commit "docs: rules"
-expect "gates: docs passes with CLAUDE.md and README.md" 0 "ok   docs" gates docs
+expect "gates: docs passes with CLAUDE.md, no README.md asked" 0 "ok   docs" gates docs
 
-# A spec change touches README.md and docs/architecture.md, a process
+# A default configuration change touches docs/compatibility.md or
+# docs/examples.md, the documents that hold the configuration lines.
+fresh docconfig
+mkdir -p config
+echo "option.number true" > config/default.caratrc
+commit "feat: option"
+expect "gates: docs refuses a default configuration change without the documents" 1 "neither docs/compatibility.md nor docs/examples.md" gates docs
+echo more >> docs/examples.md
+commit "docs: examples"
+expect "gates: docs passes a default configuration change with docs/examples.md" 0 "ok   docs" gates docs
+
+# A spec change touches docs/compatibility.md and docs/architecture.md, a process
 # change CLAUDE.md, or the proposal says why each stays.
 spec_file() {
   mkdir -p "$1"
@@ -1593,20 +1602,20 @@ fresh docspec
 spec_file openspec/changes/c/specs/a
 echo "# Proposal" > openspec/changes/c/proposal.md
 commit "feat: spec"
-expect "gates: docs refuses a spec change without README.md" 1 "a spec changed, but README.md did not" gates docs
+expect "gates: docs refuses a spec change without docs/compatibility.md" 1 "a spec changed, but docs/compatibility.md did not" gates docs
 expect "gates: docs refuses a spec change without docs/architecture.md" 1 "a spec changed, but docs/architecture.md did not" gates docs
-printf -- '- README.md: unchanged,\n' >> openspec/changes/c/proposal.md
+printf -- '- docs/compatibility.md: unchanged,\n' >> openspec/changes/c/proposal.md
 commit "docs: no reason"
-expect "gates: docs refuses an unchanged line without a reason" 1 "a spec changed, but README.md did not" gates docs
-printf -- '- README.md: unchanged, no key changes\n- `docs/architecture.md`: unchanged, no layer changes\n' >> openspec/changes/c/proposal.md
+expect "gates: docs refuses an unchanged line without a reason" 1 "a spec changed, but docs/compatibility.md did not" gates docs
+printf -- '- docs/compatibility.md: unchanged, no key changes\n- `docs/architecture.md`: unchanged, no layer changes\n' >> openspec/changes/c/proposal.md
 commit "docs: say why"
 expect "gates: docs passes a spec change whose proposal says why each doc stays" 0 "ok   docs" gates docs
 fresh docspec2
 spec_file openspec/changes/archive/2026-01-01-c/specs/a
-echo x >> README.md
+echo x >> docs/compatibility.md
 echo x > docs/architecture.md
 commit "feat: archived spec with docs"
-expect "gates: docs passes an archived spec change with README.md and docs/architecture.md" 0 "ok   docs" gates docs
+expect "gates: docs passes an archived spec change with docs/compatibility.md and docs/architecture.md" 0 "ok   docs" gates docs
 fresh docproc
 echo "# a note" >> Makefile
 commit "build: note"
@@ -2017,6 +2026,7 @@ expect "readme rewrite: the readme group passes" 0 '^ok   readme rewrite: readme
 expect "readme rewrite: the budget group passes" 0 '^ok   readme rewrite: budget$' sh "$here/readme_rewrite_test.sh" budget
 expect "readme rewrite: the paragraphs group passes" 0 '^ok   readme rewrite: paragraphs$' sh "$here/readme_rewrite_test.sh" paragraphs
 expect "readme rewrite: the mermaid group passes" 0 '^ok   readme rewrite: mermaid$' sh "$here/readme_rewrite_test.sh" mermaid
+expect "readme rewrite: the gates group passes" 0 '^ok   readme rewrite: gates$' sh "$here/readme_rewrite_test.sh" gates
 
 echo "$passed/$total passed"
 test "$passed" -eq "$total"
