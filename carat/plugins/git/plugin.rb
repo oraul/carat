@@ -1,5 +1,6 @@
 require_relative "../../plugin_api"
 require_relative "argv"
+require_relative "diff_tokens"
 require_relative "file_view"
 require_relative "filter_check"
 require_relative "safe_text"
@@ -60,9 +61,11 @@ module Carat
       # beyond the check then. A status that fails, as one naming a file in bytes that are not
       # UTF-8 does, which the host cannot give whole, shows its message as
       # the panel's one row in place of the list. git's output is untrusted text.
-      # :GitBlame and <leader>gb show the blame of the cursor's line in a
-      # float; FileView runs it, as tasks apart from the panel's, and
-      # refuses what git cannot show.
+      # :GitDiff and <leader>gd open the current file's diff against HEAD in
+      # a scratch buffer in the panel's slot, its lines colored by this
+      # plugin's tokenizer (DiffTokens), and :GitBlame and <leader>gb show
+      # the blame of the cursor's line in a float; FileView runs both, as
+      # tasks apart from the panel's, and refuses what git cannot show.
       class Plugin < Carat::PluginApi::Plugin
         NAME = "git"
         TITLE = "git"
@@ -102,6 +105,7 @@ module Carat
         # @rbs @pull_root: String
         # @rbs @pull_head: String
         # @rbs @view: FileView
+        # @rbs @groups: Array[Integer]
 
         #: () -> void
         def initialize
@@ -125,6 +129,7 @@ module Carat
           @pull_root = ""
           @pull_head = ""
           @view = FileView.new
+          @groups = [-1, -1, -1, -1]
         end
 
         # Returns the manifest: default bindings and options are
@@ -145,21 +150,24 @@ module Carat
               "plugin.git.push" => "Push the current branch to its upstream as a job",
               "plugin.git.pull" => "Pull the current branch from its upstream as a job, fast-forward only",
               "plugin.git.cancel" => "Cancel the push or pull that is running",
+              "plugin.git.diff" => "Open the diff of the current file against HEAD in a scratch buffer beside it",
               "plugin.git.blame" => "Show the blame of the cursor's line in a float",
+              "plugin.git.diff_close" => "Close the diff",
               "plugin.git.close" => "Close the git panel"
             },
-            commands: { "Git" => "", "GitPush" => "", "GitPull" => "", "GitCancel" => "", "GitBlame" => "" },
-            bindings: ["keymap.normal <leader>gs plugin.git.panel", "keymap.normal <leader>gp plugin.git.push", "keymap.normal <leader>gl plugin.git.pull", "keymap.normal <leader>gx plugin.git.cancel", "keymap.normal <leader>gb plugin.git.blame"],
+            commands: { "Git" => "", "GitPush" => "", "GitPull" => "", "GitCancel" => "", "GitDiff" => "", "GitBlame" => "" },
+            bindings: ["keymap.normal <leader>gs plugin.git.panel", "keymap.normal <leader>gp plugin.git.push", "keymap.normal <leader>gl plugin.git.pull", "keymap.normal <leader>gx plugin.git.cancel", "keymap.normal <leader>gd plugin.git.diff", "keymap.normal <leader>gb plugin.git.blame"],
             events: [],
-            options: ["plugin.git.width 40", "plugin.git.side right"],
-            option_types: { "width" => "integer", "side" => "string" },
-            filetypes: []
+            options: ["plugin.git.width 40", "plugin.git.side right", "plugin.git.diff_width 60"],
+            option_types: { "width" => "integer", "side" => "string", "diff_width" => "integer" },
+            filetypes: ["git"]
           )
         end
 
         #: (Carat::PluginApi::Host) -> void
         def activate(host)
           @host = host
+          @groups = [group(host, "Comment"), group(host, "Function"), group(host, "String"), group(host, "Exception")]
         end
 
         #: () -> void
@@ -187,7 +195,9 @@ module Carat
           when "plugin.git.push" then send_transport(host, "push")
           when "plugin.git.pull" then pull(host)
           when "plugin.git.cancel" then cancel_transport(host)
+          when "plugin.git.diff" then @view.start(host, "diff")
           when "plugin.git.blame" then @view.start(host, "blame")
+          when "plugin.git.diff_close" then @view.close(host)
           end
         end
 
@@ -213,6 +223,8 @@ module Carat
           return if host.nil?
           if command.name == "GitCancel"
             cancel_transport(host)
+          elsif command.name == "GitDiff"
+            @view.start(host, "diff")
           elsif command.name == "GitBlame"
             @view.start(host, "blame")
           elsif TRANSPORT_WORDS.key?(command.name)
@@ -274,7 +286,25 @@ module Carat
           end
         end
 
+        # Colors a line of the diff buffer, and leaves the panel's rows
+        # plain: the first line decides which buffer it is, and the state
+        # carries the decision to the lines after it.
+        # @rbs filetype: String
+        # @rbs text: String
+        # @rbs state: Integer
+        # @rbs tokens: Array[Integer]
+        def tokenize(filetype, text, state, tokens)
+          DiffTokens.tokenize(text, state, tokens, @groups)
+        end
+
         private
+
+        # The id of the highlight group, -1 when the host has none by it.
+        #: (Carat::PluginApi::Host, String) -> Integer
+        def group(host, name)
+          found = host.syntax_group(name)
+          found.ok ? found.number : -1
+        end
 
         # Asks git for the repository root, as a task, cancelling the one
         # in flight.

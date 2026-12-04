@@ -57,7 +57,7 @@ module PluginsGitDocsTest
     t = Carat::Testing.new("plugins_git_docs")
     actions = read("docs/actions.md")
     manifest = PLUGIN.new.manifest
-    keys = manifest.bindings + PLUGIN.new.panel_keymap
+    keys = manifest.bindings + PLUGIN.new.panel_keymap + Carat::Plugins::Git::FileView::KEYMAP
 
     # Every action of the manifest has a row of its own in docs/actions.md.
     t.table([
@@ -70,10 +70,12 @@ module PluginsGitDocsTest
       ["plugin.git.push has a row", "plugin.git.push", true],
       ["plugin.git.pull has a row", "plugin.git.pull", true],
       ["plugin.git.cancel has a row", "plugin.git.cancel", true],
+      ["plugin.git.diff has a row", "plugin.git.diff", true],
       ["plugin.git.blame has a row", "plugin.git.blame", true],
+      ["plugin.git.diff_close has a row", "plugin.git.diff_close", true],
       ["plugin.git.close has a row", "plugin.git.close", true]
     ]) { |name| manifest.actions.key?(name.to_s) && !row(actions, name.to_s).empty? }
-    t.assert_equal(11, manifest.actions.length, "the rows above name every action of the manifest")
+    t.assert_equal(13, manifest.actions.length, "the rows above name every action of the manifest")
 
     # Every key of the panel, the manifest's binding and the panel's own
     # keymap, is in the row of its action.
@@ -82,7 +84,9 @@ module PluginsGitDocsTest
       ["<leader>gp pushes", ["plugin.git.push", "<leader>gp"], true],
       ["<leader>gl pulls", ["plugin.git.pull", "<leader>gl"], true],
       ["<leader>gx cancels", ["plugin.git.cancel", "<leader>gx"], true],
+      ["<leader>gd opens the diff", ["plugin.git.diff", "<leader>gd"], true],
       ["<leader>gb shows the blame", ["plugin.git.blame", "<leader>gb"], true],
+      ["q closes the diff", ["plugin.git.diff_close", "q"], true],
       ["Enter opens the file", ["plugin.git.open", "<CR>"], true],
       ["s stages", ["plugin.git.stage", "s"], true],
       ["u unstages", ["plugin.git.unstage", "u"], true],
@@ -90,7 +94,7 @@ module PluginsGitDocsTest
       ["R refreshes", ["plugin.git.refresh", "R"], true],
       ["q closes", ["plugin.git.close", "q"], true]
     ]) { |pair| key_of(keys, pair[0].to_s) == pair[1].to_s && row(actions, pair[0].to_s).include?("`#{pair[1]}`") }
-    t.assert_equal(11, keys.length, "the rows above name every key of the manifest and of the panel")
+    t.assert_equal(13, keys.length, "the rows above name every key of the manifest and of the panel")
 
     # Each command is in the manifest and in the row of its action.
     t.cases([
@@ -98,16 +102,18 @@ module PluginsGitDocsTest
       [":GitPush pushes", ["GitPush", "plugin.git.push"], true],
       [":GitPull pulls", ["GitPull", "plugin.git.pull"], true],
       [":GitCancel cancels", ["GitCancel", "plugin.git.cancel"], true],
+      [":GitDiff opens the diff", ["GitDiff", "plugin.git.diff"], true],
       [":GitBlame shows the blame", ["GitBlame", "plugin.git.blame"], true]
     ]) { |pair| manifest.commands.key?(pair[0].to_s) && row(actions, pair[1].to_s).include?("`:#{pair[0]}`") }
-    t.assert_equal(5, manifest.commands.length, "the rows above name every command of the manifest")
+    t.assert_equal(6, manifest.commands.length, "the rows above name every command of the manifest")
 
     # Every option is documented with its default.
     t.cases([
       ["plugin.git.width", ["plugin.git.width", "40"], true],
-      ["plugin.git.side", ["plugin.git.side", "right"], true]
+      ["plugin.git.side", ["plugin.git.side", "right"], true],
+      ["plugin.git.diff_width", ["plugin.git.diff_width", "60"], true]
     ]) { |pair| manifest.options.include?("#{pair[0]} #{pair[1]}") && !option_line(actions, pair[0].to_s, pair[1].to_s).empty? }
-    t.assert_equal(2, manifest.options.length, "the rows above name every option of the manifest")
+    t.assert_equal(3, manifest.options.length, "the rows above name every option of the manifest")
 
     # The commit request: its row in docs/plugins.md, its requirement in
     # the plugin-host spec, in the change or, once archived, in the specs.

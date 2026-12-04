@@ -920,6 +920,7 @@ Rules: `docs/architecture.md`, Plugins.
 
 - `carat/plugins/git/argv.rb`: `Git::Argv`
 - `carat/plugins/git/blame_reader.rb`: `Git::BlameReader`
+- `carat/plugins/git/diff_tokens.rb`: `Git::DiffTokens`
 - `carat/plugins/git/file_view.rb`: `Git::FileView`
 - `carat/plugins/git/filter_check.rb`: `Git::FilterCheck`
 - `carat/plugins/git/plugin.rb`: `Git::Plugin`

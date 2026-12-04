@@ -236,3 +236,38 @@ A pull SHALL first read the repository root and HEAD, and when it ends with stat
 #### Scenario: The installed git accepts --no-textconv and runs no driver
 - **WHEN** the argv the plugin built is run by the installed git over a file with a textconv driver set
 - **THEN** git answers the blame and the driver does not run
+
+### Requirement: A command and a key open the file's diff against HEAD beside it
+`:GitDiff` and `<leader>gd` SHALL open the current file's diff against HEAD in a scratch buffer in the panel's slot, beside the file, from `git diff HEAD --no-color --no-ext-diff --no-textconv -- PATH` with the safety words, `--literal-pathspecs`, `--no-optional-locks`, and `-C` the working directory, so a change staged and not yet committed is in it, and the path relative to the working directory so a subdirectory works. Before the diff the plugin SHALL run, as tasks of the async port, the tracked check `git ls-files --error-unmatch -z -- PATH`, the filter check of the repository, and `rev-parse --verify --quiet HEAD`. The scratch buffer's lines SHALL be safe text, ending at a whole line with a marker row when the output reached the read cap, and the plugin's tokenizer SHALL color a file header as a comment, a hunk line as a function, an added line as a string, and a removed line as an exception. A diff with no line SHALL show a note and open nothing, `q` in the diff SHALL close it, and a modified buffer SHALL be told that the diff is of the saved file.
+
+#### Scenario: A key opens the diff against HEAD beside the file
+- **WHEN** `<leader>gd` is pressed over a tracked file with a commit
+- **THEN** the key returns at once, git runs the tracked check, the filter check, HEAD, and the diff against HEAD, and the diff is in a scratch window beside the file's
+
+#### Scenario: The added and removed lines are colored by the tokenizer
+- **WHEN** the diff is shown
+- **THEN** its header lines are comments, its hunk line a function, a removed line an exception, and an added line a string
+
+#### Scenario: q closes the diff
+- **WHEN** `q` is pressed in the diff
+- **THEN** its window and buffer close
+
+#### Scenario: A modified buffer is told the diff is of the saved file
+- **WHEN** the buffer has unsaved changes and `<leader>gd` is pressed
+- **THEN** the diff of the saved file is shown and the message says so
+
+#### Scenario: A file with no change against HEAD shows a note
+- **WHEN** git answers an empty diff
+- **THEN** nothing opens and the message says there is no change against HEAD
+
+#### Scenario: A diff past the read cap ends with a marker
+- **WHEN** the diff reaches the read cap of 65,532 bytes
+- **THEN** the buffer ends at a whole line and a marker row
+
+#### Scenario: A file named *.rb is read literally
+- **WHEN** a tracked file named `*.rb` is open beside modified a.rb and b.rb
+- **THEN** the tracked check and the diff carry `--literal-pathspecs` and the name after `--`, and only its own diff is shown
+
+#### Scenario: A slow git leaves keys handled while the diff waits
+- **WHEN** the diff has not answered
+- **THEN** keys are handled and frames drawn, and the diff is shown when git answers

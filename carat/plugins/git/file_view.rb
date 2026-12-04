@@ -3,30 +3,38 @@ require_relative "argv"
 require_relative "blame_reader"
 require_relative "filter_check"
 require_relative "safe_text"
+require_relative "status_reader"
 
 module Carat
   module Plugins
     module Git
-      # The blame of the cursor's line in the current file, a chain of tasks
-      # of the async port, apart from the panel's: the tracked check
-      # (`ls-files --error-unmatch -z -- PATH`, the one git run before the
-      # rest, so an untracked file, a buffer with no file, and a path outside
-      # the working directory run nothing more), the filter drivers of the
-      # repository's own configuration, whether HEAD resolves, whether HEAD
+      # The diff and the blame of the current file, one chain of tasks of the
+      # async port, apart from the panel's: the tracked check (`ls-files
+      # --error-unmatch -z -- PATH`, the one git run before the rest, so an
+      # untracked file, a buffer with no file, and a path outside the working
+      # directory run nothing more), the filter drivers of the repository's
+      # own configuration, whether HEAD resolves, for a blame whether HEAD
       # holds the file (`cat-file -t HEAD:./PATH`, a file added and not
-      # committed holding none), then `blame --porcelain --no-textconv -L N,N
-      # -- PATH`. Every command is Argv's, run with -C from the working
+      # committed holding none), then `diff HEAD --no-color --no-ext-diff
+      # --no-textconv -- PATH` or `blame --porcelain --no-textconv -L N,N --
+      # PATH`. Every command is Argv's, run with -C from the working
       # directory, the path relative to it, so a subdirectory works and a
-      # file outside it has none. The blame opens in a float at the cursor
-      # with BlameReader's rows. Each refusal is a message and nothing more
-      # is run; a modified buffer is told the blame is of the saved file.
+      # file outside it has none. The diff opens in a scratch buffer in the
+      # panel's slot, cut at a whole line with a marker at the read cap, its
+      # lines safe text; the blame opens in a float at the cursor with
+      # BlameReader's rows. Each refusal is a message and nothing more is
+      # run; a modified buffer is told the answer is of the saved file.
       class FileView
+        TITLE = "git diff"
         FLOAT_TITLE = "blame"
+        KEYMAP = ["keymap.normal q plugin.git.diff_close"]
         TRACKED = 1
         FILTERS = 2
         COMMIT = 3
         HOLDS = 4
         RUN = 5
+        CUT = "(diff cut at the read cap)"
+        NO_CHANGES = "No changes against HEAD"
 
         # @rbs @task: Integer
         # @rbs @stage: Integer
@@ -49,7 +57,7 @@ module Carat
           @float = 0
         end
 
-        # Starts the blame ("blame") of the cursor's line in the current
+        # Starts the diff or the blame ("diff" or "blame") of the current
         # buffer's file, cancelling the chain in flight.
         #: (Carat::PluginApi::Host, String) -> void
         def start(host, kind)
@@ -93,6 +101,12 @@ module Carat
           @float = 0
         end
 
+        # Closes the diff's scratch window.
+        #: (Carat::PluginApi::Host) -> void
+        def close(host)
+          host.close_scratch(TITLE)
+        end
+
         # Whether the task is the chain's.
         #: (Carat::PluginApi::TaskResult) -> bool
         def owns?(result)
@@ -115,6 +129,8 @@ module Carat
             committed(host, result.text)
           elsif @stage == HOLDS
             held(host, result.text)
+          elsif @kind == "diff"
+            show_diff(host, result.text)
           else
             show_blame(host, result.text)
           end
@@ -161,7 +177,7 @@ module Carat
 
         # The check of the filter drivers answered: refused while the
         # repository's own configuration sets one, since git runs a filter
-        # driver on a blame; else HEAD is asked.
+        # driver on a diff and on a blame; else HEAD is asked.
         #: (Carat::PluginApi::Host, String) -> void
         def filtered(host, text)
           key = FilterCheck.repository_key(text)
@@ -174,15 +190,21 @@ module Carat
         end
 
         # HEAD answered: none means a repository with no commit, which has
-        # nothing to blame; else HEAD is asked whether it holds the file.
+        # nothing to diff or blame against; the diff runs at once, the blame
+        # asks first whether HEAD holds the file.
         #: (Carat::PluginApi::Host, String) -> void
         def committed(host, text)
           if text.strip.empty?
             refuse(host, "The repository has no commit yet")
             return
           end
-          @stage = HOLDS
-          ask(host, Argv.read(@root, ["cat-file", "-t", "HEAD:./#{@path}"]))
+          if @kind == "diff"
+            @stage = RUN
+            ask(host, Argv.literal(@root, ["diff", "HEAD", "--no-color", "--no-ext-diff", "--no-textconv", "--", @path]))
+          else
+            @stage = HOLDS
+            ask(host, Argv.read(@root, ["cat-file", "-t", "HEAD:./#{@path}"]))
+          end
         end
 
         # Whether HEAD holds the file answered: a file added and not
@@ -195,6 +217,41 @@ module Carat
           end
           @stage = RUN
           ask(host, Argv.read(@root, ["blame", "--porcelain", "--no-textconv", "-L", "#{@line},#{@line}", "--", @path]))
+        end
+
+        # Opens the diff in the scratch buffer of the panel's slot, or says
+        # there is no change.
+        #: (Carat::PluginApi::Host, String) -> void
+        def show_diff(host, text)
+          if text.empty?
+            host.message("git: #{NO_CHANGES}", false)
+            return
+          end
+          opened = host.open_scratch(TITLE, side(host), size(host), diff_rows(text), KEYMAP)
+          unless opened.ok
+            host.message(opened.message, true)
+            return
+          end
+          note(host)
+        end
+
+        # The rows of the diff, each line as safe text; a text at the read
+        # cap ends at a whole line, the last, which the cap may have split,
+        # dropped, and a marker row follows.
+        #: (String) -> Array[String]
+        def diff_rows(text)
+          rows = [""]
+          rows.clear
+          lines = text.lines
+          cut = text.bytesize >= StatusReader::TEXT_LIMIT
+          last = cut ? lines.length - 1 : lines.length
+          i = 0
+          while i < last
+            rows << SafeText.of(lines[i].to_s.chomp)
+            i += 1
+          end
+          rows << CUT if cut
+          rows
         end
 
         # Opens the blame float at the cursor, or says there is none.
@@ -219,10 +276,24 @@ module Carat
           end
         end
 
-        # Says that a modified buffer's blame is of the saved file.
+        # Says that a modified buffer's answer is of the saved file.
         #: (Carat::PluginApi::Host) -> void
         def note(host)
           host.message("git: The #{@kind} is of the saved file, not of the unsaved changes of this buffer", false) if @modified
+        end
+
+        # The slot the diff opens in: the panel's.
+        #: (Carat::PluginApi::Host) -> String
+        def side(host)
+          value = host.option("side").text
+          value == "left" || value == "bottom" ? value : "right"
+        end
+
+        # The diff's width in columns, its height in rows in the bottom slot.
+        #: (Carat::PluginApi::Host) -> Integer
+        def size(host)
+          value = host.option("diff_width").text.to_i
+          value >= 12 ? value : 60
         end
       end
     end

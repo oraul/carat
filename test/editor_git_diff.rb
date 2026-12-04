@@ -245,7 +245,7 @@ module EditorGitDiffTest
     t.assert_equal([tracked("*.rb"), CONFIG, HEAD, diff("*.rb")], h.processes.captured, "the tracked check and the diff of *.rb carry --literal-pathspecs and the name after --")
     t.assert_equal(STAR.split("\n"), diff_lines(h), "only the diff of the file named *.rb is shown, not those of a.rb and b.rb")
 
-    # Scenario "A slow git leaves keys handled".
+    # Scenario "A slow git leaves keys handled while the diff waits".
     r = rig
     r.type(" gd")
     r.until_asked(4)
