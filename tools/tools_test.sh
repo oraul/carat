@@ -2131,5 +2131,6 @@ expect "tools backlog: the spinel-trap group passes" 0 '^ok   tools backlog: spi
 expect "tools backlog: the docs-lint-budget-comment group passes" 0 '^ok   tools backlog: docs-lint-budget-comment$' sh "$here/tools_backlog_test.sh" docs-lint-budget-comment
 expect "tools backlog: the docs-lint-sprint-once group passes" 0 '^ok   tools backlog: docs-lint-sprint-once$' sh "$here/tools_backlog_test.sh" docs-lint-sprint-once
 expect "tools backlog: the docs-lint-own-change group passes" 0 '^ok   tools backlog: docs-lint-own-change$' sh "$here/tools_backlog_test.sh" docs-lint-own-change
+expect "tools backlog: the docs-lint-header-lanes group passes" 0 '^ok   tools backlog: docs-lint-header-lanes$' sh "$here/tools_backlog_test.sh" docs-lint-header-lanes
 echo "$passed/$total passed"
 test "$passed" -eq "$total"
