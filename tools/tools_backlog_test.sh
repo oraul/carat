@@ -3,7 +3,7 @@
 # admits and refuses, and the other tools the sprint's tasks touch.
 # tools/tools_test.sh runs every group as a case.
 # Usage: sh tools/tools_backlog_test.sh [GROUP...]   with no group, every group runs;
-# groups: redirect-read, cp-target
+# groups: redirect-read, cp-target, openspec-pin
 # Run from anywhere; paths come from this file's place.
 set -u
 here=$(cd "$(dirname "$0")" && pwd)
@@ -64,11 +64,24 @@ group_cp_target() {
   check "cp-target: admits rm -rf, mkdir -p, and touch -t" 0 '^$' bash_call 'rm -rf tmp/a && mkdir -p tmp/b && touch -t 200101010000 tmp/c'
 }
 
-groups=${*:-redirect-read cp-target}
+group_openspec_pin() {
+  pin='npx @fission-ai/openspec@2.1.1'
+  check "openspec-pin: refuses the bare command" 2 'the bare openspec command' bash_call 'openspec status --change c --json'
+  check "openspec-pin: refuses the bare command alone" 2 'the bare openspec command' bash_call 'openspec'
+  check "openspec-pin: refuses the bare command after a pinned one" 2 'the bare openspec command' \
+    bash_call "$pin validate --all && openspec archive c -y"
+  check "openspec-pin: names the pinned form" 2 'npx @fission-ai/openspec@2[.]1[.]1' bash_call 'openspec list'
+  check "openspec-pin: admits the pinned npx form" 0 '^$' bash_call "$pin status --change c --json"
+  check "openspec-pin: admits the pinned npx form with -y" 0 '^$' bash_call "npx -y @fission-ai/openspec@2.1.1 new change c"
+  check "openspec-pin: still refuses another version" 2 'npx of other than' bash_call 'npx @fission-ai/openspec@2.1.0 list'
+}
+
+groups=${*:-redirect-read cp-target openspec-pin}
 for g in $groups; do
   case $g in
     redirect-read) group_redirect_read ;;
     cp-target) group_cp_target ;;
+    openspec-pin) group_openspec_pin ;;
     *) echo "unknown group: $g"; exit 2 ;;
   esac
 done

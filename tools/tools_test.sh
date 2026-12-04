@@ -2065,6 +2065,7 @@ expect "readme rewrite: the review-backlog group passes" 0 '^ok   readme rewrite
 expect "tools backlog: an unknown group is refused" 2 "^unknown group: nope$" sh "$here/tools_backlog_test.sh" nope
 expect "tools backlog: the redirect-read group passes" 0 '^ok   tools backlog: redirect-read$' sh "$here/tools_backlog_test.sh" redirect-read
 expect "tools backlog: the cp-target group passes" 0 '^ok   tools backlog: cp-target$' sh "$here/tools_backlog_test.sh" cp-target
+expect "tools backlog: the openspec-pin group passes" 0 '^ok   tools backlog: openspec-pin$' sh "$here/tools_backlog_test.sh" openspec-pin
 
 echo "$passed/$total passed"
 test "$passed" -eq "$total"
