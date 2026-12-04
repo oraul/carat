@@ -20,13 +20,18 @@ module Carat
       # carries the safety words that refuse the ext:: transport and the
       # fsmonitor hook on its command line, and --no-optional-locks. Outside
       # a root of language.trusted_roots the host runs no program, and the
-      # panel says so. git's output is untrusted text.
+      # panel says so. s and u in the panel stage and unstage the file under
+      # the cursor, `git --literal-pathspecs add -- PATH` and `restore
+      # --staged -- PATH` from the root (the path read literally, after --,
+      # so a name that looks like an option or a pathspec stages itself),
+      # then the list is read again. git's output is untrusted text.
       class Plugin < Carat::PluginApi::Plugin
         NAME = "git"
         TITLE = "git"
         SAFE = ["git", "-c", "protocol.ext.allow=never", "-c", "core.fsmonitor=false"]
         ROOT_STAGE = 1
         STATUS_STAGE = 2
+        CHANGE_STAGE = 3
         NO_CHANGES = "No changes"
         CUT = "(list cut at the read cap)"
 
@@ -35,6 +40,7 @@ module Carat
         # @rbs @stage: Integer
         # @rbs @root: String
         # @rbs @entries: Array[StatusEntry]
+        # @rbs @change: String
 
         #: () -> void
         def initialize
@@ -43,6 +49,7 @@ module Carat
           @stage = 0
           @root = ""
           @entries = []
+          @change = ""
         end
 
         # Returns the manifest: default bindings and options are
@@ -57,6 +64,8 @@ module Carat
               "plugin.git.panel" => "Open the git panel listing the changed files of the working tree",
               "plugin.git.refresh" => "List the changed files again",
               "plugin.git.open" => "Open the file under the cursor in the editing window",
+              "plugin.git.stage" => "Stage the file under the cursor",
+              "plugin.git.unstage" => "Unstage the file under the cursor",
               "plugin.git.close" => "Close the git panel"
             },
             commands: { "Git" => "" },
@@ -87,6 +96,8 @@ module Carat
           when "plugin.git.panel", "plugin.git.refresh" then start(host)
           when "plugin.git.close" then close(host)
           when "plugin.git.open" then open_row(host, context.row)
+          when "plugin.git.stage" then stage_row(host, context.row)
+          when "plugin.git.unstage" then unstage_row(host, context.row)
           end
         end
 
@@ -111,6 +122,9 @@ module Carat
           end
           if @stage == ROOT_STAGE
             found_root(host, result.text)
+          elsif @stage == CHANGE_STAGE
+            host.message(@change, false)
+            start(host)
           else
             show(host, StatusReader.read(result.text))
           end
@@ -183,7 +197,7 @@ module Carat
           return if row < 0 || row >= @entries.length
           path = @entries[row].path
           shown = SafeText.of(path)
-          if path.start_with?("/") || path.split("/").include?("..")
+          if leaves?(path)
             host.message("git: #{shown} is outside the repository", true)
             return
           end
@@ -196,6 +210,55 @@ module Carat
           target = host.editing_window.window
           response = target == 0 ? host.open_as_tab(relative) : host.open_file(target, relative)
           host.message(response.message, !response.ok) unless response.message.empty?
+        end
+
+        # Stages the file of the panel's row: `git --literal-pathspecs add --
+        # PATH` from the root, then the list again.
+        #: (Carat::PluginApi::Host, Integer) -> void
+        def stage_row(host, row)
+          path = row_path(host, row)
+          return if path.empty?
+          change(host, ["add", "--", path], "Staged #{SafeText.of(path)}", "git add")
+        end
+
+        # Unstages the file of the panel's row: `git --literal-pathspecs
+        # restore --staged -- PATH` from the root, then the list again.
+        #: (Carat::PluginApi::Host, Integer) -> void
+        def unstage_row(host, row)
+          path = row_path(host, row)
+          return if path.empty?
+          change(host, ["restore", "--staged", "--", path], "Unstaged #{SafeText.of(path)}", "git restore")
+        end
+
+        # The path of the panel's row, "" when the row is no entry or its
+        # path leaves the repository, which is said.
+        #: (Carat::PluginApi::Host, Integer) -> String
+        def row_path(host, row)
+          return "" if row < 0 || row >= @entries.length
+          path = @entries[row].path
+          if leaves?(path)
+            host.message("git: #{SafeText.of(path)} is outside the repository", true)
+            return ""
+          end
+          path
+        end
+
+        # Whether a path git gave is absolute or climbs out of the repository.
+        #: (String) -> bool
+        def leaves?(path)
+          path.start_with?("/") || path.split("/").include?("..")
+        end
+
+        # Runs a git command that changes the index from the root, as a
+        # task, with the paths read literally; its answer ends with the
+        # note shown and the list read again.
+        #: (Carat::PluginApi::Host, Array[String], String, String) -> void
+        def change(host, words, note, label)
+          return if @root.empty?
+          cancel(host)
+          @stage = CHANGE_STAGE
+          @change = note
+          ask(host, SAFE + ["--literal-pathspecs", "-C", @root] + words, label)
         end
 
         # The first line of the text without its newline, "" when it holds
@@ -253,7 +316,7 @@ module Carat
         # through to the normal keymap.
         #: () -> Array[String]
         def keymap
-          ["keymap.normal <CR> plugin.git.open", "keymap.normal R plugin.git.refresh", "keymap.normal q plugin.git.close"]
+          ["keymap.normal <CR> plugin.git.open", "keymap.normal s plugin.git.stage", "keymap.normal u plugin.git.unstage", "keymap.normal R plugin.git.refresh", "keymap.normal q plugin.git.close"]
         end
       end
     end

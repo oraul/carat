@@ -58,3 +58,22 @@ Every git process of the panel SHALL run as a task on the async port, never thro
 #### Scenario: Outside a trusted root no git runs
 - **WHEN** the working directory is outside every root of `language.trusted_roots` and the panel is opened
 - **THEN** no git command starts and the panel lists nothing
+
+### Requirement: The panel stages and unstages the file under the cursor
+`s` in the panel SHALL run `git --literal-pathspecs add -- PATH` and `u` SHALL run `git --literal-pathspecs restore --staged -- PATH`, each with the safety words and `-C ROOT`, as a task on the async port, and then list the changed files again. The path SHALL be one word after `--`, so a file named `--help` or `:(glob)*` is staged by itself. A failed run SHALL be shown and leave the list as it was.
+
+#### Scenario: s stages the file under the cursor
+- **WHEN** the cursor is on the row of a.txt and `s` is pressed
+- **THEN** git runs the add of a.txt alone as a task and the list is read again
+
+#### Scenario: A name that looks like an option or a pathspec stages itself
+- **WHEN** the cursor is on a row named `--help` or `:(glob)*` and `s` is pressed
+- **THEN** the argv holds that name alone after `--`
+
+#### Scenario: u unstages the file under the cursor
+- **WHEN** the cursor is on the row of a staged file and `u` is pressed
+- **THEN** git runs the restore of that file alone from the index
+
+#### Scenario: A failed add is shown and the list stays
+- **WHEN** the add fails
+- **THEN** the message says so and the panel keeps its rows

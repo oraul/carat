@@ -84,8 +84,9 @@ module EditorGitStageTest
     h = panel(CHANGES)
     h.processes.script(STATUS, "A  a.txt\0?? --help\0?? :(glob)*\0A  s.txt\0")
     h.type("s")
-    t.assert_equal([[add("a.txt")], [], 1], [runs(h, "add"), runs(h, "restore"), h.tasks.pending], "s on the first row stages a.txt alone, as a task, with the safety words and -C ROOT")
+    t.assert_equal([[], [], 1], [runs(h, "add"), runs(h, "restore"), h.tasks.pending], "s asks git as a task and returns: nothing ran yet")
     h.wait
+    t.assert_equal([add("a.txt")], runs(h, "add"), "the add of the first row stages a.txt alone, with the safety words and -C ROOT")
     t.assert_equal(row("a.txt", "A "), panel_lines(h)[0], "the list is read again and shows the file staged")
     t.assert_equal([TOPLEVEL, STATUS, add("a.txt"), TOPLEVEL, STATUS], h.processes.captured, "git ran the root, the status, the add, then the root and the status again, and no other command")
     t.assert_equal("GIT_NO_LAZY_FETCH=1 GIT_ALLOW_PROTOCOL=", h.processes.environments[2], "the add runs with lazy fetching off and no transport allowed")
