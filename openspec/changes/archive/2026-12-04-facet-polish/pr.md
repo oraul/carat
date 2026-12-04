@@ -19,13 +19,14 @@ Redraws the existing surfaces of the editor to the look that docs/design.md deci
 - Document the new look in docs/examples.md, docs/design.md, docs/plugins.md, docs/compatibility.md, and the Option.icons comment, and sync the delta specs of the archived facet-polish change
 - Answer a failed text from a bare plugin host option and working directory so make diagnose resolves its readers, and expect the grep bench picker title with its counts
 - Fix the commit-scopes group of tools/guard_lows_test.sh to judge commit scopes against the tasks.md the branch itself adds, including a change it archives by rename and more than one added change
+- Keep the grep picker allocations per key under main, with no per-row string in the matched columns, one list for every row, and a preview left as it is for an unchanged line, and give grep a budget of 1100 in PICKER_BUDGETS
 
 ---
 
 ## Testing
 
-- Run every task test first through make test-one or its own tools test script, each red before its fix and green after, and confirm all 38 task pairs with the tdd step of the workflow, run exit 0
-- Run make bench-budget, the grep bench now expects the picker title ending in its counts
+- Run every task test first through make test-one or its own tools test script, each red before its fix and green after, and confirm all 39 task pairs with the tdd step of the workflow, run exit 0
+- Run make bench-budget, the grep bench now expects the picker title ending in its counts and a grep key allocates 606.9 objects, under the budget of 1100 and under main's 684.0
 - Run the security review of the worktree diff, no finding is open
 - Run the code review of the worktree diff in rounds, round 1 raised six findings and later rounds six more, all twelve closed test first as review tasks 8.1 to 8.6, 10.1, 11.1, 11.2, 12.1, 13.1, and 14.1, and the last round has no finding
 
