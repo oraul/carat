@@ -1,11 +1,12 @@
 #!/bin/sh
 # Tests that the git-tools change's panel spec and the host comments of carat/plugin_api.rb say what the code and docs/plugins.md say, and that the labels of the plugin version test name the host it runs against.
 # It reads the spec and the comment above each named method only; drop this test once the change is delivered, and its docs/codebase-map.md line with it.
-# Usage: sh tools/git_tools_docs_test.sh [GROUP...]   with no group, every group runs; groups: spec, comments, commit, labels
+# Usage: sh tools/git_tools_docs_test.sh [GROUP...]   with no group, every group runs; groups: spec, comments, commit, owner, labels
 set -u
 API=carat/plugin_api.rb
 fail=0
 SPEC=$(ls openspec/changes/git-tools/specs/git-panel/spec.md openspec/changes/archive/*-git-tools/specs/git-panel/spec.md 2>/dev/null | sed -n 1p)
+HOSTSPEC=$(ls openspec/changes/git-tools/specs/plugin-host/spec.md openspec/changes/archive/*-git-tools/specs/plugin-host/spec.md 2>/dev/null | sed -n 1p)
 
 # says TEXT BLOCK LABEL: the block holds TEXT.
 says() {
@@ -52,6 +53,21 @@ group_commit() {
   denies 'and with "cannot run git"' "$commit" "the comment of Host#commit"
 }
 
+# The host runs a commit, a push, or a pull in the working directory's
+# repository and reads no repository root: a trusted working directory makes
+# no repository above it trusted, so the git plugin owns that check, and the
+# comments, the spec, and docs/plugins.md say so.
+group_owner() {
+  says 'the plugin owns the check of the repository root' "$(comment commit)" "the comment of Host#commit"
+  says 'the plugin owns the check of the repository root' "$(comment transport)" "the comment of Host#transport"
+  for word in commit transport; do
+    spec=$(grep "^API 2.[0-9]* SHALL give a plugin a host request, \`$word(" "$HOSTSPEC" 2>/dev/null)
+    says 'the plugin owns the check of the repository root' "$spec" "the plugin-host spec of $word"
+    row=$(grep "^| \`$word(" docs/plugins.md 2>/dev/null)
+    says 'the plugin owns the check of the repository root' "$row" "the row of $word in docs/plugins.md"
+  done
+}
+
 # The plugin version test's labels name the host version its assertions run
 # against (the VERSION of carat/plugin_api.rb), in the test and its snapshot.
 group_labels() {
@@ -69,12 +85,13 @@ group_labels() {
   done
 }
 
-groups=${*:-spec comments commit labels}
+groups=${*:-spec comments commit owner labels}
 for g in $groups; do
   case $g in
     spec) group_spec ;;
     comments) group_comments ;;
     commit) group_commit ;;
+    owner) group_owner ;;
     labels) group_labels ;;
     *) echo "unknown group: $g"; exit 2 ;;
   esac
