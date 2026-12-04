@@ -255,12 +255,13 @@ group_scenario_names() {
     sh -c 'grep -q -E "^- \[[ x]\] 12\.1 Name the seven scenarios" "$1" && echo yes' _ "$(tasks_md)"
 }
 
-# README.md names the ex range forms the change added.
+# docs/compatibility.md names the ex range forms the change added (the README
+# held them until the README rewrite).
 group_readme_ranges() {
   check "readme-ranges: the range list holds the offsets, the semicolon, the patterns" 0 '^yes$' \
-    sh -c 'grep -q -F -e "offsets \`+N\` and \`-N\`, \`;\`, \`/pat/\` and \`?pat?\`" "$1" && echo yes' _ "$root/README.md"
+    sh -c 'grep -q -F -e "offsets \`+N\` and \`-N\`, \`;\`, \`/pat/\` and \`?pat?\`" "$1" && echo yes' _ "$root/docs/compatibility.md"
   check "readme-ranges: the substitute paragraph shows an offset range and a count" 0 '^yes$' \
-    sh -c 'grep -q -F -e ":.,+3s/a/b/" "$1" && grep -q -F -e "\`3:\`" "$1" && echo yes' _ "$root/README.md"
+    sh -c 'grep -q -F -e ":.,+3s/a/b/" "$1" && grep -q -F -e "\`3:\`" "$1" && echo yes' _ "$root/docs/compatibility.md"
   check "readme-ranges: the verify task is numbered 12.2" 0 '^yes$' \
     sh -c 'grep -q -E "^- \[[ x]\] 12\.2 Say in README.md" "$1" && echo yes' _ "$(tasks_md)"
 }
@@ -275,18 +276,40 @@ group_task_ids() {
   check "task-ids: no section number repeats" 0 '^none$'     sh -c 'd=$(grep -o -E "^## [0-9]+\." "$1" | sort | uniq -d); [ -z "$d" ] && echo none || echo "$d"' _ "$tasks"
 }
 
-# Every task scope of a commit of the branch, as in fix(t11-3), names a task
-# of the change's tasks.md; with no base to read the branch from, nothing
-# is judged.
-group_commit_scopes() {
-  tasks=$(tasks_md)
-  base=${BASE:-origin/main}
-  scopes=$(git -C "$root" log --format=%s "$base..HEAD" 2>/dev/null |
-    sed -n -E 's/^[a-z]+\(t([0-9]+-[0-9]+)\)!?:.*/\1/p' | sort -u)
-  missing=""
-  for sc in $scopes; do
-    grep -q -E "^- \[[ x]\] ${sc%-*}\.${sc#*-} " "$tasks" || missing="$missing t$sc"
+# The tasks file of the change the branch is for, open or archived under its
+# date: the change is the branch name after its type (chore/foo is foo); a
+# detached head or a branch with no tasks file has none.
+own_tasks_md() {
+  name=$(git -C "$root" symbolic-ref -q --short HEAD 2> /dev/null) || return 1
+  name=${name#*/}
+  [ -n "$name" ] || return 1
+  for f in "$root/openspec/changes/$name/tasks.md" "$root"/openspec/changes/archive/*-"$name"/tasks.md; do
+    [ -f "$f" ] && { echo "$f"; return 0; }
   done
+  return 1
+}
+
+# Every task scope of a commit of the branch, as in fix(t11-3), names a task
+# of its own change's tasks.md (the archived tasks of security-guards are
+# that change's alone); with no base to read the branch from, or a detached
+# head, nothing is judged; a branch with task scopes whose name matches no
+# change with a tasks.md fails, so a renamed branch never passes unjudged.
+group_commit_scopes() {
+  base=${BASE:-origin/main}
+  scopes=""
+  git -C "$root" symbolic-ref -q HEAD > /dev/null 2>&1 &&
+    scopes=$(git -C "$root" log --format=%s "$base..HEAD" 2>/dev/null |
+      sed -n -E 's/^[a-z]+\(t([0-9]+-[0-9]+)\)!?:.*/\1/p' | sort -u)
+  tasks=$(own_tasks_md)
+  missing=""
+  if [ -n "$scopes" ] && [ -z "$tasks" ]; then
+    missing="no tasks.md for the change named by the branch:"
+    for sc in $scopes; do missing="$missing t$sc"; done
+  else
+    for sc in $scopes; do
+      grep -q -E "^- \[[ x]\] ${sc%-*}\.${sc#*-} " "$tasks" || missing="$missing t$sc"
+    done
+  fi
   check "commit-scopes: every task scope of the branch names a task" 0 '^none$' \
     sh -c 'if [ -z "$1" ]; then echo none; else echo "$1"; fi' _ "$missing"
 }

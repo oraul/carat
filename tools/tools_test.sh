@@ -965,6 +965,12 @@ cd "$work" || exit 1
 
 # ---------------------------------------------------------- docs_lint.sh
 
+# readme_ok: a README.md that passes the docs lint: one mermaid block
+# naming the planner, contributor, reviewer, and merger.
+readme_ok() {
+  printf '%s\n' '# readme' '' '```mermaid' 'flowchart TD' '  P["Planner"] --> C["Contributor"] --> R["Reviewer"] --> M["Merger"]' '```'
+}
+
 # docs NAME: a tree of the documents docs_lint.sh reads, all passing;
 # changes into it.
 docs() {
@@ -974,7 +980,7 @@ docs() {
   cd "$1" || exit 1
   printf '# Rules\n\nSee `tools/x.sh`, `test/NAME.rb`, and `carat/<layer>/`.\n\n%s\n' "$TRAILER" > CLAUDE.md
   printf '# Pull requests\n\n### Example\n\n```\n## Summary\n\nOne line.\n\n---\n\n- A bullet\n- Another\n```\n' > docs/pull-requests.md
-  echo "# readme" > README.md
+  readme_ok > README.md
   echo "# design" > docs/design.md
   echo "echo x" > tools/x.sh
   printf -- '---\nname: x\nmodel: %s\n---\n\nAn agent.\n' "$TIER" > .claude/agents/x.md
@@ -998,6 +1004,17 @@ docs budget
 # Short lines: one long line takes the content checks seconds.
 head -c 4097 /dev/zero | tr '\0' x | fold -w 64 >> CLAUDE.md
 expect "docs_lint: refuses CLAUDE.md over its budget" 1 "FAIL budgets: CLAUDE.md is [0-9]+ bytes, over its budget of 4096" doclint
+docs readmemermaid
+echo "# readme" > README.md
+expect "docs_lint: refuses a README.md without a mermaid block" 1 "FAIL mermaid: README[.]md holds 0 mermaid blocks, not 1" doclint
+docs readmebudget
+head -c 6145 /dev/zero | tr '\0' x | fold -w 64 > README.md
+expect "docs_lint: refuses README.md over its budget" 1 "FAIL budgets: README.md is [0-9]+ bytes, over its budget of 6144" doclint
+docs readmepara
+printf '# readme\n\n%s\n' "$(head -c 601 /dev/zero | tr '\0' x)" > README.md
+expect "docs_lint: refuses a README.md paragraph over 600 bytes" 1 "FAIL paragraphs: README[.]md:3 is 601 bytes, over the 600 of a paragraph" doclint
+{ readme_ok; printf '\n%s\n' "$(head -c 600 /dev/zero | tr '\0' x)"; } > README.md
+expect "docs_lint: passes a README.md paragraph of 600 bytes" 0 "ok   paragraphs: " doclint
 docs agent
 head -c 8193 /dev/zero | tr '\0' x >> .claude/agents/x.md
 expect "docs_lint: refuses an agent file over its budget" 1 "FAIL budgets: .claude/agents/x.md" doclint
@@ -1559,14 +1576,23 @@ mkdir -p .claude/agents
 echo agent > .claude/agents/new.md
 commit "chore: agent"
 expect "gates: docs refuses a new agent without CLAUDE.md, docs/conventions.md, or docs/workflow.md" 1 "nor docs/workflow.md changed" gates docs
-expect "gates: docs refuses a process change without README.md" 1 "README.md did not" gates docs
 printf '## lint: check\n' >> Makefile
 echo agents >> CLAUDE.md
-echo agents >> README.md
 commit "docs: rules"
-expect "gates: docs passes with CLAUDE.md and README.md" 0 "ok   docs" gates docs
+expect "gates: docs passes with CLAUDE.md, no README.md asked" 0 "ok   docs" gates docs
 
-# A spec change touches README.md and docs/architecture.md, a process
+# A default configuration change touches docs/compatibility.md or
+# docs/examples.md, the documents that hold the configuration lines.
+fresh docconfig
+mkdir -p config
+echo "option.number true" > config/default.caratrc
+commit "feat: option"
+expect "gates: docs refuses a default configuration change without the documents" 1 "neither docs/compatibility.md nor docs/examples.md" gates docs
+echo more >> docs/examples.md
+commit "docs: examples"
+expect "gates: docs passes a default configuration change with docs/examples.md" 0 "ok   docs" gates docs
+
+# A spec change touches docs/compatibility.md and docs/architecture.md, a process
 # change CLAUDE.md, or the proposal says why each stays.
 spec_file() {
   mkdir -p "$1"
@@ -1576,20 +1602,20 @@ fresh docspec
 spec_file openspec/changes/c/specs/a
 echo "# Proposal" > openspec/changes/c/proposal.md
 commit "feat: spec"
-expect "gates: docs refuses a spec change without README.md" 1 "a spec changed, but README.md did not" gates docs
+expect "gates: docs refuses a spec change without docs/compatibility.md" 1 "a spec changed, but docs/compatibility.md did not" gates docs
 expect "gates: docs refuses a spec change without docs/architecture.md" 1 "a spec changed, but docs/architecture.md did not" gates docs
-printf -- '- README.md: unchanged,\n' >> openspec/changes/c/proposal.md
+printf -- '- docs/compatibility.md: unchanged,\n' >> openspec/changes/c/proposal.md
 commit "docs: no reason"
-expect "gates: docs refuses an unchanged line without a reason" 1 "a spec changed, but README.md did not" gates docs
-printf -- '- README.md: unchanged, no key changes\n- `docs/architecture.md`: unchanged, no layer changes\n' >> openspec/changes/c/proposal.md
+expect "gates: docs refuses an unchanged line without a reason" 1 "a spec changed, but docs/compatibility.md did not" gates docs
+printf -- '- docs/compatibility.md: unchanged, no key changes\n- `docs/architecture.md`: unchanged, no layer changes\n' >> openspec/changes/c/proposal.md
 commit "docs: say why"
 expect "gates: docs passes a spec change whose proposal says why each doc stays" 0 "ok   docs" gates docs
 fresh docspec2
 spec_file openspec/changes/archive/2026-01-01-c/specs/a
-echo x >> README.md
+echo x >> docs/compatibility.md
 echo x > docs/architecture.md
 commit "feat: archived spec with docs"
-expect "gates: docs passes an archived spec change with README.md and docs/architecture.md" 0 "ok   docs" gates docs
+expect "gates: docs passes an archived spec change with docs/compatibility.md and docs/architecture.md" 0 "ok   docs" gates docs
 fresh docproc
 echo "# a note" >> Makefile
 commit "build: note"
@@ -1985,6 +2011,28 @@ expect "guard lows: the scenario-names group passes" 0 '^ok   guard lows: scenar
 expect "guard lows: the readme-ranges group passes" 0 '^ok   guard lows: readme-ranges$' sh "$here/guard_lows_test.sh" readme-ranges
 expect "guard lows: the task-ids group passes" 0 '^ok   guard lows: task-ids$' sh "$here/guard_lows_test.sh" task-ids
 expect "guard lows: the commit-scopes group passes" 0 '^ok   guard lows: commit-scopes$' sh "$here/guard_lows_test.sh" commit-scopes
+
+# The README rewrite's test (tools/readme_rewrite_test.sh): an unknown group is
+# refused, and each group reads the documents the old README's text moved to.
+expect "readme rewrite: an unknown group is refused" 2 "^unknown group: nope$" sh "$here/readme_rewrite_test.sh" nope
+expect "readme rewrite: the targets group passes" 0 '^ok   readme rewrite: targets$' sh "$here/readme_rewrite_test.sh" targets
+expect "readme rewrite: the workflow-docs group passes" 0 '^ok   readme rewrite: workflow-docs$' sh "$here/readme_rewrite_test.sh" workflow-docs
+expect "readme rewrite: the config-docs group passes" 0 '^ok   readme rewrite: config-docs$' sh "$here/readme_rewrite_test.sh" config-docs
+expect "readme rewrite: the ex-docs group passes" 0 '^ok   readme rewrite: ex-docs$' sh "$here/readme_rewrite_test.sh" ex-docs
+expect "readme rewrite: the view-docs group passes" 0 '^ok   readme rewrite: view-docs$' sh "$here/readme_rewrite_test.sh" view-docs
+expect "readme rewrite: the key-docs group passes" 0 '^ok   readme rewrite: key-docs$' sh "$here/readme_rewrite_test.sh" key-docs
+expect "readme rewrite: the summary-docs group passes" 0 '^ok   readme rewrite: summary-docs$' sh "$here/readme_rewrite_test.sh" summary-docs
+expect "readme rewrite: the readme group passes" 0 '^ok   readme rewrite: readme$' sh "$here/readme_rewrite_test.sh" readme
+expect "readme rewrite: the budget group passes" 0 '^ok   readme rewrite: budget$' sh "$here/readme_rewrite_test.sh" budget
+expect "readme rewrite: the paragraphs group passes" 0 '^ok   readme rewrite: paragraphs$' sh "$here/readme_rewrite_test.sh" paragraphs
+expect "readme rewrite: the mermaid group passes" 0 '^ok   readme rewrite: mermaid$' sh "$here/readme_rewrite_test.sh" mermaid
+expect "readme rewrite: the gates group passes" 0 '^ok   readme rewrite: gates$' sh "$here/readme_rewrite_test.sh" gates
+expect "readme rewrite: the commit-scopes group passes" 0 '^ok   readme rewrite: commit-scopes$' sh "$here/readme_rewrite_test.sh" commit-scopes
+expect "readme rewrite: the backlog-closed group passes" 0 '^ok   readme rewrite: backlog-closed$' sh "$here/readme_rewrite_test.sh" backlog-closed
+expect "readme rewrite: the backlog-moved group passes" 0 '^ok   readme rewrite: backlog-moved$' sh "$here/readme_rewrite_test.sh" backlog-moved
+expect "readme rewrite: the review-docs-lint group passes" 0 '^ok   readme rewrite: review-docs-lint$' sh "$here/readme_rewrite_test.sh" review-docs-lint
+expect "readme rewrite: the review-scopes group passes" 0 '^ok   readme rewrite: review-scopes$' sh "$here/readme_rewrite_test.sh" review-scopes
+expect "readme rewrite: the review-backlog group passes" 0 '^ok   readme rewrite: review-backlog$' sh "$here/readme_rewrite_test.sh" review-backlog
 
 echo "$passed/$total passed"
 test "$passed" -eq "$total"
