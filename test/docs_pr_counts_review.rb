@@ -34,7 +34,7 @@ module DocsPrCountsReviewTest
     t.assert_true(pr.include?("confirm all " + pairs.to_s + " task pairs"), "the text counts every task pair of tasks.md")
     t.assert_true(pr.include?("later rounds " + WORDS[later] + " more"), "the text counts the review tasks of the later rounds")
     t.assert_true(pr.include?("all " + WORDS[reviews] + " closed test first"), "the text counts every review task")
-    t.assert_true(pr.include?("12.1, and 13.1"), "the text ends the review task list with the last one")
+    t.assert_true(pr.include?("13.1, and 14.1"), "the text ends the review task list with the last one")
 
     t.finish
   end
