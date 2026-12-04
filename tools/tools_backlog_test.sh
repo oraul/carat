@@ -3,7 +3,7 @@
 # admits and refuses, and the other tools the sprint's tasks touch.
 # tools/tools_test.sh runs every group as a case.
 # Usage: sh tools/tools_backlog_test.sh [GROUP...]   with no group, every group runs;
-# groups: redirect-read, cp-target, openspec-pin, modules
+# groups: redirect-read, cp-target, openspec-pin, modules, hook-cwd
 # Run from anywhere; paths come from this file's place.
 set -u
 here=$(cd "$(dirname "$0")" && pwd)
@@ -118,13 +118,41 @@ group_modules() {
   check "modules: the origin gate refuses a submodule's hook" 1 'FAIL origin: .*post-checkout in modules/sub/hooks' gates_origin "$hook"
 }
 
-groups=${*:-redirect-read cp-target openspec-pin modules}
+# cwd_call CWD COMMAND: the guard's answer to a Bash call of COMMAND, escaped
+# for JSON, that the hook reports as started in CWD, as Claude Code does:
+# the field comes before the tool input.
+cwd_call() {
+  printf '{"session_id":"s","cwd":"%s","hook_event_name":"PreToolUse","tool_name":"Bash","tool_input":{"command":"%s","description":"d"}}' "$1" "$2" |
+    CLAUDE_PROJECT_DIR=$proj sh "$here/agent_guard.sh" contributor
+}
+
+group_hook_cwd() {
+  check "hook-cwd: refuses a fetch from the toolchain clone" 2 'git from the working directory .*/tmp/[.]spinel' \
+    cwd_call "$proj/tmp/.spinel" 'git fetch -q origin'
+  check "hook-cwd: refuses a git read from the toolchain directory" 2 'git from the working directory' \
+    cwd_call "$proj/tmp/.toolchain" 'git status'
+  check "hook-cwd: refuses a git call from outside the project" 2 'git from the working directory /elsewhere' \
+    cwd_call /elsewhere 'git status'
+  check "hook-cwd: refuses git -C . from outside the project" 2 'git from the working directory /elsewhere' \
+    cwd_call /elsewhere 'git -C . status'
+  check "hook-cwd: admits git from the project" 0 '^$' cwd_call "$proj" 'git status'
+  git -C "$proj" -c user.name=t -c user.email=none commit -q --allow-empty -m x > /dev/null 2>&1
+  git -C "$proj" worktree add -q --detach "$proj/tmp/.wt" > /dev/null 2>&1
+  check "hook-cwd: admits git from a worktree tmp/.NAME" 0 '^$' cwd_call "$proj/tmp/.wt" 'git status'
+  check "hook-cwd: admits a command that is not git from the toolchain directory" 0 '^$' cwd_call "$proj/tmp/.spinel" 'ls'
+  check "hook-cwd: admits a call that reports no directory" 0 '^$' bash_call 'git status'
+  check "hook-cwd: reads the reported directory, not text in the command" 2 'git from the working directory /elsewhere' \
+    cwd_call /elsewhere 'git status # \"cwd\":\"'"$proj"'\"'
+}
+
+groups=${*:-redirect-read cp-target openspec-pin modules hook-cwd}
 for g in $groups; do
   case $g in
     redirect-read) group_redirect_read ;;
     cp-target) group_cp_target ;;
     openspec-pin) group_openspec_pin ;;
     modules) group_modules ;;
+    hook-cwd) group_hook_cwd ;;
     *) echo "unknown group: $g"; exit 2 ;;
   esac
 done

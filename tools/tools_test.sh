@@ -2067,6 +2067,7 @@ expect "tools backlog: the redirect-read group passes" 0 '^ok   tools backlog: r
 expect "tools backlog: the cp-target group passes" 0 '^ok   tools backlog: cp-target$' sh "$here/tools_backlog_test.sh" cp-target
 expect "tools backlog: the openspec-pin group passes" 0 '^ok   tools backlog: openspec-pin$' sh "$here/tools_backlog_test.sh" openspec-pin
 expect "tools backlog: the modules group passes" 0 '^ok   tools backlog: modules$' sh "$here/tools_backlog_test.sh" modules
+expect "tools backlog: the hook-cwd group passes" 0 '^ok   tools backlog: hook-cwd$' sh "$here/tools_backlog_test.sh" hook-cwd
 
 echo "$passed/$total passed"
 test "$passed" -eq "$total"
