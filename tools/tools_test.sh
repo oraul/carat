@@ -2248,5 +2248,6 @@ expect "tools backlog: the modules-worktree group passes" 0 '^ok   tools backlog
 expect "tools backlog: the comment-wrap-76 group passes" 0 '^ok   tools backlog: comment-wrap-76$' sh "$here/tools_backlog_test.sh" comment-wrap-76
 expect "tools backlog: the stray-new-file group passes" 0 '^ok   tools backlog: stray-new-file$' sh "$here/tools_backlog_test.sh" stray-new-file
 expect "tools backlog: the script-modes group passes" 0 '^ok   tools backlog: script-modes$' sh "$here/tools_backlog_test.sh" script-modes
+expect "tools backlog: the added-comment-wrap-76 group passes" 0 '^ok   tools backlog: added-comment-wrap-76$' sh "$here/tools_backlog_test.sh" added-comment-wrap-76
 echo "$passed/$total passed"
 test "$passed" -eq "$total"

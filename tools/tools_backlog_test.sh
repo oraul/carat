@@ -2367,7 +2367,22 @@ group_script_modes() {
   check "script-modes: spec_validate.sh stays without one" 0 '^100644$' script_mode spec_validate.sh
 }
 
-groups=${*:-redirect-read cp-target openspec-pin modules hook-cwd json-escapes tilde uniq-value cd-relative change-lookup printf-header dangling-link worktree-once ruby-guard trailer-copies binary-scan gate-paths replace-refs merge-resolution fail-count scanner-status attribution-block scenario-names docs-one-fail session-line shared-helpers gates-header unused-vars hosted-origin ci-scope ci-scope-renames ci-scope-one-call ci-scope-spin-passed ci-scope-sha-case ci-scope-defaults ci-scope-answer-comment ci-scope-environment open-pr-branch-read open-pr-branch-types open-pr-same-part open-pr-view-once open-pr-scanner-status open-pr-whole-match risky-config config-formats scan-missing-file scan-scheme-host bare-assign-compare scan-log-once shared-patterns rules-header documentation-comment spec-preview-kept spec-pin-makefile run-tests-usage spinel-trap docs-lint-budget-comment docs-lint-sprint-once docs-lint-own-change docs-lint-header-lanes metrics-compare-missing metrics-field-read metrics-field-glob metrics-pickers metrics-grep-lowest analysis-rounds-digits generators-compile generators-header docs-lint-placeholders new-comment-wrap new-fill-comment gen-rows-typed gen-one-lookup tools-test-scope-fallbacks tools-test-scope-filters tools-test-scope-alone tools-test-blank-line tools-test-open-pr-refusals tools-test-forged-git tools-test-hook-count tools-test-hook-tmpdir tools-test-spec-cases tools-test-bare-boundary tools-test-records-once tools-test-line-start tools-test-wrapper-status tools-test-none-copy tools-test-pr-scan-name tools-test-toolchain-case tools-test-refspec-once tools-test-compare-message count-names origin-url-lines spec-package-words check-help-stage gates-header-wrap header-wrap-76 url-userinfo-colon scan-header-wrap bare-assign-flow url-userinfo default-groups grep-runs-digits attribution-one-line grep-runs-zero origin-url-first hook-cwd-relative modules-worktree comment-wrap-76 stray-new-file script-modes}
+# added_comment_long FILE: the comment lines that this change adds to FILE
+# (read against the merge base with origin/main) and that run past 76
+# columns, as their text, then "none" when no line does or no base exists.
+added_comment_long() {
+  base=$(git -C "$root" merge-base origin/main HEAD 2> /dev/null) || { echo none; return 0; }
+  git -C "$root" diff -U0 "$base" -- "tools/$1" |
+    awk '/^[+][ \t]*#/ && length($0) > 77 { print substr($0, 2); found = 1 } END { if (!found) print "none" }'
+}
+
+group_added_comment_wrap_76() {
+  for f in gates.sh docs_lint.sh metrics.sh spinel_warnings.sh; do
+    check "added-comment-wrap-76: no comment line added to $f runs past 76 columns" 0 '^none$' added_comment_long "$f"
+  done
+}
+
+groups=${*:-redirect-read cp-target openspec-pin modules hook-cwd json-escapes tilde uniq-value cd-relative change-lookup printf-header dangling-link worktree-once ruby-guard trailer-copies binary-scan gate-paths replace-refs merge-resolution fail-count scanner-status attribution-block scenario-names docs-one-fail session-line shared-helpers gates-header unused-vars hosted-origin ci-scope ci-scope-renames ci-scope-one-call ci-scope-spin-passed ci-scope-sha-case ci-scope-defaults ci-scope-answer-comment ci-scope-environment open-pr-branch-read open-pr-branch-types open-pr-same-part open-pr-view-once open-pr-scanner-status open-pr-whole-match risky-config config-formats scan-missing-file scan-scheme-host bare-assign-compare scan-log-once shared-patterns rules-header documentation-comment spec-preview-kept spec-pin-makefile run-tests-usage spinel-trap docs-lint-budget-comment docs-lint-sprint-once docs-lint-own-change docs-lint-header-lanes metrics-compare-missing metrics-field-read metrics-field-glob metrics-pickers metrics-grep-lowest analysis-rounds-digits generators-compile generators-header docs-lint-placeholders new-comment-wrap new-fill-comment gen-rows-typed gen-one-lookup tools-test-scope-fallbacks tools-test-scope-filters tools-test-scope-alone tools-test-blank-line tools-test-open-pr-refusals tools-test-forged-git tools-test-hook-count tools-test-hook-tmpdir tools-test-spec-cases tools-test-bare-boundary tools-test-records-once tools-test-line-start tools-test-wrapper-status tools-test-none-copy tools-test-pr-scan-name tools-test-toolchain-case tools-test-refspec-once tools-test-compare-message count-names origin-url-lines spec-package-words check-help-stage gates-header-wrap header-wrap-76 url-userinfo-colon scan-header-wrap bare-assign-flow url-userinfo default-groups grep-runs-digits attribution-one-line grep-runs-zero origin-url-first hook-cwd-relative modules-worktree comment-wrap-76 stray-new-file script-modes added-comment-wrap-76}
 for g in $groups; do
   case $g in
     redirect-read) group_redirect_read ;;
@@ -2481,6 +2496,7 @@ for g in $groups; do
     comment-wrap-76) group_comment_wrap_76 ;;
     stray-new-file) group_stray_new_file ;;
     script-modes) group_script_modes ;;
+    added-comment-wrap-76) group_added_comment_wrap_76 ;;
     *) echo "unknown group: $g"; exit 2 ;;
   esac
 done
