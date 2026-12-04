@@ -26,7 +26,7 @@
 ## 4. Pastes and the key path (sprint task 4, key-input-lows)
 
 - [x] 4.1 Drop the keys read in the same feed straight after a paste's end mark [sprint 4] (test: make test-one T=test/adapters_key_decoder.rb)
-- [ ] 4.2 Break the line of a pasted newline in insert mode without the keymaps, the popup shown [sprint 4] (test: make test-one T=test/editor_insert.rb)
+- [x] 4.2 Break the line of a pasted newline in insert mode without the keymaps, the popup shown [sprint 4] (test: make test-one T=test/editor_insert.rb)
 - [ ] 4.3 Time out a lone prefix of a user binding after timeoutlen [sprint 4] (test: make test-one T=test/editor_normal.rb)
 - [ ] 4.4 Decide the mode once after a pattern prompt [sprint 4] (test: make test-one T=test/editor_search.rb)
 - [ ] 4.5 Call handle once in pump and drop tick's second animating? check [sprint 4] (test: make test-one T=test/editor_start_screen.rb)
