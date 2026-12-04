@@ -67,10 +67,14 @@ $out"
 }
 
 # live_text NUMBER DIR: the pull request's title and body, as gh reads
-# them back, into DIR/title.live and DIR/body.live.
+# them back in one call, into DIR/title.live and DIR/body.live. The title is
+# one line, which gate_text checked, so the first line is the title and the
+# rest the body; a live title with a line break splits wrongly and then
+# differs from pr.md's, which the read-back refuses.
 live_text() {
-  gh pr view "$1" --repo "$GH_REPO" --json title --jq .title > "$2/title.live" || refuse "cannot read the title back"
-  gh pr view "$1" --repo "$GH_REPO" --json body --jq .body > "$2/body.live" || refuse "cannot read the body back"
+  gh pr view "$1" --repo "$GH_REPO" --json title,body --jq '.title, .body' > "$2/view.live" || refuse "cannot read the title and body back"
+  sed -n 1p "$2/view.live" > "$2/title.live"
+  sed 1d "$2/view.live" > "$2/body.live"
 }
 
 # chomped FILE: the file's text without its trailing newlines.
