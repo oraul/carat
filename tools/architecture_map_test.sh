@@ -610,6 +610,22 @@ guard_says() {
   echo "exit $?"
 }
 
+# group_agent_wording: the contributor agent's reading list says the map
+# gives the group of each file, the map having groups and no areas. Deferred
+# to the user (the edit lies under .claude/ and the permission system refused
+# the guard edit of the same round), so it runs only when named, and fails
+# until that one word changes.
+group_agent_wording() {
+  if ! grep -q -F 'the group of each file, and the Rules line naming what applies there' .claude/agents/contributor.md; then
+    echo "fail: .claude/agents/contributor.md does not say: the group of each file, and the Rules line naming what applies there"
+    fail=1
+  fi
+  if grep -n -i -F 'the area of each file' .claude/agents/contributor.md > /dev/null; then
+    echo "fail: .claude/agents/contributor.md still says the map gives the area of each file"
+    fail=1
+  fi
+}
+
 # group_guard_group: the generators take GROUP, so the contributor guard
 # admits the make variable GROUP, with a value of spaces, and no longer
 # AREA; the guard case of tools/tools_test.sh says GROUP and a case holds a
@@ -740,6 +756,7 @@ for g in $groups; do
     queue-groups) group_queue_groups ;;
     thread-kinds) group_thread_kinds ;;
     deferred-tests) group_deferred_tests ;;
+    agent-wording) group_agent_wording ;;
     guard-group) group_guard_group ;;
     *) echo "unknown group: $g"; exit 2 ;;
   esac

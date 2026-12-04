@@ -1942,6 +1942,7 @@ expect "architecture map: the change-notes group passes" 0 "^ok   architecture m
 expect "architecture map: the cruby-scope group passes" 0 "^ok   architecture map: cruby-scope$" sh "$here/architecture_map_test.sh" cruby-scope
 expect "architecture map: the queue-groups group passes" 0 "^ok   architecture map: queue-groups$" sh "$here/architecture_map_test.sh" queue-groups
 expect "architecture map: the thread-kinds group passes" 0 "^ok   architecture map: thread-kinds$" sh "$here/architecture_map_test.sh" thread-kinds
+expect "architecture map: the deferred-tests group passes" 0 "^ok   architecture map: deferred-tests$" sh "$here/architecture_map_test.sh" deferred-tests
 
 # The async port sprint's document test (tools/async_port_test.sh): an unknown
 # group is refused, and a directory without the architecture fails its group.
