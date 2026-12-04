@@ -1540,6 +1540,10 @@ for row in 'config/app.yml:token: ${TOKEN_VALUE}' 'tools/env.sh:export TOKEN=$se
     "tools/env.sh:$PASS_WORD=\$(read_password)" 'tools/env.sh:token = read_token(prompt)'; do
   expect "scan_text: allows a variable or a call in a configuration file: ${row#*:}" 0 "^$" onediff "${row%%:*}" "${row#*:}"
 done
+# The bare assignment's boundary: a value of seven characters passes in a
+# configuration file, one of eight is refused.
+expect "scan_text: allows an unquoted assignment of a seven-character value in a configuration file" 0 "^$" onediff config/app.yml "tok""en: abcdefg"
+expect "scan_text: refuses an unquoted assignment of an eight-character value in a configuration file" 1 "^config/app[.]yml:2: secret: \[not shown\]$" onediff config/app.yml "tok""en: abcdefgh"
 expect "scan_text: refuses an unknown option" 2 "Usage: sh tools/scan_text.sh" sh "$here/scan_text.sh" --nope
 
 # ------------------------------------------------- make toolchain, pr_scan.sh
