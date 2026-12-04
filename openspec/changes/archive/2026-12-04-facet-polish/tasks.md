@@ -62,3 +62,8 @@
 ## 10. Review round 3
 
 - [x] 10.1 commit-scopes reads a deleted or unrelated tasks.md as the branch's change (finding: commit-scopes reads a deleted or unrelated tasks.md as the branch's change) [review] (test: sh tools/guard_lows_test.sh commit-scopes-diff)
+
+## 11. Review round 3.2
+
+- [ ] 11.1 commit-scopes skips a change the branch archives by rename (finding: commit-scopes skips a change the branch archives by rename) [review] (test: sh tools/guard_lows_test.sh commit-scopes-rename)
+- [ ] 11.2 commit-scopes judges every scope against only the first added tasks.md (finding: commit-scopes judges every scope against only the first added tasks.md) [review] (test: sh tools/guard_lows_test.sh commit-scopes-many)
