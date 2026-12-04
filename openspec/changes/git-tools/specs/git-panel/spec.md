@@ -205,3 +205,34 @@ A pull SHALL first read the repository root and HEAD, and when it ends with stat
 #### Scenario: A path that leaves the repository marks nothing
 - **WHEN** the diff names an absolute path or one holding `..`
 - **THEN** no buffer is marked
+
+### Requirement: A command and a key show the blame of the cursor's line in a float
+`:GitBlame` and `<leader>gb` SHALL show the blame of the cursor's line in a float at the cursor, from `git blame --porcelain --no-textconv -L LINE,LINE -- PATH` with the safety words, `--no-optional-locks`, and `-C` the working directory, the path relative to it so a subdirectory works, the installed git accepting `--no-textconv` so a textconv driver of the repository never runs. The float SHALL hold the commit (its first eight characters), the author, the date in the author's own zone, and the summary, the author and the summary as safe text; a line the working tree has not committed yet, the commit of all zeros, SHALL be shown as not committed yet with no commit, author, or date. Before the blame the plugin SHALL run, as tasks of the async port, the tracked check `git ls-files --error-unmatch -z -- PATH`, the filter check, `rev-parse --verify --quiet HEAD`, and `cat-file -t HEAD:./PATH`. An answer that is no blame SHALL say so for the line and open no float, and a modified buffer SHALL be told that the blame is of the saved file.
+
+#### Scenario: A key shows the blame of the cursor's line in a float
+- **WHEN** `<leader>gb` is pressed on the second line of a tracked file with a commit
+- **THEN** the key returns at once, git runs the four checks and the blame of line 2 alone, and the float holds the commit, author, date, and summary as safe text, and Esc closes it
+
+#### Scenario: A line not committed yet is shown so
+- **WHEN** git answers the zero commit for the line
+- **THEN** the float holds one row saying it is not committed yet
+
+#### Scenario: A blame from a subdirectory runs from it
+- **WHEN** the working directory is a subdirectory of the repository
+- **THEN** every command is `-C` that directory, the path relative to it
+
+#### Scenario: A modified buffer is told the blame is of the saved file
+- **WHEN** the buffer has unsaved changes and `<leader>gb` is pressed
+- **THEN** the saved file is blamed and the message says so
+
+#### Scenario: A blame git cannot make for the line says so
+- **WHEN** git answers nothing for the line
+- **THEN** no float opens and the message names the line
+
+#### Scenario: A slow git leaves keys handled while the blame waits
+- **WHEN** the blame has not answered
+- **THEN** keys are handled and frames drawn, and the float opens when git answers
+
+#### Scenario: The installed git accepts --no-textconv and runs no driver
+- **WHEN** the argv the plugin built is run by the installed git over a file with a textconv driver set
+- **THEN** git answers the blame and the driver does not run

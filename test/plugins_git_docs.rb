@@ -70,9 +70,10 @@ module PluginsGitDocsTest
       ["plugin.git.push has a row", "plugin.git.push", true],
       ["plugin.git.pull has a row", "plugin.git.pull", true],
       ["plugin.git.cancel has a row", "plugin.git.cancel", true],
+      ["plugin.git.blame has a row", "plugin.git.blame", true],
       ["plugin.git.close has a row", "plugin.git.close", true]
     ]) { |name| manifest.actions.key?(name.to_s) && !row(actions, name.to_s).empty? }
-    t.assert_equal(10, manifest.actions.length, "the rows above name every action of the manifest")
+    t.assert_equal(11, manifest.actions.length, "the rows above name every action of the manifest")
 
     # Every key of the panel, the manifest's binding and the panel's own
     # keymap, is in the row of its action.
@@ -81,6 +82,7 @@ module PluginsGitDocsTest
       ["<leader>gp pushes", ["plugin.git.push", "<leader>gp"], true],
       ["<leader>gl pulls", ["plugin.git.pull", "<leader>gl"], true],
       ["<leader>gx cancels", ["plugin.git.cancel", "<leader>gx"], true],
+      ["<leader>gb shows the blame", ["plugin.git.blame", "<leader>gb"], true],
       ["Enter opens the file", ["plugin.git.open", "<CR>"], true],
       ["s stages", ["plugin.git.stage", "s"], true],
       ["u unstages", ["plugin.git.unstage", "u"], true],
@@ -88,16 +90,17 @@ module PluginsGitDocsTest
       ["R refreshes", ["plugin.git.refresh", "R"], true],
       ["q closes", ["plugin.git.close", "q"], true]
     ]) { |pair| key_of(keys, pair[0].to_s) == pair[1].to_s && row(actions, pair[0].to_s).include?("`#{pair[1]}`") }
-    t.assert_equal(10, keys.length, "the rows above name every key of the manifest and of the panel")
+    t.assert_equal(11, keys.length, "the rows above name every key of the manifest and of the panel")
 
     # Each command is in the manifest and in the row of its action.
     t.cases([
       [":Git opens the panel", ["Git", "plugin.git.panel"], true],
       [":GitPush pushes", ["GitPush", "plugin.git.push"], true],
       [":GitPull pulls", ["GitPull", "plugin.git.pull"], true],
-      [":GitCancel cancels", ["GitCancel", "plugin.git.cancel"], true]
+      [":GitCancel cancels", ["GitCancel", "plugin.git.cancel"], true],
+      [":GitBlame shows the blame", ["GitBlame", "plugin.git.blame"], true]
     ]) { |pair| manifest.commands.key?(pair[0].to_s) && row(actions, pair[1].to_s).include?("`:#{pair[0]}`") }
-    t.assert_equal(4, manifest.commands.length, "the rows above name every command of the manifest")
+    t.assert_equal(5, manifest.commands.length, "the rows above name every command of the manifest")
 
     # Every option is documented with its default.
     t.cases([

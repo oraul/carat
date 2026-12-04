@@ -10,7 +10,8 @@ module Carat
       # every read-only one (rev-parse, ls-files, cat-file, config, diff,
       # blame, status), so a read never takes the index lock. A command
       # that changes the index (add, restore, rm) reads its paths literally
-      # (--literal-pathspecs) and takes no such option. The root is a
+      # (--literal-pathspecs) and takes no such option; a read-only one that
+      # takes a path as a pathspec (ls-files, diff) has both, from literal. The root is a
       # directory the host checked, given as -C; "" runs in the working
       # directory, as the question for the root does. read and change
       # answer [] for a command outside their set, so a commit, a push, or
@@ -36,6 +37,24 @@ module Carat
             argv << "-C"
             argv << root
           end
+          argv << NO_LOCKS
+          words.each { |word| argv << word }
+          argv
+        end
+
+        # The argv of a read-only command from the root that reads its paths
+        # literally (--literal-pathspecs), [] for any other command and for
+        # no root: the tracked check and the diff, whose path may be named
+        # like a pathspec.
+        #: (String, Array[String]) -> Array[String]
+        def self.literal(root, words)
+          none = [""]
+          none.clear
+          return none if root.empty? || words.empty? || !READ_ONLY.include?(words[0])
+          argv = SAFE.dup
+          argv << LITERAL
+          argv << "-C"
+          argv << root
           argv << NO_LOCKS
           words.each { |word| argv << word }
           argv

@@ -84,9 +84,10 @@ module Carat
 
       #: (String, String) -> PluginApi::Response
       def list_dir(name, path)
-        names = []
+        names = [""]
+        names.clear
         begin
-          names = @files.list(path)
+          @files.list(path).each { |entry| names << entry }
         rescue StandardError => error
           return PluginApi::Response.failure(error.message)
         end

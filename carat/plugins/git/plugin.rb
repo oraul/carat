@@ -1,5 +1,6 @@
 require_relative "../../plugin_api"
 require_relative "argv"
+require_relative "file_view"
 require_relative "filter_check"
 require_relative "safe_text"
 require_relative "status_reader"
@@ -59,6 +60,9 @@ module Carat
       # beyond the check then. A status that fails, as one naming a file in bytes that are not
       # UTF-8 does, which the host cannot give whole, shows its message as
       # the panel's one row in place of the list. git's output is untrusted text.
+      # :GitBlame and <leader>gb show the blame of the cursor's line in a
+      # float; FileView runs it, as tasks apart from the panel's, and
+      # refuses what git cannot show.
       class Plugin < Carat::PluginApi::Plugin
         NAME = "git"
         TITLE = "git"
@@ -97,6 +101,7 @@ module Carat
         # @rbs @pull_stage: Integer
         # @rbs @pull_root: String
         # @rbs @pull_head: String
+        # @rbs @view: FileView
 
         #: () -> void
         def initialize
@@ -119,6 +124,7 @@ module Carat
           @pull_stage = 0
           @pull_root = ""
           @pull_head = ""
+          @view = FileView.new
         end
 
         # Returns the manifest: default bindings and options are
@@ -139,10 +145,11 @@ module Carat
               "plugin.git.push" => "Push the current branch to its upstream as a job",
               "plugin.git.pull" => "Pull the current branch from its upstream as a job, fast-forward only",
               "plugin.git.cancel" => "Cancel the push or pull that is running",
+              "plugin.git.blame" => "Show the blame of the cursor's line in a float",
               "plugin.git.close" => "Close the git panel"
             },
-            commands: { "Git" => "", "GitPush" => "", "GitPull" => "", "GitCancel" => "" },
-            bindings: ["keymap.normal <leader>gs plugin.git.panel", "keymap.normal <leader>gp plugin.git.push", "keymap.normal <leader>gl plugin.git.pull", "keymap.normal <leader>gx plugin.git.cancel"],
+            commands: { "Git" => "", "GitPush" => "", "GitPull" => "", "GitCancel" => "", "GitBlame" => "" },
+            bindings: ["keymap.normal <leader>gs plugin.git.panel", "keymap.normal <leader>gp plugin.git.push", "keymap.normal <leader>gl plugin.git.pull", "keymap.normal <leader>gx plugin.git.cancel", "keymap.normal <leader>gb plugin.git.blame"],
             events: [],
             options: ["plugin.git.width 40", "plugin.git.side right"],
             option_types: { "width" => "integer", "side" => "string" },
@@ -163,6 +170,7 @@ module Carat
           @transport = 0
           @pulling = 0
           @pull_stage = 0
+          @view.reset
         end
 
         #: (String, Carat::PluginApi::Context) -> void
@@ -179,6 +187,7 @@ module Carat
           when "plugin.git.push" then send_transport(host, "push")
           when "plugin.git.pull" then pull(host)
           when "plugin.git.cancel" then cancel_transport(host)
+          when "plugin.git.blame" then @view.start(host, "blame")
           end
         end
 
@@ -204,6 +213,8 @@ module Carat
           return if host.nil?
           if command.name == "GitCancel"
             cancel_transport(host)
+          elsif command.name == "GitBlame"
+            @view.start(host, "blame")
           elsif TRANSPORT_WORDS.key?(command.name)
             send_word(host, TRANSPORT_WORDS[command.name].to_s)
           else
@@ -225,6 +236,10 @@ module Carat
         def on_task(result)
           host = @host
           return if host.nil?
+          if @view.owns?(result)
+            @view.on_task(host, result)
+            return
+          end
           if @pulling > 0 && result.id == @pulling
             pulled(host, result)
             return
