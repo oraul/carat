@@ -1163,6 +1163,7 @@ Rules: docs/conventions.md Testing.
 - `test/editor_git_bytes.rb`
 - `test/use_cases_git_refusal.rb`
 - `test/use_cases_git_dirs.rb`
+- `test/use_cases_git_subcommand_dirs.rb`
 - `test/plugins_explorer_git.rb`
 - `test/editor_explorer_git.rb`
 - `test/editor_git_commit.rb`
