@@ -542,8 +542,8 @@ PHRASES
     echo "fail: docs/conventions.md still says the map names scenarios per area"
     fail=1
   fi
-  if ! grep -q -F 'its entry in a map group' README.md; then
-    echo "fail: the README does not say the generators write an entry in a map group"
+  if ! grep -q -F 'its entry in a map group' docs/conventions.md; then
+    echo "fail: docs/conventions.md does not say the generators write an entry in a map group"
     fail=1
   fi
 }

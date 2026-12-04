@@ -1614,7 +1614,6 @@ group_tidy3() {
   expect "tidy3: the open-pr Action's comment names workflow.sh pr for pr.md" 0 '^0$' sh -c "grep -c -F '(tools/open_pr.sh write)' '$root/.github/workflows/open-pr.yml'; true"
   expect "tidy3: the workflow tests keep no unused lane helper" 0 '^0$' sh -c "grep -c -E '^(lanes_repo|bothlanes)[(][)]' '$here/workflow_test.sh'; true"
   expect "tidy3: the deferred or planned list records the backlog entries left on removed code" 0 '^ok$' sh -c "grep -q -r -F 'backlog entries whose only location is removed v1 code' '$root/docs/sprints' && echo ok"
-  expect "tidy3: the README names the origin and static gates for the push" 0 '^ok$' has "$root/README.md" '`tools/gates.sh origin` and `static`'
 }
 
 # default_groups: the groups a plain run of this file runs.

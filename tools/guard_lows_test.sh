@@ -255,12 +255,13 @@ group_scenario_names() {
     sh -c 'grep -q -E "^- \[[ x]\] 12\.1 Name the seven scenarios" "$1" && echo yes' _ "$(tasks_md)"
 }
 
-# README.md names the ex range forms the change added.
+# docs/compatibility.md names the ex range forms the change added (the README
+# held them until the README rewrite).
 group_readme_ranges() {
   check "readme-ranges: the range list holds the offsets, the semicolon, the patterns" 0 '^yes$' \
-    sh -c 'grep -q -F -e "offsets \`+N\` and \`-N\`, \`;\`, \`/pat/\` and \`?pat?\`" "$1" && echo yes' _ "$root/README.md"
+    sh -c 'grep -q -F -e "offsets \`+N\` and \`-N\`, \`;\`, \`/pat/\` and \`?pat?\`" "$1" && echo yes' _ "$root/docs/compatibility.md"
   check "readme-ranges: the substitute paragraph shows an offset range and a count" 0 '^yes$' \
-    sh -c 'grep -q -F -e ":.,+3s/a/b/" "$1" && grep -q -F -e "\`3:\`" "$1" && echo yes' _ "$root/README.md"
+    sh -c 'grep -q -F -e ":.,+3s/a/b/" "$1" && grep -q -F -e "\`3:\`" "$1" && echo yes' _ "$root/docs/compatibility.md"
   check "readme-ranges: the verify task is numbered 12.2" 0 '^yes$' \
     sh -c 'grep -q -E "^- \[[ x]\] 12\.2 Say in README.md" "$1" && echo yes' _ "$(tasks_md)"
 }
