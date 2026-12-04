@@ -183,6 +183,17 @@ module EditorStartScreenTest
     h.open("a.txt")
     t.assert_equal([false, "  1 one"], [h.assembly.start_screen.showing, h.row(0)], "a file shows no start screen")
 
+    # advance says whether it moved, so the input controller's tick needs
+    # no animating? or due? test of its own.
+    screen = D::StartScreen.new
+    t.assert_equal(false, screen.advance(10.0), "advance: a screen that does not show does not move")
+    screen.start(0.0, true, D::StartArt.none)
+    t.assert_equal([false, 0], [screen.advance(0.0), screen.step], "advance: a frame not yet due moves nothing")
+    t.assert_equal([true, 1], [screen.advance(0.125), screen.step], "advance: a frame whose time has come moves one step")
+    t.assert_equal([true, 4], [screen.advance(0.5), screen.step], "advance: several late frames move at once")
+    t.assert_equal([true, D::StartArt::LAST], [screen.advance(10.0), screen.step], "advance: the last frame is reached")
+    t.assert_equal([false, D::StartArt::LAST], [screen.advance(20.0), screen.step], "advance: the last frame stays")
+
     t.finish
   end
 end
