@@ -204,8 +204,6 @@ reference_faults() {
   # shellcheck disable=SC2046
   awk -v heads="$heads" '
     BEGIN { while ((getline h < heads) > 0) names[++n] = h; count = 0 }
-    FNR == 1 { inline = 0 }
-    /^```/ { inline = !inline }
     {
       line = $0
       if (FILENAME == "docs/architecture.md" && line ~ /[Ss]ections? [0-9]/) print FILENAME ":" FNR ": a numbered section reference: " line
