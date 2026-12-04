@@ -79,3 +79,7 @@
 ## 14. Review round 6.1
 
 - [x] 14.1 The merge keeps main's own_tasks_md under the branch's comments and caller (finding: The merge keeps main's own_tasks_md under the branch's comments and caller) [review] (test: sh tools/guard_lows_test.sh commit-scopes-cwd)
+
+## 15. Metrics
+
+- [ ] 15.1 Keep the grep picker's allocations per key near main's, as the finder's styling of its rows allocated 1306.9 against 684.0 (test: make bench-budget)
