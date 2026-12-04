@@ -775,16 +775,20 @@ sort_form() {
 }
 
 # uniq_form: uniq with at most one operand, `-` and the words after `--`
-# included, since a second operand is the file uniq writes.
+# included, since a second operand is the file uniq writes. A short option
+# ending in f, s, or w (-f, -s, -w, -cf) takes the next word as its value.
 uniq_form() {
   shift
   n=0
   ends=""
+  value=""
   for a in "$@"; do
+    if [ -n "$value" ]; then value=""; continue; fi
     if [ -z "$ends" ]; then
       case "$a" in
         --) ends=1; continue ;;
         -) ;;
+        -[fsw]|-[A-Za-z]*[fsw]) value=1; continue ;;
         -*) continue ;;
       esac
     fi
