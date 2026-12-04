@@ -3,7 +3,7 @@
 # admits and refuses, and the other tools the sprint's tasks touch.
 # tools/tools_test.sh runs every group as a case.
 # Usage: sh tools/tools_backlog_test.sh [GROUP...]   with no group, every group runs;
-# groups: redirect-read, cp-target, openspec-pin, modules, hook-cwd, json-escapes
+# groups: redirect-read, cp-target, openspec-pin, modules, hook-cwd, json-escapes, tilde
 # Run from anywhere; paths come from this file's place.
 set -u
 here=$(cd "$(dirname "$0")" && pwd)
@@ -155,7 +155,18 @@ group_json_escapes() {
   check "json-escapes: still reads an escaped slash as a slash" 0 '^$' bash_call 'cat tools\/x.sh'
 }
 
-groups=${*:-redirect-read cp-target openspec-pin modules hook-cwd json-escapes}
+group_tilde() {
+  check "tilde: refuses a tilde after = in an operand" 2 'a ~ expansion after = or :' bash_call 'cat a=~/x'
+  check "tilde: refuses a tilde after = in a BASE assignment" 2 'a ~ expansion after = or :' bash_call 'BASE=~ sh tools/gates.sh trailer'
+  check "tilde: refuses a tilde after : in an assignment-like word" 2 'a ~ expansion after = or :' bash_call 'cat a=b:~/x'
+  check "tilde: still refuses a leading tilde" 2 'a ~ expansion' bash_call 'cat ~/x'
+  check "tilde: admits a quoted tilde after =" 0 '^$' bash_call "cat 'a=~/x' \"b=~/y\""
+  check "tilde: admits a tilde in a revision" 0 '^$' bash_call 'git log HEAD~1 && git diff origin/main~2..HEAD'
+  check "tilde: admits a tilde after = in an option word" 0 '^$' bash_call 'git log --format=~ HEAD'
+  check "tilde: admits a tilde after : outside an assignment-like word" 0 '^$' bash_call 'cat a:~'
+}
+
+groups=${*:-redirect-read cp-target openspec-pin modules hook-cwd json-escapes tilde}
 for g in $groups; do
   case $g in
     redirect-read) group_redirect_read ;;
@@ -164,6 +175,7 @@ for g in $groups; do
     modules) group_modules ;;
     hook-cwd) group_hook_cwd ;;
     json-escapes) group_json_escapes ;;
+    tilde) group_tilde ;;
     *) echo "unknown group: $g"; exit 2 ;;
   esac
 done
