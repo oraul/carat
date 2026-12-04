@@ -5,7 +5,7 @@
 # Usage: sh tools/guard_lows_test.sh [GROUP...]   with no group, every group runs;
 # groups: skill-guard, skill-matchers, skill-docs, pager, openspec-cmd, spec-range,
 # prefix-docs, map-order, count-docs, paste-docs, openspec-words, design-parent,
-# paste-reads, deferred-links, scenario-names, readme-ranges
+# paste-reads, deferred-links, scenario-names, readme-ranges, task-ids, commit-scopes
 # Run from anywhere; paths come from this file's place.
 set -u
 here=$(cd "$(dirname "$0")" && pwd)
@@ -261,7 +261,17 @@ group_readme_ranges() {
     sh -c 'grep -q -F -e ":.,+3s/a/b/" "$1" && grep -q -F -e "\`3:\`" "$1" && echo yes' _ "$root/README.md"
 }
 
-groups=${*:-skill-guard skill-matchers skill-docs pager openspec-cmd spec-range prefix-docs map-order count-docs paste-docs openspec-words design-parent paste-reads deferred-links scenario-names readme-ranges}
+# The tasks file of the change: open, or archived under its date.
+tasks_md() { for f in "$root"/openspec/changes/security-guards/tasks.md "$root"/openspec/changes/archive/*-security-guards/tasks.md; do [ -f "$f" ] && { echo "$f"; return 0; }; done; return 1; }
+
+# No task number and no section number repeats in the change's tasks.md.
+group_task_ids() {
+  tasks=$(tasks_md)
+  check "task-ids: no task number repeats" 0 '^none$'     sh -c 'd=$(grep -o -E "^- \[[ x]\] [0-9]+\.[0-9]+ " "$1" | sed -E "s/^- \[.\] //" | sort | uniq -d); [ -z "$d" ] && echo none || echo "$d"' _ "$tasks"
+  check "task-ids: no section number repeats" 0 '^none$'     sh -c 'd=$(grep -o -E "^## [0-9]+\." "$1" | sort | uniq -d); [ -z "$d" ] && echo none || echo "$d"' _ "$tasks"
+}
+
+groups=${*:-skill-guard skill-matchers skill-docs pager openspec-cmd spec-range prefix-docs map-order count-docs paste-docs openspec-words design-parent paste-reads deferred-links scenario-names readme-ranges task-ids}
 for g in $groups; do
   case $g in
     skill-guard) group_skill_guard ;;
@@ -280,6 +290,7 @@ for g in $groups; do
     deferred-links) group_deferred_links ;;
     scenario-names) group_scenario_names ;;
     readme-ranges) group_readme_ranges ;;
+    task-ids) group_task_ids ;;
     *) echo "unknown group: $g"; exit 2 ;;
   esac
 done
