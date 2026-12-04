@@ -50,4 +50,4 @@
 ## 12. Review round 9 (findings of the reviewer)
 
 - [x] 12.1 No tools_test.sh case runs the review-script-write group of task 11.1 (finding: No tools_test.sh case runs the review-script-write group of task 11.1) [review] (test: sh tools/commit_subject_guard_test.sh review-tools-case)
-- [ ] 12.2 Comment of subject_of_file has a run-on line of about 125 characters and ragged wrapping (finding: Comment of subject_of_file has a run-on line of about 125 characters and ragged wrapping) [review] (test: sh tools/commit_subject_guard_test.sh review-comment-width)
+- [x] 12.2 Comment of subject_of_file has a run-on line of about 125 characters and ragged wrapping (finding: Comment of subject_of_file has a run-on line of about 125 characters and ragged wrapping) [review] (test: sh tools/commit_subject_guard_test.sh review-comment-width)
