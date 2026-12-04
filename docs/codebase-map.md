@@ -1331,6 +1331,7 @@ Uses: none
 Rules: a new generator writes the shape of its golden example and gets a test in `tools/tools_test.sh`.
 
 - `tools/new.sh`
+- `tools/generators_check.sh`
 
 ### Tools tests
 

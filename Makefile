@@ -458,9 +458,10 @@ tools-test:
 docs-lint:
 	sh tools/docs_lint.sh
 
-## generators-check: run the five generators of tools/new.sh in a copy of the tree, then make gen-config, lint, test-build, and test-run there, so the code they write compiles, lints, and passes its tests (tools/generators_check.sh)
+## generators-check: run the five generators of tools/new.sh in a copy of the tree, then make gen-config, lint, test-build, and test-run there, so the code they write compiles, lints, and passes its tests, and compile the header generator of tools/spinel, whose output at SPINEL_REF must be the vendored header (tools/generators_check.sh)
 generators-check:
 	MAKE="$(MAKE)" PREFIX="$(PREFIX)" CARAT_BIN="$(CARAT_BIN)" sh tools/generators_check.sh generators
+	SPINEL_SRC="$(SPINEL_SRC)" SPINEL_REF="$(SPINEL_REF)" sh tools/generators_check.sh header
 
 ## gates: run the rule gates that need only git on the branch against origin/main (trailer, content, snapshots, docs, scenarios, cases, attribution); tools/gates.sh has the rest
 gates:
