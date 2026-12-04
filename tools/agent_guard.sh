@@ -26,11 +26,12 @@
 # /dev/tcp or /dev/udp), and comments, which end at the line break with no
 # continuation. Refused outright, since the guard cannot know what they run:
 # $ in any form (variables, substitutions, ANSI-C quoting), backquotes,
-# parentheses, here-documents, unquoted * ? [ ] { }, a leading ~, a command
-# named by a path, and an assignment before a command other than BASE
-# before tools/gates.sh and the pinned git configuration before git. Every
-# simple command must then match a form of the profile; every word with a
-# parent step (..) as a path segment is refused.
+# parentheses, here-documents, unquoted * ? [ ] { }, a ~ leading a word or
+# right after = or : in a word that starts NAME=, a command named by a
+# path, and an assignment before a command other than BASE before
+# tools/gates.sh and the pinned git configuration before git. Every simple
+# command must then match a form of the profile; every word with a parent
+# step (..) as a path segment is refused.
 #
 # The forms: ls cat head tail wc grep diff cmp sort (the short options of
 # SORT_FLAGS, -k, and -t) uniq (one file at most) cut tr nl comm basename
@@ -206,6 +207,7 @@ lex() {
         if (c == "(" || c == ")") fail("a subshell, a group, or a process substitution")
         if (index("*?[]{}", c)) fail("an unquoted glob or brace character " c)
         if (c == "~" && !inw) fail("a ~ expansion")
+        if (c == "~" && w ~ /^[A-Za-z_][A-Za-z0-9_]*[=]/ && substr(w, length(w), 1) ~ /[=:]/) fail("a ~ expansion after = or : in an assignment-like word")
         if (c == "#" && !inw) { while (i < n && substr(s, i + 1, 1) != NL) i++; continue }
         if (c == " ") { flush(); continue }
         if (c == ";" || c == NL) { flush(); print "O;"; continue }
