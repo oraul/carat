@@ -260,10 +260,16 @@ well_formed() {
     sed -n 3p "$work/scope-out" | grep -q -E '^tools=(true|false)$' &&
     [ "$(sed -n 4p "$work/scope-out")" = "compile=true" ] && echo well-formed
 }
+# well_scope RUNNER [ARG]: RUNNER ARG, its answer discarded, then well_formed
+# on what it wrote, so the expectation reads no file another one left.
+well_scope() {
+  "$@" > /dev/null 2>&1
+  well_formed
+}
 expect "ci_scope: a push whose pull request query answers an error body runs" 0 "^run=true: tools/x[.]sh is code" err_scope pulls
-expect "ci_scope: an error body leaves GITHUB_OUTPUT one run, one reason, one tools, and one compile line" 0 "^well-formed$" well_formed
+expect "ci_scope: an error body leaves GITHUB_OUTPUT one run, one reason, one tools, and one compile line" 0 "^well-formed$" well_scope err_scope pulls
 expect "ci_scope: a push whose every query answers an error body runs" 0 "^run=true: tools/x[.]sh is code" err_scope ""
-expect "ci_scope: every query failing leaves GITHUB_OUTPUT one run, one reason, one tools, and one compile line" 0 "^well-formed$" well_formed
+expect "ci_scope: every query failing leaves GITHUB_OUTPUT one run, one reason, one tools, and one compile line" 0 "^well-formed$" well_scope err_scope ""
 # The head tree and check-run queries answering an error body alone: the
 # checks run, and nothing but the three answer lines are printed.
 only_answer() {
@@ -283,7 +289,7 @@ nl_scope() {
   GITHUB_OUTPUT="$work/scope-out" EVENT=pull_request REPO=owner/carat SHA=x sh "$here/ci_scope.sh"
 }
 expect "ci_scope: a path with a line break runs" 0 '^run=true: "tools/x\\nrun=false[.]sh" is code' nl_scope
-expect "ci_scope: a path with a line break leaves GITHUB_OUTPUT one run, one reason, and one tools line" 0 "^well-formed$" well_formed
+expect "ci_scope: a path with a line break leaves GITHUB_OUTPUT one run, one reason, and one tools line" 0 "^well-formed$" well_scope nl_scope
 
 
 # A pull request's merge commit against its newest earlier head whose spin
