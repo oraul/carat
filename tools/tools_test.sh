@@ -2059,5 +2059,11 @@ expect "readme rewrite: the review-docs-lint group passes" 0 '^ok   readme rewri
 expect "readme rewrite: the review-scopes group passes" 0 '^ok   readme rewrite: review-scopes$' sh "$here/readme_rewrite_test.sh" review-scopes
 expect "readme rewrite: the review-backlog group passes" 0 '^ok   readme rewrite: review-backlog$' sh "$here/readme_rewrite_test.sh" review-backlog
 
+# The tools-backlog change's test (tools/tools_backlog_test.sh): an unknown
+# group is refused, and each group passes. A group added to that test gets
+# its case here in the same commit.
+expect "tools backlog: an unknown group is refused" 2 "^unknown group: nope$" sh "$here/tools_backlog_test.sh" nope
+expect "tools backlog: the redirect-read group passes" 0 '^ok   tools backlog: redirect-read$' sh "$here/tools_backlog_test.sh" redirect-read
+
 echo "$passed/$total passed"
 test "$passed" -eq "$total"
