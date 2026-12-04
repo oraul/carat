@@ -2023,6 +2023,24 @@ expect "guard lows: the readme-ranges group passes" 0 '^ok   guard lows: readme-
 expect "guard lows: the task-ids group passes" 0 '^ok   guard lows: task-ids$' sh "$here/guard_lows_test.sh" task-ids
 expect "guard lows: the commit-scopes group passes" 0 '^ok   guard lows: commit-scopes$' sh "$here/guard_lows_test.sh" commit-scopes
 
+# The commit-scopes group judges the task scopes of a branch against the
+# tasks.md of the change the branch adds, whatever the branch is named.
+scopes_case() {
+  fresh "$1"
+  cp "$here/guard_lows_test.sh" tools/guard_lows_test.sh
+  commit "chore: add the guard lows test"
+  if [ "$2" = own ]; then
+    mkdir -p openspec/changes/archive/2026-01-01-other-name
+    printf '%s\n' "- [x] 3.2 Do the thing" > openspec/changes/archive/2026-01-01-other-name/tasks.md
+  fi
+  echo x > file.txt
+  commit "fix(t$3): do the thing"
+  BASE=main sh tools/guard_lows_test.sh commit-scopes
+}
+expect "guard lows: a branch whose own change holds its task numbers passes commit-scopes" 0 '^ok   guard lows: commit-scopes$' scopes_case scopes-own own 3-2
+expect "guard lows: a branch whose own change lacks a task number fails commit-scopes" 1 '^  \|  t3-9$' scopes_case scopes-lack own 3-9
+expect "guard lows: a branch that adds no change judges nothing in commit-scopes" 0 '^ok   guard lows: commit-scopes$' scopes_case scopes-none none 3-2
+
 # The commit subject guard's test (tools/commit_subject_guard_test.sh): an
 # unknown group is refused, and each group passes. A group added to that
 # test gets its case here in the same commit (review-tools-case checks it).
