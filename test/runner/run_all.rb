@@ -176,6 +176,7 @@ require_relative "../lint_records"
 require_relative "../lint_threads"
 require_relative "../lint_uses"
 require_relative "../plugins_explorer"
+require_relative "../plugins_explorer_git"
 require_relative "../plugins_finder_matcher"
 require_relative "../plugins_git_signs_diff"
 require_relative "../plugins_git_docs"
@@ -374,6 +375,7 @@ when "lint_records" then LintRecordsTest.main
 when "lint_threads" then LintThreadsTest.main
 when "lint_uses" then LintUsesTest.main
 when "plugins_explorer" then PluginsExplorerTest.main
+when "plugins_explorer_git" then PluginsExplorerGitTest.main
 when "plugins_finder_matcher" then PluginsFinderMatcherTest.main
 when "plugins_git_signs_diff" then PluginsGitSignsDiffTest.main
 when "plugins_git_docs" then PluginsGitDocsTest.main

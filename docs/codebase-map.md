@@ -1156,6 +1156,7 @@ Rules: docs/conventions.md Testing.
 - `test/editor_git_words.rb`
 - `test/editor_git_bytes.rb`
 - `test/use_cases_git_refusal.rb`
+- `test/plugins_explorer_git.rb`
 - `test/editor_git_commit.rb`
 - `test/editor_git_filters.rb`
 
