@@ -300,7 +300,7 @@
 
 ## 14. The review of round 1.1 (sprint task 10)
 
-- [ ] 14.1 Origin gate judges a multi-line origin url by any line, so a local path passes as hosted (finding: Origin gate judges a multi-line origin url by any line, so a local path passes as hosted) [review] (test: sh tools/tools_backlog_test.sh origin-url-lines)
+- [x] 14.1 Origin gate judges a multi-line origin url by any line, so a local path passes as hosted (finding: Origin gate judges a multi-line origin url by any line, so a local path passes as hosted) [review] (test: sh tools/tools_backlog_test.sh origin-url-lines)
 - [ ] 14.2 URL_RE passes a scheme followed by @, %, an underscore, a dash, or a dot (finding: URL_RE passes a scheme followed by @, %, an underscore, a dash, or a dot) [review] (test: sh tools/tools_backlog_test.sh url-userinfo)
 - [ ] 14.3 BARE_ASSIGN_RE no longer sees a secret in a YAML flow mapping (finding: BARE_ASSIGN_RE no longer sees a secret in a YAML flow mapping) [review] (test: sh tools/tools_backlog_test.sh bare-assign-flow)
 - [ ] 14.4 Header comment lines of scan_text.sh run past the 76-column wrap (finding: Header comment lines of scan_text.sh run past the 76-column wrap) [review] (test: sh tools/tools_backlog_test.sh scan-header-wrap)
