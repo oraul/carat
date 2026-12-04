@@ -277,20 +277,25 @@ group_task_ids() {
 }
 
 # Every task scope of a commit of the branch, as in fix(t11-3), names a task
-# of the tasks.md of the change the branch adds (the openspec/changes/NAME or
+# of a tasks.md of a change the branch adds (the openspec/changes/NAME or
 # openspec/changes/archive/DATE-NAME directory git diff names); with no base
 # to read the branch from, or no change added, nothing is judged. Only a file
-# the branch adds counts: one it deletes or edits belongs to an older change.
+# the branch adds counts (an archive by rename too): one it deletes or edits
+# belongs to an older change. A scope is accepted when any added file has it.
 group_commit_scopes() {
   base=${BASE:-origin/main}
   tasks=$(git -C "$root" diff --no-renames --name-only --diff-filter=A "$base...HEAD" 2>/dev/null |
-    grep -E '^openspec/changes/(archive/[^/]+|[^/]+)/tasks\.md$' | head -n 1)
+    grep -E '^openspec/changes/(archive/[^/]+|[^/]+)/tasks\.md$')
   scopes=""
   [ -n "$tasks" ] && scopes=$(git -C "$root" log --format=%s "$base..HEAD" 2>/dev/null |
     sed -n -E 's/^[a-z]+\(t([0-9]+-[0-9]+)\)!?:.*/\1/p' | sort -u)
   missing=""
   for sc in $scopes; do
-    grep -q -E "^- \[[ x]\] ${sc%-*}\.${sc#*-} " "$root/$tasks" || missing="$missing t$sc"
+    found=no
+    for f in $tasks; do
+      grep -q -E "^- \[[ x]\] ${sc%-*}\.${sc#*-} " "$root/$f" && found=yes
+    done
+    [ "$found" = yes ] || missing="$missing t$sc"
   done
   check "commit-scopes: every task scope of the branch names a task" 0 '^none$' \
     sh -c 'if [ -z "$1" ]; then echo none; else echo "$1"; fi' _ "$missing"
