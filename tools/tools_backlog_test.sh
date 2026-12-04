@@ -3,7 +3,7 @@
 # admits and refuses, and the other tools the sprint's tasks touch.
 # tools/tools_test.sh runs every group as a case.
 # Usage: sh tools/tools_backlog_test.sh [GROUP...]   with no group, every group runs;
-# groups: redirect-read, cp-target, openspec-pin, modules, hook-cwd, json-escapes, tilde, uniq-value, cd-relative, change-lookup, printf-header, dangling-link, worktree-once, ruby-guard, trailer-copies, binary-scan, gate-paths, replace-refs, merge-resolution, fail-count, scanner-status, attribution-block, scenario-names, docs-one-fail, session-line, shared-helpers, gates-header, unused-vars, hosted-origin, ci-scope, ci-scope-renames, ci-scope-one-call, ci-scope-spin-passed
+# groups: redirect-read, cp-target, openspec-pin, modules, hook-cwd, json-escapes, tilde, uniq-value, cd-relative, change-lookup, printf-header, dangling-link, worktree-once, ruby-guard, trailer-copies, binary-scan, gate-paths, replace-refs, merge-resolution, fail-count, scanner-status, attribution-block, scenario-names, docs-one-fail, session-line, shared-helpers, gates-header, unused-vars, hosted-origin, ci-scope, ci-scope-renames, ci-scope-one-call, ci-scope-spin-passed, ci-scope-sha-case
 # Run from anywhere; paths come from this file's place.
 set -u
 here=$(cd "$(dirname "$0")" && pwd)
@@ -881,7 +881,18 @@ group_ci_scope_spin_passed() {
   check "ci-scope-spin-passed: the push branch and the green-head loop both call it" 0 '^2$' lines_with "$here/ci_scope.sh" '[$][(]spin_passed '
 }
 
-groups=${*:-redirect-read cp-target openspec-pin modules hook-cwd json-escapes tilde uniq-value cd-relative change-lookup printf-header dangling-link worktree-once ruby-guard trailer-copies binary-scan gate-paths replace-refs merge-resolution fail-count scanner-status attribution-block scenario-names docs-one-fail session-line shared-helpers gates-header unused-vars hosted-origin ci-scope ci-scope-renames ci-scope-one-call ci-scope-spin-passed}
+# A documentation change, for a head that changes only documentation.
+change_notes() { echo more >> docs/notes.md; }
+
+group_ci_scope_sha_case() {
+  green_repo sc1 change_notes
+  check "ci-scope-sha-case: a listed answer that is no sha is skipped" 0 "^run=false: only documentation that no test reads changed since the last green head $green_a\$" \
+    scope_in sc1 EVENT=pull_request PR=7 HEAD_SHA="$green_b" FAKE_COMMITS="junk-1 $green_a $green_b" FAKE_GREEN="$green_a"
+  check "ci-scope-sha-case: no listed sha is tested by a command substitution" 0 '^0$' lines_with "$here/ci_scope.sh" '[$][(]hex "[$]sha"[)]'
+  check "ci-scope-sha-case: the loop tests the sha with a case pattern" 0 '^1$' lines_with "$here/ci_scope.sh" 'case "[$]sha" in'
+}
+
+groups=${*:-redirect-read cp-target openspec-pin modules hook-cwd json-escapes tilde uniq-value cd-relative change-lookup printf-header dangling-link worktree-once ruby-guard trailer-copies binary-scan gate-paths replace-refs merge-resolution fail-count scanner-status attribution-block scenario-names docs-one-fail session-line shared-helpers gates-header unused-vars hosted-origin ci-scope ci-scope-renames ci-scope-one-call ci-scope-spin-passed ci-scope-sha-case}
 for g in $groups; do
   case $g in
     redirect-read) group_redirect_read ;;
@@ -917,6 +928,7 @@ for g in $groups; do
     ci-scope-renames) group_ci_scope_renames ;;
     ci-scope-one-call) group_ci_scope_one_call ;;
     ci-scope-spin-passed) group_ci_scope_spin_passed ;;
+    ci-scope-sha-case) group_ci_scope_sha_case ;;
     *) echo "unknown group: $g"; exit 2 ;;
   esac
 done
