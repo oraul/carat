@@ -4,7 +4,7 @@
 # subject is over 72 characters, and the lines of the agent file and the
 # documents that say so. tools/tools_test.sh runs every group as a case.
 # Usage: sh tools/commit_subject_guard_test.sh [GROUP...]   with no group, every group runs;
-# groups: subject-m, subject-file, subject-docs, review-cd, review-semicolon
+# groups: subject-m, subject-file, subject-docs, review-cd, review-semicolon, review-leading-break
 # Run from anywhere; paths come from this file's place.
 set -u
 here=$(cd "$(dirname "$0")" && pwd)
@@ -184,6 +184,28 @@ group_review_semicolon() {
     bash_call "git commit -q -m \\\"$s73\\nbody; x\\\""
 }
 
+group_review_leading_break() {
+  s72=$(subj 72)
+  s73=$(subj 73)
+  tail_73="a commit subject of 73 characters, over the limit of 72: shorten it and commit again"
+  check "review-leading-break: contributor refuses a long subject after a line break" 2 "$tail_73" \
+    bash_call "git commit -q -m \\\"\\n$s73\\\""
+  check "review-leading-break: contributor refuses a long subject after several line breaks" 2 "$tail_73" \
+    bash_call "git commit -q -m \\\"\\n\\n\\n$s73\\\""
+  check "review-leading-break: contributor refuses a long subject after blank lines of spaces and tabs" 2 "$tail_73" \
+    bash_call "git commit -q -m \\\"  \\n\\t\\n$s73\\\""
+  check "review-leading-break: contributor refuses a long subject after a line break, with a body" 2 "$tail_73" \
+    bash_call "git commit -q -m \\\"\\n$s73\\nbody\\\""
+  check "review-leading-break: contributor refuses it in a single-quoted message" 2 "$tail_73" \
+    bash_call "git commit -q -m '\\n$s73'"
+  check "review-leading-break: contributor passes a subject of 72 after a line break" 0 '^$' \
+    bash_call "git commit -q -m \\\"\\n$s72\\\""
+  check "review-leading-break: contributor still ends the subject at its line break" 0 '^$' \
+    bash_call "git commit -q -m \\\"\\n$s72\\nbody $s73\\\""
+  check "review-leading-break: contributor passes an empty message" 0 '^$' \
+    bash_call "git commit -q -m \\\"\\n\\\""
+}
+
 # has FILE TEXT: FILE holds TEXT, as a fixed string.
 has() {
   grep -q -F -e "$2" "$1" && echo yes
@@ -205,7 +227,7 @@ group_subject_docs() {
     has "$root/docs/workflow.md" "the guard refuses a git commit whose subject is over 72 characters when it runs"
 }
 
-groups=${*:-subject-m subject-file subject-docs review-cd review-semicolon}
+groups=${*:-subject-m subject-file subject-docs review-cd review-semicolon review-leading-break}
 for g in $groups; do
   case $g in
     subject-m) group_subject_m ;;
@@ -213,6 +235,7 @@ for g in $groups; do
     subject-docs) group_subject_docs ;;
     review-cd) group_review_cd ;;
     review-semicolon) group_review_semicolon ;;
+    review-leading-break) group_review_leading_break ;;
     *) echo "unknown group: $g"; exit 2 ;;
   esac
 done
