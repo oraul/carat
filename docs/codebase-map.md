@@ -168,7 +168,7 @@ Files:
 - `carat/use_cases/actions/action_table.rb`: `ActionTable`; `register` (with the action's short description), `describe`, `register_namespace` (for `plugin.`), `find`, `kind_of`, `include?`, `names`.
 - `carat/use_cases/actions/normal_mode_handler.rb`: `NormalModeHandler`, leaving a visual mode itself.
 - `carat/use_cases/actions/message_handler.rb`: `MessageHandler`, the quit hint and the reserved actions.
-- `carat/use_cases/actions/file_handler.rb`: `FileHandler.register` (`file.save`, `quit.all`, `quit.write_all`); `:w`, `:qa`, and `:wqa` through `SaveFile`, `SaveAll`, and `QuitAll` for the leader groups and Ctrl-S.
+- `carat/use_cases/actions/file_handler.rb`: `FileHandler.register` (`file.save`, `quit.all`, `quit.write_all`); `:w`, `:qa`, and `:wqa` through `SaveFile`, `QuitAll`, and `WriteQuitAll` for the leader groups and Ctrl-S.
 - `carat/use_cases/actions/buffer_handler.rb`: `BufferHandler.register` (`buffer.list`, `buffer.next`, `buffer.previous`, `buffer.first`, `buffer.last`, `buffer.delete`); `:ls`, `:bn`, `:bp`, `:bfirst`, `:blast`, and `:bd` through the buffer use cases, a count stepping or naming the buffer.
 - `carat/domain/key_hints.rb`: `KeyHints`, the key hints float's id; `showing?`.
 - `carat/domain/palette.rb`: `Palette`, the command palette's entries (names, keys, descriptions), matches and the field that ranked each, selection, typed text, float, and the action Enter chose; `PROMPT`, the prompt text of its float's first row, shared with the finder; `start`, `add`, `move`, `selected_entry`, `take_chosen`, `following?`.
@@ -454,6 +454,7 @@ Files:
 - `carat/use_cases/files/save_all.rb`: `SaveAll#call`, the write-all loop of `:wa`, `:wqa`, `:xa`.
 - `carat/use_cases/files/quit.rb`: `Quit#call(state, way)` with `:quit`, `:force`, or `:written`; a file window beside only side windows counts as the last; under `option.gt buffers` the last window closes the buffer's tab while another listed file buffer exists.
 - `carat/use_cases/files/quit_all.rb`: `QuitAll#call` (`:qa`).
+- `carat/use_cases/files/write_quit_all.rb`: `WriteQuitAll#call` (`:wqa` and leader `q w`): `SaveAll`, then `QuitAll` with the bang after a write that succeeded; built once in `EditorAssembly` and held by `FileCommandHandler` and `FileHandler`.
 - `carat/use_cases/files/probe_path.rb`: `ProbePath#call`, the one call of `FilePort#stat`, shared by `OpenFile` and the plugin file operations.
 - `carat/use_cases/files/make_path.rb`, `carat/use_cases/files/rename_path.rb` (the listed buffers following), `carat/use_cases/files/delete_path.rb`: `call`; make, rename, and delete inside a root with every check, used by the plugin file requests, each refusing a parent (create) or an entry's directory (rename, delete) that `ResolveInside` places outside the root; a file or directory is made by `FilePort#create_within`, which checks the directory it acts in again by descriptor, never through a link planted at the target or swapped into the parent after the checks; rename and delete still act by path after the check.
 - `carat/use_cases/files/resolve_inside.rb`: `ResolveInside#call(root, dir, path)`, the one comparison of real paths (`FilePort#real_path`): `Outside the tree root: path` unless the directory with its links resolved is the resolved root or inside it; built by `PluginHost` and shared by the three.

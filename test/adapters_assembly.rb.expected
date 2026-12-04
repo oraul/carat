@@ -56,6 +56,8 @@ ok   the open search prompt use case
 ok   the find match use case
 ok   the undo history walk
 ok   the save file use case
+ok   the save all use case, in write quit all
+ok   the quit all use case, in write quit all
 ok   the open float use case, in the hover
 ok   the open float use case, in the signature
 ok   the close float use case, in the signature
@@ -109,4 +111,4 @@ ok   the gateway reads the shipped defaults through the file port it was given
 ok   the assembly and the gateway hold the one file port
 ok   a configuration without lines falls back to Vim's defaults
 ok   a configuration problem names its file and line
-adapters_assembly: 111 passed, 0 failed
+adapters_assembly: 113 passed, 0 failed
