@@ -69,7 +69,8 @@ module EditorGitPullRootTest
     h.wait
     t.assert_equal([ROOT, CONFIG, HEAD, PULL], ran(h), "a HEAD that does not resolve does not drop the check of the root")
 
-    # Scenario "A root that is not one clean absolute line refuses the pull".
+    # Scenario "A pull needs one clean root read first".
+    # A root that is not one clean absolute line refuses the pull.
     ["", "/project\n/other\n", "/pro\nject\n", "project\n", "/project\n\n"].each do |answer|
       h = editor(answer)
       h.type(":GitPull<CR>")
