@@ -44,3 +44,8 @@
 
 - [x] 6.1 [review] The MODIFIED range-refusal requirement contradicts the ADDED one: reword the modified clause to refuse only a mark other than `'<`, `'>`, and `'a` to `'z` (finding: The MODIFIED range-refusal requirement contradicts the ADDED one) (test: sh tools/guard_lows_test.sh spec-range)
 - [x] 6.2 [review] create_within leaks the cwd descriptor when opening the parent raises: open the parent inside the begin block and close what was opened (finding: create_within leaks the cwd descriptor when opening the parent raises) (test: make test-one T=test/drivers_disk_files_leak.rb)
+
+## 7. Review round 1.2 findings
+
+- [ ] 7.1 [review] Prefix wait docs omit that a prefix of only configured bindings now times out: say it in the prefix wait row and the Key hints paragraph of docs/compatibility.md, with the key hints exception (finding: Prefix wait docs omit that a prefix of only configured bindings now times out) (test: sh tools/guard_lows_test.sh prefix-docs)
+- [ ] 7.2 [review] test/drivers_disk_files_leak.rb is listed out of order: move its entry in docs/codebase-map.md to follow test/drivers_disk_files.rb (finding: test/drivers_disk_files_leak.rb is listed out of order) (test: sh tools/guard_lows_test.sh map-order)
