@@ -3,7 +3,7 @@
 # admits and refuses, and the other tools the sprint's tasks touch.
 # tools/tools_test.sh runs every group as a case.
 # Usage: sh tools/tools_backlog_test.sh [GROUP...]   with no group, every group runs;
-# groups: redirect-read, cp-target, openspec-pin, modules, hook-cwd, json-escapes, tilde, uniq-value, cd-relative, change-lookup, printf-header, dangling-link, worktree-once, ruby-guard, trailer-copies, binary-scan, gate-paths, replace-refs, merge-resolution, fail-count, scanner-status, attribution-block, scenario-names
+# groups: redirect-read, cp-target, openspec-pin, modules, hook-cwd, json-escapes, tilde, uniq-value, cd-relative, change-lookup, printf-header, dangling-link, worktree-once, ruby-guard, trailer-copies, binary-scan, gate-paths, replace-refs, merge-resolution, fail-count, scanner-status, attribution-block, scenario-names, docs-one-fail
 # Run from anywhere; paths come from this file's place.
 set -u
 here=$(cd "$(dirname "$0")" && pwd)
@@ -570,7 +570,32 @@ group_scenario_names() {
   check "scenario-names: passes a whole name in a comment of tools/tools_test.sh" 0 'ok   scenarios: 1 scenarios named by tests' gate_in "$proj/sn5" scenarios
 }
 
-groups=${*:-redirect-read cp-target openspec-pin modules hook-cwd json-escapes tilde uniq-value cd-relative change-lookup printf-header dangling-link worktree-once ruby-guard trailer-copies binary-scan gate-paths replace-refs merge-resolution fail-count scanner-status attribution-block scenario-names}
+group_docs_one_fail() {
+  gate_repo d1
+  mkdir -p .claude/agents
+  echo "# agent" > .claude/agents/x.md
+  gcommit "feat: an agent"
+  check "docs-one-fail: an added agent file without its document prints one FAIL line" 0 '^1$' sh -c 'cd "$1/d1" && BASE=main sh "$2/gates.sh" docs | grep -c "^FAIL docs"' _ "$proj" "$here"
+  check "docs-one-fail: the line says what is missing" 1 'agent, command, or workflow files were added or removed' gate_in "$proj/d1" docs
+  gate_repo d2
+  mkdir -p .claude/agents openspec/changes/c
+  echo "# agent" > .claude/agents/x.md
+  printf '# Proposal\n\n- CLAUDE.md: unchanged, a reason\n' > openspec/changes/c/proposal.md
+  gcommit "feat: an agent and an excuse"
+  check "docs-one-fail: a proposal's excuse does not admit an added agent file" 1 'agent, command, or workflow files were added or removed' gate_in "$proj/d2" docs
+  gate_repo d3
+  mkdir -p .claude/agents
+  echo "# agent" > .claude/agents/x.md
+  gcommit "feat: an agent"
+  gq checkout -q main
+  gq merge -q --ff-only chore/d3
+  gq checkout -q -b chore/d3b
+  echo "# changed" >> .claude/agents/x.md
+  gcommit "feat: change an agent"
+  check "docs-one-fail: a changed agent file without its document prints one FAIL line" 0 '^1$' sh -c 'cd "$1/d3" && BASE=main sh "$2/gates.sh" docs | grep -c "^FAIL docs"' _ "$proj" "$here"
+}
+
+groups=${*:-redirect-read cp-target openspec-pin modules hook-cwd json-escapes tilde uniq-value cd-relative change-lookup printf-header dangling-link worktree-once ruby-guard trailer-copies binary-scan gate-paths replace-refs merge-resolution fail-count scanner-status attribution-block scenario-names docs-one-fail}
 for g in $groups; do
   case $g in
     redirect-read) group_redirect_read ;;
@@ -596,6 +621,7 @@ for g in $groups; do
     scanner-status) group_scanner_status ;;
     attribution-block) group_attribution_block ;;
     scenario-names) group_scenario_names ;;
+    docs-one-fail) group_docs_one_fail ;;
     *) echo "unknown group: $g"; exit 2 ;;
   esac
 done

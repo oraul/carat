@@ -2092,6 +2092,7 @@ expect "tools backlog: the fail-count group passes" 0 '^ok   tools backlog: fail
 expect "tools backlog: the scanner-status group passes" 0 '^ok   tools backlog: scanner-status$' sh "$here/tools_backlog_test.sh" scanner-status
 expect "tools backlog: the attribution-block group passes" 0 '^ok   tools backlog: attribution-block$' sh "$here/tools_backlog_test.sh" attribution-block
 expect "tools backlog: the scenario-names group passes" 0 '^ok   tools backlog: scenario-names$' sh "$here/tools_backlog_test.sh" scenario-names
+expect "tools backlog: the docs-one-fail group passes" 0 '^ok   tools backlog: docs-one-fail$' sh "$here/tools_backlog_test.sh" docs-one-fail
 
 echo "$passed/$total passed"
 test "$passed" -eq "$total"
