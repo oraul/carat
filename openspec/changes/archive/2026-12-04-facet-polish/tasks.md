@@ -57,3 +57,4 @@
 ## 9. Verify
 
 - [x] 9.1 Answer a failed text from a bare host's option and working directory, so make diagnose leaves their readers resolved (test: make test-one T=test/use_cases_plugin_host_base.rb)
+- [ ] 9.2 Check the grep bench's picker title against the counts the picker now shows, "Grep 0/151000" (test: make bench-budget)
