@@ -96,7 +96,7 @@ module EditorGitPanelTest
     # Scenario "A rename's second path is part of its entry".
     # Scenario "A conflicted entry shows both letters".
     t.assert_equal(listed, panel_lines(h), "the panel lists each changed file with its letters in the last two cells: a rename once, an untracked directory as its files, a conflict with both letters")
-    t.assert_equal([[0, 40, "a.txt"], [40, 40, "git"]], shape(h), "the panel is a window of 40 columns at the right")
+    t.assert_equal([[0, 39, "a.txt"], [40, 40, "git"]], shape(h), "the panel is a window of 40 columns at the right, a separator column before it")
     t.assert_equal([TOPLEVEL, STATUS], h.processes.captured, "git is asked for the root, then the status from it, with the safety words, -C ROOT, and --no-optional-locks")
     t.assert_equal([SAFE_ENV, SAFE_ENV], h.processes.environments, "each with lazy fetching off and no transport allowed")
 

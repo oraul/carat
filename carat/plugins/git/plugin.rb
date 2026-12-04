@@ -4,31 +4,68 @@ require_relative "status_reader"
 module Carat
   module Plugins
     module Git
-      # The git tools of the editor: the changed files of the working tree
-      # read from `git status --porcelain -z --untracked-files=all` by
-      # StatusReader. Every git process the plugin starts is a program task
-      # of the host, run on the async port, never a blocking request, and
-      # git's output, names included, is untrusted text. Its panel, its
-      # staging, and its commands are added as the change delivers them.
+      # The git tools of the editor. Its panel lists the changed files of
+      # the working tree, read from `git status --porcelain -z
+      # --untracked-files=all` by StatusReader, in a scratch buffer in a
+      # slot (plugin.git.side, plugin.git.width): one row a file, its path
+      # shown as safe text and its staged and unstaged letters in the last
+      # two cells, a row saying so for a clean tree and a last row saying a
+      # list was cut at the read cap. The repository root comes first, from
+      # `git rev-parse --show-toplevel`, and the status runs from it with
+      # -C; a root outside the working directory, which the host trusts and
+      # a parent may not be, is refused. Every git process is a program
+      # task of the host, run on the async port, never a blocking request,
+      # so keys are handled and frames drawn while git runs, and each
+      # carries the safety words that refuse the ext:: transport and the
+      # fsmonitor hook on its command line, and --no-optional-locks. Outside
+      # a root of language.trusted_roots the host runs no program, and the
+      # panel says so. git's output is untrusted text.
       class Plugin < Carat::PluginApi::Plugin
         NAME = "git"
+        TITLE = "git"
+        SAFE = ["git", "-c", "protocol.ext.allow=never", "-c", "core.fsmonitor=false"]
+        ROOT_STAGE = 1
+        STATUS_STAGE = 2
+        NO_CHANGES = "No changes"
+        CUT = "(list cut at the read cap)"
 
         # @rbs @host: Carat::PluginApi::Host?
+        # @rbs @task: Integer
+        # @rbs @stage: Integer
+        # @rbs @root: String
+        # @rbs @entries: Array[StatusEntry]
 
         #: () -> void
         def initialize
           @host = nil
+          @task = 0
+          @stage = 0
+          @root = ""
+          @entries = []
         end
 
         # Returns the manifest: default bindings and options are
         # configuration lines here, so the user's configuration wins.
         # @rbs skip
         def manifest
-          Carat::PluginApi::Manifest.new(name: NAME, version: "0.1.0", api_version: Carat::PluginApi::VERSION, actions: {}, commands: {}, bindings: [], events: [], options: [], option_types: {}, filetypes: [])
+          Carat::PluginApi::Manifest.new(
+            name: NAME,
+            version: "0.1.0",
+            api_version: Carat::PluginApi::VERSION,
+            actions: {
+              "plugin.git.panel" => "Open the git panel listing the changed files of the working tree",
+              "plugin.git.refresh" => "List the changed files again",
+              "plugin.git.close" => "Close the git panel"
+            },
+            commands: { "Git" => "" },
+            bindings: ["keymap.normal <leader>gs plugin.git.panel"],
+            events: [],
+            options: ["plugin.git.width 40", "plugin.git.side right"],
+            option_types: { "width" => "integer", "side" => "string" },
+            filetypes: []
+          )
         end
 
-        # Called at the first idle after the first frame, since the plugin
-        # declares no action, ex command, or filetype yet.
         #: (Carat::PluginApi::Host) -> void
         def activate(host)
           @host = host
@@ -37,6 +74,158 @@ module Carat
         #: () -> void
         def deactivate
           @host = nil
+          @task = 0
+        end
+
+        #: (String, Carat::PluginApi::Context) -> void
+        def on_action(name, context)
+          host = @host
+          return if host.nil?
+          case name
+          when "plugin.git.panel", "plugin.git.refresh" then start(host)
+          when "plugin.git.close" then close(host)
+          end
+        end
+
+        #: (Carat::PluginApi::Command) -> void
+        def on_command(command)
+          host = @host
+          return if host.nil?
+          start(host)
+        end
+
+        # A program task ended: the root takes the panel to the status, the
+        # status to the list.
+        #: (Carat::PluginApi::TaskResult) -> void
+        def on_task(result)
+          host = @host
+          return if host.nil?
+          return unless result.id == @task
+          @task = 0
+          unless result.ok
+            host.message("git: #{result.message}", true)
+            return
+          end
+          if @stage == ROOT_STAGE
+            found_root(host, result.text)
+          else
+            show(host, StatusReader.read(result.text))
+          end
+        end
+
+        private
+
+        # Asks git for the repository root, as a task, cancelling the one
+        # in flight.
+        #: (Carat::PluginApi::Host) -> void
+        def start(host)
+          cancel(host)
+          @stage = ROOT_STAGE
+          ask(host, SAFE + ["--no-optional-locks", "rev-parse", "--show-toplevel"], "git root")
+        end
+
+        # Closes the panel and any ask in flight for it.
+        #: (Carat::PluginApi::Host) -> void
+        def close(host)
+          cancel(host)
+          host.close_scratch(TITLE)
+        end
+
+        # Cancels the task in flight, whose answer is then never delivered.
+        #: (Carat::PluginApi::Host) -> void
+        def cancel(host)
+          host.cancel_task(@task) if @task > 0
+          @task = 0
+        end
+
+        # Submits the program of the words as a task; a refusal (outside a
+        # trusted root, too many tasks) is shown as an error.
+        #: (Carat::PluginApi::Host, Array[String], String) -> void
+        def ask(host, words, label)
+          response = host.submit_task("program", words, label)
+          if response.ok
+            @task = response.number
+          else
+            host.message("git: #{response.message}", true)
+          end
+        end
+
+        # The root git answered: its first line, an absolute path at or
+        # below the working directory, then the status from it.
+        #: (Carat::PluginApi::Host, String) -> void
+        def found_root(host, text)
+          root = first_line(text)
+          if root.empty? || !root.start_with?("/")
+            host.message("git: Not a git repository", true)
+            return
+          end
+          cwd = PluginApi::Paths.normalize(host.working_directory.text)
+          root = PluginApi::Paths.normalize(root)
+          unless root == cwd || PluginApi::Paths.inside?(cwd, root)
+            host.message("git: the repository root is outside the working directory", true)
+            return
+          end
+          @root = root
+          @stage = STATUS_STAGE
+          ask(host, SAFE + ["-C", root, "--no-optional-locks", "status", "--porcelain", "-z", "--untracked-files=all"], "git status")
+        end
+
+        # The first line of the text without its newline, "" when it holds
+        # a control character.
+        #: (String) -> String
+        def first_line(text)
+          line = text.lines.empty? ? "" : text.lines[0]
+          line = line.byteslice(0, line.bytesize - 1).to_s if line.end_with?("\n")
+          line.each_char do |char|
+            return "" if char.ord < 32 || char.ord == 127
+          end
+          line
+        end
+
+        # Lists the entries in the panel, which opens or refreshes and takes
+        # the focus.
+        #: (Carat::PluginApi::Host, StatusList) -> void
+        def show(host, list)
+          @entries = list.entries
+          width = panel_width(host)
+          lines = [""]
+          lines.clear
+          @entries.each { |entry| lines << row(entry, width) }
+          lines << NO_CHANGES if lines.empty? && !list.truncated
+          lines << CUT if list.truncated
+          opened = host.open_scratch(TITLE, panel_side(host), width, lines, keymap)
+          host.message(opened.message, true) unless opened.ok || opened.message.empty?
+        end
+
+        # One row: the path as safe text, cut to leave a space before the
+        # letters, then the staged and the unstaged letter in the last two
+        # cells, a blank for none.
+        #: (StatusEntry, Integer) -> String
+        def row(entry, width)
+          name = entry.shown
+          name = name[0, width - 3].to_s if name.length > width - 3
+          staged = entry.staged.empty? ? " " : entry.staged
+          unstaged = entry.unstaged.empty? ? " " : entry.unstaged
+          "#{name}#{" " * (width - name.length - 2)}#{staged}#{unstaged}"
+        end
+
+        #: (Carat::PluginApi::Host) -> Integer
+        def panel_width(host)
+          value = host.option("width").text.to_i
+          value >= 12 ? value : 40
+        end
+
+        #: (Carat::PluginApi::Host) -> String
+        def panel_side(host)
+          side = host.option("side").text
+          side == "left" || side == "bottom" ? side : "right"
+        end
+
+        # The panel window's own keys, as keymap lines; the rest fall
+        # through to the normal keymap.
+        #: () -> Array[String]
+        def keymap
+          ["keymap.normal R plugin.git.refresh", "keymap.normal q plugin.git.close"]
         end
       end
     end
