@@ -663,7 +663,37 @@ group_queue_groups() {
   done
 }
 
-groups=${*:-refs stages moved rules tree-refs new-groups new-uses generator-text conventions concurrency-tags refs-fence change-notes cruby-scope queue-groups}
+# group_thread_kinds: the Stack of docs/conventions.md, the Concurrency row
+# of the Decisions table, and the Concurrency section of
+# docs/architecture.md name the three kinds of thread ProcessRunner starts
+# (reader and writer per server, the escalate thread, the Process.detach
+# waiters), not a reader and a writer alone.
+group_thread_kinds() {
+  stack=$(awk '/^## Stack$/ { on = 1; next } /^## / { on = 0 } on' docs/conventions.md 2> /dev/null)
+  row=$(grep -F '| Concurrency |' docs/architecture.md 2> /dev/null)
+  sect=$(awk '/^## Concurrency$/ { on = 1; next } /^## / { on = 0 } on' docs/architecture.md 2> /dev/null)
+  for pair in "docs/conventions.md, Stack:$stack" "docs/architecture.md, the Concurrency row:$row" "docs/architecture.md, Concurrency:$sect"; do
+    where=${pair%%:*}
+    text=${pair#*:}
+    if [ -z "$text" ]; then
+      echo "fail: $where is missing"
+      fail=1
+      continue
+    fi
+    for phrase in 'escalate' 'Process.detach'; do
+      case $text in
+        *"$phrase"*) ;;
+        *) echo "fail: $where does not name the $phrase threads of the process runner"; fail=1 ;;
+      esac
+    done
+    case $text in
+      *'a reader and a writer thread'*) echo "fail: $where still lists only a reader and a writer thread"; fail=1 ;;
+      *'are the only threads so far'*) echo "fail: $where still says the reader and writer threads are the only ones"; fail=1 ;;
+    esac
+  done
+}
+
+groups=${*:-refs stages moved rules tree-refs new-groups new-uses generator-text conventions concurrency-tags refs-fence change-notes cruby-scope queue-groups thread-kinds}
 for g in $groups; do
   case $g in
     refs) group_refs ;;
@@ -680,6 +710,7 @@ for g in $groups; do
     conventions) group_conventions ;;
     cruby-scope) group_cruby_scope ;;
     queue-groups) group_queue_groups ;;
+    thread-kinds) group_thread_kinds ;;
     guard-group) group_guard_group ;;
     *) echo "unknown group: $g"; exit 2 ;;
   esac
