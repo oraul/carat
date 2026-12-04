@@ -3,7 +3,7 @@
 # admits and refuses, and the other tools the sprint's tasks touch.
 # tools/tools_test.sh runs every group as a case.
 # Usage: sh tools/tools_backlog_test.sh [GROUP...]   with no group, every group runs;
-# groups: redirect-read, cp-target, openspec-pin, modules, hook-cwd, json-escapes, tilde, uniq-value, cd-relative, change-lookup, printf-header, dangling-link, worktree-once, ruby-guard, trailer-copies, binary-scan, gate-paths, replace-refs, merge-resolution, fail-count
+# groups: redirect-read, cp-target, openspec-pin, modules, hook-cwd, json-escapes, tilde, uniq-value, cd-relative, change-lookup, printf-header, dangling-link, worktree-once, ruby-guard, trailer-copies, binary-scan, gate-paths, replace-refs, merge-resolution, fail-count, scanner-status
 # Run from anywhere; paths come from this file's place.
 set -u
 here=$(cd "$(dirname "$0")" && pwd)
@@ -487,7 +487,30 @@ group_fail_count() {
   check "fail-count: a gate that passes still prints its ok line" 1 '^ok   content' gate_in "$proj/fc2" static
 }
 
-groups=${*:-redirect-read cp-target openspec-pin modules hook-cwd json-escapes tilde uniq-value cd-relative change-lookup printf-header dangling-link worktree-once ruby-guard trailer-copies binary-scan gate-paths replace-refs merge-resolution fail-count}
+# broken_tmp DIR COMMAND...: COMMAND in DIR with a temporary directory that
+# does not exist, so every mktemp of the scanner fails with exit 2.
+broken_tmp() {
+  d=$1
+  shift
+  (cd "$d" && TMPDIR="$proj/no/such/dir" "$@")
+}
+
+group_scanner_status() {
+  gate_repo ss1
+  echo x >> README.md
+  gcommit "chore: a line"
+  printf '## Summary\n' > body.md
+  check "scanner-status: the content gate fails when the scanner errs" 1 'FAIL content: tools/scan_text.sh failed' \
+    broken_tmp "$proj/ss1" env BASE=main sh "$here/gates.sh" content
+  check "scanner-status: the content gate prints no ok line then" 0 '^0$' sh -c 'cd "$1/ss1" && TMPDIR="$1/no/such/dir" BASE=main sh "$2/gates.sh" content 2>&1 | grep -c "^ok   content"; true' _ "$proj" "$here"
+  check "scanner-status: the pr-body gate fails when the scanner errs" 1 'FAIL pr-body: tools/scan_text.sh failed' \
+    broken_tmp "$proj/ss1" env BASE=main sh "$here/gates.sh" pr-body body.md
+  check "scanner-status: the docs-lint content check fails when the scanner errs" 1 'FAIL content: tools/scan_text.sh failed' \
+    broken_tmp "$proj/ss1" sh "$here/docs_lint.sh" "$proj/ss1"
+  check "scanner-status: the content gate passes with a working scanner" 0 'ok   content' gate_in "$proj/ss1" content
+}
+
+groups=${*:-redirect-read cp-target openspec-pin modules hook-cwd json-escapes tilde uniq-value cd-relative change-lookup printf-header dangling-link worktree-once ruby-guard trailer-copies binary-scan gate-paths replace-refs merge-resolution fail-count scanner-status}
 for g in $groups; do
   case $g in
     redirect-read) group_redirect_read ;;
@@ -510,6 +533,7 @@ for g in $groups; do
     replace-refs) group_replace_refs ;;
     merge-resolution) group_merge_resolution ;;
     fail-count) group_fail_count ;;
+    scanner-status) group_scanner_status ;;
     *) echo "unknown group: $g"; exit 2 ;;
   esac
 done
