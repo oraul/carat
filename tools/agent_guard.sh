@@ -94,7 +94,7 @@ project=${CLAUDE_PROJECT_DIR:-$(pwd)}
 # equal): a list here, in the copy at origin's main, since the branch can add
 # a skill directory.
 SKILLS='openspec-apply-change openspec-archive-change openspec-explore openspec-propose openspec-sync-specs openspec-update-change'
-MAKE_VARS='T S FILE TESTS SCENARIOS BASE_METRICS ALLOC_BUDGET ANALYSIS_ROUNDS DIAGNOSE_SKIP CARAT_BIN TEST_OPT NAME AREA DIR ACTION SPEC'
+MAKE_VARS='T S FILE TESTS SCENARIOS BASE_METRICS ALLOC_BUDGET ANALYSIS_ROUNDS DIAGNOSE_SKIP CARAT_BIN TEST_OPT NAME GROUP DIR ACTION SPEC'
 # The local files Claude Code reads beside the tracked ones: its settings
 # (permissions and hooks), its servers, and its instructions, none of them
 # reviewed. A write of one can turn the hooks off, so the next agent runs

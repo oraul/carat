@@ -6,8 +6,8 @@
 # Usage: sh tools/architecture_map_test.sh [GROUP...]   with no group, every group runs;
 # groups: refs, stages, moved, rules, tree-refs, new-groups, new-uses, generator-text, conventions,
 # concurrency-tags, refs-fence, change-notes, cruby-scope, queue-groups, thread-kinds,
-# deferred-tests; guard-group and agent-wording are deferred to the user (the permission
-# system refused the guard edit), so they run only when named, and fail until those edits land
+# deferred-tests, guard-group; agent-wording runs only when named until the contributor
+# agent's wording lands
 # Run from the repository root.
 set -u
 here=$(cd "$(dirname "$0")" && pwd)
@@ -737,7 +737,7 @@ group_deferred_tests() {
   done
 }
 
-groups=${*:-refs stages moved rules tree-refs new-groups new-uses generator-text conventions concurrency-tags refs-fence change-notes cruby-scope queue-groups thread-kinds deferred-tests}
+groups=${*:-refs stages moved rules tree-refs new-groups new-uses generator-text conventions concurrency-tags refs-fence change-notes cruby-scope queue-groups thread-kinds deferred-tests guard-group}
 for g in $groups; do
   case $g in
     refs) group_refs ;;
