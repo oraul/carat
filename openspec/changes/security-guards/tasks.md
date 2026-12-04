@@ -47,5 +47,5 @@
 
 ## 7. Review round 1.2 findings
 
-- [ ] 7.1 [review] Prefix wait docs omit that a prefix of only configured bindings now times out: say it in the prefix wait row and the Key hints paragraph of docs/compatibility.md, with the key hints exception (finding: Prefix wait docs omit that a prefix of only configured bindings now times out) (test: sh tools/guard_lows_test.sh prefix-docs)
+- [x] 7.1 [review] Prefix wait docs omit that a prefix of only configured bindings now times out: say it in the prefix wait row and the Key hints paragraph of docs/compatibility.md, with the key hints exception (finding: Prefix wait docs omit that a prefix of only configured bindings now times out) (test: sh tools/guard_lows_test.sh prefix-docs)
 - [ ] 7.2 [review] test/drivers_disk_files_leak.rb is listed out of order: move its entry in docs/codebase-map.md to follow test/drivers_disk_files.rb (finding: test/drivers_disk_files_leak.rb is listed out of order) (test: sh tools/guard_lows_test.sh map-order)
