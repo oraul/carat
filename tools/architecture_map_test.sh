@@ -488,7 +488,7 @@ group_refs_fence() {
 # read from the change or, once archived, from its archive entry.
 group_change_notes() {
   design=openspec/changes/architecture-map/design.md
-  [ -f "$design" ] || design=$(ls openspec/changes/archive/*-architecture-map/design.md 2> /dev/null | tail -1)
+  [ -f "$design" ] || design=$(ls openspec/changes/archive/????-??-??-architecture-map/design.md 2> /dev/null | tail -1)
   if [ -z "$design" ] || [ ! -f "$design" ]; then
     echo "fail: no design.md of the architecture-map change"
     fail=1
@@ -693,7 +693,35 @@ group_thread_kinds() {
   done
 }
 
-groups=${*:-refs stages moved rules tree-refs new-groups new-uses generator-text conventions concurrency-tags refs-fence change-notes cruby-scope queue-groups thread-kinds}
+# group_deferred_tests: every test group that a task under "Deferred to the
+# user" in the change's tasks.md names exists in this script's case list, so
+# a deferred task never names a group nothing holds.
+group_deferred_tests() {
+  tasks=
+  for f in openspec/changes/architecture-map/tasks.md openspec/changes/archive/????-??-??-architecture-map/tasks.md; do
+    if [ -f "$f" ]; then tasks=$f; fi
+  done
+  if [ -z "$tasks" ]; then
+    echo "fail: no tasks.md for the change architecture-map"
+    fail=1
+    return
+  fi
+  names=$(awk '/^## Deferred to the user$/ { on = 1; next } /^## / { on = 0 } on' "$tasks" |
+    sed -n 's/.*(test: sh tools\/architecture_map_test[.]sh \([a-z-]*\)).*/\1/p')
+  if [ -z "$names" ]; then
+    echo "fail: $tasks names no test group under Deferred to the user"
+    fail=1
+    return
+  fi
+  for g in $names; do
+    if ! grep -q "^    $g) group_" tools/architecture_map_test.sh; then
+      echo "fail: a deferred task of $tasks names the group $g, which tools/architecture_map_test.sh does not have"
+      fail=1
+    fi
+  done
+}
+
+groups=${*:-refs stages moved rules tree-refs new-groups new-uses generator-text conventions concurrency-tags refs-fence change-notes cruby-scope queue-groups thread-kinds deferred-tests}
 for g in $groups; do
   case $g in
     refs) group_refs ;;
@@ -711,6 +739,7 @@ for g in $groups; do
     cruby-scope) group_cruby_scope ;;
     queue-groups) group_queue_groups ;;
     thread-kinds) group_thread_kinds ;;
+    deferred-tests) group_deferred_tests ;;
     guard-group) group_guard_group ;;
     *) echo "unknown group: $g"; exit 2 ;;
   esac
