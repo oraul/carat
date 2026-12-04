@@ -1976,6 +1976,7 @@ expect "guard lows: the spec-range group passes" 0 '^ok   guard lows: spec-range
 expect "guard lows: the prefix-docs group passes" 0 '^ok   guard lows: prefix-docs$' sh "$here/guard_lows_test.sh" prefix-docs
 expect "guard lows: the map-order group passes" 0 '^ok   guard lows: map-order$' sh "$here/guard_lows_test.sh" map-order
 expect "guard lows: the count-docs group passes" 0 '^ok   guard lows: count-docs$' sh "$here/guard_lows_test.sh" count-docs
+expect "guard lows: the paste-docs group passes" 0 '^ok   guard lows: paste-docs$' sh "$here/guard_lows_test.sh" paste-docs
 
 echo "$passed/$total passed"
 test "$passed" -eq "$total"

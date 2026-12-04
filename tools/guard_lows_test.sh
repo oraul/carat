@@ -4,7 +4,7 @@
 # tools/tools_test.sh runs every group as a case.
 # Usage: sh tools/guard_lows_test.sh [GROUP...]   with no group, every group runs;
 # groups: skill-guard, skill-matchers, skill-docs, pager, openspec-cmd, spec-range,
-# prefix-docs, map-order, count-docs
+# prefix-docs, map-order, count-docs, paste-docs
 # Run from anywhere; paths come from this file's place.
 set -u
 here=$(cd "$(dirname "$0")" && pwd)
@@ -177,7 +177,19 @@ group_count_docs() {
     sh -c 'grep "^Differences from Neovim: a different operator after a pending one" "$1" | grep -q -F -e "counts before \`i a I A o O\` are ignored" && echo yes' _ "$doc"
 }
 
-groups=${*:-skill-guard skill-matchers skill-docs pager openspec-cmd spec-range prefix-docs map-order count-docs}
+# The compatibility doc says the keys of the same read after a paste's end
+# mark are dropped, and names the cost.
+group_paste_docs() {
+  doc="$root/docs/compatibility.md"
+  check "paste-docs: the keys after the end mark of the same read are dropped" 0 '^yes$' \
+    sh -c 'grep "^Differences from Neovim: the cursor, the keys above" "$1" | grep -q -F -e "the keys read with it after the end mark are dropped" && echo yes' _ "$doc"
+  check "paste-docs: the old claim that the bytes after the mark are keys is gone" 1 '^$' \
+    sh -c 'grep -F -e "the bytes after it being keys" "$1"' _ "$doc"
+  check "paste-docs: the cost of a key typed in the same read is named" 0 '^yes$' \
+    sh -c 'grep "^Differences from Neovim: the cursor, the keys above" "$1" | grep -q -F -e "a key typed in the same read right after an end mark is dropped too" && echo yes' _ "$doc"
+}
+
+groups=${*:-skill-guard skill-matchers skill-docs pager openspec-cmd spec-range prefix-docs map-order count-docs paste-docs}
 for g in $groups; do
   case $g in
     skill-guard) group_skill_guard ;;
@@ -189,6 +201,7 @@ for g in $groups; do
     prefix-docs) group_prefix_docs ;;
     map-order) group_map_order ;;
     count-docs) group_count_docs ;;
+    paste-docs) group_paste_docs ;;
     *) echo "unknown group: $g"; exit 2 ;;
   esac
 done
