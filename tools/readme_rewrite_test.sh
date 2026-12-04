@@ -703,9 +703,11 @@ expect_scopes() {
 }
 
 # group_commit_scopes: the commit-scopes group of tools/guard_lows_test.sh
-# judges the task scopes of a branch against the tasks.md of the branch's own
-# change, open or archived, and no longer against the archived tasks of
-# security-guards; a detached head has no change, so nothing is judged.
+# judges the task scopes of a branch against the tasks.md of each change the
+# branch adds, read first, and else against the tasks.md of the branch's own
+# change by name, open or archived, as the fallback; it no longer reads the
+# archived tasks of security-guards; a detached head has no change, so
+# nothing is judged.
 group_commit_scopes() {
   scope_repo scopes-open chore/foo
   expect_scopes "a scope of the branch's own change passes" 0 '^ok   guard lows: commit-scopes$'
