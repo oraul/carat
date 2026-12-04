@@ -34,6 +34,8 @@
 # is the merge of the head into the base, whose first parent is the base;
 # a green head missing from the checkout is fetched by its sha.
 set -u
+# No word is a glob: a changed path such as docs/[a-z]* names itself.
+set -f
 
 # answer RUN REASON: writes RUN, REASON, tools, and compile; the reason goes on one line whatever it holds, so
 # GITHUB_OUTPUT keeps one run= and one reason= line. printf, never echo:
@@ -69,6 +71,19 @@ hex() {
 here=$(cd "$(dirname "$0")" && pwd)
 . "$here/rules.sh"
 
+# first_code PATHS: the first of PATHS, one per line, that is not
+# documentation, or nothing. Each line is one path whole, a space in it
+# included, and read as it is, a backslash included; git prints a path
+# holding a line break, a quote, or a byte above 0x7f in quotes, which is
+# code to documentation, so it runs the checks.
+first_code() {
+  while IFS= read -r path; do
+    documentation "$path" || { printf '%s' "$path"; return 0; }
+  done <<EOF
+$1
+EOF
+}
+
 GREEN_LOOKUPS=10
 tools=true
 event=${EVENT:-}
@@ -95,10 +110,7 @@ if [ -z "$changed" ]; then
   answer true "no changed file was found"
 fi
 printf '%s\n' "$changed" | grep -q -E "$TOOLS_RE" || tools=false
-code=""
-for path in $changed; do
-  documentation "$path" || { code=$path; break; }
-done
+code=$(first_code "$changed")
 [ -n "$code" ] || answer false "only documentation that no test reads changed"
 [ "$event" = "pull_request" ] || answer true "$code is code, configuration, or a document a test reads"
 [ -n "${PR:-}" ] && [ -n "${HEAD_SHA:-}" ] || answer true "$code is code, configuration, or a document a test reads, and no pull request was named"
@@ -109,7 +121,7 @@ done
 green=""
 commits=$(gh api "repos/$REPO/pulls/${PR:-}/commits?per_page=100" --jq '.[].sha' 2>/dev/null || true)
 lookups=0
-for sha in $(printf '%s\n' $commits | awk '{ l[NR] = $0 } END { for (i = NR; i > 0; i--) print l[i] }'); do
+for sha in $(printf '%s\n' "$commits" | awk '{ l[NR] = $0 } END { for (i = NR; i > 0; i--) print l[i] }'); do
   [ -n "$(hex "$sha")" ] || continue
   [ "$sha" != "${HEAD_SHA:-}" ] || continue
   lookups=$((lookups + 1))
@@ -120,7 +132,6 @@ done
 [ -n "$green" ] || answer true "$code is code, configuration, or a document a test reads, and no earlier head of the pull request passed"
 git cat-file -e "$green^{commit}" 2>/dev/null || git fetch -q --depth=1 origin "$green" 2>/dev/null || answer true "$code is code, and the last green head $green could not be fetched"
 since=$(git diff --name-only "$green" HEAD 2>/dev/null) || answer true "$code is code, and the last green head $green could not be compared"
-for path in $since; do
-  documentation "$path" || answer true "$path is code, configuration, or a document a test reads, changed since the last green head $green"
-done
+path=$(first_code "$since")
+[ -z "$path" ] || answer true "$path is code, configuration, or a document a test reads, changed since the last green head $green"
 answer false "only documentation that no test reads changed since the last green head $green"
