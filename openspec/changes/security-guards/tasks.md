@@ -74,3 +74,10 @@
   Clear @dropping at the end of every decode, so a key cut short at the end of the feed and finished by a later read is a key again
 - [x] 10.2 Design says the create parent is opened without following links, the code follows them and checks after (finding: Design says the create parent is opened without following links, the code follows them and checks after) [review] (test: sh tools/guard_lows_test.sh design-parent)
   Reword the Ex files paragraph of the design: the parent is held by its descriptor, entered, and its physical path checked against the root
+
+## 11. Review round 1.6 findings
+
+- [ ] 11.1 A pass-through end mark still lets keys of later reads run (finding: A pass-through end mark still lets keys of later reads run) [review] (test: sh tools/guard_lows_test.sh paste-reads)
+  Reword the paste sentence of docs/compatibility.md and the key-input delta spec to the bytes of the same read, and say a later read decodes as usual
+- [ ] 11.2 DeletePath and RenamePath promise a later change that no backlog or deferred entry records (finding: DeletePath and RenamePath promise a later change that no backlog or deferred entry records) [review] (test: sh tools/guard_lows_test.sh deferred-links)
+  Add the entry to docs/sprints/deferred.md (rename and delete by descriptor, the Spinel limit unknown) and make the two comments point at it
