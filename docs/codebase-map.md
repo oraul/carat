@@ -1093,6 +1093,7 @@ Rules: docs/conventions.md Testing.
 - `test/plugins_ruby.rb`
 - `test/use_cases_plugin_syntax.rb`
 - `test/domain_start_gem.rb`
+- `test/adapters_diagnostic_selection.rb`
 
 ### Plugin tests
 
