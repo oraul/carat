@@ -91,7 +91,8 @@
 # directory, written or real, and is not the merger's message file
 # build/workflow/NAME/message, written or real (message_file). A link
 # target whose parent step follows a missing directory is refused, since the
-# write resolves it lexically.
+# write resolves it lexically. After a cd to a worktree a relative write
+# target is refused: the shell writes it under that worktree.
 #
 # The guard stops an agent that text in the tree led astray; the
 # contributor edits the scripts and the Makefile it runs, so for it the
