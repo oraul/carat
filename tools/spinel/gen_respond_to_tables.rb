@@ -201,7 +201,7 @@ module GenRespondToTables
 
   # builtin_row_gen.rb's rows: every bop_rows entry, then the BZ_IO and
   # BZ_STR lines of builtin_zero_ops.inc.
-  #: (String) -> Array[untyped]
+  #: (String) -> Array[Row]
   def self.rows_of(root)
     path = File.join(root, "src/builtin_ops.c")
     src = File.read(path).to_s
@@ -228,7 +228,7 @@ module GenRespondToTables
 
   # The names of the rows any of families serves, compiler-internal
   # names left out, each once.
-  #: (Array[untyped], Array[String]) -> Array[String]
+  #: (Array[Row], Array[String]) -> Array[String]
   def self.family_names(rows, families)
     names = []
     rows.each do |row|
@@ -246,7 +246,7 @@ module GenRespondToTables
   end
 
   # A family whose rows the hand-kept arrays must already cover.
-  #: (Array[untyped], Array[String], Array[String], String, String, String) -> void
+  #: (Array[Row], Array[String], Array[String], String, String, String) -> void
   def self.check(rows, families, covered, family, arrays, target)
     missing = family_names(rows, families).reject { |name| covered.include?(name) }
     return if missing.empty?
