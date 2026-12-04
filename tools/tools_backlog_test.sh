@@ -3,7 +3,7 @@
 # admits and refuses, and the other tools the sprint's tasks touch.
 # tools/tools_test.sh runs every group as a case.
 # Usage: sh tools/tools_backlog_test.sh [GROUP...]   with no group, every group runs;
-# groups: redirect-read, cp-target, openspec-pin, modules, hook-cwd, json-escapes, tilde, uniq-value, cd-relative, change-lookup, printf-header, dangling-link, worktree-once, ruby-guard, trailer-copies
+# groups: redirect-read, cp-target, openspec-pin, modules, hook-cwd, json-escapes, tilde, uniq-value, cd-relative, change-lookup, printf-header, dangling-link, worktree-once, ruby-guard, trailer-copies, binary-scan
 # Run from anywhere; paths come from this file's place.
 set -u
 here=$(cd "$(dirname "$0")" && pwd)
@@ -329,7 +329,78 @@ group_trailer_copies() {
   check "trailer-copies: the check sees a file with no trailer line" 0 '^differ: ' same_trailer "$proj/trailer.a" "$proj/none"
 }
 
-groups=${*:-redirect-read cp-target openspec-pin modules hook-cwd json-escapes tilde uniq-value cd-relative change-lookup printf-header dangling-link worktree-once ruby-guard trailer-copies}
+# Forbidden text, split so this file does not trip the gate it tests.
+SCHEME="https:"
+LINK="$SCHEME//example"".org/page"
+
+TRAILER='Co-Authored-By: Claude <noreply@anthropic.com>'
+
+gq() {
+  git -c user.name=Claude -c user.email=none -c init.defaultBranch=main "$@"
+}
+
+# gate_repo NAME: a repository $proj/NAME whose main holds a Makefile, the
+# documents the gates look for, and one commit; its branch chore/NAME is
+# checked out. Prints nothing, changes into it.
+gate_repo() {
+  rm -rf "${proj:?}/$1"
+  gq init -q "$proj/$1" > /dev/null 2>&1
+  cd "$proj/$1" || exit 1
+  mkdir -p docs tools test
+  printf '## build: compile\nbuild:\n\ttrue\n' > Makefile
+  echo "# map" > docs/codebase-map.md
+  echo "# rules" > CLAUDE.md
+  echo "# readme" > README.md
+  echo "echo base" > tools/base.sh
+  gcommit "chore: base"
+  gq checkout -q -b "chore/$1"
+}
+
+# gcommit MESSAGE: commit everything with MESSAGE and the trailer.
+gcommit() {
+  gq add -A
+  gq commit -q -m "$1" -m "$TRAILER"
+}
+
+# gate_in DIR GATE...: tools/gates.sh with main as the base, run in DIR.
+gate_in() {
+  d=$1
+  shift
+  (cd "$d" && BASE=main sh "$here/gates.sh" "$@")
+}
+
+# pr_scan_in DIR: the pull request scan of main..HEAD in DIR.
+pr_scan_in() {
+  (cd "$1" && BASE_SHA=$(git rev-parse main) HEAD_SHA=$(git rev-parse HEAD) PR_TITLE=t PR_BODY=b sh "$here/pr_scan.sh")
+}
+
+group_binary_scan() {
+  gate_repo bin1
+  printf 'see %s\000\n' "$LINK" > data.bin
+  gcommit "chore: add a binary file"
+  check "binary-scan: the content gate reads a file with a NUL byte" 1 'FAIL content: data[.]bin:[0-9]+: url: ' gate_in "$proj/bin1" content
+  check "binary-scan: the pull request scan reads a file with a NUL byte" 1 'data[.]bin:[0-9]+: url: ' pr_scan_in "$proj/bin1"
+  gate_repo bin2
+  printf '*.txt -diff\n' > .gitattributes
+  printf 'see %s\n' "$LINK" > notes.txt
+  gcommit "chore: add a file marked -diff"
+  check "binary-scan: the content gate reads a file marked -diff" 1 'FAIL content: notes[.]txt:1: url: ' gate_in "$proj/bin2" content
+  gate_repo bin3
+  printf '*.txt binary\n' > .gitattributes
+  printf 'see %s\n' "$LINK" > notes.txt
+  gcommit "chore: add a file marked binary"
+  check "binary-scan: the content gate reads a file marked binary" 1 'FAIL content: notes[.]txt:1: url: ' gate_in "$proj/bin3" content
+  gate_repo bin4
+  printf 'a plain line\n' > notes.txt
+  gcommit "chore: add a clean file"
+  check "binary-scan: the content gate passes a clean file" 0 'ok   content' gate_in "$proj/bin4" content
+  check "binary-scan: the scanner scans the log of a range" 1 'data[.]bin:[0-9]+: url: ' sh -c 'cd "$1/bin1" && sh "$2/scan_text.sh" --log main..HEAD' _ "$proj" "$here"
+  check "binary-scan: the scanner refuses a log of a range git cannot read" 2 '' sh -c 'cd "$1/bin1" && sh "$2/scan_text.sh" --log nobranch..HEAD' _ "$proj" "$here"
+  printf 'see %s\000\n' "$LINK" > "$proj/data.bin"
+  check "binary-scan: the scanner still notes a binary file it is given" 0 'note: .*data[.]bin: a binary file, not scanned' sh "$here/scan_text.sh" "$proj/data.bin"
+}
+
+groups=${*:-redirect-read cp-target openspec-pin modules hook-cwd json-escapes tilde uniq-value cd-relative change-lookup printf-header dangling-link worktree-once ruby-guard trailer-copies binary-scan}
 for g in $groups; do
   case $g in
     redirect-read) group_redirect_read ;;
@@ -347,6 +418,7 @@ for g in $groups; do
     worktree-once) group_worktree_once ;;
     ruby-guard) group_ruby_guard ;;
     trailer-copies) group_trailer_copies ;;
+    binary-scan) group_binary_scan ;;
     *) echo "unknown group: $g"; exit 2 ;;
   esac
 done

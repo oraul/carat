@@ -1418,7 +1418,7 @@ expect "gates: content scans an added line starting with ++" 1 "FAIL content: RE
 fresh binary
 printf 'see %s\000\n' "$LINK" > data.bin
 commit "chore: add a binary file"
-expect "gates: content notes a binary file and does not read it" 0 "note: data[.]bin: a binary file, not scanned" gates content
+expect "gates: content reads a binary file" 1 "FAIL content: data[.]bin:[0-9]+: url: " gates content
 
 # ------------------------------------------------------------ scan_text.sh
 # The one scanner: each URL form, an address, a session id, the two
@@ -2084,6 +2084,7 @@ expect "tools backlog: the dangling-link group passes" 0 '^ok   tools backlog: d
 expect "tools backlog: the worktree-once group passes" 0 '^ok   tools backlog: worktree-once$' sh "$here/tools_backlog_test.sh" worktree-once
 expect "tools backlog: the ruby-guard group passes" 0 '^ok   tools backlog: ruby-guard$' sh "$here/tools_backlog_test.sh" ruby-guard
 expect "tools backlog: the trailer-copies group passes" 0 '^ok   tools backlog: trailer-copies$' sh "$here/tools_backlog_test.sh" trailer-copies
+expect "tools backlog: the binary-scan group passes" 0 '^ok   tools backlog: binary-scan$' sh "$here/tools_backlog_test.sh" binary-scan
 
 echo "$passed/$total passed"
 test "$passed" -eq "$total"
