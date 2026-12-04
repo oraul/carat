@@ -1,7 +1,8 @@
 #!/bin/sh
 # The rule gates of CLAUDE.md as checks: each gate compares the branch with
 # BASE (origin/main) and prints "ok GATE" or "FAIL GATE: why" lines; the
-# script exits 1 when any gate failed.
+# script exits 1 when any gate failed; each failure counts, so a gate that
+# fails after another still prints its FAIL line and no ok line.
 #
 # Usage: sh tools/gates.sh GATE|GROUP [PR-BODY-FILE]
 #   trailer    every branch commit ends with the co-author trailer, once, after
@@ -71,7 +72,7 @@ gate=""
 
 bad() {
   echo "FAIL $gate: $*"
-  failed=1
+  failed=$((failed + 1))
 }
 
 ok() {
@@ -390,4 +391,4 @@ case "$target" in
   static) gate_trailer; gate_content; gate_snapshots; gate_docs; gate_scenarios; gate_cases; gate_attribution ;;
   *) echo "gates: unknown gate $target" >&2; exit 2 ;;
 esac
-exit $failed
+[ "$failed" -eq 0 ] || exit 1
