@@ -51,7 +51,9 @@ refuse() {
   exit 1
 }
 
-matches() {
+# whole_match TEXT REGEX: TEXT, one line, is matched whole by the extended
+# REGEX; tools/agent_guard.sh's matches finds it anywhere in the line.
+whole_match() {
   printf '%s\n' "$1" | grep -q -x -E "$2"
 }
 
@@ -99,7 +101,7 @@ case "$cmd" in
     dir=$2
     # branch-push fires on every type/** push: a name this tool does not
     # take has no pull request to open, and is no failure of open-pr.
-    if ! matches "$branch" "$BRANCH_RE"; then
+    if ! whole_match "$branch" "$BRANCH_RE"; then
       echo "open_pr: not a Conventional Branch of an allowed type: $branch: nothing to open"
       exit 0
     fi
@@ -161,7 +163,7 @@ $found"
     [ $# -eq 2 ] || usage
     branch=$1
     dir=$2
-    matches "$branch" "$BRANCH_RE" || refuse "not a Conventional Branch of an allowed type: $branch"
+    whole_match "$branch" "$BRANCH_RE" || refuse "not a Conventional Branch of an allowed type: $branch"
     [ -n "${GH_REPO:-}" ] || refuse "GH_REPO is not set"
     # --head matches a head branch's name in any repository, so a fork's
     # pull request on a branch of the same name is listed too: only those
@@ -192,7 +194,7 @@ $found"
         refuse "gh pr create failed"
       # gh prints the new pull request's address, its number last.
       number=$(printf '%s\n' "$created" | sed -n '$s|.*/pull/\([0-9][0-9]*\)$|\1|p')
-      matches "$number" '[0-9]+' || refuse "gh pr create printed no pull request number: $created"
+      whole_match "$number" '[0-9]+' || refuse "gh pr create printed no pull request number: $created"
       done_text="opened the pull request $number of $branch"
     fi
     live_text "$number" "$dir"
