@@ -249,6 +249,7 @@ In the Modes column, `visual` stands for the three visual maps, `visual`, `visua
 | `plugin.finder.open_tab` | `finder` | `<C-t>` in the finder | Open the highlighted file as a tab: a buffer tab under option.gt buffers, a tab page under option.gt tabpages |
 | `plugin.finder.switch` | `finder` | `<C-g>` in the finder | Switch the finder between the file picker and the grep picker, keeping the typed text |
 | `plugin.git.panel` | `git` | `<leader>gs`, `:Git` | Open the git panel listing the changed files of the working tree, each with its staged and unstaged letters in the last two cells |
+| `plugin.git.open` | `git` | `<CR>` in the panel | Open the file under the cursor in the editing window, as a tab when no window shows a file |
 | `plugin.git.refresh` | `git` | `R` in the panel | List the changed files again |
 | `plugin.git.close` | `git` | `q` in the panel | Close the git panel |
 

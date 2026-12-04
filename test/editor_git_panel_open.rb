@@ -67,7 +67,7 @@ module EditorGitPanelOpenTest
     # With no file open, the panel's file opens as a tab.
     h = panel("")
     h.type("<CR>")
-    t.assert_equal([2, "a.txt"], [h.tab_count, h.buffer.path.to_s], "with no file window Enter opens the file as a tab")
+    t.assert_equal([1, "a.txt"], [h.tab_count, h.buffer.path.to_s], "with no file window Enter opens the file as a buffer tab of the one tab page")
 
     # Rows that open nothing.
     h = panel("b.txt")

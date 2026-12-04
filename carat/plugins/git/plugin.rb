@@ -1,4 +1,5 @@
 require_relative "../../plugin_api"
+require_relative "safe_text"
 require_relative "status_reader"
 
 module Carat
@@ -55,6 +56,7 @@ module Carat
             actions: {
               "plugin.git.panel" => "Open the git panel listing the changed files of the working tree",
               "plugin.git.refresh" => "List the changed files again",
+              "plugin.git.open" => "Open the file under the cursor in the editing window",
               "plugin.git.close" => "Close the git panel"
             },
             commands: { "Git" => "" },
@@ -84,6 +86,7 @@ module Carat
           case name
           when "plugin.git.panel", "plugin.git.refresh" then start(host)
           when "plugin.git.close" then close(host)
+          when "plugin.git.open" then open_row(host, context.row)
           end
         end
 
@@ -170,6 +173,31 @@ module Carat
           ask(host, SAFE + ["-C", root, "--no-optional-locks", "status", "--porcelain", "-z", "--untracked-files=all"], "git status")
         end
 
+        # Opens the file of the panel's row in the editing window, or as a
+        # tab when no window shows a file, by its path relative to the
+        # working directory, as the explorer opens one. A path git gave that
+        # is absolute or leaves the repository, a file the work tree no
+        # longer holds, and a row that is no entry open nothing and say so.
+        #: (Carat::PluginApi::Host, Integer) -> void
+        def open_row(host, row)
+          return if row < 0 || row >= @entries.length
+          path = @entries[row].path
+          shown = SafeText.of(path)
+          if path.start_with?("/") || path.split("/").include?("..")
+            host.message("git: #{shown} is outside the repository", true)
+            return
+          end
+          full = PluginApi::Paths.join(@root, path)
+          unless host.stat(full).ok
+            host.message("git: No such file: #{shown}", true)
+            return
+          end
+          relative = PluginApi::Paths.relative(PluginApi::Paths.normalize(host.working_directory.text), full)
+          target = host.editing_window.window
+          response = target == 0 ? host.open_as_tab(relative) : host.open_file(target, relative)
+          host.message(response.message, !response.ok) unless response.message.empty?
+        end
+
         # The first line of the text without its newline, "" when it holds
         # a control character.
         #: (String) -> String
@@ -225,7 +253,7 @@ module Carat
         # through to the normal keymap.
         #: () -> Array[String]
         def keymap
-          ["keymap.normal R plugin.git.refresh", "keymap.normal q plugin.git.close"]
+          ["keymap.normal <CR> plugin.git.open", "keymap.normal R plugin.git.refresh", "keymap.normal q plugin.git.close"]
         end
       end
     end
