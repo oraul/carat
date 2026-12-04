@@ -84,4 +84,7 @@ ok   invcul switches it
 ok   cul! switches it twice back on
 ok   cul turns it back on
 ok   a value is E474
-editor_search: 86 passed, 0 failed
+ok   prompt mode: the return mode the prompt holds is the mode after the pattern
+ok   prompt mode: a visual mode stays through its search
+ok   prompt mode: an operator and its search end in normal mode
+editor_search: 89 passed, 0 failed
