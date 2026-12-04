@@ -29,3 +29,7 @@
 - [x] 4.1 The make docs-lint row and the workflow budget paragraph omit the README checks (finding: The make docs-lint row and the workflow budget paragraph omit the README checks) [review] (test: sh tools/readme_rewrite_test.sh review-docs-lint)
 - [x] 4.2 commit-scopes judges nothing when the branch name does not match a change (finding: commit-scopes judges nothing when the branch name does not match a change) [review] (test: sh tools/readme_rewrite_test.sh review-scopes)
 - [x] 4.3 The one backlog entry left in README.md.md names a README line that no longer exists (finding: The one backlog entry left in README.md.md names a README line that no longer exists) [review] (test: sh tools/readme_rewrite_test.sh review-backlog)
+
+## 5. Findings of review round 2
+
+- [ ] 5.1 docs/plugins.md still sends the reader to the README for the icon fonts (finding: docs/plugins.md still sends the reader to the README for the icon fonts) [review] (test: sh tools/readme_rewrite_test.sh review-plugins)

@@ -5,7 +5,7 @@
 # Usage: sh tools/readme_rewrite_test.sh [GROUP...]   with no group, every group runs;
 # groups: targets, workflow-docs, config-docs, ex-docs, view-docs, key-docs,
 # summary-docs, readme, budget, paragraphs, mermaid, gates, backlog-closed,
-# backlog-moved, review-docs-lint, review-scopes, review-backlog
+# backlog-moved, review-docs-lint, review-scopes, review-backlog, review-plugins
 # The groups of the moved text read the documents the text lands in, never
 # README.md, which stops holding it. Run from the repository root.
 set -u
@@ -875,7 +875,25 @@ group_review_backlog() {
   fi
 }
 
-groups=${*:-targets workflow-docs config-docs ex-docs view-docs key-docs summary-docs readme budget paragraphs mermaid gates commit-scopes backlog-closed backlog-moved review-docs-lint review-scopes review-backlog}
+# group_review_plugins: docs/plugins.md sends the reader to the section of
+# docs/compatibility.md that holds the icon fonts, never to the README, which
+# holds no font text (review round 1).
+group_review_plugins() {
+  if grep -q -F -e 'see the README for the fonts' docs/plugins.md; then
+    echo "fail: docs/plugins.md still sends the reader to the README for the fonts"
+    fail=1
+  fi
+  grep -q -F -e 'see docs/compatibility.md, Icons and Nerd Fonts, for the fonts' docs/plugins.md || {
+    echo "fail: docs/plugins.md does not point to docs/compatibility.md, Icons and Nerd Fonts, for the fonts"
+    fail=1
+  }
+  grep -q -F -e '### Icons and Nerd Fonts' docs/compatibility.md || {
+    echo "fail: docs/compatibility.md holds no Icons and Nerd Fonts section"
+    fail=1
+  }
+}
+
+groups=${*:-targets workflow-docs config-docs ex-docs view-docs key-docs summary-docs readme budget paragraphs mermaid gates commit-scopes backlog-closed backlog-moved review-docs-lint review-scopes review-backlog review-plugins}
 for g in $groups; do
   case $g in
     targets) group_targets ;;
@@ -896,6 +914,7 @@ for g in $groups; do
     review-docs-lint) group_review_docs_lint ;;
     review-scopes) group_review_scopes ;;
     review-backlog) group_review_backlog ;;
+    review-plugins) group_review_plugins ;;
     *) echo "unknown group: $g"; exit 2 ;;
   esac
 done
