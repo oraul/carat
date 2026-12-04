@@ -84,5 +84,5 @@
 
 ## 9. Verify failures of the static gates
 
-- [ ] 9.1 Name the seven scenarios no test named, as "# Scenario:" comments in the tests that hold them [verify] (test: sh tools/guard_lows_test.sh scenario-names)
+- [x] 9.1 Name the seven scenarios no test named, as "# Scenario:" comments in the tests that hold them [verify] (test: sh tools/guard_lows_test.sh scenario-names)
 - [ ] 9.2 Say in README.md the ex range forms the change added, as its spec changed [verify] (test: sh tools/guard_lows_test.sh readme-ranges)
