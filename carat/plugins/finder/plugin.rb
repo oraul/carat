@@ -64,6 +64,7 @@ module Carat
         RECENT_TITLE = "Recent"
         NOTHING_TO_RESUME = "No search to resume"
         HINT = "Type to search the files' lines"
+        FOOTER = "⏎ open ^s split ^v vsplit ^t tab"
         KEYS = [
           "keymap.cmdline <C-n> plugin.finder.next",
           "keymap.cmdline <Down> plugin.finder.next",
@@ -91,6 +92,7 @@ module Carat
         # @rbs @selected: Integer
         # @rbs @list_float: Integer
         # @rbs @prompt_float: Integer
+        # @rbs @footer_float: Integer
         # @rbs @preview_float: Integer
         # @rbs @list_box: String
         # @rbs @preview_box: String
@@ -116,6 +118,7 @@ module Carat
           @selected = 0
           @list_float = 0
           @prompt_float = 0
+          @footer_float = 0
           @preview_float = 0
           @list_box = ""
           @preview_box = ""
@@ -473,6 +476,7 @@ module Carat
           host.close_float(@list_float) if @list_float != 0
           @list_float = 0
           @prompt_float = 0
+          @footer_float = 0
           close_preview(host)
         end
 
@@ -486,10 +490,12 @@ module Carat
         # Shows the list float, and the preview beside it on a wide
         # screen, for the matches and the highlight, sized from the frame
         # the host answers for a bordered float: the host's margin from
-        # each screen edge, the preview's box in the column after the
-        # list's, so the boxes share an edge under every border style. A
-        # float whose box is unchanged is refilled in place, so typing and
-        # moving the highlight keep the floats the finder opened.
+        # each screen edge, the preview's box starting in the list's last
+        # column under a drawn border, so the boxes share one edge, which
+        # the painter joins with tees, and in the column after it under
+        # none; the list's bottom border holds the picker's keys (FOOTER).
+        # A float whose box is unchanged is refilled in place, so typing
+        # and moving the highlight keep the floats the finder opened.
         #: (Carat::PluginApi::Host) -> void
         def refresh(host)
           cols = @cols
@@ -501,8 +507,9 @@ module Carat
           margin = box.margin
           frame = box.box_width(0)
           room = cols - 2 * margin
+          join = box.edge
           width = room - frame
-          width = (room - 2 * frame) / 2 if preview
+          width = (room - 2 * frame + join) / 2 if preview
           width = 1 if width < 1
           title = grep? ? "#{GREP_TITLE} #{@index.counts}" : "#{list_title} #{@matches.length}/#{@paths.length}"
           list = float_at(margin, height, width, title)
@@ -511,6 +518,7 @@ module Carat
           rows.insert(0, PROMPT + @query)
           @list_float = show_float(host, @list_float, @list_box == list_box, list, rows)
           attach_prompt(host)
+          attach_footer(host)
           style_list(host, rows, body)
           @list_box = list_box
           unless preview && !@matches.empty?
@@ -518,7 +526,7 @@ module Carat
             return
           end
           preview_title = grep? ? @index.shown_path(@matches[@selected]) : SafeText.of(selected_path)
-          shown = float_at(margin + width + frame, height, room - width - 2 * frame, preview_title)
+          shown = float_at(margin + width + frame - join, height, room - width - 2 * frame + join, preview_title)
           preview_box = box_key(shown)
           @preview_float = show_float(host, @preview_float, @preview_box == preview_box, shown, preview_lines(host, height))
           @preview_box = preview_box
@@ -531,6 +539,14 @@ module Carat
         def attach_prompt(host)
           return if @list_float == 0 || @prompt_float == @list_float
           @prompt_float = @list_float if host.float_prompt(@list_float).ok
+        end
+
+        # Gives the list float the keys of the picker in its bottom border,
+        # asked once for each float, as the prompt is.
+        #: (Carat::PluginApi::Host) -> void
+        def attach_footer(host)
+          return if @list_float == 0 || @footer_float == @list_float
+          @footer_float = @list_float if host.set_float_footer(@list_float, FOOTER).ok
         end
 
         # The list float's title word for the source.

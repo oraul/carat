@@ -11,6 +11,29 @@ At most 200 rows SHALL be kept, and the title SHALL count the matching lines ove
 - **WHEN** 250 lines of one file and one line of another match
 - **THEN** the title reads `Grep 251/251`
 
+### Requirement: The finder is one frame with its keys in the border
+The list and the preview of a picker SHALL read as one frame: the preview's box starts in the list's last column, so the two boxes share one edge that the painter joins with `┬` on the top edge and `┴` on the bottom edge (`+` under `option.icons ascii`, no tee under `option.winborder none`, where the boxes keep the column between them), the query on the list's first row, the title on the left with the count. The list's bottom border SHALL hold `⏎ open ^s split ^v vsplit ^t tab` in every picker, dim, from the cell after its corner, and keep it with no preview and across refills.
+
+#### Scenario: The finder is one frame with its keys in the border
+- **WHEN** the user presses `<Space>ff` on a 120-column screen in a project with three files
+- **THEN** row 1 reads `╭ Files 3/3 ` and dashes up to `┬ docs/guide.md ` and dashes to `╮`, and row 20 reads `╰ ⏎ open ^s split ^v vsplit ^t tab ` and dashes up to `┴` and dashes to `╯`, the keys dim on the float
+
+#### Scenario: The finder's joined frame has one │ between the list and the preview
+- **WHEN** the same finder is open
+- **THEN** every row between the corners holds one `│` in the column the boxes share
+
+#### Scenario: A finder without a preview keeps its keys
+- **WHEN** the screen is 80 columns wide, or the typed text matches no file
+- **THEN** the list's bottom border holds the keys and its own corners
+
+#### Scenario: The buffer and grep pickers have the finder's keys
+- **WHEN** the user opens the buffer picker or the grep picker
+- **THEN** the list's bottom border holds the same keys
+
+#### Scenario: The finder's frame under option.icons ascii
+- **WHEN** `option.icons ascii` is set and the finder opens on a 120-column screen
+- **THEN** the corners and the joints are `+`, the edges `-` and `|`, and the keys stay in the bottom border
+
 ## REMOVED Requirements
 
 ### Requirement: The rows are capped and the title says so
@@ -25,3 +48,14 @@ In normal mode `<leader>fg` SHALL open the finder's content picker: the prompt `
 #### Scenario: Space f g opens the picker
 - **WHEN** the user presses `<Space>fg`
 - **THEN** the mode is command-line and a float titled `Grep 0/N` reads `Type to search the files' lines`
+
+### Requirement: The finder's boxes share an edge
+The finder SHALL size its boxes from the float frame the host answers, so under every border style the list box starts one column from the screen's left edge, the list box alone ends one column before the screen's right edge, and with the preview the preview box ends one column before the screen's right edge and starts in the list box's last column under a drawn border, sharing its edge, and in the column after the list box under `option.winborder none`. The boxes SHALL never leave a column of the window under them between them.
+
+#### Scenario: The finder boxes share an edge
+- **WHEN** the screen is 120 columns wide under the shipped border and the finder opens on a project with a file
+- **THEN** the list box spans columns 1 to 59 and the preview box columns 59 to 118, the one border in column 59 drawn `┬` on the top edge
+
+#### Scenario: The finder boxes share an edge without a border
+- **WHEN** the screen is 120 columns wide under `option.winborder none` and the finder opens on a project with a file
+- **THEN** the list box spans columns 1 to 59 and the preview box columns 60 to 118, no column between them
