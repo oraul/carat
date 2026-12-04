@@ -29,4 +29,4 @@
 
 ## 7. Review round 4 (findings of the reviewer)
 
-- [ ] 7.1 The reflowed header line of the make and openspec forms is 107 characters (finding: The reflowed header line of the make and openspec forms is 107 characters) [review] (test: sh tools/commit_subject_guard_test.sh review-header-width)
+- [x] 7.1 The reflowed header line of the make and openspec forms is 107 characters (finding: The reflowed header line of the make and openspec forms is 107 characters) [review] (test: sh tools/commit_subject_guard_test.sh review-header-width)
