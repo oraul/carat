@@ -1817,10 +1817,10 @@ EOF
 expect "gates: pr-body passes the template's shape" 0 "ok   pr-body" gates pr-body body.md
 ln -s body.md linked.md
 expect "gates: pr-body refuses a linked body file" 1 "the body file linked.md is a link" gates pr-body linked.md
-sed 's/^None$/None/' body.md > footer.md
+cp body.md footer.md
 printf '\nGenerated with a tool\n%s\n' "$LINK" >> footer.md
 expect "gates: pr-body refuses a footer" 1 "a footer or attribution line" gates pr-body footer.md
-sed 's/^None$/None/' body.md > session.md
+cp body.md session.md
 printf '\nClaude-Session: 0123abcd\n' >> session.md
 expect "gates: pr-body refuses a session line" 1 "a session line" gates pr-body session.md
 sed 's/^None$/None <!-- left -->/' body.md > comment.md
