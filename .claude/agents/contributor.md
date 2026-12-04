@@ -29,7 +29,7 @@ Read the parts the tasks touch before writing code:
 - `docs/architecture.md`: Spinel rules, Layers (the layer rule), Use cases (use cases and concerns), Plugins.
 - `docs/spinel-notes.md`: every Spinel pitfall.
 - `docs/examples.md`: a golden file and its wiring per kind, or its `make new-*` generator.
-- `docs/codebase-map.md`: the area of each file, and the Rules line naming what applies there.
+- `docs/codebase-map.md`: the group of each file, and the Rules line naming what applies there.
 
 ## Explore and propose
 
