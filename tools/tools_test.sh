@@ -1980,6 +1980,7 @@ expect "guard lows: the paste-docs group passes" 0 '^ok   guard lows: paste-docs
 expect "guard lows: the openspec-words group passes" 0 '^ok   guard lows: openspec-words$' sh "$here/guard_lows_test.sh" openspec-words
 expect "guard lows: the design-parent group passes" 0 '^ok   guard lows: design-parent$' sh "$here/guard_lows_test.sh" design-parent
 expect "guard lows: the paste-reads group passes" 0 '^ok   guard lows: paste-reads$' sh "$here/guard_lows_test.sh" paste-reads
+expect "guard lows: the deferred-links group passes" 0 '^ok   guard lows: deferred-links$' sh "$here/guard_lows_test.sh" deferred-links
 
 echo "$passed/$total passed"
 test "$passed" -eq "$total"
