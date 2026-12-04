@@ -2191,6 +2191,26 @@ group_spec_package_words() {
   check "spec-package-words: admits an exact version" 0 '^npx -y @fission-ai/openspec@1[.]2[.]3 validate' spec_package_calls @fission-ai/openspec@1.2.3
 }
 
+# missing_groups: the case labels of this file's dispatcher that the default
+# groups= list or the header's groups line lacks, as "default:NAME" or
+# "header:NAME", then "none" when both name every label.
+missing_groups() {
+  labels=$(sed -n '/^  case \$g in/,/^  esac/p' "$here/tools_backlog_test.sh" | sed -n 's/^    \([a-z0-9-]*\)) group_.*/\1/p')
+  default_list=$(sed -n 's/^groups=[$]{[*]:-\(.*\)}$/\1/p' "$here/tools_backlog_test.sh")
+  header_list=$(sed -n 's/^# groups: //p' "$here/tools_backlog_test.sh" | tr ',' ' ')
+  found=0
+  for name in $labels; do
+    case " $default_list " in *" $name "*) ;; *) echo "default:$name"; found=1 ;; esac
+    case " $header_list " in *" $name "*) ;; *) echo "header:$name"; found=1 ;; esac
+  done
+  [ "$found" = 0 ] && echo none
+  return 0
+}
+
+group_default_groups() {
+  check "default-groups: the default list and the header name every group" 0 '^none$' missing_groups
+}
+
 groups=${*:-redirect-read cp-target openspec-pin modules hook-cwd json-escapes tilde uniq-value cd-relative change-lookup printf-header dangling-link worktree-once ruby-guard trailer-copies binary-scan gate-paths replace-refs merge-resolution fail-count scanner-status attribution-block scenario-names docs-one-fail session-line shared-helpers gates-header unused-vars hosted-origin ci-scope ci-scope-renames ci-scope-one-call ci-scope-spin-passed ci-scope-sha-case ci-scope-defaults ci-scope-answer-comment ci-scope-environment open-pr-branch-read open-pr-branch-types open-pr-same-part open-pr-view-once open-pr-scanner-status open-pr-whole-match risky-config config-formats scan-missing-file scan-scheme-host bare-assign-compare scan-log-once shared-patterns rules-header documentation-comment spec-preview-kept spec-pin-makefile run-tests-usage spinel-trap docs-lint-budget-comment docs-lint-sprint-once docs-lint-own-change docs-lint-header-lanes metrics-compare-missing metrics-field-read metrics-field-glob metrics-pickers metrics-grep-lowest analysis-rounds-digits generators-compile generators-header docs-lint-placeholders new-comment-wrap new-fill-comment gen-rows-typed gen-one-lookup tools-test-scope-fallbacks tools-test-scope-filters tools-test-scope-alone tools-test-blank-line tools-test-open-pr-refusals tools-test-forged-git tools-test-hook-count tools-test-hook-tmpdir tools-test-spec-cases tools-test-bare-boundary tools-test-records-once tools-test-line-start tools-test-wrapper-status tools-test-none-copy tools-test-pr-scan-name tools-test-toolchain-case tools-test-refspec-once tools-test-compare-message count-names origin-url-lines}
 for g in $groups; do
   case $g in
@@ -2295,6 +2315,7 @@ for g in $groups; do
     bare-assign-flow) group_bare_assign_flow ;;
     url-userinfo) group_url_userinfo ;;
     origin-url-lines) group_origin_url_lines ;;
+    default-groups) group_default_groups ;;
     *) echo "unknown group: $g"; exit 2 ;;
   esac
 done

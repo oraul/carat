@@ -2238,5 +2238,6 @@ expect "tools backlog: the url-userinfo group passes" 0 '^ok   tools backlog: ur
 expect "tools backlog: the url-userinfo-colon group passes" 0 '^ok   tools backlog: url-userinfo-colon$' sh "$here/tools_backlog_test.sh" url-userinfo-colon
 expect "tools backlog: the header-wrap-76 group passes" 0 '^ok   tools backlog: header-wrap-76$' sh "$here/tools_backlog_test.sh" header-wrap-76
 expect "tools backlog: the origin-url-lines group passes" 0 '^ok   tools backlog: origin-url-lines$' sh "$here/tools_backlog_test.sh" origin-url-lines
+expect "tools backlog: the default-groups group passes" 0 '^ok   tools backlog: default-groups$' sh "$here/tools_backlog_test.sh" default-groups
 echo "$passed/$total passed"
 test "$passed" -eq "$total"
