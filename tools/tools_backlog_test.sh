@@ -3,7 +3,7 @@
 # admits and refuses, and the other tools the sprint's tasks touch.
 # tools/tools_test.sh runs every group as a case.
 # Usage: sh tools/tools_backlog_test.sh [GROUP...]   with no group, every group runs;
-# groups: redirect-read, cp-target, openspec-pin, modules, hook-cwd, json-escapes, tilde, uniq-value, cd-relative, change-lookup, printf-header, dangling-link, worktree-once, ruby-guard, trailer-copies, binary-scan, gate-paths, replace-refs, merge-resolution, fail-count, scanner-status, attribution-block, scenario-names, docs-one-fail, session-line, shared-helpers, gates-header, unused-vars, hosted-origin, ci-scope, ci-scope-renames
+# groups: redirect-read, cp-target, openspec-pin, modules, hook-cwd, json-escapes, tilde, uniq-value, cd-relative, change-lookup, printf-header, dangling-link, worktree-once, ruby-guard, trailer-copies, binary-scan, gate-paths, replace-refs, merge-resolution, fail-count, scanner-status, attribution-block, scenario-names, docs-one-fail, session-line, shared-helpers, gates-header, unused-vars, hosted-origin, ci-scope, ci-scope-renames, ci-scope-one-call
 # Run from anywhere; paths come from this file's place.
 set -u
 here=$(cd "$(dirname "$0")" && pwd)
@@ -846,7 +846,36 @@ group_ci_scope_renames() {
     scope_in rn3 EVENT=pull_request
 }
 
-groups=${*:-redirect-read cp-target openspec-pin modules hook-cwd json-escapes tilde uniq-value cd-relative change-lookup printf-header dangling-link worktree-once ruby-guard trailer-copies binary-scan gate-paths replace-refs merge-resolution fail-count scanner-status attribution-block scenario-names docs-one-fail session-line shared-helpers gates-header unused-vars hosted-origin ci-scope ci-scope-renames}
+# pulls_calls NAME ENV...: how many queries for a commit's pull request an
+# equal-tree push of the repository NAME makes.
+pulls_calls() {
+  scope_in "$@" > /dev/null
+  grep -c '/pulls --jq' "$proj/gh.log"
+  true
+}
+
+group_ci_scope_one_call() {
+  ci_repo oc1
+  echo code >> tools/x.sh
+  gcommit "chore: code"
+  tree=$(gq rev-parse 'HEAD^{tree}')
+  check "ci-scope-one-call: a push whose tree passed in its pull request skips" 0 '^run=false: the tree equals the head of pull request 7, whose spin check passed' \
+    scope_in oc1 EVENT=push FAKE_HEAD=abc FAKE_TREE="$tree" FAKE_GREEN=abc
+  check "ci-scope-one-call: a push asks for its pull request once" 0 '^1$' \
+    pulls_calls oc1 EVENT=push FAKE_HEAD=abc FAKE_TREE="$tree" FAKE_GREEN=abc
+  check "ci-scope-one-call: an error body for the pull request runs" 0 '^run=true: tools/x[.]sh is code' \
+    scope_in oc1 EVENT=push FAKE_HEAD=abc FAKE_TREE="$tree" FAKE_GREEN=abc FAKE_PULLS='{"message": "Server Error"}'
+  check "ci-scope-one-call: an answer holding the head alone runs" 0 '^run=true: tools/x[.]sh is code' \
+    scope_in oc1 EVENT=push FAKE_HEAD=abc FAKE_TREE="$tree" FAKE_GREEN=abc FAKE_PULLS=abc
+  check "ci-scope-one-call: an answer whose head is not a sha runs" 0 '^run=true: tools/x[.]sh is code' \
+    scope_in oc1 EVENT=push FAKE_HEAD=abc FAKE_TREE="$tree" FAKE_GREEN=abc FAKE_PULLS='xyz 7'
+  check "ci-scope-one-call: an answer whose number is not digits runs" 0 '^run=true: tools/x[.]sh is code' \
+    scope_in oc1 EVENT=push FAKE_HEAD=abc FAKE_TREE="$tree" FAKE_GREEN=abc FAKE_PULLS='abc seven'
+  check "ci-scope-one-call: an answer of three words runs" 0 '^run=true: tools/x[.]sh is code' \
+    scope_in oc1 EVENT=push FAKE_HEAD=abc FAKE_TREE="$tree" FAKE_GREEN=abc FAKE_PULLS='abc 7 more'
+}
+
+groups=${*:-redirect-read cp-target openspec-pin modules hook-cwd json-escapes tilde uniq-value cd-relative change-lookup printf-header dangling-link worktree-once ruby-guard trailer-copies binary-scan gate-paths replace-refs merge-resolution fail-count scanner-status attribution-block scenario-names docs-one-fail session-line shared-helpers gates-header unused-vars hosted-origin ci-scope ci-scope-renames ci-scope-one-call}
 for g in $groups; do
   case $g in
     redirect-read) group_redirect_read ;;
@@ -880,6 +909,7 @@ for g in $groups; do
     hosted-origin) group_hosted_origin ;;
     ci-scope) group_ci_scope ;;
     ci-scope-renames) group_ci_scope_renames ;;
+    ci-scope-one-call) group_ci_scope_one_call ;;
     *) echo "unknown group: $g"; exit 2 ;;
   esac
 done
