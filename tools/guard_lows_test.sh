@@ -5,7 +5,7 @@
 # Usage: sh tools/guard_lows_test.sh [GROUP...]   with no group, every group runs;
 # groups: skill-guard, skill-matchers, skill-docs, pager, openspec-cmd, spec-range,
 # prefix-docs, map-order, count-docs, paste-docs, openspec-words, design-parent,
-# paste-reads, deferred-links
+# paste-reads, deferred-links, scenario-names
 # Run from anywhere; paths come from this file's place.
 set -u
 here=$(cd "$(dirname "$0")" && pwd)
@@ -242,7 +242,18 @@ group_deferred_links() {
   done
 }
 
-groups=${*:-skill-guard skill-matchers skill-docs pager openspec-cmd spec-range prefix-docs map-order count-docs paste-docs openspec-words design-parent paste-reads deferred-links}
+# The seven scenarios of the change's delta specs that no test named are
+# named, as a "# Scenario:" comment, by a file under test/.
+group_scenario_names() {
+  for s in "A relative range" "No selection yet" "A command that takes no range" \
+    "Bytes after a mid-paste end mark" "A configured prefix with nothing bound at its own" \
+    "A configured prefix whose hints open" "A parent swapped for a link after the checks"; do
+    check "scenario-names: $s is named by a test" 0 '^yes$' \
+      sh -c 'grep -r -q -i -F -e "$1" "$2" && echo yes' _ "$s" "$root/test"
+  done
+}
+
+groups=${*:-skill-guard skill-matchers skill-docs pager openspec-cmd spec-range prefix-docs map-order count-docs paste-docs openspec-words design-parent paste-reads deferred-links scenario-names}
 for g in $groups; do
   case $g in
     skill-guard) group_skill_guard ;;
@@ -259,6 +270,7 @@ for g in $groups; do
     design-parent) group_design_parent ;;
     paste-reads) group_paste_reads ;;
     deferred-links) group_deferred_links ;;
+    scenario-names) group_scenario_names ;;
     *) echo "unknown group: $g"; exit 2 ;;
   esac
 done
