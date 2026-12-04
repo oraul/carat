@@ -435,7 +435,7 @@ group_replace_refs() {
   gq add -A
   gq commit -q -m "chore: no trailer"
   bad=$(git rev-parse HEAD)
-  good=$(git commit-tree -p "$(git rev-parse HEAD~1)" -m "chore: good" -m "$TRAILER" "$(git rev-parse 'HEAD^{tree}')")
+  good=$(gq commit-tree -p "$(git rev-parse HEAD~1)" -m "chore: good" -m "$TRAILER" "$(git rev-parse 'HEAD^{tree}')")
   git replace "$bad" "$good"
   check "replace-refs: the trailer gate reads the commit, not its replacement" 1 'FAIL trailer: .*the last line is not the co-author trailer' gate_in "$proj/rep1" trailer
   check "replace-refs: the origin gate refuses a refs/replace ref" 1 'FAIL origin: .*refs/replace' sh -c 'cd "$1/rep1" && BASE=HEAD sh "$2/gates.sh" origin' _ "$proj" "$here"
