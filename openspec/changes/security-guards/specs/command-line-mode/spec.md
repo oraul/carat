@@ -26,7 +26,7 @@ A range SHALL also accept `+N` and `-N` after an address or alone (a sign alone 
 ## MODIFIED Requirements
 
 ### Requirement: A wrong range is refused
-A range reaching past the last line or before the first SHALL report "E16: Invalid range", a first address after the second "E493: Backwards range given", `'<` or `'>` with no selection "E20: Mark not set", a range before a command that takes none "E481: No range allowed", and a pattern or a mark other than `'<` and `'>` "Not implemented: range " followed by the range; none SHALL change anything.
+A range reaching past the last line or before the first SHALL report "E16: Invalid range", a first address after the second "E493: Backwards range given", `'<` or `'>` with no selection "E20: Mark not set", a range before a command that takes none "E481: No range allowed", and a mark other than `'<`, `'>`, and `'a` to `'z` "Not implemented: range " followed by the range; none SHALL change anything.
 
 #### Scenario: Past the end
 - **WHEN** ":5s/a/b/" is run on a buffer of three lines
