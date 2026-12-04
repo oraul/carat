@@ -217,7 +217,7 @@ module UseCasesPluginsTest
     before = Probe.new("probe", "2.11", [], ACTIONS, {}, [])
     rig = setup([before], "")
     state, host, keymap, files, ex = rig.state, rig.host, rig.keymap, rig.files, rig.ex
-    t.assert_equal([true, ""], [host.enabled?("probe"), host.reason("probe")], "A plugin written against 2.11 still loads on the 2.18 host")
+    t.assert_equal([true, ""], [host.enabled?("probe"), host.reason("probe")], "A plugin written against 2.11 still loads on the 2.20 host")
     # Scenario: A plugin written against 2.12 still loads, its border bool
     # drawn in option.winborder.
     older_api = Probe.new("probe", "2.12", [], ACTIONS, {}, [])
@@ -226,7 +226,7 @@ module UseCasesPluginsTest
     boxed = older_api.host.open_float(A::FloatOptions.at(2, 0, 1, 4), ["y"]).window
     bare = older_api.host.open_float(A::FloatOptions.new(anchor: "editor", row: 5, col: 0, height: 1, width: 4, border: false, title: "", z: 50, enter: false), ["z"]).window
     floats = state.tab.floats
-    t.assert_equal([true, "", [boxed > 0, "rounded", 1], [bare > 0, 0]], [host.enabled?("probe"), host.reason("probe"), [boxed > 0, floats.at(0).style_under(state.options.winborder), floats.at(0).edge], [bare > 0, floats.at(1).edge]], "A plugin written against 2.12 still loads on the 2.18 host: its bordered float in option.winborder, its unbordered one with no edge")
+    t.assert_equal([true, "", [boxed > 0, "rounded", 1], [bare > 0, 0]], [host.enabled?("probe"), host.reason("probe"), [boxed > 0, floats.at(0).style_under(state.options.winborder), floats.at(0).edge], [bare > 0, floats.at(1).edge]], "A plugin written against 2.12 still loads on the 2.20 host: its bordered float in option.winborder, its unbordered one with no edge")
     # Scenario: A plugin requests a border style.
     styler = Probe.new("probe", "2.13", [], ACTIONS, {}, [])
     rig = setup([styler], "")
