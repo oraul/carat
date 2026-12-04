@@ -61,4 +61,4 @@
 
 ## 10. Review round 3
 
-- [ ] 10.1 commit-scopes reads a deleted or unrelated tasks.md as the branch's change (finding: commit-scopes reads a deleted or unrelated tasks.md as the branch's change) [review] (test: sh tools/guard_lows_test.sh commit-scopes-diff)
+- [x] 10.1 commit-scopes reads a deleted or unrelated tasks.md as the branch's change (finding: commit-scopes reads a deleted or unrelated tasks.md as the branch's change) [review] (test: sh tools/guard_lows_test.sh commit-scopes-diff)
