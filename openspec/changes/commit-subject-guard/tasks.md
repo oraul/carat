@@ -45,4 +45,4 @@
 
 ## 11. Review round 8 (findings of the reviewer)
 
-- [ ] 11.1 A -F file written by make, sh, openspec, npx, or git merge earlier on the line is not counted as a write (finding: A -F file written by make, sh, openspec, npx, or git merge earlier on the line is not counted as a write) [review] (test: sh tools/commit_subject_guard_test.sh review-script-write)
+- [x] 11.1 A -F file written by make, sh, openspec, npx, or git merge earlier on the line is not counted as a write (finding: A -F file written by make, sh, openspec, npx, or git merge earlier on the line is not counted as a write) [review] (test: sh tools/commit_subject_guard_test.sh review-script-write)
