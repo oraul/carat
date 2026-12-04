@@ -30,7 +30,7 @@
 - [ ] 5.4 Name the key in the finder's and the explorer's empty views [sprint 12] (test: make test-one T=test/editor_empty_states.rb)
 - [x] 5.5 Draw a float's footer in its bottom border with set_float_footer, API 2.19 [sprint 6] (test: make test-one T=test/editor_float_footer.rb)
 - [x] 5.6 Join two floats that share an edge with the tee glyphs [sprint 6] (test: make test-one T=test/editor_float_joint.rb)
-- [ ] 5.7 Let a float span carry PmenuExtra, the dim group [sprint 6] (test: make test-one T=test/use_cases_plugin_syntax.rb)
+- [x] 5.7 Let a float span carry PmenuExtra, the dim group [sprint 6] (test: make test-one T=test/use_cases_plugin_syntax.rb)
 - [ ] 5.8 Draw the finder's folders dim and its matched letters sapphire [sprint 6] (test: make test-one T=test/editor_finder_rows.rb)
 
 ## 6. Key hints and the start screen (sprint tasks 7 and 8)
