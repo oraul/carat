@@ -391,6 +391,74 @@ options_in() {
   done
 }
 
+# The longest commit subject, in characters, the way tools/workflow.sh
+# counts a branch's subjects (awk's length).
+SUBJECT_LIMIT=72
+
+# subject_judge SUBJECT: refuses a commit subject over SUBJECT_LIMIT.
+subject_judge() {
+  len=$(printf '%s\n' "$1" | awk '{ print length }')
+  [ "$len" -le "$SUBJECT_LIMIT" ] || refuse "a commit subject of $len characters, over the limit of $SUBJECT_LIMIT: shorten it and commit again"
+}
+
+# subject_of_message MESSAGE: judges a -m value by its first line. The
+# lexer reads a line break inside quotes as a ";" of the word, so the
+# message is cut at its first ";": a body never counts, and a subject
+# holding a ";" is judged up to it only.
+subject_of_message() {
+  subject_judge "${1%%;*}"
+}
+
+# commit_form WORD...: the words of git commit after its verb. The first
+# message option decides: -m VALUE, -mVALUE, --message=VALUE, --message
+# VALUE (any prefix of --message), and a cluster of short options ending
+# in m (-qm, -am). Later message options are the body and the trailer.
+# Words after -- are paths.
+commit_form() {
+  while [ $# -gt 0 ]; do
+    a=$1
+    shift
+    case "$a" in
+      --) return 0 ;;
+      --?*)
+        name=${a#--}
+        val=""
+        has=""
+        case "$name" in *=*) val=${name#*=}; has=1; name=${name%%=*} ;; esac
+        kind=""
+        if [ -n "$name" ]; then
+          case message in "$name"*) kind=m ;; esac
+        fi
+        [ -n "$kind" ] || continue
+        if [ -z "$has" ]; then
+          [ $# -gt 0 ] || return 0
+          val=$1
+        fi
+        subject_of_message "$val"
+        return 0 ;;
+      -?*)
+        rest=${a#-}
+        while [ -n "$rest" ]; do
+          ch=${rest%"${rest#?}"}
+          rest=${rest#?}
+          case "$ch" in
+            m)
+              if [ -z "$rest" ]; then
+                [ $# -gt 0 ] || return 0
+                rest=$1
+              fi
+              subject_of_message "$rest"
+              return 0 ;;
+            C|c|t)
+              [ -n "$rest" ] || { [ $# -eq 0 ] || shift; }
+              rest="" ;;
+            S|u) rest="" ;;
+          esac
+        done ;;
+    esac
+  done
+}
+
 git_form() {
   shift
   wt=""
@@ -499,7 +567,8 @@ git_form() {
           *) refuse "git merge other than of origin/main: $1" ;;
         esac
       done ;;
-    add|commit|mv|rm|restore) ;;
+    commit) commit_form "$@" ;;
+    add|mv|rm|restore) ;;
     *) refuse "git $verb is not a command of this profile" ;;
   esac
 }
