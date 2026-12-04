@@ -1167,6 +1167,7 @@ Rules: docs/conventions.md Testing.
 - `test/use_cases_git_subcommand_dirs.rb`
 - `test/plugins_explorer_git.rb`
 - `test/plugins_explorer_git_narrow.rb`
+- `test/plugins_explorer_git_conflict.rb`
 - `test/editor_explorer_git.rb`
 - `test/editor_explorer_git_reroot.rb`
 - `test/editor_git_commit.rb`
