@@ -2398,8 +2398,8 @@ group_scopes_comment() {
   check "scopes-comment: no line of it runs past 76 columns" 0 '^0$' sh -c 'awk "length > 76" "$1" | wc -l' _ "$proj/scopes-comment"
 }
 
-# group_replace_refs_identity: the replace-refs group on a runner with no git
-# identity, where git may not guess a name or an email from the host.
+# group_replace_refs_identity: the replace-refs group on a runner with no
+# git identity, where git may not guess a name or an email from the host.
 group_replace_refs_identity() {
   mkdir -p "$proj/noid-home"
   printf '[user]\n\tuseConfigOnly = true\n' > "$proj/noid-config"
