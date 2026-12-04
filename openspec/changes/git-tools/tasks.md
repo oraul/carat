@@ -48,5 +48,5 @@
 - [x] 5.2 git --git-dir and --work-tree skip the trusted -C directory check (finding: git --git-dir and --work-tree skip the trusted -C directory check) [review] (test: make test-one T=test/use_cases_git_dirs.rb)
 - [x] 5.3 The -C scan reads past the subcommand and refuses git grep -C 3 (finding: The -C scan reads past the subcommand and refuses git grep -C 3) [review] (test: make test-one T=test/use_cases_git_subcommand_dirs.rb)
 - [x] 5.4 A refused git submit after a reroot leaves the old root's marks (finding: A refused git submit after a reroot leaves the old root's marks) [review] (test: make test-one T=test/editor_explorer_git_reroot.rb)
-- [ ] 5.5 A pull whose root and HEAD read fails runs with no trusted-root check on the repository (finding: A pull whose root and HEAD read fails runs with no trusted-root check on the repository) [review] (test: make test-one T=test/editor_git_pull_root.rb)
+- [x] 5.5 A pull whose root and HEAD read fails runs with no trusted-root check on the repository (finding: A pull whose root and HEAD read fails runs with no trusted-root check on the repository) [review] (test: make test-one T=test/editor_git_pull_root.rb)
 - [ ] 5.6 A file name can make the git panel's rows take diff colors (finding: A file name can make the git panel's rows take diff colors) [review] (test: make test-one T=test/editor_git_diff_marker.rb)
