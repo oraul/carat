@@ -54,7 +54,7 @@ module Carat
       # files changed on disk, which the message names; a path that is
       # absolute or leaves the repository is not read as one of its files.
       # These reads are tasks of their own, apart from the panel's. Before the status, an add,
-      # and a commit, the plugin reads the filter drivers the configuration
+      # a commit, and a pull, the plugin reads the filter drivers the configuration
       # names (FilterCheck) and refuses with a message while the
       # repository's own file, a file it includes, or config.worktree sets
       # one, since git runs a filter driver on those commands; no git runs
@@ -80,6 +80,7 @@ module Carat
         PULL_HEAD = 1
         AFTER_HEAD = 2
         DIFF_FILES = 3
+        PULL_FILTER = 4
         TRANSPORT_WORDS = { "GitPush" => "push", "GitPull" => "pull" }
         COMMIT_ID = "commit"
         NO_CHANGES = "No changes"
@@ -366,8 +367,9 @@ module Carat
           @pull_stage = 0
         end
 
-        # A task of the pull's comparison answered: HEAD before, which starts
-        # the pull, HEAD after, or the files that differ.
+        # A task of the pull's comparison answered: HEAD before, which asks
+        # for the filter check, the check, which starts the pull, HEAD after,
+        # or the files that differ.
         #: (Carat::PluginApi::Host, Carat::PluginApi::TaskResult) -> void
         def pulled(host, result)
           stage = @pull_stage
@@ -382,13 +384,32 @@ module Carat
               @pull_root = PluginApi::Paths.normalize(root)
               @pull_head = head
             end
-            send_transport(host, "pull")
+            ask_pull(host, FilterCheck::WORDS, @pull_root, PULL_FILTER)
+          elsif stage == PULL_FILTER
+            pull_checked(host, result)
           elsif stage == AFTER_HEAD
             head = first_line(text)
             return if !object_name?(head) || head == @pull_head
             ask_pull(host, ["diff", "--name-only", "-z", "--no-renames", "--no-ext-diff", "--no-textconv", @pull_head, head, "--"], @pull_root, DIFF_FILES)
           elsif stage == DIFF_FILES
             mark_files(host, text)
+          end
+        end
+
+        # The filter check of the pull answered: the pull runs only when the
+        # check ran and the repository's own configuration names no filter
+        # driver, which a fast-forward would run on the files it writes.
+        #: (Carat::PluginApi::Host, Carat::PluginApi::TaskResult) -> void
+        def pull_checked(host, result)
+          unless result.ok
+            host.message("git: #{result.message}", true)
+            return
+          end
+          key = FilterCheck.repository_key(result.text)
+          if key.empty?
+            send_transport(host, "pull")
+          else
+            host.message("git: refused, the repository's own configuration sets the filter driver #{SafeText.of(key)}", true)
           end
         end
 
