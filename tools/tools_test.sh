@@ -2072,6 +2072,7 @@ expect "tools backlog: the json-escapes group passes" 0 '^ok   tools backlog: js
 expect "tools backlog: the tilde group passes" 0 '^ok   tools backlog: tilde$' sh "$here/tools_backlog_test.sh" tilde
 expect "tools backlog: the uniq-value group passes" 0 '^ok   tools backlog: uniq-value$' sh "$here/tools_backlog_test.sh" uniq-value
 expect "tools backlog: the cd-relative group passes" 0 '^ok   tools backlog: cd-relative$' sh "$here/tools_backlog_test.sh" cd-relative
+expect "tools backlog: the change-lookup group passes" 0 '^ok   tools backlog: change-lookup$' sh "$here/tools_backlog_test.sh" change-lookup
 
 echo "$passed/$total passed"
 test "$passed" -eq "$total"

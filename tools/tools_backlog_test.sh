@@ -3,7 +3,7 @@
 # admits and refuses, and the other tools the sprint's tasks touch.
 # tools/tools_test.sh runs every group as a case.
 # Usage: sh tools/tools_backlog_test.sh [GROUP...]   with no group, every group runs;
-# groups: redirect-read, cp-target, openspec-pin, modules, hook-cwd, json-escapes, tilde, uniq-value, cd-relative
+# groups: redirect-read, cp-target, openspec-pin, modules, hook-cwd, json-escapes, tilde, uniq-value, cd-relative, change-lookup
 # Run from anywhere; paths come from this file's place.
 set -u
 here=$(cd "$(dirname "$0")" && pwd)
@@ -196,7 +196,49 @@ group_cd_relative() {
   check "cd-relative: admits reads and git after a cd to a worktree" 0 '^$' guard_in "$r" 'cd tmp/.wt && ls docs && git status'
 }
 
-groups=${*:-redirect-read cp-target openspec-pin modules hook-cwd json-escapes tilde uniq-value cd-relative}
+# scope_repo NAME BRANCH [ACTIVE...]: a repository $proj/NAME with a copy of
+# tools/guard_lows_test.sh as its tools/, a base commit on main, the branch
+# BRANCH checked out with one commit for the scope t3-1, and the active
+# changes ACTIVE (default foo), each with the open task 3.1.
+scope_repo() {
+  d=$proj/$1
+  b=$2
+  shift 2
+  git init -q -b main "$d" > /dev/null 2>&1
+  mkdir -p "$d/tools" "$d/openspec/changes/archive"
+  cp "$here/guard_lows_test.sh" "$d/tools/guard_lows_test.sh"
+  for c in ${*:-foo}; do
+    mkdir -p "$d/openspec/changes/$c"
+    printf '# Tasks\n\n- [x] 3.1 A task [sprint 1] (test: sh t.sh)\n' > "$d/openspec/changes/$c/tasks.md"
+  done
+  git -C "$d" add -A > /dev/null 2>&1
+  git -C "$d" -c user.name=t -c user.email=none commit -q -m "chore: base" > /dev/null 2>&1
+  git -C "$d" checkout -q -b "$b" > /dev/null 2>&1
+  echo x > "$d/note"
+  git -C "$d" add -A > /dev/null 2>&1
+  git -C "$d" -c user.name=t -c user.email=none commit -q -m "test(t3-1): a test" > /dev/null 2>&1
+}
+
+scopes_of() {
+  (cd "$proj/$1" && BASE=main sh tools/guard_lows_test.sh commit-scopes)
+}
+
+group_change_lookup() {
+  scope_repo named chore/foo foo
+  check "change-lookup: a branch named after its change passes" 0 '^ok   guard lows: commit-scopes$' scopes_of named
+  scope_repo other chore/triage-foo foo
+  check "change-lookup: a branch named otherwise finds the one active change" 0 '^ok   guard lows: commit-scopes$' scopes_of other
+  scope_repo two chore/triage-foo foo bar
+  check "change-lookup: two active changes and a branch of neither name fails" 1 'no tasks.md for the change named by the branch' scopes_of two
+  scope_repo none chore/triage-foo
+  rm -rf "$proj/none/openspec/changes/foo"
+  check "change-lookup: no active change fails" 1 'no tasks.md for the change named by the branch' scopes_of none
+  scope_repo missing chore/triage-foo foo
+  printf '# Tasks\n\n- [x] 4.1 Another [sprint 1] (test: sh t.sh)\n' > "$proj/missing/openspec/changes/foo/tasks.md"
+  check "change-lookup: a scope the one active change lacks fails" 1 '[|]  t3-1$' scopes_of missing
+}
+
+groups=${*:-redirect-read cp-target openspec-pin modules hook-cwd json-escapes tilde uniq-value cd-relative change-lookup}
 for g in $groups; do
   case $g in
     redirect-read) group_redirect_read ;;
@@ -208,6 +250,7 @@ for g in $groups; do
     tilde) group_tilde ;;
     uniq-value) group_uniq_value ;;
     cd-relative) group_cd_relative ;;
+    change-lookup) group_change_lookup ;;
     *) echo "unknown group: $g"; exit 2 ;;
   esac
 done
