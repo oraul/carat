@@ -201,6 +201,7 @@ require_relative "../use_cases_ex"
 require_relative "../use_cases_plugin_files"
 require_relative "../use_cases_plugin_floats"
 require_relative "../use_cases_plugin_hardening"
+require_relative "../use_cases_plugin_host_base"
 require_relative "../use_cases_plugin_syntax"
 require_relative "../use_cases_plugins"
 require_relative "../use_cases_toggle_reading"
@@ -402,6 +403,7 @@ when "use_cases_ex" then UseCasesExTest.main
 when "use_cases_plugin_files" then UseCasesPluginFilesTest.main
 when "use_cases_plugin_floats" then UseCasesPluginFloatsTest.main
 when "use_cases_plugin_hardening" then UseCasesPluginHardeningTest.main
+when "use_cases_plugin_host_base" then UseCasesPluginHostBaseTest.main
 when "use_cases_plugin_syntax" then UseCasesPluginSyntaxTest.main
 when "use_cases_plugins" then UseCasesPluginsTest.main
 when "use_cases_toggle_reading" then UseCasesToggleReadingTest.main
