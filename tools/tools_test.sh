@@ -2241,5 +2241,6 @@ expect "tools backlog: the origin-url-lines group passes" 0 '^ok   tools backlog
 expect "tools backlog: the default-groups group passes" 0 '^ok   tools backlog: default-groups$' sh "$here/tools_backlog_test.sh" default-groups
 expect "tools backlog: the grep-runs-digits group passes" 0 '^ok   tools backlog: grep-runs-digits$' sh "$here/tools_backlog_test.sh" grep-runs-digits
 expect "tools backlog: the attribution-one-line group passes" 0 '^ok   tools backlog: attribution-one-line$' sh "$here/tools_backlog_test.sh" attribution-one-line
+expect "tools backlog: the grep-runs-zero group passes" 0 '^ok   tools backlog: grep-runs-zero$' sh "$here/tools_backlog_test.sh" grep-runs-zero
 echo "$passed/$total passed"
 test "$passed" -eq "$total"
