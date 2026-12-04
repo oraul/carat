@@ -224,13 +224,29 @@ targets() {
   grep -o -E '^## [a-z-]+:' | sort
 }
 
+# has FILE: FILE is one of the changed paths in $names, which gate_docs sets.
+has() {
+  printf '%s\n' "$names" | grep -q -x -F -e "$1"
+}
+
+# stays DOC: a proposal among the changed paths in $proposals, which
+# gate_docs sets, holds "- DOC: unchanged, REASON".
+stays() {
+  while IFS= read -r p; do
+    [ -n "$p" ] || continue
+    git show "HEAD:$p" 2>/dev/null | grep -q -E "^- \`?$(printf '%s' "$1" | sed 's/\./\\./g')\`?: unchanged, [^ ]" && return 0
+  done <<EOF
+$proposals
+EOF
+  return 1
+}
+
 gate_docs() {
   gate=docs
   start=$failed
   names=$(git diff -z --name-only "$base...HEAD" | tr '\000' '\n')
   moved=$(git diff --name-status -M "$base...HEAD" |
     awk -F'\t' '$1 ~ /^[ADR]/ { print $2; if ($1 ~ /^R/) print $3 }')
-  has() { printf '%s\n' "$names" | grep -q -x -F -e "$1"; }
   if printf '%s\n' "$moved" | grep -q -E '^(carat/|bin/|test/|bench/|tools/|carat\.rb$)' && ! has docs/codebase-map.md; then
     bad "files were added, moved, or removed under the source roots, but docs/codebase-map.md did not change"
   fi
@@ -244,8 +260,12 @@ gate_docs() {
   if [ $target_change -eq 1 ] && ! has CLAUDE.md && ! has docs/conventions.md; then
     bad "make targets were added or removed, but neither CLAUDE.md nor docs/conventions.md, the command list, changed"
   fi
+  # The stricter rule, no proposal excuse; what it refuses the process check
+  # below leaves alone, so one cause prints one line.
+  refused=0
   if [ -n "$process" ] && ! has CLAUDE.md && ! has docs/workflow.md; then
     bad "agent, command, or workflow files were added or removed, but neither CLAUDE.md nor docs/workflow.md changed"
+    refused=1
   fi
   # The default configuration lines live in docs/compatibility.md and
   # docs/examples.md; the README no longer holds them (readme-rewrite).
@@ -257,15 +277,6 @@ gate_docs() {
   # docs/conventions.md, or docs/workflow.md, or a proposal in the
   # diff says why one stays ("- docs/compatibility.md: unchanged, REASON").
   proposals=$(printf '%s\n' "$names" | grep -E '^openspec/changes/(archive/)?[^/]+/proposal\.md$')
-  stays() {
-    while IFS= read -r p; do
-      [ -n "$p" ] || continue
-      git show "HEAD:$p" 2>/dev/null | grep -q -E "^- \`?$(printf '%s' "$1" | sed 's/\./\\./g')\`?: unchanged, [^ ]" && return 0
-    done <<EOF
-$proposals
-EOF
-    return 1
-  }
   specs=$(printf '%s\n' "$names" | grep -E '^openspec/(specs/[^/]+/spec\.md|changes/.+/specs/.+\.md)$')
   if [ -n "$specs" ]; then
     for doc in docs/compatibility.md docs/architecture.md; do
@@ -275,7 +286,7 @@ EOF
   fi
   process_change=$(printf '%s\n' "$names" |
     grep -E '^(\.claude/(agents/|workflows/|commands/[^/]*$)|Makefile$|tools/(gates|agent_guard|workflow|workflow_guard|open_pr|scan_text|rules)\.sh$)')
-  if [ -n "$process_change" ] && ! has CLAUDE.md && ! has docs/conventions.md && ! has docs/workflow.md && ! stays CLAUDE.md && ! stays docs/conventions.md && ! stays docs/workflow.md; then
+  if [ $refused -eq 0 ] && [ -n "$process_change" ] && ! has CLAUDE.md && ! has docs/conventions.md && ! has docs/workflow.md && ! stays CLAUDE.md && ! stays docs/conventions.md && ! stays docs/workflow.md; then
     bad "a process file changed, but CLAUDE.md did not, nor docs/conventions.md or docs/workflow.md; update one or say why in the proposal: - CLAUDE.md: unchanged, REASON (or docs/conventions.md or docs/workflow.md)"
   fi
   [ $failed -ne $start ] || ok "map, CLAUDE.md or its moved docs, and the documents of the configuration and the specs"
