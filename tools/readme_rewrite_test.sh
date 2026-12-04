@@ -5,7 +5,7 @@
 # Usage: sh tools/readme_rewrite_test.sh [GROUP...]   with no group, every group runs;
 # groups: targets, workflow-docs, config-docs, ex-docs, view-docs, key-docs,
 # summary-docs, readme, budget, paragraphs, mermaid, gates, backlog-closed,
-# backlog-moved, review-docs-lint
+# backlog-moved, review-docs-lint, review-scopes
 # The groups of the moved text read the documents the text lands in, never
 # README.md, which stops holding it. Run from the repository root.
 set -u
@@ -842,7 +842,20 @@ PHRASES
   }
 }
 
-groups=${*:-targets workflow-docs config-docs ex-docs view-docs key-docs summary-docs readme budget paragraphs mermaid gates commit-scopes backlog-closed backlog-moved review-docs-lint}
+# group_review_scopes: a branch whose commits name task scopes and whose name
+# matches no change with a tasks.md fails commit-scopes with a message, never
+# passes with nothing judged; a detached head still judges nothing (review
+# round 1).
+group_review_scopes() {
+  scope_repo scopes-renamed chore/foo-2
+  expect_scopes "a branch named for no change fails with its scopes named" 1 'no tasks[.]md.*t3-1'
+  scope_repo scopes-renamed-detached chore/foo-2
+  git_q checkout -q --detach
+  expect_scopes "a detached head with no change still judges nothing" 0 '^ok   guard lows: commit-scopes$'
+  cd "$here/.." || exit 2
+}
+
+groups=${*:-targets workflow-docs config-docs ex-docs view-docs key-docs summary-docs readme budget paragraphs mermaid gates commit-scopes backlog-closed backlog-moved review-docs-lint review-scopes}
 for g in $groups; do
   case $g in
     targets) group_targets ;;
@@ -861,6 +874,7 @@ for g in $groups; do
     backlog-closed) group_backlog_closed ;;
     backlog-moved) group_backlog_moved ;;
     review-docs-lint) group_review_docs_lint ;;
+    review-scopes) group_review_scopes ;;
     *) echo "unknown group: $g"; exit 2 ;;
   esac
 done
