@@ -2074,6 +2074,7 @@ expect "tools backlog: the uniq-value group passes" 0 '^ok   tools backlog: uniq
 expect "tools backlog: the cd-relative group passes" 0 '^ok   tools backlog: cd-relative$' sh "$here/tools_backlog_test.sh" cd-relative
 expect "tools backlog: the change-lookup group passes" 0 '^ok   tools backlog: change-lookup$' sh "$here/tools_backlog_test.sh" change-lookup
 expect "tools backlog: the printf-header group passes" 0 '^ok   tools backlog: printf-header$' sh "$here/tools_backlog_test.sh" printf-header
+expect "tools backlog: the dangling-link group passes" 0 '^ok   tools backlog: dangling-link$' sh "$here/tools_backlog_test.sh" dangling-link
 
 echo "$passed/$total passed"
 test "$passed" -eq "$total"

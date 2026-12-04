@@ -3,7 +3,7 @@
 # admits and refuses, and the other tools the sprint's tasks touch.
 # tools/tools_test.sh runs every group as a case.
 # Usage: sh tools/tools_backlog_test.sh [GROUP...]   with no group, every group runs;
-# groups: redirect-read, cp-target, openspec-pin, modules, hook-cwd, json-escapes, tilde, uniq-value, cd-relative, change-lookup, printf-header
+# groups: redirect-read, cp-target, openspec-pin, modules, hook-cwd, json-escapes, tilde, uniq-value, cd-relative, change-lookup, printf-header, dangling-link
 # Run from anywhere; paths come from this file's place.
 set -u
 here=$(cd "$(dirname "$0")" && pwd)
@@ -249,7 +249,26 @@ group_printf_header() {
   check "printf-header: the guard admits printf with a format" 0 '^$' bash_call "printf '%s' x"
 }
 
-groups=${*:-redirect-read cp-target openspec-pin modules hook-cwd json-escapes tilde uniq-value cd-relative change-lookup printf-header}
+# edit_in DIR PATH: the guard's answer to a Write of PATH with DIR as the project.
+edit_in() {
+  printf '{"tool_name":"Write","tool_input":{"file_path":"%s","content":"x"}}' "$2" |
+    CLAUDE_PROJECT_DIR=$1 sh "$here/agent_guard.sh" contributor
+}
+
+group_dangling_link() {
+  dl=$(mod_repo dangling)
+  ln -s nowhere "$dl/.claude"
+  check "dangling-link: names the write and the cause for a file tool" 2 'the write of .*/x[.]txt is refused until the link is removed' \
+    edit_in "$dl" "$dl/x.txt"
+  check "dangling-link: names the write and the cause for a shell write" 2 'the write of tmp/x is refused until the link is removed' guard_in "$dl" 'mkdir -p tmp/x'
+  check "dangling-link: still names the link" 2 'a path through a dangling link: .claude/settings.local.json' guard_in "$dl" 'mkdir -p tmp/x'
+  check "dangling-link: refuses nothing for a read" 0 '^$' guard_in "$dl" 'ls'
+  rm -f "$dl/.claude"
+  mkdir -p "$dl/.claude"
+  check "dangling-link: admits a write when .claude is a directory" 0 '^$' guard_in "$dl" 'mkdir -p tmp/x'
+}
+
+groups=${*:-redirect-read cp-target openspec-pin modules hook-cwd json-escapes tilde uniq-value cd-relative change-lookup printf-header dangling-link}
 for g in $groups; do
   case $g in
     redirect-read) group_redirect_read ;;
@@ -263,6 +282,7 @@ for g in $groups; do
     cd-relative) group_cd_relative ;;
     change-lookup) group_change_lookup ;;
     printf-header) group_printf_header ;;
+    dangling-link) group_dangling_link ;;
     *) echo "unknown group: $g"; exit 2 ;;
   esac
 done
