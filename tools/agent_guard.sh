@@ -63,10 +63,11 @@
 # the guard reads it before the line runs);
 # make -s -k [-C tmp/.NAME] TARGET with the variables of MAKE_VARS, no
 # shell character in a value; openspec and npx of the Makefile's
-# OPENSPEC_PACKAGE alone; mkdir rm cp mv touch chmod; [BASE=REV] sh
-# tools/gates.sh GATE... or pr-body FILE; never git push and never a pull
-# request create tool or API. A tmp/.NAME that exists is a worktree only
-# when it is a linked worktree of the project (worktree).
+# OPENSPEC_PACKAGE alone; mkdir rm touch chmod; cp and mv with no t, T, or
+# S in a short option cluster (they name a target directory or a suffix);
+# [BASE=REV] sh tools/gates.sh GATE... or pr-body FILE; never git push and
+# never a pull request create tool or API. A tmp/.NAME that exists is a
+# worktree only when it is a linked worktree of the project (worktree).
 #
 # Every call is refused while .git/config sets a RISKY_CONFIG key or a
 # fetch refspec other than a clone's, while the hooks directory holds a
@@ -717,7 +718,12 @@ files_form() {
     if [ -z "$ends" ]; then
       case "$a" in
         --) ends=1; continue ;;
-        -[A-Za-z]*) matches "$a" '^-[A-Za-z]+$' && continue; refuse "the $cmd option $a" ;;
+        -[A-Za-z]*)
+          matches "$a" '^-[A-Za-z]+$' || refuse "the $cmd option $a"
+          case "$cmd:$a" in
+            cp:-*[tTS]*|mv:-*[tTS]*) refuse "the $cmd option $a, whose t, T, or S names a target directory or a suffix the guard does not judge as a write target" ;;
+          esac
+          continue ;;
         -*) refuse "the $cmd option $a" ;;
       esac
     fi
