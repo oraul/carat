@@ -1917,7 +1917,7 @@ MULT=1
 # The workflow (docs/workflow.md): its own tests run as one case here,
 # so make tools-test runs them.
 expect "workflow: the groups on backlog entries moved to sprint files pass" 0 '^[0-9]+/[0-9]+ passed$' sh "$here/workflow_test.sh" tidy3 v1_design round3b round5b
-expect "workflow: the v1-records group passes with the tools and sweep backlogs moved to their sprint files" 0 '^[0-9]+/[0-9]+ passed$' sh "$here/workflow_test.sh" v1_records
+expect "workflow: the v1-records group passes with the tools and four sweep backlogs moved to their sprint files" 0 '^[0-9]+/[0-9]+ passed$' sh "$here/workflow_test.sh" v1_records
 expect "workflow: tools/workflow_test.sh passes every group" 0 '^[0-9]+/[0-9]+ passed$' sh "$here/workflow_test.sh"
 
 # The Spinel bump sprint's reference test (tools/sprint_refs_test.sh): an unknown
@@ -2090,10 +2090,17 @@ expect "readme rewrite: the review-scopes-space group passes" 0 '^ok   readme re
 expect "readme rewrite: the review-backlog group passes, reading sweep six" 0 '^ok   readme rewrite: review-backlog$' sh "$here/readme_rewrite_test.sh" review-backlog
 
 # The reading view sprint's wording test (tools/reading_mermaid_sprint_test.sh): an
-# unknown group is refused, and a directory without the sprint fails the cited text.
+# unknown group is refused, and a directory without the sprint fails each group's cited text.
 expect "reading mermaid sprint: an unknown group is refused" 2 "^unknown group: nope$" sh "$here/reading_mermaid_sprint_test.sh" nope
 mkdir -p "$work/reading_mermaid"
 expect "reading mermaid sprint: a directory without the sprint fails the rows group" 1 "^fail: task 6 of the sprint does not say: " sh -c 'cd "$1" && sh "$2" rows' _ "$work/reading_mermaid" "$here/reading_mermaid_sprint_test.sh"
+
+# The backlog sweeps' wording test (tools/backlog_sweeps_sprint_test.sh): an
+# unknown group is refused, and a directory without the sprint fails each group's cited text.
+expect "backlog sweeps sprint: an unknown group is refused" 2 "^unknown group: nope$" sh "$here/backlog_sweeps_sprint_test.sh" nope
+mkdir -p "$work/backlog_sweeps"
+expect "backlog sweeps sprint: a directory without the sprint fails the path group" 1 "^fail: task 1 of the sprint does not say: " sh -c 'cd "$1" && sh "$2" path' _ "$work/backlog_sweeps" "$here/backlog_sweeps_sprint_test.sh"
+expect "backlog sweeps sprint: a directory without the sprint fails the capture group" 1 "^fail: task 9 of the sprint does not say: " sh -c 'cd "$1" && sh "$2" capture' _ "$work/backlog_sweeps" "$here/backlog_sweeps_sprint_test.sh"
 
 echo "$passed/$total passed"
 test "$passed" -eq "$total"
