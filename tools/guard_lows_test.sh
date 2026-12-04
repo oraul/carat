@@ -4,7 +4,7 @@
 # tools/tools_test.sh runs every group as a case.
 # Usage: sh tools/guard_lows_test.sh [GROUP...]   with no group, every group runs;
 # groups: skill-guard, skill-matchers, skill-docs, pager, openspec-cmd, spec-range,
-# prefix-docs, map-order, count-docs, paste-docs
+# prefix-docs, map-order, count-docs, paste-docs, openspec-words
 # Run from anywhere; paths come from this file's place.
 set -u
 here=$(cd "$(dirname "$0")" && pwd)
@@ -189,7 +189,21 @@ group_paste_docs() {
     sh -c 'grep "^Differences from Neovim: the cursor, the keys above" "$1" | grep -q -F -e "a key typed in the same read right after an end mark is dropped too" && echo yes' _ "$doc"
 }
 
-groups=${*:-skill-guard skill-matchers skill-docs pager openspec-cmd spec-range prefix-docs map-order count-docs paste-docs}
+# The script's header and the change's design say the stub marker protects
+# against a leftover OPENSPEC_CMD only, not against one planted with its
+# marker beside it, and no longer say the command runs only for the stub.
+group_openspec_words() {
+  design="$root/openspec/changes/security-guards/design.md"
+  [ -f "$design" ] || design="$(ls -d "$root"/openspec/changes/archive/*-security-guards 2> /dev/null | tail -1)/design.md"
+  check "openspec-words: the script header names a leftover value as the one protected against" 0 '^yes$' \
+    sh -c 'sed -n "1,25p" "$1" | tr "\n#" "  " | tr -s " " | grep -q -F -e "a leftover value only" && echo yes' _ "$here/spec_validate.sh"
+  check "openspec-words: the script header says a planted marker is not stopped" 0 '^yes$' \
+    sh -c 'sed -n "1,25p" "$1" | tr "\n#" "  " | tr -s " " | grep -q -F -e "not one planted with its marker" && echo yes' _ "$here/spec_validate.sh"
+  check "openspec-words: the design names a leftover value as the one protected against" 0 '^yes$' \
+    sh -c 'tr "\n" " " < "$1" | tr -s " " | grep -q -F -e "a leftover value only, not one planted with its marker" && echo yes' _ "$design"
+}
+
+groups=${*:-skill-guard skill-matchers skill-docs pager openspec-cmd spec-range prefix-docs map-order count-docs paste-docs openspec-words}
 for g in $groups; do
   case $g in
     skill-guard) group_skill_guard ;;
@@ -202,6 +216,7 @@ for g in $groups; do
     map-order) group_map_order ;;
     count-docs) group_count_docs ;;
     paste-docs) group_paste_docs ;;
+    openspec-words) group_openspec_words ;;
     *) echo "unknown group: $g"; exit 2 ;;
   esac
 done
