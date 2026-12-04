@@ -56,7 +56,7 @@
 
 ## 8. Review round 1.3 findings
 
-- [ ] 8.1 Key grammar differences row still says a count before : is ignored (finding: Key grammar differences row still says a count before : is ignored) [review] (test: sh tools/guard_lows_test.sh count-docs)
+- [x] 8.1 Key grammar differences row still says a count before : is ignored (finding: Key grammar differences row still says a count before : is ignored) [review] (test: sh tools/guard_lows_test.sh count-docs)
   Drop `:` from the list of ignored counts so it reads `i a I A o O`
-- [ ] 8.2 Paste differences still say the bytes after a passed-through end mark are keys (finding: Paste differences still say the bytes after a passed-through end mark are keys) [review] (test: sh tools/guard_lows_test.sh paste-docs)
+- [x] 8.2 Paste differences still say the bytes after a passed-through end mark are keys (finding: Paste differences still say the bytes after a passed-through end mark are keys) [review] (test: sh tools/guard_lows_test.sh paste-docs)
   Say the keys of the same read after the end mark are dropped, and name the cost of a key typed right after a real end mark
