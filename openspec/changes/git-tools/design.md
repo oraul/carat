@@ -33,6 +33,7 @@
 5. Push and pull (3.1 to 3.4).
 6. The diff and the blame (4.1 to 4.3).
 7. The findings of the review (5.1 to 5.6).
+8. The findings of the review round 3 (6.1 to 6.3): a push reads and checks the repository root as a pull does, a mark's color only where a mark is drawn, and every invisible format character blanked in the panel and the explorer.
 
 ## Risks
 

@@ -173,7 +173,7 @@ Before the status, an add, a commit, and a pull the plugin SHALL read `git confi
 - **THEN** no pull job starts, no `git pull` runs, and the message names the key, while a pull with no such key runs after the check
 
 ### Requirement: A command and a key push and pull the branch as jobs
-`:GitPush` and `<leader>gp` SHALL ask the host to push, `:GitPull` and `<leader>gl` to pull, the current branch to or from its upstream, as jobs of the host's transport request, and `:GitCancel` and `<leader>gx` SHALL cancel the job that runs. The panel SHALL read its list again when the job ends, when it is open, and the host SHALL show the job's lines as untrusted text and its exit status. A refusal of the host, as outside a trusted root, SHALL be shown as an error, and a cancel with no job running SHALL say so.
+`:GitPush` and `<leader>gp` SHALL first read the repository root alone and check it from that root as a pull does (a root that is no one absolute line, or outside `language.trusted_roots`, runs no push), then ask the host to push, `:GitPull` and `<leader>gl` to pull, the current branch to or from its upstream, as jobs of the host's transport request, and `:GitCancel` and `<leader>gx` SHALL cancel the job that runs. The panel SHALL read its list again when the job ends, when it is open, and the host SHALL show the job's lines as untrusted text and its exit status. A refusal of the host, as outside a trusted root, SHALL be shown as an error, and a cancel with no job running SHALL say so.
 
 #### Scenario: A command pushes as a job
 - **WHEN** `:GitPush` is run
@@ -201,6 +201,10 @@ A pull SHALL first read the repository root alone, and refuse with a message, ru
 #### Scenario: A pull needs one clean root read first
 - **WHEN** a pull starts and the root read answers nothing, fails, answers two lines, or answers a relative path
 - **THEN** no filter check and no pull run and the message says the repository root could not be read
+
+#### Scenario: A push reads and checks the root before it runs
+- **WHEN** a push starts under a trusted working directory and the root read answers one absolute line
+- **THEN** the filter check runs from that root, where the host refuses a root outside every trusted root, and the push runs only after it; a filter driver the check finds does not refuse the push, and a root that is not one clean absolute line runs no check and no push
 
 #### Scenario: A repository with no commit yet still pulls
 - **WHEN** the root is read and HEAD does not resolve
