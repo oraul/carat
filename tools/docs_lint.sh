@@ -59,7 +59,7 @@ BUDGETS="CLAUDE.md 4096
 .claude/agents/*.md 8192
 README.md 6144
 docs/architecture.md 30000"
-# Each lane queue's own budget, what the planner rewrites and every agent
+# Each lane queue's own budget bounds what the planner rewrites and every agent
 # may read at a start, so one lane's growth never fails the other lane's
 # check (lane-isolation): together the one queue's 17,369 bytes before the
 # lanes and 600 for the second file's title and opening line, split by the
