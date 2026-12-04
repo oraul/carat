@@ -2119,6 +2119,7 @@ expect "tools backlog: the scan-missing-file group passes" 0 '^ok   tools backlo
 expect "tools backlog: the scan-scheme-host group passes" 0 '^ok   tools backlog: scan-scheme-host$' sh "$here/tools_backlog_test.sh" scan-scheme-host
 expect "tools backlog: the bare-assign-compare group passes" 0 '^ok   tools backlog: bare-assign-compare$' sh "$here/tools_backlog_test.sh" bare-assign-compare
 expect "tools backlog: the scan-log-once group passes" 0 '^ok   tools backlog: scan-log-once$' sh "$here/tools_backlog_test.sh" scan-log-once
+expect "tools backlog: the shared-patterns group passes" 0 '^ok   tools backlog: shared-patterns$' sh "$here/tools_backlog_test.sh" shared-patterns
 
 echo "$passed/$total passed"
 test "$passed" -eq "$total"

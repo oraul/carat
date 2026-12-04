@@ -3,7 +3,7 @@
 # admits and refuses, and the other tools the sprint's tasks touch.
 # tools/tools_test.sh runs every group as a case.
 # Usage: sh tools/tools_backlog_test.sh [GROUP...]   with no group, every group runs;
-# groups: redirect-read, cp-target, openspec-pin, modules, hook-cwd, json-escapes, tilde, uniq-value, cd-relative, change-lookup, printf-header, dangling-link, worktree-once, ruby-guard, trailer-copies, binary-scan, gate-paths, replace-refs, merge-resolution, fail-count, scanner-status, attribution-block, scenario-names, docs-one-fail, session-line, shared-helpers, gates-header, unused-vars, hosted-origin, ci-scope, ci-scope-renames, ci-scope-one-call, ci-scope-spin-passed, ci-scope-sha-case, ci-scope-defaults, ci-scope-answer-comment, ci-scope-environment, open-pr-branch-read, open-pr-branch-types, open-pr-same-part, open-pr-view-once, open-pr-scanner-status, open-pr-whole-match, risky-config, config-formats, scan-missing-file, scan-scheme-host, bare-assign-compare, scan-log-once
+# groups: redirect-read, cp-target, openspec-pin, modules, hook-cwd, json-escapes, tilde, uniq-value, cd-relative, change-lookup, printf-header, dangling-link, worktree-once, ruby-guard, trailer-copies, binary-scan, gate-paths, replace-refs, merge-resolution, fail-count, scanner-status, attribution-block, scenario-names, docs-one-fail, session-line, shared-helpers, gates-header, unused-vars, hosted-origin, ci-scope, ci-scope-renames, ci-scope-one-call, ci-scope-spin-passed, ci-scope-sha-case, ci-scope-defaults, ci-scope-answer-comment, ci-scope-environment, open-pr-branch-read, open-pr-branch-types, open-pr-same-part, open-pr-view-once, open-pr-scanner-status, open-pr-whole-match, risky-config, config-formats, scan-missing-file, scan-scheme-host, bare-assign-compare, scan-log-once, shared-patterns
 # Run from anywhere; paths come from this file's place.
 set -u
 here=$(cd "$(dirname "$0")" && pwd)
@@ -321,8 +321,7 @@ same_trailer() {
 }
 
 group_trailer_copies() {
-  check "trailer-copies: the workflow guard's trailer is the gates' trailer" 0 '^same$' same_trailer "$here/workflow_guard.sh" "$here/gates.sh"
-  check "trailer-copies: the workflow's trailer is the gates' trailer" 0 '^same$' same_trailer "$here/workflow.sh" "$here/gates.sh"
+  check "trailer-copies: the workflow guard's trailer is the rules' trailer" 0 '^same$' same_trailer "$here/workflow_guard.sh" "$here/rules.sh"
   printf "TRAILER='a'\n" > "$proj/trailer.a"
   printf "TRAILER='b'\n" > "$proj/trailer.b"
   check "trailer-copies: the check sees a copy that differs" 0 '^differ: ' same_trailer "$proj/trailer.a" "$proj/trailer.b"
@@ -968,9 +967,7 @@ group_open_pr_branch_types() {
     env PATH="$proj/nogh:$PATH" GH_REPO=o/r sh "$here/open_pr.sh" open chore/a- "$proj/opr-types"
   check "open-pr-branch-types: read leaves a name with a doubled hyphen alone" 0 'not a Conventional Branch of an allowed type: chore/a--b: nothing to open' \
     open_pr read chore/a--b "$proj/opr-types"
-  check "open-pr-branch-types: the name part equals tools/workflow.sh's" 0 '^same$' \
-    sh -c 'test -n "$1" && test "$1" = "$2" && echo same' _ "$(branch_re "$here/open_pr.sh")" "$(branch_re "$here/workflow.sh")"
-  for f in "$here/open_pr.sh" "$here/workflow.sh" "$here/workflow_guard.sh" "$root/.github/workflows/branch-push.yml"; do
+  for f in "$here/rules.sh" "$here/workflow_guard.sh" "$root/.github/workflows/branch-push.yml"; do
     check "open-pr-branch-types: ${f##*/} lists the five branch types" 0 '^feature[|]bugfix[|]hotfix[|]release[|]chore$' types_of "$f"
   done
 }
@@ -1172,7 +1169,30 @@ group_scan_log_once() {
   check "scan-log-once: the content gate calls the scanner's --log" 0 '^1$' lines_with "$here/gates.sh" 'scanned "" --log'
 }
 
-groups=${*:-redirect-read cp-target openspec-pin modules hook-cwd json-escapes tilde uniq-value cd-relative change-lookup printf-header dangling-link worktree-once ruby-guard trailer-copies binary-scan gate-paths replace-refs merge-resolution fail-count scanner-status attribution-block scenario-names docs-one-fail session-line shared-helpers gates-header unused-vars hosted-origin ci-scope ci-scope-renames ci-scope-one-call ci-scope-spin-passed ci-scope-sha-case ci-scope-defaults ci-scope-answer-comment ci-scope-environment open-pr-branch-read open-pr-branch-types open-pr-same-part open-pr-view-once open-pr-scanner-status open-pr-whole-match risky-config config-formats scan-missing-file scan-scheme-host bare-assign-compare scan-log-once}
+# rule_value NAME: the value NAME has after tools/rules.sh is sourced.
+rule_value() {
+  sh -c '. "$1/rules.sh"; eval "printf %s \"\$$2\""' _ "$here" "$1"
+}
+
+group_shared_patterns() {
+  check "shared-patterns: rules.sh holds the trailer" 0 '^Co-Authored-By: Claude <noreply@anthropic[.]com>$' rule_value TRAILER
+  check "shared-patterns: rules.sh holds the branch pattern" 0 '^[\^]\(feature[|]bugfix[|]hotfix[|]release[|]chore\)/' rule_value BRANCH_RE
+  for f in gates.sh workflow.sh; do
+    check "shared-patterns: $f assigns no trailer" 0 '^0$' lines_with "$here/$f" '^TRAILER='
+  done
+  for f in open_pr.sh workflow.sh; do
+    check "shared-patterns: $f assigns no branch pattern" 0 '^0$' lines_with "$here/$f" '^BRANCH_RE='
+  done
+  check "shared-patterns: the scanner assigns no address" 0 '^0$' lines_with "$here/scan_text.sh" "^ADDRESS='"
+  check "shared-patterns: the guard's trailer is rules.sh's" 0 '^same$' same_trailer "$here/workflow_guard.sh" "$here/rules.sh"
+  check "shared-patterns: the guard lists the five branch types" 0 '^feature[|]bugfix[|]hotfix[|]release[|]chore$' types_of "$here/workflow_guard.sh"
+  check "shared-patterns: rules.sh lists the five branch types" 0 '^feature[|]bugfix[|]hotfix[|]release[|]chore$' types_of "$here/rules.sh"
+  check "shared-patterns: the scanner still allows the trailer's address" 0 '^$' sh -c 'printf "%s\n" "$2" | sh "$1/scan_text.sh"' _ "$here" "$TRAILER"
+  check "shared-patterns: open_pr still refuses a branch of no allowed type" 1 'not a Conventional Branch of an allowed type: wip/x' \
+    env GH_REPO=o/r sh "$here/open_pr.sh" open wip/x "$proj/opr-open"
+}
+
+groups=${*:-redirect-read cp-target openspec-pin modules hook-cwd json-escapes tilde uniq-value cd-relative change-lookup printf-header dangling-link worktree-once ruby-guard trailer-copies binary-scan gate-paths replace-refs merge-resolution fail-count scanner-status attribution-block scenario-names docs-one-fail session-line shared-helpers gates-header unused-vars hosted-origin ci-scope ci-scope-renames ci-scope-one-call ci-scope-spin-passed ci-scope-sha-case ci-scope-defaults ci-scope-answer-comment ci-scope-environment open-pr-branch-read open-pr-branch-types open-pr-same-part open-pr-view-once open-pr-scanner-status open-pr-whole-match risky-config config-formats scan-missing-file scan-scheme-host bare-assign-compare scan-log-once shared-patterns}
 for g in $groups; do
   case $g in
     redirect-read) group_redirect_read ;;
@@ -1224,6 +1244,7 @@ for g in $groups; do
     scan-scheme-host) group_scan_scheme_host ;;
     bare-assign-compare) group_bare_assign_compare ;;
     scan-log-once) group_scan_log_once ;;
+    shared-patterns) group_shared_patterns ;;
     *) echo "unknown group: $g"; exit 2 ;;
   esac
 done
