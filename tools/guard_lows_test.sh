@@ -54,6 +54,8 @@ group_skill_guard() {
   check "skill-guard: refuses a path before the name" 2 'a skill name holding a path' skill_call '{"skill":"../openspec-propose"}'
   check "skill-guard: refuses a name of the skills directory" 2 'a skill name holding a path' skill_call '{"skill":".claude/skills/openspec-propose"}'
   check "skill-guard: refuses a listed name with a line break" 2 'the skill' skill_call '{"skill":"openspec-propose\n"}'
+  check "skill-guard: refuses two listed names in one string" 2 'the skill openspec-propose openspec-explore' \
+    skill_call '{"skill":"openspec-propose openspec-explore"}'
   check "skill-guard: refuses a listed name in the arguments alone" 2 'the skill update-config' \
     skill_call '{"args":"\"skill\":\"openspec-propose\"","skill":"update-config"}'
   listed=$(sed -n "s/^SKILLS='\\(.*\\)'\$/\\1/p" "$here/agent_guard.sh" | tr ' ' '\n' | sort | tr '\n' ' ')
