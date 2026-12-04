@@ -134,7 +134,7 @@ gate_origin() {
   case "$base" in
     origin/*)
       name=${base#origin/}
-      url=$(git config --local --get remote.origin.url 2>/dev/null | tr -d '\n')
+      url=$(git remote get-url origin 2>/dev/null | tr -d '\n')
       printf '%s\n' "$url" | grep -q -E "$HOSTED_ORIGIN_RE" ||
         bad "origin is \"$url\", not an address of a hosted repository (a path, a file, a remote helper, a bare name, or none)"
       # a flagged key or hook would act on ls-remote too: stop before it

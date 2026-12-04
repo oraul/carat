@@ -404,3 +404,7 @@ The seven findings of the first review round, each one group of tools/tools_back
 
 - The one-line attribution object (17.1). A sed range does not test its end on the line that starts it, so gate_attribution reads the object's own span instead: when the opening line also holds a closing brace the object is on one line and the gate fails with a message saying the object must span lines, rather than reading on to the next closing brace. A new case in the attribution-block family covers the one-line form.
 - The zero count (17.2). tools/metrics.sh refuses a GREP_RUNS of zero as it refuses a word, with the same die() before the first run: the case pattern also matches a value of zeros only, so the grep scenario is never silently left unmeasured.
+
+## The review of round 1.5 (task 18.1)
+
+- The first origin url (18.1). gate_origin reads the address with git remote get-url origin, as the agent guard's local_origin does, instead of config --get, which returns the last of two remote.origin.url values while git and ls-remote use the first. The address the hosted test judges is then the one ls-remote asks. A new origin-url-first group covers a local first url with a hosted second one.
