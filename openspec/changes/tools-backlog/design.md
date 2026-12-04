@@ -104,3 +104,32 @@ The fixes, one group each of tools/tools_backlog_test.sh:
 - The hosted origin (4.14). tools/rules.sh holds `HOSTED_ORIGIN_RE`, `gate_origin` refuses an origin address that does not match it, and tools/agent_guard.sh keeps a copy held equal by a case, as `RISKY_CONFIG` is.
 
 The entries' clauses on other files: "Small tidy-ups found at bd86828" names carat/ code in six clauses (options.rb, ex_table.rb, ui_requests.rb, walk_history.rb, repeat_last.rb, plugin_host.rb, plugin_events.rb, syntax_cache.rb), which lie outside tools/ and stay with the backlog files of their code, `KEYHINTS_DELAY` and `@index` being read now; its spec_validate.sh clause names a line that is gone. "Tools gates fail open on edge inputs" names tools/open_pr.sh:123 (task 6.1) and tools/metrics.sh:71 (task 10.1).
+
+## The CI scope (sprint task 3, tasks 5.1 to 5.24)
+
+tools/ci_scope.sh is 126 lines at the base, unchanged by the v1 removal (#343), and every one of its 24 entries still describes code that stands, except two that are closed below. Each is read against the file as it is (the entries' lines moved): the answer comment (:38 and :42), the Environment comment (:29 to :35), `digits` (:62) and `hex` (:65), the push branch's two lookups (:80, :81), its check-runs query (:84), the changed paths (:93 and the loop at :99), the guard that names PR and HEAD_SHA (:104), the commits loop (:110 to :114) and its check-runs query (:117), and the paths since the green head (:122, :123).
+
+| Entry | Now | Task |
+| --- | --- | --- |
+| the changed paths are word-split and glob-expanded (nine headings, two security) | live: `for path in $changed` (:99) and `for path in $since` (:123) | 5.1 |
+| a moved code file read by its new path | live: `git diff --name-only` (:93, :122) follows renames, so a move to a Markdown path lists only the new one | 5.2 |
+| one commit's pull request asked twice (nine headings) | live: :80 and :81 | 5.3 |
+| the spin check-runs query repeated | live: :84 and :117 | 5.4 |
+| the sha test by a command substitution | live: `[ -n "$(hex "$sha")" ]` (:113) | 5.5 |
+| redundant `${PR:-}` and `${HEAD_SHA:-}` | live: :110 and :114, after the guard of :104 | 5.6 |
+| the answer comment overruns its wrap and omits the tools line (two headings) | live: :38 is 110 columns and names one run= and one reason= line, though four are written | 5.7 |
+| an orphan line in the Environment comment | live: `# a pull request` (:31) stands alone | 5.8 |
+| the executable bit | decided, not a fix: every caller runs the script as `sh tools/ci_scope.sh` or `sh "$RUNNER_TEMP/base-tools/ci_scope.sh"` (ci.yml:61, main.yml:67), the way tools/gates.sh and tools/workflow.sh are run, so the mode is never read; the base's script is fetched with `git show`, which carries no mode | 5.9 |
+| the header names RECORDS_RE and the records test is a double negation | gone from this file: the header says "documentation in tools/rules.sh", and the test is `documentation()` in tools/rules.sh (:111), whose `! ... \|\| return 0` stays for task 7.1, which reads that file | 5.10 |
+
+The fixes, one group each of tools/tools_backlog_test.sh:
+
+- Paths (5.1). `set -f` stops glob expansion of every word, and a `first_code` function reads its list with `while IFS= read -r path` from a here-document, so a path holding a space or a glob character is judged whole; both loops call it. git does not quote a space, so the line-wise read loses nothing, and git still quotes a line break, a quote, a backslash, and a byte above 0x7f, which `documentation()` judges as code (fail-safe), as the case "a path with a line break runs" holds. The entries' alternative, `git diff -z`, cannot be read by a POSIX `read`. The red cases are a path `docs/a.md LICENSE`, whose two words are documentation and whose whole is not, and a path `docs/notes.m[d]`, which expanded to the documentation file docs/notes.md, each on the merge commit's diff and on the diff since a green head.
+- Renames (5.2). Both diffs pass `--no-renames`, so a move lists the old path as deleted too, and a code file moved to a Markdown path lists the code path.
+- One call (5.3). The push branch reads `.[0] // empty | "\(.head.sha) \(.number)"` once and splits it into two words, each checked by `hex` and `digits`; an answer that is not two words, an error body included, leaves both unknown, as before. The stub of tools/tools_test.sh answers the one call.
+- spin_passed (5.4). One function holds the check-runs query and its `digits` check; the push branch and the green-head loop call it.
+- The sha test (5.5). The loop uses `case "$sha" in ""|*[!0-9a-f]*) continue ;; esac`, the pattern of `hex` without a process per sha; the entry's other fix, a predicate form of the filters, would add a function for one caller.
+- The defaults (5.6). `$PR` and `$HEAD_SHA` stand bare after the guard of :104, which returns for an empty one.
+- The comments (5.7, 5.8). The answer comment is wrapped within 76 columns and names the run=, reason=, tools=, and compile= lines; the Environment comment is reflowed.
+
+The closures name their searches: 5.9 searches the callers for a direct run of the script (none), 5.10 searches the file for the records pattern, the two records files, and the double negation (none).
