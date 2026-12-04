@@ -1,11 +1,11 @@
 #!/bin/sh
 # The one scanner of the text CLAUDE.md's hard rules forbid, with the
-# patterns of tools/rules.sh: a URL (a scheme followed by ://, a host
-# starting with www and a dot, or a bare host and path), an email address,
-# a session id, a model name, and a secret. The only exceptions are the
-# co-author trailer's address, the Spinel clone address on the Makefile's
-# remote add line of the toolchain target, and an agent's frontmatter tier
-# alias. Run by the content and pr-body gates (tools/gates.sh), the docs
+# patterns of tools/rules.sh: a URL (a scheme followed by :// and a host
+# character, a host starting with www and a dot, or a bare host and path), an
+# email address, a session id, a model name, and a secret. The only
+# exceptions are the co-author trailer's address, the Spinel clone address on
+# the Makefile's remote add line of the toolchain target, and an agent's
+# frontmatter tier alias. Run by the content and pr-body gates (tools/gates.sh), the docs
 # lint, and the pull request scan (tools/pr_scan.sh).
 #
 # Usage: sh tools/scan_text.sh [--diff] [--log RANGE] [--where NAME] [FILE...]
