@@ -383,7 +383,7 @@ The closures name their searches in tasks.md.
 The seven findings of the first review round, each one group of tools/tools_backlog_test.sh and a case in tools/tools_test.sh:
 
 - The origin url (14.1). The gate reads the url as the guard does, with its lines joined (git config ... | tr -d of the line breaks), so a url holding a line break is judged whole; a case sets remote.origin.url to a two-line value whose second line looks hosted and expects the refusal.
-- The URL host (14.2). URL_RE refuses a host starting with a space, a colon, or a bar only, not by the characters a host may hold, so a scheme and two slashes followed by an at sign, a percent sign, an underscore, a dash, or a dot are hits, and the sed substitutions with colon or bar delimiters still pass.
+- The URL host (14.2). URL_RE refuses a host starting with a space, a colon, or a bar only, not by the characters a host may hold, so a scheme and two slashes followed by an at sign, a percent sign, an underscore, a dash, or a dot are hits, and the sed substitutions with colon or bar delimiters still pass; this replaces the host-character form of 7.4.
 - The flow mapping (14.3). BARE_ASSIGN_RE reads a name after a brace unless the brace follows a dollar sign, so "x: {token: VALUE}" in a YAML file is a hit and "${token}" is not.
 - The scanner header (14.4). The two long header lines of tools/scan_text.sh are rewrapped, the Exits line with its continuation inside the sed range that usage() prints.
 - The gates header (14.5). The docs entry of the header of tools/gates.sh and the comment above field() in tools/agent_guard.sh are rewrapped.

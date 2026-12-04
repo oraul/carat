@@ -306,4 +306,4 @@
 - [x] 14.4 Header comment lines of scan_text.sh run past the 76-column wrap (finding: Header comment lines of scan_text.sh run past the 76-column wrap) [review] (test: sh tools/tools_backlog_test.sh scan-header-wrap)
 - [x] 14.5 Docs-gate header in gates.sh has a ragged unwrapped line (finding: Docs-gate header in gates.sh has a ragged unwrapped line) [review] (test: sh tools/tools_backlog_test.sh gates-header-wrap)
 - [x] 14.6 The make check help line does not list the new generators-check stage (finding: The make check help line does not list the new generators-check stage) [review] (test: sh tools/tools_backlog_test.sh check-help-stage)
-- [ ] 14.7 The package read from the Makefile is checked with a glob that admits trailing words (finding: The package read from the Makefile is checked with a glob that admits trailing words) [review] (test: sh tools/tools_backlog_test.sh spec-package-words)
+- [x] 14.7 The package read from the Makefile is checked with a glob that admits trailing words (finding: The package read from the Makefile is checked with a glob that admits trailing words) [review] (test: sh tools/tools_backlog_test.sh spec-package-words)
