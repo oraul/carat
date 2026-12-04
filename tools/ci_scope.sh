@@ -127,11 +127,11 @@ code=$(first_code "$changed")
 # most GREEN_LOOKUPS commits back from the head; the merge commit is
 # compared with it, so a base that moved with code since runs the checks.
 green=""
-commits=$(gh api "repos/$REPO/pulls/${PR:-}/commits?per_page=100" --jq '.[].sha' 2>/dev/null || true)
+commits=$(gh api "repos/$REPO/pulls/$PR/commits?per_page=100" --jq '.[].sha' 2>/dev/null || true)
 lookups=0
 for sha in $(printf '%s\n' "$commits" | awk '{ l[NR] = $0 } END { for (i = NR; i > 0; i--) print l[i] }'); do
   case "$sha" in ""|*[!0-9a-f]*) continue ;; esac
-  [ "$sha" != "${HEAD_SHA:-}" ] || continue
+  [ "$sha" != "$HEAD_SHA" ] || continue
   lookups=$((lookups + 1))
   [ "$lookups" -le "$GREEN_LOOKUPS" ] || break
   passed=$(spin_passed "$sha")
