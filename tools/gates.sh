@@ -379,8 +379,9 @@ $hits"
   hits=$(grep -n -i -E 'generated with|co-authored-by' "$file")
   [ -z "$hits" ] || bad "a footer or attribution line: $hits"
   # The pull request is created with this file's text byte for byte, so a
-  # session line here would reach GitHub's activity.
-  hits=$(grep -n -i -E '(^|[^a-z])(claude-)?session([ _-]?(id|link|url))?:' "$file")
+  # session line here would reach GitHub's activity: a line that starts, after
+  # bullet marks and spaces, with the word, not a sentence that holds it.
+  hits=$(grep -n -i -E '^[[:space:]>*-]*(claude-)?session([ _-]?(id|link|url))?:' "$file")
   [ -z "$hits" ] || bad "a session line: $hits"
   sed -n '/^## Testing/,/^## Notes/p' "$file" | grep -q -i 'security review' ||
     bad "the Testing section does not report the security review"
