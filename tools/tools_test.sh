@@ -900,8 +900,13 @@ rm -f "$loose"
 cp "$work/guard-object" "$loose"
 # The hook removes its temporary repository, whether it allows or refuses.
 mkdir "$work/hook-tmp"
-TMPDIR="$work/hook-tmp" hook "$agents/planner.md" 'git log --oneline -1' > /dev/null 2>&1
-TMPDIR="$work/hook-tmp" hook "$agents/planner.md" 'git push origin x' > /dev/null 2>&1
+# hook_tmp FILE COMMAND: the hook of FILE with its temporary directory in
+# $work/hook-tmp.
+hook_tmp() {
+  TMPDIR="$work/hook-tmp" hook "$@"
+}
+expect "guard: the hook allows a git read with its own TMPDIR" 0 "^$" hook_tmp "$agents/planner.md" 'git log --oneline -1'
+expect "guard: the hook refuses a push with its own TMPDIR" 2 "git push" hook_tmp "$agents/planner.md" 'git push origin x'
 expect "guard: the hook leaves no temporary repository" 0 "^$" ls -A "$work/hook-tmp"
 # A local origin, a file: address, or a remote helper is refused before
 # any guard runs, since a repository branch code built would answer for
