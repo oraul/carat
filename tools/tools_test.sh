@@ -2095,5 +2095,11 @@ expect "reading mermaid sprint: an unknown group is refused" 2 "^unknown group: 
 mkdir -p "$work/reading_mermaid"
 expect "reading mermaid sprint: a directory without the sprint fails the rows group" 1 "^fail: task 6 of the sprint does not say: " sh -c 'cd "$1" && sh "$2" rows' _ "$work/reading_mermaid" "$here/reading_mermaid_sprint_test.sh"
 
+# The backlog sweeps' wording test (tools/backlog_sweeps_sprint_test.sh): an
+# unknown group is refused, and a directory without the sprint fails the cited text.
+expect "backlog sweeps sprint: an unknown group is refused" 2 "^unknown group: nope$" sh "$here/backlog_sweeps_sprint_test.sh" nope
+mkdir -p "$work/backlog_sweeps"
+expect "backlog sweeps sprint: a directory without the sprint fails the path group" 1 "^fail: task 1 of the sprint does not say: " sh -c 'cd "$1" && sh "$2" path' _ "$work/backlog_sweeps" "$here/backlog_sweeps_sprint_test.sh"
+
 echo "$passed/$total passed"
 test "$passed" -eq "$total"
