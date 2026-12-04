@@ -7,9 +7,10 @@ require_relative "action_table"
 
 module Carat
   module UseCases
-    # ":" through EnterCommandLine, Enter through ExecuteCommandLine, whose
-    # outcome is the ex command's, Backspace through EraseCommandLine, and
-    # <Up> and <Down> through RecallHistory.
+    # ":" through EnterCommandLine with the count typed before it, Enter
+    # through ExecuteCommandLine, whose outcome is the ex command's,
+    # Backspace through EraseCommandLine, and <Up> and <Down> through
+    # RecallHistory.
     class CommandLineHandler < ActionHandler
       # @rbs @enter_command_line: EnterCommandLine
       # @rbs @execute_command_line: ExecuteCommandLine
@@ -31,7 +32,7 @@ module Carat
       # @rbs command: Domain::Command
       def call(state, command)
         case @variant
-        when :start then @enter_command_line.call(state)
+        when :start then @enter_command_line.call(state, command.count)
         when :execute then @execute_command_line.call(state)
         when :older then @recall_history.call(state, true)
         when :newer then @recall_history.call(state, false)

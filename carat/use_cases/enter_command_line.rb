@@ -9,8 +9,10 @@ module Carat
   module UseCases
     # ":": command-line mode with an empty line, or from a visual mode,
     # which it leaves as Esc does, with "'<,'>", the range of the
-    # selection; a plugin's prompt or a search prompt that was open is
-    # closed, and a recall of the command history starts again.
+    # selection; a count typed before it starts the line with the range
+    # of that many lines from the cursor line, as Vim does (3: is
+    # ".,.+2", 1: is "."); a plugin's prompt or a search prompt that was
+    # open is closed, and a recall of the command history starts again.
     class EnterCommandLine
       attr_reader :plugin_ui #: Domain::PluginUi
       attr_reader :search_prompt #: Domain::SearchPrompt
@@ -23,16 +25,26 @@ module Carat
         @command_history = command_history
       end
 
-      #: (Domain::EditorState) -> Outcome
-      def call(state)
+      #: (Domain::EditorState, Integer) -> Outcome
+      def call(state, count)
         visual = Domain::Mode.visual?(state.mode)
         state.end_visual if visual
         state.mode = Domain::Mode::CMDLINE
-        state.replace_cmdline(visual ? "'<,'>" : "")
+        state.replace_cmdline(visual ? "'<,'>" : counted(count))
         @plugin_ui.close_prompt
         @search_prompt.close
         @command_history.restart
         Outcome.none
+      end
+
+      private
+
+      # The range a count before ":" types, "" for none.
+      #: (Integer) -> String
+      def counted(count)
+        return "" if count <= 0
+        return "." if count == 1
+        ".,.+#{count - 1}"
       end
     end
   end

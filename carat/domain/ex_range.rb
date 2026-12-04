@@ -39,30 +39,108 @@ module Carat
 
       # The range of text on a buffer of line_count lines with the cursor
       # on row, selection being the window's last visual selection. An
-      # address line_of refuses as unread answers "Not implemented: range"
+      # address term refuses as unread answers "Not implemented: range"
       # with the whole range.
       #: (String, Integer, Integer, Selection) -> ExRange
       def self.resolve(text, row, line_count, selection)
         return ExRange.new(first: row, last: row, given: false, error: "", addresses: 0) if text.empty?
         return ExRange.new(first: 0, last: line_count - 1, given: true, error: "", addresses: 2) if text == "%"
         numbers = Array.new(0, 0)
+        cursor = row + 1
         start = 0
         size = text.bytesize
         while start <= size
-          comma = text.byteindex(",", Utf8.boundary(text, start))
-          stop = comma.nil? ? size : comma
+          stop = term_end(text, start)
           piece = Utf8.trim(text.byteslice(start, stop - start).to_s)
           # "%" is a range of its own, not an address, as in Neovim.
           return refused("#{UNREAD}range #{text}") if piece.start_with?("%")
-          line = line_of(piece, row, line_count, selection)
+          line = term(piece, cursor, line_count, selection)
           return refused(line.error.start_with?(UNREAD) ? "#{UNREAD}range #{text}" : line.error) unless line.ok?
           numbers << line.first
+          # A ";" moves the cursor to the address before the next is read.
+          cursor = line.first if stop < size && text.getbyte(stop) == 59
           start = stop + 1
         end
         low = numbers.length > 1 ? numbers[numbers.length - 2].to_i : numbers[0].to_i
         high = numbers[numbers.length - 1].to_i
         return refused(BACKWARDS) if low > high
         ExRange.new(first: low > 0 ? low - 1 : 0, last: high > 0 ? high - 1 : 0, given: true, error: "", addresses: numbers.length > 1 ? 2 : 1)
+      end
+
+      # The byte where the term of text that starts at start ends: the
+      # next "," or ";", or the end.
+      #: (String, Integer) -> Integer
+      def self.term_end(text, start)
+        size = text.bytesize
+        i = start
+        while i < size
+          byte = text.getbyte(i).to_i
+          return i if byte == 44 || byte == 59
+          i += 1
+        end
+        size
+      end
+
+      # The 1-based line one term names with the cursor on line cursor,
+      # in first and last (0 is above the first line): an address, empty
+      # for the cursor line, then any number of offsets, "+N" and "-N"
+      # (a sign alone is one), each counted from what came before. A
+      # refusal is E20 for an unset visual mark, E16 for a line before
+      # the first or past the last and for text that is not an address,
+      # and "Not implemented" for numbers joined by blanks, which Neovim
+      # adds, and for a mark other than the visual ones.
+      #: (String, Integer, Integer, Selection) -> ExRange
+      def self.term(text, cursor, line_count, selection)
+        n = text.bytesize
+        first = n > 0 ? text.getbyte(0).to_i : 0
+        line = cursor
+        i = 0
+        if first == 46
+          i = 1
+        elsif first == 36
+          line = line_count
+          i = 1
+        elsif first == 39
+          return refused("#{UNREAD}address #{text}") unless n > 1 && (text.getbyte(1) == 60 || text.getbyte(1) == 62)
+          return refused(NO_MARK) unless selection.active?
+          mark = text.getbyte(1) == 60 ? selection.top + 1 : selection.bottom + 1
+          line = mark > line_count ? line_count : mark
+          i = 2
+        elsif first >= 48 && first <= 57
+          i = digits_end(text, 0)
+          line = line_number(text.byteslice(0, i).to_s)
+          j = skip_blanks(text, i)
+          return refused("#{UNREAD}address #{text}") if j < n && text.getbyte(j).to_i >= 48 && text.getbyte(j).to_i <= 57
+        end
+        while i < n
+          i = skip_blanks(text, i)
+          break if i >= n
+          sign = text.getbyte(i).to_i
+          return refused(INVALID) unless sign == 43 || sign == 45
+          i += 1
+          stop = digits_end(text, i)
+          amount = stop > i ? line_number(text.byteslice(i, stop - i).to_s) : 1
+          line += sign == 43 ? amount : -amount
+          i = stop
+        end
+        return refused(INVALID) if line < 0 || line > line_count
+        ExRange.new(first: line, last: line, given: true, error: "", addresses: 1)
+      end
+
+      # The byte after the run of decimal digits of text from byte i.
+      #: (String, Integer) -> Integer
+      def self.digits_end(text, i)
+        j = i
+        j += 1 while j < text.bytesize && text.getbyte(j).to_i >= 48 && text.getbyte(j).to_i <= 57
+        j
+      end
+
+      # The byte after the run of blanks of text from byte i.
+      #: (String, Integer) -> Integer
+      def self.skip_blanks(text, i)
+        j = i
+        j += 1 while j < text.bytesize && (text.getbyte(j) == 32 || text.getbyte(j) == 9)
+        j
       end
 
       # The target address of :m, :co, and :t as the row the lines are put
