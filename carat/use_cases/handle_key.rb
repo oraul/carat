@@ -39,9 +39,13 @@ module Carat
     # visual mode an operator completes at once and the mode stays until
     # the command ends it. Returns :handled, :pending when the keymap waits
     # for more keys until timeoutlen (keys that are bound and begin a longer
-    # binding, or any prefix in insert and command-line modes), or :waiting
-    # when it waits with no time limit (keys that only begin a binding, in
-    # the grammar modes, as Neovim's built-in commands wait).
+    # binding, or any prefix in insert and command-line modes), :waiting
+    # when it waits with no time limit (keys that only begin a binding of
+    # a shipped default or a plugin, in the grammar modes, as Neovim's
+    # built-in commands wait), or :expiring when it waits until timeoutlen
+    # unless the key hints open first, which then wait for the next key
+    # (keys that only begin bindings of the user's or a project's
+    # configuration, in the grammar modes).
     # A remap sequence is queued in front of the keys still to handle, so
     # replay is a loop, not a recursion; one key may cause at most
     # MAX_REPLAYS remaps before E223 stops it. A key is looked up first in
@@ -221,6 +225,7 @@ module Carat
       # :idle when no key was pending.
       #: (Domain::EditorState) -> Symbol
       def timeout(state)
+        @hide_key_hints.call(state) if @key_hints.showing?
         input = @input
         keys = input.pending_keys
         return :idle if keys.empty?
@@ -303,7 +308,8 @@ module Carat
           dispatch(state, match.value, keys, queue)
           :handled
         when :prefix
-          grammar_mode?(state) ? :waiting : :pending
+          return :pending unless grammar_mode?(state)
+          match.builtin ? :waiting : :expiring
         when :match_prefix
           :pending
         else

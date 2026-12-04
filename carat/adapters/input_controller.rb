@@ -34,8 +34,11 @@ module Carat
     # Keys HandleKey keeps :waiting arm the key hints: once
     # keyhints.delay passes with the keys still pending, a read that times
     # out shows them through ShowKeyHints. Keys kept :pending get none, as
-    # timeoutlen resolves them. The clock is read for the hints only after
-    # a :waiting key, as for timeoutlen after a :pending one.
+    # timeoutlen resolves them. Keys kept :expiring get both: the hints
+    # open at keyhints.delay when that comes before timeoutlen, and then
+    # the keys wait as :waiting ones do, else timeoutlen resolves them.
+    # The clock is read for the hints only after a :waiting or :expiring
+    # key, as for timeoutlen after a :pending or :expiring one.
     class InputController
       ESCAPE_TIMEOUT = 0.05
       IDLE_TIMEOUT = 0.25
@@ -117,6 +120,7 @@ module Carat
           end
           if @hinting && @input.pending? && @clock.now >= @hint_at
             @hinting = false
+            @deadline = false
             @show_key_hints.call(state)
             return true
           end
@@ -156,7 +160,9 @@ module Carat
           return left > 0.0 ? left : 0.0
         end
         if (@deadline || @hinting) && @input.pending?
-          remaining = (@deadline ? @wait_until : @hint_at) - @clock.now
+          due = @deadline ? @wait_until : @hint_at
+          due = @hint_at if @hinting && @hint_at < due
+          remaining = due - @clock.now
           return remaining > 0.0 ? remaining : 0.0
         end
         if @start_screen.animating?
@@ -244,9 +250,9 @@ module Carat
         i = 0
         while i < codes.length
           result = @handle_key.call(state, codes[i])
-          @deadline = result == :pending
+          @deadline = result == :pending || result == :expiring
           @wait_until = @clock.now + state.options.timeoutlen / 1000.0 if @deadline
-          @hinting = result == :waiting && state.options.keyhints_delay > 0
+          @hinting = (result == :waiting || result == :expiring) && state.options.keyhints_delay > 0
           @hint_at = @clock.now + state.options.keyhints_delay / 1000.0 if @hinting
           i += 1
         end
