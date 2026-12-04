@@ -1143,7 +1143,7 @@ group_scan_scheme_host() {
   check "scan-scheme-host: refuses a file link of three slashes" 1 '^stdin:1: url: ' scan_line "open file:""///etc/passwd"
   check "scan-scheme-host: refuses a link split after its slashes" 1 '^stdin:[12]: url: ' \
     sh -c 'printf "see %s\n%s\n" "$2" "$3" | sh "$1/scan_text.sh"' _ "$here" "http:""//" "exam""ple"".org/page"
-  check "scan-scheme-host: the rules comment says a host character follows the slashes" 0 'host character' sed -n '8,14p' "$here/rules.sh"
+  check "scan-scheme-host: the rules comment says a host character follows the slashes" 0 'host character' sed -n '/^# The patterns are written/,/^URL_RE=/p' "$here/rules.sh"
 }
 
 group_bare_assign_compare() {
