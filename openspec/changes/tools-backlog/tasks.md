@@ -57,7 +57,7 @@
 - [x] 4.8 Name a scenario only by a whole label or comment of a .rb test or tools/tools_test.sh [sprint 2] (test: sh tools/tools_backlog_test.sh scenario-names)
 - [x] 4.9 Print one FAIL line for an agent, command, or workflow file added or removed without its document, and define stays at top level [sprint 2] (test: sh tools/tools_backlog_test.sh docs-one-fail)
 - [x] 4.10 Anchor the pr-body gate session line pattern to a line start [sprint 2] (test: sh tools/tools_backlog_test.sh session-line)
-- [ ] 4.11 Keep the shell helpers bad and ok once, in tools/rules.sh [sprint 2] (test: sh tools/tools_backlog_test.sh shared-helpers)
+- [x] 4.11 Keep the shell helpers bad and ok once, in tools/rules.sh [sprint 2] (test: sh tools/tools_backlog_test.sh shared-helpers)
 - [ ] 4.12 Say what the cases gate checks, close the content header, and wrap the origin header [sprint 2] (test: sh tools/tools_backlog_test.sh gates-header)
 - [ ] 4.13 Delete the unused TAB of tools/docs_lint.sh [sprint 2] (test: sh tools/tools_backlog_test.sh unused-vars)
 - [ ] 4.14 Judge a hosted origin by one allowlist in the origin gate and the guard [sprint 2] (test: sh tools/tools_backlog_test.sh hosted-origin)
