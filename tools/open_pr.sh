@@ -36,8 +36,9 @@
 # error.
 set -u
 
-# The branch types of CLAUDE.md.
-BRANCH_RE='^(feature|bugfix|hotfix|release|chore)/[a-z0-9][a-z0-9-]*$'
+# The branch types of CLAUDE.md, and the kebab-case name of tools/workflow.sh,
+# which holds the same pattern.
+BRANCH_RE='^(feature|bugfix|hotfix|release|chore)/[a-z0-9]+(-[a-z0-9]+)*$'
 PR_MD_RE='^openspec/changes/archive/[0-9]{4}-[0-9]{2}-[0-9]{2}-[a-z0-9][a-z0-9-]*/pr[.]md$'
 
 usage() {
