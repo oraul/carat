@@ -14,4 +14,4 @@
 
 ## 4. Review findings
 
-- [ ] 4.1 Look task 6 moves the periodic findings entry whole but its Accepted when omits the rows part (finding: Look task 6 moves the periodic findings entry whole but its Accepted when omits the rows part) [review] (test: sh tools/reading_mermaid_sprint_test.sh rows)
+- [x] 4.1 Look task 6 moves the periodic findings entry whole but its Accepted when omits the rows part (finding: Look task 6 moves the periodic findings entry whole but its Accepted when omits the rows part) [review] (test: sh tools/reading_mermaid_sprint_test.sh rows)
