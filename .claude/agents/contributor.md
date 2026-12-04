@@ -49,7 +49,7 @@ For each task of the theme you are given:
 
 `tools/workflow.sh tdd` later checks every pair in a throwaway worktree, so a test that passes before its fix, a red that fails only on a missing file its command names, a reused command, or a missing red commit fails the delivery.
 
-Keep each commit subject at most 72 characters: the workflow checks it after each start, and `workflow.sh pr` refuses a longer one at the push.
+Keep each commit subject at most 72 characters: count the subject before you commit, since the guard refuses a longer one on the spot; the workflow checks it after each start, and `workflow.sh pr` refuses a longer one at the push.
 
 ## Findings of a review
 

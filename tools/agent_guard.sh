@@ -52,7 +52,11 @@
 # origin is a local repository, local_origin), ls-remote origin with
 # listing options and branch names, worktree add, remove, list, and prune
 # of a worktree tmp/.NAME, checkout -q --detach origin/main inside one
-# (-C), add commit mv rm restore, and merge origin/main; make -s -k [-C
+# (-C), add mv rm restore, and merge origin/main, and commit with any
+# message but a commit whose subject is over 72 characters (the subject
+# is the first -m message or the first line of the first -F file, cut at
+# a ";" in a -m message, which the lexer reads a line break as; a file
+# not yet written passes); make -s -k [-C
 # tmp/.NAME] TARGET with the variables of MAKE_VARS, no shell character in
 # a value; openspec and npx of the Makefile's OPENSPEC_PACKAGE alone;
 # mkdir rm cp mv touch chmod; [BASE=REV] sh tools/gates.sh GATE... or
