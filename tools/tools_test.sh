@@ -2235,6 +2235,7 @@ expect "tools backlog: the gates-header-wrap group passes" 0 '^ok   tools backlo
 expect "tools backlog: the scan-header-wrap group passes" 0 '^ok   tools backlog: scan-header-wrap$' sh "$here/tools_backlog_test.sh" scan-header-wrap
 expect "tools backlog: the bare-assign-flow group passes" 0 '^ok   tools backlog: bare-assign-flow$' sh "$here/tools_backlog_test.sh" bare-assign-flow
 expect "tools backlog: the url-userinfo group passes" 0 '^ok   tools backlog: url-userinfo$' sh "$here/tools_backlog_test.sh" url-userinfo
+expect "tools backlog: the url-userinfo-colon group passes" 0 '^ok   tools backlog: url-userinfo-colon$' sh "$here/tools_backlog_test.sh" url-userinfo-colon
 expect "tools backlog: the origin-url-lines group passes" 0 '^ok   tools backlog: origin-url-lines$' sh "$here/tools_backlog_test.sh" origin-url-lines
 echo "$passed/$total passed"
 test "$passed" -eq "$total"

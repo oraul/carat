@@ -2097,6 +2097,13 @@ group_url_userinfo() {
   check "url-userinfo: still allows a sed substitution with bar delimiters" 0 '^$' scan_line "sed -e '$(printf 's|%s|x|g' '://')' file"
 }
 
+group_url_userinfo_colon() {
+  check "url-userinfo-colon: refuses an empty user and a password colon" 1 '^stdin:1: url: ' scan_line "see http:""//:@evil.dev now"
+  check "url-userinfo-colon: refuses an empty user and a password" 1 '^stdin:1: url: ' scan_line "see https:""//:pw@evil now"
+  check "url-userinfo-colon: still allows a sed substitution with colon delimiters" 0 '^$' scan_line "sed -e '$(printf 's:%s:g' '//')' file"
+  check "url-userinfo-colon: still allows a sed substitution with bar delimiters" 0 '^$' scan_line "sed -e '$(printf 's|%s|x|g' '://')' file"
+}
+
 group_bare_assign_flow() {
   word="tok""en"
   check "bare-assign-flow: refuses a name in a flow mapping of a yaml file" 1 '^config/a[.]yml:2: secret: ' config_hit config/a.yml "x: {$word: abcdefghij1}"
@@ -2274,6 +2281,7 @@ for g in $groups; do
     spec-package-words) group_spec_package_words ;;
     check-help-stage) group_check_help_stage ;;
     gates-header-wrap) group_gates_header_wrap ;;
+    url-userinfo-colon) group_url_userinfo_colon ;;
     scan-header-wrap) group_scan_header_wrap ;;
     bare-assign-flow) group_bare_assign_flow ;;
     url-userinfo) group_url_userinfo ;;
