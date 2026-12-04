@@ -7,7 +7,7 @@
 - [x] 1.3 Move the configuration section of README.md to docs/examples.md [sprint 1] (test: sh tools/readme_rewrite_test.sh config-docs)
 - [x] 1.4 Move the search, substitute, and global details of README.md to the Search, Substitute, and Global sections of docs/compatibility.md [sprint 1] (test: sh tools/readme_rewrite_test.sh ex-docs)
 - [x] 1.5 Move the syntax highlighting, file tree, and icons details of README.md to docs/compatibility.md [sprint 1] (test: sh tools/readme_rewrite_test.sh view-docs)
-- [ ] 1.6 Move the starting, cursor, leader keys, completion, and command line text of README.md to docs/compatibility.md [sprint 1] (test: sh tools/readme_rewrite_test.sh key-docs)
+- [x] 1.6 Move the starting, cursor, leader keys, completion, and command line text of README.md to docs/compatibility.md [sprint 1] (test: sh tools/readme_rewrite_test.sh key-docs)
 - [ ] 1.7 Move the summary of what carat implements to docs/compatibility.md, saying file finder in place of fuzzy file finder [sprint 1] (test: sh tools/readme_rewrite_test.sh summary-docs)
 
 ## 2. The README for people and the checks that hold it (sprint task 1, readme-rewrite)
