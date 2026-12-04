@@ -9,7 +9,7 @@
 
 ## 2. Splits and diagnostics (sprint tasks 3 and 9)
 
-- [ ] 2.1 Draw the split separators from the border style and ascii [sprint 3] (test: make test-one T=test/adapters_frame_presenter.rb)
+- [x] 2.1 Draw the split separators from the border style and ascii [sprint 3] (test: make test-one T=test/adapters_frame_presenter.rb)
 - [ ] 2.2 Show the cursor line's diagnostic after its code [sprint 9] (test: make test-one T=test/editor_lsp.rb)
 
 ## 3. Glyphs (sprint task 4)
