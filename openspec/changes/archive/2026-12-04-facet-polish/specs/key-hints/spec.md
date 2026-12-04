@@ -1,6 +1,11 @@
-## MODIFIED Requirements
+## REMOVED Requirements
 
 ### Requirement: A waiting prefix shows the next keys
+**Reason**: The hints dock above the status bar, not in a centered bottom panel; the requirement is added again below with the docked scenarios (docs/design.md section 7).
+
+## ADDED Requirements
+
+### Requirement: A waiting prefix shows the next keys in a docked panel
 In normal, visual, and operator-pending mode, when the keys typed so far begin a longer binding of the mode's keymap and are not bound themselves, and no key arrives for `option.keyhints.delay` milliseconds, the editor SHALL show a bordered float docked across the bottom of the editor above the status bar, as wide as the text room of the screen, titled on the left with the keys as the screen draws them (`␣` for the space, `⏎` for Enter, `^W` for Ctrl-W) and the prefix's group name, with `⌫ back Esc close` in its bottom border, and one entry per key that may follow, in the keymap's order. The float is not modal: it SHALL NOT dim the screen behind it.
 
 #### Scenario: Leader hints
@@ -22,6 +27,8 @@ In normal, visual, and operator-pending mode, when the keys typed so far begin a
 #### Scenario: The footer names the keys that leave
 - **WHEN** the leader hints show
 - **THEN** the bottom border reads `⌫ back Esc close` in the dim group
+
+## MODIFIED Requirements
 
 ### Requirement: Each hint row names what its key does
 Each hint entry SHALL show the key as the screen draws it (`^S` for Ctrl-S), then the description of the action it runs, a plus and the group name of a key that begins more bindings, or the replayed keys of a key-sequence binding. The entries SHALL run down up to four columns, fewer when the widest entry does not fit that many in the text room, and as many as the room above the status bar needs; what does not fit SHALL be left out. The text of an entry that begins more bindings, its plus and name, SHALL be drawn in `PmenuMatch`, sapphire; an action's entry SHALL be drawn plain; under `NO_COLOR` every entry is plain.

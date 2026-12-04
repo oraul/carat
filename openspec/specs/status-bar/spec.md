@@ -88,39 +88,6 @@ The `lsp` slot SHALL show the server's name, a space, and one dot, the `modified
 - **WHEN** the server "ruby-lsp" is indexing at 42 percent, and again stopped, crashed, and untrusted
 - **THEN** the slot reads " ruby-lsp ● " for the first two, " ruby-lsp ● crashed :LspRestart " and " ruby-lsp ● untrusted :LspStart " for the others, and " ruby-lsp * " under `option.icons ascii`
 
-### Requirement: Progress segment
-
-While long work runs, the status bar SHALL show a progress segment before the `lsp` slot, at priority 35: a space, the work's title followed by its message when it has one (cut to 40 bytes), a space, a ten-cell bar, and a space. With a percent the bar SHALL show one done cell per ten percent, done cells `━` in `StatusLineLspReady` and the rest `─` in `StatusLineDim`. The segment SHALL go when the work ends.
-
-#### Scenario: A bar at a percent
-
-- **WHEN** work titled `Indexing` reports 40 percent
-- **THEN** the bar reads ` Indexing ━━━━────── ` with four done cells in `StatusLineLspReady`, the six others in `StatusLineDim`, and the title in `StatusLine`
-
-### Requirement: Progress without a percent and plain progress
-
-Without a percent the progress bar SHALL show three done cells that move one cell for each report; with `option.reducedmotion true` such a bar SHALL be left out and only the title shown. With `option.icons ascii`, done cells SHALL be `#` and the rest `-`, the done cells still in `StatusLineLspReady` and the rest in `StatusLineDim`. With `NO_COLOR` set and not empty, done cells SHALL be `#` and the rest `-`, the done cells in `StatusLine` and the rest in `StatusLineDim`.
-
-#### Scenario: Reduced motion leaves out a bar without a percent
-
-- **WHEN** `option.reducedmotion` is true and work titled `Indexing` reports no percent
-- **THEN** the segment reads ` Indexing `
-
-#### Scenario: An ascii bar
-
-- **WHEN** `option.icons` is "ascii" and work titled `Indexing` reports 40 percent
-- **THEN** the segment reads ` Indexing ####------ ` with four done cells in `StatusLineLspReady` and the rest in `StatusLineDim`
-
-#### Scenario: Plain bar under NO_COLOR
-
-- **WHEN** `NO_COLOR` is set and work titled `Indexing` reports 40 percent
-- **THEN** the segment reads ` Indexing ####------ ` with the done cells in `StatusLine` and the rest in `StatusLineDim`
-
-#### Scenario: A narrow bar drops the segment before the file type
-
-- **WHEN** the bar is too narrow for every segment
-- **THEN** the progress segment (35) is dropped after the file type (30) and before the branch (40)
-
 ### Requirement: The quiet text and the spacing of the bar
 The file name, the position, the plugins' segments, and the progress title SHALL be drawn in `StatusLine`, and the file's folder, the git branch, the server's name, the file type, the encoding, and the percent in `StatusLineDim`, the quiet text of the bar. The pill and the file SHALL be two cells apart, the position and the percent two, and every other neighbouring pair of segments three, with the same groups under `NO_COLOR`.
 
@@ -142,3 +109,56 @@ The bar's file name SHALL be written in the sequence of `StatusLine` and its fil
 #### Scenario: The bar's bytes at 16 colors, 256 colors, and under NO_COLOR
 - **WHEN** the editor runs in a pseudo-terminal at `TERM=xterm-color`, at `TERM=xterm`, and at `TERM=xterm` with `NO_COLOR` set, each with an empty `COLORTERM`, and draws the bar of a Ruby file
 - **THEN** the sequence written before the file name differs from the one written before the file type each time, the name's is bold and the type's is not, at 16 colors both hold basic colors only, and at `TERM=xterm` both hold 256-color indexes
+
+### Requirement: The progress segment is a label, an ellipsis, and a spinner
+
+While long work runs, the status bar SHALL show a progress segment before the `lsp` slot, at priority 35: a space, the work's title followed by its message when it has one (cut to 40 bytes), a dim `…` (`StatusLineDim`) right after it, a space, one spinner cell, and a space; it SHALL draw no bar cell at any percent. The spinner cell SHALL step through the braille frames `⠋⠙⠹⠸⠼⠴⠦⠧⠇⠏` four times a second in `StatusLineLspStarting`. The segment SHALL be drawn only once the work has run 0.3 seconds, and once drawn SHALL stay 0.5 seconds after the work ends, so work that comes and goes on every buffer switch never makes it blink; the loop SHALL wake for each frame and for the end of the hold.
+
+#### Scenario: The label, the ellipsis, and the spinner, no bar at 40 percent
+
+- **WHEN** work titled `Indexing` reports 40 percent and has run past the show delay
+- **THEN** the segment reads ` Indexing… ⠋ `, the ellipsis in `StatusLineDim`, the spinner in `StatusLineLspStarting`, the title in `StatusLine`, and no bar cell
+
+#### Scenario: The cell steps through ⠋⠙⠹⠸⠼⠴⠦⠧⠇⠏ a quarter of a second apart
+
+- **WHEN** the clock moves a quarter of a second at a time while the segment shows
+- **THEN** the cell shows ⠋⠙⠹⠸⠼⠴⠦⠧⠇⠏ in order and holds its frame within a quarter of a second
+
+#### Scenario: A progress is drawn only after the show delay
+
+- **WHEN** work started 0.2 seconds ago, and again 0.4 seconds ago
+- **THEN** the segment is not drawn the first time and is drawn the second
+
+#### Scenario: A progress that ends before the delay never draws the segment
+
+- **WHEN** work ends 0.1 seconds after it began, and work of 0.1 seconds runs again and again on every buffer switch
+- **THEN** the segment is never drawn
+
+#### Scenario: A segment once shown stays the minimum time after its progress ends
+
+- **WHEN** work that was shown ends
+- **THEN** the segment stays for 0.5 seconds after the end and then goes
+
+### Requirement: The spinner is the same at every percent and under plain progress
+
+The spinner SHALL be the same with and without a percent. With `option.reducedmotion true` the cell SHALL hold its first frame, and the segment is still drawn. With `option.icons ascii` the ellipsis SHALL be `...` and the frames `|`, `/`, `-`, `\`, four a second; with `NO_COLOR` set and not empty, the same ASCII, the label, the ellipsis, and the spinner all in `StatusLine`.
+
+#### Scenario: With option.reducedmotion the cell holds one frame
+
+- **WHEN** `option.reducedmotion` is true and the segment shows for a second
+- **THEN** the cell shows ⠋ throughout (`|` under `option.icons ascii`)
+
+#### Scenario: The ascii icons draw three dots and a pipe
+
+- **WHEN** `option.icons` is "ascii" and work titled `Indexing` reports 40 percent
+- **THEN** the segment reads ` Indexing... | ` and the cell steps through `|/-\`
+
+#### Scenario: NO_COLOR draws the same ascii
+
+- **WHEN** `NO_COLOR` is set and work titled `Indexing` reports 40 percent
+- **THEN** the segment reads ` Indexing... | ` with every cell in `StatusLine`
+
+#### Scenario: A narrow bar drops the segment before the file type
+
+- **WHEN** the bar is too narrow for every segment
+- **THEN** the progress segment (35) is dropped after the file type (30) and before the branch (40)

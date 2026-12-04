@@ -1,3 +1,8 @@
+## REMOVED Requirements
+
+### Requirement: Message row content
+**Reason**: The cursor line's diagnostic leaves the message row, and is drawn on its own line (docs/design.md section 7); the requirement is added again below under a new name.
+
 ## MODIFIED Requirements
 
 ### Requirement: Frame layout for several windows
@@ -23,7 +28,36 @@ The frame SHALL show every window in its own rectangle: stacked windows are divi
 - **WHEN** `option.winborder` is `none` or `solid` and a window is split vertically and then horizontally
 - **THEN** the separator column reads "│" and the separator row reads "─", both in `WinSeparator`
 
-### Requirement: Message row content
+## ADDED Requirements
+
+### Requirement: A diagnostic is drawn on its line
+A line with a diagnostic SHALL show its sign in the sign column. The cursor's line in a window SHALL also show its most severe diagnostic's message in `MsgDim` after the code, two cells past the end of the code, cut with `…` at the window's right edge when it does not fit and left out when fewer than two cells remain or the end of the code is scrolled out of view, and the message row SHALL not show it. Another line with an error or a warning SHALL have its code underlined from the diagnostic's column to the end of the line in `DiagnosticUnderline`, a plain underline in the text's own color, and not under `NO_COLOR`, drawn under the Visual selection, the search matches, and the bracket pair's mark, which keep their groups; another line with an information or a hint SHALL show its sign alone. A closed fold's row SHALL show no diagnostic.
+
+#### Scenario: The cursor line's message follows its code
+- **WHEN** the cursor is on the line `x = 1` and the server published an error "expected end found EOF" for it, in a 60-column window
+- **THEN** the line reads "X  1 x = 1  expected end found EOF" with the message in `MsgDim`, and the message row is blank (`editor_lsp`)
+
+#### Scenario: A long message is cut
+- **WHEN** the same line is shown in a 24-column window
+- **THEN** the row reads "X  1 x = 1  expected en…", the cut message in `MsgDim` (`editor_lsp`)
+
+#### Scenario: No room for the message
+- **WHEN** the same line is shown in a 13-column window, one cell past the gap
+- **THEN** the row reads "X  1 x = 1" with no message (`editor_lsp`)
+
+#### Scenario: Another line shows no message
+- **WHEN** an error, a warning, an information, and a hint are published for four lines other than the cursor's
+- **THEN** no row shows a message and the message row is blank (`editor_lsp`)
+
+#### Scenario: Another line's error and warning are underlined
+- **WHEN** an error at column 4 of `y = 2`, a warning at column 0 of `z = 3`, an information, and a hint are published for other lines
+- **THEN** the code of the error line from column 4 and of the warning line from column 0 to the line's end is in `DiagnosticUnderline`, and the information and hint lines' code stays in `Normal` (`editor_lsp`)
+
+#### Scenario: The underline lies under a Visual selection
+- **WHEN** a Visual selection covers a line holding an error and the cursor is on another line
+- **THEN** the selected cells of the error line stay in `Visual`, from the diagnostic's column to the line's end (`adapters_diagnostic_selection`)
+
+### Requirement: The message row holds the command line, a message, or the mode indicator
 The message row SHALL show, in priority order: the command line after ":" in command-line mode, or after a plugin's prompt while one is open; the hit-enter line while a several-line message waits; the pending message set by the last action; the visual mode indicator; else blank. Insert mode shows no indicator. A message SHALL stay until the next key is handled. The cursor SHALL be placed after the command line text.
 
 #### Scenario: Message replaces the mode indicator
@@ -69,32 +103,3 @@ The message row SHALL show, in priority order: the command line after ":" in com
 #### Scenario: NO_COLOR keeps the groups
 - **WHEN** the frame presenter is plain, as `NO_COLOR` asks, and an error message is shown
 - **THEN** the cells carry the same groups as without it
-
-## ADDED Requirements
-
-### Requirement: A diagnostic is drawn on its line
-A line with a diagnostic SHALL show its sign in the sign column. The cursor's line in a window SHALL also show its most severe diagnostic's message in `MsgDim` after the code, two cells past the end of the code, cut with `…` at the window's right edge when it does not fit and left out when fewer than two cells remain or the end of the code is scrolled out of view, and the message row SHALL not show it. Another line with an error or a warning SHALL have its code underlined from the diagnostic's column to the end of the line in `DiagnosticUnderline`, a plain underline in the text's own color, and not under `NO_COLOR`, drawn under the Visual selection, the search matches, and the bracket pair's mark, which keep their groups; another line with an information or a hint SHALL show its sign alone. A closed fold's row SHALL show no diagnostic.
-
-#### Scenario: The cursor line's message follows its code
-- **WHEN** the cursor is on the line `x = 1` and the server published an error "expected end found EOF" for it, in a 60-column window
-- **THEN** the line reads "X  1 x = 1  expected end found EOF" with the message in `MsgDim`, and the message row is blank (`editor_lsp`)
-
-#### Scenario: A long message is cut
-- **WHEN** the same line is shown in a 24-column window
-- **THEN** the row reads "X  1 x = 1  expected en…", the cut message in `MsgDim` (`editor_lsp`)
-
-#### Scenario: No room for the message
-- **WHEN** the same line is shown in a 13-column window, one cell past the gap
-- **THEN** the row reads "X  1 x = 1" with no message (`editor_lsp`)
-
-#### Scenario: Another line shows no message
-- **WHEN** an error, a warning, an information, and a hint are published for four lines other than the cursor's
-- **THEN** no row shows a message and the message row is blank (`editor_lsp`)
-
-#### Scenario: Another line's error and warning are underlined
-- **WHEN** an error at column 4 of `y = 2`, a warning at column 0 of `z = 3`, an information, and a hint are published for other lines
-- **THEN** the code of the error line from column 4 and of the warning line from column 0 to the line's end is in `DiagnosticUnderline`, and the information and hint lines' code stays in `Normal` (`editor_lsp`)
-
-#### Scenario: The underline lies under a Visual selection
-- **WHEN** a Visual selection covers a line holding an error and the cursor is on another line
-- **THEN** the selected cells of the error line stay in `Visual`, from the diagnostic's column to the line's end (`adapters_diagnostic_selection`)

@@ -58,20 +58,6 @@ The editor SHALL keep every non-empty one-line message shown on the message row,
 - **WHEN** the user types `:messages all<CR>`
 - **THEN** the message row reads `E474: Invalid argument` as an error
 
-### Requirement: Notifications
-
-A notification SHALL be a bordered box of three rows at the top right, from the row under the buffer tabs, its right edge one column from the screen's, its text plus four wide within half the screen and at least 20. Its top border SHALL name its severity (`Error`, `Warning`, or `Info`) in that severity's group, centered with a blank on each side as a float title, its text in `NormalFloat`. A box reaching the status bar SHALL NOT be drawn; no box changes a buffer, cursor, or mode.
-
-#### Scenario: A warning shows at the top right
-
-- **WHEN** a warning notification `disk almost full` arrives on a 60-column screen
-- **THEN** rows 0 to 2 end one column before the right edge with a box whose top border holds `Warning` and whose middle row holds `disk almost full`
-
-#### Scenario: A notification title is centered like a float title
-
-- **WHEN** `option.winborder double` is set and a warning notification `disk almost full` arrives on a 60-column screen
-- **THEN** its top border reads `╔════ Warning ═════╗`, the title and its blanks in the warning's group
-
 ### Requirement: Notification stacking and expiry
 
 At most three notifications SHALL show, stacked downward oldest first; a fourth SHALL replace the oldest. A notification SHALL leave after 3 seconds (info), 5 seconds (warning), or 8 seconds (error), with no key needed. Notifications SHALL NOT animate, with or without `option.reducedmotion`.
@@ -99,3 +85,17 @@ With `NO_COLOR` set and not empty, a notification box SHALL be drawn with `+`, `
 
 - **WHEN** `NO_COLOR` is set and an error notification arrives
 - **THEN** its box corners read `+`, its top border holds `Error`, and its cells are in `Normal`
+
+### Requirement: A notification is a box at the top right
+
+A notification SHALL be a bordered box of three rows at the top right, from the row under the buffer tabs, its right edge one column from the screen's, its text plus four wide within half the screen and at least 20. Its top border SHALL name its severity (`Error`, `Warning`, or `Info`) in that severity's group, at the left with a blank on each side as a float title, its text in `NormalFloat`. A box reaching the status bar SHALL NOT be drawn; no box changes a buffer, cursor, or mode.
+
+#### Scenario: A warning shows at the top right
+
+- **WHEN** a warning notification `disk almost full` arrives on a 60-column screen
+- **THEN** rows 0 to 2 end one column before the right edge with a box whose top border holds `Warning` and whose middle row holds `disk almost full`
+
+#### Scenario: A notification title is at the left like a float title
+
+- **WHEN** `option.winborder double` is set and a warning notification `disk almost full` arrives on a 60-column screen
+- **THEN** its top border reads `╔ Warning ═════════╗`, the title and its blanks in the warning's group

@@ -14,6 +14,13 @@ The editor SHALL know the UI groups `StartGemLeft` and `StartGemRight`, after `D
 - **WHEN** the group table is read
 - **THEN** its UI groups end with `StartGemLeft` and `StartGemRight` before `Comment`, and a plugin token naming either is refused
 
+### Requirement: The sidebar head has its own three groups
+The editor SHALL know the UI groups `SidebarProject`, `SidebarDot`, and `SidebarBranch`, after `StartGemRight` and before the syntax groups, colored in every palette as the text color, the faint color, and the dim color, none with a background of its own, for the sidebar's head and the titles of a slot's views (the shown one in `SidebarProject`, the others in `SidebarBranch`); the dot is a decoration held to 3:1, the other two to 4.5:1, as the contrast rules hold every group, and a plugin token SHALL NOT carry any of them.
+
+#### Scenario: The sidebar head's groups
+- **WHEN** the group table is read
+- **THEN** its UI groups end with `SidebarProject`, `SidebarDot`, and `SidebarBranch` before `Comment`, none has a background, and a plugin token naming one is refused
+
 ## MODIFIED Requirements
 
 ### Requirement: Each sign is drawn in the group of its kind
@@ -34,10 +41,3 @@ A sign SHALL be drawn in the highlight group of its icon: `error` in `Diagnostic
 #### Scenario: A diagnostic sign takes its severity's group
 - **WHEN** a language server publishes an error on row 0 and a warning on row 1
 - **THEN** the sign of row 0 is in `DiagnosticError` and that of row 1 in `DiagnosticWarn`
-
-### Requirement: The sidebar head has its own three groups
-The editor SHALL know the UI groups `SidebarProject`, `SidebarDot`, and `SidebarBranch`, after `StartGemRight` and before the syntax groups, colored in every palette as the text color, the faint color, and the dim color, none with a background of its own, for the sidebar's head and the titles of a slot's views (the shown one in `SidebarProject`, the others in `SidebarBranch`); the dot is a decoration held to 3:1, the other two to 4.5:1, as the contrast rules hold every group, and a plugin token SHALL NOT carry any of them.
-
-#### Scenario: The sidebar head's groups
-- **WHEN** the group table is read
-- **THEN** its UI groups end with `SidebarProject`, `SidebarDot`, and `SidebarBranch` before `Comment`, none has a background, and a plugin token naming one is refused

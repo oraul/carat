@@ -61,6 +61,29 @@ Where a box's top or bottom corner lies on the opposite corner of another box, i
 - **WHEN** one of the joined floats is refilled and an edit is made under them
 - **THEN** the screen equals a full repaint and the tee stays
 
+### Requirement: A menu's selected row is the selected row of design section 5
+A menu float's selected row, the palette's, the completion menu's, the command line's, and a plugin pick list's, SHALL be drawn as the sapphire bar in `PmenuMarkSel` in the padding cell at the left of its text, the label across its text cells in `PmenuLabelSel`, bold on the selection fill, and `PmenuSel` in the padding cell at the right, with no band of `PmenuSel` under the label; a row whose text starts with the bar, or whose first cell a plugin styled in `PmenuMarkSel`, SHALL keep its own bar and take no second one. The bar SHALL be the `current` glyph of the unicode set, and of the ascii set (`|`) when `option.icons` is `ascii` or under `NO_COLOR`, which keeps the bar and the bold label. Spans of the row (`PmenuMatchSel`, `PmenuExtraSel`) SHALL be drawn over the label.
+
+#### Scenario: A menu's selected row: the bar in PmenuMarkSel, the label in PmenuLabelSel, the fill to the right, and no band; the other rows in Pmenu
+- **WHEN** a bordered menu float of three rows with the second selected is painted
+- **THEN** the second row's left padding cell holds `▎` in `PmenuMarkSel`, its text cells are in `PmenuLabelSel`, its right padding cell in `PmenuSel`, and the other rows' cells are in `Pmenu` with a blank padding
+
+#### Scenario: Under option.icons ascii the selected row's bar is a pipe
+- **WHEN** the same float is painted with `option.icons ascii`
+- **THEN** the bar cell holds `|` in `PmenuMarkSel`
+
+#### Scenario: Under NO_COLOR the selected row keeps its bar, as a pipe, and its bold label
+- **WHEN** the same float is painted under `NO_COLOR`
+- **THEN** the bar cell holds `|` in `PmenuMarkSel` and the text cells are in `PmenuLabelSel`
+
+#### Scenario: A row that starts with the bar keeps its own
+- **WHEN** the selected row's text is `▎ two`
+- **THEN** the left padding cell holds no bar and takes the fill
+
+#### Scenario: The palette's selected row is the bar and a bold label
+- **WHEN** the palette, the completion menu, or the command line's menu is open at 24-bit color, at 16 colors, or under `NO_COLOR`
+- **THEN** exactly one bar is drawn, on the selected row, and the cells after it are in `PmenuLabelSel`
+
 ## REMOVED Requirements
 
 ### Requirement: The title is centered on the top edge
@@ -121,26 +144,3 @@ The padding columns of a float SHALL be blank and drawn in the group of their ro
 #### Scenario: The selected row spans the padding
 - **WHEN** the completion popup shows with its first row selected
 - **THEN** the popup has no border, the selected row's left padding cell holds the bar in `PmenuMarkSel`, and its right padding cell is in `PmenuSel`
-
-### Requirement: A menu's selected row is the selected row of design section 5
-A menu float's selected row, the palette's, the completion menu's, the command line's, and a plugin pick list's, SHALL be drawn as the sapphire bar in `PmenuMarkSel` in the padding cell at the left of its text, the label across its text cells in `PmenuLabelSel`, bold on the selection fill, and `PmenuSel` in the padding cell at the right, with no band of `PmenuSel` under the label; a row whose text starts with the bar, or whose first cell a plugin styled in `PmenuMarkSel`, SHALL keep its own bar and take no second one. The bar SHALL be the `current` glyph of the unicode set, and of the ascii set (`|`) when `option.icons` is `ascii` or under `NO_COLOR`, which keeps the bar and the bold label. Spans of the row (`PmenuMatchSel`, `PmenuExtraSel`) SHALL be drawn over the label.
-
-#### Scenario: A menu's selected row: the bar in PmenuMarkSel, the label in PmenuLabelSel, the fill to the right, and no band; the other rows in Pmenu
-- **WHEN** a bordered menu float of three rows with the second selected is painted
-- **THEN** the second row's left padding cell holds `▎` in `PmenuMarkSel`, its text cells are in `PmenuLabelSel`, its right padding cell in `PmenuSel`, and the other rows' cells are in `Pmenu` with a blank padding
-
-#### Scenario: Under option.icons ascii the selected row's bar is a pipe
-- **WHEN** the same float is painted with `option.icons ascii`
-- **THEN** the bar cell holds `|` in `PmenuMarkSel`
-
-#### Scenario: Under NO_COLOR the selected row keeps its bar, as a pipe, and its bold label
-- **WHEN** the same float is painted under `NO_COLOR`
-- **THEN** the bar cell holds `|` in `PmenuMarkSel` and the text cells are in `PmenuLabelSel`
-
-#### Scenario: A row that starts with the bar keeps its own
-- **WHEN** the selected row's text is `▎ two`
-- **THEN** the left padding cell holds no bar and takes the fill
-
-#### Scenario: The palette's selected row is the bar and a bold label
-- **WHEN** the palette, the completion menu, or the command line's menu is open at 24-bit color, at 16 colors, or under `NO_COLOR`
-- **THEN** exactly one bar is drawn, on the selected row, and the cells after it are in `PmenuLabelSel`

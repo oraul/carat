@@ -1,6 +1,14 @@
-## MODIFIED Requirements
+## REMOVED Requirements
 
 ### Requirement: Progress segment
+**Reason**: The bar of ten cells gave way to a label, an ellipsis, and one spinner cell (docs/design.md section 7); the requirement is added again below under a new name.
+
+### Requirement: Progress without a percent and plain progress
+**Reason**: The bar is gone, so the cases of a bar without a percent, an ascii bar, and a plain bar are gone; the spinner rules are added again below under a new name.
+
+## ADDED Requirements
+
+### Requirement: The progress segment is a label, an ellipsis, and a spinner
 
 While long work runs, the status bar SHALL show a progress segment before the `lsp` slot, at priority 35: a space, the work's title followed by its message when it has one (cut to 40 bytes), a dim `…` (`StatusLineDim`) right after it, a space, one spinner cell, and a space; it SHALL draw no bar cell at any percent. The spinner cell SHALL step through the braille frames `⠋⠙⠹⠸⠼⠴⠦⠧⠇⠏` four times a second in `StatusLineLspStarting`. The segment SHALL be drawn only once the work has run 0.3 seconds, and once drawn SHALL stay 0.5 seconds after the work ends, so work that comes and goes on every buffer switch never makes it blink; the loop SHALL wake for each frame and for the end of the hold.
 
@@ -29,7 +37,7 @@ While long work runs, the status bar SHALL show a progress segment before the `l
 - **WHEN** work that was shown ends
 - **THEN** the segment stays for 0.5 seconds after the end and then goes
 
-### Requirement: Progress without a percent and plain progress
+### Requirement: The spinner is the same at every percent and under plain progress
 
 The spinner SHALL be the same with and without a percent. With `option.reducedmotion true` the cell SHALL hold its first frame, and the segment is still drawn. With `option.icons ascii` the ellipsis SHALL be `...` and the frames `|`, `/`, `-`, `\`, four a second; with `NO_COLOR` set and not empty, the same ASCII, the label, the ellipsis, and the spinner all in `StatusLine`.
 

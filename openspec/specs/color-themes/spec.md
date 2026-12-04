@@ -264,7 +264,7 @@ The `option.background` line SHALL take `theme`, the default, or `terminal`. Wit
 - **THEN** ".caratrc:1: unknown background dark" is reported and the background stays `theme`
 
 ### Requirement: Each sign is drawn in the group of its kind
-A sign SHALL be drawn in the highlight group of its icon: `error` in `DiagnosticError`, `warning` in `DiagnosticWarn`, `info` in `DiagnosticInfo`, `hint` in `DiagnosticHint`, `git_added` in `Added`, `git_changed` in `Changed`, `git_deleted` in `Removed`, and any other icon in `SignColumn`; a diagnostic sign SHALL take the group of its severity, and empty sign cells stay in `SignColumn`.
+A sign SHALL be drawn in the highlight group of its icon: `error` in `DiagnosticError`, `warning` in `DiagnosticWarn`, `info` in `DiagnosticInfo`, `hint` in `DiagnosticHint`, `git_added` in `Added`, `git_changed` in `Changed`, `git_deleted` and `git_topdelete` in `Removed`, and any other icon in `SignColumn`; a diagnostic sign SHALL take the group of its severity, and empty sign cells stay in `SignColumn`.
 
 #### Scenario: Diagnostic signs are red and yellow
 - **WHEN** an error sign is on row 0 and a warning sign on row 1, with carat-dark and with carat-light
@@ -378,3 +378,24 @@ In every shipped palette `TabLineSel`, the group of the selected buffer tab, SHA
 #### Scenario: The selected tab is bold on the editor's background
 - **WHEN** the tab groups of the six shipped palettes are measured, with the theme's background or the terminal's, and the sequences of carat-dark at 24 bits, 256 colors, and 16 colors are read
 - **THEN** `TabLineSel` and `TabLineName` are bold and `TabLine` is not, `TabLineSel` has Normal's colors, and the sequence of `TabLineSel` has no accent background and is Normal's with the bold added at every depth
+
+### Requirement: A group underlines the code of a diagnostic
+The group table SHALL hold `DiagnosticUnderline` after `TabLineName`, before the syntax groups: the theme's text color on the terminal's own background, underlined at every depth, so the code of an error or a warning on another line is underlined without a color of its own; a plugin token SHALL NOT carry it.
+
+#### Scenario: The group is a UI group
+- **WHEN** the group named `DiagnosticUnderline` is looked up
+- **THEN** it is a UI group, not one a plugin token may carry, drawn with the underline attribute (`editor_lsp`)
+
+### Requirement: The start screen's gem has two seam groups
+The editor SHALL know the UI groups `StartGemLeft` and `StartGemRight`, after `DiagnosticUnderline` and before the syntax groups, colored in every palette as `Function` on `Keyword` and `Keyword` on `Function`, for the start screen's half-block cells where the crown meets the pavilion; they carry no text, so no contrast rule holds them, and a plugin cannot use them for tokens.
+
+#### Scenario: The gem's seam groups
+- **WHEN** the group table is read
+- **THEN** its UI groups end with `StartGemLeft` and `StartGemRight` before `Comment`, and a plugin token naming either is refused
+
+### Requirement: The sidebar head has its own three groups
+The editor SHALL know the UI groups `SidebarProject`, `SidebarDot`, and `SidebarBranch`, after `StartGemRight` and before the syntax groups, colored in every palette as the text color, the faint color, and the dim color, none with a background of its own, for the sidebar's head and the titles of a slot's views (the shown one in `SidebarProject`, the others in `SidebarBranch`); the dot is a decoration held to 3:1, the other two to 4.5:1, as the contrast rules hold every group, and a plugin token SHALL NOT carry any of them.
+
+#### Scenario: The sidebar head's groups
+- **WHEN** the group table is read
+- **THEN** its UI groups end with `SidebarProject`, `SidebarDot`, and `SidebarBranch` before `Comment`, none has a background, and a plugin token naming one is refused
