@@ -545,6 +545,7 @@ Rules: `docs/architecture.md`, Use cases.
 - `carat/use_cases/windows/switch_tab.rb`: `SwitchTab`
 - `carat/use_cases/windows/tab_request.rb`: `TabRequest`
 - `carat/use_cases/windows/toggle_slot.rb`: `ToggleSlot`
+- `test/adapters_selected_row.rb`
 
 ### Ex commands and files
 

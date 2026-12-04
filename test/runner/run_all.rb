@@ -20,6 +20,7 @@ require_relative "../adapters_escape_remaining"
 require_relative "../adapters_idle_keys"
 require_relative "../adapters_idle_tasks"
 require_relative "../adapters_indent_guides"
+require_relative "../adapters_selected_row"
 require_relative "../adapters_whitespace_marks"
 require_relative "../domain_command_line_text"
 require_relative "../domain_folds"
@@ -214,6 +215,7 @@ when "adapters_escape_remaining" then AdaptersEscapeRemainingTest.main
 when "adapters_idle_keys" then AdaptersIdleKeysTest.main
 when "adapters_idle_tasks" then AdaptersIdleTasksTest.main
 when "adapters_indent_guides" then AdaptersIndentGuidesTest.main
+when "adapters_selected_row" then AdaptersSelectedRowTest.main
 when "adapters_whitespace_marks" then AdaptersWhitespaceMarksTest.main
 when "domain_command_line_text" then DomainCommandLineTextTest.main
 when "domain_folds" then DomainFoldsTest.main
