@@ -13,13 +13,14 @@ require_relative "lint"
 # file declares is qualified.
 module LintMapTest
   # The groups map_groups reads from a text, one per line of the answer, as
-  # "layer/group/belongs/stays out/uses/entry count". A typed helper: a table
-  # value is untyped, and an untyped argument widens the library method it
-  # reaches for every test (docs/spinel-notes.md).
+  # "layer/group/belongs/stays out/uses/entry count". A row is read with its
+  # own [] and to_s, never through Carat::Json.element: that call widened the
+  # ex use case's receiver in test/use_cases_ex.rb to poly, and make diagnose
+  # failed on 248 unresolved calls (docs/spinel-notes.md).
   def self.groups(text)
     out = []
     LintTest.map_groups(text.to_s).each do |row|
-      out << "#{Carat::Json.element(row, 0)}/#{Carat::Json.element(row, 1)}/#{Carat::Json.element(row, 2)}/#{Carat::Json.element(row, 3)}/#{Carat::Json.element(row, 4)}/#{row.length - LintTest::MAP_ENTRY_FROM}"
+      out << "#{row[0]}/#{row[1]}/#{row[2]}/#{row[3]}/#{row[4]}/#{row.length - LintTest::MAP_ENTRY_FROM}"
     end
     out.join("|")
   end

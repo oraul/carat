@@ -22,7 +22,7 @@ module LintMapTreeTest
   def self.empty_groups(text)
     names = []
     LintTest.map_groups(text).each do |row|
-      names << Carat::Json.element(row, 1).to_s if row.length == LintTest::MAP_ENTRY_FROM
+      names << row[1].to_s if row.length == LintTest::MAP_ENTRY_FROM
     end
     names.join(",")
   end
