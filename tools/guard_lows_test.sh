@@ -276,13 +276,28 @@ group_task_ids() {
   check "task-ids: no section number repeats" 0 '^none$'     sh -c 'd=$(grep -o -E "^## [0-9]+\." "$1" | sort | uniq -d); [ -z "$d" ] && echo none || echo "$d"' _ "$tasks"
 }
 
+# The tasks file of the change the branch is for, open or archived under its
+# date: the change is the branch name after its type (chore/foo is foo); a
+# detached head or a branch with no tasks file has none.
+own_tasks_md() {
+  name=$(git -C "$root" symbolic-ref -q --short HEAD 2> /dev/null) || return 1
+  name=${name#*/}
+  [ -n "$name" ] || return 1
+  for f in "$root/openspec/changes/$name/tasks.md" "$root"/openspec/changes/archive/*-"$name"/tasks.md; do
+    [ -f "$f" ] && { echo "$f"; return 0; }
+  done
+  return 1
+}
+
 # Every task scope of a commit of the branch, as in fix(t11-3), names a task
-# of the change's tasks.md; with no base to read the branch from, nothing
-# is judged.
+# of its own change's tasks.md (the archived tasks of security-guards are
+# that change's alone); with no base to read the branch from, or no change
+# (a detached head), nothing is judged.
 group_commit_scopes() {
-  tasks=$(tasks_md)
+  tasks=$(own_tasks_md)
   base=${BASE:-origin/main}
-  scopes=$(git -C "$root" log --format=%s "$base..HEAD" 2>/dev/null |
+  scopes=""
+  [ -z "$tasks" ] || scopes=$(git -C "$root" log --format=%s "$base..HEAD" 2>/dev/null |
     sed -n -E 's/^[a-z]+\(t([0-9]+-[0-9]+)\)!?:.*/\1/p' | sort -u)
   missing=""
   for sc in $scopes; do
