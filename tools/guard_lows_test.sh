@@ -251,6 +251,8 @@ group_scenario_names() {
     check "scenario-names: $s is named by a test" 0 '^yes$' \
       sh -c 'grep -r -q -i -F -e "$1" "$2" && echo yes' _ "$s" "$root/test"
   done
+  check "scenario-names: the verify task is numbered 12.1" 0 '^yes$' \
+    sh -c 'grep -q -E "^- \[[ x]\] 12\.1 Name the seven scenarios" "$1" && echo yes' _ "$(tasks_md)"
 }
 
 # README.md names the ex range forms the change added.
