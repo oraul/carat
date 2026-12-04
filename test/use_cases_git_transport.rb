@@ -68,14 +68,15 @@ module UseCasesGitTransportTest
     h
   end
 
-  # The words of a git command that are not the safety words: -c and the
-  # setting after it dropped, so the program, its subcommand, and its
-  # options remain, whatever policy words the host puts first.
+  # The words of a git command that are not the safety and policy words:
+  # the policy words of use_cases_git_transport_env dropped, then -c and the
+  # setting after it, so the program, its subcommand, and its options
+  # remain.
   #: (String) -> Array[String]
   def self.words(command)
     out = [""]
     out.clear
-    all = command.split(" ")
+    all = command.sub("#{POLICY} ", "").split(" ")
     i = 0
     while i < all.length
       if all[i] == "-c"

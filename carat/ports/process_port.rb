@@ -7,7 +7,11 @@ module Carat
     # exception: capture waits for its output, within a deadline, while
     # begin_capture and end_capture start it and reap it for a task that
     # reads the output without waiting, on the async port, and begin_job and
-    # end_job run a program with no deadline, a job.
+    # end_job run a program with no deadline, a job. The environment a
+    # command is given is variables added to the editor's own; a name that
+    # starts with a minus removes that variable from the child's
+    # environment instead (-GIT_SSH removes GIT_SSH), its value ignored, so
+    # a program of the editor's own environment is never reached.
     class ProcessPort
       # Starts the command and answers its handle, a positive number, or 0
       # when it cannot start.

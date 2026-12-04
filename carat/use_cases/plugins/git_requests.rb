@@ -31,8 +31,13 @@ module Carat
       WORDS = ["push", "pull"]
       WORD_ONLY = "A transport takes the word push or pull"
       TRANSPORT_RUNNING = "A push or pull is already running"
+      PROTOCOLS = "https:ssh"
+      # The variables that name a program git runs for a connection: not in
+      # the push's or the pull's environment, so the editor's own never
+      # reaches them (a leading minus removes a variable, ProcessPort).
+      UNSET = ["-GIT_SSH_COMMAND", "-GIT_SSH", "-GIT_ASKPASS", "-SSH_ASKPASS"]
       MESSAGE_BYTES = 16_384
-      private_constant :NOTE, :MESSAGE_BYTES, :WORDS, :WORD_ONLY, :TRANSPORT_RUNNING
+      private_constant :NOTE, :MESSAGE_BYTES, :WORDS, :WORD_ONLY, :TRANSPORT_RUNNING, :PROTOCOLS, :UNSET
 
       # @rbs @state: Domain::EditorState
       # @rbs @router: PluginRouter
@@ -86,7 +91,7 @@ module Carat
         running = @transport
         return PluginApi::Response.failure(TRANSPORT_RUNNING) if !running.nil? && !running.done?
         listener = CommitListener.new(state: @state, router: @router, events: @events, owner: name, label: "git #{word}")
-        job = ProgramJob.new(processes: @processes, tasks: @tasks, listener: listener, argv: transport_words(word), environment: @programs.program_environment)
+        job = ProgramJob.new(processes: @processes, tasks: @tasks, listener: listener, argv: transport_words(word), environment: transport_environment)
         id = @tasks.submit(job)
         listener.job_id = id
         @transport = listener
@@ -108,13 +113,35 @@ module Carat
         ""
       end
 
-      # The argv of the push or the pull: the safety words and the command
-      # the word names, the pull only a fast-forward and with no editor.
+      # The argv of the push or the pull: the safety words, the settings
+      # that outrank the repository's own configuration (no hook, ssh
+      # without a prompt, no credential helper or askpass program, no
+      # signing, no gpg program), and the command the word names, the pull
+      # only a fast-forward and with no editor.
       #: (String) -> Array[String]
       def transport_words(word)
-        words = ["git", "-c", "protocol.ext.allow=never", "-c", "core.fsmonitor=false", word]
+        words = ["git", "-c", "protocol.ext.allow=never", "-c", "core.fsmonitor=false"]
+        ["core.hooksPath=/dev/null", "core.sshCommand=ssh -o BatchMode=yes", "credential.helper=", "core.askPass=", "push.gpgSign=false", "merge.verifySignatures=false", "gpg.program=", "gpg.ssh.program="].each do |setting|
+          words << "-c"
+          words << setting
+        end
+        words << word
         words << "--ff-only" << "--no-edit" if word == "pull"
         words
+      end
+
+      # The environment of the push and the pull, the only programs that may
+      # reach a remote: the transports https and ssh allowed (file, git, and
+      # ext stay refused), no terminal prompt, and the variables of the
+      # editor's own environment that name a program for the connection
+      # removed. The plugin gives none of it.
+      #: () -> Hash[String, String]
+      def transport_environment
+        environment = @programs.program_environment
+        environment["GIT_ALLOW_PROTOCOL"] = PROTOCOLS
+        environment["GIT_TERMINAL_PROMPT"] = "0"
+        UNSET.each { |name| environment[name] = "" }
+        environment
       end
 
       # The argv of the commit: the safety words, hooks and signing off,

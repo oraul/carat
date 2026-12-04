@@ -257,6 +257,23 @@ module Carat
         kill(pid) if waiter.join(STOP_SECONDS).nil? && waiter.alive?
       end
 
+      # The variables a child's environment is changed by: each as given,
+      # and a name that starts with a minus (Ports::ProcessPort) removed
+      # from the environment the child inherits, as a nil value does for
+      # Process.spawn.
+      #: (Hash[String, String]) -> Hash[String, untyped]
+      def child_environment(environment)
+        changed = {}
+        environment.each do |name, value|
+          if name.start_with?("-")
+            changed[name.byteslice(1, name.bytesize - 1).to_s] = nil
+          else
+            changed[name] = value
+          end
+        end
+        changed
+      end
+
       # The child's pid with no input, its standard and error output on the
       # one pipe, the variables added to its environment, or 0 when the
       # command cannot start.
@@ -264,7 +281,7 @@ module Carat
       def start_merged(argv, environment, output)
         program = program_path(argv[0])
         return 0 if program.empty?
-        Process.spawn(environment, [program, program], *argv.drop(1), in: File::NULL, out: output, err: output)
+        Process.spawn(child_environment(environment), [program, program], *argv.drop(1), in: File::NULL, out: output, err: output)
       rescue SystemCallError
         0
       end
@@ -275,7 +292,7 @@ module Carat
       def start_quiet(argv, environment, output)
         program = program_path(argv[0])
         return 0 if program.empty?
-        Process.spawn(environment, [program, program], *argv.drop(1), in: File::NULL, out: output, err: File::NULL)
+        Process.spawn(child_environment(environment), [program, program], *argv.drop(1), in: File::NULL, out: output, err: File::NULL)
       rescue SystemCallError
         0
       end

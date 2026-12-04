@@ -71,3 +71,35 @@ API 2.20 SHALL give a plugin a host request, `transport(word)`, whose only input
 #### Scenario: A push or a pull runs only under a trusted root
 - **WHEN** the working directory is outside every root of `language.trusted_roots`
 - **THEN** the request fails and no job starts
+
+### Requirement: The push and the pull run with their own policy and environment
+The argv of the push and of the pull SHALL carry, after the safety words, `-c core.hooksPath=/dev/null`, `-c core.sshCommand=ssh -o BatchMode=yes`, `-c credential.helper=`, `-c core.askPass=`, `-c push.gpgSign=false`, `-c merge.verifySignatures=false`, `-c gpg.program=`, and `-c gpg.ssh.program=`. The host SHALL set their environment itself, never from the plugin: `GIT_ALLOW_PROTOCOL` to `https:ssh` (file, git, and ext stay refused), `GIT_TERMINAL_PROMPT` to `0`, with no input, and remove `GIT_SSH_COMMAND`, `GIT_SSH`, `GIT_ASKPASS`, and `SSH_ASKPASS` from the child's environment. The process port SHALL remove a variable whose name is given with a leading minus.
+
+#### Scenario: The two programs carry the policy words and the environment
+- **WHEN** a plugin asks for `push` and for `pull`
+- **THEN** the process port receives the safety words and the policy words on the command line, `GIT_ALLOW_PROTOCOL` set to `https:ssh`, `GIT_TERMINAL_PROMPT` set to `0`, and the four variables marked for removal
+
+#### Scenario: The driver removes a variable of the editor's environment
+- **WHEN** the editor's own environment sets `GIT_SSH_COMMAND` and the process runner starts a program with `-GIT_SSH_COMMAND` in its environment
+- **THEN** the program sees the variable unset
+
+#### Scenario: Every other program keeps an empty GIT_ALLOW_PROTOCOL
+- **WHEN** a plugin runs a program, or a commit
+- **THEN** `GIT_ALLOW_PROTOCOL` is the empty string and no variable is removed
+
+## MODIFIED Requirements
+
+### Requirement: The host runs a program with every git transport refused
+Every program the `run_program` request starts, and every program of a task or a job but the push and the pull of the `transport` request, SHALL have `GIT_ALLOW_PROTOCOL` set to the empty string in its environment, beside `GIT_NO_LAZY_FETCH=1`, so a git it runs allows no transport, whatever the repository's configuration says and also with a git older than 2.44, which ignores `GIT_NO_LAZY_FETCH`, and a fetch, lazy or not, reaches no remote and starts no command. The push and the pull alone SHALL run with `GIT_ALLOW_PROTOCOL` set to `https:ssh`.
+
+#### Scenario: run_program allows no transport
+- **WHEN** a plugin under a trusted root runs a program
+- **THEN** the process port receives `GIT_NO_LAZY_FETCH` set to `1` and `GIT_ALLOW_PROTOCOL` set to the empty string
+
+#### Scenario: The driver adds an empty variable to the child environment
+- **WHEN** the process runner captures a program with `GIT_ALLOW_PROTOCOL` set to the empty string
+- **THEN** the program sees the variable set, and empty
+
+#### Scenario: Only the push and the pull allow https and ssh
+- **WHEN** a plugin asks for `push`
+- **THEN** the process port receives `GIT_ALLOW_PROTOCOL` set to `https:ssh`, and the next program the plugin runs receives it empty again
