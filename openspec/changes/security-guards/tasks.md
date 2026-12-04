@@ -53,3 +53,10 @@
   Say it in the prefix wait row and the Key hints paragraph of docs/compatibility.md, with the key hints exception
 - [x] 7.2 test/drivers_disk_files_leak.rb is listed out of order (finding: test/drivers_disk_files_leak.rb is listed out of order) [review] (test: sh tools/guard_lows_test.sh map-order)
   Move its entry in docs/codebase-map.md to follow test/drivers_disk_files.rb
+
+## 8. Review round 1.3 findings
+
+- [ ] 8.1 Key grammar differences row still says a count before : is ignored (finding: Key grammar differences row still says a count before : is ignored) [review] (test: sh tools/guard_lows_test.sh count-docs)
+  Drop `:` from the list of ignored counts so it reads `i a I A o O`
+- [ ] 8.2 Paste differences still say the bytes after a passed-through end mark are keys (finding: Paste differences still say the bytes after a passed-through end mark are keys) [review] (test: sh tools/guard_lows_test.sh paste-docs)
+  Say the keys of the same read after the end mark are dropped, and name the cost of a key typed right after a real end mark
