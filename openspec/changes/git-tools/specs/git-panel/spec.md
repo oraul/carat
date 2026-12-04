@@ -27,7 +27,7 @@ A status output at or above the read cap of 65,532 bytes SHALL show the list cut
 - **THEN** the panel lists whole entries only and its last row is the truncated marker
 
 ### Requirement: Names from git are shown as safe text
-The panel SHALL show each path with its control characters and invisible format characters (an escape, U+202E, the soft hyphen, U+2060 to U+206F, U+FFF9 to U+FFFB, the tag characters U+E0000 to U+E007F) as spaces, so a name cannot send an escape sequence or reorder its row.
+The panel SHALL show each path with its control characters and invisible format characters (an escape, U+202E, the soft hyphen, U+0600 to U+0605, U+06DD, U+070F, U+08E2, U+180E, U+2060 to U+206F, U+FFF9 to U+FFFB, U+1D173 to U+1D17A, the tag characters U+E0000 to U+E007F) as spaces, so a name cannot send an escape sequence or reorder its row.
 
 #### Scenario: An invisible format character shows as a space
 - **WHEN** git answers a file named with U+2060 between two letters beside one named with the letters alone
@@ -343,7 +343,7 @@ The diff and the blame SHALL refuse with a message, and run no diff or blame, a 
 - **THEN** the diff runs
 
 ### Requirement: The panel and the explorer read the root from one clean line
-The git panel and the explorer's git state SHALL run nothing after the repository root question unless its answer is exactly one absolute line holding no control character, as the pull, the diff, and the blame do, so an answer of two lines is never read as the root named by its first line; the panel SHALL say the repository could not be read, and the explorer SHALL show no mark.
+The git panel and the explorer's git state SHALL run nothing after the repository root question unless its answer is exactly one absolute line holding no control character, as the pull, the diff, and the blame do, so an answer of two lines is never read as the root named by its first line, and every reader strips only the one trailing line feed, so a carriage return before it is a control character and no root; the panel SHALL say the repository could not be read, and the explorer SHALL show no mark.
 
 #### Scenario: A root answer of two lines runs nothing more
 - **WHEN** the root question answers `/project` and a second line
@@ -352,3 +352,7 @@ The git panel and the explorer's git state SHALL run nothing after the repositor
 #### Scenario: A root answer holding a control character runs nothing more
 - **WHEN** the root question answers a line holding a control character
 - **THEN** no filter check and no status run
+
+#### Scenario: A root answer ending in a carriage return runs nothing more
+- **WHEN** the root question answers `/project`, a carriage return, and a line feed, for the panel, the explorer, the diff, or the blame
+- **THEN** no other git runs, as the directory git named is not `/project`

@@ -73,3 +73,9 @@
 ## 11. The findings of the review round 6
 
 - [x] 9.1 The panel and the explorer read the root from the first line of a multi-line rev-parse answer (finding: The panel and the explorer read the root from the first line of a multi-line rev-parse answer) [review] (test: make test-one T=test/editor_git_root_lines.rb)
+
+## 12. The findings of the review round 7
+
+- [x] 10.1 The diff and blame root reader strips a trailing CR with chomp and accepts a root git did not name (finding: The diff and blame root reader strips a trailing CR with chomp and accepts a root git did not name) [review] (test: make test-one T=test/editor_git_root_cr.rb)
+- [x] 10.2 SafeText leaves invisible format characters outside its list shown as they are (finding: SafeText leaves invisible format characters outside its list shown as they are) [review] (test: make test-one T=test/plugins_git_format_ranges.rb)
+- [x] 10.3 Host commit and transport run git in the working directory with no trusted-root check of the repository above it (finding: Host commit and transport run git in the working directory with no trusted-root check of the repository above it) [review] (test: sh tools/git_tools_docs_test.sh owner)
