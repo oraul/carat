@@ -5,7 +5,7 @@
 # what the documents say.
 # Usage: sh tools/architecture_map_test.sh [GROUP...]   with no group, every group runs;
 # groups: refs, stages, moved, rules, tree-refs, new-groups, new-uses, generator-text, conventions,
-# concurrency-tags
+# concurrency-tags, refs-fence
 # Run from the repository root.
 set -u
 here=$(cd "$(dirname "$0")" && pwd)
@@ -463,6 +463,23 @@ group_concurrency_tags() {
   fi
 }
 
+# group_refs_fence: reference_faults of tools/docs_lint.sh reads every line,
+# a fenced block included, so a numbered reference in a fence is refused as
+# one outside; it keeps no flag of the fence that no rule reads.
+group_refs_fence() {
+  d=$(tree "fence")
+  printf '# Notes\n\n```\nSee section 6 of `docs/architecture.md`.\n```\n' > "$d/docs/notes.md"
+  out=$(lints "$d")
+  case $out in
+    *"FAIL refs: "*"docs/notes.md:4:"*) ;;
+    *) echo "fail: docs_lint does not refuse a numbered reference inside a fenced block"; fail=1 ;;
+  esac
+  if awk '/^reference_faults\(\) \{/ { on = 1 } on && /^\}/ { exit } on' "$here/docs_lint.sh" | grep -q 'inline'; then
+    echo "fail: reference_faults of tools/docs_lint.sh sets a code-fence flag no rule reads"
+    fail=1
+  fi
+}
+
 # group_generator_text: the text around the generators says GROUP, the name
 # of a context group of the map, where it said AREA, a section number: the
 # Makefile targets and their comment, the arguments table and the wiring
@@ -529,7 +546,7 @@ group_conventions() {
   done
 }
 
-groups=${*:-refs stages moved rules tree-refs new-groups new-uses generator-text conventions concurrency-tags}
+groups=${*:-refs stages moved rules tree-refs new-groups new-uses generator-text conventions concurrency-tags refs-fence}
 for g in $groups; do
   case $g in
     refs) group_refs ;;
@@ -540,6 +557,7 @@ for g in $groups; do
     new-groups) group_new_groups ;;
     new-uses) group_new_uses ;;
     concurrency-tags) group_concurrency_tags ;;
+    refs-fence) group_refs_fence ;;
     generator-text) group_generator_text ;;
     conventions) group_conventions ;;
     *) echo "unknown group: $g"; exit 2 ;;
