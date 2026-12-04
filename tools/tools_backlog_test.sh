@@ -70,7 +70,7 @@ group_openspec_pin() {
   check "openspec-pin: refuses the bare command alone" 2 'the bare openspec command' bash_call 'openspec'
   check "openspec-pin: refuses the bare command after a pinned one" 2 'the bare openspec command' \
     bash_call "$pin validate --all && openspec archive c -y"
-  check "openspec-pin: names the pinned form" 2 'npx @fission-ai/openspec@2[.]1[.]1' bash_call 'openspec list'
+  check "openspec-pin: names the pinned form" 2 'npx with the Makefile.s OPENSPEC_PACKAGE' bash_call 'openspec list'
   check "openspec-pin: admits the pinned npx form" 0 '^$' bash_call "$pin status --change c --json"
   check "openspec-pin: admits the pinned npx form with -y" 0 '^$' bash_call "npx -y @fission-ai/openspec@2.1.1 new change c"
   check "openspec-pin: still refuses another version" 2 'npx of other than' bash_call 'npx @fission-ai/openspec@2.1.0 list'

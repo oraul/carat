@@ -881,7 +881,7 @@ judge() {
     make) make_form "$@"; wrote_now=1 ;;
     sh) script_form "$@"; wrote_now=1 ;;
     mkdir|rm|cp|mv|touch|chmod) files_form "$@" ;;
-    openspec) refuse "the bare openspec command, which resolves through PATH to whatever installation exists, outside the version pin: run npx @fission-ai/openspec@2.1.1 instead" ;;
+    openspec) refuse "the bare openspec command, which resolves through PATH to whatever installation exists, outside the version pin: run npx with the Makefile's OPENSPEC_PACKAGE instead" ;;
     npx)
       pkg=${2:-}
       case "$pkg" in -y|--yes) pkg=${3:-} ;; esac
