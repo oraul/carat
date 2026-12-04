@@ -25,7 +25,7 @@
 
 ## 4. The explorer shows each file's git state (sprint task 2, explorer-git)
 
-- [ ] 2.1 The explorer rows of a modified, an added, an untracked, and a deleted file carry `M A ? D` right-aligned in cyan, green, dim, and red, a folder holding a change a cyan dot, nothing outside a repository [sprint 2] (test: make test-one T=test/plugins_explorer_git.rb)
+- [x] 2.1 The explorer rows of a modified, an added, an untracked, and a deleted file carry `M A ? D` right-aligned in cyan, green, dim, and red, a folder holding a change a cyan dot, nothing outside a repository [sprint 2] (test: make test-one T=test/plugins_explorer_git.rb)
 - [ ] 2.2 The letters come from the status reader as a task on the async port, a path holding a format code point shown as a marker, a slow git leaving keys handled [sprint 2] (test: make test-one T=test/editor_explorer_git.rb)
 
 ## 5. Push and pull as jobs (sprint task 3, git-push-pull)
