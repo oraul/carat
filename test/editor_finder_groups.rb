@@ -43,11 +43,11 @@ module EditorFinderGroupsTest
       API::TextResponse.success("")
     end
 
-    # Returns a Response whose lines are three paths.
+    # Returns a Response whose lines are three paths with no folder.
     # @rbs root: String
     # @rbs ignore: Array[String]
     def list_files(root, ignore)
-      API::Response.listing(["docs/guide.md", "lib/alpha.rb", "lib/beta.rb"])
+      API::Response.listing(["guide.md", "alpha.rb", "beta.rb"])
     end
 
     # Returns a Response.
@@ -156,7 +156,7 @@ module EditorFinderGroupsTest
 
     # Scenario: A host that accepts the group names gets the row's spans.
     host = opened(false)
-    t.assert_equal(["1 1,0,1,65,1,2,13,66", "2 2,0,1,65,2,2,12,66"], [host.styles[0], host.styles[1]], "A host that accepts the group names gets the row's spans: the bar in PmenuMarkSel and the label in PmenuLabelSel, on the highlighted row, after the open and after the move")
+    t.assert_equal(["1 1,0,1,65,1,2,8,66", "2 2,0,1,65,2,2,8,66"], [host.styles[0], host.styles[1]], "A host that accepts the group names gets the row's spans: the bar in PmenuMarkSel and the label in PmenuLabelSel, on the highlighted row, after the open and after the move")
 
     # Scenario: A host that refuses the group names leaves the selection fill alone.
     host = opened(true)

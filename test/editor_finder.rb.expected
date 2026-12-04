@@ -88,7 +88,7 @@ ok   The buffer picker's rows in both themes: the edge in FloatBorder and the ti
 ok   The buffer picker's rows in both themes: the edge in FloatBorder and the title in FloatTitle under carat-light
 ok   The buffer picker's rows in both themes: the same rows, the title on the top edge
 ok   The recent files picker's rows in ASCII: + and - on the edges, | at the sides
-ok   The selected row under truecolor: ▎ in PmenuMarkSel, the label in PmenuLabelSel, the padding in PmenuSel, the next row in Pmenu
+ok   The selected row under truecolor: ▎ in PmenuMarkSel, the label in PmenuLabelSel, the padding in PmenuSel, the next row in Pmenu with its folder dim in PmenuExtra
 ok   no > on any row, the bar sapphire and bold and the label bold, in the selection fill's colors
 ok   the bar is the theme's sapphire on the selection color
 ok   The selected row at 16 colors: the bar and the label reverse and bold, as the fill is reverse

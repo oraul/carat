@@ -1,0 +1,11 @@
+ok   the rows the typed a lists, best first
+ok   A file row has its folder dim and its matched letters sapphire: lib/ in PmenuExtra, the a of alpha.rb in PmenuMatch, the rest in Pmenu
+ok   The highlighted row keeps its label and shows its matched letters: the folder in PmenuLabelSel, the a of a.txt in PmenuMatchSel
+ok   The matched letters are drawn at every color depth: under truecolor the letter is sapphire and bold and the folder takes the dim color
+ok   The matched letters are drawn at every color depth: at 16 colors the letter and the folder differ from the file name
+ok   Initials and several terms mark every term's place: the l and the b of lib/beta.rb for lb, the rb at its end
+ok   the grep rows the typed word lists
+ok   A grep row has its folder dim and its matched words sapphire: lib/ in PmenuExtra and needle in PmenuMatch
+ok   The highlighted grep row shows the matched word in PmenuMatchSel
+ok   The spans are not drawn under NO_COLOR: the folder and the matched letter keep the row's group
+editor_finder_rows: 10 passed, 0 failed
