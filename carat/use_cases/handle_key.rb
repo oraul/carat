@@ -357,7 +357,9 @@ module Carat
 
       # The search prompt has closed: the text entered finishes the
       # waiting search command, which is dispatched in the mode the prompt
-      # returned to; a cancelled prompt drops the command.
+      # returned to (OpenSearchPrompt chose it, the command line restored
+      # it, and nothing here decides it again); a cancelled prompt drops
+      # the command.
       #: (Domain::EditorState) -> void
       def resume(state)
         grammar = @input.grammar
@@ -367,7 +369,6 @@ module Carat
           return
         end
         command = grammar.pattern(prompt.take_text)
-        state.mode = Domain::Mode::NORMAL unless Domain::Mode.visual?(state.mode)
         @dispatcher.call(state, command)
       end
 
