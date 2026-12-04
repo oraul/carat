@@ -1300,7 +1300,7 @@ group_spec_pin_makefile() {
   : > "$proj/spec.log"
   spec_npx_run "$d" > /dev/null 2>&1
   check "spec-pin-makefile: the first npx call names the Makefile's package" 0 '^npx -y @fission-ai/openspec@9[.]8[.]7 validate --all --strict --no-interactive$' head -n 1 "$proj/spec.log"
-  check "spec-pin-makefile: every npx call names it" 0 '^0$' sh -c 'grep -c -v "^npx -y @fission-ai/openspec@9[.]8[.]7 " "$1"; true' _ "$proj/spec.log"
+  check "spec-pin-makefile: every npx call names it" 0 '^0$' sh -c 'grep "^npx " "$1" | grep -c -v "^npx -y @fission-ai/openspec@9[.]8[.]7 "; true' _ "$proj/spec.log"
   printf 'all:\n' > "$d/Makefile"
   : > "$proj/spec.log"
   check "spec-pin-makefile: refuses a Makefile with no OPENSPEC_PACKAGE" 1 'no OPENSPEC_PACKAGE line in Makefile' spec_npx_run "$d"

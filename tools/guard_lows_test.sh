@@ -114,12 +114,14 @@ group_pager() {
 }
 
 # spec_run [VAR=VALUE...]: tools/spec_validate.sh in a project with no
-# change, OPENSPEC_CMD naming a command that leaves a mark, and an npx
-# first on the PATH that logs its words; the extra variables are set too.
+# change, a Makefile pinning a package, OPENSPEC_CMD naming a command that
+# leaves a mark, and an npx first on the PATH that logs its words; the extra
+# variables are set too.
 spec_run() {
   rm -rf "$proj/spec"
   mkdir -p "$proj/spec/openspec/specs" "$proj/spec/bin"
   : > "$proj/spec/npx.log"
+  printf 'OPENSPEC_PACKAGE := @fission-ai/openspec@1.2.3\n' > "$proj/spec/Makefile"
   printf '#!/bin/sh\necho "npx $*" >> "%s/spec/npx.log"\n' "$proj" > "$proj/spec/bin/npx"
   chmod +x "$proj/spec/bin/npx"
   printf 'echo ran >> "%s/spec/ran"\n' "$proj" > "$proj/spec/planted"

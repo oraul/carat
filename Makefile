@@ -140,10 +140,11 @@ CHECK_SKIP   := behavior,build,inference,advice
 # The generated files make config-current checks.
 GENERATED    := carat/domain/default_config.rb carat/plugins/registry.rb
 # OpenSpec at one exact version, never a tag the registry moves: it runs
-# beside the push credentials. tools/spec_validate.sh, the contributor's
-# npx case in tools/agent_guard.sh, and CLAUDE.md's OpenSpec line name the
-# same package, which tools test cases keep equal; a bump edits all four,
-# the guard's refusal naming OPENSPEC_PACKAGE rather than the version.
+# beside the push credentials. tools/spec_validate.sh reads this line; the
+# contributor's npx case in tools/agent_guard.sh and CLAUDE.md's OpenSpec
+# line name the same package, which tools test cases keep equal; a bump edits
+# all three, the guard's refusal naming OPENSPEC_PACKAGE rather than the
+# version.
 OPENSPEC_PACKAGE := @fission-ai/openspec@2.1.1
 OPENSPEC   := OPENSPEC_TELEMETRY=0 npx -y $(OPENSPEC_PACKAGE)
 

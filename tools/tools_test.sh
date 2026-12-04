@@ -1280,22 +1280,23 @@ mkdir -p "$work/npxbin"
 printf '#!/bin/sh\necho "npx $*" >> "$STUB_LOG"\nshift 2\nexec sh "%s/stub_openspec" "$@"\n' "$work" > "$work/npxbin/npx"
 chmod +x "$work/npxbin/npx"
 : > specv.log
+printf 'OPENSPEC_PACKAGE := @fission-ai/openspec@1.2.3\n' > specv/Makefile
 (cd "$work/specv" && env -u OPENSPEC_CMD PATH="$work/npxbin:$PATH" STUB_LOG="$work/specv.log" sh "$here/spec_validate.sh" > /dev/null)
-expect "spec_validate: runs the pinned OpenSpec when no command is given" 0 "^npx -y @fission-ai/openspec@[0-9]+[.][0-9]+[.][0-9]+ validate --all --strict --no-interactive$" head -n 1 specv.log
-# pins: the OpenSpec package of the Makefile, of the script's default, of
-# the guard's npx case, and of CLAUDE.md's OpenSpec line, one per line.
+expect "spec_validate: runs the pinned OpenSpec of the Makefile when no command is given" 0 "^npx -y @fission-ai/openspec@[0-9]+[.][0-9]+[.][0-9]+ validate --all --strict --no-interactive$" head -n 1 specv.log
+rm -f specv/Makefile
+# pins: the OpenSpec package of the Makefile, of the guard's npx case, and
+# of CLAUDE.md's OpenSpec line, one per line; the script reads the Makefile's.
 pins() {
   sed -n 's/^OPENSPEC_PACKAGE := //p' "$here/../Makefile"
-  sed -n 's/^openspec="npx -y \(.*\)"$/\1/p' "$here/spec_validate.sh"
   sed -n 's/^ *case "[$]pkg" in \(@fission-ai[^)]*\)).*/\1/p' "$here/agent_guard.sh"
   sed -n 's/^- Run it with `npx \(@fission-ai[^ `]*\) .*/\1/p' "$here/../CLAUDE.md"
 }
 one_pin() {
-  [ "$(pins | wc -l)" -eq 4 ] && [ "$(pins | sort -u | wc -l)" -eq 1 ] && pins | head -n 1
+  [ "$(pins | wc -l)" -eq 3 ] && [ "$(pins | sort -u | wc -l)" -eq 1 ] && pins | head -n 1
 }
-expect "spec_validate: the Makefile, the script, the guard, and CLAUDE.md pin one OpenSpec version" 0 "^@fission-ai/openspec@[0-9]+[.][0-9]+[.][0-9]+$" one_pin
+expect "spec_validate: the Makefile, the guard, and CLAUDE.md pin one OpenSpec version" 0 "^@fission-ai/openspec@[0-9]+[.][0-9]+[.][0-9]+$" one_pin
 # The guard names the version only in its case pattern, its refusal naming
-# OPENSPEC_PACKAGE, so a bump of the four pins leaves no stale version.
+# OPENSPEC_PACKAGE, so a bump of the three pins leaves no stale version.
 guard_versions() { grep -o '@fission-ai/openspec@[0-9]' "$here/agent_guard.sh" | wc -l | tr -d ' '; }
 expect "spec_validate: the guard names the pinned version once" 0 "^1$" guard_versions
 

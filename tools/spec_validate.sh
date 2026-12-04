@@ -13,7 +13,8 @@
 #
 # Usage: sh tools/spec_validate.sh (from the top of the work tree)
 # Environment: the command is npx of OpenSpec at the exact version
-# OPENSPEC_PACKAGE of the Makefile pins, never a tag the registry moves.
+# OPENSPEC_PACKAGE of the Makefile in the current directory pins, never a
+# tag the registry moves; the script holds no copy of the version.
 # OPENSPEC_CMD names another command only when OPENSPEC_STUB is
 # tools-test, which the tools test sets for its stub; anywhere else a
 # value left in the environment is ignored with a word, so a leftover
@@ -24,13 +25,25 @@
 set -u
 
 export OPENSPEC_TELEMETRY=0
-openspec="npx -y @fission-ai/openspec@2.1.1"
+openspec=
 if [ -n "${OPENSPEC_CMD:-}" ]; then
   if [ "${OPENSPEC_STUB:-}" = tools-test ]; then
     openspec=$OPENSPEC_CMD
   else
     echo "spec-validate: OPENSPEC_CMD is ignored outside the tools test; the pinned command runs" >&2
   fi
+fi
+if [ -z "$openspec" ]; then
+  package=$(sed -n 's/^OPENSPEC_PACKAGE := //p' Makefile 2> /dev/null | head -n 1)
+  case "$package" in
+    @fission-ai/openspec@[0-9]*.[0-9]*.[0-9]*) ;;
+    *) package= ;;
+  esac
+  if [ -z "$package" ]; then
+    echo "spec-validate: no OPENSPEC_PACKAGE line in Makefile naming OpenSpec at an exact version; run it from the top of the work tree" >&2
+    exit 1
+  fi
+  openspec="npx -y $package"
 fi
 previews=$(pwd)/build/spec-preview
 failed=0
