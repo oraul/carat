@@ -1,5 +1,6 @@
 require_relative "../../plugin_api"
 require_relative "argv"
+require_relative "filter_check"
 require_relative "safe_text"
 require_relative "status_reader"
 
@@ -34,7 +35,12 @@ module Carat
       # paths. c reads a commit message through a prompt and asks the host
       # to commit, a host request that builds the argv (hooks and signing
       # off) and runs it as a job whose lines and status the host shows;
-      # the list is read again when the job ends. A status that fails, as one naming a file in bytes that are not
+      # the list is read again when the job ends. Before the status, an add,
+      # and a commit, the plugin reads the filter drivers the configuration
+      # names (FilterCheck) and refuses with a message while the
+      # repository's own file, a file it includes, or config.worktree sets
+      # one, since git runs a filter driver on those commands; no git runs
+      # beyond the check then. A status that fails, as one naming a file in bytes that are not
       # UTF-8 does, which the host cannot give whole, shows its message as
       # the panel's one row in place of the list. git's output is untrusted text.
       class Plugin < Carat::PluginApi::Plugin
@@ -44,6 +50,10 @@ module Carat
         STATUS_STAGE = 2
         CHANGE_STAGE = 3
         HEAD_STAGE = 4
+        FILTER_STAGE = 5
+        AFTER_STATUS = 1
+        AFTER_ADD = 2
+        AFTER_COMMIT = 3
         COMMIT_ID = "commit"
         NO_CHANGES = "No changes"
         CUT = "(list cut at the read cap)"
@@ -56,6 +66,10 @@ module Carat
         # @rbs @change: String
         # @rbs @unstaged: Array[String]
         # @rbs @job: Integer
+        # @rbs @after: Integer
+        # @rbs @words: Array[String]
+        # @rbs @label: String
+        # @rbs @message: String
         # @rbs @listed: bool
 
         #: () -> void
@@ -68,6 +82,10 @@ module Carat
           @change = ""
           @unstaged = []
           @job = 0
+          @after = 0
+          @words = []
+          @label = ""
+          @message = ""
           @listed = false
         end
 
@@ -131,12 +149,12 @@ module Carat
         def on_input(input)
           host = @host
           return if host.nil? || input.id != COMMIT_ID || input.cancelled
-          response = host.commit(input.text)
-          if response.ok
-            @job = response.number
-          else
-            host.message("git: #{response.message}", true)
+          if @root.empty?
+            host.message("git: Open the git panel first", true)
+            return
           end
+          @message = input.text
+          guard(host, AFTER_COMMIT)
         end
 
         #: (Carat::PluginApi::Command) -> void
@@ -161,10 +179,12 @@ module Carat
           @task = 0
           unless result.ok
             host.message("git: #{result.message}", true)
-            show_failure(host, result.message) if @stage == STATUS_STAGE
+            show_failure(host, result.message) if @stage == STATUS_STAGE || (@stage == FILTER_STAGE && @after == AFTER_STATUS)
             return
           end
-          if @stage == ROOT_STAGE
+          if @stage == FILTER_STAGE
+            checked(host, result.text)
+          elsif @stage == ROOT_STAGE
             found_root(host, result.text)
           elsif @stage == HEAD_STAGE
             unstage(host, result.text)
@@ -239,8 +259,59 @@ module Carat
           end
           root = PluginApi::Paths.normalize(root)
           @root = root
-          @stage = STATUS_STAGE
-          ask(host, Argv.read(root, ["status", "--porcelain", "-z", "--untracked-files=all"]), "git status")
+          guard(host, AFTER_STATUS)
+        end
+
+        # Asks the repository's configuration for filter drivers before a
+        # command that can run one (status, add, commit): git runs a
+        # filter driver the repository's own configuration names, so the
+        # command goes on, as the after names it, only when it names none.
+        #: (Carat::PluginApi::Host, Integer) -> void
+        def guard(host, after)
+          cancel(host)
+          @stage = FILTER_STAGE
+          @after = after
+          ask(host, Argv.read(@root, FilterCheck::WORDS), "git filters")
+        end
+
+        # The check answered: refuses with the key when the repository sets
+        # a filter driver, else runs the command that waited for it.
+        #: (Carat::PluginApi::Host, String) -> void
+        def checked(host, text)
+          key = FilterCheck.repository_key(text)
+          unless key.empty?
+            refuse(host, key)
+            return
+          end
+          if @after == AFTER_STATUS
+            @stage = STATUS_STAGE
+            ask(host, Argv.read(@root, ["status", "--porcelain", "-z", "--untracked-files=all"]), "git status")
+          elsif @after == AFTER_ADD
+            change(host, @words, @change, @label)
+          elsif @after == AFTER_COMMIT
+            commit(host)
+          end
+        end
+
+        # Says that the repository's own configuration sets a filter driver
+        # and nothing was run; a status in place of the list shows it as the
+        # panel's one row.
+        #: (Carat::PluginApi::Host, String) -> void
+        def refuse(host, key)
+          text = "git: refused, the repository's own configuration sets the filter driver #{SafeText.of(key)}"
+          host.message(text, true)
+          show_failure(host, text) if @after == AFTER_STATUS
+        end
+
+        # Asks the host to commit with the message the prompt read.
+        #: (Carat::PluginApi::Host) -> void
+        def commit(host)
+          response = host.commit(@message)
+          if response.ok
+            @job = response.number
+          else
+            host.message("git: #{response.message}", true)
+          end
         end
 
         # Opens the file of the panel's row in the editing window, or as a
@@ -274,7 +345,11 @@ module Carat
         def stage_row(host, row)
           path = row_path(host, row)
           return if path.empty?
-          change(host, ["add", "--", path], "Staged #{SafeText.of(path)}", "git add")
+          return if @root.empty?
+          @words = ["add", "--", path]
+          @change = "Staged #{SafeText.of(path)}"
+          @label = "git add"
+          guard(host, AFTER_ADD)
         end
 
         # Unstages the file of the panel's row: first asks whether HEAD

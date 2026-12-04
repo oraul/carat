@@ -1,4 +1,4 @@
-ok   from /project/sub the root is /project and the status runs from it, trusted by the host
+ok   from /project/sub the root is /project and the check and the status run from it, trusted by the host
 ok   the panel lists the changes of the whole repository
 ok   a file of the sibling directory is staged by its path relative to the root
 ok   Enter opens a file of the sibling directory, outside the working directory, by its absolute path

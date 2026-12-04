@@ -1,7 +1,7 @@
 ok   the key asks git as a task and returns: nothing ran, nothing listed
 ok   the panel lists each changed file with its letters in the last two cells: a rename once, an untracked directory as its files, a conflict with both letters
 ok   the panel is a window of 40 columns at the right, a separator column before it
-ok   git is asked for the root, then the status from it, with the safety words, -C ROOT, and --no-optional-locks
+ok   git is asked for the root, the filter drivers of the configuration, then the status, with the safety words, -C ROOT, and --no-optional-locks
 ok   each with lazy fetching off and no transport allowed
 ok   :Git opens the same panel
 ok   a clean tree lists a row saying so

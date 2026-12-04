@@ -14,6 +14,7 @@ require_relative "../carat/testing"
 module EditorGitStageTest
   SAFE = "git -c protocol.ext.allow=never -c core.fsmonitor=false"
   TOPLEVEL = "#{SAFE} --no-optional-locks rev-parse --show-toplevel"
+  CONFIG = "#{SAFE} -C /project --no-optional-locks config --includes --show-origin --show-scope --get-regexp ^filter[.].*[.](clean|smudge|process)$"
   STATUS = "#{SAFE} -C /project --no-optional-locks status --porcelain -z --untracked-files=all"
   HEAD = "#{SAFE} -C /project --no-optional-locks rev-parse --verify --quiet HEAD"
   CHANGES = " M a.txt\0?? --help\0?? :(glob)*\0A  s.txt\0"
@@ -88,8 +89,8 @@ module EditorGitStageTest
     h.wait
     t.assert_equal([add("a.txt")], runs(h, "add"), "the add of the first row stages a.txt alone, with the safety words and -C ROOT")
     t.assert_equal(row("a.txt", "A "), panel_lines(h)[0], "the list is read again and shows the file staged")
-    t.assert_equal([TOPLEVEL, STATUS, add("a.txt"), TOPLEVEL, STATUS], h.processes.captured, "git ran the root, the status, the add, then the root and the status again, and no other command")
-    t.assert_equal("GIT_NO_LAZY_FETCH=1 GIT_ALLOW_PROTOCOL=", h.processes.environments[2], "the add runs with lazy fetching off and no transport allowed")
+    t.assert_equal([TOPLEVEL, CONFIG, STATUS, CONFIG, add("a.txt"), TOPLEVEL, CONFIG, STATUS], h.processes.captured, "git ran the root, the check, the status, the check, the add, then the root, the check, and the status again, and no other command")
+    t.assert_equal("GIT_NO_LAZY_FETCH=1 GIT_ALLOW_PROTOCOL=", h.processes.environments[4], "the add runs with lazy fetching off and no transport allowed")
 
     # Scenario "A name that looks like an option or a pathspec stages itself".
     h = panel(CHANGES)

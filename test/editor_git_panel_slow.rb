@@ -12,6 +12,7 @@ require_relative "../carat/testing"
 module EditorGitPanelSlowTest
   SAFE = "git -c protocol.ext.allow=never -c core.fsmonitor=false"
   TOPLEVEL = "#{SAFE} --no-optional-locks rev-parse --show-toplevel"
+  CONFIG = "#{SAFE} -C /project --no-optional-locks config --includes --show-origin --show-scope --get-regexp ^filter[.].*[.](clean|smudge|process)$"
   STATUS = "#{SAFE} -C /project --no-optional-locks status --porcelain -z --untracked-files=all"
 
   # The editor over the real runner with readers for the doubles.
@@ -112,8 +113,8 @@ module EditorGitPanelSlowTest
     # Scenario "A slow git leaves keys handled": the status has not answered.
     r = rig
     r.type(" gs")
-    r.until_asked(2)
-    t.assert_equal([[TOPLEVEL, STATUS], []], [r.processes.captured, r.panel_lines], "git was asked for the root and the status, and the list waits")
+    r.until_asked(3)
+    t.assert_equal([[TOPLEVEL, CONFIG, STATUS], []], [r.processes.captured, r.panel_lines], "git was asked for the root, the filter drivers, and the status, and the list waits")
     r.type("j")
     t.assert_equal([1, true, []], [r.assembly.state.cursor.row, r.frame.text_rows[0].include?("one"), r.panel_lines], "a key is handled and a frame drawn while git has not answered")
     r.type("k")

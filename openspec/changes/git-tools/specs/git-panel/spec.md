@@ -144,3 +144,26 @@ A status whose task fails, as one naming a file in bytes that are not UTF-8 does
 #### Scenario: A cancelled prompt and an empty message run nothing
 - **WHEN** the prompt is cancelled, or Enter is pressed with no message
 - **THEN** no commit runs, and the empty message shows why
+
+### Requirement: A filter driver of the repository's own configuration refuses the commands that can run it
+Before the status, an add, and a commit the plugin SHALL read `git config --includes --show-origin --show-scope --get-regexp ^filter[.].*[.](clean|smudge|process)$` from the root, with the safety words and `--no-optional-locks`, and SHALL refuse the command with a message naming the key, running no git beyond the check, while a key comes from the scope `local` (the repository's own file and a file it includes) or `worktree` (config.worktree). A key of the scope `system`, `global`, or `command`, and a key that is no filter command (a partial clone's `remote.NAME.partialclonefilter`), SHALL NOT be refused. A refused status SHALL show the message as the panel's one row.
+
+#### Scenario: A filter driver of the repository's own file refuses the status
+- **WHEN** the check answers `filter.lfs.clean` from the scope `local` and the panel is opened
+- **THEN** the status does not run and the message and the panel's one row say the command was refused
+
+#### Scenario: A filter driver of an included file or config.worktree refuses the status
+- **WHEN** the check answers a filter key from a file the repository's file includes, or from config.worktree
+- **THEN** the status does not run
+
+#### Scenario: The user's own configuration and a partial clone's filter are not refused
+- **WHEN** the check answers a filter key from the global or system scope, the command line, or only `remote.origin.partialclonefilter`
+- **THEN** the status runs and the list is shown
+
+#### Scenario: A filter driver refuses staging
+- **WHEN** a filter driver of the repository is set and `s` is pressed
+- **THEN** no add runs and the message names the key, while `u` still runs
+
+#### Scenario: A filter driver refuses the commit
+- **WHEN** a filter driver of the repository is set and a commit message is entered
+- **THEN** no commit job starts and the message names the key

@@ -15,6 +15,7 @@ require_relative "../carat/testing"
 module EditorGitWordsTest
   SAFE = "git -c protocol.ext.allow=never -c core.fsmonitor=false"
   TOPLEVEL = "#{SAFE} --no-optional-locks rev-parse --show-toplevel"
+  CONFIG = "#{SAFE} -C /project --no-optional-locks config --includes --show-origin --show-scope --get-regexp ^filter[.].*[.](clean|smudge|process)$"
   STATUS = "#{SAFE} -C /project --no-optional-locks status --porcelain -z --untracked-files=all"
   HEAD = "#{SAFE} -C /project --no-optional-locks rev-parse --verify --quiet HEAD"
   READ_ONLY = ["rev-parse", "ls-files", "cat-file", "config", "diff", "blame", "status"]
@@ -93,11 +94,11 @@ module EditorGitWordsTest
     h.wait
     h.type("jju")
     h.wait
-    t.assert_equal([[], 13], [failed(h), h.processes.captured.length], "listing, staging, and unstaging with a commit ran thirteen git commands, each with the words")
+    t.assert_equal([[], 18], [failed(h), h.processes.captured.length], "listing, staging, and unstaging with a commit ran eighteen git commands, each with the words")
     h = panel("")
     h.type("ju")
     h.wait
-    t.assert_equal([[], 6], [failed(h), h.processes.captured.length], "unstaging with no commit ran six git commands, each with the words")
+    t.assert_equal([[], 8], [failed(h), h.processes.captured.length], "unstaging with no commit ran eight git commands, each with the words")
 
     t.finish
   end

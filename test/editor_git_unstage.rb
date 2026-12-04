@@ -13,6 +13,7 @@ require_relative "../carat/testing"
 module EditorGitUnstageTest
   SAFE = "git -c protocol.ext.allow=never -c core.fsmonitor=false"
   TOPLEVEL = "#{SAFE} --no-optional-locks rev-parse --show-toplevel"
+  CONFIG = "#{SAFE} -C /project --no-optional-locks config --includes --show-origin --show-scope --get-regexp ^filter[.].*[.](clean|smudge|process)$"
   STATUS = "#{SAFE} -C /project --no-optional-locks status --porcelain -z --untracked-files=all"
   HEAD = "#{SAFE} -C /project --no-optional-locks rev-parse --verify --quiet HEAD"
   WORDS = "#{SAFE} --literal-pathspecs -C /project"
@@ -42,13 +43,13 @@ module EditorGitUnstageTest
     h
   end
 
-  # The captured git commands after the panel opened: the first two ran the
-  # root and the status.
+  # The captured git commands after the panel opened: the first three ran the
+  # root, the filter check, and the status.
   #: (Carat::Doubles::EditorHarness) -> Array[String]
   def self.after_open(h)
     out = [""]
     out.clear
-    i = 2
+    i = 3
     while i < h.processes.captured.length
       out << h.processes.captured[i]
       i += 1
@@ -76,13 +77,13 @@ module EditorGitUnstageTest
     h = panel("A  b.txt\0", "0123456789abcdef\n")
     h.type("u")
     h.wait
-    t.assert_equal([HEAD, "#{WORDS} restore --staged -- b.txt", TOPLEVEL, STATUS], after_open(h), "with a commit HEAD is checked, then the file is restored from the index, then the list is read again")
+    t.assert_equal([HEAD, "#{WORDS} restore --staged -- b.txt", TOPLEVEL, CONFIG, STATUS], after_open(h), "with a commit HEAD is checked, then the file is restored from the index, then the list is read again")
 
     # Scenario "A repository with no commit unstages with rm cached".
     h = panel("A  b.txt\0", "")
     h.type("u")
     h.wait
-    t.assert_equal([HEAD, "#{WORDS} rm --cached --force -- b.txt", TOPLEVEL, STATUS], after_open(h), "with no commit HEAD does not resolve, so the file leaves the index with rm --cached --force")
+    t.assert_equal([HEAD, "#{WORDS} rm --cached --force -- b.txt", TOPLEVEL, CONFIG, STATUS], after_open(h), "with no commit HEAD does not resolve, so the file leaves the index with rm --cached --force")
 
     # Scenario "A file staged in a repository with no commit is edited and unstaged".
     h = panel("?? b.txt\0", "")
@@ -98,13 +99,13 @@ module EditorGitUnstageTest
     h.type("u")
     h.wait
     t.assert_equal([row("b.txt", " ?")], panel_lines(h), "unstaged it is untracked again")
-    t.assert_equal(["#{WORDS} add -- b.txt", "#{WORDS} rm --cached --force -- b.txt"], [h.processes.captured[2], h.processes.captured[8]], "it was staged with add and unstaged with rm --cached --force, never restore")
+    t.assert_equal(["#{WORDS} add -- b.txt", "#{WORDS} rm --cached --force -- b.txt"], [h.processes.captured[4], h.processes.captured[12]], "it was staged with add and unstaged with rm --cached --force, never restore")
 
     # Scenario "A staged rename is unstaged through both its paths".
     h = panel("R  n.txt\0o.txt\0", "0123456789abcdef\n")
     h.type("u")
     h.wait
-    t.assert_equal([HEAD, "#{WORDS} restore --staged -- n.txt o.txt", TOPLEVEL, STATUS], after_open(h), "a staged rename is restored through its new and its original path")
+    t.assert_equal([HEAD, "#{WORDS} restore --staged -- n.txt o.txt", TOPLEVEL, CONFIG, STATUS], after_open(h), "a staged rename is restored through its new and its original path")
 
     t.finish
   end

@@ -14,6 +14,7 @@ module EditorGitPanelTest
   SAFE = "git -c protocol.ext.allow=never -c core.fsmonitor=false"
   SAFE_ENV = "GIT_NO_LAZY_FETCH=1 GIT_ALLOW_PROTOCOL="
   TOPLEVEL = "#{SAFE} --no-optional-locks rev-parse --show-toplevel"
+  CONFIG = "#{SAFE} -C /project --no-optional-locks config --includes --show-origin --show-scope --get-regexp ^filter[.].*[.](clean|smudge|process)$"
   STATUS = "#{SAFE} -C /project --no-optional-locks status --porcelain -z --untracked-files=all"
   WIDTH = 40
   CHANGES = " M a.txt\0A  b.txt\0?? d/x\0?? d/y\0R  n.txt\0o.txt\0UU c.txt\0"
@@ -98,8 +99,8 @@ module EditorGitPanelTest
     t.assert_equal(listed, panel_lines(h), "the panel lists each changed file with its letters in the last two cells: a rename once, an untracked directory as its files, a conflict with both letters")
     t.assert_equal([[0, 39, "a.txt"], [40, 40, "git"]], shape(h), "the panel is a window of 40 columns at the right, a separator column before it")
     # Scenario "Git runs with the safety words and the root".
-    t.assert_equal([TOPLEVEL, STATUS], h.processes.captured, "git is asked for the root, then the status from it, with the safety words, -C ROOT, and --no-optional-locks")
-    t.assert_equal([SAFE_ENV, SAFE_ENV], h.processes.environments, "each with lazy fetching off and no transport allowed")
+    t.assert_equal([TOPLEVEL, CONFIG, STATUS], h.processes.captured, "git is asked for the root, the filter drivers of the configuration, then the status, with the safety words, -C ROOT, and --no-optional-locks")
+    t.assert_equal([SAFE_ENV, SAFE_ENV, SAFE_ENV], h.processes.environments, "each with lazy fetching off and no transport allowed")
 
     h = repository(CHANGES)
     h.open("a.txt")

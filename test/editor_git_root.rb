@@ -15,6 +15,7 @@ require_relative "../carat/testing"
 module EditorGitRootTest
   SAFE = "git -c protocol.ext.allow=never -c core.fsmonitor=false"
   TOPLEVEL = "#{SAFE} --no-optional-locks rev-parse --show-toplevel"
+  CONFIG = "#{SAFE} -C /project --no-optional-locks config --includes --show-origin --show-scope --get-regexp ^filter[.].*[.](clean|smudge|process)$"
   STATUS = "#{SAFE} -C /project --no-optional-locks status --porcelain -z --untracked-files=all"
   ADD = "#{SAFE} --literal-pathspecs -C /project add -- other/b.txt"
   CHANGES = " M sub/x.txt\0 M other/b.txt\0"
@@ -57,11 +58,11 @@ module EditorGitRootTest
     h = subdirectory("/project", "/project")
     h.type(" gs")
     h.wait
-    t.assert_equal([TOPLEVEL, STATUS], h.processes.captured, "from /project/sub the root is /project and the status runs from it, trusted by the host")
+    t.assert_equal([TOPLEVEL, CONFIG, STATUS], h.processes.captured, "from /project/sub the root is /project and the check and the status run from it, trusted by the host")
     t.assert_equal(2, panel_lines(h).length, "the panel lists the changes of the whole repository")
     h.type("js")
     h.wait
-    t.assert_equal(ADD, h.processes.captured[2], "a file of the sibling directory is staged by its path relative to the root")
+    t.assert_equal(ADD, h.processes.captured[4], "a file of the sibling directory is staged by its path relative to the root")
     h.type("<CR>")
     t.assert_equal("/project/other/b.txt", h.buffer.path.to_s, "Enter opens a file of the sibling directory, outside the working directory, by its absolute path")
 

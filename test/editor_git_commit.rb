@@ -16,6 +16,7 @@ require_relative "../carat/testing"
 module EditorGitCommitTest
   SAFE = "git -c protocol.ext.allow=never -c core.fsmonitor=false"
   TOPLEVEL = "#{SAFE} --no-optional-locks rev-parse --show-toplevel"
+  CONFIG = "#{SAFE} -C /project --no-optional-locks config --includes --show-origin --show-scope --get-regexp ^filter[.].*[.](clean|smudge|process)$"
   STATUS = "#{SAFE} -C /project --no-optional-locks status --porcelain -z --untracked-files=all"
   NOTE = "git commit: hooks and signing are off for this commit"
 
@@ -99,6 +100,7 @@ module EditorGitCommitTest
     t.assert_equal("2.19", Carat::PluginApi::VERSION, "the plugin API is 2.19, the version that adds the commit request")
 
     # Scenario "c reads the message through a prompt and commits as a job".
+    # Scenario "c opens a prompt and the list is read again after the commit".
     h = panel("/project", Committer.new)
     h.processes.script(commit("fix a"), "[main 1a2b3c4] fix a\n")
     h.type(" gs")
@@ -107,12 +109,13 @@ module EditorGitCommitTest
     t.assert_equal([Carat::Domain::Mode::CMDLINE, []], [h.mode, commits(h)], "c opens a prompt for the message and runs nothing yet")
     h.type("fix a")
     h.type("<CR>")
-    t.assert_equal([NOTE, false, 1], [h.message, h.state.message_error, h.tasks.pending], "Enter starts the commit as a job and its first line says hooks and signing are off")
+    t.assert_equal([[], 1], [commits(h), h.tasks.pending], "Enter asks for the filter drivers first and starts no commit yet")
     h.wait
+    t.assert_equal(true, h.state.message_history.to_s.include?(NOTE), "the job's first line says hooks and signing are off")
     t.assert_equal([commit("fix a")], commits(h), "git runs the host-built argv: the safety words, hooks and signing off, the message after -m")
-    t.assert_equal("GIT_NO_LAZY_FETCH=1 GIT_ALLOW_PROTOCOL= GIT_EDITOR=true", h.processes.environments[2], "the commit runs with no editor, no transport, and lazy fetching off")
+    t.assert_equal("GIT_NO_LAZY_FETCH=1 GIT_ALLOW_PROTOCOL= GIT_EDITOR=true", h.processes.environments[4], "the commit runs with no editor, no transport, and lazy fetching off")
     t.assert_equal(["git commit done: [main 1a2b3c4] fix a", false], [h.message, h.state.message_error], "the exit status and the last line are shown when the job ends")
-    t.assert_equal([TOPLEVEL, STATUS, commit("fix a"), TOPLEVEL, STATUS], h.processes.captured, "the list is read again when the commit ends")
+    t.assert_equal([TOPLEVEL, CONFIG, STATUS, CONFIG, commit("fix a"), TOPLEVEL, CONFIG, STATUS], h.processes.captured, "the filter check ran before the commit, and the list is read again when it ends")
 
     # Scenario "A commit that fails shows its status".
     h = panel("/project", Committer.new)
@@ -133,7 +136,7 @@ module EditorGitCommitTest
     h.wait
     t.assert_equal(false, h.message.include?("\e"), "an escape of the job's output does not reach the message")
 
-    # A cancelled prompt and an empty message run nothing.
+    # Scenario "A cancelled prompt and an empty message run nothing".
     h = panel("/project", Committer.new)
     h.type(" gs")
     h.wait
@@ -151,7 +154,8 @@ module EditorGitCommitTest
     committer = Committer.new
     h = panel("/project", committer)
     h.type(" kw")
-    t.assert_equal(["ok", "A commit is already running", 1], [committer.send_commit("one"), committer.send_commit("two"), h.tasks.pending], "a second commit while the first has not ended is refused and starts no second job")
+    t.assert_equal(["ok", NOTE], [committer.send_commit("one"), h.message], "the request shows the job's first line at once")
+    t.assert_equal(["A commit is already running", 1], [committer.send_commit("two"), h.tasks.pending], "a second commit while the first has not ended is refused and starts no second job")
     h.wait
     t.assert_equal([commit("one")], commits(h), "only the first commit ran")
     t.assert_equal("ok", committer.send_commit("three"), "a commit may start once the one before ended")

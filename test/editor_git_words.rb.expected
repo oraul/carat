@@ -18,6 +18,6 @@ ok   the stub git fails git -c protocol.ext.allow=never -c core.fsmonitor=false 
 ok   the stub git fails git -c protocol.ext.allow=never -c core.fsmonitor=false -C /project blame --porcelain x
 ok   the stub git fails git -c protocol.ext.allow=never -c core.fsmonitor=false commit -m x
 ok   the stub git fails git -c core.fsmonitor=false -c protocol.ext.allow=never --no-optional-locks status
-ok   listing, staging, and unstaging with a commit ran thirteen git commands, each with the words
-ok   unstaging with no commit ran six git commands, each with the words
+ok   listing, staging, and unstaging with a commit ran eighteen git commands, each with the words
+ok   unstaging with no commit ran eight git commands, each with the words
 editor_git_words: 22 passed, 0 failed

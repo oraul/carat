@@ -916,6 +916,7 @@ Uses: Plugin contract
 Rules: `docs/architecture.md`, Plugins.
 
 - `carat/plugins/git/argv.rb`: `Git::Argv`
+- `carat/plugins/git/filter_check.rb`: `Git::FilterCheck`
 - `carat/plugins/git/plugin.rb`: `Git::Plugin`
 - `carat/plugins/git/safe_text.rb`: `Git::SafeText`
 - `carat/plugins/git/status_entry.rb`: `StatusEntry`
