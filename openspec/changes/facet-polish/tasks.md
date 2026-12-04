@@ -14,7 +14,7 @@
 
 ## 3. Glyphs (sprint task 4)
 
-- [ ] 3.1 Give each glyph one meaning [sprint 4] (test: make test-one T=test/domain_icons.rb)
+- [x] 3.1 Give each glyph one meaning [sprint 4] (test: make test-one T=test/domain_icons.rb)
 
 ## 4. Plugin tokens and bounds (sprint task 5)
 
