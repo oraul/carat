@@ -4,7 +4,7 @@
 # subject is over 72 characters, and the lines of the agent file and the
 # documents that say so. tools/tools_test.sh runs every group as a case.
 # Usage: sh tools/commit_subject_guard_test.sh [GROUP...]   with no group, every group runs;
-# groups: subject-m, subject-file, subject-docs, review-cd, review-semicolon, review-leading-break, review-paragraph, review-header-width
+# groups: subject-m, subject-file, subject-docs, review-cd, review-semicolon, review-leading-break, review-paragraph, review-header-width, review-design-subject
 # Run from anywhere; paths come from this file's place.
 set -u
 here=$(cd "$(dirname "$0")" && pwd)
@@ -295,7 +295,34 @@ group_review_header_width() {
     wide_header_lines
 }
 
-groups=${*:-subject-m subject-file subject-docs review-cd review-semicolon review-leading-break review-paragraph review-header-width}
+# design_subject_section: the section of design.md on the subject check,
+# from its heading to the next one, in the change or in its archive.
+design_subject_section() {
+  design="$root/openspec/changes/commit-subject-guard/design.md"
+  [ -f "$design" ] || design=$(ls "$root"/openspec/changes/archive/????-??-??-commit-subject-guard/design.md 2> /dev/null | tail -1)
+  awk '/^## /{ on = ($0 ~ /^## The subject check/) } on' "$design"
+}
+
+# design_subject_has TEXT: the section holds TEXT, as a fixed string.
+design_subject_has() {
+  design_subject_section | grep -q -F -e "$1" && echo yes
+}
+
+# design_subject_lacks TEXT: the section does not hold TEXT.
+design_subject_lacks() {
+  if design_subject_section | grep -q -F -e "$1"; then echo no; else echo yes; fi
+}
+
+group_review_design_subject() {
+  check "review-design-subject: the section gives the first-paragraph rule for -m" 0 '^yes$' \
+    design_subject_has "first paragraph"
+  check "review-design-subject: the section no longer cuts a -m value at its first line break" 0 '^yes$' \
+    design_subject_lacks "text up to the first line break"
+  check "review-design-subject: the section no longer takes a file's first non-blank line" 0 '^yes$' \
+    design_subject_lacks "first line that is not blank"
+}
+
+groups=${*:-subject-m subject-file subject-docs review-cd review-semicolon review-leading-break review-paragraph review-header-width review-design-subject}
 for g in $groups; do
   case $g in
     subject-m) group_subject_m ;;
@@ -306,6 +333,7 @@ for g in $groups; do
     review-leading-break) group_review_leading_break ;;
     review-paragraph) group_review_paragraph ;;
     review-header-width) group_review_header_width ;;
+    review-design-subject) group_review_design_subject ;;
     *) echo "unknown group: $g"; exit 2 ;;
   esac
 done
