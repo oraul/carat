@@ -2243,5 +2243,6 @@ expect "tools backlog: the grep-runs-digits group passes" 0 '^ok   tools backlog
 expect "tools backlog: the attribution-one-line group passes" 0 '^ok   tools backlog: attribution-one-line$' sh "$here/tools_backlog_test.sh" attribution-one-line
 expect "tools backlog: the grep-runs-zero group passes" 0 '^ok   tools backlog: grep-runs-zero$' sh "$here/tools_backlog_test.sh" grep-runs-zero
 expect "tools backlog: the origin-url-first group passes" 0 '^ok   tools backlog: origin-url-first$' sh "$here/tools_backlog_test.sh" origin-url-first
+expect "tools backlog: the hook-cwd-relative group passes" 0 '^ok   tools backlog: hook-cwd-relative$' sh "$here/tools_backlog_test.sh" hook-cwd-relative
 echo "$passed/$total passed"
 test "$passed" -eq "$total"
