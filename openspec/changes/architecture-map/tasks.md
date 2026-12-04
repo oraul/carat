@@ -45,6 +45,13 @@
 - [x] 5.5 ruby-lsp allowed as a reading tool contradicts the no-CRuby rule that the same file and CLAUDE.md state (finding: ruby-lsp allowed as a reading tool contradicts the no-CRuby rule that the same file and CLAUDE.md state) [review] (test: sh tools/architecture_map_test.sh cruby-scope)
   the Stack section of docs/conventions.md scopes its CRuby rule to building and testing carat and names ruby-lsp as the one reading-tool exception, CLAUDE.md staying as it is
 
+- [ ] 5.8 Queue items still cite map area numbers the rewritten codebase map no longer has (finding: Queue items still cite map area numbers the rewritten codebase map no longer has) [review] (test: sh tools/architecture_map_test.sh queue-groups)
+  the nine items of docs/queue-backlog.md and docs/queue-feature.md that say "area N" name the context group instead, in as few bytes as the lane budgets allow
+- [ ] 5.9 Stack and Decisions still say a reader and a writer thread per server after the ProcessRunner header names three kinds (finding: Stack and Decisions still say a reader and a writer thread per server after the ProcessRunner header names three kinds) [review] (test: sh tools/architecture_map_test.sh thread-kinds)
+  docs/conventions.md Stack, the Concurrency row of the Decisions table, and the Concurrency section's closing sentence of docs/architecture.md name the three kinds, the process runner header holding the detail
+- [ ] 5.10 Task 5.7 names a test group agent-wording that the script does not have (finding: Task 5.7 names a test group agent-wording that the script does not have) [review] (test: sh tools/architecture_map_test.sh deferred-tests)
+  tools/architecture_map_test.sh gets the agent-wording group, run only when named like guard-group and failing until .claude/agents/contributor.md reads "the group of each file"; the deferred-tests group holds every group a deferred task names to exist in the script
+
 ## Deferred to the user
 
 Tasks of review round 1.1 that edit a file the rules card reserves to the user. The permission system refused the edit to `tools/agent_guard.sh`, and that refusal stands: no route to either file was tried again. They carry no checkbox, so the test-first check of the change skips them, and each has its own section of `docs/sprints/deferred.md`. The red test of 5.6 is kept as the `guard-group` group of `tools/architecture_map_test.sh`, which runs only when named and fails until the guard edit lands.
