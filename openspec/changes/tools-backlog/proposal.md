@@ -7,7 +7,8 @@ The user's request of 2026-12-03 planned this sprint (docs/sprints/sprint.202612
 ## What Changes
 
 - The guard (sprint task 1): the 35 entries of tools/agent_guard.sh and the `ruby-guard` queue line are accounted for: 14 fixes (input redirections, cp and mv's target directory, the bare openspec command, a submodule's configuration, the hook's working directory, the JSON escapes \b and \f, a tilde after = or :, uniq's valued options, a relative write after a cd, the printf header, the dangling-link message, one worktree lookup, a named refusal of CRuby, the trailer copies), the rest closed as gone or as duplicates, and one entry (the agent files later starts load) put to the user.
-- The gates, the CI scope, the pull request tool, the rules and scanners, the spec preview and test runner, the docs lint, the metrics, the generators, and the tools test (sprint tasks 2 to 10): one task each for now, split into their fixes and closures at the start that reaches them.
+- The gates (sprint task 2): the 49 entries of tools/gates.sh are accounted for: 14 fixes (the content gate and the pull request scan reading binary files, the changed paths read one per line, replace refs, a merge resolution case, the failure count, the scanner's exit status, the attribution block, scenario names, one FAIL line for an added agent file, the session line, the shared bad and ok, the header and comments, the unused TAB, one hosted-origin allowlist), the rest closed as gone or as duplicates.
+- The CI scope, the pull request tool, the rules and scanners, the spec preview and test runner, the docs lint, the metrics, the generators, and the tools test (sprint tasks 3 to 10): one task each for now, split into their fixes and closures at the start that reaches them.
 
 No editor behavior changes, so the change has no delta spec.
 
