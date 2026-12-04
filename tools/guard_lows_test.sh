@@ -4,7 +4,7 @@
 # tools/tools_test.sh runs every group as a case.
 # Usage: sh tools/guard_lows_test.sh [GROUP...]   with no group, every group runs;
 # groups: skill-guard, skill-matchers, skill-docs, pager, openspec-cmd, spec-range,
-# prefix-docs, map-order, count-docs, paste-docs, openspec-words
+# prefix-docs, map-order, count-docs, paste-docs, openspec-words, design-parent
 # Run from anywhere; paths come from this file's place.
 set -u
 here=$(cd "$(dirname "$0")" && pwd)
@@ -203,7 +203,19 @@ group_openspec_words() {
     sh -c 'tr "\n" " " < "$1" | tr -s " " | grep -q -F -e "a leftover value only, not one planted with its marker" && echo yes' _ "$design"
 }
 
-groups=${*:-skill-guard skill-matchers skill-docs pager openspec-cmd spec-range prefix-docs map-order count-docs paste-docs openspec-words}
+# The design's Ex files paragraph words the create parent as the code does:
+# held by its descriptor, entered, and its physical path checked against
+# the root, not opened without following links.
+group_design_parent() {
+  design="$root/openspec/changes/security-guards/design.md"
+  [ -f "$design" ] || design="$(ls -d "$root"/openspec/changes/archive/*-security-guards 2> /dev/null | tail -1)/design.md"
+  check "design-parent: the design says the parent is held, entered, and checked against the root" 0 '^yes$' \
+    sh -c 'tr "\n" " " < "$1" | tr -s " " | grep -q -F -e "held by its descriptor, entered, and its physical path checked against the root" && echo yes' _ "$design"
+  check "design-parent: the design no longer says the parent is opened without following links" 0 '^yes$' \
+    sh -c 'tr "\n" " " < "$1" | tr -s " " | grep -q -F -e "opened once without following links" || echo yes' _ "$design"
+}
+
+groups=${*:-skill-guard skill-matchers skill-docs pager openspec-cmd spec-range prefix-docs map-order count-docs paste-docs openspec-words design-parent}
 for g in $groups; do
   case $g in
     skill-guard) group_skill_guard ;;
@@ -217,6 +229,7 @@ for g in $groups; do
     count-docs) group_count_docs ;;
     paste-docs) group_paste_docs ;;
     openspec-words) group_openspec_words ;;
+    design-parent) group_design_parent ;;
     *) echo "unknown group: $g"; exit 2 ;;
   esac
 done
