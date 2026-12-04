@@ -153,8 +153,10 @@ With two or more file windows each shows a winbar on its first row: its file's p
 - `<CR>` or `l` opens a file in the window you came from; on a directory `<CR>` and `o` toggle it, `l` expands it, and `h` collapses it or goes to the parent (a top-level entry has none).
 - `s`, `v`, and `t` open the file in a horizontal split, a vertical split, or a new tab page.
 - `a` creates a file next to the entry, or a directory when the name ends with `/`; `r` renames; `d` deletes a file or an empty directory after asking `y` or `n`. The name is typed on the command line, Enter confirms, Escape cancels.
-- `R` refreshes, `H` shows dot files, `-` moves the root up, `C` makes the directory under the cursor the root, `q` closes the tree, and `?` shows these keys.
+- `R` refreshes (and reads git's state again), `H` shows dot files, `-` moves the root up, `C` makes the directory under the cursor the root, `q` closes the tree, and `?` shows these keys.
 - `j`, `k`, `gg`, `G`, and the `<C-w>` commands work as in any window; `:q` in the last file window quits even while the tree is open.
+
+Inside a git repository under a root of `language.trusted_roots` the tree shows each changed file's state in the last cell of its row, `M` in cyan for a modified file, `A` in green for an added one, `?` dim for an untracked one, and `D` in red for a deleted one, and a dot in cyan after a folder holding a change at any depth; a name holding a control or an invisible format character shows `!` there. The state is read from git as tasks, when the tree opens, refreshes, or takes a new root, so keys and frames keep running while git answers, and a repository whose own configuration sets a filter driver shows none, since git would run it.
 
 The tree draws its folders and file types with the icons below, so it reads well with or without a Nerd Font. Its options live in your configuration:
 
