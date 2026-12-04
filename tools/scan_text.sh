@@ -25,7 +25,7 @@
 #   resolution too), every file read as text whatever its bytes or its
 #   attributes (--text), so no file hides its lines; implies --diff, exits
 #   2 when git cannot read RANGE
-# Exits 1 when anything matched, 2 on a usage error or an unreadable range, else 0.
+# Exits 1 when anything matched, 2 on a usage error, a missing file, or a bad range, else 0.
 set -u
 
 here=$(cd "$(dirname "$0")" && pwd)
@@ -94,6 +94,9 @@ if [ "$diff" -eq 1 ]; then
     git log -p -m -U0 --no-color --no-renames --no-ext-diff --no-textconv --text --format= "$range" -- > "$work/log" || exit 2
     set -- "$work/log"
   fi
+  for f in "$@"; do
+    [ -f "$f" ] || { echo "scan_text: no file $f" >&2; exit 2; }
+  done
   cat "$@" | awk -v mode=diff -v notes="$work/notes" "$ROWS" > "$work/rows" || exit 2
 else
   if [ $# -eq 0 ]; then
