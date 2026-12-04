@@ -125,11 +125,41 @@ a spec change that leaves `docs/compatibility.md` or `docs/architecture.md` as t
 PHRASES
 }
 
-groups=${*:-targets workflow-docs}
+# group_config_docs: the configuration section of the old README, the files
+# and their lines, is in docs/examples.md.
+group_config_docs() {
+  has_in docs/examples.md '## Configuration' << 'PHRASES'
+Carat reads its settings from plain text files of one se
+ash), `#` starts a comment, and blank lines are ignored.
+# ~/.config/carat/caratrc
+option.number true
+option.tabstop 2
+option.theme carat-dark
+keymap.normal <leader>e plugin.explorer.toggle
+keymap.normal <leader>w :w<CR>
+keymap.normal Q none
+plugin.explorer.enabled true
+plugin.explorer.width 30
+plugin.explorer.ignore .git build tmp
+plugin.finder.ignore .git build tmp node_modules
+- `option.<name>` sets an option by its Vim name (`numbe
+l` for every one; `startscreen` is read only at startup.
+- `keymap.<mode> <keys> <action>` binds keys in Vim nota
+`keymap.leader <Space>` sets what `<leader>` stands for.
+- `plugin.<name>.enabled` turns a plugin on or off, and `plugin.<name>.<option>` sets one of its options.
+- `language.<name>.lsp` names the command a language ser
+<leader>` write and quit bindings onto keys such as `d`.
+The files load in order, and a later line wins: the buil
+oned repository cannot hang or exhaust Carat at startup.
+PHRASES
+}
+
+groups=${*:-targets workflow-docs config-docs}
 for g in $groups; do
   case $g in
     targets) group_targets ;;
     workflow-docs) group_workflow_docs ;;
+    config-docs) group_config_docs ;;
     *) echo "unknown group: $g"; exit 2 ;;
   esac
 done

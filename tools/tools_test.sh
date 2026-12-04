@@ -1991,6 +1991,7 @@ expect "guard lows: the commit-scopes group passes" 0 '^ok   guard lows: commit-
 expect "readme rewrite: an unknown group is refused" 2 "^unknown group: nope$" sh "$here/readme_rewrite_test.sh" nope
 expect "readme rewrite: the targets group passes" 0 '^ok   readme rewrite: targets$' sh "$here/readme_rewrite_test.sh" targets
 expect "readme rewrite: the workflow-docs group passes" 0 '^ok   readme rewrite: workflow-docs$' sh "$here/readme_rewrite_test.sh" workflow-docs
+expect "readme rewrite: the config-docs group passes" 0 '^ok   readme rewrite: config-docs$' sh "$here/readme_rewrite_test.sh" config-docs
 
 echo "$passed/$total passed"
 test "$passed" -eq "$total"
