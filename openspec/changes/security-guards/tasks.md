@@ -70,7 +70,7 @@
 
 ## 10. Review round 1.5 findings
 
-- [ ] 10.1 A truncated key after a paste end mark leaves @dropping set past the read (finding: A truncated key after a paste end mark leaves @dropping set past the read) [review] (test: make test-one T=test/adapters_key_decoder_split.rb)
+- [x] 10.1 A truncated key after a paste end mark leaves @dropping set past the read (finding: A truncated key after a paste end mark leaves @dropping set past the read) [review] (test: make test-one T=test/adapters_key_decoder_split.rb)
   Clear @dropping at the end of every decode, so a key cut short at the end of the feed and finished by a later read is a key again
 - [ ] 10.2 Design says the create parent is opened without following links, the code follows them and checks after (finding: Design says the create parent is opened without following links, the code follows them and checks after) [review] (test: sh tools/guard_lows_test.sh design-parent)
   Reword the Ex files paragraph of the design: the parent is held by its descriptor, entered, and its physical path checked against the root
