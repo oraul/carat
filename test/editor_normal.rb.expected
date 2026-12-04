@@ -45,7 +45,14 @@ ok   the insert-mode binding completes in time
 ok   ambiguous prefix waits
 ok   shorter binding fires after timeoutlen
 ok   longer binding fires when completed in time
+ok   a lone prefix of a user binding is pending
+ok   a lone prefix of a user binding times out after timeoutlen
+ok   the user binding completes in time
+ok   a key after a timed out prefix is a key again
+ok   the hints of a user prefix open before timeoutlen
+ok   the prefix waits on while its hints show
+ok   the user binding completes however late, closing the hints
 ok   a user binding of leader w to :w<CR> writes the file after timeoutlen, as the window group's keys follow it
 ok   the file was written
 ok   a self-referencing remap stops
-editor_normal: 50 passed, 0 failed
+editor_normal: 57 passed, 0 failed
