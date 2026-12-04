@@ -1,0 +1,33 @@
+ok   the panel shows the Mongolian vowel separator as a space
+ok   the explorer finds the Mongolian vowel separator
+ok   the panel shows the first prepended concatenation mark as a space
+ok   the explorer finds the first prepended concatenation mark
+ok   the panel shows the last prepended concatenation mark of the Arabic block as a space
+ok   the explorer finds the last prepended concatenation mark of the Arabic block
+ok   the panel shows the Arabic end of ayah as a space
+ok   the explorer finds the Arabic end of ayah
+ok   the panel shows the Syriac abbreviation mark as a space
+ok   the explorer finds the Syriac abbreviation mark
+ok   the panel shows the Arabic disputed end of ayah as a space
+ok   the explorer finds the Arabic disputed end of ayah
+ok   the panel shows the first musical format control as a space
+ok   the explorer finds the first musical format control
+ok   the panel shows the last musical format control as a space
+ok   the explorer finds the last musical format control
+ok   the panel shows a letter as itself
+ok   the explorer does not find a letter
+ok   the panel shows an Arabic comma as itself
+ok   the explorer does not find an Arabic comma
+ok   the panel shows the character before the Mongolian vowel separator as itself
+ok   the explorer does not find the character before the Mongolian vowel separator
+ok   the panel shows the character after the Mongolian vowel separator as itself
+ok   the explorer does not find the character after the Mongolian vowel separator
+ok   the panel shows the Syriac letter after the abbreviation mark as itself
+ok   the explorer does not find the Syriac letter after the abbreviation mark
+ok   the panel shows the Arabic small high tah after the disputed end of ayah as itself
+ok   the explorer does not find the Arabic small high tah after the disputed end of ayah
+ok   the panel shows the musical symbol before the format controls as itself
+ok   the explorer does not find the musical symbol before the format controls
+ok   the panel shows the musical symbol after the format controls as itself
+ok   the explorer does not find the musical symbol after the format controls
+plugins_git_format_ranges: 32 passed, 0 failed
