@@ -277,19 +277,21 @@ group_task_ids() {
 }
 
 # The tasks files of the change the branch adds, open or archived under its
-# date: the directory under openspec/changes that the diff from the base adds;
-# a branch that adds no change has none.
+# date: the directory under openspec/changes that the diff from the base adds
+# or renames into place (a change opened on main and archived by the branch
+# is a rename).
 own_tasks_md() {
   base=${BASE:-origin/main}
-  git -C "$root" diff --name-only --diff-filter=A "$base...HEAD" 2> /dev/null |
+  git -C "$root" diff --name-only --diff-filter=AR "$base...HEAD" 2> /dev/null |
     grep -E '^openspec/changes/(archive/[^/]+|[^/]+)/tasks\.md$' |
     sed "s|^|$root/|"
 }
 
 # Every task scope of a commit of the branch, as in fix(t11-3), names a task
-# of the tasks.md of the change the branch adds (the archived tasks of
-# security-guards are that change's alone); with no base to read the branch
-# from, a detached head, or a branch that adds no change, nothing is judged.
+# of the tasks.md of the change the branch adds or archives (the archived
+# tasks of security-guards are that change's alone); a branch with task
+# scopes and no such tasks.md fails, naming them. With no base to read the
+# branch from, or a detached head, there are no scopes and nothing is judged.
 group_commit_scopes() {
   base=${BASE:-origin/main}
   scopes=""
@@ -298,12 +300,10 @@ group_commit_scopes() {
       sed -n -E 's/^[a-z]+\(t([0-9]+-[0-9]+)\)!?:.*/\1/p' | sort -u)
   tasks=$(own_tasks_md)
   missing=""
-  if [ -n "$tasks" ]; then
-    for sc in $scopes; do
-      # shellcheck disable=SC2086
-      grep -q -E "^- \[[ x]\] ${sc%-*}\.${sc#*-} " $tasks || missing="$missing t$sc"
-    done
-  fi
+  for sc in $scopes; do
+    # shellcheck disable=SC2086
+    [ -n "$tasks" ] && grep -q -E "^- \[[ x]\] ${sc%-*}\.${sc#*-} " $tasks || missing="$missing t$sc"
+  done
   check "commit-scopes: every task scope of the branch names a task" 0 '^none$' \
     sh -c 'if [ -z "$1" ]; then echo none; else echo "$1"; fi' _ "$missing"
 }
