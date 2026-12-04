@@ -176,10 +176,10 @@
 - [x] 7.7 Fix "The branch pattern and the trailer are spelled three times each": one BRANCH_RE and one TRAILER in tools/rules.sh, the guards' copies held equal by cases [sprint 5] (test: sh tools/tools_backlog_test.sh shared-patterns)
 - [x] 7.8 Fix "Tooling headers and double negatives found at 8b9bf6a": name documentation, RECORDS_RE, and TOOLS_RE in the header and write documentation() with plain tests [sprint 5] (test: sh tools/tools_backlog_test.sh rules-header)
 - [x] 7.9 Fix "tools/rules.sh:68: the documentation() comment says no tool case reads a (sprint-22 sweep quality)": say documentation() decides the compile and test stages and TOOLS_RE the tools stage, here and in tools/ci_scope.sh [sprint 5] (test: sh tools/tools_backlog_test.sh documentation-comment)
-- [ ] 7.10 Fix "rules.sh documentation() comment disagrees with TOOLS_RE on .claude/commands" as 7.9 [sprint 5] (dup-of: 7.9)
-- [ ] 7.11 Fix "rules.sh documentation comment misstates tools-test scope" as 7.9, its ci_scope.sh clause included [sprint 5] (dup-of: 7.9)
-- [ ] 7.12 Close "A docs/architecture.md-only change skips the tests that read it": documentation() returns 1 for docs/architecture.md [sprint 5] (gone: sh -c '. tools/rules.sh; documentation docs/architecture.md')
-- [ ] 7.13 Close "RECORDS_RE still names the removed docs/backlog.md": the alternative and the comment's file are gone, the records_case of tools/tools_test.sh reads it as no [sprint 5] (gone: grep -n -E 'backlog[|]|[|]goals|docs/backlog[.]md' tools/rules.sh)
+- [x] 7.10 Fix "rules.sh documentation() comment disagrees with TOOLS_RE on .claude/commands" as 7.9 [sprint 5] (dup-of: 7.9)
+- [x] 7.11 Fix "rules.sh documentation comment misstates tools-test scope" as 7.9, its ci_scope.sh clause included [sprint 5] (dup-of: 7.9)
+- [x] 7.12 Close "A docs/architecture.md-only change skips the tests that read it": documentation() returns 1 for docs/architecture.md [sprint 5] (gone: sh -c '. tools/rules.sh; documentation docs/architecture.md')
+- [x] 7.13 Close "RECORDS_RE still names the removed docs/backlog.md": the alternative and the comment's file are gone, the records_case of tools/tools_test.sh reads it as no [sprint 5] (gone: grep -n -E 'backlog[|]|[|]goals|docs/backlog[.]md' tools/rules.sh)
 
 ## 8. The spec preview, the test runner, and the warnings wrapper (sprint task 6)
 
