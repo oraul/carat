@@ -192,11 +192,19 @@ Before the status, an add, a commit, and a pull the plugin SHALL read `git confi
 - **THEN** the branch segment shows the counts git now reports and the panel lists the changed files again
 
 ### Requirement: A pull that moved HEAD marks the buffers of its files
-A pull SHALL first read the repository root and HEAD, and when it ends with status 0 read HEAD again and, when it moved and both are full object names, the files that differ between the two, with a read-only diff. The plugin SHALL ask the host to mark the open buffers of those files as changed on disk and say how many it marked. A path that is absolute or leaves the repository SHALL NOT be read as a file of the repository. A pull that ends with another status, leaves HEAD where it was, or has no HEAD before it SHALL mark nothing, and the host's git_change event SHALL make git_signs read the branch, its counts, and the text at HEAD again.
+A pull SHALL first read the repository root alone, and refuse with a message, running no other git, unless the answer is exactly one absolute line; it SHALL then check the filter drivers from that root, which the host holds to the trusted roots, and read HEAD from that root as a task of its own, whose failure (a repository with no commit yet) leaves the pull running with no comparison. When the pull ends with status 0 it SHALL read HEAD again and, when it moved and both are full object names, the files that differ between the two, with a read-only diff. The plugin SHALL ask the host to mark the open buffers of those files as changed on disk and say how many it marked. A path that is absolute or leaves the repository SHALL NOT be read as a file of the repository. A pull that ends with another status, leaves HEAD where it was, or has no HEAD before it SHALL mark nothing, and the host's git_change event SHALL make git_signs read the branch, its counts, and the text at HEAD again.
 
 #### Scenario: A pull that moved HEAD marks the buffers of its files
 - **WHEN** a pull moves HEAD and a.txt and sub/d.txt differ between the two, with those buffers open
 - **THEN** both become modified and the message says 2 open buffers changed on disk
+
+#### Scenario: A pull needs one clean root read first
+- **WHEN** a pull starts and the root read answers nothing, fails, answers two lines, or answers a relative path
+- **THEN** no filter check and no pull run and the message says the repository root could not be read
+
+#### Scenario: A repository with no commit yet still pulls
+- **WHEN** the root is read and HEAD does not resolve
+- **THEN** the filter check runs from the root and the pull runs, and no buffer is marked
 
 #### Scenario: A pull that cannot fast-forward marks nothing
 - **WHEN** the pull ends with status 128
@@ -242,7 +250,7 @@ A pull SHALL first read the repository root and HEAD, and when it ends with stat
 - **THEN** git answers the blame and the driver does not run
 
 ### Requirement: A command and a key open the file's diff against HEAD beside it
-`:GitDiff` and `<leader>gd` SHALL open the current file's diff against HEAD in a scratch buffer in the panel's slot, beside the file, from `git diff HEAD --no-color --no-ext-diff --no-textconv -- PATH` with the safety words, `--literal-pathspecs`, `--no-optional-locks`, and `-C` the working directory, so a change staged and not yet committed is in it, and the path relative to the working directory so a subdirectory works. Before the diff the plugin SHALL run, as tasks of the async port, the tracked check `git ls-files --error-unmatch -z -- PATH`, the filter check of the repository, and `rev-parse --verify --quiet HEAD`. The scratch buffer's lines SHALL be safe text, ending at a whole line with a marker row when the output reached the read cap, and the plugin's tokenizer SHALL color a file header as a comment, a hunk line as a function, an added line as a string, and a removed line as an exception. A diff with no line SHALL show a note and open nothing, `q` in the diff SHALL close it, and a modified buffer SHALL be told that the diff is of the saved file.
+`:GitDiff` and `<leader>gd` SHALL open the current file's diff against HEAD in a scratch buffer in the panel's slot, beside the file, from `git diff HEAD --no-color --no-ext-diff --no-textconv -- PATH` with the safety words, `--literal-pathspecs`, `--no-optional-locks`, and `-C` the working directory, so a change staged and not yet committed is in it, and the path relative to the working directory so a subdirectory works. Before the diff the plugin SHALL run, as tasks of the async port, the tracked check `git ls-files --error-unmatch -z -- PATH`, the filter check of the repository, and `rev-parse --verify --quiet HEAD`. The scratch buffer's lines SHALL be safe text, ending at a whole line with a marker row when the output reached the read cap, and the diff buffer's first row SHALL be a marker row starting with U+0001, which no panel row can hold, and the plugin's tokenizer SHALL take a buffer for a diff only by that marker, so a file name of the panel never makes a row take a diff color; it SHALL color a file header as a comment, a hunk line as a function, an added line as a string, and a removed line as an exception. A diff with no line SHALL show a note and open nothing, `q` in the diff SHALL close it, and a modified buffer SHALL be told that the diff is of the saved file.
 
 #### Scenario: A key opens the diff against HEAD beside the file
 - **WHEN** `<leader>gd` is pressed over a tracked file with a commit
@@ -251,6 +259,10 @@ A pull SHALL first read the repository root and HEAD, and when it ends with stat
 #### Scenario: The added and removed lines are colored by the tokenizer
 - **WHEN** the diff is shown
 - **THEN** its header lines are comments, its hunk line a function, a removed line an exception, and an added line a string
+
+#### Scenario: A file name cannot make the panel take diff colors
+- **WHEN** the panel's first row is a file named `diff --git x` and a later row is a file named `-x`, `+x`, or `@@x`
+- **THEN** no panel row is drawn in a diff color
 
 #### Scenario: q closes the diff
 - **WHEN** `q` is pressed in the diff
