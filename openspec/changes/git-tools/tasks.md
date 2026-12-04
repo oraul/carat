@@ -68,4 +68,4 @@
 ## 10. The findings of the review round 5
 
 - [x] 8.1 Explorer shows A or D for a conflicted file the spec says is M (finding: Explorer shows A or D for a conflicted file the spec says is M) [review] (test: make test-one T=test/plugins_explorer_git_conflict.rb)
-- [ ] 8.2 Test labels still say the 2.18 host after the version moved to 2.20 (finding: Test labels still say the 2.18 host after the version moved to 2.20) [review] (test: sh tools/git_tools_docs_test.sh labels)
+- [x] 8.2 Test labels still say the 2.18 host after the version moved to 2.20 (finding: Test labels still say the 2.18 host after the version moved to 2.20) [review] (test: sh tools/git_tools_docs_test.sh labels)
