@@ -24,8 +24,9 @@
 #              that hold the configuration lines; a spec change needs
 #              docs/compatibility.md and docs/architecture.md, and a change
 #              to agents, workflows, commands, the Makefile, or the scripts
-#              gates.sh, agent_guard.sh, workflow.sh, workflow_guard.sh,
-#              open_pr.sh, scan_text.sh, and rules.sh needs CLAUDE.md,
+#              gates.sh, agent_guard.sh,
+#              workflow.sh, workflow_guard.sh, open_pr.sh, scan_text.sh, and rules.sh
+#              needs CLAUDE.md,
 #              docs/conventions.md, or docs/workflow.md, unless a proposal
 #              in the diff holds "- CLAUDE.md: unchanged, REASON" or that
 #              line for one of the other two
@@ -87,8 +88,9 @@ require_base() {
 # the fetch refspec is the default for every base
 # (another could have a fetch write a local branch; none is allowed only
 # for a local base), and
-# an origin/NAME base is origin's NAME: an origin that is not a local
-# repository (whose fake branch ls-remote would report), and the ref equal
+# an origin/NAME base is origin's NAME: an origin whose address is a hosted
+# one (HOSTED_ORIGIN_RE of tools/rules.sh, the guard's allowlist too), not a
+# local repository whose fake branch ls-remote would report, and the ref equal
 # to the branch git ls-remote reports.
 gate_origin() {
   gate=origin
@@ -133,10 +135,8 @@ gate_origin() {
     origin/*)
       name=${base#origin/}
       url=$(git config --local --get remote.origin.url 2>/dev/null)
-      case "$url" in
-        ""|/*|.*|file:*|ext::*|[A-Za-z]:*) bad "origin is \"$url\", a local repository or none, not the hosted one" ;;
-        *) [ ! -d "$url" ] || bad "origin is \"$url\", a local repository, not the hosted one" ;;
-      esac
+      printf '%s\n' "$url" | grep -q -E "$HOSTED_ORIGIN_RE" ||
+        bad "origin is \"$url\", not an address of a hosted repository (a path, a file, a remote helper, a bare name, or none)"
       # a flagged key or hook would act on ls-remote too: stop before it
       [ -z "$keys$planted" ] || return 0
       remote=$(git ls-remote origin "refs/heads/$name" 2>/dev/null | cut -f1)
@@ -223,7 +223,7 @@ has() {
 }
 
 # stays DOC: a proposal among the changed paths in $proposals, which
-# gate_docs sets, holds "- DOC: unchanged, REASON".
+# gate_docs sets, says in its unchanged line why DOC stays.
 stays() {
   while IFS= read -r p; do
     [ -n "$p" ] || continue

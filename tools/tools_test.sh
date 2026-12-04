@@ -1709,7 +1709,7 @@ git_q update-ref refs/remotes/origin/main HEAD
 expect "gates: origin ignores a global insteadOf" 1 "FAIL origin: origin/main is [0-9a-f]{40}, but origin's main is [0-9a-f]{40}: fetch, or the ref was rewritten" \
   env GIT_CONFIG_GLOBAL="$work/global.gitconfig" BASE=origin/main sh "$here/gates.sh" origin
 git_q fetch -q origin
-expect "gates: origin refuses a local origin repository" 1 "FAIL origin: origin is \".*origined[.]git\", a local repository" \
+expect "gates: origin refuses a local origin repository" 1 "FAIL origin: origin is \".*origined[.]git\", not an address of a hosted repository" \
   env BASE=origin/main sh "$here/gates.sh" origin
 git_q config remote.origin.fetch "+refs/heads/x:refs/remotes/origin/main"
 expect "gates: origin refuses a fetch refspec other than the default" 1 "FAIL origin: remote[.]origin[.]fetch is .*not the default refspec" \

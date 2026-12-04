@@ -85,6 +85,14 @@ scanned() {
 # two equal), since branch code run by the checks can write .git/config.
 RISKY_CONFIG='^(core\.(fsmonitor|hookspath|sshcommand|gitproxy|pager|editor|askpass|alternaterefscommand|worktree)|diff\.external|pager\..+|diff\..+\.(textconv|command)|filter\..+|merge\..+\.driver|sequence\.editor|credential\..+|gpg\..+|uploadpack\..+|url\..+\.(insteadof|pushinsteadof)|remote\.origin\.(pushurl|uploadpack|receivepack|proxy|vcs)|http\..+|protocol\..+|include\..+|includeif\..+|extensions\.worktreeconfig)$'
 
+# The addresses of a hosted origin: a scheme http, https, ssh, or git with a
+# host, or user@host:path. Anything else, a path, file:, a remote helper's
+# X::, or a bare name, is not hosted: branch code run by the checks can point
+# remote.origin.url at a repository it built. The origin gate matches it, and
+# tools/agent_guard.sh holds a copy (a tools/tools_backlog_test.sh case keeps
+# the two equal), as for RISKY_CONFIG.
+HOSTED_ORIGIN_RE='^((https?|ssh|git)://[^/]|[A-Za-z0-9._-]+@[A-Za-z0-9.-]+:[^/])'
+
 # The records-only paths, an extended regular expression without anchors:
 # the OpenSpec records, the backlog (the Markdown files of docs/backlog/),
 # and the queues, which no check but docs-lint reads. Read by documentation() below.

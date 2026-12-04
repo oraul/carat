@@ -368,6 +368,10 @@ write_target() {
   [ "$rel" != build ] || refuse "a write of the build directory itself, which holds the toolchain cache every worktree links: $1"
 }
 
+# The addresses of a hosted origin, the copy of tools/rules.sh's (a case of
+# tools/tools_backlog_test.sh keeps the two equal).
+HOSTED_ORIGIN_RE='^((https?|ssh|git)://[^/]|[A-Za-z0-9._-]+@[A-Za-z0-9.-]+:[^/])'
+
 # Whether origin's url, as git resolves it with its lines joined, is set
 # and names no hosted repository: a path, file:, or a remote helper's
 # X::. Branch code run by the checks can point remote.origin.url at a
@@ -376,7 +380,7 @@ write_target() {
 # any fetch anyway.
 local_origin() {
   origin_url=$(git -C "$project_dir" remote get-url origin 2>/dev/null | tr -d '\n')
-  [ -n "$origin_url" ] && ! matches "$origin_url" '^((https?|ssh|git)://[^/]|[A-Za-z0-9._-]+@[A-Za-z0-9.-]+:[^/])'
+  [ -n "$origin_url" ] && ! matches "$origin_url" "$HOSTED_ORIGIN_RE"
 }
 
 # worktree_name PATH: PATH is named tmp/.NAME, as a worktree of the

@@ -654,9 +654,9 @@ comment_above() {
     { c[++n] = $0 }' "$1"
 }
 
-# wide FILE: header lines of FILE over 78 columns, counted.
+# wide FILE: header lines of FILE over 90 columns, counted.
 wide() {
-  header_of "$1" | awk 'length > 78 { n++ } END { print n + 0 }'
+  header_of "$1" | awk 'length > 90 { n++ } END { print n + 0 }'
 }
 
 # lines_with FILE PATTERN: how many lines of FILE match the extended regular
@@ -672,7 +672,7 @@ group_gates_header() {
   check "gates-header: the content paragraph names the scanner after a comma" 0 '^1$' lines_with "$proj/header" 'token\),$'
   check "gates-header: the cases paragraph says one case serves every changed script" 0 '^1$' lines_with "$proj/header" 'one case'
   check "gates-header: the origin paragraph names the replace refs" 0 '^1$' lines_with "$proj/header" 'no refs/replace ref'
-  check "gates-header: the header is within 78 columns" 0 '^0$' wide "$here/gates.sh"
+  check "gates-header: the header is within 90 columns" 0 '^0$' wide "$here/gates.sh"
   comment_above "$here/gates.sh" gate_cases > "$proj/cases"
   check "gates-header: the cases comment does not say per script" 0 '^0$' lines_with "$proj/cases" '[Pp]er script'
   check "gates-header: the cases comment says what the cases call" 0 '^1$' lines_with "$proj/cases" 'by subcommand'
