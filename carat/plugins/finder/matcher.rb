@@ -154,7 +154,7 @@ module Carat
           end
           runs = 2
           while runs <= MAX_RUNS
-            return if runs_pieces(query, from, stop, path, 0, runs, true, out)
+            return if runs_pieces?(query, from, stop, path, 0, runs, true, out)
             runs += 1
           end
         end
@@ -176,7 +176,7 @@ module Carat
         # byte start and a byte length each, once the whole match holds, so
         # a failed branch adds nothing.
         #: (String, Integer, Integer, String, Integer, Integer, bool, Array[Integer]) -> bool
-        def self.runs_pieces(query, q, stop, path, p, left, anywhere, out)
+        def self.runs_pieces?(query, q, stop, path, p, left, anywhere, out)
           return true if q >= stop
           return false if left == 0
           size = path.bytesize
@@ -188,7 +188,7 @@ module Carat
               reach = run_length(query, q, stop, path, s)
               while covered < reach
                 covered += 1
-                if runs_pieces(query, q + covered, stop, path, s + covered, left - 1, false, out)
+                if runs_pieces?(query, q + covered, stop, path, s + covered, left - 1, false, out)
                   out << s
                   out << covered
                   return true

@@ -1,0 +1,11 @@
+ok   a Uses line that matches the edges passes
+ok   a group named but not required is refused
+ok   a group required but not named is refused
+ok   a wrong name and a missing one are both refused
+ok   a name that is no group is refused
+ok   a group naming itself is refused
+ok   none with no edges passes
+ok   a require of a file in no group is no edge
+ok   a require in a comment is no edge
+ok   every group's Uses: line of the real map matches the require_relative edges of its files
+lint_uses: 10 passed, 0 failed

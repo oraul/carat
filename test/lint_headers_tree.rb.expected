@@ -1,0 +1,10 @@
+ok   every class under carat/ has a header comment
+ok   class Error of carat/domain/json.rb has a header
+ok   class Parser of carat/domain/json.rb has a header
+ok   class Writer of carat/domain/json.rb has a header
+ok   the ProcessRunner header names the reader thread
+ok   the ProcessRunner header names the writer thread
+ok   the ProcessRunner header names the escalate thread
+ok   the ProcessRunner header names the Process.detach waiters
+ok   the ProcessRunner header no longer claims two threads are all
+lint_headers_tree: 9 passed, 0 failed

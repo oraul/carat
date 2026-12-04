@@ -1,754 +1,1397 @@
 # Codebase map
 
-Where everything is, by area. Read the section of the area a change touches, then only the files, tests, and design sections it names. `docs/architecture.md` is the binding design; this map is the index into the code. Every file under `carat/`, `bin/`, `test/`, `bench/`, and `tools/` has its home in exactly one area, under its Files or its Tests (a test's `.expected` snapshot goes with its test), and `test/lint.rb` fails when a file is missing here or a path named here does not exist. A change that adds, moves, or removes a file updates its area in the same pull request.
+A table of contents: layers, in each layer its context groups, in each group the names of its files and classes. A layer is a `##` heading and a context group a `###` heading under it. A group states its boundary in four lines: `Belongs:` what is in it, `Stays out:` what is not, `Uses:` the groups its files require, and `Rules:` the headings of `docs/architecture.md` and the conventions that apply there. An entry lists code spans only, the file or files first and, after a colon, the class names, so no class is described here: its header comment is its documentation, and `docs/architecture.md` holds each layer's concept and hard rules. A class name that several files declare is qualified, as `Explorer::Plugin`.
 
-Method names are given without line numbers; find them with `grep -n "def name"`. Designs are archived OpenSpec changes under `openspec/changes/archive/`, named without their date prefix, with the sections that explain the area.
+Every file under `carat/`, `bin/`, `test/`, `bench/`, and `tools/`, and `carat.rb`, sits in a group, and a test's `.expected` snapshot goes with its test; `test/lint.rb` fails when a file is missing here or a path named here does not exist, and reads the layers, the groups, and the entries by the rules of `test/lint_map.rb`. A change that adds, moves, or removes a file updates its group in the same pull request; `make new-use-case`, `make new-action`, `make new-ex-command`, `make new-test`, and `make new-plugin` take the group's name and write the entry. Designs are archived OpenSpec changes under `openspec/changes/archive/`, named without their date prefix.
 
-Areas:
-
-1. Build and CI
-2. Toolchain
-3. Configuration
-4. Composition and state
-5. Grammar and keymap
-6. Motions and text objects
-7. Operators and registers
-8. Edit path, transactions, and insert mode
-9. Undo and repeat
-10. Visual modes
-11. Windows and tabs
-12. Ex commands, the command line, and files
-13. Rendering
-14. Syntax highlighting
-15. Plugin host and API
-16. Explorer plugin
-17. Ports, drivers, and language services
-18. Tests and benchmarks
-
-The last section, Delivered changes, lists every change merged so far in order with what it left for later.
+Layers: Entities, Plugin API, Ports, Use cases, Adapters, Drivers, Doubles and test support, Plugins, Composition, Tests, Tools and build, Documents. The last section, Delivered changes, lists every change merged so far in order with what it left for later.
 
 ---
 
-## 1. Build and CI
+## Entities
 
-What: builds with `spin`, maps commands to `make` targets, runs the checks locally and in CI, and keeps the rule gates and the tools of the workflow.
+### Configuration records
 
-Flow: `make build` (release, `build/bin`) and `make dev-build` (development flags, `build/dev/carat`, analysis budget checked). `make check` runs `CHECK_STAGES`; `make stages` prints `FAST_STAGES`, the stages a push needs, and `tools/workflow.sh stages` the ones a branch's diff needs, which the workflow runs one at a time with `make check-stage S=NAME`; CI mirrors them after `tools/ci_scope.sh`, its differences recorded in the Makefile. `.claude/workflows/deliver.js` runs the workflow (`docs/workflow.md`): the planner writes the sprint files under `docs/sprints/`, the contributor runs the OpenSpec loop, the reviewer does the security review and the code review each round and the contributor applies its findings, the runner runs each mechanical step, a command of `tools/workflow.sh` or git, and returns its exit code, and the merger waits for CI and squash-merges; the push runs `tools/gates.sh origin` and `static`, and the open-pr Action opens the pull request from the archived `pr.md` with main's `tools/open_pr.sh`. The `metrics` stage writes `build/metrics/current.tsv` with `tools/metrics.sh`, which CI compares with the measurement of the last push to `main`.
+Belongs: the parsed `.caratrc` lines and their values, the `Config` that the options, the keymap, and the plugins read, the options, the trusted project roots, and the source of the generated default mirror and plugin registry.
 
-Files:
+Stays out: reading a file or a path from disk (a port and an adapter) and any key binding written in Ruby.
 
-- `carat.rb`: the production require graph, innermost layer first, ending with the plugin registry; requires no test double.
-- `carat/version.rb`: `Carat::VERSION`.
-- `tools/ci_scope.sh`: `answer` (`run`, its reason, `tools`, whether a changed path is one `TOOLS_RE` names, which the `Tools` step runs on, and `compile`, true when the checks run or on a push whose compile-cache probe, `CACHED`, missed, which main.yml's compiling steps run on); skips the compile, test, and bench steps for documentation-only changes (`documentation` in `tools/rules.sh`), the docs lint running on every pull request, a pull request whose merge commit differs only in such documentation from its newest earlier head whose spin check passed (`GREEN_LOOKUPS`), and a push to `main` whose tree passed as a pull request head. `ci.yml` runs the base's copy of it and of `tools/rules.sh`, read from the merge commit's first parent; `main.yml` runs its checkout's.
-- `tools/open_pr.sh`: the pull request opened on the branch push, from the `pr.md` that `tools/workflow.sh pr` writes: the open-pr workflow's `read` (refuses a branch of no allowed type, nothing to open when the branch is gone or holds no `pr.md` main's tree lacks, more than one refused, the file read with `git show` into title and body), `gate` (a given tools directory's pr-body gate and title scan, main's in the workflow), `rule` (with `gh api`, refuses unless the environment `AI` admits exactly one deployment ref, the branch `main`), and `open` (only this repository's open pull requests on the branch, a fork's of the same name neither counted nor edited: `gh pr create`, or `gh pr edit` by number of the one whose title or body differs from `pr.md`'s, more than one refused, read back by number equal but for trailing newlines).
-- `tools/analysis_budget.sh`: compiles `ANALYSIS_ROOTS` to C with `SP_TIMING=1`, prints analysis milliseconds and rounds, fails above `ANALYSIS_ROUNDS`; `--check` reads a report a build already wrote; `--fields` prints a report's milliseconds and rounds.
-- `tools/spinel_warnings.sh`: fails a build on a Spinel warning: `check LABEL FILE...` prints each warning line once and exits 1; with other arguments it is the compiler `spinel-doctor` runs through `SPINEL` in `make diagnose` and `diagnose-one`, logging the warnings to `SPINEL_WARNINGS_LOG`.
-- `tools/metrics.sh`: `measure` (rounds and analysis time of both roots, allocations and time per key of `DEFAULT_SCENARIOS`, `grep`'s allocation runs at 20 and 120 keys) and `compare` (fails on more allocations or rounds, warns on time above `TIME_TOLERANCE`).
-- `tools/gates.sh`: the rule gates `origin` (no `RISKY_CONFIG` key in `.git/config`, `core.hooksPath` among them, no hook but a sample in `.git/hooks`, the global and system configuration unread, the default fetch refspec, the one the agent guard takes, for every base (none only for a local one); an `origin/` base with a hosted origin and the commit `ls-remote` reports), `trailer`, `content` (every commit's added lines against each parent through `tools/scan_text.sh`, an added `.env` file by its unquoted name), `snapshots`, `docs` (also a spec change without the README and the architecture, or a process change without CLAUDE.md, unless a proposal in the diff says why), `scenarios` (each ADDED or MODIFIED delta spec scenario named by a test), `cases` (a changed code line of a shell script under `tools/` needs an added `expect` case in `tools/tools_test.sh`), `pr-body` (never a link), `attribution` (`.claude/settings.json`: the trailer only, no pull request text, no session link), and the group `static`, which the workflow runs before its push.
-- `tools/agent_guard.sh`: the guard of the contributor, planner, and reviewer, its one profile `contributor`; the PreToolUse hook of each of their agent files, run from origin's `main`, fetched from origin's address (any other than the one the hook line pins by the blob id of its https form refused, its ssh and scp forms included) into a new temporary bare repository with no global or system configuration, every object hashed on arrival, then removed, never read from the project's objects, configuration, or local `origin/main`, and refusing on any failure; a refusal of every call while `.git/config` sets a `RISKY_CONFIG` key (a copy of `rules.sh`'s) (`core.hooksPath` among them) or a fetch refspec other than a clone's, or `.git/hooks` holds a hook but a sample, or one of `LOCAL_FILES` (Claude Code's local settings, servers, and instructions) stands untracked at the top of the project, its git reading no global or system configuration; an allowlist listed in its header: `field` reads the hook's JSON (a line break marked), `lex` splits a command as the shell does (line continuations, comments, descriptors) and refuses expansions, substitutions, subshells, here-documents, and globs, `judge` matches each simple command to a form (`git_form`, `make_form`, `script_form`, `gates_form`, `files_form`), `word_rules` refuses a parent step, `write_target` judges every write by its real path (`real_path`), refusing a write outside the project, under `.git`, of a local settings file or the `.claude` directory (`LOCAL_SETTINGS`), or of the merger's message file `build/workflow/NAME/message` (`message_file`), which the merge reads after the merger's guard has compared it, `date_form` admits only `date`'s read options, and `worktree` admits an existing `tmp/.NAME` only as a linked worktree of the project.
-- `tools/workflow.sh`: the deterministic steps of the workflow (`docs/workflow.md`): `sprint-check`, `open`, `tdd` (each task's red commit fails and its fix passes, in a throwaway worktree), `outcome` (done and deferred sprint tasks, `docs/sprints/deferred.md`), `pr`, `message`, `preflight`, `stages` (the check steps the diff needs), and `wait`.
-- `tools/workflow_test.sh`: the tests of `tools/workflow.sh` in temporary repositories and of `.claude/workflows/deliver.js` with its agents stubbed, by group (`sh tools/workflow_test.sh GROUP`); `tools/tools_test.sh` runs it as one case.
-- `tools/sprint_refs_test.sh`: the test of the Spinel bump sprint's citations by group (`sh tools/sprint_refs_test.sh notes reads`): the lines of `docs/spinel-notes.md` it cites, and the Json reader counts and lint reads it states; `tools/tools_test.sh` runs its refusals.
-- `tools/git_sprint_test.sh`: the test of the git sprint's review findings by group (`sh tools/git_sprint_test.sh GROUP`, groups listed in its header): the text the sprint must say about the diff, the blame, the hooks and ssh policy, the push and pull request, the staged paths, the specs the transport change edits, and the status entries; `tools/tools_test.sh` runs its refusals.
-- `tools/spinel_pin_test.sh`: the test of the Spinel bump by group (`sh tools/spinel_pin_test.sh pin header facts`): the pin `make spinel-rev` prints, the vendored header holding every array the pinned Spinel reads, and the compile times, the dated and open notes of `docs/spinel-notes.md` rechecked at the pin, and no note citing the old pin alone; run it from the repository root.
-- `tools/async_port_test.sh`: the test of the async port sprint's documents by group (`sh tools/async_port_test.sh architecture`): what `docs/architecture.md` records of the async port, its fiber runner, and the later adapters; the `plugin-version` group, the plugin API's 2.18 in `carat/plugin_api.rb` and `docs/plugins.md`; the `idle-wording` group, the idle task's header saying a started slice goes on to its next pass; the `idle-wrap` group, that header wrapped at 80 columns; the `crash-doc` group, the `AsyncTask` header naming a task that cancels itself; the `blank-lines` group, the process runner with no stray blank line; the `test-versions` group, the test plugins that submit a task declaring API 2.18; the `requires` group, `plugin_task.rb` not requiring `task_requests` back; run it from the repository root; `tools/tools_test.sh` runs its refusals.
-- `tools/workflow_guard.sh`: the guard of the runner and merger, which each one's hook fetches from origin's main (the contributor, planner, and reviewer run `tools/agent_guard.sh`): the merger waits, reads GitHub with four fixed `gh api -X GET` forms in origin's repository, writes the squash message to `build/workflow/CHANGE/message`, and merges only its head with that message in one `gh api -X PUT` call, and the runner refuses the network, a push but the workflow's, and a git configuration change.
-- `tools/tools_test.sh`: `expect`, `fresh`, `docs`, `kit`, `guard`, `hook`; a green run prints only its `P/T passed` line, each `ok` line too with `TOOLS_TEST_VERBOSE=1`; the scope, the measurement, the pull request opened from `pr.md`, the guard (every bypass form of the contributor profile, the commands it lists, the hook lines), the docs lint, the generators, and every gate in temporary repositories, the Spinel warnings on a stub toolchain, the benchmark budgets, and `tools/workflow_test.sh` as one case.
-- `tools/rules.sh`: the forbidden-content patterns (`URL_RE` with bare hosts, `EMAIL_RE`, `SESSION_RE`, `MODEL_RE` with `MODEL_PATH_RE` and `MODEL_LINE_RE`, and the secrets `KEY_RE`, `TOKEN_RE`, `ASSIGN_RE`, and `BARE_ASSIGN_RE`, an unquoted assignment checked only in the configuration files of `CONFIG_PATH_RE`), `report` (the scanner's hits through `bad`), `RISKY_CONFIG`, the configuration keys the origin gate refuses, sourced by the scanner, the gates, and the docs lint; and `RECORDS_RE`, the records-only paths, `documentation` (those, a `LICENSE` file, and Markdown or `.claude/` files but those a test or tools case reads), and `TOOLS_RE` (the paths `make tools-test` reads), also sourced by `ci_scope.sh`.
-- `tools/scan_text.sh`: the one scanner of forbidden text, run by the content and pr-body gates, the docs lint, and `tools/pr_scan.sh`: files or standard input, or a diff's added lines (`--diff`, a `+++ ` line a header only before a file's first hunk), as `where:line: kind: text` rows (`ROWS`, `emit`: a URL split where a line wraps), one text per check (a configuration file's lines alone for `BARE_ASSIGN_RE`), `found` (a URL's user and secret shapes masked, a secret by label), and a binary file noted, not read.
-- `tools/pr_scan.sh`: the `scan` workflow's script: the title and body from the environment, each commit message, and each commit's added lines from `BASE_SHA` to `HEAD_SHA`, through the scanner beside it, the base commit's in the workflow (`shown`).
-- `tools/docs_lint.sh`: `make docs-lint`; `check_budgets` (`BUDGETS`), `check_required` (`REQUIRED`: `docs/design.md` exists), `check_content`, `check_wraps`, `check_paths` over the documents agents read, the backlog files of `docs/backlog/` among them (`RETIRED` paths, workflow v1's files among them (`RETIRED_V1`), allowed there, `RETIRED_QUEUE` in the lane queues; the checked change's own queue item left out, `own_items`), and `check_queue` with `check_lane` and `own_lane` (each lane queue within its own budget, `QUEUE_BUDGET_FEATURE` or `QUEUE_BUDGET_BACKLOG`, only the lane being checked read, both on main, a detached head, and a branch that adds a sprint file; every numbered item of `docs/queue-feature.md` and `docs/queue-backlog.md` with a tier and a size, and a `## Sprint` of 0 to 3 items in each lane, 0 once its deliveries drained it, with at most one pipeline item, a defect, T0 exempt, unless a line of the section begins `The user-approved exception`).
-- `tools/spec_validate.sh`: `make spec-validate`; a refusal of a symbolic link under `openspec/`, which the preview's copy would keep, then strict validation of `openspec/`, then each active change archived in a copy under `build/spec-preview/` and the copy validated strictly (`OPENSPEC_CMD` overrides the command for the tools test); its default runs OpenSpec at the exact version the Makefile's `OPENSPEC_PACKAGE` and the contributor's `npx` case of `tools/agent_guard.sh` name, which a tools-test case keeps equal.
-- `tools/new.sh`: the generators behind `make new-use-case`, `new-action`, `new-ex-command`, `new-test`, and `new-plugin`; `use_case`, `action`, `ex_command`, `test_program`, `plugin`, and the insertion helpers `before`, `after`, `sorted`, `map_file`, `map_test`; each checks every anchor before writing.
-- Outside the five roots: `Makefile` (`make help`), `spin.toml`, `.gitignore`, `.github/workflows/ci.yml` (pull requests only: the scope by the base's `tools/ci_scope.sh`, the full checks under the job `spin`, the required check, and the comparison with main's measurement), `.github/workflows/main.yml` (a push to `main` and a run by hand only, the job `main`: a lookup-only probe of the compile cache's exact entry, the scope, the full checks on `run`, and on `compile` the toolchain, the compile-cache warming, the development builds, main's measurement and its save, and the release build with its smoke test), `.github/workflows/branch-push.yml` (on a push of a `feature/`, `bugfix/`, `hotfix/`, `release/`, or `chore/` branch: no permissions, no checkout, no repository code, skipped on a deletion), `.github/workflows/open-pr.yml` (on the completion of branch-push, a `workflow_run` GitHub runs only from main: its one job, naming the environment `AI`, whose deployment refs are main alone, checks out main storing no token, every action pinned by its commit, checks that rule with the job's own token (`actions: read`, `tools/open_pr.sh rule`), reads the branch's new `pr.md` as data with main's `tools/open_pr.sh`, gates it with main's tools, and opens the pull request, or sets an open one's title and body, with `PR_TOKEN` and reads it back; no tag, no ref delete), `.github/workflows/scan.yml` (the pull request scan on opened, edited, reopened, and synchronize, `contents: read`, the text through `env:`, the base commit's `tools/pr_scan.sh` checked out to `base` without credentials and run in the head's checkout), `.github/pull_request_template.md`, `.claude/settings.json` (the attribution, the OpenSpec telemetry, the allowed gh api squash merge, the denied gh pr merge), `.claude/workflows/deliver.js` and `.claude/agents/` (the delivery workflow and its five agents, `docs/workflow.md`), `.claude/commands/opsx/` and `.claude/skills/` (the OpenSpec commands and skills), `docs/queue-feature.md`, `docs/queue-backlog.md`, and `docs/backlog/`, what the planner plans from, and `docs/examples.md` and `docs/spinel-notes.md`, the authoring guides the generators and the docs lint keep current.
+Uses: Frame and display, Grammar and keymap, Plugin records, Syntax and themes, Windows and layout
 
-Tests: `make check` itself; `tools/tools_test.sh`; `test/smoke_editor.rb` (area 18) runs the built binary.
+Rules: `docs/architecture.md`, Configuration; docs/conventions.md Coding conventions.
 
-Designs: `test-build` (One runner, one process per test; Development builds; The analysis budget comes from the runner's own compile; CI), `ci-speed-2` (The compile cache; The allocation budget at `-O 0`; The smoke test on a development build), `analysis-speed` (The budget counts re-narrowing rounds), `delivery-pipeline` (every section), `planner-and-metrics` (every section), `authoring-kit` (every section), `pipeline-speed` (every section).
+- `carat/domain/config.rb`: `Config`
+- `carat/domain/default_config.rb`
+- `carat/domain/options.rb`: `Options`
+- `carat/domain/rc_line.rb`: `RcLine`
+- `carat/domain/rc_parse.rb`: `RcParse`
+- `carat/domain/rc_parser.rb`: `RcParser`
+- `carat/domain/rc_value.rb`: `RcValue`
+- `carat/domain/registry_source.rb`: `RegistrySource`
+- `carat/domain/root_word.rb`: `RootWord`
+- `carat/domain/trusted_roots.rb`: `TrustedRoots`
 
-Rules: CLAUDE.md Hard rules and docs/conventions.md Commands; `docs/architecture.md` sections 2 and 10. A new command gets a target, a docs/conventions.md Commands line, and a README line; a new stage goes into `CHECK_STAGES` and CI or the recorded reasons; a new generator writes the shape of its golden example in `docs/examples.md` and gets a test in `tools/tools_test.sh`.
+### Editor state and messages
 
-## 2. Toolchain
+Belongs: the editor state the use cases share, the cursor with its positions and ranges, and the message list with its history and notices.
 
-What: fetches and builds the pinned Spinel commit with no Ruby interpreter, and keeps CRuby unreachable from every target.
+Stays out: any behavior that changes the state (use cases) and any drawing.
 
-Flow: `make toolchain` clones `SPINEL_REF` into `tmp/.spinel`, copies the vendored header in, builds, and installs `spinel`, `spin`, and `spinel-doctor` into `tmp/.toolchain`; `make spinel-header` writes that header for a new `SPINEL_REF` with the installed Spinel; every target exports `PATH` with `tmp/.toolchain/bin` and `tools/noruby/` first. `make doctor` reports the tools and `ruby: refused (stub)`; `make no-cruby` proves the stub refuses a snapshot-less `spin test`.
+Uses: Configuration records, Grammar and keymap, Selections, Windows and layout
 
-Files:
-
-- `tools/noruby/ruby`: POSIX `sh` stub that prints its refusal with its arguments to standard error and exits 127.
-- `tools/spinel/gen_respond_to_tables.rb`: the part of Spinel's CRuby generator that reads `src/builtin_ops.c`, `src/builtin_zero_ops.inc`, and `lib/spinel_rt.h`, as a Spinel program; `make spinel-header` compiles it with the installed `spinel` and runs it on the checkout.
-- `tools/spinel/spinel_rt_responds_generated.h`: the header Spinel's build would generate with CRuby, vendored at `SPINEL_REF`; regenerated by `make spinel-header` in the pull request that bumps the pin.
+Rules: `docs/architecture.md`, Entities; docs/conventions.md Coding conventions.
 
-Tests: `make no-cruby`, `make doctor`.
+- `carat/domain/cursor.rb`: `Cursor`
+- `carat/domain/editor_state.rb`: `EditorState`
+- `carat/domain/message_history.rb`: `MessageHistory`
+- `carat/domain/messages.rb`: `Messages`
+- `carat/domain/notices.rb`: `Notices`
+- `carat/domain/position.rb`: `Position`
+- `carat/domain/range.rb`: `Range`
 
-Designs: `toolchain-under-tmp` (Decisions), `no-cruby-guard` (Decisions).
+### Grammar and keymap
 
-Rules: CLAUDE.md Hard rules (Ruby 4 only through Spinel) and docs/conventions.md Stack; bump `SPINEL_REF` in its own pull request after `make check` passes.
+Belongs: keys and their notation, the keymap with its per-mode lookup, the count-operator-motion grammar and the command it yields, the input state, and the palette and key hint records.
 
-## 3. Configuration
+Stays out: the handlers an action runs (use cases) and decoding bytes from the terminal (an adapter).
 
-What: reads `.caratrc` lines (shipped defaults, the user file, the project file) into a `Config` that options, the keymap, and plugins read, and generates the default mirror and the plugin registry.
+Uses: Configuration records, Motions and search, Operators and registers
 
-Flow: `bin/carat.rb` builds `RcConfigGateway` over the file driver; `EditorAssembly` calls `ConfigPort#load` once, which runs `Config#read_defaults` (the embedded `DEFAULT_CARATRC`) and `Config#read` for `~/.config/carat/caratrc` and the untrusted `.caratrc`; each line goes through `RcParser.parse` into an `RcParse` and then `RcLine.from_parse`; `Options.from_config` applies `option.*`, `Keymap#add_checked` the `keymap.*` lines, the plugin host `plugin.<name>.*`; problems are noted with `Config#note` and reported in file and line order (`Config#report`), the first shown after startup. `make gen-config` runs `bin/carat-gen-config.rb`, which writes `carat/domain/default_config.rb` from `config/default.caratrc` and `carat/plugins/registry.rb` through `RegistrySource.render` from `config/plugins.caratrc`.
+Rules: `docs/architecture.md`, Entities; `docs/architecture.md`, Configuration.
 
-Files:
+- `carat/domain/command.rb`: `Domain::Command`
+- `carat/domain/command_grammar.rb`: `CommandGrammar`
+- `carat/domain/input_state.rb`: `InputState`
+- `carat/domain/key.rb`: `Key`
+- `carat/domain/key_hints.rb`: `KeyHints`
+- `carat/domain/key_notation.rb`: `Result`
+- `carat/domain/keymap.rb`: `Keymap`
+- `carat/domain/keymap_match.rb`: `KeymapMatch`
+- `carat/domain/keymap_node.rb`: `KeymapNode`
+- `carat/domain/mode.rb`: `Mode`
+- `carat/domain/palette.rb`: `Palette`
 
-- `bin/carat-gen-config.rb`: the generator; writes only what changed and refuses a line that does not read.
-- `carat/domain/rc_parser.rb`: `RcParser.parse`, `parse_range`, `key?`, `illegal?`, `unquote`, `failure`; walks a line's bytes into a key and words, with quotes, escapes, and comments, refusing control characters and bytes that are not UTF-8.
-- `carat/domain/rc_parse.rb`: `RcParse`, one parse result; `ok?`, `blank?`.
-- `carat/domain/rc_line.rb`: `RcLine`, a kept setting with file label, ordinal, line number, scope, name, and words; `from_parse`, `problem`, `order`, and `problem_at` and `order_at` for a line that did not read.
-- `carat/domain/rc_value.rb`: `RcValue` bool, integer, string, and list kinds; `valid?`, `expectation`, `text`, `number?`.
-- `carat/domain/config.rb`: `Config`; `read_defaults`, `shipped?`, `read`, `refuse`, `line_at`, `last`, `note`, `report` (a stable merge of the ascending runs the readers note); scope and language checks (`lsp.root` needs a root, by `RootWord.root?`, and a command), `leader` and `leader_problem` (the leader rule the keymap reads), the keymap words `NONE`, `GROUP`, `LEADER`, `DEFAULT_LEADER`; the project file refused language commands, key-sequence bindings, `keymap.leader`, bindings to an action outside the allowlist `PROJECT_BINDABLE` (`project_bindable?`), or in the text-entry `TEXT_MODES` to an action outside `TEXT_BINDABLE`, or to one of `PROMPT_ACTIONS` outside `PROMPT_MODES` (`project_bindable_in?`) or on keys typed while editing text (`typed_while_editing?`), bindings, `none` included, of the held keys (`held_keys`: the defaults' and user's keys bound to such an action, a key sequence, `mode.cmdline`, or `completion.close`), and bindings but `none` of keys starting or beginning a held key (`held_overlap`), each problem returned by `language_problem` or `binding_problem` and noted by `add`.
-- `carat/domain/default_config.rb`: generated, `DEFAULT_CARATRC`; never edited by hand.
-- `carat/domain/root_word.rb`: `RootWord.root?`, what a root word is (`~`, `~/...`, or absolute, no `.` or `..` segment), the one rule of the configuration reader and of `TrustedRoots.root_of`.
-- `carat/domain/trusted_roots.rb`: `TrustedRoots.cover?`, whether the last `language.trusted_roots` line covers the working directory, and `under?`, one root word, a `language.<name>.lsp.root` root's rule too; the language gateway (area 17) and the plugin host's `run_program` (area 15) ask it.
-- `carat/domain/options.rb`: `Options` record (`icons`, `timeoutlen`, `undolevels`, `theme`, `syntax_on`, `cursorline`, `hidden` (on; read by `SwitchBuffer` and `FileCommandHandler`), `keyhints_delay` (0 to 10000), `breadcrumbs` (`auto`, `always`, `never`), `showtabline` (0, 1, 2; 1 in code, 2 shipped, read by `BufferList#tab_row?`), and the rest); `from_config`, `apply` (the kind, then `problem`, then `assign`), `problem` (the message a line would note, shared with `:set`: each number through `range_problem`, tabstop 1 to 9999, shiftwidth, scroll, and scrolloff 0 to 9999, timeoutlen and undolevels 0 to 10000; each named value through `word_problem`), `assign`, `value_of` (the value as a line words it), `shipped` (the options of `config/default.caratrc` alone), `tab_width`, `jump_takes_tab?` (the jumptab rule, read by `VisitTarget` and `WalkJumps`), `gt_follows_buffers?` (the gt rule, read by `TabHandler`), `list` and `listchars` (`listchar_code` with the ASCII marks, read by `WhitespaceMarks`, over the private `listchars?` and `listchar_value`, which share the item scan of `item_stop` and `item_colon`).
-- `carat/domain/registry_source.rb`: `RegistrySource.render`, `entry?`, `names`; the registry text from the plugin list lines.
-- `carat/adapters/rc_config_gateway.rb`: `RcConfigGateway#load`, the `ConfigPort` driver over `FilePort` (`home`, `cwd`); refuses a linked project file, a file that is not regular, and one over `LIMIT`, and reads the project file with `read_no_link`.
-- Outside the five roots: `config/default.caratrc` (every default option, binding, language command, and plugin setting) and `config/plugins.caratrc` (`plugin.<name> <path> <class>` per compiled plugin).
+### Motions and search
 
-Tests: `test/domain_rc_parser.rb`, `test/domain_options_config.rb`, `test/adapters_config_gateway.rb`, `test/config_sync.rb` (the mirror and the registry match their sources, the defaults read cleanly and bind every mode), `test/domain_trusted_roots.rb`.
+Belongs: every motion and text object as a pure function of text and count, the search state with its patterns and budget, the runs and walkers they share, and the find memory.
 
-Designs: `caratrc-config` (all Decisions), `dependency-injection` (Configuration problems at load time), `state-and-ports` (Configuration).
-
-Rules: docs/conventions.md Coding conventions (key bindings are never hard-coded; regenerate with `make gen-config`); `docs/architecture.md` section 7.
-
-## 4. Composition and state
-
-What: builds every record and collaborator once and wires them; the editor state the use cases share.
-
-Flow: `bin/carat.rb` checks the arguments and the terminal, installs `Signals`, builds the drivers and the gateway, and hands them to `EditorAssembly.new`; `EditorAssembly#open` opens the file, or starts the `StartScreen` for no file or a directory; `MainLoop#run` calls `EditorAssembly#render` and `InputController#pump`. Every handler returns an `Outcome`, shown through `Reporting#report`.
-
-Files:
-
-- `bin/carat.rb`: entry point and the only place drivers are constructed; runs `MainLoop` inside the single-call `STDIN.raw` block, entering the screen and opening the file inside the `ensure` that leaves it.
-- `carat/adapters/editor_assembly.rb`: `EditorAssembly`; `initialize` (reads the configuration once, builds the wiring ledger first, records and collaborators with a reader for each, records what each readerless holder was handed right after its construction, builds the ex table and runner before the plugin host, has each feature `register` its handlers, core ex commands before plugin commands, registers and activates plugins, then adds the configuration's bindings with `add_checked`), `open` (the recent files an earlier run kept join the list first, from the state file), `close` (writes them for the next run, from `bin/carat.rb`'s `ensure`), `render` (resize, `PluginHost#resized`, `ArrangeView`, `HighlightView`, `FramePresenter`, `ScreenPresenter#use_theme` with the options' palette and background, `ScreenPresenter#present`), `config_errors`.
-- `carat/adapters/wiring_ledger.rb`: `WiringLedger`, what the assembly handed each readerless holder, by holder and keyword; `record`, `held` (nil for a pair never recorded); read by the guard, written only at start.
-- `carat/domain/message_history.rb`: `MessageHistory` record, the messages and notifications shown (an error of several lines whole), oldest first, the oldest past 500 dropped, built once by the assembly; `add`, `count`, `text_at`, `to_s`, `clear`.
-- `carat/domain/notices.rb`: `Notices` record, at most three notifications with their levels, deadlines (3, 5, or 8 seconds), and serials, each of one line kept in the message history; `add`, `expire`, `wait`, `count`, `text_at`, `level_at`, `serial_at`; fed by the language gateway, expired by the input controller, drawn by the frame presenter.
-- `carat/domain/editor_state.rb`: `EditorState`, the thin aggregate of the current view (tab list, mode, options, command line, message, the message history, quit flag, pending block insert, screen size, `normal_depth`, the running `:normal` commands); `show` (keeps a one-line message or an error in the history), `show_output` (keeps nothing), `resize`, `tab`, `window`, `buffer`, `cursor`, `current_line`, `max_col`, `clamp_col`, `selection`, `end_visual`, `list_message?`, `clear_message`.
-- `carat/domain/position.rb`: `Position` value; `sure`, `before?`, `to_a`.
-- `carat/domain/range.rb`: `Range` value; `charwise`, `normalized`.
-- `carat/domain/cursor.rb`: `Cursor` record (`row`, `col`, `want_col`); `position`, `move_to`.
-- `carat/domain/messages.rb`: `Messages`, messages several use cases show (`NO_NAME`, `E36`, `E37`, the register refusals, `not_an_editor_command`, `seconds_ago`).
-- `carat/use_cases/outcome.rb`: `Outcome`; `success`, `failure`, `none` (shared), `from_print` (the lines `:p` showed, `printed`).
-- `carat/use_cases/concerns/reporting.rb`: `Reporting#report(state, outcome)`, the one place an outcome reaches the message row.
-
-Tests: `test/adapters_assembly.rb` (every holder of a shared object holds the one the assembly built, read through its reader or, for a holder of a readerless directory, through `WiringLedger#held`; each holder the assembly keeps reading its shared objects out or recorded in the ledger from the object its construction passes, and no public reader or accessor in a directory of `READERLESS_DIRS`, as `lint` checks), `test/editor_normal.rb`, `test/adapters_editor_assembly_close.rb` (closing the assembly cancels every running task).
-
-Designs: `state-and-ports` (The records; Wiring; Constructors), `dependency-injection` (Outcomes and the Reporting concern; Constructors), `editor-foundation` (Entities; Use cases), `data-value-objects`, `struct-record-types`, `struct-keyword-init` (all Decisions).
-
-Rules: docs/conventions.md Coding conventions (keyword constructors, shared objects built once in `EditorAssembly`, record kinds, concerns); `docs/architecture.md` sections 3 and 4.
-
-## 5. Grammar and keymap
-
-What: turns key codes into commands: decoding, keymap lookup per mode, the count-operator-motion grammar, and dispatch to the handler registered for each action.
-
-Flow: `InputController#pump` reads bytes, `KeyDecoder#feed` turns them into key codes, `HandleKey#call(state, code)` tries a scratch buffer's keymap, then the mode's keymap (`Keymap#lookup` over `KeymapNode` with a `KeymapMatch`), and feeds actions to `CommandGrammar#accept` (or `accept_visual`), which reads each action's kind from `ActionTable#kind_of`; a complete `Command` goes to `Dispatcher#call`, which finds the handler (`ActionTable#find`), runs it inside a transaction on the current buffer, records the last change, and reports the `Outcome`; then the plugin host observes and `ArrangeView` runs. `Key::TIMEOUT` resolves keys `HandleKey` kept `:pending` after `timeoutlen`; keys it kept `:waiting` (a lone prefix in a grammar mode) wait for the next key with no deadline.
-
-Files:
-
-- `carat/adapters/key_decoder.rb`: `KeyDecoder`; `feed`, `flush`, `pending?`, `encode`; a CSI modifier is read only for Ctrl on the page keys; `ESC [ Z` is `<S-Tab>`. The text of a bracketed paste (`ESC [ 200 ~` to `ESC [ 201 ~`) is decoded to codes with `Key::PASTED` set: printable characters, a tab, one newline for CR, LF, or CRLF, and every other control byte, `Esc` included, dropped; `flush` leaves a paste that stopped short.
-- `carat/adapters/idle_task.rb`: `IdleTask`, the idle work as one `AsyncTask`: slices (the language services' poll, the arrived completion, hover, definition, and signature answers, the notices' expiry, the plugins' first idle), the task parking between two with the port's `pass`, `steps`, `done`, `take_served`, and `redraw?` for the slices' changes.
-- `carat/adapters/input_controller.rb`: `InputController`; `pump` (the async port's `tick` in place of the terminal's wait, a result it applied redrawing; the notifications expired at an idle read and the read's wait cut to the next one's deadline; the `timeoutlen` wait from the options; the start screen's next frame, `tick`, and its dismissal on a key; a 0.02 second wait while the language services wait; the idle work submitted at an idle read as an `IdleTask` and ticked at once, cancelled when a key is read (`idle`); `ShowKeyHints` once `keyhints.delay` passed over a `:waiting` key), `decoder`.
-- `carat/domain/key.rb`: `Key` codes; `printable?`, `alt?`, `base`, `char`, `TIMEOUT`.
-- `carat/domain/key_notation.rb`: `KeyNotation`; `parse`, `resolve`, `format`, `caret` (the palette's `^W`), `control_code`, `special_name`; Vim notation such as `<C-w>`.
-- `carat/domain/mode.rb`: `Mode`; `from_name`, `name_of`, `visual?`, `grammar?` (the modes the grammar reads), `visual_kind`, `for_kind`.
-- `carat/domain/keymap.rb`: `Keymap`; `action_name?`, `pick_from` (the `keymap.pick` lines as a pick list's keymap), `from_lines`, `add_lines`, `add_checked` (applies the configuration's keymap lines, `none` unbinding, refuses an unknown action and more than `MAX_KEYS` (64) keys, notes problems; `keymap.group` names a normal-mode prefix in `groups`, apart from the tries), `bind`, `bind_owned`, `remove_owner`, `node_at`, `group_of`, `lookup`.
-- `carat/domain/keymap_node.rb`: `KeymapNode` trie node; `child?`, `child_for`, `child_named`, `leaf?`, `child_keys`, `binding_count`.
-- `carat/domain/keymap_match.rb`: `KeymapMatch` value (`kind`, `value`), a lookup result.
-- `carat/domain/command.rb`: `Command` value (`register`, `count`, `operator`, `action`, `char`, `linewise`, `keys`); `plain`, `count_or`, `operator?`.
-- `carat/domain/command_grammar.rb`: `CommandGrammar` state machine; `accept`, `accept_visual`, `take`, `reset`, `wants_char?`, `pending?`, `display`; `LAST_KEY_DOUBLED`, the operators doubled by their last key (`gcc`).
-- `carat/domain/input_state.rb`: `InputState`, the pending keys and the grammar, owned by `HandleKey`; `pending?`, `take_keys`.
-- `carat/use_cases/handle_key.rb`: `HandleKey#call`; ends in `FollowHover` only while a documentation float is recorded and in `FollowSignature` only while a call is followed; a typed `(` or `,` in insert mode calls `RequestSignature`; `HideKeyHints` first while the hints show, `FollowPalette` last while the palette follows, then the action its Enter chose; a plugin's live prompt keymap answers first on the command line and `PluginHost#follow_prompt` ends the key while one is open.
-- `carat/use_cases/dispatcher.rb`: `Dispatcher#call`; an arrow key in insert mode closes the session's undo state and opens the next; under `:normal` an open transaction is joined, not closed.
-- `carat/use_cases/actions/action_handler.rb`: `ActionHandler`, the input port of an action: `kind`, `repeat`, `breaks_insert?`, `call(state, command)`.
-- `carat/use_cases/actions/action_table.rb`: `ActionTable`; `register` (with the action's short description), `describe`, `register_namespace` (for `plugin.`), `find`, `kind_of`, `include?`, `names`.
-- `carat/use_cases/actions/normal_mode_handler.rb`: `NormalModeHandler`, leaving a visual mode itself.
-- `carat/use_cases/actions/message_handler.rb`: `MessageHandler`, the quit hint and the reserved actions.
-- `carat/use_cases/actions/file_handler.rb`: `FileHandler.register` (`file.save`, `quit.all`, `quit.write_all`); `:w`, `:qa`, and `:wqa` through `SaveFile`, `SaveAll`, and `QuitAll` for the leader groups and Ctrl-S.
-- `carat/use_cases/actions/buffer_handler.rb`: `BufferHandler.register` (`buffer.list`, `buffer.next`, `buffer.previous`, `buffer.first`, `buffer.last`, `buffer.delete`); `:ls`, `:bn`, `:bp`, `:bfirst`, `:blast`, and `:bd` through the buffer use cases, a count stepping or naming the buffer.
-- `carat/domain/key_hints.rb`: `KeyHints`, the key hints float's id; `showing?`.
-- `carat/domain/palette.rb`: `Palette`, the command palette's entries (names, keys, descriptions), matches and the field that ranked each, selection, typed text, float, and the action Enter chose; `PROMPT`, the prompt text of its float's first row, shared with the finder; `start`, `add`, `move`, `selected_entry`, `take_chosen`, `following?`.
-- `carat/use_cases/discovery/show_key_hints.rb`: `ShowKeyHints#call`, the float of the keys after a waiting prefix (descriptions, group names, an unnamed prefix named by its actions' shared segment), in columns as a panel centered at the bottom, once `keyhints.delay` passed, closing a shown one through `HideKeyHints`; rows cut by cells (`DisplayWidth.cut`).
-- `carat/use_cases/discovery/hide_key_hints.rb`: `HideKeyHints#call`, closes the hints float on the next key.
-- `carat/use_cases/discovery/open_palette.rb`: `OpenPalette#call`, builds the palette's entries (core actions, enabled plugins' actions, ex commands, each with its first normal-mode key, a control key in caret notation) and opens the `>` prompt.
-- `carat/use_cases/discovery/follow_palette.rb`: `FollowPalette#call`, after each key while the palette follows: filters by `FuzzyMatch`, reopens the menu float, titled `Commands N/M` with the query row (`PROMPT` and the typed text) before the list rows, centered at each placement (`FloatWindow#centered`), its columns (description, name, key on the right, the name left out when narrow and the key too at the narrowest) measured in cells (`DisplayWidth.cut`, `bytes_within`, `text_width`), a cut marked `…` or `>`, the name and the matched characters styled in the Pmenu extra and match groups, closes it once the command line closed.
-- `carat/use_cases/actions/palette_handler.rb`: `PaletteHandler.register` (`palette.open`, `palette.next`, `palette.previous`); opens the palette or moves its selection.
-
-Tests: `test/domain_keys.rb`, `test/domain_keymap.rb`, `test/domain_grammar.rb`, `test/adapters_key_decoder.rb`, `test/use_cases_actions.rb` (the tables, the kinds, every handler returning an `Outcome`, the action table against `docs/actions.md`), `test/editor_grammar.rb`, `test/editor_leader.rb`, `test/editor_key_hints.rb` (the delay, groups, columns, closing), `test/editor_palette.rb` (opening, filtering, selection, running an action and an ex command), `test/editor_key_queue.rb` (a key sequence a binding queues, from a typed key, the completion layer, and a timeout), `test/adapters_idle_tasks.rb` (the idle work as one task parking between its slices, none for a key read, a redraw only when a slice served), `test/adapters_idle_keys.rb` (a key handled at the idle task's next pass and dropping it, a task submitted while a key waits starting after it), `test/adapters_escape_remaining.rb` (a pending escape waited for the time it has left when a timer shortens the tick), `test/adapters_escape_wait.rb` (a pending escape byte flushed only once ESCAPE_TIMEOUT has passed, whatever ends the tick early).
-
-Designs: `command-grammar` (The grammar sits between the keymap and the dispatcher; Counts are optional; Dispatcher receives a Command; Bindings), `dependency-injection` (Input ports; The grammar reads kinds), `editor-foundation` (Use cases).
-
-Rules: docs/conventions.md Coding conventions (bindings in `config/default.caratrc` only; every action has a handler and a line in `docs/actions.md`; the action kinds; a new motion binds in five modes); `docs/architecture.md` sections 4, 5.1, and 8.1.
-
-Bench: `palette` (typing into the command palette, each key refiltering its entries and reopening the menu float).
-
-## 6. Motions and text objects
-
-What: every motion as a function of state and count, the text objects as ranges, and pattern search.
-
-Flow: `MotionHandler` (kind `:motion` or `:find`) calls `Move#call`, which asks `Motions.call` for a target and moves the cursor; an operator's motion or `TextObjectHandler`'s object reaches `Operate` (area 7); `;` and `,` repeat through `LastFind`. Search: `/` and `?` (kind `:search`) make the grammar wait for a pattern; `HandleKey` opens the prompt through `OpenSearchPrompt`, and when Enter closed it hands the text to the grammar, whose command `SearchHandler` runs through `JumpToMatch` or `Operate` through `FindMatch`; `n N * # g* g#` are `:motion` actions on the same path. `VimPattern` translates the pattern for Spinel's engine and `Search` matches line by line under a `SearchBudget` (`docs/spinel-notes.md`).
-
-Files:
-
-- `carat/domain/motions.rb`: `Motions`; `call`, `for_command`, `remember`, `NAMES`, `FIND_NAMES`, `JUMP_NAMES` with `jump?` (the motions that record a jump), and one function per motion (`left`, `right`, `line_end`, `find_char`, `vertical`, `word_forward`, `word_backward`, `word_end`, `sentence_forward`, `paragraph_forward`, `screen`, `match_pair` and `percent_line` for `%`, and the rest). `vertical` counts a closed fold of the window as one row.
-- `carat/domain/motion.rb`: `Motion` value (`target`, `linewise`, `inclusive`, `want`), a target with its kind, never a range.
-- `carat/domain/walker.rb`: `Walker`, classifies the code points of the line it walks; `step_forward`, `step_backward`, `char_class`.
-- `carat/domain/sentence_starts.rb`: `SentenceStarts`; `add`, `index_at`, `after?`, `before?`.
-- `carat/domain/find.rb`: `Find` value (`char`, `forward`, `till`) of `f F t T`; `reversed`.
-- `carat/domain/last_find.rb`: `LastFind`, the `;` and `,` repeat; `remember`.
-- `carat/domain/text_objects.rb`: `TextObjects`; `call`, `object?`, `NAMES`, `word`, `sentence`, `paragraph`, `pair`, `quote`; `textobject.comment` from `Comments.block`.
-- `carat/domain/runs.rb`: `Runs`, the character class runs of a line; `add`, `class_at`, `index_of`.
-- `carat/use_cases/move.rb`: `Move#call`.
-- `carat/use_cases/actions/motion_handler.rb`: `MotionHandler.register`, registers `Motions::NAMES` and `FIND_NAMES`.
-- `carat/use_cases/actions/text_object_handler.rb`: `TextObjectHandler.register`, registers `TextObjects::NAMES`.
-- `carat/domain/vim_pattern.rb`: `VimPattern`; `compile`, `compile_search` (`~` the last replacement), `compile_substitute`, `escape`, `pattern_end` and the compiler's one collection scan `collection_close`; the magic modes, Vim's errors, `MAX_SIZE`, and no backtracking construct.
-- `carat/domain/search_pattern.rb`: `SearchPattern` value (`source`, `regexp`, `size`, `error`); `ok?`, `refused`, `none`.
-- `carat/domain/search.rb`: `Search`; `find`, `match_at`, `last_before`, `searchable` (U+FFFD for illegal bytes), `action?`, `PROMPT_NAMES`, `MOTION_NAMES`, and the messages.
-- `carat/domain/search_budget.rb`: `SearchBudget`, the work a search (`SEARCH`) or a frame (`FRAME`) may do; `charge`, `refund`, `reset`.
-- `carat/domain/search_hit.rb`: `SearchHit`, where a search landed, its status and message; `land`, `refused`.
-- `carat/domain/last_search.rb`: `LastSearch`, the pattern `n` repeats and what is highlighted; `remember`, `hide`, `show`, `recompile`, `preview_at`, `highlighted`, `drawn`.
-- `carat/domain/search_prompt.rb`: `SearchPrompt`, the open `/` or `?` prompt; `open`, `restore`, `enter`, `take_text`, `prefix_of` (the prompt character).
-- `carat/domain/history.rb`: `History`, a prompt's entries; `add`, `older`, `newer`, `restart`.
-- `carat/use_cases/search/find_match.rb`: `FindMatch#call`, a search command to a `SearchHit`, remembering the pattern, the `/` register, and the history.
-- `carat/use_cases/search/jump_to_match.rb`: `JumpToMatch#call`, moves the cursor to the hit; the pattern echo is shown with `show_output`, so the history does not keep it.
-- `carat/use_cases/search/open_search_prompt.rb`: `OpenSearchPrompt#call`, opens the prompt for the grammar.
-- `carat/use_cases/search/preview_search.rb`: `PreviewSearch#call`, incsearch.
-- `carat/use_cases/actions/search_handler.rb`: `SearchHandler.register`, registers `Search::PROMPT_NAMES` (`:search`) and `MOTION_NAMES` (`:motion`).
-- `carat/use_cases/ex/nohlsearch_command_handler.rb`: `NohlsearchCommandHandler.register` (`:noh[lsearch]`), hides the highlight.
-
-Tests: `test/editor_motions.rb`, `test/editor_text_objects.rb`, `test/domain_vim_pattern.rb`, `test/domain_search.rb`, `test/editor_search.rb`.
-
-Designs: `command-grammar` (Motions return a target with its kind; Text objects return a range); `buffer-search` (Translate to Spinel's engine; Charge a budget before the engine runs; The grammar reads a pattern).
-
-Rules: a new motion needs a binding in `normal`, `operator_pending`, `visual`, `visual_line`, and `visual_block`, a row in `docs/compatibility.md`, and a table-driven test.
-
-Bench: `lh`, `j`, `w`, `lh-utf8`, `j-utf8`, `long-ascii`, `long-utf8`, `n`.
-
-## 7. Operators and registers
-
-What: the operators over motions, text objects, and doubled forms, the standalone edits, and the registers they write and read.
-
-Flow: `OperatorHandler` (kind `:operator`, the nine pending operators `d c y > < g~ gu gU gc`) and `EditHandler` (`x s S C D Y J p P r ~`) run `Operate#call` or a standalone use case; `Operate` resolves the range from `Motions.call` or `TextObjects.call`, runs `Operators.extract`, `delete`, `shift`, `recase_range`, or `join`, and writes `Registers#yank` or `Registers#delete` by Vim's rules; `PutRegister` reads `Registers#read` and calls `Operators.put` or `put_block`.
-
-Files:
-
-- `carat/domain/operators.rb`: `Operators`; `extract`, `delete`, `put`, `join`, `extract_block`, `delete_block`, `put_block`, `shift_block`, `shift`, `unindent`, `recase`, `recase_letter`, `recase_row`, `recase_rows`, `recase_range`, `make_indent`.
-- `carat/domain/operator_kind.rb`: `OperatorKind`, the nine operator action names (`COMMENT` for `gc`) and `zf`.
-- `carat/domain/comments.rb`: `Comments`; the marker table `MARKERS` by filetype (`#` by default), `marker_for`, `blank?`, `commented?`, `toggle`, `uncommented`, `block`: the `gc` toggle and its text object.
-- `carat/domain/register_entry.rb`: `RegisterEntry` (charwise, linewise, or blockwise); `charwise`, `lines`, `block`, `linewise?`, `blockwise?`, `joined`.
-- `carat/domain/registers.rb`: `Registers` (unnamed, named, numbered, small delete, black hole, read-only `. : % /`); `yank`, `delete`, `read`, `read_with_file`, `numbered_at`, `valid_name?`, `read_only?`, `unnamed?` (a name standing for no register in particular).
-- `carat/use_cases/operate.rb`: `Operate#call`; refuses a read-only register with `E354`; `g~ gu gU` change the case of the range and write no register; `zf` makes a fold of the range, and a linewise range reaches over the closed folds at its ends.
-- `carat/use_cases/replace_chars.rb`: `ReplaceChars#call` (`r`).
-- `carat/use_cases/toggle_case.rb`: `ToggleCase#call` (`~`).
-- `carat/use_cases/put_register.rb`: `PutRegister#call` (`p`, `P`).
-- `carat/use_cases/join_lines.rb`: `JoinLines#call` (`J`).
-- `carat/use_cases/actions/operator_handler.rb`: `OperatorHandler.register`.
-- `carat/use_cases/actions/edit_handler.rb`: `EditHandler.register`, the standalone edits over a fixed operand.
-- `carat/use_cases/ex/register_command_handler.rb`: `RegisterCommandHandler` (`:registers`, `:display`); `line`.
-- `carat/use_cases/visual/comment_selection.rb`: `CommentSelection#call`, visual `gc` toggling the comment of the selected lines in every visual mode.
-
-Tests: `test/domain_registers.rb`, `test/editor_operators.rb`, `test/editor_registers.rb`, `test/editor_case_operators.rb`, `test/editor_comments.rb`.
-
-Designs: `command-grammar` (Operators are functions over ranges), `undo-and-registers` (Registers), `visual-modes` (Registers get a kind), `use-case-boundaries` (The splits; Shared logic).
-
-Rules: docs/conventions.md Coding conventions (use cases expose one `call`; shared logic in the domain).
-
-Bench: `ddp`, `dd`, `r`, `ciw`.
-
-## 8. Edit path, transactions, and insert mode
-
-What: every change to buffer text goes through one splice in `Buffer`, is recorded, and is grouped into a transaction per command, insert session, or plugin edit request; insert mode types through it.
-
-Flow: a use case calls a `Buffer` primitive (`insert`, `delete`, `replace`, `set_lines`, `reload`), which ends in the private splice: `LineSplice.apply` changes the line array in place, a `ChangeRecord` joins the open `Transaction`, the sign layers and the syntax cache shift. `Dispatcher` opens `begin_transaction` and closes `commit_transaction` (only when the open returned true); `LeaveInsert` closes the insert session's. A closed transaction goes to the file buffer's `UndoTree` and through `BufferFeed#push` as a `BufferNotice` to `TabList#clamp_cursors` and the plugin host. Insert mode: `InsertModeHandler` enters, `InsertTextHandler` routes typed keys to `InsertText`, `BreakLine`, `EraseCharacter`, and `InsertTab`, each noting its step in `LastChange`; `LeaveInsert` repeats a block insert and stores the typed text in the `.` register.
-
-Files:
+Stays out: moving the editor's cursor (use cases) and reading a file.
 
-- `carat/domain/buffer.rb`: `Buffer` record; the primitives `insert`, `delete`, `replace`, `set_lines`, `reload`; `begin_transaction`, `commit_transaction`, `transaction_open?`, `transaction_size`, `transaction_edits` (the edits the open transaction took, merged ones included, which `Dispatcher` compares to tell a key under `:normal` that changed the text), `begin_history`, `start_at`, `transaction_mark`; `revert`, `reapply`, `revert_to`; `modified?`, `mark_saved`, `mark_unsaved`, `settle_saved`; `rename`, `detect_filetype`, `assign_filetype`, `name_start` and `parent_start` (the bytes where the last segment and the folder holding it start, which the buffer tabs write from without cutting the path); `from_text`, `to_text`, `line`, `line_count`, `text_of`, `lines_of`, `first_nonblank`, `indent_of`; `marked_row` (the row a plugin draws as the current entry, -1 for none), `place_sign`, `clear_signs`, `sign_at`, `sign_group_at`, `shown_layer_index` (the one layer both read, which `FramePresenter` reads once per row); `set_diagnostics`, `clear_diagnostics`, `diagnostic_at` (a language server's diagnostics as the `lsp.diagnostics` sign layer and per-line marks that move with the lines); `styled?`, `style_at` (a documentation buffer's `SyntaxLine` per row, kept for the row's string); `scratch?`; the `readonly` member (a file buffer never written). `track_folds` and `untrack_folds` name the window folds every splice moves (`fold_lists`).
-- `carat/domain/text_lines.rb`: `TextLines.split`, text cut at its newlines by bytes, so bytes that are not UTF-8 stay in their lines; used by `from_text`, `joined`, `RegisterEntry#lines`, `:registers`, and messages of several lines.
-- `carat/domain/line_splice.rb`: `LineSplice.apply` (per-line `insert` and `delete_at` up to `SMALL` lines, one tail move above) and `shift_marks`.
-- `carat/domain/change_record.rb`: `ChangeRecord` (buffer id, row, removed and inserted lines sharing the buffer's strings); `delta`.
-- `carat/domain/transaction.rb`: `Transaction` (records, cursor before and after, cause, merged row span, history flag, edit count); `add`, `seal`, `truncate`, `span`, `record_at`, `empty?`.
-- `carat/domain/buffer_feed.rb`: `BufferFeed`, the one sink of opens, closes, renames, and closed transactions, carrying the command's time and `undolevels`; `push`, `notice_at`, `count`, `clear`, `note`.
-- `carat/domain/buffer_notice.rb`: `BufferNotice`; `change?`.
-- `carat/domain/buffer_list.rb`: `BufferList` (listed buffers, their ids, the feed, keep or release policy: file buffers stay until `:bd`; the recent files, `recent`, at most `RECENT_LIMIT` absolute paths, resolved against `base`, the working directory of the last `OpenFile`, most recent first, kept after `:bd`, restored from an earlier run by `restore_recent`); `add` (also lists again a buffer a jump left unlisted, `Buffer#listed`), `file_paths` (the listed named file buffers, as `:ls` shows them), `remove`, `release`, `load` (the shown file's path moved to the top of the recent files, the empty buffer's number reused, the cursor remembered and restored, the buffer left made the alternate one), `alternate_of`, `enter` (a switch: the position left joins the window's jump list, then `load`), `first_file`, `last_file`, `hand_tab` (a jump's target takes the tab of the buffer left, which goes unlisted; never for a scratch target), `for_path`, `with_id`, `scratch_for`, `hidden_modified`, `any_modified?`, `first_unsaved`, `bring`, `step_from`, `file_at` (the count-th buffer tab), `file_count`, `tab_row?` (the tab row's rule under `showtabline`, read by `ArrangeView` and `FramePresenter`), `replacement_for`, `close_window`, `close_tab`, `close_windows_of` (a tab page's last file window beside side windows stays), `withdraw` (a buffer's tab closed: its windows show another buffer, then it leaves the list), `retire_startup` (the startup buffer, number 1 while unnamed and empty, leaves once a file opens elsewhere), `lone_file_window?`.
-- `carat/use_cases/insert_text.rb`: `InsertText#call`.
-- `carat/use_cases/break_line.rb`: `BreakLine#call` (Enter).
-- `carat/use_cases/erase_character.rb`: `EraseCharacter#call(state, forward)` (Backspace, Delete).
-- `carat/use_cases/insert_tab.rb`: `InsertTab#call`.
-- `carat/use_cases/leave_insert.rb`: `LeaveInsert#call`; under `:normal` the insert session's transaction stays open.
-- `carat/use_cases/actions/insert_mode_handler.rb`: `InsertModeHandler`, entering insert mode itself (`i a I A o O`).
-- `carat/use_cases/actions/insert_text_handler.rb`: `InsertTextHandler`.
-- `carat/domain/completion_item.rb`: `CompletionItem` (label, kind, detail, insert text); `from_source` drops escape sequences and controls and bounds each string, `icon_name`.
-- `carat/domain/completion_list.rb`: `CompletionList`, at most 200 candidates; `add`, `at`, `count`, `clear`.
-- `carat/domain/completion_menu.rb`: `CompletionMenu`, the popup's state (cleaned candidates of a word, the source list they came from, matches, selection, float id, the documentation float and what it shows); `showing?`, `for_word?`, `fill`, `chosen_index`, `chosen`, `clear`, `forget_docs`.
-- `carat/domain/fuzzy_match.rb`: `FuzzyMatch.score` (underscore parts anchored at the word's part starts, in order), `positions` (the bytes that walk matched), `word_start`, `word_length`.
-- `carat/use_cases/completion/show_completion.rb`: `ShowCompletion#call(state, typed)`, after a typed character, any key while the popup shows, or an answer the source's request marks arrived: asks the source, filters, ranks, and reopens the popup float through `OpenCompletionPopup`, or closes it, then `ShowCompletionDocs` while it shows; no allocation when no popup shows and the source is not ready.
-- `carat/use_cases/completion/select_completion.rb`: `SelectCompletion#call(state, step)`, Ctrl-N, Ctrl-P, and the arrows, wrapping.
-- `carat/use_cases/completion/accept_completion.rb`: `AcceptCompletion#call(state, replace)`, Enter over the typed part and Tab over the word, in the insert session with its `LastChange` steps.
-- `carat/use_cases/completion/close_completion.rb`: `CloseCompletion#call`, Esc while the popup shows; closes the documentation float with it.
-- `carat/use_cases/actions/completion_handler.rb`: `CompletionHandler.register` (`completion.next`, `completion.previous`, `completion.insert`, `completion.replace`, `completion.close`), bound in the `keymap.completion` layer that `HandleKey` consults first while the popup shows, and `completion.keyword_next` and `completion.keyword_previous` (`CompleteWord`), bound in `keymap.insert`.
-- `carat/use_cases/completion/show_completion_docs.rb`: `ShowCompletionDocs#call`, the selected candidate's documentation from the source, styled by `FormatDocs`, in a float beside the popup (right, or left without the room), replaced only when the candidate, its text, or the popup float changed.
-- `carat/use_cases/completion/open_completion_popup.rb`: `OpenCompletionPopup#call(state, typed_width)`, the popup float under the word (above it with more room there) from the menu's matches, the selected row selected and scrolled into view; shared by `ShowCompletion` and `CompleteWord`.
-- `carat/use_cases/completion/complete_word.rb`: `CompleteWord#call(state, forward)`, keyword completion with Ctrl-N and Ctrl-P and no popup showing: the buffers' words from `BufferWords` fill the menu in found order (reversed backward, the nearest selected) and open the popup; `Pattern not found` with none.
-- `carat/domain/buffer_words.rb`: `BufferWords`, the scan of the listed buffers for the words completing a prefix in Neovim's keyword completion order, forward or backward from the word being completed, each word once, at most 200 words and 1,000,000 bytes read; `collect`, `done?`.
-
-Tests: `test/domain_buffer.rb`, `test/domain_edits.rb` (splice, records, transactions, derived modified flag), `test/domain_buffer_list.rb`, `test/editor_insert.rb`, `test/editor_transactions.rb` (one transaction per command, insert session, reload, and plugin edit), `test/domain_fuzzy_match.rb` (matching, escape sequences, bounds), `test/editor_completion.rb` (every popup key, filtering, placement, the session, untrusted text), `test/editor_word_completion.rb` (Ctrl-N and Ctrl-P keyword completion: both orders, wrap-around, duplicates, other buffers, no match, the byte bound).
-
-Designs: `edit-pipeline` (all Decisions; Measured result), `state-and-ports` (Cursor clamping from the change records), `plugin-host-hardening` (Events from the edit path).
-
-Rules: docs/conventions.md Coding conventions (buffer text changes only through the primitives; never mutate a line string; the modified flag is derived; who opens transactions); `docs/architecture.md` section 4.1; the lint rule on `lines`.
-
-Bench: `insert`, `ddp`, `memory`, `memory-10k`.
-
-## 9. Undo and repeat
-
-What: the undo tree per buffer with branches and time travel, and the dot command.
-
-Flow: `HistoryHandler` (`u`, `<C-r>`, `U`, `g-`, `g+`, `.`) and `HistoryCommandHandler` (`:undo`, `:redo`, `:undolist`, `:earlier`, `:later`) run `UndoStep`, `RedoStep`, `UndoToState`, `TravelHistory`, `RestoreLine`, or `ListUndo`; each asks `UndoTree` for a path (`undo_path`, `redo_path`, `path_to`) and `WalkHistory#call` replays it inside `Buffer#begin_history` through `revert` and `reapply`, applying Neovim's cursor rule and messages. `RepeatLast#call` reruns `LastChange`'s handler with a new count, the next numbered register, a visual region of the same size, and its insert steps.
-
-Files:
-
-- `carat/domain/undo_tree.rb`: `UndoTree`, a flat table by state number; `push`, `undo_step`, `redo_to`, `undo_seq`, `redo_seq`, `path_to`, `undo_path`, `redo_path`, `nearest`, `leaves`, `mark_saved`, `mark_unsaved`, `at_saved?`, `note_line`, trimming at `undolevels`.
-- `carat/domain/last_change.rb`: `LastChange`; `start`, `begin_session`, `add_text`, `add_action`, `stop`, `measure`, `step_at`, `text_at`.
-- `carat/use_cases/history/walk_history.rb`: `WalkHistory#call` (clock read for "seconds ago"; `Already at oldest change`).
-- `carat/use_cases/history/undo_step.rb`: `UndoStep#call` (`u`).
-- `carat/use_cases/history/redo_step.rb`: `RedoStep#call` (`<C-r>`, `:redo`).
-- `carat/use_cases/history/undo_to_state.rb`: `UndoToState#call` (`:undo N`).
-- `carat/use_cases/history/travel_history.rb`: `TravelHistory#call` (`g-`, `g+`, `:earlier`, `:later`).
-- `carat/use_cases/history/restore_line.rb`: `RestoreLine#call` (`U`).
-- `carat/use_cases/history/list_undo.rb`: `ListUndo#call` (`:undolist`).
-- `carat/use_cases/repeat_last.rb`: `RepeatLast#call`.
-- `carat/use_cases/concerns/undo_syncing.rb`: `UndoSyncing#synced_walk`, the one sync of an undo walk: under `:normal` the walk first closes the open transaction, so the keys before it are an undo state, and opens one after it.
-- `carat/use_cases/actions/history_handler.rb`: `HistoryHandler.register`; its walks go through `UndoSyncing`.
-- `carat/use_cases/ex/history_command_handler.rb`: `HistoryCommandHandler.register`, `digits?`; its walks go through `UndoSyncing`.
-
-Tests: `test/domain_undo_tree.rb`, `test/editor_undo.rb`, `test/editor_repeat.rb`.
-
-Designs: `undo-and-registers` (The undo tree is a flat table; Applying a state goes through the splice; Saved state; Records on one line are merged; Time and undolevels; The U line; The dot command records commands, not keys; Measured result), `use-case-boundaries` (The splits).
-
-Rules: undo applies through the splice as a history transaction that observers see but that makes no state.
-
-Bench: `undo`, `undo-line`, `dot-r`, `dot-dd`, `dot-ciw`.
-
-## 10. Visual modes
-
-What: charwise, linewise, and blockwise selection, with every motion and text object and the operators on the selection.
-
-Flow: `VisualModeHandler` runs `StartVisual` (enter, switch, leave), `ReselectVisual` (`gv`), `SwapVisualEnds` (`o`, `O`), and `ExtendVisual` (text objects); the anchor and the last selection live on the `Window`, and `EditorState#selection` resolves them to a `Selection`. In a visual mode the nine operators complete at once; `SelectionHandler` runs one use case per operator, which use `SelectionCut.call`, the `Operators` block functions, and `BlockInsert` (repeated by `LeaveInsert`).
-
-Files:
-
-- `carat/domain/selection.rb`: `Selection`; `none`, `cells`, `active?`, `start`, `finish`, `top`, `bottom`, `covers?`, `char_range`, `line_range`, `block`, `span`, `lines_or_block`.
-- `carat/domain/span.rb`: `Span`, one row's columns; `empty`.
-- `carat/domain/block.rb`: `Block` of display columns; `span`, `short?`, `reaching_rows`.
-- `carat/domain/block_insert.rb`: `BlockInsert`, the repetition a blockwise `I`, `A`, or `c` owes; `start`, `row_at`, `clear`.
-- `carat/domain/selection_cut.rb`: `SelectionCut.call`, shared by visual delete, change, and put.
-- `carat/use_cases/visual/start_visual.rb`: `StartVisual#call`.
-- `carat/use_cases/visual/reselect_visual.rb`: `ReselectVisual#call`.
-- `carat/use_cases/visual/swap_visual_ends.rb`: `SwapVisualEnds#call`.
-- `carat/use_cases/visual/extend_visual.rb`: `ExtendVisual#call`.
-- `carat/use_cases/visual/delete_selection.rb`, `carat/use_cases/visual/yank_selection.rb`, `carat/use_cases/visual/change_selection.rb`, `carat/use_cases/visual/shift_selection.rb`, `carat/use_cases/visual/join_selection.rb`, `carat/use_cases/visual/recase_selection.rb`, `carat/use_cases/visual/insert_at_selection.rb`, `carat/use_cases/visual/put_over_selection.rb`: one `call` per operator, the uppercase keys as a shape or a flag.
-- `carat/use_cases/actions/visual_mode_handler.rb`: `VisualModeHandler.register`.
-- `carat/use_cases/actions/selection_handler.rb`: `SelectionHandler.register`.
-
-Tests: `test/domain_selection.rb`, `test/editor_visual.rb`.
-
-Designs: `visual-modes` (all Decisions), `use-case-boundaries` (The splits; Shared logic).
-
-Rules: the visual keys whose meaning differs are `visual.*` actions; motions bind in the three visual maps.
-
-## 11. Windows and tabs
-
-What: the split layout per tab page, the `<C-w>` commands, scrolling a window, tab pages, the buffer list commands, and their ex commands.
-
-Flow: `WindowHandler` (`<C-w>` keys, equalizing itself) and `WindowCommandHandler` (`:sp`, `:vs`, `:new`, `:vnew`, `:close`, `:only`) run `SplitWindow`, `CloseWindow`, `CloseOtherWindows`, and `FocusWindow` with a `FocusRequest`; `ScrollHandler` (`<C-f> <C-b> <C-d> <C-u> <C-e> <C-y> zt zz zb <PageDown> <PageUp>`) runs `ScrollWindow` with a `ScrollRequest`, which moves `Window#top` and the cursor; `TabHandler` (`gt`, `gT`) and `TabCommandHandler` (the `:tab*` commands) run `OpenTab`, `CloseTab`, `CloseOtherTabs`, and `SwitchTab` with a `TabRequest`; `BufferCommandHandler` runs `ListBuffers`, `SwitchBuffer` with a `BufferRequest`, and `DeleteBuffer` over `BufferList`. They change `Layout` (`split`, `split_edge`, `close`, `neighbour`, `equalize`) in the current `TabPage` and `TabList`; `BufferList#close_window` lets go of buffers. `ArrangeView#call` runs after every key and before every render: `Layout#arrange` for the screen size, every window scrolled to its cursor, then each float of the `FloatLayer` placed and scrolled. A focused float is `TabPage#window`; `FocusWindow` leaves it, `CloseWindow` and `Quit` close it, and `FloatHandler` (normal `<Esc>`) runs `CloseFloat` on the topmost.
-
-Files:
-
-- `carat/domain/window.rb`: `Window` record (id, buffer, cursor, scroll, rectangle, fixed width and height, visual anchor, last selection, jump list, alternate buffer, whether `ArrangeView` gave it a winbar, its `Folds`); `show` (drops the folds of another buffer), `record_jump`, `copy_from` (the jump list, alternate buffer, and folds copied too), `add_fold`, `delete_fold`, `drop_folds`, `row_offset` (screen rows to a line, a closed fold one, which the cursor-anchored floats and `Layout#neighbour` use), `shown_end` (the row after the last shown line, the end of `HighlightView`'s range), `unfix_size`, `gutter_width`, `scroll_to_row`, `scroll_top_to`, `max_top`, `margin` (the clamp and scrolloff cap `ArrangeView` and `ScrollWindow` share), `scroll_folded` (`scroll_to_row` counting a closed fold as one row), `scroll_to_col`.
-- `carat/domain/layout_node.rb`: `LayoutNode`; `leaf?`.
-- `carat/domain/layout.rb`: `Layout`, a flat node table; `split`, `split_edge`, `split_bottom` (the panel between the sidebars), `place_slot`, `close`, `leaves`, `leaf_of`, `leaf_holding`, `neighbour` (by node rectangles), `equalize`, `arrange`, `number_of`, `first_leaf`, `fixed_width?`, `fixed?`.
-- `carat/domain/tab_page.rb`: `TabPage` with its `FloatLayer` and three slots; `window` (the focused float first), `layout_window`, `window_count`, `file_window_count`, `side_window?` (a shown slot's window, not any scratch window), `editing_leaf` (the window a side window edits in), `winbar?` and `winbar_with?` (the breadcrumbs mode, the one place it is compared), `focus` (leaves a float), `previous?`, `slot`, `slot_at`, `keeps?`.
-- `carat/domain/slot.rb`: `Slot` record (side, views, window, hidden, size), a sidebar or the panel; `occupied?`, `view_window`, `shown?`, `headed?` (whether the window gives its first row to a header: the left sidebar only with two views or no tab row), `kept?`, `keeps?`, `sidebar?`, `attach`, `add_view`, `hide`, `clear`.
-- `carat/domain/float_spec.rb`: `FloatSpec` (anchor, offset, size, border, title, z; `OFFSET_MAX`); `edge`, `moved`, `titled`, `bordered`, `refusal`, `offset_refusal`.
-- `carat/domain/float_window.rb`: `FloatWindow` (a window, its spec, `selected`, a menu's selected row or -1, and `mark_from` and `mark_to`, marked display columns of the first row, `edge`, the border rows a place gave it, and `centered`, a column computed at each place, `modal`, a float with the screen behind it dimmed (the palette's, a plugin float attached to a prompt), `style_count`, the styles and border styles a plugin gave it, in the presenter's float key, and `border_style`, the border style a plugin gave it or "" for `option.winborder`, and `footer`, the text a plugin gave its bottom edge; `PAD`, the padding columns on each side, `MARGIN`, the cells an editor-anchored box keeps from the screen's edges); `frame_width`, `text_room`, `style_under`, the style it draws, `menu?`, `marked?`, `edged?`, `place` clamps the box with its padding and, when the style draws one, its border to the screen less its margin, `box_top`, `box_bottom`, `box_left`, `box_right`.
-- `carat/domain/border_style.rb`: `BorderStyle`, the styles of `option.winborder` and their code points, with the ASCII form and the tees (`TEE_DOWN`, `TEE_UP`); `style?`, `edged?`, `glyphs`.
-- `carat/domain/float_layer.rb`: `FloatLayer`, a tab page's floats by z with the focused index, at most 16; `add`, `close`, `close_top`, `close_focused`, `enter`, `leave`, `move`.
-- `carat/domain/tab_list.rb`: `TabList`; `tab`, `window`, `add_tab`, `remove_tab`, `next_tab`, `previous_tab`, `visit` and `last_accessed_tab` (the last accessed tab page, `last_index`), `adopt`, `window_tab`, `float_tab`, `total_windows`, `shown?`, `windows_showing`, `focus_buffer`, `modified_in_windows`, `clamp_cursors`; `drop_kept` (lets go of every hidden slot window over a buffer).
-- `carat/use_cases/arrange_view.rb`: `ArrangeView#call`; the top row goes to the buffer tabs when `BufferList#tab_row?`, and each shown slot window's first row to its header when `Slot#headed?` says so (`reserve_headers`), and with winbars (`TabPage#winbar?`) each file window's first row to its winbar (`reserve_winbars`, the one decision of which windows show one, kept as `Window#winbar`); outside insert and replace modes a cursor inside a closed fold moves to the fold's first line (`to_fold_start`, Neovim's foldAdjustCursor).
-- `carat/use_cases/windows/split_window.rb`: `SplitWindow#call`; every new window gets its id; a row count gets one row more when the new window shows a file and the windows will show winbars (`TabPage#winbar_with?`).
-- `carat/use_cases/windows/open_side_window.rb`: `OpenSideWindow#call`, a plugin's view into its slot: the slot's window reused, a hidden one placed again, or a new one at the configured size.
-- `carat/use_cases/windows/open_float.rb`, `carat/use_cases/windows/close_float.rb`: `OpenFloat#call` (the id, the layer, enter), `CloseFloat#call` (the topmost for 0, else by id in any tab page).
-- `carat/use_cases/windows/close_window.rb`, `carat/use_cases/windows/close_other_windows.rb`: `call`.
-- `carat/use_cases/windows/focus_window.rb`: `FocusWindow#call`; `carat/use_cases/windows/focus_request.rb`: `FocusRequest` (target, count); `steps`.
-- `carat/use_cases/windows/scroll_window.rb`: `ScrollWindow#call`, the page, half-page, line, and `zt zz zb` scrolls of the current window, the cursor kept in view with scrolloff and its wanted column; `carat/use_cases/windows/scroll_request.rb`: `ScrollRequest` (target, count); `steps`.
-- `carat/use_cases/windows/open_tab.rb`, `carat/use_cases/windows/close_tab.rb`, `carat/use_cases/windows/close_other_tabs.rb`: `call` (a new tab page's window copies the jump list; the empty buffer stays unlisted while a file opens, so a listed file leaves no `[No Name]`).
-- `carat/use_cases/windows/switch_tab.rb`: `SwitchTab#call`; `carat/use_cases/windows/tab_request.rb`: `TabRequest`.
-- `carat/use_cases/actions/window_handler.rb`: `WindowHandler.register`.
-- `carat/use_cases/actions/tab_handler.rb`: `TabHandler.register` (`tab.next`, `tab.previous`, `tab.last_accessed`, and `tabline.next`, `tabline.previous`, which follow the buffer tabs through `SwitchBuffer` under `option.gt buffers`).
-- `carat/use_cases/actions/float_handler.rb`: `FloatHandler.register`, `float.close` (normal-mode `<Esc>`).
-- `carat/use_cases/actions/scroll_handler.rb`: `ScrollHandler.register` and `breaks_insert?`, the nine `scroll.*` actions, each a `ScrollRequest` target for `ScrollWindow`.
-- `carat/use_cases/ex/window_command_handler.rb`: `WindowCommandHandler.register`.
-- `carat/use_cases/ex/tab_command_handler.rb`: `TabCommandHandler.register`; the tab page number of `:tabn`, `:tabc`, `:tabo` and the count of `:tabp` (`E16`, `E475`, `E488`).
-- `carat/use_cases/buffers/buffer_request.rb`: `BufferRequest` (target `:next`, `:previous`, `:first`, `:last`, `:number`, `:current`, count, bang); `steps`.
-- `carat/use_cases/buffers/list_buffers.rb`: `ListBuffers#call(state, flags, bang)`, the `:ls` listing in number order with Neovim's columns and flag filters, unlisted buffers under the bang.
-- `carat/use_cases/buffers/switch_buffer.rb`: `SwitchBuffer#call(state, request)`, `:bn`, `:bp`, `:bN`, `:bfirst`, `:blast`, `:b N`, `{count}gt` (`E37` only with `option.hidden` off, `E85`, `E86`) through `BufferList#enter`; from a side window (`TabPage#side_window?`) on the editing window (`TabPage#editing_leaf`), focused first, a refusal restoring the current and previous windows; a reading view switches itself.
-- `carat/use_cases/buffers/delete_buffer.rb`: `DeleteBuffer#call(state, number, bang, typed)`, `:bd`: under `option.gt buffers` every window showing the buffer shows its replacement (`BufferList#withdraw`), under `tabpages` the order of Neovim's `do_buffer`, never leaving a tab page with only side windows (`E89`, `E516`).
-- `carat/use_cases/ex/buffer_command_handler.rb`: `BufferCommandHandler.register` (`:ls`, `:buffers`, `:files`, `:b[uffer]`, `:bn[ext]`, `:bp[revious]`, `:bN[ext]`, `:bf[irst]`, `:br[ewind]`, `:bl[ast]`, `:bd[elete]`), the number and count arguments.
-- `carat/use_cases/windows/toggle_slot.rb`: `ToggleSlot#call`, hides a shown slot keeping its window or shows a hidden one; "No view in", E444, E36.
-- `carat/use_cases/actions/layout_handler.rb`: `LayoutHandler.register` (`layout.toggle_sidebar`, `layout.toggle_right_sidebar`, `layout.toggle_panel`), each a side for `ToggleSlot`.
-- `carat/domain/folds.rb`: `Folds` record, a window's manual folds as parallel first rows, last rows, and closed flags, outer first; `create` (nesting, a crossing fold grown), `closed_at`, `first_row`, `last_row`, `down`, `up`, `rows_between` (a closed fold one row), `open_at`, `close_at`, `toggle_at`, `delete_at`, `clear`, `copy_from`, `shift` (an edit's rows), `label` (Neovim's fold text, kept per width until the folds or the buffer change, `forget_labels`).
-- `carat/use_cases/windows/change_folds.rb`: `ChangeFolds#call`, the targets of `zo zc za zd zE` and the visual `zf`, E490, the cursor to the first line of a closed fold.
-- `carat/use_cases/actions/fold_handler.rb`: `FoldHandler.register` (`fold.create`, a pending operator Operate carries out in normal mode, and `fold.open`, `fold.close`, `fold.toggle`, `fold.delete`, `fold.delete_all`), each a `ChangeFolds` target.
-
-Tests: `test/domain_layout.rb`, `test/domain_tab_list.rb`, `test/use_cases_arrange_view.rb`, `test/editor_windows.rb`, `test/editor_tabs.rb`, `test/editor_scroll.rb`, `test/editor_buffers.rb`, `test/domain_float_layer.rb`, `test/editor_floats.rb`, `test/domain_slot.rb`, `test/editor_slots.rb`, `test/editor_breadcrumbs.rb` (winbars, the option, and the symbol path through a fake server), `test/editor_tab_flows.rb`, `test/editor_folds.rb`, `test/domain_folds.rb`.
-
-Designs: `windows-and-splits` (all Decisions), `buffer-list` (all Decisions), `render-core` (ArrangeView and the screen size), `use-case-boundaries` (Variants), `floating-windows` (all Decisions).
-
-Rules: docs/conventions.md Coding conventions (variants through one `call`, as a `Data` request when they carry a count).
-
-## 12. Ex commands, the command line, and files
-
-What: command-line mode, the ex grammar, ranges, and names, the ex table, the file commands (`:w`, `:q`, `:e`, and their families), substitute (`:s`, `:&`, `&`, `g&`), the global commands (`:g`, `:g!`, `:v`), and `:d`.
-
-Flow: `CommandLineHandler` runs `EnterCommandLine` (`:`), `EditCommandLine` (typed text), `EraseCommandLine`, `CancelCommandLine`, and `ExecuteCommandLine` (Enter; a plugin's open prompt gets Enter and cancel; an executed line becomes the `:` register); `ExecuteCommandLine` calls the `CommandRunner`, `ExecuteEx#call`, which parses with `ExGrammar.parse` into an `ExCommand`, finds the first handler whose `ExName` matches in the `ExTable` (`E492` otherwise), and runs `ExHandler#call(state, ex_command)`; a range before a handler whose `ranged?` is false is `E481`, and a range alone moves the cursor. A ranged handler resolves `ExCommand#range` with `ExRange.resolve`. Substitute: `SubstituteCommandHandler` (`:s`, `:&`) and `SubstituteHandler` (`&`, `g&`) parse `SubstituteArgs` and call `SubstituteLines`, which applies the flags to `LastSubstitute`, compiles with `VimPattern.compile_substitute`, runs `Substitution.line` per row under one `SearchBudget`, and replaces the changed span in one `set_lines`. `FileCommandHandler` runs `OpenFile`, `SaveFile`, `SaveAll`, `Quit`, and `QuitAll`.
-
-Files:
-
-- `carat/domain/ex_command.rb`: `ExCommand` value (`range`, `name`, `bang`, `args`, and `literal`, the argument with its trailing blanks that `:normal` reads).
-- `carat/domain/ex_grammar.rb`: `ExGrammar.parse`, `range_end`, `letter?`; the `&` name.
-- `carat/domain/ex_range.rb`: `ExRange` value (`first`, `last`, `given`, `error`, `addresses`, the count of addresses typed); `resolve` (`%`, `.`, `$`, numbers, `'<`, `'>`, `E16`, `E20`, `E493`); `target`, the one address of `:m`, `:co`, and `:t`, as the row the lines are put at; `line_of`, the one reading of an address both use (`E16`, `E20`, `Not implemented`); `counted`, a count after a line command.
-- `carat/domain/delimited_pattern.rb`: `DelimitedPattern` value; `parse` (the delimiter and pattern of `:s`, `:g`, and `:v`; `E146`), the one reader `SubstituteArgs` and `GlobalArgs` call, and `typed` (a `/` or `?` prompt's pattern and offset).
-- `carat/domain/substitute_args.rb`: `SubstituteArgs` value; `parse` (delimiter, pattern, string, flags, count; `E146`, `E488`).
-- `carat/domain/last_substitute.rb`: `LastSubstitute`, what the next substitute reuses; `apply_flags`, `keep_replacement`, `keep_previous`.
-- `carat/domain/replacement.rb`: `Replacement`; `tilde`, `check`, `expand` (the string's special characters; a line break as `BREAK`), `size` (the bytes `expand` builds, counted without building them).
-- `carat/domain/substituted_line.rb`: `SubstitutedLine` value (`text`, `count`); `changed?`.
-- `carat/domain/substitution.rb`: `Substitution.line`, one line under the budget, Vim's empty-match rule, `OUTPUT_COST` per character of replacement, charged before the replacement is built.
-- `carat/domain/global_args.rb`: `GlobalArgs` value; `parse` (delimiter, pattern, command; `E146`, `E148`).
-- `carat/domain/global_marks.rb`: `GlobalMarks`, a running global's marked lines, moved by `Buffer#splice` through `LineSplice.shift_marks`; `mark`, `take`, `shift`, `clear`.
-- `carat/domain/register_count.rb`: `RegisterCount` value; `parse` (`[x] [count]` of a line command; `E488`, `E939`), `parse_count` (`[count]` of a line command that takes no register, as `:j` and `:p`).
-- `carat/domain/ex_name.rb`: `ExName` in Vim's `name[suffix]` notation; `parse`, `match?`, `to_s`; the one matcher for core and plugin commands.
-- `carat/use_cases/ex/command_runner.rb`: `CommandRunner`, the interface the command line and the plugin host depend on.
-- `carat/use_cases/ex/execute_ex.rb`: `ExecuteEx#call`.
-- `carat/use_cases/ex/ex_handler.rb`: `ExHandler`; `matches?`, `call`.
-- `carat/use_cases/ex/ex_table.rb`: `ExTable`, handlers in order of precedence; `register`, `find`, `names`, `full_names`, `describe` (the short description each command is registered with, for the palette).
-- `carat/use_cases/ex/file_command_handler.rb`: `FileCommandHandler.register`; `:e` leaves a modified buffer hidden under `option.hidden`, and `reload?` keeps `E37` for the reload of the current file.
-- `carat/use_cases/ex/substitute_command_handler.rb`: `SubstituteCommandHandler.register` (`:s[ubstitute]`, `:&`), `ranged?`.
-- `carat/use_cases/ex/global_command_handler.rb`: `GlobalCommandHandler.register` (`:g[lobal]`, `:g!`, `:v[global]`), `ranged?`; every line without a range.
-- `carat/use_cases/ex/line_command_handler.rb`: `LineCommandHandler`, the base of the line commands `:d`, `:m`, `:co`, `:t`, `:j`, `:>`, `:<`: `ranged?`, `bang?`, and the shared `lines_of` (`E477`, the range), `target_of`, and `place_cursor`.
-- `carat/use_cases/ex/delete_command_handler.rb`: `DeleteCommandHandler.register` (`:d[elete] [x] [count]`), a line command.
-- `carat/use_cases/search/global_command.rb`: `GlobalCommand#call(state, first, last, text, invert)`: marks under the budget, remembers the pattern, runs the command per marked line through the `CommandRunner` in one transaction, lists without one, the lines of its `:p` commands together, `E147` when nested with a range.
-- `carat/use_cases/delete_lines.rb`: `DeleteLines#call(state, first, last, register)`, the linewise delete into a register.
-- `carat/use_cases/search/substitute_lines.rb`: `SubstituteLines#call(state, first, last, args)`, the one substitute use case.
-- `carat/use_cases/actions/substitute_handler.rb`: `SubstituteHandler.register` (`substitute.repeat`, `substitute.repeat_all`).
-- `carat/use_cases/enter_command_line.rb`, `carat/use_cases/edit_command_line.rb`, `carat/use_cases/erase_command_line.rb`, `carat/use_cases/cancel_command_line.rb`, `carat/use_cases/execute_command_line.rb`: `call`.
-- `carat/use_cases/actions/command_line_handler.rb`: `CommandLineHandler.register`.
-- `carat/use_cases/files/open_file.rb`: `OpenFile#call` (`:e!` reloads through `Buffer#reload`; one `ProbePath` question per path; a directory, a FIFO, a device, a dangling link, or a file over 64 MiB is refused; under `option.gt buffers` it retires the startup buffer).
-- `carat/use_cases/files/save_file.rb`: `SaveFile#call` (`E382` for a scratch buffer, `E45` for a read-only one, `mark_saved`, `buffer_save` to the host).
-- `carat/use_cases/files/save_all.rb`: `SaveAll#call`, the write-all loop of `:wa`, `:wqa`, `:xa`.
-- `carat/use_cases/files/quit.rb`: `Quit#call(state, way)` with `:quit`, `:force`, or `:written`; a file window beside only side windows counts as the last; under `option.gt buffers` the last window closes the buffer's tab while another listed file buffer exists.
-- `carat/use_cases/files/quit_all.rb`: `QuitAll#call` (`:qa`).
-- `carat/use_cases/files/probe_path.rb`: `ProbePath#call`, the one call of `FilePort#stat`, shared by `OpenFile` and the plugin file operations.
-- `carat/use_cases/files/make_path.rb`, `carat/use_cases/files/rename_path.rb` (the listed buffers following), `carat/use_cases/files/delete_path.rb`: `call`; make, rename, and delete inside a root with every check, used by the plugin file requests, each refusing a parent (create) or an entry's directory (rename, delete) that `ResolveInside` places outside the root; a file is made by `FilePort#create`, never through a link planted after the checks.
-- `carat/use_cases/files/resolve_inside.rb`: `ResolveInside#call(root, dir, path)`, the one comparison of real paths (`FilePort#real_path`): `Outside the tree root: path` unless the directory with its links resolved is the resolved root or inside it; built by `PluginHost` and shared by the three.
-- `carat/domain/cmdline_menu.rb`: `CmdlineMenu`, the `:` prompt's completion menu: the matches and their labels, the selection (-1 for the typed text), the completed word's start and text, the line and cursor the last insert left, and the popup; `showing?`, `current?`, `clear`.
-- `carat/domain/command_line_text.rb`: `CommandLineText.word_back`, `word_forward` (the blank-separated words of `<S-Left>` and `<S-Right>`), and `removal_start` (the run `<C-w>` removes).
-- `carat/use_cases/recall_history.rb`: `RecallHistory#call`, `<Up>` and `<Down>` through the prompt's `History` (`:` or search).
-- `carat/use_cases/ex/lsp_start_command_handler.rb`: `LspStartCommandHandler.register` (`:LspStart`): starts the current buffer's language server, trusted directory or not, through `LanguageServicePort#start`.
-- `carat/use_cases/ex/lsp_restart_command_handler.rb`: `LspRestartCommandHandler.register` (`:LspRestart`): stops every language server and starts the current buffer's again through `LanguageServicePort#restart`.
-- `carat/use_cases/ex/messages_command_handler.rb`: `MessagesCommandHandler.register` (`:mes[sages]`): the message history on the message row or as a listing, `clear` empties it, `E474` for another argument.
-- `carat/use_cases/files/list_tree.rb`: `ListTree#call(root, ignore, limit)`, the regular files below a root for the plugins' `list_files`: ignored names skipped, links never entered, a link to a file kept only inside the resolved root.
-- `carat/use_cases/ex/move_command_handler.rb`: `MoveCommandHandler.register` (`:m[ove] {address}`), a line command; moves the range below the target, `E134` into itself, one undo step.
-- `carat/use_cases/ex/copy_command_handler.rb`: `CopyCommandHandler.register` (`:co[py] {address}`, `:t`), a line command; copies the range below the target, one undo step.
-- `carat/use_cases/ex/join_command_handler.rb`: `JoinCommandHandler.register` (`:j[oin][!] [count]`), a line command; joins the range, or the cursor line and the next, as `J` does or as they are with `!`, one undo step.
-- `carat/use_cases/ex/shift_command_handler.rb`: `ShiftCommandHandler.register` (`:>`, `:<` with a count), a line command; shifts the range by shiftwidth once per character typed, "N lines >ed M times", one undo step.
-- `carat/use_cases/ex/normal_command_handler.rb`: `NormalCommandHandler.register` (`:norm[al][!] {commands}`), a line command; feeds the argument's characters to `HandleKey` at the cursor or on each line of the range, ends an unfinished command with Esc, one undo step through `EditorState#normal_depth`; `E471`, `E192`.
-- `carat/use_cases/ex/print_command_handler.rb`: `PrintCommandHandler.register` (`:p[rint] [count]`), a line command; shows the lines as `Outcome.from_print`, which a global joins, the cursor to the last at the wanted column; `E749`.
-- `carat/use_cases/move_command_line_cursor.rb`: `MoveCommandLineCursor#call(state, motion)`, the prompts' cursor keys (`:left`, `:right`, `:home`, `:end`, `:word_left`, `:word_right`) over `EditorState#cmdline_position`, never past the text.
-- `carat/use_cases/delete_command_line_text.rb`: `DeleteCommandLineText#call(state, unit)`, `<Del>` (`:under`, at the end `<BS>`), `<C-w>` (`:word`), and `<C-u>` (`:line`) at the cursor, a search prompt previewing what is left.
-- `carat/use_cases/actions/command_line_edit_handler.rb`: `CommandLineEditHandler.register` (`cmdline.left`, `right`, `home`, `end`, `word_left`, `word_right`, `delete`, `delete_word`, `delete_line`), through `MoveCommandLineCursor` and `DeleteCommandLineText`.
-- `carat/use_cases/complete_command_line.rb`: `CompleteCommandLine#call(state, step)`, `<Tab>` and `<S-Tab>` at the `:` prompt: a command name from `ExTable#full_names`, a path after `:e`, `:w`, `:sp`, `:vs`, `:tabe` from at most 1000 entries of its directory (`FilePort#list_first`), a palette name of `Themes::NAMES` after `:colorscheme`, cycling back to the typed text, and the bordered popup above the command line.
-- `carat/use_cases/close_cmdline_menu.rb`: `CloseCmdlineMenu#call`, closes the completion popup and forgets the matches; `HandleKey` runs it when a key left the line, `NormalModeHandler` on `<Esc>` before the line is discarded.
-- `carat/use_cases/actions/command_line_complete_handler.rb`: `CommandLineCompleteHandler.register` (`cmdline.complete_next`, `cmdline.complete_previous`), the step 1 or -1 of `CompleteCommandLine`.
-- `carat/use_cases/ex/colorscheme_command_handler.rb`: `ColorschemeCommandHandler` (`:colo[rscheme] [name]`: sets the theme option to a shipped palette, which the screen presenter picks up at the next frame, `E185` for another name, the current name for none), registered after `:set`.
-
-Tests: `test/domain_ex_grammar.rb`, `test/use_cases_ex.rb` (every documented ex spelling), `test/editor_cmdline.rb`, `test/domain_ex_range.rb`, `test/domain_substitute.rb`, `test/editor_substitute.rb`, `test/domain_global.rb`, `test/editor_global.rb`, `test/editor_messages.rb` (`:messages`, the notification boxes, their expiry, and `NO_COLOR`), `test/domain_messages.rb` (the history and the notices), `test/editor_line_commands.rb` (`:m`, `:co`, `:t`, `:j`, `:>`, `:<`, `:normal`, `:p`), `test/editor_cmdline_edit.rb`, `test/domain_command_line_text.rb`, `test/editor_cmdline_complete.rb`, `test/editor_set_options.rb` (every `:set` form of every number, flag, and word option, the listings, and the live effects), `test/editor_recent_files.rb` (the recent files over a restart and a changed working directory, the state file's missing, directory, hostile, unwritable, and no-home cases, the bound, and `RecentFilesText`).
-
-Bench: `cmdline-tab` (`<Tab>` and `<S-Tab>` stepping through the `:` prompt's completion popup, each key reopening its float).
-
-Designs: `ex-write-quit-all` (all Decisions), `dependency-injection` (Ex names; ExecuteEx moves to use_cases/ex), `editor-foundation` (Use cases), `plugin-explorer` (The file requests are validated in the host), `use-case-boundaries` (The splits), `buffer-substitute` (all Decisions), `buffer-global` (all Decisions).
-
-Rules: docs/conventions.md Coding conventions (a new ex command is an `ExHandler` registered in the order of `docs/compatibility.md`; every Neovim command gets a row there and a table-driven test); `docs/architecture.md` section 5.2.
-
-## 13. Rendering
-
-What: paints the state into flat frames from decoded lines and writes only the changed cells to the terminal.
-
-Flow: `EditorAssembly#render` runs `ArrangeView` and `HighlightView`, then `FramePresenter#call(state)` paints every window of the current tab page (sign column, the visual selection, the syntax tokens from `SyntaxCache#lookup`) with a `WinSeparator` row under each window above another, the buffer tabs row through `TabBar#paint` when `BufferList#tab_row?`, the one status bar through `StatusBar#paint`, the floats and the notifications through `FloatPainter#paint`, and the message row from decoded lines (`LineCache#fetch`, `DecodedLine.decode`) into one of two `Frame`s in turn, painting a row only when `PaintedRows` says what it shows changed and recording dirty rows and a full-width window's scroll; `ScreenPresenter#present(frame)` writes the changed runs of the dirty rows, scroll regions, or a full redraw, in one `TerminalPort#write`, each group in its `SgrTable` sequence. While the `StartScreen` shows, the presenter paints its `StartArt` frame over the current window after the windows.
-
-Files:
-
-- `carat/adapters/frame_presenter.rb`: `FramePresenter#call`, `display_col`, `display_width`; reads the state only; each shown slot's header row (`paint_headers`, `paint_header`: the views, or the project and branch of a left sidebar with one view) and the project and branch over the left sidebar on the tab row, from which the tabs start (`paint_tab_head`); a blank row, not a tilde, past a sidebar window's text (`PaintedRows::BLANK`); each window's winbar ArrangeView marked (`paint_winbars`); the window separators (`paint_separators`, a blank cell of the sidebar layer instead of a glyph where a sidebar meets the editor unless `plain` or `basic_colors`, the row under a stacked window in `paint_window`, both drawn in the lines of `option.winborder` by `BorderStyle.splits`; `|` and `-` under `option.icons ascii`); a plugin's marked scratch row drawn by `paint_marked_row` (the selection fill across the window, the bar in its first cell, the bar alone under NO_COLOR); a sidebar window's rows lifted onto the sidebar layer; the floats and the notifications last through `FloatPainter` (`configure` each frame, `build_key`, `paint`), their boxes kept as the frame's float key (`forget_rows`, `compare_boxes`, `clear_repainted`, `under_float?`: no scroll under a float); a row's text cells through `LinePainter`; `plain=` passed on to the status bar and the float painter, set at `open` from `NO_COLOR`; a message of several lines over the bottom rows with the hit-enter line in `Question`; the prompt's float (`prompt_float`: the palette's, or the one a plugin attached) holding the command line's cursor in its first row while the message row stays blank; the message row (`paint_message`: the prompt and pending keys in `MsgDim`, the visual indicators in `ModeMsg`, `paint_message_text` drawing an error as its icon, its code from `error_code_length`, and its text, any other message in `MsgDim`, nothing for insert mode); nothing else, the diagnostics being drawn in the window rows; the bracket pair under the current window's cursor in `MatchParen` (`find_pair` in the rows shown under `PAIR_BUDGET`, `clear_pair`, `pair_key`, `paint_pair`); the current window's cursor line lifted onto the cursor-line layer, and `shape_of` the mode. A closed fold is one row of its fold text in `Folded` (`FOLD_SYNTAX`, one token over the row), a folded window recording no scroll and drawing no guides; `paint_diagnostic` (a text row's diagnostic: the cursor line's message in `MsgDim` two cells after the code and cut with `…`, another line's error or warning underlined in `DiagnosticUnderline` from its column, `utf16_index` turning the server's column into a code point), the row cache keyed on the row's `Diagnostic` too.
-- `carat/adapters/float_painter.rb`: `FloatPainter#paint` with the key's box queries (`box_count`, `box_top`, `box_bottom`, `box_left`, `box_right`, `covers?`), the floats of the tab page by z over everything but the message row, after `dim_behind` has put the window text behind a modal float in the GUIDE tone (`dimming?`, false under NO_COLOR; the presenter's layout key holds it) (`paint_floats`, `paint_float_row`, `paint_mark` in Visual, `float_group`, `paint_border_row` in the `winborder` glyphs or the float's own `border_style`, ASCII when plain or under `option.icons ascii`, `paint_title` from the left corner with a blank on each side and the count dim (`count_at`), a float's footer drawn the same way on the bottom edge (`footer_group`, dim, the title's group when plain), `paint_edge` (a corner on another box's opposite corner drawn as a tee by `joined?`), `mend_edges`; a documentation buffer's styles on the float layer unless plain), then the notifications at the top right (`paint_notices`, `paint_notice_row` with the severity drawn by `paint_title`, `notice_group`; ASCII in Normal when `plain=`); `configure` (the border glyphs of the frame), `boxes?`, `build_key` (`build_float_key`, `add_notice_boxes`: `STRIDE` integers a box, read by the presenter as `key`), without allocating.
-- `carat/adapters/line_painter.rb`: `LinePainter#paint_text`, a decoded line's characters from a display column (`paint_plain` for printable ASCII, C0 controls as `^X`, delete and C1 as `<xx>`, zero-width, directional, and separator code points as `<xxxx>`, by `hex_digit`), and `paint_tokens`, its tokens' groups plus a layer; stateless, one in the presenter and one in the float painter.
-- `carat/adapters/status_bar.rb`: `StatusBar#paint`, the global bar: the mode pill, file, branch, diagnostics, plugin segments, the progress (`paint_bar`, `bar?`, `progress_width`; ASCII when `plain=` or under `option.icons ascii`, no moving bar under `reducedmotion`, its undone cells in `StatusLineDim`), `lsp` slot (`paint_lsp`, `lsp_width`: the name in `StatusLineDim`, the state one dot in `lsp_group`'s group, a crash or untrusted hint after it), file type, encoding, position, and percent, dropped by `PRIORITIES` when narrow without allocating, each independent group started by a `GAP` cell (`gap?`), the file's folder (`paint_file_name`, cells recolored after the name is written whole), the branch, file type, encoding, and percent drawn in `StatusLineDim`; `mode_name`, `mode_group`, `lsp_group`.
-- `carat/adapters/winbar.rb`: `Winbar#paint`, a file window's winbar: its path and the held symbols spanning its cursor row joined by ` › ` (` > ` under `option.icons ascii`), all in `TabLine` but the current window's last name (the innermost symbol, else the path) bold in `TabLineName`, no accent fill, without allocating.
-- `carat/adapters/tab_bar.rb`: `TabBar#paint` from the editor's first column, a tab per listed file buffer with its name (the folder holding the file dim before it while another tab has the name: `shares_name?`, `same_name?`, `paint_parent_and_name`) and a one-cell modified mark, two blank cells between tabs, no icon and no separator, `paint_head` (the project and branch of a sidebar's head), the selected one (the file window's while a sidebar has focus) wholly in bold `TabLineSel` on the editor's background, no gem, `bare=` (no fill and `Normal` names under 16 colors and NO_COLOR), overflow counts, and the tab-page numbers at the right end (the current one bold in `TabLineName`), without allocating.
-- `carat/domain/status_slots.rb`: `StatusSlots` record (`branch`, the diagnostics counts, `lsp_name`, `lsp_state`, the progress title, label, percent, and step), empty until git and language services fill it; `count_diagnostics`, `diagnostics?`, `lsp?`, `set_progress`, `clear_progress`, `progress?`, `label` (the state words) and `hint` (the command a crash or an untrusted directory names).
-- `carat/adapters/painted_rows.rb`: `PaintedRows` (`TILDE` and `BLANK` stand for a row past the text of an editor window and of a sidebar), what every window row segment of a frame shows, its cursor-line layer included; `same?`, `store`, `invalidate`, `forget` (one row), `painted?`; each segment's indent guide key and matching bracket key.
-- `carat/adapters/indent_guides.rb`: `IndentGuides`, the indent guides of a file window: `configure` (the settings' stamp in the frame's geometry key), `measure` (the visible rows' indents, blank rows carried from their neighbors, the cursor's block), `key` (a row's repaint input), `paint` (`IblIndent`, `IblScope` in the solid `│` at the block's level).
-- `carat/adapters/whitespace_marks.rb`: `WhitespaceMarks`, the marks of `option.list` in file windows: `configure` (the mark code points read once when `listchars` or the icon set changes, a serial stamp in the frame's geometry key), `on?`, `paint` (the tab, trail, and nbsp marks in `Whitespace` over a decoded line, after the guides).
-- `carat/adapters/screen_presenter.rb`: `ScreenPresenter`; `enter`, `leave` (the terminal's own cursor shape back), `present` (`shape_sequence`: block, bar, underline); a cell code that is not a scalar value is written as U+FFFD, and one of 0x80 or more from the UTF-8 text `glyph` keeps for it (`GLYPH_LIMIT`); a theme that paints the background has Normal in effect at each clear and scroll; `use_theme(name, background)`, called by `EditorAssembly#render`, builds the `SgrTable` again and drops the last frame when the options name another palette or background.
-- `carat/domain/frame.rb`: `Frame`, cells in three flat integer arrays, the layout key and the float key; `put`, `put_code`, `put_within`, `put_from`, `put_digits_within` (the bars' one digit fit), `fill`, `blank`, `set_hl`, `lift`, `same_row?`, `dirty?`, `dirty_rows`, `reset_rows`, `mark_all_dirty`, `add_scroll`, `row_text`.
-- `carat/domain/cell.rb`: `Cell`, a value view of one cell for tests.
-- `carat/domain/start_art.rb`: `StartArt`, the start screen's six frames and wordmark computed once from the gem's legend, Unicode in the theme's groups or ASCII in Normal; `from_plain`, `none`, `paint` (centred in a window, the wordmark alone when it does not fit).
-- `carat/domain/start_screen.rb`: `StartScreen` record (`showing`, `step`, `started`, `art`); `start`, `animating?`, `due?`, `advance`, `wait`, `dismiss`, `paint`; the input controller advances it on the clock and dismisses it on a key, the frame presenter paints it over the current window.
-- `carat/domain/utf8.rb`: `Utf8`; `size_at` (RFC 3629, every other byte one U+FFFD character, as `String#length` counts), `code_at`, `code_of` (the first character of a string), `codes`, `scalar?`, `boundary` (the offset `byteindex` takes, past continuation bytes), `utf16_length` (the UTF-16 units of a language server position); decodes by walking bytes.
-- `carat/domain/display_width.rb`: `DisplayWidth`; `of`, `text_width`, `cell`, `column`, `col_at`, `private_use?`, `control?`, `format_char?` (six cells, shown as `<xxxx>`); `bytes_within`, `cut`, and `fit` cut a menu's text by cells and pad it, never by a negative count; the private use areas are one cell wide.
-- `carat/domain/decoded_line.rb`: `DecodedLine`, a line's code points and display columns; `decode`, `plain?`, `code`, `col`, `width`, `index_at`.
-- `carat/domain/identity_table.rb`: `IdentityTable`, keyed by object identity; `find`, `store`, `clear`.
-- `carat/domain/line_cache.rb`: `LineCache`, decoded lines of the visible rows in two generations, shared by `ArrangeView` and the presenter; `fetch`, `turn`, `holds?`.
-
-Tests: `test/domain_frame.rb`, `test/domain_line_cache.rb`, `test/adapters_frame_presenter.rb`, `test/adapters_dirty_rows.rb`, `test/adapters_screen_presenter.rb`, `test/editor_screen.rb`, `test/domain_utf8.rb` (hostile byte sequences through the decoder, the UTF-16 length, display width, `TextLines`, and the plugin API's path segments), `test/editor_start_screen.rb` (every start screen frame, in color and plain, in its snapshot; the options, `NO_COLOR`, small windows, and the key that ends it), `test/adapters_status_bar.rb` (each segment, each width, the pills and the `lsp` states), `test/adapters_tab_bar.rb` (tabs, overflow, tab-page numbers), `test/domain_display_width.rb` (cutting and padding by cells: wide, combining, control, and stray bytes), `test/adapters_indent_guides.rb` (every guide case through the frame presenter: levels, tabs, scroll, blank rows, the cursor's block, the options, plugin windows and floats), `test/adapters_whitespace_marks.rb` (every mark case through the frame presenter: on and off, the tab's marks, scroll, a key left out, ASCII, multi-byte, over a guide, plugin windows, closed folds, `NO_COLOR`, and the repaints when the options change), `test/adapters_float_painter.rb` (the float painter alone: a float and a notification, plain and ASCII, the key, the groups, and a partial repaint), `test/adapters_float_dim.rb` (the dimmed backdrop: a modal and a non-modal float, NO_COLOR, the palette and the finder), `test/adapters_float_boxes.rb` (the float key's box queries: the count, a box's rows and columns, covers?), `test/editor_float_footer.rb`, `test/editor_float_joint.rb`.
-
-Designs: `render-core` (all Decisions; Measured result), `escape-c1-control-codes` (all Decisions), `windows-and-splits` (Rendering), `visual-modes` (Rendering), `cursor-shapes` (all Decisions), `bars` (all Decisions), `floating-windows` (Painting by z with a float key), `diagnostics-display` (The message row), `completion` (The popup is a float).
-
-Rules: the presenters read the state only; `docs/architecture.md` section 8.2; what they draw follows `docs/design.md`, the binding look (its Known drift lists the gaps).
-
-Bench: `lh`, `j`, `long-ascii`, `long-utf8`, `open-plain`, `lh-float` (a 60 by 15 float open), `lh-winbar` (two file windows with winbars, as many allocations per key as two without), `lh-noguides`, `j-noguides`, `insert-noguides` (the indent guides off; the shipped `lh`, `j`, and `insert` draw them, two levels a row); `make profile` for `j` and `lh`; `make bench-budget` on `lh`, and on `lh-float` with `finder` and `palette` through `PICKER_BUDGETS`, a doubled figure failing.
-
-## 14. Syntax highlighting
-
-What: the highlight engine in the core, each language a plugin: filetype detection, highlight groups, the syntax cache, themes, and color output.
-
-Flow: a buffer detects its `filetype` when made or renamed (`Filetype.detect`); before every render `HighlightView#call` brings the `SyntaxCache` of every visible buffer up to date for its window, tokenizing only the visible rows and those above them through `PluginSyntax#tokenize`, which calls the first enabled plugin declaring the syntax (`Plugin#tokenize`, here `Ruby::Plugin` and `Tokenizer#call`) on the guarded path and validates the tokens; the splice invalidates the cache from the changed row until the state settles; `FramePresenter` reads `SyntaxCache#lookup` and `ScreenPresenter` writes each group in its `SgrTable` sequence from the `Theme` at the terminal's `ColorDepth`. `:syntax` and `:set filetype=`/`syntax=` switch it.
-
-Files:
-
-- `carat/domain/highlight.rb`: `Highlight` group ids (70 UI groups, the popup menu's match and extra groups, then `Added`, `Changed`, and `Removed`, `LineNrFifth`, `MsgDim`, `Folded`, the selected row's `PmenuMarkSel` and `PmenuLabelSel`, `StatusLineDim`, `TabLineName`, and `DiagnosticUnderline` last, thirty syntax groups from `SYNTAX_FIRST`, thirteen file-icon groups from `ICON_FIRST`, six documentation markup groups from `MARKUP_FIRST`, with Neovim's `NAMES`, and each again from `CURSOR_LINE_LAYER` on the cursor line and from `FLOAT_LAYER` inside a float and from `SIDEBAR_LAYER` in a sidebar window, below `LIMIT`); `token_id`, `token?`, `float_style?` and `float_style_id` (a plugin float span's groups: the token groups, `PmenuSel`, `PmenuMatch`, `PmenuMarkSel`, and `PmenuLabelSel`), `name_of`, `base`, `sign_group` (the group of a sign by its icon), `diagnostic_group`.
-- `carat/domain/theme.rb`: `Theme`, per group 24-bit, 256-color, and 16-color colors and attributes; `fg`, `bg`, `fg256`, `bg256`, `fg16`, `bg16`, `attr`, `attr16`, `paints_background?`.
-- `carat/domain/themes.rb`: `Themes`, the palettes as colors per role, `PALETTES` in the order of `NAMES`, and `GROUPS`, the roles of every group (the guides' own `GUIDE` and `GUIDE_SCOPE`, `Whitespace` taking `GUIDE`, the bar's quiet `PANEL_DIM`, the selected row's bar `MARK`); `known?`, `background?`, `find`, `from_palette` (the cursor-line, float, and sidebar layers included, a lit cell with the terminal's foreground taking the palette's text color; Carat's own `carat-dark`, the default, and `carat-light`, then `one_dark`, `one_light`, `dark_plus`, `light_plus`).
-- `carat/domain/color_depth.rb`: `ColorDepth.detect` from `COLORTERM` and `TERM`.
-- `carat/domain/filetype.rb`: `Filetype`; `detect`, `from_name`, `from_shebang` (names cut by `PluginApi::Paths.basename`), `program_type`, `program_name` (the version cut off by bytes).
-- `carat/domain/syntax_line.rb`: `SyntaxLine`, one line's tokens for a start state with its end state, and `LONGEST_SPAN`, the largest start or length a token or float span keeps.
-- `carat/domain/syntax_table.rb`: `SyntaxTable`, the identity table of them; `find`, `store`, `clear`.
-- `carat/domain/syntax_cache.rb`: `SyntaxCache`; `prepare`, `active?`, `drop`, `start_of`, `find`, `store`, `advance`, `shift`, `lookup`.
-- `carat/use_cases/syntax/highlight_view.rb`: `HighlightView#call`, `tokenized` (read by the benchmark); a failing plugin's buffer dropped or taken over by the next plugin in the same frame.
-- `carat/use_cases/plugins/plugin_syntax.rb`: `PluginSyntax`; `provider`, `tokenize`, `copied_tokens`.
-- `carat/use_cases/ex/syntax_command_handler.rb`: `SyntaxCommandHandler` (`:syntax on`, `enable`, `off`).
-- `carat/use_cases/ex/set_command_handler.rb`: `SetCommandHandler` (`:set` for `filetype`, `syntax`, and the global numbers, flags, and words, `theme` and `background` among them, each value checked by `Options#problem`; `&` from `Options.shipped`; the bare and `all` listings).
-- `carat/adapters/sgr_table.rb`: `SgrTable`; `from_theme`, `at`, `sequence`, `index_256`.
-- `carat/plugins/ruby/plugin.rb`: `Ruby::Plugin`; `manifest`, `activate`, `tokenize`.
-- `carat/plugins/ruby/tokenizer.rb`: `Tokenizer#call`, the Ruby tokenizer.
-- `carat/plugins/ruby/line_state.rb`: `LineState`, the documented integer state encoding (`pack`, `mode`, `heredoc`, `frame`, and their fields); a nesting deeper than a field holds is counted in full within the line and clamped when `Tokenizer#frame_bits` packs it.
-- `carat/plugins/ruby/keywords.rb`: `Keywords`; `find`, `lookup`, `kind`.
-- `carat/plugins/ruby/groups.rb`: `Groups`, the integer group constants the tokenizer emits (`COMMENT`, `CONSTANT`, `STRING`, and the rest).
-
-Tests: `test/domain_filetype.rb`, `test/domain_theme.rb`, `test/domain_syntax_cache.rb`, `test/use_cases_plugin_syntax.rb`, `test/plugins_ruby.rb`, `test/editor_syntax.rb`, `test/editor_colorscheme.rb` (`:colorscheme`, `:set theme`, and `:set background` drawing every group again in the new palette, `E185`, the current name).
-
-Designs: `syntax-highlighting` (all ten Decisions), `cursor-shapes` (The cursor line is a layer of group ids).
-
-Rules: `docs/architecture.md` section 4.2; the plugin rules of area 15. Range highlights, virtual text, other languages, user themes, and semantic highlighting are in `docs/backlog/`.
-
-Bench: `lh-ruby`, `j-ruby`, `insert-ruby`, `heredoc-ruby`, `string-ruby`, `quote-ruby`, `open-ruby`, `G-ruby`.
-
-## 15. Plugin host and API
-
-What: the plugin API every plugin requires and the host that registers plugins, routes actions, ex commands, and prompt answers to them, delivers events, and serves their requests.
-
-Flow: `EditorAssembly` registers `Plugins::Registry.all` with `PluginHost#register` (`PluginRegistry#register`, every manifest rule in `ManifestCheck.check`) and calls `prepare_all` once every ex command is registered, which merges each enabled plugin's bindings without activating it: `PluginRegistry#activate` runs a plugin's `activate` on its first trigger (`PluginRouter#action` and `#command`, `PluginSyntax#provider`), or at the first idle after the first frame (`PluginHost#idle`, from `InputController#pump`) for a plugin that declares no action, ex command, or filetype; events reach only an active plugin, and a plugin subscribed to `resize` hears the current size right after its activate. A `plugin.<name>.<action>` binding reaches `PluginActionHandler` through the action table's namespace and `PluginHost#action` → `PluginRouter#action`; an unknown ex command reaches `PluginCommandHandler` (registered last) → `PluginHost#command`. Every call into a plugin goes through `Guarded#guarded`, which disables and cleans up a plugin that raises. A plugin calls its `PluginLink` (a `PluginApi::Host`), which refuses a disabled plugin and forwards to `BufferRequests`, `WindowRequests`, `FileRequests`, or `UiRequests`. After each key `HandleKey` calls `PluginHost#observe`; `PluginEvents` compares the state, queues events caused during plugin calls, and delivers them after the outermost call in bounded rounds.
-
-Files:
-
-- `carat/plugin_api.rb`: `Carat::PluginApi` (`VERSION` 2.19, `STATUS_PRIORITY`, `PRIORITY_MAX`, `EVENTS`, `OPTION_TYPES`, `SIDES`), the values `Manifest`, `Event`, `Context`, `Command`, `Edit`, `Response`, `WindowResponse`, `FloatOptions` (`at`), `FloatFrame` (`box_width`), `TextResponse`, `BufferView`, `FileInfo`, `Input`, `TaskResult`, the path functions `Paths` (`normalize`, `join`, `dirname`, `basename`, `relative`, `inside?`), the file-icon table `FileIcons` (`file_type`, `group_of`, read by the explorer), the `Host` base class (one method per request: `read_buffer`, `edit_buffer`, `list_buffers`, `recent_files`, `open_scratch`, `open_in_split`, `run_ex`, `list_dir`, `list_files`, `read_file`, `make_file`, `submit_task`, `cancel_task`, `prompt`, `live_prompt`, `close_prompt`, `syntax_group`, `set_segment`, and the rest), and the `Plugin` base class (`manifest`, `activate`, `deactivate`, `on_event`, `on_action`, `on_command`, `on_input`, `on_prompt_change`, `on_task`, `tokenize`).
-- `carat/domain/manifest_check.rb`: `ManifestCheck.check` and its `check_*` rules (API version, shapes, actions, commands, events, bindings, options, filetypes).
-- `carat/domain/recent_files_text.rb`: `RecentFilesText` (`DIRECTORY`, `NAME`, `LIMIT`, `MAX_PATH`; `location(home)`, `usable?`, `parse`, `render`): the state file of the recent files, one absolute usable path per line, under the home directory, never the project's, which `EditorAssembly` writes through `create_private` beside the file and a rename, in directories made by `mkdir_private`.
-- `carat/domain/path_policy.rb`: `PathPolicy`; `create_problem`, `rename_problem`, `inside?`, `shown`.
-- `carat/domain/path_info.rb`: `PathInfo` value `FilePort#stat` returns (`exists`, `size`, `mtime`, `directory`, `symlink`, `regular`); `missing`, `real_directory?`.
-- `carat/domain/plugin_ui.rb`: `PluginUi`, status segments with their order (`owners`) and `priorities`, and the open prompt, live with its keymap and the text last reported, and the float showing its text (`prompt_float`); `open_prompt`, `go_live`, `close_prompt`, `prompting?`, `segment`, `text_at`, `remove_segment`, `drop`.
-- `carat/domain/sign_layer.rb`: `SignLayer`, one plugin's signs in one buffer, each glyph with the group it is drawn in, moved with the lines; `place`, `glyph_at`, `group_at`.
-- `carat/use_cases/plugins/plugin_host.rb`: `PluginHost`, the facade the core calls (given the async port, which `TaskRequests` submits to); `register`, `prepare_all` (deciding first through `Domain::TrustedRoots` whether programs may run), `idle`, `active?`, `activate`, `action`, `command?`, `command`, `answer`, `observe`, `saved`, `resized`, `option`, `enabled?`, `errors`.
-- `carat/use_cases/plugins/plugin_registry.rb`: `PluginRegistry`; `register`, `prepare_all`, `activate` (the first trigger, once), `wake_idle`, `deactivate_all` (active plugins only, their tasks cancelled first), `disable` (its tasks cancelled, cleanup, its floats in every tab page closed), `refusal`, `enter`, `leave`, `depth`, `busy?`, `cause`, `owner_of_command`; `option_value` (a plugin's option value, the one lookup `PluginHost` and `UiRequests` use), and `clean_up` letting go of a hidden slot's view with the disabled plugin's buffer.
-- `carat/use_cases/plugins/plugin_entries.rb`: `PluginEntries`, the list with a typed reader; `add`, `entry`, `find`.
-- `carat/use_cases/plugins/plugin_entry.rb`: `PluginEntry` record; `subscribed?`, `command?`, `tokenizes?`.
-- `carat/use_cases/plugins/plugin_router.rb`: `PluginRouter`; `action`, `command?`, `command`, `answer`, `follow_prompt`, `task_result` (a task's result to the plugin that submitted it, through a guarded `on_task`, nothing for a plugin disabled since).
-- `carat/use_cases/plugins/plugin_events.rb`: `PluginEvents`; `observe`, `flush`, `saved`, `resized`.
-- `carat/use_cases/plugins/pending_event.rb`: `PendingEvent`; `for?`.
-- `carat/use_cases/plugins/plugin_link.rb`: `PluginLink`, the per-plugin `Host`; one override per `Host` method (`float_prompt` checks the float through `WindowRequests#holds_float?`).
-- `carat/use_cases/plugins/buffer_requests.rb`: `BufferRequests`; `read_buffer`, `edit_buffer` (validated item by item, one transaction), `move_cursor`, `place_sign`, `clear_signs`, `list_buffers`, `recent_files` (copies of the buffer list's `file_paths` and of `recent` shown by `PathPolicy.shown` against the file port's working directory).
-- `carat/use_cases/plugins/window_requests.rb`: `WindowRequests`; `open_scratch`, `set_scratch_lines` (clears `Buffer#marked_row`), `mark_scratch_row`, `close_scratch` (a last scratch window gives way to a file window), `focus_window`, `open_file`, `open_in_split`, `open_in_tab`, `open_as_tab` (a buffer tab in the editing window under `option.gt buffers`), `editing_window`, `scratch_window`, `open_float`, `move_float` (offsets range-checked), `set_float_lines` (lines and title in place, cursor and scroll reset, the style dropped), `set_float_border` (a style of `BorderStyle` or "" on any float of the plugin, `own_float_tab`, its spec bordered and its style count raised), `set_float_footer` (the text of the float's bottom edge, its style count raised), `style_float` (a selected row and spans checked whole before the float's `selected` and its buffer's per-row styles change, `style_refusal`, `row_styles`; both find the float through `unlisted_float`, the plugin's unlisted float or nil), `close_float` (a plugin's own floats only, `own_float_tab`), `float_frame`, `holds_float?`; `focus_window` enters a float the plugin opened, any other answering "No window N".
-- `carat/use_cases/plugins/program_read.rb`: `ProgramRead`; `read` (a program started through the process port without waiting and its output read on the async port with `read_within`, so the loop turns while the child runs: at most 64 KiB cut before a character, killed at 2 seconds, non-UTF-8 output refused), `abandon` (the child of a read cancelled midway killed and reaped), `failure` ("cannot run NAME", "NAME ran past 2 seconds", "NAME answered bytes that are not UTF-8").
-- `carat/use_cases/plugins/program_job.rb`: `ProgramJob`, a task: a program run with no deadline through `begin_job`, its output read on the async port with `read_within` and handed line by line to a `JobListener` (a line cut at 64 KiB, a line that is not UTF-8 replaced by a note), its exit status polled with a sleep and reported once by `apply`; `abandon` ends a cancelled job's child, and a job that raised keeps "the job failed" for its listener. 
-- `carat/use_cases/plugins/file_requests.rb`: `FileRequests`; `list_dir`, `list_files` (at most 100,000), `read_file` (at most 256 KiB and 262,144 rows), `stat`, `make_file`, `make_dir`, `rename_path`, `delete_path`, `program_refusal_for` and `program_environment` (the checks and the environment a program task shares), `run_program` (refused until `trusted=` says the working directory is under a trusted root, with `GIT_NO_LAZY_FETCH=1` and an empty `GIT_ALLOW_PROTOCOL`, so git allows no transport; a program killed at the deadline fails with "ran past 2 seconds", one that cannot start with "cannot run").
-- `carat/use_cases/plugins/ui_requests.rb`: `UiRequests`; `message`, `set_status`, `set_segment`, `prompt`, `live_prompt`, `float_prompt` (attaches the open prompt to a float of the plugin), `close_prompt`, `icon`, `syntax_group` (also `PmenuSel` and `PmenuMatch`), `option`, `working_directory`, `run_ex`.
-- `carat/use_cases/plugins/task_requests.rb`: `TaskRequests`; `submit_task` (the task listed under the plugin's name and its label cleaned to one safe line of at most 40 cells, an empty one refused; the kind `"sleep"`, 1 to 60000 milliseconds, or `"program"`, the words checked as `run_program` checks them; at most 16 tasks a plugin), `cancel_task` (a plugin's own running task only), `deliver` (a task's result, or its failure, handed to the router, the events it caused flushed).
-- `carat/use_cases/plugins/plugin_task.rb`: `PluginTask`, the `Domain::AsyncTask` of one submitted task (owner, kind, milliseconds, words, the port's id); `run` (parks on the port's `sleep`, or reads the program through `ProgramRead`), `failure`, `abandon`, `crashed` (a run that raised fails with "the task failed"), `apply`.
-- `carat/use_cases/plugins/plugin_tasks.rb`: `PluginTasks`, the tasks the plugins have running; `held`, `room?`, `hold`, `release`, `cancel`, `cancel_all` (a plugin disabled or deactivated).
-- `carat/use_cases/plugins/boundary.rb`: `Boundary.copied_lines`, the copies of strings crossing the boundary.
-- `carat/use_cases/concerns/guarded.rb`: `Guarded#guarded`, the one guarded path into a plugin.
-- `carat/use_cases/actions/plugin_action_handler.rb`: `PluginActionHandler.register`.
-- `carat/use_cases/ex/plugin_command_handler.rb`: `PluginCommandHandler`; `matches?`, `call`.
-- `carat/plugins/registry.rb`: generated from `config/plugins.caratrc`; `Registry.all`, one `require_relative` and one constructor per plugin; never edited by hand.
-- `carat/plugins/hello/plugin.rb`: `Hello::Plugin`, the smallest example and a test fixture outside the registry.
-- `carat/plugins/finder/plugin.rb`: `Finder::Plugin`, the file finder (substring or initials matching) on `<leader>ff` and `<C-p>`, its list float's first row the query (`PROMPT` and the typed text, attached with `float_prompt` after each refresh and when Enter with no match opens the prompt again) over the rows, the groups it styles the highlighted row with checked in `activate` (no span when the host refused a name), the grep preview's matched line styled with its bar in `PmenuMatch` after each fill (`style_preview`, `Grep#marked_row`), its bottom border the picker's keys (`FOOTER`, attached with `set_float_footer` once for each float), the preview's box starting in the list's last column so the painter joins the two, the buffer picker on `<leader>fb` (`list_buffers`), the recent files picker on `<leader>fr` (`recent_files`), the resume of the last picker closed, with its text and highlight, on `<leader>fR`, the grep picker on the word under the cursor on `<leader>fw` (`read_buffer` and `Matcher.word_at`), the prompt's `<C-g>` closing the picker and opening the file picker, or the grep picker from any other, on the typed text, and the grep picker on `<leader>fg` (the same prompt and picks over `Grep`'s rows, `move_cursor` to the line and column after the open, and the preview float from `Grep#preview`): `list_files` once per opening, a live prompt whose changes refilter, the list float and a preview float from 100 columns (the file's first rows for the file finder), sized from the host's `float_frame` so the boxes share an edge and refilled in place with `set_float_lines` while their boxes keep their size (`show_float`, `box_key`), the highlighted row marked `▎ ` and styled after every fill with `style_float` (the selection fill, `PmenuMarkSel`, `PmenuLabelSel`; `style_list`, `style_row`, `list_top`), every row's folder in `PmenuExtra` and matched letters in `PmenuMatch` (`PmenuMatchSel` on the highlighted row) where the host resolved the groups and the row is printable ASCII, Enter, split, vertical split, and tab picks, Enter with no match reopening the prompt on its text; `manifest`, `on_event`, `on_action`, `on_prompt_change`, `on_input`, and `on_task`, which reads the grep picker's next slice of files, a `sleep` task of 1 ms between slices (`stream`), and searches what has arrived again with the highlight kept on its line (`grow`); closing the picker cancels the task.
-- `carat/plugins/finder/grep.rb`: `Finder::Grep`, the grep picker's content index on `<leader>fg`: each listed file read once through `read_file`, a slice of at most `SLICE_FILES` (32) files or `SLICE_BYTES` (1 MiB) at a time as the picker's task asks (every line, `FILE_ROWS` 262,144 matching the host's bound, binary and unreadable files skipped, lines cut at 400 bytes, 400,000 lines stored), a search listing at most 200 lines that hold every space-separated term as a case-insensitive substring (whole-word terms, then hits, then a shorter path, then listing order) by `Matcher.find`, `word_start?`, and `word_end?`, each file's best line before any file's second, checking at most 30,000 new lines a key and narrowing the last key's matches when the query extends (at most twice 30,000 line checks), the title's counts of files and lines, with a `…` after the stored lines while files are left to read, and `SafeText.of`, which shows control characters, bidirectional marks, zero-width characters, and line separators as spaces and each byte of invalid UTF-8 as a question mark, keeping valid characters whole, lines cut at a character boundary, the reads stopping at `READ_BUDGET` (16 MiB) bytes, marked like the line cap; `start`, `loading?`, `load_slice`, `search`, `idle?`, `count`, `counts`, `line_at`, `row_of`, `folder_chars` and `match_columns` (the places a row's folder and terms lie, for its styling), `row_text` (the row after the list's mark, a plain one built with it in one string), `path_at`, `shown_path`, `number_at`, `column_at`, `preview` (the stored lines around the row's, the row's marked, down to the file's last line by its line count, no read).
-- `carat/plugins/finder/safe_text.rb`: `Finder::SafeText`, the finder's one sanitizer for a path or a line shown in a float: a printable ASCII text kept as it is (`plain?`), control characters, bidirectional marks, zero-width characters, and line separators shown as spaces and each byte of invalid UTF-8 as a question mark, valid characters kept whole; `of`, `plain?`, `utf8_size`, `format_control?`; the file finder's rows and preview title and the grep rows use it.
-- `carat/plugins/finder/matcher.rb`: `Finder::Matcher`, path matching by bytes without allocating: terms between spaces, each a substring of the path (ranked file name at a word start, file name, directory at a word start, elsewhere) or up to four runs each after the first at a word start (initials), every substring above every run match, `blank?` for a text of no term; `score`, `pieces` (the places a path's terms matched, for the matched letters of a row), `char_column`, `term_score`, `substring_score`, `runs_match?`, `run_length`, `key`, `index_of`, `name_start`, `boundary?`, and the grep picker's substring search, `find`, `find_in`, `word_start?`, `word_end?`, and the word under the cursor, `word_at` and `keyword_byte?`.
-- `carat/plugins/git_signs/plugin.rb`: `GitSigns::Plugin`; `manifest`, `activate`, `deactivate`, `on_event`, `on_task` (git asked as program tasks one after another, each answer taking the ask to its next stage, a newer ask or a close cancelling the older one, an answer for a buffer edited or closed since the ask kept off its signs) (the branch with its ahead and behind counts as the segment at priority 40, from `git symbolic-ref` and `git rev-list` as program tasks, and the `git_added`, `git_changed`, `git_deleted`, and `git_topdelete` signs against the file's text from `git cat-file blob HEAD:./PATH`, on activation, open, save, and focus, a focus with the HEAD key of `.git` and the buffer's path unchanged running no git and a timeout running none until it changes, a closed buffer's text forgotten, only under a trusted root, each command refusing `ext::` and fsmonitor; git's output untrusted).
-- `carat/plugins/git_signs/ask.rb`: `GitSigns::Ask`, one refresh in flight: its task, buffer, path, HEAD key, stage, branch, file, and the buffer's text as asked.
-- `carat/plugins/git_signs/line_diff.rb`: `GitSigns::LineDiff`, the mark per buffer line against the text at HEAD (head and tail trimmed, Myers' search to `MAX_EDITS` steps, a removal marking the line above, the first line as `TOP_DELETED` at the top); `marks`.
-
-Tests: `test/domain_plugin_manifest.rb`, `test/use_cases_plugins.rb`, `test/use_cases_plugin_files.rb`, `test/use_cases_plugin_hardening.rb`, `test/editor_plugins.rb`, `test/editor_finder.rb`, `test/plugins_finder_matcher.rb`, `test/editor_git_signs.rb`, `test/editor_git_signs_stale.rb` (an answer for a buffer edited or closed since the ask dropped, the stalled-HEAD rule kept), `test/editor_git_signs_tasks.rb` (git asked as program tasks: keys handled and frames drawn while a held git has not answered, the answer applied when it comes), `test/editor_git_signs_many.rb` (buffers opened together past the plugin's 16 tasks each get their asks, a refused one waiting for a free task), `test/plugins_git_signs_diff.rb`, `test/editor_lazy_plugins.rb`, `test/editor_finder_grep.rb`, `test/editor_finder_grep_cancel.rb` (a key typed during the load filters what has arrived; Esc, a pick, and the switch key cancel the load's task, no file read after), `test/editor_finder_grep_preview.rb`, `test/editor_finder_grep_stream.rb` (the picker's first frame before any file is read, its rows and the mark on its count of lines while the files arrive as a task), `test/plugins_tasks.rb`, `test/plugins_tasks_cancel.rb`, `test/plugins_tasks_names.rb` (the owner the host sets, the label cleaned and cut at 40 cells, an empty label refused, git's and the grep load's names), `test/plugins_tasks_crash.rb` (a plugin's task whose run raised delivered as a failure with its slot given back, a job that raised telling its listener), `test/plugins_tasks_full.rb` (the refusal for lack of room said once, as `PluginApi::TASKS_FULL`, by the host and by git signs), `test/plugins_program_task.rb` (the task kind `program`: the output, the 64 KiB limit, the 2 second deadline, `cannot run`, non-UTF-8 output refused, only under a trusted root), `test/plugins_program_task_limit.rb` (the child of a read that passed the limit killed, one that ended under it not), `test/use_cases_plugin_floats.rb`, `test/editor_finder_groups.rb`, `test/editor_finder_rows.rb`.
-
-Bench: `finder` (typing into the finder over 10,000 files, every key filtering all of them; about 2.3 ms a key at 8d8832f's machine, the target under 20 ms), `grep` (typing `count` and five backspaces into the grep picker over 150 files of 1000 lines at 200 columns, so each key also draws the preview float; about 3.2 ms a key at the release optimization, 12.5 ms before the per-key bound; `make bench-budget` prints it and `make metrics` records its allocations per key, which `make metrics-compare` compares).
-
-Designs: `plugin-host` (all Decisions), `plugin-host-hardening` (all Decisions), `plugin-explorer` (The API grows by requests; The prompt reuses command-line mode; Window rules), `caratrc-config` (Plugin manifests use lines), `use-case-boundaries` (The plugin side).
-
-Rules: docs/conventions.md Coding conventions (plugins require only `carat/plugin_api.rb`; ids across the API; strings copied; a new request is a `Host` method, a `PluginLink` override, and a family method with a minor version bump; every plugin call guarded; icons by name); `docs/architecture.md` section 9; `docs/plugins.md`. The host leaving `use_cases/plugins/` is in `docs/backlog/`.
-
-## 16. Explorer plugin
-
-What: the built-in file tree in a side window, with icons, follow, and file operations inside a root.
-
-Flow: `<leader>e`, `:Explorer`, or `:ExplorerFind` reach `Explorer::Plugin#on_action` or `on_command` through the host; the plugin keeps a `Tree` of `Node`s, renders it into a scratch buffer with `Host#set_scratch_lines` and draws the current file's row with `Host#mark_scratch_row` (`FramePresenter#paint_marked_row`) and icons by name (`FileIcons.name_for`, `Host#icon`), answers the tree keys (`<CR> l h o s v t a r d R H - C q ?`) in its scratch keymap, opens files through `open_file`, `open_in_split`, and `open_in_tab`, asks for names through `prompt` and `on_input`, and follows the editing window on `on_event`.
-
-Files:
-
-- `carat/plugins/explorer/plugin.rb`: `Explorer::Plugin`; `manifest`, `activate`, `deactivate`, `on_event`, `on_action`, `on_command`, `on_input`, `tokenize` (the icon colors of the tree's `explorer` syntax).
-- `carat/plugins/explorer/tree.rb`: `Tree`; `build`, `lines`, `expand`, `collapse`, `toggle`, `reroot`, `reveal`, `mark`, `moved`, `toggle_hidden`, `at`, `row_of`, `parent_row` (-1 for a top-level entry), `icon_name`; the root has no line.
-- `carat/plugins/explorer/node.rb`: `Node` record (path, name, depth, directory, symlink).
-- `carat/plugins/explorer/file_icons.rb`: `FileIcons`; `name_for`, the file case from `PluginApi::FileIcons`, `GROUPS` (each icon's file-icon group).
-- `carat/domain/icons.rb`: `Icons`, the icon table per set (one meaning per glyph of docs/design.md section 4) and the `icons` option; `glyph`, `table`, `set?`.
-
-Tests: `test/domain_icons.rb`, `test/plugins_explorer.rb` (the tree over a fake host), `test/editor_explorer.rb` (every key of the file tree).
-
-Designs: `plugin-explorer` (all Decisions).
-
-Rules: the plugin rules of area 15; its actions are in `docs/actions.md` and its `plugin.explorer.*` lines in `config/default.caratrc`.
-
-Bench: `lh-explorer`, `j-explorer`.
-
-## 17. Ports, drivers, and language services
-
-What: the interfaces the core uses to reach the terminal, files, clock, configuration, signals, child processes, and language servers, the drivers that implement them, and the language server client.
-
-Flow: each port is a class whose methods raise `NotImplementedError`; drivers subclass them and are built only in `bin/carat.rb`; doubles (area 18) subclass them for tests. `MainLoop#run` polls the `SignalPort` (terminate, resize), renders on a resize, and pumps input. On an idle read `InputController#pump` calls `LanguageServicePort#poll`: `JsonRpcLanguageGateway` drains at most 64 queued `ServiceMessage` values that `ProcessRunner`'s reader threads framed with `RpcFramer`, starts the current buffer's server when the working directory is under a root of `language.trusted_roots` (else the slot reads `untrusted :LspStart`), sends `didOpen`, `didChange` by the announced `textDocumentSync` kind (2 one ranged change from the lines last sent, 1 the whole text, else none), `didSave` (reported by `SaveFile`), and `didClose`, and writes the `lsp` slot through `StatusSlots#set_lsp`; `bin/carat.rb` calls `stop` in its `ensure`. The completion source `ServerCompletions` records the wanted word in the `CompletionRequest` it shares with the gateway, which sends `textDocument/completion` after a 0.1 second debounce, cancels a stale request, and keeps the bounded answer for the popup. `K` (`DocsHandler`, `RequestHover`) records a hover ask in the `HoverRequest` the gateway shares, sent as `textDocument/hover` at the next idle tick; `InputController` hands the arrived answer to `ShowHover`, which opens the documentation float, `HandleKey` closes it through `FollowHover` when the cursor moves, and `PinHover` copies it into a split.
-
-Files:
-
-- `carat/ports/terminal_port.rb`: `TerminalPort`; `size`, `read_key`, `write`, `colors`, `no_color?`, `background`, `enter`, `leave`.
-- `carat/ports/clock_port.rb`: `ClockPort`; `now`, `sleep`.
-- `carat/ports/file_port.rb`: `FilePort`; `read` (bounded, regular files only), `read_no_link` (the same, refusing a link at the open), `write`, `create` (an empty file, refusing anything there, a link included), `create_private` (such a file of mode 0600 holding a text), `exist?`, `list`, `list_first` (at most a limit of entries), `stat` (a `Domain::PathInfo`), `real_path`, `mkdir`, `mkdir_private` (mode 0700), `rename`, `delete`, `cwd`, `home`.
-- `carat/ports/config_port.rb`: `ConfigPort#load`, the `Domain::Config` of every configuration file.
-- `carat/ports/signal_port.rb`: `SignalPort`; `install`, `terminated?`, `resized?`, `acknowledge_resize`.
-- `carat/drivers/ansi_terminal.rb`: `AnsiTerminal`; reads `COLORTERM` and `TERM` once for `colors` and `NO_COLOR` for `no_color?`, the environment reads but the `HOME` of `DiskFiles#home`; the first `read_key` after `enter` writes the OSC 11 query, after the first frame and in raw mode, and the reads take the answer out of the key bytes until one came, holding a start of it across reads and dropping it on a timeout (a read that waited, or a start whose last piece is `REPLY_SECONDS` old), for `background`.
-- `carat/domain/terminal_background.rb`: `TerminalBackground`, the OSC 11 `QUERY`, `reply_size` (where an answer ends in the key bytes, or 0 to hold it under `LIMIT`) and `parse` (`rgb:` or `rgba:` within `LIMIT` bytes, light over half the luma, else dark or `""`).
-- `carat/drivers/disk_files.rb`: `DiskFiles`, the `FilePort` driver; `read` opens with `O_NONBLOCK` through `IO.sysopen` and judges the kind by the descriptor's fstat (`IO.for_fd`), `read_no_link` adds `O_NOFOLLOW`, `create` opens with `O_CREAT`, `O_EXCL`, and `O_NOFOLLOW`, `create_private` the same with mode 0600 and the text, `mkdir_private` makes the directory 0700, `stat` asks `File.symlink?` and one `File.stat`, `list_first` stops `Dir#read` at its limit.
-- `carat/drivers/monotonic_clock.rb`: `MonotonicClock`.
-- `carat/drivers/signals.rb`: `Signals`; INT and TERM terminate, WINCH resizes, flags only.
-- `carat/drivers/main_loop.rb`: `MainLoop#run`.
-- `carat/domain/json.rb`: `Carat::Json` (`parse`, `generate`, `pretty_generate`, and the typed readers `field`, `element`, and `reach` of a parsed value, whose `[]` is on a typed receiver), for JSON-RPC; the configuration is not JSON. Nesting is capped at `MAX_DEPTH`, illegal UTF-8 bytes read and write as U+FFFD.
-- `carat/ports/process_port.rb`: `ProcessPort`; `spawn` (a handle, 0 when the command cannot start), `write`, `stop`, `capture(argv, environment)` (a one-shot output, the variables added to the child's environment), `timed_out?` (the last capture was killed at its deadline), `begin_capture` (the read end of a child's output, started without waiting, for a task) and `end_capture` (closes it and reaps the child, killed first when asked). `begin_job` (a child with no deadline, its output and errors on one pipe), `job_status` (its exit status, -1 while it runs), and `end_job` (closes the output; a cancelled child gets TERM, then KILL).
-- `carat/ports/async_port.rb`: `AsyncPort`; `submit` (a `Domain::AsyncTask`), `cancel`, `pass`, `wait_readable`, `read_all`, `read_within` (to a limit, nil at a deadline), `sleep`, `tick` (the main loop's wait), `take_applied`, `overrun`; a result applied on the editor thread.
-- `carat/ports/message_queue_port.rb`: `MessageQueuePort`; `push`, `pop` (nil at once when empty).
-- `carat/ports/language_service_port.rb`: `LanguageServicePort`; `poll`, `start`, `restart`, `saved`, `waiting?`, `stop`.
-- `carat/ports/completion_port.rb`: `CompletionPort`, the completion source that never waits; `ready?`, `candidates`, `documentation`, `request`.
-- `carat/domain/hover_request.rb`: `HoverRequest`, the hover ask K shares with the gateway (the anchor, the serial, the request in flight and its deadline, the markdown answer, `arrived`, hovering languages, the float id); `ask`, `at?`, `hovers?`, `waiting?`.
-- `carat/domain/symbol_request.rb`: `SymbolRequest`, the document symbols the gateway shares with the winbar (offering languages, the text last asked, the request in flight, the held names and row spans); `offers?`, `waiting?`, `asked?`, `ask`, `restart`, `forget` (on `:LspRestart`), `add`, `held?`, `spans?`.
-- `carat/domain/signature_request.rb`: `SignatureRequest`, the signature ask insert mode shares with the gateway (the followed call, the serials and debounce, the request in flight and its deadline, the cleaned label and its marked parameter, `arrived`, the languages giving signature help, the float id); `ask`, `stop`, `active?`, `on?`, `at?`, `helps?`, `waiting?`, `keep`, `open_paren`.
-- `carat/domain/completion_request.rb`: `CompletionRequest`, the asynchronous ask a source shares with the gateway (wanted word, debounce, request in flight, answer, `arrived`, completing languages, the answer's documentation in `docs`); `ask`, `wanted?`, `answer_for?`, `completes?`, `waiting?`.
-- `carat/domain/completion_docs.rb`: `CompletionDocs`, the documentation of the held answer's candidates (texts and states), the picked candidate, the resolve debounce and request in flight, `arrived`; `pick`, `to_resolve?`, `text_at`, `add`, `waiting?`, `clear`.
-- `carat/drivers/process_runner.rb`: `ProcessRunner`; `Process.spawn` over `IO.pipe` pairs, a reader thread (`pump`) and a writer thread (`drain`) per child, the only threads; `stop` signals `TERM` to the child's own pid (`terminate`), never a group, then `Process.detach` reaps, KILL (`kill`) following when the child has not ended `STOP_SECONDS` later; the constructor traps `PIPE` so a write to a stopped child fails with `EPIPE`, after which `drain` closes the outbox and `write` answers false (`post`); `timed_out?` after a capture killed at `CAPTURE_SECONDS`; `begin_capture` spawns the capture's child and answers its output for a task, `end_capture` closes it, kills when asked, and detaches; `begin_job` spawns a job's child with its error output on the same pipe and detaches it, `job_status` reads the detached thread's status (128 and the signal's number for a signal), `end_job` closes the output and, for a cancelled child that runs, sends TERM and starts a thread that sends KILL after `STOP_SECONDS` (`escalate`); `program_path` resolves a program name against the absolute `PATH` directories only, so a relative or empty entry (the project's directory) never runs a program.
-- `carat/drivers/runtime_queue.rb`: `RuntimeQueue`, the runtime's `Queue`.
-- `carat/drivers/fiber_runner.rb`: `FiberRunner`, the async port's first adapter: each task a `Fiber` on the editor thread, `spawn` (a block as a task), `pass`, `wait_readable` and `read_all` (parked on `IO.select` until a handle is readable, `read_nonblock` with `exception: false` to the end of file, passing after each chunk), `read_within` (the same to a limit of bytes, parked until a deadline, nil when it passes), `sleep` (a timer), `submit` (a `Domain::AsyncTask` as a task, its result applied by the tick that ends it) and `cancel` (never resumed, nothing delivered, the job told to `abandon` unless its run ended), a run that raises (a `StandardError`, a `ScriptError`, or a `SystemStackError`, as the plugin host catches) ended as a cancel ends one (the empty result applied first, then `abandon` and `crashed`, each guarded, and neither after a task that cancelled itself), `take_applied`, `overrun` and `overruns` (a step past `OVERRUN_SECONDS`), `listen` (the terminal's input, which ends the wait), `tick` resuming each ready task one step (a task that never ran waits while a key is readable on a listened handle) and the timers due, then waiting on the parked handles or asleep on the clock for at most its timeout or the next timer, `running`, `failures`; no fiber scheduler.
-- `carat/drivers/fiber_task.rb`: `FiberTask`, a task's id, fiber, state, whether it ran once, and the handle it is parked on, for good or until a deadline (`TIMED`), held by the runner; a cancelled task keeps its state when it next parks or sleeps.
-- `carat/drivers/socket_channel.rb`: `SocketChannel`, a socket as a channel of Content-Length frames for the fiber runner's tasks, the debugger channel's probe: `read_frame` parks on `wait_readable` and cuts frames with `RpcFramer` (nil at the end of file or on a refused stream), `write_frame` passes to the loop while the socket is full and answers the bytes written or -1, `close`.
-- `carat/domain/rpc_framer.rb`: `RpcFramer`; `frame`, `feed`, `next_body`, `refused?`; `HEADER_LIMIT` and `BODY_LIMIT`.
-- `carat/domain/control_text.rb`: `ControlText.strip`, server text without controls, capped on a character boundary; `ControlText.line`, the same with breaks and tabs as spaces; `ControlText.plain`, whole escape sequences dropped first; `ControlText.caret`, C0 controls and DEL in caret notation, as `:ls` and E162 show a name.
-- `carat/domain/markdown_text.rb`: `MarkdownText.parse` and `wrap`, markdown as rows with their spans: block and inline markup out, bullets, bars, and rules from the icon set (plain under `ascii`), fenced code indented or, for a reading view, framed from the icon set at most the width wide, a long line going on in the next framed row, the lines of a paragraph or a same-depth quote flowed into one row up to a blank line, another block, or a two-space break, a table drawn at the width in aligned bordered columns (plain under `ascii`), its cells wrapped to fit, ending at a line that opens another block, one too narrow for the width kept as its source lines, one row each, at most 16,384 bytes read and 100 rows for documentation, 262,144 and 10,000 for a reading view, four nesting levels, a line's spaces and quote markers read once by `markers` for `flow_key`, `marker_end`, and `block` (an indented code line in a quote keeps its row), wrapped to a width at a space after text, never inside a row's prefix, which outside fenced code starts each continuation row (a bullet as two spaces); `parse` keeps the markup spans (heading, strong, italic, code span, link text, fenced row) and a fence's language, `wrap` cuts them with the rows; `gather` joins a file's lines up to the cap.
-- `carat/domain/docs_text.rb`: `DocsText`, documentation rows with their markup spans as (row, start, length, group) quads in code point columns, per row the fence's language and block number; `last_line=` lets `MarkdownText.parse` grow a flowing row in place, `copy_spans` moves spans by a shift; `styles` gives a buffer a `SyntaxLine` per row.
-- `carat/domain/service_message.rb`: `ServiceMessage`, a body, `exit`, or `overflow` from a reader thread.
-- `carat/domain/async_task.rb`: `AsyncTask`, the base of a task: `run` answers a result text, parking at the port's waits, `apply` takes it on the editor thread, `owner` and `label` name it for the port's list (empty by default), `abandon` frees what a cancelled task holds (nothing by default), `crashed` tells a task its run raised (the port abandons it, calls `crashed`, and applies an empty result), and `redraw?` says whether the result changed the screen (true unless a task knows better).
-- `carat/domain/running_task.rb`: `RunningTask`, one row of the port's list of running tasks: the id, the owner, the label, and the start time the port stamped at submit; `age` says the seconds since.
-- `carat/domain/job_listener.rb`: `JobListener`, what owns a program job: `line` takes each output line in order as it is read, `ended` the exit status and the failure, once.
-- `carat/domain/diagnostic.rb`: `Diagnostic`, a published diagnostic as a value.
-- `carat/domain/diagnostic_list.rb`: `DiagnosticList`, a file's published diagnostics with a typed reader, built once per publish and shared by the server, its buffers, and the counts; `add`, `at`, `count`, `empty?`.
-- `carat/domain/language_server.rb`: `LanguageServer`, one server's state, documents, and diagnostics.
-- `carat/adapters/symbol_outline.rb`: `SymbolOutline.read`, a document-symbol answer (hierarchical or flat) into the shared `SymbolRequest`, at most 500 symbols, 8 levels, names cleaned and cut to 40 bytes.
-- `carat/adapters/json_rpc_language_gateway.rb`: `JsonRpcLanguageGateway`; `words_of` (the last `language.<type>.lsp.root` line covering the working directory, else `language.<type>.lsp`), `head_of` (its program, settled once per language for `command?` and the untrusted slot, so an idle tick without a server reads no configuration line); `window/showMessage` as a notification (`shown`, cleaned and cut at 200 bytes), `$/progress` titles, messages, and percents into the slots' progress, cleared in `show` when the current server is not indexing; `poll` (a publish kept only for a document the server was told is open (`published`), handed to its buffers by `draw_published` and the current buffer's counts to the slot at the idle tick, then the debounced completion request, the settled pick's `completionItem/resolve`, and the hover ask's `textDocument/hover`, its contents read as bounded markdown), and the debounced `textDocument/signatureHelp` of the followed call, an older answer dropped (`send_signature`, `signed`, `cancel_request`), and, while a winbar shows, `textDocument/documentSymbol` once per text of the layout window's buffer, one in flight (`send_symbols`, `cancel_symbols`, `outlined`), `start`, `restart` (the symbol request forgotten, `SymbolRequest#forget`; both end in `no_server` or `started`), `saved` (kept by `settle_saves` for a server still starting), `waiting?`, `stop`, `diagnostics`, `server_for`; `sync_buffer` opens only a buffer under the working directory (`inside_root?`), and `path_of` drops a target with a `.` or `..` segment; a failed initialize is a crash. Every request kind shares `cancel_request`, `forget_server` (on `stop` and a crash), `position_params` (its column from `Utf8.utf16_length`), `running_server`, and `request`, which answers 0 for a send that failed.
-- `carat/doubles/fake_processes.rb`: `FakeProcesses`; `install`, `time_out`, `timed_out?`, `break_input`, `spawned`, `attempts` (refused spawns too), `bodies`, `methods_sent`, `stopped`, `captured`, `environments`, `killed`; `begin_capture` answers a pipe holding the scripted output, or one open and silent for a `time_out` command. `exit_with` gives a job's status, `begin_job` answers the same pipe, `job_status` that status, `end_job` records in `job_ends` whether it was cancelled.
-- `carat/doubles/memory_queue.rb`: `MemoryQueue`; `body`, `count`.
-- `carat/doubles/fake_language_services.rb`: `FakeLanguageServices`, no server, never `waiting?`, the writes recorded in `saves`, for use cases built by hand.
-- `carat/adapters/server_completions.rb`: `ServerCompletions`, the editor's completion source: ready for a completing server's file type, the answer held for the word or the word recorded as wanted; `documentation` (the held text, the candidate recorded as picked); `request`.
-- `carat/doubles/fixed_completions.rb`: `FixedCompletions`, a source a test fills with `add` and `document`, ready once it holds a candidate, counting `asked`, its `request` filled by nobody.
-- `carat/use_cases/docs/request_hover.rb`: `RequestHover#call`, `K`: enters the documentation float while it shows, else records the ask at the cursor, refused without a path or a hovering server.
-- `carat/use_cases/docs/format_docs.rb`: `FormatDocs#call`, markdown as the rows and markup spans of a docs float or a reading view (the raw and row caps its caller passes), the markers of `option.icons`, fenced code of a language an enabled plugin tokenizes highlighted through `PluginSyntax` when syntax is on, then wrapped, its fenced blocks framed when the caller asks; shared by `ShowHover`, `ShowCompletionDocs`, and `ToggleReading`.
-- `carat/use_cases/docs/show_hover.rb`: `ShowHover#call`, the arrived answer at the idle tick: dropped when the cursor moved, a message when empty, else a bordered float of the rows and styles `FormatDocs` gives below or above the cursor, at most 80 by 20.
-- `carat/use_cases/docs/follow_hover.rb`: `FollowHover#call`, after a key while the float is recorded: forgets a closed float, keeps an entered one, closes it when the cursor, window, buffer, or mode moved.
-- `carat/use_cases/docs/pin_hover.rb`: `PinHover#call`, `<leader>dp`: the float's rows and their styles in a scratch buffer in a new split, the float closed.
-- `carat/use_cases/actions/docs_handler.rb`: `DocsHandler.register` (`docs.hover`, `docs.pin`).
-- `carat/domain/definition_request.rb`: `DefinitionRequest`, the definition ask gd and the peek key share with the gateway (the anchor, the kind, the serial, the request in flight and its deadline, the file targets, `arrived`, offering languages, the peek float and pick list ids); `ask`, `at?`, `offers?`, `waiting?`, `following?`, `add_target`.
-- `carat/domain/jump_list.rb`: `JumpList`, a window's positions left by `gd`, buffer switches, and the jump motions, at most 100, one per buffer line; `push`, `step` (from the newest end Ctrl-O records the start first, unless no older entry exists), `restore_from` (a new window's copy, a refused step put back), `remove_at`.
-- `carat/use_cases/definitions/request_definition.rb`: `RequestDefinition#call`, `gd` and `<leader>dd`: records the ask at the cursor, refused without a path or an offering server with Neovim's not-supported message.
-- `carat/use_cases/definitions/show_definition.rb`: `ShowDefinition#call`, the arrived answer at the idle tick: dropped when stale, `No locations found` when empty, one target visited, several in the pick list (an entered float whose scratch buffer has the `keymap.pick` bindings).
-- `carat/use_cases/definitions/visit_target.rb`: `VisitTarget#call`, one target, the current or a listed file matched by its normalized absolute path (`PluginApi::Paths.absolute`): a jump (E37 over a modified buffer, `OpenFile` inside the working directory with links resolved, outside the file's listed buffer or a listed read-only file buffer with its tab (`Buffer#readonly`, refused by `SaveFile` with E45), the jump list pushed, the target given the tab left under `option.jumptab replace` through `BufferList#hand_tab`, the UTF-16 column) or a peek float of 12 rows.
-- `carat/use_cases/definitions/open_definition_float.rb`: `OpenDefinitionFloat#call`, a bordered float over a buffer at the cursor, below or above, sized to its rows and title.
-- `carat/use_cases/definitions/choose_definition.rb`: `ChooseDefinition#call`, Enter in the pick list: closes it and visits the row's target.
-- `carat/use_cases/definitions/follow_definition.rb`: `FollowDefinition#call`, after a key while the peek float or pick list is recorded: forgets a closed one, closes the peek once the cursor moved, the list once left.
-- `carat/use_cases/definitions/walk_jumps.rb`: `WalkJumps#call`, Ctrl-O and Ctrl-I through the current window's list by the count across buffers, E37 over a modified buffer with the list put back, a gone buffer's entry dropped, the tab rule of `option.jumptab` applied.
-- `carat/use_cases/actions/definition_handler.rb`: `DefinitionHandler.register` (`definition.jump`, `definition.peek`, `definition.choose`, `jump.older`, `jump.newer`).
-- `carat/use_cases/docs/request_signature.rb`: `RequestSignature#call`, after a typed `(` or `,` in insert mode: records a signature ask for the innermost open `(` on the row when the buffer's server gives signature help.
-- `carat/use_cases/docs/show_signature.rb`: `ShowSignature#call`, the arrived answer at the idle tick: dropped off the followed call, an empty label stops it, else a bordered one-row float above the cursor (below without room) with the active parameter marked.
-- `carat/use_cases/docs/follow_signature.rb`: `FollowSignature#call`, after a key while a call is followed: asks again when the open `(` or the cursor moved, stops and closes the float off the call, its row, or insert mode.
-- `carat/use_cases/docs/toggle_reading.rb`: `ToggleReading#call`, `<leader>dr`: a Markdown file (`.md`, `.markdown`) as a `[reading] PATH` scratch buffer of the rows and styles `FormatDocs` gives with the reading caps, its fenced code framed, at most 80 columns wide; in the view, the file again with its cursor; anything else refused.
-
-Tests: `test/drivers_main_loop.rb` (a resize, a terminate, and `:q` over the signal double, the driver's flags, the pump ticking the async port in place of its wait, and a key ending the real runner's wait), `test/json.rb`, `test/drivers_disk_files.rb` (`DiskFiles`, `MakePath`, `RenamePath`, and `DeletePath` over a real directory: a link to `/dev/zero`, a FIFO, read at once while a thread runs, files at and over a limit, links inside and outside a root, a link planted after the create's checks), `test/domain_rpc_framer.rb` (frames, their limits, and `ControlText`), `test/drivers_process_runner.rb` (`cat`, `sh`, and `sleep` as children, a stop ending only its own), `test/adapters_language_gateway.rb` (the lifecycle, trusted roots, progress, diagnostics and their signs and counts, hostile output over the doubles), `test/editor_lsp.rb` (`:LspStart`, `:LspRestart`, the drawn slot, and the drawn diagnostics), `test/adapters_server_completions.rb` (the server as the completion source: debounce, cancellation, the answer with no key, the short wait, hostile and oversized answers, the documentation resolved once the selection settles), `test/domain_markdown_text.rb` (markup, nesting, size, escapes, the markup spans, the ascii markers, the reading caps, tables and their end, the row cap, the paragraph and quote flow, the one marker scan and indented code in a quote, a heading and framed code with their styles, and the gathering), `test/adapters_hover.rb` (`K` over the gateway: the request, the float and its markup and their groups, fenced Ruby through the tokenizer, NO_COLOR, closing, scrolling, pinning, cancellation and the timeout, hostile and oversized contents), `test/adapters_definitions.rb` (`gd`, the peek float, the pick list, the messages, stale answers, cancellation and the timeout, targets inside, outside, and refused, Ctrl-O and Ctrl-I), `test/domain_jump_list.rb` (stepping, the newest-end push, the cap, the same-line replacement), `test/domain_signature_request.rb` (the scan for the open `(`, the serials, the cleaned label and its mark), `test/adapters_signature.rb` (parameter info over the gateway: the trigger, the debounce, the float and its mark, following, closing, both stale-answer orders, the timeout, hostile labels), `test/adapters_pathless_language.rb` (a buffer without a path given a served file type: never synced or asked about, a publish drawing nothing, opened once written to a name), `test/editor_jumps.rb` (each buffer switch, the finder, the explorer, and each jump motion recorded for Ctrl-O and Ctrl-I, `Ctrl-^`, `Ctrl-6`, and `:e #`, a split's and a tab page's copied list, a window's own list, the startup buffer and `:bd` recording nothing, #98's scratch walk), `test/use_cases_toggle_reading.rb` (`<leader>dr`: the view and its styles and measure, back to the file, a buffer refused, ascii, hostile text, over-cap files, tables at 100 and 60 columns, a two-line paragraph and quote at 60 columns, the framed code's spans), `test/domain_terminal_background.rb` (dark, light, and malformed OSC 11 answers, and where an answer ends in the key bytes), `test/drivers_ansi_terminal.rb` (`AnsiTerminal` over two pipes: `NO_COLOR` read once when made, the query at the first read after the first frame, dark, light, split, malformed, and missing answers taken out of the keys), `test/drivers_ansi_terminal_reply_grows.rb` (a held reply start aged from its last piece), `test/drivers_ansi_terminal_reply.rb` (a held reply start dropped only by a read that waited its timeout or once it is REPLY_SECONDS old), `test/ports_async.rb` (the base `AsyncPort`, and `ManualAsync`: a task run and applied at a tick, in order, a cancelled one never run, the waits returning at once), `test/drivers_fiber_runner_io.rb` (`wait_readable` and `read_all` over pipes: parked until readable, the select bounded by the tick's timeout, the end of file, a closed handle), `test/drivers_fiber_runner_timers.rb` (`sleep` and the tick's wait over a manual clock: to the next timer or the timeout, timers in due order, a ready task, a zero sleep; then over the real clock beside a parked handle), `test/drivers_fiber_runner_names.rb` (the owner and label of each task and the port's list of running tasks: stamped at submit, a cancelled or ended task unlisted, the double's list, the program job's and the idle work's names), `test/drivers_fiber_runner_self_cancel.rb` (a task that cancelled itself never resumed after it slept or parked), `test/drivers_fiber_runner_crash_order.rb` (a raising `abandon` or `crashed` never keeping the empty result from being applied, a task that cancelled itself before it raised abandoned once), `test/drivers_fiber_runner_script_error.rb` (a `ScriptError` in a task's run, apply, or a bare task counted, never ending the editor), `test/drivers_fiber_runner_cancel_raise.rb` (a raising `abandon` at a cancel counted, the cancel going on), `test/drivers_fiber_runner_redraw_raise.rb` (a raising `redraw?` counted, the tick going on), `test/drivers_fiber_runner_apply_raise.rb` (a raising `apply` counted and the screen drawn again), `test/drivers_fiber_runner_cancel_applied.rb` (a cancel while a result is applied abandoning nothing), `test/drivers_fiber_runner_crash.rb` (a task whose run raised abandoned, told it crashed, and applied an empty result, an idle task that raised done), `test/drivers_fiber_runner_results.rb` (`submit`, `cancel`, and the result applied by the tick that ends a task: a cancelled task never resumed or delivered, wherever it waits, a raising task), `test/drivers_fiber_runner_overrun.rb` (a step that never parks, past `OVERRUN_SECONDS`, reported by the tick that ran it: the longest step, the total count, steps in slices never reported), `test/drivers_fiber_runner_git.rb` (`git log` read through a pipe by a task while a CPU task passes between its reads, the longest gap between loop turns under a stated bound; `read_all` passing after each chunk), `test/drivers_fiber_runner.rb` (`FiberRunner`: tasks started at a tick and interleaved by `pass`, a task spawned in a task, a raising task dropped). `test/drivers_program_task.rb` (`ProgramRead` over real children: a program that sleeps a second read as a task while the loop keeps turning, two programs run together), `test/drivers_program_task_cancel.rb` (a cancelled program task's child killed and reaped, over a real child and the double), `test/drivers_program_job.rb` (`ProgramJob` over real children and the double: lines in order as written, past 2 seconds, the exit status once, split lines joined, a signal, a program that cannot start, the line and UTF-8 limits, the loop turning throughout), `test/drivers_program_job_cancel.rb` (a cancelled job's child ended and reaped without the cancel waiting: TERM for one that obeys, KILL after `STOP_SECONDS` for one that ignores it, over real children and the double). `test/ports_async_abandon.rb` (the manual port's cancel abandoning the task once, never running it), `test/ports_async_cancel_raise.rb` (a raising abandon neither ends the manual port's cancel nor keeps another task from being cancelled), `test/drivers_program_job_long.rb` (a line over 64 KiB handed to the listener in pieces cut before a character, whichever chunk holds its break). `test/drivers_program_job_continuation.rb` (a line of continuation bytes alone, no character boundary in it, cut at the limit and the job ended). `test/drivers_socket_probe.rb` (framed messages both ways through `SocketChannel` over a socket pair and a loopback server, tasks parked on `wait_readable` while the loop keeps turning, a split frame, the end of file, a refused stream), `test/domain_running_task.rb`.
-
-Designs: `state-and-ports` (Signals; The stat value; Configuration), `editor-foundation` (Ports, adapters, drivers, doubles), `cursor-shapes` (Every exit path), `lsp-diagnostics` (Spike; Three ports, two drivers, two doubles; The gateway works only on idle ticks; Untrusted output), `diagnostics-display` (The buffer keeps what is shown; The gateway applies a publish at the idle tick), `completion` (A source port that never waits), `completion-request` (all Decisions).
-
-Rules: `docs/architecture.md` sections 2.1 (signal handlers set a flag; `STDIN.raw` single call; `Process.spawn` with `IO.pipe`), 6, and 8.4. An overridden port method carries `# @rbs` parameter lines, not an applied return type.
-
-## 18. Tests and benchmarks
-
-What: the assertion harness, the doubles, the test runner, the lint and smoke tests, and the key benchmark.
-
-Flow: `make test-build` compiles `test/runner/run_all.rb`, which requires every test module, into one program; `make test-run` runs each test by name in its own process through `tools/run_tests.sh` and compares its merged output with its `.expected` snapshot; `make test-one T=test/NAME.rb` compiles one test alone (its `main if __FILE__ == $0` guard). Editor tests drive `EditorHarness` over the doubles with keys in Vim notation. `make bench` compiles `bench/keys.rb` and runs its scenarios through `bench/run.sh`; `make bench-budget` checks `lh`'s allocations and those of `lh-float`, `finder`, and `palette`, and prints `grep`'s time per key; `make metrics` measures nine scenarios through `bench/run.sh` (area 1); `make profile` runs `bench/profile.sh`.
-
-Files:
-
-- `carat/testing.rb`: `Carat::Testing`; `assert_equal`, `assert_true`, `assert_raises`, `table`, `cases` (a table whose inputs are arrays, yielded typed), `finish`.
-- `carat/test_support.rb`: the require graph of tests and the benchmark, `carat.rb` and the doubles.
-- `carat/doubles/fake_terminal.rb`: `FakeTerminal` (256 colors, `no_color=`, `""` for `background`); `push`, `writes`, `last_write`, `read_key`, `write`.
-- `carat/doubles/manual_clock.rb`: `ManualClock`; `now`, `advance`, `sleep`.
-- `carat/doubles/manual_async.rb`: `ManualAsync`; `submit` queues, `cancel` drops a task and has it abandon, `tick` runs each task and applies its result, `pending`, `ticks`, `submitted`, `passes`; its waits return at once, `read_within` reading what the handle holds and answering nil when it has more to come.
-- `carat/doubles/memory_files.rb`: `MemoryFiles`, files and directories under `/project` and a home `/home/user`, both movable; `put`, `get`, `link`, `link_to`, `special`, `dangling` (a link whose target is missing), `pad` (a size its text does not hold), `move_to`, `move_home`, and the `FilePort` methods, `create` refusing a marked link, `owner_only?` (made by `create_private` or `mkdir_private`).
-- `carat/doubles/fixed_config.rb`: `FixedConfig`; `shipped` (the defaults alone), `defaults` (shipped plus `option.showtabline 1`, the test configuration), `with(text)`, `with_user`, `load`.
-- `carat/doubles/manual_signals.rb`: `ManualSignals`; `resize`, `terminate`, `resize_after`, `terminate_after`.
-- `carat/doubles/editor_harness.rb`: `EditorHarness`; `default` (no plugins), `with_plugins`, `open`, `type`, `raw`, `wait`, `resize`, `lines`, `cursor`, `mode`, `message`, `screen`, `row`, `window_count`, `tab_count`, `status_row`.
-- `test/runner/run_all.rb`: the runner; a new test file gets a `require_relative` and a `when` line here; an unknown name exits 2.
-- `test/lint.rb`: `LintTest`, the rules the compiler does not enforce (layer requires and references, plugin references, `PluginLink` coverage, concerns, naming, including `get_`, `is_`, and `has_` members and keywords, constructors, records, use case rules, the `lines` rule, inline RBS, this map's coverage and its method lists (`map_methods`, `defines?`), lists of program objects (no bare `Array[untyped]` parameter, `UNTYPED_PARAMETERS`, no pinned list assigned from another file, `UNTYPED_SHARED`), the port table of `docs/architecture.md` section 6, the holders the assembly test checks (by reader, or by a wiring ledger record matching the construction, of a keyword it passes and the holder stores as `@slot = slot`, every keyword a readerless holder's signature types shared recorded, read from that one-line signature alone, which must type each keyword of its `def initialize`, `signature_keywords`), no public reader or accessor in a use case of `READERLESS_DIRS`, a Vim message spelled in a second file (`message_literals`, `repeat_problems`, `KNOWN_REPEATED_MESSAGES`), a def replacing a reader of its class (`shadow_problems`), the declaration a file is expected to hold and the name and type of a reader or keyword as typed records (`Declaration`, `NamedType`), a `byteindex` or `byterindex` offset not from `Utf8.boundary` (`boundary_problem`, outside `carat/plugin_api.rb`), and a `keymap.<mode>` literal outside `carat/plugins/` (`binding_modes`, `binding_literal?`)), each with a self-check.
-- `test/smoke_editor.rb`: the binary (`build/bin/carat` or `CARAT_BIN`) in a pseudo-terminal, also in a hostile project and home, and the bar's and the visual indicator's bytes at 16 colors, 256 colors, and under `NO_COLOR`.
-- `tools/run_tests.sh`: runs tests from a compiled runner, compares each with its snapshot, prints a diff and a summary.
-- `bench/keys.rb`: the key benchmark over the doubles at 200 by 60; `SCENARIOS` (name, keys, count, lines, setup, text kind, plugins); time per key, slowest key, bytes, collector share, open time, lines tokenized, live heap.
-- `bench/run.sh`: runs the scenarios pinned to one core with `SPINEL_ALLOC_REPORT`, allocations per key, and the budget (`--budget`, and `--budgets` for a list of name:maximum pairs, every pair checked); with no scenario named it runs the default list, the float, finder, and palette scenarios among them.
-- `bench/profile.sh`: the `perf` report with Ruby names from the symbol map.
-
-Tests: every file under `test/`; snapshots only through `make snapshots`, diff reviewed, `test/lint_boundary.rb` (the rows of lint's rule for a byteindex offset), `test/lint_records.rb` (the records lint's helpers answer).
-
-Designs: `test-build` (One runner, one process per test; The helpers that returned arrays return objects), `analysis-speed` (The widening is fixed where it starts, in the tests), `render-core` (Benchmark, profile, and budget), `editor-foundation` (Tests), `agents-and-map` (The coverage rule lives in the lint test).
-
-Rules: CLAUDE.md Hard rules (tests, snapshots, and benchmarks only through `make`) and docs/conventions.md Coding conventions (test modules, typed table values, helpers returning objects); `docs/architecture.md` section 10.
-
-Bench: every scenario, `lh` for the allocation budget, and `lh j insert ddp undo dot-ciw lh-ruby open-ruby grep` for `make metrics`.
-
----
+Uses: Buffer and edits, Configuration records, Editor state and messages, Ex grammar and substitution, Frame and display, Grammar and keymap, Operators and registers, Windows and layout
+
+Rules: `docs/architecture.md`, Entities.
+
+- `carat/domain/find.rb`: `Find`
+- `carat/domain/history.rb`: `History`
+- `carat/domain/last_find.rb`: `LastFind`
+- `carat/domain/last_search.rb`: `LastSearch`
+- `carat/domain/motion.rb`: `Motion`
+- `carat/domain/motions.rb`: `Motions`
+- `carat/domain/runs.rb`: `Runs`
+- `carat/domain/search.rb`: `Search`
+- `carat/domain/search_budget.rb`: `SearchBudget`
+- `carat/domain/search_hit.rb`: `SearchHit`
+- `carat/domain/search_pattern.rb`: `SearchPattern`
+- `carat/domain/search_prompt.rb`: `SearchPrompt`
+- `carat/domain/sentence_starts.rb`: `SentenceStarts`
+- `carat/domain/text_objects.rb`: `TextObjects`
+- `carat/domain/vim_pattern.rb`: `VimPattern`
+- `carat/domain/walker.rb`: `Walker`
+
+### Operators and registers
+
+Belongs: the operator kinds and the ranges they act on, comment toggling, and the registers with their entries.
+
+Stays out: applying an operator to a buffer (use cases).
+
+Uses: Buffer and edits, Editor state and messages, Frame and display, Selections
+
+Rules: `docs/architecture.md`, Entities.
+
+- `carat/domain/comments.rb`: `Comments`
+- `carat/domain/operator_kind.rb`: `OperatorKind`
+- `carat/domain/operators.rb`: `Operators`
+- `carat/domain/register_entry.rb`: `RegisterEntry`
+- `carat/domain/registers.rb`: `Registers`
+
+### Buffer and edits
+
+Belongs: the buffer with its five primitives, the line splice and the change records, transactions, the buffer list and its feed, the buffer words and notices, and the completion records and fuzzy matching insert mode reads.
+
+Stays out: any input or output and any other writer of a buffer's line array.
+
+Uses: Async and JSON, Configuration records, Editor state and messages, Ex grammar and substitution, Frame and display, Language service records, Plugin contract, Plugin records, Syntax and themes, Undo history, Windows and layout
+
+Rules: `docs/architecture.md`, Entities; `docs/architecture.md`, Edit path; docs/conventions.md Coding conventions.
+
+- `carat/domain/buffer.rb`: `Buffer`
+- `carat/domain/buffer_feed.rb`: `BufferFeed`
+- `carat/domain/buffer_list.rb`: `BufferList`
+- `carat/domain/buffer_notice.rb`: `BufferNotice`
+- `carat/domain/buffer_words.rb`: `BufferWords`
+- `carat/domain/change_record.rb`: `ChangeRecord`
+- `carat/domain/completion_item.rb`: `CompletionItem`
+- `carat/domain/completion_list.rb`: `CompletionList`
+- `carat/domain/completion_menu.rb`: `CompletionMenu`
+- `carat/domain/fuzzy_match.rb`: `FuzzyMatch`
+- `carat/domain/line_splice.rb`: `LineSplice`
+- `carat/domain/text_lines.rb`: `TextLines`
+- `carat/domain/transaction.rb`: `Transaction`
+
+### Undo history
+
+Belongs: the undo tree of a buffer with its branches and the last change the dot command repeats.
+
+Stays out: applying an undo or a repeat (use cases).
+
+Uses: Buffer and edits, Editor state and messages, Frame and display, Grammar and keymap, Selections
+
+Rules: `docs/architecture.md`, Entities; `docs/architecture.md`, Edit path.
+
+- `carat/domain/last_change.rb`: `LastChange`
+- `carat/domain/undo_tree.rb`: `UndoTree`
+
+### Selections
+
+Belongs: charwise, linewise, and blockwise selections, the cuts taken from them, and block inserts.
+
+Stays out: the visual-mode commands that extend or act on a selection (use cases).
+
+Uses: Buffer and edits, Editor state and messages, Frame and display, Operators and registers
+
+Rules: `docs/architecture.md`, Entities.
+
+- `carat/domain/block.rb`: `Block`
+- `carat/domain/block_insert.rb`: `BlockInsert`
+- `carat/domain/selection.rb`: `Selection`
+- `carat/domain/selection_cut.rb`: `SelectionCut`
+- `carat/domain/span.rb`: `Span`
+
+### Windows and layout
+
+Belongs: windows, the split layout with its nodes, tab pages and their list, folds, slots, and the float windows with their layers, specs, and border styles.
+
+Stays out: scrolling, focusing, or closing as an action (use cases) and painting a window (adapters).
+
+Uses: Language service records
+
+Rules: `docs/architecture.md`, Entities.
+
+- `carat/domain/border_style.rb`: `BorderStyle`
+- `carat/domain/float_layer.rb`: `FloatLayer`
+- `carat/domain/float_spec.rb`: `FloatSpec`
+- `carat/domain/float_window.rb`: `FloatWindow`
+- `carat/domain/folds.rb`: `Folds`
+- `carat/domain/layout.rb`: `Layout`
+- `carat/domain/layout_node.rb`: `LayoutNode`
+- `carat/domain/slot.rb`: `Slot`
+- `carat/domain/tab_list.rb`: `TabList`
+- `carat/domain/tab_page.rb`: `TabPage`
+- `carat/domain/window.rb`: `Window`
+
+### Ex grammar and substitution
+
+Belongs: the ex grammar with its names, ranges, and arguments, the command-line text and its completion menu, and the substitution and global-command records.
+
+Stays out: running an ex command (use cases).
+
+Uses: Buffer and edits, Editor state and messages, Frame and display, Grammar and keymap, Motions and search, Operators and registers, Selections
+
+Rules: `docs/architecture.md`, Entities.
+
+- `carat/domain/cmdline_menu.rb`: `CmdlineMenu`
+- `carat/domain/command_line_text.rb`: `CommandLineText`
+- `carat/domain/delimited_pattern.rb`: `DelimitedPattern`
+- `carat/domain/ex_command.rb`: `ExCommand`
+- `carat/domain/ex_grammar.rb`: `ExGrammar`
+- `carat/domain/ex_name.rb`: `ExName`
+- `carat/domain/ex_range.rb`: `ExRange`
+- `carat/domain/global_args.rb`: `GlobalArgs`
+- `carat/domain/global_marks.rb`: `GlobalMarks`
+- `carat/domain/last_substitute.rb`: `LastSubstitute`
+- `carat/domain/register_count.rb`: `RegisterCount`
+- `carat/domain/replacement.rb`: `Replacement`
+- `carat/domain/substitute_args.rb`: `SubstituteArgs`
+- `carat/domain/substituted_line.rb`: `SubstitutedLine`
+- `carat/domain/substitution.rb`: `Substitution`
+
+### Frame and display
+
+Belongs: the frame view model of flat integer arrays, cells, display width and UTF-8 decoding, the line cache, the start screen, the status slots, and the terminal background answer.
+
+Stays out: terminal escape output (an adapter and a driver) and any knowledge of the terminal.
+
+Uses: Async and JSON, Language service records, Syntax and themes
+
+Rules: `docs/architecture.md`, Entities.
+
+- `carat/domain/cell.rb`: `Cell`
+- `carat/domain/decoded_line.rb`: `DecodedLine`
+- `carat/domain/display_width.rb`: `DisplayWidth`
+- `carat/domain/frame.rb`: `Frame`
+- `carat/domain/identity_table.rb`: `IdentityTable`
+- `carat/domain/line_cache.rb`: `LineCache`
+- `carat/domain/start_art.rb`: `StartArt`
+- `carat/domain/start_screen.rb`: `StartScreen`
+- `carat/domain/status_slots.rb`: `StatusSlots`
+- `carat/domain/terminal_background.rb`: `TerminalBackground`
+- `carat/domain/utf8.rb`: `Utf8`
+
+### Syntax and themes
+
+Belongs: filetypes, highlight groups, the syntax cache and tables, themes, and color depth.
+
+Stays out: tokenizing a language (a plugin) and writing colors to the terminal.
+
+Uses: Buffer and edits, Plugin contract
+
+Rules: `docs/architecture.md`, Entities; `docs/architecture.md`, Syntax path.
+
+- `carat/domain/color_depth.rb`: `ColorDepth`
+- `carat/domain/filetype.rb`: `Filetype`
+- `carat/domain/highlight.rb`: `Highlight`
+- `carat/domain/syntax_cache.rb`: `SyntaxCache`
+- `carat/domain/syntax_line.rb`: `SyntaxLine`
+- `carat/domain/syntax_table.rb`: `SyntaxTable`
+- `carat/domain/theme.rb`: `Theme`
+- `carat/domain/themes.rb`: `Themes`
+
+### Plugin records
+
+Belongs: the manifest check, the path information and policy a plugin request passes through, the plugin UI and sign layer records, the recent files text, and icons by name.
+
+Stays out: the plugin host (use cases) and the code of any plugin.
+
+Uses: Configuration records, Grammar and keymap, Plugin contract
+
+Rules: `docs/architecture.md`, Entities; `docs/architecture.md`, Plugins.
+
+- `carat/domain/icons.rb`: `Icons`
+- `carat/domain/manifest_check.rb`: `ManifestCheck`
+- `carat/domain/path_info.rb`: `PathInfo`
+- `carat/domain/path_policy.rb`: `PathPolicy`
+- `carat/domain/plugin_ui.rb`: `PluginUi`
+- `carat/domain/recent_files_text.rb`: `RecentFilesText`
+- `carat/domain/sign_layer.rb`: `SignLayer`
+
+### Language service records
+
+Belongs: the plain values of the language server exchange: requests, diagnostics, completion and hover text, the jump list, markdown and docs text, the JSON-RPC framer, and the server records.
+
+Stays out: talking to a server (an adapter and a driver).
+
+Uses: Async and JSON, Buffer and edits, Frame and display, Syntax and themes
+
+Rules: `docs/architecture.md`, Entities.
+
+- `carat/domain/completion_docs.rb`: `CompletionDocs`
+- `carat/domain/completion_request.rb`: `CompletionRequest`
+- `carat/domain/definition_request.rb`: `DefinitionRequest`
+- `carat/domain/diagnostic.rb`: `Diagnostic`
+- `carat/domain/diagnostic_list.rb`: `DiagnosticList`
+- `carat/domain/docs_text.rb`: `DocsText`
+- `carat/domain/hover_request.rb`: `HoverRequest`
+- `carat/domain/jump_list.rb`: `JumpList`
+- `carat/domain/language_server.rb`: `LanguageServer`
+- `carat/domain/markdown_text.rb`: `MarkdownText`
+- `carat/domain/rpc_framer.rb`: `RpcFramer`
+- `carat/domain/service_message.rb`: `ServiceMessage`
+- `carat/domain/signature_request.rb`: `SignatureRequest`
+- `carat/domain/symbol_request.rb`: `SymbolRequest`
+
+### Async and JSON
+
+Belongs: the async and running task records, the job listener, `Carat::Json`, and the cleaning of text that comes from outside.
+
+Stays out: starting any work (the async port and the drivers).
+
+Uses: Frame and display
+
+Rules: `docs/architecture.md`, Entities; `docs/architecture.md`, Concurrency.
+
+- `carat/domain/async_task.rb`: `AsyncTask`
+- `carat/domain/control_text.rb`: `ControlText`
+- `carat/domain/job_listener.rb`: `JobListener`
+- `carat/domain/json.rb`: `Error`, `Parser`, `Writer`
+- `carat/domain/running_task.rb`: `RunningTask`
+
+## Plugin API
+
+### Plugin contract
+
+Belongs: the one file every plugin requires: the plugin base class, the host, the manifest, the context, and the request records.
+
+Stays out: a require of any other layer and any behavior of the editor.
+
+Uses: none
+
+Rules: `docs/architecture.md`, Plugins.
+
+- `carat/plugin_api.rb`: `Manifest`, `Event`, `Context`, `PluginApi::Command`, `Edit`, `Response`, `WindowResponse`, `FloatOptions`, `FloatFrame`, `TextResponse`, `BufferView`, `FileInfo`, `Input`, `TaskResult`, `Paths`, `PluginApi::FileIcons`, `Host`, `PluginApi::Plugin`
+
+## Ports
+
+### Port interfaces
+
+Belongs: the interfaces the core calls to reach the terminal, files, clock, configuration, signals, child processes, the async runtime, the message queue, and language servers, each raising `NotImplementedError` in every method.
+
+Stays out: a concrete device and any behavior.
+
+Uses: Async and JSON, Configuration records, Plugin records
+
+Rules: `docs/architecture.md`, Ports.
+
+- `carat/ports/async_port.rb`: `AsyncPort`
+- `carat/ports/clock_port.rb`: `ClockPort`
+- `carat/ports/completion_port.rb`: `CompletionPort`
+- `carat/ports/config_port.rb`: `ConfigPort`
+- `carat/ports/file_port.rb`: `FilePort`
+- `carat/ports/language_service_port.rb`: `LanguageServicePort`
+- `carat/ports/message_queue_port.rb`: `MessageQueuePort`
+- `carat/ports/process_port.rb`: `ProcessPort`
+- `carat/ports/signal_port.rb`: `SignalPort`
+- `carat/ports/terminal_port.rb`: `TerminalPort`
+
+## Use cases
+
+### Outcome and concerns
+
+Belongs: the outcome every use case returns and the concerns use cases mix in: guarded calls, reporting, and undo syncing.
+
+Stays out: the behavior of any feature.
+
+Uses: Editor state and messages
+
+Rules: `docs/architecture.md`, Use cases; docs/conventions.md Coding conventions.
+
+- `carat/use_cases/concerns/guarded.rb`: `Guarded`
+- `carat/use_cases/concerns/reporting.rb`: `Reporting`
+- `carat/use_cases/concerns/undo_syncing.rb`: `UndoSyncing`
+- `carat/use_cases/outcome.rb`: `Outcome`
+
+### Dispatch and key handling
+
+Belongs: handling a key, the dispatcher, the action handler base and table, the normal-mode handler, and the palette and key hint use cases.
+
+Stays out: the handlers of a feature, which sit with it, and any adapter.
+
+Uses: Buffer and edits, Definitions and docs, Editor state and messages, Ex commands and files, Ex grammar and substitution, Frame and display, Grammar and keymap, Inserting and completing, Language service records, Motions and search, Moving and searching, Outcome and concerns, Plugin host, Plugin records, Port interfaces, Selections, Syntax and themes, Undo history, Windows and layout, Windows tabs and buffers
+
+Rules: `docs/architecture.md`, Use cases; docs/conventions.md Coding conventions.
+
+- `carat/use_cases/actions/action_handler.rb`: `ActionHandler`
+- `carat/use_cases/actions/action_table.rb`: `ActionTable`
+- `carat/use_cases/actions/normal_mode_handler.rb`: `NormalModeHandler`
+- `carat/use_cases/actions/palette_handler.rb`: `PaletteHandler`
+- `carat/use_cases/discovery/follow_palette.rb`: `FollowPalette`
+- `carat/use_cases/discovery/hide_key_hints.rb`: `HideKeyHints`
+- `carat/use_cases/discovery/open_palette.rb`: `OpenPalette`
+- `carat/use_cases/discovery/show_key_hints.rb`: `ShowKeyHints`
+- `carat/use_cases/dispatcher.rb`: `Dispatcher`
+- `carat/use_cases/handle_key.rb`: `HandleKey`
+
+### Moving and searching
+
+Belongs: motions as cursor moves, search with its preview, jumping to a match, and the handlers of both.
+
+Stays out: the definition of a motion or pattern (entities).
+
+Uses: Dispatch and key handling, Editor state and messages, Ex commands and files, Ex grammar and substitution, Frame and display, Grammar and keymap, Motions and search, Operators and registers, Outcome and concerns, Visual selection
+
+Rules: `docs/architecture.md`, Use cases.
+
+- `carat/use_cases/actions/motion_handler.rb`: `MotionHandler`
+- `carat/use_cases/actions/search_handler.rb`: `SearchHandler`
+- `carat/use_cases/actions/text_object_handler.rb`: `TextObjectHandler`
+- `carat/use_cases/ex/nohlsearch_command_handler.rb`: `NohlsearchCommandHandler`
+- `carat/use_cases/move.rb`: `Move`
+- `carat/use_cases/search/find_match.rb`: `FindMatch`
+- `carat/use_cases/search/jump_to_match.rb`: `JumpToMatch`
+- `carat/use_cases/search/open_search_prompt.rb`: `OpenSearchPrompt`
+- `carat/use_cases/search/preview_search.rb`: `PreviewSearch`
+
+### Operating on text
+
+Belongs: operators over motions and text objects, put, join, case toggling, replacing characters, comment selection, and the register command and their handlers.
+
+Stays out: the operator and register records (entities) and visual selections.
+
+Uses: Buffer and edits, Dispatch and key handling, Editor state and messages, Ex commands and files, Frame and display, Grammar and keymap, Motions and search, Moving and searching, Operators and registers, Outcome and concerns, Visual selection
+
+Rules: `docs/architecture.md`, Use cases.
+
+- `carat/use_cases/actions/edit_handler.rb`: `EditHandler`
+- `carat/use_cases/actions/operator_handler.rb`: `OperatorHandler`
+- `carat/use_cases/ex/register_command_handler.rb`: `RegisterCommandHandler`
+- `carat/use_cases/join_lines.rb`: `JoinLines`
+- `carat/use_cases/operate.rb`: `Operate`
+- `carat/use_cases/put_register.rb`: `PutRegister`
+- `carat/use_cases/replace_chars.rb`: `ReplaceChars`
+- `carat/use_cases/toggle_case.rb`: `ToggleCase`
+- `carat/use_cases/visual/comment_selection.rb`: `CommentSelection`
+
+### Inserting and completing
+
+Belongs: typing in insert mode, breaking lines, leaving insert, and the completion popup with its documentation.
+
+Stays out: the buffer's primitives (entities) and the language server exchange.
+
+Uses: Buffer and edits, Definitions and docs, Dispatch and key handling, Editor state and messages, Frame and display, Grammar and keymap, Language service records, Operators and registers, Outcome and concerns, Plugin records, Port interfaces, Selections, Undo history, Windows and layout, Windows tabs and buffers
+
+Rules: `docs/architecture.md`, Use cases; `docs/architecture.md`, Edit path.
+
+- `carat/use_cases/actions/completion_handler.rb`: `CompletionHandler`
+- `carat/use_cases/actions/insert_mode_handler.rb`: `InsertModeHandler`
+- `carat/use_cases/actions/insert_text_handler.rb`: `InsertTextHandler`
+- `carat/use_cases/break_line.rb`: `BreakLine`
+- `carat/use_cases/completion/accept_completion.rb`: `AcceptCompletion`
+- `carat/use_cases/completion/close_completion.rb`: `CloseCompletion`
+- `carat/use_cases/completion/complete_word.rb`: `CompleteWord`
+- `carat/use_cases/completion/open_completion_popup.rb`: `OpenCompletionPopup`
+- `carat/use_cases/completion/select_completion.rb`: `SelectCompletion`
+- `carat/use_cases/completion/show_completion.rb`: `ShowCompletion`
+- `carat/use_cases/completion/show_completion_docs.rb`: `ShowCompletionDocs`
+- `carat/use_cases/erase_character.rb`: `EraseCharacter`
+- `carat/use_cases/insert_tab.rb`: `InsertTab`
+- `carat/use_cases/insert_text.rb`: `InsertText`
+- `carat/use_cases/leave_insert.rb`: `LeaveInsert`
+
+### Undoing and repeating
+
+Belongs: undo, redo, time travel through the history, restoring a line, repeating the last change, and their handlers.
+
+Stays out: the undo tree itself (entities).
+
+Uses: Buffer and edits, Dispatch and key handling, Editor state and messages, Ex commands and files, Frame and display, Grammar and keymap, Inserting and completing, Outcome and concerns, Port interfaces, Undo history
+
+Rules: `docs/architecture.md`, Use cases.
+
+- `carat/use_cases/actions/history_handler.rb`: `HistoryHandler`
+- `carat/use_cases/ex/history_command_handler.rb`: `HistoryCommandHandler`
+- `carat/use_cases/history/list_undo.rb`: `ListUndo`
+- `carat/use_cases/history/redo_step.rb`: `RedoStep`
+- `carat/use_cases/history/restore_line.rb`: `RestoreLine`
+- `carat/use_cases/history/travel_history.rb`: `TravelHistory`
+- `carat/use_cases/history/undo_step.rb`: `UndoStep`
+- `carat/use_cases/history/undo_to_state.rb`: `UndoToState`
+- `carat/use_cases/history/walk_history.rb`: `WalkHistory`
+- `carat/use_cases/repeat_last.rb`: `RepeatLast`
+
+### Visual selection
+
+Belongs: starting, extending, and swapping a selection, and the operators on it with their handlers.
+
+Stays out: the selection records (entities).
+
+Uses: Dispatch and key handling, Editor state and messages, Frame and display, Grammar and keymap, Motions and search, Operators and registers, Outcome and concerns, Selections
+
+Rules: `docs/architecture.md`, Use cases.
+
+- `carat/use_cases/actions/selection_handler.rb`: `SelectionHandler`
+- `carat/use_cases/actions/visual_mode_handler.rb`: `VisualModeHandler`
+- `carat/use_cases/visual/change_selection.rb`: `ChangeSelection`
+- `carat/use_cases/visual/delete_selection.rb`: `DeleteSelection`
+- `carat/use_cases/visual/extend_visual.rb`: `ExtendVisual`
+- `carat/use_cases/visual/insert_at_selection.rb`: `InsertAtSelection`
+- `carat/use_cases/visual/join_selection.rb`: `JoinSelection`
+- `carat/use_cases/visual/put_over_selection.rb`: `PutOverSelection`
+- `carat/use_cases/visual/recase_selection.rb`: `RecaseSelection`
+- `carat/use_cases/visual/reselect_visual.rb`: `ReselectVisual`
+- `carat/use_cases/visual/shift_selection.rb`: `ShiftSelection`
+- `carat/use_cases/visual/start_visual.rb`: `StartVisual`
+- `carat/use_cases/visual/swap_visual_ends.rb`: `SwapVisualEnds`
+- `carat/use_cases/visual/yank_selection.rb`: `YankSelection`
+
+### Windows tabs and buffers
+
+Belongs: splitting, focusing, closing, and scrolling windows, tab pages, floats, folds, and the buffer list commands with their handlers and ex commands.
+
+Stays out: the layout records (entities) and painting.
+
+Uses: Async and JSON, Buffer and edits, Configuration records, Dispatch and key handling, Editor state and messages, Ex commands and files, Frame and display, Grammar and keymap, Motions and search, Operating on text, Operators and registers, Outcome and concerns, Windows and layout
+
+Rules: `docs/architecture.md`, Use cases.
+
+- `carat/use_cases/actions/buffer_handler.rb`: `BufferHandler`
+- `carat/use_cases/actions/float_handler.rb`: `FloatHandler`
+- `carat/use_cases/actions/fold_handler.rb`: `FoldHandler`
+- `carat/use_cases/actions/layout_handler.rb`: `LayoutHandler`
+- `carat/use_cases/actions/scroll_handler.rb`: `ScrollHandler`
+- `carat/use_cases/actions/tab_handler.rb`: `TabHandler`
+- `carat/use_cases/actions/window_handler.rb`: `WindowHandler`
+- `carat/use_cases/arrange_view.rb`: `ArrangeView`
+- `carat/use_cases/buffers/buffer_request.rb`: `BufferRequest`
+- `carat/use_cases/buffers/delete_buffer.rb`: `DeleteBuffer`
+- `carat/use_cases/buffers/list_buffers.rb`: `ListBuffers`
+- `carat/use_cases/buffers/switch_buffer.rb`: `SwitchBuffer`
+- `carat/use_cases/ex/buffer_command_handler.rb`: `BufferCommandHandler`
+- `carat/use_cases/ex/tab_command_handler.rb`: `TabCommandHandler`
+- `carat/use_cases/ex/window_command_handler.rb`: `WindowCommandHandler`
+- `carat/use_cases/windows/change_folds.rb`: `ChangeFolds`
+- `carat/use_cases/windows/close_float.rb`: `CloseFloat`
+- `carat/use_cases/windows/close_other_tabs.rb`: `CloseOtherTabs`
+- `carat/use_cases/windows/close_other_windows.rb`: `CloseOtherWindows`
+- `carat/use_cases/windows/close_tab.rb`: `CloseTab`
+- `carat/use_cases/windows/close_window.rb`: `CloseWindow`
+- `carat/use_cases/windows/focus_request.rb`: `FocusRequest`
+- `carat/use_cases/windows/focus_window.rb`: `FocusWindow`
+- `carat/use_cases/windows/open_float.rb`: `OpenFloat`
+- `carat/use_cases/windows/open_side_window.rb`: `OpenSideWindow`
+- `carat/use_cases/windows/open_tab.rb`: `OpenTab`
+- `carat/use_cases/windows/scroll_request.rb`: `ScrollRequest`
+- `carat/use_cases/windows/scroll_window.rb`: `ScrollWindow`
+- `carat/use_cases/windows/split_window.rb`: `SplitWindow`
+- `carat/use_cases/windows/switch_tab.rb`: `SwitchTab`
+- `carat/use_cases/windows/tab_request.rb`: `TabRequest`
+- `carat/use_cases/windows/toggle_slot.rb`: `ToggleSlot`
+
+### Ex commands and files
+
+Belongs: command-line mode, the ex table and every ex handler, substitute and the global commands, and the file operations: open, save, quit, rename, delete, and the file tree listing.
+
+Stays out: the ex grammar (entities) and the disk (the file port).
+
+Uses: Buffer and edits, Dispatch and key handling, Editor state and messages, Ex grammar and substitution, Frame and display, Grammar and keymap, Motions and search, Moving and searching, Operators and registers, Outcome and concerns, Plugin contract, Plugin host, Plugin records, Port interfaces, Syntax and themes, Windows and layout, Windows tabs and buffers
+
+Rules: `docs/architecture.md`, Use cases; docs/conventions.md Coding conventions.
+
+- `carat/use_cases/actions/command_line_complete_handler.rb`: `CommandLineCompleteHandler`
+- `carat/use_cases/actions/command_line_edit_handler.rb`: `CommandLineEditHandler`
+- `carat/use_cases/actions/command_line_handler.rb`: `CommandLineHandler`
+- `carat/use_cases/actions/file_handler.rb`: `FileHandler`
+- `carat/use_cases/actions/message_handler.rb`: `MessageHandler`
+- `carat/use_cases/actions/substitute_handler.rb`: `SubstituteHandler`
+- `carat/use_cases/cancel_command_line.rb`: `CancelCommandLine`
+- `carat/use_cases/close_cmdline_menu.rb`: `CloseCmdlineMenu`
+- `carat/use_cases/complete_command_line.rb`: `CompleteCommandLine`
+- `carat/use_cases/delete_command_line_text.rb`: `DeleteCommandLineText`
+- `carat/use_cases/delete_lines.rb`: `DeleteLines`
+- `carat/use_cases/edit_command_line.rb`: `EditCommandLine`
+- `carat/use_cases/enter_command_line.rb`: `EnterCommandLine`
+- `carat/use_cases/erase_command_line.rb`: `EraseCommandLine`
+- `carat/use_cases/ex/colorscheme_command_handler.rb`: `ColorschemeCommandHandler`
+- `carat/use_cases/ex/command_runner.rb`: `CommandRunner`
+- `carat/use_cases/ex/copy_command_handler.rb`: `CopyCommandHandler`
+- `carat/use_cases/ex/delete_command_handler.rb`: `DeleteCommandHandler`
+- `carat/use_cases/ex/ex_handler.rb`: `ExHandler`
+- `carat/use_cases/ex/ex_table.rb`: `ExTable`
+- `carat/use_cases/ex/execute_ex.rb`: `ExecuteEx`
+- `carat/use_cases/ex/file_command_handler.rb`: `FileCommandHandler`
+- `carat/use_cases/ex/global_command_handler.rb`: `GlobalCommandHandler`
+- `carat/use_cases/ex/join_command_handler.rb`: `JoinCommandHandler`
+- `carat/use_cases/ex/line_command_handler.rb`: `LineCommandHandler`
+- `carat/use_cases/ex/lsp_restart_command_handler.rb`: `LspRestartCommandHandler`
+- `carat/use_cases/ex/lsp_start_command_handler.rb`: `LspStartCommandHandler`
+- `carat/use_cases/ex/messages_command_handler.rb`: `MessagesCommandHandler`
+- `carat/use_cases/ex/move_command_handler.rb`: `MoveCommandHandler`
+- `carat/use_cases/ex/normal_command_handler.rb`: `NormalCommandHandler`
+- `carat/use_cases/ex/print_command_handler.rb`: `PrintCommandHandler`
+- `carat/use_cases/ex/shift_command_handler.rb`: `ShiftCommandHandler`
+- `carat/use_cases/ex/substitute_command_handler.rb`: `SubstituteCommandHandler`
+- `carat/use_cases/execute_command_line.rb`: `ExecuteCommandLine`
+- `carat/use_cases/files/delete_path.rb`: `DeletePath`
+- `carat/use_cases/files/list_tree.rb`: `ListTree`
+- `carat/use_cases/files/make_path.rb`: `MakePath`
+- `carat/use_cases/files/open_file.rb`: `OpenFile`
+- `carat/use_cases/files/probe_path.rb`: `ProbePath`
+- `carat/use_cases/files/quit.rb`: `Quit`
+- `carat/use_cases/files/quit_all.rb`: `QuitAll`
+- `carat/use_cases/files/rename_path.rb`: `RenamePath`
+- `carat/use_cases/files/resolve_inside.rb`: `ResolveInside`
+- `carat/use_cases/files/save_all.rb`: `SaveAll`
+- `carat/use_cases/files/save_file.rb`: `SaveFile`
+- `carat/use_cases/move_command_line_cursor.rb`: `MoveCommandLineCursor`
+- `carat/use_cases/recall_history.rb`: `RecallHistory`
+- `carat/use_cases/search/global_command.rb`: `GlobalCommand`
+- `carat/use_cases/search/substitute_lines.rb`: `SubstituteLines`
+
+### Syntax and options
+
+Belongs: the `:set` and `:syntax` handlers and the view that highlights a window through its plugin's syntax.
+
+Stays out: tokenizing a language (a plugin) and the theme records (entities).
+
+Uses: Buffer and edits, Configuration records, Editor state and messages, Ex commands and files, Ex grammar and substitution, Motions and search, Outcome and concerns, Plugin contract, Plugin host, Syntax and themes, Windows and layout
+
+Rules: `docs/architecture.md`, Use cases; `docs/architecture.md`, Syntax path.
+
+- `carat/use_cases/ex/set_command_handler.rb`: `SetCommandHandler`
+- `carat/use_cases/ex/syntax_command_handler.rb`: `SyntaxCommandHandler`
+- `carat/use_cases/plugins/plugin_syntax.rb`: `PluginSyntax`
+- `carat/use_cases/syntax/highlight_view.rb`: `HighlightView`
+
+### Plugin host
+
+Belongs: registering plugins, routing actions, ex commands, and prompt answers to them, delivering events, and serving their requests, tasks, and program jobs.
+
+Stays out: the code of any plugin and the plugin API's own file.
+
+Uses: Async and JSON, Buffer and edits, Configuration records, Dispatch and key handling, Editor state and messages, Ex commands and files, Ex grammar and substitution, Frame and display, Grammar and keymap, Outcome and concerns, Plugin contract, Plugin records, Port interfaces, Syntax and options, Syntax and themes, Windows and layout, Windows tabs and buffers
+
+Rules: `docs/architecture.md`, Plugins; `docs/architecture.md`, Use cases.
+
+- `carat/use_cases/actions/plugin_action_handler.rb`: `PluginActionHandler`
+- `carat/use_cases/ex/plugin_command_handler.rb`: `PluginCommandHandler`
+- `carat/use_cases/plugins/boundary.rb`: `Boundary`
+- `carat/use_cases/plugins/buffer_requests.rb`: `BufferRequests`
+- `carat/use_cases/plugins/file_requests.rb`: `FileRequests`
+- `carat/use_cases/plugins/pending_event.rb`: `PendingEvent`
+- `carat/use_cases/plugins/plugin_entries.rb`: `PluginEntries`
+- `carat/use_cases/plugins/plugin_entry.rb`: `PluginEntry`
+- `carat/use_cases/plugins/plugin_events.rb`: `PluginEvents`
+- `carat/use_cases/plugins/plugin_host.rb`: `PluginHost`
+- `carat/use_cases/plugins/plugin_link.rb`: `PluginLink`
+- `carat/use_cases/plugins/plugin_registry.rb`: `PluginRegistry`
+- `carat/use_cases/plugins/plugin_router.rb`: `PluginRouter`
+- `carat/use_cases/plugins/plugin_task.rb`: `PluginTask`
+- `carat/use_cases/plugins/plugin_tasks.rb`: `PluginTasks`
+- `carat/use_cases/plugins/program_job.rb`: `ProgramJob`
+- `carat/use_cases/plugins/program_read.rb`: `ProgramRead`
+- `carat/use_cases/plugins/task_requests.rb`: `TaskRequests`
+- `carat/use_cases/plugins/ui_requests.rb`: `UiRequests`
+- `carat/use_cases/plugins/window_requests.rb`: `WindowRequests`
+
+### Definitions and docs
+
+Belongs: go to definition with its pick list and peek, hover, signature help, and the reading mode, with their handlers.
+
+Stays out: the wire exchange with a server (an adapter) and the language service records (entities).
+
+Uses: Buffer and edits, Configuration records, Dispatch and key handling, Editor state and messages, Ex commands and files, Frame and display, Grammar and keymap, Language service records, Outcome and concerns, Plugin contract, Plugin records, Port interfaces, Syntax and options, Syntax and themes, Windows and layout, Windows tabs and buffers
+
+Rules: `docs/architecture.md`, Use cases.
+
+- `carat/use_cases/actions/definition_handler.rb`: `DefinitionHandler`
+- `carat/use_cases/actions/docs_handler.rb`: `DocsHandler`
+- `carat/use_cases/definitions/choose_definition.rb`: `ChooseDefinition`
+- `carat/use_cases/definitions/follow_definition.rb`: `FollowDefinition`
+- `carat/use_cases/definitions/open_definition_float.rb`: `OpenDefinitionFloat`
+- `carat/use_cases/definitions/request_definition.rb`: `RequestDefinition`
+- `carat/use_cases/definitions/show_definition.rb`: `ShowDefinition`
+- `carat/use_cases/definitions/visit_target.rb`: `VisitTarget`
+- `carat/use_cases/definitions/walk_jumps.rb`: `WalkJumps`
+- `carat/use_cases/docs/follow_hover.rb`: `FollowHover`
+- `carat/use_cases/docs/follow_signature.rb`: `FollowSignature`
+- `carat/use_cases/docs/format_docs.rb`: `FormatDocs`
+- `carat/use_cases/docs/pin_hover.rb`: `PinHover`
+- `carat/use_cases/docs/request_hover.rb`: `RequestHover`
+- `carat/use_cases/docs/request_signature.rb`: `RequestSignature`
+- `carat/use_cases/docs/show_hover.rb`: `ShowHover`
+- `carat/use_cases/docs/show_signature.rb`: `ShowSignature`
+- `carat/use_cases/docs/toggle_reading.rb`: `ToggleReading`
+
+## Adapters
+
+### Assembly
+
+Belongs: the editor assembly that builds every record and collaborator once and wires them, and the ledger that records what was shared.
+
+Stays out: behavior and the construction of a driver, which the entry point does alone.
+
+Uses: Buffer and edits, Configuration records, Definitions and docs, Dispatch and key handling, Editor state and messages, Ex commands and files, Ex grammar and substitution, Frame and display, Grammar and keymap, Input and idle, Inserting and completing, Language service records, Motions and search, Moving and searching, Operating on text, Operators and registers, Outcome and concerns, Plugin host, Plugin records, Port interfaces, Presenters, Syntax and options, Syntax and themes, Undo history, Undoing and repeating, Visual selection, Windows and layout, Windows tabs and buffers
+
+Rules: `docs/architecture.md`, Adapters; docs/conventions.md Coding conventions.
+
+- `carat/adapters/editor_assembly.rb`: `EditorAssembly`
+- `carat/adapters/wiring_ledger.rb`: `WiringLedger`
+
+### Input and idle
+
+Belongs: decoding terminal bytes into keys, the input controller, and the idle task that runs slices between keys.
+
+Stays out: the keymap and the grammar (entities).
+
+Uses: Async and JSON, Definitions and docs, Dispatch and key handling, Editor state and messages, Frame and display, Grammar and keymap, Inserting and completing, Language service records, Plugin host, Port interfaces
+
+Rules: `docs/architecture.md`, Adapters.
+
+- `carat/adapters/idle_task.rb`: `IdleTask`
+- `carat/adapters/input_controller.rb`: `InputController`
+- `carat/adapters/key_decoder.rb`: `KeyDecoder`
+
+### Presenters
+
+Belongs: painting the state into frames and rows: the screen, line, float, tab, status, and window bar presenters, the whitespace and indent marks, and the SGR table.
+
+Stays out: changing the state and writing to the terminal (a driver).
+
+Uses: Buffer and edits, Configuration records, Editor state and messages, Frame and display, Grammar and keymap, Language service records, Motions and search, Plugin records, Port interfaces, Selections, Syntax and themes, Windows and layout
+
+Rules: `docs/architecture.md`, Adapters; docs/design.md, the binding look.
+
+- `carat/adapters/float_painter.rb`: `FloatPainter`
+- `carat/adapters/frame_presenter.rb`: `FramePresenter`
+- `carat/adapters/indent_guides.rb`: `IndentGuides`
+- `carat/adapters/line_painter.rb`: `LinePainter`
+- `carat/adapters/painted_rows.rb`: `PaintedRows`
+- `carat/adapters/screen_presenter.rb`: `ScreenPresenter`
+- `carat/adapters/sgr_table.rb`: `SgrTable`
+- `carat/adapters/status_bar.rb`: `StatusBar`
+- `carat/adapters/tab_bar.rb`: `TabBar`
+- `carat/adapters/whitespace_marks.rb`: `WhitespaceMarks`
+- `carat/adapters/winbar.rb`: `Winbar`
+
+### Configuration gateway
+
+Belongs: the implementation of the configuration port that reads `.caratrc` lines through the file port.
+
+Stays out: parsing the lines (entities).
+
+Uses: Configuration records, Port interfaces
+
+Rules: `docs/architecture.md`, Adapters.
+
+- `carat/adapters/rc_config_gateway.rb`: `RcConfigGateway`
+
+### Language service adapters
+
+Belongs: the JSON-RPC gateway to a language server, the completions it serves, and the symbol outline.
+
+Stays out: starting the server process (a driver) and the request records (entities).
+
+Uses: Async and JSON, Buffer and edits, Configuration records, Editor state and messages, Frame and display, Grammar and keymap, Language service records, Plugin contract, Plugin records, Port interfaces
+
+Rules: `docs/architecture.md`, Adapters; `docs/architecture.md`, Concurrency.
+
+- `carat/adapters/json_rpc_language_gateway.rb`: `JsonRpcLanguageGateway`
+- `carat/adapters/server_completions.rb`: `ServerCompletions`
+- `carat/adapters/symbol_outline.rb`: `SymbolOutline`
+
+## Drivers
+
+### Device drivers
+
+Belongs: the terminal, the disk, the monotonic clock, signal handlers, and the socket channel.
+
+Stays out: any policy and any construction outside the entry point.
+
+Uses: Async runtime, Frame and display, Language service records, Plugin records, Port interfaces, Syntax and themes
+
+Rules: `docs/architecture.md`, Drivers; `docs/architecture.md`, Spinel rules.
+
+- `carat/drivers/ansi_terminal.rb`: `AnsiTerminal`
+- `carat/drivers/disk_files.rb`: `DiskFiles`
+- `carat/drivers/monotonic_clock.rb`: `MonotonicClock`
+- `carat/drivers/signals.rb`: `Signals`
+- `carat/drivers/socket_channel.rb`: `SocketChannel`
+
+### Async runtime
+
+Belongs: the fiber runner and its tasks, the main loop, the process runner with its threads, and the runtime message queue.
+
+Stays out: starting work from anywhere but the async port.
+
+Uses: Assembly, Async and JSON, Language service records, Port interfaces
+
+Rules: `docs/architecture.md`, Drivers; `docs/architecture.md`, Concurrency; `docs/architecture.md`, Spinel rules.
+
+- `carat/drivers/fiber_runner.rb`: `FiberRunner`
+- `carat/drivers/fiber_task.rb`: `FiberTask`
+- `carat/drivers/main_loop.rb`: `MainLoop`
+- `carat/drivers/process_runner.rb`: `ProcessRunner`
+- `carat/drivers/runtime_queue.rb`: `RuntimeQueue`
+
+## Doubles and test support
+
+### Port doubles
+
+Belongs: the in-memory, manual, fake, and fixed stand-ins for the ports that tests run the editor on.
+
+Stays out: the production require graph and any driver.
+
+Uses: Buffer and edits, Configuration records, Frame and display, Language service records, Plugin contract, Plugin records, Port interfaces
+
+Rules: `docs/architecture.md`, Layers; docs/conventions.md Testing.
+
+- `carat/doubles/fake_language_services.rb`: `FakeLanguageServices`
+- `carat/doubles/fake_processes.rb`: `FakeProcesses`
+- `carat/doubles/fake_terminal.rb`: `FakeTerminal`
+- `carat/doubles/fixed_completions.rb`: `FixedCompletions`
+- `carat/doubles/fixed_config.rb`: `FixedConfig`
+- `carat/doubles/manual_async.rb`: `ManualAsync`
+- `carat/doubles/manual_clock.rb`: `ManualClock`
+- `carat/doubles/manual_signals.rb`: `ManualSignals`
+- `carat/doubles/memory_files.rb`: `MemoryFiles`
+- `carat/doubles/memory_queue.rb`: `MemoryQueue`
+
+### Editor harness
+
+Belongs: the editor harness that drives the whole editor over the doubles, the test assertion library, and the file that requires the doubles.
+
+Stays out: the production require graph.
+
+Uses: Assembly, Entry points, Grammar and keymap, Input and idle, Port doubles
+
+Rules: docs/conventions.md Coding conventions (test modules, typed table values); docs/conventions.md Testing.
+
+- `carat/doubles/editor_harness.rb`: `EditorHarness`
+- `carat/test_support.rb`
+- `carat/testing.rb`: `Testing`
+
+## Plugins
+
+### Ruby plugin
+
+Belongs: the Ruby highlighter: its tokenizer, keywords, groups, and line state.
+
+Stays out: anything outside its own directory but the plugin API.
+
+Uses: Plugin contract
+
+Rules: `docs/architecture.md`, Plugins; `docs/architecture.md`, Syntax path.
+
+- `carat/plugins/ruby/groups.rb`: `Groups`
+- `carat/plugins/ruby/keywords.rb`: `Keywords`
+- `carat/plugins/ruby/line_state.rb`: `LineState`
+- `carat/plugins/ruby/plugin.rb`: `Ruby::Plugin`
+- `carat/plugins/ruby/tokenizer.rb`: `Tokenizer`
+
+### Finder plugin
+
+Belongs: the fuzzy file finder and grep with its matcher and safe text.
+
+Stays out: anything outside its own directory but the plugin API.
+
+Uses: Plugin contract
+
+Rules: `docs/architecture.md`, Plugins.
+
+- `carat/plugins/finder/grep.rb`: `Grep`
+- `carat/plugins/finder/matcher.rb`: `Matcher`
+- `carat/plugins/finder/plugin.rb`: `Finder::Plugin`
+- `carat/plugins/finder/safe_text.rb`: `SafeText`
+
+### Git signs plugin
+
+Belongs: the sign column from a line diff against the committed file.
+
+Stays out: anything outside its own directory but the plugin API.
+
+Uses: Plugin contract
+
+Rules: `docs/architecture.md`, Plugins.
+
+- `carat/plugins/git_signs/ask.rb`: `Ask`
+- `carat/plugins/git_signs/line_diff.rb`: `LineDiff`
+- `carat/plugins/git_signs/plugin.rb`: `GitSigns::Plugin`
+
+### Explorer plugin
+
+Belongs: the file tree in a side window with its nodes and file icons.
+
+Stays out: anything outside its own directory but the plugin API.
+
+Uses: Plugin contract
+
+Rules: `docs/architecture.md`, Plugins.
+
+- `carat/plugins/explorer/file_icons.rb`: `Explorer::FileIcons`
+- `carat/plugins/explorer/node.rb`: `Node`
+- `carat/plugins/explorer/plugin.rb`: `Explorer::Plugin`
+- `carat/plugins/explorer/tree.rb`: `Tree`
+
+### Hello plugin
+
+Belongs: the smallest complete plugin, the fixture `docs/plugins.md` teaches from.
+
+Stays out: the generated registry, which does not contain it.
+
+Uses: Plugin contract
+
+Rules: `docs/architecture.md`, Plugins.
+
+- `carat/plugins/hello/plugin.rb`: `Hello::Plugin`
+
+## Composition
+
+### Entry points
+
+Belongs: the production require graph, the version, the executables, the generated plugin registry, and the shipped configuration.
+
+Stays out: any behavior beyond wiring and starting the editor.
+
+Uses: Assembly, Async and JSON, Async runtime, Buffer and edits, Configuration gateway, Configuration records, Definitions and docs, Device drivers, Dispatch and key handling, Editor state and messages, Ex commands and files, Ex grammar and substitution, Explorer plugin, Finder plugin, Frame and display, Git signs plugin, Grammar and keymap, Input and idle, Inserting and completing, Language service adapters, Language service records, Motions and search, Moving and searching, Operating on text, Operators and registers, Outcome and concerns, Plugin contract, Plugin host, Plugin records, Port interfaces, Presenters, Ruby plugin, Selections, Syntax and options, Syntax and themes, Undo history, Undoing and repeating, Visual selection, Windows and layout, Windows tabs and buffers
+
+Rules: `docs/architecture.md`, Layers; `docs/architecture.md`, Configuration; docs/conventions.md Coding conventions (key bindings in the configuration only).
+
+- `bin/carat-gen-config.rb`
+- `bin/carat.rb`
+- `carat.rb`
+- `carat/plugins/registry.rb`: `Registry`
+- `carat/version.rb`
+- `config/default.caratrc`
+- `config/plugins.caratrc`
+
+## Tests
+
+### Configuration and assembly tests
+
+Belongs: tests of the configuration records, the gateway, and the assembly.
+
+Stays out: production code.
+
+Uses: Editor harness, Entry points, Hello plugin
+
+Rules: docs/conventions.md Testing.
+
+- `test/adapters_assembly.rb`
+- `test/adapters_config_gateway.rb`
+- `test/adapters_editor_assembly_close.rb`
+- `test/config_sync.rb`
+- `test/domain_options_config.rb`
+- `test/domain_rc_parser.rb`
+- `test/domain_trusted_roots.rb`
+- `test/editor_normal.rb`
+
+### Grammar motion and operator tests
+
+Belongs: tests of keys, the grammar, the keymap, motions, text objects, search, operators, and registers, with the escape and idle input tests.
+
+Stays out: production code.
+
+Uses: Editor harness, Entry points, Hello plugin
+
+Rules: docs/conventions.md Testing.
+
+- `test/adapters_escape_remaining.rb`
+- `test/adapters_escape_wait.rb`
+- `test/adapters_idle_keys.rb`
+- `test/adapters_idle_tasks.rb`
+- `test/adapters_key_decoder.rb`
+- `test/domain_grammar.rb`
+- `test/domain_keymap.rb`
+- `test/domain_keys.rb`
+- `test/domain_registers.rb`
+- `test/domain_search.rb`
+- `test/domain_vim_pattern.rb`
+- `test/editor_case_operators.rb`
+- `test/editor_comments.rb`
+- `test/editor_grammar.rb`
+- `test/editor_key_hints.rb`
+- `test/editor_key_queue.rb`
+- `test/editor_leader.rb`
+- `test/editor_motions.rb`
+- `test/editor_operators.rb`
+- `test/editor_palette.rb`
+- `test/editor_registers.rb`
+- `test/editor_search.rb`
+- `test/editor_text_objects.rb`
+- `test/use_cases_actions.rb`
+
+### Edit undo and visual tests
+
+Belongs: tests of the buffer and its edits, transactions, insert mode, completion, undo, repeat, and visual mode.
+
+Stays out: production code.
+
+Uses: Editor harness, Entry points
+
+Rules: docs/conventions.md Testing.
+
+- `test/domain_buffer.rb`
+- `test/domain_buffer_list.rb`
+- `test/domain_edits.rb`
+- `test/domain_fuzzy_match.rb`
+- `test/domain_selection.rb`
+- `test/domain_undo_tree.rb`
+- `test/editor_completion.rb`
+- `test/editor_insert.rb`
+- `test/editor_repeat.rb`
+- `test/editor_transactions.rb`
+- `test/editor_undo.rb`
+- `test/editor_visual.rb`
+- `test/editor_word_completion.rb`
+
+### Window tests
+
+Belongs: tests of layouts, tabs, buffers, floats, folds, scrolling, and slots.
+
+Stays out: production code.
+
+Uses: Editor harness, Entry points
+
+Rules: docs/conventions.md Testing.
+
+- `test/domain_float_layer.rb`
+- `test/domain_folds.rb`
+- `test/domain_layout.rb`
+- `test/domain_slot.rb`
+- `test/domain_tab_list.rb`
+- `test/editor_breadcrumbs.rb`
+- `test/editor_buffers.rb`
+- `test/editor_float_footer.rb`
+- `test/editor_float_joint.rb`
+- `test/editor_floats.rb`
+- `test/editor_folds.rb`
+- `test/editor_scroll.rb`
+- `test/editor_slots.rb`
+- `test/editor_tab_flows.rb`
+- `test/editor_tabs.rb`
+- `test/editor_windows.rb`
+- `test/use_cases_arrange_view.rb`
+
+### Ex and command line tests
+
+Belongs: tests of the ex grammar, command-line mode, the ex handlers, substitute, global, messages, and options.
+
+Stays out: production code.
+
+Uses: Editor harness, Entry points
+
+Rules: docs/conventions.md Testing.
+
+- `test/domain_command_line_text.rb`
+- `test/domain_ex_grammar.rb`
+- `test/domain_ex_range.rb`
+- `test/domain_global.rb`
+- `test/domain_messages.rb`
+- `test/domain_substitute.rb`
+- `test/editor_cmdline.rb`
+- `test/editor_cmdline_complete.rb`
+- `test/editor_cmdline_edit.rb`
+- `test/editor_global.rb`
+- `test/editor_line_commands.rb`
+- `test/editor_messages.rb`
+- `test/editor_recent_files.rb`
+- `test/editor_set_options.rb`
+- `test/editor_substitute.rb`
+- `test/use_cases_ex.rb`
+
+### Rendering and syntax tests
+
+Belongs: tests of the frame, the presenters, the start screen, filetypes, themes, and the syntax cache.
+
+Stays out: production code.
+
+Uses: Editor harness, Entry points
+
+Rules: docs/conventions.md Testing.
+
+- `test/adapters_dirty_rows.rb`
+- `test/adapters_float_boxes.rb`
+- `test/adapters_float_dim.rb`
+- `test/adapters_float_painter.rb`
+- `test/adapters_frame_presenter.rb`
+- `test/adapters_indent_guides.rb`
+- `test/adapters_screen_presenter.rb`
+- `test/adapters_status_bar.rb`
+- `test/adapters_tab_bar.rb`
+- `test/adapters_whitespace_marks.rb`
+- `test/domain_display_width.rb`
+- `test/domain_filetype.rb`
+- `test/domain_frame.rb`
+- `test/domain_line_cache.rb`
+- `test/domain_syntax_cache.rb`
+- `test/domain_theme.rb`
+- `test/domain_utf8.rb`
+- `test/editor_colorscheme.rb`
+- `test/editor_screen.rb`
+- `test/editor_start_screen.rb`
+- `test/editor_syntax.rb`
+- `test/plugins_ruby.rb`
+- `test/use_cases_plugin_syntax.rb`
+
+### Plugin tests
+
+Belongs: tests of the plugin host, its tasks and hardening, and the finder, git signs, explorer, and Ruby plugins.
+
+Stays out: production code.
+
+Uses: Editor harness, Entry points, Hello plugin
+
+Rules: docs/conventions.md Testing.
+
+- `test/domain_icons.rb`
+- `test/domain_plugin_manifest.rb`
+- `test/editor_explorer.rb`
+- `test/editor_finder.rb`
+- `test/editor_finder_grep.rb`
+- `test/editor_finder_grep_cancel.rb`
+- `test/editor_finder_grep_preview.rb`
+- `test/editor_finder_grep_stream.rb`
+- `test/editor_finder_groups.rb`
+- `test/editor_finder_rows.rb`
+- `test/editor_git_signs.rb`
+- `test/editor_git_signs_many.rb`
+- `test/editor_git_signs_stale.rb`
+- `test/editor_git_signs_tasks.rb`
+- `test/editor_lazy_plugins.rb`
+- `test/editor_plugins.rb`
+- `test/plugins_explorer.rb`
+- `test/plugins_finder_matcher.rb`
+- `test/plugins_git_signs_diff.rb`
+- `test/plugins_program_task.rb`
+- `test/plugins_program_task_limit.rb`
+- `test/plugins_tasks.rb`
+- `test/plugins_tasks_cancel.rb`
+- `test/plugins_tasks_crash.rb`
+- `test/plugins_tasks_full.rb`
+- `test/plugins_tasks_names.rb`
+- `test/use_cases_plugin_files.rb`
+- `test/use_cases_plugin_floats.rb`
+- `test/use_cases_plugin_hardening.rb`
+- `test/use_cases_plugins.rb`
+
+### Language service tests
+
+Belongs: tests of the language gateway, definitions, hover, signatures, the jump list, JSON, and the framing.
+
+Stays out: production code.
+
+Uses: Async and JSON, Editor harness, Entry points
+
+Rules: docs/conventions.md Testing.
+
+- `test/adapters_definitions.rb`
+- `test/adapters_hover.rb`
+- `test/adapters_language_gateway.rb`
+- `test/adapters_pathless_language.rb`
+- `test/adapters_server_completions.rb`
+- `test/adapters_signature.rb`
+- `test/domain_jump_list.rb`
+- `test/domain_markdown_text.rb`
+- `test/domain_rpc_framer.rb`
+- `test/domain_running_task.rb`
+- `test/domain_signature_request.rb`
+- `test/domain_terminal_background.rb`
+- `test/editor_jumps.rb`
+- `test/editor_lsp.rb`
+- `test/json.rb`
+- `test/use_cases_toggle_reading.rb`
+
+### Driver and port tests
+
+Belongs: tests of the drivers, the fiber and process runners, the program jobs, and the async port.
+
+Stays out: production code.
+
+Uses: Editor harness
+
+Rules: docs/conventions.md Testing; `docs/architecture.md`, Concurrency.
+
+- `test/drivers_ansi_terminal.rb`
+- `test/drivers_ansi_terminal_reply.rb`
+- `test/drivers_ansi_terminal_reply_grows.rb`
+- `test/drivers_disk_files.rb`
+- `test/drivers_fiber_runner.rb`
+- `test/drivers_fiber_runner_apply_raise.rb`
+- `test/drivers_fiber_runner_cancel_applied.rb`
+- `test/drivers_fiber_runner_cancel_raise.rb`
+- `test/drivers_fiber_runner_crash.rb`
+- `test/drivers_fiber_runner_crash_order.rb`
+- `test/drivers_fiber_runner_git.rb`
+- `test/drivers_fiber_runner_io.rb`
+- `test/drivers_fiber_runner_names.rb`
+- `test/drivers_fiber_runner_overrun.rb`
+- `test/drivers_fiber_runner_redraw_raise.rb`
+- `test/drivers_fiber_runner_results.rb`
+- `test/drivers_fiber_runner_script_error.rb`
+- `test/drivers_fiber_runner_self_cancel.rb`
+- `test/drivers_fiber_runner_timers.rb`
+- `test/drivers_main_loop.rb`
+- `test/drivers_process_runner.rb`
+- `test/drivers_program_job.rb`
+- `test/drivers_program_job_cancel.rb`
+- `test/drivers_program_job_continuation.rb`
+- `test/drivers_program_job_long.rb`
+- `test/drivers_program_task.rb`
+- `test/drivers_program_task_cancel.rb`
+- `test/drivers_socket_probe.rb`
+- `test/ports_async.rb`
+- `test/ports_async_abandon.rb`
+- `test/ports_async_cancel_raise.rb`
+
+### Lint smoke and runner
+
+Belongs: the lint test and the programs that pin its rules, the smoke test that runs the built binary, and the runner that runs every test in one program.
+
+Stays out: tests of one feature.
+
+Uses: Async and JSON, Configuration and assembly tests, Driver and port tests, Edit undo and visual tests, Editor harness, Ex and command line tests, Grammar motion and operator tests, Language service tests, Plugin tests, Rendering and syntax tests, Window tests
+
+Rules: CLAUDE.md Hard rules and docs/conventions.md Commands; snapshots only through `make snapshots`, diff reviewed.
+
+- `test/lint.rb`
+- `test/lint_architecture.rb`
+- `test/lint_boundary.rb`
+- `test/lint_groups.rb`
+- `test/lint_headers.rb`
+- `test/lint_headers_tree.rb`
+- `test/lint_map.rb`
+- `test/lint_map_tree.rb`
+- `test/lint_records.rb`
+- `test/lint_threads.rb`
+- `test/lint_uses.rb`
+- `test/runner/run_all.rb`
+- `test/smoke_editor.rb`
+
+## Tools and build
+
+### Build and toolchain
+
+Belongs: the Makefile, the toolchain, the build and test scripts, the analysis budget and the measurement, and the Spinel warnings gate.
+
+Stays out: any Ruby interpreter and any rule gate.
+
+Uses: none
+
+Rules: CLAUDE.md Hard rules and docs/conventions.md Commands; docs/conventions.md Stack.
+
+- `.gitignore`
+- `Makefile`
+- `spin.toml`
+- `tools/analysis_budget.sh`
+- `tools/metrics.sh`
+- `tools/noruby/ruby`
+- `tools/run_tests.sh`
+- `tools/spinel/gen_respond_to_tables.rb`
+- `tools/spinel/spinel_rt_responds_generated.h`
+- `tools/spinel_warnings.sh`
+
+### Benchmarks
+
+Belongs: the key benchmark scenarios and the scripts that run and profile them.
+
+Stays out: tests, whose snapshots a benchmark never writes.
+
+Uses: Editor harness
+
+Rules: CLAUDE.md Hard rules and docs/conventions.md Commands.
+
+- `bench/keys.rb`
+- `bench/profile.sh`
+- `bench/run.sh`
+
+### Rule gates
+
+Belongs: the gates and scanners of forbidden text, the documentation lint, the archive preview validation, and the pull request scan.
+
+Stays out: the workflow steps and the guards.
+
+Uses: none
+
+Rules: CLAUDE.md Hard rules and docs/conventions.md Commands.
+
+- `tools/docs_lint.sh`
+- `tools/gates.sh`
+- `tools/pr_scan.sh`
+- `tools/rules.sh`
+- `tools/scan_text.sh`
+- `tools/spec_validate.sh`
+
+### CI
+
+Belongs: the scope of the checks, the pull request opener, and the GitHub workflows and template.
+
+Stays out: any check that is not also a make target or a recorded reason.
+
+Uses: none
+
+Rules: CLAUDE.md Hard rules and docs/conventions.md Commands.
+
+- `.github/pull_request_template.md`
+- `.github/workflows/branch-push.yml`
+- `.github/workflows/ci.yml`
+- `.github/workflows/main.yml`
+- `.github/workflows/open-pr.yml`
+- `.github/workflows/scan.yml`
+- `tools/ci_scope.sh`
+- `tools/open_pr.sh`
+
+### Workflow and agents
+
+Belongs: the deterministic steps of the delivery workflow, the guards of its agents, and the agents, commands, skills, and settings under `.claude/`.
+
+Stays out: the product code and the rule gates.
+
+Uses: none
+
+Rules: CLAUDE.md Hard rules and docs/conventions.md Commands; docs/workflow.md.
+
+- `.claude/agents/`
+- `.claude/commands/opsx/`
+- `.claude/settings.json`
+- `.claude/skills/`
+- `.claude/workflows/deliver.js`
+- `tools/agent_guard.sh`
+- `tools/workflow.sh`
+- `tools/workflow_guard.sh`
+
+### Generators
+
+Belongs: the scripts behind the `make new-*` targets, each writing the shape of its golden example.
+
+Stays out: a kind that has no golden example in `docs/examples.md`.
+
+Uses: none
+
+Rules: a new generator writes the shape of its golden example and gets a test in `tools/tools_test.sh`.
+
+- `tools/new.sh`
+
+### Tools tests
+
+Belongs: the tests of the shell tools and of the sprint and workflow documents, run by `make tools-test`.
+
+Stays out: tests of the editor.
+
+Uses: none
+
+Rules: CLAUDE.md Hard rules and docs/conventions.md Commands.
+
+- `tools/architecture_map_test.sh`
+- `tools/async_port_test.sh`
+- `tools/git_sprint_test.sh`
+- `tools/spinel_pin_test.sh`
+- `tools/sprint_refs_test.sh`
+- `tools/tools_test.sh`
+- `tools/workflow_test.sh`
+
+## Documents
+
+### Guides
+
+Belongs: the README, CLAUDE.md, and the guides under `docs/` that agents read: the architecture, this map, the conventions, the design, the examples, the plugin guide, the Spinel notes, and the workflow.
+
+Stays out: plans and records of work, which are the next group.
+
+Uses: none
+
+Rules: a spec change touches the README and `docs/architecture.md`; a process change touches CLAUDE.md, `docs/conventions.md`, or `docs/workflow.md`.
+
+- `CLAUDE.md`
+- `README.md`
+- `docs/actions.md`
+- `docs/architecture.md`
+- `docs/codebase-map.md`
+- `docs/compatibility.md`
+- `docs/conventions.md`
+- `docs/design.md`
+- `docs/examples.md`
+- `docs/plugins.md`
+- `docs/pull-requests.md`
+- `docs/spinel-notes.md`
+- `docs/workflow.md`
+
+### Planning records
+
+Belongs: the lane queues, the backlog files, the sprint files, and the OpenSpec specs and changes.
+
+Stays out: guides that state a rule.
+
+Uses: none
+
+Rules: OpenSpec specs are the source of truth for behavior; the planner writes every sprint into `docs/sprints/`.
+
+- `docs/backlog/`
+- `docs/queue-backlog.md`
+- `docs/queue-feature.md`
+- `docs/sprints/`
+- `openspec/`
 
 ## Delivered changes
 
-In merge order, by pull request number, with the roadmap item of `docs/architecture.md` section 12 where there is one; from #7 on each is archived under `openspec/changes/archive/`.
+In merge order, by pull request number, with the roadmap item of `docs/architecture.md`, Roadmap where there is one; from #7 on each is archived under `openspec/changes/archive/`.
 
 - #1 to #6: the conventions, OpenSpec, the contributor agent, the architecture, the Makefile, and item 1, `project-skeleton` (manifest, require graph, `Carat::Json`, `Carat::Testing`, the config generator, the lint and config tests).
 - #7, item 2, `editor-foundation`: one window; normal, insert, and command-line modes; `:w`, `:q`, `:wq`, `:x`, `:e` with bang and long forms; the editor harness over doubles; the smoke test.

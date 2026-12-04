@@ -6,14 +6,20 @@ require_relative "../domain/service_message"
 module Carat
   module Drivers
     # Starts language servers with Process.spawn, stdin and stdout on
-    # IO.pipe pairs and stderr on the null device, and runs two threads
-    # per child, the only threads Carat starts: a reader that frames the
-    # child's output with Domain::RpcFramer and pushes each body on the
-    # message queue, then "exit" at the end of the output or "overflow"
-    # when the framer refuses it; and a writer that takes queued bytes
-    # off an outbox, so a child that stops reading never blocks the editor
-    # thread, and closes the outbox when a write fails, after which write
-    # answers false. stop signals TERM to the child's own pid, then
+    # IO.pipe pairs and stderr on the null device, and runs these threads,
+    # the only ones Carat starts, in three kinds. Two per language server
+    # child: a reader that frames the child's output with
+    # Domain::RpcFramer and pushes each body on the message queue, then
+    # "exit" at the end of the output or "overflow" when the framer
+    # refuses it; and a writer that takes queued bytes off an outbox, so
+    # a child that stops reading never blocks the editor thread, and
+    # closes the outbox when a write fails, after which write answers
+    # false. The third kind is one escalate thread per cancelled job, which
+    # waits for the child's reaping at most STOP_SECONDS and then kills it.
+    # The Process.detach waiters are Ruby's own threads, one per child that
+    # stop, capture, end_capture, or begin_job hands to
+    # Process.detach, each reaping its child and keeping its exit status.
+    # stop signals TERM to the child's own pid, then
     # Process.detach reaps it (Spinel compiles no Process.wait(pid) or
     # WNOHANG); a child that has not ended STOP_SECONDS later, one that
     # ignores both its end of input and TERM, is killed, so it never

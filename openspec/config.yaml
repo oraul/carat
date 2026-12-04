@@ -18,7 +18,7 @@ context: |
   Every key binding lives in config/default.caratrc (or a plugin
   manifest, as configuration lines); none is hard-coded.
   Everything beyond core modal editing is a plugin on the plugin API of
-  docs/architecture.md section 9: compiled plugins are spin packages
+  docs/architecture.md, Plugins: compiled plugins are spin packages
   listed in config/plugins.caratrc with a generated registry, process
   plugins speak JSON-RPC per docs/plugin-protocol.md. A plugin may
   require only carat/plugin_api.rb.

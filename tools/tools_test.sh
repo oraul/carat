@@ -102,6 +102,7 @@ scope_case false docs/backlog/_general.md
 scope_case false docs/backlog/carat/adapters/tab_bar.rb.md
 scope_case false docs/queue-feature.md
 scope_case true docs/codebase-map.md
+scope_case true docs/architecture.md
 scope_case true docs/actions.md
 scope_case true tools/x.sh
 scope_case false LICENSE
@@ -127,6 +128,7 @@ tools_case true Makefile
 tools_case true docs/conventions.md
 tools_case true docs/sprints/deferred.md
 tools_case true docs/codebase-map.md
+tools_case true docs/architecture.md
 tools_case true test/lint.rb
 tools_case false carat/domain/x.rb
 tools_case false test/x.rb
@@ -1151,35 +1153,44 @@ has() {
 }
 
 kit use
-expect "new: use-case writes the class with its signature" 0 "wrote carat/use_cases/windows/scroll_view.rb" new use-case scroll_view 11 windows
+# group_of FILE: the map heading of the group holding the entry for FILE.
+group_of() {
+  awk -v path="$1" '/^### / { g = $0 } index($0, "- `" path "`") == 1 { print g; exit }' docs/codebase-map.md
+}
+
+expect "new: use-case writes the class with its signature" 0 "wrote carat/use_cases/windows/scroll_view.rb" new use-case scroll_view "Windows tabs and buffers" windows
 expect "new: use-case signs call" 0 "has " has carat/use_cases/windows/scroll_view.rb "      #: (Domain::EditorState, Domain::Command) -> Outcome"
 expect "new: use-case requires it in carat.rb" 0 "has " has carat.rb 'require_relative "carat/use_cases/windows/scroll_view"'
-expect "new: use-case lists it in the map" 0 "has " has docs/codebase-map.md '- `carat/use_cases/windows/scroll_view.rb`: `ScrollView#call`; TODO: one line on what it does.'
-expect "new: refuses a NAME that exists" 2 "scroll_view.rb exists" new use-case scroll_view 11 windows
-expect "new: refuses a NAME that is not snake_case" 2 "NAME must be snake_case" new use-case ScrollView 11
-expect "new: refuses an area the map lacks" 2 "has no area 99" new use-case scroll_more 99
+expect "new: use-case lists it in the map" 0 "has " has docs/codebase-map.md '- `carat/use_cases/windows/scroll_view.rb`: `ScrollView`'
+expect "new: use-case lists it in the group it was given" 0 "^### Windows tabs and buffers$" group_of carat/use_cases/windows/scroll_view.rb
+expect "new: refuses a NAME that exists" 2 "scroll_view.rb exists" new use-case scroll_view "Windows tabs and buffers" windows
+expect "new: refuses a NAME that is not snake_case" 2 "NAME must be snake_case" new use-case ScrollView "Windows tabs and buffers"
+expect "new: refuses a group the map lacks" 2 "has no group No such group" new use-case scroll_more "No such group"
+expect "new: refuses an area number in place of a group" 2 "has no group 99" new use-case scroll_more 99
 
 kit action
 expect "new: action writes the handler" 0 "wrote carat/use_cases/actions/scroll_handler.rb" new action scroll scroll.down
 expect "new: action registers it" 0 "has " has carat/adapters/editor_assembly.rb "        UseCases::ScrollHandler.register(@actions)"
 expect "new: action registers it before the plugin namespace handler" 0 "ScrollHandler" sh -c "grep -E 'ScrollHandler.register|PluginActionHandler.register' carat/adapters/editor_assembly.rb | head -1"
+expect "new: action lists its handler in the group of the handlers" 0 "^### Dispatch and key handling$" group_of carat/use_cases/actions/scroll_handler.rb
 expect "new: action documents it" 0 "has " has docs/actions.md '| `scroll.down` | normal | TODO: the effect |'
 expect "new: refuses an action already documented" 2 "already lists tab.next" new action tabs tab.next
 expect "new: refuses a plugin action" 2 "declared in its manifest" new action tabs plugin.x.go
 
 kit ex
 expect "new: ex-command writes the handler" 0 "wrote carat/use_cases/ex/sort_command_handler.rb" new ex-command sort 'sor[t]'
+expect "new: ex-command lists its handler in the ex group" 0 "^### Ex commands and files$" group_of carat/use_cases/ex/sort_command_handler.rb
 expect "new: ex-command registers its Vim name" 0 "has " has carat/use_cases/ex/sort_command_handler.rb '        table.register(SortCommandHandler.new(spec: "sor[t]"), "TODO: short description")'
 expect "new: ex-command adds its row before unknown" 0 "^unknown" sh -c "grep -A1 -F '| \`:sor[t]\` |' docs/compatibility.md | tail -1 | cut -c3-9"
 expect "new: refuses a documented ex command" 2 "already lists :new" new ex-command fresh new
 
 kit test
-expect "new: test writes the program and a snapshot of its output" 0 "wrote test/domain_widget.rb and its snapshot" new test domain_widget 6
+expect "new: test writes the program and a snapshot of its output" 0 "wrote test/domain_widget.rb and its snapshot" new test domain_widget "Window tests"
 expect "new: test snapshot ends with the summary" 0 "has " has test/domain_widget.rb.expected "domain_widget: 2 passed, 0 failed"
 expect "new: test requires it in sorted order" 0 "domain_undo_tree.*domain_widget.*drivers_main_loop" sh -c "grep '^require_relative' test/runner/run_all.rb | tr '\n' ' '"
 expect "new: test runs it by name" 0 "has " has test/runner/run_all.rb 'when "domain_widget" then DomainWidgetTest.main'
-expect "new: test lists it on the area's Tests line" 0 '`test/domain_widget.rb`\.$' grep '^Tests: ' docs/codebase-map.md
-expect "new: refuses a test that exists" 2 "test/lint.rb exists" new test lint 18
+expect "new: test lists it in the group it was given" 0 "^### Window tests$" group_of test/domain_widget.rb
+expect "new: refuses a test that exists" 2 "test/lint.rb exists" new test lint "Lint smoke and runner"
 
 kit plugin
 expect "new: plugin writes the plugin" 0 "wrote carat/plugins/greeter/plugin.rb" new plugin greeter
@@ -1187,11 +1198,15 @@ expect "new: plugin's template activates on its first trigger" 0 "has " has cara
 expect "new: plugin lists it for the registry" 0 "has " has config/plugins.caratrc "plugin.greeter greeter/plugin Carat::Plugins::Greeter::Plugin"
 expect "new: plugin enables it" 0 "has " has config/default.caratrc "plugin.greeter.enabled true"
 expect "new: plugin documents its action" 0 "has " has docs/actions.md '| `plugin.greeter.run` | `greeter` | none | TODO: the effect |'
+expect "new: plugin with no group gets a group of its own" 0 "^### Greeter plugin$" group_of carat/plugins/greeter/plugin.rb
+expect "new: its group has a boundary and a Uses line" 0 "^3$" sh -c "sed -n '/^### Greeter plugin\$/,/^- /p' docs/codebase-map.md | grep -c -E '^(Belongs|Stays out|Uses): '"
+expect "new: a plugin given a group is written" 0 "wrote carat/plugins/helper/plugin.rb" new plugin helper "Hello plugin"
+expect "new: a plugin given a group joins it" 0 "^### Hello plugin$" group_of carat/plugins/helper/plugin.rb
 
 kit anchor
 grep -v -F 'carat/use_cases/actions/action_handler"' carat.rb > c && mv c carat.rb
 before=$(cat carat.rb docs/codebase-map.md | cksum)
-expect "new: refuses when an anchor line is gone" 2 "has no line containing" new use-case count_words 8
+expect "new: refuses when an anchor line is gone" 2 "has no line containing" new use-case count_words "Inserting and completing"
 expect "new: a refusal writes nothing" 0 "^same$" sh -c "[ ! -e carat/use_cases/count_words.rb ] && [ \"\$(cat carat.rb docs/codebase-map.md | cksum)\" = '$before' ] && echo same"
 
 # ------------------------------------------------------- spec_validate.sh
@@ -1875,6 +1890,7 @@ MULT=1
 # The workflow (docs/workflow.md): its own tests run as one case here,
 # so make tools-test runs them.
 expect "workflow: the groups on backlog entries moved to sprint files pass" 0 '^[0-9]+/[0-9]+ passed$' sh "$here/workflow_test.sh" tidy3 v1_design round3b round5b
+expect "workflow: the v1-records group passes with the tools and sweep backlogs moved to their sprint files" 0 '^[0-9]+/[0-9]+ passed$' sh "$here/workflow_test.sh" v1_records
 expect "workflow: tools/workflow_test.sh passes every group" 0 '^[0-9]+/[0-9]+ passed$' sh "$here/workflow_test.sh"
 
 # The Spinel bump sprint's reference test (tools/sprint_refs_test.sh): an unknown
@@ -1906,16 +1922,36 @@ mkdir -p "$work/spinel_pin/docs"
 printf -- '- Open: rechecked at 2f6c2486.\n' > "$work/spinel_pin/docs/spinel-notes.md"
 expect "spinel pin: a note citing the old pin alone fails the pin-cites group" 1 '^fail: docs/spinel-notes[.]md:1 cites 2f6c2486 with no 13ec4862$' sh -c 'cd "$1" && sh "$2" pin-cites' _ "$work/spinel_pin" "$here/spinel_pin_test.sh"
 
-expect "spinel pin: a directory without the architecture fails the concurrency group" 1 '^fail: docs/architecture[.]md holds no section ## 1[.] $' sh -c 'cd "$1" && sh "$2" concurrency' _ "$work/spinel_pin" "$here/spinel_pin_test.sh"
+expect "spinel pin: a directory without the architecture fails the concurrency group" 1 '^fail: docs/architecture[.]md holds no section ## Principles$' sh -c 'cd "$1" && sh "$2" concurrency' _ "$work/spinel_pin" "$here/spinel_pin_test.sh"
 
 expect "spinel pin: a directory without the change's tasks fails the sprint-tags group" 1 '^fail: no tasks[.]md for the change bump-spinel$' sh -c 'cd "$1" && sh "$2" sprint-tags' _ "$work/spinel_pin" "$here/spinel_pin_test.sh"
+
+# The architecture-and-map sprint's test (tools/architecture_map_test.sh): an
+# unknown group is refused, and each group runs on trees it builds itself.
+expect "architecture map: an unknown group is refused" 2 "^unknown group: nope$" sh "$here/architecture_map_test.sh" nope
+expect "architecture map: the refs group passes" 0 "^ok   architecture map: refs$" sh "$here/architecture_map_test.sh" refs
+expect "architecture map: the stages group passes" 0 "^ok   architecture map: stages$" sh "$here/architecture_map_test.sh" stages
+expect "architecture map: the moved group passes" 0 "^ok   architecture map: moved$" sh "$here/architecture_map_test.sh" moved
+expect "architecture map: the rules group passes" 0 "^ok   architecture map: rules$" sh "$here/architecture_map_test.sh" rules
+expect "architecture map: the tree-refs group passes" 0 "^ok   architecture map: tree-refs$" sh "$here/architecture_map_test.sh" tree-refs
+expect "architecture map: the new-groups group passes" 0 "^ok   architecture map: new-groups$" sh "$here/architecture_map_test.sh" new-groups
+expect "architecture map: the new-uses group passes" 0 "^ok   architecture map: new-uses$" sh "$here/architecture_map_test.sh" new-uses
+expect "architecture map: the generator-text group passes" 0 "^ok   architecture map: generator-text$" sh "$here/architecture_map_test.sh" generator-text
+expect "architecture map: the conventions group passes" 0 "^ok   architecture map: conventions$" sh "$here/architecture_map_test.sh" conventions
+expect "architecture map: the concurrency-tags group passes" 0 "^ok   architecture map: concurrency-tags$" sh "$here/architecture_map_test.sh" concurrency-tags
+expect "architecture map: the refs-fence group passes" 0 "^ok   architecture map: refs-fence$" sh "$here/architecture_map_test.sh" refs-fence
+expect "architecture map: the change-notes group passes" 0 "^ok   architecture map: change-notes$" sh "$here/architecture_map_test.sh" change-notes
+expect "architecture map: the cruby-scope group passes" 0 "^ok   architecture map: cruby-scope$" sh "$here/architecture_map_test.sh" cruby-scope
+expect "architecture map: the queue-groups group passes" 0 "^ok   architecture map: queue-groups$" sh "$here/architecture_map_test.sh" queue-groups
+expect "architecture map: the thread-kinds group passes" 0 "^ok   architecture map: thread-kinds$" sh "$here/architecture_map_test.sh" thread-kinds
+expect "architecture map: the deferred-tests group passes" 0 "^ok   architecture map: deferred-tests$" sh "$here/architecture_map_test.sh" deferred-tests
 
 # The async port sprint's document test (tools/async_port_test.sh): an unknown
 # group is refused, and a directory without the architecture fails its group.
 expect "async port: an unknown group is refused" 2 "^unknown group: nope$" sh "$here/async_port_test.sh" nope
 mkdir -p "$work/async_port"
-expect "async port: a directory without the architecture fails the architecture group" 1 '^fail: docs/architecture[.]md holds no section ## 1[.] $' sh -c 'cd "$1" && sh "$2" architecture' _ "$work/async_port" "$here/async_port_test.sh"
-expect "async port: a directory without the architecture fails the architecture-kept group" 1 '^fail: docs/architecture[.]md does not keep: Where Neovim behavior is obscure' sh -c 'cd "$1" && sh "$2" architecture-kept' _ "$work/async_port" "$here/async_port_test.sh"
+expect "async port: a directory without the architecture fails the architecture group" 1 '^fail: docs/architecture[.]md holds no section ## Principles$' sh -c 'cd "$1" && sh "$2" architecture' _ "$work/async_port" "$here/async_port_test.sh"
+expect "async port: a directory without the architecture fails the architecture-kept group" 1 '^fail: docs/architecture[.]md does not keep: where Neovim behavior is obscure' sh -c 'cd "$1" && sh "$2" architecture-kept' _ "$work/async_port" "$here/async_port_test.sh"
 expect "async port: a directory without the plugin API fails the plugin-version group" 1 '^fail: carat/plugin_api[.]rb does not say MINOR = 18$' sh -c 'cd "$1" && sh "$2" plugin-version' _ "$work/async_port" "$here/async_port_test.sh"
 expect "async port: a directory without the idle task fails the idle-wording group" 1 '^fail: the header of carat/adapters/idle_task[.]rb does not say: next pass$' sh -c 'cd "$1" && sh "$2" idle-wording' _ "$work/async_port" "$here/async_port_test.sh"
 expect "async port: a directory without the idle task fails the idle-wrap group" 1 '^fail: carat/adapters/idle_task[.]rb does not exist$' sh -c 'cd "$1" && sh "$2" idle-wrap' _ "$work/async_port" "$here/async_port_test.sh"

@@ -1113,11 +1113,10 @@ group_tasks_superseded() {
 }
 
 group_map_agents() {
-  m="$root/docs/codebase-map.md"
-  expect "map-agents: the code map names the five agents" 0 '^ok$' has "$m" 'its five agents'
-  expect "map-agents: the code map no longer says four agents" 1 '^$' grep -F 'its four agents' "$m"
-  expect "map-agents: the code map names the allowed gh api squash merge beside the denied gh pr merge" 0 '^ok$' has "$m" 'the allowed gh api squash merge, the denied gh pr merge'
-  expect "map-agents: the code map no longer lists the denied merge alone" 1 '^$' grep -F 'the OpenSpec telemetry, the denied merge)' "$m"
+  s="$root/.claude/settings.json"
+  expect "map-agents: .claude/agents holds the five agents" 0 '^5$' sh -c "ls '$root'/.claude/agents/*.md | wc -l | tr -d ' '"
+  expect "map-agents: the settings allow the gh api squash merge" 0 '^ok$' has "$s" 'merge_method=squash'
+  expect "map-agents: the settings deny gh pr merge" 0 '^ok$' has "$s" 'Bash(gh pr merge:*)'
 }
 
 group_verify_docs() {
@@ -1224,9 +1223,7 @@ group_late_review_tree() {
 }
 
 group_review_loop_docs() {
-  m="$root/docs/codebase-map.md"
-  expect "review-loop-docs: the code map says the reviewer does both reviews each round and the contributor applies its findings" 0 '^ok$' has "$m" 'the reviewer does the security review and the code review each round and the contributor applies its findings'
-  expect "review-loop-docs: the code map no longer says the contributor runs its review loop" 1 '^$' grep -F 'its review loop' "$m"
+  expect "review-loop-docs: docs/workflow.md says the reviewer does both reviews itself and the contributor applies its findings" 0 '^ok$' sh -c "grep -q -F 'does both reviews itself' '$root/docs/workflow.md' && grep -q -F 'The contributor then adds each finding' '$root/docs/workflow.md' && echo ok"
 }
 
 group_tdd_header() {
@@ -1543,7 +1540,7 @@ group_v1_records() {
   done
   gone=$(cd "$root/docs/backlog" && for f in $(for a in benchmark checker contributor merger planner quality-reviewer security-reviewer scout; do echo "_claude/agents/$a.md.md"; done) _claude/commands/review.md.md _claude/workflows/deliver-change.js.md _claude/workflows/periodic-review.js.md _claude/workflows/sprint-planning.js.md docs/contributor-notes.md.md docs/goals.md.md docs/metrics-backlog.tsv.md docs/metrics-feature.tsv.md docs/sprints.tsv.md tools/brief.sh.md tools/ci_wait.sh.md tools/lane_facts.sh.md tools/run_state.sh.md; do [ ! -e "$f" ] || echo "$f"; done)
   expect "v1-records: no backlog file is about a removed file" 0 '^none$' echo "${gone:-none}"
-  expect "v1-records: the other backlog files stay for the planner" 0 '^ok$' sh -c "test -f '$root/docs/backlog/tools/gates.sh.md' && test -f '$root/docs/backlog/Makefile.md' && test -f '$root/docs/backlog/_general.md' && echo ok"
+  expect "v1-records: the other backlog files stay for the planner" 0 '^ok$' sh -c "test -f '$root/docs/backlog/carat/adapters/frame_presenter.rb.md' && test -f '$root/docs/backlog/carat/drivers/process_runner.rb.md' && echo ok"
   expect "v1-records: the queues hold no item about v1's workflows, run state, lanes, or records" 0 '^0$' sh -c "cat '$root/docs/queue-feature.md' '$root/docs/queue-backlog.md' | grep -c -E 'deliver-change|sprint-planning|periodic-review|run_state|run-state-sweep|lane_facts|brief[.]sh|ci_wait|WAIT_STEP|goals[.]md|sprints[.]tsv|metrics-(feature|backlog)|docs/findings'; true"
   expect "v1-records: the workflow tests read no removed record" 0 '^0$' sh -c "grep -c -F '/docs/goals''.md' '$here/workflow_test.sh'; true"
 }
@@ -1612,8 +1609,8 @@ group_origin4() {
 }
 
 group_tidy3() {
-  expect "tidy3: the code map says the push runs the origin and static gates" 0 '^ok$' has "$root/docs/codebase-map.md" 'origin` and `static'
-  expect "tidy3: the code map names the planner's branch among the docs lint's both-lane cases" 0 '^ok$' has "$root/docs/codebase-map.md" 'adds a sprint file'
+  expect "tidy3: docs/workflow.md says the push runs the origin and static gates" 0 '^ok$' has "$root/docs/workflow.md" 'origin` and `static'
+  expect "tidy3: the docs lint names the planner's branch among its both-lane cases" 0 '^ok$' has "$here/docs_lint.sh" 'adds a sprint file'
   expect "tidy3: the open-pr Action's comment names workflow.sh pr for pr.md" 0 '^0$' sh -c "grep -c -F '(tools/open_pr.sh write)' '$root/.github/workflows/open-pr.yml'; true"
   expect "tidy3: the workflow tests keep no unused lane helper" 0 '^0$' sh -c "grep -c -E '^(lanes_repo|bothlanes)[(][)]' '$here/workflow_test.sh'; true"
   expect "tidy3: the deferred or planned list records the backlog entries left on removed code" 0 '^ok$' sh -c "grep -q -r -F 'backlog entries whose only location is removed v1 code' '$root/docs/sprints' && echo ok"
@@ -1997,9 +1994,7 @@ group_settled_long() {
 }
 
 group_map_no_hook() {
-  m="$root/docs/codebase-map.md"
-  expect "map-no-hook: the code map names no hook running the merger guard" 1 '^$' grep -F 'the hook that runs the merger guard' "$m"
-  expect "map-no-hook: the code map still names the allowed squash merge and the denied gh pr merge" 0 '^ok$' has "$m" 'the allowed gh api squash merge, the denied gh pr merge'
+  expect "map-no-hook: the settings still allow the gh api squash merge and deny gh pr merge" 0 '^ok$' sh -c "grep -q -F 'merge_method=squash' '$root/.claude/settings.json' && grep -q -F 'Bash(gh pr merge:*)' '$root/.claude/settings.json' && echo ok"
 }
 
 group_settled_stop() {
@@ -2017,15 +2012,9 @@ group_proposal_round8() {
 }
 
 group_map_reviewer() {
-  m="$root/docs/codebase-map.md"
   g="$root/tools/workflow_guard.sh"
-  expect "map-reviewer: the agent_guard.sh entry names the reviewer beside the contributor and planner" 0 '^ok$' has "$m" 'the guard of the contributor, planner, and reviewer, its one profile'
-  expect "map-reviewer: the workflow_guard.sh entry names the reviewer among the agent_guard.sh users" 0 '^ok$' has "$m" '(the contributor, planner, and reviewer run `tools/agent_guard.sh`)'
-  expect "map-reviewer: the workflow_guard.sh entry no longer names the contributor and planner alone" 1 '^$' grep -F '(the contributor and planner run `tools/agent_guard.sh`)' "$m"
-  expect "map-reviewer: the entry describes the merger's four fixed gh api GET reads" 0 '^ok$' has "$m" 'reads GitHub with four fixed `gh api -X GET` forms'
-  expect "map-reviewer: the entry names the message file the merger writes" 0 '^ok$' has "$m" 'build/workflow/CHANGE/message'
-  expect "map-reviewer: the entry names the one gh api PUT merge call" 0 '^ok$' has "$m" 'one `gh api -X PUT` call'
-  expect "map-reviewer: the entry no longer says the merger prints the message and merges its head" 1 '^$' grep -F 'prints the squash message, and merges only its head' "$m"
+  expect "map-reviewer: the guard header names the message file the merger writes" 0 '^ok$' has "$g" 'build/workflow/NAME/message'
+  expect "map-reviewer: the guard header names the one gh api PUT merge call" 0 '^ok$' has "$g" 'holding only gh api -X PUT'
   expect "map-reviewer: the workflow_guard.sh header names the reviewer" 0 '^ok$' has "$g" 'the contributor, planner, and reviewer run the contributor'
   expect "map-reviewer: the workflow_guard.sh header no longer names the contributor and planner alone" 1 '^$' grep -F 'the contributor and planner run the contributor' "$g"
 }
@@ -2051,7 +2040,6 @@ group_message_write() {
   expect "message-write: it still writes the title file next to it" 0 '^$' cguard Write '{"file_path":"/w/tmp/.deliver-c/build/workflow/c/title","content":"x"}'
   expect "message-write: it still writes a file named message elsewhere" 0 '^$' cguard Bash '{"command":"echo x > docs/message"}'
   expect "message-write: the guard header names the message file" 0 '^ok$' has "$here/agent_guard.sh" "the merger's message file"
-  expect "message-write: the code map names it in the agent_guard.sh entry" 0 '^ok$' has "$root/docs/codebase-map.md" "or of the merger's message file"
   expect "message-write: workflow.md says the contributor profile refuses every write of the message file" 0 '^ok$' has "$root/docs/workflow.md" 'refuses every write of that message file'
 }
 
@@ -2138,7 +2126,17 @@ group_tools_quiet() {
   expect "tools-quiet: a failing case of tools_test.sh still prints its FAIL line by default" 0 '^FAIL a failing case' quiet_expect TOOLS_TEST_VERBOSE=
   expect "tools-quiet: TOOLS_TEST_VERBOSE=1 prints the ok line of a passing case" 0 '^ok   a passing case$' quiet_expect TOOLS_TEST_VERBOSE=1
   expect "tools-quiet: the header of tools_test.sh names TOOLS_TEST_VERBOSE" 0 '^ok$' has "$here/tools_test.sh" 'TOOLS_TEST_VERBOSE=1'
-  expect "tools-quiet: the code map names TOOLS_TEST_VERBOSE under tools/tools_test.sh" 0 '^ok$' has "$root/docs/codebase-map.md" 'TOOLS_TEST_VERBOSE=1'
+}
+
+# The code map is a table of contents (layers, context groups, names), so
+# it describes no tool and no class: the groups that once read a tool's
+# description in it read the tool itself, and each of those still passes.
+group_map_contents() {
+  m="$root/docs/codebase-map.md"
+  expect "map-contents: every group that pinned map text passes on the table of contents" 0 '^ok$' sh -c "sh '$here/workflow_test.sh' map-agents review-loop-docs map-no-hook map-reviewer message-write tools-quiet tidy3 > /dev/null && echo ok"
+  expect "map-contents: the map lists the guards and the workflow script as entries" 0 '^ok$' sh -c "grep -c -x -F -e '- \`tools/agent_guard.sh\`' -e '- \`tools/workflow_guard.sh\`' -e '- \`tools/workflow.sh\`' -e '- \`tools/tools_test.sh\`' '$m' | grep -x 4 > /dev/null && echo ok"
+  expect "map-contents: the map lists the agents and the workflow of .claude as one entry each" 0 '^ok$' sh -c "grep -c -x -F -e '- \`.claude/agents/\`' -e '- \`.claude/workflows/deliver.js\`' '$m' | grep -x 2 > /dev/null && echo ok"
+  expect "map-contents: the map describes no tool's behavior" 1 '^$' grep -F -e 'its five agents' -e 'the allowed gh api squash merge' -e 'reads GitHub with four fixed' -e 'adds a sprint file' -e 'TOOLS_TEST_VERBOSE' -e 'the merger waits' "$m"
 }
 
 # by name only: the README is outside the tools scope
@@ -2150,7 +2148,7 @@ group_max_reviews_readme() {
 # One-time checks of a migration, run only by name (tdd proves their
 # tasks so): they read files outside TOOLS_RE or pin content the planner
 # moves, so the default run never fails on them: tidy3 v1-records refs v1-design round15 config-yaml max-reviews-readme.
-for g in ${*:-sprint-check open tdd outcome pr message preflight loop runner wiring agents wait docs tdd2 checks2 open2 stages wiring2 guard docs2 guard2 checks3 wiring3 round3 docs3 round4 final round7 round8 review2 review3 claude conventions prdoc makehelp claude2 moved2 claude3 refs2 gates2 claude4 scope2 gates3 v1-process v1-tools v1-gates origin2 origin3 lanes2 origin4 migration origin5 tidy4 moved3 simplify origin6 origin7 origin8 round10 round11 round12 round13 round14 round16 round17 round18 round20 round21 round22 round23 round24 round25 round26 round27 round28 round29 trim rename round1 keeppin round2 round3b round4b round5b merge-agent merge-guard merge-reads merge-docs merge-allow review-settled resume-head body-words verify-tdd verify-refusal tdd-red title-quote put-refused settled-check tdd-red-file tdd-red-path tasks-superseded map-agents verify-docs tdd-docs review-docs reviewer-agent reviewer-clean branch-subjects settled-docs settled-docs-kept settled-exact settled-runner contributor-clean allow-narrow late-review-tree review-loop-docs tdd-header review-loop-claude proposal-archived proposal-line28 settled-trusted subjects-clean no-hook settled-trust-docs script-subjects map-no-hook settled-stop settled-long proposal-round8 map-reviewer message-write archive-glob config-by-name max-reviews proposal-round9 tools-quiet}; do
+for g in ${*:-sprint-check open tdd outcome pr message preflight loop runner wiring agents wait docs tdd2 checks2 open2 stages wiring2 guard docs2 guard2 checks3 wiring3 round3 docs3 round4 final round7 round8 review2 review3 claude conventions prdoc makehelp claude2 moved2 claude3 refs2 gates2 claude4 scope2 gates3 v1-process v1-tools v1-gates origin2 origin3 lanes2 origin4 migration origin5 tidy4 moved3 simplify origin6 origin7 origin8 round10 round11 round12 round13 round14 round16 round17 round18 round20 round21 round22 round23 round24 round25 round26 round27 round28 round29 trim rename round1 keeppin round2 round3b round4b round5b merge-agent merge-guard merge-reads merge-docs merge-allow review-settled resume-head body-words verify-tdd verify-refusal tdd-red title-quote put-refused settled-check tdd-red-file tdd-red-path tasks-superseded map-agents verify-docs tdd-docs review-docs reviewer-agent reviewer-clean branch-subjects settled-docs settled-docs-kept settled-exact settled-runner contributor-clean allow-narrow late-review-tree review-loop-docs tdd-header review-loop-claude proposal-archived proposal-line28 settled-trusted subjects-clean no-hook settled-trust-docs script-subjects map-no-hook settled-stop settled-long proposal-round8 map-reviewer message-write archive-glob config-by-name max-reviews proposal-round9 tools-quiet map-contents}; do
   fn="group_$(printf '%s' "$g" | tr '-' '_')"
   before=$total
   if command -v "$fn" > /dev/null 2>&1; then

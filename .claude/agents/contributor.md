@@ -26,7 +26,7 @@ You deliver one sprint file of the workflow (`docs/workflow.md`). The workflow t
 Read the parts the tasks touch before writing code:
 
 - `docs/conventions.md`: Coding conventions (naming, records, RBS, concerns, tests, key bindings, plugins, the Buffer primitives), Layout, Stack, and Commands.
-- `docs/architecture.md`: section 2.1 (the Spinel rules), section 3 (the layer rule), section 5 (use cases and concerns), section 9 (plugins).
+- `docs/architecture.md`: Spinel rules, Layers (the layer rule), Use cases (use cases and concerns), Plugins.
 - `docs/spinel-notes.md`: every Spinel pitfall.
 - `docs/examples.md`: a golden file and its wiring per kind, or its `make new-*` generator.
 - `docs/codebase-map.md`: the area of each file, and the Rules line naming what applies there.
