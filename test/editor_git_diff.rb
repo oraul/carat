@@ -21,6 +21,7 @@ module EditorGitDiffTest
   CONFIG = "#{SAFE} -C /project --no-optional-locks config --includes --show-origin --show-scope --get-regexp ^filter[.].*[.](clean|smudge|process)$"
   HEAD = "#{SAFE} -C /project --no-optional-locks rev-parse --verify --quiet HEAD"
   CUT = "(diff cut at the read cap)"
+  MARK = "\x01diff against HEAD"
   TEXT = "diff --git a/a.txt b/a.txt\nindex 1111111..2222222 100644\n--- a/a.txt\n+++ b/a.txt\n@@ -1,2 +1,2 @@\n one\n-two\n+three\n"
   STAR = "diff --git a/*.rb b/*.rb\n--- a/*.rb\n+++ b/*.rb\n@@ -1 +1 @@\n-old star\n+new star\n"
 
@@ -200,7 +201,7 @@ module EditorGitDiffTest
     h.wait
     t.assert_equal([tracked("a.txt"), CONFIG, HEAD, diff("a.txt")], h.processes.captured, "git ran the tracked check, the filter check, HEAD, then the diff against HEAD, each with the safety words and -C ROOT, and no other command")
     t.assert_equal("GIT_NO_LAZY_FETCH=1 GIT_ALLOW_PROTOCOL=", h.processes.environments[3], "the diff runs with lazy fetching off and no transport allowed")
-    t.assert_equal(TEXT.split("\n"), diff_lines(h), "the scratch buffer holds the diff, so a change staged and not committed is in it")
+    t.assert_equal([MARK] + TEXT.split("\n"), diff_lines(h), "the scratch buffer holds the diff, so a change staged and not committed is in it")
     t.assert_equal(["a.txt", ""], paths(h), "the diff is in a scratch window beside the file's")
 
     # Scenario "The added and removed lines are colored by the tokenizer".
@@ -214,14 +215,14 @@ module EditorGitDiffTest
     h = editor("a.txt")
     h.type(":GitDiff<CR>")
     h.wait
-    t.assert_equal([diff("a.txt"), TEXT.split("\n")], [h.processes.captured.last.to_s, diff_lines(h)], "the command :GitDiff runs the same diff and shows it")
+    t.assert_equal([diff("a.txt"), [MARK] + TEXT.split("\n")], [h.processes.captured.last.to_s, diff_lines(h)], "the command :GitDiff runs the same diff and shows it")
 
     # Scenario "A modified buffer is told the diff is of the saved file".
     h = editor("a.txt")
     h.type("ix<Esc>")
     h.type(" gd")
     h.wait
-    t.assert_equal([true, TEXT.split("\n")], [h.message.include?("saved file"), diff_lines(h)], "the note says the diff is of the saved file, and the diff of the saved file is shown")
+    t.assert_equal([true, [MARK] + TEXT.split("\n")], [h.message.include?("saved file"), diff_lines(h)], "the note says the diff is of the saved file, and the diff of the saved file is shown")
 
     # Scenario "A file with no change against HEAD shows a note".
     h = editor("a.txt")
@@ -243,7 +244,7 @@ module EditorGitDiffTest
     h.type(" gd")
     h.wait
     t.assert_equal([tracked("*.rb"), CONFIG, HEAD, diff("*.rb")], h.processes.captured, "the tracked check and the diff of *.rb carry --literal-pathspecs and the name after --")
-    t.assert_equal(STAR.split("\n"), diff_lines(h), "only the diff of the file named *.rb is shown, not those of a.rb and b.rb")
+    t.assert_equal([MARK] + STAR.split("\n"), diff_lines(h), "only the diff of the file named *.rb is shown, not those of a.rb and b.rb")
 
     # Scenario "A slow git leaves keys handled while the diff waits".
     r = rig
@@ -254,7 +255,7 @@ module EditorGitDiffTest
     t.assert_equal([1, true, []], [r.assembly.state.cursor.row, r.frame.text_rows[0].include?("one"), r.lines], "a key is handled and a frame drawn while git has not answered")
     r.processes.release(diff("a.txt"), TEXT)
     r.settle
-    t.assert_equal(TEXT.split("\n"), r.lines, "the diff is shown when git answers")
+    t.assert_equal([MARK] + TEXT.split("\n"), r.lines, "the diff is shown when git answers")
 
     t.finish
   end

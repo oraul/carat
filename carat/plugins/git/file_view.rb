@@ -1,6 +1,7 @@
 require_relative "../../plugin_api"
 require_relative "argv"
 require_relative "blame_reader"
+require_relative "diff_tokens"
 require_relative "filter_check"
 require_relative "safe_text"
 require_relative "status_reader"
@@ -34,6 +35,7 @@ module Carat
         HOLDS = 4
         RUN = 5
         CUT = "(diff cut at the read cap)"
+        HEADING = "diff against HEAD"
         NO_CHANGES = "No changes against HEAD"
 
         # @rbs @task: Integer
@@ -235,13 +237,15 @@ module Carat
           note(host)
         end
 
-        # The rows of the diff, each line as safe text; a text at the read
+        # The rows of the diff: the marker row that makes the buffer a diff
+        # for the tokenizer, then each line as safe text; a text at the read
         # cap ends at a whole line, the last, which the cap may have split,
         # dropped, and a marker row follows.
         #: (String) -> Array[String]
         def diff_rows(text)
           rows = [""]
           rows.clear
+          rows << "#{DiffTokens::MARK}#{HEADING}"
           lines = text.lines
           cut = text.bytesize >= StatusReader::TEXT_LIMIT
           last = cut ? lines.length - 1 : lines.length

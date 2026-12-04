@@ -5,9 +5,12 @@ module Carat
     module Git
       # The tokenizer of the diff buffer: a line of a unified diff colored as
       # a whole by its first characters, from the state of the lines before
-      # it. The first line decides the buffer: one that starts `diff --git `
-      # makes it a diff (HEADER), any other first line, as the git panel's
-      # rows, a plain buffer (PLAIN) that gets no token. In a diff a line
+      # it. The first line decides the buffer: the marker row the diff
+      # buffer opens with (MARK, a control character that starts it and that
+      # the panel's safe text turns into a space, so no row of the panel
+      # holds it, whatever a file is named) makes it a diff (HEADER), any
+      # other first line, as the git panel's rows, a plain buffer (PLAIN)
+      # that gets no token. In a diff a line
       # `diff --git ` starts a file's header, whose lines are comments up to
       # the first `@@` line, which is a function and starts a hunk, where an
       # added line (+) is a string, a removed line (-) an exception, and a
@@ -19,13 +22,14 @@ module Carat
         HEADER = 2
         HUNK = 3
         FILE_START = "diff --git "
+        MARK = "\x01"
 
         # Appends the line's token, one run over the whole line, to tokens
         # and returns the state at the end of the line. groups holds
         # the group ids in the order comment, function, string, exception.
         #: (String, Integer, Array[Integer], Array[Integer]) -> Integer
         def self.tokenize(text, state, tokens, groups)
-          state = text.start_with?(FILE_START) ? HEADER : PLAIN if state == 0
+          state = text.start_with?(MARK) ? HEADER : PLAIN if state == 0
           return PLAIN if state == PLAIN
           if text.start_with?(FILE_START)
             state = HEADER
