@@ -1985,6 +1985,7 @@ expect "guard lows: the scenario-names group passes" 0 '^ok   guard lows: scenar
 expect "guard lows: the readme-ranges group passes" 0 '^ok   guard lows: readme-ranges$' sh "$here/guard_lows_test.sh" readme-ranges
 expect "guard lows: the task-ids group passes" 0 '^ok   guard lows: task-ids$' sh "$here/guard_lows_test.sh" task-ids
 expect "guard lows: the commit-scopes group passes" 0 '^ok   guard lows: commit-scopes$' sh "$here/guard_lows_test.sh" commit-scopes
+expect "guard lows: the commit-scopes-own group passes" 0 '^ok   guard lows: commit-scopes-own$' sh "$here/guard_lows_test.sh" commit-scopes-own
 
 echo "$passed/$total passed"
 test "$passed" -eq "$total"

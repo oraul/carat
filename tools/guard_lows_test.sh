@@ -5,7 +5,7 @@
 # Usage: sh tools/guard_lows_test.sh [GROUP...]   with no group, every group runs;
 # groups: skill-guard, skill-matchers, skill-docs, pager, openspec-cmd, spec-range,
 # prefix-docs, map-order, count-docs, paste-docs, openspec-words, design-parent,
-# paste-reads, deferred-links, scenario-names, readme-ranges, task-ids, commit-scopes
+# paste-reads, deferred-links, scenario-names, readme-ranges, task-ids, commit-scopes, commit-scopes-own
 # Run from anywhere; paths come from this file's place.
 set -u
 here=$(cd "$(dirname "$0")" && pwd)
@@ -291,7 +291,47 @@ group_commit_scopes() {
     sh -c 'if [ -z "$1" ]; then echo none; else echo "$1"; fi' _ "$missing"
 }
 
-groups=${*:-skill-guard skill-matchers skill-docs pager openspec-cmd spec-range prefix-docs map-order count-docs paste-docs openspec-words design-parent paste-reads deferred-links scenario-names readme-ranges task-ids commit-scopes}
+# scopes_fixture DIR KIND: a repository holding a copy of this script, a base
+# branch, and a branch whose one commit has the scope t3-4 and adds a change
+# whose tasks.md is as KIND says: own (task 3.4), other (task 9.9), none.
+scopes_fixture() {
+  git init -q -b main "$1" > /dev/null 2>&1
+  mkdir -p "$1/tools"
+  cp "$here/guard_lows_test.sh" "$1/tools/guard_lows_test.sh"
+  git -C "$1" add -A
+  git -C "$1" -c user.name=t -c user.email=t@t commit -q -m "chore: base"
+  git -C "$1" checkout -q -b work
+  case $2 in
+    own) t="- [ ] 3.4 A task" ;;
+    other) t="- [ ] 9.9 A task" ;;
+    *) t="" ;;
+  esac
+  if [ -n "$t" ]; then
+    mkdir -p "$1/openspec/changes/own-change"
+    echo "$t" > "$1/openspec/changes/own-change/tasks.md"
+  else
+    echo x > "$1/other.txt"
+  fi
+  git -C "$1" add -A
+  git -C "$1" -c user.name=t -c user.email=t@t commit -q -m "feat(t3-4): a task"
+}
+
+# The scopes of a branch are judged against the tasks.md of the change the
+# branch adds, whatever that change's task numbers are.
+group_commit_scopes_own() {
+  for kind in own other none; do
+    fx="$proj/scopes-$kind"
+    scopes_fixture "$fx" "$kind"
+    case $kind in
+      other) want=1 pat='t3-4' ;;
+      *) want=0 pat='^ok   guard lows: commit-scopes$' ;;
+    esac
+    check "commit-scopes-own: a branch whose change is $kind" "$want" "$pat" \
+      sh -c 'cd "$1" && BASE=main sh tools/guard_lows_test.sh commit-scopes 2>&1; r=$?; exit $r' _ "$fx"
+  done
+}
+
+groups=${*:-skill-guard skill-matchers skill-docs pager openspec-cmd spec-range prefix-docs map-order count-docs paste-docs openspec-words design-parent paste-reads deferred-links scenario-names readme-ranges task-ids commit-scopes commit-scopes-own}
 for g in $groups; do
   case $g in
     skill-guard) group_skill_guard ;;
@@ -312,6 +352,7 @@ for g in $groups; do
     readme-ranges) group_readme_ranges ;;
     task-ids) group_task_ids ;;
     commit-scopes) group_commit_scopes ;;
+    commit-scopes-own) group_commit_scopes_own ;;
     *) echo "unknown group: $g"; exit 2 ;;
   esac
 done
