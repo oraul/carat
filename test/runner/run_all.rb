@@ -74,6 +74,7 @@ require_relative "../drivers_ansi_terminal_reply"
 require_relative "../drivers_ansi_terminal_reply_grows"
 require_relative "../drivers_disk_files"
 require_relative "../drivers_disk_files_leak"
+require_relative "../drivers_disk_files_names"
 require_relative "../drivers_fiber_runner"
 require_relative "../drivers_fiber_runner_apply_raise"
 require_relative "../drivers_fiber_runner_cancel_applied"
@@ -263,6 +264,7 @@ when "drivers_ansi_terminal_reply" then DriversAnsiTerminalReplyTest.main
 when "drivers_ansi_terminal_reply_grows" then DriversAnsiTerminalReplyGrowsTest.main
 when "drivers_disk_files" then DriversDiskFilesTest.main
 when "drivers_disk_files_leak" then DriversDiskFilesLeakTest.main
+when "drivers_disk_files_names" then DriversDiskFilesNamesTest.main
 when "drivers_fiber_runner" then DriversFiberRunnerTest.main
 when "drivers_fiber_runner_apply_raise" then DriversFiberRunnerApplyRaiseTest.main
 when "drivers_fiber_runner_cancel_applied" then DriversFiberRunnerCancelAppliedTest.main
