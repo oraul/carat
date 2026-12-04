@@ -171,7 +171,7 @@ module EditorGitPanelTest
     h.processes.script(TOPLEVEL, "/elsewhere\n")
     h.type(" gs")
     h.wait
-    t.assert_equal([[TOPLEVEL, TOPLEVEL], [], true], [h.processes.captured, panel_lines(h), h.message.include?("outside the working directory")], "a root outside the working directory is refused and no status runs")
+    t.assert_equal([[TOPLEVEL, TOPLEVEL], [], true], [h.processes.captured, panel_lines(h), h.message.include?("language.trusted_roots")], "a root outside every trusted root is refused by the host and no status runs")
 
     t.finish
   end
