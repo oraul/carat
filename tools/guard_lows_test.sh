@@ -3,7 +3,7 @@
 # admits and refuses, the lines of the agent files and docs it relies on.
 # tools/tools_test.sh runs every group as a case.
 # Usage: sh tools/guard_lows_test.sh [GROUP...]   with no group, every group runs;
-# groups: skill-guard, skill-matchers, skill-docs, pager
+# groups: skill-guard, skill-matchers, skill-docs, pager, openspec-cmd
 # Run from anywhere; paths come from this file's place.
 set -u
 here=$(cd "$(dirname "$0")" && pwd)
@@ -111,13 +111,41 @@ group_pager() {
     sh -c '[ "$(grep "^RISKY_CONFIG=" "$1/agent_guard.sh")" = "$(grep "^RISKY_CONFIG=" "$1/rules.sh")" ] && echo same' _ "$here"
 }
 
-groups=${*:-skill-guard skill-matchers skill-docs pager}
+# spec_run [VAR=VALUE...]: tools/spec_validate.sh in a project with no
+# change, OPENSPEC_CMD naming a command that leaves a mark, and an npx
+# first on the PATH that logs its words; the extra variables are set too.
+spec_run() {
+  rm -rf "$proj/spec"
+  mkdir -p "$proj/spec/openspec/specs" "$proj/spec/bin"
+  : > "$proj/spec/npx.log"
+  printf '#!/bin/sh\necho "npx $*" >> "%s/spec/npx.log"\n' "$proj" > "$proj/spec/bin/npx"
+  chmod +x "$proj/spec/bin/npx"
+  printf 'echo ran >> "%s/spec/ran"\n' "$proj" > "$proj/spec/planted"
+  (cd "$proj/spec" && env "$@" OPENSPEC_CMD="sh $proj/spec/planted" PATH="$proj/spec/bin:$PATH" sh "$here/spec_validate.sh")
+}
+
+spec_ran() { [ -f "$proj/spec/ran" ] && echo ran || echo not-run; }
+spec_npx() { sed -n 1p "$proj/spec/npx.log"; }
+
+group_openspec_cmd() {
+  check "openspec-cmd: a command in the environment is ignored with a word" 0 'OPENSPEC_CMD is ignored' spec_run X=1
+  check "openspec-cmd: the command in the environment did not run" 0 '^not-run$' spec_ran
+  check "openspec-cmd: the pinned command ran in its place" 0 '^npx -y @fission-ai/openspec@[0-9.]+ validate --all --strict' spec_npx
+  check "openspec-cmd: a stub marker of another value is ignored" 0 'OPENSPEC_CMD is ignored' spec_run OPENSPEC_STUB=yes
+  check "openspec-cmd: the command did not run for another marker" 0 '^not-run$' spec_ran
+  check "openspec-cmd: the tools test's stub marker admits the command" 0 '^$' spec_run OPENSPEC_STUB=tools-test
+  check "openspec-cmd: the command ran for the stub marker" 0 '^ran$' spec_ran
+  check "openspec-cmd: no npx ran for the stub marker" 0 '^$' spec_npx
+}
+
+groups=${*:-skill-guard skill-matchers skill-docs pager openspec-cmd}
 for g in $groups; do
   case $g in
     skill-guard) group_skill_guard ;;
     skill-matchers) group_skill_matchers ;;
     skill-docs) group_skill_docs ;;
     pager) group_pager ;;
+    openspec-cmd) group_openspec_cmd ;;
     *) echo "unknown group: $g"; exit 2 ;;
   esac
 done
