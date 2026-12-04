@@ -149,6 +149,15 @@ Patterns (`domain_vim_pattern`) are Vim's magic patterns, translated for the reg
 
 Differences from Neovim: back references `\1` to `\9`, look-around `\@`, `\z`, `\%` items other than `\%(`, the `\_` classes, `\n`, `\&`, and `\i \I \f \F \p \P` answer `Not implemented: \1 in a pattern`, and search offsets (`/foo/e`) answer `Not implemented: search offset e`; `\<` and `\>` are both a word boundary, so `\<` also matches at the end of a word before a non-keyword item; `smartcase` looks for an uppercase ASCII letter; a pattern of more than 2,000 states or 4,096 bytes is refused with `E363: pattern uses more memory than 'maxmempattern'`, and a search that would scan more than its budget (the line's length for each match tried plus the characters scanned times the pattern's size) stops with `E363: search stopped, pattern too costly here`, where Neovim has `'maxmempattern'` and `'redrawtime'`; a line that is not valid UTF-8 is matched with each illegal byte as U+FFFD; `'wrapscan'` is always on; there is no search count `[1/5]`; the wrap message is drawn as a plain message; under an operator the pattern is not echoed; `'history'` is 50.
 
+### Searching
+
+`/pattern<CR>` searches forward and `?pattern<CR>` backward, `n` and `N` repeat the last search in the same or the other direction, and `*`, `#`, `g*`, and `g#` search for the word under the cursor. Each takes a count, works after an operator (`d/foo<CR>`, `cn`) and in the visual modes, wraps around the buffer with Vim's "search hit BOTTOM, continuing at TOP", and the last pattern is in the `/` register. `<Up>` and `<Down>` at the `/` or `:` prompt recall earlier patterns or commands starting with what you typed.
+
+- Patterns are Vim's magic patterns: `. * \+ \= \{n,m} ^ $ [a-z] \( \) \| \< \> \s \d \w \k \c \C \v \V` and the rest `docs/compatibility.md` lists, with `~` for the last substitute's replacement string; back references and look-around are not supported.
+- `hlsearch` (on) highlights every match until `:noh`, the match under the cursor bold in a stronger color as Neovim's `CurSearch`, `incsearch` (on) moves to the first match while you type, and `ignorecase` with `smartcase` ignores case unless the pattern has a capital letter; set them with `option.hlsearch false` in a configuration file or `:set nohls`, `:set ic`, `:set scs?`. The bracket under the cursor and its partner, when the partner is in view, are painted in `MatchParen` (not in insert mode).
+- A pattern can never hang Carat: one too large is refused with `E363`, and a search that would scan too long stops with a message.
+- `:messages` keeps what the message row told you, an error of several lines whole; the pattern a search shows when it jumps (`n N * #`) is left out, the wrap message and a failed search are kept.
+
 ## Registers
 
 | Keys | Behavior | Test |
@@ -400,6 +409,14 @@ The delimiter is any ASCII character but a letter (`E146: Regular expressions ca
 
 Differences from Neovim: the `c` and `l` flags, `\=` expressions, and `\n` in the string answer `Not implemented` and change nothing; `p` and `#` show the line instead of the count message; a mark other than `'<` and `'>` answers `E20: Mark not set` for `'a` to `'z`, which the editor does not set yet, and `Not implemented: range x` for any other, a range's pattern does not become the last search pattern and shows no highlight, and `:~`, `:sg`-style abbreviations with flags, and `|` between commands are not implemented; a backwards range is refused with `E493` where Neovim asks to swap it; `'<` and `'>` are not moved by later edits and stop at the last line; `'report'` is always 2; `:s` and `:&` take no bang (`E477: No ! allowed`); every line's scan and every character of replacement text are charged to one work budget per command, each replacement before it is built, and a command that runs out changes nothing and reports `E363: search stopped, pattern too costly here`, and a string whose `~` would expand past 1 MiB is refused with `E1240: Resulting text too long`.
 
+### Substituting
+
+`:s/pattern/string/` replaces the first match on the cursor line, and `g` after it every match: `:%s/old/new/g` changes every line, `:2,5s/a/b/` lines 2 to 5, `:.,+3s/a/b/` the cursor line and the three below, and `:` in a visual mode starts the command line with `'<,'>`, the selected lines, and a count before `:` (`3:`) with `.,.+2`. A range alone moves the cursor (`:12`, `:$`). The string takes `&` for the match, `\1` to `\9` for the pattern's `\(\)` groups, `~` for the last string, `\u \U \l \L \e` for case, and `\r` for a line break.
+
+- The flags `& e g i I n r p #` work as in Vim: `:%s/x//gn` counts the matches, `e` keeps quiet when there is none, `i` and `I` set the case of that substitute alone, `n` then searching by the options, and `&&` reuses the last flags; `c` and `l` answer Not implemented and leave the last substitute as it was.
+- `:&`, `:s` alone, and `&` repeat the last substitute on the range or the cursor line, `3&` on three lines, and `g&` on every line with the last search pattern and flags.
+- A substitute is one undo step, its pattern becomes the last search for `n`, and like a search it can never hang Carat: one that would work too long changes nothing and reports `E363`.
+
 ## Global
 
 `:g` works in Vim's two passes: it marks the lines of the range the pattern matches, `:g!` and `:v` those it does not, then runs the command once per marked line from the top, the cursor at the start of the line. A line keeps its mark however the lines above it move, so a marked line that an earlier run deleted is not visited and lines a run inserts are not either: `:g/x/d` deletes exactly the lines holding `x`.
@@ -417,6 +434,14 @@ Differences from Neovim: the `c` and `l` flags, `\=` expressions, and `\n` in th
 | The budget | The scan that marks the lines is charged to the search work budget; when it runs out nothing runs and the message is `E363` | `editor_global` |
 
 Differences from Neovim: `\/`, `\?`, and `\&` as the delimiter and a delimiter that is not ASCII answer `Not implemented`; a global runs every ex command Carat has, `:m`, `:t`, `:p`, and `:normal` among them (`:g/x/m0` reverses the lines holding `x` at the top, `:g/x/normal A;` appends `;` to them); after a global the message is the last one its command gave, the lines of the `:p` commands it ran together, not Vim's totals (`N substitutions on M lines` over every line, `N fewer lines`); a command that switches to another buffer stops the global, where Vim goes on there; a command that closes the undo step, as `:undo` does, splits the global into more than one; Ctrl-C does not interrupt it; `:d` reports no line count, as `dd` reports none.
+
+### Running commands on matching lines
+
+`:g/pattern/command` runs an ex command on every line that matches: `:g/TODO/d` deletes those lines, `:g/^#/s/x/y/` substitutes on the comment lines, `:g/x/m0` moves those lines to the top in reverse order, and `:g/x` alone lists them. `:v/pattern/command` and `:g!` run on the lines that do not match. A range limits the lines (`:10,20g/x/d`); without one every line counts.
+
+- A line is visited only if it matched before the command ran on any line, so lines a command deletes or inserts are never visited by mistake.
+- `:[range]d [x] [count]` deletes lines into a register, the numbered registers shifting as with `dd`.
+- A global is one undo step, its pattern becomes the last search for `n`, and like a search it can never hang Carat.
 
 ## Messages and notifications
 
