@@ -64,3 +64,8 @@
 - [x] 7.3 The git-panel spec still says the root is accepted only inside the working directory (finding: The git-panel spec still says the root is accepted only inside the working directory) [review] (test: sh tools/git_tools_docs_test.sh spec)
 - [x] 7.4 Host#cancel_task and run_program comments do not say what docs/plugins.md now says (finding: Host#cancel_task and run_program comments do not say what docs/plugins.md now says) [review] (test: sh tools/git_tools_docs_test.sh comments)
 - [x] 7.5 Host#commit comment lists cannot run git as a failure and omits the message length refusal (finding: Host#commit comment lists cannot run git as a failure and omits the message length refusal) [review] (test: sh tools/git_tools_docs_test.sh commit)
+
+## 10. The findings of the review round 5
+
+- [ ] 8.1 Explorer shows A or D for a conflicted file the spec says is M (finding: Explorer shows A or D for a conflicted file the spec says is M) [review] (test: make test-one T=test/plugins_explorer_git_conflict.rb)
+- [ ] 8.2 Test labels still say the 2.18 host after the version moved to 2.20 (finding: Test labels still say the 2.18 host after the version moved to 2.20) [review] (test: sh tools/git_tools_docs_test.sh labels)
