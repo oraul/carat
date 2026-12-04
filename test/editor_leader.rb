@@ -87,6 +87,23 @@ module EditorLeaderTest
     end
     t.assert_equal(session("x:qa<CR>").message, session("x<Space>qq").message, "leader q q refused shows what :qa shows")
 
+    # :wqa and leader q w are the one WriteQuitAll use case, which the
+    # assembly builds once.
+    h = session("x")
+    a = h.assembly
+    action = a.actions.find("quit.write_all")
+    command = a.commands.find("wqa")
+    shared = [false, false]
+    shared[0] = true if action.is_a?(Carat::UseCases::FileHandler) && action.write_quit_all.equal?(a.write_quit_all)
+    shared[1] = true if command.is_a?(Carat::UseCases::FileCommandHandler) && command.write_quit_all.equal?(a.write_quit_all)
+    t.assert_equal([true, true], shared, "write quit all: the leader action and :wqa hold the assembly's one use case")
+    result = a.write_quit_all.call(h.state)
+    t.assert_equal([true, true, "ne\ntwo\nthree\n"], [result.ok, h.quit?, disk(h)], "write quit all: the use case writes every modified buffer and quits")
+    h = session("x")
+    h.assembly.save_all.buffers.buffer_at(0).path = nil
+    result = h.assembly.write_quit_all.call(h.state)
+    t.assert_equal([false, false], [result.ok, h.quit?], "write quit all: a write that fails keeps the editor open")
+
     # The buffer group: rows are [label, keys, [current path, listed
     # paths]].
     t.table([
