@@ -161,8 +161,8 @@ module DomainSubstituteTest
     # The budget: replacement text is charged, so a long string stops it.
     budget = D::SearchBudget.new(left: 1000)
     compiled = D::VimPattern.compile_substitute("a", false, false, "", false)
-    r = D::Substitution.line(compiled, "aaaa", "x" * 100, true, false, budget)
-    t.assert_equal([true, "aaaa", 0], [budget.stopped, r.text, r.count], "replacement text past the budget stops it and changes nothing")
+    stopped_run = D::Substitution.line(compiled, "aaaa", "x" * 100, true, false, budget)
+    t.assert_equal([true, "aaaa", 0], [budget.stopped, stopped_run.text, stopped_run.count], "replacement text past the budget stops it and changes nothing")
 
     # The size of a replacement is counted without building it, item by
     # item as expand reads them: [replacement, line, pattern].
@@ -189,8 +189,8 @@ module DomainSubstituteTest
     long = "x" * 131_072
     budget = D::SearchBudget.new(left: D::SearchBudget::SEARCH)
     compiled = D::VimPattern.compile_substitute(".*", false, false, "", false)
-    r = D::Substitution.line(compiled, long, "&" * 131_072, false, false, budget)
-    t.assert_equal([true, 0, true], [budget.stopped, r.count, r.text.equal?(long)], "a replacement past the budget is never built")
+    built_run = D::Substitution.line(compiled, long, "&" * 131_072, false, false, budget)
+    t.assert_equal([true, 0, true], [budget.stopped, built_run.count, built_run.text.equal?(long)], "a replacement past the budget is never built")
 
     # The one reader of a count, the one letter test, and the blanks
     # test that ExRange, SubstituteArgs, and RegisterCount share. Rows are
