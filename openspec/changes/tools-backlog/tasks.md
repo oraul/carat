@@ -183,7 +183,7 @@
 
 ## 8. The spec preview, the test runner, and the warnings wrapper (sprint task 6)
 
-- [ ] 8.1 Fix "The spec preview of a failed change is deleted by the next change's": preview each change in build/spec-preview/NAME and remove only that directory [sprint 6] (test: sh tools/tools_backlog_test.sh spec-preview-kept)
+- [x] 8.1 Fix "The spec preview of a failed change is deleted by the next change's": preview each change in build/spec-preview/NAME, emptying build/spec-preview once before the first [sprint 6] (test: sh tools/tools_backlog_test.sh spec-preview-kept)
 - [ ] 8.2 Fix "spec_validate hard-codes the OpenSpec version (sprint-24 sweep quality)": read the package from the Makefile's OPENSPEC_PACKAGE, its OPENSPEC_CMD part staying the security sprint's [sprint 6] (test: sh tools/tools_backlog_test.sh spec-pin-makefile)
 - [ ] 8.3 Fix "runner=$1 under set -u fails with the shell's parameter-not-set at tools/run_tests.sh:17 (sprint-30 sweep quality, note 43)": print the usage with exit 1 when no runner is given [sprint 6] (test: sh tools/tools_backlog_test.sh run-tests-usage)
 - [ ] 8.4 Fix "tools/spinel_warnings.sh:42 the wrapper's temporary file has no trap": remove it in an EXIT trap that INT and TERM exit through [sprint 6] (test: sh tools/tools_backlog_test.sh spinel-trap)

@@ -217,7 +217,7 @@ tools/spec_validate.sh is 60 lines at the base, tools/run_tests.sh 50, tools/spi
 
 The fixes, one group each of tools/tools_backlog_test.sh:
 
-- A kept preview (8.1). Each change is previewed in `build/spec-preview/NAME`, and only that directory is removed before its run, so every failed preview is kept and the message names the directory of the change it reports. The entries' other fix, stopping at the first failure, would hide the later changes' failures. The header says one directory per change.
+- A kept preview (8.1). Each change is previewed in `build/spec-preview/NAME`, and build/spec-preview is emptied once before the first, so every failed preview of the run is kept and the message names the directory of the change it reports. The entries' other fix, stopping at the first failure, would hide the later changes' failures. The header says one directory per change.
 - One pin (8.2). The script reads the package from the `OPENSPEC_PACKAGE :=` line of the Makefile in the directory it runs from (the top of the work tree, as its usage says) and refuses with a word when that line is missing, so the literal goes; the entry's alternative, passing OPENSPEC_CMD from the target, would widen the variable the security sprint narrowed. The `pins` function of tools/tools_test.sh counts three copies, and the stub run gets a Makefile.
 - The runner's usage (8.3). With no argument the script prints `usage: sh tools/run_tests.sh RUNNER [test/NAME.rb ...]` to standard error and exits 1, before `set -u` can speak.
 - The temporary file (8.4). The wrapper removes its file in an EXIT trap, and INT and TERM exit through it with 130 and 143, since a trap on a signal alone would let the script run on.
