@@ -8,7 +8,7 @@ Decided in `docs/architecture.md`, Decisions, and `docs/architecture.md`, Spinel
 
 - Language: Ruby 4, compiled with Spinel at the commit pinned as `SPINEL_REF` in the Makefile. CRuby never builds or tests carat, not even to build Spinel (its one generated header is vendored under `tools/spinel/`), and `ruby-lsp` is the one reading-tool exception, as Coding conventions says: a clone needs a C compiler, `make`, `git`, and `curl`. `make toolchain` installs `spin`, `spinel`, and `spinel-doctor`.
 - Dependencies: none beyond what Spinel bundles (`io/console`, and `pty` and `open3` in the smoke test); JSON is `Carat::Json`; tests use `Carat::Testing` with committed snapshots in one runner.
-- Terminal I/O: `io/console` and `IO.select`, no curses. Child processes: `Process.spawn` with `IO.pipe`, never `IO.popen`. One editor thread plus a reader and a writer thread per language server, joined by a `Queue`; async work behind the async port, run as fibers on `IO.select`, never a blocking call in a task; no Ractor.
+- Terminal I/O: `io/console` and `IO.select`, no curses. Child processes: `Process.spawn` with `IO.pipe`, never `IO.popen`. One editor thread plus reader and writer threads per language server, joined by a `Queue`, and the escalate and `Process.detach` threads of the process runner (the `ProcessRunner` header holds them); async work behind the async port, run as fibers on `IO.select`, never a blocking call in a task; no Ractor.
 - Configuration: `.caratrc` lines of `scope.name value`: `config/default.caratrc` (embedded), then `~/.config/carat/caratrc`, then the project's `.caratrc`, a later line winning, every problem reported as `file:line: message`.
 - IDE services: `ruby-lsp` and RuboCop as subprocesses over JSON-RPC and stdio.
 
