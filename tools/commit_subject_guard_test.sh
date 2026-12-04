@@ -4,7 +4,7 @@
 # subject is over 72 characters, and the lines of the agent file and the
 # documents that say so. tools/tools_test.sh runs every group as a case.
 # Usage: sh tools/commit_subject_guard_test.sh [GROUP...]   with no group, every group runs;
-# groups: subject-m, subject-file, subject-docs
+# groups: subject-m, subject-file, subject-docs, review-cd
 # Run from anywhere; paths come from this file's place.
 set -u
 here=$(cd "$(dirname "$0")" && pwd)
@@ -124,6 +124,37 @@ group_subject_file() {
   check "guard: contributor passes a message from standard input" 0 '^$' bash_call "git commit -q -F -"
 }
 
+group_review_cd() {
+  s72=$(subj 72)
+  s73=$(subj 73)
+  cd_tail="git commit -F with a relative path after a cd"
+  tail_73="a commit subject of 73 characters, over the limit of 72: shorten it and commit again"
+  git -C "$proj" -c user.name=Claude -c user.email=noreply@anthropic.com commit -q --allow-empty -m base > /dev/null 2>&1
+  git -C "$proj" worktree add -q --detach tmp/.wt > /dev/null 2>&1
+  printf '%s\n' "$s73" > "$proj/tmp/.wt/wt73.txt"
+  printf '%s\n' "$s72" > "$proj/tmp/.wt/wt72.txt"
+  check "review-cd: contributor refuses a relative -F file after a cd of the line" 2 "$cd_tail" \
+    bash_call "cd tmp/.wt && git commit -q -F wt73.txt"
+  check "review-cd: contributor refuses a relative -F file after a cd, short or long" 2 "$cd_tail" \
+    bash_call "cd tmp/.wt && git commit -q -F wt72.txt"
+  check "review-cd: contributor refuses it after a cd ended by a semicolon" 2 "$cd_tail" \
+    bash_call "cd tmp/.wt; git commit -q -F wt73.txt"
+  check "review-cd: contributor refuses --file=FILE after a cd" 2 "$cd_tail" \
+    bash_call "cd tmp/.wt && git commit -q --file=wt73.txt"
+  check "review-cd: contributor refuses a relative -F file after a cd, with -C too" 2 "$cd_tail" \
+    bash_call "cd tmp/.wt && git -C . commit -q -F wt73.txt"
+  check "review-cd: contributor judges an absolute -F file after a cd" 2 "$tail_73" \
+    bash_call "cd tmp/.wt && git commit -q -F $proj/tmp/.wt/wt73.txt"
+  check "review-cd: contributor passes a short absolute -F file after a cd" 0 '^$' \
+    bash_call "cd tmp/.wt && git commit -q -F $proj/tmp/.wt/wt72.txt"
+  check "review-cd: contributor passes a -m message after a cd" 0 '^$' \
+    bash_call "cd tmp/.wt && git commit -q -m \\\"$s72\\\""
+  check "review-cd: contributor still judges a -m message after a cd" 2 "$tail_73" \
+    bash_call "cd tmp/.wt && git commit -q -m \\\"$s73\\\""
+  check "review-cd: contributor passes a relative -F file with no cd" 0 '^$' \
+    bash_call "git -C tmp/.wt commit -q -F wt72.txt"
+}
+
 # has FILE TEXT: FILE holds TEXT, as a fixed string.
 has() {
   grep -q -F -e "$2" "$1" && echo yes
@@ -145,12 +176,13 @@ group_subject_docs() {
     has "$root/docs/workflow.md" "the guard refuses a git commit whose subject is over 72 characters when it runs"
 }
 
-groups=${*:-subject-m subject-file subject-docs}
+groups=${*:-subject-m subject-file subject-docs review-cd}
 for g in $groups; do
   case $g in
     subject-m) group_subject_m ;;
     subject-file) group_subject_file ;;
     subject-docs) group_subject_docs ;;
+    review-cd) group_review_cd ;;
     *) echo "unknown group: $g"; exit 2 ;;
   esac
 done
