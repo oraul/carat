@@ -29,7 +29,7 @@ Read the parts the tasks touch before writing code:
 - `docs/architecture.md`: Spinel rules, Layers (the layer rule), Use cases (use cases and concerns), Plugins.
 - `docs/spinel-notes.md`: every Spinel pitfall.
 - `docs/examples.md`: a golden file and its wiring per kind, or its `make new-*` generator.
-- `docs/codebase-map.md`: the area of each file, and the Rules line naming what applies there.
+- `docs/codebase-map.md`: the group of each file, and the Rules line naming what applies there.
 
 ## Explore and propose
 
@@ -49,7 +49,7 @@ For each task of the theme you are given:
 
 `tools/workflow.sh tdd` later checks every pair in a throwaway worktree, so a test that passes before its fix, a red that fails only on a missing file its command names, a reused command, or a missing red commit fails the delivery.
 
-Keep each commit subject at most 72 characters: the workflow checks it after each start, and `workflow.sh pr` refuses a longer one at the push.
+Keep each commit subject at most 72 characters: count the subject before you commit, since the guard refuses a longer one on the spot; the workflow checks it after each start, and `workflow.sh pr` refuses a longer one at the push.
 
 ## Findings of a review
 

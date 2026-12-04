@@ -603,7 +603,8 @@ expect "guard: an unknown profile refuses" 2 "no such profile" guard writer 'ls'
 # A dry run of the contributor's commands as its file under
 # .claude/agents/ names them.
 expect "guard: contributor proposes and validates" 0 "^$" guard contributor 'npx -y @fission-ai/openspec@2.1.1 new change c && npx @fission-ai/openspec@2.1.1 validate \"c\" --strict --no-interactive && openspec status --change c --json'
-expect "guard: contributor generates and checks" 0 "^$" guard contributor 'make new-ex-command NAME=sort SPEC=\"sor[t]\" AREA=12 && make test-one T=test/domain_buffer.rb && make diagnose-one T=carat/domain/buffer.rb && make -s lint docs-lint gates && make snapshots && make spec-validate'
+expect "guard: contributor generates and checks" 0 "^$" guard contributor 'make new-ex-command NAME=sort SPEC=\"sor[t]\" GROUP=\"Ex commands and files\" && make test-one T=test/domain_buffer.rb && make diagnose-one T=carat/domain/buffer.rb && make -s lint docs-lint gates && make snapshots && make spec-validate'
+expect "guard: contributor passes a GROUP value with spaces" 0 "^$" guard contributor 'make new-use-case NAME=x GROUP=\"Windows tabs and buffers\"'
 expect "guard: contributor commits" 0 "^$" guard contributor 'git add -A && git -c user.name=\"Claude\" -c user.email=\"noreply@anthropic.com\" commit -q -m \"feat: x\" -m \"Co-Authored-By: Claude <noreply@anthropic.com>\" && git commit -q -F tmp/message.txt'
 expect "guard: contributor records the plan" 0 "^$" guard contributor 'cp build/plan/queue-backlog.md docs/queue-backlog.md && cp build/plan/goals.md docs/goals.md'
 expect "guard: contributor archives" 0 "^$" guard contributor 'npx @fission-ai/openspec@2.1.1 archive c -y --skip-specs && npx @fission-ai/openspec@2.1.1 validate --all --strict --no-interactive'
@@ -1971,6 +1972,7 @@ expect "architecture map: the cruby-scope group passes" 0 "^ok   architecture ma
 expect "architecture map: the queue-groups group passes" 0 "^ok   architecture map: queue-groups$" sh "$here/architecture_map_test.sh" queue-groups
 expect "architecture map: the thread-kinds group passes" 0 "^ok   architecture map: thread-kinds$" sh "$here/architecture_map_test.sh" thread-kinds
 expect "architecture map: the deferred-tests group passes" 0 "^ok   architecture map: deferred-tests$" sh "$here/architecture_map_test.sh" deferred-tests
+expect "architecture map: the guard-group group passes" 0 "^ok   architecture map: guard-group$" sh "$here/architecture_map_test.sh" guard-group
 
 # The async port sprint's document test (tools/async_port_test.sh): an unknown
 # group is refused, and a directory without the architecture fails its group.
@@ -2011,6 +2013,29 @@ expect "guard lows: the scenario-names group passes" 0 '^ok   guard lows: scenar
 expect "guard lows: the readme-ranges group passes" 0 '^ok   guard lows: readme-ranges$' sh "$here/guard_lows_test.sh" readme-ranges
 expect "guard lows: the task-ids group passes" 0 '^ok   guard lows: task-ids$' sh "$here/guard_lows_test.sh" task-ids
 expect "guard lows: the commit-scopes group passes" 0 '^ok   guard lows: commit-scopes$' sh "$here/guard_lows_test.sh" commit-scopes
+
+# The commit subject guard's test (tools/commit_subject_guard_test.sh): an
+# unknown group is refused, and each group passes. A group added to that
+# test gets its case here in the same commit (review-tools-case checks it).
+expect "commit subject guard: an unknown group is refused" 2 "^unknown group: nope$" sh "$here/commit_subject_guard_test.sh" nope
+expect "commit subject guard: the subject-m group passes" 0 '^ok   commit subject guard: subject-m$' sh "$here/commit_subject_guard_test.sh" subject-m
+expect "commit subject guard: the subject-file group passes" 0 '^ok   commit subject guard: subject-file$' sh "$here/commit_subject_guard_test.sh" subject-file
+expect "commit subject guard: the subject-docs group passes" 0 '^ok   commit subject guard: subject-docs$' sh "$here/commit_subject_guard_test.sh" subject-docs
+expect "commit subject guard: the review-cd group passes" 0 '^ok   commit subject guard: review-cd$' sh "$here/commit_subject_guard_test.sh" review-cd
+expect "commit subject guard: the review-semicolon group passes" 0 '^ok   commit subject guard: review-semicolon$' sh "$here/commit_subject_guard_test.sh" review-semicolon
+expect "commit subject guard: the review-leading-break group passes" 0 '^ok   commit subject guard: review-leading-break$' sh "$here/commit_subject_guard_test.sh" review-leading-break
+expect "commit subject guard: the review-paragraph group passes" 0 '^ok   commit subject guard: review-paragraph$' sh "$here/commit_subject_guard_test.sh" review-paragraph
+expect "commit subject guard: the review-header-width group passes" 0 '^ok   commit subject guard: review-header-width$' sh "$here/commit_subject_guard_test.sh" review-header-width
+expect "commit subject guard: the review-design-subject group passes" 0 '^ok   commit subject guard: review-design-subject$' sh "$here/commit_subject_guard_test.sh" review-design-subject
+expect "commit subject guard: the review-stale-file group passes" 0 '^ok   commit subject guard: review-stale-file$' sh "$here/commit_subject_guard_test.sh" review-stale-file
+expect "commit subject guard: the review-git-write group passes" 0 '^ok   commit subject guard: review-git-write$' sh "$here/commit_subject_guard_test.sh" review-git-write
+expect "commit subject guard: the review-script-write group passes" 0 '^ok   commit subject guard: review-script-write$' sh "$here/commit_subject_guard_test.sh" review-script-write
+expect "commit subject guard: the review-tools-case group passes" 0 '^ok   commit subject guard: review-tools-case$' sh "$here/commit_subject_guard_test.sh" review-tools-case
+expect "commit subject guard: the review-comment-width group passes" 0 '^ok   commit subject guard: review-comment-width$' sh "$here/commit_subject_guard_test.sh" review-comment-width
+expect "commit subject guard: the review-blank-m group passes" 0 '^ok   commit subject guard: review-blank-m$' sh "$here/commit_subject_guard_test.sh" review-blank-m
+expect "commit subject guard: the review-worktree-write group passes" 0 '^ok   commit subject guard: review-worktree-write$' sh "$here/commit_subject_guard_test.sh" review-worktree-write
+expect "commit subject guard: the review-design-missing-file group passes" 0 '^ok   commit subject guard: review-design-missing-file$' sh "$here/commit_subject_guard_test.sh" review-design-missing-file
+expect "commit subject guard: the review-ci-config group passes" 0 '^ok   commit subject guard: review-ci-config$' sh "$here/commit_subject_guard_test.sh" review-ci-config
 
 # The README rewrite's test (tools/readme_rewrite_test.sh): an unknown group is
 # refused, and each group reads the documents the old README's text moved to.
