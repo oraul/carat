@@ -5,6 +5,7 @@ require_relative "../files/probe_path"
 require_relative "../../domain/utf8"
 require_relative "../../domain/config"
 require_relative "../../domain/trusted_roots"
+require_relative "../../domain/git_subcommand"
 require_relative "../files/make_path"
 require_relative "../files/rename_path"
 require_relative "../files/delete_path"
@@ -30,14 +31,18 @@ module Carat
     # directory, before any --, must be an absolute path with no dot
     # segment under a root of language.trusted_roots too (the roots the
     # plugin host gave, none until it does), since the working directory
-    # being trusted says nothing of the repository above it. The plugin link
+    # being trusted says nothing of the repository above it. A git argv
+    # whose subcommand is commit, push, or pull is refused too
+    # (Domain::GitSubcommand): the host's own requests run those under
+    # their policy words. The plugin link
     # has checked that the plugin is enabled. The use cases have no reader named as a request.
     class FileRequests
       MAX_FILES = 100_000
       READ_LIMIT = 262_144
       MAX_ROWS = READ_LIMIT
       PROGRAM_ENVIRONMENT = { "GIT_NO_LAZY_FETCH" => "1", "GIT_ALLOW_PROTOCOL" => "" }
-      private_constant :MAX_FILES, :READ_LIMIT, :MAX_ROWS, :PROGRAM_ENVIRONMENT
+      HOST_ONLY_GIT = "git commit, push, and pull run only through the host's own requests"
+      private_constant :MAX_FILES, :READ_LIMIT, :MAX_ROWS, :PROGRAM_ENVIRONMENT, :HOST_ONLY_GIT
 
       attr_reader :files #: Ports::FilePort
       attr_reader :probe_path #: ProbePath
@@ -187,6 +192,7 @@ module Carat
           return "a word holding NUL cannot be run" if word.include?("\0")
         end
         return "#{argv[0]}: the program must be a name on the PATH" if argv[0].include?("/")
+        return HOST_ONLY_GIT if argv[0] == "git" && Domain::GitSubcommand.host_only?(argv)
         directory_refusal(argv)
       end
 

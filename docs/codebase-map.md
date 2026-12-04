@@ -30,6 +30,7 @@ Rules: `docs/architecture.md`, Configuration; docs/conventions.md Coding convent
 - `carat/domain/registry_source.rb`: `RegistrySource`
 - `carat/domain/root_word.rb`: `RootWord`
 - `carat/domain/trusted_roots.rb`: `TrustedRoots`
+- `carat/domain/git_subcommand.rb`: `GitSubcommand`
 
 ### Editor state and messages
 
