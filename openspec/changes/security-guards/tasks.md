@@ -38,4 +38,4 @@
 ## 5. The OpenSpec command and the gateway's decoded paths (sprint task 5, lane-guard-lows-c)
 
 - [ ] 5.1 Answer no path for a URI that decodes to a control character in the gateway's path_of [sprint 5] (test: make test-one T=test/adapters_language_gateway.rb)
-- [ ] 5.2 Honour OPENSPEC_CMD in tools/spec_validate.sh only for the tools test's stub [sprint 5] (test: sh tools/guard_lows_test.sh openspec-cmd)
+- [x] 5.2 Honour OPENSPEC_CMD in tools/spec_validate.sh only for the tools test's stub [sprint 5] (test: sh tools/guard_lows_test.sh openspec-cmd)
