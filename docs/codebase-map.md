@@ -1346,6 +1346,7 @@ Rules: CLAUDE.md Hard rules and docs/conventions.md Commands.
 - `tools/async_port_test.sh`
 - `tools/git_sprint_test.sh`
 - `tools/guard_lows_test.sh`
+- `tools/readme_rewrite_test.sh`
 - `tools/spinel_pin_test.sh`
 - `tools/sprint_refs_test.sh`
 - `tools/tools_test.sh`

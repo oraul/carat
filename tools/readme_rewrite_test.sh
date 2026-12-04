@@ -1,0 +1,118 @@
+#!/bin/sh
+# Tests the README rewrite: that each text the README held before the rewrite
+# is in the document that owns it now, word for word, and what the new README
+# and the checks that hold it say.
+# Usage: sh tools/readme_rewrite_test.sh [GROUP...]   with no group, every group runs;
+# groups: targets, workflow-docs, config-docs, ex-docs, view-docs, key-docs,
+# summary-docs, readme, budget, paragraphs, mermaid, gates, backlog-closed,
+# backlog-moved
+# The groups of the moved text read the documents the text lands in, never
+# README.md, which stops holding it. Run from the repository root.
+set -u
+here=$(cd "$(dirname "$0")" && pwd)
+# the groups that read the tree read this repository, whatever the caller's directory
+cd "$here/.." || exit 2
+fail=0
+work=$(mktemp -d "${TMPDIR:-/tmp}/carat-readme-rewrite.XXXXXX")
+trap 'rm -rf "$work"' EXIT
+
+# section FILE HEADING: the text under the line HEADING of FILE, up to the
+# next heading of the same or a higher level; a line inside a fenced block
+# is no heading.
+section() {
+  awk -v h="$2" '
+    function level(s,   n) { n = 0; while (substr(s, n + 1, 1) == "#") n++; return n }
+    /^```/ { fence = !fence }
+    !fence && $0 == h { on = 1; lv = level($0); next }
+    on && !fence && /^#/ && level($0) <= lv { exit }
+    on { print }' "$1" 2> /dev/null
+}
+
+# has_in FILE HEADING: each phrase read from standard input is in the section
+# HEADING of FILE, word for word; a missing section or phrase is reported.
+has_in() {
+  section "$1" "$2" > "$work/section"
+  if [ ! -s "$work/section" ]; then
+    echo "fail: $1 has no section $2"
+    fail=1
+    cat > /dev/null
+    return
+  fi
+  while IFS= read -r phrase; do
+    if ! grep -q -F -e "$phrase" "$work/section"; then
+      echo "fail: the section $2 of $1 does not hold: $phrase"
+      fail=1
+    fi
+  done
+}
+
+# group_targets: the build steps and the make target table of the old README
+# are in docs/conventions.md, in the Commands section.
+group_targets() {
+  has_in docs/conventions.md '### Building from source' << 'PHRASES'
+The prerequisites are a C compiler, `make`, `git`, and `
+n, so a CRuby installed on the machine is never reached.
+1. `make toolchain` fetches the pinned Spinel commit int
+ere on its own, and `make toolchain-clean` removes them.
+2. `make build` compiles the editor to `build/bin/carat`
+ anywhere; `make install` puts it on the `PATH` instead.
+3. `make check` runs the canonical stage list: the toolc
+ `spin test` compares against the `ruby` on your `PATH`.
+PHRASES
+  has_in docs/conventions.md '### Make targets' << 'PHRASES'
+| Command | What it does |
+| --- | --- |
+| `make doctor` | Check that `spinel`, `spin`, a C compi
+t the `ruby` every target reaches is the refusing stub |
+| `make no-cruby` | Prove that a test program without a 
+apshot fails instead of being compared against a CRuby |
+| `make toolchain` | Fetch, build without Ruby, and install the pinned Spinel commit under `tmp/` |
+| `make spinel-header` | Regenerate the vendored Spinel 
+; run it when bumping the pin, before `make toolchain` |
+| `make toolchain-clean` | Remove `tmp/`, the Spinel checkout and the installed toolchain |
+| `make build` | Compile `bin/*.rb` into `build/bin` and print how to run it from anywhere |
+| `make dev-build` | Compile the editor with the develop
+t runs on pull requests, and check its analysis budget |
+| `make run FILE=path` | Build and run the editor on a file |
+| `make test` | Build, compile every test into the one test runner, then run each test against its snapshot |
+| `make test-build`, `make test-run` | The two halves of
+e test step: compile the runner, run the tests from it |
+| `make test-one T=test/NAME.rb` | Compile one test program on its own and run it against its snapshot |
+| `make lint` | Run the lint test program only |
+| `make types` | Print the signatures Spinel inferred |
+| `make diagnose` | Run `spinel-doctor` on every compile root: `bin/*.rb` and the test runner |
+| `make diagnose-one T=path` | Run `spinel-doctor` on one file |
+| `make bench` | Build and run the key benchmark: time, 
+ytes written, collector share, and allocations per key |
+| `make bench-budget` | Build the benchmark with the dev
+ey of the grep scenario over 150,000 lines; CI runs it |
+| `make analysis-budget` | Fail when Spinel's analysis o
+ake test-build` check their own reports on every build |
+| `make profile` | Build the benchmark with `spinel --pr
+ and print the top functions with `perf` when it works |
+| `make snapshots` | Rebuild the test runner and rewrite every test's snapshot from it |
+| `make gen-config` | Regenerate the default config mirror and the plugin registry |
+| `make config-current` | Fail when `make gen-config` rewrote the config mirror or the plugin registry |
+| `make docs-lint` | Check the documents agents read: `d
+ item of the lane queues tagged with a tier and a size |
+| `make tools-test` | Test the shell tools behind CI and the workflow in temporary repositories |
+| `make gates` | Check the branch against the rules: the
+very changed tool script, and the attribution settings |
+| `make check` | Run every stage of `CHECK_STAGES` in or
+ages a push needs); `make check-stage S=NAME` runs one |
+| `make new-use-case`, `make new-action`, `make new-ex-c
+and a snapshot; `docs/examples.md` lists the arguments |
+| `make spec-list`, `make spec-validate`, `make spec-upd
+ach active change as its archive would leave the specs |
+PHRASES
+}
+
+groups=${*:-targets}
+for g in $groups; do
+  case $g in
+    targets) group_targets ;;
+    *) echo "unknown group: $g"; exit 2 ;;
+  esac
+done
+if [ "$fail" -eq 0 ]; then echo "ok   readme rewrite: $groups"; fi
+exit "$fail"

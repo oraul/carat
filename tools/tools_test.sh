@@ -1986,5 +1986,10 @@ expect "guard lows: the readme-ranges group passes" 0 '^ok   guard lows: readme-
 expect "guard lows: the task-ids group passes" 0 '^ok   guard lows: task-ids$' sh "$here/guard_lows_test.sh" task-ids
 expect "guard lows: the commit-scopes group passes" 0 '^ok   guard lows: commit-scopes$' sh "$here/guard_lows_test.sh" commit-scopes
 
+# The README rewrite's test (tools/readme_rewrite_test.sh): an unknown group is
+# refused, and each group reads the documents the old README's text moved to.
+expect "readme rewrite: an unknown group is refused" 2 "^unknown group: nope$" sh "$here/readme_rewrite_test.sh" nope
+expect "readme rewrite: the targets group passes" 0 '^ok   readme rewrite: targets$' sh "$here/readme_rewrite_test.sh" targets
+
 echo "$passed/$total passed"
 test "$passed" -eq "$total"
