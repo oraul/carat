@@ -107,10 +107,29 @@ ach active change as its archive would leave the specs |
 PHRASES
 }
 
-groups=${*:-targets}
+# group_workflow_docs: the paragraphs of the old README on the gates and the
+# document budget are in docs/workflow.md, worded for the gates as they read
+# after the rewrite (a default configuration change needs the documents that
+# hold the configuration, a spec change the compatibility table).
+group_workflow_docs() {
+  has_in docs/workflow.md '## Gates and the document budget' << 'PHRASES'
+Rules are checked, not remembered. `tools/gates.sh` refu
+ hook a checkout can write would run code of any branch.
+Documents are budgeted too. `make docs-lint`, a stage of
+moving to `docs/spinel-notes.md` and `docs/examples.md`.
+PHRASES
+  has_in docs/workflow.md '## Gates and the document budget' << 'PHRASES'
+a make target change without CLAUDE.md or `docs/conventions.md`
+a default configuration change without `docs/compatibility.md` or `docs/examples.md`
+a spec change that leaves `docs/compatibility.md` or `docs/architecture.md` as they were
+PHRASES
+}
+
+groups=${*:-targets workflow-docs}
 for g in $groups; do
   case $g in
     targets) group_targets ;;
+    workflow-docs) group_workflow_docs ;;
     *) echo "unknown group: $g"; exit 2 ;;
   esac
 done
