@@ -7,11 +7,11 @@ module Carat
     # and a string were typed (fresh), the pattern ("" for the last one),
     # the replacement string as typed, the flags as typed, the count (-1
     # for none), and the error that refused it ("" when none). A fresh
-    # argument starts with its delimiter, any ASCII character but a letter,
-    # a digit, a blank, "\", '"', or "|"; the pattern ends at the next
-    # delimiter that no backslash escapes and no collection holds, the
-    # string at the next unescaped one, and a missing delimiter ends either
-    # at the end. A Data value.
+    # argument starts with its delimiter, which DelimitedPattern reads
+    # with the pattern, but not a character that is a flag, a count, a
+    # blank, '"', or "|" (:s with those is :s with flags or a count); the
+    # string ends at the next delimiter no backslash escapes, and a missing
+    # delimiter ends it at the end. A Data value.
     class SubstituteArgs < Data.define(:fresh, :pattern, :replacement, :flags, :count, :error)
       # @rbs @fresh: bool
       # @rbs @pattern: String
