@@ -19,3 +19,4 @@ The sprint file `docs/sprints/sprint.20261203T223853Z.md` has one task, `readme-
 
 - Moving text word for word leaves long paragraphs in `docs/compatibility.md`; they are the user's text and the budget lint reads no document but those it names.
 - `tools/gates.sh` is edited by the sprint's own task; the edit swaps a document, it removes no check.
+- Found while applying theme 1: the `commit-scopes` group of `tools/guard_lows_test.sh` reads the archived tasks of `security-guards` and fails on any branch whose commits name a task scope that change lacks (t1-4 and up), so `make check-stage S=tools-test` cannot pass here; task 2.6 reads the tasks of the branch's own change instead, nothing being judged when the branch names none (a detached head).
