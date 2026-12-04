@@ -464,8 +464,8 @@ group_review_blank_m() {
     bash_call "git commit -q -m '' -m \\\"$s80\\\""
   check "review-blank-m: contributor judges the second -m after a blank first one" 2 "$tail_80" \
     bash_call "git commit -q -m ' ' -m \\\"$s80\\\""
-  check "review-blank-m: contributor judges the second -m after an empty -mVALUE" 2 "$tail_80" \
-    bash_call "git commit -q -m'' -m \\\"$s80\\\""
+  check "review-blank-m: contributor judges the second -m after a blank -mVALUE" 2 "$tail_80" \
+    bash_call "git commit -q -m' ' -m \\\"$s80\\\""
   check "review-blank-m: contributor judges the second -m after an empty --message=" 2 "$tail_80" \
     bash_call "git commit -q --message= -m \\\"$s80\\\""
   check "review-blank-m: contributor judges the second -m after an empty --message VALUE" 2 "$tail_80" \
