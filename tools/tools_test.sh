@@ -1023,9 +1023,13 @@ records_case no docs/backlogs.md
 records_case no docs/backlog/x.txt
 records_case no docs/sprints.tsv
 records_case no docs/goals.md
-# ci_scope reads it through documentation, in tools/rules.sh.
-expect "rules: the records-only list is named once" 0 "^tools/rules.sh,RECORDS_RE ci_scope,\$" \
-  sh -c 'cd "$1" && printf "%s," "$(grep -l -F "docs/(queue-feature" *.sh | grep -v -x tools_test.sh | sed "s|^|tools/|")"; for f in ci_scope; do grep -q -E "RECORDS_RE|documentation \"[$]" "$f.sh" && printf " %s" "$f"; done | sed "s/^/RECORDS_RE/"; echo ,' _ "$here"
+# The list lives in tools/rules.sh alone (this file and the groups of
+# tools_backlog_test.sh name it in their cases), and ci_scope reads it through
+# documentation.
+expect "rules: the records-only list is held by tools/rules.sh alone" 0 "^tools/rules[.]sh$" \
+  sh -c 'cd "$1/.." && grep -l -F "docs/(queue-feature" tools/*.sh | grep -v -x -E "tools/tools_test.sh|tools/tools_backlog_test.sh" | paste -s -d,' _ "$here"
+expect "rules: ci_scope.sh reads the records through documentation" 0 "^yes$" \
+  sh -c 'grep -q "documentation \"" "$1/ci_scope.sh" && echo yes' _ "$here"
 cd "$work" || exit 1
 
 # ---------------------------------------------------------- docs_lint.sh
