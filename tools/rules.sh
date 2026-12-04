@@ -69,13 +69,15 @@ RECORDS_RE='openspec/|docs/(queue-feature|queue-backlog)\.md$|docs/backlog/.+\.m
 # bench stages for it: a records-only path (RECORDS_RE), a LICENSE file, a
 # Markdown file other than docs/actions.md and docs/compatibility.md,
 # which the action and ex tests compare with the code, and
-# docs/codebase-map.md, whose coverage the lint test checks, or a file
+# docs/codebase-map.md, whose coverage the lint test checks, and
+# docs/architecture.md, whose Ports table the lint test checks and whose text
+# the tools tests read, or a file
 # under .claude/ other than the agents, the workflows, and
 # .claude/settings.json, which make tools-test reads.
 documentation() {
   ! printf '%s\n' "$1" | grep -q -E "^($RECORDS_RE)" || return 0
   case "$1" in
-    docs/actions.md|docs/compatibility.md|docs/codebase-map.md) return 1 ;;
+    docs/actions.md|docs/compatibility.md|docs/codebase-map.md|docs/architecture.md) return 1 ;;
     .claude/agents/*|.claude/workflows/*|.claude/settings.json) return 1 ;;
     .claude/*|*.md|LICENSE|*/LICENSE) return 0 ;;
     *) return 1 ;;
@@ -85,10 +87,11 @@ documentation() {
 # The paths make tools-test (tools/tools_test.sh) reads from this
 # repository: the tools, the agents, workflows, commands, and settings,
 # .github/, the Makefile, CLAUDE.md (its workflow rules), the docs the workflow
-# tests read (conventions, pull-requests, workflow, the deferred list),
+# tests read (conventions, pull-requests, workflow, the deferred list, and
+# the architecture, which the async port and Spinel pin tests read),
 # and the files
 # the generator cases copy (kit).
 # tools-test runs, in CI, only when a changed path
 # matches (a path git quotes keeps its leading quote); a tools_test.sh
 # case fails on a path it reads that this misses.
-TOOLS_RE='^"?(tools/|[.]claude/(agents|workflows|commands)/|[.]claude/settings[.]json$|[.]github/|Makefile$|carat[.]rb$|carat/adapters/editor_assembly[.]rb$|CLAUDE[.]md$|docs/(codebase-map|actions|compatibility)[.]md$|test/runner/run_all[.]rb$|test/lint[.]rb$|config/(plugins|default)[.]caratrc$|docs/(conventions|pull-requests|workflow)[.]md$|docs/sprints/deferred[.]md$)'
+TOOLS_RE='^"?(tools/|[.]claude/(agents|workflows|commands)/|[.]claude/settings[.]json$|[.]github/|Makefile$|carat[.]rb$|carat/adapters/editor_assembly[.]rb$|CLAUDE[.]md$|docs/(codebase-map|actions|compatibility|architecture)[.]md$|test/runner/run_all[.]rb$|test/lint[.]rb$|config/(plugins|default)[.]caratrc$|docs/(conventions|pull-requests|workflow)[.]md$|docs/sprints/deferred[.]md$)'

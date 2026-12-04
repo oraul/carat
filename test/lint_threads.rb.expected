@@ -1,0 +1,15 @@
+ok   Thread.new in a driver passes
+ok   Thread.new in a use case is refused
+ok   Thread.new in a plugin is refused
+ok   Thread.new in a double is refused
+ok   Thread.new in the entities is refused when qualified
+ok   Thread.new in an executable is refused
+ok   Thread.new in a comment is no call
+ok   Thread.new in a string is no call
+ok   a name ending in Thread is no Thread
+ok   Fiber.new in the fiber runner passes
+ok   Fiber.new in another driver is refused
+ok   Fiber.new in a use case is refused
+ok   Fiber.yield creates nothing
+ok   the library and the executables start threads and fibers only where the rule allows
+lint_threads: 14 passed, 0 failed

@@ -1,0 +1,11 @@
+ok   each file in exactly one group passes
+ok   a file in two groups is refused
+ok   a file in no group is refused
+ok   a file named only in prose is in no group
+ok   a file named only under the delivered changes is in no group
+ok   a file named under a layer outside a group is in no group
+ok   a file named twice in one group is in one group
+ok   a snapshot goes with its test
+ok   a path a group names that does not exist is refused
+ok   every file of the five roots is in exactly one group of the real map
+lint_groups: 10 passed, 0 failed

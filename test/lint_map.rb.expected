@@ -1,0 +1,23 @@
+ok   a group under a layer is read
+ok   two layers with a group each
+ok   a group with no lines is empty
+ok   the delivered changes are no layer
+ok   a group before any layer has none
+ok   a group with a boundary and a Uses line passes
+ok   a group with no boundary description is refused
+ok   a group with only what belongs is refused
+ok   a group with no Uses line is refused
+ok   a group with neither is refused twice
+ok   a class description is refused
+ok   a description after the file is refused
+ok   an entry with no code span is refused
+ok   a colliding name is refused unless qualified
+ok   files that are not classes are accepted
+ok   a group under no layer is refused
+ok   an entry under a layer with no group is refused
+ok   a group named twice is refused
+ok   a class declared in two files collides
+ok   a class declared twice in one file does not
+ok   a module of the same name is no class
+ok   a record class counts
+lint_map: 22 passed, 0 failed

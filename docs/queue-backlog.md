@@ -8,17 +8,17 @@ Drained: both its items were sweeps of workflow v1's own files, removed with it 
 
 ## Pool
 
-1. `assembly-tidy` (T6, estimated medium, area 4): `editor_assembly.rb:725` make_state_directories skips a file; `bin/carat.rb:43` close before stop (sweep 17); completion close local, gateway require, config value name, 2 labels; 6 headings.
+1. `assembly-tidy` (T6, estimated medium, Assembly): `editor_assembly.rb:725` make_state_directories skips a file; `bin/carat.rb:43` close before stop (sweep 17); completion close local, gateway require, config value name, 2 labels; 6 headings.
 2. `bench-scenarios` (T1 pipeline defect, estimated small): `bench/profile.sh:27` (88); its bench/run.sh parts (sweep 34, 75, 47, 76) planned into docs/sprints/sprint.20261204T002453Z.md.
 3. `tools-lows-c` (T1 pipeline defects, estimated medium): sweep 49; its sweep 4 and 16 (Makefile) planned into docs/sprints/sprint.20261204T002453Z.md, 51 (ci_scope.sh) and 54 (metrics.sh) into docs/sprints/sprint.20261203T225535Z.md.
-4. `render-tidy-c` (T6, estimated medium, area 13): StartArt's 4 headings; illegal bytes as hex markers.
+4. `render-tidy-c` (T6, estimated medium, Presenters): StartArt's 4 headings; illegal bytes as hex markers.
 5. `comment-wrap-tidy`, `messages-tidy-b` (T6, estimated small each): batch 3's rest, sweep 6, 39, 58, 62, 77; sweep 5, 40, the history rule in two callers.
 6. `design-drift-sync` (T2 user request, docs, estimated small): `docs/design.md` sections 3 and 7, `docs/compatibility.md:527`.
-7. `paste-tidy` (T6, estimated medium, area 5); `config-trust-tidy` (T3 security Low (4), estimated large, pushed back 5, reason: the user's UI track, critical d carat/domain/config.rb); `plugin-host-tidy-b` (sweep 35, 36, 38, 86, 87; its 37 planned into docs/sprints/sprint.20261204T002453Z.md), `render-tidy-b`, `recent-files-tidy` (T6, estimated medium each).
+7. `paste-tidy` (T6, estimated medium, Input and idle); `config-trust-tidy` (T3 security Low (4), estimated large, pushed back 5, reason: the user's UI track, critical d carat/domain/config.rb); `plugin-host-tidy-b` (sweep 35, 36, 38, 86, 87; its 37 planned into docs/sprints/sprint.20261204T002453Z.md), `render-tidy-b`, `recent-files-tidy` (T6, estimated medium each).
 8. T1 defect (estimated small): `main-docs-lint`.
 9. `ci-trust-lows` (sweep Lows 1 to 3, its ci_scope.sh:99 part planned into docs/sprints/sprint.20261203T225535Z.md) (T1, estimated medium, critical b, reason: one guard edit at a time).
 10. Sweep-32 groups (T6, estimated medium each; the parts in docs/sprints/sprint.20261204T002453Z.md: 9, 11, 18, 30 to 32, 45, 63, 70 to 73, 78, 83, 85): `domain-names-tidy` (7, 8, 57, 59), `keymap-grammar-tidy` (10), `use-case-dups` (24 to 27, 61, 68, 69, 84), `map-currency` (65; its 19 in docs/sprints/sprint.20261203T225535Z.md), `testing-tidy` (66, 67, 77, 79, 80), `domain-tidy` (12, 13, 20, 22, 28, 29, 33, 41 to 43, 56, 74, 81, 82); `lsp-gateway-split` (44, estimated large).
-11. `drivers-lsp-lows-b` (T3 Lows, estimated large, pushed back 9, reason: area 17 not picked, critical a carat/drivers/disk_files.rb); `config-guards-c`, `-e`, `-f`, `sweep-bugs`, `editing-tidy`, `explorer-sweep`, `cmdline-tidy`, `docs-currency` (T6, estimated medium each); `plugin-api-requests` (T5, estimated large); `plugin-host-move` (T6, estimated large).
+11. `drivers-lsp-lows-b` (T3 Lows, estimated large, pushed back 9, reason: Device drivers not picked, critical a carat/drivers/disk_files.rb); `config-guards-c`, `-e`, `-f`, `sweep-bugs`, `editing-tidy`, `explorer-sweep`, `cmdline-tidy`, `docs-currency` (T6, estimated medium each); `plugin-api-requests` (T5, estimated large); `plugin-host-move` (T6, estimated large).
 
 ## Decisions
 
