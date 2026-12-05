@@ -2602,10 +2602,34 @@ group_reviews_arg() {
   expect "reviews-arg: docs/workflow.md describes the reviews field" 0 '^ok$' has "$root/docs/workflow.md" 'an optional `reviews`, the review rounds the user granted for this one run'
 }
 
+# REVIEW_SHAPE: the one shape of a [review] task line the settled check reads.
+REVIEW_SHAPE='- [x] ID FINDING TITLE (finding: FINDING TITLE) [review] (test: COMMAND)'
+# shape_settled LINE TITLE: deliver.js's SETTLED_AWK run on a tasks.md of
+# the one LINE, asked for TITLE; prints settled or missing.
+shape_settled() {
+  mkdir -p "$work/shape"
+  printf '%s\n' "$1" > "$work/shape/tasks.md"
+  prog=$(jsstr "SETTLED_AWK" "SETTLED_AWK") || return 1
+  t=$(js "norm hex" "hex(norm('$2'))" | tr -d '"') || return 1
+  o=$(awk -v t="$t" "$prog" "$work/shape/tasks.md" < /dev/null)
+  case "$o" in *"settled check end"*) ;; *) echo "crashed: $o"; return 1 ;; esac
+  case "$o" in *"missing 1"*) echo missing ;; *) echo settled ;; esac
+}
+
+group_review_task_shape() {
+  c="$root/.claude/agents/contributor.md"
+  expect "review-task-shape: contributor.md states the one shape of a [review] task line" 0 '^ok$' has "$c" "\`$REVIEW_SHAPE\`, with \`[review]\` right before the closing \`(test: ...)\` and nothing after it"
+  expect "review-task-shape: a line in that shape is settled by its title" 0 '^settled$' shape_settled '- [x] 9.1 Quote the branch name (finding: Quote the branch name) [review] (test: sh tools/workflow_test.sh quote-branch)' 'Quote the branch name'
+  expect "review-task-shape: a line in that shape is settled by its finding text" 0 '^settled$' shape_settled '- [x] 9.1 Quote it (finding: Quote the branch name) [review] (test: sh tools/workflow_test.sh quote-branch)' 'Quote the branch name'
+  expect "review-task-shape: a line with text after its proof is missing" 0 '^missing$' shape_settled '- [x] 9.1 Quote the branch name (finding: Quote the branch name) [review] (test: sh tools/workflow_test.sh quote-branch) done' 'Quote the branch name'
+  expect "review-task-shape: a line with [review] after its proof is missing" 0 '^missing$' shape_settled '- [x] 9.1 Quote the branch name (finding: Quote the branch name) (test: sh tools/workflow_test.sh quote-branch) [review]' 'Quote the branch name'
+  expect "review-task-shape: no contributor prompt of deliver.js carries the shape" 1 '^$' grep -n -F -e 'FINDING TITLE' "$wf"
+}
+
 # One-time checks of a migration, run only by name (tdd proves their
 # tasks so): they read files outside TOOLS_RE or pin content the planner
 # moves, so the default run never fails on them: tidy3 v1-records refs v1-design round15 config-yaml max-reviews-readme.
-for g in ${*:-sprint-check open tdd outcome pr message preflight loop runner wiring agents wait docs tdd2 checks2 open2 stages wiring2 guard docs2 guard2 checks3 wiring3 round3 docs3 round4 final round7 round8 review2 review3 claude conventions prdoc makehelp claude2 moved2 claude3 refs2 gates2 claude4 scope2 gates3 v1-process v1-tools v1-gates origin2 origin3 lanes2 origin4 migration origin5 tidy4 moved3 simplify origin6 origin7 origin8 round10 round11 round12 round13 round14 round16 round17 round18 round20 round21 round22 round23 round24 round25 round26 round27 round28 round29 trim rename round1 keeppin round2 round3b round4b round5b merge-agent merge-guard merge-reads merge-docs merge-allow review-settled resume-head body-words verify-tdd verify-refusal tdd-red title-quote put-refused settled-check tdd-red-file tdd-red-path tasks-superseded map-agents verify-docs tdd-docs review-docs reviewer-agent reviewer-clean branch-subjects settled-docs settled-docs-kept settled-exact settled-runner contributor-clean allow-narrow late-review-tree review-loop-docs tdd-header review-loop-claude proposal-archived proposal-line28 settled-trusted subjects-clean no-hook settled-trust-docs script-subjects map-no-hook settled-stop settled-long proposal-round8 map-reviewer message-write archive-glob config-by-name max-reviews proposal-round9 tools-quiet map-contents runner-exit-line runner-exit-retry tdd-detached tdd-still-running runner-brace-retry resume-positional agent-output-retry agent-output-stop merge-verify-loop push-gate-fix-loop push-reviewed-head gates-copy-refresh pr-body-stale tdd-owner-doc tdd-owner-guard tdd-owner-start reviews-arg}; do
+for g in ${*:-sprint-check open tdd outcome pr message preflight loop runner wiring agents wait docs tdd2 checks2 open2 stages wiring2 guard docs2 guard2 checks3 wiring3 round3 docs3 round4 final round7 round8 review2 review3 claude conventions prdoc makehelp claude2 moved2 claude3 refs2 gates2 claude4 scope2 gates3 v1-process v1-tools v1-gates origin2 origin3 lanes2 origin4 migration origin5 tidy4 moved3 simplify origin6 origin7 origin8 round10 round11 round12 round13 round14 round16 round17 round18 round20 round21 round22 round23 round24 round25 round26 round27 round28 round29 trim rename round1 keeppin round2 round3b round4b round5b merge-agent merge-guard merge-reads merge-docs merge-allow review-settled resume-head body-words verify-tdd verify-refusal tdd-red title-quote put-refused settled-check tdd-red-file tdd-red-path tasks-superseded map-agents verify-docs tdd-docs review-docs reviewer-agent reviewer-clean branch-subjects settled-docs settled-docs-kept settled-exact settled-runner contributor-clean allow-narrow late-review-tree review-loop-docs tdd-header review-loop-claude proposal-archived proposal-line28 settled-trusted subjects-clean no-hook settled-trust-docs script-subjects map-no-hook settled-stop settled-long proposal-round8 map-reviewer message-write archive-glob config-by-name max-reviews proposal-round9 tools-quiet map-contents runner-exit-line runner-exit-retry tdd-detached tdd-still-running runner-brace-retry resume-positional agent-output-retry agent-output-stop merge-verify-loop push-gate-fix-loop push-reviewed-head gates-copy-refresh pr-body-stale tdd-owner-doc tdd-owner-guard tdd-owner-start reviews-arg review-task-shape}; do
   fn="group_$(printf '%s' "$g" | tr '-' '_')"
   before=$total
   if command -v "$fn" > /dev/null 2>&1; then
