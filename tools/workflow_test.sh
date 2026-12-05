@@ -436,7 +436,7 @@ function settledTasks(sc) {
 }
 const labels = [], commands = [], merger = [], reviewers = [], findings = [], bodies = []
 const opens = scenario === 'stuck' ? ['3 0', '3 0'] : ['2 0', '0 2']
-let lastHead = null, headless = [], heads = 0, merges = 0, fixedLiar = false, lateSeen = false, mgFailed = false, dropped = 0
+let lastHead = null, headless = [], heads = 0, merges = 0, fixedLiar = false, lateSeen = false, mgFailed = false, dropped = 0, waits = 0
 async function agent(prompt, opts) {
   const label = opts.label || opts.agentType
   labels.push(label)
@@ -473,6 +473,14 @@ async function agent(prompt, opts) {
     }
     if (label === 'runner: tdd start') return { exit: 0, output: 'started\nrun-exit=0' }
     // tddslow: the detached proof never finishes
+    // tddrunning75, tddrunning1, tddrunningnone: the first wait (both of its
+    // answers) says still running with exit 75, exit 1, or no run-exit line;
+    // tdddropwait: the first wait's first answer drops its run-exit line
+    if (/^runner: tdd wait/.test(label) && /^tdd(running|dropwait)/.test(scenario)) {
+      waits++
+      if (scenario === 'tdddropwait' && waits === 1) return { exit: 0, output: 'confirmed 1.1' }
+      if (label === 'runner: tdd wait 1' && scenario !== 'tdddropwait') return { exit: 0, output: { tddrunning75: 'still running\nrun-exit=75', tddrunning1: 'still running\nrun-exit=1', tddrunningnone: 'still running' }[scenario] }
+    }
     if (scenario === 'tddslow' && /^runner: tdd wait/.test(label)) return { exit: 0, output: 'still running\nrun-exit=75' }
     if (scenario === 'tddrefuse' && /^runner: tdd/.test(label)) return { exit: 0, output: 'confirmed 1.1\nrefused 1.2: its test passes at its red commit abc123def456\nconfirmed 1.3\nrun-exit=1' }
     if (scenario === 'tddnoline' && /^runner: tdd/.test(label)) return { exit: 0, output: 'boom\nrun-exit=1' }
@@ -2238,10 +2246,23 @@ group_tdd_detached() {
   expect "tdd-detached: the failure says the proof did not finish within two hours" 0 '"stopped":"verify failed 3 times: the tdd proof did not finish within two hours"' flow2 tddslow "$a"
 }
 
+group_tdd_still_running() {
+  a='{"change":"c","branch":"chore/c","sprint":"docs/sprints/sprint.20261129T120000Z.md"}'
+  for sc in tddrunning75 tddrunning1 tddrunningnone; do
+    expect "tdd-still-running: a wait that ends in still running ($sc) is followed by the next wait" 0 '"runner: tdd wait 2","runner: outcome"' flow2 $sc "$a"
+    expect "tdd-still-running: no contributor start follows it ($sc)" 0 '^0$' flow2again '"contributor: verify fix' $sc "$a"
+    expect "tdd-still-running: no new tdd start follows it ($sc)" 0 '^1$' flow2again '"runner: tdd start"' $sc "$a"
+    expect "tdd-still-running: the run goes on to the merge ($sc)" 0 '"merged: abc"' flow2 $sc "$a"
+  done
+  expect "tdd-still-running: a wait with no run-exit line is run once more before the next wait" 0 '"runner: tdd wait 1","runner: tdd wait 1","runner: tdd wait 2"' flow2 tddrunningnone "$a"
+  expect "tdd-still-running: a wait whose answer dropped its run-exit line is run once more and its finished log decides" 0 '"runner: tdd start","runner: tdd wait 1","runner: tdd wait 1","runner: outcome"' flow2 tdddropwait "$a"
+  expect "tdd-still-running: a finished log's run-exit still decides a refusal" 0 '"stopped":"verify failed 3 times: refused 1\.2' flow2 tddrefuse "$a"
+}
+
 # One-time checks of a migration, run only by name (tdd proves their
 # tasks so): they read files outside TOOLS_RE or pin content the planner
 # moves, so the default run never fails on them: tidy3 v1-records refs v1-design round15 config-yaml max-reviews-readme.
-for g in ${*:-sprint-check open tdd outcome pr message preflight loop runner wiring agents wait docs tdd2 checks2 open2 stages wiring2 guard docs2 guard2 checks3 wiring3 round3 docs3 round4 final round7 round8 review2 review3 claude conventions prdoc makehelp claude2 moved2 claude3 refs2 gates2 claude4 scope2 gates3 v1-process v1-tools v1-gates origin2 origin3 lanes2 origin4 migration origin5 tidy4 moved3 simplify origin6 origin7 origin8 round10 round11 round12 round13 round14 round16 round17 round18 round20 round21 round22 round23 round24 round25 round26 round27 round28 round29 trim rename round1 keeppin round2 round3b round4b round5b merge-agent merge-guard merge-reads merge-docs merge-allow review-settled resume-head body-words verify-tdd verify-refusal tdd-red title-quote put-refused settled-check tdd-red-file tdd-red-path tasks-superseded map-agents verify-docs tdd-docs review-docs reviewer-agent reviewer-clean branch-subjects settled-docs settled-docs-kept settled-exact settled-runner contributor-clean allow-narrow late-review-tree review-loop-docs tdd-header review-loop-claude proposal-archived proposal-line28 settled-trusted subjects-clean no-hook settled-trust-docs script-subjects map-no-hook settled-stop settled-long proposal-round8 map-reviewer message-write archive-glob config-by-name max-reviews proposal-round9 tools-quiet map-contents runner-exit-line runner-exit-retry tdd-detached}; do
+for g in ${*:-sprint-check open tdd outcome pr message preflight loop runner wiring agents wait docs tdd2 checks2 open2 stages wiring2 guard docs2 guard2 checks3 wiring3 round3 docs3 round4 final round7 round8 review2 review3 claude conventions prdoc makehelp claude2 moved2 claude3 refs2 gates2 claude4 scope2 gates3 v1-process v1-tools v1-gates origin2 origin3 lanes2 origin4 migration origin5 tidy4 moved3 simplify origin6 origin7 origin8 round10 round11 round12 round13 round14 round16 round17 round18 round20 round21 round22 round23 round24 round25 round26 round27 round28 round29 trim rename round1 keeppin round2 round3b round4b round5b merge-agent merge-guard merge-reads merge-docs merge-allow review-settled resume-head body-words verify-tdd verify-refusal tdd-red title-quote put-refused settled-check tdd-red-file tdd-red-path tasks-superseded map-agents verify-docs tdd-docs review-docs reviewer-agent reviewer-clean branch-subjects settled-docs settled-docs-kept settled-exact settled-runner contributor-clean allow-narrow late-review-tree review-loop-docs tdd-header review-loop-claude proposal-archived proposal-line28 settled-trusted subjects-clean no-hook settled-trust-docs script-subjects map-no-hook settled-stop settled-long proposal-round8 map-reviewer message-write archive-glob config-by-name max-reviews proposal-round9 tools-quiet map-contents runner-exit-line runner-exit-retry tdd-detached tdd-still-running}; do
   fn="group_$(printf '%s' "$g" | tr '-' '_')"
   before=$total
   if command -v "$fn" > /dev/null 2>&1; then
