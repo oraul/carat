@@ -38,7 +38,7 @@
 ## 6. The reading chrome (sprint task 12)
 
 - [x] 6.1 Draw the reading winbar as the file name, a faint separator, and the section [sprint 12] (test: make test-one T=test/adapters_winbar_reading.rb)
-- [ ] 6.2 Draw the reading status bar as the pill, reading, and the position [sprint 12] (test: make test-one T=test/adapters_status_bar.rb)
+- [x] 6.2 Draw the reading status bar as the pill, reading, and the position [sprint 12] (test: make test-one T=test/adapters_status_bar.rb)
 - [ ] 6.3 Match the sample page cell for cell in an 80 by 46 window [sprint 12] (test: make test-one T=test/adapters_frame_presenter.rb)
 
 ## 7. Queue and backlog (sprint tasks 1, 6, 9, and 10)
