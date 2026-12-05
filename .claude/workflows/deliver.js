@@ -68,6 +68,15 @@ function tddWait(h, logf, seconds) {
   return `test "$(git rev-parse HEAD)" = ${h} && f=${logf} && for s in $(seq 1 ${seconds}); do grep -q '^run-exit=' "$f" 2>/dev/null && break; sleep 1; done && if grep -q '^run-exit=' "$f"; then sed '$d' "$f"; (exit "$(sed -n 's/^run-exit=//p' "$f" | tail -n 1)"); else echo "still running"; (exit 75); fi`
 }
 
+// wrap: COMMAND with its exit code printed last, in the brace form on the
+// first attempt and the subshell form on the second, for a runner that
+// dropped the brace (bash then answers with a syntax error and no run-exit
+// line); the semicolon before the closing parenthesis keeps the push form
+// the runner's guard admits, which a ; or && or the end must follow.
+function wrap(command, attempt) {
+  return attempt === 1 ? `{ ${command}; }; echo "run-exit=$?"` : `( ${command}; ); echo "run-exit=$?"`
+}
+
 const RUN = {
   type: 'object',
   properties: {
@@ -162,12 +171,11 @@ if (!CHANGE_RE.test(change) || !BRANCH_RE.test(branch) || (sprint && !SPRINT_RE.
 // that line (the runner can drop it), or an exit 0 whose output reports a
 // failure, runs once more; a second such answer fails closed. The retry
 // depends on the answer alone, so a resume that replays the answer replays
-// the retry too.
+// the retry too. The second attempt runs the subshell form of wrap.
 async function shell(command, label) {
-  const full = `{ ${command}; }; echo "run-exit=$?"`
   let v = null
   for (let attempt = 1; attempt <= 2; attempt++) {
-    const r = await agent(`Run exactly this one command with Bash, from your starting directory (the main checkout), once:\n\n${full}\n\nReturn its exit code as \`exit\` and its output as \`output\`.`,
+    const r = await agent(`Run exactly this one command with Bash, from your starting directory (the main checkout), once:\n\n${wrap(command, attempt)}\n\nReturn its exit code as \`exit\` and its output as \`output\`.`,
       { agentType: 'runner', schema: RUN, label })
     v = runnerResult(r)
     if (v.exit !== null && !v.contradiction) return v
