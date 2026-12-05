@@ -99,6 +99,7 @@ module Carat
         raw = text.bytesize > raw_limit ? text.byteslice(0, raw_limit).to_s : text
         body = ControlText.without_sequences(raw)
         doc = DocsText.new
+        doc.ascii = set == "ascii"
         state = ReadingState.new(reading: surface.reading?, text: body, measure: surface.measure)
         code = false
         syntax = ""
@@ -121,6 +122,11 @@ module Carat
               fenced += 1
               syntax = fence_syntax(line)
             end
+            next
+          end
+          if state.reading && !code && note_define(line, state)
+            flow = -1
+            gap = doc.count > 0
             next
           end
           if !code && line.include?("|")
@@ -170,7 +176,73 @@ module Carat
             doc.set_prefix(doc.count - 1, state.prefix) unless state.prefix.empty?
           end
         end
+        add_notes(doc, state, set, raw_limit, row_limit) if state.reading
         doc
+      end
+
+      # Whether the line defines a footnote, "[^name]: text" after at most
+      # three spaces, and when it does records the name and the text (on
+      # one line) in the state, to be drawn at the end of the page.
+      #: (String, ReadingState) -> bool
+      def self.note_define(line, state)
+        len = line.bytesize
+        i = 0
+        i += 1 while i < 3 && line.getbyte(i).to_i == 0x20
+        return false unless line.getbyte(i).to_i == 0x5B && line.getbyte(i + 1).to_i == 0x5E
+        close = note_close(line, i)
+        return false if close < 0 || line.getbyte(close + 1).to_i != 0x3A
+        state.note_names << line.byteslice(i + 2, close - i - 2).to_s
+        state.note_texts << line.byteslice(close + 2, len - close - 2).to_s.strip
+        true
+      end
+
+      # The byte of the bracket that ends the footnote name opened by the
+      # "[^" at byte i of the text, -1 when no name of at least one byte
+      # with no space, control, or bracket in it is closed.
+      #: (String, Integer) -> Integer
+      def self.note_close(text, i)
+        len = text.bytesize
+        j = i + 2
+        while j < len
+          b = text.getbyte(j).to_i
+          return (j > i + 2 ? j : -1) if b == 0x5D
+          return -1 if b <= 0x20 || b == 0x5B || b == 0x7F
+          j += 1
+        end
+        -1
+      end
+
+      # Adds the notes of the page to the end of the document: a blank row,
+      # the rule, then a row for each note, its number and text in the minor
+      # heading group, the number its prefix. The notes come in the order
+      # of their numbers, which the first use of a name gave, the notes no
+      # reference names (numbered here, in the order the file defines them)
+      # after the others, a reference with no note having no row. Nothing
+      # is added past row_limit.
+      #: (DocsText, ReadingState, String, Integer, Integer) -> void
+      def self.add_notes(doc, state, set, raw_limit, row_limit)
+        return if state.note_names.empty?
+        i = 0
+        while i < state.note_names.length
+          doc.note_number(state.note_names[i])
+          i += 1
+        end
+        return if doc.count + 3 > row_limit
+        doc.add_row("", "", 0) if doc.count > 0
+        doc.add_row(reading_rule("", doc, doc.count, set, state), "", 0)
+        n = 0
+        while n < doc.notes.length && doc.count < row_limit
+          found = state.note_names.index(doc.notes[n])
+          unless found.nil?
+            at = doc.count
+            mark = doc.note_mark(n + 1) + " "
+            doc.add_span(at, 0, raw_limit, Highlight::MARKUP_MINOR)
+            text = mark + inline(state.note_texts[found], char_count(mark), doc, at, true)
+            doc.add_row(text.rstrip, "", 0)
+            doc.set_prefix(at, mark)
+          end
+          n += 1
+        end
       end
 
       # The flow key of a line outside code: its quote depth, capped at
@@ -475,6 +547,8 @@ module Carat
         return -1 unless head.length == cols
         reading = surface.reading?
         cells = DocsText.new
+        cells.notes = doc.notes
+        cells.ascii = doc.ascii
         add_cells(head, cols, cells, reading)
         rows = 1
         start = stop + 1
@@ -1427,17 +1501,26 @@ module Carat
             bang = true
             i += 1
           elsif b == 0x5B
-            if open
-              out << "["
-              out << link
-              col += 1 + link_cols
+            note = reading && !open ? note_close(text, i) : -1
+            if note >= 0 && text.getbyte(i + 1).to_i == 0x5E
+              mark = doc.note_mark(doc.note_number(text.byteslice(i + 2, note - i - 2).to_s))
+              doc.add_span(at, col, col + char_count(mark), Highlight::MARKUP_MINOR)
+              out << mark
+              col += char_count(mark)
+              i = note + 1
+            else
+              if open
+                out << "["
+                out << link
+                col += 1 + link_cols
+              end
+              link = +""
+              link_cols = 0
+              open = true
+              image = reading && bang
+              bang = false
+              i += 1
             end
-            link = +""
-            link_cols = 0
-            open = true
-            image = reading && bang
-            bang = false
-            i += 1
           elsif b == 0x5D && open && text.getbyte(i + 1).to_i == 0x28 && closes
             found = text.byteindex(")", Utf8.boundary(text, i + 2))
             open = false

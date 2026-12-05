@@ -15,10 +15,13 @@ module Carat
     # spaces, a bullet or a mark, a code block's indent), which a wrapped
     # row hangs under ("" for a row with none, a figure's included), and
     # the numbers of the fenced blocks a syntax highlighter tokenized
-    # (lit), which the reading surface draws with no label.
+    # (lit), which the reading surface draws with no label, and the names
+    # of the footnotes in the order of their first use (notes) with whether
+    # the icon set is plain (ascii), which number a reference and the marks
+    # it is drawn with.
     # MarkdownText builds one and wraps it into another; styles
     # gives a buffer its rows' tokens. A Struct record.
-    class DocsText < Struct.new(:texts, :spans, :syntaxes, :blocks, :figures, :prefixes, :lit, keyword_init: true)
+    class DocsText < Struct.new(:texts, :spans, :syntaxes, :blocks, :figures, :prefixes, :lit, :notes, :ascii, keyword_init: true)
       # @rbs @texts: Array[String]
       # @rbs @spans: Array[Integer]
       # @rbs @syntaxes: Array[String]
@@ -26,6 +29,10 @@ module Carat
       # @rbs @figures: Array[bool]
       # @rbs @prefixes: Array[String]
       # @rbs @lit: Array[Integer]
+      # @rbs @notes: Array[String]
+      # @rbs @ascii: bool
+
+      SUPERSCRIPTS = ["⁰", "¹", "²", "³", "⁴", "⁵", "⁶", "⁷", "⁸", "⁹"]
 
       #: () -> void
       def initialize
@@ -37,6 +44,8 @@ module Carat
         self.figures = Array.new(0, false)
         self.prefixes = []
         self.lit = Array.new(0, 0)
+        self.notes = []
+        self.ascii = false
       end
 
       # The number of rows.
@@ -96,6 +105,31 @@ module Carat
       #: (Integer) -> bool
       def lit?(block)
         lit.include?(block)
+      end
+
+      # The number of the footnote named name, 1 for the first name used:
+      # a name not used before is added.
+      #: (String) -> Integer
+      def note_number(name)
+        found = notes.index(name)
+        return found + 1 unless found.nil?
+        notes << name
+        notes.length
+      end
+
+      # The mark of footnote number n: its digits as superscripts, or a
+      # caret and the digits when the icon set is plain.
+      #: (Integer) -> String
+      def note_mark(n)
+        out = ascii ? +"^" : +""
+        digits = n.to_s
+        i = 0
+        while i < digits.length
+          digit = digits.getbyte(i).to_i - 0x30
+          out << (ascii ? digits[i].to_s : SUPERSCRIPTS[digit])
+          i += 1
+        end
+        out
       end
 
       # Whether a row is a figure's: a table row or a code band row.
