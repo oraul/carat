@@ -21,7 +21,7 @@
 ## 4. Tables (sprint task 9)
 
 - [x] 4.1 Draw a frameless table with a dim header, one faint rule, and its cells' marks kept [sprint 9] (test: make test-one T=test/domain_reading_tables.rb)
-- [ ] 4.2 Draw a table that cannot fit as records, never scrolling or falling back to source, ending at another block [sprint 9] (test: make test-one T=test/domain_reading_records.rb)
+- [x] 4.2 Draw a table that cannot fit as records, never scrolling or falling back to source, ending at another block [sprint 9] (test: make test-one T=test/domain_reading_records.rb)
 - [ ] 4.3 Slice a table cell at once at its unescaped pipe and share the cut-finding loop of cell_lines and wrap [sprint 9] (test: make test-one T=test/domain_table_cells.rb)
 - [ ] 4.4 Take a continuation row's hang from the parsed row kind and replace last_line= with DocsText#append_to_last [sprint 9] (test: make test-one T=test/domain_reading_hang.rb)
 
