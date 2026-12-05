@@ -2723,10 +2723,45 @@ group_push_fix_no_pr() {
   expect "push-fix-no-pr: the push fix prompt keeps the gates static proof" 0 '^1$' pushfixcount pushfail "$a" 'show that `BASE=origin/main sh tools/gates\.sh static` passes'
 }
 
+# tdd_wait_pid DIR LOG GROUP SECONDS: deliver.js's tdd wait of SECONDS in a
+# repository DIR on a log holding LOG (printf text, or none for no log), the
+# run's group file t.pgid naming a live group (the test's own), a dead one
+# (above any pid), or none; prints its output, its exit, and whether it
+# returned within 5 seconds, on one line.
+tdd_wait_pid() {
+  [ -d "$1/.git" ] || { git_q init -q "$1" && git_q -C "$1" commit -q --allow-empty -m init; }
+  rm -f "$1/t.log" "$1/t.pgid"
+  [ "$2" = none ] || printf "$2" > "$1/t.log"
+  case "$3" in
+    live) ps -o pgid= -p $$ | tr -d ' ' > "$1/t.pgid" ;;
+    dead) echo 9999999 > "$1/t.pgid" ;;
+  esac
+  h=$(git -C "$1" rev-parse HEAD)
+  cmd=$(jsstr "tddWait" "tddWait('$h', 't.log', $4, 't.pgid')") || return 1
+  t0=$(date +%s)
+  out=$(cd "$1" && sh -c "$cmd" 2>&1)
+  e=$?
+  if [ $(($(date +%s) - t0)) -lt 5 ]; then soon=soon; else soon=late; fi
+  printf '%s exit %s %s\n' "$out" "$e" "$soon" | tr '\n' ' '
+}
+
+# A tdd wait on a run that ended without its run-exit line fails at once
+# with a reason, never 14 waits of 540 seconds.
+group_tdd_wait_dead() {
+  a='{"change":"c","branch":"chore/c","sprint":"docs/sprints/sprint.20261129T120000Z.md"}'
+  expect "tdd-wait-dead: a log with no run-exit line whose group is gone fails at once with a reason" 0 '^the tdd run ended without its run-exit line exit 1 soon $' tdd_wait_pid "$work/tdd-dead" 'confirmed 1.1\n' dead 8
+  expect "tdd-wait-dead: a log with no run-exit line and no group recorded fails at once with a reason" 0 '^the tdd run ended without its run-exit line exit 1 soon $' tdd_wait_pid "$work/tdd-dead" 'confirmed 1.1\n' none 8
+  expect "tdd-wait-dead: no log and no group recorded after the first 10 seconds fails with a reason" 0 '^the tdd run ended without its run-exit line exit 1 late $' tdd_wait_pid "$work/tdd-dead" none none 13
+  expect "tdd-wait-dead: a log with no run-exit line whose group is alive is still running" 0 '^still running exit 75 late $' tdd_wait_pid "$work/tdd-dead" 'confirmed 1.1\n' live 6
+  expect "tdd-wait-dead: a finished log decides even when its group is gone" 0 '^refused 1\.2: x exit 1 soon $' tdd_wait_pid "$work/tdd-dead" 'refused 1.2: x\nrun-exit=1\n' dead 8
+  expect "tdd-wait-dead: the workflow's wait reads the run's group file under the state directory" 0 'build/workflow/c/tdd\.pgid' flowcmd happy "$a" 'runner: tdd wait 1'
+  expect "tdd-wait-dead: the start and the wait still pass the runner's guard" 0 '^ok$' tdd_guarded "$a"
+}
+
 # One-time checks of a migration, run only by name (tdd proves their
 # tasks so): they read files outside TOOLS_RE or pin content the planner
 # moves, so the default run never fails on them: tidy3 v1-records refs v1-design round15 config-yaml max-reviews-readme.
-for g in ${*:-sprint-check open tdd outcome pr message preflight loop runner wiring agents wait docs tdd2 checks2 open2 stages wiring2 guard docs2 guard2 checks3 wiring3 round3 docs3 round4 final round7 round8 review2 review3 claude conventions prdoc makehelp claude2 moved2 claude3 refs2 gates2 claude4 scope2 gates3 v1-process v1-tools v1-gates origin2 origin3 lanes2 origin4 migration origin5 tidy4 moved3 simplify origin6 origin7 origin8 round10 round11 round12 round13 round14 round16 round17 round18 round20 round21 round22 round23 round24 round25 round26 round27 round28 round29 trim rename round1 keeppin round2 round3b round4b round5b merge-agent merge-guard merge-reads merge-docs merge-allow review-settled resume-head body-words verify-tdd verify-refusal tdd-red title-quote put-refused settled-check tdd-red-file tdd-red-path tasks-superseded map-agents verify-docs tdd-docs review-docs reviewer-agent reviewer-clean branch-subjects settled-docs settled-docs-kept settled-exact settled-runner contributor-clean allow-narrow late-review-tree review-loop-docs tdd-header review-loop-claude proposal-archived proposal-line28 settled-trusted subjects-clean no-hook settled-trust-docs script-subjects map-no-hook settled-stop settled-long proposal-round8 map-reviewer message-write archive-glob config-by-name max-reviews proposal-round9 tools-quiet map-contents runner-exit-line runner-exit-retry tdd-detached tdd-still-running runner-brace-retry resume-positional agent-output-retry agent-output-stop merge-verify-loop push-gate-fix-loop push-reviewed-head gates-copy-refresh pr-body-stale tdd-owner-doc tdd-owner-guard tdd-owner-start reviews-arg review-task-shape contributor-tier tdd-empty-fail runner-miss-stop runner-fallback-trigger agent-output-error push-fix-no-pr}; do
+for g in ${*:-sprint-check open tdd outcome pr message preflight loop runner wiring agents wait docs tdd2 checks2 open2 stages wiring2 guard docs2 guard2 checks3 wiring3 round3 docs3 round4 final round7 round8 review2 review3 claude conventions prdoc makehelp claude2 moved2 claude3 refs2 gates2 claude4 scope2 gates3 v1-process v1-tools v1-gates origin2 origin3 lanes2 origin4 migration origin5 tidy4 moved3 simplify origin6 origin7 origin8 round10 round11 round12 round13 round14 round16 round17 round18 round20 round21 round22 round23 round24 round25 round26 round27 round28 round29 trim rename round1 keeppin round2 round3b round4b round5b merge-agent merge-guard merge-reads merge-docs merge-allow review-settled resume-head body-words verify-tdd verify-refusal tdd-red title-quote put-refused settled-check tdd-red-file tdd-red-path tasks-superseded map-agents verify-docs tdd-docs review-docs reviewer-agent reviewer-clean branch-subjects settled-docs settled-docs-kept settled-exact settled-runner contributor-clean allow-narrow late-review-tree review-loop-docs tdd-header review-loop-claude proposal-archived proposal-line28 settled-trusted subjects-clean no-hook settled-trust-docs script-subjects map-no-hook settled-stop settled-long proposal-round8 map-reviewer message-write archive-glob config-by-name max-reviews proposal-round9 tools-quiet map-contents runner-exit-line runner-exit-retry tdd-detached tdd-still-running runner-brace-retry resume-positional agent-output-retry agent-output-stop merge-verify-loop push-gate-fix-loop push-reviewed-head gates-copy-refresh pr-body-stale tdd-owner-doc tdd-owner-guard tdd-owner-start reviews-arg review-task-shape contributor-tier tdd-empty-fail runner-miss-stop runner-fallback-trigger agent-output-error push-fix-no-pr tdd-wait-dead}; do
   fn="group_$(printf '%s' "$g" | tr '-' '_')"
   before=$total
   if command -v "$fn" > /dev/null 2>&1; then
