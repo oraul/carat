@@ -47,4 +47,4 @@
 ## 8. Review round 1.3
 
 - [x] 8.1 pushFixTask tells the contributor to run workflow.sh pr, which its guard refuses (finding: pushFixTask tells the contributor to run workflow.sh pr, which its guard refuses) [review] (test: sh tools/workflow_test.sh push-fix-no-pr)
-- [ ] 8.2 A tdd run killed before its run-exit line leaves every wait polling for two hours (finding: A tdd run killed before its run-exit line leaves every wait polling for two hours) [review] (test: sh tools/workflow_test.sh tdd-wait-dead)
+- [x] 8.2 A tdd run killed before its run-exit line leaves every wait polling for two hours (finding: A tdd run killed before its run-exit line leaves every wait polling for two hours) [review] (test: sh tools/workflow_test.sh tdd-wait-dead)
