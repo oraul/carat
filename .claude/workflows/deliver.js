@@ -54,11 +54,17 @@ function runnerResult(r) {
   return { ok: exit === 0 && !contradiction, exit, contradiction, output }
 }
 
-// tddStart: the command that starts the proof of every done task detached,
-// into the log LOGF, the run's own exit appended as its last line, and
-// prints "started" at once.
-function tddStart(tool, change, logf) {
-  return `rm -f ${logf} && { setsid nohup sh -c '${tool} tdd ${change} > ${logf} 2>&1; echo "run-exit=$?" >> ${logf}' > /dev/null 2>&1 < /dev/null & } && echo started`
+// tddStart: the command that first ends an earlier detached run of the
+// change, the process group recorded in PIDF when its leader is a tdd run
+// of CHANGE and the group is not the starting shell's own (TERM, then KILL
+// after 10 seconds), then starts the proof of every done task detached,
+// into the log LOGF, the run's own exit appended as its last line, its
+// group recorded in PIDF and dropped when it ends on its own, and prints
+// "started" at once.
+function tddStart(tool, change, logf, pidf) {
+  const alive = `ps -eo pgid=,stat= | awk -v p="$p" '$1 == p && $2 !~ /^Z/ { f = 1 } END { exit !f }'`
+  const end = `{ p=$(cat ${pidf} 2>/dev/null); case "$p" in ""|*[!0-9]*) ;; *) if test "$(ps -o pgid= -p "$p" | tr -d " ")" = "$p" && test "$p" != "$(ps -o pgid= -p $$ | tr -d " ")" && ps -ww -o args= -p "$p" | grep -q -F "tdd ${change} >"; then kill -TERM -"$p" 2>/dev/null; for s in $(seq 1 10); do ${alive} || break; sleep 1; done; ! ${alive} || kill -KILL -"$p" 2>/dev/null; fi ;; esac; true; }`
+  return `${end} && rm -f ${logf} ${pidf} && { setsid nohup sh -c 'echo $$ > ${pidf}; ${tool} tdd ${change} > ${logf} 2>&1; echo "run-exit=$?" >> ${logf}; test "$(cat ${pidf} 2>/dev/null)" != $$ || rm -f ${pidf}' > /dev/null 2>&1 < /dev/null & } && echo started`
 }
 
 // tddWait: the command that waits at most SECONDS for that log, at the head
@@ -414,7 +420,7 @@ reviewedHead = first.head
 // runner starts, each at most TDD_WAIT_SECONDS, at most MAX_TDD_WAITS.
 async function tddProof(h) {
   const logf = `${state}/tdd-${h.slice(0, 12)}.log`
-  const s = await run(at(h, tddStart(TOOL, change, logf)), 'runner: tdd start')
+  const s = await run(at(h, tddStart(TOOL, change, logf, `${state}/tdd.pgid`)), 'runner: tdd start')
   if (!s.ok) return s
   for (let i = 1; i <= MAX_TDD_WAITS; i++) {
     const w = await run(at(h, tddWait(h, logf, TDD_WAIT_SECONDS)), `runner: tdd wait ${i}`)
