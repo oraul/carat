@@ -87,3 +87,7 @@
 ## 16. Review round 8.1
 
 - [x] 16.1 Merge resolution drops the regression tests of review tasks 10.1, 11.1, 11.2 and 14.1 (finding: Merge resolution drops the regression tests of review tasks 10.1, 11.1, 11.2 and 14.1) [review] (test: sh tools/guard_lows_test.sh commit-scopes-proofs)
+
+## 17. Review round 8.2
+
+- [ ] 17.1 commit-scopes-proofs re-runs the five groups that the default run and tools_test.sh already run (finding: commit-scopes-proofs re-runs the five groups that the default run and tools_test.sh already run) [review] (test: sh tools/guard_lows_test.sh commit-scopes-once)
