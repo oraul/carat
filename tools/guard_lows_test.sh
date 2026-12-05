@@ -7,7 +7,7 @@
 # prefix-docs, map-order, count-docs, paste-docs, openspec-words, design-parent,
 # paste-reads, deferred-links, scenario-names, readme-ranges, task-ids, commit-scopes,
 # commit-scopes-own, commit-scopes-diff, commit-scopes-rename, commit-scopes-many,
-# commit-scopes-cwd, commit-scopes-proofs
+# commit-scopes-cwd, commit-scopes-proofs, commit-scopes-once
 # Run from anywhere; paths come from this file's place.
 set -u
 here=$(cd "$(dirname "$0")" && pwd)
@@ -505,7 +505,21 @@ group_commit_scopes_proofs() {
   done
 }
 
-groups=${*:-skill-guard skill-matchers skill-docs pager openspec-cmd spec-range prefix-docs map-order count-docs paste-docs openspec-words design-parent paste-reads deferred-links scenario-names readme-ranges task-ids commit-scopes commit-scopes-own commit-scopes-diff commit-scopes-rename commit-scopes-many commit-scopes-cwd commit-scopes-proofs}
+# The proofs group is the single caller of the five commit-scopes groups: the
+# default list and tools/tools_test.sh do not name them again, so no fixture is
+# built twice.
+group_commit_scopes_once() {
+  for g in own diff rename many cwd; do
+    check "commit-scopes-once: the default list leaves out commit-scopes-$g" 0 '^0$' \
+      sh -c 'grep "^groups=" "$1" | grep -c -E -- " commit-scopes-$2( |\}|\$)"; true' _ "$here/guard_lows_test.sh" "$g"
+    check "commit-scopes-once: tools_test.sh runs no case for commit-scopes-$g" 0 '^0$' \
+      sh -c 'grep -c -E -- "^expect .*guard_lows_test.sh\" commit-scopes-$2\$" "$1"; true' _ "$here/tools_test.sh" "$g"
+  done
+  check "commit-scopes-once: the default list keeps commit-scopes-proofs" 0 '^1$' \
+    sh -c 'grep "^groups=" "$1" | grep -c -E -- " commit-scopes-proofs( |\}|\$)"' _ "$here/guard_lows_test.sh"
+}
+
+groups=${*:-skill-guard skill-matchers skill-docs pager openspec-cmd spec-range prefix-docs map-order count-docs paste-docs openspec-words design-parent paste-reads deferred-links scenario-names readme-ranges task-ids commit-scopes commit-scopes-own commit-scopes-diff commit-scopes-rename commit-scopes-many commit-scopes-cwd commit-scopes-proofs commit-scopes-once}
 for g in $groups; do
   case $g in
     skill-guard) group_skill_guard ;;
@@ -532,6 +546,7 @@ for g in $groups; do
     commit-scopes-many) group_commit_scopes_many ;;
     commit-scopes-cwd) group_commit_scopes_cwd ;;
     commit-scopes-proofs) group_commit_scopes_proofs ;;
+    commit-scopes-once) group_commit_scopes_once ;;
     *) echo "unknown group: $g"; exit 2 ;;
   esac
 done

@@ -2102,6 +2102,7 @@ expect "guard lows: the commit-scopes-rename group passes" 0 '^ok   guard lows: 
 expect "guard lows: the commit-scopes-many group passes" 0 '^ok   guard lows: commit-scopes-many$' sh "$here/guard_lows_test.sh" commit-scopes-many
 expect "guard lows: the commit-scopes-cwd group passes" 0 '^ok   guard lows: commit-scopes-cwd$' sh "$here/guard_lows_test.sh" commit-scopes-cwd
 expect "guard lows: the commit-scopes-proofs group passes" 0 '^ok   guard lows: commit-scopes-proofs$' sh "$here/guard_lows_test.sh" commit-scopes-proofs
+expect "guard lows: the commit-scopes-once group passes" 0 '^ok   guard lows: commit-scopes-once$' sh "$here/guard_lows_test.sh" commit-scopes-once
 
 # The commit-scopes group judges the task scopes of a branch against the
 # tasks.md of the change the branch adds, whatever the branch is named; a
