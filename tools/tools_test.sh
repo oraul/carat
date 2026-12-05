@@ -2303,5 +2303,13 @@ mkdir -p "$work/backlog_sweeps"
 expect "backlog sweeps sprint: a directory without the sprint fails the path group" 1 "^fail: task 1 of the sprint does not say: " sh -c 'cd "$1" && sh "$2" path' _ "$work/backlog_sweeps" "$here/backlog_sweeps_sprint_test.sh"
 expect "backlog sweeps sprint: a directory without the sprint fails the capture group" 1 "^fail: task 9 of the sprint does not say: " sh -c 'cd "$1" && sh "$2" capture' _ "$work/backlog_sweeps" "$here/backlog_sweeps_sprint_test.sh"
 
+# The Glass warm plan's wording test (tools/glass_warm_plan_test.sh): an
+# unknown group is refused, and a directory without the sprints fails each group's cited text.
+expect "glass warm plan: an unknown group is refused" 2 "^unknown group: nope$" sh "$here/glass_warm_plan_test.sh" nope
+mkdir -p "$work/glass_warm_plan"
+expect "glass warm plan: a directory without the sprint fails the planned group" 1 "^fail: reading-nav's Decisions does not say: " sh -c 'cd "$1" && sh "$2" planned' _ "$work/glass_warm_plan" "$here/glass_warm_plan_test.sh"
+expect "glass warm plan: a directory without the sprint fails the lines group" 1 "^fail: the palette sprint's task 1 Where does not say: " sh -c 'cd "$1" && sh "$2" lines' _ "$work/glass_warm_plan" "$here/glass_warm_plan_test.sh"
+expect "glass warm plan: a directory without the deferred list fails the title group" 1 "^fail: N8's Accepted when does not say: " sh -c 'cd "$1" && sh "$2" title' _ "$work/glass_warm_plan" "$here/glass_warm_plan_test.sh"
+
 echo "$passed/$total passed"
 test "$passed" -eq "$total"

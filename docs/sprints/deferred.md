@@ -10,3 +10,57 @@ Sprint tasks a delivery did not finish, each with its whole entry.
 - Where: `carat/use_cases/files/delete_path.rb` and `carat/use_cases/files/rename_path.rb`, which check the directory by path and then act by path, against `create_within` of `carat/drivers/disk_files.rb`, which holds the parent by its descriptor
 - Accepted when: a rename and a delete act inside a parent held by its descriptor, so a directory swapped for a link between the check and the act is never followed, each with a test row that swaps the directory, or the entry records the Spinel limit that stops it
 - Entry: only the create is safe against a swap between the caller's check and the act; rename and delete act by path, so an attacker with write access to the tree could swap a checked directory for a link and have the act land outside the root; the fix is rename and delete by descriptor on the port (a `renameat` and an `unlinkat` form beside `create_within`), and whether Spinel can reach those calls is not yet known.
+
+## The sidebar head drops the branch (L11)
+
+- From: the plan of 2026-12-05 (plan-glass-warm), the design refinement council's alignment report: a code bug outside Glass warm round 2's look sprints, set aside by the user's decisions of 2026-12-05
+- Source: the design refinement council's alignment entry L11 (confirmed, code), no sprint task
+- Heading: The sidebar head drops the branch (L11)
+- Where: carat/adapters/frame_presenter.rb:730 (paint_headers) and :766 (paint_header), which read slots.branch, empty for the sidebar head; carat/domain/status_slots.rb (the branch the status bar shows)
+- Accepted when: an adapters_frame_presenter row at 120x36 with the explorer open in a git work tree on branch main reads `proj · main` from col 1 of row 0, the branch the status bar shows as `± main`, and fails before the fix
+- Entry: "explorer 120x36, row 0, col 1, width 30, rows 1. Issue: The sidebar head reads "proj" with no "· main" while the status bar shows the branch (± main). Should: design.md 5: the sidebar head reads project · branch. Fix: Feed the head the branch the status bar shows (frame_presenter paint_head reads slots.branch, which stays empty here)." Re-measure: "Head reads `proj`." The queue's Pool item 1 (`sidebar-head-tidy`) names the same head code (`frame_presenter.rb:765` repeats `slot.rb:78`, `:715` reads the branch through the status bar); whichever is planned first takes both.
+
+## Diff lines run into the last column with no mark (L15)
+
+- From: the plan of 2026-12-05 (plan-glass-warm), the design refinement council's alignment report: a code bug outside Glass warm round 2's look sprints, set aside by the user's decisions of 2026-12-05
+- Source: the design refinement council's alignment entry L15 (refined, code), no sprint task
+- Heading: Diff lines run into the last column with no mark (L15)
+- Where: carat/plugins/git/file_view.rb:293 (diff_rows) and the git panel's row cut, carat/plugins/git/plugin.rb:758
+- Accepted when: once the diff is a window (the next entry), an editor_git_diff row at 120x36 shows a long diff line running to the window's last column and cut clean, with no `…`, as the editor cuts code; while it is still a panel, the line is cut at cols - 3 with a dim `…` at cols - 2; either row fails before the fix
+- Entry: "git-diff 120x36, row 15, col 119, width 1, rows 29. Issue: Diff lines run into col 119 (the screen edge) and are cut with no …: "cut to GREETING_LI" ends in col 119. Should: design.md 1: text never touches the screen edge; a long name ends in a dim …. Fix: Once the diff is a window (L16) it follows the code rule: lines run to the window's last column and are cut clean, no ellipsis, like the editor. While it is still a panel: cut at cols-3 with a dim ellipsis at cols-2." Re-measure: "Once the diff is a window it follows the code rule: clean cut, no `…`."
+
+## The diff opens as a 61-cell panel instead of a split (L16)
+
+- From: the plan of 2026-12-05 (plan-glass-warm), the design refinement council's alignment report: the code part of L16, set aside by the user's decisions of 2026-12-05; its width rule for the status panel is task 1 of docs/sprints/sprint.20261205T113103Z.md
+- Source: the design refinement council's alignment entry L16 (confirmed; the diff as a split is code), no sprint task
+- Heading: The diff opens as a 61-cell panel instead of a split (L16)
+- Where: carat/plugins/git/plugin.rb:168 (`plugin.git.diff_width 60`) and :775 (panel_width); carat/domain/layout.rb:202 (place_slot); test/editor_git_diff.rb
+- Accepted when: an editor_git_diff row at 80x24 and 120x36 opens the diff as a vertical split of the code area, not a 61-cell panel, leaving the code window its share (today at 80x24 the diff panel takes cols 19-79 and leaves 14 code columns), and fails before the fix
+- Entry: "git-diff 120x36, row 1, col 59, width 61, rows 33. Issue: The git panel is 41 cells for status (cols 79-119) and 61 for the diff (cols 59-119): the diff leaves the code window 59 cells, 54 code columns. Should: One width per slot; at least 80 code columns where the terminal allows. Fix: Two parts. Look round: the status panel takes the sidebar width rule (25 at 80, 34 at 120, 37 at 160; today 41 at every size, 51 percent of an 80-column screen). Code: the diff opens as a vertical split of the code area, not a 61-cell panel (at 80x24 it leaves the code window 19 cells, 14 code columns)." Re-measure: "Worse at 80: status panel 39-79 (51%), diff panel 19-79, leaving 14 code columns. Width rule in the look round; diff as a split is code."
+
+## Two side panels leave a code window of 3 columns (N3)
+
+- From: the plan of 2026-12-05 (plan-glass-warm), the design refinement council's alignment report: a code bug outside Glass warm round 2's look sprints, set aside by the user's decisions of 2026-12-05
+- Source: the design refinement council's alignment entry N3 (new, code), no sprint task
+- Heading: Two side panels leave a code window of 3 columns (N3)
+- Where: carat/domain/layout.rb:202 (place_slot); carat/plugins/explorer/plugin.rb:715 (width); carat/plugins/git/plugin.rb:775 (panel_width)
+- Accepted when: an editor row at 80x24 with the explorer open that opens the git panel keeps the code window at least 46 cells (40 code columns plus the 6-cell gutter), the second panel taking the open one's slot, and fails before the fix (today explorer cols 0-30 and git panel cols 39-79 leave 8 cells, 3 code columns); at 120 both panels fit (34 + 34 leave 52 cells)
+- Entry: "side-git 80x24, row 1, col 31, width 8, rows 21. Issue: Explorer (cols 0-30) and git panel (cols 39-79) open together at 80 columns leave the code window 8 cells: 3 code columns. Should: At least 80 code columns where possible, and never a code window too narrow to read. Fix: The code window keeps at least 46 cells (40 code columns plus the 6-cell gutter); a second side panel that would break that takes the open one's slot. With L12 and L16 widths: 25 + 46 at 80 leaves room for one panel only; 34 + 34 at 120 leaves 52 cells." The council's options: G19 "Code window of at least 46 cells; one panel yields: 8. The code always stays readable." over G18 "Both side panels at any width (today): 2. 3 code columns at 80."
+
+## The diff heading draws its marker as ^A (N8)
+
+- From: the plan of 2026-12-05 (plan-glass-warm), the design refinement council's alignment report and the Glass warm council's old item git_diff_title_control_char: a code bug outside Glass warm round 2's look sprints, set aside by the user's decisions of 2026-12-05
+- Source: the design refinement council's alignment entry N8 (new, code); the Glass warm council's old item git_diff_title_control_char, no sprint task
+- Heading: The diff heading draws its marker as ^A (N8)
+- Where: carat/plugins/git/file_view.rb:296 (`rows << "#{DiffTokens::MARK}#{HEADING}"`); carat/plugins/git/diff_tokens.rb:25 (MARK = "\x01"); carat/adapters/float_painter.rb:481 (paint_title) and the panel titles
+- Accepted when: an editor_git_diff row at 80, 120, and 160 columns draws no `^A` and no control character in the diff's rows or title, the heading on the panel's text column (col 60 at 120, not 62), the title reading `Diff <path>`, and a row that shows every float and panel title with its control characters stripped; each fails before the fix
+- Entry: N8: "git-diff 120x36, row 2, cols 60-61. Issue: `^A` drawn (file_view.rb:296 prefixes `\x01`), heading pushed to col 62 (102 at 160, 20 at 80). Fix: Strip control characters from drawn rows and titles." The re-measure: "The diff marker row draws its control character as "^A" (carat/plugins/git/file_view.rb:296 prefixes DiffTokens::MARK "\x01"), pushing "diff against HEAD" two cells right to col 62 (col 102 at 160, col 20 at 80). Should: No control character on screen; text on the panel's text column. Fix: Strip control characters from every drawn row and title; keep the marker out of the drawn text (old item git_diff_title_control_char)." The Glass warm council: "git_diff_title_control_char: keep. A bug: strip control characters from every float and panel title; title it Diff <path>." and its typography fix: "title `Diff <path>`; strip control characters from titles."
+
+## Search shows no [n/m] count (N9)
+
+- From: the plan of 2026-12-05 (plan-glass-warm), the design refinement council's alignment report and the Glass warm council's old item search_count_missing: a code bug outside Glass warm round 2's look sprints, set aside by the user's decisions of 2026-12-05
+- Source: the design refinement council's alignment entry N9 (new, code); the Glass warm council's old item search_count_missing, no sprint task
+- Heading: Search shows no [n/m] count (N9)
+- Where: carat/use_cases/search/find_match.rb and jump_to_match.rb (the match found, its index unknown); carat/adapters/frame_presenter.rb:1216 (paint_message, the command line's right edge); docs/design.md section 2, R4
+- Accepted when: an editor row at 120x36 after `/greet` and `n` shows a dim `[3/12]` right-aligned to cols - 2 (col 118), the same edge as the pending keys, and the count follows `n` and `N`; it fails before the fix
+- Entry: N9: "search 120x36, row 35, cols 108-118. Issue: No `[n/m]` at the right of the command line (R4). Fix: Dim count right-aligned to 118, the same edge as pending keys." The re-measure: "No [n/m] match count at the right of the command line after /greet and n; the right edge of the command line holds nothing. Should: design.md R4: the count at the right of the command line, dim, on the same right edge as pending keys. Fix: Dim "[3/12]" right-aligned to cols-2 (col 118), the same edge as pending keys after L7 (old item search_count_missing)." The Glass warm council: "search_count_missing: keep. A dim [n/m] at the right of the command line, as R4 promises." design.md R4: "the count `[3/12]` at the right of the command line." The queue's Pool item 6 `search-count` names the same count; whichever is planned first takes both. reading-nav's task 6 shows the count in a reading view.
