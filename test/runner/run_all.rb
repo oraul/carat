@@ -71,6 +71,7 @@ require_relative "../domain_reading_headings"
 require_relative "../domain_reading_inline"
 require_relative "../domain_reading_lists"
 require_relative "../domain_reading_quotes"
+require_relative "../domain_reading_tables"
 require_relative "../domain_registers"
 require_relative "../domain_rpc_framer"
 require_relative "../domain_running_task"
@@ -325,6 +326,7 @@ when "domain_reading_headings" then DomainReadingHeadingsTest.main
 when "domain_reading_inline" then DomainReadingInlineTest.main
 when "domain_reading_lists" then DomainReadingListsTest.main
 when "domain_reading_quotes" then DomainReadingQuotesTest.main
+when "domain_reading_tables" then DomainReadingTablesTest.main
 when "domain_registers" then DomainRegistersTest.main
 when "domain_rpc_framer" then DomainRpcFramerTest.main
 when "domain_running_task" then DomainRunningTaskTest.main

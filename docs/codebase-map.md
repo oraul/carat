@@ -1253,6 +1253,7 @@ Rules: docs/conventions.md Testing.
 - `test/domain_buffer_from_docs.rb`
 - `test/domain_reading_lists.rb`
 - `test/domain_reading_quotes.rb`
+- `test/domain_reading_tables.rb`
 
 ### Driver and port tests
 
