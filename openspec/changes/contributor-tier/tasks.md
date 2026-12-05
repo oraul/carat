@@ -2,7 +2,7 @@
 
 ## 1. The agent file (sprint task 1)
 
-- [ ] 1.1 Run the contributor on the middle short tier alias, the same as the reviewer [sprint 1] (test: sh tools/workflow_test.sh contributor-tier)
+- [x] 1.1 Run the contributor on the middle short tier alias, the same as the reviewer [sprint 1] (test: sh tools/workflow_test.sh contributor-tier)
 
 ## 2. The docs (sprint task 2)
 
