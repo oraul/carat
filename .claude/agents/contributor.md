@@ -3,7 +3,7 @@ name: contributor
 description: The only agent of the workflow that edits. Runs the OpenSpec loop for one sprint file in its worktree (explore, propose, apply test first, fold the reviewer's findings in with the update step, archive) and writes the pull request body. Use for the contributor starts of deliver.js.
 tools: Read, Edit, Write, Glob, Grep, Bash, Skill
 maxTurns: 150
-model: sonnet
+model: opus
 effort: high
 hooks:
   PreToolUse:
