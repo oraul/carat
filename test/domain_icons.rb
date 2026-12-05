@@ -42,7 +42,8 @@ module DomainIconsTest
       end
     end
 
-    # Rows are [label, [name, set], glyph].
+    # Rows are [label, [name, set], glyph]. Scenario "Ascii folder" is the
+    # ascii closed folder row.
     t.cases([
       ["ascii closed folder", ["folder_closed", "ascii"], ">"],
       ["ascii open folder", ["folder_open", "ascii"], "-"],
