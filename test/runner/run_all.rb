@@ -33,6 +33,7 @@ require_relative "../docs_start_screen_review"
 require_relative "../docs_theme_groups_review"
 require_relative "../domain_buffer_from_docs"
 require_relative "../domain_command_line_text"
+require_relative "../domain_docs_text_shift"
 require_relative "../domain_folds"
 require_relative "../domain_jump_list"
 require_relative "../adapters_key_decoder"
@@ -298,6 +299,7 @@ when "docs_start_screen_review" then DocsStartScreenReviewTest.main
 when "docs_theme_groups_review" then DocsThemeGroupsReviewTest.main
 when "domain_buffer_from_docs" then DomainBufferFromDocsTest.main
 when "domain_command_line_text" then DomainCommandLineTextTest.main
+when "domain_docs_text_shift" then DomainDocsTextShiftTest.main
 when "domain_folds" then DomainFoldsTest.main
 when "domain_jump_list" then DomainJumpListTest.main
 when "adapters_key_decoder" then AdaptersKeyDecoderTest.main
