@@ -448,7 +448,9 @@ async function verify() {
   if (!h) return 'the head could not be read as a commit id'
   verifiedHead = h
   const st = await run(at(h, `${TOOL} stages`), 'runner: stages')
-  if (!st.ok) return st.output
+  // every caller reads an empty string as a pass, so a failure with no
+  // output is given a reason
+  if (!st.ok) return st.output.trim() ? st.output : `the stages step failed with no output (exit ${st.exit === null ? 'none' : st.exit})`
   const steps = st.output.trim().split('\n').filter((l) => !/^run-exit=/.test(l)).join(' ').split(/\s+/).filter(Boolean)
   for (const s of steps) {
     if (!/^[a-z-]+$/.test(s)) return `unknown stage ${s}`
@@ -463,7 +465,10 @@ async function verify() {
   if (!t.ok) {
     // the refusal lines alone, the other tasks' confirmed lines dropped
     const refused = t.output.split('\n').filter((l) => /^refused /.test(l)).join('\n')
-    return (refused || t.output).slice(-3000)
+    // a wait at a moved head fails and prints nothing, and an empty string
+    // would read as a pass
+    const why = refused || t.output
+    return why.trim() ? why.slice(-3000) : `the tdd proof failed with no output (exit ${t.exit === null ? 'none' : t.exit}), the head may have moved`
   }
   if (!/^confirmed /m.test(t.output)) return 'no done task to prove'
   return null
