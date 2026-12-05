@@ -1246,6 +1246,7 @@ Rules: docs/conventions.md Testing.
 - `test/json.rb`
 - `test/use_cases_toggle_reading.rb`
 - `test/use_cases_docs_surface.rb`
+- `test/domain_reading_headings.rb`
 
 ### Driver and port tests
 

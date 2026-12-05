@@ -66,6 +66,7 @@ require_relative "../domain_messages"
 require_relative "../domain_options_config"
 require_relative "../domain_plugin_manifest"
 require_relative "../domain_rc_parser"
+require_relative "../domain_reading_headings"
 require_relative "../domain_registers"
 require_relative "../domain_rpc_framer"
 require_relative "../domain_running_task"
@@ -315,6 +316,7 @@ when "domain_messages" then DomainMessagesTest.main
 when "domain_options_config" then DomainOptionsConfigTest.main
 when "domain_plugin_manifest" then DomainPluginManifestTest.main
 when "domain_rc_parser" then DomainRcParserTest.main
+when "domain_reading_headings" then DomainReadingHeadingsTest.main
 when "domain_registers" then DomainRegistersTest.main
 when "domain_rpc_framer" then DomainRpcFramerTest.main
 when "domain_running_task" then DomainRunningTaskTest.main
