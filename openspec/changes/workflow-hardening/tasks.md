@@ -24,7 +24,7 @@
 
 ## 4. The tdd owner (sprint task 9)
 
-- [ ] 4.1 Tell the contributor never to start tools/workflow.sh tdd [sprint 9] (test: sh tools/workflow_test.sh tdd-owner-doc)
+- [x] 4.1 Tell the contributor never to start tools/workflow.sh tdd [sprint 9] (test: sh tools/workflow_test.sh tdd-owner-doc)
 - [ ] 4.2 Refuse workflow.sh tdd for the contributor profile of the guard [sprint 9] (test: sh tools/workflow_test.sh tdd-owner-guard)
 - [ ] 4.3 End an earlier detached tdd run of the same change before a new tdd start [sprint 9] (test: sh tools/workflow_test.sh tdd-owner-start)
 
