@@ -11,3 +11,7 @@ In group contributor-tier the row "contributor-tier: the contributor runs on the
 ## The docs (theme 2: sprint task 2)
 
 The sprint puts the doc rows in group contributor-tier, but `workflow.sh tdd` refuses a command another task of the change also names, so task 2 gets a group of its own, contributor-tier-docs, named after the sprint task's heading. Its first row finds in step 2 of docs/workflow.md the sentence that the contributor runs on the same short tier alias as the reviewer, with the reason that the user measured the top tier delivering in about the same time at a much higher cost. Its second row finds no line saying the contributor runs on the top tier in docs/workflow.md, docs/codebase-map.md, .claude/agents/contributor.md, openspec/specs, README.md, and the shell files of tools/; its pattern is built from pieces so the test file never matches itself, and the sprint files and the archive are not read. The grep at the start of the delivery found no such sentence, so the second row passes before the fix and the first row makes the group red.
+
+## The cases gate
+
+The cases gate of tools/gates.sh asks a branch that changes code of tools/workflow_test.sh to add an expect case to tools/tools_test.sh. The fix of task 2.1 adds one line there that runs both groups, contributor-tier and contributor-tier-docs, beside the workflow lines that run named groups, so `make gates` passes once theme 2 lands; theme 1 alone leaves that gate red.
