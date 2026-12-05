@@ -440,7 +440,7 @@ let lastHead = null, headless = [], heads = 0, merges = 0, fixedLiar = false, la
 // the misses: a start of LABEL ends without StructuredOutput N times, and
 // agent() throws as the workflow's does; missRetried names each start
 // started again with the prompt of the start that missed
-const misses = { agentmiss: ['contributor: propose', 1], agentmisstwice: ['contributor: apply 1', 2], agentmissstuck: ['contributor: apply 1', 2] }[scenario]
+const misses = { agentmiss: ['contributor: propose', 1], agentmisstwice: ['contributor: apply 1', 2], agentmissstuck: ['contributor: apply 1', 2], reviewermissonce: ['reviewer: review 1.1', 1], reviewermiss: ['reviewer: review 1.1', 2], plannermiss: ['planner', 2], archivemiss: ['contributor: archive', 2], bodymiss: ['contributor: body', 2], mergermiss: ['merger 1', 2], runnermiss: ['runner: preflight', 2] }[scenario]
 const missed = {}, missPrompt = {}, missRetried = []
 async function agent(prompt, opts) {
   const label = opts.label || opts.agentType
@@ -2328,6 +2328,19 @@ group_agent_output_retry() {
   expect "agent-output-retry: a partial start that closed no task stops by the loop's rule" 0 '"stopped":"a start closed no task \(3 open\)' flow2 agentmissstuck "$a"
 }
 
+group_agent_output_stop() {
+  a='{"change":"c","branch":"chore/c","sprint":"docs/sprints/sprint.20261129T120000Z.md"}'
+  p='{"change":"p","branch":"chore/p","plan":"plan the run_state backlog"}'
+  expect "agent-output-stop: a reviewer start that ends without StructuredOutput is started once more with the same prompt" 0 '"reviewer: review 1\.1","reviewer: review 1\.1","runner: reviewer clean".*"missRetried":\["reviewer: review 1\.1"\]' flow2 reviewermissonce "$a"
+  expect "agent-output-stop: the run goes on after the reviewer's second start" 0 '"merged: abc"' flow2 reviewermissonce "$a"
+  expect "agent-output-stop: a reviewer that misses twice stops the run naming it" 0 '"stopped":"[^"]*reviewer: review 1\.1[^"]*StructuredOutput' flow2 reviewermiss "$a"
+  expect "agent-output-stop: a planner that misses twice stops the run naming it" 0 '"stopped":"[^"]*planner[^"]*StructuredOutput' flow2 plannermiss "$p"
+  expect "agent-output-stop: an archive start that misses twice stops the run naming it" 0 '"stopped":"archive: [^"]*contributor: archive[^"]*StructuredOutput' flow2 archivemiss "$a"
+  expect "agent-output-stop: a body start that misses twice stops the run naming it" 0 '"stopped":"[^"]*contributor: body[^"]*StructuredOutput' flow2 bodymiss "$a"
+  expect "agent-output-stop: a merger that misses twice stops the run naming it" 0 '"stopped":"[^"]*merger 1[^"]*StructuredOutput' flow2 mergermiss "$a"
+  expect "agent-output-stop: a runner that misses twice stops the run naming it" 0 '"stopped":"preflight: [^"]*runner: preflight[^"]*StructuredOutput' flow2 runnermiss "$a"
+}
+
 # labelsof SCENARIO ARGS: the labels of flow2's starts, one line.
 labelsof() { flow2 "$1" "$2" | sed -n 's/^{"labels":\(\[[^]]*\]\).*/\1/p'; }
 # samelabels A B ARGS: same when scenarios A and B start the same agents in order.
@@ -2350,7 +2363,7 @@ group_resume_positional() {
 # One-time checks of a migration, run only by name (tdd proves their
 # tasks so): they read files outside TOOLS_RE or pin content the planner
 # moves, so the default run never fails on them: tidy3 v1-records refs v1-design round15 config-yaml max-reviews-readme.
-for g in ${*:-sprint-check open tdd outcome pr message preflight loop runner wiring agents wait docs tdd2 checks2 open2 stages wiring2 guard docs2 guard2 checks3 wiring3 round3 docs3 round4 final round7 round8 review2 review3 claude conventions prdoc makehelp claude2 moved2 claude3 refs2 gates2 claude4 scope2 gates3 v1-process v1-tools v1-gates origin2 origin3 lanes2 origin4 migration origin5 tidy4 moved3 simplify origin6 origin7 origin8 round10 round11 round12 round13 round14 round16 round17 round18 round20 round21 round22 round23 round24 round25 round26 round27 round28 round29 trim rename round1 keeppin round2 round3b round4b round5b merge-agent merge-guard merge-reads merge-docs merge-allow review-settled resume-head body-words verify-tdd verify-refusal tdd-red title-quote put-refused settled-check tdd-red-file tdd-red-path tasks-superseded map-agents verify-docs tdd-docs review-docs reviewer-agent reviewer-clean branch-subjects settled-docs settled-docs-kept settled-exact settled-runner contributor-clean allow-narrow late-review-tree review-loop-docs tdd-header review-loop-claude proposal-archived proposal-line28 settled-trusted subjects-clean no-hook settled-trust-docs script-subjects map-no-hook settled-stop settled-long proposal-round8 map-reviewer message-write archive-glob config-by-name max-reviews proposal-round9 tools-quiet map-contents runner-exit-line runner-exit-retry tdd-detached tdd-still-running runner-brace-retry resume-positional agent-output-retry}; do
+for g in ${*:-sprint-check open tdd outcome pr message preflight loop runner wiring agents wait docs tdd2 checks2 open2 stages wiring2 guard docs2 guard2 checks3 wiring3 round3 docs3 round4 final round7 round8 review2 review3 claude conventions prdoc makehelp claude2 moved2 claude3 refs2 gates2 claude4 scope2 gates3 v1-process v1-tools v1-gates origin2 origin3 lanes2 origin4 migration origin5 tidy4 moved3 simplify origin6 origin7 origin8 round10 round11 round12 round13 round14 round16 round17 round18 round20 round21 round22 round23 round24 round25 round26 round27 round28 round29 trim rename round1 keeppin round2 round3b round4b round5b merge-agent merge-guard merge-reads merge-docs merge-allow review-settled resume-head body-words verify-tdd verify-refusal tdd-red title-quote put-refused settled-check tdd-red-file tdd-red-path tasks-superseded map-agents verify-docs tdd-docs review-docs reviewer-agent reviewer-clean branch-subjects settled-docs settled-docs-kept settled-exact settled-runner contributor-clean allow-narrow late-review-tree review-loop-docs tdd-header review-loop-claude proposal-archived proposal-line28 settled-trusted subjects-clean no-hook settled-trust-docs script-subjects map-no-hook settled-stop settled-long proposal-round8 map-reviewer message-write archive-glob config-by-name max-reviews proposal-round9 tools-quiet map-contents runner-exit-line runner-exit-retry tdd-detached tdd-still-running runner-brace-retry resume-positional agent-output-retry agent-output-stop}; do
   fn="group_$(printf '%s' "$g" | tr '-' '_')"
   before=$total
   if command -v "$fn" > /dev/null 2>&1; then
