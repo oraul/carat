@@ -42,12 +42,12 @@ module DomainReadingCodeTest
 
   # The reading surface of a window cols wide.
   def self.window(cols)
-    D::DocsSurface.reading(cols.to_i)
+    D::DocsSurface.reading(cols.to_i, true)
   end
 
   # A page with no margin whose measure is cells, so a band starts at 0.
   def self.flat(cells)
-    D::DocsSurface.new(page: true, measure: cells, margin: 0, figure: cells)
+    D::DocsSurface.new(page: true, band: true, measure: cells, margin: 0, figure: cells)
   end
 
   # A row of a band width cells wide: its lead (spaces, or the mark of a

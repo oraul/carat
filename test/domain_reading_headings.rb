@@ -17,7 +17,7 @@ module DomainReadingHeadingsTest
   # method it reaches for every test (docs/spinel-notes.md).
   def self.page(text, width)
     cells = width.to_i
-    surface = D::DocsSurface.new(page: true, measure: cells, margin: 0, figure: cells)
+    surface = D::DocsSurface.new(page: true, band: true, measure: cells, margin: 0, figure: cells)
     raw = D::MarkdownText::READING_RAW_LIMIT
     limit = D::MarkdownText::READING_ROW_LIMIT
     D::MarkdownText.wrap(D::MarkdownText.parse(text.to_s, "unicode", raw, limit, surface), "unicode", limit, surface)
@@ -85,7 +85,7 @@ module DomainReadingHeadingsTest
     # at the left edge, on a page with a margin too.
     long = rows("## " + "word " * 8, 20).split("|")
     t.assert_equal([2, true, true], [long.length, long.all? { |row| row.length <= 20 && !row.start_with?(" ") }, long.all? { |row| !row.include?("#") }], "A heading wraps under its first word: it wraps at 20 cells, every row at the left edge and none holding a marker")
-    placed = D::MarkdownText.wrap(D::MarkdownText.parse("## Title", "unicode", D::MarkdownText::READING_RAW_LIMIT, D::MarkdownText::READING_ROW_LIMIT, D::DocsSurface.reading(80)), "unicode", D::MarkdownText::READING_ROW_LIMIT, D::DocsSurface.reading(80))
+    placed = D::MarkdownText.wrap(D::MarkdownText.parse("## Title", "unicode", D::MarkdownText::READING_RAW_LIMIT, D::MarkdownText::READING_ROW_LIMIT, D::DocsSurface.reading(80, true)), "unicode", D::MarkdownText::READING_ROW_LIMIT, D::DocsSurface.reading(80, true))
     t.assert_equal("    Title", placed.line(0), "a heading starts at the page's margin, never hanging into it")
 
     # The floats keep their heading: its group for every level and no

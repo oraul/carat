@@ -88,7 +88,7 @@ module DomainMarkdownTextTest
     raw = D::MarkdownText::READING_RAW_LIMIT
     limit = D::MarkdownText::READING_ROW_LIMIT
     cells = width.to_i
-    surface = D::DocsSurface.new(page: true, measure: cells, margin: 0, figure: cells)
+    surface = D::DocsSurface.new(page: true, band: true, measure: cells, margin: 0, figure: cells)
     D::MarkdownText.wrap(D::MarkdownText.parse(text.to_s, set.to_s, raw, limit, surface), set.to_s, limit, surface)
   end
 

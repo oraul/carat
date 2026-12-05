@@ -160,7 +160,7 @@ module Carat
           if code
             doc.add_row(row, syntax, fenced)
             doc.set_prefix(doc.count - 1, " " * CODE_INDENT)
-            doc.add_span(at, CODE_INDENT, char_count(row), Highlight::MARKUP_RAW_BLOCK) unless state.reading
+            doc.add_span(at, CODE_INDENT, char_count(row), Highlight::MARKUP_RAW_BLOCK) unless surface.band
           else
             doc.add_row(row, "", 0)
             doc.set_prefix(doc.count - 1, state.prefix) unless state.prefix.empty?
@@ -274,8 +274,8 @@ module Carat
       # with them, at most row_limit rows and no empty one at the end, the
       # prefixes those of the icon set; prose wraps at the surface's
       # measure, a table's rows (figure rows) are left whole within its
-      # figure width, and on the reading surface each fenced block is
-      # drawn as a band (band), and the rows are placed in the page
+      # figure width, and on a surface with a band each fenced block is
+      # drawn as a band (band), and on the reading surface the rows are placed in the page
       # (place).
       #: (DocsText, String, Integer, DocsSurface) -> DocsText
       def self.wrap(doc, set, row_limit, surface)
@@ -283,7 +283,7 @@ module Carat
         row = 0
         while row < doc.count && out.count < row_limit
           first = out.count
-          if surface.reading? && doc.block(row) > 0
+          if surface.band && doc.block(row) > 0
             row = band(doc, row, surface.measure, out, set, row_limit)
             out.mark_figures(first)
           elsif doc.figure?(row)

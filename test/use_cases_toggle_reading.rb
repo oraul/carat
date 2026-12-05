@@ -126,7 +126,7 @@ module UseCasesToggleReadingTest
   # The measure, margin, and figure width of the reading surface of a
   # window cols wide.
   def self.layout(cols)
-    surface = D::DocsSurface.reading(cols)
+    surface = D::DocsSurface.reading(cols, true)
     [surface.measure, surface.margin, surface.figure]
   end
 

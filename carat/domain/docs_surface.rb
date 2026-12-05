@@ -2,7 +2,9 @@ module Carat
   module Domain
     # Where documentation markdown is drawn and the layout that surface
     # needs: page, whether it is a file's reading view (true) or a
-    # documentation float (false); measure, the cells prose wraps at;
+    # documentation float (false); band, whether a fenced block is drawn as
+    # a band (the reading view of a terminal that shows colour) or kept
+    # indented; measure, the cells prose wraps at;
     # margin, the cells a reading row starts in; figure, the cells a
     # table, a code block, or a drawing may grow to. A Data value. The
     # float surface keeps the documentation floats as they are: its
@@ -11,8 +13,9 @@ module Carat
     # wraps at min(READING_MEASURE, W - 4) cells, at least 1, from a
     # margin of max(2, (W - READING_MEASURE) / 2) cells, and a figure may
     # grow to W - 4 cells, at least 1.
-    class DocsSurface < Data.define(:page, :measure, :margin, :figure)
+    class DocsSurface < Data.define(:page, :band, :measure, :margin, :figure)
       # @rbs @page: bool
+      # @rbs @band: bool
       # @rbs @measure: Integer
       # @rbs @margin: Integer
       # @rbs @figure: Integer
@@ -24,18 +27,19 @@ module Carat
       # The surface of a documentation float width cells wide.
       #: (Integer) -> DocsSurface
       def self.float(width)
-        DocsSurface.new(page: false, measure: width, margin: 0, figure: width)
+        DocsSurface.new(page: false, band: false, measure: width, margin: 0, figure: width)
       end
 
-      # The surface of a reading view in a window width cells wide.
-      #: (Integer) -> DocsSurface
-      def self.reading(width)
+      # The surface of a reading view in a window width cells wide, its
+      # fenced blocks drawn as bands when band is set.
+      #: (Integer, bool) -> DocsSurface
+      def self.reading(width, band)
         room = width - EDGE
         room = 1 if room < 1
         measure = room > READING_MEASURE ? READING_MEASURE : room
         margin = (width - READING_MEASURE) / 2
         margin = MIN_MARGIN if margin < MIN_MARGIN
-        DocsSurface.new(page: true, measure: measure, margin: margin, figure: room)
+        DocsSurface.new(page: true, band: band, measure: measure, margin: margin, figure: room)
       end
 
       # The cells a figure of width cells starts in: the margin when it

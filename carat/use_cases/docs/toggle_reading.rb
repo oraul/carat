@@ -4,6 +4,8 @@ require_relative "../../domain/buffer"
 require_relative "../../domain/buffer_list"
 require_relative "../../domain/markdown_text"
 require_relative "../../domain/docs_surface"
+require_relative "../../domain/color_depth"
+require_relative "../../ports/terminal_port"
 require_relative "../outcome"
 require_relative "format_docs"
 
@@ -13,7 +15,9 @@ module Carat
     # or .markdown, in any case), shows the file as reading text in a
     # scratch buffer owned by OWNER and titled TITLE and the path: the
     # rows and styles FormatDocs gives with the reading caps for the
-    # reading surface of the window's width (DocsSurface.reading), loaded
+    # reading surface of the window's width (DocsSurface.reading), its
+    # fenced blocks drawn as bands only where the terminal shows more than
+    # 16 colours and NO_COLOR is not set, loaded
     # in the window as PinHover loads its split, so the buffer list
     # releases it when no window shows it. At most MarkdownText::READING_RAW_LIMIT bytes of
     # the lines are gathered (MarkdownText.gather), a line crossing the
@@ -29,11 +33,13 @@ module Carat
 
       attr_reader :buffers #: Domain::BufferList
       attr_reader :format_docs #: FormatDocs
+      attr_reader :terminal #: Ports::TerminalPort
 
-      #: (buffers: Domain::BufferList, format_docs: FormatDocs) -> void
-      def initialize(buffers:, format_docs:)
+      #: (buffers: Domain::BufferList, format_docs: FormatDocs, terminal: Ports::TerminalPort) -> void
+      def initialize(buffers:, format_docs:, terminal:)
         @buffers = buffers
         @format_docs = format_docs
+        @terminal = terminal
       end
 
       #: (Domain::EditorState, Domain::Command) -> Outcome
@@ -44,7 +50,8 @@ module Carat
         path = source.path_text
         return Outcome.failure(NOT_MARKDOWN) unless markdown?(path)
         text = Domain::MarkdownText.gather(source.lines, Domain::MarkdownText::READING_RAW_LIMIT)
-        docs = @format_docs.call(state, text, Domain::MarkdownText::READING_RAW_LIMIT, Domain::MarkdownText::READING_ROW_LIMIT, Domain::DocsSurface.reading(window.width))
+        band = !@terminal.no_color? && @terminal.colors > Domain::ColorDepth::COLORS_16
+        docs = @format_docs.call(state, text, Domain::MarkdownText::READING_RAW_LIMIT, Domain::MarkdownText::READING_ROW_LIMIT, Domain::DocsSurface.reading(window.width, band))
         buffer = Domain::Buffer.from_docs(docs.texts, docs.styles)
         buffer.owner = OWNER
         buffer.title = TITLE + path

@@ -17,7 +17,7 @@ module DomainReadingInlineTest
   # untyped, and an untyped argument widens the library method it reaches
   # for every test (docs/spinel-notes.md).
   def self.page(text, reading)
-    surface = reading ? D::DocsSurface.new(page: true, measure: 40, margin: 0, figure: 40) : D::DocsSurface.float(40)
+    surface = reading ? D::DocsSurface.new(page: true, band: true, measure: 40, margin: 0, figure: 40) : D::DocsSurface.float(40)
     raw = D::MarkdownText::READING_RAW_LIMIT
     limit = D::MarkdownText::READING_ROW_LIMIT
     D::MarkdownText.wrap(D::MarkdownText.parse(text.to_s, "unicode", raw, limit, surface), "unicode", limit, surface)

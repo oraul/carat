@@ -35,7 +35,7 @@ module UseCasesDocsSurfaceTest
 
     # The surface names which of the two it is, and carries a layout.
     float = D::DocsSurface.float(40)
-    reading = D::DocsSurface.reading(40)
+    reading = D::DocsSurface.reading(40, true)
     t.assert_equal([false, 40, 0, 40, true], [float.reading?, float.measure, float.margin, float.figure, reading.reading?], "the float surface is not the reading surface and holds its width as the measure and the figure, no margin")
 
     # The float surface keeps its indented code and bordered tables.
