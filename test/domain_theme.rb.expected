@@ -1,10 +1,14 @@
 ok   every id has a name
 ok   FloatTitle follows the indent guides, then the popup menu's match and extra groups, and Added, Changed, Removed, LineNrFifth, MsgDim, Folded, StatusLineDim, TabLineName, and DiagnosticUnderline are the last UI groups
-ok   75 UI groups, thirty syntax groups, thirteen file-icon groups, six markup groups
+ok   75 UI groups, thirty syntax groups, thirteen file-icon groups, twelve markup groups
 ok   the start screen gem's two seam groups follow DiagnosticUnderline and no plugin token may carry them
 ok   the sidebar head's three groups follow StartGemRight and no plugin token may carry them
 ok   the sidebar head's groups have no background of their own, so they carry no fill
 ok   the markup groups after the file-icon groups
+ok   the reading tones follow MARKUP_RAW_BLOCK in order and COUNT follows them
+ok   the reading tones' names
+ok   the layers follow COUNT
+ok   a plugin token may name a reading tone, and COUNT is none
 ok   the status bar's groups follow Neovim's
 ok   the status bar's count groups follow its lsp groups
 ok   names by id
@@ -16,6 +20,7 @@ ok   a file-icon group
 ok   the last file-icon group
 ok   a markup group
 ok   the last markup group
+ok   a reading tone
 ok   a UI group is not a token group
 ok   nor is a new UI group
 ok   nor an indent guide group
@@ -364,7 +369,62 @@ ok   light_plus: the sidebar layer meets the contrast rule at 24 bits
 ok   light_plus: the sidebar layer meets the contrast rule at 256 colors
 ok   a group in a float is drawn over NormalFloat's background
 ok   a group with a background of its own keeps it in a float, one without a foreground takes NormalFloat's
-ok   one_dark's markup groups: blue bold headings, bold and italic text, green code, underlined cyan links, gray blocks
+ok   one_dark's markup groups: plain headings, bold and italic text, code in the text color, underlined links in the text color, gray blocks
+ok   carat-dark: @markup.heading is the text color, not blue, bold only at 16 colors
+ok   carat-dark: @markup.heading.title is the text color and bold at 24 bits and at 16 colors
+ok   carat-dark: the minor heading and the strike are dim
+ok   carat-dark: @markup.mark is faint, as the line numbers are
+ok   carat-dark: @markup.raise is the text color on NormalFloat's background
+ok   carat-dark: @markup.raise.label is faint on the raise
+ok   carat-dark: @markup.raw is the text color on the raise, not the string color
+ok   carat-dark: @markup.link.label is the text color underlined, not cyan
+ok   carat-dark: strong, italic, and the raw block keep their looks
+ok   carat-light: @markup.heading is the text color, not blue, bold only at 16 colors
+ok   carat-light: @markup.heading.title is the text color and bold at 24 bits and at 16 colors
+ok   carat-light: the minor heading and the strike are dim
+ok   carat-light: @markup.mark is faint, as the line numbers are
+ok   carat-light: @markup.raise is the text color on NormalFloat's background
+ok   carat-light: @markup.raise.label is faint on the raise
+ok   carat-light: @markup.raw is the text color on the raise, not the string color
+ok   carat-light: @markup.link.label is the text color underlined, not cyan
+ok   carat-light: strong, italic, and the raw block keep their looks
+ok   one_dark: @markup.heading is the text color, not blue, bold only at 16 colors
+ok   one_dark: @markup.heading.title is the text color and bold at 24 bits and at 16 colors
+ok   one_dark: the minor heading and the strike are dim
+ok   one_dark: @markup.mark is faint, as the line numbers are
+ok   one_dark: @markup.raise is the text color on NormalFloat's background
+ok   one_dark: @markup.raise.label is faint on the raise
+ok   one_dark: @markup.raw is the text color on the raise, not the string color
+ok   one_dark: @markup.link.label is the text color underlined, not cyan
+ok   one_dark: strong, italic, and the raw block keep their looks
+ok   one_light: @markup.heading is the text color, not blue, bold only at 16 colors
+ok   one_light: @markup.heading.title is the text color and bold at 24 bits and at 16 colors
+ok   one_light: the minor heading and the strike are dim
+ok   one_light: @markup.mark is faint, as the line numbers are
+ok   one_light: @markup.raise is the text color on NormalFloat's background
+ok   one_light: @markup.raise.label is faint on the raise
+ok   one_light: @markup.raw is the text color on the raise, not the string color
+ok   one_light: @markup.link.label is the text color underlined, not cyan
+ok   one_light: strong, italic, and the raw block keep their looks
+ok   dark_plus: @markup.heading is the text color, not blue, bold only at 16 colors
+ok   dark_plus: @markup.heading.title is the text color and bold at 24 bits and at 16 colors
+ok   dark_plus: the minor heading and the strike are dim
+ok   dark_plus: @markup.mark is faint, as the line numbers are
+ok   dark_plus: @markup.raise is the text color on NormalFloat's background
+ok   dark_plus: @markup.raise.label is faint on the raise
+ok   dark_plus: @markup.raw is the text color on the raise, not the string color
+ok   dark_plus: @markup.link.label is the text color underlined, not cyan
+ok   dark_plus: strong, italic, and the raw block keep their looks
+ok   light_plus: @markup.heading is the text color, not blue, bold only at 16 colors
+ok   light_plus: @markup.heading.title is the text color and bold at 24 bits and at 16 colors
+ok   light_plus: the minor heading and the strike are dim
+ok   light_plus: @markup.mark is faint, as the line numbers are
+ok   light_plus: @markup.raise is the text color on NormalFloat's background
+ok   light_plus: @markup.raise.label is faint on the raise
+ok   light_plus: @markup.raw is the text color on the raise, not the string color
+ok   light_plus: @markup.link.label is the text color underlined, not cyan
+ok   light_plus: strong, italic, and the raw block keep their looks
+ok   the tones take the current palettes' values: no new colour
 ok   carat-dark in a float at 24 bits
 ok   carat-dark in a float at 256 colors
 ok   carat-light in a float at 24 bits
@@ -421,4 +481,4 @@ ok   vt100
 ok   xterm-color
 ok   a -16color name
 ok   another COLORTERM
-domain_theme: 423 passed, 0 failed
+domain_theme: 483 passed, 0 failed
