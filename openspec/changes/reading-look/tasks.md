@@ -28,7 +28,7 @@
 ## 5. Code, rules, images, footnotes, and diagrams (sprint tasks 10, 11, and 13)
 
 - [x] 5.1 Draw a fenced block as a raise band hung 2 cells into the margin with a label and faint wrapped-row marks [sprint 10] (test: make test-one T=test/domain_reading_code.rb)
-- [ ] 5.2 Highlight a fence named by a short name as its filetype [sprint 10] (test: make test-one T=test/adapters_hover.rb)
+- [x] 5.2 Highlight a fence named by a short name as its filetype [sprint 10] (test: make test-one T=test/adapters_hover.rb)
 - [ ] 5.3 Keep a 2-cell code indent in place of the band without colour [sprint 10] (test: make test-one T=test/use_cases_reading_colour.rb)
 - [ ] 5.4 Draw the thematic break as a centred rule and an image as the word image and its alt text [sprint 11] (test: make test-one T=test/domain_reading_rules.rb)
 - [ ] 5.5 Draw footnote references as superscripts and collect the notes under a rule [sprint 11] (test: make test-one T=test/domain_reading_footnotes.rb)
