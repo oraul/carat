@@ -2373,7 +2373,7 @@ group_agent_output_error() {
   a='{"change":"c","branch":"chore/c","sprint":"docs/sprints/sprint.20261129T120000Z.md"}'
   expect "agent-output-error: a contributor start that throws another error is not started again" 0 '"labels":\["runner: worktree","runner: preflight","contributor: propose"\],' flow2 agentthrow "$a"
   expect "agent-output-error: the run stops with the contributor's error text, not as a partial start" 0 '"stopped":"contributor: the contributor start contributor: propose failed: unknown agent type: contributor"' flow2 agentthrow "$a"
-  expect "agent-output-error: a reviewer start that throws another error is not started again" 0 '"reviewer: review 1\.1"\],' flow2 reviewerthrow "$a"
+  expect "agent-output-error: a reviewer start that throws another error is not started again" 0 '"runner: contributor clean","reviewer: review 1\.1","runner: reviewer clean"\],' flow2 reviewerthrow "$a"
   expect "agent-output-error: the run stops with the reviewer's error text, not a missed StructuredOutput" 0 '"stopped":"the reviewer start reviewer: review 1\.1 failed: the run was aborted"' flow2 reviewerthrow "$a"
   expect "agent-output-error: a missed StructuredOutput still reads as one" 0 '"stopped":"[^"]*reviewer: review 1\.1 ended twice without calling StructuredOutput' flow2 reviewermiss "$a"
 }

@@ -221,26 +221,34 @@ async function shell(command, label) {
 const run = (command, label) => shell(`cd ${tree} && ${command}`, label)
 
 // start: one agent start; agent() throws when the agent ends without
-// calling StructuredOutput, so a throw starts it once more with the same
-// prompt and options, and a second throw is a miss, { missed, why }, the
-// why naming the agent and its label. Every agent starts through it: a
-// contributor's miss is a partial start, any other's stops the run.
+// calling StructuredOutput, so a throw whose text names StructuredOutput
+// starts it once more with the same prompt and options, and a second one
+// is a miss, { missed, why }, the why naming the agent and its label. Any
+// other throw (an unknown agent type, a schema error, an abort) is not
+// retried: it comes back as { missed, failed, why }, the why carrying the
+// error's text, and every log line of a throw carries it too. Every agent
+// starts through it: a contributor's miss is a partial start, its failure
+// and any other agent's miss or failure stop the run.
 async function start(prompt, opts) {
   for (let attempt = 1; attempt <= 2; attempt++) {
     try {
       return await agent(prompt, opts)
     } catch (e) {
-      log(`${opts.label}: ended without StructuredOutput (${attempt} of 2)`)
+      const text = String((e && e.message) || e).slice(0, 500)
+      log(`${opts.label}: ${text} (${attempt} of 2)`)
+      if (!/StructuredOutput/.test(text)) return { missed: true, failed: true, why: `the ${opts.agentType} start ${opts.label} failed: ${text}` }
     }
   }
   return { missed: true, why: `the ${opts.agentType} start ${opts.label} ended twice without calling StructuredOutput` }
 }
 
 // contributor: a contributor start; a miss is a partial start, so the loop
-// counts the open tasks again and goes on or stops as for any partial start.
+// counts the open tasks again and goes on or stops as for any partial start;
+// a failure, which no further start repairs, is a stopped start.
 async function contributor(task, label) {
   const w = await start(`${task}\n\nChange: ${change}. Worktree: ${tree} (work only there). Branch: ${branch}. Base: origin/main. ${sprint ? `Sprint file: ${sprint}.` : ''} Follow .claude/agents/contributor.md.`,
     { agentType: 'contributor', schema: WORK, label })
+  if (w && w.failed) return { status: 'stopped', summary: w.why, question: w.why }
   return w && w.missed ? { status: 'partial', summary: w.why } : w
 }
 
