@@ -135,18 +135,214 @@ ok   The mark and label groups in every palette: one_dark
 ok   The mark and label groups in every palette: one_light
 ok   The mark and label groups in every palette: dark_plus
 ok   The mark and label groups in every palette: light_plus
-ok   the bar is carat-blue's sapphire
+ok   the bar is carat-blue's sapphire: its BLUE equals its MARK
+ok   MARK is the carat themes' accent: the selected row's bar and the current match share it in carat-dark, apart from BLUE
+ok   MARK is the carat themes' accent: the selected row's bar and the current match share it in carat-light, apart from BLUE
+ok   dark BG
+ok   dark FG
+ok   dark TAB_NAME
+ok   dark DIM
+ok   dark FAINT
+ok   dark GUIDE
+ok   dark GUIDE_SCOPE
+ok   dark BORDER
+ok   dark ON_SEARCH
+ok   dark PANEL
+ok   dark PANEL_FG
+ok   dark PANEL_DIM
+ok   dark MARK
+ok   dark PANEL_NC
+ok   dark FLOAT
+ok   dark SELECTION
+ok   dark CURSOR_LINE
+ok   dark SEARCH
+ok   dark INC_SEARCH
+ok   dark ON_ACCENT
+ok   dark ON_STRONG
+ok   dark PANEL_YELLOW
+ok   dark PANEL_GREEN
+ok   dark PANEL_RED
+ok   dark PANEL_BLUE
+ok   dark PANEL_CYAN
+ok   dark RED
+ok   dark ORANGE
+ok   dark YELLOW
+ok   dark GREEN
+ok   dark CYAN
+ok   dark BLUE
+ok   dark PURPLE
+ok   dark DIFF_ADD
+ok   dark DIFF_CHANGE
+ok   dark DIFF_DELETE
+ok   dark DIFF_TEXT
+ok   dark COMMENT
+ok   dark KEYWORD
+ok   dark CONTROL
+ok   dark FUNCTION
+ok   dark TYPE
+ok   dark STRING
+ok   dark NUMBER
+ok   dark CONSTANT
+ok   dark OPERATOR
+ok   dark PREPROC
+ok   dark SPECIAL
+ok   dark IDENTIFIER
+ok   dark ESCAPE
+ok   dark RAISE
+ok   dark RAISE_FLOAT
+ok   dark SHADOW
+ok   dark SHADOW_FG
+ok   dark RAW_FG
+ok   dark BAND
+ok   dark PILL
+ok   light BG
+ok   light FG
+ok   light TAB_NAME
+ok   light DIM
+ok   light FAINT
+ok   light GUIDE
+ok   light GUIDE_SCOPE
+ok   light BORDER
+ok   light ON_SEARCH
+ok   light PANEL
+ok   light PANEL_FG
+ok   light PANEL_DIM
+ok   light MARK
+ok   light PANEL_NC
+ok   light FLOAT
+ok   light SELECTION
+ok   light CURSOR_LINE
+ok   light SEARCH
+ok   light INC_SEARCH
+ok   light ON_ACCENT
+ok   light ON_STRONG
+ok   light PANEL_YELLOW
+ok   light PANEL_GREEN
+ok   light PANEL_RED
+ok   light PANEL_BLUE
+ok   light PANEL_CYAN
+ok   light RED
+ok   light ORANGE
+ok   light YELLOW
+ok   light GREEN
+ok   light CYAN
+ok   light BLUE
+ok   light PURPLE
+ok   light DIFF_ADD
+ok   light DIFF_CHANGE
+ok   light DIFF_DELETE
+ok   light DIFF_TEXT
+ok   light COMMENT
+ok   light KEYWORD
+ok   light CONTROL
+ok   light FUNCTION
+ok   light TYPE
+ok   light STRING
+ok   light NUMBER
+ok   light CONSTANT
+ok   light OPERATOR
+ok   light PREPROC
+ok   light SPECIAL
+ok   light IDENTIFIER
+ok   light ESCAPE
+ok   light RAISE
+ok   light RAISE_FLOAT
+ok   light SHADOW
+ok   light SHADOW_FG
+ok   light RAW_FG
+ok   light BAND
+ok   light PILL
+ok   dark FG on BG
+ok   dark FG on CURSOR_LINE
+ok   dark FG on FLOAT
+ok   dark FG on SELECTION
+ok   dark RAW_FG on RAISE
+ok   dark PANEL_FG on PANEL
+ok   dark PANEL_FG on PILL
+ok   dark COMMENT on BG
+ok   dark COMMENT on FLOAT
+ok   dark KEYWORD on BG
+ok   dark KEYWORD on CURSOR_LINE
+ok   dark KEYWORD on FLOAT
+ok   dark KEYWORD on PANEL_NC
+ok   dark FAINT on BG
+ok   dark FAINT on FLOAT
+ok   dark RED on BG
+ok   dark RED on FLOAT
+ok   dark PANEL_DIM on PANEL
+ok   dark PANEL_GREEN on PANEL
+ok   dark PANEL_RED on PANEL
+ok   dark MARK on FLOAT
+ok   dark ON_ACCENT on INC_SEARCH
+ok   dark ON_SEARCH on SEARCH
+ok   dark ON_STRONG on GREEN
+ok   dark ON_STRONG on PURPLE
+ok   dark ON_STRONG on CYAN
+ok   dark DIM on PANEL_NC
+ok   dark FAINT on PANEL_NC
+ok   dark KEYWORD on BAND
+ok   dark COMMENT on BAND
+ok   dark RED on BAND
+ok   dark FG on BAND
+ok   dark FUNCTION on BAND
+ok   dark PURPLE on BAND
+ok   dark FAINT on BAND
+ok   dark BORDER on FLOAT
+ok   dark SELECTION on BG
+ok   dark FLOAT on BG
+ok   dark SHADOW on BG
+ok   dark PILL on PANEL
+ok   light FG on BG
+ok   light FG on CURSOR_LINE
+ok   light FG on FLOAT
+ok   light FG on SELECTION
+ok   light RAW_FG on RAISE
+ok   light PANEL_FG on PANEL
+ok   light PANEL_FG on PILL
+ok   light COMMENT on BG
+ok   light COMMENT on FLOAT
+ok   light KEYWORD on BG
+ok   light KEYWORD on CURSOR_LINE
+ok   light KEYWORD on FLOAT
+ok   light KEYWORD on PANEL_NC
+ok   light FAINT on BG
+ok   light FAINT on FLOAT
+ok   light RED on BG
+ok   light RED on FLOAT
+ok   light PANEL_DIM on PANEL
+ok   light PANEL_GREEN on PANEL
+ok   light PANEL_RED on PANEL
+ok   light MARK on FLOAT
+ok   light ON_ACCENT on INC_SEARCH
+ok   light ON_SEARCH on SEARCH
+ok   light ON_STRONG on GREEN
+ok   light ON_STRONG on PURPLE
+ok   light ON_STRONG on CYAN
+ok   light DIM on PANEL_NC
+ok   light FAINT on PANEL_NC
+ok   light KEYWORD on BAND
+ok   light COMMENT on BAND
+ok   light RED on BAND
+ok   light FG on BAND
+ok   light FUNCTION on BAND
+ok   light PURPLE on BAND
+ok   light FAINT on BAND
+ok   light BORDER on FLOAT
+ok   light SELECTION on BG
+ok   light FLOAT on BG
+ok   light SHADOW on BG
+ok   light PILL on PANEL
 ok   StatusLineDim is PANEL_DIM on the bar's background, not bold: carat-dark on the terminal's background
 ok   StatusLineDim shares the bar's background: carat-dark on the terminal's background
 ok   StatusLineDim is PANEL_DIM on the bar's background, not bold: carat-dark on the theme's background
 ok   StatusLineDim shares the bar's background: carat-dark on the theme's background
-ok   PANEL_DIM reads on the bar at 24 bits, 256 colors, and 16 colors: carat-dark [540, 518, 1667]
+ok   PANEL_DIM reads on the bar at 24 bits, 256 colors, and 16 colors: carat-dark [620, 478, 1667]
 ok   StatusLine leads in bold and StatusLineDim does not at 16 colors: carat-dark
 ok   StatusLineDim is PANEL_DIM on the bar's background, not bold: carat-light on the terminal's background
 ok   StatusLineDim shares the bar's background: carat-light on the terminal's background
 ok   StatusLineDim is PANEL_DIM on the bar's background, not bold: carat-light on the theme's background
 ok   StatusLineDim shares the bar's background: carat-light on the theme's background
-ok   PANEL_DIM reads on the bar at 24 bits, 256 colors, and 16 colors: carat-light [493, 479, 1667]
+ok   PANEL_DIM reads on the bar at 24 bits, 256 colors, and 16 colors: carat-light [553, 508, 1667]
 ok   StatusLine leads in bold and StatusLineDim does not at 16 colors: carat-light
 ok   StatusLineDim is PANEL_DIM on the bar's background, not bold: carat-blue on the terminal's background
 ok   StatusLineDim shares the bar's background: carat-blue on the terminal's background
@@ -551,4 +747,4 @@ ok   vt100
 ok   xterm-color
 ok   a -16color name
 ok   another COLORTERM
-domain_theme: 553 passed, 0 failed
+domain_theme: 749 passed, 0 failed

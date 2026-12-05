@@ -90,7 +90,7 @@ ok   The buffer picker's rows in both themes: the same rows, the title on the to
 ok   The recent files picker's rows in ASCII: + and - on the edges, | at the sides
 ok   The selected row under truecolor: ▎ in PmenuMarkSel, the label in PmenuLabelSel, the padding in PmenuSel, the next row in Pmenu with its folder dim in PmenuExtra
 ok   no > on any row, the bar sapphire and bold and the label bold, in the selection fill's colors
-ok   the bar is the theme's sapphire on the selection color
+ok   the bar is the theme's clay accent on the selection color
 ok   The selected row at 16 colors: the bar and the label reverse and bold, as the fill is reverse
 ok   The selected row under NO_COLOR: ▎, the bar and the bold label in their groups, the edge in ASCII
 ok   The selected row under option.icons ascii: ▎ in PmenuMarkSel and the label in PmenuLabelSel
