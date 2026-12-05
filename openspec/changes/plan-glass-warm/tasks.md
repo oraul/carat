@@ -23,3 +23,9 @@
 ## 6. reading-nav, the follow-up tasks
 
 - [x] 6.1 write sprint 20261204T152749Z (test: sh tools/workflow.sh sprint-check docs/sprints/sprint.20261204T152749Z.md)
+
+## 7. Review findings
+
+- [ ] 7.1 Decisions line still says Glass warm round 2 is not yet planned (finding: Decisions line still says Glass warm round 2 is not yet planned) [review] (test: sh tools/glass_warm_plan_test.sh planned)
+- [ ] 7.2 Two Where citations in the palette sprint are one line off main (finding: Two Where citations in the palette sprint are one line off main) [review] (test: sh tools/glass_warm_plan_test.sh lines)
+- [ ] 7.3 N8's Accepted when clause has a garbled phrase (finding: N8's Accepted when clause has a garbled phrase) [review] (test: sh tools/glass_warm_plan_test.sh title)

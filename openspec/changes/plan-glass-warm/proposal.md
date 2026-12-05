@@ -44,5 +44,6 @@ This change is outside the roadmap of `docs/architecture.md`: it plans work and 
 ## Impact
 
 - Five new sprint files, the reading-nav sprint file, `docs/sprints/deferred.md`, and `docs/queue-feature.md`.
+- The review's wording test, `tools/glass_warm_plan_test.sh`, its refusal cases in `tools/tools_test.sh`, and its line in `docs/codebase-map.md`.
 - No delta specs (`skip_specs: true`).
 - CLAUDE.md: unchanged, no process file changes.

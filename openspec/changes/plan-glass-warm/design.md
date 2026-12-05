@@ -33,6 +33,7 @@ The request names five sprint files on track B, in order: the palette, three loo
   - the 2026-12-04 Track D bullet, whose words reading-nav's Decisions line keeps;
   - the Order line's list of merged pull requests.
 - The six code bugs go to `docs/sprints/deferred.md` in its entry format. Each names the queue item that shares its code (Pool 1 for L11, Pool 6 for N9).
+- The review's findings are pinned by `tools/glass_warm_plan_test.sh`, one group per finding, red before each fix. It reads the sprint files' wording only; tools/tools_test.sh runs its refusals in an empty directory, and the test, its tools_test cases, and its docs/codebase-map.md line are dropped once the palette sprint is delivered.
 
 ## Risks
 
