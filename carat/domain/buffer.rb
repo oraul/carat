@@ -68,7 +68,7 @@ module Carat
     # row of a plugin scratch buffer drawn as the current entry (-1 for
     # none), cleared whenever the plugin replaces the lines. outline is a
     # reading view's headings, one string per row (a heading's text on its
-    # row, "" on any other; empty for every other buffer), which the winbar
+    # row, "" on any other; NO_OUTLINE for every other buffer), which the winbar
     # reads the section from. A Struct record: mutable, with a reader and a
     # writer per member.
     class Buffer < Struct.new(:lines, :path, :line_ending, :saved_change, :owner, :title, :keymap, :sign_layers, :changes, :id, :transaction, :last_transaction, :closed_count, :feed, :undo, :filetype, :syntax, :syntax_cache, :global_marks, :last_cursor, :diagnostics, :diagnostic_marks, :styles, :readonly, :listed, :fold_lists, :marked_folds, :marked_fold_copies, :marked_row, :outline, keyword_init: true)
@@ -141,7 +141,7 @@ module Carat
         self.marked_folds = []
         self.marked_fold_copies = []
         self.marked_row = -1
-        self.outline = []
+        self.outline = NO_OUTLINE
       end
 
       # Has splice move folds, a window's, with every edit; once only.
@@ -280,6 +280,9 @@ module Carat
       # title, which the file's path follows.
       READING_OWNER = "reading"
       READING_TITLE = "[reading] "
+      # The outline of every buffer that is no reading view: one row with
+      # no heading, shared, so a buffer costs no array for it.
+      NO_OUTLINE = [""]
 
       # Whether the buffer is a reading view of a Markdown file.
       #: () -> bool
