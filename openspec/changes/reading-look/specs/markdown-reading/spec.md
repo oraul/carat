@@ -30,6 +30,72 @@ In a window W columns wide the reading view SHALL wrap its prose, ragged right, 
 - **WHEN** the same file shows in a 100-column window
 - **THEN** the rows start 14 cells in and none holds more than 72 columns of text
 
+### Requirement: The reading view keeps code spans literal and draws inline marks in their tones
+A code span SHALL keep every byte between its backticks in the reading view and in the documentation floats, so `**kwargs` and `a_b_c` read as written with no strong or italic run inside. In the reading view a code span SHALL be drawn in `@markup.raise`, a link's text in `@markup.link.label` with its target never shown, strong text in `@markup.strong`, emphasized text in `@markup.italic`, and struck text in `@markup.strikethrough` with its tildes dropped.
+
+#### Scenario: A code span keeps its markers
+- **WHEN** the reading view of a Markdown file holding the code spans `**kwargs` and `a_b_c` shows
+- **THEN** its row reads `**kwargs` and `a_b_c` as written, each drawn in `@markup.raise`, with no strong or italic run
+
+#### Scenario: Inline marks in their tones
+- **WHEN** the reading view of a Markdown file holding a link, a strong run, an emphasized run, and a struck run shows
+- **THEN** the link's text is drawn in `@markup.link.label` and its target is not shown, and the other runs in `@markup.strong`, `@markup.italic`, and `@markup.strikethrough`, the tildes dropped
+
+### Requirement: The reading view draws bullets and tasks with faint marks
+In the reading view a list item SHALL start 3 cells in per nesting level, at most four levels drawn and a deeper item at the fourth, with `•` at the first level and `◦` below it in `@markup.mark`, then two spaces and its text. A task item SHALL start with `○` in `@markup.mark` when open, or `✓` in `@markup.heading.minor` with its text in the same tone when done. A wrapped item SHALL continue under its text, and with `option.icons ascii` the marks SHALL be `*`, `-`, `o`, and `x`.
+
+#### Scenario: A bullet list nests up to four levels
+- **WHEN** the reading view of a Markdown file holding a bullet list nested five levels deep shows
+- **THEN** the first level reads `•  text`, each deeper level starts 3 cells further in with `◦`, and the fifth is drawn at the fourth level, each mark in `@markup.mark`
+
+#### Scenario: A task list
+- **WHEN** the reading view of a Markdown file holding `- [ ] open` and `- [x] done` shows
+- **THEN** the first row reads `○  open` with `○` in `@markup.mark`, and the second `✓  done` with the row in `@markup.heading.minor`
+
+#### Scenario: A wrapped item hangs under its text
+- **WHEN** a list item longer than the measure shows
+- **THEN** each later row starts under the first row's text
+
+#### Scenario: List marks under ascii
+- **WHEN** `option.icons ascii` is set and the reading view of a Markdown file holding a nested list and a task list shows
+- **THEN** the marks are `*`, `-`, `o`, and `x`, and no row holds a character above code point 127
+
+### Requirement: The reading view right-aligns the numbers of an ordered list
+In the reading view an ordered item SHALL start with its number and delimiter in `@markup.heading.minor`, left-padded to the widest number of its list so the delimiters stand in one column, and its text one cell after the delimiter.
+
+#### Scenario: An ordered list aligns its numbers
+- **WHEN** the reading view of a Markdown file holding an ordered list of ten items shows
+- **THEN** `9.` stands under `10.`, each number and delimiter in `@markup.heading.minor`, and each text starts one cell after its delimiter
+
+### Requirement: The reading view draws quotes in dim with no bar
+In the reading view a block quote SHALL be drawn in `@markup.quote` (dim and italic), indented 3 cells per depth with no bar at any depth, and a wrapped quote SHALL continue at its text column.
+
+#### Scenario: A quote has no bar
+- **WHEN** the reading view of a Markdown file holding a quote and a quote inside it shows
+- **THEN** their rows start 3 and 6 cells in, drawn in `@markup.quote`, and no row holds `│` or `|`
+
+#### Scenario: A wrapped quote hangs at its text column
+- **WHEN** a quote longer than the measure shows
+- **THEN** each later row starts at the quote's text column
+
+### Requirement: The reading view names a callout by its kind
+In the reading view a GitHub callout (`[!NOTE]`, `[!TIP]`, `[!IMPORTANT]`, `[!WARNING]`, or `[!CAUTION]`) SHALL drop its bracket tag and start with its kind word (`Note`, `Tip`, `Important`, `Warning`, `Caution`) in `@markup.heading.minor`, a warning or a caution first drawing `▲` in the warning tone. Any other tag SHALL stay text.
+
+#### Scenario: A callout names its kind
+- **WHEN** the reading view of a Markdown file holding the quote `> [!NOTE]` and `> Keep this.`, and another holding `> [!WARNING]` and `> Take care.`, shows
+- **THEN** the rows read `Note Keep this.` and `▲ Warning Take care.`, the kind words in `@markup.heading.minor` and the triangle in the warning tone, with no bracket tag
+
+#### Scenario: An unknown callout tag stays text
+- **WHEN** the reading view of a Markdown file holding the quote `> [!OTHER] text` shows
+- **THEN** the row keeps `[!OTHER] text`
+
+### Requirement: The reading view parts headings by blank rows
+In the reading view one blank row SHALL follow the title, a later level-one heading, and a level-two heading, and two blank rows SHALL precede a later level-one and a level-two heading and one a level-three heading and the minor ones, every other gap staying one row.
+
+#### Scenario: Blank rows around a heading
+- **WHEN** the reading view of a Markdown file holding a paragraph, a level-two heading, a paragraph, a level-three heading, and a paragraph shows
+- **THEN** two blank rows precede the level-two heading and one follows it, one blank row precedes the level-three heading and none follows it
+
 ## MODIFIED Requirements
 
 ### Requirement: The reading toggle shows a Markdown buffer as reading text
@@ -37,8 +103,61 @@ In normal mode `<leader>dr` (`docs.toggle_reading`) SHALL, in a window showing a
 
 #### Scenario: Toggling a Markdown buffer into the reading view
 - **WHEN** a window shows `notes.md` holding a heading, a paragraph, a list, a quote, and a fenced block, and `<leader>dr` is typed
-- **THEN** the window shows `[reading] notes.md` with the heading's text, the paragraph without markers, bullet rows, bar rows, and the code inside a frame, no row wider than the window
+- **THEN** the window shows `[reading] notes.md` with the heading's text, the paragraph without markers, bullet rows, indented quote rows, and the code inside a frame, no row wider than the window
 
 #### Scenario: A buffer that is not Markdown
 - **WHEN** a window shows `main.rb` and `<leader>dr` is typed
 - **THEN** the message reads `Not a Markdown buffer` and the window still shows `main.rb`
+
+### Requirement: The reading view draws headings in their style
+In the reading view a heading SHALL read as its text with no marker, colour, or underline, starting at the page's left edge and wrapping at the measure under its first word: the first level-one heading in `@markup.heading.title`, a level-one to level-three heading in `@markup.heading`, and a level-four to level-six heading in `@markup.heading.minor`.
+
+#### Scenario: A heading in the reading view
+- **WHEN** the reading view of a Markdown file holding the line `## Title` shows
+- **THEN** its row reads `Title`, drawn in `@markup.heading`
+
+#### Scenario: The first level one heading is the title
+- **WHEN** the reading view of a Markdown file holding `# Guide`, a paragraph, and `# Other` shows
+- **THEN** `Guide` is drawn in `@markup.heading.title` with one blank row below it, and `Other` in `@markup.heading`
+
+#### Scenario: Minor headings take their tone
+- **WHEN** the reading view of a Markdown file holding a level-three and a level-four heading shows
+- **THEN** the level-three heading is drawn in `@markup.heading` and the level-four heading in `@markup.heading.minor`, neither with a marker
+
+#### Scenario: A heading wraps under its first word
+- **WHEN** a heading longer than the measure shows
+- **THEN** it wraps at the measure and each row starts at the left margin
+
+### Requirement: The reading view keeps to the icon set
+The reading view SHALL draw its bullets, task marks, and rule from the icon set: `•`, `◦`, `○`, `✓`, and a row of `─` with `option.icons unicode` or `nerd`, and `*`, `-`, `o`, `x`, and a row of `-` with `option.icons ascii`, so a document of ASCII text reads as ASCII only.
+
+#### Scenario: The ascii set draws plain characters
+- **WHEN** `option.icons ascii` is set and the reading view of an ASCII document with a list, a nested quote, and a thematic break shows
+- **THEN** its rows hold no character above code point 127 and no box-drawing cell
+
+### Requirement: The reading view flows paragraphs and quotes to the measure
+The lines of a paragraph SHALL show in the reading view as one text wrapped at the window's measure, and the lines of a block quote at one depth and indentation as one quote text wrapped at the measure, each later row starting at the quote's text column. A heading, a thematic break, a list item, fenced code, an indented code line, in a quote too, a table, a blank line, or a line ending in two spaces SHALL end the flowing text, and lines of different quote depths SHALL not flow together.
+
+#### Scenario: A two-line paragraph at 60 columns
+- **WHEN** the reading view of a Markdown file holding a paragraph written on two short lines shows in a 60-column window
+- **THEN** the paragraph reads as one row holding both lines' words parted by one space
+
+#### Scenario: A two-line quote at 60 columns
+- **WHEN** the reading view of a Markdown file holding a block quote written on two short `>` lines shows in a 60-column window
+- **THEN** the quote reads as one row indented 3 cells holding both lines' words parted by one space
+
+#### Scenario: A flowed quote wider than the measure
+- **WHEN** the reading view of a Markdown file holding a block quote whose lines together are wider than 60 columns shows in a 60-column window
+- **THEN** every row of the quote starts at the quote's text column and no row is wider than 60 columns
+
+#### Scenario: Two lines indented four spaces
+- **WHEN** the reading view of a Markdown file holding two consecutive lines each indented four spaces shows in a 60-column window
+- **THEN** each line keeps its own row, as code, and the two do not flow into one
+
+#### Scenario: Two indented code lines in a quote
+- **WHEN** the reading view of a Markdown file holding the quote lines `>     x = 1` and `>     y = 2` shows in a 60-column window
+- **THEN** each line keeps its own row inside the quote's indent, indented as code, and the two do not flow into one
+
+#### Scenario: A quote line mixing spaces and markers
+- **WHEN** the reading view of a Markdown file holding the line ` >  >  b`, alone or after the quote line `> > a`, shows in a 60-column window
+- **THEN** it reads `b` indented 6 cells for its two quote levels, the same text whether it starts its own row or joins `a`'s row
