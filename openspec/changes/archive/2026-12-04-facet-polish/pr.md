@@ -20,13 +20,14 @@ Redraws the existing surfaces of the editor to the look that docs/design.md deci
 - Answer a failed text from a bare plugin host option and working directory so make diagnose resolves its readers, and expect the grep bench picker title with its counts
 - Fix the commit-scopes group of tools/guard_lows_test.sh to judge commit scopes against the tasks.md the branch itself adds, including a change it archives by rename and more than one added change, and keep the groups that prove it
 - Keep the grep picker allocations per key under main, with no per-row string in the matched columns, one list for every row, and a preview left as it is for an unchanged line, and give grep a budget of 1100 in PICKER_BUDGETS
+- Keep the finder allocations per key at main, 382.0 against 383.0, by building a file row once for each path instead of once for each key, and give the finder a budget of 384 in PICKER_BUDGETS
 
 ---
 
 ## Testing
 
-- Run every task test first through make test-one or its own tools test script, each red before its fix and green after, and confirm all 43 task pairs with the tdd step of the workflow, run exit 0
-- Run make bench-budget, the grep bench now expects the picker title ending in its counts and a grep key allocates 606.9 objects, under the budget of 1100 and under main's 684.0
+- Run every task test first through make test-one or its own tools test script, each red before its fix and green after, and confirm all 44 task pairs with the tdd step of the workflow, run exit 0
+- Run make bench-budget, the grep bench now expects the picker title ending in its counts and a grep key allocates 606.9 objects, under the budget of 1100 and under main's 684.0, and a finder key allocates 382.0, under the budget of 384 and under main's 383.0
 - Run the security review of the worktree diff, no finding is open
 - Run the code review of the worktree diff in rounds, round 1 raised six findings and later rounds ten more, all sixteen closed test first as review tasks 8.1 to 8.6, 10.1, 11.1, 11.2, 12.1, 13.1, 14.1, 16.1, 17.1, 18.1, and 18.2, and the last round has no finding
 
