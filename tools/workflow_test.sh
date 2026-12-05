@@ -2666,7 +2666,7 @@ tier_place() {
 }
 
 group_contributor_tier() {
-  expect "contributor-tier: the contributor runs on the top short tier alias, the last of TIERS" 0 '^place 3 of 3$' tier_place contributor
+  expect "contributor-tier: the contributor runs on the middle short tier alias, the same as the reviewer" 0 '^place 2 of 3$' tier_place contributor
   expect "contributor-tier: the contributor's model line still matches MODEL_LINE_RE" 0 '^ok$' sh -c ". '$here/rules.sh'; grep -q -x -E \"\$MODEL_LINE_RE\" '$root/.claude/agents/contributor.md' && echo ok"
   expect "contributor-tier: the contributor keeps effort high" 0 '^high$' front "$root/.claude/agents/contributor.md" effort
   expect "contributor-tier: the reviewer stays on the middle tier" 0 '^place 2 of 3$' tier_place reviewer
