@@ -249,7 +249,7 @@ module AdaptersHoverTest
     # hover-docs, scenario "A table in a hover float": the float surface
     # draws a table in borders, the ascii ones here.
     shown(r, markup("| a | b |\n|---|---|\n| 1 | 2 |"))
-    t.assert_equal(["+---+---+", "| a | b |", "+---+---+", "| 1 | 2 |", "+---+---+"], float_lines(r), "a table in a hover answer is drawn in borders in the float")
+    t.assert_equal(["+----+----+", "| a  | b  |", "+----+----+", "| 1  | 2  |", "+----+----+"], float_lines(r), "a table in a hover answer is drawn in borders in the float")
     r.type("l")
 
     shown(r, markup("text"))

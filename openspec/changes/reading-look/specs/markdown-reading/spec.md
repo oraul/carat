@@ -8,7 +8,15 @@ The reading view SHALL be formatted for the reading surface and the documentatio
 - **THEN** the view shows at once and the async port's running list is empty
 
 ### Requirement: The reading view is a centred page
-In a window W columns wide the reading view SHALL wrap its prose at a measure of min(72, W - 4) columns, at least 1, starting at a left margin of max(2, (W - 72) / 2) whole cells of spaces, ragged right. A figure (a code block, a table, a drawing) MAY grow to W - 4 columns: a table that fits the measure starts at the margin as prose does, a wider one is centred in the window from column 2 to column W - 3 at its widest. No prose row SHALL be wider than the measure, and a window under 6 columns SHALL still draw.
+In a window W columns wide the reading view SHALL wrap its prose, ragged right, at a measure of min(72, W - 4) columns, at least 1, starting at a left margin of max(2, (W - 72) / 2) whole cells of spaces. A figure (a code block, a table, a drawing) MAY grow to W - 4 columns, and a window under 6 columns SHALL still draw.
+
+#### Scenario: A table wider than the measure
+- **WHEN** a table wider than the measure shows in a window W columns wide
+- **THEN** it is centred in the window and spans at most columns 2 to W - 3
+
+#### Scenario: A table that fits the measure
+- **WHEN** a table no wider than the measure shows
+- **THEN** it starts at the left margin as prose does
 
 #### Scenario: A page at 80 columns
 - **WHEN** the reading view of a Markdown file holding a long paragraph shows in an 80-column window

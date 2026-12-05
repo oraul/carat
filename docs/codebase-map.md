@@ -294,6 +294,7 @@ Rules: `docs/architecture.md`, Entities.
 - `carat/domain/definition_request.rb`: `DefinitionRequest`
 - `carat/domain/diagnostic.rb`: `Diagnostic`
 - `carat/domain/diagnostic_list.rb`: `DiagnosticList`
+- `carat/domain/docs_surface.rb`: `DocsSurface`
 - `carat/domain/docs_text.rb`: `DocsText`
 - `carat/domain/hover_request.rb`: `HoverRequest`
 - `carat/domain/jump_list.rb`: `JumpList`

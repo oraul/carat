@@ -1,6 +1,7 @@
 require_relative "../../domain/editor_state"
 require_relative "../../domain/docs_text"
 require_relative "../../domain/markdown_text"
+require_relative "../../domain/docs_surface"
 require_relative "../../domain/syntax_line"
 require_relative "../plugins/plugin_syntax"
 
@@ -19,8 +20,9 @@ module Carat
     # caller names the caps: a file's reading view (ToggleReading) reads
     # up to MarkdownText::READING_RAW_LIMIT bytes into READING_ROW_LIMIT
     # rows, the documentation floats (ShowHover, ShowCompletionDocs)
-    # RAW_LIMIT bytes into ROW_LIMIT rows; the reading view asks for its
-    # fenced blocks framed, the floats keep them indented.
+    # RAW_LIMIT bytes into ROW_LIMIT rows; the surface (DocsSurface) says
+    # which: the reading view asks for its fenced blocks framed, the
+    # floats keep them indented.
     class FormatDocs
       INDENT = 2
       private_constant :INDENT
@@ -32,12 +34,12 @@ module Carat
         @syntax = syntax
       end
 
-      #: (Domain::EditorState, String, Integer, Integer, Integer, bool) -> Domain::DocsText
-      def call(state, text, width, raw_limit, row_limit, framed)
+      #: (Domain::EditorState, String, Integer, Integer, Domain::DocsSurface) -> Domain::DocsText
+      def call(state, text, raw_limit, row_limit, surface)
         set = state.options.icons
-        doc = Domain::MarkdownText.parse(text, set, raw_limit, row_limit, width)
+        doc = Domain::MarkdownText.parse(text, set, raw_limit, row_limit, surface.figure)
         highlight(doc) if state.options.syntax_on
-        Domain::MarkdownText.wrap(doc, width, set, row_limit, framed)
+        Domain::MarkdownText.wrap(doc, set, row_limit, surface)
       end
 
       private

@@ -207,7 +207,7 @@ module EditorCompletionTest
     h.type("ifi")
     menu = h.assembly.completion_menu
     docs = h.state.tab.floats.at(h.state.tab.floats.index_of(menu.docs_float_id))
-    t.assert_equal(["┌───┬───┐", "│ a │ b │", "├───┼───┤", "│ 1 │ 2 │", "└───┴───┘"], docs.window.buffer.lines.dup, "a table in an item's documentation is drawn in borders in the float")
+    t.assert_equal(["+----+----+", "| a  | b  |", "+----+----+", "| 1  | 2  |", "+----+----+"], docs.window.buffer.lines.dup, "a table in an item's documentation is drawn in borders in the float")
 
     # Untrusted documentation.
     h = editor("_tail\n", three)

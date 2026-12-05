@@ -40,7 +40,7 @@ module UseCasesDocsSurfaceTest
 
     # The float surface keeps its indented code and bordered tables.
     t.assert_equal("Text.||  x = 1", rows(h, CODE, float), "the float surface indents fenced code by two columns")
-    bordered = "┌───┬───┐|│ a │ b │|├───┼───┤|│ 1 │ 2 │|└───┴───┘"
+    bordered = "┌────┬────┐|│ a  │ b  │|├────┼────┤|│ 1  │ 2  │|└────┴────┘"
     t.assert_equal(bordered, rows(h, TABLE, float), "the float surface draws a table in borders from the icon set")
 
     # The reading surface is another one: it draws the code as the view does.

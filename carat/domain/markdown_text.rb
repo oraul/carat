@@ -254,18 +254,19 @@ module Carat
 
       # The rows of a parsed text wrapped at width cells, their spans cut
       # with them, at most row_limit rows and no empty one at the end, the
-      # prefixes those of the icon set; when framed (the reading view)
-      # each fenced block is drawn in a frame of the icon set, given a
-      # width of at least FRAME_MIN cells.
-      #: (DocsText, Integer, String, Integer, bool) -> DocsText
-      def self.wrap(doc, width, set, row_limit, framed)
+      # prefixes those of the icon set; prose wraps at the surface's
+      # measure, and on the reading surface each fenced block is drawn in
+      # a frame of the icon set, given a figure width of at least
+      # FRAME_MIN cells.
+      #: (DocsText, String, Integer, DocsSurface) -> DocsText
+      def self.wrap(doc, set, row_limit, surface)
         out = DocsText.new
         row = 0
         while row < doc.count && out.count < row_limit
-          if framed && width >= FRAME_MIN && doc.block(row) > 0
-            row = frame(doc, row, width, out, set, row_limit)
+          if surface.reading? && surface.figure >= FRAME_MIN && doc.block(row) > 0
+            row = frame(doc, row, surface.figure, out, set, row_limit)
           else
-            out = wrapped(doc, row, width, out, set, row_limit)
+            out = wrapped(doc, row, surface.measure, out, set, row_limit)
             row += 1
           end
         end
