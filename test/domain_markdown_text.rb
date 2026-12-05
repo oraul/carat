@@ -35,7 +35,7 @@ module DomainMarkdownTextTest
   def self.inline_of(text)
     doc = D::DocsText.new
     doc.add_row("", "", 0)
-    out = D::MarkdownText.inline(text.to_s, 0, doc, 0)
+    out = D::MarkdownText.inline(text.to_s, 0, doc, 0, false)
     "#{out}|#{span_names(doc)}"
   end
 
@@ -176,7 +176,7 @@ module DomainMarkdownTextTest
       ["strong and emphasized runs", ["Use **map** or _each_.", 40], "0:4+3 @markup.strong 0:11+4 @markup.italic"],
       ["a code span", ["Call `x.y` now", 40], "0:5+3 @markup.raw"],
       ["a link's and an image's text", ["See [each](#e) or ![logo](a.png)", 40], "0:4+4 @markup.link.label 0:12+4 @markup.link.label"],
-      ["emphasis inside a code span is no run", ["`a *b* c`", 40], "0:0+5 @markup.raw"],
+      ["emphasis inside a code span is no run", ["`a *b* c`", 40], "0:0+7 @markup.raw"],
       ["a run left open has no span", ["**open and `shut`", 40], "0:9+4 @markup.raw"],
       ["a heading's run over the heading", ["# Use *map*", 40], "0:0+7 @markup.heading 0:4+3 @markup.italic"],
       ["a bullet's and a quote's runs after their prefix", ["- **a**\n\n> `b`", 40], "0:2+1 @markup.strong 2:2+1 @markup.raw"],

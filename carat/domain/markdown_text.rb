@@ -127,7 +127,7 @@ module Carat
               doc.last_line = flowing
               flowing_row = at
             end
-            piece = inline(line.byteslice(marker_end(line), line.bytesize).to_s, flow_cols + 1, doc, at).rstrip
+            piece = inline(line.byteslice(marker_end(line), line.bytesize).to_s, flow_cols + 1, doc, at, state.reading).rstrip
             unless piece.empty?
               flowing << " "
               flowing << piece
@@ -554,7 +554,7 @@ module Carat
       def self.add_cells(row, cols, cells, scratch)
         c = 0
         while c < cols
-          cells << (c < row.length ? inline(row[c], 0, scratch, 0) : "")
+          cells << (c < row.length ? inline(row[c], 0, scratch, 0, false) : "")
           scratch.drop_spans(0)
           c += 1
         end
@@ -831,7 +831,7 @@ module Carat
           offset += 2
           rest = rest.byteslice(2, rest.bytesize - 2).to_s
         end
-        out << inline(rest, offset, doc, at)
+        out << inline(rest, offset, doc, at, state.reading)
         out
       end
 
@@ -921,9 +921,14 @@ module Carat
       # "(", or the end gives the bracket back, so every byte is read once.
       # The spans of its code spans, strong and emphasized runs, and link
       # texts are added to the document's row at, the text starting at
-      # column offset; a run left open has none.
-      #: (String, Integer, DocsText, Integer) -> String
-      def self.inline(text, offset, doc, at)
+      # column offset; a run left open has none. A code span keeps every
+      # byte between its backticks, markers, brackets, and backslashes
+      # included. On the reading surface (reading) a code span is drawn in
+      # the raise group and a ~~struck~~ run, its tildes dropped, in the
+      # strike group; a float keeps the raw group and reads the tildes as
+      # text.
+      #: (String, Integer, DocsText, Integer, bool) -> String
+      def self.inline(text, offset, doc, at, reading)
         out = +""
         link = +""
         open = false
@@ -933,12 +938,19 @@ module Carat
         code_from = -1
         strong_from = -1
         italic_from = -1
+        strike_from = -1
+        code_group = reading ? Highlight::MARKUP_RAISE : Highlight::MARKUP_RAW
         len = text.bytesize
         i = 0
         while i < len
           b = text.getbyte(i).to_i
           target = open ? link : out
-          if b == 0x5C && i + 1 < len && PUNCTUATION.include?(text.byteslice(i + 1, 1).to_s)
+          if code_from >= 0 && b != 0x60
+            size = b < 0x80 ? 1 : Utf8.size_at(text, i, len)
+            out << text.byteslice(i, size).to_s
+            col += 1
+            i += size
+          elsif b == 0x5C && i + 1 < len && PUNCTUATION.include?(text.byteslice(i + 1, 1).to_s)
             target << text.byteslice(i + 1, 1).to_s
             if open
               link_cols += 1
@@ -949,9 +961,9 @@ module Carat
           elsif b == 0x60
             unless open
               if code_from < 0
-                code_from = col
+                code_from = col unless i + 1 >= len || text.byteindex("`", Utf8.boundary(text, i + 1)).nil?
               else
-                doc.add_span(at, code_from, col, Highlight::MARKUP_RAW)
+                doc.add_span(at, code_from, col, code_group)
                 code_from = -1
               end
             end
@@ -1000,14 +1012,14 @@ module Carat
               else
                 col += size
               end
-            elsif !open && code_from < 0 && size == 2
+            elsif !open && size == 2
               if strong_from < 0
                 strong_from = col
               else
                 doc.add_span(at, strong_from, col, Highlight::MARKUP_STRONG)
                 strong_from = -1
               end
-            elsif !open && code_from < 0
+            elsif !open
               if italic_from < 0
                 italic_from = col
               else
@@ -1016,6 +1028,23 @@ module Carat
               end
             end
             i += size
+          elsif reading && b == 0x7E && text.getbyte(i + 1).to_i == 0x7E
+            if !emphasis?(text, i, 2)
+              target << "~~"
+              if open
+                link_cols += 2
+              else
+                col += 2
+              end
+            elsif !open
+              if strike_from < 0
+                strike_from = col
+              else
+                doc.add_span(at, strike_from, col, Highlight::MARKUP_STRIKE)
+                strike_from = -1
+              end
+            end
+            i += 2
           else
             size = b < 0x80 ? 1 : Utf8.size_at(text, i, len)
             target << text.byteslice(i, size).to_s
