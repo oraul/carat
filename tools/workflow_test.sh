@@ -2666,12 +2666,27 @@ tier_place() {
 }
 
 group_contributor_tier() {
-  expect "contributor-tier: the contributor runs on the top short tier alias, the last of TIERS" 0 '^place 3 of 3$' tier_place contributor
+  expect "contributor-tier: the contributor runs on the middle short tier alias, the same as the reviewer" 0 '^place 2 of 3$' tier_place contributor
   expect "contributor-tier: the contributor's model line still matches MODEL_LINE_RE" 0 '^ok$' sh -c ". '$here/rules.sh'; grep -q -x -E \"\$MODEL_LINE_RE\" '$root/.claude/agents/contributor.md' && echo ok"
   expect "contributor-tier: the contributor keeps effort high" 0 '^high$' front "$root/.claude/agents/contributor.md" effort
   expect "contributor-tier: the reviewer stays on the middle tier" 0 '^place 2 of 3$' tier_place reviewer
   expect "contributor-tier: the runner stays on the smallest tier" 0 '^place 1 of 3$' tier_place runner
   expect "contributor-tier: the merger stays on the smallest tier" 0 '^place 1 of 3$' tier_place merger
+}
+
+# top_tier_lines: the lines of the docs, the agent file, the openspec specs,
+# README.md, and the shell files of tools/ saying the contributor runs on
+# the top tier, or none; the pattern is built from pieces so this file never
+# matches itself, and the sprint files and the archive are not read.
+top_tier_lines() {
+  p="contributor[^.]*runs? on the to""p (short )?tier"
+  o=$( { grep -n -i -E "$p" "$root/docs/workflow.md" "$root/docs/codebase-map.md" "$root/.claude/agents/contributor.md" "$root/README.md" "$here"/*.sh; grep -r -n -i -E "$p" "$root/openspec/specs"; } )
+  if [ -n "$o" ]; then printf '%s\n' "$o"; else echo none; fi
+}
+
+group_contributor_tier_docs() {
+  expect "contributor-tier-docs: step 2 of docs/workflow.md says the contributor runs on the reviewer's tier, with the user's reason" 0 '^ok$' sh -c "grep -q -E '^2[.] Build, .*The contributor runs on the same short tier alias as the reviewer, the middle of the three: the user measured the top tier delivering in about the same time at a much higher cost[.]' '$root/docs/workflow.md' && echo ok"
+  expect "contributor-tier-docs: no doc, agent file, spec, or tools comment puts the contributor on the highest tier" 0 '^none$' top_tier_lines
 }
 
 # A failed tdd proof, or a failed stages step, with no output is a verify
@@ -2763,7 +2778,7 @@ group_tdd_wait_dead() {
 # One-time checks of a migration, run only by name (tdd proves their
 # tasks so): they read files outside TOOLS_RE or pin content the planner
 # moves, so the default run never fails on them: tidy3 v1-records refs v1-design round15 config-yaml max-reviews-readme.
-for g in ${*:-sprint-check open tdd outcome pr message preflight loop runner wiring agents wait docs tdd2 checks2 open2 stages wiring2 guard docs2 guard2 checks3 wiring3 round3 docs3 round4 final round7 round8 review2 review3 claude conventions prdoc makehelp claude2 moved2 claude3 refs2 gates2 claude4 scope2 gates3 v1-process v1-tools v1-gates origin2 origin3 lanes2 origin4 migration origin5 tidy4 moved3 simplify origin6 origin7 origin8 round10 round11 round12 round13 round14 round16 round17 round18 round20 round21 round22 round23 round24 round25 round26 round27 round28 round29 trim rename round1 keeppin round2 round3b round4b round5b merge-agent merge-guard merge-reads merge-docs merge-allow review-settled resume-head body-words verify-tdd verify-refusal tdd-red title-quote put-refused settled-check tdd-red-file tdd-red-path tasks-superseded map-agents verify-docs tdd-docs review-docs reviewer-agent reviewer-clean branch-subjects settled-docs settled-docs-kept settled-exact settled-runner contributor-clean allow-narrow late-review-tree review-loop-docs tdd-header review-loop-claude proposal-archived proposal-line28 settled-trusted subjects-clean no-hook settled-trust-docs script-subjects map-no-hook settled-stop settled-long proposal-round8 map-reviewer message-write archive-glob config-by-name max-reviews proposal-round9 tools-quiet map-contents runner-exit-line runner-exit-retry tdd-detached tdd-still-running runner-brace-retry resume-positional agent-output-retry agent-output-stop merge-verify-loop push-gate-fix-loop push-reviewed-head gates-copy-refresh pr-body-stale tdd-owner-doc tdd-owner-guard tdd-owner-start reviews-arg review-task-shape contributor-tier tdd-empty-fail runner-miss-stop runner-fallback-trigger agent-output-error push-fix-no-pr tdd-wait-dead}; do
+for g in ${*:-sprint-check open tdd outcome pr message preflight loop runner wiring agents wait docs tdd2 checks2 open2 stages wiring2 guard docs2 guard2 checks3 wiring3 round3 docs3 round4 final round7 round8 review2 review3 claude conventions prdoc makehelp claude2 moved2 claude3 refs2 gates2 claude4 scope2 gates3 v1-process v1-tools v1-gates origin2 origin3 lanes2 origin4 migration origin5 tidy4 moved3 simplify origin6 origin7 origin8 round10 round11 round12 round13 round14 round16 round17 round18 round20 round21 round22 round23 round24 round25 round26 round27 round28 round29 trim rename round1 keeppin round2 round3b round4b round5b merge-agent merge-guard merge-reads merge-docs merge-allow review-settled resume-head body-words verify-tdd verify-refusal tdd-red title-quote put-refused settled-check tdd-red-file tdd-red-path tasks-superseded map-agents verify-docs tdd-docs review-docs reviewer-agent reviewer-clean branch-subjects settled-docs settled-docs-kept settled-exact settled-runner contributor-clean allow-narrow late-review-tree review-loop-docs tdd-header review-loop-claude proposal-archived proposal-line28 settled-trusted subjects-clean no-hook settled-trust-docs script-subjects map-no-hook settled-stop settled-long proposal-round8 map-reviewer message-write archive-glob config-by-name max-reviews proposal-round9 tools-quiet map-contents runner-exit-line runner-exit-retry tdd-detached tdd-still-running runner-brace-retry resume-positional agent-output-retry agent-output-stop merge-verify-loop push-gate-fix-loop push-reviewed-head gates-copy-refresh pr-body-stale tdd-owner-doc tdd-owner-guard tdd-owner-start reviews-arg review-task-shape contributor-tier contributor-tier-docs tdd-empty-fail runner-miss-stop runner-fallback-trigger agent-output-error push-fix-no-pr tdd-wait-dead}; do
   fn="group_$(printf '%s' "$g" | tr '-' '_')"
   before=$total
   if command -v "$fn" > /dev/null 2>&1; then
