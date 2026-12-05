@@ -8,7 +8,7 @@
 ## 2. Design rows and tones (sprint tasks 2 and 3)
 
 - [x] 2.1 Record the reading glyphs, the link underline, strong bold, and the Reading view element in docs/design.md [sprint 2] (test: sh tools/reading_look_test.sh design-rows)
-- [ ] 2.2 Add the reading highlight ids and tones on the current palette's roles in both themes [sprint 3] (test: make test-one T=test/domain_theme.rb)
+- [x] 2.2 Add the reading highlight ids and tones on the current palette's roles in both themes [sprint 3] (test: make test-one T=test/domain_theme.rb)
 
 ## 3. Headings, inline marks, lists, and quotes (sprint tasks 5 to 8)
 
