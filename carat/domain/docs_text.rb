@@ -178,14 +178,20 @@ module Carat
         end
       end
 
-      # Starts the row with cells spaces and moves its spans right by as
-      # many.
-      #: (Integer, Integer) -> void
-      def indent(row, cells)
-        texts[row] = (" " * cells) + texts[row]
+      # Starts each non-empty row with as many spaces as starts holds for
+      # it (one count per row, 0 for a row that stays) and moves its spans
+      # right by as many, in one pass over the spans.
+      #: (Array[Integer]) -> void
+      def shift_rows(starts)
+        row = 0
+        while row < texts.length
+          cells = starts[row]
+          texts[row] = (" " * cells) + texts[row] if cells > 0 && !texts[row].empty?
+          row += 1
+        end
         i = 0
         while i + 3 < spans.length
-          spans[i + 1] += cells if spans[i] == row
+          spans[i + 1] += starts[spans[i]]
           i += 4
         end
       end

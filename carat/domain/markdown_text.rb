@@ -475,9 +475,10 @@ module Carat
       # Moves the rows of a reading page into it: each prose row starts at
       # the surface's margin, and each run of figure rows starts where its
       # widest row says (DocsSurface#figure_start), a blank row staying
-      # empty. The spans move with their rows.
+      # empty. The spans move with their rows, all in one DocsText#shift_rows.
       #: (DocsText, DocsSurface) -> void
       def self.place(out, surface)
+        starts = Array.new(out.count, 0)
         row = 0
         while row < out.count
           if out.figure?(row)
@@ -490,14 +491,15 @@ module Carat
             end
             start = surface.figure_start(widest)
             while row < last
-              out.indent(row, start) unless out.line(row).empty?
+              starts[row] = start unless out.line(row).empty?
               row += 1
             end
           else
-            out.indent(row, surface.margin) unless out.line(row).empty?
+            starts[row] = surface.margin unless out.line(row).empty?
             row += 1
           end
         end
+        out.shift_rows(starts)
       end
 
       # Draws the fenced block whose first row is row into out as a band:
