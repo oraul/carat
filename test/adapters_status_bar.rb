@@ -523,12 +523,14 @@ module AdaptersStatusBarTest
 
     # status-bar, requirement "The bar of a reading view is the pill,
     # reading, and the position".
+    # Scenario "A reading view at 80 columns".
     view = paint(reading_state(5, 0), 80)
     t.assert_equal(pad(" NORMAL   reading", "All ", 80), view.row_text(0), "a reading view's bar is the pill, reading, and the percent word with one cell of padding at the right")
     t.assert_equal(["l", " "], [view.cell(0, 78).char, view.cell(0, 79).char], "the bar is not cut at the right edge of 80 columns: All ends one cell before it")
     t.assert_equal([false, false, false, false], [view.row_text(0).include?("sample.md"), view.row_text(0).include?("[reading]"), view.row_text(0).include?("utf-8"), view.row_text(0).include?("1:1")], "a reading view's bar holds no file name, encoding, or line and column")
     t.assert_equal([H::STATUS_MODE_NORMAL] * 8 + [H::STATUS] + [H::STATUS_DIM] * 9, groups(view, 0, 18), "the pill is in its mode's group, reading and its padding in StatusLineDim")
     t.assert_equal([H::STATUS_DIM] * 5, groups(view, 75, 5), "the percent word and its padding are in StatusLineDim")
+    # Scenario "A scrolled reading view".
     t.assert_equal([pad(" NORMAL   reading", "Top ", 80), pad(" NORMAL   reading", "50% ", 80), pad(" NORMAL   reading", "Bot ", 80)], [paint(reading_state(40, 0), 80).row_text(0), paint(reading_state(40, 15), 80).row_text(0), paint(reading_state(40, 30), 80).row_text(0)], "a longer view reads Top, the percent of the rows above, or Bot at the right")
     branched = reading_state(5, 0)
     SLOTS.branch = "main"

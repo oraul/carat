@@ -300,4 +300,5 @@ ok   the winbar's name is fg, its separator faint, and its section dim
 ok   the title is in the title tone on the cursor line and the code band spans columns 2 to 77
 ok   the status bar's pill is in its mode's group, reading and All in StatusLineDim
 ok   the file name is shown once and [reading] never
-adapters_frame_presenter: 302 passed, 0 failed
+ok   with breadcrumbs never a reading view shows no winbar and no blank row
+adapters_frame_presenter: 303 passed, 0 failed

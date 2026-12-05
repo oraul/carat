@@ -56,6 +56,7 @@ module AdaptersWinbarReadingTest
     # breadcrumbs, scenario "The winbar names the file and the section".
     top = painted(reading("docs/sample.md", outline, 0, 30), false)
     t.assert_equal(" sample.md › Buffer guide", top.row_text(0), "a reading winbar is the file name, a separator, and the section, the path's folder left out")
+    # breadcrumbs, scenario "The section follows the cursor".
     t.assert_equal(" sample.md › Quick facts", painted(reading("docs/sample.md", outline, 4, 30), false).row_text(0), "the section is the nearest heading above the cursor's row")
     t.assert_equal(" sample.md › Quick facts", painted(reading("docs/sample.md", outline, 3, 30), false).row_text(0), "and a cursor on the heading's own row names it")
     t.assert_equal(" sample.md › Commands", painted(reading("docs/sample.md", outline, 6, 30), false).row_text(0), "a cursor past the last heading names the last")

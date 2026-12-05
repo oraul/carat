@@ -128,6 +128,18 @@ module AdaptersFramePresenterTest
     h
   end
 
+  # The sample page with option.breadcrumbs never: the reading view shows
+  # no winbar and no blank row.
+  def self.never_page
+    files = Carat::Doubles::MemoryFiles.new
+    files.put("sample.md", SAMPLE)
+    h = Carat::Doubles::EditorHarness.with_plugins(files, 47, 80, [Carat::Plugins::Ruby::Plugin.new])
+    h.state.options.breadcrumbs = "never"
+    h.open("sample.md")
+    h.type("<Space>dr")
+    h
+  end
+
   # The highlight of count cells of a frame row from column from.
   def self.cells_of(frame, row, from, count)
     out = [0]
@@ -1406,6 +1418,10 @@ module AdaptersFramePresenterTest
     t.assert_equal([D::Highlight::MARKUP_TITLE + D::Highlight::CURSOR_LINE_LAYER, D::Highlight::MARKUP_RAISE, D::Highlight::MARKUP_RAISE, D::Highlight::NORMAL], [frame.cell(2, 5).hl, frame.cell(MOCKUP.index("    def line(n)").to_i, 2).hl, frame.cell(MOCKUP.index("    def line(n)").to_i, 77).hl, frame.cell(MOCKUP.index("    def line(n)").to_i, 78).hl], "the title is in the title tone on the cursor line and the code band spans columns 2 to 77")
     t.assert_equal([D::Highlight::STATUS_MODE_NORMAL, D::Highlight::STATUS_DIM, D::Highlight::STATUS_DIM], [frame.cell(45, 1).hl, frame.cell(45, 12).hl, frame.cell(45, 77).hl], "the status bar's pill is in its mode's group, reading and All in StatusLineDim")
     t.assert_equal(true, names_once?(page), "the file name is shown once and [reading] never")
+
+    # breadcrumbs, scenario "Never hides the reading winbar".
+    quiet = never_page
+    t.assert_equal(["    Buffer guide", "", "    carat keeps each open file in a buffer. This page shows how buffers,"], top_rows(quiet, 3), "with breadcrumbs never a reading view shows no winbar and no blank row")
 
     t.finish
   end
