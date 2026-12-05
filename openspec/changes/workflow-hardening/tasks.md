@@ -30,6 +30,6 @@
 
 ## 5. The args and the agent files (sprint tasks 10 to 12)
 
-- [ ] 5.1 Raise the review limit for one run with args.reviews, recorded in the report [sprint 10] (test: sh tools/workflow_test.sh reviews-arg)
+- [x] 5.1 Raise the review limit for one run with args.reviews, recorded in the report [sprint 10] (test: sh tools/workflow_test.sh reviews-arg)
 - [ ] 5.2 State in contributor.md the one shape of a review task line the settled check reads [sprint 11] (test: sh tools/workflow_test.sh review-task-shape)
 - [ ] 5.3 Run the contributor on the top short tier alias [sprint 12] (test: sh tools/workflow_test.sh contributor-tier)
