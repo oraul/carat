@@ -30,6 +30,12 @@ module Carat
     # type, a plugin without a segment) takes no cells but keeps its
     # place in the order.
     #
+    # The bar of a reading view has no file, file type, encoding, or
+    # position: after the pill it holds READING_TEXT in the quiet
+    # StatusLineDim as an independent group, and at the right end the
+    # percent (All, Top, Bot, or NN%), also quiet, with its cell of
+    # padding; the other segments keep their places.
+    #
     # When the segments are wider than the row, the one of lowest
     # priority is dropped, the later one on a tie, until the rest fit;
     # the mode and the file are never dropped but cut at the edge. The
@@ -48,12 +54,15 @@ module Carat
       POSITION = 8
       PERCENT = 9
       PROGRESS = 10
+      READING = 11
 
       # The priority of each kind by its number; a plugin's segment has
       # its own.
-      PRIORITIES = [100, 90, 40, 70, 0, 60, 30, 20, 80, 50, 35]
+      PRIORITIES = [100, 90, 40, 70, 0, 60, 30, 20, 80, 50, 35, 90]
 
       ENCODING_TEXT = "utf-8"
+      # What the bar of a reading view says in place of the file.
+      READING_TEXT = "reading"
       # The cells before a segment that starts an independent group: with
       # the segment's own padding, three cells between groups.
       GAP = 1
@@ -100,7 +109,7 @@ module Carat
         i = 0
         while i < @kinds.length
           if @shown[i] == 1
-            if @kinds[i] <= DIAGNOSTICS
+            if left?(@kinds[i])
               x = paint_entry(frame, row, x, cols, i, state)
             else
               right += @widths[i]
@@ -111,7 +120,7 @@ module Carat
         x = cols - right if cols - right > x
         i = 0
         while i < @kinds.length
-          x = paint_entry(frame, row, x, cols, i, state) if @shown[i] == 1 && @kinds[i] > DIAGNOSTICS
+          x = paint_entry(frame, row, x, cols, i, state) if @shown[i] == 1 && !left?(@kinds[i])
           i += 1
         end
       end
@@ -172,10 +181,15 @@ module Carat
         buffer = window.buffer
         set = state.options.icons
         slots = @slots
+        reading = buffer.reading?
         add(MODE, StatusBar.mode_name(state.mode).length + 2, -1)
-        file = text_width(file_name(buffer)) + 2
-        file += 1 + text_width(Domain::Icons.glyph("modified", set)) if buffer.modified?
-        add(FILE, file, -1)
+        if reading
+          add(READING, READING_TEXT.length + 2, -1)
+        else
+          file = text_width(file_name(buffer)) + 2
+          file += 1 + text_width(Domain::Icons.glyph("modified", set)) if buffer.modified?
+          add(FILE, file, -1)
+        end
         add(BRANCH, text_width(Domain::Icons.glyph("git", set)) + text_width(slots.branch) + 3, -1) unless slots.branch.empty?
         add(DIAGNOSTICS, diagnostics_width(set), -1) if slots.diagnostics?
         ui = @plugin_ui
@@ -186,10 +200,10 @@ module Carat
         end
         add(PROGRESS, progress_width(state), -1) if slots.progress_shown?
         add(LSP, lsp_width(set), -1) if slots.lsp?
-        add(FILETYPE, text_width(buffer.filetype) + 2, -1) unless buffer.filetype.empty?
-        add(ENCODING, ENCODING_TEXT.length + 2, -1)
+        add(FILETYPE, text_width(buffer.filetype) + 2, -1) unless reading || buffer.filetype.empty?
+        add(ENCODING, ENCODING_TEXT.length + 2, -1) unless reading
         cursor = window.cursor
-        add(POSITION, Domain::Frame.digits(cursor.row + 1) + Domain::Frame.digits(cursor.col + 1) + 3, -1)
+        add(POSITION, Domain::Frame.digits(cursor.row + 1) + Domain::Frame.digits(cursor.col + 1) + 3, -1) unless reading
         percent = percent_of(window)
         add(PERCENT, (percent >= 0 ? Domain::Frame.digits(percent) + 1 : 3) + 2, -1)
       end
@@ -201,6 +215,14 @@ module Carat
         @priorities << (plugin >= 0 ? @plugin_ui.priorities[plugin] : PRIORITIES[kind])
         @shown << 1
         @plugin_index << plugin
+      end
+
+      # Whether the segment of the kind is drawn from the left, in order
+      # after the pill: the file or the reading label, the branch, and the
+      # diagnostics; every other one is packed against the right end.
+      #: (Integer) -> bool
+      def left?(kind)
+        kind <= DIAGNOSTICS || kind == READING
       end
 
       # Whether a segment of the kind starts an independent group, so a
@@ -259,6 +281,10 @@ module Carat
             x = frame.put_within(row, x, " ", hl, limit)
             x = frame.put_within(row, x, Domain::Icons.glyph("modified", set), hl, limit)
           end
+        elsif kind == READING
+          hl = Domain::Highlight::STATUS_DIM
+          x = frame.put_within(row, x, " ", hl, limit)
+          x = frame.put_within(row, x, READING_TEXT, hl, limit)
         elsif kind == BRANCH
           hl = Domain::Highlight::STATUS_DIM
           x = frame.put_within(row, x, " ", hl, limit)
