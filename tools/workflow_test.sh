@@ -436,7 +436,7 @@ function settledTasks(sc) {
 }
 const labels = [], commands = [], merger = [], reviewers = [], findings = [], bodies = []
 const opens = scenario === 'stuck' ? ['3 0', '3 0'] : ['2 0', '0 2']
-let lastHead = null, headless = [], heads = 0, merges = 0, fixedLiar = false, lateSeen = false, mgFailed = false
+let lastHead = null, headless = [], heads = 0, merges = 0, fixedLiar = false, lateSeen = false, mgFailed = false, dropped = 0
 async function agent(prompt, opts) {
   const label = opts.label || opts.agentType
   labels.push(label)
@@ -446,6 +446,9 @@ async function agent(prompt, opts) {
     const cmd = m ? m[1] : ''
     commands.push(cmd)
     let out = 'ok', code = 0
+    // a runner that drops the run-exit line from an answer: the first open
+    // count (dropopen), or the first two (dropopentwice)
+    if (label === 'runner: open' && (scenario === 'dropopen' || scenario === 'dropopentwice') && dropped < (scenario === 'dropopen' ? 1 : 2)) { dropped++; return { exit: 0, output: opens[0] } }
     if (label === 'runner: open') out = opens.length > 1 ? opens.shift() : opens[0]
     if (label === 'runner: stages') out = 'docs-lint gates'
     if (label === 'runner: ids') out = '1.1'
@@ -463,7 +466,10 @@ async function agent(prompt, opts) {
       if (g.status !== 0) { fs.rmSync(dir, { recursive: true, force: true }); return { exit: 0, output: String(g.stderr).slice(-4000) } }
       const r = cp.spawnSync('sh', ['-c', cmd], { cwd: dir, encoding: 'utf8' })
       fs.rmSync(dir, { recursive: true, force: true })
-      return { exit: 0, output: String(r.stdout + r.stderr).slice(-4000) }
+      const said = String(r.stdout + r.stderr).slice(-4000)
+      // settleddrop: the first answer comes back without its run-exit line
+      if (scenario === 'settleddrop' && dropped++ === 0) return { exit: 0, output: said.replace(/\nrun-exit=[0-9]+\s*$/, '') }
+      return { exit: 0, output: said }
     }
     if (scenario === 'tddrefuse' && /^runner: tdd/.test(label)) return { exit: 0, output: 'confirmed 1.1\nrefused 1.2: its test passes at its red commit abc123def456\nconfirmed 1.3\nrun-exit=1' }
     if (scenario === 'tddnoline' && /^runner: tdd/.test(label)) return { exit: 0, output: 'boom\nrun-exit=1' }
@@ -2156,10 +2162,24 @@ group_runner_exit_line() {
   expect "runner-exit-line: output after the exited line still fails closed" 0 '"ok":false,"exit":null' runner "{ exit: 0, output: 'run-exit=0\\n[exited with code 0]\\nmore' }"
 }
 
+# A runner answer without its run-exit line is run once more; a second
+# such answer still fails closed.
+group_runner_exit_retry() {
+  a='{"change":"c","branch":"chore/c","sprint":"docs/sprints/sprint.20261129T120000Z.md"}'
+  expect "runner-exit-retry: an open count answered without run-exit runs once more" 0 '"contributor: propose","runner: open","runner: open","contributor: apply 1"' flow2 dropopen "$a"
+  expect "runner-exit-retry: the count is read from the second answer and the run goes on to the merge" 0 '"merged: abc"' flow2 dropopen "$a"
+  expect "runner-exit-retry: the run is not stopped by the dropped line" 0 '^0$' flow2count '"stopped":' dropopen "$a"
+  expect "runner-exit-retry: a settled check answered without run-exit runs once more" 0 '"runner: settled","runner: settled"' flow2 settleddrop "$a"
+  expect "runner-exit-retry: the settled finding is settled from the second answer" 0 '"contributor: archive".*1 finding\(s\) settled' flow2 settleddrop "$a"
+  expect "runner-exit-retry: the settled run is not stopped" 0 '^0$' flow2count '"stopped":' settleddrop "$a"
+  expect "runner-exit-retry: a second answer without run-exit still fails closed" 0 '"stopped":"the open tasks could not be counted"' flow2 dropopentwice "$a"
+  expect "runner-exit-retry: no third attempt follows the second" 0 '"contributor: propose","runner: open","runner: open"\]' flow2 dropopentwice "$a"
+}
+
 # One-time checks of a migration, run only by name (tdd proves their
 # tasks so): they read files outside TOOLS_RE or pin content the planner
 # moves, so the default run never fails on them: tidy3 v1-records refs v1-design round15 config-yaml max-reviews-readme.
-for g in ${*:-sprint-check open tdd outcome pr message preflight loop runner wiring agents wait docs tdd2 checks2 open2 stages wiring2 guard docs2 guard2 checks3 wiring3 round3 docs3 round4 final round7 round8 review2 review3 claude conventions prdoc makehelp claude2 moved2 claude3 refs2 gates2 claude4 scope2 gates3 v1-process v1-tools v1-gates origin2 origin3 lanes2 origin4 migration origin5 tidy4 moved3 simplify origin6 origin7 origin8 round10 round11 round12 round13 round14 round16 round17 round18 round20 round21 round22 round23 round24 round25 round26 round27 round28 round29 trim rename round1 keeppin round2 round3b round4b round5b merge-agent merge-guard merge-reads merge-docs merge-allow review-settled resume-head body-words verify-tdd verify-refusal tdd-red title-quote put-refused settled-check tdd-red-file tdd-red-path tasks-superseded map-agents verify-docs tdd-docs review-docs reviewer-agent reviewer-clean branch-subjects settled-docs settled-docs-kept settled-exact settled-runner contributor-clean allow-narrow late-review-tree review-loop-docs tdd-header review-loop-claude proposal-archived proposal-line28 settled-trusted subjects-clean no-hook settled-trust-docs script-subjects map-no-hook settled-stop settled-long proposal-round8 map-reviewer message-write archive-glob config-by-name max-reviews proposal-round9 tools-quiet map-contents runner-exit-line}; do
+for g in ${*:-sprint-check open tdd outcome pr message preflight loop runner wiring agents wait docs tdd2 checks2 open2 stages wiring2 guard docs2 guard2 checks3 wiring3 round3 docs3 round4 final round7 round8 review2 review3 claude conventions prdoc makehelp claude2 moved2 claude3 refs2 gates2 claude4 scope2 gates3 v1-process v1-tools v1-gates origin2 origin3 lanes2 origin4 migration origin5 tidy4 moved3 simplify origin6 origin7 origin8 round10 round11 round12 round13 round14 round16 round17 round18 round20 round21 round22 round23 round24 round25 round26 round27 round28 round29 trim rename round1 keeppin round2 round3b round4b round5b merge-agent merge-guard merge-reads merge-docs merge-allow review-settled resume-head body-words verify-tdd verify-refusal tdd-red title-quote put-refused settled-check tdd-red-file tdd-red-path tasks-superseded map-agents verify-docs tdd-docs review-docs reviewer-agent reviewer-clean branch-subjects settled-docs settled-docs-kept settled-exact settled-runner contributor-clean allow-narrow late-review-tree review-loop-docs tdd-header review-loop-claude proposal-archived proposal-line28 settled-trusted subjects-clean no-hook settled-trust-docs script-subjects map-no-hook settled-stop settled-long proposal-round8 map-reviewer message-write archive-glob config-by-name max-reviews proposal-round9 tools-quiet map-contents runner-exit-line runner-exit-retry}; do
   fn="group_$(printf '%s' "$g" | tr '-' '_')"
   before=$total
   if command -v "$fn" > /dev/null 2>&1; then
