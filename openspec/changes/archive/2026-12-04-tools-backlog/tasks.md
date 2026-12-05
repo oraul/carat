@@ -350,3 +350,7 @@
 ## 23. The review of round 4.1
 
 - [x] 23.1 Added comment line runs 77 columns, past the 76-column wrap (finding: Added comment line runs 77 columns, past the 76-column wrap) [review] (test: sh tools/tools_backlog_test.sh identity-comment-wrap)
+
+## 24. The CI fix of the generators check
+
+- [x] 24.1 CI: generators-check fails because its probe action is outside the project allowlist (finding: CI: generators-check fails because its probe action is outside the project allowlist) [review] (test: sh tools/tools_backlog_test.sh generators-probe-action)
