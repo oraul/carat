@@ -48,4 +48,4 @@
 ## 8. Review round 1.1
 
 - [x] 8.1 Say the reading view draws quotes indented and dim with no bar, and bars and borders only in the floats (finding: compatibility.md still says the reading view draws quote bars and table borders) [review] (test: sh tools/reading_look_test.sh compat-rows)
-- [ ] 8.2 Shift a reading page's rows and spans in one pass (finding: DocsText#indent scans every span for each row, so place is quadratic in rows times spans) [review] (test: make test-one T=test/domain_docs_text_shift.rb)
+- [x] 8.2 Shift a reading page's rows and spans in one pass (finding: DocsText#indent scans every span for each row, so place is quadratic in rows times spans) [review] (test: make test-one T=test/domain_docs_text_shift.rb)
