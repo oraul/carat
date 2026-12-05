@@ -39,3 +39,7 @@
 - [x] 6.1 A failed tdd proof with empty output is read as a passed verify (finding: A failed tdd proof with empty output is read as a passed verify) [review] (test: sh tools/workflow_test.sh tdd-empty-fail)
 - [x] 6.2 A runner start that misses twice is turned into a failed command, so verify and the ship steps hand it to a contributor (finding: A runner start that misses twice is turned into a failed command, so verify and the ship steps hand it to a contributor) [review] (test: sh tools/workflow_test.sh runner-miss-stop)
 - [x] 6.3 The runner fallback trigger fires on the trailing exited line that task 1.1 says the runner's tool appends (finding: The runner fallback trigger fires on the trailing exited line that task 1.1 says the runner's tool appends) [review] (test: sh tools/workflow_test.sh runner-fallback-trigger)
+
+## 7. Review round 1.2
+
+- [ ] 7.1 start() reports every thrown error as a missed StructuredOutput and drops the error text (finding: start() reports every thrown error as a missed StructuredOutput and drops the error text) [review] (test: sh tools/workflow_test.sh agent-output-error)
