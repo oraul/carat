@@ -300,6 +300,7 @@ Rules: `docs/architecture.md`, Entities.
 - `carat/domain/jump_list.rb`: `JumpList`
 - `carat/domain/language_server.rb`: `LanguageServer`
 - `carat/domain/markdown_text.rb`: `MarkdownText`
+- `carat/domain/reading_state.rb`: `ReadingState`
 - `carat/domain/rpc_framer.rb`: `RpcFramer`
 - `carat/domain/service_message.rb`: `ServiceMessage`
 - `carat/domain/signature_request.rb`: `SignatureRequest`

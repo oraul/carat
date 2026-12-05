@@ -19,7 +19,7 @@ module DomainMarkdownTextTest
   def self.texts(text, set)
     raw = D::MarkdownText::RAW_LIMIT
     limit = D::MarkdownText::ROW_LIMIT
-    D::MarkdownText.wrap(D::MarkdownText.parse(text, set, raw, limit, 40), set, limit, D::DocsSurface.float(40)).texts
+    D::MarkdownText.wrap(D::MarkdownText.parse(text, set, raw, limit, D::DocsSurface.float(40)), set, limit, D::DocsSurface.float(40)).texts
   end
 
   # The rows of a document in the ascii set, joined with "|". A typed
@@ -43,13 +43,13 @@ module DomainMarkdownTextTest
   def self.reading(text)
     raw = D::MarkdownText::READING_RAW_LIMIT
     limit = D::MarkdownText::READING_ROW_LIMIT
-    D::MarkdownText.wrap(D::MarkdownText.parse(text, "unicode", raw, limit, 80), "unicode", limit, D::DocsSurface.float(80)).texts
+    D::MarkdownText.wrap(D::MarkdownText.parse(text, "unicode", raw, limit, D::DocsSurface.float(80)), "unicode", limit, D::DocsSurface.float(80)).texts
   end
 
   # The spans of a document wrapped at width cells, each as row:start+
   # length name, joined with spaces. A typed helper, as rows is.
   def self.spans(text, width)
-    span_names(D::MarkdownText.wrap(D::MarkdownText.parse(text.to_s, "unicode", D::MarkdownText::RAW_LIMIT, D::MarkdownText::ROW_LIMIT, width.to_i), "unicode", D::MarkdownText::ROW_LIMIT, D::DocsSurface.float(width.to_i)))
+    span_names(D::MarkdownText.wrap(D::MarkdownText.parse(text.to_s, "unicode", D::MarkdownText::RAW_LIMIT, D::MarkdownText::ROW_LIMIT, D::DocsSurface.float(width.to_i)), "unicode", D::MarkdownText::ROW_LIMIT, D::DocsSurface.float(width.to_i)))
   end
 
   # The spans of a document, each as row:start+length name, joined with
@@ -77,7 +77,7 @@ module DomainMarkdownTextTest
     raw = D::MarkdownText::READING_RAW_LIMIT
     limit = D::MarkdownText::READING_ROW_LIMIT
     cells = width.to_i
-    D::MarkdownText.wrap(D::MarkdownText.parse(text.to_s, set.to_s, raw, limit, cells), set.to_s, limit, D::DocsSurface.float(cells)).texts.join("\n")
+    D::MarkdownText.wrap(D::MarkdownText.parse(text.to_s, set.to_s, raw, limit, D::DocsSurface.float(cells)), set.to_s, limit, D::DocsSurface.float(cells)).texts.join("\n")
   end
 
   # The document of a text read as the reading view reads it, its
@@ -88,7 +88,8 @@ module DomainMarkdownTextTest
     raw = D::MarkdownText::READING_RAW_LIMIT
     limit = D::MarkdownText::READING_ROW_LIMIT
     cells = width.to_i
-    D::MarkdownText.wrap(D::MarkdownText.parse(text.to_s, set.to_s, raw, limit, cells), set.to_s, limit, D::DocsSurface.new(page: true, measure: cells, margin: 0, figure: cells))
+    surface = D::DocsSurface.new(page: true, measure: cells, margin: 0, figure: cells)
+    D::MarkdownText.wrap(D::MarkdownText.parse(text.to_s, set.to_s, raw, limit, surface), set.to_s, limit, surface)
   end
 
   # Whether every row of the text, split at newlines, is width
@@ -187,9 +188,9 @@ module DomainMarkdownTextTest
     ]) do |input|
       spans(input[0], input[1])
     end
-    doc = D::MarkdownText.parse("```ruby\nx = 1\n```\n\n~~~ rb extra\ny\n~~~\n```\nz\n```", "unicode", D::MarkdownText::RAW_LIMIT, D::MarkdownText::ROW_LIMIT, 40)
+    doc = D::MarkdownText.parse("```ruby\nx = 1\n```\n\n~~~ rb extra\ny\n~~~\n```\nz\n```", "unicode", D::MarkdownText::RAW_LIMIT, D::MarkdownText::ROW_LIMIT, D::DocsSurface.float(40))
     t.assert_equal([4, "ruby", 1, "", 0, "rb", 2, "", 3], [doc.count, doc.syntax(0), doc.block(0), doc.syntax(1), doc.block(1), doc.syntax(2), doc.block(2), doc.syntax(3), doc.block(3)], "a fence's first word is its language, and each fenced block has its number")
-    styled = D::MarkdownText.wrap(D::MarkdownText.parse("# T\n\nx", "unicode", D::MarkdownText::RAW_LIMIT, D::MarkdownText::ROW_LIMIT, 40), "unicode", D::MarkdownText::ROW_LIMIT, D::DocsSurface.float(40))
+    styled = D::MarkdownText.wrap(D::MarkdownText.parse("# T\n\nx", "unicode", D::MarkdownText::RAW_LIMIT, D::MarkdownText::ROW_LIMIT, D::DocsSurface.float(40)), "unicode", D::MarkdownText::ROW_LIMIT, D::DocsSurface.float(40))
     buffer = D::Buffer.new(lines: styled.texts, path: nil, line_ending: "\n")
     buffer.styles = styled.styles
     t.assert_equal([true, [0, 1, D::Highlight::MARKUP_HEADING], 0, false], [buffer.styled?, buffer.style_at(0, buffer.line(0)).tokens, buffer.style_at(2, buffer.line(2)).tokens.length, buffer.style_at(0, "T").equal?(buffer.style_at(0, buffer.line(0)))], "styles gives each row its tokens, kept for the row's own string")
@@ -266,7 +267,7 @@ module DomainMarkdownTextTest
     ]) do |text|
       drawn(text, "unicode", 40).split("\n").join("|")
     end
-    capped = D::MarkdownText.parse("a\n\n| x |\n|---|\n| y |", "unicode", D::MarkdownText::RAW_LIMIT, 2, 40)
+    capped = D::MarkdownText.parse("a\n\n| x |\n|---|\n| y |", "unicode", D::MarkdownText::RAW_LIMIT, 2, D::DocsSurface.float(40))
     t.assert_equal(2, capped.count, "a table after a gap at a cap of two rows keeps the parsed rows at the cap")
 
     # Paragraphs and quotes flow (markdown-reading-c, scenarios "A

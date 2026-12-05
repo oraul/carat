@@ -37,7 +37,7 @@ module Carat
       #: (Domain::EditorState, String, Integer, Integer, Domain::DocsSurface) -> Domain::DocsText
       def call(state, text, raw_limit, row_limit, surface)
         set = state.options.icons
-        doc = Domain::MarkdownText.parse(text, set, raw_limit, row_limit, surface.figure)
+        doc = Domain::MarkdownText.parse(text, set, raw_limit, row_limit, surface)
         highlight(doc) if state.options.syntax_on
         Domain::MarkdownText.wrap(doc, set, row_limit, surface)
       end

@@ -1,7 +1,9 @@
 require_relative "control_text"
 require_relative "display_width"
+require_relative "docs_surface"
 require_relative "docs_text"
 require_relative "highlight"
+require_relative "reading_state"
 require_relative "utf8"
 
 module Carat
@@ -66,13 +68,18 @@ module Carat
 
       # The text read into rows, with their spans, at most row_limit of
       # them, read from at most raw_limit bytes, its markers those of the
-      # icon set; the rows of a table are drawn at width cells, the others
-      # not yet wrapped.
-      #: (String, String, Integer, Integer, Integer) -> DocsText
-      def self.parse(text, set, raw_limit, row_limit, width)
+      # icon set; the rows of a table are drawn at the surface's figure
+      # width, the others not yet wrapped. The reading surface adds its
+      # own look as it reads: a heading takes its tone and the blank rows
+      # around it, so the rows above a heading of the reading surface may
+      # be two where the others have one.
+      #: (String, String, Integer, Integer, DocsSurface) -> DocsText
+      def self.parse(text, set, raw_limit, row_limit, surface)
         raw = text.bytesize > raw_limit ? text.byteslice(0, raw_limit).to_s : text
         body = ControlText.without_sequences(raw)
         doc = DocsText.new
+        state = ReadingState.new(reading: surface.reading?)
+        width = surface.figure
         code = false
         syntax = ""
         fenced = 0
@@ -129,16 +136,21 @@ module Carat
             flow = line.end_with?("  ") ? -1 : key
             next
           end
-          at = gap ? doc.count + 1 : doc.count
-          row = code ? "  " + line.rstrip : block(line, doc, at, set, raw_limit).rstrip
+          head = state.reading && !code && !source ? reading_heading(line) : 0
+          blanks = gap ? 1 : 0
+          above = heading_rows_above(head, state.titled)
+          blanks = above if doc.count > 0 && above > blanks
+          at = doc.count + blanks
+          row = code ? "  " + line.rstrip : block(line, doc, at, set, raw_limit, state).rstrip
           if row.strip.empty?
             doc.drop_spans(at)
             gap = doc.count > 0
             flow = -1
             next
           end
-          doc.add_row("", "", 0) if gap
-          gap = false
+          blanks.times { doc.add_row("", "", 0) }
+          gap = head == 1 || head == 2
+          state.titled = true if head == 1
           flow = key >= 0 && !line.end_with?("  ") ? key : -1
           flow_cols = char_count(row) if flow >= 0
           if code
@@ -791,9 +803,10 @@ module Carat
       # A line outside code with its block markers read and its inline
       # markup taken out, its spans added to the document's row at, its
       # markers those of the icon set; a heading's span reaches the end of
-      # a line of at most raw_limit bytes.
-      #: (String, DocsText, Integer, String, Integer) -> String
-      def self.block(line, doc, at, set, raw_limit)
+      # a line of at most raw_limit bytes, in the group of its level on the
+      # reading surface (heading_group) and in @markup.heading on a float.
+      #: (String, DocsText, Integer, String, Integer, ReadingState) -> String
+      def self.block(line, doc, at, set, raw_limit, state)
         len = line.bytesize
         scan = markers(line)
         i = marker_stop(scan)
@@ -809,9 +822,9 @@ module Carat
           return out
         end
         offset = (depth + indent) * 2
-        heading = heading?(rest)
-        rest = heading_text(rest)
-        doc.add_span(at, offset, offset + raw_limit, Highlight::MARKUP_HEADING) if heading
+        level = state.reading && marker_indent(scan) >= 4 ? 0 : heading_level(rest)
+        rest = heading_text(rest, level)
+        doc.add_span(at, offset, offset + raw_limit, heading_group(level, state)) if level > 0
         mark = rest.getbyte(0).to_i
         if (mark == 0x2D || mark == 0x2A || mark == 0x2B) && rest.getbyte(1).to_i == 0x20
           out << bullet(set)
@@ -820,6 +833,39 @@ module Carat
         end
         out << inline(rest, offset, doc, at)
         out
+      end
+
+      # The level of the heading a reading line opens, 1 to 6, 0 for none:
+      # a line indented four or more cells is code, whatever it starts
+      # with.
+      #: (String) -> Integer
+      def self.reading_heading(line)
+        scan = markers(line)
+        return 0 if marker_indent(scan) >= 4
+        stop = marker_stop(scan)
+        heading_level(line.byteslice(stop, line.bytesize - stop).to_s)
+      end
+
+      # The blank rows a heading of the level needs above it, before any
+      # row but the first: two for a later level-one heading (titled says
+      # the title was drawn) and a level-two heading, one for the other
+      # headings, none for a line that is no heading.
+      #: (Integer, bool) -> Integer
+      def self.heading_rows_above(level, titled)
+        return 0 if level == 0
+        return 2 if level == 2 || (level == 1 && titled)
+        1
+      end
+
+      # The highlight group of a heading of the level: @markup.heading on
+      # a float, on the reading surface the title's for the first level-one
+      # heading, @markup.heading for the other level-one to level-three
+      # headings, and the minor group for the rest.
+      #: (Integer, ReadingState) -> Integer
+      def self.heading_group(level, state)
+        return Highlight::MARKUP_HEADING unless state.reading
+        return Highlight::MARKUP_TITLE if level == 1 && !state.titled
+        level <= 3 ? Highlight::MARKUP_HEADING : Highlight::MARKUP_MINOR
       end
 
       # Whether the text is a thematic break: three or more of one of -, *,
@@ -842,28 +888,31 @@ module Carat
         count >= 3
       end
 
-      # Whether the text is a heading: one to six markers, then a space or
-      # nothing.
-      #: (String) -> bool
-      def self.heading?(text)
+      # The level of the heading the text opens, 1 to 6, 0 for none: one
+      # to six markers, then a space or nothing.
+      #: (String) -> Integer
+      def self.heading_level(text)
         len = text.bytesize
         i = 0
         i += 1 while i < len && i < 7 && text.getbyte(i).to_i == 0x23
-        return false if i == 0 || i > 6
-        i == len || text.getbyte(i).to_i == 0x20
+        return 0 if i == 0 || i > 6
+        i == len || text.getbyte(i).to_i == 0x20 ? i : 0
       end
 
-      # The text after one to six heading markers and a space, else the
-      # text.
-      #: (String) -> String
-      def self.heading_text(text)
+      # Whether the text is a heading.
+      #: (String) -> bool
+      def self.heading?(text)
+        heading_level(text) > 0
+      end
+
+      # The text after a heading's markers and the space after them, the
+      # text itself when its level is 0.
+      #: (String, Integer) -> String
+      def self.heading_text(text, level)
+        return text if level == 0
         len = text.bytesize
-        i = 0
-        i += 1 while i < len && i < 7 && text.getbyte(i).to_i == 0x23
-        return text if i == 0 || i > 6
-        return "" if i == len
-        return text unless text.getbyte(i).to_i == 0x20
-        text.byteslice(i + 1, len - i - 1).to_s
+        return "" if level >= len
+        text.byteslice(level + 1, len - level - 1).to_s
       end
 
       # The text without its inline markup. A link's or an image's text is

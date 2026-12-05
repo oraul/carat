@@ -141,7 +141,7 @@ module UseCasesToggleReadingTest
     shown = "    Notes||    Read the guide.||    • one|    • two||    │ quoted|    │ │ twice||    ────────────────────||    ┌───────┐|    │ x = 1 │|    └───────┘"
     t.assert_equal(shown, view(h), "the reading view of notes.md reads #{shown}")
     t.assert_equal(["[reading] notes.md", true, ""], [h.buffer.title, h.buffer.scratch?, path(h)], "the view is a scratch buffer titled [reading] notes.md")
-    t.assert_equal([4, 5, D::Highlight::MARKUP_HEADING], h.buffer.style_at(0, h.buffer.line(0)).tokens, "the heading row is drawn in @markup.heading, past its margin")
+    t.assert_equal([4, 5, D::Highlight::MARKUP_TITLE], h.buffer.style_at(0, h.buffer.line(0)).tokens, "the title row is drawn in @markup.heading.title, past its margin")
     # markdown-reading-d, scenario "A framed code block": the code's
     # tokens and its block group stay on the code, inside the frame.
     code_tokens = h.buffer.style_at(13, h.buffer.line(13)).tokens
