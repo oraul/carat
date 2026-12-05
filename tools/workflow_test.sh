@@ -439,6 +439,8 @@ const opens = /stuck$/.test(scenario) ? ['3 0', '3 0'] : ['2 0', '0 2']
 let lastHead = null, headless = [], heads = 0, merges = 0, fixedLiar = false, lateSeen = false, mgFailed = false, dropped = 0, waits = 0, fellBack = 0, verifyFailed = 0, pushes = 0
 // asked: the prompts of the contributor starts that fix a step of the ship
 const asked = []
+// runnerPrompt: the prompt of the first runner start
+let runnerPrompt = null
 // the misses: a start of LABEL ends without StructuredOutput N times, and
 // agent() throws as the workflow's does; missRetried names each start
 // started again with the prompt of the start that missed
@@ -455,6 +457,7 @@ async function agent(prompt, opts) {
   if (scenario === 'latefail' && label === 'contributor: findings 2.1') lateSeen = true
   if (/^contributor: (verify fix after|push fix)/.test(label)) asked.push(prompt)
   if (opts.agentType === 'runner') {
+    if (runnerPrompt === null) runnerPrompt = prompt
     const m = prompt.match(/once:\n\n([^\n]*)/)
     let cmd = m ? m[1] : ''
     // bracefix: the runner drops the opening brace of the preflight's brace
@@ -574,7 +577,7 @@ if (process.env.FLOW2_RESUME) {
     console.log(JSON.stringify({ recorded: journal.length, replayed: i, live, result: r }))
   })().catch((e) => { console.log('error: ' + e.message); process.exit(1) })
 } else run(agent, () => {}, () => {}, JSON.parse(argsJson))
-  .then((r) => console.log(JSON.stringify({ labels, commands, merger, reviewers, findings, result: r, headless, bodies, fellBack, missRetried, asked })))
+  .then((r) => console.log(JSON.stringify({ labels, commands, merger, reviewers, findings, result: r, headless, bodies, fellBack, missRetried, asked, runnerPrompt })))
   .catch((e) => { console.log('error: ' + e.message); process.exit(1) })
 NODE
 }
@@ -2676,10 +2679,22 @@ group_runner_miss_stop() {
   expect "runner-miss-stop: no conflict start follows a merge of main that missed" 0 '^0$' flow2count '"contributor: conflict"' conflictmiss "$a"
 }
 
+# The fallback trigger ignores the trailing exited line the runner's tool
+# appends, so a finished command is never run a second time.
+# runnerprompt SCENARIO ARGS: the prompt of flow2's first runner start, one line.
+runnerprompt() { flow2 "$1" "$2" | node -e 'const j = JSON.parse(require("fs").readFileSync(0)); console.log(String(j.runnerPrompt || "none").replace(/\n/g, " "))'; }
+group_runner_fallback_trigger() {
+  a='{"change":"c","branch":"chore/c","sprint":"docs/sprints/sprint.20261129T120000Z.md"}'
+  expect "runner-fallback-trigger: runner.md runs the fallback only when no run-exit line is in the output" 0 '^ok$' has "$root/.claude/agents/runner.md" 'when no line `run-exit=N` is in the output, ignoring a trailing `[exited with code N]` line'
+  expect "runner-fallback-trigger: runner.md no longer keys the fallback on the output's last line" 1 '^$' grep -F -e 'does not end in a line' "$root/.claude/agents/runner.md"
+  expect "runner-fallback-trigger: the runner's prompt words the trigger the same way" 0 'when no line run-exit=N is in the output, ignoring a trailing \[exited with code N\] line [^:]*run this fallback form' runnerprompt happy "$a"
+  expect "runner-fallback-trigger: the runner's prompt no longer keys the fallback on the output's last line" 0 '^0$' flow2count 'does not end in a line run-exit' happy "$a"
+}
+
 # One-time checks of a migration, run only by name (tdd proves their
 # tasks so): they read files outside TOOLS_RE or pin content the planner
 # moves, so the default run never fails on them: tidy3 v1-records refs v1-design round15 config-yaml max-reviews-readme.
-for g in ${*:-sprint-check open tdd outcome pr message preflight loop runner wiring agents wait docs tdd2 checks2 open2 stages wiring2 guard docs2 guard2 checks3 wiring3 round3 docs3 round4 final round7 round8 review2 review3 claude conventions prdoc makehelp claude2 moved2 claude3 refs2 gates2 claude4 scope2 gates3 v1-process v1-tools v1-gates origin2 origin3 lanes2 origin4 migration origin5 tidy4 moved3 simplify origin6 origin7 origin8 round10 round11 round12 round13 round14 round16 round17 round18 round20 round21 round22 round23 round24 round25 round26 round27 round28 round29 trim rename round1 keeppin round2 round3b round4b round5b merge-agent merge-guard merge-reads merge-docs merge-allow review-settled resume-head body-words verify-tdd verify-refusal tdd-red title-quote put-refused settled-check tdd-red-file tdd-red-path tasks-superseded map-agents verify-docs tdd-docs review-docs reviewer-agent reviewer-clean branch-subjects settled-docs settled-docs-kept settled-exact settled-runner contributor-clean allow-narrow late-review-tree review-loop-docs tdd-header review-loop-claude proposal-archived proposal-line28 settled-trusted subjects-clean no-hook settled-trust-docs script-subjects map-no-hook settled-stop settled-long proposal-round8 map-reviewer message-write archive-glob config-by-name max-reviews proposal-round9 tools-quiet map-contents runner-exit-line runner-exit-retry tdd-detached tdd-still-running runner-brace-retry resume-positional agent-output-retry agent-output-stop merge-verify-loop push-gate-fix-loop push-reviewed-head gates-copy-refresh pr-body-stale tdd-owner-doc tdd-owner-guard tdd-owner-start reviews-arg review-task-shape contributor-tier tdd-empty-fail runner-miss-stop}; do
+for g in ${*:-sprint-check open tdd outcome pr message preflight loop runner wiring agents wait docs tdd2 checks2 open2 stages wiring2 guard docs2 guard2 checks3 wiring3 round3 docs3 round4 final round7 round8 review2 review3 claude conventions prdoc makehelp claude2 moved2 claude3 refs2 gates2 claude4 scope2 gates3 v1-process v1-tools v1-gates origin2 origin3 lanes2 origin4 migration origin5 tidy4 moved3 simplify origin6 origin7 origin8 round10 round11 round12 round13 round14 round16 round17 round18 round20 round21 round22 round23 round24 round25 round26 round27 round28 round29 trim rename round1 keeppin round2 round3b round4b round5b merge-agent merge-guard merge-reads merge-docs merge-allow review-settled resume-head body-words verify-tdd verify-refusal tdd-red title-quote put-refused settled-check tdd-red-file tdd-red-path tasks-superseded map-agents verify-docs tdd-docs review-docs reviewer-agent reviewer-clean branch-subjects settled-docs settled-docs-kept settled-exact settled-runner contributor-clean allow-narrow late-review-tree review-loop-docs tdd-header review-loop-claude proposal-archived proposal-line28 settled-trusted subjects-clean no-hook settled-trust-docs script-subjects map-no-hook settled-stop settled-long proposal-round8 map-reviewer message-write archive-glob config-by-name max-reviews proposal-round9 tools-quiet map-contents runner-exit-line runner-exit-retry tdd-detached tdd-still-running runner-brace-retry resume-positional agent-output-retry agent-output-stop merge-verify-loop push-gate-fix-loop push-reviewed-head gates-copy-refresh pr-body-stale tdd-owner-doc tdd-owner-guard tdd-owner-start reviews-arg review-task-shape contributor-tier tdd-empty-fail runner-miss-stop runner-fallback-trigger}; do
   fn="group_$(printf '%s' "$g" | tr '-' '_')"
   before=$total
   if command -v "$fn" > /dev/null 2>&1; then
