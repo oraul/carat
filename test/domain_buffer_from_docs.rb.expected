@@ -1,0 +1,9 @@
+ok   a new list of styles is empty
+ok   the list holds its styles in order, one inserted first
+ok   a buffer from documentation holds its rows, no path, and its styles
+ok   each row has its tokens, kept for the row's own string
+ok   the documentation gives a style per row
+ok   a pinned buffer shares the styles of the float it was made from
+ok   an empty list of styles leaves the buffer unstyled, as a file buffer is
+ok   a buffer from no rows keeps one empty line
+domain_buffer_from_docs: 8 passed, 0 failed
