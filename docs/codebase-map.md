@@ -1248,6 +1248,7 @@ Rules: docs/conventions.md Testing.
 - `test/use_cases_toggle_reading.rb`
 - `test/use_cases_docs_surface.rb`
 - `test/domain_reading_headings.rb`
+- `test/domain_reading_inline.rb`
 
 ### Driver and port tests
 
