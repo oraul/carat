@@ -96,3 +96,7 @@
 
 - [x] 18.1 Pull request text counts 40 task pairs and thirteen review tasks, tasks.md now has 41 and fourteen (finding: Pull request text counts 40 task pairs and thirteen review tasks, tasks.md now has 41 and fourteen) [review] (test: make test-one T=test/docs_pr_review_list.rb)
 - [x] 18.2 commit-scopes-own none case pattern weakened to the scope alone, no longer proves the no-tasks.md message (finding: commit-scopes-own none case pattern weakened to the scope alone, no longer proves the no-tasks.md message) [review] (test: sh tools/guard_lows_test.sh commit-scopes-message)
+
+## 19. Metrics, CI
+
+- [ ] 19.1 Keep the finder's allocations per key at main's 383.0, as the styled rows allocated 488.0 and metrics-compare fails (test: make bench-budget PICKER_BUDGETS=finder:384)
