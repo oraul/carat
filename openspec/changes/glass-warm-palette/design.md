@@ -16,6 +16,24 @@ The screen presenter reads `@terminal.background` itself each time `use_theme` i
 
 `test/domain_theme_background.rb` (1.1) reads the lookup by name, report, and background word. `test/editor_colorscheme.rb` (1.2) holds the editor row: the fake terminal answers "light" after the first frame, the next frame is drawn in full in `carat-light`, and a frame after the same answer is not. `test/domain_theme_blue.rb` (2.1) pins both of `carat-blue`'s arrays by value, runs the contrast rules of `test/domain_theme.rb` on the light variant (the loops there walk `NAMES`, which holds the dark one), and reads `option.theme carat-blue` in `.caratrc` (the check `:set theme` shares). The pins of `test/editor_cmdline_complete.rb` (the completion of the names) and the rows of `test/editor_colorscheme.rb` (each shipped name) gain `carat-blue` in 2.1's fix commit, since they pass or fail with the name list the fix changes. The value pins of `test/domain_theme.rb` that read today's blue (guides, borders, search, panels, the lsp and pill rows) point at `carat-blue` in 2.1's red commit, so task 3.2 changes `carat-dark` without touching them; `RECEDING` names `carat-blue` too.
 
+## The shared groups (theme 3)
+
+The rows of `Themes::GROUPS` change in the task that names them: `FloatTitle` is `FG` on `FLOAT`, bold (4.1); `PmenuMatch` is `MARK` on `FLOAT`, regular and bold at 16 colors (4.1); `MarkupRaw` is `RAW_FG` on `RAISE`, the float layer of its id taking `RAISE_FLOAT` for its ground, a three-line special case in `from_palette` after the float loop (4.1); `StatusLineModeNormal` is `PANEL_FG` on `PILL`, bold, which `O-PENDING` shares through `StatusBar.mode_group` (4.2); `@markup.raise` is `FG` on `BAND` and `@markup.raise.label` `FAINT` on `BAND` (4.4). Two UI groups, `StartSparkle` (`MARK`, no ground, 4.1 defines it and 4.3 draws the sparkle in it) and `Shadow` (`SHADOW_FG` on `SHADOW`, which look two draws), take the ids 75 and 76 after `SidebarBranch`, and the syntax groups start at 77: the counts pin of `test/domain_theme.rb` becomes `[77, 30, 13, 13]` (the sprint wrote the last count as 6; main holds thirteen markup groups). Every other id moves by two with the layers, and the snapshots that print an id are regenerated.
+
+Rows past the buffer's end draw nothing: the presenter's `TILDE` row is blank like a sidebar's, so the `EndOfBuffer` group keeps its row, which no cell carries. It is a group Neovim knows by name and a plugin colour scheme may set, and nothing is lost by keeping it.
+
+`Shadow` has no text: it is exempt from the contrast rule like the gem's seams, and at 16 colors it is the one group that shows as plain (the palette's `SHADOW` roles hold -1 there).
+
+The reading view has one raise: `@markup.raise` draws both the code band and an inline code span, so the span takes the band's ground too, which reads at 4.5:1 for `FG` in every palette (`test/domain_theme_roles.rb` holds it). `@markup.raw` (a documentation float's code span) takes `RAW_FG` on `RAISE`. A row of the band has no cursor-line tint because `@markup.raise` and its label own a ground, which the cursor-line layer keeps as it does for any group with a background of its own; the tokens of a highlighted block keep their syntax groups, as before, and are not touched here. The band is not drawn at 16 colors or under `NO_COLOR`: the reading view already holds that (its 2-cell indent stays), and `BAND`'s 16-color index is -1.
+
+The tilde rows' removal moves the rows of `test/adapters_frame_presenter.rb` that show `~` (its window rows, both windows' rows, the three `showtabline` rows, and the sidebar row) and the snapshots of the editor tests that print a screen: they change in 4.1's fix commit, with the groups' rows.
+
+The pill's pins in `test/domain_theme.rb` (the five pill rows of `one_dark`, the light pill) move in 4.2's fix commit, and the markup tone rows in 4.1's and 4.4's, once each.
+
+## The tests of theme 3
+
+`test/domain_theme_groups.rb` (4.1) pins the rows of `FloatTitle`, `PmenuMatch`, `MarkupRaw` (and its float layer), the two new groups' ids, names, and rows, and the blank rows past the end through the editor harness; `test/adapters_status_bar.rb` (4.2) gains the pill's rows in `carat-dark`, `carat-light`, and at 16 colors, and the quiet segments' groups; `test/editor_start_screen.rb` (4.3) holds the sparkle's group; `test/domain_reading_band_ground.rb` (4.4) pins the band's ground, its label, and the cursor-line layer in both carat palettes at 24 bits and 256 colors, and the absence of a ground at 16 colors.
+
 ## Later themes
 
 Each later theme adds its delta requirements to the spec of this change before its first task, as it is applied, and records its design here.
