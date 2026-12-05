@@ -211,7 +211,8 @@ async function shell(command, label) {
     const fallback = attempt === 1 ? `\n\nIf its output does not end in a line run-exit=N (bash answers with a syntax error when the opening brace is lost), run this fallback form of it once, in the same way:\n\n${wrap(command, 2)}` : ''
     const r = await start(`Run exactly this one command with Bash, from your starting directory (the main checkout), once:\n\n${wrap(command, attempt)}${fallback}\n\nReturn the exit code of the last command you ran as \`exit\` and its output as \`output\`, its run-exit line kept.`,
       { agentType: 'runner', schema: RUN, label })
-    if (r && r.missed) return { ok: false, exit: null, contradiction: false, output: r.why }
+    // a miss is no command result: missed tells every caller to stop
+    if (r && r.missed) return { ok: false, exit: null, contradiction: false, missed: true, output: r.why }
     v = runnerResult(r)
     if (v.exit !== null && !v.contradiction) return v
   }
@@ -390,6 +391,7 @@ async function settled() {
     if (!mustVerify) return null
     const failed = await verify()
     if (!failed) { mustVerify = false; continue }
+    if (failed.stop) return failed.stop
     if (fixes >= 3) return `verify failed 3 times after a late review: ${failed.slice(-1500)}`
     fixes += 1
     const w = await contributor(`The verify step failed. Fix the cause, test first where it is a behavior, and commit:\n\n${failed}`, `contributor: verify fix late ${fixes}`)
@@ -442,6 +444,8 @@ async function tddProof(h) {
 
 // verify: each check step the diff needs, then the proof of every done
 // task in one detached tdd run (it empties the confirmed file itself).
+// Returns null on a pass, the failure for a contributor to fix, or
+// { stop } when a runner start missed, which no contributor can fix.
 let verifiedHead = null
 async function verify() {
   const h = await head()
@@ -450,18 +454,22 @@ async function verify() {
   const st = await run(at(h, `${TOOL} stages`), 'runner: stages')
   // every caller reads an empty string as a pass, so a failure with no
   // output is given a reason
+  if (st.missed) return { stop: st.output }
   if (!st.ok) return st.output.trim() ? st.output : `the stages step failed with no output (exit ${st.exit === null ? 'none' : st.exit})`
   const steps = st.output.trim().split('\n').filter((l) => !/^run-exit=/.test(l)).join(' ').split(/\s+/).filter(Boolean)
   for (const s of steps) {
     if (!/^[a-z-]+$/.test(s)) return `unknown stage ${s}`
     const r = await run(at(h, s === 'build' ? 'make build' : `make check-stage S=${s}`), `runner: ${s}`)
+    if (r.missed) return { stop: r.output }
     if (!r.ok) return `${s}: ${r.output.slice(-3000)}`
   }
   if (plan) {
     const r = await run(at(h, `for f in docs/sprints/sprint.*.md; do ${TOOL} sprint-check "$f" || exit 1; done`), 'runner: sprint-check')
+    if (r.missed) return { stop: r.output }
     return r.ok ? null : r.output.slice(-3000)
   }
   const t = await tddProof(h)
+  if (t.missed) return { stop: t.output }
   if (!t.ok) {
     // the refusal lines alone, the other tasks' confirmed lines dropped
     const refused = t.output.split('\n').filter((l) => /^refused /.test(l)).join('\n')
@@ -481,6 +489,7 @@ async function verifyFixed(task, label, why) {
   for (let n = 1; ; n++) {
     const failed = await verify()
     if (!failed) return null
+    if (failed.stop) return failed.stop
     if (n >= 3) return `${why}: ${failed.slice(-1500)}`
     const w = await contributor(`${task}\n\n${failed}`, `${label}.${n}`)
     if (w && w.status === 'stopped') return `contributor: ${w.question || w.summary}`
@@ -510,6 +519,7 @@ async function shipPush({ command, label, fix, after, why, reviewFirst }) {
     if (!h) return 'the head could not be read as a commit id'
     const p = await run(at(h, command()), label(n))
     if (p.ok) return null
+    if (p.missed) return `${why}: ${p.output}`
     const fails = p.output.split('\n').filter((l) => /^FAIL /.test(l))
     if (n >= 2 || fails.length === 0) return `${why}: ${p.output.slice(-1500)}`
     const w = await contributor(pushFixTask(fails, after), fix(n + 1))
@@ -526,6 +536,7 @@ if (!archived || archived.status !== 'done') return stop(`archive: ${(archived &
 for (let attempt = 1; ; attempt++) {
   const failed = await verify()
   if (!failed) break
+  if (failed.stop) return stop(failed.stop)
   if (attempt >= 3) return stop(`verify failed 3 times: ${failed.slice(-1500)}`)
   const w = await contributor(`The verify step failed. Fix the cause, test first where it is a behavior, and commit:\n\n${failed}`, `contributor: verify fix ${attempt}`)
   if (w && w.status === 'stopped') return stop(`contributor: ${w.question || w.summary}`)
@@ -579,6 +590,7 @@ for (let ship = 1; ; ship++) {
     const mg = await run(at(conflictHead, `BASE=HEAD ${GATES} origin && ${refresh} && ${fetchGate}`), 'runner: merge gates')
     if (!mg.ok) return stop(`merge of main: ${mg.output.slice(-1500)}`)
     const mm = await run(`git merge -q --no-ff --no-commit origin/main && git commit -q -m "chore: merge main into the branch" -m "${TRAILER}"`, 'runner: merge main')
+    if (mm.missed) return stop(`merge of main: ${mm.output}`)
     if (!mm.ok) {
       const w = await contributor(`Merging origin/main into ${branch} conflicts. Resolve every conflict keeping both sides' behavior, and commit the merge with the message "chore: merge main into the branch" and the trailer:\n\n${mm.output.slice(-2000)}`, 'contributor: conflict')
       if (w && w.status === 'stopped') return stop(`contributor: ${w.question || w.summary}`)
