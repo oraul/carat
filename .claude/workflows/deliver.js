@@ -20,6 +20,10 @@ export const meta = {
 const MAX_STARTS = 10
 const MAX_REVIEWS = 10
 const MAX_SHIPS = 3
+// the detached tdd proof: each wait is one runner start of at most 540
+// seconds, under the runner's ten-minute command limit, 14 of them two hours
+const MAX_TDD_WAITS = 14
+const TDD_WAIT_SECONDS = 540
 // norm: a title as lowercase words, every run of other characters one space.
 const norm = (x) => String(x).toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim()
 const MIN_TITLE = 12
@@ -48,6 +52,20 @@ function runnerResult(r) {
   const exit = Number(m[1])
   const contradiction = exit === 0 && /(^|\n)(FAIL\b|refused\b|make: \*\*\*)/.test(output)
   return { ok: exit === 0 && !contradiction, exit, contradiction, output }
+}
+
+// tddStart: the command that starts the proof of every done task detached,
+// into the log LOGF, the run's own exit appended as its last line, and
+// prints "started" at once.
+function tddStart(tool, change, logf) {
+  return `rm -f ${logf} && { setsid nohup sh -c '${tool} tdd ${change} > ${logf} 2>&1; echo "run-exit=$?" >> ${logf}' > /dev/null 2>&1 < /dev/null & } && echo started`
+}
+
+// tddWait: the command that waits at most SECONDS for that log, at the head
+// H under proof: a finished log is printed without its run-exit line and
+// exits with its code; an unfinished one prints "still running" and exits 75.
+function tddWait(h, logf, seconds) {
+  return `test "$(git rev-parse HEAD)" = ${h} && f=${logf} && for s in $(seq 1 ${seconds}); do grep -q '^run-exit=' "$f" 2>/dev/null && break; sleep 1; done && if grep -q '^run-exit=' "$f"; then sed '$d' "$f"; (exit "$(sed -n 's/^run-exit=//p' "$f" | tail -n 1)"); else echo "still running"; (exit 75); fi`
 }
 
 const RUN = {
@@ -340,8 +358,23 @@ const first = await reviews(null)
 if (first.why) return stop(first.why)
 reviewedHead = first.head
 
+// tddProof: the proof of every done task at the head H, run detached into a
+// log under the state directory named after H, then waited on by later
+// runner starts, each at most TDD_WAIT_SECONDS, at most MAX_TDD_WAITS.
+async function tddProof(h) {
+  const logf = `${state}/tdd-${h.slice(0, 12)}.log`
+  const s = await run(at(h, tddStart(TOOL, change, logf)), 'runner: tdd start')
+  if (!s.ok) return s
+  for (let i = 1; i <= MAX_TDD_WAITS; i++) {
+    const w = await run(at(h, tddWait(h, logf, TDD_WAIT_SECONDS)), `runner: tdd wait ${i}`)
+    if (w.exit === 75 && /still running\s*$/.test(w.output)) continue
+    return w
+  }
+  return { ok: false, exit: null, contradiction: false, output: 'the tdd proof did not finish within two hours' }
+}
+
 // verify: each check step the diff needs, then the proof of every done
-// task in one tdd call (it empties the confirmed file itself).
+// task in one detached tdd run (it empties the confirmed file itself).
 let verifiedHead = null
 async function verify() {
   const h = await head()
@@ -359,7 +392,7 @@ async function verify() {
     const r = await run(at(h, `for f in docs/sprints/sprint.*.md; do ${TOOL} sprint-check "$f" || exit 1; done`), 'runner: sprint-check')
     return r.ok ? null : r.output.slice(-3000)
   }
-  const t = await run(at(h, `${TOOL} tdd ${change}`), 'runner: tdd')
+  const t = await tddProof(h)
   if (!t.ok) {
     // the refusal lines alone, the other tasks' confirmed lines dropped
     const refused = t.output.split('\n').filter((l) => /^refused /.test(l)).join('\n')
