@@ -1244,6 +1244,7 @@ Rules: docs/conventions.md Testing.
 - `test/editor_lsp.rb`
 - `test/json.rb`
 - `test/use_cases_toggle_reading.rb`
+- `test/use_cases_docs_surface.rb`
 
 ### Driver and port tests
 

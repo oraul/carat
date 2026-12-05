@@ -200,6 +200,15 @@ module EditorCompletionTest
     docs = h.state.tab.floats.at(h.state.tab.floats.index_of(menu.docs_float_id))
     t.assert_equal([59, 5, "abcdefghi abcdefghi abcdefghi abcdefghi abcdefghi abcdefghi"], [docs.spec.width, docs.window.buffer.line_count, docs.window.buffer.line(4)], "a long paragraph wraps at word boundaries within 60 columns")
 
+    # hover-docs, scenario "A table in the completion documentation": the
+    # float surface draws it in borders too.
+    h = editor("_tail\n", three)
+    h.completions.document(2, "| a | b |\n|---|---|\n| 1 | 2 |")
+    h.type("ifi")
+    menu = h.assembly.completion_menu
+    docs = h.state.tab.floats.at(h.state.tab.floats.index_of(menu.docs_float_id))
+    t.assert_equal(["┌───┬───┐", "│ a │ b │", "├───┼───┤", "│ 1 │ 2 │", "└───┴───┘"], docs.window.buffer.lines.dup, "a table in an item's documentation is drawn in borders in the float")
+
     # Untrusted documentation.
     h = editor("_tail\n", three)
     h.completions.document(2, "\e[31mred\e[0m\e]0;title\a" + "\n" + ">" * 10_000 + "x")

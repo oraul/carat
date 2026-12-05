@@ -246,6 +246,12 @@ module AdaptersHoverTest
     r.type("l")
     t.assert_equal([0, 0], [r.float_count, r.assembly.hover.float_id], "moving the cursor closes the float")
 
+    # hover-docs, scenario "A table in a hover float": the float surface
+    # draws a table in borders, the ascii ones here.
+    shown(r, markup("| a | b |\n|---|---|\n| 1 | 2 |"))
+    t.assert_equal(["+---+---+", "| a | b |", "+---+---+", "| 1 | 2 |", "+---+---+"], float_lines(r), "a table in a hover answer is drawn in borders in the float")
+    r.type("l")
+
     shown(r, markup("text"))
     t.assert_equal(["text"], float_lines(r), "K again asks again")
     r.type("<Esc>")
