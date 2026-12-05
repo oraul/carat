@@ -33,3 +33,9 @@
 - [x] 5.1 Raise the review limit for one run with args.reviews, recorded in the report [sprint 10] (test: sh tools/workflow_test.sh reviews-arg)
 - [x] 5.2 State in contributor.md the one shape of a review task line the settled check reads [sprint 11] (test: sh tools/workflow_test.sh review-task-shape)
 - [x] 5.3 Run the contributor on the top short tier alias [sprint 12] (test: sh tools/workflow_test.sh contributor-tier)
+
+## 6. Review round 1.1
+
+- [ ] 6.1 A failed tdd proof with empty output is read as a passed verify (finding: A failed tdd proof with empty output is read as a passed verify) [review] (test: sh tools/workflow_test.sh tdd-empty-fail)
+- [ ] 6.2 A runner start that misses twice is turned into a failed command, so verify and the ship steps hand it to a contributor (finding: A runner start that misses twice is turned into a failed command, so verify and the ship steps hand it to a contributor) [review] (test: sh tools/workflow_test.sh runner-miss-stop)
+- [ ] 6.3 The runner fallback trigger fires on the trailing exited line that task 1.1 says the runner's tool appends (finding: The runner fallback trigger fires on the trailing exited line that task 1.1 says the runner's tool appends) [review] (test: sh tools/workflow_test.sh runner-fallback-trigger)

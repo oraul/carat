@@ -45,3 +45,11 @@ Before `workflow.sh pr` (task 3.5), the push copies the archived pr.md committed
 contributor.md states the one line shape the settled check reads (task 5.2), "- [x] ID FINDING TITLE (finding: FINDING TITLE) [review] (test: COMMAND)", `[review]` right before the closing proof and nothing after it; no contributor prompt of deliver.js carries the shape.
 
 The contributor's model line reads the top short tier alias (task 5.3), the last alternative of TIERS in tools/rules.sh, read from TIERS by the row so the scanner passes the test file; reviewer, runner, and merger keep their lines.
+
+## Review round 1.1 (theme 6)
+
+A failed tdd proof whose output is empty (task 6.1), a wait at another head than the one under proof, which fails and prints nothing, or a tdd run that exits non-zero with no output, must not read as a passed verify, since every caller of verify reads an empty string as a pass: verify returns "the tdd proof failed with no output (exit N), the head may have moved" in its place, and a stage failure with no output names the stages step the same way.
+
+A runner start that misses twice (task 6.2) comes back from shell() marked missed, the why naming the runner and its label. verify returns it as a stop, never as a failure to fix, so the Verify loop, settled(), and verifyFixed() stop the run with that reason; the push stops on it instead of reading it as a failed push, and the merge of main stops on it instead of handing it to the contributor as a conflict. No contributor start follows a runner miss, so no fix is spent and no commit moves HEAD under a detached tdd run.
+
+The runner's fallback trigger (task 6.3) is worded, in `.claude/agents/runner.md` and in the prompt shell() builds, as "when no line run-exit=N is in the output, ignoring a trailing [exited with code N] line", so a run-exit line followed by the line the runner's tool appends never makes the runner run the command a second time, which would repeat a non-idempotent step such as a commit, a push, or a tdd start.
