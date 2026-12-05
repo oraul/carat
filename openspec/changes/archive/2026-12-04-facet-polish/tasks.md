@@ -99,4 +99,4 @@
 
 ## 19. Metrics, CI
 
-- [ ] 19.1 Keep the finder's allocations per key at main's 383.0, as the styled rows allocated 488.0 and metrics-compare fails (test: make bench-budget PICKER_BUDGETS=finder:384)
+- [x] 19.1 Keep the finder's allocations per key at main's 383.0, as the styled rows allocated 488.0 and metrics-compare fails (test: make bench-budget PICKER_BUDGETS=finder:384)
