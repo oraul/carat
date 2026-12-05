@@ -2,7 +2,7 @@
 
 ## Tests
 
-Each task has its own test, since the workflow's tdd proves one command per task: a carat task runs `make test-one T=test/NAME.rb` on a new test file named for it (a sprint-named file goes to the first task that names it, the other tasks of the sprint reading the same behavior from their own files), a docs or backlog task runs a group of `sh tools/reading_look_test.sh GROUP`. Existing rows that a behavior change moves are updated in that task's fix commit, never loosened.
+Each task has its own test, since the workflow's tdd proves one command per task: a carat task runs `make test-one T=test/NAME.rb` on a new test file named for it (a sprint-named file goes to the first task that names it, the other tasks of the sprint reading the same behavior from their own files), a docs task runs a group of `sh tools/reading_look_test.sh GROUP`, and task 7.1, whose queue and backlog move the planning change already made, closes on a search that finds nothing. Existing rows that a behavior change moves are updated in that task's fix commit, never loosened.
 
 ## The surface (theme 1)
 

@@ -43,4 +43,4 @@
 
 ## 7. Queue and backlog (sprint tasks 1, 6, 9, and 10)
 
-- [ ] 7.1 Move markdown-reading-e out of Pool item 7 and the entries the tasks fix out of their backlog files [sprint 1] (test: sh tools/reading_look_test.sh queue-backlog)
+- [x] 7.1 Move markdown-reading-e out of Pool item 7 and the entries the tasks fix out of their backlog files, done by the planning change that wrote the sprint, so no entry is left to move [sprint 1] (gone: grep -rnE "vim-folds-d., .markdown-reading-e|Documentation floats draw tables|split_cells copies each cell|periodic findings|short name is never highlighted|cell_lines repeats|A pipe line right after a table|Findings of markdown-reading-c" docs/queue-feature.md docs/backlog)

@@ -1,7 +1,8 @@
 #!/bin/sh
-# Tests the docs and backlog tasks of the reading-look change: what
-# docs/design.md records for the reading view, and, in a later task, where
-# the sprint's entries moved to. It reads those documents only.
+# Tests the docs task of the reading-look change: what docs/design.md
+# records for the reading view. It reads that document only; the queue and
+# backlog move of the sprint was made by the planning change, and task 7.1
+# closes on a search that finds nothing.
 # tools/tools_test.sh runs an unknown group and an empty directory as cases;
 # drop this test once the change is delivered, with those cases and its
 # docs/codebase-map.md line.
