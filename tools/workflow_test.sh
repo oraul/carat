@@ -2499,28 +2499,28 @@ group_tdd_owner_doc() {
   expect "tdd-owner-doc: workflow.md says only the workflow starts tdd" 0 "^ok$" has "$root/docs/workflow.md" "only the workflow starts tdd, never the contributor"
 }
 
-# cguard COMMAND: tools/agent_guard.sh's contributor profile on a Bash call
+# ownerguard COMMAND: tools/agent_guard.sh's contributor profile on a Bash call
 # of COMMAND, given already escaped for JSON, in an empty project.
-cguard() {
-  mkdir -p "$work/cguard"
+ownerguard() {
+  mkdir -p "$work/ownerguard"
   printf '{"tool_name":"Bash","tool_input":{"command":"%s","description":"d"}}' "$1" |
-    CLAUDE_PROJECT_DIR="$work/cguard" sh "$here/agent_guard.sh" contributor
+    CLAUDE_PROJECT_DIR="$work/ownerguard" sh "$here/agent_guard.sh" contributor
 }
 # TDD_OWNER: the reason the contributor profile gives for a tdd call.
 TDD_OWNER="only the workflow starts tdd"
 # not_tdd_owner COMMAND: ok when the contributor profile does not refuse
 # COMMAND for the tdd reason, whatever else it answers.
 not_tdd_owner() {
-  o=$(cguard "$1" 2>&1)
+  o=$(ownerguard "$1" 2>&1)
   case "$o" in *"$TDD_OWNER"*) echo "$o" ;; *) echo ok ;; esac
 }
 
 group_tdd_owner_guard() {
-  expect "tdd-owner-guard: the contributor cannot run tdd" 2 "$TDD_OWNER" cguard "sh tools/workflow.sh tdd c"
-  expect "tdd-owner-guard: the contributor cannot run main's copy of tdd" 2 "$TDD_OWNER" cguard "sh .git/workflow/c/tools/workflow.sh tdd c"
-  expect "tdd-owner-guard: the contributor cannot run tdd after a cd" 2 "$TDD_OWNER" cguard "cd tmp/.deliver-c && sh ../../.git/workflow/c/tools/workflow.sh tdd c 4.1"
-  expect "tdd-owner-guard: the contributor cannot run tdd chained after a read" 2 "$TDD_OWNER" cguard "git status && sh tools/workflow.sh tdd c; true"
-  expect "tdd-owner-guard: the contributor cannot run tdd by the project's path" 2 "$TDD_OWNER" cguard "sh $work/cguard/tools/workflow.sh tdd c"
+  expect "tdd-owner-guard: the contributor cannot run tdd" 2 "$TDD_OWNER" ownerguard "sh tools/workflow.sh tdd c"
+  expect "tdd-owner-guard: the contributor cannot run main's copy of tdd" 2 "$TDD_OWNER" ownerguard "sh .git/workflow/c/tools/workflow.sh tdd c"
+  expect "tdd-owner-guard: the contributor cannot run tdd after a cd" 2 "$TDD_OWNER" ownerguard "cd tmp/.deliver-c && sh ../../.git/workflow/c/tools/workflow.sh tdd c 4.1"
+  expect "tdd-owner-guard: the contributor cannot run tdd chained after a read" 2 "$TDD_OWNER" ownerguard "git status && sh tools/workflow.sh tdd c; true"
+  expect "tdd-owner-guard: the contributor cannot run tdd by the project's path" 2 "$TDD_OWNER" ownerguard "sh $work/ownerguard/tools/workflow.sh tdd c"
   for v in open sprint-check pr; do
     expect "tdd-owner-guard: workflow.sh $v is not refused as tdd" 0 "^ok$" not_tdd_owner "sh tools/workflow.sh $v c"
   done
