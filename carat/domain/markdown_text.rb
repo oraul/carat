@@ -99,8 +99,6 @@ module Carat
         gap = false
         flow = -1
         flow_cols = 0
-        flowing = +""
-        flowing_row = -1
         len = body.bytesize
         start = 0
         while start <= len && doc.count < row_limit
@@ -129,17 +127,9 @@ module Carat
           end
           key = code ? -1 : flow_key(line)
           if key >= 0 && key == flow && !gap
-            at = doc.count - 1
-            if flowing_row != at
-              flowing = +""
-              flowing << doc.line(at)
-              doc.last_line = flowing
-              flowing_row = at
-            end
-            piece = inline(line.byteslice(marker_end(line), line.bytesize).to_s, flow_cols + 1, doc, at, state.reading).rstrip
+            piece = inline(line.byteslice(marker_end(line), line.bytesize).to_s, flow_cols + 1, doc, doc.count - 1, state.reading).rstrip
             unless piece.empty?
-              flowing << " "
-              flowing << piece
+              doc.append_to_last(" " + piece)
               flow_cols += 1 + char_count(piece)
             end
             flow = line.end_with?("  ") ? -1 : key
@@ -165,6 +155,7 @@ module Carat
           flow_cols = char_count(row) if flow >= 0
           if code
             doc.add_row(row, syntax, fenced)
+            doc.set_prefix(doc.count - 1, " " * CODE_INDENT)
             doc.add_span(at, CODE_INDENT, char_count(row), Highlight::MARKUP_RAW_BLOCK)
           else
             doc.add_row(row, "", 0)
@@ -1052,6 +1043,7 @@ module Carat
         out = +""
         out << quote_lead(depth, set, state.reading)
         indent.times { out << "  " }
+        state.prefix = out + ""
         if rule?(rest)
           out << rule(set)
           return out
@@ -1066,6 +1058,7 @@ module Carat
         mark = rest.getbyte(0).to_i
         if !state.reading && (mark == 0x2D || mark == 0x2A || mark == 0x2B) && rest.getbyte(1).to_i == 0x20
           out << bullet(set)
+          state.prefix = out + ""
           offset += 2
           rest = rest.byteslice(2, rest.bytesize - 2).to_s
         end
@@ -1507,46 +1500,27 @@ module Carat
         set == "ascii" ? ASCII_RULE : RULE
       end
 
-      # The bytes of the row's prefix: its leading spaces, bars, and
-      # bullet, those of the icon set.
-      #: (String, String) -> Integer
-      def self.prefix_size(row, set)
-        len = row.bytesize
-        bar = bar(set)
-        bullet = bullet(set)
-        i = 0
-        while i < len
-          if row.getbyte(i).to_i == 0x20
-            i += 1
-          elsif row.byteslice(i, bar.bytesize).to_s == bar
-            i += bar.bytesize
-          elsif row.byteslice(i, bullet.bytesize).to_s == bullet
-            i += bullet.bytesize
-          else
-            return i
-          end
-        end
-        i
-      end
-
-      # The prefix the continuation rows of a wrapped row start with: the
-      # row's prefix, its leading spaces and bars kept and its bullet read
-      # as two spaces, so the text hangs under its first word.
+      # The prefix the continuation rows of a wrapped row start with, from
+      # the prefix the row was read with: its spaces and the bars of the
+      # icon set kept and every other cell (a bullet, a task mark, a number
+      # and its delimiter) read as a space, so the text hangs under its
+      # first word.
       #: (String, String) -> String
       def self.hang(prefix, set)
-        bullet = bullet(set)
+        bar = bar(set)
+        mark = bar.byteslice(0, bar.bytesize - 1).to_s
         out = +""
         len = prefix.bytesize
         i = 0
         while i < len
-          if prefix.byteslice(i, bullet.bytesize).to_s == bullet
-            out << "  "
-            i += bullet.bytesize
+          size = Utf8.size_at(prefix, i, len)
+          glyph = prefix.byteslice(i, size).to_s
+          if glyph == " " || glyph == mark
+            out << glyph
           else
-            size = Utf8.size_at(prefix, i, len)
-            out << prefix.byteslice(i, size).to_s
-            i += size
+            out << " " * DisplayWidth.of(Utf8.code_at(prefix, i, size))
           end
+          i += size
         end
         out
       end
@@ -1554,13 +1528,15 @@ module Carat
       # The rows with the document's row added, wrapped at width cells:
       # at its last space before the width that follows text of the
       # segment, or on a character boundary when it has none, each piece
-      # with the row's spans cut to it. The row's prefix (its leading
-      # spaces, bars, and bullet) is not text, so a code indent, a bullet,
-      # or a bar is never left alone on a row; outside fenced code each
-      # piece after the first starts with the prefix as hang gives it,
-      # while that takes less than half the width; a row that has a prefix
-      # of its own (DocsText#prefix) hangs under it as spaces. The pieces
-      # are added to out, which wrapped changes and does not return.
+      # with the row's spans cut to it. The row's prefix (DocsText#prefix,
+      # recorded when parse read the row: its spaces, bars, and bullet or
+      # mark, a code block's indent) is not text, so a code indent, a
+      # bullet, or a bar is never left alone on a row; outside fenced code
+      # each piece after the first starts with the prefix as hang gives
+      # it, while that takes less than half the width. A row with no
+      # prefix, a plain row whose text looks like one included, hangs
+      # under nothing. The pieces are added to out, which wrapped changes
+      # and does not return.
       #: (DocsText, Integer, Integer, DocsText, String, Integer) -> void
       def self.wrapped(doc, row, width, out, set, row_limit)
         text = doc.line(row)
@@ -1572,13 +1548,8 @@ module Carat
           return
         end
         given = doc.prefix(row)
-        prefix = given.empty? ? prefix_size(text, set) : given.bytesize
-        hanging = ""
-        if !given.empty?
-          hanging = " " * DisplayWidth.text_width(given, 0)
-        elsif fenced == 0
-          hanging = hang(text.byteslice(0, prefix).to_s, set)
-        end
+        prefix = given.bytesize
+        hanging = fenced == 0 ? hang(given, set) : ""
         hang_cells = DisplayWidth.text_width(hanging, 0)
         if hang_cells * 2 >= width
           hanging = ""

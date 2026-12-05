@@ -11,9 +11,10 @@ module Carat
     # that names none) and its fenced block's number (0 outside fenced
     # code), and whether it is a figure's row (a table or a code frame,
     # which the reading surface places apart from the prose), and the
-    # prefix of a reading row, the cells before its text that a wrapped
-    # row repeats as spaces ("" for a row whose prefix is read from its
-    # text). MarkdownText builds one and wraps it into another; styles
+    # prefix of a row, the cells before its text as parse read it (bars,
+    # spaces, a bullet or a mark, a code block's indent), which a wrapped
+    # row hangs under ("" for a row with none, a figure's included).
+    # MarkdownText builds one and wraps it into another; styles
     # gives a buffer its rows' tokens. A Struct record.
     class DocsText < Struct.new(:texts, :spans, :syntaxes, :blocks, :figures, :prefixes, keyword_init: true)
       # @rbs @texts: Array[String]
@@ -68,7 +69,7 @@ module Carat
         texts.length - 1
       end
 
-      # The prefix of a row: "" when its prefix is read from its text.
+      # The prefix of a row, "" for a row with none.
       #: (Integer) -> String
       def prefix(row)
         prefixes[row]
@@ -108,11 +109,12 @@ module Carat
         end
       end
 
-      # Makes text the last row's text: MarkdownText.parse hands it a
-      # copy of the row it then grows in place as a paragraph flows.
+      # Joins text to the end of the last row, in place: a flowing
+      # paragraph or quote adds a line at a time, so the row is grown, not
+      # copied at each line.
       #: (String) -> void
-      def last_line=(text)
-        texts[texts.length - 1] = text
+      def append_to_last(text)
+        texts[texts.length - 1] << text
       end
 
       # Adds a span of the row over the columns [from, to), when it holds
