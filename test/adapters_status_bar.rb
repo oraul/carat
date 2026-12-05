@@ -121,6 +121,28 @@ module AdaptersStatusBarTest
     end
   end
 
+  # The state of a reading view of docs/sample.md holding count rows, its
+  # window scrolled to top.
+  def self.reading_state(count, top)
+    s = state_for(nil, count)
+    s.buffer.owner = D::Buffer::READING_OWNER
+    s.buffer.title = D::Buffer::READING_TITLE + "docs/sample.md"
+    s.window.top = top
+    s
+  end
+
+  # The highlight of count cells of a one-row frame from column from.
+  def self.groups(frame, from, count)
+    out = [0]
+    out.clear
+    c = from
+    while c < from + count
+      out << frame.cell(0, c).hl
+      c += 1
+    end
+    out
+  end
+
   # The state of a named case.
   def self.scenario(name)
     case name.to_s
@@ -498,6 +520,22 @@ module AdaptersStatusBarTest
     t.assert_equal(pad(" NORMAL  a.txt   ± main ", "  1:1 " + " All ", 36), paint(s, 36).row_text(0), "a narrow bar drops the progress (14) before the branch (40)")
     SLOTS.clear_progress(11.0)
     t.assert_equal([false, true], [SLOTS.progress?, SLOTS.progress_shown?], "clearing ends the progress, and the hold keeps the segment shown until it runs out")
+
+    # status-bar, requirement "The bar of a reading view is the pill,
+    # reading, and the position".
+    view = paint(reading_state(5, 0), 80)
+    t.assert_equal(pad(" NORMAL   reading", "All ", 80), view.row_text(0), "a reading view's bar is the pill, reading, and the percent word with one cell of padding at the right")
+    t.assert_equal(["l", " "], [view.cell(0, 78).char, view.cell(0, 79).char], "the bar is not cut at the right edge of 80 columns: All ends one cell before it")
+    t.assert_equal([false, false, false, false], [view.row_text(0).include?("sample.md"), view.row_text(0).include?("[reading]"), view.row_text(0).include?("utf-8"), view.row_text(0).include?("1:1")], "a reading view's bar holds no file name, encoding, or line and column")
+    t.assert_equal([H::STATUS_MODE_NORMAL] * 8 + [H::STATUS] + [H::STATUS_DIM] * 9, groups(view, 0, 18), "the pill is in its mode's group, reading and its padding in StatusLineDim")
+    t.assert_equal([H::STATUS_DIM] * 5, groups(view, 75, 5), "the percent word and its padding are in StatusLineDim")
+    t.assert_equal([pad(" NORMAL   reading", "Top ", 80), pad(" NORMAL   reading", "50% ", 80), pad(" NORMAL   reading", "Bot ", 80)], [paint(reading_state(40, 0), 80).row_text(0), paint(reading_state(40, 15), 80).row_text(0), paint(reading_state(40, 30), 80).row_text(0)], "a longer view reads Top, the percent of the rows above, or Bot at the right")
+    branched = reading_state(5, 0)
+    SLOTS.branch = "main"
+    t.assert_equal(pad(" NORMAL   reading   ± main ", "All ", 80), paint(branched, 80).row_text(0), "the branch keeps its place after reading")
+    SLOTS.branch = ""
+    t.assert_equal(" NORMAL   reading", paint(reading_state(5, 0), 20).row_text(0), "a narrow bar drops the percent before reading")
+    t.assert_equal(pad(" NORMAL  list ", "  utf-8   1:1  All ", 60), paint(scenario("scratch"), 60).row_text(0), "another scratch buffer keeps its title, encoding, and position")
 
     t.finish
   end
