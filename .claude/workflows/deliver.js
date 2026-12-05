@@ -367,7 +367,9 @@ async function tddProof(h) {
   if (!s.ok) return s
   for (let i = 1; i <= MAX_TDD_WAITS; i++) {
     const w = await run(at(h, tddWait(h, logf, TDD_WAIT_SECONDS)), `runner: tdd wait ${i}`)
-    if (w.exit === 75 && /still running\s*$/.test(w.output)) continue
+    // still running is still running whatever the exit (75, another code,
+    // or none, since the runner can drop the run-exit line)
+    if (/(^|\n)still running\s*$/.test(w.output)) continue
     return w
   }
   return { ok: false, exit: null, contradiction: false, output: 'the tdd proof did not finish within two hours' }
