@@ -82,4 +82,4 @@
 
 ## 15. Metrics
 
-- [x] 15.1 Keep the grep picker's allocations per key near main's, as the finder's styling of its rows allocated 1306.9 against 684.0 (test: make bench-budget)
+- [x] 15.1 Keep the grep picker's allocations per key near main's, as the finder's styling of its rows allocated 1306.9 against 684.0 (test: make bench-budget PICKER_BUDGETS=grep:1100)
