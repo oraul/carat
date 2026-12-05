@@ -20,7 +20,7 @@
 - [x] 3.2 Read the reviewed head when the push runs, not when the push text was built [sprint 5] (test: sh tools/workflow_test.sh push-reviewed-head)
 - [x] 3.3 Hand the push's FAIL lines to the contributor, then review, verify, and push again, up to 2 times [sprint 5] (test: sh tools/workflow_test.sh push-gate-fix-loop)
 - [x] 3.4 Refresh the gates copy from origin/main before every gate group [sprint 6] (test: sh tools/workflow_test.sh gates-copy-refresh)
-- [ ] 3.5 Copy the committed pr.md back into body.md and the title file before the push writes pr.md [sprint 7] (test: sh tools/workflow_test.sh pr-body-stale)
+- [x] 3.5 Copy the committed pr.md back into body.md and the title file before the push writes pr.md [sprint 7] (test: sh tools/workflow_test.sh pr-body-stale)
 
 ## 4. The tdd owner (sprint task 9)
 
