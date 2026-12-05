@@ -94,5 +94,5 @@
 
 ## 18. Review round 8.3
 
-- [x] 18.1 Pull request text counts 40 task pairs and thirteen review tasks, tasks.md now has 41 and fourteen (finding: Pull request text counts 40 task pairs and thirteen review tasks, tasks.md now has 41 and fourteen) [review] (test: make test-one T=test/docs_pr_counts_review.rb)
+- [x] 18.1 Pull request text counts 40 task pairs and thirteen review tasks, tasks.md now has 41 and fourteen (finding: Pull request text counts 40 task pairs and thirteen review tasks, tasks.md now has 41 and fourteen) [review] (test: make test-one T=test/docs_pr_review_list.rb)
 - [x] 18.2 commit-scopes-own none case pattern weakened to the scope alone, no longer proves the no-tasks.md message (finding: commit-scopes-own none case pattern weakened to the scope alone, no longer proves the no-tasks.md message) [review] (test: sh tools/guard_lows_test.sh commit-scopes-message)
