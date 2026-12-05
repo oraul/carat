@@ -7,7 +7,7 @@
 # prefix-docs, map-order, count-docs, paste-docs, openspec-words, design-parent,
 # paste-reads, deferred-links, scenario-names, readme-ranges, task-ids, commit-scopes,
 # commit-scopes-own, commit-scopes-diff, commit-scopes-rename, commit-scopes-many,
-# commit-scopes-cwd, commit-scopes-proofs, commit-scopes-once
+# commit-scopes-cwd, commit-scopes-proofs, commit-scopes-once, commit-scopes-message
 # Run from anywhere; paths come from this file's place.
 set -u
 here=$(cd "$(dirname "$0")" && pwd)
@@ -519,7 +519,31 @@ group_commit_scopes_once() {
     sh -c 'grep "^groups=" "$1" | grep -c -E -- " commit-scopes-proofs( |\}|\$)"' _ "$here/guard_lows_test.sh"
 }
 
-groups=${*:-skill-guard skill-matchers skill-docs pager openspec-cmd spec-range prefix-docs map-order count-docs paste-docs openspec-words design-parent paste-reads deferred-links scenario-names readme-ranges task-ids commit-scopes commit-scopes-proofs commit-scopes-once}
+# The none case and the other case of commit-scopes-own are told apart by
+# their messages: a branch that adds no change prints the no-tasks.md message,
+# one whose change lacks the task prints only the scope, and each case's
+# pattern matches its own output alone.
+group_commit_scopes_message() {
+  for kind in none other; do
+    scopes_fixture "$proj/msg-$kind" "$kind"
+    eval "msg_$kind=\$(cd \"$proj/msg-$kind\" && BASE=main sh tools/guard_lows_test.sh commit-scopes 2>&1)"
+  done
+  pn=$(own_pattern none)
+  po=$(own_pattern other)
+  matches='printf "%s\n" "$2" | grep -q -E -- "$1" && echo yes || echo no'
+  check "commit-scopes-message: the none and other patterns are set and differ" 0 '^distinct$' \
+    sh -c 'if [ -n "$1" ] && [ -n "$2" ] && [ "$1" != "$2" ]; then echo distinct; else echo same; fi' _ "$pn" "$po"
+  check "commit-scopes-message: the none pattern matches the no-tasks.md message" 0 '^yes$' \
+    sh -c '[ -n "$1" ] || { echo no; exit 0; }; '"$matches" _ "$pn" "$msg_none"
+  check "commit-scopes-message: the none pattern misses the other case" 0 '^no$' \
+    sh -c '[ -n "$1" ] || { echo yes; exit 0; }; '"$matches" _ "$pn" "$msg_other"
+  check "commit-scopes-message: the other case names the scope" 0 '^yes$' \
+    sh -c '[ -n "$1" ] || { echo no; exit 0; }; '"$matches" _ "$po" "$msg_other"
+  check "commit-scopes-message: the none case names the scope" 0 '^yes$' \
+    sh -c '[ -n "$1" ] || { echo no; exit 0; }; '"$matches" _ "$po" "$msg_none"
+}
+
+groups=${*:-skill-guard skill-matchers skill-docs pager openspec-cmd spec-range prefix-docs map-order count-docs paste-docs openspec-words design-parent paste-reads deferred-links scenario-names readme-ranges task-ids commit-scopes commit-scopes-proofs commit-scopes-once commit-scopes-message}
 for g in $groups; do
   case $g in
     skill-guard) group_skill_guard ;;
@@ -547,6 +571,7 @@ for g in $groups; do
     commit-scopes-cwd) group_commit_scopes_cwd ;;
     commit-scopes-proofs) group_commit_scopes_proofs ;;
     commit-scopes-once) group_commit_scopes_once ;;
+    commit-scopes-message) group_commit_scopes_message ;;
     *) echo "unknown group: $g"; exit 2 ;;
   esac
 done
