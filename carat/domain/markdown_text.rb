@@ -75,6 +75,9 @@ module Carat
       WRAP_MARK = "↪"
       ASCII_WRAP_MARK = ">"
       NO_LABEL = "code"
+      DIAGRAM = "mermaid"
+      DIAGRAM_LABEL = "diagram · not drawn"
+      ASCII_DIAGRAM_LABEL = "diagram - not drawn"
       READING_MARKS = ["•", "◦", "○", "✓"]
       ASCII_READING_MARKS = ["*", "-", "o", "x"]
       QUOTE_INDENT = 3
@@ -513,7 +516,7 @@ module Carat
           last = r if doc.block(r) == fenced
           r += 1
         end
-        label = band_label(doc, row)
+        label = band_label(doc, row, set)
         r = row
         while r <= last && out.count < row_limit
           band_line(doc, r, measure, r == row ? label : "", out, set, row_limit)
@@ -522,13 +525,16 @@ module Carat
         last + 1
       end
 
-      # The label of the fenced block whose first row is row: none for a
-      # block a highlighter tokenized, else its fence's name, or NO_LABEL
-      # for a fence that names none.
-      #: (DocsText, Integer) -> String
-      def self.band_label(doc, row)
-        return "" if doc.lit?(doc.block(row))
+      # The label of the fenced block whose first row is row: for a
+      # mermaid fence DIAGRAM_LABEL, whatever a highlighter did (a
+      # diagram is not drawn, and its source is never highlighted); for
+      # another block none when a highlighter tokenized it, else its
+      # fence's name, or NO_LABEL for a fence that names none.
+      #: (DocsText, Integer, String) -> String
+      def self.band_label(doc, row, set)
         name = doc.syntax(row)
+        return (set == "ascii" ? ASCII_DIAGRAM_LABEL : DIAGRAM_LABEL) if name == DIAGRAM
+        return "" if doc.lit?(doc.block(row))
         name.empty? ? NO_LABEL : name
       end
 

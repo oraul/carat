@@ -42,7 +42,8 @@ module Carat
 
       private
 
-      # Adds the tokens of every fenced row of a tokenized language, a short
+      # Adds the tokens of every fenced row of a tokenized language (never a
+      # diagram's, a mermaid fence), a short
       # fence name (rb) read as the type the filetype table gives it, and marks
       # its block as highlighted, which the reading surface draws with no
       # label.
@@ -58,10 +59,13 @@ module Carat
           if !name.empty? && doc.block(row) != block
             block = doc.block(row)
             kind = name
-            entry = @syntax.provider(kind)
-            if entry.nil?
-              kind = Domain::Filetype.from_extension(name)
-              entry = kind.empty? ? nil : @syntax.provider(kind)
+            entry = nil
+            unless name == Domain::MarkdownText::DIAGRAM
+              entry = @syntax.provider(kind)
+              if entry.nil?
+                kind = Domain::Filetype.from_extension(name)
+                entry = kind.empty? ? nil : @syntax.provider(kind)
+              end
             end
             start = 0
           end
