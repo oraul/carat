@@ -90,6 +90,9 @@ module Carat
         # @rbs @index: Grep
         # @rbs @load_task: Integer
         # @rbs @paths: Array[String]
+        # @rbs @spaced: Array[String]
+        # @rbs @marked_at: Integer
+        # @rbs @marked_text: String
         # @rbs @matches: Array[Integer]
         # @rbs @selected: Integer
         # @rbs @list_float: Integer
@@ -122,6 +125,9 @@ module Carat
           @open = false
           @root = ""
           @paths = Grep.no_strings
+          @spaced = Grep.no_strings
+          @marked_at = -1
+          @marked_text = ""
           @matches = []
           @selected = 0
           @list_float = 0
@@ -290,6 +296,8 @@ module Carat
           @root = root
           @paths = listing.lines
           @source = source
+          @spaced = Array.new(grep? ? 0 : @paths.length, "")
+          @marked_at = -1
           @index.start(root, @paths) if grep?
           @open = true
           filter(query)
@@ -490,6 +498,8 @@ module Carat
           @query = ""
           @index = Grep.new
           @paths = Grep.no_strings
+          @spaced = Grep.no_strings
+          @marked_at = -1
           @matches = []
           @selected = 0
         end
@@ -640,11 +650,32 @@ module Carat
           top = list_top(height)
           r = top
           while r < top + height && r < matches.length
-            mark = r == @selected ? MARK : SPACE
-            lines << (grep? ? @index.row_text(matches[r], mark) : mark + SafeText.of(@paths[matches[r]]))
+            lines << (grep? ? @index.row_text(matches[r], r == @selected ? MARK : SPACE) : row_text(matches[r], r == @selected))
             r += 1
           end
           lines
+        end
+
+        # The row of the file list for the path at index: its mark, which
+        # is the bar on the highlighted row, and the path as SafeText shows
+        # it. A row is built once for each path, and once for the
+        # highlighted one, since the host copies the rows of every fill
+        # and a key would build a second string for each of them.
+        #: (Integer, bool) -> String
+        def row_text(index, chosen)
+          if chosen
+            if @marked_at != index
+              @marked_text = MARK + SafeText.of(@paths[index])
+              @marked_at = index
+            end
+            return @marked_text
+          end
+          text = @spaced[index]
+          if text.length == 0
+            text = SPACE + SafeText.of(@paths[index])
+            @spaced[index] = text
+          end
+          text
         end
 
         # The index of the match on the list float's first row: the
