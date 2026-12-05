@@ -140,17 +140,21 @@ if (!CHANGE_RE.test(change) || !BRANCH_RE.test(branch) || (sprint && !SPRINT_RE.
 }
 
 // shell: one command through the runner, from the main checkout; the
-// command prints its own exit code last, which decides, and a missing one
-// fails closed; an exit 0 whose output reports a failure runs once more.
+// command prints its own exit code last, which decides. An answer without
+// that line (the runner can drop it), or an exit 0 whose output reports a
+// failure, runs once more; a second such answer fails closed. The retry
+// depends on the answer alone, so a resume that replays the answer replays
+// the retry too.
 async function shell(command, label) {
   const full = `{ ${command}; }; echo "run-exit=$?"`
+  let v = null
   for (let attempt = 1; attempt <= 2; attempt++) {
     const r = await agent(`Run exactly this one command with Bash, from your starting directory (the main checkout), once:\n\n${full}\n\nReturn its exit code as \`exit\` and its output as \`output\`.`,
       { agentType: 'runner', schema: RUN, label })
-    const v = runnerResult(r)
-    if (!v.contradiction) return v
+    v = runnerResult(r)
+    if (v.exit !== null && !v.contradiction) return v
   }
-  return { ok: false, exit: null, contradiction: true, output: 'the command reported exit 0 with a failure twice' }
+  return v.contradiction ? { ok: false, exit: null, contradiction: true, output: 'the command reported exit 0 with a failure twice' } : v
 }
 const run = (command, label) => shell(`cd ${tree} && ${command}`, label)
 
