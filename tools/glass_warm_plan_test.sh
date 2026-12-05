@@ -2,11 +2,12 @@
 # Tests that the Glass warm round 2 plan keeps what its code review found wrong.
 # tools/tools_test.sh runs only its refusals, in an empty directory, so a sprint edit needs no tools-test run;
 # drop this test once the palette sprint is delivered; its tools_test cases and its docs/codebase-map.md line go with it.
-# It reads reading-nav's Decisions line only.
+# It reads reading-nav's Decisions line and the palette sprint's Where lines of tasks 1 and 2 only.
 # It pins the sprint's wording by design, red before each fix; a reworded sprint updates its anchors.
-# Usage: sh tools/glass_warm_plan_test.sh [GROUP...]   with no group, every group runs; groups: planned
+# Usage: sh tools/glass_warm_plan_test.sh [GROUP...]   with no group, every group runs; groups: planned lines
 set -u
 NAV=docs/sprints/sprint.20261204T152749Z.md
+PALETTE=docs/sprints/sprint.20261205T113100Z.md
 fail=0
 
 # says WHERE TEXT HAYSTACK: HAYSTACK says TEXT.
@@ -30,10 +31,24 @@ group_planned() {
   unsays "reading-nav's Decisions" "Glass warm round 2 (not yet planned)" "$decisions"
 }
 
-groups=${*:-planned}
+# where N: the Where line of the palette sprint's task N.
+where() {
+  awk -v n="$1" '/^## Task /{ on = ($0 ~ ("^## Task " n ":")) } on && /^- Where:/' "$PALETTE" 2>/dev/null
+}
+
+group_lines() {
+  says "the palette sprint's task 1 Where" "carat/domain/themes.rb:590 (find(name, background)" "$(where 1)"
+  unsays "the palette sprint's task 1 Where" "themes.rb:591" "$(where 1)"
+  says "the palette sprint's task 2 Where" ":576 (known?), :590 (find)" "$(where 2)"
+  unsays "the palette sprint's task 2 Where" ":577 (known?)" "$(where 2)"
+  unsays "the palette sprint's task 2 Where" ":591 (find)" "$(where 2)"
+}
+
+groups=${*:-planned lines}
 for g in $groups; do
   case $g in
     planned) group_planned ;;
+    lines) group_lines ;;
     *) echo "unknown group: $g"; exit 2 ;;
   esac
 done
