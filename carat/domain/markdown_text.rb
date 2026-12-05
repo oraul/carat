@@ -186,6 +186,7 @@ module Carat
           else
             doc.add_row(row, "", 0)
             doc.set_prefix(doc.count - 1, state.prefix) unless state.prefix.empty?
+            doc.mark_heading(doc.count - 1) if head > 0
           end
         end
         add_notes(doc, state, set, raw_limit, row_limit) if state.reading
@@ -228,6 +229,7 @@ module Carat
           doc.add_row("", "", 0)
           doc.add_span(doc.count, 0, raw_limit, Highlight::MARKUP_TITLE)
           doc.add_row(title, "", 0)
+          doc.mark_heading(doc.count - 1)
           state.titled = true
         end
         after
@@ -1812,6 +1814,7 @@ module Carat
           piece = text.byteslice(start, cut[0] - start).to_s
           piece = piece.rstrip unless last
           at = out.add_row(hung ? hanging + piece : piece, syntax, fenced)
+          out.mark_heading(at) if start == 0 && doc.heading?(row)
           out.copy_spans(doc, row, start_col, cut[1], at, hung ? hang_chars : 0)
           return if last || out.count >= row_limit
           start = cut[2]

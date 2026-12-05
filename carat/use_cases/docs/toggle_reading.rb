@@ -52,6 +52,7 @@ module Carat
         docs = @format_docs.call(state, text, Domain::MarkdownText::READING_RAW_LIMIT, Domain::MarkdownText::READING_ROW_LIMIT, Domain::DocsSurface.reading(window.width, band))
         buffer = Domain::Buffer.from_docs(docs.texts, docs.styles)
         buffer.owner = Domain::Buffer::READING_OWNER
+        buffer.outline = docs.outline
         buffer.title = Domain::Buffer::READING_TITLE + path
         @buffers.load(buffer)
         Outcome.none

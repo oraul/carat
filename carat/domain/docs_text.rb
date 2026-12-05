@@ -18,10 +18,11 @@ module Carat
     # (lit), which the reading surface draws with no label, and the names
     # of the footnotes in the order of their first use (notes) with whether
     # the icon set is plain (ascii), which number a reference and the marks
-    # it is drawn with.
+    # it is drawn with, and whether a row is a heading's (headings), which
+    # the reading view's winbar names its section by (outline).
     # MarkdownText builds one and wraps it into another; styles
     # gives a buffer its rows' tokens. A Struct record.
-    class DocsText < Struct.new(:texts, :spans, :syntaxes, :blocks, :figures, :prefixes, :lit, :notes, :ascii, keyword_init: true)
+    class DocsText < Struct.new(:texts, :spans, :syntaxes, :blocks, :figures, :prefixes, :lit, :notes, :ascii, :headings, keyword_init: true)
       # @rbs @texts: Array[String]
       # @rbs @spans: Array[Integer]
       # @rbs @syntaxes: Array[String]
@@ -31,6 +32,7 @@ module Carat
       # @rbs @lit: Array[Integer]
       # @rbs @notes: Array[String]
       # @rbs @ascii: bool
+      # @rbs @headings: Array[bool]
 
       SUPERSCRIPTS = ["⁰", "¹", "²", "³", "⁴", "⁵", "⁶", "⁷", "⁸", "⁹"]
 
@@ -46,6 +48,7 @@ module Carat
         self.lit = Array.new(0, 0)
         self.notes = []
         self.ascii = false
+        self.headings = Array.new(0, false)
       end
 
       # The number of rows.
@@ -79,7 +82,34 @@ module Carat
         blocks << block
         figures << false
         prefixes << ""
+        headings << false
         texts.length - 1
+      end
+
+      # Whether a row is a heading's (the first row of a wrapped one).
+      #: (Integer) -> bool
+      def heading?(row)
+        headings[row]
+      end
+
+      # Marks a row as a heading's.
+      #: (Integer) -> void
+      def mark_heading(row)
+        headings[row] = true
+      end
+
+      # One string per row for Buffer#outline: a heading's row without its
+      # margin or lead, "" for every other row.
+      #: () -> Array[String]
+      def outline
+        out = [""]
+        out.clear
+        row = 0
+        while row < texts.length
+          out << (headings[row] ? texts[row].strip : "")
+          row += 1
+        end
+        out
       end
 
       # The prefix of a row, "" for a row with none.
@@ -215,6 +245,7 @@ module Carat
           blocks.pop
           figures.pop
           prefixes.pop
+          headings.pop
         end
         drop_spans(texts.length)
       end
