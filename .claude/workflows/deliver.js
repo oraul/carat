@@ -179,8 +179,9 @@ async function shell(command, label) {
   let v = null
   for (let attempt = 1; attempt <= 2; attempt++) {
     const fallback = attempt === 1 ? `\n\nIf its output does not end in a line run-exit=N (bash answers with a syntax error when the opening brace is lost), run this fallback form of it once, in the same way:\n\n${wrap(command, 2)}` : ''
-    const r = await agent(`Run exactly this one command with Bash, from your starting directory (the main checkout), once:\n\n${wrap(command, attempt)}${fallback}\n\nReturn the exit code of the last command you ran as \`exit\` and its output as \`output\`, its run-exit line kept.`,
+    const r = await start(`Run exactly this one command with Bash, from your starting directory (the main checkout), once:\n\n${wrap(command, attempt)}${fallback}\n\nReturn the exit code of the last command you ran as \`exit\` and its output as \`output\`, its run-exit line kept.`,
       { agentType: 'runner', schema: RUN, label })
+    if (r && r.missed) return { ok: false, exit: null, contradiction: false, output: r.why }
     v = runnerResult(r)
     if (v.exit !== null && !v.contradiction) return v
   }
@@ -191,7 +192,8 @@ const run = (command, label) => shell(`cd ${tree} && ${command}`, label)
 // start: one agent start; agent() throws when the agent ends without
 // calling StructuredOutput, so a throw starts it once more with the same
 // prompt and options, and a second throw is a miss, { missed, why }, the
-// why naming the agent and its label.
+// why naming the agent and its label. Every agent starts through it: a
+// contributor's miss is a partial start, any other's stops the run.
 async function start(prompt, opts) {
   for (let attempt = 1; attempt <= 2; attempt++) {
     try {
@@ -292,13 +294,14 @@ async function reviews(knownHead) {
     // pr step refuses at the push
     const tidy = await run(`: head ${at} && test -z "$(git status --porcelain)" && s=$(git log --format=%s origin/main..HEAD | awk 'length($0) > 72') && { test -z "$s" || { echo "a commit subject over 72 characters: $s"; false; }; }`, 'runner: contributor clean')
     if (!tidy.ok) return { why: `the contributor left the worktree dirty or a commit subject over 72 characters before review ${round}.${n}: ${tidy.output.slice(0, 500)}` }
-    const r = await agent(`Review the diff of ${branch} at ${at} in the worktree ${tree}: read git -C ${tree} diff origin/main...HEAD, git -C ${tree} log --oneline origin/main..HEAD, and any file you need.${since} Do both the security review and the code review yourself, the security review first. Change nothing. Return the security findings still open in security, the code findings still open in code, and those already closed as a [review] task of the change's tasks.md (openspec/changes/${change}/, or its archive once archived) or listed there under "## Decided by the user", each with the title of that task or entry, word for word and in full, in settled. Follow .claude/agents/reviewer.md.`,
+    const r = await start(`Review the diff of ${branch} at ${at} in the worktree ${tree}: read git -C ${tree} diff origin/main...HEAD, git -C ${tree} log --oneline origin/main..HEAD, and any file you need.${since} Do both the security review and the code review yourself, the security review first. Change nothing. Return the security findings still open in security, the code findings still open in code, and those already closed as a [review] task of the change's tasks.md (openspec/changes/${change}/, or its archive once archived) or listed there under "## Decided by the user", each with the title of that task or entry, word for word and in full, in settled. Follow .claude/agents/reviewer.md.`,
       { agentType: 'reviewer', schema: REVIEWED, label: `reviewer: review ${round}.${n}` })
     // the reviewer's Bash is held only by the contributor profile of the
     // guard, so it could write: the worktree must still be clean and HEAD
     // the head the review began at, before anything it reported is read
     const clean = await run(`: head ${at} && test -z "$(git status --porcelain)" && test "$(git rev-parse HEAD)" = ${at}`, 'runner: reviewer clean')
     if (!clean.ok) return { why: `the reviewer changed the worktree or its head (review ${round}.${n}): ${clean.output.slice(0, 500)}` }
+    if (r && r.missed) return { why: r.why }
     if (!r || !Array.isArray(r.security) || !Array.isArray(r.code)) return { why: `the review returned nothing (review ${round}.${n})` }
     if (r.status === 'stopped') return { why: `reviewer: ${r.question || 'stopped in the review'}` }
     const left = r.security.concat(r.code)
@@ -372,8 +375,9 @@ if (!pre.ok) return stop(`preflight: ${pre.output}`)
 
 phase('Build')
 if (plan) {
-  const p = await agent(`Plan every sprint at once for this request of the user:\n\n${plan}\n\nChange: ${change}. Worktree: ${tree} (work only there). Branch: ${branch}. Follow .claude/agents/planner.md: write each sprint file under docs/sprints/, move each item out of its backlog file or queue, run the OpenSpec loop for the change, and commit.`,
+  const p = await start(`Plan every sprint at once for this request of the user:\n\n${plan}\n\nChange: ${change}. Worktree: ${tree} (work only there). Branch: ${branch}. Follow .claude/agents/planner.md: write each sprint file under docs/sprints/, move each item out of its backlog file or queue, run the OpenSpec loop for the change, and commit.`,
     { agentType: 'planner', schema: WORK, label: 'planner' })
+  if (p && p.missed) return stop(p.why)
   if (!p || p.status !== 'done') return stop(`planner: ${(p && (p.question || p.summary)) || 'no result'}`)
   say(`planned: ${p.summary}`)
 } else {
@@ -453,8 +457,9 @@ if (sprint) {
 }
 const late = await settled()
 if (late) return stop(late)
-const pkg = await agent(`Write the pull request body for ${change} to ${tree}/${state}/body.md in the four sections of docs/pull-requests.md (Summary, Changes, Testing, Notes), each paragraph and bullet on one line; the Testing section names, in these exact words, "the security review" and "the code review", each with its result; and its title, a conventional commit subject of at most 72 characters holding no single quote, as the one line of ${tree}/${state}/title. Before you return, run \`BASE=origin/main sh tools/gates.sh pr-body ${state}/body.md\` from ${tree} on the body, and fix the body until it passes. Do not commit. Follow .claude/agents/contributor.md.`,
+const pkg = await start(`Write the pull request body for ${change} to ${tree}/${state}/body.md in the four sections of docs/pull-requests.md (Summary, Changes, Testing, Notes), each paragraph and bullet on one line; the Testing section names, in these exact words, "the security review" and "the code review", each with its result; and its title, a conventional commit subject of at most 72 characters holding no single quote, as the one line of ${tree}/${state}/title. Before you return, run \`BASE=origin/main sh tools/gates.sh pr-body ${state}/body.md\` from ${tree} on the body, and fix the body until it passes. Do not commit. Follow .claude/agents/contributor.md.`,
   { agentType: 'contributor', schema: PACKAGED, label: 'contributor: body' })
+if (pkg && pkg.missed) return stop(pkg.why)
 if (!pkg) return stop('no pull request text')
 const prFile = `openspec/changes/archive/????-??-??-${change}/pr.md`
 // the fetch and origin gate, once more if main moved between them; the first
@@ -471,8 +476,9 @@ const pushed = await run(at(pushHead, `BASE=HEAD ${GATES} origin && ${atReviewed
 if (!pushed.ok) return stop(`push: ${pushed.output}`)
 
 for (let ship = 1; ; ship++) {
-  const m = await agent(`Merge the pull request of the branch ${branch} once CI is green on its head, with the squash message, in two calls, each from the main checkout, your starting directory: first write it to the file ${tree}/${state}/message with \`cd ${tree} && ${TOOL} message ${change} > ${state}/message\` as a Bash call of its own, then merge in a later Bash call with no cd, holding only \`gh api -X PUT repos/OWNER/NAME/pulls/NUMBER/merge -f merge_method=squash -f sha=SHA -f commit_title='TITLE (#NUMBER)' -F commit_message=@${tree}/${state}/message\`, the file's path relative to the main checkout. Worktree: ${tree}. Change: ${change}. Follow .claude/agents/merger.md.`,
+  const m = await start(`Merge the pull request of the branch ${branch} once CI is green on its head, with the squash message, in two calls, each from the main checkout, your starting directory: first write it to the file ${tree}/${state}/message with \`cd ${tree} && ${TOOL} message ${change} > ${state}/message\` as a Bash call of its own, then merge in a later Bash call with no cd, holding only \`gh api -X PUT repos/OWNER/NAME/pulls/NUMBER/merge -f merge_method=squash -f sha=SHA -f commit_title='TITLE (#NUMBER)' -F commit_message=@${tree}/${state}/message\`, the file's path relative to the main checkout. Worktree: ${tree}. Change: ${change}. Follow .claude/agents/merger.md.`,
     { agentType: 'merger', schema: MERGED, label: `merger ${ship}` })
+  if (m && m.missed) return stop(m.why)
   if (m && m.status === 'merged') { say(`merged: ${m.sha || ''}`); break }
   if (ship >= MAX_SHIPS || !m || m.status === 'stopped') return stop(`merge: ${(m && (m.problem || m.status)) || 'no result'}`)
   if (m.status === 'pending') continue
