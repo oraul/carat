@@ -1,6 +1,6 @@
 # The workflow
 
-The workflow (`.claude/workflows/deliver.js`) is the delivery workflow. Agents do judgment work: planning, code, and reviews. Every mechanical step is a command of `tools/workflow.sh` or git, run by the `runner` agent, which returns only the exit code and the output; every command prints its own exit code last (`run-exit=N`) and the workflow decides from that line, a missing one failing.
+The workflow (`.claude/workflows/deliver.js`) is the delivery workflow. Agents do judgment work: planning, code, and reviews. Every mechanical step is a command of `tools/workflow.sh` or git, run by the `runner` agent, which returns only the exit code and the output; every command prints its own exit code last (`run-exit=N`) and the workflow decides from that line, read before any trailing `[exited with code N]` line the runner's tool appends, a missing one failing.
 
 ## Sprints
 

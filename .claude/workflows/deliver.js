@@ -37,9 +37,11 @@ function nextLoop({ open, closed, starts, ceiling }) {
 // runnerResult: every command prints "run-exit=N" last, and N decides: the
 // runner's own exit field is ignored, and a missing line fails closed. An
 // exit 0 whose output reports a failure is a contradiction, run again once.
-// The output comes back without that line.
+// The output comes back without that line. The runner's tool sometimes
+// appends "[exited with code N]" after it: the run-exit line is the one
+// before those lines, not the last line.
 function runnerResult(r) {
-  const text = String((r && r.output) || '')
+  const text = String((r && r.output) || '').replace(/(\n[ \t]*\[exited with code -?[0-9]+\][ \t]*)+\s*$/, '')
   const m = text.match(/(?:^|\n)run-exit=([0-9]+)\s*$/)
   const output = m ? text.slice(0, m.index) : text
   if (!m) return { ok: false, exit: null, contradiction: false, output }
