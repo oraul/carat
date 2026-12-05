@@ -72,7 +72,7 @@ module DomainMarkdownTextTest
 
   # The rows of a document read with the reading caps in an icon set at
   # width cells, joined with newlines, as a reading view shows them but
-  # for its fenced code, left unframed. A typed helper, as rows is.
+  # for its fenced code, left indented. A typed helper, as rows is.
   def self.drawn(text, set, width)
     raw = D::MarkdownText::READING_RAW_LIMIT
     limit = D::MarkdownText::READING_ROW_LIMIT
@@ -81,7 +81,7 @@ module DomainMarkdownTextTest
   end
 
   # The document of a text read as the reading view reads it, its
-  # fenced code framed, in an icon set at width cells, on a reading
+  # fenced code as a band, in an icon set at width cells, on a reading
   # surface with no margin, so the rows are the text's own. A typed
   # helper, as rows is.
   def self.framed_doc(text, set, width)
@@ -313,22 +313,23 @@ module DomainMarkdownTextTest
     mixed = " >  >  b"
     t.assert_equal([7, 4, 4, 6, -1], [D::MarkdownText.marker_end(mixed), D::MarkdownText.flow_key("> > a"), D::MarkdownText.flow_key(mixed), D::MarkdownText.marker_end(">     > x"), D::MarkdownText.flow_key(">     > x")], "a line mixing spaces and markers is cut at one byte by all readers, and a marker after an indented code line in a quote is text")
 
-    # markdown-reading-d, scenarios "A heading in the reading view" and
-    # "A framed code block".
+    # markdown-reading-d, scenario "A heading in the reading view", and
+    # markdown-reading, requirement "The reading view draws fenced code as
+    # a band": a band is 4 cells wider than the measure and holds no frame.
     look = framed_doc("## Title\n\n```ruby\nx = 1\nyy = 22\n```", "unicode", 60)
-    frame = ["Title", "", "┌" + "─" * 9 + "┐", "│ x = 1   │", "│ yy = 22 │", "└" + "─" * 9 + "┘"].join("|")
-    t.assert_equal([frame, "0:0+5 @markup.heading 3:2+5 @markup.raw.block 4:2+7 @markup.raw.block"], [look.texts.join("|"), span_names(look)], "a heading reads in @markup.heading and a fenced block in a frame, its code in @markup.raw.block: #{frame}")
-    # markdown-reading-d, scenario "A code line wider than the measure".
+    band = ["Title", "", "  x = 1" + " " * 52 + "ruby ", "  yy = 22" + " " * 55].join("|")
+    t.assert_equal([band, "0:0+5 @markup.heading 2:0+64 @markup.raise 2:59+4 @markup.raise.label 3:0+64 @markup.raise"], [look.texts.join("|"), span_names(look)], "a heading reads in @markup.heading and a fenced block on a band, its code in @markup.raise: #{band}")
+    # markdown-reading, scenario "A code line wider than the band".
     long_code = framed_doc("```\n" + "a" * 30 + "\n```", "unicode", 20).texts.join("\n")
-    t.assert_equal([4, true, "│ " + "a" * 14 + "   │"], [long_code.split("\n").length, even?(long_code, 20), long_code.split("\n")[2].to_s], "a code line wider than 20 columns goes on in the next framed row, every row 20 wide:\n#{long_code}")
-    # The edges of a frame. Rows are [label, [document, icon set, width],
+    t.assert_equal([2, true, "\u21AA " + "a" * 10 + " " * 12], [long_code.split("\n").length, even?(long_code, 24), long_code.split("\n")[1].to_s], "a code line wider than 20 columns goes on in the next band row, every row 24 wide:\n#{long_code}")
+    # The edges of a band. Rows are [label, [document, icon set, width],
     # rows joined with "|"].
     t.cases([
-      # markdown-reading-d, scenario "A framed code block under ascii".
-      ["a framed code block under ascii is drawn with +, -, and |", ["```\nx\n```", "ascii", 40], "+---+|| x ||+---+"],
-      ["a blank line inside fenced code is a blank framed row", ["```\na\n\nb\n```", "unicode", 40], "┌───┐|│ a │|│   │|│ b │|└───┘"],
-      ["two fenced blocks are two frames", ["```\na\n```\n\n```\nb\n```", "unicode", 40], "┌───┐|│ a │|└───┘||┌───┐|│ b │|└───┘"],
-      ["a measure under six columns keeps the code indented", ["```\nx\n```", "unicode", 5], "  x"]
+      # markdown-reading, scenario "A code band under ascii".
+      ["a code band under ascii is drawn with spaces and no character above 127", ["```\nx\n```", "ascii", 40], "  x" + " " * 36 + "code "],
+      ["a blank line inside fenced code is a blank row of the band", ["```\na\n\nb\n```", "unicode", 40], "  a" + " " * 36 + "code | " + " " * 43 + "|  b" + " " * 41],
+      ["two fenced blocks are two bands", ["```\na\n```\n\n```\nb\n```", "unicode", 40], "  a" + " " * 36 + "code ||  b" + " " * 36 + "code "],
+      ["a measure under six columns still draws a band", ["```\nx\n```", "unicode", 5], "  x code "]
     ]) do |input|
       framed_doc(input[0], input[1], input[2]).texts.join("|")
     end

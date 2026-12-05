@@ -14,6 +14,10 @@ module UseCasesToggleReadingTest
   # than 60 columns.
   TABLES = "| Name | Kind | Size |\n|:-----|:----:|-----:|\n| alpha | file | 12 |\n| be | directory | 3,400 |\n\n| Option | Default | Meaning |\n|:--|:-:|--:|\n| option.icons | unicode | the glyph set the borders, bullets, and bars are drawn from |\n| option.jumptab | keep | where a jump to a file with no tab opens it |\n"
 
+  # The row the fenced block of NOTES shows in an 80-column window: a band
+  # from column 2 to 77, its code at column 4, the label ruby at its right.
+  CODE_BAND = "  " + "  x = 1" + " " * 64 + "ruby "
+
   # A 24 by cols editor on path holding text, "main.rb" beside it.
   def self.session(path, text, cols)
     files = Carat::Doubles::MemoryFiles.new
@@ -138,14 +142,14 @@ module UseCasesToggleReadingTest
     # markdown-reading, scenario "Toggling a Markdown buffer into the reading view".
     h = session("notes.md", NOTES, 80)
     h.type("<Space>dr")
-    shown = "    Notes||    Read the guide.||    •  one|    •  two||       quoted|          twice||    ────────────────────||    ┌───────┐|    │ x = 1 │|    └───────┘"
+    shown = "    Notes||    Read the guide.||    •  one|    •  two||       quoted|          twice||    ────────────────────||" + CODE_BAND
     t.assert_equal(shown, view(h), "the reading view of notes.md reads #{shown}")
     t.assert_equal(["[reading] notes.md", true, ""], [h.buffer.title, h.buffer.scratch?, path(h)], "the view is a scratch buffer titled [reading] notes.md")
     t.assert_equal([4, 5, D::Highlight::MARKUP_TITLE], h.buffer.style_at(0, h.buffer.line(0)).tokens, "the title row is drawn in @markup.heading.title, past its margin")
-    # markdown-reading-d, scenario "A framed code block": the code's
-    # tokens and its block group stay on the code, inside the frame.
-    code_tokens = h.buffer.style_at(13, h.buffer.line(13)).tokens
-    t.assert_equal([true, true, true], [!code_tokens.empty?, code_tokens.include?(D::Highlight::MARKUP_RAW_BLOCK), inside?(code_tokens, 6, 11)], "the framed code row's spans #{code_tokens} lie on x = 1, columns 6 to 11, none on the frame")
+    # markdown-reading, scenario "A code band at 80 columns": the band's
+    # raise span runs over columns 2 to 77 and its label sits at its right.
+    code_tokens = h.buffer.style_at(12, h.buffer.line(12)).tokens
+    t.assert_equal([2, 76, D::Highlight::MARKUP_RAISE, 73, 4, D::Highlight::MARKUP_BAND_LABEL], code_tokens, "the code row's spans #{code_tokens} are the raise over columns 2 to 77 and the label ruby at its right")
     t.assert_equal("    Notes", h.row(0).rstrip, "the window draws the view's first row with no line number")
 
     wide = session("long.md", "word " * 60 + "\n", 120)
@@ -192,7 +196,7 @@ module UseCasesToggleReadingTest
     a = session("notes.md", NOTES, 80)
     a.state.options.icons = "ascii"
     a.type("<Space>dr")
-    plain_view = "    Notes||    Read the guide.||    *  one|    *  two||       quoted|          twice||    --------------------||    +-------+|    | x = 1 ||    +-------+"
+    plain_view = "    Notes||    Read the guide.||    *  one|    *  two||       quoted|          twice||    --------------------||" + CODE_BAND
     t.assert_equal(plain_view, view(a), "under ascii the view reads #{plain_view}")
     t.assert_equal([true, true], [ascii?(view(a)), ascii?(a.screen.join)], "under ascii the view and the whole screen hold no code point above 127, so no box cell")
 

@@ -9,20 +9,23 @@ module Carat
     # later span of a row is drawn over an earlier one; and per row the
     # language its fence names ("" outside fenced code or for a fence
     # that names none) and its fenced block's number (0 outside fenced
-    # code), and whether it is a figure's row (a table or a code frame,
+    # code), and whether it is a figure's row (a table or a code band,
     # which the reading surface places apart from the prose), and the
     # prefix of a row, the cells before its text as parse read it (bars,
     # spaces, a bullet or a mark, a code block's indent), which a wrapped
-    # row hangs under ("" for a row with none, a figure's included).
+    # row hangs under ("" for a row with none, a figure's included), and
+    # the numbers of the fenced blocks a syntax highlighter tokenized
+    # (lit), which the reading surface draws with no label.
     # MarkdownText builds one and wraps it into another; styles
     # gives a buffer its rows' tokens. A Struct record.
-    class DocsText < Struct.new(:texts, :spans, :syntaxes, :blocks, :figures, :prefixes, keyword_init: true)
+    class DocsText < Struct.new(:texts, :spans, :syntaxes, :blocks, :figures, :prefixes, :lit, keyword_init: true)
       # @rbs @texts: Array[String]
       # @rbs @spans: Array[Integer]
       # @rbs @syntaxes: Array[String]
       # @rbs @blocks: Array[Integer]
       # @rbs @figures: Array[bool]
       # @rbs @prefixes: Array[String]
+      # @rbs @lit: Array[Integer]
 
       #: () -> void
       def initialize
@@ -33,6 +36,7 @@ module Carat
         self.blocks = Array.new(0, 0)
         self.figures = Array.new(0, false)
         self.prefixes = []
+        self.lit = Array.new(0, 0)
       end
 
       # The number of rows.
@@ -81,7 +85,20 @@ module Carat
         prefixes[row] = text
       end
 
-      # Whether a row is a figure's: a table row or a code frame row.
+      # Records that the highlighter tokenized the fenced block of that
+      # number.
+      #: (Integer) -> void
+      def mark_lit(block)
+        lit << block unless lit?(block)
+      end
+
+      # Whether the highlighter tokenized the fenced block of that number.
+      #: (Integer) -> bool
+      def lit?(block)
+        lit.include?(block)
+      end
+
+      # Whether a row is a figure's: a table row or a code band row.
       #: (Integer) -> bool
       def figure?(row)
         figures[row]

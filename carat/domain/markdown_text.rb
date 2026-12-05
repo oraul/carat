@@ -15,7 +15,8 @@ module Carat
     # controls dropped (ControlText), and at most row_limit rows kept
     # (ROW_LIMIT or READING_ROW_LIMIT). A fence line toggles code, whose
     # lines keep their text indented by two spaces and carry the fence's
-    # language and block number; any other line loses its block markers
+    # language and block number (the reading surface draws them as a
+    # band, wrap's band); any other line loses its block markers
     # (quote levels read as a bar each, at most NEST_LIMIT of them, as is
     # the indentation; heading markers; a list marker reads as a bullet; a
     # thematic break as a rule, the three drawn from the icon set, plain
@@ -69,8 +70,11 @@ module Carat
       COLUMN_GAP = 3
       RECORD_GAP = 2
       MARKER_INDENT = 16
-      FRAME_MIN = 6
       CODE_INDENT = 2
+      BAND_LEAD = 2
+      WRAP_MARK = "↪"
+      ASCII_WRAP_MARK = ">"
+      NO_LABEL = "code"
       READING_MARKS = ["•", "◦", "○", "✓"]
       ASCII_READING_MARKS = ["*", "-", "o", "x"]
       QUOTE_INDENT = 3
@@ -156,7 +160,7 @@ module Carat
           if code
             doc.add_row(row, syntax, fenced)
             doc.set_prefix(doc.count - 1, " " * CODE_INDENT)
-            doc.add_span(at, CODE_INDENT, char_count(row), Highlight::MARKUP_RAW_BLOCK)
+            doc.add_span(at, CODE_INDENT, char_count(row), Highlight::MARKUP_RAW_BLOCK) unless state.reading
           else
             doc.add_row(row, "", 0)
             doc.set_prefix(doc.count - 1, state.prefix) unless state.prefix.empty?
@@ -271,16 +275,16 @@ module Carat
       # prefixes those of the icon set; prose wraps at the surface's
       # measure, a table's rows (figure rows) are left whole within its
       # figure width, and on the reading surface each fenced block is
-      # drawn in a frame of the icon set, given a figure width of at least
-      # FRAME_MIN cells, and the rows are placed in the page (place).
+      # drawn as a band (band), and the rows are placed in the page
+      # (place).
       #: (DocsText, String, Integer, DocsSurface) -> DocsText
       def self.wrap(doc, set, row_limit, surface)
         out = DocsText.new
         row = 0
         while row < doc.count && out.count < row_limit
           first = out.count
-          if surface.reading? && surface.figure >= FRAME_MIN && doc.block(row) > 0
-            row = frame(doc, row, surface.figure, out, set, row_limit)
+          if surface.reading? && doc.block(row) > 0
+            row = band(doc, row, surface.measure, out, set, row_limit)
             out.mark_figures(first)
           elsif doc.figure?(row)
             wrapped(doc, row, surface.figure, out, set, row_limit)
@@ -324,54 +328,64 @@ module Carat
         end
       end
 
-      # Draws the fenced block whose first row is row into out in a frame
-      # of the icon set: a top border, each code row past its two-column
-      # indent cut into pieces of the inner width on a character boundary,
-      # each piece between the sides and padded, its spans moved onto it,
-      # a blank row inside the block a blank framed row, then a bottom
-      # border, no row past row_limit. The inner width is the block's
-      # widest code row, at most width - 4, so every row fits the width
-      # and wrap leaves it whole. Returns the row after the block.
+      # Draws the fenced block whose first row is row into out as a band:
+      # a row for each code row, a blank row of the band for a blank line
+      # inside the block, and no row above or below it (band_line). The
+      # band is measure cells and BAND_LEAD cells at each side wide, so the
+      # reading page, which centres figure rows wider than the measure,
+      # hangs it BAND_LEAD cells into the margin and the code stands at the
+      # prose column. The label of the block (band_label) goes on its first
+      # row. No row is added past row_limit. Returns the row after the
+      # block.
       #: (DocsText, Integer, Integer, DocsText, String, Integer) -> Integer
-      def self.frame(doc, row, width, out, set, row_limit)
+      def self.band(doc, row, measure, out, set, row_limit)
         fenced = doc.block(row)
         last = row
-        inner = 1
         r = row
         while r < doc.count && (doc.block(r) == fenced || (doc.block(r) == 0 && doc.line(r).empty?))
-          if doc.block(r) == fenced
-            last = r
-            cells = DisplayWidth.text_width(doc.line(r), CODE_INDENT)
-            inner = cells if cells > inner
-          end
+          last = r if doc.block(r) == fenced
           r += 1
         end
-        inner = width - 4 if inner > width - 4
-        box = box(set)
-        widths = [inner]
-        out.add_row(border(widths, box, BOX_TOP), "", 0)
+        label = band_label(doc, row)
         r = row
         while r <= last && out.count < row_limit
-          frame_line(doc, r, inner, out, box, row_limit)
+          band_line(doc, r, measure, r == row ? label : "", out, set, row_limit)
           r += 1
         end
-        out.add_row(border(widths, box, BOX_BOTTOM), "", 0) if out.count < row_limit
         last + 1
       end
 
+      # The label of the fenced block whose first row is row: none for a
+      # block a highlighter tokenized, else its fence's name, or NO_LABEL
+      # for a fence that names none.
+      #: (DocsText, Integer) -> String
+      def self.band_label(doc, row)
+        return "" if doc.lit?(doc.block(row))
+        name = doc.syntax(row)
+        name.empty? ? NO_LABEL : name
+      end
+
       # Adds the row of the document past its two-column indent to out as
-      # framed rows of inner cells between the box's sides, cut on a
-      # character boundary, its spans moved two columns in with each
-      # piece; an empty row is one blank framed row.
-      #: (DocsText, Integer, Integer, DocsText, Array[String], Integer) -> void
-      def self.frame_line(doc, row, inner, out, box, row_limit)
+      # rows of the band: the code cut into pieces of at most measure
+      # cells on a character boundary, each after a lead of BAND_LEAD cells
+      # (spaces, or the mark of a wrapped row and a space on a piece after
+      # the first), padded with spaces to the band's width, a raise span
+      # over the whole row and the piece's tokens over it. The label, when
+      # there is one and the first piece leaves a cell between its code and
+      # it, ends one cell before the band's edge, in the label group; a
+      # blank row is one blank row of the band.
+      #: (DocsText, Integer, Integer, String, DocsText, String, Integer) -> void
+      def self.band_line(doc, row, measure, label, out, set, row_limit)
         text = doc.line(row)
         syntax = doc.syntax(row)
         fenced = doc.block(row)
-        side = box[BOX_SIDE]
+        mark = set == "ascii" ? ASCII_WRAP_MARK : WRAP_MARK
+        width = measure + 2 * BAND_LEAD
+        tag = DisplayWidth.text_width(label, 0)
         len = text.bytesize
         i = len < CODE_INDENT ? len : CODE_INDENT
         col = i
+        first = true
         while out.count < row_limit
           used = 0
           stop = i
@@ -380,21 +394,31 @@ module Carat
             size = Utf8.size_at(text, stop, len)
             code = Utf8.code_at(text, stop, size)
             cells = DisplayWidth.control?(code) ? 1 : DisplayWidth.of(code)
-            break if used + cells > inner && stop > i
+            break if used + cells > measure && stop > i
             used += cells
             stop += size
             stop_col += 1
           end
           piece = +""
-          piece << side
-          piece << " "
+          piece << (first ? "  " : mark + " ")
           piece << text.byteslice(i, stop - i).to_s
-          (inner - used).times { piece << " " }
-          piece << " "
-          piece << side
+          lead_chars = BAND_LEAD + stop_col - col
+          tagged = first && tag > 0 && stop >= len && used + tag <= measure
+          room = width - 1 - tag - BAND_LEAD - used
+          if tagged
+            piece << " " * room
+            piece << label
+            piece << " "
+          else
+            piece << " " * (width - BAND_LEAD - used)
+          end
           at = out.add_row(piece, syntax, fenced)
-          out.copy_spans(doc, row, col, stop_col, at, CODE_INDENT)
+          out.add_span(at, 0, char_count(piece), Highlight::MARKUP_RAISE)
+          out.copy_spans(doc, row, col, stop_col, at, BAND_LEAD)
+          out.add_span(at, 0, 1, Highlight::MARKUP_BAND_LABEL) unless first
+          out.add_span(at, lead_chars + room, lead_chars + room + tag, Highlight::MARKUP_BAND_LABEL) if tagged
           return if stop >= len
+          first = false
           i = stop
           col = stop_col
         end

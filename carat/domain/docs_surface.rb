@@ -39,12 +39,14 @@ module Carat
       end
 
       # The cells a figure of width cells starts in: the margin when it
-      # fits the measure, else centred in the window, at least 2 cells in.
+      # fits the measure, else centred in the window, never left of the
+      # window's edge (a code band, the measure and 2 cells at each side,
+      # starts there in a window under 76 cells).
       #: (Integer) -> Integer
       def figure_start(width)
         return margin if width <= measure
         start = (figure + EDGE - width) / 2
-        start < MIN_MARGIN ? MIN_MARGIN : start
+        start < 0 ? 0 : start
       end
 
       # Whether this is the reading view's surface.

@@ -21,7 +21,7 @@ module Carat
     # up to MarkdownText::READING_RAW_LIMIT bytes into READING_ROW_LIMIT
     # rows, the documentation floats (ShowHover, ShowCompletionDocs)
     # RAW_LIMIT bytes into ROW_LIMIT rows; the surface (DocsSurface) says
-    # which: the reading view asks for its fenced blocks framed, the
+    # which: the reading view asks for its fenced blocks as a band, the
     # floats keep them indented.
     class FormatDocs
       attr_reader :syntax #: PluginSyntax
@@ -41,7 +41,9 @@ module Carat
 
       private
 
-      # Adds the tokens of every fenced row of a tokenized language.
+      # Adds the tokens of every fenced row of a tokenized language and marks
+      # its block as highlighted, which the reading surface draws with no
+      # label.
       #: (Domain::DocsText) -> void
       def highlight(doc)
         entry = nil
@@ -64,6 +66,7 @@ module Carat
               entry = nil
             else
               start = finish
+              doc.mark_lit(block)
               add_tokens(doc, row, @syntax.copied_tokens)
             end
           end
