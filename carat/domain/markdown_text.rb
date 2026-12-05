@@ -22,10 +22,11 @@ module Carat
     # ASCII for "ascii") and its inline markup (backticks, emphasis at word
     # boundaries, a link or an image as its text, a backslash escape as its
     # character). A table (a header row, a separator row, and the rows
-    # holding a pipe after it) is drawn by parse at the width as aligned
-    # columns in borders from the icon set, its cells wrapped when it is
-    # wider, so wrap leaves its rows whole; one the width cannot draw
-    # keeps each of its source lines its own row. The lines of a
+    # holding a pipe after it) is drawn by parse at the figure width as
+    # aligned columns, in borders from the icon set on a float and with
+    # no frame on the reading surface, its cells wrapped when it is wider,
+    # so wrap leaves its rows whole; one the width cannot draw is a
+    # record per body row, never its source lines. The lines of a
     # paragraph, and those of a quote at one depth and indentation, flow
     # into one row until a blank line, another block, or a line ending
     # in two spaces, and a wrapped row's prefix starts each of its
@@ -66,6 +67,7 @@ module Carat
       ALIGN_RIGHT = 2
       CELL_MIN = 2
       COLUMN_GAP = 3
+      RECORD_GAP = 2
       MARKER_INDENT = 16
       FRAME_MIN = 6
       CODE_INDENT = 2
@@ -99,7 +101,6 @@ module Carat
         flow_cols = 0
         flowing = +""
         flowing_row = -1
-        source = false
         len = body.bytesize
         start = 0
         while start <= len && doc.count < row_limit
@@ -111,7 +112,6 @@ module Carat
           if fence?(line)
             code = !code
             flow = -1
-            source = false
             if code
               fenced += 1
               syntax = fence_syntax(line)
@@ -126,11 +126,8 @@ module Carat
               flow = -1
               next
             end
-            source = after == -2 || (source && !opens_block?(line))
-          else
-            source = false
           end
-          key = code || source ? -1 : flow_key(line)
+          key = code ? -1 : flow_key(line)
           if key >= 0 && key == flow && !gap
             at = doc.count - 1
             if flowing_row != at
@@ -148,7 +145,7 @@ module Carat
             flow = line.end_with?("  ") ? -1 : key
             next
           end
-          head = state.reading && !code && !source ? reading_heading(line) : 0
+          head = state.reading && !code ? reading_heading(line) : 0
           blanks = gap ? 1 : 0
           above = heading_rows_above(head, state.titled)
           blanks = above if doc.count > 0 && above > blanks
@@ -326,7 +323,7 @@ module Carat
             end
             start = surface.figure_start(widest)
             while row < last
-              out.indent(row, start)
+              out.indent(row, start) unless out.line(row).empty?
               row += 1
             end
           else
@@ -440,12 +437,11 @@ module Carat
       # row starts at byte start of body, its rows drawn into the document
       # at the surface's figure width, after a blank row when gap is set;
       # -1, nothing added, when the next line is no separator row of as
-      # many cells as the header, and -2, nothing added, when it is one but
-      # the width cannot give each column CELL_MIN cells (table_room), so
-      # parse keeps the header and each line holding a pipe after it its
-      # own row, unflowed. Its rows are the lines holding a pipe after the
-      # separator up to one that opens another block, at most row_limit of
-      # them counted with the header, and no row is added past row_limit.
+      # many cells as the header. Its rows are the lines holding a pipe
+      # after the separator up to one that opens another block, at most
+      # row_limit of them counted with the header, and no row is added
+      # past row_limit. A table the width cannot give each column CELL_MIN
+      # cells (table_room) is drawn as records (draw_records).
       # Each cell is read into its own row of a scratch document, its
       # marks kept as spans on the reading surface and dropped on a float.
       #: (String, Integer, String, DocsText, String, Integer, Integer, DocsSurface, bool) -> Integer
@@ -459,7 +455,6 @@ module Carat
         head = split_cells(line)
         return -1 unless head.length == cols
         reading = surface.reading?
-        return -2 if table_room(cols, surface.figure, reading) < CELL_MIN * cols
         cells = DocsText.new
         add_cells(head, cols, cells, reading)
         rows = 1
@@ -592,11 +587,17 @@ module Carat
       # the surface's figure width, while the document is under row_limit
       # rows. On a float the top border, the header, a rule under it when
       # body rows follow, the body, and the bottom border, from the icon
-      # set; on the reading surface no frame (draw_plain).
+      # set; on the reading surface no frame (draw_plain); a table that
+      # cannot fit as records (draw_records) on both.
       #: (DocsText, Array[Integer], Integer, DocsText, String, Integer, DocsSurface) -> void
       def self.draw_table(cells, aligns, rows, doc, set, row_limit, surface)
         cols = aligns.length
-        widths = column_widths(cells, cols, table_room(cols, surface.figure, surface.reading?))
+        room = table_room(cols, surface.figure, surface.reading?)
+        if room < CELL_MIN * cols
+          draw_records(cells, cols, rows, doc, row_limit, surface)
+          return
+        end
+        widths = column_widths(cells, cols, room)
         if surface.reading?
           draw_plain(cells, aligns, widths, rows, doc, set, row_limit)
           return
@@ -610,6 +611,88 @@ module Carat
           r += 1
         end
         doc.add_row(border(widths, box, BOX_BOTTOM), "", 0) if doc.count < row_limit
+      end
+
+      # Adds a table that cannot fit as records: each body row a record of
+      # one row per cell (draw_record_cell), the header of the cell in the
+      # minor heading group on the reading surface, padded to the widest
+      # header plus RECORD_GAP cells, then the value wrapped at the rest of
+      # the figure width and hanging at the value column, one blank row
+      # between records. The header column keeps CELL_MIN cells for the
+      # values, a longer header wrapping. A table with no body row shows
+      # its headers, one a row.
+      #: (DocsText, Integer, Integer, DocsText, Integer, DocsSurface) -> void
+      def self.draw_records(cells, cols, rows, doc, row_limit, surface)
+        width = surface.figure
+        reading = surface.reading?
+        label = 0
+        c = 0
+        while c < cols
+          cell = DisplayWidth.text_width(cells.line(c), 0)
+          label = cell if cell > label
+          c += 1
+        end
+        label = width - RECORD_GAP - CELL_MIN if label > width - RECORD_GAP - CELL_MIN
+        label = 1 if label < 1
+        value = width - label - RECORD_GAP
+        value = 1 if value < 1
+        if rows == 1
+          c = 0
+          while c < cols
+            draw_record_cell(cells, c, -1, width, 0, doc, row_limit, reading)
+            c += 1
+          end
+          return
+        end
+        r = 1
+        while r < rows && doc.count < row_limit
+          doc.add_row("", "", 0) if r > 1 && doc.count < row_limit
+          c = 0
+          while c < cols
+            draw_record_cell(cells, c, r * cols + c, label, value, doc, row_limit, reading)
+            c += 1
+          end
+          r += 1
+        end
+      end
+
+      # Adds the rows of one cell of a record: its header, the cell of
+      # index head of cells, wrapped at label cells and padded to them, and
+      # the value, the cell of index value_index (none when it is -1),
+      # wrapped at value cells, RECORD_GAP cells after it, as many rows as
+      # the taller of the two, the marks of each moved to its place and the
+      # header's cells under the minor heading group when reading is set,
+      # while the document is under row_limit rows.
+      #: (DocsText, Integer, Integer, Integer, Integer, DocsText, Integer, bool) -> void
+      def self.draw_record_cell(cells, head, value_index, label, value, doc, row_limit, reading)
+        pieces = DocsText.new
+        cell_lines(cells, head, label, row_limit, pieces)
+        names = pieces.count
+        cell_lines(cells, value_index, value, row_limit, pieces) if value_index >= 0
+        height = pieces.count - names
+        height = names if names > height
+        line = 0
+        while line < height && doc.count < row_limit
+          at = doc.add_row("", "", 0)
+          out = +""
+          if line < names
+            piece = pieces.line(line)
+            size = char_count(piece)
+            doc.add_span(at, 0, size, Highlight::MARKUP_MINOR) if reading
+            doc.copy_spans(pieces, line, 0, size, at, 0)
+            out << padded(piece, label, ALIGN_LEFT)
+          else
+            out << " " * label
+          end
+          if names + line < pieces.count && value_index >= 0
+            out << " " * RECORD_GAP
+            piece = pieces.line(names + line)
+            doc.copy_spans(pieces, names + line, 0, char_count(piece), at, char_count(out))
+            out << piece
+          end
+          doc.texts[at] = out.rstrip
+          line += 1
+        end
       end
 
       # Adds a table of the reading surface: no frame, the header's cells
