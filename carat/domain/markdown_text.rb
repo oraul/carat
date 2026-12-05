@@ -65,6 +65,7 @@ module Carat
       ALIGN_CENTER = 1
       ALIGN_RIGHT = 2
       CELL_MIN = 2
+      COLUMN_GAP = 3
       MARKER_INDENT = 16
       FRAME_MIN = 6
       CODE_INDENT = 2
@@ -90,7 +91,6 @@ module Carat
         body = ControlText.without_sequences(raw)
         doc = DocsText.new
         state = ReadingState.new(reading: surface.reading?, text: body)
-        width = surface.figure
         code = false
         syntax = ""
         fenced = 0
@@ -119,7 +119,7 @@ module Carat
             next
           end
           if !code && line.include?("|")
-            after = table(body, start, line, doc, set, raw_limit, row_limit, width, gap)
+            after = table(body, start, line, doc, set, raw_limit, row_limit, surface, gap)
             if after >= 0
               start = after
               gap = false
@@ -438,16 +438,18 @@ module Carat
 
       # The byte after the table whose header is line and whose separator
       # row starts at byte start of body, its rows drawn into the document
-      # at width cells, after a blank row when gap is set; -1, nothing
-      # added, when the next line is no separator row of as many cells as
-      # the header, and -2, nothing added, when it is one but the width
-      # cannot give each column CELL_MIN cells, so parse keeps the header
-      # and each line holding a pipe after it its own row, unflowed.
-      # Its rows are the lines holding a pipe after the separator up to one
-      # that opens another block, at most row_limit of them counted with
-      # the header, and no row is added past row_limit.
-      #: (String, Integer, String, DocsText, String, Integer, Integer, Integer, bool) -> Integer
-      def self.table(body, start, line, doc, set, raw_limit, row_limit, width, gap)
+      # at the surface's figure width, after a blank row when gap is set;
+      # -1, nothing added, when the next line is no separator row of as
+      # many cells as the header, and -2, nothing added, when it is one but
+      # the width cannot give each column CELL_MIN cells (table_room), so
+      # parse keeps the header and each line holding a pipe after it its
+      # own row, unflowed. Its rows are the lines holding a pipe after the
+      # separator up to one that opens another block, at most row_limit of
+      # them counted with the header, and no row is added past row_limit.
+      # Each cell is read into its own row of a scratch document, its
+      # marks kept as spans on the reading surface and dropped on a float.
+      #: (String, Integer, String, DocsText, String, Integer, Integer, DocsSurface, bool) -> Integer
+      def self.table(body, start, line, doc, set, raw_limit, row_limit, surface, gap)
         len = body.bytesize
         return -1 if start > len
         stop = line_end(body, start)
@@ -456,24 +458,34 @@ module Carat
         return -1 if cols == 0
         head = split_cells(line)
         return -1 unless head.length == cols
-        return -2 if (CELL_MIN + 3) * cols + 1 > width
-        scratch = DocsText.new
-        cells = add_cells(head, cols, Array.new(0, ""), scratch)
+        reading = surface.reading?
+        return -2 if table_room(cols, surface.figure, reading) < CELL_MIN * cols
+        cells = DocsText.new
+        add_cells(head, cols, cells, reading)
         rows = 1
         start = stop + 1
         while start <= len && rows < row_limit
           stop = line_end(body, start)
           text = ControlText.line(body.byteslice(start, stop - start).to_s, raw_limit)
           break if !text.include?("|") || opens_block?(text)
-          cells = add_cells(split_cells(text), cols, cells, scratch)
+          add_cells(split_cells(text), cols, cells, reading)
           rows += 1
           start = stop + 1
         end
         doc.add_row("", "", 0) if gap && doc.count < row_limit
         first = doc.count
-        draw_table(cells, aligns, rows, doc, set, row_limit, width)
+        draw_table(cells, aligns, rows, doc, set, row_limit, surface)
         doc.mark_figures(first)
         start
+      end
+
+      # The cells the columns of a table of cols columns share within
+      # width cells: on the reading surface the width less the COLUMN_GAP
+      # cells between the columns, on a float the width less the frame (3
+      # cells a column and 1).
+      #: (Integer, Integer, bool) -> Integer
+      def self.table_room(cols, width, reading)
+        reading ? width - COLUMN_GAP * (cols - 1) : width - 3 * cols - 1
       end
 
       # The byte of the line feed ending the line that starts at byte
@@ -561,28 +573,34 @@ module Carat
         true
       end
 
-      # The cells with cols cells of a table row added, their inline
-      # markup read out (its spans going to scratch and dropped), a short
-      # row padded with empty cells and a long one cut.
-      #: (Array[String], Integer, Array[String], DocsText) -> Array[String]
-      def self.add_cells(row, cols, cells, scratch)
+      # Adds cols cells of a table row to cells, one row each, their inline
+      # markup read out and its spans kept when reading is set and dropped
+      # otherwise, a short row padded with empty cells and a long one cut.
+      #: (Array[String], Integer, DocsText, bool) -> void
+      def self.add_cells(row, cols, cells, reading)
         c = 0
         while c < cols
-          cells << (c < row.length ? inline(row[c], 0, scratch, 0, false) : "")
-          scratch.drop_spans(0)
+          at = cells.count
+          text = c < row.length ? inline(row[c], 0, cells, at, reading) : ""
+          cells.drop_spans(at) unless reading
+          cells.add_row(text, "", 0)
           c += 1
         end
-        cells
       end
 
       # Adds a table's rows, cols cells each in cells, to the document at
-      # width cells: the top border, the header, a rule under it when body
-      # rows follow, the body, and the bottom border, from the icon set,
-      # while the document is under row_limit rows.
-      #: (Array[String], Array[Integer], Integer, DocsText, String, Integer, Integer) -> void
-      def self.draw_table(cells, aligns, rows, doc, set, row_limit, width)
+      # the surface's figure width, while the document is under row_limit
+      # rows. On a float the top border, the header, a rule under it when
+      # body rows follow, the body, and the bottom border, from the icon
+      # set; on the reading surface no frame (draw_plain).
+      #: (DocsText, Array[Integer], Integer, DocsText, String, Integer, DocsSurface) -> void
+      def self.draw_table(cells, aligns, rows, doc, set, row_limit, surface)
         cols = aligns.length
-        widths = column_widths(cells, cols, width)
+        widths = column_widths(cells, cols, table_room(cols, surface.figure, surface.reading?))
+        if surface.reading?
+          draw_plain(cells, aligns, widths, rows, doc, set, row_limit)
+          return
+        end
         box = box(set)
         doc.add_row(border(widths, box, BOX_TOP), "", 0) if doc.count < row_limit
         r = 0
@@ -594,21 +612,45 @@ module Carat
         doc.add_row(border(widths, box, BOX_BOTTOM), "", 0) if doc.count < row_limit
       end
 
+      # Adds a table of the reading surface: no frame, the header's cells
+      # in the minor heading group, one rule of the icon set's line glyph
+      # in the mark group as wide as the table under the header, then the
+      # body, the columns COLUMN_GAP cells apart, while the document is
+      # under row_limit rows.
+      #: (DocsText, Array[Integer], Array[Integer], Integer, DocsText, String, Integer) -> void
+      def self.draw_plain(cells, aligns, widths, rows, doc, set, row_limit)
+        cols = aligns.length
+        r = 0
+        while r < rows && doc.count < row_limit
+          draw_plain_row(cells, r * cols, r == 0, aligns, widths, doc, row_limit)
+          if r == 0 && doc.count < row_limit
+            total = COLUMN_GAP * (cols - 1)
+            c = 0
+            while c < cols
+              total += widths[c]
+              c += 1
+            end
+            at = doc.add_row(box(set)[BOX_LINE] * total, "", 0)
+            doc.add_span(at, 0, total, Highlight::MARKUP_MARK)
+          end
+          r += 1
+        end
+      end
+
       # The text width of each of the cols columns: its widest cell, at
-      # least CELL_MIN; when the table would be wider than width cells,
+      # least CELL_MIN; when the table would be wider than room cells,
       # the columns are capped at the widest cap that fits, the room left
       # going a cell each to the capped columns in order, so the widest
       # columns give way first.
-      #: (Array[String], Integer, Integer) -> Array[Integer]
-      def self.column_widths(cells, cols, width)
+      #: (DocsText, Integer, Integer) -> Array[Integer]
+      def self.column_widths(cells, cols, room)
         natural = Array.new(cols, CELL_MIN)
         i = 0
-        while i < cells.length
-          cell_width = DisplayWidth.text_width(cells[i], 0)
+        while i < cells.count
+          cell_width = DisplayWidth.text_width(cells.line(i), 0)
           natural[i % cols] = cell_width if cell_width > natural[i % cols]
           i += 1
         end
-        room = width - 3 * cols - 1
         widest = CELL_MIN
         c = 0
         while c < cols
@@ -657,29 +699,35 @@ module Carat
         total
       end
 
-      # Adds the lines of one table row, its cells from index first of
-      # cells: as many as its tallest cell wraps to, each cell aligned in
-      # its column and blank below its last piece, while the document is
-      # under row_limit rows.
-      #: (Array[String], Integer, Array[Integer], Array[Integer], DocsText, Array[String], Integer) -> void
-      def self.draw_row(cells, first, aligns, widths, doc, box, row_limit)
-        cols = aligns.length
-        pieces = Array.new(0, "")
-        starts = Array.new(0, 0)
+      # Cuts the cells of one table row, from index first of cells, into
+      # pieces of their columns' widths (cell_lines), added to pieces, and
+      # adds to starts the index in pieces of each column's first piece and
+      # then the count; returns the row's height, the most pieces a cell
+      # wrapped to.
+      #: (DocsText, Integer, Array[Integer], Integer, DocsText, Array[Integer]) -> Integer
+      def self.row_pieces(cells, first, widths, limit, pieces, starts)
         height = 1
         c = 0
-        while c < cols
-          starts << pieces.length
-          lines = cell_lines(cells[first + c], widths[c], row_limit)
-          height = lines.length if lines.length > height
-          k = 0
-          while k < lines.length
-            pieces << lines[k]
-            k += 1
-          end
+        while c < widths.length
+          starts << pieces.count
+          cell_lines(cells, first + c, widths[c], limit, pieces)
+          height = pieces.count - starts[c] if pieces.count - starts[c] > height
           c += 1
         end
-        starts << pieces.length
+        starts << pieces.count
+        height
+      end
+
+      # Adds the lines of one framed table row, its cells from index first
+      # of cells: as many as its tallest cell wraps to, each cell aligned
+      # in its column and blank below its last piece, while the document is
+      # under row_limit rows.
+      #: (DocsText, Integer, Array[Integer], Array[Integer], DocsText, Array[String], Integer) -> void
+      def self.draw_row(cells, first, aligns, widths, doc, box, row_limit)
+        cols = aligns.length
+        pieces = DocsText.new
+        starts = Array.new(0, 0)
+        height = row_pieces(cells, first, widths, row_limit, pieces, starts)
         side = box[BOX_SIDE]
         line = 0
         while line < height && doc.count < row_limit
@@ -689,7 +737,7 @@ module Carat
           while c < cols
             at = starts[c] + line
             out << " "
-            out << padded(at < starts[c + 1] ? pieces[at] : "", widths[c], aligns[c])
+            out << padded(at < starts[c + 1] ? pieces.line(at) : "", widths[c], aligns[c])
             out << " "
             out << side
             c += 1
@@ -699,36 +747,95 @@ module Carat
         end
       end
 
-      # The text cut into pieces of at most width cells, each at its last
-      # space within the width, or on a character when a word is longer,
-      # at most limit of them; one empty piece for an empty text.
-      #: (String, Integer, Integer) -> Array[String]
-      def self.cell_lines(text, width, limit)
-        out = Array.new(0, "")
+      # Adds the lines of one table row of the reading surface, its cells
+      # from index first of cells: as many as its tallest cell wraps to,
+      # each cell aligned in its column, the columns COLUMN_GAP cells apart
+      # and the line trimmed at its right, the marks of each piece moved
+      # to its place and, for the header, the minor heading group under
+      # them, while the document is under row_limit rows.
+      #: (DocsText, Integer, bool, Array[Integer], Array[Integer], DocsText, Integer) -> void
+      def self.draw_plain_row(cells, first, header, aligns, widths, doc, row_limit)
+        cols = aligns.length
+        pieces = DocsText.new
+        starts = Array.new(0, 0)
+        height = row_pieces(cells, first, widths, row_limit, pieces, starts)
+        line = 0
+        while line < height && doc.count < row_limit
+          at = doc.add_row("", "", 0)
+          out = +""
+          c = 0
+          while c < cols
+            out << " " * COLUMN_GAP if c > 0
+            index = starts[c] + line
+            if index < starts[c + 1]
+              piece = pieces.line(index)
+              gap = widths[c] - DisplayWidth.text_width(piece, 0)
+              gap = 0 if gap < 0
+              col = char_count(out) + pad_left(gap, aligns[c])
+              size = char_count(piece)
+              doc.add_span(at, col, col + size, Highlight::MARKUP_MINOR) if header
+              doc.copy_spans(pieces, index, 0, size, at, col)
+              out << padded(piece, widths[c], aligns[c])
+            else
+              out << " " * widths[c]
+            end
+            c += 1
+          end
+          doc.texts[at] = out.rstrip
+          line += 1
+        end
+      end
+
+      # Adds to out, as rows, the text of row index of cells cut into
+      # pieces of at most width cells, each at its last space within the
+      # width, or on a character when a word is longer, at most limit of
+      # them, the row's spans cut with them; one empty piece for an empty
+      # text.
+      #: (DocsText, Integer, Integer, Integer, DocsText) -> void
+      def self.cell_lines(cells, index, width, limit, out)
+        text = cells.line(index)
         len = text.bytesize
+        added = 0
         start = 0
+        start_col = 0
         used = 0
         space = -1
+        space_col = -1
         i = 0
-        while i < len && out.length < limit
+        col = 0
+        while i < len && added < limit
           size = Utf8.size_at(text, i, len)
-          cells = DisplayWidth.of(Utf8.code_at(text, i, size))
-          if used + cells > width && i > start
-            cut = space > start ? space : i
-            out << text.byteslice(start, cut - start).to_s.rstrip
-            start = space > start ? space + 1 : i
-            start += 1 while start < len && text.getbyte(start).to_i == 0x20
+          step = DisplayWidth.of(Utf8.code_at(text, i, size))
+          if used + step > width && i > start
+            at_space = space > start
+            cut = at_space ? space : i
+            cut_col = at_space ? space_col : col
+            at = out.add_row(text.byteslice(start, cut - start).to_s.rstrip, "", 0)
+            out.copy_spans(cells, index, start_col, cut_col, at, 0)
+            added += 1
+            start = at_space ? space + 1 : i
+            start_col = at_space ? space_col + 1 : col
+            while start < len && text.getbyte(start).to_i == 0x20
+              start += 1
+              start_col += 1
+            end
             i = start
+            col = start_col
             used = 0
             space = -1
             next
           end
-          space = i if text.getbyte(i).to_i == 0x20
-          used += cells
+          if text.getbyte(i).to_i == 0x20
+            space = i
+            space_col = col
+          end
+          used += step
           i += size
+          col += 1
         end
-        out << text.byteslice(start, len - start).to_s if out.empty? || (start < len && out.length < limit)
-        out
+        return unless added == 0 || (start < len && added < limit)
+        at = out.add_row(text.byteslice(start, len - start).to_s, "", 0)
+        out.copy_spans(cells, index, start_col, col, at, 0)
       end
 
       # The piece padded with spaces to width cells by its alignment, a
@@ -737,14 +844,21 @@ module Carat
       def self.padded(piece, width, align)
         gap = width - DisplayWidth.text_width(piece, 0)
         gap = 0 if gap < 0
-        left = 0
-        left = gap if align == ALIGN_RIGHT
-        left = gap / 2 if align == ALIGN_CENTER
+        left = pad_left(gap, align)
         out = +""
         out << " " * left
         out << piece
         out << " " * (gap - left)
         out
+      end
+
+      # The cells of gap spare cells that go before a piece: all of them
+      # for ALIGN_RIGHT, half for ALIGN_CENTER, none for ALIGN_LEFT.
+      #: (Integer, Integer) -> Integer
+      def self.pad_left(gap, align)
+        return gap if align == ALIGN_RIGHT
+        return gap / 2 if align == ALIGN_CENTER
+        0
       end
 
       # A border line of a table whose columns are widths wide: the left

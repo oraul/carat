@@ -162,7 +162,7 @@ module UseCasesToggleReadingTest
     # "A table that fits the measure": a table of 76 columns, the figure
     # width at 80, spans columns 2 to 77, one of 74 is centred, one of 72
     # starts at the margin.
-    t.assert_equal([[5, 78, 2], [5, 77, 3], [5, 76, 4]], [figure(29, 40), figure(29, 38), figure(27, 38)], "a table wider than the measure is centred in the window, within columns 2 to 77, and one that fits starts at the margin")
+    t.assert_equal([[3, 78, 2], [3, 77, 3], [3, 76, 4]], [figure(33, 40), figure(33, 38), figure(31, 38)], "a table wider than the measure is centred in the window, within columns 2 to 77, and one that fits starts at the margin")
 
     # markdown-reading, scenario "Toggling back to the source".
     back = session("notes.md", NOTES, 80)
@@ -211,30 +211,26 @@ module UseCasesToggleReadingTest
 
     # markdown-reading, scenario "A three-column table at 100 columns": at
     # a 100-column window the narrow table fits the 72-column measure and
-    # starts at the margin of 14, the wide one is 90 columns wide, past the
-    # measure, so it is centred, from column 5.
-    narrow = ["┌" + "─" * 7 + "┬" + "─" * 11 + "┬" + "─" * 7 + "┐",
-      "│ Name  │   Kind    │  Size │",
-      "├" + "─" * 7 + "┼" + "─" * 11 + "┼" + "─" * 7 + "┤",
-      "│ alpha │   file    │    12 │",
-      "│ be    │ directory │ 3,400 │",
-      "└" + "─" * 7 + "┴" + "─" * 11 + "┴" + "─" * 7 + "┘"]
+    # starts at the margin of 14, the wide one is 86 columns wide, past the
+    # measure, so it is centred, from column 7.
+    narrow = ["Name      Kind       Size", "─" * 25, "alpha     file         12", "be      directory   3,400"]
+    natural = ["Option" + " " * 11 + "Default" + " " * 55 + "Meaning",
+      "─" * 86,
+      "option.icons" + " " * 5 + "unicode" + " " * 3 + "the glyph set the borders, bullets, and bars are drawn from",
+      "option.jumptab" + " " * 4 + "keep" + " " * 21 + "where a jump to a file with no tab opens it"]
     hundred = session("tables.md", TABLES, 100)
     hundred.type("<Space>dr")
-    rows = hundred.lines
-    t.assert_equal([indented(narrow, 14).join("\n"), "", 6, true], [rows[0, 6].join("\n"), rows[6], rows.length - 7, rows[7, 6].all? { |row| row.length == 95 && margin_of(row) == 5 }], "a 100-column window draws the table aligned from the margin:\n#{narrow.join("\n")}\nand the wide one centred, 90 columns wide")
+    t.assert_equal([(indented(narrow, 14) + [""] + indented(natural, 7)).join("\n"), 93], [hundred.lines.join("\n"), widest(hundred.lines)], "a 100-column window draws the table aligned from the margin:\n#{narrow.join("\n")}\nand the wide one centred, 86 columns wide")
 
     # markdown-reading, scenario "A three-column table wider than 60 columns":
     # at 60 columns the figure is 56 wide and its cells wrap.
-    at_60 = ["┌" + "─" * 16 + "┬" + "─" * 9 + "┬" + "─" * 27 + "┐",
-      "│ Option         │ Default │" + " " * 19 + "Meaning │",
-      "├" + "─" * 16 + "┼" + "─" * 9 + "┼" + "─" * 27 + "┤",
-      "│ option.icons   │ unicode │" + " " * 9 + "the glyph set the │",
-      "│                │         │" + " " * 5 + "borders, bullets, and │",
-      "│                │         │" + " " * 7 + "bars are drawn from │",
-      "│ option.jumptab │  keep   │" + " " * 4 + "where a jump to a file │",
-      "│                │         │" + " " * 6 + "with no tab opens it │",
-      "└" + "─" * 16 + "┴" + "─" * 9 + "┴" + "─" * 27 + "┘"]
+    at_60 = ["Option" + " " * 11 + "Default" + " " * 25 + "Meaning",
+      "─" * 56,
+      "option.icons" + " " * 5 + "unicode" + " " * 6 + "the glyph set the borders,",
+      " " * 29 + "bullets, and bars are drawn",
+      " " * 52 + "from",
+      "option.jumptab" + " " * 4 + "keep" + " " * 7 + "where a jump to a file with",
+      " " * 41 + "no tab opens it"]
     sixty = session("tables.md", TABLES, 60)
     sixty.type("<Space>dr")
     t.assert_equal([(indented(narrow, 2) + [""] + indented(at_60, 2)).join("\n"), 58], [sixty.lines.join("\n"), widest(sixty.lines)], "a 60-column window wraps the wide table's cells within 56 columns, from column 2:\n#{at_60.join("\n")}")
@@ -243,7 +239,7 @@ module UseCasesToggleReadingTest
     boxed = session("tables.md", TABLES, 60)
     boxed.state.options.icons = "ascii"
     boxed.type("<Space>dr")
-    t.assert_equal(["  +-------+-----------+-------+", true, true], [boxed.lines[0], ascii?(boxed.lines.join), ascii?(boxed.screen.join)], "under ascii the tables' borders are +, -, and |, and the screen holds no box character")
+    t.assert_equal(["  " + "-" * 25, true, true], [boxed.lines[1], ascii?(boxed.lines.join), ascii?(boxed.screen.join)], "under ascii the tables' rule is -, and the screen holds no box character")
 
     # markdown-reading-c, scenarios "A two-line paragraph at 60 columns"
     # and "A two-line quote at 60 columns".
