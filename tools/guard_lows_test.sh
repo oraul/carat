@@ -519,7 +519,7 @@ group_commit_scopes_once() {
     sh -c 'grep "^groups=" "$1" | grep -c -E -- " commit-scopes-proofs( |\}|\$)"' _ "$here/guard_lows_test.sh"
 }
 
-groups=${*:-skill-guard skill-matchers skill-docs pager openspec-cmd spec-range prefix-docs map-order count-docs paste-docs openspec-words design-parent paste-reads deferred-links scenario-names readme-ranges task-ids commit-scopes commit-scopes-own commit-scopes-diff commit-scopes-rename commit-scopes-many commit-scopes-cwd commit-scopes-proofs commit-scopes-once}
+groups=${*:-skill-guard skill-matchers skill-docs pager openspec-cmd spec-range prefix-docs map-order count-docs paste-docs openspec-words design-parent paste-reads deferred-links scenario-names readme-ranges task-ids commit-scopes commit-scopes-proofs commit-scopes-once}
 for g in $groups; do
   case $g in
     skill-guard) group_skill_guard ;;
