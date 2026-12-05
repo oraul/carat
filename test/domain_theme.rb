@@ -22,7 +22,7 @@ module DomainThemeTest
   # below Comment rather than held to 3:1, and whose float border keeps
   # its own 1.3:1 floor, and the guide groups, Whitespace among them since
   # the whitespace marks take the guides' color.
-  RECEDING = ["carat-dark", "carat-light"]
+  RECEDING = ["carat-dark", "carat-light", "carat-blue"]
   GUIDES = [H::INDENT_GUIDE, H::INDENT_GUIDE_SCOPE, H::WHITESPACE]
 
   # The linear light of one sRGB component, WCAG 2's formula.
@@ -322,6 +322,14 @@ module DomainThemeTest
     out
   end
 
+  # carat-blue as a dark terminal reports it, or as a light one does: the
+  # two arrays of today's blue palettes, whose values the mechanism rows
+  # below pin.
+  #: (bool, String) -> Carat::Domain::Theme
+  def self.blue(light, background)
+    D::Themes.find("carat-blue", background, light ? D::TerminalBackground::LIGHT : D::TerminalBackground::DARK)
+  end
+
   # The options of text read as the project file.
   def self.theme_of(text)
     config = D::Config.new
@@ -390,8 +398,8 @@ module DomainThemeTest
     t.assert_equal(["Visual", ""], [H.name_of(H::VISUAL), H.name_of(H::COUNT + 1)], "name_of")
 
     # The palettes and the backgrounds.
-    t.assert_equal(["carat-dark", "carat-light", "one_dark", "one_light", "dark_plus", "light_plus", "carat-dark"], [D::Themes.find("carat-dark", "terminal", "").name, D::Themes.find("carat-light", "terminal", "").name, D::Themes.find("one_dark", "terminal", "").name, D::Themes.find("one_light", "terminal", "").name, D::Themes.find("dark_plus", "terminal", "").name, D::Themes.find("light_plus", "terminal", "").name, D::Themes.find("nope", "terminal", "").name], "find, and carat-dark for an unknown name")
-    t.assert_equal([true, true, true, true, true, true, false, false], [D::Themes.known?("carat-dark"), D::Themes.known?("carat-light"), D::Themes.known?("one_dark"), D::Themes.known?("one_light"), D::Themes.known?("dark_plus"), D::Themes.known?("light_plus"), D::Themes.known?("nope"), D::Themes.known?("Carat-Dark")], "known?")
+    t.assert_equal(["carat-dark", "carat-light", "carat-blue", "one_dark", "one_light", "dark_plus", "light_plus", "carat-dark"], [D::Themes.find("carat-dark", "terminal", "").name, D::Themes.find("carat-light", "terminal", "").name, D::Themes.find("carat-blue", "terminal", "").name, D::Themes.find("one_dark", "terminal", "").name, D::Themes.find("one_light", "terminal", "").name, D::Themes.find("dark_plus", "terminal", "").name, D::Themes.find("light_plus", "terminal", "").name, D::Themes.find("nope", "terminal", "").name], "find, and carat-dark for an unknown name")
+    t.assert_equal([true, true, true, true, true, true, true, false, false], [D::Themes.known?("carat-dark"), D::Themes.known?("carat-light"), D::Themes.known?("carat-blue"), D::Themes.known?("one_dark"), D::Themes.known?("one_light"), D::Themes.known?("dark_plus"), D::Themes.known?("light_plus"), D::Themes.known?("nope"), D::Themes.known?("Carat-Dark")], "known?")
     # A name without its own palette in the lookup fails here.
     names = D::Themes::NAMES
     palettes = D::Themes::PALETTES
@@ -400,7 +408,9 @@ module DomainThemeTest
     while i < palettes.length
       j = i + 1
       while j < palettes.length
-        shared << "#{names[i]} #{names[j]}" if palettes[i] == palettes[j]
+        # carat-blue keeps today's values while carat-dark and carat-light
+        # still hold them too; task 3.2 gives those two their own.
+        shared << "#{names[i]} #{names[j]}" if palettes[i] == palettes[j] && names[i] != "carat-blue" && names[j] != "carat-blue"
         j += 1
       end
       i += 1
@@ -492,7 +502,7 @@ module DomainThemeTest
       got = [[theme.fg(H::POPUP_MENU_MARK_SELECTED), theme.bg(H::POPUP_MENU_MARK_SELECTED), theme.attr(H::POPUP_MENU_MARK_SELECTED), theme.attr16(H::POPUP_MENU_MARK_SELECTED)], [theme.fg(H::POPUP_MENU_LABEL_SELECTED), theme.bg(H::POPUP_MENU_LABEL_SELECTED), theme.attr(H::POPUP_MENU_LABEL_SELECTED), theme.attr16(H::POPUP_MENU_LABEL_SELECTED)], [H.name_of(H::POPUP_MENU_MARK_SELECTED), H.name_of(H::POPUP_MENU_LABEL_SELECTED)]]
       t.assert_equal(expected, got, "The mark and label groups in every palette: #{name}")
     end
-    t.assert_equal([role_row(D::Themes::PALETTES[0], D::Themes::BLUE)[0], role_row(D::Themes::PALETTES[1], D::Themes::BLUE)[0]], [role_row(D::Themes::PALETTES[0], D::Themes::MARK)[0], role_row(D::Themes::PALETTES[1], D::Themes::MARK)[0]], "the bar is the carat themes' sapphire")
+    t.assert_equal([role_row(D::Themes::CARAT_BLUE_DARK, D::Themes::BLUE)[0], role_row(D::Themes::CARAT_BLUE_LIGHT, D::Themes::BLUE)[0]], [role_row(D::Themes::CARAT_BLUE_DARK, D::Themes::MARK)[0], role_row(D::Themes::CARAT_BLUE_LIGHT, D::Themes::MARK)[0]], "the bar is carat-blue's sapphire")
 
     # Scenario: StatusLineDim is the bar's quiet text in every palette.
     # PANEL_DIM on the bar's PANEL background reaches 4.5:1 at 24 bits, at
@@ -514,8 +524,8 @@ module DomainThemeTest
       # quiet text differ at 16 colors, where their colors may match.
       t.assert_equal([D::Theme::BOLD, 0], [theme.attr16(H::STATUS) & D::Theme::BOLD, theme.attr16(H::STATUS_DIM) & D::Theme::BOLD], "StatusLine leads in bold and StatusLineDim does not at 16 colors: #{name}")
     end
-    carat = [role_row(D::Themes::CARAT_DARK, D::Themes::PANEL_DIM)[0], role_row(D::Themes::CARAT_LIGHT, D::Themes::PANEL_DIM)[0]]
-    t.assert_equal([0xa4aabd, 0x5c6173], carat, "the carat themes' PANEL_DIM are the design's values")
+    carat = [role_row(D::Themes::CARAT_BLUE_DARK, D::Themes::PANEL_DIM)[0], role_row(D::Themes::CARAT_BLUE_LIGHT, D::Themes::PANEL_DIM)[0]]
+    t.assert_equal([0xa4aabd, 0x5c6173], carat, "carat-blue's PANEL_DIM are the design's values")
     t.assert_equal(["StatusLineDim", false], [H.name_of(H::STATUS_DIM), H.token?(H::STATUS_DIM)], "the bar's quiet group is named StatusLineDim and is a UI group")
 
     # Scenario "The selected tab is bold on the editor's background": every palette's selected tab is
@@ -566,34 +576,34 @@ module DomainThemeTest
     # Scenario: The guide colors. Carat's palettes give the guides their
     # own colors, basic color 8 at 16 colors.
     t.cases([
-      ["The guide colors: carat-dark", ["carat-dark"], [0x30364b, 0x46506e, 8, 8]],
-      ["The guide colors: carat-light", ["carat-light"], [0xd8dce8, 0xa9b4d6, 8, 8]]
+      ["The guide colors: carat-blue dark", ["dark"], [0x30364b, 0x46506e, 8, 8]],
+      ["The guide colors: carat-blue light", ["light"], [0xd8dce8, 0xa9b4d6, 8, 8]]
     ]) do |input|
-      theme = D::Themes.find(input[0].to_s, "terminal", "")
+      theme = blue(input[0].to_s == "light", "terminal")
       [theme.fg(H::INDENT_GUIDE), theme.fg(H::INDENT_GUIDE_SCOPE), theme.fg16(H::INDENT_GUIDE), theme.fg16(H::INDENT_GUIDE_SCOPE)]
     end
 
     # Scenario: The whitespace marks take the guide color. Whitespace has
     # IblIndent's color in every palette, at 24 bits and 16 colors.
     t.cases([
-      ["The whitespace marks take the guide color: carat-dark", ["carat-dark"], [0x30364b, 8, true]],
-      ["The whitespace marks take the guide color: carat-light", ["carat-light"], [0xd8dce8, 8, true]],
+      ["The whitespace marks take the guide color: carat-blue dark", ["carat-blue"], [0x30364b, 8, true]],
+      ["The whitespace marks take the guide color: carat-blue light", ["carat-blue light"], [0xd8dce8, 8, true]],
       ["The whitespace marks take the guide color: one_dark", ["one_dark"], [0x737a8a, 8, true]],
       ["The whitespace marks take the guide color: one_light", ["one_light"], [0x84868e, 8, true]],
       ["The whitespace marks take the guide color: dark_plus", ["dark_plus"], [0x737373, 8, true]],
       ["The whitespace marks take the guide color: light_plus", ["light_plus"], [0x858585, 8, true]]
     ]) do |input|
-      theme = D::Themes.find(input[0].to_s, "terminal", "")
+      theme = input[0].to_s == "carat-blue light" ? blue(true, "terminal") : D::Themes.find(input[0].to_s, "terminal", "")
       [theme.fg(H::WHITESPACE), theme.fg16(H::WHITESPACE), theme.fg256(H::WHITESPACE) == theme.fg256(H::INDENT_GUIDE)]
     end
 
     # Scenario: The border colors. Carat's palettes give FloatBorder its
     # own color, basic color 8 at 16 colors.
     t.cases([
-      ["The border colors: carat-dark", ["carat-dark"], [0x3b4157, 0x15171e, 8]],
-      ["The border colors: carat-light", ["carat-light"], [0xc9cdd9, 0xeceef3, 8]]
+      ["The border colors: carat-blue dark", ["dark"], [0x3b4157, 0x15171e, 8]],
+      ["The border colors: carat-blue light", ["light"], [0xc9cdd9, 0xeceef3, 8]]
     ]) do |input|
-      theme = D::Themes.find(input[0].to_s, "terminal", "")
+      theme = blue(input[0].to_s == "light", "terminal")
       [theme.fg(H::FLOAT_BORDER), theme.bg(H::FLOAT_BORDER), theme.fg16(H::FLOAT_BORDER)]
     end
     # Scenario: WinSeparator is the quiet border tone. Every palette draws
@@ -625,33 +635,32 @@ module DomainThemeTest
     # their own text color, black on bright yellow at 16 colors;
     # CurSearch on the strong INC_SEARCH color, bold, where Search is not.
     t.cases([
-      ["The search colors: carat-dark", ["carat-dark"], [0xc8ccd8, 0x4a4129, 0, 11, 0xc8ccd8, 0x4a4129, 0xf0a35e, D::Theme::BOLD, D::Theme::BOLD, 0]],
-      ["The search colors: carat-light", ["carat-light"], [0x2f3340, 0xf7e3a1, 0, 11, 0x2f3340, 0xf7e3a1, 0xf2b06e, D::Theme::BOLD, D::Theme::BOLD, 0]]
+      ["The search colors: carat-blue dark", ["dark"], [0xc8ccd8, 0x4a4129, 0, 11, 0xc8ccd8, 0x4a4129, 0xf0a35e, D::Theme::BOLD, D::Theme::BOLD, 0]],
+      ["The search colors: carat-blue light", ["light"], [0x2f3340, 0xf7e3a1, 0, 11, 0x2f3340, 0xf7e3a1, 0xf2b06e, D::Theme::BOLD, D::Theme::BOLD, 0]]
     ]) do |input|
-      theme = D::Themes.find(input[0].to_s, "terminal", "")
+      theme = blue(input[0].to_s == "light", "terminal")
       cur = H::CURRENT_SEARCH
       [theme.fg(H::SEARCH), theme.bg(H::SEARCH), theme.fg16(H::SEARCH), theme.bg16(H::SEARCH), theme.fg(H::TODO), theme.bg(H::TODO), theme.bg(cur), theme.attr(cur) & D::Theme::BOLD, theme.attr16(cur) & D::Theme::BOLD, theme.attr(H::SEARCH) & D::Theme::BOLD]
     end
-    # Scenario: The light selection shows. carat-light's Visual is
+    # Scenario: The light selection shows. carat-blue's light Visual is
     # #c2ccef, 1.5:1 from its background, where it was 1.26:1.
-    light_carat = D::Themes.find("carat-light", "theme", "")
+    light_carat = blue(true, "theme")
     selection = light_carat.bg(H::VISUAL)
     t.assert_equal([0xc2ccef, true, 126], [selection, contrast(selection, light_carat.bg(H::NORMAL)) >= 150, contrast(0xdce1f2, 0xfbfbfd)], "The light selection shows: #c2ccef at 1.5:1 or more from the background, above the old 1.26:1")
-    # Scenario: The panel colors. carat-light's panels #eceef3;
-    # carat-dark's panels at index 233 at 256 colors, apart from the
+    # Scenario: The panel colors. carat-blue light's panels #eceef3;
+    # carat-blue dark's panels at index 233 at 256 colors, apart from the
     # background's 234.
-    dark_carat = D::Themes.find("carat-dark", "theme", "")
+    dark_carat = blue(false, "theme")
     t.cases([
-      ["The panel colors: carat-dark", ["carat-dark"], [0x2e3346]],
-      ["The panel colors: carat-light", ["carat-light"], [0xe3e6ef]]
+      ["The panel colors: carat-blue dark", ["dark"], [0x2e3346]],
+      ["The panel colors: carat-blue light", ["light"], [0xe3e6ef]]
     ]) do |input|
-      name = input[0].to_s
-      theme = D::Themes.find(name, "theme", "")
+      theme = blue(input[0].to_s == "light", "theme")
       [theme.bg(H::STATUS)]
     end
-    t.assert_equal([0xeceef3, 0xeceef3, 0xeceef3], [light_carat.bg(H::TAB_LINE), light_carat.bg(H::STATUS_NC), light_carat.bg(H::NORMAL_FLOAT)], "The panel colors: carat-light's tab row, inactive bar, and floats are #eceef3")
-    t.assert_equal([233, 233, -1], [dark_carat.bg256(H::TAB_LINE), dark_carat.bg256(H::STATUS_NC), dark_carat.bg256(H::NORMAL)], "The panel colors: carat-dark's panels are index 233 at 256 colors")
-    t.assert_equal(234, Carat::Adapters::SgrTable.index_256(dark_carat.bg(H::NORMAL)), "carat-dark's background is the nearest index 234")
+    t.assert_equal([0xeceef3, 0xeceef3, 0xeceef3], [light_carat.bg(H::TAB_LINE), light_carat.bg(H::STATUS_NC), light_carat.bg(H::NORMAL_FLOAT)], "The panel colors: carat-blue light's tab row, inactive bar, and floats are #eceef3")
+    t.assert_equal([233, 233, -1], [dark_carat.bg256(H::TAB_LINE), dark_carat.bg256(H::STATUS_NC), dark_carat.bg256(H::NORMAL)], "The panel colors: carat-blue dark's panels are index 233 at 256 colors")
+    t.assert_equal(234, Carat::Adapters::SgrTable.index_256(dark_carat.bg(H::NORMAL)), "carat-blue dark's background is the nearest index 234")
     # Scenario: The git sign groups are green, cyan, and red. Every
     # palette draws Added in its green, Changed in its cyan, and Removed
     # in its red, on the terminal's own background like SignColumn.
@@ -778,8 +787,8 @@ module DomainThemeTest
       t.assert_equal([text, line, line], [tones.fg(H::MARKUP_LINK), tones.attr(H::MARKUP_LINK), tones.attr16(H::MARKUP_LINK)], "#{name}: @markup.link.label is the text color underlined, not cyan")
       t.assert_equal([text, bold, text, D::Theme::ITALIC, dim], [tones.fg(H::MARKUP_STRONG), tones.attr(H::MARKUP_STRONG), tones.fg(H::MARKUP_ITALIC), tones.attr(H::MARKUP_ITALIC), tones.fg(H::MARKUP_RAW_BLOCK)], "#{name}: strong, italic, and the raw block keep their looks")
     end
-    carat_dark = D::Themes.find("carat-dark", "theme", "")
-    carat_light = D::Themes.find("carat-light", "theme", "")
+    carat_dark = blue(false, "theme")
+    carat_light = blue(true, "theme")
     t.assert_equal([0xc8ccd8, 0x15171e, 0x6c7286, 0x9298ab, 0x2f3340, 0xeceef3, 0x7a8094, 0x5c6173], [carat_dark.fg(H::MARKUP_RAISE), carat_dark.bg(H::MARKUP_RAISE), carat_dark.fg(H::MARKUP_MARK), carat_dark.fg(H::MARKUP_MINOR), carat_light.fg(H::MARKUP_RAISE), carat_light.bg(H::MARKUP_RAISE), carat_light.fg(H::MARKUP_MARK), carat_light.fg(H::MARKUP_MINOR)], "the tones take the current palettes' values: no new colour")
 
     # Scenario: Every palette passes in a float. WCAG AA inside a float:

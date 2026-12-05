@@ -1142,6 +1142,7 @@ Rules: docs/conventions.md Testing.
 - `test/domain_start_gem.rb`
 - `test/adapters_diagnostic_selection.rb`
 - `test/domain_theme_background.rb`
+- `test/domain_theme_blue.rb`
 
 ### Plugin tests
 
