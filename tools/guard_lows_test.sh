@@ -5,7 +5,8 @@
 # Usage: sh tools/guard_lows_test.sh [GROUP...]   with no group, every group runs;
 # groups: skill-guard, skill-matchers, skill-docs, pager, openspec-cmd, spec-range,
 # prefix-docs, map-order, count-docs, paste-docs, openspec-words, design-parent,
-# paste-reads, deferred-links, scenario-names, readme-ranges, task-ids, commit-scopes
+# paste-reads, deferred-links, scenario-names, readme-ranges, task-ids, commit-scopes,
+# commit-scopes-proofs
 # Run from anywhere; paths come from this file's place.
 set -u
 here=$(cd "$(dirname "$0")" && pwd)
@@ -345,7 +346,16 @@ group_commit_scopes() {
     sh -c 'if [ -z "$1" ]; then echo none; else echo "$1"; fi' _ "$missing"
 }
 
-groups=${*:-skill-guard skill-matchers skill-docs pager openspec-cmd spec-range prefix-docs map-order count-docs paste-docs openspec-words design-parent paste-reads deferred-links scenario-names readme-ranges task-ids commit-scopes}
+# The proofs of the review tasks that name a commit-scopes group (10.1, 11.1,
+# 11.2, 14.1) run at the head: each group exists and passes.
+group_commit_scopes_proofs() {
+  for g in own diff rename many cwd; do
+    check "commit-scopes-proofs: the commit-scopes-$g group runs and passes" 0 "^ok   guard lows: commit-scopes-$g\$" \
+      sh "$here/guard_lows_test.sh" "commit-scopes-$g"
+  done
+}
+
+groups=${*:-skill-guard skill-matchers skill-docs pager openspec-cmd spec-range prefix-docs map-order count-docs paste-docs openspec-words design-parent paste-reads deferred-links scenario-names readme-ranges task-ids commit-scopes commit-scopes-proofs}
 for g in $groups; do
   case $g in
     skill-guard) group_skill_guard ;;
@@ -366,6 +376,7 @@ for g in $groups; do
     readme-ranges) group_readme_ranges ;;
     task-ids) group_task_ids ;;
     commit-scopes) group_commit_scopes ;;
+    commit-scopes-proofs) group_commit_scopes_proofs ;;
     *) echo "unknown group: $g"; exit 2 ;;
   esac
 done
