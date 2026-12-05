@@ -60,7 +60,7 @@ generators() {
     }
   }
   new use-case probe_use_case "Windows tabs and buffers"
-  new action probe_action probe.action
+  new action probe_action buffer.probe
   new ex-command probe_ex zqprobe
   new test probe_test "Window tests"
   new plugin probe_plugin
