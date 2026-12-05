@@ -12,11 +12,11 @@
 # copy of this script, never the branch's.
 #
 # Usage:
-#   sh tools/open_pr.sh read BRANCH DIR      the workflow: refuses a branch
-#       of no allowed type; fetches the branch's tip and reads the one
-#       pr.md of an archived change that HEAD's tree (main's) lacks into
-#       DIR/title and DIR/body; leaves DIR empty, with nothing to open,
-#       when the branch is gone or holds no new pr.md
+#   sh tools/open_pr.sh read BRANCH DIR      the workflow: fetches the
+#       branch's tip and reads the one pr.md of an archived change that
+#       HEAD's tree (main's) lacks into DIR/title and DIR/body; leaves DIR
+#       empty, with nothing to open, when the branch is of no allowed
+#       type, is gone, or holds no new pr.md
 #   sh tools/open_pr.sh gate DIR TOOLS       the workflow: TOOLS/gates.sh
 #       pr-body on DIR/body and TOOLS/scan_text.sh on DIR/title, TOOLS
 #       the tools directory of main's checkout
@@ -36,8 +36,9 @@
 # error.
 set -u
 
-# The branch types of CLAUDE.md.
-BRANCH_RE='^(feature|bugfix|hotfix|release|chore)/[a-z0-9][a-z0-9-]*$'
+here=$(cd "$(dirname "$0")" && pwd)
+# BRANCH_RE, the branch types of CLAUDE.md and the kebab-case name.
+. "$here/rules.sh"
 PR_MD_RE='^openspec/changes/archive/[0-9]{4}-[0-9]{2}-[0-9]{2}-[a-z0-9][a-z0-9-]*/pr[.]md$'
 
 usage() {
@@ -50,7 +51,9 @@ refuse() {
   exit 1
 }
 
-matches() {
+# whole_match TEXT REGEX: TEXT, one line, is matched whole by the extended
+# REGEX; tools/agent_guard.sh's matches finds it anywhere in the line.
+whole_match() {
   printf '%s\n' "$1" | grep -q -x -E "$2"
 }
 
@@ -61,20 +64,31 @@ gate_text() {
   out=$(sh "$3/gates.sh" pr-body "$2") || refuse "the body fails the pr-body gate:
 $out"
   out=$(tr -d '\r' < "$1" | sh "$3/scan_text.sh" --where title)
+  [ $? -ne 2 ] || refuse "tools/scan_text.sh failed, so the title was not read"
   [ -z "$out" ] || refuse "the title holds forbidden text:
 $out"
 }
 
 # live_text NUMBER DIR: the pull request's title and body, as gh reads
-# them back, into DIR/title.live and DIR/body.live.
+# them back in one call, into DIR/title.live and DIR/body.live. The title is
+# one line, which gate_text checked, so the first line is the title and the
+# rest the body; a live title with a line break splits wrongly and then
+# differs from pr.md's, which the read-back refuses.
 live_text() {
-  gh pr view "$1" --repo "$GH_REPO" --json title --jq .title > "$2/title.live" || refuse "cannot read the title back"
-  gh pr view "$1" --repo "$GH_REPO" --json body --jq .body > "$2/body.live" || refuse "cannot read the body back"
+  gh pr view "$1" --repo "$GH_REPO" --json title,body --jq '.title, .body' > "$2/view.live" || refuse "cannot read the title and body back"
+  sed -n 1p "$2/view.live" > "$2/title.live"
+  sed 1d "$2/view.live" > "$2/body.live"
 }
 
 # chomped FILE: the file's text without its trailing newlines.
 chomped() {
   printf '%s' "$(cat "$1")"
+}
+
+# same_part DIR PART: DIR/PART, pr.md's title or body, equals DIR/PART.live,
+# the pull request's, but for trailing newlines.
+same_part() {
+  [ "$(chomped "$1/$2")" = "$(chomped "$1/$2.live")" ]
 }
 
 cmd=${1:-}
@@ -85,7 +99,12 @@ case "$cmd" in
     [ $# -eq 2 ] || usage
     branch=$1
     dir=$2
-    matches "$branch" "$BRANCH_RE" || refuse "not a Conventional Branch of an allowed type: $branch"
+    # branch-push fires on every type/** push: a name this tool does not
+    # take has no pull request to open, and is no failure of open-pr.
+    if ! whole_match "$branch" "$BRANCH_RE"; then
+      echo "open_pr: not a Conventional Branch of an allowed type: $branch: nothing to open"
+      exit 0
+    fi
     mkdir -p "$dir" || exit 1
     if ! git ls-remote --exit-code --heads origin "refs/heads/$branch" >/dev/null 2>&1; then
       echo "open_pr: no branch $branch on origin: nothing to open"
@@ -144,7 +163,7 @@ $found"
     [ $# -eq 2 ] || usage
     branch=$1
     dir=$2
-    matches "$branch" "$BRANCH_RE" || refuse "not a Conventional Branch of an allowed type: $branch"
+    whole_match "$branch" "$BRANCH_RE" || refuse "not a Conventional Branch of an allowed type: $branch"
     [ -n "${GH_REPO:-}" ] || refuse "GH_REPO is not set"
     # --head matches a head branch's name in any repository, so a fork's
     # pull request on a branch of the same name is listed too: only those
@@ -163,7 +182,7 @@ $found"
     if [ "$count" -eq 1 ]; then
       number=$numbers
       live_text "$number" "$dir"
-      if [ "$(chomped "$dir/title")" = "$(chomped "$dir/title.live")" ] && [ "$(chomped "$dir/body")" = "$(chomped "$dir/body.live")" ]; then
+      if same_part "$dir" title && same_part "$dir" body; then
         echo "open_pr: the open pull request $number of $branch already holds pr.md's title and body"
         exit 0
       fi
@@ -175,12 +194,12 @@ $found"
         refuse "gh pr create failed"
       # gh prints the new pull request's address, its number last.
       number=$(printf '%s\n' "$created" | sed -n '$s|.*/pull/\([0-9][0-9]*\)$|\1|p')
-      matches "$number" '[0-9]+' || refuse "gh pr create printed no pull request number: $created"
+      whole_match "$number" '[0-9]+' || refuse "gh pr create printed no pull request number: $created"
       done_text="opened the pull request $number of $branch"
     fi
     live_text "$number" "$dir"
     for part in title body; do
-      [ "$(chomped "$dir/$part")" = "$(chomped "$dir/$part.live")" ] ||
+      same_part "$dir" "$part" ||
         refuse "the pull request's $part differs from pr.md's"
     done
     echo "open_pr: $done_text, its title and body equal to pr.md's" ;;

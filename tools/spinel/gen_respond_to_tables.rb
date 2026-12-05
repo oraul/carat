@@ -140,6 +140,7 @@ module GenRespondToTables
       core[family.name] = names.reject { |name| uni.include?(name) || excluded.include?(name) }.sort.uniq
     end
     enumm = core.fetch("Enumerable")
+    arrays = { "uni" => uni, "enumm" => enumm, "numm" => numm }
     check(rows, ["Proc"], uni + core.fetch("Proc"), "Proc", "procm[]/uni[]", "procm[]")
     check(rows, RANGE_FAMILIES, uni + enumm + array_literal_names(text, "rngm") + RANGE_FALSE_POSITIVE, "Range", "rngm[]/enumm[]/uni[]", "rngm[]")
     check(rows, ["Symbol"], uni + core.fetch("Symbol") + SYMBOL_FALSE_POSITIVE, "Symbol", "symm[]/uni[]", "symm[]")
@@ -150,13 +151,9 @@ module GenRespondToTables
            " */\n"
     FAMILIES.each do |family|
       shared = []
-      SHARED_ARRAYS.fetch(family).each do |array|
-        shared.concat(uni) if array == "uni"
-        shared.concat(enumm) if array == "enumm"
-        shared.concat(numm) if array == "numm"
-      end
+      SHARED_ARRAYS.fetch(family).each { |array| shared.concat(arrays.fetch(array)) }
       excluded = FALSE_POSITIVE.fetch(family, []) + shared
-      names = family_names(rows, [family]).reject { |name| excluded.include?(name) }.sort.uniq
+      names = family_names(rows, [family]).reject { |name| excluded.include?(name) }.sort
       render(out, family, names)
     end
     CORE_FAMILIES.each { |family| render(out, family.name, core.fetch(family.name)) }
@@ -201,7 +198,7 @@ module GenRespondToTables
 
   # builtin_row_gen.rb's rows: every bop_rows entry, then the BZ_IO and
   # BZ_STR lines of builtin_zero_ops.inc.
-  #: (String) -> Array[untyped]
+  #: (String) -> Array[Row]
   def self.rows_of(root)
     path = File.join(root, "src/builtin_ops.c")
     src = File.read(path).to_s
@@ -228,7 +225,7 @@ module GenRespondToTables
 
   # The names of the rows any of families serves, compiler-internal
   # names left out, each once.
-  #: (Array[untyped], Array[String]) -> Array[String]
+  #: (Array[Row], Array[String]) -> Array[String]
   def self.family_names(rows, families)
     names = []
     rows.each do |row|
@@ -246,7 +243,7 @@ module GenRespondToTables
   end
 
   # A family whose rows the hand-kept arrays must already cover.
-  #: (Array[untyped], Array[String], Array[String], String, String, String) -> void
+  #: (Array[Row], Array[String], Array[String], String, String, String) -> void
   def self.check(rows, families, covered, family, arrays, target)
     missing = family_names(rows, families).reject { |name| covered.include?(name) }
     return if missing.empty?

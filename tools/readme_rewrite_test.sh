@@ -707,9 +707,11 @@ expect_scopes() {
 }
 
 # group_commit_scopes: the commit-scopes group of tools/guard_lows_test.sh
-# judges the task scopes of a branch against the tasks.md of the change the
-# branch adds, open or archived, and no longer against the archived tasks of
-# security-guards; a detached head has no change, so nothing is judged.
+# judges the task scopes of a branch against the tasks.md of each change the
+# branch adds, read first, and else against the tasks.md of the branch's own
+# change by name, open or archived, as the fallback; it no longer reads the
+# archived tasks of security-guards; a detached head has no change, so
+# nothing is judged.
 group_commit_scopes() {
   scope_repo scopes-open chore/foo
   expect_scopes "a scope of the branch's own change passes" 0 '^ok   guard lows: commit-scopes$'
@@ -724,17 +726,45 @@ group_commit_scopes() {
   git_q checkout -q --detach
   expect_scopes "a detached head judges nothing" 0 '^ok   guard lows: commit-scopes$'
   scope_repo scopes-feature feature/foo
-  expect_scopes "the name of the branch is no part of the judgment" 0 '^ok   guard lows: commit-scopes$'
+  expect_scopes "the type of the branch is not part of the change name" 0 '^ok   guard lows: commit-scopes$'
+  scope_repo scopes-named chore/foo
+  git_q branch -f main HEAD~1
+  expect_scopes "a change opened on main is read by the branch's name" 0 '^ok   guard lows: commit-scopes$'
+  scope_repo scopes-added chore/triage-bar
+  git_q rm -q -r openspec/changes/foo
+  git_q commit -q -m "chore: drop the change foo" -m "Co-Authored-By: Claude <noreply@anthropic.com>"
+  mkdir -p openspec/changes/archive/2026-02-02-bar
+  printf '# Tasks\n\n- [x] 3.1 A task [sprint 1] (test: sh t.sh)\n- [x] 7.7 A task [sprint 1] (test: sh u.sh)\n' > openspec/changes/archive/2026-02-02-bar/tasks.md
+  echo t7-7 >> note
+  git_q add -A
+  git_q commit -q -m "test(t7-7): a test" -m "Co-Authored-By: Claude <noreply@anthropic.com>"
+  expect_scopes "the change the branch adds holds its task numbers" 0 '^ok   guard lows: commit-scopes$'
+  scope_repo scopes-added-lacks chore/triage-bar t7-7
+  git_q rm -q -r openspec/changes/foo
+  git_q commit -q -m "chore: drop the change foo" -m "Co-Authored-By: Claude <noreply@anthropic.com>"
+  mkdir -p openspec/changes/archive/2026-02-02-bar
+  printf '# Tasks\n\n- [x] 7.7 A task [sprint 1] (test: sh u.sh)\n' > openspec/changes/archive/2026-02-02-bar/tasks.md
+  git_q add -A
+  git_q commit -q -m "chore: add the change bar" -m "Co-Authored-By: Claude <noreply@anthropic.com>"
+  expect_scopes "a scope the added change lacks fails" 1 '[|]  t3-1$'
   cd "$here/.." || exit 2
 }
 
 # entry FILE TITLE: the backlog entry titled TITLE in FILE, from its heading
 # (## or ###) to the next heading; empty when the file or the entry is missing.
+# A sprint file holds a moved entry in its task's Entry, each line indented
+# by two spaces, which are dropped.
 entry() {
   awk -v t="$2" '
-    /^##+ / { on = ($0 == "## " t || $0 == "### " t) }
-    on { print }' "$1" 2> /dev/null
+    { l = $0; sub(/^  /, "", l) }
+    l ~ /^##+ / { on = (l == "## " t || l == "### " t) }
+    on { print l }' "$1" 2> /dev/null
 }
+
+# The folder sweeps that moved the README's backlog file (sweep six) and
+# docs/conventions.md's (sweep seven) whole into their sprint files.
+SWEEP_SIX=docs/sprints/sprint.20261204T221835Z.md
+SWEEP_SEVEN=docs/sprints/sprint.20261204T221836Z.md
 
 # has_entry FILE TITLE: the entry is in FILE.
 has_entry() {
@@ -780,45 +810,46 @@ group_backlog_closed() {
   fi
 }
 
-# moved_entry FILE TITLE: the entry moved to FILE with its text, its location
-# line naming FILE, and it is gone from the README's backlog file.
+# moved_entry FILE DOC TITLE: the entry is in FILE with its text, its
+# location line naming DOC, and it is gone from the README's backlog file.
 moved_entry() {
-  has_entry "$1" "$2"
-  no_entry docs/backlog/README.md.md "$2"
-  entry "$1" "$2" | grep -E '^- (Where|Location):' | head -1 > "$work/loc"
-  doc=$(printf '%s\n' "$1" | sed -e 's|^docs/backlog/||' -e 's|[.]md$||')
-  if ! grep -q -F -e "$doc" "$work/loc"; then
-    echo "fail: the location line of the entry in $1 does not name $doc: $2"
+  has_entry "$1" "$3"
+  no_entry docs/backlog/README.md.md "$3"
+  entry "$1" "$3" | grep -E '^- (Where|Location):' | head -1 > "$work/loc"
+  if ! grep -q -F -e "$2" "$work/loc"; then
+    echo "fail: the location line of the entry in $1 does not name $2: $3"
     fail=1
   fi
 }
 
 # group_backlog_moved: the other entries of docs/backlog/README.md.md moved
 # with their text to the backlog file of the document that holds the text now;
-# the one whose text the README still holds stays.
+# the one whose text the README still holds stayed. The folder sweeps then
+# moved docs/conventions.md's backlog file into sweep seven and the README's
+# into sweep six, whole, so the entries are read there.
 group_backlog_moved() {
-  conv=docs/backlog/docs/conventions.md.md
   comp=docs/backlog/docs/compatibility.md.md
-  moved_entry $conv "The README's commands table omits six make targets"
-  moved_entry $conv "The README omits gt and node (sprint-18 sweep quality)"
-  moved_entry $comp "Completion docs advisories"
-  moved_entry $comp "The README's parameter-info sentence splits a paragraph"
-  moved_entry $comp "Quality advisory: README says finder boxes share an edge under every border (README.md:58)"
-  has_entry docs/backlog/README.md.md "Spinel's MIT notice does not travel with the vendored generated header"
+  moved_entry $SWEEP_SEVEN docs/conventions.md "The README's commands table omits six make targets"
+  moved_entry $SWEEP_SEVEN docs/conventions.md "The README omits gt and node (sprint-18 sweep quality)"
+  moved_entry $comp docs/compatibility.md "Completion docs advisories"
+  moved_entry $comp docs/compatibility.md "The README's parameter-info sentence splits a paragraph"
+  moved_entry $comp docs/compatibility.md "Quality advisory: README says finder boxes share an edge under every border (README.md:58)"
+  has_entry $SWEEP_SIX "Spinel's MIT notice does not travel with the vendored generated header"
   # the moved entries carry their whole text: the merged entry and the facts
-  grep -q -F -e "the commands table omits make pack, clean, spinel-rev, and help" $conv 2> /dev/null || {
-    echo "fail: $conv lost the merged entry of the commands table"
+  grep -q -F -e "the commands table omits make pack, clean, spinel-rev, and help" $SWEEP_SEVEN 2> /dev/null || {
+    echo "fail: $SWEEP_SEVEN lost the merged entry of the commands table"
     fail=1
   }
-  head -1 $conv 2> /dev/null | grep -q -x '# Backlog: docs/conventions.md' || {
-    echo "fail: $conv does not start with its backlog heading"
+  grep -q -F -e "From docs/backlog/docs/conventions.md.md (" $SWEEP_SEVEN 2> /dev/null || {
+    echo "fail: $SWEEP_SEVEN does not hold docs/conventions.md's backlog file"
     fail=1
   }
-  n=$(grep -c '^##' docs/backlog/README.md.md)
-  if [ "$n" != 1 ]; then
-    echo "fail: docs/backlog/README.md.md holds $n entries, wanted the one the README still holds"
-    fail=1
-  fi
+  for f in docs/backlog/README.md.md docs/backlog/docs/conventions.md.md; do
+    if [ -e "$f" ]; then
+      echo "fail: $f is still there, though a folder sweep moved it whole"
+      fail=1
+    fi
+  done
 }
 
 # group_review_docs_lint: the make docs-lint row of docs/conventions.md and
@@ -891,16 +922,16 @@ group_review_scopes_space() {
   cd "$here/.." || exit 2
 }
 
-# group_review_backlog: the one entry left in docs/backlog/README.md.md names
-# no README line number, which the rewrite made stale, and its location names
-# the credit line of README.md (review round 1).
+# group_review_backlog: the one entry left in docs/backlog/README.md.md, which
+# sweep six moved whole, names no README line number, which the rewrite made
+# stale, and its location names the credit line of README.md (review round 1).
 group_review_backlog() {
-  has_entry docs/backlog/README.md.md "Spinel's MIT notice does not travel with the vendored generated header"
-  if grep -q -E 'README[.]md:[0-9]+' docs/backlog/README.md.md; then
-    echo "fail: docs/backlog/README.md.md still names a line of README.md"
+  has_entry $SWEEP_SIX "Spinel's MIT notice does not travel with the vendored generated header"
+  if entry $SWEEP_SIX "Spinel's MIT notice does not travel with the vendored generated header" | grep -q -E 'README[.]md:[0-9]+'; then
+    echo "fail: the credit line entry still names a line of README.md"
     fail=1
   fi
-  entry docs/backlog/README.md.md "Spinel's MIT notice does not travel with the vendored generated header" |
+  entry $SWEEP_SIX "Spinel's MIT notice does not travel with the vendored generated header" |
     grep -q -F -e '- Location: README.md, the credit line, and tools/spinel/spinel_rt_responds_generated.h.' || {
     echo "fail: the location of the credit line entry does not name the credit line of README.md"
     fail=1

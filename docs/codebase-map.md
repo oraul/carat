@@ -1415,6 +1415,7 @@ Uses: none
 Rules: a new generator writes the shape of its golden example and gets a test in `tools/tools_test.sh`.
 
 - `tools/new.sh`
+- `tools/generators_check.sh`
 
 ### Tools tests
 
@@ -1428,6 +1429,7 @@ Rules: CLAUDE.md Hard rules and docs/conventions.md Commands.
 
 - `tools/architecture_map_test.sh`
 - `tools/async_port_test.sh`
+- `tools/backlog_sweeps_sprint_test.sh`
 - `tools/commit_subject_guard_test.sh`
 - `tools/git_sprint_test.sh`
 - `tools/git_tools_docs_test.sh`
@@ -1436,6 +1438,7 @@ Rules: CLAUDE.md Hard rules and docs/conventions.md Commands.
 - `tools/readme_rewrite_test.sh`
 - `tools/spinel_pin_test.sh`
 - `tools/sprint_refs_test.sh`
+- `tools/tools_backlog_test.sh`
 - `tools/tools_test.sh`
 - `tools/workflow_test.sh`
 

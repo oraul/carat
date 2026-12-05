@@ -64,6 +64,14 @@ check() {
     echo "analysis budget: $root: the report has no re-narrowing rounds; see $report" >&2
     return 1
   fi
+  # A value that is not digits would make test error, which an if reads as
+  # false, so it is refused before the comparison.
+  case "$rounds" in
+    '' | *[!0-9]*)
+      echo "analysis budget: $root: the report's re-narrowing rounds value $rounds is not a number; see $report" >&2
+      return 1
+      ;;
+  esac
   if [ "$rounds" -gt "$max_rounds" ]; then
     echo "analysis budget: $root needs $rounds re-narrowing rounds, more than $max_rounds: a value widened to untyped; compare spinel --emit-rbs of this root against main" >&2
     return 1

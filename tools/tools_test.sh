@@ -140,8 +140,7 @@ cat > "$work/bin/gh" <<'EOF'
 #!/bin/sh
 case "$*" in
   *"/commits?per_page"*) printf '%s\n' $FAKE_COMMITS ;;
-  *head.sha*) echo "$FAKE_HEAD" ;;
-  *number*) echo 7 ;;
+  *head.sha*number*) echo "$FAKE_HEAD 7" ;;
   *tree.sha*) echo "$FAKE_TREE" ;;
   *check-runs*)
     if [ -n "${FAKE_GREEN:-}" ]; then
@@ -261,10 +260,24 @@ well_formed() {
     sed -n 3p "$work/scope-out" | grep -q -E '^tools=(true|false)$' &&
     [ "$(sed -n 4p "$work/scope-out")" = "compile=true" ] && echo well-formed
 }
-expect "ci_scope: a push whose number query answers an error body runs" 0 "^run=true: tools/x[.]sh is code" err_scope number
-expect "ci_scope: an error body leaves GITHUB_OUTPUT one run, one reason, one tools, and one compile line" 0 "^well-formed$" well_formed
+# well_scope RUNNER [ARG]: RUNNER ARG, its answer discarded, then well_formed
+# on what it wrote, so the expectation reads no file another one left.
+well_scope() {
+  "$@" > /dev/null 2>&1
+  well_formed
+}
+expect "ci_scope: a push whose pull request query answers an error body runs" 0 "^run=true: tools/x[.]sh is code" err_scope pulls
+expect "ci_scope: an error body leaves GITHUB_OUTPUT one run, one reason, one tools, and one compile line" 0 "^well-formed$" well_scope err_scope pulls
 expect "ci_scope: a push whose every query answers an error body runs" 0 "^run=true: tools/x[.]sh is code" err_scope ""
-expect "ci_scope: every query failing leaves GITHUB_OUTPUT one run, one reason, one tools, and one compile line" 0 "^well-formed$" well_formed
+expect "ci_scope: every query failing leaves GITHUB_OUTPUT one run, one reason, one tools, and one compile line" 0 "^well-formed$" well_scope err_scope ""
+# The head tree and check-run queries answering an error body alone: the
+# checks run, and nothing but the three answer lines are printed.
+only_answer() {
+  out=$(err_scope "$1" 2>&1)
+  [ "$(printf '%s\n' "$out" | wc -l)" -eq 3 ] && printf '%s\n' "$out"
+}
+expect "ci_scope: a push whose head tree query answers an error body runs" 0 "^run=true: tools/x[.]sh is code, configuration, or a document a test reads$" only_answer tree.sha
+expect "ci_scope: a push whose check-run query answers an error body runs" 0 "^run=true: tools/x[.]sh is code, configuration, or a document a test reads$" only_answer check-runs
 # A code path holding a line break, which git --name-only quotes as
 # "tools/x\nrun=false.sh": the reason that names it stays one line.
 fresh linebreak
@@ -276,8 +289,7 @@ nl_scope() {
   GITHUB_OUTPUT="$work/scope-out" EVENT=pull_request REPO=owner/carat SHA=x sh "$here/ci_scope.sh"
 }
 expect "ci_scope: a path with a line break runs" 0 '^run=true: "tools/x\\nrun=false[.]sh" is code' nl_scope
-expect "ci_scope: a path with a line break leaves GITHUB_OUTPUT one run, one reason, and one tools line" 0 "^well-formed$" well_formed
-
+expect "ci_scope: a path with a line break leaves GITHUB_OUTPUT one run, one reason, and one tools line" 0 "^well-formed$" well_scope nl_scope
 
 # A pull request's merge commit against its newest earlier head whose spin
 # check passed (FAKE_GREEN): the heads are A (code) and B, merged into the
@@ -304,6 +316,35 @@ expect "ci_scope: no green head runs" 0 "^run=true: tools/x[.]sh is code.*no ear
 expect "ci_scope: the head itself is never the green head" 0 "^run=true: .*no earlier head" green_scope "$green_b"
 green_pr green-code tools/y.sh
 expect "ci_scope: code since the last green head runs" 0 "^run=true: tools/y[.]sh is code.*changed since the last green head $green_a$" green_scope "$green_a"
+# The fallbacks, each saying why it runs: a pull request with no PR number or
+# no HEAD_SHA, a green head the repository lacks and origin cannot give, and
+# a green head more than GREEN_LOOKUPS earlier heads back.
+fresh nopr
+echo code >> tools/x.sh
+commit "chore: code"
+expect "ci_scope: a pull request with no PR number runs and says none was named" 0 "^run=true: tools/x[.]sh is code.*no pull request was named$" \
+  env PATH="$work/bin:$PATH" FAKE_COMMITS="$green_a $green_b" FAKE_GREEN="$green_a" EVENT=pull_request REPO=owner/carat SHA=x PR= HEAD_SHA= sh "$here/ci_scope.sh"
+green_pr green-ghost docs/notes.md
+ghost=$(printf '%040d' 7)
+expect "ci_scope: a last green head that cannot be fetched runs and says so" 0 "^run=true: tools/x[.]sh is code, and the last green head $ghost could not be fetched$" \
+  env PATH="$work/bin:$PATH" FAKE_COMMITS="$ghost $green_b" FAKE_GREEN="$ghost" EVENT=pull_request REPO=owner/carat SHA=x PR=7 HEAD_SHA="$green_b" sh "$here/ci_scope.sh"
+fresh green-deep
+base=$(git rev-parse HEAD)
+echo code >> tools/x.sh
+commit "chore: code"
+n=0
+while [ "$n" -lt 11 ]; do
+  echo "$n" >> docs/notes.md
+  commit "chore: note $n"
+  n=$((n + 1))
+done
+deep_heads=$(git rev-list --reverse "$base..HEAD")
+deep_last=$(git rev-parse HEAD)
+deep_first=$(printf '%s\n' "$deep_heads" | sed -n 1p)
+git_q checkout -q --detach "$base"
+git_q merge -q --no-ff -m merge "$deep_last"
+expect "ci_scope: only the last GREEN_LOOKUPS earlier heads are looked up" 0 "^run=true: tools/x[.]sh is code.*no earlier head of the pull request passed$" \
+  env PATH="$work/bin:$PATH" FAKE_COMMITS="$deep_heads" FAKE_GREEN="$deep_first" EVENT=pull_request REPO=owner/carat SHA=x PR=7 HEAD_SHA="$deep_last" sh "$here/ci_scope.sh"
 # The fast stages make stages prints are check stages, tools-test among them.
 expect "make: every fast stage is a check stage" 0 "^none$" sh -c 'm="$1/../Makefile"; all=" $(sed -n "s/^CHECK_STAGES := //p" "$m") "; out=; for s in $(sed -n "s/^FAST_STAGES := //p" "$m"); do case "$all" in *" $s "*) ;; *) out="$out $s" ;; esac; done; [ -n "$(sed -n "s/^FAST_STAGES := //p" "$m")" ] && echo "${out:-none}"' _ "$here"
 # tools-test tests the workflow's tools, agents, and workflow, so the workflow runs
@@ -359,6 +400,8 @@ expect "metrics: compare passes the same measurement" 0 "no allocation or analys
 expect "metrics: compare fails on more allocations per key" 1 "FAIL +allocs[.]lh +27[.]0 -> 27[.]5" compare 's/^allocs[.]lh\t27[.]0/allocs.lh\t27.5/'
 expect "metrics: compare fails on more analysis rounds" 1 "FAIL +rounds[.]carat +2 -> 3" compare 's/^rounds[.]carat\t2/rounds.carat\t3/'
 expect "metrics: compare fails on an unmeasured round count" 1 "not measured" compare 's/^rounds[.]carat\t2/rounds.carat\t?/'
+expect "metrics: compare says the figures grew or were not measured for a figure that grew" 1 "allocations or analysis rounds grew or were not measured; see the FAIL lines" compare 's/^allocs[.]lh\t27[.]0/allocs.lh\t27.5/'
+expect "metrics: compare says the figures grew or were not measured for a figure not measured" 1 "allocations or analysis rounds grew or were not measured; see the FAIL lines" compare 's/^rounds[.]carat\t2/rounds.carat\t?/'
 expect "metrics: compare passes fewer allocations" 0 "ok +allocs[.]lh +27[.]0 -> 20[.]0" compare 's/^allocs[.]lh\t27[.]0/allocs.lh\t20.0/'
 expect "metrics: compare only warns on slower time" 0 "warning +us[.]lh +50[.]0 -> 80[.]0: 60% slower" compare 's/^us[.]lh\t50[.]0/us.lh\t80.0/'
 expect "metrics: compare annotates a warning on GitHub Actions" 0 "::warning::us[.]lh is 60% slower" compare 's/^us[.]lh\t50[.]0/us.lh\t80.0/' GITHUB_ACTIONS=true
@@ -389,6 +432,13 @@ git_q checkout -q -b chore/bare main
 echo plain >> README.md
 commit "chore: no pr.md"
 git_q push -q origin chore/bare 2>/dev/null
+git_q checkout -q -b chore/twice main
+for d in 2026-11-12-one 2026-11-12-two; do
+  mkdir -p "openspec/changes/archive/$d"
+  cp "$work/openpr-good.md" "openspec/changes/archive/$d/pr.md"
+done
+commit "chore: two pull request texts"
+git_q push -q origin chore/twice 2>/dev/null
 git_q checkout -q chore/openpr
 git_q clone -q --no-local --depth=1 --branch main "$work/openpr.git" "$work/openpr-ws" 2>/dev/null
 cd "$work/openpr-ws" || exit 1
@@ -397,19 +447,24 @@ expect "open_pr: pr.md is parsed into the title and the body" 0 "^same$" \
 expect "open_pr: a branch without a new pr.md is left alone" 0 "holds no new pr.md: nothing to open" \
   sh "$here/open_pr.sh" read chore/bare "$work/openpr-bare"
 expect "open_pr: a branch without a new pr.md leaves nothing to open" 0 "^$" ls -A "$work/openpr-bare"
+expect "open_pr: a branch with two new pr.md files is refused" 1 "holds more than one new pr[.]md" sh "$here/open_pr.sh" read chore/twice "$work/openpr-twice"
 expect "open_pr: a branch gone from origin is left alone" 0 "no branch chore/absent on origin: nothing to open" \
   sh "$here/open_pr.sh" read chore/absent "$work/openpr-absent"
-expect "open_pr: a branch of no allowed type is refused" 1 "not a Conventional Branch" sh "$here/open_pr.sh" read wip/openpr "$work/openpr-wip"
-expect "open_pr: main is refused as a branch" 1 "not a Conventional Branch" sh "$here/open_pr.sh" read main "$work/openpr-main"
+expect "open_pr: a branch of no allowed type is left alone" 0 "not a Conventional Branch of an allowed type.*nothing to open" sh "$here/open_pr.sh" read wip/openpr "$work/openpr-wip"
+expect "open_pr: main is left alone as a branch" 0 "not a Conventional Branch of an allowed type.*nothing to open" sh "$here/open_pr.sh" read main "$work/openpr-main"
 expect "open_pr: the read title and body pass the gates" 0 "pass" sh "$here/open_pr.sh" gate "$work/openpr-read" "$here"
 cp -R "$work/openpr-read" "$work/openpr-bad"
 echo "Generated with a tool" >> "$work/openpr-bad/body"
 expect "open_pr: a body failing the pr-body gate is refused" 1 "fails the pr-body gate" sh "$here/open_pr.sh" gate "$work/openpr-bad" "$here"
+cp -R "$work/openpr-read" "$work/openpr-badtitle"
+printf 'chore: see %s\n' "$LINK" > "$work/openpr-badtitle/title"
+expect "open_pr: a title with forbidden text is refused at the gate" 1 "the title holds forbidden text" sh "$here/open_pr.sh" gate "$work/openpr-badtitle" "$here"
 # The stand-in gh: pr list prints GH_PRS, the open pull requests of the
 # head branch's name as "NUMBER CROSS-REPOSITORY" lines split at ";", as
 # open's filter prints them; pr create and pr edit keep the title and body
 # file in GH_DIR, pr create printing the new pull request's path, number
-# GH_NEW (9), last; pr view prints them back, the body with GH_FOOTER;
+# GH_NEW (9), last; pr view prints them back, the title, the body, or both,
+# the body with GH_FOOTER;
 # api prints the environment AI's rule, GH_POLICY ("false true": custom
 # refs, not protected branches), and its refs, GH_RULES ("branch main"),
 # failing when GH_RULES_FAIL is set.
@@ -431,6 +486,7 @@ case "$1 $2" in
     [ "$verb" != create ] || echo "o/r/pull/${GH_NEW-9}" ;;
   "pr view")
     case "$*" in
+      *"--json title,body"*) cat "$GH_DIR/title" "$GH_DIR/body"; printf '%s' "${GH_FOOTER:-}" ;;
       *"--json title"*) cat "$GH_DIR/title" ;;
       *) cat "$GH_DIR/body"; printf '%s' "${GH_FOOTER:-}" ;;
     esac ;;
@@ -546,6 +602,12 @@ for p in contributor; do
   expect "guard: $p refuses an environment assignment" 2 "an assignment of GIT_DIR" guard $p 'GIT_DIR=x git status'
   expect "guard: $p refuses a fake make for the checks" 2 "an assignment of MAKE" guard $p 'MAKE=true STAGES=lint sh tools/gates.sh docs'
   expect "guard: $p refuses xargs" 2 "xargs is not a command" guard $p 'echo push | xargs git'
+  expect "guard: $p refuses CRuby naming the Spinel rule" 2 "Spinel.*make" guard $p 'ruby -e 1'
+  expect "guard: $p refuses irb naming the Spinel rule" 2 "Spinel.*make" guard $p 'irb'
+  expect "guard: $p refuses gem naming the Spinel rule" 2 "Spinel.*make" guard $p 'gem install x'
+  expect "guard: $p refuses bundle naming the Spinel rule" 2 "Spinel.*make" guard $p 'bundle exec x'
+  expect "guard: $p refuses rake naming the Spinel rule" 2 "Spinel.*make" guard $p 'rake test'
+  expect "guard: $p refuses python3 naming the Spinel rule" 2 "Spinel.*make" guard $p 'python3 -c 1'
   expect "guard: $p refuses sh -c" 2 "a shell option: sh -c" guard $p 'sh -c \"git push origin x\"'
   expect "guard: $p refuses bash -c" 2 "bash is not a command" guard $p 'bash -c \"git push origin x\"'
   expect "guard: $p refuses eval" 2 "eval is not a command" guard $p 'eval git push origin x'
@@ -602,7 +664,7 @@ done
 expect "guard: an unknown profile refuses" 2 "no such profile" guard writer 'ls'
 # A dry run of the contributor's commands as its file under
 # .claude/agents/ names them.
-expect "guard: contributor proposes and validates" 0 "^$" guard contributor 'npx -y @fission-ai/openspec@2.1.1 new change c && npx @fission-ai/openspec@2.1.1 validate \"c\" --strict --no-interactive && openspec status --change c --json'
+expect "guard: contributor proposes and validates" 0 "^$" guard contributor 'npx -y @fission-ai/openspec@2.1.1 new change c && npx @fission-ai/openspec@2.1.1 validate \"c\" --strict --no-interactive && npx @fission-ai/openspec@2.1.1 status --change c --json'
 expect "guard: contributor generates and checks" 0 "^$" guard contributor 'make new-ex-command NAME=sort SPEC=\"sor[t]\" GROUP=\"Ex commands and files\" && make test-one T=test/domain_buffer.rb && make diagnose-one T=carat/domain/buffer.rb && make -s lint docs-lint gates && make snapshots && make spec-validate'
 expect "guard: contributor passes a GROUP value with spaces" 0 "^$" guard contributor 'make new-use-case NAME=x GROUP=\"Windows tabs and buffers\"'
 expect "guard: contributor commits" 0 "^$" guard contributor 'git add -A && git -c user.name=\"Claude\" -c user.email=\"noreply@anthropic.com\" commit -q -m \"feat: x\" -m \"Co-Authored-By: Claude <noreply@anthropic.com>\" && git commit -q -F tmp/message.txt'
@@ -739,9 +801,8 @@ done
 expect "guard: contributor refuses a checkout in a planted repository" 2 "git -C other than" guard contributor 'git -C tmp/.planted checkout -q --detach origin/main'
 expect "guard: contributor adds a worktree not there yet and uses it" 0 "^$" guard contributor 'git worktree add --detach tmp/.new origin/main || git -C tmp/.new checkout -q --detach origin/main'
 expect "guard: contributor removes a worktree by its name" 0 "^$" guard contributor 'git worktree remove --force tmp/.planted'
-printf 'gitdir: %s\n' "$(cat "$proj/tmp/.base/.git" | sed 's/^gitdir: //')" > "$proj/tmp/.planted/.gitfile"
 rm -rf "$proj/tmp/.planted/.git"
-mv "$proj/tmp/.planted/.gitfile" "$proj/tmp/.planted/.git"
+cp "$proj/tmp/.base/.git" "$proj/tmp/.planted/.git"
 expect "guard: contributor refuses a .git file naming another worktree's record" 2 "git -C other than" guard contributor 'git -C tmp/.planted status'
 PROJECT=/w
 
@@ -777,8 +838,8 @@ hook() {
 }
 agents="$here/../.claude/agents"
 expect "guard: no hook line reads the local origin/main" 1 "^$" sh -c 'grep -h "command: .*origin/main" "$1"/*.md' _ "$agents"
-expect "guard: every hook line resolves main the same way" 0 "^3 1$" \
-  sh -c 'l=$(sed -n "s/^ *command: '\''\\(.*show FETCH_HEAD:tools\\/agent_guard[.]sh)\\).*/\\1/p" "$1"/*.md); echo "$(printf "%s\n" "$l" | grep -c .) $(printf "%s\n" "$l" | sort -u | grep -c .)"' _ "$agents"
+expect "guard: every hook line resolves main the same way" 0 "^same$" \
+  sh -c 'n=$(cat "$1"/*.md | grep -c "^ *command:"); l=$(cat "$1"/*.md | sed -n "s/^ *command: '\''\\(.*show FETCH_HEAD:tools\\/\\)[a-z_]*[.]sh.*/\\1/p"); [ "$(printf "%s\n" "$l" | grep -c .)" -eq "$n" ] && [ "$(printf "%s\n" "$l" | sort -u | grep -c .)" -eq 1 ] && echo same' _ "$agents"
 fresh hooks
 hooks=$PWD
 hosted="https:/""/host.invalid/o/carat.git"
@@ -841,8 +902,13 @@ rm -f "$loose"
 cp "$work/guard-object" "$loose"
 # The hook removes its temporary repository, whether it allows or refuses.
 mkdir "$work/hook-tmp"
-TMPDIR="$work/hook-tmp" hook "$agents/planner.md" 'git log --oneline -1' > /dev/null 2>&1
-TMPDIR="$work/hook-tmp" hook "$agents/planner.md" 'git push origin x' > /dev/null 2>&1
+# hook_tmp FILE COMMAND: the hook of FILE with its temporary directory in
+# $work/hook-tmp.
+hook_tmp() {
+  TMPDIR="$work/hook-tmp" hook "$@"
+}
+expect "guard: the hook allows a git read with its own TMPDIR" 0 "^$" hook_tmp "$agents/planner.md" 'git log --oneline -1'
+expect "guard: the hook refuses a push with its own TMPDIR" 2 "git push" hook_tmp "$agents/planner.md" 'git push origin x'
 expect "guard: the hook leaves no temporary repository" 0 "^$" ls -A "$work/hook-tmp"
 # A local origin, a file: address, or a remote helper is refused before
 # any guard runs, since a repository branch code built would answer for
@@ -945,6 +1011,8 @@ rm -f .claude/settings.local.json
 rmdir .claude
 expect "guard: the guard's risky keys are the gates'" 0 "^same$" \
   sh -c '[ "$(grep "^RISKY_CONFIG=" "$1/agent_guard.sh")" = "$(grep "^RISKY_CONFIG=" "$1/rules.sh")" ] && echo same' _ "$here"
+expect "guard: the guard's default fetch refspec is rules.sh's" 0 "^same$" \
+  sh -c '[ "$(grep "^DEFAULT_FETCH=" "$1/agent_guard.sh")" = "$(grep "^DEFAULT_FETCH=" "$1/rules.sh")" ] && echo same' _ "$here"
 # records_case WANT PATH: PATH matches RECORDS_RE as its readers anchor it
 # (yes) or not (no); the backlog folder's Markdown files are records,
 # the retired docs/backlog.md not (backlog-records-rule).
@@ -959,9 +1027,13 @@ records_case no docs/backlogs.md
 records_case no docs/backlog/x.txt
 records_case no docs/sprints.tsv
 records_case no docs/goals.md
-# ci_scope reads it through documentation, in tools/rules.sh.
-expect "rules: the records-only list is named once" 0 "^tools/rules.sh,RECORDS_RE ci_scope,\$" \
-  sh -c 'cd "$1" && printf "%s," "$(grep -l -F "docs/(queue-feature" *.sh | grep -v -x tools_test.sh | sed "s|^|tools/|")"; for f in ci_scope; do grep -q -E "RECORDS_RE|documentation \"[$]" "$f.sh" && printf " %s" "$f"; done | sed "s/^/RECORDS_RE/"; echo ,' _ "$here"
+# The list lives in tools/rules.sh alone (this file and the groups of
+# tools_backlog_test.sh name it in their cases), and ci_scope reads it through
+# documentation.
+expect "rules: the records-only list is held by tools/rules.sh alone" 0 "^tools/rules[.]sh$" \
+  sh -c 'cd "$1/.." && grep -l -F "docs/(queue-feature" tools/*.sh | grep -v -x -E "tools/tools_test.sh|tools/tools_backlog_test.sh" | paste -s -d,' _ "$here"
+expect "rules: ci_scope.sh reads the records through documentation" 0 "^yes$" \
+  sh -c 'grep -q "documentation \"" "$1/ci_scope.sh" && echo yes' _ "$here"
 cd "$work" || exit 1
 
 # ---------------------------------------------------------- docs_lint.sh
@@ -1082,7 +1154,7 @@ printf '\n## Pool\n\n3. `q` (T1 pipeline, estimated small): pooled.\n' >> docs/q
 expect "docs_lint: an unmarked sprint of 2 pipeline items fails" 1 "FAIL queue: the sprint holds 2 pipeline items across both lanes, 2 of them no defect; at most 1, a defect [(]T0 exempt[)], without a line beginning .The user-approved exception." doclint
 sed -i 's/^## Sprint 8$/## Sprint 8\n\nThe user-approved exception (Guide): 2 pipeline items./' docs/queue-backlog.md
 expect "docs_lint: a marked sprint of 2 pipeline items passes" 0 "ok   queue: 3 item" doclint
-sed -i 's/^The user-approved exception/An exception/' docs/queue-backlog.md
+sed -i 's/^The user-approved exception/Note: The user-approved exception/' docs/queue-backlog.md
 expect "docs_lint: a marker not at a line start does not count" 1 "FAIL queue: the sprint holds 2 pipeline items across both lanes" doclint
 printf '# Queue\n\n## Sprint 8\n\n1. `a` (T1 pipeline, estimated small): one.\n2. `b` (T1 pipeline, estimated small): two.\n\n## Pool\n\nThe user-approved exception (Guide): a pool line.\n' > docs/queue-backlog.md
 expect "docs_lint: a marker outside the sprint section does not count" 1 "FAIL queue: the sprint holds 2 pipeline items across both lanes" doclint
@@ -1273,22 +1345,23 @@ mkdir -p "$work/npxbin"
 printf '#!/bin/sh\necho "npx $*" >> "$STUB_LOG"\nshift 2\nexec sh "%s/stub_openspec" "$@"\n' "$work" > "$work/npxbin/npx"
 chmod +x "$work/npxbin/npx"
 : > specv.log
+printf 'OPENSPEC_PACKAGE := @fission-ai/openspec@1.2.3\n' > specv/Makefile
 (cd "$work/specv" && env -u OPENSPEC_CMD PATH="$work/npxbin:$PATH" STUB_LOG="$work/specv.log" sh "$here/spec_validate.sh" > /dev/null)
-expect "spec_validate: runs the pinned OpenSpec when no command is given" 0 "^npx -y @fission-ai/openspec@[0-9]+[.][0-9]+[.][0-9]+ validate --all --strict --no-interactive$" head -n 1 specv.log
-# pins: the OpenSpec package of the Makefile, of the script's default, of
-# the guard's npx case, and of CLAUDE.md's OpenSpec line, one per line.
+expect "spec_validate: runs the pinned OpenSpec of the Makefile when no command is given" 0 "^npx -y @fission-ai/openspec@[0-9]+[.][0-9]+[.][0-9]+ validate --all --strict --no-interactive$" head -n 1 specv.log
+rm -f specv/Makefile
+# pins: the OpenSpec package of the Makefile, of the guard's npx case, and
+# of CLAUDE.md's OpenSpec line, one per line; the script reads the Makefile's.
 pins() {
   sed -n 's/^OPENSPEC_PACKAGE := //p' "$here/../Makefile"
-  sed -n 's/^openspec="npx -y \(.*\)"$/\1/p' "$here/spec_validate.sh"
   sed -n 's/^ *case "[$]pkg" in \(@fission-ai[^)]*\)).*/\1/p' "$here/agent_guard.sh"
   sed -n 's/^- Run it with `npx \(@fission-ai[^ `]*\) .*/\1/p' "$here/../CLAUDE.md"
 }
 one_pin() {
-  [ "$(pins | wc -l)" -eq 4 ] && [ "$(pins | sort -u | wc -l)" -eq 1 ] && pins | head -n 1
+  [ "$(pins | wc -l)" -eq 3 ] && [ "$(pins | sort -u | wc -l)" -eq 1 ] && pins | head -n 1
 }
-expect "spec_validate: the Makefile, the script, the guard, and CLAUDE.md pin one OpenSpec version" 0 "^@fission-ai/openspec@[0-9]+[.][0-9]+[.][0-9]+$" one_pin
+expect "spec_validate: the Makefile, the guard, and CLAUDE.md pin one OpenSpec version" 0 "^@fission-ai/openspec@[0-9]+[.][0-9]+[.][0-9]+$" one_pin
 # The guard names the version only in its case pattern, its refusal naming
-# OPENSPEC_PACKAGE, so a bump of the four pins leaves no stale version.
+# OPENSPEC_PACKAGE, so a bump of the three pins leaves no stale version.
 guard_versions() { grep -o '@fission-ai/openspec@[0-9]' "$here/agent_guard.sh" | wc -l | tr -d ' '; }
 expect "spec_validate: the guard names the pinned version once" 0 "^1$" guard_versions
 
@@ -1412,7 +1485,7 @@ expect "gates: content scans an added line starting with ++" 1 "FAIL content: RE
 fresh binary
 printf 'see %s\000\n' "$LINK" > data.bin
 commit "chore: add a binary file"
-expect "gates: content notes a binary file and does not read it" 0 "note: data[.]bin: a binary file, not scanned" gates content
+expect "gates: content reads a binary file" 1 "FAIL content: data[.]bin:[0-9]+: url: " gates content
 
 # ------------------------------------------------------------ scan_text.sh
 # The one scanner: each URL form, an address, a session id, the two
@@ -1475,31 +1548,16 @@ for row in 'config/app.yml:token: ${TOKEN_VALUE}' 'tools/env.sh:export TOKEN=$se
     "tools/env.sh:$PASS_WORD=\$(read_password)" 'tools/env.sh:token = read_token(prompt)'; do
   expect "scan_text: allows a variable or a call in a configuration file: ${row#*:}" 0 "^$" onediff "${row%%:*}" "${row#*:}"
 done
+# The bare assignment's boundary: a value of seven characters passes in a
+# configuration file, one of eight is refused.
+expect "scan_text: allows an unquoted assignment of a seven-character value in a configuration file" 0 "^$" onediff config/app.yml "tok""en: abcdefg"
+expect "scan_text: refuses an unquoted assignment of an eight-character value in a configuration file" 1 "^config/app[.]yml:2: secret: \[not shown\]$" onediff config/app.yml "tok""en: abcdefgh"
 expect "scan_text: refuses an unknown option" 2 "Usage: sh tools/scan_text.sh" sh "$here/scan_text.sh" --nope
 
 # ------------------------------------------------- make toolchain, pr_scan.sh
-# make toolchain installs no commit hooks: in a clone, with a local stand-in
-# for the Spinel sources, it leaves core.hooksPath unset, and the Makefile
-# has no hooks target and sets core.hooksPath nowhere.
+# make toolchain installs no commit hooks: the Makefile has no hooks target
+# and sets core.hooksPath nowhere.
 cd "$work" || exit 1
-rm -rf fakespinel
-git_q init -q fakespinel
-mkdir -p fakespinel/lib
-: > fakespinel/lib/.keep
-printf 'all:\n\t@true\ndeps:\n\t@true\ninstall:\n\t@true\n' > fakespinel/Makefile
-git_q -C fakespinel add -A
-git_q -C fakespinel commit -q -m "chore: a stand-in" -m "$TRAILER"
-fresh tooled
-mkdir -p tools/spinel
-: > tools/spinel/spinel_rt_responds_generated.h
-commit "chore: the vendored header"
-git_q clone -q "$work/tooled" "$work/tooled-clone"
-git_q -C "$work/tooled-clone" checkout -q chore/tooled
-git_q init -q "$work/tooled-src"
-git_q -C "$work/tooled-src" remote add origin "$work/fakespinel"
-expect "toolchain: a clone after make toolchain has no core.hooksPath" 0 "^unset$" \
-  sh -c 'cd "$2" && make -s -f "$1/../Makefile" toolchain SPINEL_SRC="$3" SPINEL_REF=main PREFIX="$4" >/dev/null 2>&1 &&
-    { git config --get-all core.hooksPath || echo unset; }' _ "$here" "$work/tooled-clone" "$work/tooled-src" "$work/tooled-prefix"
 expect "toolchain: the Makefile has no hooks target and sets no core.hooksPath" 0 "^none$" \
   sh -c '! grep -q -E "^hooks:|hooksPath" "$1/../Makefile" && ! [ -e "$1/../.githooks" ] && echo none' _ "$here"
 
@@ -1536,7 +1594,7 @@ printf '#!/bin/sh\ncat >/dev/null\nexit 0\n' > tools/scan_text.sh
 cp tools/scan_text.sh tools/pr_scan.sh
 echo "see $LINK" >> README.md
 commit "chore: a scanner that passes everything"
-expect "pr_scan: the base's scanner reads a head that replaces the scanner" 1 "^README[.]md:[0-9]+: url: " prscan "chore: clean" "## Summary"
+expect "pr_scan: reads the scanner beside itself, never the checkout's" 1 "^README[.]md:[0-9]+: url: " prscan "chore: clean" "## Summary"
 expect "repository: the scan workflow checks out the base's scanner to its own path, without credentials, and runs it in the head" 0 "^good$" \
   sh -c 'f="$1/../.github/workflows/scan.yml"
     awk "/^      - name:/ { step = \$0 } /ref: [$][{][{] github.event.pull_request.base.sha [}][}]\$/ { print step }" "$f" | grep -q "the base" &&
@@ -1597,7 +1655,7 @@ expect "gates: docs passes a default configuration change with docs/examples.md"
 # change CLAUDE.md, or the proposal says why each stays.
 spec_file() {
   mkdir -p "$1"
-  printf '## ADDED Requirements\n\n### Requirement: Ghosts\n\n#### Scenario: Lint refuses a ghost\n\n#### Scenario: Tab completes a word\n\n## REMOVED Requirements\n\n### Requirement: Old\n\n#### Scenario: An old thing\n' > "$1/spec.md"
+  printf '## ADDED Requirements\n\n### Requirement: Ghosts\n\n#### Scenario: Lint refuses a ghost\n\n#### Scenario: Tab completes a word\n\n## MODIFIED Requirements\n\n### Requirement: Edits\n\n#### Scenario: A changed thing\n\n## REMOVED Requirements\n\n### Requirement: Old\n\n#### Scenario: An old thing\n' > "$1/spec.md"
 }
 fresh docspec
 spec_file openspec/changes/c/specs/a
@@ -1617,6 +1675,11 @@ echo x >> docs/compatibility.md
 echo x > docs/architecture.md
 commit "feat: archived spec with docs"
 expect "gates: docs passes an archived spec change with docs/compatibility.md and docs/architecture.md" 0 "ok   docs" gates docs
+fresh docspec3
+spec_file openspec/changes/archive/2026-01-01-c/specs/a
+printf -- '- docs/compatibility.md: unchanged, no key changes\n- `docs/architecture.md`: unchanged, no layer changes\n' > openspec/changes/archive/2026-01-01-c/proposal.md
+commit "feat: archived spec and proposal"
+expect "gates: docs passes an archived spec change whose archived proposal says why each doc stays" 0 "ok   docs" gates docs
 fresh docproc
 echo "# a note" >> Makefile
 commit "build: note"
@@ -1638,7 +1701,10 @@ commit "feat: spec"
 expect "gates: scenarios refuses a scenario no test names and names it" 1 'scenario "Tab completes a word" is named by no test' gates scenarios
 echo "# Scenario: Tab completes a word" >> tools/tools_test.sh
 commit "test: name it"
-expect "gates: scenarios passes when tests name each added scenario, a removed one left out" 0 "ok   scenarios: 2 scenarios named by tests" gates scenarios
+expect "gates: scenarios refuses a MODIFIED scenario no test names and names it" 1 'scenario "A changed thing" is named by no test' gates scenarios
+echo "# Scenario: A changed thing" >> tools/tools_test.sh
+commit "test: name the modified one"
+expect "gates: scenarios passes when tests name each added scenario, a removed one left out" 0 "ok   scenarios: 3 scenarios named by tests" gates scenarios
 fresh scenarios2
 spec_file openspec/changes/archive/2026-01-01-c/specs/a
 commit "feat: archived spec"
@@ -1703,7 +1769,7 @@ git_q update-ref refs/remotes/origin/main HEAD
 expect "gates: origin ignores a global insteadOf" 1 "FAIL origin: origin/main is [0-9a-f]{40}, but origin's main is [0-9a-f]{40}: fetch, or the ref was rewritten" \
   env GIT_CONFIG_GLOBAL="$work/global.gitconfig" BASE=origin/main sh "$here/gates.sh" origin
 git_q fetch -q origin
-expect "gates: origin refuses a local origin repository" 1 "FAIL origin: origin is \".*origined[.]git\", a local repository" \
+expect "gates: origin refuses a local origin repository" 1 "FAIL origin: origin is \".*origined[.]git\", not an address of a hosted repository" \
   env BASE=origin/main sh "$here/gates.sh" origin
 git_q config remote.origin.fetch "+refs/heads/x:refs/remotes/origin/main"
 expect "gates: origin refuses a fetch refspec other than the default" 1 "FAIL origin: remote[.]origin[.]fetch is .*not the default refspec" \
@@ -1736,10 +1802,10 @@ EOF
 expect "gates: pr-body passes the template's shape" 0 "ok   pr-body" gates pr-body body.md
 ln -s body.md linked.md
 expect "gates: pr-body refuses a linked body file" 1 "the body file linked.md is a link" gates pr-body linked.md
-sed 's/^None$/None/' body.md > footer.md
+cp body.md footer.md
 printf '\nGenerated with a tool\n%s\n' "$LINK" >> footer.md
 expect "gates: pr-body refuses a footer" 1 "a footer or attribution line" gates pr-body footer.md
-sed 's/^None$/None/' body.md > session.md
+cp body.md session.md
 printf '\nClaude-Session: 0123abcd\n' >> session.md
 expect "gates: pr-body refuses a session line" 1 "a session line" gates pr-body session.md
 sed 's/^None$/None <!-- left -->/' body.md > comment.md
@@ -1799,8 +1865,9 @@ cd "$work" || exit 1
 # Spinel warnings (tools/spinel_warnings.sh): the real build targets run
 # against a stub toolchain under PREFIX, which the Makefile's PATH puts
 # first, with every output in the temporary directory. The stub compiler
-# writes its -o file and prints one warning unless STUB_CLEAN is set; the
-# stub spinel-doctor runs SPINEL, as spinel-doctor does.
+# writes its -o file, prints the timing lines of a report when SP_TIMING is
+# set and one warning unless STUB_CLEAN is set, and exits STUB_STATUS (0
+# unless set); the stub spinel-doctor runs SPINEL, as spinel-doctor does.
 tc="$work/stub-toolchain"
 mkdir -p "$tc/bin" "$tc/out"
 WARNING='spinel: x.rb:1:1: warning: inline RBS: a stub warning'
@@ -1809,8 +1876,9 @@ cat > "$tc/bin/spinel" <<EOF
 out=
 while [ \$# -gt 0 ]; do [ "\$1" = -o ] && out=\$2; shift; done
 [ -n "\$out" ] && : > "\$out"
+[ -n "\${SP_TIMING:-}" ] && printf 'spinel-timing: phase=analysis ms=1.0\nspinel-timing: phase=analysis_renarrow rounds=0\n' >&2
 [ -n "\${STUB_CLEAN:-}" ] || echo "$WARNING" >&2
-exit 0
+exit \${STUB_STATUS:-0}
 EOF
 cat > "$tc/bin/spin" <<'EOF'
 #!/bin/sh
@@ -1834,6 +1902,7 @@ stub_make() {
     BUILD_BINS="$tc/out/carat" GEN_CONFIG_BIN="$tc/out/gen-config" \
     BENCH_KEYS="$tc/out/keys" BUDGET_BIN="$tc/out/keys-budget" TYPES_RBS="$tc/out/carat.rbs" "$target"
 }
+expect "spinel warnings: make dev-build passes without a warning" 0 "^spinel bin/carat[.]rb" stub_make dev-build STUB_CLEAN=1
 expect "spinel warnings: a warning fails make dev-build" 2 "dev-build: Spinel printed 1 warning" stub_make dev-build
 expect "spinel warnings: a warning fails make test-build" 2 "test-build: Spinel printed 1 warning" stub_make test-build
 expect "spinel warnings: a warning fails make build" 2 "build: Spinel printed 1 warning" stub_make build
@@ -1842,6 +1911,8 @@ expect "spinel warnings: a warning fails make diagnose, each line once" 2 "^diag
 expect "spinel warnings: make diagnose passes without a warning" 0 "^spinel-doctor: clean$" stub_make diagnose STUB_CLEAN=1
 expect "spinel warnings: make build passes without a warning" 0 "^Built " stub_make build STUB_CLEAN=1
 expect "spinel warnings: a warning fails make test-one, before any test runs" 2 "^test-one: Spinel printed 1 warning" stub_make test-one T=test/lint.rb
+expect "spinel warnings: a warning fails make diagnose-one" 2 "^diagnose-one: Spinel printed 1 warning" stub_make diagnose-one T=test/lint.rb
+expect "spinel warnings: make diagnose-one passes without a warning" 0 "^spinel-doctor --quiet" stub_make diagnose-one T=test/lint.rb STUB_CLEAN=1
 expect "spinel warnings: a warning fails make bench, before any scenario runs" 2 "^bench: Spinel printed 1 warning" stub_make bench
 expect "spinel warnings: a warning fails make bench-budget" 2 "^bench-budget: Spinel printed 1 warning" stub_make bench-budget
 expect "spinel warnings: a warning fails make types" 2 "^types: Spinel printed 1 warning" stub_make types
@@ -1858,6 +1929,8 @@ expect "spinel warnings: check prints the warning and fails" 1 "^spinel: x[.]rb:
 printf 'spinel: warning: type inference did not converge\n' > "$tc/out/bare.log"
 expect "spinel warnings: check fails on a warning without a location" 1 "^label: Spinel printed 1 warning" \
   sh "$here/spinel_warnings.sh" check label "$tc/out/clean.log" "$tc/out/bare.log"
+expect "spinel warnings: the wrapper keeps a failing status of spinel" 3 "^$WARNING$" \
+  sh -c 'PATH="$1/bin:$PATH" STUB_STATUS=3 SPINEL_WARNINGS_LOG="$1/out/failed.log" "$2" a.rb -o "$1/out/a"' _ "$tc" "$here/spinel_warnings.sh"
 expect "spinel warnings: the wrapper keeps spinel's status and logs its warnings" 0 "^1$" \
   sh -c 'PATH="$1/bin:$PATH" SPINEL_WARNINGS_LOG="$1/out/wrapped.log" "$2" a.rb -o "$1/out/a" 2> /dev/null && grep -c "warning:" "$1/out/wrapped.log"' _ "$tc" "$here/spinel_warnings.sh"
 
@@ -1918,7 +1991,7 @@ MULT=1
 # The workflow (docs/workflow.md): its own tests run as one case here,
 # so make tools-test runs them.
 expect "workflow: the groups on backlog entries moved to sprint files pass" 0 '^[0-9]+/[0-9]+ passed$' sh "$here/workflow_test.sh" tidy3 v1_design round3b round5b
-expect "workflow: the v1-records group passes with the tools and sweep backlogs moved to their sprint files" 0 '^[0-9]+/[0-9]+ passed$' sh "$here/workflow_test.sh" v1_records
+expect "workflow: the v1-records group passes with the tools and four sweep backlogs moved to their sprint files" 0 '^[0-9]+/[0-9]+ passed$' sh "$here/workflow_test.sh" v1_records
 expect "workflow: tools/workflow_test.sh passes every group" 0 '^[0-9]+/[0-9]+ passed$' sh "$here/workflow_test.sh"
 
 # The Spinel bump sprint's reference test (tools/sprint_refs_test.sh): an unknown
@@ -2088,18 +2161,149 @@ expect "readme rewrite: the mermaid group passes" 0 '^ok   readme rewrite: merma
 expect "readme rewrite: the gates group passes" 0 '^ok   readme rewrite: gates$' sh "$here/readme_rewrite_test.sh" gates
 expect "readme rewrite: the commit-scopes group passes" 0 '^ok   readme rewrite: commit-scopes$' sh "$here/readme_rewrite_test.sh" commit-scopes
 expect "readme rewrite: the backlog-closed group passes" 0 '^ok   readme rewrite: backlog-closed$' sh "$here/readme_rewrite_test.sh" backlog-closed
-expect "readme rewrite: the backlog-moved group passes" 0 '^ok   readme rewrite: backlog-moved$' sh "$here/readme_rewrite_test.sh" backlog-moved
+expect "readme rewrite: the backlog-moved group passes, reading the folder sweeps" 0 '^ok   readme rewrite: backlog-moved$' sh "$here/readme_rewrite_test.sh" backlog-moved
 expect "readme rewrite: the review-docs-lint group passes" 0 '^ok   readme rewrite: review-docs-lint$' sh "$here/readme_rewrite_test.sh" review-docs-lint
 expect "readme rewrite: the review-scopes group passes" 0 '^ok   readme rewrite: review-scopes$' sh "$here/readme_rewrite_test.sh" review-scopes
 expect "readme rewrite: the review-scopes-none group passes" 0 '^ok   readme rewrite: review-scopes-none$' sh "$here/readme_rewrite_test.sh" review-scopes-none
 expect "readme rewrite: the review-scopes-space group passes" 0 '^ok   readme rewrite: review-scopes-space$' sh "$here/readme_rewrite_test.sh" review-scopes-space
-expect "readme rewrite: the review-backlog group passes" 0 '^ok   readme rewrite: review-backlog$' sh "$here/readme_rewrite_test.sh" review-backlog
+expect "readme rewrite: the review-backlog group passes, reading sweep six" 0 '^ok   readme rewrite: review-backlog$' sh "$here/readme_rewrite_test.sh" review-backlog
+
+# The tools-backlog change's test (tools/tools_backlog_test.sh): an unknown
+# group is refused, and each group passes. A group added to that test gets
+# its case here in the same commit.
+expect "tools backlog: an unknown group is refused" 2 "^unknown group: nope$" sh "$here/tools_backlog_test.sh" nope
+expect "tools backlog: the redirect-read group passes" 0 '^ok   tools backlog: redirect-read$' sh "$here/tools_backlog_test.sh" redirect-read
+expect "tools backlog: the cp-target group passes" 0 '^ok   tools backlog: cp-target$' sh "$here/tools_backlog_test.sh" cp-target
+expect "tools backlog: the openspec-pin group passes" 0 '^ok   tools backlog: openspec-pin$' sh "$here/tools_backlog_test.sh" openspec-pin
+expect "tools backlog: the modules group passes" 0 '^ok   tools backlog: modules$' sh "$here/tools_backlog_test.sh" modules
+expect "tools backlog: the hook-cwd group passes" 0 '^ok   tools backlog: hook-cwd$' sh "$here/tools_backlog_test.sh" hook-cwd
+expect "tools backlog: the json-escapes group passes" 0 '^ok   tools backlog: json-escapes$' sh "$here/tools_backlog_test.sh" json-escapes
+expect "tools backlog: the tilde group passes" 0 '^ok   tools backlog: tilde$' sh "$here/tools_backlog_test.sh" tilde
+expect "tools backlog: the uniq-value group passes" 0 '^ok   tools backlog: uniq-value$' sh "$here/tools_backlog_test.sh" uniq-value
+expect "tools backlog: the cd-relative group passes" 0 '^ok   tools backlog: cd-relative$' sh "$here/tools_backlog_test.sh" cd-relative
+expect "tools backlog: the change-lookup group passes" 0 '^ok   tools backlog: change-lookup$' sh "$here/tools_backlog_test.sh" change-lookup
+expect "tools backlog: the printf-header group passes" 0 '^ok   tools backlog: printf-header$' sh "$here/tools_backlog_test.sh" printf-header
+expect "tools backlog: the dangling-link group passes" 0 '^ok   tools backlog: dangling-link$' sh "$here/tools_backlog_test.sh" dangling-link
+expect "tools backlog: the worktree-once group passes" 0 '^ok   tools backlog: worktree-once$' sh "$here/tools_backlog_test.sh" worktree-once
+expect "tools backlog: the ruby-guard group passes" 0 '^ok   tools backlog: ruby-guard$' sh "$here/tools_backlog_test.sh" ruby-guard
+expect "tools backlog: the trailer-copies group passes" 0 '^ok   tools backlog: trailer-copies$' sh "$here/tools_backlog_test.sh" trailer-copies
+expect "tools backlog: the binary-scan group passes" 0 '^ok   tools backlog: binary-scan$' sh "$here/tools_backlog_test.sh" binary-scan
+expect "tools backlog: the gate-paths group passes" 0 '^ok   tools backlog: gate-paths$' sh "$here/tools_backlog_test.sh" gate-paths
+expect "tools backlog: the replace-refs group passes" 0 '^ok   tools backlog: replace-refs$' sh "$here/tools_backlog_test.sh" replace-refs
+expect "tools backlog: the merge-resolution group passes" 0 '^ok   tools backlog: merge-resolution$' sh "$here/tools_backlog_test.sh" merge-resolution
+expect "tools backlog: the fail-count group passes" 0 '^ok   tools backlog: fail-count$' sh "$here/tools_backlog_test.sh" fail-count
+expect "tools backlog: the scanner-status group passes" 0 '^ok   tools backlog: scanner-status$' sh "$here/tools_backlog_test.sh" scanner-status
+expect "tools backlog: the attribution-block group passes" 0 '^ok   tools backlog: attribution-block$' sh "$here/tools_backlog_test.sh" attribution-block
+expect "tools backlog: the scenario-names group passes" 0 '^ok   tools backlog: scenario-names$' sh "$here/tools_backlog_test.sh" scenario-names
+expect "tools backlog: the docs-one-fail group passes" 0 '^ok   tools backlog: docs-one-fail$' sh "$here/tools_backlog_test.sh" docs-one-fail
+expect "tools backlog: the session-line group passes" 0 '^ok   tools backlog: session-line$' sh "$here/tools_backlog_test.sh" session-line
+expect "tools backlog: the shared-helpers group passes" 0 '^ok   tools backlog: shared-helpers$' sh "$here/tools_backlog_test.sh" shared-helpers
+expect "tools backlog: the gates-header group passes" 0 '^ok   tools backlog: gates-header$' sh "$here/tools_backlog_test.sh" gates-header
+expect "tools backlog: the unused-vars group passes" 0 '^ok   tools backlog: unused-vars$' sh "$here/tools_backlog_test.sh" unused-vars
+expect "tools backlog: the hosted-origin group passes" 0 '^ok   tools backlog: hosted-origin$' sh "$here/tools_backlog_test.sh" hosted-origin
+expect "tools backlog: the ci-scope group passes" 0 '^ok   tools backlog: ci-scope$' sh "$here/tools_backlog_test.sh" ci-scope
+expect "tools backlog: the ci-scope-renames group passes" 0 '^ok   tools backlog: ci-scope-renames$' sh "$here/tools_backlog_test.sh" ci-scope-renames
+expect "tools backlog: the ci-scope-one-call group passes" 0 '^ok   tools backlog: ci-scope-one-call$' sh "$here/tools_backlog_test.sh" ci-scope-one-call
+expect "tools backlog: the ci-scope-spin-passed group passes" 0 '^ok   tools backlog: ci-scope-spin-passed$' sh "$here/tools_backlog_test.sh" ci-scope-spin-passed
+expect "tools backlog: the ci-scope-sha-case group passes" 0 '^ok   tools backlog: ci-scope-sha-case$' sh "$here/tools_backlog_test.sh" ci-scope-sha-case
+expect "tools backlog: the ci-scope-defaults group passes" 0 '^ok   tools backlog: ci-scope-defaults$' sh "$here/tools_backlog_test.sh" ci-scope-defaults
+expect "tools backlog: the ci-scope-answer-comment group passes" 0 '^ok   tools backlog: ci-scope-answer-comment$' sh "$here/tools_backlog_test.sh" ci-scope-answer-comment
+expect "tools backlog: the ci-scope-environment group passes" 0 '^ok   tools backlog: ci-scope-environment$' sh "$here/tools_backlog_test.sh" ci-scope-environment
+expect "tools backlog: the open-pr-branch-read group passes" 0 '^ok   tools backlog: open-pr-branch-read$' sh "$here/tools_backlog_test.sh" open-pr-branch-read
+expect "tools backlog: the open-pr-branch-types group passes" 0 '^ok   tools backlog: open-pr-branch-types$' sh "$here/tools_backlog_test.sh" open-pr-branch-types
+expect "tools backlog: the open-pr-same-part group passes" 0 '^ok   tools backlog: open-pr-same-part$' sh "$here/tools_backlog_test.sh" open-pr-same-part
+expect "tools backlog: the open-pr-view-once group passes" 0 '^ok   tools backlog: open-pr-view-once$' sh "$here/tools_backlog_test.sh" open-pr-view-once
+expect "tools backlog: the open-pr-scanner-status group passes" 0 '^ok   tools backlog: open-pr-scanner-status$' sh "$here/tools_backlog_test.sh" open-pr-scanner-status
+expect "tools backlog: the open-pr-whole-match group passes" 0 '^ok   tools backlog: open-pr-whole-match$' sh "$here/tools_backlog_test.sh" open-pr-whole-match
+expect "tools backlog: the risky-config group passes" 0 '^ok   tools backlog: risky-config$' sh "$here/tools_backlog_test.sh" risky-config
+expect "tools backlog: the config-formats group passes" 0 '^ok   tools backlog: config-formats$' sh "$here/tools_backlog_test.sh" config-formats
+expect "tools backlog: the scan-missing-file group passes" 0 '^ok   tools backlog: scan-missing-file$' sh "$here/tools_backlog_test.sh" scan-missing-file
+expect "tools backlog: the scan-scheme-host group passes" 0 '^ok   tools backlog: scan-scheme-host$' sh "$here/tools_backlog_test.sh" scan-scheme-host
+expect "tools backlog: the bare-assign-compare group passes" 0 '^ok   tools backlog: bare-assign-compare$' sh "$here/tools_backlog_test.sh" bare-assign-compare
+expect "tools backlog: the scan-log-once group passes" 0 '^ok   tools backlog: scan-log-once$' sh "$here/tools_backlog_test.sh" scan-log-once
+expect "tools backlog: the shared-patterns group passes" 0 '^ok   tools backlog: shared-patterns$' sh "$here/tools_backlog_test.sh" shared-patterns
+expect "tools backlog: the rules-header group passes" 0 '^ok   tools backlog: rules-header$' sh "$here/tools_backlog_test.sh" rules-header
+expect "tools backlog: the documentation-comment group passes" 0 '^ok   tools backlog: documentation-comment$' sh "$here/tools_backlog_test.sh" documentation-comment
+
+expect "tools backlog: the spec-preview-kept group passes" 0 '^ok   tools backlog: spec-preview-kept$' sh "$here/tools_backlog_test.sh" spec-preview-kept
+expect "tools backlog: the spec-pin-makefile group passes" 0 '^ok   tools backlog: spec-pin-makefile$' sh "$here/tools_backlog_test.sh" spec-pin-makefile
+expect "tools backlog: the run-tests-usage group passes" 0 '^ok   tools backlog: run-tests-usage$' sh "$here/tools_backlog_test.sh" run-tests-usage
+expect "tools backlog: the spinel-trap group passes" 0 '^ok   tools backlog: spinel-trap$' sh "$here/tools_backlog_test.sh" spinel-trap
+expect "tools backlog: the docs-lint-budget-comment group passes" 0 '^ok   tools backlog: docs-lint-budget-comment$' sh "$here/tools_backlog_test.sh" docs-lint-budget-comment
+expect "tools backlog: the docs-lint-sprint-once group passes" 0 '^ok   tools backlog: docs-lint-sprint-once$' sh "$here/tools_backlog_test.sh" docs-lint-sprint-once
+expect "tools backlog: the docs-lint-own-change group passes" 0 '^ok   tools backlog: docs-lint-own-change$' sh "$here/tools_backlog_test.sh" docs-lint-own-change
+expect "tools backlog: the docs-lint-header-lanes group passes" 0 '^ok   tools backlog: docs-lint-header-lanes$' sh "$here/tools_backlog_test.sh" docs-lint-header-lanes
+expect "tools backlog: the metrics-compare-missing group passes" 0 '^ok   tools backlog: metrics-compare-missing$' sh "$here/tools_backlog_test.sh" metrics-compare-missing
+expect "tools backlog: the metrics-field-read group passes" 0 '^ok   tools backlog: metrics-field-read$' sh "$here/tools_backlog_test.sh" metrics-field-read
+expect "tools backlog: the metrics-field-glob group passes" 0 '^ok   tools backlog: metrics-field-glob$' sh "$here/tools_backlog_test.sh" metrics-field-glob
+expect "tools backlog: the metrics-pickers group passes" 0 '^ok   tools backlog: metrics-pickers$' sh "$here/tools_backlog_test.sh" metrics-pickers
+expect "tools backlog: the metrics-grep-lowest group passes" 0 '^ok   tools backlog: metrics-grep-lowest$' sh "$here/tools_backlog_test.sh" metrics-grep-lowest
+expect "tools backlog: the analysis-rounds-digits group passes" 0 '^ok   tools backlog: analysis-rounds-digits$' sh "$here/tools_backlog_test.sh" analysis-rounds-digits
+expect "tools backlog: the generators-compile group passes" 0 '^ok   tools backlog: generators-compile$' sh "$here/tools_backlog_test.sh" generators-compile
+expect "tools backlog: the generators-header group passes" 0 '^ok   tools backlog: generators-header$' sh "$here/tools_backlog_test.sh" generators-header
+expect "tools backlog: the docs-lint-placeholders group passes" 0 '^ok   tools backlog: docs-lint-placeholders$' sh "$here/tools_backlog_test.sh" docs-lint-placeholders
+expect "tools backlog: the new-comment-wrap group passes" 0 '^ok   tools backlog: new-comment-wrap$' sh "$here/tools_backlog_test.sh" new-comment-wrap
+expect "tools backlog: the new-fill-comment group passes" 0 '^ok   tools backlog: new-fill-comment$' sh "$here/tools_backlog_test.sh" new-fill-comment
+expect "tools backlog: the gen-rows-typed group passes" 0 '^ok   tools backlog: gen-rows-typed$' sh "$here/tools_backlog_test.sh" gen-rows-typed
+expect "tools backlog: the gen-one-lookup group passes" 0 '^ok   tools backlog: gen-one-lookup$' sh "$here/tools_backlog_test.sh" gen-one-lookup
+expect "tools backlog: the tools-test-scope-fallbacks group passes" 0 '^ok   tools backlog: tools-test-scope-fallbacks$' sh "$here/tools_backlog_test.sh" tools-test-scope-fallbacks
+expect "tools backlog: the tools-test-scope-filters group passes" 0 '^ok   tools backlog: tools-test-scope-filters$' sh "$here/tools_backlog_test.sh" tools-test-scope-filters
+expect "tools backlog: the tools-test-scope-alone group passes" 0 '^ok   tools backlog: tools-test-scope-alone$' sh "$here/tools_backlog_test.sh" tools-test-scope-alone
+expect "tools backlog: the tools-test-blank-line group passes" 0 '^ok   tools backlog: tools-test-blank-line$' sh "$here/tools_backlog_test.sh" tools-test-blank-line
+expect "tools backlog: the tools-test-open-pr-refusals group passes" 0 '^ok   tools backlog: tools-test-open-pr-refusals$' sh "$here/tools_backlog_test.sh" tools-test-open-pr-refusals
+expect "tools backlog: the tools-test-forged-git group passes" 0 '^ok   tools backlog: tools-test-forged-git$' sh "$here/tools_backlog_test.sh" tools-test-forged-git
+expect "tools backlog: the tools-test-hook-count group passes" 0 '^ok   tools backlog: tools-test-hook-count$' sh "$here/tools_backlog_test.sh" tools-test-hook-count
+expect "tools backlog: the tools-test-hook-tmpdir group passes" 0 '^ok   tools backlog: tools-test-hook-tmpdir$' sh "$here/tools_backlog_test.sh" tools-test-hook-tmpdir
+expect "tools backlog: the tools-test-spec-cases group passes" 0 '^ok   tools backlog: tools-test-spec-cases$' sh "$here/tools_backlog_test.sh" tools-test-spec-cases
+expect "tools backlog: the tools-test-bare-boundary group passes" 0 '^ok   tools backlog: tools-test-bare-boundary$' sh "$here/tools_backlog_test.sh" tools-test-bare-boundary
+expect "tools backlog: the tools-test-records-once group passes" 0 '^ok   tools backlog: tools-test-records-once$' sh "$here/tools_backlog_test.sh" tools-test-records-once
+expect "tools backlog: the tools-test-line-start group passes" 0 '^ok   tools backlog: tools-test-line-start$' sh "$here/tools_backlog_test.sh" tools-test-line-start
+expect "tools backlog: the tools-test-wrapper-status group passes" 0 '^ok   tools backlog: tools-test-wrapper-status$' sh "$here/tools_backlog_test.sh" tools-test-wrapper-status
+expect "tools backlog: the tools-test-none-copy group passes" 0 '^ok   tools backlog: tools-test-none-copy$' sh "$here/tools_backlog_test.sh" tools-test-none-copy
+expect "tools backlog: the tools-test-pr-scan-name group passes" 0 '^ok   tools backlog: tools-test-pr-scan-name$' sh "$here/tools_backlog_test.sh" tools-test-pr-scan-name
+expect "tools backlog: the tools-test-toolchain-case group passes" 0 '^ok   tools backlog: tools-test-toolchain-case$' sh "$here/tools_backlog_test.sh" tools-test-toolchain-case
+expect "tools backlog: the tools-test-refspec-once group passes" 0 '^ok   tools backlog: tools-test-refspec-once$' sh "$here/tools_backlog_test.sh" tools-test-refspec-once
+expect "tools backlog: the tools-test-compare-message group passes" 0 '^ok   tools backlog: tools-test-compare-message$' sh "$here/tools_backlog_test.sh" tools-test-compare-message
+expect "tools backlog: the count-names group passes" 0 '^ok   tools backlog: count-names$' sh "$here/tools_backlog_test.sh" count-names
+expect "tools backlog: the spec-package-words group passes" 0 '^ok   tools backlog: spec-package-words$' sh "$here/tools_backlog_test.sh" spec-package-words
+expect "tools backlog: the check-help-stage group passes" 0 '^ok   tools backlog: check-help-stage$' sh "$here/tools_backlog_test.sh" check-help-stage
+expect "tools backlog: the gates-header-wrap group passes" 0 '^ok   tools backlog: gates-header-wrap$' sh "$here/tools_backlog_test.sh" gates-header-wrap
+expect "tools backlog: the scan-header-wrap group passes" 0 '^ok   tools backlog: scan-header-wrap$' sh "$here/tools_backlog_test.sh" scan-header-wrap
+expect "tools backlog: the bare-assign-flow group passes" 0 '^ok   tools backlog: bare-assign-flow$' sh "$here/tools_backlog_test.sh" bare-assign-flow
+expect "tools backlog: the url-userinfo group passes" 0 '^ok   tools backlog: url-userinfo$' sh "$here/tools_backlog_test.sh" url-userinfo
+expect "tools backlog: the url-userinfo-colon group passes" 0 '^ok   tools backlog: url-userinfo-colon$' sh "$here/tools_backlog_test.sh" url-userinfo-colon
+expect "tools backlog: the header-wrap-76 group passes" 0 '^ok   tools backlog: header-wrap-76$' sh "$here/tools_backlog_test.sh" header-wrap-76
+expect "tools backlog: the origin-url-lines group passes" 0 '^ok   tools backlog: origin-url-lines$' sh "$here/tools_backlog_test.sh" origin-url-lines
+expect "tools backlog: the default-groups group passes" 0 '^ok   tools backlog: default-groups$' sh "$here/tools_backlog_test.sh" default-groups
+expect "tools backlog: the grep-runs-digits group passes" 0 '^ok   tools backlog: grep-runs-digits$' sh "$here/tools_backlog_test.sh" grep-runs-digits
+expect "tools backlog: the attribution-one-line group passes" 0 '^ok   tools backlog: attribution-one-line$' sh "$here/tools_backlog_test.sh" attribution-one-line
+expect "tools backlog: the grep-runs-zero group passes" 0 '^ok   tools backlog: grep-runs-zero$' sh "$here/tools_backlog_test.sh" grep-runs-zero
+expect "tools backlog: the origin-url-first group passes" 0 '^ok   tools backlog: origin-url-first$' sh "$here/tools_backlog_test.sh" origin-url-first
+expect "tools backlog: the hook-cwd-relative group passes" 0 '^ok   tools backlog: hook-cwd-relative$' sh "$here/tools_backlog_test.sh" hook-cwd-relative
+expect "tools backlog: the modules-worktree group passes" 0 '^ok   tools backlog: modules-worktree$' sh "$here/tools_backlog_test.sh" modules-worktree
+expect "tools backlog: the comment-wrap-76 group passes" 0 '^ok   tools backlog: comment-wrap-76$' sh "$here/tools_backlog_test.sh" comment-wrap-76
+expect "tools backlog: the stray-new-file group passes" 0 '^ok   tools backlog: stray-new-file$' sh "$here/tools_backlog_test.sh" stray-new-file
+expect "tools backlog: the script-modes group passes" 0 '^ok   tools backlog: script-modes$' sh "$here/tools_backlog_test.sh" script-modes
+expect "tools backlog: the added-comment-wrap-76 group passes" 0 '^ok   tools backlog: added-comment-wrap-76$' sh "$here/tools_backlog_test.sh" added-comment-wrap-76
+expect "tools backlog: the scopes-comment group passes" 0 '^ok   tools backlog: scopes-comment$' sh "$here/tools_backlog_test.sh" scopes-comment
+expect "tools backlog: the replace-refs-identity group passes" 0 '^ok   tools backlog: replace-refs-identity$' sh "$here/tools_backlog_test.sh" replace-refs-identity
+expect "tools backlog: the identity-comment-wrap group passes" 0 '^ok   tools backlog: identity-comment-wrap$' sh "$here/tools_backlog_test.sh" identity-comment-wrap
+expect "tools backlog: the generators-probe-action group passes" 0 '^ok   tools backlog: generators-probe-action$' sh "$here/tools_backlog_test.sh" generators-probe-action
+expect "tools backlog: the generators-probe-git group passes" 0 '^ok   tools backlog: generators-probe-git$' sh "$here/tools_backlog_test.sh" generators-probe-git
+expect "tools backlog: the generators-probe-ex group passes" 0 '^ok   tools backlog: generators-probe-ex$' sh "$here/tools_backlog_test.sh" generators-probe-ex
 
 # The reading view sprint's wording test (tools/reading_mermaid_sprint_test.sh): an
-# unknown group is refused, and a directory without the sprint fails the cited text.
+# unknown group is refused, and a directory without the sprint fails each group's cited text.
 expect "reading mermaid sprint: an unknown group is refused" 2 "^unknown group: nope$" sh "$here/reading_mermaid_sprint_test.sh" nope
 mkdir -p "$work/reading_mermaid"
 expect "reading mermaid sprint: a directory without the sprint fails the rows group" 1 "^fail: task 6 of the sprint does not say: " sh -c 'cd "$1" && sh "$2" rows' _ "$work/reading_mermaid" "$here/reading_mermaid_sprint_test.sh"
+
+# The backlog sweeps' wording test (tools/backlog_sweeps_sprint_test.sh): an
+# unknown group is refused, and a directory without the sprint fails each group's cited text.
+expect "backlog sweeps sprint: an unknown group is refused" 2 "^unknown group: nope$" sh "$here/backlog_sweeps_sprint_test.sh" nope
+mkdir -p "$work/backlog_sweeps"
+expect "backlog sweeps sprint: a directory without the sprint fails the path group" 1 "^fail: task 1 of the sprint does not say: " sh -c 'cd "$1" && sh "$2" path' _ "$work/backlog_sweeps" "$here/backlog_sweeps_sprint_test.sh"
+expect "backlog sweeps sprint: a directory without the sprint fails the capture group" 1 "^fail: task 9 of the sprint does not say: " sh -c 'cd "$1" && sh "$2" capture' _ "$work/backlog_sweeps" "$here/backlog_sweeps_sprint_test.sh"
 
 echo "$passed/$total passed"
 test "$passed" -eq "$total"

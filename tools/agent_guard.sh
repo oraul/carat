@@ -22,11 +22,12 @@
 # Usage: sh tools/agent_guard.sh contributor < HOOK-JSON
 #
 # A Bash command is read as the shell reads it: words with their quotes
-# and escapes removed, operators (; && || | &), redirections, and
-# comments, which end at the line break with no continuation. Refused
-# outright, since the guard cannot know what they run: $ in any form
-# (variables, substitutions, ANSI-C quoting), backquotes, parentheses,
-# here-documents, unquoted * ? [ ] { }, a leading ~, a command named by a
+# and escapes removed, operators (; && || | &), redirections (none from
+# /dev/tcp or /dev/udp), and comments, which end at the line break with no
+# continuation. Refused outright, since the guard cannot know what they run:
+# $ in any form (variables, substitutions, ANSI-C quoting), backquotes,
+# parentheses, here-documents, unquoted * ? [ ] { }, a ~ leading a word or
+# right after = or : in a word that starts NAME=, a command named by a
 # path, and an assignment before a command other than BASE before
 # tools/gates.sh and the pinned git configuration before git. Every simple
 # command must then match a form of the profile; every word with a parent
@@ -34,12 +35,13 @@
 #
 # The forms: ls cat head tail wc grep diff cmp sort (the short options of
 # SORT_FLAGS, -k, and -t) uniq (one file at most) cut tr nl comm basename
-# dirname realpath readlink stat du pwd echo printf true; date with its
-# read options, -d, -r, and a +FORMAT operand only; find without -exec
-# -execdir -ok -okdir -delete -fprint -fprint0 -fprintf -fls; sed -n with
-# a line-number print script; cd to the project or a worktree tmp/.NAME;
-# git, after GIT_CONFIG_GLOBAL=/dev/null and GIT_CONFIG_NOSYSTEM=1 at
-# most, with the global options -C (the project or a worktree tmp/.NAME),
+# dirname realpath readlink stat du pwd echo printf (no leading option)
+# true; date with its read options, -d, -r, and a +FORMAT operand only;
+# find without -exec -execdir -ok -okdir -delete -fprint -fprint0 -fprintf
+# -fls; sed -n with a line-number print script; cd to the project or a
+# worktree tmp/.NAME; git, after GIT_CONFIG_GLOBAL=/dev/null and
+# GIT_CONFIG_NOSYSTEM=1 at most, with the global options -C (the project or
+# a worktree tmp/.NAME),
 # -c core.hooksPath=/dev/null, -c user.name=X, -c user.email=Y,
 # --no-replace-objects (which only stops git following refs/replace), and
 # --no-pager, and the verbs status log show diff rev-parse merge-base
@@ -62,16 +64,24 @@
 # npx: a script or a target may write any file, so its call counts), since
 # the guard reads it before the line runs);
 # make -s -k [-C tmp/.NAME] TARGET with the variables of MAKE_VARS, no
-# shell character in a value; openspec and npx of the Makefile's
-# OPENSPEC_PACKAGE alone; mkdir rm cp mv touch chmod; [BASE=REV] sh
-# tools/gates.sh GATE... or pr-body FILE; never git push and never a pull
-# request create tool or API. A tmp/.NAME that exists is a worktree only
-# when it is a linked worktree of the project (worktree).
+# shell character in a value; npx of the Makefile's OPENSPEC_PACKAGE alone
+# (the bare openspec command is refused: PATH may name any installation);
+# mkdir rm touch chmod; cp and mv with no t, T, or S in a short option
+# cluster (they name a target directory or a suffix);
+# [BASE=REV] sh tools/gates.sh GATE... or pr-body FILE; never git push and
+# never a pull request create tool or API, and never ruby irb gem bundle
+# bundler rake python python3, refused by name (Ruby runs through Spinel
+# and make alone). A tmp/.NAME that exists is a worktree only when it is a
+# linked worktree of the project (worktree). A git call is refused when the
+# hook reports a working directory other than the project or a worktree
+# tmp/.NAME (the toolchain clone tmp/.spinel).
 #
 # Every call is refused while .git/config sets a RISKY_CONFIG key or a
 # fetch refspec other than a clone's, while the hooks directory holds a
-# hook but a sample, and while one of LOCAL_FILES stands untracked at the
-# top of the project.
+# hook but a sample, while a submodule's configuration (under the common
+# directory's modules folder) sets such a key or its hooks directory holds
+# one, and while one of LOCAL_FILES stands untracked at the top of the
+# project.
 #
 # A Skill call is admitted when its skill name is one of SKILLS, the
 # openspec-* skills under .claude/skills/, and refused with no name, a name
@@ -84,7 +94,10 @@
 # directory, written or real, and is not the merger's message file
 # build/workflow/NAME/message, written or real (message_file). A link
 # target whose parent step follows a missing directory is refused, since the
-# write resolves it lexically.
+# write resolves it lexically. After a cd to a worktree, or when the call
+# starts in a directory other than the project (the hook reports it), a
+# relative write target is refused: the shell writes it under that
+# directory.
 #
 # The guard stops an agent that text in the tree led astray; the
 # contributor edits the scripts and the Makefile it runs, so for it the
@@ -95,8 +108,8 @@ profile=${1:-}
 project=${CLAUDE_PROJECT_DIR:-$(pwd)}
 # The skills the agents run through the Skill tool, the openspec-* skills
 # under .claude/skills/ (a tools/guard_lows_test.sh case keeps the two
-# equal): a list here, in the copy at origin's main, since the branch can add
-# a skill directory.
+# equal): a list here, in the copy at origin's main, since the branch can
+# add a skill directory.
 SKILLS='openspec-apply-change openspec-archive-change openspec-explore openspec-propose openspec-sync-specs openspec-update-change'
 MAKE_VARS='T S FILE TESTS SCENARIOS BASE_METRICS ALLOC_BUDGET ANALYSIS_ROUNDS DIAGNOSE_SKIP CARAT_BIN TEST_OPT NAME GROUP DIR ACTION SPEC'
 # The local files Claude Code reads beside the tracked ones: its settings
@@ -124,10 +137,11 @@ case "$profile" in contributor) ;; *) refuse "no such profile" ;; esac
 # reads a line break: inside single quotes a character of the word, at the
 # end of a comment its end, after a backslash elsewhere a line continuation
 # dropped with it, and otherwise the end of a command. A raw \001 becomes
-# "?". An escaped carriage return becomes "?" too, since the shell reads
-# it as a character of the word, not a blank; a raw one, JSON whitespace
-# between fields, a blank. A \u escape of a printable ASCII character is
-# that character, any other one "?", which the lexer refuses outside quotes.
+# "?". An escaped carriage return, backspace, or form feed becomes "?"
+# too, since the shell reads each as a character of the word, not a blank;
+# a raw carriage return, JSON whitespace between fields, a blank. A \u
+# escape of a printable ASCII character is that character, any other one
+# "?", which the lexer refuses outside quotes.
 field() {
   tr '\n\r\001' '  ?' | K="$1" awk '
     BEGIN { HEX = "0123456789abcdef"; NL = "\001" }
@@ -144,7 +158,7 @@ field() {
           c = substr(s, i, 1)
           if (c == "n") c = NL
           else if (c == "t") c = " "
-          else if (c == "r") c = "?"
+          else if (c == "r" || c == "b" || c == "f") c = "?"
           else if (c == "u") {
             h = tolower(substr(s, i + 1, 4))
             i += 4
@@ -200,6 +214,7 @@ lex() {
         if (c == "(" || c == ")") fail("a subshell, a group, or a process substitution")
         if (index("*?[]{}", c)) fail("an unquoted glob or brace character " c)
         if (c == "~" && !inw) fail("a ~ expansion")
+        if (c == "~" && w ~ /^[A-Za-z_][A-Za-z0-9_]*[=]/ && substr(w, length(w), 1) ~ /[=:]/) fail("a ~ expansion after = or : in an assignment-like word")
         if (c == "#" && !inw) { while (i < n && substr(s, i + 1, 1) != NL) i++; continue }
         if (c == " ") { flush(); continue }
         if (c == ";" || c == NL) { flush(); print "O;"; continue }
@@ -258,7 +273,7 @@ real_path() {
   up=$(dirname -- "$real")
   rest=$(basename -- "$real")
   while [ ! -d "$up" ]; do
-    [ ! -L "$up" ] || refuse "a path through a dangling link: $1"
+    [ ! -L "$up" ] || refuse "a path through a dangling link: $1${for_write:+, so the write of $for_write is refused until the link is removed}"
     rest="$(basename -- "$up")/$rest"
     up=$(dirname -- "$up")
   done
@@ -269,8 +284,12 @@ real_path() {
   case "$real" in //*) real=${real#/} ;; esac
 }
 
+for_write=""
 real_path "$project"
 project_real=$real
+# Set, as the reason, by a cd to a worktree or by a reported working
+# directory other than the project: a relative write target is then refused.
+away=""
 
 # matches TEXT REGEX: TEXT, one line, matches the extended REGEX.
 matches() {
@@ -321,6 +340,10 @@ settings_write() {
 write_target() {
   if [ "$2" = redirect ] && [ "$1" = /dev/null ]; then return 0; fi
   parent_step "$1"
+  case "$1" in
+    /*) ;;
+    *) [ -z "$away" ] || refuse "a relative write target $away, which the shell writes under that directory while the guard judges it against the project: give an absolute path or use git -C and make -C: $1" ;;
+  esac
   relative "$1"
   local_settings "$rel" "$1"
   message_file "$rel" "$1"
@@ -333,16 +356,25 @@ write_target() {
   local_settings "$rel" "$1"
   message_file "$rel" "$1"
   # The real path of each of LOCAL_FILES, for a link on the way to it (a
-  # linked .claude) that neither the written nor the real name shows.
+  # linked .claude) that neither the written nor the real name shows. While
+  # .claude is a dangling link they cannot be resolved, so every write is
+  # refused, with the write and the cause named (the link's target, made in
+  # the same call, would hold the settings file).
   held=$real
+  for_write=$1
   for f in $LOCAL_FILES; do
     real_path "$f"
     [ "$real" != "$held" ] || settings_write "$1"
   done
+  for_write=""
   real=$held
   case "/$rel/" in */.git/*) refuse "a write under .git, whose hooks and configuration run commands: $1" ;; esac
   [ "$rel" != build ] || refuse "a write of the build directory itself, which holds the toolchain cache every worktree links: $1"
 }
+
+# The addresses of a hosted origin, the copy of tools/rules.sh's (a case of
+# tools/tools_backlog_test.sh keeps the two equal).
+HOSTED_ORIGIN_RE='^((https?|ssh|git)://[^/]|[A-Za-z0-9._-]+@[A-Za-z0-9.-]+:[^/])'
 
 # Whether origin's url, as git resolves it with its lines joined, is set
 # and names no hosted repository: a path, file:, or a remote helper's
@@ -352,7 +384,7 @@ write_target() {
 # any fetch anyway.
 local_origin() {
   origin_url=$(git -C "$project_dir" remote get-url origin 2>/dev/null | tr -d '\n')
-  [ -n "$origin_url" ] && ! matches "$origin_url" '^((https?|ssh|git)://[^/]|[A-Za-z0-9._-]+@[A-Za-z0-9.-]+:[^/])'
+  [ -n "$origin_url" ] && ! matches "$origin_url" "$HOSTED_ORIGIN_RE"
 }
 
 # worktree_name PATH: PATH is named tmp/.NAME, as a worktree of the
@@ -376,8 +408,8 @@ worktree() {
   at=$project_real/$rel
   [ -e "$at" ] || [ -L "$at" ] || return 0
   [ -d "$at" ] && [ ! -L "$at" ] && [ -f "$at/.git" ] && [ ! -L "$at/.git" ] || return 1
-  common=$(git -C "$project_dir" rev-parse --path-format=absolute --git-common-dir 2>/dev/null)
-  [ -n "$common" ] && common=$(cd "$common" 2>/dev/null && pwd -P) || return 1
+  common=$common_real
+  [ -n "$common" ] || return 1
   record=$(sed -n '1s/^gitdir: //p' "$at/.git")
   matches "${record#"$common"/worktrees/}" '^[A-Za-z0-9_-][A-Za-z0-9._-]*$' && [ "$record" != "${record#"$common"/worktrees/}" ] || return 1
   [ ! -L "$record" ] && [ "$(cat "$record/gitdir" 2>/dev/null)" = "$at/.git" ] && [ "$(cat "$record/commondir" 2>/dev/null)" = ../.. ]
@@ -562,6 +594,8 @@ git_form() {
     esac
   done
   [ $# -gt 0 ] || refuse "git without a command"
+  [ -z "$hook_cwd" ] || project_or_worktree "$hook_cwd" ||
+    refuse "git from the working directory $hook_cwd, which is neither the project nor a worktree tmp/.NAME: a git call there acts on a repository the project does not own"
   verb=$1
   shift
   case "$verb" in
@@ -717,7 +751,12 @@ files_form() {
     if [ -z "$ends" ]; then
       case "$a" in
         --) ends=1; continue ;;
-        -[A-Za-z]*) matches "$a" '^-[A-Za-z]+$' && continue; refuse "the $cmd option $a" ;;
+        -[A-Za-z]*)
+          matches "$a" '^-[A-Za-z]+$' || refuse "the $cmd option $a"
+          case "$cmd:$a" in
+            cp:-*[tTS]*|mv:-*[tTS]*) refuse "the $cmd option $a, whose t, T, or S names a target directory or a suffix the guard does not judge as a write target" ;;
+          esac
+          continue ;;
         -*) refuse "the $cmd option $a" ;;
       esac
     fi
@@ -760,16 +799,20 @@ sort_form() {
 }
 
 # uniq_form: uniq with at most one operand, `-` and the words after `--`
-# included, since a second operand is the file uniq writes.
+# included, since a second operand is the file uniq writes. A short option
+# ending in f, s, or w (-f, -s, -w, -cf) takes the next word as its value.
 uniq_form() {
   shift
   n=0
   ends=""
+  value=""
   for a in "$@"; do
+    if [ -n "$value" ]; then value=""; continue; fi
     if [ -z "$ends" ]; then
       case "$a" in
         --) ends=1; continue ;;
         -) ;;
+        -[fsw]|-[A-Za-z]*[fsw]) value=1; continue ;;
         -*) continue ;;
       esac
     fi
@@ -840,17 +883,19 @@ judge() {
       for a in "$@"; do case "$a" in -*) refuse "the sed option $a" ;; esac; done ;;
     cd)
       [ $# -eq 2 ] && project_or_worktree "$2" || refuse "cd other than to the project or a worktree tmp/.NAME: ${2:-}"
-      moved=1 ;;
+      moved=1
+      case "$2" in "$project"|"$project_real"|.) ;; *) away="after a cd to a worktree" ;; esac ;;
     git) git_form "$@" ;;
     make) make_form "$@"; wrote_now=1 ;;
     sh) script_form "$@"; wrote_now=1 ;;
     mkdir|rm|cp|mv|touch|chmod) files_form "$@" ;;
-    openspec) wrote_now=1 ;;
+    openspec) refuse "the bare openspec command, which resolves through PATH to whatever installation exists, outside the version pin: run npx with the Makefile's OPENSPEC_PACKAGE instead" ;;
     npx)
       pkg=${2:-}
       case "$pkg" in -y|--yes) pkg=${3:-} ;; esac
       case "$pkg" in @fission-ai/openspec@2.1.1) ;; *) refuse "npx of other than the Makefile's OPENSPEC_PACKAGE" ;; esac
       wrote_now=1 ;;
+    ruby|irb|gem|bundle|bundler|rake|python|python3) refuse "$1 is CRuby or another interpreter, which carat never runs: its Ruby 4 builds and tests through Spinel only, behind make (make build, make test, make test-one T=test/NAME.rb), as CLAUDE.md says" ;;
     *) refuse "$1 is not a command of this profile" ;;
   esac
   for w in "$@"; do
@@ -862,7 +907,7 @@ judge() {
 redirect() {
   word_rules "$2"
   case "$1" in
-    r) ;;
+    r) case "$2" in /dev/tcp/*|/dev/udp/*) refuse "an input redirection from $2, which bash opens as a network connection" ;; esac ;;
     d) matches "$2" '^([0-9]+|-)$' || { write_target "$2" redirect; [ "$2" = /dev/null ] || wrote_now=1; } ;;
     *) write_target "$2" redirect; [ "$2" = /dev/null ] || wrote_now=1 ;;
   esac
@@ -874,7 +919,7 @@ redirect() {
 # case keeps the two equal). While the project's .git/config sets one,
 # which branch code run by the checks can write, every call is refused, so
 # no git command an agent runs starts a command the branch chose.
-RISKY_CONFIG='^(core\.(fsmonitor|hookspath|sshcommand|gitproxy|pager|editor|askpass|alternaterefscommand|worktree)|diff\.external|pager\..+|diff\..+\.(textconv|command)|filter\..+|merge\..+\.driver|sequence\.editor|credential\..+|gpg\..+|uploadpack\..+|url\..+\.(insteadof|pushinsteadof)|remote\.origin\.(pushurl|uploadpack|receivepack|proxy|vcs)|http\..+|protocol\..+|include\..+|includeif\..+|extensions\.worktreeconfig)$'
+RISKY_CONFIG='^(core\.(fsmonitor|hookspath|sshcommand|gitproxy|pager|editor|askpass|alternaterefscommand|worktree)|diff\.external|pager\..+|diff\..+\.(textconv|command)|filter\..+|merge\..+\.driver|sequence\.editor|credential\..+|gpg\..+|uploadpack\..+|url\..+\.(insteadof|pushinsteadof)|remote\.origin\.(pushurl|uploadpack|receivepack|proxy|vcs)|http\..+|protocol\..+|include\..+|includeif\..+|extensions\.worktreeconfig|submodule\..+\.update|submodule\.recurse|trailer\..+\.(cmd|command))$'
 # The guard's git reads no global or system configuration, which branch
 # code can write too (a global insteadOf would answer for a fake origin).
 GIT_CONFIG_GLOBAL=/dev/null
@@ -882,8 +927,37 @@ GIT_CONFIG_NOSYSTEM=1
 export GIT_CONFIG_GLOBAL GIT_CONFIG_NOSYSTEM
 project_dir=${CLAUDE_PROJECT_DIR:-.}
 git_common=$(git -C "$project_dir" rev-parse --path-format=absolute --git-common-dir 2>/dev/null)
+# The common directory's physical path, resolved here once for every
+# worktree check of the call.
+common_real=""
+[ -z "$git_common" ] || common_real=$(cd "$git_common" 2>/dev/null && pwd -P)
 risky=$(git -C "$project_dir" config --local --name-only --list 2>/dev/null | grep -i -E "$RISKY_CONFIG" | sort -u | tr '\n' ' ')
 [ -z "$risky" ] || refuse "every call while the repository configuration sets ${risky% }, which runs a command or redirects origin"
+# A populated submodule keeps its own configuration and hooks under the
+# common directory's modules folder (nested ones under their parent's), and
+# git reads them as it reads the project's: any key of RISKY_CONFIG there,
+# or a hook but a sample, refuses every call too.
+# git submodule add writes core.worktree into a module's configuration,
+# pointing at its checkout inside the project: that key alone is admitted
+# when it resolves there (outside .git), and refused otherwise.
+top_real=$project_real
+modules=${git_common:+$git_common/modules}
+if [ -n "$modules" ] && [ -d "$modules" ]; then
+  mod_risky=$(find "$modules" -type f -name config -not -path '*/refs/*' -not -path '*/objects/*' | while IFS= read -r f; do
+    w=$(git config --file "$f" --get core.worktree 2>/dev/null)
+    [ -z "$w" ] || w=$(cd "$(dirname "$f")" && cd "$w" 2>/dev/null && pwd -P)
+    drop='^$'
+    case "$w" in "$top_real"/.git|"$top_real"/.git/*) ;; "$top_real"/*) drop='^core[.]worktree$' ;; esac
+    k=$(git config --file "$f" --name-only --list 2>/dev/null | grep -i -E "$RISKY_CONFIG" | grep -v -i -E "$drop" | sort -u | tr '\n' ' ')
+    [ -z "$k" ] || printf '%s in %s; ' "${k% }" "${f#"$git_common"/}"
+  done)
+  [ -z "$mod_risky" ] || refuse "every call while a submodule's configuration sets ${mod_risky%; }, which runs a command or redirects origin"
+  mod_hooks=$(find "$modules" -type d -name hooks -not -path '*/refs/*' -not -path '*/objects/*' | while IFS= read -r d; do
+    h=$(ls -A "$d" | grep -v -E "[.]sample\$" | tr '\n' ' ')
+    [ -z "$h" ] || printf '%s in %s; ' "${h% }" "${d#"$git_common"/}"
+  done)
+  [ -z "$mod_hooks" ] || refuse "every call while a submodule's hooks directory holds ${mod_hooks%; }, which git runs; remove it"
+fi
 # A fetch refspec other than a clone's maps another ref onto origin/main,
 # whose guard the hooks read: every call is refused while one is set,
 # before any fetch can use it.
@@ -933,6 +1007,18 @@ case "$tool" in
   *) refuse "the tool ${tool:-without a name}, which this guard does not judge" ;;
 esac
 
+# The directory the hook reports the call started in: a git call from the
+# toolchain clone tmp/.spinel, where the agents may start, would write its
+# repository (FETCH_HEAD, packs, refs) and void a check that links it.
+hook_cwd=$(printf '%s' "$input" | field cwd)
+# Claude Code keeps the shell's directory between calls, so a call may
+# start in a worktree or the toolchain clone after an earlier call's cd: a
+# relative write target is then written there while the guard judges it
+# against the project, as after a cd of the same call.
+if [ -n "$hook_cwd" ] && [ "$hook_cwd" != "$project" ] && [ "$hook_cwd" != "$project_real" ] &&
+  [ "$(cd "$hook_cwd" 2>/dev/null && pwd -P)" != "$project_real" ]; then
+  away="from the working directory $hook_cwd, where the call starts"
+fi
 tokens=$(printf '%s' "$input" | field command | lex)
 default_ifs=$IFS
 IFS='

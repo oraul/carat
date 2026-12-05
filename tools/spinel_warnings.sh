@@ -42,9 +42,13 @@ if [ -z "${SPINEL_WARNINGS_LOG:-}" ]; then
   exit 2
 fi
 err=$(mktemp "${TMPDIR:-/tmp}/carat-spinel.XXXXXX") || exit 2
+# The file goes on every exit; INT and TERM exit, through the EXIT trap,
+# since a signal trap that only removed it would let the script run on.
+trap 'rm -f "$err"' EXIT
+trap 'exit 130' INT
+trap 'exit 143' TERM
 spinel "$@" 2> "$err"
 status=$?
 cat "$err" >&2
 grep -E "$PATTERN" "$err" >> "$SPINEL_WARNINGS_LOG"
-rm -f "$err"
 exit $status

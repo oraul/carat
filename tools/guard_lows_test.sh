@@ -5,8 +5,7 @@
 # Usage: sh tools/guard_lows_test.sh [GROUP...]   with no group, every group runs;
 # groups: skill-guard, skill-matchers, skill-docs, pager, openspec-cmd, spec-range,
 # prefix-docs, map-order, count-docs, paste-docs, openspec-words, design-parent,
-# paste-reads, deferred-links, scenario-names, readme-ranges, task-ids, commit-scopes, commit-scopes-own, commit-scopes-diff,
-# commit-scopes-rename, commit-scopes-many, commit-scopes-cwd
+# paste-reads, deferred-links, scenario-names, readme-ranges, task-ids, commit-scopes
 # Run from anywhere; paths come from this file's place.
 set -u
 here=$(cd "$(dirname "$0")" && pwd)
@@ -115,12 +114,14 @@ group_pager() {
 }
 
 # spec_run [VAR=VALUE...]: tools/spec_validate.sh in a project with no
-# change, OPENSPEC_CMD naming a command that leaves a mark, and an npx
-# first on the PATH that logs its words; the extra variables are set too.
+# change, a Makefile pinning a package, OPENSPEC_CMD naming a command that
+# leaves a mark, and an npx first on the PATH that logs its words; the extra
+# variables are set too.
 spec_run() {
   rm -rf "$proj/spec"
   mkdir -p "$proj/spec/openspec/specs" "$proj/spec/bin"
   : > "$proj/spec/npx.log"
+  printf 'OPENSPEC_PACKAGE := @fission-ai/openspec@1.2.3\n' > "$proj/spec/Makefile"
   printf '#!/bin/sh\necho "npx $*" >> "%s/spec/npx.log"\n' "$proj" > "$proj/spec/bin/npx"
   chmod +x "$proj/spec/bin/npx"
   printf 'echo ran >> "%s/spec/ran"\n' "$proj" > "$proj/spec/planted"
@@ -277,188 +278,74 @@ group_task_ids() {
   check "task-ids: no section number repeats" 0 '^none$'     sh -c 'd=$(grep -o -E "^## [0-9]+\." "$1" | sort | uniq -d); [ -z "$d" ] && echo none || echo "$d"' _ "$tasks"
 }
 
-# Every task scope of a commit of the branch, as in fix(t11-3), names a task
-# of a tasks.md of the branch's own change: one the branch adds (the
-# openspec/changes/NAME or openspec/changes/archive/DATE-NAME directory git
-# diff names, an archive by rename too: --no-renames lists it as added, and a
-# file the branch deletes or edits belongs to an older change). A scope is
-# accepted when any of those files has it. With no base to read the branch
-# from, or a detached head, nothing is judged; a branch with task scopes and
-# no such file fails, so a renamed branch never passes unjudged.
+# The tasks file of the change the branch is for, open or archived under its
+# date: the change is the branch name after its type (chore/foo is foo), or,
+# when none is named so, the one active change the name ends with after a
+# hyphen (triage-foo is foo); a detached head or a branch with no tasks file
+# has none.
+own_tasks_md() {
+  name=$(git -C "$root" symbolic-ref -q --short HEAD 2> /dev/null) || return 1
+  name=${name#*/}
+  [ -n "$name" ] || return 1
+  for f in "$root/openspec/changes/$name/tasks.md" "$root"/openspec/changes/archive/*-"$name"/tasks.md; do
+    [ -f "$f" ] && { echo "$f"; return 0; }
+  done
+  # A branch named PREFIX-NAME (an assigned name, triage-foo) has the active
+  # change NAME, when exactly one is so named; foo-2 has none.
+  found=""
+  n=0
+  for f in "$root"/openspec/changes/*/tasks.md; do
+    [ -f "$f" ] || continue
+    c=${f%/tasks.md}
+    c=${c##*/}
+    case "$name" in *-"$c") found=$f; n=$((n + 1)) ;; esac
+  done
+  [ "$n" -eq 1 ] && { echo "$found"; return 0; }
+  return 1
+}
+
+# The tasks.md of each change the branch adds, open or archived (the
+# directory of an added file under openspec/changes), one path per line;
+# none when the branch adds no change.
+added_tasks_md() {
+  git -C "$root" diff --name-only --diff-filter=AR "$1...HEAD" 2> /dev/null |
+    sed -n -E 's;^(openspec/changes/(archive/[^/]+|[^/]+))/.*;\1;p' | sort -u |
+    while read -r d; do
+      [ -f "$root/$d/tasks.md" ] && echo "$root/$d/tasks.md"
+    done
+}
+
+# Every task scope of a commit of the branch, as in fix(t11-3), names a
+# task of the change the branch adds, else of its own change by name (the
+# archived tasks of security-guards are that change's alone); with no base
+# to read the branch from, or a detached head, nothing is judged; a branch
+# with task scopes and no such change fails, so a renamed branch never
+# passes unjudged.
 group_commit_scopes() {
   base=${BASE:-origin/main}
   scopes=""
   git -C "$root" symbolic-ref -q HEAD > /dev/null 2>&1 &&
     scopes=$(git -C "$root" log --format=%s "$base..HEAD" 2>/dev/null |
       sed -n -E 's/^[a-z]+\(t([0-9]+-[0-9]+)\)!?:.*/\1/p' | sort -u)
-  tasks=$(git -C "$root" diff --no-renames --name-only --diff-filter=A "$base...HEAD" 2>/dev/null |
-    grep -E '^openspec/changes/(archive/[^/]+|[^/]+)/tasks\.md$')
-  # the paths are read a line at a time against the root, so a space in the
-  # root splits none and the working directory does not matter
-  held=$(printf '%s\n' "$tasks" | while IFS= read -r f; do [ -n "$f" ] && cat "$root/$f"; done)
+  # the paths are read a line at a time, so a space in the root splits none
+  tasks=$(added_tasks_md "$base" | while IFS= read -r f; do cat "$f"; echo; done)
+  [ -n "$tasks" ] || tasks=$(own_tasks_md | while IFS= read -r f; do cat "$f"; echo; done)
   missing=""
   if [ -n "$scopes" ] && [ -z "$tasks" ]; then
-    missing="no tasks.md for the change named by the branch:"
+    # the message on a line of its own, the scopes after it on the next
+    missing="no tasks.md for the change named by the branch:
+"
     for sc in $scopes; do missing="$missing t$sc"; done
   else
     for sc in $scopes; do
-      printf '%s\n' "$held" | grep -q -E "^- \[[ x]\] ${sc%-*}\.${sc#*-} " || missing="$missing t$sc"
+      printf '%s\n' "$tasks" | grep -q -E "^- \[[ x]\] ${sc%-*}\.${sc#*-} " || missing="$missing t$sc"
     done
   fi
   check "commit-scopes: every task scope of the branch names a task" 0 '^none$' \
     sh -c 'if [ -z "$1" ]; then echo none; else echo "$1"; fi' _ "$missing"
 }
 
-# scopes_fixture DIR KIND: a repository holding a copy of this script, a base
-# branch, and a branch whose one commit has the scope t3-4 and adds a change
-# whose tasks.md is as KIND says: own (task 3.4), other (task 9.9), none.
-scopes_fixture() {
-  git init -q -b main "$1" > /dev/null 2>&1
-  mkdir -p "$1/tools"
-  cp "$here/guard_lows_test.sh" "$1/tools/guard_lows_test.sh"
-  git -C "$1" add -A
-  git -C "$1" -c user.name=t -c user.email=t@t commit -q -m "chore: base"
-  git -C "$1" checkout -q -b work
-  case $2 in
-    own) t="- [ ] 3.4 A task" ;;
-    other) t="- [ ] 9.9 A task" ;;
-    *) t="" ;;
-  esac
-  if [ -n "$t" ]; then
-    mkdir -p "$1/openspec/changes/own-change"
-    echo "$t" > "$1/openspec/changes/own-change/tasks.md"
-  else
-    echo x > "$1/other.txt"
-  fi
-  git -C "$1" add -A
-  git -C "$1" -c user.name=t -c user.email=t@t commit -q -m "feat(t3-4): a task"
-}
-
-# The scopes of a branch are judged against the tasks.md of the change the
-# branch adds, whatever that change's task numbers are; a branch that adds no
-# change and is named for none fails with its scopes named.
-group_commit_scopes_own() {
-  for kind in own other none; do
-    fx="$proj/scopes-$kind"
-    scopes_fixture "$fx" "$kind"
-    case $kind in
-      other) want=1 pat='t3-4' ;;
-      none) want=1 pat='no tasks[.]md.*t3-4' ;;
-      *) want=0 pat='^ok   guard lows: commit-scopes$' ;;
-    esac
-    check "commit-scopes-own: a branch whose change is $kind" "$want" "$pat" \
-      sh -c 'cd "$1" && BASE=main sh tools/guard_lows_test.sh commit-scopes 2>&1; r=$?; exit $r' _ "$fx"
-  done
-}
-
-# older_fixture DIR KIND: a repository whose base holds the change aaa-old
-# (task 1.1); the branch has one commit with the scope t3-4 that adds the change
-# own-change (task 3.4) and, as KIND says, deletes or edits aaa-old's tasks.md.
-older_fixture() {
-  git init -q -b main "$1" > /dev/null 2>&1
-  mkdir -p "$1/tools" "$1/openspec/changes/aaa-old"
-  cp "$here/guard_lows_test.sh" "$1/tools/guard_lows_test.sh"
-  echo "- [ ] 1.1 An old task" > "$1/openspec/changes/aaa-old/tasks.md"
-  git -C "$1" add -A
-  git -C "$1" -c user.name=t -c user.email=t@t commit -q -m "chore: base"
-  git -C "$1" checkout -q -b work
-  case $2 in
-    deleted) rm "$1/openspec/changes/aaa-old/tasks.md" ;;
-    *) echo "- [x] 1.1 An old task" > "$1/openspec/changes/aaa-old/tasks.md" ;;
-  esac
-  mkdir -p "$1/openspec/changes/own-change"
-  echo "- [ ] 3.4 A task" > "$1/openspec/changes/own-change/tasks.md"
-  git -C "$1" add -A
-  git -C "$1" -c user.name=t -c user.email=t@t commit -q -m "feat(t3-4): a task"
-}
-
-# A tasks.md the branch only deletes or edits is not the branch's change: the
-# one the branch adds is.
-group_commit_scopes_diff() {
-  for kind in deleted edited; do
-    fx="$proj/older-$kind"
-    older_fixture "$fx" "$kind"
-    check "commit-scopes-diff: an older change's tasks.md is $kind" 0 '^ok   guard lows: commit-scopes$' \
-      sh -c 'cd "$1" && BASE=main sh tools/guard_lows_test.sh commit-scopes 2>&1; r=$?; exit $r' _ "$fx"
-  done
-}
-
-# rename_fixture DIR SCOPE: a repository whose base holds the change own-change
-# (task 3.4) and whose branch has one commit, with the scope SCOPE, that
-# archives it by rename (openspec/changes/archive/DATE-own-change).
-rename_fixture() {
-  git init -q -b main "$1" > /dev/null 2>&1
-  mkdir -p "$1/tools" "$1/openspec/changes/own-change"
-  cp "$here/guard_lows_test.sh" "$1/tools/guard_lows_test.sh"
-  echo "- [ ] 3.4 A task" > "$1/openspec/changes/own-change/tasks.md"
-  git -C "$1" add -A
-  git -C "$1" -c user.name=t -c user.email=t@t commit -q -m "chore: base"
-  git -C "$1" checkout -q -b work
-  mkdir -p "$1/openspec/changes/archive"
-  git -C "$1" mv openspec/changes/own-change openspec/changes/archive/2026-01-01-own-change
-  git -C "$1" -c user.name=t -c user.email=t@t commit -q -m "feat($2): archive the change"
-}
-
-# A change the branch archives by rename counts as added, so its scopes are judged.
-group_commit_scopes_rename() {
-  for sc in t3-4 t9-9; do
-    fx="$proj/rename-$sc"
-    rename_fixture "$fx" "$sc"
-    case $sc in
-      t9-9) want=1 pat='t9-9' ;;
-      *) want=0 pat='^ok   guard lows: commit-scopes$' ;;
-    esac
-    check "commit-scopes-rename: an archive by rename with the scope $sc" "$want" "$pat" \
-      sh -c 'cd "$1" && BASE=main sh tools/guard_lows_test.sh commit-scopes 2>&1; r=$?; exit $r' _ "$fx"
-  done
-}
-
-# many_fixture DIR SCOPE: a repository whose branch has one commit, with the
-# scope SCOPE, that adds two changes: aaa-first (task 1.1) and zzz-second (task 3.4).
-many_fixture() {
-  git init -q -b main "$1" > /dev/null 2>&1
-  mkdir -p "$1/tools"
-  cp "$here/guard_lows_test.sh" "$1/tools/guard_lows_test.sh"
-  git -C "$1" add -A
-  git -C "$1" -c user.name=t -c user.email=t@t commit -q -m "chore: base"
-  git -C "$1" checkout -q -b work
-  mkdir -p "$1/openspec/changes/aaa-first" "$1/openspec/changes/zzz-second"
-  echo "- [ ] 1.1 A task" > "$1/openspec/changes/aaa-first/tasks.md"
-  echo "- [ ] 3.4 A task" > "$1/openspec/changes/zzz-second/tasks.md"
-  git -C "$1" add -A
-  git -C "$1" -c user.name=t -c user.email=t@t commit -q -m "feat($2): a task"
-}
-
-# A branch that adds two changes: a scope is accepted when any added tasks.md
-# has the task, and refused when none has.
-group_commit_scopes_many() {
-  for sc in t3-4 t1-1 t9-9; do
-    fx="$proj/many-$sc"
-    many_fixture "$fx" "$sc"
-    case $sc in
-      t9-9) want=1 pat='t9-9' ;;
-      *) want=0 pat='^ok   guard lows: commit-scopes$' ;;
-    esac
-    check "commit-scopes-many: two changes added, the scope $sc" "$want" "$pat" \
-      sh -c 'cd "$1" && BASE=main sh tools/guard_lows_test.sh commit-scopes 2>&1; r=$?; exit $r' _ "$fx"
-  done
-}
-
-# The scopes are judged the same from any working directory and under a root
-# holding a space: the paths of the branch's tasks.md files are read against
-# the root, and nothing is written to stderr.
-group_commit_scopes_cwd() {
-  for dir in plain "with space"; do
-    fx="$proj/cwd/$dir/repo"
-    scopes_fixture "$fx" own
-    check "commit-scopes-cwd: a cwd outside the root ($dir) judges the scope" 0 '^ok   guard lows: commit-scopes$' \
-      sh -c 'cd / && BASE=main sh "$1/tools/guard_lows_test.sh" commit-scopes 2>&1; r=$?; exit $r' _ "$fx"
-    check "commit-scopes-cwd: a cwd outside the root ($dir) writes nothing to stderr" 0 '^0$' \
-      sh -c 'cd / && BASE=main sh "$1/tools/guard_lows_test.sh" commit-scopes 2>&1 > /dev/null | wc -l' _ "$fx"
-  done
-}
-
-groups=${*:-skill-guard skill-matchers skill-docs pager openspec-cmd spec-range prefix-docs map-order count-docs paste-docs openspec-words design-parent paste-reads deferred-links scenario-names readme-ranges task-ids commit-scopes commit-scopes-own commit-scopes-diff commit-scopes-rename commit-scopes-many commit-scopes-cwd}
+groups=${*:-skill-guard skill-matchers skill-docs pager openspec-cmd spec-range prefix-docs map-order count-docs paste-docs openspec-words design-parent paste-reads deferred-links scenario-names readme-ranges task-ids commit-scopes}
 for g in $groups; do
   case $g in
     skill-guard) group_skill_guard ;;
@@ -479,11 +366,6 @@ for g in $groups; do
     readme-ranges) group_readme_ranges ;;
     task-ids) group_task_ids ;;
     commit-scopes) group_commit_scopes ;;
-    commit-scopes-own) group_commit_scopes_own ;;
-    commit-scopes-diff) group_commit_scopes_diff ;;
-    commit-scopes-rename) group_commit_scopes_rename ;;
-    commit-scopes-many) group_commit_scopes_many ;;
-    commit-scopes-cwd) group_commit_scopes_cwd ;;
     *) echo "unknown group: $g"; exit 2 ;;
   esac
 done

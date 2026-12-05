@@ -1,0 +1,109 @@
+#!/bin/sh
+# Compiles what the generators write, as the stage generators-check of make
+# check and of CI: tools/new.sh's five generators (make new-use-case,
+# new-action, new-ex-command, new-test, new-plugin) write files and wire
+# them in, and nothing else would say that a later change to a base class,
+# an anchor's neighbor, or a lint rule left them writing code that no longer
+# compiles, lints, or passes.
+#
+# Usage: sh tools/generators_check.sh generators|header [ROOT]
+#   (default: this repository)
+#   generators  copy ROOT (without .git, tmp, and build) to a temporary
+#               directory, start a git repository with one empty commit
+#               there, run each generator there once, then run make
+#               gen-config, lint, test-build, and test-run in the copy, the
+#               toolchain, the compile cache, and the editor binary being
+#               ROOT's; the copy is removed. Exits 1 on the first failure,
+#               naming it.
+#   header      compile tools/spinel/gen_respond_to_tables.rb with spinel,
+#               the Ruby 4 port of Spinel's header generator, and, when
+#               SPINEL_SRC is a checkout at SPINEL_REF (what make toolchain
+#               leaves, not CI's restored toolchain), run it there and fail
+#               when its output is not the vendored
+#               tools/spinel/spinel_rt_responds_generated.h; any other
+#               checkout is said and not compared. A bump of SPINEL_REF
+#               regenerates the header with make spinel-header.
+# Environment: MAKE (default make), PREFIX (the toolchain, default
+# ROOT/tmp/.toolchain), CARAT_BIN (the editor binary the smoke test runs,
+# default build/dev/carat, a relative path read from ROOT), SPINEL_SRC and
+# SPINEL_REF (the header step; make passes them).
+set -u
+
+here=$(cd "$(dirname "$0")" && pwd)
+
+usage() {
+  sed -n '/^# Usage:/,/^# Environment:/p' "$0" | sed 's/^# \{0,1\}//' >&2
+  exit 2
+}
+
+[ $# -ge 1 ] || usage
+step=$1
+root=${2:-$(cd "$here/.." && pwd)}
+root=$(cd "$root" && pwd) || exit 2
+
+fail() {
+  echo "generators-check: $*" >&2
+  exit 1
+}
+
+generators() {
+  copy=$(mktemp -d "${TMPDIR:-/tmp}/carat-generators.XXXXXX") || exit 2
+  trap 'rm -rf "$copy"' EXIT
+  trap 'exit 130' INT
+  trap 'exit 143' TERM
+  (cd "$root" && tar -cf - --exclude=./.git --exclude=./tmp --exclude=./build .) | (cd "$copy" && tar -xf -) ||
+    fail "cannot copy $root"
+  # Tests that read git history need a repository, which the copy lacks.
+  git -C "$copy" init -q &&
+    git -C "$copy" -c user.name=probe -c user.email=probe -c commit.gpgsign=false \
+      -c core.hooksPath=/dev/null commit -q --allow-empty -m probe ||
+    fail "cannot start a git repository in the copy"
+  # new KIND ARGS...: one generator in the copy.
+  new() {
+    NEW_ROOT=$copy sh "$here/new.sh" "$@" > "$copy/new.out" 2>&1 || {
+      cat "$copy/new.out" >&2
+      fail "new.sh $1 failed"
+    }
+  }
+  new use-case probe_use_case "Windows tabs and buffers"
+  new action probe_action buffer.probe
+  new ex-command probe_ex jxprobe
+  new test probe_test "Window tests"
+  new plugin probe_plugin
+  rm -f "$copy/new.out"
+  bin=${CARAT_BIN:-build/dev/carat}
+  case $bin in /*) ;; *) bin=$root/$bin ;; esac
+  for target in gen-config lint test-build test-run; do
+    (cd "$copy" && ${MAKE:-make} "$target" PREFIX="${PREFIX:-$root/tmp/.toolchain}" \
+      CARAT_BIN="$bin") ||
+      fail "make $target failed on the output of the generators"
+  done
+  echo "generators-check: the output of the five generators compiles, lints, and passes its tests"
+}
+
+header() {
+  command -v spinel > /dev/null 2>&1 || fail "no spinel installed; run make toolchain first"
+  [ -n "${SPINEL_REF:-}" ] || fail "SPINEL_REF is not set"
+  src=${SPINEL_SRC:-$root/tmp/.spinel}
+  work=$(mktemp -d "${TMPDIR:-/tmp}/carat-header.XXXXXX") || exit 2
+  trap 'rm -rf "$work"' EXIT
+  trap 'exit 130' INT
+  trap 'exit 143' TERM
+  spinel "$root/tools/spinel/gen_respond_to_tables.rb" -o "$work/gen" ||
+    fail "tools/spinel/gen_respond_to_tables.rb did not compile"
+  head=$(git -C "$src" rev-parse HEAD 2> /dev/null)
+  if [ "$head" != "$SPINEL_REF" ]; then
+    echo "generators-check: no checkout of $SPINEL_REF in $src; the header generator compiled, its output was not compared"
+    return 0
+  fi
+  "$work/gen" "$src" > "$work/header.h" || fail "the header generator failed on $src"
+  cmp -s "$work/header.h" "$root/tools/spinel/spinel_rt_responds_generated.h" ||
+    fail "the vendored header differs from the generator's output at $SPINEL_REF; run make spinel-header and commit the header"
+  echo "generators-check: the vendored header matches the generator's output at $SPINEL_REF"
+}
+
+case $step in
+  generators) generators ;;
+  header) header ;;
+  *) usage ;;
+esac
