@@ -1,6 +1,6 @@
 ok   every id has a name
 ok   FloatTitle follows the indent guides, then the popup menu's match and extra groups, and Added, Changed, Removed, LineNrFifth, MsgDim, Folded, StatusLineDim, TabLineName, and DiagnosticUnderline are the last UI groups
-ok   75 UI groups, thirty syntax groups, thirteen file-icon groups, twelve markup groups
+ok   75 UI groups, thirty syntax groups, thirteen file-icon groups, thirteen markup groups
 ok   the start screen gem's two seam groups follow DiagnosticUnderline and no plugin token may carry them
 ok   the sidebar head's three groups follow StartGemRight and no plugin token may carry them
 ok   the sidebar head's groups have no background of their own, so they carry no fill
@@ -373,6 +373,7 @@ ok   one_dark's markup groups: plain headings, bold and italic text, code in the
 ok   carat-dark: @markup.heading is the text color, not blue, bold only at 16 colors
 ok   carat-dark: @markup.heading.title is the text color and bold at 24 bits and at 16 colors
 ok   carat-dark: the minor heading and the strike are dim
+ok   carat-dark: @markup.quote is dim and italic
 ok   carat-dark: @markup.mark is faint, as the line numbers are
 ok   carat-dark: @markup.raise is the text color on NormalFloat's background
 ok   carat-dark: @markup.raise.label is faint on the raise
@@ -382,6 +383,7 @@ ok   carat-dark: strong, italic, and the raw block keep their looks
 ok   carat-light: @markup.heading is the text color, not blue, bold only at 16 colors
 ok   carat-light: @markup.heading.title is the text color and bold at 24 bits and at 16 colors
 ok   carat-light: the minor heading and the strike are dim
+ok   carat-light: @markup.quote is dim and italic
 ok   carat-light: @markup.mark is faint, as the line numbers are
 ok   carat-light: @markup.raise is the text color on NormalFloat's background
 ok   carat-light: @markup.raise.label is faint on the raise
@@ -391,6 +393,7 @@ ok   carat-light: strong, italic, and the raw block keep their looks
 ok   one_dark: @markup.heading is the text color, not blue, bold only at 16 colors
 ok   one_dark: @markup.heading.title is the text color and bold at 24 bits and at 16 colors
 ok   one_dark: the minor heading and the strike are dim
+ok   one_dark: @markup.quote is dim and italic
 ok   one_dark: @markup.mark is faint, as the line numbers are
 ok   one_dark: @markup.raise is the text color on NormalFloat's background
 ok   one_dark: @markup.raise.label is faint on the raise
@@ -400,6 +403,7 @@ ok   one_dark: strong, italic, and the raw block keep their looks
 ok   one_light: @markup.heading is the text color, not blue, bold only at 16 colors
 ok   one_light: @markup.heading.title is the text color and bold at 24 bits and at 16 colors
 ok   one_light: the minor heading and the strike are dim
+ok   one_light: @markup.quote is dim and italic
 ok   one_light: @markup.mark is faint, as the line numbers are
 ok   one_light: @markup.raise is the text color on NormalFloat's background
 ok   one_light: @markup.raise.label is faint on the raise
@@ -409,6 +413,7 @@ ok   one_light: strong, italic, and the raw block keep their looks
 ok   dark_plus: @markup.heading is the text color, not blue, bold only at 16 colors
 ok   dark_plus: @markup.heading.title is the text color and bold at 24 bits and at 16 colors
 ok   dark_plus: the minor heading and the strike are dim
+ok   dark_plus: @markup.quote is dim and italic
 ok   dark_plus: @markup.mark is faint, as the line numbers are
 ok   dark_plus: @markup.raise is the text color on NormalFloat's background
 ok   dark_plus: @markup.raise.label is faint on the raise
@@ -418,6 +423,7 @@ ok   dark_plus: strong, italic, and the raw block keep their looks
 ok   light_plus: @markup.heading is the text color, not blue, bold only at 16 colors
 ok   light_plus: @markup.heading.title is the text color and bold at 24 bits and at 16 colors
 ok   light_plus: the minor heading and the strike are dim
+ok   light_plus: @markup.quote is dim and italic
 ok   light_plus: @markup.mark is faint, as the line numbers are
 ok   light_plus: @markup.raise is the text color on NormalFloat's background
 ok   light_plus: @markup.raise.label is faint on the raise
@@ -481,4 +487,4 @@ ok   vt100
 ok   xterm-color
 ok   a -16color name
 ok   another COLORTERM
-domain_theme: 483 passed, 0 failed
+domain_theme: 489 passed, 0 failed

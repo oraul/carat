@@ -334,23 +334,23 @@ module DomainThemeTest
     # Every UI group has a color in every palette,
     # Every palette passes (the contrast tables), and Comments are readable.
     # The group table: the 75 UI groups first, then the thirty syntax
-    # groups, then the thirteen file-icon groups, then the twelve markup
+    # groups, then the thirteen file-icon groups, then the thirteen markup
     # groups.
     t.assert_equal(H::COUNT, H::NAMES.length, "every id has a name")
     t.assert_equal(["IblScope", "FloatTitle", "PmenuMatch", "PmenuMatchSel", "PmenuExtra", "PmenuExtraSel", "Added", "Changed", "Removed", "LineNrFifth", "MsgDim", "Folded", "StatusLineDim", "TabLineName", "DiagnosticUnderline", "Comment"], [H::NAMES[H::INDENT_GUIDE_SCOPE], H::NAMES[H::FLOAT_TITLE], H::NAMES[H::POPUP_MENU_MATCH], H::NAMES[H::POPUP_MENU_MATCH_SELECTED], H::NAMES[H::POPUP_MENU_EXTRA], H::NAMES[H::POPUP_MENU_EXTRA_SELECTED], H::NAMES[H::ADDED], H::NAMES[H::CHANGED], H::NAMES[H::REMOVED], H::NAMES[H::LINE_NUMBER_FIFTH], H::NAMES[H::MESSAGE_DIM], H::NAMES[H::FOLDED], H::NAMES[H::STATUS_DIM], H::NAMES[H::TAB_LINE_NAME], H::NAMES[H::DIAGNOSTIC_UNDERLINE], H::NAMES[H::SYNTAX_FIRST]], "FloatTitle follows the indent guides, then the popup menu's match and extra groups, and Added, Changed, Removed, LineNrFifth, MsgDim, Folded, StatusLineDim, TabLineName, and DiagnosticUnderline are the last UI groups")
-    t.assert_equal([75, 30, 13, 12], [H::SYNTAX_FIRST, H::ICON_FIRST - H::SYNTAX_FIRST, H::MARKUP_FIRST - H::ICON_FIRST, H::COUNT - H::MARKUP_FIRST], "75 UI groups, thirty syntax groups, thirteen file-icon groups, twelve markup groups")
+    t.assert_equal([75, 30, 13, 13], [H::SYNTAX_FIRST, H::ICON_FIRST - H::SYNTAX_FIRST, H::MARKUP_FIRST - H::ICON_FIRST, H::COUNT - H::MARKUP_FIRST], "75 UI groups, thirty syntax groups, thirteen file-icon groups, thirteen markup groups")
     # Scenario: The gem's seam groups.
     t.assert_equal(["StartGemLeft", "StartGemRight", -1], [H::NAMES[H::START_GEM_LEFT], H::NAMES[H::START_GEM_RIGHT], H.token_id("StartGemLeft")], "the start screen gem's two seam groups follow DiagnosticUnderline and no plugin token may carry them")
     # Scenario: The sidebar head's groups.
     t.assert_equal(["SidebarProject", "SidebarDot", "SidebarBranch", -1], [H::NAMES[H::SIDEBAR_PROJECT], H::NAMES[H::SIDEBAR_DOT], H::NAMES[H::SIDEBAR_BRANCH], H.token_id("SidebarProject")], "the sidebar head's three groups follow StartGemRight and no plugin token may carry them")
     t.assert_equal([-1, -1, -1], [D::Themes.find("carat-dark", "terminal").bg(H::SIDEBAR_PROJECT), D::Themes.find("carat-dark", "terminal").bg(H::SIDEBAR_DOT), D::Themes.find("carat-dark", "terminal").bg(H::SIDEBAR_BRANCH)], "the sidebar head's groups have no background of their own, so they carry no fill")
     t.assert_equal(["@markup.heading", "@markup.strong", "@markup.italic", "@markup.raw", "@markup.link.label", "@markup.raw.block"], [H::NAMES[H::MARKUP_HEADING], H::NAMES[H::MARKUP_STRONG], H::NAMES[H::MARKUP_ITALIC], H::NAMES[H::MARKUP_RAW], H::NAMES[H::MARKUP_LINK], H::NAMES[H::MARKUP_RAW_BLOCK]], "the markup groups after the file-icon groups")
-    # Scenario: The reading tones' ids. Six groups follow the raw block, in
+    # Scenario: The reading tones' ids. Seven groups follow the raw block, in
     # order, and the layers follow COUNT.
-    reading = [H::MARKUP_TITLE, H::MARKUP_MINOR, H::MARKUP_MARK, H::MARKUP_RAISE, H::MARKUP_STRIKE, H::MARKUP_BAND_LABEL]
-    t.assert_equal([124, 125, 126, 127, 128, 129, 130], reading + [H::COUNT], "the reading tones follow MARKUP_RAW_BLOCK in order and COUNT follows them")
-    t.assert_equal(["@markup.heading.title", "@markup.heading.minor", "@markup.mark", "@markup.raise", "@markup.strikethrough", "@markup.raise.label"], [H::NAMES[H::MARKUP_TITLE], H::NAMES[H::MARKUP_MINOR], H::NAMES[H::MARKUP_MARK], H::NAMES[H::MARKUP_RAISE], H::NAMES[H::MARKUP_STRIKE], H::NAMES[H::MARKUP_BAND_LABEL]], "the reading tones' names")
-    t.assert_equal([130, 260, 390, 520], [H::CURSOR_LINE_LAYER, H::FLOAT_LAYER, H::SIDEBAR_LAYER, H::LIMIT], "the layers follow COUNT")
+    reading = [H::MARKUP_TITLE, H::MARKUP_MINOR, H::MARKUP_MARK, H::MARKUP_RAISE, H::MARKUP_STRIKE, H::MARKUP_BAND_LABEL, H::MARKUP_QUOTE]
+    t.assert_equal([124, 125, 126, 127, 128, 129, 130, 131], reading + [H::COUNT], "the reading tones follow MARKUP_RAW_BLOCK in order and COUNT follows them")
+    t.assert_equal(["@markup.heading.title", "@markup.heading.minor", "@markup.mark", "@markup.raise", "@markup.strikethrough", "@markup.raise.label", "@markup.quote"], [H::NAMES[H::MARKUP_TITLE], H::NAMES[H::MARKUP_MINOR], H::NAMES[H::MARKUP_MARK], H::NAMES[H::MARKUP_RAISE], H::NAMES[H::MARKUP_STRIKE], H::NAMES[H::MARKUP_BAND_LABEL], H::NAMES[H::MARKUP_QUOTE]], "the reading tones' names")
+    t.assert_equal([131, 262, 393, 524], [H::CURSOR_LINE_LAYER, H::FLOAT_LAYER, H::SIDEBAR_LAYER, H::LIMIT], "the layers follow COUNT")
     t.assert_equal([H::MARKUP_TITLE, H::MARKUP_BAND_LABEL, -1, true, false], [H.token_id("@markup.heading.title"), H.token_id("@markup.raise.label"), H.token_id("@markup.nope"), H.token?(H::MARKUP_BAND_LABEL), H.token?(H::COUNT)], "a plugin token may name a reading tone, and COUNT is none")
     t.assert_equal(["StatusLineModeNormal", "StatusLineLspError"], [H.name_of(H::STATUS_MODE_NORMAL), H.name_of(H::STATUS_LSP_ERROR)], "the status bar's groups follow Neovim's")
     # Scenario: The UI groups. The status bar's count groups follow the lsp groups.
@@ -762,6 +762,7 @@ module DomainThemeTest
       t.assert_equal([text, 0, bold, true], [tones.fg(H::MARKUP_HEADING), tones.attr(H::MARKUP_HEADING), tones.attr16(H::MARKUP_HEADING), tones.fg(H::MARKUP_HEADING) != tones.fg(H::DIRECTORY)], "#{name}: @markup.heading is the text color, not blue, bold only at 16 colors")
       t.assert_equal([text, bold, bold], [tones.fg(H::MARKUP_TITLE), tones.attr(H::MARKUP_TITLE), tones.attr16(H::MARKUP_TITLE)], "#{name}: @markup.heading.title is the text color and bold at 24 bits and at 16 colors")
       t.assert_equal([dim, dim, 0, 0], [tones.fg(H::MARKUP_MINOR), tones.fg(H::MARKUP_STRIKE), tones.attr(H::MARKUP_MINOR), tones.attr(H::MARKUP_STRIKE)], "#{name}: the minor heading and the strike are dim")
+      t.assert_equal([dim, D::Theme::ITALIC, D::Theme::ITALIC], [tones.fg(H::MARKUP_QUOTE), tones.attr(H::MARKUP_QUOTE), tones.attr16(H::MARKUP_QUOTE)], "#{name}: @markup.quote is dim and italic")
       t.assert_equal([faint, tones.fg16(H::LINE_NUMBER), 0], [tones.fg(H::MARKUP_MARK), tones.fg16(H::MARKUP_MARK), tones.attr(H::MARKUP_MARK)], "#{name}: @markup.mark is faint, as the line numbers are")
       t.assert_equal([text, raise_bg, 0], [tones.fg(H::MARKUP_RAISE), tones.bg(H::MARKUP_RAISE), tones.attr(H::MARKUP_RAISE)], "#{name}: @markup.raise is the text color on NormalFloat's background")
       t.assert_equal([faint, raise_bg], [tones.fg(H::MARKUP_BAND_LABEL), tones.bg(H::MARKUP_BAND_LABEL)], "#{name}: @markup.raise.label is faint on the raise")
