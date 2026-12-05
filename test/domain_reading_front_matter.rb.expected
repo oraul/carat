@@ -1,0 +1,12 @@
+ok   front matter is one row of its count in @markup.heading.minor, its source lines not drawn
+ok   the title row is not drawn when the file holds a level-one heading, which is the title
+ok   front matter with no title key adds no title row
+ok   a level-one marker inside a fence is no heading, so the title stands in
+ok   an empty front matter counts no lines
+ok   a quoted title loses its quotes and three dots close the block
+ok   single quotes are dropped from both ends
+ok   under ascii the row reads three dots and a hyphen and holds no character above code point 127
+ok   an unclosed front matter is a thematic break and text
+ok   a block that does not start on line 1 is no front matter
+ok   a documentation float draws no front matter row
+domain_reading_front_matter: 11 passed, 0 failed
