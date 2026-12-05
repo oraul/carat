@@ -12,7 +12,7 @@
 ## 2. The agent starts (sprint task 3)
 
 - [x] 2.1 Start the contributor once more when it ends without StructuredOutput, a second miss a partial start [sprint 3] (test: sh tools/workflow_test.sh agent-output-retry)
-- [ ] 2.2 Stop the run naming the agent when another agent misses StructuredOutput twice [sprint 3] (test: sh tools/workflow_test.sh agent-output-stop)
+- [x] 2.2 Stop the run naming the agent when another agent misses StructuredOutput twice [sprint 3] (test: sh tools/workflow_test.sh agent-output-stop)
 
 ## 3. The ship steps (sprint tasks 4 to 7)
 
