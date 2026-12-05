@@ -302,7 +302,7 @@ module Carat
         window.top = 0
         window.left = 0
         float.selected = -1
-        buffer.styles = Array.new(0, nil) if buffer.styled?
+        buffer.styles = Domain::SyntaxLines::NONE if buffer.styled?
         PluginApi::Response.success("", 0)
       end
 
@@ -322,7 +322,7 @@ module Carat
         return PluginApi::Response.failure(why) unless why.empty?
         float.selected = selected
         float.style_count += 1
-        buffer.styles = spans.empty? ? Array.new(0, nil) : row_styles(buffer, selected, spans)
+        buffer.styles = spans.empty? ? Domain::SyntaxLines::NONE : row_styles(buffer, selected, spans)
         PluginApi::Response.success("", 0)
       end
 
@@ -458,7 +458,7 @@ module Carat
       # painter's column plus length stays small; SyntaxLine::NONE for any
       # other row. The spans are chained per row first, so the work is one
       # pass over the rows and one over the spans.
-      #: (Domain::Buffer, Integer, Array[Integer]) -> Array[untyped]
+      #: (Domain::Buffer, Integer, Array[Integer]) -> Domain::SyntaxLines
       def row_styles(buffer, selected, spans)
         count = buffer.line_count
         first = Array.new(count, -1)
@@ -470,12 +470,12 @@ module Carat
           first[row] = i
           i -= 4
         end
-        out = Array.new(0, nil)
+        out = Domain::SyntaxLines.new
         row = 0
         while row < count
           at = first[row]
           if at < 0
-            out << Domain::SyntaxLine::NONE
+            out.add(Domain::SyntaxLine::NONE)
           else
             tokens = Array.new(0, 0)
             while at >= 0
@@ -487,7 +487,7 @@ module Carat
               tokens << group
               at = after[at / 4]
             end
-            out << Domain::SyntaxLine.new(text: buffer.line(row), start: 0, tokens: tokens, end_state: 0)
+            out.add(Domain::SyntaxLine.new(text: buffer.line(row), start: 0, tokens: tokens, end_state: 0))
           end
           row += 1
         end

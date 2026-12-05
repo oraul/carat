@@ -1,0 +1,18 @@
+ok   a plain row starting with a pipe and a space gets no bar under the ascii set
+ok   a plain row starting with a bar glyph gets no bar
+ok   a plain row starting with a bullet glyph gets no indent
+ok   a bullet hangs as two spaces under its text
+ok   a bullet under the ascii set hangs as two spaces too
+ok   a quote repeats its bars
+ok   a quote under the ascii set repeats its bars
+ok   a bullet in a quote repeats the bar and hangs under its text
+ok   a nested bullet keeps its indent
+ok   fenced code starts every piece at its own column
+ok   a numbered item hangs under its text
+ok   a quote hangs at its text column
+ok   a task item hangs under its text
+ok   a plain row starting with a pipe and a space has no hang on the reading surface
+ok   append_to_last grows the last row
+ok   5,000 lines of one paragraph are one row of 14,999 characters
+ok   a flowing quote keeps its bar and joins its lines
+domain_reading_hang: 17 passed, 0 failed

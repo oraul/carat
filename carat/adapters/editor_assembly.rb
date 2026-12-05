@@ -480,7 +480,7 @@ module Carat
         @write_quit_all = UseCases::WriteQuitAll.new(save_all: @save_all, quit_all: @quit_all)
         @highlight_view = UseCases::HighlightView.new(syntax: @plugins.syntax)
         @format_docs = UseCases::FormatDocs.new(syntax: @plugins.syntax)
-        @toggle_reading = UseCases::ToggleReading.new(buffers: @buffers, format_docs: @format_docs)
+        @toggle_reading = UseCases::ToggleReading.new(buffers: @buffers, format_docs: @format_docs, terminal: terminal)
         show_docs = UseCases::ShowCompletionDocs.new(menu: @completion_menu, source: completions, open_float: @open_float, close_float: @close_float, format_docs: @format_docs)
         open_popup = UseCases::OpenCompletionPopup.new(menu: @completion_menu, open_float: @open_float, close_float: @close_float, close_completion: close_completion)
         @show_completion = UseCases::ShowCompletion.new(menu: @completion_menu, source: completions, open_popup: open_popup, close_completion: close_completion, show_docs: show_docs)

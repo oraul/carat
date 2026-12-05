@@ -143,10 +143,10 @@ module Carat
         top = 0 if top < 0
         cut = state.options.icons == "ascii" ? CUT_ASCII : CUT
         lines = rows(top, list, width, cut)
-        styled = matches.empty? ? Array.new(0, nil) : styles(top, lines, width)
+        styled = matches.empty? ? Domain::SyntaxLines::NONE : styles(top, lines, width)
         query = query_row(state.cmdline, width)
         lines.insert(0, query)
-        styled.insert(0, Domain::SyntaxLine.new(text: query, start: 0, tokens: Array.new(0, 0), end_state: 0)) unless matches.empty?
+        styled.insert_first(Domain::SyntaxLine.new(text: query, start: 0, tokens: Array.new(0, 0), end_state: 0)) unless matches.empty?
         height = lines.length
         title = "#{TITLE} #{matches.length}/#{palette.names.length}"
         spec = Domain::FloatSpec.new(anchor: "editor", row: 1, col: 0, height: height, width: width, border: true, title: title, z: Z)
@@ -202,13 +202,13 @@ module Carat
       # PmenuExtra and the runs of its matched characters when it ranked
       # the entry, their Sel forms on the selected row. A cut mark is never
       # marked.
-      #: (Integer, Array[String], Integer) -> Array[untyped]
+      #: (Integer, Array[String], Integer) -> Domain::SyntaxLines
       def styles(top, lines, width)
         palette = @palette
         query = bare(palette.query)
         room = label_room(width)
         named = named?(width)
-        out = Array.new(0, nil)
+        out = Domain::SyntaxLines.new
         i = 0
         while i < lines.length
           r = top + i
@@ -230,7 +230,7 @@ module Carat
             tokens << (selected ? Domain::Highlight::POPUP_MENU_EXTRA_SELECTED : Domain::Highlight::POPUP_MENU_EXTRA)
             mark(tokens, query, name, name.start_with?(":") ? 1 : 0, from, char_count(name, kept_bytes(name, NAME_WIDTH)), selected) if field == 0
           end
-          out << Domain::SyntaxLine.new(text: lines[i], start: 0, tokens: tokens, end_state: 0)
+          out.add(Domain::SyntaxLine.new(text: lines[i], start: 0, tokens: tokens, end_state: 0))
           i += 1
         end
         out

@@ -1,0 +1,8 @@
+ok   each non-empty row starts with its own count of spaces, an empty row stays empty
+ok   each span moves with its row, in the order it paints, a row of 0 staying
+ok   a row of 0 cells keeps its text
+ok   and its spans
+ok   a prose row starts at the margin
+ok   its strong span moves with it
+ok   a table row starts at least at the margin
+domain_docs_text_shift: 7 passed, 0 failed

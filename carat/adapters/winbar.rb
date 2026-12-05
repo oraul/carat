@@ -16,9 +16,20 @@ module Carat
     # the path, bold in TabLineName, no accent fill, the rest of the row in
     # TabLineFill, cut at the window's right edge. Every string written is
     # already stored, so a winbar costs no object per frame.
+    #
+    # The winbar of a reading view is drawn on the page's background: one
+    # space, the viewed file's name (the last part of the path in the
+    # buffer's title) in the text color, the separator in the faint tone,
+    # and the section, the text of the nearest heading at or above the
+    # window's cursor row (Buffer#outline), in the dim tone; with no heading
+    # there, the name alone. The tones are the markup groups of those roles.
     class Winbar
       SEPARATOR = " › "
       ASCII_SEPARATOR = " > "
+      # The tones of a reading view's winbar: the text color, faint, dim.
+      READING_NAME = Domain::Highlight::MARKUP_HEADING
+      READING_MARK = Domain::Highlight::MARKUP_MARK
+      READING_SECTION = Domain::Highlight::MARKUP_MINOR
 
       attr_reader :symbols #: Domain::SymbolRequest
 
@@ -33,6 +44,7 @@ module Carat
       def paint(frame, window, row, current, ascii)
         x = window.col
         limit = x + window.width
+        return paint_reading(frame, window, row, ascii) if window.buffer.reading?
         frame.blank(row, x, limit)
         frame.fill(row, x, limit, Domain::Highlight::TAB_LINE_FILL)
         quiet = Domain::Highlight::TAB_LINE
@@ -65,6 +77,33 @@ module Carat
           end
         end
         frame.put_within(row, c, " ", quiet, limit)
+      end
+
+      private
+
+      # Paints the winbar of a reading view on the frame row.
+      #: (Domain::Frame, Domain::Window, Integer, bool) -> void
+      def paint_reading(frame, window, row, ascii)
+        x = window.col
+        limit = x + window.width
+        buffer = window.buffer
+        frame.blank(row, x, limit)
+        frame.fill(row, x, limit, Domain::Highlight::NORMAL)
+        title = buffer.title
+        c = frame.put_from(row, x + 1, title, buffer.reading_name_start, READING_NAME, limit)
+        found = section_row(buffer.outline, window.cursor.row)
+        return if found < 0
+        c = frame.put_within(row, c, ascii ? ASCII_SEPARATOR : SEPARATOR, READING_MARK, limit)
+        frame.put_within(row, c, buffer.outline[found], READING_SECTION, limit)
+      end
+
+      # The row of the nearest heading at or above row in the outline, -1
+      # for none.
+      #: (Array[String], Integer) -> Integer
+      def section_row(outline, row)
+        i = row < outline.length ? row : outline.length - 1
+        i -= 1 while i >= 0 && outline[i].empty?
+        i
       end
     end
   end

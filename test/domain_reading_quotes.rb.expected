@@ -1,0 +1,26 @@
+ok   A quote has no bar: it starts 3 cells in, dim italic
+ok   a quote inside a quote starts 3 cells further in
+ok   a quote at four depths starts 12 cells in
+ok   a quote's inline marks are drawn over its tone
+ok   a bare quote marker parts a quote's paragraphs by a blank row
+ok   a list inside a quote keeps its mark and starts inside the quote
+ok   A callout names its kind: the tag goes, the word is dim, the text follows
+ok   a warning adds a triangle in the warning tone before its word
+ok   a caution adds one too
+ok   a tip, an important, and a lower-case tag take their words
+ok   An unknown callout tag stays text
+ok   a tag after more text is text
+ok   a tag outside a quote is text
+ok   A wrapped quote hangs at its text column
+ok   a wrapped nested quote hangs at its own column
+ok   A two-line quote at 60 columns reads as one row indented 3 cells
+ok   Two indented code lines in a quote keep their rows inside the quote's indent
+ok   A quote line mixing spaces and markers reads b indented 6 cells
+ok   the same line joins the quote row before it
+ok   quote lines of another depth stay apart
+ok   A flowed quote wider than the measure starts every row at the quote's text column, none wider than 60 columns:    The reading view flows the lines of a block quote into|   one text, and wraps it at the measure of the window, its|   indent starting every row.
+ok   A quote has no bar: no row of the unicode or the ascii set holds one
+ok   a warning's triangle is ! under ascii
+ok   The ascii set draws plain characters in a callout and a quote
+ok   a documentation float keeps a bar per level and reads a callout tag as text
+domain_reading_quotes: 25 passed, 0 failed

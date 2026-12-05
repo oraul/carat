@@ -257,6 +257,7 @@ Rules: `docs/architecture.md`, Entities; `docs/architecture.md`, Syntax path.
 - `carat/domain/highlight.rb`: `Highlight`
 - `carat/domain/syntax_cache.rb`: `SyntaxCache`
 - `carat/domain/syntax_line.rb`: `SyntaxLine`
+- `carat/domain/syntax_lines.rb`: `SyntaxLines`
 - `carat/domain/syntax_table.rb`: `SyntaxTable`
 - `carat/domain/theme.rb`: `Theme`
 - `carat/domain/themes.rb`: `Themes`
@@ -294,11 +295,13 @@ Rules: `docs/architecture.md`, Entities.
 - `carat/domain/definition_request.rb`: `DefinitionRequest`
 - `carat/domain/diagnostic.rb`: `Diagnostic`
 - `carat/domain/diagnostic_list.rb`: `DiagnosticList`
+- `carat/domain/docs_surface.rb`: `DocsSurface`
 - `carat/domain/docs_text.rb`: `DocsText`
 - `carat/domain/hover_request.rb`: `HoverRequest`
 - `carat/domain/jump_list.rb`: `JumpList`
 - `carat/domain/language_server.rb`: `LanguageServer`
 - `carat/domain/markdown_text.rb`: `MarkdownText`
+- `carat/domain/reading_state.rb`: `ReadingState`
 - `carat/domain/rpc_framer.rb`: `RpcFramer`
 - `carat/domain/service_message.rb`: `ServiceMessage`
 - `carat/domain/signature_request.rb`: `SignatureRequest`
@@ -1121,6 +1124,7 @@ Rules: docs/conventions.md Testing.
 - `test/adapters_selected_row.rb`
 - `test/adapters_status_bar.rb`
 - `test/adapters_tab_bar.rb`
+- `test/adapters_winbar_reading.rb`
 - `test/adapters_whitespace_marks.rb`
 - `test/domain_display_width.rb`
 - `test/domain_filetype.rb`
@@ -1244,6 +1248,23 @@ Rules: docs/conventions.md Testing.
 - `test/editor_lsp.rb`
 - `test/json.rb`
 - `test/use_cases_toggle_reading.rb`
+- `test/use_cases_docs_surface.rb`
+- `test/domain_reading_headings.rb`
+- `test/domain_reading_inline.rb`
+- `test/domain_buffer_from_docs.rb`
+- `test/domain_reading_lists.rb`
+- `test/domain_reading_quotes.rb`
+- `test/domain_reading_records.rb`
+- `test/domain_reading_tables.rb`
+- `test/domain_table_cells.rb`
+- `test/domain_reading_hang.rb`
+- `test/domain_reading_code.rb`
+- `test/use_cases_reading_colour.rb`
+- `test/domain_reading_rules.rb`
+- `test/domain_reading_footnotes.rb`
+- `test/domain_reading_front_matter.rb`
+- `test/domain_reading_diagram.rb`
+- `test/domain_docs_text_shift.rb`
 
 ### Driver and port tests
 
@@ -1436,6 +1457,7 @@ Rules: CLAUDE.md Hard rules and docs/conventions.md Commands.
 - `tools/git_tools_docs_test.sh`
 - `tools/glass_warm_plan_test.sh`
 - `tools/guard_lows_test.sh`
+- `tools/reading_look_test.sh`
 - `tools/reading_mermaid_sprint_test.sh`
 - `tools/readme_rewrite_test.sh`
 - `tools/spinel_pin_test.sh`

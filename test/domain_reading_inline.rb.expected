@@ -1,0 +1,20 @@
+ok   A code span keeps its markers: ** and _ stay as written, on the raise
+ok   a backslash inside a code span is a byte of it
+ok   a bracket inside a code span opens no link
+ok   emphasis inside a code span is no run
+ok   a tilde pair inside a code span is text
+ok   a code span inside strong keeps both spans
+ok   a code span after emphasis markers still closes
+ok   a code span with a non-ASCII byte keeps its columns
+ok   a code span left open has no span
+ok   Inline marks in their tones: a link, strong, italic, and struck text
+ok   a link's target never shows inline
+ok   struck text drops its tildes
+ok   a tilde pair between spaces is text
+ok   a struck run left open has no span, its tildes dropped as a strong run's markers are
+ok   one tilde is text
+ok   strong and italic keep their marks
+ok   a float's code span keeps its markers and its @markup.raw group
+ok   a float draws a tilde pair as text
+ok   a float's strong and italic are as they were
+domain_reading_inline: 19 passed, 0 failed

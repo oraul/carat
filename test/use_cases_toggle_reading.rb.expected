@@ -1,37 +1,36 @@
-ok   the reading view of notes.md reads Notes||Read the guide.||• one|• two||│ quoted|│ │ twice||────────────────────||┌───────┐|│ x = 1 │|└───────┘
+ok   the reading view of notes.md reads     Notes||    Read the guide.||    •  one|    •  two||       quoted|          twice||                                     ──────||    x = 1                                                                ruby 
 ok   the view is a scratch buffer titled [reading] notes.md
-ok   the heading row is drawn in @markup.heading
-ok   the framed code row's spans [2, 5, 123] lie on x = 1, columns 2 to 7, none on the frame
-ok   the window draws the view's first row with no line number
-ok   a 120-column window reads at a measure of at most 80 columns
+ok   the title row is drawn in @markup.heading.title, past its margin
+ok   the code row's spans [2, 76, 127, 73, 4, 129] are the raise over columns 2 to 77 and the label ruby at its right
+ok   the window draws the winbar, a blank row, and the view's first row with no line number
+ok   a 120-column window reads at a measure of 72 columns, 24 cells in
+ok   the measure is min(72, W - 4) and the margin max(2, (W - 72) / 2): 4 and 72 at 80, 2 and 56 at 60, 14 and 72 at 100
+ok   the surface's measure, margin, and figure: a window under 6 columns still draws at a measure of 1, and the figure is the window less 4
+ok   a table wider than the measure is centred in the window, within columns 2 to 77, and one that fits starts at the margin
 ok   the toggle again shows notes.md with its cursor where it was
 ok   the source notes.md left the buffer list
 ok   the toggle in a view whose source is closed is refused and the view still shows
 ok   a Ruby buffer is refused with Not a Markdown buffer
 ok   a .MARKDOWN path is Markdown in any case
-ok   under ascii the view reads Notes||Read the guide.||* one|* two||| quoted|| | twice||--------------------||+-------+|| x = 1 ||+-------+
+ok   under ascii the view reads     Notes||    Read the guide.||    *  one|    *  two||       quoted|          twice||                                     ------||    x = 1                                                                ruby 
 ok   under ascii the view and the whole screen hold no code point above 127, so no box cell
 ok   escape sequences and controls in the file are dropped
 ok   40,000 lines keep at most 10,000 reading rows
 ok   a megabyte line reads at most 262,144 bytes into at most 10,000 rows
-ok   a 100-column window draws the table aligned:
-┌───────┬───────────┬───────┐
-│ Name  │   Kind    │  Size │
-├───────┼───────────┼───────┤
-│ alpha │   file    │    12 │
-│ be    │ directory │ 3,400 │
-└───────┴───────────┴───────┘
-and the wide one at the 80-column measure
-ok   a 60-column window wraps the wide table's cells within 60 columns:
-┌────────────────┬─────────┬───────────────────────────────┐
-│ Option         │ Default │                       Meaning │
-├────────────────┼─────────┼───────────────────────────────┤
-│ option.icons   │ unicode │    the glyph set the borders, │
-│                │         │   bullets, and bars are drawn │
-│                │         │                          from │
-│ option.jumptab │  keep   │   where a jump to a file with │
-│                │         │               no tab opens it │
-└────────────────┴─────────┴───────────────────────────────┘
-ok   under ascii the tables' borders are +, -, and |, and the screen holds no box character
+ok   a 100-column window draws the table aligned from the margin:
+Name      Kind       Size
+─────────────────────────
+alpha     file         12
+be      directory   3,400
+and the wide one centred, 86 columns wide
+ok   a 60-column window wraps the wide table's cells within 56 columns, from column 2:
+Option           Default                         Meaning
+────────────────────────────────────────────────────────
+option.icons     unicode      the glyph set the borders,
+                             bullets, and bars are drawn
+                                                    from
+option.jumptab    keep       where a jump to a file with
+                                         no tab opens it
+ok   under ascii the tables' rule is -, and the screen holds no box character
 ok   a 60-column window shows a two-line paragraph and a two-line quote each as one row
-use_cases_toggle_reading: 20 passed, 0 failed
+use_cases_toggle_reading: 23 passed, 0 failed

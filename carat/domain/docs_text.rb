@@ -1,4 +1,5 @@
 require_relative "syntax_line"
+require_relative "syntax_lines"
 
 module Carat
   module Domain
@@ -8,13 +9,32 @@ module Carat
     # later span of a row is drawn over an earlier one; and per row the
     # language its fence names ("" outside fenced code or for a fence
     # that names none) and its fenced block's number (0 outside fenced
-    # code). MarkdownText builds one and wraps it into another; styles
+    # code), and whether it is a figure's row (a table or a code band,
+    # which the reading surface places apart from the prose), and the
+    # prefix of a row, the cells before its text as parse read it (bars,
+    # spaces, a bullet or a mark, a code block's indent), which a wrapped
+    # row hangs under ("" for a row with none, a figure's included), and
+    # the numbers of the fenced blocks a syntax highlighter tokenized
+    # (lit), which the reading surface draws with no label, and the names
+    # of the footnotes in the order of their first use (notes) with whether
+    # the icon set is plain (ascii), which number a reference and the marks
+    # it is drawn with, and whether a row is a heading's (headings), which
+    # the reading view's winbar names its section by (outline).
+    # MarkdownText builds one and wraps it into another; styles
     # gives a buffer its rows' tokens. A Struct record.
-    class DocsText < Struct.new(:texts, :spans, :syntaxes, :blocks, keyword_init: true)
+    class DocsText < Struct.new(:texts, :spans, :syntaxes, :blocks, :figures, :prefixes, :lit, :notes, :ascii, :headings, keyword_init: true)
       # @rbs @texts: Array[String]
       # @rbs @spans: Array[Integer]
       # @rbs @syntaxes: Array[String]
       # @rbs @blocks: Array[Integer]
+      # @rbs @figures: Array[bool]
+      # @rbs @prefixes: Array[String]
+      # @rbs @lit: Array[Integer]
+      # @rbs @notes: Array[String]
+      # @rbs @ascii: bool
+      # @rbs @headings: Array[bool]
+
+      SUPERSCRIPTS = ["⁰", "¹", "²", "³", "⁴", "⁵", "⁶", "⁷", "⁸", "⁹"]
 
       #: () -> void
       def initialize
@@ -23,6 +43,12 @@ module Carat
         self.spans = Array.new(0, 0)
         self.syntaxes = []
         self.blocks = Array.new(0, 0)
+        self.figures = Array.new(0, false)
+        self.prefixes = []
+        self.lit = Array.new(0, 0)
+        self.notes = []
+        self.ascii = false
+        self.headings = Array.new(0, false)
       end
 
       # The number of rows.
@@ -54,14 +80,128 @@ module Carat
         texts << text
         syntaxes << syntax
         blocks << block
+        figures << false
+        prefixes << ""
+        headings << false
         texts.length - 1
       end
 
-      # Makes text the last row's text: MarkdownText.parse hands it a
-      # copy of the row it then grows in place as a paragraph flows.
+      # Whether a row is a heading's (the first row of a wrapped one).
+      #: (Integer) -> bool
+      def heading?(row)
+        headings[row]
+      end
+
+      # Marks a row as a heading's.
+      #: (Integer) -> void
+      def mark_heading(row)
+        headings[row] = true
+      end
+
+      # One string per row for Buffer#outline: a heading's row without its
+      # margin or lead, "" for every other row.
+      #: () -> Array[String]
+      def outline
+        out = [""]
+        out.clear
+        row = 0
+        while row < texts.length
+          out << (headings[row] ? texts[row].strip : "")
+          row += 1
+        end
+        out
+      end
+
+      # The prefix of a row, "" for a row with none.
+      #: (Integer) -> String
+      def prefix(row)
+        prefixes[row]
+      end
+
+      # Gives a row its prefix, the cells before its text.
+      #: (Integer, String) -> void
+      def set_prefix(row, text)
+        prefixes[row] = text
+      end
+
+      # Records that the highlighter tokenized the fenced block of that
+      # number.
+      #: (Integer) -> void
+      def mark_lit(block)
+        lit << block unless lit?(block)
+      end
+
+      # Whether the highlighter tokenized the fenced block of that number.
+      #: (Integer) -> bool
+      def lit?(block)
+        lit.include?(block)
+      end
+
+      # The number of the footnote named name, 1 for the first name used:
+      # a name not used before is added.
+      #: (String) -> Integer
+      def note_number(name)
+        found = notes.index(name)
+        return found + 1 unless found.nil?
+        notes << name
+        notes.length
+      end
+
+      # The mark of footnote number n: its digits as superscripts, or a
+      # caret and the digits when the icon set is plain.
+      #: (Integer) -> String
+      def note_mark(n)
+        out = ascii ? +"^" : +""
+        digits = n.to_s
+        i = 0
+        while i < digits.length
+          digit = digits.getbyte(i).to_i - 0x30
+          out << (ascii ? digits[i].to_s : SUPERSCRIPTS[digit])
+          i += 1
+        end
+        out
+      end
+
+      # Whether a row is a figure's: a table row or a code band row.
+      #: (Integer) -> bool
+      def figure?(row)
+        figures[row]
+      end
+
+      # Makes the rows from row on figure rows.
+      #: (Integer) -> void
+      def mark_figures(row)
+        i = row
+        while i < figures.length
+          figures[i] = true
+          i += 1
+        end
+      end
+
+      # Starts each non-empty row with as many spaces as starts holds for
+      # it (one count per row, 0 for a row that stays) and moves its spans
+      # right by as many, in one pass over the spans.
+      #: (Array[Integer]) -> void
+      def shift_rows(starts)
+        row = 0
+        while row < texts.length
+          cells = starts[row]
+          texts[row] = (" " * cells) + texts[row] if cells > 0 && !texts[row].empty?
+          row += 1
+        end
+        i = 0
+        while i + 3 < spans.length
+          spans[i + 1] += starts[spans[i]]
+          i += 4
+        end
+      end
+
+      # Joins text to the end of the last row, in place: a flowing
+      # paragraph or quote adds a line at a time, so the row is grown, not
+      # copied at each line.
       #: (String) -> void
-      def last_line=(text)
-        texts[texts.length - 1] = text
+      def append_to_last(text)
+        texts[texts.length - 1] << text
       end
 
       # Adds a span of the row over the columns [from, to), when it holds
@@ -109,6 +249,9 @@ module Carat
           texts.pop
           syntaxes.pop
           blocks.pop
+          figures.pop
+          prefixes.pop
+          headings.pop
         end
         drop_spans(texts.length)
       end
@@ -132,12 +275,12 @@ module Carat
 
       # A SyntaxLine per row, of the row's own string and its tokens, for
       # Buffer#styles.
-      #: () -> Array[untyped]
+      #: () -> SyntaxLines
       def styles
-        out = Array.new(0, nil)
+        out = SyntaxLines.new
         row = 0
         while row < texts.length
-          out << SyntaxLine.new(text: texts[row], start: 0, tokens: tokens_of(row), end_state: 0)
+          out.add(SyntaxLine.new(text: texts[row], start: 0, tokens: tokens_of(row), end_state: 0))
           row += 1
         end
         out

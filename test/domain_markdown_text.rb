@@ -19,7 +19,7 @@ module DomainMarkdownTextTest
   def self.texts(text, set)
     raw = D::MarkdownText::RAW_LIMIT
     limit = D::MarkdownText::ROW_LIMIT
-    D::MarkdownText.wrap(D::MarkdownText.parse(text, set, raw, limit, 40), 40, set, limit, false).texts
+    D::MarkdownText.wrap(D::MarkdownText.parse(text, set, raw, limit, D::DocsSurface.float(40)), set, limit, D::DocsSurface.float(40)).texts
   end
 
   # The rows of a document in the ascii set, joined with "|". A typed
@@ -35,7 +35,7 @@ module DomainMarkdownTextTest
   def self.inline_of(text)
     doc = D::DocsText.new
     doc.add_row("", "", 0)
-    out = D::MarkdownText.inline(text.to_s, 0, doc, 0)
+    out = D::MarkdownText.inline(text.to_s, 0, doc, 0, false)
     "#{out}|#{span_names(doc)}"
   end
 
@@ -43,13 +43,13 @@ module DomainMarkdownTextTest
   def self.reading(text)
     raw = D::MarkdownText::READING_RAW_LIMIT
     limit = D::MarkdownText::READING_ROW_LIMIT
-    D::MarkdownText.wrap(D::MarkdownText.parse(text, "unicode", raw, limit, 80), 80, "unicode", limit, false).texts
+    D::MarkdownText.wrap(D::MarkdownText.parse(text, "unicode", raw, limit, D::DocsSurface.float(80)), "unicode", limit, D::DocsSurface.float(80)).texts
   end
 
   # The spans of a document wrapped at width cells, each as row:start+
   # length name, joined with spaces. A typed helper, as rows is.
   def self.spans(text, width)
-    span_names(D::MarkdownText.wrap(D::MarkdownText.parse(text.to_s, "unicode", D::MarkdownText::RAW_LIMIT, D::MarkdownText::ROW_LIMIT, width.to_i), width.to_i, "unicode", D::MarkdownText::ROW_LIMIT, false))
+    span_names(D::MarkdownText.wrap(D::MarkdownText.parse(text.to_s, "unicode", D::MarkdownText::RAW_LIMIT, D::MarkdownText::ROW_LIMIT, D::DocsSurface.float(width.to_i)), "unicode", D::MarkdownText::ROW_LIMIT, D::DocsSurface.float(width.to_i)))
   end
 
   # The spans of a document, each as row:start+length name, joined with
@@ -72,22 +72,24 @@ module DomainMarkdownTextTest
 
   # The rows of a document read with the reading caps in an icon set at
   # width cells, joined with newlines, as a reading view shows them but
-  # for its fenced code, left unframed. A typed helper, as rows is.
+  # for its fenced code, left indented. A typed helper, as rows is.
   def self.drawn(text, set, width)
     raw = D::MarkdownText::READING_RAW_LIMIT
     limit = D::MarkdownText::READING_ROW_LIMIT
     cells = width.to_i
-    D::MarkdownText.wrap(D::MarkdownText.parse(text.to_s, set.to_s, raw, limit, cells), cells, set.to_s, limit, false).texts.join("\n")
+    D::MarkdownText.wrap(D::MarkdownText.parse(text.to_s, set.to_s, raw, limit, D::DocsSurface.float(cells)), set.to_s, limit, D::DocsSurface.float(cells)).texts.join("\n")
   end
 
   # The document of a text read as the reading view reads it, its
-  # fenced code framed, in an icon set at width cells. A typed helper,
-  # as rows is.
+  # fenced code as a band, in an icon set at width cells, on a reading
+  # surface with no margin, so the rows are the text's own. A typed
+  # helper, as rows is.
   def self.framed_doc(text, set, width)
     raw = D::MarkdownText::READING_RAW_LIMIT
     limit = D::MarkdownText::READING_ROW_LIMIT
     cells = width.to_i
-    D::MarkdownText.wrap(D::MarkdownText.parse(text.to_s, set.to_s, raw, limit, cells), cells, set.to_s, limit, true)
+    surface = D::DocsSurface.new(page: true, band: true, measure: cells, margin: 0, figure: cells)
+    D::MarkdownText.wrap(D::MarkdownText.parse(text.to_s, set.to_s, raw, limit, surface), set.to_s, limit, surface)
   end
 
   # Whether every row of the text, split at newlines, is width
@@ -174,7 +176,7 @@ module DomainMarkdownTextTest
       ["strong and emphasized runs", ["Use **map** or _each_.", 40], "0:4+3 @markup.strong 0:11+4 @markup.italic"],
       ["a code span", ["Call `x.y` now", 40], "0:5+3 @markup.raw"],
       ["a link's and an image's text", ["See [each](#e) or ![logo](a.png)", 40], "0:4+4 @markup.link.label 0:12+4 @markup.link.label"],
-      ["emphasis inside a code span is no run", ["`a *b* c`", 40], "0:0+5 @markup.raw"],
+      ["emphasis inside a code span is no run", ["`a *b* c`", 40], "0:0+7 @markup.raw"],
       ["a run left open has no span", ["**open and `shut`", 40], "0:9+4 @markup.raw"],
       ["a heading's run over the heading", ["# Use *map*", 40], "0:0+7 @markup.heading 0:4+3 @markup.italic"],
       ["a bullet's and a quote's runs after their prefix", ["- **a**\n\n> `b`", 40], "0:2+1 @markup.strong 2:2+1 @markup.raw"],
@@ -186,9 +188,9 @@ module DomainMarkdownTextTest
     ]) do |input|
       spans(input[0], input[1])
     end
-    doc = D::MarkdownText.parse("```ruby\nx = 1\n```\n\n~~~ rb extra\ny\n~~~\n```\nz\n```", "unicode", D::MarkdownText::RAW_LIMIT, D::MarkdownText::ROW_LIMIT, 40)
+    doc = D::MarkdownText.parse("```ruby\nx = 1\n```\n\n~~~ rb extra\ny\n~~~\n```\nz\n```", "unicode", D::MarkdownText::RAW_LIMIT, D::MarkdownText::ROW_LIMIT, D::DocsSurface.float(40))
     t.assert_equal([4, "ruby", 1, "", 0, "rb", 2, "", 3], [doc.count, doc.syntax(0), doc.block(0), doc.syntax(1), doc.block(1), doc.syntax(2), doc.block(2), doc.syntax(3), doc.block(3)], "a fence's first word is its language, and each fenced block has its number")
-    styled = D::MarkdownText.wrap(D::MarkdownText.parse("# T\n\nx", "unicode", D::MarkdownText::RAW_LIMIT, D::MarkdownText::ROW_LIMIT, 40), 40, "unicode", D::MarkdownText::ROW_LIMIT, false)
+    styled = D::MarkdownText.wrap(D::MarkdownText.parse("# T\n\nx", "unicode", D::MarkdownText::RAW_LIMIT, D::MarkdownText::ROW_LIMIT, D::DocsSurface.float(40)), "unicode", D::MarkdownText::ROW_LIMIT, D::DocsSurface.float(40))
     buffer = D::Buffer.new(lines: styled.texts, path: nil, line_ending: "\n")
     buffer.styles = styled.styles
     t.assert_equal([true, [0, 1, D::Highlight::MARKUP_HEADING], 0, false], [buffer.styled?, buffer.style_at(0, buffer.line(0)).tokens, buffer.style_at(2, buffer.line(2)).tokens.length, buffer.style_at(0, "T").equal?(buffer.style_at(0, buffer.line(0)))], "styles gives each row its tokens, kept for the row's own string")
@@ -239,11 +241,11 @@ module DomainMarkdownTextTest
     # The edges of a table. Rows are [label, [document, width], rows joined with newlines].
     t.cases([
       ["a separator of another cell count makes no table, its line flowing as text", ["a | b\n|---|", 40], "a | b |---|"],
-      ["a measure too narrow for two cells a column keeps the source", ["| a | b | c |\n|---|---|---|", 15], "| a | b | c |||---|---|---|"],
+      ["a measure too narrow for two cells a column shows the headers, a row each", ["| a | b | c |\n|---|---|---|", 15], "a|b|c"],
       # markdown-reading-c, requirement "The reading view flows paragraphs
       # and quotes to the measure": a table the width cannot draw ends
-      # the flow, each of its lines its own row.
-      ["a measure too narrow keeps each table line its own row, unflowed", ["| a | b | c |\n|---|---|---|\n| alpha | bc |\ntext", 15], "| a | b | c |||---|---|---||| alpha | bc ||text"],
+      # the flow, its records each their own rows.
+      ["a measure too narrow draws a record per body row, unflowed", ["| a | b | c |\n|---|---|---|\n| alpha | bc |\ntext", 15], "a  alpha|b  bc|c|text"],
       ["a short row is padded, a long one cut, markup and escapes read out", ["a | b\n---|---\n**x** |\n`y` | z \\| w | extra", 40], "┌────┬───────┐|│ a  │ b     │|├────┼───────┤|│ x  │       │|│ y  │ z | w │|└────┴───────┘"],
       ["text right after a table is its own row", ["| a |\n| - |\n| b |\nafter", 40], "┌────┐|│ a  │|├────┤|│ b  │|└────┘|after"],
       ["a table after text is parted by a blank row", ["before\n\n| a |\n|:-:|", 40], "before||┌────┐|│ a  │|└────┘"],
@@ -265,7 +267,7 @@ module DomainMarkdownTextTest
     ]) do |text|
       drawn(text, "unicode", 40).split("\n").join("|")
     end
-    capped = D::MarkdownText.parse("a\n\n| x |\n|---|\n| y |", "unicode", D::MarkdownText::RAW_LIMIT, 2, 40)
+    capped = D::MarkdownText.parse("a\n\n| x |\n|---|\n| y |", "unicode", D::MarkdownText::RAW_LIMIT, 2, D::DocsSurface.float(40))
     t.assert_equal(2, capped.count, "a table after a gap at a cap of two rows keeps the parsed rows at the cap")
 
     # Paragraphs and quotes flow (markdown-reading-c, scenarios "A
@@ -311,22 +313,23 @@ module DomainMarkdownTextTest
     mixed = " >  >  b"
     t.assert_equal([7, 4, 4, 6, -1], [D::MarkdownText.marker_end(mixed), D::MarkdownText.flow_key("> > a"), D::MarkdownText.flow_key(mixed), D::MarkdownText.marker_end(">     > x"), D::MarkdownText.flow_key(">     > x")], "a line mixing spaces and markers is cut at one byte by all readers, and a marker after an indented code line in a quote is text")
 
-    # markdown-reading-d, scenarios "A heading in the reading view" and
-    # "A framed code block".
+    # markdown-reading-d, scenario "A heading in the reading view", and
+    # markdown-reading, requirement "The reading view draws fenced code as
+    # a band": a band is 4 cells wider than the measure and holds no frame.
     look = framed_doc("## Title\n\n```ruby\nx = 1\nyy = 22\n```", "unicode", 60)
-    frame = ["Title", "", "┌" + "─" * 9 + "┐", "│ x = 1   │", "│ yy = 22 │", "└" + "─" * 9 + "┘"].join("|")
-    t.assert_equal([frame, "0:0+5 @markup.heading 3:2+5 @markup.raw.block 4:2+7 @markup.raw.block"], [look.texts.join("|"), span_names(look)], "a heading reads in @markup.heading and a fenced block in a frame, its code in @markup.raw.block: #{frame}")
-    # markdown-reading-d, scenario "A code line wider than the measure".
+    band = ["Title", "", "  x = 1" + " " * 52 + "ruby ", "  yy = 22" + " " * 55].join("|")
+    t.assert_equal([band, "0:0+5 @markup.heading 2:0+64 @markup.raise 2:59+4 @markup.raise.label 3:0+64 @markup.raise"], [look.texts.join("|"), span_names(look)], "a heading reads in @markup.heading and a fenced block on a band, its code in @markup.raise: #{band}")
+    # markdown-reading, scenario "A code line wider than the band".
     long_code = framed_doc("```\n" + "a" * 30 + "\n```", "unicode", 20).texts.join("\n")
-    t.assert_equal([4, true, "│ " + "a" * 14 + "   │"], [long_code.split("\n").length, even?(long_code, 20), long_code.split("\n")[2].to_s], "a code line wider than 20 columns goes on in the next framed row, every row 20 wide:\n#{long_code}")
-    # The edges of a frame. Rows are [label, [document, icon set, width],
+    t.assert_equal([2, true, "\u21AA " + "a" * 10 + " " * 12], [long_code.split("\n").length, even?(long_code, 24), long_code.split("\n")[1].to_s], "a code line wider than 20 columns goes on in the next band row, every row 24 wide:\n#{long_code}")
+    # The edges of a band. Rows are [label, [document, icon set, width],
     # rows joined with "|"].
     t.cases([
-      # markdown-reading-d, scenario "A framed code block under ascii".
-      ["a framed code block under ascii is drawn with +, -, and |", ["```\nx\n```", "ascii", 40], "+---+|| x ||+---+"],
-      ["a blank line inside fenced code is a blank framed row", ["```\na\n\nb\n```", "unicode", 40], "┌───┐|│ a │|│   │|│ b │|└───┘"],
-      ["two fenced blocks are two frames", ["```\na\n```\n\n```\nb\n```", "unicode", 40], "┌───┐|│ a │|└───┘||┌───┐|│ b │|└───┘"],
-      ["a measure under six columns keeps the code indented", ["```\nx\n```", "unicode", 5], "  x"]
+      # markdown-reading, scenario "A code band under ascii".
+      ["a code band under ascii is drawn with spaces and no character above 127", ["```\nx\n```", "ascii", 40], "  x" + " " * 36 + "code "],
+      ["a blank line inside fenced code is a blank row of the band", ["```\na\n\nb\n```", "unicode", 40], "  a" + " " * 36 + "code | " + " " * 43 + "|  b" + " " * 41],
+      ["two fenced blocks are two bands", ["```\na\n```\n\n```\nb\n```", "unicode", 40], "  a" + " " * 36 + "code ||  b" + " " * 36 + "code "],
+      ["a measure under six columns still draws a band", ["```\nx\n```", "unicode", 5], "  x code "]
     ]) do |input|
       framed_doc(input[0], input[1], input[2]).texts.join("|")
     end

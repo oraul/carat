@@ -1,0 +1,24 @@
+ok   A bullet list nests up to four levels, a fifth drawn at the fourth
+ok   a nested level is told by the items it is inside of, not by its spaces
+ok   a list after a paragraph starts again at the first level
+ok   a blank row between items stays one row
+ok   a blank row between lists stays one row
+ok   an item's inline marks are drawn after its mark
+ok   An ordered list aligns its numbers: 9. under 10., its numbers dim
+ok   a list of nine items keeps one-digit numbers, its text at the bullet-text column
+ok   a later list is aligned apart from the one before it
+ok   a nested ordered list is aligned apart from its parent
+ok   a closing parenthesis stays the number's delimiter
+ok   A task list: an open task on the mark, a done one dim with its text
+ok   a task mark with no text still draws
+ok   a bracket pair with no space after it is text
+ok   a task inside a nested list takes its level
+ok   A wrapped item hangs under its text
+ok   a wrapped ordered item hangs under its text
+ok   an ordered item of a list with two-digit numbers hangs at its text column, 4 cells in
+ok   List marks under ascii: *, -, o, and x
+ok   The ascii set draws plain characters in a list of ordered items too
+ok   The ascii set draws plain characters: a reading document under the ascii set holds no code point above 127
+ok   a float keeps its bullet and its indentation
+ok   a float draws no task mark
+domain_reading_lists: 23 passed, 0 failed

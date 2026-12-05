@@ -1,0 +1,14 @@
+ok   a reading winbar is the file name, a separator, and the section, the path's folder left out
+ok   the section is the nearest heading above the cursor's row
+ok   and a cursor on the heading's own row names it
+ok   a cursor past the last heading names the last
+ok   with no heading at or above the cursor the winbar is the file name alone
+ok   and a view with no heading shows the name alone
+ok   the title's [reading] and the folder are not drawn
+ok   the name is @markup.heading, the separator @markup.mark, the section @markup.heading.minor, the rest of the row Normal
+ok   under ascii the separator is >
+ok   a narrow window cuts the section at its edge
+ok   a reading buffer says so and where its file name starts in its title
+ok   a file name with no folder starts past the prefix, and a file buffer is not a reading buffer
+ok   a file buffer's winbar is still its path in the tab line
+adapters_winbar_reading: 13 passed, 0 failed

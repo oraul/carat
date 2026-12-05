@@ -96,4 +96,13 @@ ok   when the hold runs out the segment goes and the loop waits for nothing
 ok   advancing says whether the drawn state changed: it did when the segment appeared, not within the same frame
 ok   a narrow bar drops the progress (14) before the branch (40)
 ok   clearing ends the progress, and the hold keeps the segment shown until it runs out
-adapters_status_bar: 98 passed, 0 failed
+ok   a reading view's bar is the pill, reading, and the percent word with one cell of padding at the right
+ok   the bar is not cut at the right edge of 80 columns: All ends one cell before it
+ok   a reading view's bar holds no file name, encoding, or line and column
+ok   the pill is in its mode's group, reading and its padding in StatusLineDim
+ok   the percent word and its padding are in StatusLineDim
+ok   a longer view reads Top, the percent of the rows above, or Bot at the right
+ok   the branch keeps its place after reading
+ok   a narrow bar drops the percent before reading
+ok   another scratch buffer keeps its title, encoding, and position
+adapters_status_bar: 107 passed, 0 failed

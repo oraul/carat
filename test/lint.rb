@@ -1076,9 +1076,6 @@ module LintTest
     "carat/doubles/editor_harness.rb" => "the plugin list is the generated registry's",
     "carat/use_cases/plugins/buffer_requests.rb" => "the edit list is the plugin API's, as PluginApi::Host#edit_buffer declares it"
   }
-  UNTYPED_SHARED = {
-    "styles" => "Buffer#styles, assigned by three docs use cases: queue item hover-tidy gives it a list class and removes this line"
-  }
   ELEMENT_READER = "#: (Array[untyped], Integer) -> "
 
   # Whether a signature line takes an Array[untyped] that is not the
@@ -1833,7 +1830,7 @@ module LintTest
         j = 0
         while code.include?(" = ") && j < pinned_names.length
           name = pinned_names[j].to_s
-          if pinned_names.index(name) == j && !UNTYPED_SHARED.key?(name) && list_assignment?(code, name)
+          if pinned_names.index(name) == j && list_assignment?(code, name)
             owned = false
             k = 0
             while k < pinned_names.length

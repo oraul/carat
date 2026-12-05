@@ -1,0 +1,18 @@
+ok   The first level one heading is the title, one blank row below it
+ok   a later level one heading takes the heading tone, two blank rows above it
+ok   a level two heading too, with its two rows above kept from a paragraph with no blank row
+ok   Blank rows around a heading: two above and one below a level two, one above and none below a level three
+ok   a level three heading has one blank row above even with none in the source
+ok   Minor headings take their tone, level three in the heading tone and levels four to six in the minor
+ok   a heading draws no marker at any level
+ok   a blank run of four rows before a level two heading reads as two
+ok   every other gap stays one row
+ok   a level two heading after the title keeps two rows, the title's one below read into them
+ok   the first level one heading is the title wherever it comes, one blank row above it, and a later one has two
+ok   a heading's inline marks are drawn over its tone
+ok   a heading with a pipe is still a heading
+ok   A heading in the reading view reads its text in @markup.heading, no marker
+ok   A heading wraps under its first word: it wraps at 20 cells, every row at the left edge and none holding a marker
+ok   a heading starts at the page's margin, never hanging into it
+ok   a documentation float keeps one heading group at every level and no blank rows
+domain_reading_headings: 17 passed, 0 failed

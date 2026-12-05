@@ -56,6 +56,7 @@ ok     closes the documentation with the popup
 ok   above the word the float ends on the row above the cursor
 ok   with no room on the right the float stands on the popup's left
 ok   a long paragraph wraps at word boundaries within 60 columns
+ok   a table in an item's documentation is drawn in borders in the float
 ok   escape sequences are dropped and nesting is capped at four levels
 ok   no escape of the documentation reaches the screen
-editor_completion: 60 passed, 0 failed
+editor_completion: 61 passed, 0 failed

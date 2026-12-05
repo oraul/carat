@@ -31,7 +31,9 @@ require_relative "../docs_pr_text_review"
 require_relative "../docs_readme_progress_review"
 require_relative "../docs_start_screen_review"
 require_relative "../docs_theme_groups_review"
+require_relative "../domain_buffer_from_docs"
 require_relative "../domain_command_line_text"
+require_relative "../domain_docs_text_shift"
 require_relative "../domain_folds"
 require_relative "../domain_jump_list"
 require_relative "../adapters_key_decoder"
@@ -43,6 +45,7 @@ require_relative "../adapters_server_completions"
 require_relative "../adapters_signature"
 require_relative "../adapters_status_bar"
 require_relative "../adapters_tab_bar"
+require_relative "../adapters_winbar_reading"
 require_relative "../config_sync"
 require_relative "../domain_buffer"
 require_relative "../domain_buffer_list"
@@ -66,6 +69,18 @@ require_relative "../domain_messages"
 require_relative "../domain_options_config"
 require_relative "../domain_plugin_manifest"
 require_relative "../domain_rc_parser"
+require_relative "../domain_reading_code"
+require_relative "../domain_reading_diagram"
+require_relative "../domain_reading_footnotes"
+require_relative "../domain_reading_front_matter"
+require_relative "../domain_reading_hang"
+require_relative "../domain_reading_headings"
+require_relative "../domain_reading_inline"
+require_relative "../domain_reading_lists"
+require_relative "../domain_reading_quotes"
+require_relative "../domain_reading_records"
+require_relative "../domain_reading_rules"
+require_relative "../domain_reading_tables"
 require_relative "../domain_registers"
 require_relative "../domain_rpc_framer"
 require_relative "../domain_running_task"
@@ -77,6 +92,7 @@ require_relative "../domain_start_gem"
 require_relative "../domain_substitute"
 require_relative "../domain_syntax_cache"
 require_relative "../domain_tab_list"
+require_relative "../domain_table_cells"
 require_relative "../domain_terminal_background"
 require_relative "../domain_theme"
 require_relative "../domain_trusted_roots"
@@ -148,6 +164,7 @@ require_relative "../editor_git_signs_many"
 require_relative "../editor_git_signs_tasks"
 require_relative "../editor_git_bytes"
 require_relative "../editor_git_commit"
+require_relative "../use_cases_docs_surface"
 require_relative "../use_cases_git_transport"
 require_relative "../use_cases_git_transport_env"
 require_relative "../editor_git_push_pull"
@@ -250,6 +267,7 @@ require_relative "../use_cases_plugin_hardening"
 require_relative "../use_cases_plugin_host_base"
 require_relative "../use_cases_plugin_syntax"
 require_relative "../use_cases_plugins"
+require_relative "../use_cases_reading_colour"
 require_relative "../use_cases_toggle_reading"
 
 case ARGV[0]
@@ -279,7 +297,9 @@ when "docs_pr_text_review" then DocsPrTextReviewTest.main
 when "docs_readme_progress_review" then DocsReadmeProgressReviewTest.main
 when "docs_start_screen_review" then DocsStartScreenReviewTest.main
 when "docs_theme_groups_review" then DocsThemeGroupsReviewTest.main
+when "domain_buffer_from_docs" then DomainBufferFromDocsTest.main
 when "domain_command_line_text" then DomainCommandLineTextTest.main
+when "domain_docs_text_shift" then DomainDocsTextShiftTest.main
 when "domain_folds" then DomainFoldsTest.main
 when "domain_jump_list" then DomainJumpListTest.main
 when "adapters_key_decoder" then AdaptersKeyDecoderTest.main
@@ -291,6 +311,7 @@ when "adapters_server_completions" then AdaptersServerCompletionsTest.main
 when "adapters_signature" then AdaptersSignatureTest.main
 when "adapters_status_bar" then AdaptersStatusBarTest.main
 when "adapters_tab_bar" then AdaptersTabBarTest.main
+when "adapters_winbar_reading" then AdaptersWinbarReadingTest.main
 when "config_sync" then ConfigSyncTest.main
 when "domain_buffer" then DomainBufferTest.main
 when "domain_buffer_list" then DomainBufferListTest.main
@@ -314,6 +335,18 @@ when "domain_messages" then DomainMessagesTest.main
 when "domain_options_config" then DomainOptionsConfigTest.main
 when "domain_plugin_manifest" then DomainPluginManifestTest.main
 when "domain_rc_parser" then DomainRcParserTest.main
+when "domain_reading_code" then DomainReadingCodeTest.main
+when "domain_reading_diagram" then DomainReadingDiagramTest.main
+when "domain_reading_footnotes" then DomainReadingFootnotesTest.main
+when "domain_reading_front_matter" then DomainReadingFrontMatterTest.main
+when "domain_reading_hang" then DomainReadingHangTest.main
+when "domain_reading_headings" then DomainReadingHeadingsTest.main
+when "domain_reading_inline" then DomainReadingInlineTest.main
+when "domain_reading_lists" then DomainReadingListsTest.main
+when "domain_reading_quotes" then DomainReadingQuotesTest.main
+when "domain_reading_records" then DomainReadingRecordsTest.main
+when "domain_reading_rules" then DomainReadingRulesTest.main
+when "domain_reading_tables" then DomainReadingTablesTest.main
 when "domain_registers" then DomainRegistersTest.main
 when "domain_rpc_framer" then DomainRpcFramerTest.main
 when "domain_running_task" then DomainRunningTaskTest.main
@@ -325,6 +358,7 @@ when "domain_start_gem" then DomainStartGemTest.main
 when "domain_substitute" then DomainSubstituteTest.main
 when "domain_syntax_cache" then DomainSyntaxCacheTest.main
 when "domain_tab_list" then DomainTabListTest.main
+when "domain_table_cells" then DomainTableCellsTest.main
 when "domain_terminal_background" then DomainTerminalBackgroundTest.main
 when "domain_theme" then DomainThemeTest.main
 when "domain_trusted_roots" then DomainTrustedRootsTest.main
@@ -396,6 +430,7 @@ when "editor_git_signs_many" then EditorGitSignsManyTest.main
 when "editor_git_signs_tasks" then EditorGitSignsTasksTest.main
 when "editor_git_bytes" then EditorGitBytesTest.main
 when "editor_git_commit" then EditorGitCommitTest.main
+when "use_cases_docs_surface" then UseCasesDocsSurfaceTest.main
 when "use_cases_git_transport" then UseCasesGitTransportTest.main
 when "use_cases_git_transport_env" then UseCasesGitTransportEnvTest.main
 when "editor_git_push_pull" then EditorGitPushPullTest.main
@@ -498,6 +533,7 @@ when "use_cases_plugin_hardening" then UseCasesPluginHardeningTest.main
 when "use_cases_plugin_host_base" then UseCasesPluginHostBaseTest.main
 when "use_cases_plugin_syntax" then UseCasesPluginSyntaxTest.main
 when "use_cases_plugins" then UseCasesPluginsTest.main
+when "use_cases_reading_colour" then UseCasesReadingColourTest.main
 when "use_cases_toggle_reading" then UseCasesToggleReadingTest.main
 else
   STDERR.puts "run_all: unknown test #{ARGV[0].inspect}; add it to test/runner/run_all.rb"

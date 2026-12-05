@@ -1,6 +1,7 @@
 require_relative "../../domain/editor_state"
 require_relative "../../domain/completion_menu"
 require_relative "../../domain/markdown_text"
+require_relative "../../domain/docs_surface"
 require_relative "../../domain/display_width"
 require_relative "../../domain/buffer"
 require_relative "../../domain/window"
@@ -25,10 +26,10 @@ module Carat
     # float is replaced: the text read as rows with their markup styles
     # (FormatDocs, kept on the float's buffer) at most WIDTH cells wide,
     # at most MAX_ROWS rows and the rows free on the popup's side shown,
-    # at the popup's rows (from its first row below the cursor, ending
-    # on the row above it above), on the popup's right, or on its left
-    # when the right lacks the room and the left has it, with no border,
-    # under the popup. CloseCompletion closes it with the popup.
+    # at the popup's rows (from its first row below the cursor, ending on
+    # the row above it above), on the popup's right, or on its left when
+    # the right lacks the room and the left has it, with no border, under
+    # the popup. CloseCompletion closes it with the popup.
     class ShowCompletionDocs
       WIDTH = 60
       MAX_ROWS = 12
@@ -84,7 +85,7 @@ module Carat
       # Opens the float of the text beside the popup's spec.
       #: (Domain::EditorState, Domain::CompletionMenu, Domain::FloatSpec, Integer, String) -> void
       def open_beside(state, menu, popup, index, text)
-        docs = @format_docs.call(state, text, WIDTH, Domain::MarkdownText::RAW_LIMIT, Domain::MarkdownText::ROW_LIMIT, false)
+        docs = @format_docs.call(state, text, Domain::MarkdownText::RAW_LIMIT, Domain::MarkdownText::ROW_LIMIT, Domain::DocsSurface.float(WIDTH))
         rows = docs.texts
         return if rows.empty?
         window = state.tab.layout_window
@@ -108,9 +109,8 @@ module Carat
         col = popup.col + popup.width + pad
         col = popup.col - width - pad if cursor_col + col + width + pad > state.screen_cols && cursor_col + popup.col - width - pad >= 0
         spec = Domain::FloatSpec.new(anchor: "cursor", row: below ? 1 : -height, col: col, height: height, width: width, border: false, title: "", z: Z)
-        buffer = Domain::Buffer.new(lines: rows, path: nil, line_ending: "\n")
+        buffer = Domain::Buffer.from_docs(rows, docs.styles)
         buffer.owner = OWNER
-        buffer.styles = docs.styles
         float = Domain::FloatWindow.new(window: Domain::Window.new(buffer: buffer), spec: spec)
         return unless @open_float.call(state, float, false).ok
         menu.docs_float_id = float.id

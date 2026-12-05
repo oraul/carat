@@ -1,0 +1,14 @@
+ok   a code band at 80 columns hangs 2 cells into the margin, its code at the prose column, the empty line inside it, no frame or padding row
+ok   and every row is drawn in the raise, the label in the label group, no raw block span
+ok   the paragraph above stands at the prose column
+ok   a code line wider than the band wraps at the measure and the continuation row starts with the mark
+ok   the mark is drawn in the label group over the raise
+ok   a code band under ascii marks a wrapped row with > and holds no character above code point 127
+ok   a block fenced text and a block fenced with no name end their first rows with text and with code
+ok   each label is in the label group, one cell before the band's right edge
+ok   a highlighted block has no label
+ok   its tokens keep their groups over the raise
+ok   the label gives way to a long first line and the line is drawn whole
+ok   a band has no padding row above or below it
+ok   a documentation float keeps its two-column indent and its raw block span
+domain_reading_code: 13 passed, 0 failed

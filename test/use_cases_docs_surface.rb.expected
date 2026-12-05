@@ -1,0 +1,6 @@
+ok   the float surface is not the reading surface and holds its width as the measure and the figure, no margin
+ok   the float surface indents fenced code by two columns
+ok   the float surface draws a table in borders from the icon set
+ok   the reading surface draws fenced code its own way
+ok   toggling a file of 262,144 bytes formats at once and the port's running list stays empty
+use_cases_docs_surface: 5 passed, 0 failed

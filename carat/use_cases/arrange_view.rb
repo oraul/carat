@@ -17,7 +17,8 @@ module Carat
     # the rows between, each shown slot window gives its first row to the
     # slot's header (Slot#headed?), and, when the breadcrumbs mode shows winbars
     # (TabPage#winbar?), each file window gives its first row to its
-    # winbar. Each window scrolls vertically to keep its cursor
+    # winbar; a window showing a reading view gives its first two rows to
+    # its winbar and a blank row under it unless the mode is never. Each window scrolls vertically to keep its cursor
     # row visible with scrolloff and horizontally to keep the display
     # column of its cursor visible, read from the shared line cache. The
     # floats of the tab page are then placed over the rows above the
@@ -54,7 +55,7 @@ module Carat
         layout = state.tab.layout
         layout.arrange(tabline, 0, area, cols)
         reserve_headers(state.tab, tabline == 1)
-        reserve_winbars(layout, state.tab.winbar?(options.breadcrumbs))
+        reserve_winbars(layout, state.tab.winbar?(options.breadcrumbs), options.breadcrumbs != "never")
         id = 0
         typing = state.mode == Domain::Mode::INSERT || state.mode == Domain::Mode::REPLACE
         while id < layout.node_count
@@ -100,17 +101,22 @@ module Carat
       # shown is true, each file window of two rows or more gives its
       # first row to its winbar the same way and is marked (Window#winbar)
       # for the presenter; slot and plugin windows hold scratch buffers and
-      # keep theirs. Every other leaf is unmarked.
-      #: (Domain::Layout, bool) -> void
-      def reserve_winbars(layout, shown)
+      # keep theirs. A window showing a reading view is marked, whatever
+      # shown says, when reading_shown is true and it has three rows or
+      # more, and gives its first two rows: the winbar and a blank row
+      # that is never painted. Every other leaf is unmarked.
+      #: (Domain::Layout, bool, bool) -> void
+      def reserve_winbars(layout, shown, reading_shown)
         id = 0
         while id < layout.node_count
           if layout.node(id).leaf?
             window = layout.window_at(id)
-            marked = shown && !window.buffer.scratch? && window.height > 1
+            reading = window.buffer.reading?
+            marked = reading ? reading_shown && window.height > 2 : shown && !window.buffer.scratch? && window.height > 1
             if marked
-              window.row = window.row + 1
-              window.height = window.height - 1
+              taken = reading ? 2 : 1
+              window.row = window.row + taken
+              window.height = window.height - taken
             end
             window.winbar = marked
           end

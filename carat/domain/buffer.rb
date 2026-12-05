@@ -10,6 +10,7 @@ require_relative "folds"
 require_relative "buffer_feed"
 require_relative "filetype"
 require_relative "syntax_cache"
+require_relative "syntax_lines"
 require_relative "diagnostic_list"
 require_relative "text_lines"
 require_relative "diagnostic"
@@ -65,9 +66,12 @@ module Carat
     # marked_fold_copies pair each of them with a copy taken by
     # transaction_mark, which revert_to puts back. marked_row is the one
     # row of a plugin scratch buffer drawn as the current entry (-1 for
-    # none), cleared whenever the plugin replaces the lines. A Struct
-    # record: mutable, with a reader and a writer per member.
-    class Buffer < Struct.new(:lines, :path, :line_ending, :saved_change, :owner, :title, :keymap, :sign_layers, :changes, :id, :transaction, :last_transaction, :closed_count, :feed, :undo, :filetype, :syntax, :syntax_cache, :global_marks, :last_cursor, :diagnostics, :diagnostic_marks, :styles, :readonly, :listed, :fold_lists, :marked_folds, :marked_fold_copies, :marked_row, keyword_init: true)
+    # none), cleared whenever the plugin replaces the lines. outline is a
+    # reading view's headings, one string per row (a heading's text on its
+    # row, "" on any other; NO_OUTLINE for every other buffer), which the winbar
+    # reads the section from. A Struct record: mutable, with a reader and a
+    # writer per member.
+    class Buffer < Struct.new(:lines, :path, :line_ending, :saved_change, :owner, :title, :keymap, :sign_layers, :changes, :id, :transaction, :last_transaction, :closed_count, :feed, :undo, :filetype, :syntax, :syntax_cache, :global_marks, :last_cursor, :diagnostics, :diagnostic_marks, :styles, :readonly, :listed, :fold_lists, :marked_folds, :marked_fold_copies, :marked_row, :outline, keyword_init: true)
       # @rbs @lines: Array[String]
       # @rbs @path: String?
       # @rbs @line_ending: String
@@ -90,13 +94,14 @@ module Carat
       # @rbs @last_cursor: Position
       # @rbs @diagnostics: DiagnosticList
       # @rbs @diagnostic_marks: Array[Integer]
-      # @rbs @styles: Array[untyped]
+      # @rbs @styles: SyntaxLines
       # @rbs @readonly: bool
       # @rbs @listed: bool
       # @rbs @fold_lists: Array[untyped]
       # @rbs @marked_folds: Array[untyped]
       # @rbs @marked_fold_copies: Array[untyped]
       # @rbs @marked_row: Integer
+      # @rbs @outline: Array[String]
 
       # Every member is stored through its writer after super(), so the
       # empty sign list takes the pinned type: Spinel's keyword super of a
@@ -129,13 +134,14 @@ module Carat
         self.last_cursor = Position.new(row: 0, col: 0)
         self.diagnostics = DiagnosticList.new
         self.diagnostic_marks = []
-        self.styles = Array.new(0, nil)
+        self.styles = SyntaxLines::NONE
         self.readonly = false
         self.listed = true
         self.fold_lists = []
         self.marked_folds = []
         self.marked_fold_copies = []
         self.marked_row = -1
+        self.outline = NO_OUTLINE
       end
 
       # Has splice move folds, a window's, with every edit; once only.
@@ -174,8 +180,8 @@ module Carat
       # edited or moved row is drawn plain, else SyntaxLine::NONE.
       #: (Integer, String) -> SyntaxLine
       def style_at(row, line)
-        return SyntaxLine::NONE if row >= styles.length
-        entry = style_entry(row)
+        return SyntaxLine::NONE if row >= styles.count
+        entry = styles.at(row)
         entry.text.equal?(line) ? entry : SyntaxLine::NONE
       end
 
@@ -268,6 +274,30 @@ module Carat
         return 0 if current.nil? || current == "/"
         slash = current.byterindex("/")
         slash.nil? ? 0 : slash + 1
+      end
+
+      # The owner of a reading view (ToggleReading), and the start of its
+      # title, which the file's path follows.
+      READING_OWNER = "reading"
+      READING_TITLE = "[reading] "
+      # The outline of every buffer that is no reading view: one row with
+      # no heading, shared, so a buffer costs no array for it.
+      NO_OUTLINE = [""]
+
+      # Whether the buffer is a reading view of a Markdown file.
+      #: () -> bool
+      def reading?
+        owner == READING_OWNER
+      end
+
+      # The byte of a reading view's title where the viewed file's name
+      # starts: past READING_TITLE and the path's last slash. An index, not
+      # the name, so the winbar allocates nothing for it every frame.
+      #: () -> Integer
+      def reading_name_start
+        from = READING_TITLE.bytesize
+        slash = title.byterindex("/")
+        slash.nil? || slash < from ? from : slash + 1
       end
 
       # The byte where the folder holding the file starts, as the buffer
@@ -454,6 +484,16 @@ module Carat
         ending = "\n"
         ending = "\r\n" if crlf
         new(lines: lines, path: path, line_ending: ending)
+      end
+
+      # A buffer of documentation rows with their styles, no path and
+      # "\n" for a line ending: the hover float, the completion
+      # documentation float, the pinned split, and the reading view.
+      #: (Array[String], SyntaxLines) -> Buffer
+      def self.from_docs(rows, styles)
+        buffer = new(lines: rows, path: nil, line_ending: "\n")
+        buffer.styles = styles
+        buffer
       end
 
       # The file text: every line followed by the line ending.
@@ -741,12 +781,6 @@ module Carat
       end
 
       private
-
-      # The style of a row inside the list.
-      #: (Integer) -> SyntaxLine
-      def style_entry(row)
-        styles[row]
-      end
 
       # The one place the line array changes. Clamps the rows into the
       # buffer, keeps at least one line, applies the splice in place,

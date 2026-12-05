@@ -250,9 +250,9 @@ module Carat
       end
 
       # The style of each line: the tokens of the spans of its row.
-      #: (Array[String], Array[Integer]) -> Array[untyped]
+      #: (Array[String], Array[Integer]) -> Domain::SyntaxLines
       def styles(lines, spans)
-        out = Array.new(0, nil)
+        out = Domain::SyntaxLines.new
         r = 0
         while r < lines.length
           tokens = Array.new(0, 0)
@@ -265,7 +265,7 @@ module Carat
             end
             i += 4
           end
-          out << Domain::SyntaxLine.new(text: lines[r], start: 0, tokens: tokens, end_state: 0)
+          out.add(Domain::SyntaxLine.new(text: lines[r], start: 0, tokens: tokens, end_state: 0))
           r += 1
         end
         out

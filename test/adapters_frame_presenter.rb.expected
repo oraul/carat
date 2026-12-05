@@ -293,4 +293,12 @@ ok   a block in visual line mode
 ok   a block in visual block mode
 ok   a block while an operator waits
 ok   Shape per mode: a bar on the command line, which every query prompt shares
-adapters_frame_presenter: 295 passed, 0 failed
+ok   the sample page in an 80 by 46 window matches the mockup from the winbar row to the code block's last row
+ok   its status bar row is the pill, reading, and All
+ok   the cursor is on the title's first letter, below the winbar and its blank row
+ok   the winbar's name is fg, its separator faint, and its section dim
+ok   the title is in the title tone on the cursor line and the code band spans columns 2 to 77
+ok   the status bar's pill is in its mode's group, reading and All in StatusLineDim
+ok   the file name is shown once and [reading] never
+ok   with breadcrumbs never a reading view shows no winbar and no blank row
+adapters_frame_presenter: 303 passed, 0 failed

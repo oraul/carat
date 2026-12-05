@@ -1,6 +1,8 @@
 require_relative "../../domain/editor_state"
 require_relative "../../domain/docs_text"
 require_relative "../../domain/markdown_text"
+require_relative "../../domain/docs_surface"
+require_relative "../../domain/filetype"
 require_relative "../../domain/syntax_line"
 require_relative "../plugins/plugin_syntax"
 
@@ -19,12 +21,10 @@ module Carat
     # caller names the caps: a file's reading view (ToggleReading) reads
     # up to MarkdownText::READING_RAW_LIMIT bytes into READING_ROW_LIMIT
     # rows, the documentation floats (ShowHover, ShowCompletionDocs)
-    # RAW_LIMIT bytes into ROW_LIMIT rows; the reading view asks for its
-    # fenced blocks framed, the floats keep them indented.
+    # RAW_LIMIT bytes into ROW_LIMIT rows; the surface (DocsSurface) says
+    # which: the reading view asks for its fenced blocks as a band, the
+    # floats keep them indented.
     class FormatDocs
-      INDENT = 2
-      private_constant :INDENT
-
       attr_reader :syntax #: PluginSyntax
 
       #: (syntax: PluginSyntax) -> void
@@ -32,20 +32,25 @@ module Carat
         @syntax = syntax
       end
 
-      #: (Domain::EditorState, String, Integer, Integer, Integer, bool) -> Domain::DocsText
-      def call(state, text, width, raw_limit, row_limit, framed)
+      #: (Domain::EditorState, String, Integer, Integer, Domain::DocsSurface) -> Domain::DocsText
+      def call(state, text, raw_limit, row_limit, surface)
         set = state.options.icons
-        doc = Domain::MarkdownText.parse(text, set, raw_limit, row_limit, width)
+        doc = Domain::MarkdownText.parse(text, set, raw_limit, row_limit, surface)
         highlight(doc) if state.options.syntax_on
-        Domain::MarkdownText.wrap(doc, width, set, row_limit, framed)
+        Domain::MarkdownText.wrap(doc, set, row_limit, surface)
       end
 
       private
 
-      # Adds the tokens of every fenced row of a tokenized language.
+      # Adds the tokens of every fenced row of a tokenized language (never a
+      # diagram's, a mermaid fence), a short
+      # fence name (rb) read as the type the filetype table gives it, and marks
+      # its block as highlighted, which the reading surface draws with no
+      # label.
       #: (Domain::DocsText) -> void
       def highlight(doc)
         entry = nil
+        kind = ""
         block = 0
         start = 0
         row = 0
@@ -53,17 +58,27 @@ module Carat
           name = doc.syntax(row)
           if !name.empty? && doc.block(row) != block
             block = doc.block(row)
-            entry = @syntax.provider(name)
+            kind = name
+            entry = nil
+            unless name == Domain::MarkdownText::DIAGRAM
+              entry = @syntax.provider(kind)
+              if entry.nil?
+                kind = Domain::Filetype.from_extension(name)
+                entry = kind.empty? ? nil : @syntax.provider(kind)
+              end
+            end
             start = 0
           end
           if !name.empty? && !entry.nil?
             line = doc.line(row)
-            code = line.byteslice(INDENT, line.bytesize - INDENT).to_s
-            finish = @syntax.tokenize(entry, name, code, start)
+            indent = Domain::MarkdownText::CODE_INDENT
+            code = line.byteslice(indent, line.bytesize - indent).to_s
+            finish = @syntax.tokenize(entry, kind, code, start)
             if finish == Domain::SyntaxLine::FAILED
               entry = nil
             else
               start = finish
+              doc.mark_lit(block)
               add_tokens(doc, row, @syntax.copied_tokens)
             end
           end
@@ -77,7 +92,7 @@ module Carat
       def add_tokens(doc, row, tokens)
         i = 0
         while i + 2 < tokens.length
-          from = INDENT + tokens[i]
+          from = Domain::MarkdownText::CODE_INDENT + tokens[i]
           doc.add_span(row, from, from + tokens[i + 1], tokens[i + 2])
           i += 3
         end

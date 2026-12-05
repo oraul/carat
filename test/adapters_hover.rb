@@ -246,6 +246,12 @@ module AdaptersHoverTest
     r.type("l")
     t.assert_equal([0, 0], [r.float_count, r.assembly.hover.float_id], "moving the cursor closes the float")
 
+    # hover-docs, scenario "A table in a hover float": the float surface
+    # draws a table in borders, the ascii ones here.
+    shown(r, markup("| a | b |\n|---|---|\n| 1 | 2 |"))
+    t.assert_equal(["+----+----+", "| a  | b  |", "+----+----+", "| 1  | 2  |", "+----+----+"], float_lines(r), "a table in a hover answer is drawn in borders in the float")
+    r.type("l")
+
     shown(r, markup("text"))
     t.assert_equal(["text"], float_lines(r), "K again asks again")
     r.type("<Esc>")
@@ -345,6 +351,11 @@ module AdaptersHoverTest
     r = rig_with({ "hoverProvider" => true }, [Carat::Plugins::Ruby::Plugin.new], false)
     shown(r, markup("```ruby\n# note\nx = 4242\n```"))
     t.assert_equal(["Comment in a float", "Number in a float"], [group_of(r, "note"), group_of(r, "4242")], "fenced Ruby is drawn through the Ruby tokenizer over the float's background")
+    # hover-docs, scenario "A short fence name is highlighted": rb resolves
+    # to ruby through the filetype table.
+    r.type("<Esc>")
+    shown(r, markup("```rb\n# note\nx = 4242\n```"))
+    t.assert_equal(["Comment in a float", "Number in a float"], [group_of(r, "note"), group_of(r, "4242")], "a block fenced rb is tokenized as Ruby, as one fenced ruby is")
     r.type(":syntax off<CR>")
     r.type("K")
     r.wait

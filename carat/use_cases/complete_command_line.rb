@@ -330,14 +330,14 @@ module Carat
 
       # A style per row: its first typed_length characters, the typed
       # ones, in PmenuMatch, PmenuMatchSel on the selected row.
-      #: (Array[String], Integer, Integer) -> Array[untyped]
+      #: (Array[String], Integer, Integer) -> Domain::SyntaxLines
       def styles(lines, top, typed_length)
-        out = Array.new(0, nil)
+        out = Domain::SyntaxLines.new
         i = 0
         while i < lines.length
           group = top + i == @menu.selected ? Domain::Highlight::POPUP_MENU_MATCH_SELECTED : Domain::Highlight::POPUP_MENU_MATCH
           length = lines[i].length < typed_length ? lines[i].length : typed_length
-          out << Domain::SyntaxLine.new(text: lines[i], start: 0, tokens: [0, length, group], end_state: 0)
+          out.add(Domain::SyntaxLine.new(text: lines[i], start: 0, tokens: [0, length, group], end_state: 0))
           i += 1
         end
         out

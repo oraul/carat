@@ -1,0 +1,10 @@
+ok   a footnote reference is a superscript number in @markup.heading.minor, numbered by the order of the first use of its name
+ok   the tenth name is the digits one and zero
+ok   the notes collect at the end under a blank row and a rule, each as its number and text in @markup.heading.minor
+ok   a reference with no note is drawn as a superscript and no note row follows
+ok   a note no reference names follows the others
+ok   a long note wraps at the measure and hangs under its text
+ok   a table cell's reference is numbered with the page's
+ok   under ascii a reference is ^ and its number and the page holds no character above code point 127
+ok   a documentation float draws a footnote reference and its note as text
+domain_reading_footnotes: 9 passed, 0 failed

@@ -1,0 +1,8 @@
+ok   at 16 colours the code keeps a 2-cell indent past the prose column and no band
+ok   its row holds the raw block span alone, no raise and no label
+ok   under NO_COLOR the code keeps the same indent
+ok   and the same span
+ok   at 256 colours the same block is a band
+ok   and at 24 bits
+ok   a code line wider than the measure wraps with no wrapped-row mark and no label
+use_cases_reading_colour: 7 passed, 0 failed

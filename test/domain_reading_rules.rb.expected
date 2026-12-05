@@ -1,0 +1,12 @@
+ok   a thematic break is a centred rule of 6 cells in @markup.mark with a blank row on each side
+ok   a rule with no blank line around it in the source still has one on each side
+ok   a rule under ascii is six hyphens
+ok   a spaced rule is a rule, not a list
+ok   a documentation float keeps its rule as it was
+ok   with no span
+ok   an image is the word image in @markup.mark and its alt text in @markup.quote, its path never shown
+ok   an image inside a sentence keeps the words around it
+ok   an image with no alt text is the word image alone
+ok   a link keeps its own group beside images
+ok   a documentation float keeps an image as its text in the link group
+domain_reading_rules: 11 passed, 0 failed

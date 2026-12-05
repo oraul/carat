@@ -12,7 +12,11 @@ module DomainThemeTest
   # selected row's bar among them, a glyph beside the fill and the bold
   # label that already mark the row), and
   # the groups that carry no text, exempt from the contrast rule.
-  DECORATIONS = [H::LINE_NUMBER, H::NON_TEXT, H::END_OF_BUFFER, H::WINDOW_SEPARATOR, H::FLOAT_BORDER, H::WHITESPACE, H::SIGN_COLUMN, H::INDENT_GUIDE, H::INDENT_GUIDE_SCOPE, H::POPUP_MENU_MARK_SELECTED, H::SIDEBAR_DOT]
+  # The reading marks, @markup.mark and @markup.raise.label, are among
+  # them (color-themes, scenario "The reading marks are decorations"): the
+  # bullets, rules, and a band's label are held to 3:1 as the line numbers
+  # are.
+  DECORATIONS = [H::LINE_NUMBER, H::NON_TEXT, H::END_OF_BUFFER, H::WINDOW_SEPARATOR, H::FLOAT_BORDER, H::WHITESPACE, H::SIGN_COLUMN, H::INDENT_GUIDE, H::INDENT_GUIDE_SCOPE, H::POPUP_MENU_MARK_SELECTED, H::SIDEBAR_DOT, H::MARKUP_MARK, H::MARKUP_BAND_LABEL]
   NO_TEXT = [H::TAB_LINE_FILL, H::POPUP_MENU_SCROLLBAR, H::POPUP_MENU_THUMB, H::START_GEM_LEFT, H::START_GEM_RIGHT]
   # The palettes whose indent guides recede behind the text, ordered
   # below Comment rather than held to 3:1, and whose float border keeps
@@ -109,7 +113,8 @@ module DomainThemeTest
 
   # The syntax and markup groups of a theme drawn inside a float, over
   # NormalFloat's background unless they have their own, whose foreground
-  # falls below 4.5:1 there, at 24 bits or at 256 colors, each with its
+  # falls below 4.5:1 there (3:1 for the reading view's mark and band
+  # label, decorations), at 24 bits or at 256 colors, each with its
   # ratio.
   #: (Carat::Domain::Theme, bool) -> Array[String]
   def self.float_low_contrast(theme, at256)
@@ -125,7 +130,7 @@ module DomainThemeTest
           bg = shown_256(bg, theme.bg256(inside))
         end
         ratio = contrast(fg, bg)
-        out << "#{H::NAMES[id]} #{ratio}" if ratio < 450
+        out << "#{H::NAMES[id]} #{ratio}" if ratio < (decoration?(id) ? 300 : 450)
       end
       id += 1
     end
@@ -333,17 +338,26 @@ module DomainThemeTest
     # Every UI group has a color in every palette,
     # Every palette passes (the contrast tables), and Comments are readable.
     # The group table: the 75 UI groups first, then the thirty syntax
-    # groups, then the thirteen file-icon groups, then the six markup
+    # groups, then the thirteen file-icon groups, then the thirteen markup
     # groups.
     t.assert_equal(H::COUNT, H::NAMES.length, "every id has a name")
     t.assert_equal(["IblScope", "FloatTitle", "PmenuMatch", "PmenuMatchSel", "PmenuExtra", "PmenuExtraSel", "Added", "Changed", "Removed", "LineNrFifth", "MsgDim", "Folded", "StatusLineDim", "TabLineName", "DiagnosticUnderline", "Comment"], [H::NAMES[H::INDENT_GUIDE_SCOPE], H::NAMES[H::FLOAT_TITLE], H::NAMES[H::POPUP_MENU_MATCH], H::NAMES[H::POPUP_MENU_MATCH_SELECTED], H::NAMES[H::POPUP_MENU_EXTRA], H::NAMES[H::POPUP_MENU_EXTRA_SELECTED], H::NAMES[H::ADDED], H::NAMES[H::CHANGED], H::NAMES[H::REMOVED], H::NAMES[H::LINE_NUMBER_FIFTH], H::NAMES[H::MESSAGE_DIM], H::NAMES[H::FOLDED], H::NAMES[H::STATUS_DIM], H::NAMES[H::TAB_LINE_NAME], H::NAMES[H::DIAGNOSTIC_UNDERLINE], H::NAMES[H::SYNTAX_FIRST]], "FloatTitle follows the indent guides, then the popup menu's match and extra groups, and Added, Changed, Removed, LineNrFifth, MsgDim, Folded, StatusLineDim, TabLineName, and DiagnosticUnderline are the last UI groups")
-    t.assert_equal([75, 30, 13, 6], [H::SYNTAX_FIRST, H::ICON_FIRST - H::SYNTAX_FIRST, H::MARKUP_FIRST - H::ICON_FIRST, H::COUNT - H::MARKUP_FIRST], "75 UI groups, thirty syntax groups, thirteen file-icon groups, six markup groups")
+    t.assert_equal([75, 30, 13, 13], [H::SYNTAX_FIRST, H::ICON_FIRST - H::SYNTAX_FIRST, H::MARKUP_FIRST - H::ICON_FIRST, H::COUNT - H::MARKUP_FIRST], "75 UI groups, thirty syntax groups, thirteen file-icon groups, thirteen markup groups")
     # Scenario: The gem's seam groups.
     t.assert_equal(["StartGemLeft", "StartGemRight", -1], [H::NAMES[H::START_GEM_LEFT], H::NAMES[H::START_GEM_RIGHT], H.token_id("StartGemLeft")], "the start screen gem's two seam groups follow DiagnosticUnderline and no plugin token may carry them")
     # Scenario: The sidebar head's groups.
     t.assert_equal(["SidebarProject", "SidebarDot", "SidebarBranch", -1], [H::NAMES[H::SIDEBAR_PROJECT], H::NAMES[H::SIDEBAR_DOT], H::NAMES[H::SIDEBAR_BRANCH], H.token_id("SidebarProject")], "the sidebar head's three groups follow StartGemRight and no plugin token may carry them")
     t.assert_equal([-1, -1, -1], [D::Themes.find("carat-dark", "terminal").bg(H::SIDEBAR_PROJECT), D::Themes.find("carat-dark", "terminal").bg(H::SIDEBAR_DOT), D::Themes.find("carat-dark", "terminal").bg(H::SIDEBAR_BRANCH)], "the sidebar head's groups have no background of their own, so they carry no fill")
+    # color-themes, scenario "The markup groups by name": the six captures
+    # first, the seven reading tones after them (asserted below).
     t.assert_equal(["@markup.heading", "@markup.strong", "@markup.italic", "@markup.raw", "@markup.link.label", "@markup.raw.block"], [H::NAMES[H::MARKUP_HEADING], H::NAMES[H::MARKUP_STRONG], H::NAMES[H::MARKUP_ITALIC], H::NAMES[H::MARKUP_RAW], H::NAMES[H::MARKUP_LINK], H::NAMES[H::MARKUP_RAW_BLOCK]], "the markup groups after the file-icon groups")
+    # Scenario: The reading tones' ids. Seven groups follow the raw block, in
+    # order, and the layers follow COUNT.
+    reading = [H::MARKUP_TITLE, H::MARKUP_MINOR, H::MARKUP_MARK, H::MARKUP_RAISE, H::MARKUP_STRIKE, H::MARKUP_BAND_LABEL, H::MARKUP_QUOTE]
+    t.assert_equal([124, 125, 126, 127, 128, 129, 130, 131], reading + [H::COUNT], "the reading tones follow MARKUP_RAW_BLOCK in order and COUNT follows them")
+    t.assert_equal(["@markup.heading.title", "@markup.heading.minor", "@markup.mark", "@markup.raise", "@markup.strikethrough", "@markup.raise.label", "@markup.quote"], [H::NAMES[H::MARKUP_TITLE], H::NAMES[H::MARKUP_MINOR], H::NAMES[H::MARKUP_MARK], H::NAMES[H::MARKUP_RAISE], H::NAMES[H::MARKUP_STRIKE], H::NAMES[H::MARKUP_BAND_LABEL], H::NAMES[H::MARKUP_QUOTE]], "the reading tones' names")
+    t.assert_equal([131, 262, 393, 524], [H::CURSOR_LINE_LAYER, H::FLOAT_LAYER, H::SIDEBAR_LAYER, H::LIMIT], "the layers follow COUNT")
+    t.assert_equal([H::MARKUP_TITLE, H::MARKUP_BAND_LABEL, -1, true, false], [H.token_id("@markup.heading.title"), H.token_id("@markup.raise.label"), H.token_id("@markup.nope"), H.token?(H::MARKUP_BAND_LABEL), H.token?(H::COUNT)], "a plugin token may name a reading tone, and COUNT is none")
     t.assert_equal(["StatusLineModeNormal", "StatusLineLspError"], [H.name_of(H::STATUS_MODE_NORMAL), H.name_of(H::STATUS_LSP_ERROR)], "the status bar's groups follow Neovim's")
     # Scenario: The UI groups. The status bar's count groups follow the lsp groups.
     t.assert_equal(["StatusLineDiagnosticError", "StatusLineDiagnosticWarn", "StatusLineDiagnosticInfo", "StatusLineDiagnosticHint", "IblIndent"], [H::NAMES[H::STATUS_DIAGNOSTIC_ERROR], H::NAMES[H::STATUS_DIAGNOSTIC_WARN], H::NAMES[H::STATUS_DIAGNOSTIC_INFO], H::NAMES[H::STATUS_DIAGNOSTIC_HINT], H::NAMES[H::STATUS_LSP_ERROR + 5]], "the status bar's count groups follow its lsp groups")
@@ -357,7 +371,8 @@ module DomainThemeTest
       ["a file-icon group", "DevIconRb", H::ICON_RUBY],
       ["the last file-icon group", "DevIconLock", H::ICON_LOCK],
       ["a markup group", "@markup.heading", H::MARKUP_HEADING],
-      ["the last markup group", "@markup.raw.block", H::MARKUP_RAW_BLOCK],
+      ["the last markup group", "@markup.raise.label", H::MARKUP_BAND_LABEL],
+      ["a reading tone", "@markup.heading.title", H::MARKUP_TITLE],
       ["a UI group is not a token group", "StatusLine", -1],
       ["nor is a new UI group", "CursorLine", -1],
       ["nor an indent guide group", "IblIndent", -1],
@@ -366,7 +381,7 @@ module DomainThemeTest
       ["an unknown name", "Banana", -1],
       ["names are case sensitive", "comment", -1]
     ]) { |name| H.token_id(name.to_s) }
-    t.assert_equal([false, true, true, true, false], [H.token?(H::VISUAL), H.token?(H::COMMENT), H.token?(H::ERROR), H.token?(H::MARKUP_RAW_BLOCK), H.token?(H::COUNT)], "token? covers the syntax, file-icon, and markup ids only")
+    t.assert_equal([false, true, true, true, false], [H.token?(H::VISUAL), H.token?(H::COMMENT), H.token?(H::ERROR), H.token?(H::MARKUP_BAND_LABEL), H.token?(H::COUNT)], "token? covers the syntax, file-icon, and markup ids only")
     # Scenario: Other UI groups are refused (the predicate a float span is checked with).
     t.assert_equal([true, true, true, false, false, false, false, false], [H.float_style?(H::COMMENT), H.float_style?(H::POPUP_MENU_SELECTED), H.float_style?(H::POPUP_MENU_MATCH), H.float_style?(H::VISUAL), H.float_style?(H::POPUP_MENU_MATCH_SELECTED), H.float_style?(H::NORMAL), H.float_style?(-1), H.float_style?(H::COUNT)], "float_style? admits the token groups, PmenuSel, and PmenuMatch only")
     t.assert_equal([H::POPUP_MENU_SELECTED, H::POPUP_MENU_MATCH, H::COMMENT, -1, -1], [H.float_style_id("PmenuSel"), H.float_style_id("PmenuMatch"), H.float_style_id("Comment"), H.float_style_id("Visual"), H.float_style_id("PmenuMatchSel")], "float_style_id resolves PmenuSel, PmenuMatch, and the token groups only")
@@ -733,7 +748,39 @@ module DomainThemeTest
     # NormalFloat's background, at every depth, unless it has its own.
     t.assert_equal([dark.fg(H::COMMENT), dark.bg(H::NORMAL_FLOAT), dark.bg256(H::NORMAL_FLOAT), dark.bg16(H::NORMAL_FLOAT), dark.attr(H::COMMENT)], [dark.fg(H::COMMENT + inside), dark.bg(H::COMMENT + inside), dark.bg256(H::COMMENT + inside), dark.bg16(H::COMMENT + inside), dark.attr(H::COMMENT + inside)], "a group in a float is drawn over NormalFloat's background")
     t.assert_equal([dark.bg(H::TODO), dark.fg(H::NORMAL_FLOAT)], [dark.bg(H::TODO + inside), dark.fg(H::MARKUP_STRONG + inside)], "a group with a background of its own keeps it in a float, one without a foreground takes NormalFloat's")
-    t.assert_equal([0x61afef, D::Theme::BOLD, 0xabb2bf, D::Theme::BOLD, D::Theme::ITALIC, 0x98c379, 0x56b6c2, D::Theme::UNDERLINE, 0x959ca8], [painted.fg(H::MARKUP_HEADING), painted.attr(H::MARKUP_HEADING), painted.fg(H::MARKUP_STRONG), painted.attr(H::MARKUP_STRONG), painted.attr(H::MARKUP_ITALIC), painted.fg(H::MARKUP_RAW), painted.fg(H::MARKUP_LINK), painted.attr(H::MARKUP_LINK), painted.fg(H::MARKUP_RAW_BLOCK)], "one_dark's markup groups: blue bold headings, bold and italic text, green code, underlined cyan links, gray blocks")
+    # color-themes, scenario "The markup groups' looks": one_dark's heading,
+    # strong, italic, code span, link text, and raw block.
+    t.assert_equal([0xabb2bf, 0, 0xabb2bf, D::Theme::BOLD, D::Theme::ITALIC, 0xabb2bf, 0xabb2bf, D::Theme::UNDERLINE, 0x959ca8], [painted.fg(H::MARKUP_HEADING), painted.attr(H::MARKUP_HEADING), painted.fg(H::MARKUP_STRONG), painted.attr(H::MARKUP_STRONG), painted.attr(H::MARKUP_ITALIC), painted.fg(H::MARKUP_RAW), painted.fg(H::MARKUP_LINK), painted.attr(H::MARKUP_LINK), painted.fg(H::MARKUP_RAW_BLOCK)], "one_dark's markup groups: plain headings, bold and italic text, code in the text color, underlined links in the text color, gray blocks")
+
+    # Scenario: The reading tones' looks. On every palette the tones are
+    # the palette's own roles: the heading is the text color with no bold
+    # and no blue (bold only at 16 colors, where nothing else shows it),
+    # the title is bold, the minor heading and the strike are
+    # dim, the mark is faint, the raise is the text color on NormalFloat's
+    # background, the band label is faint on it, a link is the text color
+    # underlined, and a code span is the text color on the raise.
+    D::Themes::NAMES.each do |name|
+      tones = D::Themes.find(name, "theme")
+      text = tones.fg(H::NORMAL)
+      dim = tones.fg(H::MESSAGE_DIM)
+      faint = tones.fg(H::LINE_NUMBER)
+      raise_bg = tones.bg(H::NORMAL_FLOAT)
+      bold = D::Theme::BOLD
+      line = D::Theme::UNDERLINE
+      t.assert_equal([text, 0, bold, true], [tones.fg(H::MARKUP_HEADING), tones.attr(H::MARKUP_HEADING), tones.attr16(H::MARKUP_HEADING), tones.fg(H::MARKUP_HEADING) != tones.fg(H::DIRECTORY)], "#{name}: @markup.heading is the text color, not blue, bold only at 16 colors")
+      t.assert_equal([text, bold, bold], [tones.fg(H::MARKUP_TITLE), tones.attr(H::MARKUP_TITLE), tones.attr16(H::MARKUP_TITLE)], "#{name}: @markup.heading.title is the text color and bold at 24 bits and at 16 colors")
+      t.assert_equal([dim, dim, 0, 0], [tones.fg(H::MARKUP_MINOR), tones.fg(H::MARKUP_STRIKE), tones.attr(H::MARKUP_MINOR), tones.attr(H::MARKUP_STRIKE)], "#{name}: the minor heading and the strike are dim")
+      t.assert_equal([dim, D::Theme::ITALIC, D::Theme::ITALIC], [tones.fg(H::MARKUP_QUOTE), tones.attr(H::MARKUP_QUOTE), tones.attr16(H::MARKUP_QUOTE)], "#{name}: @markup.quote is dim and italic")
+      t.assert_equal([faint, tones.fg16(H::LINE_NUMBER), 0], [tones.fg(H::MARKUP_MARK), tones.fg16(H::MARKUP_MARK), tones.attr(H::MARKUP_MARK)], "#{name}: @markup.mark is faint, as the line numbers are")
+      t.assert_equal([text, raise_bg, 0], [tones.fg(H::MARKUP_RAISE), tones.bg(H::MARKUP_RAISE), tones.attr(H::MARKUP_RAISE)], "#{name}: @markup.raise is the text color on NormalFloat's background")
+      t.assert_equal([faint, raise_bg], [tones.fg(H::MARKUP_BAND_LABEL), tones.bg(H::MARKUP_BAND_LABEL)], "#{name}: @markup.raise.label is faint on the raise")
+      t.assert_equal([text, raise_bg, 0], [tones.fg(H::MARKUP_RAW), tones.bg(H::MARKUP_RAW), tones.attr(H::MARKUP_RAW)], "#{name}: @markup.raw is the text color on the raise, not the string color")
+      t.assert_equal([text, line, line], [tones.fg(H::MARKUP_LINK), tones.attr(H::MARKUP_LINK), tones.attr16(H::MARKUP_LINK)], "#{name}: @markup.link.label is the text color underlined, not cyan")
+      t.assert_equal([text, bold, text, D::Theme::ITALIC, dim], [tones.fg(H::MARKUP_STRONG), tones.attr(H::MARKUP_STRONG), tones.fg(H::MARKUP_ITALIC), tones.attr(H::MARKUP_ITALIC), tones.fg(H::MARKUP_RAW_BLOCK)], "#{name}: strong, italic, and the raw block keep their looks")
+    end
+    carat_dark = D::Themes.find("carat-dark", "theme")
+    carat_light = D::Themes.find("carat-light", "theme")
+    t.assert_equal([0xc8ccd8, 0x15171e, 0x6c7286, 0x9298ab, 0x2f3340, 0xeceef3, 0x7a8094, 0x5c6173], [carat_dark.fg(H::MARKUP_RAISE), carat_dark.bg(H::MARKUP_RAISE), carat_dark.fg(H::MARKUP_MARK), carat_dark.fg(H::MARKUP_MINOR), carat_light.fg(H::MARKUP_RAISE), carat_light.bg(H::MARKUP_RAISE), carat_light.fg(H::MARKUP_MARK), carat_light.fg(H::MARKUP_MINOR)], "the tones take the current palettes' values: no new colour")
 
     # Scenario: Every palette passes in a float. WCAG AA inside a float:
     # every syntax and markup group at 4.5:1 over

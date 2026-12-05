@@ -12,8 +12,8 @@ module Carat
     # documentation's rows up to MAX_HEIGHT, shows a scratch buffer
     # (TITLE) holding the documentation float's rows and their styles in
     # the new window, which keeps the focus, and closes the float; the
-    # split stays when the float would have closed. With no documentation float it is
-    # refused, and a refused split keeps the float.
+    # split stays when the float would have closed. With no documentation
+    # float it is refused, and a refused split keeps the float.
     class PinHover
       MAX_HEIGHT = 10
       TITLE = "[docs]"
@@ -51,10 +51,9 @@ module Carat
         end
         outcome = @split_window.call(state, false, count > MAX_HEIGHT ? MAX_HEIGHT : count, "", false)
         return outcome unless outcome.ok
-        buffer = Domain::Buffer.new(lines: lines, path: nil, line_ending: "\n")
+        buffer = Domain::Buffer.from_docs(lines, source.styles)
         buffer.owner = Domain::HoverRequest::OWNER
         buffer.title = TITLE
-        buffer.styles = source.styles
         @buffers.load(buffer)
         @close_float.call(state, id)
         hover.float_id = 0

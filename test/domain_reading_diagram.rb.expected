@@ -1,0 +1,10 @@
+ok   a mermaid fence is a code band labelled diagram, not drawn, its source as written
+ok   the label is in @markup.raise.label at the band's top right
+ok   under ascii the label is diagram - not drawn
+ok   a mermaid block is labelled whether or not a highlighter reached it
+ok   mermaid text in a fence of another language is a plain block labelled with its own name
+ok   and in a fence with no name, code
+ok   without the band a mermaid fence keeps its two-cell indent and no label
+ok   a mermaid source is never highlighted, even by a plugin that tokenizes mermaid
+ok   a block the same plugin tokenizes keeps its token over the band and has no label
+domain_reading_diagram: 9 passed, 0 failed

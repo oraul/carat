@@ -742,7 +742,8 @@ module Carat
       end
 
       # Paints the winbar of each window ArrangeView gave one
-      # (Window#winbar): the row above its text, its symbols joined in
+      # (Window#winbar): the row above its text (two rows above a reading
+      # view's, whose second row stays blank), its symbols joined in
       # ASCII when ascii.
       #: (Domain::Frame, Domain::TabPage, bool, bool) -> void
       def paint_winbars(frame, tab, in_float, ascii)
@@ -751,11 +752,16 @@ module Carat
         while id < layout.node_count
           if layout.node(id).leaf?
             window = layout.window_at(id)
-            row = window.row - 1
+            row = window.row - (window.buffer.reading? ? 2 : 1)
             if window.winbar
               @winbar.paint(frame, window, row, id == tab.current && !in_float, ascii)
               @repainted[row] = 1 if @floating
               @chrome << row
+              if window.buffer.reading?
+                frame.blank(row + 1, window.col, window.col + window.width)
+                @repainted[row + 1] = 1 if @floating
+                @chrome << row + 1
+              end
             end
           end
           id += 1

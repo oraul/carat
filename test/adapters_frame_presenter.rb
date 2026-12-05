@@ -1,4 +1,4 @@
-require_relative "../carat"
+require_relative "../carat/test_support"
 require_relative "../carat/testing"
 
 # The test is this module's main. test/runner/run_all.rb runs it by name
@@ -23,6 +23,158 @@ module AdaptersFramePresenterTest
     state.resize(rows, cols)
     ARRANGE.call(state)
     P.call(state)
+  end
+
+  # The sample page of the reading council, as a Markdown file: its quote
+  # is written `Tip:` so the row reads as the mockup does.
+  SAMPLE = [
+    "# Buffer guide",
+    "",
+    "carat keeps each open file in a **buffer**. This page shows how buffers, windows and tabs relate, with a `code span`, a [link](#quick-facts) and a list.",
+    "",
+    "## Quick facts",
+    "",
+    "- A buffer holds the text of one file.",
+    "- A window shows one buffer; several windows can show the same one.",
+    "  - Nested: closing a window never closes its buffer.",
+    "- Tabs hold layouts of windows.",
+    "",
+    "1. Open a file with `<leader>ff`.",
+    "2. Split it with `^s`.",
+    "",
+    "> Tip: `:ls` lists every buffer, the current one marked.",
+    "",
+    "## Commands",
+    "",
+    "| Command | Does | Key |",
+    "| --- | --- | --- |",
+    "| `:e FILE` | Opens a file | `<leader>ff` |",
+    "| `:bd` | Closes a buffer | `<leader>bd` |",
+    "| `:ls` | Lists buffers | none |",
+    "",
+    "~~~ruby",
+    "def line(n)",
+    "  @lines.fetch(n, \"\")",
+    "end",
+    "~~~",
+    "",
+    "## Flow",
+    "",
+    "~~~mermaid",
+    "flowchart LR",
+    "  open[Open file] --> already{Already open?}",
+    "  already -- yes --> show[Show its buffer]",
+    "  already -- no --> read[Read from disk]",
+    "  read --> show",
+    "~~~",
+    "",
+    "---",
+    "",
+    "That is all for buffers."
+  ].join("\n") + "\n"
+
+  # The rows of the council's mockup A, from the winbar row to the last
+  # row of the code block, the cursor on the title (the rows after the
+  # code block are the diagram, which a later sprint draws).
+  MOCKUP = [
+      " sample.md › Buffer guide",
+      "",
+      "    Buffer guide",
+      "",
+      "    carat keeps each open file in a buffer. This page shows how buffers,",
+      "    windows and tabs relate, with a code span, a link and a list.",
+      "",
+      "",
+      "    Quick facts",
+      "",
+      "    •  A buffer holds the text of one file.",
+      "    •  A window shows one buffer; several windows can show the same one.",
+      "       ◦  Nested: closing a window never closes its buffer.",
+      "    •  Tabs hold layouts of windows.",
+      "",
+      "    1. Open a file with <leader>ff.",
+      "    2. Split it with ^s.",
+      "",
+      "       Tip: :ls lists every buffer, the current one marked.",
+      "",
+      "",
+      "    Commands",
+      "",
+      "    Command   Does              Key",
+      "    ──────────────────────────────────────",
+      "    :e FILE   Opens a file      <leader>ff",
+      "    :bd       Closes a buffer   <leader>bd",
+      "    :ls       Lists buffers     none",
+      "",
+      "    def line(n)",
+      "      @lines.fetch(n, \"\")",
+      "    end"
+  ]
+
+  # The status bar row of the mockup, its trailing cell of padding left
+  # out as a frame's row text leaves it.
+  MOCKUP_STATUS = " NORMAL   reading                                                           All"
+
+  # The whole editor on the sample in an 80 by 47 frame (the 46 rows of
+  # the mockup and the message row), the Ruby plugin loaded, the reading
+  # view shown and the cursor on the title's first letter.
+  def self.sample_page
+    files = Carat::Doubles::MemoryFiles.new
+    files.put("sample.md", SAMPLE)
+    h = Carat::Doubles::EditorHarness.with_plugins(files, 47, 80, [Carat::Plugins::Ruby::Plugin.new])
+    h.open("sample.md")
+    h.type("<Space>dr")
+    h.type("^")
+    h
+  end
+
+  # The sample page with option.breadcrumbs never: the reading view shows
+  # no winbar and no blank row.
+  def self.never_page
+    files = Carat::Doubles::MemoryFiles.new
+    files.put("sample.md", SAMPLE)
+    h = Carat::Doubles::EditorHarness.with_plugins(files, 47, 80, [Carat::Plugins::Ruby::Plugin.new])
+    h.state.options.breadcrumbs = "never"
+    h.open("sample.md")
+    h.type("<Space>dr")
+    h
+  end
+
+  # The highlight of count cells of a frame row from column from.
+  def self.cells_of(frame, row, from, count)
+    out = [0]
+    out.clear
+    c = from
+    while c < from + count
+      out << frame.cell(row, c).hl
+      c += 1
+    end
+    out
+  end
+
+  # Whether the screen shows the file name once and no [reading].
+  def self.names_once?(h)
+    names = 0
+    i = 0
+    while i < h.screen.length
+      row = h.screen[i].to_s
+      return false if row.include?("[reading]")
+      names += 1 if row.include?("sample.md")
+      i += 1
+    end
+    names == 1
+  end
+
+  # The first rows of the harness' screen, count of them, joined.
+  def self.top_rows(h, count)
+    out = [""]
+    out.clear
+    i = 0
+    while i < count
+      out << h.screen[i].to_s
+      i += 1
+    end
+    out
   end
 
   # A state over one window showing the lines; the plugins' segments and
@@ -1254,6 +1406,22 @@ module AdaptersFramePresenterTest
       ["a block while an operator waits", "operator_pending", :block],
       ["Shape per mode: a bar on the command line, which every query prompt shares", "cmdline", :bar]
     ]) { |mode| shape_in(mode.to_s) }
+
+    # markdown-reading, scenario "The sample page at 80 columns": the
+    # whole page against the council's mockup, cell for cell.
+    page = sample_page
+    t.assert_equal(MOCKUP.join("\n"), top_rows(page, MOCKUP.length).join("\n"), "the sample page in an 80 by 46 window matches the mockup from the winbar row to the code block's last row")
+    t.assert_equal(MOCKUP_STATUS, page.screen[45], "its status bar row is the pill, reading, and All")
+    t.assert_equal([[0, 4], 2, 4], [page.cursor, page.frame.cursor_row, page.frame.cursor_col], "the cursor is on the title's first letter, below the winbar and its blank row")
+    frame = page.frame
+    t.assert_equal([D::Highlight::MARKUP_HEADING, D::Highlight::MARKUP_MARK, D::Highlight::MARKUP_MINOR], [frame.cell(0, 1).hl, frame.cell(0, 11).hl, frame.cell(0, 13).hl], "the winbar's name is fg, its separator faint, and its section dim")
+    t.assert_equal([D::Highlight::MARKUP_TITLE + D::Highlight::CURSOR_LINE_LAYER, D::Highlight::MARKUP_RAISE, D::Highlight::MARKUP_RAISE, D::Highlight::NORMAL], [frame.cell(2, 5).hl, frame.cell(MOCKUP.index("    def line(n)").to_i, 2).hl, frame.cell(MOCKUP.index("    def line(n)").to_i, 77).hl, frame.cell(MOCKUP.index("    def line(n)").to_i, 78).hl], "the title is in the title tone on the cursor line and the code band spans columns 2 to 77")
+    t.assert_equal([D::Highlight::STATUS_MODE_NORMAL, D::Highlight::STATUS_DIM, D::Highlight::STATUS_DIM], [frame.cell(45, 1).hl, frame.cell(45, 12).hl, frame.cell(45, 77).hl], "the status bar's pill is in its mode's group, reading and All in StatusLineDim")
+    t.assert_equal(true, names_once?(page), "the file name is shown once and [reading] never")
+
+    # breadcrumbs, scenario "Never hides the reading winbar".
+    quiet = never_page
+    t.assert_equal(["    Buffer guide", "", "    carat keeps each open file in a buffer. This page shows how buffers,"], top_rows(quiet, 3), "with breadcrumbs never a reading view shows no winbar and no blank row")
 
     t.finish
   end

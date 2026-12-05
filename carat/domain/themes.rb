@@ -228,12 +228,19 @@ module Carat
         Highlight::ICON_YAML, PURPLE, NONE, 0, 0,
         Highlight::ICON_GIT, ORANGE, NONE, 0, 0,
         Highlight::ICON_LOCK, DIM, NONE, 0, 0,
-        Highlight::MARKUP_HEADING, BLUE, NONE, BOLD, BOLD,
+        Highlight::MARKUP_HEADING, FG, NONE, 0, BOLD,
         Highlight::MARKUP_STRONG, FG, NONE, BOLD, BOLD,
         Highlight::MARKUP_ITALIC, FG, NONE, ITALIC, ITALIC,
-        Highlight::MARKUP_RAW, STRING, NONE, 0, 0,
-        Highlight::MARKUP_LINK, CYAN, NONE, UNDERLINE, UNDERLINE,
-        Highlight::MARKUP_RAW_BLOCK, DIM, NONE, 0, 0
+        Highlight::MARKUP_RAW, FG, FLOAT, 0, 0,
+        Highlight::MARKUP_LINK, FG, NONE, UNDERLINE, UNDERLINE,
+        Highlight::MARKUP_RAW_BLOCK, DIM, NONE, 0, 0,
+        Highlight::MARKUP_TITLE, FG, NONE, BOLD, BOLD,
+        Highlight::MARKUP_MINOR, DIM, NONE, 0, 0,
+        Highlight::MARKUP_MARK, FAINT, NONE, 0, 0,
+        Highlight::MARKUP_RAISE, FG, FLOAT, 0, 0,
+        Highlight::MARKUP_STRIKE, DIM, NONE, 0, 0,
+        Highlight::MARKUP_BAND_LABEL, FAINT, FLOAT, 0, 0,
+        Highlight::MARKUP_QUOTE, DIM, NONE, ITALIC, ITALIC
       ]
 
       # Carat's own dark palette: a blue-black background, a sapphire
