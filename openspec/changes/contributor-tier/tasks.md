@@ -6,4 +6,4 @@
 
 ## 2. The docs (sprint task 2)
 
-- [ ] 2.1 Say in the docs that the contributor runs on the middle tier, and why [sprint 2] (test: sh tools/workflow_test.sh contributor-tier-docs)
+- [x] 2.1 Say in the docs that the contributor runs on the middle tier, and why [sprint 2] (test: sh tools/workflow_test.sh contributor-tier-docs)
