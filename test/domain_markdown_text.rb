@@ -81,13 +81,14 @@ module DomainMarkdownTextTest
   end
 
   # The document of a text read as the reading view reads it, its
-  # fenced code framed, in an icon set at width cells. A typed helper,
-  # as rows is.
+  # fenced code framed, in an icon set at width cells, on a reading
+  # surface with no margin, so the rows are the text's own. A typed
+  # helper, as rows is.
   def self.framed_doc(text, set, width)
     raw = D::MarkdownText::READING_RAW_LIMIT
     limit = D::MarkdownText::READING_ROW_LIMIT
     cells = width.to_i
-    D::MarkdownText.wrap(D::MarkdownText.parse(text.to_s, set.to_s, raw, limit, cells), set.to_s, limit, D::DocsSurface.reading(cells))
+    D::MarkdownText.wrap(D::MarkdownText.parse(text.to_s, set.to_s, raw, limit, cells), set.to_s, limit, D::DocsSurface.new(page: true, measure: cells, margin: 0, figure: cells))
   end
 
   # Whether every row of the text, split at newlines, is width

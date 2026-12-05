@@ -8,13 +8,16 @@ module Carat
     # later span of a row is drawn over an earlier one; and per row the
     # language its fence names ("" outside fenced code or for a fence
     # that names none) and its fenced block's number (0 outside fenced
-    # code). MarkdownText builds one and wraps it into another; styles
-    # gives a buffer its rows' tokens. A Struct record.
-    class DocsText < Struct.new(:texts, :spans, :syntaxes, :blocks, keyword_init: true)
+    # code), and whether it is a figure's row (a table or a code frame,
+    # which the reading surface places apart from the prose). MarkdownText
+    # builds one and wraps it into another; styles gives a buffer its
+    # rows' tokens. A Struct record.
+    class DocsText < Struct.new(:texts, :spans, :syntaxes, :blocks, :figures, keyword_init: true)
       # @rbs @texts: Array[String]
       # @rbs @spans: Array[Integer]
       # @rbs @syntaxes: Array[String]
       # @rbs @blocks: Array[Integer]
+      # @rbs @figures: Array[bool]
 
       #: () -> void
       def initialize
@@ -23,6 +26,7 @@ module Carat
         self.spans = Array.new(0, 0)
         self.syntaxes = []
         self.blocks = Array.new(0, 0)
+        self.figures = Array.new(0, false)
       end
 
       # The number of rows.
@@ -54,7 +58,36 @@ module Carat
         texts << text
         syntaxes << syntax
         blocks << block
+        figures << false
         texts.length - 1
+      end
+
+      # Whether a row is a figure's: a table row or a code frame row.
+      #: (Integer) -> bool
+      def figure?(row)
+        figures[row]
+      end
+
+      # Makes the rows from row on figure rows.
+      #: (Integer) -> void
+      def mark_figures(row)
+        i = row
+        while i < figures.length
+          figures[i] = true
+          i += 1
+        end
+      end
+
+      # Starts the row with cells spaces and moves its spans right by as
+      # many.
+      #: (Integer, Integer) -> void
+      def indent(row, cells)
+        texts[row] = (" " * cells) + texts[row]
+        i = 0
+        while i + 3 < spans.length
+          spans[i + 1] += cells if spans[i] == row
+          i += 4
+        end
       end
 
       # Makes text the last row's text: MarkdownText.parse hands it a
@@ -109,6 +142,7 @@ module Carat
           texts.pop
           syntaxes.pop
           blocks.pop
+          figures.pop
         end
         drop_spans(texts.length)
       end

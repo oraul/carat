@@ -7,15 +7,19 @@ module Carat
     # table, a code block, or a drawing may grow to. A Data value. The
     # float surface keeps the documentation floats as they are: its
     # measure and figure are the float's width and it has no margin. The
-    # reading surface is the window's width capped at READING_MEASURE
-    # cells, at least 1.
+    # reading surface is a centred page: in a window of W cells prose
+    # wraps at min(READING_MEASURE, W - 4) cells, at least 1, from a
+    # margin of max(2, (W - READING_MEASURE) / 2) cells, and a figure may
+    # grow to W - 4 cells, at least 1.
     class DocsSurface < Data.define(:page, :measure, :margin, :figure)
       # @rbs @page: bool
       # @rbs @measure: Integer
       # @rbs @margin: Integer
       # @rbs @figure: Integer
 
-      READING_MEASURE = 80
+      READING_MEASURE = 72
+      MIN_MARGIN = 2
+      EDGE = 4
 
       # The surface of a documentation float width cells wide.
       #: (Integer) -> DocsSurface
@@ -26,9 +30,21 @@ module Carat
       # The surface of a reading view in a window width cells wide.
       #: (Integer) -> DocsSurface
       def self.reading(width)
-        cells = width > READING_MEASURE ? READING_MEASURE : width
-        cells = 1 if cells < 1
-        DocsSurface.new(page: true, measure: cells, margin: 0, figure: cells)
+        room = width - EDGE
+        room = 1 if room < 1
+        measure = room > READING_MEASURE ? READING_MEASURE : room
+        margin = (width - READING_MEASURE) / 2
+        margin = MIN_MARGIN if margin < MIN_MARGIN
+        DocsSurface.new(page: true, measure: measure, margin: margin, figure: room)
+      end
+
+      # The cells a figure of width cells starts in: the margin when it
+      # fits the measure, else centred in the window, at least 2 cells in.
+      #: (Integer) -> Integer
+      def figure_start(width)
+        return margin if width <= measure
+        start = (figure + EDGE - width) / 2
+        start < MIN_MARGIN ? MIN_MARGIN : start
       end
 
       # Whether this is the reading view's surface.

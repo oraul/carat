@@ -255,23 +255,59 @@ module Carat
       # The rows of a parsed text wrapped at width cells, their spans cut
       # with them, at most row_limit rows and no empty one at the end, the
       # prefixes those of the icon set; prose wraps at the surface's
-      # measure, and on the reading surface each fenced block is drawn in
-      # a frame of the icon set, given a figure width of at least
-      # FRAME_MIN cells.
+      # measure, a table's rows (figure rows) are left whole within its
+      # figure width, and on the reading surface each fenced block is
+      # drawn in a frame of the icon set, given a figure width of at least
+      # FRAME_MIN cells, and the rows are placed in the page (place).
       #: (DocsText, String, Integer, DocsSurface) -> DocsText
       def self.wrap(doc, set, row_limit, surface)
         out = DocsText.new
         row = 0
         while row < doc.count && out.count < row_limit
+          first = out.count
           if surface.reading? && surface.figure >= FRAME_MIN && doc.block(row) > 0
             row = frame(doc, row, surface.figure, out, set, row_limit)
+            out.mark_figures(first)
+          elsif doc.figure?(row)
+            out = wrapped(doc, row, surface.figure, out, set, row_limit)
+            out.mark_figures(first)
+            row += 1
           else
             out = wrapped(doc, row, surface.measure, out, set, row_limit)
             row += 1
           end
         end
         out.trim
+        place(out, surface) if surface.reading?
         out
+      end
+
+      # Moves the rows of a reading page into it: each prose row starts at
+      # the surface's margin, and each run of figure rows starts where its
+      # widest row says (DocsSurface#figure_start), a blank row staying
+      # empty. The spans move with their rows.
+      #: (DocsText, DocsSurface) -> void
+      def self.place(out, surface)
+        row = 0
+        while row < out.count
+          if out.figure?(row)
+            last = row
+            widest = 0
+            while last < out.count && out.figure?(last)
+              cells = DisplayWidth.text_width(out.line(last), 0)
+              widest = cells if cells > widest
+              last += 1
+            end
+            start = surface.figure_start(widest)
+            while row < last
+              out.indent(row, start)
+              row += 1
+            end
+          else
+            out.indent(row, surface.margin) unless out.line(row).empty?
+            row += 1
+          end
+        end
       end
 
       # Draws the fenced block whose first row is row into out in a frame
@@ -408,7 +444,9 @@ module Carat
           start = stop + 1
         end
         doc.add_row("", "", 0) if gap && doc.count < row_limit
+        first = doc.count
         draw_table(cells, aligns, rows, doc, set, row_limit, width)
+        doc.mark_figures(first)
         start
       end
 

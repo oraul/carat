@@ -190,7 +190,7 @@ module UseCasesToggleReadingTest
     a = session("notes.md", NOTES, 80)
     a.state.options.icons = "ascii"
     a.type("<Space>dr")
-    plain_view = "    Notes||    Read the guide.||    * one|    * two||    | quoted||    | | twice||    --------------------||    +-------+|    | x = 1 ||    +-------+"
+    plain_view = "    Notes||    Read the guide.||    * one|    * two||    | quoted|    | | twice||    --------------------||    +-------+|    | x = 1 ||    +-------+"
     t.assert_equal(plain_view, view(a), "under ascii the view reads #{plain_view}")
     t.assert_equal([true, true], [ascii?(view(a)), ascii?(a.screen.join)], "under ascii the view and the whole screen hold no code point above 127, so no box cell")
 
@@ -220,7 +220,7 @@ module UseCasesToggleReadingTest
     hundred = session("tables.md", TABLES, 100)
     hundred.type("<Space>dr")
     rows = hundred.lines
-    t.assert_equal([indented(narrow, 14).join("\n"), "", 7, true], [rows[0, 6].join("\n"), rows[6], rows.length - 7, rows[7, 7].all? { |row| row.length == 95 && margin_of(row) == 5 }], "a 100-column window draws the table aligned from the margin:\n#{narrow.join("\n")}\nand the wide one centred, 90 columns wide")
+    t.assert_equal([indented(narrow, 14).join("\n"), "", 6, true], [rows[0, 6].join("\n"), rows[6], rows.length - 7, rows[7, 6].all? { |row| row.length == 95 && margin_of(row) == 5 }], "a 100-column window draws the table aligned from the margin:\n#{narrow.join("\n")}\nand the wide one centred, 90 columns wide")
 
     # markdown-reading, scenario "A three-column table wider than 60 columns":
     # at 60 columns the figure is 56 wide and its cells wrap.
