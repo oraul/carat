@@ -96,6 +96,17 @@ In the reading view one blank row SHALL follow the title, a later level-one head
 - **WHEN** the reading view of a Markdown file holding a paragraph, a level-two heading, a paragraph, a level-three heading, and a paragraph shows
 - **THEN** two blank rows precede the level-two heading and one follows it, one blank row precedes the level-three heading and none follows it
 
+### Requirement: A table that cannot fit is drawn as records
+When a table cannot give each column 2 cells within the figure width, the reading view SHALL draw each body row as a record: one row per cell, its header in `@markup.heading.minor` padded to the widest header plus 2 cells, then the cell's value, a wrapped value continuing under the value column, one blank row between records. A table SHALL never scroll sideways and never show its source lines.
+
+#### Scenario: A table that cannot fit
+- **WHEN** a three-column table with two body rows shows in a window whose figure width is under 12 columns
+- **THEN** each body row is drawn as three rows, a header and its value each, with one blank row between the two records, and no source line shows
+
+#### Scenario: A narrow table right after text
+- **WHEN** a table that cannot fit directly follows a paragraph line
+- **THEN** the paragraph line keeps its own row and the records follow it
+
 ## MODIFIED Requirements
 
 ### Requirement: The reading toggle shows a Markdown buffer as reading text
@@ -161,3 +172,37 @@ The lines of a paragraph SHALL show in the reading view as one text wrapped at t
 #### Scenario: A quote line mixing spaces and markers
 - **WHEN** the reading view of a Markdown file holding the line ` >  >  b`, alone or after the quote line `> > a`, shows in a 60-column window
 - **THEN** it reads `b` indented 6 cells for its two quote levels, the same text whether it starts its own row or joins `a`'s row
+
+### Requirement: A table wider than the measure wraps its cells
+When a table at its natural width is wider than the reading view's figure width, its columns SHALL be narrowed, the widest first, and their cells wrapped onto further lines of their row, so that no row is wider than the figure width and every column keeps its alignment.
+
+#### Scenario: A three-column table wider than 60 columns
+- **WHEN** a three-column table with a left, a center, and a right aligned column, wider than 56 columns, shows in the reading view of a 60-column window
+- **THEN** no row is wider than 56 columns, the long cells wrap onto further lines of their row, and every column keeps its alignment
+
+### Requirement: A table ends where another block starts
+The rows of a table SHALL end at a blank line, a line holding no `|`, or a line that opens another block (a heading, a block quote, a list item, or a fence) even when it holds a `|`; that line SHALL show as its own row after the table.
+
+#### Scenario: A heading with a pipe right after a table
+- **WHEN** the reading view of a Markdown file holding a table directly followed by a heading line holding a `|` shows
+- **THEN** the table's last row is followed by the heading's text as its own row, not by another table row
+
+### Requirement: The reading view draws tables with no frame
+A Markdown table (a header row holding `|`, a separator row of `-` cells with an optional `:` at either end, and the rows holding `|` after it) SHALL show in the reading view with no frame, no separator row, and no source pipe: its header in `@markup.heading.minor`, one rule of `@markup.mark` under the header exactly as wide as the table, its columns 3 cells apart and each aligned as its separator cell says (`---` or `:--` left, `:-:` center, `--:` right), and each cell keeping its inline marks. The rule is `─`, and `-` with `option.icons ascii`.
+
+#### Scenario: A three-column table at 100 columns
+- **WHEN** the reading view of a Markdown file holding a three-column table with a left, a center, and a right aligned column shows in a 100-column window
+- **THEN** the header row is drawn in `@markup.heading.minor`, a rule of `@markup.mark` as wide as the table follows it, and each cell is aligned as its column says, no row holding a frame character or a source pipe
+
+#### Scenario: A table under ascii
+- **WHEN** `option.icons ascii` is set and the reading view of a Markdown file holding a table shows
+- **THEN** the rule is drawn with `-` and no row holds a character above code point 127
+
+#### Scenario: A cell keeps its marks
+- **WHEN** a table cell holds a code span, a strong run, and a link
+- **THEN** the cell is drawn with `@markup.raise`, `@markup.strong`, and `@markup.link.label`, its markers dropped
+
+## RENAMED Requirements
+
+- FROM: `### Requirement: The reading view draws tables aligned in borders`
+- TO: `### Requirement: The reading view draws tables with no frame`
