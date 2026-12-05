@@ -16,7 +16,7 @@
 
 ## 3. The ship steps (sprint tasks 4 to 7)
 
-- [ ] 3.1 Give verify after a merge of main up to 2 contributor fixes [sprint 4] (test: sh tools/workflow_test.sh merge-verify-loop)
+- [x] 3.1 Give verify after a merge of main up to 2 contributor fixes [sprint 4] (test: sh tools/workflow_test.sh merge-verify-loop)
 - [ ] 3.2 Read the reviewed head when the push runs, not when the push text was built [sprint 5] (test: sh tools/workflow_test.sh push-reviewed-head)
 - [ ] 3.3 Hand the push's FAIL lines to the contributor, then review, verify, and push again, up to 2 times [sprint 5] (test: sh tools/workflow_test.sh push-gate-fix-loop)
 - [ ] 3.4 Refresh the gates copy from origin/main before every gate group [sprint 6] (test: sh tools/workflow_test.sh gates-copy-refresh)
