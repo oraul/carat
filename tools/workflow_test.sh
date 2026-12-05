@@ -436,14 +436,22 @@ function settledTasks(sc) {
 }
 const labels = [], commands = [], merger = [], reviewers = [], findings = [], bodies = []
 const opens = scenario === 'stuck' ? ['3 0', '3 0'] : ['2 0', '0 2']
-let lastHead = null, headless = [], heads = 0, merges = 0, fixedLiar = false, lateSeen = false, mgFailed = false, dropped = 0, waits = 0
+let lastHead = null, headless = [], heads = 0, merges = 0, fixedLiar = false, lateSeen = false, mgFailed = false, dropped = 0, waits = 0, fellBack = 0
 async function agent(prompt, opts) {
   const label = opts.label || opts.agentType
   labels.push(label)
   if (scenario === 'latefail' && label === 'contributor: findings 2.1') lateSeen = true
   if (opts.agentType === 'runner') {
-    const m = prompt.match(/once:\n\n([\s\S]*?)\n\nReturn/)
-    const cmd = m ? m[1] : ''
+    const m = prompt.match(/once:\n\n([^\n]*)/)
+    let cmd = m ? m[1] : ''
+    // bracefix: the runner drops the opening brace of the preflight's brace
+    // form, then runs the fallback form the prompt gives, in the same start
+    const fb = prompt.match(/form of it once, in the same way:\n\n([^\n]*)/)
+    if (scenario === 'bracefix' && label === 'runner: preflight' && /^[{] /.test(cmd)) {
+      if (!fb || !/^[(] .*; [)]; echo "run-exit=[$][?]"$/.test(fb[1])) return { exit: 2, output: "bash: -c: line 1: syntax error near unexpected token `}'" }
+      fellBack++
+      cmd = fb[1]
+    }
     commands.push(cmd)
     let out = 'ok', code = 0
     // a runner that drops the run-exit line from an answer: the first open
@@ -519,8 +527,26 @@ async function agent(prompt, opts) {
   return { status: 'done', summary: 'did it' }
 }
 const run = new Function('agent', 'log', 'phase', 'args', `return (async () => {${src}\n})()`)
-run(agent, () => {}, () => {}, JSON.parse(argsJson))
-  .then((r) => console.log(JSON.stringify({ labels, commands, merger, reviewers, findings, result: r, headless, bodies })))
+// FLOW2_RESUME=1: the run is recorded, then resumed from that record the
+// way the workflow resumes, each call replayed while its prompt and label
+// equal the recorded call at its position, every call after the first
+// change run live; FLOW2_RESUME=shift drops the fourth recorded call first
+if (process.env.FLOW2_RESUME) {
+  (async () => {
+    const journal = []
+    await run(async (p, o) => { const r = await agent(p, o); journal.push({ p, l: o.label, r }); return r }, () => {}, () => {}, JSON.parse(argsJson))
+    if (process.env.FLOW2_RESUME === 'shift') journal.splice(3, 1)
+    let i = 0, same = true, live = 0
+    const r = await run(async (p, o) => {
+      if (same && i < journal.length && journal[i].p === p && journal[i].l === o.label) return journal[i++].r
+      same = false
+      live++
+      return agent(p, o)
+    }, () => {}, () => {}, JSON.parse(argsJson))
+    console.log(JSON.stringify({ recorded: journal.length, replayed: i, live, result: r }))
+  })().catch((e) => { console.log('error: ' + e.message); process.exit(1) })
+} else run(agent, () => {}, () => {}, JSON.parse(argsJson))
+  .then((r) => console.log(JSON.stringify({ labels, commands, merger, reviewers, findings, result: r, headless, bodies, fellBack })))
   .catch((e) => { console.log('error: ' + e.message); process.exit(1) })
 NODE
 }
@@ -2282,10 +2308,29 @@ group_runner_brace_retry() {
   expect "runner-brace-retry: a push of main in the subshell form is still refused" 2 'git push' wrapguard 2 'git push -q origin HEAD:refs/heads/main'
 }
 
+# labelsof SCENARIO ARGS: the labels of flow2's starts, one line.
+labelsof() { flow2 "$1" "$2" | sed -n 's/^{"labels":\(\[[^]]*\]\).*/\1/p'; }
+# samelabels A B ARGS: same when scenarios A and B start the same agents in order.
+samelabels() { x=$(labelsof "$1" "$3") && y=$(labelsof "$2" "$3") && test -n "$x" && test "$x" = "$y" && echo same; }
+# resumed MODE SCENARIO ARGS: flow2's record and resume of SCENARIO.
+resumed() { m=$1; shift; FLOW2_RESUME=$m flow2 "$@"; }
+
+group_resume_positional() {
+  a='{"change":"c","branch":"chore/c","sprint":"docs/sprints/sprint.20261129T120000Z.md"}'
+  expect "resume-positional: a runner that dropped the brace and ran the fallback form in the same start adds no agent call" 0 '^same$' samelabels happy bracefix "$a"
+  expect "resume-positional: the runner is given the fallback in the subshell form and runs it" 0 '"fellBack":1' flow2 bracefix "$a"
+  expect "resume-positional: the run goes on with the fallback's result" 0 '"merged: abc"' flow2 bracefix "$a"
+  expect "resume-positional: runner.md names the one fallback form the workflow gives as the only second run" 0 '^ok$' has "$root/.claude/agents/runner.md" 'the fallback form the workflow gives'
+  expect "resume-positional: a resume after a call the script retried replays every later call, none live" 0 '"live":0' resumed 1 dropopen "$a"
+  expect "resume-positional: the resumed run ends as the recorded one did" 0 '"merged: abc"' resumed 1 dropopen "$a"
+  expect "resume-positional: a resume after a fallback in the same start replays every call" 0 '"live":0' resumed 1 bracefix "$a"
+  expect "resume-positional: a record that lost a call runs the calls after it live" 0 '"live":[1-9]' resumed shift dropopen "$a"
+}
+
 # One-time checks of a migration, run only by name (tdd proves their
 # tasks so): they read files outside TOOLS_RE or pin content the planner
 # moves, so the default run never fails on them: tidy3 v1-records refs v1-design round15 config-yaml max-reviews-readme.
-for g in ${*:-sprint-check open tdd outcome pr message preflight loop runner wiring agents wait docs tdd2 checks2 open2 stages wiring2 guard docs2 guard2 checks3 wiring3 round3 docs3 round4 final round7 round8 review2 review3 claude conventions prdoc makehelp claude2 moved2 claude3 refs2 gates2 claude4 scope2 gates3 v1-process v1-tools v1-gates origin2 origin3 lanes2 origin4 migration origin5 tidy4 moved3 simplify origin6 origin7 origin8 round10 round11 round12 round13 round14 round16 round17 round18 round20 round21 round22 round23 round24 round25 round26 round27 round28 round29 trim rename round1 keeppin round2 round3b round4b round5b merge-agent merge-guard merge-reads merge-docs merge-allow review-settled resume-head body-words verify-tdd verify-refusal tdd-red title-quote put-refused settled-check tdd-red-file tdd-red-path tasks-superseded map-agents verify-docs tdd-docs review-docs reviewer-agent reviewer-clean branch-subjects settled-docs settled-docs-kept settled-exact settled-runner contributor-clean allow-narrow late-review-tree review-loop-docs tdd-header review-loop-claude proposal-archived proposal-line28 settled-trusted subjects-clean no-hook settled-trust-docs script-subjects map-no-hook settled-stop settled-long proposal-round8 map-reviewer message-write archive-glob config-by-name max-reviews proposal-round9 tools-quiet map-contents runner-exit-line runner-exit-retry tdd-detached tdd-still-running runner-brace-retry}; do
+for g in ${*:-sprint-check open tdd outcome pr message preflight loop runner wiring agents wait docs tdd2 checks2 open2 stages wiring2 guard docs2 guard2 checks3 wiring3 round3 docs3 round4 final round7 round8 review2 review3 claude conventions prdoc makehelp claude2 moved2 claude3 refs2 gates2 claude4 scope2 gates3 v1-process v1-tools v1-gates origin2 origin3 lanes2 origin4 migration origin5 tidy4 moved3 simplify origin6 origin7 origin8 round10 round11 round12 round13 round14 round16 round17 round18 round20 round21 round22 round23 round24 round25 round26 round27 round28 round29 trim rename round1 keeppin round2 round3b round4b round5b merge-agent merge-guard merge-reads merge-docs merge-allow review-settled resume-head body-words verify-tdd verify-refusal tdd-red title-quote put-refused settled-check tdd-red-file tdd-red-path tasks-superseded map-agents verify-docs tdd-docs review-docs reviewer-agent reviewer-clean branch-subjects settled-docs settled-docs-kept settled-exact settled-runner contributor-clean allow-narrow late-review-tree review-loop-docs tdd-header review-loop-claude proposal-archived proposal-line28 settled-trusted subjects-clean no-hook settled-trust-docs script-subjects map-no-hook settled-stop settled-long proposal-round8 map-reviewer message-write archive-glob config-by-name max-reviews proposal-round9 tools-quiet map-contents runner-exit-line runner-exit-retry tdd-detached tdd-still-running runner-brace-retry resume-positional}; do
   fn="group_$(printf '%s' "$g" | tr '-' '_')"
   before=$total
   if command -v "$fn" > /dev/null 2>&1; then
