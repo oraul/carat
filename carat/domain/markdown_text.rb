@@ -492,35 +492,31 @@ module Carat
       end
 
       # The cells of a table line, each stripped: cut at every pipe not
-      # escaped as "\|", one leading and one trailing pipe dropped.
+      # escaped as "\|", one leading and one trailing pipe dropped. Each
+      # cell is one slice of the line, taken at the pipe that ends it; a
+      # pipe or a backslash is never a byte of a multi-byte character, so
+      # the scan steps by byte.
       #: (String) -> Array[String]
       def self.split_cells(line)
         out = Array.new(0, "")
         text = line.strip
         len = text.bytesize
         i = len > 0 && text.getbyte(0).to_i == 0x7C ? 1 : 0
-        cell = +""
+        from = i
         tail = true
         while i < len
           b = text.getbyte(i).to_i
           if b == 0x7C
-            out << cell.strip
-            cell = +""
-            tail = false
+            out << text.byteslice(from, i - from).to_s.strip
             i += 1
+            from = i
+            tail = false
           else
-            size = 1
-            if b == 0x5C && text.getbyte(i + 1).to_i == 0x7C
-              size = 2
-            elsif b >= 0x80
-              size = Utf8.size_at(text, i, len)
-            end
-            cell << text.byteslice(i, size).to_s
+            i += b == 0x5C && text.getbyte(i + 1).to_i == 0x7C ? 2 : 1
             tail = true
-            i += size
           end
         end
-        out << cell.strip if tail
+        out << text.byteslice(from, len - from).to_s.strip if tail
         out
       end
 
@@ -870,10 +866,9 @@ module Carat
       end
 
       # Adds to out, as rows, the text of row index of cells cut into
-      # pieces of at most width cells, each at its last space within the
-      # width, or on a character when a word is longer, at most limit of
-      # them, the row's spans cut with them; one empty piece for an empty
-      # text.
+      # pieces of at most width cells (cut_piece), at most limit of them,
+      # the row's spans cut with them, the spaces a cut leaves at the start
+      # of the next piece dropped; one empty piece for an empty text.
       #: (DocsText, Integer, Integer, Integer, DocsText) -> void
       def self.cell_lines(cells, index, width, limit, out)
         text = cells.line(index)
@@ -881,44 +876,67 @@ module Carat
         added = 0
         start = 0
         start_col = 0
-        used = 0
+        end_col = 0
+        while start < len && added < limit
+          cut = cut_piece(text, start, start_col, 0, width, 0)
+          if cut[0] >= len
+            end_col = cut[1]
+            break
+          end
+          at = out.add_row(text.byteslice(start, cut[0] - start).to_s.rstrip, "", 0)
+          out.copy_spans(cells, index, start_col, cut[1], at, 0)
+          added += 1
+          start = cut[2]
+          start_col = cut[3]
+          while start < len && text.getbyte(start).to_i == 0x20
+            start += 1
+            start_col += 1
+          end
+        end
+        return unless added == 0 || (start < len && added < limit)
+        at = out.add_row(text.byteslice(start, len - start).to_s, "", 0)
+        out.copy_spans(cells, index, start_col, end_col, at, 0)
+      end
+
+      # Where the piece of the text that starts at byte start, column
+      # start_col, is cut when used cells are already taken and it may
+      # hold width cells: its first character is always kept, and when
+      # the next does not fit the piece ends at the last space after
+      # text (a space inside the first prefix bytes, or before any text
+      # of the piece, is no break) or, with none, before that character.
+      # Returns the byte and the column the piece ends at, then the byte
+      # and the column the next piece starts at, which are the first two
+      # again but for a cut at a space, whose own cell the next piece
+      # leaves out; a piece that holds the rest of the text ends at its
+      # length. cell_lines and wrapped both cut with it.
+      #: (String, Integer, Integer, Integer, Integer, Integer) -> Array[Integer]
+      def self.cut_piece(text, start, start_col, used, width, prefix)
+        len = text.bytesize
         space = -1
         space_col = -1
-        i = 0
-        col = 0
-        while i < len && added < limit
+        seen = false
+        i = start
+        col = start_col
+        while i < len
           size = Utf8.size_at(text, i, len)
           step = DisplayWidth.of(Utf8.code_at(text, i, size))
           if used + step > width && i > start
-            at_space = space > start
-            cut = at_space ? space : i
-            cut_col = at_space ? space_col : col
-            at = out.add_row(text.byteslice(start, cut - start).to_s.rstrip, "", 0)
-            out.copy_spans(cells, index, start_col, cut_col, at, 0)
-            added += 1
-            start = at_space ? space + 1 : i
-            start_col = at_space ? space_col + 1 : col
-            while start < len && text.getbyte(start).to_i == 0x20
-              start += 1
-              start_col += 1
-            end
-            i = start
-            col = start_col
-            used = 0
-            space = -1
-            next
+            return [space, space_col, space + 1, space_col + 1] if space > start
+            return [i, col, i, col]
           end
           if text.getbyte(i).to_i == 0x20
-            space = i
-            space_col = col
+            if seen
+              space = i
+              space_col = col
+            end
+          elsif i >= prefix
+            seen = true
           end
           used += step
           i += size
           col += 1
         end
-        return unless added == 0 || (start < len && added < limit)
-        at = out.add_row(text.byteslice(start, len - start).to_s, "", 0)
-        out.copy_spans(cells, index, start_col, col, at, 0)
+        [len, col, len, col]
       end
 
       # The piece padded with spaces to width cells by its alignment, a
@@ -1569,51 +1587,17 @@ module Carat
         hang_chars = char_count(hanging)
         start = 0
         start_col = 0
-        used = 0
-        space = -1
-        space_col = -1
-        seen = false
-        i = 0
-        col = 0
-        while i < len
-          size = Utf8.size_at(text, i, len)
-          cells = DisplayWidth.of(Utf8.code_at(text, i, size))
-          if used + cells > width && i > start
-            at_space = space > start
-            cut = at_space ? space : i
-            cut_col = at_space ? space_col : col
-            piece = text.byteslice(start, cut - start).to_s.rstrip
-            hung = start > 0 && !hanging.empty?
-            at = out.add_row(hung ? hanging + piece : piece, syntax, fenced)
-            out.copy_spans(doc, row, start_col, cut_col, at, hung ? hang_chars : 0)
-            return if out.count >= row_limit
-            start = at_space ? space + 1 : i
-            start_col = at_space ? space_col + 1 : col
-            i = start
-            col = start_col
-            used = hang_cells
-            space = -1
-            seen = false
-            next
-          end
-          b = text.getbyte(i).to_i
-          if b == 0x20
-            if seen
-              space = i
-              space_col = col
-            end
-          elsif i >= prefix
-            seen = true
-          end
-          used += cells
-          i += size
-          col += 1
-        end
-        if start < len
-          piece = text.byteslice(start, len - start).to_s
+        while start < len
+          cut = cut_piece(text, start, start_col, start > 0 ? hang_cells : 0, width, prefix)
           hung = start > 0 && !hanging.empty?
+          last = cut[0] >= len
+          piece = text.byteslice(start, cut[0] - start).to_s
+          piece = piece.rstrip unless last
           at = out.add_row(hung ? hanging + piece : piece, syntax, fenced)
-          out.copy_spans(doc, row, start_col, col, at, hung ? hang_chars : 0)
+          out.copy_spans(doc, row, start_col, cut[1], at, hung ? hang_chars : 0)
+          return if last || out.count >= row_limit
+          start = cut[2]
+          start_col = cut[3]
         end
       end
     end
