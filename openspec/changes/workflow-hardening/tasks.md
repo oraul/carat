@@ -43,3 +43,8 @@
 ## 7. Review round 1.2
 
 - [x] 7.1 start() reports every thrown error as a missed StructuredOutput and drops the error text (finding: start() reports every thrown error as a missed StructuredOutput and drops the error text) [review] (test: sh tools/workflow_test.sh agent-output-error)
+
+## 8. Review round 1.3
+
+- [ ] 8.1 pushFixTask tells the contributor to run workflow.sh pr, which its guard refuses (finding: pushFixTask tells the contributor to run workflow.sh pr, which its guard refuses) [review] (test: sh tools/workflow_test.sh push-fix-no-pr)
+- [ ] 8.2 A tdd run killed before its run-exit line leaves every wait polling for two hours (finding: A tdd run killed before its run-exit line leaves every wait polling for two hours) [review] (test: sh tools/workflow_test.sh tdd-wait-dead)

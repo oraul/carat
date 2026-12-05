@@ -57,3 +57,9 @@ The runner's fallback trigger (task 6.3) is worded, in `.claude/agents/runner.md
 ## Review round 1.2 (theme 7)
 
 start() reads the error agent() threw (task 7.1). Only an error whose text names StructuredOutput is a miss: it is started once more, and a second one keeps today's handling (a contributor's a partial start, any other agent's a stop naming the agent). Any other error (an unknown agent type, a schema error, an abort) is not retried and is never read as a miss: the start comes back failed, its why naming the agent, its label, and the error's text, so the run stops with that reason, a contributor's included, since no partial start can repair it. The log line of every throw carries the error's text.
+
+## Review round 1.3 (theme 8)
+
+The push fix prompt (task 8.1) no longer asks the contributor to run `sh tools/workflow.sh pr CHANGE` and commit pr.md: the contributor profile of `tools/agent_guard.sh` runs no script but tools/gates.sh, so the call was refused, and the push command itself runs pr and commits pr.md. The prompt keeps the `BASE=origin/main sh tools/gates.sh static` proof.
+
+A tdd wait (task 8.2) takes the run's recorded group file too. While the log has no run-exit line, the wait reads that file each second: a group that is gone (no live member), or no group recorded while the log exists or after the first 10 seconds, means the run ended without its run-exit line (killed, the machine restarted, or the detached start never ran), and the wait prints "the tdd run ended without its run-exit line" and exits 1 at once, so verify hands that reason on instead of 14 waits of 540 seconds each. A run that ends on its own writes run-exit before it drops its group file, so a finished log always decides first.
