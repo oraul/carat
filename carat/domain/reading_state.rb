@@ -10,9 +10,10 @@ module Carat
     # open around the next one; stops and digits, per list level, the byte
     # where that scan ended and the widest number it found; and prefix,
     # the cells before the text of the row block last drew, which a
-    # wrapped row repeats as spaces. A Struct record: mutable, with a
+    # wrapped row repeats as spaces; and measure, the cells prose wraps at,
+    # which a centred row (the rule) reads. A Struct record: mutable, with a
     # reader and a writer per member.
-    class ReadingState < Struct.new(:reading, :titled, :text, :at, :indents, :stops, :digits, :prefix, keyword_init: true)
+    class ReadingState < Struct.new(:reading, :titled, :text, :at, :indents, :stops, :digits, :prefix, :measure, keyword_init: true)
       # @rbs @reading: bool
       # @rbs @titled: bool
       # @rbs @text: String
@@ -21,14 +22,15 @@ module Carat
       # @rbs @stops: Array[Integer]
       # @rbs @digits: Array[Integer]
       # @rbs @prefix: String
+      # @rbs @measure: Integer
 
       # The most levels of open list items: an indentation is at most 15
       # cells and each level is deeper than the one before it.
       LEVELS = 16
 
-      #: (reading: bool, text: String) -> void
-      def initialize(reading:, text:)
-        super(reading: reading, titled: false, text: text, at: 0, indents: Array.new(0, 0), stops: Array.new(LEVELS, -1), digits: Array.new(LEVELS, 0), prefix: "")
+      #: (reading: bool, text: String, measure: Integer) -> void
+      def initialize(reading:, text:, measure:)
+        super(reading: reading, titled: false, text: text, at: 0, indents: Array.new(0, 0), stops: Array.new(LEVELS, -1), digits: Array.new(LEVELS, 0), prefix: "", measure: measure)
       end
 
       # The level, counting from 0, of a list item indented by indent

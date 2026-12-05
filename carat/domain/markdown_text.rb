@@ -83,6 +83,9 @@ module Carat
       CALLOUT_WARNING = 3
       WARNING_MARK = "▲"
       ASCII_WARNING_MARK = "!"
+      READING_RULE = "──────"
+      ASCII_READING_RULE = "------"
+      IMAGE_WORD = "image"
 
       # The text read into rows, with their spans, at most row_limit of
       # them, read from at most raw_limit bytes, its markers those of the
@@ -96,7 +99,7 @@ module Carat
         raw = text.bytesize > raw_limit ? text.byteslice(0, raw_limit).to_s : text
         body = ControlText.without_sequences(raw)
         doc = DocsText.new
-        state = ReadingState.new(reading: surface.reading?, text: body)
+        state = ReadingState.new(reading: surface.reading?, text: body, measure: surface.measure)
         code = false
         syntax = ""
         fenced = 0
@@ -140,8 +143,9 @@ module Carat
             next
           end
           head = state.reading && !code ? reading_heading(line) : 0
+          dash = state.reading && !code && reading_rule?(line)
           blanks = gap ? 1 : 0
-          above = heading_rows_above(head, state.titled)
+          above = dash ? 1 : heading_rows_above(head, state.titled)
           blanks = above if doc.count > 0 && above > blanks
           at = doc.count + blanks
           state.prefix = ""
@@ -153,7 +157,7 @@ module Carat
             next
           end
           blanks.times { doc.add_row("", "", 0) }
-          gap = head == 1 || head == 2
+          gap = head == 1 || head == 2 || dash
           state.titled = true if head == 1
           flow = key >= 0 && !line.end_with?("  ") ? key : -1
           flow_cols = char_count(row) if flow >= 0
@@ -1069,6 +1073,7 @@ module Carat
         indent.times { out << "  " }
         state.prefix = out + ""
         if rule?(rest)
+          return out + reading_rule(out, doc, at, set, state) if state.reading
           out << rule(set)
           return out
         end
@@ -1259,6 +1264,29 @@ module Carat
         widest
       end
 
+      # Whether a reading line is a thematic break: after its quote markers,
+      # a rule, its text indented under four cells.
+      #: (String) -> bool
+      def self.reading_rule?(line)
+        scan = markers(line)
+        return false if marker_indent(scan) >= 4
+        stop = marker_stop(scan)
+        rule?(line.byteslice(stop, line.bytesize - stop).to_s)
+      end
+
+      # The cells of a thematic break on the reading surface after the lead
+      # (the quote indentation of the row): spaces to centre READING_RULE in
+      # the measure, then the rule of the icon set, its span in the mark
+      # group added to the document's row at.
+      #: (String, DocsText, Integer, String, ReadingState) -> String
+      def self.reading_rule(lead, doc, at, set, state)
+        pad = (state.measure - 6) / 2 - char_count(lead)
+        pad = 0 if pad < 0
+        col = char_count(lead) + pad
+        doc.add_span(at, col, col + 6, Highlight::MARKUP_MARK)
+        (" " * pad) + (set == "ascii" ? ASCII_READING_RULE : READING_RULE)
+      end
+
       # The level of the heading a reading line opens, 1 to 6, 0 for none:
       # a line indented four or more cells is code, whatever it starts
       # with.
@@ -1349,8 +1377,9 @@ module Carat
       # byte between its backticks, markers, brackets, and backslashes
       # included. On the reading surface (reading) a code span is drawn in
       # the raise group and a ~~struck~~ run, its tildes dropped, in the
-      # strike group; a float keeps the raw group and reads the tildes as
-      # text.
+      # strike group, and an image is the word image in the mark group, two
+      # spaces, and its alt text in the quote group; a float keeps the raw
+      # group, reads the tildes as text, and draws an image as a link.
       #: (String, Integer, DocsText, Integer, bool) -> String
       def self.inline(text, offset, doc, at, reading)
         out = +""
@@ -1363,6 +1392,8 @@ module Carat
         strong_from = -1
         italic_from = -1
         strike_from = -1
+        bang = false
+        image = false
         code_group = reading ? Highlight::MARKUP_RAISE : Highlight::MARKUP_RAW
         len = text.bytesize
         i = 0
@@ -1393,6 +1424,7 @@ module Carat
             end
             i += 1
           elsif b == 0x21 && text.getbyte(i + 1).to_i == 0x5B
+            bang = true
             i += 1
           elsif b == 0x5B
             if open
@@ -1403,6 +1435,8 @@ module Carat
             link = +""
             link_cols = 0
             open = true
+            image = reading && bang
+            bang = false
             i += 1
           elsif b == 0x5D && open && text.getbyte(i + 1).to_i == 0x28 && closes
             found = text.byteindex(")", Utf8.boundary(text, i + 2))
@@ -1414,6 +1448,15 @@ module Carat
               out << "]"
               col += 2 + link_cols
               i += 1
+            elsif image
+              doc.add_span(at, col, col + IMAGE_WORD.length, Highlight::MARKUP_MARK)
+              out << IMAGE_WORD
+              out << "  "
+              col += IMAGE_WORD.length + 2
+              doc.add_span(at, col, col + link_cols, Highlight::MARKUP_QUOTE)
+              out << link
+              col += link_cols
+              i = found.to_i + 1
             else
               doc.add_span(at, col, col + link_cols, Highlight::MARKUP_LINK)
               out << link
