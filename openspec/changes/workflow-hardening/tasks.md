@@ -42,4 +42,4 @@
 
 ## 7. Review round 1.2
 
-- [ ] 7.1 start() reports every thrown error as a missed StructuredOutput and drops the error text (finding: start() reports every thrown error as a missed StructuredOutput and drops the error text) [review] (test: sh tools/workflow_test.sh agent-output-error)
+- [x] 7.1 start() reports every thrown error as a missed StructuredOutput and drops the error text (finding: start() reports every thrown error as a missed StructuredOutput and drops the error text) [review] (test: sh tools/workflow_test.sh agent-output-error)
