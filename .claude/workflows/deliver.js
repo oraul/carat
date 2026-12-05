@@ -71,9 +71,16 @@ function tddStart(tool, change, logf, pidf) {
 
 // tddWait: the command that waits at most SECONDS for that log, at the head
 // H under proof: a finished log is printed without its run-exit line and
-// exits with its code; an unfinished one prints "still running" and exits 75.
-function tddWait(h, logf, seconds) {
-  return `test "$(git rev-parse HEAD)" = ${h} && f=${logf} && for s in $(seq 1 ${seconds}); do grep -q '^run-exit=' "$f" 2>/dev/null && break; sleep 1; done && if grep -q '^run-exit=' "$f"; then sed '$d' "$f"; (exit "$(sed -n 's/^run-exit=//p' "$f" | tail -n 1)"); else echo "still running"; (exit 75); fi`
+// exits with its code; a run that ended without that line (its group in
+// PIDF gone, or no group recorded while the log exists or after the first
+// 10 seconds: killed, or never started) prints a reason and exits 1 at
+// once; an unfinished one prints "still running" and exits 75. A run that
+// ends on its own writes run-exit before it drops PIDF, so the log decides.
+function tddWait(h, logf, seconds, pidf) {
+  const done = `grep -q '^run-exit=' "$f" 2>/dev/null`
+  const alive = `ps -eo pgid=,stat= | awk -v p="$p" '$1 == p && $2 !~ /^Z/ { f = 1 } END { exit !f }'`
+  const ended = `{ p=$(cat ${pidf} 2>/dev/null); case "$p" in ""|*[!0-9]*) test -e "$f" || test "$s" -gt 10 ;; *) ! ${alive} ;; esac; } && ! ${done}`
+  return `test "$(git rev-parse HEAD)" = ${h} && f=${logf} && for s in $(seq 1 ${seconds}); do ${done} && break; ${ended} && break; sleep 1; done && if ${done}; then sed '$d' "$f"; (exit "$(sed -n 's/^run-exit=//p' "$f" | tail -n 1)"); elif ${ended}; then echo "the tdd run ended without its run-exit line"; (exit 1); else echo "still running"; (exit 75); fi`
 }
 
 // refreshTools: the command, run from the worktree, that archives origin
@@ -441,7 +448,7 @@ async function tddProof(h) {
   const s = await run(at(h, tddStart(TOOL, change, logf, `${state}/tdd.pgid`)), 'runner: tdd start')
   if (!s.ok) return s
   for (let i = 1; i <= MAX_TDD_WAITS; i++) {
-    const w = await run(at(h, tddWait(h, logf, TDD_WAIT_SECONDS)), `runner: tdd wait ${i}`)
+    const w = await run(at(h, tddWait(h, logf, TDD_WAIT_SECONDS, `${state}/tdd.pgid`)), `runner: tdd wait ${i}`)
     // still running is still running whatever the exit (75, another code,
     // or none, since the runner can drop the run-exit line)
     if (/(^|\n)still running\s*$/.test(w.output)) continue

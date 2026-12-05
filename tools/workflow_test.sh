@@ -2278,12 +2278,14 @@ tdd_detach() {
   cat "$1/build/t.log"
 }
 # tdd_wait DIR LOG [HEAD]: deliver.js's tdd wait of 1 second in a repository
-# DIR on a log holding LOG (printf text), for HEAD (default DIR's head).
+# DIR on a log holding LOG (printf text), for HEAD (default DIR's head), the
+# run's group file naming a live group, the test's own.
 tdd_wait() {
   [ -d "$1/.git" ] || { git_q init -q "$1" && git_q -C "$1" commit -q --allow-empty -m init; }
   printf "$2" > "$1/t.log"
+  ps -o pgid= -p $$ | tr -d ' ' > "$1/t.pgid"
   h=${3:-$(git -C "$1" rev-parse HEAD)}
-  cmd=$(jsstr "tddWait" "tddWait('$h', 't.log', 1)") || return 1
+  cmd=$(jsstr "tddWait" "tddWait('$h', 't.log', 1, 't.pgid')") || return 1
   (cd "$1" && sh -c "$cmd")
 }
 # tdd_wait_line DIR LOG HEAD: tdd_wait's output and exit on one line.
