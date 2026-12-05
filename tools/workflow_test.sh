@@ -442,7 +442,7 @@ const asked = []
 // the misses: a start of LABEL ends without StructuredOutput N times, and
 // agent() throws as the workflow's does; missRetried names each start
 // started again with the prompt of the start that missed
-const misses = { agentmiss: ['contributor: propose', 1], agentmisstwice: ['contributor: apply 1', 2], agentmissstuck: ['contributor: apply 1', 2], reviewermissonce: ['reviewer: review 1.1', 1], reviewermiss: ['reviewer: review 1.1', 2], plannermiss: ['planner', 2], archivemiss: ['contributor: archive', 2], bodymiss: ['contributor: body', 2], mergermiss: ['merger 1', 2], runnermiss: ['runner: preflight', 2] }[scenario]
+const misses = { agentmiss: ['contributor: propose', 1], agentmisstwice: ['contributor: apply 1', 2], agentmissstuck: ['contributor: apply 1', 2], reviewermissonce: ['reviewer: review 1.1', 1], reviewermiss: ['reviewer: review 1.1', 2], plannermiss: ['planner', 2], archivemiss: ['contributor: archive', 2], bodymiss: ['contributor: body', 2], mergermiss: ['merger 1', 2], runnermiss: ['runner: preflight', 2], runnermisstdd: ['runner: tdd wait 1', 2], runnermisspush: ['runner: push', 2], conflictmiss: ['runner: merge main', 2] }[scenario]
 const missed = {}, missPrompt = {}, missRetried = []
 async function agent(prompt, opts) {
   const label = opts.label || opts.agentType
@@ -546,7 +546,7 @@ async function agent(prompt, opts) {
   if (/^contributor: findings /.test(label)) findings.push(prompt)
   if (opts.agentType === 'merger') {
     merger.push(prompt)
-    if ((scenario === 'conflict' || scenario === 'sidemerge' || scenario === 'mgfail' || /^conflict(verify|push)/.test(scenario)) && merges++ === 0) return { status: 'conflict' }
+    if ((scenario === 'conflict' || scenario === 'sidemerge' || scenario === 'mgfail' || /^conflict(verify|push|miss)/.test(scenario)) && merges++ === 0) return { status: 'conflict' }
     if (/^redverify/.test(scenario) && merges++ === 0) return { status: 'red', problem: 'CI: tools-test failed' }
     return { status: 'merged', sha: 'abc' }
   }
@@ -2663,10 +2663,23 @@ group_tdd_empty_fail() {
   expect "tdd-empty-fail: a stages step that fails with no output is a verify failure too" 0 '"stopped":"verify failed 3 times: the stages step failed with no output \(exit 1\)"' flow2 stagesemptyfail "$a"
 }
 
+# A runner start that misses twice stops the run with its reason: verify,
+# the push, and the merge of main never hand it to a contributor.
+group_runner_miss_stop() {
+  a='{"change":"c","branch":"chore/c","sprint":"docs/sprints/sprint.20261129T120000Z.md"}'
+  expect "runner-miss-stop: a tdd wait that misses twice stops the run naming it" 0 '"stopped":"the runner start runner: tdd wait 1 ended twice without calling StructuredOutput"' flow2 runnermisstdd "$a"
+  expect "runner-miss-stop: no verify fix follows a tdd wait that missed" 0 '^0$' flow2count '"contributor: verify fix' runnermisstdd "$a"
+  expect "runner-miss-stop: the run never reaches the outcome after it" 0 '^0$' flow2count '"runner: outcome"' runnermisstdd "$a"
+  expect "runner-miss-stop: a push that misses twice stops the run naming it" 0 '"stopped":"push: the runner start runner: push ended twice without calling StructuredOutput"' flow2 runnermisspush "$a"
+  expect "runner-miss-stop: no push fix follows a push that missed" 0 '^0$' flow2count '"contributor: push fix' runnermisspush "$a"
+  expect "runner-miss-stop: a merge of main that misses twice stops the run naming it" 0 '"stopped":"merge of main: the runner start runner: merge main ended twice without calling StructuredOutput"' flow2 conflictmiss "$a"
+  expect "runner-miss-stop: no conflict start follows a merge of main that missed" 0 '^0$' flow2count '"contributor: conflict"' conflictmiss "$a"
+}
+
 # One-time checks of a migration, run only by name (tdd proves their
 # tasks so): they read files outside TOOLS_RE or pin content the planner
 # moves, so the default run never fails on them: tidy3 v1-records refs v1-design round15 config-yaml max-reviews-readme.
-for g in ${*:-sprint-check open tdd outcome pr message preflight loop runner wiring agents wait docs tdd2 checks2 open2 stages wiring2 guard docs2 guard2 checks3 wiring3 round3 docs3 round4 final round7 round8 review2 review3 claude conventions prdoc makehelp claude2 moved2 claude3 refs2 gates2 claude4 scope2 gates3 v1-process v1-tools v1-gates origin2 origin3 lanes2 origin4 migration origin5 tidy4 moved3 simplify origin6 origin7 origin8 round10 round11 round12 round13 round14 round16 round17 round18 round20 round21 round22 round23 round24 round25 round26 round27 round28 round29 trim rename round1 keeppin round2 round3b round4b round5b merge-agent merge-guard merge-reads merge-docs merge-allow review-settled resume-head body-words verify-tdd verify-refusal tdd-red title-quote put-refused settled-check tdd-red-file tdd-red-path tasks-superseded map-agents verify-docs tdd-docs review-docs reviewer-agent reviewer-clean branch-subjects settled-docs settled-docs-kept settled-exact settled-runner contributor-clean allow-narrow late-review-tree review-loop-docs tdd-header review-loop-claude proposal-archived proposal-line28 settled-trusted subjects-clean no-hook settled-trust-docs script-subjects map-no-hook settled-stop settled-long proposal-round8 map-reviewer message-write archive-glob config-by-name max-reviews proposal-round9 tools-quiet map-contents runner-exit-line runner-exit-retry tdd-detached tdd-still-running runner-brace-retry resume-positional agent-output-retry agent-output-stop merge-verify-loop push-gate-fix-loop push-reviewed-head gates-copy-refresh pr-body-stale tdd-owner-doc tdd-owner-guard tdd-owner-start reviews-arg review-task-shape contributor-tier tdd-empty-fail}; do
+for g in ${*:-sprint-check open tdd outcome pr message preflight loop runner wiring agents wait docs tdd2 checks2 open2 stages wiring2 guard docs2 guard2 checks3 wiring3 round3 docs3 round4 final round7 round8 review2 review3 claude conventions prdoc makehelp claude2 moved2 claude3 refs2 gates2 claude4 scope2 gates3 v1-process v1-tools v1-gates origin2 origin3 lanes2 origin4 migration origin5 tidy4 moved3 simplify origin6 origin7 origin8 round10 round11 round12 round13 round14 round16 round17 round18 round20 round21 round22 round23 round24 round25 round26 round27 round28 round29 trim rename round1 keeppin round2 round3b round4b round5b merge-agent merge-guard merge-reads merge-docs merge-allow review-settled resume-head body-words verify-tdd verify-refusal tdd-red title-quote put-refused settled-check tdd-red-file tdd-red-path tasks-superseded map-agents verify-docs tdd-docs review-docs reviewer-agent reviewer-clean branch-subjects settled-docs settled-docs-kept settled-exact settled-runner contributor-clean allow-narrow late-review-tree review-loop-docs tdd-header review-loop-claude proposal-archived proposal-line28 settled-trusted subjects-clean no-hook settled-trust-docs script-subjects map-no-hook settled-stop settled-long proposal-round8 map-reviewer message-write archive-glob config-by-name max-reviews proposal-round9 tools-quiet map-contents runner-exit-line runner-exit-retry tdd-detached tdd-still-running runner-brace-retry resume-positional agent-output-retry agent-output-stop merge-verify-loop push-gate-fix-loop push-reviewed-head gates-copy-refresh pr-body-stale tdd-owner-doc tdd-owner-guard tdd-owner-start reviews-arg review-task-shape contributor-tier tdd-empty-fail runner-miss-stop}; do
   fn="group_$(printf '%s' "$g" | tr '-' '_')"
   before=$total
   if command -v "$fn" > /dev/null 2>&1; then
