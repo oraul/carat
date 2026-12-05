@@ -67,7 +67,7 @@ generators() {
   }
   new use-case probe_use_case "Windows tabs and buffers"
   new action probe_action buffer.probe
-  new ex-command probe_ex zqprobe
+  new ex-command probe_ex jxprobe
   new test probe_test "Window tests"
   new plugin probe_plugin
   rm -f "$copy/new.out"
