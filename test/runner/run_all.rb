@@ -74,6 +74,7 @@ require_relative "../domain_reading_inline"
 require_relative "../domain_reading_lists"
 require_relative "../domain_reading_quotes"
 require_relative "../domain_reading_records"
+require_relative "../domain_reading_rules"
 require_relative "../domain_reading_tables"
 require_relative "../domain_registers"
 require_relative "../domain_rpc_framer"
@@ -334,6 +335,7 @@ when "domain_reading_inline" then DomainReadingInlineTest.main
 when "domain_reading_lists" then DomainReadingListsTest.main
 when "domain_reading_quotes" then DomainReadingQuotesTest.main
 when "domain_reading_records" then DomainReadingRecordsTest.main
+when "domain_reading_rules" then DomainReadingRulesTest.main
 when "domain_reading_tables" then DomainReadingTablesTest.main
 when "domain_registers" then DomainRegistersTest.main
 when "domain_rpc_framer" then DomainRpcFramerTest.main
