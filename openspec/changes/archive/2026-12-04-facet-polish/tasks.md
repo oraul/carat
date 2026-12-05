@@ -83,3 +83,7 @@
 ## 15. Metrics
 
 - [x] 15.1 Keep the grep picker's allocations per key near main's, as the finder's styling of its rows allocated 1306.9 against 684.0 (test: make bench-budget PICKER_BUDGETS=grep:1100)
+
+## 16. Review round 8.1
+
+- [ ] 16.1 Merge resolution drops the regression tests of review tasks 10.1, 11.1, 11.2 and 14.1 (finding: Merge resolution drops the regression tests of review tasks 10.1, 11.1, 11.2 and 14.1) [review] (test: sh tools/guard_lows_test.sh commit-scopes-proofs)
