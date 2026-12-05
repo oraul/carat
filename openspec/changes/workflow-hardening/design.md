@@ -36,7 +36,7 @@ Before `workflow.sh pr` (task 3.5), the push copies the archived pr.md committed
 
 ## The tdd owner (theme 4: sprint task 9)
 
-`.claude/agents/contributor.md` says never to start `sh tools/workflow.sh tdd`, which the workflow starts (task 4.1). The contributor profile of `tools/agent_guard.sh` refuses a Bash call that runs `workflow.sh tdd` in each form the guard reads, a path to main's copy, a leading cd, a chained command, while open, sprint-check, and pr stay allowed; the runner's profile in `tools/workflow_guard.sh` is unchanged and still runs tdd (task 4.2). The detached start records its process group in `build/workflow/CHANGE/tdd.pgid` and, before it starts, ends the group recorded there when it is not its own (task 4.3).
+`.claude/agents/contributor.md` says never to start `sh tools/workflow.sh tdd`, which the workflow starts (task 4.1). The contributor profile of `tools/agent_guard.sh` refuses a Bash call that runs `workflow.sh tdd` in each form the guard reads, a path to main's copy, a leading cd, a chained command, by a reason of its own (only the workflow starts tdd); main's guard already refuses every script but tools/gates.sh, tdd among them, with one generic reason, so the rule adds the named reason and widens nothing: open, sprint-check, and pr keep the answer they have today, and a row shows the tdd reason never reaches them; the runner's profile in `tools/workflow_guard.sh` is unchanged and still runs tdd (task 4.2). The detached start records its process group in `build/workflow/CHANGE/tdd.pgid` and, before it starts, ends the group recorded there when it is not its own (task 4.3).
 
 ## The args and the agent files (theme 5: sprint tasks 10 to 12)
 

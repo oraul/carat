@@ -68,7 +68,9 @@
 # (the bare openspec command is refused: PATH may name any installation);
 # mkdir rm touch chmod; cp and mv with no t, T, or S in a short option
 # cluster (they name a target directory or a suffix);
-# [BASE=REV] sh tools/gates.sh GATE... or pr-body FILE; never git push and
+# [BASE=REV] sh tools/gates.sh GATE... or pr-body FILE (never sh of
+# workflow.sh tdd, by any path, refused by its own reason: only the
+# workflow starts tdd); never git push and
 # never a pull request create tool or API, and never ruby irb gem bundle
 # bundler rake python python3, refused by name (Ruby runs through Spinel
 # and make alone). A tmp/.NAME that exists is a worktree only when it is a
@@ -737,7 +739,11 @@ script_form() {
   shift 2
   case "$script" in
     tools/gates.sh) gates_form "$@" ;;
-    *) refuse "the script $script is not one this profile runs" ;;
+    *)
+      # tdd by any path to workflow.sh: the workflow's detached run is the
+      # one proof, and a second run clobbers its files
+      [ "${script##*/}:${1:-}" != workflow.sh:tdd ] || refuse "sh $script tdd: only the workflow starts tdd, detached, never the contributor, since a second run clobbers the workflow's own"
+      refuse "the script $script is not one this profile runs" ;;
   esac
 }
 
