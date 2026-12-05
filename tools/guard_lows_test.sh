@@ -372,21 +372,34 @@ scopes_fixture() {
   git -C "$1" -c user.name=t -c user.email=t@t commit -q -m "feat(t3-4): a task"
 }
 
+# own_pattern KIND: what the commit-scopes run prints in the KIND case of
+# group_commit_scopes_own: the ok line, the no-tasks.md message of a branch
+# that adds no change, or the scope alone when the change lacks the task.
+own_pattern() {
+  case $1 in
+    none) echo 'no tasks[.]md for the change named by the branch' ;;
+    other) echo 't3-4' ;;
+    *) echo '^ok   guard lows: commit-scopes$' ;;
+  esac
+}
+
 # The scopes of a branch are judged against the tasks.md of the change the
 # branch adds, whatever that change's task numbers are; a branch that adds no
-# change and is named for none fails with its scopes named.
+# change and is named for none fails with its message and its scopes named.
 group_commit_scopes_own() {
   for kind in own other none; do
     fx="$proj/scopes-$kind"
     scopes_fixture "$fx" "$kind"
     case $kind in
-      other) want=1 pat='t3-4' ;;
-      none) want=1 pat='t3-4' ;;
-      *) want=0 pat='^ok   guard lows: commit-scopes$' ;;
+      own) want=0 ;;
+      *) want=1 ;;
     esac
-    check "commit-scopes-own: a branch whose change is $kind" "$want" "$pat" \
+    check "commit-scopes-own: a branch whose change is $kind" "$want" "$(own_pattern "$kind")" \
+      sh -c 'cd "$1" && BASE=main sh tools/guard_lows_test.sh commit-scopes 2>&1; r=$?; exit $r' _ "$fx"
+    [ "$kind" = none ] && check "commit-scopes-own: a branch whose change is none names its scope" 1 "$(own_pattern other)" \
       sh -c 'cd "$1" && BASE=main sh tools/guard_lows_test.sh commit-scopes 2>&1; r=$?; exit $r' _ "$fx"
   done
+  return 0
 }
 
 # older_fixture DIR KIND: a repository whose base holds the change aaa-old
