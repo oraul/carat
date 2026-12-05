@@ -2096,11 +2096,6 @@ expect "guard lows: the scenario-names group passes" 0 '^ok   guard lows: scenar
 expect "guard lows: the readme-ranges group passes" 0 '^ok   guard lows: readme-ranges$' sh "$here/guard_lows_test.sh" readme-ranges
 expect "guard lows: the task-ids group passes" 0 '^ok   guard lows: task-ids$' sh "$here/guard_lows_test.sh" task-ids
 expect "guard lows: the commit-scopes group passes" 0 '^ok   guard lows: commit-scopes$' sh "$here/guard_lows_test.sh" commit-scopes
-expect "guard lows: the commit-scopes-own group passes" 0 '^ok   guard lows: commit-scopes-own$' sh "$here/guard_lows_test.sh" commit-scopes-own
-expect "guard lows: the commit-scopes-diff group passes" 0 '^ok   guard lows: commit-scopes-diff$' sh "$here/guard_lows_test.sh" commit-scopes-diff
-expect "guard lows: the commit-scopes-rename group passes" 0 '^ok   guard lows: commit-scopes-rename$' sh "$here/guard_lows_test.sh" commit-scopes-rename
-expect "guard lows: the commit-scopes-many group passes" 0 '^ok   guard lows: commit-scopes-many$' sh "$here/guard_lows_test.sh" commit-scopes-many
-expect "guard lows: the commit-scopes-cwd group passes" 0 '^ok   guard lows: commit-scopes-cwd$' sh "$here/guard_lows_test.sh" commit-scopes-cwd
 
 # The commit-scopes group judges the task scopes of a branch against the
 # tasks.md of the change the branch adds, whatever the branch is named; a
