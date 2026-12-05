@@ -1,0 +1,21 @@
+# Design: the Glass warm palette
+
+## Tests
+
+Each task has its own test, since the workflow's tdd proves one command per task: a carat task runs `make test-one T=test/NAME.rb`, on a new test file named for it where an existing file serves another task of this sprint (`test/domain_theme.rb` is task 3.2's), a docs task runs `sh tools/glass_warm_docs_test.sh GROUP`. Existing rows a behavior change moves are updated in that task's fix commit or, for value pins, once in task 3.2, never loosened. A snapshot is the output of the test runner (`make test-one` writes it beside the build), reviewed.
+
+## The report and the family (theme 1)
+
+`Themes.find(name, background, reported)` takes the option's name, the option's background word, and the background the terminal reported: `TerminalBackground::DARK`, `LIGHT`, or `UNKNOWN` (the empty string). `carat-dark` and `carat-light` are one family: a `LIGHT` report picks the `carat-light` array, a `DARK` report the `carat-dark` array, and `UNKNOWN` (or any other word) the array the name gives, the default `carat-dark` for an unknown name. `one_dark`, `one_light`, `dark_plus`, and `light_plus` are drawn as named whatever the report. `carat-blue` is one name with two arrays, the dark one in `PALETTES` beside its name and the light one a constant the lookup reaches, picked by the same rule; its `Theme#name` is `carat-blue` for both. `option.background terminal` still leaves BG and FG to the terminal. A picked palette's `Theme#name` is the palette's own name, `carat-light` for a light report on `option.theme carat-dark`, and `:set theme?` and `:colorscheme` show the option's value, which the options hold unchanged.
+
+`NAMES` grows by one name, `carat-blue`, after `carat-light`, and `PALETTES` stays aligned with it; the light variant, `CARAT_BLUE_LIGHT`, is not in the aligned table. Today's `CARAT_DARK` and `CARAT_LIGHT` keep their values under the new names `CARAT_BLUE_DARK` and `CARAT_BLUE_LIGHT`, and `CARAT_DARK` and `CARAT_LIGHT` stay the arrays of the names `carat-dark` and `carat-light` with today's values until task 3.2 replaces them: until then the lookup's "own palette" row skips the pair a copy of values makes.
+
+The screen presenter reads `@terminal.background` itself each time `use_theme` is called (the call that already runs every frame, which never waits for the answer) and keeps the triple of name, background word, and report it built the table for: an answer that arrives after the first frame changes the triple once and repaints once, the same answer again changes nothing. `EditorAssembly` builds the first presenter from the same read. `FakeTerminal#answer_background` lets a test answer.
+
+## The tests of theme 1
+
+`test/domain_theme_background.rb` (1.1) reads the lookup by name, report, and background word. `test/editor_colorscheme.rb` (1.2) holds the editor row: the fake terminal answers "light" after the first frame, the next frame is drawn in full in `carat-light`, and a frame after the same answer is not. `test/domain_theme_blue.rb` (2.1) pins both of `carat-blue`'s arrays by value, runs the contrast rules of `test/domain_theme.rb` on the light variant (the loops there walk `NAMES`, which holds the dark one), and reads `option.theme carat-blue` in `.caratrc` and on `:set theme`. `test/editor_cmdline_complete.rb` (2.2) pins the completion of the names. The value pins of `test/domain_theme.rb` that read today's blue (guides, borders, search, panels, the lsp and pill rows) point at `carat-blue` in 2.1's red commit, so task 3.2 changes `carat-dark` without touching them; `RECEDING` names `carat-blue` too.
+
+## Later themes
+
+Each later theme adds its delta requirements to the spec of this change before its first task, as it is applied, and records its design here.

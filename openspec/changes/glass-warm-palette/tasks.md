@@ -1,0 +1,39 @@
+# Tasks
+
+## 1. The background the terminal reports and carat-blue (sprint tasks 1 and 2)
+
+- [ ] 1.1 Pick carat-dark or carat-light from the background the terminal reports, in Themes.find [sprint 1] (test: make test-one T=test/domain_theme_background.rb)
+- [ ] 1.2 Repaint once when the terminal's answer arrives after the first frame, and show the name set [sprint 1] (test: make test-one T=test/editor_colorscheme.rb)
+- [ ] 2.1 Add carat-blue, today's two palettes under one name, its variant picked by the report [sprint 2] (test: make test-one T=test/domain_theme_blue.rb)
+- [ ] 2.2 Complete, switch to, and accept carat-blue in caratrc, :set theme, and :colorscheme [sprint 2] (test: make test-one T=test/editor_cmdline_complete.rb)
+
+## 2. The final values and the seven new roles (sprint task 3)
+
+- [ ] 3.1 Add RAISE, RAISE_FLOAT, SHADOW, SHADOW_FG, RAW_FG, BAND, and PILL to all eight palettes, ROLES 57 [sprint 3] (test: make test-one T=test/domain_theme_roles.rb)
+- [ ] 3.2 Give carat-dark and carat-light the Glass warm values, the pins rewritten once, MARK the accent [sprint 3] (test: make test-one T=test/domain_theme.rb)
+
+## 3. The shared groups (sprint task 4)
+
+- [ ] 4.1 Retune FloatTitle, PmenuMatch, MarkupRaw, EndOfBuffer, and add StartSparkle and Shadow to GROUPS [sprint 4] (test: make test-one T=test/domain_theme_groups.rb)
+- [ ] 4.2 Draw the NORMAL pill quiet and the status bar's quiet segments in STATUS_DIM [sprint 4] (test: make test-one T=test/adapters_status_bar.rb)
+- [ ] 4.3 Draw the start screen's sparkle in MARK [sprint 4] (test: make test-one T=test/editor_start_screen.rb)
+- [ ] 4.4 Draw the reading view's code band on BAND with a FAINT label and no cursor-line tint [sprint 4] (test: make test-one T=test/domain_reading_band_ground.rb)
+
+## 4. The icon set (sprint task 5)
+
+- [ ] 5.1 Draw seven unicode icon changes and the changed sign's own shape [sprint 5] (test: make test-one T=test/domain_icons.rb)
+- [ ] 5.2 Give the nerd method, function, and constructor kinds their own glyphs [sprint 5] (test: make test-one T=test/domain_icons_nerd_kinds.rb)
+- [ ] 5.3 Draw file icons in DIM and folders in FAINT [sprint 5] (test: make test-one T=test/domain_theme_icons.rb)
+
+## 5. The git diff, the server state, and the visual selection (sprint tasks 6 to 8)
+
+- [ ] 6.1 Draw an added line in Added and a removed line in Removed, the hunk header in Folded [sprint 6] (test: make test-one T=test/editor_git_diff.rb)
+- [ ] 6.2 Hold the plus or minus prefix in column 1 of every diff line at every depth [sprint 6] (test: make test-one T=test/plugins_git_diff_prefix.rb)
+- [ ] 7.1 Show the language server state by name and glyph, no coloured dot [sprint 7] (test: make test-one T=test/adapters_status_lsp.rb)
+- [ ] 8.1 Draw no cursor line and no indent guide inside a visual selection [sprint 8] (test: make test-one T=test/adapters_visual_calm.rb)
+
+## 6. Options and docs (sprint tasks 9 to 11)
+
+- [ ] 9.1 Draw only the cursor's block guide with option.indentguides scope, the default [sprint 9] (test: make test-one T=test/domain_options_config.rb)
+- [ ] 10.1 Rename the style to Glass warm in docs/design.md and open with who carat is for [sprint 10] (test: sh tools/glass_warm_docs_test.sh design)
+- [ ] 11.1 Draw hover and completion docs tables frameless at the float's measure, once reading-nav merged [sprint 11] (test: make test-one T=test/adapters_hover.rb)
