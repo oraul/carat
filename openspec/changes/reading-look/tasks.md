@@ -2,7 +2,7 @@
 
 ## 1. The surface and the measure (sprint tasks 1 and 4)
 
-- [ ] 1.1 Give FormatDocs and MarkdownText.wrap one surface value, reading or float, in place of the framed flag, the floats unchanged and a toggle submitting no task [sprint 1] (test: make test-one T=test/use_cases_docs_surface.rb)
+- [x] 1.1 Give FormatDocs and MarkdownText.wrap one surface value, reading or float, in place of the framed flag, the floats unchanged and a toggle submitting no task [sprint 1] (test: make test-one T=test/use_cases_docs_surface.rb)
 - [ ] 1.2 Wrap the reading view at a centred measure of min(72, W - 4) with a left margin, figures to W - 4 [sprint 4] (test: make test-one T=test/use_cases_toggle_reading.rb)
 
 ## 2. Design rows and tones (sprint tasks 2 and 3)
