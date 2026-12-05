@@ -259,7 +259,7 @@ group_runner() {
 
 group_wiring() {
   a='{"change":"c","branch":"chore/c","sprint":"docs/sprints/sprint.20261129T120000Z.md"}'
-  expect "wiring: the steps run in order on a sprint delivery" 0 '"labels":\["runner: worktree","runner: preflight","contributor: propose","runner: open","contributor: apply 1","runner: open","runner: head","runner: contributor clean","reviewer: review 1.1","runner: reviewer clean","contributor: archive","runner: head","runner: stages","runner: docs-lint","runner: gates","runner: tdd","runner: outcome","runner: head","runner: merges","runner: contributor clean","reviewer: review 2.1","runner: reviewer clean","contributor: body","runner: head","runner: push","merger 1"\]' flow2 happy "$a"
+  expect "wiring: the steps run in order on a sprint delivery" 0 '"labels":\["runner: worktree","runner: preflight","contributor: propose","runner: open","contributor: apply 1","runner: open","runner: head","runner: contributor clean","reviewer: review 1.1","runner: reviewer clean","contributor: archive","runner: head","runner: stages","runner: docs-lint","runner: gates","runner: tdd start","runner: tdd wait 1","runner: outcome","runner: head","runner: merges","runner: contributor clean","reviewer: review 2.1","runner: reviewer clean","contributor: body","runner: head","runner: push","merger 1"\]' flow2 happy "$a"
   expect "wiring: a delivery that merges reports it" 0 '"merged: abc"' flow2 happy "$a"
   expect "wiring: a review loop that fixed findings is reviewed again before the push" 0 '"reviewer: review 1.1".*"runner: merges","runner: contributor clean","reviewer: review 2.1"' flow2 findings "$a"
   expect "wiring: a start that closes no task stops the run" 0 '"stopped":"a start closed no task \(3 open\)' flow2 stuck "$a"
@@ -471,6 +471,9 @@ async function agent(prompt, opts) {
       if (scenario === 'settleddrop' && dropped++ === 0) return { exit: 0, output: said.replace(/\nrun-exit=[0-9]+\s*$/, '') }
       return { exit: 0, output: said }
     }
+    if (label === 'runner: tdd start') return { exit: 0, output: 'started\nrun-exit=0' }
+    // tddslow: the detached proof never finishes
+    if (scenario === 'tddslow' && /^runner: tdd wait/.test(label)) return { exit: 0, output: 'still running\nrun-exit=75' }
     if (scenario === 'tddrefuse' && /^runner: tdd/.test(label)) return { exit: 0, output: 'confirmed 1.1\nrefused 1.2: its test passes at its red commit abc123def456\nconfirmed 1.3\nrun-exit=1' }
     if (scenario === 'tddnoline' && /^runner: tdd/.test(label)) return { exit: 0, output: 'boom\nrun-exit=1' }
     if (/^runner: tdd/.test(label)) out = scenario === 'tddnone' ? 'nothing to prove' : 'confirmed 1.1'
@@ -513,7 +516,7 @@ NODE
 
 group_wiring2() {
   a='{"change":"c","branch":"chore/c","sprint":"docs/sprints/sprint.20261129T120000Z.md"}'
-  expect "wiring2: verify runs each stage the diff needs, then the proof of every task in one runner call" 0 '"runner: stages","runner: docs-lint","runner: gates","runner: tdd"' flow2 happy "$a"
+  expect "wiring2: verify runs each stage the diff needs, then the proof of every task in one detached tdd run" 0 '"runner: stages","runner: docs-lint","runner: gates","runner: tdd start","runner: tdd wait 1"' flow2 happy "$a"
   expect "wiring2: commits after the reviews are reviewed again before the push" 0 '"reviewer: review 2.1","runner: reviewer clean","contributor: body","runner: head","runner: push","merger 1"' flow2 happy "$a"
   expect "wiring2: the worktree is hidden and holds links to the toolchain" 0 'tmp/\.deliver-c.*ln -s' flow2 happy "$a"
   expect "wiring2: every runner command ends by printing its exit code" 0 'run-exit=\$\?' flow2 happy "$a"
@@ -666,7 +669,7 @@ group_checks3() {
 group_wiring3() {
   a='{"change":"c","branch":"chore/c","sprint":"docs/sprints/sprint.20261129T120000Z.md"}'
   expect "wiring3: Prepare copies main's tools out of the branch's reach" 0 'git archive FETCH_HEAD tools [|] tar -x -C \.git/workflow/c' flow2 happy "$a"
-  expect "wiring3: the steps run that copy" 0 'sh \.\./\.\./\.git/workflow/c/tools/workflow\.sh tdd c; ' flow2 happy "$a"
+  expect "wiring3: the steps run that copy" 0 'sh \.\./\.\./\.git/workflow/c/tools/workflow\.sh tdd c > ' flow2 happy "$a"
   expect "wiring3: the tasks are counted by the change's name" 0 'workflow\.sh open c; [}]' flow2 happy "$a"
   expect "wiring3: a late review's fixes are verified again before the push" 0 '"contributor: findings 2.1".*"reviewer: review 2.2".*"runner: stages".*"contributor: body"' flow2 late "$a"
   expect "wiring3: pr needs a clean tree, reads the title file, and only pr.md is staged" 0 'git status --porcelain.*workflow\.sh pr c && git add openspec/changes/archive/[?]{4}-[?]{2}-[?]{2}-c/pr\.md && [{] git diff --cached' flow2 happy "$a"
@@ -900,10 +903,10 @@ group_body_words() {
 
 group_verify_tdd() {
   a='{"change":"c","branch":"chore/c","sprint":"docs/sprints/sprint.20261129T120000Z.md"}'
-  expect "verify-tdd: verify starts one runner call for the proof of every done task" 0 '^1$' flow2again '"runner: tdd"' happy "$a"
-  expect "verify-tdd: the one call is labelled runner: tdd, after the stages" 0 '"runner: stages","runner: docs-lint","runner: gates","runner: tdd","runner: outcome"' flow2 happy "$a"
+  expect "verify-tdd: verify starts one detached tdd run for the proof of every done task" 0 '^1$' flow2again '"runner: tdd start"' happy "$a"
+  expect "verify-tdd: the run is started after the stages and waited on before the outcome" 0 '"runner: stages","runner: docs-lint","runner: gates","runner: tdd start","runner: tdd wait 1","runner: outcome"' flow2 happy "$a"
   expect "verify-tdd: there is no ids call" 0 '^0$' flow2again '"runner: ids"' happy "$a"
-  expect "verify-tdd: the call is workflow.sh tdd CHANGE alone, no task id" 0 'workflow\.sh tdd c; [}]; echo' flow2 happy "$a"
+  expect "verify-tdd: the call is workflow.sh tdd CHANGE alone, no task id" 0 'workflow\.sh tdd c > build/workflow/c/tdd-' flow2 happy "$a"
   expect "verify-tdd: a tdd output with no confirmed task is no proof" 0 'verify failed 3 times: no done task to prove' flow2 tddnone "$a"
 }
 
@@ -2176,10 +2179,69 @@ group_runner_exit_retry() {
   expect "runner-exit-retry: no third attempt follows the second" 0 '"contributor: propose","runner: open","runner: open"\]' flow2 dropopentwice "$a"
 }
 
+# flowcmd SCENARIO ARGS LABEL: the command of flow2's first runner start
+# labelled LABEL (the runner starts and the commands come in one order).
+flowcmd() {
+  flow2 "$1" "$2" | node -e '
+    const r = JSON.parse(require("fs").readFileSync(0, "utf8"))
+    const i = r.labels.filter((l) => /^runner: /.test(l)).indexOf(process.argv[1])
+    if (i < 0) { console.log("no runner start " + process.argv[1]); process.exit(1) }
+    console.log(r.commands[i])' "$3"
+}
+# runnerguard COMMAND: tools/workflow_guard.sh's runner profile on COMMAND.
+runnerguard() {
+  node -e 'process.stdout.write(JSON.stringify({ tool_name: "Bash", tool_input: { command: process.argv[1], description: "d" } }))' "$1" | sh "$here/workflow_guard.sh" runner
+}
+# jsstr NAMES EXPR: the string EXPR of deliver.js gives, unquoted.
+jsstr() { js "$1" "$2" | node -e 'console.log(JSON.parse(require("fs").readFileSync(0, "utf8")))'; }
+# tdd_detach DIR: runs deliver.js's detached tdd start in DIR on a stub tool
+# that sleeps 2 seconds, prints what the start printed and whether the run
+# was still going when the start returned, then waits for the log.
+tdd_detach() {
+  mkdir -p "$1/build" && printf 'sleep 2; echo "confirmed 1.1 $*"\n' > "$1/tool.sh"
+  cmd=$(jsstr "tddStart" "tddStart('sh tool.sh', 'c', 'build/t.log')") || return 1
+  (cd "$1" && sh -c "$cmd")
+  grep -q '^run-exit=' "$1/build/t.log" 2>/dev/null || echo "still going"
+  for i in 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 19 20; do grep -q '^run-exit=' "$1/build/t.log" 2>/dev/null && break; sleep 0.5; done
+  cat "$1/build/t.log"
+}
+# tdd_wait DIR LOG [HEAD]: deliver.js's tdd wait of 1 second in a repository
+# DIR on a log holding LOG (printf text), for HEAD (default DIR's head).
+tdd_wait() {
+  [ -d "$1/.git" ] || { git_q init -q "$1" && git_q -C "$1" commit -q --allow-empty -m init; }
+  printf "$2" > "$1/t.log"
+  h=${3:-$(git -C "$1" rev-parse HEAD)}
+  cmd=$(jsstr "tddWait" "tddWait('$h', 't.log', 1)") || return 1
+  (cd "$1" && sh -c "$cmd")
+}
+# tdd_wait_line DIR LOG HEAD: tdd_wait's output and exit on one line.
+tdd_wait_line() { out=$(tdd_wait "$@" 2>&1); printf '%s exit %s\n' "$out" "$?" | tr '\n' ' '; }
+# tdd_detach_line DIR: tdd_detach's output on one line.
+tdd_detach_line() { tdd_detach "$1" | tr '\n' ' '; }
+# tdd_start_cmd ARGS: the tdd start command of a happy run, its leading brace dropped.
+tdd_start_cmd() { flowcmd happy "$1" 'runner: tdd start' | sed 's/^[{] //'; }
+# tdd_guarded ARGS: ok when the tdd start and wait commands pass the runner guard.
+tdd_guarded() { s=$(flowcmd happy "$1" 'runner: tdd start') && w=$(flowcmd happy "$1" 'runner: tdd wait 1') && runnerguard "$s" && runnerguard "$w" && echo ok; }
+
+group_tdd_detached() {
+  a='{"change":"c","branch":"chore/c","sprint":"docs/sprints/sprint.20261129T120000Z.md"}'
+  expect "tdd-detached: verify starts the proof, then waits on it, before the outcome" 0 '"runner: gates","runner: tdd start","runner: tdd wait 1","runner: outcome"' flow2 happy "$a"
+  expect "tdd-detached: the start runs main's copy of tdd detached into a log named after the head under the state directory" 0 "^cd tmp/\.deliver-c && : head a{39}1 && rm -f build/workflow/c/tdd-a{12}\.log && [{] setsid nohup sh -c 'sh \.\./\.\./\.git/workflow/c/tools/workflow\.sh tdd c > build/workflow/c/tdd-a{12}\.log 2>&1; echo \"run-exit=[\$][?]\" >> build/workflow/c/tdd-a{12}\.log' > /dev/null 2>&1 < /dev/null & [}] && echo started" tdd_start_cmd "$a"
+  expect "tdd-detached: a wait checks the head under proof and polls the log at most 540 seconds" 0 'test "[$][(]git rev-parse HEAD[)]" = a{39}1 && f=build/workflow/c/tdd-a{12}\.log && for s in [$][(]seq 1 540[)]' flowcmd happy "$a" 'runner: tdd wait 1'
+  expect "tdd-detached: the start and a wait pass the runner's guard" 0 '^ok$' tdd_guarded "$a"
+  expect "tdd-detached: the start returns at once while the run goes on" 0 '^started still going' tdd_detach_line "$work/tdd-detach"
+  expect "tdd-detached: the detached run writes tdd's output and then its run-exit line to the log" 0 '^confirmed 1\.1 tdd c run-exit=0 $' sh -c "cat '$work/tdd-detach/build/t.log' | tr '\n' ' '"
+  expect "tdd-detached: a wait on a finished log prints it without its run-exit line and exits with its code" 1 '^refused 1\.2: x$' tdd_wait "$work/tdd-wait" 'confirmed 1.1\nrefused 1.2: x\nrun-exit=1\n'
+  expect "tdd-detached: a wait on a log with no run-exit line says still running and exits 75" 75 '^still running$' tdd_wait "$work/tdd-wait" 'confirmed 1.1\n'
+  expect "tdd-detached: a wait at another head than the one under proof fails and prints nothing" 0 '^ exit 1 $' tdd_wait_line "$work/tdd-wait" 'run-exit=0\n' 0123456789012345678901234567890123456789
+  expect "tdd-detached: a proof still running after 14 waits fails verify, no 15th wait" 0 '"runner: tdd wait 14","contributor: verify fix 1"' flow2 tddslow "$a"
+  expect "tdd-detached: the failure says the proof did not finish within two hours" 0 '"stopped":"verify failed 3 times: the tdd proof did not finish within two hours"' flow2 tddslow "$a"
+}
+
 # One-time checks of a migration, run only by name (tdd proves their
 # tasks so): they read files outside TOOLS_RE or pin content the planner
 # moves, so the default run never fails on them: tidy3 v1-records refs v1-design round15 config-yaml max-reviews-readme.
-for g in ${*:-sprint-check open tdd outcome pr message preflight loop runner wiring agents wait docs tdd2 checks2 open2 stages wiring2 guard docs2 guard2 checks3 wiring3 round3 docs3 round4 final round7 round8 review2 review3 claude conventions prdoc makehelp claude2 moved2 claude3 refs2 gates2 claude4 scope2 gates3 v1-process v1-tools v1-gates origin2 origin3 lanes2 origin4 migration origin5 tidy4 moved3 simplify origin6 origin7 origin8 round10 round11 round12 round13 round14 round16 round17 round18 round20 round21 round22 round23 round24 round25 round26 round27 round28 round29 trim rename round1 keeppin round2 round3b round4b round5b merge-agent merge-guard merge-reads merge-docs merge-allow review-settled resume-head body-words verify-tdd verify-refusal tdd-red title-quote put-refused settled-check tdd-red-file tdd-red-path tasks-superseded map-agents verify-docs tdd-docs review-docs reviewer-agent reviewer-clean branch-subjects settled-docs settled-docs-kept settled-exact settled-runner contributor-clean allow-narrow late-review-tree review-loop-docs tdd-header review-loop-claude proposal-archived proposal-line28 settled-trusted subjects-clean no-hook settled-trust-docs script-subjects map-no-hook settled-stop settled-long proposal-round8 map-reviewer message-write archive-glob config-by-name max-reviews proposal-round9 tools-quiet map-contents runner-exit-line runner-exit-retry}; do
+for g in ${*:-sprint-check open tdd outcome pr message preflight loop runner wiring agents wait docs tdd2 checks2 open2 stages wiring2 guard docs2 guard2 checks3 wiring3 round3 docs3 round4 final round7 round8 review2 review3 claude conventions prdoc makehelp claude2 moved2 claude3 refs2 gates2 claude4 scope2 gates3 v1-process v1-tools v1-gates origin2 origin3 lanes2 origin4 migration origin5 tidy4 moved3 simplify origin6 origin7 origin8 round10 round11 round12 round13 round14 round16 round17 round18 round20 round21 round22 round23 round24 round25 round26 round27 round28 round29 trim rename round1 keeppin round2 round3b round4b round5b merge-agent merge-guard merge-reads merge-docs merge-allow review-settled resume-head body-words verify-tdd verify-refusal tdd-red title-quote put-refused settled-check tdd-red-file tdd-red-path tasks-superseded map-agents verify-docs tdd-docs review-docs reviewer-agent reviewer-clean branch-subjects settled-docs settled-docs-kept settled-exact settled-runner contributor-clean allow-narrow late-review-tree review-loop-docs tdd-header review-loop-claude proposal-archived proposal-line28 settled-trusted subjects-clean no-hook settled-trust-docs script-subjects map-no-hook settled-stop settled-long proposal-round8 map-reviewer message-write archive-glob config-by-name max-reviews proposal-round9 tools-quiet map-contents runner-exit-line runner-exit-retry tdd-detached}; do
   fn="group_$(printf '%s' "$g" | tr '-' '_')"
   before=$total
   if command -v "$fn" > /dev/null 2>&1; then
