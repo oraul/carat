@@ -7,6 +7,7 @@ require_relative "../carat/testing"
 module DomainThemeTest
   D = Carat::Domain
   H = D::Highlight
+  S = D::Themes
 
   # The groups drawn as decorations, held to 3:1 rather than 4.5:1 (the
   # selected row's bar among them, a glyph beside the fill and the bold
@@ -231,6 +232,22 @@ module DomainThemeTest
       i += 4
     end
     [-1, -1, -1]
+  end
+
+  # A role's row of a palette, the 24-bit color in hex.
+  #: (Array[Integer], Integer) -> String
+  def self.row_of_hex(palette, role)
+    row = role_row(palette, role)
+    "#{row[0].to_s(16)},#{row[1]},#{row[2]}"
+  end
+
+  # The contrast of a text role on a ground role of a palette at 24 bits,
+  # then as a 256-color terminal shows them.
+  #: (Array[Integer], Integer, Integer) -> String
+  def self.pair_row(palette, text, ground)
+    a = role_row(palette, text)
+    b = role_row(palette, ground)
+    "#{contrast(a[0], b[0])},#{contrast(shown_256(a[0], a[1]), shown_256(b[0], b[1]))}"
   end
 
   # The groups drawn on the status bar's background: the lsp slot's and
@@ -502,7 +519,225 @@ module DomainThemeTest
       got = [[theme.fg(H::POPUP_MENU_MARK_SELECTED), theme.bg(H::POPUP_MENU_MARK_SELECTED), theme.attr(H::POPUP_MENU_MARK_SELECTED), theme.attr16(H::POPUP_MENU_MARK_SELECTED)], [theme.fg(H::POPUP_MENU_LABEL_SELECTED), theme.bg(H::POPUP_MENU_LABEL_SELECTED), theme.attr(H::POPUP_MENU_LABEL_SELECTED), theme.attr16(H::POPUP_MENU_LABEL_SELECTED)], [H.name_of(H::POPUP_MENU_MARK_SELECTED), H.name_of(H::POPUP_MENU_LABEL_SELECTED)]]
       t.assert_equal(expected, got, "The mark and label groups in every palette: #{name}")
     end
-    t.assert_equal([role_row(D::Themes::CARAT_BLUE_DARK, D::Themes::BLUE)[0], role_row(D::Themes::CARAT_BLUE_LIGHT, D::Themes::BLUE)[0]], [role_row(D::Themes::CARAT_BLUE_DARK, D::Themes::MARK)[0], role_row(D::Themes::CARAT_BLUE_LIGHT, D::Themes::MARK)[0]], "the bar is carat-blue's sapphire")
+    t.assert_equal([role_row(D::Themes::CARAT_BLUE_DARK, D::Themes::BLUE)[0], role_row(D::Themes::CARAT_BLUE_LIGHT, D::Themes::BLUE)[0]], [role_row(D::Themes::CARAT_BLUE_DARK, D::Themes::MARK)[0], role_row(D::Themes::CARAT_BLUE_LIGHT, D::Themes::MARK)[0]], "the bar is carat-blue's sapphire: its BLUE equals its MARK")
+    # MARK is the carat themes' accent: the selected row's bar and the
+    # current match share it in carat-dark and carat-light.
+    ["carat-dark", "carat-light"].each_with_index do |name, i|
+      theme = D::Themes.find(name, "theme", "")
+      accent = role_row(D::Themes::PALETTES[i], D::Themes::MARK)[0]
+      t.assert_equal([accent, accent, true], [theme.fg(H::POPUP_MENU_MARK_SELECTED), theme.bg(H::INC_SEARCH), accent != role_row(D::Themes::PALETTES[i], D::Themes::BLUE)[0]], "MARK is the carat themes' accent: the selected row's bar and the current match share it in #{name}, apart from BLUE")
+    end
+
+    # Scenario: carat-dark and carat-light take the Glass warm values. Every
+    # role of both palettes, in hex, with its 256-color index as written in
+    # the palette (-1 for the nearest) and its 16-color index. The dark
+    # DIFF_DELETE is #382322, a step darker than the planned #3a2524: RED on
+    # the planned one is 4.45:1, below the 4.5:1 every text group meets.
+    t.table([
+      ["dark BG", [S::BG], "1f1c19,-1,0"],
+      ["dark FG", [S::FG], "ded6ca,-1,7"],
+      ["dark TAB_NAME", [S::TAB_NAME], "ded6ca,-1,0"],
+      ["dark DIM", [S::DIM], "a89f92,-1,8"],
+      ["dark FAINT", [S::FAINT], "7a7166,243,8"],
+      ["dark GUIDE", [S::GUIDE], "3b352f,-1,8"],
+      ["dark GUIDE_SCOPE", [S::GUIDE_SCOPE], "5a5148,240,8"],
+      ["dark BORDER", [S::BORDER], "55493f,-1,8"],
+      ["dark ON_SEARCH", [S::ON_SEARCH], "e8e0d4,254,0"],
+      ["dark PANEL", [S::PANEL], "2e2925,237,7"],
+      ["dark PANEL_FG", [S::PANEL_FG], "ded6ca,-1,0"],
+      ["dark PANEL_DIM", [S::PANEL_DIM], "b3a99b,-1,0"],
+      ["dark MARK", [S::MARK], "d97757,-1,3"],
+      ["dark PANEL_NC", [S::PANEL_NC], "181613,233,7"],
+      ["dark FLOAT", [S::FLOAT], "2a2622,-1,0"],
+      ["dark SELECTION", [S::SELECTION], "3d322b,238,-1"],
+      ["dark CURSOR_LINE", [S::CURSOR_LINE], "27231f,-1,-1"],
+      ["dark SEARCH", [S::SEARCH], "5e4829,58,11"],
+      ["dark INC_SEARCH", [S::INC_SEARCH], "d97757,-1,3"],
+      ["dark ON_ACCENT", [S::ON_ACCENT], "1f1c19,-1,0"],
+      ["dark ON_STRONG", [S::ON_STRONG], "1f1c19,-1,0"],
+      ["dark PANEL_YELLOW", [S::PANEL_YELLOW], "e2b86b,-1,0"],
+      ["dark PANEL_GREEN", [S::PANEL_GREEN], "9ab874,107,0"],
+      ["dark PANEL_RED", [S::PANEL_RED], "d07b8d,210,1"],
+      ["dark PANEL_BLUE", [S::PANEL_BLUE], "8fbcb2,-1,4"],
+      ["dark PANEL_CYAN", [S::PANEL_CYAN], "8db4d6,-1,0"],
+      ["dark RED", [S::RED], "c7798e,204,9"],
+      ["dark ORANGE", [S::ORANGE], "e09b6b,216,11"],
+      ["dark YELLOW", [S::YELLOW], "e2b86b,-1,11"],
+      ["dark GREEN", [S::GREEN], "9ab874,107,10"],
+      ["dark CYAN", [S::CYAN], "8db4d6,-1,14"],
+      ["dark BLUE", [S::BLUE], "8fbcb2,-1,12"],
+      ["dark PURPLE", [S::PURPLE], "a57fae,140,13"],
+      ["dark DIFF_ADD", [S::DIFF_ADD], "283023,22,2"],
+      ["dark DIFF_CHANGE", [S::DIFF_CHANGE], "252c33,-1,4"],
+      ["dark DIFF_DELETE", [S::DIFF_DELETE], "382322,52,1"],
+      ["dark DIFF_TEXT", [S::DIFF_TEXT], "33404d,23,6"],
+      ["dark COMMENT", [S::COMMENT], "988e83,246,8"],
+      ["dark KEYWORD", [S::KEYWORD], "b38677,138,13"],
+      ["dark CONTROL", [S::CONTROL], "b38677,138,13"],
+      ["dark FUNCTION", [S::FUNCTION], "8fbcb2,-1,12"],
+      ["dark TYPE", [S::TYPE], "e2b86b,-1,11"],
+      ["dark STRING", [S::STRING], "9ab874,107,10"],
+      ["dark NUMBER", [S::NUMBER], "9ab874,107,10"],
+      ["dark CONSTANT", [S::CONSTANT], "9ab874,107,10"],
+      ["dark OPERATOR", [S::OPERATOR], "b0a596,248,14"],
+      ["dark PREPROC", [S::PREPROC], "b38677,138,13"],
+      ["dark SPECIAL", [S::SPECIAL], "8fbcb2,-1,12"],
+      ["dark IDENTIFIER", [S::IDENTIFIER], "ded6ca,-1,7"],
+      ["dark ESCAPE", [S::ESCAPE], "8db4d6,-1,14"],
+      ["dark RAISE", [S::RAISE], "2f2b27,236,-1"],
+      ["dark RAISE_FLOAT", [S::RAISE_FLOAT], "393530,-1,-1"],
+      ["dark SHADOW", [S::SHADOW], "13110f,232,-1"],
+      ["dark SHADOW_FG", [S::SHADOW_FG], "3a332d,236,-1"],
+      ["dark RAW_FG", [S::RAW_FG], "ded6ca,-1,10"],
+      ["dark BAND", [S::BAND], "2a2622,235,-1"],
+      ["dark PILL", [S::PILL], "3d322b,238,4"]
+    ]) { |input| row_of_hex(D::Themes::CARAT_DARK, input[0].to_i) }
+    t.table([
+      ["light BG", [S::BG], "f8f4ee,231,15"],
+      ["light FG", [S::FG], "2e2925,-1,0"],
+      ["light TAB_NAME", [S::TAB_NAME], "2e2925,-1,0"],
+      ["light DIM", [S::DIM], "6b6157,-1,8"],
+      ["light FAINT", [S::FAINT], "8a8075,-1,8"],
+      ["light GUIDE", [S::GUIDE], "e4ddd2,-1,8"],
+      ["light GUIDE_SCOPE", [S::GUIDE_SCOPE], "c9bdad,248,8"],
+      ["light BORDER", [S::BORDER], "d2c6b6,250,8"],
+      ["light ON_SEARCH", [S::ON_SEARCH], "2e2925,-1,0"],
+      ["light PANEL", [S::PANEL], "e8e1d6,253,7"],
+      ["light PANEL_FG", [S::PANEL_FG], "2e2925,-1,0"],
+      ["light PANEL_DIM", [S::PANEL_DIM], "5f564c,-1,0"],
+      ["light MARK", [S::MARK], "a94f2c,-1,4"],
+      ["light PANEL_NC", [S::PANEL_NC], "efe9df,255,7"],
+      ["light FLOAT", [S::FLOAT], "fffdf9,-1,7"],
+      ["light SELECTION", [S::SELECTION], "dec5b1,223,-1"],
+      ["light CURSOR_LINE", [S::CURSOR_LINE], "f1ebe2,-1,-1"],
+      ["light SEARCH", [S::SEARCH], "f4dfa4,228,11"],
+      ["light INC_SEARCH", [S::INC_SEARCH], "a94f2c,130,3"],
+      ["light ON_ACCENT", [S::ON_ACCENT], "f8f4ee,231,0"],
+      ["light ON_STRONG", [S::ON_STRONG], "f8f4ee,231,15"],
+      ["light PANEL_YELLOW", [S::PANEL_YELLOW], "7a5a00,58,0"],
+      ["light PANEL_GREEN", [S::PANEL_GREEN], "3f5d01,22,0"],
+      ["light PANEL_RED", [S::PANEL_RED], "8a1444,125,1"],
+      ["light PANEL_BLUE", [S::PANEL_BLUE], "276a5f,-1,4"],
+      ["light PANEL_CYAN", [S::PANEL_CYAN], "2b6690,25,0"],
+      ["light RED", [S::RED], "911649,125,1"],
+      ["light ORANGE", [S::ORANGE], "9c5420,94,3"],
+      ["light YELLOW", [S::YELLOW], "7f5f00,58,3"],
+      ["light GREEN", [S::GREEN], "436108,22,2"],
+      ["light CYAN", [S::CYAN], "2d6a94,25,6"],
+      ["light BLUE", [S::BLUE], "2c7468,23,4"],
+      ["light PURPLE", [S::PURPLE], "662c6b,96,5"],
+      ["light DIFF_ADD", [S::DIFF_ADD], "e5edd6,194,10"],
+      ["light DIFF_CHANGE", [S::DIFF_CHANGE], "dde8ef,189,14"],
+      ["light DIFF_DELETE", [S::DIFF_DELETE], "f6dfdc,-1,9"],
+      ["light DIFF_TEXT", [S::DIFF_TEXT], "c8dbe8,153,12"],
+      ["light COMMENT", [S::COMMENT], "6f665c,-1,8"],
+      ["light KEYWORD", [S::KEYWORD], "603a29,95,5"],
+      ["light CONTROL", [S::CONTROL], "603a29,95,5"],
+      ["light FUNCTION", [S::FUNCTION], "2c7468,23,4"],
+      ["light TYPE", [S::TYPE], "7f5f00,58,3"],
+      ["light STRING", [S::STRING], "436108,22,2"],
+      ["light NUMBER", [S::NUMBER], "436108,22,2"],
+      ["light CONSTANT", [S::CONSTANT], "436108,22,2"],
+      ["light OPERATOR", [S::OPERATOR], "5f564c,-1,6"],
+      ["light PREPROC", [S::PREPROC], "603a29,95,5"],
+      ["light SPECIAL", [S::SPECIAL], "2c7468,23,4"],
+      ["light IDENTIFIER", [S::IDENTIFIER], "2e2925,-1,0"],
+      ["light ESCAPE", [S::ESCAPE], "2d6a94,-1,6"],
+      ["light RAISE", [S::RAISE], "eae3d8,254,-1"],
+      ["light RAISE_FLOAT", [S::RAISE_FLOAT], "eae3d8,254,-1"],
+      ["light SHADOW", [S::SHADOW], "e4dcd1,253,-1"],
+      ["light SHADOW_FG", [S::SHADOW_FG], "c9bdad,250,-1"],
+      ["light RAW_FG", [S::RAW_FG], "2e2925,-1,2"],
+      ["light BAND", [S::BAND], "f2ede5,255,-1"],
+      ["light PILL", [S::PILL], "dec5b1,223,4"]
+    ]) { |input| row_of_hex(D::Themes::CARAT_LIGHT, input[0].to_i) }
+
+    # The contrast of the pairs the palettes are held to, at 24 bits and as
+    # a 256-color terminal shows them, times 100 and rounded down.
+    t.table([
+      ["dark FG on BG", [S::FG, S::BG], "1177,1184"],
+      ["dark FG on CURSOR_LINE", [S::FG, S::CURSOR_LINE], "1082,1051"],
+      ["dark FG on FLOAT", [S::FG, S::FLOAT], "1042,1051"],
+      ["dark FG on SELECTION", [S::FG, S::SELECTION], "862,676"],
+      ["dark RAW_FG on RAISE", [S::RAW_FG, S::RAISE], "974,917"],
+      ["dark PANEL_FG on PANEL", [S::PANEL_FG, S::PANEL], "998,790"],
+      ["dark PANEL_FG on PILL", [S::PANEL_FG, S::PILL], "862,676"],
+      ["dark COMMENT on BG", [S::COMMENT, S::BG], "527,561"],
+      ["dark COMMENT on FLOAT", [S::COMMENT, S::FLOAT], "466,498"],
+      ["dark KEYWORD on BG", [S::KEYWORD, S::BG], "532,538"],
+      ["dark KEYWORD on CURSOR_LINE", [S::KEYWORD, S::CURSOR_LINE], "489,478"],
+      ["dark KEYWORD on FLOAT", [S::KEYWORD, S::FLOAT], "471,478"],
+      ["dark KEYWORD on PANEL_NC", [S::KEYWORD, S::PANEL_NC], "566,592"],
+      ["dark FAINT on BG", [S::FAINT, S::BG], "353,375"],
+      ["dark FAINT on FLOAT", [S::FAINT, S::FLOAT], "313,333"],
+      ["dark RED on BG", [S::RED, S::BG], "529,587"],
+      ["dark RED on FLOAT", [S::RED, S::FLOAT], "468,521"],
+      ["dark PANEL_DIM on PANEL", [S::PANEL_DIM, S::PANEL], "620,478"],
+      ["dark PANEL_GREEN on PANEL", [S::PANEL_GREEN, S::PANEL], "649,451"],
+      ["dark PANEL_RED on PANEL", [S::PANEL_RED, S::PANEL], "472,491"],
+      ["dark MARK on FLOAT", [S::MARK, S::FLOAT], "480,541"],
+      ["dark ON_ACCENT on INC_SEARCH", [S::ON_ACCENT, S::INC_SEARCH], "543,610"],
+      ["dark ON_SEARCH on SEARCH", [S::ON_SEARCH, S::SEARCH], "658,528"],
+      ["dark ON_STRONG on GREEN", [S::ON_STRONG, S::GREEN], "765,675"],
+      ["dark ON_STRONG on PURPLE", [S::ON_STRONG, S::PURPLE], "504,589"],
+      ["dark ON_STRONG on CYAN", [S::ON_STRONG, S::CYAN], "777,742"],
+      ["dark DIM on PANEL_NC", [S::DIM, S::PANEL_NC], "691,699"],
+      ["dark FAINT on PANEL_NC", [S::FAINT, S::PANEL_NC], "376,412"],
+      ["dark KEYWORD on BAND", [S::KEYWORD, S::BAND], "471,478"],
+      ["dark COMMENT on BAND", [S::COMMENT, S::BAND], "466,498"],
+      ["dark RED on BAND", [S::RED, S::BAND], "468,521"],
+      ["dark FG on BAND", [S::FG, S::BAND], "1042,1051"],
+      ["dark FUNCTION on BAND", [S::FUNCTION, S::BAND], "715,632"],
+      ["dark PURPLE on BAND", [S::PURPLE, S::BAND], "446,523"],
+      ["dark FAINT on BAND", [S::FAINT, S::BAND], "313,333"],
+      ["dark BORDER on FLOAT", [S::BORDER, S::FLOAT], "172,181"],
+      ["dark SELECTION on BG", [S::SELECTION, S::BG], "136,174"],
+      ["dark FLOAT on BG", [S::FLOAT, S::BG], "112,112"],
+      ["dark SHADOW on BG", [S::SHADOW, S::BG], "111,117"],
+      ["dark PILL on PANEL", [S::PILL, S::PANEL], "115,116"]
+    ]) { |input| pair_row(D::Themes::CARAT_DARK, input[0].to_i, input[1].to_i) }
+    t.table([
+      ["light FG on BG", [S::FG, S::BG], "1312,1513"],
+      ["light FG on CURSOR_LINE", [S::FG, S::CURSOR_LINE], "1213,1304"],
+      ["light FG on FLOAT", [S::FG, S::FLOAT], "1415,1513"],
+      ["light FG on SELECTION", [S::FG, S::SELECTION], "871,1123"],
+      ["light RAW_FG on RAISE", [S::RAW_FG, S::RAISE], "1128,1190"],
+      ["light PANEL_FG on PANEL", [S::PANEL_FG, S::PANEL], "1107,1082"],
+      ["light PANEL_FG on PILL", [S::PANEL_FG, S::PILL], "871,1123"],
+      ["light COMMENT on BG", [S::COMMENT, S::BG], "513,609"],
+      ["light COMMENT on FLOAT", [S::COMMENT, S::FLOAT], "554,609"],
+      ["light KEYWORD on BG", [S::KEYWORD, S::BG], "897,547"],
+      ["light KEYWORD on CURSOR_LINE", [S::KEYWORD, S::CURSOR_LINE], "830,472"],
+      ["light KEYWORD on FLOAT", [S::KEYWORD, S::FLOAT], "968,547"],
+      ["light KEYWORD on PANEL_NC", [S::KEYWORD, S::PANEL_NC], "814,472"],
+      ["light FAINT on BG", [S::FAINT, S::BG], "353,394"],
+      ["light FAINT on FLOAT", [S::FAINT, S::FLOAT], "381,394"],
+      ["light RED on BG", [S::RED, S::BG], "793,702"],
+      ["light RED on FLOAT", [S::RED, S::FLOAT], "855,702"],
+      ["light PANEL_DIM on PANEL", [S::PANEL_DIM, S::PANEL], "553,508"],
+      ["light PANEL_GREEN on PANEL", [S::PANEL_GREEN, S::PANEL], "582,569"],
+      ["light PANEL_RED on PANEL", [S::PANEL_RED, S::PANEL], "714,502"],
+      ["light MARK on FLOAT", [S::MARK, S::FLOAT], "538,470"],
+      ["light ON_ACCENT on INC_SEARCH", [S::ON_ACCENT, S::INC_SEARCH], "498,470"],
+      ["light ON_SEARCH on SEARCH", [S::ON_SEARCH, S::SEARCH], "1091,1434"],
+      ["light ON_STRONG on GREEN", [S::ON_STRONG, S::GREEN], "649,796"],
+      ["light ON_STRONG on PURPLE", [S::ON_STRONG, S::PURPLE], "896,522"],
+      ["light ON_STRONG on CYAN", [S::ON_STRONG, S::CYAN], "532,644"],
+      ["light DIM on PANEL_NC", [S::DIM, S::PANEL_NC], "500,525"],
+      ["light FAINT on PANEL_NC", [S::FAINT, S::PANEL_NC], "320,340"],
+      ["light KEYWORD on BAND", [S::KEYWORD, S::BAND], "844,472"],
+      ["light COMMENT on BAND", [S::COMMENT, S::BAND], "482,525"],
+      ["light RED on BAND", [S::RED, S::BAND], "746,605"],
+      ["light FG on BAND", [S::FG, S::BAND], "1234,1304"],
+      ["light FUNCTION on BAND", [S::FUNCTION, S::BAND], "473,645"],
+      ["light PURPLE on BAND", [S::PURPLE, S::BAND], "843,450"],
+      ["light FAINT on BAND", [S::FAINT, S::BAND], "332,340"],
+      ["light BORDER on FLOAT", [S::BORDER, S::FLOAT], "165,189"],
+      ["light SELECTION on BG", [S::SELECTION, S::BG], "150,134"],
+      ["light FLOAT on BG", [S::FLOAT, S::BG], "107,100"],
+      ["light SHADOW on BG", [S::SHADOW, S::BG], "123,139"],
+      ["light PILL on PANEL", [S::PILL, S::PANEL], "127,103"]
+    ]) { |input| pair_row(D::Themes::CARAT_LIGHT, input[0].to_i, input[1].to_i) }
 
     # Scenario: StatusLineDim is the bar's quiet text in every palette.
     # PANEL_DIM on the bar's PANEL background reaches 4.5:1 at 24 bits, at

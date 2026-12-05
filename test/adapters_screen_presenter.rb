@@ -190,7 +190,7 @@ module AdaptersScreenPresenterTest
     # quiet groups at 24 bits, 256 colors, and 16 colors on carat-dark with the theme's background, none
     # an accent fill (no blue 48 code), the selected one bold on Normal's own background.
     painted = D::Themes.find("carat-dark", "theme", "")
-    [["24 bits", Carat::Domain::ColorDepth::TRUECOLOR, "\e[0;1;38;2;200;204;216;48;2;27;29;38m", "\e[0;1;38;2;200;204;216;48;2;21;23;30m", "\e[0;38;2;146;152;171;48;2;21;23;30m"], ["256 colors", Carat::Domain::ColorDepth::COLORS_256, "\e[0;1;38;5;252;48;5;234m", "\e[0;1;38;5;252;48;5;233m", "\e[0;38;5;247;48;5;233m"], ["16 colors", Carat::Domain::ColorDepth::COLORS_16, "\e[0;1;37;40m", "\e[0;1;30;47m", "\e[0;90;47m"]].each do |row|
+    [["24 bits", Carat::Domain::ColorDepth::TRUECOLOR, "\e[0;1;38;2;222;214;202;48;2;31;28;25m", "\e[0;1;38;2;222;214;202;48;2;24;22;19m", "\e[0;38;2;168;159;146;48;2;24;22;19m"], ["256 colors", Carat::Domain::ColorDepth::COLORS_256, "\e[0;1;38;5;188;48;5;234m", "\e[0;1;38;5;188;48;5;233m", "\e[0;38;5;247;48;5;233m"], ["16 colors", Carat::Domain::ColorDepth::COLORS_16, "\e[0;1;37;40m", "\e[0;1;30;47m", "\e[0;90;47m"]].each do |row|
       colors = row[1].to_i
       t.assert_equal([row[2], row[3], row[4]], [Carat::Adapters::SgrTable.sequence(painted, H::TAB_LINE_SELECTED, colors), Carat::Adapters::SgrTable.sequence(painted, H::TAB_LINE_NAME, colors), Carat::Adapters::SgrTable.sequence(painted, H::TAB_LINE, colors)], "the tab row's selected, name, and quiet groups: #{row[0]}")
       t.assert_equal(Carat::Adapters::SgrTable.sequence(painted, H::NORMAL, colors).sub("\e[0", "\e[0;1"), Carat::Adapters::SgrTable.sequence(painted, H::TAB_LINE_SELECTED, colors), "the selected tab is Normal's colors in bold: #{row[0]}")
@@ -333,7 +333,7 @@ module AdaptersScreenPresenterTest
     h.type("l")
     out = h.terminal.last_write
     t.assert_equal(false, out.include?("method"), "l writes no buffer text")
-    t.assert_true(out.match?(/\e\[59;\d+H\e\[0;1;38;5;254;48;5;237m2\e\[0m/), "l writes only the changed cell of the ruler")
+    t.assert_true(out.match?(/\e\[59;\d+H\e\[0;1;38;5;188;48;5;237m2\e\[0m/), "l writes only the changed cell of the ruler")
 
     # Scenario: The theme paints, and Scrolled-in rows are painted. The
     # theme's background: the Normal sequence is in effect when the
@@ -350,7 +350,7 @@ module AdaptersScreenPresenterTest
     painted_editor = Carat::Doubles::EditorHarness.new(files: files, config: Carat::Doubles::FixedConfig.with("option.background theme\n"), rows: 10, cols: 40, plugins: [])
     normal = Carat::Adapters::SgrTable.sequence(D::Themes.find(D::Themes::DEFAULT, "theme", ""), H::NORMAL, C256)
     painted_editor.open("a.txt")
-    t.assert_equal("\e[0;38;5;252;48;5;234m", normal, "the painted Normal is carat-dark's text color on its background")
+    t.assert_equal("\e[0;38;5;188;48;5;234m", normal, "the painted Normal is carat-dark's text color on its background")
     t.assert_true(painted_editor.terminal.last_write.include?("#{normal}\e[2J"), "the screen is cleared after the painted Normal sequence")
     first = painted_editor.terminal.last_write
     # Line 0 is on the cursor line, carat-dark's own background at 256
@@ -377,7 +377,7 @@ module AdaptersScreenPresenterTest
       ["a 16-color selection is reverse video", [C16, "one_dark", H::VISUAL], "\e[0;7m"],
       ["a 16-color cursor line is underlined", [C16, "one_dark", H::CURSOR_LINE], "\e[0;4m"],
       ["a 256-color search", [C256, "one_dark", H::SEARCH], "\e[0;38;5;236;48;5;180m"],
-      ["carat-light's own comment", [T, "carat-light", H::COMMENT], "\e[0;3;38;2;92;97;115m"],
+      ["carat-light's own comment", [T, "carat-light", H::COMMENT], "\e[0;3;38;2;111;102;92m"],
       ["one_light's string at its own 256-color index", [C256, "one_light", H::STRING], "\e[0;38;5;22m"],
       ["dark_plus's comment at its own 256-color index", [C256, "dark_plus", H::COMMENT], "\e[0;3;38;5;71m"],
       ["dark_plus's keyword", [T, "dark_plus", H::KEYWORD], "\e[0;38;2;86;156;214m"],

@@ -23,7 +23,7 @@ module EditorScreenTest
     # carat-dark's background: the screen is cleared and the text written
     # after its Normal sequence at the harness's 256 colors.
     painted = Carat::Adapters::SgrTable.sequence(Carat::Domain::Themes.find("carat-dark", "theme", ""), Carat::Domain::Highlight::NORMAL, Carat::Domain::ColorDepth::COLORS_256)
-    t.assert_equal("\e[0;38;5;252;48;5;234m", painted, "carat-dark's painted Normal is its text color on its background")
+    t.assert_equal("\e[0;38;5;188;48;5;234m", painted, "carat-dark's painted Normal is its text color on its background")
     t.assert_true(h.terminal.output.include?("  2 #{painted}two"), "first frame carries the gutter and the text on the painted background")
     t.assert_true(h.terminal.output.include?("#{painted}\e[2J"), "the background is painted by default: the screen is cleared after carat-dark's Normal")
     # Scenario: A named background is kept. The terminal's background,

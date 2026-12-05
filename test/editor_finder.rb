@@ -468,7 +468,7 @@ module EditorFinderTest
     sgr = Carat::Adapters::SgrTable.from_theme(dark, Carat::Domain::ColorDepth::TRUECOLOR)
     t.assert_equal(["~│ ▎ docs/guide.md", "~│   lib/alpha.rb", [fill, mark, label, label, label, label], [menu, menu, extra]], [h.row(3)[0, 18], h.row(4)[0, 17], row_groups(h, 3, [2, 3, 4, 5, 17, 18]), row_groups(h, 4, [2, 3, 5])], "The selected row under truecolor: ▎ in PmenuMarkSel, the label in PmenuLabelSel, the padding in PmenuSel, the next row in Pmenu with its folder dim in PmenuExtra")
     t.assert_equal([false, "\e[0;1;38;2;#{rgb(dark.fg(mark))};48;2;#{rgb(dark.bg(fill))}m", sgr.at(h.frame.hl_at(3, 2)).sub("\e[0", "\e[0;1")], [floats(h)[0].to_s.include?(">"), sgr.at(h.frame.hl_at(3, 3)), sgr.at(h.frame.hl_at(3, 5))], "no > on any row, the bar sapphire and bold and the label bold, in the selection fill's colors")
-    t.assert_equal([dark.fg(hl::DIRECTORY), dark.bg(fill), dark.bg(fill)], [dark.fg(mark), dark.bg(mark), dark.bg(label)], "the bar is the theme's sapphire on the selection color")
+    t.assert_equal([0xd97757, dark.bg(fill), dark.bg(fill)], [dark.fg(mark), dark.bg(mark), dark.bg(label)], "the bar is the theme's clay accent on the selection color")
     # Scenario: The selected row at 16 colors.
     sgr16 = Carat::Adapters::SgrTable.from_theme(dark, Carat::Domain::ColorDepth::COLORS_16)
     t.assert_equal([true, true], [sgr16.at(h.frame.hl_at(3, 3)).start_with?("\e[0;1;7"), sgr16.at(h.frame.hl_at(3, 5)).start_with?("\e[0;1;7")], "The selected row at 16 colors: the bar and the label reverse and bold, as the fill is reverse")
