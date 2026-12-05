@@ -143,7 +143,7 @@ module Carat
         top = 0 if top < 0
         cut = state.options.icons == "ascii" ? CUT_ASCII : CUT
         lines = rows(top, list, width, cut)
-        styled = matches.empty? ? Domain::SyntaxLines.new : styles(top, lines, width)
+        styled = matches.empty? ? Domain::SyntaxLines::NONE : styles(top, lines, width)
         query = query_row(state.cmdline, width)
         lines.insert(0, query)
         styled.insert_first(Domain::SyntaxLine.new(text: query, start: 0, tokens: Array.new(0, 0), end_state: 0)) unless matches.empty?

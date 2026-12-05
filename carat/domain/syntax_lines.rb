@@ -45,6 +45,11 @@ module Carat
         @items.insert(0, line)
         nil
       end
+
+      # The styles of every buffer drawn plain: one empty list, shared, so
+      # a buffer and a float refilled with no style cost no list. Nothing
+      # adds to it; a style source builds a list of its own.
+      NONE = SyntaxLines.new
     end
   end
 end

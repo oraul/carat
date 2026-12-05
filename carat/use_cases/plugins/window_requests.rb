@@ -302,7 +302,7 @@ module Carat
         window.top = 0
         window.left = 0
         float.selected = -1
-        buffer.styles = Domain::SyntaxLines.new if buffer.styled?
+        buffer.styles = Domain::SyntaxLines::NONE if buffer.styled?
         PluginApi::Response.success("", 0)
       end
 
@@ -322,7 +322,7 @@ module Carat
         return PluginApi::Response.failure(why) unless why.empty?
         float.selected = selected
         float.style_count += 1
-        buffer.styles = spans.empty? ? Domain::SyntaxLines.new : row_styles(buffer, selected, spans)
+        buffer.styles = spans.empty? ? Domain::SyntaxLines::NONE : row_styles(buffer, selected, spans)
         PluginApi::Response.success("", 0)
       end
 

@@ -134,7 +134,7 @@ module Carat
         self.last_cursor = Position.new(row: 0, col: 0)
         self.diagnostics = DiagnosticList.new
         self.diagnostic_marks = []
-        self.styles = SyntaxLines.new
+        self.styles = SyntaxLines::NONE
         self.readonly = false
         self.listed = true
         self.fold_lists = []
