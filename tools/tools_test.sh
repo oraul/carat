@@ -2284,6 +2284,7 @@ expect "tools backlog: the replace-refs-identity group passes" 0 '^ok   tools ba
 expect "tools backlog: the identity-comment-wrap group passes" 0 '^ok   tools backlog: identity-comment-wrap$' sh "$here/tools_backlog_test.sh" identity-comment-wrap
 expect "tools backlog: the generators-probe-action group passes" 0 '^ok   tools backlog: generators-probe-action$' sh "$here/tools_backlog_test.sh" generators-probe-action
 expect "tools backlog: the generators-probe-git group passes" 0 '^ok   tools backlog: generators-probe-git$' sh "$here/tools_backlog_test.sh" generators-probe-git
+expect "tools backlog: the generators-probe-ex group passes" 0 '^ok   tools backlog: generators-probe-ex$' sh "$here/tools_backlog_test.sh" generators-probe-ex
 
 # The reading view sprint's wording test (tools/reading_mermaid_sprint_test.sh): an
 # unknown group is refused, and a directory without the sprint fails the cited text.
