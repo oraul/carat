@@ -1699,8 +1699,8 @@ group_migration() {
 
 group_origin5() {
   a='{"change":"c","branch":"chore/c","sprint":"docs/sprints/sprint.20261129T120000Z.md"}'
-  expect "origin5: the first push checks configuration and hooks before anything else" 0 'cd tmp/\.deliver-c && : head a{39}[0-9a-f] && BASE=HEAD sh \.\./\.\./\.git/workflow/c/tools/gates\.sh origin && [{] test' flow2 happy "$a"
-  expect "origin5: the push after a merge of main checks them first too" 0 'cd tmp/\.deliver-c && : head a{39}[0-9a-f] && BASE=HEAD sh \.\./\.\./\.git/workflow/c/tools/gates\.sh origin && test \\"[$][(]git rev-parse HEAD[)]\\" = ' flow2 conflict "$a"
+  expect "origin5: the first push checks configuration and hooks before anything else" 0 'cd tmp/\.deliver-c && : head a{39}[0-9a-f] && BASE=HEAD sh \.\./\.\./\.git/workflow/c/tools/gates\.sh origin && git fetch -q origin main && rm -rf \.\./\.\./\.git/workflow/c/tools && mkdir -p \.\./\.\./\.git/workflow/c && git archive FETCH_HEAD tools [|] tar -x -C \.\./\.\./\.git/workflow/c && [{] test' flow2 happy "$a"
+  expect "origin5: the push after a merge of main checks them first too" 0 'cd tmp/\.deliver-c && : head a{39}[0-9a-f] && BASE=HEAD sh \.\./\.\./\.git/workflow/c/tools/gates\.sh origin && git fetch -q origin main && rm -rf \.\./\.\./\.git/workflow/c/tools && mkdir -p \.\./\.\./\.git/workflow/c && git archive FETCH_HEAD tools [|] tar -x -C \.\./\.\./\.git/workflow/c && test \\"[$][(]git rev-parse HEAD[)]\\" = ' flow2 conflict "$a"
 }
 
 
@@ -1731,13 +1731,13 @@ group_simplify() {
 group_origin6() {
   a='{"change":"c","branch":"chore/c","sprint":"docs/sprints/sprint.20261129T120000Z.md"}'
   expect "origin6: the fetch and origin gate run again once when main moved between them" 0 '[{] [{] git fetch -q origin main && sh \.\./\.\./\.git/workflow/c/tools/gates\.sh origin; [}] > /dev/null 2>&1 [|][|] [{] BASE=HEAD sh \.\./\.\./\.git/workflow/c/tools/gates\.sh origin && git fetch -q origin main && sh \.\./\.\./\.git/workflow/c/tools/gates\.sh origin' flow2 happy "$a"
-  expect "origin6: the merge of main checks configuration and hooks first" 0 'cd tmp/\.deliver-c && : head a{39}[0-9a-f] && BASE=HEAD sh \.\./\.\./\.git/workflow/c/tools/gates\.sh origin && [{] [{] git fetch -q origin main && sh \.\./\.\./\.git/workflow/c/tools/gates\.sh origin; [}] > /dev/null 2>&1 [|][|]' flow2 conflict "$a"
+  expect "origin6: the merge of main checks configuration and hooks first" 0 'cd tmp/\.deliver-c && : head a{39}[0-9a-f] && BASE=HEAD sh \.\./\.\./\.git/workflow/c/tools/gates\.sh origin && git fetch -q origin main && rm -rf \.\./\.\./\.git/workflow/c/tools && mkdir -p \.\./\.\./\.git/workflow/c && git archive FETCH_HEAD tools [|] tar -x -C \.\./\.\./\.git/workflow/c && [{] [{] git fetch -q origin main && sh \.\./\.\./\.git/workflow/c/tools/gates\.sh origin; [}] > /dev/null 2>&1 [|][|]' flow2 conflict "$a"
   expect "origin6: no tools test comment credits the removed checker" 0 '^0$' sh -c "grep -c -F 'so the checker runs it before the push' '$here/tools_test.sh'; true"
 }
 
 group_origin7() {
   a='{"change":"c","branch":"chore/c","sprint":"docs/sprints/sprint.20261129T120000Z.md"}'
-  expect "origin7: the merge of main runs the full origin gate after its fetch, before the merge" 0 'cd tmp/\.deliver-c && : head a{39}[0-9a-f] && BASE=HEAD sh \.\./\.\./\.git/workflow/c/tools/gates\.sh origin && [{] [{] git fetch -q origin main && sh \.\./\.\./\.git/workflow/c/tools/gates\.sh origin; [}] > /dev/null 2>&1 [|][|]' flow2 conflict "$a"
+  expect "origin7: the merge of main runs the full origin gate after its fetch, before the merge" 0 'cd tmp/\.deliver-c && : head a{39}[0-9a-f] && BASE=HEAD sh \.\./\.\./\.git/workflow/c/tools/gates\.sh origin && git fetch -q origin main && rm -rf \.\./\.\./\.git/workflow/c/tools && mkdir -p \.\./\.\./\.git/workflow/c && git archive FETCH_HEAD tools [|] tar -x -C \.\./\.\./\.git/workflow/c && [{] [{] git fetch -q origin main && sh \.\./\.\./\.git/workflow/c/tools/gates\.sh origin; [}] > /dev/null 2>&1 [|][|]' flow2 conflict "$a"
   expect "origin7: the docs lint ignores an untracked sprint file" 0 '^0$' sh -c "grep -c -F 'ls-files --others' '$here/docs_lint.sh'; true"
 }
 
@@ -1863,7 +1863,7 @@ group_round21() {
 group_round22() {
   a='{"change":"c","branch":"chore/c","sprint":"docs/sprints/sprint.20261129T120000Z.md"}'
   expect "round22: the push's first fetch and gate print nothing a retry replaces" 0 'gates\.sh origin; [}] > /dev/null 2>&1 [|][|] [{] BASE=HEAD sh \.\./\.\./\.git/workflow/c/tools/gates\.sh origin && git fetch -q origin main && sh \.\./\.\./\.git/workflow/c/tools/gates\.sh origin; [}]' flow2 happy "$a"
-  expect "round22: the merge gates' first fetch and gate print nothing a retry replaces" 0 'origin && [{] [{] git fetch -q origin main && sh \.\./\.\./\.git/workflow/c/tools/gates\.sh origin; [}] > /dev/null 2>&1 [|][|] [{] BASE=HEAD sh \.\./\.\./\.git/workflow/c/tools/gates\.sh origin && git fetch -q origin main && sh \.\./\.\./\.git/workflow/c/tools/gates\.sh origin; [}]; [}]; [}]; echo' flow2 conflict "$a"
+  expect "round22: the merge gates' first fetch and gate print nothing a retry replaces" 0 'origin && git fetch -q origin main && rm -rf \.\./\.\./\.git/workflow/c/tools && mkdir -p \.\./\.\./\.git/workflow/c && git archive FETCH_HEAD tools [|] tar -x -C \.\./\.\./\.git/workflow/c && [{] [{] git fetch -q origin main && sh \.\./\.\./\.git/workflow/c/tools/gates\.sh origin; [}] > /dev/null 2>&1 [|][|] [{] BASE=HEAD sh \.\./\.\./\.git/workflow/c/tools/gates\.sh origin && git fetch -q origin main && sh \.\./\.\./\.git/workflow/c/tools/gates\.sh origin; [}]; [}]; [}]; echo' flow2 conflict "$a"
 }
 
 # dirtymake_repo DIR: a branch whose committed Makefile matches the base,

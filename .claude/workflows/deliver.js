@@ -68,6 +68,14 @@ function tddWait(h, logf, seconds) {
   return `test "$(git rev-parse HEAD)" = ${h} && f=${logf} && for s in $(seq 1 ${seconds}); do grep -q '^run-exit=' "$f" 2>/dev/null && break; sleep 1; done && if grep -q '^run-exit=' "$f"; then sed '$d' "$f"; (exit "$(sed -n 's/^run-exit=//p' "$f" | tail -n 1)"); else echo "still running"; (exit 75); fi`
 }
 
+// refreshTools: the command, run from the worktree, that archives origin
+// main's tools/ into .git/workflow/CHANGE again, beyond the branch's and
+// the editors' reach, so a gate group judges with the newest main's checks
+// even on a resume, whose Prepare replays the copy it made then.
+function refreshTools(change) {
+  return `git fetch -q origin main && rm -rf ../../.git/workflow/${change}/tools && mkdir -p ../../.git/workflow/${change} && git archive FETCH_HEAD tools | tar -x -C ../../.git/workflow/${change}`
+}
+
 // wrap: COMMAND with its exit code printed last, in the brace form on the
 // first attempt and the subshell form on the second, for a runner that
 // dropped the brace (bash then answers with a syntax error and no run-exit
@@ -512,13 +520,16 @@ const prFile = `openspec/changes/archive/????-??-??-${change}/pr.md`
 // try prints nothing, so a retry that passes leaves no FAIL line beside exit 0,
 // and the retry checks configuration and hooks again before its own fetch
 const fetchGate = `{ { git fetch -q origin main && ${GATES} origin; } > /dev/null 2>&1 || { BASE=HEAD ${GATES} origin && git fetch -q origin main && ${GATES} origin; }; }`
+// each gate group of the copy refreshes it first, after the configuration
+// and hooks check the copy it has makes before any fetch
+const refresh = refreshTools(change)
 const push = `test "$(git rev-parse --abbrev-ref HEAD)" = ${branch} && BASE=HEAD ${GATES} origin && ${fetchGate} && ${GATES} static && git push -q -u origin HEAD:refs/heads/${branch}`
 // the packaging start may not commit: HEAD must still be the reviewed
 // head, or after a restart its child holding only pr.md; a function, so it
 // reads reviewedHead when the push runs, after any late review moved it
 const atReviewed = () => `{ test "$(git rev-parse HEAD)" = ${reviewedHead} || { test "$(git rev-parse HEAD^)" = ${reviewedHead} && test "$(git diff --name-only HEAD^ HEAD)" = "$(ls -d ${prFile})"; }; }`
 const pushed = await shipPush({
-  command: () => `BASE=HEAD ${GATES} origin && ${atReviewed()} && test -z "$(git status --porcelain)" && ${TOOL} pr ${change} && git add ${prFile} && { git diff --cached --quiet || git commit -q -m "docs: add the pull request text" -m "${TRAILER}"; } && ${TOOL} preflight push && ${push}`,
+  command: () => `BASE=HEAD ${GATES} origin && ${refresh} && ${atReviewed()} && test -z "$(git status --porcelain)" && ${TOOL} pr ${change} && git add ${prFile} && { git diff --cached --quiet || git commit -q -m "docs: add the pull request text" -m "${TRAILER}"; } && ${TOOL} preflight push && ${push}`,
   label: (n) => n === 0 ? 'runner: push' : `runner: push ${n}`,
   fix: (n) => `contributor: push fix ${n}`,
   after: '', why: 'push', reviewFirst: false,
@@ -537,7 +548,7 @@ for (let ship = 1; ; ship++) {
     // only a failed merge goes to the contributor as a conflict
     const conflictHead = await head()
     if (!conflictHead) return stop('the head could not be read as a commit id')
-    const mg = await run(at(conflictHead, `BASE=HEAD ${GATES} origin && ${fetchGate}`), 'runner: merge gates')
+    const mg = await run(at(conflictHead, `BASE=HEAD ${GATES} origin && ${refresh} && ${fetchGate}`), 'runner: merge gates')
     if (!mg.ok) return stop(`merge of main: ${mg.output.slice(-1500)}`)
     const mm = await run(`git merge -q --no-ff --no-commit origin/main && git commit -q -m "chore: merge main into the branch" -m "${TRAILER}"`, 'runner: merge main')
     if (!mm.ok) {
@@ -552,7 +563,7 @@ for (let ship = 1; ; ship++) {
     `contributor: verify fix after ${m.status} ${ship}`, `verify after ${m.status}`)
   if (vf) return stop(vf)
   const p = await shipPush({
-    command: () => `BASE=HEAD ${GATES} origin && test "$(git rev-parse HEAD)" = ${reviewedHead} && ${TOOL} pr ${change} && git diff --exit-code -- ${prFile} && ${TOOL} preflight push && ${push}`,
+    command: () => `BASE=HEAD ${GATES} origin && ${refresh} && test "$(git rev-parse HEAD)" = ${reviewedHead} && ${TOOL} pr ${change} && git diff --exit-code -- ${prFile} && ${TOOL} preflight push && ${push}`,
     label: (n) => n === 0 ? 'runner: push again' : `runner: push again ${ship}.${n}`,
     fix: (n) => `contributor: push fix after ${m.status} ${ship}.${n}`,
     after: m.status === 'conflict' ? ' after main was merged in' : ' after the CI fix', why: `push after ${m.status}`, reviewFirst: true,
