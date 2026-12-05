@@ -2417,7 +2417,7 @@ group_merge_verify_loop() {
 group_push_gate_fix_loop() {
   a='{"change":"c","branch":"chore/c","sprint":"docs/sprints/sprint.20261129T120000Z.md"}'
   expect "push-gate-fix-loop: a push that fails with FAIL lines starts a contributor" 0 '"runner: push","contributor: push fix 1"' flow2 pushfail "$a"
-  expect "push-gate-fix-loop: the contributor is given the FAIL lines and the README.md choice in the form the gate names" 0 '^The push gates failed on chore/c .*FAIL docs: README\.md is unchanged.*update README\.md.*openspec/changes/archive/[?]{4}-[?]{2}-[?]{2}-c/proposal\.md.*- README\.md: unchanged, REASON.*sh tools/workflow\.sh pr c' askedof pushfail "$a" 1
+  expect "push-gate-fix-loop: the contributor is given the FAIL lines and the README.md choice in the form the gate names" 0 '^The push gates failed on chore/c .*FAIL docs: README\.md is unchanged.*update README\.md.*openspec/changes/archive/[?]{4}-[?]{2}-[?]{2}-c/proposal\.md.*- README\.md: unchanged, REASON.*BASE=origin/main sh tools/gates\.sh static' askedof pushfail "$a" 1
   expect "push-gate-fix-loop: verify, the late review, and the push run again after the fix" 0 '"contributor: push fix 1","runner: head","runner: stages",[^]]*"reviewer: review [0-9.]+","runner: reviewer clean","runner: head","runner: push 1","merger 1"' flow2 pushfail "$a"
   expect "push-gate-fix-loop: the run goes on to the merge" 0 '"merged: abc"' flow2 pushfail "$a"
   expect "push-gate-fix-loop: a push that keeps failing gets 2 contributor fixes" 0 '^2$' flow2again '"contributor: push fix [0-9]"' pushfailthrice "$a"

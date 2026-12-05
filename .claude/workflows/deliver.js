@@ -507,7 +507,7 @@ async function verifyFixed(task, label, why) {
 // pushFixTask: the contributor's task when the push gates failed with the
 // FAIL lines FAILS, AFTER naming the merge of main when one came first.
 function pushFixTask(fails, after) {
-  return `The push gates failed on ${branch}${after} (main may have gained a gate since this change was reviewed). The failing lines:\n\n${fails.join('\n')}\n\nFix each at its cause and commit. For a docs FAIL about README.md: update README.md where this change alters what it documents (a command, binding, option, make target, or the process); where README.md rightly stays as it is, record why in the change's archived proposal, openspec/changes/archive/????-??-??-${change}/proposal.md, in the form the gate names ("- README.md: unchanged, REASON"). Then run \`sh tools/workflow.sh pr ${change}\` and commit the archived pr.md if it changed, and show that \`BASE=origin/main sh tools/gates.sh static\` passes. Test first where it is a behavior. Leave ${state}/ as it is.`
+  return `The push gates failed on ${branch}${after} (main may have gained a gate since this change was reviewed). The failing lines:\n\n${fails.join('\n')}\n\nFix each at its cause and commit. For a docs FAIL about README.md: update README.md where this change alters what it documents (a command, binding, option, make target, or the process); where README.md rightly stays as it is, record why in the change's archived proposal, openspec/changes/archive/????-??-??-${change}/proposal.md, in the form the gate names ("- README.md: unchanged, REASON"). Then show that \`BASE=origin/main sh tools/gates.sh static\` passes. Test first where it is a behavior. Leave ${state}/ as it is.`
 }
 
 // shipPush: the push, COMMAND() built when it runs, at the head read just
