@@ -2260,7 +2260,7 @@ jsstr() { js "$1" "$2" | node -e 'console.log(JSON.parse(require("fs").readFileS
 # was still going when the start returned, then waits for the log.
 tdd_detach() {
   mkdir -p "$1/build" && printf 'sleep 2; echo "confirmed 1.1 $*"\n' > "$1/tool.sh"
-  cmd=$(jsstr "tddStart" "tddStart('sh tool.sh', 'c', 'build/t.log')") || return 1
+  cmd=$(jsstr "tddStart" "tddStart('sh tool.sh', 'c', 'build/t.log', 'build/tdd.pgid')") || return 1
   (cd "$1" && sh -c "$cmd")
   grep -q '^run-exit=' "$1/build/t.log" 2>/dev/null || echo "still going"
   for i in 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 19 20; do grep -q '^run-exit=' "$1/build/t.log" 2>/dev/null && break; sleep 0.5; done
@@ -2287,7 +2287,7 @@ tdd_guarded() { s=$(flowcmd happy "$1" 'runner: tdd start') && w=$(flowcmd happy
 group_tdd_detached() {
   a='{"change":"c","branch":"chore/c","sprint":"docs/sprints/sprint.20261129T120000Z.md"}'
   expect "tdd-detached: verify starts the proof, then waits on it, before the outcome" 0 '"runner: gates","runner: tdd start","runner: tdd wait 1","runner: outcome"' flow2 happy "$a"
-  expect "tdd-detached: the start runs main's copy of tdd detached into a log named after the head under the state directory" 0 "^cd tmp/\.deliver-c && : head a{39}1 && rm -f build/workflow/c/tdd-a{12}\.log && [{] setsid nohup sh -c 'sh \.\./\.\./\.git/workflow/c/tools/workflow\.sh tdd c > build/workflow/c/tdd-a{12}\.log 2>&1; echo \"run-exit=[\$][?]\" >> build/workflow/c/tdd-a{12}\.log' > /dev/null 2>&1 < /dev/null & [}] && echo started" tdd_start_cmd "$a"
+  expect "tdd-detached: the start runs main's copy of tdd detached into a log named after the head under the state directory" 0 "^cd tmp/\.deliver-c && : head a{39}1 && [{] .* [}] && rm -f build/workflow/c/tdd-a{12}\.log build/workflow/c/tdd\.pgid && [{] setsid nohup sh -c 'echo [\$][\$] > build/workflow/c/tdd\.pgid; sh \.\./\.\./\.git/workflow/c/tools/workflow\.sh tdd c > build/workflow/c/tdd-a{12}\.log 2>&1; echo \"run-exit=[\$][?]\" >> build/workflow/c/tdd-a{12}\.log; [^']*' > /dev/null 2>&1 < /dev/null & [}] && echo started" tdd_start_cmd "$a"
   expect "tdd-detached: a wait checks the head under proof and polls the log at most 540 seconds" 0 'test "[$][(]git rev-parse HEAD[)]" = a{39}1 && f=build/workflow/c/tdd-a{12}\.log && for s in [$][(]seq 1 540[)]' flowcmd happy "$a" 'runner: tdd wait 1'
   expect "tdd-detached: the start and a wait pass the runner's guard" 0 '^ok$' tdd_guarded "$a"
   expect "tdd-detached: the start returns at once while the run goes on" 0 '^started still going' tdd_detach_line "$work/tdd-detach"
@@ -2527,10 +2527,65 @@ group_tdd_owner_guard() {
   expect "tdd-owner-guard: the runner still runs tdd" 0 "^$" guard runner '{ cd tmp/.deliver-c && sh ../../.git/workflow/c/tools/workflow.sh tdd c; }; echo \"run-exit=$?\"'
 }
 
+# owner_start DIR: a detached tdd run A of the change c, which clobbers
+# build/red-output a second after it starts, then a new start B 0.3
+# seconds later, which writes that file and reads it back 2 seconds on;
+# keeps A's recorded process group in DIR/stale.pgid and waits for B's log.
+owner_start() {
+  mkdir -p "$1/build"
+  printf '%s\n' 'sleep "$2"; echo "$1" > build/red-output; sleep "$3"; if test "$(cat build/red-output)" = "$1"; then echo "red-output in place $1"; else echo "red-output lost $1"; exit 1; fi' > "$1/tool.sh"
+  sa=$(jsstr "tddStart" "tddStart('sh tool.sh A 1 4', 'c', 'build/a.log', 'build/tdd.pgid')") || return 1
+  sb=$(jsstr "tddStart" "tddStart('sh tool.sh B 0 2', 'c', 'build/b.log', 'build/tdd.pgid')") || return 1
+  (cd "$1" && sh -c "$sa") > /dev/null
+  sleep 0.3
+  cat "$1/build/tdd.pgid" > "$1/stale.pgid" 2> /dev/null
+  (cd "$1" && sh -c "$sb") > /dev/null
+  for i in $(seq 1 40); do grep -q '^run-exit=' "$1/build/b.log" 2> /dev/null && break; sleep 0.5; done
+  tr '\n' ' ' < "$1/build/b.log"
+}
+# group_state PGID: alive when a process of the group PGID runs, else gone.
+group_state() {
+  [ -n "$1" ] || { echo "no group recorded"; return 1; }
+  ps -eo pgid=,stat= | awk -v p="$1" '$1 == p && $2 !~ /^Z/ { f = 1 } END { exit !f }' && echo alive || echo gone
+}
+# stale_state FILE: group_state of the group FILE records.
+stale_state() { group_state "$(cat "$1" 2> /dev/null)"; }
+# owner_self DIR: a start whose recorded group is the starting shell's own,
+# a shell whose words name a tdd run of c; alive when the start spares it.
+owner_self() {
+  mkdir -p "$1/build" && printf 'sleep 1\n' > "$1/tool.sh"
+  c=$(jsstr "tddStart" "tddStart('sh tool.sh', 'c', 'build/s.log', 'build/tdd.pgid')") || return 1
+  (cd "$1" && OWN_CMD=$c setsid -w sh -c 'ps -o pgid= -p $$ | tr -d " " > build/tdd.pgid; : tdd c > /dev/null; sh -c "$OWN_CMD" > /dev/null; echo alive')
+}
+# owner_foreign DIR: a start whose recorded group runs no tdd of c; prints
+# that group's state after the start, then ends it.
+owner_foreign() {
+  mkdir -p "$1/build" && printf 'true\n' > "$1/tool.sh"
+  c=$(jsstr "tddStart" "tddStart('sh tool.sh', 'c', 'build/f.log', 'build/tdd.pgid')") || return 1
+  setsid sh -c 'sleep 5; : tdd d > /dev/null' > /dev/null 2>&1 < /dev/null &
+  fp=$!
+  sleep 0.2
+  echo "$fp" > "$1/build/tdd.pgid"
+  (cd "$1" && sh -c "$c") > /dev/null
+  group_state "$fp"
+  kill -TERM -"$fp" 2> /dev/null
+}
+
+group_tdd_owner_start() {
+  a='{"change":"c","branch":"chore/c","sprint":"docs/sprints/sprint.20261129T120000Z.md"}'
+  expect "tdd-owner-start: a new start ends the earlier run of the change, and the new run finds its red-output in place" 0 '^red-output in place B run-exit=0 $' owner_start "$work/owner-start"
+  expect "tdd-owner-start: the earlier run's process group is gone" 0 '^gone$' stale_state "$work/owner-start/stale.pgid"
+  expect "tdd-owner-start: the earlier run ends before its run-exit line" 0 '^0$' sh -c "grep -c '^run-exit=' '$work/owner-start/build/a.log'; true"
+  expect "tdd-owner-start: a run that ends on its own drops its recorded group" 0 '^gone$' sh -c "test -e '$work/owner-start/build/tdd.pgid' && echo kept || echo gone"
+  expect "tdd-owner-start: a start never ends its own process group" 0 '^alive$' owner_self "$work/owner-self"
+  expect "tdd-owner-start: a start leaves a recorded group that runs no tdd of the change" 0 '^alive$' owner_foreign "$work/owner-foreign"
+  expect "tdd-owner-start: the start records the run's group under the state directory" 0 "'echo [\$][\$] > build/workflow/c/tdd\.pgid; sh \.\./\.\./\.git/workflow/c/tools/workflow\.sh tdd c > " tdd_start_cmd "$a"
+}
+
 # One-time checks of a migration, run only by name (tdd proves their
 # tasks so): they read files outside TOOLS_RE or pin content the planner
 # moves, so the default run never fails on them: tidy3 v1-records refs v1-design round15 config-yaml max-reviews-readme.
-for g in ${*:-sprint-check open tdd outcome pr message preflight loop runner wiring agents wait docs tdd2 checks2 open2 stages wiring2 guard docs2 guard2 checks3 wiring3 round3 docs3 round4 final round7 round8 review2 review3 claude conventions prdoc makehelp claude2 moved2 claude3 refs2 gates2 claude4 scope2 gates3 v1-process v1-tools v1-gates origin2 origin3 lanes2 origin4 migration origin5 tidy4 moved3 simplify origin6 origin7 origin8 round10 round11 round12 round13 round14 round16 round17 round18 round20 round21 round22 round23 round24 round25 round26 round27 round28 round29 trim rename round1 keeppin round2 round3b round4b round5b merge-agent merge-guard merge-reads merge-docs merge-allow review-settled resume-head body-words verify-tdd verify-refusal tdd-red title-quote put-refused settled-check tdd-red-file tdd-red-path tasks-superseded map-agents verify-docs tdd-docs review-docs reviewer-agent reviewer-clean branch-subjects settled-docs settled-docs-kept settled-exact settled-runner contributor-clean allow-narrow late-review-tree review-loop-docs tdd-header review-loop-claude proposal-archived proposal-line28 settled-trusted subjects-clean no-hook settled-trust-docs script-subjects map-no-hook settled-stop settled-long proposal-round8 map-reviewer message-write archive-glob config-by-name max-reviews proposal-round9 tools-quiet map-contents runner-exit-line runner-exit-retry tdd-detached tdd-still-running runner-brace-retry resume-positional agent-output-retry agent-output-stop merge-verify-loop push-gate-fix-loop push-reviewed-head gates-copy-refresh pr-body-stale tdd-owner-doc tdd-owner-guard}; do
+for g in ${*:-sprint-check open tdd outcome pr message preflight loop runner wiring agents wait docs tdd2 checks2 open2 stages wiring2 guard docs2 guard2 checks3 wiring3 round3 docs3 round4 final round7 round8 review2 review3 claude conventions prdoc makehelp claude2 moved2 claude3 refs2 gates2 claude4 scope2 gates3 v1-process v1-tools v1-gates origin2 origin3 lanes2 origin4 migration origin5 tidy4 moved3 simplify origin6 origin7 origin8 round10 round11 round12 round13 round14 round16 round17 round18 round20 round21 round22 round23 round24 round25 round26 round27 round28 round29 trim rename round1 keeppin round2 round3b round4b round5b merge-agent merge-guard merge-reads merge-docs merge-allow review-settled resume-head body-words verify-tdd verify-refusal tdd-red title-quote put-refused settled-check tdd-red-file tdd-red-path tasks-superseded map-agents verify-docs tdd-docs review-docs reviewer-agent reviewer-clean branch-subjects settled-docs settled-docs-kept settled-exact settled-runner contributor-clean allow-narrow late-review-tree review-loop-docs tdd-header review-loop-claude proposal-archived proposal-line28 settled-trusted subjects-clean no-hook settled-trust-docs script-subjects map-no-hook settled-stop settled-long proposal-round8 map-reviewer message-write archive-glob config-by-name max-reviews proposal-round9 tools-quiet map-contents runner-exit-line runner-exit-retry tdd-detached tdd-still-running runner-brace-retry resume-positional agent-output-retry agent-output-stop merge-verify-loop push-gate-fix-loop push-reviewed-head gates-copy-refresh pr-body-stale tdd-owner-doc tdd-owner-guard tdd-owner-start}; do
   fn="group_$(printf '%s' "$g" | tr '-' '_')"
   before=$total
   if command -v "$fn" > /dev/null 2>&1; then
