@@ -138,7 +138,7 @@ module UseCasesToggleReadingTest
     # markdown-reading, scenario "Toggling a Markdown buffer into the reading view".
     h = session("notes.md", NOTES, 80)
     h.type("<Space>dr")
-    shown = "    Notes||    Read the guide.||    • one|    • two||    │ quoted|    │ │ twice||    ────────────────────||    ┌───────┐|    │ x = 1 │|    └───────┘"
+    shown = "    Notes||    Read the guide.||    •  one|    •  two||    │ quoted|    │ │ twice||    ────────────────────||    ┌───────┐|    │ x = 1 │|    └───────┘"
     t.assert_equal(shown, view(h), "the reading view of notes.md reads #{shown}")
     t.assert_equal(["[reading] notes.md", true, ""], [h.buffer.title, h.buffer.scratch?, path(h)], "the view is a scratch buffer titled [reading] notes.md")
     t.assert_equal([4, 5, D::Highlight::MARKUP_TITLE], h.buffer.style_at(0, h.buffer.line(0)).tokens, "the title row is drawn in @markup.heading.title, past its margin")
@@ -190,7 +190,7 @@ module UseCasesToggleReadingTest
     a = session("notes.md", NOTES, 80)
     a.state.options.icons = "ascii"
     a.type("<Space>dr")
-    plain_view = "    Notes||    Read the guide.||    * one|    * two||    | quoted|    | | twice||    --------------------||    +-------+|    | x = 1 ||    +-------+"
+    plain_view = "    Notes||    Read the guide.||    *  one|    *  two||    | quoted|    | | twice||    --------------------||    +-------+|    | x = 1 ||    +-------+"
     t.assert_equal(plain_view, view(a), "under ascii the view reads #{plain_view}")
     t.assert_equal([true, true], [ascii?(view(a)), ascii?(a.screen.join)], "under ascii the view and the whole screen hold no code point above 127, so no box cell")
 

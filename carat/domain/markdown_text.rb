@@ -68,6 +68,8 @@ module Carat
       MARKER_INDENT = 16
       FRAME_MIN = 6
       CODE_INDENT = 2
+      READING_MARKS = ["•", "◦", "○", "✓"]
+      ASCII_READING_MARKS = ["*", "-", "o", "x"]
 
       # The text read into rows, with their spans, at most row_limit of
       # them, read from at most raw_limit bytes, its markers those of the
@@ -81,7 +83,7 @@ module Carat
         raw = text.bytesize > raw_limit ? text.byteslice(0, raw_limit).to_s : text
         body = ControlText.without_sequences(raw)
         doc = DocsText.new
-        state = ReadingState.new(reading: surface.reading?)
+        state = ReadingState.new(reading: surface.reading?, text: body)
         width = surface.figure
         code = false
         syntax = ""
@@ -98,6 +100,7 @@ module Carat
           found = body.byteindex("\n", Utf8.boundary(body, start))
           stop = found.nil? ? len : found.to_i
           line = ControlText.line(body.byteslice(start, stop - start).to_s, raw_limit)
+          state.at = start
           start = stop + 1
           if fence?(line)
             code = !code
@@ -144,6 +147,7 @@ module Carat
           above = heading_rows_above(head, state.titled)
           blanks = above if doc.count > 0 && above > blanks
           at = doc.count + blanks
+          state.prefix = ""
           row = code ? (" " * CODE_INDENT) + line.rstrip : block(line, doc, at, set, raw_limit, state).rstrip
           if row.strip.empty?
             doc.drop_spans(at)
@@ -161,6 +165,7 @@ module Carat
             doc.add_span(at, CODE_INDENT, char_count(row), Highlight::MARKUP_RAW_BLOCK)
           else
             doc.add_row(row, "", 0)
+            doc.set_prefix(doc.count - 1, state.prefix) unless state.prefix.empty?
           end
         end
         doc
@@ -808,18 +813,24 @@ module Carat
       # markers those of the icon set; a heading's span reaches the end of
       # a line of at most raw_limit bytes, in the group of its level on the
       # reading surface (heading_group) and in @markup.heading on a float.
+      # On the reading surface a list item is drawn by reading_item, and a
+      # line that is no item and is indented under two cells closes the
+      # open items.
       #: (String, DocsText, Integer, String, Integer, ReadingState) -> String
       def self.block(line, doc, at, set, raw_limit, state)
         len = line.bytesize
         scan = markers(line)
         i = marker_stop(scan)
         depth = marker_depth(scan)
+        rest = line.byteslice(i, len - i).to_s
+        item = state.reading && item?(rest) && !rule?(rest)
+        state.close_lists if state.reading && marker_indent(scan) < 2 && !item
+        return reading_item(rest, scan, doc, at, set, raw_limit, state) if item
         indent = marker_indent(scan) / 2
         indent = NEST_LIMIT if indent > NEST_LIMIT
         out = +""
         depth.times { out << bar(set) }
         indent.times { out << "  " }
-        rest = line.byteslice(i, len - i).to_s
         if rule?(rest)
           out << rule(set)
           return out
@@ -829,13 +840,127 @@ module Carat
         rest = heading_text(rest, level)
         doc.add_span(at, offset, offset + raw_limit, heading_group(level, state)) if level > 0
         mark = rest.getbyte(0).to_i
-        if (mark == 0x2D || mark == 0x2A || mark == 0x2B) && rest.getbyte(1).to_i == 0x20
+        if !state.reading && (mark == 0x2D || mark == 0x2A || mark == 0x2B) && rest.getbyte(1).to_i == 0x20
           out << bullet(set)
           offset += 2
           rest = rest.byteslice(2, rest.bytesize - 2).to_s
         end
         out << inline(rest, offset, doc, at, state.reading)
         out
+      end
+
+      # The row of a list item on the reading surface, its text read from
+      # rest and its spans added to the document's row at: its quote bars,
+      # 3 cells for each open level (at most 3 levels in), then its mark
+      # and two spaces (a bullet, its level's glyph in @markup.mark; a
+      # task, an open one in @markup.mark or a done one and its text in
+      # @markup.heading.minor) or its number and delimiter in
+      # @markup.heading.minor, left-padded to the widest number of its list
+      # (ordered_width) and followed by one space. The cells before the
+      # text are kept in state.prefix, for a wrapped row to hang under.
+      #: (String, Integer, DocsText, Integer, String, Integer, ReadingState) -> String
+      def self.reading_item(rest, scan, doc, at, set, raw_limit, state)
+        depth = marker_depth(scan)
+        spaces = marker_indent(scan)
+        level = state.enter(spaces)
+        lead = +""
+        depth.times { lead << bar(set) }
+        (3 * (level > 3 ? 3 : level)).times { lead << " " }
+        lead_cols = char_count(lead)
+        prefix = +""
+        prefix << lead
+        body = ""
+        if rest.getbyte(0).to_i >= 0x30 && rest.getbyte(0).to_i <= 0x39
+          digits = number_digits(rest)
+          width = ordered_width(state, level, spaces, depth, digits)
+          prefix << " " * (width - digits)
+          prefix << rest.byteslice(0, digits + 1).to_s
+          prefix << " "
+          body = rest.byteslice(digits + 2, rest.bytesize - digits - 2).to_s
+          from = lead_cols + width - digits
+          doc.add_span(at, from, from + digits + 1, Highlight::MARKUP_MINOR)
+        else
+          body = rest.byteslice(2, rest.bytesize - 2).to_s
+          task = task_state(body)
+          body = body.byteslice(4, body.bytesize - 4).to_s if task > 0
+          kind = level > 0 ? 1 : 0
+          kind = task + 1 if task > 0
+          prefix << reading_mark(set, kind)
+          prefix << "  "
+          if kind == 3
+            doc.add_span(at, lead_cols, lead_cols + raw_limit, Highlight::MARKUP_MINOR)
+          else
+            doc.add_span(at, lead_cols, lead_cols + 1, Highlight::MARKUP_MARK)
+          end
+        end
+        state.prefix = prefix
+        prefix + inline(body, char_count(prefix), doc, at, true)
+      end
+
+      # Whether the text of a bullet item opens a task: 1 for "[ ]", 2 for
+      # "[x]" or "[X]", each followed by a space or the end, else 0.
+      #: (String) -> Integer
+      def self.task_state(body)
+        return 0 unless body.getbyte(0).to_i == 0x5B && body.getbyte(2).to_i == 0x5D
+        return 0 unless body.bytesize == 3 || body.getbyte(3).to_i == 0x20
+        mark = body.getbyte(1).to_i
+        return 1 if mark == 0x20
+        mark == 0x78 || mark == 0x58 ? 2 : 0
+      end
+
+      # The mark of the icon set the reading surface draws for a kind of
+      # item: 0 a bullet, 1 a nested bullet, 2 an open task, 3 a done task.
+      #: (String, Integer) -> String
+      def self.reading_mark(set, kind)
+        set == "ascii" ? ASCII_READING_MARKS[kind] : READING_MARKS[kind]
+      end
+
+      # The digits an ordered item's number starts with, at most 9.
+      #: (String) -> Integer
+      def self.number_digits(text)
+        i = 0
+        i += 1 while i < 9 && text.getbyte(i).to_i >= 0x30 && text.getbyte(i).to_i <= 0x39
+        i
+      end
+
+      # The digits of the widest number among the ordered items of the list
+      # that the item on the line starting at state.at, at level, belongs
+      # to; own is that item's. The text after the line is scanned once for
+      # the list, up to the first line that ends it (a line of another
+      # quote depth, a bullet at the item's indentation, an item or other
+      # text less deep than it), and the answer kept per level for the
+      # items until then, so a long list costs one pass, not one for each
+      # item.
+      #: (ReadingState, Integer, Integer, Integer, Integer) -> Integer
+      def self.ordered_width(state, level, spaces, depth, own)
+        return state.digits[level] if state.at < state.stops[level]
+        body = state.text
+        len = body.bytesize
+        widest = own
+        pos = line_end(body, state.at) + 1
+        while pos <= len
+          stop = line_end(body, pos)
+          line = body.byteslice(pos, stop - pos).to_s
+          scan = markers(line)
+          break unless marker_depth(scan) == depth
+          rest = line.byteslice(marker_stop(scan), line.bytesize - marker_stop(scan)).to_s
+          unless rest.strip.empty?
+            indent = marker_indent(scan)
+            if item?(rest)
+              break if indent < spaces
+              if indent == spaces
+                break unless rest.getbyte(0).to_i >= 0x30 && rest.getbyte(0).to_i <= 0x39
+                widest = number_digits(rest) if number_digits(rest) > widest
+              end
+            else
+              break if indent <= spaces
+            end
+          end
+          pos = stop + 1
+        end
+        state.stops[level] = pos
+        state.digits[level] = widest
+        widest
       end
 
       # The level of the heading a reading line opens, 1 to 6, 0 for none:
@@ -1154,8 +1279,9 @@ module Carat
       # spaces, bars, and bullet) is not text, so a code indent, a bullet,
       # or a bar is never left alone on a row; outside fenced code each
       # piece after the first starts with the prefix as hang gives it,
-      # while that takes less than half the width. The pieces are added to
-      # out, which wrapped changes and does not return.
+      # while that takes less than half the width; a row that has a prefix
+      # of its own (DocsText#prefix) hangs under it as spaces. The pieces
+      # are added to out, which wrapped changes and does not return.
       #: (DocsText, Integer, Integer, DocsText, String, Integer) -> void
       def self.wrapped(doc, row, width, out, set, row_limit)
         text = doc.line(row)
@@ -1166,8 +1292,14 @@ module Carat
           out.add_row(text, syntax, fenced)
           return
         end
-        prefix = prefix_size(text, set)
-        hanging = fenced == 0 ? hang(text.byteslice(0, prefix).to_s, set) : ""
+        given = doc.prefix(row)
+        prefix = given.empty? ? prefix_size(text, set) : given.bytesize
+        hanging = ""
+        if !given.empty?
+          hanging = " " * DisplayWidth.text_width(given, 0)
+        elsif fenced == 0
+          hanging = hang(text.byteslice(0, prefix).to_s, set)
+        end
         hang_cells = DisplayWidth.text_width(hanging, 0)
         if hang_cells * 2 >= width
           hanging = ""

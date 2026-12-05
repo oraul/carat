@@ -10,15 +10,18 @@ module Carat
     # language its fence names ("" outside fenced code or for a fence
     # that names none) and its fenced block's number (0 outside fenced
     # code), and whether it is a figure's row (a table or a code frame,
-    # which the reading surface places apart from the prose). MarkdownText
-    # builds one and wraps it into another; styles gives a buffer its
-    # rows' tokens. A Struct record.
-    class DocsText < Struct.new(:texts, :spans, :syntaxes, :blocks, :figures, keyword_init: true)
+    # which the reading surface places apart from the prose), and the
+    # prefix of a reading row, the cells before its text that a wrapped
+    # row repeats as spaces ("" for a row whose prefix is read from its
+    # text). MarkdownText builds one and wraps it into another; styles
+    # gives a buffer its rows' tokens. A Struct record.
+    class DocsText < Struct.new(:texts, :spans, :syntaxes, :blocks, :figures, :prefixes, keyword_init: true)
       # @rbs @texts: Array[String]
       # @rbs @spans: Array[Integer]
       # @rbs @syntaxes: Array[String]
       # @rbs @blocks: Array[Integer]
       # @rbs @figures: Array[bool]
+      # @rbs @prefixes: Array[String]
 
       #: () -> void
       def initialize
@@ -28,6 +31,7 @@ module Carat
         self.syntaxes = []
         self.blocks = Array.new(0, 0)
         self.figures = Array.new(0, false)
+        self.prefixes = []
       end
 
       # The number of rows.
@@ -60,7 +64,20 @@ module Carat
         syntaxes << syntax
         blocks << block
         figures << false
+        prefixes << ""
         texts.length - 1
+      end
+
+      # The prefix of a row: "" when its prefix is read from its text.
+      #: (Integer) -> String
+      def prefix(row)
+        prefixes[row]
+      end
+
+      # Gives a row its prefix, the cells before its text.
+      #: (Integer, String) -> void
+      def set_prefix(row, text)
+        prefixes[row] = text
       end
 
       # Whether a row is a figure's: a table row or a code frame row.
@@ -144,6 +161,7 @@ module Carat
           syntaxes.pop
           blocks.pop
           figures.pop
+          prefixes.pop
         end
         drop_spans(texts.length)
       end
