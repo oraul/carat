@@ -259,7 +259,7 @@ group_runner() {
 
 group_wiring() {
   a='{"change":"c","branch":"chore/c","sprint":"docs/sprints/sprint.20261129T120000Z.md"}'
-  expect "wiring: the steps run in order on a sprint delivery" 0 '"labels":\["runner: worktree","runner: preflight","contributor: propose","runner: open","contributor: apply 1","runner: open","runner: head","runner: contributor clean","reviewer: review 1.1","runner: reviewer clean","contributor: archive","runner: head","runner: stages","runner: docs-lint","runner: gates","runner: tdd","runner: outcome","runner: head","runner: merges","runner: contributor clean","reviewer: review 2.1","runner: reviewer clean","contributor: body","runner: head","runner: push","merger 1"\]' flow2 happy "$a"
+  expect "wiring: the steps run in order on a sprint delivery" 0 '"labels":\["runner: worktree","runner: preflight","contributor: propose","runner: open","contributor: apply 1","runner: open","runner: head","runner: contributor clean","reviewer: review 1.1","runner: reviewer clean","contributor: archive","runner: head","runner: stages","runner: docs-lint","runner: gates","runner: tdd start","runner: tdd wait 1","runner: outcome","runner: head","runner: merges","runner: contributor clean","reviewer: review 2.1","runner: reviewer clean","contributor: body","runner: head","runner: push","merger 1"\]' flow2 happy "$a"
   expect "wiring: a delivery that merges reports it" 0 '"merged: abc"' flow2 happy "$a"
   expect "wiring: a review loop that fixed findings is reviewed again before the push" 0 '"reviewer: review 1.1".*"runner: merges","runner: contributor clean","reviewer: review 2.1"' flow2 findings "$a"
   expect "wiring: a start that closes no task stops the run" 0 '"stopped":"a start closed no task \(3 open\)' flow2 stuck "$a"
@@ -435,17 +435,48 @@ function settledTasks(sc) {
   return t('x', '8.1', TITLE) + t('x', '8.2', 'Another task')
 }
 const labels = [], commands = [], merger = [], reviewers = [], findings = [], bodies = []
-const opens = scenario === 'stuck' ? ['3 0', '3 0'] : ['2 0', '0 2']
-let lastHead = null, headless = [], heads = 0, merges = 0, fixedLiar = false, lateSeen = false, mgFailed = false
+const opens = /stuck$/.test(scenario) ? ['3 0', '3 0'] : ['2 0', '0 2']
+let lastHead = null, headless = [], heads = 0, merges = 0, fixedLiar = false, lateSeen = false, mgFailed = false, dropped = 0, waits = 0, fellBack = 0, verifyFailed = 0, pushes = 0
+// asked: the prompts of the contributor starts that fix a step of the ship
+const asked = []
+// runnerPrompt: the prompt of the first runner start
+let runnerPrompt = null
+// the misses: a start of LABEL ends without StructuredOutput N times, and
+// agent() throws as the workflow's does; missRetried names each start
+// started again with the prompt of the start that missed
+const misses = { agentmiss: ['contributor: propose', 1], agentmisstwice: ['contributor: apply 1', 2], agentmissstuck: ['contributor: apply 1', 2], reviewermissonce: ['reviewer: review 1.1', 1], reviewermiss: ['reviewer: review 1.1', 2], plannermiss: ['planner', 2], archivemiss: ['contributor: archive', 2], bodymiss: ['contributor: body', 2], mergermiss: ['merger 1', 2], runnermiss: ['runner: preflight', 2], runnermisstdd: ['runner: tdd wait 1', 2], runnermisspush: ['runner: push', 2], conflictmiss: ['runner: merge main', 2] }[scenario]
+const missed = {}, missPrompt = {}, missRetried = []
+// the other errors: a start of LABEL throws, every time, an error that is
+// no missed StructuredOutput (an unknown agent type, an abort)
+const throwsOther = { agentthrow: ['contributor: propose', 'unknown agent type: contributor'], reviewerthrow: ['reviewer: review 1.1', 'the run was aborted'] }[scenario]
 async function agent(prompt, opts) {
   const label = opts.label || opts.agentType
   labels.push(label)
+  if (missPrompt[label] !== undefined && missPrompt[label] === prompt) missRetried.push(label)
+  if (misses && label === misses[0] && (missed[label] = (missed[label] || 0) + 1) <= misses[1]) {
+    missPrompt[label] = prompt
+    throw new Error(`${label} ended without calling StructuredOutput`)
+  }
+  if (throwsOther && label === throwsOther[0]) throw new Error(throwsOther[1])
   if (scenario === 'latefail' && label === 'contributor: findings 2.1') lateSeen = true
+  if (/^contributor: (verify fix after|push fix)/.test(label)) asked.push(prompt)
   if (opts.agentType === 'runner') {
-    const m = prompt.match(/once:\n\n([\s\S]*?)\n\nReturn/)
-    const cmd = m ? m[1] : ''
+    if (runnerPrompt === null) runnerPrompt = prompt
+    const m = prompt.match(/once:\n\n([^\n]*)/)
+    let cmd = m ? m[1] : ''
+    // bracefix: the runner drops the opening brace of the preflight's brace
+    // form, then runs the fallback form the prompt gives, in the same start
+    const fb = prompt.match(/form of it once, in the same way:\n\n([^\n]*)/)
+    if (scenario === 'bracefix' && label === 'runner: preflight' && /^[{] /.test(cmd)) {
+      if (!fb || !/^[(] .*; [)]; echo "run-exit=[$][?]"$/.test(fb[1])) return { exit: 2, output: "bash: -c: line 1: syntax error near unexpected token `}'" }
+      fellBack++
+      cmd = fb[1]
+    }
     commands.push(cmd)
     let out = 'ok', code = 0
+    // a runner that drops the run-exit line from an answer: the first open
+    // count (dropopen), or the first two (dropopentwice)
+    if (label === 'runner: open' && (scenario === 'dropopen' || scenario === 'dropopentwice') && dropped < (scenario === 'dropopen' ? 1 : 2)) { dropped++; return { exit: 0, output: opens[0] } }
     if (label === 'runner: open') out = opens.length > 1 ? opens.shift() : opens[0]
     if (label === 'runner: stages') out = 'docs-lint gates'
     if (label === 'runner: ids') out = '1.1'
@@ -463,16 +494,47 @@ async function agent(prompt, opts) {
       if (g.status !== 0) { fs.rmSync(dir, { recursive: true, force: true }); return { exit: 0, output: String(g.stderr).slice(-4000) } }
       const r = cp.spawnSync('sh', ['-c', cmd], { cwd: dir, encoding: 'utf8' })
       fs.rmSync(dir, { recursive: true, force: true })
-      return { exit: 0, output: String(r.stdout + r.stderr).slice(-4000) }
+      const said = String(r.stdout + r.stderr).slice(-4000)
+      // settleddrop: the first answer comes back without its run-exit line
+      if (scenario === 'settleddrop' && dropped++ === 0) return { exit: 0, output: said.replace(/\nrun-exit=[0-9]+\s*$/, '') }
+      return { exit: 0, output: said }
     }
+    // braceerr: the runner drops the opening brace of every brace form
+    // of the preflight, and bash answers with a syntax error
+    if (scenario === 'braceerr' && label === 'runner: preflight' && /^[{] /.test(cmd)) return { exit: 2, output: "bash: -c: line 1: syntax error near unexpected token `}'" }
+    if (label === 'runner: tdd start') return { exit: 0, output: 'started\nrun-exit=0' }
+    // pushfail: the first push fails with FAIL lines, pushfailthrice every
+    // push, pushfailbare the first with no FAIL line; conflictpushfail: the
+    // first push after the merge of main fails with FAIL lines
+    const pushFail = 'ok   origin\nFAIL docs: README.md is unchanged; update it or record why in the proposal\nrun-exit=1'
+    if (/^runner: push( [0-9]+)?$/.test(label) && ((scenario === 'pushfail' && pushes++ === 0) || scenario === 'pushfailthrice')) return { exit: 0, output: pushFail }
+    if (label === 'runner: push' && scenario === 'pushfailbare') return { exit: 0, output: 'error: failed to push\nrun-exit=1' }
+    if (/^runner: push again/.test(label) && scenario === 'conflictpushfail' && pushes++ === 0) return { exit: 0, output: pushFail }
+    // tddslow: the detached proof never finishes
+    // tddrunning75, tddrunning1, tddrunningnone: the first wait (both of its
+    // answers) says still running with exit 75, exit 1, or no run-exit line;
+    // tdddropwait: the first wait's first answer drops its run-exit line
+    if (/^runner: tdd wait/.test(label) && /^tdd(running|dropwait)/.test(scenario)) {
+      waits++
+      if (scenario === 'tdddropwait' && waits === 1) return { exit: 0, output: 'confirmed 1.1' }
+      if (label === 'runner: tdd wait 1' && scenario !== 'tdddropwait') return { exit: 0, output: { tddrunning75: 'still running\nrun-exit=75', tddrunning1: 'still running\nrun-exit=1', tddrunningnone: 'still running' }[scenario] }
+    }
+    if (scenario === 'tddslow' && /^runner: tdd wait/.test(label)) return { exit: 0, output: 'still running\nrun-exit=75' }
     if (scenario === 'tddrefuse' && /^runner: tdd/.test(label)) return { exit: 0, output: 'confirmed 1.1\nrefused 1.2: its test passes at its red commit abc123def456\nconfirmed 1.3\nrun-exit=1' }
     if (scenario === 'tddnoline' && /^runner: tdd/.test(label)) return { exit: 0, output: 'boom\nrun-exit=1' }
+    // tddemptyfail: every wait fails with no output, as a wait at a moved
+    // head does; stagesemptyfail: the stages step fails with no output
+    if (scenario === 'tddemptyfail' && /^runner: tdd wait/.test(label)) return { exit: 0, output: 'run-exit=1' }
+    if (scenario === 'stagesemptyfail' && label === 'runner: stages') return { exit: 0, output: 'run-exit=1' }
     if (/^runner: tdd/.test(label)) out = scenario === 'tddnone' ? 'nothing to prove' : 'confirmed 1.1'
     if (scenario === 'sidemerge' && label === 'runner: merges') return { exit: 0, output: 'run-exit=1' }
     if (scenario === 'mgfail' && label === 'runner: merge gates' && !mgFailed) { mgFailed = true; return { exit: 0, output: 'FAIL origin: x\nrun-exit=1' } }
     if (label === 'runner: head') { out = scenario === 'badhead' ? 'x; touch y' : (heads++).toString(16).padStart(40, 'a'); lastHead = out }
     if (/^runner: (stages|docs-lint|gates|build|tdd|sprint-check|outcome|push|merge gates|reviewer clean|contributor clean)/.test(label) && !cmd.includes(`: head ${lastHead} &&`)) headless.push(label)
     if (scenario === 'latefail' && label === 'runner: docs-lint' && lateSeen) return { exit: 0, output: 'FAIL budgets\nrun-exit=1' }
+    // conflictverify, redverify: the first verify after the first merge
+    // fails; conflictverifyfail, redverifyfail: every verify after it fails
+    if (/^(conflict|red)verify/.test(scenario) && label === 'runner: docs-lint' && merges > 0 && (/fail$/.test(scenario) || verifyFailed++ === 0)) return { exit: 0, output: 'FAIL budgets\nrun-exit=1' }
     if (scenario === 'liar' && label === 'runner: docs-lint' && !fixedLiar) { fixedLiar = true; return { exit: 0, output: 'FAIL budgets\nrun-exit=1' } }
     return { exit: code, output: /run-exit=/.test(cmd) ? `${out}\nrun-exit=${code}` : out }
   }
@@ -491,7 +553,8 @@ async function agent(prompt, opts) {
   if (/^contributor: findings /.test(label)) findings.push(prompt)
   if (opts.agentType === 'merger') {
     merger.push(prompt)
-    if ((scenario === 'conflict' || scenario === 'sidemerge' || scenario === 'mgfail') && merges++ === 0) return { status: 'conflict' }
+    if ((scenario === 'conflict' || scenario === 'sidemerge' || scenario === 'mgfail' || /^conflict(verify|push|miss)/.test(scenario)) && merges++ === 0) return { status: 'conflict' }
+    if (/^redverify/.test(scenario) && merges++ === 0) return { status: 'red', problem: 'CI: tools-test failed' }
     return { status: 'merged', sha: 'abc' }
   }
   if (label === 'contributor: body') bodies.push(prompt)
@@ -499,15 +562,33 @@ async function agent(prompt, opts) {
   return { status: 'done', summary: 'did it' }
 }
 const run = new Function('agent', 'log', 'phase', 'args', `return (async () => {${src}\n})()`)
-run(agent, () => {}, () => {}, JSON.parse(argsJson))
-  .then((r) => console.log(JSON.stringify({ labels, commands, merger, reviewers, findings, result: r, headless, bodies })))
+// FLOW2_RESUME=1: the run is recorded, then resumed from that record the
+// way the workflow resumes, each call replayed while its prompt and label
+// equal the recorded call at its position, every call after the first
+// change run live; FLOW2_RESUME=shift drops the fourth recorded call first
+if (process.env.FLOW2_RESUME) {
+  (async () => {
+    const journal = []
+    await run(async (p, o) => { const r = await agent(p, o); journal.push({ p, l: o.label, r }); return r }, () => {}, () => {}, JSON.parse(argsJson))
+    if (process.env.FLOW2_RESUME === 'shift') journal.splice(3, 1)
+    let i = 0, same = true, live = 0
+    const r = await run(async (p, o) => {
+      if (same && i < journal.length && journal[i].p === p && journal[i].l === o.label) return journal[i++].r
+      same = false
+      live++
+      return agent(p, o)
+    }, () => {}, () => {}, JSON.parse(argsJson))
+    console.log(JSON.stringify({ recorded: journal.length, replayed: i, live, result: r }))
+  })().catch((e) => { console.log('error: ' + e.message); process.exit(1) })
+} else run(agent, () => {}, () => {}, JSON.parse(argsJson))
+  .then((r) => console.log(JSON.stringify({ labels, commands, merger, reviewers, findings, result: r, headless, bodies, fellBack, missRetried, asked, runnerPrompt })))
   .catch((e) => { console.log('error: ' + e.message); process.exit(1) })
 NODE
 }
 
 group_wiring2() {
   a='{"change":"c","branch":"chore/c","sprint":"docs/sprints/sprint.20261129T120000Z.md"}'
-  expect "wiring2: verify runs each stage the diff needs, then the proof of every task in one runner call" 0 '"runner: stages","runner: docs-lint","runner: gates","runner: tdd"' flow2 happy "$a"
+  expect "wiring2: verify runs each stage the diff needs, then the proof of every task in one detached tdd run" 0 '"runner: stages","runner: docs-lint","runner: gates","runner: tdd start","runner: tdd wait 1"' flow2 happy "$a"
   expect "wiring2: commits after the reviews are reviewed again before the push" 0 '"reviewer: review 2.1","runner: reviewer clean","contributor: body","runner: head","runner: push","merger 1"' flow2 happy "$a"
   expect "wiring2: the worktree is hidden and holds links to the toolchain" 0 'tmp/\.deliver-c.*ln -s' flow2 happy "$a"
   expect "wiring2: every runner command ends by printing its exit code" 0 'run-exit=\$\?' flow2 happy "$a"
@@ -660,7 +741,7 @@ group_checks3() {
 group_wiring3() {
   a='{"change":"c","branch":"chore/c","sprint":"docs/sprints/sprint.20261129T120000Z.md"}'
   expect "wiring3: Prepare copies main's tools out of the branch's reach" 0 'git archive FETCH_HEAD tools [|] tar -x -C \.git/workflow/c' flow2 happy "$a"
-  expect "wiring3: the steps run that copy" 0 'sh \.\./\.\./\.git/workflow/c/tools/workflow\.sh tdd c; ' flow2 happy "$a"
+  expect "wiring3: the steps run that copy" 0 'sh \.\./\.\./\.git/workflow/c/tools/workflow\.sh tdd c > ' flow2 happy "$a"
   expect "wiring3: the tasks are counted by the change's name" 0 'workflow\.sh open c; [}]' flow2 happy "$a"
   expect "wiring3: a late review's fixes are verified again before the push" 0 '"contributor: findings 2.1".*"reviewer: review 2.2".*"runner: stages".*"contributor: body"' flow2 late "$a"
   expect "wiring3: pr needs a clean tree, reads the title file, and only pr.md is staged" 0 'git status --porcelain.*workflow\.sh pr c && git add openspec/changes/archive/[?]{4}-[?]{2}-[?]{2}-c/pr\.md && [{] git diff --cached' flow2 happy "$a"
@@ -718,7 +799,7 @@ group_round4() {
   expect "round4: a head that is no commit id stops the run" 0 '"stopped":"[^"]*head' flow2 badhead "$a"
   expect "round4: after a merge of main the reviewers see the branch's own commits" 0 'git -C tmp/[.]deliver-c log --first-parent --no-merges a{39}[0-9]+[.][.]HEAD' flow2 conflict "$a"
   expect "round4: the first push runs again once its pr.md commit exists" 0 'rev-parse HEAD[)]\\" = a{39}2 [|][|] [{] test \\"[$][(]git rev-parse HEAD\^[)]\\" = a{39}2 .*[{] git diff --cached --quiet [|][|] git commit' flow2 happy "$a"
-  expect "round4: the push after a conflict needs HEAD at the head reviewed after it" 0 'rev-parse HEAD[)]\\" = a{39}6 && sh ' flow2 conflict "$a"
+  expect "round4: the push after a conflict needs HEAD at the head reviewed after it" 0 'rev-parse HEAD[)]\\" = a{39}6 && [{] pf=' flow2 conflict "$a"
 }
 
 # narrowed SCENARIO ARGS: whether the run's last review prompt narrows
@@ -894,10 +975,10 @@ group_body_words() {
 
 group_verify_tdd() {
   a='{"change":"c","branch":"chore/c","sprint":"docs/sprints/sprint.20261129T120000Z.md"}'
-  expect "verify-tdd: verify starts one runner call for the proof of every done task" 0 '^1$' flow2again '"runner: tdd"' happy "$a"
-  expect "verify-tdd: the one call is labelled runner: tdd, after the stages" 0 '"runner: stages","runner: docs-lint","runner: gates","runner: tdd","runner: outcome"' flow2 happy "$a"
+  expect "verify-tdd: verify starts one detached tdd run for the proof of every done task" 0 '^1$' flow2again '"runner: tdd start"' happy "$a"
+  expect "verify-tdd: the run is started after the stages and waited on before the outcome" 0 '"runner: stages","runner: docs-lint","runner: gates","runner: tdd start","runner: tdd wait 1","runner: outcome"' flow2 happy "$a"
   expect "verify-tdd: there is no ids call" 0 '^0$' flow2again '"runner: ids"' happy "$a"
-  expect "verify-tdd: the call is workflow.sh tdd CHANGE alone, no task id" 0 'workflow\.sh tdd c; [}]; echo' flow2 happy "$a"
+  expect "verify-tdd: the call is workflow.sh tdd CHANGE alone, no task id" 0 'workflow\.sh tdd c > build/workflow/c/tdd-' flow2 happy "$a"
   expect "verify-tdd: a tdd output with no confirmed task is no proof" 0 'verify failed 3 times: no done task to prove' flow2 tddnone "$a"
 }
 
@@ -1629,8 +1710,8 @@ group_migration() {
 
 group_origin5() {
   a='{"change":"c","branch":"chore/c","sprint":"docs/sprints/sprint.20261129T120000Z.md"}'
-  expect "origin5: the first push checks configuration and hooks before anything else" 0 'cd tmp/\.deliver-c && : head a{39}[0-9a-f] && BASE=HEAD sh \.\./\.\./\.git/workflow/c/tools/gates\.sh origin && [{] test' flow2 happy "$a"
-  expect "origin5: the push after a merge of main checks them first too" 0 'cd tmp/\.deliver-c && : head a{39}[0-9a-f] && BASE=HEAD sh \.\./\.\./\.git/workflow/c/tools/gates\.sh origin && test \\"[$][(]git rev-parse HEAD[)]\\" = ' flow2 conflict "$a"
+  expect "origin5: the first push checks configuration and hooks before anything else" 0 'cd tmp/\.deliver-c && : head a{39}[0-9a-f] && BASE=HEAD sh \.\./\.\./\.git/workflow/c/tools/gates\.sh origin && git fetch -q origin main && rm -rf \.\./\.\./\.git/workflow/c/tools && mkdir -p \.\./\.\./\.git/workflow/c && git archive FETCH_HEAD tools [|] tar -x -C \.\./\.\./\.git/workflow/c && [{] test' flow2 happy "$a"
+  expect "origin5: the push after a merge of main checks them first too" 0 'cd tmp/\.deliver-c && : head a{39}[0-9a-f] && BASE=HEAD sh \.\./\.\./\.git/workflow/c/tools/gates\.sh origin && git fetch -q origin main && rm -rf \.\./\.\./\.git/workflow/c/tools && mkdir -p \.\./\.\./\.git/workflow/c && git archive FETCH_HEAD tools [|] tar -x -C \.\./\.\./\.git/workflow/c && test \\"[$][(]git rev-parse HEAD[)]\\" = ' flow2 conflict "$a"
 }
 
 
@@ -1661,13 +1742,13 @@ group_simplify() {
 group_origin6() {
   a='{"change":"c","branch":"chore/c","sprint":"docs/sprints/sprint.20261129T120000Z.md"}'
   expect "origin6: the fetch and origin gate run again once when main moved between them" 0 '[{] [{] git fetch -q origin main && sh \.\./\.\./\.git/workflow/c/tools/gates\.sh origin; [}] > /dev/null 2>&1 [|][|] [{] BASE=HEAD sh \.\./\.\./\.git/workflow/c/tools/gates\.sh origin && git fetch -q origin main && sh \.\./\.\./\.git/workflow/c/tools/gates\.sh origin' flow2 happy "$a"
-  expect "origin6: the merge of main checks configuration and hooks first" 0 'cd tmp/\.deliver-c && : head a{39}[0-9a-f] && BASE=HEAD sh \.\./\.\./\.git/workflow/c/tools/gates\.sh origin && [{] [{] git fetch -q origin main && sh \.\./\.\./\.git/workflow/c/tools/gates\.sh origin; [}] > /dev/null 2>&1 [|][|]' flow2 conflict "$a"
+  expect "origin6: the merge of main checks configuration and hooks first" 0 'cd tmp/\.deliver-c && : head a{39}[0-9a-f] && BASE=HEAD sh \.\./\.\./\.git/workflow/c/tools/gates\.sh origin && git fetch -q origin main && rm -rf \.\./\.\./\.git/workflow/c/tools && mkdir -p \.\./\.\./\.git/workflow/c && git archive FETCH_HEAD tools [|] tar -x -C \.\./\.\./\.git/workflow/c && [{] [{] git fetch -q origin main && sh \.\./\.\./\.git/workflow/c/tools/gates\.sh origin; [}] > /dev/null 2>&1 [|][|]' flow2 conflict "$a"
   expect "origin6: no tools test comment credits the removed checker" 0 '^0$' sh -c "grep -c -F 'so the checker runs it before the push' '$here/tools_test.sh'; true"
 }
 
 group_origin7() {
   a='{"change":"c","branch":"chore/c","sprint":"docs/sprints/sprint.20261129T120000Z.md"}'
-  expect "origin7: the merge of main runs the full origin gate after its fetch, before the merge" 0 'cd tmp/\.deliver-c && : head a{39}[0-9a-f] && BASE=HEAD sh \.\./\.\./\.git/workflow/c/tools/gates\.sh origin && [{] [{] git fetch -q origin main && sh \.\./\.\./\.git/workflow/c/tools/gates\.sh origin; [}] > /dev/null 2>&1 [|][|]' flow2 conflict "$a"
+  expect "origin7: the merge of main runs the full origin gate after its fetch, before the merge" 0 'cd tmp/\.deliver-c && : head a{39}[0-9a-f] && BASE=HEAD sh \.\./\.\./\.git/workflow/c/tools/gates\.sh origin && git fetch -q origin main && rm -rf \.\./\.\./\.git/workflow/c/tools && mkdir -p \.\./\.\./\.git/workflow/c && git archive FETCH_HEAD tools [|] tar -x -C \.\./\.\./\.git/workflow/c && [{] [{] git fetch -q origin main && sh \.\./\.\./\.git/workflow/c/tools/gates\.sh origin; [}] > /dev/null 2>&1 [|][|]' flow2 conflict "$a"
   expect "origin7: the docs lint ignores an untracked sprint file" 0 '^0$' sh -c "grep -c -F 'ls-files --others' '$here/docs_lint.sh'; true"
 }
 
@@ -1793,7 +1874,7 @@ group_round21() {
 group_round22() {
   a='{"change":"c","branch":"chore/c","sprint":"docs/sprints/sprint.20261129T120000Z.md"}'
   expect "round22: the push's first fetch and gate print nothing a retry replaces" 0 'gates\.sh origin; [}] > /dev/null 2>&1 [|][|] [{] BASE=HEAD sh \.\./\.\./\.git/workflow/c/tools/gates\.sh origin && git fetch -q origin main && sh \.\./\.\./\.git/workflow/c/tools/gates\.sh origin; [}]' flow2 happy "$a"
-  expect "round22: the merge gates' first fetch and gate print nothing a retry replaces" 0 'origin && [{] [{] git fetch -q origin main && sh \.\./\.\./\.git/workflow/c/tools/gates\.sh origin; [}] > /dev/null 2>&1 [|][|] [{] BASE=HEAD sh \.\./\.\./\.git/workflow/c/tools/gates\.sh origin && git fetch -q origin main && sh \.\./\.\./\.git/workflow/c/tools/gates\.sh origin; [}]; [}]; [}]; echo' flow2 conflict "$a"
+  expect "round22: the merge gates' first fetch and gate print nothing a retry replaces" 0 'origin && git fetch -q origin main && rm -rf \.\./\.\./\.git/workflow/c/tools && mkdir -p \.\./\.\./\.git/workflow/c && git archive FETCH_HEAD tools [|] tar -x -C \.\./\.\./\.git/workflow/c && [{] [{] git fetch -q origin main && sh \.\./\.\./\.git/workflow/c/tools/gates\.sh origin; [}] > /dev/null 2>&1 [|][|] [{] BASE=HEAD sh \.\./\.\./\.git/workflow/c/tools/gates\.sh origin && git fetch -q origin main && sh \.\./\.\./\.git/workflow/c/tools/gates\.sh origin; [}]; [}]; [}]; echo' flow2 conflict "$a"
 }
 
 # dirtymake_repo DIR: a branch whose committed Makefile matches the base,
@@ -2144,10 +2225,545 @@ group_max_reviews_readme() {
   expect "max-reviews-readme: README.md names no limit of 5 rounds" 1 '^$' grep -F -e 'at most 5 rounds' "$root/README.md"
 }
 
+# The runner's tool sometimes appends "[exited with code N]" after the
+# command's own output: the run-exit line is the one before it.
+group_runner_exit_line() {
+  runner() { js "runnerResult" "runnerResult($1)"; }
+  expect "runner-exit-line: a run-exit 0 before a trailing exited line is ok" 0 '"ok":true,"exit":0' runner "{ exit: 0, output: 'preflight check: ok\\nrun-exit=0\\n[exited with code 0]' }"
+  expect "runner-exit-line: a run-exit 1 before a trailing exited line decides, not the exited line" 0 '"ok":false,"exit":1' runner "{ exit: 0, output: 'refused: x\\nrun-exit=1\\n[exited with code 0]' }"
+  expect "runner-exit-line: the output comes back without the run-exit and exited lines" 0 '"output":"refused: x"' runner "{ exit: 1, output: 'refused: x\\nrun-exit=1\\n[exited with code 1]\\n' }"
+  expect "runner-exit-line: two trailing exited lines are dropped too" 0 '"ok":true' runner "{ exit: 0, output: 'ok\\nrun-exit=0\\n[exited with code 0]\\n[exited with code 0]' }"
+  expect "runner-exit-line: an exited line with no run-exit line before it still fails closed" 0 '"ok":false,"exit":null' runner "{ exit: 0, output: 'ok\\n[exited with code 0]' }"
+  expect "runner-exit-line: output after the exited line still fails closed" 0 '"ok":false,"exit":null' runner "{ exit: 0, output: 'run-exit=0\\n[exited with code 0]\\nmore' }"
+}
+
+# A runner answer without its run-exit line is run once more; a second
+# such answer still fails closed.
+group_runner_exit_retry() {
+  a='{"change":"c","branch":"chore/c","sprint":"docs/sprints/sprint.20261129T120000Z.md"}'
+  expect "runner-exit-retry: an open count answered without run-exit runs once more" 0 '"contributor: propose","runner: open","runner: open","contributor: apply 1"' flow2 dropopen "$a"
+  expect "runner-exit-retry: the count is read from the second answer and the run goes on to the merge" 0 '"merged: abc"' flow2 dropopen "$a"
+  expect "runner-exit-retry: the run is not stopped by the dropped line" 0 '^0$' flow2count '"stopped":' dropopen "$a"
+  expect "runner-exit-retry: a settled check answered without run-exit runs once more" 0 '"runner: settled","runner: settled"' flow2 settleddrop "$a"
+  expect "runner-exit-retry: the settled finding is settled from the second answer" 0 '"contributor: archive".*1 finding\(s\) settled' flow2 settleddrop "$a"
+  expect "runner-exit-retry: the settled run is not stopped" 0 '^0$' flow2count '"stopped":' settleddrop "$a"
+  expect "runner-exit-retry: a second answer without run-exit still fails closed" 0 '"stopped":"the open tasks could not be counted"' flow2 dropopentwice "$a"
+  expect "runner-exit-retry: no third attempt follows the second" 0 '"contributor: propose","runner: open","runner: open"\]' flow2 dropopentwice "$a"
+}
+
+# flowcmd SCENARIO ARGS LABEL: the command of flow2's first runner start
+# labelled LABEL (the runner starts and the commands come in one order).
+flowcmd() {
+  flow2 "$1" "$2" | node -e '
+    const r = JSON.parse(require("fs").readFileSync(0, "utf8"))
+    const i = r.labels.filter((l) => /^runner: /.test(l)).indexOf(process.argv[1])
+    if (i < 0) { console.log("no runner start " + process.argv[1]); process.exit(1) }
+    console.log(r.commands[i])' "$3"
+}
+# runnerguard COMMAND: tools/workflow_guard.sh's runner profile on COMMAND.
+runnerguard() {
+  node -e 'process.stdout.write(JSON.stringify({ tool_name: "Bash", tool_input: { command: process.argv[1], description: "d" } }))' "$1" | sh "$here/workflow_guard.sh" runner
+}
+# jsstr NAMES EXPR: the string EXPR of deliver.js gives, unquoted.
+jsstr() { js "$1" "$2" | node -e 'console.log(JSON.parse(require("fs").readFileSync(0, "utf8")))'; }
+# tdd_detach DIR: runs deliver.js's detached tdd start in DIR on a stub tool
+# that sleeps 2 seconds, prints what the start printed and whether the run
+# was still going when the start returned, then waits for the log.
+tdd_detach() {
+  mkdir -p "$1/build" && printf 'sleep 2; echo "confirmed 1.1 $*"\n' > "$1/tool.sh"
+  cmd=$(jsstr "tddStart" "tddStart('sh tool.sh', 'c', 'build/t.log', 'build/tdd.pgid')") || return 1
+  (cd "$1" && sh -c "$cmd")
+  grep -q '^run-exit=' "$1/build/t.log" 2>/dev/null || echo "still going"
+  for i in 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 19 20; do grep -q '^run-exit=' "$1/build/t.log" 2>/dev/null && break; sleep 0.5; done
+  cat "$1/build/t.log"
+}
+# tdd_wait DIR LOG [HEAD]: deliver.js's tdd wait of 1 second in a repository
+# DIR on a log holding LOG (printf text), for HEAD (default DIR's head), the
+# run's group file naming a live group, the test's own.
+tdd_wait() {
+  [ -d "$1/.git" ] || { git_q init -q "$1" && git_q -C "$1" commit -q --allow-empty -m init; }
+  printf "$2" > "$1/t.log"
+  ps -o pgid= -p $$ | tr -d ' ' > "$1/t.pgid"
+  h=${3:-$(git -C "$1" rev-parse HEAD)}
+  cmd=$(jsstr "tddWait" "tddWait('$h', 't.log', 1, 't.pgid')") || return 1
+  (cd "$1" && sh -c "$cmd")
+}
+# tdd_wait_line DIR LOG HEAD: tdd_wait's output and exit on one line.
+tdd_wait_line() { out=$(tdd_wait "$@" 2>&1); printf '%s exit %s\n' "$out" "$?" | tr '\n' ' '; }
+# tdd_detach_line DIR: tdd_detach's output on one line.
+tdd_detach_line() { tdd_detach "$1" | tr '\n' ' '; }
+# tdd_start_cmd ARGS: the tdd start command of a happy run, its leading brace dropped.
+tdd_start_cmd() { flowcmd happy "$1" 'runner: tdd start' | sed 's/^[{] //'; }
+# tdd_guarded ARGS: ok when the tdd start and wait commands pass the runner guard.
+tdd_guarded() { s=$(flowcmd happy "$1" 'runner: tdd start') && w=$(flowcmd happy "$1" 'runner: tdd wait 1') && runnerguard "$s" && runnerguard "$w" && echo ok; }
+
+group_tdd_detached() {
+  a='{"change":"c","branch":"chore/c","sprint":"docs/sprints/sprint.20261129T120000Z.md"}'
+  expect "tdd-detached: verify starts the proof, then waits on it, before the outcome" 0 '"runner: gates","runner: tdd start","runner: tdd wait 1","runner: outcome"' flow2 happy "$a"
+  expect "tdd-detached: the start runs main's copy of tdd detached into a log named after the head under the state directory" 0 "^cd tmp/\.deliver-c && : head a{39}1 && [{] .* [}] && rm -f build/workflow/c/tdd-a{12}\.log build/workflow/c/tdd\.pgid && [{] setsid nohup sh -c 'echo [\$][\$] > build/workflow/c/tdd\.pgid; sh \.\./\.\./\.git/workflow/c/tools/workflow\.sh tdd c > build/workflow/c/tdd-a{12}\.log 2>&1; echo \"run-exit=[\$][?]\" >> build/workflow/c/tdd-a{12}\.log; [^']*' > /dev/null 2>&1 < /dev/null & [}] && echo started" tdd_start_cmd "$a"
+  expect "tdd-detached: a wait checks the head under proof and polls the log at most 540 seconds" 0 'test "[$][(]git rev-parse HEAD[)]" = a{39}1 && f=build/workflow/c/tdd-a{12}\.log && for s in [$][(]seq 1 540[)]' flowcmd happy "$a" 'runner: tdd wait 1'
+  expect "tdd-detached: the start and a wait pass the runner's guard" 0 '^ok$' tdd_guarded "$a"
+  expect "tdd-detached: the start returns at once while the run goes on" 0 '^started still going' tdd_detach_line "$work/tdd-detach"
+  expect "tdd-detached: the detached run writes tdd's output and then its run-exit line to the log" 0 '^confirmed 1\.1 tdd c run-exit=0 $' sh -c "cat '$work/tdd-detach/build/t.log' | tr '\n' ' '"
+  expect "tdd-detached: a wait on a finished log prints it without its run-exit line and exits with its code" 1 '^refused 1\.2: x$' tdd_wait "$work/tdd-wait" 'confirmed 1.1\nrefused 1.2: x\nrun-exit=1\n'
+  expect "tdd-detached: a wait on a log with no run-exit line says still running and exits 75" 75 '^still running$' tdd_wait "$work/tdd-wait" 'confirmed 1.1\n'
+  expect "tdd-detached: a wait at another head than the one under proof fails and prints nothing" 0 '^ exit 1 $' tdd_wait_line "$work/tdd-wait" 'run-exit=0\n' 0123456789012345678901234567890123456789
+  expect "tdd-detached: a proof still running after 14 waits fails verify, no 15th wait" 0 '"runner: tdd wait 14","contributor: verify fix 1"' flow2 tddslow "$a"
+  expect "tdd-detached: the failure says the proof did not finish within two hours" 0 '"stopped":"verify failed 3 times: the tdd proof did not finish within two hours"' flow2 tddslow "$a"
+}
+
+group_tdd_still_running() {
+  a='{"change":"c","branch":"chore/c","sprint":"docs/sprints/sprint.20261129T120000Z.md"}'
+  for sc in tddrunning75 tddrunning1 tddrunningnone; do
+    expect "tdd-still-running: a wait that ends in still running ($sc) is followed by the next wait" 0 '"runner: tdd wait 2","runner: outcome"' flow2 $sc "$a"
+    expect "tdd-still-running: no contributor start follows it ($sc)" 0 '^0$' flow2again '"contributor: verify fix' $sc "$a"
+    expect "tdd-still-running: no new tdd start follows it ($sc)" 0 '^1$' flow2again '"runner: tdd start"' $sc "$a"
+    expect "tdd-still-running: the run goes on to the merge ($sc)" 0 '"merged: abc"' flow2 $sc "$a"
+  done
+  expect "tdd-still-running: a wait with no run-exit line is run once more before the next wait" 0 '"runner: tdd wait 1","runner: tdd wait 1","runner: tdd wait 2"' flow2 tddrunningnone "$a"
+  expect "tdd-still-running: a wait whose answer dropped its run-exit line is run once more and its finished log decides" 0 '"runner: tdd start","runner: tdd wait 1","runner: tdd wait 1","runner: outcome"' flow2 tdddropwait "$a"
+  expect "tdd-still-running: a finished log's run-exit still decides a refusal" 0 '"stopped":"verify failed 3 times: refused 1\.2' flow2 tddrefuse "$a"
+}
+
+# wrapped ATTEMPT COMMAND: deliver.js's wrapper of COMMAND for ATTEMPT, run
+# by sh in the work directory.
+wrapped() { c=$(WRAP_CMD=$2 jsstr "wrap" "wrap(process.env.WRAP_CMD, $1)") || return 1; (cd "$work" && sh -c "$c"); }
+# wrappedline ATTEMPT COMMAND: wrapped's output on one line.
+wrappedline() { wrapped "$@" | tr '\n' ' '; }
+# wrapguard ATTEMPT COMMAND: the runner guard on the wrapper of COMMAND.
+wrapguard() { c=$(WRAP_CMD=$2 jsstr "wrap" "wrap(process.env.WRAP_CMD, $1)") && runnerguard "$c"; }
+
+group_runner_brace_retry() {
+  a='{"change":"c","branch":"chore/c","sprint":"docs/sprints/sprint.20261129T120000Z.md"}'
+  expect "runner-brace-retry: an answer with bash's brace syntax error gets a second attempt in the subshell form" 0 '"[{] cd tmp/\.deliver-c && sh [^"]*preflight contributor docs/sprints/sprint\.20261129T120000Z\.md; [}]; echo \\"run-exit=\$\?\\"","[(] cd tmp/\.deliver-c && sh [^"]*preflight contributor docs/sprints/sprint\.20261129T120000Z\.md; [)]; echo \\"run-exit=\$\?\\""' flow2 braceerr "$a"
+  expect "runner-brace-retry: the run goes on with the second attempt's result" 0 '"merged: abc"' flow2 braceerr "$a"
+  expect "runner-brace-retry: the first attempt keeps the brace form" 0 '"commands":\["[{] git fetch' flow2 braceerr "$a"
+  expect "runner-brace-retry: the subshell form keeps the command's exit code" 0 '^run-exit=3$' wrapped 2 'true && (exit 3)'
+  expect "runner-brace-retry: a cd inside the subshell form applies to the command" 0 '^/$' wrapped 2 'cd / && pwd'
+  expect "runner-brace-retry: a line of several commands runs whole in the subshell form" 0 '^a b run-exit=0 $' wrappedline 2 'echo a; echo b'
+  expect "runner-brace-retry: the workflow's push in the subshell form passes the runner guard" 0 '^$' wrapguard 2 'cd tmp/.deliver-c && git push -q -u origin HEAD:refs/heads/chore/c'
+  expect "runner-brace-retry: a push of main in the subshell form is still refused" 2 'git push' wrapguard 2 'git push -q origin HEAD:refs/heads/main'
+}
+
+group_agent_output_retry() {
+  a='{"change":"c","branch":"chore/c","sprint":"docs/sprints/sprint.20261129T120000Z.md"}'
+  expect "agent-output-retry: a contributor start that ends without StructuredOutput is started once more" 0 '"runner: preflight","contributor: propose","contributor: propose","runner: open","contributor: apply 1"' flow2 agentmiss "$a"
+  expect "agent-output-retry: the second start gets the same prompt" 0 '"missRetried":\["contributor: propose"\]' flow2 agentmiss "$a"
+  expect "agent-output-retry: the run goes on after the second start" 0 '"merged: abc"' flow2 agentmiss "$a"
+  expect "agent-output-retry: a second miss is a partial start, whose open tasks are counted again" 0 '"contributor: apply 1","contributor: apply 1","runner: open","runner: head"' flow2 agentmisstwice "$a"
+  expect "agent-output-retry: the run does not end on the second miss" 0 '"merged: abc"' flow2 agentmisstwice "$a"
+  expect "agent-output-retry: a partial start that closed no task stops by the loop's rule" 0 '"stopped":"a start closed no task \(3 open\)' flow2 agentmissstuck "$a"
+}
+
+group_agent_output_stop() {
+  a='{"change":"c","branch":"chore/c","sprint":"docs/sprints/sprint.20261129T120000Z.md"}'
+  p='{"change":"p","branch":"chore/p","plan":"plan the run_state backlog"}'
+  expect "agent-output-stop: a reviewer start that ends without StructuredOutput is started once more with the same prompt" 0 '"reviewer: review 1\.1","reviewer: review 1\.1","runner: reviewer clean".*"missRetried":\["reviewer: review 1\.1"\]' flow2 reviewermissonce "$a"
+  expect "agent-output-stop: the run goes on after the reviewer's second start" 0 '"merged: abc"' flow2 reviewermissonce "$a"
+  expect "agent-output-stop: a reviewer that misses twice stops the run naming it" 0 '"stopped":"[^"]*reviewer: review 1\.1[^"]*StructuredOutput' flow2 reviewermiss "$a"
+  expect "agent-output-stop: a planner that misses twice stops the run naming it" 0 '"stopped":"[^"]*planner[^"]*StructuredOutput' flow2 plannermiss "$p"
+  expect "agent-output-stop: an archive start that misses twice stops the run naming it" 0 '"stopped":"archive: [^"]*contributor: archive[^"]*StructuredOutput' flow2 archivemiss "$a"
+  expect "agent-output-stop: a body start that misses twice stops the run naming it" 0 '"stopped":"[^"]*contributor: body[^"]*StructuredOutput' flow2 bodymiss "$a"
+  expect "agent-output-stop: a merger that misses twice stops the run naming it" 0 '"stopped":"[^"]*merger 1[^"]*StructuredOutput' flow2 mergermiss "$a"
+  expect "agent-output-stop: a runner that misses twice stops the run naming it" 0 '"stopped":"preflight: [^"]*runner: preflight[^"]*StructuredOutput' flow2 runnermiss "$a"
+}
+
+# An agent start that throws an error other than a missed StructuredOutput
+# is not started again and stops the run with the error's text, a
+# contributor's too, never read as a miss or a partial start.
+group_agent_output_error() {
+  a='{"change":"c","branch":"chore/c","sprint":"docs/sprints/sprint.20261129T120000Z.md"}'
+  expect "agent-output-error: a contributor start that throws another error is not started again" 0 '"labels":\["runner: worktree","runner: preflight","contributor: propose"\],' flow2 agentthrow "$a"
+  expect "agent-output-error: the run stops with the contributor's error text, not as a partial start" 0 '"stopped":"contributor: the contributor start contributor: propose failed: unknown agent type: contributor"' flow2 agentthrow "$a"
+  expect "agent-output-error: a reviewer start that throws another error is not started again" 0 '"runner: contributor clean","reviewer: review 1\.1","runner: reviewer clean"\],' flow2 reviewerthrow "$a"
+  expect "agent-output-error: the run stops with the reviewer's error text, not a missed StructuredOutput" 0 '"stopped":"the reviewer start reviewer: review 1\.1 failed: the run was aborted"' flow2 reviewerthrow "$a"
+  expect "agent-output-error: a missed StructuredOutput still reads as one" 0 '"stopped":"[^"]*reviewer: review 1\.1 ended twice without calling StructuredOutput' flow2 reviewermiss "$a"
+}
+
+# labelsof SCENARIO ARGS: the labels of flow2's starts, one line.
+labelsof() { flow2 "$1" "$2" | sed -n 's/^{"labels":\(\[[^]]*\]\).*/\1/p'; }
+# samelabels A B ARGS: same when scenarios A and B start the same agents in order.
+samelabels() { x=$(labelsof "$1" "$3") && y=$(labelsof "$2" "$3") && test -n "$x" && test "$x" = "$y" && echo same; }
+# resumed MODE SCENARIO ARGS: flow2's record and resume of SCENARIO.
+resumed() { m=$1; shift; FLOW2_RESUME=$m flow2 "$@"; }
+
+group_resume_positional() {
+  a='{"change":"c","branch":"chore/c","sprint":"docs/sprints/sprint.20261129T120000Z.md"}'
+  expect "resume-positional: a runner that dropped the brace and ran the fallback form in the same start adds no agent call" 0 '^same$' samelabels happy bracefix "$a"
+  expect "resume-positional: the runner is given the fallback in the subshell form and runs it" 0 '"fellBack":1' flow2 bracefix "$a"
+  expect "resume-positional: the run goes on with the fallback's result" 0 '"merged: abc"' flow2 bracefix "$a"
+  expect "resume-positional: runner.md names the one fallback form the workflow gives as the only second run" 0 '^ok$' has "$root/.claude/agents/runner.md" 'the fallback form the workflow gives'
+  expect "resume-positional: a resume after a call the script retried replays every later call, none live" 0 '"live":0' resumed 1 dropopen "$a"
+  expect "resume-positional: the resumed run ends as the recorded one did" 0 '"merged: abc"' resumed 1 dropopen "$a"
+  expect "resume-positional: a resume after a fallback in the same start replays every call" 0 '"live":0' resumed 1 bracefix "$a"
+  expect "resume-positional: a record that lost a call runs the calls after it live" 0 '"live":[1-9]' resumed shift dropopen "$a"
+}
+
+# askedof SCENARIO ARGS N: the prompt of the Nth contributor start fixing a
+# step of the ship in flow2's SCENARIO, one line.
+askedof() { flow2 "$1" "$2" | node -e 'const j = JSON.parse(require("fs").readFileSync(0)); console.log(String((j.asked || [])[Number(process.argv[1]) - 1] || "none").replace(/\n/g, " "))' "$3"; }
+
+group_merge_verify_loop() {
+  a='{"change":"c","branch":"chore/c","sprint":"docs/sprints/sprint.20261129T120000Z.md"}'
+  expect "merge-verify-loop: a verify that fails after a merge of main starts a contributor, then verify runs again" 0 '"runner: docs-lint","contributor: verify fix after conflict 1\.1","runner: head","runner: stages","runner: docs-lint"' flow2 conflictverify "$a"
+  expect "merge-verify-loop: the contributor is given the verify failure after the merge of main" 0 '^The verify step failed after merging main\. .*docs-lint: FAIL budgets' askedof conflictverify "$a" 1
+  expect "merge-verify-loop: the run goes on to the late review and the push after a merge of main" 0 '"contributor: verify fix after conflict 1\.1",[^]]*"reviewer: review [0-9.]+","runner: reviewer clean","runner: head","runner: push again","merger 2"' flow2 conflictverify "$a"
+  expect "merge-verify-loop: the run merges after the fixed verify" 0 '"merged: abc"' flow2 conflictverify "$a"
+  expect "merge-verify-loop: a verify that keeps failing stops after 2 contributor fixes" 0 '^2$' flow2again '"contributor: verify fix after conflict 1\.[0-9]"' conflictverifyfail "$a"
+  expect "merge-verify-loop: the stop names verify after conflict" 0 '"stopped":"verify after conflict: docs-lint: FAIL budgets' flow2 conflictverifyfail "$a"
+  expect "merge-verify-loop: a verify after a CI fix gets the same 2 fixes" 0 '^2$' flow2again '"contributor: verify fix after red 1\.[0-9]"' redverifyfail "$a"
+  expect "merge-verify-loop: the stop names verify after red" 0 '"stopped":"verify after red: docs-lint: FAIL budgets' flow2 redverifyfail "$a"
+  expect "merge-verify-loop: a verify after a CI fix that passes on the second try goes on to the merge" 0 '"contributor: verify fix after red 1\.1",.*"merged: abc"' flow2 redverify "$a"
+}
+
+group_push_gate_fix_loop() {
+  a='{"change":"c","branch":"chore/c","sprint":"docs/sprints/sprint.20261129T120000Z.md"}'
+  expect "push-gate-fix-loop: a push that fails with FAIL lines starts a contributor" 0 '"runner: push","contributor: push fix 1"' flow2 pushfail "$a"
+  expect "push-gate-fix-loop: the contributor is given the FAIL lines and the README.md choice in the form the gate names" 0 '^The push gates failed on chore/c .*FAIL docs: README\.md is unchanged.*update README\.md.*openspec/changes/archive/[?]{4}-[?]{2}-[?]{2}-c/proposal\.md.*- README\.md: unchanged, REASON.*BASE=origin/main sh tools/gates\.sh static' askedof pushfail "$a" 1
+  expect "push-gate-fix-loop: verify, the late review, and the push run again after the fix" 0 '"contributor: push fix 1","runner: head","runner: stages",[^]]*"reviewer: review [0-9.]+","runner: reviewer clean","runner: head","runner: push 1","merger 1"' flow2 pushfail "$a"
+  expect "push-gate-fix-loop: the run goes on to the merge" 0 '"merged: abc"' flow2 pushfail "$a"
+  expect "push-gate-fix-loop: a push that keeps failing gets 2 contributor fixes" 0 '^2$' flow2again '"contributor: push fix [0-9]"' pushfailthrice "$a"
+  expect "push-gate-fix-loop: the third failure stops the run with the push's output" 0 '"stopped":"push: [^"]*FAIL docs' flow2 pushfailthrice "$a"
+  expect "push-gate-fix-loop: no fourth push follows" 0 '^0$' flow2again '"runner: push 3"' pushfailthrice "$a"
+  expect "push-gate-fix-loop: a failure with no FAIL line stops the run as before" 0 '"stopped":"push: error: failed to push' flow2 pushfailbare "$a"
+  expect "push-gate-fix-loop: a failure with no FAIL line starts no contributor" 0 '^0$' flow2again '"contributor: push fix' pushfailbare "$a"
+  expect "push-gate-fix-loop: a push after a merge of main that fails with FAIL lines starts a contributor" 0 '"runner: push again","contributor: push fix after conflict 1\.1"' flow2 conflictpushfail "$a"
+  expect "push-gate-fix-loop: the push after a merge of main runs again after the fix" 0 '"contributor: push fix after conflict 1\.1",[^]]*"reviewer: review [0-9.]+","runner: reviewer clean","runner: head","runner: push again 1\.1","merger 2"' flow2 conflictpushfail "$a"
+  expect "push-gate-fix-loop: the run merges after the push after a merge of main is fixed" 0 '"merged: abc"' flow2 conflictpushfail "$a"
+}
+
+# reviewedcheck SCENARIO ARGS LABEL: same when the head check of flow2's
+# runner start LABEL names the head the last review before it ran at.
+reviewedcheck() { flow2 "$1" "$2" | node -e '
+const j = JSON.parse(require("fs").readFileSync(0, "utf8")), label = process.argv[1]
+const cmd = j.commands[j.labels.filter((l) => /^runner: /.test(l)).indexOf(label)] || ""
+const seen = j.labels.slice(0, j.labels.indexOf(label)).filter((l) => /^reviewer: /.test(l)).length
+const m = (j.reviewers[seen - 1] || "").match(/ at ([0-9a-f]{40}) /)
+console.log(m && cmd.includes(`{ test "$(git rev-parse HEAD)" = ${m[1]} ||`) ? "same" : `other than ${m ? m[1] : "no review"}: ${cmd.slice(0, 400)}`)' "$3"; }
+
+group_push_reviewed_head() {
+  a='{"change":"c","branch":"chore/c","sprint":"docs/sprints/sprint.20261129T120000Z.md"}'
+  expect "push-reviewed-head: the first push names the head of the review before it" 0 '^same$' reviewedcheck happy "$a" 'runner: push'
+  expect "push-reviewed-head: the push after a fix names the head the late review moved to" 0 '^same$' reviewedcheck pushfail "$a" 'runner: push 1'
+  expect "push-reviewed-head: each push of a run that keeps failing names its own late review's head" 0 '^same$' reviewedcheck pushfailthrice "$a" 'runner: push 2'
+}
+
+# refresh_repo DIR: an origin whose main gained tools/new.sh after a clone
+# made its worktree tmp/.deliver-c and a stale copy under .git/workflow/c;
+# runs deliver.js's refresh from the worktree, then prints the copy's files,
+# the worktree's status, and whether its head stayed.
+refresh_repo() {
+  mkdir -p "$1/o/tools" && (cd "$1/o" && git_q init -q && echo a > tools/old.sh && commit_all "chore: base") > /dev/null 2>&1 || return 1
+  git_q clone -q "$1/o" "$1/c" && git_q -C "$1/c" worktree add -q -b chore/c tmp/.deliver-c origin/main || return 1
+  (cd "$1/o" && echo b > tools/new.sh && commit_all "chore: new") > /dev/null 2>&1 || return 1
+  mkdir -p "$1/c/.git/workflow/c/tools" && echo stale > "$1/c/.git/workflow/c/tools/stale.sh"
+  h=$(git -C "$1/c/tmp/.deliver-c" rev-parse HEAD)
+  cmd=$(jsstr "refreshTools" "refreshTools('c')") || return 1
+  (cd "$1/c/tmp/.deliver-c" && sh -c "$cmd") || return 1
+  ls "$1/c/.git/workflow/c/tools" | tr '\n' ' '
+  printf 'status=%s ' "$(git -C "$1/c/tmp/.deliver-c" status --porcelain | tr '\n' ' ')"
+  test "$(git -C "$1/c/tmp/.deliver-c" rev-parse HEAD)" = "$h" && echo "head kept"
+}
+# refreshed SCENARIO ARGS LABEL NEXT: ok when flow2's runner start LABEL
+# checks the configuration, refreshes main's tools, then runs NEXT (an ERE),
+# and passes the runner's guard.
+refreshed() {
+  c=$(flowcmd "$1" "$2" "$3") || { echo "$c"; return 1; }
+  printf '%s\n' "$c" | grep -q -E -- "^[{] cd tmp/\.deliver-c && : head a{39}[0-9a-f] && BASE=HEAD sh \.\./\.\./\.git/workflow/c/tools/gates\.sh origin && git fetch -q origin main && rm -rf \.\./\.\./\.git/workflow/c/tools && mkdir -p \.\./\.\./\.git/workflow/c && git archive FETCH_HEAD tools [|] tar -x -C \.\./\.\./\.git/workflow/c && $4" || { echo "no refresh: $c"; return 1; }
+  runnerguard "$c" && echo ok
+}
+
+group_gates_copy_refresh() {
+  a='{"change":"c","branch":"chore/c","sprint":"docs/sprints/sprint.20261129T120000Z.md"}'
+  expect "gates-copy-refresh: the push refreshes main's tools after the configuration check, before its head check" 0 '^ok$' refreshed happy "$a" 'runner: push' '[{] test '
+  expect "gates-copy-refresh: a push after a push fix refreshes them again" 0 '^ok$' refreshed pushfail "$a" 'runner: push 1' '[{] test '
+  expect "gates-copy-refresh: the merge gates refresh them before the fetch and origin gate" 0 '^ok$' refreshed conflict "$a" 'runner: merge gates' '[{] [{] git fetch -q origin main && sh '
+  expect "gates-copy-refresh: the push after a merge of main refreshes them before its head check" 0 '^ok$' refreshed conflict "$a" 'runner: push again' 'test '
+  expect "gates-copy-refresh: the refresh replaces the copy with origin main's tools, leaving the worktree and its head as they were" 0 '^new\.sh old\.sh status= head kept$' refresh_repo "$work/refresh"
+}
+
+# pr_stale DIR fixed|fresh: a repository whose state holds the body start's
+# body.md and title; fixed: a later commit holds a pr.md with another title
+# and a line the body lacks. Runs deliver.js's copy back, then pr, and
+# prints pr.md's first line and whether the committed pr.md stayed.
+pr_stale() {
+  r=$1/r f=$1/r/openspec/changes/archive/2026-11-29-c/pr.md
+  mkdir -p "$r/openspec/changes/archive/2026-11-29-c" "$r/build/workflow/c"
+  (cd "$r" && git_q init -q && echo base > README && commit_all "chore: base") > /dev/null 2>&1 || return 1
+  body "$r/build/workflow/c/body.md" && echo 'feat(tools): add the old thing' > "$r/build/workflow/c/title"
+  if [ "$2" = fixed ]; then
+    { printf 'feat(tools): add the fixed thing\n\n'; cat "$r/build/workflow/c/body.md"; echo 'A line a later commit added.'; } > "$f"
+    (cd "$r" && git_q add openspec && commit_all "docs: fix the pull request text") > /dev/null 2>&1 || return 1
+  fi
+  cmd=$(jsstr "syncBody" "syncBody('openspec/changes/archive/????-??-??-c/pr.md', 'build/workflow/c')") || return 1
+  (cd "$r" && sh -c "$cmd" && BASE=HEAD sh "$wsh" pr c > /dev/null) || return 1
+  printf '%s ' "$(sed -n 1p "$f")"
+  if [ "$2" = fixed ]; then git -C "$r" diff --quiet -- openspec && echo "kept" || echo "changed"; else echo "written"; fi
+}
+# synced SCENARIO ARGS LABEL: ok when flow2's runner start LABEL copies the
+# committed pr.md back right before pr.
+synced() {
+  c=$(flowcmd "$1" "$2" "$3") || { echo "$c"; return 1; }
+  y=$(jsstr "syncBody" "syncBody('openspec/changes/archive/????-??-??-c/pr.md', 'build/workflow/c')") || return 1
+  case "$c" in *"&& $y && sh ../../.git/workflow/c/tools/workflow.sh pr c &&"*) runnerguard "$c" && echo ok ;; *) echo "no copy back: $c" ;; esac
+}
+
+group_pr_body_stale() {
+  a='{"change":"c","branch":"chore/c","sprint":"docs/sprints/sprint.20261129T120000Z.md"}'
+  expect "pr-body-stale: a pr.md a later commit fixed is kept when pr runs from the older body" 0 '^feat\(tools\): add the fixed thing kept$' pr_stale "$work/stale-fixed" fixed
+  expect "pr-body-stale: the fixed line stays in pr.md" 0 '^A line a later commit added\.$' tail -n 1 "$work/stale-fixed/r/openspec/changes/archive/2026-11-29-c/pr.md"
+  expect "pr-body-stale: the copy back writes the committed body into body.md" 0 '^A line a later commit added\.$' tail -n 1 "$work/stale-fixed/r/build/workflow/c/body.md"
+  expect "pr-body-stale: with no pr.md committed, pr still writes from the body start's files" 0 '^feat\(tools\): add the old thing written$' pr_stale "$work/stale-fresh" fresh
+  expect "pr-body-stale: the push copies the committed pr.md back before pr" 0 '^ok$' synced happy "$a" 'runner: push'
+  expect "pr-body-stale: the push after a merge of main does too" 0 '^ok$' synced conflict "$a" 'runner: push again'
+}
+
+# Only the workflow starts tdd: the contributor never does.
+group_tdd_owner_doc() {
+  expect "tdd-owner-doc: contributor.md says never to start tdd" 0 "^ok$" has "$root/.claude/agents/contributor.md" "Never start \`sh tools/workflow.sh tdd\` yourself"
+  expect "tdd-owner-doc: workflow.md says only the workflow starts tdd" 0 "^ok$" has "$root/docs/workflow.md" "only the workflow starts tdd, never the contributor"
+}
+
+# ownerguard COMMAND: tools/agent_guard.sh's contributor profile on a Bash call
+# of COMMAND, given already escaped for JSON, in an empty project.
+ownerguard() {
+  mkdir -p "$work/ownerguard"
+  printf '{"tool_name":"Bash","tool_input":{"command":"%s","description":"d"}}' "$1" |
+    CLAUDE_PROJECT_DIR="$work/ownerguard" sh "$here/agent_guard.sh" contributor
+}
+# TDD_OWNER: the reason the contributor profile gives for a tdd call.
+TDD_OWNER="only the workflow starts tdd"
+# not_tdd_owner COMMAND: ok when the contributor profile does not refuse
+# COMMAND for the tdd reason, whatever else it answers.
+not_tdd_owner() {
+  o=$(ownerguard "$1" 2>&1)
+  case "$o" in *"$TDD_OWNER"*) echo "$o" ;; *) echo ok ;; esac
+}
+
+group_tdd_owner_guard() {
+  expect "tdd-owner-guard: the contributor cannot run tdd" 2 "$TDD_OWNER" ownerguard "sh tools/workflow.sh tdd c"
+  expect "tdd-owner-guard: the contributor cannot run main's copy of tdd" 2 "$TDD_OWNER" ownerguard "sh .git/workflow/c/tools/workflow.sh tdd c"
+  expect "tdd-owner-guard: the contributor cannot run tdd after a cd" 2 "$TDD_OWNER" ownerguard "cd tmp/.deliver-c && sh ../../.git/workflow/c/tools/workflow.sh tdd c 4.1"
+  expect "tdd-owner-guard: the contributor cannot run tdd chained after a read" 2 "$TDD_OWNER" ownerguard "git status && sh tools/workflow.sh tdd c; true"
+  expect "tdd-owner-guard: the contributor cannot run tdd by the project's path" 2 "$TDD_OWNER" ownerguard "sh $work/ownerguard/tools/workflow.sh tdd c"
+  for v in open sprint-check pr; do
+    expect "tdd-owner-guard: workflow.sh $v is not refused as tdd" 0 "^ok$" not_tdd_owner "sh tools/workflow.sh $v c"
+  done
+  expect "tdd-owner-guard: the runner still runs tdd" 0 "^$" guard runner '{ cd tmp/.deliver-c && sh ../../.git/workflow/c/tools/workflow.sh tdd c; }; echo \"run-exit=$?\"'
+}
+
+# owner_start DIR: a detached tdd run A of the change c, which clobbers
+# build/red-output a second after it starts, then a new start B 0.3
+# seconds later, which writes that file and reads it back 2 seconds on;
+# keeps A's recorded process group in DIR/stale.pgid and waits for B's log.
+owner_start() {
+  mkdir -p "$1/build"
+  printf '%s\n' 'sleep "$2"; echo "$1" > build/red-output; sleep "$3"; if test "$(cat build/red-output)" = "$1"; then echo "red-output in place $1"; else echo "red-output lost $1"; exit 1; fi' > "$1/tool.sh"
+  sa=$(jsstr "tddStart" "tddStart('sh tool.sh A 1 4', 'c', 'build/a.log', 'build/tdd.pgid')") || return 1
+  sb=$(jsstr "tddStart" "tddStart('sh tool.sh B 0 2', 'c', 'build/b.log', 'build/tdd.pgid')") || return 1
+  (cd "$1" && sh -c "$sa") > /dev/null
+  sleep 0.3
+  cat "$1/build/tdd.pgid" > "$1/stale.pgid" 2> /dev/null
+  (cd "$1" && sh -c "$sb") > /dev/null
+  for i in $(seq 1 40); do grep -q '^run-exit=' "$1/build/b.log" 2> /dev/null && break; sleep 0.5; done
+  tr '\n' ' ' < "$1/build/b.log"
+}
+# group_state PGID: alive when a process of the group PGID runs, else gone.
+group_state() {
+  [ -n "$1" ] || { echo "no group recorded"; return 1; }
+  ps -eo pgid=,stat= | awk -v p="$1" '$1 == p && $2 !~ /^Z/ { f = 1 } END { exit !f }' && echo alive || echo gone
+}
+# stale_state FILE: group_state of the group FILE records.
+stale_state() { group_state "$(cat "$1" 2> /dev/null)"; }
+# owner_self DIR: a start whose recorded group is the starting shell's own,
+# a shell whose words name a tdd run of c; alive when the start spares it.
+owner_self() {
+  mkdir -p "$1/build" && printf 'sleep 1\n' > "$1/tool.sh"
+  c=$(jsstr "tddStart" "tddStart('sh tool.sh', 'c', 'build/s.log', 'build/tdd.pgid')") || return 1
+  (cd "$1" && OWN_CMD=$c setsid -w sh -c 'ps -o pgid= -p $$ | tr -d " " > build/tdd.pgid; : tdd c > /dev/null; sh -c "$OWN_CMD" > /dev/null; echo alive')
+}
+# owner_foreign DIR: a start whose recorded group runs no tdd of c; prints
+# that group's state after the start, then ends it.
+owner_foreign() {
+  mkdir -p "$1/build" && printf 'true\n' > "$1/tool.sh"
+  c=$(jsstr "tddStart" "tddStart('sh tool.sh', 'c', 'build/f.log', 'build/tdd.pgid')") || return 1
+  setsid sh -c 'sleep 5; : tdd d > /dev/null' > /dev/null 2>&1 < /dev/null &
+  fp=$!
+  sleep 0.2
+  echo "$fp" > "$1/build/tdd.pgid"
+  (cd "$1" && sh -c "$c") > /dev/null
+  group_state "$fp"
+  kill -TERM -"$fp" 2> /dev/null
+}
+
+group_tdd_owner_start() {
+  a='{"change":"c","branch":"chore/c","sprint":"docs/sprints/sprint.20261129T120000Z.md"}'
+  expect "tdd-owner-start: a new start ends the earlier run of the change, and the new run finds its red-output in place" 0 '^red-output in place B run-exit=0 $' owner_start "$work/owner-start"
+  expect "tdd-owner-start: the earlier run's process group is gone" 0 '^gone$' stale_state "$work/owner-start/stale.pgid"
+  expect "tdd-owner-start: the earlier run ends before its run-exit line" 0 '^0$' sh -c "grep -c '^run-exit=' '$work/owner-start/build/a.log'; true"
+  expect "tdd-owner-start: a run that ends on its own drops its recorded group" 0 '^gone$' sh -c "test -e '$work/owner-start/build/tdd.pgid' && echo kept || echo gone"
+  expect "tdd-owner-start: a start never ends its own process group" 0 '^alive$' owner_self "$work/owner-self"
+  expect "tdd-owner-start: a start leaves a recorded group that runs no tdd of the change" 0 '^alive$' owner_foreign "$work/owner-foreign"
+  expect "tdd-owner-start: the start records the run's group under the state directory" 0 "'echo [\$][\$] > build/workflow/c/tdd\.pgid; sh \.\./\.\./\.git/workflow/c/tools/workflow\.sh tdd c > " tdd_start_cmd "$a"
+}
+
+# reviews_args N: the sprint args with reviews set to N, given as JSON.
+reviews_args() { printf '{"change":"c","branch":"chore/c","sprint":"docs/sprints/sprint.20261129T120000Z.md","reviews":%s}' "$1"; }
+
+group_reviews_arg() {
+  a='{"change":"c","branch":"chore/c","sprint":"docs/sprints/sprint.20261129T120000Z.md"}'
+  expect "reviews-arg: a run granted 12 rounds runs the twelfth before it stops with findings left" 0 '"reviewer: review 1.12"[^]]*\].*"stopped":"findings left after 12 review rounds' flow2 stuckreview "$(reviews_args 12)"
+  expect "reviews-arg: a run granted 12 rounds runs no thirteenth" 0 '^0$' flow2count '"reviewer: review 1.13"' stuckreview "$(reviews_args 12)"
+  expect "reviews-arg: the report records the rounds the user granted" 0 '"report":\[[^]]*"the user granted 12 review rounds"' flow2 stuckreview "$(reviews_args 12)"
+  expect "reviews-arg: the bound itself is a valid grant" 0 '"stopped":"findings left after 30 review rounds' flow2 stuckreview "$(reviews_args 30)"
+  expect "reviews-arg: a run without it stops at MAX_REVIEWS" 0 '"stopped":"findings left after 10 review rounds' flow2 stuckreview "$a"
+  expect "reviews-arg: a run without it records no grant" 0 '^0$' flow2count 'the user granted' stuckreview "$a"
+  for v in 9 10.5 '"12"' 31 null; do
+    expect "reviews-arg: reviews $v is an invalid args stop before any agent" 0 '"labels":\[\].*"stopped":"invalid args[^"]*reviews' flow2 happy "$(reviews_args "$v")"
+  done
+  expect "reviews-arg: meta.whenToUse names reviews" 0 '^ok$' sh -c "grep -E '^  whenToUse: .*[(]reviews[)]|^  whenToUse: .* reviews, ' '$wf' > /dev/null && echo ok"
+  expect "reviews-arg: deliver.js names the bound MAX_GRANTED_REVIEWS" 0 '^ok$' has "$wf" 'const MAX_GRANTED_REVIEWS = 30'
+  expect "reviews-arg: the review limit names no change" 1 '^$' grep -n -E 'MAX_REVIEWS[^;]*change ===|change === .[a-z0-9-]+. [?] MAX_REVIEWS' "$wf"
+  expect "reviews-arg: docs/workflow.md describes the reviews field" 0 '^ok$' has "$root/docs/workflow.md" 'an optional `reviews`, the review rounds the user granted for this one run'
+}
+
+# REVIEW_SHAPE: the one shape of a [review] task line the settled check reads.
+REVIEW_SHAPE='- [x] ID FINDING TITLE (finding: FINDING TITLE) [review] (test: COMMAND)'
+# shape_settled LINE TITLE: deliver.js's SETTLED_AWK run on a tasks.md of
+# the one LINE, asked for TITLE; prints settled or missing.
+shape_settled() {
+  mkdir -p "$work/shape"
+  printf '%s\n' "$1" > "$work/shape/tasks.md"
+  prog=$(jsstr "SETTLED_AWK" "SETTLED_AWK") || return 1
+  t=$(js "norm hex" "hex(norm('$2'))" | tr -d '"') || return 1
+  o=$(awk -v t="$t" "$prog" "$work/shape/tasks.md" < /dev/null)
+  case "$o" in *"settled check end"*) ;; *) echo "crashed: $o"; return 1 ;; esac
+  case "$o" in *"missing 1"*) echo missing ;; *) echo settled ;; esac
+}
+
+group_review_task_shape() {
+  c="$root/.claude/agents/contributor.md"
+  expect "review-task-shape: contributor.md states the one shape of a [review] task line" 0 '^ok$' has "$c" "\`$REVIEW_SHAPE\`, with \`[review]\` right before the closing \`(test: ...)\` and nothing after it"
+  expect "review-task-shape: a line in that shape is settled by its title" 0 '^settled$' shape_settled '- [x] 9.1 Quote the branch name (finding: Quote the branch name) [review] (test: sh tools/workflow_test.sh quote-branch)' 'Quote the branch name'
+  expect "review-task-shape: a line in that shape is settled by its finding text" 0 '^settled$' shape_settled '- [x] 9.1 Quote it (finding: Quote the branch name) [review] (test: sh tools/workflow_test.sh quote-branch)' 'Quote the branch name'
+  expect "review-task-shape: a line with text after its proof is missing" 0 '^missing$' shape_settled '- [x] 9.1 Quote the branch name (finding: Quote the branch name) [review] (test: sh tools/workflow_test.sh quote-branch) done' 'Quote the branch name'
+  expect "review-task-shape: a line with [review] after its proof is missing" 0 '^missing$' shape_settled '- [x] 9.1 Quote the branch name (finding: Quote the branch name) (test: sh tools/workflow_test.sh quote-branch) [review]' 'Quote the branch name'
+  expect "review-task-shape: no contributor prompt of deliver.js carries the shape" 1 '^$' grep -n -F -e 'FINDING TITLE' "$wf"
+}
+
+# tier_place AGENT: the place of AGENT's model: line among the three short
+# tier aliases of TIERS in tools/rules.sh (1 the smallest, 3 the top), read
+# from TIERS so this file names no tier; none when it is no alias.
+tier_place() {
+  . "$here/rules.sh"
+  m=$(front "$root/.claude/agents/$1.md" model)
+  k=0
+  for t in $(printf '%s' "$TIERS" | tr '|' ' '); do
+    k=$((k + 1))
+    test "$m" = "$t" && { echo "place $k of $(printf '%s\n' "$TIERS" | awk -F'|' '{ print NF }')"; return 0; }
+  done
+  echo none
+}
+
+group_contributor_tier() {
+  expect "contributor-tier: the contributor runs on the top short tier alias, the last of TIERS" 0 '^place 3 of 3$' tier_place contributor
+  expect "contributor-tier: the contributor's model line still matches MODEL_LINE_RE" 0 '^ok$' sh -c ". '$here/rules.sh'; grep -q -x -E \"\$MODEL_LINE_RE\" '$root/.claude/agents/contributor.md' && echo ok"
+  expect "contributor-tier: the contributor keeps effort high" 0 '^high$' front "$root/.claude/agents/contributor.md" effort
+  expect "contributor-tier: the reviewer stays on the middle tier" 0 '^place 2 of 3$' tier_place reviewer
+  expect "contributor-tier: the runner stays on the smallest tier" 0 '^place 1 of 3$' tier_place runner
+  expect "contributor-tier: the merger stays on the smallest tier" 0 '^place 1 of 3$' tier_place merger
+}
+
+# A failed tdd proof, or a failed stages step, with no output is a verify
+# failure with a reason, never an empty string read as a pass.
+group_tdd_empty_fail() {
+  a='{"change":"c","branch":"chore/c","sprint":"docs/sprints/sprint.20261129T120000Z.md"}'
+  expect "tdd-empty-fail: a tdd wait that fails with no output goes to a contributor, not on to the outcome" 0 '"runner: tdd wait 1","contributor: verify fix 1"' flow2 tddemptyfail "$a"
+  expect "tdd-empty-fail: the run never reaches the outcome" 0 '^0$' flow2count '"runner: outcome"' tddemptyfail "$a"
+  expect "tdd-empty-fail: the failure says the proof failed with no output and the head may have moved" 0 '"stopped":"verify failed 3 times: the tdd proof failed with no output \(exit 1\), the head may have moved"' flow2 tddemptyfail "$a"
+  expect "tdd-empty-fail: a stages step that fails with no output is a verify failure too" 0 '"stopped":"verify failed 3 times: the stages step failed with no output \(exit 1\)"' flow2 stagesemptyfail "$a"
+}
+
+# A runner start that misses twice stops the run with its reason: verify,
+# the push, and the merge of main never hand it to a contributor.
+group_runner_miss_stop() {
+  a='{"change":"c","branch":"chore/c","sprint":"docs/sprints/sprint.20261129T120000Z.md"}'
+  expect "runner-miss-stop: a tdd wait that misses twice stops the run naming it" 0 '"stopped":"the runner start runner: tdd wait 1 ended twice without calling StructuredOutput"' flow2 runnermisstdd "$a"
+  expect "runner-miss-stop: no verify fix follows a tdd wait that missed" 0 '^0$' flow2count '"contributor: verify fix' runnermisstdd "$a"
+  expect "runner-miss-stop: the run never reaches the outcome after it" 0 '^0$' flow2count '"runner: outcome"' runnermisstdd "$a"
+  expect "runner-miss-stop: a push that misses twice stops the run naming it" 0 '"stopped":"push: the runner start runner: push ended twice without calling StructuredOutput"' flow2 runnermisspush "$a"
+  expect "runner-miss-stop: no push fix follows a push that missed" 0 '^0$' flow2count '"contributor: push fix' runnermisspush "$a"
+  expect "runner-miss-stop: a merge of main that misses twice stops the run naming it" 0 '"stopped":"merge of main: the runner start runner: merge main ended twice without calling StructuredOutput"' flow2 conflictmiss "$a"
+  expect "runner-miss-stop: no conflict start follows a merge of main that missed" 0 '^0$' flow2count '"contributor: conflict"' conflictmiss "$a"
+}
+
+# The fallback trigger ignores the trailing exited line the runner's tool
+# appends, so a finished command is never run a second time.
+# runnerprompt SCENARIO ARGS: the prompt of flow2's first runner start, one line.
+runnerprompt() { flow2 "$1" "$2" | node -e 'const j = JSON.parse(require("fs").readFileSync(0)); console.log(String(j.runnerPrompt || "none").replace(/\n/g, " "))'; }
+group_runner_fallback_trigger() {
+  a='{"change":"c","branch":"chore/c","sprint":"docs/sprints/sprint.20261129T120000Z.md"}'
+  expect "runner-fallback-trigger: runner.md runs the fallback only when no run-exit line is in the output" 0 '^ok$' has "$root/.claude/agents/runner.md" 'when no line `run-exit=N` is in the output, ignoring a trailing `[exited with code N]` line'
+  expect "runner-fallback-trigger: runner.md no longer keys the fallback on the output's last line" 1 '^$' grep -F -e 'does not end in a line' "$root/.claude/agents/runner.md"
+  expect "runner-fallback-trigger: the runner's prompt words the trigger the same way" 0 'when no line run-exit=N is in the output, ignoring a trailing \[exited with code N\] line [^:]*run this fallback form' runnerprompt happy "$a"
+  expect "runner-fallback-trigger: the runner's prompt no longer keys the fallback on the output's last line" 0 '^0$' flow2count 'does not end in a line run-exit' happy "$a"
+}
+
+# pushfixcount SCENARIO ARGS PATTERN: the number of lines matching PATTERN
+# in flow2's contributor prompts of a push fix, each on one line.
+pushfixcount() { flow2 "$1" "$2" | node -e 'const j = JSON.parse(require("fs").readFileSync(0)); console.log((j.asked || []).filter((p) => /^The push gates failed/.test(p)).map((p) => p.replace(/\n/g, " ")).join("\n"))' | grep -c -E -- "$3"; return 0; }
+
+# The push fix asks the contributor for no script its guard refuses: the
+# push itself runs pr and commits pr.md.
+group_push_fix_no_pr() {
+  a='{"change":"c","branch":"chore/c","sprint":"docs/sprints/sprint.20261129T120000Z.md"}'
+  expect "push-fix-no-pr: the contributor's guard refuses workflow.sh pr" 2 'the script tools/workflow.sh is not one this profile runs' ownerguard "sh tools/workflow.sh pr c"
+  expect "push-fix-no-pr: the push fix prompt names a push fix" 0 '^1$' pushfixcount pushfail "$a" '^The push gates failed on chore/c '
+  expect "push-fix-no-pr: the push fix prompt asks for no workflow.sh pr run" 0 '^0$' pushfixcount pushfail "$a" 'workflow\.sh pr'
+  expect "push-fix-no-pr: the push fix prompt asks to commit no pr.md" 0 '^0$' pushfixcount pushfail "$a" 'pr\.md'
+  expect "push-fix-no-pr: the push fix after a merge of main asks for no workflow.sh pr run" 0 '^0$' pushfixcount conflictpushfail "$a" 'workflow\.sh pr'
+  expect "push-fix-no-pr: the push fix prompt keeps the gates static proof" 0 '^1$' pushfixcount pushfail "$a" 'show that `BASE=origin/main sh tools/gates\.sh static` passes'
+}
+
+# tdd_wait_pid DIR LOG GROUP SECONDS: deliver.js's tdd wait of SECONDS in a
+# repository DIR on a log holding LOG (printf text, or none for no log), the
+# run's group file t.pgid naming a live group (the test's own), a dead one
+# (above any pid), or none; prints its output, its exit, and whether it
+# returned within 5 seconds, on one line.
+tdd_wait_pid() {
+  [ -d "$1/.git" ] || { git_q init -q "$1" && git_q -C "$1" commit -q --allow-empty -m init; }
+  rm -f "$1/t.log" "$1/t.pgid"
+  [ "$2" = none ] || printf "$2" > "$1/t.log"
+  case "$3" in
+    live) ps -o pgid= -p $$ | tr -d ' ' > "$1/t.pgid" ;;
+    dead) echo 9999999 > "$1/t.pgid" ;;
+  esac
+  h=$(git -C "$1" rev-parse HEAD)
+  cmd=$(jsstr "tddWait" "tddWait('$h', 't.log', $4, 't.pgid')") || return 1
+  t0=$(date +%s)
+  out=$(cd "$1" && sh -c "$cmd" 2>&1)
+  e=$?
+  if [ $(($(date +%s) - t0)) -lt 5 ]; then soon=soon; else soon=late; fi
+  printf '%s exit %s %s\n' "$out" "$e" "$soon" | tr '\n' ' '
+}
+
+# A tdd wait on a run that ended without its run-exit line fails at once
+# with a reason, never 14 waits of 540 seconds.
+group_tdd_wait_dead() {
+  a='{"change":"c","branch":"chore/c","sprint":"docs/sprints/sprint.20261129T120000Z.md"}'
+  expect "tdd-wait-dead: a log with no run-exit line whose group is gone fails at once with a reason" 0 '^the tdd run ended without its run-exit line exit 1 soon $' tdd_wait_pid "$work/tdd-dead" 'confirmed 1.1\n' dead 8
+  expect "tdd-wait-dead: a log with no run-exit line and no group recorded fails at once with a reason" 0 '^the tdd run ended without its run-exit line exit 1 soon $' tdd_wait_pid "$work/tdd-dead" 'confirmed 1.1\n' none 8
+  expect "tdd-wait-dead: no log and no group recorded after the first 10 seconds fails with a reason" 0 '^the tdd run ended without its run-exit line exit 1 late $' tdd_wait_pid "$work/tdd-dead" none none 13
+  expect "tdd-wait-dead: a log with no run-exit line whose group is alive is still running" 0 '^still running exit 75 late $' tdd_wait_pid "$work/tdd-dead" 'confirmed 1.1\n' live 6
+  expect "tdd-wait-dead: a finished log decides even when its group is gone" 0 '^refused 1\.2: x exit 1 soon $' tdd_wait_pid "$work/tdd-dead" 'refused 1.2: x\nrun-exit=1\n' dead 8
+  expect "tdd-wait-dead: the workflow's wait reads the run's group file under the state directory" 0 'build/workflow/c/tdd\.pgid' flowcmd happy "$a" 'runner: tdd wait 1'
+  expect "tdd-wait-dead: the start and the wait still pass the runner's guard" 0 '^ok$' tdd_guarded "$a"
+}
+
 # One-time checks of a migration, run only by name (tdd proves their
 # tasks so): they read files outside TOOLS_RE or pin content the planner
 # moves, so the default run never fails on them: tidy3 v1-records refs v1-design round15 config-yaml max-reviews-readme.
-for g in ${*:-sprint-check open tdd outcome pr message preflight loop runner wiring agents wait docs tdd2 checks2 open2 stages wiring2 guard docs2 guard2 checks3 wiring3 round3 docs3 round4 final round7 round8 review2 review3 claude conventions prdoc makehelp claude2 moved2 claude3 refs2 gates2 claude4 scope2 gates3 v1-process v1-tools v1-gates origin2 origin3 lanes2 origin4 migration origin5 tidy4 moved3 simplify origin6 origin7 origin8 round10 round11 round12 round13 round14 round16 round17 round18 round20 round21 round22 round23 round24 round25 round26 round27 round28 round29 trim rename round1 keeppin round2 round3b round4b round5b merge-agent merge-guard merge-reads merge-docs merge-allow review-settled resume-head body-words verify-tdd verify-refusal tdd-red title-quote put-refused settled-check tdd-red-file tdd-red-path tasks-superseded map-agents verify-docs tdd-docs review-docs reviewer-agent reviewer-clean branch-subjects settled-docs settled-docs-kept settled-exact settled-runner contributor-clean allow-narrow late-review-tree review-loop-docs tdd-header review-loop-claude proposal-archived proposal-line28 settled-trusted subjects-clean no-hook settled-trust-docs script-subjects map-no-hook settled-stop settled-long proposal-round8 map-reviewer message-write archive-glob config-by-name max-reviews proposal-round9 tools-quiet map-contents}; do
+for g in ${*:-sprint-check open tdd outcome pr message preflight loop runner wiring agents wait docs tdd2 checks2 open2 stages wiring2 guard docs2 guard2 checks3 wiring3 round3 docs3 round4 final round7 round8 review2 review3 claude conventions prdoc makehelp claude2 moved2 claude3 refs2 gates2 claude4 scope2 gates3 v1-process v1-tools v1-gates origin2 origin3 lanes2 origin4 migration origin5 tidy4 moved3 simplify origin6 origin7 origin8 round10 round11 round12 round13 round14 round16 round17 round18 round20 round21 round22 round23 round24 round25 round26 round27 round28 round29 trim rename round1 keeppin round2 round3b round4b round5b merge-agent merge-guard merge-reads merge-docs merge-allow review-settled resume-head body-words verify-tdd verify-refusal tdd-red title-quote put-refused settled-check tdd-red-file tdd-red-path tasks-superseded map-agents verify-docs tdd-docs review-docs reviewer-agent reviewer-clean branch-subjects settled-docs settled-docs-kept settled-exact settled-runner contributor-clean allow-narrow late-review-tree review-loop-docs tdd-header review-loop-claude proposal-archived proposal-line28 settled-trusted subjects-clean no-hook settled-trust-docs script-subjects map-no-hook settled-stop settled-long proposal-round8 map-reviewer message-write archive-glob config-by-name max-reviews proposal-round9 tools-quiet map-contents runner-exit-line runner-exit-retry tdd-detached tdd-still-running runner-brace-retry resume-positional agent-output-retry agent-output-stop merge-verify-loop push-gate-fix-loop push-reviewed-head gates-copy-refresh pr-body-stale tdd-owner-doc tdd-owner-guard tdd-owner-start reviews-arg review-task-shape contributor-tier tdd-empty-fail runner-miss-stop runner-fallback-trigger agent-output-error push-fix-no-pr tdd-wait-dead}; do
   fn="group_$(printf '%s' "$g" | tr '-' '_')"
   before=$total
   if command -v "$fn" > /dev/null 2>&1; then
