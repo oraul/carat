@@ -6,9 +6,12 @@
 # treats only test/*.rb as test programs, so this file, one directory
 # down, is not run as a test of its own.
 require_relative "../adapters_assembly"
+require_relative "../adapters_diagnostic_selection"
 require_relative "../adapters_editor_assembly_close"
 require_relative "../adapters_config_gateway"
 require_relative "../adapters_dirty_rows"
+require_relative "../adapters_float_boxes"
+require_relative "../adapters_float_dim"
 require_relative "../adapters_float_painter"
 require_relative "../adapters_frame_presenter"
 require_relative "../adapters_hover"
@@ -18,7 +21,16 @@ require_relative "../adapters_escape_remaining"
 require_relative "../adapters_idle_keys"
 require_relative "../adapters_idle_tasks"
 require_relative "../adapters_indent_guides"
+require_relative "../adapters_selected_row"
 require_relative "../adapters_whitespace_marks"
+require_relative "../config_icons_comment_review"
+require_relative "../docs_finder_empty_review"
+require_relative "../docs_pr_counts_review"
+require_relative "../docs_pr_review_list"
+require_relative "../docs_pr_text_review"
+require_relative "../docs_readme_progress_review"
+require_relative "../docs_start_screen_review"
+require_relative "../docs_theme_groups_review"
 require_relative "../domain_command_line_text"
 require_relative "../domain_folds"
 require_relative "../domain_jump_list"
@@ -61,6 +73,7 @@ require_relative "../domain_search"
 require_relative "../domain_selection"
 require_relative "../domain_signature_request"
 require_relative "../domain_slot"
+require_relative "../domain_start_gem"
 require_relative "../domain_substitute"
 require_relative "../domain_syntax_cache"
 require_relative "../domain_tab_list"
@@ -108,6 +121,7 @@ require_relative "../editor_cmdline_edit"
 require_relative "../editor_colorscheme"
 require_relative "../editor_comments"
 require_relative "../editor_completion"
+require_relative "../editor_empty_states"
 require_relative "../editor_ex_marks"
 require_relative "../editor_ex_offsets"
 require_relative "../editor_ex_patterns"
@@ -119,6 +133,10 @@ require_relative "../editor_finder_grep"
 require_relative "../editor_finder_grep_cancel"
 require_relative "../editor_finder_grep_preview"
 require_relative "../editor_finder_grep_stream"
+require_relative "../editor_finder_groups"
+require_relative "../editor_finder_rows"
+require_relative "../editor_float_footer"
+require_relative "../editor_float_joint"
 require_relative "../editor_floats"
 require_relative "../editor_folds"
 require_relative "../editor_git_panel"
@@ -227,16 +245,21 @@ require_relative "../use_cases_git_refusal"
 require_relative "../use_cases_git_dirs"
 require_relative "../use_cases_git_subcommand_dirs"
 require_relative "../use_cases_plugin_files"
+require_relative "../use_cases_plugin_floats"
 require_relative "../use_cases_plugin_hardening"
+require_relative "../use_cases_plugin_host_base"
 require_relative "../use_cases_plugin_syntax"
 require_relative "../use_cases_plugins"
 require_relative "../use_cases_toggle_reading"
 
 case ARGV[0]
 when "adapters_assembly" then AdaptersAssemblyTest.main
+when "adapters_diagnostic_selection" then AdaptersDiagnosticSelectionTest.main
 when "adapters_editor_assembly_close" then AdaptersEditorAssemblyCloseTest.main
 when "adapters_config_gateway" then AdaptersConfigGatewayTest.main
 when "adapters_dirty_rows" then AdaptersDirtyRowsTest.main
+when "adapters_float_boxes" then AdaptersFloatBoxesTest.main
+when "adapters_float_dim" then AdaptersFloatDimTest.main
 when "adapters_float_painter" then AdaptersFloatPainterTest.main
 when "adapters_frame_presenter" then AdaptersFramePresenterTest.main
 when "adapters_hover" then AdaptersHoverTest.main
@@ -246,7 +269,16 @@ when "adapters_escape_remaining" then AdaptersEscapeRemainingTest.main
 when "adapters_idle_keys" then AdaptersIdleKeysTest.main
 when "adapters_idle_tasks" then AdaptersIdleTasksTest.main
 when "adapters_indent_guides" then AdaptersIndentGuidesTest.main
+when "adapters_selected_row" then AdaptersSelectedRowTest.main
 when "adapters_whitespace_marks" then AdaptersWhitespaceMarksTest.main
+when "config_icons_comment_review" then ConfigIconsCommentReviewTest.main
+when "docs_finder_empty_review" then DocsFinderEmptyReviewTest.main
+when "docs_pr_counts_review" then DocsPrCountsReviewTest.main
+when "docs_pr_review_list" then DocsPrReviewListTest.main
+when "docs_pr_text_review" then DocsPrTextReviewTest.main
+when "docs_readme_progress_review" then DocsReadmeProgressReviewTest.main
+when "docs_start_screen_review" then DocsStartScreenReviewTest.main
+when "docs_theme_groups_review" then DocsThemeGroupsReviewTest.main
 when "domain_command_line_text" then DomainCommandLineTextTest.main
 when "domain_folds" then DomainFoldsTest.main
 when "domain_jump_list" then DomainJumpListTest.main
@@ -289,6 +321,7 @@ when "domain_search" then DomainSearchTest.main
 when "domain_selection" then DomainSelectionTest.main
 when "domain_signature_request" then DomainSignatureRequestTest.main
 when "domain_slot" then DomainSlotTest.main
+when "domain_start_gem" then DomainStartGemTest.main
 when "domain_substitute" then DomainSubstituteTest.main
 when "domain_syntax_cache" then DomainSyntaxCacheTest.main
 when "domain_tab_list" then DomainTabListTest.main
@@ -336,6 +369,7 @@ when "editor_cmdline_edit" then EditorCmdlineEditTest.main
 when "editor_colorscheme" then EditorColorschemeTest.main
 when "editor_comments" then EditorCommentsTest.main
 when "editor_completion" then EditorCompletionTest.main
+when "editor_empty_states" then EditorEmptyStatesTest.main
 when "editor_ex_marks" then EditorExMarksTest.main
 when "editor_ex_offsets" then EditorExOffsetsTest.main
 when "editor_ex_patterns" then EditorExPatternsTest.main
@@ -347,6 +381,10 @@ when "editor_finder_grep" then EditorFinderGrepTest.main
 when "editor_finder_grep_cancel" then EditorFinderGrepCancelTest.main
 when "editor_finder_grep_preview" then EditorFinderGrepPreviewTest.main
 when "editor_finder_grep_stream" then EditorFinderGrepStreamTest.main
+when "editor_finder_groups" then EditorFinderGroupsTest.main
+when "editor_finder_rows" then EditorFinderRowsTest.main
+when "editor_float_footer" then EditorFloatFooterTest.main
+when "editor_float_joint" then EditorFloatJointTest.main
 when "editor_floats" then EditorFloatsTest.main
 when "editor_folds" then EditorFoldsTest.main
 when "editor_git_panel" then EditorGitPanelTest.main
@@ -455,7 +493,9 @@ when "use_cases_git_refusal" then UseCasesGitRefusalTest.main
 when "use_cases_git_dirs" then UseCasesGitDirsTest.main
 when "use_cases_git_subcommand_dirs" then UseCasesGitSubcommandDirsTest.main
 when "use_cases_plugin_files" then UseCasesPluginFilesTest.main
+when "use_cases_plugin_floats" then UseCasesPluginFloatsTest.main
 when "use_cases_plugin_hardening" then UseCasesPluginHardeningTest.main
+when "use_cases_plugin_host_base" then UseCasesPluginHostBaseTest.main
 when "use_cases_plugin_syntax" then UseCasesPluginSyntaxTest.main
 when "use_cases_plugins" then UseCasesPluginsTest.main
 when "use_cases_toggle_reading" then UseCasesToggleReadingTest.main

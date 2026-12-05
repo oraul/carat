@@ -1,0 +1,4 @@
+ok   the float key counts its boxes by STRIDE: a float and a notification, and an empty key
+ok   each box answers its top, the row after it, its left, and the column after it
+ok   covers? tells whether a box meets the rows: the notification's row, the float's first row, both boxes, below, the float's last row
+adapters_float_boxes: 3 passed, 0 failed

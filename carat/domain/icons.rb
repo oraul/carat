@@ -7,11 +7,13 @@ module Carat
     # the ascii set uses plain characters. The unicode set is the default,
     # each of its glyphs one cell wide in any font. Plugins ask for icons by name
     # through the host, never by code point, so the icons option switches
-    # the whole editor.
+    # the whole editor. One meaning per glyph (docs/design.md section 4):
+    # the unicode kinds are the ascii letters, and no icon holds the AI's
+    # ◈, the scrollbar thumb's ┃, or an ascii + beside the added sign's.
     module Icons
       SETS = ["nerd", "unicode", "ascii"]
 
-      NAMES = ["folder_closed", "folder_open", "file", "symlink", "modified", "current", "error", "warning", "info", "hint", "ruby", "json", "markdown", "toml", "makefile", "shell", "c", "yaml", "git", "lock", "default", "kind_text", "kind_method", "kind_function", "kind_constructor", "kind_field", "kind_variable", "kind_class", "kind_module", "kind_property", "kind_keyword", "kind_snippet", "kind_constant", "ahead", "behind", "git_added", "git_changed", "git_deleted"]
+      NAMES = ["folder_closed", "folder_open", "file", "symlink", "modified", "current", "error", "warning", "info", "hint", "ruby", "json", "markdown", "toml", "makefile", "shell", "c", "yaml", "git", "lock", "default", "kind_text", "kind_method", "kind_function", "kind_constructor", "kind_field", "kind_variable", "kind_class", "kind_module", "kind_property", "kind_keyword", "kind_snippet", "kind_constant", "ahead", "behind", "git_added", "git_changed", "git_deleted", "git_topdelete"]
 
       NERD = {
         "folder_closed" => "\u{F07B}",
@@ -51,7 +53,8 @@ module Carat
         "behind" => "\u{F063}",
         "git_added" => "\u{F457}",
         "git_changed" => "\u{F459}",
-        "git_deleted" => "\u{F458}"
+        "git_deleted" => "\u{F458}",
+        "git_topdelete" => "\u{F458}"
       }
 
       UNICODE = {
@@ -65,7 +68,7 @@ module Carat
         "warning" => "▲",
         "info" => "◆",
         "hint" => "◇",
-        "ruby" => "◈",
+        "ruby" => "◊",
         "json" => "▣",
         "markdown" => "¶",
         "toml" => "≡",
@@ -76,27 +79,28 @@ module Carat
         "git" => "±",
         "lock" => "⊘",
         "default" => "•",
-        "kind_text" => "≡",
-        "kind_method" => "◊",
-        "kind_function" => "◊",
-        "kind_constructor" => "◘",
-        "kind_field" => "▪",
-        "kind_variable" => "▫",
-        "kind_class" => "◈",
-        "kind_module" => "▣",
-        "kind_property" => "▸",
-        "kind_keyword" => "◇",
-        "kind_snippet" => "‣",
-        "kind_constant" => "◆",
+        "kind_text" => "T",
+        "kind_method" => "m",
+        "kind_function" => "f",
+        "kind_constructor" => "n",
+        "kind_field" => "d",
+        "kind_variable" => "v",
+        "kind_class" => "C",
+        "kind_module" => "M",
+        "kind_property" => "p",
+        "kind_keyword" => "k",
+        "kind_snippet" => "s",
+        "kind_constant" => "K",
         "ahead" => "↑",
         "behind" => "↓",
-        "git_added" => "┃",
-        "git_changed" => "┇",
-        "git_deleted" => "▁"
+        "git_added" => "▎",
+        "git_changed" => "▎",
+        "git_deleted" => "▁",
+        "git_topdelete" => "▔"
       }
 
       ASCII = {
-        "folder_closed" => "+",
+        "folder_closed" => ">",
         "folder_open" => "-",
         "file" => ".",
         "symlink" => "~",
@@ -129,11 +133,12 @@ module Carat
         "kind_keyword" => "k",
         "kind_snippet" => "s",
         "kind_constant" => "K",
-        "ahead" => "+",
-        "behind" => "-",
+        "ahead" => "^",
+        "behind" => "v",
         "git_added" => "+",
         "git_changed" => "~",
-        "git_deleted" => "_"
+        "git_deleted" => "_",
+        "git_topdelete" => "'"
       }
 
       # The glyph for a name in a set, "" for an unknown name; an unknown

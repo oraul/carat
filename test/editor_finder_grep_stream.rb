@@ -105,21 +105,20 @@ module EditorFinderGrepStreamTest
     r
   end
 
-  # The count of stored lines in a grep title, "Grep F of M files, L of N
-  # lines" with a mark after N while the load runs.
+  # The count of stored lines in a grep title, "Grep L/N" with a mark
+  # after N while the load runs.
   #: (String) -> Integer
   def self.stored(title)
-    after = title.split("files, ")
-    return -1 if after.length < 2
-    parts = after[1].to_s.split(" of ")
+    parts = title.split("/")
     parts.length < 2 ? -1 : parts[1].to_s.to_i
   end
 
-  # The count of files with a match in a grep title.
+  # The count of matching lines in a grep title (L), which one line of
+  # each file makes the count of files with a match.
   #: (String) -> Integer
   def self.matched(title)
-    parts = title.split(" of ")
-    parts.length < 2 ? -1 : parts[1].to_s.to_i
+    words = title.split("/")[0].to_s.split(" ")
+    words.length < 2 ? -1 : words[1].to_s.to_i
   end
 
   def self.main
@@ -129,7 +128,7 @@ module EditorFinderGrepStreamTest
     # the screen with no file read, its count marked.
     r = rig(disk)
     r.type("<Space>fg")
-    t.assert_equal(["Grep 0 of 0 files, 0 of 0… lines", HINT], [r.title, r.rows], "the first frame is drawn with no file read, the count of lines marked")
+    t.assert_equal(["Grep 0/0…", HINT], [r.title, r.rows], "the first frame is drawn with no file read, the count of lines marked")
 
     # Scenario "The rows grow as files arrive": a query typed at once, then
     # idle ticks until the mark is gone; the stored lines and the files with
@@ -160,7 +159,7 @@ module EditorFinderGrepStreamTest
     end
     t.assert_equal(true, grows, "the stored lines and the files with a match only grow")
     t.assert_equal(true, files[0] < FILES, "the first rows hold what had arrived, not every file")
-    t.assert_equal("Grep 200 of #{FILES} files, #{FILES} of #{STORED} lines", r.title, "the mark is gone when the last file is read, the counts whole")
+    t.assert_equal("Grep #{FILES}/#{STORED}", r.title, "the mark is gone when the last file is read, the counts whole")
 
     # Over the manual port the first tick reads every file.
     files = disk
@@ -168,10 +167,10 @@ module EditorFinderGrepStreamTest
     h.open("docs/guide.md")
     h.type("<Space>fg")
     layer = h.state.tab.floats
-    t.assert_equal(["Grep 0 of 0 files, 0 of 0… lines", 1], [layer.at(0).spec.title.to_s, h.tasks.pending], "the manual port holds the load until a tick")
+    t.assert_equal(["Grep 0/0…", 1], [layer.at(0).spec.title.to_s, h.tasks.pending], "the manual port holds the load until a tick")
     h.wait
     layer = h.state.tab.floats
-    t.assert_equal(["Grep 0 of 0 files, 0 of #{STORED} lines", 0], [layer.at(0).spec.title.to_s, h.tasks.pending], "one tick reads every file and leaves no task")
+    t.assert_equal(["Grep 0/#{STORED}", 0], [layer.at(0).spec.title.to_s, h.tasks.pending], "one tick reads every file and leaves no task")
     t.finish
   end
 end

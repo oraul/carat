@@ -169,21 +169,20 @@ module EditorFinderGrepCancelTest
     r
   end
 
-  # The count of stored lines in a grep title, "Grep F of M files, L of N
-  # lines" with a mark after N while the load runs.
+  # The count of stored lines in a grep title, "Grep L/N" with a mark
+  # after N while the load runs.
   #: (String) -> Integer
   def self.stored(title)
-    after = title.split("files, ")
-    return -1 if after.length < 2
-    parts = after[1].to_s.split(" of ")
+    parts = title.split("/")
     parts.length < 2 ? -1 : parts[1].to_s.to_i
   end
 
-  # The count of files with a match in a grep title.
+  # The count of matching lines in a grep title (L), which one line of
+  # each file makes the count of files with a match.
   #: (String) -> Integer
   def self.matched(title)
-    parts = title.split(" of ")
-    parts.length < 2 ? -1 : parts[1].to_s.to_i
+    words = title.split("/")[0].to_s.split(" ")
+    words.length < 2 ? -1 : words[1].to_s.to_i
   end
 
   # Ticks count times and answers the reads the files saw before and
@@ -217,7 +216,7 @@ module EditorFinderGrepCancelTest
       r.wait
       i += 1
     end
-    t.assert_equal("Grep 200 of #{FILES} files, #{FILES} of #{STORED} lines", r.title, "the rows hold every file when the load ends")
+    t.assert_equal("Grep #{FILES}/#{STORED}", r.title, "the rows hold every file when the load ends")
     t.assert_equal([], r.runner.cancelled, "a load that ended is not cancelled")
 
     # Scenario: Closing cancels the load

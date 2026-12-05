@@ -7,10 +7,10 @@ require_relative "../carat/testing"
 #
 # GitSigns::LineDiff over texts of one word a line: the text at HEAD, then
 # the buffer's, and one character per buffer line for its mark: "." none,
-# "a" added, "c" changed, "d" deleted.
+# "a" added, "c" changed, "d" deleted, "t" deleted at the top.
 module PluginsGitSignsDiffTest
   D = Carat::Plugins::GitSigns::LineDiff
-  LETTERS = [".", "a", "c", "d"]
+  LETTERS = [".", "a", "c", "d", "t"]
 
   # The words of a text, one line each; the buffer of "" is one empty line.
   #: (String, bool) -> Array[String]
@@ -43,7 +43,7 @@ module PluginsGitSignsDiffTest
       # Scenario "Each sign kind shows on its lines"
       ["each sign kind on its lines: changed, added, and deleted on the line above", ["one two three four five", "one TWO three new four"], ".c.ad"],
       # Scenario "Lines removed at the top mark the first line"
-      ["lines removed at the top mark the first line", ["zero one two", "one two"], "d."],
+      ["lines removed at the top mark the first line", ["zero one two", "one two"], "t."],
       ["equal texts mark nothing", ["a b c", "a b c"], "..."],
       ["lines added at the top", ["b c", "a b c"], "a.."],
       ["lines added at the end", ["a b", "a b c d"], "..aa"],
@@ -52,10 +52,10 @@ module PluginsGitSignsDiffTest
       ["a replaced run is changed on its inserted lines", ["a b c d", "a x y z w d"], ".cccc."],
       ["a change and a removal apart", ["a b c d e", "a x c e"], ".cd."],
       ["every line replaced", ["a b", "x y"], "cc"],
-      ["an empty buffer against text at HEAD marks its one line deleted", ["a b", ""], "d"],
+      ["an empty buffer against text at HEAD marks its one line deleted", ["a b", ""], "t"],
       ["a file empty at HEAD marks every line added", ["", "a b"], "aa"],
       ["both empty mark nothing", ["", ""], "."],
-      ["a line moved reads as a removal at the top and an addition", ["a b c", "b c a"], "d.a"]
+      ["a line moved reads as a removal at the top and an addition", ["a b c", "b c a"], "t.a"]
     ]) do |pair|
       marks_of(pair[0], pair[1])
     end

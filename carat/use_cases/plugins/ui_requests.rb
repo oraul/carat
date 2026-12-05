@@ -92,12 +92,16 @@ module Carat
       end
 
       # Attaches the plugin's open prompt to its float with the id: the
-      # presenter then draws the typed text there, not on the command line.
+      # presenter then draws the typed text there, not on the command line,
+      # and the float is modal, the screen behind it dimmed.
       #: (String, Integer) -> PluginApi::Response
       def float_prompt(name, id)
         ui = @plugin_ui
         return PluginApi::Response.failure("No prompt is open") unless ui.prompting? && ui.prompt_owner == name
         ui.prompt_float = id
+        floats = @state.tab.floats
+        at = floats.index_of(id)
+        floats.at(at).modal = true if at >= 0
         PluginApi::Response.success("", 0)
       end
 

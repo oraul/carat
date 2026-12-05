@@ -110,11 +110,11 @@ With a left sidebar shown, the buffer tabs row SHALL leave the cells before the 
 - **THEN** row 0 holds no `│`, its first tab starts at column 31, the editor's first column, and the sidebar's rows hold no `~`
 
 ### Requirement: The sidebar's head reads the project and branch
-The left sidebar's head SHALL read a space, the project (the last segment of the working directory) in `Normal`, a dot in `NonText` (a hyphen under `option.icons ascii`), and the git branch in `MsgDim` when there is one, on the sidebar's layer and cut at the sidebar's edge. It SHALL stand on the tab row over the sidebar and the column after it, and on the sidebar's first row when no tab row shows.
+The left sidebar's head SHALL read a space, the project (the last segment of the working directory) in `SidebarProject`, a dot in `SidebarDot` (a hyphen under `option.icons ascii`), and the git branch in `SidebarBranch` when there is one, on the sidebar's layer and cut at the sidebar's edge; none of the three SHALL be `Normal`, `NonText`, or `MsgDim`, so a theme restyles the head alone. It SHALL stand on the tab row over the sidebar and the column after it, and on the sidebar's first row when no tab row shows.
 
 #### Scenario: The sidebar's head reads the project and branch
 - **WHEN** the working directory is "/work/carat" and the branch "main", in the unicode and the ascii icon sets, with no branch, at the root, with no directory, and in a head cut at its edge
-- **THEN** the head reads " carat · main" (" carat - main" in ascii), " carat" with no branch, " / · main" at the root, " main" with no directory, and " carat ·" when cut after the dot, the project in `Normal`, the dot in `NonText`, and the branch in `MsgDim`, all on the sidebar layer
+- **THEN** the head reads " carat · main" (" carat - main" in ascii), " carat" with no branch, " / · main" at the root, " main" with no directory, and " carat ·" when cut after the dot, the project in `SidebarProject`, the dot in `SidebarDot`, and the branch in `SidebarBranch`, all on the sidebar layer
 
 ### Requirement: A tab is a name and a mark, with no icon
 Each tab SHALL read two spaces, the last segment of the path or `[No Name]`, a space, and the `modified` icon or a space, in list order, with no file icon, gem, or separator glyph, so two tabs stand two blank cells apart. The current tab SHALL be in `TabLineSel`, bold on the editor's background with no accent fill; the others in `TabLine`. Under 16 colors and NO_COLOR the row SHALL have no fill, the current tab bold and every other name in `Normal`.

@@ -4,22 +4,23 @@ module Carat
   module Plugins
     module GitSigns
       # The lines of a buffer that differ from the file's text at HEAD, as
-      # one mark per buffer line: NONE, ADDED, CHANGED, or DELETED. The
-      # common head and tail are trimmed, then Myers' greedy search finds
-      # the fewest insertions and removals for the middle, keeping one copy
-      # of the diagonal frontier per edit step, the slice -d..d only, all
-      # in one flat list where step d's copy starts at (d-1)**2; past
-      # MAX_EDITS steps the whole middle reads as one changed run. Between
-      # two kept lines, a run of removals and insertions is CHANGED on its
-      # inserted lines, insertions alone are ADDED, and removals alone mark
-      # the line above DELETED, the first line when they were at the top.
-      # A buffer of one empty line counts as no lines, as an empty file
-      # does.
+      # one mark per buffer line: NONE, ADDED, CHANGED, DELETED, or
+      # TOP_DELETED. The common head and tail are trimmed, then Myers'
+      # greedy search finds the fewest insertions and removals for the
+      # middle, keeping one copy of the diagonal frontier per edit step,
+      # the slice -d..d only, all in one flat list where step d's copy
+      # starts at (d-1)**2; past MAX_EDITS steps the whole middle reads as
+      # one changed run. Between two kept lines, a run of removals and
+      # insertions is CHANGED on its inserted lines, insertions alone are
+      # ADDED, and removals alone mark the line above DELETED, the first
+      # line TOP_DELETED when they were at the top. A buffer of one empty
+      # line counts as no lines, as an empty file does.
       module LineDiff
         NONE = 0
         ADDED = 1
         CHANGED = 2
         DELETED = 3
+        TOP_DELETED = 4
         MAX_EDITS = 300
 
         # One mark per line of new_lines for its difference from old_lines.
@@ -148,7 +149,7 @@ module Carat
                   i += 1
                 end
               elsif gone > 0
-                mark(marks, deleted_row(head, last), DELETED)
+                mark(marks, deleted_row(head, last), last < 0 && head == 0 ? TOP_DELETED : DELETED)
               end
               last = j
             end

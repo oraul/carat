@@ -1,0 +1,4 @@
+ok   another line's error is underlined from its column on, and not before it
+ok   a Visual selection over a line with a diagnostic stays Visual from the diagnostic's column to the line's end
+ok   the selected line with no diagnostic is Visual
+adapters_diagnostic_selection: 3 passed, 0 failed

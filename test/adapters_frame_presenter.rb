@@ -350,8 +350,41 @@ module AdaptersFramePresenterTest
     t.assert_equal([folded + D::Highlight::CURSOR_LINE_LAYER, folded + D::Highlight::CURSOR_LINE_LAYER, D::Highlight::NORMAL], [f.cell(0, 4).hl, f.cell(0, 29).hl, f.cell(1, 4).hl], "the fold row on the cursor line is Folded on the cursor-line layer")
   end
 
+  # The characters of the split separators, the row's and the column's,
+  # of a window split both ways under a border style and an icon set:
+  # the cells in WinSeparator, sorted.
+  #: (String, String) -> Array[String]
+  def self.split_separators(winborder, icons)
+    s = state_for(["one", "two", "three"], "a.txt")
+    s.options.winborder = winborder
+    s.options.icons = icons
+    draw(s, 12, 30)
+    s.tab.layout.split(0, true, 0, 5)
+    s.tab.layout.split(0, false, 0, 5)
+    separator_chars(draw(s, 12, 30))
+  end
+
+  # The split separators follow option.winborder: the row's and the
+  # column's lines of the style, the single line where the style draws
+  # none, the ASCII pair under option.icons ascii.
+  # Scenario: Separators follow the border style
+  # Scenario: A style with no line keeps the single lines
+  def self.separator_checks(t)
+    t.cases([
+      ["rounded keeps the Facet look", ["rounded", "unicode"], ["\u2500", "\u2502"]],
+      ["single draws the single lines", ["single", "unicode"], ["\u2500", "\u2502"]],
+      ["double draws the double lines", ["double", "unicode"], ["\u2550", "\u2551"]],
+      ["none keeps a visible line between two windows", ["none", "unicode"], ["\u2500", "\u2502"]],
+      ["solid keeps a visible line between two windows", ["solid", "unicode"], ["\u2500", "\u2502"]],
+      ["double under ascii draws the ascii pair", ["double", "ascii"], ["-", "|"]],
+      ["none under ascii draws the ascii pair", ["none", "ascii"], ["-", "|"]]
+    ]) { |pair| split_separators(pair[0].to_s, pair[1].to_s) }
+  end
+
   def self.main
     t = Carat::Testing.new("adapters_frame_presenter")
+
+    separator_checks(t)
 
     # Layout of three lines in a six-row frame.
     s = state_for(["one", "two", "three"], "a.txt")
@@ -414,17 +447,17 @@ module AdaptersFramePresenterTest
     f = draw(s, 6, 30)
     t.assert_equal(" NORMAL  [No Name]", f.row_text(4)[0, 18], "unnamed buffer")
 
-    # The cursor line's diagnostic in the message row.
+    # The cursor line's diagnostic after its code.
     s = state_for(["ab", "cd"], "a.rb")
     published = D::DiagnosticList.new
     published.add(D::Diagnostic.new(row: 0, col: 0, severity: 2, message: "unused"))
     published.add(D::Diagnostic.new(row: 1, col: 0, severity: 1, message: "x" * 80))
     s.buffer.set_diagnostics(published, ["X", "!", "i", "?"])
     f = draw(s, 6, 30)
-    t.assert_equal(["unused", D::Highlight::DIAGNOSTIC_WARN, "! "], [f.row_text(5).strip, f.cell(5, 0).hl, f.row_text(0)[0, 2]], "the cursor line's diagnostic in its severity's group, its sign in the gutter")
+    t.assert_equal(["!  1 ab  unused", D::Highlight::MESSAGE_DIM, D::Highlight::NORMAL, ""], [f.row_text(0).strip, f.cell(0, 9).hl, f.cell(0, 6).hl, f.row_text(5).strip], "the cursor line's diagnostic after its code in MsgDim, its sign in the gutter, the message row blank")
     s.window.cursor.row = 1
     f = draw(s, 6, 30)
-    t.assert_equal(["x" * 30, D::Highlight::DIAGNOSTIC_ERROR], [f.row_text(5), f.cell(5, 29).hl], "a long message is cut at the screen's width")
+    t.assert_equal(["X  2 cd  " + "x" * 20 + "\u2026", D::Highlight::MESSAGE_DIM, ""], [f.row_text(1), f.cell(1, 29).hl, f.row_text(5).strip], "a long message is cut with an ellipsis at the window's edge")
     s.show("written", false)
     f = draw(s, 6, 30)
     t.assert_equal("written", f.row_text(5).strip, "a pending message wins over the diagnostic")
@@ -730,18 +763,20 @@ module AdaptersFramePresenterTest
     t.assert_equal(["-", "|"], separator_chars(f), "the cells in WinSeparator are the ascii separators | and -")
 
     # No byte above 127 in an ascii frame: two listed tabs, both splits, a
-    # modified buffer, and progress at 40 percent; the same frame in the
+    # modified buffer, and a progress shown; the same frame in the
     # unicode set holds box drawing and shapes.
     LISTED.add(s.buffer)
     other = D::Buffer.new(lines: ["zz"], path: "b.txt", line_ending: "\n")
     LISTED.add(other)
     s.buffer.mark_unsaved
-    SLOTS.set_progress("Indexing", "", 40)
+    SLOTS.set_progress("Indexing", "", 40, 10.0)
+    SLOTS.advance(11.0, false)
     f = draw(s, 12, 80)
-    t.assert_equal([true, true, true], [f.row_text(0).include?("a.txt"), f.text_rows.join("\n").include?("Indexing ####------"), ascii_frame?(f)], "an ascii frame with tabs, splits, a modified buffer, and progress holds no code point above 127")
+    t.assert_equal([true, true, true], [f.row_text(0).include?("a.txt"), f.text_rows.join("\n").include?("Indexing... "), ascii_frame?(f)], "an ascii frame with tabs, splits, a modified buffer, and progress holds no code point above 127")
     s.options.icons = "unicode"
     t.assert_equal(false, ascii_frame?(draw(s, 12, 80)), "the same frame in the unicode set holds code points above 127")
-    SLOTS.clear_progress
+    SLOTS.clear_progress(12.0)
+    SLOTS.advance(20.0, false)
     LISTED.remove(other)
     LISTED.remove(s.buffer)
 
@@ -829,7 +864,7 @@ module AdaptersFramePresenterTest
       s.buffer.place_sign("test", 0, row, D::Icons.glyph(icon, "unicode"), D::Highlight.sign_group(icon))
     end
     f = draw(s, 7, 20)
-    t.assert_equal(["✖  1 e", "▲  2 w", "┃  3 a", "┇  4 c"], [f.row_text(0), f.row_text(1), f.row_text(2), f.row_text(3)], "each sign's glyph in its column")
+    t.assert_equal(["✖  1 e", "▲  2 w", "▎  3 a", "▎  4 c"], [f.row_text(0), f.row_text(1), f.row_text(2), f.row_text(3)], "each sign's glyph in its column")
     t.assert_equal([D::Highlight::DIAGNOSTIC_ERROR, D::Highlight::DIAGNOSTIC_WARN, D::Highlight::ADDED, D::Highlight::CHANGED, D::Highlight::SIGN_COLUMN], [f.cell(0, 0).hl, f.cell(1, 0).hl, f.cell(2, 0).hl, f.cell(3, 0).hl, f.cell(4, 0).hl], "each sign in its kind's group, the blank cell in SignColumn")
     ["carat-dark", "carat-light"].each do |name|
       theme = D::Themes.find(name, "terminal")
@@ -883,16 +918,16 @@ module AdaptersFramePresenterTest
     s.options.cursorline = false
     f = draw(s, 6, 40)
     # Scenario: The current row is a full-width highlight (a plugin's marked
-    # scratch row). The row is PmenuSel across the 12 cells of the window on
+    # scratch row). The row is PmenuLabelSel across the 12 cells of the window on
     # the sidebar's layer with PmenuMarkSel in the first, the cursor-line
     # layer under it; the next frame after the mark moves repaints the two
-    # rows; Scenario: Under NO_COLOR only the bar is drawn.
+    # rows; Scenario: Under NO_COLOR the bar and the bold label are drawn.
     scratch.marked_row = 0
     f = draw(s, 6, 40)
-    t.assert_equal([side_layer + D::Highlight::POPUP_MENU_MARK_SELECTED, side_layer + D::Highlight::POPUP_MENU_SELECTED, side_layer + D::Highlight::POPUP_MENU_SELECTED, D::Highlight::LINE_NUMBER], [f.cell(0, 0).hl, f.cell(0, 5).hl, f.cell(0, 11).hl, f.cell(0, 13).hl], "the marked row is a full-width highlight with the bar in its first cell, ending at the window's edge")
+    t.assert_equal([side_layer + D::Highlight::POPUP_MENU_MARK_SELECTED, side_layer + D::Highlight::POPUP_MENU_LABEL_SELECTED, side_layer + D::Highlight::POPUP_MENU_LABEL_SELECTED, D::Highlight::LINE_NUMBER], [f.cell(0, 0).hl, f.cell(0, 5).hl, f.cell(0, 11).hl, f.cell(0, 13).hl], "the marked row is a full-width highlight with the bar in its first cell and a bold label after it, ending at the window's edge")
     s.options.cursorline = true
     f = draw(s, 6, 40)
-    t.assert_equal([side_layer + D::Highlight::POPUP_MENU_MARK_SELECTED, side_layer + D::Highlight::POPUP_MENU_SELECTED], [f.cell(0, 0).hl, f.cell(0, 5).hl], "the highlight wins over the cursor-line layer")
+    t.assert_equal([side_layer + D::Highlight::POPUP_MENU_MARK_SELECTED, side_layer + D::Highlight::POPUP_MENU_LABEL_SELECTED], [f.cell(0, 0).hl, f.cell(0, 5).hl], "the highlight wins over the cursor-line layer")
     s.options.cursorline = false
     scratch.marked_row = -1
     f = draw(s, 6, 40)
@@ -900,7 +935,7 @@ module AdaptersFramePresenterTest
     P.plain = true
     scratch.marked_row = 0
     f = draw(s, 6, 40)
-    t.assert_equal([side_layer + D::Highlight::POPUP_MENU_MARK_SELECTED, side_layer + D::Highlight::NORMAL], [f.cell(0, 0).hl, f.cell(0, 5).hl], "Under NO_COLOR only the bar is drawn")
+    t.assert_equal([side_layer + D::Highlight::POPUP_MENU_MARK_SELECTED, side_layer + D::Highlight::POPUP_MENU_LABEL_SELECTED], [f.cell(0, 0).hl, f.cell(0, 5).hl], "Under NO_COLOR the bar and the bold label are drawn")
     P.plain = false
     scratch.marked_row = -1
     s.tab.layout.split(0, true, 0, 5)
@@ -944,7 +979,7 @@ module AdaptersFramePresenterTest
       label = mode[0]
       bare = mode[1] || mode[2]
       t.assert_equal([false, " carat · main", "  a.txt    b.txt", D::Highlight::TAB_LINE_SELECTED, bare ? D::Highlight::NORMAL : D::Highlight::TAB_LINE_FILL, bare ? D::Highlight::NORMAL : D::Highlight::TAB_LINE], [f.row_text(0).include?("\u2502"), f.row_text(0)[0, 13], f.row_text(0)[31, 16], f.cell(0, 31).hl, f.cell(0, 79).hl, f.cell(0, 43).hl], "the tab row has no separator glyph, the head over the sidebar, the first tab at the editor's first column, no fill and Normal names under 16 colors and NO_COLOR: #{label}")
-      t.assert_equal([" ", D::Highlight::SIDEBAR_LAYER + D::Highlight::NORMAL, D::Highlight::SIDEBAR_LAYER + D::Highlight::NON_TEXT, D::Highlight::SIDEBAR_LAYER + D::Highlight::MESSAGE_DIM], [f.cell(0, 30).char, f.cell(0, 0).hl, f.cell(0, 7).hl, f.cell(0, 9).hl], "the head's cells are in the sidebar's layer, the project, the dot, and the branch in their groups: #{label}")
+      t.assert_equal([" ", D::Highlight::SIDEBAR_LAYER + D::Highlight::NORMAL, D::Highlight::SIDEBAR_LAYER + D::Highlight::SIDEBAR_DOT, D::Highlight::SIDEBAR_LAYER + D::Highlight::SIDEBAR_BRANCH], [f.cell(0, 30).char, f.cell(0, 0).hl, f.cell(0, 7).hl, f.cell(0, 9).hl], "the head's cells are in the sidebar's layer, the project, the dot, and the branch in their own groups: #{label}")
       sidebar_tildes = 0
       r = 1
       while r <= 5

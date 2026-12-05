@@ -600,7 +600,7 @@ module Carat
         @wiring.record("show_key_hints", "open_float", @open_float)
         @wiring.record("show_key_hints", "hide_key_hints", @hide_key_hints)
         @start_screen = Domain::StartScreen.new
-        @controller = InputController.new(terminal: terminal, clock: clock, decoder: KeyDecoder.new, handle_key: @handle_key, input: @input, start_screen: @start_screen, services: @services, show_completion: @show_completion, completion_request: completions.request, show_hover: @show_hover, hover: @hover, show_definition: @show_definition, show_signature: @show_signature, signature: @signature, show_key_hints: @show_key_hints, notices: @notices, plugins: @plugins, tasks: tasks)
+        @controller = InputController.new(terminal: terminal, clock: clock, decoder: KeyDecoder.new, handle_key: @handle_key, input: @input, start_screen: @start_screen, services: @services, show_completion: @show_completion, completion_request: completions.request, show_hover: @show_hover, hover: @hover, show_definition: @show_definition, show_signature: @show_signature, signature: @signature, show_key_hints: @show_key_hints, notices: @notices, plugins: @plugins, tasks: tasks, slots: @status_slots)
         @frame_presenter = FramePresenter.new(input: @input, plugin_ui: @plugin_ui, cache: @cache, last_search: @last_search, search_prompt: @search_prompt, palette: @palette, start_screen: @start_screen, status_bar: StatusBar.new(plugin_ui: @plugin_ui, slots: @status_slots), tab_bar: TabBar.new(buffers: @buffers), winbar: Winbar.new(symbols: @symbols), float_painter: FloatPainter.new(cache: @cache, notices: @notices))
         @screen_presenter = ScreenPresenter.new(terminal: terminal, theme: Domain::Themes.find(@state.options.theme, @state.options.background), colors: terminal.colors)
       end
@@ -622,7 +622,7 @@ module Carat
         @frame_presenter.plain = @terminal.no_color?
         @frame_presenter.basic_colors = @terminal.colors == Domain::ColorDepth::COLORS_16
         if options.startscreen && (path.empty? || @files.stat(path).directory)
-          @start_screen.start(@clock.now, !options.reducedmotion, Domain::StartArt.from_plain(@terminal.no_color?))
+          @start_screen.start(@clock.now, !options.reducedmotion, Domain::StartArt.from_depth(@terminal.no_color?, @terminal.colors == Domain::ColorDepth::COLORS_16, Carat::VERSION))
         elsif !path.empty?
           report(@state, @open_file.call(@state, path))
         end

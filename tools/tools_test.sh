@@ -1953,7 +1953,7 @@ EOF
 chmod +x "$work/bin/fake-keys"
 printf 'a 10\nb 10\n' > "$work/budget/figures"
 printf 'a 30\nb 10\n' > "$work/budget/figures_a_high"
-printf 'lh-float 25.0\nfinder 376.0\npalette 280.5\n' > "$work/budget/picker_figures"
+printf 'lh-float 25.0\nfinder 376.0\npalette 280.5\ngrep 684.0\n' > "$work/budget/picker_figures"
 # The benchmark runner, found from the tools directory's parent.
 bench_sh=$(dirname "$here")/bench/run.sh
 # bench_run ARGS...: the runner over the fake at the keys make bench-budget
@@ -1977,7 +1977,7 @@ expect "bench/run.sh: the default scenarios hold the finder scenario" 0 "^finder
 expect "bench/run.sh: the default scenarios hold the palette scenario" 0 "^palette " bench_run
 # The maxima make bench-budget runs, read from its recipe without running it.
 picker_budgets=$(env -u MAKEFLAGS -u MFLAGS -u MAKELEVEL make -n -s --no-print-directory -C "$here/.." bench-budget 2> /dev/null | sed -n 's/.*--budgets "\([^"]*\)".*/\1/p')
-expect "make bench-budget: the recipe checks the float, finder, and palette maxima" 0 "^lh-float:[0-9]+ finder:[0-9]+ palette:[0-9]+$" echo "$picker_budgets"
+expect "make bench-budget: the recipe checks the float, finder, palette, and grep maxima" 0 "^lh-float:[0-9]+ finder:[0-9]+ palette:[0-9]+ grep:[0-9]+$" echo "$picker_budgets"
 # The figures the maxima were set from, in objects per key.
 FIGURES="$work/budget/picker_figures"
 expect "make bench-budget: the maxima pass the recorded figures" 0 "budget: palette allocates 280[.]5 objects" bench_run --budgets "$picker_budgets"
@@ -1985,6 +1985,7 @@ MULT=2
 expect "make bench-budget: a doubled float figure fails" 1 "exceeded: lh-float allocates 50[.]0 objects" bench_run --budgets "$picker_budgets"
 expect "make bench-budget: a doubled finder figure fails" 1 "exceeded: finder allocates 752[.]0 objects" bench_run --budgets "$picker_budgets"
 expect "make bench-budget: a doubled palette figure fails" 1 "exceeded: palette allocates 561[.]0 objects" bench_run --budgets "$picker_budgets"
+expect "make bench-budget: a doubled grep figure fails" 1 "exceeded: grep allocates 1368[.]0 objects" bench_run --budgets "$picker_budgets"
 MULT=1
 
 # The workflow (docs/workflow.md): its own tests run as one case here,
@@ -2063,7 +2064,7 @@ expect "async port: an unknown group is refused" 2 "^unknown group: nope$" sh "$
 mkdir -p "$work/async_port"
 expect "async port: a directory without the architecture fails the architecture group" 1 '^fail: docs/architecture[.]md holds no section ## Principles$' sh -c 'cd "$1" && sh "$2" architecture' _ "$work/async_port" "$here/async_port_test.sh"
 expect "async port: a directory without the architecture fails the architecture-kept group" 1 '^fail: docs/architecture[.]md does not keep: where Neovim behavior is obscure' sh -c 'cd "$1" && sh "$2" architecture-kept' _ "$work/async_port" "$here/async_port_test.sh"
-expect "async port: a directory without the plugin API fails the plugin-version group" 1 '^fail: carat/plugin_api[.]rb does not say MINOR = 18$' sh -c 'cd "$1" && sh "$2" plugin-version' _ "$work/async_port" "$here/async_port_test.sh"
+expect "async port: a directory without the plugin API fails the plugin-version group" 1 '^fail: carat/plugin_api[.]rb does not say MINOR = 21$' sh -c 'cd "$1" && sh "$2" plugin-version' _ "$work/async_port" "$here/async_port_test.sh"
 expect "async port: a directory without the idle task fails the idle-wording group" 1 '^fail: the header of carat/adapters/idle_task[.]rb does not say: next pass$' sh -c 'cd "$1" && sh "$2" idle-wording' _ "$work/async_port" "$here/async_port_test.sh"
 expect "async port: a directory without the idle task fails the idle-wrap group" 1 '^fail: carat/adapters/idle_task[.]rb does not exist$' sh -c 'cd "$1" && sh "$2" idle-wrap' _ "$work/async_port" "$here/async_port_test.sh"
 expect "async port: a directory without the AsyncTask fails the crash-doc group" 1 '^fail: the header of carat/domain/async_task[.]rb does not say: cancels itself is abandoned once$' sh -c 'cd "$1" && sh "$2" crash-doc' _ "$work/async_port" "$here/async_port_test.sh"
@@ -2096,6 +2097,8 @@ expect "guard lows: the scenario-names group passes" 0 '^ok   guard lows: scenar
 expect "guard lows: the readme-ranges group passes" 0 '^ok   guard lows: readme-ranges$' sh "$here/guard_lows_test.sh" readme-ranges
 expect "guard lows: the task-ids group passes" 0 '^ok   guard lows: task-ids$' sh "$here/guard_lows_test.sh" task-ids
 expect "guard lows: the commit-scopes group passes" 0 '^ok   guard lows: commit-scopes$' sh "$here/guard_lows_test.sh" commit-scopes
+expect "guard lows: the commit-scopes-proofs group passes" 0 '^ok   guard lows: commit-scopes-proofs$' sh "$here/guard_lows_test.sh" commit-scopes-proofs
+expect "guard lows: the commit-scopes-once group passes" 0 '^ok   guard lows: commit-scopes-once$' sh "$here/guard_lows_test.sh" commit-scopes-once
 
 # The commit-scopes group judges the task scopes of a branch against the
 # tasks.md of the change the branch adds, whatever the branch is named; a
@@ -2114,7 +2117,7 @@ scopes_case() {
 }
 expect "guard lows: a branch whose own change holds its task numbers passes commit-scopes" 0 '^ok   guard lows: commit-scopes$' scopes_case scopes-own own 3-2
 expect "guard lows: a branch whose own change lacks a task number fails commit-scopes" 1 '^  \|  t3-9$' scopes_case scopes-lack own 3-9
-expect "guard lows: a branch that adds no change fails commit-scopes" 1 '^  \|  t3-2$' scopes_case scopes-none none 3-2
+expect "guard lows: a branch that adds no change fails commit-scopes" 1 '^  \| .*t3-2$' scopes_case scopes-none none 3-2
 
 # The commit subject guard's test (tools/commit_subject_guard_test.sh): an
 # unknown group is refused, and each group passes. A group added to that

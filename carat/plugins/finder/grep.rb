@@ -38,6 +38,7 @@ module Carat
         LINE_BUDGET = 30_000
         SLICE_FILES = 32
         SLICE_BYTES = 1_048_576
+        MAX_MATCHES = 8
 
         # @rbs @files: Array[String]
         # @rbs @file_of: Array[Integer]
@@ -47,7 +48,6 @@ module Carat
         # @rbs @texts: Array[String]
         # @rbs @found: Array[Integer]
         # @rbs @scanned: Integer
-        # @rbs @matched_files: Integer
         # @rbs @hits: Array[Integer]
         # @rbs @terms: Array[String]
         # @rbs @capped: bool
@@ -55,6 +55,7 @@ module Carat
         # @rbs @listed: Array[String]
         # @rbs @next_file: Integer
         # @rbs @read_bytes: Integer
+        # @rbs @marked: Integer
 
         #: () -> void
         def initialize
@@ -66,7 +67,6 @@ module Carat
           @texts = Grep.no_strings
           @found = Grep.no_ints
           @scanned = 0
-          @matched_files = 0
           @hits = Grep.no_ints
           @terms = Grep.no_strings
           @capped = false
@@ -74,6 +74,7 @@ module Carat
           @listed = Grep.no_strings
           @next_file = 0
           @read_bytes = 0
+          @marked = -1
         end
 
         # Sets the files to read, paths relative to root, none read yet.
@@ -171,18 +172,16 @@ module Carat
           @hits.length
         end
 
-        # The counts for the title: "F of M files, L of N lines", the
-        # files the rows show, the files with a match, the matching lines,
-        # and the stored lines; a "+" after M and L while the search left
-        # lines unchecked, and after N a "+" when the store cap cut the tree
-        # or a "…" while files are still being read.
+        # The count for the title, the one `Name N/M` form of every picker:
+        # "L/N", the matching lines over the stored lines; a "+" after L
+        # while the search left lines unchecked, and after N a "+" when the
+        # store cap cut the tree or a "…" while files are still being read.
         #: () -> String
         def counts
           more = !@terms.empty? && @scanned < @texts.length ? "+" : ""
-          shown = @matched_files > MAX_ROWS ? MAX_ROWS : @matched_files
           stored = @capped ? "#{@texts.length}+" : @texts.length.to_s
           stored = "#{@texts.length}…" if loading?
-          "#{shown} of #{@matched_files}#{more} files, #{@found.length}#{more} of #{stored} lines"
+          "#{@found.length}#{more}/#{stored}"
         end
 
         # The row as shown after mark, the list's own prefix: path, line
@@ -196,6 +195,40 @@ module Carat
           text = @texts[i]
           return "#{mark}#{file}:#{@numbers[i]}: #{text}" if SafeText.plain?(file) && SafeText.plain?(text)
           mark + SafeText.of("#{file}:#{@numbers[i]}: #{text}")
+        end
+
+        # The characters of the row's path up to and including its last
+        # "/", 0 for a path with no folder or one a row shows changed (a
+        # control byte or invalid UTF-8).
+        #: (Integer) -> Integer
+        def folder_chars(row)
+          file = @files[@file_of[@hits[row]]]
+          return 0 unless SafeText.plain?(file)
+          Matcher.char_column(file, Matcher.name_start(file))
+        end
+
+        # Appends to out the places of the row's text where the query's terms
+        # lie, as pairs of a column and a length in characters counted from
+        # the first character after the list's mark, at most MAX_MATCHES
+        # pairs; none for a row shown changed (SafeText).
+        #: (Integer, Array[Integer]) -> void
+        def match_columns(row, out)
+          i = @hits[row]
+          file = @files[@file_of[i]]
+          text = @texts[i]
+          return unless SafeText.plain?(file) && SafeText.plain?(text)
+          prefix = file.length + 1 + Grep.digits(@numbers[i]) + 2
+          t = 0
+          while t < @terms.length
+            term = @terms[t]
+            j = Matcher.find(term, text, 0)
+            while j >= 0 && out.length < 2 * MAX_MATCHES
+              out << prefix + Matcher.char_column(text, j)
+              out << Matcher.char_column(term, term.bytesize)
+              j = Matcher.find(term, text, j + term.bytesize)
+            end
+            t += 1
+          end
         end
 
         # The index of the stored line the row shows.
@@ -233,11 +266,13 @@ module Carat
         # store cap when it cut the file), and shorter when the file is. A
         # line the store skipped for being empty shows as an empty line,
         # the empty lines at the file's end too; the row's line starts with
-        # mark and every other line with other. Each line is safe and shows
-        # at most MAX_BYTES bytes, as stored; no file is read.
+        # mark and every other line with other (marked_row tells its index).
+        # Each line is safe and shows at most MAX_BYTES bytes, as stored;
+        # no file is read.
         #: (Integer, Integer, String, String) -> Array[String]
         def preview(row, height, mark, other)
           at = @hits[row]
+          @marked = -1
           file = @file_of[at]
           first = @starts[file]
           stop = file + 1 < @starts.length ? @starts[file + 1] : @texts.length
@@ -254,6 +289,7 @@ module Carat
           n = top
           while n < top + height && n <= last
             if j < stop && @numbers[j] == n
+              @marked = out.length if n == wanted
               out << (n == wanted ? mark : other) + SafeText.of(@texts[j])
               j += 1
             else
@@ -262,6 +298,13 @@ module Carat
             n += 1
           end
           out
+        end
+
+        # The index, among the lines of the last preview, of the row's line
+        # that it marked.
+        #: () -> Integer
+        def marked_row
+          @marked
         end
 
         # The 1-based line number of the row in its file.
@@ -288,6 +331,17 @@ module Carat
           out = [""]
           out.clear
           out
+        end
+
+        # The decimal digits of a line number, without the String to_s makes.
+        #: (Integer) -> Integer
+        def self.digits(n)
+          count = 1
+          while n >= 10
+            n /= 10
+            count += 1
+          end
+          count
         end
 
         # An empty list the compiler types as integers.
@@ -394,7 +448,6 @@ module Carat
             end
             ends << sorted.length
           end
-          @matched_files = ends.length
           active = Grep.no_ints
           r = 0
           while r < ends.length

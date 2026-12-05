@@ -12,6 +12,7 @@ module Carat
       attr_accessor :rows #: Integer
       attr_accessor :cols #: Integer
       attr_writer :no_color #: bool
+      attr_writer :colors #: Integer
       attr_reader :entered #: Integer
       attr_reader :left #: Integer
 

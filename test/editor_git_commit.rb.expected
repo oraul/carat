@@ -1,4 +1,4 @@
-ok   the plugin API is 2.20, the version that adds the push and pull request
+ok   the plugin API has 2.20, the version that adds the push and pull request
 ok   c opens a prompt for the message and runs nothing yet
 ok   Enter asks for the filter drivers first and starts no commit yet
 ok   the job's first line says hooks and signing are off

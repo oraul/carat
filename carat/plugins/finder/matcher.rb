@@ -20,8 +20,10 @@ module Carat
       # matches best first, a shorter path first among equal scores, then
       # by listing. find, word_start?, and word_end? serve the grep
       # picker's substring search (word_byte? and camel? are theirs, and
-      # boundary?'s, to share). word_at reads the word under the cursor for
-      # the grep picker's word action; it allocates its one result.
+      # boundary?'s, to share). pieces tells the places a path's score came
+      # from, for the matched letters of a row. word_at reads the word
+      # under the cursor for the grep picker's word action; it allocates
+      # its one result.
       module Matcher
         # A run match scores MAX_RUNS + 1 - runs: MAX_RUNS - 1 at two runs, 1 at
         # MAX_RUNS. Every substring score, from ELSEWHERE up, is above it
@@ -60,6 +62,41 @@ module Carat
           return 0 if worst < 0
           sum = SUM_ROOM - 1 if sum >= SUM_ROOM
           (worst * SUM_ROOM) + sum
+        end
+
+        # Appends to out the pieces of the path the query's terms matched, as
+        # pairs of a byte start and a byte length: for each term the place
+        # term_score ranked it by (a hit that starts a word before any
+        # other in the same tier, a substring before runs). The path must
+        # match the query; a term with no match adds nothing.
+        #: (String, String, Array[Integer]) -> void
+        def self.pieces(query, path, out)
+          size = query.bytesize
+          i = 0
+          while i < size
+            if query.getbyte(i).to_i == 0x20
+              i += 1
+            else
+              stop = i
+              stop += 1 while stop < size && query.getbyte(stop).to_i != 0x20
+              term_pieces(query, i, stop, path, out)
+              i = stop
+            end
+          end
+        end
+
+        # The characters before byte b of the text: the bytes that do not
+        # continue a character, counted in place, since a row asks for it
+        # several times at every key.
+        #: (String, Integer) -> Integer
+        def self.char_column(text, b)
+          n = 0
+          i = 0
+          while i < b
+            n += 1 if (text.getbyte(i).to_i & 0xC0) != 0x80
+            i += 1
+          end
+          n
         end
 
         # The sort key of a match: higher for a better score, then for a
@@ -109,6 +146,66 @@ module Carat
             runs += 1
           end
           -1
+        end
+
+        # The pieces of one term, bytes from from to stop of the query, as
+        # term_score finds its score: the hit in the file name, else the
+        # hit elsewhere, else the runs.
+        #: (String, Integer, Integer, String, Array[Integer]) -> void
+        def self.term_pieces(query, from, stop, path, out)
+          at = substring_hit(query, from, stop, path, name_start(path))
+          at = substring_hit(query, from, stop, path, 0) if at < 0
+          if at >= 0
+            out << at
+            out << stop - from
+            return
+          end
+          runs = 2
+          while runs <= MAX_RUNS
+            return if runs_pieces?(query, from, stop, path, 0, runs, true, out)
+            runs += 1
+          end
+        end
+
+        # The byte of the first hit of the term from start that starts a
+        # segment or word, else the first hit; -1 when there is none.
+        #: (String, Integer, Integer, String, Integer) -> Integer
+        def self.substring_hit(query, from, stop, path, start)
+          first = find_in(query, from, stop, path, start)
+          j = first
+          while j >= 0
+            return j if boundary?(path, j)
+            j = find_in(query, from, stop, path, j + 1)
+          end
+          first
+        end
+
+        # runs_match? that also appends the pieces of the runs it found, a
+        # byte start and a byte length each, once the whole match holds, so
+        # a failed branch adds nothing.
+        #: (String, Integer, Integer, String, Integer, Integer, bool, Array[Integer]) -> bool
+        def self.runs_pieces?(query, q, stop, path, p, left, anywhere, out)
+          return true if q >= stop
+          return false if left == 0
+          size = path.bytesize
+          want = stop - q
+          covered = 0
+          s = p
+          while s < size && covered < want
+            if (anywhere || boundary?(path, s)) && lower(path.getbyte(s).to_i) == lower(query.getbyte(q).to_i)
+              reach = run_length(query, q, stop, path, s)
+              while covered < reach
+                covered += 1
+                if runs_pieces?(query, q + covered, stop, path, s + covered, left - 1, false, out)
+                  out << s
+                  out << covered
+                  return true
+                end
+              end
+            end
+            s += 1
+          end
+          false
         end
 
         # The score of the term, bytes from from to stop of the query, as a

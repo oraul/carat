@@ -1,0 +1,11 @@
+ok   The finder's empty list names the key that leaves: one sentence, no row
+ok   The finder's empty list is dim: every cell of the sentence in PmenuExtra
+ok   The grep picker's empty list names the key that leaves, dim
+ok   The empty list under NO_COLOR keeps the sentence and its group plain
+ok   The grep picker's hint stays before any text is typed
+ok   The explorer's empty folder reads one sentence with its key, and no other row
+ok   The explorer's empty folder is dim: its sentence in the comment group
+ok   the key the sentence names creates in the root
+ok   the tree lists the new file in place of the sentence
+ok   The empty folder's sentence under option.icons unicode is the same
+editor_empty_states: 10 passed, 0 failed

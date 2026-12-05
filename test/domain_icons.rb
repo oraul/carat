@@ -25,6 +25,11 @@ module DomainIconsTest
     kinds.uniq.join(",")
   end
 
+  # The names whose glyph in the set is the glyph.
+  def self.holders(glyph, set)
+    I::NAMES.select { |name| I.glyph(name, set) == glyph }
+  end
+
   def self.main
     t = Carat::Testing.new("domain_icons")
 
@@ -32,13 +37,15 @@ module DomainIconsTest
     I::SETS.each do |set|
       I::NAMES.each do |name|
         expected = set == "nerd" ? "pua" : set
+        expected = "ascii" if set == "unicode" && name.start_with?("kind_")
         t.assert_equal(expected, classify(I.glyph(name, set)), "#{set} #{name} is a #{expected} glyph")
       end
     end
 
-    # Rows are [label, [name, set], glyph].
+    # Rows are [label, [name, set], glyph]. Scenario "Ascii folder" is the
+    # ascii closed folder row.
     t.cases([
-      ["ascii closed folder", ["folder_closed", "ascii"], "+"],
+      ["ascii closed folder", ["folder_closed", "ascii"], ">"],
       ["ascii open folder", ["folder_open", "ascii"], "-"],
       ["ascii error", ["error", "ascii"], "X"],
       ["ascii info", ["info", "ascii"], "i"],
@@ -49,22 +56,26 @@ module DomainIconsTest
       ["unknown set reads as the default, unicode", ["folder_closed", "emoji"], "▸"],
       ["ascii function kind", ["kind_function", "ascii"], "f"],
       ["ascii variable kind", ["kind_variable", "ascii"], "v"],
-      ["unicode class kind", ["kind_class", "unicode"], "◈"],
+      ["unicode class kind is a letter", ["kind_class", "unicode"], "C"],
+      ["unicode ruby icon", ["ruby", "unicode"], "◊"],
       # The ahead and behind glyphs per set
       ["the ahead and behind glyphs per set: unicode ahead", ["ahead", "unicode"], "↑"],
       ["unicode behind", ["behind", "unicode"], "↓"],
-      ["ascii ahead", ["ahead", "ascii"], "+"],
-      ["ascii behind", ["behind", "ascii"], "-"],
+      ["ascii ahead", ["ahead", "ascii"], "^"],
+      ["ascii behind", ["behind", "ascii"], "v"],
       # Scenario "The git sign glyphs per set"
-      ["the git sign glyphs per set: unicode git_added", ["git_added", "unicode"], "┃"],
-      ["unicode git_changed", ["git_changed", "unicode"], "┇"],
+      ["the git sign glyphs per set: unicode git_added", ["git_added", "unicode"], "▎"],
+      ["unicode git_changed", ["git_changed", "unicode"], "▎"],
       ["unicode git_deleted", ["git_deleted", "unicode"], "▁"],
+      ["unicode git_topdelete", ["git_topdelete", "unicode"], "▔"],
+      ["ascii git_topdelete", ["git_topdelete", "ascii"], "'"],
       ["ascii git_added", ["git_added", "ascii"], "+"],
       ["ascii git_changed", ["git_changed", "ascii"], "~"],
       ["ascii git_deleted", ["git_deleted", "ascii"], "_"],
       ["nerd git_added", ["git_added", "nerd"], "\u{F457}"],
       ["nerd git_changed", ["git_changed", "nerd"], "\u{F459}"],
-      ["nerd git_deleted", ["git_deleted", "nerd"], "\u{F458}"]
+      ["nerd git_deleted", ["git_deleted", "nerd"], "\u{F458}"],
+      ["nerd git_topdelete", ["git_topdelete", "nerd"], "\u{F458}"]
     ]) do |pair|
       I.glyph(pair[0], pair[1])
     end
@@ -80,7 +91,31 @@ module DomainIconsTest
       [glyph.codepoints.length, D::DisplayWidth.of(code), D::DisplayWidth.private_use?(code)]
     end
 
-    t.assert_equal(38, I::NAMES.length, "thirty-eight icon names, twelve of them completion kinds, two the branch counts, and three the git line signs")
+    t.assert_equal(39, I::NAMES.length, "thirty-nine icon names, twelve of them completion kinds, two the branch counts, and four the git line signs")
+
+    # Scenario "A clash settled". One meaning per glyph (docs/design.md
+    # section 4): the names holding each glyph of a clash, in a set. Rows are [label, [glyph, set], names].
+    t.table([
+      ["information alone holds ◆", ["◆", "unicode"], ["info"]],
+      ["no icon holds the AI's ◈", ["◈", "unicode"], []],
+      ["the closed folder alone holds ▸", ["▸", "unicode"], ["folder_closed"]],
+      ["the hint alone holds ◇", ["◇", "unicode"], ["hint"]],
+      ["JSON alone holds ▣", ["▣", "unicode"], ["json"]],
+      ["the scrollbar thumb's ┃ is no icon's", ["┃", "unicode"], []],
+      ["the bar ▎ is the current marker and the added and changed signs", ["▎", "unicode"], ["current", "git_added", "git_changed"]],
+      ["the added sign alone holds + in ascii", ["+", "ascii"], ["git_added"]]
+    ]) do |pair|
+      holders(pair[0], pair[1])
+    end
+
+    # Scenarios "Every kind in every set" and "A completion kind": completion
+    # kinds are letters in the unicode and the ascii sets, the
+    # same letter in both, so no kind shares a mark with another icon.
+    kinds = I::NAMES.select { |name| name.start_with?("kind_") }
+    t.table(kinds.map { |name| ["the #{name} glyph is a letter in unicode and the ascii letter", name, [true, I.glyph(name, "ascii")]] }) do |name|
+      glyph = I.glyph(name.to_s, "unicode")
+      [classify(glyph) == "ascii" && glyph =~ /\A[A-Za-z]\z/ ? true : false, glyph]
+    end
     t.assert_equal(["|", "▎"], [I.glyph("current", "ascii"), I.glyph("current", "unicode")], "the current marker is the bar ▎, a vertical bar in ascii")
     t.assert_equal(true, I.set?("unicode"), "unicode is a set")
     t.assert_equal(false, I.set?("emoji"), "emoji is not a set")

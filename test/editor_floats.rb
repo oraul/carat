@@ -112,13 +112,13 @@ module EditorFloatsTest
     # Editor-anchored float with a border and a title
     # The shipped border is rounded
     # Padding in NormalFloat
-    # A centered title
+    # A left title
     h = editor
     id = open(h, options("editor", 2, 4, 2, 10, true, "doc", 50, false), ["one", "two"])
     t.assert_equal(2, id, "the float's window gets the next window id")
     t.assert_equal([
       "  2 line 2",
-      "  3 ╭─── doc ────╮",
+      "  3 ╭ doc ───────╮",
       "  4 │ one        │",
       "  5 │ two        │",
       "  6 ╰────────────╯",
@@ -279,6 +279,7 @@ module EditorFloatsTest
     # Scenario: A row and spans styled.
     hl = D::Highlight
     sel = hl::POPUP_MENU_SELECTED
+    label = hl::POPUP_MENU_LABEL_SELECTED
     menu = hl::POPUP_MENU
     match = hl::POPUP_MENU_MATCH
     plain = hl::NORMAL_FLOAT
@@ -287,7 +288,7 @@ module EditorFloatsTest
     styled = h.plugins.window_requests.style_float("test", id, 1, ints([0, 0, 2, match, 1, 1, 2, match]))
     h.redraw
     h.redraw
-    t.assert_equal([true, [match, match, menu, menu], [sel, hl::POPUP_MENU_MATCH_SELECTED, hl::POPUP_MENU_MATCH_SELECTED, sel], [menu, menu, menu, menu]], [styled.ok, float_groups(h, 0, 4), float_groups(h, 1, 4), float_groups(h, 2, 4)], "A row and spans styled: the selected row in PmenuSel, the others in Pmenu, the span in PmenuMatch and on the selected row in PmenuMatchSel")
+    t.assert_equal([true, [match, match, menu, menu], [label, hl::POPUP_MENU_MATCH_SELECTED, hl::POPUP_MENU_MATCH_SELECTED, label], [menu, menu, menu, menu]], [styled.ok, float_groups(h, 0, 4), float_groups(h, 1, 4), float_groups(h, 2, 4)], "A row and spans styled: the selected row in PmenuLabelSel, the others in Pmenu, the span in PmenuMatch and on the selected row in PmenuMatchSel")
     drawn = [float_groups(h, 0, 10), float_groups(h, 1, 10), float_groups(h, 2, 10)]
     shown = h.screen
     h.resize(12, 40)
@@ -298,7 +299,7 @@ module EditorFloatsTest
     h.plugins.window_requests.style_float("test", id, 1, ints([2, 1, 3, match]))
     h.redraw
     drawn = [float_groups(h, 0, 5), float_groups(h, 1, 5), float_groups(h, 2, 5)]
-    t.assert_equal([count + 1, [menu, menu, menu, menu, menu], [sel, sel, sel, sel, sel], [menu, match, match, match, menu]], [h.state.tab.floats.at(0).style_count, drawn[0], drawn[1], drawn[2]], "A restyle repaints: the old spans are gone and the new one is drawn, with the lines and the selected row unchanged")
+    t.assert_equal([count + 1, [menu, menu, menu, menu, menu], [label, label, label, label, label], [menu, match, match, match, menu]], [h.state.tab.floats.at(0).style_count, drawn[0], drawn[1], drawn[2]], "A restyle repaints: the old spans are gone and the new one is drawn, with the lines and the selected row unchanged")
     h.resize(12, 40)
     t.assert_equal(drawn, [float_groups(h, 0, 5), float_groups(h, 1, 5), float_groups(h, 2, 5)], "the restyled float equals a full repaint")
 
@@ -332,7 +333,8 @@ module EditorFloatsTest
       ["a negative column", [-1, 0, -1, 2, match], "No span at column -1 length 2"],
       ["a length of zero", [-1, 0, 0, 0, match], "No span at column 0 length 0"],
       # Scenario: A float span starting past the longest span is refused
-      ["a column past the longest span", [-1, 0, 1_073_741_825, 2, match], "No span at column 1073741825 length 2"]
+      ["a column past the longest span", [-1, 0, 1_073_741_825, 2, match], "No span at column 1073741825 length 2"],
+      ["a column of 1 << 40", [-1, 0, 1 << 40, 1, match], "No span at column 1099511627776 length 1"]
     ]) do |row|
       values = ints(row)
       h.plugins.window_requests.style_float("test", id, values[0], values[1, 4]).message
@@ -351,7 +353,7 @@ module EditorFloatsTest
     styled = h.plugins.window_requests.style_float("test", id, 0, ints([0, 0, 1, mark, 0, 1, 4, label]))
     h.redraw
     window = float.window
-    t.assert_equal([true, [mark, label, label, label, label, sel], sel], [styled.ok, float_groups(h, 0, 6), hl.base(h.frame.hl_at(window.row, window.col - 1))], "The selected row's mark and label groups style a span: the first cell in PmenuMarkSel, the rest of alpha in PmenuLabelSel, the padding in PmenuSel")
+    t.assert_equal([true, [mark, label, label, label, label, label], sel], [styled.ok, float_groups(h, 0, 6), hl.base(h.frame.hl_at(window.row, window.col - 1))], "The selected row's mark and label groups style a span: the first cell in PmenuMarkSel, the rest of alpha in PmenuLabelSel, the padding in PmenuSel with no second bar")
     h.plugins.window_requests.style_float("test", id, -1, ints([]))
 
     # Scenario: Selected row spans under NO_COLOR.
@@ -376,6 +378,14 @@ module EditorFloatsTest
     multi = h.plugins.window_requests.style_float("test", id, -1, ints([0, 1, 1, match, 1, 0, 1 << 40, match]))
     h.redraw
     t.assert_equal([true, [plain, match, plain, plain], [match, plain, plain]], [multi.ok, float_groups(h, 0, 4), float_groups(h, 1, 3)], "a span over a multi-byte line counts code points, and a span past the line's end is cut there")
+
+    # A token of length 1 << 40 is cut to the line: the whole row is in
+    # the group and nothing past it, the same call giving a second row a
+    # token of length 1 << 40 from its last cell.
+    h.plugins.window_requests.set_float_lines("test", id, ["alpha", "beta"], "")
+    long = h.plugins.window_requests.style_float("test", id, -1, ints([0, 0, 1 << 40, match, 1, 3, 1 << 40, match]))
+    h.redraw
+    t.assert_equal([true, [match, match, match, match, match], [plain, plain, plain, match]], [long.ok, float_groups(h, 0, 5), float_groups(h, 1, 4)], "a token of length 1 << 40 is cut to its row: every cell of the first row, the last cell of the second")
 
     # Scenario: Another plugin's float is not styled.
     other = h.plugins.window_requests.style_float("other", id, 0, ints([]))
@@ -430,7 +440,7 @@ module EditorFloatsTest
       i += 1
     end
     t.assert_equal("Too many floating windows", h.plugins.window_requests.open_float("test", API::FloatOptions.at(0, 0, 1, 1), ["x"]).message, "a tab page holds sixteen floats")
-    t.assert_equal("2.20", API::VERSION, "the plugin API is 2.20")
+    t.assert_equal("2.21", API::VERSION, "the plugin API is 2.21")
 
     # Scenario: An offset out of range is refused.
     h = editor
@@ -450,7 +460,7 @@ module EditorFloatsTest
 
     # The frame: each border style and the ASCII form at a small and a
     # large screen. Scenarios: Each border style, The ASCII border, No
-    # border, A long title is cut, A notification follows the border style.
+    # border, A long title is cut at the left, A notification follows the border style.
     frames = [
       ["rounded", "", ["╭", "╮", "╰", "╯", "─", "│"]],
       ["single", "option.winborder single\n", ["┌", "┐", "└", "┘", "─", "│"]],
@@ -464,12 +474,12 @@ module EditorFloatsTest
       g = strings(Carat::Json.element(row, 2))
       small = configured(Carat::Json.element(row, 1).to_s, 12, 40)
       open(small, options("editor", 2, 4, 2, 10, true, "doc", 50, false), ["one", "two"])
-      expected = [g[0] + g[4] * 3 + " doc " + g[4] * 4 + g[1], g[5] + " one        " + g[5], g[5] + " two        " + g[5], g[2] + g[4] * 12 + g[3]]
+      expected = [g[0] + " doc " + g[4] * 7 + g[1], g[5] + " one        " + g[5], g[5] + " two        " + g[5], g[2] + g[4] * 12 + g[3]]
       got = [cells(small, 2, 4, 14), cells(small, 3, 4, 14), cells(small, 4, 4, 14), cells(small, 5, 4, 14)]
       t.assert_equal(expected, got, "frame #{name} at 40 by 12: #{got.join(" / ")}")
       large = configured(Carat::Json.element(row, 1).to_s, 36, 120)
       open(large, options("editor", 10, 30, 3, 50, true, "a longer title", 50, false), ["one", "two", "three"])
-      expected = [g[0] + g[4] * 18 + " a longer title " + g[4] * 18 + g[1], g[5] + " one" + " " * 48 + g[5], g[5] + " three" + " " * 46 + g[5], g[2] + g[4] * 52 + g[3]]
+      expected = [g[0] + " a longer title " + g[4] * 36 + g[1], g[5] + " one" + " " * 48 + g[5], g[5] + " three" + " " * 46 + g[5], g[2] + g[4] * 52 + g[3]]
       got = [cells(large, 10, 30, 54), cells(large, 11, 30, 54), cells(large, 13, 30, 54), cells(large, 14, 30, 54)]
       t.assert_equal(expected, got, "frame #{name} at 120 by 36: #{got.join(" / ")}")
     end
@@ -479,7 +489,7 @@ module EditorFloatsTest
     h.open("a.txt")
     open(h, options("editor", 2, 4, 2, 10, true, "doc", 50, false), ["one", "two"])
     got = [cells(h, 2, 4, 14), cells(h, 3, 4, 14), cells(h, 5, 4, 14)]
-    t.assert_equal(["+--- doc ----+", "| one        |", "+------------+"], got, "frame rounded under NO_COLOR: #{got.join(" / ")}")
+    t.assert_equal(["+ doc -------+", "| one        |", "+------------+"], got, "frame rounded under NO_COLOR: #{got.join(" / ")}")
     h = configured("option.winborder none\n", 12, 40)
     open(h, options("editor", 2, 4, 2, 10, true, "doc", 50, false), ["one", "two"])
     t.assert_equal(["  2 line 2", "  3  one        ", "  4  two        ", "  5 line 5"], [h.row(1).rstrip, cells(h, 2, 0, 16), cells(h, 3, 0, 16), h.row(4).rstrip], "with winborder none a bordered float has no edge and no title, its padding kept")
@@ -490,9 +500,9 @@ module EditorFloatsTest
     h = configured("option.winborder double\n", 12, 60)
     h.assembly.notices.add("disk almost full", D::MessageHistory::WARNING, h.clock.now)
     h.redraw
-    t.assert_equal(["╔════ Warning ═════╗", "║ disk almost full ║", "╚══════════════════╝"], [h.row(0)[39, 20], h.row(1)[39, 20], h.row(2)[39, 20]], "a notification box is drawn in the border style")
-    # Scenario: A notification title is centered like a float title.
-    t.assert_equal([D::Highlight::FLOAT_BORDER, D::Highlight::DIAGNOSTIC_WARN, D::Highlight::DIAGNOSTIC_WARN, D::Highlight::DIAGNOSTIC_WARN, D::Highlight::FLOAT_BORDER], [h.frame.hl_at(0, 43), h.frame.hl_at(0, 44), h.frame.hl_at(0, 48), h.frame.hl_at(0, 52), h.frame.hl_at(0, 53)], "A notification title is centered like a float title: the severity and its blanks in its group")
+    t.assert_equal(["╔ Warning ═════════╗", "║ disk almost full ║", "╚══════════════════╝"], [h.row(0)[39, 20], h.row(1)[39, 20], h.row(2)[39, 20]], "a notification box is drawn in the border style")
+    # Scenario: A notification title is at the left like a float title.
+    t.assert_equal([D::Highlight::FLOAT_BORDER, D::Highlight::DIAGNOSTIC_WARN, D::Highlight::DIAGNOSTIC_WARN, D::Highlight::DIAGNOSTIC_WARN, D::Highlight::FLOAT_BORDER], [h.frame.hl_at(0, 39), h.frame.hl_at(0, 40), h.frame.hl_at(0, 44), h.frame.hl_at(0, 48), h.frame.hl_at(0, 49)], "A notification title is at the left like a float title: the severity and its blanks in its group")
 
 
     # A float's own border style (set_float_border, API 2.13). Scenario:
@@ -510,7 +520,7 @@ module EditorFloatsTest
       id = open(h, options("editor", 2, 4, 2, 10, true, "doc", 50, false), ["one", "two"])
       set = h.plugins.window_requests.set_float_border("test", id, name)
       h.redraw
-      expected = [g[0] + g[4] * 3 + " doc " + g[4] * 4 + g[1], g[5] + " one        " + g[5], g[5] + " two        " + g[5], g[2] + g[4] * 12 + g[3]]
+      expected = [g[0] + " doc " + g[4] * 7 + g[1], g[5] + " one        " + g[5], g[5] + " two        " + g[5], g[2] + g[4] * 12 + g[3]]
       got = [cells(h, 2, 4, 14), cells(h, 3, 4, 14), cells(h, 4, 4, 14), cells(h, 5, 4, 14)]
       t.assert_equal([true, expected], [set.ok, got], "Each float border style: #{name} #{got.join(" / ")}")
     end
@@ -518,7 +528,7 @@ module EditorFloatsTest
     id = open(h, options("editor", 2, 4, 2, 10, true, "doc", 50, false), ["one", "two"])
     h.plugins.window_requests.set_float_border("test", id, "double")
     h.redraw
-    t.assert_equal("╔═══ doc ════╗", cells(h, 2, 4, 14), "the highlighted float draws its own double border")
+    t.assert_equal("╔ doc ═══════╗", cells(h, 2, 4, 14), "the highlighted float draws its own double border")
     t.assert_equal([D::Highlight::FLOAT_BORDER, D::Highlight::FLOAT_TITLE, D::Highlight::FLOAT_BORDER, D::Highlight::FLOAT_BORDER], [h.frame.hl_at(2, 4), h.frame.hl_at(2, 8), h.frame.hl_at(3, 4), h.frame.hl_at(5, 17)], "a float's own double border is in FloatBorder and its title in FloatTitle: #{cells(h, 2, 4, 14)}")
     # Scenario: A float border style in ASCII.
     h = configured("option.icons ascii\n", 12, 40)
@@ -526,7 +536,7 @@ module EditorFloatsTest
     h.plugins.window_requests.set_float_border("test", id, "double")
     h.redraw
     got = [cells(h, 2, 4, 14), cells(h, 3, 4, 14), cells(h, 5, 4, 14)]
-    t.assert_equal(["+--- doc ----+", "| one        |", "+------------+"], got, "A float border style in ASCII: double under option.icons ascii #{got.join(" / ")}")
+    t.assert_equal(["+ doc -------+", "| one        |", "+------------+"], got, "A float border style in ASCII: double under option.icons ascii #{got.join(" / ")}")
     h = configured("", 12, 40)
     h.terminal.no_color = true
     h.open("a.txt")
@@ -534,7 +544,7 @@ module EditorFloatsTest
     h.plugins.window_requests.set_float_border("test", id, "single")
     h.redraw
     got = [cells(h, 2, 4, 14), cells(h, 3, 4, 14), cells(h, 5, 4, 14)]
-    t.assert_equal(["+--- doc ----+", "| one        |", "+------------+"], got, "and single under NO_COLOR #{got.join(" / ")}")
+    t.assert_equal(["+ doc -------+", "| one        |", "+------------+"], got, "and single under NO_COLOR #{got.join(" / ")}")
     # Scenario: A float border style of none.
     h = editor
     id = open(h, options("editor", 2, 4, 2, 10, true, "doc", 50, false), ["one", "two"])
@@ -549,7 +559,7 @@ module EditorFloatsTest
     id = open(h, options("editor", 2, 4, 2, 10, false, "doc", 50, false), ["one", "two"])
     h.plugins.window_requests.set_float_border("test", id, "double")
     h.redraw
-    t.assert_equal(["╔═══ doc ════╗", "║ one        ║", "╚════════════╝"], [cells(h, 2, 4, 14), cells(h, 3, 4, 14), cells(h, 5, 4, 14)], "A float opened without a border gets one: double")
+    t.assert_equal(["╔ doc ═══════╗", "║ one        ║", "╚════════════╝"], [cells(h, 2, 4, 14), cells(h, 3, 4, 14), cells(h, 5, 4, 14)], "A float opened without a border gets one: double")
     h = editor
     open(h, options("editor", 2, 4, 2, 10, true, "doc", 50, true), ["one", "two"])
     current = h.plugins.window_requests.set_float_border("test", 0, "single")

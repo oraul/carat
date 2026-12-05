@@ -100,6 +100,24 @@ module EditorFinderGrepPreviewTest
     out
   end
 
+  # The groups, without their layer, of count cells of a screen row from
+  # column.
+  def self.preview_groups(h, row, column, count)
+    out = []
+    c = column
+    while c < column + count
+      out << Carat::Domain::Highlight.base(h.frame.hl_at(row, c))
+      c += 1
+    end
+    out
+  end
+
+  # A 24-bit color as the r;g;b of an SGR sequence.
+  def self.rgb(color)
+    c = color.to_i
+    "#{(c >> 16) & 255};#{(c >> 8) & 255};#{c & 255}"
+  end
+
   # The second float of the list, or "" when there is not exactly two.
   def self.second_float(all)
     all.length == 2 ? all[1].to_s : ""
@@ -198,6 +216,34 @@ module EditorFinderGrepPreviewTest
     t.assert_equal(g.state.tab.floats.at(1).spec.col.to_i, h.state.tab.floats.at(1).spec.col.to_i, "the grep preview starts where the file finder's does")
     h.type("<Esc>")
     t.assert_equal(0, h.state.tab.floats.count, "Esc closes the list and the preview")
+
+    # Scenario: The preview's matched line has the sapphire bar alone.
+    # docs/design.md section 8: the bar in PmenuMatch (sapphire, bold, on
+    # the float), the line's text and every other line in NormalFloat, no
+    # fill; under NO_COLOR the bar is the plain glyph.
+    dark = Carat::Domain::Themes.find("carat-dark", "terminal")
+    match = Carat::Domain::Highlight::POPUP_MENU_MATCH
+    plain = Carat::Domain::Highlight::NORMAL_FLOAT
+    h = editor_on(two_files, 120)
+    h.type("<Space>fgneedle")
+    preview = h.state.tab.floats.at(1).window
+    bar = preview.col
+    t.assert_equal([[plain, match, plain, plain, plain], [plain, plain, plain, plain, plain]], [preview_groups(h, preview.row + 1, bar - 1, 5), preview_groups(h, preview.row, bar - 1, 5)], "The preview's matched line has the sapphire bar alone: the padding, the space after the bar, and the text in NormalFloat, the bar in PmenuMatch, and the other lines' cells in NormalFloat")
+    sgr = Carat::Adapters::SgrTable.from_theme(dark, Carat::Domain::ColorDepth::TRUECOLOR)
+    drawn = sgr.at(h.frame.hl_at(preview.row + 1, bar))
+    t.assert_equal([true, false], [drawn.start_with?("\e[0;1;38;2;#{rgb(dark.fg(match))}"), drawn.include?("48;2;#{rgb(dark.bg(Carat::Domain::Highlight::POPUP_MENU_SELECTED))}")], "The matched line's bar under truecolor: sapphire and bold, on no selection fill")
+    sgr16 = Carat::Adapters::SgrTable.from_theme(dark, Carat::Domain::ColorDepth::COLORS_16)
+    drawn = sgr16.at(h.frame.hl_at(preview.row + 1, bar))
+    t.assert_equal([true, false], [drawn.start_with?("\e[0;1"), drawn.include?(";7")], "The matched line's bar at 16 colors: bold, not reversed, so no fill")
+    h.type("<C-n>")
+    preview = h.state.tab.floats.at(1).window
+    t.assert_equal([plain, match, plain], preview_groups(h, preview.row + 1, preview.col - 1, 3), "The bar follows the highlight: the next file's matched line has it")
+    plainly = Carat::Doubles::EditorHarness.new(files: two_files, config: Carat::Doubles::FixedConfig.with(""), rows: 24, cols: 120, plugins: [Carat::Plugins::Finder::Plugin.new])
+    plainly.terminal.no_color = true
+    plainly.open("docs/guide.md")
+    plainly.type("<Space>fgneedle")
+    preview = plainly.state.tab.floats.at(1).window
+    t.assert_equal([plain, plain, plain], preview_groups(plainly, preview.row + 1, preview.col - 1, 3), "The matched line's bar under NO_COLOR: the plain glyph in NormalFloat")
     t.finish
   end
 end

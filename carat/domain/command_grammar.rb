@@ -63,9 +63,11 @@ module Carat
         self.operator_key = 0
       end
 
-      # How a key reads in the pending-keys display.
+      # How a key reads in the pending-keys display: the space as `␣`, as
+      # the screens draw the leader.
       #: (Integer) -> String
       def self.display(code)
+        return "␣" if code == Key::SPACE
         Key.printable?(code) ? Key.char(code) : KeyNotation.format(code)
       end
 

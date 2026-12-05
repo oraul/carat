@@ -437,9 +437,9 @@ module Carat
       # whether the slot changed.
       #: (Domain::LanguageServer?) -> bool
       def show(server)
-        cleared = server.nil? || server.state != :indexing ? @slots.clear_progress : false
-        return @slots.set_lsp("", :none, 0) || cleared if server.nil?
-        @slots.set_lsp(server.name, server.state, server.percent) || cleared
+        @slots.clear_progress(@clock.now) if server.nil? || server.state != :indexing
+        return @slots.set_lsp("", :none, 0) if server.nil?
+        @slots.set_lsp(server.name, server.state, server.percent)
       end
 
       # Handles at most DRAIN_LIMIT queued messages; answers whether any.
@@ -1222,7 +1222,7 @@ module Carat
         title = Json.field(value, "title")
         message = Json.field(value, "message")
         given = percent.is_a?(Integer) || percent.is_a?(Float) ? bounded(percent.to_i, 0, 100) : -1
-        @slots.set_progress(kind == "begin" && title.is_a?(String) ? title.to_s : "", message.is_a?(String) ? message.to_s : "", given) unless kind == "end"
+        @slots.set_progress(kind == "begin" && title.is_a?(String) ? title.to_s : "", message.is_a?(String) ? message.to_s : "", given, @clock.now) unless kind == "end"
         if kind == "begin"
           server.tasks = server.tasks + 1
           server.percent = 0

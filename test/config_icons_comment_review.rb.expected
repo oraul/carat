@@ -1,0 +1,5 @@
+ok   the comment above option.icons is found
+ok   config/default.caratrc says progress spinner
+ok   the compiled mirror holds the same comment
+ok   default_config.rb says progress spinner
+config_icons_comment_review: 4 passed, 0 failed

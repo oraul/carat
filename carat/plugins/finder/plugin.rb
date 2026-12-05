@@ -44,11 +44,13 @@ module Carat
         PROMPT = "> "
         QUERY_ROWS = 1
         TITLE = "Files"
-        EMPTY = "No match"
+        EMPTY = "No matches  Esc close"
         MARK = "▎ "
         SPACE = "  "
         MARK_GROUP = "PmenuMarkSel"
         LABEL_GROUP = "PmenuLabelSel"
+        MATCH_GROUP = "PmenuMatch"
+        EXTRA_GROUP = "PmenuExtra"
         PREVIEW_COLUMNS = 100
         Z = 900
         OPEN = "plugin.finder.open"
@@ -64,6 +66,7 @@ module Carat
         RECENT_TITLE = "Recent"
         NOTHING_TO_RESUME = "No search to resume"
         HINT = "Type to search the files' lines"
+        FOOTER = "⏎ open ^s split ^v vsplit ^t tab"
         KEYS = [
           "keymap.cmdline <C-n> plugin.finder.next",
           "keymap.cmdline <Down> plugin.finder.next",
@@ -87,15 +90,25 @@ module Carat
         # @rbs @index: Grep
         # @rbs @load_task: Integer
         # @rbs @paths: Array[String]
+        # @rbs @spaced: Array[String]
+        # @rbs @marked_at: Integer
+        # @rbs @marked_text: String
         # @rbs @matches: Array[Integer]
         # @rbs @selected: Integer
         # @rbs @list_float: Integer
         # @rbs @prompt_float: Integer
+        # @rbs @footer_float: Integer
         # @rbs @preview_float: Integer
         # @rbs @list_box: String
         # @rbs @preview_box: String
+        # @rbs @preview_line: Integer
         # @rbs @rows: Integer
         # @rbs @cols: Integer
+        # @rbs @styled: bool
+        # @rbs @matched: bool
+        # @rbs @match_group: Integer
+        # @rbs @dimmed: bool
+        # @rbs @extra_group: Integer
         # @rbs @mark_group: Integer
         # @rbs @label_group: Integer
 
@@ -112,15 +125,25 @@ module Carat
           @open = false
           @root = ""
           @paths = Grep.no_strings
+          @spaced = Grep.no_strings
+          @marked_at = -1
+          @marked_text = ""
           @matches = []
           @selected = 0
           @list_float = 0
           @prompt_float = 0
+          @footer_float = 0
           @preview_float = 0
           @list_box = ""
           @preview_box = ""
+          @preview_line = -1
           @rows = 24
           @cols = 80
+          @styled = false
+          @matched = false
+          @match_group = 0
+          @dimmed = false
+          @extra_group = 0
           @mark_group = 0
           @label_group = 0
         end
@@ -158,8 +181,17 @@ module Carat
         #: (Carat::PluginApi::Host) -> void
         def activate(host)
           @host = host
-          @mark_group = host.syntax_group(MARK_GROUP).number
-          @label_group = host.syntax_group(LABEL_GROUP).number
+          mark = host.syntax_group(MARK_GROUP)
+          label = host.syntax_group(LABEL_GROUP)
+          @styled = mark.ok && label.ok
+          match = host.syntax_group(MATCH_GROUP)
+          @matched = match.ok
+          @match_group = match.number
+          extra = host.syntax_group(EXTRA_GROUP)
+          @dimmed = extra.ok
+          @extra_group = extra.number
+          @mark_group = mark.number
+          @label_group = label.number
         end
 
         #: () -> void
@@ -264,6 +296,8 @@ module Carat
           @root = root
           @paths = listing.lines
           @source = source
+          @spaced = Array.new(grep? ? 0 : @paths.length, "")
+          @marked_at = -1
           @index.start(root, @paths) if grep?
           @open = true
           filter(query)
@@ -464,6 +498,8 @@ module Carat
           @query = ""
           @index = Grep.new
           @paths = Grep.no_strings
+          @spaced = Grep.no_strings
+          @marked_at = -1
           @matches = []
           @selected = 0
         end
@@ -473,6 +509,7 @@ module Carat
           host.close_float(@list_float) if @list_float != 0
           @list_float = 0
           @prompt_float = 0
+          @footer_float = 0
           close_preview(host)
         end
 
@@ -481,15 +518,21 @@ module Carat
         def close_preview(host)
           host.close_float(@preview_float) if @preview_float != 0
           @preview_float = 0
+          @preview_line = -1
         end
 
         # Shows the list float, and the preview beside it on a wide
         # screen, for the matches and the highlight, sized from the frame
         # the host answers for a bordered float: the host's margin from
-        # each screen edge, the preview's box in the column after the
-        # list's, so the boxes share an edge under every border style. A
-        # float whose box is unchanged is refilled in place, so typing and
-        # moving the highlight keep the floats the finder opened.
+        # each screen edge, the preview's box starting in the list's last
+        # column under a drawn border, so the boxes share one edge, which
+        # the painter joins with tees, and in the column after it under
+        # none; the list's bottom border holds the picker's keys (FOOTER).
+        # A float whose box is unchanged is refilled in place, so typing
+        # and moving the highlight keep the floats the finder opened; the
+        # grep preview of the line it already shows is left as it is, since
+        # a key that kept the highlighted line would rebuild a screen of
+        # rows for the same text.
         #: (Carat::PluginApi::Host) -> void
         def refresh(host)
           cols = @cols
@@ -501,8 +544,9 @@ module Carat
           margin = box.margin
           frame = box.box_width(0)
           room = cols - 2 * margin
+          join = box.edge
           width = room - frame
-          width = (room - 2 * frame) / 2 if preview
+          width = (room - 2 * frame + join) / 2 if preview
           width = 1 if width < 1
           title = grep? ? "#{GREP_TITLE} #{@index.counts}" : "#{list_title} #{@matches.length}/#{@paths.length}"
           list = float_at(margin, height, width, title)
@@ -511,6 +555,7 @@ module Carat
           rows.insert(0, PROMPT + @query)
           @list_float = show_float(host, @list_float, @list_box == list_box, list, rows)
           attach_prompt(host)
+          attach_footer(host)
           style_list(host, rows, body)
           @list_box = list_box
           unless preview && !@matches.empty?
@@ -518,10 +563,14 @@ module Carat
             return
           end
           preview_title = grep? ? @index.shown_path(@matches[@selected]) : SafeText.of(selected_path)
-          shown = float_at(margin + width + frame, height, room - width - 2 * frame, preview_title)
+          shown = float_at(margin + width + frame - join, height, room - width - 2 * frame + join, preview_title)
           preview_box = box_key(shown)
+          line = grep? ? @index.line_at(@matches[@selected]) : -1
+          return if line >= 0 && @preview_float != 0 && @preview_box == preview_box && @preview_line == line
           @preview_float = show_float(host, @preview_float, @preview_box == preview_box, shown, preview_lines(host, height))
+          style_preview(host)
           @preview_box = preview_box
+          @preview_line = line
         end
 
         # Shows the typed text on the list float's first row, where the
@@ -531,6 +580,14 @@ module Carat
         def attach_prompt(host)
           return if @list_float == 0 || @prompt_float == @list_float
           @prompt_float = @list_float if host.float_prompt(@list_float).ok
+        end
+
+        # Gives the list float the keys of the picker in its bottom border,
+        # asked once for each float, as the prompt is.
+        #: (Carat::PluginApi::Host) -> void
+        def attach_footer(host)
+          return if @list_float == 0 || @footer_float == @list_float
+          @footer_float = @list_float if host.set_float_footer(@list_float, FOOTER).ok
         end
 
         # The list float's title word for the source.
@@ -593,11 +650,32 @@ module Carat
           top = list_top(height)
           r = top
           while r < top + height && r < matches.length
-            mark = r == @selected ? MARK : SPACE
-            lines << (grep? ? @index.row_text(matches[r], mark) : mark + SafeText.of(@paths[matches[r]]))
+            lines << (grep? ? @index.row_text(matches[r], r == @selected ? MARK : SPACE) : row_text(matches[r], r == @selected))
             r += 1
           end
           lines
+        end
+
+        # The row of the file list for the path at index: its mark, which
+        # is the bar on the highlighted row, and the path as SafeText shows
+        # it. A row is built once for each path, and once for the
+        # highlighted one, since the host copies the rows of every fill
+        # and a key would build a second string for each of them.
+        #: (Integer, bool) -> String
+        def row_text(index, chosen)
+          if chosen
+            if @marked_at != index
+              @marked_text = MARK + SafeText.of(@paths[index])
+              @marked_at = index
+            end
+            return @marked_text
+          end
+          text = @spaced[index]
+          if text.length == 0
+            text = SPACE + SafeText.of(@paths[index])
+            @spaced[index] = text
+          end
+          text
         end
 
         # The index of the match on the list float's first row: the
@@ -608,18 +686,89 @@ module Carat
           top < 0 ? 0 : top
         end
 
-        # Styles the list float's highlighted row as design section 5 draws
-        # a selected list row, after every fill, which drops the style: the
-        # row in the selection fill, its mark in PmenuMarkSel and its label,
-        # the text after the mark, in PmenuLabelSel. The empty list (No
-        # match, the grep hint) is left unstyled.
+        # Styles the list float's rows after every fill, which drops the
+        # style. The highlighted row as design section 5 draws a selected
+        # list row: the row in the selection fill, its mark in PmenuMarkSel
+        # and its label, the text after the mark, in PmenuLabelSel; with no
+        # such span, the fill alone, when the host refused either group's
+        # name in activate. Every other row with its folder dim (PmenuExtra)
+        # and, on every row, the letters the typed text matched in PmenuMatch
+        # (PmenuMatchSel on the highlighted row), where the host resolved
+        # those groups and the row's text is printable ASCII. The empty list
+        # says EMPTY in PmenuExtra, dim, where the host resolved that group;
+        # the grep hint is left unstyled.
         #: (Carat::PluginApi::Host, Array[String], Integer) -> void
         def style_list(host, rows, height)
-          return if @list_float == 0 || @matches.empty?
-          row = @selected - list_top(height) + QUERY_ROWS
-          length = rows[row].length - MARK.length
-          spans = length > 0 ? [row, 0, 1, @mark_group, row, MARK.length, length, @label_group] : [row, 0, 1, @mark_group]
+          return if @list_float == 0
+          if @matches.empty?
+            style_empty(host) unless grep? && @index.idle?
+            return
+          end
+          top = list_top(height)
+          row = @selected - top + QUERY_ROWS
+          spans = Grep.no_ints
+          found = Grep.no_ints
+          r = 0
+          while top + r < @matches.length && r < height
+            style_row(spans, found, QUERY_ROWS + r, @matches[top + r], top + r == @selected, rows[QUERY_ROWS + r].length - MARK.length)
+            r += 1
+          end
           host.style_float(@list_float, row, spans)
+        end
+
+        # Styles the list float's one sentence, EMPTY, dim, with no row
+        # highlighted; nothing when the host refused PmenuExtra.
+        #: (Carat::PluginApi::Host) -> void
+        def style_empty(host)
+          return unless @dimmed
+          host.style_float(@list_float, -1, [QUERY_ROWS, 0, EMPTY.length, @extra_group])
+        end
+
+        # Appends the spans of one row of the list at the screen row of the
+        # float: for the highlighted row its mark and label, for another its
+        # folder dim, then the matched letters, which found holds, one
+        # list for every row of the list since a key restyles them all.
+        #: (Array[Integer], Array[Integer], Integer, Integer, bool, Integer) -> void
+        def style_row(spans, found, row, match, chosen, length)
+          if chosen
+            if @styled
+              spans << row << 0 << 1 << @mark_group
+              spans << row << MARK.length << length << @label_group if length > 0
+            end
+          end
+          folder = 0
+          found.clear
+          if grep?
+            folder = @index.folder_chars(match)
+            @index.match_columns(match, found)
+          else
+            path = @paths[match]
+            if SafeText.plain?(path)
+              folder = Matcher.name_start(path)
+              Matcher.pieces(@query, path, found)
+            end
+          end
+          spans << row << MARK.length << folder << @extra_group if @dimmed && !chosen && folder > 0
+          return unless @matched
+          k = 0
+          while k + 1 < found.length
+            spans << row << MARK.length + found[k] << found[k + 1] << @match_group
+            k += 2
+          end
+        end
+
+        # Styles the grep preview's matched line after every fill, which
+        # drops the style: its bar in PmenuMatch, sapphire and bold on the
+        # float, the line itself in NormalFloat (docs/design.md section 8:
+        # the bar alone, since the preview is no list and a fill would
+        # read as a second selected row). A file preview has no matched
+        # line and no style.
+        #: (Carat::PluginApi::Host) -> void
+        def style_preview(host)
+          return if @preview_float == 0 || !grep? || !@matched
+          row = @index.marked_row
+          return if row < 0
+          host.style_float(@preview_float, -1, [row, 0, 1, @match_group])
         end
 
         # Opens the path, relative to the working directory, in the

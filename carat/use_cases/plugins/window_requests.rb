@@ -289,9 +289,8 @@ module Carat
       # float's style, its rows new strings.
       #: (String, Integer, Array[String], String) -> PluginApi::Response
       def set_float_lines(name, id, lines, title)
-        index = unlisted_float_tab(name, id)
-        return PluginApi::Response.failure("No float #{id}") if index < 0
-        float = float_in(index, id)
+        float = unlisted_float(name, id)
+        return PluginApi::Response.failure("No float #{id}") if float.nil?
         window = float.window
         buffer = window.buffer
         replace_lines(buffer, lines)
@@ -316,9 +315,8 @@ module Carat
       # set_float_lines is refused.
       #: (String, Integer, Integer, Array[Integer]) -> PluginApi::Response
       def style_float(name, id, selected, spans)
-        index = unlisted_float_tab(name, id)
-        return PluginApi::Response.failure("No float #{id}") if index < 0
-        float = float_in(index, id)
+        float = unlisted_float(name, id)
+        return PluginApi::Response.failure("No float #{id}") if float.nil?
         buffer = float.window.buffer
         why = style_refusal(buffer.line_count, selected, spans)
         return PluginApi::Response.failure(why) unless why.empty?
@@ -345,6 +343,21 @@ module Carat
         PluginApi::Response.success("", 0)
       end
 
+      # Gives the plugin's float the text of its bottom edge, "" for none,
+      # a copy of the text; the float is any of the plugin's, as
+      # set_float_border's, since the edge belongs to the window. Raising
+      # the style count repaints a footer that keeps the box; a refill
+      # keeps it.
+      #: (String, Integer, String) -> PluginApi::Response
+      def set_float_footer(name, id, text)
+        index = own_float_tab(name, id)
+        return PluginApi::Response.failure("No float #{id}") if index < 0
+        float = float_in(index, id)
+        float.footer = String.new(text)
+        float.style_count += 1
+        PluginApi::Response.success("", 0)
+      end
+
       # The frame a float of the plugin would have, bordered or not, under
       # the current border style: its edge, padding, and margin cells.
       #: (String, bool) -> PluginApi::FloatFrame
@@ -366,6 +379,18 @@ module Carat
       #: (String, Integer) -> bool
       def holds_float?(name, id)
         id != 0 && own_float_tab(name, id) >= 0
+      end
+
+      # The plugin's float with the id, 0 for the current window, when it
+      # shows the unlisted buffer the float was opened with; nil for
+      # another plugin's float, a missing one, or one switched to a buffer
+      # of the list. The one lookup of set_float_lines and style_float.
+      #: (String, Integer) -> Domain::FloatWindow?
+      def unlisted_float(name, id)
+        index = own_float_tab(name, id)
+        return nil if index < 0
+        float = float_in(index, id)
+        @buffers.index_of(float.window.buffer) >= 0 ? nil : float
       end
 
       private
@@ -397,17 +422,6 @@ module Carat
         return -1 if index < 0
         floats = @tabs.tab_at(index).floats
         floats.at(floats.index_of(target)).window.buffer.owner == name ? index : -1
-      end
-
-      # The index of the tab page holding the plugin's float with the id,
-      # 0 for the current window, when it shows the unlisted buffer the
-      # float was opened with; -1 for another plugin's float, a missing
-      # one, or one switched to a buffer of the list.
-      #: (String, Integer) -> Integer
-      def unlisted_float_tab(name, id)
-        index = own_float_tab(name, id)
-        return -1 if index < 0
-        @buffers.index_of(float_in(index, id).window.buffer) >= 0 ? -1 : index
       end
 
       # The float with the id, 0 for the current window, in the tab page

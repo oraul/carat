@@ -5,6 +5,7 @@ require_relative "../domain/input_state"
 require_relative "../domain/key"
 require_relative "../domain/start_screen"
 require_relative "../domain/notices"
+require_relative "../domain/status_slots"
 require_relative "../use_cases/handle_key"
 require_relative "../use_cases/completion/show_completion"
 require_relative "../use_cases/docs/show_hover"
@@ -40,7 +41,10 @@ module Carat
     # open at keyhints.delay when that comes before timeoutlen, and then
     # the keys wait as :waiting ones do, else timeoutlen resolves them.
     # The clock is read for the hints only after a :waiting or :expiring
-    # key, as for timeoutlen after a :pending or :expiring one.
+    # key, as for timeoutlen after a :pending or :expiring one. The status
+    # slots' progress clock moves at every turn (StatusSlots#advance), and a
+    # read waits no longer than the next spinner frame or the end of a
+    # shown segment's hold.
     class InputController
       ESCAPE_TIMEOUT = 0.05
       IDLE_TIMEOUT = 0.25
@@ -63,6 +67,7 @@ module Carat
       attr_reader :show_key_hints #: UseCases::ShowKeyHints
       attr_reader :plugins #: UseCases::PluginHost
       attr_reader :tasks #: Ports::AsyncPort
+      attr_reader :slots #: Domain::StatusSlots
 
       # @rbs @decoder: KeyDecoder
       # @rbs @wait_until: Float
@@ -73,9 +78,10 @@ module Carat
       # @rbs @idle: IdleTask?
       # @rbs @idle_id: Integer
 
-      #: (terminal: Ports::TerminalPort, clock: Ports::ClockPort, decoder: KeyDecoder, handle_key: UseCases::HandleKey, input: Domain::InputState, start_screen: Domain::StartScreen, services: Ports::LanguageServicePort, show_completion: UseCases::ShowCompletion, completion_request: Domain::CompletionRequest, show_hover: UseCases::ShowHover, hover: Domain::HoverRequest, show_definition: UseCases::ShowDefinition, show_signature: UseCases::ShowSignature, signature: Domain::SignatureRequest, show_key_hints: UseCases::ShowKeyHints, notices: Domain::Notices, plugins: UseCases::PluginHost, tasks: Ports::AsyncPort) -> void
-      def initialize(terminal:, clock:, decoder:, handle_key:, input:, start_screen:, services:, show_completion:, completion_request:, show_hover:, hover:, show_definition:, show_signature:, signature:, show_key_hints:, notices:, plugins:, tasks:)
+      #: (terminal: Ports::TerminalPort, clock: Ports::ClockPort, decoder: KeyDecoder, handle_key: UseCases::HandleKey, input: Domain::InputState, start_screen: Domain::StartScreen, services: Ports::LanguageServicePort, show_completion: UseCases::ShowCompletion, completion_request: Domain::CompletionRequest, show_hover: UseCases::ShowHover, hover: Domain::HoverRequest, show_definition: UseCases::ShowDefinition, show_signature: UseCases::ShowSignature, signature: Domain::SignatureRequest, show_key_hints: UseCases::ShowKeyHints, notices: Domain::Notices, plugins: UseCases::PluginHost, tasks: Ports::AsyncPort, slots: Domain::StatusSlots) -> void
+      def initialize(terminal:, clock:, decoder:, handle_key:, input:, start_screen:, services:, show_completion:, completion_request:, show_hover:, hover:, show_definition:, show_signature:, signature:, show_key_hints:, notices:, plugins:, tasks:, slots:)
         @tasks = tasks
+        @slots = slots
         @plugins = plugins
         @notices = notices
         @show_key_hints = show_key_hints
@@ -110,6 +116,7 @@ module Carat
         wait = @tasks.tick(next_timeout(state))
         applied = @tasks.take_applied
         applied = take_idle || applied
+        applied = @slots.advance(@clock.now, state.options.reducedmotion) || applied
         bytes = @terminal.read_key(wait)
         drop_idle unless bytes.nil?
         if bytes.nil?
@@ -177,6 +184,8 @@ module Carat
           due = @notices.wait(@clock.now)
           wait = due if due < wait
         end
+        due = @slots.progress_wake(@clock.now, state.options.reducedmotion)
+        wait = due if due > 0.0 && due < wait
         return SERVICE_TIMEOUT if @services.waiting? && SERVICE_TIMEOUT < wait
         wait
       end

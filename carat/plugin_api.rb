@@ -8,8 +8,8 @@ module Carat
   # it cannot reach an entity, a use case, or a driver.
   module PluginApi
     MAJOR = 2
-    MINOR = 20
-    VERSION = "2.20"
+    MINOR = 21
+    VERSION = "2.21"
 
     # The priority of a status bar segment set with set_status, and the
     # highest a plugin may give with set_segment (from 2.2). When the bar
@@ -199,7 +199,7 @@ module Carat
     # each side, inside the box; border draws a one-cell border around
     # it (in the style of option.winborder, none drawing none, or the
     # float's own style from set_float_border, 2.13) with the
-    # title centered on its top edge, so a bordered box is width + 4
+    # title at the left of its top edge, so a bordered box is width + 4
     # columns wide under a drawn border and width + 2 under none, as
     # Host#float_frame answers; z from 0 to 1000 stacks it, higher on
     # top; enter makes it the current window. An "editor" box keeps a
@@ -866,16 +866,18 @@ module Carat
 
       # Returns a TextResponse with the plugin's option value as text,
       # failed for an unknown name.
+      # The base answers a failure rather than raising, as icon does.
       # @rbs name: String
       def option(name)
-        raise NotImplementedError, "Host#option"
+        TextResponse.failure("Host#option is not implemented")
       end
 
       # Returns a TextResponse with the absolute path of the editor's
       # working directory.
+      # The base answers a failure rather than raising, as icon does.
       # @rbs skip
       def working_directory
-        raise NotImplementedError, "Host#working_directory"
+        TextResponse.failure("Host#working_directory is not implemented")
       end
 
       # Returns a WindowResponse with the window to open a file in: the
@@ -938,9 +940,10 @@ module Carat
       # id, in code point columns, drawn as tokenize's tokens are, a later
       # span over an earlier one, a PmenuMatch span on the selected row in
       # PmenuMatchSel. A span's group is a syntax, file-icon, or markup
-      # group, PmenuSel, PmenuMatch, or (from 2.15) PmenuMarkSel and
+      # group, PmenuSel, PmenuMatch, (from 2.15) PmenuMarkSel and
       # PmenuLabelSel, a selected row's mark and bold label on its fill,
-      # by its id from syntax_group; under NO_COLOR only the spans in
+      # or (from 2.21) PmenuExtra, the dim group, by its id from
+      # syntax_group; under NO_COLOR only the spans in
       # PmenuMarkSel and PmenuLabelSel are drawn. Fails
       # with "No float N" as set_float_lines does, "No row N" for a
       # selected row or a span row outside the float's lines, "Spans are
@@ -970,6 +973,19 @@ module Carat
       # @rbs style: String
       def set_float_border(window, style)
         raise NotImplementedError, "Host#set_float_border"
+      end
+
+      # Gives the plugin's float with the window id, 0 for the current
+      # window, a footer, the text of its bottom edge, and returns a
+      # Response (from 2.21): drawn dim from the cell after the left
+      # corner with a blank on each side, cut to fit between the corners,
+      # the place of the keys that matter; "" removes it. set_float_lines keeps it, and a float with no edge
+      # (border style "none") draws none. Fails with "No float N" for
+      # another plugin's float or an unknown id.
+      # @rbs window: Integer
+      # @rbs text: String
+      def set_float_footer(window, text)
+        raise NotImplementedError, "Host#set_float_footer"
       end
 
       # Returns a FloatFrame (from 2.6): the frame a float the plugin opens
@@ -1075,10 +1091,10 @@ module Carat
       # group ("Comment", "String", ... "Todo", "Error") or the file-icon
       # group ("DevIconDefault", "DevIconRb", ... "DevIconLock", API 2.1)
       # with that name, or PmenuSel or PmenuMatch (2.12), PmenuMarkSel or
-      # PmenuLabelSel (2.15) for style_float's spans, failed with "No
-      # highlight group named x" for any other name. A tokenizer resolves
-      # its groups once, in activate, and gives the ids in its tokens; a
-      # token in one of those four is dropped.
+      # PmenuLabelSel (2.15), PmenuExtra (2.21) for style_float's spans,
+      # failed with "No highlight group named x" for any other name. A
+      # tokenizer resolves its groups once, in activate, and gives the ids
+      # in its tokens; a token in one of those five is dropped.
       # @rbs name: String
       def syntax_group(name)
         raise NotImplementedError, "Host#syntax_group"

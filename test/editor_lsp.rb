@@ -22,8 +22,13 @@ module EditorLspTest
 
   # An editor over a file, the user file holding user.
   def self.open_in(path, installed, user)
+    open_body(path, installed, user, "x = 1\n")
+  end
+
+  # open_in over an a.rb holding body.
+  def self.open_body(path, installed, user, body)
     files = Carat::Doubles::MemoryFiles.new
-    files.put("a.rb", "x = 1\n")
+    files.put("a.rb", body)
     files.put("b.txt", "text\n")
     config = Carat::Doubles::FixedConfig.with_user(user.to_s)
     h = Carat::Doubles::EditorHarness.new(files: files, config: config, rows: 10, cols: 60, plugins: [])
@@ -47,6 +52,32 @@ module EditorLspTest
     h.wait
     h.type("0")
     h
+  end
+
+  # An editor over five lines whose server published, below the cursor's
+  # line 1, an error at column 4 of line 2, a warning at column 0 of line
+  # 3, an information on line 4, and a hint on line 5.
+  def self.severities
+    h = open_body("a.rb", true, "language.trusted_roots /project\noption.icons ascii\n", "x = 1\ny = 2\nz = 3\nw = 4\nv = 5\n")
+    h.messages.body(1, INIT)
+    h.wait
+    uri = Carat::Json.reach(Carat::Json.parse(h.processes.bodies[2]), "params.textDocument.uri")
+    list = [
+      { "range" => { "start" => { "line" => 1, "character" => 4 } }, "severity" => 1, "message" => "an error" },
+      { "range" => { "start" => { "line" => 2, "character" => 0 } }, "severity" => 2, "message" => "a warning" },
+      { "range" => { "start" => { "line" => 3, "character" => 0 } }, "severity" => 3, "message" => "an information" },
+      { "range" => { "start" => { "line" => 4, "character" => 0 } }, "severity" => 4, "message" => "a hint" }
+    ]
+    h.messages.body(1, Carat::Json.generate({ "jsonrpc" => "2.0", "method" => "textDocument/publishDiagnostics", "params" => { "uri" => uri, "diagnostics" => list } }))
+    h.wait
+    h.type("0")
+    h.redraw
+    h
+  end
+
+  # The name of the group a drawn cell is in, without its layer.
+  def self.group_name(h, row, col)
+    Carat::Domain::Highlight.name_of(Carat::Domain::Highlight.base(h.frame.hl_at(row, col)))
   end
 
   # What a case shows: the message and the status row's lsp part.
@@ -108,15 +139,41 @@ module EditorLspTest
     when "diagnostics"
       h = published
       h.redraw
-      return "#{h.message_row.strip}|#{h.row(0)[0, 5]}|#{h.status_row.strip}"
+      return "#{h.message_row.strip}|#{h.row(0).rstrip}|#{h.status_row.strip}"
+    when "message group"
+      h = published
+      h.redraw
+      return "#{group_name(h, 0, 0)}|#{group_name(h, 0, 5)}|#{group_name(h, 0, 11)}|#{group_name(h, 0, 12)}|#{group_name(h, 0, 37)}"
+    when "message cut"
+      h = published
+      h.resize(10, 24)
+      h.redraw
+      return "#{h.row(0).rstrip}|#{group_name(h, 0, 23)}"
+    when "message without room"
+      h = published
+      h.resize(10, 13)
+      h.redraw
+      return h.row(0).rstrip
+    when "other lines"
+      h = severities
+      return "#{h.message_row.strip}|#{h.row(0).rstrip}|#{h.row(1).rstrip}|#{h.row(2).rstrip}|#{h.row(3).rstrip}|#{h.row(4).rstrip}"
+    when "other lines underline"
+      h = severities
+      shown = []
+      r = 1
+      while r <= 4
+        shown << "#{h.row(r)[0, 1]}#{group_name(h, r, 5)}/#{group_name(h, r, 9)}/#{group_name(h, r, 10)}"
+        r += 1
+      end
+      return shown.join("|")
     when "diagnostics after an edit"
       h = published
       h.type("O<Esc>")
       h.redraw
-      above = "#{h.message_row.strip}|#{h.row(0)[0, 5]}|#{h.row(1)[0, 5]}"
+      above = "#{h.message_row.strip}|#{h.row(0).rstrip}|#{h.row(1).rstrip}"
       h.type("j")
       h.redraw
-      return "#{above}|#{h.message_row.strip}"
+      return "#{above}|#{h.message_row.strip}|#{h.row(1).rstrip}"
     when "diagnostics in another buffer"
       h = published
       h.type(":e b.txt<CR>")
@@ -173,8 +230,17 @@ module EditorLspTest
       [":LspStart leaves a running server alone", "start a running server", "ruby-lsp |ruby-lsp starting"],
       [":LspStart starts the server again after a crash", "start after a crash", "2 |ruby-lsp starting"],
       [":LspStart on a buffer without a server", "start a text buffer", "No language server for this buffer|NORMAL  b.txt                             utf-8   1:1  All"],
-      ["a published error is drawn as a sign, the cursor line's message, and a count", "diagnostics", "expected end found EOF[31m|X  1 |NORMAL  a.rb   X 1 ? 1        ruby-lsp *   ruby   1:1  All"],
-      ["the sign and the message move with an inserted line", "diagnostics after an edit", "|   1|X  2 |expected end found EOF[31m"],
+      # Scenario: The cursor line's message follows its code
+      # Scenario: No room for the message
+      # Scenario: Another line shows no message
+      # Scenario: The group is a UI group (DiagnosticUnderline)
+      ["a published error is drawn as a sign, the cursor line's message, and a count", "diagnostics", "|X  1 x = 1  expected end found EOF[31m|NORMAL  a.rb   X 1 ? 1        ruby-lsp *   ruby   1:1  All"],
+      ["the cursor line's message is dim, after the code, the code in its own group", "message group", "DiagnosticError|Normal|Normal|MsgDim|MsgDim"],
+      ["the message is cut with an ellipsis at the window's edge", "message cut", "X  1 x = 1  expected en…|MsgDim"],
+      ["the message is left out when the code leaves no room for it", "message without room", "X  1 x = 1"],
+      ["another line's diagnostic shows no message, the message row stays empty", "other lines", "|   1 x = 1|X  2 y = 2|!  3 z = 3|i  4 w = 4|?  5 v = 5"],
+      ["another line's error and warning are underlined from their column, information and hint are not", "other lines underline", "XNormal/DiagnosticUnderline/Normal|!DiagnosticUnderline/DiagnosticUnderline/Normal|iNormal/Normal/Normal|?Normal/Normal/Normal"],
+      ["the sign and the message move with an inserted line", "diagnostics after an edit", "|   1|X  2 x = 1||X  2 x = 1  expected end found EOF[31m"],
       ["another buffer shows its own counts, none", "diagnostics in another buffer", "\"b.txt\" 1L, 5B|NORMAL  b.txt                             utf-8   1:1  All"],
       ["a start after a crash clears the drawn diagnostics", "diagnostics after a crash and a start", "X  1 |  1 x|NORMAL  a.rb          ruby-lsp *   ruby   utf-8   1:1  All"],
       [":LspStart refuses arguments", "start arguments", "E488: Trailing characters: x|NORMAL  a.rb     ruby-lsp ● untrusted :LspStart   1:1  All"]

@@ -113,7 +113,7 @@ module AdaptersAssemblyTest
       ["enter_command_line", a.enter_command_line.plugin_ui], ["cancel_command_line", a.cancel_command_line.plugin_ui],
       ["execute_command_line", a.execute_command_line.plugin_ui], ["frame_presenter", a.frame_presenter.plugin_ui], ["status_bar", a.frame_presenter.status_bar.plugin_ui], ["recall_history", a.recall_history.plugin_ui]
     ]), "the plugin UI state")
-    t.assert_equal([], strangers(a.status_slots, [["status_bar", a.frame_presenter.status_bar.slots]]), "the status slots")
+    t.assert_equal([], strangers(a.status_slots, [["status_bar", a.frame_presenter.status_bar.slots], ["controller", a.controller.slots]]), "the status slots")
     t.assert_equal([], strangers(host, [
       ["save_file", a.save_file.plugins], ["cancel_command_line", a.cancel_command_line.plugins],
       ["execute_command_line", a.execute_command_line.plugins], ["handle_key", a.handle_key.plugins],

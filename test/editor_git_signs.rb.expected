@@ -40,10 +40,11 @@ ok   and the signs compare with the new path's text at HEAD
 ok   a save after it holds the new path's text
 ok   a HEAD naming a ref outside refs/ is not followed, so a focus asks git
 ok   lines removed at the top mark the first line
+ok   and the top sign is drawn in Removed, as the deleted sign is
 ok   a file git does not hold shows no sign
 ok   a text at HEAD a capture may have cut shows no sign
 ok   a timed-out capture stalls no later event: no git runs after the one that timed out
 ok   and the segment stays, nothing said
 ok   a timed-out text capture stalls the save after it too
 ok   git runs again after HEAD moves
-editor_git_signs: 48 passed, 0 failed
+editor_git_signs: 49 passed, 0 failed

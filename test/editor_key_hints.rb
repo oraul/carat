@@ -53,6 +53,11 @@ module EditorKeyHintsTest
     floats.at(floats.count - 1).spec.title
   end
 
+  # Whether the grammar reads keys in the mode.
+  def self.reads?(mode)
+    Carat::Domain::Mode.grammar?(mode)
+  end
+
   # Whether a line of the hints holds the text.
   def self.lists?(h, text)
     lines = hint_lines(h)
@@ -128,21 +133,22 @@ module EditorKeyHintsTest
     # Rows are [label, [project lines, rows, keys, waits, text], [floats,
     # title, whether a hint row holds the text]].
     t.cases([
-      ["the leader hints show after the delay", ["", 24, "<Space>", 1, "w  windows"], [1, "<Space>", true]],
-      ["the leader hints name the quit group", ["", 24, "<Space>", 1, "q  quit"], [1, "<Space>", true]],
-      ["the leader hints name the docs group", ["", 24, "<Space>", 1, "d  docs"], [1, "<Space>", true]],
-      ["the leader hints describe the palette", ["", 24, "<Space>", 1, "p  Command palette"], [1, "<Space>", true]],
+      ["the leader hints show after the delay", ["", 24, "<Space>", 1, "w  +windows"], [1, "␣ leader", true]],
+      ["the leader hints name the quit group", ["", 24, "<Space>", 1, "q  +quit"], [1, "␣ leader", true]],
+      ["the leader hints name the docs group", ["", 24, "<Space>", 1, "d  +docs"], [1, "␣ leader", true]],
+      ["the leader hints describe the palette", ["", 24, "<Space>", 1, "p  Command palette"], [1, "␣ leader", true]],
       # Scenario "Group hints list actions".
-      ["a group lists its actions", ["", 24, "<Space>w", 1, "s  Split window"], [1, "<Space>w windows", true]],
-      ["a group lists the vertical split", ["", 24, "<Space>w", 1, "v  Split window vertically"], [1, "<Space>w windows", true]],
+      ["a group lists its actions", ["", 24, "<Space>w", 1, "s  Split window"], [1, "␣w windows", true]],
+      ["a group lists the vertical split", ["", 24, "<Space>w", 1, "v  Split window vertically"], [1, "␣w windows", true]],
+      # Scenario "Shipped groups": g is goto and the leader's groups are named.
       ["g lists the tab keys", ["", 24, "g", 1, "t  Next buffer tab or tab page"], [1, "g goto", true]],
-      ["Ctrl-W names its keys in notation", ["", 24, "<C-w>", 1, "<C-s>  Split window"], [1, "<C-w> window", true]],
-      ["no hint before the delay", ["", 24, "<Space>", 0, "w  windows"], [0, "", false]],
-      ["a user names a group", ["keymap.group <leader>w panes", 24, "<Space>", 1, "w  panes"], [1, "<Space>", true]],
+      ["Ctrl-W names its keys with a caret", ["", 24, "<C-w>", 1, "^S  Split window"], [1, "^W window", true]],
+      ["no hint before the delay", ["", 24, "<Space>", 0, "w  +windows"], [0, "", false]],
+      ["a user names a group", ["keymap.group <leader>w panes", 24, "<Space>", 1, "w  +panes"], [1, "␣ leader", true]],
       # Scenarios "A group without a name" and "A group of mixed actions".
-      ["a prefix without a group is named by its actions", ["keymap.normal <leader>xa cursor.up\nkeymap.normal <leader>xb cursor.down", 24, "<Space>", 1, "x  cursor"], [1, "<Space>", true]],
-      ["a prefix of mixed actions is a group", ["keymap.normal <leader>xa cursor.up\nkeymap.normal <leader>xb window.split", 24, "<Space>", 1, "x  group"], [1, "<Space>", true]],
-      ["a delay of 0 shows no hints", ["option.keyhints.delay 0", 24, "<Space>", 3, "w  windows"], [0, "", false]],
+      ["a prefix without a group is named by its actions", ["keymap.normal <leader>xa cursor.up\nkeymap.normal <leader>xb cursor.down", 24, "<Space>", 1, "x  +cursor"], [1, "␣ leader", true]],
+      ["a prefix of mixed actions is a group", ["keymap.normal <leader>xa cursor.up\nkeymap.normal <leader>xb window.split", 24, "<Space>", 1, "x  +group"], [1, "␣ leader", true]],
+      ["a delay of 0 shows no hints", ["option.keyhints.delay 0", 24, "<Space>", 3, "w  +windows"], [0, "", false]],
       ["insert mode shows no hints", ["keymap.insert ab <Esc>", 24, "ia", 1, "b"], [0, "", false]]
     ]) do |row|
       h = session(row[0], row[1], row[2], row[3])
@@ -158,24 +164,25 @@ module EditorKeyHintsTest
     h.open("a.txt")
     h.type("<Space>")
     h.wait
-    t.assert_equal([1, true], [h.state.tab.floats.count, lists?(h, "x  group")], "a prefix of a key sequence is a group")
+    t.assert_equal([1, true], [h.state.tab.floats.count, lists?(h, "x  +group")], "a prefix of a key sequence is a group")
 
     m = Carat::Domain::Mode
-    t.assert_equal([true, true, true, true, true, false, false, false], [m.grammar?(m::NORMAL), m.grammar?(m::OPERATOR_PENDING), m.grammar?(m::VISUAL), m.grammar?(m::VISUAL_LINE), m.grammar?(m::VISUAL_BLOCK), m.grammar?(m::INSERT), m.grammar?(m::REPLACE), m.grammar?(m::CMDLINE)], "the grammar reads keys, and the hints show, in normal, operator-pending, and the visual modes only")
+    t.assert_equal([true, true, true, true, true, false, false, false], [reads?(m::NORMAL), reads?(m::OPERATOR_PENDING), reads?(m::VISUAL), reads?(m::VISUAL_LINE), reads?(m::VISUAL_BLOCK), reads?(m::INSERT), reads?(m::REPLACE), reads?(m::CMDLINE)], "the grammar reads keys, and the hints show, in normal, operator-pending, and the visual modes only")
 
-    # Scenario "The hints are a centered bottom panel": on 80 by 24 the
+    # Scenario "The hints dock above the status bar": on 80 by 24 the
     # area above the message row is rows 0 to 22, so the box ends on row
-    # 21, above the margin row 22; after a resize to 60 columns it is
-    # centered again.
+    # 21, above the status bar's row 22, and spans the screen less the
+    # one-cell margin (columns 1 to 78); after a resize to 60 columns it
+    # spans columns 1 to 58 again.
     h = session("", 24, "<Space>", 1)
     float = h.state.tab.floats.at(0)
-    wide = [(float.box_left - (80 - float.box_right)).abs <= 1, float.box_bottom]
+    wide = [float.box_left, float.box_right, float.box_bottom]
     h.resize(24, 60)
     float = h.state.tab.floats.at(0)
-    t.assert_equal([[true, 22], [true, 22]], [wide, [(float.box_left - (60 - float.box_right)).abs <= 1, float.box_bottom]], "The hints are a centered bottom panel at 80 columns and again at 60")
+    t.assert_equal([[1, 79, 22], [1, 59, 22]], [wide, [float.box_left, float.box_right, float.box_bottom]], "The hints dock across the bottom above the status bar at 80 columns and again at 60")
 
     h = plugin_session("", "<Space>h")
-    t.assert_equal([1, "<Space>h", true], [h.state.tab.floats.count, title(h), lists?(h, "h  Show a greeting")], "a plugin's binding shows its manifest's description")
+    t.assert_equal([1, "␣h", true], [h.state.tab.floats.count, title(h), lists?(h, "h  Show a greeting")], "a plugin's binding shows its manifest's description")
     h = plugin_session("plugin.hello.enabled false\n", "<Space>h")
     t.assert_equal(0, h.state.tab.floats.count, "a disabled plugin's prefix shows no hints")
 
@@ -183,6 +190,7 @@ module EditorKeyHintsTest
     h.type("ws")
     t.assert_equal([0, 2], [h.state.tab.floats.count, h.window_count], "a key completes the binding and closes the hints")
 
+    # Scenario "Esc cancels".
     h = session("", 24, "<Space>", 1)
     h.type("<Esc>")
     t.assert_equal([0, false, :normal], [h.state.tab.floats.count, h.assembly.input.pending?, h.mode], "Esc closes the hints and cancels the keys")
@@ -196,9 +204,9 @@ module EditorKeyHintsTest
     h = session("", 24, "G<Space>", 1)
     count = h.state.tab.floats.count
     named = title(h)
-    listed = lists?(h, "w  windows")
+    listed = lists?(h, "w  +windows")
     h.type("<Esc>")
-    t.assert_equal([1, "<Space>", true, 0, [2, 0], ["one", "two", "three"]], [count, named, listed, h.state.tab.floats.count, h.cursor, h.lines], "the hints show from the last line and Esc leaves the cursor there")
+    t.assert_equal([1, "␣ leader", true, 0, [2, 0], ["one", "two", "three"]], [count, named, listed, h.state.tab.floats.count, h.cursor, h.lines], "the hints show from the last line and Esc leaves the cursor there")
     h = session_on("", "", 24, "<Space>", 1)
     count = h.state.tab.floats.count
     h.type("<Esc>")
@@ -208,22 +216,27 @@ module EditorKeyHintsTest
     h.type("w")
     t.assert_equal(0, h.state.tab.floats.count, "the next key closes the hints at once")
     h.wait
-    t.assert_equal([1, "<Space>w windows"], [h.state.tab.floats.count, title(h)], "the next level shows after the delay")
+    t.assert_equal([1, "␣w windows"], [h.state.tab.floats.count, title(h)], "the next level shows after the delay")
 
     # Scenario "Ctrl-W in columns".
     h = session("", 12, "<C-w>", 1)
     floats = h.state.tab.floats
-    t.assert_equal([1, 7, true], [floats.count, floats.at(0).window.height, floats.at(0).window.width > 40], "Ctrl-W hints fill several columns of the room")
+    t.assert_equal([1, 74, 7], [floats.count, floats.at(0).window.width, floats.at(0).window.height], "Ctrl-W hints fill several columns of the room")
 
-    # A hint row of wide or combining characters is cut to the float's
-    # width in cells, a wide character that would pass it dropped (73 of
-    # 74 cells after "y  "); a group name is the text, since a project file
-    # reads no remap. Rows are [label, the group name of <leader>xy,
-    # [the widest row's cells, the float's width, floats]].
+    # Scenario "A remap of wide characters" (the group name stands for it,
+    # a project file reading no remap): a hint row of wide or combining
+    # characters is cut to the float's
+    # width in cells, a wide character that would pass it dropped (the 74
+    # cells of the text room hold "y  +" and 35 of them); a group name is
+    # the text, since a project file reads no remap. The two entries of
+    # <leader>x sit side by side when both fit (34 and 12 cells under a
+    # slot of 36), else one above the other. Rows are [label, the group
+    # name of <leader>xy, [the widest row's cells, the float's width,
+    # floats]].
     t.table([
-      ["a group name of fifty wide characters", "あ" * 50, [73, 74, 1]],
-      ["a group name of wide characters with combining marks", "あ\u0301" * 50, [73, 74, 1]],
-      ["a group name of letters with combining marks fits whole", "e\u0301" * 30, [33, 33, 1]]
+      ["a group name of fifty wide characters", "あ" * 50, [74, 74, 1]],
+      ["a group name of wide characters with combining marks", "あ\u0301" * 50, [74, 74, 1]],
+      ["a group name of letters with combining marks fits whole", "e\u0301" * 30, [50, 74, 1]]
     ]) do |name|
       h = session("keymap.normal <leader>xya cursor.up\nkeymap.normal <leader>xb cursor.down\nkeymap.group <leader>xy " + name.to_s, 24, "<Space>x", 1)
       [widest(h), h.state.tab.floats.count == 0 ? 0 : h.state.tab.floats.at(0).window.width, h.state.tab.floats.count]
@@ -233,19 +246,20 @@ module EditorKeyHintsTest
     # a 38 by 8 screen the hints have 3 rows of room (the screen less the
     # message row, the margin, and the border) and 32 columns of text
     # under rounded, 34 under none (the screen less the margin and the
-    # frame), so nine ten-cell entries fit 2 columns
-    # (22 cells, 6 entries shown) or 3 (34 cells, all 9), and a long group
-    # name is cut to the text width (31 or 33 cells of wide characters).
+    # frame), so nine eleven-cell entries fit 2 columns in both (slots of
+    # 15 and 16 cells, the second column at cell 17 or 18, 6 entries
+    # shown), the float as wide as the text, and a long group name is cut
+    # to the text width (32 or 34 cells of wide characters).
     # On a 6-column screen rounded leaves no text column (6 less the
     # margin and the frame), so no float opens, and none leaves 2.
     # Rows are [label, [border, project lines, screen columns], [the
     # float's width, the widest row's cells, entries shown]].
     long = "keymap.normal <leader>xya cursor.up\nkeymap.normal <leader>xbz cursor.up\nkeymap.group <leader>xy " + "あ" * 50 + "\nkeymap.group <leader>xb group-b\n"
     t.cases([
-      ["rounded fits two columns of ten-cell hints", ["rounded", nine_groups, "38"], [22, 22, 6]],
-      ["none fits three columns of ten-cell hints", ["none", nine_groups, "38"], [34, 34, 9]],
-      ["rounded cuts a long hint to 32 columns", ["rounded", long, "38"], [32, 31, 1]],
-      ["none cuts a long hint to 34 columns", ["none", long, "38"], [34, 33, 1]],
+      ["rounded fits two columns of eleven-cell hints", ["rounded", nine_groups, "38"], [32, 28, 6]],
+      ["none fits two columns of eleven-cell hints", ["none", nine_groups, "38"], [34, 29, 6]],
+      ["rounded cuts a long hint to 32 columns", ["rounded", long, "38"], [32, 32, 1]],
+      ["none cuts a long hint to 34 columns", ["none", long, "38"], [34, 34, 1]],
       ["rounded opens no hints without a text column", ["rounded", nine_groups, "6"], [0, 0, 0]],
       ["none cuts the hints to 2 columns of a six-column screen", ["none", nine_groups, "6"], [2, 2, 0]]
     ]) do |row|
@@ -253,6 +267,45 @@ module EditorKeyHintsTest
       floats = h.state.tab.floats
       [floats.count == 0 ? 0 : floats.at(0).window.width, widest(h), shown(h, "group-")]
     end
+
+    # Scenario "Four columns with the prefixes in sapphire".
+    # Scenario "The footer names the keys that leave".
+    # Scenario "The leader is drawn as a space mark".
+    # The hints are four columns across the dock, the entries
+    # running down each column, a prefix's text in PmenuMatch (sapphire)
+    # and an action plain, the keys that leave in the border, and the
+    # pending keys dim at the right of the command line. Nine entries of eleven cells on 80
+    # columns make a grid of four 17-cell slots, 3 rows of 3 columns, the
+    # entries starting at cells 0, 19, and 38.
+    h = sized_session(nine_groups, 24, 80, "<Space>x")
+    float = h.state.tab.floats.at(0)
+    line = hint_lines(h)[0].to_s
+    m = Carat::Domain::Highlight::POPUP_MENU_MATCH
+    t.assert_equal([["a  +group-a        d  +group-d        g  +group-g", "b  +group-b        e  +group-e        h  +group-h", "c  +group-c        f  +group-f        i  +group-i"], [3, 8, m, 22, 8, m, 41, 8, m], "⌫ back Esc close", 74], [hint_lines(h), float.window.buffer.style_at(0, line).tokens, float.footer, float.window.width], "The hints are four columns with the prefixes in sapphire and the keys that leave in the border")
+    t.assert_equal([true, true, true], [h.row(17).include?("╭ ␣x "), h.row(18).include?("a  +group-a        d  +group-d"), h.row(21).include?("⌫ back Esc close")], "The hints draw above the status bar with the title and the footer in the border")
+    t.assert_equal(["␣x", Carat::Domain::Highlight::MESSAGE_DIM, Carat::Domain::Highlight::MESSAGE_DIM], [h.message_row.strip, h.frame.cell(23, 78).hl, h.frame.cell(23, 79).hl], "The pending keys are dim at the right of the command line")
+
+    h = session("", 24, "<Space>w", 1)
+    float = h.state.tab.floats.at(0)
+    tokens = 0
+    i = 0
+    while i < float.window.buffer.line_count
+      line = float.window.buffer.line(i)
+      tokens += float.window.buffer.style_at(i, line).tokens.length
+      i += 1
+    end
+    t.assert_equal(0, tokens, "A group of actions only has no sapphire")
+
+    # Scenario "Backspace goes back": the last pending key is dropped and
+    # the hints of the level above show after the delay; the key that
+    # empties the keys ends them and moves nothing.
+    h = session("", 24, "<Space>w", 1)
+    h.type("<BS>")
+    t.assert_equal([[32], 0], [h.assembly.input.pending_keys, h.state.tab.floats.count], "Backspace drops the last pending key and closes the hints at once")
+    h.wait
+    t.assert_equal([1, "␣ leader"], [h.state.tab.floats.count, title(h)], "The level above shows after the delay")
+    h.type("<BS>")
+    t.assert_equal([[], 0, [0, 0], :normal], [h.assembly.input.pending_keys, h.state.tab.floats.count, h.cursor, h.mode], "Backspace over the one pending key ends the keys")
 
     h = session("keymap.normal <leader>x cursor.down\nkeymap.normal <leader>xa cursor.up", 24, "<Space>x", 1)
     t.assert_equal([0, 1], [h.state.tab.floats.count, h.state.window.cursor.row], "a prefix that is also bound shows no hints and timeoutlen resolves it")

@@ -115,7 +115,7 @@ module EditorCmdlineCompleteTest
     # Rows 0 to 17 are the window and its status bar's row is 18 above
     # the command line's 19; ":e lib/" puts the last name at column 7.
     t.assert_equal([true, 14, 18, 15, 7], [float.edged?, float.box_top, float.box_bottom, float.window.row, float.window.col], "The popup stands above the command line: bordered, ending above the status bar, its text under the word's last name")
-    t.assert_equal([D::Highlight::POPUP_MENU_SELECTED, D::Highlight::POPUP_MENU, "a.rb", "b.rb"], [h.frame.hl_at(15, 7), h.frame.hl_at(16, 7), h.row(15)[7, 4].to_s, h.row(16)[7, 4].to_s], "The popup stands above the command line: the match in PmenuSel, the others in Pmenu")
+    t.assert_equal([D::Highlight::POPUP_MENU_LABEL_SELECTED, D::Highlight::POPUP_MENU, "a.rb", "b.rb"], [h.frame.hl_at(15, 7), h.frame.hl_at(16, 7), h.row(15)[7, 4].to_s, h.row(16)[7, 4].to_s], "The popup stands above the command line: the match in PmenuLabelSel, the others in Pmenu")
     h = editor
     h.type(":tab<Tab>")
     float = h.state.tab.floats.at(0)
@@ -124,7 +124,7 @@ module EditorCmdlineCompleteTest
     # A style on a float is drawn on the float layer; a box at the left
     # keeps the editor's margin, so its text starts at column 3.
     layer = D::Highlight::FLOAT_LAYER
-    t.assert_equal([layer + D::Highlight::POPUP_MENU_MATCH_SELECTED, D::Highlight::POPUP_MENU_SELECTED, layer + D::Highlight::POPUP_MENU_MATCH, D::Highlight::POPUP_MENU, 3], [h.frame.hl_at(top, col + 2), h.frame.hl_at(top, col + 3), h.frame.hl_at(top + 1, col + 2), h.frame.hl_at(top + 1, col + 3), col], "The popup stands above the command line: the typed characters in PmenuMatch")
+    t.assert_equal([layer + D::Highlight::POPUP_MENU_MATCH_SELECTED, D::Highlight::POPUP_MENU_LABEL_SELECTED, layer + D::Highlight::POPUP_MENU_MATCH, D::Highlight::POPUP_MENU, 3], [h.frame.hl_at(top, col + 2), h.frame.hl_at(top, col + 3), h.frame.hl_at(top + 1, col + 2), h.frame.hl_at(top + 1, col + 3), col], "The popup stands above the command line: the typed characters in PmenuMatch")
     h = editor
     h.type(":e lib/<Tab>")
     h.type("<Tab><Tab>")

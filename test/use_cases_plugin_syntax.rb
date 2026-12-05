@@ -51,11 +51,13 @@ module UseCasesPluginSyntaxTest
       match = host.syntax_group("PmenuMatch")
       mark = host.syntax_group("PmenuMarkSel")
       label = host.syntax_group("PmenuLabelSel")
+      extra = host.syntax_group("PmenuExtra")
       visual = host.syntax_group("Visual")
       @log << "PmenuSel=#{selected.ok} #{selected.number}"
       @log << "PmenuMatch=#{match.ok} #{match.number}"
       @log << "PmenuMarkSel=#{mark.ok} #{mark.number}"
       @log << "PmenuLabelSel=#{label.ok} #{label.number}"
+      @log << "PmenuExtra=#{extra.ok} #{extra.number}"
       @log << "Visual=#{visual.ok} #{visual.message}"
     end
 
@@ -114,7 +116,15 @@ module UseCasesPluginSyntaxTest
     syntax = h.plugins.syntax
     # Scenario: The popup menu groups resolve (PmenuSel, PmenuMatch,
     # PmenuMarkSel, and PmenuLabelSel; Visual refused).
-    t.assert_equal(["Comment=true #{H::COMMENT}", "StatusLine=false No highlight group named StatusLine", "Banana=false No highlight group named Banana", "DevIconRb=true #{H::ICON_RUBY}", "CursorLine=false No highlight group named CursorLine", "PmenuSel=true #{H::POPUP_MENU_SELECTED}", "PmenuMatch=true #{H::POPUP_MENU_MATCH}", "PmenuMarkSel=true #{H::POPUP_MENU_MARK_SELECTED}", "PmenuLabelSel=true #{H::POPUP_MENU_LABEL_SELECTED}", "Visual=false No highlight group named Visual"], first.log, "syntax_group answers syntax and file-icon groups by name and refuses others; The popup menu groups resolve: PmenuSel and PmenuMatch answer their ids and Visual is refused")
+    t.assert_equal(["Comment=true #{H::COMMENT}", "StatusLine=false No highlight group named StatusLine", "Banana=false No highlight group named Banana", "DevIconRb=true #{H::ICON_RUBY}", "CursorLine=false No highlight group named CursorLine", "PmenuSel=true #{H::POPUP_MENU_SELECTED}", "PmenuMatch=true #{H::POPUP_MENU_MATCH}", "PmenuMarkSel=true #{H::POPUP_MENU_MARK_SELECTED}", "PmenuLabelSel=true #{H::POPUP_MENU_LABEL_SELECTED}", "PmenuExtra=true #{H::POPUP_MENU_EXTRA}", "Visual=false No highlight group named Visual"], first.log, "syntax_group answers syntax and file-icon groups by name and refuses others; The popup menu groups resolve: PmenuSel, PmenuMatch, and PmenuExtra answer their ids and Visual is refused")
+    # Scenario: A PmenuExtra span is drawn dim (PmenuExtra, the fifth float
+    # group, from API 2.21).
+    options = A::FloatOptions.new(anchor: "editor", row: 2, col: 4, height: 1, width: 8, border: true, title: "", z: 50, enter: false)
+    shown = h.plugins.window_requests.open_float("first", options, ["alpha"]).window
+    styled = h.plugins.window_requests.style_float("first", shown, -1, [0, 1, 3, H::POPUP_MENU_EXTRA])
+    h.redraw
+    window = h.state.tab.floats.at(0).window
+    t.assert_equal([true, [H::NORMAL_FLOAT, H::POPUP_MENU_EXTRA, H::POPUP_MENU_EXTRA, H::POPUP_MENU_EXTRA, H::NORMAL_FLOAT]], [styled.ok, [0, 1, 2, 3, 4].map { |c| H.base(h.frame.hl_at(window.row, window.col + c)) }], "A PmenuExtra span is drawn dim: the request succeeds and the three cells are in PmenuExtra")
 
     # The provider: the first enabled plugin that declares the syntax.
     names = ["toy", "other", "lazy", "ruby"].map do |type|

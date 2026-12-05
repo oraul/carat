@@ -1,6 +1,9 @@
 ok   every id has a name
-ok   FloatTitle follows the indent guides, then the popup menu's match and extra groups, and Added, Changed, Removed, LineNrFifth, MsgDim, Folded, and StatusLineDim are the last UI groups
-ok   69 UI groups, thirty syntax groups, thirteen file-icon groups, six markup groups
+ok   FloatTitle follows the indent guides, then the popup menu's match and extra groups, and Added, Changed, Removed, LineNrFifth, MsgDim, Folded, StatusLineDim, TabLineName, and DiagnosticUnderline are the last UI groups
+ok   75 UI groups, thirty syntax groups, thirteen file-icon groups, six markup groups
+ok   the start screen gem's two seam groups follow DiagnosticUnderline and no plugin token may carry them
+ok   the sidebar head's three groups follow StartGemRight and no plugin token may carry them
+ok   the sidebar head's groups have no background of their own, so they carry no fill
 ok   the markup groups after the file-icon groups
 ok   the status bar's groups follow Neovim's
 ok   the status bar's count groups follow its lsp groups
@@ -45,22 +48,22 @@ ok   with the theme's background Normal is the palette's
 ok   a group without a background of its own is drawn on the painted one
 ok   a group without a foreground of its own takes the palette's text color when painted
 ok   carat-dark: every group has a 24-bit foreground and background on the theme's background
-ok   carat-dark: every group but Normal and Delimiter shows at 16 colors
+ok   carat-dark: every group but Normal, SidebarProject, and Delimiter shows at 16 colors
 ok   carat-dark: Search, IncSearch, and CurSearch have a background at every depth
 ok   carat-light: every group has a 24-bit foreground and background on the theme's background
-ok   carat-light: every group but Normal and Delimiter shows at 16 colors
+ok   carat-light: every group but Normal, SidebarProject, and Delimiter shows at 16 colors
 ok   carat-light: Search, IncSearch, and CurSearch have a background at every depth
 ok   one_dark: every group has a 24-bit foreground and background on the theme's background
-ok   one_dark: every group but Normal and Delimiter shows at 16 colors
+ok   one_dark: every group but Normal, SidebarProject, and Delimiter shows at 16 colors
 ok   one_dark: Search, IncSearch, and CurSearch have a background at every depth
 ok   one_light: every group has a 24-bit foreground and background on the theme's background
-ok   one_light: every group but Normal and Delimiter shows at 16 colors
+ok   one_light: every group but Normal, SidebarProject, and Delimiter shows at 16 colors
 ok   one_light: Search, IncSearch, and CurSearch have a background at every depth
 ok   dark_plus: every group has a 24-bit foreground and background on the theme's background
-ok   dark_plus: every group but Normal and Delimiter shows at 16 colors
+ok   dark_plus: every group but Normal, SidebarProject, and Delimiter shows at 16 colors
 ok   dark_plus: Search, IncSearch, and CurSearch have a background at every depth
 ok   light_plus: every group has a 24-bit foreground and background on the theme's background
-ok   light_plus: every group but Normal and Delimiter shows at 16 colors
+ok   light_plus: every group but Normal, SidebarProject, and Delimiter shows at 16 colors
 ok   light_plus: Search, IncSearch, and CurSearch have a background at every depth
 ok   one_dark comments are gray and italic
 ok   palettes have their own syntax colors
@@ -418,4 +421,4 @@ ok   vt100
 ok   xterm-color
 ok   a -16color name
 ok   another COLORTERM
-domain_theme: 420 passed, 0 failed
+domain_theme: 423 passed, 0 failed

@@ -27,7 +27,7 @@ module AdaptersStatusBarTest
     SLOTS.infos = 0
     SLOTS.hints = 0
     SLOTS.set_lsp("", :none, 0)
-    SLOTS.clear_progress
+    settle
     BAR.plain = false
     UI.segments.clear
     UI.owners.clear
@@ -49,19 +49,64 @@ module AdaptersStatusBarTest
   end
 
   # The lsp state of its name.
-  # The bar of a plain scenario 60 wide after progress titled title with
-  # each report's percent (-1 for none), reduced motion and plain as given.
-  def self.progress(title, percents, reduced, plain)
+  # Ends any progress and the hold after it, far from the times the
+  # scenarios use.
+  def self.settle
+    SLOTS.clear_progress(1000.0)
+    SLOTS.advance(2000.0, false)
+  end
+
+  # The first time a progress reported at 10 is shown, and a time within
+  # its first frame.
+  SHOWN = 10.0 + D::StatusSlots::SHOW_DELAY + 0.1
+
+  # The row of a plain scenario 60 wide after progress titled title with
+  # each report's percent (-1 for none) at 10, drawn at seconds, reduced
+  # motion, plain, and the icon set as given.
+  def self.progress(title, percents, seconds, reduced, plain, icons)
     s = scenario("plain")
     s.options.reducedmotion = reduced == true
+    s.options.icons = icons.to_s
     BAR.plain = plain == true
     list = percents.to_a
     i = 0
     while i < list.length
-      SLOTS.set_progress(i == 0 ? title.to_s : "", "", Carat::Json.element(list, i).to_i)
+      SLOTS.set_progress(i == 0 ? title.to_s : "", "", Carat::Json.element(list, i).to_i, 10.0)
       i += 1
     end
+    SLOTS.advance(seconds.to_f, reduced == true)
     paint(s, 60).row_text(0)
+  end
+
+  # The spinner cell of a progress drawn at each of count times from
+  # first, a quarter of a second apart, joined: the character after the
+  # label's ellipsis and a space.
+  def self.spinner(first, count, reduced, plain, icons)
+    out = +""
+    k = 0
+    while k < count
+      row = progress("Indexing", [-1], first + 0.25 * k, reduced, plain, icons)
+      at = row.index("Indexing").to_i + (icons == "ascii" || plain ? 12 : 10)
+      out << row[at, 1].to_s
+      k += 1
+    end
+    out
+  end
+
+  # A time in seconds as whole milliseconds.
+  def self.millis(seconds)
+    (seconds * 1000.0).round
+  end
+
+  # Whether the segment shows after progress reported at 10 and cleared at
+  # ended (or never), drawn at seconds.
+  def self.shown_at(ended, seconds)
+    s = scenario("plain")
+    SLOTS.set_progress("Indexing", "", -1, 10.0)
+    SLOTS.advance(ended - 0.01, false) if ended > 0.0
+    SLOTS.clear_progress(ended) if ended > 0.0
+    SLOTS.advance(seconds, false)
+    paint(s, 60).row_text(0).include?("Indexing")
   end
 
   def self.lsp_state_of(name)
@@ -383,40 +428,76 @@ module AdaptersStatusBarTest
     none = empty.count_diagnostics(D::DiagnosticList.new)
     t.assert_equal([true, false], [none, empty.diagnostics?], "no diagnostics empty the slot")
 
-    # The progress of long work before the lsp slot.
+    # The progress of long work before the lsp slot: its label, a dim
+    # ellipsis, and one spinner cell, never a bar.
     t.cases([
-      ["a bar at a percent", ["Indexing", [40], false, false], pad(" NORMAL  a.txt ", "  Indexing ━━━━──────   utf-8   1:1  All ", 60)],
-      ["a percent rounds down to whole cells", ["Indexing", [99], false, false], pad(" NORMAL  a.txt ", "  Indexing ━━━━━━━━━─   utf-8   1:1  All ", 60)],
-      ["without a percent three cells move per report", ["Indexing", [-1, -1, -1], false, false], pad(" NORMAL  a.txt ", "  Indexing ──━━━─────   utf-8   1:1  All ", 60)],
-      ["a report without a percent keeps the last", ["Indexing", [30, -1], false, false], pad(" NORMAL  a.txt ", "  Indexing ━━━───────   utf-8   1:1  All ", 60)],
-      ["reduced motion leaves out a bar without a percent", ["Indexing", [-1], true, false], pad(" NORMAL  a.txt ", "  Indexing   utf-8   1:1  All ", 60)],
-      ["reduced motion keeps a bar with a percent", ["Indexing", [40], true, false], pad(" NORMAL  a.txt ", "  Indexing ━━━━──────   utf-8   1:1  All ", 60)],
-      ["a plain bar under NO_COLOR", ["Indexing", [40], false, true], pad(" NORMAL  a.txt ", "  Indexing ####------   utf-8   1:1  All ", 60)],
-      ["no title, the bar alone", ["", [100], false, false], pad(" NORMAL  a.txt ", "  ━━━━━━━━━━   utf-8   1:1  All ", 60)]
+      ["the label, the ellipsis, and the spinner, no bar at 40 percent", ["Indexing", [40], SHOWN, true, false, "unicode"], pad(" NORMAL  a.txt ", "  Indexing… ⠋   utf-8   1:1  All ", 60)],
+      ["no bar cell at 99 percent", ["Indexing", [99], SHOWN, true, false, "unicode"], pad(" NORMAL  a.txt ", "  Indexing… ⠋   utf-8   1:1  All ", 60)],
+      ["no bar cell at 100 percent with no title", ["", [100], SHOWN, true, false, "unicode"], pad(" NORMAL  a.txt ", "  … ⠋   utf-8   1:1  All ", 60)],
+      ["a report without a percent draws the same", ["Indexing", [30, -1], SHOWN, true, false, "unicode"], pad(" NORMAL  a.txt ", "  Indexing… ⠋   utf-8   1:1  All ", 60)],
+      ["the ascii icons draw three dots and a pipe", ["Indexing", [40], SHOWN, true, false, "ascii"], pad(" NORMAL  a.txt ", "  Indexing... |   utf-8   1:1  All ", 60)],
+      ["NO_COLOR draws the same ascii", ["Indexing", [40], SHOWN, true, true, "unicode"], pad(" NORMAL  a.txt ", "  Indexing... |   utf-8   1:1  All ", 60)]
     ]) do |input|
-      progress(input[0], input[1], input[2], input[3])
+      progress(input[0], input[1], input[2], input[3], input[4], input[5])
     end
     s = scenario("plain")
-    SLOTS.set_progress("Indexing", "", 40)
+    SLOTS.set_progress("Indexing", "", 40, 10.0)
+    SLOTS.advance(SHOWN, true)
     f = paint(s, 60)
-    x = f.row_text(0).index("━").to_i
-    t.assert_equal([H::STATUS_LSP_READY, H::STATUS_DIM, H::STATUS, H::STATUS], [f.cell(0, x).hl, f.cell(0, x + 4).hl, f.cell(0, x - 1).hl, f.cell(0, x - 3).hl], "done cells in StatusLineLspReady, the undone ones in StatusLineDim, the space and the title in StatusLine")
+    x = f.row_text(0).index("…").to_i
+    t.assert_equal([H::STATUS_DIM, H::STATUS_LSP_STARTING, H::STATUS, H::STATUS], [f.cell(0, x).hl, f.cell(0, x + 2).hl, f.cell(0, x - 1).hl, f.cell(0, x - 8).hl], "the ellipsis in StatusLineDim, the spinner in StatusLineLspStarting, the label in StatusLine")
     BAR.plain = true
     f = paint(s, 60)
-    x = f.row_text(0).index("#").to_i
-    t.assert_equal([H::STATUS, H::STATUS_DIM], [f.cell(0, x).hl, f.cell(0, x + 4).hl], "plain done cells in StatusLine, the undone ones in StatusLineDim")
+    x = f.row_text(0).index("...").to_i
+    t.assert_equal([H::STATUS, H::STATUS, H::STATUS], [f.cell(0, x).hl, f.cell(0, x + 4).hl, f.cell(0, x - 1).hl], "under NO_COLOR the ellipsis and the spinner are in StatusLine")
     BAR.plain = false
-    # An ascii bar: # and - under option.icons ascii, the done cells still
-    # in StatusLineLspReady.
-    s.options.icons = "ascii"
-    f = paint(s, 60)
-    x = f.row_text(0).index("#").to_i
-    t.assert_equal([" Indexing ####------ ", H::STATUS_LSP_READY, H::STATUS_DIM], [f.row_text(0)[x - 10, 21], f.cell(0, x).hl, f.cell(0, x + 4).hl], "an ascii bar reads #### and ------ with the done cells in StatusLineLspReady and the rest in StatusLineDim")
-    s.options.icons = "unicode"
+
+    # The cell steps through ten braille frames four times a second, an
+    # ascii set under option.icons ascii and NO_COLOR, and holds one frame
+    # under reduced motion.
+    frames = "⠋⠙⠹⠸⠼⠴⠦⠧⠇⠏⠋⠙⠹⠸⠼⠴⠦⠧⠇⠏⠋⠙⠹⠸⠼⠴⠦⠧⠇⠏"
+    ten = spinner(12.01, 10, false, false, "unicode")
+    t.assert_equal([true, 10], [frames.include?(ten), ten.chars.uniq.length], "the cell steps through ⠋⠙⠹⠸⠼⠴⠦⠧⠇⠏ a quarter of a second apart")
+    t.assert_equal(spinner(12.01, 1, false, false, "unicode"), spinner(12.2, 1, false, false, "unicode"), "the cell holds its frame within a quarter of a second")
+    ascii = spinner(12.01, 8, false, false, "ascii")
+    t.assert_equal([true, 4, true], ["|/-\\|/-\\|/-\\".include?(ascii), ascii.chars.uniq.length, ascii == spinner(12.01, 8, false, true, "unicode")], "under option.icons ascii and under NO_COLOR the cell steps through | / - \\")
+    held = spinner(12.01, 6, true, false, "unicode")
+    t.assert_equal(["⠋⠋⠋⠋⠋⠋", "||||||"], [held, spinner(12.01, 6, true, false, "ascii")], "with option.reducedmotion the cell holds one frame")
+
+    # A progress is shown after a delay and stays a minimum time after it
+    # ends, so work that comes and goes on every buffer switch never blinks.
+    delay = D::StatusSlots::SHOW_DELAY
+    keep = D::StatusSlots::MIN_SHOWN
+    t.assert_equal([false, true], [shown_at(0.0, 10.0 + delay - 0.1), shown_at(0.0, 10.0 + delay + 0.1)], "a progress is drawn only after the show delay")
+    t.assert_equal([false, false, false], [shown_at(10.1, 10.1), shown_at(10.1, 10.2), shown_at(10.1, 10.0 + delay + keep)], "a progress that ends before the delay never draws the segment")
+    t.assert_equal([true, true, false], [shown_at(11.0, 11.0), shown_at(11.0, 11.0 + keep - 0.1), shown_at(11.0, 11.0 + keep + 0.1)], "a segment once shown stays the minimum time after its progress ends, then goes")
+    blinks = 0
+    n = 0
+    while n < 20
+      blinks += 1 if shown_at(10.1, 10.1 + 0.05 * n)
+      n += 1
+    end
+    t.assert_equal(0, blinks, "work that runs 0.1 seconds on every buffer switch never shows")
+
+    # The loop wakes when the drawn state may change.
+    settle
+    SLOTS.set_progress("Indexing", "", -1, 10.0)
+    t.assert_equal([200, 240, -1000], [millis(SLOTS.progress_wake(10.1, true)), millis(SLOTS.progress_wake(12.01, false)), millis(SLOTS.progress_wake(12.01, true))], "the loop waits for the show delay, then a frame, or nothing under reduced motion")
+    SLOTS.advance(12.01, false)
+    SLOTS.clear_progress(12.01)
+    t.assert_equal([410, 150], [millis(SLOTS.progress_wake(12.1, true)), millis(SLOTS.progress_wake(12.1, false))], "after the end the loop wakes for the hold to run out or the next frame")
+    t.assert_equal([true, -1000], [SLOTS.advance(12.01 + keep + 0.1, true), millis(SLOTS.progress_wake(12.01 + keep + 0.2, true))], "when the hold runs out the segment goes and the loop waits for nothing")
+    settle
+    SLOTS.set_progress("Indexing", "", -1, 10.0)
+    t.assert_equal([true, false, true], [SLOTS.advance(SHOWN, true), SLOTS.advance(SHOWN + 0.01, true), SLOTS.progress?], "advancing says whether the drawn state changed: it did when the segment appeared, not within the same frame")
+    settle
     SLOTS.branch = "main"
     # A narrow bar drops the segment before the file type.
-    t.assert_equal(pad(" NORMAL  a.txt   ± main ", "  1:1 " + " All ", 36), paint(s, 36).row_text(0), "a narrow bar drops the progress (35) before the branch (40)")
-    t.assert_equal([true, false, false], [SLOTS.clear_progress, SLOTS.clear_progress, SLOTS.progress?], "clearing ends the progress once")
+    SLOTS.set_progress("Indexing", "", 40, 10.0)
+    SLOTS.advance(SHOWN, true)
+    t.assert_equal(pad(" NORMAL  a.txt   ± main ", "  1:1 " + " All ", 36), paint(s, 36).row_text(0), "a narrow bar drops the progress (14) before the branch (40)")
+    SLOTS.clear_progress(11.0)
+    t.assert_equal([false, true], [SLOTS.progress?, SLOTS.progress_shown?], "clearing ends the progress, and the hold keeps the segment shown until it runs out")
 
     t.finish
   end

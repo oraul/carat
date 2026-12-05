@@ -1,0 +1,17 @@
+ok   A menu's selected row: the bar in PmenuMarkSel, the label in PmenuLabelSel, the fill to the right, and no band; the other rows in Pmenu
+ok   Under option.icons ascii the selected row's bar is a pipe
+ok   Under NO_COLOR the selected row keeps its bar, as a pipe, and its bold label
+ok   A row that starts with the bar keeps its own: the padding cell holds none and takes the fill
+ok   The palette's selected row is the bar and a bold label: 24 bits
+ok   The completion menu's selected row is the bar and a bold label: 24 bits
+ok   The command line's menu marks at most its selected row: 24 bits
+ok   The palette's selected row is the bar and a bold label: 16 colors
+ok   The completion menu's selected row is the bar and a bold label: 16 colors
+ok   The command line's menu marks at most its selected row: 16 colors
+ok   The palette's selected row is the bar and a bold label: NO_COLOR
+ok   The completion menu's selected row is the bar and a bold label: NO_COLOR
+ok   The command line's menu marks at most its selected row: NO_COLOR
+ok   The explorer's current row is the bar and a bold label across the tree: 24 bits
+ok   The explorer's current row is the bar and a bold label across the tree: 16 colors
+ok   The explorer's current row is the bar and a bold label across the tree: NO_COLOR
+adapters_selected_row: 16 passed, 0 failed

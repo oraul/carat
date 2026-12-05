@@ -17,7 +17,7 @@ ok   the row cap: the title counts the 250 matching lines of one file
 ok   the row cap: 200 rows kept, listing order among equals
 ok   the cap holds after a key
 ok   a file with one hit is the second row, ahead of the 250-hit file's second line
-ok   the title counts 2 of 2 files and 251 of 251 lines
+ok   the title counts the matching lines over the lines read: 251/251 over two files
 ok   the 200th row is the crowded file's 199th line, the one-hit file kept
 ok   each file's first line, then each second line, then each third, in line order within a file
 ok   U+202A shows as a space

@@ -49,15 +49,21 @@ ok   a start past the width paints no tab
 ok   the explorer's window is a side window
 ok   the file window's tab is selected with the explorer focused
 ok   the file window's tab is selected when no previous window is left to name it
-ok   the project, the dot, and the branch in their groups on the sidebar's layer
+ok   the project, the dot, and the branch in their own groups on the sidebar's layer, none of Normal, NonText, or MsgDim
 ok   no branch leaves the project alone
 ok   the ascii icons draw a hyphen for the dot
 ok   the head is cut at the sidebar's edge
 ok   the root directory is its own name
 ok   no base shows the branch alone
+ok   a sidebar's header of two views: the shown title bright, the other dim, no fill: 24 bits
+ok   the panel's header is on no layer and the shown view follows the buffer: 24 bits
+ok   a header is cut at the edge: 24 bits
+ok   a sidebar's header of two views: the shown title bright, the other dim, no fill: 16 colors and NO_COLOR
+ok   the panel's header is on no layer and the shown view follows the buffer: 16 colors and NO_COLOR
+ok   a header is cut at the edge: 16 colors and NO_COLOR
 ok   showing?: one file at 1 shows no row
 ok   showing?: two files at 1 show the row
 ok   showing?: one file on two tab pages at 1 shows the row
 ok   showing?: two files at 0 show no row
 ok   showing?: one file at 2 shows the row
-adapters_tab_bar: 62 passed, 0 failed
+adapters_tab_bar: 68 passed, 0 failed

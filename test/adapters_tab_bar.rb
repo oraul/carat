@@ -243,7 +243,7 @@ module AdaptersTabBarTest
     layer = H::SIDEBAR_LAYER
     frame = D::Frame.new(rows: 2, cols: 20)
     bar.paint_head(frame, 0, 0, 14, "main", "unicode")
-    t.assert_equal([" carat · main", layer + H::NORMAL, layer + H::NORMAL, layer + H::NON_TEXT, layer + H::MESSAGE_DIM, layer + H::NORMAL], [frame.row_text(0), frame.cell(0, 0).hl, frame.cell(0, 1).hl, frame.cell(0, 7).hl, frame.cell(0, 9).hl, frame.cell(0, 13).hl], "the project, the dot, and the branch in their groups on the sidebar's layer")
+    t.assert_equal([" carat · main", layer + H::NORMAL, layer + H::SIDEBAR_PROJECT, layer + H::SIDEBAR_DOT, layer + H::SIDEBAR_BRANCH, layer + H::NORMAL], [frame.row_text(0), frame.cell(0, 0).hl, frame.cell(0, 1).hl, frame.cell(0, 7).hl, frame.cell(0, 9).hl, frame.cell(0, 13).hl], "the project, the dot, and the branch in their own groups on the sidebar's layer, none of Normal, NonText, or MsgDim")
     frame = D::Frame.new(rows: 1, cols: 20)
     bar.paint_head(frame, 0, 0, 14, "", "unicode")
     t.assert_equal(" carat", frame.row_text(0), "no branch leaves the project alone")
@@ -261,6 +261,26 @@ module AdaptersTabBarTest
     frame = D::Frame.new(rows: 1, cols: 20)
     bar.paint_head(frame, 0, 0, 14, "main", "unicode")
     t.assert_equal(" main", frame.row_text(0), "no base shows the branch alone")
+
+    # Scenario "A sidebar header of views is bright and has no fill": the
+    # shown title in SidebarProject and the others in SidebarBranch, each
+    # between spaces, on the sidebar's layer for a sidebar and on none for
+    # the panel, no cell of the row in TabLineFill or TabLineName, at
+    # 24-bit color, at 16 colors (bare), and under NO_COLOR (bare).
+    [["24 bits", false], ["16 colors and NO_COLOR", true]].each do |mode|
+      bar.bare = mode[1] == true
+      views = ["list", "other"]
+      frame = D::Frame.new(rows: 1, cols: 20)
+      bar.paint_views(frame, 0, 0, 14, views, "list", true)
+      t.assert_equal([" list  other", layer + H::SIDEBAR_PROJECT, layer + H::SIDEBAR_PROJECT, layer + H::SIDEBAR_PROJECT, layer + H::SIDEBAR_BRANCH, layer + H::SIDEBAR_BRANCH, layer + H::NORMAL], [frame.row_text(0), frame.cell(0, 0).hl, frame.cell(0, 1).hl, frame.cell(0, 4).hl, frame.cell(0, 7).hl, frame.cell(0, 11).hl, frame.cell(0, 13).hl], "a sidebar's header of two views: the shown title bright, the other dim, no fill: #{mode[0]}")
+      frame = D::Frame.new(rows: 1, cols: 20)
+      bar.paint_views(frame, 0, 0, 14, views, "other", false)
+      t.assert_equal([" list  other", H::SIDEBAR_BRANCH, H::SIDEBAR_PROJECT, H::NORMAL], [frame.row_text(0), frame.cell(0, 1).hl, frame.cell(0, 7).hl, frame.cell(0, 13).hl], "the panel's header is on no layer and the shown view follows the buffer: #{mode[0]}")
+      frame = D::Frame.new(rows: 1, cols: 20)
+      bar.paint_views(frame, 0, 0, 5, views, "list", true)
+      t.assert_equal(" list", frame.row_text(0), "a header is cut at the edge: #{mode[0]}")
+    end
+    bar.bare = false
 
     # TabBar#showing? tells whether the row shows as BufferList#tab_row? does, which FramePresenter
     # and ArrangeView agree on: rows are [label, paths, pages, showtabline, expected].

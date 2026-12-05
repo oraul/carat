@@ -372,10 +372,20 @@ module EditorPaletteTest
     at = index_of(h, "window.split")
     n = width_of(h) - 42
     h.type("<C-n>" * at)
-    t.assert_equal([H::POPUP_MENU_MATCH_SELECTED, H::POPUP_MENU_MATCH_SELECTED, H::POPUP_MENU_MATCH_SELECTED, H::POPUP_MENU_EXTRA_SELECTED, H::POPUP_MENU_SELECTED], [group_at(h, at, n), group_at(h, at, n + 7), group_at(h, at, n + 8), group_at(h, at, n + 1), group_at(h, at, 0)], "The selected row's match in PmenuMatchSel, the other name characters in PmenuExtraSel, the description in PmenuSel")
+    t.assert_equal([H::POPUP_MENU_MATCH_SELECTED, H::POPUP_MENU_MATCH_SELECTED, H::POPUP_MENU_MATCH_SELECTED, H::POPUP_MENU_EXTRA_SELECTED, H::POPUP_MENU_LABEL_SELECTED], [group_at(h, at, n), group_at(h, at, n + 7), group_at(h, at, n + 8), group_at(h, at, n + 1), group_at(h, at, 0)], "The selected row's match in PmenuMatchSel, the other name characters in PmenuExtraSel, the description in PmenuLabelSel")
     # Scenario: A matched name's letters in PmenuMatch.
     h.type(at == 0 ? "<C-n>" : "<C-p>")
     t.assert_equal([H::POPUP_MENU_MATCH, H::POPUP_MENU_MATCH, H::POPUP_MENU_MATCH, H::POPUP_MENU_EXTRA, H::POPUP_MENU], [group_at(h, at, n), group_at(h, at, n + 7), group_at(h, at, n + 8), group_at(h, at, n + 1), group_at(h, at, 0)], "A matched name's letters in PmenuMatch, the other name characters in PmenuExtra, the description in Pmenu")
+    # Scenario: A key cell is not the name's. The name's token ends where
+    # its column does, so the key's cells keep Pmenu, PmenuSel on the
+    # selected row.
+    h = session("<Space>pwindow.split")
+    at = index_of(h, "window.split")
+    key = width_of(h) - 12
+    h.type("<C-n>" * at)
+    selected = [group_at(h, at, key), group_at(h, at, key + 1), group_at(h, at, key - 1)]
+    h.type(at == 0 ? "<C-n>" : "<C-p>")
+    t.assert_equal([[H::POPUP_MENU_LABEL_SELECTED, H::POPUP_MENU_LABEL_SELECTED, H::POPUP_MENU_EXTRA_SELECTED], [H::POPUP_MENU, H::POPUP_MENU, H::POPUP_MENU_EXTRA]], [selected, [group_at(h, at, key), group_at(h, at, key + 1), group_at(h, at, key - 1)]], "A key cell is not the name's: the key's cells are drawn in Pmenu and PmenuLabelSel, the name's last cell in PmenuExtra")
     # Scenario: A description match is marked in its column.
     h = session("<Space>pvertically")
     at = index_of(h, "window.vsplit")

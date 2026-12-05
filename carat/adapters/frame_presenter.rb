@@ -105,13 +105,13 @@ module Carat
     # compared in full and the first frame after them repaints the window.
     class FramePresenter
       SHOWCMD_WIDTH = 10
+
+      # The cells between a line's code and its diagnostic's message, and
+      # the code point of the ellipsis that cuts the message.
+      DIAGNOSTIC_GAP = 2
+      ELLIPSIS = 0x2026
       HIT_ENTER = "Press ENTER or type command to continue"
-      SEPARATOR = "│"
       PALETTE_PROMPT = Domain::Palette::PROMPT
-      ROW_SEPARATOR = "─"
-      # The window separators under option.icons ascii.
-      ASCII_SEPARATOR = "|"
-      ASCII_ROW_SEPARATOR = "-"
       FAR = 1 << 30
       # The tokens of a closed fold's row: its text, cut at the label's
       # end, in Folded. One shared value, so the row cache's identity key
@@ -158,6 +158,7 @@ module Carat
       # @rbs @pair_b_row: Integer
       # @rbs @pair_b_col: Integer
       # @rbs @pair_here: Integer
+      # @rbs @diagnostic: Domain::Diagnostic
       # @rbs @floating: bool
       # @rbs @basic_colors: bool
       # @rbs @repainted: Array[Integer]
@@ -193,6 +194,7 @@ module Carat
         @pair_b_row = -1
         @pair_b_col = -1
         @pair_here = 0
+        @diagnostic = Domain::Diagnostic::NONE
         @floating = false
         @repainted = [1]
         @front = Domain::Frame.new(rows: 1, cols: 1)
@@ -235,7 +237,7 @@ module Carat
         layout = tab.layout
         ids = layout.leaves
         ensure_slots(rows, ids.length)
-        build_key(rows, cols, tabline, tabstop, @guides.configure(options), @marks.configure(options), options.relativenumber ? 1 : 0, layout, ids)
+        build_key(rows, cols, tabline, tabstop, @guides.configure(options), @marks.configure(options), options.relativenumber ? 1 : 0, @float_painter.dimming?(tab.floats) ? 1 : 0, layout, ids)
         unless same_ints?(@key, back.layout)
           @back_rows.invalidate
           copy_ints(@key, back.layout)
@@ -281,7 +283,7 @@ module Carat
           i += 1
         end
         ascii = options.icons == "ascii"
-        paint_separators(back, layout, layout.root, ascii ? ASCII_SEPARATOR : SEPARATOR, !@plain && !@basic_colors)
+        paint_separators(back, layout, layout.root, split_code(options.winborder, ascii, Domain::BorderStyle::VERTICAL), !@plain && !@basic_colors)
         paint_headers(back, tab, options.icons)
         paint_winbars(back, tab, in_float, ascii)
         if bar >= tabline
@@ -401,9 +403,11 @@ module Carat
 
       # The geometry a frame is painted with: the size, the tab line, the
       # tabstop, the indent guides' and the whitespace marks' settings,
-      # whether numbers are relative, and every window's rectangle.
-      #: (Integer, Integer, Integer, Integer, Integer, Integer, Integer, Domain::Layout, Array[Integer]) -> void
-      def build_key(rows, cols, tabline, tabstop, guides, marks, relative, layout, ids)
+      # whether numbers are relative, whether a modal float dims the
+      # windows (so opening or closing one repaints every window row), and
+      # every window's rectangle.
+      #: (Integer, Integer, Integer, Integer, Integer, Integer, Integer, Integer, Domain::Layout, Array[Integer]) -> void
+      def build_key(rows, cols, tabline, tabstop, guides, marks, relative, dim, layout, ids)
         key = @key
         key.clear
         key << rows
@@ -413,6 +417,7 @@ module Carat
         key << guides
         key << marks
         key << relative
+        key << dim
         i = 0
         while i < ids.length
           window = layout.window_at(ids[i])
@@ -448,15 +453,17 @@ module Carat
       # Forgets the window rows the boxes of a key cover.
       #: (Array[Integer], Integer) -> void
       def forget_rows(key, rows)
-        i = 0
-        while i < key.length
-          r = key[i] < 0 ? 0 : key[i]
-          last = key[i + 1] > rows ? rows : key[i + 1]
+        b = 0
+        while b < FloatPainter.box_count(key)
+          top = FloatPainter.box_top(key, b)
+          r = top < 0 ? 0 : top
+          bottom = FloatPainter.box_bottom(key, b)
+          last = bottom > rows ? rows : bottom
           while r < last
             @back_rows.forget(r)
             r += 1
           end
-          i += FloatPainter::STRIDE
+          b += 1
         end
       end
 
@@ -464,15 +471,17 @@ module Carat
       # before the box to the one after it, differ from the base's.
       #: (Domain::Frame, Domain::Frame, Array[Integer]) -> void
       def compare_boxes(frame, base, key)
-        i = 0
-        while i < key.length
-          r = key[i] < 0 ? 0 : key[i]
-          last = key[i + 1] > frame.rows ? frame.rows : key[i + 1]
+        b = 0
+        while b < FloatPainter.box_count(key)
+          top = FloatPainter.box_top(key, b)
+          r = top < 0 ? 0 : top
+          bottom = FloatPainter.box_bottom(key, b)
+          last = bottom > frame.rows ? frame.rows : bottom
           while r < last
-            frame.dirty[r] = 1 unless frame.same_cells?(r, key[i + 2] - 1, key[i + 3] + 1, base)
+            frame.dirty[r] = 1 unless frame.same_cells?(r, FloatPainter.box_left(key, b) - 1, FloatPainter.box_right(key, b) + 1, base)
             r += 1
           end
-          i += FloatPainter::STRIDE
+          b += 1
         end
       end
 
@@ -480,17 +489,7 @@ module Carat
       # rows from top to the row before bottom.
       #: (Integer, Integer) -> bool
       def under_float?(top, bottom)
-        covers?(@float_painter.key, top, bottom) || covers?(@front.floats, top, bottom)
-      end
-
-      #: (Array[Integer], Integer, Integer) -> bool
-      def covers?(key, top, bottom)
-        i = 0
-        while i < key.length
-          return true if key[i] < bottom && key[i + 1] > top
-          i += FloatPainter::STRIDE
-        end
-        false
+        FloatPainter.covers?(@float_painter.key, top, bottom) || FloatPainter.covers?(@front.floats, top, bottom)
       end
 
       #: (Integer) -> void
@@ -632,6 +631,7 @@ module Carat
           @sel_to = -2
           @sel_end = -1
           pair = row < count ? pair_key(row) : 0
+          diagnostic = Domain::Diagnostic::NONE
           @pair_here = pair
           fold = folded && row < count ? folds.closed_at(row) : -1
           @mark_here = marked && fold < 0 && row < count
@@ -657,6 +657,8 @@ module Carat
               layer = lit
             end
             select_columns(selection, buffer, row, line, tabstop, block) if selecting
+            found = buffer.diagnostic_at(row)
+            diagnostic = found unless found.nil?
           end
           if signs && row < count
             shown = buffer.shown_layer_index(row)
@@ -666,8 +668,9 @@ module Carat
               sign_group = sign_layer.group_at(row)
             end
           end
-          unless @back_rows.same?(seg, line, left, width, gutter, number, sign, sign_group, @sel_from, @sel_to, @sel_end, cur, layer, syntax, search, guide, pair)
+          unless @back_rows.same?(seg, line, left, width, gutter, number, sign, sign_group, @sel_from, @sel_to, @sel_end, cur, layer, syntax, search, guide, pair, diagnostic)
             @cursor_col = fold >= 0 ? -1 : cur
+            @diagnostic = diagnostic
             paint_row(frame, frame_row, x, width, gutter, line, number, sign, sign_group, signs, text_width, left, tabstop, syntax, row, current, number_group(layer, cur, number, options))
             @repainted[frame_row] = 1 if @floating
             frame.lift(frame_row, x, x + width, layer) if layer > 0
@@ -676,7 +679,7 @@ module Carat
             # matches, so its stamp is one no frame draws and the next
             # frame, with a fresh budget, paints it again.
             stamp = search > 0 && @budget.stopped ? -1 : search
-            @back_rows.store(seg, line, left, width, gutter, number, sign, sign_group, @sel_from, @sel_to, @sel_end, cur, layer, syntax, stamp, guide, pair)
+            @back_rows.store(seg, line, left, width, gutter, number, sign, sign_group, @sel_from, @sel_to, @sel_end, cur, layer, syntax, stamp, guide, pair, diagnostic)
           end
           @back_rows.place(seg, window.id, top)
           if base_same
@@ -686,7 +689,7 @@ module Carat
               source = j >= 0 && j < height ? wrow + j : -1
               frame.sources[frame_row] = source
             end
-            frame.dirty[frame_row] = 1 if source < 0 || !@front_rows.same?(@front_rows.index(source, slot), line, left, width, gutter, number, sign, sign_group, @sel_from, @sel_to, @sel_end, cur, layer, syntax, search, guide, pair)
+            frame.dirty[frame_row] = 1 if source < 0 || !@front_rows.same?(@front_rows.index(source, slot), line, left, width, gutter, number, sign, sign_group, @sel_from, @sel_to, @sel_end, cur, layer, syntax, search, guide, pair, diagnostic)
           end
           row = shown_last + 1
           i += 1
@@ -695,10 +698,10 @@ module Carat
         return if below == bar
         frame.blank(below, x, x + width)
         @repainted[below] = 1 if @floating
-        glyph = options.icons == "ascii" ? ASCII_ROW_SEPARATOR : ROW_SEPARATOR
+        code = split_code(options.winborder, options.icons == "ascii", Domain::BorderStyle::HORIZONTAL)
         c = x
         while c < x + width
-          frame.put(below, c, glyph, Domain::Highlight::WINDOW_SEPARATOR)
+          frame.put_code(below, c, code, 1, Domain::Highlight::WINDOW_SEPARATOR)
           c += 1
         end
         @chrome << below
@@ -720,10 +723,9 @@ module Carat
 
       # The header row above each shown slot window that ArrangeView gave
       # one: the titles of the slot's views, each between spaces, the
-      # shown one in bold TabLineName and the others in TabLine, the rest of the
-      # row in TabLineFill; a left sidebar with one view reads the project
-      # and branch instead (TabBar#paint_head). The titles are the strings
-      # the slot holds, so nothing is allocated.
+      # shown one bright and the others dim, with no fill
+      # (TabBar#paint_views); a left sidebar with one view reads the project
+      # and branch instead (TabBar#paint_head).
       #: (Domain::Frame, Domain::TabPage, String) -> void
       def paint_headers(frame, tab, set)
         layout = tab.layout
@@ -770,19 +772,7 @@ module Carat
           @chrome << row
           return
         end
-        frame.blank(row, x, limit)
-        frame.fill(row, x, limit, Domain::Highlight::TAB_LINE_FILL)
-        shown = window.buffer.title
-        views = slot.views
-        c = x
-        k = 0
-        while k < views.length && c < limit
-          hl = views[k] == shown ? Domain::Highlight::TAB_LINE_NAME : Domain::Highlight::TAB_LINE
-          c = frame.put_within(row, c, " ", hl, limit)
-          c = frame.put_within(row, c, views[k], hl, limit)
-          c = frame.put_within(row, c, " ", hl, limit)
-          k += 1
-        end
+        @tab_bar.paint_views(frame, row, x, limit, slot.views, window.buffer.title, slot.side != :bottom)
         @repainted[row] = 1 if @floating
         @chrome << row
       end
@@ -875,18 +865,21 @@ module Carat
         @lines.paint_tokens(frame, frame_row, x + gutter, decoded, text_width, left, syntax.tokens, 0, false) unless syntax.tokens.empty?
         @guides.paint(frame, frame_row, @guide_row, x + gutter, text_width, left) if @guide_row >= 0
         @marks.paint(frame, frame_row, x + gutter, decoded, text_width, left) if @mark_here
+        # The diagnostic goes under the matches, the pair, and the selection.
+        paint_diagnostic(frame, frame_row, x + gutter, decoded, text_width, left, @cursor_col) if @diagnostic.severity > 0
         paint_matches(frame, frame_row, x + gutter, decoded, text_width, left, line, row, current) if @drawn > 0
         paint_pair(frame, frame_row, x + gutter, decoded, text_width, left, row) if @pair_here > 0
         paint_selection(frame, frame_row, x + gutter, text_width, left) if @sel_from <= @sel_to || @sel_end >= 0
       end
 
       # Draws the row a plugin marked in its scratch buffer as the current
-      # entry (design section 8): the whole row over the selection fill,
-      # PmenuSel, and its first cell, which holds the bar, in PmenuMarkSel;
-      # under NO_COLOR only the bar. Both groups carry the window's layer.
+      # entry (design sections 5 and 8): the bar in its first cell in
+      # PmenuMarkSel and the rest of the row, the label, in PmenuLabelSel,
+      # bold over the selection fill; under NO_COLOR too, which keeps the
+      # bar and the weight. Both groups carry the window's layer.
       #: (Domain::Frame, Integer, Integer, Integer, Integer) -> void
       def paint_marked_row(frame, frame_row, x, width, surface)
-        frame.fill(frame_row, x, x + width, Domain::Highlight::POPUP_MENU_SELECTED + surface) unless @plain
+        frame.fill(frame_row, x + 1, x + width, Domain::Highlight::POPUP_MENU_LABEL_SELECTED + surface)
         frame.fill(frame_row, x, x + 1, Domain::Highlight::POPUP_MENU_MARK_SELECTED + surface)
       end
 
@@ -1046,13 +1039,25 @@ module Carat
         frame.put(frame_row, col + eol - left, " ", Domain::Highlight::VISUAL)
       end
 
-      # A separator column of glyph after every child of a row but the
-      # last, over the row's whole height, then the same inside nested
-      # splits. Where one of the two children is a sidebar and by_color
+      # The code point of the line between split windows under a border
+      # style at an index of its set (BorderStyle::VERTICAL for the column,
+      # HORIZONTAL for the row): the style's own, and the single line (the
+      # ASCII form when ascii) where the style draws none, so two windows
+      # of one color keep a visible edge.
+      #: (String, bool, Integer) -> Integer
+      def split_code(style, ascii, index)
+        edge = Domain::BorderStyle.glyphs(style, ascii)
+        edge = ascii ? Domain::BorderStyle::ASCII : Domain::BorderStyle::SINGLE if style == "none" || style == "solid"
+        edge[index]
+      end
+
+      # A separator column of the code point after every child of a row
+      # but the last, over the row's whole height, then the same inside
+      # nested splits. Where one of the two children is a sidebar and by_color
       # says its background shows the edge, the column is a blank cell of
       # the sidebar's layer instead, no glyph.
-      #: (Domain::Frame, Domain::Layout, Integer, String, bool) -> void
-      def paint_separators(frame, layout, id, glyph, by_color)
+      #: (Domain::Frame, Domain::Layout, Integer, Integer, bool) -> void
+      def paint_separators(frame, layout, id, code, by_color)
         current = layout.node(id)
         return if current.leaf?
         children = current.children
@@ -1062,15 +1067,14 @@ module Carat
           if current.kind == :row && i < children.length - 1
             sep = child.col + child.width
             surface = by_color && (layout.sidebar?(children[i]) || layout.sidebar?(children[i + 1]))
-            text = surface ? " " : glyph
             group = surface ? Domain::Highlight::NORMAL + Domain::Highlight::SIDEBAR_LAYER : Domain::Highlight::WINDOW_SEPARATOR
             r = current.row
             while r < current.row + current.height
-              frame.put(r, sep, text, group)
+              frame.put_code(r, sep, surface ? 0x20 : code, 1, group)
               r += 1
             end
           end
-          paint_separators(frame, layout, children[i], glyph, by_color)
+          paint_separators(frame, layout, children[i], code, by_color)
           i += 1
         end
       end
@@ -1135,13 +1139,48 @@ module Carat
         end
       end
 
-      # The message of the diagnostic shown on the cursor's line of the
-      # window, in its severity's group; nothing for none.
-      #: (Domain::Frame, Integer, Domain::Window) -> void
-      def paint_diagnostic(frame, frame_row, window)
-        diagnostic = window.buffer.diagnostic_at(window.cursor.row)
-        return if diagnostic.nil?
-        frame.put(frame_row, 0, diagnostic.message, Domain::Highlight.diagnostic_group(diagnostic.severity))
+      # The diagnostic of a row, which the cursor's column says is the
+      # cursor's: its message after the code, dim in MsgDim, two cells
+      # past the code and cut with an ellipsis at the window's edge, drawn
+      # only when its start is in view and at least two cells are left; on another row an error or
+      # a warning underlines the code from its column on, in
+      # DiagnosticUnderline and not under NO_COLOR, an information or a
+      # hint only its sign.
+      #: (Domain::Frame, Integer, Integer, Domain::DecodedLine, Integer, Integer, Integer) -> void
+      def paint_diagnostic(frame, frame_row, col, decoded, width, left, cursor_col)
+        diagnostic = @diagnostic
+        if cursor_col < 0
+          return if @plain || diagnostic.severity > 2
+          fill_columns(frame, frame_row, col, decoded, left, left + width, utf16_index(decoded, diagnostic.col), decoded.size, Domain::Highlight::DIAGNOSTIC_UNDERLINE)
+          return
+        end
+        start = col + decoded.width - left + DIAGNOSTIC_GAP
+        limit = col + width
+        return if start < col || limit - start < 2
+        text = diagnostic.message
+        hl = Domain::Highlight::MESSAGE_DIM
+        if display_width(text, 1) <= limit - start
+          frame.put_within(frame_row, start, text, hl, limit)
+        else
+          stop = frame.put_within(frame_row, start, text, hl, limit - 1)
+          frame.put_code(frame_row, stop, ELLIPSIS, 1, hl)
+        end
+      end
+
+      # The index of the code point of a decoded line that the UTF-16
+      # column units of a server's position reach: a code point past the
+      # basic plane counts two units, one that straddles the column
+      # starts at it.
+      #: (Domain::DecodedLine, Integer) -> Integer
+      def utf16_index(decoded, units)
+        i = 0
+        used = 0
+        size = decoded.size
+        while i < size && used < units
+          used += decoded.code(i) > 0xFFFF ? 2 : 1
+          i += 1
+        end
+        i
       end
 
       # The pending message: an error as the error icon, its code, and the
@@ -1191,8 +1230,6 @@ module Carat
           frame.put(frame_row, 0, "-- VISUAL LINE --", Domain::Highlight::MESSAGE_MODE)
         elsif state.mode == Domain::Mode::VISUAL_BLOCK
           frame.put(frame_row, 0, "-- VISUAL BLOCK --", Domain::Highlight::MESSAGE_MODE)
-        elsif state.mode == Domain::Mode::NORMAL
-          paint_diagnostic(frame, frame_row, state.window)
         end
         showcmd = showcmd_text
         return if showcmd.empty?

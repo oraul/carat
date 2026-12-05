@@ -1,0 +1,7 @@
+ok   the paragraph of the language server lines is found
+ok   the diagnostic message is not in the bottom row
+ok   no progress bar remains
+ok   the cursor line's message is after its code, in any mode, cut with an ellipsis
+ok   the other lines' errors and warnings are underlined
+ok   progress is a label, a dim ellipsis, and a spinner cell after 0.3 seconds
+docs_readme_progress_review: 6 passed, 0 failed

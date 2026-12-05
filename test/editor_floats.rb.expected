@@ -44,7 +44,7 @@ ok   Refilled with no lines, the float shows one empty line
 ok   Another plugin's float is not refilled, nor an unknown id or a layout window
 ok   the float keeps its lines and title and the layout window its text
 ok   A float showing a scratch buffer is not refilled and the scratch buffer keeps its lines and title
-ok   A row and spans styled: the selected row in PmenuSel, the others in Pmenu, the span in PmenuMatch and on the selected row in PmenuMatchSel
+ok   A row and spans styled: the selected row in PmenuLabelSel, the others in Pmenu, the span in PmenuMatch and on the selected row in PmenuMatchSel
 ok   the styled float equals a full repaint
 ok   A restyle repaints: the old spans are gone and the new one is drawn, with the lines and the selected row unchanged
 ok   the restyled float equals a full repaint
@@ -63,12 +63,14 @@ ok   a negative span row
 ok   a negative column
 ok   a length of zero
 ok   a column past the longest span
+ok   a column of 1 << 40
 ok   Bad rows and spans are refused: five integers are not quadruples, and the float keeps its previous style
 ok   An empty style clears it: every row in NormalFloat again
-ok   The selected row's mark and label groups style a span: the first cell in PmenuMarkSel, the rest of alpha in PmenuLabelSel, the padding in PmenuSel
+ok   The selected row's mark and label groups style a span: the first cell in PmenuMarkSel, the rest of alpha in PmenuLabelSel, the padding in PmenuSel with no second bar
 ok   Selected row spans under NO_COLOR: the PmenuMarkSel and PmenuLabelSel spans are drawn, the Comment and PmenuMatch spans are not
 ok   A refill drops the style: the rows are drawn in NormalFloat with no span
 ok   a span over a multi-byte line counts code points, and a span past the line's end is cut there
+ok   a token of length 1 << 40 is cut to its row: every cell of the first row, the last cell of the second
 ok   Another plugin's float is not styled, nor an unknown id or a layout window
 ok   the current float is styled with 0, and a float switched to a listed scratch buffer is not styled
 ok   but its border is: the border belongs to the window, as in Bad border requests are refused
@@ -80,36 +82,36 @@ ok   an unknown anchor
 ok   no rows
 ok   a z out of range
 ok   a tab page holds sixteen floats
-ok   the plugin API is 2.20
+ok   the plugin API is 2.21
 ok   An offset out of range is refused when a float opens
 ok   and when it moves, the float staying where it was
 ok   The frame under each border: the edge, padding, margin, and a 10-column text's box
-ok   frame rounded at 40 by 12: ╭─── doc ────╮ / │ one        │ / │ two        │ / ╰────────────╯
-ok   frame rounded at 120 by 36: ╭────────────────── a longer title ──────────────────╮ / │ one                                                │ / │ three                                              │ / ╰────────────────────────────────────────────────────╯
-ok   frame single at 40 by 12: ┌─── doc ────┐ / │ one        │ / │ two        │ / └────────────┘
-ok   frame single at 120 by 36: ┌────────────────── a longer title ──────────────────┐ / │ one                                                │ / │ three                                              │ / └────────────────────────────────────────────────────┘
-ok   frame double at 40 by 12: ╔═══ doc ════╗ / ║ one        ║ / ║ two        ║ / ╚════════════╝
-ok   frame double at 120 by 36: ╔══════════════════ a longer title ══════════════════╗ / ║ one                                                ║ / ║ three                                              ║ / ╚════════════════════════════════════════════════════╝
-ok   frame solid at 40 by 12:      doc       /   one          /   two          /               
-ok   frame solid at 120 by 36:                     a longer title                     /   one                                                  /   three                                                /                                                       
-ok   frame ascii at 40 by 12: +--- doc ----+ / | one        | / | two        | / +------------+
-ok   frame ascii at 120 by 36: +------------------ a longer title ------------------+ / | one                                                | / | three                                              | / +----------------------------------------------------+
-ok   frame ascii double at 40 by 12: +--- doc ----+ / | one        | / | two        | / +------------+
-ok   frame ascii double at 120 by 36: +------------------ a longer title ------------------+ / | one                                                | / | three                                              | / +----------------------------------------------------+
-ok   frame rounded under NO_COLOR: +--- doc ----+ / | one        | / +------------+
+ok   frame rounded at 40 by 12: ╭ doc ───────╮ / │ one        │ / │ two        │ / ╰────────────╯
+ok   frame rounded at 120 by 36: ╭ a longer title ────────────────────────────────────╮ / │ one                                                │ / │ three                                              │ / ╰────────────────────────────────────────────────────╯
+ok   frame single at 40 by 12: ┌ doc ───────┐ / │ one        │ / │ two        │ / └────────────┘
+ok   frame single at 120 by 36: ┌ a longer title ────────────────────────────────────┐ / │ one                                                │ / │ three                                              │ / └────────────────────────────────────────────────────┘
+ok   frame double at 40 by 12: ╔ doc ═══════╗ / ║ one        ║ / ║ two        ║ / ╚════════════╝
+ok   frame double at 120 by 36: ╔ a longer title ════════════════════════════════════╗ / ║ one                                                ║ / ║ three                                              ║ / ╚════════════════════════════════════════════════════╝
+ok   frame solid at 40 by 12:   doc          /   one          /   two          /               
+ok   frame solid at 120 by 36:   a longer title                                       /   one                                                  /   three                                                /                                                       
+ok   frame ascii at 40 by 12: + doc -------+ / | one        | / | two        | / +------------+
+ok   frame ascii at 120 by 36: + a longer title ------------------------------------+ / | one                                                | / | three                                              | / +----------------------------------------------------+
+ok   frame ascii double at 40 by 12: + doc -------+ / | one        | / | two        | / +------------+
+ok   frame ascii double at 120 by 36: + a longer title ------------------------------------+ / | one                                                | / | three                                              | / +----------------------------------------------------+
+ok   frame rounded under NO_COLOR: + doc -------+ / | one        | / +------------+
 ok   with winborder none a bordered float has no edge and no title, its padding kept
 ok   the padding of a float without an edge is in NormalFloat
 ok   a long title is cut between the corners with a blank on each side
 ok   a notification box is drawn in the border style
-ok   A notification title is centered like a float title: the severity and its blanks in its group
-ok   Each float border style: single ┌─── doc ────┐ / │ one        │ / │ two        │ / └────────────┘
-ok   Each float border style: double ╔═══ doc ════╗ / ║ one        ║ / ║ two        ║ / ╚════════════╝
-ok   Each float border style: solid      doc       /   one          /   two          /               
-ok   Each float border style: rounded ╭─── doc ────╮ / │ one        │ / │ two        │ / ╰────────────╯
+ok   A notification title is at the left like a float title: the severity and its blanks in its group
+ok   Each float border style: single ┌ doc ───────┐ / │ one        │ / │ two        │ / └────────────┘
+ok   Each float border style: double ╔ doc ═══════╗ / ║ one        ║ / ║ two        ║ / ╚════════════╝
+ok   Each float border style: solid   doc          /   one          /   two          /               
+ok   Each float border style: rounded ╭ doc ───────╮ / │ one        │ / │ two        │ / ╰────────────╯
 ok   the highlighted float draws its own double border
-ok   a float's own double border is in FloatBorder and its title in FloatTitle: ╔═══ doc ════╗
-ok   A float border style in ASCII: double under option.icons ascii +--- doc ----+ / | one        | / +------------+
-ok   and single under NO_COLOR +--- doc ----+ / | one        | / +------------+
+ok   a float's own double border is in FloatBorder and its title in FloatTitle: ╔ doc ═══════╗
+ok   A float border style in ASCII: double under option.icons ascii + doc -------+ / | one        | / +------------+
+ok   and single under NO_COLOR + doc -------+ / | one        | / +------------+
 ok   A float border style of none: no edge and no title, the padding kept
 ok   the float without its edge equals a full repaint
 ok   A float opened without a border gets one: double
@@ -118,4 +120,4 @@ ok   The empty style follows winborder: double, then single again, the other flo
 ok   A restyled border repaints: the double corner with the box unchanged, equal to a full repaint
 ok   Bad border requests are refused: an unknown style, another plugin's float, an unknown id, the border kept
 ok   a refill keeps the border style
-editor_floats: 120 passed, 0 failed
+editor_floats: 122 passed, 0 failed

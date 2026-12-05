@@ -27,6 +27,8 @@ module Carat
       class Plugin < Carat::PluginApi::Plugin
         NAME = "explorer"
         TITLE = "explorer"
+        EMPTY_TREE = " Empty folder  a add"
+        DIM_GROUP = "Comment"
         ROOT_STAGE = 1
         FILTER_STAGE = 2
         STATUS_STAGE = 3
@@ -39,6 +41,7 @@ module Carat
         # @rbs @pending: String
         # @rbs @icon_groups: Hash[String, Integer]
         # @rbs @line_groups: Hash[String, Integer]
+        # @rbs @dim: Integer
         # @rbs @mark_groups: Hash[String, Integer]
         # @rbs @line_marks: Hash[String, Integer]
         # @rbs @git: GitState
@@ -55,6 +58,7 @@ module Carat
           @pending = ""
           @icon_groups = {}
           @line_groups = {}
+          @dim = 0
           @mark_groups = {}
           @line_marks = {}
           @git = GitState.new
@@ -105,6 +109,8 @@ module Carat
         def activate(host)
           @host = host
           @icon_groups = icon_groups(host)
+          dim = host.syntax_group(DIM_GROUP)
+          @dim = dim.number if dim.ok
           @mark_groups = mark_groups(host)
           view = host.read_buffer(0)
           follow(host, view.path) if view.ok
@@ -186,17 +192,25 @@ module Carat
           end
         end
 
-        # Colors the icon of a tree line: one token over the icon's cell, in
-        # the file-icon group the line's entry was drawn with. The marker
-        # takes one code point and the indentation is spaces, so the icon's
-        # column is one past them. A line with a git mark has a second token
-        # over its last cell, in the mark's group. Returns 0: a tree line
-        # carries no state.
+        # Colors the sentence of an empty tree in the dim group, one token
+        # over the whole line, and the icon of any other tree line: one
+        # token over the icon's cell, in the file-icon group the line's
+        # entry was drawn with. The marker takes one code point and the
+        # indentation is spaces, so the icon's column is one past them. A
+        # line with a git mark has a second token over its last cell, in
+        # the mark's group. Returns 0: a tree line carries no state.
         # @rbs filetype: String
         # @rbs text: String
         # @rbs state: Integer
         # @rbs tokens: Array[Integer]
         def tokenize(filetype, text, state, tokens)
+          if text == EMPTY_TREE
+            return 0 if @dim == 0
+            tokens << 0
+            tokens << text.length
+            tokens << @dim
+            return 0
+          end
           group = @line_groups[text]
           return 0 if text.empty?
           mark = @line_marks[text]
@@ -534,7 +548,8 @@ module Carat
 
         # The tree's lines, each recorded with its icon's group for
         # tokenize; equal lines show the same entry kind and name, so the
-        # same icon.
+        # same icon. A tree with no entry lists EMPTY_TREE, a line no entry
+        # stands on.
         #: (Carat::PluginApi::Host, Tree) -> Array[String]
         def tree_lines(host, tree)
           tree.show_git(@git, width(host), host.icon("modified").text)
@@ -550,6 +565,7 @@ module Carat
             i += 1
           end
           @line_groups = groups
+          lines << EMPTY_TREE if lines.empty?
           @line_marks = marks
           lines
         end

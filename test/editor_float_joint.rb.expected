@@ -1,0 +1,9 @@
+ok   Floats that share an edge are joined by tees: the boxes' shared column holds ┬ on the top edge, │ beside the text, and ┴ on the bottom edge
+ok   The tees are drawn in FloatBorder
+ok   The tee does not depend on which float is drawn last: the right box opened first gives the same rows
+ok   Floats side by side with no shared edge keep their corners: no tee is drawn between boxes in neighboring columns
+ok   A tee takes the border style: double borders join with ╦ and ╩
+ok   A tee takes its ASCII form: the joints are +
+ok   A tee joins single borders with ┬ and ┴
+ok   A joined frame repaints as a full repaint does: after a refill and an edit under the floats the screen is the same and the tee stays
+editor_float_joint: 8 passed, 0 failed

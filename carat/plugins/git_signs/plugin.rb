@@ -10,17 +10,18 @@ module Carat
       # HEAD. The segment is the git icon, the branch, and the ahead and
       # behind icons with the counts against its upstream, each count only
       # when above zero, at the branch's priority; the signs are the
-      # git_added, git_changed, and git_deleted icons LineDiff places,
-      # comparing the buffer's text, unsaved edits included, with the
-      # file's text at HEAD. It asks git through the host's program tasks,
-      # one after another (the branch, the counts, the text), when it
-      # activates, when a buffer opens or is saved, when a window gains
-      # the focus, and when a push or a pull ended (git_change, which asks
-      # as a save does, since the counts it changed need no new HEAD key),
-      # so keys are handled and frames drawn while git runs and
-      # each answer is applied when it comes, but not to a buffer edited or
-      # closed since it was asked; a newer ask for a buffer, or its closing,
-      # cancels the older one. An ask the host refuses for lack of room, the
+      # git_added, git_changed, git_deleted, and git_topdelete icons
+      # LineDiff places, comparing the buffer's text, unsaved edits
+      # included, with the file's text at HEAD. It asks git through the
+      # host's program tasks, one after another (the branch, the counts,
+      # the text), when it activates, when a buffer opens or is saved, when
+      # a window gains the focus, and when a push or a pull ended
+      # (git_change, which asks as a save does, since the counts it
+      # changed need no new HEAD key), so keys are handled and frames
+      # drawn while git runs and each answer is applied when it comes, but
+      # not to a buffer edited or closed since it was asked; a newer ask
+      # for a buffer, or its closing, cancels the older one. An ask the
+      # host refuses for lack of room, the
       # plugin holding 16 tasks, waits and goes on when a task of the plugin
       # ends or is cancelled. Every command reads refs and objects only,
       # never the work tree, so no filter or hook a repository configures
@@ -52,7 +53,7 @@ module Carat
         BRANCH = ["git", "-c", "protocol.ext.allow=never", "-c", "core.fsmonitor=false", "symbolic-ref", "--short", "-q", "HEAD"]
         COUNTS = ["git", "-c", "protocol.ext.allow=never", "-c", "core.fsmonitor=false", "rev-list", "--left-right", "--count", "HEAD...@{upstream}"]
         TEXT = ["git", "-c", "protocol.ext.allow=never", "-c", "core.fsmonitor=false", "cat-file", "blob"]
-        SIGNS = ["", "git_added", "git_changed", "git_deleted"]
+        SIGNS = ["", "git_added", "git_changed", "git_deleted", "git_topdelete"]
         FULL = Carat::PluginApi::TASKS_FULL
 
         # @rbs @host: Carat::PluginApi::Host?

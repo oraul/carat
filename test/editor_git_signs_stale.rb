@@ -52,15 +52,15 @@ module EditorGitSignsStaleTest
     # line is edited before git answers, and the answer is dropped: the
     # signs keep what they were, not recomputed on text git never saw.
     h = repository("one\nTWO\nthree\n", "one\ntwo\nthree\n")
-    t.assert_equal(["", "┇", ""], signs(h, 3), "before the save the changed line has its sign")
+    t.assert_equal(["", "▎", ""], signs(h, 3), "before the save the changed line has its sign")
     h.type(":w<CR>")
     t.assert_equal(1, h.tasks.pending, "the save asks git and returns")
     h.buffer.set_lines(0, 1, ["ONE"])
     h.wait
-    t.assert_equal(["", "┇", ""], signs(h, 3), "an answer for a buffer edited since it was asked is dropped")
+    t.assert_equal(["", "▎", ""], signs(h, 3), "an answer for a buffer edited since it was asked is dropped")
     h.type(":w<CR>")
     h.wait
-    t.assert_equal(["┇", "┇", ""], signs(h, 3), "the next ask, for the buffer as it is, is drawn")
+    t.assert_equal(["▎", "▎", ""], signs(h, 3), "the next ask, for the buffer as it is, is drawn")
 
     # Scenario "A buffer closed since the ask": the answer reaches no buffer
     # and the plugin stays enabled.

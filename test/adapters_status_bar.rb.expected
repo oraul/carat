@@ -74,17 +74,26 @@ ok   new slots are empty
 ok   a buffer's diagnostics are counted by severity
 ok   counting the same again changes nothing, another list replaces the counts
 ok   no diagnostics empty the slot
-ok   a bar at a percent
-ok   a percent rounds down to whole cells
-ok   without a percent three cells move per report
-ok   a report without a percent keeps the last
-ok   reduced motion leaves out a bar without a percent
-ok   reduced motion keeps a bar with a percent
-ok   a plain bar under NO_COLOR
-ok   no title, the bar alone
-ok   done cells in StatusLineLspReady, the undone ones in StatusLineDim, the space and the title in StatusLine
-ok   plain done cells in StatusLine, the undone ones in StatusLineDim
-ok   an ascii bar reads #### and ------ with the done cells in StatusLineLspReady and the rest in StatusLineDim
-ok   a narrow bar drops the progress (35) before the branch (40)
-ok   clearing ends the progress once
-adapters_status_bar: 89 passed, 0 failed
+ok   the label, the ellipsis, and the spinner, no bar at 40 percent
+ok   no bar cell at 99 percent
+ok   no bar cell at 100 percent with no title
+ok   a report without a percent draws the same
+ok   the ascii icons draw three dots and a pipe
+ok   NO_COLOR draws the same ascii
+ok   the ellipsis in StatusLineDim, the spinner in StatusLineLspStarting, the label in StatusLine
+ok   under NO_COLOR the ellipsis and the spinner are in StatusLine
+ok   the cell steps through ⠋⠙⠹⠸⠼⠴⠦⠧⠇⠏ a quarter of a second apart
+ok   the cell holds its frame within a quarter of a second
+ok   under option.icons ascii and under NO_COLOR the cell steps through | / - \
+ok   with option.reducedmotion the cell holds one frame
+ok   a progress is drawn only after the show delay
+ok   a progress that ends before the delay never draws the segment
+ok   a segment once shown stays the minimum time after its progress ends, then goes
+ok   work that runs 0.1 seconds on every buffer switch never shows
+ok   the loop waits for the show delay, then a frame, or nothing under reduced motion
+ok   after the end the loop wakes for the hold to run out or the next frame
+ok   when the hold runs out the segment goes and the loop waits for nothing
+ok   advancing says whether the drawn state changed: it did when the segment appeared, not within the same frame
+ok   a narrow bar drops the progress (14) before the branch (40)
+ok   clearing ends the progress, and the hold keeps the segment shown until it runs out
+adapters_status_bar: 98 passed, 0 failed

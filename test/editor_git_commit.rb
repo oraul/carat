@@ -97,7 +97,7 @@ module EditorGitCommitTest
 
   def self.main
     t = Carat::Testing.new("editor_git_commit")
-    t.assert_equal("2.20", Carat::PluginApi::VERSION, "the plugin API is 2.20, the version that adds the push and pull request")
+    t.assert_equal([2, true], [Carat::PluginApi::MAJOR, Carat::PluginApi::MINOR >= 20], "the plugin API has 2.20, the version that adds the push and pull request")
 
     # Scenario "c reads the message through a prompt and commits as a job".
     # Scenario "c opens a prompt and the list is read again after the commit".

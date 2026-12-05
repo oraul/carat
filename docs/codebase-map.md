@@ -236,6 +236,7 @@ Rules: `docs/architecture.md`, Entities.
 - `carat/domain/identity_table.rb`: `IdentityTable`
 - `carat/domain/line_cache.rb`: `LineCache`
 - `carat/domain/start_art.rb`: `StartArt`
+- `carat/domain/start_gem.rb`: `StartGem`
 - `carat/domain/start_screen.rb`: `StartScreen`
 - `carat/domain/status_slots.rb`: `StatusSlots`
 - `carat/domain/terminal_background.rb`: `TerminalBackground`
@@ -973,6 +974,14 @@ Rules: docs/conventions.md Testing.
 - `test/domain_rc_parser.rb`
 - `test/domain_trusted_roots.rb`
 - `test/editor_normal.rb`
+- `test/docs_start_screen_review.rb`
+- `test/docs_theme_groups_review.rb`
+- `test/docs_finder_empty_review.rb`
+- `test/docs_readme_progress_review.rb`
+- `test/docs_pr_text_review.rb`
+- `test/docs_pr_counts_review.rb`
+- `test/docs_pr_review_list.rb`
+- `test/config_icons_comment_review.rb`
 
 ### Grammar motion and operator tests
 
@@ -1051,6 +1060,8 @@ Rules: docs/conventions.md Testing.
 - `test/domain_tab_list.rb`
 - `test/editor_breadcrumbs.rb`
 - `test/editor_buffers.rb`
+- `test/editor_float_footer.rb`
+- `test/editor_float_joint.rb`
 - `test/editor_floats.rb`
 - `test/editor_folds.rb`
 - `test/editor_scroll.rb`
@@ -1101,10 +1112,13 @@ Uses: Editor harness, Entry points
 Rules: docs/conventions.md Testing.
 
 - `test/adapters_dirty_rows.rb`
+- `test/adapters_float_boxes.rb`
+- `test/adapters_float_dim.rb`
 - `test/adapters_float_painter.rb`
 - `test/adapters_frame_presenter.rb`
 - `test/adapters_indent_guides.rb`
 - `test/adapters_screen_presenter.rb`
+- `test/adapters_selected_row.rb`
 - `test/adapters_status_bar.rb`
 - `test/adapters_tab_bar.rb`
 - `test/adapters_whitespace_marks.rb`
@@ -1121,6 +1135,8 @@ Rules: docs/conventions.md Testing.
 - `test/editor_syntax.rb`
 - `test/plugins_ruby.rb`
 - `test/use_cases_plugin_syntax.rb`
+- `test/domain_start_gem.rb`
+- `test/adapters_diagnostic_selection.rb`
 
 ### Plugin tests
 
@@ -1134,12 +1150,15 @@ Rules: docs/conventions.md Testing.
 
 - `test/domain_icons.rb`
 - `test/domain_plugin_manifest.rb`
+- `test/editor_empty_states.rb`
 - `test/editor_explorer.rb`
 - `test/editor_finder.rb`
 - `test/editor_finder_grep.rb`
 - `test/editor_finder_grep_cancel.rb`
 - `test/editor_finder_grep_preview.rb`
 - `test/editor_finder_grep_stream.rb`
+- `test/editor_finder_groups.rb`
+- `test/editor_finder_rows.rb`
 - `test/editor_git_signs.rb`
 - `test/editor_git_signs_many.rb`
 - `test/editor_git_signs_stale.rb`
@@ -1157,8 +1176,10 @@ Rules: docs/conventions.md Testing.
 - `test/plugins_tasks_full.rb`
 - `test/plugins_tasks_names.rb`
 - `test/use_cases_plugin_files.rb`
+- `test/use_cases_plugin_floats.rb`
 - `test/use_cases_plugin_hardening.rb`
 - `test/use_cases_plugins.rb`
+- `test/use_cases_plugin_host_base.rb`
 - `test/plugins_git_status.rb`
 - `test/plugins_git_invisible.rb`
 - `test/plugins_git_format_ranges.rb`

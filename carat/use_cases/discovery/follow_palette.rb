@@ -155,6 +155,7 @@ module Carat
         buffer.styles = styled unless matches.empty?
         float = Domain::FloatWindow.new(window: Domain::Window.new(buffer: buffer), spec: spec)
         float.centered = true
+        float.modal = true
         float.selected = matches.empty? ? -1 : palette.selected - top + QUERY_ROWS
         return unless @open_float.call(state, float, false).ok
         palette.float_id = float.id
@@ -225,7 +226,7 @@ module Carat
             line = lines[i]
             from = char_count(line, Domain::DisplayWidth.bytes_within(line, room))
             tokens << from
-            tokens << char_count(line, Domain::DisplayWidth.bytes_within(line, room + NAME_WIDTH))
+            tokens << char_count(line, Domain::DisplayWidth.bytes_within(line, room + NAME_WIDTH)) - from
             tokens << (selected ? Domain::Highlight::POPUP_MENU_EXTRA_SELECTED : Domain::Highlight::POPUP_MENU_EXTRA)
             mark(tokens, query, name, name.start_with?(":") ? 1 : 0, from, char_count(name, kept_bytes(name, NAME_WIDTH)), selected) if field == 0
           end

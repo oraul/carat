@@ -73,14 +73,22 @@ ok   Ten thousand files are listed
 ok   Ten thousand files are listed and filtered
 ok   the configuration removes the Ctrl-P binding
 ok   and Space f f still opens the finder
-ok   The finder boxes share an edge: the list from column 1, the preview from the column after it to one before the right edge
+ok   The finder is one frame with its keys in the border: the list and the preview joined by ┬ and ┴, titled on the left with the count, the keys in the bottom border
+ok   The finder's joined frame has one │ between the list and the preview on every row
+ok   The joint is in FloatBorder and the keys are dim on the float
+ok   The finder is one frame with its keys in the border: without a preview the list's frame is its own, the keys in its bottom border
+ok   A finder with no match has no preview and keeps its keys: the list keeps its width and takes its own corners
+ok   The buffer picker has the finder's keys in its bottom border
+ok   The grep picker has the finder's keys in its bottom border
+ok   The finder's frame under option.icons ascii: the joints are + and the keys stay in the bottom border
+ok   The finder boxes share an edge: the list from column 1, the preview from the list's last column, the shared column, to one before the right edge
 ok   The finder boxes share an edge without a border: the host's frame closes the gap
 ok   Space f R resumes the grep picker: the prompt keeps b and the matching line of lib/beta.rb is listed
 ok   The buffer picker's rows in both themes: the edge in FloatBorder and the title in FloatTitle under carat-dark
 ok   The buffer picker's rows in both themes: the edge in FloatBorder and the title in FloatTitle under carat-light
 ok   The buffer picker's rows in both themes: the same rows, the title on the top edge
 ok   The recent files picker's rows in ASCII: + and - on the edges, | at the sides
-ok   The selected row under truecolor: ▎ in PmenuMarkSel, the label in PmenuLabelSel, the padding in PmenuSel, the next row in Pmenu
+ok   The selected row under truecolor: ▎ in PmenuMarkSel, the label in PmenuLabelSel, the padding in PmenuSel, the next row in Pmenu with its folder dim in PmenuExtra
 ok   no > on any row, the bar sapphire and bold and the label bold, in the selection fill's colors
 ok   the bar is the theme's sapphire on the selection color
 ok   The selected row at 16 colors: the bar and the label reverse and bold, as the fill is reverse
@@ -88,7 +96,7 @@ ok   The selected row under NO_COLOR: ▎, the bar and the bold label in their g
 ok   The selected row under option.icons ascii: ▎ in PmenuMarkSel and the label in PmenuLabelSel
 ok   The style follows the highlight: Ctrl-N moves the bar, the fill, and the bold label to the second row
 ok   A grep row is styled as a file row: ▎ in PmenuMarkSel and the row in PmenuLabelSel
-ok   No match shows no highlighted row: the float reads No match in NormalFloat
+ok   No match shows no highlighted row: the float reads No matches and the key that leaves in PmenuExtra
 ok   Ctrl-G switches the file finder to the grep picker: the prompt keeps b and the float is the grep picker's
 ok   and the grep rows list the line of lib/beta.rb that holds b
 ok   Ctrl-G switches the grep picker to the file finder: the prompt keeps b and the files matching it are listed
@@ -119,4 +127,4 @@ ok   The finder attaches its prompt to the list float
 ok   The finder asks for the attachment once for each float, not at every refill
 ok   The finder attaches the reopened prompt to the same float
 ok   The prompt leaves the float when the finder closes
-editor_finder: 121 passed, 0 failed
+editor_finder: 129 passed, 0 failed

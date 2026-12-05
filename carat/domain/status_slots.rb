@@ -12,13 +12,23 @@ module Carat
     # once by set_lsp so a render allocates nothing for it, and the long
     # work that runs: its title, the label drawn (the title and its
     # message, built once per report), its percent (-1 for none), and the
-    # reports counted, the step of a bar without a percent. The status bar
-    # draws an empty slot in no cells. A Struct record: mutable, with a
+    # reports counted, when the work started and ended, the time of the last
+    # report or advance, and the spinner frame last drawn (-1 for none): the
+    # segment shows once the work has run SHOW_DELAY seconds and stays
+    # MIN_SHOWN seconds after it ends. The status bar draws an empty slot in
+    # no cells. A Struct record: mutable, with a
     # reader and a writer per member.
-    class StatusSlots < Struct.new(:branch, :errors, :warnings, :infos, :hints, :lsp_name, :lsp_state, :lsp_label, :progress_title, :progress_label, :progress_percent, :progress_step, keyword_init: true)
+    class StatusSlots < Struct.new(:branch, :errors, :warnings, :infos, :hints, :lsp_name, :lsp_state, :lsp_label, :progress_title, :progress_label, :progress_percent, :progress_step, :progress_started, :progress_ended, :progress_now, :progress_drawn, keyword_init: true)
       CRASH_HINT = "crashed :LspRestart"
       UNTRUSTED_HINT = "untrusted :LspStart"
       PROGRESS_LIMIT = 40
+      # The seconds a progress runs before the status bar shows it, the
+      # seconds a shown one stays after it ends, so work that comes and
+      # goes on every buffer switch never blinks, and the seconds a spinner
+      # frame lasts, 4 frames a second.
+      SHOW_DELAY = 0.3
+      MIN_SHOWN = 0.5
+      FRAME_SECONDS = 0.25
 
       # @rbs @branch: String
       # @rbs @errors: Integer
@@ -32,11 +42,15 @@ module Carat
       # @rbs @progress_label: String
       # @rbs @progress_percent: Integer
       # @rbs @progress_step: Integer
+      # @rbs @progress_started: Float
+      # @rbs @progress_ended: Float
+      # @rbs @progress_now: Float
+      # @rbs @progress_drawn: Integer
 
       # Every slot empty.
       #: () -> void
       def initialize
-        super(branch: "", errors: 0, warnings: 0, infos: 0, hints: 0, lsp_name: "", lsp_state: :none, lsp_label: "", progress_title: "", progress_label: "", progress_percent: -1, progress_step: 0)
+        super(branch: "", errors: 0, warnings: 0, infos: 0, hints: 0, lsp_name: "", lsp_state: :none, lsp_label: "", progress_title: "", progress_label: "", progress_percent: -1, progress_step: 0, progress_started: -1.0, progress_ended: -1.0, progress_now: 0.0, progress_drawn: -1)
       end
 
       # Shows a server's name in a state, with the percent when indexing;
@@ -51,12 +65,20 @@ module Carat
         true
       end
 
-      # Shows long work: an empty title keeps the last one, a percent below
-      # 0 keeps the last percent; the label is the title, then the message
-      # when there is one, on one line without escape sequences, cut to
-      # PROGRESS_LIMIT bytes.
-      #: (String, String, Integer) -> void
-      def set_progress(title, message, percent)
+      # Shows long work at the time now: an empty title keeps the last one, a
+      # percent below 0 keeps the last percent; the label is the title, then
+      # the message when there is one, on one line without escape sequences,
+      # cut to PROGRESS_LIMIT bytes. The first report of work starts its
+      # clock, unless a shown segment still holds from work that just ended,
+      # which the new work continues.
+      #: (String, String, Integer, Float) -> void
+      def set_progress(title, message, percent, now)
+        self.progress_now = now
+        if progress_step == 0
+          held = progress_ended >= 0.0 && now - progress_ended < MIN_SHOWN
+          self.progress_started = now unless held
+          self.progress_ended = -1.0
+        end
         self.progress_title = title unless title.empty?
         label = message.empty? ? progress_title : "#{progress_title} #{message}"
         self.progress_label = ControlText.plain(label, PROGRESS_LIMIT).strip
@@ -64,21 +86,92 @@ module Carat
         self.progress_step = progress_step + 1
       end
 
-      # Ends the long work; answers whether some was shown.
-      #: () -> bool
-      def clear_progress
-        return false unless progress?
-        self.progress_title = ""
-        self.progress_label = ""
-        self.progress_percent = -1
+      # Ends the long work at the time now. Work that was shown stays, with
+      # its label, until MIN_SHOWN seconds have passed (advance drops it);
+      # work that never was shown leaves nothing.
+      #: (Float) -> void
+      def clear_progress(now)
+        self.progress_now = now
+        return if progress_step == 0
+        shown = progress_shown?
         self.progress_step = 0
-        true
+        self.progress_percent = -1
+        if shown
+          self.progress_ended = now
+        else
+          forget_progress
+        end
       end
 
-      # Whether long work is shown.
+      # Moves the clock of the progress to now: drops a shown segment whose
+      # hold has run out, and answers whether the spinner frame drawn (or
+      # the segment's showing) changed since the last advance. steady is
+      # option.reducedmotion, which holds one frame.
+      #: (Float, bool) -> bool
+      def advance(now, steady)
+        self.progress_now = now
+        forget_progress if progress_step == 0 && progress_ended >= 0.0 && now - progress_ended >= MIN_SHOWN
+        frame = progress_frame(steady)
+        changed = frame != progress_drawn
+        self.progress_drawn = frame
+        changed
+      end
+
+      # Whether long work is running.
       #: () -> bool
       def progress?
         progress_step > 0
+      end
+
+      # Whether the segment is drawn at the clock's time: work that has run
+      # SHOW_DELAY seconds, or that ended less than MIN_SHOWN seconds ago
+      # after it was shown.
+      #: () -> bool
+      def progress_shown?
+        return progress_now - progress_started >= SHOW_DELAY if progress_step > 0
+        progress_ended >= 0.0 && progress_now - progress_ended < MIN_SHOWN
+      end
+
+      # The spinner frame at the clock's time: the count of quarter seconds
+      # since the clock began, 0 when steady, -1 when the segment is not
+      # drawn. The status bar takes it modulo the frames of its set.
+      #: (bool) -> Integer
+      def progress_frame(steady)
+        return -1 unless progress_shown?
+        steady ? 0 : (progress_now / FRAME_SECONDS).to_i
+      end
+
+      # The seconds until the drawn state may change, for the loop's wait,
+      # or -1.0 for never: the show delay of work not yet shown, then the
+      # next frame unless steady, and the end of a hold.
+      #: (Float, bool) -> Float
+      def progress_wake(now, steady)
+        if progress_step > 0
+          left = progress_started + SHOW_DELAY - now
+          return left if left > 0.0
+          return steady ? -1.0 : next_frame(now)
+        end
+        return -1.0 if progress_ended < 0.0
+        left = progress_ended + MIN_SHOWN - now
+        return -1.0 if left <= 0.0
+        frame = next_frame(now)
+        steady || left < frame ? left : frame
+      end
+
+      # The seconds from now to the next spinner frame.
+      #: (Float) -> Float
+      def next_frame(now)
+        ((now / FRAME_SECONDS).to_i + 1) * FRAME_SECONDS - now
+      end
+
+      # Empties the progress slots and its clock.
+      #: () -> void
+      def forget_progress
+        self.progress_title = ""
+        self.progress_label = ""
+        self.progress_percent = -1
+        self.progress_started = -1.0
+        self.progress_ended = -1.0
       end
 
       # The text of the lsp slot: the name, then the state's words.

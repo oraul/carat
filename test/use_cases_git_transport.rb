@@ -104,7 +104,7 @@ module UseCasesGitTransportTest
 
   def self.main
     t = Carat::Testing.new("use_cases_git_transport")
-    t.assert_equal("2.20", Carat::PluginApi::VERSION, "the plugin API is 2.20, the version that adds the push and pull request")
+    t.assert_equal([2, true], [Carat::PluginApi::MAJOR, Carat::PluginApi::MINOR >= 20], "the plugin API has 2.20, the version that adds the push and pull request")
 
     # Scenario "The host builds the argv of a push and of a pull".
     syncer = Syncer.new

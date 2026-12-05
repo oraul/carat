@@ -1,5 +1,6 @@
 ok   a tokenizer is not activated before a buffer of its filetype is highlighted
-ok   syntax_group answers syntax and file-icon groups by name and refuses others; The popup menu groups resolve: PmenuSel and PmenuMatch answer their ids and Visual is refused
+ok   syntax_group answers syntax and file-icon groups by name and refuses others; The popup menu groups resolve: PmenuSel, PmenuMatch, and PmenuExtra answer their ids and Visual is refused
+ok   A PmenuExtra span is drawn dim: the request succeeds and the three cells are in PmenuExtra
 ok   the first registered plugin declaring a syntax tokenizes it
 ok   the entries hold the declared filetypes
 ok   the end state is returned
@@ -14,4 +15,4 @@ ok   and the buffer is plain
 ok   an out of range id is drawn normal
 ok   a tokenizer raising in its first activate is disabled with its message
 ok   the next plugin declaring the syntax tokenizes the visible rows in the same frame
-use_cases_plugin_syntax: 16 passed, 0 failed
+use_cases_plugin_syntax: 17 passed, 0 failed

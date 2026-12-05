@@ -300,6 +300,7 @@ module Carat
             return :handled
           end
         end
+        return back(state) if code == Domain::Key::BS && grammar_mode?(state) && !input.pending_keys.empty? && lookup(state, input.pending_keys + [code]).kind == :none
         input.pending_keys << code
         match = lookup(state, input.pending_keys)
         case match.kind
@@ -318,6 +319,16 @@ module Carat
           insert_literal(state, keys)
           :handled
         end
+      end
+
+      # Backspace over a waiting prefix that binds no <BS> after it: the
+      # last pending key is dropped, so the key hints show the level
+      # above, and the keys are done when none is left.
+      #: (Domain::EditorState) -> Symbol
+      def back(state)
+        input = @input
+        input.pending_keys.pop
+        input.pending_keys.empty? ? :handled : :waiting
       end
 
       # Whether the key is bound in the completion layer, which answers

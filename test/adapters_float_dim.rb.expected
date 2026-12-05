@@ -1,0 +1,6 @@
+ok   A modal float dims the text behind it: text and a layered comment in the GUIDE tone, the tab bar, the message row, a blank cell, and the float's own text untouched
+ok   A non-modal float leaves the text behind it in its own colors
+ok   NO_COLOR keeps the text behind a modal float plain
+ok   The palette dims the screen behind it and closing it repaints the text in its colors
+ok   The finder dims the screen behind it and closing it repaints the text in its colors
+adapters_float_dim: 5 passed, 0 failed

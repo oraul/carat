@@ -40,15 +40,19 @@ The `explorer` plugin SHALL be compiled into the editor and enabled by the shipp
 - **THEN** the tree window is at the right edge
 
 ### Requirement: The tree lists the root and its entries in order
-The root, which is the working directory when the tree first opens, SHALL have no line of its own, the tab row's head naming it: the first line SHALL be the first entry of the root. Each entry SHALL be on its own line, indented two spaces per level below the root's entries, as the entry's icon, a space, and its name; directories SHALL come before files, and each group SHALL be sorted by name ignoring case. Every line SHALL start with a one-cell marker column.
+The root, which is the working directory when the tree first opens, SHALL have no line of its own, the tab row's head naming it: the first line SHALL be the first entry of the root. Each entry SHALL be on its own line, indented two spaces per level below the root's entries, as the entry's icon, a space, and its name; directories SHALL come before files, and each group SHALL be sorted by name ignoring case. Every line SHALL start with a one-cell marker column. A root with no entry to list SHALL show the one line ` Empty folder  a add`, dim in the comment group, which names the key that creates, and no entry stands on it.
 
 #### Scenario: Top level
 - **WHEN** the working directory "proj" holds "b.rb", "Lib/", "a.md", and "docs/", and the tree is opened with the ascii icon set
-- **THEN** the lines are " + docs", " + Lib", " m a.md", and " r b.rb"
+- **THEN** the lines are " > docs", " > Lib", " m a.md", and " r b.rb"
 
 #### Scenario: Nested
 - **WHEN** "docs" is expanded and holds "guide.md"
 - **THEN** the line after " - docs" is "   m guide.md"
+
+#### Scenario: An empty folder names its key
+- **WHEN** the tree is opened on a root with no entry to list
+- **THEN** its one line is ` Empty folder  a add`, drawn in the comment group, and `a` creates in the root
 
 #### Scenario: The tree starts at the root's entries
 - **WHEN** the tree is opened on "proj" holding "docs/" and "a.md" with the unicode icon set
@@ -70,7 +74,7 @@ Each line SHALL use the configured icon set: folder_closed or folder_open for a 
 
 #### Scenario: Unicode set
 - **WHEN** the icons option is "unicode" and the root holds "a.rb" and "src/"
-- **THEN** the lines are " ▸ src" and " ◈ a.rb"
+- **THEN** the lines are " ▸ src" and " ◊ a.rb"
 
 #### Scenario: Nerd set
 - **WHEN** the icons option is "nerd" and the root holds "Makefile"
@@ -81,7 +85,7 @@ Each line SHALL use the configured icon set: folder_closed or folder_open for a 
 - **THEN** its line uses the symlink icon
 
 ### Requirement: The current file is marked and revealed
-The line of the file shown in the current window SHALL carry the `current` icon, the bar, in the marker column and SHALL be the current row, drawn as a full-width highlight (the host's `mark_scratch_row`) with the bar in its marker cell, and the directories between the root and that file SHALL be expanded, when the tree opens and whenever another file becomes current. A file outside the root, an unnamed buffer, or a plugin window SHALL change nothing.
+The line of the file shown in the current window SHALL carry the `current` icon, the bar, in the marker column and SHALL be the current row, drawn as the selected row of design section 5 (the host's `mark_scratch_row`): the bar in its marker cell in `PmenuMarkSel` and the rest of the row, the label, bold in `PmenuLabelSel` on the selection fill (the bar and the bold label under `NO_COLOR` too), and the directories between the root and that file SHALL be expanded, when the tree opens and whenever another file becomes current. A file outside the root, an unnamed buffer, or a plugin window SHALL change nothing.
 
 #### Scenario: Revealed on open
 - **WHEN** the editor shows "lib/deep/x.rb" and the tree is opened with the ascii set
@@ -93,11 +97,15 @@ The line of the file shown in the current window SHALL carry the `current` icon,
 
 #### Scenario: The current row is a full-width highlight
 - **WHEN** the tree is open with the unicode icon set and "a.md" is the current file
-- **THEN** the cells of the "a.md" row across the window are in the selection fill, the first holds "▎" in the bar's group, and the other rows are not
+- **THEN** the first cell of the "a.md" row holds "▎" in `PmenuMarkSel`, its other cells across the window are in `PmenuLabelSel`, and the other rows are not
 
 #### Scenario: The highlight follows the current file
 - **WHEN** ":e b.rb" is run in the file window
 - **THEN** the highlight and the bar are on the "b.rb" row and the "a.md" row has neither
+
+#### Scenario: The explorer's current row is the bar and a bold label across the tree
+- **WHEN** the tree is open at 24-bit color, at 16 colors, and under `NO_COLOR`
+- **THEN** the current row's first cell is in `PmenuMarkSel` and its other cells in `PmenuLabelSel` in each
 
 ### Requirement: Enter toggles a directory and l expands one, both open a file
 `<CR>` and `l` on a file SHALL show it in the previously used window that shows a file, or the first such window in layout order, make that window current, and show the opened message; when no window of the tab page shows a file, it SHALL be shown in a new window beside the tree, which keeps its width. On a collapsed directory both SHALL expand it; on an expanded one `<CR>` SHALL collapse it and `l` SHALL leave it expanded. `o` SHALL act as `<CR>`.
@@ -289,7 +297,7 @@ Each line's icon SHALL be drawn in the file-icon group of its kind: `DevIconFold
 
 #### Scenario: A Ruby file and a directory
 - **WHEN** the icons option is "unicode", the root holds "b.rb" and "docs/", and the tree is shown
-- **THEN** the cell of "▸" on the "docs" line is in DevIconFolder, the cell of "◈" on the "b.rb" line is in DevIconRb, and the cells of "b.rb" are in the normal group
+- **THEN** the cell of "▸" on the "docs" line is in DevIconFolder, the cell of "◊" on the "b.rb" line is in DevIconRb, and the cells of "b.rb" are in the normal group
 
 #### Scenario: Syntax off
 - **WHEN** `:syntax off` is run with the tree shown
@@ -300,7 +308,7 @@ The tree's icons SHALL be drawn plain while syntax highlighting is off.
 
 #### Scenario: Syntax on again
 - **WHEN** `:syntax on` follows `:syntax off` with the tree shown
-- **THEN** the cell of "◈" on the "b.rb" line is in DevIconRb again
+- **THEN** the cell of "◊" on the "b.rb" line is in DevIconRb again
 
 ### Requirement: A toggled directory keeps the cursor
 After `<CR>`, `l`, `h`, or `o` expands or collapses a directory, the cursor SHALL stay on that directory's line, for a directory nested in another too and when the tree was made current with a window command.

@@ -38,7 +38,7 @@ module Carat
       option.clipboard ""
       # The icon set: unicode (shapes common terminal fonts have), nerd (needs
       # a Nerd Font), or ascii, which also draws the window separators and the
-      # progress bar in ASCII.
+      # progress spinner in ASCII.
       option.icons unicode
       option.undolevels 1000
       option.timeoutlen 500
@@ -234,6 +234,7 @@ module Carat
       # The leader groups: w windows, q quit, f files, b buffers, d docs, l
       # layout; e is the explorer plugin's, g the git plugin's.
       # keymap.group <keys> <name> names a normal-mode prefix in the key hints.
+      keymap.group <leader> leader
       keymap.group <leader>w windows
       keymap.group <leader>q quit
       keymap.group <leader>f files

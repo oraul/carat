@@ -21,7 +21,7 @@ module EditorExplorerGitTest
   CONFIG = "#{SAFE} -C /project --no-optional-locks config --includes --show-origin --show-scope --get-regexp ^filter[.].*[.](clean|smudge|process)$"
   STATUS = "#{SAFE} -C /project --no-optional-locks status --porcelain -z --untracked-files=all"
   CHANGES = " M b.rb\0A  c.txt\0?? d.txt\0 D gone.txt\0?? lib/deep/x.rb\0"
-  PLAIN = [" + docs", " + lib", "|m a.md", " r b.rb", " . c.txt", " . d.txt", " . gone.txt"]
+  PLAIN = [" > docs", " > lib", "|m a.md", " r b.rb", " . c.txt", " . d.txt", " . gone.txt"]
 
   # The editor over the real runner with readers for the doubles.
   class Rig
@@ -187,7 +187,7 @@ module EditorExplorerGitTest
     t.assert_equal([SAFE_ENV, SAFE_ENV, SAFE_ENV], h.processes.environments, "each with lazy fetching off and no transport allowed")
 
     # Scenario "The rows carry M A ? D right-aligned".
-    t.assert_equal([" + docs", row(" + lib", "*"), "|m a.md", row(" r b.rb", "M"), row(" . c.txt", "A"), row(" . d.txt", "?"), row(" . gone.txt", "D")], rows(h), "a changed file shows its letter in the last cell, a folder holding a change deep down a dot, the rest nothing")
+    t.assert_equal([" > docs", row(" > lib", "*"), "|m a.md", row(" r b.rb", "M"), row(" . c.txt", "A"), row(" . d.txt", "?"), row(" . gone.txt", "D")], rows(h), "a changed file shows its letter in the last cell, a folder holding a change deep down a dot, the rest nothing")
     t.assert_equal([["*", H::ICON_SYMLINK], ["M", H::ICON_SYMLINK], ["A", H::ICON_SHELL], ["?", H::ICON_DEFAULT], ["D", H::ICON_RUBY]], [cell(h, 1), cell(h, 3), cell(h, 4), cell(h, 5), cell(h, 6)], "the dot and M are cyan, A green, ? dim, D red")
 
     # R lists the status again.
@@ -195,7 +195,7 @@ module EditorExplorerGitTest
     h.type("R")
     t.assert_equal(1, h.tasks.pending, "R asks git again as a task")
     h.wait
-    t.assert_equal([[TOPLEVEL, CONFIG, STATUS, TOPLEVEL, CONFIG, STATUS], [" + docs", " + lib", "|m a.md", " r b.rb", row(" . c.txt", "M"), " . d.txt", " . gone.txt"]], [h.processes.captured, rows(h)], "R reads the status again and the marks follow it")
+    t.assert_equal([[TOPLEVEL, CONFIG, STATUS, TOPLEVEL, CONFIG, STATUS], [" > docs", " > lib", "|m a.md", " r b.rb", row(" . c.txt", "M"), " . d.txt", " . gone.txt"]], [h.processes.captured, rows(h)], "R reads the status again and the marks follow it")
 
     # A new root asks git from the new root; outside a repository no mark stays.
     h.type("ggC")

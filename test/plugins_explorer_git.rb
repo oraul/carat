@@ -176,11 +176,11 @@ module PluginsExplorerGitTest
     # Scenario "The rows carry the letters right-aligned".
     lines = tree_lines(CHANGES)
     t.assert_equal([30, 30, 30, 30], [lines[0].length, lines[1].length, lines[3].length, lines[4].length], "a row with a mark fills the window's width")
-    t.assert_equal([" + docs" + " " * 22 + "*", " + Lib" + " " * 23 + "*"], [lines[0], lines[1]], "a folder holding a change shows a dot in the last cell, two folders here")
+    t.assert_equal([" > docs" + " " * 22 + "*", " > Lib" + " " * 23 + "*"], [lines[0], lines[1]], "a folder holding a change shows a dot in the last cell, two folders here")
     t.assert_equal([" m a.md", " r b.rb" + " " * 22 + "M", " M Makefile" + " " * 18 + "D"], [lines[2], lines[3], lines[4]], "a file shows its letter in the last cell, a file git did not list nothing")
     lines = tree_lines(" M b.rb\0A  a.md\0?? Makefile\0")
     t.assert_equal([" m a.md" + " " * 22 + "A", " r b.rb" + " " * 22 + "M", " M Makefile" + " " * 18 + "?"], [lines[2], lines[3], lines[4]], "an added file shows A and an untracked file ?")
-    t.assert_equal([" + docs", " + Lib", " m a.md", " r b.rb", " M Makefile"], tree_lines(""), "a tree with no git state keeps its plain rows")
+    t.assert_equal([" > docs", " > Lib", " m a.md", " r b.rb", " M Makefile"], tree_lines(""), "a tree with no git state keeps its plain rows")
 
     # place: the mark in the last cell, cut with an ellipsis when it does not fit.
     t.cases([

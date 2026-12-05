@@ -1,3 +1,10 @@
+ok   rounded keeps the Facet look
+ok   single draws the single lines
+ok   double draws the double lines
+ok   none keeps a visible line between two windows
+ok   solid keeps a visible line between two windows
+ok   double under ascii draws the ascii pair
+ok   none under ascii draws the ascii pair
 ok   window rows with numbers and a tilde
 ok   the status bar keeps the mode and the file at 14 columns
 ok   message row is blank
@@ -20,8 +27,8 @@ ok   absolute numbers stay LineNr, even a fifth
 ok   a modified buffer shows the modified icon
 ok   the bar shows row:col and All
 ok   unnamed buffer
-ok   the cursor line's diagnostic in its severity's group, its sign in the gutter
-ok   a long message is cut at the screen's width
+ok   the cursor line's diagnostic after its code in MsgDim, its sign in the gutter, the message row blank
+ok   a long message is cut with an ellipsis at the window's edge
 ok   a pending message wins over the diagnostic
 ok   an information message is dim
 ok   insert mode draws no indicator over the diagnostic
@@ -180,22 +187,22 @@ ok   its one-cell sign column still shows
 ok   A sidebar beside the editor draws no separator glyph: a blank cell of the sidebar's layer, the editor's own gutter after it
 ok   the sidebar's text and blank rows are in its layer, the editor's tilde rows are not
 ok   the current sidebar's cursor row is on the cursor-line layer, never lifted twice, its other rows on the sidebar's
-ok   the marked row is a full-width highlight with the bar in its first cell, ending at the window's edge
+ok   the marked row is a full-width highlight with the bar in its first cell and a bold label after it, ending at the window's edge
 ok   the highlight wins over the cursor-line layer
 ok   clearing the mark repaints the row plain, its sign cell as it was
-ok   Under NO_COLOR only the bar is drawn
+ok   Under NO_COLOR the bar and the bold label are drawn
 ok   two editor splits keep the glyph in WinSeparator, the sidebar's edge stays a blank cell
 ok   NO_COLOR keeps the glyph at the sidebar's edge
 ok   16 colors keep the glyph at the sidebar's edge
 ok   256 colors draw the blank cell again, the stale glyph gone
 ok   the tab row has no separator glyph, the head over the sidebar, the first tab at the editor's first column, no fill and Normal names under 16 colors and NO_COLOR: 24 bits
-ok   the head's cells are in the sidebar's layer, the project, the dot, and the branch in their groups: 24 bits
+ok   the head's cells are in the sidebar's layer, the project, the dot, and the branch in their own groups: 24 bits
 ok   no tilde stands in the sidebar's rows, the editor's own tilde rows stay: 24 bits
 ok   the tab row has no separator glyph, the head over the sidebar, the first tab at the editor's first column, no fill and Normal names under 16 colors and NO_COLOR: 16 colors
-ok   the head's cells are in the sidebar's layer, the project, the dot, and the branch in their groups: 16 colors
+ok   the head's cells are in the sidebar's layer, the project, the dot, and the branch in their own groups: 16 colors
 ok   no tilde stands in the sidebar's rows, the editor's own tilde rows stay: 16 colors
 ok   the tab row has no separator glyph, the head over the sidebar, the first tab at the editor's first column, no fill and Normal names under 16 colors and NO_COLOR: NO_COLOR
-ok   the head's cells are in the sidebar's layer, the project, the dot, and the branch in their groups: NO_COLOR
+ok   the head's cells are in the sidebar's layer, the project, the dot, and the branch in their own groups: NO_COLOR
 ok   no tilde stands in the sidebar's rows, the editor's own tilde rows stay: NO_COLOR
 ok   the prompt row and the cursor after it
 ok   a plugin's prompt is dim and its text is Normal
@@ -286,4 +293,4 @@ ok   a block in visual line mode
 ok   a block in visual block mode
 ok   a block while an operator waits
 ok   Shape per mode: a bar on the command line, which every query prompt shares
-adapters_frame_presenter: 288 passed, 0 failed
+adapters_frame_presenter: 295 passed, 0 failed
