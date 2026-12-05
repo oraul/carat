@@ -58,7 +58,7 @@ module EditorFinderRowsTest
 
   def self.main
     t = Carat::Testing.new("editor_finder_rows")
-    dark = Carat::Domain::Themes.find("carat-dark", "terminal")
+    dark = Carat::Domain::Themes.find("carat-dark", "terminal", "")
     menu = H::POPUP_MENU
     extra = H::POPUP_MENU_EXTRA
     match = H::POPUP_MENU_MATCH

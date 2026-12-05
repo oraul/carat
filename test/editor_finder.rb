@@ -441,7 +441,7 @@ module EditorFinderTest
     shown = []
     ["carat-dark", "carat-light"].each do |name|
       h = configured("option.theme #{name}\n", ":e lib/beta.rb<CR><Space>fb", 80)
-      theme = Carat::Domain::Themes.find(name, "theme")
+      theme = Carat::Domain::Themes.find(name, "theme", "")
       top = h.row(1)
       at = top.index("Buffers").to_i
       shown << "#{top}\n#{h.row(2)}\n#{h.row(3)}\n#{h.row(4)}\n#{h.row(20)}"
@@ -462,7 +462,7 @@ module EditorFinderTest
     fill = hl::POPUP_MENU_SELECTED
     menu = hl::POPUP_MENU
     extra = hl::POPUP_MENU_EXTRA
-    dark = Carat::Domain::Themes.find("carat-dark", "terminal")
+    dark = Carat::Domain::Themes.find("carat-dark", "terminal", "")
     # Scenario: The selected row under truecolor.
     h = session("<Space>ff", 80)
     sgr = Carat::Adapters::SgrTable.from_theme(dark, Carat::Domain::ColorDepth::TRUECOLOR)

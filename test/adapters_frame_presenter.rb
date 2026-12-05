@@ -473,7 +473,7 @@ module AdaptersFramePresenterTest
     t.assert_equal(["  1 one", D::Highlight::NORMAL, D::Highlight::NORMAL], [f.row_text(0), f.cell(0, 4).hl, f.cell(1, 4).hl], "an open fold's rows keep Normal")
     # Scenario: The fold row in both carat themes.
     ["carat-dark", "carat-light"].each do |name|
-      theme = D::Themes.find(name, "terminal")
+      theme = D::Themes.find(name, "terminal", "")
       palette = D::Themes::PALETTES[D::Themes::NAMES.index(name).to_i]
       s = folded_state
       f = draw(s, 6, 30)
@@ -671,7 +671,7 @@ module AdaptersFramePresenterTest
     # The rows of the command line and the message row in both carat
     # themes: the colors and the bold of each group.
     ["carat-dark", "carat-light"].each do |name|
-      theme = D::Themes.find(name, "terminal")
+      theme = D::Themes.find(name, "terminal", "")
       palette = D::Themes::PALETTES[D::Themes::NAMES.index(name).to_i]
       red = palette_rgb(palette, D::Themes::RED)
       fg = theme.fg(D::Highlight::NORMAL)
@@ -1019,7 +1019,7 @@ module AdaptersFramePresenterTest
     t.assert_equal(["✖  1 e", "▲  2 w", "▎  3 a", "▎  4 c"], [f.row_text(0), f.row_text(1), f.row_text(2), f.row_text(3)], "each sign's glyph in its column")
     t.assert_equal([D::Highlight::DIAGNOSTIC_ERROR, D::Highlight::DIAGNOSTIC_WARN, D::Highlight::ADDED, D::Highlight::CHANGED, D::Highlight::SIGN_COLUMN], [f.cell(0, 0).hl, f.cell(1, 0).hl, f.cell(2, 0).hl, f.cell(3, 0).hl, f.cell(4, 0).hl], "each sign in its kind's group, the blank cell in SignColumn")
     ["carat-dark", "carat-light"].each do |name|
-      theme = D::Themes.find(name, "terminal")
+      theme = D::Themes.find(name, "terminal", "")
       palette = D::Themes::PALETTES[D::Themes::NAMES.index(name).to_i]
       roles = [D::Themes::RED, D::Themes::YELLOW, D::Themes::GREEN, D::Themes::CYAN]
       expected = roles.map { |role| palette_rgb(palette, role) }

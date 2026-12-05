@@ -347,7 +347,7 @@ module DomainThemeTest
     t.assert_equal(["StartGemLeft", "StartGemRight", -1], [H::NAMES[H::START_GEM_LEFT], H::NAMES[H::START_GEM_RIGHT], H.token_id("StartGemLeft")], "the start screen gem's two seam groups follow DiagnosticUnderline and no plugin token may carry them")
     # Scenario: The sidebar head's groups.
     t.assert_equal(["SidebarProject", "SidebarDot", "SidebarBranch", -1], [H::NAMES[H::SIDEBAR_PROJECT], H::NAMES[H::SIDEBAR_DOT], H::NAMES[H::SIDEBAR_BRANCH], H.token_id("SidebarProject")], "the sidebar head's three groups follow StartGemRight and no plugin token may carry them")
-    t.assert_equal([-1, -1, -1], [D::Themes.find("carat-dark", "terminal").bg(H::SIDEBAR_PROJECT), D::Themes.find("carat-dark", "terminal").bg(H::SIDEBAR_DOT), D::Themes.find("carat-dark", "terminal").bg(H::SIDEBAR_BRANCH)], "the sidebar head's groups have no background of their own, so they carry no fill")
+    t.assert_equal([-1, -1, -1], [D::Themes.find("carat-dark", "terminal", "").bg(H::SIDEBAR_PROJECT), D::Themes.find("carat-dark", "terminal", "").bg(H::SIDEBAR_DOT), D::Themes.find("carat-dark", "terminal", "").bg(H::SIDEBAR_BRANCH)], "the sidebar head's groups have no background of their own, so they carry no fill")
     # color-themes, scenario "The markup groups by name": the six captures
     # first, the seven reading tones after them (asserted below).
     t.assert_equal(["@markup.heading", "@markup.strong", "@markup.italic", "@markup.raw", "@markup.link.label", "@markup.raw.block"], [H::NAMES[H::MARKUP_HEADING], H::NAMES[H::MARKUP_STRONG], H::NAMES[H::MARKUP_ITALIC], H::NAMES[H::MARKUP_RAW], H::NAMES[H::MARKUP_LINK], H::NAMES[H::MARKUP_RAW_BLOCK]], "the markup groups after the file-icon groups")
@@ -390,7 +390,7 @@ module DomainThemeTest
     t.assert_equal(["Visual", ""], [H.name_of(H::VISUAL), H.name_of(H::COUNT + 1)], "name_of")
 
     # The palettes and the backgrounds.
-    t.assert_equal(["carat-dark", "carat-light", "one_dark", "one_light", "dark_plus", "light_plus", "carat-dark"], [D::Themes.find("carat-dark", "terminal").name, D::Themes.find("carat-light", "terminal").name, D::Themes.find("one_dark", "terminal").name, D::Themes.find("one_light", "terminal").name, D::Themes.find("dark_plus", "terminal").name, D::Themes.find("light_plus", "terminal").name, D::Themes.find("nope", "terminal").name], "find, and carat-dark for an unknown name")
+    t.assert_equal(["carat-dark", "carat-light", "one_dark", "one_light", "dark_plus", "light_plus", "carat-dark"], [D::Themes.find("carat-dark", "terminal", "").name, D::Themes.find("carat-light", "terminal", "").name, D::Themes.find("one_dark", "terminal", "").name, D::Themes.find("one_light", "terminal", "").name, D::Themes.find("dark_plus", "terminal", "").name, D::Themes.find("light_plus", "terminal", "").name, D::Themes.find("nope", "terminal", "").name], "find, and carat-dark for an unknown name")
     t.assert_equal([true, true, true, true, true, true, false, false], [D::Themes.known?("carat-dark"), D::Themes.known?("carat-light"), D::Themes.known?("one_dark"), D::Themes.known?("one_light"), D::Themes.known?("dark_plus"), D::Themes.known?("light_plus"), D::Themes.known?("nope"), D::Themes.known?("Carat-Dark")], "known?")
     # A name without its own palette in the lookup fails here.
     names = D::Themes::NAMES
@@ -408,12 +408,12 @@ module DomainThemeTest
     t.assert_equal([names.length, []], [palettes.length, shared], "every name has its own palette in the lookup")
     # Scenario: Alias. carat-light is Carat's own light palette, no alias:
     # its colors differ from one_light's.
-    carat_light = D::Themes.find("carat-light", "theme")
-    one_light = D::Themes.find("one_light", "theme")
+    carat_light = D::Themes.find("carat-light", "theme", "")
+    one_light = D::Themes.find("one_light", "theme", "")
     t.assert_true(carat_light.bg(H::NORMAL) != one_light.bg(H::NORMAL) && carat_light.fg(H::KEYWORD) != one_light.fg(H::KEYWORD), "Alias: carat-light is its own palette, not one_light's")
     t.assert_equal([true, true, false], [D::Themes.background?("terminal"), D::Themes.background?("theme"), D::Themes.background?("dark")], "background?")
-    dark = D::Themes.find("one_dark", "terminal")
-    painted = D::Themes.find("one_dark", "theme")
+    dark = D::Themes.find("one_dark", "terminal", "")
+    painted = D::Themes.find("one_dark", "theme", "")
     # The status bar's groups per mode and state: the pills' text on the
     # mode's accent, bold, the lsp slot's accent on the status bar's own
     # background.
@@ -427,7 +427,7 @@ module DomainThemeTest
       ["lsp ready", [H::STATUS_LSP_READY], [0x98c379, 0x3e4452, 0, 0, 7]],
       ["lsp error", [H::STATUS_LSP_ERROR], [0xf5a3a8, 0x3e4452, D::Theme::BOLD, 1, 7]]
     ]) { |input| id = input[0].to_i; [dark.fg(id), dark.bg(id), dark.attr(id), dark.fg16(id), dark.bg16(id)] }
-    light = D::Themes.find("one_light", "terminal")
+    light = D::Themes.find("one_light", "terminal", "")
     t.assert_equal([0xfafafa, 0x2f63d6, 15, 4], [light.fg(H::STATUS_MODE_NORMAL), light.bg(H::STATUS_MODE_NORMAL), light.fg16(H::STATUS_MODE_NORMAL), light.bg16(H::STATUS_MODE_NORMAL)], "a light palette's pill is light text on its dark accent, even with the terminal's background")
 
     t.assert_equal([-1, -1, -1, -1, -1, -1, 0, false], [dark.fg(H::NORMAL), dark.bg(H::NORMAL), dark.fg256(H::NORMAL), dark.bg256(H::NORMAL), dark.fg16(H::NORMAL), dark.bg16(H::NORMAL), dark.attr(H::NORMAL), dark.paints_background?], "with the terminal's background Normal keeps the terminal's colors")
@@ -435,13 +435,13 @@ module DomainThemeTest
     t.assert_equal([-1, 0x282c34], [dark.bg(H::COMMENT), painted.bg(H::COMMENT)], "a group without a background of its own is drawn on the painted one")
     t.assert_equal([-1, 0xabb2bf], [dark.fg(H::VISUAL), painted.fg(H::VISUAL)], "a group without a foreground of its own takes the palette's text color when painted")
     D::Themes::NAMES.each do |name|
-      t.assert_equal([], uncolored(D::Themes.find(name, "theme")), "#{name}: every group has a 24-bit foreground and background on the theme's background")
-      t.assert_equal(["Normal", "SidebarProject", "Delimiter"], plain_16(D::Themes.find(name, "terminal")), "#{name}: every group but Normal, SidebarProject, and Delimiter shows at 16 colors")
-      t.assert_true(search_backgrounds?(D::Themes.find(name, "terminal")), "#{name}: Search, IncSearch, and CurSearch have a background at every depth")
+      t.assert_equal([], uncolored(D::Themes.find(name, "theme", "")), "#{name}: every group has a 24-bit foreground and background on the theme's background")
+      t.assert_equal(["Normal", "SidebarProject", "Delimiter"], plain_16(D::Themes.find(name, "terminal", "")), "#{name}: every group but Normal, SidebarProject, and Delimiter shows at 16 colors")
+      t.assert_true(search_backgrounds?(D::Themes.find(name, "terminal", "")), "#{name}: Search, IncSearch, and CurSearch have a background at every depth")
     end
     t.assert_equal([0x959ca8, D::Theme::ITALIC], [dark.fg(H::COMMENT), dark.attr(H::COMMENT)], "one_dark comments are gray and italic")
-    t.assert_true(dark.fg(H::KEYWORD) != D::Themes.find("dark_plus", "terminal").fg(H::KEYWORD), "palettes have their own syntax colors")
-    t.assert_equal([-1, 71], [dark.fg256(H::COMMENT), D::Themes.find("dark_plus", "terminal").fg256(H::COMMENT)], "a palette gives a 256-color index only where it needs one")
+    t.assert_true(dark.fg(H::KEYWORD) != D::Themes.find("dark_plus", "terminal", "").fg(H::KEYWORD), "palettes have their own syntax colors")
+    t.assert_equal([-1, 71], [dark.fg256(H::COMMENT), D::Themes.find("dark_plus", "terminal", "").fg256(H::COMMENT)], "a palette gives a 256-color index only where it needs one")
     t.assert_equal([0, D::Theme::REVERSE, 0, D::Theme::UNDERLINE], [dark.attr(H::VISUAL), dark.attr16(H::VISUAL), dark.attr(H::CURSOR_LINE), dark.attr16(H::CURSOR_LINE)], "16-color attributes stand in for the selection and cursor line colors")
     t.assert_equal(D::Theme::BOLD, dark.attr(H::STATUS) & D::Theme::BOLD, "the status line is bold")
 
@@ -454,8 +454,8 @@ module DomainThemeTest
     # Every palette's lsp groups pass on the bar
     # Every palette's count groups pass on the bar
     D::Themes::NAMES.each do |name|
-      t.assert_equal([], low_contrast(D::Themes.find(name, "theme"), false, 0), "#{name} at 24 bits")
-      t.assert_equal([], low_contrast(D::Themes.find(name, "theme"), true, 0), "#{name} at 256 colors")
+      t.assert_equal([], low_contrast(D::Themes.find(name, "theme", ""), false, 0), "#{name} at 24 bits")
+      t.assert_equal([], low_contrast(D::Themes.find(name, "theme", ""), true, 0), "#{name} at 256 colors")
     end
 
     # Scenario: The lsp groups share the bar's background. With either
@@ -463,7 +463,7 @@ module DomainThemeTest
     # slot is drawn on StatusLine's background, so the bar has no hole.
     D::Themes::NAMES.each do |name|
       D::Themes::BACKGROUNDS.each do |background|
-        theme = D::Themes.find(name, background)
+        theme = D::Themes.find(name, background, "")
         t.assert_equal([], bar_holes(theme, LSP_GROUPS), "The lsp groups share the bar's background: #{name} on the #{background}'s background")
         # Scenario: The count groups share the bar's background. The
         # diagnostics counts leave no hole in the bar either.
@@ -475,7 +475,7 @@ module DomainThemeTest
     # and the count groups reach 4.5:1 on the bar under xterm's default
     # colors, so no accent reads near 1.5:1 on a light gray bar.
     D::Themes::NAMES.each do |name|
-      t.assert_equal([], bar_low_contrast_16(D::Themes.find(name, "terminal")), "The bar reads at 16 colors: #{name}")
+      t.assert_equal([], bar_low_contrast_16(D::Themes.find(name, "terminal", "")), "The bar reads at 16 colors: #{name}")
     end
     t.assert_equal([135, 171], [contrast(XTERM_16[3], XTERM_16[7]), contrast(XTERM_16[2], XTERM_16[7])], "the basic dark yellow and green the lsp slot had on the light gray bar read below 2:1")
 
@@ -484,7 +484,7 @@ module DomainThemeTest
     # list row, both on PmenuSel's selection background, reverse and
     # bold at 16 colors where the selection fill is reverse.
     D::Themes::NAMES.each_with_index do |name, i|
-      theme = D::Themes.find(name, "terminal")
+      theme = D::Themes.find(name, "terminal", "")
       fill = theme.bg(H::POPUP_MENU_SELECTED)
       blue = role_row(D::Themes::PALETTES[i], D::Themes::MARK)[0]
       both = D::Theme::REVERSE | D::Theme::BOLD
@@ -503,11 +503,11 @@ module DomainThemeTest
       row = role_row(D::Themes::PALETTES[i], D::Themes::PANEL_DIM)
       panel = role_row(D::Themes::PALETTES[i], D::Themes::PANEL)
       D::Themes::BACKGROUNDS.each do |background|
-        theme = D::Themes.find(name, background)
+        theme = D::Themes.find(name, background, "")
         t.assert_equal([row[0], panel[0], 0, 0], [theme.fg(H::STATUS_DIM), theme.bg(H::STATUS_DIM), theme.attr(H::STATUS_DIM), theme.attr16(H::STATUS_DIM)], "StatusLineDim is PANEL_DIM on the bar's background, not bold: #{name} on the #{background}'s background")
         t.assert_equal([], bar_holes(theme, [H::STATUS_DIM]), "StatusLineDim shares the bar's background: #{name} on the #{background}'s background")
       end
-      theme = D::Themes.find(name, "terminal")
+      theme = D::Themes.find(name, "terminal", "")
       ratios = [contrast(theme.fg(H::STATUS_DIM), theme.bg(H::STATUS_DIM)), contrast(shown_256(theme.fg(H::STATUS_DIM), theme.fg256(H::STATUS_DIM)), shown_256(theme.bg(H::STATUS_DIM), theme.bg256(H::STATUS_DIM))), contrast(XTERM_16[theme.fg16(H::STATUS_DIM)], XTERM_16[theme.bg16(H::STATUS_DIM)])]
       t.assert_equal([true, true, true], [ratios[0] >= 450, ratios[1] >= 450, ratios[2] >= 450], "PANEL_DIM reads on the bar at 24 bits, 256 colors, and 16 colors: #{name} #{ratios}")
       # StatusLine is bold and StatusLineDim is not, so the lead and the
@@ -522,7 +522,7 @@ module DomainThemeTest
     # bold in Normal's own colors, with no accent fill, on either background.
     D::Themes::NAMES.each do |name|
       ["theme", "terminal"].each do |background|
-        t.assert_equal([], tab_glance(D::Themes.find(name, background)), "#{name} on the #{background} background: the selected tab reads at a glance")
+        t.assert_equal([], tab_glance(D::Themes.find(name, background, "")), "#{name} on the #{background} background: the selected tab reads at a glance")
       end
     end
 
@@ -532,8 +532,8 @@ module DomainThemeTest
     # cell keeps the terminal's foreground over a palette color.
     D::Themes::BACKGROUNDS.each do |background|
       D::Themes::NAMES.each do |name|
-        t.assert_equal([], low_contrast(D::Themes.find(name, background), false, H::CURSOR_LINE_LAYER), "#{name} on the cursor line on the #{background}'s background at 24 bits")
-        t.assert_equal([], low_contrast(D::Themes.find(name, background), true, H::CURSOR_LINE_LAYER), "#{name} on the cursor line on the #{background}'s background at 256 colors")
+        t.assert_equal([], low_contrast(D::Themes.find(name, background, ""), false, H::CURSOR_LINE_LAYER), "#{name} on the cursor line on the #{background}'s background at 24 bits")
+        t.assert_equal([], low_contrast(D::Themes.find(name, background, ""), true, H::CURSOR_LINE_LAYER), "#{name} on the cursor line on the #{background}'s background at 256 colors")
       end
     end
     # Scenario: The other palettes' guides keep 3:1. IblIndent and
@@ -543,7 +543,7 @@ module DomainThemeTest
     # guide_low_contrast checks every group of GUIDES, Whitespace among
     # them.
     ["one_dark", "one_light", "dark_plus", "light_plus"].each do |name|
-      theme = D::Themes.find(name, "theme")
+      theme = D::Themes.find(name, "theme", "")
       [0, H::CURSOR_LINE_LAYER].each do |layer|
         where = layer == 0 ? "the background" : "the cursor line"
         t.assert_equal([], guide_low_contrast(theme, false, layer), "The other palettes' guides keep 3:1: #{name} on #{where} at 24 bits")
@@ -556,7 +556,7 @@ module DomainThemeTest
     # at least 1.1:1, on the background and on the cursor line, at 24
     # bits and at 256 colors.
     RECEDING.each do |name|
-      theme = D::Themes.find(name, "theme")
+      theme = D::Themes.find(name, "theme", "")
       [0, H::CURSOR_LINE_LAYER].each do |layer|
         where = layer == 0 ? "the background" : "the cursor line"
         t.assert_equal([], guide_order(theme, false, layer), "The guides order below Comment: #{name} on #{where} at 24 bits")
@@ -569,7 +569,7 @@ module DomainThemeTest
       ["The guide colors: carat-dark", ["carat-dark"], [0x30364b, 0x46506e, 8, 8]],
       ["The guide colors: carat-light", ["carat-light"], [0xd8dce8, 0xa9b4d6, 8, 8]]
     ]) do |input|
-      theme = D::Themes.find(input[0].to_s, "terminal")
+      theme = D::Themes.find(input[0].to_s, "terminal", "")
       [theme.fg(H::INDENT_GUIDE), theme.fg(H::INDENT_GUIDE_SCOPE), theme.fg16(H::INDENT_GUIDE), theme.fg16(H::INDENT_GUIDE_SCOPE)]
     end
 
@@ -583,7 +583,7 @@ module DomainThemeTest
       ["The whitespace marks take the guide color: dark_plus", ["dark_plus"], [0x737373, 8, true]],
       ["The whitespace marks take the guide color: light_plus", ["light_plus"], [0x858585, 8, true]]
     ]) do |input|
-      theme = D::Themes.find(input[0].to_s, "terminal")
+      theme = D::Themes.find(input[0].to_s, "terminal", "")
       [theme.fg(H::WHITESPACE), theme.fg16(H::WHITESPACE), theme.fg256(H::WHITESPACE) == theme.fg256(H::INDENT_GUIDE)]
     end
 
@@ -593,7 +593,7 @@ module DomainThemeTest
       ["The border colors: carat-dark", ["carat-dark"], [0x3b4157, 0x15171e, 8]],
       ["The border colors: carat-light", ["carat-light"], [0xc9cdd9, 0xeceef3, 8]]
     ]) do |input|
-      theme = D::Themes.find(input[0].to_s, "terminal")
+      theme = D::Themes.find(input[0].to_s, "terminal", "")
       [theme.fg(H::FLOAT_BORDER), theme.bg(H::FLOAT_BORDER), theme.fg16(H::FLOAT_BORDER)]
     end
     # Scenario: WinSeparator is the quiet border tone. Every palette draws
@@ -601,7 +601,7 @@ module DomainThemeTest
     # background at 24 bits and 1.4:1 at 256 colors, out of the 3:1 floor,
     # the others stay at 3:1.
     D::Themes::NAMES.each_with_index do |name, i|
-      theme = D::Themes.find(name, "theme")
+      theme = D::Themes.find(name, "theme", "")
       border = role_row(D::Themes::PALETTES[i], D::Themes::BORDER)
       t.assert_equal([border[0], border[2]], [theme.fg(H::WINDOW_SEPARATOR), theme.fg16(H::WINDOW_SEPARATOR)], "WinSeparator is the quiet border tone: #{name}")
       next unless RECEDING.include?(name)
@@ -612,7 +612,7 @@ module DomainThemeTest
     # floor, Carat's float border keeps 1.3:1 on the float's background,
     # on its own and on the cursor line, at 24 bits and at 256 colors.
     RECEDING.each do |name|
-      theme = D::Themes.find(name, "theme")
+      theme = D::Themes.find(name, "theme", "")
       [0, H::CURSOR_LINE_LAYER].each do |layer|
         where = layer == 0 ? "the float" : "the cursor line"
         t.assert_equal([], border_low(theme, false, layer), "The border stays apart from the float: #{name} on #{where} at 24 bits")
@@ -628,25 +628,25 @@ module DomainThemeTest
       ["The search colors: carat-dark", ["carat-dark"], [0xc8ccd8, 0x4a4129, 0, 11, 0xc8ccd8, 0x4a4129, 0xf0a35e, D::Theme::BOLD, D::Theme::BOLD, 0]],
       ["The search colors: carat-light", ["carat-light"], [0x2f3340, 0xf7e3a1, 0, 11, 0x2f3340, 0xf7e3a1, 0xf2b06e, D::Theme::BOLD, D::Theme::BOLD, 0]]
     ]) do |input|
-      theme = D::Themes.find(input[0].to_s, "terminal")
+      theme = D::Themes.find(input[0].to_s, "terminal", "")
       cur = H::CURRENT_SEARCH
       [theme.fg(H::SEARCH), theme.bg(H::SEARCH), theme.fg16(H::SEARCH), theme.bg16(H::SEARCH), theme.fg(H::TODO), theme.bg(H::TODO), theme.bg(cur), theme.attr(cur) & D::Theme::BOLD, theme.attr16(cur) & D::Theme::BOLD, theme.attr(H::SEARCH) & D::Theme::BOLD]
     end
     # Scenario: The light selection shows. carat-light's Visual is
     # #c2ccef, 1.5:1 from its background, where it was 1.26:1.
-    light_carat = D::Themes.find("carat-light", "theme")
+    light_carat = D::Themes.find("carat-light", "theme", "")
     selection = light_carat.bg(H::VISUAL)
     t.assert_equal([0xc2ccef, true, 126], [selection, contrast(selection, light_carat.bg(H::NORMAL)) >= 150, contrast(0xdce1f2, 0xfbfbfd)], "The light selection shows: #c2ccef at 1.5:1 or more from the background, above the old 1.26:1")
     # Scenario: The panel colors. carat-light's panels #eceef3;
     # carat-dark's panels at index 233 at 256 colors, apart from the
     # background's 234.
-    dark_carat = D::Themes.find("carat-dark", "theme")
+    dark_carat = D::Themes.find("carat-dark", "theme", "")
     t.cases([
       ["The panel colors: carat-dark", ["carat-dark"], [0x2e3346]],
       ["The panel colors: carat-light", ["carat-light"], [0xe3e6ef]]
     ]) do |input|
       name = input[0].to_s
-      theme = D::Themes.find(name, "theme")
+      theme = D::Themes.find(name, "theme", "")
       [theme.bg(H::STATUS)]
     end
     t.assert_equal([0xeceef3, 0xeceef3, 0xeceef3], [light_carat.bg(H::TAB_LINE), light_carat.bg(H::STATUS_NC), light_carat.bg(H::NORMAL_FLOAT)], "The panel colors: carat-light's tab row, inactive bar, and floats are #eceef3")
@@ -656,7 +656,7 @@ module DomainThemeTest
     # palette draws Added in its green, Changed in its cyan, and Removed
     # in its red, on the terminal's own background like SignColumn.
     D::Themes::NAMES.each_with_index do |name, i|
-      theme = D::Themes.find(name, "terminal")
+      theme = D::Themes.find(name, "terminal", "")
       palette = D::Themes::PALETTES[i]
       t.assert_equal([role_row(palette, D::Themes::GREEN)[0], role_row(palette, D::Themes::CYAN)[0], role_row(palette, D::Themes::RED)[0]], [theme.fg(H::ADDED), theme.fg(H::CHANGED), theme.fg(H::REMOVED)], "The git sign groups are green, cyan, and red: #{name}")
       t.assert_equal([theme.bg(H::SIGN_COLUMN), theme.bg(H::SIGN_COLUMN), theme.bg(H::SIGN_COLUMN)], [theme.bg(H::ADDED), theme.bg(H::CHANGED), theme.bg(H::REMOVED)], "the git sign groups share the sign column's background: #{name}")
@@ -680,7 +680,7 @@ module DomainThemeTest
     # ErrorMsg bold red, WarningMsg yellow without bold, ModeMsg bold
     # normal text (Normal's foreground), in carat-dark and carat-light and in every other palette.
     D::Themes::NAMES.each_with_index do |name, i|
-      theme = D::Themes.find(name, "terminal")
+      theme = D::Themes.find(name, "terminal", "")
       palette = D::Themes::PALETTES[i]
       fgs = [role_row(palette, D::Themes::DIM)[0], role_row(palette, D::Themes::RED)[0], role_row(palette, D::Themes::YELLOW)[0], theme.fg(H::NORMAL)]
       t.assert_equal(fgs, [theme.fg(H::MESSAGE_DIM), theme.fg(H::MESSAGE_ERROR), theme.fg(H::MESSAGE_WARNING), theme.fg(H::MESSAGE_MODE)], "the message groups' colors: #{name}")
@@ -693,7 +693,7 @@ module DomainThemeTest
     # dim role at every depth, with no background and no attributes, in
     # every palette.
     D::Themes::NAMES.each_with_index do |name, i|
-      theme = D::Themes.find(name, "terminal")
+      theme = D::Themes.find(name, "terminal", "")
       dim = role_row(D::Themes::PALETTES[i], D::Themes::DIM)
       t.assert_equal([dim[0], theme.fg256(H::MESSAGE_DIM), dim[2], -1, -1, 0, 0], [theme.fg(H::FOLDED), theme.fg256(H::FOLDED), theme.fg16(H::FOLDED), theme.bg(H::FOLDED), theme.bg16(H::FOLDED), theme.attr(H::FOLDED), theme.attr16(H::FOLDED)], "Folded is dim at every depth, with no background and no attributes: #{name}")
     end
@@ -702,14 +702,14 @@ module DomainThemeTest
     # Scenario: The command pill is cyan. Every palette's command pill,
     # which the query pickers' prompts draw too, is on its cyan.
     D::Themes::NAMES.each_with_index do |name, i|
-      theme = D::Themes.find(name, "terminal")
+      theme = D::Themes.find(name, "terminal", "")
       t.assert_equal(role_row(D::Themes::PALETTES[i], D::Themes::CYAN)[0], theme.bg(H::STATUS_MODE_COMMAND), "The command pill is cyan: #{name}")
     end
 
     lit = H::CURSOR_LINE_LAYER
     D::Themes::NAMES.each do |name|
-      terminal = D::Themes.find(name, "terminal")
-      painted_line = D::Themes.find(name, "theme")
+      terminal = D::Themes.find(name, "terminal", "")
+      painted_line = D::Themes.find(name, "theme", "")
       t.assert_equal([-1, -1, -1, -1], [terminal.fg256(H::NORMAL), terminal.bg256(H::NORMAL), terminal.fg256(H::CURSOR_LINE_NUMBER), terminal.bg256(H::COMMENT)], "#{name}: the terminal's background leaves the text color and background to it at 256 colors too")
       # Scenario: The cursor line on the terminal's background.
       t.assert_equal([painted_line.fg(H::NORMAL + lit), painted_line.bg(H::NORMAL + lit), painted_line.fg256(H::NORMAL + lit), painted_line.bg256(H::NORMAL + lit)], [terminal.fg(H::NORMAL + lit), terminal.bg(H::NORMAL + lit), terminal.fg256(H::NORMAL + lit), terminal.bg256(H::NORMAL + lit)], "The cursor line on the terminal's background: #{name}'s Normal takes the palette's text color over CursorLine's background")
@@ -719,7 +719,7 @@ module DomainThemeTest
     t.assert_equal([D::Theme::ITALIC | D::Theme::UNDERLINE, D::Theme::UNDERLINE], [dark.attr16(H::COMMENT + lit), dark.attr16(H::NORMAL + lit)], "at 16 colors the cursor line underlines a group without a background")
     t.assert_equal([painted.bg16(H::NORMAL), painted.bg16(H::NORMAL), painted.fg16(H::NORMAL), D::Theme::UNDERLINE], [painted.bg16(H::NORMAL + lit), painted.bg16(H::COMMENT + lit), painted.fg16(H::NORMAL + lit), painted.attr16(H::NORMAL + lit)], "at 16 colors a painted theme keeps Normal's background on the cursor line")
     D::Themes::NAMES.each do |name|
-      theme = D::Themes.find(name, "theme")
+      theme = D::Themes.find(name, "theme", "")
       t.assert_true(theme.bg16(H::NORMAL + lit) >= 0 && theme.bg16(H::COMMENT + lit) == theme.bg16(H::NORMAL), "#{name}: at 16 colors the painted cursor line keeps the background")
     end
     t.assert_equal([H::COMMENT, H::COMMENT, H::NORMAL, 4 * H::COUNT], [H.base(H::COMMENT), H.base(H::COMMENT + lit), H.base(lit), H::LIMIT], "base strips the cursor-line layer")
@@ -736,8 +736,8 @@ module DomainThemeTest
     t.assert_equal([painted.bg(H::VISUAL), painted.bg256(H::VISUAL), painted.bg(H::STATUS_NC)], [painted.bg(H::VISUAL + side), painted.bg256(H::VISUAL + side), painted.bg(H::NORMAL + side)], "a group with a background of its own keeps it in a sidebar, Normal takes PanelNC's")
     t.assert_equal([painted.fg16(H::COMMENT), painted.bg16(H::COMMENT), painted.attr16(H::COMMENT), painted.bg16(H::NORMAL)], [painted.fg16(H::COMMENT + side), painted.bg16(H::COMMENT + side), painted.attr16(H::COMMENT + side), painted.bg16(H::NORMAL + side)], "at 16 colors a sidebar group is the group itself")
     D::Themes::NAMES.each do |name|
-      theme = D::Themes.find(name, "theme")
-      terminal = D::Themes.find(name, "terminal")
+      theme = D::Themes.find(name, "theme", "")
+      terminal = D::Themes.find(name, "terminal", "")
       t.assert_equal(theme.bg(H::STATUS_NC), theme.bg(H::NORMAL + side), "#{name}: the sidebar's background is PanelNC's")
       t.assert_true(terminal.bg(H::NORMAL + side) >= 0 && terminal.fg(H::NORMAL + side) >= 0, "#{name}: on the terminal's background the sidebar takes the palette's text color")
       t.assert_equal([], low_contrast(theme, false, side), "#{name}: the sidebar layer meets the contrast rule at 24 bits")
@@ -760,7 +760,7 @@ module DomainThemeTest
     # background, the band label is faint on it, a link is the text color
     # underlined, and a code span is the text color on the raise.
     D::Themes::NAMES.each do |name|
-      tones = D::Themes.find(name, "theme")
+      tones = D::Themes.find(name, "theme", "")
       text = tones.fg(H::NORMAL)
       dim = tones.fg(H::MESSAGE_DIM)
       faint = tones.fg(H::LINE_NUMBER)
@@ -778,31 +778,31 @@ module DomainThemeTest
       t.assert_equal([text, line, line], [tones.fg(H::MARKUP_LINK), tones.attr(H::MARKUP_LINK), tones.attr16(H::MARKUP_LINK)], "#{name}: @markup.link.label is the text color underlined, not cyan")
       t.assert_equal([text, bold, text, D::Theme::ITALIC, dim], [tones.fg(H::MARKUP_STRONG), tones.attr(H::MARKUP_STRONG), tones.fg(H::MARKUP_ITALIC), tones.attr(H::MARKUP_ITALIC), tones.fg(H::MARKUP_RAW_BLOCK)], "#{name}: strong, italic, and the raw block keep their looks")
     end
-    carat_dark = D::Themes.find("carat-dark", "theme")
-    carat_light = D::Themes.find("carat-light", "theme")
+    carat_dark = D::Themes.find("carat-dark", "theme", "")
+    carat_light = D::Themes.find("carat-light", "theme", "")
     t.assert_equal([0xc8ccd8, 0x15171e, 0x6c7286, 0x9298ab, 0x2f3340, 0xeceef3, 0x7a8094, 0x5c6173], [carat_dark.fg(H::MARKUP_RAISE), carat_dark.bg(H::MARKUP_RAISE), carat_dark.fg(H::MARKUP_MARK), carat_dark.fg(H::MARKUP_MINOR), carat_light.fg(H::MARKUP_RAISE), carat_light.bg(H::MARKUP_RAISE), carat_light.fg(H::MARKUP_MARK), carat_light.fg(H::MARKUP_MINOR)], "the tones take the current palettes' values: no new colour")
 
     # Scenario: Every palette passes in a float. WCAG AA inside a float:
     # every syntax and markup group at 4.5:1 over
     # NormalFloat's background, at 24 bits and at the 256 colors written.
     D::Themes::NAMES.each do |name|
-      t.assert_equal([], float_low_contrast(D::Themes.find(name, "theme"), false), "#{name} in a float at 24 bits")
-      t.assert_equal([], float_low_contrast(D::Themes.find(name, "theme"), true), "#{name} in a float at 256 colors")
+      t.assert_equal([], float_low_contrast(D::Themes.find(name, "theme", ""), false), "#{name} in a float at 24 bits")
+      t.assert_equal([], float_low_contrast(D::Themes.find(name, "theme", ""), true), "#{name} in a float at 256 colors")
     end
     # Scenario: The selected menu row's groups at each depth. PmenuSel,
     # PmenuMatchSel, and PmenuExtraSel inside a float reach 4.5:1 at 24
     # bits and 256 colors with the theme's background, and at 16 colors,
     # under either background, carry reverse video and PmenuSel's colors.
     D::Themes::NAMES.each do |name|
-      t.assert_equal([], selected_low_contrast(D::Themes.find(name, "theme"), false), "#{name}'s selected menu row at 24 bits")
-      t.assert_equal([], selected_low_contrast(D::Themes.find(name, "theme"), true), "#{name}'s selected menu row at 256 colors")
+      t.assert_equal([], selected_low_contrast(D::Themes.find(name, "theme", ""), false), "#{name}'s selected menu row at 24 bits")
+      t.assert_equal([], selected_low_contrast(D::Themes.find(name, "theme", ""), true), "#{name}'s selected menu row at 256 colors")
     end
     D::Themes::NAMES.each do |name|
       D::Themes::BACKGROUNDS.each do |background|
-        t.assert_equal([], selected_16(D::Themes.find(name, background)), "#{name}'s selected menu row at 16 colors on the #{background}'s background")
+        t.assert_equal([], selected_16(D::Themes.find(name, background, "")), "#{name}'s selected menu row at 16 colors on the #{background}'s background")
       end
     end
-    carat_dark = D::Themes.find("carat-dark", "theme")
+    carat_dark = D::Themes.find("carat-dark", "theme", "")
     t.assert_true(contrast(carat_dark.fg(H::COMMENT), carat_dark.bg(H::COMMENT)) >= 450, "Comments are readable: carat-dark's comments reach 4.5:1")
     t.assert_equal([454, 100], [contrast(0x767676, 0xffffff), contrast(0x777777, 0x777777)], "the contrast of WCAG's lightest AA gray on white and of a color on itself")
 

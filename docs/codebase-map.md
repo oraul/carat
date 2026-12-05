@@ -1141,6 +1141,7 @@ Rules: docs/conventions.md Testing.
 - `test/use_cases_plugin_syntax.rb`
 - `test/domain_start_gem.rb`
 - `test/adapters_diagnostic_selection.rb`
+- `test/domain_theme_background.rb`
 
 ### Plugin tests
 

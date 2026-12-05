@@ -267,7 +267,7 @@ module AdaptersStatusBarTest
     f = paint(scenario("modified"), 60)
     t.assert_equal([H::STATUS_MODE_NORMAL, H::STATUS_MODE_NORMAL, H::STATUS, H::STATUS], [f.cell(0, 1).hl, f.cell(0, 6).hl, f.cell(0, 9).hl, f.cell(0, 30).hl], "the pill, the file, and the fill groups")
     ["carat-dark", "carat-light"].each do |name|
-      theme = D::Themes.find(name, "theme")
+      theme = D::Themes.find(name, "theme", "")
       t.assert_true(theme.bg(H::STATUS_MODE_NORMAL) != theme.bg(H::STATUS) && theme.fg(H::STATUS_MODE_NORMAL) != theme.bg(H::STATUS_MODE_NORMAL) && theme.fg(H::STATUS) != theme.bg(H::STATUS), "#{name}: the pill stands out from the bar and both are readable")
     end
     ascii = scenario("modified")

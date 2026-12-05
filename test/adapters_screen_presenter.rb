@@ -7,7 +7,7 @@ require_relative "../carat/testing"
 module AdaptersScreenPresenterTest
   D = Carat::Domain
   H = D::Highlight
-  DARK = D::Themes.find("one_dark", "terminal")
+  DARK = D::Themes.find("one_dark", "terminal", "")
 
   # A presenter with one_dark at 256 colors, as on most terminals.
   # A buffer list with no file buffer, so the frame has no tabs row.
@@ -48,7 +48,7 @@ module AdaptersScreenPresenterTest
   def self.written(colors, theme, id)
     clock = Carat::Doubles::ManualClock.new
     terminal = Carat::Doubles::FakeTerminal.new(clock: clock, rows: 1, cols: 6)
-    screen = Carat::Adapters::ScreenPresenter.new(terminal: terminal, theme: Carat::Domain::Themes.find(theme, "terminal"), colors: colors)
+    screen = Carat::Adapters::ScreenPresenter.new(terminal: terminal, theme: Carat::Domain::Themes.find(theme, "terminal", ""), colors: colors)
     frame = Carat::Domain::Frame.new(rows: 1, cols: 6)
     frame.put(0, 0, "x", id)
     screen.present(frame)
@@ -189,7 +189,7 @@ module AdaptersScreenPresenterTest
     # Scenario "The selected tab is bold on the editor's background": the tab row's selected, name, and
     # quiet groups at 24 bits, 256 colors, and 16 colors on carat-dark with the theme's background, none
     # an accent fill (no blue 48 code), the selected one bold on Normal's own background.
-    painted = D::Themes.find("carat-dark", "theme")
+    painted = D::Themes.find("carat-dark", "theme", "")
     [["24 bits", Carat::Domain::ColorDepth::TRUECOLOR, "\e[0;1;38;2;200;204;216;48;2;27;29;38m", "\e[0;1;38;2;200;204;216;48;2;21;23;30m", "\e[0;38;2;146;152;171;48;2;21;23;30m"], ["256 colors", Carat::Domain::ColorDepth::COLORS_256, "\e[0;1;38;5;252;48;5;234m", "\e[0;1;38;5;252;48;5;233m", "\e[0;38;5;247;48;5;233m"], ["16 colors", Carat::Domain::ColorDepth::COLORS_16, "\e[0;1;37;40m", "\e[0;1;30;47m", "\e[0;90;47m"]].each do |row|
       colors = row[1].to_i
       t.assert_equal([row[2], row[3], row[4]], [Carat::Adapters::SgrTable.sequence(painted, H::TAB_LINE_SELECTED, colors), Carat::Adapters::SgrTable.sequence(painted, H::TAB_LINE_NAME, colors), Carat::Adapters::SgrTable.sequence(painted, H::TAB_LINE, colors)], "the tab row's selected, name, and quiet groups: #{row[0]}")
@@ -348,7 +348,7 @@ module AdaptersScreenPresenterTest
     files = Carat::Doubles::MemoryFiles.new
     files.put("a.txt", lines_text)
     painted_editor = Carat::Doubles::EditorHarness.new(files: files, config: Carat::Doubles::FixedConfig.with("option.background theme\n"), rows: 10, cols: 40, plugins: [])
-    normal = Carat::Adapters::SgrTable.sequence(D::Themes.find(D::Themes::DEFAULT, "theme"), H::NORMAL, C256)
+    normal = Carat::Adapters::SgrTable.sequence(D::Themes.find(D::Themes::DEFAULT, "theme", ""), H::NORMAL, C256)
     painted_editor.open("a.txt")
     t.assert_equal("\e[0;38;5;252;48;5;234m", normal, "the painted Normal is carat-dark's text color on its background")
     t.assert_true(painted_editor.terminal.last_write.include?("#{normal}\e[2J"), "the screen is cleared after the painted Normal sequence")
@@ -401,7 +401,7 @@ module AdaptersScreenPresenterTest
     # cell in its new sequence; the palette it holds writes no clear.
     [C16, C256, T].each do |depth|
       switched = Carat::Doubles::FakeTerminal.new(clock: clock, rows: 1, cols: 6)
-      live = Carat::Adapters::ScreenPresenter.new(terminal: switched, theme: D::Themes.find(D::Themes::DEFAULT, "theme"), colors: depth)
+      live = Carat::Adapters::ScreenPresenter.new(terminal: switched, theme: D::Themes.find(D::Themes::DEFAULT, "theme", ""), colors: depth)
       cells = D::Frame.new(rows: 1, cols: 6)
       cells.put(0, 0, "x", H::COMMENT)
       live.present(cells)
@@ -411,12 +411,12 @@ module AdaptersScreenPresenterTest
       live.use_theme("carat-light", "theme")
       live.present(cells)
       out = switched.last_write
-      light = D::Themes.find("carat-light", "theme")
+      light = D::Themes.find("carat-light", "theme", "")
       fresh = Carat::Adapters::SgrTable.from_theme(light, depth)
       t.assert_equal([false, true, true, true], [unchanged.include?("\e[2J"), live.sgr_table.codes == fresh.codes, out.include?("#{fresh.at(H::NORMAL)}\e[2J"), out.include?("#{fresh.at(H::COMMENT)}x")], "Switching at #{depth} colors: every group in the new palette, the frame drawn in full")
       live.use_theme("carat-light", "terminal")
       live.present(cells)
-      t.assert_equal([true, true], [live.sgr_table.codes == Carat::Adapters::SgrTable.from_theme(D::Themes.find("carat-light", "terminal"), depth).codes, switched.last_write.include?("\e[?25l\e[2J")], "Switching at #{depth} colors: the terminal's background clears the screen with no palette color")
+      t.assert_equal([true, true], [live.sgr_table.codes == Carat::Adapters::SgrTable.from_theme(D::Themes.find("carat-light", "terminal", ""), depth).codes, switched.last_write.include?("\e[?25l\e[2J")], "Switching at #{depth} colors: the terminal's background clears the screen with no palette color")
     end
     t.finish
   end

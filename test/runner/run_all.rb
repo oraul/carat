@@ -95,6 +95,7 @@ require_relative "../domain_tab_list"
 require_relative "../domain_table_cells"
 require_relative "../domain_terminal_background"
 require_relative "../domain_theme"
+require_relative "../domain_theme_background"
 require_relative "../domain_trusted_roots"
 require_relative "../domain_undo_tree"
 require_relative "../domain_utf8"
@@ -361,6 +362,7 @@ when "domain_tab_list" then DomainTabListTest.main
 when "domain_table_cells" then DomainTableCellsTest.main
 when "domain_terminal_background" then DomainTerminalBackgroundTest.main
 when "domain_theme" then DomainThemeTest.main
+when "domain_theme_background" then DomainThemeBackgroundTest.main
 when "domain_trusted_roots" then DomainTrustedRootsTest.main
 when "domain_undo_tree" then DomainUndoTreeTest.main
 when "domain_utf8" then DomainUtf8Test.main

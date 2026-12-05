@@ -27,7 +27,7 @@ module EditorColorschemeTest
     out = h.terminal.last_write
     return false unless out.include?("\e[2J")
     options = h.state.options
-    table = Carat::Adapters::SgrTable.from_theme(D::Themes.find(options.theme, options.background), C256)
+    table = Carat::Adapters::SgrTable.from_theme(D::Themes.find(options.theme, options.background, ""), C256)
     frame = h.frame
     row = 0
     while row < frame.rows

@@ -221,7 +221,7 @@ module EditorFinderGrepPreviewTest
     # docs/design.md section 8: the bar in PmenuMatch (sapphire, bold, on
     # the float), the line's text and every other line in NormalFloat, no
     # fill; under NO_COLOR the bar is the plain glyph.
-    dark = Carat::Domain::Themes.find("carat-dark", "terminal")
+    dark = Carat::Domain::Themes.find("carat-dark", "terminal", "")
     match = Carat::Domain::Highlight::POPUP_MENU_MATCH
     plain = Carat::Domain::Highlight::NORMAL_FLOAT
     h = editor_on(two_files, 120)
