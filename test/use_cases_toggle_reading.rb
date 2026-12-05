@@ -152,7 +152,9 @@ module UseCasesToggleReadingTest
     wide.type("<Space>dr")
     t.assert_equal([24, 69, 5], [margin_of(wide.lines[0].to_s), widest_text(wide.lines), wide.lines.length], "a 120-column window reads at a measure of 72 columns, 24 cells in")
 
-    # markdown-reading, scenarios "A page at 80 columns", "at 60", and "at 100".
+    # markdown-reading, scenario "A page at 80 columns".
+    # markdown-reading, scenario "A page at 60 columns".
+    # markdown-reading, scenario "A page at 100 columns".
     t.assert_equal([[4, 69, 6], [2, 54, 8], [14, 69, 6]], [page(80), page(60), page(100)], "the measure is min(72, W - 4) and the margin max(2, (W - 72) / 2): 4 and 72 at 80, 2 and 56 at 60, 14 and 72 at 100")
     t.assert_equal([[1, 2, 1], [72, 4, 76], [56, 2, 56], [72, 14, 96]], [layout(3), layout(80), layout(60), layout(100)], "the surface's measure, margin, and figure: a window under 6 columns still draws at a measure of 1, and the figure is the window less 4")
 
