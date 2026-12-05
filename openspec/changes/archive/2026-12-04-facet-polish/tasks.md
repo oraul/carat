@@ -90,4 +90,4 @@
 
 ## 17. Review round 8.2
 
-- [ ] 17.1 commit-scopes-proofs re-runs the five groups that the default run and tools_test.sh already run (finding: commit-scopes-proofs re-runs the five groups that the default run and tools_test.sh already run) [review] (test: sh tools/guard_lows_test.sh commit-scopes-once)
+- [x] 17.1 commit-scopes-proofs re-runs the five groups that the default run and tools_test.sh already run (finding: commit-scopes-proofs re-runs the five groups that the default run and tools_test.sh already run) [review] (test: sh tools/guard_lows_test.sh commit-scopes-once)
