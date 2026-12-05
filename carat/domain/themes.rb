@@ -99,7 +99,18 @@ module Carat
       # color, black at 16 colors where PANEL_NC is the basic light gray
       # and the text color would not read on it.
       TAB_NAME = 49
-      ROLES = 50
+      # The ground of a code span, the same inside a float, the depth step
+      # under a modal float and the glyph drawn on it, the text of a code
+      # span, the ground of the reading view's code band, and the fill of
+      # the quiet NORMAL pill: seven roles of every palette.
+      RAISE = 50
+      RAISE_FLOAT = 51
+      SHADOW = 52
+      SHADOW_FG = 53
+      RAW_FG = 54
+      BAND = 55
+      PILL = 56
+      ROLES = 57
       NONE = -1
 
       BOLD = Theme::BOLD
@@ -297,7 +308,14 @@ module Carat
         PREPROC, 0xc99bff, -1, 13,
         SPECIAL, 0x7fa6ff, -1, 12,
         IDENTIFIER, 0xf27a8a, -1, 9,
-        ESCAPE, 0x5fcfd0, -1, 14
+        ESCAPE, 0x5fcfd0, -1, 14,
+        RAISE, 0x292b34, -1, -1,
+        RAISE_FLOAT, 0x23252d, -1, -1,
+        SHADOW, 0x111218, -1, -1,
+        SHADOW_FG, 0x30364b, -1, -1,
+        RAW_FG, 0xc8ccd8, -1, 10,
+        BAND, 0x22242e, -1, -1,
+        PILL, 0x323a55, -1, 12
       ]
 
       # The light variant of carat-blue: the same roles on a cool white,
@@ -352,13 +370,138 @@ module Carat
         PREPROC, 0x962cad, -1, 5,
         SPECIAL, 0x2c58d0, -1, 4,
         IDENTIFIER, 0xbf1f3c, -1, 1,
-        ESCAPE, 0x0a6c84, -1, 6
+        ESCAPE, 0x0a6c84, -1, 6,
+        RAISE, 0xebebee, -1, -1,
+        RAISE_FLOAT, 0xdddfe5, -1, -1,
+        SHADOW, 0xe7e7ea, -1, -1,
+        SHADOW_FG, 0xc9cdd9, -1, -1,
+        RAW_FG, 0x2f3340, -1, 2,
+        BAND, 0xf0f0f3, -1, -1,
+        PILL, 0xc2ccef, -1, 4
       ]
 
-      # carat-dark and carat-light hold carat-blue's values until the Glass
-      # warm values replace them.
-      CARAT_DARK = CARAT_BLUE_DARK
-      CARAT_LIGHT = CARAT_BLUE_LIGHT
+      # carat-dark and carat-light hold carat-blue's values, and the Glass
+      # warm values of the seven new roles, until the Glass warm values
+      # replace the rest.
+      CARAT_DARK = [
+        BG, 0x1b1d26, -1, 0,
+        FG, 0xc8ccd8, -1, 7,
+        TAB_NAME, 0xc8ccd8, -1, 0,
+        DIM, 0x9298ab, -1, 8,
+        FAINT, 0x6c7286, -1, 8,
+        GUIDE, 0x30364b, -1, 8,
+        GUIDE_SCOPE, 0x46506e, -1, 8,
+        BORDER, 0x3b4157, -1, 8,
+        ON_SEARCH, 0xc8ccd8, -1, 0,
+        PANEL, 0x2e3346, -1, 7,
+        PANEL_FG, 0xe2e5ee, -1, 0,
+        PANEL_DIM, 0xa4aabd, -1, 0,
+        MARK, 0x7fa6ff, -1, 12,
+        PANEL_NC, 0x15171e, 233, 7,
+        FLOAT, 0x15171e, -1, 0,
+        SELECTION, 0x323a55, -1, -1,
+        CURSOR_LINE, 0x21242f, -1, -1,
+        SEARCH, 0x4a4129, -1, 11,
+        INC_SEARCH, 0xf0a35e, -1, 9,
+        ON_ACCENT, 0x1b1d26, -1, 0,
+        ON_STRONG, 0x1b1d26, -1, 0,
+        PANEL_YELLOW, 0xe8c46a, -1, 0,
+        PANEL_GREEN, 0x8fd18b, -1, 0,
+        PANEL_RED, 0xf27a8a, -1, 1,
+        PANEL_BLUE, 0x7fa6ff, -1, 4,
+        PANEL_CYAN, 0x5fcfd0, -1, 0,
+        RED, 0xf27a8a, -1, 9,
+        ORANGE, 0xf0a35e, -1, 11,
+        YELLOW, 0xe8c46a, -1, 11,
+        GREEN, 0x8fd18b, -1, 10,
+        CYAN, 0x5fcfd0, -1, 14,
+        BLUE, 0x7fa6ff, -1, 12,
+        PURPLE, 0xc99bff, -1, 13,
+        DIFF_ADD, 0x22332a, -1, 2,
+        DIFF_CHANGE, 0x222c44, -1, 4,
+        DIFF_DELETE, 0x3a2229, -1, 1,
+        DIFF_TEXT, 0x2e3d63, -1, 6,
+        COMMENT, 0x9298ab, -1, 8,
+        KEYWORD, 0xc99bff, -1, 13,
+        CONTROL, 0xc99bff, -1, 13,
+        FUNCTION, 0x7fa6ff, -1, 12,
+        TYPE, 0xe8c46a, -1, 11,
+        STRING, 0x8fd18b, -1, 10,
+        NUMBER, 0xf0a35e, -1, 11,
+        CONSTANT, 0xf0a35e, -1, 11,
+        OPERATOR, 0x5fcfd0, -1, 14,
+        PREPROC, 0xc99bff, -1, 13,
+        SPECIAL, 0x7fa6ff, -1, 12,
+        IDENTIFIER, 0xf27a8a, -1, 9,
+        ESCAPE, 0x5fcfd0, -1, 14,
+        RAISE, 0x2f2b27, 236, -1,
+        RAISE_FLOAT, 0x393530, -1, -1,
+        SHADOW, 0x13110f, 232, -1,
+        SHADOW_FG, 0x3a332d, 236, -1,
+        RAW_FG, 0xded6ca, -1, 10,
+        BAND, 0x2a2622, 235, -1,
+        PILL, 0x3d322b, 238, 4
+      ]
+
+      CARAT_LIGHT = [
+        BG, 0xfbfbfd, -1, 15,
+        FG, 0x2f3340, -1, 0,
+        TAB_NAME, 0x2f3340, -1, 0,
+        DIM, 0x5c6173, -1, 8,
+        FAINT, 0x7a8094, -1, 8,
+        GUIDE, 0xd8dce8, -1, 8,
+        GUIDE_SCOPE, 0xa9b4d6, -1, 8,
+        BORDER, 0xc9cdd9, -1, 8,
+        ON_SEARCH, 0x2f3340, -1, 0,
+        PANEL, 0xe3e6ef, -1, 7,
+        PANEL_FG, 0x2f3340, -1, 0,
+        PANEL_DIM, 0x5c6173, -1, 0,
+        MARK, 0x2c58d0, -1, 4,
+        PANEL_NC, 0xeceef3, -1, 7,
+        FLOAT, 0xeceef3, -1, 7,
+        SELECTION, 0xc2ccef, -1, -1,
+        CURSOR_LINE, 0xf2f3f7, -1, -1,
+        SEARCH, 0xf7e3a1, -1, 11,
+        INC_SEARCH, 0xf2b06e, -1, 9,
+        ON_ACCENT, 0x2f3340, -1, 0,
+        ON_STRONG, 0xfbfbfd, -1, 15,
+        PANEL_YELLOW, 0x7a5f00, -1, 0,
+        PANEL_GREEN, 0x2b7330, 22, 0,
+        PANEL_RED, 0xbf1f3c, -1, 1,
+        PANEL_BLUE, 0x2c58d0, -1, 4,
+        PANEL_CYAN, 0x0a6c84, -1, 0,
+        RED, 0xbf1f3c, -1, 1,
+        ORANGE, 0x985600, -1, 3,
+        YELLOW, 0x7a5f00, -1, 3,
+        GREEN, 0x2b7330, -1, 2,
+        CYAN, 0x0a6c84, -1, 6,
+        BLUE, 0x2c58d0, -1, 4,
+        PURPLE, 0x962cad, -1, 5,
+        DIFF_ADD, 0xe0f2e0, -1, 10,
+        DIFF_CHANGE, 0xe2eafb, -1, 14,
+        DIFF_DELETE, 0xfdecee, -1, 9,
+        DIFF_TEXT, 0xc6d6f7, -1, 12,
+        COMMENT, 0x5c6173, -1, 8,
+        KEYWORD, 0x962cad, -1, 5,
+        CONTROL, 0x962cad, -1, 5,
+        FUNCTION, 0x2c58d0, -1, 4,
+        TYPE, 0x7a5f00, -1, 3,
+        STRING, 0x2b7330, -1, 2,
+        NUMBER, 0x985600, -1, 3,
+        CONSTANT, 0x985600, -1, 3,
+        OPERATOR, 0x0a6c84, -1, 6,
+        PREPROC, 0x962cad, -1, 5,
+        SPECIAL, 0x2c58d0, -1, 4,
+        IDENTIFIER, 0xbf1f3c, -1, 1,
+        ESCAPE, 0x0a6c84, -1, 6,
+        RAISE, 0xeae3d8, 254, -1,
+        RAISE_FLOAT, 0xeae3d8, 254, -1,
+        SHADOW, 0xe4dcd1, 253, -1,
+        SHADOW_FG, 0xc9bdad, 250, -1,
+        RAW_FG, 0x2e2925, -1, 2,
+        BAND, 0xf2ede5, 255, -1,
+        PILL, 0xdec5b1, 223, 4
+      ]
 
       # Atom's One Dark, its grays, red, comments, and purple a step
       # lighter for contrast.
@@ -412,7 +555,14 @@ module Carat
         PREPROC, 0xc97fe0, -1, 13,
         SPECIAL, 0x61afef, -1, 12,
         IDENTIFIER, 0xe8757e, -1, 9,
-        ESCAPE, 0x56b6c2, -1, 14
+        ESCAPE, 0x56b6c2, -1, 14,
+        RAISE, 0x32373f, -1, -1,
+        RAISE_FLOAT, 0x2c3037, -1, -1,
+        SHADOW, 0x191b20, -1, -1,
+        SHADOW_FG, 0x737a8a, -1, -1,
+        RAW_FG, 0xabb2bf, -1, 10,
+        BAND, 0x2e323a, -1, -1,
+        PILL, 0x3e4452, -1, 12
       ]
 
       # Atom's One Light, its yellow, orange, green, cyan, and blue a step
@@ -467,7 +617,14 @@ module Carat
         PREPROC, 0xa626a4, -1, 5,
         SPECIAL, 0x2f63d6, -1, 4,
         IDENTIFIER, 0xc0392b, 124, 1,
-        ESCAPE, 0x0e7490, 24, 6
+        ESCAPE, 0x0e7490, 24, 6,
+        RAISE, 0xeaebeb, -1, -1,
+        RAISE_FLOAT, 0xe1e1e3, -1, -1,
+        SHADOW, 0xe7e7e8, -1, -1,
+        SHADOW_FG, 0x84868e, -1, -1,
+        RAW_FG, 0x383a42, -1, 2,
+        BAND, 0xefeff0, -1, -1,
+        PILL, 0xe5e5e6, -1, 4
       ]
 
       # Visual Studio Code's Dark+, its status bar and cursor line a step
@@ -522,7 +679,14 @@ module Carat
         PREPROC, 0xc586c0, -1, 13,
         SPECIAL, 0xd7ba7d, -1, 11,
         IDENTIFIER, 0x9cdcfe, -1, 14,
-        ESCAPE, 0xd7ba7d, -1, 11
+        ESCAPE, 0xd7ba7d, -1, 11,
+        RAISE, 0x2d2d2d, -1, -1,
+        RAISE_FLOAT, 0x333334, -1, -1,
+        SHADOW, 0x131313, -1, -1,
+        SHADOW_FG, 0x737373, -1, -1,
+        RAW_FG, 0xd4d4d4, -1, 3,
+        BAND, 0x262626, -1, -1,
+        PILL, 0x264f78, -1, 12
       ]
 
       # Visual Studio Code's Light+, its status bar, red, numbers, and types
@@ -578,7 +742,14 @@ module Carat
         PREPROC, 0xaf00db, -1, 5,
         SPECIAL, 0x811f3f, -1, 1,
         IDENTIFIER, 0x001080, -1, 4,
-        ESCAPE, 0xc10000, -1, 1
+        ESCAPE, 0xc10000, -1, 1,
+        RAISE, 0xebebeb, -1, -1,
+        RAISE_FLOAT, 0xe0e0e0, -1, -1,
+        SHADOW, 0xe6e6e6, -1, -1,
+        SHADOW_FG, 0x858585, -1, -1,
+        RAW_FG, 0x000000, -1, 1,
+        BAND, 0xeeeeee, -1, -1,
+        PILL, 0xadd6ff, -1, 4
       ]
 
       # The palettes in the order of NAMES, the one table find looks a
