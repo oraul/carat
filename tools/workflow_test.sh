@@ -788,7 +788,7 @@ group_round4() {
   expect "round4: a head that is no commit id stops the run" 0 '"stopped":"[^"]*head' flow2 badhead "$a"
   expect "round4: after a merge of main the reviewers see the branch's own commits" 0 'git -C tmp/[.]deliver-c log --first-parent --no-merges a{39}[0-9]+[.][.]HEAD' flow2 conflict "$a"
   expect "round4: the first push runs again once its pr.md commit exists" 0 'rev-parse HEAD[)]\\" = a{39}2 [|][|] [{] test \\"[$][(]git rev-parse HEAD\^[)]\\" = a{39}2 .*[{] git diff --cached --quiet [|][|] git commit' flow2 happy "$a"
-  expect "round4: the push after a conflict needs HEAD at the head reviewed after it" 0 'rev-parse HEAD[)]\\" = a{39}6 && sh ' flow2 conflict "$a"
+  expect "round4: the push after a conflict needs HEAD at the head reviewed after it" 0 'rev-parse HEAD[)]\\" = a{39}6 && [{] pf=' flow2 conflict "$a"
 }
 
 # narrowed SCENARIO ARGS: whether the run's last review prompt narrows

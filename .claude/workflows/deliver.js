@@ -76,6 +76,15 @@ function refreshTools(change) {
   return `git fetch -q origin main && rm -rf ../../.git/workflow/${change}/tools && mkdir -p ../../.git/workflow/${change} && git archive FETCH_HEAD tools | tar -x -C ../../.git/workflow/${change}`
 }
 
+// syncBody: the command that copies the archived pr.md (PR, a glob)
+// committed at HEAD, when there is one, back into STATE's title (its first
+// line) and body.md (its lines after the title and the blank line), so pr
+// writes the same text and a pr.md fixed by a later commit is kept instead
+// of being rebuilt from an older body.md a replayed body start left.
+function syncBody(pr, state) {
+  return `{ pf=$(ls -d ${pr} 2>/dev/null | head -n 1); test -z "$pf" || ! git cat-file -e "HEAD:$pf" 2>/dev/null || { git show "HEAD:$pf" | sed -n 1p > ${state}/title && git show "HEAD:$pf" | tail -n +3 > ${state}/body.md; }; }`
+}
+
 // wrap: COMMAND with its exit code printed last, in the brace form on the
 // first attempt and the subshell form on the second, for a runner that
 // dropped the brace (bash then answers with a syntax error and no run-exit
@@ -529,7 +538,7 @@ const push = `test "$(git rev-parse --abbrev-ref HEAD)" = ${branch} && BASE=HEAD
 // reads reviewedHead when the push runs, after any late review moved it
 const atReviewed = () => `{ test "$(git rev-parse HEAD)" = ${reviewedHead} || { test "$(git rev-parse HEAD^)" = ${reviewedHead} && test "$(git diff --name-only HEAD^ HEAD)" = "$(ls -d ${prFile})"; }; }`
 const pushed = await shipPush({
-  command: () => `BASE=HEAD ${GATES} origin && ${refresh} && ${atReviewed()} && test -z "$(git status --porcelain)" && ${TOOL} pr ${change} && git add ${prFile} && { git diff --cached --quiet || git commit -q -m "docs: add the pull request text" -m "${TRAILER}"; } && ${TOOL} preflight push && ${push}`,
+  command: () => `BASE=HEAD ${GATES} origin && ${refresh} && ${atReviewed()} && test -z "$(git status --porcelain)" && ${syncBody(prFile, state)} && ${TOOL} pr ${change} && git add ${prFile} && { git diff --cached --quiet || git commit -q -m "docs: add the pull request text" -m "${TRAILER}"; } && ${TOOL} preflight push && ${push}`,
   label: (n) => n === 0 ? 'runner: push' : `runner: push ${n}`,
   fix: (n) => `contributor: push fix ${n}`,
   after: '', why: 'push', reviewFirst: false,
@@ -563,7 +572,7 @@ for (let ship = 1; ; ship++) {
     `contributor: verify fix after ${m.status} ${ship}`, `verify after ${m.status}`)
   if (vf) return stop(vf)
   const p = await shipPush({
-    command: () => `BASE=HEAD ${GATES} origin && ${refresh} && test "$(git rev-parse HEAD)" = ${reviewedHead} && ${TOOL} pr ${change} && git diff --exit-code -- ${prFile} && ${TOOL} preflight push && ${push}`,
+    command: () => `BASE=HEAD ${GATES} origin && ${refresh} && test "$(git rev-parse HEAD)" = ${reviewedHead} && ${syncBody(prFile, state)} && ${TOOL} pr ${change} && git diff --exit-code -- ${prFile} && ${TOOL} preflight push && ${push}`,
     label: (n) => n === 0 ? 'runner: push again' : `runner: push again ${ship}.${n}`,
     fix: (n) => `contributor: push fix after ${m.status} ${ship}.${n}`,
     after: m.status === 'conflict' ? ' after main was merged in' : ' after the CI fix', why: `push after ${m.status}`, reviewFirst: true,
