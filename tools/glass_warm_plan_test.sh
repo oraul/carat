@@ -2,12 +2,14 @@
 # Tests that the Glass warm round 2 plan keeps what its code review found wrong.
 # tools/tools_test.sh runs only its refusals, in an empty directory, so a sprint edit needs no tools-test run;
 # drop this test once the palette sprint is delivered; its tools_test cases and its docs/codebase-map.md line go with it.
-# It reads reading-nav's Decisions line and the palette sprint's Where lines of tasks 1 and 2 only.
+# It reads reading-nav's Decisions line and the palette sprint's Where lines of tasks 1 and 2,
+# and the Accepted when line of N8 in docs/sprints/deferred.md only.
 # It pins the sprint's wording by design, red before each fix; a reworded sprint updates its anchors.
-# Usage: sh tools/glass_warm_plan_test.sh [GROUP...]   with no group, every group runs; groups: planned lines
+# Usage: sh tools/glass_warm_plan_test.sh [GROUP...]   with no group, every group runs; groups: planned lines title
 set -u
 NAV=docs/sprints/sprint.20261204T152749Z.md
 PALETTE=docs/sprints/sprint.20261205T113100Z.md
+DEFERRED=docs/sprints/deferred.md
 fail=0
 
 # says WHERE TEXT HAYSTACK: HAYSTACK says TEXT.
@@ -44,11 +46,18 @@ group_lines() {
   unsays "the palette sprint's task 2 Where" ":591 (find)" "$(where 2)"
 }
 
-groups=${*:-planned lines}
+group_title() {
+  n8=$(awk '/^## /{ on = ($0 ~ /\(N8\)$/) } on && /^- Accepted when:/' "$DEFERRED" 2>/dev/null)
+  says "N8's Accepted when" "and a row that shows every float and panel title with its control characters stripped" "$n8"
+  unsays "N8's Accepted when" "a row that every float and panel title has" "$n8"
+}
+
+groups=${*:-planned lines title}
 for g in $groups; do
   case $g in
     planned) group_planned ;;
     lines) group_lines ;;
+    title) group_title ;;
     *) echo "unknown group: $g"; exit 2 ;;
   esac
 done

@@ -2309,6 +2309,7 @@ expect "glass warm plan: an unknown group is refused" 2 "^unknown group: nope$" 
 mkdir -p "$work/glass_warm_plan"
 expect "glass warm plan: a directory without the sprint fails the planned group" 1 "^fail: reading-nav's Decisions does not say: " sh -c 'cd "$1" && sh "$2" planned' _ "$work/glass_warm_plan" "$here/glass_warm_plan_test.sh"
 expect "glass warm plan: a directory without the sprint fails the lines group" 1 "^fail: the palette sprint's task 1 Where does not say: " sh -c 'cd "$1" && sh "$2" lines' _ "$work/glass_warm_plan" "$here/glass_warm_plan_test.sh"
+expect "glass warm plan: a directory without the deferred list fails the title group" 1 "^fail: N8's Accepted when does not say: " sh -c 'cd "$1" && sh "$2" title' _ "$work/glass_warm_plan" "$here/glass_warm_plan_test.sh"
 
 echo "$passed/$total passed"
 test "$passed" -eq "$total"
