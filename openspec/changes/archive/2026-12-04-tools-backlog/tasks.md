@@ -354,3 +354,5 @@
 ## 24. The CI fix of the generators check
 
 - [x] 24.1 CI: generators-check fails because its probe action is outside the project allowlist (finding: CI: generators-check fails because its probe action is outside the project allowlist) [review] (test: sh tools/tools_backlog_test.sh generators-probe-action)
+- [x] 24.2 CI: generators-check fails the git history test because its copy has no repository (finding: CI: generators-check fails the git history test because its copy has no repository) [review] (test: sh tools/tools_backlog_test.sh generators-probe-git)
+- [x] 24.3 CI: generators-check fails the command-line completion test because its probe ex command begins with zq (finding: CI: generators-check fails the command-line completion test because its probe ex command begins with zq) [review] (test: sh tools/tools_backlog_test.sh generators-probe-ex)
