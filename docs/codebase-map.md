@@ -239,7 +239,6 @@ Rules: `docs/architecture.md`, Entities.
 - `carat/domain/start_gem.rb`: `StartGem`
 - `carat/domain/start_screen.rb`: `StartScreen`
 - `carat/domain/status_slots.rb`: `StatusSlots`
-- `carat/domain/terminal_background.rb`: `TerminalBackground`
 - `carat/domain/utf8.rb`: `Utf8`
 
 ### Syntax and themes
@@ -259,6 +258,7 @@ Rules: `docs/architecture.md`, Entities; `docs/architecture.md`, Syntax path.
 - `carat/domain/syntax_line.rb`: `SyntaxLine`
 - `carat/domain/syntax_lines.rb`: `SyntaxLines`
 - `carat/domain/syntax_table.rb`: `SyntaxTable`
+- `carat/domain/terminal_background.rb`: `TerminalBackground`
 - `carat/domain/theme.rb`: `Theme`
 - `carat/domain/themes.rb`: `Themes`
 
@@ -776,7 +776,7 @@ Belongs: the terminal, the disk, the monotonic clock, signal handlers, and the s
 
 Stays out: any policy and any construction outside the entry point.
 
-Uses: Async runtime, Frame and display, Language service records, Plugin records, Port interfaces, Syntax and themes
+Uses: Async runtime, Language service records, Plugin records, Port interfaces, Syntax and themes
 
 Rules: `docs/architecture.md`, Drivers; `docs/architecture.md`, Spinel rules.
 
@@ -810,7 +810,7 @@ Belongs: the in-memory, manual, fake, and fixed stand-ins for the ports that tes
 
 Stays out: the production require graph and any driver.
 
-Uses: Buffer and edits, Configuration records, Frame and display, Language service records, Plugin contract, Plugin records, Port interfaces
+Uses: Buffer and edits, Configuration records, Language service records, Plugin contract, Plugin records, Port interfaces, Syntax and themes
 
 Rules: `docs/architecture.md`, Layers; docs/conventions.md Testing.
 

@@ -1,3 +1,47 @@
-ok   an empty line has no characters
-ok   a word counts its characters
-domain_theme_blue: 2 passed, 0 failed
+ok   carat-blue is a shipped theme: one more name, known, whichever variant is drawn
+ok   carat-blue is a shipped theme: two arrays of today's 50 roles
+ok   carat-blue is a shipped theme: the lookup holds the dark array beside its name
+ok   dark BG
+ok   dark FG
+ok   dark PANEL
+ok   dark MARK
+ok   dark PANEL_NC
+ok   dark FLOAT
+ok   dark SELECTION
+ok   dark CURSOR_LINE
+ok   dark RED
+ok   dark BLUE
+ok   dark COMMENT
+ok   dark KEYWORD
+ok   dark STRING
+ok   light BG
+ok   light FG
+ok   light PANEL
+ok   light MARK
+ok   light PANEL_NC
+ok   light FLOAT
+ok   light SELECTION
+ok   light CURSOR_LINE
+ok   light RED
+ok   light BLUE
+ok   light COMMENT
+ok   light KEYWORD
+ok   light STRING
+ok   carat-blue's variant follows the report: light, dark, none, and the terminal's own background
+ok   carat-blue's variant follows the report: the accent of each variant
+ok   carat-blue light at 24 bits
+ok   carat-blue light on the cursor line at 24 bits
+ok   carat-blue light in a float at 24 bits
+ok   carat-blue light's selected menu row at 24 bits
+ok   carat-blue light's guides order below Comment at 24 bits
+ok   carat-blue light's border stays apart from the float at 24 bits
+ok   carat-blue light at 256 colors
+ok   carat-blue light on the cursor line at 256 colors
+ok   carat-blue light in a float at 256 colors
+ok   carat-blue light's selected menu row at 256 colors
+ok   carat-blue light's guides order below Comment at 256 colors
+ok   carat-blue light's border stays apart from the float at 256 colors
+ok   carat-blue light's selected menu row at 16 colors on the terminal's background
+ok   carat-blue light's selected menu row at 16 colors on the theme's background
+ok   carat-blue is a shipped theme: option.theme names it and no problem is reported
+domain_theme_blue: 46 passed, 0 failed

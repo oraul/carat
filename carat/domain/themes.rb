@@ -5,9 +5,9 @@ require_relative "theme"
 module Carat
   module Domain
     # The palettes Carat ships, chosen by the option.theme line: Carat's
-    # own carat-dark, the default, and carat-light, with a sapphire gem as
-    # their accent, then one_dark and dark_plus for a dark terminal and
-    # one_light and light_plus for a light one. A palette is a color per
+    # own carat-dark, the default, and carat-light, then carat-blue, the
+    # blue palettes they were, then one_dark and dark_plus for a dark
+    # terminal and one_light and light_plus for a light one. A palette is a color per
     # role: rows of the role, its 24-bit color, its 256-color index (-1
     # for the nearest one, given only where the nearest would lose
     # contrast or hue), and its index among the 16 basic colors (-1 for
@@ -24,7 +24,7 @@ module Carat
     # user themes are in the backlog.
     module Themes
       DEFAULT = "carat-dark"
-      NAMES = ["carat-dark", "carat-light", "one_dark", "one_light", "dark_plus", "light_plus"]
+      NAMES = ["carat-dark", "carat-light", "carat-blue", "one_dark", "one_light", "dark_plus", "light_plus"]
       BACKGROUNDS = ["terminal", "theme"]
 
       # The color roles of a palette.
@@ -244,9 +244,10 @@ module Carat
         Highlight::MARKUP_QUOTE, DIM, NONE, ITALIC, ITALIC
       ]
 
-      # Carat's own dark palette: a blue-black background, a sapphire
-      # accent, and ruby, amethyst, and gold for the syntax.
-      CARAT_DARK = [
+      # The dark variant of carat-blue, Carat's blue palettes kept as a
+      # theme of their own: a blue-black background, a sapphire accent,
+      # and ruby, amethyst, and gold for the syntax.
+      CARAT_BLUE_DARK = [
         BG, 0x1b1d26, -1, 0,
         FG, 0xc8ccd8, -1, 7,
         TAB_NAME, 0xc8ccd8, -1, 0,
@@ -299,9 +300,9 @@ module Carat
         ESCAPE, 0x5fcfd0, -1, 14
       ]
 
-      # Carat's own light palette: the same roles on a cool white, its
-      # accents dark enough for text.
-      CARAT_LIGHT = [
+      # The light variant of carat-blue: the same roles on a cool white,
+      # its accents dark enough for text.
+      CARAT_BLUE_LIGHT = [
         BG, 0xfbfbfd, -1, 15,
         FG, 0x2f3340, -1, 0,
         TAB_NAME, 0x2f3340, -1, 0,
@@ -353,6 +354,11 @@ module Carat
         IDENTIFIER, 0xbf1f3c, -1, 1,
         ESCAPE, 0x0a6c84, -1, 6
       ]
+
+      # carat-dark and carat-light hold carat-blue's values until the Glass
+      # warm values replace them.
+      CARAT_DARK = CARAT_BLUE_DARK
+      CARAT_LIGHT = CARAT_BLUE_LIGHT
 
       # Atom's One Dark, its grays, red, comments, and purple a step
       # lighter for contrast.
@@ -576,8 +582,9 @@ module Carat
       ]
 
       # The palettes in the order of NAMES, the one table find looks a
-      # name up in.
-      PALETTES = [CARAT_DARK, CARAT_LIGHT, ONE_DARK, ONE_LIGHT, DARK_PLUS, LIGHT_PLUS]
+      # name up in; carat-blue's is its dark array, its light one
+      # CARAT_BLUE_LIGHT, which find reaches for a light report.
+      PALETTES = [CARAT_DARK, CARAT_LIGHT, CARAT_BLUE_DARK, ONE_DARK, ONE_LIGHT, DARK_PLUS, LIGHT_PLUS]
 
       # Whether a name selects a palette.
       #: (String) -> bool
@@ -612,7 +619,9 @@ module Carat
           index = i if NAMES[i] == picked
           i += 1
         end
-        from_palette(NAMES[index], PALETTES[index], background == "theme")
+        palette = PALETTES[index]
+        palette = CARAT_BLUE_LIGHT if picked == "carat-blue" && reported == TerminalBackground::LIGHT
+        from_palette(NAMES[index], palette, background == "theme")
       end
 
       # Resolves every group's roles against a palette. Without a painted

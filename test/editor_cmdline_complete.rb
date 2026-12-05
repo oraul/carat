@@ -83,8 +83,8 @@ module EditorCmdlineCompleteTest
       # palette name matches" (command-line-mode).
       ["Completing a palette name", ":colorscheme one<Tab>", "cmdline|:colorscheme one_dark|21|one_dark,one_light"],
       ["Completing a palette name: the command name first", ":colo<Tab>", "cmdline|:colorscheme|12|colorscheme"],
-      ["Every palette name", ":colo <Tab>", "cmdline|:colo carat-dark|16|carat-dark,carat-light,one_dark,one_light,dark_plus,light_plus"],
-      ["Every palette name: Shift-Tab takes the last", ":colo <S-Tab>", "cmdline|:colo light_plus|16|carat-dark,carat-light,one_dark,one_light,dark_plus,light_plus"],
+      ["Every palette name", ":colo <Tab>", "cmdline|:colo carat-dark|16|carat-dark,carat-light,carat-blue,one_dark,one_light,dark_plus,light_plus"],
+      ["Every palette name: Shift-Tab takes the last", ":colo <S-Tab>", "cmdline|:colo light_plus|16|carat-dark,carat-light,carat-blue,one_dark,one_light,dark_plus,light_plus"],
       ["No palette name matches", ":colorscheme zz<Tab>", "cmdline|:colorscheme zz|15|No matches  Esc close"],
       ["An argument of another command is not completed", ":set ft<Tab>", "cmdline|:set ft|7|-"],
       ["Completing in the middle of the line", ":vsx<Home><Right><Right><Tab>", "cmdline|:vsplitx|7|vsplit"],
