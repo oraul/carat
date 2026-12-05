@@ -20,7 +20,7 @@ module DomainBufferFromDocsTest
 
   # The documentation of two rows, "ab" with a strong first character and
   # "cd" with an italic one.
-  def self.docs
+  def self.sample_docs
     doc = D::DocsText.new
     doc.add_row("ab", "", 0)
     doc.add_row("cd", "", 0)
@@ -55,10 +55,10 @@ module DomainBufferFromDocsTest
 
     # The constructor.
     rows = ["ab", "cd"]
-    buffer = D::Buffer.from_docs(rows, docs.styles)
+    buffer = D::Buffer.from_docs(rows, sample_docs.styles)
     t.assert_equal([["ab", "cd"], true, "\n", true], [buffer.lines, buffer.path.nil?, buffer.line_ending, buffer.styled?], "a buffer from documentation holds its rows, no path, and its styles")
     t.assert_equal([[0, 1, D::Highlight::MARKUP_STRONG], [0, 1, D::Highlight::MARKUP_ITALIC]], [buffer.style_at(0, buffer.line(0)).tokens, buffer.style_at(1, buffer.line(1)).tokens], "each row has its tokens, kept for the row's own string")
-    t.assert_equal(2, docs.styles.count, "the documentation gives a style per row")
+    t.assert_equal(2, sample_docs.styles.count, "the documentation gives a style per row")
 
     # The pinned split: a copy of the rows, the same styles.
     pinned = D::Buffer.from_docs(copied(buffer), buffer.styles)

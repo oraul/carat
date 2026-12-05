@@ -27,7 +27,7 @@ module DomainDocsTextShiftTest
 
   # Three rows and an empty one, with spans on rows 0, 2, and 3 out of
   # row order, as a later span painted over an earlier row's.
-  def self.docs
+  def self.sample_docs
     doc = D::DocsText.new
     doc.add_row("ab", "", 0)
     doc.add_row("", "", 0)
@@ -51,7 +51,7 @@ module DomainDocsTextShiftTest
   def self.main
     t = Carat::Testing.new("domain_docs_text_shift")
 
-    doc = docs
+    doc = sample_docs
     starts = Array.new(doc.count, 0)
     starts[0] = 4
     starts[1] = 4
@@ -60,7 +60,7 @@ module DomainDocsTextShiftTest
     t.assert_equal(["    ab", "", "cd", "  ef"], doc.texts, "each non-empty row starts with its own count of spaces, an empty row stays empty")
     t.assert_equal("0:4+1 2:1+1 3:2+2 0:5+1", span_list(doc), "each span moves with its row, in the order it paints, a row of 0 staying")
 
-    none = docs
+    none = sample_docs
     none.shift_rows(Array.new(none.count, 0))
     t.assert_equal(["ab", "", "cd", "ef"], none.texts, "a row of 0 cells keeps its text")
     t.assert_equal("0:0+1 2:1+1 3:0+2 0:1+1", span_list(none), "and its spans")

@@ -41,7 +41,7 @@ module DomainReadingCodeTest
   end
 
   # The reading surface of a window cols wide.
-  def self.window(cols)
+  def self.surface_of(cols)
     D::DocsSurface.reading(cols.to_i, true)
   end
 
@@ -65,7 +65,7 @@ module DomainReadingCodeTest
     # markdown-reading, scenario "A code band at 80 columns": the band
     # spans columns 2 to 77, the code starts at column 4 as the paragraph
     # does, the empty line is a row of the band, and nothing frames it.
-    doc = doc_of("Para\n\n```text\nx = 1\n\nyy = 22\n```", "unicode", window(80), 0)
+    doc = doc_of("Para\n\n```text\nx = 1\n\nyy = 22\n```", "unicode", surface_of(80), 0)
     band = [band_row("  ", "x = 1", 76, "text"), band_row("", "", 76, ""), band_row("  ", "yy = 22", 76, "")]
     shown = ["    Para", ""] + band.map { |row| "  " + row }
     t.assert_equal(shown, doc.texts, "a code band at 80 columns hangs 2 cells into the margin, its code at the prose column, the empty line inside it, no frame or padding row")
@@ -75,13 +75,13 @@ module DomainReadingCodeTest
     # markdown-reading, scenario "A code line wider than the band" at 60
     # columns: the line wraps at the measure on a character boundary and
     # the continuation row starts with the mark of a wrapped row.
-    doc = doc_of("```\n" + "a" * 80 + "\n```", "unicode", window(60), 0)
+    doc = doc_of("```\n" + "a" * 80 + "\n```", "unicode", surface_of(60), 0)
     shown = [band_row("  ", "a" * 56, 60, ""), band_row("↪ ", "a" * 24, 60, "")]
     t.assert_equal(shown, doc.texts, "a code line wider than the band wraps at the measure and the continuation row starts with the mark")
     t.assert_equal("0:0+60 #{RAISE} 1:0+60 #{RAISE} 1:0+1 #{LABEL}", span_names(doc), "the mark is drawn in the label group over the raise")
 
     # markdown-reading, scenario "A code band under ascii".
-    doc = doc_of("```\n" + "a" * 80 + "\n```", "ascii", window(60), 0)
+    doc = doc_of("```\n" + "a" * 80 + "\n```", "ascii", surface_of(60), 0)
     t.assert_equal([band_row("  ", "a" * 56, 60, ""), band_row("> ", "a" * 24, 60, "")], doc.texts, "a code band under ascii marks a wrapped row with > and holds no character above code point 127")
 
     # markdown-reading, scenario "A label names an unhighlighted block".
@@ -101,7 +101,7 @@ module DomainReadingCodeTest
 
     # markdown-reading, scenario "The label gives way to a long first
     # line": 70 cells of a 72-cell measure leave no room for the label.
-    doc = doc_of("```text\n" + "x" * 70 + "\n```", "unicode", window(80), 0)
+    doc = doc_of("```text\n" + "x" * 70 + "\n```", "unicode", surface_of(80), 0)
     t.assert_equal(["  " + band_row("  ", "x" * 70, 76, "")], doc.texts, "the label gives way to a long first line and the line is drawn whole")
 
     # markdown-reading, requirement "The reading view draws fenced code as
