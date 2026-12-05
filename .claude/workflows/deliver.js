@@ -514,10 +514,11 @@ const prFile = `openspec/changes/archive/????-??-??-${change}/pr.md`
 const fetchGate = `{ { git fetch -q origin main && ${GATES} origin; } > /dev/null 2>&1 || { BASE=HEAD ${GATES} origin && git fetch -q origin main && ${GATES} origin; }; }`
 const push = `test "$(git rev-parse --abbrev-ref HEAD)" = ${branch} && BASE=HEAD ${GATES} origin && ${fetchGate} && ${GATES} static && git push -q -u origin HEAD:refs/heads/${branch}`
 // the packaging start may not commit: HEAD must still be the reviewed
-// head, or after a restart its child holding only pr.md
-const atReviewed = `{ test "$(git rev-parse HEAD)" = ${reviewedHead} || { test "$(git rev-parse HEAD^)" = ${reviewedHead} && test "$(git diff --name-only HEAD^ HEAD)" = "$(ls -d ${prFile})"; }; }`
+// head, or after a restart its child holding only pr.md; a function, so it
+// reads reviewedHead when the push runs, after any late review moved it
+const atReviewed = () => `{ test "$(git rev-parse HEAD)" = ${reviewedHead} || { test "$(git rev-parse HEAD^)" = ${reviewedHead} && test "$(git diff --name-only HEAD^ HEAD)" = "$(ls -d ${prFile})"; }; }`
 const pushed = await shipPush({
-  command: () => `BASE=HEAD ${GATES} origin && ${atReviewed} && test -z "$(git status --porcelain)" && ${TOOL} pr ${change} && git add ${prFile} && { git diff --cached --quiet || git commit -q -m "docs: add the pull request text" -m "${TRAILER}"; } && ${TOOL} preflight push && ${push}`,
+  command: () => `BASE=HEAD ${GATES} origin && ${atReviewed()} && test -z "$(git status --porcelain)" && ${TOOL} pr ${change} && git add ${prFile} && { git diff --cached --quiet || git commit -q -m "docs: add the pull request text" -m "${TRAILER}"; } && ${TOOL} preflight push && ${push}`,
   label: (n) => n === 0 ? 'runner: push' : `runner: push ${n}`,
   fix: (n) => `contributor: push fix ${n}`,
   after: '', why: 'push', reviewFirst: false,
