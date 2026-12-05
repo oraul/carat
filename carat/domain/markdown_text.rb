@@ -136,7 +136,7 @@ module Carat
             end
             next
           end
-          if state.reading && !code && note_define(line, state)
+          if state.reading && !code && note_defined?(line, state)
             flow = -1
             gap = doc.count > 0
             next
@@ -278,7 +278,7 @@ module Carat
       # three spaces, and when it does records the name and the text (on
       # one line) in the state, to be drawn at the end of the page.
       #: (String, ReadingState) -> bool
-      def self.note_define(line, state)
+      def self.note_defined?(line, state)
         len = line.bytesize
         i = 0
         i += 1 while i < 3 && line.getbyte(i).to_i == 0x20
