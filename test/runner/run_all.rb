@@ -44,6 +44,7 @@ require_relative "../adapters_server_completions"
 require_relative "../adapters_signature"
 require_relative "../adapters_status_bar"
 require_relative "../adapters_tab_bar"
+require_relative "../adapters_winbar_reading"
 require_relative "../config_sync"
 require_relative "../domain_buffer"
 require_relative "../domain_buffer_list"
@@ -308,6 +309,7 @@ when "adapters_server_completions" then AdaptersServerCompletionsTest.main
 when "adapters_signature" then AdaptersSignatureTest.main
 when "adapters_status_bar" then AdaptersStatusBarTest.main
 when "adapters_tab_bar" then AdaptersTabBarTest.main
+when "adapters_winbar_reading" then AdaptersWinbarReadingTest.main
 when "config_sync" then ConfigSyncTest.main
 when "domain_buffer" then DomainBufferTest.main
 when "domain_buffer_list" then DomainBufferListTest.main
