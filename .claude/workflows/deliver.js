@@ -1,7 +1,7 @@
 export const meta = {
   name: 'deliver',
   description: 'The workflow: plan every sprint file, or deliver one: the OpenSpec loop, a security and a code review of the diff, verify, package, merge',
-  whenToUse: 'The user names a sprint file to deliver ({ change, branch, sprint }), or asks for the sprints to be planned ({ change, branch, plan }); add decided, a list of the finding titles the user decided (12 characters or more each), whenever the user has answered a stopped question about a review finding',
+  whenToUse: 'The user names a sprint file to deliver ({ change, branch, sprint }), or asks for the sprints to be planned ({ change, branch, plan }); add decided, a list of the finding titles the user decided (12 characters or more each), whenever the user has answered a stopped question about a review finding; add reviews, the review rounds the user granted for this one run (10 to 30), whenever the user grants more than 10',
   phases: [
     { title: 'Prepare', detail: 'the worktree and the preflight' },
     { title: 'Build', detail: 'the OpenSpec loop: explore, propose, apply, one theme a start' },
@@ -19,6 +19,8 @@ export const meta = {
 
 const MAX_STARTS = 10
 const MAX_REVIEWS = 10
+// the most review rounds args.reviews may grant one run
+const MAX_GRANTED_REVIEWS = 30
 const MAX_SHIPS = 3
 // the detached tdd proof: each wait is one runner start of at most 540
 // seconds, under the runner's ten-minute command limit, 14 of them two hours
@@ -168,6 +170,9 @@ const plan = String((args && args.plan) || '')
 // user section of tasks.md is the contributor's, so it settles nothing
 const decided = (args && args.decided !== undefined) ? args.decided : []
 const ceiling = (args && args.ceiling !== undefined) ? args.ceiling : MAX_STARTS
+// reviews: the review rounds the user granted for this one run, from
+// MAX_REVIEWS to MAX_GRANTED_REVIEWS, recorded in the report
+const maxReviews = (args && args.reviews !== undefined) ? args.reviews : MAX_REVIEWS
 const tree = `tmp/.deliver-${change}`
 const state = `build/workflow/${change}`
 // main's tools, copied at Prepare from a fresh fetch into .git/workflow/CHANGE,
@@ -185,9 +190,11 @@ function stop(why) {
 
 if (!CHANGE_RE.test(change) || !BRANCH_RE.test(branch) || (sprint && !SPRINT_RE.test(sprint)) || (!sprint && !plan) || (sprint && plan)
   || !Number.isInteger(ceiling) || ceiling < 1 || ceiling > MAX_STARTS
-  || !Array.isArray(decided) || !decided.every((x) => typeof x === 'string' && norm(x).length >= MIN_TITLE)) {
-  return stop('invalid args: change is kebab-case, branch type/kebab-case, sprint docs/sprints/sprint.YYYYMMDDTHHMMSSZ.md or plan given, ceiling 1 to 10, decided a list of finding titles of 12 characters or more')
+  || !Array.isArray(decided) || !decided.every((x) => typeof x === 'string' && norm(x).length >= MIN_TITLE)
+  || !Number.isInteger(maxReviews) || maxReviews < MAX_REVIEWS || maxReviews > MAX_GRANTED_REVIEWS) {
+  return stop(`invalid args: change is kebab-case, branch type/kebab-case, sprint docs/sprints/sprint.YYYYMMDDTHHMMSSZ.md or plan given, ceiling 1 to ${MAX_STARTS}, decided a list of finding titles of 12 characters or more, reviews an integer from ${MAX_REVIEWS} to ${MAX_GRANTED_REVIEWS}`)
 }
+if (args && args.reviews !== undefined) say(`the user granted ${maxReviews} review rounds`)
 
 // shell: one command through the runner, from the main checkout; the
 // command prints its own exit code last, which decides. An answer without
@@ -279,7 +286,8 @@ async function head() {
 // of the worktree diff itself, once a round, and changes nothing; the
 // contributor adds each finding as a [review] task with its own red test and
 // applies it test first; then the reviewer runs again on the new head, until
-// a round has no finding, at most MAX_REVIEWS rounds. Returns the reviewed
+// a round has no finding, at most MAX_REVIEWS rounds, or the rounds
+// args.reviews granted. Returns the reviewed
 // head and whether a round's fixes were applied, or a stop reason when
 // findings are left or a start stops.
 // SETTLED_AWK is one line, since the runner guard refuses a command of
@@ -350,7 +358,7 @@ async function reviews(knownHead) {
       if (bare.length > 0) return { why: `settled finding(s) with no ticked [review] task proved by a test and no title in args.decided: ${bare.map((f) => f.title).join('; ').slice(0, 1000)}` }
     }
     if (left.length === 0) return { head: at, fixed: n > 1 }
-    if (n >= MAX_REVIEWS) return { why: `findings left after ${n} review rounds: ${JSON.stringify(left).slice(0, 2000)}` }
+    if (n >= maxReviews) return { why: `findings left after ${n} review rounds: ${JSON.stringify(left).slice(0, 2000)}` }
     const why = await loop(`The review round ${round}.${n} of ${branch} found these findings:\n\n${JSON.stringify(left)}\n\nAdd each finding, blocking or not, to the change's tasks.md (openspec/changes/${change}/, or its archive once archived) as a task "[review]", using the OpenSpec update step, with its own red test, and apply those tasks test first. Write each finding's title verbatim in the title of its task or in its (finding: ...) text. Never dismiss a finding: if one is wrong, its task's test shows it, and you say so in the summary.`,
       `Apply the next open tasks of tasks.md for the review round ${round}.${n}, test first: for each task a test(tID) commit holding only its failing test, then its fix commit; tick each task when its test passes.`,
       (k) => k === 0 ? `contributor: findings ${round}.${n}` : `contributor: findings ${round}.${n} more ${k}`)
