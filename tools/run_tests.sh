@@ -15,6 +15,10 @@
 # build/test/ next to the runner for inspection.
 set -u
 
+if [ $# -eq 0 ]; then
+  echo "usage: sh tools/run_tests.sh RUNNER [test/NAME.rb ...]" >&2
+  exit 1
+fi
 runner=$1
 shift
 if [ ! -x "$runner" ]; then

@@ -707,9 +707,11 @@ expect_scopes() {
 }
 
 # group_commit_scopes: the commit-scopes group of tools/guard_lows_test.sh
-# judges the task scopes of a branch against the tasks.md of the change the
-# branch adds, open or archived, and no longer against the archived tasks of
-# security-guards; a detached head has no change, so nothing is judged.
+# judges the task scopes of a branch against the tasks.md of each change the
+# branch adds, read first, and else against the tasks.md of the branch's own
+# change by name, open or archived, as the fallback; it no longer reads the
+# archived tasks of security-guards; a detached head has no change, so
+# nothing is judged.
 group_commit_scopes() {
   scope_repo scopes-open chore/foo
   expect_scopes "a scope of the branch's own change passes" 0 '^ok   guard lows: commit-scopes$'
@@ -724,7 +726,27 @@ group_commit_scopes() {
   git_q checkout -q --detach
   expect_scopes "a detached head judges nothing" 0 '^ok   guard lows: commit-scopes$'
   scope_repo scopes-feature feature/foo
-  expect_scopes "the name of the branch is no part of the judgment" 0 '^ok   guard lows: commit-scopes$'
+  expect_scopes "the type of the branch is not part of the change name" 0 '^ok   guard lows: commit-scopes$'
+  scope_repo scopes-named chore/foo
+  git_q branch -f main HEAD~1
+  expect_scopes "a change opened on main is read by the branch's name" 0 '^ok   guard lows: commit-scopes$'
+  scope_repo scopes-added chore/triage-bar
+  git_q rm -q -r openspec/changes/foo
+  git_q commit -q -m "chore: drop the change foo" -m "Co-Authored-By: Claude <noreply@anthropic.com>"
+  mkdir -p openspec/changes/archive/2026-02-02-bar
+  printf '# Tasks\n\n- [x] 3.1 A task [sprint 1] (test: sh t.sh)\n- [x] 7.7 A task [sprint 1] (test: sh u.sh)\n' > openspec/changes/archive/2026-02-02-bar/tasks.md
+  echo t7-7 >> note
+  git_q add -A
+  git_q commit -q -m "test(t7-7): a test" -m "Co-Authored-By: Claude <noreply@anthropic.com>"
+  expect_scopes "the change the branch adds holds its task numbers" 0 '^ok   guard lows: commit-scopes$'
+  scope_repo scopes-added-lacks chore/triage-bar t7-7
+  git_q rm -q -r openspec/changes/foo
+  git_q commit -q -m "chore: drop the change foo" -m "Co-Authored-By: Claude <noreply@anthropic.com>"
+  mkdir -p openspec/changes/archive/2026-02-02-bar
+  printf '# Tasks\n\n- [x] 7.7 A task [sprint 1] (test: sh u.sh)\n' > openspec/changes/archive/2026-02-02-bar/tasks.md
+  git_q add -A
+  git_q commit -q -m "chore: add the change bar" -m "Co-Authored-By: Claude <noreply@anthropic.com>"
+  expect_scopes "a scope the added change lacks fails" 1 '[|]  t3-1$'
   cd "$here/.." || exit 2
 }
 

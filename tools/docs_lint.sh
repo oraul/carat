@@ -32,35 +32,31 @@
 #             and docs/queue-backlog.md, names a tier T0 to T6 and
 #             "estimated small", "estimated medium", or "estimated large";
 #             the items under a "## Sprint" heading, up to the next "## "
-#             heading, are 0 to 3 in the feature lane and 0 to 2 in the
-#             backlog lane, at most one of them saying "pipeline" in its
-#             parenthesis without T0, and that one a defect, unless a line
-#             of that section begins "The user-approved exception"; each
-#             file within its lane's budget, QUEUE_BUDGET_FEATURE or
-#             QUEUE_BUDGET_BACKLOG; only the lane being checked
+#             heading, are 0 to 3 in each lane, at most one of them saying
+#             "pipeline" in its parenthesis without T0, and that one a
+#             defect, unless a line of that section begins "The
+#             user-approved exception"; each file within its lane's budget,
+#             QUEUE_BUDGET_FEATURE or QUEUE_BUDGET_BACKLOG; only the lane
+#             being checked
 #             (own_lane, DOCS_LINT_LANE feature, backlog, or all), both on
 #             main, a detached head, and a branch adding a sprint file
+#   placeholders  no line of docs/actions.md, docs/compatibility.md, or
+#             docs/codebase-map.md, and no line of a file under carat/ or
+#             config/, holds "TODO: ", and no comment line of a file under
+#             test/ does: the text the generators of tools/new.sh write
+#             for an author to replace, so none reaches a merge
 #   required  each file of REQUIRED exists (docs/design.md, the binding look)
 set -u
 
 here=$(cd "$(dirname "$0")" && pwd)
 root=${1:-$(cd "$here/.." && pwd)}
 cd "$root" || exit 2
-TAB=$(printf '\t')
 failed=0
 gate=""
 
-# The forbidden-content patterns and scan, shared with tools/gates.sh.
+# The forbidden-content patterns, bad, ok, and scan, shared with
+# tools/gates.sh.
 . "$here/rules.sh"
-
-bad() {
-  echo "FAIL $gate: $*"
-  failed=$((failed + 1))
-}
-
-ok() {
-  echo "ok   $gate${1:+: $1}"
-}
 
 # "PATTERN BYTES" lines: every file the pattern matches is at most BYTES.
 # Raising a budget is a reviewed line of this file. README.md's 6144 leaves
@@ -69,12 +65,12 @@ BUDGETS="CLAUDE.md 4096
 .claude/agents/*.md 8192
 README.md 6144
 docs/architecture.md 30000"
-# Each lane queue's own budget, what the planner rewrites and every agent
-# may read at a start, so one lane's growth never fails the other lane's
-# check (lane-isolation): together the one queue's 17,369 bytes before the
-# lanes and 600 for the second file's title and opening line, split by the
-# queues' sizes at fa889a3 (feature 6,884, backlog 10,901) with 92 bytes of
-# headroom each.
+# Each lane queue's own budget bounds what the planner rewrites and
+# every agent may read at a start, so one lane's growth never fails the
+# other lane's check (lane-isolation): together the one queue's 17,369
+# bytes before the lanes and 600 for the second file's title and opening
+# line, split by the queues' sizes at fa889a3 (feature 6,884, backlog
+# 10,901) with 92 bytes of headroom each.
 QUEUE_BUDGET_FEATURE=6976
 QUEUE_BUDGET_BACKLOG=10993
 
@@ -174,7 +170,7 @@ check_content() {
   gate=content
   start=$failed
   # shellcheck disable=SC2046
-  report "$(sh "$here/scan_text.sh" $(documents))"
+  scanned "" $(documents)
   [ $failed -ne $start ] || ok "$(documents | wc -l | tr -d ' ') document(s)"
 }
 
@@ -209,7 +205,9 @@ $hits"
 }
 
 # The change being checked: DOCS_LINT_CHANGE, else the current branch
-# name after its type (the check clone checks out the branch's name).
+# name after its type (the check clone checks out the branch's name). A
+# detached head, as CI's merge ref, names no change, so it skips no queue
+# item and the path check reads every item's paths.
 own_change() {
   name=${DOCS_LINT_CHANGE:-$(git symbolic-ref -q --short HEAD 2>/dev/null)}
   name=${name#*/}
@@ -356,6 +354,12 @@ check_queue() {
   fi
 }
 
+# The lines of a lane queue's sprint section, up to the next "## " heading,
+# read once for the items and the exception lines. sprint_section FILE
+sprint_section() {
+  awk '/^## / { on = /^## Sprint/; next } on' "$1"
+}
+
 # One lane file: its bytes against its lane's budget, its tiers, sizes,
 # and sprint share; its sprint items and exception lines are added to the
 # sprint's for check_queue. check_lane FILE SHARE LANE
@@ -371,13 +375,13 @@ $untiered"
   [ -z "$unsized" ] || bad "a queue item without \"estimated small\", \"estimated medium\", or \"estimated large\":
 $unsized"
   # A drained sprint, every item delivered, waits with 0 items.
-  sprint=$(awk '/^## / { on = /^## Sprint/; next } on && /^[0-9]+[.] /' "$1")
+  sprint=$(sprint_section "$1" | grep -E '^[0-9]+[.] ')
   if grep -q '^## Sprint' "$1"; then
     count=$(printf '%s\n' "$sprint" | grep -c .)
     [ "$count" -le "$2" ] || bad "$1: the sprint holds $count items, not 0 to $2"
     sprints="$sprints
 $sprint"
-    marked="$marked$(awk '/^## / { on = /^## Sprint/; next } on && /^The user-approved exception/' "$1")"
+    marked="$marked$(sprint_section "$1" | grep '^The user-approved exception')"
   fi
   total=$((total + $(printf '%s\n' "$items" | grep -c .)))
 }
@@ -391,6 +395,24 @@ check_required() {
   [ $failed -ne $start ] || ok "$(printf '%s\n' $REQUIRED | grep -c .) file(s)"
 }
 
+# The "TODO: " placeholders the generators write (tools/new.sh) and the
+# files they write them into; a test's string that holds one is no comment.
+check_placeholders() {
+  gate=placeholders
+  start=$failed
+  hits=$(
+    for f in docs/actions.md docs/compatibility.md docs/codebase-map.md; do
+      [ ! -f "$f" ] || grep -n -F 'TODO: ' "$f" | sed "s|^|$f:|"
+    done
+    [ ! -d carat ] || grep -r -I -n -F 'TODO: ' carat
+    [ ! -d config ] || grep -r -I -n -F 'TODO: ' config
+    [ ! -d test ] || grep -r -I -n -E '^[[:space:]]*#.*TODO: ' test
+  )
+  [ -z "$hits" ] || bad "a generator's placeholder is left; write the text it stands for:
+$hits"
+  [ $failed -ne $start ] || ok "no TODO: placeholder in the files the generators write"
+}
+
 check_budgets
 check_required
 check_paragraphs
@@ -400,4 +422,5 @@ check_wraps
 check_paths
 check_refs
 check_queue
+check_placeholders
 [ "$failed" -eq 0 ]

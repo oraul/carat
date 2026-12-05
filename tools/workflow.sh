@@ -357,9 +357,8 @@ pr() {
   echo "pr: wrote $dir/pr.md"
 }
 
-TRAILER='Co-Authored-By: Claude <noreply@anthropic.com>'
-
 message() {
+  . "$here/rules.sh"
   change=${1:-}
   [ -n "$change" ] || usage
   dir=$(archive_dir "$change") && [ -f "$dir/pr.md" ] || refuse "no pr.md for $change"
@@ -367,9 +366,8 @@ message() {
   printf '\n%s\n' "$TRAILER"
 }
 
-BRANCH_RE='^(feature|bugfix|hotfix|release|chore)/[a-z0-9]+(-[a-z0-9]+)*$'
-
 preflight() {
+  . "$here/rules.sh"
   step=${1:-}
   case "$step" in contributor|check|push) ;; *) usage ;; esac
   if [ "$(git rev-parse --is-shallow-repository 2>/dev/null)" = true ]; then

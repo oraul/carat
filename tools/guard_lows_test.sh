@@ -114,12 +114,14 @@ group_pager() {
 }
 
 # spec_run [VAR=VALUE...]: tools/spec_validate.sh in a project with no
-# change, OPENSPEC_CMD naming a command that leaves a mark, and an npx
-# first on the PATH that logs its words; the extra variables are set too.
+# change, a Makefile pinning a package, OPENSPEC_CMD naming a command that
+# leaves a mark, and an npx first on the PATH that logs its words; the extra
+# variables are set too.
 spec_run() {
   rm -rf "$proj/spec"
   mkdir -p "$proj/spec/openspec/specs" "$proj/spec/bin"
   : > "$proj/spec/npx.log"
+  printf 'OPENSPEC_PACKAGE := @fission-ai/openspec@1.2.3\n' > "$proj/spec/Makefile"
   printf '#!/bin/sh\necho "npx $*" >> "%s/spec/npx.log"\n' "$proj" > "$proj/spec/bin/npx"
   chmod +x "$proj/spec/bin/npx"
   printf 'echo ran >> "%s/spec/ran"\n' "$proj" > "$proj/spec/planted"
@@ -276,21 +278,49 @@ group_task_ids() {
   check "task-ids: no section number repeats" 0 '^none$'     sh -c 'd=$(grep -o -E "^## [0-9]+\." "$1" | sort | uniq -d); [ -z "$d" ] && echo none || echo "$d"' _ "$tasks"
 }
 
-# The tasks files of the change the branch adds, open or archived under its
-# date, as paths from the root, one per line: the directory under
-# openspec/changes that the diff from the base adds or renames into place
-# (a change opened on main and archived by the branch is a rename).
+# The tasks file of the change the branch is for, open or archived under its
+# date: the change is the branch name after its type (chore/foo is foo), or,
+# when none is named so, the one active change the name ends with after a
+# hyphen (triage-foo is foo); a detached head or a branch with no tasks file
+# has none.
 own_tasks_md() {
-  base=${BASE:-origin/main}
-  git -C "$root" diff --name-only --diff-filter=AR "$base...HEAD" 2> /dev/null |
-    grep -E '^openspec/changes/(archive/[^/]+|[^/]+)/tasks\.md$'
+  name=$(git -C "$root" symbolic-ref -q --short HEAD 2> /dev/null) || return 1
+  name=${name#*/}
+  [ -n "$name" ] || return 1
+  for f in "$root/openspec/changes/$name/tasks.md" "$root"/openspec/changes/archive/*-"$name"/tasks.md; do
+    [ -f "$f" ] && { echo "$f"; return 0; }
+  done
+  # A branch named PREFIX-NAME (an assigned name, triage-foo) has the active
+  # change NAME, when exactly one is so named; foo-2 has none.
+  found=""
+  n=0
+  for f in "$root"/openspec/changes/*/tasks.md; do
+    [ -f "$f" ] || continue
+    c=${f%/tasks.md}
+    c=${c##*/}
+    case "$name" in *-"$c") found=$f; n=$((n + 1)) ;; esac
+  done
+  [ "$n" -eq 1 ] && { echo "$found"; return 0; }
+  return 1
 }
 
-# Every task scope of a commit of the branch, as in fix(t11-3), names a task
-# of the tasks.md of the change the branch adds or archives (the archived
-# tasks of security-guards are that change's alone); a branch with task
-# scopes and no such tasks.md fails, naming them. With no base to read the
-# branch from, or a detached head, there are no scopes and nothing is judged.
+# The tasks.md of each change the branch adds, open or archived (the
+# directory of an added file under openspec/changes), one path per line;
+# none when the branch adds no change.
+added_tasks_md() {
+  git -C "$root" diff --name-only --diff-filter=AR "$1...HEAD" 2> /dev/null |
+    sed -n -E 's;^(openspec/changes/(archive/[^/]+|[^/]+))/.*;\1;p' | sort -u |
+    while read -r d; do
+      [ -f "$root/$d/tasks.md" ] && echo "$root/$d/tasks.md"
+    done
+}
+
+# Every task scope of a commit of the branch, as in fix(t11-3), names a
+# task of the change the branch adds, else of its own change by name (the
+# archived tasks of security-guards are that change's alone); with no base
+# to read the branch from, or a detached head, nothing is judged; a branch
+# with task scopes and no such change fails, so a renamed branch never
+# passes unjudged.
 group_commit_scopes() {
   base=${BASE:-origin/main}
   scopes=""
@@ -298,11 +328,19 @@ group_commit_scopes() {
     scopes=$(git -C "$root" log --format=%s "$base..HEAD" 2>/dev/null |
       sed -n -E 's/^[a-z]+\(t([0-9]+-[0-9]+)\)!?:.*/\1/p' | sort -u)
   # the paths are read a line at a time, so a space in the root splits none
-  held=$(own_tasks_md | while IFS= read -r f; do cat "$root/$f"; done)
+  tasks=$(added_tasks_md "$base" | while IFS= read -r f; do cat "$f"; echo; done)
+  [ -n "$tasks" ] || tasks=$(own_tasks_md | while IFS= read -r f; do cat "$f"; echo; done)
   missing=""
-  for sc in $scopes; do
-    printf '%s\n' "$held" | grep -q -E "^- \[[ x]\] ${sc%-*}\.${sc#*-} " || missing="$missing t$sc"
-  done
+  if [ -n "$scopes" ] && [ -z "$tasks" ]; then
+    # the message on a line of its own, the scopes after it on the next
+    missing="no tasks.md for the change named by the branch:
+"
+    for sc in $scopes; do missing="$missing t$sc"; done
+  else
+    for sc in $scopes; do
+      printf '%s\n' "$tasks" | grep -q -E "^- \[[ x]\] ${sc%-*}\.${sc#*-} " || missing="$missing t$sc"
+    done
+  fi
   check "commit-scopes: every task scope of the branch names a task" 0 '^none$' \
     sh -c 'if [ -z "$1" ]; then echo none; else echo "$1"; fi' _ "$missing"
 }
