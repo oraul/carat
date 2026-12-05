@@ -55,7 +55,7 @@ Keep each commit subject at most 72 characters: count the subject before you com
 
 Neither you nor a skill reviews: the `reviewer` agent does the security review and the code review of the worktree diff and changes nothing; the workflow gives you the findings of one round, and you apply them:
 
-1. Add every finding, blocking or not, to the change's `tasks.md`, archived or not, with the OpenSpec update step (`/opsx:update`) as a task marked `[review]` with its own red test; never dismiss one, and if a finding is wrong, its task's test shows it and you say so in the summary. Write each finding's title verbatim in the title of its task or in its `(finding: ...)` text, since the workflow finds a settled finding by it.
+1. Add every finding, blocking or not, to the change's `tasks.md`, archived or not, with the OpenSpec update step (`/opsx:update`) as a task marked `[review]` with its own red test; never dismiss one, and if a finding is wrong, its task's test shows it and you say so in the summary. Write each finding's title verbatim in the title of its task or in its `(finding: ...)` text, since the workflow finds a settled finding by it. The settled check reads a `[review]` task in one line shape only: `- [x] ID FINDING TITLE (finding: FINDING TITLE) [review] (test: COMMAND)`, with `[review]` right before the closing `(test: ...)` and nothing after it.
 2. Apply those tasks test first, as above.
 3. Return `done`, or `stopped` with the question when a finding weakens a gate, edits a file the rules card names, or lies outside the sprint file's tasks.
 
