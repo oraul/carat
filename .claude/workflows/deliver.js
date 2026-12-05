@@ -451,6 +451,39 @@ async function verifyFixed(task, label, why) {
   }
 }
 
+// pushFixTask: the contributor's task when the push gates failed with the
+// FAIL lines FAILS, AFTER naming the merge of main when one came first.
+function pushFixTask(fails, after) {
+  return `The push gates failed on ${branch}${after} (main may have gained a gate since this change was reviewed). The failing lines:\n\n${fails.join('\n')}\n\nFix each at its cause and commit. For a docs FAIL about README.md: update README.md where this change alters what it documents (a command, binding, option, make target, or the process); where README.md rightly stays as it is, record why in the change's archived proposal, openspec/changes/archive/????-??-??-${change}/proposal.md, in the form the gate names ("- README.md: unchanged, REASON"). Then run \`sh tools/workflow.sh pr ${change}\` and commit the archived pr.md if it changed, and show that \`BASE=origin/main sh tools/gates.sh static\` passes. Test first where it is a behavior. Leave ${state}/ as it is.`
+}
+
+// shipPush: the push, COMMAND() built when it runs, at the head read just
+// before; a failure with FAIL lines (a gate main gained since the review)
+// goes to a contributor start, then verify with up to 2 fixes, the late
+// review, and the push again, at most 2 fixes of the push; a failure with
+// no FAIL line, or a third, is the stop reason WHY: the output. The late
+// review runs before the first push too when REVIEW_FIRST; LABEL(N) and
+// FIX(N) name the Nth push again and the Nth fix.
+async function shipPush({ command, label, fix, after, why, reviewFirst }) {
+  for (let n = 0; ; n++) {
+    if (n > 0 || reviewFirst) {
+      const late = await settled()
+      if (late) return late
+    }
+    const h = await head()
+    if (!h) return 'the head could not be read as a commit id'
+    const p = await run(at(h, command()), label(n))
+    if (p.ok) return null
+    const fails = p.output.split('\n').filter((l) => /^FAIL /.test(l))
+    if (n >= 2 || fails.length === 0) return `${why}: ${p.output.slice(-1500)}`
+    const w = await contributor(pushFixTask(fails, after), fix(n + 1))
+    if (w && w.status === 'stopped') return `contributor: ${w.question || w.summary}`
+    const vf = await verifyFixed('The verify step failed after the push fix. Fix the cause, test first where it is a behavior, and commit:',
+      `contributor: verify fix after ${fix(n + 1).replace(/^contributor: /, '')}`, 'verify after the push fix')
+    if (vf) return vf
+  }
+}
+
 phase('Verify')
 const archived = await contributor('Archive the OpenSpec change (with --skip-specs when it has no delta spec) and commit the archive.', 'contributor: archive')
 if (!archived || archived.status !== 'done') return stop(`archive: ${(archived && (archived.question || archived.summary)) || 'no result'}`)
@@ -483,10 +516,13 @@ const push = `test "$(git rev-parse --abbrev-ref HEAD)" = ${branch} && BASE=HEAD
 // the packaging start may not commit: HEAD must still be the reviewed
 // head, or after a restart its child holding only pr.md
 const atReviewed = `{ test "$(git rev-parse HEAD)" = ${reviewedHead} || { test "$(git rev-parse HEAD^)" = ${reviewedHead} && test "$(git diff --name-only HEAD^ HEAD)" = "$(ls -d ${prFile})"; }; }`
-const pushHead = await head()
-if (!pushHead) return stop('the head could not be read as a commit id')
-const pushed = await run(at(pushHead, `BASE=HEAD ${GATES} origin && ${atReviewed} && test -z "$(git status --porcelain)" && ${TOOL} pr ${change} && git add ${prFile} && { git diff --cached --quiet || git commit -q -m "docs: add the pull request text" -m "${TRAILER}"; } && ${TOOL} preflight push && ${push}`), 'runner: push')
-if (!pushed.ok) return stop(`push: ${pushed.output}`)
+const pushed = await shipPush({
+  command: () => `BASE=HEAD ${GATES} origin && ${atReviewed} && test -z "$(git status --porcelain)" && ${TOOL} pr ${change} && git add ${prFile} && { git diff --cached --quiet || git commit -q -m "docs: add the pull request text" -m "${TRAILER}"; } && ${TOOL} preflight push && ${push}`,
+  label: (n) => n === 0 ? 'runner: push' : `runner: push ${n}`,
+  fix: (n) => `contributor: push fix ${n}`,
+  after: '', why: 'push', reviewFirst: false,
+})
+if (pushed) return stop(pushed)
 
 for (let ship = 1; ; ship++) {
   const m = await start(`Merge the pull request of the branch ${branch} once CI is green on its head, with the squash message, in two calls, each from the main checkout, your starting directory: first write it to the file ${tree}/${state}/message with \`cd ${tree} && ${TOOL} message ${change} > ${state}/message\` as a Bash call of its own, then merge in a later Bash call with no cd, holding only \`gh api -X PUT repos/OWNER/NAME/pulls/NUMBER/merge -f merge_method=squash -f sha=SHA -f commit_title='TITLE (#NUMBER)' -F commit_message=@${tree}/${state}/message\`, the file's path relative to the main checkout. Worktree: ${tree}. Change: ${change}. Follow .claude/agents/merger.md.`,
@@ -514,12 +550,13 @@ for (let ship = 1; ; ship++) {
   const vf = await verifyFixed(`The verify step failed after ${m.status === 'conflict' ? 'merging main' : 'the CI fix'}. Fix the cause, test first where it is a behavior, and commit:`,
     `contributor: verify fix after ${m.status} ${ship}`, `verify after ${m.status}`)
   if (vf) return stop(vf)
-  const again = await settled()
-  if (again) return stop(again)
-  const againHead = await head()
-  if (!againHead) return stop('the head could not be read as a commit id')
-  const p = await run(at(againHead, `BASE=HEAD ${GATES} origin && test "$(git rev-parse HEAD)" = ${reviewedHead} && ${TOOL} pr ${change} && git diff --exit-code -- ${prFile} && ${TOOL} preflight push && ${push}`), 'runner: push again')
-  if (!p.ok) return stop(`push after ${m.status}: ${p.output.slice(-1500)}`)
+  const p = await shipPush({
+    command: () => `BASE=HEAD ${GATES} origin && test "$(git rev-parse HEAD)" = ${reviewedHead} && ${TOOL} pr ${change} && git diff --exit-code -- ${prFile} && ${TOOL} preflight push && ${push}`,
+    label: (n) => n === 0 ? 'runner: push again' : `runner: push again ${ship}.${n}`,
+    fix: (n) => `contributor: push fix after ${m.status} ${ship}.${n}`,
+    after: m.status === 'conflict' ? ' after main was merged in' : ' after the CI fix', why: `push after ${m.status}`, reviewFirst: true,
+  })
+  if (p) return stop(p)
 }
 
 return { change, branch, report }
