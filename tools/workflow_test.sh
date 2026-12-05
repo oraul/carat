@@ -2499,10 +2499,38 @@ group_tdd_owner_doc() {
   expect "tdd-owner-doc: workflow.md says only the workflow starts tdd" 0 "^ok$" has "$root/docs/workflow.md" "only the workflow starts tdd, never the contributor"
 }
 
+# cguard COMMAND: tools/agent_guard.sh's contributor profile on a Bash call
+# of COMMAND, given already escaped for JSON, in an empty project.
+cguard() {
+  mkdir -p "$work/cguard"
+  printf '{"tool_name":"Bash","tool_input":{"command":"%s","description":"d"}}' "$1" |
+    CLAUDE_PROJECT_DIR="$work/cguard" sh "$here/agent_guard.sh" contributor
+}
+# TDD_OWNER: the reason the contributor profile gives for a tdd call.
+TDD_OWNER="only the workflow starts tdd"
+# not_tdd_owner COMMAND: ok when the contributor profile does not refuse
+# COMMAND for the tdd reason, whatever else it answers.
+not_tdd_owner() {
+  o=$(cguard "$1" 2>&1)
+  case "$o" in *"$TDD_OWNER"*) echo "$o" ;; *) echo ok ;; esac
+}
+
+group_tdd_owner_guard() {
+  expect "tdd-owner-guard: the contributor cannot run tdd" 2 "$TDD_OWNER" cguard "sh tools/workflow.sh tdd c"
+  expect "tdd-owner-guard: the contributor cannot run main's copy of tdd" 2 "$TDD_OWNER" cguard "sh .git/workflow/c/tools/workflow.sh tdd c"
+  expect "tdd-owner-guard: the contributor cannot run tdd after a cd" 2 "$TDD_OWNER" cguard "cd tmp/.deliver-c && sh ../../.git/workflow/c/tools/workflow.sh tdd c 4.1"
+  expect "tdd-owner-guard: the contributor cannot run tdd chained after a read" 2 "$TDD_OWNER" cguard "git status && sh tools/workflow.sh tdd c; true"
+  expect "tdd-owner-guard: the contributor cannot run tdd by the project's path" 2 "$TDD_OWNER" cguard "sh $work/cguard/tools/workflow.sh tdd c"
+  for v in open sprint-check pr; do
+    expect "tdd-owner-guard: workflow.sh $v is not refused as tdd" 0 "^ok$" not_tdd_owner "sh tools/workflow.sh $v c"
+  done
+  expect "tdd-owner-guard: the runner still runs tdd" 0 "^$" guard runner '{ cd tmp/.deliver-c && sh ../../.git/workflow/c/tools/workflow.sh tdd c; }; echo \"run-exit=$?\"'
+}
+
 # One-time checks of a migration, run only by name (tdd proves their
 # tasks so): they read files outside TOOLS_RE or pin content the planner
 # moves, so the default run never fails on them: tidy3 v1-records refs v1-design round15 config-yaml max-reviews-readme.
-for g in ${*:-sprint-check open tdd outcome pr message preflight loop runner wiring agents wait docs tdd2 checks2 open2 stages wiring2 guard docs2 guard2 checks3 wiring3 round3 docs3 round4 final round7 round8 review2 review3 claude conventions prdoc makehelp claude2 moved2 claude3 refs2 gates2 claude4 scope2 gates3 v1-process v1-tools v1-gates origin2 origin3 lanes2 origin4 migration origin5 tidy4 moved3 simplify origin6 origin7 origin8 round10 round11 round12 round13 round14 round16 round17 round18 round20 round21 round22 round23 round24 round25 round26 round27 round28 round29 trim rename round1 keeppin round2 round3b round4b round5b merge-agent merge-guard merge-reads merge-docs merge-allow review-settled resume-head body-words verify-tdd verify-refusal tdd-red title-quote put-refused settled-check tdd-red-file tdd-red-path tasks-superseded map-agents verify-docs tdd-docs review-docs reviewer-agent reviewer-clean branch-subjects settled-docs settled-docs-kept settled-exact settled-runner contributor-clean allow-narrow late-review-tree review-loop-docs tdd-header review-loop-claude proposal-archived proposal-line28 settled-trusted subjects-clean no-hook settled-trust-docs script-subjects map-no-hook settled-stop settled-long proposal-round8 map-reviewer message-write archive-glob config-by-name max-reviews proposal-round9 tools-quiet map-contents runner-exit-line runner-exit-retry tdd-detached tdd-still-running runner-brace-retry resume-positional agent-output-retry agent-output-stop merge-verify-loop push-gate-fix-loop push-reviewed-head gates-copy-refresh pr-body-stale tdd-owner-doc}; do
+for g in ${*:-sprint-check open tdd outcome pr message preflight loop runner wiring agents wait docs tdd2 checks2 open2 stages wiring2 guard docs2 guard2 checks3 wiring3 round3 docs3 round4 final round7 round8 review2 review3 claude conventions prdoc makehelp claude2 moved2 claude3 refs2 gates2 claude4 scope2 gates3 v1-process v1-tools v1-gates origin2 origin3 lanes2 origin4 migration origin5 tidy4 moved3 simplify origin6 origin7 origin8 round10 round11 round12 round13 round14 round16 round17 round18 round20 round21 round22 round23 round24 round25 round26 round27 round28 round29 trim rename round1 keeppin round2 round3b round4b round5b merge-agent merge-guard merge-reads merge-docs merge-allow review-settled resume-head body-words verify-tdd verify-refusal tdd-red title-quote put-refused settled-check tdd-red-file tdd-red-path tasks-superseded map-agents verify-docs tdd-docs review-docs reviewer-agent reviewer-clean branch-subjects settled-docs settled-docs-kept settled-exact settled-runner contributor-clean allow-narrow late-review-tree review-loop-docs tdd-header review-loop-claude proposal-archived proposal-line28 settled-trusted subjects-clean no-hook settled-trust-docs script-subjects map-no-hook settled-stop settled-long proposal-round8 map-reviewer message-write archive-glob config-by-name max-reviews proposal-round9 tools-quiet map-contents runner-exit-line runner-exit-retry tdd-detached tdd-still-running runner-brace-retry resume-positional agent-output-retry agent-output-stop merge-verify-loop push-gate-fix-loop push-reviewed-head gates-copy-refresh pr-body-stale tdd-owner-doc tdd-owner-guard}; do
   fn="group_$(printf '%s' "$g" | tr '-' '_')"
   before=$total
   if command -v "$fn" > /dev/null 2>&1; then
