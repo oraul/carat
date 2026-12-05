@@ -25,10 +25,10 @@ Redraws the existing surfaces of the editor to the look that docs/design.md deci
 
 ## Testing
 
-- Run every task test first through make test-one or its own tools test script, each red before its fix and green after, and confirm all 40 task pairs with the tdd step of the workflow, run exit 0
+- Run every task test first through make test-one or its own tools test script, each red before its fix and green after, and confirm all 43 task pairs with the tdd step of the workflow, run exit 0
 - Run make bench-budget, the grep bench now expects the picker title ending in its counts and a grep key allocates 606.9 objects, under the budget of 1100 and under main's 684.0
 - Run the security review of the worktree diff, no finding is open
-- Run the code review of the worktree diff in rounds, round 1 raised six findings and later rounds seven more, all thirteen closed test first as review tasks 8.1 to 8.6, 10.1, 11.1, 11.2, 12.1, 13.1, 14.1, and 16.1, and the last round has no finding
+- Run the code review of the worktree diff in rounds, round 1 raised six findings and later rounds ten more, all sixteen closed test first as review tasks 8.1 to 8.6, 10.1, 11.1, 11.2, 12.1, 13.1, 14.1, 16.1, 17.1, 18.1, and 18.2, and the last round has no finding
 
 ---
 
