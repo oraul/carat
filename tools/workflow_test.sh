@@ -446,6 +446,9 @@ let runnerPrompt = null
 // started again with the prompt of the start that missed
 const misses = { agentmiss: ['contributor: propose', 1], agentmisstwice: ['contributor: apply 1', 2], agentmissstuck: ['contributor: apply 1', 2], reviewermissonce: ['reviewer: review 1.1', 1], reviewermiss: ['reviewer: review 1.1', 2], plannermiss: ['planner', 2], archivemiss: ['contributor: archive', 2], bodymiss: ['contributor: body', 2], mergermiss: ['merger 1', 2], runnermiss: ['runner: preflight', 2], runnermisstdd: ['runner: tdd wait 1', 2], runnermisspush: ['runner: push', 2], conflictmiss: ['runner: merge main', 2] }[scenario]
 const missed = {}, missPrompt = {}, missRetried = []
+// the other errors: a start of LABEL throws, every time, an error that is
+// no missed StructuredOutput (an unknown agent type, an abort)
+const throwsOther = { agentthrow: ['contributor: propose', 'unknown agent type: contributor'], reviewerthrow: ['reviewer: review 1.1', 'the run was aborted'] }[scenario]
 async function agent(prompt, opts) {
   const label = opts.label || opts.agentType
   labels.push(label)
@@ -454,6 +457,7 @@ async function agent(prompt, opts) {
     missPrompt[label] = prompt
     throw new Error(`${label} ended without calling StructuredOutput`)
   }
+  if (throwsOther && label === throwsOther[0]) throw new Error(throwsOther[1])
   if (scenario === 'latefail' && label === 'contributor: findings 2.1') lateSeen = true
   if (/^contributor: (verify fix after|push fix)/.test(label)) asked.push(prompt)
   if (opts.agentType === 'runner') {
@@ -2362,6 +2366,18 @@ group_agent_output_stop() {
   expect "agent-output-stop: a runner that misses twice stops the run naming it" 0 '"stopped":"preflight: [^"]*runner: preflight[^"]*StructuredOutput' flow2 runnermiss "$a"
 }
 
+# An agent start that throws an error other than a missed StructuredOutput
+# is not started again and stops the run with the error's text, a
+# contributor's too, never read as a miss or a partial start.
+group_agent_output_error() {
+  a='{"change":"c","branch":"chore/c","sprint":"docs/sprints/sprint.20261129T120000Z.md"}'
+  expect "agent-output-error: a contributor start that throws another error is not started again" 0 '"labels":\["runner: worktree","runner: preflight","contributor: propose"\],' flow2 agentthrow "$a"
+  expect "agent-output-error: the run stops with the contributor's error text, not as a partial start" 0 '"stopped":"contributor: the contributor start contributor: propose failed: unknown agent type: contributor"' flow2 agentthrow "$a"
+  expect "agent-output-error: a reviewer start that throws another error is not started again" 0 '"reviewer: review 1\.1"\],' flow2 reviewerthrow "$a"
+  expect "agent-output-error: the run stops with the reviewer's error text, not a missed StructuredOutput" 0 '"stopped":"the reviewer start reviewer: review 1\.1 failed: the run was aborted"' flow2 reviewerthrow "$a"
+  expect "agent-output-error: a missed StructuredOutput still reads as one" 0 '"stopped":"[^"]*reviewer: review 1\.1 ended twice without calling StructuredOutput' flow2 reviewermiss "$a"
+}
+
 # labelsof SCENARIO ARGS: the labels of flow2's starts, one line.
 labelsof() { flow2 "$1" "$2" | sed -n 's/^{"labels":\(\[[^]]*\]\).*/\1/p'; }
 # samelabels A B ARGS: same when scenarios A and B start the same agents in order.
@@ -2694,7 +2710,7 @@ group_runner_fallback_trigger() {
 # One-time checks of a migration, run only by name (tdd proves their
 # tasks so): they read files outside TOOLS_RE or pin content the planner
 # moves, so the default run never fails on them: tidy3 v1-records refs v1-design round15 config-yaml max-reviews-readme.
-for g in ${*:-sprint-check open tdd outcome pr message preflight loop runner wiring agents wait docs tdd2 checks2 open2 stages wiring2 guard docs2 guard2 checks3 wiring3 round3 docs3 round4 final round7 round8 review2 review3 claude conventions prdoc makehelp claude2 moved2 claude3 refs2 gates2 claude4 scope2 gates3 v1-process v1-tools v1-gates origin2 origin3 lanes2 origin4 migration origin5 tidy4 moved3 simplify origin6 origin7 origin8 round10 round11 round12 round13 round14 round16 round17 round18 round20 round21 round22 round23 round24 round25 round26 round27 round28 round29 trim rename round1 keeppin round2 round3b round4b round5b merge-agent merge-guard merge-reads merge-docs merge-allow review-settled resume-head body-words verify-tdd verify-refusal tdd-red title-quote put-refused settled-check tdd-red-file tdd-red-path tasks-superseded map-agents verify-docs tdd-docs review-docs reviewer-agent reviewer-clean branch-subjects settled-docs settled-docs-kept settled-exact settled-runner contributor-clean allow-narrow late-review-tree review-loop-docs tdd-header review-loop-claude proposal-archived proposal-line28 settled-trusted subjects-clean no-hook settled-trust-docs script-subjects map-no-hook settled-stop settled-long proposal-round8 map-reviewer message-write archive-glob config-by-name max-reviews proposal-round9 tools-quiet map-contents runner-exit-line runner-exit-retry tdd-detached tdd-still-running runner-brace-retry resume-positional agent-output-retry agent-output-stop merge-verify-loop push-gate-fix-loop push-reviewed-head gates-copy-refresh pr-body-stale tdd-owner-doc tdd-owner-guard tdd-owner-start reviews-arg review-task-shape contributor-tier tdd-empty-fail runner-miss-stop runner-fallback-trigger}; do
+for g in ${*:-sprint-check open tdd outcome pr message preflight loop runner wiring agents wait docs tdd2 checks2 open2 stages wiring2 guard docs2 guard2 checks3 wiring3 round3 docs3 round4 final round7 round8 review2 review3 claude conventions prdoc makehelp claude2 moved2 claude3 refs2 gates2 claude4 scope2 gates3 v1-process v1-tools v1-gates origin2 origin3 lanes2 origin4 migration origin5 tidy4 moved3 simplify origin6 origin7 origin8 round10 round11 round12 round13 round14 round16 round17 round18 round20 round21 round22 round23 round24 round25 round26 round27 round28 round29 trim rename round1 keeppin round2 round3b round4b round5b merge-agent merge-guard merge-reads merge-docs merge-allow review-settled resume-head body-words verify-tdd verify-refusal tdd-red title-quote put-refused settled-check tdd-red-file tdd-red-path tasks-superseded map-agents verify-docs tdd-docs review-docs reviewer-agent reviewer-clean branch-subjects settled-docs settled-docs-kept settled-exact settled-runner contributor-clean allow-narrow late-review-tree review-loop-docs tdd-header review-loop-claude proposal-archived proposal-line28 settled-trusted subjects-clean no-hook settled-trust-docs script-subjects map-no-hook settled-stop settled-long proposal-round8 map-reviewer message-write archive-glob config-by-name max-reviews proposal-round9 tools-quiet map-contents runner-exit-line runner-exit-retry tdd-detached tdd-still-running runner-brace-retry resume-positional agent-output-retry agent-output-stop merge-verify-loop push-gate-fix-loop push-reviewed-head gates-copy-refresh pr-body-stale tdd-owner-doc tdd-owner-guard tdd-owner-start reviews-arg review-task-shape contributor-tier tdd-empty-fail runner-miss-stop runner-fallback-trigger agent-output-error}; do
   fn="group_$(printf '%s' "$g" | tr '-' '_')"
   before=$total
   if command -v "$fn" > /dev/null 2>&1; then
