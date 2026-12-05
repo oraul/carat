@@ -1260,6 +1260,7 @@ Rules: docs/conventions.md Testing.
 - `test/domain_reading_code.rb`
 - `test/use_cases_reading_colour.rb`
 - `test/domain_reading_rules.rb`
+- `test/domain_reading_footnotes.rb`
 
 ### Driver and port tests
 
