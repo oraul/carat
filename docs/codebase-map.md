@@ -1251,6 +1251,7 @@ Rules: docs/conventions.md Testing.
 - `test/domain_reading_headings.rb`
 - `test/domain_reading_inline.rb`
 - `test/domain_buffer_from_docs.rb`
+- `test/domain_reading_lists.rb`
 
 ### Driver and port tests
 
