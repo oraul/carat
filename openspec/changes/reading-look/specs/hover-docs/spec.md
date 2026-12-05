@@ -14,3 +14,11 @@ A Markdown table in a hover answer or in an item's completion documentation SHAL
 #### Scenario: A table the float cannot fit
 - **WHEN** a hover answer holds a three-column table and the float's text is 15 columns wide
 - **THEN** each body row is drawn as records of a header and a value, and no source line shows
+
+### Requirement: A short fence name is highlighted as its filetype
+A fence named by a short name SHALL be highlighted as its filetype: a name that no plugin tokenizes as it stands, but that the filetype table resolves as an extension (`rb` for `ruby`), SHALL be tokenized by the plugin of the type it resolves to, in the documentation floats and the reading view alike.
+
+#### Scenario: A short fence name is highlighted
+- **WHEN** a hover answer holds a fenced block opened by "```rb" with the line "# note" and the Ruby plugin is enabled
+- **THEN** the float draws "note" in the `Comment` group, as it does for a block fenced "```ruby"
+

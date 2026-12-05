@@ -107,14 +107,103 @@ When a table cannot give each column 2 cells within the figure width, the readin
 - **WHEN** a table that cannot fit directly follows a paragraph line
 - **THEN** the paragraph line keeps its own row and the records follow it
 
+### Requirement: The reading view draws fenced code as a band
+In the reading view a fenced code block SHALL be drawn as a band of `@markup.raise` hung 2 cells into the margin, so that it spans the measure and 2 cells at each side (columns 2 to 77 in an 80-column window) and the code stands at the prose column, with no frame and no padding row, the blank lines of the block kept inside it. A code line wider than the measure SHALL wrap on a character boundary and each continuation row SHALL start with `↪` (`>` under ascii) in `@markup.raise.label`. A block that is not highlighted SHALL show its fence name, or `code` for a fence that names none, in `@markup.raise.label` at the band's top right when its first row leaves room for it, and a highlighted block SHALL show no label. The tokens of a highlighted block SHALL keep their syntax groups.
+
+#### Scenario: A code band at 80 columns
+- **WHEN** the reading view of a Markdown file holding a paragraph and a block fenced as `text` with the lines `x = 1`, an empty line, and `yy = 22` shows in an 80-column window
+- **THEN** each row of the block spans columns 2 to 77 in `@markup.raise`, its code starts at column 4 as the paragraph does, the empty line is a row of the band, and no frame, padding row, or border shows
+
+#### Scenario: A code line wider than the band
+- **WHEN** a code line of 80 characters shows in the reading view of a 60-column window
+- **THEN** it wraps at the measure on a character boundary and the continuation row starts with `↪` in `@markup.raise.label`, the code under the first row's code
+
+#### Scenario: A label names an unhighlighted block
+- **WHEN** a block fenced as `text` and a block fenced with no name show and neither is highlighted
+- **THEN** the first row of the first band ends with `text` and of the second with `code`, each in `@markup.raise.label`, one cell before the band's right edge
+
+#### Scenario: A highlighted block has no label
+- **WHEN** a block whose fence names a language an enabled plugin tokenizes shows
+- **THEN** its rows hold no label and its tokens keep their syntax groups over the band
+
+#### Scenario: The label gives way to a long first line
+- **WHEN** the first code line of an unhighlighted block leaves no room for its label
+- **THEN** the label is left out and the line is drawn whole
+
+#### Scenario: A code band under ascii
+- **WHEN** `option.icons ascii` is set and a fenced block with a wrapped line shows
+- **THEN** the continuation row starts with `>` and no row holds a character above code point 127
+
+### Requirement: The reading view keeps code indented without colour
+When the terminal shows 16 colours or fewer, or `NO_COLOR` is set, the reading view SHALL not draw the code band: the code SHALL keep an indent of 2 cells past the prose column, with no label and no wrapped-row mark, and the documentation floats SHALL keep their 2-cell indent as they are.
+
+#### Scenario: Code without colour
+- **WHEN** the reading view of a Markdown file holding a fenced block shows at 16 colours, and again under `NO_COLOR`
+- **THEN** the code rows start 2 cells past the prose column, no row holds a label, a raise span, or a wrapped-row mark, and at 256 colours the same block is a band
+
+### Requirement: The reading view draws a thematic break as a centred rule
+In the reading view a thematic break SHALL be drawn as a rule of 6 cells (`──────`, `------` with `option.icons ascii`) in `@markup.mark`, centred in the measure, with one blank row above and below it.
+
+#### Scenario: A thematic break is a centred rule
+- **WHEN** the reading view of a Markdown file holding a paragraph, `---`, and a paragraph shows in an 80-column window
+- **THEN** the rule stands in columns 37 to 42 in `@markup.mark` with one blank row on each side
+
+### Requirement: The reading view draws an image as the word image and its alt text
+In the reading view an image `![alt](path)` SHALL be drawn as the word `image` in `@markup.mark`, two cells, then the alt text in `@markup.quote`, its path never shown.
+
+#### Scenario: An image shows its alt text
+- **WHEN** the reading view of a Markdown file holding `![The graph](g.png)` shows
+- **THEN** the row reads `image  The graph`, `image` in `@markup.mark` and the alt text in `@markup.quote`
+
+### Requirement: The reading view draws footnotes as superscripts and collects the notes
+In the reading view a footnote reference `[^name]` SHALL be drawn as a superscript number in `@markup.heading.minor`, numbered by the order of the first use of its name, and the notes (`[^name]: text` lines) SHALL be collected at the end of the page under a rule, each as its number and its text in `@markup.heading.minor`. A note no reference names SHALL follow the others, and a reference with no note SHALL still be drawn.
+
+#### Scenario: A footnote reference is a superscript
+- **WHEN** the reading view of a Markdown file holding `One[^b] and two[^a] and one again[^b].` shows
+- **THEN** the row reads `One¹ and two² and one again¹.` with each number in `@markup.heading.minor`
+
+#### Scenario: The notes collect under a rule
+- **WHEN** the same file holds the notes `[^a]: Second.` and `[^b]: First.` between its paragraphs
+- **THEN** the notes are not drawn where they stand, and after the page a blank row, a rule, and the rows `¹ First.` and `² Second.` follow, in `@markup.heading.minor`
+
+#### Scenario: A reference with no note
+- **WHEN** a reference names a footnote the file does not define
+- **THEN** it is drawn as a superscript and no note row follows
+
+### Requirement: The reading view draws front matter as one dim row
+In the reading view front matter, a `---` line on the first line and the lines up to the next `---` or `...` line, SHALL be drawn as one row `⋯ front matter · N lines` (`... front matter - N lines` under ascii) in `@markup.heading.minor`, N the lines between the two delimiters, and its `title:` value SHALL be drawn as the page's title, in `@markup.heading.title` with one blank row below it, when the file holds no level-one heading. Front matter with no closing line SHALL read as text.
+
+#### Scenario: Front matter is one dim row
+- **WHEN** the reading view of a Markdown file starting with `---`, `title: Guide`, `tags: a`, and `---`, then a paragraph, shows
+- **THEN** the first row reads `⋯ front matter · 2 lines` in `@markup.heading.minor` and the front matter's source lines are not drawn
+
+#### Scenario: A title stands in for a missing heading
+- **WHEN** that file holds no level-one heading
+- **THEN** `Guide` is drawn in `@markup.heading.title` after a blank row below the front matter row, with one blank row below it, and when the file holds a level-one heading the title row is not drawn
+
+#### Scenario: Unclosed front matter reads as text
+- **WHEN** the first line is `---` and no closing line follows
+- **THEN** the first line is read as a thematic break and the rest as text
+
+### Requirement: The reading view shows a mermaid fence as a labelled band
+In the reading view a fenced block whose language is `mermaid` SHALL be drawn as a code band labelled `diagram · not drawn` (`diagram - not drawn` under ascii) in `@markup.raise.label` in place of its fence name, its source never highlighted, and a block fenced as another language SHALL stay a plain code block whatever its text holds.
+
+#### Scenario: A mermaid fence is a labelled band
+- **WHEN** the reading view of a Markdown file holding a block fenced as `mermaid` with the line `flowchart LR` shows
+- **THEN** the band's first row ends with `diagram · not drawn` in `@markup.raise.label` and holds the source line as written
+
+#### Scenario: Mermaid text in another fence stays code
+- **WHEN** a block fenced as `text` holds the line `flowchart LR`
+- **THEN** its label is `text`
+
 ## MODIFIED Requirements
 
 ### Requirement: The reading toggle shows a Markdown buffer as reading text
-In normal mode `<leader>dr` (`docs.toggle_reading`) SHALL, in a window showing a buffer whose path ends in `.md` or `.markdown`, show in that window a scratch buffer titled `[reading] PATH` holding the file laid out for the reading surface, in the same styles, its fenced code framed, every row at most the window's width. A buffer that is not Markdown SHALL be refused with the message `Not a Markdown buffer` and nothing else changes.
+In normal mode `<leader>dr` (`docs.toggle_reading`) SHALL, in a window showing a buffer whose path ends in `.md` or `.markdown`, show in that window a scratch buffer titled `[reading] PATH` holding the file laid out for the reading surface, in the same styles, its fenced code drawn as a band, every row at most the window's width. A buffer that is not Markdown SHALL be refused with the message `Not a Markdown buffer` and nothing else changes.
 
 #### Scenario: Toggling a Markdown buffer into the reading view
 - **WHEN** a window shows `notes.md` holding a heading, a paragraph, a list, a quote, and a fenced block, and `<leader>dr` is typed
-- **THEN** the window shows `[reading] notes.md` with the heading's text, the paragraph without markers, bullet rows, indented quote rows, and the code inside a frame, no row wider than the window
+- **THEN** the window shows `[reading] notes.md` with the heading's text, the paragraph without markers, bullet rows, indented quote rows, and the code on a band, no row wider than the window
 
 #### Scenario: A buffer that is not Markdown
 - **WHEN** a window shows `main.rb` and `<leader>dr` is typed
@@ -140,10 +229,10 @@ In the reading view a heading SHALL read as its text with no marker, colour, or 
 - **THEN** it wraps at the measure and each row starts at the left margin
 
 ### Requirement: The reading view keeps to the icon set
-The reading view SHALL draw its bullets, task marks, and rule from the icon set: `•`, `◦`, `○`, `✓`, and a row of `─` with `option.icons unicode` or `nerd`, and `*`, `-`, `o`, `x`, and a row of `-` with `option.icons ascii`, so a document of ASCII text reads as ASCII only.
+The reading view SHALL draw its bullets, task marks, rule, wrapped-code mark, front matter row, and footnote numbers from the icon set: `•`, `◦`, `○`, `✓`, a row of `─`, `↪`, `⋯` and `·`, and the superscript digits with `option.icons unicode` or `nerd`, and `*`, `-`, `o`, `x`, a row of `-`, `>`, `...` and `-`, and `^` before a number with `option.icons ascii`, so a document of ASCII text reads as ASCII only.
 
 #### Scenario: The ascii set draws plain characters
-- **WHEN** `option.icons ascii` is set and the reading view of an ASCII document with a list, a nested quote, and a thematic break shows
+- **WHEN** `option.icons ascii` is set and the reading view of an ASCII document with a list, a nested quote, a thematic break, a wrapped code line, front matter, and a footnote shows
 - **THEN** its rows hold no character above code point 127 and no box-drawing cell
 
 ### Requirement: The reading view flows paragraphs and quotes to the measure
@@ -206,3 +295,9 @@ A Markdown table (a header row holding `|`, a separator row of `-` cells with an
 
 - FROM: `### Requirement: The reading view draws tables aligned in borders`
 - TO: `### Requirement: The reading view draws tables with no frame`
+
+## REMOVED Requirements
+
+### Requirement: The reading view frames fenced code
+**Reason**: The reading view draws a code block as a band on the raise, hung into the margin, with no frame.
+**Migration**: The requirement "The reading view draws fenced code as a band" replaces it, and the documentation floats keep their two-column indent.
