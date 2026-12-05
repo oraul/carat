@@ -29,6 +29,9 @@ The request names five sprint files on track B, in order: the palette, three loo
   - Task 5's anchor follow lands by R7.
   - Nothing in reading-nav eased scrolling, so nothing was removed.
 - reading-nav task 7 carries the three table samples as Markdown source and the drawings at 80, 60, and 100, rendered by script from the council's generator output, in fences at column 0. The test compares the table rows cell for cell. The council's text gives the short table as 39 cells, but its fit and its drawing give 44. The task says 44.
+- The feature queue's lane budget (6976 bytes) leaves about 145 bytes free on main, so the queue gets one short bullet in its Decisions. That bullet holds the user's words and points to the palette sprint, whose Decisions line holds every decision whole. To make room, two older lines are shortened, and nothing is lost:
+  - the 2026-12-04 Track D bullet, whose words reading-nav's Decisions line keeps;
+  - the Order line's list of merged pull requests.
 - The six code bugs go to `docs/sprints/deferred.md` in its entry format. Each names the queue item that shares its code (Pool 1 for L11, Pool 6 for N9).
 
 ## Risks
