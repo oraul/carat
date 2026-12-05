@@ -2423,10 +2423,44 @@ group_push_reviewed_head() {
   expect "push-reviewed-head: each push of a run that keeps failing names its own late review's head" 0 '^same$' reviewedcheck pushfailthrice "$a" 'runner: push 2'
 }
 
+# refresh_repo DIR: an origin whose main gained tools/new.sh after a clone
+# made its worktree tmp/.deliver-c and a stale copy under .git/workflow/c;
+# runs deliver.js's refresh from the worktree, then prints the copy's files,
+# the worktree's status, and whether its head stayed.
+refresh_repo() {
+  mkdir -p "$1/o/tools" && (cd "$1/o" && git_q init -q && echo a > tools/old.sh && commit_all "chore: base") > /dev/null 2>&1 || return 1
+  git_q clone -q "$1/o" "$1/c" && git_q -C "$1/c" worktree add -q -b chore/c tmp/.deliver-c origin/main || return 1
+  (cd "$1/o" && echo b > tools/new.sh && commit_all "chore: new") > /dev/null 2>&1 || return 1
+  mkdir -p "$1/c/.git/workflow/c/tools" && echo stale > "$1/c/.git/workflow/c/tools/stale.sh"
+  h=$(git -C "$1/c/tmp/.deliver-c" rev-parse HEAD)
+  cmd=$(jsstr "refreshTools" "refreshTools('c')") || return 1
+  (cd "$1/c/tmp/.deliver-c" && sh -c "$cmd") || return 1
+  ls "$1/c/.git/workflow/c/tools" | tr '\n' ' '
+  printf 'status=%s ' "$(git -C "$1/c/tmp/.deliver-c" status --porcelain | tr '\n' ' ')"
+  test "$(git -C "$1/c/tmp/.deliver-c" rev-parse HEAD)" = "$h" && echo "head kept"
+}
+# refreshed SCENARIO ARGS LABEL NEXT: ok when flow2's runner start LABEL
+# checks the configuration, refreshes main's tools, then runs NEXT (an ERE),
+# and passes the runner's guard.
+refreshed() {
+  c=$(flowcmd "$1" "$2" "$3") || { echo "$c"; return 1; }
+  printf '%s\n' "$c" | grep -q -E -- "^[{] cd tmp/\.deliver-c && : head a{39}[0-9a-f] && BASE=HEAD sh \.\./\.\./\.git/workflow/c/tools/gates\.sh origin && git fetch -q origin main && rm -rf \.\./\.\./\.git/workflow/c/tools && mkdir -p \.\./\.\./\.git/workflow/c && git archive FETCH_HEAD tools [|] tar -x -C \.\./\.\./\.git/workflow/c && $4" || { echo "no refresh: $c"; return 1; }
+  runnerguard "$c" && echo ok
+}
+
+group_gates_copy_refresh() {
+  a='{"change":"c","branch":"chore/c","sprint":"docs/sprints/sprint.20261129T120000Z.md"}'
+  expect "gates-copy-refresh: the push refreshes main's tools after the configuration check, before its head check" 0 '^ok$' refreshed happy "$a" 'runner: push' '[{] test '
+  expect "gates-copy-refresh: a push after a push fix refreshes them again" 0 '^ok$' refreshed pushfail "$a" 'runner: push 1' '[{] test '
+  expect "gates-copy-refresh: the merge gates refresh them before the fetch and origin gate" 0 '^ok$' refreshed conflict "$a" 'runner: merge gates' '[{] [{] git fetch -q origin main && sh '
+  expect "gates-copy-refresh: the push after a merge of main refreshes them before its head check" 0 '^ok$' refreshed conflict "$a" 'runner: push again' 'test '
+  expect "gates-copy-refresh: the refresh replaces the copy with origin main's tools, leaving the worktree and its head as they were" 0 '^new\.sh old\.sh status= head kept$' refresh_repo "$work/refresh"
+}
+
 # One-time checks of a migration, run only by name (tdd proves their
 # tasks so): they read files outside TOOLS_RE or pin content the planner
 # moves, so the default run never fails on them: tidy3 v1-records refs v1-design round15 config-yaml max-reviews-readme.
-for g in ${*:-sprint-check open tdd outcome pr message preflight loop runner wiring agents wait docs tdd2 checks2 open2 stages wiring2 guard docs2 guard2 checks3 wiring3 round3 docs3 round4 final round7 round8 review2 review3 claude conventions prdoc makehelp claude2 moved2 claude3 refs2 gates2 claude4 scope2 gates3 v1-process v1-tools v1-gates origin2 origin3 lanes2 origin4 migration origin5 tidy4 moved3 simplify origin6 origin7 origin8 round10 round11 round12 round13 round14 round16 round17 round18 round20 round21 round22 round23 round24 round25 round26 round27 round28 round29 trim rename round1 keeppin round2 round3b round4b round5b merge-agent merge-guard merge-reads merge-docs merge-allow review-settled resume-head body-words verify-tdd verify-refusal tdd-red title-quote put-refused settled-check tdd-red-file tdd-red-path tasks-superseded map-agents verify-docs tdd-docs review-docs reviewer-agent reviewer-clean branch-subjects settled-docs settled-docs-kept settled-exact settled-runner contributor-clean allow-narrow late-review-tree review-loop-docs tdd-header review-loop-claude proposal-archived proposal-line28 settled-trusted subjects-clean no-hook settled-trust-docs script-subjects map-no-hook settled-stop settled-long proposal-round8 map-reviewer message-write archive-glob config-by-name max-reviews proposal-round9 tools-quiet map-contents runner-exit-line runner-exit-retry tdd-detached tdd-still-running runner-brace-retry resume-positional agent-output-retry agent-output-stop merge-verify-loop push-gate-fix-loop push-reviewed-head}; do
+for g in ${*:-sprint-check open tdd outcome pr message preflight loop runner wiring agents wait docs tdd2 checks2 open2 stages wiring2 guard docs2 guard2 checks3 wiring3 round3 docs3 round4 final round7 round8 review2 review3 claude conventions prdoc makehelp claude2 moved2 claude3 refs2 gates2 claude4 scope2 gates3 v1-process v1-tools v1-gates origin2 origin3 lanes2 origin4 migration origin5 tidy4 moved3 simplify origin6 origin7 origin8 round10 round11 round12 round13 round14 round16 round17 round18 round20 round21 round22 round23 round24 round25 round26 round27 round28 round29 trim rename round1 keeppin round2 round3b round4b round5b merge-agent merge-guard merge-reads merge-docs merge-allow review-settled resume-head body-words verify-tdd verify-refusal tdd-red title-quote put-refused settled-check tdd-red-file tdd-red-path tasks-superseded map-agents verify-docs tdd-docs review-docs reviewer-agent reviewer-clean branch-subjects settled-docs settled-docs-kept settled-exact settled-runner contributor-clean allow-narrow late-review-tree review-loop-docs tdd-header review-loop-claude proposal-archived proposal-line28 settled-trusted subjects-clean no-hook settled-trust-docs script-subjects map-no-hook settled-stop settled-long proposal-round8 map-reviewer message-write archive-glob config-by-name max-reviews proposal-round9 tools-quiet map-contents runner-exit-line runner-exit-retry tdd-detached tdd-still-running runner-brace-retry resume-positional agent-output-retry agent-output-stop merge-verify-loop push-gate-fix-loop push-reviewed-head gates-copy-refresh}; do
   fn="group_$(printf '%s' "$g" | tr '-' '_')"
   before=$total
   if command -v "$fn" > /dev/null 2>&1; then
