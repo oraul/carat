@@ -980,6 +980,7 @@ Rules: docs/conventions.md Testing.
 - `test/docs_readme_progress_review.rb`
 - `test/docs_pr_text_review.rb`
 - `test/docs_pr_counts_review.rb`
+- `test/docs_pr_review_list.rb`
 - `test/config_icons_comment_review.rb`
 
 ### Grammar motion and operator tests
