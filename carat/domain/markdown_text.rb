@@ -33,11 +33,13 @@ module Carat
     # parse keeps a span (Highlight group) for each heading, strong and
     # emphasized run, code span, link text, and fenced row; wrap cuts
     # them with the rows. gather joins a file's lines up to the raw cap.
-    # Runs of blank rows read as one, none leads or trails, and a row
-    # wider than the width wraps at its last space after text, or on a
-    # character boundary when it has none, never inside its prefix. One
-    # pass over the bytes, nothing recursive, so
-    # nesting costs nothing beyond its cap.
+    # Runs of blank rows read as one, none leads or trails (but for the
+    # two rows the reading surface keeps above a later level-one and a
+    # level-two heading), and a row wider than the width wraps at its last
+    # space after text, or on a character boundary when it has none, never
+    # inside its prefix. One pass over the bytes, nothing recursive, so
+    # nesting costs nothing beyond its cap. What the reading surface
+    # draws differently from a float is told at the method that draws it.
     module MarkdownText
       RAW_LIMIT = 16_384
       ROW_LIMIT = 100
@@ -65,6 +67,7 @@ module Carat
       CELL_MIN = 2
       MARKER_INDENT = 16
       FRAME_MIN = 6
+      CODE_INDENT = 2
 
       # The text read into rows, with their spans, at most row_limit of
       # them, read from at most raw_limit bytes, its markers those of the
@@ -141,7 +144,7 @@ module Carat
           above = heading_rows_above(head, state.titled)
           blanks = above if doc.count > 0 && above > blanks
           at = doc.count + blanks
-          row = code ? "  " + line.rstrip : block(line, doc, at, set, raw_limit, state).rstrip
+          row = code ? (" " * CODE_INDENT) + line.rstrip : block(line, doc, at, set, raw_limit, state).rstrip
           if row.strip.empty?
             doc.drop_spans(at)
             gap = doc.count > 0
@@ -155,7 +158,7 @@ module Carat
           flow_cols = char_count(row) if flow >= 0
           if code
             doc.add_row(row, syntax, fenced)
-            doc.add_span(at, 2, char_count(row), Highlight::MARKUP_RAW_BLOCK)
+            doc.add_span(at, CODE_INDENT, char_count(row), Highlight::MARKUP_RAW_BLOCK)
           else
             doc.add_row(row, "", 0)
           end
@@ -281,11 +284,11 @@ module Carat
             row = frame(doc, row, surface.figure, out, set, row_limit)
             out.mark_figures(first)
           elsif doc.figure?(row)
-            out = wrapped(doc, row, surface.figure, out, set, row_limit)
+            wrapped(doc, row, surface.figure, out, set, row_limit)
             out.mark_figures(first)
             row += 1
           else
-            out = wrapped(doc, row, surface.measure, out, set, row_limit)
+            wrapped(doc, row, surface.measure, out, set, row_limit)
             row += 1
           end
         end
@@ -339,7 +342,7 @@ module Carat
         while r < doc.count && (doc.block(r) == fenced || (doc.block(r) == 0 && doc.line(r).empty?))
           if doc.block(r) == fenced
             last = r
-            cells = DisplayWidth.text_width(doc.line(r), 2)
+            cells = DisplayWidth.text_width(doc.line(r), CODE_INDENT)
             inner = cells if cells > inner
           end
           r += 1
@@ -368,7 +371,7 @@ module Carat
         fenced = doc.block(row)
         side = box[BOX_SIDE]
         len = text.bytesize
-        i = len < 2 ? len : 2
+        i = len < CODE_INDENT ? len : CODE_INDENT
         col = i
         while out.count < row_limit
           used = 0
@@ -391,7 +394,7 @@ module Carat
           piece << " "
           piece << side
           at = out.add_row(piece, syntax, fenced)
-          out.copy_spans(doc, row, col, stop_col, at, 2)
+          out.copy_spans(doc, row, col, stop_col, at, CODE_INDENT)
           return if stop >= len
           i = stop
           col = stop_col
@@ -1151,8 +1154,9 @@ module Carat
       # spaces, bars, and bullet) is not text, so a code indent, a bullet,
       # or a bar is never left alone on a row; outside fenced code each
       # piece after the first starts with the prefix as hang gives it,
-      # while that takes less than half the width.
-      #: (DocsText, Integer, Integer, DocsText, String, Integer) -> DocsText
+      # while that takes less than half the width. The pieces are added to
+      # out, which wrapped changes and does not return.
+      #: (DocsText, Integer, Integer, DocsText, String, Integer) -> void
       def self.wrapped(doc, row, width, out, set, row_limit)
         text = doc.line(row)
         syntax = doc.syntax(row)
@@ -1160,7 +1164,7 @@ module Carat
         len = text.bytesize
         if len == 0
           out.add_row(text, syntax, fenced)
-          return out
+          return
         end
         prefix = prefix_size(text, set)
         hanging = fenced == 0 ? hang(text.byteslice(0, prefix).to_s, set) : ""
@@ -1189,7 +1193,7 @@ module Carat
             hung = start > 0 && !hanging.empty?
             at = out.add_row(hung ? hanging + piece : piece, syntax, fenced)
             out.copy_spans(doc, row, start_col, cut_col, at, hung ? hang_chars : 0)
-            return out if out.count >= row_limit
+            return if out.count >= row_limit
             start = at_space ? space + 1 : i
             start_col = at_space ? space_col + 1 : col
             i = start
@@ -1218,7 +1222,6 @@ module Carat
           at = out.add_row(hung ? hanging + piece : piece, syntax, fenced)
           out.copy_spans(doc, row, start_col, col, at, hung ? hang_chars : 0)
         end
-        out
       end
     end
   end

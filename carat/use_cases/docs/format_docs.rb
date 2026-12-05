@@ -24,9 +24,6 @@ module Carat
     # which: the reading view asks for its fenced blocks framed, the
     # floats keep them indented.
     class FormatDocs
-      INDENT = 2
-      private_constant :INDENT
-
       attr_reader :syntax #: PluginSyntax
 
       #: (syntax: PluginSyntax) -> void
@@ -60,7 +57,8 @@ module Carat
           end
           if !name.empty? && !entry.nil?
             line = doc.line(row)
-            code = line.byteslice(INDENT, line.bytesize - INDENT).to_s
+            indent = Domain::MarkdownText::CODE_INDENT
+            code = line.byteslice(indent, line.bytesize - indent).to_s
             finish = @syntax.tokenize(entry, name, code, start)
             if finish == Domain::SyntaxLine::FAILED
               entry = nil
@@ -79,7 +77,7 @@ module Carat
       def add_tokens(doc, row, tokens)
         i = 0
         while i + 2 < tokens.length
-          from = INDENT + tokens[i]
+          from = Domain::MarkdownText::CODE_INDENT + tokens[i]
           doc.add_span(row, from, from + tokens[i + 1], tokens[i + 2])
           i += 3
         end

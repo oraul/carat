@@ -1,4 +1,5 @@
 require_relative "syntax_line"
+require_relative "syntax_lines"
 
 module Carat
   module Domain
@@ -166,12 +167,12 @@ module Carat
 
       # A SyntaxLine per row, of the row's own string and its tokens, for
       # Buffer#styles.
-      #: () -> Array[untyped]
+      #: () -> SyntaxLines
       def styles
-        out = Array.new(0, nil)
+        out = SyntaxLines.new
         row = 0
         while row < texts.length
-          out << SyntaxLine.new(text: texts[row], start: 0, tokens: tokens_of(row), end_state: 0)
+          out.add(SyntaxLine.new(text: texts[row], start: 0, tokens: tokens_of(row), end_state: 0))
           row += 1
         end
         out

@@ -45,12 +45,9 @@ module Carat
         return Outcome.failure(NOT_MARKDOWN) unless markdown?(path)
         text = Domain::MarkdownText.gather(source.lines, Domain::MarkdownText::READING_RAW_LIMIT)
         docs = @format_docs.call(state, text, Domain::MarkdownText::READING_RAW_LIMIT, Domain::MarkdownText::READING_ROW_LIMIT, Domain::DocsSurface.reading(window.width))
-        lines = docs.texts
-        lines = [""] if lines.empty?
-        buffer = Domain::Buffer.new(lines: lines, path: nil, line_ending: "\n")
+        buffer = Domain::Buffer.from_docs(docs.texts, docs.styles)
         buffer.owner = OWNER
         buffer.title = TITLE + path
-        buffer.styles = docs.styles
         @buffers.load(buffer)
         Outcome.none
       end

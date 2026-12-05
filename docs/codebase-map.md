@@ -257,6 +257,7 @@ Rules: `docs/architecture.md`, Entities; `docs/architecture.md`, Syntax path.
 - `carat/domain/highlight.rb`: `Highlight`
 - `carat/domain/syntax_cache.rb`: `SyntaxCache`
 - `carat/domain/syntax_line.rb`: `SyntaxLine`
+- `carat/domain/syntax_lines.rb`: `SyntaxLines`
 - `carat/domain/syntax_table.rb`: `SyntaxTable`
 - `carat/domain/theme.rb`: `Theme`
 - `carat/domain/themes.rb`: `Themes`

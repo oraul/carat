@@ -20,11 +20,11 @@ module Carat
     # the cursor, or normal mode moved since K; "No information available"
     # for an empty one. Otherwise the text is read as rows with their
     # markup styles (FormatDocs) at most WIDTH cells wide and within the
-    # screen, the styles kept on the float's buffer, and
-    # shown in a bordered float at most MAX_ROWS rows high, below the
-    # cursor, or above it when below lacks the rows and above has more;
-    # its id is kept in the HoverRequest for FollowHover, RequestHover,
-    # and PinHover.
+    # screen, the styles kept on the float's buffer, and shown in a
+    # bordered float at most MAX_ROWS rows high, below the cursor, or
+    # above it when below lacks the rows and above has more; its id is
+    # kept in the HoverRequest for FollowHover, RequestHover, and
+    # PinHover.
     class ShowHover
       WIDTH = 80
       MAX_ROWS = 20
@@ -91,9 +91,8 @@ module Carat
           i += 1
         end
         spec = Domain::FloatSpec.new(anchor: "cursor", row: up ? -(height + 2) : 1, col: 0, height: height, width: width, border: true, title: "", z: Z)
-        buffer = Domain::Buffer.new(lines: rows, path: nil, line_ending: "\n")
+        buffer = Domain::Buffer.from_docs(rows, docs.styles)
         buffer.owner = Domain::HoverRequest::OWNER
-        buffer.styles = docs.styles
         float = Domain::FloatWindow.new(window: Domain::Window.new(buffer: buffer), spec: spec)
         @hover.float_id = float.id if @open_float.call(state, float, false).ok
       end

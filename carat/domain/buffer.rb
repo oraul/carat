@@ -10,6 +10,7 @@ require_relative "folds"
 require_relative "buffer_feed"
 require_relative "filetype"
 require_relative "syntax_cache"
+require_relative "syntax_lines"
 require_relative "diagnostic_list"
 require_relative "text_lines"
 require_relative "diagnostic"
@@ -90,7 +91,7 @@ module Carat
       # @rbs @last_cursor: Position
       # @rbs @diagnostics: DiagnosticList
       # @rbs @diagnostic_marks: Array[Integer]
-      # @rbs @styles: Array[untyped]
+      # @rbs @styles: SyntaxLines
       # @rbs @readonly: bool
       # @rbs @listed: bool
       # @rbs @fold_lists: Array[untyped]
@@ -129,7 +130,7 @@ module Carat
         self.last_cursor = Position.new(row: 0, col: 0)
         self.diagnostics = DiagnosticList.new
         self.diagnostic_marks = []
-        self.styles = Array.new(0, nil)
+        self.styles = SyntaxLines.new
         self.readonly = false
         self.listed = true
         self.fold_lists = []
@@ -174,8 +175,8 @@ module Carat
       # edited or moved row is drawn plain, else SyntaxLine::NONE.
       #: (Integer, String) -> SyntaxLine
       def style_at(row, line)
-        return SyntaxLine::NONE if row >= styles.length
-        entry = style_entry(row)
+        return SyntaxLine::NONE if row >= styles.count
+        entry = styles.at(row)
         entry.text.equal?(line) ? entry : SyntaxLine::NONE
       end
 
@@ -454,6 +455,16 @@ module Carat
         ending = "\n"
         ending = "\r\n" if crlf
         new(lines: lines, path: path, line_ending: ending)
+      end
+
+      # A buffer of documentation rows with their styles, no path and
+      # "\n" for a line ending: the hover float, the completion
+      # documentation float, the pinned split, and the reading view.
+      #: (Array[String], SyntaxLines) -> Buffer
+      def self.from_docs(rows, styles)
+        buffer = new(lines: rows, path: nil, line_ending: "\n")
+        buffer.styles = styles
+        buffer
       end
 
       # The file text: every line followed by the line ending.
@@ -741,12 +752,6 @@ module Carat
       end
 
       private
-
-      # The style of a row inside the list.
-      #: (Integer) -> SyntaxLine
-      def style_entry(row)
-        styles[row]
-      end
 
       # The one place the line array changes. Clamps the rows into the
       # buffer, keeps at least one line, applies the splice in place,
