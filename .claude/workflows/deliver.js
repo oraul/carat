@@ -188,9 +188,27 @@ async function shell(command, label) {
 }
 const run = (command, label) => shell(`cd ${tree} && ${command}`, label)
 
+// start: one agent start; agent() throws when the agent ends without
+// calling StructuredOutput, so a throw starts it once more with the same
+// prompt and options, and a second throw is a miss, { missed, why }, the
+// why naming the agent and its label.
+async function start(prompt, opts) {
+  for (let attempt = 1; attempt <= 2; attempt++) {
+    try {
+      return await agent(prompt, opts)
+    } catch (e) {
+      log(`${opts.label}: ended without StructuredOutput (${attempt} of 2)`)
+    }
+  }
+  return { missed: true, why: `the ${opts.agentType} start ${opts.label} ended twice without calling StructuredOutput` }
+}
+
+// contributor: a contributor start; a miss is a partial start, so the loop
+// counts the open tasks again and goes on or stops as for any partial start.
 async function contributor(task, label) {
-  return agent(`${task}\n\nChange: ${change}. Worktree: ${tree} (work only there). Branch: ${branch}. Base: origin/main. ${sprint ? `Sprint file: ${sprint}.` : ''} Follow .claude/agents/contributor.md.`,
+  const w = await start(`${task}\n\nChange: ${change}. Worktree: ${tree} (work only there). Branch: ${branch}. Base: origin/main. ${sprint ? `Sprint file: ${sprint}.` : ''} Follow .claude/agents/contributor.md.`,
     { agentType: 'contributor', schema: WORK, label })
+  return w && w.missed ? { status: 'partial', summary: w.why } : w
 }
 
 // counts: the open and done tasks of the change's tasks.md, or null.
