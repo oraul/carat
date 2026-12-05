@@ -84,6 +84,7 @@ require_relative "../domain_start_gem"
 require_relative "../domain_substitute"
 require_relative "../domain_syntax_cache"
 require_relative "../domain_tab_list"
+require_relative "../domain_table_cells"
 require_relative "../domain_terminal_background"
 require_relative "../domain_theme"
 require_relative "../domain_trusted_roots"
@@ -340,6 +341,7 @@ when "domain_start_gem" then DomainStartGemTest.main
 when "domain_substitute" then DomainSubstituteTest.main
 when "domain_syntax_cache" then DomainSyntaxCacheTest.main
 when "domain_tab_list" then DomainTabListTest.main
+when "domain_table_cells" then DomainTableCellsTest.main
 when "domain_terminal_background" then DomainTerminalBackgroundTest.main
 when "domain_theme" then DomainThemeTest.main
 when "domain_trusted_roots" then DomainTrustedRootsTest.main
