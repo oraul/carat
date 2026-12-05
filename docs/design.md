@@ -73,7 +73,7 @@ One meaning per glyph. The AI owns `✦` and `◈`; nothing else uses them.
 | `M A ? D` | Git state, right-aligned: M cyan, A green, ? dim, D red; a folder with changes shows a cyan dot | |
 | `▎` green or cyan, `▁▔` red | Git signs in the sign column: added, changed, deleted | A diagnostic glyph wins the cell; `▁` is a deletion below the line above it, `▔` one at the top of the file, drawn on the first line; the `▎` is the selected row's bar in another surface and color (below) |
 | `▸` `▾` | A fold's closed gap; the chevrons of the tree | Faint |
-| `⋯` | A closed fold's count (`⋯ 12 lines`, dim), and the front-matter row's count (`⋯ 4 keys`, dim) | The front-matter row is a count as the closed fold's is |
+| `⋯` | A closed fold's count (`⋯ 12 lines`, dim), and the front-matter row's count (`⋯ front matter · 6 lines`, dim) | The front-matter row is a count as the closed fold's is |
 | `›` | A separator in the winbar (faint), the lead of a query, the user's words in the AI panel (sapphire) | Never a selection mark |
 | `…` | Cut text, dim; a slow request while loading: the status bar's progress reads its label, a dim `…`, and one spinner cell (`...` and `|/-\` in ascii) | The spinner's frames are in section 1, Motion |
 | `↪` | A wrapped row; also wrapped code rows on reading surfaces | Faint |

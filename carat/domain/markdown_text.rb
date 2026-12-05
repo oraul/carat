@@ -115,6 +115,15 @@ module Carat
           line = ControlText.line(body.byteslice(start, stop - start).to_s, raw_limit)
           state.at = start
           start = stop + 1
+          if state.reading && state.at == 0 && line.rstrip == "---"
+            after = front_matter(body, start, doc, set, raw_limit, state)
+            if after >= 0
+              start = after
+              gap = true
+              flow = -1
+              next
+            end
+          end
           if fence?(line)
             code = !code
             flow = -1
@@ -178,6 +187,88 @@ module Carat
         end
         add_notes(doc, state, set, raw_limit, row_limit) if state.reading
         doc
+      end
+
+      # The byte after the front matter whose opening line, the first line
+      # of the body, ends before byte start: the lines up to the next "---"
+      # or "..." line. Adds to the document its one row, "⋯ front matter ·
+      # N lines" in the minor heading group (N the lines between the two
+      # delimiters; "..." and "-" for the plain icon set), and, when the
+      # block names a title and the rest of the file holds no level-one
+      # heading, a blank row and the title in the title group (state is
+      # then titled). -1, nothing added, when no closing line follows.
+      #: (String, Integer, DocsText, String, Integer, ReadingState) -> Integer
+      def self.front_matter(body, start, doc, set, raw_limit, state)
+        len = body.bytesize
+        close = -1
+        pos = start
+        while pos <= len && close < 0
+          stop = line_end(body, pos)
+          text = body.byteslice(pos, stop - pos).to_s.rstrip
+          close = pos if text == "---" || text == "..."
+          pos = stop + 1
+        end
+        return -1 if close < 0
+        lines = 0
+        i = start
+        while i < close
+          lines += 1 if body.getbyte(i).to_i == 0x0A
+          i += 1
+        end
+        after = line_end(body, close) + 1
+        word = lines == 1 ? "line" : "lines"
+        row = set == "ascii" ? "... front matter - #{lines} #{word}" : "⋯ front matter · #{lines} #{word}"
+        doc.add_span(doc.count, 0, char_count(row), Highlight::MARKUP_MINOR)
+        doc.add_row(row, "", 0)
+        title = front_title(body, start, close)
+        if !title.empty? && !level_one?(body, after)
+          doc.add_row("", "", 0)
+          doc.add_span(doc.count, 0, raw_limit, Highlight::MARKUP_TITLE)
+          doc.add_row(title, "", 0)
+          state.titled = true
+        end
+        after
+      end
+
+      # The value of the "title:" key among the lines of body from byte
+      # start up to byte stop, its surrounding quotes dropped, "" for none.
+      #: (String, Integer, Integer) -> String
+      def self.front_title(body, start, stop)
+        pos = start
+        while pos < stop
+          end_at = line_end(body, pos)
+          line = body.byteslice(pos, end_at - pos).to_s
+          if line.start_with?("title:")
+            value = line.byteslice(6, line.bytesize - 6).to_s.strip
+            n = value.bytesize
+            if n >= 2 && (value.getbyte(0).to_i == 0x22 || value.getbyte(0).to_i == 0x27) && value.getbyte(n - 1).to_i == value.getbyte(0).to_i
+              value = value.byteslice(1, n - 2).to_s
+            end
+            return value
+          end
+          pos = end_at + 1
+        end
+        ""
+      end
+
+      # Whether the body from byte start holds a level-one heading outside
+      # fenced code.
+      #: (String, Integer) -> bool
+      def self.level_one?(body, start)
+        len = body.bytesize
+        code = false
+        pos = start
+        while pos <= len
+          stop = line_end(body, pos)
+          line = body.byteslice(pos, stop - pos).to_s
+          if fence?(line)
+            code = !code
+          elsif !code && reading_heading(line) == 1
+            return true
+          end
+          pos = stop + 1
+        end
+        false
       end
 
       # Whether the line defines a footnote, "[^name]: text" after at most
