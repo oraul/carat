@@ -1,4 +1,5 @@
 require_relative "highlight"
+require_relative "terminal_background"
 require_relative "theme"
 
 module Carat
@@ -590,20 +591,27 @@ module Carat
         BACKGROUNDS.include?(word)
       end
 
-      # The theme of a palette, by name, for a background: "theme" paints
-      # the palette's background and text color, any other leaves them to
-      # the terminal. An unknown name is carat-dark, the default.
-      #: (String, String) -> Theme
-      def self.find(name, background)
-        index = -1
-        fallback = 0
+      # The theme of a palette, by name, for a background and the
+      # background the terminal reported: "theme" paints the palette's
+      # background and text color, any other leaves them to the terminal.
+      # carat-dark and carat-light are one family, so a light report draws
+      # carat-light and a dark one carat-dark, whichever of the two the
+      # name gives; with no report, or a word that is none, the name's own
+      # palette is drawn. The other palettes are drawn as named. An unknown
+      # name is carat-dark, the default.
+      #: (String, String, String) -> Theme
+      def self.find(name, background, reported)
+        picked = known?(name) ? name : DEFAULT
+        if picked == "carat-dark" || picked == "carat-light"
+          picked = "carat-light" if reported == TerminalBackground::LIGHT
+          picked = "carat-dark" if reported == TerminalBackground::DARK
+        end
+        index = 0
         i = 0
         while i < NAMES.length
-          index = i if NAMES[i] == name
-          fallback = i if NAMES[i] == DEFAULT
+          index = i if NAMES[i] == picked
           i += 1
         end
-        index = fallback if index < 0
         from_palette(NAMES[index], PALETTES[index], background == "theme")
       end
 

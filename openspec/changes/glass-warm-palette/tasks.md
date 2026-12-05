@@ -2,7 +2,7 @@
 
 ## 1. The background the terminal reports and carat-blue (sprint tasks 1 and 2)
 
-- [ ] 1.1 Pick carat-dark or carat-light from the background the terminal reports, in Themes.find [sprint 1] (test: make test-one T=test/domain_theme_background.rb)
+- [x] 1.1 Pick carat-dark or carat-light from the background the terminal reports, in Themes.find [sprint 1] (test: make test-one T=test/domain_theme_background.rb)
 - [ ] 1.2 Repaint once when the terminal's answer arrives after the first frame, and show the name set [sprint 1] (test: make test-one T=test/editor_colorscheme.rb)
 - [ ] 2.1 Add carat-blue, today's two palettes under one name, its variant picked by the report [sprint 2] (test: make test-one T=test/domain_theme_blue.rb)
 - [ ] 2.2 Complete, switch to, and accept carat-blue in caratrc, :set theme, and :colorscheme [sprint 2] (test: make test-one T=test/editor_cmdline_complete.rb)

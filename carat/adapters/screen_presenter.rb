@@ -58,6 +58,7 @@ module Carat
       # @rbs @colors: Integer
       # @rbs @theme_name: String
       # @rbs @background: String
+      # @rbs @reported: String
 
       #: (terminal: Ports::TerminalPort, theme: Domain::Theme, colors: Integer) -> void
       def initialize(terminal:, theme:, colors:)
@@ -67,6 +68,7 @@ module Carat
         @colors = colors
         @theme_name = theme.name
         @background = @painted ? "theme" : "terminal"
+        @reported = terminal.background
         @glyphs = {}
         @shadow = nil
         @shadow_serial = 0
@@ -88,20 +90,24 @@ module Carat
         @terminal.leave
       end
 
-      # Uses the palette name and the background word the options hold:
-      # when either differs from the ones the SGR table was built for, the
-      # table is built again at the same color depth and the last frame is
-      # dropped, so the next frame clears the screen and writes every cell
-      # in its group's new colors. An unknown name takes the default
-      # palette, as at startup.
+      # Uses the palette name and the background word the options hold,
+      # and the background the terminal has reported by now (read here,
+      # never waited for): when any of the three differs from the ones the
+      # SGR table was built for, the table is built again at the same
+      # color depth and the last frame is dropped, so the next frame clears
+      # the screen and writes every cell in its group's new colors, once
+      # for an answer that arrives after the first frame. An unknown name
+      # takes the default palette, as at startup.
       #: (String, String) -> void
       def use_theme(name, background)
-        return if name == @theme_name && background == @background
-        theme = Domain::Themes.find(name, background)
+        reported = @terminal.background
+        return if name == @theme_name && background == @background && reported == @reported
+        theme = Domain::Themes.find(name, background, reported)
         @sgr_table = SgrTable.from_theme(theme, @colors)
         @painted = theme.paints_background?
         @theme_name = name
         @background = background
+        @reported = reported
         @shadow = nil
       end
 
