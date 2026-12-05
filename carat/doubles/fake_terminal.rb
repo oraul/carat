@@ -21,6 +21,7 @@ module Carat
       # @rbs @writes: Array[String]
       # @rbs @colors: Integer
       # @rbs @no_color: bool
+      # @rbs @background: String
 
       #: (clock: ManualClock, rows: Integer, cols: Integer) -> void
       def initialize(clock:, rows:, cols:)
@@ -34,6 +35,7 @@ module Carat
         @left = 0
         @colors = 256
         @no_color = false
+        @background = Domain::TerminalBackground::UNKNOWN
       end
 
       # Returns false unless a test set no_color.
@@ -48,10 +50,18 @@ module Carat
         @colors
       end
 
-      # Returns an unknown background: the double is asked nothing.
+      # Returns the background a test made the terminal answer, unknown
+      # until answer_background: the double is asked nothing.
       # @rbs skip
       def background
-        Domain::TerminalBackground::UNKNOWN
+        @background
+      end
+
+      # Makes the terminal answer the query with a background, as it does
+      # when the reply arrives after the first frame: DARK or LIGHT.
+      #: (String) -> void
+      def answer_background(word)
+        @background = word
       end
 
       #: (String) -> void
