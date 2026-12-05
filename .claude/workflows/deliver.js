@@ -171,11 +171,15 @@ if (!CHANGE_RE.test(change) || !BRANCH_RE.test(branch) || (sprint && !SPRINT_RE.
 // that line (the runner can drop it), or an exit 0 whose output reports a
 // failure, runs once more; a second such answer fails closed. The retry
 // depends on the answer alone, so a resume that replays the answer replays
-// the retry too. The second attempt runs the subshell form of wrap.
+// the retry too. The second attempt runs the subshell form of wrap; the
+// first start is given that form too, to run itself when the brace form
+// prints no run-exit line, so a dropped brace is repaired inside the one
+// start and adds no agent call to the positional sequence a resume replays.
 async function shell(command, label) {
   let v = null
   for (let attempt = 1; attempt <= 2; attempt++) {
-    const r = await agent(`Run exactly this one command with Bash, from your starting directory (the main checkout), once:\n\n${wrap(command, attempt)}\n\nReturn its exit code as \`exit\` and its output as \`output\`.`,
+    const fallback = attempt === 1 ? `\n\nIf its output does not end in a line run-exit=N (bash answers with a syntax error when the opening brace is lost), run this fallback form of it once, in the same way:\n\n${wrap(command, 2)}` : ''
+    const r = await agent(`Run exactly this one command with Bash, from your starting directory (the main checkout), once:\n\n${wrap(command, attempt)}${fallback}\n\nReturn the exit code of the last command you ran as \`exit\` and its output as \`output\`, its run-exit line kept.`,
       { agentType: 'runner', schema: RUN, label })
     v = runnerResult(r)
     if (v.exit !== null && !v.contradiction) return v
