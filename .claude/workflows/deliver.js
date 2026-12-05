@@ -438,6 +438,19 @@ async function verify() {
   return null
 }
 
+// verifyFixed: verify, and after a failure a contributor start given TASK
+// and the failure, labelled LABEL.N, then verify again: at most 2 fixes,
+// the third failure the stop reason WHY: the failure.
+async function verifyFixed(task, label, why) {
+  for (let n = 1; ; n++) {
+    const failed = await verify()
+    if (!failed) return null
+    if (n >= 3) return `${why}: ${failed.slice(-1500)}`
+    const w = await contributor(`${task}\n\n${failed}`, `${label}.${n}`)
+    if (w && w.status === 'stopped') return `contributor: ${w.question || w.summary}`
+  }
+}
+
 phase('Verify')
 const archived = await contributor('Archive the OpenSpec change (with --skip-specs when it has no delta spec) and commit the archive.', 'contributor: archive')
 if (!archived || archived.status !== 'done') return stop(`archive: ${(archived && (archived.question || archived.summary)) || 'no result'}`)
@@ -498,8 +511,9 @@ for (let ship = 1; ; ship++) {
     const w = await contributor(`CI is red on ${branch}. Fix the cause, test first where it is a behavior, and commit:\n\n${(m.problem || '').slice(-3000)}`, 'contributor: CI fix')
     if (w && w.status === 'stopped') return stop(`contributor: ${w.question || w.summary}`)
   }
-  const failed = await verify()
-  if (failed) return stop(`verify after ${m.status}: ${failed.slice(-1500)}`)
+  const vf = await verifyFixed(`The verify step failed after ${m.status === 'conflict' ? 'merging main' : 'the CI fix'}. Fix the cause, test first where it is a behavior, and commit:`,
+    `contributor: verify fix after ${m.status} ${ship}`, `verify after ${m.status}`)
+  if (vf) return stop(vf)
   const again = await settled()
   if (again) return stop(again)
   const againHead = await head()
