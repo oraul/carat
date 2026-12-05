@@ -22,9 +22,9 @@ module DomainThemeBlueTest
     t = Carat::Testing.new("domain_theme_blue")
 
     # Scenario: carat-blue is a shipped theme. One name that is known, one
-    # more than the six, whose two arrays hold the 50 roles of today.
+    # more than the six, whose two arrays hold the 50 roles of today and the seven new ones.
     t.assert_equal([7, true, "carat-blue", "carat-blue"], [D::Themes::NAMES.length, D::Themes.known?("carat-blue"), blue("", "theme").name, blue(LIGHT, "theme").name], "carat-blue is a shipped theme: one more name, known, whichever variant is drawn")
-    t.assert_equal([200, 200], [D::Themes::CARAT_BLUE_DARK.length, D::Themes::CARAT_BLUE_LIGHT.length], "carat-blue is a shipped theme: two arrays of today's 50 roles")
+    t.assert_equal([228, 228], [D::Themes::CARAT_BLUE_DARK.length, D::Themes::CARAT_BLUE_LIGHT.length], "carat-blue is a shipped theme: two arrays of today's 50 roles and the seven new ones")
     t.assert_equal(true, D::Themes::PALETTES[D::Themes::NAMES.index("carat-blue").to_i].equal?(D::Themes::CARAT_BLUE_DARK), "carat-blue is a shipped theme: the lookup holds the dark array beside its name")
 
     # carat-blue keeps today's values, every one unchanged: the rows below

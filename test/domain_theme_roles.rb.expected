@@ -1,0 +1,74 @@
+ok   ROLES is 57: RAISE, RAISE_FLOAT, SHADOW, SHADOW_FG, RAW_FG, BAND, and PILL follow the 50 roles of today
+ok   carat-dark holds all 57 roles
+ok   carat-light holds all 57 roles
+ok   carat-blue dark holds all 57 roles
+ok   carat-blue light holds all 57 roles
+ok   one_dark holds all 57 roles
+ok   one_light holds all 57 roles
+ok   dark_plus holds all 57 roles
+ok   light_plus holds all 57 roles
+ok   carat-dark: RAW_FG reads on RAISE and RAISE_FLOAT, the text color on BAND
+ok   carat-light: RAW_FG reads on RAISE and RAISE_FLOAT, the text color on BAND
+ok   carat-blue dark: RAW_FG reads on RAISE and RAISE_FLOAT, the text color on BAND
+ok   carat-blue light: RAW_FG reads on RAISE and RAISE_FLOAT, the text color on BAND
+ok   one_dark: RAW_FG reads on RAISE and RAISE_FLOAT, the text color on BAND
+ok   one_light: RAW_FG reads on RAISE and RAISE_FLOAT, the text color on BAND
+ok   dark_plus: RAW_FG reads on RAISE and RAISE_FLOAT, the text color on BAND
+ok   light_plus: RAW_FG reads on RAISE and RAISE_FLOAT, the text color on BAND
+ok   dark RAISE
+ok   dark RAISE_FLOAT
+ok   dark SHADOW
+ok   dark SHADOW_FG
+ok   dark RAW_FG
+ok   dark BAND
+ok   dark PILL
+ok   light RAISE
+ok   light RAISE_FLOAT
+ok   light SHADOW
+ok   light SHADOW_FG
+ok   light RAW_FG
+ok   light BAND
+ok   light PILL
+ok   blue dark RAISE
+ok   blue dark RAISE_FLOAT
+ok   blue dark SHADOW
+ok   blue dark SHADOW_FG
+ok   blue dark RAW_FG
+ok   blue dark BAND
+ok   blue dark PILL
+ok   blue light RAISE
+ok   blue light RAISE_FLOAT
+ok   blue light SHADOW
+ok   blue light SHADOW_FG
+ok   blue light RAW_FG
+ok   blue light BAND
+ok   blue light PILL
+ok   one_dark RAISE
+ok   one_dark RAISE_FLOAT
+ok   one_dark SHADOW
+ok   one_dark SHADOW_FG
+ok   one_dark RAW_FG
+ok   one_dark BAND
+ok   one_dark PILL
+ok   one_light RAISE
+ok   one_light RAISE_FLOAT
+ok   one_light SHADOW
+ok   one_light SHADOW_FG
+ok   one_light RAW_FG
+ok   one_light BAND
+ok   one_light PILL
+ok   dark_plus RAISE
+ok   dark_plus RAISE_FLOAT
+ok   dark_plus SHADOW
+ok   dark_plus SHADOW_FG
+ok   dark_plus RAW_FG
+ok   dark_plus BAND
+ok   dark_plus PILL
+ok   light_plus RAISE
+ok   light_plus RAISE_FLOAT
+ok   light_plus SHADOW
+ok   light_plus SHADOW_FG
+ok   light_plus RAW_FG
+ok   light_plus BAND
+ok   light_plus PILL
+domain_theme_roles: 73 passed, 0 failed
