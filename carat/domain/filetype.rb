@@ -38,6 +38,14 @@ module Carat
         found.nil? ? "" : found
       end
 
+      # The type an extension names as it stands, without its dot ("rb" is
+      # ruby), "" for none: a fence's short name resolves through it.
+      #: (String) -> String
+      def self.from_extension(name)
+        found = EXTENSIONS[name]
+        found.nil? ? "" : found
+      end
+
       # The type a "#!" line names: its program, or the first word after
       # env and env's options, with a version after the name allowed
       # (ruby3.4); "" for none.

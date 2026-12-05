@@ -2,6 +2,7 @@ require_relative "../../domain/editor_state"
 require_relative "../../domain/docs_text"
 require_relative "../../domain/markdown_text"
 require_relative "../../domain/docs_surface"
+require_relative "../../domain/filetype"
 require_relative "../../domain/syntax_line"
 require_relative "../plugins/plugin_syntax"
 
@@ -41,12 +42,14 @@ module Carat
 
       private
 
-      # Adds the tokens of every fenced row of a tokenized language and marks
+      # Adds the tokens of every fenced row of a tokenized language, a short
+      # fence name (rb) read as the type the filetype table gives it, and marks
       # its block as highlighted, which the reading surface draws with no
       # label.
       #: (Domain::DocsText) -> void
       def highlight(doc)
         entry = nil
+        kind = ""
         block = 0
         start = 0
         row = 0
@@ -54,14 +57,19 @@ module Carat
           name = doc.syntax(row)
           if !name.empty? && doc.block(row) != block
             block = doc.block(row)
-            entry = @syntax.provider(name)
+            kind = name
+            entry = @syntax.provider(kind)
+            if entry.nil?
+              kind = Domain::Filetype.from_extension(name)
+              entry = kind.empty? ? nil : @syntax.provider(kind)
+            end
             start = 0
           end
           if !name.empty? && !entry.nil?
             line = doc.line(row)
             indent = Domain::MarkdownText::CODE_INDENT
             code = line.byteslice(indent, line.bytesize - indent).to_s
-            finish = @syntax.tokenize(entry, name, code, start)
+            finish = @syntax.tokenize(entry, kind, code, start)
             if finish == Domain::SyntaxLine::FAILED
               entry = nil
             else
