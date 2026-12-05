@@ -9,7 +9,8 @@
 # Usage: sh tools/generators_check.sh generators|header [ROOT]
 #   (default: this repository)
 #   generators  copy ROOT (without .git, tmp, and build) to a temporary
-#               directory, run each generator there once, then run make
+#               directory, start a git repository with one empty commit
+#               there, run each generator there once, then run make
 #               gen-config, lint, test-build, and test-run in the copy, the
 #               toolchain, the compile cache, and the editor binary being
 #               ROOT's; the copy is removed. Exits 1 on the first failure,
@@ -52,6 +53,11 @@ generators() {
   trap 'exit 143' TERM
   (cd "$root" && tar -cf - --exclude=./.git --exclude=./tmp --exclude=./build .) | (cd "$copy" && tar -xf -) ||
     fail "cannot copy $root"
+  # Tests that read git history need a repository, which the copy lacks.
+  git -C "$copy" init -q &&
+    git -C "$copy" -c user.name=probe -c user.email=probe -c commit.gpgsign=false \
+      -c core.hooksPath=/dev/null commit -q --allow-empty -m probe ||
+    fail "cannot start a git repository in the copy"
   # new KIND ARGS...: one generator in the copy.
   new() {
     NEW_ROOT=$copy sh "$here/new.sh" "$@" > "$copy/new.out" 2>&1 || {
