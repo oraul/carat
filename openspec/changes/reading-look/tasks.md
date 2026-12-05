@@ -14,7 +14,7 @@
 
 - [x] 3.1 Draw headings by tone and space, with no marks [sprint 5] (test: make test-one T=test/domain_reading_headings.rb)
 - [x] 3.2 Keep the markers inside a code span and draw inline marks on the raise, underlined, bold, and struck [sprint 6] (test: make test-one T=test/domain_reading_inline.rb)
-- [ ] 3.3 Tidy the documentation formatter's periodic findings: one CODE_INDENT, one heading helper, Buffer.from_docs, rows into the test [sprint 6] (test: make test-one T=test/domain_buffer_from_docs.rb)
+- [x] 3.3 Tidy the documentation formatter's periodic findings: one CODE_INDENT, one heading helper, Buffer.from_docs, rows into the test [sprint 6] (test: make test-one T=test/domain_buffer_from_docs.rb)
 - [ ] 3.4 Draw lists with faint bullets, nested levels, hanging numbers, and task lists [sprint 7] (test: make test-one T=test/domain_reading_lists.rb)
 - [ ] 3.5 Draw quotes and callouts in dim with no bar [sprint 8] (test: make test-one T=test/domain_reading_quotes.rb)
 
