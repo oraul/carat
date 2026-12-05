@@ -5,7 +5,7 @@
 - [x] 1.1 Read the run-exit line before a trailing exited-with-code line of the runner [sprint 1] (test: sh tools/workflow_test.sh runner-exit-line)
 - [x] 1.2 Run a command once more when its answer holds no run-exit line, failing closed on a second [sprint 1] (test: sh tools/workflow_test.sh runner-exit-retry)
 - [x] 1.3 Run tdd detached into a log under the state directory, each runner start waiting on it at most 540 seconds [sprint 1] (test: sh tools/workflow_test.sh tdd-detached)
-- [ ] 1.4 Count a tdd wait whose output ends in still running as still running whatever its exit [sprint 1] (test: sh tools/workflow_test.sh tdd-still-running)
+- [x] 1.4 Count a tdd wait whose output ends in still running as still running whatever its exit [sprint 1] (test: sh tools/workflow_test.sh tdd-still-running)
 - [ ] 1.5 Run the second attempt in the subshell form, for a runner that drops the brace [sprint 2] (test: sh tools/workflow_test.sh runner-brace-retry)
 - [ ] 1.6 Give the runner the subshell form to run in the same start, and replay a resume after a retried call [sprint 8] (test: sh tools/workflow_test.sh resume-positional)
 
