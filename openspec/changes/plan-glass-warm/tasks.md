@@ -28,4 +28,4 @@
 
 - [x] 7.1 Decisions line still says Glass warm round 2 is not yet planned (finding: Decisions line still says Glass warm round 2 is not yet planned) [review] (test: sh tools/glass_warm_plan_test.sh planned)
 - [x] 7.2 Two Where citations in the palette sprint are one line off main (finding: Two Where citations in the palette sprint are one line off main) [review] (test: sh tools/glass_warm_plan_test.sh lines)
-- [ ] 7.3 N8's Accepted when clause has a garbled phrase (finding: N8's Accepted when clause has a garbled phrase) [review] (test: sh tools/glass_warm_plan_test.sh title)
+- [x] 7.3 N8's Accepted when clause has a garbled phrase (finding: N8's Accepted when clause has a garbled phrase) [review] (test: sh tools/glass_warm_plan_test.sh title)
