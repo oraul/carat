@@ -2457,10 +2457,46 @@ group_gates_copy_refresh() {
   expect "gates-copy-refresh: the refresh replaces the copy with origin main's tools, leaving the worktree and its head as they were" 0 '^new\.sh old\.sh status= head kept$' refresh_repo "$work/refresh"
 }
 
+# pr_stale DIR fixed|fresh: a repository whose state holds the body start's
+# body.md and title; fixed: a later commit holds a pr.md with another title
+# and a line the body lacks. Runs deliver.js's copy back, then pr, and
+# prints pr.md's first line and whether the committed pr.md stayed.
+pr_stale() {
+  r=$1/r f=$1/r/openspec/changes/archive/2026-11-29-c/pr.md
+  mkdir -p "$r/openspec/changes/archive/2026-11-29-c" "$r/build/workflow/c"
+  (cd "$r" && git_q init -q && echo base > README && commit_all "chore: base") > /dev/null 2>&1 || return 1
+  body "$r/build/workflow/c/body.md" && echo 'feat(tools): add the old thing' > "$r/build/workflow/c/title"
+  if [ "$2" = fixed ]; then
+    { printf 'feat(tools): add the fixed thing\n\n'; cat "$r/build/workflow/c/body.md"; echo 'A line a later commit added.'; } > "$f"
+    (cd "$r" && git_q add openspec && commit_all "docs: fix the pull request text") > /dev/null 2>&1 || return 1
+  fi
+  cmd=$(jsstr "syncBody" "syncBody('openspec/changes/archive/????-??-??-c/pr.md', 'build/workflow/c')") || return 1
+  (cd "$r" && sh -c "$cmd" && BASE=HEAD sh "$wsh" pr c > /dev/null) || return 1
+  printf '%s ' "$(sed -n 1p "$f")"
+  if [ "$2" = fixed ]; then git -C "$r" diff --quiet -- openspec && echo "kept" || echo "changed"; else echo "written"; fi
+}
+# synced SCENARIO ARGS LABEL: ok when flow2's runner start LABEL copies the
+# committed pr.md back right before pr.
+synced() {
+  c=$(flowcmd "$1" "$2" "$3") || { echo "$c"; return 1; }
+  y=$(jsstr "syncBody" "syncBody('openspec/changes/archive/????-??-??-c/pr.md', 'build/workflow/c')") || return 1
+  case "$c" in *"&& $y && sh ../../.git/workflow/c/tools/workflow.sh pr c &&"*) runnerguard "$c" && echo ok ;; *) echo "no copy back: $c" ;; esac
+}
+
+group_pr_body_stale() {
+  a='{"change":"c","branch":"chore/c","sprint":"docs/sprints/sprint.20261129T120000Z.md"}'
+  expect "pr-body-stale: a pr.md a later commit fixed is kept when pr runs from the older body" 0 '^feat\(tools\): add the fixed thing kept$' pr_stale "$work/stale-fixed" fixed
+  expect "pr-body-stale: the fixed line stays in pr.md" 0 '^A line a later commit added\.$' tail -n 1 "$work/stale-fixed/r/openspec/changes/archive/2026-11-29-c/pr.md"
+  expect "pr-body-stale: the copy back writes the committed body into body.md" 0 '^A line a later commit added\.$' tail -n 1 "$work/stale-fixed/r/build/workflow/c/body.md"
+  expect "pr-body-stale: with no pr.md committed, pr still writes from the body start's files" 0 '^feat\(tools\): add the old thing written$' pr_stale "$work/stale-fresh" fresh
+  expect "pr-body-stale: the push copies the committed pr.md back before pr" 0 '^ok$' synced happy "$a" 'runner: push'
+  expect "pr-body-stale: the push after a merge of main does too" 0 '^ok$' synced conflict "$a" 'runner: push again'
+}
+
 # One-time checks of a migration, run only by name (tdd proves their
 # tasks so): they read files outside TOOLS_RE or pin content the planner
 # moves, so the default run never fails on them: tidy3 v1-records refs v1-design round15 config-yaml max-reviews-readme.
-for g in ${*:-sprint-check open tdd outcome pr message preflight loop runner wiring agents wait docs tdd2 checks2 open2 stages wiring2 guard docs2 guard2 checks3 wiring3 round3 docs3 round4 final round7 round8 review2 review3 claude conventions prdoc makehelp claude2 moved2 claude3 refs2 gates2 claude4 scope2 gates3 v1-process v1-tools v1-gates origin2 origin3 lanes2 origin4 migration origin5 tidy4 moved3 simplify origin6 origin7 origin8 round10 round11 round12 round13 round14 round16 round17 round18 round20 round21 round22 round23 round24 round25 round26 round27 round28 round29 trim rename round1 keeppin round2 round3b round4b round5b merge-agent merge-guard merge-reads merge-docs merge-allow review-settled resume-head body-words verify-tdd verify-refusal tdd-red title-quote put-refused settled-check tdd-red-file tdd-red-path tasks-superseded map-agents verify-docs tdd-docs review-docs reviewer-agent reviewer-clean branch-subjects settled-docs settled-docs-kept settled-exact settled-runner contributor-clean allow-narrow late-review-tree review-loop-docs tdd-header review-loop-claude proposal-archived proposal-line28 settled-trusted subjects-clean no-hook settled-trust-docs script-subjects map-no-hook settled-stop settled-long proposal-round8 map-reviewer message-write archive-glob config-by-name max-reviews proposal-round9 tools-quiet map-contents runner-exit-line runner-exit-retry tdd-detached tdd-still-running runner-brace-retry resume-positional agent-output-retry agent-output-stop merge-verify-loop push-gate-fix-loop push-reviewed-head gates-copy-refresh}; do
+for g in ${*:-sprint-check open tdd outcome pr message preflight loop runner wiring agents wait docs tdd2 checks2 open2 stages wiring2 guard docs2 guard2 checks3 wiring3 round3 docs3 round4 final round7 round8 review2 review3 claude conventions prdoc makehelp claude2 moved2 claude3 refs2 gates2 claude4 scope2 gates3 v1-process v1-tools v1-gates origin2 origin3 lanes2 origin4 migration origin5 tidy4 moved3 simplify origin6 origin7 origin8 round10 round11 round12 round13 round14 round16 round17 round18 round20 round21 round22 round23 round24 round25 round26 round27 round28 round29 trim rename round1 keeppin round2 round3b round4b round5b merge-agent merge-guard merge-reads merge-docs merge-allow review-settled resume-head body-words verify-tdd verify-refusal tdd-red title-quote put-refused settled-check tdd-red-file tdd-red-path tasks-superseded map-agents verify-docs tdd-docs review-docs reviewer-agent reviewer-clean branch-subjects settled-docs settled-docs-kept settled-exact settled-runner contributor-clean allow-narrow late-review-tree review-loop-docs tdd-header review-loop-claude proposal-archived proposal-line28 settled-trusted subjects-clean no-hook settled-trust-docs script-subjects map-no-hook settled-stop settled-long proposal-round8 map-reviewer message-write archive-glob config-by-name max-reviews proposal-round9 tools-quiet map-contents runner-exit-line runner-exit-retry tdd-detached tdd-still-running runner-brace-retry resume-positional agent-output-retry agent-output-stop merge-verify-loop push-gate-fix-loop push-reviewed-head gates-copy-refresh pr-body-stale}; do
   fn="group_$(printf '%s' "$g" | tr '-' '_')"
   before=$total
   if command -v "$fn" > /dev/null 2>&1; then
