@@ -29,8 +29,9 @@ ALLOC_BUDGET ?= 24
 # The most objects one key of the float, finder, and palette scenarios may
 # allocate, as name:maximum pairs: each is about 1.6 times its figure at the
 # commit that set it (21.0, 383.0, 287.5, grep 684.0), so a doubled figure
-# fails.
-PICKER_BUDGETS ?= lh-float:34 finder:600 palette:450 grep:1100
+# fails; the finder's is one above its figure, since the rows it styles
+# must not cost more than main's.
+PICKER_BUDGETS ?= lh-float:34 finder:384 palette:450 grep:1100
 # The test runner: every test program under test/ in one Spinel program,
 # compiled once into TEST_BIN and run once per test (test/runner/run_all.rb
 # and tools/run_tests.sh). Each test program used to be its own compile of
@@ -392,7 +393,7 @@ bench:
 	  $(SPINEL_WARNINGS) bench $(BENCH_KEYS).log
 	BENCH_BIN=$(BENCH_KEYS) sh bench/run.sh $(SCENARIOS)
 
-## bench-budget: build the key benchmark with the development flags into build/bench/keys-budget (allocations are the same at -O 0 as at -O 2) and fail when one key of the cursor scenario (lh) allocates ALLOC_BUDGET objects or more (default 24) or one key of the float, finder, palette, or grep scenario allocates its maximum of PICKER_BUDGETS or more (default lh-float:34 finder:600 palette:450 grep:1100, each under twice its figure, at 20 and 120 keys), then print the time per key of the grep scenario over 150,000 lines (no time budget, since machines differ) through bench/run.sh, its allocation runs at 20 and 120 keys since a grep key takes milliseconds; CI runs it
+## bench-budget: build the key benchmark with the development flags into build/bench/keys-budget (allocations are the same at -O 0 as at -O 2) and fail when one key of the cursor scenario (lh) allocates ALLOC_BUDGET objects or more (default 24) or one key of the float, finder, palette, or grep scenario allocates its maximum of PICKER_BUDGETS or more (default lh-float:34 finder:384 palette:450 grep:1100, each under twice its figure but the finder's, at 20 and 120 keys), then print the time per key of the grep scenario over 150,000 lines (no time budget, since machines differ) through bench/run.sh, its allocation runs at 20 and 120 keys since a grep key takes milliseconds; CI runs it
 bench-budget:
 	@mkdir -p build/bench
 	@rm -f $(BUDGET_BIN)
