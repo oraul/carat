@@ -1434,6 +1434,7 @@ Rules: CLAUDE.md Hard rules and docs/conventions.md Commands.
 - `tools/commit_subject_guard_test.sh`
 - `tools/git_sprint_test.sh`
 - `tools/git_tools_docs_test.sh`
+- `tools/glass_warm_plan_test.sh`
 - `tools/guard_lows_test.sh`
 - `tools/reading_mermaid_sprint_test.sh`
 - `tools/readme_rewrite_test.sh`
