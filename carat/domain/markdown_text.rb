@@ -70,6 +70,12 @@ module Carat
       CODE_INDENT = 2
       READING_MARKS = ["•", "◦", "○", "✓"]
       ASCII_READING_MARKS = ["*", "-", "o", "x"]
+      QUOTE_INDENT = 3
+      CALLOUT_TAGS = ["NOTE", "TIP", "IMPORTANT", "WARNING", "CAUTION"]
+      CALLOUT_WORDS = ["Note", "Tip", "Important", "Warning", "Caution"]
+      CALLOUT_WARNING = 3
+      WARNING_MARK = "▲"
+      ASCII_WARNING_MARK = "!"
 
       # The text read into rows, with their spans, at most row_limit of
       # them, read from at most raw_limit bytes, its markers those of the
@@ -829,16 +835,19 @@ module Carat
         indent = marker_indent(scan) / 2
         indent = NEST_LIMIT if indent > NEST_LIMIT
         out = +""
-        depth.times { out << bar(set) }
+        out << quote_lead(depth, set, state.reading)
         indent.times { out << "  " }
         if rule?(rest)
           out << rule(set)
           return out
         end
-        offset = (depth + indent) * 2
+        offset = char_count(out)
+        doc.add_span(at, offset, offset + raw_limit, Highlight::MARKUP_QUOTE) if state.reading && depth > 0
         level = state.reading && marker_indent(scan) >= 4 ? 0 : heading_level(rest)
         rest = heading_text(rest, level)
         doc.add_span(at, offset, offset + raw_limit, heading_group(level, state)) if level > 0
+        kind = state.reading && depth > 0 && level == 0 ? callout_kind(rest) : -1
+        return out + callout(rest, kind, offset, doc, at, set, state) if kind >= 0
         mark = rest.getbyte(0).to_i
         if !state.reading && (mark == 0x2D || mark == 0x2A || mark == 0x2B) && rest.getbyte(1).to_i == 0x20
           out << bullet(set)
@@ -846,6 +855,61 @@ module Carat
           rest = rest.byteslice(2, rest.bytesize - 2).to_s
         end
         out << inline(rest, offset, doc, at, state.reading)
+        out
+      end
+
+      # The start of a row inside depth quotes: a bar from the icon set for
+      # each, on a float; on the reading surface QUOTE_INDENT cells of
+      # spaces for each and no bar.
+      #: (Integer, String, bool) -> String
+      def self.quote_lead(depth, set, reading)
+        out = +""
+        if reading
+          (QUOTE_INDENT * depth).times { out << " " }
+        else
+          depth.times { out << bar(set) }
+        end
+        out
+      end
+
+      # The kind of the callout the text of a quote opens, the index in
+      # CALLOUT_TAGS of its bracket tag ("[!NOTE]", in any case, then a
+      # space or the end), -1 for any other text.
+      #: (String) -> Integer
+      def self.callout_kind(text)
+        return -1 unless text.getbyte(0).to_i == 0x5B && text.getbyte(1).to_i == 0x21
+        close = text.byteindex("]", Utf8.boundary(text, 2))
+        return -1 if close.nil?
+        stop = close.to_i
+        return -1 unless text.bytesize == stop + 1 || text.getbyte(stop + 1).to_i == 0x20
+        tag = text.byteslice(2, stop - 2).to_s.upcase
+        CALLOUT_TAGS.include?(tag) ? CALLOUT_TAGS.index(tag).to_i : -1
+      end
+
+      # The row of a callout of the kind: its bracket tag dropped for the
+      # kind's word in @markup.heading.minor, a warning or a caution
+      # putting the warning mark in the warning tone before it, then the
+      # text after the tag. The row's spans are added to the document's row
+      # at, from column offset.
+      #: (String, Integer, Integer, DocsText, Integer, String, ReadingState) -> String
+      def self.callout(text, kind, offset, doc, at, set, state)
+        out = +""
+        col = offset
+        if kind >= CALLOUT_WARNING
+          out << (set == "ascii" ? ASCII_WARNING_MARK : WARNING_MARK)
+          out << " "
+          doc.add_span(at, col, col + 1, Highlight::DIAGNOSTIC_WARN)
+          col += 2
+        end
+        word = CALLOUT_WORDS[kind]
+        doc.add_span(at, col, col + word.length, Highlight::MARKUP_MINOR)
+        out << word
+        col += word.length
+        tail = text.byteslice(text.byteindex("]", Utf8.boundary(text, 2)).to_i + 1, text.bytesize).to_s.strip
+        unless tail.empty?
+          out << " "
+          out << inline(tail, col + 1, doc, at, state.reading)
+        end
         out
       end
 
@@ -863,10 +927,10 @@ module Carat
         depth = marker_depth(scan)
         spaces = marker_indent(scan)
         level = state.enter(spaces)
-        lead = +""
-        depth.times { lead << bar(set) }
+        lead = quote_lead(depth, set, true)
         (3 * (level > 3 ? 3 : level)).times { lead << " " }
         lead_cols = char_count(lead)
+        doc.add_span(at, lead_cols, lead_cols + raw_limit, Highlight::MARKUP_QUOTE) if depth > 0
         prefix = +""
         prefix << lead
         body = ""

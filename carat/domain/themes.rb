@@ -239,7 +239,8 @@ module Carat
         Highlight::MARKUP_MARK, FAINT, NONE, 0, 0,
         Highlight::MARKUP_RAISE, FG, FLOAT, 0, 0,
         Highlight::MARKUP_STRIKE, DIM, NONE, 0, 0,
-        Highlight::MARKUP_BAND_LABEL, FAINT, FLOAT, 0, 0
+        Highlight::MARKUP_BAND_LABEL, FAINT, FLOAT, 0, 0,
+        Highlight::MARKUP_QUOTE, DIM, NONE, ITALIC, ITALIC
       ]
 
       # Carat's own dark palette: a blue-black background, a sapphire

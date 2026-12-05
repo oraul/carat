@@ -14,9 +14,9 @@ module Carat
     # names in the order of its group-name help; then the file-icon groups,
     # from ICON_FIRST on, named as nvim-web-devicons names them; then the
     # documentation markup groups, from MARKUP_FIRST on, named as Neovim's
-    # tree-sitter captures, the last six the reading view's tones (a
-    # title, a minor heading, a mark, a raise, a strike, and a band
-    # label). A plugin's tokens may carry a syntax, a
+    # tree-sitter captures, the last seven the reading view's tones (a
+    # title, a minor heading, a mark, a raise, a strike, a band label, and
+    # a quote). A plugin's tokens may carry a syntax, a
     # file-icon, or a markup group. NAMES is indexed by
     # id. Ids are integers so a frame stays three integer
     # arrays and a theme a few arrays indexed by id.
@@ -157,7 +157,8 @@ module Carat
       MARKUP_RAISE = 127
       MARKUP_STRIKE = 128
       MARKUP_BAND_LABEL = 129
-      COUNT = 130
+      MARKUP_QUOTE = 130
+      COUNT = 131
 
       # A cell on the cursor line carries its group's id plus this layer:
       # the group drawn over the CursorLine background, unless it has a
@@ -193,7 +194,7 @@ module Carat
         "Todo", "Error",
         "DevIconDefault", "DevIconFolder", "DevIconSymlink", "DevIconRb", "DevIconJson", "DevIconMd", "DevIconToml", "DevIconMakefile", "DevIconSh", "DevIconC", "DevIconYml", "DevIconGitIgnore", "DevIconLock",
         "@markup.heading", "@markup.strong", "@markup.italic", "@markup.raw", "@markup.link.label", "@markup.raw.block",
-        "@markup.heading.title", "@markup.heading.minor", "@markup.mark", "@markup.raise", "@markup.strikethrough", "@markup.raise.label"
+        "@markup.heading.title", "@markup.heading.minor", "@markup.mark", "@markup.raise", "@markup.strikethrough", "@markup.raise.label", "@markup.quote"
       ]
 
       # The id of the group a plugin token may carry, a syntax, a
