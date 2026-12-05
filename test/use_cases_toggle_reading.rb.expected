@@ -2,7 +2,7 @@ ok   the reading view of notes.md reads     Notes||    Read the guide.||    • 
 ok   the view is a scratch buffer titled [reading] notes.md
 ok   the title row is drawn in @markup.heading.title, past its margin
 ok   the code row's spans [2, 76, 127, 73, 4, 129] are the raise over columns 2 to 77 and the label ruby at its right
-ok   the window draws the view's first row with no line number
+ok   the window draws the winbar, a blank row, and the view's first row with no line number
 ok   a 120-column window reads at a measure of 72 columns, 24 cells in
 ok   the measure is min(72, W - 4) and the margin max(2, (W - 72) / 2): 4 and 72 at 80, 2 and 56 at 60, 14 and 72 at 100
 ok   the surface's measure, margin, and figure: a window under 6 columns still draws at a measure of 1, and the figure is the window less 4

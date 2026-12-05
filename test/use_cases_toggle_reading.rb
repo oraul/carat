@@ -150,7 +150,7 @@ module UseCasesToggleReadingTest
     # raise span runs over columns 2 to 77 and its label sits at its right.
     code_tokens = h.buffer.style_at(12, h.buffer.line(12)).tokens
     t.assert_equal([2, 76, D::Highlight::MARKUP_RAISE, 73, 4, D::Highlight::MARKUP_BAND_LABEL], code_tokens, "the code row's spans #{code_tokens} are the raise over columns 2 to 77 and the label ruby at its right")
-    t.assert_equal("    Notes", h.row(0).rstrip, "the window draws the view's first row with no line number")
+    t.assert_equal([" notes.md › Notes", "", "    Notes"], [h.row(0).rstrip, h.row(1).rstrip, h.row(2).rstrip], "the window draws the winbar, a blank row, and the view's first row with no line number")
 
     wide = session("long.md", "word " * 60 + "\n", 120)
     wide.type("<Space>dr")
