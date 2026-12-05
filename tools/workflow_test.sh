@@ -471,6 +471,9 @@ async function agent(prompt, opts) {
       if (scenario === 'settleddrop' && dropped++ === 0) return { exit: 0, output: said.replace(/\nrun-exit=[0-9]+\s*$/, '') }
       return { exit: 0, output: said }
     }
+    // braceerr: the runner drops the opening brace of every brace form
+    // of the preflight, and bash answers with a syntax error
+    if (scenario === 'braceerr' && label === 'runner: preflight' && /^[{] /.test(cmd)) return { exit: 2, output: "bash: -c: line 1: syntax error near unexpected token `}'" }
     if (label === 'runner: tdd start') return { exit: 0, output: 'started\nrun-exit=0' }
     // tddslow: the detached proof never finishes
     // tddrunning75, tddrunning1, tddrunningnone: the first wait (both of its
@@ -2259,10 +2262,30 @@ group_tdd_still_running() {
   expect "tdd-still-running: a finished log's run-exit still decides a refusal" 0 '"stopped":"verify failed 3 times: refused 1\.2' flow2 tddrefuse "$a"
 }
 
+# wrapped ATTEMPT COMMAND: deliver.js's wrapper of COMMAND for ATTEMPT, run
+# by sh in the work directory.
+wrapped() { c=$(WRAP_CMD=$2 jsstr "wrap" "wrap(process.env.WRAP_CMD, $1)") || return 1; (cd "$work" && sh -c "$c"); }
+# wrappedline ATTEMPT COMMAND: wrapped's output on one line.
+wrappedline() { wrapped "$@" | tr '\n' ' '; }
+# wrapguard ATTEMPT COMMAND: the runner guard on the wrapper of COMMAND.
+wrapguard() { c=$(WRAP_CMD=$2 jsstr "wrap" "wrap(process.env.WRAP_CMD, $1)") && runnerguard "$c"; }
+
+group_runner_brace_retry() {
+  a='{"change":"c","branch":"chore/c","sprint":"docs/sprints/sprint.20261129T120000Z.md"}'
+  expect "runner-brace-retry: an answer with bash's brace syntax error gets a second attempt in the subshell form" 0 '"[{] cd tmp/\.deliver-c && sh [^"]*preflight contributor docs/sprints/sprint\.20261129T120000Z\.md; [}]; echo \\"run-exit=\$\?\\"","[(] cd tmp/\.deliver-c && sh [^"]*preflight contributor docs/sprints/sprint\.20261129T120000Z\.md; [)]; echo \\"run-exit=\$\?\\""' flow2 braceerr "$a"
+  expect "runner-brace-retry: the run goes on with the second attempt's result" 0 '"merged: abc"' flow2 braceerr "$a"
+  expect "runner-brace-retry: the first attempt keeps the brace form" 0 '"commands":\["[{] git fetch' flow2 braceerr "$a"
+  expect "runner-brace-retry: the subshell form keeps the command's exit code" 0 '^run-exit=3$' wrapped 2 'true && (exit 3)'
+  expect "runner-brace-retry: a cd inside the subshell form applies to the command" 0 '^/$' wrapped 2 'cd / && pwd'
+  expect "runner-brace-retry: a line of several commands runs whole in the subshell form" 0 '^a b run-exit=0 $' wrappedline 2 'echo a; echo b'
+  expect "runner-brace-retry: the workflow's push in the subshell form passes the runner guard" 0 '^$' wrapguard 2 'cd tmp/.deliver-c && git push -q -u origin HEAD:refs/heads/chore/c'
+  expect "runner-brace-retry: a push of main in the subshell form is still refused" 2 'git push' wrapguard 2 'git push -q origin HEAD:refs/heads/main'
+}
+
 # One-time checks of a migration, run only by name (tdd proves their
 # tasks so): they read files outside TOOLS_RE or pin content the planner
 # moves, so the default run never fails on them: tidy3 v1-records refs v1-design round15 config-yaml max-reviews-readme.
-for g in ${*:-sprint-check open tdd outcome pr message preflight loop runner wiring agents wait docs tdd2 checks2 open2 stages wiring2 guard docs2 guard2 checks3 wiring3 round3 docs3 round4 final round7 round8 review2 review3 claude conventions prdoc makehelp claude2 moved2 claude3 refs2 gates2 claude4 scope2 gates3 v1-process v1-tools v1-gates origin2 origin3 lanes2 origin4 migration origin5 tidy4 moved3 simplify origin6 origin7 origin8 round10 round11 round12 round13 round14 round16 round17 round18 round20 round21 round22 round23 round24 round25 round26 round27 round28 round29 trim rename round1 keeppin round2 round3b round4b round5b merge-agent merge-guard merge-reads merge-docs merge-allow review-settled resume-head body-words verify-tdd verify-refusal tdd-red title-quote put-refused settled-check tdd-red-file tdd-red-path tasks-superseded map-agents verify-docs tdd-docs review-docs reviewer-agent reviewer-clean branch-subjects settled-docs settled-docs-kept settled-exact settled-runner contributor-clean allow-narrow late-review-tree review-loop-docs tdd-header review-loop-claude proposal-archived proposal-line28 settled-trusted subjects-clean no-hook settled-trust-docs script-subjects map-no-hook settled-stop settled-long proposal-round8 map-reviewer message-write archive-glob config-by-name max-reviews proposal-round9 tools-quiet map-contents runner-exit-line runner-exit-retry tdd-detached tdd-still-running}; do
+for g in ${*:-sprint-check open tdd outcome pr message preflight loop runner wiring agents wait docs tdd2 checks2 open2 stages wiring2 guard docs2 guard2 checks3 wiring3 round3 docs3 round4 final round7 round8 review2 review3 claude conventions prdoc makehelp claude2 moved2 claude3 refs2 gates2 claude4 scope2 gates3 v1-process v1-tools v1-gates origin2 origin3 lanes2 origin4 migration origin5 tidy4 moved3 simplify origin6 origin7 origin8 round10 round11 round12 round13 round14 round16 round17 round18 round20 round21 round22 round23 round24 round25 round26 round27 round28 round29 trim rename round1 keeppin round2 round3b round4b round5b merge-agent merge-guard merge-reads merge-docs merge-allow review-settled resume-head body-words verify-tdd verify-refusal tdd-red title-quote put-refused settled-check tdd-red-file tdd-red-path tasks-superseded map-agents verify-docs tdd-docs review-docs reviewer-agent reviewer-clean branch-subjects settled-docs settled-docs-kept settled-exact settled-runner contributor-clean allow-narrow late-review-tree review-loop-docs tdd-header review-loop-claude proposal-archived proposal-line28 settled-trusted subjects-clean no-hook settled-trust-docs script-subjects map-no-hook settled-stop settled-long proposal-round8 map-reviewer message-write archive-glob config-by-name max-reviews proposal-round9 tools-quiet map-contents runner-exit-line runner-exit-retry tdd-detached tdd-still-running runner-brace-retry}; do
   fn="group_$(printf '%s' "$g" | tr '-' '_')"
   before=$total
   if command -v "$fn" > /dev/null 2>&1; then
