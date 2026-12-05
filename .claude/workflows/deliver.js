@@ -208,7 +208,7 @@ if (args && args.reviews !== undefined) say(`the user granted ${maxReviews} revi
 async function shell(command, label) {
   let v = null
   for (let attempt = 1; attempt <= 2; attempt++) {
-    const fallback = attempt === 1 ? `\n\nIf its output does not end in a line run-exit=N (bash answers with a syntax error when the opening brace is lost), run this fallback form of it once, in the same way:\n\n${wrap(command, 2)}` : ''
+    const fallback = attempt === 1 ? `\n\nA run-exit line followed only by a trailing [exited with code N] line is a finished command: never run it again. Only when no line run-exit=N is in the output, ignoring a trailing [exited with code N] line (bash answers with a syntax error when the opening brace is lost), run this fallback form of it once, in the same way:\n\n${wrap(command, 2)}` : ''
     const r = await start(`Run exactly this one command with Bash, from your starting directory (the main checkout), once:\n\n${wrap(command, attempt)}${fallback}\n\nReturn the exit code of the last command you ran as \`exit\` and its output as \`output\`, its run-exit line kept.`,
       { agentType: 'runner', schema: RUN, label })
     // a miss is no command result: missed tells every caller to stop

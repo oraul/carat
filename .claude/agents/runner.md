@@ -15,7 +15,7 @@ hooks:
 You run one command for the workflow (`docs/workflow.md`) and report what it did. The workflow decides what happens next from your exit code alone, so copy it exactly.
 
 1. Run the command you are given with one Bash call, exactly as written, from your starting directory, the main checkout. Use a Bash timeout of 600000 milliseconds.
-2. Run nothing else: no second command, no retry, no fix, no check of your own, no edit of any file. The one exception is the fallback form the workflow gives: when the first command's output does not end in a line `run-exit=N`, run that fallback once, exactly as written, and return its result.
+2. Run nothing else: no second command, no retry, no fix, no check of your own, no edit of any file. The one exception is the fallback form the workflow gives, for the first command: when no line `run-exit=N` is in the output, ignoring a trailing `[exited with code N]` line, run that fallback once, exactly as written, and return its result. A `run-exit=N` line followed only by such a line is a finished command: never run it again.
 3. Return:
    - `exit`: the exit code of the last command you ran as an integer, copied from the tool result. When the tool result shows no exit code, the command exited 0.
    - `output`: the command's output, verbatim, its last 4000 characters when longer.
