@@ -2296,6 +2296,12 @@ expect "reading mermaid sprint: an unknown group is refused" 2 "^unknown group: 
 mkdir -p "$work/reading_mermaid"
 expect "reading mermaid sprint: a directory without the sprint fails the rows group" 1 "^fail: task 6 of the sprint does not say: " sh -c 'cd "$1" && sh "$2" rows' _ "$work/reading_mermaid" "$here/reading_mermaid_sprint_test.sh"
 
+# The reading-look change's document test (tools/reading_look_test.sh): an
+# unknown group is refused, and a directory without the design fails the group's cited text.
+expect "reading look: an unknown group is refused" 2 "^unknown group: nope$" sh "$here/reading_look_test.sh" nope
+mkdir -p "$work/reading_look"
+expect "reading look: a directory without the design fails the design-rows group" 1 "^fail: section 4 holds no row for " sh -c 'cd "$1" && sh "$2" design-rows' _ "$work/reading_look" "$here/reading_look_test.sh"
+
 # The backlog sweeps' wording test (tools/backlog_sweeps_sprint_test.sh): an
 # unknown group is refused, and a directory without the sprint fails each group's cited text.
 expect "backlog sweeps sprint: an unknown group is refused" 2 "^unknown group: nope$" sh "$here/backlog_sweeps_sprint_test.sh" nope

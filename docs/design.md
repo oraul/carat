@@ -10,7 +10,7 @@ Facet means: calm, readable, carat's own personality, never a copy of another ed
 - Edges by background. Two surfaces meet where their backgrounds change (the sidebar is darker than the editor), with no glyph. A line is drawn only between two windows of the same color, in the quiet BORDER tone. Where the terminal cannot show the background change (NO_COLOR, and 16 colors, which have no darker background that keeps every text color readable), the sidebar's edge keeps the line.
 - Quiet frames. A float has rounded corners `╭╮╰╯` in BORDER, a tone quieter than its text; its title sits on the left of the top border with a dim count (`Files 2069`); the keys that matter sit in the bottom border; a query lives inside the float, on its first row, never on the command line. Panes inside one frame are joined by `├ ┤ ┬ ┴`. Heavy `┃` is only a scrollbar thumb. No double lines, no shadows.
 - Alignment. Numbers are right-aligned; the sign column is always present, so text never shifts; two cells separate the gutter and the code; git letters and keycaps are right-aligned in the last cells.
-- Hierarchy by tone. Bright, dim, and faint carry importance. Bold is only for the one thing that leads (the file name, the position, the selected row). A long name ends in a dim `…`.
+- Hierarchy by tone. Bright, dim, and faint carry importance. Bold is only for the one thing that leads (the file name, the position, the selected row); strong text is bold on reading surfaces as content emphasis, not chrome, so the one-bold rule still holds for chrome. A long name ends in a dim `…`.
 - One meaning per mark. Section 4 is the table. A mark never says two things; a dot before a name is what it is (its file type), a dot after a name is its state.
 - Spacing. One cell of padding inside every surface. Two cells between a pill and the next group, between a label and its detail, and between the gutter and the code; three cells between independent groups. No padding rows in lists or floats; blank rows only in reading surfaces (the start screen, the markdown view, between hover blocks). A float keeps one cell from the screen edge and never covers the cursor row.
 - Surfaces, back to front. The editor (BG); panels (row 0, sidebars, the bottom panel); the status bar and keycaps (PANEL); floats (FLOAT); and, behind a modal float, the dimmed backdrop. Modal floats (finder, palette, pick lists) dim the screen behind them; non-modal ones (completion, hover, hints, notifications) do not.
@@ -25,7 +25,7 @@ Facet means: calm, readable, carat's own personality, never a copy of another ed
 - R3, the AI's mark. A gold `✦` means the AI: its shape and place, not its color. Types and warnings keep yellow; search stops being gold. The AI round narrows it: `✦` and `◈` are the AI's only, and `◇` is any suggestion.
 - R4, search. A soft tint on every match with the text keeping its own color, a strong bold current match, and the count `[3/12]` at the right of the command line. Incremental search looks the same while typing.
 - R5, sign column. Always on, one cell (`option.signcolumn yes`); git and diagnostics share it, the most important wins: error, review, warning, AI, info, suggestion, git.
-- R6, diagnostic messages. After the code, on the cursor line only, dim and cut with `…`; other lines get the sign and a plain underline (errors and warnings only; curly and colored underlines are not reliable in the macOS terminal).
+- R6, diagnostic messages. After the code, on the cursor line only, dim and cut with `…`; other lines get the sign and a plain underline (errors and warnings only; curly and colored underlines are not reliable in the macOS terminal); links are underlined on reading surfaces only, where no diagnostic is drawn, the plain underline meaning a diagnostic everywhere else.
 - R7, order. Foundation and defects first, then the elements seen on every keystroke, then floats, lists, and screens; the queues in `docs/queue-feature.md` and `docs/queue-backlog.md` carry the order.
 
 ## 3. Color roles
@@ -62,10 +62,10 @@ One meaning per glyph. The AI owns `✦` and `◈`; nothing else uses them.
 | `◈` | The AI | AI only; no icon holds it |
 | `◇` | Any suggestion, language-server hints included | |
 | `✖` | Error | Shape first; the status bar's counts and the sign cell both read `✖ ▲ ◆ ◇` (error, warning, information, hint) |
-| `▲` | Warning | Not `⚠`, which can turn into an emoji on the Mac |
+| `▲` | Warning | Not `⚠`, which can turn into an emoji on the Mac; in a sign, a count, or a callout, never an arrowhead |
 | `◆` | Information | No other icon holds it |
 | `▎` sapphire | This row: the selected row of every list | Full-width selection fill, bold label; the git signs also use the bar, on the sign column, a surface that is no list and in green or cyan (below) |
-| `│` solid | The cursor's indent block (GUIDE_SCOPE); a split between two windows of one color (BORDER), in the style of `option.winborder` (`║` under `double`, `|` under ascii) | Never a row mark |
+| `│` solid | The cursor's indent block (GUIDE_SCOPE); a split between two windows of one color (BORDER), in the style of `option.winborder` (`║` under `double`, `|` under ascii); the lifeline of a drawing, dim | Never a row mark: a drawing's line, never the mark of a row |
 | `┊` | An indent guide (GUIDE) | Faint everywhere |
 | `┃` | A scrollbar thumb | Nothing else is heavy |
 | `●` after a name | State: a tab's modified mark, the language server, the AI | After the label |
@@ -73,12 +73,23 @@ One meaning per glyph. The AI owns `✦` and `◈`; nothing else uses them.
 | `M A ? D` | Git state, right-aligned: M cyan, A green, ? dim, D red; a folder with changes shows a cyan dot | |
 | `▎` green or cyan, `▁▔` red | Git signs in the sign column: added, changed, deleted | A diagnostic glyph wins the cell; `▁` is a deletion below the line above it, `▔` one at the top of the file, drawn on the first line; the `▎` is the selected row's bar in another surface and color (below) |
 | `▸` `▾` | A fold's closed gap; the chevrons of the tree | Faint |
-| `⋯` | A closed fold's count (`⋯ 12 lines`, dim) | |
+| `⋯` | A closed fold's count (`⋯ 12 lines`, dim), and the front-matter row's count (`⋯ 4 keys`, dim) | The front-matter row is a count as the closed fold's is |
 | `›` | A separator in the winbar (faint), the lead of a query, the user's words in the AI panel (sapphire) | Never a selection mark |
 | `…` | Cut text, dim; a slow request while loading: the status bar's progress reads its label, a dim `…`, and one spinner cell (`...` and `|/-\` in ascii) | The spinner's frames are in section 1, Motion |
-| `↪` | A wrapped row | Faint |
+| `↪` | A wrapped row; also wrapped code rows on reading surfaces | Faint |
 | `→` `·` `␣` | Whitespace marks, off by default | GUIDE |
+| `·` | The separator of a reading label such as `diagram · not drawn`, faint | Beside the whitespace mark, which is off by default, in the same glyph and another place: a label's, never a row's |
 | `⌫` | Back, in the key hints' border | |
+| `•` | A bullet of a list on a reading surface | Drawn in the faint tone; a nested level takes `◦` |
+| `◦` | A level-2 bullet, the bullet of a nested list on a reading surface | Drawn in the faint tone |
+| `○` | An open task of a task list on a reading surface | Drawn in the faint tone |
+| `✓` | A done task of a task list on a reading surface | Drawn in the dim tone, so a finished item recedes |
+| `¹` | A footnote reference, in the superscript digits `¹²³⁴⁵⁶⁷⁸⁹⁰`, and the number of its note | Drawn in the dim tone |
+| `──────` | The 6-cell rule: a thematic break on a reading surface | Drawn in the faint tone, centred in the measure; never a frame or an underline |
+| `╭╮╰╯` | The corners of a float's frame (BORDER), and of the rounded nodes and block frames of a drawing | A drawing's nodes and block frames are drawn only inside a drawing, in the faint tone |
+| `─` `│` | The solid lines of a drawing | Drawn only inside a drawing, dim; `│` is never a row mark, as its row says |
+| `┄` `┆` | The dotted lines and replies of a drawing | Drawn only inside a drawing, dim |
+| `▶◀▲▼` | The arrowheads of a drawing | Drawn in dim, only inside a drawing: an arrowhead beside the warning `▲`, which is drawn in a sign, a count, or a callout and never in a drawing |
 | `▀` | The start screen's gem, two colored halves per cell | Sapphire sparkle |
 
 Completion kinds are letters, the same in the unicode and ascii sets, so the kind icons share no mark with the table above. The glyph audit settled each clash with one meaning:
@@ -129,3 +140,4 @@ The element notes of the decided design, for a change that touches one.
 - Key hints. Docked at the bottom above the status bar, four columns, titled `␣ leader` on the left with `⌫ back Esc close` in the border; groups (`+files`) in sapphire, single actions in plain text, short labels; pending keys show dim at the right of the command line. Two key styles: bold when the surface waits for that key, plain when it is only available.
 - Messages and prompts. A confirmation shows the destructive verb in bold red, `y` and `n` in sapphire, nothing preselected, Enter alone meaning no. The command line prompt is dim in column 1 with a bar cursor; the match count and pending keys are dim at the right.
 - Vertical marks. Reduce to the guide `┊`, scope and splits `│`, and the row `▎`.
+- Reading view. A page, not a buffer: a centred measure of 72 columns with a left margin of whole cells (figures may grow to the window less 4), the tone ladder (the text in its own tone, the title bold, minor headings, quotes, and struck text dim, bullets, rules, and labels faint, a code span and a code band on the raise), no boxes (no frame around code, a table, or a quote, no bar, no underline under a heading), links underlined and strong text bold as sections 1 and R6 say, and the reading winbar and status bar (the file name, a faint separator, and the section; the pill, `reading`, and the position) in place of the editor's. The tones are the palette's roles as they are; the keyword colour is not part of this view.
