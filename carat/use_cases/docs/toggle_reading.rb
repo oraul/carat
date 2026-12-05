@@ -13,8 +13,8 @@ module Carat
   module UseCases
     # <leader>dr: in a window showing a Markdown file (a path ending in .md
     # or .markdown, in any case), shows the file as reading text in a
-    # scratch buffer owned by OWNER and titled TITLE and the path: the
-    # rows and styles FormatDocs gives with the reading caps for the
+    # scratch buffer owned by Buffer::READING_OWNER and titled
+    # Buffer::READING_TITLE and the path: the rows and styles FormatDocs gives with the reading caps for the
     # reading surface of the window's width (DocsSurface.reading), its
     # fenced blocks drawn as bands only where the terminal shows more than
     # 16 colours and NO_COLOR is not set, loaded
@@ -25,11 +25,9 @@ module Carat
     # its title names again, its cursor where it was left. Any other
     # buffer, or a file closed meanwhile, is refused with a message.
     class ToggleReading
-      OWNER = "reading"
-      TITLE = "[reading] "
       NOT_MARKDOWN = "Not a Markdown buffer"
       CLOSED = "The Markdown file is closed"
-      private_constant :OWNER, :TITLE, :NOT_MARKDOWN, :CLOSED
+      private_constant :NOT_MARKDOWN, :CLOSED
 
       attr_reader :buffers #: Domain::BufferList
       attr_reader :format_docs #: FormatDocs
@@ -46,15 +44,15 @@ module Carat
       def call(state, command)
         window = state.window
         source = window.buffer
-        return back(source) if source.owner == OWNER
+        return back(source) if source.reading?
         path = source.path_text
         return Outcome.failure(NOT_MARKDOWN) unless markdown?(path)
         text = Domain::MarkdownText.gather(source.lines, Domain::MarkdownText::READING_RAW_LIMIT)
         band = !@terminal.no_color? && @terminal.colors > Domain::ColorDepth::COLORS_16
         docs = @format_docs.call(state, text, Domain::MarkdownText::READING_RAW_LIMIT, Domain::MarkdownText::READING_ROW_LIMIT, Domain::DocsSurface.reading(window.width, band))
         buffer = Domain::Buffer.from_docs(docs.texts, docs.styles)
-        buffer.owner = OWNER
-        buffer.title = TITLE + path
+        buffer.owner = Domain::Buffer::READING_OWNER
+        buffer.title = Domain::Buffer::READING_TITLE + path
         @buffers.load(buffer)
         Outcome.none
       end
@@ -66,7 +64,7 @@ module Carat
       #: (Domain::Buffer) -> Outcome
       def back(view)
         title = view.title
-        path = title.byteslice(TITLE.bytesize, title.bytesize - TITLE.bytesize).to_s
+        path = title.byteslice(Domain::Buffer::READING_TITLE.bytesize, title.bytesize - Domain::Buffer::READING_TITLE.bytesize).to_s
         file = @buffers.for_path(path)
         return Outcome.failure(CLOSED) if file.nil?
         @buffers.load(file)

@@ -66,9 +66,12 @@ module Carat
     # marked_fold_copies pair each of them with a copy taken by
     # transaction_mark, which revert_to puts back. marked_row is the one
     # row of a plugin scratch buffer drawn as the current entry (-1 for
-    # none), cleared whenever the plugin replaces the lines. A Struct
-    # record: mutable, with a reader and a writer per member.
-    class Buffer < Struct.new(:lines, :path, :line_ending, :saved_change, :owner, :title, :keymap, :sign_layers, :changes, :id, :transaction, :last_transaction, :closed_count, :feed, :undo, :filetype, :syntax, :syntax_cache, :global_marks, :last_cursor, :diagnostics, :diagnostic_marks, :styles, :readonly, :listed, :fold_lists, :marked_folds, :marked_fold_copies, :marked_row, keyword_init: true)
+    # none), cleared whenever the plugin replaces the lines. outline is a
+    # reading view's headings, one string per row (a heading's text on its
+    # row, "" on any other; empty for every other buffer), which the winbar
+    # reads the section from. A Struct record: mutable, with a reader and a
+    # writer per member.
+    class Buffer < Struct.new(:lines, :path, :line_ending, :saved_change, :owner, :title, :keymap, :sign_layers, :changes, :id, :transaction, :last_transaction, :closed_count, :feed, :undo, :filetype, :syntax, :syntax_cache, :global_marks, :last_cursor, :diagnostics, :diagnostic_marks, :styles, :readonly, :listed, :fold_lists, :marked_folds, :marked_fold_copies, :marked_row, :outline, keyword_init: true)
       # @rbs @lines: Array[String]
       # @rbs @path: String?
       # @rbs @line_ending: String
@@ -98,6 +101,7 @@ module Carat
       # @rbs @marked_folds: Array[untyped]
       # @rbs @marked_fold_copies: Array[untyped]
       # @rbs @marked_row: Integer
+      # @rbs @outline: Array[String]
 
       # Every member is stored through its writer after super(), so the
       # empty sign list takes the pinned type: Spinel's keyword super of a
@@ -137,6 +141,7 @@ module Carat
         self.marked_folds = []
         self.marked_fold_copies = []
         self.marked_row = -1
+        self.outline = []
       end
 
       # Has splice move folds, a window's, with every edit; once only.
@@ -269,6 +274,27 @@ module Carat
         return 0 if current.nil? || current == "/"
         slash = current.byterindex("/")
         slash.nil? ? 0 : slash + 1
+      end
+
+      # The owner of a reading view (ToggleReading), and the start of its
+      # title, which the file's path follows.
+      READING_OWNER = "reading"
+      READING_TITLE = "[reading] "
+
+      # Whether the buffer is a reading view of a Markdown file.
+      #: () -> bool
+      def reading?
+        owner == READING_OWNER
+      end
+
+      # The byte of a reading view's title where the viewed file's name
+      # starts: past READING_TITLE and the path's last slash. An index, not
+      # the name, so the winbar allocates nothing for it every frame.
+      #: () -> Integer
+      def reading_name_start
+        from = READING_TITLE.bytesize
+        slash = title.byterindex("/")
+        slash.nil? || slash < from ? from : slash + 1
       end
 
       # The byte where the folder holding the file starts, as the buffer
