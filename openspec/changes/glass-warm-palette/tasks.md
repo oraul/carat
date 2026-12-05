@@ -9,7 +9,7 @@
 ## 2. The final values and the seven new roles (sprint task 3)
 
 - [x] 3.1 Add RAISE, RAISE_FLOAT, SHADOW, SHADOW_FG, RAW_FG, BAND, and PILL to all eight palettes, ROLES 57 [sprint 3] (test: make test-one T=test/domain_theme_roles.rb)
-- [ ] 3.2 Give carat-dark and carat-light the Glass warm values, the pins rewritten once, MARK the accent [sprint 3] (test: make test-one T=test/domain_theme.rb)
+- [x] 3.2 Give carat-dark and carat-light the Glass warm values, the pins rewritten once, MARK the accent [sprint 3] (test: make test-one T=test/domain_theme.rb)
 
 ## 3. The shared groups (sprint task 4)
 
