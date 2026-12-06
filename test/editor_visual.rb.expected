@@ -155,12 +155,16 @@ ok   P pads a short row
 ok   rows past the end are added
 ok   a count repeats every row
 ok   a narrow row is padded to the block's width
-ok   charwise indicator
-ok   linewise indicator
-ok   blockwise indicator
-ok   a pending count shows at the right
-ok   a pending register shows at the right
-ok   leaving clears the indicator
+ok   charwise
+ok   linewise
+ok   blockwise
+ok   a pending count
+ok   a pending register
+ok   the colon prompt
+ok   a search
+ok   a backward search
+ok   the range prompt of a visual mode
+ok   the hit-enter question after a listing
 ok   p with an empty register reports E353
 ok   visual mode alone does not modify the buffer
-editor_visual: 165 passed, 0 failed
+editor_visual: 169 passed, 0 failed

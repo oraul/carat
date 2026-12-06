@@ -223,21 +223,6 @@ module EditorVisualTest
       [h.lines, h.cursor]
     end
 
-    # The mode line: rows are [label, keys, [first characters of the message row, its last character]].
-    t.table([
-      ["charwise indicator", "v", ["-- VISUAL --", "-"]],
-      ["linewise indicator", "V", ["-- VISUAL LINE --", "-"]],
-      ["blockwise indicator", "<C-v>", ["-- VISUAL BLOCK --", "-"]],
-      ["a pending count shows at the right", "v2", ["-- VISUAL --", "2"]],
-      ["a pending register shows at the right", "v\"a", ["-- VISUAL --", "a"]],
-      ["leaving clears the indicator", "v<Esc>", ["", ""]]
-    ]) do |keys|
-      h = editor("abc\n")
-      h.type(keys)
-      row = h.message_row
-      [row.split("  ")[0].to_s, row.empty? ? "" : row[row.length - 1, 1]]
-    end
-
     # Scenario "The visual modes echo nothing on the command line": the pill says the mode, so the message
     # row stays blank in every visual mode, a pending count or register alone standing at the right.
     t.table([

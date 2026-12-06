@@ -1215,7 +1215,7 @@ module AdaptersFramePresenterTest
     # Scenario: Visual block indicator (the blockwise mode line below).
     f = visual_frame(["abc"], D::Mode::VISUAL, [0, 0], [0, 1])
     t.assert_equal([VIS, NOR, NOR, NOR], highlights(f, 0, 4), "charwise: the anchor's cell is selected, the cursor's cell keeps its highlight")
-    t.assert_equal("-- VISUAL --", f.row_text(5), "the charwise mode line")
+    t.assert_equal("", f.row_text(5), "the charwise mode line is blank, the pill says the mode")
     f = visual_frame(["ab", "cd"], D::Mode::VISUAL, [0, 1], [1, 0])
     t.assert_equal([NOR, VIS, VIS], highlights(f, 0, 3), "charwise across lines selects the first row's line end")
     t.assert_equal([NOR, NOR, NOR], highlights(f, 1, 3), "and stops at the cursor on the last row")
@@ -1225,21 +1225,21 @@ module AdaptersFramePresenterTest
     f = visual_frame(["ab", "cd"], D::Mode::VISUAL_LINE, [0, 0], [0, 0])
     t.assert_equal([NOR, VIS, VIS], highlights(f, 0, 3), "linewise selects the whole row and its line end")
     t.assert_equal([NOR, NOR, NOR], highlights(f, 1, 3), "but not the next row")
-    t.assert_equal("-- VISUAL LINE --", f.row_text(5), "the linewise mode line")
+    t.assert_equal("", f.row_text(5), "the linewise mode line is blank")
     f = visual_frame(["", "x"], D::Mode::VISUAL_LINE, [1, 0], [0, 0])
     t.assert_equal([NOR, VIS], [f.cell(0, 6).hl, f.cell(1, 7).hl], "an empty line shows its selected line end, under the cursor here")
     f = visual_frame(["abcd", "a\tb", "abcd"], D::Mode::VISUAL_BLOCK, [0, 1], [2, 2])
     t.assert_equal([NOR, VIS, VIS, NOR], highlights(f, 0, 4), "blockwise: the block's columns on the first row")
     t.assert_equal([NOR, VIS, VIS, NOR, NOR], highlights(f, 1, 5), "a tab is selected only in the block's columns")
     t.assert_equal([NOR, VIS, NOR, NOR], highlights(f, 2, 4), "the cursor's cell keeps its highlight")
-    t.assert_equal("-- VISUAL BLOCK --", f.row_text(5), "the blockwise mode line")
-    # Scenario: The visual indicators are in ModeMsg. Each of the three
-    # indicators is drawn in ModeMsg, from its first cell to its last.
-    t.assert_equal([D::Highlight::MESSAGE_MODE, D::Highlight::MESSAGE_MODE, D::Highlight::MESSAGE_MODE], [f.cell(5, 0).hl, f.cell(5, 5).hl, f.cell(5, 17).hl], "the blockwise indicator is in ModeMsg")
+    t.assert_equal("", f.row_text(5), "the blockwise mode line is blank")
+    # Scenario: The visual modes echo nothing. No cell of the message row
+    # is in ModeMsg in any of the three modes.
+    t.assert_equal([D::Highlight::NORMAL, D::Highlight::NORMAL], [f.cell(5, 1).hl, f.cell(5, 8).hl], "the blockwise mode draws no indicator")
     f = visual_frame(["abc"], D::Mode::VISUAL, [0, 0], [0, 1])
-    t.assert_equal([D::Highlight::MESSAGE_MODE, D::Highlight::MESSAGE_MODE], [f.cell(5, 0).hl, f.cell(5, 11).hl], "the charwise indicator is in ModeMsg")
+    t.assert_equal([D::Highlight::NORMAL, D::Highlight::NORMAL], [f.cell(5, 1).hl, f.cell(5, 8).hl], "the charwise mode draws no indicator")
     f = visual_frame(["ab", "cd"], D::Mode::VISUAL_LINE, [0, 0], [0, 0])
-    t.assert_equal([D::Highlight::MESSAGE_MODE, D::Highlight::MESSAGE_MODE], [f.cell(5, 0).hl, f.cell(5, 16).hl], "the linewise indicator is in ModeMsg")
+    t.assert_equal([D::Highlight::NORMAL, D::Highlight::NORMAL], [f.cell(5, 1).hl, f.cell(5, 8).hl], "the linewise mode draws no indicator")
     f = visual_frame(["a中b", "abcd"], D::Mode::VISUAL_BLOCK, [0, 1], [1, 1])
     t.assert_equal([NOR, VIS, VIS, NOR], highlights(f, 0, 4), "a wide character fills the block's two columns")
     t.assert_equal([NOR, NOR, VIS, NOR], highlights(f, 1, 4), "the same columns on the next row")

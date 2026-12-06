@@ -226,22 +226,22 @@ ok   The bar counts wide characters and the prompt: after a one-cell character
 ok   The bar counts wide characters and the prompt: at the start, after the prompt
 ok   an ex command line keeps its colon
 ok   charwise: the anchor's cell is selected, the cursor's cell keeps its highlight
-ok   the charwise mode line
+ok   the charwise mode line is blank, the pill says the mode
 ok   charwise across lines selects the first row's line end
 ok   and stops at the cursor on the last row
 ok   with the cursor first, its row is selected after it
 ok   and the anchor's row up to the anchor
 ok   linewise selects the whole row and its line end
 ok   but not the next row
-ok   the linewise mode line
+ok   the linewise mode line is blank
 ok   an empty line shows its selected line end, under the cursor here
 ok   blockwise: the block's columns on the first row
 ok   a tab is selected only in the block's columns
 ok   the cursor's cell keeps its highlight
-ok   the blockwise mode line
-ok   the blockwise indicator is in ModeMsg
-ok   the charwise indicator is in ModeMsg
-ok   the linewise indicator is in ModeMsg
+ok   the blockwise mode line is blank
+ok   the blockwise mode draws no indicator
+ok   the charwise mode draws no indicator
+ok   the linewise mode draws no indicator
 ok   a wide character fills the block's two columns
 ok   the same columns on the next row
 ok   after $ the block reaches every row's end

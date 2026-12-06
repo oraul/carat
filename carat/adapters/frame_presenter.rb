@@ -332,6 +332,7 @@ module Carat
         if listed
           back.cursor_row = rows - 1
           back.cursor_col = clamp(HIT_ENTER.length, cols - 1)
+          back.cursor_shape = :bar
         end
         if listed || start
           back.layout.clear
@@ -553,8 +554,9 @@ module Carat
       end
 
       # The cursor shape of a mode: a bar in insert mode and on the
-      # command line, which every query prompt shares, an underline in
-      # replace mode, a block in every other.
+      # command line, which every query prompt shares (the hit-enter
+      # question takes it in call), an underline in replace mode, a block
+      # in every other.
       #: (Symbol) -> Symbol
       def shape_of(mode)
         return :bar if mode == Domain::Mode::INSERT || mode == Domain::Mode::CMDLINE
@@ -1265,12 +1267,6 @@ module Carat
           frame.put(frame_row, 0, HIT_ENTER, Domain::Highlight::QUESTION)
         elsif !state.message.empty?
           paint_message_text(frame, frame_row, state)
-        elsif state.mode == Domain::Mode::VISUAL
-          frame.put(frame_row, 0, "-- VISUAL --", Domain::Highlight::MESSAGE_MODE)
-        elsif state.mode == Domain::Mode::VISUAL_LINE
-          frame.put(frame_row, 0, "-- VISUAL LINE --", Domain::Highlight::MESSAGE_MODE)
-        elsif state.mode == Domain::Mode::VISUAL_BLOCK
-          frame.put(frame_row, 0, "-- VISUAL BLOCK --", Domain::Highlight::MESSAGE_MODE)
         end
         showcmd = showcmd_text
         if showcmd.empty?
