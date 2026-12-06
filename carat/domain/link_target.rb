@@ -55,7 +55,8 @@ module Carat
       # angle-bracket form is passed whole, so a ")" inside it is part of
       # the target; after it parentheses are counted, so a balanced pair
       # stays in the target, and a backslash skips the byte it escapes. A
-      # target whose parentheses never balance ends at the first ")".
+      # target whose parentheses never balance ends at the first ")",
+      # searched from the next boundary when from is inside a character.
       #: (String, Integer) -> Integer
       def self.close(text, from)
         len = text.bytesize
@@ -82,7 +83,7 @@ module Carat
           end
           i += 1
         end
-        first = text.byteindex(")", from)
+        first = text.byteindex(")", Utf8.boundary(text, from))
         first.nil? ? -1 : first.to_i
       end
 
