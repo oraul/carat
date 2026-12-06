@@ -6,4 +6,4 @@
 
 ## 2. The docs say the shared rule
 
-- [ ] 2.1 Say the shared command rule in the tdd sentence of docs/workflow.md and the tdd header of tools/workflow.sh [sprint 2] (test: sh tools/workflow_test.sh tdd-docs tdd-header)
+- [x] 2.1 Say the shared command rule in the tdd sentence of docs/workflow.md and the tdd header of tools/workflow.sh [sprint 2] (test: sh tools/workflow_test.sh tdd-docs tdd-header)
