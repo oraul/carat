@@ -110,6 +110,17 @@ module AdaptersScreenPresenterTest
     screen.present(changed)
     third = terminal.last_write
     t.assert_true(third.include?("\e[3;1H#{sgr256(H::STATUS)}three"), "changed row is written with its highlight")
+
+    # Scenario: Every frame is bracketed in synchronized output, never queried: a full, an
+    # incremental, and an unchanged frame each begin with CSI ? 2026 h and the cursor hide and end
+    # with the cursor show and CSI ? 2026 l, all in the one write, and nothing asks the terminal.
+    [["a full frame", first], ["the same frame again", second], ["an incremental frame", third]].each do |row|
+      out = row[1].to_s
+      t.assert_true(out.start_with?("\e[?2026h\e[?25l"), "the begin bracket opens #{row[0]} and the cursor hide follows it")
+      t.assert_true(out.end_with?("\e[?25h\e[?2026l"), "the cursor show closes #{row[0]} and the end bracket follows it")
+      t.assert_equal([0, out.length - 8], [out.index("\e[?2026h").to_i, out.rindex("\e[?2026l").to_i], "#{row[0]} holds its one bracket pair, first and last")
+    end
+    t.assert_equal(false, terminal.output.include?("$p"), "no output holds a mode query")
     t.assert_equal(false, third.include?("hello"), "unchanged row is not written")
     t.assert_true(third.include?("\e[6 q"), "bar shape is emitted when it changes")
     changed.cursor_shape = :underline
@@ -165,6 +176,7 @@ module AdaptersScreenPresenterTest
     screen.leave
     t.assert_equal(1, terminal.left, "leave reaches the terminal")
     t.assert_true(terminal.output.end_with?("\e[0m\e[0 q\e[?25h\e[?1049l"), "leave restores the terminal's own cursor shape, shows it, and restores the main screen last")
+    t.assert_true(terminal.output.end_with?("\e[?1049l\e[?2026l"), "leave ends with the synchronized output end, so a cut-off frame never leaves updates held")
     t.assert_true(terminal.output.start_with?("\e[?1049h"), "output begins with the alternate screen")
     # Scenario: Bracketed paste sequences.
     t.assert_true(terminal.output.include?("\e[?2004l\e[0m\e[0 q"), "leave turns bracketed paste off before restoring the terminal")
