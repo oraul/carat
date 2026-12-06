@@ -41,4 +41,4 @@
 
 ## 8. Search (sprint task 6)
 
-- [ ] 8.1 Search the drawn text with /, ?, n, and N [sprint 6] (test: make test-one T=test/use_cases_reading_search.rb)
+- [x] 8.1 Search the drawn text with /, ?, n, and N [sprint 6] (test: make test-one T=test/use_cases_reading_search.rb)
