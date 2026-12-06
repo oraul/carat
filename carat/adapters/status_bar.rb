@@ -27,11 +27,11 @@ module Carat
     # the percent step back in StatusLineDim, the quiet PANEL_DIM text, so
     # the bold runs are the file and the position. The pill of normal
     # mode is a quiet fill, a strong one meaning another mode. The
-    # server's state is one dot after its name, in the state's group,
-    # with the command a crash or an untrusted
-    # directory names after it. An empty slot (branch, diagnostics, lsp, file
-    # type, a plugin without a segment) takes no cells but keeps its
-    # place in the order.
+    # server's state is shown by its name, an ellipsis while it starts,
+    # and the error glyph before the name of a crash, with no dot, and
+    # the command a crash or an untrusted directory names after it. An
+    # empty slot (branch, diagnostics, lsp, file type, a plugin without
+    # a segment) takes no cells but keeps its place in the order.
     #
     # The bar of a reading view has no file, file type, encoding, or
     # position: after the pill it holds READING_TEXT in the quiet
