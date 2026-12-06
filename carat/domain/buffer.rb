@@ -71,9 +71,11 @@ module Carat
     # row, "" on any other; NO_OUTLINE for every other buffer), which the winbar
     # reads the section from. sources is a reading view's source line per
     # row (NO_SOURCES for every other buffer), which the toggle back to the
-    # file reads the cursor's line from. A Struct record: mutable, with a reader and a
+    # file reads the cursor's line from, and figures whether each row is a
+    # figure's, a table's or a code band's (NO_FIGURES for every other
+    # buffer), which the row ruler reads. A Struct record: mutable, with a reader and a
     # writer per member.
-    class Buffer < Struct.new(:lines, :path, :line_ending, :saved_change, :owner, :title, :keymap, :sign_layers, :changes, :id, :transaction, :last_transaction, :closed_count, :feed, :undo, :filetype, :syntax, :syntax_cache, :global_marks, :last_cursor, :diagnostics, :diagnostic_marks, :styles, :readonly, :listed, :fold_lists, :marked_folds, :marked_fold_copies, :marked_row, :outline, :sources, keyword_init: true)
+    class Buffer < Struct.new(:lines, :path, :line_ending, :saved_change, :owner, :title, :keymap, :sign_layers, :changes, :id, :transaction, :last_transaction, :closed_count, :feed, :undo, :filetype, :syntax, :syntax_cache, :global_marks, :last_cursor, :diagnostics, :diagnostic_marks, :styles, :readonly, :listed, :fold_lists, :marked_folds, :marked_fold_copies, :marked_row, :outline, :sources, :figures, keyword_init: true)
       # @rbs @lines: Array[String]
       # @rbs @path: String?
       # @rbs @line_ending: String
@@ -105,6 +107,7 @@ module Carat
       # @rbs @marked_row: Integer
       # @rbs @outline: Array[String]
       # @rbs @sources: Array[Integer]
+      # @rbs @figures: Array[bool]
 
       # Every member is stored through its writer after super(), so the
       # empty sign list takes the pinned type: Spinel's keyword super of a
@@ -146,6 +149,7 @@ module Carat
         self.marked_row = -1
         self.outline = NO_OUTLINE
         self.sources = NO_SOURCES
+        self.figures = NO_FIGURES
       end
 
       # Has splice move folds, a window's, with every edit; once only.
@@ -290,11 +294,22 @@ module Carat
       # The source lines of every buffer that is no reading view, shared as
       # NO_OUTLINE is.
       NO_SOURCES = [0]
+      # The figure flags of every buffer that is no reading view, shared.
+      NO_FIGURES = [false]
 
       # Whether the buffer is a reading view of a Markdown file.
       #: () -> bool
       def reading?
         owner == READING_OWNER
+      end
+
+      # The source line the row ruler spans when the cursor is on row: the
+      # row's own, for a reading view's non-blank figure row, else -1. The
+      # rows of the view's figure with that source line are the ruler.
+      #: (Integer) -> Integer
+      def ruler_line(row)
+        return -1 unless reading? && row >= 0 && row < figures.length && row < sources.length && figures[row] && !line(row).empty?
+        sources[row]
       end
 
       # The byte of a reading view's title where the viewed file's name

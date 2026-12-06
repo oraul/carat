@@ -61,7 +61,10 @@ module Carat
     # is lifted onto the cursor-line layer of groups from the window's left
     # edge, the gutter included, to its right edge, its number in
     # CursorLineNr, the layer being an input of the row like its cursor
-    # column. With
+    # column; in a reading view the cursor's row of a table, a record, or
+    # a code band lifts, with it, every non-blank row of that figure drawn
+    # from the same source line (the row ruler), but at 16 colors, where
+    # the cursor line is an underline, the cursor's row alone. With
     # indentguides a file window's rows (not a plugin's buffer, a float,
     # or the start screen) show IndentGuides after their tokens, the key
     # of a row's guides an input of the row and the guides' settings part
@@ -604,6 +607,7 @@ module Carat
         search = @drawn
         surface = window.fixed_width ? Domain::Highlight::SIDEBAR_LAYER : 0
         lit = current && options.cursorline && !selecting ? Domain::Highlight::CURSOR_LINE_LAYER : surface
+        ruled = current && options.cursorline && !selecting && !@basic_colors ? buffer.ruler_line(cursor.row) : -1
         count = buffer.line_count
         guided = @guides.on? && !buffer.scratch? && !folded
         marked = @marks.on? && !buffer.scratch?
@@ -654,6 +658,8 @@ module Carat
             number = number_shown(row, cursor.row, options, gutter, signs)
             if row == cursor.row
               cur = cursor.col
+              layer = lit
+            elsif ruled >= 0 && buffer.ruler_line(row) == ruled
               layer = lit
             end
             select_columns(selection, buffer, row, line, tabstop, block) if selecting

@@ -62,6 +62,7 @@ module Carat
         buffer.owner = Domain::Buffer::READING_OWNER
         buffer.outline = docs.outline
         buffer.sources = docs.sources
+        buffer.figures = docs.figures
         buffer.title = Domain::Buffer::READING_TITLE + path
         @buffers.load(buffer)
         row = row_of(docs, line)
