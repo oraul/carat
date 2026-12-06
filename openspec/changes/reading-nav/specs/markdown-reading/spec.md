@@ -72,3 +72,71 @@ When a table cannot be fitted to the measure or the figure width (the reading vi
 #### Scenario: A narrow table right after text
 - **WHEN** a table that cannot fit directly follows a paragraph line
 - **THEN** the paragraph line keeps its own row and the records follow it after one blank row
+
+### Requirement: The reading view draws headings in their style
+In the reading view a heading SHALL read as its text with no marker, colour, or underline, starting at the page's left edge and wrapping at the measure under its first word: the first level-one heading in `@markup.heading.title` (the text colour, bold), a level-one to level-three heading in `@markup.heading` (the text colour, bold at every depth), and a level-four to level-six heading in `@markup.heading.minor` (dim, regular). No level SHALL have a group or a colour of its own.
+
+#### Scenario: A heading in the reading view
+- **WHEN** the reading view of a Markdown file holding the line `## Title` shows
+- **THEN** its row reads `Title`, drawn in `@markup.heading`
+
+#### Scenario: The first level one heading is the title
+- **WHEN** the reading view of a Markdown file holding `# Guide`, a paragraph, and `# Other` shows
+- **THEN** `Guide` is drawn in `@markup.heading.title` with one blank row below it, and `Other` in `@markup.heading`
+
+#### Scenario: Minor headings take their tone
+- **WHEN** the reading view of a Markdown file holding a level-three and a level-four heading shows
+- **THEN** the level-three heading is drawn in `@markup.heading` and the level-four heading in `@markup.heading.minor`, neither with a marker
+
+#### Scenario: A heading wraps under its first word
+- **WHEN** a heading longer than the measure shows
+- **THEN** it wraps at the measure and each row starts at the left margin
+
+#### Scenario: A later heading is bold
+- **WHEN** the reading view of a Markdown file holding a title and a level-one, a level-two, a level-three, and a level-four heading shows in `carat-dark`
+- **THEN** the title and the level-one to level-three headings are drawn in the text color and bold at 24 bits, 256 colors, and 16 colors, and the level-four heading dim and regular
+
+### Requirement: The reading view draws quotes in dim with no bar
+In the reading view a block quote SHALL be drawn in `@markup.quote` (dim and italic), indented 3 cells per depth with no bar at any depth, and a wrapped quote SHALL continue at its text column. A callout (the quote a callout tag opens, its later paragraphs and list items too) SHALL take no `@markup.quote`: its text is drawn in the text color, regular.
+
+#### Scenario: A quote has no bar
+- **WHEN** the reading view of a Markdown file holding a quote and a quote inside it shows
+- **THEN** their rows start 3 and 6 cells in, drawn in `@markup.quote`, and no row holds `│` or `|`
+
+#### Scenario: A wrapped quote hangs at its text column
+- **WHEN** a quote longer than the measure shows
+- **THEN** each later row starts at the quote's text column
+
+#### Scenario: A callout is drawn in full strength
+- **WHEN** the reading view of a Markdown file holding the callout `> [!WARNING]` with the text `Take care.`, a second paragraph of the callout after a bare `>` line, and a plain quote after a blank line shows
+- **THEN** no row of the callout holds `@markup.quote`, its text starts 3 cells in in the text color, and the plain quote's row keeps `@markup.quote`
+
+### Requirement: The reading view names a callout by its kind
+In the reading view a GitHub callout (`[!NOTE]`, `[!TIP]`, `[!IMPORTANT]`, `[!WARNING]`, or `[!CAUTION]`) SHALL drop its bracket tag and start with its kind word (`Note`, `Tip`, `Important`, `Warning`, `Caution`) in `@markup.heading.minor`, a warning or a caution first drawing `▲` (`!` under ascii) in the warning tone and a space. Any other tag SHALL stay text.
+
+#### Scenario: A callout names its kind
+- **WHEN** the reading view of a Markdown file holding the quote `> [!NOTE]` and `> Keep this.`, and another holding `> [!WARNING]` and `> Take care.`, shows
+- **THEN** the rows read `Note Keep this.` and `▲ Warning Take care.`, the kind words in `@markup.heading.minor` and the triangle in the warning tone, with no bracket tag
+
+#### Scenario: An unknown callout tag stays text
+- **WHEN** the reading view of a Markdown file holding the quote `> [!OTHER] text` shows
+- **THEN** the row keeps `[!OTHER] text`
+
+### Requirement: The reading view keeps one rhythm of blank rows
+In the reading view the blank rows between blocks SHALL follow one rule: two before a later level-one and a level-two heading, one before a level-three heading and before every other block (a paragraph, a list, a quote, a callout, a rule, a table, a code band), none after a level-three heading, one after the title and after every other heading but level three, and one after every table, code band, and rule. Lines of one block, such as the items of a list, SHALL stay adjacent, and a blank run SHALL read as at most two rows. A code band SHALL have no padding row inside it.
+
+#### Scenario: A block that follows another has one blank row before it
+- **WHEN** the reading view of a Markdown file holding a paragraph, a list, a quote, a callout, and a paragraph, each directly after the one before with no blank line between, shows
+- **THEN** one blank row stands between each two of them, and none between the items of the list
+
+#### Scenario: A band and a table are parted from the text around them
+- **WHEN** a paragraph, a fenced block, and a paragraph follow one another with no blank line between them
+- **THEN** one blank row stands before the band and one after it, and none inside it
+
+#### Scenario: Nothing follows a level three heading
+- **WHEN** the reading view of a Markdown file holding a level-three heading, a blank line, and a paragraph shows
+- **THEN** the paragraph's row follows the heading's with no blank row between
+
+#### Scenario: A blank run reads as two rows at most
+- **WHEN** a paragraph, a band, and a level-two heading follow one another with blank lines between them
+- **THEN** one blank row stands between the paragraph and the band and two between the band and the heading

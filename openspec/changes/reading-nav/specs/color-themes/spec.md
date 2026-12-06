@@ -9,7 +9,7 @@ The group table SHALL hold fourteen markup groups after the file-icon groups: Ne
 
 #### Scenario: The markup groups' looks
 - **WHEN** `one_dark` is drawn
-- **THEN** `@markup.heading` is the text color with no bold at 24 bits and 256 colors (bold at 16 colors, where nothing else shows it), `@markup.strong` the text color and bold, `@markup.italic` the text color and italic, `@markup.raw` its own text color (`RAW_FG`) on the raise (`RAISE`, the float's own `RAISE_FLOAT` inside a float), `@markup.link.label` the text color and underlined, and `@markup.raw.block` dim gray
+- **THEN** `@markup.heading` is the text color and bold at every depth, `@markup.strong` the text color and bold, `@markup.italic` the text color and italic, `@markup.raw` its own text color (`RAW_FG`) on the raise (`RAISE`, the float's own `RAISE_FLOAT` inside a float), `@markup.link.label` the text color and underlined, and `@markup.raw.block` dim gray
 
 #### Scenario: The reading tones' looks
 - **WHEN** `carat-dark` is drawn
