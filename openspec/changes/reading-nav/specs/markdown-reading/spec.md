@@ -94,6 +94,63 @@ In the reading view, with `option.cursorline` set and the cursor on a row of a t
 - **WHEN** the terminal shows 16 colors and the cursor stands on a table row that wraps
 - **THEN** only the cursor's row carries the cursor line
 
+### Requirement: The reading view has a keymap scope of its own
+Configuration lines `keymap.reading <keys> <action>` SHALL bind in normal mode of a reading view's buffer and in no editor mode, as `keymap.pick` binds in a pick list, a later line winning and `none` removing a binding. The shipped defaults SHALL bind `q` to `docs.toggle_reading` and `i`, `a`, and `o` to `docs.edit_source`, `docs.edit_source_after`, and `docs.edit_source_below`. A project's file SHALL bind a `keymap.reading` line under the rules of its other lines: an action of the families it may bind, never a key sequence, and never an action that opens a prompt.
+
+#### Scenario: The shipped reading keys
+- **WHEN** the shipped configuration is read
+- **THEN** the reading keymap binds `q`, `i`, `a`, and `o` to the four actions, and the editor's normal keymap binds none of those four actions
+
+#### Scenario: A reading line binds only in the reading view
+- **WHEN** a configuration holds `keymap.reading x docs.toggle_reading`
+- **THEN** `x` is bound in the reading keymap, and `x` of the editor's normal mode is still its own binding
+
+#### Scenario: A project file's reading line
+- **WHEN** a project file holds a `keymap.reading` line for an action of a family it may bind, one for a key sequence to replay, and one for `mode.cmdline`
+- **THEN** the first is kept and the other two are reported and skipped
+
+### Requirement: The reading view cannot be edited
+A reading view SHALL refuse every edit: the keys `x`, `d`, `c`, `s`, `r`, `p`, `P`, `J`, `u`, `<C-r>`, `.`, `>`, `<`, `~`, the visual edits, and every entry into insert mode other than `i`, `a`, and `o` of the reading keymap SHALL leave the view's text unchanged and show one dim message, `reading view · ␣dr to edit` with the leader as the key hints show it. The refusal SHALL be made in the editing path, so an ex command (`:s`, `:d`, `:normal`) and a plugin's edit request on the view are refused the same way. Motions, scrolls, yanks, and searches SHALL work as everywhere else.
+
+#### Scenario: An edit key shows one dim message
+- **WHEN** the cursor stands on a row of text in a reading view and `x`, `dd`, `p`, `J`, `~`, `>>`, `u`, or `.` is typed
+- **THEN** the view's text is as before and the message row shows the dim message
+
+#### Scenario: An insert entry stays in normal mode
+- **WHEN** `I`, `A`, `O`, `s`, `S`, `C`, `R`, or `cc` is typed in a reading view
+- **THEN** the editor stays in normal mode, the text is as before, and the message row shows the dim message
+
+#### Scenario: A visual edit
+- **WHEN** a selection is made in a reading view and `d`, `c`, or `J` is typed
+- **THEN** the view's text is as before and the message row shows the dim message
+
+#### Scenario: An ex command and a plugin edit
+- **WHEN** `:s/a/b/`, `:d`, or `:normal x` runs on a reading view, or a plugin asks to edit it
+- **THEN** the view's text is as before and the refusal shows the same message
+
+#### Scenario: Motions are not edits
+- **WHEN** `j`, `k`, `<C-d>`, `<C-u>`, `gg`, `G`, and `yy` are typed in a reading view
+- **THEN** the cursor moves as it does in any buffer and the message row shows no refusal
+
+### Requirement: The reading view leaves for the source on q, i, a, and o
+In normal mode of a reading view, `q` SHALL leave the view as `<leader>dr` does, keeping the place; `i`, `a`, and `o` SHALL leave the view and open the source at the source line of the cursor's row in insert mode, `i` before the cursor, `a` after it, and `o` on a new line below the line, taking its indent when `autoindent` is set. The insert session SHALL be one undo step.
+
+#### Scenario: q leaves the view
+- **WHEN** `q` is typed in the reading view of `notes.md`
+- **THEN** the window shows `notes.md` in normal mode with the cursor on the source line of the view's cursor row
+
+#### Scenario: i opens the source in insert mode
+- **WHEN** the cursor stands on the row drawn from line 3 of the source and `i` is typed, then `X` and `<Esc>`
+- **THEN** the window shows the source in insert mode at line 3 before the typing, and line 3 holds the `X` afterwards, undone whole by one `u`
+
+#### Scenario: a appends
+- **WHEN** `a` is typed on a row drawn from line 3
+- **THEN** the source shows in insert mode with the cursor one column to the right of where `i` puts it
+
+#### Scenario: o opens a line below
+- **WHEN** `o` is typed on a row drawn from line 3, a line of one source line
+- **THEN** the source gains an empty line after line 3 and the cursor stands on it in insert mode
+
 ## MODIFIED Requirements
 
 ### Requirement: The reading view draws tables with no frame
