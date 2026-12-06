@@ -270,6 +270,18 @@ module AdaptersStatusBarTest
       theme = D::Themes.find(name, "theme", "")
       t.assert_true(theme.bg(H::STATUS_MODE_NORMAL) != theme.bg(H::STATUS) && theme.fg(H::STATUS_MODE_NORMAL) != theme.bg(H::STATUS_MODE_NORMAL) && theme.fg(H::STATUS) != theme.bg(H::STATUS), "#{name}: the pill stands out from the bar and both are readable")
     end
+    # Scenario: The NORMAL pill is quiet. The text color on the pill fill
+    # at 24 bits and 256 colors, black on index 4 at 16 colors, bold; the
+    # insert, visual, replace, and command pills keep their filled accents,
+    # so a fill means "not normal mode".
+    dark = D::Themes.find("carat-dark", "theme", "")
+    light = D::Themes.find("carat-light", "theme", "")
+    bold = D::Theme::BOLD
+    pill = H::STATUS_MODE_NORMAL
+    t.assert_equal([0xded6ca, 0x3d322b, bold, 0, 4, bold], [dark.fg(pill), dark.bg(pill), dark.attr(pill), dark.fg16(pill), dark.bg16(pill), dark.attr16(pill)], "carat-dark's NORMAL pill is the text color on the quiet fill, bold, black on index 4 at 16 colors")
+    t.assert_equal([0x2e2925, 0xdec5b1, bold, 0, 4, bold], [light.fg(pill), light.bg(pill), light.attr(pill), light.fg16(pill), light.bg16(pill), light.attr16(pill)], "carat-light's NORMAL pill is the text color on the quiet fill, bold, black on index 4 at 16 colors")
+    t.assert_equal([238, 223], [dark.bg256(pill), light.bg256(pill)], "the pill's fill at 256 colors is index 238 in carat-dark and 223 in carat-light")
+    t.assert_equal([0x9ab874, 0xa57fae, 0xc7798e, 0x8db4d6, true], [dark.bg(H::STATUS_MODE_INSERT), dark.bg(H::STATUS_MODE_VISUAL), dark.bg(H::STATUS_MODE_REPLACE), dark.bg(H::STATUS_MODE_COMMAND), dark.bg(H::STATUS_MODE_INSERT) != dark.bg(pill)], "the other pills keep their filled accents in carat-dark")
     ascii = scenario("modified")
     ascii.options.icons = "ascii"
     t.assert_equal(pad(" NORMAL  a.txt * ", right, 60), paint(ascii, 60).row_text(0), "option.icons ascii: the modified icon is an asterisk")
@@ -327,6 +339,11 @@ module AdaptersStatusBarTest
     t.assert_equal(pad(" NORMAL  a.txt ", "  hi   lo   utf-8   1:1  All ", 60), paint(s, 60).row_text(0), "both segments in the order they were set")
     t.assert_equal(pad(" NORMAL  a.txt ", "  hi " + "  utf-8 " + "  1:1 " + " All ", 39), paint(s, 39).row_text(0), "the segment of priority 10 goes before the encoding")
     t.assert_equal(pad(" NORMAL  a.txt ", "  hi ", 20), paint(s, 20).row_text(0), "the segment of priority 95 outlasts the position")
+    # Scenario: A plugin segment is quiet: its text and its closing space
+    # are in StatusLineDim, the bold left to the file and the position.
+    f = paint(s, 60)
+    at = f.row_text(0).index("hi").to_i
+    t.assert_equal([H::STATUS_DIM, H::STATUS_DIM, H::STATUS_DIM], [f.cell(0, at).hl, f.cell(0, at + 1).hl, f.cell(0, at + 2).hl], "a plugin segment's text and its closing space are in StatusLineDim")
 
     # The pill names the mode and takes its group.
     t.table([
@@ -467,7 +484,7 @@ module AdaptersStatusBarTest
     SLOTS.advance(SHOWN, true)
     f = paint(s, 60)
     x = f.row_text(0).index("…").to_i
-    t.assert_equal([H::STATUS_DIM, H::STATUS_LSP_STARTING, H::STATUS, H::STATUS], [f.cell(0, x).hl, f.cell(0, x + 2).hl, f.cell(0, x - 1).hl, f.cell(0, x - 8).hl], "the ellipsis in StatusLineDim, the spinner in StatusLineLspStarting, the label in StatusLine")
+    t.assert_equal([H::STATUS_DIM, H::STATUS_LSP_STARTING, H::STATUS_DIM, H::STATUS_DIM], [f.cell(0, x).hl, f.cell(0, x + 2).hl, f.cell(0, x - 1).hl, f.cell(0, x - 8).hl], "the ellipsis and the label in StatusLineDim, the spinner in StatusLineLspStarting")
     BAR.plain = true
     f = paint(s, 60)
     x = f.row_text(0).index("...").to_i
