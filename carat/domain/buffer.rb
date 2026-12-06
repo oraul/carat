@@ -73,9 +73,12 @@ module Carat
     # row (NO_SOURCES for every other buffer), which the toggle back to the
     # file reads the cursor's line from, and figures whether each row is a
     # figure's, a table's or a code band's (NO_FIGURES for every other
-    # buffer), which the row ruler reads. A Struct record: mutable, with a reader and a
+    # buffer), which the row ruler reads. locked is the message shown when an
+    # edit of the buffer is refused, "" for a buffer that may be edited (a
+    # reading view is locked), and refused says that splice refused an edit
+    # since the last command reported it. A Struct record: mutable, with a reader and a
     # writer per member.
-    class Buffer < Struct.new(:lines, :path, :line_ending, :saved_change, :owner, :title, :keymap, :sign_layers, :changes, :id, :transaction, :last_transaction, :closed_count, :feed, :undo, :filetype, :syntax, :syntax_cache, :global_marks, :last_cursor, :diagnostics, :diagnostic_marks, :styles, :readonly, :listed, :fold_lists, :marked_folds, :marked_fold_copies, :marked_row, :outline, :sources, :figures, keyword_init: true)
+    class Buffer < Struct.new(:lines, :path, :line_ending, :saved_change, :owner, :title, :keymap, :sign_layers, :changes, :id, :transaction, :last_transaction, :closed_count, :feed, :undo, :filetype, :syntax, :syntax_cache, :global_marks, :last_cursor, :diagnostics, :diagnostic_marks, :styles, :readonly, :listed, :fold_lists, :marked_folds, :marked_fold_copies, :marked_row, :outline, :sources, :figures, :locked, :refused, keyword_init: true)
       # @rbs @lines: Array[String]
       # @rbs @path: String?
       # @rbs @line_ending: String
@@ -108,6 +111,8 @@ module Carat
       # @rbs @outline: Array[String]
       # @rbs @sources: Array[Integer]
       # @rbs @figures: Array[bool]
+      # @rbs @locked: String
+      # @rbs @refused: bool
 
       # Every member is stored through its writer after super(), so the
       # empty sign list takes the pinned type: Spinel's keyword super of a
@@ -150,6 +155,8 @@ module Carat
         self.outline = NO_OUTLINE
         self.sources = NO_SOURCES
         self.figures = NO_FIGURES
+        self.locked = ""
+        self.refused = false
       end
 
       # Has splice move folds, a window's, with every edit; once only.
@@ -296,6 +303,13 @@ module Carat
       NO_SOURCES = [0]
       # The figure flags of every buffer that is no reading view, shared.
       NO_FIGURES = [false]
+
+      # Whether the buffer refuses every edit: it holds the message that
+      # says so.
+      #: () -> bool
+      def locked?
+        !locked.empty?
+      end
 
       # Whether the buffer is a reading view of a Markdown file.
       #: () -> bool
@@ -804,13 +818,18 @@ module Carat
 
       private
 
-      # The one place the line array changes. Clamps the rows into the
+      # The one place the line array changes. A locked buffer is left as it
+      # is and marked refused. Clamps the rows into the
       # buffer, keeps at least one line, applies the splice in place,
       # counts the change, and records it. The record keeps new_lines
       # itself rather than a copy: every caller builds the array for the
       # call and never touches it afterwards.
       #: (Integer, Integer, Array[String]) -> void
       def splice(from, to, new_lines)
+        if locked?
+          self.refused = true
+          return
+        end
         count = lines.length
         a = from < 0 ? 0 : from
         a = count if a > count

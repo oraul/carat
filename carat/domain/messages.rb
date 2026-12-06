@@ -39,6 +39,15 @@ module Carat
         "E492: Not an editor command: #{name}"
       end
 
+      # What a reading view says to an edit: the key that leaves it, the
+      # leader as the key hints draw it (the space as ␣) and dr.
+      #: (String) -> String
+      def self.reading_locked(leader)
+        codes = KeyNotation.parse(leader, "").codes
+        shown = codes.empty? ? "" : CommandGrammar.display(codes[0])
+        "reading view · #{shown}dr to edit"
+      end
+
       # The refusal of a write to a read-only register.
       #: (String) -> String
       def self.read_only_register(name)

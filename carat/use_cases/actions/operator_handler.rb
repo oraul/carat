@@ -43,6 +43,12 @@ module Carat
         @variant = variant
       end
 
+      # Every operator but yank.
+      # @rbs command: Domain::Command
+      def edits?(command)
+        @variant != :yank
+      end
+
       # @rbs state: Domain::EditorState
       # @rbs command: Domain::Command
       def call(state, command)

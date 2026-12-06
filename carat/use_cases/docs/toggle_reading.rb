@@ -29,8 +29,12 @@ module Carat
     # row, in the column the source cursor was left in when that row is
     # the first row drawn from that line and the source cursor was left on
     # it, else in column 0, the scroll kept as above. Any other buffer, or
-    # a file closed meanwhile, is refused with a message.
+    # a file closed meanwhile, is refused with a message. The view is
+    # locked with the message it is given, so every edit of it is refused
+    # (Buffer#locked).
     class ToggleReading
+      # @rbs @locked: String
+
       NOT_MARKDOWN = "Not a Markdown buffer"
       CLOSED = "The Markdown file is closed"
       private_constant :NOT_MARKDOWN, :CLOSED
@@ -39,11 +43,12 @@ module Carat
       attr_reader :format_docs #: FormatDocs
       attr_reader :terminal #: Ports::TerminalPort
 
-      #: (buffers: Domain::BufferList, format_docs: FormatDocs, terminal: Ports::TerminalPort) -> void
-      def initialize(buffers:, format_docs:, terminal:)
+      #: (buffers: Domain::BufferList, format_docs: FormatDocs, terminal: Ports::TerminalPort, locked: String) -> void
+      def initialize(buffers:, format_docs:, terminal:, locked:)
         @buffers = buffers
         @format_docs = format_docs
         @terminal = terminal
+        @locked = locked
       end
 
       #: (Domain::EditorState) -> Outcome
@@ -63,6 +68,7 @@ module Carat
         buffer.outline = docs.outline
         buffer.sources = docs.sources
         buffer.figures = docs.figures
+        buffer.locked = @locked
         buffer.title = Domain::Buffer::READING_TITLE + path
         @buffers.load(buffer)
         row = row_of(docs, line)

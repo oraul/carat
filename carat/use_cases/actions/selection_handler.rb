@@ -44,6 +44,13 @@ module Carat
         @variant = variant
       end
 
+      # Every visual key but the yank and the two that swap the selection's
+      # ends.
+      # @rbs command: Domain::Command
+      def edits?(command)
+        @variant != :yank_lines && @variant != :swap_ends && @variant != :swap_corner
+      end
+
       # @rbs state: Domain::EditorState
       # @rbs command: Domain::Command
       def call(state, command)

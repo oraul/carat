@@ -214,7 +214,18 @@ module DomainBufferTest
     t.assert_equal([0, 0, 0, "w.txt", [0, 0], false], [w.top, w.left, w.height, w.buffer.path, w.cursor.to_a, w.fixed_width], "a window starts at the origin with no height, showing its buffer from the start")
     w.top = 7
     t.assert_equal(7, w.top, "a window member has a writer")
-    t.assert_equal([:lines, :path, :line_ending, :saved_change, :owner, :title, :keymap, :sign_layers, :changes, :id, :transaction, :last_transaction, :closed_count, :feed, :undo, :filetype, :syntax, :syntax_cache, :global_marks, :last_cursor, :diagnostics, :diagnostic_marks, :styles, :readonly, :listed, :fold_lists, :marked_folds, :marked_fold_copies, :marked_row, :outline, :sources, :figures], D::Buffer.members, "buffer members in constructor order")
+    t.assert_equal([:lines, :path, :line_ending, :saved_change, :owner, :title, :keymap, :sign_layers, :changes, :id, :transaction, :last_transaction, :closed_count, :feed, :undo, :filetype, :syntax, :syntax_cache, :global_marks, :last_cursor, :diagnostics, :diagnostic_marks, :styles, :readonly, :listed, :fold_lists, :marked_folds, :marked_fold_copies, :marked_row, :outline, :sources, :figures, :locked, :refused], D::Buffer.members, "buffer members in constructor order")
+    # A locked buffer refuses every primitive, whatever calls it, keeps its
+    # lines, and says that it refused.
+    locked = D::Buffer.from_text("one\ntwo\n", nil)
+    locked.locked = "locked here"
+    locked.insert(D::Position.new(row: 0, col: 0), "x")
+    locked.delete(D::Range.charwise(D::Position.new(row: 0, col: 0), D::Position.new(row: 0, col: 1)))
+    locked.set_lines(0, 1, ["z"])
+    t.assert_equal([["one", "two"], true, true, 0], [locked.lines, locked.locked?, locked.refused, locked.changes], "a locked buffer refuses every edit and keeps its lines")
+    fresh = D::Buffer.from_text("one\n", nil)
+    t.assert_equal([false, false], [fresh.locked?, fresh.refused], "a buffer is editable and not refused at first")
+
     t.assert_equal([:code, :width, :hl], D::Cell.members, "cell members")
     o = D::Options.new
     t.assert_equal([false, 8, 0], [o.number, o.tabstop, o.scrolloff], "options start with Vim's defaults")

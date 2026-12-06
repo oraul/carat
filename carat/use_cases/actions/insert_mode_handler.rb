@@ -19,6 +19,12 @@ module Carat
         @where = where
       end
 
+      # Every entry into insert mode.
+      # @rbs command: Domain::Command
+      def edits?(command)
+        true
+      end
+
       # @rbs state: Domain::EditorState
       # @rbs command: Domain::Command
       def call(state, command)

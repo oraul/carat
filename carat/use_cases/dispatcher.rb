@@ -19,6 +19,12 @@ module Carat
     # whose kinds the grammar reads as well. A name no handler takes
     # answers "Not implemented: name".
     #
+    # A locked buffer (a reading view) refuses an edit: a command of a
+    # handler that edits (ActionHandler#edits?) is not run, and an edit the
+    # splice refused while a handler ran, an ex command's included, is
+    # reported when it is done; both show the buffer's message once, and
+    # an edit key's visual mode ends.
+    #
     # Before each command it gives the buffer feed the time, which the
     # undo states closed during the command carry. A command of a change
     # handler that starts outside insert and command-line mode and changes
@@ -65,6 +71,7 @@ module Carat
           return
         end
         buffer = state.buffer
+        return refuse(state, buffer) if buffer.locked? && handler.edits?(command)
         before = state.cursor.position
         mode = state.mode
         if mode == Domain::Mode::INSERT
@@ -79,7 +86,9 @@ module Carat
           measure(state)
           buffer.start_at(start_of(state.selection)) if Domain::Mode.visual?(mode)
         end
+        buffer.refused = false if buffer.locked?
         report(state, handler.call(state, command))
+        refuse(state, buffer) if buffer.refused
         record(state, command, buffer, edits) if change
         return unless opened
         same = state.buffer.equal?(buffer)
@@ -88,6 +97,15 @@ module Carat
       end
 
       private
+
+      # Shows the locked buffer's message, the edit it stands for not made,
+      # and ends a selection the edit was to act on.
+      #: (Domain::EditorState, Domain::Buffer) -> void
+      def refuse(state, buffer)
+        buffer.refused = false
+        state.end_visual if Domain::Mode.visual?(state.mode)
+        state.show(buffer.locked, false)
+      end
 
       # A motion or a scroll in insert mode: the insert session's undo state so far
       # closes, the cursor moves, and a new one opens, which text typed
