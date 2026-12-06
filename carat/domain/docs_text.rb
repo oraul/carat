@@ -1,5 +1,6 @@
 require_relative "syntax_line"
 require_relative "syntax_lines"
+require_relative "reading_links"
 
 module Carat
   module Domain
@@ -26,10 +27,12 @@ module Carat
     # on, and, for a paragraph or quote that flows several source lines
     # into one row, the (row, column, line) triples of the columns where a
     # later line's text starts (flows), which source_at reads for a piece
-    # of the row cut by wrap.
+    # of the row cut by wrap, and the links of the reading surface (links,
+    # a ReadingLinks) with their targets and places, which move with the
+    # spans.
     # MarkdownText builds one and wraps it into another; styles
     # gives a buffer its rows' tokens. A Struct record.
-    class DocsText < Struct.new(:texts, :spans, :syntaxes, :blocks, :figures, :prefixes, :lit, :notes, :ascii, :headings, :sources, :flows, :line_at, keyword_init: true)
+    class DocsText < Struct.new(:texts, :spans, :syntaxes, :blocks, :figures, :prefixes, :lit, :notes, :ascii, :headings, :sources, :flows, :line_at, :links, keyword_init: true)
       # @rbs @texts: Array[String]
       # @rbs @spans: Array[Integer]
       # @rbs @syntaxes: Array[String]
@@ -43,6 +46,7 @@ module Carat
       # @rbs @sources: Array[Integer]
       # @rbs @flows: Array[Integer]
       # @rbs @line_at: Integer
+      # @rbs @links: ReadingLinks
 
       SUPERSCRIPTS = ["⁰", "¹", "²", "³", "⁴", "⁵", "⁶", "⁷", "⁸", "⁹"]
 
@@ -62,6 +66,7 @@ module Carat
         self.sources = Array.new(0, 0)
         self.flows = Array.new(0, 0)
         self.line_at = 0
+        self.links = ReadingLinks.new
       end
 
       # The number of rows.
@@ -282,6 +287,7 @@ module Carat
           spans[i + 1] += starts[spans[i]]
           i += 4
         end
+        links.shift(starts)
       end
 
       # Joins text to the end of the last row, in place: a flowing
@@ -310,6 +316,7 @@ module Carat
         while spans.length >= 4 && spans[spans.length - 4] >= row
           4.times { spans.pop }
         end
+        links.drop(row)
       end
 
       # Adds to row at the spans of the source's row cut to the columns
@@ -328,6 +335,14 @@ module Carat
           end
           i += 4
         end
+        links.copy(source.links, row, from, to, at, shift)
+      end
+
+      # Adds a link of the row over the columns [from, to), of the kind
+      # ReadingLinks gives it, when it holds any.
+      #: (Integer, Integer, Integer, Integer, String) -> void
+      def add_link(row, from, to, kind, target)
+        links.add(row, from, to, kind, target, false)
       end
 
       # Drops the empty rows at the end and their spans.

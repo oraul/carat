@@ -4,6 +4,7 @@ require_relative "display_width"
 require_relative "docs_surface"
 require_relative "docs_text"
 require_relative "highlight"
+require_relative "link_target"
 require_relative "reading_state"
 require_relative "utf8"
 
@@ -402,6 +403,7 @@ module Carat
             doc.line_at = state.note_lines[found]
             mark = doc.note_mark(n + 1) + " "
             doc.add_span(at, 0, raw_limit, Highlight::MARKUP_MINOR)
+            doc.add_link(at, 0, char_count(mark) - 1, -(n + 1), "")
             text = mark + inline(state.note_texts[found], char_count(mark), doc, at, true)
             doc.add_row(text.rstrip, "", 0)
             doc.set_prefix(at, mark)
@@ -1909,8 +1911,11 @@ module Carat
           elsif b == 0x5B
             note = reading && !open ? note_close(text, i) : -1
             if note >= 0 && text.getbyte(i + 1).to_i == 0x5E
-              mark = doc.note_mark(doc.note_number(text.byteslice(i + 2, note - i - 2).to_s))
+              name = text.byteslice(i + 2, note - i - 2).to_s
+              number = doc.note_number(name)
+              mark = doc.note_mark(number)
               doc.add_span(at, col, col + char_count(mark), Highlight::MARKUP_MINOR)
+              doc.add_link(at, col, col + char_count(mark), number, name)
               out << mark
               col += char_count(mark)
               i = note + 1
@@ -1948,6 +1953,7 @@ module Carat
               i = found.to_i + 1
             else
               doc.add_span(at, col, col + link_cols, Highlight::MARKUP_LINK)
+              doc.add_link(at, col, col + link_cols, 0, LinkTarget.of(text.byteslice(i + 2, found.to_i - i - 2).to_s)) if reading
               out << link
               col += link_cols
               i = found.to_i + 1

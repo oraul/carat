@@ -300,8 +300,10 @@ Rules: `docs/architecture.md`, Entities.
 - `carat/domain/hover_request.rb`: `HoverRequest`
 - `carat/domain/jump_list.rb`: `JumpList`
 - `carat/domain/language_server.rb`: `LanguageServer`
+- `carat/domain/link_target.rb`: `LinkTarget`
 - `carat/domain/markdown_text.rb`: `MarkdownText`
 - `carat/domain/pacer.rb`: `Pacer`
+- `carat/domain/reading_links.rb`: `ReadingLinks`
 - `carat/domain/reading_state.rb`: `ReadingState`
 - `carat/domain/rpc_framer.rb`: `RpcFramer`
 - `carat/domain/service_message.rb`: `ServiceMessage`
