@@ -81,7 +81,7 @@ module UseCasesToggleReadingTest
     out = [""]
     out.clear
     pad = " " * cells
-    rows.each { |row| out << pad + row }
+    rows.each { |row| out << (row.empty? ? row : pad + row) }
     out
   end
 
@@ -222,6 +222,7 @@ module UseCasesToggleReadingTest
       "─" * 72,
       "option.icons" + " " * 5 + "unicode" + " " * 4 + "the glyph set the borders, bullets, and bars",
       " " * 58 + "are drawn from",
+      "",
       "option.jumptab" + " " * 4 + "keep" + " " * 7 + "where a jump to a file with no tab opens it"]
     hundred = session("tables.md", TABLES, 100)
     hundred.type("<Space>dr")
@@ -234,6 +235,7 @@ module UseCasesToggleReadingTest
       "option.icons" + " " * 5 + "unicode" + " " * 6 + "the glyph set the borders,",
       " " * 29 + "bullets, and bars are drawn",
       " " * 52 + "from",
+      "",
       "option.jumptab" + " " * 4 + "keep" + " " * 7 + "where a jump to a file with",
       " " * 41 + "no tab opens it"]
     sixty = session("tables.md", TABLES, 60)

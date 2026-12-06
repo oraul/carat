@@ -70,6 +70,8 @@ module Carat
       CELL_MIN = 2
       COLUMN_GAP = 3
       RECORD_GAP = 2
+      RHYTHM_EVERY = 5
+      RHYTHM_MIN = 10
       WORD_MAX = 24
       WRAP_MIN = 20
       MARKER_INDENT = 16
@@ -148,7 +150,7 @@ module Carat
             after = table(body, start, line, doc, set, raw_limit, row_limit, surface, gap)
             if after >= 0
               start = after
-              gap = false
+              gap = state.reading
               flow = -1
               next
             end
@@ -665,7 +667,7 @@ module Carat
           rows += 1
           start = stop + 1
         end
-        doc.add_row("", "", 0) if gap && doc.count < row_limit
+        doc.add_row("", "", 0) if (gap || (reading && doc.count > 0)) && doc.count < row_limit
         first = doc.count
         draw_table(cells, aligns, rows, doc, set, row_limit, surface)
         doc.mark_figures(first)
@@ -898,10 +900,14 @@ module Carat
       # in the table head group, one rule of the icon set's line glyph in
       # the mark group as wide as the table under the header, then the
       # body, the columns COLUMN_GAP cells apart, while the document is
-      # under row_limit rows.
+      # under row_limit rows. The body breathes (rhythm_gap?): a blank row
+      # between its rows when one of them wraps, else one after every
+      # RHYTHM_EVERY rows of a body of more than RHYTHM_MIN rows, never
+      # after the last.
       #: (DocsText, Array[Integer], Array[Integer], Integer, DocsText, String, Integer) -> void
       def self.draw_plain(cells, aligns, widths, rows, doc, set, row_limit)
         cols = aligns.length
+        tall = tall_body?(cells, widths, rows)
         r = 0
         while r < rows && doc.count < row_limit
           draw_plain_row(cells, r * cols, r == 0, aligns, widths, doc, row_limit)
@@ -915,8 +921,36 @@ module Carat
             at = doc.add_row(box(set)[BOX_LINE] * total, "", 0)
             doc.add_span(at, 0, total, Highlight::MARKUP_MARK)
           end
+          doc.add_row("", "", 0) if rhythm_gap?(r, rows, tall) && doc.count < row_limit
           r += 1
         end
+      end
+
+      # Whether some body cell is wider than its column, so its row wraps.
+      #: (DocsText, Array[Integer], Integer) -> bool
+      def self.tall_body?(cells, widths, rows)
+        cols = widths.length
+        r = 1
+        while r < rows
+          c = 0
+          while c < cols
+            return true if DisplayWidth.text_width(cells.line(r * cols + c), 0) > widths[c]
+            c += 1
+          end
+          r += 1
+        end
+        false
+      end
+
+      # Whether a blank row follows row r (0 the header) of a table of
+      # rows rows: after a body row but the last when some row wraps, else
+      # after every RHYTHM_EVERY body rows of a body of more than
+      # RHYTHM_MIN rows.
+      #: (Integer, Integer, bool) -> bool
+      def self.rhythm_gap?(r, rows, tall)
+        return false if r == 0 || r >= rows - 1
+        return true if tall
+        rows - 1 > RHYTHM_MIN && r % RHYTHM_EVERY == 0
       end
 
       # The text width of each of the cols columns: its widest cell, at

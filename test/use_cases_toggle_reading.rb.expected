@@ -29,6 +29,7 @@ Option           Default                         Meaning
 option.icons     unicode      the glyph set the borders,
                              bullets, and bars are drawn
                                                     from
+
 option.jumptab    keep       where a jump to a file with
                                          no tab opens it
 ok   under ascii the tables' rule is -, and the screen holds no box character
