@@ -80,8 +80,8 @@ module AdaptersReadingRulerTest
     t = Carat::Testing.new("adapters_reading_ruler")
     truecolor = D::ColorDepth::COLORS_16 + 1
 
-    # A table row that wraps: every row of it takes the cursor line, the
-    # blank rows around it none.
+    # markdown-reading, scenario "A table row that wraps": every row of it
+    # takes the cursor line, the blank rows around it none.
     a = session(80, truecolor, "6G<Space>dr")
     first = found(a, "db.statement_timeout")
     three = first.to_s + " " + (first + 1).to_s + " " + (first + 2).to_s
@@ -101,17 +101,20 @@ module AdaptersReadingRulerTest
     a.type("kk")
     t.assert_equal(run(a, first), lit(a, 80), "k walks the ruler back up to the table row above")
 
-    # Prose keeps the cursor line of its one row.
+    # markdown-reading, scenario "Prose keeps one row": the cursor line of
+    # its one row.
     b = session(80, truecolor, "1G<Space>dr")
     top = found(b, "Intro line")
     t.assert_equal([top.to_s, false], [lit(b, 80), b.screen[top + 1].strip.empty?], "a paragraph that wraps over two rows takes the cursor line on the cursor's row alone")
 
-    # A record: every row of the record, none of the rest.
+    # markdown-reading, scenario "A record": every row of the record, none
+    # of the rest.
     c = session(50, truecolor, "6G<Space>dr")
     at = found(c, "db.statement_timeout")
     t.assert_equal([run(c, at), true], [lit(c, 50), run(c, at).split(" ").length > 2], "the cursor's record takes the cursor line on every row of it")
 
-    # At 16 colours the cursor line is an underline: the cursor's row alone.
+    # markdown-reading, scenario "Sixteen colors": the cursor line is an
+    # underline there, so the cursor's row alone.
     d = session(80, D::ColorDepth::COLORS_16, "6G<Space>dr")
     row = found(d, "db.statement_timeout")
     t.assert_equal(row.to_s, lit(d, 80), "at 16 colours the ruler shrinks to the cursor's row")

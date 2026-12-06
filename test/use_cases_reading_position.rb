@@ -57,6 +57,8 @@ module UseCasesReadingPositionTest
     # A paragraph of three source lines, a table, and a band, in a window
     # of 20 columns: the paragraph's rows take the line each piece came
     # from, a blank row the line of the row after it.
+    # markdown-reading, scenario "A flowed paragraph's rows take the line of each piece".
+    # markdown-reading, scenario "A table's rows and a record's rows".
     page = ["# Title", "", "alpha beta gamma", "delta epsilon zeta", "eta theta iota", "", "| a | b |", "|---|---|", "| 1 | 2 |", "| 3 | 4 |", "", "```", "x = 1", "```"].join("\n")
     t.assert_equal("0 2 2 2 3 4 6 6 7 8 9 12 12", sources(page, 20), "a flowed paragraph's rows take the line each piece came from, a table's rows their lines (the rule its separator's), a blank row the line after it, a code row its line")
     # The same table as records: every row of a record takes its row's
@@ -86,6 +88,8 @@ module UseCasesReadingPositionTest
     # <leader>dr in and out: the cursor is on the first row drawn from its
     # line, or from the nearest line before it that draws a row.
     notes = ["# Notes", "", "alpha beta gamma delta epsilon zeta eta theta iota kappa lambda mu nu xi omicron pi rho sigma tau upsilon phi chi psi omega alpha beta gamma delta", "", "second one", "", "| a | b |", "|---|---|", "| 1 | 2 |", "| 3 | 4 |", "", "tail"].join("\n")
+    # markdown-reading, scenario "A toggle in lands on the cursor's line".
+    # markdown-reading, scenario "A toggle in from a line that draws no row".
     a = session("notes.md", notes)
     a.type("3G<Space>dr")
     t.assert_equal([2, 0], a.cursor, "line 3 of the source, a paragraph the view wraps to three rows, opens the view on its first row")
@@ -95,6 +99,7 @@ module UseCasesReadingPositionTest
     c = session("notes.md", notes)
     c.type("5G<Space>dr")
     t.assert_equal([6, 0], c.cursor, "the first row drawn from line 5 is the paragraph's row, not the blank row before it")
+    # markdown-reading, scenario "A toggle back lands on the row's line".
     d = session("notes.md", notes)
     d.type("10G<Space>dr")
     t.assert_equal([11, 0], d.cursor, "the table's last body row opens the view on its own row")
@@ -118,7 +123,7 @@ module UseCasesReadingPositionTest
     h.type("k<Space>dr")
     t.assert_equal([8, 0], h.cursor, "moving up a table row in the view returns to the line above")
 
-    # The scroll keeps the cursor on the same screen row where it fits: the
+    # markdown-reading, scenario "The cursor keeps its screen row": the
     # view's window is two rows shorter than the source's (its winbar and
     # the blank row under it), so a cursor on the source's last row does not.
     long = +""
