@@ -162,7 +162,7 @@ module Carat
         Highlight::DIAGNOSTIC_WARN, YELLOW, NONE, 0, 0,
         Highlight::DIAGNOSTIC_INFO, BLUE, NONE, 0, 0,
         Highlight::DIAGNOSTIC_HINT, CYAN, NONE, 0, 0,
-        Highlight::STATUS_MODE_NORMAL, ON_STRONG, BLUE, BOLD, BOLD,
+        Highlight::STATUS_MODE_NORMAL, PANEL_FG, PILL, BOLD, BOLD,
         Highlight::STATUS_MODE_INSERT, ON_STRONG, GREEN, BOLD, BOLD,
         Highlight::STATUS_MODE_VISUAL, ON_STRONG, PURPLE, BOLD, BOLD,
         Highlight::STATUS_MODE_REPLACE, ON_STRONG, RED, BOLD, BOLD,
@@ -753,7 +753,9 @@ module Carat
         SHADOW_FG, 0x858585, -1, -1,
         RAW_FG, 0x000000, -1, 1,
         BAND, 0xeeeeee, -1, -1,
-        PILL, 0xadd6ff, -1, 4
+        # Not its pale selection: the bar is blue under white text, so the
+        # quiet fill is a deeper blue than the bar.
+        PILL, 0x004f85, -1, 4
       ]
 
       # The palettes in the order of NAMES, the one table find looks a

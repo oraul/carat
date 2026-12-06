@@ -47,7 +47,7 @@ ok   The command pill is cyan: one_dark
 ok   lsp starting
 ok   lsp ready
 ok   lsp error
-ok   a light palette's pill is light text on its dark accent, even with the terminal's background
+ok   a light palette's NORMAL pill is the bar's text on its quiet fill, even with the terminal's background
 ok   with the terminal's background Normal keeps the terminal's colors
 ok   with the theme's background Normal is the palette's
 ok   a group without a background of its own is drawn on the painted one

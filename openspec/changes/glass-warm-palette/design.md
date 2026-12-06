@@ -28,7 +28,7 @@ The reading view has one raise: `@markup.raise` draws both the code band and an 
 
 The tilde rows' removal moves the rows of `test/adapters_frame_presenter.rb` that show `~` (its window rows, both windows' rows, the three `showtabline` rows, and the sidebar row) and the snapshots of the editor tests that print a screen: they change in 4.1's fix commit, with the groups' rows.
 
-The pill's pins in `test/domain_theme.rb` (the five pill rows of `one_dark`, the light pill) move in 4.2's fix commit, and the markup tone rows in 4.1's and 4.4's, once each.
+`light_plus` is the one palette whose `PILL` is not its selection: its bar is blue (#0068ad) under white text, which reads at 1.5:1 on the pale selection, so its pill fill is #004f85, a deeper blue than the bar (white on it 8.5:1, 7.0:1 at 256 colors), and `test/domain_theme_roles.rb`'s pin for it moves in 4.2's fix commit with the group row. The pill's pins in `test/domain_theme.rb` (the five pill rows of `one_dark`, the light pill) move in 4.2's fix commit, and the markup tone rows in 4.1's and 4.4's, once each.
 
 ## The tests of theme 3
 

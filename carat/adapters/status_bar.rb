@@ -22,10 +22,13 @@ module Carat
     # separator glyphs: two cells between the pill and the file and
     # between the position and the percent, three between the other
     # groups. The file name and the position lead in StatusLine, bold; the
-    # folder before the name, the branch, the server's name, the file type,
-    # the encoding, and the percent step back in StatusLineDim, the quiet
-    # PANEL_DIM text. The server's state is one dot after its name, in
-    # the state's group, with the command a crash or an untrusted
+    # folder before the name, the branch, the plugins' segments, the
+    # progress label, the server's name, the file type, the encoding, and
+    # the percent step back in StatusLineDim, the quiet PANEL_DIM text, so
+    # the bold runs are the file and the position. The pill of normal
+    # mode is a quiet fill, a strong one meaning another mode. The
+    # server's state is one dot after its name, in the state's group,
+    # with the command a crash or an untrusted
     # directory names after it. An empty slot (branch, diagnostics, lsp, file
     # type, a plugin without a segment) takes no cells but keeps its
     # place in the order.
@@ -298,11 +301,12 @@ module Carat
           x = paint_count(frame, row, x, limit, slots.hints, "hint", Domain::Highlight::STATUS_DIAGNOSTIC_HINT, set)
           hl = last_count_group
         elsif kind == PLUGIN
+          hl = Domain::Highlight::STATUS_DIM
           x = frame.put_within(row, x, " ", hl, limit)
           x = frame.put_within(row, x, @plugin_ui.text_at(@plugin_index[i]), hl, limit)
         elsif kind == PROGRESS
           x = frame.put_within(row, x, " ", hl, limit)
-          x = frame.put_within(row, x, slots.progress_label, hl, limit)
+          x = frame.put_within(row, x, slots.progress_label, @plain ? hl : Domain::Highlight::STATUS_DIM, limit)
           x = paint_spinner(frame, row, x, limit, set == "ascii" || @plain, state.options.reducedmotion)
         elsif kind == LSP
           x = paint_lsp(frame, row, x, limit, set)

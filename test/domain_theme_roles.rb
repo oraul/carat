@@ -102,7 +102,9 @@ module DomainThemeRolesTest
     # FG, RAISE_FLOAT is FLOAT 8% toward FG, SHADOW is BG 38% toward black
     # in a dark palette or 10% toward FG in a light one, SHADOW_FG is GUIDE
     # or BORDER, RAW_FG is FG with STRING's 16 index, PILL is SELECTION
-    # with BLUE's 16 index, and BAND is BG 5% toward FG in OKLab.
+    # with BLUE's 16 index (light_plus: a deeper blue than its bar, whose
+    # white text would not read on the pale selection), and BAND is BG 5%
+    # toward FG in OKLab.
     t.table([
       ["blue dark RAISE", [S::RAISE], "292b34,-1,-1"],
       ["blue dark RAISE_FLOAT", [S::RAISE_FLOAT], "23252d,-1,-1"],
@@ -155,7 +157,7 @@ module DomainThemeRolesTest
       ["light_plus SHADOW_FG", [S::SHADOW_FG], "858585,-1,-1"],
       ["light_plus RAW_FG", [S::RAW_FG], "0,-1,1"],
       ["light_plus BAND", [S::BAND], "eeeeee,-1,-1"],
-      ["light_plus PILL", [S::PILL], "add6ff,-1,4"]
+      ["light_plus PILL", [S::PILL], "4f85,-1,4"]
     ]) { |input| row_of_hex(S::LIGHT_PLUS, input[0].to_i) }
 
     t.finish
