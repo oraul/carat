@@ -919,8 +919,8 @@ module Carat
           lo = 0
           hi = length + 1
           if reading
-            lo = Domain::Search.lo_edge(text, row < @figures.length && @figures[row])
-            hi = Domain::Search.hi_edge(text)
+            lo = Domain::Buffer.lo_edge(text, row < @figures.length && @figures[row])
+            hi = Domain::Buffer.hi_edge(text)
           end
           from = 0
           while from <= size

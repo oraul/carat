@@ -1,6 +1,7 @@
 require_relative "position"
 require_relative "range"
 require_relative "reading_links"
+require_relative "markdown_text"
 require_relative "line_splice"
 require_relative "change_record"
 require_relative "transaction"
@@ -372,6 +373,41 @@ module Carat
       def ruler_line(row)
         return -1 unless reading? && row >= 0 && row < figures.length && row < sources.length && figures[row] && !line(row).empty?
         sources[row]
+      end
+
+      # The first column of a reading view's row a match may start in: past
+      # the blanks that begin the row (its margin) and, on a figure's row, a
+      # wrapped code row's mark and the space after it.
+      #: (String, bool) -> Integer
+      def self.lo_edge(text, figure)
+        size = text.bytesize
+        blanks = 0
+        blanks += 1 while blanks < size && text.getbyte(blanks) == 32
+        return blanks unless figure
+        return blanks + 2 if text.getbyte(blanks) == MarkdownText::ASCII_WRAP_MARK.getbyte(0) && text.getbyte(blanks + 1) == 32
+        wide = MarkdownText::WRAP_MARK.bytesize
+        return blanks + 2 if text.byteslice(blanks, wide) == MarkdownText::WRAP_MARK && text.getbyte(blanks + wide) == 32
+        blanks
+      end
+
+      # The column a match of a reading view's row may not start at or
+      # after: where the blanks that end the row (its padding) begin.
+      #: (String) -> Integer
+      def self.hi_edge(text)
+        size = text.bytesize
+        blanks = 0
+        blanks += 1 while blanks < size && text.getbyte(size - 1 - blanks) == 32
+        text.length - blanks
+      end
+
+      # Whether a match starting at col of the text of a row lies in what
+      # the row draws: always in a buffer that is not a reading view, else
+      # from lo_edge up to hi_edge.
+      #: (Integer, String, Integer) -> bool
+      def drawn?(row, text, col)
+        return true unless reading?
+        figure = row < figures.length && figures[row]
+        col >= Buffer.lo_edge(text, figure) && col < Buffer.hi_edge(text)
       end
 
       # The byte of a reading view's title where the viewed file's name

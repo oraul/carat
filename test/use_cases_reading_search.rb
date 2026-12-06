@@ -92,7 +92,7 @@ module UseCasesReadingSearchTest
   end
 
   # The highlight ids of the first four cells of the word's row.
-  def self.margin(h, word)
+  def self.edge_tones(h, word)
     spot = place(h, word)
     out = []
     col = 0
@@ -188,9 +188,9 @@ module UseCasesReadingSearchTest
     t.assert_equal([strong, [search, search, search, search, search, search]], [tones(h, "strongneedle", 0, 6), tones(h, "strongneedle", 6, 12)], "a match in strong text is tinted and its strong part keeps its tone")
     t.assert_equal([link, [search, search, search, search, search, search]], [tones(h, "linkneedle", 0, 4), tones(h, "linkneedle", 4, 10)], "a match in a link is tinted and its link part keeps its tone")
     h = view
-    bar = margin(h, "itemneedle")
+    bar = edge_tones(h, "itemneedle")
     h.type("gg/ <CR>")
-    t.assert_equal(bar, margin(h, "itemneedle"), "the margin of a row stays untinted when the pattern is a space")
+    t.assert_equal(bar, edge_tones(h, "itemneedle"), "the margin of a row stays untinted when the pattern is a space")
 
     # A rebuild keeps the last search: n goes on from the cursor.
     # markdown-reading, scenario "A rebuild keeps the last search".
