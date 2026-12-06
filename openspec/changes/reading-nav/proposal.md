@@ -20,7 +20,7 @@ The user's requests of 2026-12-04 plan three sprints on track D; this is the sec
 - carat/domain: `MarkdownText`, `DocsText`, `DocsSurface`, `Highlight`, `Themes`, `Keymap`, `Config`.
 - carat/use_cases: `ToggleReading`, `DocsHandler`, the search and the definition use cases, a rebuild task.
 - carat/adapters: `LinePainter`, `FramePresenter`, `Winbar`, `StatusBar`, `EditorAssembly`.
-- openspec/specs: `markdown-reading` and `color-themes`, and the specs of the later themes as they are applied.
+- openspec/specs: `markdown-reading`, `color-themes`, and `breadcrumbs` (the reading winbar's title and cut), and the specs of the later themes as they are applied.
 - docs/design.md, docs/codebase-map.md, docs/actions.md, config/default.caratrc, and the backlog entry task 1 closes.
 - README.md: unchanged, the reading view's keys and look are not described there.
 - docs/compatibility.md: unchanged, theme 1 adds no Neovim command and changes none, and the keys of the later themes are recorded as those themes are applied

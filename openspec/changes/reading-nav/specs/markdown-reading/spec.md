@@ -109,6 +109,40 @@ Configuration lines `keymap.reading <keys> <action>` SHALL bind in normal mode o
 - **WHEN** a project file holds a `keymap.reading` line for an action of a family it may bind, one for a key sequence to replay, and one for `mode.cmdline`
 - **THEN** the first is kept and the other two are reported and skipped
 
+### Requirement: The reading view jumps by heading and lists its outline
+In normal mode of a reading view `]]` SHALL move the cursor to the next heading of level 1 to 3 and `[[` to the previous one, a count repeating the jump and stopping at the last or first heading, and moving nothing and reporting nothing when there is no heading in that direction. `gO` SHALL open the outline through the definition pick list: one row per heading in order, a heading of level 1 or 2 at the edge and a deeper one indented in the dim tone, the list's cursor on the section the view's cursor is in, titled `Outline`. `<CR>` SHALL close it and put the view's cursor on the chosen heading, and `<Esc>` or `q` SHALL close it with the cursor kept. The shipped defaults SHALL bind `]]` to `docs.next_heading`, `[[` to `docs.prev_heading`, and `gO` to `docs.outline` in `keymap.reading`, and `q` to `float.close` in `keymap.pick`. A view with no heading SHALL answer `No headings`.
+
+#### Scenario: A jump to the next and the previous heading
+- **WHEN** the cursor of a reading view with headings of levels 1, 2, 4, and 3 stands on the first heading and `]]` is typed, then again, then `[[`
+- **THEN** the cursor stands on the level-2 heading, then on the level-3 heading (the level-4 heading is no stop), then on the level-2 heading
+
+#### Scenario: A count and the ends
+- **WHEN** `5]]` is typed in a view whose cursor is above its last two headings, and `]]` again
+- **THEN** the cursor stands on the last heading of level 1 to 3 and then does not move, with no message
+
+#### Scenario: The outline lists the headings
+- **WHEN** `gO` is typed in a reading view whose cursor is under a level-3 heading
+- **THEN** a list titled `Outline` shows one row per heading, the level-1 and level-2 rows at the edge and the others indented, its cursor on the row of the level-3 heading
+
+#### Scenario: Choosing a heading
+- **WHEN** `<CR>` is typed on a row of the outline
+- **THEN** the list closes and the view's cursor stands on that heading, its row the window's third row
+
+#### Scenario: Closing the outline
+- **WHEN** `q` or `<Esc>` is typed in the outline
+- **THEN** the list closes and the view's cursor has not moved
+
+### Requirement: A jump lands the heading on the window's third row
+A jump to a heading of a reading view (`]]`, `[[`, and a choice of the outline) SHALL show the heading on the third row of the window's text, the window's first row being the heading's row less 2 and at least the first row of the text, so the two blank rows above the heading and the section below it show. A reading view SHALL scroll with a scrolloff of at most 2 rows, so the option's value never moves the heading off that row.
+
+#### Scenario: A jump far down
+- **WHEN** `]]` moves the cursor to a heading far below the window's text
+- **THEN** the heading is drawn on the third row of the window's text
+
+#### Scenario: A jump near the top
+- **WHEN** the heading jumped to is on the first or second row of the text
+- **THEN** the window shows the text from its first row
+
 ### Requirement: The reading view cannot be edited
 A reading view SHALL refuse every edit: the keys `x`, `d`, `c`, `s`, `r`, `p`, `P`, `J`, `u`, `<C-r>`, `.`, `>`, `<`, `~`, the visual edits, and every entry into insert mode other than `i`, `a`, and `o` of the reading keymap SHALL leave the view's text unchanged and show one dim message, `reading view · ␣dr to edit` with the leader as the key hints show it. The refusal SHALL be made in the editing path, so an ex command (`:s`, `:d`, `:normal`) and a plugin's edit request on the view are refused the same way. Motions, scrolls, yanks, and searches SHALL work as everywhere else.
 
