@@ -2320,5 +2320,11 @@ expect "glass warm plan: a directory without the sprint fails the planned group"
 expect "glass warm plan: a directory without the sprint fails the lines group" 1 "^fail: the palette sprint's task 1 Where does not say: " sh -c 'cd "$1" && sh "$2" lines' _ "$work/glass_warm_plan" "$here/glass_warm_plan_test.sh"
 expect "glass warm plan: a directory without the deferred list fails the title group" 1 "^fail: N8's Accepted when does not say: " sh -c 'cd "$1" && sh "$2" title' _ "$work/glass_warm_plan" "$here/glass_warm_plan_test.sh"
 
+# The Glass warm look's wording test (tools/glass_warm_docs_test.sh): an
+# unknown group is refused, and a directory without docs/design.md fails the design group.
+expect "glass warm docs: an unknown group is refused" 2 "^unknown group: nope$" sh "$here/glass_warm_docs_test.sh" nope
+mkdir -p "$work/glass_warm_docs"
+expect "glass warm docs: a directory without design.md fails the design group" 1 "^fail: the title does not say: " sh -c 'cd "$1" && sh "$2" design' _ "$work/glass_warm_docs" "$here/glass_warm_docs_test.sh"
+
 echo "$passed/$total passed"
 test "$passed" -eq "$total"
