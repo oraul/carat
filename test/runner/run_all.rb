@@ -248,6 +248,7 @@ require_relative "../plugins_explorer_git_conflict"
 require_relative "../plugins_finder_matcher"
 require_relative "../plugins_git_signs_diff"
 require_relative "../plugins_git_docs"
+require_relative "../plugins_git_diff_prefix"
 require_relative "../plugins_git_status"
 require_relative "../plugins_git_invisible"
 require_relative "../plugins_git_format_ranges"
@@ -522,6 +523,7 @@ when "plugins_explorer_git_conflict" then PluginsExplorerGitConflictTest.main
 when "plugins_finder_matcher" then PluginsFinderMatcherTest.main
 when "plugins_git_signs_diff" then PluginsGitSignsDiffTest.main
 when "plugins_git_docs" then PluginsGitDocsTest.main
+when "plugins_git_diff_prefix" then PluginsGitDiffPrefixTest.main
 when "plugins_git_status" then PluginsGitStatusTest.main
 when "plugins_git_invisible" then PluginsGitInvisibleTest.main
 when "plugins_git_format_ranges" then PluginsGitFormatRangesTest.main
