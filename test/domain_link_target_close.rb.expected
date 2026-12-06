@@ -1,0 +1,7 @@
+ok   a plain target ends at its parenthesis
+ok   a balanced pair is passed
+ok   a target that never balances ends at the first parenthesis
+ok   an offset inside a character starts at the next boundary
+ok   an offset inside a character finds no parenthesis
+ok   an offset inside a character before a plain end
+domain_link_target_close: 6 passed, 0 failed
