@@ -11,4 +11,4 @@
 ## 3. Review round 1
 
 - [x] 3.1 Stale comment: the owner lookup no longer exists (finding: Stale comment: the owner lookup no longer exists) [review] (test: sh tools/workflow_test.sh tdd-comment)
-- [ ] 3.2 reviewer.md still lists a reused test command as a code review finding (finding: reviewer.md still lists a reused test command as a code review finding) [review] (test: sh tools/workflow_test.sh tdd-reviewer)
+- [x] 3.2 reviewer.md still lists a reused test command as a code review finding (finding: reviewer.md still lists a reused test command as a code review finding) [review] (test: sh tools/workflow_test.sh tdd-reviewer)
