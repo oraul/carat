@@ -13,7 +13,8 @@ module Carat
     # the key hints in two columns in 5. At 24 bits and 256 colors the gem
     # is drawn from StartGem in half blocks, two pixels to a cell, a cell
     # where the crown meets the pavilion in two colors (the StartGemLeft
-    # and StartGemRight groups); at 16 colors it keeps the triangles of
+    # and StartGemRight groups), its sparkle in StartSparkle, the accent;
+    # at 16 colors it keeps the triangles of
     # GEM, whose letters name an edge or a facet; a plain picture, for
     # NO_COLOR, draws ASCII glyphs in the Normal group. Every glyph takes
     # one cell. A Data value.
@@ -99,7 +100,7 @@ module Carat
             StartArt.draw_halves(codes, hls, base, frame)
           end
           if frame >= SPARKLE_FRAME
-            StartArt.place(codes, hls, base + SPARKLE_ROW * WIDTH + SPARKLE_COL, plain ? ASCII_SPARKLE : SPARKLE, plain ? Highlight::NORMAL : Highlight::TITLE)
+            StartArt.place(codes, hls, base + SPARKLE_ROW * WIDTH + SPARKLE_COL, plain ? ASCII_SPARKLE : SPARKLE, plain ? Highlight::NORMAL : Highlight::START_SPARKLE)
           end
           frame += 1
         end

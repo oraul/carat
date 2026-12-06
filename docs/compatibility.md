@@ -733,7 +733,7 @@ Started with no argument or on a directory, Carat shows a start screen over the 
 | `option.reducedmotion` | `false` (default), `true` | Shows the last frame at once, with no animation | `file:line: option.reducedmotion takes true or false` | `editor_start_screen`, `domain_options_config` |
 | `NO_COLOR` (environment) | set and not empty | The start screen in ASCII glyphs and the `Normal` group; the rest of the editor keeps the theme | none | `editor_start_screen` |
 
-The gem takes the theme's `Operator`, `Function`, and `Keyword` colors, the point `Type`, the sparkle and the wordmark `Title`, the version `MsgDim`, and the hints `Special` and `Comment`. A window smaller than 40 columns or 16 rows shows only the wordmark. Differences from Neovim: there is no `:intro`, and the intro's `shortmess` flag `I` is `option.startscreen`; `:set reducedmotion` changes the progress spinner at once, while `startscreen`, read only at startup, answers `Not implemented: :set startscreen live` to a form that would change it.
+The gem takes the theme's `Operator`, `Function`, and `Keyword` colors, the point `Type`, the sparkle `StartSparkle` (the accent), the wordmark `Title`, the version `MsgDim`, and the hints `Special` and `Comment`. A window smaller than 40 columns or 16 rows shows only the wordmark. Differences from Neovim: there is no `:intro`, and the intro's `shortmess` flag `I` is `option.startscreen`; `:set reducedmotion` changes the progress spinner at once, while `startscreen`, read only at startup, answers `Not implemented: :set startscreen live` to a form that would change it.
 
 ### Starting
 
