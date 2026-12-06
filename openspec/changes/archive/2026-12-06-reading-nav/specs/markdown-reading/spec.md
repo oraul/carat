@@ -321,6 +321,18 @@ In normal mode of a reading view `/`, `?`, `n`, and `N` SHALL search the rows as
 - **WHEN** a match was found and the window is resized, the rebuild applied, and `n` typed
 - **THEN** the cursor goes to a match of the same pattern, the command line showing it
 
+### Requirement: The reading view keeps to one right edge
+In the reading view no drawn character of prose, a heading, a list, a quote, a callout, or a record SHALL stand at or past the column margin + measure, whatever the window: column 75 is the last at 80 columns and column 85 the last at 100.
+
+#### Scenario: No drawn character of prose, a list, a quote, a callout, or a record passes the measure
+- **WHEN** the reading view of a Markdown file holding long paragraphs, lists, an ordered list, quotes, a callout, and a table drawn as records shows in a window of 60, 80, 100, or 160 columns
+- **THEN** no row of them reaches past column 57, 75, 85, or 115
+
+## RENAMED Requirements
+
+- FROM: `### Requirement: The reading view parts headings by blank rows`
+- TO: `### Requirement: The reading view keeps one rhythm of blank rows`
+
 ## MODIFIED Requirements
 
 ### Requirement: The reading view draws tables with no frame
@@ -401,6 +413,10 @@ In the reading view a GitHub callout (`[!NOTE]`, `[!TIP]`, `[!IMPORTANT]`, `[!WA
 ### Requirement: The reading view keeps one rhythm of blank rows
 In the reading view the blank rows between blocks SHALL follow one rule: two before a later level-one and a level-two heading, one before a level-three heading and before every other block (a paragraph, a list, a quote, a callout, a rule, a table, a code band), none after a level-three heading, one after the title and after every other heading but level three, and one after every table, code band, and rule. Lines of one block, such as the items of a list, SHALL stay adjacent, and a blank run SHALL read as at most two rows. A code band SHALL have no padding row inside it.
 
+#### Scenario: Blank rows around a heading
+- **WHEN** the reading view of a Markdown file holding a paragraph, a level-two heading, a paragraph, a level-three heading, and a paragraph shows
+- **THEN** two blank rows precede the level-two heading and one follows it, one blank row precedes the level-three heading and none follows it
+
 #### Scenario: A block that follows another has one blank row before it
 - **WHEN** the reading view of a Markdown file holding a paragraph, a list, a callout, a paragraph, a quote, and a paragraph, each directly after the one before with no blank line between, shows
 - **THEN** one blank row stands between each two of them, and none between the items of the list
@@ -455,13 +471,6 @@ In the reading view a fenced code block SHALL be drawn as a band of `@markup.rai
 #### Scenario: The band's ground and its cursor row
 - **WHEN** the reading view shows a band in `carat-dark` at 24 bits and the cursor stands on one of its rows
 - **THEN** the band's cells are the text color on #2a2622, the label is faint on #2a2622, and those cells on the cursor's row carry the same ground, with no cursor-line tint
-
-### Requirement: The reading view keeps to one right edge
-In the reading view no drawn character of prose, a heading, a list, a quote, a callout, or a record SHALL stand at or past the column margin + measure, whatever the window: column 75 is the last at 80 columns and column 85 the last at 100.
-
-#### Scenario: No drawn character of prose, a list, a quote, a callout, or a record passes the measure
-- **WHEN** the reading view of a Markdown file holding long paragraphs, lists, an ordered list, quotes, a callout, and a table drawn as records shows in a window of 60, 80, 100, or 160 columns
-- **THEN** no row of them reaches past column 57, 75, 85, or 115
 
 ### Requirement: The reading view right-aligns the numbers of an ordered list
 In the reading view an ordered item SHALL start with its number and delimiter in `@markup.heading.minor`, left-padded to the widest number of its list so the delimiters stand in one column, and its text one cell after the delimiter: the list's one text column is the left margin plus the digits of its largest number plus 2, while a bullet's text stays 3 cells after the margin.
