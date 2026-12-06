@@ -6,7 +6,7 @@
 
 ## 2. The grid (sprint task 1)
 
-- [ ] 2.1 Put the grid into docs/design.md as its binding layout rules, with sections 1 and 8 in agreement [sprint 1] (test: sh tools/glass_warm_grid_test.sh)
+- [x] 2.1 Put the grid into docs/design.md as its binding layout rules, with sections 1 and 8 in agreement [sprint 1] (test: sh tools/glass_warm_grid_test.sh)
 
 ## 3. The gutter (sprint task 2)
 
