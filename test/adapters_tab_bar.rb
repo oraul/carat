@@ -295,6 +295,28 @@ module AdaptersTabBarTest
       t.assert_equal(expected, Carat::Adapters::TabBar.new(buffers: list.list).showing?(list.state.tabs.tab_count, showtabline), "showing?: #{label}")
     end
 
+    # Scenario "A tab's label starts on column 1": a tab is a space, the name, a space, the mark cell, and a
+    # space (the same width, name + 4), so the label starts at col 1, the mark of a 10-cell name sits at
+    # col 12 with col 13 free, and two tabs stand two cells apart.
+    edge = paint(setup(["*a.rb", "b.txt"], 0, 1), 40)
+    t.assert_equal([" a.rb ●  b.txt", 1, 6, 9, 2], [edge.row_text(0).rstrip, edge.row_text(0).index("a.rb").to_i, edge.row_text(0).index("●").to_i, edge.row_text(0).index("b.txt").to_i, edge.row_text(0).index("b.txt").to_i - edge.row_text(0).index("●").to_i - 1], "the label starts at col 1, the mark follows the name by a cell, and the next tab's label starts after the two cells between tabs")
+    wide = paint(setup(["*abcdefghij", "b.txt"], 0, 1), 40)
+    t.assert_equal([" abcdefghij ●  b.txt", 12, " ", H::TAB_LINE_SELECTED, H::TAB_LINE_SELECTED, H::TAB_LINE], [wide.row_text(0).rstrip, wide.row_text(0).index("●").to_i, wide.row_text(0)[13, 1], wide.cell(0, 12).hl, wide.cell(0, 13).hl, wide.cell(0, 14).hl], "a 10-cell name puts the mark at col 12 with col 13 free, still inside the selected tab")
+    sided = setup(["a.txt", "b.txt"], 0, 1)
+    frame = D::Frame.new(rows: 1, cols: 40)
+    Carat::Adapters::TabBar.new(buffers: sided.list).paint(frame, sided.state, 14, 40)
+    t.assert_equal([15, H::TAB_LINE_SELECTED, H::TAB_LINE_SELECTED], [frame.row_text(0).index("a.txt").to_i, frame.cell(0, 14).hl, frame.cell(0, 15).hl], "with a sidebar open the first tab's label sits at x+1")
+
+    # Scenario "A reading view's active tab is selected": the tab of the file a reading view shows is in
+    # TabLineSel like every active tab, the other tab in TabLine.
+    reader = setup(["docs/guide.md", "b.txt"], 0, 1)
+    view = D::Buffer.new(lines: ["guide"], path: nil, line_ending: "\n")
+    view.owner = D::Buffer::READING_OWNER
+    view.title = D::Buffer::READING_TITLE + "docs/guide.md"
+    reader.state.window.buffer = view
+    reading = paint(reader, 40)
+    t.assert_equal([" guide.md    b.txt", H::TAB_LINE_SELECTED, H::TAB_LINE_SELECTED, H::TAB_LINE], [reading.row_text(0).rstrip, reading.cell(0, 1).hl, reading.cell(0, 8).hl, reading.cell(0, 13).hl], "a reading view's tab draws TabLineSel and the other file's tab TabLine")
+
     t.finish
   end
 end
