@@ -3,17 +3,20 @@ require_relative "../domain/buffer"
 require_relative "../domain/docs_text"
 require_relative "../domain/editor_state"
 require_relative "../domain/markdown_text"
+require_relative "../domain/pacer"
 require_relative "../ports/async_port"
 require_relative "../use_cases/docs/format_reading"
+require_relative "reading_pacer"
 
 module Carat
   module Adapters
     # One rebuild of a reading view as a task of the async port: after the
     # delay it waits at the port's sleep (the pause of a resize, none for a
     # write), it gathers the source's lines, formats them for the width of
-    # the window that showed the view, and parks at the port's pass between
-    # the steps when the text is over MarkdownText::REBUILD_INLINE_BYTES, so
-    # the keys are read between two slices and the old rows stay on screen.
+    # the window that showed the view, parking at the port's pass between
+    # slices (ReadingPacer) when the text is over
+    # MarkdownText::REBUILD_INLINE_BYTES, so the keys are read between two
+    # slices and the old rows stay on screen.
     # apply swaps the new rows into the same view on the editor thread and
     # puts each window that shows it on the row drawn from the source line
     # its cursor was on, its screen row kept where the view allows; it
@@ -64,16 +67,20 @@ module Carat
       end
 
       # Waits out the delay, then formats the source's lines as they stand
-      # now, parking before and after the format of a large text.
+      # now: a text over MarkdownText::REBUILD_INLINE_BYTES in slices, the
+      # task parking at the port's pass every so many source lines, rows
+      # wrapped, and rows tokenized, a smaller one in one step.
       # @rbs skip
       def run
         @tasks.sleep(@delay) if @delay > 0.0
         @saved = @source.saved_change
         text = Domain::MarkdownText.gather(@source.lines, Domain::MarkdownText::READING_RAW_LIMIT)
-        large = text.bytesize > Domain::MarkdownText::REBUILD_INLINE_BYTES
-        @tasks.pass if large
-        @docs = @format_reading.call(@state, text, @width)
-        @tasks.pass if large
+        pacer = Domain::Pacer::NONE
+        if text.bytesize > Domain::MarkdownText::REBUILD_INLINE_BYTES
+          @tasks.pass
+          pacer = ReadingPacer.new(tasks: @tasks)
+        end
+        @docs = @format_reading.call(@state, text, @width, pacer)
         ""
       end
 

@@ -3,6 +3,7 @@ require_relative "../../domain/buffer"
 require_relative "../../domain/buffer_list"
 require_relative "../../domain/keymap"
 require_relative "../../domain/markdown_text"
+require_relative "../../domain/pacer"
 require_relative "format_reading"
 require_relative "../outcome"
 
@@ -61,7 +62,7 @@ module Carat
         line = window.cursor.row
         offset = line - window.top
         text = Domain::MarkdownText.gather(source.lines, Domain::MarkdownText::READING_RAW_LIMIT)
-        docs = @format_reading.call(state, text, window.width)
+        docs = @format_reading.call(state, text, window.width, Domain::Pacer::NONE)
         buffer = Domain::Buffer.from_docs(docs.texts, docs.styles)
         buffer.owner = Domain::Buffer::READING_OWNER
         buffer.outline = docs.outline

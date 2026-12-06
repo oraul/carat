@@ -28,6 +28,10 @@ module Carat
       # @rbs @jobs: Array[untyped]
       # @rbs @ids: Array[Integer]
 
+      attr_reader :state #: Domain::EditorState
+      attr_reader :tasks #: Ports::AsyncPort
+      attr_reader :format_reading #: UseCases::FormatReading
+
       #: (state: Domain::EditorState, tasks: Ports::AsyncPort, format_reading: UseCases::FormatReading) -> void
       def initialize(state:, tasks:, format_reading:)
         @state = state

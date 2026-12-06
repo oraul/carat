@@ -301,6 +301,7 @@ Rules: `docs/architecture.md`, Entities.
 - `carat/domain/jump_list.rb`: `JumpList`
 - `carat/domain/language_server.rb`: `LanguageServer`
 - `carat/domain/markdown_text.rb`: `MarkdownText`
+- `carat/domain/pacer.rb`: `Pacer`
 - `carat/domain/reading_state.rb`: `ReadingState`
 - `carat/domain/rpc_framer.rb`: `RpcFramer`
 - `carat/domain/service_message.rb`: `ServiceMessage`
@@ -714,13 +715,14 @@ Belongs: decoding terminal bytes into keys, the input controller, and the idle t
 
 Stays out: the keymap and the grammar (entities).
 
-Uses: Async and JSON, Definitions and docs, Dispatch and key handling, Editor state and messages, Frame and display, Grammar and keymap, Inserting and completing, Language service records, Plugin host, Port interfaces
+Uses: Async and JSON, Buffer and edits, Definitions and docs, Dispatch and key handling, Editor state and messages, Frame and display, Grammar and keymap, Inserting and completing, Language service records, Plugin host, Port interfaces
 
 Rules: `docs/architecture.md`, Adapters.
 
 - `carat/adapters/idle_task.rb`: `IdleTask`
 - `carat/adapters/input_controller.rb`: `InputController`
 - `carat/adapters/key_decoder.rb`: `KeyDecoder`
+- `carat/adapters/reading_pacer.rb`: `ReadingPacer`
 - `carat/adapters/reading_rebuild.rb`: `ReadingRebuild`
 - `carat/adapters/reading_task.rb`: `ReadingTask`
 

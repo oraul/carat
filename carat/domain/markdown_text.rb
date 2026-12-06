@@ -1,3 +1,4 @@
+require_relative "pacer"
 require_relative "control_text"
 require_relative "display_width"
 require_relative "docs_surface"
@@ -108,6 +109,14 @@ module Carat
       # be two where the others have one.
       #: (String, String, Integer, Integer, DocsSurface) -> DocsText
       def self.parse(text, set, raw_limit, row_limit, surface)
+        parse_paced(text, set, raw_limit, row_limit, surface, Pacer::NONE)
+      end
+
+      # parse that calls pacer's lap once per source line it reads, so the
+      # caller may stop it between two lines (a rebuild of the reading view
+      # in slices); the rows are those of parse.
+      #: (String, String, Integer, Integer, DocsSurface, Pacer) -> DocsText
+      def self.parse_paced(text, set, raw_limit, row_limit, surface, pacer)
         raw = text.bytesize > raw_limit ? text.byteslice(0, raw_limit).to_s : text
         body = ControlText.without_sequences(raw)
         doc = DocsText.new
@@ -123,6 +132,7 @@ module Carat
         len = body.bytesize
         start = 0
         while start <= len && doc.count < row_limit
+          pacer.lap
           found = body.byteindex("\n", Utf8.boundary(body, start))
           stop = found.nil? ? len : found.to_i
           line = ControlText.line(body.byteslice(start, stop - start).to_s, raw_limit)
@@ -510,9 +520,17 @@ module Carat
       # (place).
       #: (DocsText, String, Integer, DocsSurface) -> DocsText
       def self.wrap(doc, set, row_limit, surface)
+        wrap_paced(doc, set, row_limit, surface, Pacer::NONE)
+      end
+
+      # wrap that calls pacer's lap once per row it wraps, so the caller may
+      # stop it between two rows; the rows are those of wrap.
+      #: (DocsText, String, Integer, DocsSurface, Pacer) -> DocsText
+      def self.wrap_paced(doc, set, row_limit, surface, pacer)
         out = DocsText.new
         row = 0
         while row < doc.count && out.count < row_limit
+          pacer.lap
           first = out.count
           out.line_at = doc.source(row)
           if surface.band && doc.block(row) > 0
