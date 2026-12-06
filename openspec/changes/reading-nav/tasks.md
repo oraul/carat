@@ -46,4 +46,4 @@
 ## 9. Review round 1
 
 - [x] 9.1 Link target is cut at the first closing parenthesis (finding: Link target is cut at the first closing parenthesis) [review] (test: make test-one T=test/domain_reading_link_parens.rb)
-- [ ] 9.2 A followed-from reading view stays kept after <C-o> brings it back (finding: A followed-from reading view stays kept after <C-o> brings it back) [review] (test: make test-one T=test/use_cases_reading_kept.rb)
+- [x] 9.2 A followed-from reading view stays kept after <C-o> brings it back (finding: A followed-from reading view stays kept after <C-o> brings it back) [review] (test: make test-one T=test/use_cases_reading_kept.rb)
