@@ -85,7 +85,7 @@ if [ "${1:-}" = "--budgets" ]; then
 fi
 
 if [ $# -eq 0 ]; then
-  set -- lh j insert lh-noguides j-noguides insert-noguides w ddp lh-utf8 j-utf8 long-ascii long-utf8 lh-explorer lh-float j-explorer undo undo-line r dot-r dd dot-dd ciw dot-ciw memory memory-10k lh-ruby j-ruby insert-ruby heredoc-ruby string-ruby quote-ruby open-plain open-ruby G-ruby finder palette
+  set -- lh j insert lh-noguides j-noguides insert-noguides w ddp lh-utf8 j-utf8 long-ascii long-utf8 lh-explorer lh-float j-explorer undo undo-line r dot-r dd dot-dd ciw dot-ciw memory memory-10k lh-ruby j-ruby insert-ruby heredoc-ruby string-ruby quote-ruby open-plain open-ruby G-ruby finder palette reading
 fi
 for scenario in "$@"; do
   case "$scenario" in
