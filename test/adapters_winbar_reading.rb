@@ -84,7 +84,7 @@ module AdaptersWinbarReadingTest
     t.assert_equal(" sample.md > Buffer guide", painted(reading("docs/sample.md", outline, 0, 30), true).row_text(0), "under ascii the separator is >")
 
     # Cut at the window's right edge.
-    t.assert_equal(" sample.md › Bu", painted(reading("sample.md", outline, 0, 15), false).row_text(0), "a narrow window cuts the section at its edge")
+    t.assert_equal(" sample.md › …e", painted(reading("sample.md", outline, 0, 15), false).row_text(0), "a narrow window cuts the section from the left, the end of it after the ellipsis")
 
     # The buffer's side of it.
     reader = reading("docs/sample.md", outline, 0, 30).buffer
