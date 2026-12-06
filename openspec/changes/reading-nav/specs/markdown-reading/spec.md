@@ -186,3 +186,14 @@ In the reading view no drawn character of prose, a heading, a list, a quote, a c
 #### Scenario: No drawn character of prose, a list, a quote, a callout, or a record passes the measure
 - **WHEN** the reading view of a Markdown file holding long paragraphs, lists, an ordered list, quotes, a callout, and a table drawn as records shows in a window of 60, 80, 100, or 160 columns
 - **THEN** no row of them reaches past column 57, 75, 85, or 115
+
+### Requirement: The reading view right-aligns the numbers of an ordered list
+In the reading view an ordered item SHALL start with its number and delimiter in `@markup.heading.minor`, left-padded to the widest number of its list so the delimiters stand in one column, and its text one cell after the delimiter: the list's one text column is the left margin plus the digits of its largest number plus 2, while a bullet's text stays 3 cells after the margin.
+
+#### Scenario: An ordered list aligns its numbers
+- **WHEN** the reading view of a Markdown file holding an ordered list of ten items shows
+- **THEN** `9.` stands under `10.`, each number and delimiter in `@markup.heading.minor`, and each text starts one cell after its delimiter
+
+#### Scenario: A list of twelve has one text column
+- **WHEN** the reading view of a Markdown file holding an ordered list of twelve items shows in an 80-column window
+- **THEN** every item's text starts in column 8, the margin 4 plus 2 digits plus 2, and the dots stand in column 6
