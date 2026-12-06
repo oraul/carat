@@ -292,6 +292,7 @@ require_relative "../use_cases_reading_links"
 require_relative "../use_cases_reading_outline"
 require_relative "../use_cases_reading_position"
 require_relative "../use_cases_reading_rebuild"
+require_relative "../use_cases_reading_search"
 require_relative "../use_cases_toggle_reading"
 
 case ARGV[0]
@@ -582,6 +583,7 @@ when "use_cases_reading_links" then UseCasesReadingLinksTest.main
 when "use_cases_reading_outline" then UseCasesReadingOutlineTest.main
 when "use_cases_reading_position" then UseCasesReadingPositionTest.main
 when "use_cases_reading_rebuild" then UseCasesReadingRebuildTest.main
+when "use_cases_reading_search" then UseCasesReadingSearchTest.main
 when "use_cases_toggle_reading" then UseCasesToggleReadingTest.main
 else
   STDERR.puts "run_all: unknown test #{ARGV[0].inspect}; add it to test/runner/run_all.rb"
