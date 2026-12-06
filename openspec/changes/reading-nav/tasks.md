@@ -26,7 +26,7 @@
 
 ## 5. Rebuild (sprint task 3)
 
-- [ ] 5.1 Rebuild the view on :w and after a debounced resize through the async port [sprint 3] (test: make test-one T=test/use_cases_reading_rebuild.rb)
+- [x] 5.1 Rebuild the view on :w and after a debounced resize through the async port [sprint 3] (test: make test-one T=test/use_cases_reading_rebuild.rb)
 - [ ] 5.2 Format a large rebuild in slices on the real runner, cancelled on leave [sprint 3] (test: make test-one T=test/drivers_reading_rebuild.rb)
 
 ## 6. Outline (sprint task 4)
