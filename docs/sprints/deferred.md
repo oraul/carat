@@ -64,3 +64,12 @@ Sprint tasks a delivery did not finish, each with its whole entry.
 - Where: carat/use_cases/search/find_match.rb and jump_to_match.rb (the match found, its index unknown); carat/adapters/frame_presenter.rb:1216 (paint_message, the command line's right edge); docs/design.md section 2, R4
 - Accepted when: an editor row at 120x36 after `/greet` and `n` shows a dim `[3/12]` right-aligned to cols - 2 (col 118), the same edge as the pending keys, and the count follows `n` and `N`; it fails before the fix
 - Entry: N9: "search 120x36, row 35, cols 108-118. Issue: No `[n/m]` at the right of the command line (R4). Fix: Dim count right-aligned to 118, the same edge as pending keys." The re-measure: "No [n/m] match count at the right of the command line after /greet and n; the right edge of the command line holds nothing. Should: design.md R4: the count at the right of the command line, dim, on the same right edge as pending keys. Fix: Dim "[3/12]" right-aligned to cols-2 (col 118), the same edge as pending keys after L7 (old item search_count_missing)." The Glass warm council: "search_count_missing: keep. A dim [n/m] at the right of the command line, as R4 promises." design.md R4: "the count `[3/12]` at the right of the command line." The queue's Pool item 6 `search-count` names the same count; whichever is planned first takes both. reading-nav's task 6 shows the count in a reading view.
+
+## The diff keeps its plus or minus visible when a long line scrolls sideways
+
+- From: the delivery of glass-warm-palette, task 6.2 (an idea, no finding)
+- Source: the refinement council's colour-blindness F7, no sprint task
+- Heading: The diff keeps its plus or minus visible when a long line scrolls sideways
+- Where: carat/plugins/git/file_view.rb (diff_rows), the diff buffer's window when `nowrap` scrolls it past column 1
+- Accepted when: an editor row over a diff whose added line is longer than the window, scrolled sideways, still shows its `+` or `-` in the first text column, and fails before the fix
+- Entry: the prefix is the only cue of a diff row that is not a colour, and it is held in column 1 of the text (test/plugins_git_diff_prefix.rb); when a long line scrolls sideways the prefix leaves the screen with column 1, so the cue is lost until the line scrolls back.

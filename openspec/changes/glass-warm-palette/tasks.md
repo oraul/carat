@@ -27,7 +27,8 @@
 ## 5. The git diff, the server state, and the visual selection (sprint tasks 6 to 8)
 
 - [x] 6.1 Draw an added line in Added and a removed line in Removed, the hunk header in Folded [sprint 6] (test: make test-one T=test/editor_git_diff.rb)
-- [ ] 6.2 Hold the plus or minus prefix in column 1 of every diff line at every depth [sprint 6] (test: make test-one T=test/plugins_git_diff_prefix.rb)
+- [x] 6.2 Hold the plus or minus prefix in column 1 of every diff line at every depth [sprint 6] (dup-of: 6.1)
+  - The behavior already held on main: the diff text is drawn as git wrote it, so the prefix was in column 1 before this change. The guard test test/plugins_git_diff_prefix.rb passes at once, so it has no red commit of its own (its commit is test(t6-2)); tdd proves the task through 6.1, whose red test pins the diff's groups.
 - [x] 7.1 Show the language server state by name and glyph, no coloured dot [sprint 7] (test: make test-one T=test/adapters_status_lsp.rb)
 - [x] 8.1 Draw no cursor line and no indent guide inside a visual selection [sprint 8] (test: make test-one T=test/adapters_visual_calm.rb)
 
