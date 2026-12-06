@@ -46,6 +46,11 @@
 - [x] 12.4 Class header still says the server's state is one dot (finding: Class header still says the server's state is one dot) [review] (test: sh tools/glass_warm_docs_test.sh status-comment)
 - [x] 12.5 syntax_group comment is run together and still says five groups are dropped (finding: syntax_group comment is run together and still says five groups are dropped) [review] (test: sh tools/glass_warm_docs_test.sh api-comment)
 
+## 8. Findings of review round 2
+
+- [ ] 13.1 Code comments still call the PmenuMatch accent a sapphire bar (finding: Code comments still call the PmenuMatch accent a sapphire bar) [review] (test: sh tools/glass_warm_docs_test.sh accent-comments)
+- [ ] 13.2 The tasks group of glass_warm_docs_test.sh has no refusal row in tools_test.sh (finding: The tasks group of glass_warm_docs_test.sh has no refusal row in tools_test.sh) [review] (test: sh tools/tools_test.sh)
+
 ## Deferred by the delivery
 
 Sprint task 11 (hover and completion docs tables drawn frameless at the float's measure) waits on reading-nav's fit (its task 7), which has not merged: origin/main holds no reading-nav change. This change builds none of it, and it goes with its whole entry to docs/sprints/deferred.md through the outcome step.
