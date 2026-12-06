@@ -83,6 +83,7 @@ require_relative "../domain_reading_front_matter"
 require_relative "../domain_reading_hang"
 require_relative "../domain_reading_headings"
 require_relative "../domain_reading_inline"
+require_relative "../domain_reading_links"
 require_relative "../domain_reading_lists"
 require_relative "../domain_reading_ordered"
 require_relative "../domain_reading_quotes"
@@ -371,6 +372,7 @@ when "domain_reading_front_matter" then DomainReadingFrontMatterTest.main
 when "domain_reading_hang" then DomainReadingHangTest.main
 when "domain_reading_headings" then DomainReadingHeadingsTest.main
 when "domain_reading_inline" then DomainReadingInlineTest.main
+when "domain_reading_links" then DomainReadingLinksTest.main
 when "domain_reading_lists" then DomainReadingListsTest.main
 when "domain_reading_ordered" then DomainReadingOrderedTest.main
 when "domain_reading_quotes" then DomainReadingQuotesTest.main

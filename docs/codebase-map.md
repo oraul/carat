@@ -1282,6 +1282,7 @@ Rules: docs/conventions.md Testing.
 - `test/domain_reading_blocks.rb`
 - `test/domain_reading_edges.rb`
 - `test/domain_reading_ordered.rb`
+- `test/domain_reading_links.rb`
 - `test/domain_table_cells.rb`
 - `test/domain_reading_hang.rb`
 - `test/domain_reading_code.rb`
