@@ -45,9 +45,9 @@ module Carat
         table.register("docs.hover", DocsHandler.new(request_hover: request_hover, pin_hover: pin_hover, toggle_reading: toggle_reading, action: :hover), "Documentation under the cursor")
         table.register("docs.pin", DocsHandler.new(request_hover: request_hover, pin_hover: pin_hover, toggle_reading: toggle_reading, action: :pin), "Pin the documentation float")
         table.register("docs.toggle_reading", DocsHandler.new(request_hover: request_hover, pin_hover: pin_hover, toggle_reading: toggle_reading, action: :reading), "Toggle the Markdown reading view")
-        table.register("docs.edit_source", DocsHandler.new(request_hover: request_hover, pin_hover: pin_hover, toggle_reading: toggle_reading, action: :edit_before), "Edit the source before the cursor")
-        table.register("docs.edit_source_after", DocsHandler.new(request_hover: request_hover, pin_hover: pin_hover, toggle_reading: toggle_reading, action: :edit_after), "Edit the source after the cursor")
-        table.register("docs.edit_source_below", DocsHandler.new(request_hover: request_hover, pin_hover: pin_hover, toggle_reading: toggle_reading, action: :edit_below), "Edit the source on a new line below")
+        table.register("docs.edit_source", DocsHandler.new(request_hover: request_hover, pin_hover: pin_hover, toggle_reading: toggle_reading, action: :edit_before), "Edit the source here")
+        table.register("docs.edit_source_after", DocsHandler.new(request_hover: request_hover, pin_hover: pin_hover, toggle_reading: toggle_reading, action: :edit_after), "Edit the source after here")
+        table.register("docs.edit_source_below", DocsHandler.new(request_hover: request_hover, pin_hover: pin_hover, toggle_reading: toggle_reading, action: :edit_below), "Edit the source on a new line")
       end
     end
   end
