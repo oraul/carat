@@ -1263,6 +1263,7 @@ Rules: docs/conventions.md Testing.
 - `test/domain_table_cells.rb`
 - `test/domain_reading_hang.rb`
 - `test/domain_reading_code.rb`
+- `test/domain_reading_band_ground.rb`
 - `test/use_cases_reading_colour.rb`
 - `test/domain_reading_rules.rb`
 - `test/domain_reading_footnotes.rb`

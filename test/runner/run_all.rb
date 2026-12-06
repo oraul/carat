@@ -69,6 +69,7 @@ require_relative "../domain_messages"
 require_relative "../domain_options_config"
 require_relative "../domain_plugin_manifest"
 require_relative "../domain_rc_parser"
+require_relative "../domain_reading_band_ground"
 require_relative "../domain_reading_code"
 require_relative "../domain_reading_diagram"
 require_relative "../domain_reading_footnotes"
@@ -339,6 +340,7 @@ when "domain_messages" then DomainMessagesTest.main
 when "domain_options_config" then DomainOptionsConfigTest.main
 when "domain_plugin_manifest" then DomainPluginManifestTest.main
 when "domain_rc_parser" then DomainRcParserTest.main
+when "domain_reading_band_ground" then DomainReadingBandGroundTest.main
 when "domain_reading_code" then DomainReadingCodeTest.main
 when "domain_reading_diagram" then DomainReadingDiagramTest.main
 when "domain_reading_footnotes" then DomainReadingFootnotesTest.main
