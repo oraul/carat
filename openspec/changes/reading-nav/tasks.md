@@ -32,7 +32,7 @@
 ## 6. Outline (sprint task 4)
 
 - [x] 6.1 Jump by heading with ]] and [[ and open the outline with gO, the heading on the third row [sprint 4] (test: make test-one T=test/use_cases_reading_outline.rb)
-- [ ] 6.2 Show the title before the first heading in the winbar and cut a long section from the left [sprint 4] (test: make test-one T=test/adapters_winbar_reading.rb)
+- [x] 6.2 Show the title before the first heading in the winbar and cut a long section from the left [sprint 4] (test: make test-one T=test/adapters_winbar_reading.rb)
 
 ## 7. Links (sprint task 5)
 
