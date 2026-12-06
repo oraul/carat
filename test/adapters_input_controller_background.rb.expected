@@ -1,3 +1,4 @@
-ok   an empty line has no characters
-ok   a word counts its characters
-adapters_input_controller_background: 2 passed, 0 failed
+ok   the pump is idle once nothing changes
+ok   an answer that arrives after the first frame makes the pump report a change
+ok   the same answer, seen again, changes nothing
+adapters_input_controller_background: 3 passed, 0 failed
