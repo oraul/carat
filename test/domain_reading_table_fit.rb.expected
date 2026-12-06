@@ -1,0 +1,24 @@
+ok   A short table keeps its natural width at 60 columns, from the margin
+ok   A short table keeps its natural width at 80 columns, from the margin
+ok   A short table keeps its natural width at 100 columns, from the margin
+ok   A reference table at 80 columns is 72 cells wide from the margin, its header and rule
+ok   db.statement_timeout is drawn whole at 80 columns, the description wrapped at 35 cells
+ok   A reference table at 100 columns is 72 cells wide from the margin, its header and rule
+ok   db.statement_timeout is drawn whole at 100 columns, the description wrapped at 35 cells
+ok   A reference table at 60 columns is records at the measure from the margin, db.statement_timeout whole
+ok   the first record of the reference table at 60 columns
+ok   A table of many columns is records at the measure from the margin at 60 columns
+ok   a path of 24 cells is drawn whole in a record at 60 columns
+ok   no row of the records passes the measure at 60 columns
+ok   A table of many columns is records at the measure from the margin at 80 columns
+ok   a path of 24 cells is drawn whole in a record at 80 columns
+ok   no row of the records passes the measure at 80 columns
+ok   A table of many columns is records at the measure from the margin at 100 columns
+ok   a path of 24 cells is drawn whole in a record at 100 columns
+ok   no row of the records passes the measure at 100 columns
+ok   A table that needs the figure width is centred, 78 cells wide from column 11 at 100 columns
+ok   a table the figure width cannot hold is records at the margin
+ok   a table of single words is as wide as its columns, 39 cells, from the margin
+ok   the header draws in @markup.table.head and the rule in @markup.mark
+ok   the rule is drawn with - under ascii and no row holds a character above code point 127
+domain_reading_table_fit: 23 passed, 0 failed
