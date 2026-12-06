@@ -428,6 +428,8 @@ module AdaptersLanguageGatewayTest
     notify(h, "$/progress", { "token" => "t", "value" => { "kind" => "report", "message" => "\e[31mred\e[0m\nnext" } })
     t.assert_equal(["Indexing red next", 42], [slots.progress_label, slots.progress_percent], "a message is one line without escape sequences, the percent kept")
     notify(h, "$/progress", { "token" => "t", "value" => { "kind" => "end" } })
+    h.clock.advance(1.0)
+    h.type("<Esc>")
     t.assert_equal([false, false], [slots.progress?, h.status_row.include?("Indexing")], "the progress segment goes at the end")
 
     # Server messages as notifications.

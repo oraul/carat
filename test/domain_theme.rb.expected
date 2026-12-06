@@ -24,7 +24,10 @@ ok   a reading tone
 ok   a UI group is not a token group
 ok   nor is a new UI group
 ok   nor an indent guide group
-ok   nor a git sign group
+ok   nor the changed sign group
+ok   Added is a diff group a tokenizer may carry (API 2.22)
+ok   Removed is one too
+ok   Folded is one too
 ok   Normal is not either
 ok   an unknown name
 ok   names are case sensitive
@@ -747,4 +750,4 @@ ok   vt100
 ok   xterm-color
 ok   a -16color name
 ok   another COLORTERM
-domain_theme: 749 passed, 0 failed
+domain_theme: 752 passed, 0 failed

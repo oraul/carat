@@ -401,7 +401,10 @@ module DomainThemeTest
       ["a UI group is not a token group", "StatusLine", -1],
       ["nor is a new UI group", "CursorLine", -1],
       ["nor an indent guide group", "IblIndent", -1],
-      ["nor a git sign group", "Added", -1],
+      ["nor the changed sign group", "Changed", -1],
+      ["Added is a diff group a tokenizer may carry (API 2.22)", "Added", H::ADDED],
+      ["Removed is one too", "Removed", H::REMOVED],
+      ["Folded is one too", "Folded", H::FOLDED],
       ["Normal is not either", "Normal", -1],
       ["an unknown name", "Banana", -1],
       ["names are case sensitive", "comment", -1]

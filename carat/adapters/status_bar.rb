@@ -158,13 +158,11 @@ module Carat
         Domain::Highlight::STATUS_MODE_NORMAL
       end
 
-      # The group of the lsp slot in a state: starting and indexing share
-      # one, a crash is an error, and a stopped server or one waiting in an
-      # untrusted directory is quiet.
+      # The group of the lsp slot's hint in a state: a crash is an error,
+      # every other state quiet; the slot's own marks are the state's name,
+      # glyph, and ellipsis, not a color.
       #: (Symbol) -> Integer
       def self.lsp_group(lsp_state)
-        return Domain::Highlight::STATUS_LSP_STARTING if lsp_state == :starting || lsp_state == :indexing
-        return Domain::Highlight::STATUS_LSP_READY if lsp_state == :ready
         return Domain::Highlight::STATUS_LSP_ERROR if lsp_state == :crashed
         Domain::Highlight::STATUS_DIM
       end
@@ -358,21 +356,28 @@ module Carat
         stop
       end
 
-      # The lsp slot from x: a space, the server's name in StatusLineDim,
-      # a space, the state's dot in the state's group, and for a crash or
-      # an untrusted directory a space and the command it names in the
-      # same group; returns the column after it, the closing space left
-      # to the caller.
+      # The lsp slot from x: a space, for a crash the error glyph and a
+      # space, the server's name, for a start a space and an ellipsis, and
+      # for a crash or an untrusted directory a space and the command it
+      # names; all in StatusLineDim but a crash's, which is in the error
+      # group, bold red. Returns the column after it, the closing space
+      # left to the caller.
       #: (Domain::Frame, Integer, Integer, Integer, String) -> Integer
       def paint_lsp(frame, row, x, limit, set)
         slots = @slots
-        dim = Domain::Highlight::STATUS_DIM
-        hl = StatusBar.lsp_group(slots.lsp_state)
-        x = frame.put_within(row, x, " ", dim, limit)
-        x = frame.put_within(row, x, slots.lsp_name, dim, limit)
-        x = frame.put_within(row, x, " ", dim, limit)
-        x = frame.put_within(row, x, Domain::Icons.glyph("modified", set), hl, limit)
-        hint = Domain::StatusSlots.hint(slots.lsp_state)
+        state = slots.lsp_state
+        hl = StatusBar.lsp_group(state)
+        x = frame.put_within(row, x, " ", Domain::Highlight::STATUS_DIM, limit)
+        if state == :crashed
+          x = frame.put_within(row, x, Domain::Icons.glyph("error", set), hl, limit)
+          x = frame.put_within(row, x, " ", hl, limit)
+        end
+        x = frame.put_within(row, x, slots.lsp_name, hl, limit)
+        if starting?(state)
+          x = frame.put_within(row, x, " ", Domain::Highlight::STATUS_DIM, limit)
+          x = frame.put_within(row, x, set == "ascii" ? ELLIPSIS_ASCII : ELLIPSIS, Domain::Highlight::STATUS_DIM, limit)
+        end
+        hint = Domain::StatusSlots.hint(state)
         unless hint.empty?
           x = frame.put_within(row, x, " ", hl, limit)
           x = frame.put_within(row, x, hint, hl, limit)
@@ -380,13 +385,24 @@ module Carat
         x
       end
 
-      # The cells of the lsp slot: a space, the name, a space, the dot, the
-      # state's hint after a space when it has one, and a space.
+      # Whether the server is on its way up: starting or indexing.
+      #: (Symbol) -> bool
+      def starting?(state)
+        state == :starting || state == :indexing
+      end
+
+      # The cells of the lsp slot: a space, the name, a space, and a space
+      # more with the set's ellipsis while starting, the error glyph and a
+      # space before the name after a crash, the state's hint after a
+      # space when it has one, and a space.
       #: (String) -> Integer
       def lsp_width(set)
         slots = @slots
-        width = text_width(slots.lsp_name) + text_width(Domain::Icons.glyph("modified", set)) + 3
-        hint = Domain::StatusSlots.hint(slots.lsp_state)
+        state = slots.lsp_state
+        width = text_width(slots.lsp_name) + 2
+        width += text_width(Domain::Icons.glyph("error", set)) + 1 if state == :crashed
+        width += 1 + text_width(set == "ascii" ? ELLIPSIS_ASCII : ELLIPSIS) if starting?(state)
+        hint = Domain::StatusSlots.hint(state)
         width += 1 + text_width(hint) unless hint.empty?
         width
       end

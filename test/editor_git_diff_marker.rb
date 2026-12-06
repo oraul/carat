@@ -87,7 +87,7 @@ module EditorGitDiffMarkerTest
     h.wait
     first = first_row(h, "git diff")
     t.assert_equal([true, true], [first.start_with?("\x01"), first.length > 1], "the diff's first row is a marker row that starts with a control character")
-    t.assert_equal([H::COMMENT, H::FUNCTION, H::EXCEPTION, H::STRING], [group(h, "diff --git"), group(h, "@@ -1,2"), group(h, "-two"), group(h, "+three")], "the header, the hunk, a removed and an added line keep their colors under the marker")
+    t.assert_equal([H::COMMENT, H::FOLDED, H::REMOVED, H::ADDED], [group(h, "diff --git"), group(h, "@@ -1,2"), group(h, "-two"), group(h, "+three")], "the header, the hunk, a removed and an added line keep their colors under the marker")
 
     t.finish
   end
