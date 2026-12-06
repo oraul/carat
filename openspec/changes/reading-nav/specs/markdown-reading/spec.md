@@ -45,6 +45,55 @@ In the reading view a table SHALL have one blank row before it and one after it.
 - **WHEN** a paragraph, a table, and a paragraph follow one another with no blank line between them
 - **THEN** one blank row stands before the table and one after it
 
+### Requirement: The reading view keeps the place when it toggles
+The reading toggle SHALL carry the cursor's place both ways through the source line each row of the reading view is drawn from. Toggling from the source with the cursor on line L SHALL open the view with the cursor on the first row drawn from L, or, when L draws no row, from the nearest line before it that does, in column 0. Toggling back SHALL put the source's cursor on the source line of the cursor's row, in the column the source cursor had when it was left when the cursor's row is the first row drawn from that line and that line is where it was left, else in column 0. The view's first shown row SHALL be chosen so the cursor stays on the same screen row where the view's length allows it, both ways. A document cut at the raw cap SHALL map its last rows to the last line read.
+
+#### Scenario: A toggle in lands on the cursor's line
+- **WHEN** a window shows a Markdown file whose line 9 is a paragraph that the reading view wraps to three rows, with the cursor on line 9, and `<leader>dr` is typed
+- **THEN** the cursor is on the first of those three rows
+
+#### Scenario: A toggle in from a line that draws no row
+- **WHEN** the cursor stands on a blank line between two paragraphs and `<leader>dr` is typed
+- **THEN** the cursor is on the first row of the paragraph above the blank line
+
+#### Scenario: A toggle back lands on the row's line
+- **WHEN** the reading view's cursor stands on the second row of a table record whose source is line 7 and `<leader>dr` is typed
+- **THEN** the source shows with the cursor on line 7, column 0
+
+#### Scenario: The cursor keeps its screen row
+- **WHEN** the cursor of a long file stands on the 10th row of the window and `<leader>dr` is typed, and again to go back
+- **THEN** the cursor stands on the 10th row of the window in the view and in the source, where the length of each allows it
+
+### Requirement: The reading view keeps the source line of every row
+A document laid out for the reading surface SHALL carry, for each of its rows, the source line it was drawn from: a row of a paragraph or a quote that flows several source lines into one the line each piece of its text came from, a row of a table the line of that table row (its header's line for the header, its separator's for the rule under it), a row of a record the line of its table row, a row of a code band the line of that code, a blank row the line of the row after it, the front matter row the line of its opening delimiter, a drawn title the line that names it, and a footnote the line that defines it.
+
+#### Scenario: A flowed paragraph's rows take the line of each piece
+- **WHEN** a paragraph of three source lines is wrapped to rows at a narrow measure
+- **THEN** each row takes the line its first word came from
+
+#### Scenario: A table's rows and a record's rows
+- **WHEN** a table of two body rows is drawn as a table, and as records
+- **THEN** its header row takes the header's line, its rule the separator's line, each body row its line, and each row of a record the line of its body row
+
+### Requirement: The reading view's cursor line covers a table row
+In the reading view, with `option.cursorline` set and the cursor on a row of a table, a record, or a code band, the cursor line SHALL cover every non-blank row of that figure whose source line is the cursor row's, with the same width as the cursor line of prose, so a table row that wraps or a whole record is shown as one; a blank row of a table SHALL never take it, and a row of prose keeps the cursor line of its one row. A code span on those rows SHALL keep its `@markup.raise` background. At 16 colors, where the cursor line is an underline, only the cursor's row SHALL carry it.
+
+#### Scenario: A table row that wraps
+- **WHEN** the cursor stands on a body row of a table whose cell wraps to three rows in an 80-column window, with `option.cursorline` set
+- **THEN** all three rows carry the cursor line, the blank rows between table rows carry none, and `j` moves it to the next table row
+
+#### Scenario: A record
+- **WHEN** the cursor stands on a row of a record
+- **THEN** every row of that record carries the cursor line
+
+#### Scenario: Prose keeps one row
+- **WHEN** the cursor stands on a row of a paragraph that wraps
+- **THEN** only that row carries the cursor line
+
+#### Scenario: Sixteen colors
+- **WHEN** the terminal shows 16 colors and the cursor stands on a table row that wraps
+- **THEN** only the cursor's row carries the cursor line
+
 ## MODIFIED Requirements
 
 ### Requirement: The reading view draws tables with no frame
@@ -197,3 +246,10 @@ In the reading view an ordered item SHALL start with its number and delimiter in
 #### Scenario: A list of twelve has one text column
 - **WHEN** the reading view of a Markdown file holding an ordered list of twelve items shows in an 80-column window
 - **THEN** every item's text starts in column 8, the margin 4 plus 2 digits plus 2, and the dots stand in column 6
+
+### Requirement: The reading toggle returns to the file
+Pressed in the reading view, `<leader>dr` SHALL show the file again in the window, its cursor on the source line of the cursor's row of the view (the reading view keeps the place when it toggles).
+
+#### Scenario: Toggling back to the source
+- **WHEN** the reading view of `notes.md` shows and `<leader>dr` is typed
+- **THEN** the window shows `notes.md` again with the cursor on the source line of the view's cursor row, where it was before the first toggle when the view's cursor was not moved

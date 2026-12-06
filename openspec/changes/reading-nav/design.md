@@ -24,6 +24,16 @@ Code band (task 2.2): the band's columns come from `DocsSurface#band_start` and 
 
 Ordered lists (task 2.3): the number column already follows the widest number of a list (`ordered_width`); the task holds it with rows and says the heading rule in docs/design.md.
 
+## Position and the row ruler (theme 3)
+
+A DocsText carries one source line per row, 0-based as a buffer's rows are: `sources`, written by `add_row` from `line_at`, which parse sets to the line it reads before it adds any row, so a blank row takes the line of the row after it. A flowed paragraph or quote adds its lines to one row, so `append_to_last` is followed by `DocsText#note_flow`, which keeps a (row, column, line) triple in `flows` for the column each later line's text starts at; `wrap` asks `source_at(row, column)` for the piece it cuts, a binary search over the triples, so a wrapped row takes the line its first word came from. A table sets `line_at` itself for each row it draws (the header's line, the separator's for the rule, then each body row's), so a record and a wrapped row repeat their row's line; `wrap` copies the line of each row it keeps, a band's rows too. The front matter row takes line 0, a title it draws the line of its `title:` key, a footnote the line that defines it (`ReadingState#note_lines`), and the blank row and rule above the notes the first note's line. `parse` counts the lines it reads, a table and the front matter jumping it by the newlines they consume.
+
+The Buffer of a reading view gets `sources` and `figures` beside its `outline`, from the DocsText, `NO_SOURCES` and `NO_FIGURES` shared for every other buffer.
+
+`ToggleReading` finds the row for line L as the first non-blank row whose source is the greatest one at most L (blank rows are skipped so a blank row before a block is never the block's place); the window's `top` then moves so the cursor row keeps its offset from the top, clamped by `scroll_top_to`. Back, the cursor goes to the cursor row's source line, column 0 unless the row is the first non-blank row of that line and the source's remembered cursor is on it, which keeps its column. `call` takes only the state, as `PinHover` does, and `DocsHandler` passes only the state.
+
+The ruler is the cursor-line layer of `FramePresenter#paint_window`: for a reading view with the cursor on a non-blank figure row, a row takes the layer too when it is a non-blank figure row of the same source line; one integer comparison per visible row, a source and a figure flag read from arrays, and none at 16 colours, where the presenter's `basic_colors` is set.
+
 ## Later themes
 
 Each later theme adds its design and its delta requirements under this change before its first task, as it is applied.
