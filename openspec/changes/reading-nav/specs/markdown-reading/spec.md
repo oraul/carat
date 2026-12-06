@@ -274,6 +274,37 @@ In normal mode of a reading view `]l` SHALL move the cursor to the first cell of
 - **WHEN** `gd` is typed on a footnote's mark, then `<C-o>`
 - **THEN** the cursor stands on the note at the end of the view, and then on the mark again
 
+### Requirement: The reading view searches the drawn text
+In normal mode of a reading view `/`, `?`, `n`, and `N` SHALL search the rows as drawn, so a word inside strong text, a link's text, a table cell, a record, a list item, a callout, or a code row of a band SHALL be found at its drawn column and a phrase SHALL be found across the places where markup stood, while the markup that is not drawn (strong marks, a link's brackets, parentheses, and target, a fence line, a callout's tag, a table's separator row) SHALL never match. A match SHALL start inside the drawn text of its row: one starting in the blanks before the first drawn cell or after the last (the margin, a table's or a band's padding), or on the wrap mark of a continued code row and the space after it, SHALL be neither found nor tinted. After `/`, `?`, `n`, or `N` finds a match in a reading view the command line SHALL show the match's place among the matches as a dim `[3/12]` at its right, the last cell standing one cell before the edge, while the cursor stays on that match and the matches are shown, counting each match the search can find and showing nothing when the count cost more than the search budget. The tint of a match SHALL cover the match only: the cells of the row around it keep their tones. A rebuild of the view SHALL keep the last search, so `n` goes on from the cursor with the same pattern.
+
+#### Scenario: A word of any block is found where it is drawn
+- **WHEN** `/needle` is typed in a reading view whose paragraph holds `**strongneedle**`, whose list, callout, table, record, and code band each hold a word ending in `needle`, and `n` is typed
+- **THEN** each match puts the cursor on the cells of `needle` as the row draws them, in the order of the rows
+
+#### Scenario: A phrase runs across the markup
+- **WHEN** `/strongneedle and a linkneedle` is typed over `**strongneedle** and a [linkneedle](target.md)`
+- **THEN** the cursor stands on the first cell of `strongneedle`
+
+#### Scenario: The markup never matches
+- **WHEN** `/\*\*`, `/](`, `/target.md`, or a fence of three backticks is typed in a reading view of a page that holds strong text, a link, and a fenced block
+- **THEN** each answers `E486: Pattern not found` and the cursor does not move
+
+#### Scenario: The margin and the wrap mark never match
+- **WHEN** `/^ `, `/↪`, or a space and `$` is typed over a page with a wrapped code row
+- **THEN** each answers `E486: Pattern not found`, and a search for a space finds the first space between two drawn words
+
+#### Scenario: The match count
+- **WHEN** `/needle` is typed over a page holding seven matches, then `n`, then `N`, then `N` again
+- **THEN** the right of the command line shows a dim `[1/7]`, `[2/7]`, `[1/7]`, then `[7/7]` with the wrap message at the left, and `j` takes it away
+
+#### Scenario: The tint covers the match only
+- **WHEN** a match lies inside a strong run or a link's text
+- **THEN** its cells take the `Search` group and the cells of the run before it keep the tone of the strong run or the link, and no margin cell of any row is tinted
+
+#### Scenario: A rebuild keeps the last search
+- **WHEN** a match was found and the window is resized, the rebuild applied, and `n` typed
+- **THEN** the cursor goes to a match of the same pattern, the command line showing it
+
 ## MODIFIED Requirements
 
 ### Requirement: The reading view draws tables with no frame
