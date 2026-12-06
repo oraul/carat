@@ -1,0 +1,18 @@
+ok   a flowed paragraph's rows take the line each piece came from, a table's rows their lines (the rule its separator's), a blank row the line after it, a code row its line
+ok   a record's rows take the line of their table row
+ok   the front matter row takes its opening line, a drawn title the line that names it, a footnote the line that defines it
+ok   a document cut at the raw cap maps its last row to the last line read
+ok   the view's buffer holds one source line per row
+ok   line 3 of the source, a paragraph the view wraps to three rows, opens the view on its first row
+ok   a blank line draws no row, so the view opens on the first row of the nearest line before it
+ok   the first row drawn from line 5 is the paragraph's row, not the blank row before it
+ok   the table's last body row opens the view on its own row
+ok   toggling back puts the cursor on the row's source line, column 0
+ok   a toggle and its return keep the source cursor's column
+ok   the second row of a wrapped paragraph returns to its line's column 0
+ok   the first row of a wrapped paragraph returns to the column the source had
+ok   moving up a table row in the view returns to the line above
+ok   the view's cursor row stays at the screen row the source's was
+ok   and the source's again on the way back
+ok   a cursor at the end of the file stays in the window
+use_cases_reading_position: 17 passed, 0 failed
