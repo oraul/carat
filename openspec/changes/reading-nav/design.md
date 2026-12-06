@@ -12,6 +12,18 @@ The rhythm is in `draw_plain`: when some body cell is wider than its column, one
 
 The header takes a new group, `MARKUP_TABLE_HEAD` (`@markup.table.head`, the dim tone, bold only at 16 colours), after `MARKUP_QUOTE`; COUNT is 134 and the layers follow. The rule keeps `MARKUP_MARK`.
 
+## Blocks (theme 2)
+
+Headings: `MARKUP_HEADING` becomes the text colour and bold at every depth (the title already is); the minor headings stay dim and regular, and no level gets a group of its own. Docs/design.md says heading bold is content emphasis, as strong text is (task 2.3).
+
+Callouts: `block` adds the quote span only to a row that is no callout; `ReadingState.callout` is set when a callout opens and cleared by a row at quote depth 0 (a text row, a blank line, a fence), so the later paragraphs and items of a callout take no quote tone either. The kind word and the warning mark keep their groups.
+
+Rhythm: `ReadingState.last` holds the kind of block the last row drew (text, list, quote, callout, or a level-three heading). In `parse` a row whose kind differs from the last gets one blank row before it, a source blank line gives one except after a level-three heading, a fence gives one before and after the band, and a heading but level three leaves one after it. Rows the parser flows into one row, the items of a list, and the lines of one quote stay adjacent; the blank rows still collapse to at most two since the rows above a heading are the larger of the two counts, never their sum.
+
+Code band (task 2.2): the band's columns come from `DocsSurface#band_start` and `band_end`, computed once per block in `band`, and `place` puts a figure run that holds a band at `band_start`; the code stands at the margin, and a continuation row's mark takes the cells of the lead, spilling into the code's first cells when the lead is under 2. The right edge of prose is held by a test over every block kind (task 2.2).
+
+Ordered lists (task 2.3): the number column already follows the widest number of a list (`ordered_width`); the task holds it with rows and says the heading rule in docs/design.md.
+
 ## Later themes
 
 Each later theme adds its design and its delta requirements under this change before its first task, as it is applied.
