@@ -1,5 +1,6 @@
 require_relative "utf8"
 require_relative "buffer"
+require_relative "markdown_text"
 require_relative "search_pattern"
 require_relative "search_budget"
 require_relative "search_hit"
@@ -17,7 +18,10 @@ module Carat
     # of the engine stops the budget instead of reaching the editor.
     # A line that is not valid UTF-8, on which the engine raises, is
     # matched through a copy with U+FFFD for each byte that starts no
-    # character, which has exactly the line's characters.
+    # character, which has exactly the line's characters. In a reading
+    # view a match must start inside what its row draws (drawn?): not in
+    # the blanks before or after the row's text, nor on the mark of a
+    # wrapped code row.
     module Search
       REPLACEMENT = "\u{FFFD}"
 
@@ -143,9 +147,10 @@ module Carat
       end
 
       # The start of the last match in text, of length code points, that
-      # starts before limit, -1 when none does.
-      #: (SearchPattern, String, Integer, Integer, SearchBudget) -> Integer
-      def self.last_before(pattern, text, length, limit, budget)
+      # starts before limit and that row of buffer draws, -1 when none
+      # does.
+      #: (SearchPattern, String, Integer, Integer, SearchBudget, Buffer, Integer) -> Integer
+      def self.last_before(pattern, text, length, limit, budget, buffer, row)
         last = -1
         from = 0
         while from < limit
@@ -153,10 +158,76 @@ module Carat
           break if found.nil?
           start = found.begin(0)
           break if start >= limit
-          last = start
+          last = start if drawn?(buffer, row, text, start)
           from = start + 1
         end
         last
+      end
+
+      # The first column of a reading view's row a match may start in: past
+      # the blanks that begin the row (its margin) and, on a figure's row, a
+      # wrapped code row's mark and the space after it.
+      #: (String, bool) -> Integer
+      def self.lo_edge(text, figure)
+        size = text.bytesize
+        blanks = 0
+        blanks += 1 while blanks < size && text.getbyte(blanks) == 32
+        return blanks unless figure
+        return blanks + 2 if text.getbyte(blanks) == MarkdownText::ASCII_WRAP_MARK.getbyte(0) && text.getbyte(blanks + 1) == 32
+        wide = MarkdownText::WRAP_MARK.bytesize
+        return blanks + 2 if text.byteslice(blanks, wide) == MarkdownText::WRAP_MARK && text.getbyte(blanks + wide) == 32
+        blanks
+      end
+
+      # The column a match of a reading view's row may not start at or
+      # after: where the blanks that end the row (its padding) begin.
+      #: (String) -> Integer
+      def self.hi_edge(text)
+        size = text.bytesize
+        blanks = 0
+        blanks += 1 while blanks < size && text.getbyte(size - 1 - blanks) == 32
+        text.length - blanks
+      end
+
+      # Whether a match starting at col of the row's text lies in what the
+      # row draws: always for a buffer that is not a reading view, else
+      # from lo_edge up to hi_edge.
+      #: (Buffer, Integer, String, Integer) -> bool
+      def self.drawn?(buffer, row, text, col)
+        return true unless buffer.reading?
+        figure = row < buffer.figures.length && buffer.figures[row]
+        col >= lo_edge(text, figure) && col < hi_edge(text)
+      end
+
+      # Where the match at (row, col) stands among the matches of the
+      # pattern in the buffer, as [place, total], place counting from 1
+      # the matches that start at or before it; [0, 0] when the budget
+      # stops the count. A match is counted from every start the search
+      # can reach, as the next one is looked for from begin + 1.
+      #: (Buffer, SearchPattern, Integer, Integer, SearchBudget) -> Array[Integer]
+      def self.tally(buffer, pattern, row, col, budget)
+        place = 0
+        total = 0
+        at = 0
+        lines = buffer.line_count
+        while at < lines
+          text = searchable(buffer.line(at))
+          length = text.length
+          from = 0
+          while from <= length
+            found = match_at(pattern, text, length, from, budget)
+            return [0, 0] if budget.stopped
+            break if found.nil?
+            start = found.begin(0)
+            if drawn?(buffer, at, text, start)
+              total += 1
+              place = total if at < row || (at == row && resting_col(start, length) <= col)
+            end
+            from = start + 1
+          end
+          at += 1
+        end
+        [place, total]
       end
 
       # The end of the match that starts at col of text, of length code
@@ -189,7 +260,7 @@ module Carat
           text = searchable(buffer.line(at))
           length = text.length
           found = match_at(pattern, text, length, from, budget)
-          while !found.nil? && !wrapped && at == row && resting_col(found.begin(0), length) <= col
+          while !found.nil? && ((!wrapped && at == row && resting_col(found.begin(0), length) <= col) || !drawn?(buffer, at, text, found.begin(0)))
             found = match_at(pattern, text, length, found.begin(0) + 1, budget)
           end
           return if budget.stopped
@@ -221,7 +292,7 @@ module Carat
           text = searchable(buffer.line(at))
           length = text.length
           limit = !wrapped && at == row ? col : length + 1
-          start = last_before(pattern, text, length, limit, budget)
+          start = last_before(pattern, text, length, limit, budget, buffer, at)
           return if budget.stopped
           if start >= 0
             hit.wrapped = true if wrapped
