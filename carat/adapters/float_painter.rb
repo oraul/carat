@@ -324,10 +324,10 @@ module Carat
 
       # The window text behind a modal float in the GUIDE tone: every cell
       # of the rows above the message row that holds a glyph in Normal,
-      # LineNr, or a syntax, icon, or markup group takes IblIndent, whose
-      # foreground is GUIDE, keeping the cell's layer (the cursor line's,
-      # a sidebar's) for its background. Blanks, the bars, and the tab
-      # row's groups stay as they are.
+      # LineNr, a syntax, icon, or markup group, or a diff's Added, Removed,
+      # or Folded takes IblIndent, whose foreground is GUIDE, keeping the
+      # cell's layer (the cursor line's, a sidebar's) for its background.
+      # Blanks, the bars, and the tab row's groups stay as they are.
       #: (Domain::Frame, Integer, Integer) -> void
       def dim_behind(frame, rows, cols)
         r = 0
@@ -336,7 +336,7 @@ module Carat
           while c < cols
             hl = frame.hl_at(r, c)
             base = Domain::Highlight.base(hl)
-            if frame.code_at(r, c) != 0x20 && (base == Domain::Highlight::NORMAL || base == Domain::Highlight::LINE_NUMBER || Domain::Highlight.token?(base))
+            if frame.code_at(r, c) != 0x20 && (base == Domain::Highlight::NORMAL || base == Domain::Highlight::LINE_NUMBER || Domain::Highlight.tokenizer_group?(base))
               frame.set_hl(r, c, Domain::Highlight::INDENT_GUIDE + hl - base)
             end
             c += 1
