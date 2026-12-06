@@ -126,7 +126,7 @@ In the reading view a GitHub callout (`[!NOTE]`, `[!TIP]`, `[!IMPORTANT]`, `[!WA
 In the reading view the blank rows between blocks SHALL follow one rule: two before a later level-one and a level-two heading, one before a level-three heading and before every other block (a paragraph, a list, a quote, a callout, a rule, a table, a code band), none after a level-three heading, one after the title and after every other heading but level three, and one after every table, code band, and rule. Lines of one block, such as the items of a list, SHALL stay adjacent, and a blank run SHALL read as at most two rows. A code band SHALL have no padding row inside it.
 
 #### Scenario: A block that follows another has one blank row before it
-- **WHEN** the reading view of a Markdown file holding a paragraph, a list, a quote, a callout, and a paragraph, each directly after the one before with no blank line between, shows
+- **WHEN** the reading view of a Markdown file holding a paragraph, a list, a callout, a paragraph, a quote, and a paragraph, each directly after the one before with no blank line between, shows
 - **THEN** one blank row stands between each two of them, and none between the items of the list
 
 #### Scenario: A band and a table are parted from the text around them
@@ -140,3 +140,49 @@ In the reading view the blank rows between blocks SHALL follow one rule: two bef
 #### Scenario: A blank run reads as two rows at most
 - **WHEN** a paragraph, a band, and a level-two heading follow one another with blank lines between them
 - **THEN** one blank row stands between the paragraph and the band and two between the band and the heading
+
+### Requirement: The reading view draws fenced code as a band
+In the reading view a fenced code block SHALL be drawn as a band of `@markup.raise`, the text color on the palette's band ground (`BAND`, its own role, a little off the page's ground), running from column max(2, margin - 2) to column min(W - 3, margin + max(measure, its widest code row) + 1) of a window W columns wide, so that it spans the measure and 2 cells at each side (columns 2 to 77 in an 80-column window) and the code stands at the prose column, the left margin, with no frame and no padding row, the blank lines of the block kept inside it. A code line wider than the band's room SHALL wrap on a character boundary and each continuation row SHALL start with `↪` (`>` under ascii) and a space in `@markup.raise.label`, standing in the 2 cells left of the code where the margin leaves them, else taking the first 2 cells of the code's room. A block that is not highlighted SHALL show its fence name, or `code` for a fence that names none, in `@markup.raise.label` at the band's top right when its first row leaves room for it, and a highlighted block SHALL show no label. The tokens of a highlighted block SHALL keep their syntax groups. `@markup.raise.label` SHALL be faint on the band ground, and a cell of the band in `@markup.raise` or its label SHALL keep the band ground on the cursor line, with no cursor-line tint, so that the block cursor alone marks the cursor's row there.
+
+#### Scenario: A code band at 80 columns
+- **WHEN** the reading view of a Markdown file holding a paragraph and a block fenced as `text` with the lines `x = 1`, an empty line, and `yy = 22` shows in an 80-column window
+- **THEN** each row of the block spans columns 2 to 77 in `@markup.raise`, its code starts at column 4 as the paragraph does, the empty line is a row of the band, and no frame, padding row, or border shows
+
+#### Scenario: A code band at 60, 100, and 160 columns
+- **WHEN** the same file shows in a window of 60, 100, or 160 columns
+- **THEN** each row of the block spans columns 2 to 57, 12 to 87, or 42 to 117, and its code starts at the prose column, 2, 14, or 44
+
+#### Scenario: A wide code row widens the band
+- **WHEN** a code line of 90 cells shows in a window of 100 columns, and another in a window of 160 columns
+- **THEN** the band spans columns 12 to 97 and the line wraps at its 84 cells of room in the first, and spans columns 42 to 135 holding the line whole in the second
+
+#### Scenario: A code line wider than the band
+- **WHEN** a code line of 80 characters shows in the reading view of a 60-column window
+- **THEN** it wraps at the measure on a character boundary and the continuation row starts with `↪` and a space in `@markup.raise.label`, taking the first 2 cells of the code's room since the band starts at the margin
+
+#### Scenario: A label names an unhighlighted block
+- **WHEN** a block fenced as `text` and a block fenced with no name show and neither is highlighted
+- **THEN** the first row of the first band ends with `text` and of the second with `code`, each in `@markup.raise.label`, one cell before the band's right edge
+
+#### Scenario: A highlighted block has no label
+- **WHEN** a block whose fence names a language an enabled plugin tokenizes shows
+- **THEN** its rows hold no label and its tokens keep their syntax groups over the band
+
+#### Scenario: The label gives way to a long first line
+- **WHEN** the first code line of an unhighlighted block leaves no room for its label
+- **THEN** the label is left out and the line is drawn whole
+
+#### Scenario: A code band under ascii
+- **WHEN** `option.icons ascii` is set and a fenced block with a wrapped line shows
+- **THEN** the continuation row starts with `>` and no row holds a character above code point 127
+
+#### Scenario: The band's ground and its cursor row
+- **WHEN** the reading view shows a band in `carat-dark` at 24 bits and the cursor stands on one of its rows
+- **THEN** the band's cells are the text color on #2a2622, the label is faint on #2a2622, and those cells on the cursor's row carry the same ground, with no cursor-line tint
+
+### Requirement: The reading view keeps to one right edge
+In the reading view no drawn character of prose, a heading, a list, a quote, a callout, or a record SHALL stand at or past the column margin + measure, whatever the window: column 75 is the last at 80 columns and column 85 the last at 100.
+
+#### Scenario: No drawn character of prose, a list, a quote, a callout, or a record passes the measure
+- **WHEN** the reading view of a Markdown file holding long paragraphs, lists, an ordered list, quotes, a callout, and a table drawn as records shows in a window of 60, 80, 100, or 160 columns
+- **THEN** no row of them reaches past column 57, 75, 85, or 115
