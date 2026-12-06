@@ -1,11 +1,7 @@
 ## ADDED Requirements
 
-### Requirement: The reading view fits a table to the measure and keeps identifiers whole
-A column of a table in the reading view whose body cells hold no space and are at most 24 cells wide SHALL be fixed: as wide as its widest body cell or its header's longest word, at least 2 cells, and never cut, so an identifier such as `db.statement_timeout` is drawn whole at every width. Every other column SHALL be flexible and share the room the fixed columns leave. The table SHALL be drawn at the measure when every flexible column that wraps keeps at least 20 cells, else at the figure width on the same rule, else as records at the measure from the margin. A table no wider than the measure SHALL start at the left margin, and one that needs the figure width SHALL be centred in the window, at least 2 cells in.
-
-#### Scenario: A short table keeps its natural width
-- **WHEN** the reading view of a Markdown file holding a three-column table of four short rows shows in a window of 60, 80, or 100 columns
-- **THEN** the table is drawn at the left margin with columns of 4, 17, and 17 cells at every width
+### Requirement: The reading view keeps the identifiers of a table whole
+A column of a table in the reading view whose body cells hold no space and are at most 24 cells wide SHALL be fixed: as wide as its widest body cell or its header's longest word, at least 2 cells, and never cut, so an identifier such as `db.statement_timeout` is drawn whole at every width. Every other column SHALL be flexible and share the room the fixed columns leave.
 
 #### Scenario: A reference table at 80 and 100 columns
 - **WHEN** the reading view of a Markdown file holding a three-column table whose last column holds long sentences shows in a window of 80 or 100 columns
@@ -14,6 +10,13 @@ A column of a table in the reading view whose body cells hold no space and are a
 #### Scenario: A reference table at 60 columns
 - **WHEN** the same table shows in a window of 60 columns
 - **THEN** it is drawn as records at the measure from the margin, `db.statement_timeout` whole
+
+### Requirement: The reading view fits a table to the measure
+A table in the reading view SHALL be drawn at the measure when every flexible column that wraps keeps at least 20 cells, else at the figure width on the same rule, else as records at the measure from the margin. A table no wider than the measure SHALL start at the left margin, and one that needs the figure width SHALL be centred in the window, at least 2 cells in.
+
+#### Scenario: A short table keeps its natural width
+- **WHEN** the reading view of a Markdown file holding a three-column table of four short rows shows in a window of 60, 80, or 100 columns
+- **THEN** the table is drawn at the left margin with columns of 4, 17, and 17 cells at every width
 
 #### Scenario: A table of many columns is records
 - **WHEN** a table of eight columns, two of them long text, shows in a window of 60, 80, or 100 columns
