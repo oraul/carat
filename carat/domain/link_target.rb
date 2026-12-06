@@ -13,19 +13,41 @@ module Carat
       # The target of the raw text between a link's parentheses: inside
       # angle brackets when it starts with one, else up to the first space
       # or tab, a title after it dropped, each bidirectional control
-      # shown as a marker.
+      # shown as a marker. An angle-bracket target ends at the first ">"
+      # no backslash escapes.
       #: (String) -> String
       def self.of(raw)
         text = raw.strip
         if text.start_with?("<")
-          close = text.byteindex(">")
-          text = close.nil? ? text.byteslice(1, text.bytesize - 1).to_s : text.byteslice(1, close - 1).to_s
+          text = angled(text)
         else
           stop = 0
           stop += 1 while stop < text.bytesize && text.getbyte(stop).to_i != 0x20 && text.getbyte(stop).to_i != 0x09
           text = text.byteslice(0, stop).to_s
         end
         marked(text)
+      end
+
+      # The text of an angle-bracket target, which starts with "<": up to
+      # the first ">" no backslash escapes (the one close passes), an
+      # escaped ">" written as ">", any other escape kept as written.
+      #: (String) -> String
+      def self.angled(text)
+        len = text.bytesize
+        out = +""
+        i = 1
+        while i < len
+          b = text.getbyte(i).to_i
+          break if b == 0x3E
+          if b == 0x5C && i + 1 < len
+            out << (text.getbyte(i + 1).to_i == 0x3E ? ">" : text.byteslice(i, 2).to_s)
+            i += 2
+          else
+            out << text.byteslice(i, 1).to_s
+            i += 1
+          end
+        end
+        out
       end
 
       # The byte index of the parenthesis that ends a target which starts
