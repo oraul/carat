@@ -69,15 +69,15 @@ One meaning per glyph. The AI owns `✦` and `◈`; nothing else uses them.
 | `┊` | An indent guide (GUIDE) | Faint everywhere |
 | `┃` | A scrollbar thumb | Nothing else is heavy |
 | `●` after a name | State: a tab's modified mark, the language server, the AI | After the label |
-| `●` before a name | Type: the explorer's file-type dot (Ruby red, Markdown sapphire, data cyan, shell green, others faint) | Before the label; a tab has no type dot |
+| `◊ ¶ ≡ $ ↦ •` before a name | Type: the explorer's file icon (`◊` Ruby, `¶` Markdown, `≡` data, `$` shell, `↦` symlink, `•` the rest), dim, a folder's `▸ ▾` faint | Before the label; no coloured type dot, the glyph carries the type; a tab has no type icon |
 | `M A ? D` | Git state, right-aligned: M cyan, A green, ? dim, D red; a folder with changes shows a cyan dot | |
-| `▎` green or cyan, `▁▔` red | Git signs in the sign column: added, changed, deleted | A diagnostic glyph wins the cell; `▁` is a deletion below the line above it, `▔` one at the top of the file, drawn on the first line; the `▎` is the selected row's bar in another surface and color (below) |
-| `▸` `▾` | A fold's closed gap; the chevrons of the tree | Faint |
+| `▎` green, `╏` cyan, `▁▔` red | Git signs in the sign column: added, changed, deleted | A diagnostic glyph wins the cell; `▁` is a deletion below the line above it, `▔` one at the top of the file, drawn on the first line; the changed `╏` differs from the added `▎` by shape and from the indent guide `┊` by weight; the added `▎` is the selected row's bar in another surface and color (below) |
+| `▸` `▾` | A fold's closed gap; the chevrons of the tree: collapsed or expanded, one meaning | Faint |
 | `⋯` | A closed fold's count (`⋯ 12 lines`, dim), and the front-matter row's count (`⋯ front matter · 6 lines`, dim) | The front-matter row is a count as the closed fold's is |
 | `›` | A separator in the winbar (faint), the lead of a query, the user's words in the AI panel (sapphire) | Never a selection mark |
 | `…` | Cut text, dim; a slow request while loading: the status bar's progress reads its label, a dim `…`, and one spinner cell (`...` and `|/-\` in ascii) | The spinner's frames are in section 1, Motion |
 | `↪` | A wrapped row; also wrapped code rows on reading surfaces | Faint |
-| `→` `·` `␣` | Whitespace marks, off by default | GUIDE |
+| `→` `·` `␣` | Whitespace marks, off by default; `→` is no icon's (the symlink is `↦`) | GUIDE |
 | `·` | The separator of a reading label such as `diagram · not drawn`, faint | Beside the whitespace mark, which is off by default, in the same glyph and another place: a label's, never a row's |
 | `⌫` | Back, in the key hints' border | |
 | `•` | A bullet of a list on a reading surface | Drawn in the faint tone; a nested level takes `◦` |
@@ -90,17 +90,19 @@ One meaning per glyph. The AI owns `✦` and `◈`; nothing else uses them.
 | `─` `│` | The solid lines of a drawing | Drawn only inside a drawing, dim; `│` is never a row mark, as its row says |
 | `┄` `┆` | The dotted lines and replies of a drawing | Drawn only inside a drawing, dim |
 | `▶◀▲▼` | The arrowheads of a drawing | Drawn in dim, only inside a drawing: an arrowhead beside the warning `▲`, which is drawn in a sign, a count, or a callout and never in a drawing |
-| `▀` | The start screen's gem, two colored halves per cell | Sapphire sparkle |
+| `▀` | The start screen's gem, two colored halves per cell | The sparkle is `✧`, in the accent; `✦` stays the AI's |
 
 Completion kinds are letters, the same in the unicode and ascii sets, so the kind icons share no mark with the table above. The glyph audit settled each clash with one meaning:
 
 - `◆` is information alone; the constant kind is `K`.
 - `◈` is the AI's alone; the ruby icon is `◊` and the class kind is `C`.
 - `▸` is the closed folder alone; the property kind is `p`.
-- `◇` is a hint alone, and `▣` is the JSON icon alone; the keyword kind is `k` and the module kind `M`.
+- `◇` is a hint alone, and `≡` is data alone (JSON, TOML, and YAML); no icon holds `▣`; the keyword kind is `k` and the module kind `M`.
+- `•` is the plain file, the Makefile, and the C file: one meaning, a file with no glyph of its own; the shell is `$`, the one unicode icon that is ascii, with no emoji form.
+- `→` is the whitespace mark alone; the symlink is `↦`.
 - `+` in the ascii set is the added sign alone; the closed folder is `>`, ahead `^`, and behind `v`.
-- `▎` is the selected row's bar in a list and the added and changed sign in the sign column, two surfaces that never share a cell, told apart by color (sapphire, green, cyan); the sign column holds no list.
-- `┃` is the scrollbar thumb alone; the added sign is `▎` and the changed sign `▎`, and no icon holds `┃`.
+- `▎` is the selected row's bar in a list and the added sign in the sign column, two surfaces that never share a cell, told apart by color (sapphire, green); the sign column holds no list.
+- `╏` is the changed sign alone, a shape apart from the added `▎`; `┃` is the scrollbar thumb alone, and no icon holds `┃`.
 
 ## 5. One accent
 

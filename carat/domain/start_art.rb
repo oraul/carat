@@ -64,7 +64,7 @@ module Carat
       POINT = 0x2022
       SPARKLE_ROW = 0
       SPARKLE_COL = 24
-      SPARKLE = 0x2726
+      SPARKLE = 0x2727
       SPARKLE_FRAME = 4
       WORDMARK = "c a r a t"
       WORDMARK_ROW = 10

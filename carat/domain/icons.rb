@@ -9,7 +9,9 @@ module Carat
     # through the host, never by code point, so the icons option switches
     # the whole editor. One meaning per glyph (docs/design.md section 4):
     # the unicode kinds are the ascii letters, and no icon holds the AI's
-    # ◈, the scrollbar thumb's ┃, or an ascii + beside the added sign's.
+    # ✦ or ◈, the scrollbar thumb's ┃, the whitespace mark →, or an ascii
+    # + beside the added sign's. The shell's $ is the one unicode glyph
+    # that is ascii: it has no emoji form.
     module Icons
       SETS = ["nerd", "unicode", "ascii"]
 
@@ -61,7 +63,7 @@ module Carat
         "folder_closed" => "▸",
         "folder_open" => "▾",
         "file" => "•",
-        "symlink" => "→",
+        "symlink" => "↦",
         "modified" => "●",
         "current" => "▎",
         "error" => "✖",
@@ -69,13 +71,13 @@ module Carat
         "info" => "◆",
         "hint" => "◇",
         "ruby" => "◊",
-        "json" => "▣",
+        "json" => "≡",
         "markdown" => "¶",
         "toml" => "≡",
-        "makefile" => "▤",
-        "shell" => "▶",
-        "c" => "□",
-        "yaml" => "▥",
+        "makefile" => "•",
+        "shell" => "$",
+        "c" => "•",
+        "yaml" => "≡",
         "git" => "±",
         "lock" => "⊘",
         "default" => "•",
@@ -94,7 +96,7 @@ module Carat
         "ahead" => "↑",
         "behind" => "↓",
         "git_added" => "▎",
-        "git_changed" => "▎",
+        "git_changed" => "╏",
         "git_deleted" => "▁",
         "git_topdelete" => "▔"
       }

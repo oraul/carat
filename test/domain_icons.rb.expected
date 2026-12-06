@@ -52,7 +52,7 @@ ok   unicode json is a unicode glyph
 ok   unicode markdown is a unicode glyph
 ok   unicode toml is a unicode glyph
 ok   unicode makefile is a unicode glyph
-ok   unicode shell is a unicode glyph
+ok   unicode shell is a ascii glyph
 ok   unicode c is a unicode glyph
 ok   unicode yaml is a unicode glyph
 ok   unicode git is a unicode glyph
@@ -133,7 +133,7 @@ ok   unicode behind
 ok   ascii ahead
 ok   ascii behind
 ok   the git sign glyphs per set: unicode git_added
-ok   unicode git_changed
+ok   unicode git_changed is a shape of its own
 ok   unicode git_deleted
 ok   unicode git_topdelete
 ok   ascii git_topdelete
@@ -144,6 +144,15 @@ ok   nerd git_added
 ok   nerd git_changed
 ok   nerd git_deleted
 ok   nerd git_topdelete
+ok   the seven changes: unicode symlink
+ok   unicode shell has no emoji form
+ok   unicode json
+ok   unicode toml
+ok   unicode yaml
+ok   unicode makefile
+ok   unicode c
+ok   ascii symlink is unchanged
+ok   ascii shell is unchanged
 ok   the default folder_closed is one cell outside the private use areas
 ok   the default folder_open is one cell outside the private use areas
 ok   the default file is one cell outside the private use areas
@@ -188,9 +197,15 @@ ok   information alone holds ◆
 ok   no icon holds the AI's ◈
 ok   the closed folder alone holds ▸
 ok   the hint alone holds ◇
-ok   JSON alone holds ▣
+ok   no icon holds ▣
+ok   no icon holds the AI's ✦
+ok   data holds ≡: json, toml, and yaml
+ok   the bullet is the file, the makefile, c, and the default
+ok   the symlink alone holds ↦
+ok   the changed sign alone holds ╏
+ok   the arrow → is the whitespace mark alone, no icon's
 ok   the scrollbar thumb's ┃ is no icon's
-ok   the bar ▎ is the current marker and the added and changed signs
+ok   the bar ▎ is the current marker and the added sign
 ok   the added sign alone holds + in ascii
 ok   the kind_text glyph is a letter in unicode and the ascii letter
 ok   the kind_method glyph is a letter in unicode and the ascii letter
@@ -204,6 +219,18 @@ ok   the kind_property glyph is a letter in unicode and the ascii letter
 ok   the kind_keyword glyph is a letter in unicode and the ascii letter
 ok   the kind_snippet glyph is a letter in unicode and the ascii letter
 ok   the kind_constant glyph is a letter in unicode and the ascii letter
+ok   no unicode icon holds ▹
+ok   no unicode icon holds ▿
+ok   no unicode icon holds ◦
+ok   no unicode icon holds ◌
+ok   no unicode icon holds ⇡
+ok   no unicode icon holds ⇣
+ok   no unicode icon holds ✕
+ok   no unicode icon holds ℂ
+ok   no unicode icon holds ⊡
+ok   no unicode icon holds ⊞
+ok   no unicode icon holds ≣
+ok   the start screen's sparkle is the open ✧, the filled ✦ staying the AI's
 ok   the current marker is the bar ▎, a vertical bar in ascii
 ok   unicode is a set
 ok   emoji is not a set
@@ -227,4 +254,4 @@ ok   a wide character is still wide
 ok   a unicode icon
 ok   private_use? for a nerd glyph
 ok   private_use? for a letter
-domain_icons: 229 passed, 0 failed
+domain_icons: 256 passed, 0 failed

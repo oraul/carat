@@ -1016,7 +1016,7 @@ module AdaptersFramePresenterTest
       s.buffer.place_sign("test", 0, row, D::Icons.glyph(icon, "unicode"), D::Highlight.sign_group(icon))
     end
     f = draw(s, 7, 20)
-    t.assert_equal(["✖  1 e", "▲  2 w", "▎  3 a", "▎  4 c"], [f.row_text(0), f.row_text(1), f.row_text(2), f.row_text(3)], "each sign's glyph in its column")
+    t.assert_equal(["✖  1 e", "▲  2 w", "▎  3 a", "╏  4 c"], [f.row_text(0), f.row_text(1), f.row_text(2), f.row_text(3)], "each sign's glyph in its column")
     t.assert_equal([D::Highlight::DIAGNOSTIC_ERROR, D::Highlight::DIAGNOSTIC_WARN, D::Highlight::ADDED, D::Highlight::CHANGED, D::Highlight::SIGN_COLUMN], [f.cell(0, 0).hl, f.cell(1, 0).hl, f.cell(2, 0).hl, f.cell(3, 0).hl, f.cell(4, 0).hl], "each sign in its kind's group, the blank cell in SignColumn")
     ["carat-dark", "carat-light"].each do |name|
       theme = D::Themes.find(name, "terminal", "")
