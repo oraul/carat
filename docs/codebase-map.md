@@ -1307,6 +1307,7 @@ Rules: docs/conventions.md Testing.
 - `test/domain_reading_link_parens.rb`
 - `test/domain_reading_link_angle.rb`
 - `test/use_cases_reading_kept.rb`
+- `test/use_cases_reading_kept_cap.rb`
 
 ### Driver and port tests
 

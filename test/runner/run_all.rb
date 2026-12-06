@@ -290,6 +290,7 @@ require_relative "../use_cases_plugins"
 require_relative "../use_cases_reading_colour"
 require_relative "../use_cases_reading_guard"
 require_relative "../use_cases_reading_kept"
+require_relative "../use_cases_reading_kept_cap"
 require_relative "../use_cases_reading_keys"
 require_relative "../use_cases_reading_links"
 require_relative "../use_cases_reading_outline"
@@ -584,6 +585,7 @@ when "use_cases_plugins" then UseCasesPluginsTest.main
 when "use_cases_reading_colour" then UseCasesReadingColourTest.main
 when "use_cases_reading_guard" then UseCasesReadingGuardTest.main
 when "use_cases_reading_kept" then UseCasesReadingKeptTest.main
+when "use_cases_reading_kept_cap" then UseCasesReadingKeptCapTest.main
 when "use_cases_reading_keys" then UseCasesReadingKeysTest.main
 when "use_cases_reading_links" then UseCasesReadingLinksTest.main
 when "use_cases_reading_outline" then UseCasesReadingOutlineTest.main
