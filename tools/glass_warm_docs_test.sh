@@ -4,7 +4,7 @@
 # the quiet NORMAL pill, and the tree and the missing REPLACE pill said where they belong.
 # It reads docs/design.md, docs/compatibility.md, and the header comments the look touched. tools/tools_test.sh runs only its refusals, in an empty directory.
 # It pins the wording by design, red before the rewrite; a reworded file updates its anchors.
-# Usage: sh tools/glass_warm_docs_test.sh [GROUP...]   with no group, every group runs; groups: design compat status-comment api-comment
+# Usage: sh tools/glass_warm_docs_test.sh [GROUP...]   with no group, every group runs; groups: design compat status-comment api-comment tasks
 set -u
 DESIGN=docs/design.md
 STATUS_BAR=carat/adapters/status_bar.rb
@@ -123,6 +123,21 @@ group_api_comment() {
   says "the syntax_group comment" "a token in Added, Removed, or Folded (2.22) is kept" "$doc"
 }
 
+# group_tasks: task 7.1 of the change stands on 4.2's proof (dup-of: 4.2) and no longer names a test file
+# that does not exist; a note under it says where its rows live and which commits were its red and its fix.
+group_tasks() {
+  file=openspec/changes/glass-warm-palette/tasks.md
+  [ -f "$file" ] || file=$(ls openspec/changes/archive/*-glass-warm-palette/tasks.md 2>/dev/null | tail -1)
+  line=$(grep '^- \[.\] 7[.]1 ' "$file" 2>/dev/null)
+  note=$(awk '/^- \[.\] 7[.]1 /{ on = 1; next } /^- /{ on = 0 } on' "$file" 2>/dev/null | tr '\n' ' ')
+  unsays "task 7.1" "adapters_status_lsp" "$line"
+  says "task 7.1" "(dup-of: 4.2)" "$line"
+  says "the note under 7.1" "test/adapters_status_bar.rb" "$note"
+  says "the note under 7.1" "d2cfda68" "$note"
+  says "the note under 7.1" "07d3369a" "$note"
+  says "the note under 7.1" "stands on 4.2's proof" "$note"
+}
+
 groups=${*:-design}
 for g in $groups; do
   case $g in
@@ -130,6 +145,7 @@ for g in $groups; do
     compat) group_compat ;;
     status-comment) group_status_comment ;;
     api-comment) group_api_comment ;;
+    tasks) group_tasks ;;
     *) echo "unknown group: $g"; exit 2 ;;
   esac
 done
