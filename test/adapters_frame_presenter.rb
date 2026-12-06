@@ -533,10 +533,43 @@ module AdaptersFramePresenterTest
     ]) { |pair| split_separators(pair[0].to_s, pair[1].to_s) }
   end
 
+  # glass-warm-chrome, scenarios "The gutter is sign, digits, and two cells" and
+  # "A split window keeps its sign column": at 80x24, 120x36, and 160x48
+  # the sign column is col 0, the numbers sit right-aligned at cols 1-3, and
+  # the code starts at col 6 in a window with no sign, in a window of a
+  # split, and at col 7 once the line count has four digits.
+  def self.gutter_checks(t)
+    gutter_at(t, 24, 80)
+    gutter_at(t, 36, 120)
+    gutter_at(t, 48, 160)
+  end
+
+  # The gutter checks at one size.
+  #: (Carat::Testing, Integer, Integer) -> void
+  def self.gutter_at(t, rows, cols)
+    s = state_for(["one", "two"], "a.txt")
+    f = draw(s, rows, cols)
+    t.assert_equal("|1|  |o", "#{f.cell(0, 0).char}|#{f.cell(0, 3).char}|#{f.cell(0, 4).char}#{f.cell(0, 5).char}|#{f.cell(0, 6).char}", "The gutter is sign 1, digits 3, and 2 cells: the number ends at col 3 and the code starts at col 6 at #{cols} columns")
+    t.assert_equal(6, f.cursor_col, "the cursor sits on the code at col 6 at #{cols} columns")
+    s.buffer.place_sign("test", 0, 1, "X", D::Highlight::SIGN_COLUMN)
+    f = draw(s, rows, cols)
+    t.assert_equal("one|X", "#{f.row_text(0)[6, 3]}|#{f.row_text(1)[0, 1]}", "the first sign that arrives shifts nothing at #{cols} columns")
+    s.buffer.clear_signs("test")
+    s.tab.layout.split(0, true, 0, 5)
+    f = draw(s, rows, cols)
+    bar = f.row_text(0).index("\u2502").to_i
+    t.assert_equal("6 #{bar + 7}", "#{f.row_text(0).index("one").to_i} #{f.row_text(0).rindex("one").to_i}", "A split window keeps its sign column: both windows put the code at x + 6 at #{cols} columns")
+    big = []
+    1000.times { |i| big << "L#{i + 1}" }
+    f = draw(state_for(big, "big.txt"), rows, cols)
+    t.assert_equal("L1|1", "#{f.row_text(0)[7, 2]}|#{f.row_text(0)[4, 1]}", "four digits widen the gutter to 7 at #{cols} columns")
+  end
+
   def self.main
     t = Carat::Testing.new("adapters_frame_presenter")
 
     separator_checks(t)
+    gutter_checks(t)
 
     # Layout of three lines in a six-row frame.
     s = state_for(["one", "two", "three"], "a.txt")
