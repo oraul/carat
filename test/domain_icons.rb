@@ -37,7 +37,7 @@ module DomainIconsTest
     I::SETS.each do |set|
       I::NAMES.each do |name|
         expected = set == "nerd" ? "pua" : set
-        expected = "ascii" if set == "unicode" && name.start_with?("kind_")
+        expected = "ascii" if set == "unicode" && (name.start_with?("kind_") || name == "shell")
         t.assert_equal(expected, classify(I.glyph(name, set)), "#{set} #{name} is a #{expected} glyph")
       end
     end
@@ -65,7 +65,7 @@ module DomainIconsTest
       ["ascii behind", ["behind", "ascii"], "v"],
       # Scenario "The git sign glyphs per set"
       ["the git sign glyphs per set: unicode git_added", ["git_added", "unicode"], "▎"],
-      ["unicode git_changed", ["git_changed", "unicode"], "▎"],
+      ["unicode git_changed is a shape of its own", ["git_changed", "unicode"], "╏"],
       ["unicode git_deleted", ["git_deleted", "unicode"], "▁"],
       ["unicode git_topdelete", ["git_topdelete", "unicode"], "▔"],
       ["ascii git_topdelete", ["git_topdelete", "ascii"], "'"],
@@ -75,7 +75,17 @@ module DomainIconsTest
       ["nerd git_added", ["git_added", "nerd"], "\u{F457}"],
       ["nerd git_changed", ["git_changed", "nerd"], "\u{F459}"],
       ["nerd git_deleted", ["git_deleted", "nerd"], "\u{F458}"],
-      ["nerd git_topdelete", ["git_topdelete", "nerd"], "\u{F458}"]
+      ["nerd git_topdelete", ["git_topdelete", "nerd"], "\u{F458}"],
+      # Scenario "The seven changes"
+      ["the seven changes: unicode symlink", ["symlink", "unicode"], "↦"],
+      ["unicode shell has no emoji form", ["shell", "unicode"], "$"],
+      ["unicode json", ["json", "unicode"], "≡"],
+      ["unicode toml", ["toml", "unicode"], "≡"],
+      ["unicode yaml", ["yaml", "unicode"], "≡"],
+      ["unicode makefile", ["makefile", "unicode"], "•"],
+      ["unicode c", ["c", "unicode"], "•"],
+      ["ascii symlink is unchanged", ["symlink", "ascii"], "~"],
+      ["ascii shell is unchanged", ["shell", "ascii"], "$"]
     ]) do |pair|
       I.glyph(pair[0], pair[1])
     end
@@ -100,9 +110,15 @@ module DomainIconsTest
       ["no icon holds the AI's ◈", ["◈", "unicode"], []],
       ["the closed folder alone holds ▸", ["▸", "unicode"], ["folder_closed"]],
       ["the hint alone holds ◇", ["◇", "unicode"], ["hint"]],
-      ["JSON alone holds ▣", ["▣", "unicode"], ["json"]],
+      ["no icon holds ▣", ["▣", "unicode"], []],
+      ["no icon holds the AI's ✦", ["✦", "unicode"], []],
+      ["data holds ≡: json, toml, and yaml", ["≡", "unicode"], ["json", "toml", "yaml"]],
+      ["the bullet is the file, the makefile, c, and the default", ["•", "unicode"], ["file", "makefile", "c", "default"]],
+      ["the symlink alone holds ↦", ["↦", "unicode"], ["symlink"]],
+      ["the changed sign alone holds ╏", ["╏", "unicode"], ["git_changed"]],
+      ["the arrow → is the whitespace mark alone, no icon's", ["→", "unicode"], []],
       ["the scrollbar thumb's ┃ is no icon's", ["┃", "unicode"], []],
-      ["the bar ▎ is the current marker and the added and changed signs", ["▎", "unicode"], ["current", "git_added", "git_changed"]],
+      ["the bar ▎ is the current marker and the added sign", ["▎", "unicode"], ["current", "git_added"]],
       ["the added sign alone holds + in ascii", ["+", "ascii"], ["git_added"]]
     ]) do |pair|
       holders(pair[0], pair[1])
@@ -116,6 +132,12 @@ module DomainIconsTest
       glyph = I.glyph(name.to_s, "unicode")
       [classify(glyph) == "ascii" && glyph =~ /\A[A-Za-z]\z/ ? true : false, glyph]
     end
+    # Scenario "A rejected glyph": no name holds one of the rejected glyphs.
+    rejected = ["▹", "▿", "◦", "◌", "⇡", "⇣", "✕", "ℂ", "⊡", "⊞", "≣"]
+    t.table(rejected.map { |glyph| ["no unicode icon holds #{glyph}", glyph, []] }) do |glyph|
+      holders(glyph.to_s, "unicode")
+    end
+    t.assert_equal(0x2727, D::StartArt::SPARKLE, "the start screen's sparkle is the open ✧, the filled ✦ staying the AI's")
     t.assert_equal(["|", "▎"], [I.glyph("current", "ascii"), I.glyph("current", "unicode")], "the current marker is the bar ▎, a vertical bar in ascii")
     t.assert_equal(true, I.set?("unicode"), "unicode is a set")
     t.assert_equal(false, I.set?("emoji"), "emoji is not a set")
