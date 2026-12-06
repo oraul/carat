@@ -1501,6 +1501,7 @@ Rules: CLAUDE.md Hard rules and docs/conventions.md Commands.
 - `tools/git_sprint_test.sh`
 - `tools/git_tools_docs_test.sh`
 - `tools/glass_warm_docs_test.sh`
+- `tools/glass_warm_grid_test.sh`
 - `tools/glass_warm_plan_test.sh`
 - `tools/guard_lows_test.sh`
 - `tools/reading_look_test.sh`

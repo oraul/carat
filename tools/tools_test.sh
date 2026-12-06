@@ -2333,6 +2333,14 @@ expect "glass warm docs: a directory without the change's tasks fails the tasks 
 expect "glass warm docs: a directory without the code comments fails the accent-comments group" 1 "^fail: carat/plugins/finder/plugin.rb does not say: " sh -c 'cd "$1" && sh "$2" accent-comments' _ "$work/glass_warm_docs" "$here/glass_warm_docs_test.sh"
 expect "glass warm docs: a directory without the benchmark fails the bench-terminal group" 1 "^fail: carat/ports/terminal_port[.]rb names no method of TerminalPort$" sh -c 'cd "$1" && sh "$2" bench-terminal' _ "$work/glass_warm_docs" "$here/glass_warm_docs_test.sh"
 
+# The Glass warm grid's wording test (tools/glass_warm_grid_test.sh): an
+# unknown group is refused, and a directory without docs/design.md fails each group's cited text.
+expect "glass warm grid: an unknown group is refused" 2 "^unknown group: nope$" sh "$here/glass_warm_grid_test.sh" nope
+mkdir -p "$work/glass_warm_grid"
+expect "glass warm grid: a directory without design.md fails the grid group" 1 "^fail: section 9 does not say: " sh -c 'cd "$1" && sh "$2" grid' _ "$work/glass_warm_grid" "$here/glass_warm_grid_test.sh"
+expect "glass warm grid: a directory without design.md fails the agree group" 1 "^fail: section 1 does not say: " sh -c 'cd "$1" && sh "$2" agree' _ "$work/glass_warm_grid" "$here/glass_warm_grid_test.sh"
+expect "glass warm grid: every group of the test has a refusal row here" 0 "^none missing$" sh -c 'out=; for g in $(sed -n "s/^# Usage: .*groups: //p" "$1/glass_warm_grid_test.sh"); do grep -q "fails the $g group" "$1/tools_test.sh" || out="$out $g"; done; echo "${out:-none missing}"' _ "$here"
+
 # Every group the Glass warm docs test lists has its refusal row above.
 expect "glass warm docs: every group of the test has a refusal row here" 0 "^none missing$" sh -c 'out=; for g in $(sed -n "s/^# Usage: .*groups: //p" "$1/glass_warm_docs_test.sh"); do grep -q "fails the $g group" "$1/tools_test.sh" || out="$out $g"; done; echo "${out:-none missing}"' _ "$here"
 
