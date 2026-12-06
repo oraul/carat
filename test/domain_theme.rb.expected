@@ -1,11 +1,11 @@
 ok   every id has a name
 ok   FloatTitle follows the indent guides, then the popup menu's match and extra groups, and Added, Changed, Removed, LineNrFifth, MsgDim, Folded, StatusLineDim, TabLineName, and DiagnosticUnderline are the last UI groups
-ok   77 UI groups, thirty syntax groups, thirteen file-icon groups, thirteen markup groups
+ok   77 UI groups, thirty syntax groups, thirteen file-icon groups, fourteen markup groups
 ok   the start screen gem's two seam groups follow DiagnosticUnderline and no plugin token may carry them
 ok   the sidebar head's three groups follow StartGemRight and no plugin token may carry them
 ok   the sidebar head's groups have no background of their own, so they carry no fill
 ok   the markup groups after the file-icon groups
-ok   the reading tones follow MARKUP_RAW_BLOCK in order and COUNT follows them
+ok   the reading tones follow MARKUP_RAW_BLOCK in order, the table head after the quote, and COUNT follows them
 ok   the reading tones' names
 ok   the layers follow COUNT
 ok   a plugin token may name a reading tone, and COUNT is none
@@ -621,6 +621,7 @@ ok   carat-dark: @markup.heading is the text color, not blue, bold only at 16 co
 ok   carat-dark: @markup.heading.title is the text color and bold at 24 bits and at 16 colors
 ok   carat-dark: the minor heading and the strike are dim
 ok   carat-dark: @markup.quote is dim and italic
+ok   carat-dark: @markup.table.head is dim, bold only at 16 colors
 ok   carat-dark: @markup.mark is faint, as the line numbers are
 ok   carat-dark: @markup.raise is the text color on BAND
 ok   carat-dark: @markup.raise.label is faint on BAND
@@ -631,6 +632,7 @@ ok   carat-light: @markup.heading is the text color, not blue, bold only at 16 c
 ok   carat-light: @markup.heading.title is the text color and bold at 24 bits and at 16 colors
 ok   carat-light: the minor heading and the strike are dim
 ok   carat-light: @markup.quote is dim and italic
+ok   carat-light: @markup.table.head is dim, bold only at 16 colors
 ok   carat-light: @markup.mark is faint, as the line numbers are
 ok   carat-light: @markup.raise is the text color on BAND
 ok   carat-light: @markup.raise.label is faint on BAND
@@ -641,6 +643,7 @@ ok   carat-blue: @markup.heading is the text color, not blue, bold only at 16 co
 ok   carat-blue: @markup.heading.title is the text color and bold at 24 bits and at 16 colors
 ok   carat-blue: the minor heading and the strike are dim
 ok   carat-blue: @markup.quote is dim and italic
+ok   carat-blue: @markup.table.head is dim, bold only at 16 colors
 ok   carat-blue: @markup.mark is faint, as the line numbers are
 ok   carat-blue: @markup.raise is the text color on BAND
 ok   carat-blue: @markup.raise.label is faint on BAND
@@ -651,6 +654,7 @@ ok   one_dark: @markup.heading is the text color, not blue, bold only at 16 colo
 ok   one_dark: @markup.heading.title is the text color and bold at 24 bits and at 16 colors
 ok   one_dark: the minor heading and the strike are dim
 ok   one_dark: @markup.quote is dim and italic
+ok   one_dark: @markup.table.head is dim, bold only at 16 colors
 ok   one_dark: @markup.mark is faint, as the line numbers are
 ok   one_dark: @markup.raise is the text color on BAND
 ok   one_dark: @markup.raise.label is faint on BAND
@@ -661,6 +665,7 @@ ok   one_light: @markup.heading is the text color, not blue, bold only at 16 col
 ok   one_light: @markup.heading.title is the text color and bold at 24 bits and at 16 colors
 ok   one_light: the minor heading and the strike are dim
 ok   one_light: @markup.quote is dim and italic
+ok   one_light: @markup.table.head is dim, bold only at 16 colors
 ok   one_light: @markup.mark is faint, as the line numbers are
 ok   one_light: @markup.raise is the text color on BAND
 ok   one_light: @markup.raise.label is faint on BAND
@@ -671,6 +676,7 @@ ok   dark_plus: @markup.heading is the text color, not blue, bold only at 16 col
 ok   dark_plus: @markup.heading.title is the text color and bold at 24 bits and at 16 colors
 ok   dark_plus: the minor heading and the strike are dim
 ok   dark_plus: @markup.quote is dim and italic
+ok   dark_plus: @markup.table.head is dim, bold only at 16 colors
 ok   dark_plus: @markup.mark is faint, as the line numbers are
 ok   dark_plus: @markup.raise is the text color on BAND
 ok   dark_plus: @markup.raise.label is faint on BAND
@@ -681,6 +687,7 @@ ok   light_plus: @markup.heading is the text color, not blue, bold only at 16 co
 ok   light_plus: @markup.heading.title is the text color and bold at 24 bits and at 16 colors
 ok   light_plus: the minor heading and the strike are dim
 ok   light_plus: @markup.quote is dim and italic
+ok   light_plus: @markup.table.head is dim, bold only at 16 colors
 ok   light_plus: @markup.mark is faint, as the line numbers are
 ok   light_plus: @markup.raise is the text color on BAND
 ok   light_plus: @markup.raise.label is faint on BAND
@@ -750,4 +757,4 @@ ok   vt100
 ok   xterm-color
 ok   a -16color name
 ok   another COLORTERM
-domain_theme: 752 passed, 0 failed
+domain_theme: 759 passed, 0 failed
