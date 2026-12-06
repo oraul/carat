@@ -16,7 +16,7 @@
 
 - [x] 4.1 Start a tab label on col 1 with the mark at col 12, and draw a reading view's active tab as TabLineSel [sprint 3] (test: make test-one T=test/adapters_tab_bar.rb)
 - [x] 4.2 Start command-line text and a message's info glyph on col 1 [sprint 3] (test: make test-one T=test/editor_messages.rb)
-- [ ] 4.3 Drop the visual-mode echo from the command line and show the bar cursor in every query [sprint 3] (test: make test-one T=test/editor_visual.rb)
+- [x] 4.3 Drop the visual-mode echo from the command line and show the bar cursor in every query [sprint 3] (test: make test-one T=test/editor_visual.rb)
 
 ## 5. The status bar (sprint task 4)
 
