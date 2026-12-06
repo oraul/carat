@@ -212,6 +212,68 @@ The reading view of a Markdown file SHALL be rebuilt from its source when the so
 - **WHEN** the view is left while its rebuild is pending
 - **THEN** the port holds no reading task and nothing is applied
 
+### Requirement: The reading view keeps the target of each link and its place
+The reading view SHALL keep, for each inline link `[text](target)` of the Markdown, the link's target and the row and the columns its text is drawn in, a link wrapped onto more rows keeping a piece for each row. The target is the text between the parentheses: inside angle brackets when it has them, else up to the first space (a title after it is dropped), with every bidirectional control shown as a marker `<U+XXXX>`; the source's escape sequences and controls are dropped before, as for all text. An image, a code span, and the text of a float SHALL keep no link. A footnote's mark SHALL keep its place and the name it refers to, and the row of its note the number it has, so a jump can go between them.
+
+#### Scenario: A link keeps its target and its columns
+- **WHEN** the reading text of `see [the guide](guide.md) and [top](#top)` is built
+- **THEN** it holds two links, with the targets `guide.md` and `#top`, each in the row and the columns of its drawn text
+
+#### Scenario: A wrapped link keeps a piece for each row
+- **WHEN** the text of a link is wider than the room left in its row, so it is drawn on two rows
+- **THEN** each row holds a piece with the same target, and the second is marked as the continuation of the first
+
+#### Scenario: A target is cleaned
+- **WHEN** a link's target is inside angle brackets, has a title after a space, or holds a right-to-left override
+- **THEN** the kept target is the path alone, or shows the override as a marker `<U+202E>`
+
+#### Scenario: A footnote mark and its note keep their places
+- **WHEN** a text holds a footnote reference and the note it names
+- **THEN** the mark's row and columns hold the reference and the note's row holds the number of the note
+
+### Requirement: The reading view steps between links and follows them
+In normal mode of a reading view `]l` SHALL move the cursor to the first cell of the next link and `[l` to the previous one, a count repeating the step and stopping at the last or first link, and a link wrapped onto more rows being one stop. `<CR>` and `gd` SHALL follow the link under the cursor, the cursor standing on any cell of its text. A relative target to a Markdown file (`.md` or `.markdown`) SHALL open that file in its own reading view; a target `#anchor`, alone or after a Markdown target, SHALL put the cursor on the heading whose GitHub-style slug (lowercased, punctuation dropped, spaces as hyphens, a repeated slug taking `-1`, `-2` after it) matches, the heading landing on the window's third row; any other relative file SHALL open as source. A target resolved against the Markdown file's directory that lies outside the project root, with every link resolved, SHALL be shown in a dim message and never opened; a target with a scheme (letters, then `:` before any `/`) SHALL be external, never opened; a file that does not exist SHALL show the dim message `No such file: ` and the cleaned target. Each follow SHALL add the position it left to the window's jump list, so `<C-o>` returns to the link's row in the view it left, which stays loaded until then. With the cursor on a footnote's `¹`, `gd` SHALL put the cursor on its note and `<C-o>` SHALL come back. The shipped defaults SHALL bind `]l` to `docs.next_link`, `[l` to `docs.prev_link`, and `<CR>` and `gd` to `docs.follow_link` in `keymap.reading`.
+
+#### Scenario: Stepping between links
+- **WHEN** `]l` is typed in a reading view with three links, from above the first, then `[l`
+- **THEN** the cursor stands on the first cell of the first link, then of the second after another `]l`, and `[l` brings it back to the first
+
+#### Scenario: A count and the ends of the links
+- **WHEN** `9]l` is typed with two links below the cursor, and `]l` again
+- **THEN** the cursor stands on the last link and then does not move
+
+#### Scenario: Following a relative Markdown link
+- **WHEN** `<CR>` is typed on a link to `other.md` that exists
+- **THEN** the window shows the reading view of `other.md`
+
+#### Scenario: Following an anchor
+- **WHEN** `<CR>` is typed on a link to `#second-part`, or to `other.md#second-part`
+- **THEN** the cursor stands on the heading `Second part` of the view, its row the window's third row
+
+#### Scenario: Following a link to another file
+- **WHEN** `gd` is typed on a link to `notes.txt`
+- **THEN** the window shows `notes.txt` as source
+
+#### Scenario: A target outside the project is shown and not opened
+- **WHEN** `<CR>` is typed on a link to `../outside.md` that resolves outside the project root
+- **THEN** a dim message shows the target and the window still shows the view
+
+#### Scenario: An external target is never opened
+- **WHEN** `<CR>` is typed on a link whose target starts with a scheme
+- **THEN** nothing opens and the window still shows the view
+
+#### Scenario: A missing file
+- **WHEN** `<CR>` is typed on a link to `gone.md`, which does not exist
+- **THEN** the dim message reads `No such file: gone.md` and the window still shows the view
+
+#### Scenario: Coming back after a follow
+- **WHEN** `<C-o>` is typed after a link was followed
+- **THEN** the window shows the view that was left, its cursor on the link's row
+
+#### Scenario: A footnote jump
+- **WHEN** `gd` is typed on a footnote's mark, then `<C-o>`
+- **THEN** the cursor stands on the note at the end of the view, and then on the mark again
+
 ## MODIFIED Requirements
 
 ### Requirement: The reading view draws tables with no frame
