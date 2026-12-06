@@ -148,7 +148,7 @@ group_moved() {
 It is about one hundred lines, uses no reflection, and is the only test dependency.
 so a new failure shows up as a diff with the failing table row in it.
 (cursor moves, scrolling, typing, word motion, line edits, undo, and redo on 100,000 lines
-the explorer open, the dot command beside the commands it repeats, a thousand single-line edits, and grep over 150,000 lines
+the explorer open, the dot command beside the commands it repeats, a thousand single-line edits, grep over 150,000 lines, and the reading view's row ruler down a generated Markdown file
 The test doubles are not in the production require graph
 `test/adapters_assembly.rb` is the shared-instance guard
 The analysis budget fails when Spinel's analysis of a compile root needs more than 2 re-narrowing rounds
