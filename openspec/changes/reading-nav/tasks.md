@@ -8,7 +8,7 @@
 
 ## 2. Blocks (sprint task 8)
 
-- [ ] 2.1 Draw later H1 to H3 bold, callouts in full strength, and one rhythm of blank rows [sprint 8] (test: make test-one T=test/domain_reading_blocks.rb)
+- [x] 2.1 Draw later H1 to H3 bold, callouts in full strength, and one rhythm of blank rows [sprint 8] (test: make test-one T=test/domain_reading_blocks.rb)
 - [ ] 2.2 Draw the code band from the margin to the widest code row, and keep every row to one right edge [sprint 8] (test: make test-one T=test/domain_reading_edges.rb)
 - [ ] 2.3 Align an ordered list's text in one column and say heading bold is content emphasis in docs/design.md [sprint 8] (test: make test-one T=test/domain_reading_ordered.rb)
 
