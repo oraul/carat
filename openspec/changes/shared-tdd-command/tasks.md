@@ -2,7 +2,7 @@
 
 ## 1. tdd lets tasks share one test command
 
-- [ ] 1.1 Confirm a command several tasks share by the parent of each red commit [sprint 1] (test: sh tools/workflow_test.sh tdd-shared)
+- [x] 1.1 Confirm a command several tasks share by the parent of each red commit [sprint 1] (test: sh tools/workflow_test.sh tdd-shared)
 
 ## 2. The docs say the shared rule
 
