@@ -254,7 +254,8 @@ module Carat
         Highlight::MARKUP_RAISE, RAW_FG, BAND, 0, 0,
         Highlight::MARKUP_STRIKE, DIM, NONE, 0, 0,
         Highlight::MARKUP_BAND_LABEL, FAINT, BAND, 0, 0,
-        Highlight::MARKUP_QUOTE, DIM, NONE, ITALIC, ITALIC
+        Highlight::MARKUP_QUOTE, DIM, NONE, ITALIC, ITALIC,
+        Highlight::MARKUP_TABLE_HEAD, DIM, NONE, 0, BOLD
       ]
 
       # The dark variant of carat-blue, Carat's blue palettes kept as a
