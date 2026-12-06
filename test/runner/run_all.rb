@@ -76,6 +76,7 @@ require_relative "../domain_reading_band_ground"
 require_relative "../domain_reading_blocks"
 require_relative "../domain_reading_code"
 require_relative "../domain_reading_diagram"
+require_relative "../domain_reading_edges"
 require_relative "../domain_reading_footnotes"
 require_relative "../domain_reading_front_matter"
 require_relative "../domain_reading_hang"
@@ -355,6 +356,7 @@ when "domain_reading_band_ground" then DomainReadingBandGroundTest.main
 when "domain_reading_blocks" then DomainReadingBlocksTest.main
 when "domain_reading_code" then DomainReadingCodeTest.main
 when "domain_reading_diagram" then DomainReadingDiagramTest.main
+when "domain_reading_edges" then DomainReadingEdgesTest.main
 when "domain_reading_footnotes" then DomainReadingFootnotesTest.main
 when "domain_reading_front_matter" then DomainReadingFrontMatterTest.main
 when "domain_reading_hang" then DomainReadingHangTest.main
