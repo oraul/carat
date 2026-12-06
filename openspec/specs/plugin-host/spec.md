@@ -514,7 +514,7 @@ A token with a negative start, a length below one, or an id outside the syntax g
 - **THEN** the next line is tokenized starting in state 0
 
 ### Requirement: A plugin resolves highlight group names through the host
-`syntax_group(name)` SHALL answer the id of a syntax group or a file-icon group by its name, as a successful response whose number is the id, and fail with `No highlight group named <name>` for any other name, the UI groups included.
+`syntax_group(name)` SHALL answer the id of a syntax group or a file-icon group by its name, or `Added`, `Removed`, or `Folded` (API 2.22), the groups of a diff's lines, as a successful response whose number is the id, and fail with `No highlight group named <name>` for any other name, the other UI groups included.
 
 #### Scenario: Resolving a group
 - **WHEN** a plugin asks for `String` while activating
@@ -1041,10 +1041,14 @@ The request `set_float_footer(window, text)` (API 2.21) SHALL give one of the pl
 
 #### Scenario: The plugin API is 2.21
 - **WHEN** the host's API version is read
-- **THEN** it is 2.21, and a plugin written against an older 2.x still loads
+- **THEN** it is 2.22, which holds 2.21's footer and adds the diff groups, and a plugin written against an older 2.x still loads
 
 ### Requirement: A float span admits only the popup menu's five groups beside the token groups
-A span's group SHALL be a syntax, file-icon, or markup group, `PmenuSel`, `PmenuMatch`, `PmenuMarkSel`, `PmenuLabelSel` (the last two from API 2.15), or `PmenuExtra` (from API 2.21); any other id SHALL fail with "No float group N". `syntax_group` SHALL resolve those five names and still refuse every other UI group's name, and a tokenizer's token in any of the five SHALL still be dropped.
+A span's group SHALL be a syntax, file-icon, or markup group, `PmenuSel`, `PmenuMatch`, `PmenuMarkSel`, `PmenuLabelSel` (the last two from API 2.15), or `PmenuExtra` (from API 2.21); any other id SHALL fail with "No float group N". `syntax_group` SHALL resolve those five names, and `Added`, `Removed`, and `Folded` (from API 2.22, for a tokenizer's tokens, a float span in them failing with "No float group N"), and still refuse every other UI group's name, and a tokenizer's token in any of the five popup menu groups SHALL still be dropped, a token in `Added`, `Removed`, or `Folded` being kept.
+
+#### Scenario: A tokenizer's diff groups are kept and a span in them refused
+- **WHEN** a tokenizer resolves `Added`, `Removed`, and `Folded` with `syntax_group` and returns a token in each, and a plugin styles its float with a span in `Folded`
+- **THEN** the three tokens are kept and drawn in their groups, and the span fails with "No float group N"
 
 #### Scenario: Other UI groups are refused
 - **WHEN** the plugin styles its float with a span in `Visual`, `PmenuMatchSel`, `Normal`, `MsgDim`, a negative id, or an id past the last group

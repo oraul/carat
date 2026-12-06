@@ -30,10 +30,10 @@ Guides SHALL be drawn only in windows showing a file buffer: a plugin's buffer (
 - **WHEN** `option.indentguides scope` is set, the cursor is in a block indented by four spaces, and the lines beside it are indented too
 - **THEN** only the guide of the cursor's block is drawn, in `IblScope`, over the rows of the block, and no `IblIndent` guide is drawn on any row
 
-#### Scenario: The shipped configuration draws the block's guide
+#### Scenario: The shipped configuration turns them on
 - **WHEN** the editor starts with the shipped configuration only
 - **THEN** `option.indentguides` is `scope` and the guide character is `┊`
 
-#### Scenario: A value that is not a guide setting
+#### Scenario: A value that is not a flag
 - **WHEN** a configuration line reads `option.indentguides yes`
 - **THEN** the problem `file:line: option.indentguides takes true, false, or scope` is reported and the guides keep their earlier setting

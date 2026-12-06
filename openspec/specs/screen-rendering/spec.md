@@ -256,7 +256,7 @@ Text SHALL be decoded as UTF-8 per RFC 3629, and every byte outside a well-forme
 - **THEN** the bytes written hold U+FFFD for that cell and the presenter raises nothing
 
 ### Requirement: The current line is highlighted in the current window
-When the cursorline option is on, the row of the current window that shows the cursor's line SHALL be drawn over the `CursorLine` background from the window's left edge, the sign column, number, and gap included, to the window's right edge, each cell keeping its foreground and attributes and a group with its own background (the selection) keeping it, and its number SHALL be drawn in `CursorLineNr`. Other windows SHALL show no cursor line.
+When the cursorline option is on, the row of the current window that shows the cursor's line SHALL be drawn over the `CursorLine` background from the window's left edge, the sign column, number, and gap included, to the window's right edge, each cell keeping its foreground and attributes and a group with its own background (the selection) keeping it, and its number SHALL be drawn in `CursorLineNr`. Other windows SHALL show no cursor line, and no window SHALL show one while a visual selection (charwise, linewise, or blockwise) exists, so no row takes the `CursorLine` background, the cursor's number is drawn in `LineNr`, and at 16 colors no cursor-line underline is drawn; the next frame after the selection ends draws it again.
 
 #### Scenario: The cursor line of the current window
 - **WHEN** a buffer of three lines is shown with cursorline on and the cursor on line 2
@@ -281,6 +281,10 @@ When the cursorline option is on, the row of the current window that shows the c
 #### Scenario: Every fifth relative number
 - **WHEN** a buffer is shown with relativenumber on
 - **THEN** the numbers 5, 10, and the like away from the cursor are drawn in `LineNrFifth`, the other relative numbers in `LineNr`, and with relativenumber off every number but the cursor line's is in `LineNr`
+
+#### Scenario: No cursor line in a visual selection
+- **WHEN** a charwise, a linewise, or a blockwise selection is made with cursorline on
+- **THEN** no cell of any row takes the cursor-line layer, the cursor line's number is in `LineNr`, and the frame after the mode ends draws the cursor line and its number as before
 
 ### Requirement: The cursorline option
 The cursorline option SHALL be read from `option.cursorline` lines of the configuration, taking true or false, and set by `:set cursorline` and `:set cul` with Vim's boolean forms `no`, `inv`, a trailing `!`, and a trailing `?`.

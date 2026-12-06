@@ -75,11 +75,11 @@ When the current window's text area is smaller than 40 columns or 16 rows the st
 - **THEN** the window shows `c a r a t` on its middle row and no gem
 
 ### Requirement: The gem takes the theme's colors
-The start screen's cells SHALL carry the theme's groups: `Operator`, `Function`, and `Keyword` for the facets, `StartGemLeft` and `StartGemRight` for the cells where the crown meets the pavilion, `Type` for the point, `Title` for the sparkle and the wordmark, `MsgDim` for the version, `Special` for the hint keys, and `Comment` for the hint text.
+The start screen's cells SHALL carry the theme's groups: `Operator`, `Function`, and `Keyword` for the facets, `StartGemLeft` and `StartGemRight` for the cells where the crown meets the pavilion, `Type` for the point, `StartSparkle` for the sparkle, `Title` for the wordmark, `MsgDim` for the version, `Special` for the hint keys, and `Comment` for the hint text.
 
 #### Scenario: Colors
 - **WHEN** the last frame shows on a 256-color terminal with the default theme
-- **THEN** the wordmark's cells and the sparkle's carry `Title`, the version's `MsgDim`, and the hint keys' `Special`
+- **THEN** the wordmark's cells carry `Title`, the sparkle's `StartSparkle`, the version's `MsgDim`, and the hint keys' `Special`
 
 ### Requirement: The gem is drawn in half blocks
 At 24 bits and at 256 colors the gem SHALL be drawn from the small table in `carat/domain/start_gem.rb`, two pixels to a cell: `▀` where only the upper pixel shows, `▄` where only the lower one does, `█` where both show in one tone, and `▀` in two colors where they differ, the sparkle staying sapphire. Each of the six reveal steps SHALL show the pixels of its stage: none at the first step (the point alone), the table at the second, the crown's facets at the third, the pavilion from the fourth.
