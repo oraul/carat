@@ -7,3 +7,7 @@
 ## 2. The docs say the shared rule
 
 - [x] 2.1 Say the shared command rule in the tdd sentence of docs/workflow.md and the tdd header of tools/workflow.sh [sprint 2] (test: sh tools/workflow_test.sh tdd-docs tdd-header)
+
+## 3. Review round 1
+
+- [ ] 3.1 Stale comment: the owner lookup no longer exists (finding: Stale comment: the owner lookup no longer exists) [review] (test: sh tools/workflow_test.sh tdd-comment)
