@@ -60,7 +60,7 @@ module Carat
           end
           i += 1
         end
-        first = text.byteindex(")", from)
+        first = text.byteindex(")", Utf8.boundary(text, from))
         first.nil? ? -1 : first.to_i
       end
 
