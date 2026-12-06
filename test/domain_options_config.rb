@@ -127,6 +127,7 @@ module DomainOptionsConfigTest
     # The indent guides' options, A character too wide or too long among
     # them: rows are [label, project lines,
     # [indentguides, the guide character, the code drawn, problems]].
+    # Scenario: A value that is not a flag (yes is refused, the setting kept).
     t.table([
       ["the guides are off by default, as Neovim draws none", "", [false, "┊", 0x250a, []]],
       ["the guides turned on", "option.indentguides true\n", [true, "┊", 0x250a, []]],
@@ -160,7 +161,8 @@ module DomainOptionsConfigTest
       read = D::Options.from_config(config)
       [read.indentguides, read.indentguides_scope, read.value_of("indentguides"), config.report]
     end
-    # The shipped configuration draws the cursor's block alone.
+    # Scenario: The shipped configuration turns them on (the cursor's block
+    # alone, in the guide character).
     t.assert_equal([true, true, "scope", "┊"], [options.indentguides, options.indentguides_scope, options.value_of("indentguides"), options.indentguides_char], "the shipped configuration draws the cursor's block guide alone, in ┊")
 
     # The whitespace marks' options: rows are [label, project lines, [list,

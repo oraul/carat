@@ -319,7 +319,8 @@ module AdaptersStatusBarTest
     end
     SLOTS.set_lsp("ruby-lsp", :ready, 0)
 
-    # Under NO_COLOR the three states still differ by glyph and text alone.
+    # Scenario: NO_COLOR keeps the states apart. Under NO_COLOR the three
+    # states still differ by glyph and text alone.
     BAR.plain = true
     seen = ["ready", "starting", "crashed"].map do |name|
       s = scenario("plain")
@@ -444,6 +445,7 @@ module AdaptersStatusBarTest
     f = paint(scenario("folder"), 12)
     t.assert_equal([" NORMAL  src", "PPPPPPPPSddd"], [f.row_text(0), group_letters(f, 12)], "a bar cut inside the folder keeps the cut cells dim")
 
+    # Scenario: Only an error is told by color and glyph.
     # The lsp slot's name is quiet in every state but an error, where the glyph and the name are bold red; the ellipsis of a start is quiet, and no cell takes the ready or starting dot's group.
     t.table([
       ["starting", "starting", [H::STATUS_DIM, H::STATUS_DIM, 0]],

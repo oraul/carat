@@ -110,6 +110,7 @@ module AdaptersVisualCalmTest
     t.assert_equal([true, H::CURSOR_LINE_NUMBER + H::CURSOR_LINE_LAYER, true], [lit_cells(f, 3) > 0, number_group(f, 3), guide_cells(f, 3) > 0], "outside a selection the cursor line is lit, its number bright, and its guides drawn")
 
     # Scenario: No cursor line inside a selection of any kind.
+    # Scenario: No cursor line in a visual selection.
     t.table([
       ["a charwise selection draws no cursor line", "charwise", [0, 0, 0, H::LINE_NUMBER]],
       ["a linewise selection draws no cursor line", "linewise", [0, 0, 0, H::LINE_NUMBER]],
