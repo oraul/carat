@@ -23,6 +23,7 @@ module Carat
       READING_MEASURE = 72
       MIN_MARGIN = 2
       EDGE = 4
+      BAND_HANG = 2
 
       # The surface of a documentation float width cells wide.
       #: (Integer) -> DocsSurface
@@ -44,13 +45,37 @@ module Carat
 
       # The cells a figure of width cells starts in: the margin when it
       # fits the measure, else centred in the window, never left of the
-      # window's edge (a code band, the measure and 2 cells at each side,
-      # starts there in a window under 76 cells).
+      # window's edge. A code band is no figure of this kind: it starts at
+      # band_start.
       #: (Integer) -> Integer
       def figure_start(width)
         return margin if width <= measure
         start = (figure + EDGE - width) / 2
         start < 0 ? 0 : start
+      end
+
+      # The first column of a code band: BAND_HANG cells left of the margin,
+      # never left of MIN_MARGIN (a surface whose margin is under it, a
+      # page with none, starts the band at the margin).
+      #: () -> Integer
+      def band_start
+        return margin if margin < MIN_MARGIN
+        start = margin - BAND_HANG
+        start < MIN_MARGIN ? MIN_MARGIN : start
+      end
+
+      # The last column of a code band whose widest code row is code cells:
+      # BAND_HANG cells past the code or the measure, whichever is wider,
+      # never past the column 3 cells from the window's right edge (the
+      # figure width, which is the window less 4, and 1), and never left of
+      # the margin.
+      #: (Integer) -> Integer
+      def band_end(code)
+        wide = code > measure ? code : measure
+        last = margin + wide + BAND_HANG - 1
+        edge = figure + 1
+        last = edge if last > edge
+        last < margin ? margin : last
       end
 
       # Whether this is the reading view's surface.
