@@ -46,6 +46,8 @@ Four tasks, each its own test. 6.1 (`test/editor_git_diff.rb`) moves the diff to
 
 7.1 (`test/adapters_status_bar.rb`) rewrites the `lsp` slot: no dot in any state; ready, stopped, and untrusted draw the name alone in `StatusLineDim`, starting and indexing a dim ellipsis after it, a crash the set's `error` icon and a space before the name, glyph, name, and hint in `StatusLineLspError` (bold `PANEL_RED`); the width follows (name plus 2, plus the ellipsis while starting, plus 2 in error). The ascii error icon is the set's `X`, which the diagnostics counts draw too, so the icon table is untouched. `StatusLineLspReady` and `StatusLineLspStarting` stay for the progress spinner and the themes' rows, unused by the slot.
 
+8.1 (`test/adapters_visual_calm.rb`) makes a visual selection calm: `FramePresenter#paint_window` takes no cursor-line layer while the window draws a selection (so the cursor's number is `LineNr` and the 16-color underline of the layer is absent, since the layer is what the screen presenter underlines), and `IndentGuides#paint` skips the display columns the selection covers, so a selected cell keeps its text instead of a guide glyph under the Visual group. Both come back on the next frame, the row key holding the layer and the selection columns. The row of `test/adapters_frame_presenter.rb` that expected the Visual group on the layer is rewritten.
+
 ## Later themes
 
 Each later theme adds its delta requirements to the spec of this change before its first task, as it is applied, and records its design here.

@@ -57,6 +57,6 @@ The request `set_float_footer(window, text)` (API 2.21) SHALL give one of the pl
 - **WHEN** the plugin sets the footer of an id no float has, or another plugin sets it
 - **THEN** each request fails with "No float N"
 
-#### Scenario: The plugin API is 2.22
+#### Scenario: The plugin API is 2.21
 - **WHEN** the host's API version is read
-- **THEN** it is 2.22, and a plugin written against an older 2.x still loads
+- **THEN** it is 2.22, which holds 2.21's footer and adds the diff groups, and a plugin written against an older 2.x still loads

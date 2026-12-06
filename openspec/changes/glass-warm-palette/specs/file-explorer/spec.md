@@ -10,3 +10,7 @@ Each line's icon SHALL be drawn in the file-icon group of its kind: `DevIconFold
 #### Scenario: The icons are quiet
 - **WHEN** each shipped palette is drawn
 - **THEN** the twelve file-icon groups other than `DevIconFolder` are the dim role with no background and no attribute, and `DevIconFolder` is the faint role, at 24 bits and 256 colors
+
+#### Scenario: Syntax off
+- **WHEN** `:syntax off` is run with the tree shown
+- **THEN** every icon cell is in the normal group
