@@ -1,0 +1,37 @@
+# Tasks
+
+## 1. Synchronized output (sprint task 8)
+
+- [ ] 1.1 Bracket every frame in synchronized output and end leave with it, never querying the mode [sprint 8] (test: make test-one T=test/adapters_screen_presenter.rb)
+
+## 2. The grid (sprint task 1)
+
+- [ ] 2.1 Put the grid into docs/design.md as its binding layout rules, with sections 1 and 8 in agreement [sprint 1] (test: sh tools/glass_warm_grid_test.sh)
+
+## 3. The gutter (sprint task 2)
+
+- [ ] 3.1 Give every window the sign column and 2 cells after the numbers, so code starts at x+6 [sprint 2] (test: make test-one T=test/adapters_frame_presenter.rb)
+
+## 4. Chrome text on col 1 (sprint task 3)
+
+- [ ] 4.1 Start a tab label on col 1 with the mark at col 12, and draw a reading view's active tab as TabLineSel [sprint 3] (test: make test-one T=test/adapters_tab_bar.rb)
+- [ ] 4.2 Start command-line text and a message's info glyph on col 1 [sprint 3] (test: make test-one T=test/editor_messages.rb)
+- [ ] 4.3 Drop the visual-mode echo from the command line and show the bar cursor in every query [sprint 3] (test: make test-one T=test/editor_visual.rb)
+
+## 5. The status bar (sprint task 4)
+
+- [ ] 5.1 Fill the pill to 9 cells for every mode, call O-PENDING PENDING, put the file at col 11, and show 7 segments [sprint 4] (test: make test-one T=test/adapters_status_bar.rb)
+- [ ] 5.2 Hold the position in a fixed 7-cell field, let transient segments grow leftward of the branch, group the counts, and drop segments in one order [sprint 4] (test: make test-one T=test/adapters_status_fields.rb)
+- [ ] 5.3 Right-align the pending keys to cols - 2 [sprint 4] (test: make test-one T=test/editor_key_hints.rb)
+
+## 6. Splits (sprint task 5)
+
+- [ ] 6.1 Meet splits with a joint, drop the rule above a lower winbar, paint the split cell on the winbar background, and draw the focused winbar file bold [sprint 5] (test: make test-one T=test/editor_windows.rb)
+
+## 7. The message edge (sprint task 6)
+
+- [ ] 7.1 Cut a diagnostic message so its dim ellipsis sits at cols - 2 [sprint 6] (test: make test-one T=test/adapters_message_edge.rb)
+
+## 8. The start screen (sprint task 7)
+
+- [ ] 8.1 Centre the start hints on the gem with keys at the widest key plus 2, and draw no cursor there [sprint 7] (test: make test-one T=test/editor_start_screen.rb)
