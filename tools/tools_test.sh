@@ -2325,6 +2325,7 @@ expect "glass warm plan: a directory without the deferred list fails the title g
 expect "glass warm docs: an unknown group is refused" 2 "^unknown group: nope$" sh "$here/glass_warm_docs_test.sh" nope
 mkdir -p "$work/glass_warm_docs"
 expect "glass warm docs: a directory without design.md fails the design group" 1 "^fail: the title does not say: " sh -c 'cd "$1" && sh "$2" design' _ "$work/glass_warm_docs" "$here/glass_warm_docs_test.sh"
+expect "glass warm docs: a directory without compatibility.md fails the compat group" 1 "^fail: the status bar row does not say: " sh -c 'cd "$1" && sh "$2" compat' _ "$work/glass_warm_docs" "$here/glass_warm_docs_test.sh"
 
 echo "$passed/$total passed"
 test "$passed" -eq "$total"

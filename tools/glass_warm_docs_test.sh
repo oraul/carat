@@ -2,11 +2,12 @@
 # Tests that docs/design.md is the Glass warm look: renamed from Facet, opened by who carat is for,
 # with the roles of the carat-dark and carat-light palettes, carat-blue named, the clay accent,
 # the quiet NORMAL pill, and the tree and the missing REPLACE pill said where they belong.
-# It reads docs/design.md only. tools/tools_test.sh runs only its refusals, in an empty directory.
+# It reads docs/design.md and docs/compatibility.md only. tools/tools_test.sh runs only its refusals, in an empty directory.
 # It pins the wording by design, red before the rewrite; a reworded file updates its anchors.
-# Usage: sh tools/glass_warm_docs_test.sh [GROUP...]   with no group, every group runs; groups: design
+# Usage: sh tools/glass_warm_docs_test.sh [GROUP...]   with no group, every group runs; groups: design compat
 set -u
 DESIGN=docs/design.md
+COMPAT=docs/compatibility.md
 fail=0
 
 # says WHERE TEXT HAYSTACK: HAYSTACK says TEXT.
@@ -82,10 +83,30 @@ group_design() {
   unsays "section 8" "the server state is one dot" "$s8"
 }
 
+# group_compat: docs/compatibility.md gives the Glass warm values where it names the status bar's
+# pill, the indent guides, the whitespace marks, the float border, the search tint, the selection,
+# and the floats, and names the clay accent where the finder and the hints panel drew sapphire.
+group_compat() {
+  whole=$(cat "$COMPAT" 2>/dev/null)
+  for old in '#30364b' '#46506e' '#d8dce8' '#a9b4d6' '#3b4157' '#c9cdd9' '#4a4129' '#f7e3a1' '#c2ccef' '#eceef3' 'sapphire' 'the one sapphire fill' 'is one dot after its name'; do
+    unsays "docs/compatibility.md" "$old" "$whole"
+  done
+  says "the status bar row" "the pill being the quiet fill of normal mode" "$whole"
+  says "the indent guides row" "carat-dark #3b352f and #5a5148, carat-light #e4ddd2 and #c9bdad" "$whole"
+  says "the whitespace row" "carat-dark #3b352f, carat-light #e4ddd2" "$whole"
+  says "the groups row" "(#55493f, #d2c6b6)" "$whole"
+  says "the groups row" "(#5e4829, #f4dfa4)" "$whole"
+  says "the groups row" "carat-light's selection is #dec5b1 and its floats #fffdf9" "$whole"
+  says "the finder row" "a clay \`▎\` on the selection color" "$whole"
+  says "the finder row" "marked with a clay bar" "$whole"
+  says "the hints row" "a group (\`+files\`) in clay" "$whole"
+}
+
 groups=${*:-design}
 for g in $groups; do
   case $g in
     design) group_design ;;
+    compat) group_compat ;;
     *) echo "unknown group: $g"; exit 2 ;;
   esac
 done
