@@ -26,7 +26,8 @@ module Carat
     # its links are resolved: ResolveInside), and named in a dim "No such
     # file" when the file is not there. A Markdown file opens in its own
     # reading view, any other file as source (OpenFile); the view left is
-    # kept in the buffer list while no window shows it. A #anchor puts the
+    # kept in the buffer list while no window shows it, at most
+    # BufferList::KEPT_LIMIT such views, the oldest let go. A #anchor puts the
     # cursor on the heading whose GitHub-style slug it matches (LinkTarget),
     # the heading landing on the window's third row (LandOnHeading); the
     # headings of one slug are named slug, slug-1, slug-2 in order.
@@ -107,6 +108,7 @@ module Carat
           view.kept = false
           return outcome
         end
+        @buffers.trim_kept
         return outcome unless markdown?(name)
         toggled = @toggle_reading.call(state)
         return toggled unless toggled.ok
