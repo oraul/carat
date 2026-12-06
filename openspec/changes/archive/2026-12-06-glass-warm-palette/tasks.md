@@ -59,7 +59,7 @@
 ## Fixes of verify
 
 - [x] 15.1 Give the benchmark's NullTerminal the background it lacked, so make bench-budget runs (test: sh tools/glass_warm_docs_test.sh bench-terminal)
-- [x] 15.2 Let tdd confirm a command several tasks share when it passes at the parent of each red commit (test: sh tools/workflow_test.sh tdd-shared)
+- [x] 15.2 Let tdd confirm a command several tasks share when it passes at the parent of each red commit (its rule reached main through the shared-tdd-command delivery (#378)) (test: sh tools/workflow_test.sh tdd-shared)
 
 ## Deferred by the delivery
 

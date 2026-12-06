@@ -1256,6 +1256,34 @@ group_tdd_docs() {
   c="$root/.claude/agents/contributor.md"
   expect "tdd-docs: workflow.md says tdd refuses a red that fails only on a missing file its command names" 0 '^ok$' has "$w" 'a red that fails only on a missing file its command names'
   expect "tdd-docs: contributor.md says tdd refuses a red that fails only on a missing file its command names" 0 '^ok$' has "$c" 'a red that fails only on a missing file its command names'
+  expect "tdd-docs: workflow.md says a command another task also names must also pass at the parent of its red commit" 0 '^ok$' has "$w" 'A command another task also names, as when their rows share a test file, must also pass at the parent of its red commit'
+  expect "tdd-docs: workflow.md says a command one task names is checked as before" 0 '^ok$' has "$w" 'a command one task names is checked as before'
+  expect "tdd-docs: workflow.md no longer lists a command another task also names among the refusals" 1 '^$' grep -F 'a command another task also names, and a grep' "$w"
+}
+
+group_tdd_comment() {
+  h="$root/tools/workflow.sh"
+  expect "tdd-comment: the owners list comment no longer says the first task owns a command" 1 '^$' grep -F 'The first task to name each normalized command owns it.' "$h"
+  expect "tdd-comment: the owners list comment says the list is counted to find a shared command" 0 '^ok$' sh -c "grep -q -F 'counted to find a shared command' '$h' && echo ok"
+}
+
+group_tdd_reviewer() {
+  r="$root/.claude/agents/reviewer.md"
+  expect "tdd-reviewer: reviewer.md no longer lists any reused command as a finding" 1 '^$' grep -F "or reuses another task's command;" "$r"
+  expect "tdd-reviewer: reviewer.md flags a reused command unless tdd confirms each sharing task" 0 '^ok$' has "$r" "reuses another task's command unless tdd confirms each sharing task"
+  expect "tdd-reviewer: reviewer.md says tdd confirms a command passing at the red's parent, failing at the red, passing at the fix" 0 '^ok$' has "$r" "passes at the parent of that task's red commit, fails at the red, and passes at its fix"
+}
+
+group_tdd_proposal() {
+  p="$root/openspec/changes/shared-tdd-command/proposal.md"
+  [ -f "$p" ] || p="$(ls "$root"/openspec/changes/archive/*-shared-tdd-command/proposal.md 2> /dev/null | head -1)"
+  expect "tdd-proposal: Out of scope no longer says reviewer.md is left unchanged" 1 '^$' grep -F 'the user'"'"'s request names no change to it' "$p"
+  expect "tdd-proposal: the proposal names the review task 3.2 reword of reviewer.md" 0 '^ok$' has "$p" 'review task 3.2 rewords'
+}
+
+group_tdd_registry() {
+  t="$root/tools/tools_test.sh"
+  expect "tdd-registry: tools_test.sh runs the review groups tdd-comment and tdd-reviewer with the shared tdd groups" 0 '^ok$' has "$t" 'workflow_test.sh" tdd-shared tdd-docs tdd-header tdd-comment tdd-reviewer'
 }
 
 group_review_docs() {
@@ -1356,6 +1384,9 @@ group_tdd_header() {
   expect "tdd-header: the tdd entry lists the refusal of a red that fails only on a missing file or a load error its command names" 0 '^ok$' sh -c "sed -n '1,45p' '$h' | tr '\n#' '  ' | tr -s ' ' | grep -q -F 'a red that fails only on a missing file or a load error its command names' && echo ok"
   expect "tdd-header: the entry gives the exception, a FAIL row" 0 '^ok$' sh -c "sed -n '1,45p' '$h' | tr '\n#' '  ' | tr -s ' ' | grep -q -F 'unless its output holds a FAIL row' && echo ok"
   expect "tdd-header: the entry names the red output file" 0 '^ok$' sh -c "sed -n '1,45p' '$h' | grep -q -F 'red-output' && echo ok"
+  expect "tdd-header: the entry says a shared command must pass at the parent of its red commit" 0 '^ok$' sh -c "sed -n '1,45p' '$h' | tr '\n#' '  ' | tr -s ' ' | grep -q -F 'it must pass at the parent of its red commit' && echo ok"
+  expect "tdd-header: the entry says a command one task names is checked as before" 0 '^ok$' sh -c "sed -n '1,45p' '$h' | tr '\n#' '  ' | tr -s ' ' | grep -q -F 'a command one task names is checked as before' && echo ok"
+  expect "tdd-header: the entry no longer refuses a command another task names" 1 '^$' sh -c "sed -n '1,45p' '$h' | tr '\n#' '  ' | tr -s ' ' | grep -F 'Refuses an open task, a command another task names'"
 }
 
 # proposal_file: this change's proposal.md, open or archived, as task_line
@@ -2822,7 +2853,7 @@ group_tdd_wait_dead() {
 # One-time checks of a migration, run only by name (tdd proves their
 # tasks so): they read files outside TOOLS_RE or pin content the planner
 # moves, so the default run never fails on them: tidy3 v1-records refs v1-design round15 config-yaml max-reviews-readme.
-for g in ${*:-sprint-check open tdd outcome pr message preflight loop runner wiring agents wait docs tdd2 checks2 open2 stages wiring2 guard docs2 guard2 checks3 wiring3 round3 docs3 round4 final round7 round8 review2 review3 claude conventions prdoc makehelp claude2 moved2 claude3 refs2 gates2 claude4 scope2 gates3 v1-process v1-tools v1-gates origin2 origin3 lanes2 origin4 migration origin5 tidy4 moved3 simplify origin6 origin7 origin8 round10 round11 round12 round13 round14 round16 round17 round18 round20 round21 round22 round23 round24 round25 round26 round27 round28 round29 trim rename round1 keeppin round2 round3b round4b round5b merge-agent merge-guard merge-reads merge-docs merge-allow review-settled resume-head body-words verify-tdd verify-refusal tdd-red title-quote put-refused settled-check tdd-red-file tdd-red-path tasks-superseded map-agents verify-docs tdd-docs review-docs reviewer-agent reviewer-clean branch-subjects settled-docs settled-docs-kept settled-exact settled-runner contributor-clean allow-narrow late-review-tree review-loop-docs tdd-header review-loop-claude proposal-archived proposal-line28 settled-trusted subjects-clean no-hook settled-trust-docs script-subjects map-no-hook settled-stop settled-long proposal-round8 map-reviewer message-write archive-glob config-by-name max-reviews proposal-round9 tools-quiet map-contents runner-exit-line runner-exit-retry tdd-detached tdd-still-running runner-brace-retry resume-positional agent-output-retry agent-output-stop merge-verify-loop push-gate-fix-loop push-reviewed-head gates-copy-refresh pr-body-stale tdd-owner-doc tdd-owner-guard tdd-owner-start reviews-arg review-task-shape contributor-tier contributor-tier-docs tdd-empty-fail runner-miss-stop runner-fallback-trigger agent-output-error push-fix-no-pr tdd-wait-dead tdd-shared}; do
+for g in ${*:-sprint-check open tdd outcome pr message preflight loop runner wiring agents wait docs tdd2 checks2 open2 stages wiring2 guard docs2 guard2 checks3 wiring3 round3 docs3 round4 final round7 round8 review2 review3 claude conventions prdoc makehelp claude2 moved2 claude3 refs2 gates2 claude4 scope2 gates3 v1-process v1-tools v1-gates origin2 origin3 lanes2 origin4 migration origin5 tidy4 moved3 simplify origin6 origin7 origin8 round10 round11 round12 round13 round14 round16 round17 round18 round20 round21 round22 round23 round24 round25 round26 round27 round28 round29 trim rename round1 keeppin round2 round3b round4b round5b merge-agent merge-guard merge-reads merge-docs merge-allow review-settled resume-head body-words verify-tdd verify-refusal tdd-red title-quote put-refused settled-check tdd-red-file tdd-red-path tasks-superseded map-agents verify-docs tdd-docs review-docs reviewer-agent reviewer-clean branch-subjects settled-docs settled-docs-kept settled-exact settled-runner contributor-clean allow-narrow late-review-tree review-loop-docs tdd-header review-loop-claude proposal-archived proposal-line28 settled-trusted subjects-clean no-hook settled-trust-docs script-subjects map-no-hook settled-stop settled-long proposal-round8 map-reviewer message-write archive-glob config-by-name max-reviews proposal-round9 tools-quiet map-contents runner-exit-line runner-exit-retry tdd-detached tdd-still-running runner-brace-retry resume-positional agent-output-retry agent-output-stop merge-verify-loop push-gate-fix-loop push-reviewed-head gates-copy-refresh pr-body-stale tdd-owner-doc tdd-owner-guard tdd-owner-start reviews-arg review-task-shape contributor-tier contributor-tier-docs tdd-empty-fail runner-miss-stop runner-fallback-trigger agent-output-error push-fix-no-pr tdd-wait-dead tdd-shared tdd-comment tdd-reviewer tdd-proposal tdd-registry}; do
   fn="group_$(printf '%s' "$g" | tr '-' '_')"
   before=$total
   if command -v "$fn" > /dev/null 2>&1; then
