@@ -1124,6 +1124,7 @@ Rules: docs/conventions.md Testing.
 - `test/adapters_selected_row.rb`
 - `test/adapters_status_bar.rb`
 - `test/adapters_tab_bar.rb`
+- `test/adapters_visual_calm.rb`
 - `test/adapters_winbar_reading.rb`
 - `test/adapters_whitespace_marks.rb`
 - `test/domain_display_width.rb`
