@@ -1,0 +1,12 @@
+ok   the cursor's table row of three rows takes the cursor line on all of them
+ok   a blank row stands above and below the table row, and takes none
+ok   a code span on those rows keeps its raise ground, and the row's end is on the cursor line across the window
+ok   j within the table row keeps the three rows lit
+ok   j onto the blank row lights that row alone
+ok   j onto the next table row lights that row's rows and no other
+ok   k walks the ruler back up to the table row above
+ok   a paragraph that wraps over two rows takes the cursor line on the cursor's row alone
+ok   the cursor's record takes the cursor line on every row of it
+ok   at 16 colours the ruler shrinks to the cursor's row
+ok   with cursorline off no row is lit
+adapters_reading_ruler: 11 passed, 0 failed

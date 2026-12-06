@@ -1121,6 +1121,7 @@ Rules: docs/conventions.md Testing.
 - `test/adapters_float_painter.rb`
 - `test/adapters_frame_presenter.rb`
 - `test/adapters_indent_guides.rb`
+- `test/adapters_reading_ruler.rb`
 - `test/adapters_screen_presenter.rb`
 - `test/adapters_selected_row.rb`
 - `test/adapters_status_bar.rb`

@@ -22,6 +22,7 @@ require_relative "../adapters_idle_keys"
 require_relative "../adapters_idle_tasks"
 require_relative "../adapters_indent_guides"
 require_relative "../adapters_input_controller_background"
+require_relative "../adapters_reading_ruler"
 require_relative "../adapters_selected_row"
 require_relative "../adapters_whitespace_marks"
 require_relative "../config_icons_comment_review"
@@ -324,6 +325,7 @@ when "adapters_key_decoder" then AdaptersKeyDecoderTest.main
 when "adapters_key_decoder_split" then AdaptersKeyDecoderSplitTest.main
 when "adapters_language_gateway" then AdaptersLanguageGatewayTest.main
 when "adapters_pathless_language" then AdaptersPathlessLanguageTest.main
+when "adapters_reading_ruler" then AdaptersReadingRulerTest.main
 when "adapters_screen_presenter" then AdaptersScreenPresenterTest.main
 when "adapters_server_completions" then AdaptersServerCompletionsTest.main
 when "adapters_signature" then AdaptersSignatureTest.main
