@@ -14,7 +14,7 @@
 
 ## 3. Position and the row ruler (sprint tasks 1 and 9)
 
-- [ ] 3.1 Carry the source line of each row through parse and wrap and keep the place both ways [sprint 1] (test: make test-one T=test/use_cases_reading_position.rb)
+- [x] 3.1 Carry the source line of each row through parse and wrap and keep the place both ways [sprint 1] (test: make test-one T=test/use_cases_reading_position.rb)
 - [ ] 3.2 Make ToggleReading's call take only the state (finding: ToggleReading's call takes a Command it never reads) [sprint 1] (test: make test-one T=test/use_cases_toggle_reading.rb)
 - [ ] 3.3 Paint the cursor line over the cursor's whole table row or record [sprint 9] (test: make test-one T=test/adapters_reading_ruler.rb)
 
