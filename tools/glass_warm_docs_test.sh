@@ -4,7 +4,7 @@
 # the quiet NORMAL pill, and the tree and the missing REPLACE pill said where they belong.
 # It reads docs/design.md, docs/compatibility.md, and the header comments the look touched. tools/tools_test.sh runs only its refusals, in an empty directory.
 # It pins the wording by design, red before the rewrite; a reworded file updates its anchors.
-# Usage: sh tools/glass_warm_docs_test.sh [GROUP...]   with no group, every group runs; groups: design compat status-comment api-comment tasks accent-comments
+# Usage: sh tools/glass_warm_docs_test.sh [GROUP...]   with no group, every group runs; groups: design compat status-comment api-comment tasks accent-comments bench-terminal
 set -u
 DESIGN=docs/design.md
 STATUS_BAR=carat/adapters/status_bar.rb
@@ -148,6 +148,29 @@ group_accent_comments() {
   done
 }
 
+# group_bench_terminal: the benchmark's NullTerminal defines every method TerminalPort leaves to its
+# subclasses, background among them, so make bench-budget does not stop on a NotImplementedError.
+group_bench_terminal() {
+  port=carat/ports/terminal_port.rb
+  bench=bench/keys.rb
+  methods=$(sed -n 's/.*NotImplementedError, "TerminalPort#\([a-z_?]*\)".*/\1/p' "$port" 2>/dev/null)
+  body=$(awk '/^class NullTerminal /{ on = 1 } on { print } on && /^end/{ exit }' "$bench" 2>/dev/null)
+  if [ -z "$methods" ]; then
+    echo "fail: $port names no method of TerminalPort"
+    fail=1
+  fi
+  if [ -z "$body" ]; then
+    echo "fail: $bench holds no class NullTerminal"
+    fail=1
+  fi
+  for name in $methods; do
+    case $body in
+      *"def $name"*) ;;
+      *) echo "fail: NullTerminal in $bench does not define: $name"; fail=1 ;;
+    esac
+  done
+}
+
 groups=${*:-design}
 for g in $groups; do
   case $g in
@@ -157,6 +180,7 @@ for g in $groups; do
     api-comment) group_api_comment ;;
     tasks) group_tasks ;;
     accent-comments) group_accent_comments ;;
+    bench-terminal) group_bench_terminal ;;
     *) echo "unknown group: $g"; exit 2 ;;
   esac
 done

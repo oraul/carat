@@ -56,6 +56,10 @@
 - [x] 14.1 Diff lines in Added, Removed, and Folded are no longer dimmed behind a modal float (finding: Diff lines in Added, Removed, and Folded are no longer dimmed behind a modal float) [review] (test: make test-one T=test/adapters_float_dim.rb)
 - [x] 14.2 A background reported after the first frame does not trigger a redraw in the real loop (finding: A background reported after the first frame does not trigger a redraw in the real loop) [review] (test: make test-one T=test/adapters_input_controller_background.rb)
 
+## Fixes of verify
+
+- [ ] 15.1 Give the benchmark's NullTerminal the background it lacked, so make bench-budget runs (test: sh tools/glass_warm_docs_test.sh bench-terminal)
+
 ## Deferred by the delivery
 
 Sprint task 11 (hover and completion docs tables drawn frameless at the float's measure) waits on reading-nav's fit (its task 7), which has not merged: origin/main holds no reading-nav change. This change builds none of it, and it goes with its whole entry to docs/sprints/deferred.md through the outcome step.
