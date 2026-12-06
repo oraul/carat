@@ -1994,6 +1994,7 @@ expect "workflow: the groups on backlog entries moved to sprint files pass" 0 '^
 expect "workflow: the v1-records group passes with the tools and four sweep backlogs moved to their sprint files" 0 '^[0-9]+/[0-9]+ passed$' sh "$here/workflow_test.sh" v1_records
 expect "workflow: the groups of the runner's answers, the agent starts, and the ship steps pass" 0 '^[0-9]+/[0-9]+ passed$' sh "$here/workflow_test.sh" runner-exit-line runner-exit-retry tdd-detached tdd-still-running runner-brace-retry resume-positional agent-output-retry agent-output-stop merge-verify-loop push-reviewed-head push-gate-fix-loop gates-copy-refresh pr-body-stale
 expect "workflow: the groups of the contributor's tier and its docs pass" 0 '^[0-9]+/[0-9]+ passed$' sh "$here/workflow_test.sh" contributor-tier contributor-tier-docs
+expect "workflow: the groups of the shared tdd command rule, its docs, and its review fixes pass" 0 '^[0-9]+/[0-9]+ passed$' sh "$here/workflow_test.sh" tdd-shared tdd-docs tdd-header tdd-comment tdd-reviewer
 expect "workflow: tools/workflow_test.sh passes every group" 0 '^[0-9]+/[0-9]+ passed$' sh "$here/workflow_test.sh"
 
 # The Spinel bump sprint's reference test (tools/sprint_refs_test.sh): an unknown

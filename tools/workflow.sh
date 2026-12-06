@@ -20,10 +20,14 @@
 #       throwaway worktree, fails at the red commit and passes at the
 #       fix, with PREFIX, SPINEL_SRC, and SPINEL_CACHE_DIR at the current
 #       worktree's toolchain; "(dup-of: ID)" stands on that task, "(gone: COMMAND)" on a
-#       search that exits 1 at HEAD. Refuses an open task, a command
-#       another task names (after dropping "./"), a grep anywhere in a
-#       command, a duplicate of another sprint task, and an ID with no
-#       task line it can read, and a red that fails only on a missing
+#       search that exits 1 at HEAD. A command another task also names
+#       (after dropping "./") is shared, as when rows live in one test
+#       file: besides failing at the red and passing at the fix, it must
+#       pass at the parent of its red commit, so the red fails by its
+#       own rows and not by another task's pending ones; a command one
+#       task names is checked as before. Refuses an open task, a grep
+#       anywhere in a command, a duplicate of another sprint task, and
+#       an ID with no task line it can read, and a red that fails only on a missing
 #       file or a load error its command names, unless its output holds
 #       a FAIL row (the red's output is written to
 #       $WORKFLOW_STATE/red-output while it is checked); the fix is the
@@ -189,7 +193,7 @@ tdd() {
   all=$(grep -E '^- \[[ x]\] [0-9]' "$file")
   failed=0
   tab=$(printf '\t')
-  # The first task to name each normalized command owns it.
+  # The list of each test task and its normalized command, counted to find a shared command.
   owners=$(printf '%s\n' "$all" | while IFS= read -r l; do
     [ "$(field "$l" 3)" = test ] && printf '%s\t%s\n' "$(field "$l" 2)" "$(normal "$(field "$l" 4)")"
   done)
@@ -232,8 +236,7 @@ tdd() {
         continue ;;
     esac
     if greps "$arg"; then echo "refused $id: a grep of the source is no test"; failed=1; continue; fi
-    owner=$(printf '%s\n' "$owners" | awk -F "$tab" -v c="$(normal "$arg")" '$2 == c { print $1; exit }')
-    if [ -n "$owner" ] && [ "$owner" != "$id" ]; then echo "refused $id: repeats the test of $owner"; failed=1; continue; fi
+    sharers=$(printf '%s\n' "$owners" | awk -F "$tab" -v c="$(normal "$arg")" '$2 == c { n++ } END { print n + 0 }')
     scope="t$(printf '%s' "$id" | tr '.' '-')"
     red=$(printf '%s\n' "$log" | awk -v s="$scope" 'index($2, "test(" s "):") == 1 { print $1; exit }')
     green=$(printf '%s\n' "$log" | awk -v s="$scope" -v r="$red" '
@@ -241,6 +244,7 @@ tdd() {
       after && (index($2, "(" s "):") || index($2, "(" s ")!:")) && index($2, "test(") != 1 { last = $1 }
       END { print last }')
     if [ -z "$red" ] || [ -z "$green" ]; then echo "refused $id: no test($scope) commit before its fix"; failed=1; continue; fi
+    if [ "$sharers" -gt 1 ] && ! runs_at "$red^" "$arg"; then echo "refused $id: its shared test fails at the parent of its red commit $(printf '%.12s' "$red")"; failed=1; continue; fi
     redlog="$state/red-output"
     if runs_at "$red" "$arg" "$redlog"; then rm -f "$redlog"; echo "refused $id: its test passes at its red commit $(printf '%.12s' "$red")"; failed=1; continue; fi
     if hollow "$redlog" "$arg"; then rm -f "$redlog"; echo "refused $id: its test fails at its red commit only on a missing file or a load error"; failed=1; continue; fi

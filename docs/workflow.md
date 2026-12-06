@@ -38,7 +38,7 @@ Each task is one `## Task N: TITLE` section with its Source, Heading, Where, Acc
 
 Each line of `tasks.md` is `- [ ] ID TITLE [sprint N] (test: COMMAND)`; a task added for a review finding says `[review]` in place of `[sprint N]`. The contributor commits each task's failing test alone with the subject `test(tID): ...` (ID's dots as hyphens), then the fix with the same scope and another type, then ticks the task.
 
-`sh tools/workflow.sh tdd CHANGE` checks every pair in a throwaway worktree: the command fails at the red commit and passes at the fix. It refuses an open task, a missing red commit, a red that fails only on a missing file its command names (the test file, not a file the fix adds), a command another task also names, and a grep of the source. `(dup-of: ID)` stands on another task's proof and `(gone: COMMAND)` on a search that finds nothing. The confirmed tasks are what `outcome` counts as done.
+`sh tools/workflow.sh tdd CHANGE` checks every pair in a throwaway worktree: the command fails at the red commit and passes at the fix. It refuses an open task, a missing red commit, a red that fails only on a missing file its command names (the test file, not a file the fix adds), and a grep of the source. A command another task also names, as when their rows share a test file, must also pass at the parent of its red commit, so its red fails by the task's own rows and not by another task's pending ones; a command one task names is checked as before. `(dup-of: ID)` stands on another task's proof and `(gone: COMMAND)` on a search that finds nothing. The confirmed tasks are what `outcome` counts as done.
 
 ## The agents
 
