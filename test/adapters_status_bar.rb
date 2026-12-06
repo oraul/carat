@@ -242,8 +242,8 @@ module AdaptersStatusBarTest
       ["the git branch", "branch", pad(" NORMAL  a.txt   ± main ", right, 60)],
       ["the counts above zero", "two counts", pad(" NORMAL  a.txt   ✖ 2 ◇ 1 ", right, 60)],
       ["every count in order", "four counts", pad(" NORMAL  a.txt   ✖ 1 ▲ 2 ◆ 3 ◇ 4 ", right, 60)],
-      ["the lsp slot", "lsp", pad(" NORMAL  a.txt ", "  ruby-lsp ● " + right, 60)],
-      ["the lsp slot after the plugins' segments", "plugin and lsp", pad(" NORMAL  a.txt ", "  x   ruby-lsp ● " + right, 60)],
+      ["the lsp slot", "lsp", pad(" NORMAL  a.txt ", "  ruby-lsp " + right, 60)],
+      ["the lsp slot after the plugins' segments", "plugin and lsp", pad(" NORMAL  a.txt ", "  x   ruby-lsp " + right, 60)],
       ["the folder before the file name", "folder", pad(" NORMAL  src/lib/a.rb ", "  ruby " + right, 60)],
       ["the position and Top", "cursor at the top", pad(" NORMAL  a.txt ", "  utf-8   5:3  Top ", 60)],
       ["a percentage", "cursor in the middle", pad(" NORMAL  a.txt ", "  utf-8   51:1  50% ", 60)],
@@ -267,9 +267,21 @@ module AdaptersStatusBarTest
     f = paint(scenario("modified"), 60)
     t.assert_equal([H::STATUS_MODE_NORMAL, H::STATUS_MODE_NORMAL, H::STATUS, H::STATUS], [f.cell(0, 1).hl, f.cell(0, 6).hl, f.cell(0, 9).hl, f.cell(0, 30).hl], "the pill, the file, and the fill groups")
     ["carat-dark", "carat-light"].each do |name|
-      theme = D::Themes.find(name, "theme")
+      theme = D::Themes.find(name, "theme", "")
       t.assert_true(theme.bg(H::STATUS_MODE_NORMAL) != theme.bg(H::STATUS) && theme.fg(H::STATUS_MODE_NORMAL) != theme.bg(H::STATUS_MODE_NORMAL) && theme.fg(H::STATUS) != theme.bg(H::STATUS), "#{name}: the pill stands out from the bar and both are readable")
     end
+    # Scenario: The NORMAL pill is quiet. The text color on the pill fill
+    # at 24 bits and 256 colors, black on index 4 at 16 colors, bold; the
+    # insert, visual, replace, and command pills keep their filled accents,
+    # so a fill means "not normal mode".
+    dark = D::Themes.find("carat-dark", "theme", "")
+    light = D::Themes.find("carat-light", "theme", "")
+    bold = D::Theme::BOLD
+    pill = H::STATUS_MODE_NORMAL
+    t.assert_equal([0xded6ca, 0x3d322b, bold, 0, 4, bold], [dark.fg(pill), dark.bg(pill), dark.attr(pill), dark.fg16(pill), dark.bg16(pill), dark.attr16(pill)], "carat-dark's NORMAL pill is the text color on the quiet fill, bold, black on index 4 at 16 colors")
+    t.assert_equal([0x2e2925, 0xdec5b1, bold, 0, 4, bold], [light.fg(pill), light.bg(pill), light.attr(pill), light.fg16(pill), light.bg16(pill), light.attr16(pill)], "carat-light's NORMAL pill is the text color on the quiet fill, bold, black on index 4 at 16 colors")
+    t.assert_equal([238, 223], [dark.bg256(pill), light.bg256(pill)], "the pill's fill at 256 colors is index 238 in carat-dark and 223 in carat-light")
+    t.assert_equal([0x9ab874, 0xa57fae, 0xc7798e, 0x8db4d6, true], [dark.bg(H::STATUS_MODE_INSERT), dark.bg(H::STATUS_MODE_VISUAL), dark.bg(H::STATUS_MODE_REPLACE), dark.bg(H::STATUS_MODE_COMMAND), dark.bg(H::STATUS_MODE_INSERT) != dark.bg(pill)], "the other pills keep their filled accents in carat-dark")
     ascii = scenario("modified")
     ascii.options.icons = "ascii"
     t.assert_equal(pad(" NORMAL  a.txt * ", right, 60), paint(ascii, 60).row_text(0), "option.icons ascii: the modified icon is an asterisk")
@@ -279,28 +291,45 @@ module AdaptersStatusBarTest
     SLOTS.set_lsp("", :crashed, 0)
     t.assert_equal(plain, paint(scenario("plain"), 60).row_text(0), "an lsp state without a server name shows nothing")
 
-    # Scenario: The slot names the state. The slot shows the server's name and one dot, with the hint of a crash or an untrusted directory. Scenario: Filled slots and Scenario: The lsp slot keeps its place are the first rows of the segment table above.
+    # Scenario: The slot names the state. Ready is the server's name alone, starting a dim ellipsis after it, an error a glyph before it, and the hint of a crash or an untrusted directory after it; no dot is drawn. Scenario: Filled slots and Scenario: The lsp slot keeps its place are the first rows of the segment table above.
     t.table([
-      ["ready is the name and a dot", "ready", " ruby-lsp ● "],
-      ["starting is the same dot", "starting", " ruby-lsp ● "],
-      ["indexing is the same dot, the percent left to the progress bar", "indexing", " ruby-lsp ● "],
-      ["stopped is the same dot", "stopped", " ruby-lsp ● "],
-      ["crashed names the restart command after the dot", "crashed", " ruby-lsp ● crashed :LspRestart "],
-      ["untrusted names the start command after the dot", "untrusted", " ruby-lsp ● untrusted :LspStart "]
+      ["ready is the name alone", "ready", " ruby-lsp "],
+      ["starting adds an ellipsis", "starting", " ruby-lsp … "],
+      ["indexing adds the same ellipsis, the percent left to the progress bar", "indexing", " ruby-lsp … "],
+      ["stopped is the name alone", "stopped", " ruby-lsp "],
+      ["crashed puts the error glyph before the name and names the restart command", "crashed", " ✖ ruby-lsp crashed :LspRestart "],
+      ["untrusted names the start command, with no glyph", "untrusted", " ruby-lsp untrusted :LspStart "]
     ]) do |state|
       s = scenario("plain")
       SLOTS.set_lsp("ruby-lsp", lsp_state_of(state), 42)
       text = paint(s, 80).row_text(0)
-      at = text.index(" ruby-lsp").to_i
+      glyph = text.index(" ✖ ruby-lsp")
+      at = glyph.nil? ? text.index(" ruby-lsp").to_i : glyph.to_i
       text[at, text.index("  utf-8").to_i - at]
     end
     t.assert_equal([true, false], [SLOTS.set_lsp("x", :ready, 0), SLOTS.set_lsp("x", :ready, 0)], "setting the same server again changes nothing")
     t.assert_equal(["crashed :LspRestart", "untrusted :LspStart", "", "", ""], [D::StatusSlots.hint(:crashed), D::StatusSlots.hint(:untrusted), D::StatusSlots.hint(:ready), D::StatusSlots.hint(:stopped), D::StatusSlots.hint(:none)], "only a crash and an untrusted directory name a command")
-    # The dot is the modified icon of the set: * under option.icons ascii.
+    # The ellipsis and the error glyph are the set's: ... and X under option.icons ascii.
     s = scenario("plain")
     s.options.icons = "ascii"
+    ascii = [["ready", "  ruby-lsp "], ["starting", "  ruby-lsp ... "], ["crashed", "  X ruby-lsp crashed :LspRestart "]]
+    ascii.each do |row|
+      SLOTS.set_lsp("ruby-lsp", lsp_state_of(row[0]), 0)
+      t.assert_equal(pad(" NORMAL  a.txt ", row[1] + right, 80), paint(s, 80).row_text(0), "option.icons ascii: the #{row[0]} slot draws no dot, the ellipsis as three dots and the error glyph as X")
+    end
     SLOTS.set_lsp("ruby-lsp", :ready, 0)
-    t.assert_equal(pad(" NORMAL  a.txt ", "  ruby-lsp * " + right, 60), paint(s, 60).row_text(0), "option.icons ascii: the server's dot is an asterisk")
+
+    # Scenario: NO_COLOR keeps the states apart. Under NO_COLOR the three
+    # states still differ by glyph and text alone.
+    BAR.plain = true
+    seen = ["ready", "starting", "crashed"].map do |name|
+      s = scenario("plain")
+      SLOTS.set_lsp("ruby-lsp", lsp_state_of(name), 0)
+      paint(s, 80).row_text(0)
+    end
+    SLOTS.set_lsp("ruby-lsp", :ready, 0)
+    BAR.plain = false
+    t.assert_equal([true, true, true, true], [seen[0].include?("ruby-lsp"), seen[1].include?("ruby-lsp …"), seen[2].include?("✖ ruby-lsp"), seen[0] != seen[1] && seen[1] != seen[2] && seen[0] != seen[2]], "NO_COLOR keeps the three states apart by the ellipsis and the glyph")
 
     # Scenario: Widths drop segments one by one. One row per width:
     # segments go by priority, the file is cut last.
@@ -327,6 +356,11 @@ module AdaptersStatusBarTest
     t.assert_equal(pad(" NORMAL  a.txt ", "  hi   lo   utf-8   1:1  All ", 60), paint(s, 60).row_text(0), "both segments in the order they were set")
     t.assert_equal(pad(" NORMAL  a.txt ", "  hi " + "  utf-8 " + "  1:1 " + " All ", 39), paint(s, 39).row_text(0), "the segment of priority 10 goes before the encoding")
     t.assert_equal(pad(" NORMAL  a.txt ", "  hi ", 20), paint(s, 20).row_text(0), "the segment of priority 95 outlasts the position")
+    # Scenario: A plugin segment is quiet: its text and its closing space
+    # are in StatusLineDim, the bold left to the file and the position.
+    f = paint(s, 60)
+    at = f.row_text(0).index("hi").to_i
+    t.assert_equal([H::STATUS_DIM, H::STATUS_DIM, H::STATUS_DIM], [f.cell(0, at).hl, f.cell(0, at + 1).hl, f.cell(0, at + 2).hl], "a plugin segment's text and its closing space are in StatusLineDim")
 
     # The pill names the mode and takes its group.
     t.table([
@@ -361,9 +395,9 @@ module AdaptersStatusBarTest
     SLOTS.errors = 2
     SLOTS.set_lsp("ruby-lsp", :stopped, 0)
     text = " NORMAL  a.rb " + "  ± main " + "  ✖ 2 "
-    right = "  ruby-lsp ● " + "  ruby " + "  utf-8 " + "  1:1 " + " All "
+    right = "  ruby-lsp " + "  ruby " + "  utf-8 " + "  1:1 " + " All "
     groups = "P" * 8 + "S" * 6 + "S" + "d" * 8 + "S" + "e" * 5
-    right_groups = "S" + "d" * 12 + "S" + "d" * 6 + "S" + "d" * 7 + "S" + "S" * 5 + "d" * 5
+    right_groups = "S" + "d" * 10 + "S" + "d" * 6 + "S" + "d" * 7 + "S" + "S" * 5 + "d" * 5
     fill = 80 - text.length - right.length
     expected = groups + "S" * fill + right_groups
     f = paint(s, 80)
@@ -411,28 +445,36 @@ module AdaptersStatusBarTest
     f = paint(scenario("folder"), 12)
     t.assert_equal([" NORMAL  src", "PPPPPPPPSddd"], [f.row_text(0), group_letters(f, 12)], "a bar cut inside the folder keeps the cut cells dim")
 
-    # The lsp slot's name is quiet and its dot takes the group of its state.
+    # Scenario: Only an error is told by color and glyph.
+    # The lsp slot's name is quiet in every state but an error, where the glyph and the name are bold red; the ellipsis of a start is quiet, and no cell takes the ready or starting dot's group.
     t.table([
-      ["starting", "starting", [H::STATUS_DIM, H::STATUS_LSP_STARTING, H::STATUS_LSP_STARTING]],
-      ["ready", "ready", [H::STATUS_DIM, H::STATUS_LSP_READY, H::STATUS_LSP_READY]],
-      ["indexing", "indexing", [H::STATUS_DIM, H::STATUS_LSP_STARTING, H::STATUS_LSP_STARTING]],
-      ["stopped", "stopped", [H::STATUS_DIM, H::STATUS_DIM, H::STATUS_DIM]],
-      ["crashed", "crashed", [H::STATUS_DIM, H::STATUS_LSP_ERROR, H::STATUS_LSP_ERROR]],
-      ["untrusted", "untrusted", [H::STATUS_DIM, H::STATUS_DIM, H::STATUS_DIM]]
+      ["starting", "starting", [H::STATUS_DIM, H::STATUS_DIM, 0]],
+      ["ready", "ready", [H::STATUS_DIM, H::STATUS_DIM, 0]],
+      ["indexing", "indexing", [H::STATUS_DIM, H::STATUS_DIM, 0]],
+      ["stopped", "stopped", [H::STATUS_DIM, H::STATUS_DIM, 0]],
+      ["crashed", "crashed", [H::STATUS_LSP_ERROR, H::STATUS_LSP_ERROR, 0]],
+      ["untrusted", "untrusted", [H::STATUS_DIM, H::STATUS_DIM, 0]]
     ]) do |state|
       s = scenario("lsp")
       SLOTS.set_lsp("ruby-lsp", lsp_state_of(state), 5)
       f = paint(s, 70)
       text = f.row_text(0)
       at = text.index("ruby-lsp").to_i
-      [f.cell(0, at).hl, f.cell(0, at + 9).hl, f.cell(0, text.index("  utf-8").to_i - 1).hl]
+      colored = 0
+      70.times do |x|
+        hl = f.cell(0, x).hl
+        colored += 1 if hl == H::STATUS_LSP_READY || hl == H::STATUS_LSP_STARTING
+      end
+      glyph = state == "crashed" ? f.cell(0, at - 2).hl : f.cell(0, at).hl
+      after = state == "starting" || state == "indexing" ? f.cell(0, at + 9).hl : f.cell(0, at + 7).hl
+      [glyph, after, colored]
     end
-    # The hint a crash or an untrusted directory names is in the dot's group.
+    # The hint a crash or an untrusted directory names is in the error group after a crash.
     s = scenario("lsp")
     SLOTS.set_lsp("ruby-lsp", :crashed, 0)
     f = paint(s, 70)
     at = f.row_text(0).index("crashed").to_i
-    t.assert_equal([H::STATUS_LSP_ERROR, H::STATUS_LSP_ERROR, H::STATUS_LSP_ERROR], [f.cell(0, at - 1).hl, f.cell(0, at).hl, f.cell(0, at + 18).hl], "the restart hint after the dot is in the error group")
+    t.assert_equal([H::STATUS_LSP_ERROR, H::STATUS_LSP_ERROR, H::STATUS_LSP_ERROR], [f.cell(0, at - 1).hl, f.cell(0, at).hl, f.cell(0, at + 18).hl], "the restart hint after the name is in the error group")
     f = paint(scenario("four counts"), 60)
     text = f.row_text(0)
     # Scenario: A row per state. Each count, and the closing space after the
@@ -467,7 +509,7 @@ module AdaptersStatusBarTest
     SLOTS.advance(SHOWN, true)
     f = paint(s, 60)
     x = f.row_text(0).index("…").to_i
-    t.assert_equal([H::STATUS_DIM, H::STATUS_LSP_STARTING, H::STATUS, H::STATUS], [f.cell(0, x).hl, f.cell(0, x + 2).hl, f.cell(0, x - 1).hl, f.cell(0, x - 8).hl], "the ellipsis in StatusLineDim, the spinner in StatusLineLspStarting, the label in StatusLine")
+    t.assert_equal([H::STATUS_DIM, H::STATUS_LSP_STARTING, H::STATUS_DIM, H::STATUS_DIM], [f.cell(0, x).hl, f.cell(0, x + 2).hl, f.cell(0, x - 1).hl, f.cell(0, x - 8).hl], "the ellipsis and the label in StatusLineDim, the spinner in StatusLineLspStarting")
     BAR.plain = true
     f = paint(s, 60)
     x = f.row_text(0).index("...").to_i

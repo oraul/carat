@@ -1,4 +1,4 @@
-ok   three lines with numbers and a tilde
+ok   three lines with numbers and a blank row past the end
 ok   the status bar shows the mode and the file, cut at 12 columns
 ok   message row shows the opened message
 ok   output begins with the alternate screen

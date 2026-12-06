@@ -69,7 +69,7 @@ frame 3:
   |
   |
 frame 4:
-  |                        ✦
+  |                        ✧
   |              ▄█████████▄
   |            ▄█████████████▄
   |           ▀▀▀▀█████████▀▀▀▀
@@ -86,7 +86,7 @@ frame 4:
   |
   |
 frame 5:
-  |                        ✦
+  |                        ✧
   |              ▄█████████▄
   |            ▄█████████████▄
   |           ▀▀▀▀█████████▀▀▀▀
@@ -113,6 +113,7 @@ ok   the cells where the crown meets the pavilion are upper half blocks in two c
 ok   every glyph takes one cell
 ok   six frames of the canvas and the wordmark, computed once
 ok   16 colors keep the triangles and draw no half block
+ok   16 colors keep the sparkle, in StartSparkle
 ok   the status line and the message row are the editor's
 ok   a key during the animation ends it, enters insert mode, and the window shows the buffer
 ok   with the screen gone the loop waits its idle time
@@ -238,4 +239,4 @@ ok   advance: a frame whose time has come moves one step
 ok   advance: several late frames move at once
 ok   advance: the last frame is reached
 ok   advance: the last frame stays
-editor_start_screen: 36 passed, 0 failed
+editor_start_screen: 37 passed, 0 failed

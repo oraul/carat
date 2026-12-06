@@ -1,0 +1,18 @@
+ok   The reported background picks the carat palette: a light report gives carat-light
+ok   The reported background picks the carat palette: a dark report gives carat-dark
+ok   The reported background picks the carat palette: carat-light under a dark report is carat-dark
+ok   The reported background picks the carat palette: carat-light under a light report
+ok   No report keeps the named palette: carat-dark
+ok   No report keeps the named palette: carat-light
+ok   No report keeps the named palette: a word that is no report
+ok   No report keeps the named palette: an unknown name is carat-dark
+ok   The reported background picks the carat palette: an unknown name is carat-dark, then the report
+ok   The other palettes ignore the report: one_dark under a light report
+ok   The other palettes ignore the report: one_light under a dark report
+ok   The other palettes ignore the report: dark_plus under a light report
+ok   The other palettes ignore the report: light_plus under a dark report
+ok   option.background terminal still leaves the colors to the terminal: a light report
+ok   option.background terminal still leaves the colors to the terminal: no report
+ok   The reported background picks the carat palette: the light report paints carat-light's Normal
+ok   The reported background picks the carat palette: the light report paints another background than carat-dark's
+domain_theme_background: 17 passed, 0 failed

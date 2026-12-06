@@ -31,6 +31,15 @@ module AdaptersIndentGuidesTest
     state
   end
 
+  # The state of state_for with option.indentguides scope: only the
+  # cursor's block draws its guide.
+  #: (Array[String], Integer, Integer) -> Carat::Domain::EditorState
+  def self.scoped(lines, row, col)
+    s = state_for(lines, row, col)
+    s.options.indentguides_scope = true
+    s
+  end
+
   #: (Carat::Domain::EditorState) -> Carat::Domain::Frame
   def self.draw(state)
     state.resize(ROWS, COLS)
@@ -148,6 +157,26 @@ module AdaptersIndentGuidesTest
       draw(s)
       s.options.indentguides = false
       marks(draw(s), 2)
+    when "scope nested"
+      marks(draw(scoped(NESTED, 3, 4)), 7)
+    when "scope top level"
+      marks(draw(scoped(NESTED, 0, 0)), 7)
+    when "scope moves"
+      s = scoped(NESTED, 3, 4)
+      draw(s)
+      draw(s)
+      s.cursor.move_to(1, 2)
+      marks(draw(s), 7)
+    when "scope switched"
+      s = state_for(NESTED, 3, 4)
+      draw(s)
+      draw(s)
+      s.options.indentguides_scope = true
+      marks(draw(s), 7)
+    when "scope solid"
+      glyphs(draw(scoped(NESTED, 3, 4)), 7)
+    when "scope blank"
+      marks(draw(scoped(["x", "  a", "    b", "", "    c", "y"], 3, 0)), 6)
     when "plugin"
       s = state_for(["x", "    b"], 0, 0)
       s.window.buffer.owner = "explorer"
@@ -233,6 +262,18 @@ module AdaptersIndentGuidesTest
       ["The scope guide in ASCII: | on the cursor's block", "solid ascii", ["x", ": a", ": | b", ": | c", ": | d", ": e", "f"]],
       ["the solid guide follows the cursor into another block", "solid moves", ["x", "│ a", "│ ┊ b", "│ ┊ c", "│ ┊ d", "│ e", "f"]],
       ["switching to the ascii icon set repaints the scope guide", "icons switched", ["x", ": a", ": | b", ": | c", ": | d", ": e", "f"]]
+    ]) { |name| guides(name.to_s) }
+
+    # option.indentguides scope: only the guide of the cursor's block, in
+    # IblScope, no IblIndent guide anywhere; rows are [label, case, the
+    # first rows with the guides as marks, or as glyphs for the solid one].
+    t.table([
+      ["scope draws only the cursor's block guide, over its three lines", "scope nested", ["x", "  a", "  ! b", "  ! c", "  ! d", "  e", "f"]],
+      ["scope with the cursor at the top level draws no guide", "scope top level", ["x", "  a", "    b", "    c", "    d", "  e", "f"]],
+      ["scope follows the cursor into another block and leaves the first", "scope moves", ["x", "! a", "!   b", "!   c", "!   d", "! e", "f"]],
+      ["turning scope on repaints every row", "scope switched", ["x", "  a", "  ! b", "  ! c", "  ! d", "  e", "f"]],
+      ["the scope guide is still the solid glyph", "scope solid", ["x", "  a", "  │ b", "  │ c", "  │ d", "  e", "f"]],
+      ["a blank line of the block carries the scope guide", "scope blank", ["x", "  a", "  ! b", "  !", "  ! c", "y"]]
     ]) { |name| guides(name.to_s) }
 
     # The guide character: rows are [label, case, the code point drawn].

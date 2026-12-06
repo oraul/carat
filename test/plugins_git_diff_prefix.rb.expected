@@ -1,0 +1,4 @@
+ok   an added and a removed line, a removed -- line, an added ++ line, and the context lines keep their prefix in the text's first column: 24 bits
+ok   an added and a removed line, a removed -- line, an added ++ line, and the context lines keep their prefix in the text's first column: 16 colors
+ok   an added and a removed line, a removed -- line, an added ++ line, and the context lines keep their prefix in the text's first column: NO_COLOR
+plugins_git_diff_prefix: 3 passed, 0 failed

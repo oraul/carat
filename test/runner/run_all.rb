@@ -21,6 +21,7 @@ require_relative "../adapters_escape_remaining"
 require_relative "../adapters_idle_keys"
 require_relative "../adapters_idle_tasks"
 require_relative "../adapters_indent_guides"
+require_relative "../adapters_input_controller_background"
 require_relative "../adapters_selected_row"
 require_relative "../adapters_whitespace_marks"
 require_relative "../config_icons_comment_review"
@@ -35,6 +36,7 @@ require_relative "../domain_buffer_from_docs"
 require_relative "../domain_command_line_text"
 require_relative "../domain_docs_text_shift"
 require_relative "../domain_folds"
+require_relative "../domain_icons_nerd_kinds"
 require_relative "../domain_jump_list"
 require_relative "../adapters_key_decoder"
 require_relative "../adapters_key_decoder_split"
@@ -45,6 +47,7 @@ require_relative "../adapters_server_completions"
 require_relative "../adapters_signature"
 require_relative "../adapters_status_bar"
 require_relative "../adapters_tab_bar"
+require_relative "../adapters_visual_calm"
 require_relative "../adapters_winbar_reading"
 require_relative "../config_sync"
 require_relative "../domain_buffer"
@@ -69,6 +72,7 @@ require_relative "../domain_messages"
 require_relative "../domain_options_config"
 require_relative "../domain_plugin_manifest"
 require_relative "../domain_rc_parser"
+require_relative "../domain_reading_band_ground"
 require_relative "../domain_reading_code"
 require_relative "../domain_reading_diagram"
 require_relative "../domain_reading_footnotes"
@@ -95,6 +99,11 @@ require_relative "../domain_tab_list"
 require_relative "../domain_table_cells"
 require_relative "../domain_terminal_background"
 require_relative "../domain_theme"
+require_relative "../domain_theme_background"
+require_relative "../domain_theme_blue"
+require_relative "../domain_theme_groups"
+require_relative "../domain_theme_icons"
+require_relative "../domain_theme_roles"
 require_relative "../domain_trusted_roots"
 require_relative "../domain_undo_tree"
 require_relative "../domain_utf8"
@@ -240,6 +249,7 @@ require_relative "../plugins_explorer_git_conflict"
 require_relative "../plugins_finder_matcher"
 require_relative "../plugins_git_signs_diff"
 require_relative "../plugins_git_docs"
+require_relative "../plugins_git_diff_prefix"
 require_relative "../plugins_git_status"
 require_relative "../plugins_git_invisible"
 require_relative "../plugins_git_format_ranges"
@@ -287,6 +297,7 @@ when "adapters_escape_remaining" then AdaptersEscapeRemainingTest.main
 when "adapters_idle_keys" then AdaptersIdleKeysTest.main
 when "adapters_idle_tasks" then AdaptersIdleTasksTest.main
 when "adapters_indent_guides" then AdaptersIndentGuidesTest.main
+when "adapters_input_controller_background" then AdaptersInputControllerBackgroundTest.main
 when "adapters_selected_row" then AdaptersSelectedRowTest.main
 when "adapters_whitespace_marks" then AdaptersWhitespaceMarksTest.main
 when "config_icons_comment_review" then ConfigIconsCommentReviewTest.main
@@ -301,6 +312,7 @@ when "domain_buffer_from_docs" then DomainBufferFromDocsTest.main
 when "domain_command_line_text" then DomainCommandLineTextTest.main
 when "domain_docs_text_shift" then DomainDocsTextShiftTest.main
 when "domain_folds" then DomainFoldsTest.main
+when "domain_icons_nerd_kinds" then DomainIconsNerdKindsTest.main
 when "domain_jump_list" then DomainJumpListTest.main
 when "adapters_key_decoder" then AdaptersKeyDecoderTest.main
 when "adapters_key_decoder_split" then AdaptersKeyDecoderSplitTest.main
@@ -311,6 +323,7 @@ when "adapters_server_completions" then AdaptersServerCompletionsTest.main
 when "adapters_signature" then AdaptersSignatureTest.main
 when "adapters_status_bar" then AdaptersStatusBarTest.main
 when "adapters_tab_bar" then AdaptersTabBarTest.main
+when "adapters_visual_calm" then AdaptersVisualCalmTest.main
 when "adapters_winbar_reading" then AdaptersWinbarReadingTest.main
 when "config_sync" then ConfigSyncTest.main
 when "domain_buffer" then DomainBufferTest.main
@@ -335,6 +348,7 @@ when "domain_messages" then DomainMessagesTest.main
 when "domain_options_config" then DomainOptionsConfigTest.main
 when "domain_plugin_manifest" then DomainPluginManifestTest.main
 when "domain_rc_parser" then DomainRcParserTest.main
+when "domain_reading_band_ground" then DomainReadingBandGroundTest.main
 when "domain_reading_code" then DomainReadingCodeTest.main
 when "domain_reading_diagram" then DomainReadingDiagramTest.main
 when "domain_reading_footnotes" then DomainReadingFootnotesTest.main
@@ -361,6 +375,11 @@ when "domain_tab_list" then DomainTabListTest.main
 when "domain_table_cells" then DomainTableCellsTest.main
 when "domain_terminal_background" then DomainTerminalBackgroundTest.main
 when "domain_theme" then DomainThemeTest.main
+when "domain_theme_background" then DomainThemeBackgroundTest.main
+when "domain_theme_blue" then DomainThemeBlueTest.main
+when "domain_theme_groups" then DomainThemeGroupsTest.main
+when "domain_theme_icons" then DomainThemeIconsTest.main
+when "domain_theme_roles" then DomainThemeRolesTest.main
 when "domain_trusted_roots" then DomainTrustedRootsTest.main
 when "domain_undo_tree" then DomainUndoTreeTest.main
 when "domain_utf8" then DomainUtf8Test.main
@@ -506,6 +525,7 @@ when "plugins_explorer_git_conflict" then PluginsExplorerGitConflictTest.main
 when "plugins_finder_matcher" then PluginsFinderMatcherTest.main
 when "plugins_git_signs_diff" then PluginsGitSignsDiffTest.main
 when "plugins_git_docs" then PluginsGitDocsTest.main
+when "plugins_git_diff_prefix" then PluginsGitDiffPrefixTest.main
 when "plugins_git_status" then PluginsGitStatusTest.main
 when "plugins_git_invisible" then PluginsGitInvisibleTest.main
 when "plugins_git_format_ranges" then PluginsGitFormatRangesTest.main

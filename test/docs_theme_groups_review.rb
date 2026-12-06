@@ -7,7 +7,7 @@ require_relative "../carat/testing"
 #
 # The themes section of docs/compatibility.md states the number of UI
 # groups the editor knows (Highlight::SYNTAX_FIRST) and names each group
-# added after TabLineName.
+# added after TabLineName, StartSparkle and Shadow the last.
 module DocsThemeGroupsReviewTest
   H = Carat::Domain::Highlight
 
@@ -38,7 +38,7 @@ module DocsThemeGroupsReviewTest
     line = line_with(doc, "The editor knows")
 
     t.assert_true(line.include?("The editor knows #{H::SYNTAX_FIRST} UI groups"), "the count is the number of UI groups")
-    t.assert_equal("", missing(line, H::DIAGNOSTIC_UNDERLINE, H::SIDEBAR_BRANCH), "every group from DiagnosticUnderline to SidebarBranch is named")
+    t.assert_equal("", missing(line, H::DIAGNOSTIC_UNDERLINE, H::SHADOW), "every group from DiagnosticUnderline to Shadow is named")
     t.assert_true(line.include?("`StartGemLeft` and `StartGemRight`") && line.include?("`SidebarProject`, `SidebarDot`, and `SidebarBranch`"), "the gem's two seams and the sidebar head's three groups are named together")
 
     t.finish

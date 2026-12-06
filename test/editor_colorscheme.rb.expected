@@ -1,5 +1,6 @@
 ok   Switching to each shipped palette: carat-dark
 ok   Switching to each shipped palette: carat-light
+ok   Switching to each shipped palette: carat-blue
 ok   Switching to each shipped palette: one_dark
 ok   Switching to each shipped palette: one_light
 ok   Switching to each shipped palette: dark_plus
@@ -17,4 +18,8 @@ ok   Set background repaints
 ok   Set background repaints: back to the palette's
 ok   Set theme repaints: a refused name repaints nothing
 ok   Set background repaints: the screen cleared in the terminal's colors, nothing in carat-dark's painted Normal
-editor_colorscheme: 19 passed, 0 failed
+ok   A reported background repaints once: the frame after the answer is drawn in full in carat-light
+ok   A reported background repaints once: the first frame was carat-dark's
+ok   A reported background repaints once: the same answer repaints nothing
+ok   A reported background repaints once: :set theme? shows the name set, not the variant drawn
+editor_colorscheme: 24 passed, 0 failed

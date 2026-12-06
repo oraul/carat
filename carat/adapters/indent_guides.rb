@@ -38,6 +38,7 @@ module Carat
       # @rbs @scope: Integer
       # @rbs @scope_from: Integer
       # @rbs @scope_to: Integer
+      # @rbs @only_scope: bool
 
       #: () -> void
       def initialize
@@ -51,6 +52,7 @@ module Carat
         @scope = -1
         @scope_from = 0
         @scope_to = -1
+        @only_scope = false
       end
 
       # Takes a frame's options and returns the stamp of the settings
@@ -63,9 +65,11 @@ module Carat
         @width = options.shiftwidth > 0 ? options.shiftwidth : @tabstop
         @code = options.indentguides ? options.guide_code : 0
         @scope_code = options.scope_guide_code
+        @only_scope = options.indentguides_scope
         return 0 if @code == 0
         ascii = @scope_code == Domain::Options::GUIDE_ASCII ? 1 : 0
-        ((@code * 16_384 + @width) * 16_384 + @tabstop) * 2 + ascii
+        only = @only_scope ? 2 : 0
+        ((@code * 16_384 + @width) * 16_384 + @tabstop) * 4 + only + ascii
       end
 
       # Whether the options of the frame draw guides.
@@ -102,24 +106,30 @@ module Carat
         return 0 if indent <= 0
         indent = INDENT_CAP - 1 if indent >= INDENT_CAP
         scope = i >= @scope_from && i <= @scope_to ? @scope + 1 : 0
+        return 0 if @only_scope && scope == 0
         indent * SCOPE_SHIFT + scope
       end
 
       # Paints visible row i's guides on a frame row whose text starts at
-      # column col, width cells wide, scrolled left columns.
-      #: (Domain::Frame, Integer, Integer, Integer, Integer, Integer) -> void
-      def paint(frame, frame_row, i, col, width, left)
+      # column col, width cells wide, scrolled left columns, none on the
+      # display columns skip_from to skip_to, the cells a visual selection
+      # covers (skip_to below skip_from for none).
+      #: (Domain::Frame, Integer, Integer, Integer, Integer, Integer, Integer, Integer) -> void
+      def paint(frame, frame_row, i, col, width, left, skip_from, skip_to)
         return if @code == 0 || i >= @rows
         indent = @indents[i]
         limit = left + width
         limit = indent if indent < limit
         level = left > 0 ? ((left + @width - 1) / @width) * @width : 0
         scoped = i >= @scope_from && i <= @scope_to
+        return if @only_scope && !scoped
         while level < limit
-          if scoped && level == @scope
-            frame.put_code(frame_row, col + level - left, @scope_code, 1, Domain::Highlight::INDENT_GUIDE_SCOPE)
-          else
-            frame.put_code(frame_row, col + level - left, @code, 1, Domain::Highlight::INDENT_GUIDE)
+          unless level >= skip_from && level <= skip_to
+            if scoped && level == @scope
+              frame.put_code(frame_row, col + level - left, @scope_code, 1, Domain::Highlight::INDENT_GUIDE_SCOPE)
+            elsif !@only_scope
+              frame.put_code(frame_row, col + level - left, @code, 1, Domain::Highlight::INDENT_GUIDE)
+            end
           end
           level += @width
         end

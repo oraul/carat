@@ -53,12 +53,20 @@ module UseCasesPluginSyntaxTest
       label = host.syntax_group("PmenuLabelSel")
       extra = host.syntax_group("PmenuExtra")
       visual = host.syntax_group("Visual")
+      string = host.syntax_group("String")
+      added = host.syntax_group("Added")
+      removed = host.syntax_group("Removed")
+      folded = host.syntax_group("Folded")
       @log << "PmenuSel=#{selected.ok} #{selected.number}"
       @log << "PmenuMatch=#{match.ok} #{match.number}"
       @log << "PmenuMarkSel=#{mark.ok} #{mark.number}"
       @log << "PmenuLabelSel=#{label.ok} #{label.number}"
       @log << "PmenuExtra=#{extra.ok} #{extra.number}"
       @log << "Visual=#{visual.ok} #{visual.message}"
+      @log << "String=#{string.ok} #{string.number}"
+      @log << "Added=#{added.ok} #{added.number}"
+      @log << "Removed=#{removed.ok} #{removed.number}"
+      @log << "Folded=#{folded.ok} #{folded.number}"
     end
 
     # Returns the fixed end state.
@@ -114,9 +122,12 @@ module UseCasesPluginSyntaxTest
     # The requests below are asked of the plugin directly: activate it.
     h.plugins.activate("first")
     syntax = h.plugins.syntax
+    # Scenario: Resolving a group (String).
+    # Scenario: Resolving a file-icon group (DevIconRb).
+    # The diff groups Added, Removed, and Folded resolve too.
     # Scenario: The popup menu groups resolve (PmenuSel, PmenuMatch,
     # PmenuMarkSel, and PmenuLabelSel; Visual refused).
-    t.assert_equal(["Comment=true #{H::COMMENT}", "StatusLine=false No highlight group named StatusLine", "Banana=false No highlight group named Banana", "DevIconRb=true #{H::ICON_RUBY}", "CursorLine=false No highlight group named CursorLine", "PmenuSel=true #{H::POPUP_MENU_SELECTED}", "PmenuMatch=true #{H::POPUP_MENU_MATCH}", "PmenuMarkSel=true #{H::POPUP_MENU_MARK_SELECTED}", "PmenuLabelSel=true #{H::POPUP_MENU_LABEL_SELECTED}", "PmenuExtra=true #{H::POPUP_MENU_EXTRA}", "Visual=false No highlight group named Visual"], first.log, "syntax_group answers syntax and file-icon groups by name and refuses others; The popup menu groups resolve: PmenuSel, PmenuMatch, and PmenuExtra answer their ids and Visual is refused")
+    t.assert_equal(["Comment=true #{H::COMMENT}", "StatusLine=false No highlight group named StatusLine", "Banana=false No highlight group named Banana", "DevIconRb=true #{H::ICON_RUBY}", "CursorLine=false No highlight group named CursorLine", "PmenuSel=true #{H::POPUP_MENU_SELECTED}", "PmenuMatch=true #{H::POPUP_MENU_MATCH}", "PmenuMarkSel=true #{H::POPUP_MENU_MARK_SELECTED}", "PmenuLabelSel=true #{H::POPUP_MENU_LABEL_SELECTED}", "PmenuExtra=true #{H::POPUP_MENU_EXTRA}", "Visual=false No highlight group named Visual", "String=true #{H::STRING}", "Added=true #{H::ADDED}", "Removed=true #{H::REMOVED}", "Folded=true #{H::FOLDED}"], first.log, "syntax_group answers syntax and file-icon groups by name and refuses others; The popup menu groups resolve: PmenuSel, PmenuMatch, and PmenuExtra answer their ids and Visual is refused")
     # Scenario: A PmenuExtra span is drawn dim (PmenuExtra, the fifth float
     # group, from API 2.21).
     options = A::FloatOptions.new(anchor: "editor", row: 2, col: 4, height: 1, width: 8, border: true, title: "", z: 50, enter: false)
@@ -146,6 +157,12 @@ module UseCasesPluginSyntaxTest
     first.tokens = [1_073_741_825, 1, H::STRING, 1_073_741_824, 5, H::COMMENT, 0, 9_000_000_000, H::STRING]
     syntax.tokenize(entry, "toy", line, 0)
     t.assert_equal([1_073_741_824, 5, H::COMMENT, 0, 1_073_741_824, H::STRING], syntax.copied_tokens, "a token starting past 1 << 30 is dropped and a length past it is cut to it")
+    # Scenario: A tokenizer's diff groups are kept and a span in them refused.
+    first.tokens = [0, 1, H::ADDED, 1, 1, H::REMOVED, 2, 1, H::FOLDED]
+    syntax.tokenize(entry, "toy", line, 0)
+    t.assert_equal([0, 1, H::ADDED, 1, 1, H::REMOVED, 2, 1, H::FOLDED], syntax.copied_tokens, "a tokenizer's tokens in Added, Removed, and Folded are kept")
+    refused = h.plugins.window_requests.style_float("first", shown, -1, [0, 1, 3, H::FOLDED])
+    t.assert_equal([false, "No float group #{H::FOLDED}"], [refused.ok, refused.message], "a float span in Folded is refused")
     first.tokens = [0, 2, H::COMMENT, -1, 2, H::STRING, 0, 0, H::STRING, 1, 2, 9999, 2, 1, H::NORMAL, 2, 1, H::CURSOR_LINE, 1, 1, H::STRING, 2, 1, H::ICON_RUBY]
     first.finish = -5
     t.assert_equal(0, syntax.tokenize(entry, "toy", line, 0), "a negative state counts as 0")

@@ -208,7 +208,7 @@ module EditorGitDiffTest
     t.assert_equal(["a.txt", ""], paths(h), "the diff is in a scratch window beside the file's")
 
     # Scenario "The added and removed lines are colored by the tokenizer".
-    t.assert_equal([H::COMMENT, H::COMMENT, H::FUNCTION, H::EXCEPTION, H::STRING], [group(h, "diff --git"), group(h, "+++ b/a.txt"), group(h, "@@ -1,2"), group(h, "-two"), group(h, "+three")], "the header is a comment, the hunk line a function, a removed line an exception, an added line a string")
+    t.assert_equal([H::COMMENT, H::COMMENT, H::FOLDED, H::REMOVED, H::ADDED], [group(h, "diff --git"), group(h, "+++ b/a.txt"), group(h, "@@ -1,2"), group(h, "-two"), group(h, "+three")], "the header is a comment, the hunk line folded, a removed line removed, an added line added")
 
     # Scenario "q closes the diff".
     h.type("q")

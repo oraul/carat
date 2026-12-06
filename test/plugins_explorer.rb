@@ -158,7 +158,7 @@ module PluginsExplorerTest
     files = disk
     t.table([
       ["ascii", "ascii", [" > docs", " r b.rb", " M Makefile"]],
-      ["unicode", "unicode", [" ▸ docs", " ◊ b.rb", " ▤ Makefile"]],
+      ["unicode", "unicode", [" ▸ docs", " ◊ b.rb", " • Makefile"]],
       ["nerd", "nerd", [" \u{F07B} docs", " \u{E791} b.rb", " \u{E779} Makefile"]]
     ]) do |set|
       h = FakeHost.new(files, set)

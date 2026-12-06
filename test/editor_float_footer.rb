@@ -89,8 +89,8 @@ module EditorFloatFooterTest
     other = h.plugins.window_requests.set_float_footer("other", id, "x")
     t.assert_equal([false, "No float 99", false, "No float #{id}"], [missing.ok, missing.message, other.ok, other.message], "A bad footer request is refused: an unknown float and another plugin's float fail with No float N")
 
-    # Scenario: The plugin API is 2.21.
-    t.assert_equal("2.21", API::VERSION, "the plugin API is 2.21")
+    # Scenario: The plugin API is 2.21 (the scenario's name; it reads 2.22 now).
+    t.assert_equal("2.22", API::VERSION, "the plugin API is 2.22")
 
     t.finish
   end

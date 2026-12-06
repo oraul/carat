@@ -174,7 +174,7 @@ module Carat
         #: (Carat::PluginApi::Host) -> void
         def activate(host)
           @host = host
-          @groups = [group(host, "Comment"), group(host, "Function"), group(host, "String"), group(host, "Exception")]
+          @groups = [group(host, "Comment"), group(host, "Folded"), group(host, "Added"), group(host, "Removed")]
         end
 
         #: () -> void

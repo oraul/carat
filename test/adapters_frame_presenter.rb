@@ -473,7 +473,7 @@ module AdaptersFramePresenterTest
     t.assert_equal(["  1 one", D::Highlight::NORMAL, D::Highlight::NORMAL], [f.row_text(0), f.cell(0, 4).hl, f.cell(1, 4).hl], "an open fold's rows keep Normal")
     # Scenario: The fold row in both carat themes.
     ["carat-dark", "carat-light"].each do |name|
-      theme = D::Themes.find(name, "terminal")
+      theme = D::Themes.find(name, "terminal", "")
       palette = D::Themes::PALETTES[D::Themes::NAMES.index(name).to_i]
       s = folded_state
       f = draw(s, 6, 30)
@@ -541,7 +541,7 @@ module AdaptersFramePresenterTest
     # Layout of three lines in a six-row frame.
     s = state_for(["one", "two", "three"], "a.txt")
     f = draw(s, 6, 14)
-    t.assert_equal(["  1 one", "  2 two", "  3 three", "~"], f.text_rows[0, 4], "window rows with numbers and a tilde")
+    t.assert_equal(["  1 one", "  2 two", "  3 three", ""], f.text_rows[0, 4], "window rows with numbers and a blank row past the end")
     t.assert_equal(" NORMAL  a.txt", f.row_text(4), "the status bar keeps the mode and the file at 14 columns")
     t.assert_equal("", f.row_text(5), "message row is blank")
     t.assert_equal([D::Highlight::STATUS_MODE_NORMAL, D::Highlight::STATUS], [f.cell(4, 0).hl, f.cell(4, 13).hl], "the pill in the mode's group, the file in the status highlight")
@@ -551,7 +551,7 @@ module AdaptersFramePresenterTest
     narrow = draw(s, 6, 12)
     t.assert_equal(" NORMAL  a.t", narrow.row_text(4), "the file is cut at the edge of a narrow bar")
     t.assert_equal(D::Highlight::LINE_NUMBER, f.cell(0, 0).hl, "gutter uses the line number highlight")
-    t.assert_equal(D::Highlight::NON_TEXT, f.cell(3, 0).hl, "tilde uses the non-text highlight")
+    t.assert_equal(D::Highlight::NORMAL, f.cell(3, 0).hl, "a row past the end draws nothing, so it is in Normal")
     t.assert_equal([0, 4], [f.cursor_row, f.cursor_col], "cursor sits after the gutter")
     t.assert_equal(:block, f.cursor_shape, "block cursor in normal mode")
 
@@ -671,7 +671,7 @@ module AdaptersFramePresenterTest
     # The rows of the command line and the message row in both carat
     # themes: the colors and the bold of each group.
     ["carat-dark", "carat-light"].each do |name|
-      theme = D::Themes.find(name, "terminal")
+      theme = D::Themes.find(name, "terminal", "")
       palette = D::Themes::PALETTES[D::Themes::NAMES.index(name).to_i]
       red = palette_rgb(palette, D::Themes::RED)
       fg = theme.fg(D::Highlight::NORMAL)
@@ -893,9 +893,9 @@ module AdaptersFramePresenterTest
     f = draw(s, 6, 21)
     t.assert_equal("  1 one   \u2502  1 one", f.row_text(0), "both windows on row 0 with the separator at column 10")
     t.assert_equal("  2 two   \u2502  2 two", f.row_text(1), "row 1 too")
-    t.assert_equal("~         \u2502~", f.row_text(2), "tilde rows in both windows")
+    t.assert_equal("          \u2502", f.row_text(2), "blank rows past the end in both windows")
     t.assert_equal(D::Highlight::WINDOW_SEPARATOR, f.cell(0, 10).hl, "the separator is in WinSeparator")
-    t.assert_equal(D::Highlight::NON_TEXT, f.cell(2, 0).hl, "the tilde keeps its highlight")
+    t.assert_equal(D::Highlight::NORMAL, f.cell(2, 0).hl, "a row past the end holds no glyph, so it is in Normal")
     t.assert_equal(" NORMAL  a.txt", f.row_text(4)[0, 14], "row 4 is one status bar")
     t.assert_equal([D::Highlight::STATUS, "."], [f.cell(4, 10).hl, f.cell(4, 10).char], "the separator stops above the bar")
     t.assert_equal("", f.row_text(5), "row 5 is the message row")
@@ -978,9 +978,9 @@ module AdaptersFramePresenterTest
     # "Always shows the row with no file"
     # Each row is [label, [showtabline, files listed, modified], rows 0 and 1].
     t.cases([
-      ["0 shows no row with one file", [0, 1, 0], "  1 one|~"],
-      ["0 shows no row with two files", [0, 2, 0], "  1 one|~"],
-      ["1 shows no row with one file", [1, 1, 0], "  1 one|~"],
+      ["0 shows no row with one file", [0, 1, 0], "  1 one|"],
+      ["0 shows no row with two files", [0, 2, 0], "  1 one|"],
+      ["1 shows no row with one file", [1, 1, 0], "  1 one|"],
       ["1 shows the row with two files, the current tab first", [1, 2, 0], "  a.txt    b.txt|  1 one"],
       ["2 shows the row with one file", [2, 1, 0], "  a.txt|  1 one"],
       ["2 shows the row with two files", [2, 2, 0], "  a.txt    b.txt|  1 one"],
@@ -1016,10 +1016,10 @@ module AdaptersFramePresenterTest
       s.buffer.place_sign("test", 0, row, D::Icons.glyph(icon, "unicode"), D::Highlight.sign_group(icon))
     end
     f = draw(s, 7, 20)
-    t.assert_equal(["✖  1 e", "▲  2 w", "▎  3 a", "▎  4 c"], [f.row_text(0), f.row_text(1), f.row_text(2), f.row_text(3)], "each sign's glyph in its column")
+    t.assert_equal(["✖  1 e", "▲  2 w", "▎  3 a", "╏  4 c"], [f.row_text(0), f.row_text(1), f.row_text(2), f.row_text(3)], "each sign's glyph in its column")
     t.assert_equal([D::Highlight::DIAGNOSTIC_ERROR, D::Highlight::DIAGNOSTIC_WARN, D::Highlight::ADDED, D::Highlight::CHANGED, D::Highlight::SIGN_COLUMN], [f.cell(0, 0).hl, f.cell(1, 0).hl, f.cell(2, 0).hl, f.cell(3, 0).hl, f.cell(4, 0).hl], "each sign in its kind's group, the blank cell in SignColumn")
     ["carat-dark", "carat-light"].each do |name|
-      theme = D::Themes.find(name, "terminal")
+      theme = D::Themes.find(name, "terminal", "")
       palette = D::Themes::PALETTES[D::Themes::NAMES.index(name).to_i]
       roles = [D::Themes::RED, D::Themes::YELLOW, D::Themes::GREEN, D::Themes::CYAN]
       expected = roles.map { |role| palette_rgb(palette, role) }
@@ -1061,7 +1061,7 @@ module AdaptersFramePresenterTest
     # (NO_COLOR, or 16 colors) the sidebar keeps the glyph too.
     side_layer = D::Highlight::SIDEBAR_LAYER
     t.assert_equal([[], " ", side_layer + D::Highlight::NORMAL, D::Highlight::LINE_NUMBER], [separator_chars(f), f.cell(0, 12).char, f.cell(0, 12).hl, f.cell(0, 13).hl], "A sidebar beside the editor draws no separator glyph: a blank cell of the sidebar's layer, the editor's own gutter after it")
-    t.assert_equal([side_layer + D::Highlight::NORMAL, side_layer + D::Highlight::NORMAL, " ", D::Highlight::NON_TEXT], [f.cell(0, 5).hl, f.cell(3, 0).hl, f.cell(3, 0).char, f.cell(3, 13).hl], "the sidebar's text and blank rows are in its layer, the editor's tilde rows are not")
+    t.assert_equal([side_layer + D::Highlight::NORMAL, side_layer + D::Highlight::NORMAL, " ", D::Highlight::NORMAL], [f.cell(0, 5).hl, f.cell(3, 0).hl, f.cell(3, 0).char, f.cell(3, 13).hl], "the sidebar's text and blank rows are in its layer, the editor's rows past the end are not")
     # The cursor row of the current sidebar keeps the cursor-line layer
     # alone, the rows under it the sidebar's.
     s.options.cursorline = true
@@ -1142,7 +1142,7 @@ module AdaptersFramePresenterTest
         end
         r += 1
       end
-      t.assert_equal([0, "item", "~"], [sidebar_tildes, f.row_text(1)[0, 4], f.cell(4, 31).char], "no tilde stands in the sidebar's rows, the editor's own tilde rows stay: #{label}")
+      t.assert_equal([0, "item", " "], [sidebar_tildes, f.row_text(1)[0, 4], f.cell(4, 31).char], "no tilde stands in the sidebar's rows or the editor's own rows past the end: #{label}")
     end
     P.plain = false
     P.basic_colors = false
@@ -1359,7 +1359,7 @@ module AdaptersFramePresenterTest
     s.window.anchor = D::Position.new(row: 0, col: 0)
     s.cursor.move_to(0, 2)
     f = draw(s, 6, 20)
-    t.assert_equal([VIS + LIT, VIS + LIT, NOR + LIT, NOR + LIT], highlights(f, 0, 4), "a selection on the cursor line keeps the Visual group on the layer, the cursor cell its own")
+    t.assert_equal([VIS, VIS, NOR, NOR], highlights(f, 0, 4), "a selection draws no cursor line: the Visual group on no layer, the cursor cell plain")
 
     # Scenario: Both brackets of a pair are drawn (the cursor on either,
     # each kind, across rows, nested).

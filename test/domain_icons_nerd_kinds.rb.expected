@@ -1,0 +1,12 @@
+ok   the nerd kind_method is one code point in the nf-cod range, one cell wide
+ok   the nerd kind_function is one code point in the nf-cod range, one cell wide
+ok   the nerd kind_constructor is one code point in the nf-cod range, one cell wide
+ok   the nerd kind_method glyph is held by kind_method alone
+ok   the nerd kind_function glyph is held by kind_function alone
+ok   the nerd kind_constructor glyph is held by kind_constructor alone
+ok   the nerd method kind keeps U+EA8C
+ok   the nerd text kind keeps U+EA93
+ok   the nerd class kind keeps U+EB5B
+ok   the nerd constant kind keeps U+EB5D
+ok   the twelve nerd kinds are twelve different glyphs
+domain_icons_nerd_kinds: 11 passed, 0 failed

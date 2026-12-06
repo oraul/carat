@@ -29,8 +29,9 @@ module Carat
     # plugin's for a plugin action, the keys a remap replays, or, for a
     # prefix, a plus and its group name, else the first segment every
     # action under it shares, else "group"; the prefix's text in
-    # PmenuMatch, sapphire), in up to four columns, as a panel docked
-    # across the bottom of the editor above the status bar, with
+    # PmenuMatch, the accent, clay under carat-dark and carat-light), in
+    # up to four columns, as a panel docked across the bottom of the
+    # editor above the status bar, with
     # `⌫ back Esc close` in its bottom border. A hints float already
     # shown is closed first through HideKeyHints, which also closes it on
     # the next key.

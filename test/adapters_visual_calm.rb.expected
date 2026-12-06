@@ -1,0 +1,8 @@
+ok   outside a selection the cursor line is lit, its number bright, and its guides drawn
+ok   a charwise selection draws no cursor line
+ok   a linewise selection draws no cursor line
+ok   a blockwise selection draws no cursor line
+ok   no guide in the selected rows, the guides of the rows after them stay
+ok   a charwise selection draws no guide on its selected cells and keeps those before its first one
+ok   the next frame after the selection draws the cursor line, its bright number, and the guides again
+adapters_visual_calm: 7 passed, 0 failed

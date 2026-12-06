@@ -3,7 +3,7 @@ ok   git ran the root, the tracked check, the filter check, HEAD, then the diff 
 ok   the diff runs with lazy fetching off and no transport allowed
 ok   the scratch buffer holds the diff, so a change staged and not committed is in it
 ok   the diff is in a scratch window beside the file's
-ok   the header is a comment, the hunk line a function, a removed line an exception, an added line a string
+ok   the header is a comment, the hunk line folded, a removed line removed, an added line added
 ok   q in the diff closes its window and its buffer
 ok   the command :GitDiff runs the same diff and shows it
 ok   the note says the diff is of the saved file, and the diff of the saved file is shown

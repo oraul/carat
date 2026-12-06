@@ -27,7 +27,7 @@ module EditorColorschemeTest
     out = h.terminal.last_write
     return false unless out.include?("\e[2J")
     options = h.state.options
-    table = Carat::Adapters::SgrTable.from_theme(D::Themes.find(options.theme, options.background), C256)
+    table = Carat::Adapters::SgrTable.from_theme(D::Themes.find(options.theme, options.background, h.terminal.background), C256)
     frame = h.frame
     row = 0
     while row < frame.rows
@@ -93,6 +93,23 @@ module EditorColorschemeTest
     h = editor("carat-dark")
     h.type(":set bg=terminal<CR>")
     t.assert_equal([true, false], [h.terminal.last_write.include?("\e[?25l\e[2J"), h.terminal.last_write.include?("\e[0;38;5;252;48;5;234m")], "Set background repaints: the screen cleared in the terminal's colors, nothing in carat-dark's painted Normal")
+
+    # Scenario: A reported background repaints once. The terminal answers
+    # "light" after the first frame: the next frame is drawn in full in
+    # carat-light, the one after it, with the same answer, is not, and the
+    # option still names carat-dark.
+    h = editor("carat-dark")
+    before = h.terminal.last_write
+    h.terminal.answer_background(D::TerminalBackground::LIGHT)
+    h.redraw
+    dark_normal = Carat::Adapters::SgrTable.from_theme(D::Themes.find("carat-dark", "theme", ""), C256).at(D::Highlight::NORMAL)
+    light_normal = Carat::Adapters::SgrTable.from_theme(D::Themes.find("carat-dark", "theme", D::TerminalBackground::LIGHT), C256).at(D::Highlight::NORMAL)
+    t.assert_equal([true, true, false], [repainted?(h), h.terminal.last_write.include?(light_normal), h.terminal.last_write.include?(dark_normal)], "A reported background repaints once: the frame after the answer is drawn in full in carat-light")
+    t.assert_true(dark_normal != light_normal && before.include?(dark_normal), "A reported background repaints once: the first frame was carat-dark's")
+    h.redraw
+    t.assert_equal(false, repainted?(h), "A reported background repaints once: the same answer repaints nothing")
+    h.type(":set theme?<CR>")
+    t.assert_equal(["  theme=carat-dark", false], [h.message, repainted?(h)], "A reported background repaints once: :set theme? shows the name set, not the variant drawn")
 
     t.finish
   end

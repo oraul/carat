@@ -441,17 +441,17 @@ module EditorFinderTest
     shown = []
     ["carat-dark", "carat-light"].each do |name|
       h = configured("option.theme #{name}\n", ":e lib/beta.rb<CR><Space>fb", 80)
-      theme = Carat::Domain::Themes.find(name, "theme")
+      theme = Carat::Domain::Themes.find(name, "theme", "")
       top = h.row(1)
       at = top.index("Buffers").to_i
       shown << "#{top}\n#{h.row(2)}\n#{h.row(3)}\n#{h.row(4)}\n#{h.row(20)}"
       t.assert_equal([theme.fg(Carat::Domain::Highlight::FLOAT_BORDER), theme.fg(Carat::Domain::Highlight::FLOAT_TITLE)], [theme.fg(h.frame.cell(1, 1).hl), theme.fg(h.frame.cell(1, at).hl)], "The buffer picker's rows in both themes: the edge in FloatBorder and the title in FloatTitle under #{name}")
     end
-    rounded = " ╭ Buffers 2/2 #{"─" * 63}╮\n~│ > #{" " * 73}│\n~│ ▎ lib/alpha.rb#{" " * 61}│\n~│   lib/beta.rb#{" " * 62}│\n~╰ #{keys} #{"─" * 42}╯"
+    rounded = " ╭ Buffers 2/2 #{"─" * 63}╮\n │ > #{" " * 73}│\n │ ▎ lib/alpha.rb#{" " * 61}│\n │   lib/beta.rb#{" " * 62}│\n ╰ #{keys} #{"─" * 42}╯"
     t.assert_equal([rounded, rounded], shown, "The buffer picker's rows in both themes: the same rows, the title on the top edge")
     # Scenario: The recent files picker's rows in ASCII.
     h = configured("option.icons ascii\n", ":e lib/beta.rb<CR><Space>fr", 80)
-    t.assert_equal(" + Recent 2/2 #{"-" * 64}+\n~| > #{" " * 73}|\n~| ▎ lib/beta.rb#{" " * 62}|\n~|   lib/alpha.rb#{" " * 61}|\n~+ #{keys} #{"-" * 42}+", "#{h.row(1)}\n#{h.row(2)}\n#{h.row(3)}\n#{h.row(4)}\n#{h.row(20)}", "The recent files picker's rows in ASCII: + and - on the edges, | at the sides")
+    t.assert_equal(" + Recent 2/2 #{"-" * 64}+\n | > #{" " * 73}|\n | ▎ lib/beta.rb#{" " * 62}|\n |   lib/alpha.rb#{" " * 61}|\n + #{keys} #{"-" * 42}+", "#{h.row(1)}\n#{h.row(2)}\n#{h.row(3)}\n#{h.row(4)}\n#{h.row(20)}", "The recent files picker's rows in ASCII: + and - on the edges, | at the sides")
 
     # The selected row: the sapphire bar, the selection fill, and a bold
     # label (design section 5). The list float's first row after the query row is screen row 3,
@@ -462,13 +462,13 @@ module EditorFinderTest
     fill = hl::POPUP_MENU_SELECTED
     menu = hl::POPUP_MENU
     extra = hl::POPUP_MENU_EXTRA
-    dark = Carat::Domain::Themes.find("carat-dark", "terminal")
+    dark = Carat::Domain::Themes.find("carat-dark", "terminal", "")
     # Scenario: The selected row under truecolor.
     h = session("<Space>ff", 80)
     sgr = Carat::Adapters::SgrTable.from_theme(dark, Carat::Domain::ColorDepth::TRUECOLOR)
-    t.assert_equal(["~│ ▎ docs/guide.md", "~│   lib/alpha.rb", [fill, mark, label, label, label, label], [menu, menu, extra]], [h.row(3)[0, 18], h.row(4)[0, 17], row_groups(h, 3, [2, 3, 4, 5, 17, 18]), row_groups(h, 4, [2, 3, 5])], "The selected row under truecolor: ▎ in PmenuMarkSel, the label in PmenuLabelSel, the padding in PmenuSel, the next row in Pmenu with its folder dim in PmenuExtra")
+    t.assert_equal([" │ ▎ docs/guide.md", " │   lib/alpha.rb", [fill, mark, label, label, label, label], [menu, menu, extra]], [h.row(3)[0, 18], h.row(4)[0, 17], row_groups(h, 3, [2, 3, 4, 5, 17, 18]), row_groups(h, 4, [2, 3, 5])], "The selected row under truecolor: ▎ in PmenuMarkSel, the label in PmenuLabelSel, the padding in PmenuSel, the next row in Pmenu with its folder dim in PmenuExtra")
     t.assert_equal([false, "\e[0;1;38;2;#{rgb(dark.fg(mark))};48;2;#{rgb(dark.bg(fill))}m", sgr.at(h.frame.hl_at(3, 2)).sub("\e[0", "\e[0;1")], [floats(h)[0].to_s.include?(">"), sgr.at(h.frame.hl_at(3, 3)), sgr.at(h.frame.hl_at(3, 5))], "no > on any row, the bar sapphire and bold and the label bold, in the selection fill's colors")
-    t.assert_equal([dark.fg(hl::DIRECTORY), dark.bg(fill), dark.bg(fill)], [dark.fg(mark), dark.bg(mark), dark.bg(label)], "the bar is the theme's sapphire on the selection color")
+    t.assert_equal([0xd97757, dark.bg(fill), dark.bg(fill)], [dark.fg(mark), dark.bg(mark), dark.bg(label)], "the bar is the theme's clay accent on the selection color")
     # Scenario: The selected row at 16 colors.
     sgr16 = Carat::Adapters::SgrTable.from_theme(dark, Carat::Domain::ColorDepth::COLORS_16)
     t.assert_equal([true, true], [sgr16.at(h.frame.hl_at(3, 3)).start_with?("\e[0;1;7"), sgr16.at(h.frame.hl_at(3, 5)).start_with?("\e[0;1;7")], "The selected row at 16 colors: the bar and the label reverse and bold, as the fill is reverse")
@@ -478,19 +478,19 @@ module EditorFinderTest
     h.terminal.no_color = true
     h.open("lib/alpha.rb")
     h.type("<Space>ff")
-    t.assert_equal(["~| ▎ docs/guide.md", [fill, mark, label, label], true], [h.row(3)[0, 18], row_groups(h, 3, [2, 3, 5, 17]), dark.attr(label) & Carat::Domain::Theme::BOLD != 0], "The selected row under NO_COLOR: ▎, the bar and the bold label in their groups, the edge in ASCII")
+    t.assert_equal([" | ▎ docs/guide.md", [fill, mark, label, label], true], [h.row(3)[0, 18], row_groups(h, 3, [2, 3, 5, 17]), dark.attr(label) & Carat::Domain::Theme::BOLD != 0], "The selected row under NO_COLOR: ▎, the bar and the bold label in their groups, the edge in ASCII")
     # Scenario: The selected row under option.icons ascii.
     h = configured("option.icons ascii\n", ":e lib/beta.rb<CR><Space>fr", 80)
-    t.assert_equal(["~| ▎ lib/beta.rb", [fill, mark, label, label]], [h.row(3)[0, 16], row_groups(h, 3, [2, 3, 5, 15])], "The selected row under option.icons ascii: ▎ in PmenuMarkSel and the label in PmenuLabelSel")
+    t.assert_equal([" | ▎ lib/beta.rb", [fill, mark, label, label]], [h.row(3)[0, 16], row_groups(h, 3, [2, 3, 5, 15])], "The selected row under option.icons ascii: ▎ in PmenuMarkSel and the label in PmenuLabelSel")
     # Scenario: The style follows the highlight.
     h = session("<Space>ff<C-n>", 80)
-    t.assert_equal(["~│   docs/guide.md", "~│ ▎ lib/alpha.rb", [menu, extra], [mark, label]], [h.row(3)[0, 18], h.row(4)[0, 17], row_groups(h, 3, [3, 5]), row_groups(h, 4, [3, 5])], "The style follows the highlight: Ctrl-N moves the bar, the fill, and the bold label to the second row")
+    t.assert_equal([" │   docs/guide.md", " │ ▎ lib/alpha.rb", [menu, extra], [mark, label]], [h.row(3)[0, 18], h.row(4)[0, 17], row_groups(h, 3, [3, 5]), row_groups(h, 4, [3, 5])], "The style follows the highlight: Ctrl-N moves the bar, the fill, and the bold label to the second row")
     # Scenario: A grep row is styled as a file row.
     h = session("<Space>fgb = 2", 80)
-    t.assert_equal(["~│ ▎ lib/beta.rb", [mark, label]], [h.row(3)[0, 16], row_groups(h, 3, [3, 5])], "A grep row is styled as a file row: ▎ in PmenuMarkSel and the row in PmenuLabelSel")
+    t.assert_equal([" │ ▎ lib/beta.rb", [mark, label]], [h.row(3)[0, 16], row_groups(h, 3, [3, 5])], "A grep row is styled as a file row: ▎ in PmenuMarkSel and the row in PmenuLabelSel")
     # Scenario: No match shows no highlighted row.
     h = session("<Space>fflib zzz", 80)
-    t.assert_equal(["~│ No matches  Esc close", [extra, extra]], [h.row(3)[0, 24], row_groups(h, 3, [3, 5])], "No match shows no highlighted row: the float reads No matches and the key that leaves in PmenuExtra")
+    t.assert_equal([" │ No matches  Esc close", [extra, extra]], [h.row(3)[0, 24], row_groups(h, 3, [3, 5])], "No match shows no highlighted row: the float reads No matches and the key that leaves in PmenuExtra")
 
     # Scenario: Ctrl-G switches the file finder to the grep picker.
     h = session("<Space>ffb<C-g>", 80)

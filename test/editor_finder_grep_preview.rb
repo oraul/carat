@@ -221,7 +221,7 @@ module EditorFinderGrepPreviewTest
     # docs/design.md section 8: the bar in PmenuMatch (sapphire, bold, on
     # the float), the line's text and every other line in NormalFloat, no
     # fill; under NO_COLOR the bar is the plain glyph.
-    dark = Carat::Domain::Themes.find("carat-dark", "terminal")
+    dark = Carat::Domain::Themes.find("carat-dark", "terminal", "")
     match = Carat::Domain::Highlight::POPUP_MENU_MATCH
     plain = Carat::Domain::Highlight::NORMAL_FLOAT
     h = editor_on(two_files, 120)
@@ -231,7 +231,7 @@ module EditorFinderGrepPreviewTest
     t.assert_equal([[plain, match, plain, plain, plain], [plain, plain, plain, plain, plain]], [preview_groups(h, preview.row + 1, bar - 1, 5), preview_groups(h, preview.row, bar - 1, 5)], "The preview's matched line has the sapphire bar alone: the padding, the space after the bar, and the text in NormalFloat, the bar in PmenuMatch, and the other lines' cells in NormalFloat")
     sgr = Carat::Adapters::SgrTable.from_theme(dark, Carat::Domain::ColorDepth::TRUECOLOR)
     drawn = sgr.at(h.frame.hl_at(preview.row + 1, bar))
-    t.assert_equal([true, false], [drawn.start_with?("\e[0;1;38;2;#{rgb(dark.fg(match))}"), drawn.include?("48;2;#{rgb(dark.bg(Carat::Domain::Highlight::POPUP_MENU_SELECTED))}")], "The matched line's bar under truecolor: sapphire and bold, on no selection fill")
+    t.assert_equal([true, false], [drawn.start_with?("\e[0;38;2;#{rgb(dark.fg(match))}"), drawn.include?("48;2;#{rgb(dark.bg(Carat::Domain::Highlight::POPUP_MENU_SELECTED))}")], "The matched line's bar under truecolor: the accent, regular, on no selection fill")
     sgr16 = Carat::Adapters::SgrTable.from_theme(dark, Carat::Domain::ColorDepth::COLORS_16)
     drawn = sgr16.at(h.frame.hl_at(preview.row + 1, bar))
     t.assert_equal([true, false], [drawn.start_with?("\e[0;1"), drawn.include?(";7")], "The matched line's bar at 16 colors: bold, not reversed, so no fill")

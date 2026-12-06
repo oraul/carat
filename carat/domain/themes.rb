@@ -1,12 +1,13 @@
 require_relative "highlight"
+require_relative "terminal_background"
 require_relative "theme"
 
 module Carat
   module Domain
     # The palettes Carat ships, chosen by the option.theme line: Carat's
-    # own carat-dark, the default, and carat-light, with a sapphire gem as
-    # their accent, then one_dark and dark_plus for a dark terminal and
-    # one_light and light_plus for a light one. A palette is a color per
+    # own carat-dark, the default, and carat-light, then carat-blue, the
+    # blue palettes they were, then one_dark and dark_plus for a dark
+    # terminal and one_light and light_plus for a light one. A palette is a color per
     # role: rows of the role, its 24-bit color, its 256-color index (-1
     # for the nearest one, given only where the nearest would lose
     # contrast or hue), and its index among the 16 basic colors (-1 for
@@ -23,7 +24,7 @@ module Carat
     # user themes are in the backlog.
     module Themes
       DEFAULT = "carat-dark"
-      NAMES = ["carat-dark", "carat-light", "one_dark", "one_light", "dark_plus", "light_plus"]
+      NAMES = ["carat-dark", "carat-light", "carat-blue", "one_dark", "one_light", "dark_plus", "light_plus"]
       BACKGROUNDS = ["terminal", "theme"]
 
       # The color roles of a palette.
@@ -98,7 +99,18 @@ module Carat
       # color, black at 16 colors where PANEL_NC is the basic light gray
       # and the text color would not read on it.
       TAB_NAME = 49
-      ROLES = 50
+      # The ground of a code span, the same inside a float, the depth step
+      # under a modal float and the glyph drawn on it, the text of a code
+      # span, the ground of the reading view's code band, and the fill of
+      # the quiet NORMAL pill: seven roles of every palette.
+      RAISE = 50
+      RAISE_FLOAT = 51
+      SHADOW = 52
+      SHADOW_FG = 53
+      RAW_FG = 54
+      BAND = 55
+      PILL = 56
+      ROLES = 57
       NONE = -1
 
       BOLD = Theme::BOLD
@@ -150,7 +162,7 @@ module Carat
         Highlight::DIAGNOSTIC_WARN, YELLOW, NONE, 0, 0,
         Highlight::DIAGNOSTIC_INFO, BLUE, NONE, 0, 0,
         Highlight::DIAGNOSTIC_HINT, CYAN, NONE, 0, 0,
-        Highlight::STATUS_MODE_NORMAL, ON_STRONG, BLUE, BOLD, BOLD,
+        Highlight::STATUS_MODE_NORMAL, PANEL_FG, PILL, BOLD, BOLD,
         Highlight::STATUS_MODE_INSERT, ON_STRONG, GREEN, BOLD, BOLD,
         Highlight::STATUS_MODE_VISUAL, ON_STRONG, PURPLE, BOLD, BOLD,
         Highlight::STATUS_MODE_REPLACE, ON_STRONG, RED, BOLD, BOLD,
@@ -164,8 +176,8 @@ module Carat
         Highlight::STATUS_DIAGNOSTIC_HINT, PANEL_CYAN, PANEL, 0, 0,
         Highlight::INDENT_GUIDE, GUIDE, NONE, 0, 0,
         Highlight::INDENT_GUIDE_SCOPE, GUIDE_SCOPE, NONE, 0, 0,
-        Highlight::FLOAT_TITLE, BLUE, FLOAT, BOLD, BOLD,
-        Highlight::POPUP_MENU_MATCH, BLUE, FLOAT, BOLD, BOLD,
+        Highlight::FLOAT_TITLE, FG, FLOAT, BOLD, BOLD,
+        Highlight::POPUP_MENU_MATCH, MARK, FLOAT, 0, BOLD,
         Highlight::POPUP_MENU_MATCH_SELECTED, FG, SELECTION, BOLD | UNDERLINE, REVERSE | BOLD | UNDERLINE,
         Highlight::POPUP_MENU_EXTRA, DIM, FLOAT, 0, 0,
         Highlight::POPUP_MENU_EXTRA_SELECTED, FG, SELECTION, 0, REVERSE,
@@ -185,6 +197,8 @@ module Carat
         Highlight::SIDEBAR_PROJECT, FG, NONE, 0, 0,
         Highlight::SIDEBAR_DOT, FAINT, NONE, 0, 0,
         Highlight::SIDEBAR_BRANCH, DIM, NONE, 0, 0,
+        Highlight::START_SPARKLE, MARK, NONE, 0, 0,
+        Highlight::SHADOW, SHADOW_FG, SHADOW, 0, 0,
         Highlight::COMMENT, COMMENT, NONE, ITALIC, ITALIC,
         Highlight::CONSTANT, CONSTANT, NONE, 0, 0,
         Highlight::STRING, STRING, NONE, 0, 0,
@@ -216,36 +230,37 @@ module Carat
         Highlight::TODO, ON_SEARCH, SEARCH, BOLD, BOLD,
         Highlight::ERROR, RED, NONE, UNDERLINE, UNDERLINE,
         Highlight::ICON_DEFAULT, DIM, NONE, 0, 0,
-        Highlight::ICON_FOLDER, BLUE, NONE, 0, 0,
-        Highlight::ICON_SYMLINK, CYAN, NONE, 0, 0,
-        Highlight::ICON_RUBY, RED, NONE, 0, 0,
-        Highlight::ICON_JSON, YELLOW, NONE, 0, 0,
-        Highlight::ICON_MARKDOWN, BLUE, NONE, 0, 0,
-        Highlight::ICON_TOML, ORANGE, NONE, 0, 0,
-        Highlight::ICON_MAKEFILE, ORANGE, NONE, 0, 0,
-        Highlight::ICON_SHELL, GREEN, NONE, 0, 0,
-        Highlight::ICON_C, BLUE, NONE, 0, 0,
-        Highlight::ICON_YAML, PURPLE, NONE, 0, 0,
-        Highlight::ICON_GIT, ORANGE, NONE, 0, 0,
+        Highlight::ICON_FOLDER, FAINT, NONE, 0, 0,
+        Highlight::ICON_SYMLINK, DIM, NONE, 0, 0,
+        Highlight::ICON_RUBY, DIM, NONE, 0, 0,
+        Highlight::ICON_JSON, DIM, NONE, 0, 0,
+        Highlight::ICON_MARKDOWN, DIM, NONE, 0, 0,
+        Highlight::ICON_TOML, DIM, NONE, 0, 0,
+        Highlight::ICON_MAKEFILE, DIM, NONE, 0, 0,
+        Highlight::ICON_SHELL, DIM, NONE, 0, 0,
+        Highlight::ICON_C, DIM, NONE, 0, 0,
+        Highlight::ICON_YAML, DIM, NONE, 0, 0,
+        Highlight::ICON_GIT, DIM, NONE, 0, 0,
         Highlight::ICON_LOCK, DIM, NONE, 0, 0,
         Highlight::MARKUP_HEADING, FG, NONE, 0, BOLD,
         Highlight::MARKUP_STRONG, FG, NONE, BOLD, BOLD,
         Highlight::MARKUP_ITALIC, FG, NONE, ITALIC, ITALIC,
-        Highlight::MARKUP_RAW, FG, FLOAT, 0, 0,
+        Highlight::MARKUP_RAW, RAW_FG, RAISE, 0, 0,
         Highlight::MARKUP_LINK, FG, NONE, UNDERLINE, UNDERLINE,
         Highlight::MARKUP_RAW_BLOCK, DIM, NONE, 0, 0,
         Highlight::MARKUP_TITLE, FG, NONE, BOLD, BOLD,
         Highlight::MARKUP_MINOR, DIM, NONE, 0, 0,
         Highlight::MARKUP_MARK, FAINT, NONE, 0, 0,
-        Highlight::MARKUP_RAISE, FG, FLOAT, 0, 0,
+        Highlight::MARKUP_RAISE, RAW_FG, BAND, 0, 0,
         Highlight::MARKUP_STRIKE, DIM, NONE, 0, 0,
-        Highlight::MARKUP_BAND_LABEL, FAINT, FLOAT, 0, 0,
+        Highlight::MARKUP_BAND_LABEL, FAINT, BAND, 0, 0,
         Highlight::MARKUP_QUOTE, DIM, NONE, ITALIC, ITALIC
       ]
 
-      # Carat's own dark palette: a blue-black background, a sapphire
-      # accent, and ruby, amethyst, and gold for the syntax.
-      CARAT_DARK = [
+      # The dark variant of carat-blue, Carat's blue palettes kept as a
+      # theme of their own: a blue-black background, a sapphire accent,
+      # and ruby, amethyst, and gold for the syntax.
+      CARAT_BLUE_DARK = [
         BG, 0x1b1d26, -1, 0,
         FG, 0xc8ccd8, -1, 7,
         TAB_NAME, 0xc8ccd8, -1, 0,
@@ -295,12 +310,19 @@ module Carat
         PREPROC, 0xc99bff, -1, 13,
         SPECIAL, 0x7fa6ff, -1, 12,
         IDENTIFIER, 0xf27a8a, -1, 9,
-        ESCAPE, 0x5fcfd0, -1, 14
+        ESCAPE, 0x5fcfd0, -1, 14,
+        RAISE, 0x292b34, -1, -1,
+        RAISE_FLOAT, 0x23252d, -1, -1,
+        SHADOW, 0x111218, -1, -1,
+        SHADOW_FG, 0x30364b, -1, -1,
+        RAW_FG, 0xc8ccd8, -1, 10,
+        BAND, 0x22242e, -1, -1,
+        PILL, 0x323a55, -1, 12
       ]
 
-      # Carat's own light palette: the same roles on a cool white, its
-      # accents dark enough for text.
-      CARAT_LIGHT = [
+      # The light variant of carat-blue: the same roles on a cool white,
+      # its accents dark enough for text.
+      CARAT_BLUE_LIGHT = [
         BG, 0xfbfbfd, -1, 15,
         FG, 0x2f3340, -1, 0,
         TAB_NAME, 0x2f3340, -1, 0,
@@ -350,7 +372,139 @@ module Carat
         PREPROC, 0x962cad, -1, 5,
         SPECIAL, 0x2c58d0, -1, 4,
         IDENTIFIER, 0xbf1f3c, -1, 1,
-        ESCAPE, 0x0a6c84, -1, 6
+        ESCAPE, 0x0a6c84, -1, 6,
+        RAISE, 0xebebee, -1, -1,
+        RAISE_FLOAT, 0xdddfe5, -1, -1,
+        SHADOW, 0xe7e7ea, -1, -1,
+        SHADOW_FG, 0xc9cdd9, -1, -1,
+        RAW_FG, 0x2f3340, -1, 2,
+        BAND, 0xf0f0f3, -1, -1,
+        PILL, 0xc2ccef, -1, 4
+      ]
+
+      # Carat's own palettes, Glass warm: a warm near-black and a warm
+      # paper, a clay accent, and sage, honey, and rose for the syntax,
+      # every value checked for contrast in test/domain_theme.rb and
+      # for colour blindness. A 256-color index is given where the
+      # nearest one would lose contrast or hue.
+      CARAT_DARK = [
+        BG, 0x1f1c19, -1, 0,
+        FG, 0xded6ca, -1, 7,
+        TAB_NAME, 0xded6ca, -1, 0,
+        DIM, 0xa89f92, -1, 8,
+        FAINT, 0x7a7166, 243, 8,
+        GUIDE, 0x3b352f, -1, 8,
+        GUIDE_SCOPE, 0x5a5148, 240, 8,
+        BORDER, 0x55493f, -1, 8,
+        ON_SEARCH, 0xe8e0d4, 254, 0,
+        PANEL, 0x2e2925, 237, 7,
+        PANEL_FG, 0xded6ca, -1, 0,
+        PANEL_DIM, 0xb3a99b, -1, 0,
+        MARK, 0xd97757, -1, 3,
+        PANEL_NC, 0x181613, 233, 7,
+        FLOAT, 0x2a2622, -1, 0,
+        SELECTION, 0x3d322b, 238, -1,
+        CURSOR_LINE, 0x27231f, -1, -1,
+        SEARCH, 0x5e4829, 58, 11,
+        INC_SEARCH, 0xd97757, -1, 3,
+        ON_ACCENT, 0x1f1c19, -1, 0,
+        ON_STRONG, 0x1f1c19, -1, 0,
+        PANEL_YELLOW, 0xe2b86b, -1, 0,
+        PANEL_GREEN, 0x9ab874, 107, 0,
+        PANEL_RED, 0xd07b8d, 210, 1,
+        PANEL_BLUE, 0x8fbcb2, -1, 4,
+        PANEL_CYAN, 0x8db4d6, -1, 0,
+        RED, 0xc7798e, 204, 9,
+        ORANGE, 0xe09b6b, 216, 11,
+        YELLOW, 0xe2b86b, -1, 11,
+        GREEN, 0x9ab874, 107, 10,
+        CYAN, 0x8db4d6, -1, 14,
+        BLUE, 0x8fbcb2, -1, 12,
+        PURPLE, 0xa57fae, 140, 13,
+        DIFF_ADD, 0x283023, 22, 2,
+        DIFF_CHANGE, 0x252c33, -1, 4,
+        DIFF_DELETE, 0x382322, 52, 1,
+        DIFF_TEXT, 0x33404d, 23, 6,
+        COMMENT, 0x988e83, 246, 8,
+        KEYWORD, 0xb38677, 138, 13,
+        CONTROL, 0xb38677, 138, 13,
+        FUNCTION, 0x8fbcb2, -1, 12,
+        TYPE, 0xe2b86b, -1, 11,
+        STRING, 0x9ab874, 107, 10,
+        NUMBER, 0x9ab874, 107, 10,
+        CONSTANT, 0x9ab874, 107, 10,
+        OPERATOR, 0xb0a596, 248, 14,
+        PREPROC, 0xb38677, 138, 13,
+        SPECIAL, 0x8fbcb2, -1, 12,
+        IDENTIFIER, 0xded6ca, -1, 7,
+        ESCAPE, 0x8db4d6, -1, 14,
+        RAISE, 0x2f2b27, 236, -1,
+        RAISE_FLOAT, 0x393530, -1, -1,
+        SHADOW, 0x13110f, 232, -1,
+        SHADOW_FG, 0x3a332d, 236, -1,
+        RAW_FG, 0xded6ca, -1, 10,
+        BAND, 0x2a2622, 235, -1,
+        PILL, 0x3d322b, 238, 4
+      ]
+
+      CARAT_LIGHT = [
+        BG, 0xf8f4ee, 231, 15,
+        FG, 0x2e2925, -1, 0,
+        TAB_NAME, 0x2e2925, -1, 0,
+        DIM, 0x6b6157, -1, 8,
+        FAINT, 0x8a8075, -1, 8,
+        GUIDE, 0xe4ddd2, -1, 8,
+        GUIDE_SCOPE, 0xc9bdad, 248, 8,
+        BORDER, 0xd2c6b6, 250, 8,
+        ON_SEARCH, 0x2e2925, -1, 0,
+        PANEL, 0xe8e1d6, 253, 7,
+        PANEL_FG, 0x2e2925, -1, 0,
+        PANEL_DIM, 0x5f564c, -1, 0,
+        MARK, 0xa94f2c, -1, 4,
+        PANEL_NC, 0xefe9df, 255, 7,
+        FLOAT, 0xfffdf9, -1, 7,
+        SELECTION, 0xdec5b1, 223, -1,
+        CURSOR_LINE, 0xf1ebe2, -1, -1,
+        SEARCH, 0xf4dfa4, 228, 11,
+        INC_SEARCH, 0xa94f2c, 130, 3,
+        ON_ACCENT, 0xf8f4ee, 231, 0,
+        ON_STRONG, 0xf8f4ee, 231, 15,
+        PANEL_YELLOW, 0x7a5a00, 58, 0,
+        PANEL_GREEN, 0x3f5d01, 22, 0,
+        PANEL_RED, 0x8a1444, 125, 1,
+        PANEL_BLUE, 0x276a5f, -1, 4,
+        PANEL_CYAN, 0x2b6690, 25, 0,
+        RED, 0x911649, 125, 1,
+        ORANGE, 0x9c5420, 94, 3,
+        YELLOW, 0x7f5f00, 58, 3,
+        GREEN, 0x436108, 22, 2,
+        CYAN, 0x2d6a94, 25, 6,
+        BLUE, 0x2c7468, 23, 4,
+        PURPLE, 0x662c6b, 96, 5,
+        DIFF_ADD, 0xe5edd6, 194, 10,
+        DIFF_CHANGE, 0xdde8ef, 189, 14,
+        DIFF_DELETE, 0xf6dfdc, -1, 9,
+        DIFF_TEXT, 0xc8dbe8, 153, 12,
+        COMMENT, 0x6f665c, -1, 8,
+        KEYWORD, 0x603a29, 95, 5,
+        CONTROL, 0x603a29, 95, 5,
+        FUNCTION, 0x2c7468, 23, 4,
+        TYPE, 0x7f5f00, 58, 3,
+        STRING, 0x436108, 22, 2,
+        NUMBER, 0x436108, 22, 2,
+        CONSTANT, 0x436108, 22, 2,
+        OPERATOR, 0x5f564c, -1, 6,
+        PREPROC, 0x603a29, 95, 5,
+        SPECIAL, 0x2c7468, 23, 4,
+        IDENTIFIER, 0x2e2925, -1, 0,
+        ESCAPE, 0x2d6a94, -1, 6,
+        RAISE, 0xeae3d8, 254, -1,
+        RAISE_FLOAT, 0xeae3d8, 254, -1,
+        SHADOW, 0xe4dcd1, 253, -1,
+        SHADOW_FG, 0xc9bdad, 250, -1,
+        RAW_FG, 0x2e2925, -1, 2,
+        BAND, 0xf2ede5, 255, -1,
+        PILL, 0xdec5b1, 223, 4
       ]
 
       # Atom's One Dark, its grays, red, comments, and purple a step
@@ -405,7 +559,15 @@ module Carat
         PREPROC, 0xc97fe0, -1, 13,
         SPECIAL, 0x61afef, -1, 12,
         IDENTIFIER, 0xe8757e, -1, 9,
-        ESCAPE, 0x56b6c2, -1, 14
+        ESCAPE, 0x56b6c2, -1, 14,
+        RAISE, 0x32373f, -1, -1,
+        RAISE_FLOAT, 0x2c3037, -1, -1,
+        SHADOW, 0x191b20, -1, -1,
+        SHADOW_FG, 0x737a8a, -1, -1,
+        RAW_FG, 0xabb2bf, -1, 10,
+        # Not 5% toward the text color: the faint label would fall to 2.98:1.
+        BAND, 0x2c3038, -1, -1,
+        PILL, 0x3e4452, -1, 12
       ]
 
       # Atom's One Light, its yellow, orange, green, cyan, and blue a step
@@ -460,7 +622,14 @@ module Carat
         PREPROC, 0xa626a4, -1, 5,
         SPECIAL, 0x2f63d6, -1, 4,
         IDENTIFIER, 0xc0392b, 124, 1,
-        ESCAPE, 0x0e7490, 24, 6
+        ESCAPE, 0x0e7490, 24, 6,
+        RAISE, 0xeaebeb, -1, -1,
+        RAISE_FLOAT, 0xe1e1e3, -1, -1,
+        SHADOW, 0xe7e7e8, -1, -1,
+        SHADOW_FG, 0x84868e, -1, -1,
+        RAW_FG, 0x383a42, -1, 2,
+        BAND, 0xefeff0, -1, -1,
+        PILL, 0xe5e5e6, -1, 4
       ]
 
       # Visual Studio Code's Dark+, its status bar and cursor line a step
@@ -515,7 +684,14 @@ module Carat
         PREPROC, 0xc586c0, -1, 13,
         SPECIAL, 0xd7ba7d, -1, 11,
         IDENTIFIER, 0x9cdcfe, -1, 14,
-        ESCAPE, 0xd7ba7d, -1, 11
+        ESCAPE, 0xd7ba7d, -1, 11,
+        RAISE, 0x2d2d2d, -1, -1,
+        RAISE_FLOAT, 0x333334, -1, -1,
+        SHADOW, 0x131313, -1, -1,
+        SHADOW_FG, 0x737373, -1, -1,
+        RAW_FG, 0xd4d4d4, -1, 3,
+        BAND, 0x262626, -1, -1,
+        PILL, 0x264f78, -1, 12
       ]
 
       # Visual Studio Code's Light+, its status bar, red, numbers, and types
@@ -571,12 +747,22 @@ module Carat
         PREPROC, 0xaf00db, -1, 5,
         SPECIAL, 0x811f3f, -1, 1,
         IDENTIFIER, 0x001080, -1, 4,
-        ESCAPE, 0xc10000, -1, 1
+        ESCAPE, 0xc10000, -1, 1,
+        RAISE, 0xebebeb, -1, -1,
+        RAISE_FLOAT, 0xe0e0e0, -1, -1,
+        SHADOW, 0xe6e6e6, -1, -1,
+        SHADOW_FG, 0x858585, -1, -1,
+        RAW_FG, 0x000000, -1, 1,
+        BAND, 0xeeeeee, -1, -1,
+        # Not its pale selection: the bar is blue under white text, so the
+        # quiet fill is a deeper blue than the bar.
+        PILL, 0x004f85, -1, 4
       ]
 
       # The palettes in the order of NAMES, the one table find looks a
-      # name up in.
-      PALETTES = [CARAT_DARK, CARAT_LIGHT, ONE_DARK, ONE_LIGHT, DARK_PLUS, LIGHT_PLUS]
+      # name up in; carat-blue's is its dark array, its light one
+      # CARAT_BLUE_LIGHT, which find reaches for a light report.
+      PALETTES = [CARAT_DARK, CARAT_LIGHT, CARAT_BLUE_DARK, ONE_DARK, ONE_LIGHT, DARK_PLUS, LIGHT_PLUS]
 
       # Whether a name selects a palette.
       #: (String) -> bool
@@ -590,21 +776,30 @@ module Carat
         BACKGROUNDS.include?(word)
       end
 
-      # The theme of a palette, by name, for a background: "theme" paints
-      # the palette's background and text color, any other leaves them to
-      # the terminal. An unknown name is carat-dark, the default.
-      #: (String, String) -> Theme
-      def self.find(name, background)
-        index = -1
-        fallback = 0
+      # The theme of a palette, by name, for a background and the
+      # background the terminal reported: "theme" paints the palette's
+      # background and text color, any other leaves them to the terminal.
+      # carat-dark and carat-light are one family, so a light report draws
+      # carat-light and a dark one carat-dark, whichever of the two the
+      # name gives; with no report, or a word that is none, the name's own
+      # palette is drawn. The other palettes are drawn as named. An unknown
+      # name is carat-dark, the default.
+      #: (String, String, String) -> Theme
+      def self.find(name, background, reported)
+        picked = known?(name) ? name : DEFAULT
+        if picked == "carat-dark" || picked == "carat-light"
+          picked = "carat-light" if reported == TerminalBackground::LIGHT
+          picked = "carat-dark" if reported == TerminalBackground::DARK
+        end
+        index = 0
         i = 0
         while i < NAMES.length
-          index = i if NAMES[i] == name
-          fallback = i if NAMES[i] == DEFAULT
+          index = i if NAMES[i] == picked
           i += 1
         end
-        index = fallback if index < 0
-        from_palette(NAMES[index], PALETTES[index], background == "theme")
+        palette = PALETTES[index]
+        palette = CARAT_BLUE_LIGHT if picked == "carat-blue" && reported == TerminalBackground::LIGHT
+        from_palette(NAMES[index], palette, background == "theme")
       end
 
       # Resolves every group's roles against a palette. Without a painted
@@ -616,7 +811,8 @@ module Carat
       # at 16 colors CursorLine's attributes. Each group's
       # float id takes its foreground, NormalFloat's when it has none, its
       # attributes, and, unless it has a background of its own,
-      # NormalFloat's background at every depth. Each group's sidebar id
+      # NormalFloat's background at every depth, but the code span's, which
+      # takes RAISE_FLOAT. Each group's sidebar id
       # takes its foreground and attributes and, unless it has a
       # background of its own, PanelNC's background, but at 16 colors.
       #: (String, Array[Integer], bool) -> Theme
@@ -710,6 +906,12 @@ module Carat
           attrs16[inside] = attrs16[id]
           i += 5
         end
+        # A code span inside a float takes RAISE_FLOAT, since RAISE would
+        # barely show on the float's own ground.
+        code = Highlight::MARKUP_RAW + Highlight::FLOAT_LAYER
+        bgs[code] = rgbs[RAISE_FLOAT]
+        bgs256[code] = indexes256[RAISE_FLOAT]
+        bgs16[code] = indexes16[RAISE_FLOAT]
         # A cell in a sidebar window takes its group's foreground (the
         # palette's text color where it has the terminal's) and
         # attributes and, unless the group has a background of its own,

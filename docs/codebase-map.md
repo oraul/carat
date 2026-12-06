@@ -239,7 +239,6 @@ Rules: `docs/architecture.md`, Entities.
 - `carat/domain/start_gem.rb`: `StartGem`
 - `carat/domain/start_screen.rb`: `StartScreen`
 - `carat/domain/status_slots.rb`: `StatusSlots`
-- `carat/domain/terminal_background.rb`: `TerminalBackground`
 - `carat/domain/utf8.rb`: `Utf8`
 
 ### Syntax and themes
@@ -259,6 +258,7 @@ Rules: `docs/architecture.md`, Entities; `docs/architecture.md`, Syntax path.
 - `carat/domain/syntax_line.rb`: `SyntaxLine`
 - `carat/domain/syntax_lines.rb`: `SyntaxLines`
 - `carat/domain/syntax_table.rb`: `SyntaxTable`
+- `carat/domain/terminal_background.rb`: `TerminalBackground`
 - `carat/domain/theme.rb`: `Theme`
 - `carat/domain/themes.rb`: `Themes`
 
@@ -776,7 +776,7 @@ Belongs: the terminal, the disk, the monotonic clock, signal handlers, and the s
 
 Stays out: any policy and any construction outside the entry point.
 
-Uses: Async runtime, Frame and display, Language service records, Plugin records, Port interfaces, Syntax and themes
+Uses: Async runtime, Language service records, Plugin records, Port interfaces, Syntax and themes
 
 Rules: `docs/architecture.md`, Drivers; `docs/architecture.md`, Spinel rules.
 
@@ -810,7 +810,7 @@ Belongs: the in-memory, manual, fake, and fixed stand-ins for the ports that tes
 
 Stays out: the production require graph and any driver.
 
-Uses: Buffer and edits, Configuration records, Frame and display, Language service records, Plugin contract, Plugin records, Port interfaces
+Uses: Buffer and edits, Configuration records, Language service records, Plugin contract, Plugin records, Port interfaces, Syntax and themes
 
 Rules: `docs/architecture.md`, Layers; docs/conventions.md Testing.
 
@@ -1021,6 +1021,7 @@ Rules: docs/conventions.md Testing.
 - `test/editor_search.rb`
 - `test/editor_text_objects.rb`
 - `test/use_cases_actions.rb`
+- `test/adapters_input_controller_background.rb`
 
 ### Edit undo and visual tests
 
@@ -1124,6 +1125,7 @@ Rules: docs/conventions.md Testing.
 - `test/adapters_selected_row.rb`
 - `test/adapters_status_bar.rb`
 - `test/adapters_tab_bar.rb`
+- `test/adapters_visual_calm.rb`
 - `test/adapters_winbar_reading.rb`
 - `test/adapters_whitespace_marks.rb`
 - `test/domain_display_width.rb`
@@ -1141,6 +1143,13 @@ Rules: docs/conventions.md Testing.
 - `test/use_cases_plugin_syntax.rb`
 - `test/domain_start_gem.rb`
 - `test/adapters_diagnostic_selection.rb`
+- `test/domain_theme_background.rb`
+- `test/domain_theme_blue.rb`
+- `test/domain_theme_groups.rb`
+- `test/domain_reading_band_ground.rb`
+- `test/domain_theme_roles.rb`
+- `test/domain_icons_nerd_kinds.rb`
+- `test/domain_theme_icons.rb`
 
 ### Plugin tests
 
@@ -1188,6 +1197,7 @@ Rules: docs/conventions.md Testing.
 - `test/plugins_git_invisible.rb`
 - `test/plugins_git_format_ranges.rb`
 - `test/plugins_git_docs.rb`
+- `test/plugins_git_diff_prefix.rb`
 - `test/editor_git_panel.rb`
 - `test/editor_git_panel_open.rb`
 - `test/editor_git_panel_slow.rb`
@@ -1455,6 +1465,7 @@ Rules: CLAUDE.md Hard rules and docs/conventions.md Commands.
 - `tools/commit_subject_guard_test.sh`
 - `tools/git_sprint_test.sh`
 - `tools/git_tools_docs_test.sh`
+- `tools/glass_warm_docs_test.sh`
 - `tools/glass_warm_plan_test.sh`
 - `tools/guard_lows_test.sh`
 - `tools/reading_look_test.sh`

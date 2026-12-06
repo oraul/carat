@@ -2066,7 +2066,7 @@ expect "async port: an unknown group is refused" 2 "^unknown group: nope$" sh "$
 mkdir -p "$work/async_port"
 expect "async port: a directory without the architecture fails the architecture group" 1 '^fail: docs/architecture[.]md holds no section ## Principles$' sh -c 'cd "$1" && sh "$2" architecture' _ "$work/async_port" "$here/async_port_test.sh"
 expect "async port: a directory without the architecture fails the architecture-kept group" 1 '^fail: docs/architecture[.]md does not keep: where Neovim behavior is obscure' sh -c 'cd "$1" && sh "$2" architecture-kept' _ "$work/async_port" "$here/async_port_test.sh"
-expect "async port: a directory without the plugin API fails the plugin-version group" 1 '^fail: carat/plugin_api[.]rb does not say MINOR = 21$' sh -c 'cd "$1" && sh "$2" plugin-version' _ "$work/async_port" "$here/async_port_test.sh"
+expect "async port: a directory without the plugin API fails the plugin-version group" 1 '^fail: carat/plugin_api[.]rb does not say MINOR = 22$' sh -c 'cd "$1" && sh "$2" plugin-version' _ "$work/async_port" "$here/async_port_test.sh"
 expect "async port: a directory without the idle task fails the idle-wording group" 1 '^fail: the header of carat/adapters/idle_task[.]rb does not say: next pass$' sh -c 'cd "$1" && sh "$2" idle-wording' _ "$work/async_port" "$here/async_port_test.sh"
 expect "async port: a directory without the idle task fails the idle-wrap group" 1 '^fail: carat/adapters/idle_task[.]rb does not exist$' sh -c 'cd "$1" && sh "$2" idle-wrap' _ "$work/async_port" "$here/async_port_test.sh"
 expect "async port: a directory without the AsyncTask fails the crash-doc group" 1 '^fail: the header of carat/domain/async_task[.]rb does not say: cancels itself is abandoned once$' sh -c 'cd "$1" && sh "$2" crash-doc' _ "$work/async_port" "$here/async_port_test.sh"
@@ -2320,6 +2320,21 @@ mkdir -p "$work/glass_warm_plan"
 expect "glass warm plan: a directory without the sprint fails the planned group" 1 "^fail: reading-nav's Decisions does not say: " sh -c 'cd "$1" && sh "$2" planned' _ "$work/glass_warm_plan" "$here/glass_warm_plan_test.sh"
 expect "glass warm plan: a directory without the sprint fails the lines group" 1 "^fail: the palette sprint's task 1 Where does not say: " sh -c 'cd "$1" && sh "$2" lines' _ "$work/glass_warm_plan" "$here/glass_warm_plan_test.sh"
 expect "glass warm plan: a directory without the deferred list fails the title group" 1 "^fail: N8's Accepted when does not say: " sh -c 'cd "$1" && sh "$2" title' _ "$work/glass_warm_plan" "$here/glass_warm_plan_test.sh"
+
+# The Glass warm look's wording test (tools/glass_warm_docs_test.sh): an
+# unknown group is refused, and a directory without docs/design.md fails the design group.
+expect "glass warm docs: an unknown group is refused" 2 "^unknown group: nope$" sh "$here/glass_warm_docs_test.sh" nope
+mkdir -p "$work/glass_warm_docs"
+expect "glass warm docs: a directory without design.md fails the design group" 1 "^fail: the title does not say: " sh -c 'cd "$1" && sh "$2" design' _ "$work/glass_warm_docs" "$here/glass_warm_docs_test.sh"
+expect "glass warm docs: a directory without compatibility.md fails the compat group" 1 "^fail: the status bar row does not say: " sh -c 'cd "$1" && sh "$2" compat' _ "$work/glass_warm_docs" "$here/glass_warm_docs_test.sh"
+expect "glass warm docs: a directory without the status bar fails the status-comment group" 1 "^fail: the status bar's header does not say: " sh -c 'cd "$1" && sh "$2" status-comment' _ "$work/glass_warm_docs" "$here/glass_warm_docs_test.sh"
+expect "glass warm docs: a directory without the plugin API fails the api-comment group" 1 "^fail: the syntax_group comment does not say: " sh -c 'cd "$1" && sh "$2" api-comment' _ "$work/glass_warm_docs" "$here/glass_warm_docs_test.sh"
+expect "glass warm docs: a directory without the change's tasks fails the tasks group" 1 "^fail: task 7.1 does not say: " sh -c 'cd "$1" && sh "$2" tasks' _ "$work/glass_warm_docs" "$here/glass_warm_docs_test.sh"
+expect "glass warm docs: a directory without the code comments fails the accent-comments group" 1 "^fail: carat/plugins/finder/plugin.rb does not say: " sh -c 'cd "$1" && sh "$2" accent-comments' _ "$work/glass_warm_docs" "$here/glass_warm_docs_test.sh"
+expect "glass warm docs: a directory without the benchmark fails the bench-terminal group" 1 "^fail: carat/ports/terminal_port[.]rb names no method of TerminalPort$" sh -c 'cd "$1" && sh "$2" bench-terminal' _ "$work/glass_warm_docs" "$here/glass_warm_docs_test.sh"
+
+# Every group the Glass warm docs test lists has its refusal row above.
+expect "glass warm docs: every group of the test has a refusal row here" 0 "^none missing$" sh -c 'out=; for g in $(sed -n "s/^# Usage: .*groups: //p" "$1/glass_warm_docs_test.sh"); do grep -q "fails the $g group" "$1/tools_test.sh" || out="$out $g"; done; echo "${out:-none missing}"' _ "$here"
 
 echo "$passed/$total passed"
 test "$passed" -eq "$total"

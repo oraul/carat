@@ -35,8 +35,8 @@ module Carat
     # the buffer tabs on the top row when two file buffers are listed or
     # two tab pages exist (TabBar), every window of the current tab page
     # in its rectangle (sign column, line number gutter, text with tabs
-    # expanded and unprintable code points as markers, tilde rows, blank in
-    # a sidebar), a
+    # expanded and unprintable code points as markers, blank rows past the
+    # end of the buffer and in a sidebar), a
     # separator row under each window above another and a separator
     # column between windows side by side, both in WinSeparator, except
     # where a sidebar meets the editor: the sidebar is drawn on its
@@ -603,7 +603,7 @@ module Carat
         styled = !@plain && buffer.styled? && !highlights.active?
         search = @drawn
         surface = window.fixed_width ? Domain::Highlight::SIDEBAR_LAYER : 0
-        lit = current && options.cursorline ? Domain::Highlight::CURSOR_LINE_LAYER : surface
+        lit = current && options.cursorline && !selecting ? Domain::Highlight::CURSOR_LINE_LAYER : surface
         count = buffer.line_count
         guided = @guides.on? && !buffer.scratch? && !folded
         marked = @marks.on? && !buffer.scratch?
@@ -830,8 +830,8 @@ module Carat
         @sel_end = span.eol ? line_width : -1
       end
 
-      # One text row of a window, every cell written once: the tilde past
-      # the end of the buffer (a blank row in a sidebar), or the one-cell
+      # One text row of a window, every cell written once: a blank row past
+      # the end of the buffer and in a sidebar, or the one-cell
       # sign column (the glyph in its sign's group, else a blank in
       # SignColumn), the number, the text,
       # and blanks between and after, then the token groups, the indent
@@ -841,13 +841,8 @@ module Carat
       # current one, and number_hl the number's highlight group.
       #: (Domain::Frame, Integer, Integer, Integer, Integer, String, Integer, String, Integer, bool, Integer, Integer, Integer, Domain::SyntaxLine, Integer, bool, Integer) -> void
       def paint_row(frame, frame_row, x, width, gutter, line, number, sign, sign_group, signs, text_width, left, tabstop, syntax, row, current, number_hl)
-        if line.equal?(PaintedRows::BLANK)
+        if line.equal?(PaintedRows::BLANK) || line.equal?(PaintedRows::TILDE)
           frame.blank(frame_row, x, x + width)
-          return
-        end
-        if line.equal?(PaintedRows::TILDE)
-          frame.blank(frame_row, x, x + width)
-          frame.put(frame_row, x, "~", Domain::Highlight::NON_TEXT)
           return
         end
         if gutter > 0
@@ -869,7 +864,7 @@ module Carat
         decoded = @cache.fetch(line, tabstop)
         @lines.paint_text(frame, frame_row, x + gutter, decoded, text_width, left)
         @lines.paint_tokens(frame, frame_row, x + gutter, decoded, text_width, left, syntax.tokens, 0, false) unless syntax.tokens.empty?
-        @guides.paint(frame, frame_row, @guide_row, x + gutter, text_width, left) if @guide_row >= 0
+        @guides.paint(frame, frame_row, @guide_row, x + gutter, text_width, left, @sel_from, @sel_to) if @guide_row >= 0
         @marks.paint(frame, frame_row, x + gutter, decoded, text_width, left) if @mark_here
         # The diagnostic goes under the matches, the pair, and the selection.
         paint_diagnostic(frame, frame_row, x + gutter, decoded, text_width, left, @cursor_col) if @diagnostic.severity > 0

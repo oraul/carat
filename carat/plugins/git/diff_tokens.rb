@@ -12,8 +12,8 @@ module Carat
       # other first line, as the git panel's rows, a plain buffer (PLAIN)
       # that gets no token. In a diff a line
       # `diff --git ` starts a file's header, whose lines are comments up to
-      # the first `@@` line, which is a function and starts a hunk, where an
-      # added line (+) is a string, a removed line (-) an exception, and a
+      # the first `@@` line, which is folded (dim) and starts a hunk, where an
+      # added line (+) is added, a removed line (-) removed, and a
       # context line plain, so a removed `-- x` is a removal and a header's
       # `--- a/x` a comment. The state is a pure function of the line and
       # the state before it, as the host's tokenizer rules ask.
@@ -26,7 +26,7 @@ module Carat
 
         # Appends the line's token, one run over the whole line, to tokens
         # and returns the state at the end of the line. groups holds
-        # the group ids in the order comment, function, string, exception.
+        # the group ids in the order comment, folded, added, removed.
         #: (String, Integer, Array[Integer], Array[Integer]) -> Integer
         def self.tokenize(text, state, tokens, groups)
           state = text.start_with?(MARK) ? HEADER : PLAIN if state == 0

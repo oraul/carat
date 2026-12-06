@@ -14,7 +14,7 @@ module Carat
       # float titled with the counts, its first row the query, the prompt
       # and the typed text, where the cursor stands (the command line stays
       # blank; the same form as the command palette's), the highlighted row drawn as a
-      # selected list row (a sapphire bar, the selection fill, a bold
+      # selected list row (the accent bar, the selection fill, a bold
       # label); a screen of PREVIEW_COLUMNS or more also previews the
       # highlighted file in a second float. Enter opens the file in the
       # editing window (it arrives as the prompt's answer, and with no
@@ -758,11 +758,11 @@ module Carat
         end
 
         # Styles the grep preview's matched line after every fill, which
-        # drops the style: its bar in PmenuMatch, sapphire and bold on the
-        # float, the line itself in NormalFloat (docs/design.md section 8:
-        # the bar alone, since the preview is no list and a fill would
-        # read as a second selected row). A file preview has no matched
-        # line and no style.
+        # drops the style: its bar in PmenuMatch, the accent (clay under
+        # carat-dark and carat-light) and bold on the float, the line
+        # itself in NormalFloat (docs/design.md section 8: the bar alone,
+        # since the preview is no list and a fill would read as a second
+        # selected row). A file preview has no matched line and no style.
         #: (Carat::PluginApi::Host) -> void
         def style_preview(host)
           return if @preview_float == 0 || !grep? || !@matched

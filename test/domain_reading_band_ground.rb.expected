@@ -1,0 +1,24 @@
+ok   carat-dark: the raise is the text color on BAND, its label faint on BAND
+ok   carat-dark: a band row on the cursor line keeps BAND, with no cursor-line tint
+ok   carat-light: the raise is the text color on BAND, its label faint on BAND
+ok   carat-light: a band row on the cursor line keeps BAND, with no cursor-line tint
+ok   carat-blue: the raise is the text color on BAND, its label faint on BAND
+ok   carat-blue: a band row on the cursor line keeps BAND, with no cursor-line tint
+ok   one_dark: the raise is the text color on BAND, its label faint on BAND
+ok   one_dark: a band row on the cursor line keeps BAND, with no cursor-line tint
+ok   one_light: the raise is the text color on BAND, its label faint on BAND
+ok   one_light: a band row on the cursor line keeps BAND, with no cursor-line tint
+ok   dark_plus: the raise is the text color on BAND, its label faint on BAND
+ok   dark_plus: a band row on the cursor line keeps BAND, with no cursor-line tint
+ok   light_plus: the raise is the text color on BAND, its label faint on BAND
+ok   light_plus: a band row on the cursor line keeps BAND, with no cursor-line tint
+ok   dark raise
+ok   dark label
+ok   dark raise on the cursor line
+ok   light raise
+ok   light label
+ok   light raise on the cursor line
+ok   carat-dark and carat-light tint the cursor line apart from BAND
+ok   carat-dark: the label is held to 3:1 on BAND at 24 bits and 256 colors
+ok   carat-light: the label is held to 3:1 on BAND at 24 bits and 256 colors
+domain_reading_band_ground: 23 passed, 0 failed

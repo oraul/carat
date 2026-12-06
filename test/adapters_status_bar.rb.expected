@@ -17,17 +17,24 @@ ok   a modified Ruby buffer in insert mode
 ok   the pill, the file, and the fill groups
 ok   carat-dark: the pill stands out from the bar and both are readable
 ok   carat-light: the pill stands out from the bar and both are readable
+ok   carat-dark's NORMAL pill is the text color on the quiet fill, bold, black on index 4 at 16 colors
+ok   carat-light's NORMAL pill is the text color on the quiet fill, bold, black on index 4 at 16 colors
+ok   the pill's fill at 256 colors is index 238 in carat-dark and 223 in carat-light
+ok   the other pills keep their filled accents in carat-dark
 ok   option.icons ascii: the modified icon is an asterisk
 ok   an lsp state without a server name shows nothing
-ok   ready is the name and a dot
-ok   starting is the same dot
-ok   indexing is the same dot, the percent left to the progress bar
-ok   stopped is the same dot
-ok   crashed names the restart command after the dot
-ok   untrusted names the start command after the dot
+ok   ready is the name alone
+ok   starting adds an ellipsis
+ok   indexing adds the same ellipsis, the percent left to the progress bar
+ok   stopped is the name alone
+ok   crashed puts the error glyph before the name and names the restart command
+ok   untrusted names the start command, with no glyph
 ok   setting the same server again changes nothing
 ok   only a crash and an untrusted directory name a command
-ok   option.icons ascii: the server's dot is an asterisk
+ok   option.icons ascii: the ready slot draws no dot, the ellipsis as three dots and the error glyph as X
+ok   option.icons ascii: the starting slot draws no dot, the ellipsis as three dots and the error glyph as X
+ok   option.icons ascii: the crashed slot draws no dot, the ellipsis as three dots and the error glyph as X
+ok   NO_COLOR keeps the three states apart by the ellipsis and the glyph
 ok   40 columns keep every segment
 ok   32 columns drop the encoding
 ok   25 columns drop the file type
@@ -39,6 +46,7 @@ ok   at 40 columns the counts stay with the position
 ok   both segments in the order they were set
 ok   the segment of priority 10 goes before the encoding
 ok   the segment of priority 95 outlasts the position
+ok   a plugin segment's text and its closing space are in StatusLineDim
 ok   normal
 ok   insert
 ok   visual
@@ -68,7 +76,7 @@ ok   indexing
 ok   stopped
 ok   crashed
 ok   untrusted
-ok   the restart hint after the dot is in the error group
+ok   the restart hint after the name is in the error group
 ok   each count in its status bar count group, the closing space in the last one's
 ok   new slots are empty
 ok   a buffer's diagnostics are counted by severity
@@ -80,7 +88,7 @@ ok   no bar cell at 100 percent with no title
 ok   a report without a percent draws the same
 ok   the ascii icons draw three dots and a pipe
 ok   NO_COLOR draws the same ascii
-ok   the ellipsis in StatusLineDim, the spinner in StatusLineLspStarting, the label in StatusLine
+ok   the ellipsis and the label in StatusLineDim, the spinner in StatusLineLspStarting
 ok   under NO_COLOR the ellipsis and the spinner are in StatusLine
 ok   the cell steps through ⠋⠙⠹⠸⠼⠴⠦⠧⠇⠏ a quarter of a second apart
 ok   the cell holds its frame within a quarter of a second
@@ -105,4 +113,4 @@ ok   a longer view reads Top, the percent of the rows above, or Bot at the right
 ok   the branch keeps its place after reading
 ok   a narrow bar drops the percent before reading
 ok   another scratch buffer keeps its title, encoding, and position
-adapters_status_bar: 107 passed, 0 failed
+adapters_status_bar: 115 passed, 0 failed

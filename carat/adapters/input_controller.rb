@@ -77,6 +77,7 @@ module Carat
       # @rbs @escape_at: Float
       # @rbs @idle: IdleTask?
       # @rbs @idle_id: Integer
+      # @rbs @reported: String
 
       #: (terminal: Ports::TerminalPort, clock: Ports::ClockPort, decoder: KeyDecoder, handle_key: UseCases::HandleKey, input: Domain::InputState, start_screen: Domain::StartScreen, services: Ports::LanguageServicePort, show_completion: UseCases::ShowCompletion, completion_request: Domain::CompletionRequest, show_hover: UseCases::ShowHover, hover: Domain::HoverRequest, show_definition: UseCases::ShowDefinition, show_signature: UseCases::ShowSignature, signature: Domain::SignatureRequest, show_key_hints: UseCases::ShowKeyHints, notices: Domain::Notices, plugins: UseCases::PluginHost, tasks: Ports::AsyncPort, slots: Domain::StatusSlots) -> void
       def initialize(terminal:, clock:, decoder:, handle_key:, input:, start_screen:, services:, show_completion:, completion_request:, show_hover:, hover:, show_definition:, show_signature:, signature:, show_key_hints:, notices:, plugins:, tasks:, slots:)
@@ -106,11 +107,14 @@ module Carat
         @escape_at = 0.0
         @idle = nil
         @idle_id = 0
+        @reported = terminal.background
       end
 
       # One turn of the loop: the async port's tick in place of the wait, then
       # one read and everything it unlocks. Returns true when the state may
-      # have changed and the screen should be redrawn.
+      # have changed and the screen should be redrawn, as when the read took
+      # in the terminal's answer to the background query, which the screen
+      # presenter draws in the next frame.
       #: (Domain::EditorState) -> bool
       def pump(state)
         wait = @tasks.tick(next_timeout(state))
@@ -118,6 +122,11 @@ module Carat
         applied = take_idle || applied
         applied = @slots.advance(@clock.now, state.options.reducedmotion) || applied
         bytes = @terminal.read_key(wait)
+        reported = @terminal.background
+        if reported != @reported
+          @reported = reported
+          applied = true
+        end
         drop_idle unless bytes.nil?
         if bytes.nil?
           if @decoder.pending?

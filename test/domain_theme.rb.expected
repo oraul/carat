@@ -1,6 +1,6 @@
 ok   every id has a name
 ok   FloatTitle follows the indent guides, then the popup menu's match and extra groups, and Added, Changed, Removed, LineNrFifth, MsgDim, Folded, StatusLineDim, TabLineName, and DiagnosticUnderline are the last UI groups
-ok   75 UI groups, thirty syntax groups, thirteen file-icon groups, thirteen markup groups
+ok   77 UI groups, thirty syntax groups, thirteen file-icon groups, thirteen markup groups
 ok   the start screen gem's two seam groups follow DiagnosticUnderline and no plugin token may carry them
 ok   the sidebar head's three groups follow StartGemRight and no plugin token may carry them
 ok   the sidebar head's groups have no background of their own, so they carry no fill
@@ -24,7 +24,10 @@ ok   a reading tone
 ok   a UI group is not a token group
 ok   nor is a new UI group
 ok   nor an indent guide group
-ok   nor a git sign group
+ok   nor the changed sign group
+ok   Added is a diff group a tokenizer may carry (API 2.22)
+ok   Removed is one too
+ok   Folded is one too
 ok   Normal is not either
 ok   an unknown name
 ok   names are case sensitive
@@ -47,28 +50,31 @@ ok   The command pill is cyan: one_dark
 ok   lsp starting
 ok   lsp ready
 ok   lsp error
-ok   a light palette's pill is light text on its dark accent, even with the terminal's background
+ok   a light palette's NORMAL pill is the bar's text on its quiet fill, even with the terminal's background
 ok   with the terminal's background Normal keeps the terminal's colors
 ok   with the theme's background Normal is the palette's
 ok   a group without a background of its own is drawn on the painted one
 ok   a group without a foreground of its own takes the palette's text color when painted
 ok   carat-dark: every group has a 24-bit foreground and background on the theme's background
-ok   carat-dark: every group but Normal, SidebarProject, and Delimiter shows at 16 colors
+ok   carat-dark: every group but Normal, SidebarProject, Shadow, and Delimiter shows at 16 colors
 ok   carat-dark: Search, IncSearch, and CurSearch have a background at every depth
 ok   carat-light: every group has a 24-bit foreground and background on the theme's background
-ok   carat-light: every group but Normal, SidebarProject, and Delimiter shows at 16 colors
+ok   carat-light: every group but Normal, SidebarProject, Shadow, and Delimiter shows at 16 colors
 ok   carat-light: Search, IncSearch, and CurSearch have a background at every depth
+ok   carat-blue: every group has a 24-bit foreground and background on the theme's background
+ok   carat-blue: every group but Normal, SidebarProject, Shadow, and Delimiter shows at 16 colors
+ok   carat-blue: Search, IncSearch, and CurSearch have a background at every depth
 ok   one_dark: every group has a 24-bit foreground and background on the theme's background
-ok   one_dark: every group but Normal, SidebarProject, and Delimiter shows at 16 colors
+ok   one_dark: every group but Normal, SidebarProject, Shadow, and Delimiter shows at 16 colors
 ok   one_dark: Search, IncSearch, and CurSearch have a background at every depth
 ok   one_light: every group has a 24-bit foreground and background on the theme's background
-ok   one_light: every group but Normal, SidebarProject, and Delimiter shows at 16 colors
+ok   one_light: every group but Normal, SidebarProject, Shadow, and Delimiter shows at 16 colors
 ok   one_light: Search, IncSearch, and CurSearch have a background at every depth
 ok   dark_plus: every group has a 24-bit foreground and background on the theme's background
-ok   dark_plus: every group but Normal, SidebarProject, and Delimiter shows at 16 colors
+ok   dark_plus: every group but Normal, SidebarProject, Shadow, and Delimiter shows at 16 colors
 ok   dark_plus: Search, IncSearch, and CurSearch have a background at every depth
 ok   light_plus: every group has a 24-bit foreground and background on the theme's background
-ok   light_plus: every group but Normal, SidebarProject, and Delimiter shows at 16 colors
+ok   light_plus: every group but Normal, SidebarProject, Shadow, and Delimiter shows at 16 colors
 ok   light_plus: Search, IncSearch, and CurSearch have a background at every depth
 ok   one_dark comments are gray and italic
 ok   palettes have their own syntax colors
@@ -79,6 +85,8 @@ ok   carat-dark at 24 bits
 ok   carat-dark at 256 colors
 ok   carat-light at 24 bits
 ok   carat-light at 256 colors
+ok   carat-blue at 24 bits
+ok   carat-blue at 256 colors
 ok   one_dark at 24 bits
 ok   one_dark at 256 colors
 ok   one_light at 24 bits
@@ -95,6 +103,10 @@ ok   The lsp groups share the bar's background: carat-light on the terminal's ba
 ok   The count groups share the bar's background: carat-light on the terminal's background
 ok   The lsp groups share the bar's background: carat-light on the theme's background
 ok   The count groups share the bar's background: carat-light on the theme's background
+ok   The lsp groups share the bar's background: carat-blue on the terminal's background
+ok   The count groups share the bar's background: carat-blue on the terminal's background
+ok   The lsp groups share the bar's background: carat-blue on the theme's background
+ok   The count groups share the bar's background: carat-blue on the theme's background
 ok   The lsp groups share the bar's background: one_dark on the terminal's background
 ok   The count groups share the bar's background: one_dark on the terminal's background
 ok   The lsp groups share the bar's background: one_dark on the theme's background
@@ -113,6 +125,7 @@ ok   The lsp groups share the bar's background: light_plus on the theme's backgr
 ok   The count groups share the bar's background: light_plus on the theme's background
 ok   The bar reads at 16 colors: carat-dark
 ok   The bar reads at 16 colors: carat-light
+ok   The bar reads at 16 colors: carat-blue
 ok   The bar reads at 16 colors: one_dark
 ok   The bar reads at 16 colors: one_light
 ok   The bar reads at 16 colors: dark_plus
@@ -120,23 +133,226 @@ ok   The bar reads at 16 colors: light_plus
 ok   the basic dark yellow and green the lsp slot had on the light gray bar read below 2:1
 ok   The mark and label groups in every palette: carat-dark
 ok   The mark and label groups in every palette: carat-light
+ok   The mark and label groups in every palette: carat-blue
 ok   The mark and label groups in every palette: one_dark
 ok   The mark and label groups in every palette: one_light
 ok   The mark and label groups in every palette: dark_plus
 ok   The mark and label groups in every palette: light_plus
-ok   the bar is the carat themes' sapphire
+ok   the bar is carat-blue's sapphire: its BLUE equals its MARK
+ok   MARK is the carat themes' accent: the selected row's bar and the current match share it in carat-dark, apart from BLUE
+ok   MARK is the carat themes' accent: the selected row's bar and the current match share it in carat-light, apart from BLUE
+ok   dark BG
+ok   dark FG
+ok   dark TAB_NAME
+ok   dark DIM
+ok   dark FAINT
+ok   dark GUIDE
+ok   dark GUIDE_SCOPE
+ok   dark BORDER
+ok   dark ON_SEARCH
+ok   dark PANEL
+ok   dark PANEL_FG
+ok   dark PANEL_DIM
+ok   dark MARK
+ok   dark PANEL_NC
+ok   dark FLOAT
+ok   dark SELECTION
+ok   dark CURSOR_LINE
+ok   dark SEARCH
+ok   dark INC_SEARCH
+ok   dark ON_ACCENT
+ok   dark ON_STRONG
+ok   dark PANEL_YELLOW
+ok   dark PANEL_GREEN
+ok   dark PANEL_RED
+ok   dark PANEL_BLUE
+ok   dark PANEL_CYAN
+ok   dark RED
+ok   dark ORANGE
+ok   dark YELLOW
+ok   dark GREEN
+ok   dark CYAN
+ok   dark BLUE
+ok   dark PURPLE
+ok   dark DIFF_ADD
+ok   dark DIFF_CHANGE
+ok   dark DIFF_DELETE
+ok   dark DIFF_TEXT
+ok   dark COMMENT
+ok   dark KEYWORD
+ok   dark CONTROL
+ok   dark FUNCTION
+ok   dark TYPE
+ok   dark STRING
+ok   dark NUMBER
+ok   dark CONSTANT
+ok   dark OPERATOR
+ok   dark PREPROC
+ok   dark SPECIAL
+ok   dark IDENTIFIER
+ok   dark ESCAPE
+ok   dark RAISE
+ok   dark RAISE_FLOAT
+ok   dark SHADOW
+ok   dark SHADOW_FG
+ok   dark RAW_FG
+ok   dark BAND
+ok   dark PILL
+ok   light BG
+ok   light FG
+ok   light TAB_NAME
+ok   light DIM
+ok   light FAINT
+ok   light GUIDE
+ok   light GUIDE_SCOPE
+ok   light BORDER
+ok   light ON_SEARCH
+ok   light PANEL
+ok   light PANEL_FG
+ok   light PANEL_DIM
+ok   light MARK
+ok   light PANEL_NC
+ok   light FLOAT
+ok   light SELECTION
+ok   light CURSOR_LINE
+ok   light SEARCH
+ok   light INC_SEARCH
+ok   light ON_ACCENT
+ok   light ON_STRONG
+ok   light PANEL_YELLOW
+ok   light PANEL_GREEN
+ok   light PANEL_RED
+ok   light PANEL_BLUE
+ok   light PANEL_CYAN
+ok   light RED
+ok   light ORANGE
+ok   light YELLOW
+ok   light GREEN
+ok   light CYAN
+ok   light BLUE
+ok   light PURPLE
+ok   light DIFF_ADD
+ok   light DIFF_CHANGE
+ok   light DIFF_DELETE
+ok   light DIFF_TEXT
+ok   light COMMENT
+ok   light KEYWORD
+ok   light CONTROL
+ok   light FUNCTION
+ok   light TYPE
+ok   light STRING
+ok   light NUMBER
+ok   light CONSTANT
+ok   light OPERATOR
+ok   light PREPROC
+ok   light SPECIAL
+ok   light IDENTIFIER
+ok   light ESCAPE
+ok   light RAISE
+ok   light RAISE_FLOAT
+ok   light SHADOW
+ok   light SHADOW_FG
+ok   light RAW_FG
+ok   light BAND
+ok   light PILL
+ok   dark FG on BG
+ok   dark FG on CURSOR_LINE
+ok   dark FG on FLOAT
+ok   dark FG on SELECTION
+ok   dark RAW_FG on RAISE
+ok   dark PANEL_FG on PANEL
+ok   dark PANEL_FG on PILL
+ok   dark COMMENT on BG
+ok   dark COMMENT on FLOAT
+ok   dark KEYWORD on BG
+ok   dark KEYWORD on CURSOR_LINE
+ok   dark KEYWORD on FLOAT
+ok   dark KEYWORD on PANEL_NC
+ok   dark FAINT on BG
+ok   dark FAINT on FLOAT
+ok   dark RED on BG
+ok   dark RED on FLOAT
+ok   dark PANEL_DIM on PANEL
+ok   dark PANEL_GREEN on PANEL
+ok   dark PANEL_RED on PANEL
+ok   dark MARK on FLOAT
+ok   dark ON_ACCENT on INC_SEARCH
+ok   dark ON_SEARCH on SEARCH
+ok   dark ON_STRONG on GREEN
+ok   dark ON_STRONG on PURPLE
+ok   dark ON_STRONG on CYAN
+ok   dark DIM on PANEL_NC
+ok   dark FAINT on PANEL_NC
+ok   dark KEYWORD on BAND
+ok   dark COMMENT on BAND
+ok   dark RED on BAND
+ok   dark FG on BAND
+ok   dark FUNCTION on BAND
+ok   dark PURPLE on BAND
+ok   dark FAINT on BAND
+ok   dark BORDER on FLOAT
+ok   dark SELECTION on BG
+ok   dark FLOAT on BG
+ok   dark SHADOW on BG
+ok   dark PILL on PANEL
+ok   light FG on BG
+ok   light FG on CURSOR_LINE
+ok   light FG on FLOAT
+ok   light FG on SELECTION
+ok   light RAW_FG on RAISE
+ok   light PANEL_FG on PANEL
+ok   light PANEL_FG on PILL
+ok   light COMMENT on BG
+ok   light COMMENT on FLOAT
+ok   light KEYWORD on BG
+ok   light KEYWORD on CURSOR_LINE
+ok   light KEYWORD on FLOAT
+ok   light KEYWORD on PANEL_NC
+ok   light FAINT on BG
+ok   light FAINT on FLOAT
+ok   light RED on BG
+ok   light RED on FLOAT
+ok   light PANEL_DIM on PANEL
+ok   light PANEL_GREEN on PANEL
+ok   light PANEL_RED on PANEL
+ok   light MARK on FLOAT
+ok   light ON_ACCENT on INC_SEARCH
+ok   light ON_SEARCH on SEARCH
+ok   light ON_STRONG on GREEN
+ok   light ON_STRONG on PURPLE
+ok   light ON_STRONG on CYAN
+ok   light DIM on PANEL_NC
+ok   light FAINT on PANEL_NC
+ok   light KEYWORD on BAND
+ok   light COMMENT on BAND
+ok   light RED on BAND
+ok   light FG on BAND
+ok   light FUNCTION on BAND
+ok   light PURPLE on BAND
+ok   light FAINT on BAND
+ok   light BORDER on FLOAT
+ok   light SELECTION on BG
+ok   light FLOAT on BG
+ok   light SHADOW on BG
+ok   light PILL on PANEL
 ok   StatusLineDim is PANEL_DIM on the bar's background, not bold: carat-dark on the terminal's background
 ok   StatusLineDim shares the bar's background: carat-dark on the terminal's background
 ok   StatusLineDim is PANEL_DIM on the bar's background, not bold: carat-dark on the theme's background
 ok   StatusLineDim shares the bar's background: carat-dark on the theme's background
-ok   PANEL_DIM reads on the bar at 24 bits, 256 colors, and 16 colors: carat-dark [540, 518, 1667]
+ok   PANEL_DIM reads on the bar at 24 bits, 256 colors, and 16 colors: carat-dark [620, 478, 1667]
 ok   StatusLine leads in bold and StatusLineDim does not at 16 colors: carat-dark
 ok   StatusLineDim is PANEL_DIM on the bar's background, not bold: carat-light on the terminal's background
 ok   StatusLineDim shares the bar's background: carat-light on the terminal's background
 ok   StatusLineDim is PANEL_DIM on the bar's background, not bold: carat-light on the theme's background
 ok   StatusLineDim shares the bar's background: carat-light on the theme's background
-ok   PANEL_DIM reads on the bar at 24 bits, 256 colors, and 16 colors: carat-light [493, 479, 1667]
+ok   PANEL_DIM reads on the bar at 24 bits, 256 colors, and 16 colors: carat-light [553, 508, 1667]
 ok   StatusLine leads in bold and StatusLineDim does not at 16 colors: carat-light
+ok   StatusLineDim is PANEL_DIM on the bar's background, not bold: carat-blue on the terminal's background
+ok   StatusLineDim shares the bar's background: carat-blue on the terminal's background
+ok   StatusLineDim is PANEL_DIM on the bar's background, not bold: carat-blue on the theme's background
+ok   StatusLineDim shares the bar's background: carat-blue on the theme's background
+ok   PANEL_DIM reads on the bar at 24 bits, 256 colors, and 16 colors: carat-blue [540, 518, 1667]
+ok   StatusLine leads in bold and StatusLineDim does not at 16 colors: carat-blue
 ok   StatusLineDim is PANEL_DIM on the bar's background, not bold: one_dark on the terminal's background
 ok   StatusLineDim shares the bar's background: one_dark on the terminal's background
 ok   StatusLineDim is PANEL_DIM on the bar's background, not bold: one_dark on the theme's background
@@ -161,12 +377,14 @@ ok   StatusLineDim is PANEL_DIM on the bar's background, not bold: light_plus on
 ok   StatusLineDim shares the bar's background: light_plus on the theme's background
 ok   PANEL_DIM reads on the bar at 24 bits, 256 colors, and 16 colors: light_plus [487, 555, 939]
 ok   StatusLine leads in bold and StatusLineDim does not at 16 colors: light_plus
-ok   the carat themes' PANEL_DIM are the design's values
+ok   carat-blue's PANEL_DIM are the design's values
 ok   the bar's quiet group is named StatusLineDim and is a UI group
 ok   carat-dark on the theme background: the selected tab reads at a glance
 ok   carat-dark on the terminal background: the selected tab reads at a glance
 ok   carat-light on the theme background: the selected tab reads at a glance
 ok   carat-light on the terminal background: the selected tab reads at a glance
+ok   carat-blue on the theme background: the selected tab reads at a glance
+ok   carat-blue on the terminal background: the selected tab reads at a glance
 ok   one_dark on the theme background: the selected tab reads at a glance
 ok   one_dark on the terminal background: the selected tab reads at a glance
 ok   one_light on the theme background: the selected tab reads at a glance
@@ -179,6 +397,8 @@ ok   carat-dark on the cursor line on the terminal's background at 24 bits
 ok   carat-dark on the cursor line on the terminal's background at 256 colors
 ok   carat-light on the cursor line on the terminal's background at 24 bits
 ok   carat-light on the cursor line on the terminal's background at 256 colors
+ok   carat-blue on the cursor line on the terminal's background at 24 bits
+ok   carat-blue on the cursor line on the terminal's background at 256 colors
 ok   one_dark on the cursor line on the terminal's background at 24 bits
 ok   one_dark on the cursor line on the terminal's background at 256 colors
 ok   one_light on the cursor line on the terminal's background at 24 bits
@@ -191,6 +411,8 @@ ok   carat-dark on the cursor line on the theme's background at 24 bits
 ok   carat-dark on the cursor line on the theme's background at 256 colors
 ok   carat-light on the cursor line on the theme's background at 24 bits
 ok   carat-light on the cursor line on the theme's background at 256 colors
+ok   carat-blue on the cursor line on the theme's background at 24 bits
+ok   carat-blue on the cursor line on the theme's background at 256 colors
 ok   one_dark on the cursor line on the theme's background at 24 bits
 ok   one_dark on the cursor line on the theme's background at 256 colors
 ok   one_light on the cursor line on the theme's background at 24 bits
@@ -223,22 +445,29 @@ ok   The guides order below Comment: carat-light on the background at 24 bits
 ok   The guides order below Comment: carat-light on the background at 256 colors
 ok   The guides order below Comment: carat-light on the cursor line at 24 bits
 ok   The guides order below Comment: carat-light on the cursor line at 256 colors
-ok   The guide colors: carat-dark
-ok   The guide colors: carat-light
-ok   The whitespace marks take the guide color: carat-dark
-ok   The whitespace marks take the guide color: carat-light
+ok   The guides order below Comment: carat-blue on the background at 24 bits
+ok   The guides order below Comment: carat-blue on the background at 256 colors
+ok   The guides order below Comment: carat-blue on the cursor line at 24 bits
+ok   The guides order below Comment: carat-blue on the cursor line at 256 colors
+ok   The guide colors: carat-blue dark
+ok   The guide colors: carat-blue light
+ok   The whitespace marks take the guide color: carat-blue dark
+ok   The whitespace marks take the guide color: carat-blue light
 ok   The whitespace marks take the guide color: one_dark
 ok   The whitespace marks take the guide color: one_light
 ok   The whitespace marks take the guide color: dark_plus
 ok   The whitespace marks take the guide color: light_plus
-ok   The border colors: carat-dark
-ok   The border colors: carat-light
+ok   The border colors: carat-blue dark
+ok   The border colors: carat-blue light
 ok   WinSeparator is the quiet border tone: carat-dark
 ok   WinSeparator stays visible on the editor: carat-dark at 24 bits
 ok   WinSeparator stays visible on the editor: carat-dark at 256 colors
 ok   WinSeparator is the quiet border tone: carat-light
 ok   WinSeparator stays visible on the editor: carat-light at 24 bits
 ok   WinSeparator stays visible on the editor: carat-light at 256 colors
+ok   WinSeparator is the quiet border tone: carat-blue
+ok   WinSeparator stays visible on the editor: carat-blue at 24 bits
+ok   WinSeparator stays visible on the editor: carat-blue at 256 colors
 ok   WinSeparator is the quiet border tone: one_dark
 ok   WinSeparator is the quiet border tone: one_light
 ok   WinSeparator is the quiet border tone: dark_plus
@@ -251,19 +480,25 @@ ok   The border stays apart from the float: carat-light on the float at 24 bits
 ok   The border stays apart from the float: carat-light on the float at 256 colors
 ok   The border stays apart from the float: carat-light on the cursor line at 24 bits
 ok   The border stays apart from the float: carat-light on the cursor line at 256 colors
+ok   The border stays apart from the float: carat-blue on the float at 24 bits
+ok   The border stays apart from the float: carat-blue on the float at 256 colors
+ok   The border stays apart from the float: carat-blue on the cursor line at 24 bits
+ok   The border stays apart from the float: carat-blue on the cursor line at 256 colors
 ok   the borders' ratios on the float: 1.77:1 and 1.74:1 dark, 1.36:1 and 1.32:1 light, rounded down
-ok   The search colors: carat-dark
-ok   The search colors: carat-light
+ok   The search colors: carat-blue dark
+ok   The search colors: carat-blue light
 ok   The light selection shows: #c2ccef at 1.5:1 or more from the background, above the old 1.26:1
-ok   The panel colors: carat-dark
-ok   The panel colors: carat-light
-ok   The panel colors: carat-light's tab row, inactive bar, and floats are #eceef3
-ok   The panel colors: carat-dark's panels are index 233 at 256 colors
-ok   carat-dark's background is the nearest index 234
+ok   The panel colors: carat-blue dark
+ok   The panel colors: carat-blue light
+ok   The panel colors: carat-blue light's tab row, inactive bar, and floats are #eceef3
+ok   The panel colors: carat-blue dark's panels are index 233 at 256 colors
+ok   carat-blue dark's background is the nearest index 234
 ok   The git sign groups are green, cyan, and red: carat-dark
 ok   the git sign groups share the sign column's background: carat-dark
 ok   The git sign groups are green, cyan, and red: carat-light
 ok   the git sign groups share the sign column's background: carat-light
+ok   The git sign groups are green, cyan, and red: carat-blue
+ok   the git sign groups share the sign column's background: carat-blue
 ok   The git sign groups are green, cyan, and red: one_dark
 ok   the git sign groups share the sign column's background: one_dark
 ok   The git sign groups are green, cyan, and red: one_light
@@ -289,6 +524,9 @@ ok   MsgDim has no background of its own: carat-dark
 ok   the message groups' colors: carat-light
 ok   the message groups' attributes: carat-light
 ok   MsgDim has no background of its own: carat-light
+ok   the message groups' colors: carat-blue
+ok   the message groups' attributes: carat-blue
+ok   MsgDim has no background of its own: carat-blue
 ok   the message groups' colors: one_dark
 ok   the message groups' attributes: one_dark
 ok   MsgDim has no background of its own: one_dark
@@ -304,6 +542,7 @@ ok   MsgDim has no background of its own: light_plus
 ok   the dim message group's name
 ok   Folded is dim at every depth, with no background and no attributes: carat-dark
 ok   Folded is dim at every depth, with no background and no attributes: carat-light
+ok   Folded is dim at every depth, with no background and no attributes: carat-blue
 ok   Folded is dim at every depth, with no background and no attributes: one_dark
 ok   Folded is dim at every depth, with no background and no attributes: one_light
 ok   Folded is dim at every depth, with no background and no attributes: dark_plus
@@ -311,6 +550,7 @@ ok   Folded is dim at every depth, with no background and no attributes: light_p
 ok   the fold row's group is named Folded and is a UI group
 ok   The command pill is cyan: carat-dark
 ok   The command pill is cyan: carat-light
+ok   The command pill is cyan: carat-blue
 ok   The command pill is cyan: one_dark
 ok   The command pill is cyan: one_light
 ok   The command pill is cyan: dark_plus
@@ -319,6 +559,8 @@ ok   carat-dark: the terminal's background leaves the text color and background 
 ok   The cursor line on the terminal's background: carat-dark's Normal takes the palette's text color over CursorLine's background
 ok   carat-light: the terminal's background leaves the text color and background to it at 256 colors too
 ok   The cursor line on the terminal's background: carat-light's Normal takes the palette's text color over CursorLine's background
+ok   carat-blue: the terminal's background leaves the text color and background to it at 256 colors too
+ok   The cursor line on the terminal's background: carat-blue's Normal takes the palette's text color over CursorLine's background
 ok   one_dark: the terminal's background leaves the text color and background to it at 256 colors too
 ok   The cursor line on the terminal's background: one_dark's Normal takes the palette's text color over CursorLine's background
 ok   one_light: the terminal's background leaves the text color and background to it at 256 colors too
@@ -333,6 +575,7 @@ ok   at 16 colors the cursor line underlines a group without a background
 ok   at 16 colors a painted theme keeps Normal's background on the cursor line
 ok   carat-dark: at 16 colors the painted cursor line keeps the background
 ok   carat-light: at 16 colors the painted cursor line keeps the background
+ok   carat-blue: at 16 colors the painted cursor line keeps the background
 ok   one_dark: at 16 colors the painted cursor line keeps the background
 ok   one_light: at 16 colors the painted cursor line keeps the background
 ok   dark_plus: at 16 colors the painted cursor line keeps the background
@@ -351,6 +594,10 @@ ok   carat-light: the sidebar's background is PanelNC's
 ok   carat-light: on the terminal's background the sidebar takes the palette's text color
 ok   carat-light: the sidebar layer meets the contrast rule at 24 bits
 ok   carat-light: the sidebar layer meets the contrast rule at 256 colors
+ok   carat-blue: the sidebar's background is PanelNC's
+ok   carat-blue: on the terminal's background the sidebar takes the palette's text color
+ok   carat-blue: the sidebar layer meets the contrast rule at 24 bits
+ok   carat-blue: the sidebar layer meets the contrast rule at 256 colors
 ok   one_dark: the sidebar's background is PanelNC's
 ok   one_dark: on the terminal's background the sidebar takes the palette's text color
 ok   one_dark: the sidebar layer meets the contrast rule at 24 bits
@@ -375,9 +622,9 @@ ok   carat-dark: @markup.heading.title is the text color and bold at 24 bits and
 ok   carat-dark: the minor heading and the strike are dim
 ok   carat-dark: @markup.quote is dim and italic
 ok   carat-dark: @markup.mark is faint, as the line numbers are
-ok   carat-dark: @markup.raise is the text color on NormalFloat's background
-ok   carat-dark: @markup.raise.label is faint on the raise
-ok   carat-dark: @markup.raw is the text color on the raise, not the string color
+ok   carat-dark: @markup.raise is the text color on BAND
+ok   carat-dark: @markup.raise.label is faint on BAND
+ok   carat-dark: @markup.raw is the text color on RAISE, not the string color
 ok   carat-dark: @markup.link.label is the text color underlined, not cyan
 ok   carat-dark: strong, italic, and the raw block keep their looks
 ok   carat-light: @markup.heading is the text color, not blue, bold only at 16 colors
@@ -385,19 +632,29 @@ ok   carat-light: @markup.heading.title is the text color and bold at 24 bits an
 ok   carat-light: the minor heading and the strike are dim
 ok   carat-light: @markup.quote is dim and italic
 ok   carat-light: @markup.mark is faint, as the line numbers are
-ok   carat-light: @markup.raise is the text color on NormalFloat's background
-ok   carat-light: @markup.raise.label is faint on the raise
-ok   carat-light: @markup.raw is the text color on the raise, not the string color
+ok   carat-light: @markup.raise is the text color on BAND
+ok   carat-light: @markup.raise.label is faint on BAND
+ok   carat-light: @markup.raw is the text color on RAISE, not the string color
 ok   carat-light: @markup.link.label is the text color underlined, not cyan
 ok   carat-light: strong, italic, and the raw block keep their looks
+ok   carat-blue: @markup.heading is the text color, not blue, bold only at 16 colors
+ok   carat-blue: @markup.heading.title is the text color and bold at 24 bits and at 16 colors
+ok   carat-blue: the minor heading and the strike are dim
+ok   carat-blue: @markup.quote is dim and italic
+ok   carat-blue: @markup.mark is faint, as the line numbers are
+ok   carat-blue: @markup.raise is the text color on BAND
+ok   carat-blue: @markup.raise.label is faint on BAND
+ok   carat-blue: @markup.raw is the text color on RAISE, not the string color
+ok   carat-blue: @markup.link.label is the text color underlined, not cyan
+ok   carat-blue: strong, italic, and the raw block keep their looks
 ok   one_dark: @markup.heading is the text color, not blue, bold only at 16 colors
 ok   one_dark: @markup.heading.title is the text color and bold at 24 bits and at 16 colors
 ok   one_dark: the minor heading and the strike are dim
 ok   one_dark: @markup.quote is dim and italic
 ok   one_dark: @markup.mark is faint, as the line numbers are
-ok   one_dark: @markup.raise is the text color on NormalFloat's background
-ok   one_dark: @markup.raise.label is faint on the raise
-ok   one_dark: @markup.raw is the text color on the raise, not the string color
+ok   one_dark: @markup.raise is the text color on BAND
+ok   one_dark: @markup.raise.label is faint on BAND
+ok   one_dark: @markup.raw is the text color on RAISE, not the string color
 ok   one_dark: @markup.link.label is the text color underlined, not cyan
 ok   one_dark: strong, italic, and the raw block keep their looks
 ok   one_light: @markup.heading is the text color, not blue, bold only at 16 colors
@@ -405,9 +662,9 @@ ok   one_light: @markup.heading.title is the text color and bold at 24 bits and 
 ok   one_light: the minor heading and the strike are dim
 ok   one_light: @markup.quote is dim and italic
 ok   one_light: @markup.mark is faint, as the line numbers are
-ok   one_light: @markup.raise is the text color on NormalFloat's background
-ok   one_light: @markup.raise.label is faint on the raise
-ok   one_light: @markup.raw is the text color on the raise, not the string color
+ok   one_light: @markup.raise is the text color on BAND
+ok   one_light: @markup.raise.label is faint on BAND
+ok   one_light: @markup.raw is the text color on RAISE, not the string color
 ok   one_light: @markup.link.label is the text color underlined, not cyan
 ok   one_light: strong, italic, and the raw block keep their looks
 ok   dark_plus: @markup.heading is the text color, not blue, bold only at 16 colors
@@ -415,9 +672,9 @@ ok   dark_plus: @markup.heading.title is the text color and bold at 24 bits and 
 ok   dark_plus: the minor heading and the strike are dim
 ok   dark_plus: @markup.quote is dim and italic
 ok   dark_plus: @markup.mark is faint, as the line numbers are
-ok   dark_plus: @markup.raise is the text color on NormalFloat's background
-ok   dark_plus: @markup.raise.label is faint on the raise
-ok   dark_plus: @markup.raw is the text color on the raise, not the string color
+ok   dark_plus: @markup.raise is the text color on BAND
+ok   dark_plus: @markup.raise.label is faint on BAND
+ok   dark_plus: @markup.raw is the text color on RAISE, not the string color
 ok   dark_plus: @markup.link.label is the text color underlined, not cyan
 ok   dark_plus: strong, italic, and the raw block keep their looks
 ok   light_plus: @markup.heading is the text color, not blue, bold only at 16 colors
@@ -425,16 +682,18 @@ ok   light_plus: @markup.heading.title is the text color and bold at 24 bits and
 ok   light_plus: the minor heading and the strike are dim
 ok   light_plus: @markup.quote is dim and italic
 ok   light_plus: @markup.mark is faint, as the line numbers are
-ok   light_plus: @markup.raise is the text color on NormalFloat's background
-ok   light_plus: @markup.raise.label is faint on the raise
-ok   light_plus: @markup.raw is the text color on the raise, not the string color
+ok   light_plus: @markup.raise is the text color on BAND
+ok   light_plus: @markup.raise.label is faint on BAND
+ok   light_plus: @markup.raw is the text color on RAISE, not the string color
 ok   light_plus: @markup.link.label is the text color underlined, not cyan
 ok   light_plus: strong, italic, and the raw block keep their looks
-ok   the tones take the current palettes' values: no new colour
+ok   the tones take carat-blue's values, the raise's ground its BAND
 ok   carat-dark in a float at 24 bits
 ok   carat-dark in a float at 256 colors
 ok   carat-light in a float at 24 bits
 ok   carat-light in a float at 256 colors
+ok   carat-blue in a float at 24 bits
+ok   carat-blue in a float at 256 colors
 ok   one_dark in a float at 24 bits
 ok   one_dark in a float at 256 colors
 ok   one_light in a float at 24 bits
@@ -447,6 +706,8 @@ ok   carat-dark's selected menu row at 24 bits
 ok   carat-dark's selected menu row at 256 colors
 ok   carat-light's selected menu row at 24 bits
 ok   carat-light's selected menu row at 256 colors
+ok   carat-blue's selected menu row at 24 bits
+ok   carat-blue's selected menu row at 256 colors
 ok   one_dark's selected menu row at 24 bits
 ok   one_dark's selected menu row at 256 colors
 ok   one_light's selected menu row at 24 bits
@@ -459,6 +720,8 @@ ok   carat-dark's selected menu row at 16 colors on the terminal's background
 ok   carat-dark's selected menu row at 16 colors on the theme's background
 ok   carat-light's selected menu row at 16 colors on the terminal's background
 ok   carat-light's selected menu row at 16 colors on the theme's background
+ok   carat-blue's selected menu row at 16 colors on the terminal's background
+ok   carat-blue's selected menu row at 16 colors on the theme's background
 ok   one_dark's selected menu row at 16 colors on the terminal's background
 ok   one_dark's selected menu row at 16 colors on the theme's background
 ok   one_light's selected menu row at 16 colors on the terminal's background
@@ -487,4 +750,4 @@ ok   vt100
 ok   xterm-color
 ok   a -16color name
 ok   another COLORTERM
-domain_theme: 489 passed, 0 failed
+domain_theme: 752 passed, 0 failed

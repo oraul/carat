@@ -30,7 +30,8 @@ module Carat
     # or more file windows, "always", or "never". indentguides draws a
     # guide at each shiftwidth level of file windows' indentation, in
     # indentguides_char, one character one column wide, the cursor's block
-    # in the solid SCOPE_GUIDE. winborder is the
+    # in the solid SCOPE_GUIDE; with indentguides_scope only that block's
+    # guide is drawn (option.indentguides scope). winborder is the
     # border style of floats, Neovim's option (BorderStyle). jumptab is
     # "replace" when a jump takes the tab of the buffer it leaves, or
     # "keep", Vim's behavior. gt is "buffers" when gt and gT move between
@@ -42,7 +43,7 @@ module Carat
     # come from option lines of the configuration, and :set changes them
     # through problem and assign, as a line does. A Struct record:
     # mutable, with a reader and a writer per member.
-    class Options < Struct.new(:number, :relativenumber, :tabstop, :shiftwidth, :expandtab, :autoindent, :scroll, :scrolloff, :icons, :timeoutlen, :undolevels, :theme, :background, :syntax_on, :ignorecase, :smartcase, :hlsearch, :incsearch, :hidden, :startscreen, :reducedmotion, :cursorline, :keyhints_delay, :layout_left_width, :layout_right_width, :layout_panel_height, :breadcrumbs, :indentguides, :indentguides_char, :winborder, :jumptab, :gt, :showtabline, :list, :listchars, keyword_init: true)
+    class Options < Struct.new(:number, :relativenumber, :tabstop, :shiftwidth, :expandtab, :autoindent, :scroll, :scrolloff, :icons, :timeoutlen, :undolevels, :theme, :background, :syntax_on, :ignorecase, :smartcase, :hlsearch, :incsearch, :hidden, :startscreen, :reducedmotion, :cursorline, :keyhints_delay, :layout_left_width, :layout_right_width, :layout_panel_height, :breadcrumbs, :indentguides, :indentguides_scope, :indentguides_char, :winborder, :jumptab, :gt, :showtabline, :list, :listchars, keyword_init: true)
       # @rbs @number: bool
       # @rbs @relativenumber: bool
       # @rbs @tabstop: Integer
@@ -71,6 +72,7 @@ module Carat
       # @rbs @layout_panel_height: Integer
       # @rbs @breadcrumbs: String
       # @rbs @indentguides: bool
+      # @rbs @indentguides_scope: bool
       # @rbs @indentguides_char: String
       # @rbs @winborder: String
       # @rbs @jumptab: String
@@ -89,7 +91,7 @@ module Carat
       # draws no guides.
       #: () -> void
       def initialize
-        super(number: false, relativenumber: false, tabstop: 8, shiftwidth: 8, expandtab: false, autoindent: false, scroll: 0, scrolloff: 0, icons: "unicode", timeoutlen: 1000, undolevels: 1000, theme: Themes::DEFAULT, background: "theme", syntax_on: true, ignorecase: false, smartcase: false, hlsearch: true, incsearch: true, hidden: true, startscreen: true, reducedmotion: false, cursorline: false, keyhints_delay: KEYHINTS_DELAY, layout_left_width: 0, layout_right_width: 0, layout_panel_height: 0, breadcrumbs: "auto", indentguides: false, indentguides_char: GUIDE_CHAR, winborder: BorderStyle::DEFAULT, jumptab: JUMPTAB_KEEP, gt: GT_TAB_PAGES, showtabline: SHOWTABLINE_ONLY, list: false, listchars: LISTCHARS)
+        super(number: false, relativenumber: false, tabstop: 8, shiftwidth: 8, expandtab: false, autoindent: false, scroll: 0, scrolloff: 0, icons: "unicode", timeoutlen: 1000, undolevels: 1000, theme: Themes::DEFAULT, background: "theme", syntax_on: true, ignorecase: false, smartcase: false, hlsearch: true, incsearch: true, hidden: true, startscreen: true, reducedmotion: false, cursorline: false, keyhints_delay: KEYHINTS_DELAY, layout_left_width: 0, layout_right_width: 0, layout_panel_height: 0, breadcrumbs: "auto", indentguides: false, indentguides_scope: false, indentguides_char: GUIDE_CHAR, winborder: BorderStyle::DEFAULT, jumptab: JUMPTAB_KEEP, gt: GT_TAB_PAGES, showtabline: SHOWTABLINE_ONLY, list: false, listchars: LISTCHARS)
       end
 
       # The options a configuration line may set, by name, with the kind
@@ -98,10 +100,10 @@ module Carat
       KINDS = {
         "number" => "bool", "relativenumber" => "bool", "expandtab" => "bool", "autoindent" => "bool",
         "ignorecase" => "bool", "smartcase" => "bool", "hlsearch" => "bool", "incsearch" => "bool", "hidden" => "bool", "wrap" => "bool",
-        "startscreen" => "bool", "reducedmotion" => "bool", "cursorline" => "bool", "indentguides" => "bool", "list" => "bool",
+        "startscreen" => "bool", "reducedmotion" => "bool", "cursorline" => "bool", "list" => "bool",
         "tabstop" => "integer", "shiftwidth" => "integer", "scroll" => "integer", "scrolloff" => "integer", "timeoutlen" => "integer", "undolevels" => "integer", "keyhints.delay" => "integer", "showtabline" => "integer",
         "layout.left_width" => "integer", "layout.right_width" => "integer", "layout.panel_height" => "integer",
-        "clipboard" => "string", "icons" => "string", "theme" => "string", "background" => "string", "breadcrumbs" => "string", "indentguides.char" => "string", "winborder" => "string", "jumptab" => "string", "gt" => "string", "listchars" => "string"
+        "clipboard" => "string", "icons" => "string", "theme" => "string", "background" => "string", "breadcrumbs" => "string", "indentguides" => "string", "indentguides.char" => "string", "winborder" => "string", "jumptab" => "string", "gt" => "string", "listchars" => "string"
       }
 
       # The key hints' default wait in milliseconds and the longest one; 0
@@ -112,6 +114,10 @@ module Carat
       # The modes of breadcrumbs: the winbar shows with two or more file
       # windows, on every file window, or never.
       BREADCRUMBS = ["auto", "always", "never"]
+
+      # The words of option.indentguides: every guide, none, or the guide of
+      # the cursor's block alone.
+      GUIDE_MODES = ["true", "false", "scope"]
 
       # The modes of jumptab: a jump to a buffer with no tab takes the tab
       # of the buffer it leaves, or keeps it beside the target, as Vim.
@@ -304,6 +310,7 @@ module Carat
       def problem(name, key, word)
         case name
         when "listchars" then listchars?(word) ? "" : "#{key} takes tab:xy, trail:x, and nbsp:x, comma-separated, each one column wide"
+        when "indentguides" then GUIDE_MODES.include?(word) ? "" : "#{key} takes true, false, or scope"
         when "indentguides.char" then Options.guide_char?(word) ? "" : "#{key} takes one character one column wide"
         when "tabstop" then range_problem(key, word, 1, WIDTH_MAX)
         when "shiftwidth" then range_problem(key, word, 0, WIDTH_MAX)
@@ -343,7 +350,9 @@ module Carat
         when "startscreen" then self.startscreen = flag
         when "reducedmotion" then self.reducedmotion = flag
         when "cursorline" then self.cursorline = flag
-        when "indentguides" then self.indentguides = flag
+        when "indentguides"
+          self.indentguides = word != "false"
+          self.indentguides_scope = word == "scope"
         when "list" then self.list = flag
         when "listchars" then self.listchars = word
         when "indentguides.char" then self.indentguides_char = word
@@ -383,7 +392,7 @@ module Carat
         when "startscreen" then startscreen.to_s
         when "reducedmotion" then reducedmotion.to_s
         when "cursorline" then cursorline.to_s
-        when "indentguides" then indentguides.to_s
+        when "indentguides" then indentguides_scope ? "scope" : indentguides.to_s
         when "list" then list.to_s
         when "listchars" then listchars
         when "indentguides.char" then indentguides_char
