@@ -333,12 +333,12 @@ module Carat
         count = 0
         i = 0
         while i < buffers.length
-          count += 1 if buffers[i].kept
+          count += 1 if buffer_at(i).kept
           i += 1
         end
         i = 0
         while count > KEPT_LIMIT && i < buffers.length
-          candidate = buffers[i]
+          candidate = buffer_at(i)
           if candidate.kept && !tabs.shown?(candidate)
             candidate.kept = false
             count -= 1

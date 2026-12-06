@@ -30,14 +30,13 @@ module DriversReadingRebuildTest
     out.join("\n") + "\n"
   end
 
-  # An editor over the real runner on the clock given, on notes.md holding
-  # text, its reading view shown in a window of 80 columns.
-  def self.session(text, runner_clock)
+  # An editor over the runner given, on notes.md holding text, its reading
+  # view shown in a window of 80 columns.
+  def self.session(text, runner)
     files = Carat::Doubles::MemoryFiles.new
     files.put("notes.md", text)
     clock = Carat::Doubles::ManualClock.new
     terminal = Carat::Doubles::FakeTerminal.new(clock: clock, rows: 24, cols: 80)
-    runner = Carat::Drivers::FiberRunner.new(clock: runner_clock)
     config = Carat::Doubles::FixedConfig.new(value: Carat::Doubles::FixedConfig.defaults)
     assembly = Carat::Adapters::EditorAssembly.new(terminal: terminal, clock: clock, files: files, config: config, processes: Carat::Doubles::FakeProcesses.new, messages: Carat::Doubles::MemoryQueue.new, completions: Carat::Doubles::FixedCompletions.new, tasks: runner, plugin_list: [])
     assembly.screen_presenter.enter
@@ -45,7 +44,7 @@ module DriversReadingRebuildTest
     assembly.render(24, 80)
     assembly.toggle_reading.call(assembly.state)
     assembly.render(24, 80)
-    [assembly, runner]
+    assembly
   end
 
   # Whether the runner holds a rebuild of the reading view.
@@ -89,7 +88,8 @@ module DriversReadingRebuildTest
     # runner's limit, and the new rows are applied at the end.
     # markdown-reading, scenario "A large source is formatted in slices".
     real = Carat::Drivers::MonotonicClock.new
-    assembly, runner = session(big_source, real)
+    runner = Carat::Drivers::FiberRunner.new(clock: real)
+    assembly = session(big_source, runner)
     state = assembly.state
     old = state.buffer.lines[0]
     write_source(assembly)
@@ -118,7 +118,8 @@ module DriversReadingRebuildTest
     # is wrapped at the new width.
     # markdown-reading, scenario "A resize is debounced and a newer one wins".
     pace = Carat::Doubles::ManualClock.new
-    assembly, runner = session("# Notes\n\nA paragraph that is long enough to wrap at sixty columns wide.\n", pace)
+    runner = Carat::Drivers::FiberRunner.new(clock: pace)
+    assembly = session("# Notes\n\nA paragraph that is long enough to wrap at sixty columns wide.\n", runner)
     state = assembly.state
     before = state.buffer.lines.length
     assembly.render(24, 60)
@@ -135,7 +136,8 @@ module DriversReadingRebuildTest
     # Leaving the view cancels the task through the port, midway through
     # its slices, and nothing is applied.
     # markdown-reading, scenario "Leaving cancels".
-    assembly, runner = session(big_source, real)
+    runner = Carat::Drivers::FiberRunner.new(clock: real)
+    assembly = session(big_source, runner)
     state = assembly.state
     write_source(assembly)
     assembly.render(24, 80)
