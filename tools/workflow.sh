@@ -193,7 +193,7 @@ tdd() {
   all=$(grep -E '^- \[[ x]\] [0-9]' "$file")
   failed=0
   tab=$(printf '\t')
-  # The first task to name each normalized command owns it.
+  # The list of each test task and its normalized command, counted to find a shared command.
   owners=$(printf '%s\n' "$all" | while IFS= read -r l; do
     [ "$(field "$l" 3)" = test ] && printf '%s\t%s\n' "$(field "$l" 2)" "$(normal "$(field "$l" 4)")"
   done)
