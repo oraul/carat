@@ -51,6 +51,11 @@
 - [x] 13.1 Code comments still call the PmenuMatch accent a sapphire bar (finding: Code comments still call the PmenuMatch accent a sapphire bar) [review] (test: sh tools/glass_warm_docs_test.sh accent-comments)
 - [x] 13.2 The tasks group of glass_warm_docs_test.sh has no refusal row in tools_test.sh (finding: The tasks group of glass_warm_docs_test.sh has no refusal row in tools_test.sh) [review] (test: sh tools/tools_test.sh)
 
+## 9. Findings of review round 3
+
+- [ ] 14.1 Diff lines in Added, Removed, and Folded are no longer dimmed behind a modal float (finding: Diff lines in Added, Removed, and Folded are no longer dimmed behind a modal float) [review] (test: make test-one T=test/adapters_float_dim.rb)
+- [ ] 14.2 A background reported after the first frame does not trigger a redraw in the real loop (finding: A background reported after the first frame does not trigger a redraw in the real loop) [review] (test: make test-one T=test/adapters_input_controller_background.rb)
+
 ## Deferred by the delivery
 
 Sprint task 11 (hover and completion docs tables drawn frameless at the float's measure) waits on reading-nav's fit (its task 7), which has not merged: origin/main holds no reading-nav change. This change builds none of it, and it goes with its whole entry to docs/sprints/deferred.md through the outcome step.
