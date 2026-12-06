@@ -232,8 +232,7 @@ tdd() {
         continue ;;
     esac
     if greps "$arg"; then echo "refused $id: a grep of the source is no test"; failed=1; continue; fi
-    owner=$(printf '%s\n' "$owners" | awk -F "$tab" -v c="$(normal "$arg")" '$2 == c { print $1; exit }')
-    if [ -n "$owner" ] && [ "$owner" != "$id" ]; then echo "refused $id: repeats the test of $owner"; failed=1; continue; fi
+    sharers=$(printf '%s\n' "$owners" | awk -F "$tab" -v c="$(normal "$arg")" '$2 == c { n++ } END { print n + 0 }')
     scope="t$(printf '%s' "$id" | tr '.' '-')"
     red=$(printf '%s\n' "$log" | awk -v s="$scope" 'index($2, "test(" s "):") == 1 { print $1; exit }')
     green=$(printf '%s\n' "$log" | awk -v s="$scope" -v r="$red" '
@@ -241,6 +240,7 @@ tdd() {
       after && (index($2, "(" s "):") || index($2, "(" s ")!:")) && index($2, "test(") != 1 { last = $1 }
       END { print last }')
     if [ -z "$red" ] || [ -z "$green" ]; then echo "refused $id: no test($scope) commit before its fix"; failed=1; continue; fi
+    if [ "$sharers" -gt 1 ] && ! runs_at "$red^" "$arg"; then echo "refused $id: its shared test fails at the parent of its red commit $(printf '%.12s' "$red")"; failed=1; continue; fi
     redlog="$state/red-output"
     if runs_at "$red" "$arg" "$redlog"; then rm -f "$redlog"; echo "refused $id: its test passes at its red commit $(printf '%.12s' "$red")"; failed=1; continue; fi
     if hollow "$redlog" "$arg"; then rm -f "$redlog"; echo "refused $id: its test fails at its red commit only on a missing file or a load error"; failed=1; continue; fi
