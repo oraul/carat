@@ -125,4 +125,15 @@ ok   listchars that does not read
 ok   empty listchars draws no mark
 ok   a name that is no member has no value
 ok   Options.shipped reads config/default.caratrc alone
-domain_options_config: 127 passed, 0 failed
+ok   q leaves the view
+ok   i opens the source
+ok   a opens the source after the cursor
+ok   o opens the source on a new line
+ok   a key the scope does not bind
+ok   the shipped reading lines read cleanly
+ok   a bad keymap.reading line is reported with its file and line
+ok   a reading line binds in the reading keymap alone, in normal mode only
+ok   none removes a reading binding
+ok   a project file's reading line binds an action it may bind and is refused the rest, as its other lines are
+ok   only the allowed project line is bound in the reading keymap
+domain_options_config: 138 passed, 0 failed
