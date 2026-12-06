@@ -24,7 +24,7 @@ The user's requests of 2026-12-04 plan three sprints on track D; this is the sec
 - docs/design.md, docs/codebase-map.md, docs/actions.md, config/default.caratrc, and the backlog entry task 1 closes.
 - README.md: unchanged, the reading view's keys and look are not described there.
 - docs/compatibility.md: unchanged, theme 1 adds no Neovim command and changes none, and the keys of the later themes are recorded as those themes are applied
-- docs/architecture.md: unchanged, the change adds no layer, port, or use case kind; the rebuild uses the existing async port.
+- docs/architecture.md: the configuration's scopes name `keymap.reading` beside `keymap.pick`; the change adds no layer, port, or use case kind, and the rebuild uses the existing async port.
 - Every task is accepted beside its named test with `lh` 26.0, `j` 27.0, and `insert` 26.0 held (make bench-budget).
 - The change delivers no roadmap item of docs/architecture.md; it extends the markdown reading view that the reading-look change delivered.
 

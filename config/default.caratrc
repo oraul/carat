@@ -267,6 +267,13 @@ keymap.normal <leader>dd definition.peek
 # keymap.pick <keys> <action> binds in normal mode of a pick list's
 # buffer, as the definition pick list's, and in no editor mode.
 keymap.pick <CR> definition.choose
+# keymap.reading <keys> <action> binds in normal mode of a reading view's
+# buffer, and in no editor mode: q leaves the view, and i, a, and o open
+# the source at the cursor row's line in insert mode.
+keymap.reading q docs.toggle_reading
+keymap.reading i docs.edit_source
+keymap.reading a docs.edit_source_after
+keymap.reading o docs.edit_source_below
 keymap.normal <leader>ls layout.toggle_sidebar
 keymap.normal <leader>lr layout.toggle_right_sidebar
 keymap.normal <leader>lp layout.toggle_panel
