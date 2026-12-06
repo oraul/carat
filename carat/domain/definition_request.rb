@@ -10,9 +10,11 @@ module Carat
     # (UTF-16 code units, as the protocol counts them), setting arrived
     # for the editor to use them.
     # languages are those whose running server offers definitions.
-    # float_id is the peek float and pick_id the pick list, 0 for none. A
-    # Struct record built with no arguments.
-    class DefinitionRequest < Struct.new(:window_id, :buffer_id, :row, :col, :peek, :want, :sent, :sent_id, :language, :deadline, :arrived, :languages, :target_paths, :target_rows, :target_characters, :float_id, :pick_id, keyword_init: true)
+    # float_id is the peek float and pick_id the pick list, 0 for none, and
+    # outline_rows the heading rows of a reading view that the pick list
+    # lists when it is the view's outline (empty for a list of definitions).
+    # A Struct record built with no arguments.
+    class DefinitionRequest < Struct.new(:window_id, :buffer_id, :row, :col, :peek, :want, :sent, :sent_id, :language, :deadline, :arrived, :languages, :target_paths, :target_rows, :target_characters, :float_id, :pick_id, :outline_rows, keyword_init: true)
       # @rbs @window_id: Integer
       # @rbs @buffer_id: Integer
       # @rbs @row: Integer
@@ -30,6 +32,7 @@ module Carat
       # @rbs @target_characters: Array[Integer]
       # @rbs @float_id: Integer
       # @rbs @pick_id: Integer
+      # @rbs @outline_rows: Array[Integer]
 
       # The owner of the scratch buffers of the peek float, the pick list,
       # and the read-only views of files outside the project.
@@ -60,6 +63,7 @@ module Carat
         self.target_characters = []
         self.float_id = 0
         self.pick_id = 0
+        self.outline_rows = []
       end
 
       # Records an ask at the anchor under a new serial; targets not yet

@@ -76,6 +76,7 @@ module Carat
       #: (Domain::EditorState, Integer) -> void
       def pick(state, count)
         definition = @definition
+        definition.outline_rows.clear
         cwd = @files.cwd
         rows = [""]
         rows.clear

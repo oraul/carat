@@ -18,8 +18,9 @@ module Carat
     # (lit), which the reading surface draws with no label, and the names
     # of the footnotes in the order of their first use (notes) with whether
     # the icon set is plain (ascii), which number a reference and the marks
-    # it is drawn with, and whether a row is a heading's (headings), which
-    # the reading view's winbar names its section by (outline), and the
+    # it is drawn with, and the level of the heading a row starts (headings,
+    # 0 for any other row), which the reading view's winbar names its
+    # section by (outline) and its heading keys step by (levels), and the
     # source line each row is drawn from (sources, 0-based as a buffer's
     # rows are), which add_row takes from line_at, the line the reader is
     # on, and, for a paragraph or quote that flows several source lines
@@ -38,7 +39,7 @@ module Carat
       # @rbs @lit: Array[Integer]
       # @rbs @notes: Array[String]
       # @rbs @ascii: bool
-      # @rbs @headings: Array[bool]
+      # @rbs @headings: Array[Integer]
       # @rbs @sources: Array[Integer]
       # @rbs @flows: Array[Integer]
       # @rbs @line_at: Integer
@@ -57,7 +58,7 @@ module Carat
         self.lit = Array.new(0, 0)
         self.notes = []
         self.ascii = false
-        self.headings = Array.new(0, false)
+        self.headings = Array.new(0, 0)
         self.sources = Array.new(0, 0)
         self.flows = Array.new(0, 0)
         self.line_at = 0
@@ -94,7 +95,7 @@ module Carat
         blocks << block
         figures << false
         prefixes << ""
-        headings << false
+        headings << 0
         sources << line_at
         texts.length - 1
       end
@@ -157,13 +158,32 @@ module Carat
       # Whether a row is a heading's (the first row of a wrapped one).
       #: (Integer) -> bool
       def heading?(row)
+        headings[row] > 0
+      end
+
+      # The level of the heading a row starts, 1 to 6, 0 for any other row.
+      #: (Integer) -> Integer
+      def level(row)
         headings[row]
       end
 
-      # Marks a row as a heading's.
-      #: (Integer) -> void
-      def mark_heading(row)
-        headings[row] = true
+      # Marks a row as the first row of a heading of the level.
+      #: (Integer, Integer) -> void
+      def mark_heading(row, level)
+        headings[row] = level
+      end
+
+      # One level per row for Buffer#levels: the level of the heading a row
+      # starts, 0 for every other row.
+      #: () -> Array[Integer]
+      def levels
+        out = Array.new(0, 0)
+        row = 0
+        while row < texts.length
+          out << headings[row]
+          row += 1
+        end
+        out
       end
 
       # One string per row for Buffer#outline: a heading's row without its
@@ -174,7 +194,7 @@ module Carat
         out.clear
         row = 0
         while row < texts.length
-          out << (headings[row] ? texts[row].strip : "")
+          out << (headings[row] > 0 ? texts[row].strip : "")
           row += 1
         end
         out

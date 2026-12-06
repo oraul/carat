@@ -69,8 +69,10 @@ module Carat
     # none), cleared whenever the plugin replaces the lines. outline is a
     # reading view's headings, one string per row (a heading's text on its
     # row, "" on any other; NO_OUTLINE for every other buffer), which the winbar
-    # reads the section from. sources is a reading view's source line per
-    # row (NO_SOURCES for every other buffer), which the toggle back to the
+    # reads the section from, and levels the level of the heading each row
+    # starts (0 for any other row; NO_LEVELS for every other buffer), which
+    # the heading keys and the winbar's title read. sources is a reading
+    # view's source line per row (NO_SOURCES for every other buffer), which the toggle back to the
     # file reads the cursor's line from, and figures whether each row is a
     # figure's, a table's or a code band's (NO_FIGURES for every other
     # buffer), which the row ruler reads. locked is the message shown when an
@@ -82,7 +84,7 @@ module Carat
     # (nil for every other buffer): the rebuild compares the first two with the
     # width its window has now and the source's write. A Struct record: mutable,
     # with a reader and a writer per member.
-    class Buffer < Struct.new(:lines, :path, :line_ending, :saved_change, :owner, :title, :keymap, :sign_layers, :changes, :id, :transaction, :last_transaction, :closed_count, :feed, :undo, :filetype, :syntax, :syntax_cache, :global_marks, :last_cursor, :diagnostics, :diagnostic_marks, :styles, :readonly, :listed, :fold_lists, :marked_folds, :marked_fold_copies, :marked_row, :outline, :sources, :figures, :locked, :refused, :built_width, :built_save, :origin, keyword_init: true)
+    class Buffer < Struct.new(:lines, :path, :line_ending, :saved_change, :owner, :title, :keymap, :sign_layers, :changes, :id, :transaction, :last_transaction, :closed_count, :feed, :undo, :filetype, :syntax, :syntax_cache, :global_marks, :last_cursor, :diagnostics, :diagnostic_marks, :styles, :readonly, :listed, :fold_lists, :marked_folds, :marked_fold_copies, :marked_row, :outline, :levels, :sources, :figures, :locked, :refused, :built_width, :built_save, :origin, keyword_init: true)
       # @rbs @lines: Array[String]
       # @rbs @path: String?
       # @rbs @line_ending: String
@@ -113,6 +115,7 @@ module Carat
       # @rbs @marked_fold_copies: Array[untyped]
       # @rbs @marked_row: Integer
       # @rbs @outline: Array[String]
+      # @rbs @levels: Array[Integer]
       # @rbs @sources: Array[Integer]
       # @rbs @figures: Array[bool]
       # @rbs @locked: String
@@ -160,6 +163,7 @@ module Carat
         self.marked_fold_copies = []
         self.marked_row = -1
         self.outline = NO_OUTLINE
+        self.levels = NO_LEVELS
         self.sources = NO_SOURCES
         self.figures = NO_FIGURES
         self.locked = ""
@@ -308,6 +312,9 @@ module Carat
       # The outline of every buffer that is no reading view: one row with
       # no heading, shared, so a buffer costs no array for it.
       NO_OUTLINE = [""]
+      # The heading levels of every buffer that is no reading view, shared
+      # as NO_OUTLINE is.
+      NO_LEVELS = [0]
       # The source lines of every buffer that is no reading view, shared as
       # NO_OUTLINE is.
       NO_SOURCES = [0]
@@ -328,8 +335,8 @@ module Carat
       end
 
       # Gives a reading view the text of a new build in place: its rows,
-      # styles, outline, sources, and figures, formatted for a window of the
-      # width given. No edit of the lines is made (the lock stays), so no
+      # styles, outline, levels, sources, and figures, formatted for a window
+      # of the width given. No edit of the lines is made (the lock stays), so no
       # change is recorded; the change count moves, so what reads it sees a
       # new text, and the view stays unmodified.
       #: (DocsText, Integer, Integer) -> void
@@ -337,6 +344,7 @@ module Carat
         self.lines = docs.texts
         self.styles = docs.styles
         self.outline = docs.outline
+        self.levels = docs.levels
         self.sources = docs.sources
         self.figures = docs.figures
         self.built_width = width

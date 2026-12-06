@@ -206,9 +206,12 @@ In the Modes column, `visual` stands for the three visual maps, `visual`, `visua
 | `docs.edit_source` | normal | In a reading view (a `keymap.reading` binding, `i` by default), leave it for the source with the cursor on the source line of the view's cursor row, in insert mode before the cursor |
 | `docs.edit_source_after` | normal | In a reading view (`a` by default), leave it for the source in insert mode after the cursor |
 | `docs.edit_source_below` | normal | In a reading view (`o` by default), leave it for the source in insert mode on a new line below the cursor row's line |
+| `docs.next_heading` | normal | In a reading view (a `keymap.reading` binding, `]]` by default), move the cursor to the next heading of level 1 to 3 (the minor headings are no stops), count times, stopping at the last; the heading lands on the window's third row |
+| `docs.prev_heading` | normal | In a reading view (`[[` by default), move the cursor to the previous heading of level 1 to 3, count times, stopping at the first; the heading lands on the window's third row |
+| `docs.outline` | normal | In a reading view (`gO` by default), open the outline in the definition pick list: one row per heading, the deeper ones indented and dim, its cursor on the section the view's cursor is in; Enter lands the view on the heading, `q` or Esc closes it; `No headings` when the view has none |
 | `definition.jump` | normal | Ask the language server for the definition under the cursor and go there, adding the position left to the jump list; several targets open a pick list |
 | `definition.peek` | normal | Ask the language server for the definition under the cursor and show its source in a float, the cursor staying in the buffer |
-| `definition.choose` | normal | In the definition pick list (a `keymap.pick` binding, Enter by default), go to or peek at the target of the row under the cursor |
+| `definition.choose` | normal | In the definition pick list (a `keymap.pick` binding, Enter by default), go to or peek at the target of the row under the cursor; in a reading view's outline, land the view on the row's heading |
 | `jump.older` | normal | Go to the older position in the jump list, by the count |
 | `jump.newer` | normal | Go to the newer position in the jump list, by the count |
 | `palette.open` | normal | Open the command palette: every action and ex command with its key and description, filtered as you type at the `> ` prompt on the float's first row, Enter runs the selected one |

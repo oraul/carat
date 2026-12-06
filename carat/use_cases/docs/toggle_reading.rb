@@ -66,6 +66,7 @@ module Carat
         buffer = Domain::Buffer.from_docs(docs.texts, docs.styles)
         buffer.owner = Domain::Buffer::READING_OWNER
         buffer.outline = docs.outline
+        buffer.levels = docs.levels
         buffer.sources = docs.sources
         buffer.figures = docs.figures
         buffer.built_width = window.width

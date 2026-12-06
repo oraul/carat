@@ -675,6 +675,7 @@ Rules: `docs/architecture.md`, Use cases.
 
 - `carat/use_cases/actions/definition_handler.rb`: `DefinitionHandler`
 - `carat/use_cases/actions/docs_handler.rb`: `DocsHandler`
+- `carat/use_cases/actions/reading_nav_handler.rb`: `ReadingNavHandler`
 - `carat/use_cases/definitions/choose_definition.rb`: `ChooseDefinition`
 - `carat/use_cases/definitions/follow_definition.rb`: `FollowDefinition`
 - `carat/use_cases/definitions/open_definition_float.rb`: `OpenDefinitionFloat`
@@ -693,6 +694,9 @@ Rules: `docs/architecture.md`, Use cases.
 - `carat/use_cases/docs/show_signature.rb`: `ShowSignature`
 - `carat/use_cases/docs/toggle_reading.rb`: `ToggleReading`
 - `carat/use_cases/docs/edit_reading_source.rb`: `EditReadingSource`
+- `carat/use_cases/docs/land_on_heading.rb`: `LandOnHeading`
+- `carat/use_cases/docs/jump_heading.rb`: `JumpHeading`
+- `carat/use_cases/docs/show_outline.rb`: `ShowOutline`
 
 ## Adapters
 
