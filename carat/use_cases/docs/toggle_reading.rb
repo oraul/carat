@@ -1,6 +1,7 @@
 require_relative "../../domain/editor_state"
 require_relative "../../domain/buffer"
 require_relative "../../domain/buffer_list"
+require_relative "../../domain/keymap"
 require_relative "../../domain/markdown_text"
 require_relative "../../domain/docs_surface"
 require_relative "../../domain/color_depth"
@@ -31,9 +32,11 @@ module Carat
     # it, else in column 0, the scroll kept as above. Any other buffer, or
     # a file closed meanwhile, is refused with a message. The view is
     # locked with the message it is given, so every edit of it is refused
-    # (Buffer#locked).
+    # (Buffer#locked) and given the reading keymap, which HandleKey consults
+    # before the editor's keymap.
     class ToggleReading
       # @rbs @locked: String
+      # @rbs @keymap: Domain::Keymap
 
       NOT_MARKDOWN = "Not a Markdown buffer"
       CLOSED = "The Markdown file is closed"
@@ -42,13 +45,15 @@ module Carat
       attr_reader :buffers #: Domain::BufferList
       attr_reader :format_docs #: FormatDocs
       attr_reader :terminal #: Ports::TerminalPort
+      attr_reader :keymap #: Domain::Keymap
 
-      #: (buffers: Domain::BufferList, format_docs: FormatDocs, terminal: Ports::TerminalPort, locked: String) -> void
-      def initialize(buffers:, format_docs:, terminal:, locked:)
+      #: (buffers: Domain::BufferList, format_docs: FormatDocs, terminal: Ports::TerminalPort, locked: String, keymap: Domain::Keymap) -> void
+      def initialize(buffers:, format_docs:, terminal:, locked:, keymap:)
         @buffers = buffers
         @format_docs = format_docs
         @terminal = terminal
         @locked = locked
+        @keymap = keymap
       end
 
       #: (Domain::EditorState) -> Outcome
@@ -69,6 +74,7 @@ module Carat
         buffer.sources = docs.sources
         buffer.figures = docs.figures
         buffer.locked = @locked
+        buffer.keymap = @keymap
         buffer.title = Domain::Buffer::READING_TITLE + path
         @buffers.load(buffer)
         row = row_of(docs, line)

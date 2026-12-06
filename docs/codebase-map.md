@@ -668,7 +668,7 @@ Belongs: go to definition with its pick list and peek, hover, signature help, an
 
 Stays out: the wire exchange with a server (an adapter) and the language service records (entities).
 
-Uses: Buffer and edits, Configuration records, Dispatch and key handling, Editor state and messages, Ex commands and files, Frame and display, Grammar and keymap, Language service records, Outcome and concerns, Plugin contract, Plugin records, Port interfaces, Syntax and options, Syntax and themes, Windows and layout, Windows tabs and buffers
+Uses: Buffer and edits, Configuration records, Dispatch and key handling, Editor state and messages, Ex commands and files, Frame and display, Grammar and keymap, Language service records, Outcome and concerns, Plugin contract, Plugin records, Port interfaces, Syntax and options, Syntax and themes, Undo history, Windows and layout, Windows tabs and buffers
 
 Rules: `docs/architecture.md`, Use cases.
 
@@ -690,6 +690,7 @@ Rules: `docs/architecture.md`, Use cases.
 - `carat/use_cases/docs/show_hover.rb`: `ShowHover`
 - `carat/use_cases/docs/show_signature.rb`: `ShowSignature`
 - `carat/use_cases/docs/toggle_reading.rb`: `ToggleReading`
+- `carat/use_cases/docs/edit_reading_source.rb`: `EditReadingSource`
 
 ## Adapters
 

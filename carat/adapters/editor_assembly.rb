@@ -317,6 +317,8 @@ module Carat
       attr_reader :follow_hover #: UseCases::FollowHover
       attr_reader :pin_hover #: UseCases::PinHover
       attr_reader :toggle_reading #: UseCases::ToggleReading
+      attr_reader :reading_keymap #: Domain::Keymap
+      attr_reader :edit_reading_source #: UseCases::EditReadingSource
       attr_reader :definition #: Domain::DefinitionRequest
       attr_reader :resolve_inside #: UseCases::ResolveInside
       attr_reader :request_definition #: UseCases::RequestDefinition
@@ -480,7 +482,9 @@ module Carat
         @write_quit_all = UseCases::WriteQuitAll.new(save_all: @save_all, quit_all: @quit_all)
         @highlight_view = UseCases::HighlightView.new(syntax: @plugins.syntax)
         @format_docs = UseCases::FormatDocs.new(syntax: @plugins.syntax)
-        @toggle_reading = UseCases::ToggleReading.new(buffers: @buffers, format_docs: @format_docs, terminal: terminal, locked: Domain::Messages.reading_locked(leader))
+        @reading_keymap = Domain::Keymap.reading_from(value)
+        @toggle_reading = UseCases::ToggleReading.new(buffers: @buffers, format_docs: @format_docs, terminal: terminal, locked: Domain::Messages.reading_locked(leader), keymap: @reading_keymap)
+        @edit_reading_source = UseCases::EditReadingSource.new(toggle_reading: @toggle_reading, last_change: @last_change)
         show_docs = UseCases::ShowCompletionDocs.new(menu: @completion_menu, source: completions, open_float: @open_float, close_float: @close_float, format_docs: @format_docs)
         open_popup = UseCases::OpenCompletionPopup.new(menu: @completion_menu, open_float: @open_float, close_float: @close_float, close_completion: close_completion)
         @show_completion = UseCases::ShowCompletion.new(menu: @completion_menu, source: completions, open_popup: open_popup, close_completion: close_completion, show_docs: show_docs)
@@ -564,7 +568,7 @@ module Carat
         UseCases::FileHandler.register(@actions, save_file: @save_file, quit_all: @quit_all, write_quit_all: @write_quit_all)
         UseCases::BufferHandler.register(@actions, list_buffers: @list_buffers, switch_buffer: @switch_buffer, delete_buffer: @delete_buffer)
         UseCases::CompletionHandler.register(@actions, select_completion: select_completion, accept_completion: accept_completion, close_completion: close_completion, complete_word: @complete_word)
-        UseCases::DocsHandler.register(@actions, request_hover: @request_hover, pin_hover: @pin_hover, toggle_reading: @toggle_reading)
+        UseCases::DocsHandler.register(@actions, request_hover: @request_hover, pin_hover: @pin_hover, toggle_reading: @toggle_reading, edit_reading_source: @edit_reading_source)
         UseCases::DefinitionHandler.register(@actions, request_definition: @request_definition, choose_definition: @choose_definition, walk_jumps: @walk_jumps)
         @open_palette = UseCases::OpenPalette.new(actions: @actions, commands: @commands, keymap: @keymap, plugins: @plugins, palette: @palette, plugin_ui: @plugin_ui, search_prompt: @search_prompt)
         @wiring.record("open_palette", "actions", @actions)
