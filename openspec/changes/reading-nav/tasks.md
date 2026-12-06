@@ -36,7 +36,7 @@
 
 ## 7. Links (sprint task 5)
 
-- [ ] 7.1 Keep each link's target and its place in DocsText [sprint 5] (test: make test-one T=test/domain_reading_links.rb)
+- [x] 7.1 Keep each link's target and its place in DocsText [sprint 5] (test: make test-one T=test/domain_reading_links.rb)
 - [ ] 7.2 Step between links, show the target, follow it, and come back, with footnote jumps [sprint 5] (test: make test-one T=test/use_cases_reading_links.rb)
 
 ## 8. Search (sprint task 6)
