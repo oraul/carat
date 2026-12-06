@@ -998,11 +998,11 @@ module DomainThemeTest
     t.assert_equal([dark.bg(H::TODO), dark.fg(H::NORMAL_FLOAT)], [dark.bg(H::TODO + inside), dark.fg(H::MARKUP_STRONG + inside)], "a group with a background of its own keeps it in a float, one without a foreground takes NormalFloat's")
     # color-themes, scenario "The markup groups' looks": one_dark's heading,
     # strong, italic, code span, link text, and raw block.
-    t.assert_equal([0xabb2bf, 0, 0xabb2bf, D::Theme::BOLD, D::Theme::ITALIC, 0xabb2bf, 0xabb2bf, D::Theme::UNDERLINE, 0x959ca8], [painted.fg(H::MARKUP_HEADING), painted.attr(H::MARKUP_HEADING), painted.fg(H::MARKUP_STRONG), painted.attr(H::MARKUP_STRONG), painted.attr(H::MARKUP_ITALIC), painted.fg(H::MARKUP_RAW), painted.fg(H::MARKUP_LINK), painted.attr(H::MARKUP_LINK), painted.fg(H::MARKUP_RAW_BLOCK)], "one_dark's markup groups: plain headings, bold and italic text, code in the text color, underlined links in the text color, gray blocks")
+    t.assert_equal([0xabb2bf, D::Theme::BOLD, 0xabb2bf, D::Theme::BOLD, D::Theme::ITALIC, 0xabb2bf, 0xabb2bf, D::Theme::UNDERLINE, 0x959ca8], [painted.fg(H::MARKUP_HEADING), painted.attr(H::MARKUP_HEADING), painted.fg(H::MARKUP_STRONG), painted.attr(H::MARKUP_STRONG), painted.attr(H::MARKUP_ITALIC), painted.fg(H::MARKUP_RAW), painted.fg(H::MARKUP_LINK), painted.attr(H::MARKUP_LINK), painted.fg(H::MARKUP_RAW_BLOCK)], "one_dark's markup groups: bold headings, bold and italic text, code in the text color, underlined links in the text color, gray blocks")
 
     # Scenario: The reading tones' looks. On every palette the tones are
-    # the palette's own roles: the heading is the text color with no bold
-    # and no blue (bold only at 16 colors, where nothing else shows it),
+    # the palette's own roles: the heading is the text color, bold at every
+    # depth (content emphasis, as strong text is), and no blue,
     # the title is bold, the minor heading and the strike are
     # dim, the mark is faint, the raise is the text color on BAND, the band
     # label is faint on it, a link is the text color
@@ -1014,7 +1014,7 @@ module DomainThemeTest
       faint = tones.fg(H::LINE_NUMBER)
       bold = D::Theme::BOLD
       line = D::Theme::UNDERLINE
-      t.assert_equal([text, 0, bold, true], [tones.fg(H::MARKUP_HEADING), tones.attr(H::MARKUP_HEADING), tones.attr16(H::MARKUP_HEADING), tones.fg(H::MARKUP_HEADING) != tones.fg(H::DIRECTORY)], "#{name}: @markup.heading is the text color, not blue, bold only at 16 colors")
+      t.assert_equal([text, bold, bold, true], [tones.fg(H::MARKUP_HEADING), tones.attr(H::MARKUP_HEADING), tones.attr16(H::MARKUP_HEADING), tones.fg(H::MARKUP_HEADING) != tones.fg(H::DIRECTORY)], "#{name}: @markup.heading is the text color, not blue, bold at every depth")
       t.assert_equal([text, bold, bold], [tones.fg(H::MARKUP_TITLE), tones.attr(H::MARKUP_TITLE), tones.attr16(H::MARKUP_TITLE)], "#{name}: @markup.heading.title is the text color and bold at 24 bits and at 16 colors")
       t.assert_equal([dim, dim, 0, 0], [tones.fg(H::MARKUP_MINOR), tones.fg(H::MARKUP_STRIKE), tones.attr(H::MARKUP_MINOR), tones.attr(H::MARKUP_STRIKE)], "#{name}: the minor heading and the strike are dim")
       t.assert_equal([dim, D::Theme::ITALIC, D::Theme::ITALIC], [tones.fg(H::MARKUP_QUOTE), tones.attr(H::MARKUP_QUOTE), tones.attr16(H::MARKUP_QUOTE)], "#{name}: @markup.quote is dim and italic")

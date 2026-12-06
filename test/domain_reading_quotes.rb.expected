@@ -17,7 +17,7 @@ ok   A two-line quote at 60 columns reads as one row indented 3 cells
 ok   Two indented code lines in a quote keep their rows inside the quote's indent
 ok   A quote line mixing spaces and markers reads b indented 6 cells
 ok   the same line joins the quote row before it
-ok   quote lines of another depth stay apart
+ok   quote lines of another depth stay apart, a text line after them a block of its own
 ok   A flowed quote wider than the measure starts every row at the quote's text column, none wider than 60 columns:    The reading view flows the lines of a block quote into|   one text, and wraps it at the measure of the window, its|   indent starting every row.
 ok   A quote has no bar: no row of the unicode or the ascii set holds one
 ok   a warning's triangle is ! under ascii

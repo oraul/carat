@@ -1,6 +1,6 @@
 ok   A bullet list nests up to four levels, a fifth drawn at the fourth
 ok   a nested level is told by the items it is inside of, not by its spaces
-ok   a list after a paragraph starts again at the first level
+ok   a list after a paragraph starts again at the first level, a blank row parting each block
 ok   a blank row between items stays one row
 ok   a blank row between lists stays one row
 ok   an item's inline marks are drawn after its mark

@@ -74,7 +74,7 @@ module DomainReadingListsTest
       # markdown-reading, scenario "A bullet list nests up to four levels".
       ["A bullet list nests up to four levels, a fifth drawn at the fourth", "- a\n  - b\n    - c\n      - d\n        - e", "•  a|   ◦  b|      ◦  c|         ◦  d|         ◦  e / 0:0+1 @markup.mark 1:3+1 @markup.mark 2:6+1 @markup.mark 3:9+1 @markup.mark 4:9+1 @markup.mark"],
       ["a nested level is told by the items it is inside of, not by its spaces", "- a\n    - b\n        - c", "•  a|   ◦  b|      ◦  c / 0:0+1 @markup.mark 1:3+1 @markup.mark 2:6+1 @markup.mark"],
-      ["a list after a paragraph starts again at the first level", "- a\n  - b\ntext\n  - c", "•  a|   ◦  b|text|•  c / 0:0+1 @markup.mark 1:3+1 @markup.mark 3:0+1 @markup.mark"],
+      ["a list after a paragraph starts again at the first level, a blank row parting each block", "- a\n  - b\ntext\n  - c", "•  a|   ◦  b||text||•  c / 0:0+1 @markup.mark 1:3+1 @markup.mark 5:0+1 @markup.mark"],
       ["a blank row between items stays one row", "- a\n\n- b", "•  a||•  b / 0:0+1 @markup.mark 2:0+1 @markup.mark"],
       ["a blank row between lists stays one row", "- a\n\ntext\n\n* b", "•  a||text||•  b / 0:0+1 @markup.mark 4:0+1 @markup.mark"],
       ["an item's inline marks are drawn after its mark", "- **a** `b`", "•  a b / 0:0+1 @markup.mark 0:3+1 @markup.strong 0:5+1 @markup.raise"],

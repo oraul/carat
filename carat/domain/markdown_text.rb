@@ -135,6 +135,9 @@ module Carat
           if fence?(line)
             code = !code
             flow = -1
+            state.callout = false
+            state.last = 0
+            gap = true if state.reading && doc.count > 0
             if code
               fenced += 1
               syntax = fence_syntax(line)
@@ -152,6 +155,8 @@ module Carat
               start = after
               gap = state.reading
               flow = -1
+              state.callout = false
+              state.last = 0
               next
             end
           end
@@ -167,7 +172,9 @@ module Carat
           end
           head = state.reading && !code ? reading_heading(line) : 0
           dash = state.reading && !code && reading_rule?(line)
+          kind = state.reading && !code && head == 0 && !dash ? block_kind(line, state) : 0
           blanks = gap ? 1 : 0
+          blanks = 1 if kind > 0 && state.last > 0 && state.last != ReadingState::BLOCK_HEAD3 && kind != state.last
           above = dash ? 1 : heading_rows_above(head, state.titled)
           blanks = above if doc.count > 0 && above > blanks
           at = doc.count + blanks
@@ -175,12 +182,13 @@ module Carat
           row = code ? (" " * CODE_INDENT) + line.rstrip : block(line, doc, at, set, raw_limit, state).rstrip
           if row.strip.empty?
             doc.drop_spans(at)
-            gap = doc.count > 0
+            gap = true if doc.count > 0 && (code || state.last != ReadingState::BLOCK_HEAD3)
             flow = -1
             next
           end
           blanks.times { doc.add_row("", "", 0) }
-          gap = head == 1 || head == 2 || dash
+          gap = (head > 0 && head != 3) || dash
+          state.last = head == 3 ? ReadingState::BLOCK_HEAD3 : kind
           state.titled = true if head == 1
           flow = key >= 0 && !line.end_with?("  ") ? key : -1
           flow_cols = char_count(row) if flow >= 0
@@ -1390,6 +1398,7 @@ module Carat
         depth = marker_depth(scan)
         rest = line.byteslice(i, len - i).to_s
         item = state.reading && item?(rest) && !rule?(rest)
+        state.callout = false if depth == 0
         state.close_lists if state.reading && marker_indent(scan) < 2 && !item
         return reading_item(rest, scan, doc, at, set, raw_limit, state) if item
         indent = marker_indent(scan) / 2
@@ -1404,11 +1413,12 @@ module Carat
           return out
         end
         offset = char_count(out)
-        doc.add_span(at, offset, offset + raw_limit, Highlight::MARKUP_QUOTE) if state.reading && depth > 0
         level = state.reading && marker_indent(scan) >= 4 ? 0 : heading_level(rest)
         rest = heading_text(rest, level)
-        doc.add_span(at, offset, offset + raw_limit, heading_group(level, state)) if level > 0
         kind = state.reading && depth > 0 && level == 0 ? callout_kind(rest) : -1
+        state.callout = true if kind >= 0
+        doc.add_span(at, offset, offset + raw_limit, Highlight::MARKUP_QUOTE) if state.reading && depth > 0 && !state.callout
+        doc.add_span(at, offset, offset + raw_limit, heading_group(level, state)) if level > 0
         return out + callout(rest, kind, offset, doc, at, set, state) if kind >= 0
         mark = rest.getbyte(0).to_i
         if !state.reading && (mark == 0x2D || mark == 0x2A || mark == 0x2B) && rest.getbyte(1).to_i == 0x20
@@ -1447,6 +1457,26 @@ module Carat
         return -1 unless text.bytesize == stop + 1 || text.getbyte(stop + 1).to_i == 0x20
         tag = text.byteslice(2, stop - 2).to_s.upcase
         CALLOUT_TAGS.include?(tag) ? CALLOUT_TAGS.index(tag).to_i : -1
+      end
+
+      # The kind of block the reading line opens (ReadingState::BLOCK_TEXT,
+      # BLOCK_LIST, BLOCK_QUOTE, or BLOCK_CALLOUT), read as block reads it:
+      # a list item, or a line indented two cells or more while a list is
+      # open, is a list; inside a quote a callout's tag or a callout's later
+      # line is a callout, any other line a quote; the rest is text.
+      #: (String, ReadingState) -> Integer
+      def self.block_kind(line, state)
+        scan = markers(line)
+        stop = marker_stop(scan)
+        rest = line.byteslice(stop, line.bytesize - stop).to_s
+        depth = marker_depth(scan)
+        return ReadingState::BLOCK_LIST if item?(rest) && !rule?(rest)
+        return ReadingState::BLOCK_LIST if depth == 0 && marker_indent(scan) >= 2 && !state.indents.empty?
+        if depth > 0
+          return ReadingState::BLOCK_CALLOUT if state.callout || callout_kind(rest) >= 0
+          return ReadingState::BLOCK_QUOTE
+        end
+        ReadingState::BLOCK_TEXT
       end
 
       # The row of a callout of the kind: its bracket tag dropped for the
@@ -1493,7 +1523,7 @@ module Carat
         lead = quote_lead(depth, set, true)
         (3 * (level > 3 ? 3 : level)).times { lead << " " }
         lead_cols = char_count(lead)
-        doc.add_span(at, lead_cols, lead_cols + raw_limit, Highlight::MARKUP_QUOTE) if depth > 0
+        doc.add_span(at, lead_cols, lead_cols + raw_limit, Highlight::MARKUP_QUOTE) if depth > 0 && !state.callout
         prefix = +""
         prefix << lead
         body = ""

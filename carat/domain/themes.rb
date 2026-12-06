@@ -242,7 +242,7 @@ module Carat
         Highlight::ICON_YAML, DIM, NONE, 0, 0,
         Highlight::ICON_GIT, DIM, NONE, 0, 0,
         Highlight::ICON_LOCK, DIM, NONE, 0, 0,
-        Highlight::MARKUP_HEADING, FG, NONE, 0, BOLD,
+        Highlight::MARKUP_HEADING, FG, NONE, BOLD, BOLD,
         Highlight::MARKUP_STRONG, FG, NONE, BOLD, BOLD,
         Highlight::MARKUP_ITALIC, FG, NONE, ITALIC, ITALIC,
         Highlight::MARKUP_RAW, RAW_FG, RAISE, 0, 0,
