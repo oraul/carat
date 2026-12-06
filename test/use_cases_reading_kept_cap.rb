@@ -6,11 +6,12 @@ require_relative "../carat/testing"
 # the file is compiled on its own (make test-one).
 #
 # The views a link was followed from (markdown-reading, requirement "The
-# reading view steps between links and follows them", scenario "Kept views
-# are bounded"): each stays listed for <C-o> while no window shows it, but
-# at most BufferList::KEPT_LIMIT of them do, the oldest leaving the list as
-# any scratch buffer, so a walk back by q or a buffer switch never leaves
-# more and more stale views behind.
+# reading view steps between links and follows them"), the scenario:
+# Kept views are bounded.
+# Each stays listed for <C-o> while no window shows it, but at most
+# BufferList::KEPT_LIMIT of them do, the oldest leaving the list as any
+# scratch buffer, so a walk back by q or a buffer switch never leaves more
+# and more stale views behind.
 module UseCasesReadingKeptCapTest
   # A 24 by 80 editor on c0.md, a chain of files c0.md to c11.md each
   # linking the next, c0.md shown as a reading view, the cursor on its

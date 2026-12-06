@@ -6,10 +6,11 @@ require_relative "../carat/testing"
 # the file is compiled on its own (make test-one).
 #
 # The view a link was followed from (markdown-reading, requirement "The
-# reading view steps between links and follows them", scenario "Coming
-# back releases the view followed from"): kept in the buffer list while no
-# window shows it, and dropped from it as any scratch buffer once <C-o>
-# has brought the window back to it and a buffer switch leaves it again.
+# reading view steps between links and follows them"), the scenario:
+# Coming back releases the view followed from.
+# The view is kept in the buffer list while no window shows it, and dropped
+# from it as any scratch buffer once <C-o> has brought the window back to
+# it and a buffer switch leaves it again.
 module UseCasesReadingKeptTest
   # A 24 by 80 editor on notes.md, its reading view shown, the cursor on
   # the link to other.md.

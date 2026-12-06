@@ -6,10 +6,10 @@ require_relative "../carat/testing"
 # the file is compiled on its own (make test-one).
 #
 # The end of a link's target (markdown-reading, requirement "The reading
-# view keeps the target of each link and its place", scenario "A target
-# with balanced parentheses is kept whole"): a target holding balanced
-# parentheses, or an angle-bracket form holding one, is kept whole, and
-# the text after the link is drawn as it was.
+# view keeps the target of each link and its place"), the scenario:
+# A target with balanced parentheses is kept whole.
+# A target holding balanced parentheses, or an angle-bracket form holding
+# one, is kept whole, and the text after the link is drawn as it was.
 module DomainReadingLinkParensTest
   D = Carat::Domain
 

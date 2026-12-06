@@ -6,10 +6,11 @@ require_relative "../carat/testing"
 # the file is compiled on its own (make test-one).
 #
 # The target of an angle-bracket link (markdown-reading, requirement "The
-# reading view keeps the target of each link and its place"): the link
-# ends where LinkTarget.close says it does, and the target kept is cut at
-# the same ">", the first one a backslash does not escape, so what the
-# status bar shows is what is followed.
+# reading view keeps the target of each link and its place"), the scenario:
+# An angle-bracket target with an escaped bracket.
+# The link ends where LinkTarget.close says it does, and the target kept is
+# cut at the same ">", the first one a backslash does not escape, so what
+# the status bar shows is what is followed.
 module DomainReadingLinkAngleTest
   D = Carat::Domain
 
