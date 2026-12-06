@@ -1,5 +1,4 @@
 require_relative "../../domain/editor_state"
-require_relative "../../domain/command"
 require_relative "../../domain/buffer"
 require_relative "../../domain/buffer_list"
 require_relative "../../domain/markdown_text"
@@ -47,8 +46,8 @@ module Carat
         @terminal = terminal
       end
 
-      #: (Domain::EditorState, Domain::Command) -> Outcome
-      def call(state, command)
+      #: (Domain::EditorState) -> Outcome
+      def call(state)
         window = state.window
         source = window.buffer
         return back(window, source) if source.reading?

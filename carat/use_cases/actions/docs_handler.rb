@@ -32,7 +32,7 @@ module Carat
       # @rbs command: Domain::Command
       def call(state, command)
         return @pin_hover.call(state) if @action == :pin
-        return @toggle_reading.call(state, command) if @action == :reading
+        return @toggle_reading.call(state) if @action == :reading
         @request_hover.call(state)
       end
 
