@@ -677,6 +677,7 @@ Rules: `docs/architecture.md`, Use cases.
 
 - `carat/use_cases/actions/definition_handler.rb`: `DefinitionHandler`
 - `carat/use_cases/actions/docs_handler.rb`: `DocsHandler`
+- `carat/use_cases/actions/reading_link_handler.rb`: `ReadingLinkHandler`
 - `carat/use_cases/actions/reading_nav_handler.rb`: `ReadingNavHandler`
 - `carat/use_cases/definitions/choose_definition.rb`: `ChooseDefinition`
 - `carat/use_cases/definitions/follow_definition.rb`: `FollowDefinition`
@@ -699,6 +700,8 @@ Rules: `docs/architecture.md`, Use cases.
 - `carat/use_cases/docs/land_on_heading.rb`: `LandOnHeading`
 - `carat/use_cases/docs/jump_heading.rb`: `JumpHeading`
 - `carat/use_cases/docs/show_outline.rb`: `ShowOutline`
+- `carat/use_cases/docs/step_link.rb`: `StepLink`
+- `carat/use_cases/docs/follow_link.rb`: `FollowLink`
 
 ## Adapters
 

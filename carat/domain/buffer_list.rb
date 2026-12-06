@@ -314,10 +314,11 @@ module Carat
       end
 
       # Lets go of a buffer a window stopped showing: a scratch buffer no
-      # window shows leaves the list; a file buffer stays, hidden.
+      # window shows leaves the list unless it is kept (a reading view a
+      # link was followed from); a file buffer stays, hidden.
       #: (Buffer) -> void
       def release(target)
-        remove(target) if target.scratch? && !tabs.shown?(target)
+        remove(target) if target.scratch? && !target.kept && !tabs.shown?(target)
       end
 
       # Shows a buffer in the current window, listing it if needed, with

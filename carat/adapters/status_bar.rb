@@ -1,4 +1,5 @@
 require_relative "../domain/editor_state"
+require_relative "../domain/buffer"
 require_relative "../domain/frame"
 require_relative "../domain/highlight"
 require_relative "../domain/display_width"
@@ -6,6 +7,7 @@ require_relative "../domain/icons"
 require_relative "../domain/messages"
 require_relative "../domain/mode"
 require_relative "../domain/plugin_ui"
+require_relative "../domain/reading_links"
 require_relative "../domain/status_slots"
 
 module Carat
@@ -37,7 +39,10 @@ module Carat
     # position: after the pill it holds READING_TEXT in the quiet
     # StatusLineDim as an independent group, and at the right end the
     # percent (All, Top, Bot, or NN%), also quiet, with its cell of
-    # padding; the other segments keep their places.
+    # padding; the other segments keep their places. With its cursor on a
+    # link, the target of the link follows reading, dim, as an independent
+    # group of the lowest priority, cut at LINK_CELLS cells with the set's
+    # ellipsis; the bar keeps the text it cut for the link it last showed.
     #
     # When the segments are wider than the row, the one of lowest
     # priority is dropped, the later one on a tie, until the rest fit;
@@ -58,14 +63,17 @@ module Carat
       PERCENT = 9
       PROGRESS = 10
       READING = 11
+      LINK = 12
 
       # The priority of each kind by its number; a plugin's segment has
       # its own.
-      PRIORITIES = [100, 90, 40, 70, 0, 60, 30, 20, 80, 50, 35, 90]
+      PRIORITIES = [100, 90, 40, 70, 0, 60, 30, 20, 80, 50, 35, 90, 25]
 
       ENCODING_TEXT = "utf-8"
       # What the bar of a reading view says in place of the file.
       READING_TEXT = "reading"
+      # The most cells of a link's target the bar shows.
+      LINK_CELLS = 48
       # The cells before a segment that starts an independent group: with
       # the segment's own padding, three cells between groups.
       GAP = 1
@@ -86,6 +94,11 @@ module Carat
       # @rbs @priorities: Array[Integer]
       # @rbs @shown: Array[Integer]
       # @rbs @plugin_index: Array[Integer]
+      # @rbs @link_text: String
+      # @rbs @link_links: Domain::ReadingLinks
+      # @rbs @link_index: Integer
+      # @rbs @link_ascii: bool
+      # @rbs @link_cache: String
 
       #: (plugin_ui: Domain::PluginUi, slots: Domain::StatusSlots) -> void
       def initialize(plugin_ui:, slots:)
@@ -97,6 +110,11 @@ module Carat
         @priorities = []
         @shown = []
         @plugin_index = []
+        @link_text = ""
+        @link_links = Domain::Buffer::NO_LINKS
+        @link_index = -1
+        @link_ascii = false
+        @link_cache = ""
       end
 
       # Paints the bar on row of a frame cols wide for the state's current
@@ -186,6 +204,8 @@ module Carat
         add(MODE, StatusBar.mode_name(state.mode).length + 2, -1)
         if reading
           add(READING, READING_TEXT.length + 2, -1)
+          @link_text = link_text(buffer, window.cursor, set)
+          add(LINK, text_width(@link_text) + 2, -1) unless @link_text.empty?
         else
           file = text_width(file_name(buffer)) + 2
           file += 1 + text_width(Domain::Icons.glyph("modified", set)) if buffer.modified?
@@ -223,7 +243,7 @@ module Carat
       # diagnostics; every other one is packed against the right end.
       #: (Integer) -> bool
       def left?(kind)
-        kind <= DIAGNOSTICS || kind == READING
+        kind <= DIAGNOSTICS || kind == READING || kind == LINK
       end
 
       # Whether a segment of the kind starts an independent group, so a
@@ -286,6 +306,10 @@ module Carat
           hl = Domain::Highlight::STATUS_DIM
           x = frame.put_within(row, x, " ", hl, limit)
           x = frame.put_within(row, x, READING_TEXT, hl, limit)
+        elsif kind == LINK
+          hl = Domain::Highlight::STATUS_DIM
+          x = frame.put_within(row, x, " ", hl, limit)
+          x = frame.put_within(row, x, @link_text, hl, limit)
         elsif kind == BRANCH
           hl = Domain::Highlight::STATUS_DIM
           x = frame.put_within(row, x, " ", hl, limit)
@@ -335,6 +359,28 @@ module Carat
           end
         end
         frame.put_within(row, x, " ", hl, limit)
+      end
+
+      # The target of the link the cursor is on, cut to LINK_CELLS cells
+      # with the set's ellipsis, "" when it is on none or on a footnote's
+      # mark. The text cut for the last link is kept, so a frame on the
+      # same link allocates nothing.
+      #: (Domain::Buffer, Domain::Cursor, String) -> String
+      def link_text(buffer, cursor, set)
+        links = buffer.links
+        at = links.at(cursor.row, cursor.col)
+        return "" if at < 0 || links.kind(at) != 0
+        ascii = set == "ascii"
+        return @link_cache if links.equal?(@link_links) && at == @link_index && ascii == @link_ascii
+        target = links.target(at)
+        ellipsis = ascii ? ELLIPSIS_ASCII : ELLIPSIS
+        cut = target
+        cut = Domain::DisplayWidth.cut(target, LINK_CELLS - ellipsis.length) + ellipsis if text_width(target) > LINK_CELLS
+        @link_links = links
+        @link_index = at
+        @link_ascii = ascii
+        @link_cache = cut
+        cut
       end
 
       # The file name from x: the folder before its last segment in

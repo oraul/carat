@@ -19,9 +19,20 @@ module UseCasesReadingLinksTest
     ["# Notes", "",
      "Start [alpha](#second-part) then [other](other.md) then [depths](other.md#deep-end) end.", "",
      "Next [textfile](plain.txt) and [guides](docs/guide.md) and [upper](../outside.md) and [phone](tel:555) and [gonefile](gone.md) and [nohead](#nowhere) and [again](#second-part-1) done.", "",
-     "## Second part", "", "Body text[^n] here.", "",
-     "## Second part", "", "Again.", "",
+     "## Second part", "", "Body text[^n] here.", pad(14),
+     "## Second part", "", "Again.", pad(14),
      "[^n]: the note"].join("\n") + "\n"
+  end
+
+  # Count paragraphs of filler, so a section is taller than a 24-row window.
+  def self.pad(count)
+    out = ""
+    i = 1
+    while i <= count
+      out += "\nfiller #{i}\n"
+      i += 1
+    end
+    out
   end
 
   # other.md: a heading far below its first rows, so a landing shows.
@@ -32,7 +43,7 @@ module UseCasesReadingLinksTest
       out += "\nfiller paragraph #{i}\n"
       i += 1
     end
-    out + "\n## Deep end\n\nlast words\n"
+    out + "\n## Deep end\n" + pad(14)
   end
 
   # A 24 by 80 editor on notes.md, its reading view shown with the cursor on
@@ -116,8 +127,8 @@ module UseCasesReadingLinksTest
       ["]l steps to the first link", ["]l"], "alpha"],
       ["]l twice steps to the second link", ["]l]l"], "other"],
       ["a count steps by that many links", ["3]l"], "depth"],
-      ["a count past the last link stops at the last", ["9]l"], "again"],
-      ["]l at the last link moves nothing", ["9]l]l"], "again"],
+      ["a count past the last link stops at the last", ["12]l"], "again"],
+      ["]l at the last link moves nothing", ["12]l]l"], "again"],
       ["[l steps back to the previous link", ["3]l[l"], "other"],
       ["[l at the first link moves nothing", ["]l[l"], "alpha"],
       ["a count past the first link stops at the first", ["5]l9[l"], "alpha"],
@@ -183,14 +194,14 @@ module UseCasesReadingLinksTest
     # Coming back: <C-o> shows the view that was left, on the link's row.
     # markdown-reading, scenario "Coming back after a follow".
     t.cases([
-      ["<C-o> after a view of another file comes back to the link", [2, "<CR><C-o>"], ["[reading] notes.md", "alpha"]],
-      ["<C-o> after a file as source comes back to the link", [4, "gd<C-o>"], ["[reading] notes.md", "alpha"]],
+      ["<C-o> after a view of another file comes back to the link", [2, "<CR><C-o>"], ["[reading] notes.md", "other"]],
+      ["<C-o> after a file as source comes back to the link", [4, "gd<C-o>"], ["[reading] notes.md", "textf"]],
       ["<C-o> after an anchor comes back to the link", [1, "<CR><C-o>"], ["[reading] notes.md", "alpha"]],
-      ["<C-o> after an anchor after a file comes back to the link", [3, "<CR><C-o>"], ["[reading] notes.md", "alpha"]]
+      ["<C-o> after an anchor after a file comes back to the link", [3, "<CR><C-o>"], ["[reading] notes.md", "depth"]]
     ]) do |input|
       back = on_link(input[0].to_i)
       back.type(input[1].to_s)
-      [back.buffer.title, cursor_text(back).slice(0, 5).to_s]
+      [back.buffer.title, under(back)]
     end
     h = on_link(2)
     h.type("<CR><C-o>")

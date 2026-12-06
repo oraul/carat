@@ -276,7 +276,9 @@ module Carat
       # keymap.reading <keys> <action> binds in normal mode of a reading view's
       # buffer, and in no editor mode: q leaves the view, and i, a, and o open
       # the source at the cursor row's line in insert mode; ]] and [[ jump to the
-      # next and the previous heading, and gO opens the outline in the pick list.
+      # next and the previous heading, and gO opens the outline in the pick list;
+      # ]l and [l step to the next and the previous link, and <CR> and gd follow
+      # the link under the cursor.
       keymap.reading q docs.toggle_reading
       keymap.reading i docs.edit_source
       keymap.reading a docs.edit_source_after
@@ -284,6 +286,10 @@ module Carat
       keymap.reading ]] docs.next_heading
       keymap.reading [[ docs.prev_heading
       keymap.reading gO docs.outline
+      keymap.reading ]l docs.next_link
+      keymap.reading [l docs.prev_link
+      keymap.reading <CR> docs.follow_link
+      keymap.reading gd docs.follow_link
       keymap.normal <leader>ls layout.toggle_sidebar
       keymap.normal <leader>lr layout.toggle_right_sidebar
       keymap.normal <leader>lp layout.toggle_panel

@@ -156,6 +156,8 @@ require_relative "../use_cases/definitions/choose_definition"
 require_relative "../use_cases/docs/land_on_heading"
 require_relative "../use_cases/docs/jump_heading"
 require_relative "../use_cases/docs/show_outline"
+require_relative "../use_cases/docs/step_link"
+require_relative "../use_cases/docs/follow_link"
 require_relative "../use_cases/definitions/follow_definition"
 require_relative "../use_cases/definitions/walk_jumps"
 require_relative "../use_cases/actions/definition_handler"
@@ -174,6 +176,7 @@ require_relative "../use_cases/complete_command_line"
 require_relative "../use_cases/close_cmdline_menu"
 require_relative "../use_cases/actions/docs_handler"
 require_relative "../use_cases/actions/reading_nav_handler"
+require_relative "../use_cases/actions/reading_link_handler"
 require_relative "../use_cases/actions/palette_handler"
 require_relative "../use_cases/actions/layout_handler"
 require_relative "../use_cases/windows/change_folds"
@@ -337,6 +340,8 @@ module Carat
       attr_reader :land_on_heading #: UseCases::LandOnHeading
       attr_reader :jump_heading #: UseCases::JumpHeading
       attr_reader :show_outline #: UseCases::ShowOutline
+      attr_reader :step_link #: UseCases::StepLink
+      attr_reader :follow_link #: UseCases::FollowLink
       attr_reader :follow_definition #: UseCases::FollowDefinition
       attr_reader :walk_jumps #: UseCases::WalkJumps
       attr_reader :signature #: Domain::SignatureRequest
@@ -512,6 +517,8 @@ module Carat
         @choose_definition = UseCases::ChooseDefinition.new(definition: @definition, close_float: @close_float, visit_target: @visit_target, land_on_heading: @land_on_heading)
         @jump_heading = UseCases::JumpHeading.new(land_on_heading: @land_on_heading)
         @show_outline = UseCases::ShowOutline.new(definition: @definition, close_float: @close_float, open_definition_float: @open_definition_float, pick_keymap: @pick_keymap)
+        @step_link = UseCases::StepLink.new
+        @follow_link = UseCases::FollowLink.new(buffers: @buffers, files: files, probe_path: @probe_path, open_file: @open_file, resolve_inside: @resolve_inside, toggle_reading: @toggle_reading, land_on_heading: @land_on_heading)
         @follow_definition = UseCases::FollowDefinition.new(definition: @definition, close_float: @close_float)
         @walk_jumps = UseCases::WalkJumps.new(buffers: @buffers)
 
@@ -585,6 +592,7 @@ module Carat
         UseCases::CompletionHandler.register(@actions, select_completion: select_completion, accept_completion: accept_completion, close_completion: close_completion, complete_word: @complete_word)
         UseCases::DocsHandler.register(@actions, request_hover: @request_hover, pin_hover: @pin_hover, toggle_reading: @toggle_reading, edit_reading_source: @edit_reading_source)
         UseCases::ReadingNavHandler.register(@actions, jump_heading: @jump_heading, show_outline: @show_outline)
+        UseCases::ReadingLinkHandler.register(@actions, step_link: @step_link, follow_link: @follow_link)
         UseCases::DefinitionHandler.register(@actions, request_definition: @request_definition, choose_definition: @choose_definition, walk_jumps: @walk_jumps)
         @open_palette = UseCases::OpenPalette.new(actions: @actions, commands: @commands, keymap: @keymap, plugins: @plugins, palette: @palette, plugin_ui: @plugin_ui, search_prompt: @search_prompt)
         @wiring.record("open_palette", "actions", @actions)

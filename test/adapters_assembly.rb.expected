@@ -18,6 +18,7 @@ ok   ShowDefinition holds the one pick list keymap
 ok   ToggleReading holds the one reading keymap and FormatReading, and EditReadingSource the one ToggleReading and LastChange
 ok   ReadingRebuild holds the one state, the one async port, and the one FormatReading
 ok   JumpHeading and ChooseDefinition hold the one LandOnHeading and ShowOutline the one request, float opener, and pick list keymap
+ok   FollowLink holds the one buffer list, file port, path probe, file opener, root check, reading toggle, and heading lander
 ok   the one target visitor
 ok   the one definition float opener
 ok   the open float use case, in the definitions
@@ -115,4 +116,4 @@ ok   the gateway reads the shipped defaults through the file port it was given
 ok   the assembly and the gateway hold the one file port
 ok   a configuration without lines falls back to Vim's defaults
 ok   a configuration problem names its file and line
-adapters_assembly: 117 passed, 0 failed
+adapters_assembly: 118 passed, 0 failed

@@ -69,6 +69,7 @@ module Carat
         buffer.levels = docs.levels
         buffer.sources = docs.sources
         buffer.figures = docs.figures
+        buffer.links = docs.links
         buffer.built_width = window.width
         buffer.built_save = source.saved_change
         buffer.origin = source
@@ -111,6 +112,7 @@ module Carat
         path = title.byteslice(Domain::Buffer::READING_TITLE.bytesize, title.bytesize - Domain::Buffer::READING_TITLE.bytesize).to_s
         file = @buffers.for_path(path)
         return Outcome.failure(CLOSED) if file.nil?
+        view.kept = false
         @buffers.load(file)
         line = file.line_count - 1 if line > file.line_count - 1
         col = 0
