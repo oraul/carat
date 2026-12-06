@@ -1280,6 +1280,7 @@ Rules: docs/conventions.md Testing.
 - `test/use_cases_reading_guard.rb`
 - `test/use_cases_reading_keys.rb`
 - `test/use_cases_reading_position.rb`
+- `test/use_cases_reading_rebuild.rb`
 - `test/domain_reading_rules.rb`
 - `test/domain_reading_footnotes.rb`
 - `test/domain_reading_front_matter.rb`
