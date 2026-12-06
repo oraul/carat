@@ -1256,6 +1256,9 @@ group_tdd_docs() {
   c="$root/.claude/agents/contributor.md"
   expect "tdd-docs: workflow.md says tdd refuses a red that fails only on a missing file its command names" 0 '^ok$' has "$w" 'a red that fails only on a missing file its command names'
   expect "tdd-docs: contributor.md says tdd refuses a red that fails only on a missing file its command names" 0 '^ok$' has "$c" 'a red that fails only on a missing file its command names'
+  expect "tdd-docs: workflow.md says a command another task also names must also pass at the parent of its red commit" 0 '^ok$' has "$w" 'A command another task also names, as when their rows share a test file, must also pass at the parent of its red commit'
+  expect "tdd-docs: workflow.md says a command one task names is checked as before" 0 '^ok$' has "$w" 'a command one task names is checked as before'
+  expect "tdd-docs: workflow.md no longer lists a command another task also names among the refusals" 1 '^$' grep -F 'a command another task also names, and a grep' "$w"
 }
 
 group_review_docs() {
@@ -1356,6 +1359,9 @@ group_tdd_header() {
   expect "tdd-header: the tdd entry lists the refusal of a red that fails only on a missing file or a load error its command names" 0 '^ok$' sh -c "sed -n '1,45p' '$h' | tr '\n#' '  ' | tr -s ' ' | grep -q -F 'a red that fails only on a missing file or a load error its command names' && echo ok"
   expect "tdd-header: the entry gives the exception, a FAIL row" 0 '^ok$' sh -c "sed -n '1,45p' '$h' | tr '\n#' '  ' | tr -s ' ' | grep -q -F 'unless its output holds a FAIL row' && echo ok"
   expect "tdd-header: the entry names the red output file" 0 '^ok$' sh -c "sed -n '1,45p' '$h' | grep -q -F 'red-output' && echo ok"
+  expect "tdd-header: the entry says a shared command must pass at the parent of its red commit" 0 '^ok$' sh -c "sed -n '1,45p' '$h' | tr '\n#' '  ' | tr -s ' ' | grep -q -F 'it must pass at the parent of its red commit' && echo ok"
+  expect "tdd-header: the entry says a command one task names is checked as before" 0 '^ok$' sh -c "sed -n '1,45p' '$h' | tr '\n#' '  ' | tr -s ' ' | grep -q -F 'a command one task names is checked as before' && echo ok"
+  expect "tdd-header: the entry no longer refuses a command another task names" 1 '^$' sh -c "sed -n '1,45p' '$h' | tr '\n#' '  ' | tr -s ' ' | grep -F 'Refuses an open task, a command another task names'"
 }
 
 # proposal_file: this change's proposal.md, open or archived, as task_line
