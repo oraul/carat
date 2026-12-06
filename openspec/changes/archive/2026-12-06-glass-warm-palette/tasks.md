@@ -58,7 +58,7 @@
 
 ## Fixes of verify
 
-- [ ] 15.1 Give the benchmark's NullTerminal the background it lacked, so make bench-budget runs (test: sh tools/glass_warm_docs_test.sh bench-terminal)
+- [x] 15.1 Give the benchmark's NullTerminal the background it lacked, so make bench-budget runs (test: sh tools/glass_warm_docs_test.sh bench-terminal)
 
 ## Deferred by the delivery
 
