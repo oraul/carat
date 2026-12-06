@@ -133,8 +133,9 @@ module EditorStartScreenTest
     t.assert_equal([5, true, last, 1.125], [start.step, start.showing, h.screen, h.clock.now], "the last frame stays, the loop back at its idle wait")
 
     # The theme's groups.
-    # Scenario: Colors. The sparkle is sapphire, in Title.
-    t.assert_equal([D::Highlight::TITLE, D::Highlight::TITLE, D::Highlight::OPERATOR, D::Highlight::FUNCTION, D::Highlight::KEYWORD, D::Highlight::SPECIAL, D::Highlight::COMMENT, D::Highlight::SPECIAL, D::Highlight::COMMENT, D::Highlight::MESSAGE_DIM],
+    # Scenario: Colors. The sparkle is in the accent, in StartSparkle, the
+    # wordmark in Title.
+    t.assert_equal([D::Highlight::TITLE, D::Highlight::START_SPARKLE, D::Highlight::OPERATOR, D::Highlight::FUNCTION, D::Highlight::KEYWORD, D::Highlight::SPECIAL, D::Highlight::COMMENT, D::Highlight::SPECIAL, D::Highlight::COMMENT, D::Highlight::MESSAGE_DIM],
       [h.frame.hl_at(13, 35), h.frame.hl_at(3, 44), h.frame.hl_at(4, 36), h.frame.hl_at(5, 33), h.frame.hl_at(5, 45), h.frame.hl_at(16, 21), h.frame.hl_at(16, 28), h.frame.hl_at(16, 42), h.frame.hl_at(16, 49), h.frame.hl_at(14, 37)],
       "wordmark, sparkle, table, crown, hint keys and words of both columns, and the version in their groups")
     t.assert_equal([D::StartArt::SPARKLE, 0x2588, 0x2584], [h.frame.code_at(3, 44), h.frame.code_at(4, 36), h.frame.code_at(4, 34)], "the sparkle, a cell of the table, and a facet's lower half block")
@@ -158,6 +159,7 @@ module EditorStartScreenTest
     sixteen.open("")
     5.times { sixteen.wait }
     t.assert_equal([0x25E2, D::Highlight::FUNCTION, 0x2588, D::Highlight::OPERATOR, false], [sixteen.frame.code_at(4, 35), sixteen.frame.hl_at(4, 35), sixteen.frame.code_at(4, 36), sixteen.frame.hl_at(4, 36), gem_rows(sixteen).join.include?("▀")], "16 colors keep the triangles and draw no half block")
+    t.assert_equal([D::StartArt::SPARKLE, D::Highlight::START_SPARKLE], [sixteen.frame.code_at(3, 44), sixteen.frame.hl_at(3, 44)], "16 colors keep the sparkle, in StartSparkle")
 
     # The status line and the message row stay as they are.
     off = editor("option.startscreen false\n", 24, 80)
