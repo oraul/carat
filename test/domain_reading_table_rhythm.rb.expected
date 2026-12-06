@@ -1,0 +1,13 @@
+ok   A table that wraps has a blank row between its rows: the three samples at 80 columns, cell for cell
+ok   the three samples at 60 columns, the start: the reference table as records
+ok   the three samples at 100 columns, the start: the tables at column 14
+ok   A long table that never wraps has a blank row after every fifth row: the error codes at 80 columns, cell for cell
+ok   the 30-row table is 37 rows from its header to its last body row, 5 of them blank, 32 without them
+ok   the reference table is 87 rows from its header to its last body row at 80 columns, one blank row between each two body rows
+ok   the ascii set draws the three samples at 80 columns with - for the rule and nothing else changed
+ok   A table of ten rows has none: its header, its rule, and ten rows
+ok   a table of eleven rows has a blank row after its fifth and its tenth row, none after the last
+ok   A table is parted from the text around it by one blank row before and one after
+ok   a blank line before and after a table adds no second blank row
+ok   a table at the start or the end of a document has no blank row outside it
+domain_reading_table_rhythm: 12 passed, 0 failed

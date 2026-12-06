@@ -86,6 +86,7 @@ require_relative "../domain_reading_records"
 require_relative "../domain_reading_rules"
 require_relative "../domain_reading_tables"
 require_relative "../domain_reading_table_fit"
+require_relative "../domain_reading_table_rhythm"
 require_relative "../domain_registers"
 require_relative "../domain_rpc_framer"
 require_relative "../domain_running_task"
@@ -363,6 +364,7 @@ when "domain_reading_records" then DomainReadingRecordsTest.main
 when "domain_reading_rules" then DomainReadingRulesTest.main
 when "domain_reading_tables" then DomainReadingTablesTest.main
 when "domain_reading_table_fit" then DomainReadingTableFitTest.main
+when "domain_reading_table_rhythm" then DomainReadingTableRhythmTest.main
 when "domain_registers" then DomainRegistersTest.main
 when "domain_rpc_framer" then DomainRpcFramerTest.main
 when "domain_running_task" then DomainRunningTaskTest.main
