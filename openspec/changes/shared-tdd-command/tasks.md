@@ -1,0 +1,9 @@
+# Tasks
+
+## 1. tdd lets tasks share one test command
+
+- [ ] 1.1 Confirm a command several tasks share by the parent of each red commit [sprint 1] (test: sh tools/workflow_test.sh tdd-shared)
+
+## 2. The docs say the shared rule
+
+- [ ] 2.1 Say the shared command rule in the tdd sentence of docs/workflow.md and the tdd header of tools/workflow.sh [sprint 2] (test: sh tools/workflow_test.sh tdd-docs tdd-header)
