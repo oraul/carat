@@ -104,7 +104,7 @@ module DomainThemeRolesTest
     # or BORDER, RAW_FG is FG with STRING's 16 index, PILL is SELECTION
     # with BLUE's 16 index (light_plus: a deeper blue than its bar, whose
     # white text would not read on the pale selection), and BAND is BG 5%
-    # toward FG in OKLab.
+    # toward FG in OKLab (one_dark: 4%, so that the faint label keeps 3:1).
     t.table([
       ["blue dark RAISE", [S::RAISE], "292b34,-1,-1"],
       ["blue dark RAISE_FLOAT", [S::RAISE_FLOAT], "23252d,-1,-1"],
@@ -129,7 +129,7 @@ module DomainThemeRolesTest
       ["one_dark SHADOW", [S::SHADOW], "191b20,-1,-1"],
       ["one_dark SHADOW_FG", [S::SHADOW_FG], "737a8a,-1,-1"],
       ["one_dark RAW_FG", [S::RAW_FG], "abb2bf,-1,10"],
-      ["one_dark BAND", [S::BAND], "2e323a,-1,-1"],
+      ["one_dark BAND", [S::BAND], "2c3038,-1,-1"],
       ["one_dark PILL", [S::PILL], "3e4452,-1,12"]
     ]) { |input| row_of_hex(S::ONE_DARK, input[0].to_i) }
     t.table([

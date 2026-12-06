@@ -619,8 +619,8 @@ ok   carat-dark: @markup.heading.title is the text color and bold at 24 bits and
 ok   carat-dark: the minor heading and the strike are dim
 ok   carat-dark: @markup.quote is dim and italic
 ok   carat-dark: @markup.mark is faint, as the line numbers are
-ok   carat-dark: @markup.raise is the text color on NormalFloat's background
-ok   carat-dark: @markup.raise.label is faint on the raise
+ok   carat-dark: @markup.raise is the text color on BAND
+ok   carat-dark: @markup.raise.label is faint on BAND
 ok   carat-dark: @markup.raw is the text color on RAISE, not the string color
 ok   carat-dark: @markup.link.label is the text color underlined, not cyan
 ok   carat-dark: strong, italic, and the raw block keep their looks
@@ -629,8 +629,8 @@ ok   carat-light: @markup.heading.title is the text color and bold at 24 bits an
 ok   carat-light: the minor heading and the strike are dim
 ok   carat-light: @markup.quote is dim and italic
 ok   carat-light: @markup.mark is faint, as the line numbers are
-ok   carat-light: @markup.raise is the text color on NormalFloat's background
-ok   carat-light: @markup.raise.label is faint on the raise
+ok   carat-light: @markup.raise is the text color on BAND
+ok   carat-light: @markup.raise.label is faint on BAND
 ok   carat-light: @markup.raw is the text color on RAISE, not the string color
 ok   carat-light: @markup.link.label is the text color underlined, not cyan
 ok   carat-light: strong, italic, and the raw block keep their looks
@@ -639,8 +639,8 @@ ok   carat-blue: @markup.heading.title is the text color and bold at 24 bits and
 ok   carat-blue: the minor heading and the strike are dim
 ok   carat-blue: @markup.quote is dim and italic
 ok   carat-blue: @markup.mark is faint, as the line numbers are
-ok   carat-blue: @markup.raise is the text color on NormalFloat's background
-ok   carat-blue: @markup.raise.label is faint on the raise
+ok   carat-blue: @markup.raise is the text color on BAND
+ok   carat-blue: @markup.raise.label is faint on BAND
 ok   carat-blue: @markup.raw is the text color on RAISE, not the string color
 ok   carat-blue: @markup.link.label is the text color underlined, not cyan
 ok   carat-blue: strong, italic, and the raw block keep their looks
@@ -649,8 +649,8 @@ ok   one_dark: @markup.heading.title is the text color and bold at 24 bits and a
 ok   one_dark: the minor heading and the strike are dim
 ok   one_dark: @markup.quote is dim and italic
 ok   one_dark: @markup.mark is faint, as the line numbers are
-ok   one_dark: @markup.raise is the text color on NormalFloat's background
-ok   one_dark: @markup.raise.label is faint on the raise
+ok   one_dark: @markup.raise is the text color on BAND
+ok   one_dark: @markup.raise.label is faint on BAND
 ok   one_dark: @markup.raw is the text color on RAISE, not the string color
 ok   one_dark: @markup.link.label is the text color underlined, not cyan
 ok   one_dark: strong, italic, and the raw block keep their looks
@@ -659,8 +659,8 @@ ok   one_light: @markup.heading.title is the text color and bold at 24 bits and 
 ok   one_light: the minor heading and the strike are dim
 ok   one_light: @markup.quote is dim and italic
 ok   one_light: @markup.mark is faint, as the line numbers are
-ok   one_light: @markup.raise is the text color on NormalFloat's background
-ok   one_light: @markup.raise.label is faint on the raise
+ok   one_light: @markup.raise is the text color on BAND
+ok   one_light: @markup.raise.label is faint on BAND
 ok   one_light: @markup.raw is the text color on RAISE, not the string color
 ok   one_light: @markup.link.label is the text color underlined, not cyan
 ok   one_light: strong, italic, and the raw block keep their looks
@@ -669,8 +669,8 @@ ok   dark_plus: @markup.heading.title is the text color and bold at 24 bits and 
 ok   dark_plus: the minor heading and the strike are dim
 ok   dark_plus: @markup.quote is dim and italic
 ok   dark_plus: @markup.mark is faint, as the line numbers are
-ok   dark_plus: @markup.raise is the text color on NormalFloat's background
-ok   dark_plus: @markup.raise.label is faint on the raise
+ok   dark_plus: @markup.raise is the text color on BAND
+ok   dark_plus: @markup.raise.label is faint on BAND
 ok   dark_plus: @markup.raw is the text color on RAISE, not the string color
 ok   dark_plus: @markup.link.label is the text color underlined, not cyan
 ok   dark_plus: strong, italic, and the raw block keep their looks
@@ -679,12 +679,12 @@ ok   light_plus: @markup.heading.title is the text color and bold at 24 bits and
 ok   light_plus: the minor heading and the strike are dim
 ok   light_plus: @markup.quote is dim and italic
 ok   light_plus: @markup.mark is faint, as the line numbers are
-ok   light_plus: @markup.raise is the text color on NormalFloat's background
-ok   light_plus: @markup.raise.label is faint on the raise
+ok   light_plus: @markup.raise is the text color on BAND
+ok   light_plus: @markup.raise.label is faint on BAND
 ok   light_plus: @markup.raw is the text color on RAISE, not the string color
 ok   light_plus: @markup.link.label is the text color underlined, not cyan
 ok   light_plus: strong, italic, and the raw block keep their looks
-ok   the tones take the current palettes' values: no new colour
+ok   the tones take carat-blue's values, the raise's ground its BAND
 ok   carat-dark in a float at 24 bits
 ok   carat-dark in a float at 256 colors
 ok   carat-light in a float at 24 bits

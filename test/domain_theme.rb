@@ -1000,15 +1000,14 @@ module DomainThemeTest
     # the palette's own roles: the heading is the text color with no bold
     # and no blue (bold only at 16 colors, where nothing else shows it),
     # the title is bold, the minor heading and the strike are
-    # dim, the mark is faint, the raise is the text color on NormalFloat's
-    # background, the band label is faint on it, a link is the text color
+    # dim, the mark is faint, the raise is the text color on BAND, the band
+    # label is faint on it, a link is the text color
     # underlined, and a code span is the text color on RAISE.
     D::Themes::NAMES.each_with_index do |name, i|
       tones = D::Themes.find(name, "theme", "")
       text = tones.fg(H::NORMAL)
       dim = tones.fg(H::MESSAGE_DIM)
       faint = tones.fg(H::LINE_NUMBER)
-      raise_bg = tones.bg(H::NORMAL_FLOAT)
       bold = D::Theme::BOLD
       line = D::Theme::UNDERLINE
       t.assert_equal([text, 0, bold, true], [tones.fg(H::MARKUP_HEADING), tones.attr(H::MARKUP_HEADING), tones.attr16(H::MARKUP_HEADING), tones.fg(H::MARKUP_HEADING) != tones.fg(H::DIRECTORY)], "#{name}: @markup.heading is the text color, not blue, bold only at 16 colors")
@@ -1016,15 +1015,15 @@ module DomainThemeTest
       t.assert_equal([dim, dim, 0, 0], [tones.fg(H::MARKUP_MINOR), tones.fg(H::MARKUP_STRIKE), tones.attr(H::MARKUP_MINOR), tones.attr(H::MARKUP_STRIKE)], "#{name}: the minor heading and the strike are dim")
       t.assert_equal([dim, D::Theme::ITALIC, D::Theme::ITALIC], [tones.fg(H::MARKUP_QUOTE), tones.attr(H::MARKUP_QUOTE), tones.attr16(H::MARKUP_QUOTE)], "#{name}: @markup.quote is dim and italic")
       t.assert_equal([faint, tones.fg16(H::LINE_NUMBER), 0], [tones.fg(H::MARKUP_MARK), tones.fg16(H::MARKUP_MARK), tones.attr(H::MARKUP_MARK)], "#{name}: @markup.mark is faint, as the line numbers are")
-      t.assert_equal([text, raise_bg, 0], [tones.fg(H::MARKUP_RAISE), tones.bg(H::MARKUP_RAISE), tones.attr(H::MARKUP_RAISE)], "#{name}: @markup.raise is the text color on NormalFloat's background")
-      t.assert_equal([faint, raise_bg], [tones.fg(H::MARKUP_BAND_LABEL), tones.bg(H::MARKUP_BAND_LABEL)], "#{name}: @markup.raise.label is faint on the raise")
+      t.assert_equal([text, role_row(D::Themes::PALETTES[i], D::Themes::BAND)[0], 0], [tones.fg(H::MARKUP_RAISE), tones.bg(H::MARKUP_RAISE), tones.attr(H::MARKUP_RAISE)], "#{name}: @markup.raise is the text color on BAND")
+      t.assert_equal([faint, role_row(D::Themes::PALETTES[i], D::Themes::BAND)[0]], [tones.fg(H::MARKUP_BAND_LABEL), tones.bg(H::MARKUP_BAND_LABEL)], "#{name}: @markup.raise.label is faint on BAND")
       t.assert_equal([text, role_row(D::Themes::PALETTES[i], D::Themes::RAISE)[0], 0], [tones.fg(H::MARKUP_RAW), tones.bg(H::MARKUP_RAW), tones.attr(H::MARKUP_RAW)], "#{name}: @markup.raw is the text color on RAISE, not the string color")
       t.assert_equal([text, line, line], [tones.fg(H::MARKUP_LINK), tones.attr(H::MARKUP_LINK), tones.attr16(H::MARKUP_LINK)], "#{name}: @markup.link.label is the text color underlined, not cyan")
       t.assert_equal([text, bold, text, D::Theme::ITALIC, dim], [tones.fg(H::MARKUP_STRONG), tones.attr(H::MARKUP_STRONG), tones.fg(H::MARKUP_ITALIC), tones.attr(H::MARKUP_ITALIC), tones.fg(H::MARKUP_RAW_BLOCK)], "#{name}: strong, italic, and the raw block keep their looks")
     end
     carat_dark = blue(false, "theme")
     carat_light = blue(true, "theme")
-    t.assert_equal([0xc8ccd8, 0x15171e, 0x6c7286, 0x9298ab, 0x2f3340, 0xeceef3, 0x7a8094, 0x5c6173], [carat_dark.fg(H::MARKUP_RAISE), carat_dark.bg(H::MARKUP_RAISE), carat_dark.fg(H::MARKUP_MARK), carat_dark.fg(H::MARKUP_MINOR), carat_light.fg(H::MARKUP_RAISE), carat_light.bg(H::MARKUP_RAISE), carat_light.fg(H::MARKUP_MARK), carat_light.fg(H::MARKUP_MINOR)], "the tones take the current palettes' values: no new colour")
+    t.assert_equal([0xc8ccd8, 0x22242e, 0x6c7286, 0x9298ab, 0x2f3340, 0xf0f0f3, 0x7a8094, 0x5c6173], [carat_dark.fg(H::MARKUP_RAISE), carat_dark.bg(H::MARKUP_RAISE), carat_dark.fg(H::MARKUP_MARK), carat_dark.fg(H::MARKUP_MINOR), carat_light.fg(H::MARKUP_RAISE), carat_light.bg(H::MARKUP_RAISE), carat_light.fg(H::MARKUP_MARK), carat_light.fg(H::MARKUP_MINOR)], "the tones take carat-blue's values, the raise's ground its BAND")
 
     # Scenario: Every palette passes in a float. WCAG AA inside a float:
     # every syntax and markup group at 4.5:1 over

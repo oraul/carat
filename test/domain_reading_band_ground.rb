@@ -36,9 +36,8 @@ module DomainReadingBandGroundTest
       band = T.role_row(palette, S::BAND)[0]
       text = T.role_row(palette, S::FG)[0]
       faint = T.role_row(palette, S::FAINT)[0]
-      cursor_line = T.role_row(palette, S::CURSOR_LINE)[0]
       t.assert_equal([text, band, 0, faint, band], [theme.fg(H::MARKUP_RAISE), theme.bg(H::MARKUP_RAISE), theme.attr(H::MARKUP_RAISE), theme.fg(H::MARKUP_BAND_LABEL), theme.bg(H::MARKUP_BAND_LABEL)], "#{name}: the raise is the text color on BAND, its label faint on BAND")
-      t.assert_equal([band, band, true], [theme.bg(H::MARKUP_RAISE + lit), theme.bg(H::MARKUP_BAND_LABEL + lit), band != cursor_line], "#{name}: a band row on the cursor line keeps BAND, with no cursor-line tint")
+      t.assert_equal([band, band], [theme.bg(H::MARKUP_RAISE + lit), theme.bg(H::MARKUP_BAND_LABEL + lit)], "#{name}: a band row on the cursor line keeps BAND, with no cursor-line tint")
       i += 1
     end
 
@@ -56,6 +55,10 @@ module DomainReadingBandGroundTest
       ["light label", [H::MARKUP_BAND_LABEL], "f2ede5,255,-1,0"],
       ["light raise on the cursor line", [H::MARKUP_RAISE + lit], "f2ede5,255,-1,0"]
     ]) { |input| ground(light, input[0].to_i) }
+
+    # The cursor line's tint is another color than BAND in the two carat
+    # palettes, so keeping BAND there is a choice the layer makes.
+    t.assert_equal([true, true], [T.role_row(S::CARAT_DARK, S::CURSOR_LINE)[0] != T.role_row(S::CARAT_DARK, S::BAND)[0], T.role_row(S::CARAT_LIGHT, S::CURSOR_LINE)[0] != T.role_row(S::CARAT_LIGHT, S::BAND)[0]], "carat-dark and carat-light tint the cursor line apart from BAND")
 
     # The label reads on BAND at 3:1 in the two carat palettes, at 24 bits
     # and at 256 colors, as the reading marks are held.

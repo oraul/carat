@@ -251,9 +251,9 @@ module Carat
         Highlight::MARKUP_TITLE, FG, NONE, BOLD, BOLD,
         Highlight::MARKUP_MINOR, DIM, NONE, 0, 0,
         Highlight::MARKUP_MARK, FAINT, NONE, 0, 0,
-        Highlight::MARKUP_RAISE, FG, FLOAT, 0, 0,
+        Highlight::MARKUP_RAISE, RAW_FG, BAND, 0, 0,
         Highlight::MARKUP_STRIKE, DIM, NONE, 0, 0,
-        Highlight::MARKUP_BAND_LABEL, FAINT, FLOAT, 0, 0,
+        Highlight::MARKUP_BAND_LABEL, FAINT, BAND, 0, 0,
         Highlight::MARKUP_QUOTE, DIM, NONE, ITALIC, ITALIC
       ]
 
@@ -565,7 +565,8 @@ module Carat
         SHADOW, 0x191b20, -1, -1,
         SHADOW_FG, 0x737a8a, -1, -1,
         RAW_FG, 0xabb2bf, -1, 10,
-        BAND, 0x2e323a, -1, -1,
+        # Not 5% toward the text color: the faint label would fall to 2.98:1.
+        BAND, 0x2c3038, -1, -1,
         PILL, 0x3e4452, -1, 12
       ]
 
