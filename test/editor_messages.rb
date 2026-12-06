@@ -159,6 +159,25 @@ module EditorMessagesTest
     t.assert_equal(["╭ Warning ─────────╮", "│ slow             │"], [h.row(0)[39, 20], h.row(1)[39, 20]], "a short warning draws its whole title")
     t.assert_equal(["╭ Error ───────────╮", "│ ok               │"], [h.row(3)[39, 20], h.row(4)[39, 20]], "a short error draws its whole title")
 
+    # Scenario "Command-line text starts on column 1": the prompt, the typed text, a message, an error's
+    # glyph, and a message's info glyph start on col 1, col 0 left to fills, and the cursor follows.
+    h = editor(false)
+    h.type(":set nu")
+    t.assert_equal([" :set nu", 8], [h.row(11).rstrip, h.frame.cursor_col], "the command line's prompt starts on col 1 and the cursor stands after the typed text")
+    h = editor(false)
+    h.type("/line")
+    t.assert_equal([" /line", 6], [h.row(11).rstrip, h.frame.cursor_col], "the search prompt starts on col 1")
+    h = editor(false)
+    h.type("/line 2<CR>n")
+    t.assert_equal([" /line 2", H::MESSAGE_DIM], [h.row(11).rstrip, h.frame.hl_at(11, 1)], "a message starts on col 1")
+    h = editor(false)
+    h.type(":foo<CR>")
+    t.assert_equal([" ✖ E492: Not an editor command: foo", H::DIAGNOSTIC_ERROR, H::MESSAGE_ERROR], [h.row(11).rstrip, h.frame.hl_at(11, 1), h.frame.hl_at(11, 3)], "an error's glyph starts on col 1")
+    h = editor(false)
+    h.state.show("\u25C6 Hello, Ada!", false)
+    h.redraw
+    t.assert_equal([" \u25C6 Hello, Ada!", " "], [h.row(11).rstrip, h.row(11)[0, 1]], "a message's info glyph starts on col 1, col 0 stays blank")
+
     t.finish
   end
 end
