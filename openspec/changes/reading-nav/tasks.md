@@ -42,3 +42,8 @@
 ## 8. Search (sprint task 6)
 
 - [x] 8.1 Search the drawn text with /, ?, n, and N [sprint 6] (test: make test-one T=test/use_cases_reading_search.rb)
+
+## 9. Review round 1
+
+- [ ] 9.1 Link target is cut at the first closing parenthesis (finding: Link target is cut at the first closing parenthesis) [review] (test: make test-one T=test/domain_reading_link_parens.rb)
+- [ ] 9.2 A followed-from reading view stays kept after <C-o> brings it back (finding: A followed-from reading view stays kept after <C-o> brings it back) [review] (test: make test-one T=test/use_cases_reading_kept.rb)

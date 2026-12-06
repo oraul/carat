@@ -227,6 +227,10 @@ The reading view SHALL keep, for each inline link `[text](target)` of the Markdo
 - **WHEN** a link's target is inside angle brackets, has a title after a space, or holds a right-to-left override
 - **THEN** the kept target is the path alone, or shows the override as a marker `<U+202E>`
 
+#### Scenario: A target with balanced parentheses is kept whole
+- **WHEN** a link's target holds balanced parentheses, as in `[x](a_(b).md)`, or its angle-bracket form holds a closing parenthesis, as in `[x](<a).md>)`
+- **THEN** the kept target is `a_(b).md` or `a).md`, the link ends at the parenthesis that balances the first
+
 #### Scenario: A footnote mark and its note keep their places
 - **WHEN** a text holds a footnote reference and the note it names
 - **THEN** the mark's row and columns hold the reference and the note's row holds the number of the note
@@ -269,6 +273,10 @@ In normal mode of a reading view `]l` SHALL move the cursor to the first cell of
 #### Scenario: Coming back after a follow
 - **WHEN** `<C-o>` is typed after a link was followed
 - **THEN** the window shows the view that was left, its cursor on the link's row
+
+#### Scenario: Coming back releases the view followed from
+- **WHEN** `<C-o>` brings a window back to the view a link was followed from, and a buffer switch then leaves it
+- **THEN** the view leaves the buffer list as any other scratch buffer, since it is no longer kept
 
 #### Scenario: A footnote jump
 - **WHEN** `gd` is typed on a footnote's mark, then `<C-o>`
