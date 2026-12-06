@@ -57,7 +57,7 @@ module DriversMainLoopTest
     writes = h.terminal.writes.length
     loop_over(h, signals).run
     t.assert_equal([2, 1], [h.terminal.writes.length - writes, signals.acknowledged], "the resize draws a second frame")
-    t.assert_true(h.terminal.last_write.start_with?("\e[?25l"), "the redraw is a frame")
+    t.assert_true(h.terminal.last_write.start_with?("\e[?2026h\e[?25l"), "the redraw is a frame")
 
     # A terminate before the loop starts ends it without drawing.
     h = editor

@@ -28,7 +28,7 @@ ok   gg scrolls back to the top
 ok   position is Top
 ok   cursor on row 8
 ok   window scrolled with scrolloff capped at half the window
-ok   leaving restores the main screen last
+ok   leaving restores the main screen, then ends synchronized output
 ok   leaving gives the cursor back the terminal's own shape and shows it
 ok   terminal left once
 editor_screen: 33 passed, 0 failed

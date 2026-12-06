@@ -5,13 +5,23 @@ ok   first frame writes row 1 with the normal highlight
 ok   line number highlight is emitted before the text
 ok   the line numbers are one_dark's faint gray at 256 colors
 ok   first frame skips a blank row, which the clear already drew
-ok   cursor position, block shape, and cursor shown last
-ok   cursor hidden while drawing
+ok   cursor position, block shape, cursor shown, and the synchronized output end last
+ok   synchronized output begun and the cursor hidden while drawing
 ok   identical frame writes no cell text
 ok   identical frame writes no second row
 ok   identical frame still positions the cursor
 ok   unchanged shape is not repeated
 ok   changed row is written with its highlight
+ok   the begin bracket opens a full frame and the cursor hide follows it
+ok   the cursor show closes a full frame and the end bracket follows it
+ok   a full frame holds its one bracket pair, first and last
+ok   the begin bracket opens the same frame again and the cursor hide follows it
+ok   the cursor show closes the same frame again and the end bracket follows it
+ok   the same frame again holds its one bracket pair, first and last
+ok   the begin bracket opens an incremental frame and the cursor hide follows it
+ok   the cursor show closes an incremental frame and the end bracket follows it
+ok   an incremental frame holds its one bracket pair, first and last
+ok   no output holds a mode query
 ok   unchanged row is not written
 ok   bar shape is emitted when it changes
 ok   Underline sent to the terminal: the underline shape is emitted when it changes
@@ -26,7 +36,8 @@ ok   the output holds no C0 or C1 code point outside the escape sequences
 ok   no raw CSI introducer is written
 ok   no raw OSC introducer is written
 ok   leave reaches the terminal
-ok   leave restores the terminal's own cursor shape, shows it, and restores the main screen last
+ok   leave restores the terminal's own cursor shape, shows it, and restores the main screen, then ends synchronized output
+ok   leave ends with the synchronized output end, so a cut-off frame never leaves updates held
 ok   output begins with the alternate screen
 ok   leave turns bracketed paste off before restoring the terminal
 ok   inactive status lines have the theme's StatusLineNC
@@ -107,4 +118,4 @@ ok   Switching at 256 colors: every group in the new palette, the frame drawn in
 ok   Switching at 256 colors: the terminal's background clears the screen with no palette color
 ok   Switching at 16777216 colors: every group in the new palette, the frame drawn in full
 ok   Switching at 16777216 colors: the terminal's background clears the screen with no palette color
-adapters_screen_presenter: 109 passed, 0 failed
+adapters_screen_presenter: 120 passed, 0 failed

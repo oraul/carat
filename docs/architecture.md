@@ -112,6 +112,7 @@ Interface adapters translate between the outside world and the use cases: they r
 
 - review: the input controller owns the path from key to use case, including the `timeoutlen` wait for an ambiguous prefix, which uses the clock port; the key decoder turns terminal bytes into key codes, telling a lone `Esc` from an escape sequence by a short timeout.
 - review: presenters read the editor state only, and what they draw follows `docs/design.md`; the frame presenter paints into one of two preallocated frames and swaps them, repainting a window row segment only when what it shows changed, and the screen presenter writes only the changed cells as ANSI bytes, one write per frame.
+- review: every frame is bracketed in synchronized output (CSI ? 2026 h first, CSI ? 2026 l last, and leave ends with it), never queried: no DECRQM or other mode query, no option.
 - review: gateways give use cases plain values, never JSON or bytes; the language gateway speaks JSON-RPC over stdio to one server per language through the process port, only on idle reads, and treats a server's output as untrusted.
 - review: the configuration gateway reads the embedded defaults, then the user file, then the project file, which is untrusted, into one configuration; a file that is not regular or is over 1 MiB is reported and not read.
 - review: tokenizers are plugins, never adapters, and Tree-sitter is excluded because it needs a native extension.

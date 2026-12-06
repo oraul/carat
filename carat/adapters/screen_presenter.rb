@@ -11,7 +11,11 @@ module Carat
     # Writes frames to the terminal as ANSI bytes, one write per frame,
     # sending only the runs of cells that changed, with the cursor shape
     # per mode and the alternate screen on enter and leave, leave giving
-    # the cursor back the terminal's own shape.
+    # the cursor back the terminal's own shape. Every frame is bracketed
+    # in synchronized output (CSI ? 2026 h first, CSI ? 2026 l last, 16
+    # bytes a frame), so a terminal that knows the mode never paints one
+    # half written, and one that does not ignores it; the mode is never
+    # queried, since a query prints stray characters in some terminals.
     #
     # It keeps the last frame it presented and the serial that frame had
     # then. A frame drawn after that one (its base serial is that serial)
@@ -19,7 +23,7 @@ module Carat
     # up or down, reset), and only its dirty rows are compared, each with
     # the row of the last frame the terminal shows there after the
     # scrolls, or with a blank row for a row that came into view. The same
-    # frame presented again unchanged writes only the cursor. Any other
+    # frame presented again unchanged writes only the cursor, inside the brackets. Any other
     # frame is compared row by row with the last one when that one still
     # holds what it showed, and drawn in full otherwise, as is the first
     # frame and every frame after a size change. A cell's highlight group
@@ -36,8 +40,12 @@ module Carat
       ENTER = "\e[?1049h\e[?2004h\e[H\e[2J"
       # Leaving turns bracketed paste off, resets the colors, gives the
       # cursor back the terminal's own shape (DECSCUSR 0), shows it, and
-      # restores the main screen.
-      LEAVE = "\e[?2004l\e[0m\e[0 q\e[?25h\e[?1049l"
+      # restores the main screen, and ends synchronized output last, so a
+      # frame cut off by an exit never leaves the terminal holding updates.
+      LEAVE = "\e[?2004l\e[0m\e[0 q\e[?25h\e[?1049l\e[?2026l"
+      # The brackets of a frame: synchronized output begins and ends.
+      SYNC_BEGIN = "\e[?2026h"
+      SYNC_END = "\e[?2026l"
       # Unchanged cells fewer than this between two changed runs of a row
       # are written again to join the runs, which costs no more than the
       # cursor position between them.
@@ -116,7 +124,8 @@ module Carat
       # serial.
       #: (Domain::Frame) -> void
       def present(frame)
-        out = +"\e[?25l"
+        out = +SYNC_BEGIN
+        out << "\e[?25l"
         @hl = -1
         shadow = @shadow
         if shadow.nil? || shadow.rows != frame.rows || shadow.cols != frame.cols
@@ -137,6 +146,7 @@ module Carat
           @shape = frame.cursor_shape
         end
         out << "\e[?25h"
+        out << SYNC_END
         @terminal.write(out)
         @shadow = frame
         @shadow_serial = frame.serial

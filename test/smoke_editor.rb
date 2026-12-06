@@ -26,8 +26,8 @@ module SmokeEditorTest
   BIN = ENV["CARAT_BIN"] || "build/bin/carat"
   DIR = "build/smoke"
   # The last bytes of every exit: the terminal's own cursor shape, the
-  # cursor shown, and the main screen.
-  RESTORED = "\e[0 q\e[?25h\e[?1049l"
+  # cursor shown, the main screen, and synchronized output ended.
+  RESTORED = "\e[0 q\e[?25h\e[?1049l\e[?2026l"
 
   # Reads until the editor produces nothing for quiet seconds, appending to
   # out, so the next write lands while the editor is waiting on input.

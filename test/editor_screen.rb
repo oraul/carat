@@ -82,8 +82,8 @@ module EditorScreenTest
     t.assert_equal(" 4 line 4", h.row(0)[1, 9], "window scrolled with scrolloff capped at half the window")
 
     h.assembly.screen_presenter.leave
-    t.assert_true(h.terminal.output.end_with?("\e[?1049l"), "leaving restores the main screen last")
-    t.assert_true(h.terminal.output.end_with?("\e[0 q\e[?25h\e[?1049l"), "leaving gives the cursor back the terminal's own shape and shows it")
+    t.assert_true(h.terminal.output.end_with?("\e[?1049l\e[?2026l"), "leaving restores the main screen, then ends synchronized output")
+    t.assert_true(h.terminal.output.end_with?("\e[0 q\e[?25h\e[?1049l\e[?2026l"), "leaving gives the cursor back the terminal's own shape and shows it")
     t.assert_equal(1, h.terminal.left, "terminal left once")
 
     t.finish
