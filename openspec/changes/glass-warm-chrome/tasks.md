@@ -2,7 +2,7 @@
 
 ## 1. Synchronized output (sprint task 8)
 
-- [ ] 1.1 Bracket every frame in synchronized output and end leave with it, never querying the mode [sprint 8] (test: make test-one T=test/adapters_screen_presenter.rb)
+- [x] 1.1 Bracket every frame in synchronized output and end leave with it, never querying the mode [sprint 8] (test: make test-one T=test/adapters_screen_presenter.rb)
 
 ## 2. The grid (sprint task 1)
 
