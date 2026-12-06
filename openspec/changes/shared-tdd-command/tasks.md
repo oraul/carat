@@ -10,4 +10,4 @@
 
 ## 3. Review round 1
 
-- [ ] 3.1 Stale comment: the owner lookup no longer exists (finding: Stale comment: the owner lookup no longer exists) [review] (test: sh tools/workflow_test.sh tdd-comment)
+- [x] 3.1 Stale comment: the owner lookup no longer exists (finding: Stale comment: the owner lookup no longer exists) [review] (test: sh tools/workflow_test.sh tdd-comment)
