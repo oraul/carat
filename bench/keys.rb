@@ -78,6 +78,12 @@ class NullTerminal < Carat::Ports::TerminalPort
     false
   end
 
+  # The terminal answers no background query: unknown, "".
+  # @rbs skip
+  def background
+    ""
+  end
+
   #: () -> void
   def enter
   end
