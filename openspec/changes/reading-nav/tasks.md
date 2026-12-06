@@ -21,7 +21,7 @@
 ## 4. Keys (sprint task 2)
 
 - [x] 4.1 Add the keymap.reading scope with q, i, a, and o bound in normal mode of a reading view [sprint 2] (test: make test-one T=test/domain_options_config.rb)
-- [ ] 4.2 Guard the editing path of a reading view, with one dim message [sprint 2] (test: make test-one T=test/use_cases_reading_guard.rb)
+- [x] 4.2 Guard the editing path of a reading view, with one dim message [sprint 2] (test: make test-one T=test/use_cases_reading_guard.rb)
 - [ ] 4.3 Leave the view on q and open the source at the mapped line on i, a, and o [sprint 2] (test: make test-one T=test/use_cases_reading_keys.rb)
 
 ## 5. Rebuild (sprint task 3)
