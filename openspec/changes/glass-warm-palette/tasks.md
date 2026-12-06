@@ -34,6 +34,6 @@
 
 ## 6. Options and docs (sprint tasks 9 to 11)
 
-- [ ] 9.1 Draw only the cursor's block guide with option.indentguides scope, the default [sprint 9] (test: make test-one T=test/domain_options_config.rb)
+- [x] 9.1 Draw only the cursor's block guide with option.indentguides scope, the default [sprint 9] (test: make test-one T=test/domain_options_config.rb)
 - [ ] 10.1 Rename the style to Glass warm in docs/design.md and open with who carat is for [sprint 10] (test: sh tools/glass_warm_docs_test.sh design)
 - [ ] 11.1 Draw hover and completion docs tables frameless at the float's measure, once reading-nav merged [sprint 11] (test: make test-one T=test/adapters_hover.rb)
