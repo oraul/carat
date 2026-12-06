@@ -122,8 +122,9 @@ module UseCasesPluginSyntaxTest
     # The requests below are asked of the plugin directly: activate it.
     h.plugins.activate("first")
     syntax = h.plugins.syntax
-    # Scenario: Resolving a group (String). Scenario: Resolving a file-icon
-    # group (DevIconRb). The diff groups Added, Removed, and Folded resolve too.
+    # Scenario: Resolving a group (String).
+    # Scenario: Resolving a file-icon group (DevIconRb).
+    # The diff groups Added, Removed, and Folded resolve too.
     # Scenario: The popup menu groups resolve (PmenuSel, PmenuMatch,
     # PmenuMarkSel, and PmenuLabelSel; Visual refused).
     t.assert_equal(["Comment=true #{H::COMMENT}", "StatusLine=false No highlight group named StatusLine", "Banana=false No highlight group named Banana", "DevIconRb=true #{H::ICON_RUBY}", "CursorLine=false No highlight group named CursorLine", "PmenuSel=true #{H::POPUP_MENU_SELECTED}", "PmenuMatch=true #{H::POPUP_MENU_MATCH}", "PmenuMarkSel=true #{H::POPUP_MENU_MARK_SELECTED}", "PmenuLabelSel=true #{H::POPUP_MENU_LABEL_SELECTED}", "PmenuExtra=true #{H::POPUP_MENU_EXTRA}", "Visual=false No highlight group named Visual", "String=true #{H::STRING}", "Added=true #{H::ADDED}", "Removed=true #{H::REMOVED}", "Folded=true #{H::FOLDED}"], first.log, "syntax_group answers syntax and file-icon groups by name and refuses others; The popup menu groups resolve: PmenuSel, PmenuMatch, and PmenuExtra answer their ids and Visual is refused")
