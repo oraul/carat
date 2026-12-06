@@ -37,6 +37,15 @@
 - [x] 9.1 Draw only the cursor's block guide with option.indentguides scope, the default [sprint 9] (test: make test-one T=test/domain_options_config.rb)
 - [x] 10.1 Rename the style to Glass warm in docs/design.md and open with who carat is for [sprint 10] (test: sh tools/glass_warm_docs_test.sh design)
 
+## 7. Findings of review round 1
+
+- [x] 12.1 plugin-version pin still says API 2.21 after the bump to 2.22 (finding: plugin-version pin still says API 2.21 after the bump to 2.22) [review] (test: sh tools/async_port_test.sh plugin-version)
+- [x] 12.2 Docs still describe the sapphire pill, the one-dot server state, and the old blue values (finding: Docs still describe the sapphire pill, the one-dot server state, and the old blue values) [review] (test: sh tools/glass_warm_docs_test.sh compat)
+- [ ] 12.3 Task 7.1 names a test file that does not exist (finding: Task 7.1 names a test file that does not exist) [review] (test: sh tools/glass_warm_docs_test.sh tasks)
+  - Open: the pinning test of 7.1 is in test/adapters_status_bar.rb, which task 4.2 names too, and tdd refuses a command another task names; the delivery asked the user which command 7.1 takes.
+- [x] 12.4 Class header still says the server's state is one dot (finding: Class header still says the server's state is one dot) [review] (test: sh tools/glass_warm_docs_test.sh status-comment)
+- [x] 12.5 syntax_group comment is run together and still says five groups are dropped (finding: syntax_group comment is run together and still says five groups are dropped) [review] (test: sh tools/glass_warm_docs_test.sh api-comment)
+
 ## Deferred by the delivery
 
 Sprint task 11 (hover and completion docs tables drawn frameless at the float's measure) waits on reading-nav's fit (its task 7), which has not merged: origin/main holds no reading-nav change. This change builds none of it, and it goes with its whole entry to docs/sprints/deferred.md through the outcome step.
