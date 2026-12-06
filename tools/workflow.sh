@@ -20,10 +20,14 @@
 #       throwaway worktree, fails at the red commit and passes at the
 #       fix, with PREFIX, SPINEL_SRC, and SPINEL_CACHE_DIR at the current
 #       worktree's toolchain; "(dup-of: ID)" stands on that task, "(gone: COMMAND)" on a
-#       search that exits 1 at HEAD. Refuses an open task, a command
-#       another task names (after dropping "./"), a grep anywhere in a
-#       command, a duplicate of another sprint task, and an ID with no
-#       task line it can read, and a red that fails only on a missing
+#       search that exits 1 at HEAD. A command another task also names
+#       (after dropping "./") is shared, as when rows live in one test
+#       file: besides failing at the red and passing at the fix, it must
+#       pass at the parent of its red commit, so the red fails by its
+#       own rows and not by another task's pending ones; a command one
+#       task names is checked as before. Refuses an open task, a grep
+#       anywhere in a command, a duplicate of another sprint task, and
+#       an ID with no task line it can read, and a red that fails only on a missing
 #       file or a load error its command names, unless its output holds
 #       a FAIL row (the red's output is written to
 #       $WORKFLOW_STATE/red-output while it is checked); the fix is the
