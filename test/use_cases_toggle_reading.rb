@@ -254,6 +254,12 @@ module UseCasesToggleReadingTest
     flowing.type("<Space>dr")
     t.assert_equal("  A paragraph its author wrapped at a short measure.||     A quote written on two lines.", view(flowing), "a 60-column window shows a two-line paragraph and a two-line quote each as one row")
 
+    # ToggleReading's call takes only the state, as PinHover's does: the
+    # Command it was given was never read.
+    direct = session("notes.md", NOTES, 80)
+    direct.assembly.toggle_reading.call(direct.state)
+    t.assert_equal(["[reading] notes.md", true], [direct.buffer.title, direct.buffer.scratch?], "ToggleReading's call takes only the state and shows the reading view")
+
     t.finish
   end
 end
