@@ -184,14 +184,14 @@ module EditorSetOptionsTest
     h.type(":set nonu<CR>")
     off = h.row(0).rstrip
     h.type(":set nu<CR>")
-    t.assert_equal(["one", "  1 one"], [off, h.row(0).rstrip], "The number column follows set number")
+    t.assert_equal([" one", "   1  one"], [off, h.row(0).rstrip], "The number column follows set number")
 
     # Scenario "A tab is drawn at the new tabstop" (set-command).
     h = editor("a\tx\n")
     h.type(":set nonu<CR>")
     before = h.row(0).rstrip
     h.type(":set ts=4<CR>")
-    t.assert_equal(["a x", "a   x"], [before, h.row(0).rstrip], "A tab is drawn at the new tabstop")
+    t.assert_equal([" a x", " a   x"], [before, h.row(0).rstrip], "A tab is drawn at the new tabstop")
 
     # Scenario "Fewer undo levels" (set-command).
     h = editor("abcd\n")
@@ -204,7 +204,7 @@ module EditorSetOptionsTest
     # The whitespace marks follow :set list and :set lcs at once.
     h = editor("a\tb \n")
     h.type(":set nonu list lcs=tab:>-,trail:~<CR>")
-    t.assert_equal("a>b~", h.row(0).rstrip, ":set list and :set lcs draw the marks at once")
+    t.assert_equal(" a>b~", h.row(0).rstrip, ":set list and :set lcs draw the marks at once")
 
     t.finish
   end

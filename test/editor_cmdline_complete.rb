@@ -89,7 +89,7 @@ module EditorCmdlineCompleteTest
       ["An argument of another command is not completed", ":set ft<Tab>", "cmdline|:set ft|7|-"],
       ["Completing in the middle of the line", ":vsx<Home><Right><Right><Tab>", "cmdline|:vsplitx|7|vsplit"],
       ["Escape closes the menu first", ":e lib/<Tab><Esc>", "cmdline|:e lib/a.rb|11|-"],
-      ["Escape closes the menu first: a second Escape leaves", ":e lib/<Tab><Esc><Esc>", "normal||0|-"],
+      ["Escape closes the menu first: a second Escape leaves", ":e lib/<Tab><Esc><Esc>", "normal||1|-"],
       ["Typing closes the menu", ":e lib/<Tab>x", "cmdline|:e lib/a.rbx|12|-"],
       ["Typing closes the menu: a cursor move", ":e lib/<Tab><Left>", "cmdline|:e lib/a.rb|10|-"],
       ["Typing closes the menu: a deletion", ":e lib/<Tab><BS>", "cmdline|:e lib/a.r|10|-"],

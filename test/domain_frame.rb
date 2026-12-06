@@ -52,12 +52,12 @@ module DomainFrameTest
 
     # Line numbers, blanks, and highlights.
     g = D::Frame.new(rows: 2, cols: 8)
-    g.put_number(0, 0, 3, 42, 4, H::LINE_NUMBER)
+    g.put_number(0, 0, 3, 42, 4, H::LINE_NUMBER, 1)
     t.assert_equal(" 42", g.row_text(0), "a number right-aligned in its field and a space")
     t.assert_equal([H::LINE_NUMBER, H::LINE_NUMBER], [g.hl_at(0, 0), g.hl_at(0, 3)], "the whole gutter takes the highlight")
-    g.put_number(1, 0, 3, 1234, 5, H::LINE_NUMBER)
+    g.put_number(1, 0, 3, 1234, 5, H::LINE_NUMBER, 1)
     t.assert_equal("1234", g.row_text(1), "a number wider than its field keeps every digit")
-    g.put_number(1, 0, 3, 7, 2, H::LINE_NUMBER)
+    g.put_number(1, 0, 3, 7, 2, H::LINE_NUMBER, 1)
     t.assert_equal("  34", g.row_text(1), "only the visible cells of a cut gutter are written")
     g.blank(1, 0, 8)
     g.fill(1, 2, 5, H::VISUAL)

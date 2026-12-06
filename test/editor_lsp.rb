@@ -143,7 +143,7 @@ module EditorLspTest
     when "message group"
       h = published
       h.redraw
-      return "#{group_name(h, 0, 0)}|#{group_name(h, 0, 5)}|#{group_name(h, 0, 11)}|#{group_name(h, 0, 12)}|#{group_name(h, 0, 37)}"
+      return "#{group_name(h, 0, 0)}|#{group_name(h, 0, 6)}|#{group_name(h, 0, 12)}|#{group_name(h, 0, 13)}|#{group_name(h, 0, 38)}"
     when "message cut"
       h = published
       h.resize(10, 24)
@@ -162,7 +162,7 @@ module EditorLspTest
       shown = []
       r = 1
       while r <= 4
-        shown << "#{h.row(r)[0, 1]}#{group_name(h, r, 5)}/#{group_name(h, r, 9)}/#{group_name(h, r, 10)}"
+        shown << "#{h.row(r)[0, 1]}#{group_name(h, r, 6)}/#{group_name(h, r, 10)}/#{group_name(h, r, 11)}"
         r += 1
       end
       return shown.join("|")
@@ -185,11 +185,11 @@ module EditorLspTest
       h.messages.push(Carat::Domain::ServiceMessage.new(handle: 1, kind: "exit", text: ""))
       h.wait
       h.redraw
-      before = h.row(0)[0, 5]
+      before = h.row(0)[0, 7]
       h.type(":LspStart<CR>")
       h.wait
       h.redraw
-      return "#{before}|#{h.row(0)[0, 5]}|#{h.status_row.strip}"
+      return "#{before}|#{h.row(0)[0, 7]}|#{h.status_row.strip}"
     when "start a text buffer"
       h = untrusted("b.txt")
       h.type(":LspStart<CR>")
@@ -234,15 +234,15 @@ module EditorLspTest
       # Scenario: No room for the message
       # Scenario: Another line shows no message
       # Scenario: The group is a UI group (DiagnosticUnderline)
-      ["a published error is drawn as a sign, the cursor line's message, and a count", "diagnostics", "|X  1 x = 1  expected end found EOF[31m|NORMAL  a.rb   X 1 ? 1          ruby-lsp   ruby   1:1  All"],
+      ["a published error is drawn as a sign, the cursor line's message, and a count", "diagnostics", "|X  1  x = 1  expected end found EOF[31m|NORMAL  a.rb   X 1 ? 1          ruby-lsp   ruby   1:1  All"],
       ["the cursor line's message is dim, after the code, the code in its own group", "message group", "DiagnosticError|Normal|Normal|MsgDim|MsgDim"],
-      ["the message is cut with an ellipsis at the window's edge", "message cut", "X  1 x = 1  expected en…|MsgDim"],
-      ["the message is left out when the code leaves no room for it", "message without room", "X  1 x = 1"],
-      ["another line's diagnostic shows no message, the message row stays empty", "other lines", "|   1 x = 1|X  2 y = 2|!  3 z = 3|i  4 w = 4|?  5 v = 5"],
+      ["the message is cut with an ellipsis at the window's edge", "message cut", "X  1  x = 1  expected e…|MsgDim"],
+      ["the message is left out when the code leaves no room for it", "message without room", "X  1  x = 1"],
+      ["another line's diagnostic shows no message, the message row stays empty", "other lines", "|   1  x = 1|X  2  y = 2|!  3  z = 3|i  4  w = 4|?  5  v = 5"],
       ["another line's error and warning are underlined from their column, information and hint are not", "other lines underline", "XNormal/DiagnosticUnderline/Normal|!DiagnosticUnderline/DiagnosticUnderline/Normal|iNormal/Normal/Normal|?Normal/Normal/Normal"],
-      ["the sign and the message move with an inserted line", "diagnostics after an edit", "|   1|X  2 x = 1||X  2 x = 1  expected end found EOF[31m"],
+      ["the sign and the message move with an inserted line", "diagnostics after an edit", "|   1|X  2  x = 1||X  2  x = 1  expected end found EOF[31m"],
       ["another buffer shows its own counts, none", "diagnostics in another buffer", "\"b.txt\" 1L, 5B|NORMAL  b.txt                             utf-8   1:1  All"],
-      ["a start after a crash clears the drawn diagnostics", "diagnostics after a crash and a start", "X  1 |  1 x|NORMAL  a.rb        ruby-lsp ...   ruby   utf-8   1:1  All"],
+      ["a start after a crash clears the drawn diagnostics", "diagnostics after a crash and a start", "X  1  x|   1  x|NORMAL  a.rb        ruby-lsp ...   ruby   utf-8   1:1  All"],
       [":LspStart refuses arguments", "start arguments", "E488: Trailing characters: x|NORMAL  a.rb       ruby-lsp untrusted :LspStart   1:1  All"]
     ]) { |name| run(name) }
 

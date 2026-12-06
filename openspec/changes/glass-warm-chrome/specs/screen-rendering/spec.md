@@ -27,3 +27,74 @@ When the editor starts it SHALL switch the terminal to the alternate screen and 
 #### Scenario: Enter and leave sequences
 - **WHEN** the editor enters and then leaves the screen
 - **THEN** the terminal output begins with the alternate-screen enable sequence and ends with the reset of the cursor shape to the terminal's default, the cursor shown, the alternate-screen disable sequence, and the synchronized-output end sequence
+
+### Requirement: Frame layout for one window
+A frame of R rows and C columns showing one tab page with one window and no buffer tabs row SHALL use rows 0 to R-3 for the window, row R-2 for the status bar, and row R-1 for the command line or message. Every window row SHALL start with a gutter of the sign column, one cell, then, when the number option is on, right-aligned numbers of width max(3, digits of the line count) followed by two spaces, so the code starts at column 6 under 1000 lines; with the number option off the gutter is the sign column alone. Rows past the end of the buffer SHALL show "~" in column 0.
+
+#### Scenario: Three lines in a six-row frame
+- **WHEN** the lines ["one", "two", "three"] are rendered in 6 rows and 14 columns with number on
+- **THEN** rows 0 to 2 read "   1  one", "   2  two", "   3  three", row 3 reads "~", row 4 is the status bar, and row 5 is the message row
+
+#### Scenario: Number off
+- **WHEN** the same lines are rendered with number off
+- **THEN** row 0 reads "one" starting at column 1, after the blank sign column
+
+#### Scenario: Wide gutter
+- **WHEN** a buffer with 1000 lines is rendered with number on
+- **THEN** the gutter is seven columns wide and row 0 reads "    1  " followed by the text
+
+### Requirement: Signs take a column before the line numbers
+An editing window SHALL always be drawn with a sign column one cell wide at its left, before the line numbers, holding each sign's glyph on its row and a blank in `SignColumn` elsewhere, so the line numbers and the text start after it and the first sign that arrives shifts nothing; a plugin's scratch buffer SHALL have a sign column only while it has signs. The numbers SHALL end two cells before the code, so the code starts at the window's x + 6 at 80, 120, and 160 columns, in a split window as in a single one.
+
+#### Scenario: One sign
+- **WHEN** the "error" sign of the ascii set is placed on row 1 of a three-line buffer with line numbers on
+- **THEN** row 1 of the frame starts with "X  2  " and row 0 starts with "   1  ", the code at the same column as before the sign
+
+#### Scenario: No signs
+- **WHEN** the buffer has no signs
+- **THEN** row 0 starts with "   1  " and the code starts at column 6
+
+#### Scenario: A split window
+- **WHEN** a window is split side by side at 80, 120, or 160 columns
+- **THEN** the code of each window starts 6 cells right of its left edge
+
+#### Scenario: The sign column is one cell
+- **WHEN** a sign is placed on row 1 of a three-line buffer with line numbers off
+- **THEN** row 1 of the frame reads the glyph then the text at once, row 0 a blank cell in `SignColumn` then the text, and the cursor on row 0 is at column 1
+
+### Requirement: Relative line numbers
+When the relativenumber option is on, every row other than the cursor row SHALL show its distance from the cursor row; the cursor row SHALL show its absolute number when number is on and 0 otherwise.
+
+#### Scenario: Relative numbers around the cursor
+- **WHEN** three lines are rendered with number and relativenumber on and the cursor on row 1
+- **THEN** the gutters read "   1  ", "   2  ", "   1  " for rows 0, 1, and 2 respectively, with row 1 showing the absolute number 2
+
+### Requirement: Frame layout for several windows
+The frame SHALL show every window in its own rectangle: stacked windows are divided by a separator row across the upper window's width, side-by-side windows by one separator column down to the status bar, every separator in `WinSeparator` but a sidebar's edge. The separators SHALL be the horizontal and vertical lines of the border style of `option.winborder` (`─` and `│` for `rounded` and `single`, `═` and `║` for `double`), the single lines `─` and `│` for `none` and `solid`, which draw no line, and `-` and `|` with `option.icons ascii`. Each window SHALL have its own gutter and text area, rows past its buffer's end SHALL show "~" (blank in a sidebar), and the message row SHALL stay the last row.
+
+#### Scenario: Two stacked windows
+- **WHEN** the lines ["one", "two", "three"] are shown in a window split horizontally in a 9-row, 14-column frame
+- **THEN** rows 0 to 2 read "   1  one", "   2  two", "   3  three", row 3 is a separator row of "─" in `WinSeparator`, rows 4 to 6 read the same three lines, row 7 is the status bar, and row 8 is the message row
+
+#### Scenario: Two windows side by side
+- **WHEN** the lines ["one", "two"] are shown in a window split vertically in a 6-row, 21-column frame
+- **THEN** row 0 reads "   1  one │   1  one", with the separator at column 10 in `WinSeparator`, row 4 is the status bar across all 21 columns, and row 5 is the message row
+
+#### Scenario: ASCII separators
+- **WHEN** `option.icons` is "ascii" and a window is split vertically and then horizontally
+- **THEN** the separator column reads "|" and the separator row reads "-" across its width, both in `WinSeparator`
+
+#### Scenario: Separators follow the border style
+- **WHEN** `option.winborder` is `double` and a window is split vertically and then horizontally
+- **THEN** the separator column reads "║" and the separator row reads "═", both in `WinSeparator`
+
+#### Scenario: A style with no line keeps the single lines
+- **WHEN** `option.winborder` is `none` or `solid` and a window is split vertically and then horizontally
+- **THEN** the separator column reads "│" and the separator row reads "─", both in `WinSeparator`
+
+### Requirement: The cursor is placed in the current window
+The frame cursor SHALL be placed inside the current window's rectangle, after its gutter, by display width, and each window SHALL scroll on its own to keep its cursor visible with scrolloff.
+
+#### Scenario: Cursor in the bottom window
+- **WHEN** a window is split horizontally in a 9-row frame and the bottom window is current with its cursor at (1, 0) and the number column shown
+- **THEN** the frame cursor is at row 5, column 6

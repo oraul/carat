@@ -128,7 +128,7 @@ module UseCasesArrangeViewTest
     s.resize(10, 40)
     s.cursor.move_to(0, 50)
     arrange.call(s)
-    t.assert_equal(11, s.window.left, "a cursor past the right edge scrolls the window right")
+    t.assert_equal(12, s.window.left, "a cursor past the right edge scrolls the window right")
     s.cursor.move_to(0, 5)
     arrange.call(s)
     t.assert_equal(5, s.window.left, "a cursor left of the window scrolls it back")
@@ -136,7 +136,7 @@ module UseCasesArrangeViewTest
     s.resize(10, 6)
     s.cursor.move_to(0, 2)
     arrange.call(s)
-    t.assert_equal(11, s.window.left, "tabs count with their display width")
+    t.assert_equal(12, s.window.left, "tabs count with their display width")
 
     # The tab line takes the top row when there are several tab pages.
     s = state_for(numbered(3))

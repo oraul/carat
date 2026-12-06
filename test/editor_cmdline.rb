@@ -131,11 +131,11 @@ module EditorCmdlineTest
     h.type(":e b.txt<CR>")
     # Scenario "Open another file" (command-line-mode).
     t.assert_equal(["b.txt", ["zz"], [0, 0], "\"b.txt\" 1L, 3B"], [h.buffer.path, h.lines, h.cursor, h.message_row], "edit opens another file")
-    t.assert_equal("  1 zz", h.row(1), "the screen shows the other file under the buffer tabs")
+    t.assert_equal("   1  zz", h.row(1), "the screen shows the other file under the buffer tabs")
     files.put("l.txt", "ok\ncaf\xE9\n")
     h.type(":e l.txt<CR>")
     t.assert_equal([["ok", "caf\xE9"], "\"l.txt\" [ILLEGAL BYTE in line 2] 2L, 8B"], [h.lines, h.message_row], "edit opens a file that is not UTF-8 and names its first illegal line")
-    t.assert_equal("  2 caf\u{FFFD}", h.row(2), "the illegal byte is drawn as one replacement character")
+    t.assert_equal("   2  caf\u{FFFD}", h.row(2), "the illegal byte is drawn as one replacement character")
     h.type(":w<CR>")
     t.assert_equal(["ok\ncaf\xE9\n", "\"l.txt\" 2L, 8B written"], [files.get("l.txt"), h.message_row], "writing the unedited file gives back its bytes")
     h.type("ggx:w<CR>")
@@ -215,7 +215,7 @@ module EditorCmdlineTest
     files.put("a.txt", "new text\n")
     h.type(":e<CR>")
     # Scenario "Reload is seen by every window" (command-line-mode).
-    t.assert_equal([["new text"], "  1 new text", "  1 new text"], [h.lines, h.row(1), h.row(6)], "e reloads the file for every window showing it, under their winbars")
+    t.assert_equal([["new text"], "   1  new text", "   1  new text"], [h.lines, h.row(1), h.row(6)], "e reloads the file for every window showing it, under their winbars")
     files = files_with("ab\n")
     files.put("b.txt", "zz\n")
     files.put("c.txt", "cc\n")

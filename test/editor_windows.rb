@@ -207,7 +207,8 @@ module EditorWindowsTest
       ["two text rows cannot be split", [4, 80, "<C-w>s"], E36],
       ["three text rows can", [5, 80, "<C-w>s"], ""],
       ["nine columns cannot be split with the gutter", [10, 9, "<C-w>v"], E36],
-      ["eleven columns can", [10, 11, "<C-w>v"], ""],
+      ["fourteen columns cannot", [10, 14, "<C-w>v"], E36],
+      ["fifteen columns can", [10, 15, "<C-w>v"], ""],
       [":sp reports E36 too", [4, 80, ":sp<CR>"], E36],
       ["closing the last window reports E444", [24, 80, "<C-w>c"], E444],
       [":close on the last window reports E444", [24, 80, ":close<CR>"], E444],
@@ -241,22 +242,22 @@ module EditorWindowsTest
     # Edits are shared between windows on one buffer.
     h = session("<C-w>sx")
     t.assert_equal(["ne", "two", "three"], h.lines, "x deletes in the shared buffer")
-    t.assert_equal(["  1 ne", "  1 ne"], [h.row(0), h.row(12)], "both windows show the edit")
+    t.assert_equal(["   1  ne", "   1  ne"], [h.row(0), h.row(12)], "both windows show the edit")
     t.assert_equal(["\u2500" * 80, " NORMAL  a.txt ●"], [h.row(11), h.row(22)[0, 16]], "a separator row between the windows and the status bar carries the modified icon")
 
     # The status bar and the separators.
     h = session("<C-w>s<C-w>jj")
     t.assert_equal("2:1  All", h.row(22)[-8, 8], "the status bar shows the current window's cursor")
     t.assert_equal([D::Highlight::WINDOW_SEPARATOR, D::Highlight::STATUS_MODE_NORMAL], [h.frame.cell(11, 0).hl, h.frame.cell(22, 0).hl], "the separator row in WinSeparator, the bar's pill in its mode's group")
-    t.assert_equal([13, 4], [h.frame.cursor_row, h.frame.cursor_col], "the cursor is in the bottom window")
+    t.assert_equal([13, 6], [h.frame.cursor_row, h.frame.cursor_col], "the cursor is in the bottom window")
     h = session("<C-w>v")
     t.assert_equal("│", h.frame.cell(0, 40).char, "a separator column between the windows")
     t.assert_equal(D::Highlight::WINDOW_SEPARATOR, h.frame.cell(0, 40).hl, "the separator uses WinSeparator")
-    t.assert_equal("  1 one", h.row(0)[41, 7], "the right window starts after the separator")
+    t.assert_equal("   1  one", h.row(0)[41, 9], "the right window starts after the separator")
     t.assert_equal([" NORMAL  a.txt ", " "], [h.row(22)[0, 15], h.frame.cell(22, 40).char], "one status bar runs under both windows")
-    t.assert_equal([0, 4], [h.frame.cursor_row, h.frame.cursor_col], "the cursor is in the left window")
+    t.assert_equal([0, 6], [h.frame.cursor_row, h.frame.cursor_col], "the cursor is in the left window")
     h.type("<C-w>l")
-    t.assert_equal([0, 45], [h.frame.cursor_row, h.frame.cursor_col], "the cursor moves to the right window")
+    t.assert_equal([0, 47], [h.frame.cursor_row, h.frame.cursor_col], "the cursor moves to the right window")
 
     # Each window has its own cursor and scroll position.
     h = session("<C-w>sj<C-w>jjj")
@@ -272,8 +273,8 @@ module EditorWindowsTest
     h.state.options.breadcrumbs = "never"
     h.type("<C-w>sG")
     t.assert_equal([39, 0], [Carat::Json.element(h.windows[0], 5), Carat::Json.element(h.windows[1], 5)], "G moves only the top window's cursor")
-    t.assert_equal(" 40 line 40", h.row(10), "the top window scrolled to the end")
-    t.assert_equal("  1 line 1", h.row(12), "the bottom window did not scroll")
+    t.assert_equal("  40  line 40", h.row(10), "the top window scrolled to the end")
+    t.assert_equal("   1  line 1", h.row(12), "the bottom window did not scroll")
 
     # Fixed width survives equalize and resize.
     h = session("20<C-w>v")

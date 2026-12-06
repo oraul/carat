@@ -182,12 +182,12 @@ module EditorStartScreenTest
     h.type(":")
     t.assert_equal([false, ":"], [h.assembly.start_screen.showing, h.row(23)], "a key after the animation ends it and reaches the command line")
     h.type("<Esc>")
-    t.assert_equal(["  1", ""], [h.row(0), h.row(1)], "the window is drawn in full after the screen")
+    t.assert_equal(["   1", ""], [h.row(0), h.row(1)], "the window is drawn in full after the screen")
 
     # The options.
     off = editor("option.startscreen false\n", 24, 80)
     off.open("")
-    t.assert_equal([false, "  1", "", ""], [off.assembly.start_screen.showing, off.row(0), off.row(1), off.message], "startscreen false starts on the empty buffer")
+    t.assert_equal([false, "   1", "", ""], [off.assembly.start_screen.showing, off.row(0), off.row(1), off.message], "startscreen false starts on the empty buffer")
     h = started("option.reducedmotion true\n")
     reduced = h.screen
     h = started("")
@@ -235,7 +235,7 @@ module EditorStartScreenTest
     t.assert_equal([false, true], [h.assembly.start_screen.showing, h.message.include?("is a directory")], "with startscreen off a directory is refused as before")
     h = editor("", 24, 80)
     h.open("a.txt")
-    t.assert_equal([false, "  1 one"], [h.assembly.start_screen.showing, h.row(0)], "a file shows no start screen")
+    t.assert_equal([false, "   1  one"], [h.assembly.start_screen.showing, h.row(0)], "a file shows no start screen")
 
     # advance says whether it moved, so the input controller's tick needs
     # no animating? or due? test of its own.

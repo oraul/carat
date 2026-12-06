@@ -5,6 +5,21 @@ ok   none keeps a visible line between two windows
 ok   solid keeps a visible line between two windows
 ok   double under ascii draws the ascii pair
 ok   none under ascii draws the ascii pair
+ok   The gutter is sign 1, digits 3, and 2 cells: the number ends at col 3 and the code starts at col 6 at 80 columns
+ok   the cursor sits on the code at col 6 at 80 columns
+ok   the first sign that arrives shifts nothing at 80 columns
+ok   A split window keeps its sign column: both windows put the code at x + 6 at 80 columns
+ok   four digits widen the gutter to 7 at 80 columns
+ok   The gutter is sign 1, digits 3, and 2 cells: the number ends at col 3 and the code starts at col 6 at 120 columns
+ok   the cursor sits on the code at col 6 at 120 columns
+ok   the first sign that arrives shifts nothing at 120 columns
+ok   A split window keeps its sign column: both windows put the code at x + 6 at 120 columns
+ok   four digits widen the gutter to 7 at 120 columns
+ok   The gutter is sign 1, digits 3, and 2 cells: the number ends at col 3 and the code starts at col 6 at 160 columns
+ok   the cursor sits on the code at col 6 at 160 columns
+ok   the first sign that arrives shifts nothing at 160 columns
+ok   A split window keeps its sign column: both windows put the code at x + 6 at 160 columns
+ok   four digits widen the gutter to 7 at 160 columns
 ok   window rows with numbers and a blank row past the end
 ok   the status bar keeps the mode and the file at 14 columns
 ok   message row is blank
@@ -12,12 +27,12 @@ ok   the pill in the mode's group, the file in the status highlight
 ok   a wide bar ends with the encoding, the position, and the percent
 ok   the status highlight fills the row between
 ok   the file is cut at the edge of a narrow bar
-ok   gutter uses the line number highlight
+ok   the sign column is in SignColumn, the number after it in the line number highlight
 ok   a row past the end draws nothing, so it is in Normal
 ok   cursor sits after the gutter
 ok   block cursor in normal mode
-ok   number off removes the gutter
-ok   cursor at column 0 without a gutter
+ok   number off leaves the sign column alone
+ok   cursor at column 1, after the sign column, without numbers
 ok   gutter widens to the digits of the line count
 ok   position is Top at the start of a long buffer
 ok   relative numbers around the cursor with the absolute number on its row
@@ -166,13 +181,13 @@ ok   2 shows the row with one file
 ok   2 shows the row with two files
 ok   2 shows the modified mark after the name of the one file
 ok   2 shows the row with no file listed
-ok   No signs: no sign column
-ok   One sign: the sign sits in its one cell and the numbers move right by one
+ok   No signs: the sign column is a blank cell and the text starts at col 6
+ok   One sign: the sign sits in its one cell and nothing moves
 ok   the sign column is one cell in SignColumn, the next cell is the number column's
-ok   the cursor moves right with the gutter
+ok   the cursor stays where the sign column left it
 ok   The sign column is one cell: the text starts in the cell after the sign
 ok   The sign column is one cell: a blank SignColumn cell, the cursor at column 1
-ok   clearing the signs removes the column
+ok   clearing the signs keeps the column
 ok   each sign's glyph in its column
 ok   each sign in its kind's group, the blank cell in SignColumn
 ok   Diagnostic signs are red and yellow, Git signs are green and cyan: carat-dark
@@ -261,7 +276,7 @@ ok   only the current window, at the bottom, is lit
 ok   focus moves the lit row to the top window
 ok   side by side, only the right window's row is lit, to its edge
 ok   The number on the cursor line: the cursor line's number is in CursorLineNr on the layer
-ok   The gutter on the cursor line: the cursor line covers the gap and the number from column 0
+ok   The gutter on the cursor line: the cursor line covers the sign column, the number, and the two gap cells from column 0
 ok   the text takes its group on the layer, the status bar keeps its own
 ok   the sign column on the cursor line is lifted: a sign cell is its group on the layer
 ok   relativenumber: row 4 shows 5 in LineNrFifth
@@ -301,4 +316,4 @@ ok   the title is in the title tone on the cursor line and the code band spans c
 ok   the status bar's pill is in its mode's group, reading and All in StatusLineDim
 ok   the file name is shown once and [reading] never
 ok   with breadcrumbs never a reading view shows no winbar and no blank row
-adapters_frame_presenter: 303 passed, 0 failed
+adapters_frame_presenter: 318 passed, 0 failed

@@ -90,7 +90,7 @@ module EditorSlotsTest
     h.type(" e")
     t.assert_equal([" proj", H::SIDEBAR_LAYER + H::SIDEBAR_PROJECT, H::SIDEBAR_LAYER, " > docs"], [h.row(0)[0, 30].rstrip, h.frame.hl_at(0, 1), h.frame.hl_at(0, 20), h.row(1)[0, 30].rstrip], "the left sidebar's one view has no title row of its own: the first row reads the project, the tree under it")
     h.type(" ls")
-    t.assert_equal(["alpha", true], [h.row(0)[4, 5], h.assembly.buffers.scratch_for("explorer", "explorer").nil? == false], "hidden, the file takes the row and the tree's buffer stays listed")
+    t.assert_equal(["alpha", true], [h.row(0)[6, 5], h.assembly.buffers.scratch_for("explorer", "explorer").nil? == false], "hidden, the file takes the row and the tree's buffer stays listed")
 
     # A hidden slot of a closed tab page lets go of its view.
     h = editor("")

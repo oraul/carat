@@ -284,7 +284,7 @@ module SmokeEditorTest
     mark = out.bytesize
     writer.write("l")
     settle(reader, out, 0.5)
-    t.assert_true(out.byteslice(mark, out.bytesize - mark).include?("\e[3;46H"), "<C-w>, a pause past timeoutlen, and l move to the right window, under its winbar")
+    t.assert_true(out.byteslice(mark, out.bytesize - mark).include?("\e[3;48H"), "<C-w>, a pause past timeoutlen, and l move to the right window, under its winbar")
     writer.write(":q\r")
     settle(reader, out, 0.5)
     writer.write(":q\r")

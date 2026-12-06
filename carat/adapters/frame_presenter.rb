@@ -605,7 +605,7 @@ module Carat
           end
         end
         frame.add_scroll(wrow, wrow + height - 1, delta) if delta != 0
-        signs = buffer.signs?
+        signs = window.sign_column?
         highlights = buffer.syntax_cache
         styled = !@plain && buffer.styled? && !highlights.active?
         search = @drawn
@@ -870,7 +870,7 @@ module Carat
           end
           if number >= 0
             visible = numbers > width ? width : numbers
-            frame.put_number(frame_row, start, numbers - 1, number, visible, number_hl)
+            frame.put_number(frame_row, start, numbers - Domain::Window::NUMBER_GAP, number, visible, number_hl, Domain::Window::NUMBER_GAP)
           end
         end
         decoded = @cache.fetch(line, tabstop)

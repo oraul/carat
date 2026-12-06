@@ -50,10 +50,10 @@ module EditorFoldsTest
     false
   end
 
-  # A fold row: head filled with the fold character to the 36 columns
-  # the window's text takes past its 4-column gutter.
+  # A fold row: head filled with the fold character to the 34 columns
+  # the window's text takes past its 6-column gutter.
   def self.fold_row(head)
-    head + "·" * (36 - head.length)
+    head + "·" * (34 - head.length)
   end
 
   # Opens a second tab page on a.txt beside a hidden left-slot window

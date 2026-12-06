@@ -110,7 +110,7 @@ module EditorMessagesTest
     h = editor(false)
     notify(h, "disk almost full", D::MessageHistory::WARNING)
     t.assert_equal(["╭ Warning ─────────╮", "│ disk almost full │", "╰──────────────────╯"], [h.row(0)[39, 20], h.row(1)[39, 20], h.row(2)[39, 20]], "a warning box ends one column before the right edge")
-    t.assert_equal([59, "line 2 of the fi"], [h.row(1).rstrip.length, h.row(1)[4, 16]], "the last column and the window beside the box are kept")
+    t.assert_equal([59, "line 2 of the fi"], [h.row(1).rstrip.length, h.row(1)[6, 16]], "the last column and the window beside the box are kept")
     t.assert_equal([H::FLOAT_BORDER, H::DIAGNOSTIC_WARN, H::DIAGNOSTIC_WARN, H::NORMAL_FLOAT], [h.frame.hl_at(0, 39), h.frame.hl_at(0, 44), h.frame.hl_at(0, 45), h.frame.hl_at(1, 41)], "the border, the title in its severity's group, the text in NormalFloat")
     t.assert_equal(0, h.state.message_history.to_s.index("disk almost full"), "a notification is kept in the history")
 
@@ -136,7 +136,7 @@ module EditorMessagesTest
     h.wait
     counts << boxes(h, 0x256E)
     t.assert_equal([3, 2, 1, 0], counts, "three boxes, two after 4 seconds, one after 6, none after 9")
-    t.assert_equal("line 1 of the file", h.row(0)[4, 18], "the rows under a box that left show the window again")
+    t.assert_equal("line 1 of the file", h.row(0)[6, 18], "the rows under a box that left show the window again")
 
     h = editor(false)
     i = 1

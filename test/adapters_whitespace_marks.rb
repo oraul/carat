@@ -15,13 +15,15 @@ module AdaptersWhitespaceMarksTest
   P = Carat::Adapters::FramePresenter.new(input: Carat::Domain::InputState.new, plugin_ui: UI, cache: CACHE, last_search: LAST, search_prompt: Carat::Domain::SearchPrompt.new, palette: Carat::Domain::Palette.new, start_screen: Carat::Domain::StartScreen.new, status_bar: Carat::Adapters::StatusBar.new(plugin_ui: UI, slots: Carat::Domain::StatusSlots.new), tab_bar: Carat::Adapters::TabBar.new(buffers: LISTED), winbar: Carat::Adapters::Winbar.new(symbols: Carat::Domain::SymbolRequest.new), float_painter: Carat::Adapters::FloatPainter.new(cache: CACHE, notices: Carat::Domain::Notices.new(message_history: Carat::Domain::MessageHistory.new)))
 
   ROWS = 10
-  COLS = 16
+  # The frame is 17 columns: the sign column, then 16 of text.
+  COLS = 17
   SHIPPED = "tab:→ ,trail:·,nbsp:␣"
   # A tab, a, a no-break space, b, and two trailing spaces; a line of
   # spaces only; an empty line.
   MIXED = ["\ta b  ", "   ", ""]
 
-  # A file window over the lines, no gutter, tabstop 4, the guides off,
+  # A file window over the lines, no numbers (its sign column is one
+  # blank cell), tabstop 4, the guides off,
   # list on with the shipped listchars, the cursor at its row and column.
   #: (Array[String], Integer, Integer) -> Carat::Domain::EditorState
   def self.state_for(lines, row, col)
@@ -43,17 +45,24 @@ module AdaptersWhitespaceMarksTest
     P.call(state)
   end
 
-  # The first rows of a frame, each as its text (the marks as themselves,
+  # The first rows of a frame past the sign column, each as its text (the marks as themselves,
   # other ASCII as is, any other code point ?, trailing blanks cut) and
   # its groups (each cell's group_letter, trailing blanks cut).
   #: (Carat::Domain::Frame, Integer) -> Array[String]
   def self.rows_of(frame, rows)
+    rows_from(frame, rows, 1)
+  end
+
+  # The rows of rows_of from a column on: 0 for a plugin's scratch window,
+  # which has no sign column.
+  #: (Carat::Domain::Frame, Integer, Integer) -> Array[String]
+  def self.rows_from(frame, rows, from)
     out = []
     r = 0
     while r < rows
       text = +""
       groups = +""
-      c = 0
+      c = from
       while c < COLS
         cell = frame.cell(r, c)
         text << cell_text(cell.code)
@@ -144,7 +153,7 @@ module AdaptersWhitespaceMarksTest
     when "plugin"
       s = state_for(MIXED, 0, 0)
       s.window.buffer.owner = "explorer"
-      rows_of(draw(s), 1)
+      rows_from(draw(s), 1, 0)
     when "fold"
       s = state_for(["x y  ", "z", "w  "], 2, 0)
       s.window.folds.create(0, 1)

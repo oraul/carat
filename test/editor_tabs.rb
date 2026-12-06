@@ -241,7 +241,7 @@ module EditorTabsTest
     # The new tab page's window shows the buffer from its start.
     h = session("jj:tabe b.txt<CR>")
     t.assert_equal([["zz"], [0, 0], "b.txt"], [h.lines, h.cursor, h.buffer.path], "the new tab page shows the file at the top")
-    t.assert_equal("  1 zz", h.row(1), "the text starts under the tab line")
+    t.assert_equal("   1  zz", h.row(1), "the text starts under the tab line")
     t.assert_equal([2, 0], [h.assembly.tabs.tab_at(0).window.cursor.row, h.assembly.tabs.tab_at(0).window.cursor.col], "the first tab page kept its cursor")
     h = session(":tabnew<CR>")
     t.assert_equal([[""], nil, false], [h.lines, h.buffer.path, h.buffer.modified?], ":tabnew shows an unnamed empty buffer")
@@ -281,7 +281,7 @@ module EditorTabsTest
     t.assert_equal([D::Highlight::TAB_LINE, D::Highlight::TAB_LINE_SELECTED, D::Highlight::TAB_LINE_FILL, D::Highlight::TAB_LINE, D::Highlight::TAB_LINE_NAME], [h.frame.cell(0, 0).hl, h.frame.cell(0, 12).hl, h.frame.cell(0, 30).hl, h.frame.cell(0, 75).hl, h.frame.cell(0, 78).hl], "the current file and tab page selected, the page number in TabLineName, the rest plain or filled")
     t.assert_equal([1, 0, 21, 80], h.windows[0][0, 4], "the window starts under the tabs row with one row less")
     t.assert_equal("b.txt", h.row(22)[9, 5], "the status bar is above the message row")
-    t.assert_equal([1, 4], [h.frame.cursor_row, h.frame.cursor_col], "the cursor is under the tabs row")
+    t.assert_equal([1, 6], [h.frame.cursor_row, h.frame.cursor_col], "the cursor is under the tabs row")
     h.type("<C-PageDown>x")
     t.assert_equal("  a.txt ●  b.txt        ", h.row(0)[0, 24], "a modified buffer is marked in its tab")
     t.assert_equal([D::Highlight::TAB_LINE_SELECTED, D::Highlight::TAB_LINE, D::Highlight::TAB_LINE_NAME], [h.frame.cell(0, 0).hl, h.frame.cell(0, 12).hl, h.frame.cell(0, 75).hl], "the first file and tab page are now selected")
@@ -290,19 +290,19 @@ module EditorTabsTest
     h.type(":tabclose<CR>")
     t.assert_equal(["  [No Name]", "]"], [h.row(0)[9, 11], h.row(0)[-1, 1]], "the listed empty buffer keeps the row, without tab-page numbers")
     h = session("")
-    t.assert_equal(["  1 one", [0, 0, 22, 80]], [h.row(0), h.windows[0][0, 4]], "one file in one tab page has no tabs row")
+    t.assert_equal(["   1  one", [0, 0, 22, 80]], [h.row(0), h.windows[0][0, 4]], "one file in one tab page has no tabs row")
     # option.showtabline through the editor ("One file has the row under 2"
     # of buffer-tabs): a configuration line gives the one file its row, the
     # cursor and the status bar one row down, and 0 hides two files' row.
     h = session_with("option.showtabline 2\n", "")
-    t.assert_equal(["  a.txt", "  1 one", [1, 0, 21, 80], [1, 4]], [h.row(0)[0, 12], h.row(1), h.windows[0][0, 4], [h.frame.cursor_row, h.frame.cursor_col]], "showtabline 2 gives one file its tab row, the window under it and the cursor on its row")
+    t.assert_equal(["  a.txt", "   1  one", [1, 0, 21, 80], [1, 6]], [h.row(0)[0, 12], h.row(1), h.windows[0][0, 4], [h.frame.cursor_row, h.frame.cursor_col]], "showtabline 2 gives one file its tab row, the window under it and the cursor on its row")
     h = session_with("option.showtabline 0\n", ":e b.txt<CR>")
-    t.assert_equal(["  1 zz", [0, 0, 22, 80]], [h.row(0), h.windows[0][0, 4]], "showtabline 0 shows no row with two files")
+    t.assert_equal(["   1  zz", [0, 0, 22, 80]], [h.row(0), h.windows[0][0, 4]], "showtabline 0 shows no row with two files")
     files = Carat::Doubles::MemoryFiles.new
     files.put("a.txt", "one\n")
     h = Carat::Doubles::EditorHarness.new(files: files, config: Carat::Doubles::FixedConfig.shipped, rows: 24, cols: 80, plugins: [])
     h.open("a.txt")
-    t.assert_equal(["  a.txt", "  1 one"], [h.row(0)[0, 12], h.row(1)], "the shipped configuration alone, with no line for it, shows one file's tab row")
+    t.assert_equal(["  a.txt", "   1  one"], [h.row(0)[0, 12], h.row(1)], "the shipped configuration alone, with no line for it, shows one file's tab row")
     files = Carat::Doubles::MemoryFiles.new
     files.put("dir/sub/deep.txt", "d\n")
     h = Carat::Doubles::EditorHarness.default(files, 24, 80)

@@ -117,19 +117,19 @@ module EditorFloatsTest
     id = open(h, options("editor", 2, 4, 2, 10, true, "doc", 50, false), ["one", "two"])
     t.assert_equal(2, id, "the float's window gets the next window id")
     t.assert_equal([
-      "  2 line 2",
-      "  3 ╭ doc ───────╮",
-      "  4 │ one        │",
-      "  5 │ two        │",
-      "  6 ╰────────────╯",
-      "  7 line 7"
+      "   2  line 2",
+      "   3╭ doc ───────╮",
+      "   4│ one        │",
+      "   5│ two        │",
+      "   6╰────────────╯",
+      "   7  line 7"
     ], rows(h, 1, 6).map { |r| r.rstrip }, "a bordered float with its title over the window")
-    t.assert_equal([D::Highlight::FLOAT_BORDER, D::Highlight::FLOAT_TITLE, D::Highlight::FLOAT_TITLE, D::Highlight::NORMAL_FLOAT, D::Highlight::NORMAL_FLOAT, D::Highlight::NORMAL], [h.frame.hl_at(2, 4), h.frame.hl_at(2, 8), h.frame.hl_at(2, 9), h.frame.hl_at(3, 5), h.frame.hl_at(3, 16), h.frame.hl_at(1, 5)], "the border, the title with its blanks in FloatTitle, and the padding and the text in NormalFloat")
+    t.assert_equal([D::Highlight::FLOAT_BORDER, D::Highlight::FLOAT_TITLE, D::Highlight::FLOAT_TITLE, D::Highlight::NORMAL_FLOAT, D::Highlight::NORMAL_FLOAT, D::Highlight::NORMAL], [h.frame.hl_at(2, 4), h.frame.hl_at(2, 8), h.frame.hl_at(2, 9), h.frame.hl_at(3, 5), h.frame.hl_at(3, 16), h.frame.hl_at(1, 6)], "the border, the title with its blanks in FloatTitle, and the padding and the text in NormalFloat")
     t.assert_equal([1, 1, "a.txt"], [h.window_count, h.state.window.id, h.state.buffer.path_text], "the float is not a layout window and the file window stays current")
 
     # Closing repaints only the rows it covered.
     h.type("<Esc>")
-    t.assert_equal("  3 line 3", h.row(2).rstrip, "Esc closes the topmost float")
+    t.assert_equal("   3  line 3", h.row(2).rstrip, "Esc closes the topmost float")
     t.assert_equal([2, 3, 4, 5, 11], h.frame.dirty_rows, "closing dirties the rows it covered and the message row only")
     h.type("<Esc>")
     t.assert_equal(["", 1], [h.message, h.window_count], "Esc with no float does nothing")
@@ -139,11 +139,11 @@ module EditorFloatsTest
     h = editor
     h.type("3G4l")
     open(h, options("cursor", 1, 0, 1, 6, false, "", 50, false), ["hint"])
-    t.assert_equal("  4 line hint", h.row(3)[0, 14], "a cursor float starts below the cursor cell")
+    t.assert_equal("   4  line hin", h.row(3)[0, 14], "a cursor float starts below the cursor cell")
     h = editor
     open(h, options("editor", 5, 50, 30, 100, true, "", 50, false), ["big"])
     t.assert_equal(["╭" + "─" * 36 + "╮", "│ big"], [h.row(1)[1, 38], h.row(2)[1, 5]], "a float larger than the screen fills it less its margin")
-    t.assert_equal(["╰" + "─" * 36 + "╯", "  1 line 1", false, " "], [h.row(9)[1, 38], h.row(0).rstrip, h.row(10).include?("─"), h.row(5)[0, 1]], "its bottom border is above the margin row, the top row, the status bar, and the first column left to the window")
+    t.assert_equal(["╰" + "─" * 36 + "╯", "   1  line 1", false, " "], [h.row(9)[1, 38], h.row(0).rstrip, h.row(10).include?("─"), h.row(5)[0, 1]], "its bottom border is above the margin row, the top row, the status bar, and the first column left to the window")
 
     # z order.
     h = editor
@@ -151,20 +151,20 @@ module EditorFloatsTest
     open(h, options("editor", 1, 3, 1, 6, false, "", 10, false), ["lowlow"])
     t.assert_equal("  high   w", h.row(1)[0, 10], "a higher z is drawn over a lower one opened later")
     h.type("<Esc>")
-    t.assert_equal("  2 lowlow", h.row(1)[0, 10], "Esc closes the topmost, the higher z")
+    t.assert_equal("    lowlow", h.row(1)[0, 10], "Esc closes the topmost, the higher z")
 
     # Focus into and out of a float, and scrolling it.
     h = editor
     id = open(h, options("editor", 2, 4, 3, 10, true, "", 50, true), numbered(10))
     t.assert_equal([id, 3, 6], [h.state.window.id, h.frame.cursor_row, h.frame.cursor_col], "entering makes the float current with the cursor in it")
     h.type("jjjj")
-    t.assert_equal([4, "│ item 4     │", "│ item 6     │", "  1 line 1"], [h.cursor[0], h.row(3)[4, 14], h.row(5)[4, 14], h.row(0).rstrip], "j scrolls the float with scrolloff and the window under it stays")
+    t.assert_equal([4, "│ item 4     │", "│ item 6     │", "   1  line 1"], [h.cursor[0], h.row(3)[4, 14], h.row(5)[4, 14], h.row(0).rstrip], "j scrolls the float with scrolloff and the window under it stays")
     h.type("<C-w>p")
     t.assert_equal([1, "│ item 4     │"], [h.state.window.id, h.row(3)[4, 14]], "Ctrl-W p goes back to the window under it, the float stays")
     t.assert_equal(true, h.plugins.window_requests.focus_window("test", id).ok, "a plugin focuses a float by id")
     t.assert_equal(id, h.state.window.id, "the float is current again")
     h.type(":q<CR>")
-    t.assert_equal([false, 1, "  3 line 3"], [h.quit?, h.state.window.id, h.row(2).rstrip], ":q in a float closes only the float")
+    t.assert_equal([false, 1, "   3  line 3"], [h.quit?, h.state.window.id, h.row(2).rstrip], ":q in a float closes only the float")
     id = open(h, options("editor", 2, 4, 3, 10, true, "", 50, true), ["x"])
     h.type("<C-w>c")
     t.assert_equal([1, 1, ""], [h.state.window.id, h.window_count, h.message], "Ctrl-W c in a float closes the float")
@@ -211,7 +211,7 @@ module EditorFloatsTest
     moved = h.plugins.window_requests.move_float("test", id, 4, 6).ok
     h.redraw
     t.assert_equal([true, "one"], [moved, h.row(4)[7, 3]], "a plugin moves its float")
-    t.assert_equal("  2 line 2", h.row(1).rstrip, "the rows it left show the window again")
+    t.assert_equal("   2  line 2", h.row(1).rstrip, "the rows it left show the window again")
     t.assert_equal([false, "No float #{id}"], [h.plugins.window_requests.close_float("other", id).ok, h.plugins.window_requests.close_float("other", id).message], "another plugin's float cannot be closed")
     t.assert_equal(false, h.plugins.window_requests.move_float("other", id, 0, 0).ok, "nor moved")
     t.assert_equal(true, h.plugins.window_requests.close_float("test", 0).ok, "the plugin closes its current float with 0")
@@ -492,7 +492,7 @@ module EditorFloatsTest
     t.assert_equal(["+ doc -------+", "| one        |", "+------------+"], got, "frame rounded under NO_COLOR: #{got.join(" / ")}")
     h = configured("option.winborder none\n", 12, 40)
     open(h, options("editor", 2, 4, 2, 10, true, "doc", 50, false), ["one", "two"])
-    t.assert_equal(["  2 line 2", "  3  one        ", "  4  two        ", "  5 line 5"], [h.row(1).rstrip, cells(h, 2, 0, 16), cells(h, 3, 0, 16), h.row(4).rstrip], "with winborder none a bordered float has no edge and no title, its padding kept")
+    t.assert_equal(["   2  line 2", "   3 one        ", "   4 two        ", "   5  line 5"], [h.row(1).rstrip, cells(h, 2, 0, 16), cells(h, 3, 0, 16), h.row(4).rstrip], "with winborder none a bordered float has no edge and no title, its padding kept")
     t.assert_equal([D::Highlight::NORMAL_FLOAT, D::Highlight::NORMAL_FLOAT, D::Highlight::NORMAL], [h.frame.hl_at(2, 4), h.frame.hl_at(2, 15), h.frame.hl_at(2, 16)], "the padding of a float without an edge is in NormalFloat")
     h = editor
     open(h, options("editor", 2, 4, 1, 4, true, "a long title", 50, false), ["abcd"])
@@ -551,7 +551,7 @@ module EditorFloatsTest
     h.plugins.window_requests.set_float_border("test", id, "none")
     h.redraw
     shown = h.screen
-    t.assert_equal(["  2 line 2", "  3  one        ", "  4  two        ", "  5 line 5"], [h.row(1).rstrip, cells(h, 2, 0, 16), cells(h, 3, 0, 16), h.row(4).rstrip], "A float border style of none: no edge and no title, the padding kept")
+    t.assert_equal(["   2  line 2", "   3 one        ", "   4 two        ", "   5  line 5"], [h.row(1).rstrip, cells(h, 2, 0, 16), cells(h, 3, 0, 16), h.row(4).rstrip], "A float border style of none: no edge and no title, the padding kept")
     h.resize(12, 40)
     t.assert_equal(shown, h.screen, "the float without its edge equals a full repaint")
     # Scenario: A float opened without a border gets one.
