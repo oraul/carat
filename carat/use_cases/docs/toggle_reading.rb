@@ -21,9 +21,16 @@ module Carat
     # in the window as PinHover loads its split, so the buffer list
     # releases it when no window shows it. At most MarkdownText::READING_RAW_LIMIT bytes of
     # the lines are gathered (MarkdownText.gather), a line crossing the
-    # cap read only up to it. Pressed in a reading view, it loads the file
-    # its title names again, its cursor where it was left. Any other
-    # buffer, or a file closed meanwhile, is refused with a message.
+    # cap read only up to it. The view's cursor stands on the first row
+    # drawn from the source's cursor line, or from the nearest line before
+    # it that draws a row (a blank row is no row drawn from a line), and
+    # the window's first shown row keeps the cursor on its screen row where
+    # the view allows. Pressed in a reading view, it loads the file its
+    # title names again, its cursor on the source line of the view's cursor
+    # row, in the column the source cursor was left in when that row is
+    # the first row drawn from that line and the source cursor was left on
+    # it, else in column 0, the scroll kept as above. Any other buffer, or
+    # a file closed meanwhile, is refused with a message.
     class ToggleReading
       NOT_MARKDOWN = "Not a Markdown buffer"
       CLOSED = "The Markdown file is closed"
@@ -44,31 +51,86 @@ module Carat
       def call(state, command)
         window = state.window
         source = window.buffer
-        return back(source) if source.reading?
+        return back(window, source) if source.reading?
         path = source.path_text
         return Outcome.failure(NOT_MARKDOWN) unless markdown?(path)
+        line = window.cursor.row
+        offset = line - window.top
         text = Domain::MarkdownText.gather(source.lines, Domain::MarkdownText::READING_RAW_LIMIT)
         band = !@terminal.no_color? && @terminal.colors > Domain::ColorDepth::COLORS_16
         docs = @format_docs.call(state, text, Domain::MarkdownText::READING_RAW_LIMIT, Domain::MarkdownText::READING_ROW_LIMIT, Domain::DocsSurface.reading(window.width, band))
         buffer = Domain::Buffer.from_docs(docs.texts, docs.styles)
         buffer.owner = Domain::Buffer::READING_OWNER
         buffer.outline = docs.outline
+        buffer.sources = docs.sources
         buffer.title = Domain::Buffer::READING_TITLE + path
         @buffers.load(buffer)
+        row = row_of(docs, line)
+        window.cursor.move_to(row, 0)
+        window.scroll_top_to(row - offset, buffer.line_count)
         Outcome.none
       end
 
       private
 
+      # The first row drawn from the greatest source line at most line, a
+      # blank row left out (it stands before the block whose line it
+      # carries), 0 when no row is drawn from any.
+      #: (Domain::DocsText, Integer) -> Integer
+      def row_of(docs, line)
+        found = 0
+        best = -1
+        row = 0
+        while row < docs.count
+          from = docs.source(row)
+          if from <= line && from > best && !docs.line(row).empty?
+            best = from
+            found = row
+          end
+          row += 1
+        end
+        found
+      end
+
+      # Whether row is the first row of the view drawn from its source
+      # line, blank rows left out.
+      #: (Domain::Buffer, Integer) -> bool
+      def first_of_line?(view, row)
+        return false if view.line(row).empty?
+        line = view.sources[row]
+        before = 0
+        while before < row
+          return false if view.sources[before] == line && !view.line(before).empty?
+          before += 1
+        end
+        true
+      end
+
       # Loads the file a reading view's title names, refused when the list
-      # no longer holds it.
-      #: (Domain::Buffer) -> Outcome
-      def back(view)
+      # no longer holds it, its cursor on the source line of the view's
+      # cursor row.
+      #: (Domain::Window, Domain::Buffer) -> Outcome
+      def back(window, view)
+        row = window.cursor.row
+        offset = row - window.top
+        line = row < view.sources.length ? view.sources[row] : 0
+        first = first_of_line?(view, row)
         title = view.title
         path = title.byteslice(Domain::Buffer::READING_TITLE.bytesize, title.bytesize - Domain::Buffer::READING_TITLE.bytesize).to_s
         file = @buffers.for_path(path)
         return Outcome.failure(CLOSED) if file.nil?
         @buffers.load(file)
+        line = file.line_count - 1 if line > file.line_count - 1
+        col = 0
+        left = file.last_cursor
+        if first && left.row == line
+          col = left.col
+          max = file.line(line).length - 1
+          col = max if col > max
+          col = 0 if col < 0
+        end
+        window.cursor.move_to(line, col)
+        window.scroll_top_to(line - offset, file.line_count)
         Outcome.none
       end
 

@@ -19,10 +19,16 @@ module Carat
     # of the footnotes in the order of their first use (notes) with whether
     # the icon set is plain (ascii), which number a reference and the marks
     # it is drawn with, and whether a row is a heading's (headings), which
-    # the reading view's winbar names its section by (outline).
+    # the reading view's winbar names its section by (outline), and the
+    # source line each row is drawn from (sources, 0-based as a buffer's
+    # rows are), which add_row takes from line_at, the line the reader is
+    # on, and, for a paragraph or quote that flows several source lines
+    # into one row, the (row, column, line) triples of the columns where a
+    # later line's text starts (flows), which source_at reads for a piece
+    # of the row cut by wrap.
     # MarkdownText builds one and wraps it into another; styles
     # gives a buffer its rows' tokens. A Struct record.
-    class DocsText < Struct.new(:texts, :spans, :syntaxes, :blocks, :figures, :prefixes, :lit, :notes, :ascii, :headings, keyword_init: true)
+    class DocsText < Struct.new(:texts, :spans, :syntaxes, :blocks, :figures, :prefixes, :lit, :notes, :ascii, :headings, :sources, :flows, :line_at, keyword_init: true)
       # @rbs @texts: Array[String]
       # @rbs @spans: Array[Integer]
       # @rbs @syntaxes: Array[String]
@@ -33,6 +39,9 @@ module Carat
       # @rbs @notes: Array[String]
       # @rbs @ascii: bool
       # @rbs @headings: Array[bool]
+      # @rbs @sources: Array[Integer]
+      # @rbs @flows: Array[Integer]
+      # @rbs @line_at: Integer
 
       SUPERSCRIPTS = ["⁰", "¹", "²", "³", "⁴", "⁵", "⁶", "⁷", "⁸", "⁹"]
 
@@ -49,6 +58,9 @@ module Carat
         self.notes = []
         self.ascii = false
         self.headings = Array.new(0, false)
+        self.sources = Array.new(0, 0)
+        self.flows = Array.new(0, 0)
+        self.line_at = 0
       end
 
       # The number of rows.
@@ -83,7 +95,44 @@ module Carat
         figures << false
         prefixes << ""
         headings << false
+        sources << line_at
         texts.length - 1
+      end
+
+      # The source line of a row.
+      #: (Integer) -> Integer
+      def source(row)
+        sources[row]
+      end
+
+      # Records that the text added to row from column col on came from
+      # source line line.
+      #: (Integer, Integer, Integer) -> void
+      def note_flow(row, col, line)
+        flows << row
+        flows << col
+        flows << line
+      end
+
+      # The source line of the piece of row that starts at column col: the
+      # line of the last flow triple of the row at or before the column,
+      # the row's own line when none. A binary search, the triples being in
+      # the order of their rows and columns.
+      #: (Integer, Integer) -> Integer
+      def source_at(row, col)
+        low = 0
+        high = flows.length / 3
+        while low < high
+          mid = (low + high) / 2
+          at = mid * 3
+          if flows[at] < row || (flows[at] == row && flows[at + 1] <= col)
+            low = mid + 1
+          else
+            high = mid
+          end
+        end
+        return sources[row] if low == 0 || flows[(low - 1) * 3] != row
+        flows[(low - 1) * 3 + 2]
       end
 
       # Whether a row is a heading's (the first row of a wrapped one).
@@ -252,6 +301,7 @@ module Carat
           figures.pop
           prefixes.pop
           headings.pop
+          sources.pop
         end
         drop_spans(texts.length)
       end

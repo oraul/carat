@@ -115,6 +115,7 @@ module Carat
         gap = false
         flow = -1
         flow_cols = 0
+        lineno = 0
         len = body.bytesize
         start = 0
         while start <= len && doc.count < row_limit
@@ -122,11 +123,15 @@ module Carat
           stop = found.nil? ? len : found.to_i
           line = ControlText.line(body.byteslice(start, stop - start).to_s, raw_limit)
           state.at = start
+          state.line = lineno
+          doc.line_at = lineno
+          lineno += 1
           start = stop + 1
           if state.reading && state.at == 0 && line.rstrip == "---"
             after = front_matter(body, start, doc, set, raw_limit, state)
             if after >= 0
               start = after
+              lineno = newlines(body, 0, after)
               gap = true
               flow = -1
               next
@@ -153,6 +158,7 @@ module Carat
             after = table(body, start, line, doc, set, raw_limit, row_limit, surface, gap)
             if after >= 0
               start = after
+              lineno = state.line + newlines(body, state.at, after)
               gap = state.reading
               flow = -1
               state.callout = false
@@ -165,6 +171,7 @@ module Carat
             piece = inline(line.byteslice(marker_end(line), line.bytesize).to_s, flow_cols + 1, doc, doc.count - 1, state.reading).rstrip
             unless piece.empty?
               doc.append_to_last(" " + piece)
+              doc.note_flow(doc.count - 1, flow_cols + 1, state.line)
               flow_cols += 1 + char_count(piece)
             end
             flow = line.end_with?("  ") ? -1 : key
@@ -206,6 +213,21 @@ module Carat
         doc
       end
 
+      # The number of line feeds in the bytes [from, to) of the body, to
+      # clipped at its end: the source lines parse skips when a table or
+      # the front matter reads several at once.
+      #: (String, Integer, Integer) -> Integer
+      def self.newlines(body, from, to)
+        stop = to > body.bytesize ? body.bytesize : to
+        count = 0
+        i = from
+        while i < stop
+          count += 1 if body.getbyte(i).to_i == 0x0A
+          i += 1
+        end
+        count
+      end
+
       # The byte after the front matter whose opening line, the first line
       # of the body, ends before byte start: the lines up to the next "---"
       # or "..." line. Adds to the document its one row, "⋯ front matter ·
@@ -239,6 +261,7 @@ module Carat
         doc.add_row(row, "", 0)
         title = front_title(body, start, close)
         if !title.empty? && !level_one?(body, after)
+          doc.line_at = front_title_line(body, start, close)
           doc.add_row("", "", 0)
           doc.add_span(doc.count, 0, raw_limit, Highlight::MARKUP_TITLE)
           doc.add_row(title, "", 0)
@@ -267,6 +290,22 @@ module Carat
           pos = end_at + 1
         end
         ""
+      end
+
+      # The source line of the "title:" key among the lines of body from
+      # byte start up to byte stop, the first line after the opening
+      # delimiter being line 1: 0 for none.
+      #: (String, Integer, Integer) -> Integer
+      def self.front_title_line(body, start, stop)
+        pos = start
+        at = 1
+        while pos < stop
+          end_at = line_end(body, pos)
+          return at if body.byteslice(pos, end_at - pos).to_s.start_with?("title:")
+          pos = end_at + 1
+          at += 1
+        end
+        0
       end
 
       # Whether the body from byte start holds a level-one heading outside
@@ -302,6 +341,7 @@ module Carat
         return false if close < 0 || line.getbyte(close + 1).to_i != 0x3A
         state.note_names << line.byteslice(i + 2, close - i - 2).to_s
         state.note_texts << line.byteslice(close + 2, len - close - 2).to_s.strip
+        state.note_lines << state.line
         true
       end
 
@@ -337,6 +377,7 @@ module Carat
           i += 1
         end
         return if doc.count + 3 > row_limit
+        doc.line_at = state.note_lines[0]
         doc.add_row("", "", 0) if doc.count > 0
         doc.add_row(reading_rule("", doc, doc.count, set, state), "", 0)
         n = 0
@@ -344,6 +385,7 @@ module Carat
           found = state.note_names.index(doc.notes[n])
           unless found.nil?
             at = doc.count
+            doc.line_at = state.note_lines[found]
             mark = doc.note_mark(n + 1) + " "
             doc.add_span(at, 0, raw_limit, Highlight::MARKUP_MINOR)
             text = mark + inline(state.note_texts[found], char_count(mark), doc, at, true)
@@ -468,6 +510,7 @@ module Carat
         row = 0
         while row < doc.count && out.count < row_limit
           first = out.count
+          out.line_at = doc.source(row)
           if surface.band && doc.block(row) > 0
             row = band(doc, row, surface, out, set, row_limit)
             out.mark_figures(first)
@@ -553,6 +596,7 @@ module Carat
         label = band_label(doc, row, set)
         r = row
         while r <= last && out.count < row_limit
+          out.line_at = doc.source(r)
           band_line(doc, r, room, surface.margin - start, stop - start + 1, r == row ? label : "", out, set, row_limit)
           r += 1
         end
@@ -841,18 +885,19 @@ module Carat
       #: (DocsText, Array[Integer], Integer, DocsText, String, Integer, DocsSurface) -> void
       def self.draw_table(cells, aligns, rows, doc, set, row_limit, surface)
         cols = aligns.length
+        base = doc.line_at
         if surface.reading?
           widths = fit_widths(cells, cols, rows, surface)
           if widths.empty?
-            draw_records(cells, cols, rows, doc, row_limit, surface)
+            draw_records(cells, cols, rows, doc, row_limit, surface, base)
           else
-            draw_plain(cells, aligns, widths, rows, doc, set, row_limit)
+            draw_plain(cells, aligns, widths, rows, doc, set, row_limit, base)
           end
           return
         end
         room = table_room(cols, surface.figure)
         if room < CELL_MIN * cols
-          draw_records(cells, cols, rows, doc, row_limit, surface)
+          draw_records(cells, cols, rows, doc, row_limit, surface, base)
           return
         end
         widths = column_widths(cells, cols, room)
@@ -875,8 +920,8 @@ module Carat
       # between records. The header column keeps CELL_MIN cells for the
       # values, a longer header wrapping. A table with no body row shows
       # its headers, one a row.
-      #: (DocsText, Integer, Integer, DocsText, Integer, DocsSurface) -> void
-      def self.draw_records(cells, cols, rows, doc, row_limit, surface)
+      #: (DocsText, Integer, Integer, DocsText, Integer, DocsSurface, Integer) -> void
+      def self.draw_records(cells, cols, rows, doc, row_limit, surface, base)
         width = surface.measure
         reading = surface.reading?
         label = 0
@@ -891,6 +936,7 @@ module Carat
         value = width - label - RECORD_GAP
         value = 1 if value < 1
         if rows == 1
+          doc.line_at = base
           c = 0
           while c < cols
             draw_record_cell(cells, c, -1, width, 0, doc, row_limit, reading)
@@ -900,6 +946,7 @@ module Carat
         end
         r = 1
         while r < rows && doc.count < row_limit
+          doc.line_at = table_line(base, r)
           doc.add_row("", "", 0) if r > 1 && doc.count < row_limit
           c = 0
           while c < cols
@@ -957,12 +1004,13 @@ module Carat
       # between its rows when one of them wraps, else one after every
       # RHYTHM_EVERY rows of a body of more than RHYTHM_MIN rows, never
       # after the last.
-      #: (DocsText, Array[Integer], Array[Integer], Integer, DocsText, String, Integer) -> void
-      def self.draw_plain(cells, aligns, widths, rows, doc, set, row_limit)
+      #: (DocsText, Array[Integer], Array[Integer], Integer, DocsText, String, Integer, Integer) -> void
+      def self.draw_plain(cells, aligns, widths, rows, doc, set, row_limit, base)
         cols = aligns.length
         tall = tall_body?(cells, widths, rows)
         r = 0
         while r < rows && doc.count < row_limit
+          doc.line_at = table_line(base, r)
           draw_plain_row(cells, r * cols, r == 0, aligns, widths, doc, row_limit)
           if r == 0 && doc.count < row_limit
             total = COLUMN_GAP * (cols - 1)
@@ -971,12 +1019,21 @@ module Carat
               total += widths[c]
               c += 1
             end
+            doc.line_at = base + 1
             at = doc.add_row(box(set)[BOX_LINE] * total, "", 0)
             doc.add_span(at, 0, total, Highlight::MARKUP_MARK)
           end
+          doc.line_at = table_line(base, r + 1)
           doc.add_row("", "", 0) if rhythm_gap?(r, rows, tall) && doc.count < row_limit
           r += 1
         end
+      end
+
+      # The source line of row r of a table whose header is on line base, r
+      # 0 the header: its separator row stands between it and the body.
+      #: (Integer, Integer) -> Integer
+      def self.table_line(base, r)
+        r == 0 ? base : base + r + 1
       end
 
       # Whether some body cell is wider than its column, so its row wraps.
@@ -2021,6 +2078,7 @@ module Carat
         fenced = doc.block(row)
         len = text.bytesize
         if len == 0
+          out.line_at = doc.source(row)
           out.add_row(text, syntax, fenced)
           return
         end
@@ -2041,6 +2099,7 @@ module Carat
           last = cut[0] >= len
           piece = text.byteslice(start, cut[0] - start).to_s
           piece = piece.rstrip unless last
+          out.line_at = doc.source_at(row, start_col)
           at = out.add_row(hung ? hanging + piece : piece, syntax, fenced)
           out.mark_heading(at) if start == 0 && doc.heading?(row)
           out.copy_spans(doc, row, start_col, cut[1], at, hung ? hang_chars : 0)

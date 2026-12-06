@@ -69,9 +69,11 @@ module Carat
     # none), cleared whenever the plugin replaces the lines. outline is a
     # reading view's headings, one string per row (a heading's text on its
     # row, "" on any other; NO_OUTLINE for every other buffer), which the winbar
-    # reads the section from. A Struct record: mutable, with a reader and a
+    # reads the section from. sources is a reading view's source line per
+    # row (NO_SOURCES for every other buffer), which the toggle back to the
+    # file reads the cursor's line from. A Struct record: mutable, with a reader and a
     # writer per member.
-    class Buffer < Struct.new(:lines, :path, :line_ending, :saved_change, :owner, :title, :keymap, :sign_layers, :changes, :id, :transaction, :last_transaction, :closed_count, :feed, :undo, :filetype, :syntax, :syntax_cache, :global_marks, :last_cursor, :diagnostics, :diagnostic_marks, :styles, :readonly, :listed, :fold_lists, :marked_folds, :marked_fold_copies, :marked_row, :outline, keyword_init: true)
+    class Buffer < Struct.new(:lines, :path, :line_ending, :saved_change, :owner, :title, :keymap, :sign_layers, :changes, :id, :transaction, :last_transaction, :closed_count, :feed, :undo, :filetype, :syntax, :syntax_cache, :global_marks, :last_cursor, :diagnostics, :diagnostic_marks, :styles, :readonly, :listed, :fold_lists, :marked_folds, :marked_fold_copies, :marked_row, :outline, :sources, keyword_init: true)
       # @rbs @lines: Array[String]
       # @rbs @path: String?
       # @rbs @line_ending: String
@@ -102,6 +104,7 @@ module Carat
       # @rbs @marked_fold_copies: Array[untyped]
       # @rbs @marked_row: Integer
       # @rbs @outline: Array[String]
+      # @rbs @sources: Array[Integer]
 
       # Every member is stored through its writer after super(), so the
       # empty sign list takes the pinned type: Spinel's keyword super of a
@@ -142,6 +145,7 @@ module Carat
         self.marked_fold_copies = []
         self.marked_row = -1
         self.outline = NO_OUTLINE
+        self.sources = NO_SOURCES
       end
 
       # Has splice move folds, a window's, with every edit; once only.
@@ -283,6 +287,9 @@ module Carat
       # The outline of every buffer that is no reading view: one row with
       # no heading, shared, so a buffer costs no array for it.
       NO_OUTLINE = [""]
+      # The source lines of every buffer that is no reading view, shared as
+      # NO_OUTLINE is.
+      NO_SOURCES = [0]
 
       # Whether the buffer is a reading view of a Markdown file.
       #: () -> bool

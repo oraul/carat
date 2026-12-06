@@ -17,9 +17,10 @@ module Carat
     # (BLOCK_TEXT to BLOCK_HEAD3, 0 for none, and for a row whose blank
     # rows after it are set another way), which tells a new block from a
     # row of the same one; and callout, whether the quote rows being read
-    # belong to a callout. A Struct record: mutable, with a
+    # belong to a callout; line, the source line being read, and
+    # note_lines, the source line of each footnote's definition. A Struct record: mutable, with a
     # reader and a writer per member.
-    class ReadingState < Struct.new(:reading, :titled, :text, :at, :indents, :stops, :digits, :prefix, :measure, :note_names, :note_texts, :last, :callout, keyword_init: true)
+    class ReadingState < Struct.new(:reading, :titled, :text, :at, :indents, :stops, :digits, :prefix, :measure, :note_names, :note_texts, :last, :callout, :line, :note_lines, keyword_init: true)
       # @rbs @reading: bool
       # @rbs @titled: bool
       # @rbs @text: String
@@ -33,6 +34,8 @@ module Carat
       # @rbs @note_texts: Array[String]
       # @rbs @last: Integer
       # @rbs @callout: bool
+      # @rbs @line: Integer
+      # @rbs @note_lines: Array[Integer]
 
       # The most levels of open list items: an indentation is at most 15
       # cells and each level is deeper than the one before it.
@@ -49,7 +52,7 @@ module Carat
 
       #: (reading: bool, text: String, measure: Integer) -> void
       def initialize(reading:, text:, measure:)
-        super(reading: reading, titled: false, text: text, at: 0, indents: Array.new(0, 0), stops: Array.new(LEVELS, -1), digits: Array.new(LEVELS, 0), prefix: "", measure: measure, note_names: Array.new(0, ""), note_texts: Array.new(0, ""), last: 0, callout: false)
+        super(reading: reading, titled: false, text: text, at: 0, indents: Array.new(0, 0), stops: Array.new(LEVELS, -1), digits: Array.new(LEVELS, 0), prefix: "", measure: measure, note_names: Array.new(0, ""), note_texts: Array.new(0, ""), last: 0, callout: false, line: 0, note_lines: Array.new(0, 0))
       end
 
       # The level, counting from 0, of a list item indented by indent

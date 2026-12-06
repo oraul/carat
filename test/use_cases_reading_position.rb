@@ -58,7 +58,7 @@ module UseCasesReadingPositionTest
     # of 20 columns: the paragraph's rows take the line each piece came
     # from, a blank row the line of the row after it.
     page = ["# Title", "", "alpha beta gamma", "delta epsilon zeta", "eta theta iota", "", "| a | b |", "|---|---|", "| 1 | 2 |", "| 3 | 4 |", "", "```", "x = 1", "```"].join("\n")
-    t.assert_equal("0 2 2 3 3 4 6 6 7 8 9 12 12", sources(page, 20), "a flowed paragraph's rows take the line each piece came from, a table's rows their lines (the rule its separator's), a blank row the line after it, a code row its line")
+    t.assert_equal("0 2 2 2 3 4 6 6 7 8 9 12 12", sources(page, 20), "a flowed paragraph's rows take the line each piece came from, a table's rows their lines (the rule its separator's), a blank row the line after it, a code row its line")
     # The same table as records: every row of a record takes its row's
     # line, the blank row between records the next one's.
     records = ["| Key | Note | Owner |", "|---|---|---|", "| k1 | first long note with many words here | owner one has words |", "| k2 | second long note with many words here | owner two has words |"].join("\n")
@@ -118,7 +118,9 @@ module UseCasesReadingPositionTest
     h.type("k<Space>dr")
     t.assert_equal([8, 0], h.cursor, "moving up a table row in the view returns to the line above")
 
-    # The scroll keeps the cursor on the same screen row where it fits.
+    # The scroll keeps the cursor on the same screen row where it fits: the
+    # view's window is two rows shorter than the source's (its winbar and
+    # the blank row under it), so a cursor on the source's last row does not.
     long = +""
     k = 0
     while k < 100
@@ -126,14 +128,14 @@ module UseCasesReadingPositionTest
       k += 1
     end
     s = session("long.md", long)
-    s.type("61G")
+    s.type("61G9k")
     offset = s.state.window.cursor.row - top(s)
     s.type("<Space>dr")
     row = s.state.window.cursor.row
-    t.assert_equal([40, offset], [row, row - top(s)], "the view's cursor row stays at the screen row the source's was")
+    t.assert_equal([34, offset], [row, row - top(s)], "the view's cursor row stays at the screen row the source's was")
     s.type("<Space>dr")
     row = s.state.window.cursor.row
-    t.assert_equal([60, offset], [row, row - top(s)], "and the source's again on the way back")
+    t.assert_equal([51, offset], [row, row - top(s)], "and the source's again on the way back")
     last = session("long.md", long)
     last.type("G<Space>dr")
     shown = last.state.window
