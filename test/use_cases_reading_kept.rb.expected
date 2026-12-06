@@ -1,0 +1,4 @@
+ok   the view followed from stays listed while no window shows it
+ok   <C-o> drops the view of the file left and clears kept on the view back
+ok   a buffer switch after <C-o> drops the view it leaves
+use_cases_reading_kept: 3 passed, 0 failed
