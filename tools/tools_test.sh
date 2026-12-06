@@ -2327,6 +2327,7 @@ mkdir -p "$work/glass_warm_docs"
 expect "glass warm docs: a directory without design.md fails the design group" 1 "^fail: the title does not say: " sh -c 'cd "$1" && sh "$2" design' _ "$work/glass_warm_docs" "$here/glass_warm_docs_test.sh"
 expect "glass warm docs: a directory without compatibility.md fails the compat group" 1 "^fail: the status bar row does not say: " sh -c 'cd "$1" && sh "$2" compat' _ "$work/glass_warm_docs" "$here/glass_warm_docs_test.sh"
 expect "glass warm docs: a directory without the status bar fails the status-comment group" 1 "^fail: the status bar's header does not say: " sh -c 'cd "$1" && sh "$2" status-comment' _ "$work/glass_warm_docs" "$here/glass_warm_docs_test.sh"
+expect "glass warm docs: a directory without the plugin API fails the api-comment group" 1 "^fail: the syntax_group comment does not say: " sh -c 'cd "$1" && sh "$2" api-comment' _ "$work/glass_warm_docs" "$here/glass_warm_docs_test.sh"
 
 echo "$passed/$total passed"
 test "$passed" -eq "$total"

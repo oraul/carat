@@ -4,10 +4,11 @@
 # the quiet NORMAL pill, and the tree and the missing REPLACE pill said where they belong.
 # It reads docs/design.md, docs/compatibility.md, and the header comments the look touched. tools/tools_test.sh runs only its refusals, in an empty directory.
 # It pins the wording by design, red before the rewrite; a reworded file updates its anchors.
-# Usage: sh tools/glass_warm_docs_test.sh [GROUP...]   with no group, every group runs; groups: design compat status-comment
+# Usage: sh tools/glass_warm_docs_test.sh [GROUP...]   with no group, every group runs; groups: design compat status-comment api-comment
 set -u
 DESIGN=docs/design.md
 STATUS_BAR=carat/adapters/status_bar.rb
+PLUGIN_API=carat/plugin_api.rb
 COMPAT=docs/compatibility.md
 fail=0
 
@@ -110,12 +111,25 @@ group_status_comment() {
   says "the status bar's header" "The server's state is shown by its name, an ellipsis while it starts, and the error glyph before the name of a crash, with no dot" "$whole"
 }
 
+# group_api_comment: the syntax_group comment of the plugin API is wrapped, and says which groups a
+# token drops and which it keeps.
+group_api_comment() {
+  raw=$(sed -n '/Returns a Response whose number is the id of the syntax highlight/,/def syntax_group/p' "$PLUGIN_API" 2>/dev/null)
+  long=$(printf '%s\n' "$raw" | awk 'length($0) > 80 { print "long" }' | head -1)
+  doc=$(printf '%s\n' "$raw" | tr '\n' ' ' | sed -e 's/ *# */ /g' -e 's/  */ /g')
+  [ -z "$long" ] || { echo "fail: the syntax_group comment holds a line over 80 characters"; fail=1; }
+  unsays "the syntax_group comment" "a token in one of those five is dropped" "$doc"
+  says "the syntax_group comment" "a token in PmenuSel, PmenuMatch, PmenuMarkSel, PmenuLabelSel, or PmenuExtra is dropped" "$doc"
+  says "the syntax_group comment" "a token in Added, Removed, or Folded (2.22) is kept" "$doc"
+}
+
 groups=${*:-design}
 for g in $groups; do
   case $g in
     design) group_design ;;
     compat) group_compat ;;
     status-comment) group_status_comment ;;
+    api-comment) group_api_comment ;;
     *) echo "unknown group: $g"; exit 2 ;;
   esac
 done
