@@ -1,0 +1,37 @@
+ok   carat-dark: FloatTitle is the text color, bold
+ok   carat-dark: PmenuMatch is the accent, regular and bold at 16 colors, PmenuMatchSel the text color
+ok   carat-dark: @markup.raw is RAW_FG on RAISE, RAISE_FLOAT in a float
+ok   carat-light: FloatTitle is the text color, bold
+ok   carat-light: PmenuMatch is the accent, regular and bold at 16 colors, PmenuMatchSel the text color
+ok   carat-light: @markup.raw is RAW_FG on RAISE, RAISE_FLOAT in a float
+ok   carat-blue: FloatTitle is the text color, bold
+ok   carat-blue: PmenuMatch is the accent, regular and bold at 16 colors, PmenuMatchSel the text color
+ok   carat-blue: @markup.raw is RAW_FG on RAISE, RAISE_FLOAT in a float
+ok   one_dark: FloatTitle is the text color, bold
+ok   one_dark: PmenuMatch is the accent, regular and bold at 16 colors, PmenuMatchSel the text color
+ok   one_dark: @markup.raw is RAW_FG on RAISE, RAISE_FLOAT in a float
+ok   one_light: FloatTitle is the text color, bold
+ok   one_light: PmenuMatch is the accent, regular and bold at 16 colors, PmenuMatchSel the text color
+ok   one_light: @markup.raw is RAW_FG on RAISE, RAISE_FLOAT in a float
+ok   dark_plus: FloatTitle is the text color, bold
+ok   dark_plus: PmenuMatch is the accent, regular and bold at 16 colors, PmenuMatchSel the text color
+ok   dark_plus: @markup.raw is RAW_FG on RAISE, RAISE_FLOAT in a float
+ok   light_plus: FloatTitle is the text color, bold
+ok   light_plus: PmenuMatch is the accent, regular and bold at 16 colors, PmenuMatchSel the text color
+ok   light_plus: @markup.raw is RAW_FG on RAISE, RAISE_FLOAT in a float
+ok   dark FloatTitle
+ok   dark PmenuMatch
+ok   dark @markup.raw
+ok   dark @markup.raw in a float
+ok   dark StartSparkle
+ok   dark Shadow
+ok   light FloatTitle
+ok   light PmenuMatch
+ok   light @markup.raw
+ok   light @markup.raw in a float
+ok   light StartSparkle
+ok   light Shadow
+ok   StartSparkle and Shadow are the ids 75 and 76 after SidebarBranch, Comment the first syntax group
+ok   no plugin token may name StartSparkle or Shadow
+ok   the rows past the end of a one-line buffer draw nothing
+domain_theme_groups: 36 passed, 0 failed

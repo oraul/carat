@@ -13,7 +13,7 @@ module EditorScreenTest
     h = Carat::Doubles::EditorHarness.default(files, 6, 12)
     h.open("a.txt")
 
-    t.assert_equal(["  1 one", "  2 two", "  3 three", "~"], h.screen[0, 4], "three lines with numbers and a tilde")
+    t.assert_equal(["  1 one", "  2 two", "  3 three", ""], h.screen[0, 4], "three lines with numbers and a blank row past the end")
     t.assert_equal(" NORMAL  a.t", h.status_row, "the status bar shows the mode and the file, cut at 12 columns")
     t.assert_equal("\"a.txt\" 3L", h.message_row[0, 10], "message row shows the opened message")
     t.assert_true(h.terminal.output.start_with?("\e[?1049h"), "output begins with the alternate screen")

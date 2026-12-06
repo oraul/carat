@@ -30,7 +30,7 @@ ok   the grep preview is as wide as the file finder's preview
 ok   the grep preview starts where the file finder's does
 ok   Esc closes the list and the preview
 ok   The preview's matched line has the sapphire bar alone: the padding, the space after the bar, and the text in NormalFloat, the bar in PmenuMatch, and the other lines' cells in NormalFloat
-ok   The matched line's bar under truecolor: sapphire and bold, on no selection fill
+ok   The matched line's bar under truecolor: the accent, regular, on no selection fill
 ok   The matched line's bar at 16 colors: bold, not reversed, so no fill
 ok   The bar follows the highlight: the next file's matched line has it
 ok   The matched line's bar under NO_COLOR: the plain glyph in NormalFloat

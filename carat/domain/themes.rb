@@ -176,8 +176,8 @@ module Carat
         Highlight::STATUS_DIAGNOSTIC_HINT, PANEL_CYAN, PANEL, 0, 0,
         Highlight::INDENT_GUIDE, GUIDE, NONE, 0, 0,
         Highlight::INDENT_GUIDE_SCOPE, GUIDE_SCOPE, NONE, 0, 0,
-        Highlight::FLOAT_TITLE, BLUE, FLOAT, BOLD, BOLD,
-        Highlight::POPUP_MENU_MATCH, BLUE, FLOAT, BOLD, BOLD,
+        Highlight::FLOAT_TITLE, FG, FLOAT, BOLD, BOLD,
+        Highlight::POPUP_MENU_MATCH, MARK, FLOAT, 0, BOLD,
         Highlight::POPUP_MENU_MATCH_SELECTED, FG, SELECTION, BOLD | UNDERLINE, REVERSE | BOLD | UNDERLINE,
         Highlight::POPUP_MENU_EXTRA, DIM, FLOAT, 0, 0,
         Highlight::POPUP_MENU_EXTRA_SELECTED, FG, SELECTION, 0, REVERSE,
@@ -197,6 +197,8 @@ module Carat
         Highlight::SIDEBAR_PROJECT, FG, NONE, 0, 0,
         Highlight::SIDEBAR_DOT, FAINT, NONE, 0, 0,
         Highlight::SIDEBAR_BRANCH, DIM, NONE, 0, 0,
+        Highlight::START_SPARKLE, MARK, NONE, 0, 0,
+        Highlight::SHADOW, SHADOW_FG, SHADOW, 0, 0,
         Highlight::COMMENT, COMMENT, NONE, ITALIC, ITALIC,
         Highlight::CONSTANT, CONSTANT, NONE, 0, 0,
         Highlight::STRING, STRING, NONE, 0, 0,
@@ -243,7 +245,7 @@ module Carat
         Highlight::MARKUP_HEADING, FG, NONE, 0, BOLD,
         Highlight::MARKUP_STRONG, FG, NONE, BOLD, BOLD,
         Highlight::MARKUP_ITALIC, FG, NONE, ITALIC, ITALIC,
-        Highlight::MARKUP_RAW, FG, FLOAT, 0, 0,
+        Highlight::MARKUP_RAW, RAW_FG, RAISE, 0, 0,
         Highlight::MARKUP_LINK, FG, NONE, UNDERLINE, UNDERLINE,
         Highlight::MARKUP_RAW_BLOCK, DIM, NONE, 0, 0,
         Highlight::MARKUP_TITLE, FG, NONE, BOLD, BOLD,
@@ -806,7 +808,8 @@ module Carat
       # at 16 colors CursorLine's attributes. Each group's
       # float id takes its foreground, NormalFloat's when it has none, its
       # attributes, and, unless it has a background of its own,
-      # NormalFloat's background at every depth. Each group's sidebar id
+      # NormalFloat's background at every depth, but the code span's, which
+      # takes RAISE_FLOAT. Each group's sidebar id
       # takes its foreground and attributes and, unless it has a
       # background of its own, PanelNC's background, but at 16 colors.
       #: (String, Array[Integer], bool) -> Theme
@@ -900,6 +903,12 @@ module Carat
           attrs16[inside] = attrs16[id]
           i += 5
         end
+        # A code span inside a float takes RAISE_FLOAT, since RAISE would
+        # barely show on the float's own ground.
+        code = Highlight::MARKUP_RAW + Highlight::FLOAT_LAYER
+        bgs[code] = rgbs[RAISE_FLOAT]
+        bgs256[code] = indexes256[RAISE_FLOAT]
+        bgs16[code] = indexes16[RAISE_FLOAT]
         # A cell in a sidebar window takes its group's foreground (the
         # palette's text color where it has the terminal's) and
         # attributes and, unless the group has a background of its own,

@@ -110,7 +110,7 @@ module EditorCompletionTest
     h.resize(12, 40)
     t.assert_equal(shown, h.screen, "the popup equals a full repaint")
     h.type("<Esc>")
-    t.assert_equal([0, "~", "~"], [h.state.tab.floats.count, h.row(1), h.row(3)], "closing removes the float and repaints its rows")
+    t.assert_equal([0, "", ""], [h.state.tab.floats.count, h.row(1), h.row(3)], "closing removes the float and repaints its rows")
 
     # Above the word on the last text row.
     h = editor("a\nb\nc\nd\ne\nf\ng\nh\ni\n_tail\n", three)

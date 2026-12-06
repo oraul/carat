@@ -81,7 +81,7 @@ module EditorFinderRowsTest
     letter = h.frame.hl_at(float.row + 2, float.col + 6)
     folder = h.frame.hl_at(float.row + 2, float.col + 2)
     name = h.frame.hl_at(float.row + 2, float.col + 7)
-    t.assert_equal([true, true], [sgr.at(letter).start_with?("\e[0;1;38;2;#{rgb(dark.fg(match))}"), sgr.at(folder).include?("38;2;#{rgb(dark.fg(extra))}")], "The matched letters are drawn at every color depth: under truecolor the letter is sapphire and bold and the folder takes the dim color")
+    t.assert_equal([true, true], [sgr.at(letter).start_with?("\e[0;38;2;#{rgb(dark.fg(match))}"), sgr.at(folder).include?("38;2;#{rgb(dark.fg(extra))}")], "The matched letters are drawn at every color depth: under truecolor the letter is the accent, regular, and the folder takes the dim color")
     sgr16 = Carat::Adapters::SgrTable.from_theme(dark, Carat::Domain::ColorDepth::COLORS_16)
     t.assert_equal([true, true], [sgr16.at(letter) != sgr16.at(name), sgr16.at(folder) != sgr16.at(name)], "The matched letters are drawn at every color depth: at 16 colors the letter and the folder differ from the file name")
 
