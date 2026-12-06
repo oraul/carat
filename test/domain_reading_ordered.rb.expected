@@ -1,0 +1,10 @@
+ok   A list of twelve has one text column: 8 at 80 columns, its dots in column 6
+ok   a list of twelve at 100 columns: the margin is 14, so the text starts in column 18
+ok   a list of nine has its text 3 cells after the margin: column 7 at 80 columns
+ok   a list of a hundred has its text 5 cells after the margin: column 9 at 80 columns
+ok   a list of one item has its text in the one-digit column
+ok   a list of twelve right-aligns its numbers before their dots
+ok   a bullet's text stays 3 cells after the margin
+ok   docs/design.md says heading bold is content emphasis, as strong text is
+ok   docs/design.md no longer says that only the title is bold
+domain_reading_ordered: 9 passed, 0 failed

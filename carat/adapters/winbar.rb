@@ -3,6 +3,8 @@ require_relative "../domain/highlight"
 require_relative "../domain/window"
 require_relative "../domain/symbol_request"
 require_relative "../domain/messages"
+require_relative "../domain/display_width"
+require_relative "../domain/utf8"
 
 module Carat
   module Adapters
@@ -22,10 +24,16 @@ module Carat
     # buffer's title) in the text color, the separator in the faint tone,
     # and the section, the text of the nearest heading at or above the
     # window's cursor row (Buffer#outline), in the dim tone; with no heading
-    # there, the name alone. The tones are the markup groups of those roles.
+    # there, the view's title, its first level-one heading (Buffer#levels),
+    # and with no title the name alone. A section wider than the room left
+    # is cut from the left: an ellipsis (ELLIPSIS, or ELLIPSIS_ASCII when
+    # ascii) and the end of the text that fits, in the same tone. The tones
+    # are the markup groups of those roles.
     class Winbar
       SEPARATOR = " › "
       ASCII_SEPARATOR = " > "
+      ELLIPSIS = "…"
+      ELLIPSIS_ASCII = "..."
       # The tones of a reading view's winbar: the text color, faint, dim.
       READING_NAME = Domain::Highlight::MARKUP_HEADING
       READING_MARK = Domain::Highlight::MARKUP_MARK
@@ -92,9 +100,41 @@ module Carat
         title = buffer.title
         c = frame.put_from(row, x + 1, title, buffer.reading_name_start, READING_NAME, limit)
         found = section_row(buffer.outline, window.cursor.row)
+        found = title_row(buffer.levels, buffer.outline) if found < 0
         return if found < 0
         c = frame.put_within(row, c, ascii ? ASCII_SEPARATOR : SEPARATOR, READING_MARK, limit)
-        frame.put_within(row, c, buffer.outline[found], READING_SECTION, limit)
+        section = buffer.outline[found]
+        if Domain::DisplayWidth.text_width(section, 0) <= limit - c
+          frame.put_within(row, c, section, READING_SECTION, limit)
+        else
+          c = frame.put_within(row, c, ascii ? ELLIPSIS_ASCII : ELLIPSIS, READING_SECTION, limit)
+          frame.put_from(row, c, section, tail_start(section, limit - c), READING_SECTION, limit)
+        end
+      end
+
+      # The row of the view's title, its first heading of level one, -1 for
+      # none.
+      #: (Array[Integer], Array[String]) -> Integer
+      def title_row(levels, outline)
+        i = 0
+        while i < levels.length && i < outline.length
+          return i if levels[i] == 1
+          i += 1
+        end
+        -1
+      end
+
+      # The byte where the end of the text starts that takes at most room
+      # cells.
+      #: (String, Integer) -> Integer
+      def tail_start(text, room)
+        bytes = text.bytesize
+        from = 0
+        while from < bytes && Domain::DisplayWidth.text_width(text, from) > room
+          raw = text.getbyte(from).to_i
+          from += raw < 0x80 ? 1 : Domain::Utf8.size_at(text, from, bytes)
+        end
+        from
       end
 
       # The row of the nearest heading at or above row in the outline, -1

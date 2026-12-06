@@ -70,11 +70,11 @@ module DomainReadingRecordsTest
       ["a record's empty value leaves its header alone on its row", ["| a | b | c |\n|---|---|---|\n| x | y |", 11], "a  x|b  y|c / 0:0+1 @markup.heading.minor 1:0+1 @markup.heading.minor 2:0+1 @markup.heading.minor"],
       ["the values start at the widest header plus 2 cells", ["| id | description | c | d |\n|---|---|---|---|\n| 1 | first | x | y |", 16], "id" + " " * 11 + "1|description  fir|" + " " * 13 + "st|c" + " " * 12 + "x|d" + " " * 12 + "y / 0:0+2 @markup.heading.minor 1:0+11 @markup.heading.minor 3:0+1 @markup.heading.minor 4:0+1 @markup.heading.minor"],
       # markdown-reading, scenario "A narrow table right after text".
-      ["a narrow table right after text leaves the text its own row", ["text\n| a | b | c |\n|---|---|---|\n| alpha | bc | d |", 11], "text|a  alpha|b  bc|c  d / 1:0+1 @markup.heading.minor 2:0+1 @markup.heading.minor 3:0+1 @markup.heading.minor"],
+      ["a narrow table right after text leaves the text its own row, one blank row between them", ["text\n| a | b | c |\n|---|---|---|\n| alpha | bc | d |", 11], "text||a  alpha|b  bc|c  d / 2:0+1 @markup.heading.minor 3:0+1 @markup.heading.minor 4:0+1 @markup.heading.minor"],
       # markdown-reading, requirement "A table ends where another block
       # starts": the records end at the line that opens a block.
-      ["a line after the records is its own row", ["| a | b | c |\n|---|---|---|\n| x | y | z |\nafter", 11], "a  x|b  y|c  z|after / 0:0+1 @markup.heading.minor 1:0+1 @markup.heading.minor 2:0+1 @markup.heading.minor"],
-      ["a list item with a pipe after the records ends them", ["| a | b | c |\n|---|---|---|\n| x | y | z |\n- i | j", 11], "a  x|b  y|c  z|•  i | j / 0:0+1 @markup.heading.minor 1:0+1 @markup.heading.minor 2:0+1 @markup.heading.minor 3:0+1 @markup.mark"]
+      ["a line after the records is its own row, one blank row after them", ["| a | b | c |\n|---|---|---|\n| x | y | z |\nafter", 11], "a  x|b  y|c  z||after / 0:0+1 @markup.heading.minor 1:0+1 @markup.heading.minor 2:0+1 @markup.heading.minor"],
+      ["a list item with a pipe after the records ends them", ["| a | b | c |\n|---|---|---|\n| x | y | z |\n- i | j", 11], "a  x|b  y|c  z||•  i | j / 0:0+1 @markup.heading.minor 1:0+1 @markup.heading.minor 2:0+1 @markup.heading.minor 4:0+1 @markup.mark"]
     ]) do |input|
       reading(input)
     end

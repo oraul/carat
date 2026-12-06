@@ -1,0 +1,37 @@
+ok   ]] goes to the next heading
+ok   ]] twice reaches the level-3 heading
+ok   ]] skips the level-4 heading
+ok   ]] at the last heading moves nothing and says nothing
+ok   a count repeats ]]
+ok   a count past the end stops at the last heading
+ok   [[ goes to the previous heading
+ok   [[ twice reaches the level-2 heading
+ok   a count repeats [[
+ok   a count past the start stops at the first heading
+ok   [[ at the first heading moves nothing and says nothing
+ok   ]] from a level-4 heading goes to the next stop
+ok   [[ from a level-4 heading goes to the previous stop
+ok   a key the reading keymap starts still reaches the editor's
+ok   ]] puts Alpha on the third row
+ok   ]] puts Beta on the third row
+ok   ]] puts Gamma on the third row
+ok   [[ puts Beta on the third row
+ok   a jump to the first heading shows the text from its first row
+ok   gO lists the headings in order, the deeper ones indented
+ok   the list's cursor is on the section the view's cursor is in
+ok   a cursor under the first heading starts on its row
+ok   a cursor above the first heading starts on the first row
+ok   the indented rows are dim and the rows at the edge are not
+ok   gO opens one list
+ok   gO after the list closed opens one list again
+ok   <CR> goes to the heading under the list's cursor
+ok   <CR> on the first row goes to the first heading
+ok   <CR> on the last row goes to the last heading
+ok   q closes the list and keeps the cursor
+ok   Esc closes the list and keeps the cursor
+ok   a choice puts Beta on the third row
+ok   a choice puts Gamma on the third row
+ok   gO in a view with no heading answers No headings and opens nothing
+ok   ]] in a view with no heading moves nothing and says nothing
+ok   gO in the source opens no list
+use_cases_reading_outline: 36 passed, 0 failed

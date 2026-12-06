@@ -33,6 +33,12 @@ module Carat
         @variant = variant
       end
 
+      # Every standalone edit but Y, which only yanks.
+      # @rbs command: Domain::Command
+      def edits?(command)
+        @variant != :yank_to_end
+      end
+
       # @rbs state: Domain::EditorState
       # @rbs command: Domain::Command
       def call(state, command)

@@ -17,6 +17,24 @@ module DomainOptionsConfigTest
 
   VIM = [false, false, 8, 8, false, false, 0, 1000, 1000]
 
+  # The key codes of keys in notation, with a Space leader.
+  def self.codes(text)
+    D::KeyNotation.parse(text, " ").codes
+  end
+
+  # Every action name the keymap lines of config bind, so a check of the
+  # lines against them finds no unknown action.
+  def self.known_of(config)
+    known = D::Keymap.no_actions
+    i = 0
+    while i < config.count
+      line = config.line_at(i)
+      known[line.words[1].to_s] = true if line.scope == "keymap" && line.words.length == 2
+      i += 1
+    end
+    known
+  end
+
   def self.main
     t = Carat::Testing.new("domain_options_config")
 
@@ -340,6 +358,49 @@ module DomainOptionsConfigTest
     end
     shipped = D::Options.shipped
     t.assert_equal(["2", "true", "rounded", "1000"], [shipped.value_of("tabstop"), shipped.value_of("number"), shipped.value_of("winborder"), shipped.value_of("undolevels")], "Options.shipped reads config/default.caratrc alone")
+
+    # keymap.reading lines bind in normal mode of a reading view's buffer
+    # and in no editor mode, as keymap.pick lines do in a pick list's.
+    # markdown-reading, scenario "The shipped reading keys".
+    defaults = D::Config.new
+    defaults.read_defaults("config/default.caratrc", D::DEFAULT_CARATRC)
+    known = known_of(defaults)
+    reading = D::Keymap.reading_from(defaults)
+    editor = D::Keymap.new
+    editor.add_checked(defaults, known)
+    t.table([
+      ["q leaves the view", "q", ["docs.toggle_reading", "none"]],
+      ["i opens the source", "i", ["docs.edit_source", "mode.insert"]],
+      ["a opens the source after the cursor", "a", ["docs.edit_source_after", "mode.insert_after"]],
+      ["o opens the source on a new line", "o", ["docs.edit_source_below", "mode.insert_open_below"]],
+      ["a key the scope does not bind", "x", ["", "operator.delete_char"]]
+    ]) do |keys|
+      from_reading = reading.lookup(D::Mode::NORMAL, codes(keys.to_s))
+      from_editor = editor.lookup(D::Mode::NORMAL, codes(keys.to_s))
+      [from_reading.value.to_s, from_editor.kind == :none ? "none" : from_editor.value.to_s]
+    end
+    t.assert_equal([], defaults.report, "the shipped reading lines read cleanly")
+
+    # markdown-reading, scenario "A reading line binds only in the reading view".
+    own = D::Config.new
+    own.read(".caratrc", "keymap.reading <leader>x docs.toggle_reading\nkeymap.reading q none\nkeymap.reading zq foo.bar\nkeymap.leader <Space>\n", true)
+    own_known = D::Keymap.no_actions
+    own_known["docs.toggle_reading"] = true
+    own_editor = D::Keymap.new
+    own_editor.add_checked(own, own_known)
+    own_reading = D::Keymap.reading_from(own)
+    t.assert_equal([".caratrc:3: unknown action foo.bar"], own.report, "a bad keymap.reading line is reported with its file and line")
+    t.assert_equal([:match, :none, :none], [own_reading.lookup(D::Mode::NORMAL, codes("<leader>x")).kind, own_editor.lookup(D::Mode::NORMAL, codes("<leader>x")).kind, own_reading.lookup(D::Mode::INSERT, codes("<leader>x")).kind], "a reading line binds in the reading keymap alone, in normal mode only")
+    t.assert_equal([:none, :match], [D::Keymap.reading_from(own).lookup(D::Mode::NORMAL, codes("q")).kind, D::Keymap.reading_from(defaults).lookup(D::Mode::NORMAL, codes("q")).kind], "none removes a reading binding")
+
+    # markdown-reading, scenario "A project file's reading line".
+    project = D::Config.new
+    project.read(".caratrc", "keymap.reading zq docs.toggle_reading\nkeymap.reading zw :w<CR>\nkeymap.reading zc mode.cmdline\nkeymap.reading zs file.save\n", false)
+    project_editor = D::Keymap.new
+    project_editor.add_checked(project, known)
+    project_reading = D::Keymap.reading_from(project)
+    t.assert_equal([".caratrc:2: key sequences are not read from a project file", ".caratrc:3: mode.cmdline is not bound in reading mode from a project file", ".caratrc:4: file.save is not bound from a project file"], project.report, "a project file's reading line binds an action it may bind and is refused the rest, as its other lines are")
+    t.assert_equal([:match, :none, :none, :none], [project_reading.lookup(D::Mode::NORMAL, codes("zq")).kind, project_reading.lookup(D::Mode::NORMAL, codes("zw")).kind, project_reading.lookup(D::Mode::NORMAL, codes("zc")).kind, project_reading.lookup(D::Mode::NORMAL, codes("zs")).kind], "only the allowed project line is bound in the reading keymap")
 
     t.finish
   end

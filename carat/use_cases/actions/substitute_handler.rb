@@ -26,6 +26,12 @@ module Carat
         @variant = variant
       end
 
+      # Both repeats of a substitute.
+      # @rbs command: Domain::Command
+      def edits?(command)
+        true
+      end
+
       # @rbs state: Domain::EditorState
       # @rbs command: Domain::Command
       def call(state, command)

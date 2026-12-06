@@ -1,5 +1,7 @@
 require_relative "position"
 require_relative "range"
+require_relative "reading_links"
+require_relative "markdown_text"
 require_relative "line_splice"
 require_relative "change_record"
 require_relative "transaction"
@@ -69,9 +71,26 @@ module Carat
     # none), cleared whenever the plugin replaces the lines. outline is a
     # reading view's headings, one string per row (a heading's text on its
     # row, "" on any other; NO_OUTLINE for every other buffer), which the winbar
-    # reads the section from. A Struct record: mutable, with a reader and a
-    # writer per member.
-    class Buffer < Struct.new(:lines, :path, :line_ending, :saved_change, :owner, :title, :keymap, :sign_layers, :changes, :id, :transaction, :last_transaction, :closed_count, :feed, :undo, :filetype, :syntax, :syntax_cache, :global_marks, :last_cursor, :diagnostics, :diagnostic_marks, :styles, :readonly, :listed, :fold_lists, :marked_folds, :marked_fold_copies, :marked_row, :outline, keyword_init: true)
+    # reads the section from, and levels the level of the heading each row
+    # starts (0 for any other row; NO_LEVELS for every other buffer), which
+    # the heading keys and the winbar's title read. sources is a reading
+    # view's source line per row (NO_SOURCES for every other buffer), which the toggle back to the
+    # file reads the cursor's line from, and figures whether each row is a
+    # figure's, a table's or a code band's (NO_FIGURES for every other
+    # buffer), which the row ruler reads. locked is the message shown when an
+    # edit of the buffer is refused, "" for a buffer that may be edited (a
+    # reading view is locked), and refused says that splice refused an edit
+    # since the last command reported it, built_width the width of the window a
+    # reading view was formatted for (0 for every other buffer), built_save the
+    # source's saved_change when it was formatted, and origin the source buffer
+    # (nil for every other buffer): the rebuild compares the first two with the
+    # width its window has now and the source's write. links is a reading
+    # view's links, with their targets and places (NO_LINKS for every other
+    # buffer), which the link keys and the status bar read, and kept says a
+    # scratch buffer stays in the buffer list when no window shows it (a view
+    # a link was followed from, which <C-o> comes back to). A Struct record: mutable,
+    # with a reader and a writer per member.
+    class Buffer < Struct.new(:lines, :path, :line_ending, :saved_change, :owner, :title, :keymap, :sign_layers, :changes, :id, :transaction, :last_transaction, :closed_count, :feed, :undo, :filetype, :syntax, :syntax_cache, :global_marks, :last_cursor, :diagnostics, :diagnostic_marks, :styles, :readonly, :listed, :fold_lists, :marked_folds, :marked_fold_copies, :marked_row, :outline, :levels, :sources, :figures, :locked, :refused, :built_width, :built_save, :origin, :links, :kept, keyword_init: true)
       # @rbs @lines: Array[String]
       # @rbs @path: String?
       # @rbs @line_ending: String
@@ -102,6 +121,16 @@ module Carat
       # @rbs @marked_fold_copies: Array[untyped]
       # @rbs @marked_row: Integer
       # @rbs @outline: Array[String]
+      # @rbs @levels: Array[Integer]
+      # @rbs @sources: Array[Integer]
+      # @rbs @figures: Array[bool]
+      # @rbs @locked: String
+      # @rbs @refused: bool
+      # @rbs @built_width: Integer
+      # @rbs @built_save: Integer
+      # @rbs @origin: Buffer?
+      # @rbs @links: ReadingLinks
+      # @rbs @kept: bool
 
       # Every member is stored through its writer after super(), so the
       # empty sign list takes the pinned type: Spinel's keyword super of a
@@ -142,6 +171,16 @@ module Carat
         self.marked_fold_copies = []
         self.marked_row = -1
         self.outline = NO_OUTLINE
+        self.levels = NO_LEVELS
+        self.sources = NO_SOURCES
+        self.figures = NO_FIGURES
+        self.locked = ""
+        self.refused = false
+        self.built_width = 0
+        self.built_save = 0
+        self.origin = nil
+        self.links = NO_LINKS
+        self.kept = false
       end
 
       # Has splice move folds, a window's, with every edit; once only.
@@ -283,11 +322,92 @@ module Carat
       # The outline of every buffer that is no reading view: one row with
       # no heading, shared, so a buffer costs no array for it.
       NO_OUTLINE = [""]
+      # The heading levels of every buffer that is no reading view, shared
+      # as NO_OUTLINE is.
+      NO_LEVELS = [0]
+      # The source lines of every buffer that is no reading view, shared as
+      # NO_OUTLINE is.
+      NO_SOURCES = [0]
+      # The figure flags of every buffer that is no reading view, shared.
+      NO_FIGURES = [false]
+      # The links of every buffer that is no reading view, shared.
+      NO_LINKS = ReadingLinks.new
+
+      # Whether the buffer refuses every edit: it holds the message that
+      # says so.
+      #: () -> bool
+      def locked?
+        !locked.empty?
+      end
 
       # Whether the buffer is a reading view of a Markdown file.
       #: () -> bool
       def reading?
         owner == READING_OWNER
+      end
+
+      # Gives a reading view the text of a new build in place: its rows,
+      # styles, outline, levels, sources, figures, and links, formatted for a window
+      # of the width given. No edit of the lines is made (the lock stays), so no
+      # change is recorded; the change count moves, so what reads it sees a
+      # new text, and the view stays unmodified.
+      #: (DocsText, Integer, Integer) -> void
+      def show_docs(docs, width, saved)
+        self.lines = docs.texts
+        self.styles = docs.styles
+        self.outline = docs.outline
+        self.levels = docs.levels
+        self.sources = docs.sources
+        self.figures = docs.figures
+        self.links = docs.links
+        self.built_width = width
+        self.built_save = saved
+        self.changes = changes + 1
+        self.saved_change = changes
+      end
+
+      # The source line the row ruler spans when the cursor is on row: the
+      # row's own, for a reading view's non-blank figure row, else -1. The
+      # rows of the view's figure with that source line are the ruler.
+      #: (Integer) -> Integer
+      def ruler_line(row)
+        return -1 unless reading? && row >= 0 && row < figures.length && row < sources.length && figures[row] && !line(row).empty?
+        sources[row]
+      end
+
+      # The first column of a reading view's row a match may start in: past
+      # the blanks that begin the row (its margin) and, on a figure's row, a
+      # wrapped code row's mark and the space after it.
+      #: (String, bool) -> Integer
+      def self.lo_edge(text, figure)
+        size = text.bytesize
+        blanks = 0
+        blanks += 1 while blanks < size && text.getbyte(blanks) == 32
+        return blanks unless figure
+        return blanks + 2 if text.getbyte(blanks) == MarkdownText::ASCII_WRAP_MARK.getbyte(0) && text.getbyte(blanks + 1) == 32
+        wide = MarkdownText::WRAP_MARK.bytesize
+        return blanks + 2 if text.byteslice(blanks, wide) == MarkdownText::WRAP_MARK && text.getbyte(blanks + wide) == 32
+        blanks
+      end
+
+      # The column a match of a reading view's row may not start at or
+      # after: where the blanks that end the row (its padding) begin.
+      #: (String) -> Integer
+      def self.hi_edge(text)
+        size = text.bytesize
+        blanks = 0
+        blanks += 1 while blanks < size && text.getbyte(size - 1 - blanks) == 32
+        text.length - blanks
+      end
+
+      # Whether a match starting at col of the text of a row lies in what
+      # the row draws: always in a buffer that is not a reading view, else
+      # from lo_edge up to hi_edge.
+      #: (Integer, String, Integer) -> bool
+      def drawn?(row, text, col)
+        return true unless reading?
+        figure = row < figures.length && figures[row]
+        col >= Buffer.lo_edge(text, figure) && col < Buffer.hi_edge(text)
       end
 
       # The byte of a reading view's title where the viewed file's name
@@ -782,13 +902,18 @@ module Carat
 
       private
 
-      # The one place the line array changes. Clamps the rows into the
+      # The one place the line array changes. A locked buffer is left as it
+      # is and marked refused. Clamps the rows into the
       # buffer, keeps at least one line, applies the splice in place,
       # counts the change, and records it. The record keeps new_lines
       # itself rather than a copy: every caller builds the array for the
       # call and never touches it afterwards.
       #: (Integer, Integer, Array[String]) -> void
       def splice(from, to, new_lines)
+        if locked?
+          self.refused = true
+          return
+        end
         count = lines.length
         a = from < 0 ? 0 : from
         a = count if a > count

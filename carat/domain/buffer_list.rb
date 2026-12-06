@@ -29,6 +29,9 @@ module Carat
       STARTUP_ID = 1
       # The most paths the recent files keep.
       RECENT_LIMIT = 100
+      # The most views a link was followed from that stay listed, with no
+      # window showing them, for <C-o>.
+      KEPT_LIMIT = 8
 
       # @rbs @tabs: TabList
       # @rbs @buffers: Array[untyped]
@@ -314,10 +317,36 @@ module Carat
       end
 
       # Lets go of a buffer a window stopped showing: a scratch buffer no
-      # window shows leaves the list; a file buffer stays, hidden.
+      # window shows leaves the list unless it is kept (a reading view a
+      # link was followed from); a file buffer stays, hidden.
       #: (Buffer) -> void
       def release(target)
-        remove(target) if target.scratch? && !tabs.shown?(target)
+        remove(target) if target.scratch? && !target.kept && !tabs.shown?(target)
+      end
+
+      # Lets the oldest kept scratch buffers no window shows go until at
+      # most KEPT_LIMIT of them are kept: a view a link was followed from
+      # waits for <C-o>, but one never come back to must not stay listed
+      # with its old rows for ever.
+      #: () -> void
+      def trim_kept
+        count = 0
+        i = 0
+        while i < buffers.length
+          count += 1 if buffer_at(i).kept
+          i += 1
+        end
+        i = 0
+        while count > KEPT_LIMIT && i < buffers.length
+          candidate = buffer_at(i)
+          if candidate.kept && !tabs.shown?(candidate)
+            candidate.kept = false
+            count -= 1
+            release(candidate)
+          else
+            i += 1
+          end
+        end
       end
 
       # Shows a buffer in the current window, listing it if needed, with

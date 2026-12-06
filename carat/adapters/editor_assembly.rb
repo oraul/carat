@@ -153,6 +153,11 @@ require_relative "../use_cases/definitions/open_definition_float"
 require_relative "../use_cases/definitions/visit_target"
 require_relative "../use_cases/definitions/show_definition"
 require_relative "../use_cases/definitions/choose_definition"
+require_relative "../use_cases/docs/land_on_heading"
+require_relative "../use_cases/docs/jump_heading"
+require_relative "../use_cases/docs/show_outline"
+require_relative "../use_cases/docs/step_link"
+require_relative "../use_cases/docs/follow_link"
 require_relative "../use_cases/definitions/follow_definition"
 require_relative "../use_cases/definitions/walk_jumps"
 require_relative "../use_cases/actions/definition_handler"
@@ -170,6 +175,8 @@ require_relative "../use_cases/discovery/follow_palette"
 require_relative "../use_cases/complete_command_line"
 require_relative "../use_cases/close_cmdline_menu"
 require_relative "../use_cases/actions/docs_handler"
+require_relative "../use_cases/actions/reading_nav_handler"
+require_relative "../use_cases/actions/reading_link_handler"
 require_relative "../use_cases/actions/palette_handler"
 require_relative "../use_cases/actions/layout_handler"
 require_relative "../use_cases/windows/change_folds"
@@ -183,6 +190,7 @@ require_relative "../use_cases/arrange_view"
 require_relative "../use_cases/syntax/highlight_view"
 require_relative "key_decoder"
 require_relative "input_controller"
+require_relative "reading_rebuild"
 require_relative "frame_presenter"
 require_relative "screen_presenter"
 require_relative "wiring_ledger"
@@ -316,7 +324,11 @@ module Carat
       attr_reader :show_hover #: UseCases::ShowHover
       attr_reader :follow_hover #: UseCases::FollowHover
       attr_reader :pin_hover #: UseCases::PinHover
+      attr_reader :format_reading #: UseCases::FormatReading
       attr_reader :toggle_reading #: UseCases::ToggleReading
+      attr_reader :reading_rebuild #: ReadingRebuild
+      attr_reader :reading_keymap #: Domain::Keymap
+      attr_reader :edit_reading_source #: UseCases::EditReadingSource
       attr_reader :definition #: Domain::DefinitionRequest
       attr_reader :resolve_inside #: UseCases::ResolveInside
       attr_reader :request_definition #: UseCases::RequestDefinition
@@ -325,6 +337,11 @@ module Carat
       attr_reader :pick_keymap #: Domain::Keymap
       attr_reader :show_definition #: UseCases::ShowDefinition
       attr_reader :choose_definition #: UseCases::ChooseDefinition
+      attr_reader :land_on_heading #: UseCases::LandOnHeading
+      attr_reader :jump_heading #: UseCases::JumpHeading
+      attr_reader :show_outline #: UseCases::ShowOutline
+      attr_reader :step_link #: UseCases::StepLink
+      attr_reader :follow_link #: UseCases::FollowLink
       attr_reader :follow_definition #: UseCases::FollowDefinition
       attr_reader :walk_jumps #: UseCases::WalkJumps
       attr_reader :signature #: Domain::SignatureRequest
@@ -480,7 +497,11 @@ module Carat
         @write_quit_all = UseCases::WriteQuitAll.new(save_all: @save_all, quit_all: @quit_all)
         @highlight_view = UseCases::HighlightView.new(syntax: @plugins.syntax)
         @format_docs = UseCases::FormatDocs.new(syntax: @plugins.syntax)
-        @toggle_reading = UseCases::ToggleReading.new(buffers: @buffers, format_docs: @format_docs, terminal: terminal)
+        @reading_keymap = Domain::Keymap.reading_from(value)
+        @format_reading = UseCases::FormatReading.new(format_docs: @format_docs, terminal: terminal)
+        @toggle_reading = UseCases::ToggleReading.new(buffers: @buffers, format_reading: @format_reading, locked: Domain::Messages.reading_locked(leader), keymap: @reading_keymap)
+        @reading_rebuild = ReadingRebuild.new(state: @state, tasks: tasks, format_reading: @format_reading)
+        @edit_reading_source = UseCases::EditReadingSource.new(toggle_reading: @toggle_reading, last_change: @last_change)
         show_docs = UseCases::ShowCompletionDocs.new(menu: @completion_menu, source: completions, open_float: @open_float, close_float: @close_float, format_docs: @format_docs)
         open_popup = UseCases::OpenCompletionPopup.new(menu: @completion_menu, open_float: @open_float, close_float: @close_float, close_completion: close_completion)
         @show_completion = UseCases::ShowCompletion.new(menu: @completion_menu, source: completions, open_popup: open_popup, close_completion: close_completion, show_docs: show_docs)
@@ -492,7 +513,12 @@ module Carat
         @visit_target = UseCases::VisitTarget.new(definition: @definition, buffers: @buffers, files: files, probe_path: @probe_path, open_file: @open_file, resolve_inside: @resolve_inside, open_definition_float: @open_definition_float)
         @pick_keymap = Domain::Keymap.pick_from(value)
         @show_definition = UseCases::ShowDefinition.new(definition: @definition, files: files, close_float: @close_float, visit_target: @visit_target, open_definition_float: @open_definition_float, pick_keymap: @pick_keymap)
-        @choose_definition = UseCases::ChooseDefinition.new(definition: @definition, close_float: @close_float, visit_target: @visit_target)
+        @land_on_heading = UseCases::LandOnHeading.new
+        @choose_definition = UseCases::ChooseDefinition.new(definition: @definition, close_float: @close_float, visit_target: @visit_target, land_on_heading: @land_on_heading)
+        @jump_heading = UseCases::JumpHeading.new(land_on_heading: @land_on_heading)
+        @show_outline = UseCases::ShowOutline.new(definition: @definition, close_float: @close_float, open_definition_float: @open_definition_float, pick_keymap: @pick_keymap)
+        @step_link = UseCases::StepLink.new
+        @follow_link = UseCases::FollowLink.new(buffers: @buffers, files: files, probe_path: @probe_path, open_file: @open_file, resolve_inside: @resolve_inside, toggle_reading: @toggle_reading, land_on_heading: @land_on_heading)
         @follow_definition = UseCases::FollowDefinition.new(definition: @definition, close_float: @close_float)
         @walk_jumps = UseCases::WalkJumps.new(buffers: @buffers)
 
@@ -564,7 +590,9 @@ module Carat
         UseCases::FileHandler.register(@actions, save_file: @save_file, quit_all: @quit_all, write_quit_all: @write_quit_all)
         UseCases::BufferHandler.register(@actions, list_buffers: @list_buffers, switch_buffer: @switch_buffer, delete_buffer: @delete_buffer)
         UseCases::CompletionHandler.register(@actions, select_completion: select_completion, accept_completion: accept_completion, close_completion: close_completion, complete_word: @complete_word)
-        UseCases::DocsHandler.register(@actions, request_hover: @request_hover, pin_hover: @pin_hover, toggle_reading: @toggle_reading)
+        UseCases::DocsHandler.register(@actions, request_hover: @request_hover, pin_hover: @pin_hover, toggle_reading: @toggle_reading, edit_reading_source: @edit_reading_source)
+        UseCases::ReadingNavHandler.register(@actions, jump_heading: @jump_heading, show_outline: @show_outline)
+        UseCases::ReadingLinkHandler.register(@actions, step_link: @step_link, follow_link: @follow_link)
         UseCases::DefinitionHandler.register(@actions, request_definition: @request_definition, choose_definition: @choose_definition, walk_jumps: @walk_jumps)
         @open_palette = UseCases::OpenPalette.new(actions: @actions, commands: @commands, keymap: @keymap, plugins: @plugins, palette: @palette, plugin_ui: @plugin_ui, search_prompt: @search_prompt)
         @wiring.record("open_palette", "actions", @actions)
@@ -653,6 +681,8 @@ module Carat
       # the size goes into the state, the plugins hear of a change first so
       # what they do about it is in this frame, ArrangeView lays the
       # windows out (so a state changed outside a key is arranged too),
+      # ReadingRebuild starts the rebuild of a reading view whose width or
+      # source changed,
       # HighlightView brings the syntax of the visible rows up to date, the
       # frame presenter draws what the state holds, and the screen presenter
       # writes it in the palette the options name now, so :colorscheme and
@@ -662,6 +692,7 @@ module Carat
         @state.resize(rows, cols)
         @plugins.resized(rows, cols)
         @arrange_view.call(@state)
+        @reading_rebuild.watch
         @highlight_view.call(@state)
         frame = @frame_presenter.call(@state)
         options = @state.options

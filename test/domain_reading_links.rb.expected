@@ -1,0 +1,25 @@
+ok   a link keeps its target and its columns: the row and the cells of its drawn text, the target kept whole
+ok   the markup of a link is drawn away, its text stays
+ok   a cell of a link's text is that link's
+ok   a cell before a link's text is no link's
+ok   the cell after a link's text is no link's
+ok   the next link from the start of the row is the first
+ok   the next link from the first one's start is the second
+ok   no link is left after the last one
+ok   the previous link from the second one's start is the first
+ok   no link stands before the first one
+ok   a link wider than the room is drawn on more rows, a piece of it on each
+ok   every piece of a wrapped link has the link's target
+ok   the second piece is marked as the continuation of the first
+ok   a piece stands on a row of its own
+ok   a continuation piece is no stop of its own
+ok   a target loses its angle brackets and its title, and shows a right-to-left override as a marker
+ok   a footnote's mark keeps its place, its number as the kind and its name as the target
+ok   the note keeps its row, found by its number
+ok   a number no note has finds no row
+ok   a footnote's mark is no stop of the link keys
+ok   a link in a table cell keeps its target
+ok   a link in a table cell keeps its row
+ok   an image and a code span keep no link
+ok   a float keeps no link
+domain_reading_links: 24 passed, 0 failed

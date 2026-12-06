@@ -51,6 +51,10 @@ module Carat
       # no editor mode.
       PICK = "pick"
 
+      # The keymap lines, keymap.reading <keys> <action>, that bind in
+      # normal mode of a reading view's buffer, and in no editor mode.
+      READING = "reading"
+
       # The most keys one binding may hold: the trie is one node deep per
       # key, and removing a plugin's bindings walks it recursively, so a
       # hostile binding of a million keys would overflow the stack.
@@ -63,6 +67,20 @@ module Carat
       # add_checked notes it.
       #: (Config) -> Keymap
       def self.pick_from(config)
+        scoped_from(config, PICK)
+      end
+
+      # The keymap of a reading view's buffer: the configuration's
+      # keymap.reading lines, bound as pick_from binds its lines.
+      #: (Config) -> Keymap
+      def self.reading_from(config)
+        scoped_from(config, READING)
+      end
+
+      # The keymap of a buffer's own scope: the lines of the scope bound in
+      # normal mode, in order, with <leader> from the configuration.
+      #: (Config, String) -> Keymap
+      def self.scoped_from(config, scope)
         keymap = Keymap.new
         leader = config.leader
         i = 0
@@ -70,7 +88,7 @@ module Carat
         while i < n
           line = config.line_at(i)
           words = line.words
-          keymap.bind_text(Mode::NORMAL, words[0].to_s, words[1].to_s, leader, "", config.shipped?(line)) if line.scope == "keymap" && line.name == PICK && words.length == 2
+          keymap.bind_text(Mode::NORMAL, words[0].to_s, words[1].to_s, leader, "", config.shipped?(line)) if line.scope == "keymap" && line.name == scope && words.length == 2
           i += 1
         end
         keymap
@@ -145,15 +163,15 @@ module Carat
           return Config.leader_problem(words)
         end
         return name_group(line, leader) if name == Config::GROUP
-        pick = name == PICK
-        mode = pick ? Mode::NORMAL : Mode.from_name(name)
+        scoped = name == PICK || name == READING
+        mode = scoped ? Mode::NORMAL : Mode.from_name(name)
         return "unknown mode #{name}" if mode.nil?
         return "#{line.key} takes keys and an action" unless words.length == 2
         value = words[1].to_s
         return "unknown action #{value}" if check && Keymap.action_name?(value) && !known.key?(value)
-        # A pick line is checked on a keymap of its own and bound only by
-        # pick_from, never in an editor mode.
-        return Keymap.new.bind_text(mode, words[0].to_s, value, leader, owner, builtin) if pick
+        # A pick or reading line is checked on a keymap of its own and bound
+        # only by pick_from or reading_from, never in an editor mode.
+        return Keymap.new.bind_text(mode, words[0].to_s, value, leader, owner, builtin) if scoped
         bind_text(mode, words[0].to_s, value, leader, owner, builtin)
       end
 

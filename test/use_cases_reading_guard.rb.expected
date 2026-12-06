@@ -1,0 +1,58 @@
+ok   the edit key x leaves the text, stays in normal mode, and shows the dim message
+ok   the edit key dd leaves the text, stays in normal mode, and shows the dim message
+ok   the edit key dw leaves the text, stays in normal mode, and shows the dim message
+ok   the edit key cw leaves the text, stays in normal mode, and shows the dim message
+ok   the edit key D leaves the text, stays in normal mode, and shows the dim message
+ok   the edit key s leaves the text, stays in normal mode, and shows the dim message
+ok   the edit key rx leaves the text, stays in normal mode, and shows the dim message
+ok   the edit key p leaves the text, stays in normal mode, and shows the dim message
+ok   the edit key P leaves the text, stays in normal mode, and shows the dim message
+ok   the edit key J leaves the text, stays in normal mode, and shows the dim message
+ok   the edit key u leaves the text, stays in normal mode, and shows the dim message
+ok   the edit key <C-r> leaves the text, stays in normal mode, and shows the dim message
+ok   the edit key . leaves the text, stays in normal mode, and shows the dim message
+ok   the edit key >> leaves the text, stays in normal mode, and shows the dim message
+ok   the edit key << leaves the text, stays in normal mode, and shows the dim message
+ok   the edit key ~ leaves the text, stays in normal mode, and shows the dim message
+ok   the edit key gUU leaves the text, stays in normal mode, and shows the dim message
+ok   the edit key gcc leaves the text, stays in normal mode, and shows the dim message
+ok   the edit key & leaves the text, stays in normal mode, and shows the dim message
+ok   the edit key g& leaves the text, stays in normal mode, and shows the dim message
+ok   the insert entry I leaves the text, stays in normal mode, and shows the dim message
+ok   the insert entry A leaves the text, stays in normal mode, and shows the dim message
+ok   the insert entry O leaves the text, stays in normal mode, and shows the dim message
+ok   the insert entry S leaves the text, stays in normal mode, and shows the dim message
+ok   the insert entry C leaves the text, stays in normal mode, and shows the dim message
+ok   the insert entry cc leaves the text, stays in normal mode, and shows the dim message
+ok   the insert entry cj leaves the text, stays in normal mode, and shows the dim message
+ok   the visual edit Vd leaves the text, stays in normal mode, and shows the dim message
+ok   the visual edit vlc leaves the text, stays in normal mode, and shows the dim message
+ok   the visual edit vld leaves the text, stays in normal mode, and shows the dim message
+ok   the visual edit Vj> leaves the text, stays in normal mode, and shows the dim message
+ok   the visual edit vlJ leaves the text, stays in normal mode, and shows the dim message
+ok   the visual edit vlrx leaves the text, stays in normal mode, and shows the dim message
+ok   the visual edit vl~ leaves the text, stays in normal mode, and shows the dim message
+ok   the visual edit vlU leaves the text, stays in normal mode, and shows the dim message
+ok   the visual edit vlp leaves the text, stays in normal mode, and shows the dim message
+ok   the ex command s/guide/book/ leaves the text, stays in normal mode, and shows the dim message
+ok   the ex command %s/the/The/g leaves the text, stays in normal mode, and shows the dim message
+ok   the ex command d leaves the text, stays in normal mode, and shows the dim message
+ok   the ex command normal x leaves the text, stays in normal mode, and shows the dim message
+ok   the ex command normal dd leaves the text, stays in normal mode, and shows the dim message
+ok   the ex command g/guide/d leaves the text, stays in normal mode, and shows the dim message
+ok   the ex command m0 leaves the text, stays in normal mode, and shows the dim message
+ok   the ex command t. leaves the text, stays in normal mode, and shows the dim message
+ok   the ex command > leaves the text, stays in normal mode, and shows the dim message
+ok   the ex command j leaves the text, stays in normal mode, and shows the dim message
+ok   a plugin's edit request on the view is refused with the message and changes nothing
+ok   the buffer refuses every primitive and says why
+ok   j moves down a row
+ok   k moves back up
+ok   G goes to the last row
+ok   gg goes to the first row
+ok   <C-d> scrolls down
+ok   <C-u> scrolls back up
+ok   a yank is no edit and shows no refusal
+ok   a source buffer is edited as ever and is not locked
+ok   the source is as it was after the view refused its edits
+use_cases_reading_guard: 57 passed, 0 failed

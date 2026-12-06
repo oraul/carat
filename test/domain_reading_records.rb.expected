@@ -4,8 +4,8 @@ ok   a cell keeps its marks in a record
 ok   a table with no body row shows its headers, a row each
 ok   a record's empty value leaves its header alone on its row
 ok   the values start at the widest header plus 2 cells
-ok   a narrow table right after text leaves the text its own row
-ok   a line after the records is its own row
+ok   a narrow table right after text leaves the text its own row, one blank row between them
+ok   a line after the records is its own row, one blank row after them
 ok   a list item with a pipe after the records ends them
 ok   a table that cannot fit never shows a pipe or a frame and no row is wider than the window
 ok   a table in a window of 3 cells still draws within it

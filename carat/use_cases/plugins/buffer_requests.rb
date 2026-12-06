@@ -69,6 +69,7 @@ module Carat
         PluginApi::BufferView.new(ok: true, message: "", buffer: buffer.id, path: buffer.path_text.dup, lines: Boundary.copied_lines(buffer.lines), row: row, col: col, modified: buffer.modified?)
       end
 
+      # A locked buffer (a reading view) is refused with its message.
       # Validates every item before touching a line, then applies them
       # from the last to the first so earlier positions stay valid, inside
       # one transaction on the buffer (joining the command's when the
@@ -79,6 +80,7 @@ module Carat
       def edit_buffer(name, id, edits)
         buffer = buffer_for(id)
         return PluginApi::Response.failure("No buffer #{id}") if buffer.nil?
+        return PluginApi::Response.failure(buffer.locked) if buffer.locked?
         return PluginApi::Response.failure("edits is not a list") unless edits.is_a?(Array)
         prev_row = 0
         prev_col = 0

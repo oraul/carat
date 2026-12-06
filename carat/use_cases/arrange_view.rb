@@ -19,7 +19,8 @@ module Carat
     # (TabPage#winbar?), each file window gives its first row to its
     # winbar; a window showing a reading view gives its first two rows to
     # its winbar and a blank row under it unless the mode is never. Each window scrolls vertically to keep its cursor
-    # row visible with scrolloff and horizontally to keep the display
+    # row visible with scrolloff (at most 2 rows in a reading view) and
+    # horizontally to keep the display
     # column of its cursor visible, read from the shared line cache. The
     # floats of the tab page are then placed over the rows above the
     # message row, from the editor's top-left cell or the cursor cell of
@@ -33,6 +34,12 @@ module Carat
     # nothing before the size is known. Run after every key, after a file
     # is opened, and before every render.
     class ArrangeView
+      # The most scrolloff a reading view keeps: a jump that lands a heading
+      # on the window's third row (LandOnHeading) is not moved by the
+      # option's larger value.
+      READING_SCROLLOFF = 2
+      private_constant :READING_SCROLLOFF
+
       attr_reader :cache #: Domain::LineCache
       attr_reader :buffers #: Domain::BufferList
 
@@ -168,7 +175,9 @@ module Carat
         cursor = window.cursor
         text_width = window.width - window.gutter_width(options)
         text_width = 1 if text_width < 1
-        window.scroll_to_row(cursor.row, buffer.line_count, options.scrolloff)
+        off = options.scrolloff
+        off = READING_SCROLLOFF if buffer.reading? && off > READING_SCROLLOFF
+        window.scroll_to_row(cursor.row, buffer.line_count, off)
         dcol = @cache.fetch(buffer.line(cursor.row), tabstop).col(cursor.col)
         window.scroll_to_col(dcol, text_width)
       end

@@ -34,6 +34,12 @@ module Carat
         @variant = variant
       end
 
+      # Every history key: each undoes, redoes, or repeats a change.
+      # @rbs command: Domain::Command
+      def edits?(command)
+        true
+      end
+
       # @rbs state: Domain::EditorState
       # @rbs command: Domain::Command
       def call(state, command)

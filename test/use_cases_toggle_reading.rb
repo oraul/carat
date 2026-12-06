@@ -81,7 +81,7 @@ module UseCasesToggleReadingTest
     out = [""]
     out.clear
     pad = " " * cells
-    rows.each { |row| out << pad + row }
+    rows.each { |row| out << (row.empty? ? row : pad + row) }
     out
   end
 
@@ -215,16 +215,18 @@ module UseCasesToggleReadingTest
 
     # markdown-reading, scenario "A three-column table at 100 columns": at
     # a 100-column window the narrow table fits the 72-column measure and
-    # starts at the margin of 14, the wide one is 86 columns wide, past the
-    # measure, so it is centred, from column 7.
+    # starts at the margin of 14, the wide one is fitted to the measure,
+    # 72 columns wide, its last column wrapped, from the margin too.
     narrow = ["Name      Kind       Size", "─" * 25, "alpha     file         12", "be      directory   3,400"]
-    natural = ["Option" + " " * 11 + "Default" + " " * 55 + "Meaning",
-      "─" * 86,
-      "option.icons" + " " * 5 + "unicode" + " " * 3 + "the glyph set the borders, bullets, and bars are drawn from",
-      "option.jumptab" + " " * 4 + "keep" + " " * 21 + "where a jump to a file with no tab opens it"]
+    natural = ["Option" + " " * 11 + "Default" + " " * 41 + "Meaning",
+      "─" * 72,
+      "option.icons" + " " * 5 + "unicode" + " " * 4 + "the glyph set the borders, bullets, and bars",
+      " " * 58 + "are drawn from",
+      "",
+      "option.jumptab" + " " * 4 + "keep" + " " * 7 + "where a jump to a file with no tab opens it"]
     hundred = session("tables.md", TABLES, 100)
     hundred.type("<Space>dr")
-    t.assert_equal([(indented(narrow, 14) + [""] + indented(natural, 7)).join("\n"), 93], [hundred.lines.join("\n"), widest(hundred.lines)], "a 100-column window draws the table aligned from the margin:\n#{narrow.join("\n")}\nand the wide one centred, 86 columns wide")
+    t.assert_equal([(indented(narrow, 14) + [""] + indented(natural, 14)).join("\n"), 86], [hundred.lines.join("\n"), widest(hundred.lines)], "a 100-column window draws the table aligned from the margin:\n#{narrow.join("\n")}\nand the wide one fitted to the measure, 72 columns wide")
 
     # markdown-reading, scenario "A three-column table wider than 60 columns":
     # at 60 columns the figure is 56 wide and its cells wrap.
@@ -233,6 +235,7 @@ module UseCasesToggleReadingTest
       "option.icons" + " " * 5 + "unicode" + " " * 6 + "the glyph set the borders,",
       " " * 29 + "bullets, and bars are drawn",
       " " * 52 + "from",
+      "",
       "option.jumptab" + " " * 4 + "keep" + " " * 7 + "where a jump to a file with",
       " " * 41 + "no tab opens it"]
     sixty = session("tables.md", TABLES, 60)
@@ -250,6 +253,12 @@ module UseCasesToggleReadingTest
     flowing = session("flow.md", "A paragraph its author\nwrapped at a short measure.\n\n> A quote written\n> on two lines.\n", 60)
     flowing.type("<Space>dr")
     t.assert_equal("  A paragraph its author wrapped at a short measure.||     A quote written on two lines.", view(flowing), "a 60-column window shows a two-line paragraph and a two-line quote each as one row")
+
+    # ToggleReading's call takes only the state, as PinHover's does: the
+    # Command it was given was never read.
+    direct = session("notes.md", NOTES, 80)
+    direct.assembly.toggle_reading.call(direct.state)
+    t.assert_equal(["[reading] notes.md", true], [direct.buffer.title, direct.buffer.scratch?], "ToggleReading's call takes only the state and shows the reading view")
 
     t.finish
   end

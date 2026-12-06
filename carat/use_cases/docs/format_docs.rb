@@ -1,6 +1,7 @@
 require_relative "../../domain/editor_state"
 require_relative "../../domain/docs_text"
 require_relative "../../domain/markdown_text"
+require_relative "../../domain/pacer"
 require_relative "../../domain/docs_surface"
 require_relative "../../domain/filetype"
 require_relative "../../domain/syntax_line"
@@ -16,7 +17,9 @@ module Carat
     # and drawn over the block's own group. A tokenizer that raises is
     # disabled by the plugin guard and the rest of its block stays plain
     # code. The lines are tokenized whole, then wrapped with their spans;
-    # a table is drawn at the width as it is parsed.
+    # a table is drawn at the width as it is parsed. The pacer is lapped once
+    # per source line read, per row tokenized, and per row wrapped, so a
+    # caller may stop between two (Domain::Pacer::NONE never does).
     # The bullets, bars, and rules are those of option.icons, and the
     # caller names the caps: a file's reading view (ToggleReading) reads
     # up to MarkdownText::READING_RAW_LIMIT bytes into READING_ROW_LIMIT
@@ -32,12 +35,12 @@ module Carat
         @syntax = syntax
       end
 
-      #: (Domain::EditorState, String, Integer, Integer, Domain::DocsSurface) -> Domain::DocsText
-      def call(state, text, raw_limit, row_limit, surface)
+      #: (Domain::EditorState, String, Integer, Integer, Domain::DocsSurface, Domain::Pacer) -> Domain::DocsText
+      def call(state, text, raw_limit, row_limit, surface, pacer)
         set = state.options.icons
-        doc = Domain::MarkdownText.parse(text, set, raw_limit, row_limit, surface)
-        highlight(doc) if state.options.syntax_on
-        Domain::MarkdownText.wrap(doc, set, row_limit, surface)
+        doc = Domain::MarkdownText.parse_paced(text, set, raw_limit, row_limit, surface, pacer)
+        highlight(doc, pacer) if state.options.syntax_on
+        Domain::MarkdownText.wrap_paced(doc, set, row_limit, surface, pacer)
       end
 
       private
@@ -47,14 +50,15 @@ module Carat
       # fence name (rb) read as the type the filetype table gives it, and marks
       # its block as highlighted, which the reading surface draws with no
       # label.
-      #: (Domain::DocsText) -> void
-      def highlight(doc)
+      #: (Domain::DocsText, Domain::Pacer) -> void
+      def highlight(doc, pacer)
         entry = nil
         kind = ""
         block = 0
         start = 0
         row = 0
         while row < doc.count
+          pacer.lap
           name = doc.syntax(row)
           if !name.empty? && doc.block(row) != block
             block = doc.block(row)

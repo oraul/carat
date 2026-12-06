@@ -1,5 +1,6 @@
 require_relative "syntax_line"
 require_relative "syntax_lines"
+require_relative "reading_links"
 
 module Carat
   module Domain
@@ -18,11 +19,20 @@ module Carat
     # (lit), which the reading surface draws with no label, and the names
     # of the footnotes in the order of their first use (notes) with whether
     # the icon set is plain (ascii), which number a reference and the marks
-    # it is drawn with, and whether a row is a heading's (headings), which
-    # the reading view's winbar names its section by (outline).
+    # it is drawn with, and the level of the heading a row starts (headings,
+    # 0 for any other row), which the reading view's winbar names its
+    # section by (outline) and its heading keys step by (levels), and the
+    # source line each row is drawn from (sources, 0-based as a buffer's
+    # rows are), which add_row takes from line_at, the line the reader is
+    # on, and, for a paragraph or quote that flows several source lines
+    # into one row, the (row, column, line) triples of the columns where a
+    # later line's text starts (flows), which source_at reads for a piece
+    # of the row cut by wrap, and the links of the reading surface (links,
+    # a ReadingLinks) with their targets and places, which move with the
+    # spans.
     # MarkdownText builds one and wraps it into another; styles
     # gives a buffer its rows' tokens. A Struct record.
-    class DocsText < Struct.new(:texts, :spans, :syntaxes, :blocks, :figures, :prefixes, :lit, :notes, :ascii, :headings, keyword_init: true)
+    class DocsText < Struct.new(:texts, :spans, :syntaxes, :blocks, :figures, :prefixes, :lit, :notes, :ascii, :headings, :sources, :flows, :line_at, :links, keyword_init: true)
       # @rbs @texts: Array[String]
       # @rbs @spans: Array[Integer]
       # @rbs @syntaxes: Array[String]
@@ -32,7 +42,11 @@ module Carat
       # @rbs @lit: Array[Integer]
       # @rbs @notes: Array[String]
       # @rbs @ascii: bool
-      # @rbs @headings: Array[bool]
+      # @rbs @headings: Array[Integer]
+      # @rbs @sources: Array[Integer]
+      # @rbs @flows: Array[Integer]
+      # @rbs @line_at: Integer
+      # @rbs @links: ReadingLinks
 
       SUPERSCRIPTS = ["⁰", "¹", "²", "³", "⁴", "⁵", "⁶", "⁷", "⁸", "⁹"]
 
@@ -48,7 +62,11 @@ module Carat
         self.lit = Array.new(0, 0)
         self.notes = []
         self.ascii = false
-        self.headings = Array.new(0, false)
+        self.headings = Array.new(0, 0)
+        self.sources = Array.new(0, 0)
+        self.flows = Array.new(0, 0)
+        self.line_at = 0
+        self.links = ReadingLinks.new
       end
 
       # The number of rows.
@@ -82,20 +100,95 @@ module Carat
         blocks << block
         figures << false
         prefixes << ""
-        headings << false
+        headings << 0
+        sources << line_at
         texts.length - 1
+      end
+
+      # The source line of a row.
+      #: (Integer) -> Integer
+      def source(row)
+        sources[row]
+      end
+
+      # The first row drawn from the greatest source line at most line, a
+      # blank row left out (it stands before the block whose line it
+      # carries), 0 when no row is drawn from any.
+      #: (Integer) -> Integer
+      def row_of_line(line)
+        found = 0
+        best = -1
+        row = 0
+        while row < texts.length
+          from = sources[row]
+          if from <= line && from > best && !texts[row].empty?
+            best = from
+            found = row
+          end
+          row += 1
+        end
+        found
+      end
+
+      # Records that the text added to row from column col on came from
+      # source line line.
+      #: (Integer, Integer, Integer) -> void
+      def note_flow(row, col, line)
+        flows << row
+        flows << col
+        flows << line
+      end
+
+      # The source line of the piece of row that starts at column col: the
+      # line of the last flow triple of the row at or before the column,
+      # the row's own line when none. A binary search, the triples being in
+      # the order of their rows and columns.
+      #: (Integer, Integer) -> Integer
+      def source_at(row, col)
+        low = 0
+        high = flows.length / 3
+        while low < high
+          mid = (low + high) / 2
+          at = mid * 3
+          if flows[at] < row || (flows[at] == row && flows[at + 1] <= col)
+            low = mid + 1
+          else
+            high = mid
+          end
+        end
+        return sources[row] if low == 0 || flows[(low - 1) * 3] != row
+        flows[(low - 1) * 3 + 2]
       end
 
       # Whether a row is a heading's (the first row of a wrapped one).
       #: (Integer) -> bool
       def heading?(row)
+        headings[row] > 0
+      end
+
+      # The level of the heading a row starts, 1 to 6, 0 for any other row.
+      #: (Integer) -> Integer
+      def level(row)
         headings[row]
       end
 
-      # Marks a row as a heading's.
-      #: (Integer) -> void
-      def mark_heading(row)
-        headings[row] = true
+      # Marks a row as the first row of a heading of the level.
+      #: (Integer, Integer) -> void
+      def mark_heading(row, level)
+        headings[row] = level
+      end
+
+      # One level per row for Buffer#levels: the level of the heading a row
+      # starts, 0 for every other row.
+      #: () -> Array[Integer]
+      def levels
+        out = Array.new(0, 0)
+        row = 0
+        while row < texts.length
+          out << headings[row]
+          row += 1
+        end
+        out
       end
 
       # One string per row for Buffer#outline: a heading's row without its
@@ -106,7 +199,7 @@ module Carat
         out.clear
         row = 0
         while row < texts.length
-          out << (headings[row] ? texts[row].strip : "")
+          out << (headings[row] > 0 ? texts[row].strip : "")
           row += 1
         end
         out
@@ -194,6 +287,7 @@ module Carat
           spans[i + 1] += starts[spans[i]]
           i += 4
         end
+        links.shift(starts)
       end
 
       # Joins text to the end of the last row, in place: a flowing
@@ -222,6 +316,7 @@ module Carat
         while spans.length >= 4 && spans[spans.length - 4] >= row
           4.times { spans.pop }
         end
+        links.drop(row)
       end
 
       # Adds to row at the spans of the source's row cut to the columns
@@ -240,6 +335,14 @@ module Carat
           end
           i += 4
         end
+        links.copy(source.links, row, from, to, at, shift)
+      end
+
+      # Adds a link of the row over the columns [from, to), of the kind
+      # ReadingLinks gives it, when it holds any.
+      #: (Integer, Integer, Integer, Integer, String) -> void
+      def add_link(row, from, to, kind, target)
+        links.add(row, from, to, kind, target, false)
       end
 
       # Drops the empty rows at the end and their spans.
@@ -252,6 +355,7 @@ module Carat
           figures.pop
           prefixes.pop
           headings.pop
+          sources.pop
         end
         drop_spans(texts.length)
       end

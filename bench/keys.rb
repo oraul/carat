@@ -113,7 +113,9 @@ COLS = 200
 # Ruby text, whose grep picker the setup keys open; the palette scenario
 # opens the command palette with <F1> in its setup keys, and the
 # cmdline-tab scenario the `:` prompt's completion popup over the working
-# directory with :e <Tab>)
+# directory with :e <Tab>; the reading scenario opens a.md, a generated
+# Markdown file of headings, paragraphs, and tables, in its reading view
+# with the cursor line on, and walks the row ruler down it)
 SCENARIOS = [
   ["lh", "lh", 10_000, 10_000, "NG", "code", "none"],
   ["j", "j", 9_000, 10_000, "gg", "code", "none"],
@@ -154,7 +156,8 @@ SCENARIOS = [
   ["finder", "f<BS>", 2_000, 1_000, " ffd", "code", "finder"],
   ["palette", "e<BS>", 2_000, 1_000, "NG<F1>", "code", "none"],
   ["cmdline-tab", "<Tab><S-Tab>", 2_000, 1_000, "NG:e <Tab>", "code", "none"],
-  ["grep", "count<BS><BS><BS><BS><BS>", 100, 1_000, " fg", "code", "grep"]
+  ["grep", "count<BS><BS><BS><BS><BS>", 100, 1_000, " fg", "code", "grep"],
+  ["reading", "j", 3_000, 3_000, " dr:set cursorline<CR>", "reading", "none"]
 ]
 FINDER_FILES = 10_000
 GREP_FILES = 150
@@ -188,6 +191,23 @@ RUBY_BLOCK = [
   "end"
 ]
 BLOCK = 20
+
+# One block of the generated Markdown, READING_BLOCK lines with the block
+# number for {n}: a heading, a paragraph that wraps, and a table whose
+# last column wraps, so the reading view holds rows of one table row.
+READING_BLOCK = [
+  "## Section {n}",
+  "",
+  "A paragraph of prose for the section that runs on past the measure of the page, so that it wraps over a second row.",
+  "",
+  "| Key | Default | Description |",
+  "|---|---|---|",
+  "| `db.pool_size_{n}` | `10` | Open connections kept per process, never more than the server allows. |",
+  "| `db.pool_timeout_{n}` | `5s` | How long a request waits for a free connection before it fails with 503. |",
+  "| `db.replica_{n}` | none | Read-only replica. When set, queries marked read-only go there. |",
+  ""
+]
+READING_BLOCK_LINES = 10
 HEREDOC_ROW = 8
 STRING_ROW = 11
 
@@ -208,6 +228,8 @@ def text_of(lines, kind)
       else
         out << "short line #{i}"
       end
+    elsif kind == "reading"
+      out << READING_BLOCK[i % READING_BLOCK_LINES].gsub("{n}", (i / READING_BLOCK_LINES).to_s)
     elsif kind == "ruby"
       out << RUBY_BLOCK[i % BLOCK].gsub("{n}", (i / BLOCK).to_s)
     elsif kind == "utf8"
@@ -247,7 +269,8 @@ def run(scenario, count, size)
   total = count > 0 ? count : scenario[2].to_i
 
   files = Carat::Doubles::MemoryFiles.new
-  files.put("a.rb", text_of(lines, kind))
+  path = kind == "reading" ? "a.md" : "a.rb"
+  files.put(path, text_of(lines, kind))
   clock = Carat::Doubles::ManualClock.new
   terminal = NullTerminal.new(clock: clock, rows: ROWS, cols: COLS)
   list = []
@@ -273,7 +296,7 @@ def run(scenario, count, size)
   assembly.screen_presenter.enter
   assembly.state.options.indentguides = false if plugins == "noguides"
   opened = now
-  assembly.open("a.rb")
+  assembly.open(path)
   assembly.render(ROWS, COLS)
   open_time = now - opened
   if plugins == "explorer"

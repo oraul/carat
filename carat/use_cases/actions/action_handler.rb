@@ -18,7 +18,10 @@ module Carat
     # breaks_insert? says whether the action, run in insert mode, ends
     # the insert session's undo state and starts a new one, as a motion
     # does: false here, overridden by a handler that moves the cursor
-    # without being a motion, as the scroll commands do.
+    # without being a motion, as the scroll commands do. edits?(command)
+    # says whether the command changes the text or enters insert mode,
+    # which a locked buffer (a reading view) refuses before the handler
+    # runs: false here, overridden by every handler that edits.
     class ActionHandler
       attr_reader :kind #: Symbol
       attr_reader :repeat #: bool
@@ -32,6 +35,12 @@ module Carat
       # Whether the action breaks the insert session: false.
       # @rbs skip
       def breaks_insert?
+        false
+      end
+
+      # Whether the command changes the text or enters insert mode: false.
+      # @rbs command: Domain::Command
+      def edits?(command)
         false
       end
 

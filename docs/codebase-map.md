@@ -300,7 +300,10 @@ Rules: `docs/architecture.md`, Entities.
 - `carat/domain/hover_request.rb`: `HoverRequest`
 - `carat/domain/jump_list.rb`: `JumpList`
 - `carat/domain/language_server.rb`: `LanguageServer`
+- `carat/domain/link_target.rb`: `LinkTarget`
 - `carat/domain/markdown_text.rb`: `MarkdownText`
+- `carat/domain/pacer.rb`: `Pacer`
+- `carat/domain/reading_links.rb`: `ReadingLinks`
 - `carat/domain/reading_state.rb`: `ReadingState`
 - `carat/domain/rpc_framer.rb`: `RpcFramer`
 - `carat/domain/service_message.rb`: `ServiceMessage`
@@ -668,12 +671,14 @@ Belongs: go to definition with its pick list and peek, hover, signature help, an
 
 Stays out: the wire exchange with a server (an adapter) and the language service records (entities).
 
-Uses: Buffer and edits, Configuration records, Dispatch and key handling, Editor state and messages, Ex commands and files, Frame and display, Grammar and keymap, Language service records, Outcome and concerns, Plugin contract, Plugin records, Port interfaces, Syntax and options, Syntax and themes, Windows and layout, Windows tabs and buffers
+Uses: Buffer and edits, Configuration records, Dispatch and key handling, Editor state and messages, Ex commands and files, Frame and display, Grammar and keymap, Language service records, Outcome and concerns, Plugin contract, Plugin records, Port interfaces, Syntax and options, Syntax and themes, Undo history, Windows and layout, Windows tabs and buffers
 
 Rules: `docs/architecture.md`, Use cases.
 
 - `carat/use_cases/actions/definition_handler.rb`: `DefinitionHandler`
 - `carat/use_cases/actions/docs_handler.rb`: `DocsHandler`
+- `carat/use_cases/actions/reading_link_handler.rb`: `ReadingLinkHandler`
+- `carat/use_cases/actions/reading_nav_handler.rb`: `ReadingNavHandler`
 - `carat/use_cases/definitions/choose_definition.rb`: `ChooseDefinition`
 - `carat/use_cases/definitions/follow_definition.rb`: `FollowDefinition`
 - `carat/use_cases/definitions/open_definition_float.rb`: `OpenDefinitionFloat`
@@ -684,12 +689,19 @@ Rules: `docs/architecture.md`, Use cases.
 - `carat/use_cases/docs/follow_hover.rb`: `FollowHover`
 - `carat/use_cases/docs/follow_signature.rb`: `FollowSignature`
 - `carat/use_cases/docs/format_docs.rb`: `FormatDocs`
+- `carat/use_cases/docs/format_reading.rb`: `FormatReading`
 - `carat/use_cases/docs/pin_hover.rb`: `PinHover`
 - `carat/use_cases/docs/request_hover.rb`: `RequestHover`
 - `carat/use_cases/docs/request_signature.rb`: `RequestSignature`
 - `carat/use_cases/docs/show_hover.rb`: `ShowHover`
 - `carat/use_cases/docs/show_signature.rb`: `ShowSignature`
 - `carat/use_cases/docs/toggle_reading.rb`: `ToggleReading`
+- `carat/use_cases/docs/edit_reading_source.rb`: `EditReadingSource`
+- `carat/use_cases/docs/land_on_heading.rb`: `LandOnHeading`
+- `carat/use_cases/docs/jump_heading.rb`: `JumpHeading`
+- `carat/use_cases/docs/show_outline.rb`: `ShowOutline`
+- `carat/use_cases/docs/step_link.rb`: `StepLink`
+- `carat/use_cases/docs/follow_link.rb`: `FollowLink`
 
 ## Adapters
 
@@ -712,13 +724,16 @@ Belongs: decoding terminal bytes into keys, the input controller, and the idle t
 
 Stays out: the keymap and the grammar (entities).
 
-Uses: Async and JSON, Definitions and docs, Dispatch and key handling, Editor state and messages, Frame and display, Grammar and keymap, Inserting and completing, Language service records, Plugin host, Port interfaces
+Uses: Async and JSON, Buffer and edits, Definitions and docs, Dispatch and key handling, Editor state and messages, Frame and display, Grammar and keymap, Inserting and completing, Language service records, Plugin host, Port interfaces
 
 Rules: `docs/architecture.md`, Adapters.
 
 - `carat/adapters/idle_task.rb`: `IdleTask`
 - `carat/adapters/input_controller.rb`: `InputController`
 - `carat/adapters/key_decoder.rb`: `KeyDecoder`
+- `carat/adapters/reading_pacer.rb`: `ReadingPacer`
+- `carat/adapters/reading_rebuild.rb`: `ReadingRebuild`
+- `carat/adapters/reading_task.rb`: `ReadingTask`
 
 ### Presenters
 
@@ -1121,6 +1136,7 @@ Rules: docs/conventions.md Testing.
 - `test/adapters_float_painter.rb`
 - `test/adapters_frame_presenter.rb`
 - `test/adapters_indent_guides.rb`
+- `test/adapters_reading_ruler.rb`
 - `test/adapters_screen_presenter.rb`
 - `test/adapters_selected_row.rb`
 - `test/adapters_status_bar.rb`
@@ -1266,15 +1282,33 @@ Rules: docs/conventions.md Testing.
 - `test/domain_reading_quotes.rb`
 - `test/domain_reading_records.rb`
 - `test/domain_reading_tables.rb`
+- `test/domain_reading_table_fit.rb`
+- `test/domain_reading_table_rhythm.rb`
+- `test/domain_reading_blocks.rb`
+- `test/domain_reading_edges.rb`
+- `test/domain_reading_ordered.rb`
+- `test/domain_reading_links.rb`
 - `test/domain_table_cells.rb`
 - `test/domain_reading_hang.rb`
 - `test/domain_reading_code.rb`
 - `test/use_cases_reading_colour.rb`
+- `test/use_cases_reading_guard.rb`
+- `test/use_cases_reading_keys.rb`
+- `test/use_cases_reading_links.rb`
+- `test/use_cases_reading_outline.rb`
+- `test/use_cases_reading_position.rb`
+- `test/use_cases_reading_rebuild.rb`
+- `test/use_cases_reading_search.rb`
 - `test/domain_reading_rules.rb`
 - `test/domain_reading_footnotes.rb`
 - `test/domain_reading_front_matter.rb`
 - `test/domain_reading_diagram.rb`
 - `test/domain_docs_text_shift.rb`
+- `test/domain_reading_link_parens.rb`
+- `test/domain_reading_link_angle.rb`
+- `test/domain_link_target_close.rb`
+- `test/use_cases_reading_kept.rb`
+- `test/use_cases_reading_kept_cap.rb`
 
 ### Driver and port tests
 
@@ -1315,6 +1349,7 @@ Rules: docs/conventions.md Testing; `docs/architecture.md`, Concurrency.
 - `test/drivers_program_job_long.rb`
 - `test/drivers_program_task.rb`
 - `test/drivers_program_task_cancel.rb`
+- `test/drivers_reading_rebuild.rb`
 - `test/drivers_socket_probe.rb`
 - `test/ports_async.rb`
 - `test/ports_async_abandon.rb`

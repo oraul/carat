@@ -3,6 +3,7 @@ require_relative "../../domain/hover_request"
 require_relative "../../domain/docs_text"
 require_relative "../../domain/docs_surface"
 require_relative "../../domain/markdown_text"
+require_relative "../../domain/pacer"
 require_relative "../../domain/display_width"
 require_relative "../../domain/buffer"
 require_relative "../../domain/window"
@@ -61,7 +62,7 @@ module Carat
         width = Domain::FloatWindow.text_room(state.screen_cols, state.options.winborder)
         width = WIDTH if width > WIDTH
         return if width < 1
-        docs = @format_docs.call(state, text, Domain::MarkdownText::RAW_LIMIT, Domain::MarkdownText::ROW_LIMIT, Domain::DocsSurface.float(width))
+        docs = @format_docs.call(state, text, Domain::MarkdownText::RAW_LIMIT, Domain::MarkdownText::ROW_LIMIT, Domain::DocsSurface.float(width), Domain::Pacer::NONE)
         if docs.count == 0
           state.show(NO_INFORMATION, false)
           return

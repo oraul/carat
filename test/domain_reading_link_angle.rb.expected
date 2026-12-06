@@ -1,0 +1,6 @@
+ok   a plain angle form is cut at its bracket
+ok   an escaped bracket stays in the target
+ok   an escaped backslash does not escape the bracket
+ok   an escaped bracket before a title stays in the target
+ok   a second link after an escaped bracket is read
+domain_reading_link_angle: 5 passed, 0 failed

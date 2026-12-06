@@ -2,13 +2,14 @@ ok   A three-column table has no frame, a dim header, a faint rule as wide as th
 ok   a cell keeps its code span, strong run, and link
 ok   a table with no body row keeps its header and its rule
 ok   a short row is padded, a long one cut
-ok   a table after text keeps the text its own row
+ok   a table after text keeps the text its own row, one blank row between them
 ok   a table under ascii has a plain rule and no box character
 ok   a three-column table wider than 60 columns wraps its widest column first, no row wider than 60:
 Option           Default                             Meaning
 ────────────────────────────────────────────────────────────
 option.icons     unicode          the glyph set the borders,
                             bullets, and bars are drawn from
+
 option.jumptab    keep        where a jump to a file with no
                                                 tab opens it
 ok   a documentation float still draws its table in borders

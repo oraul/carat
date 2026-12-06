@@ -1,0 +1,16 @@
+ok   an edit of the source rebuilds nothing before :w
+ok   the old rows stand until the port ran the task
+ok   a :w of the source rebuilds the view
+ok   the cursor of the view stays on the row of its source line
+ok   no keystroke submits a rebuild
+ok   a resize submits one task and leaves the old rows
+ok   a newer resize cancels the older task
+ok   the view is wrapped at the second width
+ok   the cursor stays on its source line's row
+ok   a resize back to the built width cancels the pending task
+ok   a large rebuild parks at pass between slices
+ok   and its result is applied
+ok   a small rebuild is formatted in one step
+ok   leaving the view cancels its task
+ok   and nothing is applied
+use_cases_reading_rebuild: 15 passed, 0 failed

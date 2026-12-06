@@ -62,10 +62,10 @@ module DomainReadingQuotesTest
       ["a bare quote marker parts a quote's paragraphs by a blank row", "> a\n>\n> b", "   a||   b / 0:3+1 @markup.quote 2:3+1 @markup.quote"],
       ["a list inside a quote keeps its mark and starts inside the quote", "> - a", "   •  a / 0:3+4 @markup.quote 0:3+1 @markup.mark"],
       # markdown-reading, scenario "A callout names its kind".
-      ["A callout names its kind: the tag goes, the word is dim, the text follows", "> [!NOTE]\n> Keep this.", "   Note Keep this. / 0:3+15 @markup.quote 0:3+4 @markup.heading.minor"],
-      ["a warning adds a triangle in the warning tone before its word", "> [!WARNING]\n> Take care.", "   ▲ Warning Take care. / 0:3+20 @markup.quote 0:3+1 DiagnosticWarn 0:5+7 @markup.heading.minor"],
-      ["a caution adds one too", "> [!CAUTION] Mind it", "   ▲ Caution Mind it / 0:3+17 @markup.quote 0:3+1 DiagnosticWarn 0:5+7 @markup.heading.minor"],
-      ["a tip, an important, and a lower-case tag take their words", "> [!TIP]\n\n> [!important] x\n\n> [!Note]", "   Tip||   Important x||   Note / 0:3+3 @markup.quote 0:3+3 @markup.heading.minor 2:3+11 @markup.quote 2:3+9 @markup.heading.minor 4:3+4 @markup.quote 4:3+4 @markup.heading.minor"],
+      ["A callout names its kind: the tag goes, the word is dim, the text follows", "> [!NOTE]\n> Keep this.", "   Note Keep this. / 0:3+4 @markup.heading.minor"],
+      ["a warning adds a triangle in the warning tone before its word", "> [!WARNING]\n> Take care.", "   ▲ Warning Take care. / 0:3+1 DiagnosticWarn 0:5+7 @markup.heading.minor"],
+      ["a caution adds one too", "> [!CAUTION] Mind it", "   ▲ Caution Mind it / 0:3+1 DiagnosticWarn 0:5+7 @markup.heading.minor"],
+      ["a tip, an important, and a lower-case tag take their words", "> [!TIP]\n\n> [!important] x\n\n> [!Note]", "   Tip||   Important x||   Note / 0:3+3 @markup.heading.minor 2:3+9 @markup.heading.minor 4:3+4 @markup.heading.minor"],
       # markdown-reading, scenario "An unknown callout tag stays text".
       ["An unknown callout tag stays text", "> [!OTHER] text", "   [!OTHER] text / 0:3+13 @markup.quote"],
       ["a tag after more text is text", "> see [!NOTE] x", "   see [!NOTE] x / 0:3+13 @markup.quote"],
@@ -90,7 +90,7 @@ module DomainReadingQuotesTest
       ["Two indented code lines in a quote keep their rows inside the quote's indent", ">     x = 1\n>     y = 2", "       x = 1|       y = 2"],
       ["A quote line mixing spaces and markers reads b indented 6 cells", " >  >  b", "      b"],
       ["the same line joins the quote row before it", "> > a\n >  >  b", "      a b"],
-      ["quote lines of another depth stay apart", "> a\n> > b\nc", "   a|      b|c"]
+      ["quote lines of another depth stay apart, a text line after them a block of its own", "> a\n> > b\nc", "   a|      b||c"]
     ]) do |text|
       rows(text, "unicode", 60)
     end

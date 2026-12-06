@@ -1,0 +1,11 @@
+ok   a key is handled between two slices, the task in flight and the old rows shown
+ok   a source of the raw limit takes many slices
+ok   no step of any tick runs past the runner's limit
+ok   the new rows are applied
+ok   the task waits at sleep and the old rows stand
+ok   it still waits before the pause is over
+ok   after the pause the view is rebuilt at the new width
+ok   the rebuild is midway
+ok   leaving the view cancels it
+ok   and nothing is applied
+drivers_reading_rebuild: 10 passed, 0 failed

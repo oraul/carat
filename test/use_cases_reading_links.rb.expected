@@ -1,0 +1,46 @@
+ok   ]l steps to the first link
+ok   ]l twice steps to the second link
+ok   a count steps by that many links
+ok   a count past the last link stops at the last
+ok   ]l at the last link moves nothing
+ok   [l steps back to the previous link
+ok   [l at the first link moves nothing
+ok   a count past the first link stops at the first
+ok   ]l from inside a link goes to the next
+ok   [l from inside a link goes to its start
+ok   the steps leave the view showing
+ok   a step says nothing
+ok   <CR> on a relative Markdown link opens its reading view
+ok   gd does the same
+ok   a Markdown link with an anchor opens the file's view
+ok   a Markdown link in a folder opens its view
+ok   another relative file opens as source
+ok   gd opens another file as source too
+ok   a target outside the project is shown and not opened
+ok   an external target is never opened
+ok   a file that does not exist is named
+ok   an anchor with no heading is named
+ok   <CR> and gd on no link move nothing and say nothing
+ok   an anchor of the same file puts the cursor on its heading
+ok   the first heading of a slug is the one the plain anchor names
+ok   the second heading of a slug is named with -1
+ok   the anchor of the same file lands the heading on the third row
+ok   the anchor after a file lands the heading on the third row
+ok   an anchor after a Markdown file puts the cursor on its heading in the new view
+ok   <C-o> after a view of another file comes back to the link
+ok   <C-o> after a file as source comes back to the link
+ok   <C-o> after an anchor comes back to the link
+ok   <C-o> after an anchor after a file comes back to the link
+ok   the cursor is back on the cell of the link followed
+ok   gd on a footnote's mark puts the cursor on its note
+ok   <C-o> comes back to the mark
+ok   the bar shows no target off a link
+ok   the bar shows the target after reading
+ok   the bar follows the cursor from link to link
+ok   the bar keeps the target while the cursor is on the link's text
+ok   the bar drops the target once the cursor leaves the link
+ok   a target longer than 48 cells is cut with an ellipsis
+ok   no more than 47 cells of a long target are drawn
+ok   config/default.caratrc binds the link keys in keymap.reading
+ok   docs/actions.md has a row for each link action
+use_cases_reading_links: 45 passed, 0 failed

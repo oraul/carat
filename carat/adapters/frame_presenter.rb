@@ -61,7 +61,10 @@ module Carat
     # is lifted onto the cursor-line layer of groups from the window's left
     # edge, the gutter included, to its right edge, its number in
     # CursorLineNr, the layer being an input of the row like its cursor
-    # column. With
+    # column; in a reading view the cursor's row of a table, a record, or
+    # a code band lifts, with it, every non-blank row of that figure drawn
+    # from the same source line (the row ruler), but at 16 colors, where
+    # the cursor line is an underline, the cursor's row alone. With
     # indentguides a file window's rows (not a plugin's buffer, a float,
     # or the start screen) show IndentGuides after their tokens, the key
     # of a row's guides an input of the row and the guides' settings part
@@ -150,6 +153,8 @@ module Carat
       # @rbs @budget: Domain::SearchBudget
       # @rbs @pattern: Domain::SearchPattern
       # @rbs @drawn: Integer
+      # @rbs @reading: bool
+      # @rbs @figures: Array[bool]
       # @rbs @cursor_col: Integer
       # @rbs @pairing: bool
       # @rbs @pair_budget: Domain::SearchBudget
@@ -186,6 +191,8 @@ module Carat
         @budget = Domain::SearchBudget.new(left: Domain::SearchBudget::FRAME)
         @pattern = Domain::SearchPattern.none
         @drawn = 0
+        @reading = false
+        @figures = Domain::Buffer::NO_FIGURES
         @cursor_col = -1
         @pairing = false
         @pair_budget = Domain::SearchBudget.new(left: PAIR_BUDGET)
@@ -602,8 +609,11 @@ module Carat
         highlights = buffer.syntax_cache
         styled = !@plain && buffer.styled? && !highlights.active?
         search = @drawn
+        @reading = buffer.reading?
+        @figures = buffer.figures
         surface = window.fixed_width ? Domain::Highlight::SIDEBAR_LAYER : 0
         lit = current && options.cursorline && !selecting ? Domain::Highlight::CURSOR_LINE_LAYER : surface
+        ruled = current && options.cursorline && !selecting && !@basic_colors ? buffer.ruler_line(cursor.row) : -1
         count = buffer.line_count
         guided = @guides.on? && !buffer.scratch? && !folded
         marked = @marks.on? && !buffer.scratch?
@@ -654,6 +664,8 @@ module Carat
             number = number_shown(row, cursor.row, options, gutter, signs)
             if row == cursor.row
               cur = cursor.col
+              layer = lit
+            elsif ruled >= 0 && buffer.ruler_line(row) == ruled
               layer = lit
             end
             select_columns(selection, buffer, row, line, tabstop, block) if selecting
@@ -889,8 +901,10 @@ module Carat
       # CurSearch, up to the right edge of the window and while the
       # frame's budget lasts, and the match a search prompt previews on
       # it, in the current window, IncSearch. An empty match is not drawn.
-      # The row cache keys on the cursor's column, so a row repaints when
-      # its current match changes.
+      # A reading view's matches that start in the margin, the padding, or
+      # a wrap mark are not drawn, as a search does not find them. The row
+      # cache keys on the cursor's column, so a row repaints when its
+      # current match changes.
       #: (Domain::Frame, Integer, Integer, Domain::DecodedLine, Integer, Integer, String, Integer, bool) -> void
       def paint_matches(frame, frame_row, col, decoded, width, left, line, row, current)
         pattern = @pattern
@@ -901,6 +915,13 @@ module Carat
           text = Domain::Search.searchable(line)
           length = text.length
           budget = @budget
+          reading = @reading
+          lo = 0
+          hi = length + 1
+          if reading
+            lo = Domain::Buffer.lo_edge(text, row < @figures.length && @figures[row])
+            hi = Domain::Buffer.hi_edge(text)
+          end
           from = 0
           while from <= size
             found = Domain::Search.match_at(pattern, text, length, from, budget)
@@ -908,7 +929,7 @@ module Carat
             first = found.begin(0)
             last = found.end(0)
             break if first >= size || decoded.col(first) >= limit
-            if last > first
+            if last > first && first >= lo && first < hi
               group = cursor >= first && cursor < last ? Domain::Highlight::CURRENT_SEARCH : Domain::Highlight::SEARCH
               fill_columns(frame, frame_row, col, decoded, left, limit, first, last, group)
               from = last
@@ -1213,6 +1234,22 @@ module Carat
         i > 1 && text.getbyte(i) == 58 ? i + 1 : 0
       end
 
+      # The place of the match the cursor stands on among the matches, dim,
+      # at the right of the message row with one cell left after it: only
+      # in a reading view, while the last search's matches are shown and
+      # its count was made for the cursor's cell, and when the label does
+      # not reach the message already drawn.
+      #: (Domain::Frame, Integer, Integer, Domain::EditorState) -> void
+      def paint_tally(frame, frame_row, cols, state)
+        cursor = state.cursor
+        search = @last_search
+        return unless search.tally_at?(cursor.row, cursor.col) && state.buffer.reading?
+        label = search.tally_label
+        start = cols - 1 - label.length
+        return if start <= Domain::DisplayWidth.text_width(state.message, 0) + 1
+        frame.put(frame_row, start, label, Domain::Highlight::MESSAGE_DIM)
+      end
+
       #: (Domain::Frame, Integer, Integer, Domain::EditorState) -> void
       def paint_message(frame, frame_row, cols, state)
         if state.mode == Domain::Mode::CMDLINE
@@ -1233,7 +1270,10 @@ module Carat
           frame.put(frame_row, 0, "-- VISUAL BLOCK --", Domain::Highlight::MESSAGE_MODE)
         end
         showcmd = showcmd_text
-        return if showcmd.empty?
+        if showcmd.empty?
+          paint_tally(frame, frame_row, cols, state)
+          return
+        end
         showcmd = showcmd[showcmd.length - SHOWCMD_WIDTH, SHOWCMD_WIDTH] if showcmd.length > SHOWCMD_WIDTH
         start = cols - showcmd.length
         frame.put(frame_row, start, showcmd, Domain::Highlight::MESSAGE_DIM) if start >= 0

@@ -16,7 +16,9 @@ module Carat
     # a float such as the pick list has the focus, nothing happens. Under
     # option.jumptab replace an entry's file buffer with no tab takes the
     # tab of the buffer left (BufferList#hand_tab). The walk records no
-    # jump of its own.
+    # jump of its own. A reading view a link was followed from is kept in
+    # the list while no window shows it; once the walk shows it again it
+    # is kept no more, so a later switch drops it as any scratch buffer.
     class WalkJumps
       # @rbs @saved: Domain::JumpList
 
@@ -53,6 +55,7 @@ module Carat
           @buffers.hand_tab(current, target) if !tabbed && state.options.jump_takes_tab?
         end
         window = state.window
+        window.buffer.kept = false
         count = window.buffer.line_count
         row = jumps.rows[at].to_i
         row = count - 1 if row >= count

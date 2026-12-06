@@ -1,0 +1,33 @@
+ok   a word inside strong text matches at its drawn column
+ok   a phrase matches across the strong and link marks
+ok   a link's text matches
+ok   a list item matches
+ok   a callout matches
+ok   a table cell matches
+ok   a record matches
+ok   a code row of a band matches
+ok   the strong marks never match
+ok   a link's brackets and parentheses never match
+ok   a link's target never matches
+ok   a fence line never matches
+ok   a callout's tag never matches
+ok   a table's separator row never matches
+ok   a match at the start of a row is in the margin and is not found
+ok   the wrap mark of a band row is not found
+ok   the blanks that pad a band row are not found
+ok   a space between two words is found inside the text
+ok   the first match shows [1/7]
+ok   the count ends one cell before the right edge
+ok   the count is dim
+ok   n goes to the next match and its count
+ok   N goes back and its count
+ok   N from the first match wraps to the last with the wrap message
+ok   n from the last match wraps to the first
+ok   the count goes when the cursor leaves the match
+ok   ? searches backward and shows its count
+ok   n after ? goes on backward
+ok   a match in strong text is tinted and its strong part keeps its tone
+ok   a match in a link is tinted and its link part keeps its tone
+ok   the margin of a row stays untinted when the pattern is a space
+ok   n after a rebuild goes on with the last pattern from the cursor
+use_cases_reading_search: 32 passed, 0 failed

@@ -22,6 +22,7 @@ require_relative "../adapters_idle_keys"
 require_relative "../adapters_idle_tasks"
 require_relative "../adapters_indent_guides"
 require_relative "../adapters_input_controller_background"
+require_relative "../adapters_reading_ruler"
 require_relative "../adapters_selected_row"
 require_relative "../adapters_whitespace_marks"
 require_relative "../config_icons_comment_review"
@@ -73,18 +74,27 @@ require_relative "../domain_options_config"
 require_relative "../domain_plugin_manifest"
 require_relative "../domain_rc_parser"
 require_relative "../domain_reading_band_ground"
+require_relative "../domain_reading_blocks"
 require_relative "../domain_reading_code"
 require_relative "../domain_reading_diagram"
+require_relative "../domain_reading_edges"
 require_relative "../domain_reading_footnotes"
 require_relative "../domain_reading_front_matter"
 require_relative "../domain_reading_hang"
 require_relative "../domain_reading_headings"
 require_relative "../domain_reading_inline"
+require_relative "../domain_reading_link_parens"
+require_relative "../domain_reading_link_angle"
+require_relative "../domain_link_target_close"
+require_relative "../domain_reading_links"
 require_relative "../domain_reading_lists"
+require_relative "../domain_reading_ordered"
 require_relative "../domain_reading_quotes"
 require_relative "../domain_reading_records"
 require_relative "../domain_reading_rules"
 require_relative "../domain_reading_tables"
+require_relative "../domain_reading_table_fit"
+require_relative "../domain_reading_table_rhythm"
 require_relative "../domain_registers"
 require_relative "../domain_rpc_framer"
 require_relative "../domain_running_task"
@@ -137,6 +147,7 @@ require_relative "../drivers_program_job_continuation"
 require_relative "../drivers_program_job_long"
 require_relative "../drivers_program_task"
 require_relative "../drivers_program_task_cancel"
+require_relative "../drivers_reading_rebuild"
 require_relative "../drivers_socket_probe"
 require_relative "../editor_buffers"
 require_relative "../editor_case_operators"
@@ -278,6 +289,15 @@ require_relative "../use_cases_plugin_host_base"
 require_relative "../use_cases_plugin_syntax"
 require_relative "../use_cases_plugins"
 require_relative "../use_cases_reading_colour"
+require_relative "../use_cases_reading_guard"
+require_relative "../use_cases_reading_kept"
+require_relative "../use_cases_reading_kept_cap"
+require_relative "../use_cases_reading_keys"
+require_relative "../use_cases_reading_links"
+require_relative "../use_cases_reading_outline"
+require_relative "../use_cases_reading_position"
+require_relative "../use_cases_reading_rebuild"
+require_relative "../use_cases_reading_search"
 require_relative "../use_cases_toggle_reading"
 
 case ARGV[0]
@@ -318,6 +338,7 @@ when "adapters_key_decoder" then AdaptersKeyDecoderTest.main
 when "adapters_key_decoder_split" then AdaptersKeyDecoderSplitTest.main
 when "adapters_language_gateway" then AdaptersLanguageGatewayTest.main
 when "adapters_pathless_language" then AdaptersPathlessLanguageTest.main
+when "adapters_reading_ruler" then AdaptersReadingRulerTest.main
 when "adapters_screen_presenter" then AdaptersScreenPresenterTest.main
 when "adapters_server_completions" then AdaptersServerCompletionsTest.main
 when "adapters_signature" then AdaptersSignatureTest.main
@@ -349,18 +370,27 @@ when "domain_options_config" then DomainOptionsConfigTest.main
 when "domain_plugin_manifest" then DomainPluginManifestTest.main
 when "domain_rc_parser" then DomainRcParserTest.main
 when "domain_reading_band_ground" then DomainReadingBandGroundTest.main
+when "domain_reading_blocks" then DomainReadingBlocksTest.main
 when "domain_reading_code" then DomainReadingCodeTest.main
 when "domain_reading_diagram" then DomainReadingDiagramTest.main
+when "domain_reading_edges" then DomainReadingEdgesTest.main
 when "domain_reading_footnotes" then DomainReadingFootnotesTest.main
 when "domain_reading_front_matter" then DomainReadingFrontMatterTest.main
 when "domain_reading_hang" then DomainReadingHangTest.main
 when "domain_reading_headings" then DomainReadingHeadingsTest.main
 when "domain_reading_inline" then DomainReadingInlineTest.main
+when "domain_reading_link_parens" then DomainReadingLinkParensTest.main
+when "domain_reading_link_angle" then DomainReadingLinkAngleTest.main
+when "domain_link_target_close" then DomainLinkTargetCloseTest.main
+when "domain_reading_links" then DomainReadingLinksTest.main
 when "domain_reading_lists" then DomainReadingListsTest.main
+when "domain_reading_ordered" then DomainReadingOrderedTest.main
 when "domain_reading_quotes" then DomainReadingQuotesTest.main
 when "domain_reading_records" then DomainReadingRecordsTest.main
 when "domain_reading_rules" then DomainReadingRulesTest.main
 when "domain_reading_tables" then DomainReadingTablesTest.main
+when "domain_reading_table_fit" then DomainReadingTableFitTest.main
+when "domain_reading_table_rhythm" then DomainReadingTableRhythmTest.main
 when "domain_registers" then DomainRegistersTest.main
 when "domain_rpc_framer" then DomainRpcFramerTest.main
 when "domain_running_task" then DomainRunningTaskTest.main
@@ -413,6 +443,7 @@ when "drivers_program_job_continuation" then DriversProgramJobContinuationTest.m
 when "drivers_program_job_long" then DriversProgramJobLongTest.main
 when "drivers_program_task" then DriversProgramTaskTest.main
 when "drivers_program_task_cancel" then DriversProgramTaskCancelTest.main
+when "drivers_reading_rebuild" then DriversReadingRebuildTest.main
 when "drivers_socket_probe" then DriversSocketProbeTest.main
 when "editor_buffers" then EditorBuffersTest.main
 when "editor_case_operators" then EditorCaseOperatorsTest.main
@@ -554,6 +585,15 @@ when "use_cases_plugin_host_base" then UseCasesPluginHostBaseTest.main
 when "use_cases_plugin_syntax" then UseCasesPluginSyntaxTest.main
 when "use_cases_plugins" then UseCasesPluginsTest.main
 when "use_cases_reading_colour" then UseCasesReadingColourTest.main
+when "use_cases_reading_guard" then UseCasesReadingGuardTest.main
+when "use_cases_reading_kept" then UseCasesReadingKeptTest.main
+when "use_cases_reading_kept_cap" then UseCasesReadingKeptCapTest.main
+when "use_cases_reading_keys" then UseCasesReadingKeysTest.main
+when "use_cases_reading_links" then UseCasesReadingLinksTest.main
+when "use_cases_reading_outline" then UseCasesReadingOutlineTest.main
+when "use_cases_reading_position" then UseCasesReadingPositionTest.main
+when "use_cases_reading_rebuild" then UseCasesReadingRebuildTest.main
+when "use_cases_reading_search" then UseCasesReadingSearchTest.main
 when "use_cases_toggle_reading" then UseCasesToggleReadingTest.main
 else
   STDERR.puts "run_all: unknown test #{ARGV[0].inspect}; add it to test/runner/run_all.rb"

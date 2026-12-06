@@ -12,9 +12,12 @@ module Carat
     # search prompt previews (incsearch) the pattern being typed and its
     # first match. stamp grows whenever what is highlighted may have
     # changed, so the presenter repaints the rows it drew with an older
-    # one. A Struct record: mutable, with a reader and a writer per
-    # member.
-    class LastSearch < Struct.new(:pattern, :forward, :compiled, :shown, :stamp, :preview, :preview_row, :preview_col, :preview_end, keyword_init: true)
+    # one. After a search lands in a reading view, the cell it landed on
+    # (tally_row, tally_col) and the label of its place among the matches
+    # ("[3/12]", built once), which the command line shows while the
+    # cursor stays on that cell. A Struct record: mutable, with a reader
+    # and a writer per member.
+    class LastSearch < Struct.new(:pattern, :forward, :compiled, :shown, :stamp, :preview, :preview_row, :preview_col, :preview_end, :tally_row, :tally_col, :tally_label, keyword_init: true)
       # @rbs @pattern: String
       # @rbs @forward: bool
       # @rbs @compiled: SearchPattern
@@ -24,10 +27,13 @@ module Carat
       # @rbs @preview_row: Integer
       # @rbs @preview_col: Integer
       # @rbs @preview_end: Integer
+      # @rbs @tally_row: Integer
+      # @rbs @tally_col: Integer
+      # @rbs @tally_label: String
 
       #: () -> void
       def initialize
-        super(pattern: "", forward: true, compiled: SearchPattern.none, shown: false, stamp: 1, preview: SearchPattern.none, preview_row: -1, preview_col: 0, preview_end: 0)
+        super(pattern: "", forward: true, compiled: SearchPattern.none, shown: false, stamp: 1, preview: SearchPattern.none, preview_row: -1, preview_col: 0, preview_end: 0, tally_row: -1, tally_col: 0, tally_label: "")
       end
 
       #: () -> bool
@@ -88,6 +94,28 @@ module Carat
         self.preview = SearchPattern.none
         self.preview_row = -1
         touch
+      end
+
+      # A match at (row, col) is the place-th of total: the command line
+      # shows it while the cursor is there.
+      #: (Integer, Integer, Integer, Integer) -> void
+      def tallied(row, col, place, total)
+        self.tally_row = row
+        self.tally_col = col
+        self.tally_label = "[#{place}/#{total}]"
+      end
+
+      # No match is counted.
+      #: () -> void
+      def clear_tally
+        self.tally_row = -1
+      end
+
+      # Whether the count of a match stands at (row, col) and its matches
+      # are shown.
+      #: (Integer, Integer) -> bool
+      def tally_at?(row, col)
+        shown && tally_row == row && tally_col == col
       end
 
       # The pattern whose matches the screen draws in the Search group:

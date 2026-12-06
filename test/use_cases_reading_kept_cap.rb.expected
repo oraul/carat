@@ -1,0 +1,6 @@
+ok   a few views followed from are all kept
+ok   views up to the limit are all kept
+ok   the oldest view past the limit leaves the list
+ok   the list holds no more than the limit however many follow
+ok   <C-o> still comes back to the newest view followed from
+use_cases_reading_kept_cap: 5 passed, 0 failed

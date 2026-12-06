@@ -25,7 +25,7 @@ module UseCasesDocsSurfaceTest
   # The rows FormatDocs gives text for the surface, joined with "|",
   # under the documentation caps.
   def self.rows(h, text, surface)
-    docs = h.assembly.format_docs.call(h.state, text, D::MarkdownText::RAW_LIMIT, D::MarkdownText::ROW_LIMIT, surface)
+    docs = h.assembly.format_docs.call(h.state, text, D::MarkdownText::RAW_LIMIT, D::MarkdownText::ROW_LIMIT, surface, Carat::Domain::Pacer::NONE)
     docs.texts.join("|")
   end
 

@@ -162,7 +162,8 @@ module Carat
       MARKUP_STRIKE = 130
       MARKUP_BAND_LABEL = 131
       MARKUP_QUOTE = 132
-      COUNT = 133
+      MARKUP_TABLE_HEAD = 133
+      COUNT = 134
 
       # A cell on the cursor line carries its group's id plus this layer:
       # the group drawn over the CursorLine background, unless it has a
@@ -198,7 +199,7 @@ module Carat
         "Todo", "Error",
         "DevIconDefault", "DevIconFolder", "DevIconSymlink", "DevIconRb", "DevIconJson", "DevIconMd", "DevIconToml", "DevIconMakefile", "DevIconSh", "DevIconC", "DevIconYml", "DevIconGitIgnore", "DevIconLock",
         "@markup.heading", "@markup.strong", "@markup.italic", "@markup.raw", "@markup.link.label", "@markup.raw.block",
-        "@markup.heading.title", "@markup.heading.minor", "@markup.mark", "@markup.raise", "@markup.strikethrough", "@markup.raise.label", "@markup.quote"
+        "@markup.heading.title", "@markup.heading.minor", "@markup.mark", "@markup.raise", "@markup.strikethrough", "@markup.raise.label", "@markup.quote", "@markup.table.head"
       ]
 
       # The id of the group a plugin token may carry, a syntax, a
