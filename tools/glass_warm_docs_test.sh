@@ -2,11 +2,12 @@
 # Tests that docs/design.md is the Glass warm look: renamed from Facet, opened by who carat is for,
 # with the roles of the carat-dark and carat-light palettes, carat-blue named, the clay accent,
 # the quiet NORMAL pill, and the tree and the missing REPLACE pill said where they belong.
-# It reads docs/design.md and docs/compatibility.md only. tools/tools_test.sh runs only its refusals, in an empty directory.
+# It reads docs/design.md, docs/compatibility.md, and the header comments the look touched. tools/tools_test.sh runs only its refusals, in an empty directory.
 # It pins the wording by design, red before the rewrite; a reworded file updates its anchors.
-# Usage: sh tools/glass_warm_docs_test.sh [GROUP...]   with no group, every group runs; groups: design compat
+# Usage: sh tools/glass_warm_docs_test.sh [GROUP...]   with no group, every group runs; groups: design compat status-comment
 set -u
 DESIGN=docs/design.md
+STATUS_BAR=carat/adapters/status_bar.rb
 COMPAT=docs/compatibility.md
 fail=0
 
@@ -102,11 +103,19 @@ group_compat() {
   says "the hints row" "a group (\`+files\`) in clay" "$whole"
 }
 
+# group_status_comment: the class header of the status bar no longer says the server's state is a dot.
+group_status_comment() {
+  whole=$(tr '\n' ' ' < "$STATUS_BAR" 2>/dev/null | sed -e 's/ *# */ /g' -e 's/  */ /g')
+  unsays "the status bar's header" "one dot after its name" "$whole"
+  says "the status bar's header" "The server's state is shown by its name, an ellipsis while it starts, and the error glyph before the name of a crash, with no dot" "$whole"
+}
+
 groups=${*:-design}
 for g in $groups; do
   case $g in
     design) group_design ;;
     compat) group_compat ;;
+    status-comment) group_status_comment ;;
     *) echo "unknown group: $g"; exit 2 ;;
   esac
 done
