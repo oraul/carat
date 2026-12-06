@@ -2328,6 +2328,8 @@ expect "glass warm docs: a directory without design.md fails the design group" 1
 expect "glass warm docs: a directory without compatibility.md fails the compat group" 1 "^fail: the status bar row does not say: " sh -c 'cd "$1" && sh "$2" compat' _ "$work/glass_warm_docs" "$here/glass_warm_docs_test.sh"
 expect "glass warm docs: a directory without the status bar fails the status-comment group" 1 "^fail: the status bar's header does not say: " sh -c 'cd "$1" && sh "$2" status-comment' _ "$work/glass_warm_docs" "$here/glass_warm_docs_test.sh"
 expect "glass warm docs: a directory without the plugin API fails the api-comment group" 1 "^fail: the syntax_group comment does not say: " sh -c 'cd "$1" && sh "$2" api-comment' _ "$work/glass_warm_docs" "$here/glass_warm_docs_test.sh"
+expect "glass warm docs: a directory without the change's tasks fails the tasks group" 1 "^fail: task 7.1 does not say: " sh -c 'cd "$1" && sh "$2" tasks' _ "$work/glass_warm_docs" "$here/glass_warm_docs_test.sh"
+expect "glass warm docs: a directory without the code comments fails the accent-comments group" 1 "^fail: carat/plugins/finder/plugin.rb does not say: " sh -c 'cd "$1" && sh "$2" accent-comments' _ "$work/glass_warm_docs" "$here/glass_warm_docs_test.sh"
 
 # Every group the Glass warm docs test lists has its refusal row above.
 expect "glass warm docs: every group of the test has a refusal row here" 0 "^none missing$" sh -c 'out=; for g in $(sed -n "s/^# Usage: .*groups: //p" "$1/glass_warm_docs_test.sh"); do grep -q "fails the $g group" "$1/tools_test.sh" || out="$out $g"; done; echo "${out:-none missing}"' _ "$here"
