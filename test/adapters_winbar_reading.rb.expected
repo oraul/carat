@@ -10,5 +10,16 @@ ok   under ascii the separator is >
 ok   a narrow window cuts the section at its edge
 ok   a reading buffer says so and where its file name starts in its title
 ok   a file name with no folder starts past the prefix, and a file buffer is not a reading buffer
+ok   above the first heading the section is the title
+ok   on any row above the first heading too
+ok   a heading at or above the cursor still names the section
+ok   the title shows under ascii with its separator
+ok   the title is the first level-one heading, whatever comes before it
+ok   with no level-one heading the winbar above the first heading shows the name alone
+ok   a section longer than its room is cut from the left with an ellipsis
+ok   the ellipsis and the end of the section are dim
+ok   under ascii the cut is three dots
+ok   a section that fills its room exactly is not cut
+ok   a section one cell over its room is cut
 ok   a file buffer's winbar is still its path in the tab line
-adapters_winbar_reading: 13 passed, 0 failed
+adapters_winbar_reading: 24 passed, 0 failed

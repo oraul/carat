@@ -30,6 +30,14 @@ module AdaptersWinbarReadingTest
     window
   end
 
+  # reading with the heading level of each row set (0 for a row that is no
+  # heading's), the cursor on row.
+  def self.titled(path, outline, levels, row, width)
+    window = reading(path, outline, row, width)
+    window.buffer.levels = levels
+    window
+  end
+
   # The winbar of the window painted on a frame of one row, 30 cells wide.
   def self.painted(window, ascii)
     frame = D::Frame.new(rows: 1, cols: 30)
@@ -82,6 +90,26 @@ module AdaptersWinbarReadingTest
     reader = reading("docs/sample.md", outline, 0, 30).buffer
     t.assert_equal([true, "[reading] docs/sample.md", 15], [reader.reading?, reader.title, reader.reading_name_start], "a reading buffer says so and where its file name starts in its title")
     t.assert_equal([10, false], [reading("notes.md", outline, 0, 30).buffer.reading_name_start, D::Buffer.new(lines: ["x"], path: "a.txt", line_ending: "\n").reading?], "a file name with no folder starts past the prefix, and a file buffer is not a reading buffer")
+
+    # breadcrumbs, scenario "The title stands before the first heading".
+    heads = ["", "", "Buffer guide", "", "Commands", ""]
+    levels = [0, 0, 1, 0, 2, 0]
+    t.assert_equal(" sample.md › Buffer guide", painted(titled("sample.md", heads, levels, 0, 30), false).row_text(0), "above the first heading the section is the title")
+    t.assert_equal(" sample.md › Buffer guide", painted(titled("sample.md", heads, levels, 1, 30), false).row_text(0), "on any row above the first heading too")
+    t.assert_equal(" sample.md › Commands", painted(titled("sample.md", heads, levels, 4, 30), false).row_text(0), "a heading at or above the cursor still names the section")
+    t.assert_equal(" sample.md > Buffer guide", painted(titled("sample.md", heads, levels, 0, 30), true).row_text(0), "the title shows under ascii with its separator")
+    t.assert_equal(" sample.md › Guide", painted(titled("sample.md", ["", "Intro", "Guide"], [0, 2, 1], 0, 30), false).row_text(0), "the title is the first level-one heading, whatever comes before it")
+    # breadcrumbs, scenario "A view with no title shows the name alone".
+    t.assert_equal(" sample.md", painted(titled("sample.md", ["", "Commands", ""], [0, 2, 0], 0, 30), false).row_text(0), "with no level-one heading the winbar above the first heading shows the name alone")
+
+    # breadcrumbs, scenario "A long section is cut from the left".
+    long = "A very long heading text here"
+    cut = painted(titled("sample.md", [long], [2], 0, 30), false)
+    t.assert_equal(" sample.md › …eading text here", cut.row_text(0), "a section longer than its room is cut from the left with an ellipsis")
+    t.assert_equal([H::MARKUP_MINOR] * 17, groups(cut, 13, 17), "the ellipsis and the end of the section are dim")
+    t.assert_equal(" sample.md > ...ding text here", painted(titled("sample.md", [long], [2], 0, 30), true).row_text(0), "under ascii the cut is three dots")
+    t.assert_equal(" sample.md › Seventeen letters", painted(titled("sample.md", ["Seventeen letters"], [2], 0, 30), false).row_text(0), "a section that fills its room exactly is not cut")
+    t.assert_equal(" sample.md › …ghteen letters!!", painted(titled("sample.md", ["Eighteen letters!!"], [2], 0, 30), false).row_text(0), "a section one cell over its room is cut")
 
     # A file buffer keeps its winbar.
     file = D::Window.new(buffer: D::Buffer.new(lines: ["x"], path: "a.txt", line_ending: "\n"))
