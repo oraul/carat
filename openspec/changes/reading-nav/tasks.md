@@ -4,7 +4,7 @@
 
 - [x] 1.1 Add the table head group, dim and bold only at 16 colours, for the reading view's table header [sprint 7] (test: make test-one T=test/domain_theme.rb)
 - [x] 1.2 Fit a table to the measure with fixed columns kept whole, else records at the measure [sprint 7] (test: make test-one T=test/domain_reading_table_fit.rb)
-- [ ] 1.3 Breathe a table by rows and part it from the text around it, matching the three samples cell for cell [sprint 7] (test: make test-one T=test/domain_reading_table_rhythm.rb)
+- [x] 1.3 Breathe a table by rows and part it from the text around it, matching the three samples cell for cell [sprint 7] (test: make test-one T=test/domain_reading_table_rhythm.rb)
 
 ## 2. Blocks (sprint task 8)
 
