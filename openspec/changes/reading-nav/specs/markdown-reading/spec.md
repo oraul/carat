@@ -151,6 +151,33 @@ In normal mode of a reading view, `q` SHALL leave the view as `<leader>dr` does,
 - **WHEN** `o` is typed on a row drawn from line 3, a line of one source line
 - **THEN** the source gains an empty line after line 3 and the cursor stands on it in insert mode
 
+### Requirement: The reading view rebuilds on write and on resize without waiting for a key
+The reading view of a Markdown file SHALL be rebuilt from its source when the source is written (`:w`, from any window) and, after a pause of about 0.15 seconds, when the width of the window that shows it changes, never on a keystroke and never on an edit of the source before it is written. The rebuild SHALL be a task of the async port: a newer rebuild of a view cancels the older one, a resize back to the width the view holds cancels the pending one, and the old rows stay on screen until the result is applied. A source of more than 32768 bytes SHALL be formatted in slices with the port's pass between them, so keys are read between two slices. Each window that shows the view SHALL keep its cursor on the row drawn from the source line it was on, and its screen row where the view allows. Leaving the view (`q`, `<leader>dr`, `:bd`, or a buffer switch) SHALL cancel its rebuild, whose result is never applied.
+
+#### Scenario: A write rebuilds the view
+- **WHEN** the source of a shown reading view is edited and written from another window
+- **THEN** the view shows the written text once the port has run its task, and shows the old text until then
+
+#### Scenario: An edit alone rebuilds nothing
+- **WHEN** the source is edited and not written
+- **THEN** the view keeps its text, however many ticks pass
+
+#### Scenario: A resize is debounced and a newer one wins
+- **WHEN** the window is resized twice before the pause has passed
+- **THEN** one reading task runs, and the view is wrapped at the second width
+
+#### Scenario: A large source is formatted in slices
+- **WHEN** the view of a source of more than 32768 bytes is rebuilt
+- **THEN** the task parks at the port's pass between slices, and a small source is formatted with none
+
+#### Scenario: The cursor keeps its line
+- **WHEN** a rebuild changes how many rows the text above the cursor takes
+- **THEN** the cursor stands on the row drawn from the same source line
+
+#### Scenario: Leaving cancels
+- **WHEN** the view is left while its rebuild is pending
+- **THEN** the port holds no reading task and nothing is applied
+
 ## MODIFIED Requirements
 
 ### Requirement: The reading view draws tables with no frame
