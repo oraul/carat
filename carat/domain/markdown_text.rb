@@ -25,9 +25,10 @@ module Carat
     # character). A table (a header row, a separator row, and the rows
     # holding a pipe after it) is drawn by parse at the figure width as
     # aligned columns, in borders from the icon set on a float and with
-    # no frame on the reading surface, its cells wrapped when it is wider,
-    # so wrap leaves its rows whole; one the width cannot draw is a
-    # record per body row, never its source lines. The lines of a
+    # no frame on the reading surface (fitted to the measure or the figure
+    # width by fit_widths), its cells wrapped when it is wider, so wrap
+    # leaves its rows whole; one the width cannot draw is a record per
+    # body row, never its source lines. The lines of a
     # paragraph, and those of a quote at one depth and indentation, flow
     # into one row until a blank line, another block, or a line ending
     # in two spaces, and a wrapped row's prefix starts each of its
@@ -69,6 +70,8 @@ module Carat
       CELL_MIN = 2
       COLUMN_GAP = 3
       RECORD_GAP = 2
+      WORD_MAX = 24
+      WRAP_MIN = 20
       MARKER_INDENT = 16
       CODE_INDENT = 2
       BAND_LEAD = 2
@@ -633,7 +636,8 @@ module Carat
       # after the separator up to one that opens another block, at most
       # row_limit of them counted with the header, and no row is added
       # past row_limit. A table the width cannot give each column CELL_MIN
-      # cells (table_room) is drawn as records (draw_records).
+      # cells (table_room), on a float, or that fit_widths cannot fit, on
+      # the reading surface, is drawn as records (draw_records).
       # Each cell is read into its own row of a scratch document, its
       # marks kept as spans on the reading surface and dropped on a float.
       #: (String, Integer, String, DocsText, String, Integer, Integer, DocsSurface, bool) -> Integer
@@ -668,13 +672,12 @@ module Carat
         start
       end
 
-      # The cells the columns of a table of cols columns share within
-      # width cells: on the reading surface the width less the COLUMN_GAP
-      # cells between the columns, on a float the width less the frame (3
-      # cells a column and 1).
-      #: (Integer, Integer, bool) -> Integer
-      def self.table_room(cols, width, reading)
-        reading ? width - COLUMN_GAP * (cols - 1) : width - 3 * cols - 1
+      # The cells the columns of a table of cols columns of a float share
+      # within width cells: the width less the frame (3 cells a column and
+      # 1).
+      #: (Integer, Integer) -> Integer
+      def self.table_room(cols, width)
+        width - 3 * cols - 1
       end
 
       # The byte of the line feed ending the line that starts at byte
@@ -777,21 +780,27 @@ module Carat
       # the surface's figure width, while the document is under row_limit
       # rows. On a float the top border, the header, a rule under it when
       # body rows follow, the body, and the bottom border, from the icon
-      # set; on the reading surface no frame (draw_plain); a table that
-      # cannot fit as records (draw_records) on both.
+      # set; on the reading surface no frame, at the widths fit_widths
+      # gives (draw_plain); a table that cannot fit as records
+      # (draw_records) on both.
       #: (DocsText, Array[Integer], Integer, DocsText, String, Integer, DocsSurface) -> void
       def self.draw_table(cells, aligns, rows, doc, set, row_limit, surface)
         cols = aligns.length
-        room = table_room(cols, surface.figure, surface.reading?)
+        if surface.reading?
+          widths = fit_widths(cells, cols, rows, surface)
+          if widths.empty?
+            draw_records(cells, cols, rows, doc, row_limit, surface)
+          else
+            draw_plain(cells, aligns, widths, rows, doc, set, row_limit)
+          end
+          return
+        end
+        room = table_room(cols, surface.figure)
         if room < CELL_MIN * cols
           draw_records(cells, cols, rows, doc, row_limit, surface)
           return
         end
         widths = column_widths(cells, cols, room)
-        if surface.reading?
-          draw_plain(cells, aligns, widths, rows, doc, set, row_limit)
-          return
-        end
         box = box(set)
         doc.add_row(border(widths, box, BOX_TOP), "", 0) if doc.count < row_limit
         r = 0
@@ -807,13 +816,13 @@ module Carat
       # one row per cell (draw_record_cell), the header of the cell in the
       # minor heading group on the reading surface, padded to the widest
       # header plus RECORD_GAP cells, then the value wrapped at the rest of
-      # the figure width and hanging at the value column, one blank row
+      # the measure and hanging at the value column, one blank row
       # between records. The header column keeps CELL_MIN cells for the
       # values, a longer header wrapping. A table with no body row shows
       # its headers, one a row.
       #: (DocsText, Integer, Integer, DocsText, Integer, DocsSurface) -> void
       def self.draw_records(cells, cols, rows, doc, row_limit, surface)
-        width = surface.figure
+        width = surface.measure
         reading = surface.reading?
         label = 0
         c = 0
@@ -886,8 +895,8 @@ module Carat
       end
 
       # Adds a table of the reading surface: no frame, the header's cells
-      # in the minor heading group, one rule of the icon set's line glyph
-      # in the mark group as wide as the table under the header, then the
+      # in the table head group, one rule of the icon set's line glyph in
+      # the mark group as wide as the table under the header, then the
       # body, the columns COLUMN_GAP cells apart, while the document is
       # under row_limit rows.
       #: (DocsText, Array[Integer], Array[Integer], Integer, DocsText, String, Integer) -> void
@@ -912,11 +921,15 @@ module Carat
 
       # The text width of each of the cols columns: its widest cell, at
       # least CELL_MIN; when the table would be wider than room cells,
-      # the columns are capped at the widest cap that fits, the room left
-      # going a cell each to the capped columns in order, so the widest
-      # columns give way first.
+      # the columns are capped at the widest cap that fits (shrink_widths).
       #: (DocsText, Integer, Integer) -> Array[Integer]
       def self.column_widths(cells, cols, room)
+        shrink_widths(natural_widths(cells, cols), room)
+      end
+
+      # The widest cell of each of the cols columns, at least CELL_MIN.
+      #: (DocsText, Integer) -> Array[Integer]
+      def self.natural_widths(cells, cols)
         natural = Array.new(cols, CELL_MIN)
         i = 0
         while i < cells.count
@@ -924,6 +937,15 @@ module Carat
           natural[i % cols] = cell_width if cell_width > natural[i % cols]
           i += 1
         end
+        natural
+      end
+
+      # The natural widths when they fit room cells; else each capped at
+      # the widest cap that fits, the room left going a cell each to the
+      # capped columns in order, so the widest columns give way first.
+      #: (Array[Integer], Integer) -> Array[Integer]
+      def self.shrink_widths(natural, room)
+        cols = natural.length
         widest = CELL_MIN
         c = 0
         while c < cols
@@ -958,6 +980,101 @@ module Carat
           c += 1
         end
         out
+      end
+
+      # The column widths of a table of the reading surface, or none when
+      # it is better drawn as records. A column whose body cells hold no
+      # space and are at most WORD_MAX cells is fixed: as wide as its widest
+      # body cell or its header's longest word, at least CELL_MIN, never
+      # wrapped. Every other column is flexible. The table is tried at the
+      # measure, then at the figure width (fit_at); a table with no body
+      # row has no fixed column.
+      #: (DocsText, Integer, Integer, DocsSurface) -> Array[Integer]
+      def self.fit_widths(cells, cols, rows, surface)
+        fixed = Array.new(cols, false)
+        base = Array.new(cols, CELL_MIN)
+        c = 0
+        while rows > 1 && c < cols
+          ok = true
+          widest = 0
+          r = 1
+          while r < rows && ok
+            text = cells.line(r * cols + c)
+            cell = DisplayWidth.text_width(text, 0)
+            ok = false if cell > WORD_MAX || text.include?(" ")
+            widest = cell if cell > widest
+            r += 1
+          end
+          if ok
+            word = longest_word(cells.line(c))
+            fixed[c] = true
+            base[c] = widest > word ? widest : word
+            base[c] = CELL_MIN if base[c] < CELL_MIN
+          end
+          c += 1
+        end
+        natural = natural_widths(cells, cols)
+        got = fit_at(fixed, base, natural, surface.measure)
+        return got if !got.empty? || surface.figure <= surface.measure
+        fit_at(fixed, base, natural, surface.figure)
+      end
+
+      # The widths of a table within w cells, none when it does not fit:
+      # the fixed columns as they are, the flexible ones sharing the rest
+      # (shrink_widths), accepted when each flexible column that wraps keeps
+      # WRAP_MIN cells.
+      #: (Array[bool], Array[Integer], Array[Integer], Integer) -> Array[Integer]
+      def self.fit_at(fixed, base, natural, w)
+        cols = fixed.length
+        room = w - COLUMN_GAP * (cols - 1)
+        flex = Array.new(0, 0)
+        used = 0
+        c = 0
+        while c < cols
+          if fixed[c]
+            used += base[c]
+          else
+            flex << natural[c]
+          end
+          c += 1
+        end
+        return Array.new(0, 0) if room - used < CELL_MIN * flex.length
+        shrunk = shrink_widths(flex, room - used)
+        out = Array.new(cols, 0)
+        k = 0
+        c = 0
+        while c < cols
+          if fixed[c]
+            out[c] = base[c]
+          else
+            return Array.new(0, 0) if shrunk[k] < flex[k] && shrunk[k] < WRAP_MIN
+            out[c] = shrunk[k]
+            k += 1
+          end
+          c += 1
+        end
+        out
+      end
+
+      # The cells of the longest word of the text, a word ending at a
+      # space.
+      #: (String) -> Integer
+      def self.longest_word(text)
+        best = 0
+        word = 0
+        len = text.bytesize
+        i = 0
+        while i < len
+          size = Utf8.size_at(text, i, len)
+          if text.getbyte(i).to_i == 0x20
+            best = word if word > best
+            word = 0
+          else
+            word += DisplayWidth.of(Utf8.code_at(text, i, size))
+          end
+          i += size
+        end
+        word > best ? word : best
       end
 
       # The sum of the widths, each capped at cap.
@@ -1024,7 +1141,7 @@ module Carat
       # from index first of cells: as many as its tallest cell wraps to,
       # each cell aligned in its column, the columns COLUMN_GAP cells apart
       # and the line trimmed at its right, the marks of each piece moved
-      # to its place and, for the header, the minor heading group under
+      # to its place and, for the header, the table head group under
       # them, while the document is under row_limit rows.
       #: (DocsText, Integer, bool, Array[Integer], Array[Integer], DocsText, Integer) -> void
       def self.draw_plain_row(cells, first, header, aligns, widths, doc, row_limit)
@@ -1046,7 +1163,7 @@ module Carat
               gap = 0 if gap < 0
               col = char_count(out) + pad_left(gap, aligns[c])
               size = char_count(piece)
-              doc.add_span(at, col, col + size, Highlight::MARKUP_MINOR) if header
+              doc.add_span(at, col, col + size, Highlight::MARKUP_TABLE_HEAD) if header
               doc.copy_spans(pieces, index, 0, size, at, col)
               out << padded(piece, widths[c], aligns[c])
             else

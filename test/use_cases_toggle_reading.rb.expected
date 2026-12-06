@@ -22,7 +22,7 @@ Name      Kind       Size
 ─────────────────────────
 alpha     file         12
 be      directory   3,400
-and the wide one centred, 86 columns wide
+and the wide one fitted to the measure, 72 columns wide
 ok   a 60-column window wraps the wide table's cells within 56 columns, from column 2:
 Option           Default                         Meaning
 ────────────────────────────────────────────────────────

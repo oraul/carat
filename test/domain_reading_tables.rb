@@ -60,15 +60,15 @@ module DomainReadingTablesTest
 
     # markdown-reading, scenario "A three-column table at 100 columns".
     plain = ["Name      Kind       Size", "─" * 25, "alpha     file         12", "be      directory   3,400"].join("|")
-    spans = "0:0+4 @markup.heading.minor 0:10+4 @markup.heading.minor 0:21+4 @markup.heading.minor 1:0+25 @markup.mark"
+    spans = "0:0+4 @markup.table.head 0:10+4 @markup.table.head 0:21+4 @markup.table.head 1:0+25 @markup.mark"
 
     # Rows are [label, document, rows and spans].
     t.table([
       ["A three-column table has no frame, a dim header, a faint rule as wide as the table, columns 3 cells apart, each aligned as its column says", TABLE, "#{plain} / #{spans}"],
-      ["a cell keeps its code span, strong run, and link", "| a | b |\n|---|---|\n| `x` | **y** [z](u) |", "a    b|────────|x    y z / 0:0+1 @markup.heading.minor 0:5+1 @markup.heading.minor 1:0+8 @markup.mark 2:0+1 @markup.raise 2:5+1 @markup.strong 2:7+1 @markup.link.label"],
-      ["a table with no body row keeps its header and its rule", "| Name | Kind |\n|---|---|", "Name   Kind|" + "─" * 11 + " / 0:0+4 @markup.heading.minor 0:7+4 @markup.heading.minor 1:0+11 @markup.mark"],
-      ["a short row is padded, a long one cut", "a | b\n---|---\nx |\ny | z | extra", "a    b|───────|x|y    z / 0:0+1 @markup.heading.minor 0:5+1 @markup.heading.minor 1:0+7 @markup.mark"],
-      ["a table after text keeps the text its own row", "text\n| a |\n| - |\n| b |", "text|a|──|b / 1:0+1 @markup.heading.minor 2:0+2 @markup.mark"]
+      ["a cell keeps its code span, strong run, and link", "| a | b |\n|---|---|\n| `x` | **y** [z](u) |", "a    b|────────|x    y z / 0:0+1 @markup.table.head 0:5+1 @markup.table.head 1:0+8 @markup.mark 2:0+1 @markup.raise 2:5+1 @markup.strong 2:7+1 @markup.link.label"],
+      ["a table with no body row keeps its header and its rule", "| Name | Kind |\n|---|---|", "Name   Kind|" + "─" * 11 + " / 0:0+4 @markup.table.head 0:7+4 @markup.table.head 1:0+11 @markup.mark"],
+      ["a short row is padded, a long one cut", "a | b\n---|---\nx |\ny | z | extra", "a    b|───────|x|y    z / 0:0+1 @markup.table.head 0:5+1 @markup.table.head 1:0+7 @markup.mark"],
+      ["a table after text keeps the text its own row", "text\n| a |\n| - |\n| b |", "text|a|──|b / 1:0+1 @markup.table.head 2:0+2 @markup.mark"]
     ]) do |text|
       drawn(text)
     end
