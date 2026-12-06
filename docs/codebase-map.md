@@ -1304,6 +1304,7 @@ Rules: docs/conventions.md Testing.
 - `test/domain_reading_front_matter.rb`
 - `test/domain_reading_diagram.rb`
 - `test/domain_docs_text_shift.rb`
+- `test/domain_reading_link_parens.rb`
 
 ### Driver and port tests
 

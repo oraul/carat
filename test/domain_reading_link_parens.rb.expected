@@ -1,0 +1,9 @@
+ok   a plain target ends at its parenthesis
+ok   balanced parentheses stay in the target
+ok   nested parentheses stay in the target
+ok   an angle form may hold a closing parenthesis
+ok   a title after balanced parentheses is dropped
+ok   an escaped parenthesis does not count
+ok   an unbalanced target ends at the first parenthesis
+ok   a second link after balanced parentheses is read
+domain_reading_link_parens: 8 passed, 0 failed
