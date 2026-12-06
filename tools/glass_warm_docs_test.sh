@@ -106,7 +106,7 @@ group_compat() {
 
 # group_status_comment: the class header of the status bar no longer says the server's state is a dot.
 group_status_comment() {
-  whole=$(tr '\n' ' ' < "$STATUS_BAR" 2>/dev/null | sed -e 's/ *# */ /g' -e 's/  */ /g')
+  whole=$(cat "$STATUS_BAR" 2>/dev/null | tr '\n' ' ' | sed -e 's/ *# */ /g' -e 's/  */ /g')
   unsays "the status bar's header" "one dot after its name" "$whole"
   says "the status bar's header" "The server's state is shown by its name, an ellipsis while it starts, and the error glyph before the name of a crash, with no dot" "$whole"
 }
