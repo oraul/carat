@@ -1359,7 +1359,7 @@ module AdaptersFramePresenterTest
     s.window.anchor = D::Position.new(row: 0, col: 0)
     s.cursor.move_to(0, 2)
     f = draw(s, 6, 20)
-    t.assert_equal([VIS + LIT, VIS + LIT, NOR + LIT, NOR + LIT], highlights(f, 0, 4), "a selection on the cursor line keeps the Visual group on the layer, the cursor cell its own")
+    t.assert_equal([VIS, VIS, NOR, NOR], highlights(f, 0, 4), "a selection draws no cursor line: the Visual group on no layer, the cursor cell plain")
 
     # Scenario: Both brackets of a pair are drawn (the cursor on either,
     # each kind, across rows, nested).

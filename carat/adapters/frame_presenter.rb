@@ -603,7 +603,7 @@ module Carat
         styled = !@plain && buffer.styled? && !highlights.active?
         search = @drawn
         surface = window.fixed_width ? Domain::Highlight::SIDEBAR_LAYER : 0
-        lit = current && options.cursorline ? Domain::Highlight::CURSOR_LINE_LAYER : surface
+        lit = current && options.cursorline && !selecting ? Domain::Highlight::CURSOR_LINE_LAYER : surface
         count = buffer.line_count
         guided = @guides.on? && !buffer.scratch? && !folded
         marked = @marks.on? && !buffer.scratch?
@@ -864,7 +864,7 @@ module Carat
         decoded = @cache.fetch(line, tabstop)
         @lines.paint_text(frame, frame_row, x + gutter, decoded, text_width, left)
         @lines.paint_tokens(frame, frame_row, x + gutter, decoded, text_width, left, syntax.tokens, 0, false) unless syntax.tokens.empty?
-        @guides.paint(frame, frame_row, @guide_row, x + gutter, text_width, left) if @guide_row >= 0
+        @guides.paint(frame, frame_row, @guide_row, x + gutter, text_width, left, @sel_from, @sel_to) if @guide_row >= 0
         @marks.paint(frame, frame_row, x + gutter, decoded, text_width, left) if @mark_here
         # The diagnostic goes under the matches, the pair, and the selection.
         paint_diagnostic(frame, frame_row, x + gutter, decoded, text_width, left, @cursor_col) if @diagnostic.severity > 0

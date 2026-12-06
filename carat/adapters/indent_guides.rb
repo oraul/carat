@@ -106,9 +106,11 @@ module Carat
       end
 
       # Paints visible row i's guides on a frame row whose text starts at
-      # column col, width cells wide, scrolled left columns.
-      #: (Domain::Frame, Integer, Integer, Integer, Integer, Integer) -> void
-      def paint(frame, frame_row, i, col, width, left)
+      # column col, width cells wide, scrolled left columns, none on the
+      # display columns skip_from to skip_to, the cells a visual selection
+      # covers (skip_to below skip_from for none).
+      #: (Domain::Frame, Integer, Integer, Integer, Integer, Integer, Integer, Integer) -> void
+      def paint(frame, frame_row, i, col, width, left, skip_from, skip_to)
         return if @code == 0 || i >= @rows
         indent = @indents[i]
         limit = left + width
@@ -116,10 +118,12 @@ module Carat
         level = left > 0 ? ((left + @width - 1) / @width) * @width : 0
         scoped = i >= @scope_from && i <= @scope_to
         while level < limit
-          if scoped && level == @scope
-            frame.put_code(frame_row, col + level - left, @scope_code, 1, Domain::Highlight::INDENT_GUIDE_SCOPE)
-          else
-            frame.put_code(frame_row, col + level - left, @code, 1, Domain::Highlight::INDENT_GUIDE)
+          unless level >= skip_from && level <= skip_to
+            if scoped && level == @scope
+              frame.put_code(frame_row, col + level - left, @scope_code, 1, Domain::Highlight::INDENT_GUIDE_SCOPE)
+            else
+              frame.put_code(frame_row, col + level - left, @code, 1, Domain::Highlight::INDENT_GUIDE)
+            end
           end
           level += @width
         end

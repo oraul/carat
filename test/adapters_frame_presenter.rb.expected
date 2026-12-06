@@ -267,7 +267,7 @@ ok   the sign column on the cursor line is lifted: a sign cell is its group on t
 ok   relativenumber: row 4 shows 5 in LineNrFifth
 ok   relativenumber: the second frame shows 5 in LineNrFifth
 ok   turning relativenumber off repaints a frame that held LineNrFifth in LineNr
-ok   a selection on the cursor line keeps the Visual group on the layer, the cursor cell its own
+ok   a selection draws no cursor line: the Visual group on no layer, the cursor cell plain
 ok   the cursor on the opening parenthesis
 ok   the cursor on the closing parenthesis
 ok   square brackets
