@@ -11,7 +11,7 @@ The user decided on 2026-12-05, on two design councils (the Glass warm council a
 - Task 4 (theme 3): the shared groups take the Glass warm rows: titles in text weight, matched letters in the accent, the code span on the raise, no `~` past the end, the start sparkle and the shadow as groups of their own, a quiet NORMAL pill, and the reading view's code band on `BAND`.
 - Task 5 (theme 4): seven unicode icon changes, the nerd kinds' own glyphs, quiet icon colours, and the changed sign's own shape.
 - Tasks 6 to 8 (theme 5): the git diff draws added and removed lines in their own groups with the prefix held; the language server state reads by name and glyph; no cursor line and no indent guides inside a visual selection.
-- Tasks 9 to 11 (theme 6): `option.indentguides scope`, docs/design.md renamed to Glass warm and opening with who carat is for, and, once reading-nav merged, frameless tables in floats.
+- Tasks 9 and 10 (theme 6): `option.indentguides scope`, and docs/design.md renamed to Glass warm and opening with who carat is for.
 
 ## Impact
 
@@ -24,4 +24,4 @@ The user decided on 2026-12-05, on two design councils (the Glass warm council a
 
 ## Out of scope
 
-The reader of the terminal's answer (an unanswered query, a late reply, an introducer split between reads) is the features sprint's `background-theme`; this change reads only the value `AnsiTerminal#background` already returns. The look, gutter, float inset, side panel, and motion sprints, the reading view's headings (reading-nav), and a user theme file.
+The reader of the terminal's answer (an unanswered query, a late reply, an introducer split between reads) is the features sprint's `background-theme`; this change reads only the value `AnsiTerminal#background` already returns. The look, gutter, float inset, side panel, and motion sprints, the reading view's headings (reading-nav), a user theme file, and the frameless tables in floats (sprint task 11), which wait on reading-nav's fit and are deferred.
