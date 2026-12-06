@@ -1091,11 +1091,14 @@ module Carat
       # group ("Comment", "String", ... "Todo", "Error") or the file-icon
       # group ("DevIconDefault", "DevIconRb", ... "DevIconLock", API 2.1)
       # with that name, or (2.22) Added, Removed, or Folded, the groups of
-      # a diff's lines, which a tokenizer's tokens may carry, or PmenuSel or PmenuMatch (2.12), PmenuMarkSel or
-      # PmenuLabelSel (2.15), PmenuExtra (2.21) for style_float's spans,
-      # failed with "No highlight group named x" for any other name. A
-      # tokenizer resolves its groups once, in activate, and gives the ids
-      # in its tokens; a token in one of those five is dropped.
+      # a diff's lines, which a tokenizer's tokens may carry, or PmenuSel
+      # or PmenuMatch (2.12), PmenuMarkSel or PmenuLabelSel (2.15),
+      # PmenuExtra (2.21) for style_float's spans, failed with "No
+      # highlight group named x" for any other name. A tokenizer resolves
+      # its groups once, in activate, and gives the ids in its tokens; a
+      # token in PmenuSel, PmenuMatch, PmenuMarkSel, PmenuLabelSel, or
+      # PmenuExtra is dropped, and a token in Added, Removed, or Folded
+      # (2.22) is kept.
       # @rbs name: String
       def syntax_group(name)
         raise NotImplementedError, "Host#syntax_group"
