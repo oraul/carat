@@ -1147,6 +1147,7 @@ Rules: docs/conventions.md Testing.
 - `test/domain_reading_band_ground.rb`
 - `test/domain_theme_roles.rb`
 - `test/domain_icons_nerd_kinds.rb`
+- `test/domain_theme_icons.rb`
 
 ### Plugin tests
 
