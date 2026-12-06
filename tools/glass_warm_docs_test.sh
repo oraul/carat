@@ -74,7 +74,7 @@ group_design() {
   says "section 5" "the start screen is the one place it may be generous" "$s5"
 
   says "section 7" "REPLACE" "$s7"
-  says "section 7" "no mode pill" "$s7"
+  says "section 7" "-- REPLACE --" "$s7"
   unsays "section 7" "No gap is open" "$s7"
   says "section 8" "The tree shows what is on disk" "$s8"
   says "section 8" "the git panel lists deletions" "$s8"
