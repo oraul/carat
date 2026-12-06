@@ -65,6 +65,8 @@ module DomainThemeGroupsTest
     end
 
     # carat-dark and carat-light: the rows as drawn at every depth.
+    # Scenario: A float's title and matched letters
+    # Scenario: A code span in a float
     dark = S.find("carat-dark", "theme", "")
     light = S.find("carat-light", "theme", "")
     t.table([
@@ -84,11 +86,13 @@ module DomainThemeGroupsTest
       ["light Shadow", [H::SHADOW], "c9bdad,e4dcd1,0,250,253,-1,-1,0"]
     ]) { |input| look(light, input[0].to_i) }
 
-    # The two new UI groups follow SidebarBranch, so the syntax groups
+    # Scenario: Two new UI groups
+    # They follow SidebarBranch, so the syntax groups
     # start at 77, and no plugin token may carry either.
     t.assert_equal([75, 76, 77, "StartSparkle", "Shadow", "Comment"], [H::START_SPARKLE, H::SHADOW, H::SYNTAX_FIRST, H::NAMES[H::START_SPARKLE], H::NAMES[H::SHADOW], H::NAMES[H::SYNTAX_FIRST]], "StartSparkle and Shadow are the ids 75 and 76 after SidebarBranch, Comment the first syntax group")
     t.assert_equal([-1, -1, H::SIDEBAR_BRANCH + 1], [H.token_id("StartSparkle"), H.token_id("Shadow"), H::START_SPARKLE], "no plugin token may name StartSparkle or Shadow")
 
+    # Scenario: Rows past the end draw nothing
     # No row past the buffer's end draws a tilde.
     t.assert_equal(0, tilde_rows, "the rows past the end of a one-line buffer draw nothing")
 

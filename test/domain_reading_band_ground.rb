@@ -26,6 +26,7 @@ module DomainReadingBandGroundTest
     t = Carat::Testing.new("domain_reading_band_ground")
     lit = H::CURSOR_LINE_LAYER
 
+    # Scenario: The band's ground and its cursor row
     # Every palette: the raise is the text color on BAND, the label faint
     # on BAND, and the cursor line's layer keeps BAND for both.
     i = 0
