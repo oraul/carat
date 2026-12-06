@@ -29,7 +29,8 @@
 - [x] 6.1 Draw an added line in Added and a removed line in Removed, the hunk header in Folded [sprint 6] (test: make test-one T=test/editor_git_diff.rb)
 - [x] 6.2 Hold the plus or minus prefix in column 1 of every diff line at every depth [sprint 6] (dup-of: 6.1)
   - The behavior already held on main: the diff text is drawn as git wrote it, so the prefix was in column 1 before this change. The guard test test/plugins_git_diff_prefix.rb passes at once, so it has no red commit of its own (its commit is test(t6-2)); tdd proves the task through 6.1, whose red test pins the diff's groups.
-- [x] 7.1 Show the language server state by name and glyph, no coloured dot [sprint 7] (test: make test-one T=test/adapters_status_lsp.rb)
+- [x] 7.1 Show the language server state by name and glyph, no coloured dot [sprint 7] (dup-of: 4.2)
+  - Its rows are in test/adapters_status_bar.rb, beside 4.2's. Its own red commit d2cfda68 failed and its fix 07d3369a passed. It stands on 4.2's proof: tdd allows one task per command, and 4.2's command runs the whole file, 7.1's rows included.
 - [x] 8.1 Draw no cursor line and no indent guide inside a visual selection [sprint 8] (test: make test-one T=test/adapters_visual_calm.rb)
 
 ## 6. Options and docs (sprint tasks 9 and 10)
@@ -41,8 +42,7 @@
 
 - [x] 12.1 plugin-version pin still says API 2.21 after the bump to 2.22 (finding: plugin-version pin still says API 2.21 after the bump to 2.22) [review] (test: sh tools/async_port_test.sh plugin-version)
 - [x] 12.2 Docs still describe the sapphire pill, the one-dot server state, and the old blue values (finding: Docs still describe the sapphire pill, the one-dot server state, and the old blue values) [review] (test: sh tools/glass_warm_docs_test.sh compat)
-- [ ] 12.3 Task 7.1 names a test file that does not exist (finding: Task 7.1 names a test file that does not exist) [review] (test: sh tools/glass_warm_docs_test.sh tasks)
-  - Open: the pinning test of 7.1 is in test/adapters_status_bar.rb, which task 4.2 names too, and tdd refuses a command another task names; the delivery asked the user which command 7.1 takes.
+- [x] 12.3 Task 7.1 names a test file that does not exist (finding: Task 7.1 names a test file that does not exist) [review] (test: sh tools/glass_warm_docs_test.sh tasks)
 - [x] 12.4 Class header still says the server's state is one dot (finding: Class header still says the server's state is one dot) [review] (test: sh tools/glass_warm_docs_test.sh status-comment)
 - [x] 12.5 syntax_group comment is run together and still says five groups are dropped (finding: syntax_group comment is run together and still says five groups are dropped) [review] (test: sh tools/glass_warm_docs_test.sh api-comment)
 
