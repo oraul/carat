@@ -123,19 +123,26 @@ group_api_comment() {
   says "the syntax_group comment" "a token in Added, Removed, or Folded (2.22) is kept" "$doc"
 }
 
-# group_tasks: task 7.1 of the change stands on 4.2's proof (dup-of: 4.2) and no longer names a test file
-# that does not exist; a note under it says where its rows live and which commits were its red and its fix.
+# group_tasks: task 7.1 of the change is no checkbox task: it is a plain line, with no checkbox, in the
+# "Deferred by the delivery" section, and a note on it says where its rows live, which commits were its
+# red and its fix, and that its proof is owed to a later sprint; it names no test file that does not exist.
 group_tasks() {
   file=openspec/changes/glass-warm-palette/tasks.md
   [ -f "$file" ] || file=$(ls openspec/changes/archive/*-glass-warm-palette/tasks.md 2>/dev/null | tail -1)
-  line=$(grep '^- \[.\] 7[.]1 ' "$file" 2>/dev/null)
-  note=$(awk '/^- \[.\] 7[.]1 /{ on = 1; next } /^- /{ on = 0 } on' "$file" 2>/dev/null | tr '\n' ' ')
-  unsays "task 7.1" "adapters_status_lsp" "$line"
-  says "task 7.1" "(dup-of: 4.2)" "$line"
-  says "the note under 7.1" "test/adapters_status_bar.rb" "$note"
-  says "the note under 7.1" "d2cfda68" "$note"
-  says "the note under 7.1" "07d3369a" "$note"
-  says "the note under 7.1" "stands on 4.2's proof" "$note"
+  box=$(grep -c '^- \[.\] 7[.]1 ' "$file" 2>/dev/null)
+  deferred=$(awk '/^## /{ on = ($0 ~ /^## Deferred by the delivery/) } on' "$file" 2>/dev/null)
+  line=$(printf '%s\n' "$deferred" | grep '7[.]1 ' | head -1)
+  [ "${box:-0}" -eq 0 ] || { echo "fail: task 7.1 is still a checkbox task"; fail=1; }
+  says "the Deferred section" "7.1 " "$deferred"
+  case $line in
+    "- "*) echo "fail: task 7.1 in the Deferred section is a list item, not a plain line"; fail=1 ;;
+  esac
+  unsays "task 7.1" "(dup-of" "$deferred"
+  says "task 7.1" "test/adapters_status_bar.rb" "$line"
+  says "task 7.1" "d2cfda68" "$line"
+  says "task 7.1" "07d3369a" "$line"
+  says "task 7.1" "its proof is owed" "$line"
+  says "task 7.1" "test/adapters_status_lsp.rb" "$line"
 }
 
 # group_accent_comments: the comments that called the PmenuMatch accent a sapphire bar name it by role,
