@@ -29,6 +29,8 @@
 - [x] 6.1 Draw an added line in Added and a removed line in Removed, the hunk header in Folded [sprint 6] (test: make test-one T=test/editor_git_diff.rb)
 - [x] 6.2 Hold the plus or minus prefix in column 1 of every diff line at every depth [sprint 6] (dup-of: 6.1)
   - The behavior already held on main: the diff text is drawn as git wrote it, so the prefix was in column 1 before this change. The guard test test/plugins_git_diff_prefix.rb passes at once, so it has no red commit of its own (its commit is test(t6-2)); tdd proves the task through 6.1, whose red test pins the diff's groups.
+- [x] 7.1 Show the language server state by name and glyph, no coloured dot [sprint 7] (test: make test-one T=test/adapters_status_bar.rb)
+  - Its rows are in test/adapters_status_bar.rb, the file task 4.2 names too: tdd confirms a command two tasks share when it also passes at the parent of each red commit. Its red commit is d2cfda68 and its fix 07d3369a.
 - [x] 8.1 Draw no cursor line and no indent guide inside a visual selection [sprint 8] (test: make test-one T=test/adapters_visual_calm.rb)
 
 ## 6. Options and docs (sprint tasks 9 and 10)
@@ -57,10 +59,8 @@
 ## Fixes of verify
 
 - [x] 15.1 Give the benchmark's NullTerminal the background it lacked, so make bench-budget runs (test: sh tools/glass_warm_docs_test.sh bench-terminal)
-- [ ] 15.2 Let tdd confirm a command several tasks share when it passes at the parent of each red commit (test: sh tools/workflow_test.sh tdd-shared)
+- [x] 15.2 Let tdd confirm a command several tasks share when it passes at the parent of each red commit (test: sh tools/workflow_test.sh tdd-shared)
 
 ## Deferred by the delivery
 
 Sprint task 11 (hover and completion docs tables drawn frameless at the float's measure) waits on reading-nav's fit (its task 7), which has not merged: origin/main holds no reading-nav change. This change builds none of it, and it goes with its whole entry to docs/sprints/deferred.md through the outcome step.
-
-Task 7.1 (Show the language server state by name and glyph, no coloured dot) [sprint 7] is no checkbox task here: the behavior shipped in d2cfda68 (red) and 07d3369a (fix) and stays covered by test/adapters_status_bar.rb, but tdd allows one task per test command and that command is 4.2's, so its proof is owed: a later sprint splits its rows into test/adapters_status_lsp.rb with a proof of their own.
