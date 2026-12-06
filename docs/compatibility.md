@@ -685,7 +685,7 @@ The cursor is a block in normal mode, a bar in insert mode and on the command li
 
 ## Indent guides
 
-Neovim draws no indent guides; Carat draws them as the indent-blankline plugin does, by indentation alone. With `indentguides` on, a file window draws the guide character at each `shiftwidth` level of a line's leading whitespace, in `IblIndent`, and the guide of the cursor's block as a solid `│` (`|` with `option.icons ascii`) in `IblScope`. Each palette colors the two groups with roles of its own: carat-dark #30364b and #46506e, carat-light #d8dce8 and #a9b4d6, where at 24-bit and 256 colors `IblIndent` is fainter than `IblScope` and `IblScope` fainter than `Comment`, on the background and the cursor line, each at least 1.1:1; at 16 colors both are basic color 8 and the scope guide is told apart by its solid glyph; the other palettes hold both to the decorations' 3:1, on the cursor line too (`domain_theme`). Each case is a row of the table in `adapters_indent_guides`.
+Neovim draws no indent guides; Carat draws them as the indent-blankline plugin does, by indentation alone. With `indentguides` `true`, a file window draws the guide character at each `shiftwidth` level of a line's leading whitespace, in `IblIndent`, and the guide of the cursor's block as a solid `│` (`|` with `option.icons ascii`) in `IblScope`; `scope`, the shipped value, draws that solid guide alone and no `IblIndent` guide. Each palette colors the two groups with roles of its own: carat-dark #30364b and #46506e, carat-light #d8dce8 and #a9b4d6, where at 24-bit and 256 colors `IblIndent` is fainter than `IblScope` and `IblScope` fainter than `Comment`, on the background and the cursor line, each at least 1.1:1; at 16 colors both are basic color 8 and the scope guide is told apart by its solid glyph; the other palettes hold both to the decorations' 3:1, on the cursor line too (`domain_theme`). Each case is a row of the table in `adapters_indent_guides`.
 
 | Case | Effect | Tests |
 | --- | --- | --- |
@@ -698,7 +698,7 @@ Neovim draws no indent guides; Carat draws them as the indent-blankline plugin d
 
 | Option | Values | Effect | Problem | Tests |
 | --- | --- | --- | --- | --- |
-| `option.indentguides` | `false` (fresh options, as Neovim), `true` (shipped) | Draws the guides | `file:line: option.indentguides takes true or false` | `domain_options_config`, `adapters_indent_guides` |
+| `option.indentguides` | `true`, `false`, or `scope`; `false` (fresh options, as Neovim), `scope` (shipped) | `true` draws every guide, `scope` only the guide of the cursor's block, `false` none | `file:line: option.indentguides takes true, false, or scope` | `domain_options_config`, `adapters_indent_guides` |
 | `option.indentguides.char` | One character one column wide, not a control; `┊` by default | The guide character; with `option.icons ascii` one outside ASCII is drawn as `\|` | `file:line: option.indentguides.char takes one character one column wide` | `domain_options_config`, `adapters_indent_guides` |
 
 Differences from indent-blankline: the cursor's block is found by indentation, not by tree-sitter scope, and only in the current window; there is one color for every level but the cursor's block, whose glyph is fixed; the options are read at startup, with no `:set` or `:IBLToggle`.

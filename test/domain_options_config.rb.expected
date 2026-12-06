@@ -48,10 +48,18 @@ ok   another character
 ok   an ASCII character
 ok   the ASCII fallback: | for a character outside ASCII with the ascii icon set
 ok   an ASCII character is kept with the ascii icon set
-ok   a value that is not a flag keeps the guides' earlier setting
+ok   a value that is not a guide setting keeps the guides' earlier setting
 ok   a character too long is refused, the one before kept
 ok   a character too wide is refused, the one before kept
-ok   the shipped configuration turns the indent guides on, drawn in ┊
+ok   fresh options draw no guide and no scope
+ok   true draws every guide
+ok   false draws none
+ok   scope draws the cursor's block alone
+ok   scope after true turns the scope on
+ok   true after scope turns the scope off
+ok   false after scope turns both off
+ok   another word is refused, the scope before kept
+ok   the shipped configuration draws the cursor's block guide alone, in ┊
 ok   the marks are off by default, with Neovim's listchars
 ok   the marks turned on
 ok   a tab with a last mark
@@ -117,4 +125,4 @@ ok   listchars that does not read
 ok   empty listchars draws no mark
 ok   a name that is no member has no value
 ok   Options.shipped reads config/default.caratrc alone
-domain_options_config: 119 passed, 0 failed
+domain_options_config: 127 passed, 0 failed
