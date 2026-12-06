@@ -8,8 +8,8 @@ module Carat
   # it cannot reach an entity, a use case, or a driver.
   module PluginApi
     MAJOR = 2
-    MINOR = 21
-    VERSION = "2.21"
+    MINOR = 22
+    VERSION = "2.22"
 
     # The priority of a status bar segment set with set_status, and the
     # highest a plugin may give with set_segment (from 2.2). When the bar
@@ -1090,7 +1090,8 @@ module Carat
       # Returns a Response whose number is the id of the syntax highlight
       # group ("Comment", "String", ... "Todo", "Error") or the file-icon
       # group ("DevIconDefault", "DevIconRb", ... "DevIconLock", API 2.1)
-      # with that name, or PmenuSel or PmenuMatch (2.12), PmenuMarkSel or
+      # with that name, or (2.22) Added, Removed, or Folded, the groups of
+      # a diff's lines, which a tokenizer's tokens may carry, or PmenuSel or PmenuMatch (2.12), PmenuMarkSel or
       # PmenuLabelSel (2.15), PmenuExtra (2.21) for style_float's spans,
       # failed with "No highlight group named x" for any other name. A
       # tokenizer resolves its groups once, in activate, and gives the ids

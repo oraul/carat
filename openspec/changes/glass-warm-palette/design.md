@@ -40,6 +40,10 @@ Three tasks, each its own test. 5.1 (`test/domain_icons.rb`) changes the unicode
 
 The glyph table and the audit notes of docs/design.md section 4 describe the new set (no coloured type dot, `▸ ▾` one meaning, `→` only the whitespace mark, `╏` the changed sign, `✧` the sparkle) in 5.1's fix commit, the rest of the file being task 10.1's.
 
+## The git diff, the server state, and the visual selection (theme 5)
+
+Four tasks, each its own test. 6.1 (`test/editor_git_diff.rb`) moves the diff tokenizer from the keyword-like groups to the diff's own: an added line in `Added`, a removed line in `Removed`, the hunk header in `Folded` (DIM); the four header lines keep drawing as comments, so they never read as an added or a removed line, and the buffer's text is not changed (a line of the buffer cannot be hidden by a color). A plugin token could carry only syntax, file-icon, and markup groups, so `syntax_group` resolves `Added`, `Removed`, and `Folded` too and a tokenizer's token in them is kept, a float span in them still refused (`Highlight.tokenizer_group?`, `token?` itself unchanged so the dimming behind a modal float does not reach the gutter's git signs); that is API 2.22, a minor version, whose pins in the manifest, plugin, and float tests move with it, in the plugin-host delta and in `docs/plugins.md`. 6.2 (`test/plugins_git_diff_prefix.rb`) holds the `+` or `-` prefix in column 1 of every added and removed line at depth 0 and deeper, at 24 bits, 16 colors, and `NO_COLOR`, the one cue of a diff line that is not a color (F7).
+
 ## Later themes
 
 Each later theme adds its delta requirements to the spec of this change before its first task, as it is applied, and records its design here.

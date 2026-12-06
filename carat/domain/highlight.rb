@@ -202,8 +202,8 @@ module Carat
       ]
 
       # The id of the group a plugin token may carry, a syntax, a
-      # file-icon, or a markup group, with that name; -1 for a UI group or an unknown
-      # name.
+      # file-icon, or a markup group, or Added, Removed, or Folded (API
+      # 2.22), with that name; -1 for another UI group or an unknown name.
       #: (String) -> Integer
       def self.token_id(name)
         i = SYNTAX_FIRST
@@ -211,6 +211,9 @@ module Carat
           return i if NAMES[i] == name
           i += 1
         end
+        return ADDED if name == "Added"
+        return REMOVED if name == "Removed"
+        return FOLDED if name == "Folded"
         -1
       end
 
@@ -219,6 +222,15 @@ module Carat
       #: (Integer) -> bool
       def self.token?(id)
         id >= SYNTAX_FIRST && id < COUNT
+      end
+
+      # Whether id is a group a plugin tokenizer's token may carry: a
+      # token? group, or (API 2.22) Added, Removed, or Folded, the groups of
+      # a diff's lines, which stay UI groups everywhere else, a float's span
+      # still refusing them.
+      #: (Integer) -> bool
+      def self.tokenizer_group?(id)
+        token?(id) || id == ADDED || id == REMOVED || id == FOLDED
       end
 
       # The UI groups a plugin float's span may carry beside a token's.
