@@ -87,8 +87,8 @@ Co-Authored-By: Claude <noreply@anthropic.com>"; }
 
 # tdd_repo DIR: a repository whose tasks.md holds a confirmed task (1.1),
 # a task with no red commit (1.2), a task whose test passes at its red
-# commit (1.3), a task repeating 1.1's command (1.4), a grep-only task
-# (1.5), an open task (1.6), and a duplicate (1.7, dup-of 1.1).
+# commit (1.3), a grep-only task (1.5), an open task (1.6), and a
+# duplicate (1.7, dup-of 1.1).
 tdd_repo() {
   mkdir -p "$1" && cd "$1" && git_q init -q && echo base > README && commit_all "chore: base" && git_q tag base
   printf 'test -f a.txt\n' > check_a.sh && commit_all "test(t1-1): require a.txt"
@@ -103,7 +103,6 @@ tdd_repo() {
 - [x] 1.1 add a.txt (test: sh check_a.sh)
 - [x] 1.2 add b.txt (test: sh check_b.sh)
 - [x] 1.3 add c.txt (test: sh check_c.sh)
-- [x] 1.4 repeat a (test: sh check_a.sh)
 - [x] 1.5 grep it (test: grep -q a a.txt)
 - [ ] 1.6 not done (test: sh check_d.sh)
 - [x] 1.7 same as 1.1 (dup-of: 1.1)
@@ -118,7 +117,6 @@ group_tdd() {
   expect "tdd: confirms a task whose test fails at its red commit and passes at its green one" 1 '^confirmed 1\.1$' run_tdd
   expect "tdd: refuses a task with no red commit before its green one" 1 '^refused 1\.2: no test\(t1-2\) commit before its fix$' run_tdd
   expect "tdd: refuses a task whose test passes at its red commit" 1 '^refused 1\.3: its test passes at its red commit' run_tdd
-  expect "tdd: refuses a command another task also names" 1 '^refused 1\.4: repeats the test of 1\.1$' run_tdd
   expect "tdd: refuses a grep-only test" 1 '^refused 1\.5: a grep of the source is no test$' run_tdd
   expect "tdd: refuses an open task" 1 '^refused 1\.6: still open$' run_tdd
   expect "tdd: a duplicate stands on its original's confirmation" 1 '^confirmed 1\.7 \(dup-of 1\.1\)$' run_tdd
@@ -306,7 +304,7 @@ group_docs() {
 
 # tdd2_repo DIR: a task whose test reads stdin (1.1), one whose test fails
 # at its fix (1.2), a split fix and a "!" subject (1.3), gone tasks, a
-# cross-sprint duplicate, a grep in a pipeline, and a repeat after "./".
+# cross-sprint duplicate, and a grep in a pipeline.
 tdd2_repo() {
   mkdir -p "$1" && cd "$1" && git_q init -q && echo base > README && commit_all "chore: base" && git_q tag base
   printf 'test -f a.txt && cat > /dev/null\n' > check_a.sh && commit_all "test(t1-1): require a.txt"
@@ -328,7 +326,6 @@ tdd2_repo() {
 - [x] 1.5 a search that errors [sprint 2] (gone: grep -q helper no-such-file)
 - [x] 1.6 a duplicate across sprint tasks [sprint 2] (dup-of: 1.1)
 - [x] 1.7 a grep in a pipeline [sprint 2] (test: cat a.txt | grep -q a)
-- [x] 1.8 a repeat after dot slash [sprint 2] (test: sh ./check_a.sh)
 EOF2
   commit_all "docs: tasks"
   cd "$root"
@@ -346,8 +343,55 @@ group_tdd2() {
   expect "tdd2: a gone search that errors is refused" 1 '^refused 1\.5: its search did not run cleanly \(exit 2\)$' run_tdd2
   expect "tdd2: a duplicate of another sprint task is refused" 1 '^refused 1\.6: a duplicate must serve the same sprint task as 1\.1$' run_tdd2
   expect "tdd2: a grep anywhere in a command is refused" 1 '^refused 1\.7: a grep of the source is no test$' run_tdd2
-  expect "tdd2: a command repeated after ./ is refused" 1 '^refused 1\.8: repeats the test of 1\.1$' run_tdd2
   expect "tdd2: the throwaway worktrees are removed" 0 '^none$' sh -c "cd '$work/tdd2' && test \$(git worktree list | wc -l) -eq 1 && echo none"
+}
+
+# tdd_shared_repo DIR: tasks sharing one command, as tasks do when their rows
+# live in one test file. check_s.sh passes at the base: task 2.1 adds a row
+# its fix satisfies (s1.txt), task 2.2, whose command is written with "./",
+# adds another after 2.1's fix (s2.txt). check_t.sh already fails at the
+# base, another task's pending row (t0.txt): tasks 2.3 and 2.4 share it, so
+# their red commits fail by that row and not by their own. Task 2.5 names a
+# command of its own that does not exist before its red commit.
+tdd_shared_repo() {
+  mkdir -p "$1" && cd "$1" && git_q init -q && echo base > README && printf 'true\n' > check_s.sh && printf 'test -f t0.txt\n' > check_t.sh && commit_all "chore: base" && git_q tag base
+  printf 'test -f s1.txt\n' > check_s.sh && commit_all "test(t2-1): require s1.txt"
+  echo s1 > s1.txt && commit_all "feat(t2-1): add s1.txt"
+  printf 'test -f s1.txt && test -f s2.txt\n' > check_s.sh && commit_all "test(t2-2): require s2.txt"
+  echo s2 > s2.txt && commit_all "feat(t2-2): add s2.txt"
+  printf 'test -f t0.txt && test -f t3.txt\n' > check_t.sh && commit_all "test(t2-3): require t3.txt"
+  echo t3 > t3.txt && commit_all "feat(t2-3): add t3.txt"
+  printf 'test -f t0.txt && test -f t3.txt && test -f t4.txt\n' > check_t.sh && commit_all "test(t2-4): require t4.txt"
+  echo t4 > t4.txt && commit_all "feat(t2-4): add t4.txt"
+  printf 'test -f u.txt\n' > check_u.sh && commit_all "test(t2-5): require u.txt"
+  echo u > u.txt && commit_all "feat(t2-5): add u.txt"
+  mkdir -p openspec/changes/c
+  cat > openspec/changes/c/tasks.md <<'EOF2'
+# Tasks
+
+- [x] 2.1 add s1 (test: sh check_s.sh)
+- [x] 2.2 add s2 (test: sh ./check_s.sh)
+- [x] 2.3 add t3 (test: sh check_t.sh)
+- [x] 2.4 add t4 (test: sh check_t.sh)
+- [x] 2.5 add u (test: sh check_u.sh)
+EOF2
+  commit_all "docs: tasks"
+  cd "$root"
+}
+
+# A command several tasks name is confirmed when it also passes at the parent
+# of each task's red commit, so the red fails by the task's own rows; a command
+# one task names is checked as before.
+group_tdd_shared() {
+  tdd_shared_repo "$work/tdd-shared"
+  run_shared() { (cd "$work/tdd-shared" && BASE=base WORKFLOW_STATE="$work/tdd-shared-state" sh "$wsh" tdd c "$@"); }
+  expect "tdd-shared: a shared command that passes at its red commit's parent is confirmed" 1 '^confirmed 2\.1$' run_shared
+  expect "tdd-shared: a shared command written with ./ is confirmed too" 1 '^confirmed 2\.2$' run_shared
+  expect "tdd-shared: a shared command that already fails at its red commit's parent is refused" 1 '^refused 2\.3: its shared test fails at the parent of its red commit' run_shared
+  expect "tdd-shared: the second task of a pending shared command is refused too" 1 '^refused 2\.4: its shared test fails at the parent of its red commit' run_shared
+  expect "tdd-shared: a command only one task names is checked as before, its file absent at the parent" 1 '^confirmed 2\.5$' run_shared
+  expect "tdd-shared: tdd CHANGE ID checks a shared task alone" 0 '^confirmed 2\.2$' run_shared 2.2
+  expect "tdd-shared: the throwaway worktrees are removed" 0 '^none$' sh -c "cd '$work/tdd-shared' && test \$(git worktree list | wc -l) -eq 1 && echo none"
 }
 
 group_checks2() {
@@ -2778,7 +2822,7 @@ group_tdd_wait_dead() {
 # One-time checks of a migration, run only by name (tdd proves their
 # tasks so): they read files outside TOOLS_RE or pin content the planner
 # moves, so the default run never fails on them: tidy3 v1-records refs v1-design round15 config-yaml max-reviews-readme.
-for g in ${*:-sprint-check open tdd outcome pr message preflight loop runner wiring agents wait docs tdd2 checks2 open2 stages wiring2 guard docs2 guard2 checks3 wiring3 round3 docs3 round4 final round7 round8 review2 review3 claude conventions prdoc makehelp claude2 moved2 claude3 refs2 gates2 claude4 scope2 gates3 v1-process v1-tools v1-gates origin2 origin3 lanes2 origin4 migration origin5 tidy4 moved3 simplify origin6 origin7 origin8 round10 round11 round12 round13 round14 round16 round17 round18 round20 round21 round22 round23 round24 round25 round26 round27 round28 round29 trim rename round1 keeppin round2 round3b round4b round5b merge-agent merge-guard merge-reads merge-docs merge-allow review-settled resume-head body-words verify-tdd verify-refusal tdd-red title-quote put-refused settled-check tdd-red-file tdd-red-path tasks-superseded map-agents verify-docs tdd-docs review-docs reviewer-agent reviewer-clean branch-subjects settled-docs settled-docs-kept settled-exact settled-runner contributor-clean allow-narrow late-review-tree review-loop-docs tdd-header review-loop-claude proposal-archived proposal-line28 settled-trusted subjects-clean no-hook settled-trust-docs script-subjects map-no-hook settled-stop settled-long proposal-round8 map-reviewer message-write archive-glob config-by-name max-reviews proposal-round9 tools-quiet map-contents runner-exit-line runner-exit-retry tdd-detached tdd-still-running runner-brace-retry resume-positional agent-output-retry agent-output-stop merge-verify-loop push-gate-fix-loop push-reviewed-head gates-copy-refresh pr-body-stale tdd-owner-doc tdd-owner-guard tdd-owner-start reviews-arg review-task-shape contributor-tier contributor-tier-docs tdd-empty-fail runner-miss-stop runner-fallback-trigger agent-output-error push-fix-no-pr tdd-wait-dead}; do
+for g in ${*:-sprint-check open tdd outcome pr message preflight loop runner wiring agents wait docs tdd2 checks2 open2 stages wiring2 guard docs2 guard2 checks3 wiring3 round3 docs3 round4 final round7 round8 review2 review3 claude conventions prdoc makehelp claude2 moved2 claude3 refs2 gates2 claude4 scope2 gates3 v1-process v1-tools v1-gates origin2 origin3 lanes2 origin4 migration origin5 tidy4 moved3 simplify origin6 origin7 origin8 round10 round11 round12 round13 round14 round16 round17 round18 round20 round21 round22 round23 round24 round25 round26 round27 round28 round29 trim rename round1 keeppin round2 round3b round4b round5b merge-agent merge-guard merge-reads merge-docs merge-allow review-settled resume-head body-words verify-tdd verify-refusal tdd-red title-quote put-refused settled-check tdd-red-file tdd-red-path tasks-superseded map-agents verify-docs tdd-docs review-docs reviewer-agent reviewer-clean branch-subjects settled-docs settled-docs-kept settled-exact settled-runner contributor-clean allow-narrow late-review-tree review-loop-docs tdd-header review-loop-claude proposal-archived proposal-line28 settled-trusted subjects-clean no-hook settled-trust-docs script-subjects map-no-hook settled-stop settled-long proposal-round8 map-reviewer message-write archive-glob config-by-name max-reviews proposal-round9 tools-quiet map-contents runner-exit-line runner-exit-retry tdd-detached tdd-still-running runner-brace-retry resume-positional agent-output-retry agent-output-stop merge-verify-loop push-gate-fix-loop push-reviewed-head gates-copy-refresh pr-body-stale tdd-owner-doc tdd-owner-guard tdd-owner-start reviews-arg review-task-shape contributor-tier contributor-tier-docs tdd-empty-fail runner-miss-stop runner-fallback-trigger agent-output-error push-fix-no-pr tdd-wait-dead tdd-shared}; do
   fn="group_$(printf '%s' "$g" | tr '-' '_')"
   before=$total
   if command -v "$fn" > /dev/null 2>&1; then
