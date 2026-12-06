@@ -1329,6 +1329,7 @@ Rules: docs/conventions.md Testing; `docs/architecture.md`, Concurrency.
 - `test/drivers_program_job_long.rb`
 - `test/drivers_program_task.rb`
 - `test/drivers_program_task_cancel.rb`
+- `test/drivers_reading_rebuild.rb`
 - `test/drivers_socket_probe.rb`
 - `test/ports_async.rb`
 - `test/ports_async_abandon.rb`

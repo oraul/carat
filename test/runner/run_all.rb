@@ -143,6 +143,7 @@ require_relative "../drivers_program_job_continuation"
 require_relative "../drivers_program_job_long"
 require_relative "../drivers_program_task"
 require_relative "../drivers_program_task_cancel"
+require_relative "../drivers_reading_rebuild"
 require_relative "../drivers_socket_probe"
 require_relative "../editor_buffers"
 require_relative "../editor_case_operators"
@@ -429,6 +430,7 @@ when "drivers_program_job_continuation" then DriversProgramJobContinuationTest.m
 when "drivers_program_job_long" then DriversProgramJobLongTest.main
 when "drivers_program_task" then DriversProgramTaskTest.main
 when "drivers_program_task_cancel" then DriversProgramTaskCancelTest.main
+when "drivers_reading_rebuild" then DriversReadingRebuildTest.main
 when "drivers_socket_probe" then DriversSocketProbeTest.main
 when "editor_buffers" then EditorBuffersTest.main
 when "editor_case_operators" then EditorCaseOperatorsTest.main
