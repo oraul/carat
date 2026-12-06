@@ -3,11 +3,8 @@ require_relative "../../domain/buffer"
 require_relative "../../domain/buffer_list"
 require_relative "../../domain/keymap"
 require_relative "../../domain/markdown_text"
-require_relative "../../domain/docs_surface"
-require_relative "../../domain/color_depth"
-require_relative "../../ports/terminal_port"
+require_relative "format_reading"
 require_relative "../outcome"
-require_relative "format_docs"
 
 module Carat
   module UseCases
@@ -43,15 +40,13 @@ module Carat
       private_constant :NOT_MARKDOWN, :CLOSED
 
       attr_reader :buffers #: Domain::BufferList
-      attr_reader :format_docs #: FormatDocs
-      attr_reader :terminal #: Ports::TerminalPort
+      attr_reader :format_reading #: FormatReading
       attr_reader :keymap #: Domain::Keymap
 
-      #: (buffers: Domain::BufferList, format_docs: FormatDocs, terminal: Ports::TerminalPort, locked: String, keymap: Domain::Keymap) -> void
-      def initialize(buffers:, format_docs:, terminal:, locked:, keymap:)
+      #: (buffers: Domain::BufferList, format_reading: FormatReading, locked: String, keymap: Domain::Keymap) -> void
+      def initialize(buffers:, format_reading:, locked:, keymap:)
         @buffers = buffers
-        @format_docs = format_docs
-        @terminal = terminal
+        @format_reading = format_reading
         @locked = locked
         @keymap = keymap
       end
@@ -66,43 +61,26 @@ module Carat
         line = window.cursor.row
         offset = line - window.top
         text = Domain::MarkdownText.gather(source.lines, Domain::MarkdownText::READING_RAW_LIMIT)
-        band = !@terminal.no_color? && @terminal.colors > Domain::ColorDepth::COLORS_16
-        docs = @format_docs.call(state, text, Domain::MarkdownText::READING_RAW_LIMIT, Domain::MarkdownText::READING_ROW_LIMIT, Domain::DocsSurface.reading(window.width, band))
+        docs = @format_reading.call(state, text, window.width)
         buffer = Domain::Buffer.from_docs(docs.texts, docs.styles)
         buffer.owner = Domain::Buffer::READING_OWNER
         buffer.outline = docs.outline
         buffer.sources = docs.sources
         buffer.figures = docs.figures
+        buffer.built_width = window.width
+        buffer.built_save = source.saved_change
+        buffer.origin = source
         buffer.locked = @locked
         buffer.keymap = @keymap
         buffer.title = Domain::Buffer::READING_TITLE + path
         @buffers.load(buffer)
-        row = row_of(docs, line)
+        row = docs.row_of_line(line)
         window.cursor.move_to(row, 0)
         window.scroll_top_to(row - offset, buffer.line_count)
         Outcome.none
       end
 
       private
-
-      # The first row drawn from the greatest source line at most line, a
-      # blank row left out (it stands before the block whose line it
-      # carries), 0 when no row is drawn from any.
-      #: (Domain::DocsText, Integer) -> Integer
-      def row_of(docs, line)
-        found = 0
-        best = -1
-        row = 0
-        while row < docs.count
-          from = docs.source(row)
-          if from <= line && from > best && !docs.line(row).empty?
-            best = from
-            found = row
-          end
-          row += 1
-        end
-        found
-      end
 
       # Whether row is the first row of the view drawn from its source
       # line, blank rows left out.

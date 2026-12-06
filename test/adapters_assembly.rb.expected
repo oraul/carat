@@ -15,7 +15,7 @@ ok   the input controller holds the one ShowHover and the key handler the one Fo
 ok   the definition request
 ok   the input controller holds the one ShowDefinition and the key handler the one FollowDefinition
 ok   ShowDefinition holds the one pick list keymap
-ok   ToggleReading holds the one reading keymap and EditReadingSource the one ToggleReading and LastChange
+ok   ToggleReading holds the one reading keymap and FormatReading, and EditReadingSource the one ToggleReading and LastChange
 ok   the one target visitor
 ok   the one definition float opener
 ok   the open float use case, in the definitions

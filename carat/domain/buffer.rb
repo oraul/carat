@@ -76,9 +76,13 @@ module Carat
     # buffer), which the row ruler reads. locked is the message shown when an
     # edit of the buffer is refused, "" for a buffer that may be edited (a
     # reading view is locked), and refused says that splice refused an edit
-    # since the last command reported it. A Struct record: mutable, with a reader and a
-    # writer per member.
-    class Buffer < Struct.new(:lines, :path, :line_ending, :saved_change, :owner, :title, :keymap, :sign_layers, :changes, :id, :transaction, :last_transaction, :closed_count, :feed, :undo, :filetype, :syntax, :syntax_cache, :global_marks, :last_cursor, :diagnostics, :diagnostic_marks, :styles, :readonly, :listed, :fold_lists, :marked_folds, :marked_fold_copies, :marked_row, :outline, :sources, :figures, :locked, :refused, keyword_init: true)
+    # since the last command reported it, built_width the width of the window a
+    # reading view was formatted for (0 for every other buffer), built_save the
+    # source's saved_change when it was formatted, and origin the source buffer
+    # (nil for every other buffer): the rebuild compares the first two with the
+    # width its window has now and the source's write. A Struct record: mutable,
+    # with a reader and a writer per member.
+    class Buffer < Struct.new(:lines, :path, :line_ending, :saved_change, :owner, :title, :keymap, :sign_layers, :changes, :id, :transaction, :last_transaction, :closed_count, :feed, :undo, :filetype, :syntax, :syntax_cache, :global_marks, :last_cursor, :diagnostics, :diagnostic_marks, :styles, :readonly, :listed, :fold_lists, :marked_folds, :marked_fold_copies, :marked_row, :outline, :sources, :figures, :locked, :refused, :built_width, :built_save, :origin, keyword_init: true)
       # @rbs @lines: Array[String]
       # @rbs @path: String?
       # @rbs @line_ending: String
@@ -113,6 +117,9 @@ module Carat
       # @rbs @figures: Array[bool]
       # @rbs @locked: String
       # @rbs @refused: bool
+      # @rbs @built_width: Integer
+      # @rbs @built_save: Integer
+      # @rbs @origin: Buffer?
 
       # Every member is stored through its writer after super(), so the
       # empty sign list takes the pinned type: Spinel's keyword super of a
@@ -157,6 +164,9 @@ module Carat
         self.figures = NO_FIGURES
         self.locked = ""
         self.refused = false
+        self.built_width = 0
+        self.built_save = 0
+        self.origin = nil
       end
 
       # Has splice move folds, a window's, with every edit; once only.
@@ -315,6 +325,24 @@ module Carat
       #: () -> bool
       def reading?
         owner == READING_OWNER
+      end
+
+      # Gives a reading view the text of a new build in place: its rows,
+      # styles, outline, sources, and figures, formatted for a window of the
+      # width given. No edit of the lines is made (the lock stays), so no
+      # change is recorded; the change count moves, so what reads it sees a
+      # new text, and the view stays unmodified.
+      #: (DocsText, Integer, Integer) -> void
+      def show_docs(docs, width, saved)
+        self.lines = docs.texts
+        self.styles = docs.styles
+        self.outline = docs.outline
+        self.sources = docs.sources
+        self.figures = docs.figures
+        self.built_width = width
+        self.built_save = saved
+        self.changes = changes + 1
+        self.saved_change = changes
       end
 
       # The source line the row ruler spans when the cursor is on row: the

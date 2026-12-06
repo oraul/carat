@@ -75,7 +75,7 @@ module AdaptersAssemblyTest
     ]), "the definition request")
     t.assert_equal([true, true, true], [a.controller.show_definition.equal?(a.show_definition), a.handle_key.follow_definition.equal?(a.follow_definition), a.show_definition.visit_target.equal?(a.visit_target)], "the input controller holds the one ShowDefinition and the key handler the one FollowDefinition")
     t.assert_true(a.show_definition.pick_keymap.equal?(a.pick_keymap), "ShowDefinition holds the one pick list keymap")
-    t.assert_equal([true, true, true], [a.toggle_reading.keymap.equal?(a.reading_keymap), a.edit_reading_source.toggle_reading.equal?(a.toggle_reading), a.edit_reading_source.last_change.equal?(a.last_change)], "ToggleReading holds the one reading keymap and EditReadingSource the one ToggleReading and LastChange")
+    t.assert_equal([true, true, true, true], [a.toggle_reading.keymap.equal?(a.reading_keymap), a.toggle_reading.format_reading.equal?(a.format_reading), a.edit_reading_source.toggle_reading.equal?(a.toggle_reading), a.edit_reading_source.last_change.equal?(a.last_change)], "ToggleReading holds the one reading keymap and FormatReading, and EditReadingSource the one ToggleReading and LastChange")
     t.assert_equal([], strangers(a.visit_target, [["show_definition", a.show_definition.visit_target], ["choose_definition", a.choose_definition.visit_target]]), "the one target visitor")
     t.assert_equal([], strangers(a.open_definition_float, [["visit_target", a.visit_target.open_definition_float], ["show_definition", a.show_definition.open_definition_float]]), "the one definition float opener")
     t.assert_equal([], strangers(a.open_float, [["open_definition_float", a.open_definition_float.open_float]]), "the open float use case, in the definitions")
@@ -204,11 +204,11 @@ module AdaptersAssemblyTest
     t.assert_equal([true, true], [a.notices.message_history.equal?(a.message_history), a.state.message_history.equal?(a.message_history)], "the notifications and the state keep the one message history")
     t.assert_equal([], strangers(a.arrange_view, [["handle_key", a.handle_key.arrange_view]]), "the arrange view use case")
     t.assert_equal([], strangers(a.plugins.syntax, [["highlight_view", a.highlight_view.syntax], ["format_docs", a.format_docs.syntax]]), "the plugins as tokenizers")
-    t.assert_equal([], strangers(a.format_docs, [["show_hover", a.show_hover.format_docs], ["show_docs", a.show_completion.show_docs.format_docs], ["toggle_reading", a.toggle_reading.format_docs]]), "the one documentation formatter")
+    t.assert_equal([], strangers(a.format_docs, [["show_hover", a.show_hover.format_docs], ["show_docs", a.show_completion.show_docs.format_docs], ["format_reading", a.format_reading.format_docs]]), "the one documentation formatter")
     t.assert_equal([], strangers(a.plugins.registry, [["plugin_syntax", a.plugins.syntax.registry]]), "the plugin registry, in the tokenizer part")
 
     # Each port is one instance too.
-    t.assert_equal([], strangers(h.terminal, [["assembly", a.terminal], ["controller", a.controller.terminal], ["screen_presenter", a.screen_presenter.terminal], ["toggle_reading", a.toggle_reading.terminal]]), "the terminal port")
+    t.assert_equal([], strangers(h.terminal, [["assembly", a.terminal], ["controller", a.controller.terminal], ["screen_presenter", a.screen_presenter.terminal], ["format_reading", a.format_reading.terminal]]), "the terminal port")
     t.assert_equal([], strangers(h.clock, [["assembly", a.clock], ["controller", a.controller.clock], ["dispatcher", a.dispatcher.clock], ["walk_history", a.walk_history.clock], ["list_undo", a.list_undo.clock], ["services", a.services.clock]]), "the clock port")
     t.assert_equal([], strangers(h.files, [["assembly", a.files], ["open_file", a.open_file.files], ["complete_command_line", a.complete_command_line.files], ["save_file", a.save_file.files], ["probe_path", a.probe_path.files], ["make_path", host.make_path.files],
       ["resolve_inside", host.make_path.resolve_inside.files], ["rename_path", host.rename_path.files], ["delete_path", host.delete_path.files], ["file_requests", host.file_requests.files],

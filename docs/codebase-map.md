@@ -684,6 +684,7 @@ Rules: `docs/architecture.md`, Use cases.
 - `carat/use_cases/docs/follow_hover.rb`: `FollowHover`
 - `carat/use_cases/docs/follow_signature.rb`: `FollowSignature`
 - `carat/use_cases/docs/format_docs.rb`: `FormatDocs`
+- `carat/use_cases/docs/format_reading.rb`: `FormatReading`
 - `carat/use_cases/docs/pin_hover.rb`: `PinHover`
 - `carat/use_cases/docs/request_hover.rb`: `RequestHover`
 - `carat/use_cases/docs/request_signature.rb`: `RequestSignature`
@@ -720,6 +721,8 @@ Rules: `docs/architecture.md`, Adapters.
 - `carat/adapters/idle_task.rb`: `IdleTask`
 - `carat/adapters/input_controller.rb`: `InputController`
 - `carat/adapters/key_decoder.rb`: `KeyDecoder`
+- `carat/adapters/reading_rebuild.rb`: `ReadingRebuild`
+- `carat/adapters/reading_task.rb`: `ReadingTask`
 
 ### Presenters
 

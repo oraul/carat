@@ -105,6 +105,25 @@ module Carat
         sources[row]
       end
 
+      # The first row drawn from the greatest source line at most line, a
+      # blank row left out (it stands before the block whose line it
+      # carries), 0 when no row is drawn from any.
+      #: (Integer) -> Integer
+      def row_of_line(line)
+        found = 0
+        best = -1
+        row = 0
+        while row < texts.length
+          from = sources[row]
+          if from <= line && from > best && !texts[row].empty?
+            best = from
+            found = row
+          end
+          row += 1
+        end
+        found
+      end
+
       # Records that the text added to row from column col on came from
       # source line line.
       #: (Integer, Integer, Integer) -> void

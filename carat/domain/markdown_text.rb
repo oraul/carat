@@ -55,6 +55,10 @@ module Carat
       ASCII_RULE = "--------------------"
       READING_RAW_LIMIT = 262_144
       READING_ROW_LIMIT = 10_000
+      # The most bytes of a source the reading view formats in one step when
+      # it is rebuilt: about a frame of work; a larger one is formatted in
+      # slices.
+      REBUILD_INLINE_BYTES = 32_768
       PUNCTUATION = '!"#$%&\'()*+,-./:;<=>?@[\\]^_`{|}~'
       SYNTAX_LIMIT = 32
       BOX = ["┌", "┬", "┐", "├", "┼", "┤", "└", "┴", "┘", "─", "│"]
