@@ -14,7 +14,7 @@
 ## 3. The shared groups (sprint task 4)
 
 - [x] 4.1 Retune FloatTitle, PmenuMatch, MarkupRaw, EndOfBuffer, and add StartSparkle and Shadow to GROUPS [sprint 4] (test: make test-one T=test/domain_theme_groups.rb)
-- [ ] 4.2 Draw the NORMAL pill quiet and the status bar's quiet segments in STATUS_DIM [sprint 4] (test: make test-one T=test/adapters_status_bar.rb)
+- [x] 4.2 Draw the NORMAL pill quiet and the status bar's quiet segments in STATUS_DIM [sprint 4] (test: make test-one T=test/adapters_status_bar.rb)
 - [ ] 4.3 Draw the start screen's sparkle in MARK [sprint 4] (test: make test-one T=test/editor_start_screen.rb)
 - [ ] 4.4 Draw the reading view's code band on BAND with a FAINT label and no cursor-line tint [sprint 4] (test: make test-one T=test/domain_reading_band_ground.rb)
 
