@@ -20,7 +20,7 @@
 
 ## 4. The icon set (sprint task 5)
 
-- [ ] 5.1 Draw seven unicode icon changes and the changed sign's own shape [sprint 5] (test: make test-one T=test/domain_icons.rb)
+- [x] 5.1 Draw seven unicode icon changes and the changed sign's own shape [sprint 5] (test: make test-one T=test/domain_icons.rb)
 - [ ] 5.2 Give the nerd method, function, and constructor kinds their own glyphs [sprint 5] (test: make test-one T=test/domain_icons_nerd_kinds.rb)
 - [ ] 5.3 Draw file icons in DIM and folders in FAINT [sprint 5] (test: make test-one T=test/domain_theme_icons.rb)
 
