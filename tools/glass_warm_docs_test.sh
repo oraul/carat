@@ -4,7 +4,7 @@
 # the quiet NORMAL pill, and the tree and the missing REPLACE pill said where they belong.
 # It reads docs/design.md, docs/compatibility.md, and the header comments the look touched. tools/tools_test.sh runs only its refusals, in an empty directory.
 # It pins the wording by design, red before the rewrite; a reworded file updates its anchors.
-# Usage: sh tools/glass_warm_docs_test.sh [GROUP...]   with no group, every group runs; groups: design compat status-comment api-comment tasks
+# Usage: sh tools/glass_warm_docs_test.sh [GROUP...]   with no group, every group runs; groups: design compat status-comment api-comment tasks accent-comments
 set -u
 DESIGN=docs/design.md
 STATUS_BAR=carat/adapters/status_bar.rb
@@ -138,6 +138,16 @@ group_tasks() {
   says "the note under 7.1" "stands on 4.2's proof" "$note"
 }
 
+# group_accent_comments: the comments that called the PmenuMatch accent a sapphire bar name it by role,
+# the accent, clay under carat-dark and carat-light.
+group_accent_comments() {
+  for file in carat/plugins/finder/plugin.rb carat/use_cases/discovery/show_key_hints.rb; do
+    whole=$(cat "$file" 2>/dev/null | tr '\n' ' ' | sed -e 's/ *# */ /g' -e 's/  */ /g')
+    unsays "$file" "sapphire" "$whole"
+    says "$file" "clay under carat-dark and carat-light" "$whole"
+  done
+}
+
 groups=${*:-design}
 for g in $groups; do
   case $g in
@@ -146,6 +156,7 @@ for g in $groups; do
     status-comment) group_status_comment ;;
     api-comment) group_api_comment ;;
     tasks) group_tasks ;;
+    accent-comments) group_accent_comments ;;
     *) echo "unknown group: $g"; exit 2 ;;
   esac
 done
