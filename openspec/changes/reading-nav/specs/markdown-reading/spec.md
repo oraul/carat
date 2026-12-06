@@ -231,6 +231,10 @@ The reading view SHALL keep, for each inline link `[text](target)` of the Markdo
 - **WHEN** a link's target holds balanced parentheses, as in `[x](a_(b).md)`, or its angle-bracket form holds a closing parenthesis, as in `[x](<a).md>)`
 - **THEN** the kept target is `a_(b).md` or `a).md`, the link ends at the parenthesis that balances the first
 
+#### Scenario: An angle-bracket target with an escaped bracket
+- **WHEN** a link's angle-bracket target holds a backslash-escaped `>`, as in `[x](<a\>b>)`
+- **THEN** the kept target is `a>b`: the target ends at the first `>` no backslash escapes, the same one the link's end is found past
+
 #### Scenario: A footnote mark and its note keep their places
 - **WHEN** a text holds a footnote reference and the note it names
 - **THEN** the mark's row and columns hold the reference and the note's row holds the number of the note
@@ -277,6 +281,10 @@ In normal mode of a reading view `]l` SHALL move the cursor to the first cell of
 #### Scenario: Coming back releases the view followed from
 - **WHEN** `<C-o>` brings a window back to the view a link was followed from, and a buffer switch then leaves it
 - **THEN** the view leaves the buffer list as any other scratch buffer, since it is no longer kept
+
+#### Scenario: Kept views are bounded
+- **WHEN** links are followed one after another, from a reading view to a reading view, more times than the buffer list keeps views
+- **THEN** the oldest views followed from leave the buffer list as scratch buffers, so the list never holds more than eight of them whatever the walk back is
 
 #### Scenario: A footnote jump
 - **WHEN** `gd` is typed on a footnote's mark, then `<C-o>`

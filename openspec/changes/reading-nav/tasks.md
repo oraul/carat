@@ -47,3 +47,9 @@
 
 - [x] 9.1 Link target is cut at the first closing parenthesis (finding: Link target is cut at the first closing parenthesis) [review] (test: make test-one T=test/domain_reading_link_parens.rb)
 - [x] 9.2 A followed-from reading view stays kept after <C-o> brings it back (finding: A followed-from reading view stays kept after <C-o> brings it back) [review] (test: make test-one T=test/use_cases_reading_kept.rb)
+
+## 10. Review round 2
+
+- [ ] 10.1 LinkTarget.of and LinkTarget.close disagree on a backslash in an angle target (finding: LinkTarget.of and LinkTarget.close disagree on a backslash in an angle target) [review] (test: make test-one T=test/domain_reading_link_angle.rb)
+- [ ] 10.2 A followed-from reading view stays kept in the list when the walk back is not <C-o> (finding: A followed-from reading view stays kept in the list when the walk back is not <C-o>) [review] (test: make test-one T=test/use_cases_reading_kept_cap.rb)
+- [ ] 10.3 The Utf8.boundary on the fallback search is a no-op and has no test (finding: The Utf8.boundary on the fallback search is a no-op and has no test) [review] (test: make test-one T=test/domain_link_target_close.rb)
