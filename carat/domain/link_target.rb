@@ -28,6 +28,42 @@ module Carat
         marked(text)
       end
 
+      # The byte index of the parenthesis that ends a target which starts
+      # at from, just after the "(" of [text](target); -1 for none. An
+      # angle-bracket form is passed whole, so a ")" inside it is part of
+      # the target; after it parentheses are counted, so a balanced pair
+      # stays in the target, and a backslash skips the byte it escapes. A
+      # target whose parentheses never balance ends at the first ")".
+      #: (String, Integer) -> Integer
+      def self.close(text, from)
+        len = text.bytesize
+        i = from
+        i += 1 while i < len && (text.getbyte(i).to_i == 0x20 || text.getbyte(i).to_i == 0x09)
+        if i < len && text.getbyte(i).to_i == 0x3C
+          i += 1
+          while i < len && text.getbyte(i).to_i != 0x3E
+            i += 1 if text.getbyte(i).to_i == 0x5C
+            i += 1
+          end
+          i += 1
+        end
+        depth = 0
+        while i < len
+          b = text.getbyte(i).to_i
+          if b == 0x5C
+            i += 1
+          elsif b == 0x28
+            depth += 1
+          elsif b == 0x29
+            return i if depth == 0
+            depth -= 1
+          end
+          i += 1
+        end
+        first = text.byteindex(")", from)
+        first.nil? ? -1 : first.to_i
+      end
+
       # The text with each bidirectional control written as <U+XXXX>.
       #: (String) -> String
       def self.marked(text)

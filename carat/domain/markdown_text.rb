@@ -1933,9 +1933,9 @@ module Carat
               i += 1
             end
           elsif b == 0x5D && open && text.getbyte(i + 1).to_i == 0x28 && closes
-            found = text.byteindex(")", Utf8.boundary(text, i + 2))
+            found = LinkTarget.close(text, Utf8.boundary(text, i + 2))
             open = false
-            if found.nil?
+            if found < 0
               closes = false
               out << "["
               out << link
@@ -1950,13 +1950,13 @@ module Carat
               doc.add_span(at, col, col + link_cols, Highlight::MARKUP_QUOTE)
               out << link
               col += link_cols
-              i = found.to_i + 1
+              i = found + 1
             else
               doc.add_span(at, col, col + link_cols, Highlight::MARKUP_LINK)
-              doc.add_link(at, col, col + link_cols, 0, LinkTarget.of(text.byteslice(i + 2, found.to_i - i - 2).to_s)) if reading
+              doc.add_link(at, col, col + link_cols, 0, LinkTarget.of(text.byteslice(i + 2, found - i - 2).to_s)) if reading
               out << link
               col += link_cols
-              i = found.to_i + 1
+              i = found + 1
             end
           elsif b == 0x5D && open
             out << "["
