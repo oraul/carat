@@ -14,4 +14,4 @@ The palette branch (feature/glass-warm-palette) holds a reviewed implementation 
 
 ## Risks
 
-- `.claude/agents/reviewer.md` still lists a test that "reuses another task's command" among the code review's findings; a reviewer could raise a shared command until the user decides otherwise.
+- `.claude/agents/reviewer.md` lists a test that reuses another task's command among the code review's findings; review task 3.2 rewords it to flag a reused command unless tdd confirms each sharing task, so the reviewer's scope keeps every case tdd would refuse.
