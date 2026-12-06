@@ -1277,6 +1277,7 @@ Rules: docs/conventions.md Testing.
 - `test/domain_reading_code.rb`
 - `test/use_cases_reading_colour.rb`
 - `test/use_cases_reading_guard.rb`
+- `test/use_cases_reading_keys.rb`
 - `test/use_cases_reading_position.rb`
 - `test/domain_reading_rules.rb`
 - `test/domain_reading_footnotes.rb`

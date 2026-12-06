@@ -285,6 +285,7 @@ require_relative "../use_cases_plugin_syntax"
 require_relative "../use_cases_plugins"
 require_relative "../use_cases_reading_colour"
 require_relative "../use_cases_reading_guard"
+require_relative "../use_cases_reading_keys"
 require_relative "../use_cases_reading_position"
 require_relative "../use_cases_toggle_reading"
 
@@ -569,6 +570,7 @@ when "use_cases_plugin_syntax" then UseCasesPluginSyntaxTest.main
 when "use_cases_plugins" then UseCasesPluginsTest.main
 when "use_cases_reading_colour" then UseCasesReadingColourTest.main
 when "use_cases_reading_guard" then UseCasesReadingGuardTest.main
+when "use_cases_reading_keys" then UseCasesReadingKeysTest.main
 when "use_cases_reading_position" then UseCasesReadingPositionTest.main
 when "use_cases_toggle_reading" then UseCasesToggleReadingTest.main
 else

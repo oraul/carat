@@ -1,0 +1,19 @@
+ok   q leaves the view for the source
+ok   i opens the source before the cursor in insert mode
+ok   a opens the source after the cursor in insert mode
+ok   o opens the source on a new line below in insert mode
+ok   i on a list item opens its line
+ok   q on a list item returns to its line
+ok   o on the title opens a line below it
+ok   o on an indented paragraph takes its indent
+ok   q changes no text
+ok   i types before the cursor
+ok   a types after the cursor
+ok   o types on a new line
+ok   one undo takes the whole typing of i back
+ok   one undo takes the whole typing of a back
+ok   one undo takes the new line of o and its typing back
+ok   the dot command repeats the insert
+ok   q in the source is no reading key and leaves the source as it was
+ok   a in the source is the editor's append
+use_cases_reading_keys: 18 passed, 0 failed
