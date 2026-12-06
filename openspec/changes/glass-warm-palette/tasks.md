@@ -49,7 +49,7 @@
 ## 8. Findings of review round 2
 
 - [x] 13.1 Code comments still call the PmenuMatch accent a sapphire bar (finding: Code comments still call the PmenuMatch accent a sapphire bar) [review] (test: sh tools/glass_warm_docs_test.sh accent-comments)
-- [ ] 13.2 The tasks group of glass_warm_docs_test.sh has no refusal row in tools_test.sh (finding: The tasks group of glass_warm_docs_test.sh has no refusal row in tools_test.sh) [review] (test: sh tools/tools_test.sh)
+- [x] 13.2 The tasks group of glass_warm_docs_test.sh has no refusal row in tools_test.sh (finding: The tasks group of glass_warm_docs_test.sh has no refusal row in tools_test.sh) [review] (test: sh tools/tools_test.sh)
 
 ## Deferred by the delivery
 
