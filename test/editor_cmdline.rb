@@ -30,10 +30,10 @@ module EditorCmdlineTest
     h = editor(files_with("ab\n"))
     h.type(":")
     t.assert_equal([:cmdline, ":"], [h.mode, h.message_row], "colon enters command-line mode")
-    t.assert_equal([9, 1], [h.frame.cursor_row, h.frame.cursor_col], "cursor after the colon")
+    t.assert_equal([9, 2], [h.frame.cursor_row, h.frame.cursor_col], "cursor after the colon")
     h.type("wx<BS>")
     t.assert_equal(":w", h.message_row, "typing and correcting")
-    t.assert_equal([9, 2], [h.frame.cursor_row, h.frame.cursor_col], "cursor after the text")
+    t.assert_equal([9, 3], [h.frame.cursor_row, h.frame.cursor_col], "cursor after the text")
     h.type("<BS><BS>")
     t.assert_equal([:normal, ""], [h.mode, h.message_row], "backspace on an empty command line leaves")
     h.type(":")
@@ -56,7 +56,7 @@ module EditorCmdlineTest
     h.type(":foo<CR>")
     t.assert_equal("✖ E492: Not an editor command: foo", h.message_row, "unknown command reports E492")
     t.assert_equal(:normal, h.mode, "back in normal mode after an unknown command")
-    t.assert_equal([Carat::Domain::Highlight::DIAGNOSTIC_ERROR, Carat::Domain::Highlight::MESSAGE_ERROR], [h.frame.cell(9, 0).hl, h.frame.cell(9, 2).hl], "E492 is shown as an error, its icon and its code in the error groups")
+    t.assert_equal([Carat::Domain::Highlight::DIAGNOSTIC_ERROR, Carat::Domain::Highlight::MESSAGE_ERROR], [h.frame.cell(9, 1).hl, h.frame.cell(9, 3).hl], "E492 is shown as an error, its icon and its code in the error groups")
 
     # Write.
     h = editor(files_with("one\ntwo\n"))

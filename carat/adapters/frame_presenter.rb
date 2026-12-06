@@ -114,6 +114,9 @@ module Carat
       DIAGNOSTIC_GAP = 2
       ELLIPSIS = 0x2026
       HIT_ENTER = "Press ENTER or type command to continue"
+      # The column chrome text starts on: the command line's prompt, its
+      # message, and the glyph of an error; column 0 is left to fills.
+      CHROME_EDGE = 1
       PALETTE_PROMPT = Domain::Palette::PROMPT
       FAR = 1 << 30
       # The tokens of a closed fold's row: its text, cut at the label's
@@ -524,7 +527,7 @@ module Carat
           float = prompt_float(state)
           if float.nil?
             frame.cursor_row = rows - 1
-            frame.cursor_col = clamp(typed, cols - 1)
+            frame.cursor_col = clamp(CHROME_EDGE + typed, cols - 1)
           else
             # The query row is the float's first text row, the cursor in
             # its text area.
@@ -1211,11 +1214,11 @@ module Carat
       def paint_message_text(frame, frame_row, state)
         text = state.message
         unless state.message_error
-          frame.put(frame_row, 0, text, Domain::Highlight::MESSAGE_DIM)
+          frame.put(frame_row, CHROME_EDGE, text, Domain::Highlight::MESSAGE_DIM)
           return
         end
         set = @plain ? "ascii" : state.options.icons
-        col = frame.put(frame_row, 0, Domain::Icons.glyph("error", set), Domain::Highlight::DIAGNOSTIC_ERROR)
+        col = frame.put(frame_row, CHROME_EDGE, Domain::Icons.glyph("error", set), Domain::Highlight::DIAGNOSTIC_ERROR)
         col = frame.put(frame_row, col, " ", Domain::Highlight::DIAGNOSTIC_ERROR)
         code = error_code_length(text)
         col = frame.put_within(frame_row, col, text, Domain::Highlight::MESSAGE_ERROR, col + code) if code > 0
@@ -1246,7 +1249,7 @@ module Carat
         return unless search.tally_at?(cursor.row, cursor.col) && state.buffer.reading?
         label = search.tally_label
         start = cols - 1 - label.length
-        return if start <= Domain::DisplayWidth.text_width(state.message, 0) + 1
+        return if start <= CHROME_EDGE + Domain::DisplayWidth.text_width(state.message, 0) + 1
         frame.put(frame_row, start, label, Domain::Highlight::MESSAGE_DIM)
       end
 
@@ -1254,7 +1257,7 @@ module Carat
       def paint_message(frame, frame_row, cols, state)
         if state.mode == Domain::Mode::CMDLINE
           return unless prompt_float(state).nil?
-          col = frame.put(frame_row, 0, command_prefix(state), Domain::Highlight::MESSAGE_DIM)
+          col = frame.put(frame_row, CHROME_EDGE, command_prefix(state), Domain::Highlight::MESSAGE_DIM)
           frame.put(frame_row, col, state.cmdline, Domain::Highlight::NORMAL)
           return
         end

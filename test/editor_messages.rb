@@ -104,7 +104,7 @@ module EditorMessagesTest
     t.assert_equal(["E492: Not an editor command: foo", "E492: Not an editor command: bar", "Press ENTER or type command to continue"], listed(":foo<CR>:bar<CR>:mes<CR>"), "several entries are listed in order with the hit-enter prompt")
     h = editor(false)
     h.type(":messages all<CR>")
-    t.assert_equal(H::DIAGNOSTIC_ERROR, h.frame.hl_at(11, 0), "the refusal is an error")
+    t.assert_equal(H::DIAGNOSTIC_ERROR, h.frame.hl_at(11, 1), "the refusal is an error")
 
     # Scenario: A warning shows at the top right of a 60-column screen.
     h = editor(false)

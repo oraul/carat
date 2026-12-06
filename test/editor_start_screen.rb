@@ -180,7 +180,7 @@ module EditorStartScreenTest
     h = started("")
     6.times { h.wait }
     h.type(":")
-    t.assert_equal([false, ":"], [h.assembly.start_screen.showing, h.row(23)], "a key after the animation ends it and reaches the command line")
+    t.assert_equal([false, " :"], [h.assembly.start_screen.showing, h.row(23)], "a key after the animation ends it and reaches the command line")
     h.type("<Esc>")
     t.assert_equal(["   1", ""], [h.row(0), h.row(1)], "the window is drawn in full after the screen")
 

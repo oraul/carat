@@ -224,7 +224,7 @@ module EditorWindowsTest
     h = editor(4, 80)
     h.type("<C-w>s")
     t.assert_equal(1, h.window_count, "E36 leaves one window")
-    t.assert_equal(D::Highlight::DIAGNOSTIC_ERROR, h.frame.cell(3, 0).hl, "E36 is shown as an error")
+    t.assert_equal(D::Highlight::DIAGNOSTIC_ERROR, h.frame.cell(3, 1).hl, "E36 is shown as an error")
 
     # Files in the new window: rows are [label, keys, [paths, lines, modified]].
     t.table([

@@ -217,9 +217,12 @@ module Carat
         out
       end
 
+      # The message row's text from its chrome edge: the blank column 0
+      # left to fills is not part of it, so a message reads as typed.
       #: () -> String
       def message_row
-        @frame.row_text(@frame.rows - 1)
+        text = @frame.row_text(@frame.rows - 1)
+        text.start_with?(" ") ? text[1, text.length].to_s : text
       end
 
       #: () -> String

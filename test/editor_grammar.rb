@@ -75,7 +75,7 @@ module EditorGrammarTest
     t.assert_equal("", h.message_row, "nothing pending after a motion")
     h.type("\"a2d")
     t.assert_true(h.message_row.end_with?("\"a2d"), "the keys typed so far show at the right edge")
-    t.assert_equal(80, h.message_row.length, "they end at the last column")
+    t.assert_equal(80, h.row(h.frame.rows - 1).length, "they end at the last column")
     h.type("3")
     t.assert_true(h.message_row.end_with?("\"a2d3"), "a second count joins the display")
     h.type("d")

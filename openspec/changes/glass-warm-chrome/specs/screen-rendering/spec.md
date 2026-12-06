@@ -19,6 +19,17 @@ Each frame SHALL be written in one write that begins with the synchronized-outpu
 - **WHEN** the editor enters the screen and presents frames
 - **THEN** no output holds a mode query
 
+### Requirement: Command-line text starts on column 1
+The text of the message row SHALL start on column 1 at every size: the command line's prompt and its typed text, a message, an error's glyph, and a message's own info glyph, column 0 being left to fills, and the cursor of the command line SHALL stand after the typed text counted from column 1.
+
+#### Scenario: The command line and the search prompt
+- **WHEN** ":set nu" is typed, and "/line" is typed in another run
+- **THEN** the message row reads " :set nu" and " /line" with the cursor at column 8 and 6
+
+#### Scenario: A message and an error
+- **WHEN** a search echoes "/line 2", an unknown command shows its error, and a message begins with an info glyph
+- **THEN** each reads from column 1, the error's glyph in `DiagnosticError` at column 1, and column 0 stays blank
+
 ## MODIFIED Requirements
 
 ### Requirement: Alternate screen on enter and leave

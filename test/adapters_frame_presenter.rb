@@ -646,7 +646,7 @@ module AdaptersFramePresenterTest
     s.show("written", false)
     f = draw(s, 6, 30)
     t.assert_equal("written", f.row_text(5).strip, "a pending message wins over the diagnostic")
-    t.assert_equal(D::Highlight::MESSAGE_DIM, f.cell(5, 0).hl, "an information message is dim")
+    t.assert_equal(D::Highlight::MESSAGE_DIM, f.cell(5, 1).hl, "an information message is dim")
     s.clear_message
     s.mode = D::Mode::INSERT
     f = draw(s, 6, 30)
@@ -667,31 +667,31 @@ module AdaptersFramePresenterTest
     t.assert_equal(:bar, f.cursor_shape, "Shape in insert mode: bar cursor in insert mode")
     s.show("E37: No write since last change (add ! to override)", true)
     f = draw(s, 6, 60)
-    t.assert_equal("✖ E37: No write since last change (add ! to override)", f.row_text(5), "an error message in insert mode shows its icon first")
-    t.assert_equal([D::Highlight::DIAGNOSTIC_ERROR, D::Highlight::DIAGNOSTIC_ERROR, D::Highlight::MESSAGE_ERROR, D::Highlight::MESSAGE_ERROR, D::Highlight::MESSAGE_ERROR, D::Highlight::MESSAGE_ERROR, D::Highlight::NORMAL, D::Highlight::NORMAL], row_groups(f, 5, 0, 8), "error message: the icon and its space, the code E37: in ErrorMsg, the text in Normal")
+    t.assert_equal(" ✖ E37: No write since last change (add ! to override)", f.row_text(5), "an error message in insert mode shows its icon first")
+    t.assert_equal([D::Highlight::DIAGNOSTIC_ERROR, D::Highlight::DIAGNOSTIC_ERROR, D::Highlight::MESSAGE_ERROR, D::Highlight::MESSAGE_ERROR, D::Highlight::MESSAGE_ERROR, D::Highlight::MESSAGE_ERROR, D::Highlight::NORMAL, D::Highlight::NORMAL], row_groups(f, 5, 1, 8), "error message: the icon and its space, the code E37: in ErrorMsg, the text in Normal")
     s.show("no such name", true)
     f = draw(s, 6, 60)
-    t.assert_equal(["✖ no such name", D::Highlight::DIAGNOSTIC_ERROR, D::Highlight::NORMAL, D::Highlight::NORMAL], [f.row_text(5), f.cell(5, 0).hl, f.cell(5, 2).hl, f.cell(5, 13).hl], "an error without a code is its icon and its text in Normal")
+    t.assert_equal([" ✖ no such name", D::Highlight::DIAGNOSTIC_ERROR, D::Highlight::NORMAL, D::Highlight::NORMAL], [f.row_text(5), f.cell(5, 1).hl, f.cell(5, 3).hl, f.cell(5, 14).hl], "an error without a code is its icon and its text in Normal")
     ["E:x", "E12x", "e5: y", "E"].each do |text|
       s.show(text, true)
       f = draw(s, 6, 60)
-      t.assert_equal([D::Highlight::NORMAL, D::Highlight::NORMAL], [f.cell(5, 2).hl, f.cell(5, 3).hl], "no code in #{text}")
+      t.assert_equal([D::Highlight::NORMAL, D::Highlight::NORMAL], [f.cell(5, 3).hl, f.cell(5, 4).hl], "no code in #{text}")
     end
     s.show("E5: ñandú", true)
     f = draw(s, 6, 60)
-    t.assert_equal(["✖ E5: ñandú", D::Highlight::MESSAGE_ERROR, D::Highlight::NORMAL, D::Highlight::NORMAL], [f.row_text(5), f.cell(5, 4).hl, f.cell(5, 6).hl, f.cell(5, 10).hl], "the text after a code keeps its multi-byte letters")
+    t.assert_equal([" ✖ E5: ñandú", D::Highlight::MESSAGE_ERROR, D::Highlight::NORMAL, D::Highlight::NORMAL], [f.row_text(5), f.cell(5, 5).hl, f.cell(5, 7).hl, f.cell(5, 11).hl], "the text after a code keeps its multi-byte letters")
     f = draw(s, 6, 6)
-    t.assert_equal("✖ E5:", f.row_text(5), "an error row is cut at the screen's width")
+    t.assert_equal(" ✖ E5:", f.row_text(5), "an error row is cut at the screen's width")
     s.options.icons = "ascii"
-    t.assert_equal("X E5: ñandú", draw(s, 6, 60).row_text(5), "option.icons ascii gives the error an X")
+    t.assert_equal(" X E5: ñandú", draw(s, 6, 60).row_text(5), "option.icons ascii gives the error an X")
     s.options.icons = "unicode"
     P.plain = true
     f = draw(s, 6, 60)
-    t.assert_equal(["X E5: ñandú", D::Highlight::DIAGNOSTIC_ERROR, D::Highlight::MESSAGE_ERROR, D::Highlight::NORMAL], [f.row_text(5), f.cell(5, 0).hl, f.cell(5, 2).hl, f.cell(5, 6).hl], "NO_COLOR keeps the groups and draws the icon in ASCII")
+    t.assert_equal([" X E5: ñandú", D::Highlight::DIAGNOSTIC_ERROR, D::Highlight::MESSAGE_ERROR, D::Highlight::NORMAL], [f.row_text(5), f.cell(5, 1).hl, f.cell(5, 3).hl, f.cell(5, 7).hl], "NO_COLOR keeps the groups and draws the icon in ASCII")
     P.plain = false
     s.show("written", false)
     f = draw(s, 6, 60)
-    t.assert_equal(["written", D::Highlight::MESSAGE_DIM, D::Highlight::MESSAGE_DIM], [f.row_text(5), f.cell(5, 0).hl, f.cell(5, 6).hl], "an information message is dim from its first to its last cell")
+    t.assert_equal([" written", D::Highlight::MESSAGE_DIM, D::Highlight::MESSAGE_DIM], [f.row_text(5), f.cell(5, 1).hl, f.cell(5, 7).hl], "an information message is dim from its first to its last cell")
     s.show("one\ntwo", false)
     f = draw(s, 6, 40)
     t.assert_equal([D::Highlight::QUESTION, D::Highlight::QUESTION], [f.cell(5, 0).hl, f.cell(5, 38).hl], "the hit-enter line is a question")
@@ -711,15 +711,15 @@ module AdaptersFramePresenterTest
       dim = palette_rgb(palette, D::Themes::DIM)
       s.show("E37: bad", true)
       f = draw(s, 6, 30)
-      t.assert_equal([red, 0, red, D::Theme::BOLD, fg, 0], [theme.fg(f.cell(5, 0).hl), theme.attr(f.cell(5, 0).hl), theme.fg(f.cell(5, 2).hl), theme.attr(f.cell(5, 2).hl), theme.fg(f.cell(5, 7).hl), theme.attr(f.cell(5, 7).hl)], "an error row: a red icon, a bold red code, the text in the foreground: #{name}")
+      t.assert_equal([red, 0, red, D::Theme::BOLD, fg, 0], [theme.fg(f.cell(5, 1).hl), theme.attr(f.cell(5, 1).hl), theme.fg(f.cell(5, 3).hl), theme.attr(f.cell(5, 3).hl), theme.fg(f.cell(5, 8).hl), theme.attr(f.cell(5, 8).hl)], "an error row: a red icon, a bold red code, the text in the foreground: #{name}")
       s.show("written", false)
       f = draw(s, 6, 30)
-      t.assert_equal(dim, theme.fg(f.cell(5, 0).hl), "an information message is dim: #{name}")
+      t.assert_equal(dim, theme.fg(f.cell(5, 1).hl), "an information message is dim: #{name}")
       s.clear_message
       s.mode = D::Mode::CMDLINE
       s.cmdline = "wq"
       f = draw(s, 6, 30)
-      t.assert_equal([dim, fg], [theme.fg(f.cell(5, 0).hl), theme.fg(f.cell(5, 1).hl)], "the colon is dim and the typed text is in the foreground: #{name}")
+      t.assert_equal([dim, fg], [theme.fg(f.cell(5, 1).hl), theme.fg(f.cell(5, 2).hl)], "the colon is dim and the typed text is in the foreground: #{name}")
       s.mode = D::Mode::NORMAL
       INPUT.pending_keys = [34, 97]
       f = draw(s, 6, 30)
@@ -732,9 +732,9 @@ module AdaptersFramePresenterTest
     s.mode = D::Mode::CMDLINE
     s.cmdline = "wq"
     f = draw(s, 6, 30)
-    t.assert_equal(":wq", f.row_text(5), "command line with colon")
-    t.assert_equal([D::Highlight::MESSAGE_DIM, D::Highlight::NORMAL, D::Highlight::NORMAL], [f.cell(5, 0).hl, f.cell(5, 1).hl, f.cell(5, 2).hl], "the colon is dim and the typed text is Normal")
-    t.assert_equal([5, 3], [f.cursor_row, f.cursor_col], "cursor after the command line text")
+    t.assert_equal(" :wq", f.row_text(5), "command line with colon")
+    t.assert_equal([D::Highlight::MESSAGE_DIM, D::Highlight::NORMAL, D::Highlight::NORMAL], [f.cell(5, 1).hl, f.cell(5, 2).hl, f.cell(5, 3).hl], "the colon is dim and the typed text is Normal")
+    t.assert_equal([5, 4], [f.cursor_row, f.cursor_col], "cursor after the command line text")
 
     # Vertical scrolling with scrolloff.
     lines = []
@@ -1193,24 +1193,24 @@ module AdaptersFramePresenterTest
     UI.open_prompt("test", "", "Rename to: ")
     s.cmdline = "a.rb"
     f = draw(s, 6, 40)
-    t.assert_equal(["Rename to: a.rb", 5, 15], [f.row_text(5), f.cursor_row, f.cursor_col], "the prompt row and the cursor after it")
-    t.assert_equal([D::Highlight::MESSAGE_DIM, D::Highlight::MESSAGE_DIM, D::Highlight::NORMAL, D::Highlight::NORMAL], [f.cell(5, 0).hl, f.cell(5, 10).hl, f.cell(5, 11).hl, f.cell(5, 14).hl], "a plugin's prompt is dim and its text is Normal")
+    t.assert_equal([" Rename to: a.rb", 5, 16], [f.row_text(5), f.cursor_row, f.cursor_col], "the prompt row and the cursor after it")
+    t.assert_equal([D::Highlight::MESSAGE_DIM, D::Highlight::MESSAGE_DIM, D::Highlight::NORMAL, D::Highlight::NORMAL], [f.cell(5, 1).hl, f.cell(5, 11).hl, f.cell(5, 12).hl, f.cell(5, 15).hl], "a plugin's prompt is dim and its text is Normal")
     # Scenario: The bar counts wide characters and the prompt.
     s.cmdline = "日a"
     s.cmdline_position = 1
     f = draw(s, 6, 40)
-    t.assert_equal([13, :bar], [f.cursor_col, f.cursor_shape], "The bar counts wide characters and the prompt: after a wide character")
+    t.assert_equal([14, :bar], [f.cursor_col, f.cursor_shape], "The bar counts wide characters and the prompt: after a wide character")
     s.cmdline = "é日"
     s.cmdline_position = 1
     f = draw(s, 6, 40)
-    t.assert_equal(12, f.cursor_col, "The bar counts wide characters and the prompt: after a one-cell character")
+    t.assert_equal(13, f.cursor_col, "The bar counts wide characters and the prompt: after a one-cell character")
     s.cmdline_position = 0
     f = draw(s, 6, 40)
-    t.assert_equal(11, f.cursor_col, "The bar counts wide characters and the prompt: at the start, after the prompt")
+    t.assert_equal(12, f.cursor_col, "The bar counts wide characters and the prompt: at the start, after the prompt")
     s.replace_cmdline("a.rb")
     UI.close_prompt
     f = draw(s, 6, 40)
-    t.assert_equal([":a.rb", 5], [f.row_text(5), f.cursor_col], "an ex command line keeps its colon")
+    t.assert_equal([" :a.rb", 6], [f.row_text(5), f.cursor_col], "an ex command line keeps its colon")
 
     # Scenario: Visual block indicator (the blockwise mode line below).
     f = visual_frame(["abc"], D::Mode::VISUAL, [0, 0], [0, 1])
@@ -1341,7 +1341,7 @@ module AdaptersFramePresenterTest
     s.mode = D::Mode::CMDLINE
     s.cmdline = "ab"
     f = draw(s, 6, 20)
-    t.assert_equal("?ab", f.row_text(5), "a backward search prompt shows a question mark")
+    t.assert_equal(" ?ab", f.row_text(5), "a backward search prompt shows a question mark")
     PROMPT.close
 
     # The cursor line: the cursor's row of the current window, from the
