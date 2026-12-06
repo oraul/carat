@@ -1,0 +1,27 @@
+ok   carat-dark: A later heading is bold: the heading and the title are the text color and bold at 24 bits and at 16 colors, the minor heading dim and regular
+ok   carat-light: A later heading is bold: the heading and the title are the text color and bold at 24 bits and at 16 colors, the minor heading dim and regular
+ok   carat-blue: A later heading is bold: the heading and the title are the text color and bold at 24 bits and at 16 colors, the minor heading dim and regular
+ok   one_dark: A later heading is bold: the heading and the title are the text color and bold at 24 bits and at 16 colors, the minor heading dim and regular
+ok   one_light: A later heading is bold: the heading and the title are the text color and bold at 24 bits and at 16 colors, the minor heading dim and regular
+ok   dark_plus: A later heading is bold: the heading and the title are the text color and bold at 24 bits and at 16 colors, the minor heading dim and regular
+ok   light_plus: A later heading is bold: the heading and the title are the text color and bold at 24 bits and at 16 colors, the minor heading dim and regular
+ok   A later heading is bold: levels one to three share one group, the title and the minor headings their own, no group for a level
+ok   A callout is drawn in full strength: no quote tone on its rows, a second paragraph and a plain quote after it told apart
+ok   a note's list item takes no quote tone either
+ok   a plain quote stays dim italic
+ok   a plain quote after a callout and a bare text line stays dim italic
+ok   A block that follows another has one blank row before it: a paragraph, a list, a callout, a paragraph, a quote, and a paragraph
+ok   the items of a list stay adjacent, nested or not
+ok   the lines of a quote at two depths stay adjacent
+ok   a hard break keeps its rows adjacent
+ok   a source blank line is still one blank row
+ok   A band and a table are parted from the text around them: one blank row before and after a band, none inside it
+ok   a band after a level-three heading has its blank row
+ok   a band at the start of the text has no blank row before it
+ok   Nothing follows a level three heading: a paragraph after it and a blank line
+ok   a paragraph right after it
+ok   a list after it and a blank line
+ok   a level-four heading keeps one blank row below it
+ok   a level-two heading keeps one blank row below it
+ok   A blank run reads as two rows at most: one between a paragraph and a band, two between the band and a level-two heading
+domain_reading_blocks: 26 passed, 0 failed

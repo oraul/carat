@@ -1268,6 +1268,7 @@ Rules: docs/conventions.md Testing.
 - `test/domain_reading_tables.rb`
 - `test/domain_reading_table_fit.rb`
 - `test/domain_reading_table_rhythm.rb`
+- `test/domain_reading_blocks.rb`
 - `test/domain_table_cells.rb`
 - `test/domain_reading_hang.rb`
 - `test/domain_reading_code.rb`
