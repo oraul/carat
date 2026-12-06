@@ -10,7 +10,7 @@
 
 ## 3. The gutter (sprint task 2)
 
-- [ ] 3.1 Give every window the sign column and 2 cells after the numbers, so code starts at x+6 [sprint 2] (test: make test-one T=test/adapters_frame_presenter.rb)
+- [x] 3.1 Give every window the sign column and 2 cells after the numbers, so code starts at x+6 [sprint 2] (test: make test-one T=test/adapters_frame_presenter.rb)
 
 ## 4. Chrome text on col 1 (sprint task 3)
 
