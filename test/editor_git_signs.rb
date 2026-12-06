@@ -211,11 +211,11 @@ module EditorGitSignsTest
     # Scenario "Each sign kind shows on its lines".
     h = repository("one\nTWO\nthree\nnew\nfour\n", "one\ntwo\nthree\nfour\nfive\n")
     start(h, "a.txt")
-    t.assert_equal(["", "▎", "", "▎", "▁"], signs(h, 5), "each sign kind shows on its lines: changed, added, and deleted on the line above")
+    t.assert_equal(["", "╏", "", "▎", "▁"], signs(h, 5), "each sign kind shows on its lines: changed, added, and deleted on the line above")
     # Scenario "Git signs are green and cyan" (color-themes): each kind in its group.
     hl = Carat::Domain::Highlight
     t.assert_equal([hl::SIGN_COLUMN, hl::CHANGED, hl::SIGN_COLUMN, hl::ADDED, hl::REMOVED], [h.buffer.sign_group_at(0), h.buffer.sign_group_at(1), h.buffer.sign_group_at(2), h.buffer.sign_group_at(3), h.buffer.sign_group_at(4)], "Git signs are green and cyan: changed in Changed, added in Added, deleted in Removed")
-    t.assert_equal(true, h.row(1).include?("▎"), "and the gutter draws them")
+    t.assert_equal(true, h.row(1).include?("╏"), "and the gutter draws them")
 
     # Scenario "The text capture refuses ext:: and fsmonitor".
     t.assert_equal([BRANCH, COUNTS, TEXT_A], h.processes.captured, "the text capture refuses ext:: and fsmonitor: the branch, the counts, then cat-file blob HEAD:./a.txt")
@@ -226,7 +226,7 @@ module EditorGitSignsTest
     h.wait
     h.type("<C-w>w")
     h.wait
-    t.assert_equal([3, ["", "▎", "", "▎", "▁"]], [h.processes.captured.length, signs(h, 5)], "a focus with HEAD and the file unchanged runs no git and the signs stay")
+    t.assert_equal([3, ["", "╏", "", "▎", "▁"]], [h.processes.captured.length, signs(h, 5)], "a focus with HEAD and the file unchanged runs no git and the signs stay")
     h.type(":w<CR>")
     h.wait
     t.assert_equal([BRANCH, COUNTS], h.processes.captured.drop(3), "a save asks for the branch and counts, not the text it holds")
@@ -235,7 +235,7 @@ module EditorGitSignsTest
     h.type("3Goadded<Esc>")
     h.type("<C-w>w")
     h.wait
-    t.assert_equal(["", "▎", "", "▎", "▎", "▁"], signs(h, 6), "the signs follow an unsaved edit on focus: the added line has the added sign")
+    t.assert_equal(["", "╏", "", "▎", "▎", "▁"], signs(h, 6), "the signs follow an unsaved edit on focus: the added line has the added sign")
     t.assert_equal(5, h.processes.captured.length, "with no git run")
 
     # Scenario "A focus after HEAD moved asks git again".
@@ -248,7 +248,7 @@ module EditorGitSignsTest
     h = repository("one\nTWO\n", "one\ntwo\n")
     h.processes.script(TEXT_C, "one\nTWO\n")
     start(h, "a.txt")
-    t.assert_equal(["", "▎"], signs(h, 2), "before the rename a.txt differs from its text at HEAD")
+    t.assert_equal(["", "╏"], signs(h, 2), "before the rename a.txt differs from its text at HEAD")
     renamed = h.assembly.plugins.rename_path.call("/project", "a.txt", "c.txt")
     t.assert_equal([true, "c.txt"], [renamed.ok, h.buffer.path.to_s], "the open buffer follows the rename")
     h.type("<C-w>s")

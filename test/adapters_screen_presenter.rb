@@ -382,7 +382,7 @@ module AdaptersScreenPresenterTest
       ["dark_plus's comment at its own 256-color index", [C256, "dark_plus", H::COMMENT], "\e[0;3;38;5;71m"],
       ["dark_plus's keyword", [T, "dark_plus", H::KEYWORD], "\e[0;38;2;86;156;214m"],
       ["light_plus's comment", [T, "light_plus", H::COMMENT], "\e[0;3;38;2;0;128;0m"],
-      ["a file-icon group", [T, "one_dark", H::ICON_RUBY], "\e[0;38;2;232;117;126m"],
+      ["a file-icon group", [T, "one_dark", H::ICON_RUBY], "\e[0;38;2;149;156;168m"],
       ["Normal is a bare reset", [T, "one_dark", H::NORMAL], "\e[0m"],
       ["Normal on the cursor line takes its background and the palette's text color", [T, "one_dark", H::NORMAL + H::CURSOR_LINE_LAYER], "\e[0;38;2;171;178;191;48;2;44;49;60m"],
       ["a comment on the cursor line keeps its color", [T, "one_dark", H::COMMENT + H::CURSOR_LINE_LAYER], "\e[0;3;38;2;149;156;168;48;2;44;49;60m"],

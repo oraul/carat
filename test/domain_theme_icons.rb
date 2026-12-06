@@ -1,6 +1,5 @@
 require_relative "../carat/test_support"
 require_relative "../carat/testing"
-require_relative "domain_theme"
 
 # The test is this module's main. test/runner/run_all.rb runs it by name
 # with every other test in one program; the guard at the end runs it when
@@ -13,7 +12,6 @@ module DomainThemeIconsTest
   D = Carat::Domain
   H = D::Highlight
   S = D::Themes
-  T = DomainThemeTest
 
   # The file-icon groups but the folder's.
   FILE_ICONS = [H::ICON_DEFAULT, H::ICON_SYMLINK, H::ICON_RUBY, H::ICON_JSON, H::ICON_MARKDOWN, H::ICON_TOML, H::ICON_MAKEFILE, H::ICON_SHELL, H::ICON_C, H::ICON_YAML, H::ICON_GIT, H::ICON_LOCK]
@@ -26,11 +24,17 @@ module DomainThemeIconsTest
     [theme.fg(id), theme.fg256(id), plain, theme.attr(id), theme.attr16(id)]
   end
 
-  # What a role's row draws: its 24-bit color, its 256 index, plain, no attribute.
+  # What a role's row of a palette draws: its 24-bit color, its 256
+  # index, the editor's own ground, no attribute. The palette is a flat
+  # array of fours, the role then its three values.
   #: (Array[Integer], Integer) -> Array[Integer]
   def self.role_look(palette, role)
-    row = T.role_row(palette, role)
-    [row[0], row[1], 1, 0, 0]
+    i = 0
+    while i + 3 < palette.length
+      return [palette[i + 1], palette[i + 2], 1, 0, 0] if palette[i] == role
+      i += 4
+    end
+    [-1, -1, 1, 0, 0]
   end
 
   def self.main
@@ -43,8 +47,8 @@ module DomainThemeIconsTest
       theme = S.find(name, "theme", "")
       dim = role_look(palette, S::DIM)
       faint = role_look(palette, S::FAINT)
-      t.table(FILE_ICONS.map { |id| ["#{name}: #{H::NAMES[id]} is DIM on the editor's ground", id, dim] }) do |id|
-        icon_look(theme, id.to_i)
+      FILE_ICONS.each do |id|
+        t.assert_equal(dim, icon_look(theme, id), "#{name}: #{H::NAMES[id]} is DIM on the editor's ground")
       end
       t.assert_equal(faint, icon_look(theme, H::ICON_FOLDER), "#{name}: DevIconFolder is FAINT on the editor's ground")
     end
