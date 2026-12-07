@@ -21,3 +21,18 @@ With no `plugin.explorer.width` above 0, the tree window SHALL open at clamp(col
 #### Scenario: An explicit width wins
 - **WHEN** the configuration sets `plugin.explorer.width 30` and `<leader>e` is pressed at 120 columns
 - **THEN** the tree window is 30 cells wide
+
+### Requirement: The cursor row is the explorer's marked row
+The tree SHALL draw its cursor row, while the tree has the focus and the row holds an entry, as a list's selected row: the bar glyph in its first cell (col 0) in PmenuMarkSel, the selection fill over the whole panel row, the sidebar's edge cell included, and the label in PmenuLabelSel, bold, for a file, in PmenuSel, regular, for a folder. The icon and the git letter SHALL lose their colour to the label. An empty-folder sentence and a tree out of focus SHALL take no bar and no fill.
+
+#### Scenario: The cursor row takes the bar, the fill, and a bold file label
+- **WHEN** the tree is focused with its cursor on a file at 80, 120, and 160 columns
+- **THEN** col 0 of the row is the bar in PmenuMarkSel, the cells to the edge cell are PmenuLabelSel on the sidebar layer, and the code window takes none of it
+
+#### Scenario: A folder's label stays regular on the fill
+- **WHEN** the cursor stands on a folder
+- **THEN** the bar and the fill are the same, the label is in PmenuSel, and the edge cell holds that fill
+
+#### Scenario: The cursor row and the current file are one row
+- **WHEN** the cursor moves onto the current file
+- **THEN** that row takes the bar, the fill, and the bold label, and the row the cursor left has none of them
