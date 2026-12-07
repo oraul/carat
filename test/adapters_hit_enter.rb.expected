@@ -1,0 +1,10 @@
+ok   80 columns: the question starts on col 1, col 0 holds no text
+ok   80 columns: the question is drawn in Question from col 1 to its last letter
+ok   80 columns: the bar cursor stands after the question
+ok   120 columns: the question starts on col 1, col 0 holds no text
+ok   120 columns: the question is drawn in Question from col 1 to its last letter
+ok   120 columns: the bar cursor stands after the question
+ok   160 columns: the question starts on col 1, col 0 holds no text
+ok   160 columns: the question is drawn in Question from col 1 to its last letter
+ok   160 columns: the bar cursor stands after the question
+adapters_hit_enter: 9 passed, 0 failed
