@@ -14,7 +14,7 @@
 
 - [x] 3.1 Place the finder and grep on row 2 to rows - 4 at width min(cols - 2, 140), centred by floor [sprint 2] (test: make test-one T=test/editor_modal_finder_place.rb)
 - [x] 3.2 Place the palette and pick lists on row 2 at width min(cols - 2, 94), centred by floor [sprint 2] (test: make test-one T=test/editor_modal_palette_place.rb)
-- [ ] 3.3 Keep the finder's frame and its join while no file matches, the preview pane empty [sprint 2] (test: make test-one T=test/editor_modal_finder_empty.rb)
+- [x] 3.3 Keep the finder's frame and its join while no file matches, the preview pane empty [sprint 2] (test: make test-one T=test/editor_modal_finder_empty.rb)
 
 ## 4. The quiet backdrop (sprint task 2)
 
