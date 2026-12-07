@@ -45,8 +45,8 @@ module EditorPopupBlameBorderTest
   def self.main
     t = Carat::Testing.new("editor_popup_blame_border")
 
-    # Scenario "A cursor popup's first text column is the cursor's", under
-    # each border style: the edge is 0 under none and 1 otherwise.
+    # Scenario "The blame float's first text column is the cursor's under
+    # every border style": the edge is 0 under none and 1 otherwise.
     styles = [["single", 1], ["double", 1], ["solid", 1], ["none", 0]]
     sizes = [[24, 80], [36, 120], [48, 160]]
     styles.each do |pair|
