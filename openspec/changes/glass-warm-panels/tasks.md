@@ -44,4 +44,4 @@
 - [x] 7.2 Cut the finder's rows with one shape [sprint 7] (test: make test-one T=test/editor_cut_finder.rb)
 - [x] 7.3 Cut the explorer's names with one shape [sprint 7] (test: make test-one T=test/editor_cut_explorer.rb)
 - [x] 7.4 Cut the git panel's rows with one shape [sprint 7] (test: make test-one T=test/editor_cut_git.rb)
-- [ ] 7.5 Cut the winbar's path with one shape [sprint 7] (test: make test-one T=test/adapters_cut_winbar.rb)
+- [x] 7.5 Cut the winbar's path with one shape [sprint 7] (test: make test-one T=test/adapters_cut_winbar.rb)
