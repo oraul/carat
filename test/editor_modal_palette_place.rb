@@ -27,9 +27,10 @@ module EditorModalPalettePlaceTest
     layer.at(layer.count - 1)
   end
 
-  # The box's first row, last row, first column, and last column.
+  # The place's first row, last row, first column, and last column: the
+  # box and the row and the column of its depth step.
   def self.extent(float)
-    "rows #{float.box_top}-#{float.box_bottom - 1}, cols #{float.box_left}-#{float.box_right - 1}"
+    "rows #{float.box_top}-#{float.box_bottom}, cols #{float.box_left}-#{float.box_right}"
   end
 
   def self.main

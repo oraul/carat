@@ -53,8 +53,8 @@ module AdaptersModalBackdropTest
   # The backdrop cells that are not quiet: a glyph outside the GUIDE
   # tone, or any cell on the cursor line's background, in the rows from the
   # one under the tab bar to the one above the message row, the floats'
-  # boxes left out. "none" when there are none, else the first three as
-  # "row,col:group".
+  # boxes left out and the depth step (the SHADOW group) too. "none" when
+  # there are none, else the first three as "row,col:group".
   def self.loud(h, rows, cols)
     found = []
     r = 1
@@ -64,7 +64,8 @@ module AdaptersModalBackdropTest
         unless covered?(h, r, c)
           hl = h.frame.hl_at(r, c)
           glyph = h.frame.code_at(r, c) != 32
-          found << "#{r},#{c}:#{hl}" if hl >= H::CURSOR_LINE_LAYER || (glyph && H.base(hl) != H::INDENT_GUIDE)
+          stepped = H.base(hl) == H::SHADOW
+          found << "#{r},#{c}:#{hl}" if !stepped && (hl >= H::CURSOR_LINE_LAYER || (glyph && H.base(hl) != H::INDENT_GUIDE))
         end
         c += 1
       end

@@ -29,21 +29,22 @@ module EditorModalFinderPlaceTest
     h
   end
 
-  # The first row, the last row, the first column, and the last column
-  # drawn by the floats of the layer, as one text.
+  # The first row, the last row, the first column, and the last column of
+  # the place of the floats of the layer, as one text: their boxes and the
+  # row and the column of their depth step, a cell each.
   def self.extent(h)
     layer = h.state.tab.floats
     first = layer.at(0)
     last = layer.at(layer.count - 1)
     top = first.box_top
-    bottom = first.box_bottom - 1
+    bottom = first.box_bottom
     i = 1
     while i < layer.count
       top = layer.at(i).box_top if layer.at(i).box_top < top
-      bottom = layer.at(i).box_bottom - 1 if layer.at(i).box_bottom - 1 > bottom
+      bottom = layer.at(i).box_bottom if layer.at(i).box_bottom > bottom
       i += 1
     end
-    "rows #{top}-#{bottom}, cols #{first.box_left}-#{last.box_right - 1}"
+    "rows #{top}-#{bottom}, cols #{first.box_left}-#{last.box_right}"
   end
 
   def self.main
@@ -65,10 +66,10 @@ module EditorModalFinderPlaceTest
       t.assert_equal(want[cols], extent(picker(rows, cols, "<Space>fgneedle")), "the grep picker is placed at #{cols} by #{rows}")
     end
 
-    # The list's box starts on row 2 and ends before row 33, so the code
-    # rows 1 and 33 stay free, dimmed, above and below it.
+    # The list's box starts on row 2 and ends before row 32, its step on
+    # row 32, so the code rows 1 and 33 stay free, dimmed, above and below.
     h = picker(36, 120, "<Space>ff")
-    t.assert_equal([2, 33], [h.state.tab.floats.at(0).box_top, h.state.tab.floats.at(0).box_bottom], "the finder's list box covers rows 2 to 32")
+    t.assert_equal([2, 32], [h.state.tab.floats.at(0).box_top, h.state.tab.floats.at(0).box_bottom], "the finder's list box covers rows 2 to 31")
 
     t.finish
   end

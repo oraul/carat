@@ -82,7 +82,7 @@ module EditorFinderGrepPreviewTest
   end
 
   def self.editor_on(files, cols)
-    h = Carat::Doubles::EditorHarness.new(files: files, config: Carat::Doubles::FixedConfig.with(""), rows: 24, cols: cols, plugins: [Carat::Plugins::Finder::Plugin.new])
+    h = Carat::Doubles::EditorHarness.new(files: files, config: Carat::Doubles::FixedConfig.with(""), rows: 25, cols: cols, plugins: [Carat::Plugins::Finder::Plugin.new])
     h.open("docs/guide.md")
     h
   end

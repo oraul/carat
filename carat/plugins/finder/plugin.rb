@@ -54,6 +54,8 @@ module Carat
         PREVIEW_COLUMNS = 100
         BOX_SPAN = 100_000
         MAX_ROOM = 140
+        # The cells the depth step takes beside and below the boxes.
+        STEP = 1
         Z = 900
         OPEN = "plugin.finder.open"
         GREP = "plugin.finder.grep"
@@ -538,7 +540,7 @@ module Carat
         #: (Carat::PluginApi::Host) -> void
         def refresh(host)
           cols = @cols
-          height = @rows - 7
+          height = @rows - 8
           height = QUERY_ROWS + 1 if height < QUERY_ROWS + 1
           body = height - QUERY_ROWS
           preview = cols >= PREVIEW_COLUMNS
@@ -549,7 +551,7 @@ module Carat
           room = MAX_ROOM if room > MAX_ROOM
           left = margin + (cols - 2 * margin - room) / 2
           join = box.edge
-          width = room - frame
+          width = room - frame - STEP
           width = (room - 2 * frame + join) / 2 if preview
           width = 1 if width < 1
           title = grep? ? "#{GREP_TITLE} #{@index.counts}" : "#{list_title} #{@matches.length}/#{@paths.length}"
@@ -568,7 +570,7 @@ module Carat
           end
           empty = @matches.empty?
           preview_title = empty ? "" : (grep? ? @index.shown_path(@matches[@selected]) : SafeText.of(selected_path))
-          shown = float_at(left + width + frame - join, height, room - width - 2 * frame + join, preview_title)
+          shown = float_at(left + width + frame - join, height, room - STEP - width - 2 * frame + join, preview_title)
           preview_box = box_key(shown)
           line = grep? && !empty ? @index.line_at(@matches[@selected]) : -1
           return if line >= 0 && @preview_float != 0 && @preview_box == preview_box && @preview_line == line

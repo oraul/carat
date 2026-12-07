@@ -31,8 +31,9 @@ module EditorModalFinderEmptyTest
   end
 
   # The first column, the last column, and the joint of the frame as one
-  # text: the columns of the box and the glyphs of its top and bottom
-  # borders at the joint, which is the preview box's left column.
+  # text: the columns of the place (the box and the column of its depth
+  # step) and the glyphs of its top and bottom borders at the joint, which
+  # is the preview box's left column.
   def self.frame(h)
     layer = h.state.tab.floats
     first = layer.at(0)
@@ -40,7 +41,7 @@ module EditorModalFinderEmptyTest
     joint = last.box_left
     top = first.box_top
     bottom = first.box_bottom - 1
-    "#{first.box_left}-#{last.box_right - 1} joint #{layer.count > 1 ? joint : -1} #{layer.count} floats #{h.row(top)[joint, 1]}#{h.row(bottom)[joint, 1]}"
+    "#{first.box_left}-#{last.box_right} joint #{layer.count > 1 ? joint : -1} #{layer.count} floats #{h.row(top)[joint, 1]}#{h.row(bottom)[joint, 1]}"
   end
 
   # Whether every cell of the preview pane's text rows holds a space.
@@ -80,7 +81,7 @@ module EditorModalFinderEmptyTest
 
     # An 80-column screen has no preview: the list's own frame.
     h = picker(24, 80, "<Space>ffzzz")
-    t.assert_equal([1, 1, 78], [h.state.tab.floats.count, h.state.tab.floats.at(0).box_left, h.state.tab.floats.at(0).box_right - 1], "an 80-column finder with no match is the list alone, cols 1-78")
+    t.assert_equal([1, 1, 78], [h.state.tab.floats.count, h.state.tab.floats.at(0).box_left, h.state.tab.floats.at(0).box_right], "an 80-column finder with no match is the list alone, cols 1-78")
 
     t.finish
   end

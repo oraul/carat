@@ -42,6 +42,10 @@ module Carat
       # The code of the bar a row of the unicode and nerd icon sets starts
       # with when it marks itself (the finder's rows).
       BAR = 0x258E
+      # The cells of the depth step to the right of and below a modal
+      # float, and its glyph, the light shade.
+      STEP = 1
+      STEP_GLYPH = 0x2591
       # The title of a notification box by its level.
       NOTICE_TITLES = ["Info", "Warning", "Error"]
       # The rows of a notification box and its narrowest width.
@@ -60,6 +64,7 @@ module Carat
       # @rbs @border: Array[Integer]
       # @rbs @ascii: bool
       # @rbs @bar: Integer
+      # @rbs @basic: bool
 
       #: (cache: Domain::LineCache, notices: Domain::Notices) -> void
       def initialize(cache:, notices:)
@@ -72,6 +77,13 @@ module Carat
         @border = Domain::BorderStyle::ROUNDED
         @ascii = false
         @bar = BAR
+        @basic = false
+      end
+
+      # Draws no depth step on a terminal of 16 colors.
+      #: (bool) -> void
+      def basic_colors=(value)
+        @basic = value
       end
 
       # Draws the boxes with ASCII glyphs and no color when plain, as
@@ -152,6 +164,13 @@ module Carat
         false
       end
 
+      # Whether the depth step is drawn: a modal float is there and the
+      # colors are on at 24 bits or 256 colors.
+      #: (Domain::FloatLayer) -> bool
+      def stepping?(floats)
+        !@basic && dimming?(floats)
+      end
+
       # Fills the key with the boxes to paint: the floats', then the
       # notifications' below the tab row.
       #: (Domain::FloatLayer, Integer, Integer, Integer) -> void
@@ -167,6 +186,7 @@ module Carat
       def paint(frame, floats, repainted, tabstop, rows, cols, full)
         dim_behind(frame, rows, cols) if dimming?(floats)
         paint_floats(frame, floats, repainted, tabstop, rows, cols, full)
+        paint_steps(frame, floats, repainted, rows, cols, full) if stepping?(floats)
         paint_notices(frame, repainted, cols, full)
       end
 
@@ -181,15 +201,16 @@ module Carat
       def build_float_key(floats)
         key = @key
         key.clear
+        step = stepping?(floats) ? STEP : 0
         i = 0
         while i < floats.count
           float = floats.at(i)
           window = float.window
           buffer = window.buffer
           key << float.box_top
-          key << float.box_bottom
+          key << float.box_bottom + (float.modal ? step : 0)
           key << float.box_left
-          key << float.box_right
+          key << float.box_right + (float.modal ? step : 0)
           key << window.top
           key << window.left
           key << buffer.closed_count
@@ -380,6 +401,62 @@ module Carat
             end
           end
           i += 1
+        end
+      end
+
+      # The depth step under each modal float: the cells one column to the
+      # right of the boxes that start on its top row and one row below
+      # them, from the row after the top and the column after the left
+      # corner, in the SHADOW group (SHADOW_FG on SHADOW) with the light
+      # shade glyph, a space under option.icons ascii. A step that would
+      # leave the screen or reach the status bar is not drawn. The boxes of
+      # the finder's two panes are one block, so the step lies under both.
+      #: (Domain::Frame, Domain::FloatLayer, Array[Integer], Integer, Integer, bool) -> void
+      def paint_steps(frame, floats, repainted, rows, cols, full)
+        i = 0
+        while i < floats.count
+          float = floats.at(i)
+          if float.modal
+            top = float.box_top
+            left = float.box_left
+            right = float.box_right
+            bottom = float.box_bottom
+            j = 0
+            while j < floats.count
+              other = floats.at(j)
+              if other.box_top == top && other.box_left >= left && other.box_left < float.box_right
+                right = other.box_right if other.box_right > right
+                bottom = other.box_bottom if other.box_bottom > bottom
+              end
+              j += 1
+            end
+            paint_step(frame, repainted, top, left, right, bottom, rows, cols, full)
+          end
+          i += 1
+        end
+      end
+
+      # The step of a block of boxes from top to the row before bottom and
+      # from left to the column before right: its right column and its
+      # bottom row.
+      #: (Domain::Frame, Array[Integer], Integer, Integer, Integer, Integer, Integer, Integer, bool) -> void
+      def paint_step(frame, repainted, top, left, right, bottom, rows, cols, full)
+        return if top < 0 || left < 0 || right >= cols || bottom >= rows - 2
+        glyph = @ascii ? 0x20 : STEP_GLYPH
+        r = top + 1
+        while r <= bottom
+          if full || repainted[r] == 1
+            if r == bottom
+              c = left + 1
+              while c <= right
+                frame.put_code(r, c, glyph, 1, Domain::Highlight::SHADOW)
+                c += 1
+              end
+            else
+              frame.put_code(r, right, glyph, 1, Domain::Highlight::SHADOW)
+            end
+          end
+          r += 1
         end
       end
 

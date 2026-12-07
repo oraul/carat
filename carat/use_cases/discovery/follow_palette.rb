@@ -33,6 +33,8 @@ module Carat
     # option.icons ascii), the name in PmenuExtra and the matched
     # characters of the field that ranked the entry in PmenuMatch (their
     # Sel forms on the selected row), "No match" when nothing matches.
+    # The float is one column narrower and one row shorter than its place,
+    # which holds the depth step the painter draws under it (STEP).
     # Every row stands on the anatomy of the list floats (design section
     # 9): the pad cell the painter keeps, then INSET cells (SPACE) kept
     # for the selected row's bar, which the painter draws in the first of
@@ -41,8 +43,8 @@ module Carat
     # keeps its cells for the label, and its float is not barred.
     class FollowPalette
       Z = 960
-      MAX_ROWS = 15
-      MAX_WIDTH = 90
+      MAX_ROWS = 14
+      MAX_WIDTH = 89
       NAME_WIDTH = 30
       KEY_WIDTH = 12
       LABEL_MIN = 20
@@ -52,9 +54,10 @@ module Carat
       QUERY_ROWS = 1
       EMPTY = "No match"
       SPACE = "  "
+      STEP = 1
       INSET = 2
       MIN_INSET = 8
-      private_constant :SPACE, :INSET, :MIN_INSET, :Z, :MAX_ROWS, :MAX_WIDTH, :NAME_WIDTH, :KEY_WIDTH, :LABEL_MIN, :CUT, :CUT_ASCII, :TITLE, :QUERY_ROWS, :EMPTY
+      private_constant :SPACE, :STEP, :INSET, :MIN_INSET, :Z, :MAX_ROWS, :MAX_WIDTH, :NAME_WIDTH, :KEY_WIDTH, :LABEL_MIN, :CUT, :CUT_ASCII, :TITLE, :QUERY_ROWS, :EMPTY
 
       # @rbs @palette: Domain::Palette
       # @rbs @open_float: OpenFloat
@@ -139,9 +142,9 @@ module Carat
       #: (Domain::EditorState) -> void
       def show(state)
         palette = @palette
-        room = state.screen_rows - 5
+        room = state.screen_rows - 6
         return if room < QUERY_ROWS + 1 || state.screen_cols < 8
-        width = Domain::FloatWindow.text_room(state.screen_cols, state.options.winborder)
+        width = Domain::FloatWindow.text_room(state.screen_cols, state.options.winborder) - STEP
         width = MAX_WIDTH if width > MAX_WIDTH
         matches = palette.matches
         list = matches.length

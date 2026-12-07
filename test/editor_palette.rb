@@ -331,7 +331,7 @@ module EditorPaletteTest
     t.assert_equal(name_at(h, 0), selected_name(h), "the selection stops at the top")
 
     h = session("<Space>p" + "<C-n>" * 20)
-    t.assert_equal([h.assembly.actions.names[20], 15], [selected_name(h), h.state.tab.floats.at(0).selected], "the list scrolls to keep the selection shown")
+    t.assert_equal([h.assembly.actions.names[20], 14], [selected_name(h), h.state.tab.floats.at(0).selected], "the list scrolls to keep the selection shown")
 
     h = session("<Space>pwsp<CR>")
     t.assert_equal([2, :normal], [h.window_count, h.mode], "Enter runs the selected action")
@@ -402,7 +402,7 @@ module EditorPaletteTest
     at = index_of(h, "plugin.wide.go")
     t.assert_equal([true, true, false, false], [marked?(h, at, 2, 3), marked?(h, at, 3, 4), marked?(h, at, 4, 6), marked?(h, at, 6, 8)], "a multibyte query marks only the character it matched")
     # Scenario: A narrow palette leaves the name out.
-    h = sized("option.winborder none\n", 24, 46)
+    h = sized("option.winborder none\n", 24, 47)
     h.type("<Space>pwindow.split")
     at = -1
     narrow = lines(h)
@@ -415,11 +415,11 @@ module EditorPaletteTest
     # Rows are [label, [project lines, screen columns], [the text width,
     # the first row, where ^Ws starts or -1]].
     t.cases([
-      ["the smallest screen under the default border", ["", 8], [2, "S", -1]],
-      ["the smallest screen without a border", ["option.winborder none\n", 8], [4, "Sp…", -1]],
-      ["a text of 14 cells", ["option.winborder none\n", 18], [14, "  Split wind…", -1]],
-      ["a text of 23 cells", ["option.winborder none\n", 27], [23, "  Split window", -1]],
-      ["a text of 24 cells keeps the key", ["option.winborder none\n", 28], [24, "  Split wi… ^Ws", 12]]
+      ["the smallest screen under the default border", ["", 9], [2, "S", -1]],
+      ["the smallest screen without a border", ["option.winborder none\n", 9], [4, "Sp…", -1]],
+      ["a text of 14 cells", ["option.winborder none\n", 19], [14, "  Split wind…", -1]],
+      ["a text of 23 cells", ["option.winborder none\n", 28], [23, "  Split window", -1]],
+      ["a text of 24 cells keeps the key", ["option.winborder none\n", 29], [24, "  Split wi… ^Ws", 12]]
     ]) do |size|
       h = sized(size[0].to_s, 24, size[1].to_i)
       h.type("<Space>pwindow.split")
@@ -439,21 +439,21 @@ module EditorPaletteTest
       t.assert_equal([], shrinking("option.winborder none\n", rows, cols, "vsplitq"), "the palette shows every row whole under winborder none at #{cols} by #{rows}")
     end
     # Scenario: Without an edge the palette uses the border columns.
-    h = sized("option.winborder none\n", 24, 60)
+    h = sized("option.winborder none\n", 24, 61)
     h.type("<Space>p")
     floats = h.state.tab.floats
     t.assert_equal([56, 56], [floats.at(0).spec.width, floats.at(0).window.width], "Without an edge the palette uses the border columns, the screen less its margin and its padding")
     # Scenario: The palette is centered without a border.
     float = floats.at(0)
-    t.assert_equal([1, 1, false], [float.box_left, 60 - float.box_right, float.edged?], "The palette is centered without a border: as many columns left of its box as right")
+    t.assert_equal([1, 1, false], [float.box_left, 61 - float.box_right - 1, float.edged?], "The palette is centered without a border: as many columns left of its box as right of its box and its step")
     # Scenario: The palette is centered again after a resize.
     h = sized("", 36, 120)
     h.type("<Space>p")
     float = h.state.tab.floats.at(0)
-    wide = [float.box_left, 120 - float.box_right]
+    wide = [float.box_left, 120 - float.box_right - 1]
     h.resize(30, 100)
     float = h.state.tab.floats.at(0)
-    t.assert_equal([[13, 13], [3, 3], 1], [wide, [float.box_left, 100 - float.box_right], h.state.tab.floats.count], "The palette is centered again after a resize: centered at 120 columns and at 100")
+    t.assert_equal([[13, 13], [3, 3], 1], [wide, [float.box_left, 100 - float.box_right - 1], h.state.tab.floats.count], "The palette is centered again after a resize: centered at 120 columns and at 100")
     t.finish
   end
 end
