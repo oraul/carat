@@ -1,0 +1,24 @@
+ok   the first text column of a hover is the cursor column at 80
+ok   the box of a hover stands two cells left of the cursor at 80
+ok   the first letter is drawn on the cursor column at 80
+ok   the first text column of a hover is the cursor column at 120
+ok   the box of a hover stands two cells left of the cursor at 120
+ok   the first letter is drawn on the cursor column at 120
+ok   the first text column of a hover is the cursor column at 160
+ok   the box of a hover stands two cells left of the cursor at 160
+ok   the first letter is drawn on the cursor column at 160
+ok   the right border of a hover is at 78 at 80
+ok   no hover reaches the last column at 80
+ok   the last column holds no border at 80
+ok   the right border is drawn at 80
+ok   the right border of a hover is at 95 at 120
+ok   no hover reaches the last column at 120
+ok   the last column holds no border at 120
+ok   the right border is drawn at 120
+ok   the right border of a hover is at 95 at 160
+ok   no hover reaches the last column at 160
+ok   the last column holds no border at 160
+ok   the right border is drawn at 160
+ok   a cursor box with a border ends before the last column
+ok   a cursor box with no border follows its cell to the edge, as before
+adapters_popup_anchor: 23 passed, 0 failed

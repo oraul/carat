@@ -7,6 +7,7 @@
 # down, is not run as a test of its own.
 require_relative "../adapters_assembly"
 require_relative "../adapters_depth_step"
+require_relative "../adapters_popup_anchor"
 require_relative "../adapters_diagnostic_selection"
 require_relative "../adapters_editor_assembly_close"
 require_relative "../adapters_config_gateway"
@@ -315,6 +316,7 @@ require_relative "../use_cases_toggle_reading"
 case ARGV[0]
 when "adapters_assembly" then AdaptersAssemblyTest.main
 when "adapters_depth_step" then AdaptersDepthStepTest.main
+when "adapters_popup_anchor" then AdaptersPopupAnchorTest.main
 when "adapters_diagnostic_selection" then AdaptersDiagnosticSelectionTest.main
 when "adapters_editor_assembly_close" then AdaptersEditorAssemblyCloseTest.main
 when "adapters_config_gateway" then AdaptersConfigGatewayTest.main
