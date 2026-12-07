@@ -148,6 +148,15 @@ module Carat
         "^#{Key.char(code + 64)}"
       end
 
+      # The notation of one code as the command palette shows a key: the
+      # leader's Space as the open-box glyph, any other code as caret
+      # spells it.
+      #: (Integer) -> String
+      def self.carat_glyph(code)
+        return "\u2423" if code == Key::SPACE
+        caret(code)
+      end
+
       #: (Integer) -> String?
       def self.special_name(code)
         case code
