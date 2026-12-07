@@ -20,7 +20,7 @@
 
 ## 5. The status bar (sprint task 4)
 
-- [ ] 5.1 Fill the pill to 9 cells for every mode, call O-PENDING PENDING, put the file at col 11, and show 7 segments [sprint 4] (test: make test-one T=test/adapters_status_bar.rb)
+- [x] 5.1 Fill the pill to 9 cells for every mode, call O-PENDING PENDING, put the file at col 11, and show 7 segments [sprint 4] (test: make test-one T=test/adapters_status_bar.rb)
 - [ ] 5.2 Hold the position in a fixed 7-cell field, let transient segments grow leftward of the branch, group the counts, and drop segments in one order [sprint 4] (test: make test-one T=test/adapters_status_fields.rb)
 - [x] 5.3 Right-align the pending keys to cols - 2 [sprint 4] (test: make test-one T=test/editor_key_hints.rb)
 
