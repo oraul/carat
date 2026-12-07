@@ -10,5 +10,5 @@ ok   a highlighted block has no label
 ok   its tokens keep their groups over the raise
 ok   the label gives way to a long first line and the line is drawn whole
 ok   a band has no padding row above or below it
-ok   a documentation float keeps its two-column indent and its raw block span
+ok   a documentation float draws its code flush with its raw block span
 domain_reading_code: 13 passed, 0 failed

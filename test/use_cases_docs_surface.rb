@@ -38,8 +38,8 @@ module UseCasesDocsSurfaceTest
     reading = D::DocsSurface.reading(40, true)
     t.assert_equal([false, 40, 0, 40, true], [float.reading?, float.measure, float.margin, float.figure, reading.reading?], "the float surface is not the reading surface and holds its width as the measure and the figure, no margin")
 
-    # The float surface keeps its indented code and bordered tables.
-    t.assert_equal("Text.||  x = 1", rows(h, CODE, float), "the float surface indents fenced code by two columns")
+    # The float surface keeps its code flush and bordered tables.
+    t.assert_equal("Text.||x = 1", rows(h, CODE, float), "the float surface draws fenced code flush with the prose")
     bordered = "┌────┬────┐|│ a  │ b  │|├────┼────┤|│ 1  │ 2  │|└────┴────┘"
     t.assert_equal(bordered, rows(h, TABLE, float), "the float surface draws a table in borders from the icon set")
 

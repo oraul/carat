@@ -16,7 +16,7 @@ ok   an ordered item stays
 ok   a block quote is a bar per level
 ok   quote nesting is capped at four levels
 ok   a thematic break is a rule
-ok   fenced code is indented without its fences
+ok   fenced code is flush without its fences
 ok   tilde fences too
 ok   blank runs read as one, none leads or trails
 ok   escape sequences and controls go
@@ -25,7 +25,7 @@ ok   a continuation byte after a newline reads as U+FFFD
 ok   a continuation byte after a blank line reads as U+FFFD
 ok   a long row wraps at its last space
 ok   a word longer than the width is cut
-ok   a code row before a long word is cut on a character, not its indent
+ok   a code row longer than the width is cut on a character
 ok   a bullet stays with the long word after it, its text hung under it
 ok   a quote bar stays with the long word after it and starts its next row
 ok   a bullet's text still wraps at a space

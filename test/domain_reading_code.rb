@@ -112,11 +112,11 @@ module DomainReadingCodeTest
     doc = doc_of("a\n\n```\nb\n```\n\nc", "unicode", flat(30), 0)
     t.assert_equal(["a", "", band_row("", "b", 32, "code"), "", "c"], doc.texts, "a band has no padding row above or below it")
 
-    # hover-docs: a float keeps its two-column indent and its raw block
-    # span, with no band.
+    # hover-docs: a float keeps its code flush with the prose and its raw
+    # block span from column 0, with no band.
     float = D::MarkdownText.parse("```text\nx\n```", "unicode", D::MarkdownText::RAW_LIMIT, D::MarkdownText::ROW_LIMIT, D::DocsSurface.float(30))
     float = D::MarkdownText.wrap(float, "unicode", D::MarkdownText::ROW_LIMIT, D::DocsSurface.float(30))
-    t.assert_equal(["  x", "0:2+1 @markup.raw.block"], [float.texts.join("|"), span_names(float)], "a documentation float keeps its two-column indent and its raw block span")
+    t.assert_equal(["x", "0:0+1 @markup.raw.block"], [float.texts.join("|"), span_names(float)], "a documentation float draws its code flush with its raw block span")
 
     t.finish
   end
