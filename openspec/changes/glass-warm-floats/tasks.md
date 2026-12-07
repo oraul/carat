@@ -8,7 +8,7 @@
 
 ## 2. The hover block (sprint task 1)
 
-- [ ] 2.1 Start a hover's fenced code on the prose column, marked by its fill and not by an indent [sprint 1] (test: make test-one T=test/editor_float_inset_hover.rb)
+- [x] 2.1 Start a hover's fenced code on the prose column, marked by its fill and not by an indent [sprint 1] (test: make test-one T=test/editor_float_inset_hover.rb)
 
 ## 3. Modal placement of the finder and grep (sprint task 2)
 
