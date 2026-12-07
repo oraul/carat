@@ -17,9 +17,9 @@ ok   a move past the last row keeps the last preview
 ok   the preview returns with a move back
 ok   the preview follows a query that changes the first row
 ok   the preview follows a backspace
-ok   a query with no match closes the preview
-ok   an empty query shows no preview
-ok   a query cleared again shows no preview
+ok   a query with no match leaves the preview empty
+ok   an empty query leaves the preview empty
+ok   a query cleared again leaves the preview empty
 ok   a file changed after the open still previews its stored lines
 ok   empty lines the store skipped show as empty lines, those at the file's end too
 ok   control bytes, invalid UTF-8, and a bidirectional override show safely

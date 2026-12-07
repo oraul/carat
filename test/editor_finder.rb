@@ -195,10 +195,10 @@ module EditorFinderTest
       # A wide screen shows the preview
       ["A wide screen shows the preview", ["<Space>ffbet", 120], [:cmdline, "> bet", ["Files 1/3|▎ lib/beta.rb", "lib/beta.rb|  b = 2"]]],
       ["the preview follows the highlight", ["<Space>ff<C-n>", 120], [:cmdline, ">", ["Files 3/3|  docs/guide.md\n▎ lib/alpha.rb\n  lib/beta.rb", "lib/alpha.rb|  a = 1"]]],
-      ["no match shows no preview", ["<Space>ffzzz", 120], [:cmdline, "> zzz", ["Files 0/3|  No matches  Esc close"]]],
+      ["no match keeps the preview frame empty", ["<Space>ffzzz", 120], [:cmdline, "> zzz", ["Files 0/3|  No matches  Esc close", "|  "]]],
       # Enter with no match keeps the finder open
       ["Enter with no match keeps the finder open", ["<C-p>zzqx<CR>", 80], [:cmdline, "> zzqx", ["Files 0/3|  No matches  Esc close"]]],
-      ["Enter with no match on a wide screen still shows no preview", ["<C-p>zzqx<CR>", 120], [:cmdline, "> zzqx", ["Files 0/3|  No matches  Esc close"]]],
+      ["Enter with no match on a wide screen keeps the preview frame empty", ["<C-p>zzqx<CR>", 120], [:cmdline, "> zzqx", ["Files 0/3|  No matches  Esc close", "|  "]]],
       ["typing after Enter with no match filters again", ["<C-p>zzqx<CR><BS><BS><BS><BS>bet", 80], [:cmdline, "> bet", ["Files 1/3|▎ lib/beta.rb"]]],
       # A narrow screen shows no preview
       ["A narrow screen shows no preview", ["<Space>ffbet", 99], [:cmdline, "> bet", ["Files 1/3|▎ lib/beta.rb"]]],
@@ -267,7 +267,7 @@ module EditorFinderTest
     gone = float_ids(h)
     h.type("<BS><BS><BS>")
     back = float_ids(h)
-    t.assert_equal([1, opened[0], 2, opened[0]], [gone.length, gone[0], back.length, back[0]], "The preview closes and returns beside the list float the finder opened with")
+    t.assert_equal([2, opened[0], 2, opened[0]], [gone.length, gone[0], back.length, back[0]], "The preview empties and fills again beside the list float the finder opened with")
     t.assert_equal("docs/guide.md|  guide", floats(h)[1], "the returned preview shows the highlighted file")
 
     # Scenario: A resize opens the floats at the new size.
@@ -415,7 +415,7 @@ module EditorFinderTest
     h = session("<Space>ff", 80)
     t.assert_equal(["╭ Files 3/3 " + rule * 65 + "╮", "╰ " + keys + " " + rule * 42 + "╯"], [h.row(2)[1, 78], h.row(20)[1, 78]], "The finder is one frame with its keys in the border: without a preview the list's frame is its own, the keys in its bottom border")
     h = session("<Space>ffzzz", 120)
-    t.assert_equal(["╭ Files 0/3 " + rule * 46 + "╮", "╰ " + keys + " " + rule * 23 + "╯"], [h.row(2)[1, 59], h.row(20)[1, 59]], "A finder with no match has no preview and keeps its keys: the list keeps its width and takes its own corners")
+    t.assert_equal(["╭ Files 0/3 " + rule * 46 + "┬" + rule * 58 + "╮", "╰ " + keys + " " + rule * 23 + "┴" + rule * 58 + "╯"], [h.row(2)[1, 118], h.row(20)[1, 118]], "A finder with no match keeps its frame and its keys: the list keeps its width and the join, the preview pane empty")
     # Scenario: The buffer and grep pickers have the finder's keys.
     h = session("<Space>fb", 80)
     t.assert_equal("╰ " + keys + " " + rule * 42 + "╯", h.row(20)[1, 78], "The buffer picker has the finder's keys in its bottom border")

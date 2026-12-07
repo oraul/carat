@@ -562,14 +562,15 @@ module Carat
           attach_footer(host)
           style_list(host, rows, body)
           @list_box = list_box
-          unless preview && !@matches.empty?
+          unless preview
             close_preview(host)
             return
           end
-          preview_title = grep? ? @index.shown_path(@matches[@selected]) : SafeText.of(selected_path)
+          empty = @matches.empty?
+          preview_title = empty ? "" : (grep? ? @index.shown_path(@matches[@selected]) : SafeText.of(selected_path))
           shown = float_at(left + width + frame - join, height, room - width - 2 * frame + join, preview_title)
           preview_box = box_key(shown)
-          line = grep? ? @index.line_at(@matches[@selected]) : -1
+          line = grep? && !empty ? @index.line_at(@matches[@selected]) : -1
           return if line >= 0 && @preview_float != 0 && @preview_box == preview_box && @preview_line == line
           @preview_float = show_float(host, @preview_float, @preview_box == preview_box, shown, preview_lines(host, height))
           style_preview(host)
@@ -631,6 +632,7 @@ module Carat
         # stands where the grep preview's text does (design section 9).
         #: (Carat::PluginApi::Host, Integer) -> Array[String]
         def preview_lines(host, height)
+          return [SPACE + ""] if @matches.empty?
           return @index.preview(@matches[@selected], height, MARK, SPACE) if grep?
           read = host.read_file(PluginApi::Paths.absolute(@root, selected_path), height)
           lines = read.ok ? read.lines : [SPACE + read.message]
@@ -779,7 +781,7 @@ module Carat
         # selected row). A file preview has no matched line and no style.
         #: (Carat::PluginApi::Host) -> void
         def style_preview(host)
-          return if @preview_float == 0 || !grep? || !@matched
+          return if @preview_float == 0 || !grep? || !@matched || @matches.empty?
           row = @index.marked_row
           return if row < 0
           host.style_float(@preview_float, -1, [row, 0, 1, @match_group])

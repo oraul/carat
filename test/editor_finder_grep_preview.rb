@@ -176,10 +176,10 @@ module EditorFinderGrepPreviewTest
       ["the preview returns with a move back", "<Space>fgneedle<C-n><C-p>", "a.txt|  a top\n▎ needle one\n  a bottom"],
       ["the preview follows a query that changes the first row", "<Space>fgneedle two", "b.txt|  b top\n▎ needle two\n  b bottom"],
       ["the preview follows a backspace", "<Space>fgneedle two<BS><BS><BS><BS>", "a.txt|  a top\n▎ needle one\n  a bottom"],
-      # Scenario: An empty result shows no preview
-      ["a query with no match closes the preview", "<Space>fgneedle zzz", ""],
-      ["an empty query shows no preview", "<Space>fg", ""],
-      ["a query cleared again shows no preview", "<Space>fgneedle<BS><BS><BS><BS><BS><BS>", ""]
+      # Scenario: An empty result leaves the preview empty
+      ["a query with no match leaves the preview empty", "<Space>fgneedle zzz", "|  "],
+      ["an empty query leaves the preview empty", "<Space>fg", "|  "],
+      ["a query cleared again leaves the preview empty", "<Space>fgneedle<BS><BS><BS><BS><BS><BS>", "|  "]
     ]) do |keys|
       preview_text(two_files, keys, 120)
     end
