@@ -1254,6 +1254,7 @@ Rules: docs/conventions.md Testing.
 - `test/editor_float_inset_preview.rb`
 - `test/editor_float_inset_empty.rb`
 - `test/editor_float_inset_hover.rb`
+- `test/editor_modal_finder_place.rb`
 
 ### Language service tests
 
