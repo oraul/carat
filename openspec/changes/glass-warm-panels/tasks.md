@@ -2,7 +2,7 @@
 
 ## 1. The panel width (sprint task 1)
 
-- [ ] 1.1 Answer a sidebar's width by clamp(cols - 87, 24, 36) through the host request side_width, API 2.23 [sprint 1] (test: make test-one T=test/editor_side_width.rb)
+- [x] 1.1 Answer a sidebar's width by clamp(cols - 87, 24, 36) through the host request side_width, API 2.23 [sprint 1] (test: make test-one T=test/editor_side_width.rb)
 - [ ] 1.2 Open the explorer at the sidebar width unless an explicit width is set [sprint 1] (test: make test-one T=test/editor_panel_width_explorer.rb)
 - [ ] 1.3 Open the git status panel at the same width, an explicit width still winning [sprint 1] (test: make test-one T=test/editor_panel_width_git.rb)
 
