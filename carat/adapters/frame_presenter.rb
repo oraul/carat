@@ -1117,10 +1117,11 @@ module Carat
             side = 0
             top = 0
             bottom = 0
-            if surface && layout.sidebar?(children[i])
-              side = -1
-              top = layout.window_at(children[i]).row
-              bottom = top + layout.window_at(children[i]).height
+            if surface
+              near = layout.sidebar?(children[i]) ? children[i] : children[i + 1]
+              side = near == children[i] ? -1 : 1
+              top = layout.window_at(near).row
+              bottom = top + layout.window_at(near).height
             end
             r = current.row
             while r < current.row + current.height
