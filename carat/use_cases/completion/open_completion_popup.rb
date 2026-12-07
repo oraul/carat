@@ -130,11 +130,11 @@ module Carat
           tokens = Array.new(0, 0)
           if detail_width > 0
             row << "  "
-            from = chars(row)
+            from = glyph_count(row)
             row << Domain::DisplayWidth.fit(item.detail, detail_width)
             if !item.detail.empty?
               tokens << from
-              tokens << chars(Domain::DisplayWidth.cut(item.detail, detail_width))
+              tokens << glyph_count(Domain::DisplayWidth.cut(item.detail, detail_width))
               tokens << Domain::Highlight::POPUP_MENU_EXTRA
             end
           end
@@ -147,7 +147,7 @@ module Carat
 
       # The characters of text: the bytes that start one.
       #: (String) -> Integer
-      def chars(text)
+      def glyph_count(text)
         count = 0
         i = 0
         while i < text.bytesize

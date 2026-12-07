@@ -17,9 +17,21 @@ module AdaptersPopupAnchorTest
   SPACE = 32
   ROW = 68
 
+  # The editor and the frame drawn after a hover answered.
+  class Shot
+    attr_reader :assembly #: Carat::Adapters::EditorAssembly
+    attr_reader :frame #: Carat::Domain::Frame
+
+    #: (assembly: Carat::Adapters::EditorAssembly, frame: Carat::Domain::Frame) -> void
+    def initialize(assembly:, frame:)
+      @assembly = assembly
+      @frame = frame
+    end
+  end
+
   # The editor over a.rb at the size, the cursor moved right by right
   # columns, a hover answered with the markdown at it.
-  #: (Integer, Integer, Integer, String) -> Array[untyped]
+  #: (Integer, Integer, Integer, String) -> Shot
   def self.hover(rows, cols, right, value)
     files = Carat::Doubles::MemoryFiles.new
     files.move_to("/project")
@@ -51,7 +63,7 @@ module AdaptersPopupAnchorTest
     contents = { "kind" => "markdown", "value" => value }
     messages.body(1, J.generate({ "jsonrpc" => "2.0", "id" => J.field(asked, "id"), "result" => { "contents" => contents } }))
     frame = pump(assembly, rows, cols)
-    [assembly, frame]
+    Shot.new(assembly: assembly, frame: frame)
   end
 
   #: (Carat::Adapters::EditorAssembly, Integer, Integer) -> Carat::Domain::Frame
@@ -100,8 +112,8 @@ module AdaptersPopupAnchorTest
       rows = size[0]
       cols = size[1]
       pair = hover(rows, cols, 3, "Says hello.")
-      state = pair[0].state
-      frame = pair[1]
+      state = pair.assembly.state
+      frame = pair.frame
       float = state.tab.floats.at(state.tab.floats.count - 1)
       cursor = cursor_col(state)
       t.assert_equal(cursor, float.window.col, "the first text column of a hover is the cursor column at #{cols}")
@@ -116,8 +128,8 @@ module AdaptersPopupAnchorTest
       rows = size[0]
       cols = size[1]
       pair = hover(rows, cols, 20, wide)
-      state = pair[0].state
-      frame = pair[1]
+      state = pair.assembly.state
+      frame = pair.frame
       float = state.tab.floats.at(state.tab.floats.count - 1)
       want = cols == 80 ? 78 : cursor_col(state) - 2 + ROW + 3
       t.assert_equal(want, float.box_right - 1, "the right border of a hover is at #{want} at #{cols}")

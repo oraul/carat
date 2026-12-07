@@ -15,8 +15,20 @@ module EditorFloatInsetHoverTest
   D = Carat::Domain
   SPACE = 32
 
+  # The editor and the frame drawn after a hover answered.
+  class Shot
+    attr_reader :assembly #: Carat::Adapters::EditorAssembly
+    attr_reader :frame #: Carat::Domain::Frame
+
+    #: (assembly: Carat::Adapters::EditorAssembly, frame: Carat::Domain::Frame) -> void
+    def initialize(assembly:, frame:)
+      @assembly = assembly
+      @frame = frame
+    end
+  end
+
   # The editor over a.rb at the size, a hover answered with the markdown.
-  #: (Integer, Integer, String) -> Array[untyped]
+  #: (Integer, Integer, String) -> Shot
   def self.hover(rows, cols, value)
     files = Carat::Doubles::MemoryFiles.new
     files.move_to("/project")
@@ -42,7 +54,7 @@ module EditorFloatInsetHoverTest
     contents = { "kind" => "markdown", "value" => value }
     messages.body(1, J.generate({ "jsonrpc" => "2.0", "id" => J.field(asked, "id"), "result" => { "contents" => contents } }))
     frame = pump(assembly, rows, cols)
-    [assembly, frame]
+    Shot.new(assembly: assembly, frame: frame)
   end
 
   #: (Carat::Adapters::EditorAssembly, Integer, Integer) -> Carat::Domain::Frame
@@ -97,8 +109,8 @@ module EditorFloatInsetHoverTest
       rows = size[0]
       cols = size[1]
       pair = hover(rows, cols, markup)
-      assembly = pair[0]
-      frame = pair[1]
+      assembly = pair.assembly
+      frame = pair.frame
       float = assembly.state.tab.floats.at(assembly.state.tab.floats.count - 1)
       prose = row_of(float, "Says")
       code = row_of(float, "puts")
@@ -115,7 +127,7 @@ module EditorFloatInsetHoverTest
 
     # A wrapped code row hangs under nothing.
     pair = hover(24, 80, "```text\n" + ("x" * 100) + "\n```")
-    float = pair[0].state.tab.floats.at(pair[0].state.tab.floats.count - 1)
+    float = pair.assembly.state.tab.floats.at(pair.assembly.state.tab.floats.count - 1)
     t.assert_equal(true, float.window.buffer.line(0).start_with?("x"), "a wrapped code row starts flush too")
 
     t.finish
