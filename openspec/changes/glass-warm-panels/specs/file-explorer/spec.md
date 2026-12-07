@@ -43,3 +43,10 @@ While the cursor stands on another row, or the tree is out of focus, the row of 
 #### Scenario: The current file keeps only a bright name
 - **WHEN** the tree is open on b.rb and the cursor is on a.md, or the tree is out of focus
 - **THEN** the cells of the name b.rb are SidebarProject on the sidebar layer, col 0 is blank, and no cell of the row holds a selection fill
+
+### Requirement: The cursor row stays visible in light at 256 colors
+In every light palette at 256 colors the selection fill of the cursor row SHALL differ from the sidebar's tone by at least two gray steps (20 or more on a channel, of the colors shown).
+
+#### Scenario: The cursor row stays visible in light at 256 colors
+- **WHEN** the tree's cursor row is drawn in carat-light, carat-blue, one_light, and light_plus at 256 colors
+- **THEN** its fill and the sidebar's tone are 20 or more apart on a channel
