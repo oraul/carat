@@ -48,7 +48,8 @@ module Carat
     # breadcrumbs mode shows them (Winbar), and the message or command
     # line row (a
     # plugin's prompt in place of the colon) with the keys of a pending
-    # command at its right edge. In a visual mode the current window draws
+    # command at its right edge, ending on the last text column, one cell
+    # before the last. In a visual mode the current window draws
     # its selection with the Visual highlight, leaving the cell under the
     # cursor in its own highlight (its token's group or the normal one)
     # so the cursor shows on top. With hlsearch the matches of the last
@@ -1274,7 +1275,7 @@ module Carat
           return
         end
         showcmd = showcmd[showcmd.length - SHOWCMD_WIDTH, SHOWCMD_WIDTH] if showcmd.length > SHOWCMD_WIDTH
-        start = cols - showcmd.length
+        start = cols - 1 - showcmd.length
         frame.put(frame_row, start, showcmd, Domain::Highlight::MESSAGE_DIM) if start >= 0
       end
     end

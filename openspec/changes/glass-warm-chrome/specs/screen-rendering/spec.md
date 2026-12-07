@@ -38,7 +38,7 @@ Every prompt that waits for typed text or an answer SHALL show the bar cursor: t
 - **THEN** the cursor shape is the bar in each, the hit-enter question's included
 
 ### Requirement: The message row holds the command line or a message
-The message row SHALL show, in priority order: the command line after ":" in command-line mode, or after a plugin's prompt while one is open; the hit-enter line while a several-line message waits; the pending message set by the last action; else blank. The visual modes and insert mode show no indicator, the status bar's pill saying the mode, and a pending count or register stands alone at the right edge. A message SHALL stay until the next key is handled. The cursor SHALL be placed after the command line text.
+The message row SHALL show, in priority order: the command line after ":" in command-line mode, or after a plugin's prompt while one is open; the hit-enter line while a several-line message waits; the pending message set by the last action; else blank. The visual modes and insert mode show no indicator, the status bar's pill saying the mode, and the pending keys, a count or a register among them, end on the last text column, cols - 2, the last column staying free. A message SHALL stay until the next key is handled. The cursor SHALL be placed after the command line text.
 
 #### Scenario: Message replaces nothing
 - **WHEN** ":q" is run on a modified buffer
@@ -62,7 +62,7 @@ The message row SHALL show, in priority order: the command line after ":" in com
 
 #### Scenario: Pending keys are dim
 - **WHEN** the quote key, "a", "2", "d" are pressed
-- **THEN** the message row ends with them in `MsgDim`
+- **THEN** the message row ends with them in `MsgDim`, the last of them on column cols - 2 and the last column blank
 
 #### Scenario: The hit-enter line is a question
 - **WHEN** a message of several lines is shown

@@ -699,7 +699,7 @@ module AdaptersFramePresenterTest
     s.mode = D::Mode::NORMAL
     INPUT.pending_keys = [34, 97, 50, 100]
     f = draw(s, 6, 30)
-    t.assert_equal(["\"a2d", D::Highlight::MESSAGE_DIM, D::Highlight::MESSAGE_DIM, D::Highlight::MESSAGE_DIM], [f.row_text(5).strip, f.cell(5, 26).hl, f.cell(5, 28).hl, f.cell(5, 29).hl], "the pending keys are dim at the right edge")
+    t.assert_equal(["\"a2d", D::Highlight::MESSAGE_DIM, D::Highlight::MESSAGE_DIM, D::Highlight::MESSAGE_DIM], [f.row_text(5).strip, f.cell(5, 25).hl, f.cell(5, 27).hl, f.cell(5, 28).hl], "the pending keys are dim and end at cols - 2")
     INPUT.take_keys
     # The rows of the command line and the message row in both carat
     # themes: the colors and the bold of each group.
@@ -723,7 +723,7 @@ module AdaptersFramePresenterTest
       s.mode = D::Mode::NORMAL
       INPUT.pending_keys = [34, 97]
       f = draw(s, 6, 30)
-      t.assert_equal(dim, theme.fg(f.cell(5, 29).hl), "the pending keys are dim: #{name}")
+      t.assert_equal(dim, theme.fg(f.cell(5, 28).hl), "the pending keys are dim: #{name}")
       INPUT.take_keys
       s.clear_message
     end

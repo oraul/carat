@@ -62,7 +62,7 @@ ok   option.icons ascii gives the error an X
 ok   NO_COLOR keeps the groups and draws the icon in ASCII
 ok   an information message is dim from its first to its last cell
 ok   the hit-enter line is a question
-ok   the pending keys are dim at the right edge
+ok   the pending keys are dim and end at cols - 2
 ok   an error row: a red icon, a bold red code, the text in the foreground: carat-dark
 ok   an information message is dim: carat-dark
 ok   the colon is dim and the typed text is in the foreground: carat-dark

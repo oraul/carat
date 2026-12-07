@@ -30,7 +30,7 @@ ok   a digit after a prefix is not a count
 ok   the unbound sequence is dropped
 ok   nothing pending after a motion
 ok   the keys typed so far show at the right edge
-ok   they end at the last column
+ok   they end on the last text column, cols - 2
 ok   a second count joins the display
 ok   the display clears when the command completes
 ok   six lines asked, the two below deleted
