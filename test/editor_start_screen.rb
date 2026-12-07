@@ -122,10 +122,11 @@ module EditorStartScreenTest
     t.assert_equal([], off_card, "each of the five steps after the point draws the gem in half blocks as the test card of its stage")
     t.assert_equal([[1, 2, 3, 4, 5], [0.125, 0.25, 0.375, 0.5, 0.625]], [steps, times], "each frame comes 0.125 s after the one before, the last at 0.625 s")
     t.assert_equal(["c a r a t", "v" + Carat::VERSION], [h.row(13).strip, h.row(14).strip], "the wordmark and the version under it")
-    # Scenario "The hints sit in two columns": a key and its words at
-    # columns 21 and 28, then a key and its words at 42 and 49.
+    # Scenario "The hints centre on the gem": the key columns sit at the
+    # widest key plus 2, a key and its words at columns 24 and 28, then a
+    # key and its words at 42 and 47, the block centred by floor.
     t.assert_equal([["i", "insert text", "␣p", "commands"], [":e", "open a file", "␣e", "explorer"], [":q", "quit", "␣bb", "buffers"]],
-      [[slice(h, 16, 21, 1), slice(h, 16, 28, 11).strip, slice(h, 16, 42, 2), slice(h, 16, 49, 8).strip], [slice(h, 17, 21, 2), slice(h, 17, 28, 11).strip, slice(h, 17, 42, 2), slice(h, 17, 49, 8).strip], [slice(h, 18, 21, 2), slice(h, 18, 28, 4).strip, slice(h, 18, 42, 3), slice(h, 18, 49, 8).strip]],
+      [[slice(h, 16, 24, 1), slice(h, 16, 28, 11).strip, slice(h, 16, 42, 2), slice(h, 16, 47, 8).strip], [slice(h, 17, 24, 2), slice(h, 17, 28, 11).strip, slice(h, 17, 42, 2), slice(h, 17, 47, 8).strip], [slice(h, 18, 24, 2), slice(h, 18, 28, 4).strip, slice(h, 18, 42, 3), slice(h, 18, 47, 8).strip]],
       "the key hints under it in two columns")
     last = h.screen
     h.wait
@@ -136,7 +137,7 @@ module EditorStartScreenTest
     # Scenario: Colors. The sparkle is in the accent, in StartSparkle, the
     # wordmark in Title.
     t.assert_equal([D::Highlight::TITLE, D::Highlight::START_SPARKLE, D::Highlight::OPERATOR, D::Highlight::FUNCTION, D::Highlight::KEYWORD, D::Highlight::SPECIAL, D::Highlight::COMMENT, D::Highlight::SPECIAL, D::Highlight::COMMENT, D::Highlight::MESSAGE_DIM],
-      [h.frame.hl_at(13, 35), h.frame.hl_at(3, 44), h.frame.hl_at(4, 36), h.frame.hl_at(5, 33), h.frame.hl_at(5, 45), h.frame.hl_at(16, 21), h.frame.hl_at(16, 28), h.frame.hl_at(16, 42), h.frame.hl_at(16, 49), h.frame.hl_at(14, 37)],
+      [h.frame.hl_at(13, 35), h.frame.hl_at(3, 44), h.frame.hl_at(4, 36), h.frame.hl_at(5, 33), h.frame.hl_at(5, 45), h.frame.hl_at(16, 24), h.frame.hl_at(16, 28), h.frame.hl_at(16, 42), h.frame.hl_at(16, 47), h.frame.hl_at(14, 37)],
       "wordmark, sparkle, table, crown, hint keys and words of both columns, and the version in their groups")
     t.assert_equal([D::StartArt::SPARKLE, 0x2588, 0x2584], [h.frame.code_at(3, 44), h.frame.code_at(4, 36), h.frame.code_at(4, 34)], "the sparkle, a cell of the table, and a facet's lower half block")
     # Scenario "A cell where the crown meets the pavilion has two colors":
@@ -160,6 +161,36 @@ module EditorStartScreenTest
     5.times { sixteen.wait }
     t.assert_equal([0x25E2, D::Highlight::FUNCTION, 0x2588, D::Highlight::OPERATOR, false], [sixteen.frame.code_at(4, 35), sixteen.frame.hl_at(4, 35), sixteen.frame.code_at(4, 36), sixteen.frame.hl_at(4, 36), gem_rows(sixteen).join.include?("▀")], "16 colors keep the triangles and draw no half block")
     t.assert_equal([D::StartArt::SPARKLE, D::Highlight::START_SPARKLE], [sixteen.frame.code_at(3, 44), sixteen.frame.hl_at(3, 44)], "16 colors keep the sparkle, in StartSparkle")
+
+    # Scenario "The hints centre on the gem at every size": at 120 columns
+    # the keys stand at 44 and 62, the words at 48 and 67, the block 44-74
+    # centred on col 59; at 160 columns the keys at 64 and 82; at 80
+    # columns at 24 and 42.
+    [[24, 120, 36, 22], [24, 80, 24, 16], [24, 160, 48, 28]].each do |size|
+      rows = size[2]
+      cols = size[1]
+      hint = size[3]
+      big = editor("", rows, cols)
+      big.open("")
+      5.times { big.wait }
+      key = (cols - 31) / 2
+      t.assert_equal([["i", "insert text", "␣p", "commands"], [":q", "quit", "␣bb", "buffers"]],
+        [[slice(big, hint, key, 1), slice(big, hint, key + 4, 11).strip, slice(big, hint, key + 18, 2), slice(big, hint, key + 23, 8).strip], [slice(big, hint + 2, key, 2), slice(big, hint + 2, key + 4, 4).strip, slice(big, hint + 2, key + 18, 3), slice(big, hint + 2, key + 23, 8).strip]],
+        "#{cols} columns: the hint columns sit at #{key}, #{key + 4}, #{key + 18}, and #{key + 23}")
+    end
+    wide = editor("", 36, 120)
+    wide.open("")
+    5.times { wide.wait }
+    t.assert_equal([44, 62], [(wide.row(22) + " " * 120).index("i"), (wide.row(22) + " " * 120).index("␣p")], "120 columns: the keys at col 44 and 62")
+
+    # Scenario "No cursor on the start screen": the cursor is hidden while
+    # the screen shows, at every frame, and a key brings it back.
+    shown = started("")
+    t.assert_equal([:hidden, false], [shown.frame.cursor_shape, shown.terminal.last_write.end_with?("\e[?25h\e[?2026l")], "the first frame hides the cursor")
+    5.times { shown.wait }
+    t.assert_equal([:hidden, false, true], [shown.frame.cursor_shape, shown.terminal.last_write.include?("\e[?25h"), shown.terminal.last_write.end_with?("\e[?2026l")], "the last frame leaves the cursor hidden, the synchronized output closed")
+    shown.type("i")
+    t.assert_equal([:bar, true], [shown.frame.cursor_shape, shown.terminal.last_write.end_with?("\e[?25h\e[?2026l")], "a key ends the screen and shows the cursor again")
 
     # The status line and the message row stay as they are.
     off = editor("option.startscreen false\n", 24, 80)
@@ -210,7 +241,7 @@ module EditorStartScreenTest
       i += 1
     end
     t.assert_equal([true, true], plain_cells(h), "NO_COLOR draws ASCII glyphs in the Normal group")
-    t.assert_equal(["c a r a t", "v" + Carat::VERSION, "i      insert text   SPC p  commands"], [h.row(13).strip, h.row(14).strip, h.row(16).strip], "the plain wordmark, version, and hints in two columns")
+    t.assert_equal(["c a r a t", "v" + Carat::VERSION, "i   insert text   SPC p   commands"], [h.row(13).strip, h.row(14).strip, h.row(16).strip], "the plain wordmark, version, and hints in two columns")
 
     # Scenario "Small terminal": a small window shows the wordmark alone,
     # cut at the edge.
