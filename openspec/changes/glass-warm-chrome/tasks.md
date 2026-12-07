@@ -44,4 +44,4 @@
 
 ## 10. Review findings (round 2)
 
-- [ ] 10.1 Hit-enter question is drawn on col 0 against the grid's no-text rule (finding: Hit-enter question is drawn on col 0 against the grid's no-text rule) [review] (test: make test-one T=test/adapters_hit_enter.rb)
+- [x] 10.1 Hit-enter question is drawn on col 0 against the grid's no-text rule (finding: Hit-enter question is drawn on col 0 against the grid's no-text rule) [review] (test: make test-one T=test/adapters_hit_enter.rb)
