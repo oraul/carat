@@ -136,21 +136,21 @@ module EditorFinderGrepPreviewTest
     # Rows are [label, [total lines, the needle's line, columns], the preview float].
     t.cases([
       # Scenario: A wide screen previews the matched line
-      ["120 columns show the preview, the needle centred among 18 lines, marked", [40, 20, 120], [expected_preview(11, 28, 20)]],
+      ["120 columns show the preview, the needle centred among 17 lines, marked", [40, 20, 120], [expected_preview(12, 28, 20)]],
       # Scenario: The preview is centred on the matched line
-      ["the needle is the tenth of the 18 lines", [100, 50, 120], [expected_preview(41, 58, 50)]],
+      ["the needle is the ninth of the 17 lines", [100, 50, 120], [expected_preview(42, 58, 50)]],
       # Scenario: The preview is clamped at the file's start and end
-      ["near the top the window starts at line 1", [40, 3, 120], [expected_preview(1, 18, 3)]],
-      ["on the first line the window starts at line 1", [40, 1, 120], [expected_preview(1, 18, 1)]],
-      ["near the bottom the window ends at the last line", [40, 38, 120], [expected_preview(23, 40, 38)]],
-      ["on the last line the window ends at it", [40, 40, 120], [expected_preview(23, 40, 40)]],
+      ["near the top the window starts at line 1", [40, 3, 120], [expected_preview(1, 17, 3)]],
+      ["on the first line the window starts at line 1", [40, 1, 120], [expected_preview(1, 17, 1)]],
+      ["near the bottom the window ends at the last line", [40, 38, 120], [expected_preview(24, 40, 38)]],
+      ["on the last line the window ends at it", [40, 40, 120], [expected_preview(24, 40, 40)]],
       ["a file shorter than the window shows whole", [5, 3, 120], [expected_preview(1, 5, 3)]],
       ["a file of one line shows it", [1, 1, 120], [expected_preview(1, 1, 1)]],
-      ["a line past the 1000th is previewed around it", [1200, 1100, 120], [expected_preview(1091, 1108, 1100)]],
-      ["a file of 1200 lines ends at its last line", [1200, 1195, 120], [expected_preview(1183, 1200, 1195)]],
+      ["a line past the 1000th is previewed around it", [1200, 1100, 120], [expected_preview(1092, 1108, 1100)]],
+      ["a file of 1200 lines ends at its last line", [1200, 1195, 120], [expected_preview(1184, 1200, 1195)]],
       # Scenario: A narrow screen shows no grep preview
       ["99 columns show no preview", [40, 20, 99], [""]],
-      ["100 columns show the preview", [40, 20, 100], [expected_preview(11, 28, 20)]]
+      ["100 columns show the preview", [40, 20, 100], [expected_preview(12, 28, 20)]]
     ]) do |input|
       [preview_text(numbered_files(input[0].to_i, input[1].to_i), "<Space>fgneedle", input[2].to_i)]
     end
@@ -159,7 +159,7 @@ module EditorFinderGrepPreviewTest
     # The store cap cut z.txt after line 999: its preview ends there, each
     # key of z's continuing the search until it reaches the file.
     cut = +""
-    i = 982
+    i = 983
     while i <= 999
       cut << (i == 995 ? "▎ " + "z" * 20 : "  a")
       cut << "\n" if i < 999

@@ -402,20 +402,20 @@ module EditorFinderTest
     keys = "⏎ open ^s split ^v vsplit ^t tab"
     h = session("<Space>ff", 120)
     rule = "─"
-    t.assert_equal(["╭ Files 3/3 " + rule * 46 + "┬ docs/guide.md " + rule * 43 + "╮", "╰ " + keys + " " + rule * 23 + "┴" + rule * 58 + "╯"], [h.row(1)[1, 118], h.row(20)[1, 118]], "The finder is one frame with its keys in the border: the list and the preview joined by ┬ and ┴, titled on the left with the count, the keys in the bottom border")
+    t.assert_equal(["╭ Files 3/3 " + rule * 46 + "┬ docs/guide.md " + rule * 43 + "╮", "╰ " + keys + " " + rule * 23 + "┴" + rule * 58 + "╯"], [h.row(2)[1, 118], h.row(20)[1, 118]], "The finder is one frame with its keys in the border: the list and the preview joined by ┬ and ┴, titled on the left with the count, the keys in the bottom border")
     sides = []
-    r = 2
+    r = 3
     while r < 20
       sides << h.row(r)[59, 1].to_s
       r += 1
     end
-    t.assert_equal("│" * 18, sides.join(""), "The finder's joined frame has one │ between the list and the preview on every row")
-    t.assert_equal([Carat::Domain::Highlight::FLOAT_BORDER, Carat::Domain::Highlight::FLOAT_BORDER, Carat::Domain::Highlight::MESSAGE_DIM + Carat::Domain::Highlight::FLOAT_LAYER, Carat::Domain::Highlight::MESSAGE_DIM + Carat::Domain::Highlight::FLOAT_LAYER], [h.frame.hl_at(1, 59), h.frame.hl_at(20, 59), h.frame.hl_at(20, 3), h.frame.hl_at(20, 34)], "The joint is in FloatBorder and the keys are dim on the float")
+    t.assert_equal("│" * 17, sides.join(""), "The finder's joined frame has one │ between the list and the preview on every row")
+    t.assert_equal([Carat::Domain::Highlight::FLOAT_BORDER, Carat::Domain::Highlight::FLOAT_BORDER, Carat::Domain::Highlight::MESSAGE_DIM + Carat::Domain::Highlight::FLOAT_LAYER, Carat::Domain::Highlight::MESSAGE_DIM + Carat::Domain::Highlight::FLOAT_LAYER], [h.frame.hl_at(2, 59), h.frame.hl_at(20, 59), h.frame.hl_at(20, 3), h.frame.hl_at(20, 34)], "The joint is in FloatBorder and the keys are dim on the float")
     # Scenario: A finder without a preview keeps its keys.
     h = session("<Space>ff", 80)
-    t.assert_equal(["╭ Files 3/3 " + rule * 65 + "╮", "╰ " + keys + " " + rule * 42 + "╯"], [h.row(1)[1, 78], h.row(20)[1, 78]], "The finder is one frame with its keys in the border: without a preview the list's frame is its own, the keys in its bottom border")
+    t.assert_equal(["╭ Files 3/3 " + rule * 65 + "╮", "╰ " + keys + " " + rule * 42 + "╯"], [h.row(2)[1, 78], h.row(20)[1, 78]], "The finder is one frame with its keys in the border: without a preview the list's frame is its own, the keys in its bottom border")
     h = session("<Space>ffzzz", 120)
-    t.assert_equal(["╭ Files 0/3 " + rule * 46 + "╮", "╰ " + keys + " " + rule * 23 + "╯"], [h.row(1)[1, 59], h.row(20)[1, 59]], "A finder with no match has no preview and keeps its keys: the list keeps its width and takes its own corners")
+    t.assert_equal(["╭ Files 0/3 " + rule * 46 + "╮", "╰ " + keys + " " + rule * 23 + "╯"], [h.row(2)[1, 59], h.row(20)[1, 59]], "A finder with no match has no preview and keeps its keys: the list keeps its width and takes its own corners")
     # Scenario: The buffer and grep pickers have the finder's keys.
     h = session("<Space>fb", 80)
     t.assert_equal("╰ " + keys + " " + rule * 42 + "╯", h.row(20)[1, 78], "The buffer picker has the finder's keys in its bottom border")
@@ -423,11 +423,11 @@ module EditorFinderTest
     t.assert_equal("╰ " + keys + " " + rule * 42 + "╯", h.row(20)[1, 78], "The grep picker has the finder's keys in its bottom border")
     # Scenario: The finder's frame under option.icons ascii.
     h = configured("option.icons ascii\n", "<Space>ff", 120)
-    t.assert_equal(["+ Files 3/3 " + "-" * 46 + "+ docs/guide.md " + "-" * 43 + "+", "+ " + keys + " " + "-" * 23 + "+" + "-" * 58 + "+"], [h.row(1)[1, 118], h.row(20)[1, 118]], "The finder's frame under option.icons ascii: the joints are + and the keys stay in the bottom border")
+    t.assert_equal(["+ Files 3/3 " + "-" * 46 + "+ docs/guide.md " + "-" * 43 + "+", "+ " + keys + " " + "-" * 23 + "+" + "-" * 58 + "+"], [h.row(2)[1, 118], h.row(20)[1, 118]], "The finder's frame under option.icons ascii: the joints are + and the keys stay in the bottom border")
 
     # Scenario: The finder boxes share an edge.
     h = configured("", "<Space>ffbet", 120)
-    top = h.row(1)
+    top = h.row(2)
     t.assert_equal([[1, 60, 59, 119], "┬"], [boxes(h), top[59, 1].to_s], "The finder boxes share an edge: the list from column 1, the preview from the list's last column, the shared column, to one before the right edge")
     # Scenario: The finder boxes share an edge without a border.
     h = configured("option.winborder none\n", "<Space>ffbet", 120)
@@ -442,19 +442,19 @@ module EditorFinderTest
     ["carat-dark", "carat-light"].each do |name|
       h = configured("option.theme #{name}\n", ":e lib/beta.rb<CR><Space>fb", 80)
       theme = Carat::Domain::Themes.find(name, "theme", "")
-      top = h.row(1)
+      top = h.row(2)
       at = top.index("Buffers").to_i
-      shown << "#{top}\n#{h.row(2)}\n#{h.row(3)}\n#{h.row(4)}\n#{h.row(20)}"
-      t.assert_equal([theme.fg(Carat::Domain::Highlight::FLOAT_BORDER), theme.fg(Carat::Domain::Highlight::FLOAT_TITLE)], [theme.fg(h.frame.cell(1, 1).hl), theme.fg(h.frame.cell(1, at).hl)], "The buffer picker's rows in both themes: the edge in FloatBorder and the title in FloatTitle under #{name}")
+      shown << "#{top}\n#{h.row(3)}\n#{h.row(4)}\n#{h.row(5)}\n#{h.row(20)}"
+      t.assert_equal([theme.fg(Carat::Domain::Highlight::FLOAT_BORDER), theme.fg(Carat::Domain::Highlight::FLOAT_TITLE)], [theme.fg(h.frame.cell(2, 1).hl), theme.fg(h.frame.cell(2, at).hl)], "The buffer picker's rows in both themes: the edge in FloatBorder and the title in FloatTitle under #{name}")
     end
     rounded = " ╭ Buffers 2/2 #{"─" * 63}╮\n │ > #{" " * 73}│\n │ ▎ lib/alpha.rb#{" " * 61}│\n │   lib/beta.rb#{" " * 62}│\n ╰ #{keys} #{"─" * 42}╯"
     t.assert_equal([rounded, rounded], shown, "The buffer picker's rows in both themes: the same rows, the title on the top edge")
     # Scenario: The recent files picker's rows in ASCII.
     h = configured("option.icons ascii\n", ":e lib/beta.rb<CR><Space>fr", 80)
-    t.assert_equal(" + Recent 2/2 #{"-" * 64}+\n | > #{" " * 73}|\n | ▎ lib/beta.rb#{" " * 62}|\n |   lib/alpha.rb#{" " * 61}|\n + #{keys} #{"-" * 42}+", "#{h.row(1)}\n#{h.row(2)}\n#{h.row(3)}\n#{h.row(4)}\n#{h.row(20)}", "The recent files picker's rows in ASCII: + and - on the edges, | at the sides")
+    t.assert_equal(" + Recent 2/2 #{"-" * 64}+\n | > #{" " * 73}|\n | ▎ lib/beta.rb#{" " * 62}|\n |   lib/alpha.rb#{" " * 61}|\n + #{keys} #{"-" * 42}+", "#{h.row(2)}\n#{h.row(3)}\n#{h.row(4)}\n#{h.row(5)}\n#{h.row(20)}", "The recent files picker's rows in ASCII: + and - on the edges, | at the sides")
 
     # The selected row: the sapphire bar, the selection fill, and a bold
-    # label (design section 5). The list float's first row after the query row is screen row 3,
+    # label (design section 5). The list float's first row after the query row is screen row 4,
     # its padding at column 2, the bar at 3, the label from 5.
     hl = Carat::Domain::Highlight
     mark = hl::POPUP_MENU_MARK_SELECTED
@@ -466,31 +466,31 @@ module EditorFinderTest
     # Scenario: The selected row under truecolor.
     h = session("<Space>ff", 80)
     sgr = Carat::Adapters::SgrTable.from_theme(dark, Carat::Domain::ColorDepth::TRUECOLOR)
-    t.assert_equal([" │ ▎ docs/guide.md", " │   lib/alpha.rb", [fill, mark, label, label, label, label], [menu, menu, extra]], [h.row(3)[0, 18], h.row(4)[0, 17], row_groups(h, 3, [2, 3, 4, 5, 17, 18]), row_groups(h, 4, [2, 3, 5])], "The selected row under truecolor: ▎ in PmenuMarkSel, the label in PmenuLabelSel, the padding in PmenuSel, the next row in Pmenu with its folder dim in PmenuExtra")
-    t.assert_equal([false, "\e[0;1;38;2;#{rgb(dark.fg(mark))};48;2;#{rgb(dark.bg(fill))}m", sgr.at(h.frame.hl_at(3, 2)).sub("\e[0", "\e[0;1")], [floats(h)[0].to_s.include?(">"), sgr.at(h.frame.hl_at(3, 3)), sgr.at(h.frame.hl_at(3, 5))], "no > on any row, the bar sapphire and bold and the label bold, in the selection fill's colors")
+    t.assert_equal([" │ ▎ docs/guide.md", " │   lib/alpha.rb", [fill, mark, label, label, label, label], [menu, menu, extra]], [h.row(4)[0, 18], h.row(5)[0, 17], row_groups(h, 4, [2, 3, 4, 5, 17, 18]), row_groups(h, 5, [2, 3, 5])], "The selected row under truecolor: ▎ in PmenuMarkSel, the label in PmenuLabelSel, the padding in PmenuSel, the next row in Pmenu with its folder dim in PmenuExtra")
+    t.assert_equal([false, "\e[0;1;38;2;#{rgb(dark.fg(mark))};48;2;#{rgb(dark.bg(fill))}m", sgr.at(h.frame.hl_at(4, 2)).sub("\e[0", "\e[0;1")], [floats(h)[0].to_s.include?(">"), sgr.at(h.frame.hl_at(4, 3)), sgr.at(h.frame.hl_at(4, 5))], "no > on any row, the bar sapphire and bold and the label bold, in the selection fill's colors")
     t.assert_equal([0xd97757, dark.bg(fill), dark.bg(fill)], [dark.fg(mark), dark.bg(mark), dark.bg(label)], "the bar is the theme's clay accent on the selection color")
     # Scenario: The selected row at 16 colors.
     sgr16 = Carat::Adapters::SgrTable.from_theme(dark, Carat::Domain::ColorDepth::COLORS_16)
-    t.assert_equal([true, true], [sgr16.at(h.frame.hl_at(3, 3)).start_with?("\e[0;1;7"), sgr16.at(h.frame.hl_at(3, 5)).start_with?("\e[0;1;7")], "The selected row at 16 colors: the bar and the label reverse and bold, as the fill is reverse")
+    t.assert_equal([true, true], [sgr16.at(h.frame.hl_at(4, 3)).start_with?("\e[0;1;7"), sgr16.at(h.frame.hl_at(4, 5)).start_with?("\e[0;1;7")], "The selected row at 16 colors: the bar and the label reverse and bold, as the fill is reverse")
     # Scenario: The selected row under NO_COLOR.
     config = Carat::Doubles::FixedConfig.with("")
     h = Carat::Doubles::EditorHarness.new(files: disk, config: config, rows: 24, cols: 80, plugins: [Carat::Plugins::Finder::Plugin.new])
     h.terminal.no_color = true
     h.open("lib/alpha.rb")
     h.type("<Space>ff")
-    t.assert_equal([" | ▎ docs/guide.md", [fill, mark, label, label], true], [h.row(3)[0, 18], row_groups(h, 3, [2, 3, 5, 17]), dark.attr(label) & Carat::Domain::Theme::BOLD != 0], "The selected row under NO_COLOR: ▎, the bar and the bold label in their groups, the edge in ASCII")
+    t.assert_equal([" | ▎ docs/guide.md", [fill, mark, label, label], true], [h.row(4)[0, 18], row_groups(h, 4, [2, 3, 5, 17]), dark.attr(label) & Carat::Domain::Theme::BOLD != 0], "The selected row under NO_COLOR: ▎, the bar and the bold label in their groups, the edge in ASCII")
     # Scenario: The selected row under option.icons ascii.
     h = configured("option.icons ascii\n", ":e lib/beta.rb<CR><Space>fr", 80)
-    t.assert_equal([" | ▎ lib/beta.rb", [fill, mark, label, label]], [h.row(3)[0, 16], row_groups(h, 3, [2, 3, 5, 15])], "The selected row under option.icons ascii: ▎ in PmenuMarkSel and the label in PmenuLabelSel")
+    t.assert_equal([" | ▎ lib/beta.rb", [fill, mark, label, label]], [h.row(4)[0, 16], row_groups(h, 4, [2, 3, 5, 15])], "The selected row under option.icons ascii: ▎ in PmenuMarkSel and the label in PmenuLabelSel")
     # Scenario: The style follows the highlight.
     h = session("<Space>ff<C-n>", 80)
-    t.assert_equal([" │   docs/guide.md", " │ ▎ lib/alpha.rb", [menu, extra], [mark, label]], [h.row(3)[0, 18], h.row(4)[0, 17], row_groups(h, 3, [3, 5]), row_groups(h, 4, [3, 5])], "The style follows the highlight: Ctrl-N moves the bar, the fill, and the bold label to the second row")
+    t.assert_equal([" │   docs/guide.md", " │ ▎ lib/alpha.rb", [menu, extra], [mark, label]], [h.row(4)[0, 18], h.row(5)[0, 17], row_groups(h, 4, [3, 5]), row_groups(h, 5, [3, 5])], "The style follows the highlight: Ctrl-N moves the bar, the fill, and the bold label to the second row")
     # Scenario: A grep row is styled as a file row.
     h = session("<Space>fgb = 2", 80)
-    t.assert_equal([" │ ▎ lib/beta.rb", [mark, label]], [h.row(3)[0, 16], row_groups(h, 3, [3, 5])], "A grep row is styled as a file row: ▎ in PmenuMarkSel and the row in PmenuLabelSel")
+    t.assert_equal([" │ ▎ lib/beta.rb", [mark, label]], [h.row(4)[0, 16], row_groups(h, 4, [3, 5])], "A grep row is styled as a file row: ▎ in PmenuMarkSel and the row in PmenuLabelSel")
     # Scenario: No match shows no highlighted row.
     h = session("<Space>fflib zzz", 80)
-    t.assert_equal([" │   No matches  Esc close", [extra, extra]], [h.row(3)[0, 26], row_groups(h, 3, [5, 7])], "No match shows no highlighted row: the float reads No matches and the key that leaves in PmenuExtra")
+    t.assert_equal([" │   No matches  Esc close", [extra, extra]], [h.row(4)[0, 26], row_groups(h, 4, [5, 7])], "No match shows no highlighted row: the float reads No matches and the key that leaves in PmenuExtra")
 
     # Scenario: Ctrl-G switches the file finder to the grep picker.
     h = session("<Space>ffb<C-g>", 80)

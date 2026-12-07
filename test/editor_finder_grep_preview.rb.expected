@@ -1,5 +1,5 @@
-ok   120 columns show the preview, the needle centred among 18 lines, marked
-ok   the needle is the tenth of the 18 lines
+ok   120 columns show the preview, the needle centred among 17 lines, marked
+ok   the needle is the ninth of the 17 lines
 ok   near the top the window starts at line 1
 ok   on the first line the window starts at line 1
 ok   near the bottom the window ends at the last line

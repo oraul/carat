@@ -53,6 +53,7 @@ module Carat
         EXTRA_GROUP = "PmenuExtra"
         PREVIEW_COLUMNS = 100
         BOX_SPAN = 100_000
+        MAX_ROOM = 140
         Z = 900
         OPEN = "plugin.finder.open"
         GREP = "plugin.finder.grep"
@@ -537,7 +538,7 @@ module Carat
         #: (Carat::PluginApi::Host) -> void
         def refresh(host)
           cols = @cols
-          height = @rows - 6
+          height = @rows - 7
           height = QUERY_ROWS + 1 if height < QUERY_ROWS + 1
           body = height - QUERY_ROWS
           preview = cols >= PREVIEW_COLUMNS
@@ -545,12 +546,14 @@ module Carat
           margin = box.margin
           frame = box.box_width(0)
           room = cols - 2 * margin
+          room = MAX_ROOM if room > MAX_ROOM
+          left = margin + (cols - 2 * margin - room) / 2
           join = box.edge
           width = room - frame
           width = (room - 2 * frame + join) / 2 if preview
           width = 1 if width < 1
           title = grep? ? "#{GREP_TITLE} #{@index.counts}" : "#{list_title} #{@matches.length}/#{@paths.length}"
-          list = float_at(margin, height, width, title)
+          list = float_at(left, height, width, title)
           list_box = box_key(list)
           rows = list_lines(body)
           rows.insert(0, PROMPT + @query)
@@ -564,7 +567,7 @@ module Carat
             return
           end
           preview_title = grep? ? @index.shown_path(@matches[@selected]) : SafeText.of(selected_path)
-          shown = float_at(margin + width + frame - join, height, room - width - 2 * frame + join, preview_title)
+          shown = float_at(left + width + frame - join, height, room - width - 2 * frame + join, preview_title)
           preview_box = box_key(shown)
           line = grep? ? @index.line_at(@matches[@selected]) : -1
           return if line >= 0 && @preview_float != 0 && @preview_box == preview_box && @preview_line == line
@@ -644,7 +647,7 @@ module Carat
         #: (Integer, Integer, Integer, String) -> PluginApi::FloatOptions
         def float_at(col, height, width, title)
           width = 1 if width < 1
-          PluginApi::FloatOptions.new(anchor: "editor", row: 1, col: col, height: height, width: width, border: true, title: title, z: Z, enter: false)
+          PluginApi::FloatOptions.new(anchor: "editor", row: 2, col: col, height: height, width: width, border: true, title: title, z: Z, enter: false)
         end
 
         # The rows of the matches around the highlight, the highlighted
