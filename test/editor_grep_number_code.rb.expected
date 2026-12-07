@@ -1,0 +1,13 @@
+ok   the numbers are right-aligned to two digits at 80
+ok   the numbers are right-aligned to two digits at 120
+ok   the numbers are right-aligned to two digits at 160
+ok   the numbers are right-aligned to three digits at 80
+ok   the numbers are right-aligned to three digits at 120
+ok   the numbers are right-aligned to three digits at 160
+ok   the code starts at one column and no row holds a colon at 80
+ok   the code starts at one column and no row holds a colon at 120
+ok   the code starts at one column and no row holds a colon at 160
+ok   the matched word is marked in the code column at 80
+ok   the matched word is marked in the code column at 120
+ok   the matched word is marked in the code column at 160
+editor_grep_number_code: 12 passed, 0 failed

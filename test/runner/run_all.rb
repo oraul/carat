@@ -191,6 +191,7 @@ require_relative "../editor_finder_grep_preview"
 require_relative "../editor_finder_grep_stream"
 require_relative "../editor_finder_groups"
 require_relative "../editor_finder_rows"
+require_relative "../editor_grep_number_code"
 require_relative "../editor_grep_path_column"
 require_relative "../editor_float_footer"
 require_relative "../editor_float_inset_empty"
@@ -530,6 +531,7 @@ when "editor_finder_grep_preview" then EditorFinderGrepPreviewTest.main
 when "editor_finder_grep_stream" then EditorFinderGrepStreamTest.main
 when "editor_finder_groups" then EditorFinderGroupsTest.main
 when "editor_finder_rows" then EditorFinderRowsTest.main
+when "editor_grep_number_code" then EditorGrepNumberCodeTest.main
 when "editor_grep_path_column" then EditorGrepPathColumnTest.main
 when "editor_float_footer" then EditorFloatFooterTest.main
 when "editor_float_inset_empty" then EditorFloatInsetEmptyTest.main
