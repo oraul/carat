@@ -33,6 +33,11 @@ module Carat
     # option.icons ascii), the name in PmenuExtra and the matched
     # characters of the field that ranked the entry in PmenuMatch (their
     # Sel forms on the selected row), "No match" when nothing matches.
+    # Every row stands on the anatomy of the list floats (design section
+    # 9): the pad cell the painter keeps, then INSET cells, MARK on the
+    # selected row and SPACE on the others, then the columns, so the text
+    # starts where the query's typed text does; a text area under
+    # MIN_INSET cells keeps its cells for the label.
     class FollowPalette
       Z = 960
       MAX_ROWS = 15
@@ -45,7 +50,11 @@ module Carat
       TITLE = "Commands"
       QUERY_ROWS = 1
       EMPTY = "No match"
-      private_constant :Z, :MAX_ROWS, :MAX_WIDTH, :NAME_WIDTH, :KEY_WIDTH, :LABEL_MIN, :CUT, :CUT_ASCII, :TITLE, :QUERY_ROWS, :EMPTY
+      MARK = "\u258E "
+      SPACE = "  "
+      INSET = 2
+      MIN_INSET = 8
+      private_constant :MARK, :SPACE, :INSET, :MIN_INSET, :Z, :MAX_ROWS, :MAX_WIDTH, :NAME_WIDTH, :KEY_WIDTH, :LABEL_MIN, :CUT, :CUT_ASCII, :TITLE, :QUERY_ROWS, :EMPTY
 
       # @rbs @palette: Domain::Palette
       # @rbs @open_float: OpenFloat
@@ -177,17 +186,19 @@ module Carat
         palette = @palette
         matches = palette.matches
         lines = []
+        inset = inset_of(width)
         if matches.empty?
-          lines << EMPTY
+          lines << (inset > 0 ? SPACE + EMPTY : EMPTY)
           return lines
         end
-        room = label_room(width)
+        room = label_room(width) - inset
         named = named?(width)
         keyed = keyed?(width)
         r = top
         while r < top + height && r < matches.length
           entry = matches[r]
-          line = pad(palette.descriptions[entry], room, cut)
+          lead = inset > 0 ? (r == palette.selected ? MARK : SPACE) : ""
+          line = lead + pad(palette.descriptions[entry], room, cut)
           line << pad(palette.names[entry], NAME_WIDTH, cut) if named
           line << pad(palette.keys[entry], KEY_WIDTH, cut) if keyed
           lines << Domain::DisplayWidth.cut(line, width)
@@ -206,7 +217,8 @@ module Carat
       def styles(top, lines, width)
         palette = @palette
         query = bare(palette.query)
-        room = label_room(width)
+        inset = inset_of(width)
+        room = label_room(width) - inset
         named = named?(width)
         out = Domain::SyntaxLines.new
         i = 0
@@ -218,15 +230,20 @@ module Carat
           description = palette.descriptions[entry]
           field = palette.fields[r]
           tokens = Array.new(0, 0)
-          mark(tokens, query, description, 0, 0, char_count(description, kept_bytes(description, room)), selected) if field == 1
+          if selected && inset > 0
+            tokens << 0
+            tokens << 1
+            tokens << Domain::Highlight::POPUP_MENU_MARK_SELECTED
+          end
+          mark(tokens, query, description, 0, inset, char_count(description, kept_bytes(description, room)), selected) if field == 1
           if named
             # The name's column starts at the row's first character past
             # the label's cells and ends at the key's; counted on the row,
             # so nothing is built again.
             line = lines[i]
-            from = char_count(line, Domain::DisplayWidth.bytes_within(line, room))
+            from = char_count(line, Domain::DisplayWidth.bytes_within(line, inset + room))
             tokens << from
-            tokens << char_count(line, Domain::DisplayWidth.bytes_within(line, room + NAME_WIDTH)) - from
+            tokens << char_count(line, Domain::DisplayWidth.bytes_within(line, inset + room + NAME_WIDTH)) - from
             tokens << (selected ? Domain::Highlight::POPUP_MENU_EXTRA_SELECTED : Domain::Highlight::POPUP_MENU_EXTRA)
             mark(tokens, query, name, name.start_with?(":") ? 1 : 0, from, char_count(name, kept_bytes(name, NAME_WIDTH)), selected) if field == 0
           end
@@ -234,6 +251,13 @@ module Carat
           i += 1
         end
         out
+      end
+
+      # The cells before the columns of a row of a text area of width
+      # cells: INSET, none under MIN_INSET.
+      #: (Integer) -> Integer
+      def inset_of(width)
+        width >= MIN_INSET ? INSET : 0
       end
 
       # Whether the name has its column: the label keeps LABEL_MIN cells
