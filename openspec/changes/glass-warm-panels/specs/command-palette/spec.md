@@ -16,7 +16,7 @@ The palette SHALL draw the characters the typed text matched in the description 
 
 ### Requirement: A row leads with its label and fits its columns by display cells
 
-Each palette row SHALL show, from its text column (two cells in), the entry's description, its readable label, then 2 cells, then its first normal-mode key in a column at the row's right end whose last cell is the float's last text cell, the key right-aligned in it and written in carat notation: the leader as `␣`, a control key as `^W` for `<C-w>`, so `<Space>gp` takes 3 cells. The key column SHALL be as wide as the widest key of the whole entry set, at most 12 cells, so it does not move while the list scrolls. A row SHALL show no id column: the description runs from its text column to the key column minus 2, 6 cells less than the text plus the key column's width. Under 24 cells of text the key SHALL be left out, so every row shows its label. No key width SHALL stop the editor.
+Each palette row SHALL show, from its text column (two cells in), the entry's description, its readable label, then 2 cells, then its first normal-mode key in a column at the row's right end whose last cell is the float's last text cell, the key right-aligned in it and written in carat notation: the leader as `␣`, a control key as `^W` for `<C-w>`, so `<Space>gp` takes 3 cells. The key column SHALL be as wide as the widest key of the whole result set (the matches of the typed text, not the shown rows), at most 12 cells, so it does not move while the list scrolls, and absent when no match has a key. A row SHALL show no id column: the description runs from its text column to the key column minus 2, so it has the text's width less 4 and less the key column's. Under 24 cells of text the key SHALL be left out, so every row shows its label. No key width SHALL stop the editor.
 
 #### Scenario: A key of wide characters
 
@@ -75,9 +75,9 @@ The palette SHALL show the id of the selected row's entry, its action name or `:
 
 ### Requirement: The palette's keys are built once
 
-The palette SHALL write the keys of its entries in carat notation once, when it opens, and build their right-aligned cells once, so a frame builds no key string and the palette's allocations per key do not rise.
+The palette SHALL write the keys of its entries in carat notation once, when it opens, and count their cells once, so a frame builds no key string but the blanks of a right-aligned row and the palette's allocations per key do not rise.
 
 #### Scenario: The keys are ready when the palette opens
 
 - **WHEN** the user presses `<Space>p`
-- **THEN** the palette's keys hold `␣p` for `palette.open` and every key cell has the width of the key column before any key is typed
+- **THEN** the palette's keys hold `␣p` for `palette.open` and its key widths hold 2 for it, before any key is typed
