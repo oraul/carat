@@ -26,7 +26,7 @@
 
 ## 6. Splits (sprint task 5)
 
-- [ ] 6.1 Meet splits with a joint, drop the rule above a lower winbar, paint the split cell on the winbar background, and draw the focused winbar file bold [sprint 5] (test: make test-one T=test/editor_windows.rb)
+- [x] 6.1 Meet splits with a joint, drop the rule above a lower winbar, paint the split cell on the winbar background, and draw the focused winbar file bold [sprint 5] (test: make test-one T=test/editor_windows.rb)
 
 ## 7. The message edge (sprint task 6)
 
