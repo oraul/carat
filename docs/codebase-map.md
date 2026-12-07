@@ -1238,6 +1238,7 @@ Rules: docs/conventions.md Testing.
 - `test/editor_git_panel.rb`
 - `test/editor_git_panel_open.rb`
 - `test/editor_git_panel_slow.rb`
+- `test/editor_git_panel_title.rb`
 - `test/editor_git_stage.rb`
 - `test/editor_git_unstage.rb`
 - `test/editor_git_root.rb`
