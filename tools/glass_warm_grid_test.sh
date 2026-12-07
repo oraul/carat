@@ -69,7 +69,7 @@ group_grid() {
   says "section 9" "List columns. One row shape for every list" "$s9"
   says "section 9" "A detail column starts 2 cells after the widest label of the whole result set, not the visible slice" "$s9"
   says "section 9" "Centring and truncation. Centring: left = floor((W - w)/2) and top = floor((H - h)/2) over the code rows" "$s9"
-  says "section 9" "Status bar drop order, first to go: encoding, filetype, server name (its glyph stays), branch (cut), progress label (the spinner cell stays), counts, position; the file is cut from the left; the pill never goes." "$s9"
+  says "section 9" "Status bar drop order, first to go: a plugin's segment, filetype, server name (its glyph stays), branch (cut), progress label (the spinner cell stays), percent, counts, position; the file is cut at the right edge; the pill never goes." "$s9"
   says "section 9" "the measure first, W-4 only when the measure fails, records at the measure" "$s9"
 }
 
@@ -86,7 +86,7 @@ group_agree() {
   unsays "section 8" "The explorer is 36 columns by default" "$s8"
   says "section 8" "The explorer is 36 columns at most, clamp(cols - 87, 24, 36), and sits on a darker panel" "$s8"
   says "section 8" "Gutter. A sign column that is always there, the line number right-aligned and faint (the cursor's bold; relative mode brightens every fifth), then two cells before the code, which starts at x+6" "$s8"
-  says "section 8" "drops its segments in one order: encoding, filetype, server name, branch, progress label, counts, position" "$s8"
+  says "section 8" "drops its segments in one order: a plugin's segment, filetype, server name, branch, progress label, percent, counts, position" "$s8"
   unsays "section 8" "Docked at the bottom above the status bar, four columns," "$s8"
   says "section 8" "Docked at the bottom above the status bar, in columns of floor((cols - 4)/n) cells (four, three under 100 columns)," "$s8"
   says "section 8" "the grid of section 9" "$s8"
