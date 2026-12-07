@@ -1150,6 +1150,7 @@ Rules: docs/conventions.md Testing.
 - `test/adapters_tab_bar.rb`
 - `test/adapters_visual_calm.rb`
 - `test/adapters_winbar_reading.rb`
+- `test/adapters_cut_winbar.rb`
 - `test/adapters_whitespace_marks.rb`
 - `test/domain_display_width.rb`
 - `test/domain_filetype.rb`

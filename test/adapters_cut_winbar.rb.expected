@@ -1,0 +1,5 @@
+ok   a section cut at a blank shows the mark and the letters after it
+ok   the mark and the letters after it are dim
+ok   under ascii the cut at a blank is three dots and the letters
+ok   a section cut inside a word keeps the mark and the end of the text
+adapters_cut_winbar: 4 passed, 0 failed
