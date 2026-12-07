@@ -1140,6 +1140,7 @@ Rules: docs/conventions.md Testing.
 - `test/adapters_frame_presenter.rb`
 - `test/adapters_indent_guides.rb`
 - `test/adapters_modal_backdrop.rb`
+- `test/adapters_notice_wrap.rb`
 - `test/adapters_notice_title.rb`
 - `test/adapters_notice_frame.rb`
 - `test/adapters_reading_ruler.rb`

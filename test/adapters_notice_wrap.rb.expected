@@ -1,0 +1,15 @@
+ok   a long notice wraps to three rows and ends in the mark at 80
+ok   the mark is dim on the last text cell and the text before it is not at 80
+ok   the frame closes under the third row at 80
+ok   a long notice wraps to three rows and ends in the mark at 120
+ok   the mark is dim on the last text cell and the text before it is not at 120
+ok   the frame closes under the third row at 120
+ok   a long notice wraps to three rows and ends in the mark at 160
+ok   the mark is dim on the last text cell and the text before it is not at 160
+ok   the frame closes under the third row at 160
+ok   a text of three full rows is not marked
+ok   the blank before the mark is trimmed
+ok   the mark follows the trimmed text
+ok   a short notice is one row
+ok   the ascii mark is three dots
+adapters_notice_wrap: 14 passed, 0 failed
