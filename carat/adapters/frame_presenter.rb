@@ -675,7 +675,7 @@ module Carat
             number = number_shown(row, cursor.row, options, gutter, signs)
             if row == cursor.row
               cur = cursor.col
-              layer = lit
+              layer = surface > 0 && empty_state?(syntax, line) ? surface : lit
             elsif ruled >= 0 && buffer.ruler_line(row) == ruled
               layer = lit
             end
@@ -728,6 +728,18 @@ module Carat
           c += 1
         end
         @chrome << below
+      end
+
+      # Whether a sidebar row is an empty state: one dim sentence, a single
+      # token of the comment group over the whole line (design section 6:
+      # an empty surface says one dim sentence and nothing else fills the
+      # space). The cursor stands on it but its row takes no cursor-row
+      # fill, so it never reads as a selected row.
+      #: (Domain::SyntaxLine, String) -> bool
+      def empty_state?(syntax, line)
+        return false unless syntax.size == 1
+        tokens = syntax.tokens
+        tokens[0] == 0 && tokens[1] == line.length && tokens[2] == Domain::Highlight::COMMENT
       end
 
       # Paints the project and branch over the left sidebar on the tab
