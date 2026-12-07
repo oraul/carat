@@ -2,10 +2,10 @@
 # Tests the wording of the review findings of the glass-warm-chrome change: docs/compatibility.md no
 # longer says the message row shows a visual-mode indicator or that the status bar shows an encoding,
 # docs/design.md gives the status bar's one drop order, and docs/compatibility.md tells the always-on
-# sign column. It reads
+# sign column and the cursor shapes of the hit-enter question and the start screen. It reads
 # docs/compatibility.md and docs/design.md. tools/tools_test.sh runs only its refusals, in an empty directory.
 # It pins the wording by design, red before the text is fixed; a reworded file updates its anchors.
-# Usage: sh tools/glass_warm_review_test.sh [GROUP...]   with no group, every group runs; groups: visual drop encoding signcolumn
+# Usage: sh tools/glass_warm_review_test.sh [GROUP...]   with no group, every group runs; groups: visual drop encoding signcolumn cursorshape
 set -u
 COMPAT=docs/compatibility.md
 DESIGN=docs/design.md
@@ -69,13 +69,22 @@ group_signcolumn() {
   says "the sign column paragraph" "cut with \`…\` at the window's edge, or at \`cols - 2\` when the window reaches the last column" "$whole"
 }
 
-groups=${*:-visual drop encoding signcolumn}
+# group_cursorshape: the cursor shape paragraph of docs/compatibility.md gives the bar to the hit-enter
+# question too and no cursor to the start screen.
+group_cursorshape() {
+  whole=$(cat "$COMPAT" 2>/dev/null)
+  unsays "the cursor shape paragraph" "a bar in insert mode and on the command line, which" "$whole"
+  says "the cursor shape paragraph" "a bar in insert mode, on the command line, and at the hit-enter question, which every query prompt shares, an underline in replace mode, and no cursor on the start screen" "$whole"
+}
+
+groups=${*:-visual drop encoding signcolumn cursorshape}
 for g in $groups; do
   case $g in
     visual) group_visual ;;
     drop) group_drop ;;
     encoding) group_encoding ;;
     signcolumn) group_signcolumn ;;
+    cursorshape) group_cursorshape ;;
     *) echo "unknown group: $g"; exit 2 ;;
   esac
 done
