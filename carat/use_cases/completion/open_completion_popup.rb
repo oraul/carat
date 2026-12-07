@@ -14,7 +14,9 @@ require_relative "close_completion"
 module Carat
   module UseCases
     # Opens the completion popup's float under the word (above it when
-    # there is more room there), replacing the one it shows: one row per
+    # fewer rows are free below than it needs and more above, the rows
+    # counted as a hover counts them: its box ends on rows - 3 at most, so
+    # it never covers the status bar, and it is cut to them), replacing the one it shows: one row per
     # match of the menu, each the kind's icon, the label, and the detail
     # on the right, at most MAX_ROWS rows shown, the menu's selected row
     # selected and scrolled into view. The float is framed (a border as
@@ -58,14 +60,21 @@ module Carat
         set = state.options.icons
         lines = rows(menu, set)
         width = Domain::DisplayWidth.text_width(lines[0].to_s, 0)
-        height = lines.length > MAX_ROWS ? MAX_ROWS : lines.length
-        icon = Domain::DisplayWidth.text_width(Domain::Icons.glyph("kind_text", set), 0)
         edge = Domain::BorderStyle.edged?(state.options.winborder) ? 1 : 0
         window = state.tab.layout_window
+        screen_row = window.row + window.row_offset(window.cursor.row)
+        below = state.screen_rows - 3 - 2 * edge - screen_row
+        above = screen_row - 2 * edge
+        height = lines.length > MAX_ROWS ? MAX_ROWS : lines.length
+        up = below < height && above > below
+        room = up ? above : below
+        height = room if height > room
+        height = 1 if height < 1
+        icon = Domain::DisplayWidth.text_width(Domain::Icons.glyph("kind_text", set), 0)
         cursor_col = window.col + window.gutter_width(state.options) + Domain::DisplayWidth.column(window.buffer.line(window.cursor.row), window.cursor.col, state.options.tab_width) - window.left
         col = -typed_width - icon - 1 - LEAD.length - Domain::FloatWindow::PAD - edge
         col = edge - cursor_col if cursor_col + col < edge
-        spec = Domain::FloatSpec.new(anchor: "cursor", row: row_offset(state, height, edge), col: col, height: height, width: width, border: true, title: "", z: Z)
+        spec = Domain::FloatSpec.new(anchor: "cursor", row: up ? -height - 2 * edge : 1, col: col, height: height, width: width, border: true, title: "", z: Z)
         buffer = Domain::Buffer.new(lines: lines, path: nil, line_ending: "\n")
         buffer.owner = OWNER
         float = Domain::FloatWindow.new(window: Domain::Window.new(buffer: buffer), spec: spec)
@@ -81,19 +90,6 @@ module Carat
       end
 
       private
-
-      # 1 for below the cursor's row, or minus the height and the border
-      # rows for above it when fewer rows are free below than the popup
-      # needs and more above; the rows counted are the text rows of a box
-      # that ends on rows - 3 at most, as a hover counts them.
-      #: (Domain::EditorState, Integer, Integer) -> Integer
-      def row_offset(state, height, edge)
-        window = state.tab.layout_window
-        screen_row = window.row + window.row_offset(window.cursor.row)
-        below = state.screen_rows - 3 - 2 * edge - screen_row
-        above = screen_row - 2 * edge
-        below < height && above > below ? -height - 2 * edge : 1
-      end
 
       # One row per match: LEAD, the kind's icon, " ", the label padded to
       # the label column, then two spaces and the detail padded to its

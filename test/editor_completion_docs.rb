@@ -34,6 +34,7 @@ module EditorCompletionDocsTest
     h.completions.add("final", "keyword", "", "")
     h.completions.document(2, "Ends the block.")
     h.open("a.txt")
+    h.type(" e<C-w>l") if side
     h.type("Afi")
     h
   end
@@ -62,7 +63,7 @@ module EditorCompletionDocsTest
       t.assert_equal([2, joint, popup.box_top, popup.box_bottom], [h.state.tab.floats.count, docs.box_left, docs.box_top, docs.box_bottom], "the documentation pane stands on the menu's right border, as tall as the menu at #{cols}")
       t.assert_equal([TEE_DOWN, TEE_UP], [h.frame.code_at(popup.box_top, joint), h.frame.code_at(popup.box_bottom - 1, joint)], "the joint is a tee down on top and a tee up below at #{cols}")
       t.assert_equal([CORNER, true], [h.frame.code_at(docs.box_top, docs.box_right - 1), docs.box_right - 1 <= cols - 2], "the pane's own corner is rounded and its right border is at cols - 2 at most at #{cols}")
-      t.assert_equal([joint + 2, "E", " "], [docs.window.col, h.frame.code_at(docs.window.row + 2, joint + 2).chr, h.frame.code_at(docs.window.row + 2, joint + 1).chr], "the pane's text starts at the joint + 2 at #{cols}")
+      t.assert_equal([joint + 2, "E", " "], [docs.window.col, h.frame.code_at(docs.window.row, joint + 2).chr, h.frame.code_at(docs.window.row, joint + 1).chr], "the pane's text starts at the joint + 2 at #{cols}")
     end
 
     # Scenario "Only with documentation": an item without any shows no pane

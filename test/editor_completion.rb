@@ -146,9 +146,9 @@ module EditorCompletionTest
     h = editor("\n", many)
     h.type("iw")
     float = h.state.tab.floats.at(0)
-    t.assert_equal([200, 200, 9], [h.assembly.completion_menu.candidates.count, h.assembly.completion_menu.matches.length, float.window.height], "200 candidates are kept and nine rows show in the frame")
+    t.assert_equal([200, 200, 7], [h.assembly.completion_menu.candidates.count, h.assembly.completion_menu.matches.length, float.window.height], "200 candidates are kept and seven rows show in the frame above the status bar")
     h.type("<C-p>")
-    t.assert_equal([199, 191], [float.selected, float.window.top], "the popup scrolls to the selected row")
+    t.assert_equal([199, 193], [float.selected, float.window.top], "the popup scrolls to the selected row")
 
 
     # The documentation beside the popup.
@@ -160,7 +160,7 @@ module EditorCompletionTest
     t.assert_equal([2, "final"], [floats.count, menu.chosen.label], "the selected item's documentation opens a second float")
     docs = floats.at(floats.index_of(menu.docs_float_id))
     popup = floats.at(floats.index_of(menu.float_id))
-    t.assert_equal([["final", "", "Ends the block."], 2, popup.spec.col + popup.spec.width + 4, 15, 3], [docs.window.buffer.lines.dup, docs.spec.row, docs.spec.col, docs.spec.width, docs.spec.height], "the float shows the markdown as plain rows at the popup's rows on its right")
+    t.assert_equal([["final", "", "Ends the block."], 1, popup.spec.col + popup.spec.width + 3, 15, 3], [docs.window.buffer.lines.dup, docs.spec.row, docs.spec.col, docs.spec.width, docs.spec.height], "the float shows the markdown as plain rows at the popup's rows on its right")
     t.assert_equal(["final", "Ends the block."], [h.row(2)[27, 5].to_s, h.row(4)[27, 15].to_s], "the documentation is drawn beside the list")
     hd = Carat::Domain::Highlight
     t.assert_equal([hd::MARKUP_STRONG + hd::FLOAT_LAYER, hd::NORMAL_FLOAT, hd::MARKUP_HEADING + hd::FLOAT_LAYER], [h.frame.hl_at(4, 36), h.frame.hl_at(4, 27), h.frame.hl_at(2, 27)], "a strong word and the heading are drawn in their groups over the float, the rest in NormalFloat")
@@ -183,22 +183,19 @@ module EditorCompletionTest
       t.assert_equal(0, h.state.tab.floats.count, "#{key} closes the documentation with the popup")
     end
 
-    # Placement: above the word, on the left, and wrapped.
-    h = editor("a\nb\nc\nd\ne\nf\ng\nh\ni\n_tail\n", three)
+    # Placement: above the word, with no room, and wrapped.
+    h = editor_cols("a\nb\nc\nd\ne\nf\ng\nh\ni\n_tail\n", three, "", 80)
     h.completions.document(2, "Ends the block.")
     h.type("10Gifi")
     menu = h.assembly.completion_menu
     docs = h.state.tab.floats.at(h.state.tab.floats.index_of(menu.docs_float_id))
-    t.assert_equal([-2, 7], [docs.spec.row, docs.box_top], "above the word the float ends on the row above the cursor")
+    t.assert_equal([2, -5, 4], [h.state.tab.floats.count, docs.spec.row, docs.box_top], "above the word the pane stands on the menu's rows, ending on the row above the cursor")
     h = editor(" " * 24 + "\n", three)
     h.completions.document(2, "Ends the block.")
     h.type("Afi")
     menu = h.assembly.completion_menu
-    floats = h.state.tab.floats
-    docs = floats.at(floats.index_of(menu.docs_float_id))
-    popup = floats.at(floats.index_of(menu.float_id))
-    t.assert_equal(popup.spec.col - 15 - 2, docs.spec.col, "with no room on the right the float stands on the popup's left")
-    h = editor("_tail\n", three)
+    t.assert_equal([1, 0], [h.state.tab.floats.count, menu.docs_float_id], "with no room on the right no float is drawn, none on the popup's left")
+    h = editor_cols("_tail\n", three, "", 120)
     h.completions.document(2, "abcdefghi " * 30)
     h.type("ifi")
     menu = h.assembly.completion_menu
@@ -207,7 +204,7 @@ module EditorCompletionTest
 
     # hover-docs, scenario "A table in the completion documentation": the
     # float surface draws it in borders too.
-    h = editor("_tail\n", three)
+    h = editor_cols("_tail\n", three, "", 120)
     h.completions.document(2, "| a | b |\n|---|---|\n| 1 | 2 |")
     h.type("ifi")
     menu = h.assembly.completion_menu
@@ -215,7 +212,7 @@ module EditorCompletionTest
     t.assert_equal(["+----+----+", "| a  | b  |", "+----+----+", "| 1  | 2  |", "+----+----+"], docs.window.buffer.lines.dup, "a table in an item's documentation is drawn in borders in the float")
 
     # Untrusted documentation.
-    h = editor("_tail\n", three)
+    h = editor_cols("_tail\n", three, "", 120)
     h.completions.document(2, "\e[31mred\e[0m\e]0;title\a" + "\n" + ">" * 10_000 + "x")
     h.type("ifi")
     menu = h.assembly.completion_menu
