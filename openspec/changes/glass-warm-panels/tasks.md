@@ -35,7 +35,7 @@
 ## 6. The grep columns (sprint task 6)
 
 - [x] 6.1 Draw grep rows as columns, the path padded to the widest and cut from the left [sprint 6] (test: make test-one T=test/editor_grep_path_column.rb)
-- [ ] 6.2 Right-align the grep line numbers and strip the code's leading whitespace [sprint 6] (test: make test-one T=test/editor_grep_number_code.rb)
+- [x] 6.2 Right-align the grep line numbers and strip the code's leading whitespace [sprint 6] (test: make test-one T=test/editor_grep_number_code.rb)
 - [ ] 6.3 End a grep line cut at the list's edge in a dim ellipsis [sprint 6] (test: make test-one T=test/editor_grep_cut.rb)
 
 ## 7. The cut mark (sprint task 7)
