@@ -35,3 +35,9 @@
 ## 8. The start screen (sprint task 7)
 
 - [x] 8.1 Centre the start hints on the gem with keys at the widest key plus 2, and draw no cursor there [sprint 7] (test: make test-one T=test/editor_start_screen.rb)
+
+## 9. Review findings (round 1)
+
+- [ ] 9.1 compatibility.md still says visual modes show -- VISUAL -- on the message row (finding: compatibility.md still says visual modes show -- VISUAL -- on the message row) [review] (test: sh tools/glass_warm_review_test.sh visual)
+- [ ] 9.2 design.md section 8 and 9 drop order names the removed encoding and omits the percent, and cuts the file from the left (finding: design.md section 8 and 9 drop order names the removed encoding and omits the percent, and cuts the file from the left) [review] (test: sh tools/glass_warm_review_test.sh drop)
+- [ ] 9.3 compatibility.md paragraph above the status bar table still lists the encoding as a dim segment (finding: compatibility.md paragraph above the status bar table still lists the encoding as a dim segment) [review] (test: sh tools/glass_warm_review_test.sh encoding)

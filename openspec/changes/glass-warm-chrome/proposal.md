@@ -20,7 +20,7 @@ The user's decisions of 2026-12-05 on the Glass warm council and the design refi
 - carat/adapters: `ScreenPresenter`, `LinePainter`, `FramePresenter`, `TabBar`, `StatusBar`, `Winbar`.
 - carat/domain: `Window`, `Layout`, `StatusSlots`, `StartScreen`, `StartArt`.
 - docs: architecture.md (one line), design.md (the grid).
-- tools: `glass_warm_grid_test.sh`.
+- tools: `glass_warm_grid_test.sh`, `glass_warm_review_test.sh` (the wording of the review findings).
 - Delta specs: screen-rendering for task 8 now; each later theme adds the delta specs of the requirements it changes (screen-rendering, buffer-tabs, command-line-mode, status-bar, start-screen) in its first commit, beside the code it reads.
 
 ## Out of scope
