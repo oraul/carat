@@ -8,6 +8,7 @@ require_relative "../../domain/buffer"
 require_relative "../../domain/window"
 require_relative "../../domain/float_spec"
 require_relative "../../domain/float_window"
+require_relative "../../domain/border_style"
 require_relative "../../ports/completion_port"
 require_relative "../windows/open_float"
 require_relative "../windows/close_float"
@@ -107,9 +108,11 @@ module Carat
         options = state.options
         cursor_col = window.col + window.gutter_width(options) + Domain::DisplayWidth.column(window.buffer.line(cursor.row), cursor.col, options.tab_width) - window.left
         pad = 2 * Domain::FloatWindow::PAD
-        col = popup.col + popup.width + pad
+        edge = Domain::BorderStyle.edged?(options.winborder) ? 1 : 0
+        frame = 2 * edge
+        col = popup.col + popup.width + pad + frame
         col = popup.col - width - pad if cursor_col + col + width + pad > state.screen_cols && cursor_col + popup.col - width - pad >= 0
-        spec = Domain::FloatSpec.new(anchor: "cursor", row: below ? 1 : -height, col: col, height: height, width: width, border: false, title: "", z: Z)
+        spec = Domain::FloatSpec.new(anchor: "cursor", row: below ? 1 + edge : -height - edge, col: col, height: height, width: width, border: false, title: "", z: Z)
         buffer = Domain::Buffer.from_docs(rows, docs.styles)
         buffer.owner = OWNER
         float = Domain::FloatWindow.new(window: Domain::Window.new(buffer: buffer), spec: spec)

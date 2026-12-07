@@ -17,11 +17,16 @@ module EditorCompletionTest
   # which may bind any action in insert mode, and "b.txt" reading
   # "fi" to switch to.
   def self.editor_with(text, candidates, lines)
+    editor_cols(text, candidates, lines, 40)
+  end
+
+  # The same editor of cols columns.
+  def self.editor_cols(text, candidates, lines, cols)
     files = Carat::Doubles::MemoryFiles.new
     files.put("a.txt", text.to_s)
     files.put("b.txt", "fi\n")
     config = Carat::Doubles::FixedConfig.with_user("option.icons ascii\n" + lines.to_s)
-    h = Carat::Doubles::EditorHarness.new(files: files, config: config, rows: 12, cols: 40, plugins: [])
+    h = Carat::Doubles::EditorHarness.new(files: files, config: config, rows: 12, cols: cols, plugins: [])
     candidates.each { |c| h.completions.add(Carat::Json.element(c, 0).to_s, Carat::Json.element(c, 1).to_s, Carat::Json.element(c, 2).to_s, "") }
     h.open("a.txt")
     h
@@ -95,14 +100,14 @@ module EditorCompletionTest
     h = editor("_tail\n", three)
     h.type("ifi<C-p>")
     float = h.state.tab.floats.at(0)
-    t.assert_equal(["v file_name  String", "f filter     Array ", "k final            "], [float.window.buffer.line(2), float.window.buffer.line(1), float.window.buffer.line(0)], "each row is the kind icon, the label, and the detail on the right")
-    t.assert_equal(["   1  fi_tail", " k final", " f filter     Array", "|v file_name  String"], [h.row(0), h.row(1)[3, 21].to_s.rstrip, h.row(2)[3, 21].to_s.rstrip, h.row(3)[3, 21].to_s.rstrip], "the popup stands under the line, its labels under the word")
-    t.assert_equal([D::Highlight::POPUP_MENU, D::Highlight::POPUP_MENU_LABEL_SELECTED], [h.frame.hl_at(1, 5), h.frame.hl_at(3, 5)], "the rows are drawn in Pmenu and the selected one in PmenuLabelSel")
-    # Scenario: The popup pads one column: the float's padding on each
-    # side of the text, the icon right after the box's left edge.
-    t.assert_equal([1, 1, "v"], [float.window.col - float.box_left, float.box_right - float.window.col - float.window.width, h.row(3)[float.box_left + 1, 1].to_s], "The popup pads one column on each side, its icon after the box's left edge")
-    # Scenario: The selected row spans the padding: the bar at the left.
-    t.assert_equal([0, D::Highlight::POPUP_MENU_MARK_SELECTED, D::Highlight::POPUP_MENU_SELECTED, D::Highlight::POPUP_MENU], [float.edge, h.frame.hl_at(3, float.box_left), h.frame.hl_at(3, float.box_right - 1), h.frame.hl_at(1, float.box_left)], "the popup has no border and its selected row has the bar in its left padding and PmenuSel in its right")
+    t.assert_equal(["  v file_name  String", "  f filter     Array ", "  k final            "], [float.window.buffer.line(2), float.window.buffer.line(1), float.window.buffer.line(0)], "each row is the kind icon, the label, and the detail on the right")
+    t.assert_equal(["   1  fi_tail", "+" + "-" * 23 + "+", "|   k final", "|   f filter     Array", "| | v file_name  String", "+" + "-" * 23 + "+"], [h.row(0), h.row(1)[1, 25], h.row(2)[1, 11].to_s.rstrip, h.row(3)[1, 22].to_s.rstrip, h.row(4)[1, 23].to_s.rstrip, h.row(5)[1, 25]], "the framed popup stands under the line, its labels under the word")
+    t.assert_equal([D::Highlight::POPUP_MENU, D::Highlight::POPUP_MENU_LABEL_SELECTED], [h.frame.hl_at(2, 7), h.frame.hl_at(4, 7)], "the rows are drawn in Pmenu and the selected one in PmenuLabelSel")
+    # Scenario: The popup pads one column inside its border and keeps two
+    # cells for the bar: the icon at b+4.
+    t.assert_equal([2, 2, "v"], [float.window.col - float.box_left, float.box_right - float.window.col - float.window.width, h.row(4)[float.box_left + 4, 1].to_s], "The popup pads one column inside its border, its icon at the border plus 4")
+    # Scenario: The selected row's bar stands at b+2, off the border.
+    t.assert_equal([1, D::Highlight::POPUP_MENU_MARK_SELECTED, D::Highlight::POPUP_MENU_SELECTED, D::Highlight::POPUP_MENU], [float.edge, h.frame.hl_at(4, float.box_left + 2), h.frame.hl_at(4, float.box_right - 2), h.frame.hl_at(2, float.box_left + 1)], "the popup has a border and its selected row has the bar at b+2 and PmenuSel in its right padding")
     t.assert_equal(1, h.completions.asked, "the source is asked once for the word")
     h.type("l<BS>")
     t.assert_equal(1, h.completions.asked, "filtering asks the source no more")
@@ -116,7 +121,7 @@ module EditorCompletionTest
     h = editor("a\nb\nc\nd\ne\nf\ng\nh\ni\n_tail\n", three)
     h.type("10Gifi")
     float = h.state.tab.floats.at(0)
-    t.assert_equal([9, 6, 9], [h.state.tab.layout_window.row + h.state.cursor.row - h.state.tab.layout_window.top, float.box_top, float.box_bottom], "on the last text row the popup ends on the row above the cursor")
+    t.assert_equal([9, 4, 9], [h.state.tab.layout_window.row + h.state.cursor.row - h.state.tab.layout_window.top, float.box_top, float.box_bottom], "on the last text row the popup ends on the row above the cursor")
 
     # The insert session: undo, the dot command, and the . register.
     h = editor("one\ntwo\n", three)
@@ -134,20 +139,20 @@ module EditorCompletionTest
     h.type("ir")
     menu = h.assembly.completion_menu
     first = h.state.tab.floats.at(0).window.buffer.line(0)
-    t.assert_equal(["T red_x  ", true, 80], [first[0, 9], first.rstrip.end_with?("  Int"), menu.candidates.at(1).label.bytesize], "escape sequences are dropped, an unknown kind reads as text, and a long label is cut to 80 bytes")
+    t.assert_equal(["  T red_x  ", true, 80], [first[0, 11], first.rstrip.end_with?("  Int"), menu.candidates.at(1).label.bytesize], "escape sequences are dropped, an unknown kind reads as text, and a long label is cut to 80 bytes")
     t.assert_equal(false, h.screen.join("\n").include?("\e"), "no escape reaches the screen")
     many = []
     300.times { |i| many << ["w#{i}", "text", ""] }
     h = editor("\n", many)
     h.type("iw")
     float = h.state.tab.floats.at(0)
-    t.assert_equal([200, 200, 10], [h.assembly.completion_menu.candidates.count, h.assembly.completion_menu.matches.length, float.window.height], "200 candidates are kept and ten rows show")
+    t.assert_equal([200, 200, 9], [h.assembly.completion_menu.candidates.count, h.assembly.completion_menu.matches.length, float.window.height], "200 candidates are kept and nine rows show in the frame")
     h.type("<C-p>")
-    t.assert_equal([199, 190], [float.selected, float.window.top], "the popup scrolls to the selected row")
+    t.assert_equal([199, 191], [float.selected, float.window.top], "the popup scrolls to the selected row")
 
 
     # The documentation beside the popup.
-    h = editor("_tail\n", three)
+    h = editor_cols("_tail\n", three, "", 80)
     h.completions.document(2, "# final\n\nEnds the **block**.")
     h.type("ifi")
     floats = h.state.tab.floats
@@ -155,13 +160,13 @@ module EditorCompletionTest
     t.assert_equal([2, "final"], [floats.count, menu.chosen.label], "the selected item's documentation opens a second float")
     docs = floats.at(floats.index_of(menu.docs_float_id))
     popup = floats.at(floats.index_of(menu.float_id))
-    t.assert_equal([["final", "", "Ends the block."], 1, popup.spec.col + popup.spec.width + 2, 15, 3], [docs.window.buffer.lines.dup, docs.spec.row, docs.spec.col, docs.spec.width, docs.spec.height], "the float shows the markdown as plain rows at the popup's rows on its right")
-    t.assert_equal(["final", "Ends the block."], [h.row(1)[24, 5].to_s, h.row(3)[24, 15].to_s], "the documentation is drawn beside the list")
+    t.assert_equal([["final", "", "Ends the block."], 2, popup.spec.col + popup.spec.width + 4, 15, 3], [docs.window.buffer.lines.dup, docs.spec.row, docs.spec.col, docs.spec.width, docs.spec.height], "the float shows the markdown as plain rows at the popup's rows on its right")
+    t.assert_equal(["final", "Ends the block."], [h.row(2)[27, 5].to_s, h.row(4)[27, 15].to_s], "the documentation is drawn beside the list")
     hd = Carat::Domain::Highlight
-    t.assert_equal([hd::MARKUP_STRONG + hd::FLOAT_LAYER, hd::NORMAL_FLOAT, hd::MARKUP_HEADING + hd::FLOAT_LAYER], [h.frame.hl_at(3, 33), h.frame.hl_at(3, 24), h.frame.hl_at(1, 24)], "a strong word and the heading are drawn in their groups over the float, the rest in NormalFloat")
+    t.assert_equal([hd::MARKUP_STRONG + hd::FLOAT_LAYER, hd::NORMAL_FLOAT, hd::MARKUP_HEADING + hd::FLOAT_LAYER], [h.frame.hl_at(4, 36), h.frame.hl_at(4, 27), h.frame.hl_at(2, 27)], "a strong word and the heading are drawn in their groups over the float, the rest in NormalFloat")
     t.assert_equal(true, docs.spec.z < popup.spec.z, "the documentation stands under the popup")
     shown = h.screen
-    h.resize(12, 40)
+    h.resize(12, 80)
     t.assert_equal(shown, h.screen, "the popup and its documentation equal a full repaint")
     h.type("<C-n>")
     t.assert_equal([1, 0], [floats.count, menu.docs_float_id], "an item without documentation shows no float")
@@ -184,7 +189,7 @@ module EditorCompletionTest
     h.type("10Gifi")
     menu = h.assembly.completion_menu
     docs = h.state.tab.floats.at(h.state.tab.floats.index_of(menu.docs_float_id))
-    t.assert_equal([-1, 8], [docs.spec.row, docs.box_top], "above the word the float ends on the row above the cursor")
+    t.assert_equal([-2, 7], [docs.spec.row, docs.box_top], "above the word the float ends on the row above the cursor")
     h = editor(" " * 24 + "\n", three)
     h.completions.document(2, "Ends the block.")
     h.type("Afi")

@@ -24,10 +24,10 @@ ok   PageDown to another row closes the popup
 ok   switching to another buffer after a word closes the popup
 ok   with no ready source no popup opens, the source is not asked, and Ctrl-N inserts nothing
 ok   each row is the kind icon, the label, and the detail on the right
-ok   the popup stands under the line, its labels under the word
+ok   the framed popup stands under the line, its labels under the word
 ok   the rows are drawn in Pmenu and the selected one in PmenuLabelSel
-ok   The popup pads one column on each side, its icon after the box's left edge
-ok   the popup has no border and its selected row has the bar in its left padding and PmenuSel in its right
+ok   The popup pads one column inside its border, its icon at the border plus 4
+ok   the popup has a border and its selected row has the bar at b+2 and PmenuSel in its right padding
 ok   the source is asked once for the word
 ok   filtering asks the source no more
 ok   the popup equals a full repaint
@@ -39,7 +39,7 @@ ok   undo removes the repeat
 ok   undo removes the typed text and the item together
 ok   escape sequences are dropped, an unknown kind reads as text, and a long label is cut to 80 bytes
 ok   no escape reaches the screen
-ok   200 candidates are kept and ten rows show
+ok   200 candidates are kept and nine rows show in the frame
 ok   the popup scrolls to the selected row
 ok   the selected item's documentation opens a second float
 ok   the float shows the markdown as plain rows at the popup's rows on its right
