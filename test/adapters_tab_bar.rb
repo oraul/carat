@@ -204,6 +204,7 @@ module AdaptersTabBarTest
     # start past the width paints nothing.
     side = setup(["a.txt", "b.txt"], 0, 1)
     frame = D::Frame.new(rows: 1, cols: 40)
+    # Scenario: The first tab beside a sidebar. The row painted from column 14 puts the first label at column 15.
     frame.put(0, 0, "sidebar", H::NORMAL)
     Carat::Adapters::TabBar.new(buffers: side.list).paint(frame, side.state, 14, 40)
     t.assert_equal(["sidebar", " a.txt    b.txt"], [frame.row_text(0)[0, 7], frame.row_text(0)[14, 16]], "the first tab starts at the start column and the cells before it are left alone")
@@ -307,6 +308,7 @@ module AdaptersTabBarTest
     Carat::Adapters::TabBar.new(buffers: sided.list).paint(frame, sided.state, 14, 40)
     t.assert_equal([15, H::TAB_LINE_SELECTED, H::TAB_LINE_SELECTED], [frame.row_text(0).index("a.txt").to_i, frame.cell(0, 14).hl, frame.cell(0, 15).hl], "with a sidebar open the first tab's label sits at x+1")
 
+    # Scenario: A reading view of a listed file. The reading view of docs/guide.md draws the tab of guide.md in TabLineSel and the tab of b.txt in TabLine.
     # Scenario "A reading view's active tab is selected": the tab of the file a reading view shows is in
     # TabLineSel like every active tab, the other tab in TabLine.
     reader = setup(["docs/guide.md", "b.txt"], 0, 1)

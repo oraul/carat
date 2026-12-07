@@ -148,6 +148,7 @@ module AdaptersStatusFieldsTest
   def self.main
     t = Carat::Testing.new("adapters_status_fields")
 
+    # Scenarios: The position's digits do not move the bar and The percent ends on the last text column.
     # The position stands in a fixed 7-cell field right-aligned to cols - 7,
     # the percent in 3 cells to cols - 2, the last column free.
     [80, 120, 160].each do |cols|
@@ -206,6 +207,7 @@ module AdaptersStatusFieldsTest
     f = frame_of(scenario("three counts"), 120)
     t.assert_equal([D::Highlight::STATUS_DIAGNOSTIC_ERROR, D::Highlight::STATUS_DIAGNOSTIC_ERROR, D::Highlight::STATUS_DIAGNOSTIC_WARN, D::Highlight::STATUS_DIAGNOSTIC_INFO], [f.cell(0, 26).hl, f.cell(0, 28).hl, f.cell(0, 31).hl, f.cell(0, 36).hl], "each count keeps its group")
 
+    # Scenarios: One order for every segment and A narrow bar drops the segment before the file type.
     # One drop order, first to last: the file type, the server name, the
     # branch name (cut with a dim ellipsis), the progress label (the spinner
     # stays), the counts, the position; the file is cut and the pill stays.
@@ -220,6 +222,7 @@ module AdaptersStatusFieldsTest
     t.assert_equal(true, gone_at("chain with a file type", "file type") > gone_at("chain with a file type", "branch"), "the file type goes before the branch name is cut")
     t.assert_equal(true, gone_at("chain with a file type", "file type") > gone_at("chain with a file type", "label"), "the file type goes before the progress label")
 
+    # Scenario: The progress outlives the static labels at 80 columns.
     # At 80 columns the progress outlives the static labels.
     s = scenario("chain with a server")
     SLOTS.branch = "main"

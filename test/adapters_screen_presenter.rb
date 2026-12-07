@@ -120,6 +120,7 @@ module AdaptersScreenPresenterTest
       t.assert_true(out.end_with?("\e[?25h\e[?2026l"), "the cursor show closes #{row[0]} and the end bracket follows it")
       t.assert_equal([0, out.length - 8], [out.index("\e[?2026h").to_i, out.rindex("\e[?2026l").to_i], "#{row[0]} holds its one bracket pair, first and last")
     end
+    # Scenario: No query. The editor enters the screen and presents frames, and no output holds a mode query.
     t.assert_equal(false, terminal.output.include?("$p"), "no output holds a mode query")
     t.assert_equal(false, third.include?("hello"), "unchanged row is not written")
     t.assert_true(third.include?("\e[6 q"), "bar shape is emitted when it changes")
@@ -175,6 +176,7 @@ module AdaptersScreenPresenterTest
 
     screen.leave
     t.assert_equal(1, terminal.left, "leave reaches the terminal")
+    # Scenario: Enter and leave sequences. Entering begins with the alternate-screen enable sequence, and leaving ends with the cursor shape reset, the cursor shown, the alternate-screen disable, and the synchronized-output end.
     t.assert_true(terminal.output.end_with?("\e[0m\e[0 q\e[?25h\e[?1049l\e[?2026l"), "leave restores the terminal's own cursor shape, shows it, and restores the main screen, then ends synchronized output")
     t.assert_true(terminal.output.end_with?("\e[?1049l\e[?2026l"), "leave ends with the synchronized output end, so a cut-off frame never leaves updates held")
     t.assert_true(terminal.output.start_with?("\e[?1049h"), "output begins with the alternate screen")

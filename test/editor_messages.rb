@@ -159,6 +159,7 @@ module EditorMessagesTest
     t.assert_equal(["╭ Warning ─────────╮", "│ slow             │"], [h.row(0)[39, 20], h.row(1)[39, 20]], "a short warning draws its whole title")
     t.assert_equal(["╭ Error ───────────╮", "│ ok               │"], [h.row(3)[39, 20], h.row(4)[39, 20]], "a short error draws its whole title")
 
+    # Scenarios: The command line and the search prompt, A message and an error, and Message replaces nothing (the E37 row is in adapters_frame_presenter.rb): each reads from column 1, column 0 stays blank.
     # Scenario "Command-line text starts on column 1": the prompt, the typed text, a message, an error's
     # glyph, and a message's info glyph start on col 1, col 0 left to fills, and the cursor follows.
     h = editor(false)

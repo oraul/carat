@@ -223,6 +223,7 @@ module EditorVisualTest
       [h.lines, h.cursor]
     end
 
+    # Scenario: A visual mode echoes nothing. The message row is blank after v, V, and <C-v>, and after v2 it holds 2 alone at the right edge.
     # Scenario "The visual modes echo nothing on the command line": the pill says the mode, so the message
     # row stays blank in every visual mode, a pending count or register alone standing at the right.
     t.table([
@@ -237,6 +238,7 @@ module EditorVisualTest
       [h.message_row.strip, !h.message_row.include?("VISUAL")]
     end
 
+    # Scenario: The prompts. The cursor shape is the bar in each prompt, the hit-enter question included.
     # Scenario "Every query shows the bar cursor": the colon prompt, a search, a backward search, the range
     # prompt a visual mode opens, and the hit-enter question after a listing.
     t.table([

@@ -375,6 +375,7 @@ module AdaptersStatusBarTest
     at = f.row_text(0).index("hi").to_i
     t.assert_equal([H::STATUS_DIM, H::STATUS_DIM, H::STATUS_DIM], [f.cell(0, at).hl, f.cell(0, at + 1).hl, f.cell(0, at + 2).hl], "a plugin segment's text and its closing space are in StatusLineDim")
 
+    # Scenario: Every mode has its pill.
     # The pill names the mode and takes its group.
     t.table([
       ["normal", D::Mode::NORMAL, [" NORMAL  ", H::STATUS_MODE_NORMAL]],

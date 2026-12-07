@@ -560,6 +560,7 @@ module AdaptersFramePresenterTest
     f = draw(s, rows, cols)
     bar = f.row_text(0).index("\u2502").to_i
     t.assert_equal("6 #{bar + 7}", "#{f.row_text(0).index("one").to_i} #{f.row_text(0).rindex("one").to_i}", "A split window keeps its sign column: both windows put the code at x + 6 at #{cols} columns")
+    # Scenario: Wide gutter. A buffer of 1000 lines with number on has a gutter seven columns wide.
     big = []
     1000.times { |i| big << "L#{i + 1}" }
     f = draw(state_for(big, "big.txt"), rows, cols)
@@ -668,6 +669,7 @@ module AdaptersFramePresenterTest
     t.assert_equal(:bar, f.cursor_shape, "Shape in insert mode: bar cursor in insert mode")
     s.show("E37: No write since last change (add ! to override)", true)
     f = draw(s, 6, 60)
+    # Scenario: Message replaces nothing. The error row reads from column 1 with its icon and the code in their own groups.
     t.assert_equal(" ✖ E37: No write since last change (add ! to override)", f.row_text(5), "an error message in insert mode shows its icon first")
     t.assert_equal([D::Highlight::DIAGNOSTIC_ERROR, D::Highlight::DIAGNOSTIC_ERROR, D::Highlight::MESSAGE_ERROR, D::Highlight::MESSAGE_ERROR, D::Highlight::MESSAGE_ERROR, D::Highlight::MESSAGE_ERROR, D::Highlight::NORMAL, D::Highlight::NORMAL], row_groups(f, 5, 1, 8), "error message: the icon and its space, the code E37: in ErrorMsg, the text in Normal")
     s.show("no such name", true)
@@ -914,6 +916,7 @@ module AdaptersFramePresenterTest
     f = draw(s, 22, 40)
     t.assert_equal("2:1", f.row_text(20)[-3, 3], "the bar shows the current window's cursor")
     f = draw(s, 9, 14)
+    # Scenario: Cursor in the bottom window. The frame cursor stands in the bottom window, at row 5, column 6 in a 9-row frame.
     t.assert_equal([5, 6], [f.cursor_row, f.cursor_col], "the cursor is placed in the bottom window")
     s.tab.focus(top)
     f = draw(s, 9, 14)

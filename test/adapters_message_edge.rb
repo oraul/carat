@@ -66,6 +66,7 @@ module AdaptersMessageEdgeTest
   def self.main
     t = Carat::Testing.new("adapters_message_edge")
 
+    # Scenario: A long message is cut at cols - 2.
     # A long message is cut so the dim ellipsis sits at cols - 2 and the
     # last column is free: 78, 118, and 158.
     [[24, 80], [36, 120], [48, 160]].each do |size|
@@ -80,6 +81,7 @@ module AdaptersMessageEdgeTest
     f = draw(beside_sidebar("w" * 200), 24, 80)
     t.assert_equal(["…", D::Highlight::MESSAGE_DIM, " "], [f.cell(0, 78).char, f.cell(0, 78).hl, f.cell(0, 79).char], "80 columns beside a sidebar: the ellipsis at col 78, col 79 free")
 
+    # Scenario: A message that fits stays whole.
     # A message that reaches col 78 whole stays whole, one cell more is cut:
     # at 80 columns the code starts at 6 and the message at 10, so 69 cells
     # fit up to col 78.
@@ -88,6 +90,7 @@ module AdaptersMessageEdgeTest
     f = draw(state_with("m" * 70), 24, 80)
     t.assert_equal(["…", " "], [f.cell(0, 78).char, f.cell(0, 79).char], "a message of 70 cells is cut, its ellipsis at col 78")
 
+    # Scenario: Spaces before the cut are trimmed.
     # Trailing spaces are trimmed before the ellipsis: the cut falls after
     # a space, so the ellipsis follows the last letter.
     f = draw(state_with(("w" * 67) + " tail of the message"), 24, 80)

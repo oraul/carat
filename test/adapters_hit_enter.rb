@@ -44,6 +44,7 @@ module AdaptersHitEnterTest
     t = Carat::Testing.new("adapters_hit_enter")
     question = "Press ENTER or type command to continue"
 
+    # Scenario: The hit-enter line starts on the chrome edge. The listing lines and the question start on col 1, col 0 stays blank, and the bar cursor stands right after the question.
     # The question starts on col 1 at every size, col 0 stays a blank mark
     # column, and the message lines above start on col 1 as well.
     [[24, 80], [36, 120], [48, 160]].each do |size|
