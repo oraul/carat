@@ -11,6 +11,8 @@ The `explorer` plugin SHALL be compiled into the editor and enabled by the shipp
 - **WHEN** a configuration line is "plugin.explorer.enabled false" and `<leader>e` is pressed
 - **THEN** no tree window opens
 
+## ADDED Requirements
+
 ### Requirement: The tree opens at clamp(cols - 87, 24, 36) cells
 With no `plugin.explorer.width` above 0, the tree window SHALL open at clamp(cols - 87, 24, 36) cells plus the layout's 1-cell edge, so the file window keeps room for its code; a positive `plugin.explorer.width` SHALL win, and so SHALL a positive `option.layout.left_width` (or `right_width` at the right).
 
@@ -50,8 +52,6 @@ In every light palette at 256 colors the selection fill of the cursor row SHALL 
 #### Scenario: The cursor row stays visible in light at 256 colors
 - **WHEN** the tree's cursor row is drawn in carat-light, carat-blue, one_light, and light_plus at 256 colors
 - **THEN** its fill and the sidebar's tone are 20 or more apart on a channel
-
-## ADDED Requirements
 
 ### Requirement: A cut name ends in one shape
 

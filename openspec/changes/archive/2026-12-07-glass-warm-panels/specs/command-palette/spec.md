@@ -4,6 +4,11 @@
 
 The palette SHALL draw the characters the typed text matched in the description of each shown row in `PmenuMatch`, and in `PmenuMatchSel` on the selected row, when the description ranked the entry. A row ranked by its name SHALL mark nothing, the name having no cell in the row. A matched character a column's cut hides SHALL not be drawn. With an empty text nothing SHALL be marked.
 
+#### Scenario: A matched name's letters in PmenuMatch
+
+- **WHEN** the user presses `<Space>p`, types `wsp`, and moves the selection off the `window.split` row
+- **THEN** that row, ranked by its name, draws no character in `PmenuMatch`, the name having no cell in the row
+
 #### Scenario: A description match is marked in its column
 
 - **WHEN** the user presses `<Space>p` and types `vertically`
@@ -33,10 +38,20 @@ Each palette row SHALL show, from its text column (two cells in), the entry's de
 - **WHEN** the user presses `<Space>p` at 80, 120, and 160 columns
 - **THEN** no row shows an action name or an ex command's name, and a description that fits the room of the name column and the key column shows whole
 
-#### Scenario: The key in carat notation, right-aligned
+#### Scenario: The label first, the key in caret notation on the right
 
 - **WHEN** the user presses `<Space>p` and types `palette.open`
-- **THEN** the row reads `Command palette` from cell 2 and ends in `␣p`, the key's last cell the row's last, two cells at least between the description and the key
+- **THEN** the row reads `Command palette` from cell 2 and ends in `␣p`, the key written in carat notation and right-aligned, its last cell the row's last, two cells at least between the description and the key
+
+#### Scenario: A 29-character name is whole
+
+- **WHEN** the user presses `<Space>p` and types `inner_single`
+- **THEN** the row shows the description of `textobject.inner_single_quote` and no name, the id showing only in the bottom border when that row is selected
+
+#### Scenario: A narrow palette leaves the name out
+
+- **WHEN** the screen is 46 columns wide under `option.winborder none`, so the palette's text is 42 columns, and the user presses `<Space>p` and types `window.split`
+- **THEN** the `window.split` row reads `Split window` from cell 2 and `^Ws` ends at the row's last cell, no name drawn, and no cell of the row is drawn in `PmenuExtra` or `PmenuExtraSel`
 
 #### Scenario: A palette at the smallest screen shows a label
 

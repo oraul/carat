@@ -27,7 +27,7 @@ The `git` plugin SHALL open, on its command `:Git` and its key `<leader>gs`, a p
 - **WHEN** git answers a rename entry followed by its original path
 - **THEN** the panel shows one row, the new path, and the original path is not a row of its own
 
-#### Scenario: A conflicted entry is a change
+#### Scenario: A conflicted entry shows both letters
 - **WHEN** git answers entries `UU`, `AA`, and `DD`
 - **THEN** each is a row of Changes showing its unstaged letter
 

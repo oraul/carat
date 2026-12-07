@@ -1041,7 +1041,7 @@ The request `set_float_footer(window, text)` (API 2.21) SHALL give one of the pl
 
 #### Scenario: The plugin API is 2.21
 - **WHEN** the host's API version is read
-- **THEN** it is 2.22, which holds 2.21's footer and adds the diff groups, and a plugin written against an older 2.x still loads
+- **THEN** it is 2.23, which holds 2.21's footer, 2.22's diff groups, and `side_width`, and a plugin written against an older 2.x still loads
 
 ### Requirement: A float span admits only the popup menu's five groups beside the token groups
 A span's group SHALL be a syntax, file-icon, or markup group, `PmenuSel`, `PmenuMatch`, `PmenuMarkSel`, `PmenuLabelSel` (the last two from API 2.15), or `PmenuExtra` (from API 2.21); any other id SHALL fail with "No float group N". `syntax_group` SHALL resolve those five names, and `Added`, `Removed`, and `Folded` (from API 2.22, for a tokenizer's tokens, a float span in them failing with "No float group N"), and still refuse every other UI group's name, and a tokenizer's token in any of the five popup menu groups SHALL still be dropped, a token in `Added`, `Removed`, or `Folded` being kept.
@@ -1189,3 +1189,18 @@ A file or directory a plugin or the explorer creates SHALL be made in the direct
 #### Scenario: A directory below a parent swapped for a link
 - **WHEN** a plugin creates the directory "tree/sub/pkg" and "tree/sub" becomes a link to the outside after the checks passed
 - **THEN** the response is failed and no directory is made outside the tree
+
+### Requirement: side_width answers the width a sidebar opens at
+`side_width(side)` (API 2.23) SHALL answer a successful `Response` whose number is the width in columns a scratch window of the plugin opens at in the `left` or `right` slot when the plugin asks for the default: the slot's size option (`option.layout.left_width`, `option.layout.right_width`) when it is positive, else clamp(cols - 87, 24, 36) over the screen's columns, the edge cell of the layout not counted. It SHALL fail with `No side X: left or right` for the bottom slot and any other word. The base `Host` SHALL answer a failure, so a host that cannot answer leaves a plugin to its own default.
+
+#### Scenario: A sidebar's width follows the screen
+- **WHEN** a plugin asks `side_width("left")` at 80, 120, and 160 columns with no slot size option
+- **THEN** the numbers are 24, 33, and 36
+
+#### Scenario: The slot's size option wins
+- **WHEN** `option.layout.left_width 28` is set and a plugin asks `side_width("left")`
+- **THEN** the number is 28, and `side_width("right")` still follows the screen
+
+#### Scenario: The bottom slot and an unknown side fail
+- **WHEN** a plugin asks `side_width("bottom")` or `side_width("top")`
+- **THEN** each fails with `No side X: left or right`
