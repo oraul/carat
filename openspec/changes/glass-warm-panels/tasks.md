@@ -30,7 +30,7 @@
 - [x] 5.1 Draw no id column in the palette rows and run the description to the key column minus 2 [sprint 5] (test: make test-one T=test/editor_palette_columns.rb)
 - [x] 5.2 Write the palette keys in carat notation, right-aligned to r - 2 [sprint 5] (test: make test-one T=test/editor_palette_keys.rb)
 - [x] 5.3 Show the selected command's id dim in the palette's bottom border [sprint 5] (test: make test-one T=test/editor_palette_id.rb)
-- [ ] 5.4 Build the palette's key strings once when it opens [sprint 5] (test: make test-one T=test/editor_palette_keys_once.rb)
+- [x] 5.4 Build the palette's key strings once when it opens [sprint 5] (test: make test-one T=test/editor_palette_keys_once.rb)
 
 ## 6. The grep columns (sprint task 6)
 
