@@ -254,6 +254,7 @@ require_relative "../editor_scroll"
 require_relative "../editor_search"
 require_relative "../editor_set_options"
 require_relative "../editor_side_width"
+require_relative "../editor_panel_width_git"
 require_relative "../editor_panel_width_explorer"
 require_relative "../editor_slots"
 require_relative "../editor_breadcrumbs"
@@ -577,6 +578,7 @@ when "editor_scroll" then EditorScrollTest.main
 when "editor_search" then EditorSearchTest.main
 when "editor_set_options" then EditorSetOptionsTest.main
 when "editor_side_width" then EditorSideWidthTest.main
+when "editor_panel_width_git" then EditorPanelWidthGitTest.main
 when "editor_panel_width_explorer" then EditorPanelWidthExplorerTest.main
 when "editor_slots" then EditorSlotsTest.main
 when "editor_breadcrumbs" then EditorBreadcrumbsTest.main

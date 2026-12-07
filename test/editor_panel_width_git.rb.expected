@@ -1,0 +1,9 @@
+ok   the panel is 24 cells at the right, 25 with its edge, at 80
+ok   the panel's rows are 24 cells at 80
+ok   the panel is 33 cells at the right, 34 with its edge, at 120
+ok   the panel's rows are 33 cells at 120
+ok   the panel is 36 cells at the right, 37 with its edge, at 160
+ok   the panel's rows are 36 cells at 160
+ok   plugin.git.width 30 wins at 120
+ok   a width under 12 is no width: the rule applies
+editor_panel_width_git: 8 passed, 0 failed
