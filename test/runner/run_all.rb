@@ -195,6 +195,7 @@ require_relative "../editor_float_footer"
 require_relative "../editor_float_inset_empty"
 require_relative "../editor_float_inset_hover"
 require_relative "../editor_palette_columns"
+require_relative "../editor_palette_keys"
 require_relative "../editor_popup_blame"
 require_relative "../editor_popup_blame_border"
 require_relative "../editor_float_inset_palette"
@@ -530,6 +531,7 @@ when "editor_float_footer" then EditorFloatFooterTest.main
 when "editor_float_inset_empty" then EditorFloatInsetEmptyTest.main
 when "editor_float_inset_hover" then EditorFloatInsetHoverTest.main
 when "editor_palette_columns" then EditorPaletteColumnsTest.main
+when "editor_palette_keys" then EditorPaletteKeysTest.main
 when "editor_popup_blame" then EditorPopupBlameTest.main
 when "editor_popup_blame_border" then EditorPopupBlameBorderTest.main
 when "editor_float_inset_palette" then EditorFloatInsetPaletteTest.main

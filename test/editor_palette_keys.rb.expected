@@ -1,0 +1,10 @@
+ok   the leader chord of buffer.list is the glyph and bb, ending at col 75 at 80
+ok   the leader chord of buffer.list is the glyph and bb, ending at col 103 at 120
+ok   the leader chord of buffer.list is the glyph and bb, ending at col 123 at 160
+ok   every key ends at col 75 at 80
+ok   every key ends at col 103 at 120
+ok   every key ends at col 123 at 160
+ok   the cut description ends at col 71, two cells before the key column, and Zx ends at col 75 at 80
+ok   the cut description ends at col 99, two cells before the key column, and Zx ends at col 103 at 120
+ok   the cut description ends at col 119, two cells before the key column, and Zx ends at col 123 at 160
+editor_palette_keys: 9 passed, 0 failed
