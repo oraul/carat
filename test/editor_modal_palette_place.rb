@@ -10,6 +10,7 @@ require_relative "../carat/testing"
 # min(cols - 2, 94) wide and centred by floor, rows 2 to 19 with a long
 # list. Checked on the drawn box at 80 by 24, 120 by 36, and 160 by 48,
 # rows and columns 0-based, and after a resize.
+# Scenario: The palette stands on row 2 at every size.
 module EditorModalPalettePlaceTest
   # An editor on a.txt of the size with the keys typed.
   def self.session(rows, cols, keys)

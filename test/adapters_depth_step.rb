@@ -15,6 +15,7 @@ require_relative "../carat/testing"
 # columns 0-based.
 # Scenario: No step without colors.
 # Scenario: The step lies under the finder.
+# Scenario: The step lies under the palette.
 module AdaptersDepthStepTest
   D = Carat::Domain
   H = D::Highlight
