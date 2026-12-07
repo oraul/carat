@@ -62,6 +62,7 @@ module Carat
         # @rbs @read_bytes: Integer
         # @rbs @marked: Integer
         # @rbs @path_width: Integer
+        # @rbs @number_width: Integer
 
         #: () -> void
         def initialize
@@ -82,6 +83,7 @@ module Carat
           @read_bytes = 0
           @marked = -1
           @path_width = 0
+          @number_width = 1
         end
 
         # Sets the files to read, paths relative to root, none read yet.
@@ -195,13 +197,19 @@ module Carat
         # of a list width cells wide: the path, the line number, and the
         # line's text, safe for the terminal, two cells between the
         # columns. The path column is path_room(width) cells, the path
-        # padded or cut from the left. Every key builds a screen of rows, so
-        # the row is one string.
+        # padded or cut from the left; the number is right-aligned in the
+        # widest number's cells and the text has its leading blanks
+        # stripped. Every key builds a screen of rows, so the row is one
+        # string.
         #: (Integer, String, Integer) -> String
         def row_text(row, mark, width)
           i = @hits[row]
           file = path_cell(SafeText.of(@files[@file_of[i]]), path_room(width))
-          "#{mark}#{file}  #{@numbers[i]}  #{SafeText.of(@texts[i])}"
+          pad = " " * (@number_width - Grep.digits(@numbers[i]))
+          text = SafeText.of(@texts[i])
+          lead = Grep.blanks(text)
+          text = text.byteslice(lead, text.bytesize - lead).to_s if lead > 0
+          "#{mark}#{file}  #{pad}#{@numbers[i]}  #{text}"
         end
 
         # The cells of the path column in a list width cells wide: the
@@ -240,7 +248,7 @@ module Carat
           file = @files[@file_of[i]]
           text = @texts[i]
           return unless SafeText.plain?(file) && SafeText.plain?(text)
-          prefix = path_room(width) + GAP + Grep.digits(@numbers[i]) + GAP
+          prefix = path_room(width) + GAP + @number_width + GAP - Grep.blanks(text)
           t = 0
           while t < @terms.length
             term = @terms[t]
@@ -367,6 +375,16 @@ module Carat
           count
         end
 
+        # The spaces a text starts with.
+        #: (String) -> Integer
+        def self.blanks(text)
+          n = 0
+          while text.getbyte(n).to_i == 0x20
+            n += 1
+          end
+          n
+        end
+
         # An empty list the compiler types as integers.
         #: () -> Array[Integer]
         def self.no_ints
@@ -388,17 +406,22 @@ module Carat
           "#{ELLIPSIS}#{file[n - room + 1, room - 1]}"
         end
 
-        # Takes the widest shown path of the rows, once for each search.
+        # Takes the widest shown path and the widest line number of the
+        # rows, once for each search.
         #: () -> void
         def measure
           widest = 0
+          digits = 1
           r = 0
           while r < @hits.length
             n = SafeText.of(@files[@file_of[@hits[r]]]).length
             widest = n if n > widest
+            d = Grep.digits(@numbers[@hits[r]])
+            digits = d if d > digits
             r += 1
           end
           @path_width = widest
+          @number_width = digits
         end
 
         # The query's terms: its runs of bytes between spaces.

@@ -236,8 +236,8 @@ module EditorFinderGrepTest
       # Scenario: Space f g opens the grep picker
       ["Space f g opens the picker: an empty query lists nothing", "<Space>fg", ["Grep 0/10|  Type to search the files' lines"]],
       # Scenario: Typing lists the matching lines best first
-      ["a match and its rank order: whole-word hits, the shorter path first among equals, then listing order", "<Space>fghello", ["Grep 3/10|▎ lib/beta.rb   2  hello world\n  lib/alpha.rb  2    puts 'hello'\n  lib/ctrl.txt  1  hello  [31mred "]],
-      ["case is ignored", "<Space>fgHELLO", ["Grep 3/10|▎ lib/beta.rb   2  hello world\n  lib/alpha.rb  2    puts 'hello'\n  lib/ctrl.txt  1  hello  [31mred "]],
+      ["a match and its rank order: whole-word hits, the shorter path first among equals, then listing order", "<Space>fghello", ["Grep 3/10|▎ lib/beta.rb   2  hello world\n  lib/alpha.rb  2  puts 'hello'\n  lib/ctrl.txt  1  hello  [31mred "]],
+      ["case is ignored", "<Space>fgHELLO", ["Grep 3/10|▎ lib/beta.rb   2  hello world\n  lib/alpha.rb  2  puts 'hello'\n  lib/ctrl.txt  1  hello  [31mred "]],
       # Scenario: Scattered letters do not match
       ["scattered letters do not match", "<Space>fgwrt", ["Grep 0/10|  No matches  Esc close"]],
       ["a substring matches", "<Space>fgwrite", ["Grep 1/10|▎ docs/guide.md  2  Todo: write"]],
@@ -253,8 +253,8 @@ module EditorFinderGrepTest
       ["control bytes show as spaces", "<Space>fgred", ["Grep 1/10|▎ lib/ctrl.txt  1  hello  [31mred "]],
       ["invalid UTF-8 shows as question marks", "<Space>fgbad", ["Grep 1/10|▎ lib/ctrl.txt  2  bad ??"]],
       # Scenario: Files that cannot be searched are left out
-      ["a binary file, a file over the read limit, an empty file, and an ignored directory add no line", "<Space>fghello", ["Grep 3/10|▎ lib/beta.rb   2  hello world\n  lib/alpha.rb  2    puts 'hello'\n  lib/ctrl.txt  1  hello  [31mred "]],
-      ["Ctrl-N moves the highlight", "<Space>fghello<C-n>", ["Grep 3/10|  lib/beta.rb   2  hello world\n▎ lib/alpha.rb  2    puts 'hello'\n  lib/ctrl.txt  1  hello  [31mred "]]
+      ["a binary file, a file over the read limit, an empty file, and an ignored directory add no line", "<Space>fghello", ["Grep 3/10|▎ lib/beta.rb   2  hello world\n  lib/alpha.rb  2  puts 'hello'\n  lib/ctrl.txt  1  hello  [31mred "]],
+      ["Ctrl-N moves the highlight", "<Space>fghello<C-n>", ["Grep 3/10|  lib/beta.rb   2  hello world\n▎ lib/alpha.rb  2  puts 'hello'\n  lib/ctrl.txt  1  hello  [31mred "]]
     ]) do |keys|
       shown(keys)
     end
@@ -275,7 +275,7 @@ module EditorFinderGrepTest
     h.type("<Space>fgneedle")
     layer = h.state.tab.floats
     lines = layer.at(0).window.buffer.lines
-    t.assert_equal("  z/one.txt  1  needle here", lines[2].to_s, "a file with one hit is the second row, ahead of the 250-hit file's second line")
+    t.assert_equal("  z/one.txt    1  needle here", lines[2].to_s, "a file with one hit is the second row, ahead of the 250-hit file's second line")
     # Scenario: The title counts the matching lines over the lines read
     t.assert_equal("Grep 251/251", layer.at(0).spec.title.to_s, "the title counts the matching lines over the lines read: 251/251 over two files")
     h.type("<C-n>" * 205)
@@ -382,7 +382,7 @@ module EditorFinderGrepTest
     h.type("<Space>fghit")
     t.assert_equal("Grep 1000/1206", h.state.tab.floats.at(0).spec.title.to_s, "all 1200 lines of a file are stored, past the 1000th")
     shown = floats(h)[0].to_s
-    t.assert_equal(true, shown.start_with?("Grep 1000/1206|▎ rows.txt  1  hit"), "the first shown row is the first line of the file")
+    t.assert_equal(true, shown.start_with?("Grep 1000/1206|▎ rows.txt    1  hit"), "the first shown row is the first line of the file")
     h.type("<C-n>" * 250)
     shown = floats(h)[0].to_s
     t.assert_equal(true, shown.end_with?("rows.txt  200  hit"), "the last shown row is the 200th line, the cap")
