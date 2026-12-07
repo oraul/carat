@@ -1,0 +1,109 @@
+require_relative "../carat/test_support"
+require_relative "../carat/testing"
+
+# The test is this module's main. test/runner/run_all.rb runs it by name
+# with every other test in one program; the guard at the end runs it when
+# the file is compiled on its own (make test-one).
+#
+# The grep rows' path column (docs/design.md section 9): the path padded to
+# the widest path of the whole result set, never of the shown rows, and at
+# most a third of the list's text, cut from the left with a dim `…` when it
+# is longer. Checked at 80 by 24, 120 by 36, and 160 by 48; a row is its
+# 2-cell mark, the path column, 2 cells, the number, 2 cells, the code.
+#
+# Scenario: The path column is as wide as the widest path.
+# Scenario: The path column does not move while the list scrolls.
+# Scenario: A long path is cut from the left with a dim ellipsis.
+module EditorGrepPathColumnTest
+  H = Carat::Domain::Highlight
+  ROOT = "/p"
+  LONG = "alpha/beta/gamma/delta/epsilon/zeta.rb"
+
+  # The shown tail of LONG for a path column of 23, 17, and 21 cells (the
+  # third of the text at 80, 120, and 160 columns).
+  CUT = { "80" => "…/delta/epsilon/zeta.rb", "120" => "…/epsilon/zeta.rb", "160" => "…elta/epsilon/zeta.rb" }
+
+  # /p with needle in lib/a.rb, docs/ide.md, and src/gridlib.rb (14 cells),
+  # and in LONG when with_long, and in eighteen short files named a/01.rb
+  # to a/18.rb when many.
+  def self.disk(with_long, many)
+    files = Carat::Doubles::MemoryFiles.new
+    files.move_to(ROOT)
+    files.put("lib/a.rb", "needle one\n")
+    files.put("docs/ide.md", "needle two\n")
+    files.put("src/gridlib.rb", "needle three\n")
+    files.put(LONG, "needle four\n") if with_long
+    if many
+      n = 1
+      while n <= 18
+        files.put("a/#{n < 10 ? "0" : ""}#{n}.rb", "needle\n")
+        n += 1
+      end
+    end
+    files
+  end
+
+  # A grep over the disk for needle at the size.
+  def self.session(rows, cols, with_long, many)
+    h = Carat::Doubles::EditorHarness.new(files: disk(with_long, many), config: Carat::Doubles::FixedConfig.with(""), rows: rows.to_i, cols: cols.to_i, plugins: [Carat::Plugins::Finder::Plugin.new])
+    h.open("lib/a.rb")
+    h.type("<Space>fgneedle")
+    h
+  end
+
+  # The list rows, under the query row.
+  def self.lines(h)
+    all = h.state.tab.floats.at(0).window.buffer.lines
+    all[1, all.length - 1].to_a
+  end
+
+  # The row that holds the text, "".
+  def self.row_with(h, text)
+    found = ""
+    lines(h).each { |line| found = line.to_s if line.to_s.include?(text) }
+    found
+  end
+
+  # The group, without its layer, of the cell of the list's row r (0 is the
+  # query row) at the text column col.
+  def self.group(h, r, col)
+    window = h.state.tab.floats.at(0).window
+    H.base(h.frame.hl_at(window.row + r, window.col + col))
+  end
+
+  def self.main
+    t = Carat::Testing.new("editor_grep_path_column")
+    sizes = [[24, 80], [36, 120], [48, 160]]
+
+    # Scenario: The path column is as wide as the widest path. The widest
+    # is 14 cells, so a short path is padded to it and the number follows.
+    sizes.each do |size|
+      h = session(size[0], size[1], false, false)
+      t.assert_equal(["▎ lib/a.rb        1  needle one", "  docs/ide.md     1  needle two", "  src/gridlib.rb  1  needle three"], lines(h), "the paths stand in a column of the widest path's width at #{size[1]}")
+    end
+
+    # Scenario: The path column does not move while the list scrolls. The
+    # widest path ranks after more rows than the list shows, and the first
+    # row is padded to it.
+    sizes.each do |size|
+      h = session(size[0], size[1], false, true)
+      t.assert_equal(["▎ a/01.rb         1  needle", "  a/02.rb         1  needle"], [lines(h)[0], lines(h)[1]], "a path past the shown rows still sets the column at #{size[1]}")
+    end
+
+    # Scenario: A long path is cut from the left with a dim ellipsis. The
+    # column is a third of the text wide and the file name shows whole.
+    sizes.each do |size|
+      h = session(size[0], size[1], true, false)
+      cut = CUT[size[1].to_s]
+      row = row_with(h, "four")
+      t.assert_equal("  #{cut}  1  needle four", row, "a long path is cut from the left at #{size[1]}")
+      extra = H::POPUP_MENU_EXTRA
+      menu = H::POPUP_MENU
+      r = lines(h).index(row).to_i + 1
+      t.assert_equal([extra, menu], [group(h, r, 2), group(h, r, 2 + cut.length - 1)], "the cut mark is dim and the file name is not at #{size[1]}")
+    end
+    t.finish
+  end
+end
+
+EditorGrepPathColumnTest.main if __FILE__ == $0

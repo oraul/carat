@@ -1,0 +1,13 @@
+ok   the paths stand in a column of the widest path's width at 80
+ok   the paths stand in a column of the widest path's width at 120
+ok   the paths stand in a column of the widest path's width at 160
+ok   a path past the shown rows still sets the column at 80
+ok   a path past the shown rows still sets the column at 120
+ok   a path past the shown rows still sets the column at 160
+ok   a long path is cut from the left at 80
+ok   the cut mark is dim and the file name is not at 80
+ok   a long path is cut from the left at 120
+ok   the cut mark is dim and the file name is not at 120
+ok   a long path is cut from the left at 160
+ok   the cut mark is dim and the file name is not at 160
+editor_grep_path_column: 12 passed, 0 failed
