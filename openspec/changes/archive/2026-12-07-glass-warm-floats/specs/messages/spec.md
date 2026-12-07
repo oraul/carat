@@ -4,7 +4,7 @@
 
 With `NO_COLOR` set and not empty, the notification frame SHALL be drawn with `+`, `-`, and `|`, a notice's level glyph in ASCII (`i`, `!`, `X`), and every cell of it in the `Normal` group.
 
-#### Scenario: A plain frame
+#### Scenario: A plain box
 - **WHEN** `NO_COLOR` is set and an error notification arrives
 - **THEN** its frame's corners read `+`, its top border holds `X`, and its cells are in `Normal`
 

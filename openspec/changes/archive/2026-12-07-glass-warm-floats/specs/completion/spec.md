@@ -21,6 +21,10 @@ Each row SHALL stand on the one inset of every list float: the border at b, the 
 - **WHEN** the popup shows "file_name" of kind "variable" with detail "String" with the ascii icons
 - **THEN** its row reads "v file_name  String" from the kind letter and carries `PmenuSel` when selected
 
+#### Scenario: The popup pads one column
+- **WHEN** the popup shows under a typed word
+- **THEN** the screen shows one padding column in `Pmenu` or `PmenuSel` on each side of the rows' text, inside the border, and each label under the typed word
+
 #### Scenario: The popup keeps the inset
 - **WHEN** the popup shows under a typed word at 80, 120, or 160 columns
 - **THEN** the screen shows the border at the word's column less 6, the padding empty at b+1, the selected row's bar at b+2 with the cell at b+3 empty, the kind letter at b+4, and each label at b+6

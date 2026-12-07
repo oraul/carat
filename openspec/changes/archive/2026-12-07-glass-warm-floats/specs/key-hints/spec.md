@@ -11,7 +11,7 @@ Each hint entry SHALL show the key as the screen draws it (`^S` for Ctrl-S), the
 - **WHEN** `<C-w>` is typed in a 12-row terminal and the delay passes
 - **THEN** the float is titled "^W window" and lists the `<C-w>` keys as "^S  Split window" and the like, in more than one column
 
-#### Scenario: Columns with the prefixes in sapphire
+#### Scenario: Four columns with the prefixes in sapphire
 - **WHEN** nine groups `a` to `i` are bound under `<leader>x`, named "group-a" to "group-i", and Space and "x" are typed on an 80-column screen and the delay passes
 - **THEN** the float is 3 rows of 3 columns of 25 cells starting at cells 0, 25, and 50, the entries running down each column, each "+group-k" text in `PmenuMatch` and each key plain
 

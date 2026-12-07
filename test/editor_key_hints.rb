@@ -269,7 +269,7 @@ module EditorKeyHintsTest
       [floats.count == 0 ? 0 : floats.at(0).window.width, widest(h), shown(h, "group-")]
     end
 
-    # Scenario "Columns with the prefixes in sapphire".
+    # Scenario "Four columns with the prefixes in sapphire".
     # Scenario "The footer names the keys that leave".
     # Scenario "The leader is drawn as a space mark".
     # The hints are columns across the dock (three under 100 columns, of
