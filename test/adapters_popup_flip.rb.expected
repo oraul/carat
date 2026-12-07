@@ -1,0 +1,22 @@
+ok   at 80 by 24 a box that just fits stays below the cursor row 11
+ok   at 80 by 24 a box one row short flips above the cursor row 12
+ok   at 80 by 24 the hover at row 16 stands on rows 6 to 15
+ok   at 120 by 36 a box that just fits stays below the cursor row 23
+ok   at 120 by 36 a box one row short flips above the cursor row 24
+ok   at 160 by 48 a box that just fits stays below the cursor row 35
+ok   at 160 by 48 a box one row short flips above the cursor row 36
+ok   the hover from row 12 keeps off the status bar and the tab bar at 80
+ok   the hover from row 17 keeps off the status bar and the tab bar at 80
+ok   the hover from row 12 keeps off the status bar and the tab bar at 120
+ok   the hover from row 17 keeps off the status bar and the tab bar at 120
+ok   the hover from row 22 keeps off the status bar and the tab bar at 120
+ok   the hover from row 27 keeps off the status bar and the tab bar at 120
+ok   the hover from row 32 keeps off the status bar and the tab bar at 120
+ok   the hover from row 12 keeps off the status bar and the tab bar at 160
+ok   the hover from row 17 keeps off the status bar and the tab bar at 160
+ok   the hover from row 22 keeps off the status bar and the tab bar at 160
+ok   the hover from row 27 keeps off the status bar and the tab bar at 160
+ok   the hover from row 32 keeps off the status bar and the tab bar at 160
+ok   the hover from row 37 keeps off the status bar and the tab bar at 160
+ok   the hover from row 42 keeps off the status bar and the tab bar at 160
+adapters_popup_flip: 21 passed, 0 failed

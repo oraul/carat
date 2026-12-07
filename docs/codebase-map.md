@@ -1173,6 +1173,7 @@ Rules: docs/conventions.md Testing.
 - `test/editor_float_inset_palette.rb`
 - `test/adapters_depth_step.rb`
 - `test/adapters_popup_anchor.rb`
+- `test/adapters_popup_flip.rb`
 
 ### Plugin tests
 
