@@ -2326,6 +2326,7 @@ expect "glass warm plan: a directory without the deferred list fails the title g
 expect "code band plan: an unknown group is refused" 2 "^unknown group: nope$" sh "$here/code_band_plan_test.sh" nope
 mkdir -p "$work/code_band_plan"
 expect "code band plan: a directory without the sprint fails the where group" 1 "^fail: task 3's Where does not say: " sh -c 'cd "$1" && sh "$2" where' _ "$work/code_band_plan" "$here/code_band_plan_test.sh"
+expect "code band plan: a directory without the sprint fails the step group" 1 "^fail: task 4's Accepted when does not say: " sh -c 'cd "$1" && sh "$2" step' _ "$work/code_band_plan" "$here/code_band_plan_test.sh"
 
 # The Glass warm look's wording test (tools/glass_warm_docs_test.sh): an
 # unknown group is refused, and a directory without docs/design.md fails the design group.
