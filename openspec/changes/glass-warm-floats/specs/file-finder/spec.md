@@ -80,11 +80,11 @@ While the finder is open and its boxes keep their size, every key that changes t
 - **THEN** one list float shows, as wide as the list the finder opens on an 80-column screen
 
 ### Requirement: The finder is one frame with its keys in the border
-The list and the preview of a picker SHALL read as one frame: the preview's box starts in the list's last column, so the two boxes share one edge that the painter joins with `┬` on the top edge and `┴` on the bottom edge (`+` under `option.icons ascii`, no tee under `option.winborder none`, where the boxes keep the column between them), the query on the list's first row, the title on the left with the count. The list's bottom border SHALL hold `⏎ open ^s split ^v vsplit ^t tab` in every picker, dim, from the cell after its corner, and keep it with no preview and across refills.
+The list and the preview of a picker SHALL read as one frame: the preview's box starts in the list's last column, so the two boxes share one edge that the painter joins with `┬` on the top edge and `┴` on the bottom edge (`+` under `option.icons ascii`, no tee under `option.winborder none`, where the boxes keep the column between them), the query on the list's first row, the title on the left with the count. The list's bottom border SHALL hold `⏎ open  ^s split  ^v vsplit  ^t tab` in every picker, dim, from the cell after its corner, and keep it with no preview and across refills.
 
 #### Scenario: The finder is one frame with its keys in the border
 - **WHEN** the user presses `<Space>ff` on a 120-column screen in a project with three files
-- **THEN** row 2 reads `╭ Files 3/3 ` and dashes up to `┬ docs/guide.md ` and dashes to `╮`, and row 20 reads `╰ ⏎ open ^s split ^v vsplit ^t tab ` and dashes up to `┴` and dashes to `╯`, the keys dim on the float
+- **THEN** row 2 reads `╭ Files 3/3 ` and dashes up to `┬ docs/guide.md ` and dashes to `╮`, and row 20 reads `╰ ⏎ open  ^s split  ^v vsplit  ^t tab ` and dashes up to `┴` and dashes to `╯`, the keys dim on the float
 
 #### Scenario: The finder's joined frame has one │ between the list and the preview
 - **WHEN** the same finder is open

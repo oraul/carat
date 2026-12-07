@@ -70,7 +70,7 @@ module Carat
         RECENT_TITLE = "Recent"
         NOTHING_TO_RESUME = "No search to resume"
         HINT = "Type to search the files' lines"
-        FOOTER = "⏎ open ^s split ^v vsplit ^t tab"
+        FOOTER = "⏎ open  ^s split  ^v vsplit  ^t tab"
         KEYS = [
           "keymap.cmdline <C-n> plugin.finder.next",
           "keymap.cmdline <Down> plugin.finder.next",

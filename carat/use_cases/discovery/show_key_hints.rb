@@ -34,7 +34,7 @@ module Carat
     # n) cells, each key right-aligned in the widest key of its column and
     # each label cut to its column, as a panel docked across the bottom of
     # the editor above the status bar, with
-    # `⌫ back Esc close` in its bottom border. A hints float already
+    # `⌫ back  Esc close` in its bottom border. A hints float already
     # shown is closed first through HideKeyHints, which also closes it on
     # the next key.
     class ShowKeyHints
@@ -45,7 +45,7 @@ module Carat
       WIDE = 100
       MIN_COLUMN = 16
       UNNAMED = "group"
-      FOOTER = "⌫ back Esc close"
+      FOOTER = "⌫ back  Esc close"
       private_constant :Z, :GAP, :COLUMNS, :NARROW_COLUMNS, :WIDE, :MIN_COLUMN, :UNNAMED, :FOOTER
 
       # @rbs @keymap: Domain::Keymap
