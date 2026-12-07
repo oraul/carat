@@ -1,0 +1,25 @@
+ok   the first text column of the blame is the cursor column under single at 80
+ok   the blame box stands 2 cell(s) left of the cursor under single at 80
+ok   the first text column of the blame is the cursor column under single at 120
+ok   the blame box stands 2 cell(s) left of the cursor under single at 120
+ok   the first text column of the blame is the cursor column under single at 160
+ok   the blame box stands 2 cell(s) left of the cursor under single at 160
+ok   the first text column of the blame is the cursor column under double at 80
+ok   the blame box stands 2 cell(s) left of the cursor under double at 80
+ok   the first text column of the blame is the cursor column under double at 120
+ok   the blame box stands 2 cell(s) left of the cursor under double at 120
+ok   the first text column of the blame is the cursor column under double at 160
+ok   the blame box stands 2 cell(s) left of the cursor under double at 160
+ok   the first text column of the blame is the cursor column under solid at 80
+ok   the blame box stands 2 cell(s) left of the cursor under solid at 80
+ok   the first text column of the blame is the cursor column under solid at 120
+ok   the blame box stands 2 cell(s) left of the cursor under solid at 120
+ok   the first text column of the blame is the cursor column under solid at 160
+ok   the blame box stands 2 cell(s) left of the cursor under solid at 160
+ok   the first text column of the blame is the cursor column under none at 80
+ok   the blame box stands 1 cell(s) left of the cursor under none at 80
+ok   the first text column of the blame is the cursor column under none at 120
+ok   the blame box stands 1 cell(s) left of the cursor under none at 120
+ok   the first text column of the blame is the cursor column under none at 160
+ok   the blame box stands 1 cell(s) left of the cursor under none at 160
+editor_popup_blame_border: 24 passed, 0 failed

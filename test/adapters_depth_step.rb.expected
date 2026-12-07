@@ -1,0 +1,18 @@
+ok   A modal float draws its depth step, one cell in from its corners
+ok   The step is drawn in the SHADOW group
+ok   A float that is not modal draws no step
+ok   NO_COLOR draws no step
+ok   16 colors draw no step
+ok   A notice draws no step
+ok   The finder's step at 80 by 24
+ok   The grep picker's step at 80 by 24
+ok   The palette's step at 80 by 24
+ok   The finder's step at 120 by 36
+ok   The grep picker's step at 120 by 36
+ok   The palette's step at 120 by 36
+ok   The finder's step at 160 by 48
+ok   The grep picker's step at 160 by 48
+ok   The palette's step at 160 by 48
+ok   The finder's boxes cover rows 2 to 31 and columns 1 to 117
+ok   Closing the finder draws no step
+adapters_depth_step: 17 passed, 0 failed

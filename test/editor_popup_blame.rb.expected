@@ -1,0 +1,31 @@
+ok   the labels are padded to 7 cells plus 2 at 80
+ok   the blame box is two cells left of the cursor at 80
+ok   the value of row 0 starts 9 cells after the label column at 80
+ok   the cell before the value of row 0 is a space at 80
+ok   the value of row 1 starts 9 cells after the label column at 80
+ok   the cell before the value of row 1 is a space at 80
+ok   the value of row 2 starts 9 cells after the label column at 80
+ok   the cell before the value of row 2 is a space at 80
+ok   the value of row 3 starts 9 cells after the label column at 80
+ok   the cell before the value of row 3 is a space at 80
+ok   the labels are padded to 7 cells plus 2 at 120
+ok   the blame box is two cells left of the cursor at 120
+ok   the value of row 0 starts 9 cells after the label column at 120
+ok   the cell before the value of row 0 is a space at 120
+ok   the value of row 1 starts 9 cells after the label column at 120
+ok   the cell before the value of row 1 is a space at 120
+ok   the value of row 2 starts 9 cells after the label column at 120
+ok   the cell before the value of row 2 is a space at 120
+ok   the value of row 3 starts 9 cells after the label column at 120
+ok   the cell before the value of row 3 is a space at 120
+ok   the labels are padded to 7 cells plus 2 at 160
+ok   the blame box is two cells left of the cursor at 160
+ok   the value of row 0 starts 9 cells after the label column at 160
+ok   the cell before the value of row 0 is a space at 160
+ok   the value of row 1 starts 9 cells after the label column at 160
+ok   the cell before the value of row 1 is a space at 160
+ok   the value of row 2 starts 9 cells after the label column at 160
+ok   the cell before the value of row 2 is a space at 160
+ok   the value of row 3 starts 9 cells after the label column at 160
+ok   the cell before the value of row 3 is a space at 160
+editor_popup_blame: 30 passed, 0 failed

@@ -1,0 +1,33 @@
+ok   the dock is five rows above the status bar at 80
+ok   a key starts each of three columns at col 3 + 25 * n at 80
+ok   two cells stand between a key and its label at 80
+ok   no label passes colw - 2 cells of its column but the last at 80
+ok   the explorer's 60-cell label is shortened at 80
+ok   the explorer's entry reads Toggle the file tree at 80
+ok   the dock is five rows above the status bar at 120
+ok   a key starts each of three columns at col 3 + 29 * n at 120
+ok   two cells stand between a key and its label at 120
+ok   no label passes colw - 2 cells of its column but the last at 120
+ok   the explorer's 60-cell label is shortened at 120
+ok   the explorer's entry reads Toggle the file tree at 120
+ok   the dock is five rows above the status bar at 160
+ok   a key starts each of three columns at col 3 + 39 * n at 160
+ok   two cells stand between a key and its label at 160
+ok   no label passes colw - 2 cells of its column but the last at 160
+ok   the explorer's 60-cell label is shortened at 160
+ok   the explorer's entry reads Toggle the file tree at 160
+ok   twelve entries make 4 rows at 99
+ok   the 3 columns of 31 cells start at col 3 and show their first key at 99
+ok   two cells stay free before each next column at 99
+ok   twelve entries make 3 rows at 100
+ok   the 4 columns of 24 cells start at col 3 and show their first key at 100
+ok   two cells stay free before each next column at 100
+ok   twelve entries make 3 rows at 120
+ok   the 4 columns of 29 cells start at col 3 and show their first key at 120
+ok   two cells stay free before each next column at 120
+ok   twelve entries make 3 rows at 160
+ok   the 4 columns of 39 cells start at col 3 and show their first key at 160
+ok   two cells stay free before each next column at 160
+ok   a one-cell key is right-aligned in a column whose widest key is two cells
+ok   the labels of one column start at the same cell, 2 cells after the key
+editor_hint_columns: 32 passed, 0 failed

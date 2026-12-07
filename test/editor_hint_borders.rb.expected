@@ -1,0 +1,25 @@
+ok   the key hints' border reads ⌫ back, two cells, Esc close at 80
+ok   the two blanks between the hints are dim on the float at 80
+ok   the picker <Space>ff border reads the four hints two cells apart at 80
+ok   the blanks after open are dim on the float for <Space>ff at 80
+ok   the blanks after split are dim on the float for <Space>ff at 80
+ok   the picker <Space>fg border reads the four hints two cells apart at 80
+ok   the blanks after open are dim on the float for <Space>fg at 80
+ok   the blanks after split are dim on the float for <Space>fg at 80
+ok   the key hints' border reads ⌫ back, two cells, Esc close at 120
+ok   the two blanks between the hints are dim on the float at 120
+ok   the picker <Space>ff border reads the four hints two cells apart at 120
+ok   the blanks after open are dim on the float for <Space>ff at 120
+ok   the blanks after split are dim on the float for <Space>ff at 120
+ok   the picker <Space>fg border reads the four hints two cells apart at 120
+ok   the blanks after open are dim on the float for <Space>fg at 120
+ok   the blanks after split are dim on the float for <Space>fg at 120
+ok   the key hints' border reads ⌫ back, two cells, Esc close at 160
+ok   the two blanks between the hints are dim on the float at 160
+ok   the picker <Space>ff border reads the four hints two cells apart at 160
+ok   the blanks after open are dim on the float for <Space>ff at 160
+ok   the blanks after split are dim on the float for <Space>ff at 160
+ok   the picker <Space>fg border reads the four hints two cells apart at 160
+ok   the blanks after open are dim on the float for <Space>fg at 160
+ok   the blanks after split are dim on the float for <Space>fg at 160
+editor_hint_borders: 24 passed, 0 failed

@@ -54,7 +54,7 @@ module DomainReadingHangTest
       ["a quote under the ascii set repeats its bars", ["> " + words, "ascii"], "| word word word/| word word word/| word word word/| word word word"],
       ["a bullet in a quote repeats the bar and hangs under its text", ["> - " + eight, "unicode"], "│ • word word word/│   word word word/│   word word"],
       ["a nested bullet keeps its indent", ["- a\n  - " + eight, "unicode"], "• a/  • word word word/    word word word/    word word"],
-      ["fenced code starts every piece at its own column", ["```\n" + "x" * 30 + "\n```", "unicode"], "  " + "x" * 18 + "/" + "x" * 12]
+      ["fenced code starts every piece at its own column", ["```\n" + "x" * 30 + "\n```", "unicode"], "x" * 20 + "/" + "x" * 10]
     ]) do |input|
       float(input[0], input[1], 20)
     end

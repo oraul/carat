@@ -1,0 +1,12 @@
+ok   the finder's empty sentence is at b+4 at 80
+ok   the grep picker's empty sentence is at b+4 at 80
+ok   the grep hint is at b+4 at 80
+ok   the finder's empty sentence is at b+4 at 120
+ok   the grep picker's empty sentence is at b+4 at 120
+ok   the grep hint is at b+4 at 120
+ok   the finder's empty sentence is at b+4 at 160
+ok   the grep picker's empty sentence is at b+4 at 160
+ok   the grep hint is at b+4 at 160
+ok   the empty sentence starts at column 5 at 80
+ok   the empty sentence starts at column 5 at 120
+editor_float_inset_empty: 11 passed, 0 failed

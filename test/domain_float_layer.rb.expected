@@ -2,7 +2,7 @@ ok   a bordered box sits at its offset, the text inside its border and a column 
 ok   a cursor offset counts from the anchor cell
 ok   a box larger than the area is cut to it less the margin and moved in
 ok   a box past the bottom right corner moves up and left inside the margin
-ok   a cursor box follows its anchor to the area's edge
+ok   a cursor box follows its anchor, its right border at the area's last column less one
 ok   a box at the corner keeps a cell from the top and the left
 ok   an area too small for the border keeps a one-cell text area and overflows it
 ok   an area too small for a one-cell box and its margin uses the margin cells, a larger one cuts the box to keep it

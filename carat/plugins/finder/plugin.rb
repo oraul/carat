@@ -52,6 +52,10 @@ module Carat
         MATCH_GROUP = "PmenuMatch"
         EXTRA_GROUP = "PmenuExtra"
         PREVIEW_COLUMNS = 100
+        BOX_SPAN = 100_000
+        MAX_ROOM = 140
+        # The cells the depth step takes beside and below the boxes.
+        STEP = 1
         Z = 900
         OPEN = "plugin.finder.open"
         GREP = "plugin.finder.grep"
@@ -66,7 +70,7 @@ module Carat
         RECENT_TITLE = "Recent"
         NOTHING_TO_RESUME = "No search to resume"
         HINT = "Type to search the files' lines"
-        FOOTER = "⏎ open ^s split ^v vsplit ^t tab"
+        FOOTER = "⏎ open  ^s split  ^v vsplit  ^t tab"
         KEYS = [
           "keymap.cmdline <C-n> plugin.finder.next",
           "keymap.cmdline <Down> plugin.finder.next",
@@ -99,8 +103,8 @@ module Carat
         # @rbs @prompt_float: Integer
         # @rbs @footer_float: Integer
         # @rbs @preview_float: Integer
-        # @rbs @list_box: String
-        # @rbs @preview_box: String
+        # @rbs @list_box: Integer
+        # @rbs @preview_box: Integer
         # @rbs @preview_line: Integer
         # @rbs @rows: Integer
         # @rbs @cols: Integer
@@ -134,8 +138,8 @@ module Carat
           @prompt_float = 0
           @footer_float = 0
           @preview_float = 0
-          @list_box = ""
-          @preview_box = ""
+          @list_box = -1
+          @preview_box = -1
           @preview_line = -1
           @rows = 24
           @cols = 80
@@ -536,7 +540,7 @@ module Carat
         #: (Carat::PluginApi::Host) -> void
         def refresh(host)
           cols = @cols
-          height = @rows - 6
+          height = @rows - 8
           height = QUERY_ROWS + 1 if height < QUERY_ROWS + 1
           body = height - QUERY_ROWS
           preview = cols >= PREVIEW_COLUMNS
@@ -544,12 +548,14 @@ module Carat
           margin = box.margin
           frame = box.box_width(0)
           room = cols - 2 * margin
+          room = MAX_ROOM if room > MAX_ROOM
+          left = margin + (cols - 2 * margin - room) / 2
           join = box.edge
-          width = room - frame
+          width = room - frame - STEP
           width = (room - 2 * frame + join) / 2 if preview
           width = 1 if width < 1
           title = grep? ? "#{GREP_TITLE} #{@index.counts}" : "#{list_title} #{@matches.length}/#{@paths.length}"
-          list = float_at(margin, height, width, title)
+          list = float_at(left, height, width, title)
           list_box = box_key(list)
           rows = list_lines(body)
           rows.insert(0, PROMPT + @query)
@@ -558,14 +564,15 @@ module Carat
           attach_footer(host)
           style_list(host, rows, body)
           @list_box = list_box
-          unless preview && !@matches.empty?
+          unless preview
             close_preview(host)
             return
           end
-          preview_title = grep? ? @index.shown_path(@matches[@selected]) : SafeText.of(selected_path)
-          shown = float_at(margin + width + frame - join, height, room - width - 2 * frame + join, preview_title)
+          empty = @matches.empty?
+          preview_title = empty ? "" : (grep? ? @index.shown_path(@matches[@selected]) : SafeText.of(selected_path))
+          shown = float_at(left + width + frame - join, height, room - STEP - width - 2 * frame + join, preview_title)
           preview_box = box_key(shown)
-          line = grep? ? @index.line_at(@matches[@selected]) : -1
+          line = grep? && !empty ? @index.line_at(@matches[@selected]) : -1
           return if line >= 0 && @preview_float != 0 && @preview_box == preview_box && @preview_line == line
           @preview_float = show_float(host, @preview_float, @preview_box == preview_box, shown, preview_lines(host, height))
           style_preview(host)
@@ -613,28 +620,38 @@ module Carat
           opened.ok ? opened.window : 0
         end
 
-        # The column, height, and width of a float's box, as one string.
-        #: (PluginApi::FloatOptions) -> String
+        # The column, height, and width of a float's box, as one integer,
+        # so comparing two boxes of a refill allocates nothing.
+        #: (PluginApi::FloatOptions) -> Integer
         def box_key(options)
-          "#{options.col.to_i} #{options.height.to_i} #{options.width.to_i}"
+          (options.col.to_i * BOX_SPAN + options.height.to_i) * BOX_SPAN + options.width.to_i
         end
 
         # The highlighted file's preview rows: for a grep row the stored
         # lines around its line, its line marked as the list marks the
-        # highlight; for a file its first rows, read from the disk.
+        # highlight; for a file its first rows, read from the disk, each
+        # after SPACE, the empty bar column and the space, so the text
+        # stands where the grep preview's text does (design section 9).
         #: (Carat::PluginApi::Host, Integer) -> Array[String]
         def preview_lines(host, height)
+          return [SPACE + ""] if @matches.empty?
           return @index.preview(@matches[@selected], height, MARK, SPACE) if grep?
           read = host.read_file(PluginApi::Paths.absolute(@root, selected_path), height)
-          lines = read.ok ? read.lines : [read.message]
-          lines = [""] if lines.empty?
+          lines = read.ok ? read.lines : [SPACE + read.message]
+          return [SPACE + ""] if lines.empty?
+          return lines unless read.ok
+          i = 0
+          while i < lines.length
+            lines[i] = SPACE + lines[i]
+            i += 1
+          end
           lines
         end
 
         #: (Integer, Integer, Integer, String) -> PluginApi::FloatOptions
         def float_at(col, height, width, title)
           width = 1 if width < 1
-          PluginApi::FloatOptions.new(anchor: "editor", row: 1, col: col, height: height, width: width, border: true, title: title, z: Z, enter: false)
+          PluginApi::FloatOptions.new(anchor: "editor", row: 2, col: col, height: height, width: width, border: true, title: title, z: Z, enter: false)
         end
 
         # The rows of the matches around the highlight, the highlighted
@@ -644,7 +661,7 @@ module Carat
           lines = Grep.no_strings
           matches = @matches
           if matches.empty?
-            lines << (grep? && @index.idle? ? HINT : EMPTY)
+            lines << SPACE + (grep? && @index.idle? ? HINT : EMPTY)
             return lines
           end
           top = list_top(height)
@@ -696,7 +713,8 @@ module Carat
         # (PmenuMatchSel on the highlighted row), where the host resolved
         # those groups and the row's text is printable ASCII. The empty list
         # says EMPTY in PmenuExtra, dim, where the host resolved that group;
-        # the grep hint is left unstyled.
+        # the grep hint is left unstyled. The sentence and the hint stand
+        # after SPACE, on the list's text column like a row's text.
         #: (Carat::PluginApi::Host, Array[String], Integer) -> void
         def style_list(host, rows, height)
           return if @list_float == 0
@@ -721,7 +739,7 @@ module Carat
         #: (Carat::PluginApi::Host) -> void
         def style_empty(host)
           return unless @dimmed
-          host.style_float(@list_float, -1, [QUERY_ROWS, 0, EMPTY.length, @extra_group])
+          host.style_float(@list_float, -1, [QUERY_ROWS, SPACE.length, EMPTY.length, @extra_group])
         end
 
         # Appends the spans of one row of the list at the screen row of the
@@ -765,7 +783,7 @@ module Carat
         # selected row). A file preview has no matched line and no style.
         #: (Carat::PluginApi::Host) -> void
         def style_preview(host)
-          return if @preview_float == 0 || !grep? || !@matched
+          return if @preview_float == 0 || !grep? || !@matched || @matches.empty?
           row = @index.marked_row
           return if row < 0
           host.style_float(@preview_float, -1, [row, 0, 1, @match_group])

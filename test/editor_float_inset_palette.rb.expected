@@ -1,0 +1,20 @@
+ok   the query's prompt is at b+2 and its text at b+4 at 80
+ok   the selected row has the pad, the bar, and a space at 80
+ok   the selected row's text is at b+4 at 80
+ok   another row has the pad, the bar column, and a space empty at 80
+ok   another row's text is at b+4 at 80
+ok   the query's prompt is at b+2 and its text at b+4 at 120
+ok   the selected row has the pad, the bar, and a space at 120
+ok   the selected row's text is at b+4 at 120
+ok   another row has the pad, the bar column, and a space empty at 120
+ok   another row's text is at b+4 at 120
+ok   the query's prompt is at b+2 and its text at b+4 at 160
+ok   the selected row has the pad, the bar, and a space at 160
+ok   the selected row's text is at b+4 at 160
+ok   another row has the pad, the bar column, and a space empty at 160
+ok   another row's text is at b+4 at 160
+ok   at 120 the border is col 13 and the row text col 17
+ok   No match is at b+4 at 80
+ok   No match is at b+4 at 120
+ok   No match is at b+4 at 160
+editor_float_inset_palette: 19 passed, 0 failed

@@ -4,6 +4,7 @@ require_relative "../carat/testing"
 # The test is this module's main. test/runner/run_all.rb runs it by name
 # with every other test in one program; the guard at the end runs it when
 # the file is compiled on its own (make test-one).
+# Scenario: A wrapped bullet keeps its bullet with its text.
 module DomainMarkdownTextTest
   D = Carat::Domain
 
@@ -127,8 +128,8 @@ module DomainMarkdownTextTest
       ["a block quote is a bar per level", "> a\n>> b", "│ a|│ │ b"],
       ["quote nesting is capped at four levels", ">" * 10_000 + "x", "│ │ │ │ x"],
       ["a thematic break is a rule", "a\n\n---\n\nb", "a||────────────────────||b"],
-      ["fenced code is indented without its fences", "```ruby\nx = **1**\n```", "  x = **1**"],
-      ["tilde fences too", "~~~\ny\n~~~", "  y"],
+      ["fenced code is flush without its fences", "```ruby\nx = **1**\n```", "x = **1**"],
+      ["tilde fences too", "~~~\ny\n~~~", "y"],
       ["blank runs read as one, none leads or trails", "\n\na\n\n\n\nb\n\n", "a||b"],
       ["escape sequences and controls go", "\e[31mred\e[0m\e]0;title\a\x01!", "red!"],
       ["an illegal byte reads as U+FFFD", "a\xFFb", "a\u{FFFD}b"],
@@ -136,12 +137,12 @@ module DomainMarkdownTextTest
       ["a continuation byte after a blank line reads as U+FFFD", "a\n\n\x80\n\xBF", "a||\u{FFFD} \u{FFFD}"],
       ["a long row wraps at its last space", "one two three four five six seven eight nine ten", "one two three four five six seven eight|nine ten"],
       ["a word longer than the width is cut", "x" * 50, "x" * 40 + "|" + "x" * 10],
-      ["a code row before a long word is cut on a character, not its indent", "```\n" + "y" * 45 + "\n```", "  " + "y" * 38 + "|" + "y" * 7],
+      ["a code row longer than the width is cut on a character", "```\n" + "y" * 45 + "\n```", "y" * 40 + "|" + "y" * 5],
       ["a bullet stays with the long word after it, its text hung under it", "- " + "z" * 45, "• " + "z" * 38 + "|  " + "z" * 7],
       ["a quote bar stays with the long word after it and starts its next row", "> " + "w" * 45, "│ " + "w" * 38 + "|│ " + "w" * 7],
       ["a bullet's text still wraps at a space", "- " + "a" * 30 + " " + "b" * 20, "• " + "a" * 30 + "|  " + "b" * 20],
       ["wide characters wrap by cells", "\u{6F22}" * 25, "\u{6F22}" * 20 + "|" + "\u{6F22}" * 5],
-      ["a document reads as plain rows", "# Title\n\nUse **`map`** or [each](#each).\n\n- one\n\n```ruby\nx = 1\n```", "Title||Use map or each.||• one||  x = 1"]
+      ["a document reads as plain rows", "# Title\n\nUse **`map`** or [each](#each).\n\n- one\n\n```ruby\nx = 1\n```", "Title||Use map or each.||• one||x = 1"]
     ]) do |text|
       rows(text)
     end
@@ -180,7 +181,7 @@ module DomainMarkdownTextTest
       ["a run left open has no span", ["**open and `shut`", 40], "0:9+4 @markup.raw"],
       ["a heading's run over the heading", ["# Use *map*", 40], "0:0+7 @markup.heading 0:4+3 @markup.italic"],
       ["a bullet's and a quote's runs after their prefix", ["- **a**\n\n> `b`", 40], "0:2+1 @markup.strong 2:2+1 @markup.raw"],
-      ["fenced code rows after a gap", ["text\n\n```ruby\nx = 1\n```", 40], "2:2+5 @markup.raw.block"],
+      ["fenced code rows after a gap", ["text\n\n```ruby\nx = 1\n```", 40], "2:0+5 @markup.raw.block"],
       ["a run cut where its row wraps", ["aaaa **bbbb cccc** dd", 10], "0:5+4 @markup.strong 1:0+4 @markup.strong"],
       ["a run cut where a quote wraps, moved past the repeated bar", ["> aaaa **bbbb cccc** dd", 12], "0:7+4 @markup.strong 1:2+4 @markup.strong"],
       ["the runs of a flowed line after the row it joins", ["**a**\nb `c`", 40], "0:0+1 @markup.strong 0:4+1 @markup.raw"],
@@ -249,7 +250,7 @@ module DomainMarkdownTextTest
       ["a short row is padded, a long one cut, markup and escapes read out", ["a | b\n---|---\n**x** |\n`y` | z \\| w | extra", 40], "┌────┬───────┐|│ a  │ b     │|├────┼───────┤|│ x  │       │|│ y  │ z | w │|└────┴───────┘"],
       ["text right after a table is its own row", ["| a |\n| - |\n| b |\nafter", 40], "┌────┐|│ a  │|├────┤|│ b  │|└────┘|after"],
       ["a table after text is parted by a blank row", ["before\n\n| a |\n|:-:|", 40], "before||┌────┐|│ a  │|└────┘"],
-      ["a pipe inside fenced code is code", ["```\n| a |\n|---|\n```", 40], "  | a ||  |---|"],
+      ["a pipe inside fenced code is code", ["```\n| a |\n|---|\n```", 40], "| a |||---|"],
       ["a continuation byte after the separator line of a table", ["| a |\n| - |\n\x80 | b", 40], "┌────┐|│ a  │|├────┤|│ \u{FFFD}  │|└────┘"],
       ["a continuation byte after the header line of a table", ["| a |\n\x80\n| b |", 40], "| a | \u{FFFD} | b |"]
     ]) do |input|
@@ -286,7 +287,7 @@ module DomainMarkdownTextTest
       ["a rule after a paragraph is its own row", "text\n***\nmore", "text|────────────────────|more"],
       ["quote lines of another depth stay apart", "> a\n> > b\nc", "│ a|│ │ b|c"],
       ["a bare quote marker parts a quote's paragraphs", "> a\n>\n> b", "│ a|│|│ b"],
-      ["code and an empty fence end the flow", "a\n```\nx\n```\nb\nc\n```\n```\nd", "a|  x|b c|d"],
+      ["code and an empty fence end the flow", "a\n```\nx\n```\nb\nc\n```\n```\nd", "a|x|b c|d"],
       ["a line after a table does not join the text before it", "text\n| a |\n| - |\n| b |\nafter\nmore", "text|┌────┐|│ a  │|├────┤|│ b  │|└────┘|after more"]
     ]) do |text|
       drawn(text, "unicode", 60).split("\n").join("|")

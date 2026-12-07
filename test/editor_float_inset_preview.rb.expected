@@ -1,0 +1,11 @@
+ok   the file preview text is at j+4 at 120
+ok   the pad, the bar column, and the space are empty at 120
+ok   the grep preview text is at j+4 at 120
+ok   the finder and grep share their joint at 120
+ok   the file preview text is at j+4 at 160
+ok   the pad, the bar column, and the space are empty at 160
+ok   the grep preview text is at j+4 at 160
+ok   the finder and grep share their joint at 160
+ok   at 120 the joint is col 59 and the preview text col 63
+ok   an 80-column screen shows the list alone
+editor_float_inset_preview: 10 passed, 0 failed

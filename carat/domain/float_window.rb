@@ -23,15 +23,20 @@ module Carat
     # unused. A modal float (the palette, a plugin float attached to a
     # prompt) has the screen behind it dimmed; every other float does not.
     # footer is the text a plugin gave the bottom edge (set_float_footer),
-    # "" for none.
+    # "" for none. A barred float (the palette) keeps the two cells at the
+    # left of every row's text for the selected row's bar, so the painter
+    # draws that bar in the first of them, the mark column, and not in the
+    # padding cell.
     # A Struct record: mutable, with a reader and a writer per
     # member.
-    class FloatWindow < Struct.new(:window, :spec, :selected, :mark_from, :mark_to, :edge, :centered, :style_count, :border_style, :modal, :footer, keyword_init: true)
+    class FloatWindow < Struct.new(:window, :spec, :selected, :mark_from, :mark_to, :edge, :centered, :style_count, :border_style, :modal, :footer, :barred, keyword_init: true)
       # The columns of padding on each side of the text area.
       PAD = 1
       # The cells an editor-anchored box keeps from each side of the area
       # it is placed in, when the area holds the box and its margin; a
-      # cursor-anchored box follows its anchor cell to the area's edge.
+      # cursor-anchored box follows its anchor cell to the area's edge,
+      # except that its right border, when it has one, keeps MARGIN cells
+      # from the edge: the box moves left to cols - 2.
       MARGIN = 1
 
       # @rbs @window: Window
@@ -45,10 +50,11 @@ module Carat
       # @rbs @border_style: String
       # @rbs @modal: bool
       # @rbs @footer: String
+      # @rbs @barred: bool
 
       #: (window: Window, spec: FloatSpec) -> void
       def initialize(window:, spec:)
-        super(window: window, spec: spec, selected: -1, mark_from: -1, mark_to: -1, edge: spec.edge, centered: false, style_count: 0, border_style: "", modal: false, footer: "")
+        super(window: window, spec: spec, selected: -1, mark_from: -1, mark_to: -1, edge: spec.edge, centered: false, style_count: 0, border_style: "", modal: false, footer: "", barred: false)
       end
 
       # The columns a box's frame takes beside its text: the padding on
@@ -65,6 +71,15 @@ module Carat
       #: (Integer, String) -> Integer
       def self.text_room(cols, style)
         cols - 2 * MARGIN - frame_width(BorderStyle.edged?(style) ? 1 : 0)
+      end
+
+      # The column offset of a cursor popup's box from its anchor cell,
+      # the minus of the cells before its first text column (the border
+      # when the float has one, then the padding), so that column is the
+      # cursor's.
+      #: (Integer) -> Integer
+      def self.anchor_col(edge)
+        -(edge + PAD)
       end
 
       # The border style the float draws: its own, or winborder when it
@@ -102,12 +117,13 @@ module Carat
       def place(top, left, rows, cols, edged)
         self.edge = edged ? spec.edge : 0
         margin = spec.cursor_anchored? ? 0 : MARGIN
+        right = spec.cursor_anchored? && edge > 0 ? MARGIN : margin
         frame = FloatWindow.frame_width(edge)
         height = fit(spec.height, rows - 2 * margin - 2 * edge)
-        width = fit(spec.width, cols - 2 * margin - frame)
+        width = fit(spec.width, cols - margin - right - frame)
         box_col = centered ? (cols - width - frame) / 2 : left + spec.col
-        box_row = shift(top + spec.row, height + 2 * edge, rows, margin)
-        box_col = shift(box_col, width + frame, cols, margin)
+        box_row = shift(top + spec.row, height + 2 * edge, rows, margin, margin)
+        box_col = shift(box_col, width + frame, cols, margin, right)
         window.row = box_row + edge
         window.col = box_col + edge + PAD
         window.height = height
@@ -153,12 +169,13 @@ module Carat
       end
 
       # The corner at moved in so a box of size cells lies inside room
-      # less margin on each side, or inside room when it cannot hold the
-      # box and its margin.
-      #: (Integer, Integer, Integer, Integer) -> Integer
-      def shift(at, size, room, margin)
-        low = size + 2 * margin > room ? 0 : margin
-        high = room - low
+      # less margin before it and after it, or inside room when it cannot
+      # hold the box and its margins.
+      #: (Integer, Integer, Integer, Integer, Integer) -> Integer
+      def shift(at, size, room, margin, after)
+        fits = size + margin + after <= room
+        low = fits ? margin : 0
+        high = room - (fits ? after : 0)
         at = high - size if at + size > high
         at < low ? low : at
       end

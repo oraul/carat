@@ -33,10 +33,18 @@ module Carat
     # option.icons ascii), the name in PmenuExtra and the matched
     # characters of the field that ranked the entry in PmenuMatch (their
     # Sel forms on the selected row), "No match" when nothing matches.
+    # The float is one column narrower and one row shorter than its place,
+    # which holds the depth step the painter draws under it (STEP).
+    # Every row stands on the anatomy of the list floats (design section
+    # 9): the pad cell the painter keeps, then INSET cells (SPACE) kept
+    # for the selected row's bar, which the painter draws in the first of
+    # them (the float is barred), then the columns, so the text starts
+    # where the query's typed text does; a text area under MIN_INSET cells
+    # keeps its cells for the label, and its float is not barred.
     class FollowPalette
       Z = 960
-      MAX_ROWS = 15
-      MAX_WIDTH = 90
+      MAX_ROWS = 14
+      MAX_WIDTH = 89
       NAME_WIDTH = 30
       KEY_WIDTH = 12
       LABEL_MIN = 20
@@ -45,7 +53,11 @@ module Carat
       TITLE = "Commands"
       QUERY_ROWS = 1
       EMPTY = "No match"
-      private_constant :Z, :MAX_ROWS, :MAX_WIDTH, :NAME_WIDTH, :KEY_WIDTH, :LABEL_MIN, :CUT, :CUT_ASCII, :TITLE, :QUERY_ROWS, :EMPTY
+      SPACE = "  "
+      STEP = 1
+      INSET = 2
+      MIN_INSET = 8
+      private_constant :SPACE, :STEP, :INSET, :MIN_INSET, :Z, :MAX_ROWS, :MAX_WIDTH, :NAME_WIDTH, :KEY_WIDTH, :LABEL_MIN, :CUT, :CUT_ASCII, :TITLE, :QUERY_ROWS, :EMPTY
 
       # @rbs @palette: Domain::Palette
       # @rbs @open_float: OpenFloat
@@ -130,9 +142,9 @@ module Carat
       #: (Domain::EditorState) -> void
       def show(state)
         palette = @palette
-        room = state.screen_rows - 5
+        room = state.screen_rows - 6
         return if room < QUERY_ROWS + 1 || state.screen_cols < 8
-        width = Domain::FloatWindow.text_room(state.screen_cols, state.options.winborder)
+        width = Domain::FloatWindow.text_room(state.screen_cols, state.options.winborder) - STEP
         width = MAX_WIDTH if width > MAX_WIDTH
         matches = palette.matches
         list = matches.length
@@ -149,13 +161,14 @@ module Carat
         styled.insert_first(Domain::SyntaxLine.new(text: query, start: 0, tokens: Array.new(0, 0), end_state: 0)) unless matches.empty?
         height = lines.length
         title = "#{TITLE} #{matches.length}/#{palette.names.length}"
-        spec = Domain::FloatSpec.new(anchor: "editor", row: 1, col: 0, height: height, width: width, border: true, title: title, z: Z)
+        spec = Domain::FloatSpec.new(anchor: "editor", row: 2, col: 0, height: height, width: width, border: true, title: title, z: Z)
         buffer = Domain::Buffer.new(lines: lines, path: nil, line_ending: "\n")
         buffer.owner = Domain::Palette::OWNER
         buffer.styles = styled unless matches.empty?
         float = Domain::FloatWindow.new(window: Domain::Window.new(buffer: buffer), spec: spec)
         float.centered = true
         float.modal = true
+        float.barred = inset_of(width) > 0
         float.selected = matches.empty? ? -1 : palette.selected - top + QUERY_ROWS
         return unless @open_float.call(state, float, false).ok
         palette.float_id = float.id
@@ -177,17 +190,19 @@ module Carat
         palette = @palette
         matches = palette.matches
         lines = []
+        inset = inset_of(width)
         if matches.empty?
-          lines << EMPTY
+          lines << (inset > 0 ? SPACE + EMPTY : EMPTY)
           return lines
         end
-        room = label_room(width)
+        room = label_room(width) - inset
         named = named?(width)
         keyed = keyed?(width)
         r = top
         while r < top + height && r < matches.length
           entry = matches[r]
           line = pad(palette.descriptions[entry], room, cut)
+          line.insert(0, SPACE) if inset > 0
           line << pad(palette.names[entry], NAME_WIDTH, cut) if named
           line << pad(palette.keys[entry], KEY_WIDTH, cut) if keyed
           lines << Domain::DisplayWidth.cut(line, width)
@@ -206,7 +221,8 @@ module Carat
       def styles(top, lines, width)
         palette = @palette
         query = bare(palette.query)
-        room = label_room(width)
+        inset = inset_of(width)
+        room = label_room(width) - inset
         named = named?(width)
         out = Domain::SyntaxLines.new
         i = 0
@@ -218,15 +234,15 @@ module Carat
           description = palette.descriptions[entry]
           field = palette.fields[r]
           tokens = Array.new(0, 0)
-          mark(tokens, query, description, 0, 0, char_count(description, kept_bytes(description, room)), selected) if field == 1
+          mark(tokens, query, description, 0, inset, char_count(description, kept_bytes(description, room)), selected) if field == 1
           if named
             # The name's column starts at the row's first character past
             # the label's cells and ends at the key's; counted on the row,
             # so nothing is built again.
             line = lines[i]
-            from = char_count(line, Domain::DisplayWidth.bytes_within(line, room))
+            from = char_count(line, Domain::DisplayWidth.bytes_within(line, inset + room))
             tokens << from
-            tokens << char_count(line, Domain::DisplayWidth.bytes_within(line, room + NAME_WIDTH)) - from
+            tokens << char_count(line, Domain::DisplayWidth.bytes_within(line, inset + room + NAME_WIDTH)) - from
             tokens << (selected ? Domain::Highlight::POPUP_MENU_EXTRA_SELECTED : Domain::Highlight::POPUP_MENU_EXTRA)
             mark(tokens, query, name, name.start_with?(":") ? 1 : 0, from, char_count(name, kept_bytes(name, NAME_WIDTH)), selected) if field == 0
           end
@@ -234,6 +250,13 @@ module Carat
           i += 1
         end
         out
+      end
+
+      # The cells before the columns of a row of a text area of width
+      # cells: INSET, none under MIN_INSET.
+      #: (Integer) -> Integer
+      def inset_of(width)
+        width >= MIN_INSET ? INSET : 0
       end
 
       # Whether the name has its column: the label keeps LABEL_MIN cells

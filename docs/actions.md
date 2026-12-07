@@ -228,7 +228,7 @@ In the Modes column, `visual` stands for the three visual maps, `visual`, `visua
 
 | Action | Plugin | Default keys | Effect |
 | --- | --- | --- | --- |
-| `plugin.explorer.toggle` | `explorer` | `<leader>e` | Open the file tree, focus it, or close it when it is focused |
+| `plugin.explorer.toggle` | `explorer` | `<leader>e` | Toggle the file tree |
 | `plugin.explorer.focus` | `explorer` | none | Open the file tree or focus it |
 | `plugin.explorer.open` | `explorer` | `l` in the tree | Open the file under the cursor in the editing window, or expand the directory |
 | `plugin.explorer.collapse` | `explorer` | `h` in the tree | Collapse the directory under the cursor, or go to its parent |

@@ -1,0 +1,13 @@
+ok   the detail of a row is drawn in PmenuExtra at 80
+ok   the label and the kind letter keep the menu's group at 80
+ok   the cells around the detail keep the menu's group at 80
+ok   the selected row's detail is drawn in PmenuExtraSel at 80
+ok   the detail of a row is drawn in PmenuExtra at 120
+ok   the label and the kind letter keep the menu's group at 120
+ok   the cells around the detail keep the menu's group at 120
+ok   the selected row's detail is drawn in PmenuExtraSel at 120
+ok   the detail of a row is drawn in PmenuExtra at 160
+ok   the label and the kind letter keep the menu's group at 160
+ok   the cells around the detail keep the menu's group at 160
+ok   the selected row's detail is drawn in PmenuExtraSel at 160
+editor_completion_detail: 12 passed, 0 failed

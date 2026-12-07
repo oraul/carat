@@ -38,7 +38,7 @@ Belongs: the editor state the use cases share, the cursor with its positions and
 
 Stays out: any behavior that changes the state (use cases) and any drawing.
 
-Uses: Configuration records, Grammar and keymap, Selections, Windows and layout
+Uses: Configuration records, Frame and display, Grammar and keymap, Selections, Windows and layout
 
 Rules: `docs/architecture.md`, Entities; docs/conventions.md Coding conventions.
 
@@ -447,7 +447,7 @@ Belongs: typing in insert mode, breaking lines, leaving insert, and the completi
 
 Stays out: the buffer's primitives (entities) and the language server exchange.
 
-Uses: Buffer and edits, Definitions and docs, Dispatch and key handling, Editor state and messages, Frame and display, Grammar and keymap, Language service records, Operators and registers, Outcome and concerns, Plugin records, Port interfaces, Selections, Undo history, Windows and layout, Windows tabs and buffers
+Uses: Buffer and edits, Definitions and docs, Dispatch and key handling, Editor state and messages, Frame and display, Grammar and keymap, Language service records, Operators and registers, Outcome and concerns, Plugin records, Port interfaces, Selections, Syntax and themes, Undo history, Windows and layout, Windows tabs and buffers
 
 Rules: `docs/architecture.md`, Use cases; `docs/architecture.md`, Edit path.
 
@@ -1055,6 +1055,9 @@ Rules: docs/conventions.md Testing.
 - `test/domain_selection.rb`
 - `test/domain_undo_tree.rb`
 - `test/editor_completion.rb`
+- `test/editor_completion_docs.rb`
+- `test/editor_completion_detail.rb`
+- `test/editor_completion_frame.rb`
 - `test/editor_insert.rb`
 - `test/editor_repeat.rb`
 - `test/editor_transactions.rb`
@@ -1136,6 +1139,10 @@ Rules: docs/conventions.md Testing.
 - `test/adapters_float_painter.rb`
 - `test/adapters_frame_presenter.rb`
 - `test/adapters_indent_guides.rb`
+- `test/adapters_modal_backdrop.rb`
+- `test/adapters_notice_wrap.rb`
+- `test/adapters_notice_title.rb`
+- `test/adapters_notice_frame.rb`
 - `test/adapters_reading_ruler.rb`
 - `test/adapters_screen_presenter.rb`
 - `test/adapters_selected_row.rb`
@@ -1169,6 +1176,11 @@ Rules: docs/conventions.md Testing.
 - `test/adapters_status_fields.rb`
 - `test/adapters_message_edge.rb`
 - `test/adapters_hit_enter.rb`
+- `test/editor_float_inset_palette.rb`
+- `test/adapters_depth_step.rb`
+- `test/adapters_popup_anchor.rb`
+- `test/adapters_popup_flip.rb`
+- `test/adapters_hint_group.rb`
 
 ### Plugin tests
 
@@ -1176,7 +1188,7 @@ Belongs: tests of the plugin host, its tasks and hardening, and the finder, git 
 
 Stays out: production code.
 
-Uses: Editor harness, Entry points, Hello plugin
+Uses: Editor harness, Entry points, Explorer plugin, Hello plugin
 
 Rules: docs/conventions.md Testing.
 
@@ -1250,6 +1262,16 @@ Rules: docs/conventions.md Testing.
 - `test/editor_git_diff_refusals.rb`
 - `test/editor_git_view_root.rb`
 - `test/editor_git_filters.rb`
+- `test/editor_float_inset_preview.rb`
+- `test/editor_float_inset_empty.rb`
+- `test/editor_float_inset_hover.rb`
+- `test/editor_popup_blame.rb`
+- `test/editor_popup_blame_border.rb`
+- `test/editor_modal_finder_empty.rb`
+- `test/editor_modal_palette_place.rb`
+- `test/editor_modal_finder_place.rb`
+- `test/editor_hint_borders.rb`
+- `test/editor_hint_columns.rb`
 
 ### Language service tests
 
@@ -1504,6 +1526,7 @@ Rules: CLAUDE.md Hard rules and docs/conventions.md Commands.
 - `tools/git_sprint_test.sh`
 - `tools/git_tools_docs_test.sh`
 - `tools/glass_warm_docs_test.sh`
+- `tools/glass_warm_floats_test.sh`
 - `tools/glass_warm_grid_test.sh`
 - `tools/glass_warm_plan_test.sh`
 - `tools/glass_warm_review_test.sh`

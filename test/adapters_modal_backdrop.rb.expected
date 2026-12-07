@@ -1,0 +1,14 @@
+ok   Under a modal float every glyph is in the GUIDE tone, its cursor-line layer gone, a blank on the cursor line on the plain background
+ok   A non-modal float leaves the cursor line, its bold number, and the signs as they are
+ok   NO_COLOR keeps the plain backdrop, the cursor line included
+ok   Behind the palette no cell is loud at 80 by 24
+ok   Behind the finder no cell is loud at 80 by 24
+ok   Behind the grep picker no cell is loud at 80 by 24
+ok   Behind the palette no cell is loud at 120 by 36
+ok   Behind the finder no cell is loud at 120 by 36
+ok   Behind the grep picker no cell is loud at 120 by 36
+ok   Behind the palette no cell is loud at 160 by 48
+ok   Behind the finder no cell is loud at 160 by 48
+ok   Behind the grep picker no cell is loud at 160 by 48
+ok   Closing the float draws the cursor line and the signs again
+adapters_modal_backdrop: 13 passed, 0 failed

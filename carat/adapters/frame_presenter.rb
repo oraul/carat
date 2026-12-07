@@ -364,6 +364,7 @@ module Carat
       #: (bool) -> void
       def basic_colors=(value)
         @basic_colors = value
+        @float_painter.basic_colors = value
         @tab_bar.bare = value || @plain
       end
 

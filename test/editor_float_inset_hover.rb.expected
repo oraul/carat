@@ -1,0 +1,17 @@
+ok   the prose starts at the text column at 80
+ok   the code starts at the prose column at 80
+ok   the code row holds no indent at 80
+ok   the code is marked by its fill at the prose column at 80
+ok   the prose is not marked as code at 80
+ok   the prose starts at the text column at 120
+ok   the code starts at the prose column at 120
+ok   the code row holds no indent at 120
+ok   the code is marked by its fill at the prose column at 120
+ok   the prose is not marked as code at 120
+ok   the prose starts at the text column at 160
+ok   the code starts at the prose column at 160
+ok   the code row holds no indent at 160
+ok   the code is marked by its fill at the prose column at 160
+ok   the prose is not marked as code at 160
+ok   a wrapped code row starts flush too
+editor_float_inset_hover: 16 passed, 0 failed

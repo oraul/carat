@@ -198,7 +198,10 @@ module EditorPaletteTest
       at = r - window.row
       if at >= 0 && at < window.height
         line = window.buffer.lines[at].to_s
-        return "row #{r} shows #{row[window.col, line.length].to_s.inspect}" if row[window.col, line.length].to_s != line
+        # The selected row of a barred float has the painter's bar in the
+        # first cell of its text.
+        skip = float.barred && at == float.selected ? 1 : 0
+        return "row #{r} shows #{row[window.col + skip, line.length - skip].to_s.inspect}" if row[window.col + skip, line.length - skip].to_s != line[skip, line.length - skip].to_s
         return "row #{r} has no padding" if row[window.col + window.width, 1].to_s != " "
       end
       r += 1
@@ -288,9 +291,9 @@ module EditorPaletteTest
     # follows 42 cells before the row's end, and the key stands in the
     # last 12 cells.
     h = session("<Space>pwindow.split")
-    t.assert_equal([0, width_of(h) - 42, width_of(h) - 12, true], [cells_of(h, "window.split", "Split window")[1], cell_of(h, "window.split", "window.split"), cell_of(h, "window.split", "^Ws"), row_of(h, "window.split").end_with?("^Ws")], "The label first, the key in caret notation on the right: the description, the name, and the key")
+    t.assert_equal([2, width_of(h) - 42, width_of(h) - 12, true], [cells_of(h, "window.split", "Split window")[1], cell_of(h, "window.split", "window.split"), cell_of(h, "window.split", "^Ws"), row_of(h, "window.split").end_with?("^Ws")], "The label first, the key in caret notation on the right: the description, the name, and the key")
     h = session("<Space>ppalette.open")
-    t.assert_equal([0, width_of(h) - 12], [cells_of(h, "palette.open", "Command palette")[1], cell_of(h, "palette.open", "<Space>p")], "the palette shows its own key")
+    t.assert_equal([2, width_of(h) - 12], [cells_of(h, "palette.open", "Command palette")[1], cell_of(h, "palette.open", "<Space>p")], "the palette shows its own key")
     # Scenario: A 29-character name is whole.
     h = session("<Space>pinner_single")
     at = index_of(h, "textobject.inner_single_quote")
@@ -303,7 +306,8 @@ module EditorPaletteTest
     row = row_of(h, "completion.replace")
     room = width_of(h) - 42
     label = Carat::Domain::DisplayWidth.cut(row, room).rstrip
-    t.assert_equal([room - 1, true, "Replace the word with completion".start_with?(label[0, label.length - 1].to_s), width_of(h) - 42], [Carat::Domain::DisplayWidth.text_width(label, 0), label.end_with?("\u2026"), true, cell_of(h, "completion.replace", "completion.replace")], "A cut description is marked: cut at a character, its last shown cell the mark, the name in its column")
+    body = label[2, label.length - 2].to_s
+    t.assert_equal([room - 1, true, "Replace the word with completion".start_with?(body[0, body.length - 1].to_s), width_of(h) - 42], [Carat::Domain::DisplayWidth.text_width(label, 0), label.end_with?("\u2026"), true, cell_of(h, "completion.replace", "completion.replace")], "A cut description is marked: cut at a character, its last shown cell the mark, the name in its column")
     t.assert_equal(false, row_of(h, "completion.replace").include?("Replace the word with completion"), "the cut description is not shown whole")
     # Scenario: An ascii cut mark.
     h = sized("option.icons ascii\n", 24, 80)
@@ -314,7 +318,7 @@ module EditorPaletteTest
     # An enabled plugin's action is listed with its key and its manifest's
     # description; a disabled plugin's is not.
     h = plugin_session("", "<Space>pgreet")
-    t.assert_equal([0, width_of(h) - 12], [cells_of(h, "plugin.hello.greet", "Show a greeting")[1], cell_of(h, "plugin.hello.greet", "<Space>hh")], "an enabled plugin's action shows its key and its manifest's description")
+    t.assert_equal([2, width_of(h) - 12], [cells_of(h, "plugin.hello.greet", "Show a greeting")[1], cell_of(h, "plugin.hello.greet", "<Space>hh")], "an enabled plugin's action shows its key and its manifest's description")
     h = plugin_session("plugin.hello.enabled false\n", "<Space>pgreet")
     t.assert_equal("", row_of(h, "plugin.hello.greet"), "a disabled plugin's action is left out")
 
@@ -327,7 +331,7 @@ module EditorPaletteTest
     t.assert_equal(name_at(h, 0), selected_name(h), "the selection stops at the top")
 
     h = session("<Space>p" + "<C-n>" * 20)
-    t.assert_equal([h.assembly.actions.names[20], 15], [selected_name(h), h.state.tab.floats.at(0).selected], "the list scrolls to keep the selection shown")
+    t.assert_equal([h.assembly.actions.names[20], 14], [selected_name(h), h.state.tab.floats.at(0).selected], "the list scrolls to keep the selection shown")
 
     h = session("<Space>pwsp<CR>")
     t.assert_equal([2, :normal], [h.window_count, h.mode], "Enter runs the selected action")
@@ -351,10 +355,10 @@ module EditorPaletteTest
     # Rows are [label, project line, [the row's description column, the
     # key's column from the row's end, the editor still running]].
     t.table([
-      ["a key of seven wide characters", "keymap.normal あいうえおかき insert.newline\n", [0, 12, true]],
-      ["a key of twelve wide characters", "keymap.normal あいうえおかきくけこさし insert.newline\n", [0, 12, true]],
-      ["a key of letters with combining marks", "keymap.normal a\u0301b\u0301c\u0301d\u0301e\u0301f\u0301g\u0301 insert.newline\n", [0, 12, true]],
-      ["a key of wide characters with combining marks", "keymap.normal あ\u0301い\u0301う\u0301え\u0301お\u0301か\u0301 insert.newline\n", [0, 12, true]]
+      ["a key of seven wide characters", "keymap.normal あいうえおかき insert.newline\n", [2, 12, true]],
+      ["a key of twelve wide characters", "keymap.normal あいうえおかきくけこさし insert.newline\n", [2, 12, true]],
+      ["a key of letters with combining marks", "keymap.normal a\u0301b\u0301c\u0301d\u0301e\u0301f\u0301g\u0301 insert.newline\n", [2, 12, true]],
+      ["a key of wide characters with combining marks", "keymap.normal あ\u0301い\u0301う\u0301え\u0301お\u0301か\u0301 insert.newline\n", [2, 12, true]]
     ]) do |project|
       h = plugin_session(project, "<Space>pinsert.newline")
       key = project.to_s.split(" ")[1].to_s
@@ -372,10 +376,10 @@ module EditorPaletteTest
     at = index_of(h, "window.split")
     n = width_of(h) - 42
     h.type("<C-n>" * at)
-    t.assert_equal([H::POPUP_MENU_MATCH_SELECTED, H::POPUP_MENU_MATCH_SELECTED, H::POPUP_MENU_MATCH_SELECTED, H::POPUP_MENU_EXTRA_SELECTED, H::POPUP_MENU_LABEL_SELECTED], [group_at(h, at, n), group_at(h, at, n + 7), group_at(h, at, n + 8), group_at(h, at, n + 1), group_at(h, at, 0)], "The selected row's match in PmenuMatchSel, the other name characters in PmenuExtraSel, the description in PmenuLabelSel")
+    t.assert_equal([H::POPUP_MENU_MATCH_SELECTED, H::POPUP_MENU_MATCH_SELECTED, H::POPUP_MENU_MATCH_SELECTED, H::POPUP_MENU_EXTRA_SELECTED, H::POPUP_MENU_LABEL_SELECTED], [group_at(h, at, n), group_at(h, at, n + 7), group_at(h, at, n + 8), group_at(h, at, n + 1), group_at(h, at, 2)], "The selected row's match in PmenuMatchSel, the other name characters in PmenuExtraSel, the description in PmenuLabelSel")
     # Scenario: A matched name's letters in PmenuMatch.
     h.type(at == 0 ? "<C-n>" : "<C-p>")
-    t.assert_equal([H::POPUP_MENU_MATCH, H::POPUP_MENU_MATCH, H::POPUP_MENU_MATCH, H::POPUP_MENU_EXTRA, H::POPUP_MENU], [group_at(h, at, n), group_at(h, at, n + 7), group_at(h, at, n + 8), group_at(h, at, n + 1), group_at(h, at, 0)], "A matched name's letters in PmenuMatch, the other name characters in PmenuExtra, the description in Pmenu")
+    t.assert_equal([H::POPUP_MENU_MATCH, H::POPUP_MENU_MATCH, H::POPUP_MENU_MATCH, H::POPUP_MENU_EXTRA, H::POPUP_MENU], [group_at(h, at, n), group_at(h, at, n + 7), group_at(h, at, n + 8), group_at(h, at, n + 1), group_at(h, at, 2)], "A matched name's letters in PmenuMatch, the other name characters in PmenuExtra, the description in Pmenu")
     # Scenario: A key cell is not the name's. The name's token ends where
     # its column does, so the key's cells keep Pmenu, PmenuSel on the
     # selected row.
@@ -396,13 +400,13 @@ module EditorPaletteTest
     # matched, two cells, and not the two that follow it.
     h = wide_session("<Space>p\u65E5")
     at = index_of(h, "plugin.wide.go")
-    t.assert_equal([true, true, false, false], [marked?(h, at, 0, 1), marked?(h, at, 1, 2), marked?(h, at, 2, 4), marked?(h, at, 4, 6)], "a multibyte query marks only the character it matched")
+    t.assert_equal([true, true, false, false], [marked?(h, at, 2, 3), marked?(h, at, 3, 4), marked?(h, at, 4, 6), marked?(h, at, 6, 8)], "a multibyte query marks only the character it matched")
     # Scenario: A narrow palette leaves the name out.
-    h = sized("option.winborder none\n", 24, 46)
+    h = sized("option.winborder none\n", 24, 47)
     h.type("<Space>pwindow.split")
     at = -1
     narrow = lines(h)
-    narrow.each_with_index { |line, i| at = i if at < 0 && line.to_s.start_with?("Split window ") }
+    narrow.each_with_index { |line, i| at = i if at < 0 && line.to_s[2, line.to_s.length].to_s.start_with?("Split window ") }
     row = at < 0 ? "" : narrow[at].to_s.rstrip
     t.assert_equal([42, 30, false, false], [width_of(h), row.index("^Ws").to_i, row.include?("window.split"), at < 0 || extra?(h, at, 0, width_of(h))], "A narrow palette leaves the name out: the key follows the label and no cell is in PmenuExtra")
     # Scenario: A palette at the smallest screen shows a label. Under 24
@@ -411,11 +415,11 @@ module EditorPaletteTest
     # Rows are [label, [project lines, screen columns], [the text width,
     # the first row, where ^Ws starts or -1]].
     t.cases([
-      ["the smallest screen under the default border", ["", 8], [2, "S", -1]],
-      ["the smallest screen without a border", ["option.winborder none\n", 8], [4, "Sp…", -1]],
-      ["a text of 14 cells", ["option.winborder none\n", 18], [14, "Split window", -1]],
-      ["a text of 23 cells", ["option.winborder none\n", 27], [23, "Split window", -1]],
-      ["a text of 24 cells keeps the key", ["option.winborder none\n", 28], [24, "Split wind… ^Ws", 12]]
+      ["the smallest screen under the default border", ["", 9], [2, "S", -1]],
+      ["the smallest screen without a border", ["option.winborder none\n", 9], [4, "Sp…", -1]],
+      ["a text of 14 cells", ["option.winborder none\n", 19], [14, "  Split wind…", -1]],
+      ["a text of 23 cells", ["option.winborder none\n", 28], [23, "  Split window", -1]],
+      ["a text of 24 cells keeps the key", ["option.winborder none\n", 29], [24, "  Split wi… ^Ws", 12]]
     ]) do |size|
       h = sized(size[0].to_s, 24, size[1].to_i)
       h.type("<Space>pwindow.split")
@@ -435,21 +439,21 @@ module EditorPaletteTest
       t.assert_equal([], shrinking("option.winborder none\n", rows, cols, "vsplitq"), "the palette shows every row whole under winborder none at #{cols} by #{rows}")
     end
     # Scenario: Without an edge the palette uses the border columns.
-    h = sized("option.winborder none\n", 24, 60)
+    h = sized("option.winborder none\n", 24, 61)
     h.type("<Space>p")
     floats = h.state.tab.floats
     t.assert_equal([56, 56], [floats.at(0).spec.width, floats.at(0).window.width], "Without an edge the palette uses the border columns, the screen less its margin and its padding")
     # Scenario: The palette is centered without a border.
     float = floats.at(0)
-    t.assert_equal([1, 1, false], [float.box_left, 60 - float.box_right, float.edged?], "The palette is centered without a border: as many columns left of its box as right")
+    t.assert_equal([1, 1, false], [float.box_left, 61 - float.box_right - 1, float.edged?], "The palette is centered without a border: as many columns left of its box as right of its box and its step")
     # Scenario: The palette is centered again after a resize.
     h = sized("", 36, 120)
     h.type("<Space>p")
     float = h.state.tab.floats.at(0)
-    wide = [float.box_left, 120 - float.box_right]
+    wide = [float.box_left, 120 - float.box_right - 1]
     h.resize(30, 100)
     float = h.state.tab.floats.at(0)
-    t.assert_equal([[13, 13], [3, 3], 1], [wide, [float.box_left, 100 - float.box_right], h.state.tab.floats.count], "The palette is centered again after a resize: centered at 120 columns and at 100")
+    t.assert_equal([[13, 13], [3, 3], 1], [wide, [float.box_left, 100 - float.box_right - 1], h.state.tab.floats.count], "The palette is centered again after a resize: centered at 120 columns and at 100")
     t.finish
   end
 end

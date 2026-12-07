@@ -103,7 +103,7 @@ ok   with winborder none a bordered float has no edge and no title, its padding 
 ok   the padding of a float without an edge is in NormalFloat
 ok   a long title is cut between the corners with a blank on each side
 ok   a notification box is drawn in the border style
-ok   A notification title is at the left like a float title: the severity and its blanks in its group
+ok   A notification title is at the left like a float title: the level glyph and its blanks in its group on FLOAT
 ok   Each float border style: single ┌ doc ───────┐ / │ one        │ / │ two        │ / └────────────┘
 ok   Each float border style: double ╔ doc ═══════╗ / ║ one        ║ / ║ two        ║ / ╚════════════╝
 ok   Each float border style: solid   doc          /   one          /   two          /               

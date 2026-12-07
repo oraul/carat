@@ -15,7 +15,7 @@ module EditorFinderGrepStreamTest
   FILES = 400
   LINES = 20
   STORED = FILES * LINES + 1
-  HINT = "Type to search the files' lines"
+  HINT = "  Type to search the files' lines"
 
   # guide.md and FILES files of LINES lines each, the first a needle.
   #: () -> Carat::Doubles::MemoryFiles

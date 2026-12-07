@@ -1,0 +1,9 @@
+ok   the finder keeps cols 1-118 and its join at 120 with no match
+ok   the finder keeps cols 10-149 and its join at 160 with no match
+ok   the preview pane is empty with no match
+ok   typing text no file matches moves no edge at 120
+ok   typing text no file matches moves no edge at 160
+ok   the grep picker keeps its frame with no match
+ok   the grep picker keeps its frame with no text typed
+ok   an 80-column finder with no match is the list alone, cols 1-78
+editor_modal_finder_empty: 8 passed, 0 failed

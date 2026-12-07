@@ -6,7 +6,8 @@ module Carat
     module Git
       # Reads the answer of `git blame --porcelain -L N,N` for one line into
       # the rows of the blame float: the commit (its first eight characters),
-      # the author, the date in the author's own zone, and the summary, the
+      # the author, the date in the author's own zone, and the summary, each
+      # after its label padded to 9 cells so the values share a column, the
       # author and the summary through SafeText since they are git's text,
       # a repository's to write. A line the working tree has not committed
       # yet, the commit of all zeros, is one row saying so, with no commit,
@@ -15,6 +16,9 @@ module Carat
       module BlameReader
         NOT_COMMITTED = "Not committed yet"
         COMMIT_SHOWN = 8
+        # The cells of a label and the space after it, 7 for the longest
+        # label (summary) plus 2, so the values start in one column.
+        LABEL_CELLS = 9
         DAY = 86_400
 
         # The rows of the porcelain text, [] when it is no blame of a line.
@@ -46,7 +50,13 @@ module Carat
             end
             i += 1
           end
-          ["commit #{sha[0, COMMIT_SHOWN]}", "author #{SafeText.of(author)}", "date #{date(time + zone)}", "summary #{SafeText.of(summary)}"]
+          [labelled("commit", sha[0, COMMIT_SHOWN].to_s), labelled("author", SafeText.of(author)), labelled("date", date(time + zone)), labelled("summary", SafeText.of(summary))]
+        end
+
+        # The label padded with spaces to LABEL_CELLS, then the value.
+        #: (String, String) -> String
+        def self.labelled(label, value)
+          "#{label.ljust(LABEL_CELLS)}#{value}"
         end
 
         # Whether the text is a full object name: 40 or 64 hex digits.

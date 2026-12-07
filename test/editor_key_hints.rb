@@ -139,9 +139,9 @@ module EditorKeyHintsTest
       ["the leader hints describe the palette", ["", 24, "<Space>", 1, "p  Command palette"], [1, "␣ leader", true]],
       # Scenario "Group hints list actions".
       ["a group lists its actions", ["", 24, "<Space>w", 1, "s  Split window"], [1, "␣w windows", true]],
-      ["a group lists the vertical split", ["", 24, "<Space>w", 1, "v  Split window vertically"], [1, "␣w windows", true]],
+      ["a group cuts the vertical split to its column and ends in the mark", ["", 24, "<Space>w", 1, "v  Split window vertic…"], [1, "␣w windows", true]],
       # Scenario "Shipped groups": g is goto and the leader's groups are named.
-      ["g lists the tab keys", ["", 24, "g", 1, "t  Next buffer tab or tab page"], [1, "g goto", true]],
+      ["g lists the tab keys, a long one cut to its column", ["", 24, "g", 1, "t  Next buffer tab…"], [1, "g goto", true]],
       ["Ctrl-W names its keys with a caret", ["", 24, "<C-w>", 1, "^S  Split window"], [1, "^W window", true]],
       ["no hint before the delay", ["", 24, "<Space>", 0, "w  +windows"], [0, "", false]],
       ["a user names a group", ["keymap.group <leader>w panes", 24, "<Space>", 1, "w  +panes"], [1, "␣ leader", true]],
@@ -224,19 +224,19 @@ module EditorKeyHintsTest
     t.assert_equal([1, 74, 7], [floats.count, floats.at(0).window.width, floats.at(0).window.height], "Ctrl-W hints fill several columns of the room")
 
     # Scenario "A remap of wide characters" (the group name stands for it,
-    # a project file reading no remap): a hint row of wide or combining
-    # characters is cut to the float's
-    # width in cells, a wide character that would pass it dropped (the 74
-    # cells of the text room hold "y  +" and 35 of them); a group name is
-    # the text, since a project file reads no remap. The two entries of
-    # <leader>x sit side by side when both fit (34 and 12 cells under a
-    # slot of 36), else one above the other. Rows are [label, the group
+    # a project file reading no remap): a hint of wide or combining
+    # characters is cut to its column of 25 cells at 80 (the label to 20
+    # less the cell of the mark, a wide character that would pass it
+    # dropped); a group name is the text, since a project file reads no
+    # remap. The two entries of <leader>x sit side by side, the second
+    # column's 12 cells after its start at 25, so the widest row is 37
+    # cells whatever the first entry's text. Rows are [label, the group
     # name of <leader>xy, [the widest row's cells, the float's width,
     # floats]].
     t.table([
-      ["a group name of fifty wide characters", "あ" * 50, [74, 74, 1]],
-      ["a group name of wide characters with combining marks", "あ\u0301" * 50, [74, 74, 1]],
-      ["a group name of letters with combining marks fits whole", "e\u0301" * 30, [50, 74, 1]]
+      ["a group name of fifty wide characters", "あ" * 50, [37, 74, 1]],
+      ["a group name of wide characters with combining marks", "あ\u0301" * 50, [37, 74, 1]],
+      ["a group name of letters with combining marks is cut to its column", "e\u0301" * 30, [37, 74, 1]]
     ]) do |name|
       h = session("keymap.normal <leader>xya cursor.up\nkeymap.normal <leader>xb cursor.down\nkeymap.group <leader>xy " + name.to_s, 24, "<Space>x", 1)
       [widest(h), h.state.tab.floats.count == 0 ? 0 : h.state.tab.floats.at(0).window.width, h.state.tab.floats.count]
@@ -247,9 +247,10 @@ module EditorKeyHintsTest
     # message row, the margin, and the border) and 32 columns of text
     # under rounded, 34 under none (the screen less the margin and the
     # frame), so nine eleven-cell entries fit 2 columns in both (slots of
-    # 15 and 16 cells, the second column at cell 17 or 18, 6 entries
-    # shown), the float as wide as the text, and a long group name is cut
-    # to the text width (32 or 34 cells of wide characters).
+    # 17 and 18 cells, the second column at cell 17 or 18, 6 entries
+    # shown, three columns of 11 and 12 cells being under 16), the float as
+    # wide as the text, and a long group name is cut to its column (a
+    # label of 12 or 13 cells ending in the mark).
     # On a 6-column screen rounded leaves no text column (6 less the
     # margin and the frame), so no float opens, and none leaves 2.
     # Rows are [label, [border, project lines, screen columns], [the
@@ -258,10 +259,10 @@ module EditorKeyHintsTest
     t.cases([
       ["rounded fits two columns of eleven-cell hints", ["rounded", nine_groups, "38"], [32, 28, 6]],
       ["none fits two columns of eleven-cell hints", ["none", nine_groups, "38"], [34, 29, 6]],
-      ["rounded cuts a long hint to 32 columns", ["rounded", long, "38"], [32, 32, 1]],
-      ["none cuts a long hint to 34 columns", ["none", long, "38"], [34, 34, 1]],
+      ["rounded cuts a long hint to its column", ["rounded", long, "38"], [32, 28, 1]],
+      ["none cuts a long hint to its column", ["none", long, "38"], [34, 29, 1]],
       ["rounded opens no hints without a text column", ["rounded", nine_groups, "6"], [0, 0, 0]],
-      ["none cuts the hints to 2 columns of a six-column screen", ["none", nine_groups, "6"], [2, 2, 0]]
+      ["none cuts the hints to one column of a six-column screen", ["none", nine_groups, "6"], [2, 4, 0]]
     ]) do |row|
       h = sized_session("option.winborder " + row[0].to_s + "\n" + row[1].to_s, 8, row[2].to_s.to_i, "<Space>x")
       floats = h.state.tab.floats
@@ -271,18 +272,19 @@ module EditorKeyHintsTest
     # Scenario "Four columns with the prefixes in sapphire".
     # Scenario "The footer names the keys that leave".
     # Scenario "The leader is drawn as a space mark".
-    # The hints are four columns across the dock, the entries
-    # running down each column, a prefix's text in PmenuMatch (sapphire)
-    # and an action plain, the keys that leave in the border, and the
-    # pending keys dim at the right of the command line. Nine entries of eleven cells on 80
-    # columns make a grid of four 17-cell slots, 3 rows of 3 columns, the
-    # entries starting at cells 0, 19, and 38.
+    # The hints are columns across the dock (three under 100 columns, of
+    # 25 cells at 80), the entries running down each column, a prefix's
+    # text in PmenuMatch (sapphire) and an action plain, the keys that
+    # leave in the border, and the pending keys dim at the right of the
+    # command line. Nine entries of eleven cells on 80 columns make 3
+    # rows of 3 columns, the entries starting at cells 0, 25, and 50.
     h = sized_session(nine_groups, 24, 80, "<Space>x")
     float = h.state.tab.floats.at(0)
     line = hint_lines(h)[0].to_s
     m = Carat::Domain::Highlight::POPUP_MENU_MATCH
-    t.assert_equal([["a  +group-a        d  +group-d        g  +group-g", "b  +group-b        e  +group-e        h  +group-h", "c  +group-c        f  +group-f        i  +group-i"], [3, 8, m, 22, 8, m, 41, 8, m], "⌫ back Esc close", 74], [hint_lines(h), float.window.buffer.style_at(0, line).tokens, float.footer, float.window.width], "The hints are four columns with the prefixes in sapphire and the keys that leave in the border")
-    t.assert_equal([true, true, true], [h.row(17).include?("╭ ␣x "), h.row(18).include?("a  +group-a        d  +group-d"), h.row(21).include?("⌫ back Esc close")], "The hints draw above the status bar with the title and the footer in the border")
+    pad = " " * 14
+    t.assert_equal([["a  +group-a" + pad + "d  +group-d" + pad + "g  +group-g", "b  +group-b" + pad + "e  +group-e" + pad + "h  +group-h", "c  +group-c" + pad + "f  +group-f" + pad + "i  +group-i"], [3, 8, m, 28, 8, m, 53, 8, m], "⌫ back  Esc close", 74], [hint_lines(h), float.window.buffer.style_at(0, line).tokens, float.footer, float.window.width], "The hints are three columns at 80 with the prefixes in sapphire and the keys that leave in the border")
+    t.assert_equal([true, true, true], [h.row(17).include?("╭ ␣x "), h.row(18).include?("a  +group-a" + pad + "d  +group-d"), h.row(21).include?("⌫ back  Esc close")], "The hints draw above the status bar with the title and the footer in the border")
     t.assert_equal(["␣x", Carat::Domain::Highlight::MESSAGE_DIM, Carat::Domain::Highlight::MESSAGE_DIM], [h.message_row.strip, h.frame.cell(23, 77).hl, h.frame.cell(23, 78).hl], "The pending keys are dim at the right of the command line")
     t.assert_equal(["␣", "x", " "], [h.frame.cell(23, 77).char, h.frame.cell(23, 78).char, h.frame.cell(23, 79).char], "The pending keys end at the last text column, cols - 2, with the last column free")
 
@@ -292,7 +294,12 @@ module EditorKeyHintsTest
     i = 0
     while i < float.window.buffer.line_count
       line = float.window.buffer.line(i)
-      tokens += float.window.buffer.style_at(i, line).tokens.length
+      list = float.window.buffer.style_at(i, line).tokens
+      k = 2
+      while k < list.length
+        tokens += 1 if list[k] == Carat::Domain::Highlight::POPUP_MENU_MATCH
+        k += 3
+      end
       i += 1
     end
     t.assert_equal(0, tokens, "A group of actions only has no sapphire")

@@ -21,7 +21,7 @@ module EditorGitBlameTest
   NONE = "0000000000000000000000000000000000000000"
   WHOLE = "#{SHA} 2 2 1\nauthor Ann \e[31mLee\nauthor-mail <ann>\nauthor-time 1764630000\nauthor-tz +0200\ncommitter Ann Lee\ncommitter-mail <ann>\ncommitter-time 1764630000\ncommitter-tz +0200\nsummary fix \e]0;x\atitle\nfilename a.txt\n\ttwo\n"
   UNSAVED = "#{NONE} 2 2 1\nauthor Not Committed Yet\nauthor-mail <not.committed.yet>\nauthor-time 1764630000\nauthor-tz +0000\ncommitter Not Committed Yet\ncommitter-mail <not.committed.yet>\ncommitter-time 1764630000\ncommitter-tz +0000\nsummary Version of a.txt from a.txt\nfilename a.txt\n\ttwo\n"
-  FLOAT = ["commit 1a2b3c4d", "author Ann  [31mLee", "date 2025-12-02", "summary fix  ]0;x title"]
+  FLOAT = ["commit   1a2b3c4d", "author   Ann  [31mLee", "date     2025-12-02", "summary  fix  ]0;x title"]
   DIR = "build/test-files/gitblame"
   ROOT = "#{SAFE} --no-optional-locks rev-parse --show-toplevel"
 

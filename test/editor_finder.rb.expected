@@ -18,9 +18,9 @@ ok   Esc closes the finder
 ok   a backspace on the empty prompt closes it
 ok   A wide screen shows the preview
 ok   the preview follows the highlight
-ok   no match shows no preview
+ok   no match keeps the preview frame empty
 ok   Enter with no match keeps the finder open
-ok   Enter with no match on a wide screen still shows no preview
+ok   Enter with no match on a wide screen keeps the preview frame empty
 ok   typing after Enter with no match filters again
 ok   A narrow screen shows no preview
 ok   Space f b lists the open buffers
@@ -43,7 +43,7 @@ ok   the kept list float shows each key's title
 ok   Moving the highlight keeps both floats
 ok   the kept preview float shows the highlighted file
 ok   a path holding U+202E shows it as a space in the row and in the preview title
-ok   The preview closes and returns beside the list float the finder opened with
+ok   The preview empties and fills again beside the list float the finder opened with
 ok   the returned preview shows the highlighted file
 ok   A resize opens the floats at the new size, the list as wide as on an 80-column screen
 ok   Enter opens the file
@@ -77,7 +77,7 @@ ok   The finder is one frame with its keys in the border: the list and the previ
 ok   The finder's joined frame has one │ between the list and the preview on every row
 ok   The joint is in FloatBorder and the keys are dim on the float
 ok   The finder is one frame with its keys in the border: without a preview the list's frame is its own, the keys in its bottom border
-ok   A finder with no match has no preview and keeps its keys: the list keeps its width and takes its own corners
+ok   A finder with no match keeps its frame and its keys: the list keeps its width and the join, the preview pane empty
 ok   The buffer picker has the finder's keys in its bottom border
 ok   The grep picker has the finder's keys in its bottom border
 ok   The finder's frame under option.icons ascii: the joints are + and the keys stay in the bottom border

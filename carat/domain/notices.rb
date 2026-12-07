@@ -1,4 +1,6 @@
 require_relative "message_history"
+require_relative "display_width"
+require_relative "utf8"
 
 module Carat
   module Domain
@@ -10,6 +12,8 @@ module Carat
     # A Struct record: mutable, with a reader and a writer per member.
     class Notices < Struct.new(:message_history, :texts, :levels, :deadlines, :serials, :serial, keyword_init: true)
       LIMIT = 3
+      # The most rows a notice's text takes in its frame.
+      ROWS = 3
       LIFETIMES = [3.0, 5.0, 8.0]
 
       # @rbs @message_history: MessageHistory
@@ -91,6 +95,104 @@ module Carat
       #: (Integer) -> Integer
       def serial_at(i)
         serials[i]
+      end
+
+      # The byte where the row of text that starts at byte from ends when
+      # the row holds at most room cells: before the last blank that lets
+      # the row fit, or, when it has none, at the cell the width runs out.
+      # Trailing blanks are left out. Walked by bytes, so nothing is
+      # allocated.
+      #: (String, Integer, Integer) -> Integer
+      def self.row_end(text, from, room)
+        walk_end(text, from, room, true)
+      end
+
+      # row_end with no preference for a blank: the row is cut where the
+      # width runs out, the end of the text it shows before a mark.
+      #: (String, Integer, Integer) -> Integer
+      def self.cut_end(text, from, room)
+        walk_end(text, from, room, false)
+      end
+
+      # The byte of the next row after one that ends at stop: the first
+      # byte that is not a blank.
+      #: (String, Integer) -> Integer
+      def self.next_start(text, stop)
+        i = stop
+        i += 1 while text.getbyte(i).to_i == 0x20
+        i
+      end
+
+      # The rows the text takes in a frame whose text is room cells wide,
+      # one to ROWS.
+      #: (String, Integer) -> Integer
+      def self.rows_of(text, room)
+        from = 0
+        rows = 1
+        while rows < ROWS
+          from = next_start(text, row_end(text, from, room))
+          return rows if from >= text.bytesize
+          rows += 1
+        end
+        rows
+      end
+
+      # The byte where row (0-based) of the text starts.
+      #: (String, Integer, Integer) -> Integer
+      def self.start_of(text, row, room)
+        from = 0
+        k = 0
+        while k < row
+          from = next_start(text, row_end(text, from, room))
+          k += 1
+        end
+        from
+      end
+
+      # Whether the text goes on after its last row, so that row ends in
+      # a mark.
+      #: (String, Integer) -> bool
+      def self.cut?(text, room)
+        from = start_of(text, ROWS - 1, room)
+        next_start(text, row_end(text, from, room)) < text.bytesize
+      end
+
+      # The byte where a row from byte from ends: at room cells, or at the
+      # last blank before them when words is set and a blank lies inside
+      # the row.
+      #: (String, Integer, Integer, bool) -> Integer
+      def self.walk_end(text, from, room, words)
+        bytes = text.bytesize
+        i = from
+        total = 0
+        space = -1
+        while i < bytes
+          code = text.getbyte(i).to_i
+          size = 1
+          if code >= 0x80
+            size = Utf8.size_at(text, i, bytes)
+            code = Utf8.code_at(text, i, size)
+          end
+          cells = DisplayWidth.control?(code) ? 1 : DisplayWidth.of(code)
+          if total + cells > room
+            stop = i
+            stop = space if words && code != 0x20 && space > from
+            return trimmed(text, from, stop)
+          end
+          space = i if code == 0x20
+          total += cells
+          i += size
+        end
+        trimmed(text, from, bytes)
+      end
+
+      # The byte stop, moved back over the blanks before it, not before
+      # from.
+      #: (String, Integer, Integer) -> Integer
+      def self.trimmed(text, from, stop)
+        i = stop
+        i -= 1 while i > from && text.getbyte(i - 1).to_i == 0x20
+        i
       end
 
       private

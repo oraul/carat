@@ -16,9 +16,10 @@ module Carat
     # documentation, READING_RAW_LIMIT for a file), escape sequences and
     # controls dropped (ControlText), and at most row_limit rows kept
     # (ROW_LIMIT or READING_ROW_LIMIT). A fence line toggles code, whose
-    # lines keep their text indented by two spaces and carry the fence's
-    # language and block number (the reading surface draws them as a
-    # band, wrap's band); any other line loses its block markers
+    # lines keep their text, indented by two spaces on the reading
+    # surface and not at all in a float (code_indent), and carry the
+    # fence's language and block number (the reading surface draws them as
+    # a band, wrap's band); any other line loses its block markers
     # (quote levels read as a bar each, at most NEST_LIMIT of them, as is
     # the indentation; heading markers; a list marker reads as a bullet; a
     # thematic break as a rule, the three drawn from the icon set, plain
@@ -123,6 +124,7 @@ module Carat
         doc = DocsText.new
         doc.ascii = set == "ascii"
         state = ReadingState.new(reading: surface.reading?, text: body, measure: surface.measure)
+        indent = code_indent(surface)
         code = false
         syntax = ""
         fenced = 0
@@ -201,7 +203,7 @@ module Carat
           blanks = above if doc.count > 0 && above > blanks
           at = doc.count + blanks
           state.prefix = ""
-          row = code ? (" " * CODE_INDENT) + line.rstrip : block(line, doc, at, set, raw_limit, state).rstrip
+          row = code ? (" " * indent) + line.rstrip : block(line, doc, at, set, raw_limit, state).rstrip
           if row.strip.empty?
             doc.drop_spans(at)
             gap = true if doc.count > 0 && (code || state.last != ReadingState::BLOCK_HEAD3)
@@ -216,8 +218,8 @@ module Carat
           flow_cols = char_count(row) if flow >= 0
           if code
             doc.add_row(row, syntax, fenced)
-            doc.set_prefix(doc.count - 1, " " * CODE_INDENT)
-            doc.add_span(at, CODE_INDENT, char_count(row), Highlight::MARKUP_RAW_BLOCK) unless surface.band
+            doc.set_prefix(doc.count - 1, " " * indent) if indent > 0
+            doc.add_span(at, indent, char_count(row), Highlight::MARKUP_RAW_BLOCK) unless surface.band
           else
             doc.add_row(row, "", 0)
             doc.set_prefix(doc.count - 1, state.prefix) unless state.prefix.empty?
@@ -625,6 +627,15 @@ module Carat
           r += 1
         end
         last + 1
+      end
+
+      # The columns a fenced row's code is indented by on the surface: the
+      # reading surface keeps CODE_INDENT (its band draws the code from the
+      # margin), a documentation float none, its code on the prose column
+      # and marked by its fill (docs/design.md section 9, the float inset).
+      #: (DocsSurface) -> Integer
+      def self.code_indent(surface)
+        surface.reading? ? CODE_INDENT : 0
       end
 
       # The cells of a fenced row's code, its text past the CODE_INDENT

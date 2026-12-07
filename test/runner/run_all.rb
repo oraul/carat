@@ -6,6 +6,9 @@
 # treats only test/*.rb as test programs, so this file, one directory
 # down, is not run as a test of its own.
 require_relative "../adapters_assembly"
+require_relative "../adapters_depth_step"
+require_relative "../adapters_popup_anchor"
+require_relative "../adapters_popup_flip"
 require_relative "../adapters_diagnostic_selection"
 require_relative "../adapters_editor_assembly_close"
 require_relative "../adapters_config_gateway"
@@ -23,6 +26,11 @@ require_relative "../adapters_idle_tasks"
 require_relative "../adapters_indent_guides"
 require_relative "../adapters_input_controller_background"
 require_relative "../adapters_message_edge"
+require_relative "../adapters_modal_backdrop"
+require_relative "../adapters_notice_wrap"
+require_relative "../adapters_notice_title"
+require_relative "../adapters_notice_frame"
+require_relative "../adapters_hint_group"
 require_relative "../adapters_hit_enter"
 require_relative "../adapters_reading_ruler"
 require_relative "../adapters_selected_row"
@@ -160,6 +168,9 @@ require_relative "../editor_cmdline_edit"
 require_relative "../editor_colorscheme"
 require_relative "../editor_comments"
 require_relative "../editor_completion"
+require_relative "../editor_completion_docs"
+require_relative "../editor_completion_detail"
+require_relative "../editor_completion_frame"
 require_relative "../editor_empty_states"
 require_relative "../editor_ex_marks"
 require_relative "../editor_ex_offsets"
@@ -175,6 +186,12 @@ require_relative "../editor_finder_grep_stream"
 require_relative "../editor_finder_groups"
 require_relative "../editor_finder_rows"
 require_relative "../editor_float_footer"
+require_relative "../editor_float_inset_empty"
+require_relative "../editor_float_inset_hover"
+require_relative "../editor_popup_blame"
+require_relative "../editor_popup_blame_border"
+require_relative "../editor_float_inset_palette"
+require_relative "../editor_float_inset_preview"
 require_relative "../editor_float_joint"
 require_relative "../editor_floats"
 require_relative "../editor_folds"
@@ -213,12 +230,17 @@ require_relative "../editor_grammar"
 require_relative "../editor_insert"
 require_relative "../editor_jumps"
 require_relative "../editor_key_hints"
+require_relative "../editor_hint_borders"
+require_relative "../editor_hint_columns"
 require_relative "../editor_key_queue"
 require_relative "../editor_lazy_plugins"
 require_relative "../editor_leader"
 require_relative "../editor_line_commands"
 require_relative "../editor_lsp"
 require_relative "../editor_messages"
+require_relative "../editor_modal_finder_empty"
+require_relative "../editor_modal_finder_place"
+require_relative "../editor_modal_palette_place"
 require_relative "../editor_motions"
 require_relative "../editor_normal"
 require_relative "../editor_operators"
@@ -305,6 +327,9 @@ require_relative "../use_cases_toggle_reading"
 
 case ARGV[0]
 when "adapters_assembly" then AdaptersAssemblyTest.main
+when "adapters_depth_step" then AdaptersDepthStepTest.main
+when "adapters_popup_anchor" then AdaptersPopupAnchorTest.main
+when "adapters_popup_flip" then AdaptersPopupFlipTest.main
 when "adapters_diagnostic_selection" then AdaptersDiagnosticSelectionTest.main
 when "adapters_editor_assembly_close" then AdaptersEditorAssemblyCloseTest.main
 when "adapters_config_gateway" then AdaptersConfigGatewayTest.main
@@ -322,6 +347,11 @@ when "adapters_idle_tasks" then AdaptersIdleTasksTest.main
 when "adapters_indent_guides" then AdaptersIndentGuidesTest.main
 when "adapters_input_controller_background" then AdaptersInputControllerBackgroundTest.main
 when "adapters_message_edge" then AdaptersMessageEdgeTest.main
+when "adapters_modal_backdrop" then AdaptersModalBackdropTest.main
+when "adapters_notice_wrap" then AdaptersNoticeWrapTest.main
+when "adapters_notice_title" then AdaptersNoticeTitleTest.main
+when "adapters_notice_frame" then AdaptersNoticeFrameTest.main
+when "adapters_hint_group" then AdaptersHintGroupTest.main
 when "adapters_hit_enter" then AdaptersHitEnterTest.main
 when "adapters_selected_row" then AdaptersSelectedRowTest.main
 when "adapters_status_fields" then AdaptersStatusFieldsTest.main
@@ -459,6 +489,9 @@ when "editor_cmdline_edit" then EditorCmdlineEditTest.main
 when "editor_colorscheme" then EditorColorschemeTest.main
 when "editor_comments" then EditorCommentsTest.main
 when "editor_completion" then EditorCompletionTest.main
+when "editor_completion_docs" then EditorCompletionDocsTest.main
+when "editor_completion_detail" then EditorCompletionDetailTest.main
+when "editor_completion_frame" then EditorCompletionFrameTest.main
 when "editor_empty_states" then EditorEmptyStatesTest.main
 when "editor_ex_marks" then EditorExMarksTest.main
 when "editor_ex_offsets" then EditorExOffsetsTest.main
@@ -474,6 +507,12 @@ when "editor_finder_grep_stream" then EditorFinderGrepStreamTest.main
 when "editor_finder_groups" then EditorFinderGroupsTest.main
 when "editor_finder_rows" then EditorFinderRowsTest.main
 when "editor_float_footer" then EditorFloatFooterTest.main
+when "editor_float_inset_empty" then EditorFloatInsetEmptyTest.main
+when "editor_float_inset_hover" then EditorFloatInsetHoverTest.main
+when "editor_popup_blame" then EditorPopupBlameTest.main
+when "editor_popup_blame_border" then EditorPopupBlameBorderTest.main
+when "editor_float_inset_palette" then EditorFloatInsetPaletteTest.main
+when "editor_float_inset_preview" then EditorFloatInsetPreviewTest.main
 when "editor_float_joint" then EditorFloatJointTest.main
 when "editor_floats" then EditorFloatsTest.main
 when "editor_folds" then EditorFoldsTest.main
@@ -512,12 +551,17 @@ when "editor_grammar" then EditorGrammarTest.main
 when "editor_insert" then EditorInsertTest.main
 when "editor_jumps" then EditorJumpsTest.main
 when "editor_key_hints" then EditorKeyHintsTest.main
+when "editor_hint_borders" then EditorHintBordersTest.main
+when "editor_hint_columns" then EditorHintColumnsTest.main
 when "editor_key_queue" then EditorKeyQueueTest.main
 when "editor_lazy_plugins" then EditorLazyPluginsTest.main
 when "editor_leader" then EditorLeaderTest.main
 when "editor_line_commands" then EditorLineCommandsTest.main
 when "editor_lsp" then EditorLspTest.main
 when "editor_messages" then EditorMessagesTest.main
+when "editor_modal_finder_empty" then EditorModalFinderEmptyTest.main
+when "editor_modal_finder_place" then EditorModalFinderPlaceTest.main
+when "editor_modal_palette_place" then EditorModalPalettePlaceTest.main
 when "editor_motions" then EditorMotionsTest.main
 when "editor_normal" then EditorNormalTest.main
 when "editor_operators" then EditorOperatorsTest.main

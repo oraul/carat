@@ -1,0 +1,25 @@
+ok   the info title is its glyph on FLOAT at 80
+ok   the warning title is its glyph on FLOAT at 80
+ok   the error title is its glyph on FLOAT at 80
+ok   the border stays in FloatBorder and the text in NormalFloat at 80
+ok   no level word is drawn at 80
+ok   the ascii glyphs mark the levels at 80
+ok   a plain title is its ascii glyph in Normal at 80
+ok   a plain error title is X in Normal at 80
+ok   the info title is its glyph on FLOAT at 120
+ok   the warning title is its glyph on FLOAT at 120
+ok   the error title is its glyph on FLOAT at 120
+ok   the border stays in FloatBorder and the text in NormalFloat at 120
+ok   no level word is drawn at 120
+ok   the ascii glyphs mark the levels at 120
+ok   a plain title is its ascii glyph in Normal at 120
+ok   a plain error title is X in Normal at 120
+ok   the info title is its glyph on FLOAT at 160
+ok   the warning title is its glyph on FLOAT at 160
+ok   the error title is its glyph on FLOAT at 160
+ok   the border stays in FloatBorder and the text in NormalFloat at 160
+ok   no level word is drawn at 160
+ok   the ascii glyphs mark the levels at 160
+ok   a plain title is its ascii glyph in Normal at 160
+ok   a plain error title is X in Normal at 160
+adapters_notice_title: 24 passed, 0 failed

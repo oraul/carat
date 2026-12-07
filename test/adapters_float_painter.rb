@@ -130,19 +130,19 @@ module AdaptersFloatPainterTest
     # Rows are [label, case, the rows painted joined by "/"].
     t.table([
       ["a bordered float with its title, its padding, and its text", "float", "/// ╭ T ───────╮/ │ one      │/ │ two      │/ ╰──────────╯/"],
-      ["a notification at the top right with its severity as the title", "notice", "         ╭ Warning ─────────╮/         │ saved            │/         ╰──────────────────╯/////"],
-      ["a plain notification in ASCII", "plain", "         + Warning ---------+/         | saved            |/         +------------------+/////"],
+      ["a notification at the top right with its level glyph as the title", "notice", "                    ╭ ▲ ────╮/                    │ saved │/                    ╰───────╯/////"],
+      ["a plain notification in ASCII", "plain", "                    + ! ----+/                    | saved |/                    +-------+/////"],
       ["a float under option.icons ascii in ASCII", "ascii", "/// + T -------+/ | one      |/ | two      |/ +----------+/"],
       ["a float title from the left corner with its count", "counted", "/// ╭ Files 2069 ────╮/ │ one            │/ │ two            │/ ╰────────────────╯/"],
-      ["a float and a notification together", "both", "         ╭ Warning ─────────╮/         │ saved            │/         ╰──────────────────╯/ ╭ T ───────╮/ │ one      │/ │ two      │/ ╰──────────╯/"]
+      ["a float and a notification together", "both", "                    ╭ ▲ ────╮/                    │ saved │/                    ╰───────╯/ ╭ T ───────╮/ │ one      │/ │ two      │/ ╰──────────╯/"]
     ]) { |name| case_rows(name) }
 
-    t.assert_equal([3, 7, 1, 13, 0, 0, 0, 0, 0, -1, 0, 0, 3, 9, 29, 1, 1, 0, 0, 0, -1, 0], key_of, "the key: the float's box, then the notification's")
+    t.assert_equal([3, 7, 1, 13, 0, 0, 0, 0, 0, -1, 0, 0, 3, 20, 29, 1, 1, 0, 0, 0, -1, 0], key_of, "the key: the float's box, then the notification's")
     t.assert_equal("//// │ one      │///", partial_rows, "with full off only a row painted again is painted")
     t.assert_equal([H::FLOAT_BORDER, H::FLOAT_TITLE, H::NORMAL_FLOAT], groups("float", [3, 1, 3, 3, 4, 3]), "a float's corner in FloatBorder, its title in FloatTitle, its text in NormalFloat")
     t.assert_equal([H::FLOAT_TITLE, H::FLOAT_TITLE, H::FLOAT_TITLE, H::MESSAGE_DIM + H::FLOAT_LAYER, H::MESSAGE_DIM + H::FLOAT_LAYER, H::FLOAT_TITLE], count_groups, "a float title's count is dim: the name and its blanks in FloatTitle, the count in MsgDim")
-    t.assert_equal([H::FLOAT_BORDER, H::DIAGNOSTIC_WARN, H::NORMAL_FLOAT], groups("notice", [0, 9, 0, 11, 1, 11]), "a notification's corner in FloatBorder, its title in DiagnosticWarn, its text in NormalFloat")
-    t.assert_equal([H::NORMAL, H::NORMAL, H::NORMAL], groups("plain", [0, 9, 0, 18, 1, 11]), "a plain notification all in Normal")
+    t.assert_equal([H::FLOAT_BORDER, H::DIAGNOSTIC_WARN + H::FLOAT_LAYER, H::NORMAL_FLOAT], groups("notice", [0, 20, 0, 22, 1, 22]), "a notification's corner in FloatBorder, its glyph in DiagnosticWarn on FLOAT, its text in NormalFloat")
+    t.assert_equal([H::NORMAL, H::NORMAL, H::NORMAL], groups("plain", [0, 20, 0, 25, 1, 22]), "a plain notification all in Normal")
     t.assert_equal([false, true, true], [setup(false, false, false, "unicode").painter.boxes?(D::FloatLayer.new), setup(false, true, false, "unicode").painter.boxes?(D::FloatLayer.new), setup(true, false, false, "unicode").painter.boxes?(setup(true, false, false, "unicode").floats)], "boxes? with no float and no notification, with a notification, with a float")
 
     t.finish

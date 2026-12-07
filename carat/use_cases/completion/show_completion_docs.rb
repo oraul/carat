@@ -8,6 +8,7 @@ require_relative "../../domain/buffer"
 require_relative "../../domain/window"
 require_relative "../../domain/float_spec"
 require_relative "../../domain/float_window"
+require_relative "../../domain/border_style"
 require_relative "../../ports/completion_port"
 require_relative "../windows/open_float"
 require_relative "../windows/close_float"
@@ -26,17 +27,19 @@ module Carat
     # stays, so moving the selection costs one comparison. Otherwise the
     # float is replaced: the text read as rows with their markup styles
     # (FormatDocs, kept on the float's buffer) at most WIDTH cells wide,
-    # at most MAX_ROWS rows and the rows free on the popup's side shown,
-    # at the popup's rows (from its first row below the cursor, ending on
-    # the row above it above), on the popup's right, or on its left when
-    # the right lacks the room and the left has it, with no border, under
-    # the popup. CloseCompletion closes it with the popup.
+    # in a pane as tall as the popup, at its rows, whose left border is the
+    # popup's right border (the two frames share it, which the painter
+    # draws with tees), its text at the joint + 2, under the popup. The
+    # pane is drawn only when MIN_CELLS cells fit between the joint and
+    # the last column but one, always on the popup's right and never on
+    # its left, and its text is cut to what fits. CloseCompletion closes
+    # it with the popup.
     class ShowCompletionDocs
       WIDTH = 60
-      MAX_ROWS = 12
+      MIN_CELLS = 24
       OWNER = ":completion_docs"
       Z = 999
-      private_constant :WIDTH, :MAX_ROWS, :OWNER, :Z
+      private_constant :WIDTH, :MIN_CELLS, :OWNER, :Z
 
       attr_reader :menu #: Domain::CompletionMenu
       attr_reader :source #: Ports::CompletionPort
@@ -83,20 +86,23 @@ module Carat
         menu.forget_docs
       end
 
-      # Opens the float of the text beside the popup's spec.
+      # Opens the float of the text beside the popup's spec, joined on the
+      # popup's right border, or none when MIN_CELLS cells do not fit.
       #: (Domain::EditorState, Domain::CompletionMenu, Domain::FloatSpec, Integer, String) -> void
       def open_beside(state, menu, popup, index, text)
-        docs = @format_docs.call(state, text, Domain::MarkdownText::RAW_LIMIT, Domain::MarkdownText::ROW_LIMIT, Domain::DocsSurface.float(WIDTH), Domain::Pacer::NONE)
-        rows = docs.texts
-        return if rows.empty?
         window = state.tab.layout_window
         cursor = window.cursor
-        screen_row = window.row + window.row_offset(cursor.row)
-        below = popup.row > 0
-        height = rows.length > MAX_ROWS ? MAX_ROWS : rows.length
-        room = below ? state.screen_rows - 2 - screen_row : screen_row
-        height = room if height > room
-        return if height < 1
+        options = state.options
+        cursor_col = window.col + window.gutter_width(options) + Domain::DisplayWidth.column(window.buffer.line(cursor.row), cursor.col, options.tab_width) - window.left
+        edge = Domain::BorderStyle.edged?(options.winborder) ? 1 : 0
+        col = popup.col + popup.width + 2 * (Domain::FloatWindow::PAD + edge) - edge
+        cells = state.screen_cols - 2 - cursor_col - col
+        return if cells < MIN_CELLS
+        room = cells - 2 * Domain::FloatWindow::PAD - edge
+        wanted = room > WIDTH ? WIDTH : room
+        docs = @format_docs.call(state, text, Domain::MarkdownText::RAW_LIMIT, Domain::MarkdownText::ROW_LIMIT, Domain::DocsSurface.float(wanted), Domain::Pacer::NONE)
+        rows = docs.texts
+        return if rows.empty?
         width = 1
         i = 0
         while i < rows.length
@@ -104,12 +110,7 @@ module Carat
           width = w if w > width
           i += 1
         end
-        options = state.options
-        cursor_col = window.col + window.gutter_width(options) + Domain::DisplayWidth.column(window.buffer.line(cursor.row), cursor.col, options.tab_width) - window.left
-        pad = 2 * Domain::FloatWindow::PAD
-        col = popup.col + popup.width + pad
-        col = popup.col - width - pad if cursor_col + col + width + pad > state.screen_cols && cursor_col + popup.col - width - pad >= 0
-        spec = Domain::FloatSpec.new(anchor: "cursor", row: below ? 1 : -height, col: col, height: height, width: width, border: false, title: "", z: Z)
+        spec = Domain::FloatSpec.new(anchor: "cursor", row: popup.row, col: col, height: popup.height, width: width, border: edge > 0, title: "", z: Z)
         buffer = Domain::Buffer.from_docs(rows, docs.styles)
         buffer.owner = OWNER
         float = Domain::FloatWindow.new(window: Domain::Window.new(buffer: buffer), spec: spec)

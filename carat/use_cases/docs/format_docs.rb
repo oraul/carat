@@ -12,7 +12,7 @@ module Carat
     # Documentation markdown as the rows a docs float shows, with their
     # markup spans (MarkdownText) and, when syntax is on, the tokens of
     # each fenced block whose language an enabled plugin tokenizes: each
-    # code line without its two-column indent, from the state the line
+    # code line without its indent, from the state the line
     # before it in the block ended in, its tokens moved past the indent
     # and drawn over the block's own group. A tokenizer that raises is
     # disabled by the plugin guard and the rest of its block stays plain
@@ -26,7 +26,7 @@ module Carat
     # rows, the documentation floats (ShowHover, ShowCompletionDocs)
     # RAW_LIMIT bytes into ROW_LIMIT rows; the surface (DocsSurface) says
     # which: the reading view asks for its fenced blocks as a band, the
-    # floats keep them indented.
+    # floats keep them flush with the prose, marked by their fill.
     class FormatDocs
       attr_reader :syntax #: PluginSyntax
 
@@ -39,7 +39,7 @@ module Carat
       def call(state, text, raw_limit, row_limit, surface, pacer)
         set = state.options.icons
         doc = Domain::MarkdownText.parse_paced(text, set, raw_limit, row_limit, surface, pacer)
-        highlight(doc, pacer) if state.options.syntax_on
+        highlight(doc, Domain::MarkdownText.code_indent(surface), pacer) if state.options.syntax_on
         Domain::MarkdownText.wrap_paced(doc, set, row_limit, surface, pacer)
       end
 
@@ -50,8 +50,8 @@ module Carat
       # fence name (rb) read as the type the filetype table gives it, and marks
       # its block as highlighted, which the reading surface draws with no
       # label.
-      #: (Domain::DocsText, Domain::Pacer) -> void
-      def highlight(doc, pacer)
+      #: (Domain::DocsText, Integer, Domain::Pacer) -> void
+      def highlight(doc, indent, pacer)
         entry = nil
         kind = ""
         block = 0
@@ -75,7 +75,6 @@ module Carat
           end
           if !name.empty? && !entry.nil?
             line = doc.line(row)
-            indent = Domain::MarkdownText::CODE_INDENT
             code = line.byteslice(indent, line.bytesize - indent).to_s
             finish = @syntax.tokenize(entry, kind, code, start)
             if finish == Domain::SyntaxLine::FAILED
@@ -83,7 +82,7 @@ module Carat
             else
               start = finish
               doc.mark_lit(block)
-              add_tokens(doc, row, @syntax.copied_tokens)
+              add_tokens(doc, row, indent, @syntax.copied_tokens)
             end
           end
           row += 1
@@ -92,11 +91,11 @@ module Carat
 
       # Adds the (start, length, group) triples to the row past its
       # indent.
-      #: (Domain::DocsText, Integer, Array[Integer]) -> void
-      def add_tokens(doc, row, tokens)
+      #: (Domain::DocsText, Integer, Integer, Array[Integer]) -> void
+      def add_tokens(doc, row, indent, tokens)
         i = 0
         while i + 2 < tokens.length
-          from = Domain::MarkdownText::CODE_INDENT + tokens[i]
+          from = indent + tokens[i]
           doc.add_span(row, from, from + tokens[i + 1], tokens[i + 2])
           i += 3
         end
