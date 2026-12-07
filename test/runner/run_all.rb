@@ -194,6 +194,7 @@ require_relative "../editor_finder_rows"
 require_relative "../editor_grep_cut"
 require_relative "../editor_grep_number_code"
 require_relative "../editor_grep_path_column"
+require_relative "../editor_cut_palette"
 require_relative "../editor_float_footer"
 require_relative "../editor_float_inset_empty"
 require_relative "../editor_float_inset_hover"
@@ -535,6 +536,7 @@ when "editor_finder_rows" then EditorFinderRowsTest.main
 when "editor_grep_cut" then EditorGrepCutTest.main
 when "editor_grep_number_code" then EditorGrepNumberCodeTest.main
 when "editor_grep_path_column" then EditorGrepPathColumnTest.main
+when "editor_cut_palette" then EditorCutPaletteTest.main
 when "editor_float_footer" then EditorFloatFooterTest.main
 when "editor_float_inset_empty" then EditorFloatInsetEmptyTest.main
 when "editor_float_inset_hover" then EditorFloatInsetHoverTest.main

@@ -1,0 +1,7 @@
+ok   a cut on a blank puts the mark right after the last letter at 80
+ok   a cut inside a word ends in the mark and one free cell at 80
+ok   a cut on a blank puts the mark right after the last letter at 120
+ok   a cut inside a word ends in the mark and one free cell at 120
+ok   a cut on a blank puts the mark right after the last letter at 160
+ok   a cut inside a word ends in the mark and one free cell at 160
+editor_cut_palette: 6 passed, 0 failed
