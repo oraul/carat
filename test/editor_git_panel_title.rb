@@ -9,7 +9,8 @@ require_relative "../carat/testing"
 # Alignment: one left edge per panel): the window's first cell, col
 # cols - w for the status panel at the sidebar width rule (w 24, 33, 36 at
 # 80, 120, and 160 columns), and col 60 for the diff at 120, with the
-# layout's edge cell before it blank, not one cell further in.
+# layout's edge cell before it blank, not one cell further in. The scenario
+# is "The panel's title and rows start on one column".
 module EditorGitPanelTitleTest
   SAFE = "git -c protocol.ext.allow=never -c core.fsmonitor=false"
   TOPLEVEL = "#{SAFE} --no-optional-locks rev-parse --show-toplevel"
