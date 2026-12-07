@@ -34,7 +34,9 @@ module Carat
       PAD = 1
       # The cells an editor-anchored box keeps from each side of the area
       # it is placed in, when the area holds the box and its margin; a
-      # cursor-anchored box follows its anchor cell to the area's edge.
+      # cursor-anchored box follows its anchor cell to the area's edge,
+      # except that its right border, when it has one, keeps MARGIN cells
+      # from the edge: the box moves left to cols - 2.
       MARGIN = 1
 
       # @rbs @window: Window
@@ -69,6 +71,15 @@ module Carat
       #: (Integer, String) -> Integer
       def self.text_room(cols, style)
         cols - 2 * MARGIN - frame_width(BorderStyle.edged?(style) ? 1 : 0)
+      end
+
+      # The column offset of a cursor popup's box from its anchor cell,
+      # the minus of the cells before its first text column (the border
+      # when the float has one, then the padding), so that column is the
+      # cursor's.
+      #: (Integer) -> Integer
+      def self.anchor_col(edge)
+        -(edge + PAD)
       end
 
       # The border style the float draws: its own, or winborder when it
@@ -106,12 +117,13 @@ module Carat
       def place(top, left, rows, cols, edged)
         self.edge = edged ? spec.edge : 0
         margin = spec.cursor_anchored? ? 0 : MARGIN
+        right = spec.cursor_anchored? && edge > 0 ? MARGIN : margin
         frame = FloatWindow.frame_width(edge)
         height = fit(spec.height, rows - 2 * margin - 2 * edge)
-        width = fit(spec.width, cols - 2 * margin - frame)
+        width = fit(spec.width, cols - margin - right - frame)
         box_col = centered ? (cols - width - frame) / 2 : left + spec.col
-        box_row = shift(top + spec.row, height + 2 * edge, rows, margin)
-        box_col = shift(box_col, width + frame, cols, margin)
+        box_row = shift(top + spec.row, height + 2 * edge, rows, margin, margin)
+        box_col = shift(box_col, width + frame, cols, margin, right)
         window.row = box_row + edge
         window.col = box_col + edge + PAD
         window.height = height
@@ -157,12 +169,13 @@ module Carat
       end
 
       # The corner at moved in so a box of size cells lies inside room
-      # less margin on each side, or inside room when it cannot hold the
-      # box and its margin.
-      #: (Integer, Integer, Integer, Integer) -> Integer
-      def shift(at, size, room, margin)
-        low = size + 2 * margin > room ? 0 : margin
-        high = room - low
+      # less margin before it and after it, or inside room when it cannot
+      # hold the box and its margins.
+      #: (Integer, Integer, Integer, Integer, Integer) -> Integer
+      def shift(at, size, room, margin, after)
+        fits = size + margin + after <= room
+        low = fits ? margin : 0
+        high = room - (fits ? after : 0)
         at = high - size if at + size > high
         at < low ? low : at
       end

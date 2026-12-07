@@ -3,6 +3,7 @@ require_relative "../../domain/buffer"
 require_relative "../../domain/display_width"
 require_relative "../../domain/float_spec"
 require_relative "../../domain/float_window"
+require_relative "../../domain/border_style"
 require_relative "../../domain/window"
 require_relative "../windows/open_float"
 
@@ -12,8 +13,8 @@ module Carat
     # for the peek float and the pick list: below the cursor, or above
     # when there is more room there, as tall as the buffer within the
     # room and as wide as its widest line or its title, at most WIDTH
-    # columns. Answers the float's id, 0 when it does not fit or the layer
-    # is full.
+    # columns, its first text column the cursor's. Answers the float's
+    # id, 0 when it does not fit or the layer is full.
     class OpenDefinitionFloat
       WIDTH = 80
       Z = 50
@@ -49,7 +50,8 @@ module Carat
         end
         width = limit if width > limit
         width = 1 if width < 1
-        spec = Domain::FloatSpec.new(anchor: "cursor", row: up ? -(height + 2) : 1, col: 0, height: height, width: width, border: true, title: title, z: Z)
+        edge = Domain::BorderStyle.edged?(state.options.winborder) ? 1 : 0
+        spec = Domain::FloatSpec.new(anchor: "cursor", row: up ? -(height + 2) : 1, col: Domain::FloatWindow.anchor_col(edge), height: height, width: width, border: true, title: title, z: Z)
         float = Domain::FloatWindow.new(window: Domain::Window.new(buffer: buffer), spec: spec)
         return 0 unless @open_float.call(state, float, enter).ok
         float.id

@@ -9,6 +9,7 @@ require_relative "../../domain/buffer"
 require_relative "../../domain/window"
 require_relative "../../domain/float_spec"
 require_relative "../../domain/float_window"
+require_relative "../../domain/border_style"
 require_relative "../../domain/mode"
 require_relative "../windows/open_float"
 require_relative "../windows/close_float"
@@ -22,10 +23,10 @@ module Carat
     # for an empty one. Otherwise the text is read as rows with their
     # markup styles (FormatDocs) at most WIDTH cells wide and within the
     # screen, the styles kept on the float's buffer, and shown in a
-    # bordered float at most MAX_ROWS rows high, below the cursor, or
-    # above it when below lacks the rows and above has more; its id is
-    # kept in the HoverRequest for FollowHover, RequestHover, and
-    # PinHover.
+    # bordered float at most MAX_ROWS rows high, its first text column the
+    # cursor's, below the cursor, or above it when below lacks the rows
+    # and above has more; its id is kept in the HoverRequest for
+    # FollowHover, RequestHover, and PinHover.
     class ShowHover
       WIDTH = 80
       MAX_ROWS = 20
@@ -91,7 +92,8 @@ module Carat
           width = w if w > width
           i += 1
         end
-        spec = Domain::FloatSpec.new(anchor: "cursor", row: up ? -(height + 2) : 1, col: 0, height: height, width: width, border: true, title: "", z: Z)
+        edge = Domain::BorderStyle.edged?(state.options.winborder) ? 1 : 0
+        spec = Domain::FloatSpec.new(anchor: "cursor", row: up ? -(height + 2) : 1, col: Domain::FloatWindow.anchor_col(edge), height: height, width: width, border: true, title: "", z: Z)
         buffer = Domain::Buffer.from_docs(rows, docs.styles)
         buffer.owner = Domain::HoverRequest::OWNER
         float = Domain::FloatWindow.new(window: Domain::Window.new(buffer: buffer), spec: spec)

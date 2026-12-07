@@ -33,6 +33,9 @@ module Carat
       class FileView
         TITLE = "git diff"
         FLOAT_TITLE = "blame"
+        # The box's column from the cursor: the border and the padding
+        # before its first text column, which is the cursor's.
+        ANCHOR_COL = -2
         KEYMAP = ["keymap.normal q plugin.git.diff_close"]
         TRACKED = 1
         FILTERS = 2
@@ -318,7 +321,7 @@ module Carat
           @float = 0
           width = 1
           rows.each { |row| width = row.length if row.length > width }
-          options = PluginApi::FloatOptions.new(anchor: "cursor", row: 1, col: 0, height: rows.length, width: width, border: true, title: FLOAT_TITLE, z: 50, enter: false)
+          options = PluginApi::FloatOptions.new(anchor: "cursor", row: 1, col: ANCHOR_COL, height: rows.length, width: width, border: true, title: FLOAT_TITLE, z: 50, enter: false)
           opened = host.open_float(options, rows)
           if opened.ok
             @float = opened.window

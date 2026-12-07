@@ -51,8 +51,9 @@ module DomainFloatLayerTest
     t.assert_equal([1, 10, 1, 39, 2, 3, 7, 34], placed(spec("editor", 5, 50, 30, 100, true, 50), 0, 0, 11, 40), "a box larger than the area is cut to it less the margin and moved in")
     # Scenario: A float keeps its margin at the corner.
     t.assert_equal([7, 10, 31, 39, 8, 33, 1, 4], placed(spec("editor", 10, 38, 1, 4, true, 50), 0, 0, 11, 40), "a box past the bottom right corner moves up and left inside the margin")
-    # Scenario: A cursor float follows its anchor to the edge.
-    t.assert_equal([8, 11, 32, 40, 9, 34, 1, 4], placed(spec("cursor", 1, 0, 1, 4, true, 50), 9, 38, 11, 40), "a cursor box follows its anchor to the area's edge")
+    # Scenario: A cursor float follows its anchor to the edge, its right
+    # border one cell inside the last column.
+    t.assert_equal([8, 11, 31, 39, 9, 33, 1, 4], placed(spec("cursor", 1, 0, 1, 4, true, 50), 9, 38, 11, 40), "a cursor box follows its anchor, its right border at the area's last column less one")
     t.assert_equal([1, 4, 1, 15], placed(spec("editor", 0, 0, 1, 10, true, 50), 0, 0, 11, 40)[0, 4], "a box at the corner keeps a cell from the top and the left")
     # Scenario: A screen too small for the margin.
     t.assert_equal([0, 3, 0, 5, 1, 2, 1, 1], placed(spec("editor", 0, 0, 3, 3, true, 50), 0, 0, 1, 2), "an area too small for the border keeps a one-cell text area and overflows it")
