@@ -52,8 +52,8 @@ module AdaptersRowFillEmptyTest
       cols = size[1]
       h.type("k")
       r = h.cursor[0].to_i + 1
-      lit = H::CURSOR_LINE_LAYER
-      t.assert_equal([lit, lit], [h.frame.hl_at(r, w - 1), h.frame.hl_at(r, w)], "a tree with an entry keeps its cursor-row fill at #{cols}")
+      fill = side + H::POPUP_MENU_SELECTED
+      t.assert_equal([fill, fill], [h.frame.hl_at(r, w - 1), h.frame.hl_at(r, w)], "a tree with an entry keeps its cursor-row fill at #{cols}")
     end
 
     t.finish

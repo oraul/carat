@@ -7,11 +7,11 @@ require_relative "../carat/testing"
 #
 # The explorer's row fills cover the sidebar's edge cell (docs/design.md
 # section 8: the current row is a full-width highlight): the cursor row's
-# fill (the cursor-line layer) and the marked row's selection fill (the
-# current file, PmenuLabelSel over the sidebar layer) run from col 0 to the
-# edge cell, cols 0 to w at the width rule, with no one-cell notch; a row
-# with no fill leaves its edge cell on the panel tone. Checked at 80 by
-# 24, 120 by 36, and 160 by 48.
+# selection fill and the marked row's selection fill (the current file),
+# PmenuLabelSel over the sidebar layer, run from col 0 to the edge cell,
+# cols 0 to w at the width rule, with no one-cell notch; a row with no fill
+# leaves its edge cell on the panel tone. Checked at 80 by 24, 120 by 36,
+# and 160 by 48.
 module AdaptersRowFillExplorerTest
   D = Carat::Domain
   H = D::Highlight
@@ -52,7 +52,7 @@ module AdaptersRowFillExplorerTest
       h = session(size[0], size[1])
       w = size[2]
       cols = size[1]
-      lit = H::CURSOR_LINE_LAYER
+      lit = H::SIDEBAR_LAYER + H::POPUP_MENU_LABEL_SELECTED
       t.assert_equal([lit, lit, lit], cells(h, 2, w - 2, 3), "the cursor row's fill runs over the edge cell, col #{w}, at #{cols}")
       t.assert_equal(true, h.frame.hl_at(2, w + 1) < H::COUNT, "the fill stops at the edge cell: the code window takes none at #{cols}")
     end

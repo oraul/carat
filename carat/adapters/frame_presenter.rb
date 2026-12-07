@@ -704,8 +704,14 @@ module Carat
             paint_row(frame, frame_row, x, width, gutter, line, number, sign, sign_group, signs, text_width, left, tabstop, syntax, row, current, number_group(layer, cur, number, options))
             @repainted[frame_row] = 1 if @floating
             frame.lift(frame_row, x, x + width, layer) if layer > 0
+            if surface > 0 && row == cursor.row && layer == Domain::Highlight::CURSOR_LINE_LAYER
+              if x == 0
+                paint_tree_row(frame, frame_row, x, width, surface, folder_row?(syntax))
+              else
+                paint_list_row(frame, frame_row, x, width, surface)
+              end
+            end
             paint_marked_row(frame, frame_row, x, width, surface) if here
-            paint_list_row(frame, frame_row, x, width, surface) if x > 0 && surface > 0 && row == cursor.row && layer == Domain::Highlight::CURSOR_LINE_LAYER
             # A row painted after the highlighting budget stopped misses
             # matches, so its stamp is one no frame draws and the next
             # frame, with a fresh budget, paints it again.
@@ -928,6 +934,23 @@ module Carat
         paint_selection(frame, frame_row, x + gutter, text_width, left) if @sel_from <= @sel_to || @sel_end >= 0
       end
 
+      # Draws the cursor's row of a left-hand sidebar, the explorer's tree,
+      # as a list's selected row (design section 5): the bar glyph in its
+      # first cell, a blank marker cell, in PmenuMarkSel (a row whose first
+      # cell holds text keeps it) and the rest of the row, the label, in
+      # PmenuLabelSel, bold over the selection fill, or in PmenuSel, regular
+      # over the same fill, for a folder; the fill runs to the sidebar's edge
+      # cell (paint_separators, edge_group). Icon and letter lose their
+      # colour to the label, the selection fill having no coloured text in
+      # the palette. Both groups carry the window's layer.
+      #: (Domain::Frame, Integer, Integer, Integer, Integer, bool) -> void
+      def paint_tree_row(frame, frame_row, x, width, surface, folder)
+        label = folder ? Domain::Highlight::POPUP_MENU_SELECTED : Domain::Highlight::POPUP_MENU_LABEL_SELECTED
+        free = frame.code_at(frame_row, x) == 32
+        frame.fill(frame_row, free ? x + 1 : x, x + width, label + surface)
+        frame.put_code(frame_row, x, @bar, 1, Domain::Highlight::POPUP_MENU_MARK_SELECTED + surface) if free
+      end
+
       # Draws the row a plugin marked in its scratch buffer as the current
       # entry (design sections 5 and 8): the bar in its first cell in
       # PmenuMarkSel and the rest of the row, the label, in PmenuLabelSel,
@@ -937,6 +960,19 @@ module Carat
       def paint_marked_row(frame, frame_row, x, width, surface)
         frame.fill(frame_row, x + 1, x + width, Domain::Highlight::POPUP_MENU_LABEL_SELECTED + surface)
         frame.fill(frame_row, x, x + 1, Domain::Highlight::POPUP_MENU_MARK_SELECTED + surface)
+      end
+
+      # Whether a row's tokens hold the folder icon's group: the tree row of
+      # a directory, regular on its selection fill where a file's is bold.
+      #: (Domain::SyntaxLine) -> bool
+      def folder_row?(syntax)
+        tokens = syntax.tokens
+        i = 2
+        while i < tokens.length
+          return true if tokens[i] == Domain::Highlight::ICON_FOLDER
+          i += 3
+        end
+        false
       end
 
       # Draws the cursor's row of a right-hand sidebar as a list's selected
@@ -1169,7 +1205,8 @@ module Carat
       # rows, row r: where the sidebar's nearest cell, at col, holds the cursor row's fill or a marked row's
       # selection fill, the edge cell holds the same fill, so the highlight
       # runs over the whole panel row with no notch (design section 8);
-      # plain is the panel tone otherwise. A right-hand sidebar's cursor row
+      # plain is the panel tone otherwise; a folder's regular fill (PmenuSel
+      # on the sidebar's layer) is kept as it is. A right-hand sidebar's cursor row
       # (side 1, its first cell in PmenuLabelSel) takes the bar in its edge
       # cell, BAR_GROUP.
       #: (Domain::Frame, Integer, Integer, Integer, Integer) -> Integer
@@ -1182,6 +1219,7 @@ module Carat
         if near >= Domain::Highlight::SIDEBAR_LAYER && (base == Domain::Highlight::POPUP_MENU_LABEL_SELECTED || base == Domain::Highlight::POPUP_MENU_MARK_SELECTED)
           return Domain::Highlight::SIDEBAR_LAYER + Domain::Highlight::POPUP_MENU_LABEL_SELECTED
         end
+        return near if near == Domain::Highlight::SIDEBAR_LAYER + Domain::Highlight::POPUP_MENU_SELECTED
         plain
       end
 
