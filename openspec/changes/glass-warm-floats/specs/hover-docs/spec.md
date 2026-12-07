@@ -15,6 +15,10 @@ The float SHALL show the markdown laid out as rows: heading markers, emphasis, c
 - **WHEN** a hover answer holds a paragraph and a fenced block, at 80, 120, or 160 columns
 - **THEN** the first character of the code is on the column of the first character of the prose, and the code's cells are drawn in the raw block group
 
+#### Scenario: A wrapped bullet keeps its bullet with its text
+- **WHEN** a bullet row holds one word wider than the float
+- **THEN** the bullet and the start of the word share the first row
+
 ### Requirement: Documentation floats draw tables bordered
 A Markdown table in a hover answer or in an item's completion documentation SHALL be drawn in the float as columns inside borders from the icon set, the header parted from the body by a rule, exactly as the documentation floats drew it before the reading view took a surface of its own: the float surface keeps its bordered tables and its flush code. A table the float cannot fit SHALL be drawn as records, as the reading view does, and never as its source lines.
 

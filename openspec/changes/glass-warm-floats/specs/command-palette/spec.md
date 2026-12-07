@@ -11,6 +11,13 @@ Each palette row SHALL keep the row anatomy of the list floats: the left border 
 - **WHEN** the palette's typed text matches nothing
 - **THEN** `No match` starts at b+4
 
+### Requirement: The palette stands on row 2, centred
+The palette SHALL draw its top border on row 2, min(cols - 2, 94) cells wide with its left border at floor((cols - width) / 2), whatever the typed text matches.
+
+#### Scenario: The palette stands on row 2 at every size
+- **WHEN** the palette opens at 80 by 24, 120 by 36, and 160 by 48
+- **THEN** its box spans rows 2 to 19 and columns 1 to 78, 13 to 106, and 33 to 126
+
 ## MODIFIED Requirements
 
 ### Requirement: A row leads with its label and fits its columns by display cells
