@@ -103,10 +103,10 @@ module EditorCompletionTest
     t.assert_equal(["  v file_name  String", "  f filter     Array ", "  k final            "], [float.window.buffer.line(2), float.window.buffer.line(1), float.window.buffer.line(0)], "each row is the kind icon, the label, and the detail on the right")
     t.assert_equal(["   1  fi_tail", "+" + "-" * 23 + "+", "|   k final", "|   f filter     Array", "| | v file_name  String", "+" + "-" * 23 + "+"], [h.row(0), h.row(1)[1, 25], h.row(2)[1, 11].to_s.rstrip, h.row(3)[1, 22].to_s.rstrip, h.row(4)[1, 23].to_s.rstrip, h.row(5)[1, 25]], "the framed popup stands under the line, its labels under the word")
     t.assert_equal([D::Highlight::POPUP_MENU, D::Highlight::POPUP_MENU_LABEL_SELECTED], [h.frame.hl_at(2, 7), h.frame.hl_at(4, 7)], "the rows are drawn in Pmenu and the selected one in PmenuLabelSel")
-    # Scenario: The popup pads one column inside its border and keeps two
+    # Scenario "The popup keeps the inset": the popup pads one column inside its border and keeps two
     # cells for the bar: the icon at b+4.
     t.assert_equal([2, 2, "v"], [float.window.col - float.box_left, float.box_right - float.window.col - float.window.width, h.row(4)[float.box_left + 4, 1].to_s], "The popup pads one column inside its border, its icon at the border plus 4")
-    # Scenario: The selected row's bar stands at b+2, off the border.
+    # Scenario "The popup keeps the inset": the selected row's bar stands at b+2, off the border.
     t.assert_equal([1, D::Highlight::POPUP_MENU_MARK_SELECTED, D::Highlight::POPUP_MENU_SELECTED, D::Highlight::POPUP_MENU], [float.edge, h.frame.hl_at(4, float.box_left + 2), h.frame.hl_at(4, float.box_right - 2), h.frame.hl_at(2, float.box_left + 1)], "the popup has a border and its selected row has the bar at b+2 and PmenuSel in its right padding")
     t.assert_equal(1, h.completions.asked, "the source is asked once for the word")
     h.type("l<BS>")

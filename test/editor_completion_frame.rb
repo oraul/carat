@@ -72,13 +72,13 @@ module EditorCompletionFrameTest
       b = word_col(h) - 6
       top = float.window.row
 
-      # Scenario "The menu has a frame": the border b, the label on the
+      # Scenario "The popup keeps the inset": the border b, the label on the
       # word's column.
       t.assert_equal([true, b], [float.edged?, float.box_left], "the menu is framed and its border is the word's column less 6 at #{cols}")
       t.assert_equal([D::Highlight::FLOAT_BORDER, D::Highlight::FLOAT_BORDER, D::Highlight::FLOAT_BORDER], [D::Highlight.base(h.frame.hl_at(float.box_top, b)), D::Highlight.base(h.frame.hl_at(top + 1, b)), D::Highlight.base(h.frame.hl_at(float.box_bottom - 1, float.box_right - 1))], "the frame is drawn in the border group at #{cols}")
       t.assert_equal(cursor_row(h) + 1, float.box_top, "the frame's top border is on the row under the cursor row at #{cols}")
 
-      # Scenario "A row keeps the inset": pad, bar column, space, kind
+      # Scenario "The popup keeps the inset": pad, bar column, space, kind
       # letter, space, label.
       t.assert_equal(["  ", "k", "final"], [codes(h, top, b + 1, 1) + codes(h, top, b + 3, 1), codes(h, top, b + 4, 1), codes(h, top, b + 6, 5)], "the selected row has its pad and space empty, the kind at b+4, the label at b+6 at #{cols}")
       t.assert_equal([SPACE, true, D::Highlight::POPUP_MENU_MARK_SELECTED], [h.frame.code_at(top, b + 1), h.frame.code_at(top, b + 2) != SPACE, D::Highlight.base(h.frame.hl_at(top, b + 2))], "the bar stands at b+2 in the selected mark group, the padding empty at #{cols}")
@@ -92,7 +92,7 @@ module EditorCompletionFrameTest
     float = popup(h)
     t.assert_equal([1, 6, "final"], [float.box_left, word_col(h), codes(h, float.window.row, 7, 5)], "with the border pushed to column 1 the label shifts right to column 7")
 
-    # Scenario "Above the word": the bottom border ends on the row above
+    # Scenario "Above the word at the bottom of the screen": the bottom border ends on the row above
     # the cursor row.
     sizes = [[24, 80], [36, 120], [48, 160]]
     sizes.each do |size|

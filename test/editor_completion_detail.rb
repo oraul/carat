@@ -53,7 +53,7 @@ module EditorCompletionDetailTest
       t.assert_equal([H::POPUP_MENU, H::POPUP_MENU], [H.base(h.frame.hl_at(top + 1, label)), H.base(h.frame.hl_at(top + 1, label - 4))], "the label and the kind letter keep the menu's group at #{cols}")
       t.assert_equal([H::POPUP_MENU, H::POPUP_MENU], [H.base(h.frame.hl_at(top + 1, detail - 1)), H.base(h.frame.hl_at(top + 1, detail + 5))], "the cells around the detail keep the menu's group at #{cols}")
 
-      # Scenario "The selected row's detail": the selection moved to
+      # Scenario "The detail is dim": the selection moved to
       # file_name, whose detail takes the selected form.
       h.type("<C-p>")
       t.assert_equal([H::POPUP_MENU_EXTRA_SELECTED, H::POPUP_MENU_EXTRA], [H.base(h.frame.hl_at(top + 2, detail)), H.base(h.frame.hl_at(top + 1, detail))], "the selected row's detail is drawn in PmenuExtraSel at #{cols}")

@@ -57,7 +57,7 @@ module EditorCompletionDocsTest
       docs = float_of(h, menu.docs_float_id)
       joint = popup.box_right - 1
 
-      # Scenario "The documentation joins the menu": the left border of
+      # Scenario "Documentation beside the selected item": the left border of
       # the pane on the menu's right border, both ends tees, the two as
       # tall as each other.
       t.assert_equal([2, joint, popup.box_top, popup.box_bottom], [h.state.tab.floats.count, docs.box_left, docs.box_top, docs.box_bottom], "the documentation pane stands on the menu's right border, as tall as the menu at #{cols}")
@@ -66,7 +66,7 @@ module EditorCompletionDocsTest
       t.assert_equal([joint + 2, "E", " "], [docs.window.col, h.frame.code_at(docs.window.row, joint + 2).chr, h.frame.code_at(docs.window.row, joint + 1).chr], "the pane's text starts at the joint + 2 at #{cols}")
     end
 
-    # Scenario "Only with documentation": an item without any shows no pane
+    # Scenario "The float follows the selection": an item without any shows no pane
     # and the menu keeps its own corners.
     h = session(24, 80, 8, false)
     h.type("<C-n>")
@@ -74,7 +74,7 @@ module EditorCompletionDocsTest
     popup = float_of(h, menu.float_id)
     t.assert_equal([1, 0, CORNER, 0x2502], [h.state.tab.floats.count, menu.docs_float_id, h.frame.code_at(popup.box_top, popup.box_right - 1), h.frame.code_at(popup.box_top + 1, popup.box_right - 1)], "with no documentation no pane is drawn and the menu's right border is its own")
 
-    # Scenario "Only when 24 cells fit": the joint at cols - 2 - 24 draws
+    # Scenario "No room on the right": the joint at cols - 2 - 24 draws
     # the pane, one cell less does not.
     h = session(24, 80, 30, false)
     menu = h.assembly.completion_menu
@@ -85,7 +85,7 @@ module EditorCompletionDocsTest
     popup = float_of(h, menu.float_id)
     t.assert_equal([80 - 2 - 23, 1, 0], [popup.box_right - 1, h.state.tab.floats.count, menu.docs_float_id], "with 23 cells the pane is not drawn and is not put on the menu's left")
 
-    # Scenario "The pane stays on the right beside the explorer": at 80 it
+    # Scenario "No room on the right": at 80 it
     # does not fit and is not drawn, at 160 it joins the menu on its right.
     h = session(24, 80, 8, true)
     menu = h.assembly.completion_menu
