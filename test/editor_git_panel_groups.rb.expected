@@ -1,0 +1,19 @@
+ok   the entries group under Staged and Changes, a file staged and changed in both, a conflict and an untracked file under Changes at 80
+ok   the entries group under Staged and Changes, a file staged and changed in both, a conflict and an untracked file under Changes at 120
+ok   the entries group under Staged and Changes, a file staged and changed in both, a conflict and an untracked file under Changes at 160
+ok   a tree with changes only has no Staged heading
+ok   a tree with staged files only has no Changes heading
+ok   a clean tree has no heading
+ok   the headings Staged and Changes are dim at 80
+ok   the headings start on the rows' column at 80
+ok   the headings Staged and Changes are dim at 120
+ok   the headings start on the rows' column at 120
+ok   the headings Staged and Changes are dim at 160
+ok   the headings start on the rows' column at 160
+ok   the cursor opens on the first entry, row 1 of the buffer, with the bar at 80
+ok   the cursor opens on the first entry, row 1 of the buffer, with the bar at 120
+ok   the cursor opens on the first entry, row 1 of the buffer, with the bar at 160
+ok   the cursor opens on the only entry under its heading
+ok   s on a heading stages nothing
+ok   s on the row of b.txt under Changes stages b.txt
+editor_git_panel_groups: 18 passed, 0 failed
