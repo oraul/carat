@@ -1,0 +1,6 @@
+ok   the palette is placed at 80 by 24
+ok   the palette is placed at 120 by 36
+ok   the palette is placed at 160 by 48
+ok   a filtered palette starts on row 2
+ok   a palette with no match starts on row 2
+editor_modal_palette_place: 5 passed, 0 failed
