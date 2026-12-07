@@ -1,0 +1,10 @@
+ok   no row draws an action's name at 80
+ok   no row draws an action's name at 120
+ok   no row draws an action's name at 160
+ok   a description past the old room shows whole at 80
+ok   a description past the old room shows whole at 120
+ok   a description past the old room shows whole at 160
+ok   a long description is cut to the room of the name column at 80
+ok   a long description is cut to the room of the name column at 120
+ok   a long description is cut to the room of the name column at 160
+editor_palette_columns: 9 passed, 0 failed
