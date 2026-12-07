@@ -10,8 +10,9 @@ require_relative "../carat/testing"
 # edge cell and the window, and the label bold in its first cell; the
 # other rows keep the panel tone. Checked at 80 by 24, 120 by 36, and 160
 # by 48, the panel at the sidebar width 24, 33, and 36, with the unicode
-# bar and, at 120, the ascii one. The scenario is "The cursor row is a
-# selected row".
+# bar and, at 120, the ascii one.
+#
+# Scenario: The cursor row is a selected row.
 module EditorGitPanelCursorTest
   H = Carat::Domain::Highlight
   SAFE = "git -c protocol.ext.allow=never -c core.fsmonitor=false"
