@@ -158,7 +158,7 @@ module Carat
         styled.insert_first(Domain::SyntaxLine.new(text: query, start: 0, tokens: Array.new(0, 0), end_state: 0)) unless matches.empty?
         height = lines.length
         title = "#{TITLE} #{matches.length}/#{palette.names.length}"
-        spec = Domain::FloatSpec.new(anchor: "editor", row: 1, col: 0, height: height, width: width, border: true, title: title, z: Z)
+        spec = Domain::FloatSpec.new(anchor: "editor", row: 2, col: 0, height: height, width: width, border: true, title: title, z: Z)
         buffer = Domain::Buffer.new(lines: lines, path: nil, line_ending: "\n")
         buffer.owner = Domain::Palette::OWNER
         buffer.styles = styled unless matches.empty?
