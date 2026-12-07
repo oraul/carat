@@ -178,10 +178,10 @@ module EditorStartScreenTest
         [[slice(big, hint, key, 1), slice(big, hint, key + 4, 11).strip, slice(big, hint, key + 18, 2), slice(big, hint, key + 23, 8).strip], [slice(big, hint + 2, key, 2), slice(big, hint + 2, key + 4, 4).strip, slice(big, hint + 2, key + 18, 3), slice(big, hint + 2, key + 23, 8).strip]],
         "#{cols} columns: the hint columns sit at #{key}, #{key + 4}, #{key + 18}, and #{key + 23}")
     end
-    wide = editor("", 36, 120)
-    wide.open("")
-    5.times { wide.wait }
-    t.assert_equal([44, 62], [(wide.row(22) + " " * 120).index("i"), (wide.row(22) + " " * 120).index("␣p")], "120 columns: the keys at col 44 and 62")
+    screen120 = editor("", 36, 120)
+    screen120.open("")
+    5.times { screen120.wait }
+    t.assert_equal([44, 62], [(screen120.row(22) + " " * 120).index("i"), (screen120.row(22) + " " * 120).index("␣p")], "120 columns: the keys at col 44 and 62")
 
     # Scenario "No cursor on the start screen": the cursor is hidden while
     # the screen shows, at every frame, and a key brings it back.
