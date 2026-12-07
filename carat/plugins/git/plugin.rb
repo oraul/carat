@@ -122,6 +122,7 @@ module Carat
         # @rbs @marks: Hash[String, Integer]
         # @rbs @cuts: Hash[String, Integer]
         # @rbs @rows: Array[Integer]
+        # @rbs @failure: String
 
         #: () -> void
         def initialize
@@ -152,6 +153,7 @@ module Carat
           @cuts = {}
           @rows = [0]
           @rows.clear
+          @failure = ""
         end
 
         # Returns the manifest: default bindings and options are
@@ -314,8 +316,10 @@ module Carat
         # the decision to the lines after it. A panel row has one token,
         # over its letter's cell, the second to last, in the group the
         # letter is drawn in, one more over the cut mark of a path cut from
-        # the left, dim, and a group's heading one dim token over the
-        # whole line; any other line of the panel stays plain.
+        # the left, dim, and a group's heading, the No changes sentence, the
+        # read-cap note, and a failed status's sentence one dim token over
+        # the whole line, empty states with no cursor-row fill; any other
+        # line of the panel stays plain.
         # @rbs filetype: String
         # @rbs text: String
         # @rbs state: Integer
@@ -323,7 +327,7 @@ module Carat
         def tokenize(filetype, text, state, tokens)
           state = DiffTokens.tokenize(text, state, tokens, @groups)
           if state == DiffTokens::PLAIN
-            if text == STAGED_HEADING || text == CHANGES_HEADING
+            if text == STAGED_HEADING || text == CHANGES_HEADING || text == NO_CHANGES || text == CUT || (text == @failure && !text.empty?)
               DiffTokens.put(text, @groups[0].to_i, tokens)
             else
               DiffTokens.put(text[0, 1].to_s, @groups[0].to_i, tokens) unless @cuts[text].nil?
@@ -806,6 +810,7 @@ module Carat
           end
           @marks = marks
           @cuts = cuts
+          @failure = ""
           @rows = rows
           fresh = host.scratch_window(TITLE).window == 0
           opened = host.open_scratch(TITLE, panel_side(host), width, lines, panel_keymap)
@@ -854,6 +859,7 @@ module Carat
           width = panel_width(host)
           row = SafeText.of(message)
           row = row[0, width].to_s if row.length > width
+          @failure = row
           host.open_scratch(TITLE, panel_side(host), width, [row], panel_keymap)
         end
 
