@@ -29,17 +29,6 @@ module EditorExplorerCursorRowTest
     h
   end
 
-  # The group ids, layers included, of the cells of row r from col c on, n of them.
-  def self.cells(h, r, c, n)
-    out = []
-    i = 0
-    while i < n
-      out << h.frame.hl_at(r, c + i)
-      i += 1
-    end
-    out
-  end
-
   def self.main
     t = Carat::Testing.new("editor_explorer_cursor_row")
     side = H::SIDEBAR_LAYER
