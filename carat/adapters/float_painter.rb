@@ -27,9 +27,10 @@ module Carat
     # FloatTitle, its count (a last word that starts with a digit) dim, and
     # a footer the same way on the bottom edge, dim all through; a corner
     # that lies on the opposite corner of another box is drawn as a tee. The
-    # notifications follow at the top right in the same
-    # border, their severity at the left as a title is, all in Normal and
-    # ASCII when plain (NO_COLOR). It keeps the boxes of a frame as its
+    # notifications follow at the top right in one frame of one width in the same
+    # border, each notice's level glyph at the left of its top or joining
+    # border row as a title is, all in Normal and ASCII when plain
+    # (NO_COLOR). It keeps the boxes of a frame as its
     # key, STRIDE integers a box, which the presenter compares with the
     # frames' to know the rows to repaint and compare, asking the box
     # queries (box_count, box_top, covers?) and never the offsets; painting a box
@@ -46,11 +47,12 @@ module Carat
       # float, and its glyph, the light shade.
       STEP = 1
       STEP_GLYPH = 0x2591
-      # The title of a notification box by its level.
-      NOTICE_TITLES = ["Info", "Warning", "Error"]
-      # The rows of a notification box and its narrowest width.
-      NOTICE_HEIGHT = 3
-      NOTICE_MIN_WIDTH = 20
+      # The rows of a notice in its frame: its top or joining border row
+      # and one text row. The frame's width is at least NOTICE_MIN_WIDTH,
+      # so the title fits, and at most NOTICE_WIDEST.
+      NOTICE_HEIGHT = 2
+      NOTICE_MIN_WIDTH = 6
+      NOTICE_WIDEST = 60
       # The narrowest screen that draws notification boxes.
       NOTICE_NARROWEST = 8
 
@@ -63,6 +65,9 @@ module Carat
       # @rbs @notice_from: Integer
       # @rbs @border: Array[Integer]
       # @rbs @ascii: bool
+      # @rbs @notice_glyphs: Array[String]
+      # @rbs @tee_left: Integer
+      # @rbs @tee_right: Integer
       # @rbs @bar: Integer
       # @rbs @basic: bool
 
@@ -76,6 +81,9 @@ module Carat
         @plain = false
         @border = Domain::BorderStyle::ROUNDED
         @ascii = false
+        @notice_glyphs = ["", "", ""]
+        @tee_left = 0x251C
+        @tee_right = 0x2524
         @bar = BAR
         @basic = false
       end
@@ -100,6 +108,12 @@ module Carat
         @ascii = @plain || options.icons == "ascii"
         @border = Domain::BorderStyle.glyphs(options.winborder, @ascii)
         @bar = Domain::Icons.glyph("current", @ascii ? "ascii" : "unicode").ord
+        set = @ascii ? "ascii" : options.icons
+        @notice_glyphs = [Domain::Icons.glyph("info", set), Domain::Icons.glyph("warning", set), Domain::Icons.glyph("error", set)]
+        edged = options.winborder != "none" && options.winborder != "solid"
+        sides = Domain::BorderStyle::UP + Domain::BorderStyle::DOWN
+        @tee_left = edged ? Domain::BorderStyle.joint(options.winborder, @ascii, sides + Domain::BorderStyle::RIGHT) : 0x20
+        @tee_right = edged ? Domain::BorderStyle.joint(options.winborder, @ascii, sides + Domain::BorderStyle::LEFT) : 0x20
       end
 
       # Whether a float of the tab page or a notification is there to
@@ -223,10 +237,13 @@ module Carat
       end
 
       # Appends to the float key a box per notification, oldest first from
-      # the row under the buffer tabs down, its right edge one column from
-      # the screen's, as wide as its text and its border, at least
-      # NOTICE_MIN_WIDTH so the title fits, within half the screen; a box
-      # reaching the status bar and those after it are left out, and every
+      # the row under the buffer tabs down, all of one width and one left
+      # column so they stack as one frame: the width is the widest text
+      # and four, at most NOTICE_WIDEST and half the screen, at least
+      # NOTICE_MIN_WIDTH, and the right border stands on column cols - 2.
+      # A box is its top (or joining) border row and its text row; the
+      # last one has the frame's bottom border row too. A box that would
+      # reach the status bar and those after it are left out, and every
       # box on a screen narrower than NOTICE_NARROWEST. Its serial and
       # level follow the box, so a new notification repaints.
       #: (Integer, Integer, Integer) -> void
@@ -234,21 +251,22 @@ module Carat
         key = @key
         @notice_from = key.length
         notices = @notices
-        widest = cols / 2
-        widest = NOTICE_MIN_WIDTH if widest < NOTICE_MIN_WIDTH
+        return if cols < NOTICE_NARROWEST || notices.count == 0
         right = cols - 1
-        return if cols < NOTICE_NARROWEST
+        left = right - notice_width(cols)
+        left = 0 if left < 0
+        shown = 0
+        top = tabline
+        while shown < notices.count
+          break if top + NOTICE_HEIGHT + 1 > rows - 2
+          top += NOTICE_HEIGHT
+          shown += 1
+        end
+        top = tabline
         i = 0
-        while i < notices.count
-          top = tabline + i * NOTICE_HEIGHT
-          return if top + NOTICE_HEIGHT > rows - 2
-          width = Domain::DisplayWidth.text_width(notices.text_at(i), 0) + 4
-          width = NOTICE_MIN_WIDTH if width < NOTICE_MIN_WIDTH
-          width = widest if width > widest
-          left = right - width
-          left = 0 if left < 0
+        while i < shown
           key << top
-          key << top + NOTICE_HEIGHT
+          key << top + NOTICE_HEIGHT + (i == shown - 1 ? 1 : 0)
           key << left
           key << right
           key << notices.serial_at(i)
@@ -258,8 +276,29 @@ module Carat
           key << 0
           key << -1
           key << 0
+          top += NOTICE_HEIGHT
           i += 1
         end
+      end
+
+      # The width of the notice frame: the widest text and four, at most
+      # NOTICE_WIDEST and half the screen, at least NOTICE_MIN_WIDTH.
+      #: (Integer) -> Integer
+      def notice_width(cols)
+        widest = 0
+        i = 0
+        while i < @notices.count
+          width = Domain::DisplayWidth.text_width(@notices.text_at(i), 0)
+          widest = width if width > widest
+          i += 1
+        end
+        width = widest + 4
+        width = NOTICE_WIDEST if width > NOTICE_WIDEST
+        half = cols / 2
+        half = NOTICE_MIN_WIDTH if half < NOTICE_MIN_WIDTH
+        width = half if width > half
+        width = NOTICE_MIN_WIDTH if width < NOTICE_MIN_WIDTH
+        width
       end
 
       # Each notification box of the float key: every row when full, else
@@ -271,9 +310,10 @@ module Carat
         b = @notice_from / STRIDE
         while b < FloatPainter.box_count(key)
           top = FloatPainter.box_top(key, b)
+          bottom = FloatPainter.box_bottom(key, b)
           r = top
-          while r < FloatPainter.box_bottom(key, b)
-            paint_notice_row(frame, n, r, top, FloatPainter.box_left(key, b), FloatPainter.box_right(key, b), cols) if full || repainted[r] == 1
+          while r < bottom
+            paint_notice_row(frame, n, r, top, bottom, FloatPainter.box_left(key, b), FloatPainter.box_right(key, b), cols) if full || repainted[r] == 1
             r += 1
           end
           b += 1
@@ -282,23 +322,45 @@ module Carat
       end
 
       # One row of notification n's box from left to the column before
-      # right: the border with its level's title on top, or its text.
-      #: (Domain::Frame, Integer, Integer, Integer, Integer, Integer, Integer) -> void
-      def paint_notice_row(frame, n, r, top, left, right, cols)
+      # right: its top border, the first notice's corners and the later
+      # ones' tees, with its level's glyph on it as the title; its text
+      # row; or, under the last notice, the frame's bottom border.
+      #: (Domain::Frame, Integer, Integer, Integer, Integer, Integer, Integer, Integer) -> void
+      def paint_notice_row(frame, n, r, top, bottom, left, right, cols)
         mend_edges(frame, r, left, right, cols)
         plain = @plain
         last = right - 1
-        bottom = top + NOTICE_HEIGHT - 1
         border = plain ? Domain::Highlight::NORMAL : Domain::Highlight::FLOAT_BORDER
-        paint_edge(frame, r, left, last, top, bottom, border, @border)
         if r == top
+          if n == 0
+            paint_edge(frame, r, left, last, r, -1, border, @border)
+          else
+            paint_rule(frame, r, left, last, border)
+          end
           level = @notices.level_at(n)
-          paint_title(frame, r, left, last, NOTICE_TITLES[level], plain ? Domain::Highlight::NORMAL : notice_group(level))
-        elsif r != bottom
+          paint_title(frame, r, left, last, @notice_glyphs[level], plain ? Domain::Highlight::NORMAL : notice_group(level))
+        elsif r == top + NOTICE_HEIGHT
+          paint_edge(frame, r, left, last, -1, r, border, @border)
+        else
           text = plain ? Domain::Highlight::NORMAL : Domain::Highlight::NORMAL_FLOAT
           frame.blank(r, left + 1, last)
           frame.fill(r, left + 1, last, text)
+          paint_edge(frame, r, left, last, top, top + NOTICE_HEIGHT, border, @border)
           frame.put_within(r, left + 2, @notices.text_at(n), text, last - 1)
+        end
+      end
+
+      # A border row that joins the notice above to the one below: a tee
+      # on each side and the edge between, in hl.
+      #: (Domain::Frame, Integer, Integer, Integer, Integer) -> void
+      def paint_rule(frame, r, left, last, hl)
+        frame.put_code(r, left, @tee_left, 1, hl)
+        frame.put_code(r, last, @tee_right, 1, hl)
+        code = @border[Domain::BorderStyle::HORIZONTAL]
+        c = left + 1
+        while c < last
+          frame.put_code(r, c, code, 1, hl)
+          c += 1
         end
       end
 

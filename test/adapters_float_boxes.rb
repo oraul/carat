@@ -63,7 +63,7 @@ module AdaptersFloatBoxesTest
 
     k = key
     t.assert_equal([2, 0, 0], [P.box_count(k), P.box_count([]), P.box_count(Array.new(0, 0))], "the float key counts its boxes by STRIDE: a float and a notification, and an empty key")
-    t.assert_equal([3, 7, 1, 13, 0, 3, 9, 29], boxes(k), "each box answers its top, the row after it, its left, and the column after it")
+    t.assert_equal([3, 7, 1, 13, 0, 3, 20, 29], boxes(k), "each box answers its top, the row after it, its left, and the column after it")
     t.assert_equal([true, true, true, false, true], covered(k, [0, 1, 3, 4, 2, 4, 7, 8, 6, 9]), "covers? tells whether a box meets the rows: the notification's row, the float's first row, both boxes, below, the float's last row")
 
     t.finish

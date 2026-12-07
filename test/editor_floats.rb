@@ -500,9 +500,9 @@ module EditorFloatsTest
     h = configured("option.winborder double\n", 12, 60)
     h.assembly.notices.add("disk almost full", D::MessageHistory::WARNING, h.clock.now)
     h.redraw
-    t.assert_equal(["╔ Warning ═════════╗", "║ disk almost full ║", "╚══════════════════╝"], [h.row(0)[39, 20], h.row(1)[39, 20], h.row(2)[39, 20]], "a notification box is drawn in the border style")
+    t.assert_equal(["╔ ▲ ═══════════════╗", "║ disk almost full ║", "╚══════════════════╝"], [h.row(0)[39, 20], h.row(1)[39, 20], h.row(2)[39, 20]], "a notification box is drawn in the border style")
     # Scenario: A notification title is at the left like a float title.
-    t.assert_equal([D::Highlight::FLOAT_BORDER, D::Highlight::DIAGNOSTIC_WARN, D::Highlight::DIAGNOSTIC_WARN, D::Highlight::DIAGNOSTIC_WARN, D::Highlight::FLOAT_BORDER], [h.frame.hl_at(0, 39), h.frame.hl_at(0, 40), h.frame.hl_at(0, 44), h.frame.hl_at(0, 48), h.frame.hl_at(0, 49)], "A notification title is at the left like a float title: the severity and its blanks in its group")
+    t.assert_equal([D::Highlight::FLOAT_BORDER, D::Highlight::DIAGNOSTIC_WARN, D::Highlight::DIAGNOSTIC_WARN, D::Highlight::DIAGNOSTIC_WARN, D::Highlight::FLOAT_BORDER], [h.frame.hl_at(0, 39), h.frame.hl_at(0, 40), h.frame.hl_at(0, 41), h.frame.hl_at(0, 42), h.frame.hl_at(0, 43)], "A notification title is at the left like a float title: the level glyph and its blanks in its group")
 
 
     # A float's own border style (set_float_border, API 2.13). Scenario:

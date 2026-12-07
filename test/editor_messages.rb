@@ -56,12 +56,14 @@ module EditorMessagesTest
     h.redraw
   end
 
-  # The count of rows of 0 to 10 holding a box's top corner.
-  def self.boxes(h, corner)
+  # The count of rows of 0 to 10 that start a notice in the frame's right
+  # border: its top corner or the tee that joins it to the one above.
+  def self.boxes(h)
     count = 0
     r = 0
     while r < 11
-      count += 1 if h.frame.code_at(r, 58) == corner.to_i
+      code = h.frame.code_at(r, 58)
+      count += 1 if code == 0x256E || code == 0x2524
       r += 1
     end
     count
@@ -109,9 +111,9 @@ module EditorMessagesTest
     # Scenario: A warning shows at the top right of a 60-column screen.
     h = editor(false)
     notify(h, "disk almost full", D::MessageHistory::WARNING)
-    t.assert_equal(["╭ Warning ─────────╮", "│ disk almost full │", "╰──────────────────╯"], [h.row(0)[39, 20], h.row(1)[39, 20], h.row(2)[39, 20]], "a warning box ends one column before the right edge")
+    t.assert_equal(["╭ ▲ ───────────────╮", "│ disk almost full │", "╰──────────────────╯"], [h.row(0)[39, 20], h.row(1)[39, 20], h.row(2)[39, 20]], "a warning box ends one column before the right edge")
     t.assert_equal([59, "line 2 of the fi"], [h.row(1).rstrip.length, h.row(1)[6, 16]], "the last column and the window beside the box are kept")
-    t.assert_equal([H::FLOAT_BORDER, H::DIAGNOSTIC_WARN, H::DIAGNOSTIC_WARN, H::NORMAL_FLOAT], [h.frame.hl_at(0, 39), h.frame.hl_at(0, 44), h.frame.hl_at(0, 45), h.frame.hl_at(1, 41)], "the border, the title in its severity's group, the text in NormalFloat")
+    t.assert_equal([H::FLOAT_BORDER, H::DIAGNOSTIC_WARN, H::DIAGNOSTIC_WARN, H::NORMAL_FLOAT], [h.frame.hl_at(0, 39), h.frame.hl_at(0, 40), h.frame.hl_at(0, 41), h.frame.hl_at(1, 41)], "the border, the glyph in its severity's group, the text in NormalFloat")
     t.assert_equal(0, h.state.message_history.to_s.index("disk almost full"), "a notification is kept in the history")
 
     # Keys go on under a notification, and the screen equals a full repaint.
@@ -125,16 +127,16 @@ module EditorMessagesTest
     notify(h, "an info", D::MessageHistory::INFO)
     notify(h, "a warning", D::MessageHistory::WARNING)
     notify(h, "an error", D::MessageHistory::ERROR)
-    counts = [boxes(h, 0x256E)]
+    counts = [boxes(h)]
     h.clock.advance(4.0)
     h.wait
-    counts << boxes(h, 0x256E)
+    counts << boxes(h)
     h.clock.advance(1.75)
     h.wait
-    counts << boxes(h, 0x256E)
+    counts << boxes(h)
     h.clock.advance(2.75)
     h.wait
-    counts << boxes(h, 0x256E)
+    counts << boxes(h)
     t.assert_equal([3, 2, 1, 0], counts, "three boxes, two after 4 seconds, one after 6, none after 9")
     t.assert_equal("line 1 of the file", h.row(0)[6, 18], "the rows under a box that left show the window again")
 
@@ -144,20 +146,20 @@ module EditorMessagesTest
       notify(h, "note #{i}", D::MessageHistory::INFO)
       i += 1
     end
-    t.assert_equal([3, false, true], [boxes(h, 0x256E), h.screen.join("\n").include?("note 1"), h.screen.join("\n").include?("note 4")], "a fourth replaces the oldest")
+    t.assert_equal([3, false, true], [boxes(h), h.screen.join("\n").include?("note 1"), h.screen.join("\n").include?("note 4")], "a fourth replaces the oldest")
 
     # Plain under NO_COLOR.
     h = editor(true)
     notify(h, "bundle failed", D::MessageHistory::ERROR)
-    t.assert_equal(["+ Error -----------+", "| bundle failed    |", "+------------------+"], [h.row(0)[39, 20], h.row(1)[39, 20], h.row(2)[39, 20]], "a plain box in ASCII, at least 20 columns wide")
-    t.assert_equal([H::NORMAL, H::NORMAL, H::NORMAL], [h.frame.hl_at(0, 39), h.frame.hl_at(0, 40), h.frame.hl_at(1, 41)], "a plain box is all in Normal")
+    t.assert_equal(["+ X ------------+", "| bundle failed |", "+---------------+"], [h.row(0)[42, 17], h.row(1)[42, 17], h.row(2)[42, 17]], "a plain box in ASCII, its text and four wide")
+    t.assert_equal([H::NORMAL, H::NORMAL, H::NORMAL], [h.frame.hl_at(0, 42), h.frame.hl_at(0, 44), h.frame.hl_at(1, 44)], "a plain box is all in Normal")
 
-    # A short text keeps the box 20 columns wide, so its title is whole.
+    # A short text keeps the frame at its text and four, so the glyph is whole.
     h = editor(false)
     notify(h, "slow", D::MessageHistory::WARNING)
     notify(h, "ok", D::MessageHistory::ERROR)
-    t.assert_equal(["╭ Warning ─────────╮", "│ slow             │"], [h.row(0)[39, 20], h.row(1)[39, 20]], "a short warning draws its whole title")
-    t.assert_equal(["╭ Error ───────────╮", "│ ok               │"], [h.row(3)[39, 20], h.row(4)[39, 20]], "a short error draws its whole title")
+    t.assert_equal(["╭ ▲ ───╮", "│ slow │"], [h.row(0)[51, 8], h.row(1)[51, 8]], "a short warning draws its whole glyph")
+    t.assert_equal(["├ ✖ ───┤", "│ ok   │"], [h.row(2)[51, 8], h.row(3)[51, 8]], "a short error joins the frame with its whole glyph")
 
     # Scenarios: The command line and the search prompt, A message and an error, and Message replaces nothing (the E37 row is in adapters_frame_presenter.rb): each reads from column 1, column 0 stays blank.
     # Scenario "Command-line text starts on column 1": the prompt, the typed text, a message, an error's
