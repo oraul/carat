@@ -48,5 +48,5 @@
 
 ## 11. Review findings (round 3)
 
-- [ ] 11.1 compatibility.md still says a buffer with no signs has no sign column (finding: compatibility.md still says a buffer with no signs has no sign column) [review] (test: sh tools/glass_warm_review_test.sh signcolumn)
-- [ ] 11.2 compatibility.md cursor-shape sentence omits the hit-enter question's bar cursor (finding: compatibility.md cursor-shape sentence omits the hit-enter question's bar cursor) [review] (test: sh tools/glass_warm_review_test.sh cursorshape)
+- [x] 11.1 compatibility.md still says a buffer with no signs has no sign column (finding: compatibility.md still says a buffer with no signs has no sign column) [review] (test: sh tools/glass_warm_review_test.sh signcolumn)
+- [x] 11.2 compatibility.md cursor-shape sentence omits the hit-enter question's bar cursor (finding: compatibility.md cursor-shape sentence omits the hit-enter question's bar cursor) [review] (test: sh tools/glass_warm_review_test.sh cursorshape)
