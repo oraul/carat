@@ -2,6 +2,9 @@ require_relative "../../domain/editor_state"
 require_relative "../../domain/completion_menu"
 require_relative "../../domain/display_width"
 require_relative "../../domain/icons"
+require_relative "../../domain/highlight"
+require_relative "../../domain/syntax_line"
+require_relative "../../domain/syntax_lines"
 require_relative "../../domain/border_style"
 require_relative "../../domain/buffer"
 require_relative "../../domain/window"
@@ -58,7 +61,8 @@ module Carat
         @close_float.call(state, menu.float_id) if menu.showing?
         menu.float_id = 0
         set = state.options.icons
-        lines = rows(menu, set)
+        styles = Domain::SyntaxLines.new
+        lines = rows(menu, set, styles)
         width = Domain::DisplayWidth.text_width(lines[0].to_s, 0)
         edge = Domain::BorderStyle.edged?(state.options.winborder) ? 1 : 0
         window = state.tab.layout_window
@@ -77,6 +81,7 @@ module Carat
         spec = Domain::FloatSpec.new(anchor: "cursor", row: up ? -height - 2 * edge : 1, col: col, height: height, width: width, border: true, title: "", z: Z)
         buffer = Domain::Buffer.new(lines: lines, path: nil, line_ending: "\n")
         buffer.owner = OWNER
+        buffer.styles = styles unless styles.empty?
         float = Domain::FloatWindow.new(window: Domain::Window.new(buffer: buffer), spec: spec)
         selected = menu.selected
         float.selected = selected
@@ -93,9 +98,12 @@ module Carat
 
       # One row per match: LEAD, the kind's icon, " ", the label padded to
       # the label column, then two spaces and the detail padded to its
-      # column when any match has a detail.
-      #: (Domain::CompletionMenu, String) -> Array[String]
-      def rows(menu, set)
+      # column when any match has a detail. The styles get one entry per
+      # row when a match has a detail: the detail's characters in
+      # PmenuExtra, the dim group (the painter draws it in its selected
+      # form on the selected row).
+      #: (Domain::CompletionMenu, String, Domain::SyntaxLines) -> Array[String]
+      def rows(menu, set, styles)
         matches = menu.matches
         label_width = 0
         detail_width = 0
@@ -119,14 +127,34 @@ module Carat
           row << Domain::Icons.glyph(item.icon_name, set)
           row << " "
           row << Domain::DisplayWidth.fit(item.label, label_width)
+          tokens = Array.new(0, 0)
           if detail_width > 0
             row << "  "
+            from = chars(row)
             row << Domain::DisplayWidth.fit(item.detail, detail_width)
+            if !item.detail.empty?
+              tokens << from
+              tokens << chars(Domain::DisplayWidth.cut(item.detail, detail_width))
+              tokens << Domain::Highlight::POPUP_MENU_EXTRA
+            end
           end
           out << row
+          styles.add(Domain::SyntaxLine.new(text: row, start: 0, tokens: tokens, end_state: 0)) if detail_width > 0
           i += 1
         end
         out
+      end
+
+      # The characters of text: the bytes that start one.
+      #: (String) -> Integer
+      def chars(text)
+        count = 0
+        i = 0
+        while i < text.bytesize
+          count += 1 if (text.getbyte(i).to_i & 0xC0) != 0x80
+          i += 1
+        end
+        count
       end
     end
   end

@@ -490,6 +490,7 @@ module Carat
             line = buffer.line(row)
             @lines.paint_tokens(frame, r, x, @cache.fetch(line, tabstop), width, window.left, buffer.style_at(row, line).tokens, Domain::Highlight::FLOAT_LAYER, @plain)
           end
+          paint_extra(frame, r, x, width) if chosen && text && buffer.styled?
           paint_bar(frame, r, float.barred ? x : inner_left, x) if chosen
           paint_mark(frame, float, r, x, width) if row == 0 && float.marked?
         end
@@ -502,6 +503,20 @@ module Carat
       #: (Domain::Frame, Integer, Integer, Integer) -> void
       def paint_label(frame, r, x, width)
         frame.fill(r, x, x + width, Domain::Highlight::POPUP_MENU_LABEL_SELECTED)
+      end
+
+      # The dim cells of a menu's selected row in their selected form: a
+      # cell in PmenuExtra, which the row's tokens drew over its label
+      # fill, takes PmenuExtraSel on the float layer.
+      #: (Domain::Frame, Integer, Integer, Integer) -> void
+      def paint_extra(frame, r, x, width)
+        c = x
+        while c < x + width
+          if frame.hl_at(r, c) == Domain::Highlight::POPUP_MENU_EXTRA + Domain::Highlight::FLOAT_LAYER
+            frame.set_hl(r, c, Domain::Highlight::POPUP_MENU_EXTRA_SELECTED + Domain::Highlight::FLOAT_LAYER)
+          end
+          c += 1
+        end
       end
 
       # The bar of a menu's selected row in PmenuMarkSel, at the cell given
