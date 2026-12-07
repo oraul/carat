@@ -70,7 +70,7 @@ The message row SHALL show, in priority order: the command line after ":" in com
 
 #### Scenario: The hit-enter line starts on the chrome edge
 - **WHEN** a message of several lines is shown
-- **THEN** the hit-enter line starts on col 1, col 0 staying blank, and the bar cursor stands right after its last letter
+- **THEN** the lines of the listing above it and the hit-enter line start on col 1, col 0 staying blank, and the bar cursor stands right after the last letter of the question
 
 #### Scenario: Message clears on the next key
 - **WHEN** a message is showing and "l" is pressed

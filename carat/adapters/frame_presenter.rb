@@ -336,7 +336,7 @@ module Carat
         back.cursor_shape = :hidden if start
         if listed
           back.cursor_row = rows - 1
-          back.cursor_col = clamp(HIT_ENTER.length, cols - 1)
+          back.cursor_col = clamp(CHROME_EDGE + HIT_ENTER.length, cols - 1)
           back.cursor_shape = :bar
         end
         if listed || start
@@ -1227,7 +1227,7 @@ module Carat
         i = first
         while i < lines.length
           frame.blank(row, 0, cols)
-          frame.put(row, 0, lines[i], hl)
+          frame.put(row, CHROME_EDGE, lines[i], hl)
           @chrome << row
           row += 1
           i += 1
@@ -1337,7 +1337,7 @@ module Carat
           return
         end
         if state.list_message?
-          frame.put(frame_row, 0, HIT_ENTER, Domain::Highlight::QUESTION)
+          frame.put(frame_row, CHROME_EDGE, HIT_ENTER, Domain::Highlight::QUESTION)
         elsif !state.message.empty?
           paint_message_text(frame, frame_row, state)
         end

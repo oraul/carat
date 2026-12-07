@@ -147,7 +147,7 @@ module EditorRegistersTest
     h = editor("one\n")
     h.type("yy:registers<CR>")
     t.assert_equal("Type Name Content\n  l  \"\"   one^J\n  l  \"0   one^J\n  c  \"%   a.txt", h.message, ":registers after a line yank")
-    t.assert_equal(["  l  \"\"   one^J", "  l  \"0   one^J", "  c  \"%   a.txt", "Press ENTER or type command to continue"], [h.row(6), h.row(7), h.row(8), h.row(9)], "the listing takes the bottom rows over the window")
+    t.assert_equal(["   l  \"\"   one^J", "   l  \"0   one^J", "   c  \"%   a.txt", " Press ENTER or type command to continue"], [h.row(6), h.row(7), h.row(8), h.row(9)], "the listing takes the bottom rows over the window, on col 1")
     h.type("<CR>")
     t.assert_equal(["", "", "one"], [h.message, h.row(9), h.lines[0]], "Enter dismisses the listing and does nothing else")
     t.assert_equal([h.row(4), h.row(4), h.row(4), true], [h.row(5), h.row(6), h.row(7), h.row(8).include?("a.txt")], "the window rows and the status line under the listing are drawn again")

@@ -45,7 +45,7 @@ module EditorMessagesTest
     r = 0
     while r < 12
       row = h.row(r)
-      out << row.strip if row.start_with?("E") || row.start_with?("Press")
+      out << row.strip if row.strip.start_with?("E") || row.strip.start_with?("Press")
       r += 1
     end
     out

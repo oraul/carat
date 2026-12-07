@@ -695,7 +695,7 @@ module AdaptersFramePresenterTest
     t.assert_equal([" written", D::Highlight::MESSAGE_DIM, D::Highlight::MESSAGE_DIM], [f.row_text(5), f.cell(5, 1).hl, f.cell(5, 7).hl], "an information message is dim from its first to its last cell")
     s.show("one\ntwo", false)
     f = draw(s, 6, 40)
-    t.assert_equal([D::Highlight::QUESTION, D::Highlight::QUESTION], [f.cell(5, 0).hl, f.cell(5, 38).hl], "the hit-enter line is a question")
+    t.assert_equal([D::Highlight::QUESTION, D::Highlight::QUESTION], [f.cell(5, 1).hl, f.cell(5, 39).hl], "the hit-enter line is a question")
     s.clear_message
     s.mode = D::Mode::NORMAL
     INPUT.pending_keys = [34, 97, 50, 100]
