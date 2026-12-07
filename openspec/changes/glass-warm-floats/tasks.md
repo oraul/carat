@@ -41,7 +41,7 @@
 
 - [x] 8.1 Stack the notices in one frame of one width joined by tee rows [sprint 6] (test: make test-one T=test/adapters_notice_frame.rb)
 - [x] 8.2 Paint a notice's title on FLOAT and mark it by its level glyph [sprint 6] (test: make test-one T=test/adapters_notice_title.rb)
-- [ ] 8.3 Wrap a long notice to three rows and end it in a dim ellipsis [sprint 6] (test: make test-one T=test/adapters_notice_wrap.rb)
+- [x] 8.3 Wrap a long notice to three rows and end it in a dim ellipsis [sprint 6] (test: make test-one T=test/adapters_notice_wrap.rb)
 
 ## 9. The key hint columns (sprint task 7)
 
