@@ -45,6 +45,6 @@
 
 ## 9. The key hint columns (sprint task 7)
 
-- [ ] 9.1 Lay the key hints in four columns, three under 100 columns, of short labels [sprint 7] (test: make test-one T=test/editor_hint_columns.rb)
+- [x] 9.1 Lay the key hints in four columns, three under 100 columns, of short labels [sprint 7] (test: make test-one T=test/editor_hint_columns.rb)
 - [ ] 9.2 Stand two cells between the hints of every border [sprint 7] (test: make test-one T=test/editor_hint_borders.rb)
 - [ ] 9.3 Draw group labels in regular weight [sprint 7] (test: make test-one T=test/adapters_hint_group.rb)
