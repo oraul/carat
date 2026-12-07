@@ -1187,6 +1187,7 @@ Rules: docs/conventions.md Testing.
 - `test/adapters_row_fill_empty.rb`
 - `test/editor_palette_columns.rb`
 - `test/editor_palette_keys.rb`
+- `test/editor_palette_id.rb`
 
 ### Plugin tests
 
