@@ -1,0 +1,25 @@
+ok   the cursor row's col 0 is the bar in PmenuMarkSel at 80
+ok   a file's label is bold and the fill runs over the edge cell, col 24, at 80
+ok   the code window takes none of it at 80
+ok   the cursor row's col 0 is the bar in PmenuMarkSel at 120
+ok   a file's label is bold and the fill runs over the edge cell, col 33, at 120
+ok   the code window takes none of it at 120
+ok   the cursor row's col 0 is the bar in PmenuMarkSel at 160
+ok   a file's label is bold and the fill runs over the edge cell, col 36, at 160
+ok   the code window takes none of it at 160
+ok   the folder row's col 0 is the bar at 80
+ok   a folder's label is regular on the same fill, edge cell included, at 80
+ok   the row the cursor left has no bar and no fill at 80
+ok   the folder row's col 0 is the bar at 120
+ok   a folder's label is regular on the same fill, edge cell included, at 120
+ok   the row the cursor left has no bar and no fill at 120
+ok   the folder row's col 0 is the bar at 160
+ok   a folder's label is regular on the same fill, edge cell included, at 160
+ok   the row the cursor left has no bar and no fill at 160
+ok   the cursor on the current file takes the bar, the fill, and the bold at 80
+ok   the row it left has neither at 80
+ok   the cursor on the current file takes the bar, the fill, and the bold at 120
+ok   the row it left has neither at 120
+ok   the cursor on the current file takes the bar, the fill, and the bold at 160
+ok   the row it left has neither at 160
+editor_explorer_cursor_row: 24 passed, 0 failed

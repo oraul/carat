@@ -179,6 +179,7 @@ require_relative "../editor_ex_marks"
 require_relative "../editor_ex_offsets"
 require_relative "../editor_ex_patterns"
 require_relative "../editor_explorer"
+require_relative "../editor_explorer_cursor_row"
 require_relative "../editor_explorer_git"
 require_relative "../editor_explorer_git_reroot"
 require_relative "../editor_finder"
@@ -510,6 +511,7 @@ when "editor_ex_marks" then EditorExMarksTest.main
 when "editor_ex_offsets" then EditorExOffsetsTest.main
 when "editor_ex_patterns" then EditorExPatternsTest.main
 when "editor_explorer" then EditorExplorerTest.main
+when "editor_explorer_cursor_row" then EditorExplorerCursorRowTest.main
 when "editor_explorer_git" then EditorExplorerGitTest.main
 when "editor_explorer_git_reroot" then EditorExplorerGitRerootTest.main
 when "editor_finder" then EditorFinderTest.main
