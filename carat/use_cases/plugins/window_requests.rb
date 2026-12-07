@@ -9,6 +9,7 @@ require_relative "../../domain/float_spec"
 require_relative "../../domain/float_window"
 require_relative "../../domain/border_style"
 require_relative "../../domain/window"
+require_relative "../../domain/layout"
 require_relative "../../domain/messages"
 require_relative "../../domain/highlight"
 require_relative "../../domain/syntax_line"
@@ -364,6 +365,18 @@ module Carat
       def float_frame(name, border)
         edge = border && Domain::BorderStyle.edged?(@state.options.winborder) ? 1 : 0
         PluginApi::FloatFrame.success(edge, Domain::FloatWindow::PAD, Domain::FloatWindow::MARGIN)
+      end
+
+      # The width a sidebar opens at when the plugin asks for the default
+      # (from 2.23): the slot's size option when positive, else the
+      # sidebar rule over the screen's columns. The bottom slot is a height
+      # and has none.
+      #: (String, String) -> PluginApi::Response
+      def side_width(name, side)
+        return PluginApi::Response.failure("No side #{side}: left or right") unless side == "left" || side == "right"
+        configured = @state.options.slot_size(side == "left" ? :left : :right)
+        return PluginApi::Response.success("", configured) if configured > 0
+        PluginApi::Response.success("", Domain::Layout.sidebar_width(@state.screen_cols))
       end
 
       #: (String, Integer) -> PluginApi::Response
