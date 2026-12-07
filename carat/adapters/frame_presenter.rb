@@ -120,6 +120,10 @@ module Carat
       CHROME_EDGE = 1
       PALETTE_PROMPT = Domain::Palette::PROMPT
       FAR = 1 << 30
+      # The bar of a selected list row, the code point of the "current" icon
+      # in the unicode set, and the group it is drawn in on a sidebar.
+      BAR = 0x258E
+      BAR_GROUP = Domain::Highlight::POPUP_MENU_MARK_SELECTED + Domain::Highlight::SIDEBAR_LAYER
       # The tokens of a closed fold's row: its text, cut at the label's
       # end, in Folded. One shared value, so the row cache's identity key
       # stays the same from frame to frame.
@@ -176,6 +180,7 @@ module Carat
       # @rbs @marks: WhitespaceMarks
       # @rbs @lines: LinePainter
       # @rbs @mark_here: bool
+      # @rbs @bar: Integer
 
       #: (input: Domain::InputState, plugin_ui: Domain::PluginUi, cache: Domain::LineCache, last_search: Domain::LastSearch, search_prompt: Domain::SearchPrompt, palette: Domain::Palette, start_screen: Domain::StartScreen, status_bar: StatusBar, tab_bar: TabBar, winbar: Winbar, float_painter: FloatPainter) -> void
       def initialize(input:, plugin_ui:, cache:, last_search:, search_prompt:, palette:, start_screen:, status_bar:, tab_bar:, winbar:, float_painter:)
@@ -217,6 +222,7 @@ module Carat
         @marks = WhitespaceMarks.new
         @lines = LinePainter.new
         @mark_here = false
+        @bar = BAR
         @serial = 0
         @key = []
         @chrome = []
@@ -295,6 +301,7 @@ module Carat
         end
         ascii = options.icons == "ascii"
         vertical = split_code(options.winborder, ascii, Domain::BorderStyle::VERTICAL)
+        @bar = Domain::Icons.glyph("current", ascii ? "ascii" : "unicode").ord
         paint_separators(back, layout, layout.root, vertical, !@plain && !@basic_colors)
         paint_joints(back, layout, layout.root, vertical, split_code(options.winborder, ascii, Domain::BorderStyle::HORIZONTAL), options.winborder, ascii)
         paint_headers(back, tab, options.icons)
@@ -698,6 +705,7 @@ module Carat
             @repainted[frame_row] = 1 if @floating
             frame.lift(frame_row, x, x + width, layer) if layer > 0
             paint_marked_row(frame, frame_row, x, width, surface) if here
+            paint_list_row(frame, frame_row, x, width, surface) if x > 0 && surface > 0 && row == cursor.row && layer == Domain::Highlight::CURSOR_LINE_LAYER
             # A row painted after the highlighting budget stopped misses
             # matches, so its stamp is one no frame draws and the next
             # frame, with a fresh budget, paints it again.
@@ -931,6 +939,16 @@ module Carat
         frame.fill(frame_row, x, x + 1, Domain::Highlight::POPUP_MENU_MARK_SELECTED + surface)
       end
 
+      # Draws the cursor's row of a right-hand sidebar as a list's selected
+      # row (design section 5): the label in PmenuLabelSel, bold over the
+      # selection fill, from the window's first cell to its last; the bar
+      # is the edge cell before the window (paint_separators, edge_group),
+      # which only the layout owns. Both groups carry the window's layer.
+      #: (Domain::Frame, Integer, Integer, Integer, Integer) -> void
+      def paint_list_row(frame, frame_row, x, width, surface)
+        frame.fill(frame_row, x, x + width, Domain::Highlight::POPUP_MENU_LABEL_SELECTED + surface)
+      end
+
       # Gives the matches of the highlighted pattern on the row being
       # painted the Search group, the one holding the window's cursor
       # CurSearch, up to the right edge of the window and while the
@@ -1137,8 +1155,8 @@ module Carat
             end
             r = current.row
             while r < current.row + current.height
-              shown = surface && r >= top && r < bottom ? edge_group(frame, r, sep + side, group) : group
-              frame.put_code(r, sep, surface ? 0x20 : code, 1, shown)
+              shown = surface && r >= top && r < bottom ? edge_group(frame, r, sep + side, group, side) : group
+              frame.put_code(r, sep, surface ? (shown == BAR_GROUP ? @bar : 0x20) : code, 1, shown)
               r += 1
             end
           end
@@ -1151,11 +1169,14 @@ module Carat
       # rows, row r: where the sidebar's nearest cell, at col, holds the cursor row's fill or a marked row's
       # selection fill, the edge cell holds the same fill, so the highlight
       # runs over the whole panel row with no notch (design section 8);
-      # plain is the panel tone otherwise.
-      #: (Domain::Frame, Integer, Integer, Integer) -> Integer
-      def edge_group(frame, r, col, plain)
+      # plain is the panel tone otherwise. A right-hand sidebar's cursor row
+      # (side 1, its first cell in PmenuLabelSel) takes the bar in its edge
+      # cell, BAR_GROUP.
+      #: (Domain::Frame, Integer, Integer, Integer, Integer) -> Integer
+      def edge_group(frame, r, col, plain, side)
         return plain if col < 0 || col >= frame.cols
         near = frame.hl_at(r, col)
+        return BAR_GROUP if side == 1 && near == Domain::Highlight::SIDEBAR_LAYER + Domain::Highlight::POPUP_MENU_LABEL_SELECTED
         return Domain::Highlight::CURSOR_LINE_LAYER if near >= Domain::Highlight::CURSOR_LINE_LAYER && near < Domain::Highlight::FLOAT_LAYER
         base = Domain::Highlight.base(near)
         if near >= Domain::Highlight::SIDEBAR_LAYER && (base == Domain::Highlight::POPUP_MENU_LABEL_SELECTED || base == Domain::Highlight::POPUP_MENU_MARK_SELECTED)

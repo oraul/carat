@@ -8,8 +8,8 @@ require_relative "../carat/testing"
 # The git status panel's cursor-row fill runs from the panel's edge cell,
 # the layout's 1-cell edge before its window (docs/design.md section 8:
 # the current row is a full-width highlight), over the whole panel row:
-# the cursor-line layer from col cols - w - 1 to the last column, with no
-# one-cell notch at its left end; the other rows and the panel's title row
+# the selection fill from col cols - w - 1, the edge cell holding the bar,
+# to the last column, with no one-cell notch at its left end; the other rows and the panel's title row
 # leave the edge cell on the panel tone. Checked at 80 by 24, 120 by 36,
 # and 160 by 48, the status panel at the sidebar width 24, 33, and 36.
 module AdaptersRowFillGitTest
@@ -44,8 +44,9 @@ module AdaptersRowFillGitTest
       h = session(size[0], size[1], "")
       cols = size[1]
       edge = cols - size[2] - 1
-      lit = Carat::Domain::Highlight::CURSOR_LINE_LAYER
-      t.assert_equal([lit, lit, lit], [h.frame.hl_at(1, edge), h.frame.hl_at(1, edge + 1), h.frame.hl_at(1, cols - 1)], "the cursor row's fill runs from the edge cell, col #{edge}, to the last column at #{cols}")
+      lit = Carat::Domain::Highlight::SIDEBAR_LAYER + Carat::Domain::Highlight::POPUP_MENU_LABEL_SELECTED
+      bar = Carat::Domain::Highlight::SIDEBAR_LAYER + Carat::Domain::Highlight::POPUP_MENU_MARK_SELECTED
+      t.assert_equal([bar, lit, lit], [h.frame.hl_at(1, edge), h.frame.hl_at(1, edge + 1), h.frame.hl_at(1, cols - 1)], "the cursor row's fill runs from the edge cell, col #{edge}, to the last column at #{cols}")
       t.assert_equal(true, h.frame.hl_at(1, edge - 1) < Carat::Domain::Highlight::COUNT, "the fill stops at the edge cell: the code window takes none at #{cols}")
     end
 

@@ -7,10 +7,10 @@ ok   a space stands before the letter column at 120
 ok   the letters M, A, D, and ? stand at col 158 at 160
 ok   the last column, 159, is free at 160
 ok   a space stands before the letter column at 160
-ok   M is cyan, A green, D red, and ? dim at 80
+ok   A is green, D red, ? dim, and M cyan at 80, the cursor row's letter left to its bold label
 ok   the free column takes no token at 80
-ok   M is cyan, A green, D red, and ? dim at 120
+ok   A is green, D red, ? dim, and M cyan at 120, the cursor row's letter left to its bold label
 ok   the free column takes no token at 120
-ok   M is cyan, A green, D red, and ? dim at 160
+ok   A is green, D red, ? dim, and M cyan at 160, the cursor row's letter left to its bold label
 ok   the free column takes no token at 160
 editor_git_panel_letters: 15 passed, 0 failed
