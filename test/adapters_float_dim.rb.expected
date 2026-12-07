@@ -1,4 +1,4 @@
-ok   A modal float dims the text behind it: text and a layered comment in the GUIDE tone, the tab bar, the message row, a blank cell, and the float's own text untouched
+ok   A modal float dims the text behind it: text and a comment on the cursor line in the GUIDE tone, its layer gone, the tab bar, the message row, a blank cell, and the float's own text untouched
 ok   A non-modal float leaves the text behind it in its own colors
 ok   NO_COLOR keeps the text behind a modal float plain
 ok   A modal float dims a diff's Added, Removed, and Folded lines like any other text

@@ -89,10 +89,10 @@ module AdaptersFloatDimTest
   def self.main
     t = Carat::Testing.new("adapters_float_dim")
 
-    t.assert_equal([H::INDENT_GUIDE, H::INDENT_GUIDE + H::CURSOR_LINE_LAYER, H::TAB_LINE, H::NORMAL, H::NORMAL, H::NORMAL_FLOAT], groups(true, false), "A modal float dims the text behind it: text and a layered comment in the GUIDE tone, the tab bar, the message row, a blank cell, and the float's own text untouched")
+    t.assert_equal([H::INDENT_GUIDE, H::INDENT_GUIDE, H::TAB_LINE, H::NORMAL, H::NORMAL, H::NORMAL_FLOAT], groups(true, false), "A modal float dims the text behind it: text and a comment on the cursor line in the GUIDE tone, its layer gone, the tab bar, the message row, a blank cell, and the float's own text untouched")
     t.assert_equal([H::NORMAL, H::COMMENT + H::CURSOR_LINE_LAYER, H::TAB_LINE, H::NORMAL, H::NORMAL, H::NORMAL_FLOAT], groups(false, false), "A non-modal float leaves the text behind it in its own colors")
     t.assert_equal([H::NORMAL, H::COMMENT + H::CURSOR_LINE_LAYER, H::TAB_LINE, H::NORMAL, H::NORMAL, H::NORMAL_FLOAT], groups(true, true), "NO_COLOR keeps the text behind a modal float plain")
-    t.assert_equal([H::INDENT_GUIDE, H::INDENT_GUIDE + H::CURSOR_LINE_LAYER, H::INDENT_GUIDE], diff_groups(true, false), "A modal float dims a diff's Added, Removed, and Folded lines like any other text")
+    t.assert_equal([H::INDENT_GUIDE, H::INDENT_GUIDE, H::INDENT_GUIDE], diff_groups(true, false), "A modal float dims a diff's Added, Removed, and Folded lines like any other text")
     t.assert_equal([H::ADDED, H::REMOVED + H::CURSOR_LINE_LAYER, H::FOLDED], diff_groups(false, false), "A non-modal float leaves a diff's lines in their own colors")
     t.assert_equal([false, true, false], [palette_dimmed(""), palette_dimmed("<Space>p"), palette_dimmed("<Space>p<Esc>")], "The palette dims the screen behind it and closing it repaints the text in its colors")
     t.assert_equal([false, true, false], [finder_dimmed(""), finder_dimmed("<Space>ff"), finder_dimmed("<Space>ff<Esc>")], "The finder dims the screen behind it and closing it repaints the text in its colors")
