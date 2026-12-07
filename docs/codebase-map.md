@@ -1266,6 +1266,7 @@ Rules: docs/conventions.md Testing.
 - `test/editor_float_inset_empty.rb`
 - `test/editor_float_inset_hover.rb`
 - `test/editor_popup_blame.rb`
+- `test/editor_popup_blame_border.rb`
 - `test/editor_modal_finder_empty.rb`
 - `test/editor_modal_palette_place.rb`
 - `test/editor_modal_finder_place.rb`
