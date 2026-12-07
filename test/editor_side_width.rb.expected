@@ -1,0 +1,12 @@
+ok   the left sidebar is 24 cells at 80 columns
+ok   the right sidebar is 24 cells at 80 columns
+ok   the left sidebar is 33 cells at 120 columns
+ok   the right sidebar is 33 cells at 120 columns
+ok   the left sidebar is 36 cells at 160 columns
+ok   the right sidebar is 36 cells at 160 columns
+ok   option.layout.left_width wins on the left and the right still follows the screen
+ok   the bottom slot and an unknown side fail
+ok   clamp(cols - 87, 24, 36) over the columns
+ok   the base host answers a failure
+ok   the plugin API is 2.23
+editor_side_width: 11 passed, 0 failed
