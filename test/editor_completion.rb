@@ -160,6 +160,8 @@ module EditorCompletionTest
     t.assert_equal([2, "final"], [floats.count, menu.chosen.label], "the selected item's documentation opens a second float")
     docs = floats.at(floats.index_of(menu.docs_float_id))
     popup = floats.at(floats.index_of(menu.float_id))
+    # Scenario "Markup taken out": the heading marker and the emphasis
+    # markers are not drawn.
     t.assert_equal([["final", "", "Ends the block."], 1, popup.spec.col + popup.spec.width + 3, 15, 3], [docs.window.buffer.lines.dup, docs.spec.row, docs.spec.col, docs.spec.width, docs.spec.height], "the float shows the markdown as plain rows at the popup's rows on its right")
     t.assert_equal(["final", "Ends the block."], [h.row(2)[27, 5].to_s, h.row(4)[27, 15].to_s], "the documentation is drawn beside the list")
     hd = Carat::Domain::Highlight
@@ -174,6 +176,7 @@ module EditorCompletionTest
     t.assert_equal([2, "final"], [floats.count, floats.at(floats.index_of(menu.docs_float_id)).window.buffer.line(0)], "the float follows the selection back")
     h.type("n")
     t.assert_equal([2, menu.float_id], [floats.count, menu.docs_beside], "filtering moves the float with the popup")
+    # Scenario "The float closes with the popup"
     h.type("<Esc>")
     t.assert_equal([0, 0, :insert], [floats.count, menu.docs_float_id, h.mode], "Esc closes the documentation with the popup")
     ["<CR>", " "].each do |key|
@@ -200,6 +203,7 @@ module EditorCompletionTest
     h.type("ifi")
     menu = h.assembly.completion_menu
     docs = h.state.tab.floats.at(h.state.tab.floats.index_of(menu.docs_float_id))
+    # Scenario "Long documentation"
     t.assert_equal([59, 5, "abcdefghi abcdefghi abcdefghi abcdefghi abcdefghi abcdefghi"], [docs.spec.width, docs.window.buffer.line_count, docs.window.buffer.line(4)], "a long paragraph wraps at word boundaries within 60 columns")
 
     # hover-docs, scenario "A table in the completion documentation": the
