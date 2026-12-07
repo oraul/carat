@@ -1,0 +1,16 @@
+ok   a path cut at a blank is the mark and the letters after it at 80
+ok   the mark of a cut path is dim at 80
+ok   a path cut inside a word is the mark and its last characters at 80
+ok   the mark is dim and the letter keeps its cell at 80
+ok   the path's letters are not dim at 80
+ok   a path cut at a blank is the mark and the letters after it at 120
+ok   the mark of a cut path is dim at 120
+ok   a path cut inside a word is the mark and its last characters at 120
+ok   the mark is dim and the letter keeps its cell at 120
+ok   the path's letters are not dim at 120
+ok   a path cut at a blank is the mark and the letters after it at 160
+ok   the mark of a cut path is dim at 160
+ok   a path cut inside a word is the mark and its last characters at 160
+ok   the mark is dim and the letter keeps its cell at 160
+ok   the path's letters are not dim at 160
+editor_cut_git: 15 passed, 0 failed
