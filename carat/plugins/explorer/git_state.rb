@@ -179,15 +179,36 @@ module Carat
 
         # The line with the mark in the last cell of a row of width cells,
         # a space between: padded, or cut with an ellipsis to make room. A
-        # line with no mark, and a width too narrow to hold a mark beside
-        # some text, are left as they are.
+        # line too long for its row is cut with or without a mark. A width
+        # too narrow to hold a mark beside some text leaves the line as it
+        # is.
         #: (String, String, Integer) -> String
         def self.place(line, mark, width)
-          return line if mark.empty? || width < MIN_WIDTH
-          room = width - 2
+          return line if width < MIN_WIDTH
+          room = mark.empty? ? width : width - 2
           text = line
-          text = text[0, room - 1].to_s + "…" if text.length > room
+          text = text[0, kept(text, room)].to_s + "…" if text.length > room
+          return text if mark.empty?
           text + " " * (room - text.length) + " " + mark
+        end
+
+        # The column of the ellipsis place puts in a line cut to its row,
+        # -1 for a line it leaves whole.
+        #: (String, String, Integer) -> Integer
+        def self.cut_column(line, mark, width)
+          return -1 if width < MIN_WIDTH
+          room = mark.empty? ? width : width - 2
+          line.length > room ? kept(line, room) : -1
+        end
+
+        # The characters of a line cut to room cells that stay before the
+        # ellipsis: one cell less than the room, the spaces the cut leaves
+        # at their end dropped, so the ellipsis follows the last character.
+        #: (String, Integer) -> Integer
+        def self.kept(text, room)
+          n = room - 1
+          n -= 1 while n > 0 && text[n - 1] == " "
+          n
         end
 
         # The highlight group a mark is drawn in, the file-icon groups the
