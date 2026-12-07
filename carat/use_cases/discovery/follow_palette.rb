@@ -34,7 +34,8 @@ module Carat
     # option.icons ascii), the matched characters of the description in
     # PmenuMatch when it ranked the entry (its Sel form on the selected
     # row), "No match" when nothing matches. A row shows no id: the
-    # entry's name is no cell of it.
+    # selected entry's name is the float's footer, dim on the bottom
+    # edge, and no other name shows.
     # The float is one column narrower and one row shorter than its place,
     # which holds the depth step the painter draws under it (STEP).
     # Every row stands on the anatomy of the list floats (design section
@@ -174,6 +175,7 @@ module Carat
         float.modal = true
         float.barred = inset_of(width) > 0
         float.selected = matches.empty? ? -1 : palette.selected - top + QUERY_ROWS
+        float.footer = String.new(palette.names[palette.selected_entry]) unless matches.empty?
         return unless @open_float.call(state, float, false).ok
         palette.float_id = float.id
         palette.shown_query = palette.query
