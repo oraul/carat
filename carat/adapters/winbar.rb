@@ -27,7 +27,8 @@ module Carat
     # there, the view's title, its first level-one heading (Buffer#levels),
     # and with no title the name alone. A section wider than the room left
     # is cut from the left: an ellipsis (ELLIPSIS, or ELLIPSIS_ASCII when
-    # ascii) and the end of the text that fits, in the same tone. The tones
+    # ascii) and the end of the text that fits, the blanks it starts with
+    # dropped, in the same tone. The tones
     # are the markup groups of those roles.
     class Winbar
       SEPARATOR = " › "
@@ -108,7 +109,9 @@ module Carat
           frame.put_within(row, c, section, READING_SECTION, limit)
         else
           c = frame.put_within(row, c, ascii ? ELLIPSIS_ASCII : ELLIPSIS, READING_SECTION, limit)
-          frame.put_from(row, c, section, tail_start(section, limit - c), READING_SECTION, limit)
+          from = tail_start(section, limit - c)
+          from += 1 while from < section.bytesize && section.getbyte(from) == 32
+          frame.put_from(row, c, section, from, READING_SECTION, limit)
         end
       end
 
