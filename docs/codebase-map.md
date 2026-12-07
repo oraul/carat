@@ -1181,6 +1181,7 @@ Rules: docs/conventions.md Testing.
 - `test/adapters_popup_anchor.rb`
 - `test/adapters_popup_flip.rb`
 - `test/adapters_hint_group.rb`
+- `test/adapters_row_fill_explorer.rb`
 
 ### Plugin tests
 

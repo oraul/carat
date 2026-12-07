@@ -1,0 +1,13 @@
+ok   the cursor row's fill runs over the edge cell, col 24, at 80
+ok   the fill stops at the edge cell: the code window takes none at 80
+ok   the cursor row's fill runs over the edge cell, col 33, at 120
+ok   the fill stops at the edge cell: the code window takes none at 120
+ok   the cursor row's fill runs over the edge cell, col 36, at 160
+ok   the fill stops at the edge cell: the code window takes none at 160
+ok   the current file's selection fill runs over the edge cell, col 24, at 80
+ok   the current file's selection fill runs over the edge cell, col 33, at 120
+ok   the current file's selection fill runs over the edge cell, col 36, at 160
+ok   a row with no fill leaves the edge cell on the panel tone at 80
+ok   a row with no fill leaves the edge cell on the panel tone at 120
+ok   a row with no fill leaves the edge cell on the panel tone at 160
+adapters_row_fill_explorer: 12 passed, 0 failed

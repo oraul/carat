@@ -33,6 +33,7 @@ require_relative "../adapters_notice_frame"
 require_relative "../adapters_hint_group"
 require_relative "../adapters_hit_enter"
 require_relative "../adapters_reading_ruler"
+require_relative "../adapters_row_fill_explorer"
 require_relative "../adapters_selected_row"
 require_relative "../adapters_status_fields"
 require_relative "../adapters_whitespace_marks"
@@ -356,6 +357,7 @@ when "adapters_notice_title" then AdaptersNoticeTitleTest.main
 when "adapters_notice_frame" then AdaptersNoticeFrameTest.main
 when "adapters_hint_group" then AdaptersHintGroupTest.main
 when "adapters_hit_enter" then AdaptersHitEnterTest.main
+when "adapters_row_fill_explorer" then AdaptersRowFillExplorerTest.main
 when "adapters_selected_row" then AdaptersSelectedRowTest.main
 when "adapters_status_fields" then AdaptersStatusFieldsTest.main
 when "adapters_whitespace_marks" then AdaptersWhitespaceMarksTest.main
