@@ -1234,8 +1234,10 @@ module Carat
 
       # The diagnostic of a row, which the cursor's column says is the
       # cursor's: its message after the code, dim in MsgDim, two cells
-      # past the code and cut with an ellipsis at the window's edge, drawn
-      # only when its start is in view and at least two cells are left; on another row an error or
+      # past the code and cut with an ellipsis at the window's edge or at
+      # cols - 2 when the window reaches the last column, the spaces before
+      # the ellipsis trimmed, drawn only when its start is in view and at
+      # least two cells are left; on another row an error or
       # a warning underlines the code from its column on, in
       # DiagnosticUnderline and not under NO_COLOR, an information or a
       # hint only its sign.
@@ -1249,6 +1251,8 @@ module Carat
         end
         start = col + decoded.width - left + DIAGNOSTIC_GAP
         limit = col + width
+        # The last screen column stays free: the message ends at cols - 2.
+        limit = frame.cols - 1 if limit > frame.cols - 1
         return if start < col || limit - start < 2
         text = diagnostic.message
         hl = Domain::Highlight::MESSAGE_DIM
@@ -1256,6 +1260,7 @@ module Carat
           frame.put_within(frame_row, start, text, hl, limit)
         else
           stop = frame.put_within(frame_row, start, text, hl, limit - 1)
+          stop -= 1 while stop > start && frame.code_at(frame_row, stop - 1) == 32
           frame.put_code(frame_row, stop, ELLIPSIS, 1, hl)
         end
       end

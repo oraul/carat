@@ -643,7 +643,7 @@ module AdaptersFramePresenterTest
     t.assert_equal(["!  1  ab  unused", D::Highlight::MESSAGE_DIM, D::Highlight::NORMAL, ""], [f.row_text(0).strip, f.cell(0, 10).hl, f.cell(0, 7).hl, f.row_text(5).strip], "the cursor line's diagnostic after its code in MsgDim, its sign in the gutter, the message row blank")
     s.window.cursor.row = 1
     f = draw(s, 6, 30)
-    t.assert_equal(["X  2  cd  " + "x" * 19 + "\u2026", D::Highlight::MESSAGE_DIM, ""], [f.row_text(1), f.cell(1, 29).hl, f.row_text(5).strip], "a long message is cut with an ellipsis at the window's edge")
+    t.assert_equal(["X  2  cd  " + "x" * 18 + "\u2026", D::Highlight::MESSAGE_DIM, ""], [f.row_text(1), f.cell(1, 28).hl, f.row_text(5).strip], "a long message is cut with an ellipsis at cols - 2")
     s.show("written", false)
     f = draw(s, 6, 30)
     t.assert_equal("written", f.row_text(5).strip, "a pending message wins over the diagnostic")

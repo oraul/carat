@@ -43,7 +43,7 @@ ok   a modified buffer shows the modified icon
 ok   the bar shows row:col and no All
 ok   unnamed buffer
 ok   the cursor line's diagnostic after its code in MsgDim, its sign in the gutter, the message row blank
-ok   a long message is cut with an ellipsis at the window's edge
+ok   a long message is cut with an ellipsis at cols - 2
 ok   a pending message wins over the diagnostic
 ok   an information message is dim
 ok   insert mode draws no indicator over the diagnostic

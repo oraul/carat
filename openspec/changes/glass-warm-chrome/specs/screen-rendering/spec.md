@@ -103,6 +103,21 @@ Where a window's rule meets a separator column the cell SHALL be the joint of th
 - **WHEN** the frame presenter is plain, or has 16 colours, with the left window of a vertical split split horizontally
 - **THEN** the joint cell still reads `┤`
 
+### Requirement: A cut diagnostic message ends at cols - 2
+The diagnostic message after the code of the cursor line SHALL end at the last text column, cols - 2, the last screen column staying free: a window that reaches the last column limits the message to cols - 1, so a message that does not fit is cut with a dim `…` at cols - 2 (78 at 80 columns, 118 at 120, 158 at 160), with or without a sidebar. Spaces before the cut SHALL be trimmed, so the `…` follows the last non-space character and never a space.
+
+#### Scenario: A long message is cut at cols - 2
+- **WHEN** a diagnostic message too long for the window is shown on the cursor line at 80, 120, and 160 columns
+- **THEN** the `…` stands in column 78, 118, and 158 in `MsgDim` and the last column is blank
+
+#### Scenario: A message that fits stays whole
+- **WHEN** a message fills the cells up to column 78 exactly at 80 columns
+- **THEN** it is drawn whole, and one cell more is cut with `…` at column 78
+
+#### Scenario: Spaces before the cut are trimmed
+- **WHEN** the cut falls right after a space
+- **THEN** the `…` follows the last letter, with no space before it
+
 ## MODIFIED Requirements
 
 ### Requirement: Alternate screen on enter and leave
