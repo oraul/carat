@@ -193,9 +193,9 @@ module EditorPluginsTest
 
     h = session(" hh")
     t.assert_equal({ "hello" => "hello 1" }, h.assembly.plugin_ui.segments, "greeting sets the status segment")
-    t.assert_equal("hello 1   1:1", h.status_row[-13, 13], "the segment shows on the status bar before the position")
+    t.assert_equal("hello 1       1:1", h.status_row[-17, 17], "the segment shows on the status bar before the position")
     h.type(" hh<C-w>v")
-    t.assert_equal("hello 2   1:1", h.row(22)[-13, 13], "the bar shows the segment")
+    t.assert_equal("hello 2       1:1", h.row(22)[-17, 17], "the bar shows the segment")
     t.assert_equal(h.row(22).index("hello"), h.row(22).rindex("hello"), "one bar under both windows shows it once")
     t.assert_equal("", h.message, "a window command clears the message")
 

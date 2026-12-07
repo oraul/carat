@@ -14,22 +14,30 @@ module Carat
   module Adapters
     # Paints the one status bar across a frame row, as Neovim's
     # laststatus=3, for the current window: the mode pill, the file with
-    # the modified icon, the git branch, and the diagnostics counts at the
-    # left; the plugins' segments, the progress of long work (its label, a
-    # dim ellipsis, and one spinner cell, once the work has run a moment),
-    # the lsp slot, the file type, the position, and the percent at the
-    # right end. The pill is PILL_CELLS cells for every mode, its name
-    # left-aligned from column 1, and the file stands at column 11, after
-    # PILL_GAP empty cells. Each other segment is its text with a space on
-    # each side, and one more cell before it where an independent group
-    # starts (GAP), so the bar has no separator glyphs: two cells between
-    # the position and the percent, three between the other groups. The
-    # bar shows seven kinds of segment: the pill, the file, the branch,
-    # the counts, the server, the file type only when no server names it,
-    # and the position; the percent only as NN%, never as All, Top, or
-    # Bot; and no encoding, carat reading only utf-8. A window that holds
-    # no file (a scratch list, the explorer) shows the pill, its name, and
-    # the branch. The file name and the position lead in StatusLine, bold; the
+    # the modified icon, and the diagnostics counts at the left; at the
+    # right end the progress of long work (its label, a dim ellipsis, and
+    # one spinner cell, once the work has run a moment) and the plugins'
+    # segments, which grow leftward, then the git branch (the reserved
+    # slot, and a plugin's segment at its priority, after the other
+    # plugins' segments), so that it holds its column whatever they show,
+    # then the lsp slot, the file type, the position, and the percent. The
+    # pill is PILL_CELLS cells for every mode, its name left-aligned from
+    # column 1, and the file stands at column 11, after PILL_GAP empty
+    # cells. The position stands in a field of POSITION_CELLS cells,
+    # right-aligned to cols - 7, and the percent in one of PERCENT_CELLS
+    # cells to cols - 2, reserved and blank when there is no percent, so
+    # that the segments before them hold still. Each other segment is its
+    # text with a space on each side, and one more cell before it where
+    # an independent group starts (GAP), so the bar has no separator
+    # glyphs: two cells between the position and the percent, three
+    # between the other groups, and the diagnostics counts one cell between
+    # an icon and its number and two between pairs. The bar shows seven
+    # kinds of segment: the pill, the file, the branch, the counts, the
+    # server, the file type only when no server names it, and the
+    # position; the percent only as NN%, never as All, Top, or Bot; and no
+    # encoding, carat reading only utf-8. A window that holds no file (a
+    # scratch list, the explorer) shows the pill, its name, and the
+    # branch. The file name and the position lead in StatusLine, bold; the
     # folder before the name, the branch, the plugins' segments, the
     # progress label, the server's name, the file type, and
     # the percent step back in StatusLineDim, the quiet PANEL_DIM text, so
@@ -51,8 +59,12 @@ module Carat
     # ellipsis; the bar keeps the text it cut for the link it last showed.
     #
     # When the segments are wider than the row, the one of lowest
-    # priority is dropped, the later one on a tie, until the rest fit;
-    # the mode and the file are never dropped but cut at the edge. The
+    # priority is weakened, the later one on a tie, until the rest fit,
+    # in one order: a plugin's segment, the file type, the server's name,
+    # the branch (cut to fit with a dim ellipsis, then gone), the progress
+    # (its label goes, its spinner cell stays), the percent, the counts,
+    # the position, and last the spinner cell; the mode and the file are
+    # never dropped but cut at the edge. The
     # widths are counted from the texts and digits and the pieces written
     # straight into the frame, the entries kept in integer arrays that
     # are refilled each time, so a bar costs no object per frame.
@@ -72,7 +84,22 @@ module Carat
 
       # The priority of each kind by its number; a plugin's segment has
       # its own.
-      PRIORITIES = [100, 90, 40, 70, 0, 60, 30, 80, 50, 35, 90, 25]
+      PRIORITIES = [100, 90, 40, 70, 0, 30, 20, 80, 55, 50, 90, 25]
+      # The priority a progress keeps once its label is gone and only the
+      # spinner cell stays, and what a cut branch adds to its own.
+      SPINNER_PRIORITY = 85
+      CUT_BONUS = 5
+
+      # The cells of the position's field, right-aligned, and of the
+      # percent's: both hold still whatever they read.
+      POSITION_CELLS = 7
+      PERCENT_CELLS = 3
+      # The fewest cells of a branch the bar keeps, its ellipsis counted,
+      # before it drops the branch whole.
+      MIN_BRANCH_CELLS = 5
+      # The cells of the progress when only its spinner stays: a space, the
+      # spinner, and a space.
+      SPINNER_CELLS = 3
 
       # The cells of the mode pill, whatever the mode: a space, the name
       # left-aligned, and the fill to the ninth cell.
@@ -103,6 +130,8 @@ module Carat
       # @rbs @widths: Array[Integer]
       # @rbs @priorities: Array[Integer]
       # @rbs @shown: Array[Integer]
+      # @rbs @full: Array[Integer]
+      # @rbs @cut: Array[Integer]
       # @rbs @plugin_index: Array[Integer]
       # @rbs @link_text: String
       # @rbs @link_links: Domain::ReadingLinks
@@ -119,6 +148,8 @@ module Carat
         @widths = []
         @priorities = []
         @shown = []
+        @full = []
+        @cut = []
         @plugin_index = []
         @link_text = ""
         @link_links = Domain::Buffer::NO_LINKS
@@ -139,7 +170,7 @@ module Carat
         right = 0
         i = 0
         while i < @kinds.length
-          if @shown[i] == 1
+          if @shown[i] != 0
             if left?(@kinds[i])
               x = paint_entry(frame, row, x, cols, i, state)
             else
@@ -151,7 +182,7 @@ module Carat
         x = cols - right if cols - right > x
         i = 0
         while i < @kinds.length
-          x = paint_entry(frame, row, x, cols, i, state) if @shown[i] == 1 && !left?(@kinds[i])
+          x = paint_entry(frame, row, x, cols, i, state) if @shown[i] != 0 && !left?(@kinds[i])
           i += 1
         end
       end
@@ -198,13 +229,18 @@ module Carat
       private
 
       # Fills the entries in order with each present segment's width and
-      # priority, all shown.
+      # priority, all shown: the left ones, then from the left of the right
+      # group the progress and the plugins' segments, which grow leftward,
+      # the branch and the plugins' segments at its priority, the server,
+      # the file type, and the fixed fields of the position and the percent.
       #: (Domain::EditorState) -> void
       def collect(state)
         @kinds.clear
         @widths.clear
         @priorities.clear
         @shown.clear
+        @full.clear
+        @cut.clear
         @plugin_index.clear
         window = state.window
         buffer = window.buffer
@@ -222,21 +258,33 @@ module Carat
           file += 1 + text_width(Domain::Icons.glyph("modified", set)) if buffer.modified?
           add(FILE, file, -1)
         end
-        add(BRANCH, text_width(Domain::Icons.glyph("git", set)) + text_width(slots.branch) + 3, -1) unless slots.branch.empty?
         add(DIAGNOSTICS, diagnostics_width(set), -1) if slots.diagnostics? && !scratch
+        add(PROGRESS, progress_width(state), -1) if slots.progress_shown?
         ui = @plugin_ui
         k = 0
         while k < ui.owners.length
-          add(PLUGIN, text_width(ui.text_at(k)) + 2, k)
+          add(PLUGIN, text_width(ui.text_at(k)) + 2, k) unless branch_segment?(k)
           k += 1
         end
-        add(PROGRESS, progress_width(state), -1) if slots.progress_shown?
+        unless slots.branch.empty?
+          cells = text_width(Domain::Icons.glyph("git", set)) + 1 + text_width(slots.branch)
+          add(BRANCH, cells + 2, -1)
+          @full[@full.length - 1] = cells
+        end
+        k = 0
+        while k < ui.owners.length
+          if branch_segment?(k)
+            cells = text_width(ui.text_at(k))
+            add(PLUGIN, cells + 2, k)
+            @full[@full.length - 1] = cells
+          end
+          k += 1
+        end
         add(LSP, lsp_width(set), -1) if slots.lsp? && !scratch
         add(FILETYPE, text_width(buffer.filetype) + 2, -1) unless reading || scratch || slots.lsp? || buffer.filetype.empty?
         cursor = window.cursor
-        add(POSITION, Domain::Frame.digits(cursor.row + 1) + Domain::Frame.digits(cursor.col + 1) + 3, -1) unless reading || scratch
-        percent = percent_of(window)
-        add(PERCENT, (percent >= 0 ? Domain::Frame.digits(percent) + 1 : 3) + 2, -1) if !scratch && (reading || percent >= 0)
+        add(POSITION, (position_cells(cursor) > POSITION_CELLS ? position_cells(cursor) : POSITION_CELLS) + 2, -1) unless reading || scratch
+        add(PERCENT, PERCENT_CELLS + 2, -1) unless scratch
       end
 
       #: (Integer, Integer, Integer) -> void
@@ -244,16 +292,32 @@ module Carat
         @kinds << kind
         @widths << (gap?(kind) ? width + GAP : width)
         @priorities << (plugin >= 0 ? @plugin_ui.priorities[plugin] : PRIORITIES[kind])
+        @full << 0
+        @cut << 0
         @shown << 1
         @plugin_index << plugin
       end
 
       # Whether the segment of the kind is drawn from the left, in order
-      # after the pill: the file or the reading label, the branch, and the
+      # after the pill: the file or the reading label, the link, and the
       # diagnostics; every other one is packed against the right end.
       #: (Integer) -> bool
       def left?(kind)
-        kind <= DIAGNOSTICS || kind == READING || kind == LINK
+        kind == MODE || kind == FILE || kind == DIAGNOSTICS || kind == READING || kind == LINK
+      end
+
+      # Whether plugin k's segment is the branch's: one at the branch's
+      # priority, as the git_signs plugin sets its own. It stands after the
+      # other plugins' segments, so they grow leftward of it and it holds.
+      #: (Integer) -> bool
+      def branch_segment?(k)
+        @plugin_ui.priorities[k] == PRIORITIES[BRANCH]
+      end
+
+      # The cells of the position's text, row:col from 1.
+      #: (Domain::Cursor) -> Integer
+      def position_cells(cursor)
+        Domain::Frame.digits(cursor.row + 1) + Domain::Frame.digits(cursor.col + 1) + 1
       end
 
       # Whether a segment of the kind starts an independent group, so a
@@ -265,8 +329,12 @@ module Carat
         kind != MODE && kind != FILE && kind != PERCENT && kind != READING
       end
 
-      # Drops the entry of lowest priority, the later one on a tie, while
-      # the shown ones are wider than cols; never the mode or the file.
+      # Weakens the entry of lowest priority, the later one on a tie, while
+      # the shown ones are wider than cols; never the mode or the file. The
+      # order is the priorities': the plugins' segments of 10, the file
+      # type, the server, the branch (cut to fit with a dim ellipsis before
+      # it goes), the progress (its label goes, the spinner cell stays), the
+      # counts, the percent, the position.
       #: (Integer) -> void
       def fit(cols)
         total = 0
@@ -279,14 +347,37 @@ module Carat
           lowest = -1
           i = 0
           while i < @kinds.length
-            if @shown[i] == 1 && @kinds[i] > FILE
+            if @shown[i] != 0 && @kinds[i] > FILE
               lowest = i if lowest < 0 || @priorities[i] <= @priorities[lowest]
             end
             i += 1
           end
           return if lowest < 0
-          @shown[lowest] = 0
-          total -= @widths[lowest]
+          before = @widths[lowest]
+          weaken(lowest, total - cols)
+          total -= before - @widths[lowest]
+        end
+      end
+
+      # One step down for entry i, over cells too wide: a branch is cut
+      # to the cells that fit, a progress loses its label, anything else
+      # goes.
+      #: (Integer, Integer) -> void
+      def weaken(i, over)
+        full = @full[i]
+        if full > 0 && @cut[i] == 0 && full > MIN_BRANCH_CELLS
+          keep = full - over
+          keep = MIN_BRANCH_CELLS if keep < MIN_BRANCH_CELLS
+          @cut[i] = keep
+          @widths[i] -= full - keep
+          @priorities[i] += CUT_BONUS
+        elsif @kinds[i] == PROGRESS && @shown[i] == 1
+          @shown[i] = 2
+          @widths[i] = GAP + SPINNER_CELLS
+          @priorities[i] = SPINNER_PRIORITY
+        else
+          @shown[i] = 0
+          @widths[i] = 0
         end
       end
 
@@ -330,23 +421,32 @@ module Carat
         elsif kind == BRANCH
           hl = Domain::Highlight::STATUS_DIM
           x = frame.put_within(row, x, " ", hl, limit)
-          x = frame.put_within(row, x, Domain::Icons.glyph("git", set), hl, limit)
-          x = frame.put_within(row, x, " ", hl, limit)
-          x = frame.put_within(row, x, slots.branch, hl, limit)
+          stop = cut_limit(x, limit, i, set)
+          x = frame.put_within(row, x, Domain::Icons.glyph("git", set), hl, stop)
+          x = frame.put_within(row, x, " ", hl, stop)
+          x = frame.put_within(row, x, slots.branch, hl, stop)
+          x = paint_cut(frame, row, x, limit, i, set)
         elsif kind == DIAGNOSTICS
-          x = paint_count(frame, row, x, limit, slots.errors, "error", Domain::Highlight::STATUS_DIAGNOSTIC_ERROR, set)
-          x = paint_count(frame, row, x, limit, slots.warnings, "warning", Domain::Highlight::STATUS_DIAGNOSTIC_WARN, set)
-          x = paint_count(frame, row, x, limit, slots.infos, "info", Domain::Highlight::STATUS_DIAGNOSTIC_INFO, set)
-          x = paint_count(frame, row, x, limit, slots.hints, "hint", Domain::Highlight::STATUS_DIAGNOSTIC_HINT, set)
+          x = frame.put_within(row, x, " ", first_count_group, limit)
+          x = paint_count(frame, row, x, limit, slots.errors, "error", Domain::Highlight::STATUS_DIAGNOSTIC_ERROR, set, false)
+          x = paint_count(frame, row, x, limit, slots.warnings, "warning", Domain::Highlight::STATUS_DIAGNOSTIC_WARN, set, slots.errors > 0)
+          x = paint_count(frame, row, x, limit, slots.infos, "info", Domain::Highlight::STATUS_DIAGNOSTIC_INFO, set, slots.errors > 0 || slots.warnings > 0)
+          x = paint_count(frame, row, x, limit, slots.hints, "hint", Domain::Highlight::STATUS_DIAGNOSTIC_HINT, set, slots.errors > 0 || slots.warnings > 0 || slots.infos > 0)
           hl = last_count_group
         elsif kind == PLUGIN
           hl = Domain::Highlight::STATUS_DIM
           x = frame.put_within(row, x, " ", hl, limit)
-          x = frame.put_within(row, x, @plugin_ui.text_at(@plugin_index[i]), hl, limit)
+          x = frame.put_within(row, x, @plugin_ui.text_at(@plugin_index[i]), hl, cut_limit(x, limit, i, set))
+          x = paint_cut(frame, row, x, limit, i, set)
         elsif kind == PROGRESS
           x = frame.put_within(row, x, " ", hl, limit)
-          x = frame.put_within(row, x, slots.progress_label, @plain ? hl : Domain::Highlight::STATUS_DIM, limit)
-          x = paint_spinner(frame, row, x, limit, set == "ascii" || @plain, state.options.reducedmotion)
+          ascii = set == "ascii" || @plain
+          if @shown[i] == 1
+            x = frame.put_within(row, x, slots.progress_label, @plain ? hl : Domain::Highlight::STATUS_DIM, limit)
+            x = paint_spinner(frame, row, x, limit, ascii, state.options.reducedmotion)
+          else
+            x = paint_spinner_cell(frame, row, x, limit, ascii, state.options.reducedmotion)
+          end
         elsif kind == LSP
           x = paint_lsp(frame, row, x, limit, set)
           hl = StatusBar.lsp_group(slots.lsp_state)
@@ -357,18 +457,34 @@ module Carat
         elsif kind == POSITION
           cursor = window.cursor
           x = frame.put_within(row, x, " ", hl, limit)
+          pad = POSITION_CELLS - position_cells(cursor)
+          while pad > 0
+            x = frame.put_within(row, x, " ", hl, limit)
+            pad -= 1
+          end
           x = frame.put_digits_within(row, x, cursor.row + 1, hl, limit)
           x = frame.put_within(row, x, ":", hl, limit)
           x = frame.put_digits_within(row, x, cursor.col + 1, hl, limit)
         else
-          hl = Domain::Highlight::STATUS_DIM
-          x = frame.put_within(row, x, " ", hl, limit)
           percent = percent_of(window)
+          hl = percent < 0 && !buffer.reading? ? Domain::Highlight::STATUS : Domain::Highlight::STATUS_DIM
+          x = frame.put_within(row, x, " ", hl, limit)
           if percent >= 0
+            pad = PERCENT_CELLS - 1 - Domain::Frame.digits(percent)
+            while pad > 0
+              x = frame.put_within(row, x, " ", hl, limit)
+              pad -= 1
+            end
             x = frame.put_digits_within(row, x, percent, hl, limit)
             x = frame.put_within(row, x, "%", hl, limit)
-          else
+          elsif buffer.reading?
             x = frame.put_within(row, x, percent_word(window), hl, limit)
+          else
+            pad = PERCENT_CELLS
+            while pad > 0
+              x = frame.put_within(row, x, " ", hl, limit)
+              pad -= 1
+            end
           end
         end
         frame.put_within(row, x, " ", hl, limit)
@@ -493,21 +609,57 @@ module Carat
         quiet = @plain ? Domain::Highlight::STATUS : Domain::Highlight::STATUS_DIM
         x = frame.put_within(row, x, ascii ? ELLIPSIS_ASCII : ELLIPSIS, quiet, limit)
         x = frame.put_within(row, x, " ", Domain::Highlight::STATUS, limit)
+        paint_spinner_cell(frame, row, x, limit, ascii, steady)
+      end
+
+      # The spinner cell alone from x, as it is after the label has gone:
+      # the frame of the clock's time, in the same groups as with a label.
+      #: (Domain::Frame, Integer, Integer, Integer, bool, bool) -> Integer
+      def paint_spinner_cell(frame, row, x, limit, ascii, steady)
         tick = @slots.progress_frame(steady)
         glyphs = ascii ? SPINNER_ASCII : SPINNER
         group = @plain ? Domain::Highlight::STATUS : Domain::Highlight::STATUS_LSP_STARTING
         frame.put_within(row, x, glyphs[(tick < 0 ? 0 : tick) % glyphs.length], group, limit)
       end
 
-      # One diagnostics count above zero as a space, its icon, a space, and
-      # the number, in its group; nothing for zero.
-      #: (Domain::Frame, Integer, Integer, Integer, Integer, String, Integer, String) -> Integer
-      def paint_count(frame, row, x, limit, count, icon, hl, set)
+      # The column a segment's text stops at when entry i was cut: its
+      # kept cells, less the ellipsis; limit when it was not cut.
+      #: (Integer, Integer, Integer, String) -> Integer
+      def cut_limit(x, limit, i, set)
+        return limit if @cut[i] == 0
+        stop = x + @cut[i] - text_width(set == "ascii" ? ELLIPSIS_ASCII : ELLIPSIS)
+        stop < limit ? stop : limit
+      end
+
+      # The dim ellipsis a cut segment ends in, after its text at x;
+      # returns the column after it, the closing space left to the caller.
+      #: (Domain::Frame, Integer, Integer, Integer, Integer, String) -> Integer
+      def paint_cut(frame, row, x, limit, i, set)
+        return x if @cut[i] == 0
+        frame.put_within(row, x, set == "ascii" ? ELLIPSIS_ASCII : ELLIPSIS, Domain::Highlight::STATUS_DIM, limit)
+      end
+
+      # One diagnostics count above zero as its icon, a space, and the
+      # number, in its group, two cells after the one before it; nothing
+      # for zero.
+      #: (Domain::Frame, Integer, Integer, Integer, Integer, String, Integer, String, bool) -> Integer
+      def paint_count(frame, row, x, limit, count, icon, hl, set, after_one)
         return x if count <= 0
-        x = frame.put_within(row, x, " ", hl, limit)
+        x = frame.put_within(row, x, "  ", Domain::Highlight::STATUS, limit) if after_one
         x = frame.put_within(row, x, Domain::Icons.glyph(icon, set), hl, limit)
         x = frame.put_within(row, x, " ", hl, limit)
         frame.put_digits_within(row, x, count, hl, limit)
+      end
+
+      # The group of the first count above zero, which the diagnostics
+      # segment's opening space takes.
+      #: () -> Integer
+      def first_count_group
+        slots = @slots
+        return Domain::Highlight::STATUS_DIAGNOSTIC_ERROR if slots.errors > 0
+        return Domain::Highlight::STATUS_DIAGNOSTIC_WARN if slots.warnings > 0
+        return Domain::Highlight::STATUS_DIAGNOSTIC_INFO if slots.infos > 0
+        Domain::Highlight::STATUS_DIAGNOSTIC_HINT
       end
 
       # The group of the last count above zero, which the diagnostics
@@ -521,16 +673,19 @@ module Carat
         Domain::Highlight::STATUS_DIAGNOSTIC_ERROR
       end
 
+      # The cells of the counts: a space, each count above zero as its icon,
+      # a space, and its number, two cells between the pairs, and a space.
       #: (String) -> Integer
       def diagnostics_width(set)
         slots = @slots
-        count_width(slots.errors, "error", set) + count_width(slots.warnings, "warning", set) + count_width(slots.infos, "info", set) + count_width(slots.hints, "hint", set) + 1
+        shown = (slots.errors > 0 ? 1 : 0) + (slots.warnings > 0 ? 1 : 0) + (slots.infos > 0 ? 1 : 0) + (slots.hints > 0 ? 1 : 0)
+        count_width(slots.errors, "error", set) + count_width(slots.warnings, "warning", set) + count_width(slots.infos, "info", set) + count_width(slots.hints, "hint", set) + 2 * (shown > 1 ? shown - 1 : 0) + 2
       end
 
       #: (Integer, String, String) -> Integer
       def count_width(count, icon, set)
         return 0 if count <= 0
-        text_width(Domain::Icons.glyph(icon, set)) + Domain::Frame.digits(count) + 2
+        text_width(Domain::Icons.glyph(icon, set)) + Domain::Frame.digits(count) + 1
       end
 
       # The path, the scratch title, or [No Name].
