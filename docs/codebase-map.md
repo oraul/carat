@@ -1196,6 +1196,8 @@ Rules: docs/conventions.md Testing.
 - `test/domain_plugin_manifest.rb`
 - `test/editor_empty_states.rb`
 - `test/editor_explorer.rb`
+- `test/editor_panel_width_explorer.rb`
+- `test/editor_side_width.rb`
 - `test/editor_finder.rb`
 - `test/editor_finder_grep.rb`
 - `test/editor_finder_grep_cancel.rb`

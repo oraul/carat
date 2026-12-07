@@ -865,7 +865,7 @@ module Carat
 
       # Plugins: plugin.<name>.enabled and plugin.<name>.<option>.
       plugin.explorer.enabled true
-      plugin.explorer.width 30
+      plugin.explorer.width 0
       plugin.explorer.side left
       plugin.explorer.show_hidden false
       plugin.explorer.ignore .git build tmp

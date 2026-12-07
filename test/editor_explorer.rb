@@ -24,7 +24,7 @@ module EditorExplorerTest
 
   # The shipped configuration with the icon set and further lines.
   def self.config_with(icons, more)
-    Carat::Doubles::FixedConfig.with("option.icons #{icons}\n#{more}")
+    Carat::Doubles::FixedConfig.with("option.icons #{icons}\nplugin.explorer.width 30\n#{more}")
   end
 
   # An editor with the registry's plugins over the disk, on path, with the

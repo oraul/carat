@@ -27,7 +27,7 @@ module EditorExplorerGitRerootTest
     files.put("c.txt", "c\n")
     files.put("d.txt", "d\n")
     files.put("docs/guide.md", "guide\n")
-    config = Carat::Doubles::FixedConfig.with_user("option.icons ascii\n#{trusted ? "language.trusted_roots /project\n" : ""}")
+    config = Carat::Doubles::FixedConfig.with_user("option.icons ascii\nplugin.explorer.width 30\n#{trusted ? "language.trusted_roots /project\n" : ""}")
     h = Carat::Doubles::EditorHarness.new(files: files, config: config, rows: 24, cols: 80, plugins: [Carat::Plugins::Explorer::Plugin.new])
     h.processes.install("git")
     h.processes.script(TOPLEVEL, "/project\n")

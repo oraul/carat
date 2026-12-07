@@ -577,7 +577,7 @@ The built-in `explorer` plugin is Carat's own, not part of Neovim; its keys foll
 
 | Keys | Where | Action name | Behavior |
 | --- | --- | --- | --- |
-| `<leader>e`, `:Explorer` | normal mode | `plugin.explorer.toggle` | Open the tree in the left sidebar slot (the right one with `plugin.explorer.side right`) at `plugin.explorer.width` unless the slot's width option is set, focus it when it is open or its slot is hidden, close it when it is current |
+| `<leader>e`, `:Explorer` | normal mode | `plugin.explorer.toggle` | Open the tree in the left sidebar slot (the right one with `plugin.explorer.side right`) at `plugin.explorer.width` (0, the default, is clamp(cols - 87, 24, 36) cells: 24 at 80 columns, 33 at 120, 36 at 160, plus the layout's edge cell) unless the slot's width option is set, focus it when it is open or its slot is hidden, close it when it is current |
 | `:ExplorerFind` | command line | none | Open or focus the tree with the current file revealed and the cursor on it |
 | `l` | tree | `plugin.explorer.open` | Open the file in the previously used file window, or expand the directory and leave an expanded one expanded |
 | `h` | tree | `plugin.explorer.collapse` | Collapse the directory, or go to the parent's line |
@@ -611,7 +611,7 @@ Inside a git repository under a root of `language.trusted_roots` the tree shows 
 The tree draws its folders and file types with the icons of Icons and Nerd Fonts, so it reads well with or without a Nerd Font. Its options live in your configuration:
 
 ```
-plugin.explorer.width 30
+plugin.explorer.width 0
 plugin.explorer.side left
 plugin.explorer.show_hidden false
 plugin.explorer.ignore .git build tmp
@@ -748,7 +748,7 @@ Carat's own, in place of the sidebar and panel plugins Neovim users add. Each ta
 | left sidebar | none | A view at side `left`, such as the explorer, at the tab page's left edge, full height | `E36: Not enough room` | `editor_slots`, `editor_plugins`, `domain_layout` |
 | right sidebar | none | A view at side `right` at the right edge, full height | `E36: Not enough room` | `editor_plugins`, `domain_layout` |
 | bottom panel | none | A view at side `bottom` (plugin API 2.4) across the bottom between the sidebars | `E36: Not enough room` | `editor_plugins`, `domain_layout` |
-| `option.layout.left_width`, `option.layout.right_width` | none | The sidebar's width in columns, 0 to 500, 0 by default: 0 keeps the width the view asks for (`plugin.explorer.width`) | `file:line: option.layout.left_width takes a number from 0 to 500` | `editor_slots`, `editor_plugins`, `domain_options_config` |
+| `option.layout.left_width`, `option.layout.right_width` | none | The sidebar's width in columns, 0 to 500, 0 by default: 0 keeps the width the view asks for (`plugin.explorer.width`, itself 0 for clamp(cols - 87, 24, 36) cells) | `file:line: option.layout.left_width takes a number from 0 to 500` | `editor_slots`, `editor_plugins`, `domain_options_config` |
 | `option.layout.panel_height` | none | The panel's height in rows, header and status row included, 0 to 500, 0 by default keeping the view's | `file:line: option.layout.panel_height takes a number from 0 to 500` | `editor_plugins`, `domain_options_config` |
 | `<leader>ls` | `layout.toggle_sidebar` | Hide the left sidebar, its view and cursor kept, another window current if it was; again, show it with its size, the focus staying; its plugin opening the view shows it too | `No view in the left sidebar`; `E444: Cannot close last window` | `editor_slots` |
 | `<leader>lr` | `layout.toggle_right_sidebar` | The same for the right sidebar | `No view in the right sidebar` | `editor_slots` |

@@ -96,7 +96,7 @@ module Carat
             commands: { "Explorer" => "", "ExplorerFind" => "" },
             bindings: ["keymap.normal <leader>e plugin.explorer.toggle"],
             events: ["buffer_open", "window_focus", "cursor_move"],
-            options: ["plugin.explorer.width 30", "plugin.explorer.side left", "plugin.explorer.show_hidden false", "plugin.explorer.ignore .git build tmp"],
+            options: ["plugin.explorer.width 0", "plugin.explorer.side left", "plugin.explorer.show_hidden false", "plugin.explorer.ignore .git build tmp"],
             option_types: { "width" => "integer", "side" => "string", "show_hidden" => "bool", "ignore" => "list" },
             filetypes: ["explorer"]
           )
@@ -714,7 +714,9 @@ module Carat
         #: (Carat::PluginApi::Host) -> Integer
         def width(host)
           value = host.option("width").text.to_i
-          value > 0 ? value : 30
+          return value if value > 0
+          ruled = host.side_width(side(host))
+          ruled.ok ? ruled.number : 30
         end
 
         #: (Carat::PluginApi::Host) -> String

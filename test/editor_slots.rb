@@ -21,7 +21,7 @@ module EditorSlotsTest
   # An editor on a.md with the registry's plugins, the ascii icons, and
   # the further configuration lines.
   def self.editor(more)
-    config = Carat::Doubles::FixedConfig.with("option.icons ascii\n#{more}")
+    config = Carat::Doubles::FixedConfig.with("option.icons ascii\nplugin.explorer.width 30\n#{more}")
     h = Carat::Doubles::EditorHarness.new(files: disk, config: config, rows: 24, cols: 80, plugins: Carat::Plugins::Registry.all)
     h.open("a.md")
     h

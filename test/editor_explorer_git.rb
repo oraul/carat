@@ -101,7 +101,7 @@ module EditorExplorerGitTest
   # The configuration with the icons ascii and /project trusted or not.
   #: (bool) -> Carat::Domain::Config
   def self.config(trusted)
-    Carat::Doubles::FixedConfig.with_user("option.icons ascii\n#{trusted ? "language.trusted_roots /project\n" : ""}")
+    Carat::Doubles::FixedConfig.with_user("option.icons ascii\nplugin.explorer.width 30\n#{trusted ? "language.trusted_roots /project\n" : ""}")
   end
 
   # An editor with the explorer alone over the disk, on a.md, git
