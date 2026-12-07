@@ -1,0 +1,16 @@
+ok   three notices are one frame of one width, joined by tee rows, rows 1 to 7 at 80
+ok   the frame's right border is on col cols - 2 at 80
+ok   the cells beside the frame stay free at 80
+ok   only the last notice closes the frame with a bottom corner at 80
+ok   a long notice's frame is 40 cells wide, cols 39 to 78 at 80
+ok   three notices are one frame of one width, joined by tee rows, rows 1 to 7 at 120
+ok   the frame's right border is on col cols - 2 at 120
+ok   the cells beside the frame stay free at 120
+ok   only the last notice closes the frame with a bottom corner at 120
+ok   a long notice's frame is 60 cells wide, cols 59 to 118 at 120
+ok   three notices are one frame of one width, joined by tee rows, rows 1 to 7 at 160
+ok   the frame's right border is on col cols - 2 at 160
+ok   the cells beside the frame stay free at 160
+ok   only the last notice closes the frame with a bottom corner at 160
+ok   a long notice's frame is 60 cells wide, cols 99 to 158 at 160
+adapters_notice_frame: 15 passed, 0 failed
