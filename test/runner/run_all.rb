@@ -22,6 +22,7 @@ require_relative "../adapters_idle_keys"
 require_relative "../adapters_idle_tasks"
 require_relative "../adapters_indent_guides"
 require_relative "../adapters_input_controller_background"
+require_relative "../adapters_message_edge"
 require_relative "../adapters_reading_ruler"
 require_relative "../adapters_selected_row"
 require_relative "../adapters_status_fields"
@@ -319,6 +320,7 @@ when "adapters_idle_keys" then AdaptersIdleKeysTest.main
 when "adapters_idle_tasks" then AdaptersIdleTasksTest.main
 when "adapters_indent_guides" then AdaptersIndentGuidesTest.main
 when "adapters_input_controller_background" then AdaptersInputControllerBackgroundTest.main
+when "adapters_message_edge" then AdaptersMessageEdgeTest.main
 when "adapters_selected_row" then AdaptersSelectedRowTest.main
 when "adapters_status_fields" then AdaptersStatusFieldsTest.main
 when "adapters_whitespace_marks" then AdaptersWhitespaceMarksTest.main

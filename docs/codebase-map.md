@@ -1167,6 +1167,7 @@ Rules: docs/conventions.md Testing.
 - `test/domain_icons_nerd_kinds.rb`
 - `test/domain_theme_icons.rb`
 - `test/adapters_status_fields.rb`
+- `test/adapters_message_edge.rb`
 
 ### Plugin tests
 
