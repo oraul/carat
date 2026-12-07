@@ -113,7 +113,7 @@ module EditorMessagesTest
     notify(h, "disk almost full", D::MessageHistory::WARNING)
     t.assert_equal(["╭ ▲ ───────────────╮", "│ disk almost full │", "╰──────────────────╯"], [h.row(0)[39, 20], h.row(1)[39, 20], h.row(2)[39, 20]], "a warning box ends one column before the right edge")
     t.assert_equal([59, "line 2 of the fi"], [h.row(1).rstrip.length, h.row(1)[6, 16]], "the last column and the window beside the box are kept")
-    t.assert_equal([H::FLOAT_BORDER, H::DIAGNOSTIC_WARN, H::DIAGNOSTIC_WARN, H::NORMAL_FLOAT], [h.frame.hl_at(0, 39), h.frame.hl_at(0, 40), h.frame.hl_at(0, 41), h.frame.hl_at(1, 41)], "the border, the glyph in its severity's group, the text in NormalFloat")
+    t.assert_equal([H::FLOAT_BORDER, H::DIAGNOSTIC_WARN + H::FLOAT_LAYER, H::DIAGNOSTIC_WARN + H::FLOAT_LAYER, H::NORMAL_FLOAT], [h.frame.hl_at(0, 39), h.frame.hl_at(0, 40), h.frame.hl_at(0, 41), h.frame.hl_at(1, 41)], "the border, the glyph in its severity's group on FLOAT, the text in NormalFloat")
     t.assert_equal(0, h.state.message_history.to_s.index("disk almost full"), "a notification is kept in the history")
 
     # Keys go on under a notification, and the screen equals a full repaint.

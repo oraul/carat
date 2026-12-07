@@ -338,7 +338,7 @@ module Carat
             paint_rule(frame, r, left, last, border)
           end
           level = @notices.level_at(n)
-          paint_title(frame, r, left, last, @notice_glyphs[level], plain ? Domain::Highlight::NORMAL : notice_group(level))
+          paint_title(frame, r, left, last, @notice_glyphs[level], plain ? Domain::Highlight::NORMAL : notice_group(level) + Domain::Highlight::FLOAT_LAYER)
         elsif r == top + NOTICE_HEIGHT
           paint_edge(frame, r, left, last, -1, r, border, @border)
         else
@@ -397,7 +397,8 @@ module Carat
         frame.code_at(r, col) == opposite && frame.hl_at(r, col) == hl
       end
 
-      # The diagnostic group of a notification level's title.
+      # The diagnostic group of a notification level's title, before its
+      # float layer, which puts it on the float's fill.
       #: (Integer) -> Integer
       def notice_group(level)
         return Domain::Highlight::DIAGNOSTIC_ERROR if level == Domain::MessageHistory::ERROR

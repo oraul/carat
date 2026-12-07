@@ -18,7 +18,7 @@ ok   several entries are listed in order with the hit-enter prompt
 ok   the refusal is an error
 ok   a warning box ends one column before the right edge
 ok   the last column and the window beside the box are kept
-ok   the border, the glyph in its severity's group, the text in NormalFloat
+ok   the border, the glyph in its severity's group on FLOAT, the text in NormalFloat
 ok   a notification is kept in the history
 ok   keys move the cursor and the box stays
 ok   a scroll under the box keeps it drawn

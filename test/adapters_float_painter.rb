@@ -141,7 +141,7 @@ module AdaptersFloatPainterTest
     t.assert_equal("//// │ one      │///", partial_rows, "with full off only a row painted again is painted")
     t.assert_equal([H::FLOAT_BORDER, H::FLOAT_TITLE, H::NORMAL_FLOAT], groups("float", [3, 1, 3, 3, 4, 3]), "a float's corner in FloatBorder, its title in FloatTitle, its text in NormalFloat")
     t.assert_equal([H::FLOAT_TITLE, H::FLOAT_TITLE, H::FLOAT_TITLE, H::MESSAGE_DIM + H::FLOAT_LAYER, H::MESSAGE_DIM + H::FLOAT_LAYER, H::FLOAT_TITLE], count_groups, "a float title's count is dim: the name and its blanks in FloatTitle, the count in MsgDim")
-    t.assert_equal([H::FLOAT_BORDER, H::DIAGNOSTIC_WARN, H::NORMAL_FLOAT], groups("notice", [0, 20, 0, 22, 1, 22]), "a notification's corner in FloatBorder, its glyph in DiagnosticWarn, its text in NormalFloat")
+    t.assert_equal([H::FLOAT_BORDER, H::DIAGNOSTIC_WARN + H::FLOAT_LAYER, H::NORMAL_FLOAT], groups("notice", [0, 20, 0, 22, 1, 22]), "a notification's corner in FloatBorder, its glyph in DiagnosticWarn on FLOAT, its text in NormalFloat")
     t.assert_equal([H::NORMAL, H::NORMAL, H::NORMAL], groups("plain", [0, 20, 0, 25, 1, 22]), "a plain notification all in Normal")
     t.assert_equal([false, true, true], [setup(false, false, false, "unicode").painter.boxes?(D::FloatLayer.new), setup(false, true, false, "unicode").painter.boxes?(D::FloatLayer.new), setup(true, false, false, "unicode").painter.boxes?(setup(true, false, false, "unicode").floats)], "boxes? with no float and no notification, with a notification, with a float")
 
