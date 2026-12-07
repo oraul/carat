@@ -1,0 +1,26 @@
+ok   the menu is framed and its border is the word's column less 6 at 80
+ok   the frame is drawn in the border group at 80
+ok   the frame's top border is on the row under the cursor row at 80
+ok   the selected row has its pad and space empty, the kind at b+4, the label at b+6 at 80
+ok   the bar stands at b+2 in the selected mark group, the padding empty at 80
+ok   the other rows have their bar column empty, the kind at b+4, the label at b+6 at 80
+ok   the cell before the right border stays empty at 80
+ok   the menu is framed and its border is the word's column less 6 at 120
+ok   the frame is drawn in the border group at 120
+ok   the frame's top border is on the row under the cursor row at 120
+ok   the selected row has its pad and space empty, the kind at b+4, the label at b+6 at 120
+ok   the bar stands at b+2 in the selected mark group, the padding empty at 120
+ok   the other rows have their bar column empty, the kind at b+4, the label at b+6 at 120
+ok   the cell before the right border stays empty at 120
+ok   the menu is framed and its border is the word's column less 6 at 160
+ok   the frame is drawn in the border group at 160
+ok   the frame's top border is on the row under the cursor row at 160
+ok   the selected row has its pad and space empty, the kind at b+4, the label at b+6 at 160
+ok   the bar stands at b+2 in the selected mark group, the padding empty at 160
+ok   the other rows have their bar column empty, the kind at b+4, the label at b+6 at 160
+ok   the cell before the right border stays empty at 160
+ok   with the border pushed to column 1 the label shifts right to column 7
+ok   on the last text row the framed menu ends on the row above the cursor at 80
+ok   on the last text row the framed menu ends on the row above the cursor at 120
+ok   on the last text row the framed menu ends on the row above the cursor at 160
+editor_completion_frame: 25 passed, 0 failed

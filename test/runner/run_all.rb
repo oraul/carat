@@ -164,6 +164,7 @@ require_relative "../editor_cmdline_edit"
 require_relative "../editor_colorscheme"
 require_relative "../editor_comments"
 require_relative "../editor_completion"
+require_relative "../editor_completion_frame"
 require_relative "../editor_empty_states"
 require_relative "../editor_ex_marks"
 require_relative "../editor_ex_offsets"
@@ -475,6 +476,7 @@ when "editor_cmdline_edit" then EditorCmdlineEditTest.main
 when "editor_colorscheme" then EditorColorschemeTest.main
 when "editor_comments" then EditorCommentsTest.main
 when "editor_completion" then EditorCompletionTest.main
+when "editor_completion_frame" then EditorCompletionFrameTest.main
 when "editor_empty_states" then EditorEmptyStatesTest.main
 when "editor_ex_marks" then EditorExMarksTest.main
 when "editor_ex_offsets" then EditorExOffsetsTest.main
