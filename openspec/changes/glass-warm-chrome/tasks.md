@@ -50,3 +50,7 @@
 
 - [x] 11.1 compatibility.md still says a buffer with no signs has no sign column (finding: compatibility.md still says a buffer with no signs has no sign column) [review] (test: sh tools/glass_warm_review_test.sh signcolumn)
 - [x] 11.2 compatibility.md cursor-shape sentence omits the hit-enter question's bar cursor (finding: compatibility.md cursor-shape sentence omits the hit-enter question's bar cursor) [review] (test: sh tools/glass_warm_review_test.sh cursorshape)
+
+## 12. Review findings (round 4)
+
+- [ ] 12.1 plugins.md still lists the old editor segment priorities and the encoding (finding: plugins.md still lists the old editor segment priorities and the encoding) [review] (test: sh tools/glass_warm_review_test.sh plugins)
