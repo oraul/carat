@@ -141,11 +141,14 @@ module Carat
         end
         out << "\e[0m" if @hl >= 0
         position(out, frame.cursor_row, frame.cursor_col)
-        if frame.cursor_shape != @shape
-          out << shape_sequence(frame.cursor_shape)
-          @shape = frame.cursor_shape
+        shape = frame.cursor_shape
+        if shape != :hidden
+          if shape != @shape
+            out << shape_sequence(shape)
+            @shape = shape
+          end
+          out << "\e[?25h"
         end
-        out << "\e[?25h"
         out << SYNC_END
         @terminal.write(out)
         @shadow = frame

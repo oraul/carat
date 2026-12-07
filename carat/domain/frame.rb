@@ -11,8 +11,8 @@ module Carat
     # the code point, its display width (2 for the first cell of a wide
     # character, 0 for the continuation cell after it, which holds code
     # 0), and the highlight group id, plus Highlight::CURSOR_LINE_LAYER on
-    # the cursor line. The cursor shape is :block, :bar, or :underline.
-    # Integers only, so a frame never
+    # the cursor line. The cursor shape is :block, :bar, :underline, or
+    # :hidden for no cursor. Integers only, so a frame never
     # aliases a buffer line's storage and Spinel reads every cell unboxed.
     #
     # A frame also says how it differs from the frame it was drawn after,

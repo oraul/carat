@@ -332,6 +332,8 @@ module Carat
           back.mark_all_dirty
         end
         place_cursor(back, state, options, tabstop, visual, rows, cols)
+        # The start screen is a reading surface: no cursor stands on it.
+        back.cursor_shape = :hidden if start
         if listed
           back.cursor_row = rows - 1
           back.cursor_col = clamp(HIT_ENTER.length, cols - 1)
