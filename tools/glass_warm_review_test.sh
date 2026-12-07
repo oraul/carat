@@ -1,9 +1,11 @@
 #!/bin/sh
 # Tests the wording of the review findings of the glass-warm-chrome change: docs/compatibility.md no
 # longer says the message row shows a visual-mode indicator or that the status bar shows an encoding,
-# and docs/design.md gives the status bar's one drop order. It reads docs/compatibility.md and docs/design.md. tools/tools_test.sh runs only its refusals, in an empty directory.
+# docs/design.md gives the status bar's one drop order, and docs/compatibility.md tells the always-on
+# sign column. It reads
+# docs/compatibility.md and docs/design.md. tools/tools_test.sh runs only its refusals, in an empty directory.
 # It pins the wording by design, red before the text is fixed; a reworded file updates its anchors.
-# Usage: sh tools/glass_warm_review_test.sh [GROUP...]   with no group, every group runs; groups: visual drop encoding
+# Usage: sh tools/glass_warm_review_test.sh [GROUP...]   with no group, every group runs; groups: visual drop encoding signcolumn
 set -u
 COMPAT=docs/compatibility.md
 DESIGN=docs/design.md
@@ -57,12 +59,23 @@ group_encoding() {
   says "the palette paragraph" "the file's folder, the branch, the server's name, the file type, and the percent step back" "$whole"
 }
 
-groups=${*:-visual drop encoding}
+# group_signcolumn: the sign column paragraph of docs/compatibility.md says an editing window always
+# has the one-cell column and a scratch buffer only while it has signs, and the diagnostic message
+# is cut at the window's edge or at cols - 2 when the window reaches the last column.
+group_signcolumn() {
+  whole=$(cat "$COMPAT" 2>/dev/null)
+  unsays "the sign column paragraph" "a buffer with no signs has none" "$whole"
+  says "the sign column paragraph" "The sign column of an editing window is always there and one cell wide, as Neovim draws \`signcolumn=yes:1\`, where its default \`auto\` takes two, so the code starts at x + 6 and the first sign shifts nothing; a plugin's scratch buffer has it only while it has signs" "$whole"
+  says "the sign column paragraph" "cut with \`…\` at the window's edge, or at \`cols - 2\` when the window reaches the last column" "$whole"
+}
+
+groups=${*:-visual drop encoding signcolumn}
 for g in $groups; do
   case $g in
     visual) group_visual ;;
     drop) group_drop ;;
     encoding) group_encoding ;;
+    signcolumn) group_signcolumn ;;
     *) echo "unknown group: $g"; exit 2 ;;
   esac
 done
