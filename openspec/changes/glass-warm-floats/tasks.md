@@ -23,7 +23,7 @@
 ## 5. The depth step (sprint task 3)
 
 - [x] 5.1 Draw a depth step in SHADOW under modal floats only, the float one column and one row smaller [sprint 3] (test: make test-one T=test/adapters_depth_step.rb)
-- [ ] 5.2 Reword design.md's no-shadows rule to the narrowed depth step [sprint 3] (test: sh tools/glass_warm_floats_test.sh shadow)
+- [x] 5.2 Reword design.md's no-shadows rule to the narrowed depth step [sprint 3] (test: sh tools/glass_warm_floats_test.sh shadow)
 
 ## 6. Cursor popups (sprint task 4)
 
