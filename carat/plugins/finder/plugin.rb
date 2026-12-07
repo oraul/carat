@@ -770,6 +770,8 @@ module Carat
             end
           end
           spans << row << MARK.length << folder << @extra_group if @dimmed && !chosen && folder > 0
+          cut = grep? && @dimmed && !chosen ? @index.cut_column(match, @list_width) : -1
+          spans << row << MARK.length + cut << 1 << @extra_group if cut >= 0
           return unless @matched
           k = 0
           while k + 1 < found.length

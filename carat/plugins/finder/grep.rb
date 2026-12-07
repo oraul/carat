@@ -199,8 +199,9 @@ module Carat
         # columns. The path column is path_room(width) cells, the path
         # padded or cut from the left; the number is right-aligned in the
         # widest number's cells and the text has its leading blanks
-        # stripped. Every key builds a screen of rows, so the row is one
-        # string.
+        # stripped, and ends in the cut mark when it does not fit the
+        # row's last cell. Every key builds a screen of rows, so the row is
+        # one string.
         #: (Integer, String, Integer) -> String
         def row_text(row, mark, width)
           i = @hits[row]
@@ -209,6 +210,8 @@ module Carat
           text = SafeText.of(@texts[i])
           lead = Grep.blanks(text)
           text = text.byteslice(lead, text.bytesize - lead).to_s if lead > 0
+          room = code_room(width)
+          text = "#{text[0, room - 1]}#{ELLIPSIS}" if text.length > room
           "#{mark}#{file}  #{pad}#{@numbers[i]}  #{text}"
         end
 
@@ -220,6 +223,25 @@ module Carat
           room = (width - MARK_WIDTH) / 3
           room = 1 if room < 1
           @path_width < room ? @path_width : room
+        end
+
+        # The cells of the code column in a list width cells wide: what the
+        # mark, the path, the number, and the two gaps leave, one at least.
+        #: (Integer) -> Integer
+        def code_room(width)
+          room = width - MARK_WIDTH - path_room(width) - GAP - @number_width - GAP
+          room < 1 ? 1 : room
+        end
+
+        # The column, counted from the first character after the list's
+        # mark, of the cut mark the row ends in, -1 for a row whose text
+        # fits.
+        #: (Integer, Integer) -> Integer
+        def cut_column(row, width)
+          text = SafeText.of(@texts[@hits[row]])
+          room = code_room(width)
+          return -1 if text.length - Grep.blanks(text) <= room
+          width - MARK_WIDTH - 1
         end
 
         # The characters of the row's path column that are dim: the path's
@@ -248,14 +270,23 @@ module Carat
           file = @files[@file_of[i]]
           text = @texts[i]
           return unless SafeText.plain?(file) && SafeText.plain?(text)
-          prefix = path_room(width) + GAP + @number_width + GAP - Grep.blanks(text)
+          lead = Grep.blanks(text)
+          prefix = path_room(width) + GAP + @number_width + GAP
+          shown = text.length - lead
+          room = code_room(width)
+          visible = shown > room ? room - 1 : shown
           t = 0
           while t < @terms.length
             term = @terms[t]
             j = Matcher.find(term, text, 0)
             while j >= 0 && out.length < 2 * MAX_MATCHES
-              out << prefix + Matcher.char_column(text, j)
-              out << Matcher.char_column(term, term.bytesize)
+              column = Matcher.char_column(text, j) - lead
+              length = Matcher.char_column(term, term.bytesize)
+              length = visible - column if column + length > visible
+              if length > 0
+                out << prefix + column
+                out << length
+              end
               j = Matcher.find(term, text, j + term.bytesize)
             end
             t += 1
