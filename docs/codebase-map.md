@@ -1268,6 +1268,7 @@ Rules: docs/conventions.md Testing.
 - `test/editor_modal_finder_empty.rb`
 - `test/editor_modal_palette_place.rb`
 - `test/editor_modal_finder_place.rb`
+- `test/editor_hint_borders.rb`
 - `test/editor_hint_columns.rb`
 
 ### Language service tests

@@ -228,6 +228,7 @@ require_relative "../editor_grammar"
 require_relative "../editor_insert"
 require_relative "../editor_jumps"
 require_relative "../editor_key_hints"
+require_relative "../editor_hint_borders"
 require_relative "../editor_hint_columns"
 require_relative "../editor_key_queue"
 require_relative "../editor_lazy_plugins"
@@ -546,6 +547,7 @@ when "editor_grammar" then EditorGrammarTest.main
 when "editor_insert" then EditorInsertTest.main
 when "editor_jumps" then EditorJumpsTest.main
 when "editor_key_hints" then EditorKeyHintsTest.main
+when "editor_hint_borders" then EditorHintBordersTest.main
 when "editor_hint_columns" then EditorHintColumnsTest.main
 when "editor_key_queue" then EditorKeyQueueTest.main
 when "editor_lazy_plugins" then EditorLazyPluginsTest.main
