@@ -32,10 +32,10 @@ module EditorGitStageTest
     "#{SAFE} --literal-pathspecs -C /project restore --staged -- #{path}"
   end
 
-  # A panel row: the path, then the two letters in the last two cells.
+  # A panel row: the path, then the one letter in the second to last cell.
   #: (String, String) -> String
-  def self.row(name, letters)
-    "#{name}#{" " * (WIDTH - name.length - 2)}#{letters}"
+  def self.row(name, letter)
+    "#{name}#{" " * (WIDTH - name.length - 2)}#{letter} "
   end
 
   # A trusted editor over a.txt in a repository at /project whose status is
@@ -88,7 +88,7 @@ module EditorGitStageTest
     t.assert_equal([[], [], 1], [runs(h, "add"), runs(h, "restore"), h.tasks.pending], "s asks git as a task and returns: nothing ran yet")
     h.wait
     t.assert_equal([add("a.txt")], runs(h, "add"), "the add of the first row stages a.txt alone, with the safety words and -C ROOT")
-    t.assert_equal(row("a.txt", "A "), panel_lines(h)[0], "the list is read again and shows the file staged")
+    t.assert_equal(row("a.txt", "A"), panel_lines(h)[0], "the list is read again and shows the file staged")
     t.assert_equal([TOPLEVEL, CONFIG, STATUS, CONFIG, add("a.txt"), TOPLEVEL, CONFIG, STATUS], h.processes.captured, "git ran the root, the check, the status, the check, the add, then the root, the check, and the status again, and no other command")
     t.assert_equal("GIT_NO_LAZY_FETCH=1 GIT_ALLOW_PROTOCOL=", h.processes.environments[4], "the add runs with lazy fetching off and no transport allowed")
 

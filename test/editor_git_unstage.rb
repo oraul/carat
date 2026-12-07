@@ -19,10 +19,10 @@ module EditorGitUnstageTest
   WORDS = "#{SAFE} --literal-pathspecs -C /project"
   WIDTH = 40
 
-  # A panel row: the path, then the two letters in the last two cells.
+  # A panel row: the path, then the one letter in the second to last cell.
   #: (String, String) -> String
-  def self.row(name, letters)
-    "#{name}#{" " * (WIDTH - name.length - 2)}#{letters}"
+  def self.row(name, letter)
+    "#{name}#{" " * (WIDTH - name.length - 2)}#{letter} "
   end
 
   # A trusted editor over a.txt in a repository at /project whose status
@@ -90,15 +90,15 @@ module EditorGitUnstageTest
     h.processes.script(STATUS, "A  b.txt\0")
     h.type("s")
     h.wait
-    t.assert_equal([row("b.txt", "A ")], panel_lines(h), "a file staged with no commit shows staged")
+    t.assert_equal([row("b.txt", "A")], panel_lines(h), "a file staged with no commit shows staged")
     h.processes.script(STATUS, "AM b.txt\0")
     h.type("R")
     h.wait
-    t.assert_equal([row("b.txt", "AM")], panel_lines(h), "edited after it was staged it shows both letters")
+    t.assert_equal([row("b.txt", "M")], panel_lines(h), "edited after it was staged it shows its unstaged letter")
     h.processes.script(STATUS, "?? b.txt\0")
     h.type("u")
     h.wait
-    t.assert_equal([row("b.txt", " ?")], panel_lines(h), "unstaged it is untracked again")
+    t.assert_equal([row("b.txt", "?")], panel_lines(h), "unstaged it is untracked again")
     t.assert_equal(["#{WORDS} add -- b.txt", "#{WORDS} rm --cached --force -- b.txt"], [h.processes.captured[4], h.processes.captured[12]], "it was staged with add and unstaged with rm --cached --force, never restore")
 
     # Scenario "A staged rename is unstaged through both its paths".

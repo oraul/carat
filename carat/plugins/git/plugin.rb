@@ -112,6 +112,8 @@ module Carat
         # @rbs @pull_word: String
         # @rbs @view: FileView
         # @rbs @groups: Array[Integer]
+        # @rbs @letter_groups: Hash[String, Integer]
+        # @rbs @marks: Hash[String, Integer]
 
         #: () -> void
         def initialize
@@ -137,6 +139,8 @@ module Carat
           @pull_word = "pull"
           @view = FileView.new
           @groups = [-1, -1, -1, -1]
+          @letter_groups = {}
+          @marks = {}
         end
 
         # Returns the manifest: default bindings and options are
@@ -175,6 +179,7 @@ module Carat
         def activate(host)
           @host = host
           @groups = [group(host, "Comment"), group(host, "Folded"), group(host, "Added"), group(host, "Removed")]
+          @letter_groups = letter_groups(host)
         end
 
         #: () -> void
@@ -293,18 +298,45 @@ module Carat
           end
         end
 
-        # Colors a line of the diff buffer, and leaves the panel's rows
-        # plain: the first line decides which buffer it is, and the state
-        # carries the decision to the lines after it.
+        # Colors a line of the diff buffer, and the letter of a panel row:
+        # the first line decides which buffer it is, and the state carries
+        # the decision to the lines after it. A panel row has one token,
+        # over its letter's cell, the second to last, in the group the
+        # letter is drawn in; any other line of the panel stays plain.
         # @rbs filetype: String
         # @rbs text: String
         # @rbs state: Integer
         # @rbs tokens: Array[Integer]
         def tokenize(filetype, text, state, tokens)
-          DiffTokens.tokenize(text, state, tokens, @groups)
+          state = DiffTokens.tokenize(text, state, tokens, @groups)
+          if state == DiffTokens::PLAIN
+            mark = @marks[text]
+            unless mark.nil?
+              tokens << (text.length - 2)
+              tokens << 1
+              tokens << mark
+            end
+          end
+          state
         end
 
         private
+
+        # The id of each group a letter is drawn in, resolved once: the
+        # file-icon groups the themes color cyan (M), green (A), red (D),
+        # and dim (any other letter, ? included), as the explorer's marks.
+        #: (Carat::PluginApi::Host) -> Hash[String, Integer]
+        def letter_groups(host)
+          ids = {}
+          names = ["DevIconSymlink", "DevIconSh", "DevIconRb", "DevIconDefault"]
+          i = 0
+          while i < names.length
+            found = host.syntax_group(names[i])
+            ids[names[i]] = found.number.to_i if found.ok
+            i += 1
+          end
+          ids
+        end
 
         # The id of the highlight group, -1 when the host has none by it.
         #: (Carat::PluginApi::Host, String) -> Integer
@@ -738,7 +770,14 @@ module Carat
           width = panel_width(host)
           lines = [""]
           lines.clear
-          @entries.each { |entry| lines << row(entry, width) }
+          marks = {}
+          @entries.each do |entry|
+            line = row(entry, width)
+            lines << line
+            mark = @letter_groups[letter_group(letter(entry))]
+            marks[line] = mark unless mark.nil?
+          end
+          @marks = marks
           lines << NO_CHANGES if lines.empty? && !list.truncated
           lines << CUT if list.truncated
           opened = host.open_scratch(TITLE, panel_side(host), width, lines, panel_keymap)
@@ -760,15 +799,29 @@ module Carat
         end
 
         # One row: the path as safe text, cut to leave a space before the
-        # letters, then the staged and the unstaged letter in the last two
-        # cells, a blank for none.
+        # letter, then the entry's one letter in the second to last cell,
+        # the last one free.
         #: (StatusEntry, Integer) -> String
         def row(entry, width)
           name = entry.shown
           name = name[0, width - 3].to_s if name.length > width - 3
-          staged = entry.staged.empty? ? " " : entry.staged
-          unstaged = entry.unstaged.empty? ? " " : entry.unstaged
-          "#{name}#{" " * (width - name.length - 2)}#{staged}#{unstaged}"
+          "#{name}#{" " * (width - name.length - 2)}#{letter(entry)} "
+        end
+
+        # The letter an entry shows: the unstaged one, else the staged one.
+        #: (StatusEntry) -> String
+        def letter(entry)
+          shown = entry.unstaged.empty? ? entry.staged : entry.unstaged
+          shown.empty? ? " " : shown
+        end
+
+        # The name of the group a letter is drawn in.
+        #: (String) -> String
+        def letter_group(letter)
+          return "DevIconSymlink" if letter == "M"
+          return "DevIconSh" if letter == "A"
+          return "DevIconRb" if letter == "D"
+          "DevIconDefault"
         end
 
         #: (Carat::PluginApi::Host) -> Integer
