@@ -3,7 +3,7 @@
 # longer says the message row shows a visual-mode indicator or that the status bar shows an encoding,
 # and docs/design.md gives the status bar's one drop order. It reads docs/compatibility.md and docs/design.md. tools/tools_test.sh runs only its refusals, in an empty directory.
 # It pins the wording by design, red before the text is fixed; a reworded file updates its anchors.
-# Usage: sh tools/glass_warm_review_test.sh [GROUP...]   with no group, every group runs; groups: visual drop
+# Usage: sh tools/glass_warm_review_test.sh [GROUP...]   with no group, every group runs; groups: visual drop encoding
 set -u
 COMPAT=docs/compatibility.md
 DESIGN=docs/design.md
@@ -47,11 +47,22 @@ group_drop() {
   says "section 9" "paths are cut from the left (winbar, grep, git panel)" "$whole"
 }
 
-groups=${*:-visual drop}
+# group_encoding: the status bar paragraphs of docs/compatibility.md list no encoding among the dim
+# segments, the encoding being never shown.
+group_encoding() {
+  whole=$(cat "$COMPAT" 2>/dev/null)
+  unsays "the status bar paragraph" "the file type, the encoding, and the percent" "$whole"
+  unsays "the palette paragraph" "the server's name, the file type, the encoding, and the percent" "$whole"
+  says "the status bar paragraph" "the server's name, the file type, and the percent step back in \`StatusLineDim\`" "$whole"
+  says "the palette paragraph" "the file's folder, the branch, the server's name, the file type, and the percent step back" "$whole"
+}
+
+groups=${*:-visual drop encoding}
 for g in $groups; do
   case $g in
     visual) group_visual ;;
     drop) group_drop ;;
+    encoding) group_encoding ;;
     *) echo "unknown group: $g"; exit 2 ;;
   esac
 done
