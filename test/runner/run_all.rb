@@ -30,6 +30,7 @@ require_relative "../adapters_modal_backdrop"
 require_relative "../adapters_notice_wrap"
 require_relative "../adapters_notice_title"
 require_relative "../adapters_notice_frame"
+require_relative "../adapters_hint_group"
 require_relative "../adapters_hit_enter"
 require_relative "../adapters_reading_ruler"
 require_relative "../adapters_selected_row"
@@ -349,6 +350,7 @@ when "adapters_modal_backdrop" then AdaptersModalBackdropTest.main
 when "adapters_notice_wrap" then AdaptersNoticeWrapTest.main
 when "adapters_notice_title" then AdaptersNoticeTitleTest.main
 when "adapters_notice_frame" then AdaptersNoticeFrameTest.main
+when "adapters_hint_group" then AdaptersHintGroupTest.main
 when "adapters_hit_enter" then AdaptersHitEnterTest.main
 when "adapters_selected_row" then AdaptersSelectedRowTest.main
 when "adapters_status_fields" then AdaptersStatusFieldsTest.main

@@ -1,0 +1,67 @@
+ok   the dock lists +files at 80
+ok   the cell 0 of +files is in PmenuMatch at 80
+ok   Group labels are regular at 24 bits and 256 colors: cell 0 of +files is regular at 24 bits at 80
+ok   Group labels are regular at 24 bits and 256 colors: cell 0 of +files is regular at 256 colors at 80
+ok   the cell 1 of +files is in PmenuMatch at 80
+ok   Group labels are regular at 24 bits and 256 colors: cell 1 of +files is regular at 24 bits at 80
+ok   Group labels are regular at 24 bits and 256 colors: cell 1 of +files is regular at 256 colors at 80
+ok   the cell 2 of +files is in PmenuMatch at 80
+ok   Group labels are regular at 24 bits and 256 colors: cell 2 of +files is regular at 24 bits at 80
+ok   Group labels are regular at 24 bits and 256 colors: cell 2 of +files is regular at 256 colors at 80
+ok   the cell 3 of +files is in PmenuMatch at 80
+ok   Group labels are regular at 24 bits and 256 colors: cell 3 of +files is regular at 24 bits at 80
+ok   Group labels are regular at 24 bits and 256 colors: cell 3 of +files is regular at 256 colors at 80
+ok   the cell 4 of +files is in PmenuMatch at 80
+ok   Group labels are regular at 24 bits and 256 colors: cell 4 of +files is regular at 24 bits at 80
+ok   Group labels are regular at 24 bits and 256 colors: cell 4 of +files is regular at 256 colors at 80
+ok   the cell 5 of +files is in PmenuMatch at 80
+ok   Group labels are regular at 24 bits and 256 colors: cell 5 of +files is regular at 24 bits at 80
+ok   Group labels are regular at 24 bits and 256 colors: cell 5 of +files is regular at 256 colors at 80
+ok   the label is clay at 24 bits at 80
+ok   the label is clay at 256 colors at 80
+ok   the label is bold at 16 colors, where bold stands in for tone at 80
+ok   the dock lists +files at 120
+ok   the cell 0 of +files is in PmenuMatch at 120
+ok   Group labels are regular at 24 bits and 256 colors: cell 0 of +files is regular at 24 bits at 120
+ok   Group labels are regular at 24 bits and 256 colors: cell 0 of +files is regular at 256 colors at 120
+ok   the cell 1 of +files is in PmenuMatch at 120
+ok   Group labels are regular at 24 bits and 256 colors: cell 1 of +files is regular at 24 bits at 120
+ok   Group labels are regular at 24 bits and 256 colors: cell 1 of +files is regular at 256 colors at 120
+ok   the cell 2 of +files is in PmenuMatch at 120
+ok   Group labels are regular at 24 bits and 256 colors: cell 2 of +files is regular at 24 bits at 120
+ok   Group labels are regular at 24 bits and 256 colors: cell 2 of +files is regular at 256 colors at 120
+ok   the cell 3 of +files is in PmenuMatch at 120
+ok   Group labels are regular at 24 bits and 256 colors: cell 3 of +files is regular at 24 bits at 120
+ok   Group labels are regular at 24 bits and 256 colors: cell 3 of +files is regular at 256 colors at 120
+ok   the cell 4 of +files is in PmenuMatch at 120
+ok   Group labels are regular at 24 bits and 256 colors: cell 4 of +files is regular at 24 bits at 120
+ok   Group labels are regular at 24 bits and 256 colors: cell 4 of +files is regular at 256 colors at 120
+ok   the cell 5 of +files is in PmenuMatch at 120
+ok   Group labels are regular at 24 bits and 256 colors: cell 5 of +files is regular at 24 bits at 120
+ok   Group labels are regular at 24 bits and 256 colors: cell 5 of +files is regular at 256 colors at 120
+ok   the label is clay at 24 bits at 120
+ok   the label is clay at 256 colors at 120
+ok   the label is bold at 16 colors, where bold stands in for tone at 120
+ok   the dock lists +files at 160
+ok   the cell 0 of +files is in PmenuMatch at 160
+ok   Group labels are regular at 24 bits and 256 colors: cell 0 of +files is regular at 24 bits at 160
+ok   Group labels are regular at 24 bits and 256 colors: cell 0 of +files is regular at 256 colors at 160
+ok   the cell 1 of +files is in PmenuMatch at 160
+ok   Group labels are regular at 24 bits and 256 colors: cell 1 of +files is regular at 24 bits at 160
+ok   Group labels are regular at 24 bits and 256 colors: cell 1 of +files is regular at 256 colors at 160
+ok   the cell 2 of +files is in PmenuMatch at 160
+ok   Group labels are regular at 24 bits and 256 colors: cell 2 of +files is regular at 24 bits at 160
+ok   Group labels are regular at 24 bits and 256 colors: cell 2 of +files is regular at 256 colors at 160
+ok   the cell 3 of +files is in PmenuMatch at 160
+ok   Group labels are regular at 24 bits and 256 colors: cell 3 of +files is regular at 24 bits at 160
+ok   Group labels are regular at 24 bits and 256 colors: cell 3 of +files is regular at 256 colors at 160
+ok   the cell 4 of +files is in PmenuMatch at 160
+ok   Group labels are regular at 24 bits and 256 colors: cell 4 of +files is regular at 24 bits at 160
+ok   Group labels are regular at 24 bits and 256 colors: cell 4 of +files is regular at 256 colors at 160
+ok   the cell 5 of +files is in PmenuMatch at 160
+ok   Group labels are regular at 24 bits and 256 colors: cell 5 of +files is regular at 24 bits at 160
+ok   Group labels are regular at 24 bits and 256 colors: cell 5 of +files is regular at 256 colors at 160
+ok   the label is clay at 24 bits at 160
+ok   the label is clay at 256 colors at 160
+ok   the label is bold at 16 colors, where bold stands in for tone at 160
+adapters_hint_group: 66 passed, 0 failed

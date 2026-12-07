@@ -1180,6 +1180,7 @@ Rules: docs/conventions.md Testing.
 - `test/adapters_depth_step.rb`
 - `test/adapters_popup_anchor.rb`
 - `test/adapters_popup_flip.rb`
+- `test/adapters_hint_group.rb`
 
 ### Plugin tests
 
