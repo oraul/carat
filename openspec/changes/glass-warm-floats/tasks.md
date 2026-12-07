@@ -18,7 +18,7 @@
 
 ## 4. The quiet backdrop (sprint task 2)
 
-- [ ] 4.1 Draw no cursor line and no bold number behind a modal float, and every backdrop cell in GUIDE on BG [sprint 2] (test: make test-one T=test/adapters_modal_backdrop.rb)
+- [x] 4.1 Draw no cursor line and no bold number behind a modal float, and every backdrop cell in GUIDE on BG [sprint 2] (test: make test-one T=test/adapters_modal_backdrop.rb)
 
 ## 5. The depth step (sprint task 3)
 

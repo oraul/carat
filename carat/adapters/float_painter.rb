@@ -323,11 +323,14 @@ module Carat
       end
 
       # The window text behind a modal float in the GUIDE tone: every cell
-      # of the rows above the message row that holds a glyph in Normal,
-      # LineNr, a syntax, icon, or markup group, or a diff's Added, Removed,
-      # or Folded takes IblIndent, whose foreground is GUIDE, keeping the
-      # cell's layer (the cursor line's, a sidebar's) for its background.
-      # Blanks, the bars, and the tab row's groups stay as they are.
+      # of the rows above the message row that holds a glyph in Normal, a
+      # line number (LineNr, the bold CursorLineNr, the fifth number), a
+      # sign (SignColumn, a diagnostic's, a change's), a syntax, icon, or
+      # markup group, or a diff's Added, Removed, or Folded takes IblIndent,
+      # whose foreground is GUIDE. The cursor line's layer is dropped, so no
+      # line and no bold number shows behind the float and a blank on the
+      # cursor line takes the plain background; a sidebar's layer stays.
+      # Other blanks, the bars, and the tab row's groups stay as they are.
       #: (Domain::Frame, Integer, Integer) -> void
       def dim_behind(frame, rows, cols)
         r = 0
@@ -336,13 +339,29 @@ module Carat
           while c < cols
             hl = frame.hl_at(r, c)
             base = Domain::Highlight.base(hl)
-            if frame.code_at(r, c) != 0x20 && (base == Domain::Highlight::NORMAL || base == Domain::Highlight::LINE_NUMBER || Domain::Highlight.tokenizer_group?(base))
-              frame.set_hl(r, c, Domain::Highlight::INDENT_GUIDE + hl - base)
+            layer = hl - base
+            if dimmable?(base)
+              if frame.code_at(r, c) != 0x20
+                frame.set_hl(r, c, Domain::Highlight::INDENT_GUIDE + (layer == Domain::Highlight::CURSOR_LINE_LAYER ? 0 : layer))
+              elsif layer == Domain::Highlight::CURSOR_LINE_LAYER
+                frame.set_hl(r, c, Domain::Highlight::NORMAL)
+              end
             end
             c += 1
           end
           r += 1
         end
+      end
+
+      # Whether a group is window text, a number, or a sign, the groups the
+      # quiet backdrop draws in the GUIDE tone.
+      #: (Integer) -> bool
+      def dimmable?(base)
+        h = Domain::Highlight
+        return true if base == h::NORMAL || base == h::LINE_NUMBER || base == h::CURSOR_LINE_NUMBER || base == h::LINE_NUMBER_FIFTH
+        return true if base == h::SIGN_COLUMN || base == h::CHANGED
+        return true if base >= h::DIAGNOSTIC_ERROR && base <= h::DIAGNOSTIC_HINT
+        h.tokenizer_group?(base)
       end
 
       # Each float in drawing order, one whose box leaves the screen above
