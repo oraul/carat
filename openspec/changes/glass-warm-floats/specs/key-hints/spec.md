@@ -19,6 +19,10 @@ Each hint entry SHALL show the key as the screen draws it (`^S` for Ctrl-S), the
 - **WHEN** the leader's nine entries show at 80 by 24, 120 by 36, or 160 by 48
 - **THEN** the dock is 5 rows with its bottom border on row rows - 3, its keys start at columns 3, 28, and 53 at 80, 3, 32, 61 (and 90 with more entries) at 120, and 3, 42, 81 (and 120) at 160, and the explorer's entry reads "Toggle the file tree"
 
+#### Scenario: Group labels are regular at 24 bits and 256 colors
+- **WHEN** the leader's hints show at 80 by 24, 120 by 36, or 160 by 48 and the terminal draws 24 bits or 256 colors
+- **THEN** every cell of a "+group" label is in `PmenuMatch`, drawn in regular weight (attribute 0) in the accent, clay under carat-dark; at 16 colors alone `PmenuMatch` stays bold, as bold stands in for tone there, as it does for the table headers of docs/design.md
+
 #### Scenario: A key is right-aligned in its column
 - **WHEN** `a` and `^S` are two entries of one column
 - **THEN** their keys end in one cell, the labels start two cells after it, in one column
