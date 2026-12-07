@@ -30,7 +30,7 @@
 
 ## 7. The message edge (sprint task 6)
 
-- [ ] 7.1 Cut a diagnostic message so its dim ellipsis sits at cols - 2 [sprint 6] (test: make test-one T=test/adapters_message_edge.rb)
+- [x] 7.1 Cut a diagnostic message so its dim ellipsis sits at cols - 2 [sprint 6] (test: make test-one T=test/adapters_message_edge.rb)
 
 ## 8. The start screen (sprint task 7)
 
