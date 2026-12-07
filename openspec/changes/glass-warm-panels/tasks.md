@@ -10,7 +10,7 @@
 
 - [x] 2.1 Run the explorer's cursor-row and selection fills over the sidebar's edge cell [sprint 2] (test: make test-one T=test/adapters_row_fill_explorer.rb)
 - [x] 2.2 Run the git panel's row fill from its edge cell [sprint 2] (test: make test-one T=test/adapters_row_fill_git.rb)
-- [ ] 2.3 Draw no cursor-row fill on an empty-state row [sprint 2] (test: make test-one T=test/adapters_row_fill_empty.rb)
+- [x] 2.3 Draw no cursor-row fill on an empty-state row [sprint 2] (test: make test-one T=test/adapters_row_fill_empty.rb)
 
 ## 3. The git panel rows (sprint task 3)
 
