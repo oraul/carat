@@ -334,11 +334,15 @@ module Carat
 
       # The bytes of text a column of width cells shows: all of them when
       # it fits in a cell less, else up to a character boundary that
-      # leaves a cell for the cut mark and one for the space after it.
+      # leaves a cell for the cut mark and one for the space after it, the
+      # spaces the cut leaves at the end dropped so the mark follows the
+      # last kept character.
       #: (String, Integer) -> Integer
       def kept_bytes(text, width)
         return text.bytesize if Domain::DisplayWidth.text_width(text, 0) < width
-        Domain::DisplayWidth.bytes_within(text, width < 3 ? width - 1 : width - 2)
+        size = Domain::DisplayWidth.bytes_within(text, width < 3 ? width - 1 : width - 2)
+        size -= 1 while size > 0 && text.getbyte(size - 1) == 32
+        size
       end
 
       # The text in a column of width cells: what it shows, cut followed
