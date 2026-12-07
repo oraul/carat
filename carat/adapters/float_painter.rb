@@ -47,10 +47,8 @@ module Carat
       # float, and its glyph, the light shade.
       STEP = 1
       STEP_GLYPH = 0x2591
-      # The rows of a notice in its frame: its top or joining border row
-      # and one text row. The frame's width is at least NOTICE_MIN_WIDTH,
-      # so the title fits, and at most NOTICE_WIDEST.
-      NOTICE_HEIGHT = 2
+      # The frame of the notices is at least NOTICE_MIN_WIDTH wide, so a
+      # title fits, and at most NOTICE_WIDEST.
       NOTICE_MIN_WIDTH = 6
       NOTICE_WIDEST = 60
       # The narrowest screen that draws notification boxes.
@@ -241,8 +239,9 @@ module Carat
       # column so they stack as one frame: the width is the widest text
       # and four, at most NOTICE_WIDEST and half the screen, at least
       # NOTICE_MIN_WIDTH, and the right border stands on column cols - 2.
-      # A box is its top (or joining) border row and its text row; the
-      # last one has the frame's bottom border row too. A box that would
+      # A box is its top (or joining) border row and its text rows, at
+      # most Notices::ROWS; the last one has the frame's bottom border row
+      # too. A box that would
       # reach the status bar and those after it are left out, and every
       # box on a screen narrower than NOTICE_NARROWEST. Its serial and
       # level follow the box, so a new notification repaints.
@@ -255,18 +254,21 @@ module Carat
         right = cols - 1
         left = right - notice_width(cols)
         left = 0 if left < 0
+        room = right - left - 4
         shown = 0
         top = tabline
         while shown < notices.count
-          break if top + NOTICE_HEIGHT + 1 > rows - 2
-          top += NOTICE_HEIGHT
+          need = 1 + Domain::Notices.rows_of(notices.text_at(shown), room)
+          break if top + need + 1 > rows - 2
+          top += need
           shown += 1
         end
         top = tabline
         i = 0
         while i < shown
+          need = 1 + Domain::Notices.rows_of(notices.text_at(i), room)
           key << top
-          key << top + NOTICE_HEIGHT + (i == shown - 1 ? 1 : 0)
+          key << top + need + (i == shown - 1 ? 1 : 0)
           key << left
           key << right
           key << notices.serial_at(i)
@@ -276,7 +278,7 @@ module Carat
           key << 0
           key << -1
           key << 0
-          top += NOTICE_HEIGHT
+          top += need
           i += 1
         end
       end
@@ -311,9 +313,10 @@ module Carat
         while b < FloatPainter.box_count(key)
           top = FloatPainter.box_top(key, b)
           bottom = FloatPainter.box_bottom(key, b)
+          closes = b == FloatPainter.box_count(key) - 1
           r = top
           while r < bottom
-            paint_notice_row(frame, n, r, top, bottom, FloatPainter.box_left(key, b), FloatPainter.box_right(key, b), cols) if full || repainted[r] == 1
+            paint_notice_row(frame, n, r, top, bottom, closes, FloatPainter.box_left(key, b), FloatPainter.box_right(key, b), cols) if full || repainted[r] == 1
             r += 1
           end
           b += 1
@@ -323,10 +326,12 @@ module Carat
 
       # One row of notification n's box from left to the column before
       # right: its top border, the first notice's corners and the later
-      # ones' tees, with its level's glyph on it as the title; its text
-      # row; or, under the last notice, the frame's bottom border.
-      #: (Domain::Frame, Integer, Integer, Integer, Integer, Integer, Integer, Integer) -> void
-      def paint_notice_row(frame, n, r, top, bottom, left, right, cols)
+      # ones' tees, with its level's glyph on it as the title; one of its
+      # text rows, the last of the three ending in a dim mark when the text
+      # goes on; or, under the last notice (closes), the frame's bottom
+      # border.
+      #: (Domain::Frame, Integer, Integer, Integer, Integer, bool, Integer, Integer, Integer) -> void
+      def paint_notice_row(frame, n, r, top, bottom, closes, left, right, cols)
         mend_edges(frame, r, left, right, cols)
         plain = @plain
         last = right - 1
@@ -339,14 +344,40 @@ module Carat
           end
           level = @notices.level_at(n)
           paint_title(frame, r, left, last, @notice_glyphs[level], plain ? Domain::Highlight::NORMAL : notice_group(level) + Domain::Highlight::FLOAT_LAYER)
-        elsif r == top + NOTICE_HEIGHT
+        elsif closes && r == bottom - 1
           paint_edge(frame, r, left, last, -1, r, border, @border)
         else
           text = plain ? Domain::Highlight::NORMAL : Domain::Highlight::NORMAL_FLOAT
           frame.blank(r, left + 1, last)
           frame.fill(r, left + 1, last, text)
-          paint_edge(frame, r, left, last, top, top + NOTICE_HEIGHT, border, @border)
-          frame.put_within(r, left + 2, @notices.text_at(n), text, last - 1)
+          paint_edge(frame, r, left, last, -1, -1, border, @border)
+          paint_notice_text(frame, n, r - top - 1, r, left, last, text)
+        end
+      end
+
+      # Text row k (0-based) of notification n at screen row r, from the
+      # text column left + 2 to the cell before the padding: its words
+      # from where the row before ended; the third row, when the text goes
+      # on, cut short of the mark's cells and ending in the mark, dim, on
+      # the cell after the text with its trailing blanks left out.
+      #: (Domain::Frame, Integer, Integer, Integer, Integer, Integer, Integer) -> void
+      def paint_notice_text(frame, n, k, r, left, last, hl)
+        text = @notices.text_at(n)
+        room = last - left - 3
+        from = Domain::Notices.start_of(text, k, room)
+        marked = k == Domain::Notices::ROWS - 1 && Domain::Notices.cut?(text, room)
+        mark = @ascii ? 3 : 1
+        stop = marked ? Domain::Notices.cut_end(text, from, room - mark) : Domain::Notices.row_end(text, from, room)
+        limit = left + 2 + Domain::DisplayWidth.text_width(text, from) - Domain::DisplayWidth.text_width(text, stop)
+        x = frame.put_from(r, left + 2, text, from, hl, limit)
+        return unless marked
+        dim = @plain ? Domain::Highlight::NORMAL : Domain::Highlight::MESSAGE_DIM + Domain::Highlight::FLOAT_LAYER
+        if @ascii
+          frame.put_code(r, x, 0x2E, 1, dim)
+          frame.put_code(r, x + 1, 0x2E, 1, dim)
+          frame.put_code(r, x + 2, 0x2E, 1, dim)
+        else
+          frame.put_code(r, x, 0x2026, 1, dim)
         end
       end
 
