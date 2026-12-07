@@ -652,7 +652,7 @@ module Carat
           lines = Grep.no_strings
           matches = @matches
           if matches.empty?
-            lines << (grep? && @index.idle? ? HINT : EMPTY)
+            lines << SPACE + (grep? && @index.idle? ? HINT : EMPTY)
             return lines
           end
           top = list_top(height)
@@ -704,7 +704,8 @@ module Carat
         # (PmenuMatchSel on the highlighted row), where the host resolved
         # those groups and the row's text is printable ASCII. The empty list
         # says EMPTY in PmenuExtra, dim, where the host resolved that group;
-        # the grep hint is left unstyled.
+        # the grep hint is left unstyled. The sentence and the hint stand
+        # after SPACE, on the list's text column like a row's text.
         #: (Carat::PluginApi::Host, Array[String], Integer) -> void
         def style_list(host, rows, height)
           return if @list_float == 0
@@ -729,7 +730,7 @@ module Carat
         #: (Carat::PluginApi::Host) -> void
         def style_empty(host)
           return unless @dimmed
-          host.style_float(@list_float, -1, [QUERY_ROWS, 0, EMPTY.length, @extra_group])
+          host.style_float(@list_float, -1, [QUERY_ROWS, SPACE.length, EMPTY.length, @extra_group])
         end
 
         # Appends the spans of one row of the list at the screen row of the

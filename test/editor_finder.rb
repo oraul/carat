@@ -177,13 +177,13 @@ module EditorFinderTest
       ["case is ignored", ["<Space>ffBET", 80], [:cmdline, "> BET", ["Files 1/3|▎ lib/beta.rb"]]],
       ["two terms match in any order", ["<Space>ffbeta lib", 80], [:cmdline, "> beta lib", ["Files 1/3|▎ lib/beta.rb"]]],
       ["two terms match in the other order", ["<Space>fflib beta", 80], [:cmdline, "> lib beta", ["Files 1/3|▎ lib/beta.rb"]]],
-      ["a term that matches nothing leaves no match", ["<Space>fflib zzz", 80], [:cmdline, "> lib zzz", ["Files 0/3|No matches  Esc close"]]],
+      ["a term that matches nothing leaves no match", ["<Space>fflib zzz", 80], [:cmdline, "> lib zzz", ["Files 0/3|  No matches  Esc close"]]],
       ["initials match", ["<Space>ffla", 80], [:cmdline, "> la", ["Files 1/3|▎ lib/alpha.rb"]]],
-      ["a run that starts mid-word does not match", ["<Space>ffibh", 80], [:cmdline, "> ibh", ["Files 0/3|No matches  Esc close"]]],
+      ["a run that starts mid-word does not match", ["<Space>ffibh", 80], [:cmdline, "> ibh", ["Files 0/3|  No matches  Esc close"]]],
       ["a query of spaces lists every file in listing order", ["<Space>ff  ", 80], [:cmdline, ">", ["Files 3/3|▎ docs/guide.md\n  lib/alpha.rb\n  lib/beta.rb"]]],
       ["a backspace widens the match again", ["<Space>ffbet<BS><BS><BS>", 80], [:cmdline, ">", ["Files 3/3|▎ docs/guide.md\n  lib/alpha.rb\n  lib/beta.rb"]]],
       # No file matches
-      ["No file matches", ["<Space>ffzzz", 80], [:cmdline, "> zzz", ["Files 0/3|No matches  Esc close"]]],
+      ["No file matches", ["<Space>ffzzz", 80], [:cmdline, "> zzz", ["Files 0/3|  No matches  Esc close"]]],
       # Ctrl-N and Ctrl-P move the highlight
       ["Ctrl-N and Ctrl-P move the highlight", ["<Space>ff<C-n><C-n><C-n><C-p>", 80], [:cmdline, ">", ["Files 3/3|  docs/guide.md\n▎ lib/alpha.rb\n  lib/beta.rb"]]],
       ["Down and Up move it too", ["<Space>ff<Down><Down><Up>", 80], [:cmdline, ">", ["Files 3/3|  docs/guide.md\n▎ lib/alpha.rb\n  lib/beta.rb"]]],
@@ -195,10 +195,10 @@ module EditorFinderTest
       # A wide screen shows the preview
       ["A wide screen shows the preview", ["<Space>ffbet", 120], [:cmdline, "> bet", ["Files 1/3|▎ lib/beta.rb", "lib/beta.rb|  b = 2"]]],
       ["the preview follows the highlight", ["<Space>ff<C-n>", 120], [:cmdline, ">", ["Files 3/3|  docs/guide.md\n▎ lib/alpha.rb\n  lib/beta.rb", "lib/alpha.rb|  a = 1"]]],
-      ["no match shows no preview", ["<Space>ffzzz", 120], [:cmdline, "> zzz", ["Files 0/3|No matches  Esc close"]]],
+      ["no match shows no preview", ["<Space>ffzzz", 120], [:cmdline, "> zzz", ["Files 0/3|  No matches  Esc close"]]],
       # Enter with no match keeps the finder open
-      ["Enter with no match keeps the finder open", ["<C-p>zzqx<CR>", 80], [:cmdline, "> zzqx", ["Files 0/3|No matches  Esc close"]]],
-      ["Enter with no match on a wide screen still shows no preview", ["<C-p>zzqx<CR>", 120], [:cmdline, "> zzqx", ["Files 0/3|No matches  Esc close"]]],
+      ["Enter with no match keeps the finder open", ["<C-p>zzqx<CR>", 80], [:cmdline, "> zzqx", ["Files 0/3|  No matches  Esc close"]]],
+      ["Enter with no match on a wide screen still shows no preview", ["<C-p>zzqx<CR>", 120], [:cmdline, "> zzqx", ["Files 0/3|  No matches  Esc close"]]],
       ["typing after Enter with no match filters again", ["<C-p>zzqx<CR><BS><BS><BS><BS>bet", 80], [:cmdline, "> bet", ["Files 1/3|▎ lib/beta.rb"]]],
       # A narrow screen shows no preview
       ["A narrow screen shows no preview", ["<Space>ffbet", 99], [:cmdline, "> bet", ["Files 1/3|▎ lib/beta.rb"]]],
@@ -490,7 +490,7 @@ module EditorFinderTest
     t.assert_equal([" │ ▎ lib/beta.rb", [mark, label]], [h.row(3)[0, 16], row_groups(h, 3, [3, 5])], "A grep row is styled as a file row: ▎ in PmenuMarkSel and the row in PmenuLabelSel")
     # Scenario: No match shows no highlighted row.
     h = session("<Space>fflib zzz", 80)
-    t.assert_equal([" │ No matches  Esc close", [extra, extra]], [h.row(3)[0, 24], row_groups(h, 3, [3, 5])], "No match shows no highlighted row: the float reads No matches and the key that leaves in PmenuExtra")
+    t.assert_equal([" │   No matches  Esc close", [extra, extra]], [h.row(3)[0, 26], row_groups(h, 3, [5, 7])], "No match shows no highlighted row: the float reads No matches and the key that leaves in PmenuExtra")
 
     # Scenario: Ctrl-G switches the file finder to the grep picker.
     h = session("<Space>ffb<C-g>", 80)

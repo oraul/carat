@@ -56,24 +56,24 @@ module EditorEmptyStatesTest
   def self.main
     t = Carat::Testing.new("editor_empty_states")
     extra = H::POPUP_MENU_EXTRA
-    sentence = "No matches  Esc close"
+    sentence = "  No matches  Esc close"
 
     # Scenario: The finder's empty list names the key that leaves.
     h = finder("<Space>ffzzz", false)
     t.assert_equal([sentence], list(h), "The finder's empty list names the key that leaves: one sentence, no row")
-    t.assert_equal([extra, extra, extra, extra, extra], [group(h, 1, 0), group(h, 1, 3), group(h, 1, 11), group(h, 1, 14), group(h, 1, 20)], "The finder's empty list is dim: every cell of the sentence in PmenuExtra")
+    t.assert_equal([extra, extra, extra, extra, extra], [group(h, 1, 2), group(h, 1, 5), group(h, 1, 13), group(h, 1, 16), group(h, 1, 22)], "The finder's empty list is dim: every cell of the sentence in PmenuExtra")
 
     # Scenario: The grep picker's empty list names the key that leaves.
     h = finder("<Space>fgzzz", false)
-    t.assert_equal([sentence, extra, extra], [list(h)[0], group(h, 1, 0), group(h, 1, 20)], "The grep picker's empty list names the key that leaves, dim")
+    t.assert_equal([sentence, extra, extra], [list(h)[0], group(h, 1, 2), group(h, 1, 22)], "The grep picker's empty list names the key that leaves, dim")
 
     # Scenario: The empty list leaves the sentence plain under NO_COLOR.
     h = finder("<Space>ffzzz", true)
-    t.assert_equal([sentence, group(h, 1, 30), group(h, 1, 30)], [list(h)[0], group(h, 1, 0), group(h, 1, 20)], "The empty list under NO_COLOR keeps the sentence and its group plain")
+    t.assert_equal([sentence, group(h, 1, 30), group(h, 1, 30)], [list(h)[0], group(h, 1, 2), group(h, 1, 22)], "The empty list under NO_COLOR keeps the sentence and its group plain")
 
     # Scenario: The grep picker's hint stays before any text is typed.
     h = finder("<Space>fg", false)
-    t.assert_equal(["Type to search the files' lines"], list(h), "The grep picker's hint stays before any text is typed")
+    t.assert_equal(["  Type to search the files' lines"], list(h), "The grep picker's hint stays before any text is typed")
 
     # Scenario: The explorer's empty folder names its key
     # Scenario: An empty folder names its key

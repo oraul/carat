@@ -234,18 +234,18 @@ module EditorFinderGrepTest
     # alpha's 3, beta's 2, utf's 1, ctrl's 2.
     t.table([
       # Scenario: Space f g opens the grep picker
-      ["Space f g opens the picker: an empty query lists nothing", "<Space>fg", ["Grep 0/10|Type to search the files' lines"]],
+      ["Space f g opens the picker: an empty query lists nothing", "<Space>fg", ["Grep 0/10|  Type to search the files' lines"]],
       # Scenario: Typing lists the matching lines best first
       ["a match and its rank order: whole-word hits, the shorter path first among equals, then listing order", "<Space>fghello", ["Grep 3/10|▎ lib/beta.rb:2: hello world\n  lib/alpha.rb:2:   puts 'hello'\n  lib/ctrl.txt:1: hello  [31mred "]],
       ["case is ignored", "<Space>fgHELLO", ["Grep 3/10|▎ lib/beta.rb:2: hello world\n  lib/alpha.rb:2:   puts 'hello'\n  lib/ctrl.txt:1: hello  [31mred "]],
       # Scenario: Scattered letters do not match
-      ["scattered letters do not match", "<Space>fgwrt", ["Grep 0/10|No matches  Esc close"]],
+      ["scattered letters do not match", "<Space>fgwrt", ["Grep 0/10|  No matches  Esc close"]],
       ["a substring matches", "<Space>fgwrite", ["Grep 1/10|▎ docs/guide.md:2: Todo: write"]],
       # Scenario: A query of only spaces lists nothing
-      ["a query of spaces lists nothing", "<Space>fg   ", ["Grep 0/10|Type to search the files' lines"]],
+      ["a query of spaces lists nothing", "<Space>fg   ", ["Grep 0/10|  Type to search the files' lines"]],
       # Scenario: No line matches
-      ["no match", "<Space>fgzzz", ["Grep 0/10|No matches  Esc close"]],
-      ["a backspace widens the match again", "<Space>fgzzz<BS><BS><BS>", ["Grep 0/10|Type to search the files' lines"]],
+      ["no match", "<Space>fgzzz", ["Grep 0/10|  No matches  Esc close"]],
+      ["a backspace widens the match again", "<Space>fgzzz<BS><BS><BS>", ["Grep 0/10|  Type to search the files' lines"]],
       # Scenario: Lines are shown safely
       ["CRLF lines show without the carriage return", "<Space>fga = 1", ["Grep 2/10|▎ lib/beta.rb:1: a = 1\n  lib/utf.rb:1: café x = 1"]],
       ["a multi-byte line is shown whole", "<Space>fgcaf", ["Grep 1/10|▎ lib/utf.rb:1: café x = 1"]],
@@ -350,9 +350,9 @@ module EditorFinderGrepTest
       ["two terms match in either order", "<Space>fgopen explorer", ["Grep 1/9|▎ a.txt:1: explorer open"]],
       ["the terms swapped match the same line", "<Space>fgexplorer open", ["Grep 1/9|▎ a.txt:1: explorer open"]],
       ["extra spaces between and around the terms are ignored", "<Space>fg  open   explorer  ", ["Grep 1/9|▎ a.txt:1: explorer open"]],
-      ["a line holding one of two terms does not match", "<Space>fgexplorer zzz", ["Grep 0/9|No matches  Esc close"]],
+      ["a line holding one of two terms does not match", "<Space>fgexplorer zzz", ["Grep 0/9|  No matches  Esc close"]],
       # Scenario: Scattered letters do not match
-      ["scattered letters match nothing", "<Space>fgezxplzorzer", ["Grep 0/9|No matches  Esc close"]]
+      ["scattered letters match nothing", "<Space>fgezxplzorzer", ["Grep 0/9|  No matches  Esc close"]]
     ]) do |keys|
       shown_in(terms, keys)
     end
@@ -401,7 +401,7 @@ module EditorFinderGrepTest
     # Scenario: The files read are bounded by their bytes
     h = editor_on(heavy, "")
     h.type("<Space>fgneedle")
-    t.assert_equal("Grep 0/65+|No matches  Esc close", floats(h)[0].to_s, "the read stops once the files read hold 16 MiB, so the last file is never read, and the title marks the store cut")
+    t.assert_equal("Grep 0/65+|  No matches  Esc close", floats(h)[0].to_s, "the read stops once the files read hold 16 MiB, so the last file is never read, and the title marks the store cut")
 
     # Scenario: An extended query continues the search
     h = editor_on(far, "")
