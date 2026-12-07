@@ -175,6 +175,7 @@ require_relative "../editor_finder_grep_stream"
 require_relative "../editor_finder_groups"
 require_relative "../editor_finder_rows"
 require_relative "../editor_float_footer"
+require_relative "../editor_float_inset_palette"
 require_relative "../editor_float_inset_preview"
 require_relative "../editor_float_joint"
 require_relative "../editor_floats"
@@ -475,6 +476,7 @@ when "editor_finder_grep_stream" then EditorFinderGrepStreamTest.main
 when "editor_finder_groups" then EditorFinderGroupsTest.main
 when "editor_finder_rows" then EditorFinderRowsTest.main
 when "editor_float_footer" then EditorFloatFooterTest.main
+when "editor_float_inset_palette" then EditorFloatInsetPaletteTest.main
 when "editor_float_inset_preview" then EditorFloatInsetPreviewTest.main
 when "editor_float_joint" then EditorFloatJointTest.main
 when "editor_floats" then EditorFloatsTest.main

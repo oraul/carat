@@ -1169,6 +1169,7 @@ Rules: docs/conventions.md Testing.
 - `test/adapters_status_fields.rb`
 - `test/adapters_message_edge.rb`
 - `test/adapters_hit_enter.rb`
+- `test/editor_float_inset_palette.rb`
 
 ### Plugin tests
 
