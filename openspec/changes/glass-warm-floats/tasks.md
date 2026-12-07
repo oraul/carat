@@ -2,7 +2,7 @@
 
 ## 1. The list inset (sprint task 1)
 
-- [ ] 1.1 Start the finder's file preview text at j+4 with the bar column empty, as the grep preview does [sprint 1] (test: make test-one T=test/editor_float_inset_preview.rb)
+- [x] 1.1 Start the finder's file preview text at j+4 with the bar column empty, as the grep preview does [sprint 1] (test: make test-one T=test/editor_float_inset_preview.rb)
 - [ ] 1.2 Stand the palette's rows on pad, bar, space, text so the query and the rows share col 17 at 120 [sprint 1] (test: make test-one T=test/editor_float_inset_palette.rb)
 - [ ] 1.3 Start the empty sentence at the list column in the finder, grep, and palette [sprint 1] (test: make test-one T=test/editor_float_inset_empty.rb)
 
