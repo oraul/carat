@@ -205,14 +205,18 @@ module Carat
         #: (Integer, String, Integer) -> String
         def row_text(row, mark, width)
           i = @hits[row]
-          file = path_cell(SafeText.of(@files[@file_of[i]]), path_room(width))
-          pad = " " * (@number_width - Grep.digits(@numbers[i]))
+          file = SafeText.of(@files[@file_of[i]])
+          room = path_room(width)
+          if file.length > room
+            file = "#{ELLIPSIS}#{file[file.length - room + 1, room - 1]}"
+          end
+          blanks = room - file.length + GAP + @number_width - Grep.digits(@numbers[i])
           text = SafeText.of(@texts[i])
           lead = Grep.blanks(text)
           text = text.byteslice(lead, text.bytesize - lead).to_s if lead > 0
           room = code_room(width)
           text = "#{text[0, room - 1]}#{ELLIPSIS}" if text.length > room
-          "#{mark}#{file}  #{pad}#{@numbers[i]}  #{text}"
+          "#{mark}#{file}#{" " * blanks}#{@numbers[i]}  #{text}"
         end
 
         # The cells of the path column in a list width cells wide: the
@@ -425,17 +429,6 @@ module Carat
         end
 
         private
-
-        # The path as the path column of room cells shows it: padded with
-        # blanks when shorter, whole when it fits, else the cut mark and the
-        # last room - 1 characters.
-        #: (String, Integer) -> String
-        def path_cell(file, room)
-          n = file.length
-          return file if n == room
-          return "#{file}#{" " * (room - n)}" if n < room
-          "#{ELLIPSIS}#{file[n - room + 1, room - 1]}"
-        end
 
         # Takes the widest shown path and the widest line number of the
         # rows, once for each search.
