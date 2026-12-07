@@ -385,6 +385,10 @@ module EditorWindowsTest
 
     # Splits meet with a joint, and the winbar strip has no notch, at 80x24,
     # 120x36, and 160x48.
+    # Scenario: A horizontal split draws no rule above the lower winbar
+    # Scenario: A rule meeting the separator is a tee
+    # Scenario: The split cell on a winbar row is on the winbar's background
+    # Scenario: NO_COLOR and 16 colours keep the joint
     SPLIT_SIZES.each do |size|
       rows = size[0]
       cols = size[1]

@@ -261,7 +261,7 @@ module EditorPluginsTest
       ["open a file in the file window, id 1", " to tf", ["ok 1 \"b.txt\" 1L, 3B", [[1, 0, 21, 30, "list"], [1, 31, 21, 49, "b.txt"]], 2]],
       ["focusing a missing window fails", " to tx", ["failed 0 No window 9", LEFT, 1]],
       ["a panel at the bottom, its header on its first row", " tb", ["ok 2", [[0, 0, 16, 80, "a.txt"], [18, 0, 4, 80, "log"]], 2]],
-      ["the panel keeps its height through a split and equalize, the file windows under their winbars", " tb<C-w>k<C-w>s<C-w>=", ["", [[1, 0, 7, 80, "a.txt"], [10, 0, 6, 80, "a.txt"], [18, 0, 4, 80, "log"]], 1]],
+      ["the panel keeps its height through a split and equalize, the file windows under their winbars", " tb<C-w>k<C-w>s<C-w>=", ["", [[1, 0, 7, 80, "a.txt"], [9, 0, 7, 80, "a.txt"], [18, 0, 4, 80, "log"]], 1]],
       ["the panel goes between a sidebar and the edge", " to tb", ["ok 3", [[1, 0, 21, 30, "list"], [0, 31, 16, 49, "a.txt"], [18, 31, 4, 49, "log"]], 3]],
       ["a sidebar beside the panel leaves it under the file", " tb to", ["ok 3", [[1, 0, 21, 30, "list"], [0, 31, 16, 49, "a.txt"], [18, 31, 4, 49, "log"]], 1]],
       ["a second view takes the left slot's window", " to tv", ["ok 2", [[1, 0, 21, 30, "other"], [0, 31, 22, 49, "a.txt"]], 1]],

@@ -215,7 +215,7 @@ module EditorCmdlineTest
     files.put("a.txt", "new text\n")
     h.type(":e<CR>")
     # Scenario "Reload is seen by every window" (command-line-mode).
-    t.assert_equal([["new text"], "   1  new text", "   1  new text"], [h.lines, h.row(1), h.row(6)], "e reloads the file for every window showing it, under their winbars")
+    t.assert_equal([["new text"], "   1  new text", "   1  new text"], [h.lines, h.row(1), h.row(5)], "e reloads the file for every window showing it, under their winbars")
     files = files_with("ab\n")
     files.put("b.txt", "zz\n")
     files.put("c.txt", "cc\n")

@@ -25,14 +25,14 @@ module Carat
       end
 
       # size is the new window's text rows (a winbar's row added when the
-      # windows will show winbars) or columns, 0 for half; path is
+      # windows will show winbars and none is above the window) or columns, 0 for half; path is
       # the file to show, "" for none; fresh asks for a new empty buffer.
       #: (Domain::EditorState, bool, Integer, String, bool) -> Outcome
       def call(state, vertical, size, path, fresh)
         tab = state.tab
         tab.floats.leave
         min_width = state.window.gutter_width(state.options) + 1
-        rows = !vertical && size > 0 && winbar_after?(state, path, fresh) ? size + 1 : size
+        rows = !vertical && size > 0 && winbar_row?(tab, state, path, fresh) ? size + 1 : size
         id = tab.layout.split(tab.current, vertical, rows, min_width)
         return Outcome.failure(Domain::Messages::E36) if id < 0
         @tabs.adopt(tab.layout.window_at(id))
@@ -46,6 +46,17 @@ module Carat
       end
 
       private
+
+      # Whether the new window's winbar takes a row of its own: it does
+      # when the windows will show winbars and nothing is above the
+      # window, since a window under another puts its winbar on the
+      # separator row above it.
+      #: (Domain::TabPage, Domain::EditorState, String, bool) -> bool
+      def winbar_row?(tab, state, path, fresh)
+        layout = tab.layout
+        return false if layout.node(tab.current).row > layout.node(layout.root).row
+        winbar_after?(state, path, fresh)
+      end
 
       # Whether the windows show winbars once the split is made, so that a
       # count of text rows gets one row more for the new window's winbar:

@@ -517,19 +517,20 @@ module AdaptersFramePresenterTest
   end
 
   # The split separators follow option.winborder: the row's and the
-  # column's lines of the style, the single line where the style draws
-  # none, the ASCII pair under option.icons ascii.
+  # column's lines of the style and the left tee where they meet, the
+  # single line where the style draws none, the ASCII pair and its plus
+  # under option.icons ascii.
   # Scenario: Separators follow the border style
   # Scenario: A style with no line keeps the single lines
   def self.separator_checks(t)
     t.cases([
-      ["rounded keeps the Facet look", ["rounded", "unicode"], ["\u2500", "\u2502"]],
-      ["single draws the single lines", ["single", "unicode"], ["\u2500", "\u2502"]],
-      ["double draws the double lines", ["double", "unicode"], ["\u2550", "\u2551"]],
-      ["none keeps a visible line between two windows", ["none", "unicode"], ["\u2500", "\u2502"]],
-      ["solid keeps a visible line between two windows", ["solid", "unicode"], ["\u2500", "\u2502"]],
-      ["double under ascii draws the ascii pair", ["double", "ascii"], ["-", "|"]],
-      ["none under ascii draws the ascii pair", ["none", "ascii"], ["-", "|"]]
+      ["rounded keeps the Facet look", ["rounded", "unicode"], ["\u2500", "\u2502", "\u251C"]],
+      ["single draws the single lines", ["single", "unicode"], ["\u2500", "\u2502", "\u251C"]],
+      ["double draws the double lines", ["double", "unicode"], ["\u2550", "\u2551", "\u2560"]],
+      ["none keeps a visible line between two windows", ["none", "unicode"], ["\u2500", "\u2502", "\u251C"]],
+      ["solid keeps a visible line between two windows", ["solid", "unicode"], ["\u2500", "\u2502", "\u251C"]],
+      ["double under ascii draws the ascii pair", ["double", "ascii"], ["+", "-", "|"]],
+      ["none under ascii draws the ascii pair", ["none", "ascii"], ["+", "-", "|"]]
     ]) { |pair| split_separators(pair[0].to_s, pair[1].to_s) }
   end
 
@@ -938,14 +939,14 @@ module AdaptersFramePresenterTest
     t.assert_equal(" NORMAL    a.txt ●", f.row_text(4), "the modified icon stays when the rest is dropped")
 
     # ASCII separators: under option.icons ascii the separator column is |
-    # and the separator row -, both in WinSeparator.
+    # and the separator row -, both in WinSeparator, and + where they meet.
     s = state_for(["one", "two", "three"], "a.txt")
     s.options.icons = "ascii"
     draw(s, 12, 30)
     s.tab.layout.split(0, true, 0, 5)
     s.tab.layout.split(0, false, 0, 5)
     f = draw(s, 12, 30)
-    t.assert_equal(["-", "|"], separator_chars(f), "the cells in WinSeparator are the ascii separators | and -")
+    t.assert_equal(["+", "-", "|"], separator_chars(f), "the cells in WinSeparator are the ascii separators |, -, and the + where they meet")
 
     # No byte above 127 in an ascii frame: two listed tabs, both splits, a
     # modified buffer, and a progress shown; the same frame in the

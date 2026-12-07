@@ -111,9 +111,13 @@ module Carat
       # keep theirs. A window showing a reading view is marked, whatever
       # shown says, when reading_shown is true and it has three rows or
       # more, and gives its first two rows: the winbar and a blank row
-      # that is never painted. Every other leaf is unmarked.
+      # that is never painted. A window with another above it in its
+      # column puts its winbar on the separator row of the one above, which
+      # a winbar is the edge of, so it takes one row less.
+      # Every other leaf is unmarked.
       #: (Domain::Layout, bool, bool) -> void
       def reserve_winbars(layout, shown, reading_shown)
+        top = layout.node(layout.root).row
         id = 0
         while id < layout.node_count
           if layout.node(id).leaf?
@@ -122,6 +126,7 @@ module Carat
             marked = reading ? reading_shown && window.height > 2 : shown && !window.buffer.scratch? && window.height > 1
             if marked
               taken = reading ? 2 : 1
+              taken -= 1 if layout.node(id).row > top
               window.row = window.row + taken
               window.height = window.height - taken
             end

@@ -294,9 +294,11 @@ module Carat
           i += 1
         end
         ascii = options.icons == "ascii"
-        paint_separators(back, layout, layout.root, split_code(options.winborder, ascii, Domain::BorderStyle::VERTICAL), !@plain && !@basic_colors)
+        vertical = split_code(options.winborder, ascii, Domain::BorderStyle::VERTICAL)
+        paint_separators(back, layout, layout.root, vertical, !@plain && !@basic_colors)
+        paint_joints(back, layout, layout.root, vertical, split_code(options.winborder, ascii, Domain::BorderStyle::HORIZONTAL), options.winborder, ascii)
         paint_headers(back, tab, options.icons)
-        paint_winbars(back, tab, in_float, ascii)
+        paint_winbars(back, tab, in_float, ascii, vertical)
         if bar >= tabline
           @status_bar.paint(back, bar, cols, state)
           @chrome << bar
@@ -762,9 +764,12 @@ module Carat
       # Paints the winbar of each window ArrangeView gave one
       # (Window#winbar): the row above its text (two rows above a reading
       # view's, whose second row stays blank), its symbols joined in
-      # ASCII when ascii.
-      #: (Domain::Frame, Domain::TabPage, bool, bool) -> void
-      def paint_winbars(frame, tab, in_float, ascii)
+      # ASCII when ascii. The cell to the right of a winbar is a split
+      # cell: it keeps the separator's glyph, drawn on the winbar's
+      # background (the sidebar layer of its group) so the strip is one
+      # surface across the split, and on the page's for a reading view's.
+      #: (Domain::Frame, Domain::TabPage, bool, bool, Integer) -> void
+      def paint_winbars(frame, tab, in_float, ascii, vertical)
         layout = tab.layout
         id = 0
         while id < layout.node_count
@@ -773,6 +778,7 @@ module Carat
             row = window.row - (window.buffer.reading? ? 2 : 1)
             if window.winbar
               @winbar.paint(frame, window, row, id == tab.current && !in_float, ascii)
+              paint_split_cell(frame, row, window.col + window.width, vertical, window.buffer.reading?)
               @repainted[row] = 1 if @floating
               @chrome << row
               if window.buffer.reading?
@@ -784,6 +790,14 @@ module Carat
           end
           id += 1
         end
+      end
+
+      # The split cell after a winbar, unless it is a sidebar's edge.
+      #: (Domain::Frame, Integer, Integer, Integer, bool) -> void
+      def paint_split_cell(frame, row, col, vertical, reading)
+        return if col >= frame.cols || frame.hl_at(row, col) >= Domain::Highlight::SIDEBAR_LAYER
+        group = reading ? Domain::Highlight::WINDOW_SEPARATOR : Domain::Highlight::WINDOW_SEPARATOR + Domain::Highlight::SIDEBAR_LAYER
+        frame.put_code(row, col, vertical, 1, group)
       end
 
       #: (Domain::Frame, Domain::Slot, Domain::Window, Integer, String) -> void
@@ -1105,6 +1119,57 @@ module Carat
           paint_separators(frame, layout, children[i], code, by_color)
           i += 1
         end
+      end
+
+      # Where a rule under a window meets a separator column, the joint
+      # of the lines that meet instead of the column's plain line: a right
+      # tee where the rule comes from the left, a left tee from the right,
+      # an up tee where the column ends on a rule, a down tee where it
+      # starts under one, a cross where it runs through one. Walks the
+      # columns as paint_separators does, from the row above a column to
+      # its last row; a column drawn as a sidebar's edge has no glyph and
+      # keeps none.
+      #: (Domain::Frame, Domain::Layout, Integer, Integer, Integer, String, bool) -> void
+      def paint_joints(frame, layout, id, vertical, horizontal, style, ascii)
+        current = layout.node(id)
+        return if current.leaf?
+        children = current.children
+        i = 0
+        while i < children.length
+          child = layout.node(children[i])
+          if current.kind == :row && i < children.length - 1
+            sep = child.col + child.width
+            r = current.row > 0 ? current.row - 1 : 0
+            while r < current.row + current.height && r < frame.rows
+              paint_joint(frame, r, sep, vertical, horizontal, style, ascii)
+              r += 1
+            end
+          end
+          paint_joints(frame, layout, children[i], vertical, horizontal, style, ascii)
+          i += 1
+        end
+      end
+
+      # The joint at one cell of a separator column when a rule touches it
+      # from a side, nothing otherwise.
+      #: (Domain::Frame, Integer, Integer, Integer, Integer, String, bool) -> void
+      def paint_joint(frame, row, col, vertical, horizontal, style, ascii)
+        here = frame.code_at(row, col)
+        return unless here == vertical || here == horizontal
+        return unless frame.hl_at(row, col) == Domain::Highlight::WINDOW_SEPARATOR
+        sides = 0
+        sides += Domain::BorderStyle::LEFT if col > 0 && rule_at?(frame, row, col - 1, horizontal)
+        sides += Domain::BorderStyle::RIGHT if col + 1 < frame.cols && rule_at?(frame, row, col + 1, horizontal)
+        return if sides == 0
+        sides += Domain::BorderStyle::UP if row > 0 && Domain::BorderStyle.carries?(style, ascii, frame.code_at(row - 1, col), Domain::BorderStyle::DOWN)
+        sides += Domain::BorderStyle::DOWN if row + 1 < frame.rows && Domain::BorderStyle.carries?(style, ascii, frame.code_at(row + 1, col), Domain::BorderStyle::UP)
+        frame.put_code(row, col, Domain::BorderStyle.joint(style, ascii, sides), 1, Domain::Highlight::WINDOW_SEPARATOR)
+      end
+
+      # Whether the cell holds a window's rule.
+      #: (Domain::Frame, Integer, Integer, Integer) -> bool
+      def rule_at?(frame, row, col, horizontal)
+        frame.code_at(row, col) == horizontal && frame.hl_at(row, col) == Domain::Highlight::WINDOW_SEPARATOR
       end
 
       # ":" for an ex command line, "/" or "?" for a search prompt, a

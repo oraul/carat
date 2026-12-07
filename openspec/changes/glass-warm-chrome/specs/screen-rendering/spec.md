@@ -84,6 +84,25 @@ The message row SHALL show, in priority order: the command line after ":" in com
 - **WHEN** the frame presenter is plain, as `NO_COLOR` asks, and an error message is shown
 - **THEN** the cells carry the same groups as without it
 
+### Requirement: Splits meet with a joint and the lower winbar is the edge
+Where a window's rule meets a separator column the cell SHALL be the joint of the lines that meet (a right tee, a left tee, an up tee, a down tee, or a cross; `+` under ascii), never the column's plain line. A window with another above it in its column and a winbar SHALL put the winbar on the separator row above it, so no rule row is drawn above the lower winbar and the window gains a code row. The cell to the right of a winbar SHALL keep the separator's glyph on the winbar's background, so the strip is one surface across a split.
+
+#### Scenario: A horizontal split draws no rule above the lower winbar
+- **WHEN** a window is split horizontally with winbars shown in a 36-row, 120-column frame
+- **THEN** the windows are rows 1 to 16 and 18 to 33, row 17 is the lower window's winbar, and no row is a rule of `─`
+
+#### Scenario: A rule meeting the separator is a tee
+- **WHEN** the left window of a vertical split is split horizontally with no winbars in a 36-row, 120-column frame
+- **THEN** row 17 reads `─` at column 59 and `┤` at column 60; with the right window split instead, row 17 reads `├` at column 60
+
+#### Scenario: The split cell on a winbar row is on the winbar's background
+- **WHEN** a window is split vertically with winbars shown
+- **THEN** row 0 holds `│` at the separator column in `WinSeparator` of the sidebar layer, and row 1 holds it in `WinSeparator`
+
+#### Scenario: NO_COLOR and 16 colours keep the joint
+- **WHEN** the frame presenter is plain, or has 16 colours, with the left window of a vertical split split horizontally
+- **THEN** the joint cell still reads `┤`
+
 ## MODIFIED Requirements
 
 ### Requirement: Alternate screen on enter and leave
