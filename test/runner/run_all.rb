@@ -23,6 +23,7 @@ require_relative "../adapters_idle_tasks"
 require_relative "../adapters_indent_guides"
 require_relative "../adapters_input_controller_background"
 require_relative "../adapters_message_edge"
+require_relative "../adapters_modal_backdrop"
 require_relative "../adapters_hit_enter"
 require_relative "../adapters_reading_ruler"
 require_relative "../adapters_selected_row"
@@ -329,6 +330,7 @@ when "adapters_idle_tasks" then AdaptersIdleTasksTest.main
 when "adapters_indent_guides" then AdaptersIndentGuidesTest.main
 when "adapters_input_controller_background" then AdaptersInputControllerBackgroundTest.main
 when "adapters_message_edge" then AdaptersMessageEdgeTest.main
+when "adapters_modal_backdrop" then AdaptersModalBackdropTest.main
 when "adapters_hit_enter" then AdaptersHitEnterTest.main
 when "adapters_selected_row" then AdaptersSelectedRowTest.main
 when "adapters_status_fields" then AdaptersStatusFieldsTest.main
