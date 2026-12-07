@@ -34,10 +34,11 @@ module Carat
     # characters of the field that ranked the entry in PmenuMatch (their
     # Sel forms on the selected row), "No match" when nothing matches.
     # Every row stands on the anatomy of the list floats (design section
-    # 9): the pad cell the painter keeps, then INSET cells, MARK on the
-    # selected row and SPACE on the others, then the columns, so the text
-    # starts where the query's typed text does; a text area under
-    # MIN_INSET cells keeps its cells for the label.
+    # 9): the pad cell the painter keeps, then INSET cells (SPACE) kept
+    # for the selected row's bar, which the painter draws in the first of
+    # them (the float is barred), then the columns, so the text starts
+    # where the query's typed text does; a text area under MIN_INSET cells
+    # keeps its cells for the label, and its float is not barred.
     class FollowPalette
       Z = 960
       MAX_ROWS = 15
@@ -50,11 +51,10 @@ module Carat
       TITLE = "Commands"
       QUERY_ROWS = 1
       EMPTY = "No match"
-      MARK = "\u258E "
       SPACE = "  "
       INSET = 2
       MIN_INSET = 8
-      private_constant :MARK, :SPACE, :INSET, :MIN_INSET, :Z, :MAX_ROWS, :MAX_WIDTH, :NAME_WIDTH, :KEY_WIDTH, :LABEL_MIN, :CUT, :CUT_ASCII, :TITLE, :QUERY_ROWS, :EMPTY
+      private_constant :SPACE, :INSET, :MIN_INSET, :Z, :MAX_ROWS, :MAX_WIDTH, :NAME_WIDTH, :KEY_WIDTH, :LABEL_MIN, :CUT, :CUT_ASCII, :TITLE, :QUERY_ROWS, :EMPTY
 
       # @rbs @palette: Domain::Palette
       # @rbs @open_float: OpenFloat
@@ -165,6 +165,7 @@ module Carat
         float = Domain::FloatWindow.new(window: Domain::Window.new(buffer: buffer), spec: spec)
         float.centered = true
         float.modal = true
+        float.barred = inset_of(width) > 0
         float.selected = matches.empty? ? -1 : palette.selected - top + QUERY_ROWS
         return unless @open_float.call(state, float, false).ok
         palette.float_id = float.id
@@ -197,7 +198,7 @@ module Carat
         r = top
         while r < top + height && r < matches.length
           entry = matches[r]
-          lead = inset > 0 ? (r == palette.selected ? MARK : SPACE) : ""
+          lead = inset > 0 ? SPACE : ""
           line = lead + pad(palette.descriptions[entry], room, cut)
           line << pad(palette.names[entry], NAME_WIDTH, cut) if named
           line << pad(palette.keys[entry], KEY_WIDTH, cut) if keyed
@@ -230,11 +231,6 @@ module Carat
           description = palette.descriptions[entry]
           field = palette.fields[r]
           tokens = Array.new(0, 0)
-          if selected && inset > 0
-            tokens << 0
-            tokens << 1
-            tokens << Domain::Highlight::POPUP_MENU_MARK_SELECTED
-          end
           mark(tokens, query, description, 0, inset, char_count(description, kept_bytes(description, room)), selected) if field == 1
           if named
             # The name's column starts at the row's first character past

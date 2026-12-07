@@ -23,10 +23,13 @@ module Carat
     # unused. A modal float (the palette, a plugin float attached to a
     # prompt) has the screen behind it dimmed; every other float does not.
     # footer is the text a plugin gave the bottom edge (set_float_footer),
-    # "" for none.
+    # "" for none. A barred float (the palette) keeps the two cells at the
+    # left of every row's text for the selected row's bar, so the painter
+    # draws that bar in the first of them, the mark column, and not in the
+    # padding cell.
     # A Struct record: mutable, with a reader and a writer per
     # member.
-    class FloatWindow < Struct.new(:window, :spec, :selected, :mark_from, :mark_to, :edge, :centered, :style_count, :border_style, :modal, :footer, keyword_init: true)
+    class FloatWindow < Struct.new(:window, :spec, :selected, :mark_from, :mark_to, :edge, :centered, :style_count, :border_style, :modal, :footer, :barred, keyword_init: true)
       # The columns of padding on each side of the text area.
       PAD = 1
       # The cells an editor-anchored box keeps from each side of the area
@@ -45,10 +48,11 @@ module Carat
       # @rbs @border_style: String
       # @rbs @modal: bool
       # @rbs @footer: String
+      # @rbs @barred: bool
 
       #: (window: Window, spec: FloatSpec) -> void
       def initialize(window:, spec:)
-        super(window: window, spec: spec, selected: -1, mark_from: -1, mark_to: -1, edge: spec.edge, centered: false, style_count: 0, border_style: "", modal: false, footer: "")
+        super(window: window, spec: spec, selected: -1, mark_from: -1, mark_to: -1, edge: spec.edge, centered: false, style_count: 0, border_style: "", modal: false, footer: "", barred: false)
       end
 
       # The columns a box's frame takes beside its text: the padding on

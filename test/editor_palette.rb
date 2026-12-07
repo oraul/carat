@@ -198,7 +198,10 @@ module EditorPaletteTest
       at = r - window.row
       if at >= 0 && at < window.height
         line = window.buffer.lines[at].to_s
-        return "row #{r} shows #{row[window.col, line.length].to_s.inspect}" if row[window.col, line.length].to_s != line
+        # The selected row of a barred float has the painter's bar in the
+        # first cell of its text.
+        skip = float.barred && at == float.selected ? 1 : 0
+        return "row #{r} shows #{row[window.col + skip, line.length - skip].to_s.inspect}" if row[window.col + skip, line.length - skip].to_s != line[skip, line.length - skip].to_s
         return "row #{r} has no padding" if row[window.col + window.width, 1].to_s != " "
       end
       r += 1
@@ -414,9 +417,9 @@ module EditorPaletteTest
     t.cases([
       ["the smallest screen under the default border", ["", 8], [2, "S", -1]],
       ["the smallest screen without a border", ["option.winborder none\n", 8], [4, "Sp…", -1]],
-      ["a text of 14 cells", ["option.winborder none\n", 18], [14, "▎ Split wind…", -1]],
-      ["a text of 23 cells", ["option.winborder none\n", 27], [23, "▎ Split window", -1]],
-      ["a text of 24 cells keeps the key", ["option.winborder none\n", 28], [24, "▎ Split wi… ^Ws", 12]]
+      ["a text of 14 cells", ["option.winborder none\n", 18], [14, "  Split wind…", -1]],
+      ["a text of 23 cells", ["option.winborder none\n", 27], [23, "  Split window", -1]],
+      ["a text of 24 cells keeps the key", ["option.winborder none\n", 28], [24, "  Split wi… ^Ws", 12]]
     ]) do |size|
       h = sized(size[0].to_s, 24, size[1].to_i)
       h.type("<Space>pwindow.split")

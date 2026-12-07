@@ -394,7 +394,7 @@ module Carat
             line = buffer.line(row)
             @lines.paint_tokens(frame, r, x, @cache.fetch(line, tabstop), width, window.left, buffer.style_at(row, line).tokens, Domain::Highlight::FLOAT_LAYER, @plain)
           end
-          paint_bar(frame, r, inner_left, x) if chosen
+          paint_bar(frame, r, float.barred ? x : inner_left, x) if chosen
           paint_mark(frame, float, r, x, width) if row == 0 && float.marked?
         end
         paint_border_row(frame, float, r) if float.edged?
@@ -408,14 +408,15 @@ module Carat
         frame.fill(r, x, x + width, Domain::Highlight::POPUP_MENU_LABEL_SELECTED)
       end
 
-      # The bar of a menu's selected row in PmenuMarkSel, in the padding
-      # cell at the left of the text, unless the row marks itself: its text
-      # starts with a bar or its first cell is in PmenuMarkSel (the finder's
-      # rows, a plugin's own mark).
+      # The bar of a menu's selected row in PmenuMarkSel, at the cell given
+      # (the padding cell at the left of the text, or the first text cell
+      # of a barred float, whose rows keep two cells for it), unless the
+      # row marks itself: its text starts with a bar or its first cell is
+      # in PmenuMarkSel (the finder's rows, a plugin's own mark).
       #: (Domain::Frame, Integer, Integer, Integer) -> void
-      def paint_bar(frame, r, pad, x)
+      def paint_bar(frame, r, at, x)
         return if frame.code_at(r, x) == BAR || Domain::Highlight.base(frame.hl_at(r, x)) == Domain::Highlight::POPUP_MENU_MARK_SELECTED
-        frame.put_code(r, pad, @bar, 1, Domain::Highlight::POPUP_MENU_MARK_SELECTED)
+        frame.put_code(r, at, @bar, 1, Domain::Highlight::POPUP_MENU_MARK_SELECTED)
       end
 
       # The marked columns of a float's first row in Visual, within its
