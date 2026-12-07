@@ -99,6 +99,7 @@ module AdaptersPopupFlipTest
   def self.main
     t = Carat::Testing.new("adapters_popup_flip")
 
+    # Scenario "A hover flips above rather than cover the status bar".
     # The box is TEXT + 2 = 10 rows: it fits below the cursor row r when
     # 10 <= (rows - 3) - r, and flips above, its bottom border on row
     # r - 1, when it does not.

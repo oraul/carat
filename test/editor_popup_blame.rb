@@ -48,6 +48,7 @@ module EditorPopupBlameTest
   def self.main
     t = Carat::Testing.new("editor_popup_blame")
 
+    # Scenario "The blame values share a column".
     sizes = [[24, 80], [36, 120], [48, 160]]
     sizes.each do |size|
       rows = size[0]

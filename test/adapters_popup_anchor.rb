@@ -126,7 +126,8 @@ module AdaptersPopupAnchorTest
       t.assert_equal(false, frame.code_at(float.box_top, float.box_right - 1) == SPACE, "the right border is drawn at #{cols}")
     end
 
-    # A box with a border placed alone: moved left to cols - 2.
+    # Scenario "A cursor popup's first text column is the cursor's": the
+    # box with a border placed alone is moved left to cols - 2.
     box = placed(true)
     t.assert_equal([65, 79], [box.box_left, box.box_right], "a cursor box with a border ends before the last column")
     box = placed(false)
