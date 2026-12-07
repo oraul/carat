@@ -201,6 +201,7 @@ require_relative "../editor_folds"
 require_relative "../editor_git_panel"
 require_relative "../editor_git_panel_open"
 require_relative "../editor_git_panel_slow"
+require_relative "../editor_git_panel_letters"
 require_relative "../editor_git_panel_title"
 require_relative "../editor_git_signs"
 require_relative "../editor_git_signs_stale"
@@ -529,6 +530,7 @@ when "editor_folds" then EditorFoldsTest.main
 when "editor_git_panel" then EditorGitPanelTest.main
 when "editor_git_panel_open" then EditorGitPanelOpenTest.main
 when "editor_git_panel_slow" then EditorGitPanelSlowTest.main
+when "editor_git_panel_letters" then EditorGitPanelLettersTest.main
 when "editor_git_panel_title" then EditorGitPanelTitleTest.main
 when "editor_git_signs" then EditorGitSignsTest.main
 when "editor_git_signs_stale" then EditorGitSignsStaleTest.main
