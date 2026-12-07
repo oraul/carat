@@ -447,7 +447,7 @@ Belongs: typing in insert mode, breaking lines, leaving insert, and the completi
 
 Stays out: the buffer's primitives (entities) and the language server exchange.
 
-Uses: Buffer and edits, Definitions and docs, Dispatch and key handling, Editor state and messages, Frame and display, Grammar and keymap, Language service records, Operators and registers, Outcome and concerns, Plugin records, Port interfaces, Selections, Undo history, Windows and layout, Windows tabs and buffers
+Uses: Buffer and edits, Definitions and docs, Dispatch and key handling, Editor state and messages, Frame and display, Grammar and keymap, Language service records, Operators and registers, Outcome and concerns, Plugin records, Port interfaces, Selections, Syntax and themes, Undo history, Windows and layout, Windows tabs and buffers
 
 Rules: `docs/architecture.md`, Use cases; `docs/architecture.md`, Edit path.
 

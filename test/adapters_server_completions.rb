@@ -54,7 +54,7 @@ module AdaptersServerCompletionsTest
     #: () -> void
     def pump
       @assembly.controller.pump(@assembly.state)
-      @assembly.render(12, 40)
+      @assembly.render(12, 80)
     end
 
     # The methods sent, in order.
@@ -86,7 +86,7 @@ module AdaptersServerCompletionsTest
     files.move_to("/project")
     files.put("a.rb", "\n")
     clock = Carat::Doubles::ManualClock.new
-    terminal = Carat::Doubles::FakeTerminal.new(clock: clock, rows: 12, cols: 40)
+    terminal = Carat::Doubles::FakeTerminal.new(clock: clock, rows: 12, cols: 80)
     processes = Carat::Doubles::FakeProcesses.new
     processes.install("ruby-lsp")
     messages = Carat::Doubles::MemoryQueue.new
