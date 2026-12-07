@@ -6,7 +6,7 @@
 # lists the editor's own segment priorities. It reads docs/compatibility.md, docs/design.md, and
 # docs/plugins.md. tools/tools_test.sh runs only its refusals, in an empty directory.
 # It pins the wording by design, red before the text is fixed; a reworded file updates its anchors.
-# Usage: sh tools/glass_warm_review_test.sh [GROUP...]   with no group, every group runs; groups: visual drop encoding signcolumn cursorshape plugins
+# Usage: sh tools/glass_warm_review_test.sh [GROUP...]   with no group, every group runs; groups: visual drop encoding signcolumn cursorshape plugins cursorend
 set -u
 COMPAT=docs/compatibility.md
 DESIGN=docs/design.md
@@ -90,7 +90,15 @@ group_plugins() {
   says "the narrow bar row" "the progress label (its spinner cell staying), the percent, the counts, the position" "$whole"
 }
 
-groups=${*:-visual drop encoding signcolumn cursorshape plugins}
+# group_cursorend: the sentence ending the cursor section of docs/compatibility.md gives the bar to the
+# hit-enter question too and no cursor to the start screen.
+group_cursorend() {
+  whole=$(cat "$COMPAT" 2>/dev/null)
+  unsays "the cursor and the terminal paragraph" "a bar in insert mode and on the command line, and an underline in replace mode" "$whole"
+  says "the cursor and the terminal paragraph" "The cursor is a block in normal mode, a bar in insert mode, on the command line, and at the hit-enter question, an underline in replace mode, and no cursor on the start screen, and the current window highlights" "$whole"
+}
+
+groups=${*:-visual drop encoding signcolumn cursorshape plugins cursorend}
 for g in $groups; do
   case $g in
     visual) group_visual ;;
@@ -99,6 +107,7 @@ for g in $groups; do
     signcolumn) group_signcolumn ;;
     cursorshape) group_cursorshape ;;
     plugins) group_plugins ;;
+    cursorend) group_cursorend ;;
     *) echo "unknown group: $g"; exit 2 ;;
   esac
 done
