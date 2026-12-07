@@ -1183,6 +1183,7 @@ Rules: docs/conventions.md Testing.
 - `test/adapters_hint_group.rb`
 - `test/adapters_row_fill_explorer.rb`
 - `test/adapters_row_fill_git.rb`
+- `test/adapters_row_fill_empty.rb`
 
 ### Plugin tests
 

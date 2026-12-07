@@ -1,0 +1,10 @@
+ok   the sentence stands on the tree's first row with the cursor on it at 80
+ok   the empty-folder sentence is dim on the panel tone, no cursor-row fill, to the edge cell at 80
+ok   the sentence stands on the tree's first row with the cursor on it at 120
+ok   the empty-folder sentence is dim on the panel tone, no cursor-row fill, to the edge cell at 120
+ok   the sentence stands on the tree's first row with the cursor on it at 160
+ok   the empty-folder sentence is dim on the panel tone, no cursor-row fill, to the edge cell at 160
+ok   a tree with an entry keeps its cursor-row fill at 80
+ok   a tree with an entry keeps its cursor-row fill at 120
+ok   a tree with an entry keeps its cursor-row fill at 160
+adapters_row_fill_empty: 9 passed, 0 failed
