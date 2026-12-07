@@ -24,9 +24,10 @@ module Carat
     # markup styles (FormatDocs) at most WIDTH cells wide and within the
     # screen, the styles kept on the float's buffer, and shown in a
     # bordered float at most MAX_ROWS rows high, its first text column the
-    # cursor's, below the cursor, or above it when below lacks the rows
-    # and above has more; its id is kept in the HoverRequest for
-    # FollowHover, RequestHover, and PinHover.
+    # cursor's, below the cursor, or above it when its box does not fit
+    # in the code rows under the cursor row (never on the status bar or
+    # the command line) and above has more; its id is kept in the
+    # HoverRequest for FollowHover, RequestHover, and PinHover.
     class ShowHover
       WIDTH = 80
       MAX_ROWS = 20
@@ -79,7 +80,7 @@ module Carat
         rows = docs.texts
         screen_row = window.row + window.row_offset(window.cursor.row)
         wanted = rows.length > MAX_ROWS ? MAX_ROWS : rows.length
-        below = state.screen_rows - 4 - screen_row
+        below = state.screen_rows - 5 - screen_row
         above = screen_row - 2
         up = below < wanted && above > below
         height = up ? above : below

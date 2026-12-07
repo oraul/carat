@@ -32,7 +32,7 @@ module Carat
         window = state.tab.layout_window
         screen_row = window.row + window.row_offset(window.cursor.row)
         wanted = buffer.line_count
-        below = state.screen_rows - 4 - screen_row
+        below = state.screen_rows - 5 - screen_row
         above = screen_row - 2
         up = below < wanted && above > below
         height = up ? above : below
