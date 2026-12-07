@@ -1,0 +1,8 @@
+ok   the explorer's width option reads 0 in the shipped configuration, the rule
+ok   the tree is 24 cells and the file window starts at col 25 at 80
+ok   the tree is 33 cells and the file window starts at col 34 at 120
+ok   the tree is 36 cells and the file window starts at col 37 at 160
+ok   plugin.explorer.width 30 wins at 120
+ok   plugin.explorer.width 40 wins over the rule at 120
+ok   plugin.explorer.enabled false opens no tree window
+editor_panel_width_explorer: 7 passed, 0 failed
