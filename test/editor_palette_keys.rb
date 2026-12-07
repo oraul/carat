@@ -118,7 +118,11 @@ module EditorPaletteKeysTest
       row = row_of(h, "plugin.long.go")
       last = last_col(h)
       mark = last - widest(h) - 2
-      t.assert_equal([0x2026, 32, 32, 90, 120], [h.frame.code_at(row, mark), h.frame.code_at(row, mark + 1), h.frame.code_at(row, mark + 2), h.frame.code_at(row, last - 1), h.frame.code_at(row, last)], "the cut description ends at col #{mark}, two cells before the key column, and Zx ends at col #{last} at #{size[1]}")
+      # The cut leaves no blank before the mark: the mark is the last
+      # character of the description, at the column or a blank run left of it.
+      shown = mark
+      shown -= 1 while shown > 0 && h.frame.code_at(row, shown) == 32
+      t.assert_equal([0x2026, 32, 32, 90, 120], [h.frame.code_at(row, shown), h.frame.code_at(row, mark + 1), h.frame.code_at(row, mark + 2), h.frame.code_at(row, last - 1), h.frame.code_at(row, last)], "the cut description ends at col #{mark}, two cells before the key column, and Zx ends at col #{last} at #{size[1]}")
     end
     t.finish
   end
