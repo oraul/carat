@@ -201,8 +201,8 @@ module Carat
         r = top
         while r < top + height && r < matches.length
           entry = matches[r]
-          lead = inset > 0 ? SPACE : ""
-          line = lead + pad(palette.descriptions[entry], room, cut)
+          line = pad(palette.descriptions[entry], room, cut)
+          line.insert(0, SPACE) if inset > 0
           line << pad(palette.names[entry], NAME_WIDTH, cut) if named
           line << pad(palette.keys[entry], KEY_WIDTH, cut) if keyed
           lines << Domain::DisplayWidth.cut(line, width)

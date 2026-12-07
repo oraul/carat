@@ -63,7 +63,9 @@ module Carat
       # @rbs @notice_from: Integer
       # @rbs @border: Array[Integer]
       # @rbs @ascii: bool
-      # @rbs @notice_glyphs: Array[String]
+      # @rbs @glyph_info: String
+      # @rbs @glyph_warning: String
+      # @rbs @glyph_error: String
       # @rbs @tee_left: Integer
       # @rbs @tee_right: Integer
       # @rbs @bar: Integer
@@ -79,7 +81,9 @@ module Carat
         @plain = false
         @border = Domain::BorderStyle::ROUNDED
         @ascii = false
-        @notice_glyphs = ["", "", ""]
+        @glyph_info = ""
+        @glyph_warning = ""
+        @glyph_error = ""
         @tee_left = 0x251C
         @tee_right = 0x2524
         @bar = BAR
@@ -107,7 +111,9 @@ module Carat
         @border = Domain::BorderStyle.glyphs(options.winborder, @ascii)
         @bar = Domain::Icons.glyph("current", @ascii ? "ascii" : "unicode").ord
         set = @ascii ? "ascii" : options.icons
-        @notice_glyphs = [Domain::Icons.glyph("info", set), Domain::Icons.glyph("warning", set), Domain::Icons.glyph("error", set)]
+        @glyph_info = Domain::Icons.glyph("info", set)
+        @glyph_warning = Domain::Icons.glyph("warning", set)
+        @glyph_error = Domain::Icons.glyph("error", set)
         edged = options.winborder != "none" && options.winborder != "solid"
         sides = Domain::BorderStyle::UP + Domain::BorderStyle::DOWN
         @tee_left = edged ? Domain::BorderStyle.joint(options.winborder, @ascii, sides + Domain::BorderStyle::RIGHT) : 0x20
@@ -343,7 +349,7 @@ module Carat
             paint_rule(frame, r, left, last, border)
           end
           level = @notices.level_at(n)
-          paint_title(frame, r, left, last, @notice_glyphs[level], plain ? Domain::Highlight::NORMAL : notice_group(level) + Domain::Highlight::FLOAT_LAYER)
+          paint_title(frame, r, left, last, notice_glyph(level), plain ? Domain::Highlight::NORMAL : notice_group(level) + Domain::Highlight::FLOAT_LAYER)
         elsif closes && r == bottom - 1
           paint_edge(frame, r, left, last, -1, r, border, @border)
         else
@@ -426,6 +432,15 @@ module Carat
       #: (Domain::Frame, Integer, Integer, Integer, Integer) -> bool
       def joined?(frame, r, col, opposite, hl)
         frame.code_at(r, col) == opposite && frame.hl_at(r, col) == hl
+      end
+
+      # The glyph of a notification level, kept in three strings so that
+      # configure, which runs for every frame, allocates no array.
+      #: (Integer) -> String
+      def notice_glyph(level)
+        return @glyph_error if level == Domain::MessageHistory::ERROR
+        return @glyph_warning if level == Domain::MessageHistory::WARNING
+        @glyph_info
       end
 
       # The diagnostic group of a notification level's title, before its
