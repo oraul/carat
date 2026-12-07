@@ -34,4 +34,4 @@
 
 ## 8. The start screen (sprint task 7)
 
-- [ ] 8.1 Centre the start hints on the gem with keys at the widest key plus 2, and draw no cursor there [sprint 7] (test: make test-one T=test/editor_start_screen.rb)
+- [x] 8.1 Centre the start hints on the gem with keys at the widest key plus 2, and draw no cursor there [sprint 7] (test: make test-one T=test/editor_start_screen.rb)
