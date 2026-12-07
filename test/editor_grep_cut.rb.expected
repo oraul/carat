@@ -1,0 +1,13 @@
+ok   a line that fits the room shows whole at 80
+ok   a line past the room is cut to one cell less and a mark at 80
+ok   the cut mark is dim and the letter before it is not at 80
+ok   a match the cut hides is marked only as far as the code shows at 80
+ok   a line that fits the room shows whole at 120
+ok   a line past the room is cut to one cell less and a mark at 120
+ok   the cut mark is dim and the letter before it is not at 120
+ok   a match the cut hides is marked only as far as the code shows at 120
+ok   a line that fits the room shows whole at 160
+ok   a line past the room is cut to one cell less and a mark at 160
+ok   the cut mark is dim and the letter before it is not at 160
+ok   a match the cut hides is marked only as far as the code shows at 160
+editor_grep_cut: 12 passed, 0 failed
