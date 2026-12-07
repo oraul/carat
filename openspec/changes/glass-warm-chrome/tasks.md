@@ -53,4 +53,5 @@
 
 ## 12. Review findings (round 4)
 
-- [ ] 12.1 plugins.md still lists the old editor segment priorities and the encoding (finding: plugins.md still lists the old editor segment priorities and the encoding) [review] (test: sh tools/glass_warm_review_test.sh plugins)
+- [x] 12.1 plugins.md still lists the old editor segment priorities and the encoding (finding: plugins.md still lists the old editor segment priorities and the encoding) [review] (test: sh tools/glass_warm_review_test.sh plugins)
+- [ ] 12.2 Cursor-shape sentence at the end of the cursor section omits the hit-enter bar and the hidden start-screen cursor (finding: Cursor-shape sentence at the end of the cursor section omits the hit-enter bar and the hidden start-screen cursor) [review] (test: sh tools/glass_warm_review_test.sh cursorend)
