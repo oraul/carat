@@ -223,6 +223,7 @@ require_relative "../editor_leader"
 require_relative "../editor_line_commands"
 require_relative "../editor_lsp"
 require_relative "../editor_messages"
+require_relative "../editor_modal_finder_empty"
 require_relative "../editor_modal_finder_place"
 require_relative "../editor_modal_palette_place"
 require_relative "../editor_motions"
@@ -528,6 +529,7 @@ when "editor_leader" then EditorLeaderTest.main
 when "editor_line_commands" then EditorLineCommandsTest.main
 when "editor_lsp" then EditorLspTest.main
 when "editor_messages" then EditorMessagesTest.main
+when "editor_modal_finder_empty" then EditorModalFinderEmptyTest.main
 when "editor_modal_finder_place" then EditorModalFinderPlaceTest.main
 when "editor_modal_palette_place" then EditorModalPalettePlaceTest.main
 when "editor_motions" then EditorMotionsTest.main
