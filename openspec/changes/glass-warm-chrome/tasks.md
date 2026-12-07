@@ -45,3 +45,8 @@
 ## 10. Review findings (round 2)
 
 - [x] 10.1 Hit-enter question is drawn on col 0 against the grid's no-text rule (finding: Hit-enter question is drawn on col 0 against the grid's no-text rule) [review] (test: make test-one T=test/adapters_hit_enter.rb)
+
+## 11. Review findings (round 3)
+
+- [ ] 11.1 compatibility.md still says a buffer with no signs has no sign column (finding: compatibility.md still says a buffer with no signs has no sign column) [review] (test: sh tools/glass_warm_review_test.sh signcolumn)
+- [ ] 11.2 compatibility.md cursor-shape sentence omits the hit-enter question's bar cursor (finding: compatibility.md cursor-shape sentence omits the hit-enter question's bar cursor) [review] (test: sh tools/glass_warm_review_test.sh cursorshape)
