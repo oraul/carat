@@ -2350,6 +2350,7 @@ expect "glass warm review: a directory without design.md fails the drop group" 1
 expect "glass warm review: a directory without compatibility.md fails the encoding group" 1 "^fail: the status bar paragraph does not say: " sh -c 'cd "$1" && sh "$2" encoding' _ "$work/glass_warm_review" "$here/glass_warm_review_test.sh"
 expect "glass warm review: a directory without compatibility.md fails the signcolumn group" 1 "^fail: the sign column paragraph does not say: " sh -c 'cd "$1" && sh "$2" signcolumn' _ "$work/glass_warm_review" "$here/glass_warm_review_test.sh"
 expect "glass warm review: a directory without compatibility.md fails the cursorshape group" 1 "^fail: the cursor shape paragraph does not say: " sh -c 'cd "$1" && sh "$2" cursorshape' _ "$work/glass_warm_review" "$here/glass_warm_review_test.sh"
+expect "glass warm review: a directory without plugins.md fails the plugins group" 1 "^fail: the set_segment row does not say: " sh -c 'cd "$1" && sh "$2" plugins' _ "$work/glass_warm_review" "$here/glass_warm_review_test.sh"
 expect "glass warm review: every group of the test has a refusal row here" 0 "^none missing$" sh -c 'out=; for g in $(sed -n "s/^# Usage: .*groups: //p" "$1/glass_warm_review_test.sh"); do grep -q "fails the $g group" "$1/tools_test.sh" || out="$out $g"; done; echo "${out:-none missing}"' _ "$here"
 
 # Every group the Glass warm docs test lists has its refusal row above.

@@ -1,14 +1,16 @@
 #!/bin/sh
 # Tests the wording of the review findings of the glass-warm-chrome change: docs/compatibility.md no
 # longer says the message row shows a visual-mode indicator or that the status bar shows an encoding,
-# docs/design.md gives the status bar's one drop order, and docs/compatibility.md tells the always-on
-# sign column and the cursor shapes of the hit-enter question and the start screen. It reads
-# docs/compatibility.md and docs/design.md. tools/tools_test.sh runs only its refusals, in an empty directory.
+# docs/design.md gives the status bar's one drop order, docs/compatibility.md tells the always-on
+# sign column and the cursor shapes of the hit-enter question and the start screen, and docs/plugins.md
+# lists the editor's own segment priorities. It reads docs/compatibility.md, docs/design.md, and
+# docs/plugins.md. tools/tools_test.sh runs only its refusals, in an empty directory.
 # It pins the wording by design, red before the text is fixed; a reworded file updates its anchors.
-# Usage: sh tools/glass_warm_review_test.sh [GROUP...]   with no group, every group runs; groups: visual drop encoding signcolumn cursorshape
+# Usage: sh tools/glass_warm_review_test.sh [GROUP...]   with no group, every group runs; groups: visual drop encoding signcolumn cursorshape plugins
 set -u
 COMPAT=docs/compatibility.md
 DESIGN=docs/design.md
+PLUGINS=docs/plugins.md
 fail=0
 
 # says WHERE TEXT HAYSTACK: HAYSTACK says TEXT.
@@ -77,7 +79,18 @@ group_cursorshape() {
   says "the cursor shape paragraph" "a bar in insert mode, on the command line, and at the hit-enter question, which every query prompt shares, an underline in replace mode, and no cursor on the start screen" "$whole"
 }
 
-groups=${*:-visual drop encoding signcolumn cursorshape}
+# group_plugins: the set_segment row of docs/plugins.md lists the editor's own priorities as the
+# status bar has them, with no encoding, and names the narrow bar's order; the narrow bar row of
+# docs/compatibility.md drops the percent before the counts, as the priorities have it.
+group_plugins() {
+  whole=$(cat "$PLUGINS" 2>/dev/null)
+  unsays "the set_segment row" "the encoding 20" "$whole"
+  says "the set_segment row" "the editor's own are the file type 20, the link 25, \`lsp\` 30, the branch 40 (45 once cut), the progress 50, the percent 55, the counts 70, the position 80, the progress's spinner cell 85, the file 90, and the mode 100, so a narrow bar drops them in the order the Narrow bar row of \`docs/compatibility.md\` gives" "$whole"
+  whole=$(cat "$COMPAT" 2>/dev/null)
+  says "the narrow bar row" "the progress label (its spinner cell staying), the percent, the counts, the position" "$whole"
+}
+
+groups=${*:-visual drop encoding signcolumn cursorshape plugins}
 for g in $groups; do
   case $g in
     visual) group_visual ;;
@@ -85,6 +98,7 @@ for g in $groups; do
     encoding) group_encoding ;;
     signcolumn) group_signcolumn ;;
     cursorshape) group_cursorshape ;;
+    plugins) group_plugins ;;
     *) echo "unknown group: $g"; exit 2 ;;
   esac
 done
