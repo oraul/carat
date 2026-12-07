@@ -1166,6 +1166,7 @@ Rules: docs/conventions.md Testing.
 - `test/domain_theme_roles.rb`
 - `test/domain_icons_nerd_kinds.rb`
 - `test/domain_theme_icons.rb`
+- `test/adapters_status_fields.rb`
 
 ### Plugin tests
 
