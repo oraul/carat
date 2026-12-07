@@ -681,7 +681,7 @@ Differences from Neovim: `cursorline` is global and drawn in the current window 
 
 ### The cursor and the terminal
 
-The cursor is a block in normal mode, a bar in insert mode and on the command line, and an underline in replace mode, and the current window highlights the cursor's line, its gutter included (`option.cursorline false` or `:set nocul` turns it off). However carat ends, `:q`, a signal, or an error, the terminal gets its own cursor shape and its main screen back.
+The cursor is a block in normal mode, a bar in insert mode, on the command line, and at the hit-enter question, an underline in replace mode, and no cursor on the start screen, and the current window highlights the cursor's line, its gutter included (`option.cursorline false` or `:set nocul` turns it off). However carat ends, `:q`, a signal, or an error, the terminal gets its own cursor shape and its main screen back.
 
 ## Indent guides
 
