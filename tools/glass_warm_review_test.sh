@@ -1,11 +1,12 @@
 #!/bin/sh
 # Tests the wording of the review findings of the glass-warm-chrome change: docs/compatibility.md no
-# longer says the message row shows a visual-mode indicator or that the status bar shows an encoding.
-# It reads docs/compatibility.md. tools/tools_test.sh runs only its refusals, in an empty directory.
+# longer says the message row shows a visual-mode indicator or that the status bar shows an encoding,
+# and docs/design.md gives the status bar's one drop order. It reads docs/compatibility.md and docs/design.md. tools/tools_test.sh runs only its refusals, in an empty directory.
 # It pins the wording by design, red before the text is fixed; a reworded file updates its anchors.
-# Usage: sh tools/glass_warm_review_test.sh [GROUP...]   with no group, every group runs; groups: visual
+# Usage: sh tools/glass_warm_review_test.sh [GROUP...]   with no group, every group runs; groups: visual drop
 set -u
 COMPAT=docs/compatibility.md
+DESIGN=docs/design.md
 fail=0
 
 # says WHERE TEXT HAYSTACK: HAYSTACK says TEXT.
@@ -34,10 +35,23 @@ group_visual() {
   says "the palette paragraph" "insert and visual modes leave the row blank, since the status bar's pill shows the mode" "$whole"
 }
 
-groups=${*:-visual}
+# group_drop: sections 8 and 9 of docs/design.md give the status bar's one drop order as the status
+# bar spec has it, with no encoding and with the percent, and cut the file at the right edge.
+group_drop() {
+  whole=$(cat "$DESIGN" 2>/dev/null)
+  unsays "docs/design.md" "encoding" "$whole"
+  unsays "docs/design.md" "the file is cut from the left" "$whole"
+  says "section 8" "drops its segments in one order: a plugin's segment, filetype, server name, branch, progress label, percent, counts, position, and the file is cut at the right edge (section 9)" "$whole"
+  says "section 8" "folder, branch, server, type, and the percent step back in PANEL_DIM" "$whole"
+  says "section 9" "Status bar drop order, first to go: a plugin's segment, filetype, server name (its glyph stays), branch (cut), progress label (the spinner cell stays), percent, counts, position; the file is cut at the right edge; the pill never goes." "$whole"
+  says "section 9" "paths are cut from the left (winbar, grep, git panel)" "$whole"
+}
+
+groups=${*:-visual drop}
 for g in $groups; do
   case $g in
     visual) group_visual ;;
+    drop) group_drop ;;
     *) echo "unknown group: $g"; exit 2 ;;
   esac
 done
