@@ -12,10 +12,14 @@ module Carat
       # The git tools of the editor. Its panel lists the changed files of
       # the working tree, read from `git status --porcelain -z
       # --untracked-files=all` by StatusReader, in a scratch buffer in a
-      # slot (plugin.git.side, plugin.git.width): one row a file, its path
-      # shown as safe text and its staged and unstaged letters in the last
-      # two cells, a row saying so for a clean tree and a last row saying a
-      # list was cut at the read cap. The repository root comes first, from
+      # slot (plugin.git.side, plugin.git.width): one row a file under a
+      # Staged or a Changes heading, a group with no entry having none, its
+      # path shown as safe text and its group's letter, coloured, in the
+      # second to last cell, a file staged and changed again a row of both
+      # groups, a row saying so for a clean tree and a last row saying a
+      # list was cut at the read cap. The cursor opens on the first entry;
+      # a heading is no entry, and a key that acts on a file does nothing
+      # on one. The repository root comes first, from
       # `git rev-parse --show-toplevel`, and the status runs from it with
       # -C; the host refuses a root that is not under a root of
       # language.trusted_roots, so the repository above a subdirectory is
@@ -88,6 +92,8 @@ module Carat
         TRANSPORT_WORDS = { "GitPush" => "push", "GitPull" => "pull" }
         COMMIT_ID = "commit"
         NO_CHANGES = "No changes"
+        STAGED_HEADING = "Staged"
+        CHANGES_HEADING = "Changes"
         CUT = "(list cut at the read cap)"
 
         # @rbs @host: Carat::PluginApi::Host?
@@ -114,6 +120,7 @@ module Carat
         # @rbs @groups: Array[Integer]
         # @rbs @letter_groups: Hash[String, Integer]
         # @rbs @marks: Hash[String, Integer]
+        # @rbs @rows: Array[Integer]
 
         #: () -> void
         def initialize
@@ -141,6 +148,8 @@ module Carat
           @groups = [-1, -1, -1, -1]
           @letter_groups = {}
           @marks = {}
+          @rows = [0]
+          @rows.clear
         end
 
         # Returns the manifest: default bindings and options are
@@ -302,7 +311,8 @@ module Carat
         # the first line decides which buffer it is, and the state carries
         # the decision to the lines after it. A panel row has one token,
         # over its letter's cell, the second to last, in the group the
-        # letter is drawn in; any other line of the panel stays plain.
+        # letter is drawn in, and a group's heading one dim token over the
+        # whole line; any other line of the panel stays plain.
         # @rbs filetype: String
         # @rbs text: String
         # @rbs state: Integer
@@ -310,11 +320,15 @@ module Carat
         def tokenize(filetype, text, state, tokens)
           state = DiffTokens.tokenize(text, state, tokens, @groups)
           if state == DiffTokens::PLAIN
-            mark = @marks[text]
-            unless mark.nil?
-              tokens << (text.length - 2)
-              tokens << 1
-              tokens << mark
+            if text == STAGED_HEADING || text == CHANGES_HEADING
+              DiffTokens.put(text, @groups[0].to_i, tokens)
+            else
+              mark = @marks[text]
+              unless mark.nil?
+                tokens << (text.length - 2)
+                tokens << 1
+                tokens << mark
+              end
             end
           end
           state
@@ -658,8 +672,9 @@ module Carat
         # longer holds, and a row that is no entry open nothing and say so.
         #: (Carat::PluginApi::Host, Integer) -> void
         def open_row(host, row)
-          return if row < 0 || row >= @entries.length
-          path = @entries[row].path
+          index = entry_index(row)
+          return if index < 0
+          path = @entries[index].path
           shown = SafeText.of(path)
           if leaves?(path)
             host.message("git: #{shown} is outside the repository", true)
@@ -696,7 +711,7 @@ module Carat
         def unstage_row(host, row)
           path = row_path(host, row)
           return if path.empty? || @root.empty?
-          original = @entries[row].original
+          original = @entries[entry_index(row)].original
           @unstaged = [path]
           @unstaged << original if !original.empty? && !leaves?(original)
           cancel(host)
@@ -722,8 +737,9 @@ module Carat
         # path leaves the repository, which is said.
         #: (Carat::PluginApi::Host, Integer) -> String
         def row_path(host, row)
-          return "" if row < 0 || row >= @entries.length
-          path = @entries[row].path
+          index = entry_index(row)
+          return "" if index < 0
+          path = @entries[index].path
           if leaves?(path)
             host.message("git: #{SafeText.of(path)} is outside the repository", true)
             return ""
@@ -770,18 +786,52 @@ module Carat
           width = panel_width(host)
           lines = [""]
           lines.clear
+          rows = [0]
+          rows.clear
           marks = {}
-          @entries.each do |entry|
-            line = row(entry, width)
-            lines << line
-            mark = @letter_groups[letter_group(letter(entry))]
-            marks[line] = mark unless mark.nil?
+          add_group(lines, rows, marks, width, STAGED_HEADING, true)
+          add_group(lines, rows, marks, width, CHANGES_HEADING, false)
+          if lines.empty? && !list.truncated
+            lines << NO_CHANGES
+            rows << -1
+          end
+          if list.truncated
+            lines << CUT
+            rows << -1
           end
           @marks = marks
-          lines << NO_CHANGES if lines.empty? && !list.truncated
-          lines << CUT if list.truncated
+          @rows = rows
+          fresh = host.scratch_window(TITLE).window == 0
           opened = host.open_scratch(TITLE, panel_side(host), width, lines, panel_keymap)
           host.message(opened.message, true) unless opened.ok || opened.message.empty?
+          host.move_cursor(first_entry, 0) if fresh && opened.ok && first_entry > 0
+        end
+
+        # The panel's rows of one group: its heading, then a row for each
+        # entry of the group, staged or not, in git's order; none, heading
+        # included, for an empty group. rows takes the entry's index for
+        # each row, -1 for a heading, and marks the row's text for the
+        # tokenizer.
+        #: (Array[String], Array[Integer], Hash[String, Integer], Integer, String, bool) -> void
+        def add_group(lines, rows, marks, width, heading, staged)
+          headed = false
+          i = 0
+          while i < @entries.length
+            entry = @entries[i]
+            if member?(entry, staged)
+              unless headed
+                lines << heading
+                rows << -1
+                headed = true
+              end
+              line = row(entry, width, staged)
+              lines << line
+              rows << i
+              mark = @letter_groups[letter_group(letter(entry, staged))]
+              marks[line] = mark unless mark.nil?
+            end
+            i += 1
+          end
         end
 
         # A status that failed, as git answered bytes that are not UTF-8 for
@@ -791,6 +841,8 @@ module Carat
         #: (Carat::PluginApi::Host, String) -> void
         def show_failure(host, message)
           @entries = []
+          @rows = [0]
+          @rows.clear
           @listed = true
           width = panel_width(host)
           row = SafeText.of(message)
@@ -799,20 +851,57 @@ module Carat
         end
 
         # One row: the path as safe text, cut to leave a space before the
-        # letter, then the entry's one letter in the second to last cell,
-        # the last one free.
-        #: (StatusEntry, Integer) -> String
-        def row(entry, width)
+        # letter, then the entry's one letter in its group in the second to
+        # last cell, the last one free.
+        #: (StatusEntry, Integer, bool) -> String
+        def row(entry, width, staged)
           name = entry.shown
           name = name[0, width - 3].to_s if name.length > width - 3
-          "#{name}#{" " * (width - name.length - 2)}#{letter(entry)} "
+          "#{name}#{" " * (width - name.length - 2)}#{letter(entry, staged)} "
         end
 
-        # The letter an entry shows: the unstaged one, else the staged one.
-        #: (StatusEntry) -> String
-        def letter(entry)
-          shown = entry.unstaged.empty? ? entry.staged : entry.unstaged
+        # Whether an entry is a row of the Staged group, else of Changes: a
+        # conflicted entry is a change, however git letters it, and an
+        # entry staged and changed again is a row of both.
+        #: (StatusEntry, bool) -> bool
+        def member?(entry, staged)
+          return !conflict?(entry) && !entry.staged.empty? if staged
+          conflict?(entry) || !entry.unstaged.empty?
+        end
+
+        # Whether git reports the entry as unmerged: U in either column, or
+        # both added or both deleted.
+        #: (StatusEntry) -> bool
+        def conflict?(entry)
+          return true if entry.staged == "U" || entry.unstaged == "U"
+          entry.staged == entry.unstaged && (entry.staged == "A" || entry.staged == "D")
+        end
+
+        # The letter an entry shows in its group: the staged one in Staged,
+        # the unstaged one in Changes.
+        #: (StatusEntry, bool) -> String
+        def letter(entry, staged)
+          shown = staged ? entry.staged : entry.unstaged
           shown.empty? ? " " : shown
+        end
+
+        # The panel row of the first entry, -1 for none.
+        #: () -> Integer
+        def first_entry
+          i = 0
+          while i < @rows.length
+            return i if @rows[i] >= 0
+            i += 1
+          end
+          -1
+        end
+
+        # The index in the entries of the entry a panel row shows, -1 for a
+        # heading, a note, or a row past the list.
+        #: (Integer) -> Integer
+        def entry_index(row)
+          return -1 if row < 0 || row >= @rows.length
+          @rows[row]
         end
 
         # The name of the group a letter is drawn in.

@@ -46,8 +46,8 @@ module AdaptersRowFillGitTest
       edge = cols - size[2] - 1
       lit = Carat::Domain::Highlight::SIDEBAR_LAYER + Carat::Domain::Highlight::POPUP_MENU_LABEL_SELECTED
       bar = Carat::Domain::Highlight::SIDEBAR_LAYER + Carat::Domain::Highlight::POPUP_MENU_MARK_SELECTED
-      t.assert_equal([bar, lit, lit], [h.frame.hl_at(1, edge), h.frame.hl_at(1, edge + 1), h.frame.hl_at(1, cols - 1)], "the cursor row's fill runs from the edge cell, col #{edge}, to the last column at #{cols}")
-      t.assert_equal(true, h.frame.hl_at(1, edge - 1) < Carat::Domain::Highlight::COUNT, "the fill stops at the edge cell: the code window takes none at #{cols}")
+      t.assert_equal([bar, lit, lit], [h.frame.hl_at(2, edge), h.frame.hl_at(2, edge + 1), h.frame.hl_at(2, cols - 1)], "the cursor row's fill runs from the edge cell, col #{edge}, to the last column at #{cols}")
+      t.assert_equal(true, h.frame.hl_at(2, edge - 1) < Carat::Domain::Highlight::COUNT, "the fill stops at the edge cell: the code window takes none at #{cols}")
     end
 
     # Scenario: A row with no fill and the title row keep the panel tone.
@@ -56,7 +56,7 @@ module AdaptersRowFillGitTest
       cols = size[1]
       edge = cols - size[2] - 1
       side = Carat::Domain::Highlight::SIDEBAR_LAYER
-      t.assert_equal([side, side], [h.frame.hl_at(0, edge), h.frame.hl_at(2, edge)], "the title row and a row with no fill leave the edge cell on the panel tone at #{cols}")
+      t.assert_equal([side, side], [h.frame.hl_at(0, edge), h.frame.hl_at(4, edge)], "the title row and a row with no fill leave the edge cell on the panel tone at #{cols}")
     end
 
     t.finish

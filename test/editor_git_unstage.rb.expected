@@ -1,8 +1,8 @@
 ok   with a commit HEAD is checked, then the file is restored from the index, then the list is read again
 ok   with no commit HEAD does not resolve, so the file leaves the index with rm --cached --force
-ok   a file staged with no commit shows staged
-ok   edited after it was staged it shows its unstaged letter
-ok   unstaged it is untracked again
+ok   a file staged with no commit shows under Staged
+ok   edited after it was staged it shows under both headings, each with its letter
+ok   unstaged it is untracked again, under Changes
 ok   it was staged with add and unstaged with rm --cached --force, never restore
 ok   a staged rename is restored through its new and its original path
 editor_git_unstage: 7 passed, 0 failed

@@ -83,7 +83,7 @@ module EditorGitRootLinesTest
     h = editor("/trusted/x\n")
     h.type(" gs")
     h.wait
-    t.assert_equal([true, 2], [h.processes.captured.include?(STATUS), lines_of(h, "git").length], "one clean absolute line is the root and the status runs from it")
+    t.assert_equal([true, 3], [h.processes.captured.include?(STATUS), lines_of(h, "git").length], "one clean absolute line is the root and the status runs from it")
 
     t.finish
   end

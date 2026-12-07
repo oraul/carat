@@ -65,7 +65,7 @@ module EditorGitPanelTitleTest
       cols = size[1]
       at = cols - size[2]
       t.assert_equal([32, 103, 105, 116], points(h, 0, at - 1, 4), "the title git starts at col #{at}, the edge cell before it blank, at #{cols}")
-      t.assert_equal(97, h.frame.code_at(1, at), "the rows start at col #{at} at #{cols}")
+      t.assert_equal(98, h.frame.code_at(2, at), "the rows start at col #{at} at #{cols}")
     end
 
     # Scenario: The diff's title starts on its lines' column.

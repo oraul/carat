@@ -257,7 +257,7 @@ In the Modes column, `visual` stands for the three visual maps, `visual`, `visua
 | `plugin.finder.open_vsplit` | `finder` | `<C-v>` in the finder | Open the highlighted file in a vertical split |
 | `plugin.finder.open_tab` | `finder` | `<C-t>` in the finder | Open the highlighted file as a tab: a buffer tab under option.gt buffers, a tab page under option.gt tabpages |
 | `plugin.finder.switch` | `finder` | `<C-g>` in the finder | Switch the finder between the file picker and the grep picker, keeping the typed text |
-| `plugin.git.panel` | `git` | `<leader>gs`, `:Git` | Open the git panel listing the changed files of the working tree, each with its staged and unstaged letters in the last two cells |
+| `plugin.git.panel` | `git` | `<leader>gs`, `:Git` | Open the git panel listing the changed files of the working tree under Staged and Changes headings, each with its group's letter in the second to last cell |
 | `plugin.git.open` | `git` | `<CR>` in the panel | Open the file under the cursor in the editing window, as a tab when no window shows a file |
 | `plugin.git.stage` | `git` | `s` in the panel | Stage the file under the cursor with `git --literal-pathspecs add -- PATH`, then list the changed files again |
 | `plugin.git.unstage` | `git` | `u` in the panel | Unstage the file under the cursor with `git --literal-pathspecs restore --staged -- PATH`, then list the changed files again |

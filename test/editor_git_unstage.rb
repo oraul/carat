@@ -90,15 +90,15 @@ module EditorGitUnstageTest
     h.processes.script(STATUS, "A  b.txt\0")
     h.type("s")
     h.wait
-    t.assert_equal([row("b.txt", "A")], panel_lines(h), "a file staged with no commit shows staged")
+    t.assert_equal(["Staged", row("b.txt", "A")], panel_lines(h), "a file staged with no commit shows under Staged")
     h.processes.script(STATUS, "AM b.txt\0")
     h.type("R")
     h.wait
-    t.assert_equal([row("b.txt", "M")], panel_lines(h), "edited after it was staged it shows its unstaged letter")
+    t.assert_equal(["Staged", row("b.txt", "A"), "Changes", row("b.txt", "M")], panel_lines(h), "edited after it was staged it shows under both headings, each with its letter")
     h.processes.script(STATUS, "?? b.txt\0")
     h.type("u")
     h.wait
-    t.assert_equal([row("b.txt", "?")], panel_lines(h), "unstaged it is untracked again")
+    t.assert_equal(["Changes", row("b.txt", "?")], panel_lines(h), "unstaged it is untracked again, under Changes")
     t.assert_equal(["#{WORDS} add -- b.txt", "#{WORDS} rm --cached --force -- b.txt"], [h.processes.captured[4], h.processes.captured[12]], "it was staged with add and unstaged with rm --cached --force, never restore")
 
     # Scenario "A staged rename is unstaged through both its paths".

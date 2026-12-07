@@ -66,12 +66,12 @@ module EditorPanelWidthGitTest
       w = size[2]
       cols = size[1]
       t.assert_equal([[0, cols - w - 1], [cols - w, w]], shape(h), "the panel is #{w} cells at the right, #{w + 1} with its edge, at #{cols}")
-      t.assert_equal([w, w], row_lengths(h), "the panel's rows are #{w} cells at #{cols}")
+      t.assert_equal([6, w, 7, w], row_lengths(h), "the panel's rows are #{w} cells, its two headings short, at #{cols}")
     end
 
     # Scenario: The status panel takes the sidebar width, an explicit width wins.
     h = session(36, 120, "plugin.git.width 30\n")
-    t.assert_equal([[[0, 89], [90, 30]], [30, 30]], [shape(h), row_lengths(h)], "plugin.git.width 30 wins at 120")
+    t.assert_equal([[[0, 89], [90, 30]], [6, 30, 7, 30]], [shape(h), row_lengths(h)], "plugin.git.width 30 wins at 120")
     h = session(36, 120, "plugin.git.width 5\n")
     t.assert_equal([[0, 86], [87, 33]], shape(h), "a width under 12 is no width: the rule applies")
 

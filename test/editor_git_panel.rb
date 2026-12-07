@@ -9,7 +9,8 @@ require_relative "../carat/testing"
 # answers scripted per command. <leader>gs and :Git ask git for the
 # repository root, then for the status from that root, as tasks of the
 # async port, and list the changed files in a panel at the right, each row
-# the path with its one letter in the second to last cell.
+# the path with its one letter in the second to last cell, under a
+# Staged or a Changes heading.
 module EditorGitPanelTest
   SAFE = "git -c protocol.ext.allow=never -c core.fsmonitor=false"
   SAFE_ENV = "GIT_NO_LAZY_FETCH=1 GIT_ALLOW_PROTOCOL="
@@ -28,7 +29,7 @@ module EditorGitPanelTest
   # The rows CHANGES lists.
   #: () -> Array[String]
   def self.listed
-    [row("a.txt", "M"), row("b.txt", "A"), row("d/x", "?"), row("d/y", "?"), row("n.txt", "R"), row("c.txt", "U")]
+    ["Staged", row("b.txt", "A"), row("n.txt", "R"), "Changes", row("a.txt", "M"), row("d/x", "?"), row("d/y", "?"), row("c.txt", "U")]
   end
 
   # The defaults with the working directory trusted.
@@ -95,7 +96,7 @@ module EditorGitPanelTest
     # Scenario "The panel lists the changed files with their letters".
     # Scenario "An untracked directory is listed as its files".
     # Scenario "A rename's second path is part of its entry".
-    # Scenario "A conflicted entry shows both letters".
+    # Scenario "A conflicted entry is a change".
     t.assert_equal(listed, panel_lines(h), "the panel lists each changed file with its letter in the second to last cell: a rename once, an untracked directory as its files, a conflict as U")
     t.assert_equal([[0, 39, "a.txt"], [40, 40, "git"]], shape(h), "the panel is a window of 40 columns at the right, a separator column before it")
     # Scenario "Git runs with the safety words and the root".
@@ -128,19 +129,19 @@ module EditorGitPanelTest
     h.wait
     rows = panel_lines(h)
     whole = true
-    i = 0
+    i = 1
     while i < rows.length - 1
-      whole = false unless rows[i].start_with?("f#{i} ")
+      whole = false unless rows[i].start_with?("f#{i - 1} ")
       i += 1
     end
-    t.assert_equal([true, "(list cut at the read cap)"], [whole && rows.length > 1000, rows[rows.length - 1]], "a status past the cap lists whole entries only and ends with the truncated marker")
+    t.assert_equal([true, "Changes", "(list cut at the read cap)"], [whole && rows.length > 1000, rows[0], rows[rows.length - 1]], "a status past the cap lists whole entries only under Changes and ends with the truncated marker")
 
     # Scenario "A name holding an escape and U+202E shows safe".
     h = repository("?? a\e[31m‮b\0")
     h.open("a.txt")
     h.type(" gs")
     h.wait
-    t.assert_equal([row("a [31m b", "?")], panel_lines(h), "a name holding an escape and U+202E shows with spaces in their place")
+    t.assert_equal(["Changes", row("a [31m b", "?")], panel_lines(h), "a name holding an escape and U+202E shows with spaces in their place")
 
     # q closes the panel, R lists again.
     h = repository(CHANGES)
@@ -150,7 +151,7 @@ module EditorGitPanelTest
     h.processes.script(STATUS, " M z.txt\0")
     h.type("R")
     h.wait
-    t.assert_equal([row("z.txt", "M")], panel_lines(h), "R in the panel lists the status again")
+    t.assert_equal(["Changes", row("z.txt", "M")], panel_lines(h), "R in the panel lists the status again")
     h.type("q")
     t.assert_equal([[0, 80, "a.txt"]], shape(h), "q closes the panel")
 

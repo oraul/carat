@@ -121,8 +121,8 @@ module EditorGitPanelSlowTest
     t.assert_equal([0, []], [r.assembly.state.cursor.row, r.panel_lines], "and another, the list still waiting")
     r.processes.release(STATUS, " M a.txt\0")
     r.settle
-    t.assert_equal(1, r.panel_lines.length, "the list is applied when git answers")
-    t.assert_equal(true, r.panel_lines[0].start_with?("a.txt") && r.panel_lines[0].end_with?("M "), "its row is the changed file with its letters")
+    t.assert_equal(2, r.panel_lines.length, "the list is applied when git answers")
+    t.assert_equal(true, r.panel_lines[0] == "Changes" && r.panel_lines[1].start_with?("a.txt") && r.panel_lines[1].end_with?("M "), "its row is the changed file with its letters")
 
     t.finish
   end

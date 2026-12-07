@@ -1,16 +1,16 @@
-ok   the letters M, A, D, and ? stand at col 78 at 80
+ok   the letters A, M, D, and ? stand at col 78 at 80
 ok   the last column, 79, is free at 80
 ok   a space stands before the letter column at 80
-ok   the letters M, A, D, and ? stand at col 118 at 120
+ok   the letters A, M, D, and ? stand at col 118 at 120
 ok   the last column, 119, is free at 120
 ok   a space stands before the letter column at 120
-ok   the letters M, A, D, and ? stand at col 158 at 160
+ok   the letters A, M, D, and ? stand at col 158 at 160
 ok   the last column, 159, is free at 160
 ok   a space stands before the letter column at 160
-ok   A is green, D red, ? dim, and M cyan at 80, the cursor row's letter left to its bold label
+ok   A is green, M cyan, D red, and ? dim at 80, the cursor row's letter left to its bold label
 ok   the free column takes no token at 80
-ok   A is green, D red, ? dim, and M cyan at 120, the cursor row's letter left to its bold label
+ok   A is green, M cyan, D red, and ? dim at 120, the cursor row's letter left to its bold label
 ok   the free column takes no token at 120
-ok   A is green, D red, ? dim, and M cyan at 160, the cursor row's letter left to its bold label
+ok   A is green, M cyan, D red, and ? dim at 160, the cursor row's letter left to its bold label
 ok   the free column takes no token at 160
 editor_git_panel_letters: 15 passed, 0 failed

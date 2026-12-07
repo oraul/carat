@@ -100,7 +100,7 @@ module EditorGitFiltersTest
       h = editor(config)
       h.type(" gs")
       h.wait
-      t.assert_equal([[TOPLEVEL, CONFIG, STATUS], 1], [h.processes.captured, panel_lines(h).length], "the status runs for #{config.inspect}")
+      t.assert_equal([[TOPLEVEL, CONFIG, STATUS], 2], [h.processes.captured, panel_lines(h).length], "the status runs for #{config.inspect}")
     end
 
     # A key holding an escape is shown safe.
@@ -116,7 +116,7 @@ module EditorGitFiltersTest
     h.processes.script(CONFIG, LOCAL)
     h.type("s")
     h.wait
-    t.assert_equal([[STATUS], true, 1], [others(h), h.message.include?("filter.lfs.clean"), panel_lines(h).length], "s runs the check, then no add, and the list stays")
+    t.assert_equal([[STATUS], true, 2], [others(h), h.message.include?("filter.lfs.clean"), panel_lines(h).length], "s runs the check, then no add, and the list stays")
     h.type("u")
     h.wait
     t.assert_equal([STATUS, HEAD, RESTORE], others(h), "u runs no filter, so it is not refused")

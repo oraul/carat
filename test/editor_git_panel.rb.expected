@@ -5,7 +5,7 @@ ok   git is asked for the root, the filter drivers of the configuration, then th
 ok   each with lazy fetching off and no transport allowed
 ok   :Git opens the same panel
 ok   a clean tree lists a row saying so
-ok   a status past the cap lists whole entries only and ends with the truncated marker
+ok   a status past the cap lists whole entries only under Changes and ends with the truncated marker
 ok   a name holding an escape and U+202E shows with spaces in their place
 ok   R in the panel lists the status again
 ok   q closes the panel
