@@ -92,9 +92,9 @@ module EditorFinderRowsTest
     # Scenario: A grep row has its folder dim and its matched words sapphire.
     h = session("<Space>fgneedle", false)
     rows = h.state.tab.floats.at(0).window.buffer.lines
-    t.assert_equal(["▎ lib/a.txt:1: x needle y", "  lib/b.txt:1: x needle y"], [rows[1], rows[2]], "the grep rows the typed word lists")
-    t.assert_equal([extra, extra, extra, extra, menu, menu, match, match, match, match, match, match, menu, menu], groups(h, 2, [2, 3, 4, 5, 6, 16, 17, 18, 19, 20, 21, 22, 23, 24]), "A grep row has its folder dim and its matched words sapphire: lib/ in PmenuExtra and needle in PmenuMatch")
-    t.assert_equal([match_sel, match_sel, label], [group(h, 1, 17), group(h, 1, 22), group(h, 1, 24)], "The highlighted grep row shows the matched word in PmenuMatchSel")
+    t.assert_equal(["▎ lib/a.txt  1  x needle y", "  lib/b.txt  1  x needle y"], [rows[1], rows[2]], "the grep rows the typed word lists")
+    t.assert_equal([extra, extra, extra, extra, menu, menu, match, match, match, match, match, match, menu, menu], groups(h, 2, [2, 3, 4, 5, 6, 17, 18, 19, 20, 21, 22, 23, 24, 25]), "A grep row has its folder dim and its matched words sapphire: lib/ in PmenuExtra and needle in PmenuMatch")
+    t.assert_equal([match_sel, match_sel, label], [group(h, 1, 18), group(h, 1, 23), group(h, 1, 25)], "The highlighted grep row shows the matched word in PmenuMatchSel")
 
     # Scenario: The spans are not drawn under NO_COLOR.
     h = session("<Space>ffa", true)

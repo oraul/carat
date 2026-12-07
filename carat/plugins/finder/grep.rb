@@ -39,6 +39,11 @@ module Carat
         SLICE_FILES = 32
         SLICE_BYTES = 1_048_576
         MAX_MATCHES = 8
+        # The cells of the list's mark before a row's path.
+        MARK_WIDTH = 2
+        # The cells between two columns of a row.
+        GAP = 2
+        ELLIPSIS = "…"
 
         # @rbs @files: Array[String]
         # @rbs @file_of: Array[Integer]
@@ -56,6 +61,7 @@ module Carat
         # @rbs @next_file: Integer
         # @rbs @read_bytes: Integer
         # @rbs @marked: Integer
+        # @rbs @path_width: Integer
 
         #: () -> void
         def initialize
@@ -75,6 +81,7 @@ module Carat
           @next_file = 0
           @read_bytes = 0
           @marked = -1
+          @path_width = 0
         end
 
         # Sets the files to read, paths relative to root, none read yet.
@@ -184,40 +191,56 @@ module Carat
           "#{@found.length}#{more}/#{stored}"
         end
 
-        # The row as shown after mark, the list's own prefix: path, line
-        # number, and the line's text, safe for the terminal. A row whose
-        # path and text are plain is built in one string, since every key
-        # builds a screen of rows.
-        #: (Integer, String) -> String
-        def row_text(row, mark)
+        # The row as shown after mark, the list's own prefix, in the columns
+        # of a list width cells wide: the path, the line number, and the
+        # line's text, safe for the terminal, two cells between the
+        # columns. The path column is path_room(width) cells, the path
+        # padded or cut from the left. Every key builds a screen of rows, so
+        # the row is one string.
+        #: (Integer, String, Integer) -> String
+        def row_text(row, mark, width)
           i = @hits[row]
-          file = @files[@file_of[i]]
-          text = @texts[i]
-          return "#{mark}#{file}:#{@numbers[i]}: #{text}" if SafeText.plain?(file) && SafeText.plain?(text)
-          mark + SafeText.of("#{file}:#{@numbers[i]}: #{text}")
+          file = path_cell(SafeText.of(@files[@file_of[i]]), path_room(width))
+          "#{mark}#{file}  #{@numbers[i]}  #{SafeText.of(@texts[i])}"
         end
 
-        # The characters of the row's path up to and including its last
-        # "/", 0 for a path with no folder or one a row shows changed (a
-        # control byte or invalid UTF-8).
+        # The cells of the path column in a list width cells wide: the
+        # widest path of the rows, at most a third of the list's text, and
+        # one cell at least.
         #: (Integer) -> Integer
-        def folder_chars(row)
-          file = @files[@file_of[@hits[row]]]
-          return 0 unless SafeText.plain?(file)
-          Matcher.char_column(file, Matcher.name_start(file))
+        def path_room(width)
+          room = (width - MARK_WIDTH) / 3
+          room = 1 if room < 1
+          @path_width < room ? @path_width : room
+        end
+
+        # The characters of the row's path column that are dim: the path's
+        # folder, up to and including its last "/", and the cut mark of a
+        # path cut from the left; 0 for a folder of a path shown changed
+        # (a control byte or invalid UTF-8) in a path that is not cut.
+        #: (Integer, Integer) -> Integer
+        def folder_chars(row, width)
+          raw = path_at(row)
+          file = SafeText.of(raw)
+          folder = 0
+          folder = Matcher.char_column(file, Matcher.name_start(file)) if SafeText.plain?(raw)
+          room = path_room(width)
+          return folder if file.length <= room
+          lost = file.length - (room - 1)
+          1 + (folder > lost ? folder - lost : 0)
         end
 
         # Appends to out the places of the row's text where the query's terms
         # lie, as pairs of a column and a length in characters counted from
         # the first character after the list's mark, at most MAX_MATCHES
         # pairs; none for a row shown changed (SafeText).
-        #: (Integer, Array[Integer]) -> void
-        def match_columns(row, out)
+        #: (Integer, Array[Integer], Integer) -> void
+        def match_columns(row, out, width)
           i = @hits[row]
           file = @files[@file_of[i]]
           text = @texts[i]
           return unless SafeText.plain?(file) && SafeText.plain?(text)
-          prefix = file.length + 1 + Grep.digits(@numbers[i]) + 2
+          prefix = path_room(width) + GAP + Grep.digits(@numbers[i]) + GAP
           t = 0
           while t < @terms.length
             term = @terms[t]
@@ -354,6 +377,30 @@ module Carat
 
         private
 
+        # The path as the path column of room cells shows it: padded with
+        # blanks when shorter, whole when it fits, else the cut mark and the
+        # last room - 1 characters.
+        #: (String, Integer) -> String
+        def path_cell(file, room)
+          n = file.length
+          return file if n == room
+          return "#{file}#{" " * (room - n)}" if n < room
+          "#{ELLIPSIS}#{file[n - room + 1, room - 1]}"
+        end
+
+        # Takes the widest shown path of the rows, once for each search.
+        #: () -> void
+        def measure
+          widest = 0
+          r = 0
+          while r < @hits.length
+            n = SafeText.of(@files[@file_of[@hits[r]]]).length
+            widest = n if n > widest
+            r += 1
+          end
+          @path_width = widest
+        end
+
         # The query's terms: its runs of bytes between spaces.
         #: (String) -> Array[String]
         def split_terms(query)
@@ -477,6 +524,7 @@ module Carat
             active = left
             tier += 1
           end
+          measure
         end
 
         # The line's first MAX_BYTES bytes, ended before a character the
