@@ -48,3 +48,7 @@
 - [x] 9.1 Lay the key hints in four columns, three under 100 columns, of short labels [sprint 7] (test: make test-one T=test/editor_hint_columns.rb)
 - [x] 9.2 Stand two cells between the hints of every border [sprint 7] (test: make test-one T=test/editor_hint_borders.rb)
 - [x] 9.3 Draw group labels in regular weight [sprint 7] (dup-of: 9.1)
+
+## 10. Review findings (round 1)
+
+- [x] 10.1 Blame float anchor column is fixed at -2 whatever option.winborder draws (finding: Blame float anchor column is fixed at -2 whatever option.winborder draws) [review] (test: make test-one T=test/editor_popup_blame_border.rb)

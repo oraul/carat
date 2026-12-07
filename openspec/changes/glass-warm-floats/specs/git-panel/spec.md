@@ -11,6 +11,10 @@
 - **WHEN** the blame float shows at 80, 120, or 160 columns
 - **THEN** the labels commit, author, date, and summary are followed by spaces to 9 cells, the four values start 9 cells after the float's first text column, and that column is the cursor column
 
+#### Scenario: The blame float's first text column is the cursor's under every border style
+- **WHEN** the blame float shows under `option.winborder` single, double, solid, or none
+- **THEN** its box stands the border cells and one padding cell left of the cursor (two under a drawn border, one under none) and its first text column is the cursor column
+
 #### Scenario: A line not committed yet is shown so
 - **WHEN** git answers the zero commit for the line
 - **THEN** the float holds one row saying it is not committed yet
