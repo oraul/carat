@@ -181,6 +181,7 @@ require_relative "../editor_finder_rows"
 require_relative "../editor_float_footer"
 require_relative "../editor_float_inset_empty"
 require_relative "../editor_float_inset_hover"
+require_relative "../editor_popup_blame"
 require_relative "../editor_float_inset_palette"
 require_relative "../editor_float_inset_preview"
 require_relative "../editor_float_joint"
@@ -491,6 +492,7 @@ when "editor_finder_rows" then EditorFinderRowsTest.main
 when "editor_float_footer" then EditorFloatFooterTest.main
 when "editor_float_inset_empty" then EditorFloatInsetEmptyTest.main
 when "editor_float_inset_hover" then EditorFloatInsetHoverTest.main
+when "editor_popup_blame" then EditorPopupBlameTest.main
 when "editor_float_inset_palette" then EditorFloatInsetPaletteTest.main
 when "editor_float_inset_preview" then EditorFloatInsetPreviewTest.main
 when "editor_float_joint" then EditorFloatJointTest.main
