@@ -1,0 +1,10 @@
+ok   the cursor row's fill runs from the edge cell, col 55, to the last column at 80
+ok   the fill stops at the edge cell: the code window takes none at 80
+ok   the cursor row's fill runs from the edge cell, col 86, to the last column at 120
+ok   the fill stops at the edge cell: the code window takes none at 120
+ok   the cursor row's fill runs from the edge cell, col 123, to the last column at 160
+ok   the fill stops at the edge cell: the code window takes none at 160
+ok   the title row and a row with no fill leave the edge cell on the panel tone at 80
+ok   the title row and a row with no fill leave the edge cell on the panel tone at 120
+ok   the title row and a row with no fill leave the edge cell on the panel tone at 160
+adapters_row_fill_git: 9 passed, 0 failed
