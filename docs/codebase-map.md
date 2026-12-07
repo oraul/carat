@@ -1056,6 +1056,7 @@ Rules: docs/conventions.md Testing.
 - `test/domain_undo_tree.rb`
 - `test/editor_completion.rb`
 - `test/editor_completion_docs.rb`
+- `test/editor_completion_detail.rb`
 - `test/editor_completion_frame.rb`
 - `test/editor_insert.rb`
 - `test/editor_repeat.rb`
