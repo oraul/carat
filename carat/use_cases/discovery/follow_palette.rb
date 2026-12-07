@@ -26,7 +26,9 @@ module Carat
     # near the top of the editor, its first row the query, the prompt
     # Palette::PROMPT and the typed text, where the cursor stands while
     # the command line stays blank, then the rows around the selection, each the description, its readable
-    # label, two cells, and the key on the right, left out when the label
+    # label, two cells, and the key on the right in carat notation (the
+    # leader as LEADER), right-aligned in a column as wide as the widest
+    # key of the matches, at most KEY_WIDTH cells, left out when the label
     # would get under KEY_WIDTH cells, in columns measured in cells, a
     # text cut to its column ending in CUT (CUT_ASCII under
     # option.icons ascii), the matched characters of the description in
@@ -48,6 +50,7 @@ module Carat
       KEY_WIDTH = 12
       CUT = "\u2026"
       CUT_ASCII = ">"
+      LEADER = "\u2423"
       TITLE = "Commands"
       QUERY_ROWS = 1
       EMPTY = "No match"
@@ -55,17 +58,19 @@ module Carat
       STEP = 1
       INSET = 2
       MIN_INSET = 8
-      private_constant :SPACE, :STEP, :INSET, :MIN_INSET, :Z, :MAX_ROWS, :MAX_WIDTH, :KEY_WIDTH, :CUT, :CUT_ASCII, :TITLE, :QUERY_ROWS, :EMPTY
+      private_constant :SPACE, :STEP, :INSET, :MIN_INSET, :Z, :MAX_ROWS, :MAX_WIDTH, :KEY_WIDTH, :CUT, :CUT_ASCII, :LEADER, :TITLE, :QUERY_ROWS, :EMPTY
 
       # @rbs @palette: Domain::Palette
       # @rbs @open_float: OpenFloat
       # @rbs @close_float: CloseFloat
+      # @rbs @key_width: Integer
 
       #: (palette: Domain::Palette, open_float: OpenFloat, close_float: CloseFloat) -> void
       def initialize(palette:, open_float:, close_float:)
         @palette = palette
         @open_float = open_float
         @close_float = close_float
+        @key_width = 0
       end
 
       #: (Domain::EditorState) -> void
@@ -152,6 +157,7 @@ module Carat
         top = palette.selected - list + 1
         top = 0 if top < 0
         cut = state.options.icons == "ascii" ? CUT_ASCII : CUT
+        @key_width = keyed?(width) ? widest_key : 0
         lines = rows(top, list, width, cut)
         styled = matches.empty? ? Domain::SyntaxLines::NONE : styles(top, lines, width)
         query = query_row(state.cmdline, width)
@@ -194,15 +200,14 @@ module Carat
           return lines
         end
         room = label_room(width)
-        keyed = keyed?(width)
         r = top
         while r < top + height && r < matches.length
           entry = matches[r]
           line = pad(palette.descriptions[entry], room, cut)
           line.insert(0, SPACE) if inset > 0
-          if keyed
+          if @key_width > 0
             line << " "
-            line << pad(palette.keys[entry], KEY_WIDTH, cut)
+            line << key_cell(palette.keys[entry], @key_width, cut)
           end
           lines << Domain::DisplayWidth.cut(line, width)
           r += 1
@@ -242,21 +247,66 @@ module Carat
         width >= MIN_INSET ? INSET : 0
       end
 
-      # Whether the key has its column: the label keeps at least as many
-      # cells beside it, so a row shows its label at every width.
+      # Whether a key can have its column: the label keeps at least as many
+      # cells beside it as the column's cap, so a row shows its label at
+      # every width.
       #: (Integer) -> bool
       def keyed?(width)
         width - KEY_WIDTH >= KEY_WIDTH
       end
 
+      # The cells of the key column: the widest key of the whole result
+      # set, the matches and not the shown rows, in carat notation, at most
+      # KEY_WIDTH; 0 when no match has a key.
+      #: () -> Integer
+      def widest_key
+        palette = @palette
+        matches = palette.matches
+        widest = 0
+        i = 0
+        while i < matches.length
+          key = palette.keys[matches[i]]
+          widest = Domain::DisplayWidth.text_width(carat(key), 0) if key.bytesize > 0 && Domain::DisplayWidth.text_width(carat(key), 0) > widest
+          i += 1
+        end
+        widest > KEY_WIDTH ? KEY_WIDTH : widest
+      end
+
+      # The key in carat notation: each <Space>, the leader, as the open-box
+      # glyph, a control key's caret form staying as the palette holds it.
+      #: (String) -> String
+      def carat(key)
+        out = key
+        at = out.index("<Space>")
+        until at.nil?
+          out = out.byteslice(0, at).to_s + LEADER + out.byteslice(at + 7, out.bytesize - at - 7).to_s
+          at = out.index("<Space>")
+        end
+        out
+      end
+
+      # The key in a cell of room cells, right-aligned: its carat notation
+      # with the blanks before it, a key wider than the cell cut by cells
+      # and ended with the cut mark.
+      #: (String, Integer, String) -> String
+      def key_cell(key, room, cut)
+        text = carat(key)
+        used = Domain::DisplayWidth.text_width(text, 0)
+        if used > room
+          text = Domain::DisplayWidth.cut(text, room - 1) + cut
+          used = Domain::DisplayWidth.text_width(text, 0)
+        end
+        (" " * (room - used)) + text
+      end
+
       # The width of the description's cell, the label and the cell after
       # it: the text less the inset, and, when the key has its column, the
-      # key's cells and the one cell of the gap that the key's own cell
-      # after the description makes up.
+      # key's cells and the one cell of the gap that the cell after the
+      # label does not make up.
       #: (Integer) -> Integer
       def label_room(width)
         room = width - inset_of(width)
-        keyed?(width) ? room - KEY_WIDTH - 1 : room
+        @key_width > 0 ? room - @key_width - 1 : room
       end
 
       # Adds a token per run of the characters of text the query matched,

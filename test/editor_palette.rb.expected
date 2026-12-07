@@ -19,7 +19,7 @@ ok   the first row is the first action registered
 ok   With no room for a list row the prompt stays on the command line
 ok   the palette over an empty buffer lists every entry and Esc leaves the buffer empty
 ok   The label first, the key in caret notation on the right: the description, no name, and the key
-ok   the palette shows its own key
+ok   the palette shows its own key in carat notation
 ok   No id column: the row of a 29-character name shows no name
 ok   A cut description is marked: cut at a character, its last shown cell the mark
 ok   the cut description is not shown whole

@@ -311,35 +311,34 @@ module EditorPaletteTest
     t.assert_equal([1, h.assembly.actions.names[0], true, 0, [""]], [count, top, same, empty.state.tab.floats.count, empty.lines], "the palette over an empty buffer lists every entry and Esc leaves the buffer empty")
     # Scenario: The label first, the key in caret notation on the right.
     # The description leads from cell 2, the row shows no name, and the key
-    # stands in the last 12 cells.
+    # is right-aligned, its last cell the row's last.
     h = session("<Space>pwindow.split")
-    t.assert_equal([2, false, width_of(h) - 12, true], [cells_of(h, "window.split", "Split window")[1], row_of(h, "window.split").include?("window.split"), cell_of(h, "window.split", "^Ws"), row_of(h, "window.split").end_with?("^Ws")], "The label first, the key in caret notation on the right: the description, no name, and the key")
+    t.assert_equal([2, false, width_of(h) - 3, true], [cells_of(h, "window.split", "Split window")[1], row_of(h, "window.split").include?("window.split"), cell_of(h, "window.split", "^Ws"), row_of(h, "window.split").end_with?("^Ws")], "The label first, the key in caret notation on the right: the description, no name, and the key")
     h = session("<Space>ppalette.open")
-    t.assert_equal([2, width_of(h) - 12], [cells_of(h, "palette.open", "Command palette")[1], cell_of(h, "palette.open", "<Space>p")], "the palette shows its own key")
+    t.assert_equal([2, width_of(h) - 2], [cells_of(h, "palette.open", "Command palette")[1], cell_of(h, "palette.open", "\u2423p")], "the palette shows its own key in carat notation")
     # Scenario: No id column. The 29-character name of an entry is no cell
     # of its row.
     h = session("<Space>pinner_single")
     t.assert_equal([true, false], [index_of(h, "textobject.inner_single_quote") >= 0, row_of(h, "textobject.inner_single_quote").include?("textobject.inner_single_quote")], "No id column: the row of a 29-character name shows no name")
-    # Scenario: A cut description is marked. At 80 columns the label's
-    # column keeps the width less the key's 12 cells, the gap of two, and
-    # the inset; a longer description keeps two cells less and ends in the
-    # mark.
+    # Scenario: A cut description is marked. With no key among the matches
+    # the label's column is the whole text; a longer description keeps two
+    # cells less and ends in the mark.
     h = long_session("", "<Space>pplugin.long")
     row = row_of(h, "plugin.long.go")
-    room = width_of(h) - 13
+    room = width_of(h)
     label = Carat::Domain::DisplayWidth.cut(row, room).rstrip
     body = label[2, label.length - 2].to_s
     t.assert_equal([room - 1, true, LONG.start_with?(body[0, body.length - 1].to_s)], [Carat::Domain::DisplayWidth.text_width(label, 0), label.end_with?("\u2026"), true], "A cut description is marked: cut at a character, its last shown cell the mark")
     t.assert_equal(false, row.include?(LONG), "the cut description is not shown whole")
     # Scenario: An ascii cut mark.
     h = long_session("option.icons ascii\n", "<Space>pplugin.long")
-    label = Carat::Domain::DisplayWidth.cut(row_of(h, "plugin.long.go"), width_of(h) - 13).rstrip
+    label = Carat::Domain::DisplayWidth.cut(row_of(h, "plugin.long.go"), width_of(h)).rstrip
     t.assert_equal([true, false], [label.end_with?(">"), label.include?("\u2026")], "An ascii cut mark: the last shown cell is >")
 
     # An enabled plugin's action is listed with its key and its manifest's
     # description; a disabled plugin's is not.
     h = plugin_session("", "<Space>pgreet")
-    t.assert_equal([2, width_of(h) - 12], [cells_of(h, "plugin.hello.greet", "Show a greeting")[1], cell_of(h, "plugin.hello.greet", "<Space>hh")], "an enabled plugin's action shows its key and its manifest's description")
+    t.assert_equal([2, width_of(h) - 3], [cells_of(h, "plugin.hello.greet", "Show a greeting")[1], cell_of(h, "plugin.hello.greet", "\u2423hh")], "an enabled plugin's action shows its key and its manifest's description")
     h = plugin_session("plugin.hello.enabled false\n", "<Space>pgreet")
     t.assert_equal("", row_of(h, "plugin.hello.greet"), "a disabled plugin's action is left out")
 
@@ -372,13 +371,13 @@ module EditorPaletteTest
     # Scenarios: A key of wide characters, A key with combining marks. A
     # bound key wider than its column (insert.newline has no key of its
     # own in normal mode) is cut by cells and marked; the description
-    # starts at cell 0 and the key 12 cells before the row's end.
+    # starts at cell 0 and the key ends at the row's end.
     # Rows are [label, project line, [the row's description column, the
-    # key's column from the row's end, the editor still running]].
+    # key's cells from the row's end, the editor still running]].
     t.table([
-      ["a key of seven wide characters", "keymap.normal あいうえおかき insert.newline\n", [2, 12, true]],
-      ["a key of twelve wide characters", "keymap.normal あいうえおかきくけこさし insert.newline\n", [2, 12, true]],
-      ["a key of letters with combining marks", "keymap.normal a\u0301b\u0301c\u0301d\u0301e\u0301f\u0301g\u0301 insert.newline\n", [2, 12, true]],
+      ["a key of seven wide characters", "keymap.normal あいうえおかき insert.newline\n", [2, 11, true]],
+      ["a key of twelve wide characters", "keymap.normal あいうえおかきくけこさし insert.newline\n", [2, 11, true]],
+      ["a key of letters with combining marks", "keymap.normal a\u0301b\u0301c\u0301d\u0301e\u0301f\u0301g\u0301 insert.newline\n", [2, 7, true]],
       ["a key of wide characters with combining marks", "keymap.normal あ\u0301い\u0301う\u0301え\u0301お\u0301か\u0301 insert.newline\n", [2, 12, true]]
     ]) do |project|
       h = plugin_session(project, "<Space>pinsert.newline")
@@ -429,10 +428,10 @@ module EditorPaletteTest
     narrow = lines(h)
     narrow.each_with_index { |line, i| at = i if at < 0 && line.to_s[2, line.to_s.length].to_s.start_with?("Split window ") }
     row = at < 0 ? "" : narrow[at].to_s.rstrip
-    t.assert_equal([42, 30, false, false], [width_of(h), row.index("^Ws").to_i, row.include?("window.split"), at < 0 || extra?(h, at, 0, width_of(h))], "A narrow palette leaves the name out: the key follows the label and no cell is in PmenuExtra")
+    t.assert_equal([42, 39, false, false], [width_of(h), row.index("^Ws").to_i, row.include?("window.split"), at < 0 || extra?(h, at, 0, width_of(h))], "A narrow palette leaves the name out: the key follows the label and no cell is in PmenuExtra")
     # Scenario: A palette at the smallest screen shows a label. Under 24
     # cells of text the key is left out and the label takes the row; at
-    # 24 the key keeps its 12 cells. The first row is window.split's.
+    # 24 the key is kept, right-aligned. The first row is window.split's.
     # Rows are [label, [project lines, screen columns], [the text width,
     # the first row, where ^Ws starts or -1]].
     t.cases([
@@ -440,7 +439,7 @@ module EditorPaletteTest
       ["the smallest screen without a border", ["option.winborder none\n", 9], [4, "Sp…", -1]],
       ["a text of 14 cells", ["option.winborder none\n", 19], [14, "  Split wind…", -1]],
       ["a text of 23 cells", ["option.winborder none\n", 28], [23, "  Split window", -1]],
-      ["a text of 24 cells keeps the key", ["option.winborder none\n", 29], [24, "  Split w…  ^Ws", 12]]
+      ["a text of 24 cells keeps the key", ["option.winborder none\n", 29], [24, "  Split window       ^Ws", 21]]
     ]) do |size|
       h = sized(size[0].to_s, 24, size[1].to_i)
       h.type("<Space>pwindow.split")
