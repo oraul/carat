@@ -2341,6 +2341,13 @@ expect "glass warm grid: a directory without design.md fails the grid group" 1 "
 expect "glass warm grid: a directory without design.md fails the agree group" 1 "^fail: section 1 does not say: " sh -c 'cd "$1" && sh "$2" agree' _ "$work/glass_warm_grid" "$here/glass_warm_grid_test.sh"
 expect "glass warm grid: every group of the test has a refusal row here" 0 "^none missing$" sh -c 'out=; for g in $(sed -n "s/^# Usage: .*groups: //p" "$1/glass_warm_grid_test.sh"); do grep -q "fails the $g group" "$1/tools_test.sh" || out="$out $g"; done; echo "${out:-none missing}"' _ "$here"
 
+# The Glass warm review's wording test (tools/glass_warm_review_test.sh): an
+# unknown group is refused, and a directory without docs/compatibility.md fails each group's cited text.
+expect "glass warm review: an unknown group is refused" 2 "^unknown group: nope$" sh "$here/glass_warm_review_test.sh" nope
+mkdir -p "$work/glass_warm_review"
+expect "glass warm review: a directory without compatibility.md fails the visual group" 1 "^fail: the visual-mode paragraph does not say: " sh -c 'cd "$1" && sh "$2" visual' _ "$work/glass_warm_review" "$here/glass_warm_review_test.sh"
+expect "glass warm review: every group of the test has a refusal row here" 0 "^none missing$" sh -c 'out=; for g in $(sed -n "s/^# Usage: .*groups: //p" "$1/glass_warm_review_test.sh"); do grep -q "fails the $g group" "$1/tools_test.sh" || out="$out $g"; done; echo "${out:-none missing}"' _ "$here"
+
 # Every group the Glass warm docs test lists has its refusal row above.
 expect "glass warm docs: every group of the test has a refusal row here" 0 "^none missing$" sh -c 'out=; for g in $(sed -n "s/^# Usage: .*groups: //p" "$1/glass_warm_docs_test.sh"); do grep -q "fails the $g group" "$1/tools_test.sh" || out="$out $g"; done; echo "${out:-none missing}"' _ "$here"
 
