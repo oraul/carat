@@ -75,7 +75,7 @@ module Carat
             version: "0.1.0",
             api_version: Carat::PluginApi::VERSION,
             actions: {
-              "plugin.explorer.toggle" => "Open the file tree, focus it, or close it when it is focused",
+              "plugin.explorer.toggle" => "Toggle the file tree",
               "plugin.explorer.focus" => "Open the file tree or focus it",
               "plugin.explorer.open" => "Open the file under the cursor in the editing window, or expand the directory",
               "plugin.explorer.collapse" => "Collapse the directory under the cursor, or go to its parent",

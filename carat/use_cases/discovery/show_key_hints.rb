@@ -30,8 +30,10 @@ module Carat
     # prefix, a plus and its group name, else the first segment every
     # action under it shares, else "group"; the prefix's text in
     # PmenuMatch, the accent, clay under carat-dark and carat-light), in
-    # up to four columns, as a panel docked across the bottom of the
-    # editor above the status bar, with
+    # four columns (three under 100 screen columns) of floor((cols - 4) /
+    # n) cells, each key right-aligned in the widest key of its column and
+    # each label cut to its column, as a panel docked across the bottom of
+    # the editor above the status bar, with
     # `⌫ back Esc close` in its bottom border. A hints float already
     # shown is closed first through HideKeyHints, which also closes it on
     # the next key.
@@ -39,9 +41,12 @@ module Carat
       Z = 950
       GAP = 2
       COLUMNS = 4
+      NARROW_COLUMNS = 3
+      WIDE = 100
+      MIN_COLUMN = 16
       UNNAMED = "group"
       FOOTER = "⌫ back Esc close"
-      private_constant :Z, :GAP, :COLUMNS, :UNNAMED, :FOOTER
+      private_constant :Z, :GAP, :COLUMNS, :NARROW_COLUMNS, :WIDE, :MIN_COLUMN, :UNNAMED, :FOOTER
 
       # @rbs @keymap: Domain::Keymap
       # @rbs @input: Domain::InputState
@@ -72,32 +77,32 @@ module Carat
         node = @keymap.node_at(mode, keys)
         return if node.leaf?
         marks = Array.new(0, 0)
-        rows = entries(mode, keys, node, marks)
+        texts = []
+        labels = []
+        entries(mode, keys, node, texts, labels, marks)
         name = title(keys)
         group = @keymap.group_of(mode, keys)
         name = "#{name} #{group}" unless group.empty?
-        open(state, name, rows, marks)
+        open(state, name, texts, labels, marks)
       end
 
       private
 
-      # One "key  meaning" text per child of the node the keys lead to, in
-      # the order bound; marks gets, per row, the character where a
-      # prefix's meaning starts, -1 for an action.
-      #: (Symbol, Array[Integer], Domain::KeymapNode, Array[Integer]) -> Array[String]
-      def entries(mode, keys, node, marks)
-        rows = []
+      # The key as the screen draws it and the meaning of each child of
+      # the node the keys lead to, in the order bound, into texts and
+      # labels; marks gets, per entry, 1 for a prefix and 0 for an action.
+      #: (Symbol, Array[Integer], Domain::KeymapNode, Array[String], Array[String], Array[Integer]) -> void
+      def entries(mode, keys, node, texts, labels, marks)
         children = node.child_keys
         i = 0
         while i < children.length
           code = children[i].to_i
           child = node.child_named(children[i])
-          head = "#{key_text(code)}  "
-          rows << head + meaning(child, @keymap.group_of(mode, keys + [code]))
-          marks << (child.leaf? ? -1 : head.length)
+          texts << key_text(code)
+          labels << meaning(child, @keymap.group_of(mode, keys + [code]))
+          marks << (child.leaf? ? 0 : 1)
           i += 1
         end
-        rows
       end
 
       # How the screen draws a key: `␣` for the space, `⏎` for Enter, `^W`
@@ -171,39 +176,47 @@ module Carat
         text
       end
 
-      # Lays the entries out in up to COLUMNS columns, fewer when the
-      # widest entry does not fit that many in the room, and in fewer rows
-      # than the room above the message row, less the float margin and the
-      # border, leaves, an entry that does not fit left out, and opens the
-      # float as a panel docked across the bottom of the editor above the
-      # status bar (FloatWindow#centered with the whole text room as its
-      # width, so it stays docked after a resize), its footer the keys that
-      # leave; a screen with no text column left opens none.
-      #: (Domain::EditorState, String, Array[String], Array[Integer]) -> void
-      def open(state, title, rows, marks)
+      # Lays the entries out in COLUMNS columns (NARROW_COLUMNS under 100
+      # screen columns, fewer when a column would hold less than
+      # MIN_COLUMN cells) of floor((room + 2) / n) cells, the entries of
+      # a column running down it, in fewer rows than the room above the
+      # message row, less the float margin and the border, leaves, an
+      # entry that does not fit left out, and opens the float as a panel
+      # docked across the bottom of the editor above the status bar
+      # (FloatWindow#centered with the whole text room as its width, so it
+      # stays docked after a resize), its footer the keys that leave; a
+      # screen with no text column left opens none.
+      #: (Domain::EditorState, String, Array[String], Array[String], Array[Integer]) -> void
+      def open(state, title, texts, labels, marks)
         room = state.screen_rows - 3 - 2 * Domain::FloatWindow::MARGIN
         return if room < 1 || state.screen_cols < 6
         limit = Domain::FloatWindow.text_room(state.screen_cols, state.options.winborder)
         return if limit < 1
-        width = 1
-        i = 0
-        while i < rows.length
-          w = Domain::DisplayWidth.text_width(rows[i], 0)
-          width = w if w > width
-          i += 1
+        grid = state.screen_cols < WIDE ? NARROW_COLUMNS : COLUMNS
+        slot = (limit + GAP) / grid
+        while grid > 1 && slot < MIN_COLUMN
+          grid -= 1
+          slot = (limit + GAP) / grid
         end
-        width = limit if width > limit
-        fit = (limit + GAP) / (width + GAP)
-        fit = 1 if fit < 1
-        grid = fit < COLUMNS ? fit : COLUMNS
-        height = (rows.length + grid - 1) / grid
+        height = (texts.length + grid - 1) / grid
         height = room if height > room
-        columns = (rows.length + height - 1) / height
-        columns = fit if columns > fit
-        grid = columns if columns > grid
-        slot = (limit - (grid - 1) * GAP) / grid
+        columns = (texts.length + height - 1) / height
+        columns = grid if columns > grid
+        widths = Array.new(0, 0)
+        c = 0
+        while c < columns
+          widest = 0
+          i = c * height
+          while i < texts.length && i < (c + 1) * height
+            w = Domain::DisplayWidth.text_width(texts[i], 0)
+            widest = w if w > widest
+            i += 1
+          end
+          widths << widest
+          c += 1
+        end
         spans = Array.new(0, 0)
-        lines = layout(rows, marks, height, columns, slot, spans)
+        lines = layout(texts, labels, marks, height, columns, slot, widths, spans)
         spec = Domain::FloatSpec.new(anchor: "editor", row: state.screen_rows, col: 0, height: height, width: limit, border: true, title: title, z: Z)
         buffer = Domain::Buffer.new(lines: lines, path: nil, line_ending: "\n")
         buffer.owner = Domain::KeyHints::OWNER
@@ -215,11 +228,14 @@ module Carat
       end
 
       # The rows of the float: entry r of each column side by side, each
-      # but the last padded to the column width, an entry cut to it; spans
-      # gets a (row, column, length, group) quadruple per prefix, its
-      # meaning in PmenuMatch.
-      #: (Array[String], Array[Integer], Integer, Integer, Integer, Array[Integer]) -> Array[String]
-      def layout(rows, marks, height, columns, slot, spans)
+      # column starting at its slot's cell, its key right-aligned in the
+      # widest key of the column, two cells, then the label, cut to the
+      # slot less the key and four cells, so two stay free before the next
+      # column, a cut label ending in a dim `…`; spans gets a (row,
+      # column, length, group) quadruple per prefix, its label in
+      # PmenuMatch, and per cut label, its mark in PmenuExtra.
+      #: (Array[String], Array[String], Array[Integer], Integer, Integer, Integer, Array[Integer], Array[Integer]) -> Array[String]
+      def layout(texts, labels, marks, height, columns, slot, widths, spans)
         lines = []
         r = 0
         while r < height
@@ -227,19 +243,40 @@ module Carat
           c = 0
           while c < columns
             at = c * height + r
-            if at < rows.length
+            if at < texts.length
               used = Domain::DisplayWidth.text_width(line, 0)
-              target = c * (slot + GAP)
+              target = c * slot
               line << " " * (target - used) if target > used
+              pad = widths[c] - Domain::DisplayWidth.text_width(texts[at], 0)
+              line << " " * pad if pad > 0
+              line << texts[at]
+              line << "  "
+              fit = slot - widths[c] - GAP - GAP
+              fit = 1 if fit < 1
+              label = labels[at]
               from = line.length
-              shown = Domain::DisplayWidth.cut(rows[at], slot)
-              line << shown
-              mark = marks[at]
-              if mark >= 0 && shown.length > mark
+              if Domain::DisplayWidth.text_width(label, 0) > fit
+                kept = Domain::DisplayWidth.cut(label, fit - 1).rstrip
+                line << kept
+                line << "…"
+                if marks[at] == 1 && kept.length > 0
+                  spans << r
+                  spans << from
+                  spans << kept.length
+                  spans << Domain::Highlight::POPUP_MENU_MATCH
+                end
                 spans << r
-                spans << from + mark
-                spans << shown.length - mark
-                spans << Domain::Highlight::POPUP_MENU_MATCH
+                spans << from + kept.length
+                spans << 1
+                spans << Domain::Highlight::POPUP_MENU_EXTRA
+              else
+                line << label
+                if marks[at] == 1 && label.length > 0
+                  spans << r
+                  spans << from
+                  spans << label.length
+                  spans << Domain::Highlight::POPUP_MENU_MATCH
+                end
               end
             end
             c += 1
