@@ -47,3 +47,12 @@ A grep row SHALL show, after the list's mark, the file's path, 2 cells, the line
 
 - **WHEN** a matching line is longer than the room of the code
 - **THEN** its row ends in a dim `…` on the list's last text cell, and a line that fits shows whole with no `…`
+
+### Requirement: A cut grep line ends in one shape
+
+A grep line the list's edge cuts SHALL end in the dim cut mark right after its last kept character, the blanks that cut left at its end trimmed first, so the mark stands on the cell after the text it keeps; a dim cell SHALL be the mark's, wherever it stands.
+
+#### Scenario: A grep line cut at a blank keeps no blank before the mark
+
+- **WHEN** a matching line is cut where its last kept character is a blank
+- **THEN** its row shows the kept text, the dim mark right after it, and no blank between them

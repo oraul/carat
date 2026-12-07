@@ -53,3 +53,14 @@ The `git` plugin SHALL open, on its command `:Git` and its key `<leader>gs`, a p
 #### Scenario: A staged rename is unstaged through both its paths
 - **WHEN** HEAD resolves and `u` is pressed on a staged rename
 - **THEN** git runs `restore --staged -- NEW ORIGINAL`
+
+## ADDED Requirements
+
+### Requirement: A cut path is cut from the left
+
+A panel row's path longer than the room its letter column leaves SHALL show a dim cut mark and the last characters of the path, so the file name always shows, with the letter column unmoved.
+
+#### Scenario: A long path is cut from the left
+
+- **WHEN** a changed file's path is longer than the room of its row
+- **THEN** the row starts with the dim cut mark, then the path's last characters, a blank, and the letter in its column

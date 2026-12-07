@@ -50,3 +50,19 @@ In every light palette at 256 colors the selection fill of the cursor row SHALL 
 #### Scenario: The cursor row stays visible in light at 256 colors
 - **WHEN** the tree's cursor row is drawn in carat-light, carat-blue, one_light, and light_plus at 256 colors
 - **THEN** its fill and the sidebar's tone are 20 or more apart on a channel
+
+## ADDED Requirements
+
+### Requirement: A cut name ends in one shape
+
+A name the tree cuts, with or without a git mark after it, SHALL end in the dim cut mark right after its last kept character, the blanks that cut left at its end trimmed first, and a mark SHALL stand in the last cell of its row after one blank.
+
+#### Scenario: A name cut at a blank keeps no blank before the mark
+
+- **WHEN** a name is cut where its last kept character is a blank
+- **THEN** the row shows the name's kept text, the dim cut mark right after it, and no blank between them
+
+#### Scenario: A long name with no git mark is cut
+
+- **WHEN** a name is longer than the row
+- **THEN** the row ends in the dim cut mark after the name's kept characters

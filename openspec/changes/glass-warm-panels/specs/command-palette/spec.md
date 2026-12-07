@@ -81,3 +81,12 @@ The palette SHALL write the keys of its entries in carat notation once, when it 
 
 - **WHEN** the user presses `<Space>p`
 - **THEN** the palette's keys hold `␣p` for `palette.open` and its key widths hold 2 for it, before any key is typed
+
+### Requirement: A cut description ends in one shape
+
+A description the palette cuts SHALL end in the cut mark right after its last kept character, the blanks that cut left at its end trimmed first, and the mark SHALL never stand in the cell before the key column or in the row's last cell.
+
+#### Scenario: A cut at a blank keeps no blank before the mark
+
+- **WHEN** a description is cut where its last kept character is a blank
+- **THEN** the row shows the text up to the blank's left, then the cut mark, and no blank between them
