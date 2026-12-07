@@ -23,7 +23,18 @@ The finder and the grep picker SHALL draw their top border on row 2 and their bo
 
 #### Scenario: The finder stands on row 2 at every size
 - **WHEN** the finder or the grep picker opens at 80 by 24, 120 by 36, and 160 by 48
-- **THEN** its box spans rows 2 to 20, 2 to 32, and 2 to 44, and columns 1 to 78, 1 to 118, and 10 to 149
+- **THEN** its box and its depth step together span rows 2 to 20, 2 to 32, and 2 to 44, and columns 1 to 78, 1 to 118, and 10 to 149
+
+### Requirement: The finder and the grep picker stand on a depth step
+The finder and the grep picker, the buffer and recent pickers included, SHALL draw a depth step under their frame, the list and the preview together: one column to the right of it and one row below it, from the column after its left corner and the row after its top border, in the SHADOW group; the boxes are one column narrower and one row shorter, so the frame and its step keep one free cell on each side. The step SHALL NOT be drawn under `NO_COLOR` or at 16 colors, and it SHALL NOT animate.
+
+#### Scenario: The step lies under the finder
+- **WHEN** the finder opens at 120 by 36 on a terminal of 24 bits or 256 colors
+- **THEN** the boxes span rows 2 to 31 and columns 1 to 117, and the SHADOW cells are column 118 on rows 3 to 32 and row 32 on columns 2 to 118
+
+#### Scenario: No step without colors
+- **WHEN** the finder opens under `NO_COLOR` or at 16 colors
+- **THEN** no cell is drawn in the SHADOW group
 
 ### Requirement: A picker with no match keeps its frame
 While no row shows, a finder or grep picker on a screen of at least 100 columns SHALL keep its list box, its preview box, and the join between them, the preview pane empty and untitled, so the frame does not change size while the typed text changes. A narrower screen keeps the list alone.

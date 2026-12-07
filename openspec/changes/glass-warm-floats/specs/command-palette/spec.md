@@ -16,7 +16,18 @@ The palette SHALL draw its top border on row 2, min(cols - 2, 94) cells wide wit
 
 #### Scenario: The palette stands on row 2 at every size
 - **WHEN** the palette opens at 80 by 24, 120 by 36, and 160 by 48
-- **THEN** its box spans rows 2 to 19 and columns 1 to 78, 13 to 106, and 33 to 126
+- **THEN** its box and its depth step together span rows 2 to 19 and columns 1 to 78, 13 to 106, and 33 to 126, the box one row and one column smaller
+
+### Requirement: The palette stands on a depth step
+The palette SHALL draw a depth step under its box: one column to the right of it and one row below it, from the column after its left corner and the row after its top border, in the SHADOW group, the box one column narrower and one row shorter so the box and its step keep one free cell on each side. The step SHALL NOT be drawn under `NO_COLOR` or at 16 colors, and it SHALL NOT animate.
+
+#### Scenario: The step lies under the palette
+- **WHEN** the palette opens at 120 by 36 on a terminal of 24 bits or 256 colors
+- **THEN** the box spans rows 2 to 18 and columns 13 to 105, and the SHADOW cells are column 106 on rows 3 to 19 and row 19 on columns 14 to 106
+
+#### Scenario: No step without colors
+- **WHEN** the palette opens under `NO_COLOR` or at 16 colors
+- **THEN** no cell is drawn in the SHADOW group
 
 ## MODIFIED Requirements
 
