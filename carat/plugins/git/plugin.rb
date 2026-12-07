@@ -120,6 +120,7 @@ module Carat
         # @rbs @groups: Array[Integer]
         # @rbs @letter_groups: Hash[String, Integer]
         # @rbs @marks: Hash[String, Integer]
+        # @rbs @cuts: Hash[String, Integer]
         # @rbs @rows: Array[Integer]
 
         #: () -> void
@@ -148,6 +149,7 @@ module Carat
           @groups = [-1, -1, -1, -1]
           @letter_groups = {}
           @marks = {}
+          @cuts = {}
           @rows = [0]
           @rows.clear
         end
@@ -311,7 +313,8 @@ module Carat
         # the first line decides which buffer it is, and the state carries
         # the decision to the lines after it. A panel row has one token,
         # over its letter's cell, the second to last, in the group the
-        # letter is drawn in, and a group's heading one dim token over the
+        # letter is drawn in, one more over the cut mark of a path cut from
+        # the left, dim, and a group's heading one dim token over the
         # whole line; any other line of the panel stays plain.
         # @rbs filetype: String
         # @rbs text: String
@@ -323,6 +326,7 @@ module Carat
             if text == STAGED_HEADING || text == CHANGES_HEADING
               DiffTokens.put(text, @groups[0].to_i, tokens)
             else
+              DiffTokens.put(text[0, 1].to_s, @groups[0].to_i, tokens) unless @cuts[text].nil?
               mark = @marks[text]
               unless mark.nil?
                 tokens << (text.length - 2)
@@ -789,8 +793,9 @@ module Carat
           rows = [0]
           rows.clear
           marks = {}
-          add_group(lines, rows, marks, width, STAGED_HEADING, true)
-          add_group(lines, rows, marks, width, CHANGES_HEADING, false)
+          cuts = {}
+          add_group(lines, rows, marks, cuts, width, STAGED_HEADING, true)
+          add_group(lines, rows, marks, cuts, width, CHANGES_HEADING, false)
           if lines.empty? && !list.truncated
             lines << NO_CHANGES
             rows << -1
@@ -800,6 +805,7 @@ module Carat
             rows << -1
           end
           @marks = marks
+          @cuts = cuts
           @rows = rows
           fresh = host.scratch_window(TITLE).window == 0
           opened = host.open_scratch(TITLE, panel_side(host), width, lines, panel_keymap)
@@ -811,9 +817,9 @@ module Carat
         # entry of the group, staged or not, in git's order; none, heading
         # included, for an empty group. rows takes the entry's index for
         # each row, -1 for a heading, and marks the row's text for the
-        # tokenizer.
-        #: (Array[String], Array[Integer], Hash[String, Integer], Integer, String, bool) -> void
-        def add_group(lines, rows, marks, width, heading, staged)
+        # tokenizer, and cuts the row of a path cut from the left.
+        #: (Array[String], Array[Integer], Hash[String, Integer], Hash[String, Integer], Integer, String, bool) -> void
+        def add_group(lines, rows, marks, cuts, width, heading, staged)
           headed = false
           i = 0
           while i < @entries.length
@@ -829,6 +835,7 @@ module Carat
               rows << i
               mark = @letter_groups[letter_group(letter(entry, staged))]
               marks[line] = mark unless mark.nil?
+              cuts[line] = 1 if entry.shown.length > width - 3
             end
             i += 1
           end
@@ -850,13 +857,18 @@ module Carat
           host.open_scratch(TITLE, panel_side(host), width, [row], panel_keymap)
         end
 
-        # One row: the path as safe text, cut to leave a space before the
-        # letter, then the entry's one letter in its group in the second to
-        # last cell, the last one free.
+        # One row: the path as safe text, cut from the left to leave a space
+        # before the letter (the cut mark, then the path's last characters,
+        # the spaces they start with dropped), then the entry's one letter
+        # in its group in the second to last cell, the last one free.
         #: (StatusEntry, Integer, bool) -> String
         def row(entry, width, staged)
           name = entry.shown
-          name = name[0, width - 3].to_s if name.length > width - 3
+          if name.length > width - 3
+            tail = name[name.length - width + 4, width - 4].to_s
+            tail = tail[1, tail.length - 1].to_s while tail.start_with?(" ")
+            name = "…" + tail
+          end
           "#{name}#{" " * (width - name.length - 2)}#{letter(entry, staged)} "
         end
 
