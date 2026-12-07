@@ -38,7 +38,7 @@ Belongs: the editor state the use cases share, the cursor with its positions and
 
 Stays out: any behavior that changes the state (use cases) and any drawing.
 
-Uses: Configuration records, Grammar and keymap, Selections, Windows and layout
+Uses: Configuration records, Frame and display, Grammar and keymap, Selections, Windows and layout
 
 Rules: `docs/architecture.md`, Entities; docs/conventions.md Coding conventions.
 
@@ -1187,7 +1187,7 @@ Belongs: tests of the plugin host, its tasks and hardening, and the finder, git 
 
 Stays out: production code.
 
-Uses: Editor harness, Entry points, Hello plugin
+Uses: Editor harness, Entry points, Explorer plugin, Hello plugin
 
 Rules: docs/conventions.md Testing.
 
