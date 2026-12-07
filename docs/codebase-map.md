@@ -1221,6 +1221,7 @@ Rules: docs/conventions.md Testing.
 - `test/editor_grep_path_column.rb`
 - `test/editor_cut_palette.rb`
 - `test/editor_cut_finder.rb`
+- `test/editor_cut_explorer.rb`
 - `test/editor_git_signs.rb`
 - `test/editor_git_signs_many.rb`
 - `test/editor_git_signs_stale.rb`
