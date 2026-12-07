@@ -15,3 +15,7 @@ A fenced block of a documentation float (not a reading page) keeps no indent: it
 ## Placement, the depth step, popups, completion, notices, hints (themes 3 to 9)
 
 Painter constants and placement rules only. `FloatWindow#place` and the finder's and palette's box give modal floats row 2, their width and centring; `FloatPainter` dims every backdrop cell in GUIDE on BG under a modal float and draws the depth step in the SHADOW group after the float; a cursor popup places at anchor - 2 and flips by the rule of the grid; the completion takes the finder's frame; notices share one frame; the key hint dock lays its entries in columns of floor((cols - 4)/n).
+
+## Cursor popups (theme 6)
+
+`FloatWindow.anchor_col(edge)` is the spec column of a cursor popup, minus the border and the padding, so the first text column is the cursor's; the hover and the peek float take it from the edge the winborder draws, the blame float of the git plugin, which cannot read the option, uses the bordered value. `FloatWindow#place` keeps the right border of a bordered cursor box at cols - 2 (the box moves left; the borderless completion still follows its cell to the edge, until its own frame in theme 7). The hover and the peek float count the text rows under the cursor as rows - 5 less the cursor row, so a box with its two borders ends on rows - 3 at most, and flip above otherwise. The blame rows pad their label to 9 cells in `BlameReader`, so the values share a column; the float's width follows its widest row.
