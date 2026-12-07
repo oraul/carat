@@ -52,6 +52,7 @@ module Carat
         MATCH_GROUP = "PmenuMatch"
         EXTRA_GROUP = "PmenuExtra"
         PREVIEW_COLUMNS = 100
+        BOX_SPAN = 100_000
         Z = 900
         OPEN = "plugin.finder.open"
         GREP = "plugin.finder.grep"
@@ -99,8 +100,8 @@ module Carat
         # @rbs @prompt_float: Integer
         # @rbs @footer_float: Integer
         # @rbs @preview_float: Integer
-        # @rbs @list_box: String
-        # @rbs @preview_box: String
+        # @rbs @list_box: Integer
+        # @rbs @preview_box: Integer
         # @rbs @preview_line: Integer
         # @rbs @rows: Integer
         # @rbs @cols: Integer
@@ -134,8 +135,8 @@ module Carat
           @prompt_float = 0
           @footer_float = 0
           @preview_float = 0
-          @list_box = ""
-          @preview_box = ""
+          @list_box = -1
+          @preview_box = -1
           @preview_line = -1
           @rows = 24
           @cols = 80
@@ -613,10 +614,11 @@ module Carat
           opened.ok ? opened.window : 0
         end
 
-        # The column, height, and width of a float's box, as one string.
-        #: (PluginApi::FloatOptions) -> String
+        # The column, height, and width of a float's box, as one integer,
+        # so comparing two boxes of a refill allocates nothing.
+        #: (PluginApi::FloatOptions) -> Integer
         def box_key(options)
-          "#{options.col.to_i} #{options.height.to_i} #{options.width.to_i}"
+          (options.col.to_i * BOX_SPAN + options.height.to_i) * BOX_SPAN + options.width.to_i
         end
 
         # The highlighted file's preview rows: for a grep row the stored
@@ -628,15 +630,15 @@ module Carat
         def preview_lines(host, height)
           return @index.preview(@matches[@selected], height, MARK, SPACE) if grep?
           read = host.read_file(PluginApi::Paths.absolute(@root, selected_path), height)
-          lines = read.ok ? read.lines : [read.message]
-          lines = [""] if lines.empty?
-          shifted = Grep.no_strings
+          lines = read.ok ? read.lines : [SPACE + read.message]
+          return [SPACE + ""] if lines.empty?
+          return lines unless read.ok
           i = 0
           while i < lines.length
-            shifted << SPACE + lines[i]
+            lines[i] = SPACE + lines[i]
             i += 1
           end
-          shifted
+          lines
         end
 
         #: (Integer, Integer, Integer, String) -> PluginApi::FloatOptions
