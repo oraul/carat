@@ -145,14 +145,3 @@ In a visual mode a count and a "x register prefix SHALL be read as in normal mod
 #### Scenario: Unbound key
 - **WHEN** "vQ" is pressed
 - **THEN** the mode is still visual
-
-### Requirement: The mode line names the visual mode
-In a visual mode with no message showing, the message row SHALL begin with "-- VISUAL --", "-- VISUAL LINE --", or "-- VISUAL BLOCK --", and the keys of a pending count or register SHALL show at its right edge.
-
-#### Scenario: Linewise indicator
-- **WHEN** "V" is pressed
-- **THEN** the message row begins with "-- VISUAL LINE --"
-
-#### Scenario: Pending count
-- **WHEN** "v2" is pressed
-- **THEN** the message row ends with "2"

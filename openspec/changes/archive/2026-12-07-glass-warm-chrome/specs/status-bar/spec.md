@@ -154,10 +154,10 @@ The spinner SHALL be the same with and without a percent. With `option.reducedmo
 - **WHEN** `NO_COLOR` is set and work titled `Indexing` reports 40 percent
 - **THEN** the segment reads ` Indexing... | ` with every cell in `StatusLine`
 
-#### Scenario: A narrow bar drops the label before the counts
+#### Scenario: A narrow bar drops the segment before the file type
 
 - **WHEN** the bar is too narrow for every segment
-- **THEN** the progress label (50) is dropped after the branch is cut (40) and before the counts (70), the spinner cell staying
+- **THEN** the file type (20) is dropped first, the progress label (50) after the branch is cut (40) and before the counts (70), the spinner cell staying
 
 ### Requirement: The bar of a reading view is the pill, reading, and the position
 When the current window shows a reading view, the bar SHALL show the mode pill, then `reading` in `StatusLineDim` at column 11, as the file stands, and at the right end the percent (`All`, `Top`, `Bot`, or `N%`) in `StatusLineDim` with one cell of padding after it, and no file, file type, encoding, or `row:col`. The git branch, the diagnostics counts, the plugins' segments, the progress, and the `lsp` slot SHALL keep their places in their groups, and the bar SHALL never be cut at the right edge at 80 columns.
