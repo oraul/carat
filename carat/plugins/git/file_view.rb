@@ -33,8 +33,9 @@ module Carat
       class FileView
         TITLE = "git diff"
         FLOAT_TITLE = "blame"
-        # The box's column from the cursor: the border and the padding
-        # before its first text column, which is the cursor's.
+        # The box's column from the cursor when the host gives no frame: the
+        # border and the padding before its first text column, which is the
+        # cursor's. The host's frame (the border the option draws) wins.
         ANCHOR_COL = -2
         KEYMAP = ["keymap.normal q plugin.git.diff_close"]
         TRACKED = 1
@@ -321,7 +322,7 @@ module Carat
           @float = 0
           width = 1
           rows.each { |row| width = row.length if row.length > width }
-          options = PluginApi::FloatOptions.new(anchor: "cursor", row: 1, col: ANCHOR_COL, height: rows.length, width: width, border: true, title: FLOAT_TITLE, z: 50, enter: false)
+          options = PluginApi::FloatOptions.new(anchor: "cursor", row: 1, col: anchor_col(host), height: rows.length, width: width, border: true, title: FLOAT_TITLE, z: 50, enter: false)
           opened = host.open_float(options, rows)
           if opened.ok
             @float = opened.window
@@ -329,6 +330,15 @@ module Carat
           else
             host.message(opened.message, true)
           end
+        end
+
+        # The box's column from the cursor under the border the host draws:
+        # the edge and the padding before the first text column.
+        #: (Carat::PluginApi::Host) -> Integer
+        def anchor_col(host)
+          frame = host.float_frame(true)
+          return ANCHOR_COL unless frame.ok
+          -(frame.edge + frame.padding)
         end
 
         # Says that a modified buffer's answer is of the saved file.
