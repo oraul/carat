@@ -48,4 +48,4 @@
 
 ## 8. Review findings (round 1.1)
 
-- [ ] 8.1 plugin-version group still pins API 2.22 after the bump to 2.23 (finding: plugin-version group still pins API 2.22 after the bump to 2.23) [review] (test: sh tools/async_port_test.sh plugin-version)
+- [x] 8.1 plugin-version group still pins API 2.22 after the bump to 2.23 (finding: plugin-version group still pins API 2.22 after the bump to 2.23) [review] (test: sh tools/async_port_test.sh plugin-version)
