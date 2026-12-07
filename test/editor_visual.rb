@@ -223,19 +223,34 @@ module EditorVisualTest
       [h.lines, h.cursor]
     end
 
-    # The mode line: rows are [label, keys, [first characters of the message row, its last character]].
+    # Scenario: A visual mode echoes nothing. The message row is blank after v, V, and <C-v>, and after v2 it holds 2 alone at the right edge.
+    # Scenario "The visual modes echo nothing on the command line": the pill says the mode, so the message
+    # row stays blank in every visual mode, a pending count or register alone standing at the right.
     t.table([
-      ["charwise indicator", "v", ["-- VISUAL --", "-"]],
-      ["linewise indicator", "V", ["-- VISUAL LINE --", "-"]],
-      ["blockwise indicator", "<C-v>", ["-- VISUAL BLOCK --", "-"]],
-      ["a pending count shows at the right", "v2", ["-- VISUAL --", "2"]],
-      ["a pending register shows at the right", "v\"a", ["-- VISUAL --", "a"]],
-      ["leaving clears the indicator", "v<Esc>", ["", ""]]
+      ["charwise", "v", ["", true]],
+      ["linewise", "V", ["", true]],
+      ["blockwise", "<C-v>", ["", true]],
+      ["a pending count", "v2", ["2", true]],
+      ["a pending register", "v\"a", ["\"a", true]]
     ]) do |keys|
       h = editor("abc\n")
       h.type(keys)
-      row = h.message_row
-      [row.split("  ")[0].to_s, row.empty? ? "" : row[row.length - 1, 1]]
+      [h.message_row.strip, !h.message_row.include?("VISUAL")]
+    end
+
+    # Scenario: The prompts. The cursor shape is the bar in each prompt, the hit-enter question included.
+    # Scenario "Every query shows the bar cursor": the colon prompt, a search, a backward search, the range
+    # prompt a visual mode opens, and the hit-enter question after a listing.
+    t.table([
+      ["the colon prompt", ":", :bar],
+      ["a search", "/", :bar],
+      ["a backward search", "?", :bar],
+      ["the range prompt of a visual mode", "v:", :bar],
+      ["the hit-enter question after a listing", ":registers<CR>", :bar]
+    ]) do |keys|
+      h = editor("abc\n")
+      h.type(keys)
+      h.frame.cursor_shape
     end
 
     h = editor("ab\n")

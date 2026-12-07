@@ -25,6 +25,7 @@ module Carat
     # A Struct record: mutable, with a reader and a writer per member.
     class Window < Struct.new(:buffer, :cursor, :top, :left, :row, :col, :height, :width, :fixed_width, :fixed_height, :anchor, :last_selection, :id, :jumps, :alternate, :winbar, :folds, keyword_init: true)
       SIGN_WIDTH = 1
+      NUMBER_GAP = 2
 
       # @rbs @buffer: Buffer
       # @rbs @cursor: Cursor
@@ -144,13 +145,16 @@ module Carat
         folds.last_row(folds.down(top, height - 1, buffer.line_count - 1)) + 1
       end
 
-      # The gutter is the sign column, one cell while the buffer has
-      # signs, plus max(3, digits of the line count) and one space when
-      # numbers are shown. A plugin's scratch buffer shows no numbers, as
-      # Neovim's tree plugins set nonumber in their windows.
+      # The gutter is the sign column, always one cell in an editing
+      # window so that text never shifts when the first sign arrives, plus
+      # max(3, digits of the line count) and two spaces when numbers are
+      # shown, so the code starts at x+6 under 1000 lines. A plugin's
+      # scratch buffer shows no numbers, as Neovim's tree plugins set
+      # nonumber in their windows, and keeps a sign column only while it
+      # has signs.
       #: (Options) -> Integer
       def gutter_width(options)
-        signs = buffer.signs? ? SIGN_WIDTH : 0
+        signs = sign_column? ? SIGN_WIDTH : 0
         return signs if buffer.scratch?
         return signs unless options.number || options.relativenumber
         digits = 1
@@ -160,7 +164,14 @@ module Carat
           digits += 1
         end
         digits = 3 if digits < 3
-        signs + digits + 1
+        signs + digits + NUMBER_GAP
+      end
+
+      # Whether the window draws the sign column: always for an editing
+      # window, and for a scratch buffer while it has signs.
+      #: () -> bool
+      def sign_column?
+        !buffer.scratch? || buffer.signs?
       end
 
       # Scrolls so that row is visible with scrolloff rows of context where

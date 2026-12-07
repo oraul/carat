@@ -79,7 +79,7 @@ module EditorSlotsTest
     # Scenario "A one-view left sidebar reads the head": with a tab row the head stands on it, the tabs start at the editor's first column, and the tree under it.
     h = editor("")
     h.type(":e b.rb<CR> e")
-    t.assert_equal([" proj", "  a.md", " > docs", 1, 21], [h.row(0)[0, 5], h.row(0)[31, 8].rstrip, h.row(1)[0, 7].rstrip, h.state.tab.slot(:left).view_window.row, h.state.tab.slot(:left).view_window.height], "a tab row heads the sidebar with the project, the tabs start at its first column, and the tree starts under it")
+    t.assert_equal([" proj", " a.md", " > docs", 1, 21], [h.row(0)[0, 5], h.row(0)[31, 8].rstrip, h.row(1)[0, 7].rstrip, h.state.tab.slot(:left).view_window.row, h.state.tab.slot(:left).view_window.height], "a tab row heads the sidebar with the project, the tabs start at its first column, and the tree starts under it")
     # Scenario "Header of one view": the right sidebar keeps its title row, the view's text under it.
     h = editor("plugin.explorer.side right")
     h.type(" e")
@@ -90,7 +90,7 @@ module EditorSlotsTest
     h.type(" e")
     t.assert_equal([" proj", H::SIDEBAR_LAYER + H::SIDEBAR_PROJECT, H::SIDEBAR_LAYER, " > docs"], [h.row(0)[0, 30].rstrip, h.frame.hl_at(0, 1), h.frame.hl_at(0, 20), h.row(1)[0, 30].rstrip], "the left sidebar's one view has no title row of its own: the first row reads the project, the tree under it")
     h.type(" ls")
-    t.assert_equal(["alpha", true], [h.row(0)[4, 5], h.assembly.buffers.scratch_for("explorer", "explorer").nil? == false], "hidden, the file takes the row and the tree's buffer stays listed")
+    t.assert_equal(["alpha", true], [h.row(0)[6, 5], h.assembly.buffers.scratch_for("explorer", "explorer").nil? == false], "hidden, the file takes the row and the tree's buffer stays listed")
 
     # A hidden slot of a closed tab page lets go of its view.
     h = editor("")

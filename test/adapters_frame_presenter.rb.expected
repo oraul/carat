@@ -5,30 +5,45 @@ ok   none keeps a visible line between two windows
 ok   solid keeps a visible line between two windows
 ok   double under ascii draws the ascii pair
 ok   none under ascii draws the ascii pair
+ok   The gutter is sign 1, digits 3, and 2 cells: the number ends at col 3 and the code starts at col 6 at 80 columns
+ok   the cursor sits on the code at col 6 at 80 columns
+ok   the first sign that arrives shifts nothing at 80 columns
+ok   A split window keeps its sign column: both windows put the code at x + 6 at 80 columns
+ok   four digits widen the gutter to 7 at 80 columns
+ok   The gutter is sign 1, digits 3, and 2 cells: the number ends at col 3 and the code starts at col 6 at 120 columns
+ok   the cursor sits on the code at col 6 at 120 columns
+ok   the first sign that arrives shifts nothing at 120 columns
+ok   A split window keeps its sign column: both windows put the code at x + 6 at 120 columns
+ok   four digits widen the gutter to 7 at 120 columns
+ok   The gutter is sign 1, digits 3, and 2 cells: the number ends at col 3 and the code starts at col 6 at 160 columns
+ok   the cursor sits on the code at col 6 at 160 columns
+ok   the first sign that arrives shifts nothing at 160 columns
+ok   A split window keeps its sign column: both windows put the code at x + 6 at 160 columns
+ok   four digits widen the gutter to 7 at 160 columns
 ok   window rows with numbers and a blank row past the end
-ok   the status bar keeps the mode and the file at 14 columns
+ok   the status bar keeps the pill and cuts the file at 14 columns
 ok   message row is blank
 ok   the pill in the mode's group, the file in the status highlight
-ok   a wide bar ends with the encoding, the position, and the percent
+ok   a wide bar ends with the position
 ok   the status highlight fills the row between
 ok   the file is cut at the edge of a narrow bar
-ok   gutter uses the line number highlight
+ok   the sign column is in SignColumn, the number after it in the line number highlight
 ok   a row past the end draws nothing, so it is in Normal
 ok   cursor sits after the gutter
 ok   block cursor in normal mode
-ok   number off removes the gutter
-ok   cursor at column 0 without a gutter
+ok   number off leaves the sign column alone
+ok   cursor at column 1, after the sign column, without numbers
 ok   gutter widens to the digits of the line count
-ok   position is Top at the start of a long buffer
+ok   the start of a long buffer shows the position and no Top
 ok   relative numbers around the cursor with the absolute number on its row
 ok   cursor row shows 0 when number is off
 ok   Every fifth relative number is LineNrFifth
 ok   absolute numbers stay LineNr, even a fifth
 ok   a modified buffer shows the modified icon
-ok   the bar shows row:col and All
+ok   the bar shows row:col and no All
 ok   unnamed buffer
 ok   the cursor line's diagnostic after its code in MsgDim, its sign in the gutter, the message row blank
-ok   a long message is cut with an ellipsis at the window's edge
+ok   a long message is cut with an ellipsis at cols - 2
 ok   a pending message wins over the diagnostic
 ok   an information message is dim
 ok   insert mode draws no indicator over the diagnostic
@@ -47,7 +62,7 @@ ok   option.icons ascii gives the error an X
 ok   NO_COLOR keeps the groups and draws the icon in ASCII
 ok   an information message is dim from its first to its last cell
 ok   the hit-enter line is a question
-ok   the pending keys are dim at the right edge
+ok   the pending keys are dim and end at cols - 2
 ok   an error row: a red icon, a bold red code, the text in the foreground: carat-dark
 ok   an information message is dim: carat-dark
 ok   the colon is dim and the typed text is in the foreground: carat-dark
@@ -74,7 +89,7 @@ ok   cursor row is third from the bottom of the six window rows
 ok   window top is 7
 ok   position shows a percentage
 ok   last line at the bottom when the cursor reaches it
-ok   position is Bot at the end
+ok   the end of the buffer shows the position and no Bot
 ok   scrolls back up to the start
 ok   cursor is inside the frame
 ok   the row shows the text around the cursor
@@ -143,7 +158,7 @@ ok   the separator stops above the bar
 ok   row 5 is the message row
 ok   the cursor is in the right window, which stayed current
 ok   the modified icon stays when the rest is dropped
-ok   the cells in WinSeparator are the ascii separators | and -
+ok   the cells in WinSeparator are the ascii separators |, -, and the + where they meet
 ok   an ascii frame with tabs, splits, a modified buffer, and progress holds no code point above 127
 ok   the same frame in the unicode set holds code points above 127
 ok   each window shows what fits before its edge
@@ -166,21 +181,21 @@ ok   2 shows the row with one file
 ok   2 shows the row with two files
 ok   2 shows the modified mark after the name of the one file
 ok   2 shows the row with no file listed
-ok   No signs: no sign column
-ok   One sign: the sign sits in its one cell and the numbers move right by one
+ok   No signs: the sign column is a blank cell and the text starts at col 6
+ok   One sign: the sign sits in its one cell and nothing moves
 ok   the sign column is one cell in SignColumn, the next cell is the number column's
-ok   the cursor moves right with the gutter
+ok   the cursor stays where the sign column left it
 ok   The sign column is one cell: the text starts in the cell after the sign
 ok   The sign column is one cell: a blank SignColumn cell, the cursor at column 1
-ok   clearing the signs removes the column
+ok   clearing the signs keeps the column
 ok   each sign's glyph in its column
 ok   each sign in its kind's group, the blank cell in SignColumn
 ok   Diagnostic signs are red and yellow, Git signs are green and cyan: carat-dark
 ok   Diagnostic signs are red and yellow, Git signs are green and cyan: carat-light
 ok   a row whose glyph stays but whose group changes is repainted
 ok   the bar shows the current file window
-ok   the plugins' segments stand in order before the position, the encoding dropped first
-ok   a segment of priority 5 is dropped before the encoding
+ok   the plugins' segments stand in order before the position
+ok   a segment of priority 5 is dropped before the position
 ok   the bar follows the current window to the scratch title
 ok   the side window has no line numbers while the file window keeps them
 ok   its one-cell sign column still shows
@@ -211,22 +226,22 @@ ok   The bar counts wide characters and the prompt: after a one-cell character
 ok   The bar counts wide characters and the prompt: at the start, after the prompt
 ok   an ex command line keeps its colon
 ok   charwise: the anchor's cell is selected, the cursor's cell keeps its highlight
-ok   the charwise mode line
+ok   the charwise mode line is blank, the pill says the mode
 ok   charwise across lines selects the first row's line end
 ok   and stops at the cursor on the last row
 ok   with the cursor first, its row is selected after it
 ok   and the anchor's row up to the anchor
 ok   linewise selects the whole row and its line end
 ok   but not the next row
-ok   the linewise mode line
+ok   the linewise mode line is blank
 ok   an empty line shows its selected line end, under the cursor here
 ok   blockwise: the block's columns on the first row
 ok   a tab is selected only in the block's columns
 ok   the cursor's cell keeps its highlight
-ok   the blockwise mode line
-ok   the blockwise indicator is in ModeMsg
-ok   the charwise indicator is in ModeMsg
-ok   the linewise indicator is in ModeMsg
+ok   the blockwise mode line is blank
+ok   the blockwise mode draws no indicator
+ok   the charwise mode draws no indicator
+ok   the linewise mode draws no indicator
 ok   a wide character fills the block's two columns
 ok   the same columns on the next row
 ok   after $ the block reaches every row's end
@@ -261,7 +276,7 @@ ok   only the current window, at the bottom, is lit
 ok   focus moves the lit row to the top window
 ok   side by side, only the right window's row is lit, to its edge
 ok   The number on the cursor line: the cursor line's number is in CursorLineNr on the layer
-ok   The gutter on the cursor line: the cursor line covers the gap and the number from column 0
+ok   The gutter on the cursor line: the cursor line covers the sign column, the number, and the two gap cells from column 0
 ok   the text takes its group on the layer, the status bar keeps its own
 ok   the sign column on the cursor line is lifted: a sign cell is its group on the layer
 ok   relativenumber: row 4 shows 5 in LineNrFifth
@@ -301,4 +316,4 @@ ok   the title is in the title tone on the cursor line and the code band spans c
 ok   the status bar's pill is in its mode's group, reading and All in StatusLineDim
 ok   the file name is shown once and [reading] never
 ok   with breadcrumbs never a reading view shows no winbar and no blank row
-adapters_frame_presenter: 303 passed, 0 failed
+adapters_frame_presenter: 318 passed, 0 failed

@@ -9,10 +9,13 @@ require_relative "../domain/messages"
 module Carat
   module Adapters
     # Paints the top row of buffer tabs: one tab per listed file buffer in
-    # list order, two spaces, the last segment of its path or [No Name],
-    # a space, and the modified icon or a space (one cell either way),
-    # so two tabs stand two blank cells apart, with no file icon, the tab of the current window's buffer (the
-    # file window's while a sidebar has focus) selected in TabLineSel,
+    # list order, a space, the last segment of its path or [No Name],
+    # a space, the modified icon or a space (one cell either way), and a
+    # space, so the label starts on column 1 and the mark of a 10-cell
+    # name sits on column 12 with column 13 free, and two tabs stand two
+    # blank cells apart, with no file icon, the tab of the current window's buffer (the
+    # file window's while a sidebar has focus, the file a reading view
+    # shows while one is current) selected in TabLineSel,
     # bold on the editor's background, so the bold and the background
     # carry the selection and no glyph or accent fill separates two
     # tabs; scratch and unlisted buffers get none. While another listed
@@ -30,8 +33,8 @@ module Carat
     # and every width is counted, so a row costs no object per frame.
     class TabBar
       MARK_CELLS = 1
-      # The cells of a tab besides its name and mark: the two leading
-      # spaces and the one after the name.
+      # The cells of a tab besides its name and mark: the leading space,
+      # the one after the name, and the one after the mark.
       FRAME_CELLS = 3
       HEAD_DOT = "·"
       HEAD_ASCII_DOT = "-"
@@ -199,7 +202,7 @@ module Carat
       #: (Domain::Frame, Integer, Integer, Domain::Buffer, bool, String) -> Integer
       def paint_tab(frame, x, limit, buffer, selected, set)
         hl = selected ? Domain::Highlight::TAB_LINE_SELECTED : quiet_group
-        x = frame.put_within(0, x, "  ", hl, limit)
+        x = frame.put_within(0, x, " ", hl, limit)
         path = buffer.path
         if path.nil?
           x = frame.put_within(0, x, Domain::Messages::NO_NAME, hl, limit)
@@ -209,7 +212,8 @@ module Carat
           x = frame.put_from(0, x, path, buffer.name_start, hl, limit)
         end
         x = frame.put_within(0, x, " ", hl, limit)
-        frame.put_within(0, x, buffer.modified? ? mark(set) : " ", hl, limit)
+        x = frame.put_within(0, x, buffer.modified? ? mark(set) : " ", hl, limit)
+        frame.put_within(0, x, " ", hl, limit)
       end
 
       # Writes the folder holding the file, with its slash, dim, then the
@@ -274,7 +278,8 @@ module Carat
         Domain::DisplayWidth.text_width(glyph, 0) == 1 ? glyph : Domain::Icons.glyph("modified", "ascii")
       end
 
-      # The buffer whose tab is selected: the current window's, or, while
+      # The buffer whose tab is selected: the current window's, the file a
+      # reading view shows when that is one, or, while
       # a sidebar has focus, the one of the window it opens files in, so
       # the file's tab stays marked; the sidebar's own buffer when no
       # such window exists, which has no tab. A focused float is the
@@ -283,11 +288,34 @@ module Carat
       #: (Domain::EditorState) -> Domain::Buffer
       def selected_buffer(state)
         buffer = state.window.buffer
+        return source_of(buffer) if buffer.reading?
         return buffer unless buffer.tabless?
         page = state.tab
         return buffer if page.floats.focused? || !page.side_window?(page.current)
         leaf = page.editing_leaf
         leaf < 0 ? buffer : page.layout.window_at(leaf).buffer
+      end
+
+      # The listed buffer whose path a reading view's title names after
+      # its prefix, the view itself when the list holds none. Compared by
+      # bytes, nothing allocated.
+      #: (Domain::Buffer) -> Domain::Buffer
+      def source_of(view)
+        title = view.title
+        from = Domain::Buffer::READING_TITLE.bytesize
+        size = title.bytesize - from
+        list = @buffers
+        i = 0
+        while i < list.count
+          file = list.buffer_at(i)
+          i += 1
+          path = file.path
+          next if path.nil? || path.bytesize != size
+          k = 0
+          k += 1 while k < size && path.getbyte(k) == title.getbyte(from + k)
+          return file if k == size
+        end
+        view
       end
 
       # The group of an unselected name: TabLine, or Normal when bare.

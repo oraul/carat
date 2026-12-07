@@ -273,7 +273,7 @@ module EditorPaletteTest
     # float and the prompt stays on the command-line row.
     h = sized("", 6, 40)
     h.type("<Space>pab")
-    t.assert_equal([0, "> ab", 5, 4], [h.state.tab.floats.count, h.message_row.rstrip, h.frame.cursor_row, h.frame.cursor_col], "With no room for a list row the prompt stays on the command line")
+    t.assert_equal([0, "> ab", 5, 5], [h.state.tab.floats.count, h.message_row.rstrip, h.frame.cursor_row, h.frame.cursor_col], "With no room for a list row the prompt stays on the command line")
     h = session("<Space>p")
     # Edge case: the palette over an empty buffer lists the same entries
     # and Esc leaves the buffer's one empty line as it was.

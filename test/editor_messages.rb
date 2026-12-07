@@ -45,7 +45,7 @@ module EditorMessagesTest
     r = 0
     while r < 12
       row = h.row(r)
-      out << row.strip if row.start_with?("E") || row.start_with?("Press")
+      out << row.strip if row.strip.start_with?("E") || row.strip.start_with?("Press")
       r += 1
     end
     out
@@ -104,13 +104,13 @@ module EditorMessagesTest
     t.assert_equal(["E492: Not an editor command: foo", "E492: Not an editor command: bar", "Press ENTER or type command to continue"], listed(":foo<CR>:bar<CR>:mes<CR>"), "several entries are listed in order with the hit-enter prompt")
     h = editor(false)
     h.type(":messages all<CR>")
-    t.assert_equal(H::DIAGNOSTIC_ERROR, h.frame.hl_at(11, 0), "the refusal is an error")
+    t.assert_equal(H::DIAGNOSTIC_ERROR, h.frame.hl_at(11, 1), "the refusal is an error")
 
     # Scenario: A warning shows at the top right of a 60-column screen.
     h = editor(false)
     notify(h, "disk almost full", D::MessageHistory::WARNING)
     t.assert_equal(["╭ Warning ─────────╮", "│ disk almost full │", "╰──────────────────╯"], [h.row(0)[39, 20], h.row(1)[39, 20], h.row(2)[39, 20]], "a warning box ends one column before the right edge")
-    t.assert_equal([59, "line 2 of the fi"], [h.row(1).rstrip.length, h.row(1)[4, 16]], "the last column and the window beside the box are kept")
+    t.assert_equal([59, "line 2 of the fi"], [h.row(1).rstrip.length, h.row(1)[6, 16]], "the last column and the window beside the box are kept")
     t.assert_equal([H::FLOAT_BORDER, H::DIAGNOSTIC_WARN, H::DIAGNOSTIC_WARN, H::NORMAL_FLOAT], [h.frame.hl_at(0, 39), h.frame.hl_at(0, 44), h.frame.hl_at(0, 45), h.frame.hl_at(1, 41)], "the border, the title in its severity's group, the text in NormalFloat")
     t.assert_equal(0, h.state.message_history.to_s.index("disk almost full"), "a notification is kept in the history")
 
@@ -136,7 +136,7 @@ module EditorMessagesTest
     h.wait
     counts << boxes(h, 0x256E)
     t.assert_equal([3, 2, 1, 0], counts, "three boxes, two after 4 seconds, one after 6, none after 9")
-    t.assert_equal("line 1 of the file", h.row(0)[4, 18], "the rows under a box that left show the window again")
+    t.assert_equal("line 1 of the file", h.row(0)[6, 18], "the rows under a box that left show the window again")
 
     h = editor(false)
     i = 1
@@ -158,6 +158,26 @@ module EditorMessagesTest
     notify(h, "ok", D::MessageHistory::ERROR)
     t.assert_equal(["╭ Warning ─────────╮", "│ slow             │"], [h.row(0)[39, 20], h.row(1)[39, 20]], "a short warning draws its whole title")
     t.assert_equal(["╭ Error ───────────╮", "│ ok               │"], [h.row(3)[39, 20], h.row(4)[39, 20]], "a short error draws its whole title")
+
+    # Scenarios: The command line and the search prompt, A message and an error, and Message replaces nothing (the E37 row is in adapters_frame_presenter.rb): each reads from column 1, column 0 stays blank.
+    # Scenario "Command-line text starts on column 1": the prompt, the typed text, a message, an error's
+    # glyph, and a message's info glyph start on col 1, col 0 left to fills, and the cursor follows.
+    h = editor(false)
+    h.type(":set nu")
+    t.assert_equal([" :set nu", 8], [h.row(11).rstrip, h.frame.cursor_col], "the command line's prompt starts on col 1 and the cursor stands after the typed text")
+    h = editor(false)
+    h.type("/line")
+    t.assert_equal([" /line", 6], [h.row(11).rstrip, h.frame.cursor_col], "the search prompt starts on col 1")
+    h = editor(false)
+    h.type("/line 2<CR>n")
+    t.assert_equal([" /line 2", H::MESSAGE_DIM], [h.row(11).rstrip, h.frame.hl_at(11, 1)], "a message starts on col 1")
+    h = editor(false)
+    h.type(":foo<CR>")
+    t.assert_equal([" ✖ E492: Not an editor command: foo", H::DIAGNOSTIC_ERROR, H::MESSAGE_ERROR], [h.row(11).rstrip, h.frame.hl_at(11, 1), h.frame.hl_at(11, 3)], "an error's glyph starts on col 1")
+    h = editor(false)
+    h.state.show("\u25C6 Hello, Ada!", false)
+    h.redraw
+    t.assert_equal([" \u25C6 Hello, Ada!", " "], [h.row(11).rstrip, h.row(11)[0, 1]], "a message's info glyph starts on col 1, col 0 stays blank")
 
     t.finish
   end

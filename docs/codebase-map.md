@@ -1166,6 +1166,9 @@ Rules: docs/conventions.md Testing.
 - `test/domain_theme_roles.rb`
 - `test/domain_icons_nerd_kinds.rb`
 - `test/domain_theme_icons.rb`
+- `test/adapters_status_fields.rb`
+- `test/adapters_message_edge.rb`
+- `test/adapters_hit_enter.rb`
 
 ### Plugin tests
 
@@ -1501,7 +1504,9 @@ Rules: CLAUDE.md Hard rules and docs/conventions.md Commands.
 - `tools/git_sprint_test.sh`
 - `tools/git_tools_docs_test.sh`
 - `tools/glass_warm_docs_test.sh`
+- `tools/glass_warm_grid_test.sh`
 - `tools/glass_warm_plan_test.sh`
+- `tools/glass_warm_review_test.sh`
 - `tools/guard_lows_test.sh`
 - `tools/reading_look_test.sh`
 - `tools/reading_mermaid_sprint_test.sh`

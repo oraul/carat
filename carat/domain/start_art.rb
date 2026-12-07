@@ -70,9 +70,9 @@ module Carat
       WORDMARK_ROW = 10
       VERSION_ROW = 11
       HINT_ROW = 13
-      HINT_LEFT = 1
-      HINT_RIGHT = 22
-      HINT_KEY_WIDTH = 7
+      # Cells between a key and its words, and between the two columns.
+      HINT_PAD = 2
+      HINT_GAP = 3
       # The key hints, four to a row: the key and its words of the left
       # column, then the key and its words of the right one.
       HINTS = ["i", "insert text", "␣p", "commands", ":e", "open a file", "␣e", "explorer", ":q", "quit", "␣bb", "buffers"]
@@ -108,13 +108,22 @@ module Carat
         StartArt.write(codes, hls, base + WORDMARK_ROW * WIDTH + (WIDTH - WORDMARK.length) / 2, WORDMARK, plain ? Highlight::NORMAL : Highlight::TITLE)
         shown = "v#{version}"
         StartArt.write(codes, hls, base + VERSION_ROW * WIDTH + (WIDTH - shown.length) / 2, shown, plain ? Highlight::NORMAL : Highlight::MESSAGE_DIM)
+        # The key columns sit at the widest key plus HINT_PAD, and the
+        # block is centred in the canvas by floor.
+        left_keys = StartArt.widest(0, plain)
+        left_words = StartArt.widest(1, plain)
+        right_keys = StartArt.widest(2, plain)
+        right_words = StartArt.widest(3, plain)
+        block = left_keys + HINT_PAD + left_words + HINT_GAP + right_keys + HINT_PAD + right_words
+        left = (WIDTH - block) / 2
+        right = left + left_keys + HINT_PAD + left_words + HINT_GAP
         i = 0
         while i + 3 < HINTS.length
           start = base + (HINT_ROW + i / 4) * WIDTH
-          StartArt.write(codes, hls, start + HINT_LEFT, HINTS[i], plain ? Highlight::NORMAL : Highlight::SPECIAL)
-          StartArt.write(codes, hls, start + HINT_LEFT + HINT_KEY_WIDTH, HINTS[i + 1], plain ? Highlight::NORMAL : Highlight::COMMENT)
-          StartArt.write(codes, hls, start + HINT_RIGHT, StartArt.hint_key(HINTS[i + 2], plain), plain ? Highlight::NORMAL : Highlight::SPECIAL)
-          StartArt.write(codes, hls, start + HINT_RIGHT + HINT_KEY_WIDTH, HINTS[i + 3], plain ? Highlight::NORMAL : Highlight::COMMENT)
+          StartArt.write(codes, hls, start + left, HINTS[i], plain ? Highlight::NORMAL : Highlight::SPECIAL)
+          StartArt.write(codes, hls, start + left + left_keys + HINT_PAD, HINTS[i + 1], plain ? Highlight::NORMAL : Highlight::COMMENT)
+          StartArt.write(codes, hls, start + right, StartArt.hint_key(HINTS[i + 2], plain), plain ? Highlight::NORMAL : Highlight::SPECIAL)
+          StartArt.write(codes, hls, start + right + right_keys + HINT_PAD, HINTS[i + 3], plain ? Highlight::NORMAL : Highlight::COMMENT)
           i += 4
         end
         mark_codes = Array.new(WORDMARK.length, 0)
@@ -129,6 +138,20 @@ module Carat
       def self.hint_key(key, plain)
         return key unless plain && key.start_with?("␣")
         "SPC #{key[1, key.length - 1]}"
+      end
+
+      # The widest text of one column of the hints, 0 to 3 being the left
+      # keys, the left words, the right keys, and the right words, as drawn.
+      #: (Integer, bool) -> Integer
+      def self.widest(column, plain)
+        most = 0
+        i = column
+        while i < HINTS.length
+          text = column == 2 ? StartArt.hint_key(HINTS[i], plain) : HINTS[i]
+          most = text.length if text.length > most
+          i += 4
+        end
+        most
       end
 
       # A picture with no cells, the start screen's before it starts.

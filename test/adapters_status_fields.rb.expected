@@ -1,0 +1,35 @@
+ok   80 columns: 1:1 ends the position field at col 73
+ok   80 columns: 22:11 is right-aligned in the same field
+ok   80 columns: the percent ends at col 78, two cells after the position, the last column free
+ok   120 columns: 1:1 ends the position field at col 113
+ok   120 columns: 22:11 is right-aligned in the same field
+ok   120 columns: the percent ends at col 118, two cells after the position, the last column free
+ok   160 columns: 1:1 ends the position field at col 153
+ok   160 columns: 22:11 is right-aligned in the same field
+ok   160 columns: the percent ends at col 158, two cells after the position, the last column free
+ok   the field spans cols 107-113 at 120 columns, its text right-aligned
+ok   80 columns: the branch holds at col 47 whatever the position reads, with or without a percent
+ok   80 columns: a plugin's segment grows leftward of the branch
+ok   80 columns: the progress grows leftward of the branch
+ok   120 columns: the branch holds at col 87 whatever the position reads, with or without a percent
+ok   120 columns: a plugin's segment grows leftward of the branch
+ok   120 columns: the progress grows leftward of the branch
+ok   160 columns: the branch holds at col 127 whatever the position reads, with or without a percent
+ok   160 columns: a plugin's segment grows leftward of the branch
+ok   160 columns: the progress grows leftward of the branch
+ok   80 columns: the plugin segment at the branch's priority holds at col 50 when another plugin's grows left of it
+ok   120 columns: the plugin segment at the branch's priority holds at col 90 when another plugin's grows left of it
+ok   160 columns: the plugin segment at the branch's priority holds at col 130 when another plugin's grows left of it
+ok   three counts at 80
+ok   three counts at 120
+ok   three counts at 160
+ok   a count of zero is hidden and the counts stay two apart
+ok   each count keeps its group
+ok   the server name goes before the branch is cut, then the progress label, the counts, and the position
+ok   the spinner cell stays when the label goes, and the branch is cut, not dropped, where its name goes
+ok   a cut branch name ends in a dim ellipsis
+ok   the file type goes before the branch name is cut
+ok   the file type goes before the progress label
+ok   at 80 columns Indexing… ⠋ outlives the server's name
+ok   the pill never goes
+adapters_status_fields: 34 passed, 0 failed

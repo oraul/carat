@@ -1,6 +1,6 @@
 ok   the bar shows the starting server as its name and a dim ellipsis
 ok   the bar shows the ready server as its name alone
-ok   the bar names the restart after a crash, the encoding dropped at 60 columns
+ok   the bar names the restart after a crash
 ok   :LspRestart starts the server again
 ok   :LspRestart stops a running server first
 ok   :LspRestart stops only the old server
@@ -14,7 +14,7 @@ ok   :LspStart starts the server again after a crash
 ok   :LspStart on a buffer without a server
 ok   a published error is drawn as a sign, the cursor line's message, and a count
 ok   the cursor line's message is dim, after the code, the code in its own group
-ok   the message is cut with an ellipsis at the window's edge
+ok   the message is cut with an ellipsis at cols - 2
 ok   the message is left out when the code leaves no room for it
 ok   another line's diagnostic shows no message, the message row stays empty
 ok   another line's error and warning are underlined from their column, information and hint are not

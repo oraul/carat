@@ -66,4 +66,8 @@ ok   showing?: two files at 1 show the row
 ok   showing?: one file on two tab pages at 1 shows the row
 ok   showing?: two files at 0 show no row
 ok   showing?: one file at 2 shows the row
-adapters_tab_bar: 68 passed, 0 failed
+ok   the label starts at col 1, the mark follows the name by a cell, and the next tab's label starts after the two cells between tabs
+ok   a 10-cell name puts the mark at col 12 with col 13 free, still inside the selected tab
+ok   with a sidebar open the first tab's label sits at x+1
+ok   a reading view's tab draws TabLineSel and the other file's tab TabLine
+adapters_tab_bar: 72 passed, 0 failed

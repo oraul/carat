@@ -12,7 +12,7 @@ ok   the folder before the file name
 ok   the position and Top
 ok   a percentage
 ok   Bot
-ok   a plain buffer in normal mode: the file at the left, the encoding, position, and percent at the right end
+ok   a plain buffer in normal mode: the file at the left, the position at the right end
 ok   a modified Ruby buffer in insert mode
 ok   the pill, the file, and the fill groups
 ok   carat-dark: the pill stands out from the bar and both are readable
@@ -36,15 +36,14 @@ ok   option.icons ascii: the starting slot draws no dot, the ellipsis as three d
 ok   option.icons ascii: the crashed slot draws no dot, the ellipsis as three dots and the error glyph as X
 ok   NO_COLOR keeps the three states apart by the ellipsis and the glyph
 ok   40 columns keep every segment
-ok   32 columns drop the encoding
-ok   25 columns drop the file type
-ok   20 columns drop the percent
-ok   19 columns drop the position
-ok   12 columns cut the file
+ok   36 columns drop the file type
+ok   30 columns drop the percent
+ok   25 columns drop the position
+ok   14 columns cut the file
 ok   6 columns cut the pill
-ok   at 40 columns the counts stay with the position
+ok   at 48 columns the counts stay with the position
 ok   both segments in the order they were set
-ok   the segment of priority 10 goes before the encoding
+ok   the segment of priority 10 goes before the position
 ok   the segment of priority 95 outlasts the position
 ok   a plugin segment's text and its closing space are in StatusLineDim
 ok   normal
@@ -55,10 +54,10 @@ ok   visual block
 ok   replace
 ok   operator pending
 ok   command line
-ok   the pill ends at its closing space, the status group fills the rest, and the percent's last space is dim
+ok   the pill ends at col 8, the status group fills the rest, and the position's closing space is in it
 ok   each group's color and the spacing between the groups
 ok   NO_COLOR keeps the groups and the spacing
-ok   the branch, the type, the encoding, and the percent step back; the file and the position do not
+ok   the branch and the type step back; the file and the position do not
 ok   a percentage and its spaces are in StatusLineDim
 ok   a folder before the name
 ok   an absolute path
@@ -102,7 +101,7 @@ ok   the loop waits for the show delay, then a frame, or nothing under reduced m
 ok   after the end the loop wakes for the hold to run out or the next frame
 ok   when the hold runs out the segment goes and the loop waits for nothing
 ok   advancing says whether the drawn state changed: it did when the segment appeared, not within the same frame
-ok   a narrow bar drops the progress (14) before the branch (40)
+ok   a narrow bar cuts the branch (40) and drops it, then drops the progress label (50), the spinner cell staying
 ok   clearing ends the progress, and the hold keeps the segment shown until it runs out
 ok   a reading view's bar is the pill, reading, and the percent word with one cell of padding at the right
 ok   the bar is not cut at the right edge of 80 columns: All ends one cell before it
@@ -110,7 +109,34 @@ ok   a reading view's bar holds no file name, encoding, or line and column
 ok   the pill is in its mode's group, reading and its padding in StatusLineDim
 ok   the percent word and its padding are in StatusLineDim
 ok   a longer view reads Top, the percent of the rows above, or Bot at the right
-ok   the branch keeps its place after reading
+ok   the branch stands in the right group before the percent after reading
 ok   a narrow bar drops the percent before reading
-ok   another scratch buffer keeps its title, encoding, and position
-adapters_status_bar: 115 passed, 0 failed
+ok   a window that holds no file keeps only its title
+ok   80 columns: every mode fills the pill's cols 0-8 in one group, cols 9-10 are empty, and the file stands at col 11
+ok   120 columns: every mode fills the pill's cols 0-8 in one group, cols 9-10 are empty, and the file stands at col 11
+ok   160 columns: every mode fills the pill's cols 0-8 in one group, cols 9-10 are empty, and the file stands at col 11
+ok   operator-pending reads PENDING
+ok   the pill names
+ok   a reading view's label stands at col 11 too
+ok   80 columns: no encoding and no percent word in a file window
+ok   80 columns: the position stays and ends the bar when no percent shows
+ok   80 columns: the file type shows when no server names it
+ok   80 columns: the file type goes when a server names it
+ok   80 columns: a percentage still shows
+ok   80 columns: a non-file window shows the pill, its name, and the branch
+ok   80 columns: a non-file window's name stands at col 11
+ok   120 columns: no encoding and no percent word in a file window
+ok   120 columns: the position stays and ends the bar when no percent shows
+ok   120 columns: the file type shows when no server names it
+ok   120 columns: the file type goes when a server names it
+ok   120 columns: a percentage still shows
+ok   120 columns: a non-file window shows the pill, its name, and the branch
+ok   120 columns: a non-file window's name stands at col 11
+ok   160 columns: no encoding and no percent word in a file window
+ok   160 columns: the position stays and ends the bar when no percent shows
+ok   160 columns: the file type shows when no server names it
+ok   160 columns: the file type goes when a server names it
+ok   160 columns: a percentage still shows
+ok   160 columns: a non-file window shows the pill, its name, and the branch
+ok   160 columns: a non-file window's name stands at col 11
+adapters_status_bar: 141 passed, 0 failed

@@ -172,19 +172,19 @@ module UseCasesPluginSyntaxTest
     # Highlighting a buffer through it: :set ft=toy.
     first.tokens = [0, 3, H::COMMENT]
     h.type(":set ft=toy<CR>")
-    t.assert_equal([H::COMMENT, H::COMMENT, H::NORMAL], [H.base(h.frame.hl_at(0, 4)), H.base(h.frame.hl_at(0, 6)), H.base(h.frame.hl_at(0, 7))], "the tokens color the text")
+    t.assert_equal([H::COMMENT, H::COMMENT, H::NORMAL], [H.base(h.frame.hl_at(0, 6)), H.base(h.frame.hl_at(0, 8)), H.base(h.frame.hl_at(0, 9))], "the tokens color the text")
     t.assert_equal(["toy one 0", "toy two 1"], first.log.last(2), "each line starts in the state the line before ended in")
 
     # A plugin that declares a filetype without a tokenizer is disabled when
     # it is first asked.
     h.type(":set ft=lazy<CR>")
     t.assert_equal([false, true], [h.plugins.enabled?("lazy"), h.message.start_with?("Plugin lazy disabled:")], "a missing tokenize disables the plugin")
-    t.assert_equal(H::NORMAL, H.base(h.frame.hl_at(0, 4)), "and the buffer is plain")
+    t.assert_equal(H::NORMAL, H.base(h.frame.hl_at(0, 6)), "and the buffer is plain")
 
     # A token with an id out of range is dropped from the frame too.
     first.tokens = [0, 1, 9999]
     h.type(":set ft=toy<CR>")
-    t.assert_equal(H::NORMAL, H.base(h.frame.hl_at(0, 4)), "an out of range id is drawn normal")
+    t.assert_equal(H::NORMAL, H.base(h.frame.hl_at(0, 6)), "an out of range id is drawn normal")
 
     # A provider whose late activate raises is disabled with its message and
     # the next plugin declaring the syntax tokenizes the visible rows in the
@@ -196,7 +196,7 @@ module UseCasesPluginSyntaxTest
     h.open("a.txt")
     h.type(":set ft=toy<CR>")
     t.assert_equal([false, "Plugin broken disabled: no grammar"], [h.plugins.enabled?("broken"), h.message], "a tokenizer raising in its first activate is disabled with its message")
-    t.assert_equal([true, ["toy one 0", "toy two 1"], H::COMMENT, H::COMMENT], [h.plugins.active?("later"), later.log.last(2), H.base(h.frame.hl_at(0, 4)), H.base(h.frame.hl_at(1, 4))], "the next plugin declaring the syntax tokenizes the visible rows in the same frame")
+    t.assert_equal([true, ["toy one 0", "toy two 1"], H::COMMENT, H::COMMENT], [h.plugins.active?("later"), later.log.last(2), H.base(h.frame.hl_at(0, 6)), H.base(h.frame.hl_at(1, 6))], "the next plugin declaring the syntax tokenizes the visible rows in the same frame")
 
     t.finish
   end

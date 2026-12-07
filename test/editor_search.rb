@@ -7,10 +7,11 @@ require_relative "../carat/testing"
 module EditorSearchTest
   # The editor over text with the default configuration and an extra
   # configuration line, the cursor at (row, col).
-  # The group of a cell, without the cursor-line layer the shipped
-  # cursorline puts it on.
+  # The group of a text cell, without the cursor-line layer the shipped
+  # cursorline puts it on; col counts from the code, which starts one cell
+  # in, after the sign column, with the numbers off.
   def self.group(h, row, col)
-    Carat::Domain::Highlight.base(h.frame.cell(row, col).hl)
+    Carat::Domain::Highlight.base(h.frame.cell(row, col + 1).hl)
   end
 
   def self.editor(text, row, col)

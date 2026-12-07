@@ -99,9 +99,9 @@ frame 5:
   |               c a r a t
   |                 v0.1.0
   |
-  | i      insert text   ␣p     commands
-  | :e     open a file   ␣e     explorer
-  | :q     quit          ␣bb    buffers
+  |    i   insert text   ␣p   commands
+  |    :e  open a file   ␣e   explorer
+  |    :q  quit          ␣bb  buffers
 ok   each of the five steps after the point draws the gem in half blocks as the test card of its stage
 ok   each frame comes 0.125 s after the one before, the last at 0.625 s
 ok   the wordmark and the version under it
@@ -114,6 +114,13 @@ ok   every glyph takes one cell
 ok   six frames of the canvas and the wordmark, computed once
 ok   16 colors keep the triangles and draw no half block
 ok   16 colors keep the sparkle, in StartSparkle
+ok   120 columns: the hint columns sit at 44, 48, 62, and 67
+ok   80 columns: the hint columns sit at 24, 28, 42, and 47
+ok   160 columns: the hint columns sit at 64, 68, 82, and 87
+ok   120 columns: the keys at col 44 and 62
+ok   the first frame hides the cursor
+ok   the last frame leaves the cursor hidden, the synchronized output closed
+ok   a key ends the screen and shows the cursor again
 ok   the status line and the message row are the editor's
 ok   a key during the animation ends it, enters insert mode, and the window shows the buffer
 ok   with the screen gone the loop waits its idle time
@@ -221,9 +228,9 @@ plain frame 5:
   |               c a r a t
   |                 v0.1.0
   |
-  | i      insert text   SPC p  commands
-  | :e     open a file   SPC e  explorer
-  | :q     quit          SPC bb buffers
+  |   i   insert text   SPC p   commands
+  |   :e  open a file   SPC e   explorer
+  |   :q  quit          SPC bb  buffers
 ok   NO_COLOR draws ASCII glyphs in the Normal group
 ok   the plain wordmark, version, and hints in two columns
 ok   a 10 by 40 terminal shows only the wordmark on the window's middle row
@@ -239,4 +246,4 @@ ok   advance: a frame whose time has come moves one step
 ok   advance: several late frames move at once
 ok   advance: the last frame is reached
 ok   advance: the last frame stays
-editor_start_screen: 37 passed, 0 failed
+editor_start_screen: 44 passed, 0 failed

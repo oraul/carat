@@ -128,7 +128,7 @@ module UseCasesArrangeViewTest
     s.resize(10, 40)
     s.cursor.move_to(0, 50)
     arrange.call(s)
-    t.assert_equal(11, s.window.left, "a cursor past the right edge scrolls the window right")
+    t.assert_equal(12, s.window.left, "a cursor past the right edge scrolls the window right")
     s.cursor.move_to(0, 5)
     arrange.call(s)
     t.assert_equal(5, s.window.left, "a cursor left of the window scrolls it back")
@@ -136,7 +136,7 @@ module UseCasesArrangeViewTest
     s.resize(10, 6)
     s.cursor.move_to(0, 2)
     arrange.call(s)
-    t.assert_equal(11, s.window.left, "tabs count with their display width")
+    t.assert_equal(12, s.window.left, "tabs count with their display width")
 
     # The tab line takes the top row when there are several tab pages.
     s = state_for(numbered(3))
@@ -166,7 +166,7 @@ module UseCasesArrangeViewTest
       heights << Carat::Json.element(windows[i], 2)
       i += 1
     end
-    t.assert_equal([4, 4, 9], heights, "two splits typed with no frame between them give 4, 4, and 9 text rows under their winbars")
+    t.assert_equal([4, 5, 10], heights, "two splits typed with no frame between them give 4, 5, and 10 text rows, a lower winbar being the edge above it")
     t.assert_equal(1, h.window_index, "the top window is current")
     t.assert_equal("", h.message, "no split reported E36")
 

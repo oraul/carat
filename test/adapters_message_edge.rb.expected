@@ -1,0 +1,8 @@
+ok   80 columns: a cut message ends in its ellipsis at col 78, the last column free
+ok   120 columns: a cut message ends in its ellipsis at col 118, the last column free
+ok   160 columns: a cut message ends in its ellipsis at col 158, the last column free
+ok   80 columns beside a sidebar: the ellipsis at col 78, col 79 free
+ok   a message of 69 cells fits whole, ending at col 78
+ok   a message of 70 cells is cut, its ellipsis at col 78
+ok   a space before the cut is trimmed, the ellipsis follows the last letter
+adapters_message_edge: 7 passed, 0 failed

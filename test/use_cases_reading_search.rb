@@ -160,7 +160,7 @@ module UseCasesReadingSearchTest
     h = view
     h.type("gg/needle<CR>")
     t.assert_equal(true, h.message_row.end_with?("[1/7]"), "the first match shows [1/7]")
-    t.assert_equal(79, h.message_row.length, "the count ends one cell before the right edge")
+    t.assert_equal(79, h.row(h.frame.rows - 1).length, "the count ends one cell before the right edge")
     t.assert_equal(Carat::Domain::Highlight::MESSAGE_DIM, h.frame.hl_at(39, 74), "the count is dim")
     h.type("n")
     t.assert_equal([true, "linkneedle"], [h.message_row.end_with?("[2/7]"), word_at(h)], "n goes to the next match and its count")

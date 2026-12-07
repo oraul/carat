@@ -11,8 +11,8 @@ module Carat
     # the code point, its display width (2 for the first cell of a wide
     # character, 0 for the continuation cell after it, which holds code
     # 0), and the highlight group id, plus Highlight::CURSOR_LINE_LAYER on
-    # the cursor line. The cursor shape is :block, :bar, or :underline.
-    # Integers only, so a frame never
+    # the cursor line. The cursor shape is :block, :bar, :underline, or
+    # :hidden for no cursor. Integers only, so a frame never
     # aliases a buffer line's storage and Spinel reads every cell unboxed.
     #
     # A frame also says how it differs from the frame it was drawn after,
@@ -238,15 +238,15 @@ module Carat
         put_digits(row, col, number, hl)
       end
 
-      # Writes number right-aligned in field cells followed by one space,
+      # Writes number right-aligned in field cells followed by gap spaces,
       # as a line number gutter shows it, keeping only the first visible
-      # cells of those field + 1 and stopping at the right edge.
-      #: (Integer, Integer, Integer, Integer, Integer, Integer) -> void
-      def put_number(row, col, field, number, visible, hl)
+      # cells of those field + gap and stopping at the right edge.
+      #: (Integer, Integer, Integer, Integer, Integer, Integer, Integer) -> void
+      def put_number(row, col, field, number, visible, hl, gap)
         digits = Frame.digits(number)
         pad = field - digits
         pad = 0 if pad < 0
-        total = pad + digits + 1
+        total = pad + digits + gap
         total = visible if visible < total
         k = 0
         while k < total && col + k < cols

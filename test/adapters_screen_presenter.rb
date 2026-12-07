@@ -85,8 +85,8 @@ module AdaptersScreenPresenterTest
     t.assert_true(first.include?("\e[2;1H#{sgr256(H::LINE_NUMBER)}two"), "line number highlight is emitted before the text")
     t.assert_equal("\e[0;38;5;244m", sgr256(H::LINE_NUMBER), "the line numbers are one_dark's faint gray at 256 colors")
     t.assert_equal(false, first.include?("\e[3;1H"), "first frame skips a blank row, which the clear already drew")
-    t.assert_true(first.end_with?("\e[2;3H\e[2 q\e[?25h"), "cursor position, block shape, and cursor shown last")
-    t.assert_true(first.start_with?("\e[?25l"), "cursor hidden while drawing")
+    t.assert_true(first.end_with?("\e[2;3H\e[2 q\e[?25h\e[?2026l"), "cursor position, block shape, cursor shown, and the synchronized output end last")
+    t.assert_true(first.start_with?("\e[?2026h\e[?25l"), "synchronized output begun and the cursor hidden while drawing")
 
     same = D::Frame.new(rows: 3, cols: 6)
     same.put(0, 0, "hello", D::Highlight::NORMAL)
@@ -110,6 +110,18 @@ module AdaptersScreenPresenterTest
     screen.present(changed)
     third = terminal.last_write
     t.assert_true(third.include?("\e[3;1H#{sgr256(H::STATUS)}three"), "changed row is written with its highlight")
+
+    # Scenario: Every frame is bracketed in synchronized output, never queried: a full, an
+    # incremental, and an unchanged frame each begin with CSI ? 2026 h and the cursor hide and end
+    # with the cursor show and CSI ? 2026 l, all in the one write, and nothing asks the terminal.
+    [["a full frame", first], ["the same frame again", second], ["an incremental frame", third]].each do |row|
+      out = row[1].to_s
+      t.assert_true(out.start_with?("\e[?2026h\e[?25l"), "the begin bracket opens #{row[0]} and the cursor hide follows it")
+      t.assert_true(out.end_with?("\e[?25h\e[?2026l"), "the cursor show closes #{row[0]} and the end bracket follows it")
+      t.assert_equal([0, out.length - 8], [out.index("\e[?2026h").to_i, out.rindex("\e[?2026l").to_i], "#{row[0]} holds its one bracket pair, first and last")
+    end
+    # Scenario: No query. The editor enters the screen and presents frames, and no output holds a mode query.
+    t.assert_equal(false, terminal.output.include?("$p"), "no output holds a mode query")
     t.assert_equal(false, third.include?("hello"), "unchanged row is not written")
     t.assert_true(third.include?("\e[6 q"), "bar shape is emitted when it changes")
     changed.cursor_shape = :underline
@@ -164,7 +176,9 @@ module AdaptersScreenPresenterTest
 
     screen.leave
     t.assert_equal(1, terminal.left, "leave reaches the terminal")
-    t.assert_true(terminal.output.end_with?("\e[0m\e[0 q\e[?25h\e[?1049l"), "leave restores the terminal's own cursor shape, shows it, and restores the main screen last")
+    # Scenario: Enter and leave sequences. Entering begins with the alternate-screen enable sequence, and leaving ends with the cursor shape reset, the cursor shown, the alternate-screen disable, and the synchronized-output end.
+    t.assert_true(terminal.output.end_with?("\e[0m\e[0 q\e[?25h\e[?1049l\e[?2026l"), "leave restores the terminal's own cursor shape, shows it, and restores the main screen, then ends synchronized output")
+    t.assert_true(terminal.output.end_with?("\e[?1049l\e[?2026l"), "leave ends with the synchronized output end, so a cut-off frame never leaves updates held")
     t.assert_true(terminal.output.start_with?("\e[?1049h"), "output begins with the alternate screen")
     # Scenario: Bracketed paste sequences.
     t.assert_true(terminal.output.include?("\e[?2004l\e[0m\e[0 q"), "leave turns bracketed paste off before restoring the terminal")
@@ -226,7 +240,7 @@ module AdaptersScreenPresenterTest
     screen.present(joined)
     t.assert_true(terminal.last_write.include?("Xello X"), "two changed cells a few cells apart are written as one run")
     screen.present(joined)
-    t.assert_equal("\e[?25l\e[1;1H\e[?25h", terminal.last_write, "the same frame presented again writes only the cursor")
+    t.assert_equal("\e[?2026h\e[?25l\e[1;1H\e[?25h\e[?2026l", terminal.last_write, "the same frame presented again writes only the cursor")
     wide_before = D::Frame.new(rows: 2, cols: 20)
     wide_before.put(0, 0, "中b", D::Highlight::NORMAL)
     screen.present(wide_before)

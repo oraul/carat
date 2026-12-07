@@ -287,7 +287,7 @@ module UseCasesPluginFilesTest
     r = fs.host.prompt("ask", "Name: ", "a")
     h.type("bc")
     t.assert_equal([true, :cmdline, "Name: abc"], [r.ok, h.mode, h.message_row.rstrip], "the prompt shows its text and the edited value")
-    t.assert_equal([23, 9], [h.frame.cursor_row, h.frame.cursor_col], "the cursor is after the value")
+    t.assert_equal([23, 10], [h.frame.cursor_row, h.frame.cursor_col], "the cursor is after the value")
     t.assert_equal(false, fs.host.prompt("again", "x", "").ok, "a second prompt is refused while one is open")
     h.type("<CR>")
     t.assert_equal([["ask \"abc\" false"], :normal, ""], [fs.inputs, h.mode, h.message], "Enter delivers the text")
@@ -297,7 +297,7 @@ module UseCasesPluginFilesTest
     # Scenario: The command line has a cursor (a plugin's prompt opens with it at the end of the initial text).
     fs.host.prompt("ask", "Name: ", "ab")
     h.type("<Left>X<C-e>Y")
-    t.assert_equal(["Name: aXbY", 10], [h.message_row.rstrip, h.frame.cursor_col], "a plugin's prompt has the cursor: edited mid-line and at the end")
+    t.assert_equal(["Name: aXbY", 11], [h.message_row.rstrip, h.frame.cursor_col], "a plugin's prompt has the cursor: edited mid-line and at the end")
     h.type("<Esc>")
     fs.host.prompt("ask", "Name: ", "z")
     h.type("<BS><BS>")

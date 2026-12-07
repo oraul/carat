@@ -48,7 +48,8 @@ module Carat
     # breadcrumbs mode shows them (Winbar), and the message or command
     # line row (a
     # plugin's prompt in place of the colon) with the keys of a pending
-    # command at its right edge. In a visual mode the current window draws
+    # command at its right edge, ending on the last text column, one cell
+    # before the last. In a visual mode the current window draws
     # its selection with the Visual highlight, leaving the cell under the
     # cursor in its own highlight (its token's group or the normal one)
     # so the cursor shows on top. With hlsearch the matches of the last
@@ -114,6 +115,9 @@ module Carat
       DIAGNOSTIC_GAP = 2
       ELLIPSIS = 0x2026
       HIT_ENTER = "Press ENTER or type command to continue"
+      # The column chrome text starts on: the command line's prompt, its
+      # message, and the glyph of an error; column 0 is left to fills.
+      CHROME_EDGE = 1
       PALETTE_PROMPT = Domain::Palette::PROMPT
       FAR = 1 << 30
       # The tokens of a closed fold's row: its text, cut at the label's
@@ -290,9 +294,11 @@ module Carat
           i += 1
         end
         ascii = options.icons == "ascii"
-        paint_separators(back, layout, layout.root, split_code(options.winborder, ascii, Domain::BorderStyle::VERTICAL), !@plain && !@basic_colors)
+        vertical = split_code(options.winborder, ascii, Domain::BorderStyle::VERTICAL)
+        paint_separators(back, layout, layout.root, vertical, !@plain && !@basic_colors)
+        paint_joints(back, layout, layout.root, vertical, split_code(options.winborder, ascii, Domain::BorderStyle::HORIZONTAL), options.winborder, ascii)
         paint_headers(back, tab, options.icons)
-        paint_winbars(back, tab, in_float, ascii)
+        paint_winbars(back, tab, in_float, ascii, vertical)
         if bar >= tabline
           @status_bar.paint(back, bar, cols, state)
           @chrome << bar
@@ -326,9 +332,12 @@ module Carat
           back.mark_all_dirty
         end
         place_cursor(back, state, options, tabstop, visual, rows, cols)
+        # The start screen is a reading surface: no cursor stands on it.
+        back.cursor_shape = :hidden if start
         if listed
           back.cursor_row = rows - 1
-          back.cursor_col = clamp(HIT_ENTER.length, cols - 1)
+          back.cursor_col = clamp(CHROME_EDGE + HIT_ENTER.length, cols - 1)
+          back.cursor_shape = :bar
         end
         if listed || start
           back.layout.clear
@@ -524,7 +533,7 @@ module Carat
           float = prompt_float(state)
           if float.nil?
             frame.cursor_row = rows - 1
-            frame.cursor_col = clamp(typed, cols - 1)
+            frame.cursor_col = clamp(CHROME_EDGE + typed, cols - 1)
           else
             # The query row is the float's first text row, the cursor in
             # its text area.
@@ -550,8 +559,9 @@ module Carat
       end
 
       # The cursor shape of a mode: a bar in insert mode and on the
-      # command line, which every query prompt shares, an underline in
-      # replace mode, a block in every other.
+      # command line, which every query prompt shares (the hit-enter
+      # question takes it in call), an underline in replace mode, a block
+      # in every other.
       #: (Symbol) -> Symbol
       def shape_of(mode)
         return :bar if mode == Domain::Mode::INSERT || mode == Domain::Mode::CMDLINE
@@ -605,7 +615,7 @@ module Carat
           end
         end
         frame.add_scroll(wrow, wrow + height - 1, delta) if delta != 0
-        signs = buffer.signs?
+        signs = window.sign_column?
         highlights = buffer.syntax_cache
         styled = !@plain && buffer.styled? && !highlights.active?
         search = @drawn
@@ -756,9 +766,12 @@ module Carat
       # Paints the winbar of each window ArrangeView gave one
       # (Window#winbar): the row above its text (two rows above a reading
       # view's, whose second row stays blank), its symbols joined in
-      # ASCII when ascii.
-      #: (Domain::Frame, Domain::TabPage, bool, bool) -> void
-      def paint_winbars(frame, tab, in_float, ascii)
+      # ASCII when ascii. The cell to the right of a winbar is a split
+      # cell: it keeps the separator's glyph, drawn on the winbar's
+      # background (the sidebar layer of its group) so the strip is one
+      # surface across the split, and on the page's for a reading view's.
+      #: (Domain::Frame, Domain::TabPage, bool, bool, Integer) -> void
+      def paint_winbars(frame, tab, in_float, ascii, vertical)
         layout = tab.layout
         id = 0
         while id < layout.node_count
@@ -767,6 +780,7 @@ module Carat
             row = window.row - (window.buffer.reading? ? 2 : 1)
             if window.winbar
               @winbar.paint(frame, window, row, id == tab.current && !in_float, ascii)
+              paint_split_cell(frame, row, window.col + window.width, vertical, window.buffer.reading?)
               @repainted[row] = 1 if @floating
               @chrome << row
               if window.buffer.reading?
@@ -778,6 +792,14 @@ module Carat
           end
           id += 1
         end
+      end
+
+      # The split cell after a winbar, unless it is a sidebar's edge.
+      #: (Domain::Frame, Integer, Integer, Integer, bool) -> void
+      def paint_split_cell(frame, row, col, vertical, reading)
+        return if col >= frame.cols || frame.hl_at(row, col) >= Domain::Highlight::SIDEBAR_LAYER
+        group = reading ? Domain::Highlight::WINDOW_SEPARATOR : Domain::Highlight::WINDOW_SEPARATOR + Domain::Highlight::SIDEBAR_LAYER
+        frame.put_code(row, col, vertical, 1, group)
       end
 
       #: (Domain::Frame, Domain::Slot, Domain::Window, Integer, String) -> void
@@ -870,7 +892,7 @@ module Carat
           end
           if number >= 0
             visible = numbers > width ? width : numbers
-            frame.put_number(frame_row, start, numbers - 1, number, visible, number_hl)
+            frame.put_number(frame_row, start, numbers - Domain::Window::NUMBER_GAP, number, visible, number_hl, Domain::Window::NUMBER_GAP)
           end
         end
         decoded = @cache.fetch(line, tabstop)
@@ -1101,6 +1123,57 @@ module Carat
         end
       end
 
+      # Where a rule under a window meets a separator column, the joint
+      # of the lines that meet instead of the column's plain line: a right
+      # tee where the rule comes from the left, a left tee from the right,
+      # an up tee where the column ends on a rule, a down tee where it
+      # starts under one, a cross where it runs through one. Walks the
+      # columns as paint_separators does, from the row above a column to
+      # its last row; a column drawn as a sidebar's edge has no glyph and
+      # keeps none.
+      #: (Domain::Frame, Domain::Layout, Integer, Integer, Integer, String, bool) -> void
+      def paint_joints(frame, layout, id, vertical, horizontal, style, ascii)
+        current = layout.node(id)
+        return if current.leaf?
+        children = current.children
+        i = 0
+        while i < children.length
+          child = layout.node(children[i])
+          if current.kind == :row && i < children.length - 1
+            sep = child.col + child.width
+            r = current.row > 0 ? current.row - 1 : 0
+            while r < current.row + current.height && r < frame.rows
+              paint_joint(frame, r, sep, vertical, horizontal, style, ascii)
+              r += 1
+            end
+          end
+          paint_joints(frame, layout, children[i], vertical, horizontal, style, ascii)
+          i += 1
+        end
+      end
+
+      # The joint at one cell of a separator column when a rule touches it
+      # from a side, nothing otherwise.
+      #: (Domain::Frame, Integer, Integer, Integer, Integer, String, bool) -> void
+      def paint_joint(frame, row, col, vertical, horizontal, style, ascii)
+        here = frame.code_at(row, col)
+        return unless here == vertical || here == horizontal
+        return unless frame.hl_at(row, col) == Domain::Highlight::WINDOW_SEPARATOR
+        sides = 0
+        sides += Domain::BorderStyle::LEFT if col > 0 && rule_at?(frame, row, col - 1, horizontal)
+        sides += Domain::BorderStyle::RIGHT if col + 1 < frame.cols && rule_at?(frame, row, col + 1, horizontal)
+        return if sides == 0
+        sides += Domain::BorderStyle::UP if row > 0 && Domain::BorderStyle.carries?(style, ascii, frame.code_at(row - 1, col), Domain::BorderStyle::DOWN)
+        sides += Domain::BorderStyle::DOWN if row + 1 < frame.rows && Domain::BorderStyle.carries?(style, ascii, frame.code_at(row + 1, col), Domain::BorderStyle::UP)
+        frame.put_code(row, col, Domain::BorderStyle.joint(style, ascii, sides), 1, Domain::Highlight::WINDOW_SEPARATOR)
+      end
+
+      # Whether the cell holds a window's rule.
+      #: (Domain::Frame, Integer, Integer, Integer) -> bool
+      def rule_at?(frame, row, col, horizontal)
+        frame.code_at(row, col) == horizontal && frame.hl_at(row, col) == Domain::Highlight::WINDOW_SEPARATOR
+      end
+
       # ":" for an ex command line, "/" or "?" for a search prompt, a
       # plugin's prompt text while one is open, the palette's prompt while
       # the command palette is: the text before the typed text, on the
@@ -1154,7 +1227,7 @@ module Carat
         i = first
         while i < lines.length
           frame.blank(row, 0, cols)
-          frame.put(row, 0, lines[i], hl)
+          frame.put(row, CHROME_EDGE, lines[i], hl)
           @chrome << row
           row += 1
           i += 1
@@ -1163,8 +1236,10 @@ module Carat
 
       # The diagnostic of a row, which the cursor's column says is the
       # cursor's: its message after the code, dim in MsgDim, two cells
-      # past the code and cut with an ellipsis at the window's edge, drawn
-      # only when its start is in view and at least two cells are left; on another row an error or
+      # past the code and cut with an ellipsis at the window's edge or at
+      # cols - 2 when the window reaches the last column, the spaces before
+      # the ellipsis trimmed, drawn only when its start is in view and at
+      # least two cells are left; on another row an error or
       # a warning underlines the code from its column on, in
       # DiagnosticUnderline and not under NO_COLOR, an information or a
       # hint only its sign.
@@ -1178,6 +1253,8 @@ module Carat
         end
         start = col + decoded.width - left + DIAGNOSTIC_GAP
         limit = col + width
+        # The last screen column stays free: the message ends at cols - 2.
+        limit = frame.cols - 1 if limit > frame.cols - 1
         return if start < col || limit - start < 2
         text = diagnostic.message
         hl = Domain::Highlight::MESSAGE_DIM
@@ -1185,6 +1262,7 @@ module Carat
           frame.put_within(frame_row, start, text, hl, limit)
         else
           stop = frame.put_within(frame_row, start, text, hl, limit - 1)
+          stop -= 1 while stop > start && frame.code_at(frame_row, stop - 1) == 32
           frame.put_code(frame_row, stop, ELLIPSIS, 1, hl)
         end
       end
@@ -1211,11 +1289,11 @@ module Carat
       def paint_message_text(frame, frame_row, state)
         text = state.message
         unless state.message_error
-          frame.put(frame_row, 0, text, Domain::Highlight::MESSAGE_DIM)
+          frame.put(frame_row, CHROME_EDGE, text, Domain::Highlight::MESSAGE_DIM)
           return
         end
         set = @plain ? "ascii" : state.options.icons
-        col = frame.put(frame_row, 0, Domain::Icons.glyph("error", set), Domain::Highlight::DIAGNOSTIC_ERROR)
+        col = frame.put(frame_row, CHROME_EDGE, Domain::Icons.glyph("error", set), Domain::Highlight::DIAGNOSTIC_ERROR)
         col = frame.put(frame_row, col, " ", Domain::Highlight::DIAGNOSTIC_ERROR)
         code = error_code_length(text)
         col = frame.put_within(frame_row, col, text, Domain::Highlight::MESSAGE_ERROR, col + code) if code > 0
@@ -1246,7 +1324,7 @@ module Carat
         return unless search.tally_at?(cursor.row, cursor.col) && state.buffer.reading?
         label = search.tally_label
         start = cols - 1 - label.length
-        return if start <= Domain::DisplayWidth.text_width(state.message, 0) + 1
+        return if start <= CHROME_EDGE + Domain::DisplayWidth.text_width(state.message, 0) + 1
         frame.put(frame_row, start, label, Domain::Highlight::MESSAGE_DIM)
       end
 
@@ -1254,20 +1332,14 @@ module Carat
       def paint_message(frame, frame_row, cols, state)
         if state.mode == Domain::Mode::CMDLINE
           return unless prompt_float(state).nil?
-          col = frame.put(frame_row, 0, command_prefix(state), Domain::Highlight::MESSAGE_DIM)
+          col = frame.put(frame_row, CHROME_EDGE, command_prefix(state), Domain::Highlight::MESSAGE_DIM)
           frame.put(frame_row, col, state.cmdline, Domain::Highlight::NORMAL)
           return
         end
         if state.list_message?
-          frame.put(frame_row, 0, HIT_ENTER, Domain::Highlight::QUESTION)
+          frame.put(frame_row, CHROME_EDGE, HIT_ENTER, Domain::Highlight::QUESTION)
         elsif !state.message.empty?
           paint_message_text(frame, frame_row, state)
-        elsif state.mode == Domain::Mode::VISUAL
-          frame.put(frame_row, 0, "-- VISUAL --", Domain::Highlight::MESSAGE_MODE)
-        elsif state.mode == Domain::Mode::VISUAL_LINE
-          frame.put(frame_row, 0, "-- VISUAL LINE --", Domain::Highlight::MESSAGE_MODE)
-        elsif state.mode == Domain::Mode::VISUAL_BLOCK
-          frame.put(frame_row, 0, "-- VISUAL BLOCK --", Domain::Highlight::MESSAGE_MODE)
         end
         showcmd = showcmd_text
         if showcmd.empty?
@@ -1275,7 +1347,7 @@ module Carat
           return
         end
         showcmd = showcmd[showcmd.length - SHOWCMD_WIDTH, SHOWCMD_WIDTH] if showcmd.length > SHOWCMD_WIDTH
-        start = cols - showcmd.length
+        start = cols - 1 - showcmd.length
         frame.put(frame_row, start, showcmd, Domain::Highlight::MESSAGE_DIM) if start >= 0
       end
     end

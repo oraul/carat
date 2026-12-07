@@ -14,9 +14,11 @@ module AdaptersIndentGuidesTest
   P = Carat::Adapters::FramePresenter.new(input: Carat::Domain::InputState.new, plugin_ui: UI, cache: CACHE, last_search: Carat::Domain::LastSearch.new, search_prompt: Carat::Domain::SearchPrompt.new, palette: Carat::Domain::Palette.new, start_screen: Carat::Domain::StartScreen.new, status_bar: Carat::Adapters::StatusBar.new(plugin_ui: UI, slots: Carat::Domain::StatusSlots.new), tab_bar: Carat::Adapters::TabBar.new(buffers: LISTED), winbar: Carat::Adapters::Winbar.new(symbols: Carat::Domain::SymbolRequest.new), float_painter: Carat::Adapters::FloatPainter.new(cache: CACHE, notices: Carat::Domain::Notices.new(message_history: Carat::Domain::MessageHistory.new)))
 
   ROWS = 10
-  COLS = 16
+  # The frame is 17 columns: the sign column, then 16 of text.
+  COLS = 17
 
-  # A file window over the lines, no gutter, tabstop 4, shiftwidth 2, the
+  # A file window over the lines, no numbers (its sign column is one
+  # blank cell), tabstop 4, shiftwidth 2, the
   # guides on, the cursor at its row and column.
   #: (Array[String], Integer, Integer) -> Carat::Domain::EditorState
   def self.state_for(lines, row, col)
@@ -51,25 +53,33 @@ module AdaptersIndentGuidesTest
   # one in IblScope as !, whatever its character, trailing blanks cut.
   #: (Carat::Domain::Frame, Integer) -> Array[String]
   def self.marks(frame, rows)
-    frame_text(frame, rows, false)
+    frame_text(frame, rows, false, 1)
+  end
+
+  # The marks of a window with no sign column, a plugin's scratch window,
+  # whose text starts in column 0.
+  #: (Carat::Domain::Frame, Integer) -> Array[String]
+  def self.scratch_marks(frame, rows)
+    frame_text(frame, rows, false, 0)
   end
 
   # The first rows of a frame as text, the guide characters ┊ and │ as
   # themselves, other ASCII as is, trailing blanks cut.
   #: (Carat::Domain::Frame, Integer) -> Array[String]
   def self.glyphs(frame, rows)
-    frame_text(frame, rows, true)
+    frame_text(frame, rows, true, 1)
   end
 
-  # The first rows of a frame as text, each cell as cell_text maps it,
+  # The first rows of a frame past the sign column as text, each cell as
+  # cell_text maps it,
   # trailing blanks cut.
-  #: (Carat::Domain::Frame, Integer, bool) -> Array[String]
-  def self.frame_text(frame, rows, as_glyphs)
+  #: (Carat::Domain::Frame, Integer, bool, Integer) -> Array[String]
+  def self.frame_text(frame, rows, as_glyphs, from)
     out = []
     r = 0
     while r < rows
       line = +""
-      c = 0
+      c = from
       while c < COLS
         line << cell_text(frame.cell(r, c), as_glyphs)
         c += 1
@@ -180,7 +190,7 @@ module AdaptersIndentGuidesTest
     when "plugin"
       s = state_for(["x", "    b"], 0, 0)
       s.window.buffer.owner = "explorer"
-      marks(draw(s), 2)
+      scratch_marks(draw(s), 2)
     when "solid"
       glyphs(draw(state_for(NESTED, 3, 4)), 7)
     when "solid ascii"
@@ -203,7 +213,7 @@ module AdaptersIndentGuidesTest
       glyphs(draw(s), 7)
     when "float"
       s = state_for(["x", "    b", "    c", "    d", "    e"], 0, 0)
-      spec = D::FloatSpec.new(anchor: "editor", row: 2, col: 2, height: 2, width: 10, border: false, title: "", z: 50)
+      spec = D::FloatSpec.new(anchor: "editor", row: 2, col: 3, height: 2, width: 10, border: false, title: "", z: 50)
       float = D::FloatWindow.new(window: D::Window.new(buffer: D::Buffer.new(lines: ["    f", "    g"], path: nil, line_ending: "\n")), spec: spec)
       s.tab.floats.add(float, false)
       marks(draw(s), 5)
@@ -212,7 +222,8 @@ module AdaptersIndentGuidesTest
     end
   end
 
-  # The code point of the cell at row 1, column 0 of a case.
+  # The code point of the cell at row 1, column 1 (the first of the text,
+  # after the sign column) of a case.
   #: (String) -> Integer
   def self.glyph(name)
     s = state_for(["x", "    b"], 0, 0)
@@ -227,7 +238,7 @@ module AdaptersIndentGuidesTest
       s.options.icons = "ascii"
       s.options.indentguides_char = ":"
     end
-    draw(s).cell(1, 0).code
+    draw(s).cell(1, 1).code
   end
 
   def self.main
@@ -290,7 +301,7 @@ module AdaptersIndentGuidesTest
     s.options.cursorline = true
     f = draw(s)
     lit = H::CURSOR_LINE_LAYER
-    t.assert_equal([H::INDENT_GUIDE + lit, H::INDENT_GUIDE_SCOPE + lit, H::INDENT_GUIDE, H::INDENT_GUIDE_SCOPE], [f.cell(3, 0).hl, f.cell(3, 2).hl, f.cell(2, 0).hl, f.cell(2, 2).hl], "On the cursor line the guides take the cursor-line layer of their groups")
+    t.assert_equal([H::INDENT_GUIDE + lit, H::INDENT_GUIDE_SCOPE + lit, H::INDENT_GUIDE, H::INDENT_GUIDE_SCOPE], [f.cell(3, 1).hl, f.cell(3, 3).hl, f.cell(2, 1).hl, f.cell(2, 3).hl], "On the cursor line the guides take the cursor-line layer of their groups")
 
     t.finish
   end

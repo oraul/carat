@@ -283,7 +283,8 @@ module EditorKeyHintsTest
     m = Carat::Domain::Highlight::POPUP_MENU_MATCH
     t.assert_equal([["a  +group-a        d  +group-d        g  +group-g", "b  +group-b        e  +group-e        h  +group-h", "c  +group-c        f  +group-f        i  +group-i"], [3, 8, m, 22, 8, m, 41, 8, m], "⌫ back Esc close", 74], [hint_lines(h), float.window.buffer.style_at(0, line).tokens, float.footer, float.window.width], "The hints are four columns with the prefixes in sapphire and the keys that leave in the border")
     t.assert_equal([true, true, true], [h.row(17).include?("╭ ␣x "), h.row(18).include?("a  +group-a        d  +group-d"), h.row(21).include?("⌫ back Esc close")], "The hints draw above the status bar with the title and the footer in the border")
-    t.assert_equal(["␣x", Carat::Domain::Highlight::MESSAGE_DIM, Carat::Domain::Highlight::MESSAGE_DIM], [h.message_row.strip, h.frame.cell(23, 78).hl, h.frame.cell(23, 79).hl], "The pending keys are dim at the right of the command line")
+    t.assert_equal(["␣x", Carat::Domain::Highlight::MESSAGE_DIM, Carat::Domain::Highlight::MESSAGE_DIM], [h.message_row.strip, h.frame.cell(23, 77).hl, h.frame.cell(23, 78).hl], "The pending keys are dim at the right of the command line")
+    t.assert_equal(["␣", "x", " "], [h.frame.cell(23, 77).char, h.frame.cell(23, 78).char, h.frame.cell(23, 79).char], "The pending keys end at the last text column, cols - 2, with the last column free")
 
     h = session("", 24, "<Space>w", 1)
     float = h.state.tab.floats.at(0)

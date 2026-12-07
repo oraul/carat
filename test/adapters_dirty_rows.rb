@@ -70,7 +70,7 @@ module AdaptersDirtyRowsTest
     h.type("l")
     h.type("j")
     t.assert_equal([0, 1, 2, 3, 4, 5, 6, 7, 8], h.frame.dirty_rows, "with relative numbers a cursor row change dirties every text row")
-    t.assert_equal(["  1 line 0", "  2 line 1", "  1 line 2"], h.screen[0, 3], "and the numbers are redrawn")
+    t.assert_equal(["   1  line 0", "   2  line 1", "   1  line 2"], h.screen[0, 3], "and the numbers are redrawn")
 
     t.finish
   end

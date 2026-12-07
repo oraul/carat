@@ -181,12 +181,12 @@ module EditorBreadcrumbsTest
 
     # The winbar rows: rows are [label, [user lines, keys], [row 0, row 1]].
     t.cases([
-      ["one window has no winbar", ["", ""], ["class Foo", "  def bar"]],
-      ["two windows have winbars over their text", ["", "<C-w>v"], [" a.rb               | a.rb", "class Foo           |class Foo"]],
-      ["closing back to one window removes the winbar", ["", "<C-w>s<C-w>c"], ["class Foo", "  def bar"]],
-      ["always shows the winbar on one window", ["option.breadcrumbs always\n", ""], [" a.rb", "class Foo"]],
-      ["never hides the winbars of two windows", ["option.breadcrumbs never\n", "<C-w>v"], ["class Foo           |class Foo", "  def bar           |  def bar"]],
-      ["an unknown mode keeps auto", ["option.breadcrumbs sometimes\n", "<C-w>v"], [" a.rb               | a.rb", "class Foo           |class Foo"]]
+      ["one window has no winbar", ["", ""], [" class Foo", "   def bar"]],
+      ["two windows have winbars over their text", ["", "<C-w>v"], [" a.rb               | a.rb", " class Foo          | class Foo"]],
+      ["closing back to one window removes the winbar", ["", "<C-w>s<C-w>c"], [" class Foo", "   def bar"]],
+      ["always shows the winbar on one window", ["option.breadcrumbs always\n", ""], [" a.rb", " class Foo"]],
+      ["never hides the winbars of two windows", ["option.breadcrumbs never\n", "<C-w>v"], [" class Foo          | class Foo", "   def bar          |   def bar"]],
+      ["an unknown mode keeps auto", ["option.breadcrumbs sometimes\n", "<C-w>v"], [" a.rb               | a.rb", " class Foo          | class Foo"]]
     ]) do |input|
       r = rig(input[0].to_s, {})
       r.type(input[1].to_s)
@@ -195,7 +195,7 @@ module EditorBreadcrumbsTest
 
     r = rig("", {})
     r.type(":vsplit b.txt<CR>")
-    t.assert_equal([" b.txt              | a.rb", "bee                 |class Foo"], [r.row(1).rstrip, r.row(2).rstrip], "windows on different files name their own, under the buffer tabs")
+    t.assert_equal([" b.txt              | a.rb", " bee                | class Foo"], [r.row(1).rstrip, r.row(2).rstrip], "windows on different files name their own, under the buffer tabs")
     # Scenario "Windows on different files named": the path is bold in the current window and quiet in the other.
     r = rig("", {})
     r.type("<C-w>v")
@@ -204,15 +204,15 @@ module EditorBreadcrumbsTest
     t.assert_equal([H::TAB_LINE, H::TAB_LINE_NAME], [r.frame.hl_at(0, 1), r.frame.hl_at(0, 22)], "the bold winbar name follows the current window")
     r = rig("", {})
     r.type("<C-w>v:set breadcrumbs=never<CR>")
-    t.assert_equal(["", true, 0], [r.assembly.state.message, r.row(0).start_with?("class Foo"), r.assembly.state.window.row], ":set breadcrumbs=never hides the winbars at once, the text taking their row")
+    t.assert_equal(["", true, 0], [r.assembly.state.message, r.row(0).start_with?(" class Foo"), r.assembly.state.window.row], ":set breadcrumbs=never hides the winbars at once, the text taking their row")
     r = rig("", {})
     r.type("5<C-w>s")
     window = r.assembly.state.window
-    t.assert_equal([1, 5, " a.rb", "class Foo"], [window.row, window.height, r.row(0).rstrip, r.row(1).rstrip], "a split count counts text rows below the winbar")
+    t.assert_equal([1, 5, " a.rb", " class Foo"], [window.row, window.height, r.row(0).rstrip, r.row(1).rstrip], "a split count counts text rows below the winbar")
     r = rig("", {})
     r.type("8<C-w>s")
     lower = r.assembly.state.tab.layout.window_at(0)
-    t.assert_equal([1, 9, "class Foo"], [lower.height, lower.row, r.row(9).rstrip], "a window of one text row keeps its row and shows no winbar")
+    t.assert_equal([1, 9, " class Foo"], [lower.height, lower.row, r.row(9).rstrip], "a window of one text row keeps its row and shows no winbar")
 
     # A split count from a scratch window counts the new window's rows.
     r = scratch_rig("option.breadcrumbs always\n")
@@ -222,7 +222,7 @@ module EditorBreadcrumbsTest
     r = scratch_rig("option.breadcrumbs always\n")
     r.type(":split b.txt<CR>")
     window = r.assembly.state.window
-    t.assert_equal([2, " b.txt", "bee", true], [window.row, r.row(1).rstrip, r.row(2).rstrip, window.winbar], "A split from a scratch window to a file has its row: the winbar under the buffer tabs, the text below it")
+    t.assert_equal([2, " b.txt", " bee", true], [window.row, r.row(1).rstrip, r.row(2).rstrip, window.winbar], "A split from a scratch window to a file has its row: the winbar under the buffer tabs, the text below it")
 
     # The symbol path.
     r = outlining("")

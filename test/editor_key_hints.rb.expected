@@ -37,6 +37,7 @@ ok   none cuts the hints to 2 columns of a six-column screen
 ok   The hints are four columns with the prefixes in sapphire and the keys that leave in the border
 ok   The hints draw above the status bar with the title and the footer in the border
 ok   The pending keys are dim at the right of the command line
+ok   The pending keys end at the last text column, cols - 2, with the last column free
 ok   A group of actions only has no sapphire
 ok   Backspace drops the last pending key and closes the hints at once
 ok   The level above shows after the delay
@@ -45,4 +46,4 @@ ok   a prefix that is also bound shows no hints and timeoutlen resolves it
 ok   a delay out of range is reported
 ok   the delay stays the default
 ok   a group line without a name is reported
-editor_key_hints: 47 passed, 0 failed
+editor_key_hints: 48 passed, 0 failed

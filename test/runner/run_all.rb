@@ -22,8 +22,11 @@ require_relative "../adapters_idle_keys"
 require_relative "../adapters_idle_tasks"
 require_relative "../adapters_indent_guides"
 require_relative "../adapters_input_controller_background"
+require_relative "../adapters_message_edge"
+require_relative "../adapters_hit_enter"
 require_relative "../adapters_reading_ruler"
 require_relative "../adapters_selected_row"
+require_relative "../adapters_status_fields"
 require_relative "../adapters_whitespace_marks"
 require_relative "../config_icons_comment_review"
 require_relative "../docs_finder_empty_review"
@@ -318,7 +321,10 @@ when "adapters_idle_keys" then AdaptersIdleKeysTest.main
 when "adapters_idle_tasks" then AdaptersIdleTasksTest.main
 when "adapters_indent_guides" then AdaptersIndentGuidesTest.main
 when "adapters_input_controller_background" then AdaptersInputControllerBackgroundTest.main
+when "adapters_message_edge" then AdaptersMessageEdgeTest.main
+when "adapters_hit_enter" then AdaptersHitEnterTest.main
 when "adapters_selected_row" then AdaptersSelectedRowTest.main
+when "adapters_status_fields" then AdaptersStatusFieldsTest.main
 when "adapters_whitespace_marks" then AdaptersWhitespaceMarksTest.main
 when "config_icons_comment_review" then ConfigIconsCommentReviewTest.main
 when "docs_finder_empty_review" then DocsFinderEmptyReviewTest.main

@@ -193,9 +193,9 @@ module EditorPluginsTest
 
     h = session(" hh")
     t.assert_equal({ "hello" => "hello 1" }, h.assembly.plugin_ui.segments, "greeting sets the status segment")
-    t.assert_equal("hello 1   utf-8   1:1  All", h.status_row[-26, 26], "the segment shows on the status bar before the encoding")
+    t.assert_equal("hello 1       1:1", h.status_row[-17, 17], "the segment shows on the status bar before the position")
     h.type(" hh<C-w>v")
-    t.assert_equal("hello 2   utf-8   1:1  All", h.row(22)[-26, 26], "the bar shows the segment")
+    t.assert_equal("hello 2       1:1", h.row(22)[-17, 17], "the bar shows the segment")
     t.assert_equal(h.row(22).index("hello"), h.row(22).rindex("hello"), "one bar under both windows shows it once")
     t.assert_equal("", h.message, "a window command clears the message")
 
@@ -261,7 +261,7 @@ module EditorPluginsTest
       ["open a file in the file window, id 1", " to tf", ["ok 1 \"b.txt\" 1L, 3B", [[1, 0, 21, 30, "list"], [1, 31, 21, 49, "b.txt"]], 2]],
       ["focusing a missing window fails", " to tx", ["failed 0 No window 9", LEFT, 1]],
       ["a panel at the bottom, its header on its first row", " tb", ["ok 2", [[0, 0, 16, 80, "a.txt"], [18, 0, 4, 80, "log"]], 2]],
-      ["the panel keeps its height through a split and equalize, the file windows under their winbars", " tb<C-w>k<C-w>s<C-w>=", ["", [[1, 0, 7, 80, "a.txt"], [10, 0, 6, 80, "a.txt"], [18, 0, 4, 80, "log"]], 1]],
+      ["the panel keeps its height through a split and equalize, the file windows under their winbars", " tb<C-w>k<C-w>s<C-w>=", ["", [[1, 0, 7, 80, "a.txt"], [9, 0, 7, 80, "a.txt"], [18, 0, 4, 80, "log"]], 1]],
       ["the panel goes between a sidebar and the edge", " to tb", ["ok 3", [[1, 0, 21, 30, "list"], [0, 31, 16, 49, "a.txt"], [18, 31, 4, 49, "log"]], 3]],
       ["a sidebar beside the panel leaves it under the file", " tb to", ["ok 3", [[1, 0, 21, 30, "list"], [0, 31, 16, 49, "a.txt"], [18, 31, 4, 49, "log"]], 1]],
       ["a second view takes the left slot's window", " to tv", ["ok 2", [[1, 0, 21, 30, "other"], [0, 31, 22, 49, "a.txt"]], 1]],
@@ -299,13 +299,13 @@ module EditorPluginsTest
     t.assert_equal(Side::LINES, h.lines, "the side window shows the plugin's lines")
     h.type(":set syntax?<CR>")
     t.assert_equal("  syntax=", h.message, "a plugin that declares no filetype of its name leaves its scratch buffer without syntax")
-    t.assert_equal("list", h.status_row[9, 4], "the status bar shows its title")
+    t.assert_equal("list", h.status_row[11, 4], "the status bar shows its title")
     h.type("jj<CR>")
     t.assert_equal([[2, 0], "picked row 2 in window 2"], [h.cursor, h.message], "j falls through to the mode's keymap and Enter runs the plugin's action")
     h.type("<C-w>l<CR>")
     t.assert_equal(["", 2], [h.message, h.window_index], "the scratch keymap does not apply in the file window")
     h.type("<C-w>h")
-    t.assert_equal("list", h.status_row[9, 4], "back in the side window")
+    t.assert_equal("list", h.status_row[11, 4], "back in the side window")
     t.assert_equal(["a.txt", ""], h.buffer_paths, "the scratch buffer is listed without a path")
     h.type(":q<CR>")
     t.assert_equal([["a.txt"], 1], [h.buffer_paths, h.window_count], "quitting the side window drops the scratch buffer")
@@ -314,7 +314,7 @@ module EditorPluginsTest
     h = session(" to5j")
     t.assert_equal([5, 0], h.cursor, "the cursor is on row 5 of the list")
     h.type(" tl")
-    t.assert_equal([["x"], [0, 0], "ok 0", " NORMAL  list "], [h.lines, h.cursor, h.message, h.status_row[0, 14]], "the lines are replaced, the cursor clamped, and the buffer unmodified")
+    t.assert_equal([["x"], [0, 0], "ok 0", " NORMAL    list"], [h.lines, h.cursor, h.message, h.status_row[0, 16]], "the lines are replaced, the cursor clamped, and the buffer unmodified")
     h.type(" tn")
     t.assert_equal("failed 0 No scratch buffer nope", h.message, "an unknown title fails")
     h.type(":w<CR>")

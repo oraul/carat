@@ -48,6 +48,21 @@ module AdaptersStatusBarTest
     (left.to_s + " " * (cols.to_i - left.to_s.length - right.to_s.length) + right.to_s).rstrip
   end
 
+  # The position's segment as the bar draws it: its gap and lead, the
+  # padding of its field of 7 cells, and its text.
+  def self.tail(position)
+    "  " + " " * (7 - position.to_s.length) + position.to_s
+  end
+
+  # The row a bar of width cols shows with left at the left and mid, the
+  # position's text, and the percent at the right: the position ends on col
+  # cols - 7, and the percent on col cols - 2 when there is one; its trailing
+  # blanks removed as row_text removes them.
+  def self.bar(left, mid, position, percent, cols)
+    return pad(left, mid.to_s + tail(position), cols.to_i - 6) if percent.to_s.empty?
+    pad(left, mid.to_s + tail(position) + "  " + " " * (3 - percent.to_s.length) + percent.to_s, cols.to_i - 1)
+  end
+
   # The lsp state of its name.
   # Ends any progress and the hold after it, far from the times the
   # scenarios use.
@@ -230,34 +245,33 @@ module AdaptersStatusBarTest
 
   def self.main
     t = Carat::Testing.new("adapters_status_bar")
-    right = "  utf-8   1:1  All "
 
     # One row per segment, 60 columns wide, the unicode icons.
     t.table([
-      ["the mode and the file", "plain", pad(" NORMAL  a.txt ", right, 60)],
-      ["the modified icon after the file", "modified", pad(" NORMAL  a.txt ● ", right, 60)],
-      ["an unnamed buffer", "unnamed", pad(" NORMAL  " + D::Messages::NO_NAME + " ", right, 60)],
-      ["a scratch title", "scratch", pad(" NORMAL  list ", right, 60)],
-      ["the file type", "ruby", pad(" NORMAL  a.rb ", "  ruby " + right, 60)],
-      ["the git branch", "branch", pad(" NORMAL  a.txt   ± main ", right, 60)],
-      ["the counts above zero", "two counts", pad(" NORMAL  a.txt   ✖ 2 ◇ 1 ", right, 60)],
-      ["every count in order", "four counts", pad(" NORMAL  a.txt   ✖ 1 ▲ 2 ◆ 3 ◇ 4 ", right, 60)],
-      ["the lsp slot", "lsp", pad(" NORMAL  a.txt ", "  ruby-lsp " + right, 60)],
-      ["the lsp slot after the plugins' segments", "plugin and lsp", pad(" NORMAL  a.txt ", "  x   ruby-lsp " + right, 60)],
-      ["the folder before the file name", "folder", pad(" NORMAL  src/lib/a.rb ", "  ruby " + right, 60)],
-      ["the position and Top", "cursor at the top", pad(" NORMAL  a.txt ", "  utf-8   5:3  Top ", 60)],
-      ["a percentage", "cursor in the middle", pad(" NORMAL  a.txt ", "  utf-8   51:1  50% ", 60)],
-      ["Bot", "cursor at the bottom", pad(" NORMAL  a.txt ", "  utf-8   100:1  Bot ", 60)]
+      ["the mode and the file", "plain", bar(" NORMAL    a.txt ", "", "1:1", "", 60)],
+      ["the modified icon after the file", "modified", bar(" NORMAL    a.txt ● ", "", "1:1", "", 60)],
+      ["an unnamed buffer", "unnamed", bar(" NORMAL    " + D::Messages::NO_NAME + " ", "", "1:1", "", 60)],
+      ["a scratch title", "scratch", pad(" NORMAL    list ", "", 60)],
+      ["the file type", "ruby", bar(" NORMAL    a.rb ", "  ruby ", "1:1", "", 60)],
+      ["the git branch", "branch", bar(" NORMAL    a.txt ", "  ± main ", "1:1", "", 60)],
+      ["the counts above zero", "two counts", bar(" NORMAL    a.txt   ✖ 2  ◇ 1 ", "", "1:1", "", 60)],
+      ["every count in order", "four counts", bar(" NORMAL    a.txt   ✖ 1  ▲ 2  ◆ 3  ◇ 4 ", "", "1:1", "", 60)],
+      ["the lsp slot", "lsp", bar(" NORMAL    a.txt ", "  ruby-lsp ", "1:1", "", 60)],
+      ["the lsp slot after the plugins' segments", "plugin and lsp", bar(" NORMAL    a.txt ", "  x " + "  ruby-lsp ", "1:1", "", 60)],
+      ["the folder before the file name", "folder", bar(" NORMAL    src/lib/a.rb ", "  ruby ", "1:1", "", 60)],
+      ["the position and Top", "cursor at the top", bar(" NORMAL    a.txt ", "", "5:3", "", 60)],
+      ["a percentage", "cursor in the middle", bar(" NORMAL    a.txt ", "", "51:1", "50%", 60)],
+      ["Bot", "cursor at the bottom", bar(" NORMAL    a.txt ", "", "100:1", "", 60)]
     ]) { |name| paint(scenario(name), 60).row_text(0) }
 
     # Scenario: A plain buffer in normal mode, 40 columns wide.
-    t.assert_equal(pad(" NORMAL  a.txt", "utf-8   1:1  All ", 40), paint(scenario("plain"), 40).row_text(0), "a plain buffer in normal mode: the file at the left, the encoding, position, and percent at the right end")
+    t.assert_equal(bar(" NORMAL    a.txt", "", "1:1", "", 40), paint(scenario("plain"), 40).row_text(0), "a plain buffer in normal mode: the file at the left, the position at the right end")
     # Scenario: A modified Ruby buffer in insert mode.
     s = state_for("a.rb", 3)
     s.buffer.mark_unsaved
     s.mode = D::Mode::INSERT
     s.cursor.move_to(2, 4)
-    t.assert_equal([true, pad(" INSERT  a.rb ● ", "  ruby   utf-8   3:5  All ", 60)], [s.buffer.modified?, paint(s, 60).row_text(0)], "a modified Ruby buffer in insert mode")
+    t.assert_equal([true, bar(" INSERT    a.rb ● ", "  ruby ", "3:5", "", 60)], [s.buffer.modified?, paint(s, 60).row_text(0)], "a modified Ruby buffer in insert mode")
 
     # Scenario: frame rows show the status bar in carat-dark, carat-light,
     # and option.icons ascii: the pill in its mode's group, the file and the
@@ -284,7 +298,7 @@ module AdaptersStatusBarTest
     t.assert_equal([0x9ab874, 0xa57fae, 0xc7798e, 0x8db4d6, true], [dark.bg(H::STATUS_MODE_INSERT), dark.bg(H::STATUS_MODE_VISUAL), dark.bg(H::STATUS_MODE_REPLACE), dark.bg(H::STATUS_MODE_COMMAND), dark.bg(H::STATUS_MODE_INSERT) != dark.bg(pill)], "the other pills keep their filled accents in carat-dark")
     ascii = scenario("modified")
     ascii.options.icons = "ascii"
-    t.assert_equal(pad(" NORMAL  a.txt * ", right, 60), paint(ascii, 60).row_text(0), "option.icons ascii: the modified icon is an asterisk")
+    t.assert_equal(bar(" NORMAL    a.txt * ", "", "1:1", "", 60), paint(ascii, 60).row_text(0), "option.icons ascii: the modified icon is an asterisk")
 
     # Scenario: Empty slots take no room. Empty slots take no cells: the bar is the same as without them.
     plain = paint(scenario("plain"), 60).row_text(0)
@@ -305,7 +319,7 @@ module AdaptersStatusBarTest
       text = paint(s, 80).row_text(0)
       glyph = text.index(" ✖ ruby-lsp")
       at = glyph.nil? ? text.index(" ruby-lsp").to_i : glyph.to_i
-      text[at, text.index("  utf-8").to_i - at]
+      text[at, text.index("  ", at).to_i - at + 1]
     end
     t.assert_equal([true, false], [SLOTS.set_lsp("x", :ready, 0), SLOTS.set_lsp("x", :ready, 0)], "setting the same server again changes nothing")
     t.assert_equal(["crashed :LspRestart", "untrusted :LspStart", "", "", ""], [D::StatusSlots.hint(:crashed), D::StatusSlots.hint(:untrusted), D::StatusSlots.hint(:ready), D::StatusSlots.hint(:stopped), D::StatusSlots.hint(:none)], "only a crash and an untrusted directory name a command")
@@ -315,7 +329,7 @@ module AdaptersStatusBarTest
     ascii = [["ready", "  ruby-lsp "], ["starting", "  ruby-lsp ... "], ["crashed", "  X ruby-lsp crashed :LspRestart "]]
     ascii.each do |row|
       SLOTS.set_lsp("ruby-lsp", lsp_state_of(row[0]), 0)
-      t.assert_equal(pad(" NORMAL  a.txt ", row[1] + right, 80), paint(s, 80).row_text(0), "option.icons ascii: the #{row[0]} slot draws no dot, the ellipsis as three dots and the error glyph as X")
+      t.assert_equal(bar(" NORMAL    a.txt ", row[1], "1:1", "", 80), paint(s, 80).row_text(0), "option.icons ascii: the #{row[0]} slot draws no dot, the ellipsis as three dots and the error glyph as X")
     end
     SLOTS.set_lsp("ruby-lsp", :ready, 0)
 
@@ -334,12 +348,11 @@ module AdaptersStatusBarTest
     # Scenario: Widths drop segments one by one. One row per width:
     # segments go by priority, the file is cut last.
     t.table([
-      ["40 columns keep every segment", 40, pad(" NORMAL  a.rb ", "  ruby " + "  utf-8 " + "  1:1 " + " All ", 40)],
-      ["32 columns drop the encoding", 32, pad(" NORMAL  a.rb ", "  ruby " + "  1:1 " + " All ", 32)],
-      ["25 columns drop the file type", 25, pad(" NORMAL  a.rb ", "  1:1 " + " All ", 25)],
-      ["20 columns drop the percent", 20, pad(" NORMAL  a.rb ", "  1:1 ", 20)],
-      ["19 columns drop the position", 19, " NORMAL  a.rb"],
-      ["12 columns cut the file", 12, " NORMAL  a.r"],
+      ["40 columns keep every segment", 40, bar(" NORMAL    a.rb ", "  ruby ", "1:1", "", 40)],
+      ["36 columns drop the file type", 36, bar(" NORMAL    a.rb ", "", "1:1", "", 36)],
+      ["30 columns drop the percent", 30, pad(" NORMAL    a.rb ", "  " + "    1:1", 29)],
+      ["25 columns drop the position", 25, " NORMAL    a.rb"],
+      ["14 columns cut the file", 14, " NORMAL    a.r"],
       ["6 columns cut the pill", 6, " NORMA"]
     ]) { |cols| paint(scenario("ruby"), cols).row_text(0) }
 
@@ -347,41 +360,41 @@ module AdaptersStatusBarTest
     s = scenario("four counts")
     SLOTS.set_lsp("ruby-lsp", :ready, 0)
     SLOTS.branch = "main"
-    t.assert_equal(pad(" NORMAL  a.txt   ✖ 1 ▲ 2 ◆ 3 ◇ 4 ", "  1:1 ", 40), paint(s, 40).row_text(0), "at 40 columns the counts stay with the position")
+    t.assert_equal(pad(" NORMAL    a.txt   ✖ 1  ▲ 2  ◆ 3  ◇ 4 ", "  " + "    1:1", 47), paint(s, 48).row_text(0), "at 48 columns the counts stay with the position")
 
     # Scenario: A plugin segment by its priority.
     s = scenario("plain")
     UI.segment("high", "hi", 95)
     UI.segment("low", "lo", 10)
-    t.assert_equal(pad(" NORMAL  a.txt ", "  hi   lo   utf-8   1:1  All ", 60), paint(s, 60).row_text(0), "both segments in the order they were set")
-    t.assert_equal(pad(" NORMAL  a.txt ", "  hi " + "  utf-8 " + "  1:1 " + " All ", 39), paint(s, 39).row_text(0), "the segment of priority 10 goes before the encoding")
-    t.assert_equal(pad(" NORMAL  a.txt ", "  hi ", 20), paint(s, 20).row_text(0), "the segment of priority 95 outlasts the position")
+    t.assert_equal(bar(" NORMAL    a.txt ", "  hi " + "  lo ", "1:1", "", 60), paint(s, 60).row_text(0), "both segments in the order they were set")
+    t.assert_equal(bar(" NORMAL    a.txt ", "  hi ", "1:1", "", 38), paint(s, 38).row_text(0), "the segment of priority 10 goes before the position")
+    t.assert_equal(pad(" NORMAL    a.txt ", "  hi ", 23), paint(s, 23).row_text(0), "the segment of priority 95 outlasts the position")
     # Scenario: A plugin segment is quiet: its text and its closing space
     # are in StatusLineDim, the bold left to the file and the position.
     f = paint(s, 60)
     at = f.row_text(0).index("hi").to_i
     t.assert_equal([H::STATUS_DIM, H::STATUS_DIM, H::STATUS_DIM], [f.cell(0, at).hl, f.cell(0, at + 1).hl, f.cell(0, at + 2).hl], "a plugin segment's text and its closing space are in StatusLineDim")
 
+    # Scenario: Every mode has its pill.
     # The pill names the mode and takes its group.
     t.table([
-      ["normal", D::Mode::NORMAL, [" NORMAL ", H::STATUS_MODE_NORMAL]],
-      ["insert", D::Mode::INSERT, [" INSERT ", H::STATUS_MODE_INSERT]],
-      ["visual", D::Mode::VISUAL, [" VISUAL ", H::STATUS_MODE_VISUAL]],
-      ["visual line", D::Mode::VISUAL_LINE, [" V-LINE ", H::STATUS_MODE_VISUAL]],
+      ["normal", D::Mode::NORMAL, [" NORMAL  ", H::STATUS_MODE_NORMAL]],
+      ["insert", D::Mode::INSERT, [" INSERT  ", H::STATUS_MODE_INSERT]],
+      ["visual", D::Mode::VISUAL, [" VISUAL  ", H::STATUS_MODE_VISUAL]],
+      ["visual line", D::Mode::VISUAL_LINE, [" V-LINE  ", H::STATUS_MODE_VISUAL]],
       ["visual block", D::Mode::VISUAL_BLOCK, [" V-BLOCK ", H::STATUS_MODE_VISUAL]],
       ["replace", D::Mode::REPLACE, [" REPLACE ", H::STATUS_MODE_REPLACE]],
-      ["operator pending", D::Mode::OPERATOR_PENDING, [" O-PENDING ", H::STATUS_MODE_NORMAL]],
+      ["operator pending", D::Mode::OPERATOR_PENDING, [" PENDING ", H::STATUS_MODE_NORMAL]],
       ["command line", D::Mode::CMDLINE, [" COMMAND ", H::STATUS_MODE_COMMAND]]
     ]) do |mode|
       s = scenario("plain")
       s.mode = mode.is_a?(Symbol) ? mode : D::Mode::NORMAL
       f = paint(s, 60)
       text = f.row_text(0)
-      width = text.index("a.txt").to_i - 1
-      [text[0, width], f.cell(0, 1).hl]
+      [text[0, 9], f.cell(0, 1).hl]
     end
     f = paint(scenario("plain"), 60)
-    t.assert_equal([H::STATUS_MODE_NORMAL, H::STATUS, H::STATUS, H::STATUS_DIM], [f.cell(0, 7).hl, f.cell(0, 8).hl, f.cell(0, 30).hl, f.cell(0, 59).hl], "the pill ends at its closing space, the status group fills the rest, and the percent's last space is dim")
+    t.assert_equal([H::STATUS_MODE_NORMAL, H::STATUS, H::STATUS, H::STATUS], [f.cell(0, 8).hl, f.cell(0, 9).hl, f.cell(0, 30).hl, f.cell(0, 59).hl], "the pill ends at col 8, the status group fills the rest, and the position's closing space is in it")
 
     # Scenario: The spacing between the groups and Scenario: The bar's groups and spacing. A row of every group, 80
     # columns wide: the pill, the file and the position in StatusLine, the
@@ -394,17 +407,17 @@ module AdaptersStatusBarTest
     SLOTS.branch = "main"
     SLOTS.errors = 2
     SLOTS.set_lsp("ruby-lsp", :stopped, 0)
-    text = " NORMAL  a.rb " + "  ± main " + "  ✖ 2 "
-    right = "  ruby-lsp " + "  ruby " + "  utf-8 " + "  1:1 " + " All "
-    groups = "P" * 8 + "S" * 6 + "S" + "d" * 8 + "S" + "e" * 5
-    right_groups = "S" + "d" * 10 + "S" + "d" * 6 + "S" + "d" * 7 + "S" + "S" * 5 + "d" * 5
-    fill = 80 - text.length - right.length
+    text = " NORMAL    a.rb " + "  ✖ 2 "
+    mid = "  ± main " + "  ruby-lsp "
+    groups = "P" * 9 + "S" * 7 + "S" + "e" * 5
+    right_groups = "S" + "d" * 8 + "S" + "d" * 10 + "S" * 10 + "S" * 5
+    fill = 80 - text.length - mid.length - 15
     expected = groups + "S" * fill + right_groups
     f = paint(s, 80)
-    t.assert_equal([pad(text, right, 80), expected], [f.row_text(0), group_letters(f, 80)], "each group's color and the spacing between the groups")
+    t.assert_equal([bar(text, mid, "1:1", "", 80), expected], [f.row_text(0), group_letters(f, 80)], "each group's color and the spacing between the groups")
     BAR.plain = true
     f = paint(s, 80)
-    t.assert_equal([pad(text, right, 80), expected], [f.row_text(0), group_letters(f, 80)], "NO_COLOR keeps the groups and the spacing")
+    t.assert_equal([bar(text, mid, "1:1", "", 80), expected], [f.row_text(0), group_letters(f, 80)], "NO_COLOR keeps the groups and the spacing")
     BAR.plain = false
 
     # Scenario: The quiet text. The branch, the file type, and the encoding
@@ -414,9 +427,9 @@ module AdaptersStatusBarTest
     SLOTS.branch = "main"
     f = paint(s, 60)
     text = f.row_text(0)
-    quiet = ["main", "ruby", "utf-8", "All"].map { |word| f.cell(0, text.index(word).to_i).hl }
+    quiet = ["main", "ruby"].map { |word| f.cell(0, text.index(word).to_i).hl }
     lead = ["a.rb", "1:1"].map { |word| f.cell(0, text.index(word).to_i).hl }
-    t.assert_equal([[H::STATUS_DIM, H::STATUS_DIM, H::STATUS_DIM, H::STATUS_DIM], [H::STATUS, H::STATUS]], [quiet, lead], "the branch, the type, the encoding, and the percent step back; the file and the position do not")
+    t.assert_equal([[H::STATUS_DIM, H::STATUS_DIM], [H::STATUS, H::STATUS]], [quiet, lead], "the branch and the type step back; the file and the position do not")
     f = paint(scenario("cursor in the middle"), 60)
     t.assert_equal([H::STATUS_DIM, H::STATUS_DIM, H::STATUS_DIM], [f.cell(0, f.row_text(0).index("50%").to_i).hl, f.cell(0, f.row_text(0).index("50%").to_i + 2).hl, f.cell(0, f.row_text(0).index("50%").to_i + 3).hl], "a percentage and its spaces are in StatusLineDim")
 
@@ -432,18 +445,18 @@ module AdaptersStatusBarTest
       ["a path ending in a slash", "dir/", "dddd"]
     ]) do |path|
       groups = group_letters(paint(state_for(path.to_s, 3), 60), 60)
-      groups[9, D::DisplayWidth.text_width(path.to_s, 0)]
+      groups[11, D::DisplayWidth.text_width(path.to_s, 0)]
     end
     s = state_for("src/a.rb", 3)
     s.buffer.mark_unsaved
-    t.assert_equal("dddd" + "SSSS" + "SS", group_letters(paint(s, 60), 60)[9, 10], "the modified icon after the name is in StatusLine")
+    t.assert_equal("dddd" + "SSSS" + "SS", group_letters(paint(s, 60), 60)[11, 10], "the modified icon after the name is in StatusLine")
     s = scenario("scratch")
-    t.assert_equal("SSSS", group_letters(paint(s, 60), 60)[9, 4], "a scratch title is in StatusLine")
+    t.assert_equal("SSSS", group_letters(paint(s, 60), 60)[11, 4], "a scratch title is in StatusLine")
     BAR.plain = true
-    t.assert_equal("ddddddddSSSS", group_letters(paint(scenario("folder"), 60), 60)[9, 12], "NO_COLOR keeps the folder in StatusLineDim and the name in StatusLine")
+    t.assert_equal("ddddddddSSSS", group_letters(paint(scenario("folder"), 60), 60)[11, 12], "NO_COLOR keeps the folder in StatusLineDim and the name in StatusLine")
     BAR.plain = false
     f = paint(scenario("folder"), 12)
-    t.assert_equal([" NORMAL  src", "PPPPPPPPSddd"], [f.row_text(0), group_letters(f, 12)], "a bar cut inside the folder keeps the cut cells dim")
+    t.assert_equal([" NORMAL    s", "PPPPPPPPPSSd"], [f.row_text(0), group_letters(f, 12)], "a bar cut inside the folder keeps the cut cells dim")
 
     # Scenario: Only an error is told by color and glyph.
     # The lsp slot's name is quiet in every state but an error, where the glyph and the name are bold red; the ellipsis of a start is quiet, and no cell takes the ready or starting dot's group.
@@ -495,12 +508,12 @@ module AdaptersStatusBarTest
     # The progress of long work before the lsp slot: its label, a dim
     # ellipsis, and one spinner cell, never a bar.
     t.cases([
-      ["the label, the ellipsis, and the spinner, no bar at 40 percent", ["Indexing", [40], SHOWN, true, false, "unicode"], pad(" NORMAL  a.txt ", "  Indexing… ⠋   utf-8   1:1  All ", 60)],
-      ["no bar cell at 99 percent", ["Indexing", [99], SHOWN, true, false, "unicode"], pad(" NORMAL  a.txt ", "  Indexing… ⠋   utf-8   1:1  All ", 60)],
-      ["no bar cell at 100 percent with no title", ["", [100], SHOWN, true, false, "unicode"], pad(" NORMAL  a.txt ", "  … ⠋   utf-8   1:1  All ", 60)],
-      ["a report without a percent draws the same", ["Indexing", [30, -1], SHOWN, true, false, "unicode"], pad(" NORMAL  a.txt ", "  Indexing… ⠋   utf-8   1:1  All ", 60)],
-      ["the ascii icons draw three dots and a pipe", ["Indexing", [40], SHOWN, true, false, "ascii"], pad(" NORMAL  a.txt ", "  Indexing... |   utf-8   1:1  All ", 60)],
-      ["NO_COLOR draws the same ascii", ["Indexing", [40], SHOWN, true, true, "unicode"], pad(" NORMAL  a.txt ", "  Indexing... |   utf-8   1:1  All ", 60)]
+      ["the label, the ellipsis, and the spinner, no bar at 40 percent", ["Indexing", [40], SHOWN, true, false, "unicode"], bar(" NORMAL    a.txt ", "  Indexing… ⠋ ", "1:1", "", 60)],
+      ["no bar cell at 99 percent", ["Indexing", [99], SHOWN, true, false, "unicode"], bar(" NORMAL    a.txt ", "  Indexing… ⠋ ", "1:1", "", 60)],
+      ["no bar cell at 100 percent with no title", ["", [100], SHOWN, true, false, "unicode"], bar(" NORMAL    a.txt ", "  … ⠋ ", "1:1", "", 60)],
+      ["a report without a percent draws the same", ["Indexing", [30, -1], SHOWN, true, false, "unicode"], bar(" NORMAL    a.txt ", "  Indexing… ⠋ ", "1:1", "", 60)],
+      ["the ascii icons draw three dots and a pipe", ["Indexing", [40], SHOWN, true, false, "ascii"], bar(" NORMAL    a.txt ", "  Indexing... | ", "1:1", "", 60)],
+      ["NO_COLOR draws the same ascii", ["Indexing", [40], SHOWN, true, true, "unicode"], bar(" NORMAL    a.txt ", "  Indexing... | ", "1:1", "", 60)]
     ]) do |input|
       progress(input[0], input[1], input[2], input[3], input[4], input[5])
     end
@@ -556,10 +569,10 @@ module AdaptersStatusBarTest
     t.assert_equal([true, false, true], [SLOTS.advance(SHOWN, true), SLOTS.advance(SHOWN + 0.01, true), SLOTS.progress?], "advancing says whether the drawn state changed: it did when the segment appeared, not within the same frame")
     settle
     SLOTS.branch = "main"
-    # A narrow bar drops the segment before the file type.
+    # A narrow bar cuts and drops the branch, then the progress label.
     SLOTS.set_progress("Indexing", "", 40, 10.0)
     SLOTS.advance(SHOWN, true)
-    t.assert_equal(pad(" NORMAL  a.txt   ± main ", "  1:1 " + " All ", 36), paint(s, 36).row_text(0), "a narrow bar drops the progress (14) before the branch (40)")
+    t.assert_equal(bar(" NORMAL    a.txt ", "  ⠙ ", "1:1", "", 36), paint(s, 36).row_text(0), "a narrow bar cuts the branch (40) and drops it, then drops the progress label (50), the spinner cell staying")
     SLOTS.clear_progress(11.0)
     t.assert_equal([false, true], [SLOTS.progress?, SLOTS.progress_shown?], "clearing ends the progress, and the hold keeps the segment shown until it runs out")
 
@@ -567,19 +580,63 @@ module AdaptersStatusBarTest
     # reading, and the position".
     # Scenario "A reading view at 80 columns".
     view = paint(reading_state(5, 0), 80)
-    t.assert_equal(pad(" NORMAL   reading", "All ", 80), view.row_text(0), "a reading view's bar is the pill, reading, and the percent word with one cell of padding at the right")
+    t.assert_equal(pad(" NORMAL    reading", "All ", 80), view.row_text(0), "a reading view's bar is the pill, reading, and the percent word with one cell of padding at the right")
     t.assert_equal(["l", " "], [view.cell(0, 78).char, view.cell(0, 79).char], "the bar is not cut at the right edge of 80 columns: All ends one cell before it")
     t.assert_equal([false, false, false, false], [view.row_text(0).include?("sample.md"), view.row_text(0).include?("[reading]"), view.row_text(0).include?("utf-8"), view.row_text(0).include?("1:1")], "a reading view's bar holds no file name, encoding, or line and column")
-    t.assert_equal([H::STATUS_MODE_NORMAL] * 8 + [H::STATUS] + [H::STATUS_DIM] * 9, groups(view, 0, 18), "the pill is in its mode's group, reading and its padding in StatusLineDim")
+    t.assert_equal([H::STATUS_MODE_NORMAL] * 9 + [H::STATUS] * 2 + [H::STATUS_DIM] * 8, groups(view, 0, 19), "the pill is in its mode's group, reading and its padding in StatusLineDim")
     t.assert_equal([H::STATUS_DIM] * 5, groups(view, 75, 5), "the percent word and its padding are in StatusLineDim")
     # Scenario "A scrolled reading view".
-    t.assert_equal([pad(" NORMAL   reading", "Top ", 80), pad(" NORMAL   reading", "50% ", 80), pad(" NORMAL   reading", "Bot ", 80)], [paint(reading_state(40, 0), 80).row_text(0), paint(reading_state(40, 15), 80).row_text(0), paint(reading_state(40, 30), 80).row_text(0)], "a longer view reads Top, the percent of the rows above, or Bot at the right")
+    t.assert_equal([pad(" NORMAL    reading", "Top ", 80), pad(" NORMAL    reading", "50% ", 80), pad(" NORMAL    reading", "Bot ", 80)], [paint(reading_state(40, 0), 80).row_text(0), paint(reading_state(40, 15), 80).row_text(0), paint(reading_state(40, 30), 80).row_text(0)], "a longer view reads Top, the percent of the rows above, or Bot at the right")
     branched = reading_state(5, 0)
     SLOTS.branch = "main"
-    t.assert_equal(pad(" NORMAL   reading   ± main ", "All ", 80), paint(branched, 80).row_text(0), "the branch keeps its place after reading")
+    t.assert_equal(pad(" NORMAL    reading", "± main  All ", 80), paint(branched, 80).row_text(0), "the branch stands in the right group before the percent after reading")
     SLOTS.branch = ""
-    t.assert_equal(" NORMAL   reading", paint(reading_state(5, 0), 20).row_text(0), "a narrow bar drops the percent before reading")
-    t.assert_equal(pad(" NORMAL  list ", "  utf-8   1:1  All ", 60), paint(scenario("scratch"), 60).row_text(0), "another scratch buffer keeps its title, encoding, and position")
+    t.assert_equal(" NORMAL    reading", paint(reading_state(5, 0), 20).row_text(0), "a narrow bar drops the percent before reading")
+    t.assert_equal(pad(" NORMAL    list ", "", 60), paint(scenario("scratch"), 60).row_text(0), "a window that holds no file keeps only its title")
+
+    # status-bar, requirement "The pill is nine cells and the file stands
+    # at column 11", at 80, 120, and 160 columns.
+    pills = [D::Mode::NORMAL, D::Mode::INSERT, D::Mode::VISUAL, D::Mode::VISUAL_LINE, D::Mode::VISUAL_BLOCK, D::Mode::REPLACE, D::Mode::OPERATOR_PENDING, D::Mode::CMDLINE]
+    [80, 120, 160].each do |cols|
+      seen = pills.map do |mode|
+        s = scenario("plain")
+        s.mode = mode
+        f = paint(s, cols)
+        [f.row_text(0).index("a.txt"), groups(f, 0, 9).uniq.length, groups(f, 9, 2), f.cell(0, 9).char, f.cell(0, 10).char]
+      end
+      expected = [11, 1, [H::STATUS, H::STATUS], " ", " "]
+      t.assert_equal([expected] * 8, seen, "#{cols} columns: every mode fills the pill's cols 0-8 in one group, cols 9-10 are empty, and the file stands at col 11")
+    end
+    s = scenario("plain")
+    s.mode = D::Mode::OPERATOR_PENDING
+    t.assert_equal([" PENDING  ", false], [paint(s, 80).row_text(0)[0, 10], paint(s, 80).row_text(0).include?("O-PENDING")], "operator-pending reads PENDING")
+    t.assert_equal(["PENDING", "COMMAND", "V-BLOCK"], [Carat::Adapters::StatusBar.mode_name(D::Mode::OPERATOR_PENDING), Carat::Adapters::StatusBar.mode_name(D::Mode::CMDLINE), Carat::Adapters::StatusBar.mode_name(D::Mode::VISUAL_BLOCK)], "the pill names")
+    t.assert_equal(11, paint(reading_state(5, 0), 120).row_text(0).index("reading").to_i, "a reading view's label stands at col 11 too")
+
+    # Seven segments: the encoding only when the file is not utf-8 (carat
+    # reads only utf-8, so never), the file type only when no server names
+    # it, no Top, Bot, or All word in a file window, and a non-file window
+    # shows the pill, its name, and the branch.
+    [80, 120, 160].each do |cols|
+      plain = paint(scenario("plain"), cols).row_text(0)
+      t.assert_equal([false, false, false, false], [plain.include?("utf-8"), plain.include?("All"), plain.include?("Top"), plain.include?("Bot")], "#{cols} columns: no encoding and no percent word in a file window")
+      t.assert_equal([true, true], [plain.include?("1:1"), plain.rstrip.end_with?("1:1")], "#{cols} columns: the position stays and ends the bar when no percent shows")
+      ruby = paint(scenario("ruby"), cols).row_text(0)
+      t.assert_equal([true, false], [ruby.include?(" ruby"), ruby.include?("utf-8")], "#{cols} columns: the file type shows when no server names it")
+      s = scenario("ruby")
+      SLOTS.set_lsp("ruby-lsp", :ready, 0)
+      named = paint(s, cols).row_text(0)
+      t.assert_equal([true, false], [named.include?("ruby-lsp"), named.include?(" ruby ")], "#{cols} columns: the file type goes when a server names it")
+      middle = paint(scenario("cursor in the middle"), cols).row_text(0)
+      t.assert_equal([true, false], [middle.rstrip.end_with?("50%"), middle.include?("Top")], "#{cols} columns: a percentage still shows")
+      s = scenario("scratch")
+      SLOTS.branch = "main"
+      SLOTS.errors = 2
+      SLOTS.set_lsp("ruby-lsp", :ready, 0)
+      loose = paint(s, cols).row_text(0)
+      t.assert_equal([true, true, false, false, false, false], [loose.include?("list"), loose.include?("± main"), loose.include?("1:1"), loose.include?("✖"), loose.include?("ruby-lsp"), loose.include?("utf-8")], "#{cols} columns: a non-file window shows the pill, its name, and the branch")
+      t.assert_equal(11, loose.index("list"), "#{cols} columns: a non-file window's name stands at col 11")
+    end
 
     t.finish
   end

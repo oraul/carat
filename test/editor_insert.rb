@@ -86,8 +86,8 @@ module EditorInsertTest
     # The screen shows the typed text.
     h = editor("ab\n", false, true)
     h.type("ihello ")
-    t.assert_equal("  1 hello ab", h.row(0), "typed text appears on the screen")
-    t.assert_equal(" INSERT  a.txt ●", h.status_row[0, 16], "the status bar shows the mode and the buffer as modified")
+    t.assert_equal("   1  hello ab", h.row(0), "typed text appears on the screen")
+    t.assert_equal(" INSERT    a.txt ●", h.status_row[0, 18], "the status bar shows the mode and the buffer as modified")
 
     # Bracketed paste: pasted text is text, never keys. These prove the
     # key-input scenarios "A paste in insert mode runs nothing" and

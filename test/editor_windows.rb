@@ -101,6 +101,22 @@ module EditorWindowsTest
   TABBED_STACKED = [[1, 0, 11, 80], [13, 0, 9, 80]]
   TABBED_BESIDE = [[1, 0, 21, 40], [1, 41, 21, 39]]
 
+  # The sizes the split rows are checked at: [rows, cols, the row where a
+  # window split in two stacks the lower window's winbar, the lower
+  # window's text rows with winbars, the column where a window split
+  # beside another stops].
+  SPLIT_SIZES = [[24, 80, 11, 10, 40], [36, 120, 17, 16, 60], [48, 160, 23, 22, 80]]
+
+  # An editor on "a.txt" and "b.txt" in rows by cols, with the breadcrumbs
+  # mode "always" (a winbar over every window) or "never", after typing
+  # keys.
+  def self.split_editor(rows, cols, crumbs, keys)
+    h = editor(rows, cols)
+    h.state.options.breadcrumbs = crumbs
+    h.type(keys)
+    h
+  end
+
   def self.unsaved(name)
     "E37: No write since last change\nE162: No write since last change for buffer \"#{name}\""
   end
@@ -207,7 +223,8 @@ module EditorWindowsTest
       ["two text rows cannot be split", [4, 80, "<C-w>s"], E36],
       ["three text rows can", [5, 80, "<C-w>s"], ""],
       ["nine columns cannot be split with the gutter", [10, 9, "<C-w>v"], E36],
-      ["eleven columns can", [10, 11, "<C-w>v"], ""],
+      ["fourteen columns cannot", [10, 14, "<C-w>v"], E36],
+      ["fifteen columns can", [10, 15, "<C-w>v"], ""],
       [":sp reports E36 too", [4, 80, ":sp<CR>"], E36],
       ["closing the last window reports E444", [24, 80, "<C-w>c"], E444],
       [":close on the last window reports E444", [24, 80, ":close<CR>"], E444],
@@ -223,7 +240,7 @@ module EditorWindowsTest
     h = editor(4, 80)
     h.type("<C-w>s")
     t.assert_equal(1, h.window_count, "E36 leaves one window")
-    t.assert_equal(D::Highlight::DIAGNOSTIC_ERROR, h.frame.cell(3, 0).hl, "E36 is shown as an error")
+    t.assert_equal(D::Highlight::DIAGNOSTIC_ERROR, h.frame.cell(3, 1).hl, "E36 is shown as an error")
 
     # Files in the new window: rows are [label, keys, [paths, lines, modified]].
     t.table([
@@ -241,22 +258,22 @@ module EditorWindowsTest
     # Edits are shared between windows on one buffer.
     h = session("<C-w>sx")
     t.assert_equal(["ne", "two", "three"], h.lines, "x deletes in the shared buffer")
-    t.assert_equal(["  1 ne", "  1 ne"], [h.row(0), h.row(12)], "both windows show the edit")
-    t.assert_equal(["\u2500" * 80, " NORMAL  a.txt ●"], [h.row(11), h.row(22)[0, 16]], "a separator row between the windows and the status bar carries the modified icon")
+    t.assert_equal(["   1  ne", "   1  ne"], [h.row(0), h.row(12)], "both windows show the edit")
+    t.assert_equal(["\u2500" * 80, " NORMAL    a.txt ●"], [h.row(11), h.row(22)[0, 18]], "a separator row between the windows and the status bar carries the modified icon")
 
     # The status bar and the separators.
     h = session("<C-w>s<C-w>jj")
-    t.assert_equal("2:1  All", h.row(22)[-8, 8], "the status bar shows the current window's cursor")
+    t.assert_equal("2:1", h.row(22)[-3, 3], "the status bar shows the current window's cursor")
     t.assert_equal([D::Highlight::WINDOW_SEPARATOR, D::Highlight::STATUS_MODE_NORMAL], [h.frame.cell(11, 0).hl, h.frame.cell(22, 0).hl], "the separator row in WinSeparator, the bar's pill in its mode's group")
-    t.assert_equal([13, 4], [h.frame.cursor_row, h.frame.cursor_col], "the cursor is in the bottom window")
+    t.assert_equal([13, 6], [h.frame.cursor_row, h.frame.cursor_col], "the cursor is in the bottom window")
     h = session("<C-w>v")
     t.assert_equal("│", h.frame.cell(0, 40).char, "a separator column between the windows")
     t.assert_equal(D::Highlight::WINDOW_SEPARATOR, h.frame.cell(0, 40).hl, "the separator uses WinSeparator")
-    t.assert_equal("  1 one", h.row(0)[41, 7], "the right window starts after the separator")
-    t.assert_equal([" NORMAL  a.txt ", " "], [h.row(22)[0, 15], h.frame.cell(22, 40).char], "one status bar runs under both windows")
-    t.assert_equal([0, 4], [h.frame.cursor_row, h.frame.cursor_col], "the cursor is in the left window")
+    t.assert_equal("   1  one", h.row(0)[41, 9], "the right window starts after the separator")
+    t.assert_equal([" NORMAL    a.txt ", " "], [h.row(22)[0, 17], h.frame.cell(22, 40).char], "one status bar runs under both windows")
+    t.assert_equal([0, 6], [h.frame.cursor_row, h.frame.cursor_col], "the cursor is in the left window")
     h.type("<C-w>l")
-    t.assert_equal([0, 45], [h.frame.cursor_row, h.frame.cursor_col], "the cursor moves to the right window")
+    t.assert_equal([0, 47], [h.frame.cursor_row, h.frame.cursor_col], "the cursor moves to the right window")
 
     # Each window has its own cursor and scroll position.
     h = session("<C-w>sj<C-w>jjj")
@@ -272,8 +289,8 @@ module EditorWindowsTest
     h.state.options.breadcrumbs = "never"
     h.type("<C-w>sG")
     t.assert_equal([39, 0], [Carat::Json.element(h.windows[0], 5), Carat::Json.element(h.windows[1], 5)], "G moves only the top window's cursor")
-    t.assert_equal(" 40 line 40", h.row(10), "the top window scrolled to the end")
-    t.assert_equal("  1 line 1", h.row(12), "the bottom window did not scroll")
+    t.assert_equal("  40  line 40", h.row(10), "the top window scrolled to the end")
+    t.assert_equal("   1  line 1", h.row(12), "the bottom window did not scroll")
 
     # Fixed width survives equalize and resize.
     h = session("20<C-w>v")
@@ -290,7 +307,7 @@ module EditorWindowsTest
     h = session("<C-w>s")
     h.resize(20, 80)
     t.assert_equal([[0, 0, 11, 80], [12, 0, 6, 80]], shape(h)[2], "the bottom window absorbs the lost rows")
-    t.assert_equal("a.txt", h.row(18)[9, 5], "the status bar is on row 18")
+    t.assert_equal("a.txt", h.row(18)[11, 5], "the status bar is on row 18")
     h = session("<C-w>v")
     h.resize(24, 40)
     t.assert_equal([[0, 0, 22, 38], [0, 39, 22, 1]], shape(h)[2], "the right window gives up its columns first, down to one")
@@ -365,6 +382,55 @@ module EditorWindowsTest
     t.assert_equal([1, [""], "e.txt", false], [h.window_count, h.lines, h.buffer.path, h.buffer.modified?], ":close over an empty buffer leaves it unmodified in the other window")
     h = session_on("", ":new<CR><C-w>o")
     t.assert_equal([1, [""], ""], [h.window_count, h.lines, h.message], ":new and Ctrl-W o over an empty buffer keep the new empty window")
+
+    # Splits meet with a joint, and the winbar strip has no notch, at 80x24,
+    # 120x36, and 160x48.
+    # Scenario: A horizontal split draws no rule above the lower winbar
+    # Scenario: A rule meeting the separator is a tee
+    # Scenario: The split cell on a winbar row is on the winbar's background
+    # Scenario: NO_COLOR and 16 colours keep the joint
+    SPLIT_SIZES.each do |size|
+      rows = size[0]
+      cols = size[1]
+      edge = size[2]
+      text = size[3]
+      sep = size[4]
+      at = "#{rows}x#{cols}"
+      rule = "\u2500" * cols
+      split = D::Highlight::WINDOW_SEPARATOR
+      strip = D::Highlight::WINDOW_SEPARATOR + D::Highlight::SIDEBAR_LAYER
+      h = split_editor(rows, cols, "always", "<C-w>s")
+      t.assert_equal([[1, 0, text, cols], [edge + 1, 0, text, cols]], shape(h)[2], "the lower window's winbar is the edge of a horizontal split, so its window gains a code row: #{at}")
+      rows_seen = []
+      r = 0
+      while r < rows
+        rows_seen << r if h.row(r) == rule
+        r += 1
+      end
+      t.assert_equal([], rows_seen, "no rule row sits above the lower winbar: #{at}")
+      t.assert_equal([" a.txt", D::Highlight::TAB_LINE_NAME, D::Highlight::TAB_LINE], [h.row(0)[0, 6], h.frame.cell(0, 1).hl, h.frame.cell(edge, 1).hl], "the focused winbar's file draws in TabLineName and the other in TabLine: #{at}")
+      t.assert_equal([" a.txt", D::Highlight::TAB_LINE_FILL], [h.row(edge)[0, 6], h.frame.cell(edge, 40).hl], "the lower window's winbar runs on the row the rule left: #{at}")
+      h = split_editor(rows, cols, "never", "<C-w>v<C-w>s")
+      t.assert_equal(["\u2500", "\u2524", split], [h.frame.cell(edge, sep - 1).char, h.frame.cell(edge, sep).char, h.frame.cell(edge, sep).hl], "a rule meeting the separator from the left ends in a right tee, not a plain bar: #{at}")
+      h = split_editor(rows, cols, "never", "<C-w>v<C-w>l<C-w>s")
+      t.assert_equal(["\u251C", "\u2500"], [h.frame.cell(edge, sep).char, h.frame.cell(edge, sep + 1).char], "a rule meeting the separator from the right starts with a left tee: #{at}")
+      h = split_editor(rows, cols, "always", "<C-w>v")
+      t.assert_equal(["\u2502", strip, "\u2502", split], [h.frame.cell(0, sep).char, h.frame.cell(0, sep).hl, h.frame.cell(1, sep).char, h.frame.cell(1, sep).hl], "the split cell on a winbar row takes the winbar's background: #{at}")
+      h = split_editor(rows, cols, "always", "<C-w>v<C-w>s")
+      t.assert_equal(["\u2502", strip, " a.txt"], [h.frame.cell(edge, sep).char, h.frame.cell(edge, sep).hl, h.row(edge)[0, 6]], "the lower left winbar meets the separator on the strip, with no joint: #{at}")
+    end
+    h = split_editor(24, 80, "never", "<C-w>s<C-w>j<C-w>v")
+    t.assert_equal(["\u2500", "\u252C", "\u2500"], [h.frame.cell(11, 39).char, h.frame.cell(11, 40).char, h.frame.cell(11, 41).char], "a separator starting under a rule is a down tee")
+    h = split_editor(24, 80, "never", "<C-w>s<C-w>v")
+    t.assert_equal(["\u2500", "\u2534", "\u2500"], [h.frame.cell(11, 39).char, h.frame.cell(11, 40).char, h.frame.cell(11, 41).char], "a separator ending on a rule is an up tee")
+    h = split_editor(24, 80, "never", "<C-w>v<C-w>s")
+    h.assembly.frame_presenter.plain = true
+    h.redraw
+    t.assert_equal("\u2524", h.frame.cell(11, 40).char, "NO_COLOR keeps the joint glyph")
+    h.assembly.frame_presenter.plain = false
+    h.assembly.frame_presenter.basic_colors = true
+    h.redraw
+    t.assert_equal("\u2524", h.frame.cell(11, 40).char, "16 colours keep the joint glyph")
 
     t.finish
   end

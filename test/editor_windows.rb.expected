@@ -81,7 +81,8 @@ ok   j after Ctrl-W Ctrl-C moves the cursor in the same window
 ok   two text rows cannot be split
 ok   three text rows can
 ok   nine columns cannot be split with the gutter
-ok   eleven columns can
+ok   fourteen columns cannot
+ok   fifteen columns can
 ok   :sp reports E36 too
 ok   closing the last window reports E444
 ok   :close on the last window reports E444
@@ -151,4 +152,32 @@ ok   Ctrl-W o keeps the current window on the last line
 ok   a split over an empty buffer shows its one empty line in both windows
 ok   :close over an empty buffer leaves it unmodified in the other window
 ok   :new and Ctrl-W o over an empty buffer keep the new empty window
-editor_windows: 153 passed, 0 failed
+ok   the lower window's winbar is the edge of a horizontal split, so its window gains a code row: 24x80
+ok   no rule row sits above the lower winbar: 24x80
+ok   the focused winbar's file draws in TabLineName and the other in TabLine: 24x80
+ok   the lower window's winbar runs on the row the rule left: 24x80
+ok   a rule meeting the separator from the left ends in a right tee, not a plain bar: 24x80
+ok   a rule meeting the separator from the right starts with a left tee: 24x80
+ok   the split cell on a winbar row takes the winbar's background: 24x80
+ok   the lower left winbar meets the separator on the strip, with no joint: 24x80
+ok   the lower window's winbar is the edge of a horizontal split, so its window gains a code row: 36x120
+ok   no rule row sits above the lower winbar: 36x120
+ok   the focused winbar's file draws in TabLineName and the other in TabLine: 36x120
+ok   the lower window's winbar runs on the row the rule left: 36x120
+ok   a rule meeting the separator from the left ends in a right tee, not a plain bar: 36x120
+ok   a rule meeting the separator from the right starts with a left tee: 36x120
+ok   the split cell on a winbar row takes the winbar's background: 36x120
+ok   the lower left winbar meets the separator on the strip, with no joint: 36x120
+ok   the lower window's winbar is the edge of a horizontal split, so its window gains a code row: 48x160
+ok   no rule row sits above the lower winbar: 48x160
+ok   the focused winbar's file draws in TabLineName and the other in TabLine: 48x160
+ok   the lower window's winbar runs on the row the rule left: 48x160
+ok   a rule meeting the separator from the left ends in a right tee, not a plain bar: 48x160
+ok   a rule meeting the separator from the right starts with a left tee: 48x160
+ok   the split cell on a winbar row takes the winbar's background: 48x160
+ok   the lower left winbar meets the separator on the strip, with no joint: 48x160
+ok   a separator starting under a rule is a down tee
+ok   a separator ending on a rule is an up tee
+ok   NO_COLOR keeps the joint glyph
+ok   16 colours keep the joint glyph
+editor_windows: 182 passed, 0 failed
