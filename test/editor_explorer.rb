@@ -441,7 +441,7 @@ module EditorExplorerTest
     # file's row is PmenuLabelSel across the tree window with the bar in
     # PmenuMarkSel, the others stay on the panel.
     t.assert_equal(["▎", H::POPUP_MENU_MARK_SELECTED, H::POPUP_MENU_LABEL_SELECTED, H::POPUP_MENU_LABEL_SELECTED, H::NORMAL, H::NORMAL], [h.row(3)[0, 1], H.base(h.frame.hl_at(3, 0)), H.base(h.frame.hl_at(3, 10)), H.base(h.frame.hl_at(3, 29)), H.base(h.frame.hl_at(4, 10)), H.base(h.frame.hl_at(2, 29))], "the current row is a full-width highlight with the bar in its first cell, the other rows are not")
-    t.assert_equal([H::SIDEBAR_LAYER + H::POPUP_MENU_LABEL_SELECTED, H::NORMAL], [h.frame.hl_at(3, 29), H.base(h.frame.hl_at(3, 30))], "the highlight keeps the sidebar's layer and ends at the window's edge")
+    t.assert_equal([H::SIDEBAR_LAYER + H::POPUP_MENU_LABEL_SELECTED, H::SIDEBAR_LAYER + H::POPUP_MENU_LABEL_SELECTED, H::NORMAL], [h.frame.hl_at(3, 29), h.frame.hl_at(3, 30), H.base(h.frame.hl_at(3, 31))], "the highlight keeps the sidebar's layer and runs over the edge cell, then ends")
     h.type("<C-w>l:e b.rb<CR>")
     t.assert_equal([" ", "▎", H::POPUP_MENU_LABEL_SELECTED, H::NORMAL], [h.row(3)[0, 1], h.row(4)[0, 1], H.base(h.frame.hl_at(4, 10)), H.base(h.frame.hl_at(3, 10))], "The highlight follows the current file: it moves to the file that becomes current")
     h.type("<C-w>h")

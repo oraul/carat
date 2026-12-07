@@ -1100,7 +1100,8 @@ module Carat
       # but the last, over the row's whole height, then the same inside
       # nested splits. Where one of the two children is a sidebar and by_color
       # says its background shows the edge, the column is a blank cell of
-      # the sidebar's layer instead, no glyph.
+      # the sidebar's layer instead, no glyph, and on the sidebar's text rows
+      # it takes the fill of the row beside it (edge_group).
       #: (Domain::Frame, Domain::Layout, Integer, Integer, bool) -> void
       def paint_separators(frame, layout, id, code, by_color)
         current = layout.node(id)
@@ -1113,15 +1114,41 @@ module Carat
             sep = child.col + child.width
             surface = by_color && (layout.sidebar?(children[i]) || layout.sidebar?(children[i + 1]))
             group = surface ? Domain::Highlight::NORMAL + Domain::Highlight::SIDEBAR_LAYER : Domain::Highlight::WINDOW_SEPARATOR
+            side = 0
+            top = 0
+            bottom = 0
+            if surface && layout.sidebar?(children[i])
+              side = -1
+              top = layout.window_at(children[i]).row
+              bottom = top + layout.window_at(children[i]).height
+            end
             r = current.row
             while r < current.row + current.height
-              frame.put_code(r, sep, surface ? 0x20 : code, 1, group)
+              shown = surface && r >= top && r < bottom ? edge_group(frame, r, sep + side, group) : group
+              frame.put_code(r, sep, surface ? 0x20 : code, 1, shown)
               r += 1
             end
           end
           paint_separators(frame, layout, children[i], code, by_color)
           i += 1
         end
+      end
+
+      # The group of a sidebar's edge cell on one of the sidebar's text
+      # rows, row r: where the sidebar's nearest cell, at col, holds the cursor row's fill or a marked row's
+      # selection fill, the edge cell holds the same fill, so the highlight
+      # runs over the whole panel row with no notch (design section 8);
+      # plain is the panel tone otherwise.
+      #: (Domain::Frame, Integer, Integer, Integer) -> Integer
+      def edge_group(frame, r, col, plain)
+        return plain if col < 0 || col >= frame.cols
+        near = frame.hl_at(r, col)
+        return Domain::Highlight::CURSOR_LINE_LAYER if near >= Domain::Highlight::CURSOR_LINE_LAYER && near < Domain::Highlight::FLOAT_LAYER
+        base = Domain::Highlight.base(near)
+        if near >= Domain::Highlight::SIDEBAR_LAYER && (base == Domain::Highlight::POPUP_MENU_LABEL_SELECTED || base == Domain::Highlight::POPUP_MENU_MARK_SELECTED)
+          return Domain::Highlight::SIDEBAR_LAYER + Domain::Highlight::POPUP_MENU_LABEL_SELECTED
+        end
+        plain
       end
 
       # Where a rule under a window meets a separator column, the joint
