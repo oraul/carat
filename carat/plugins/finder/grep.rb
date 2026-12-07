@@ -215,7 +215,7 @@ module Carat
           lead = Grep.blanks(text)
           text = text.byteslice(lead, text.bytesize - lead).to_s if lead > 0
           room = code_room(width)
-          text = "#{text[0, room - 1]}#{ELLIPSIS}" if text.length > room
+          text = "#{text[0, Grep.kept(text, 0, room)]}#{ELLIPSIS}" if text.length > room
           "#{mark}#{file}#{" " * blanks}#{@numbers[i]}  #{text}"
         end
 
@@ -244,8 +244,9 @@ module Carat
         def cut_column(row, width)
           text = SafeText.of(@texts[@hits[row]])
           room = code_room(width)
-          return -1 if text.length - Grep.blanks(text) <= room
-          width - MARK_WIDTH - 1
+          lead = Grep.blanks(text)
+          return -1 if text.length - lead <= room
+          width - MARK_WIDTH - code_room(width) + Grep.kept(text, lead, room)
         end
 
         # The characters of the row's path column that are dim: the path's
@@ -278,7 +279,7 @@ module Carat
           prefix = path_room(width) + GAP + @number_width + GAP
           shown = text.length - lead
           room = code_room(width)
-          visible = shown > room ? room - 1 : shown
+          visible = shown > room ? Grep.kept(text, lead, room) : shown
           t = 0
           while t < @terms.length
             term = @terms[t]
@@ -417,6 +418,17 @@ module Carat
           while text.getbyte(n).to_i == 0x20
             n += 1
           end
+          n
+        end
+
+        # The characters of a line that is cut to room cells, after lead
+        # characters of leading blanks, that stay before the cut mark: one
+        # cell less than the room, the blanks the cut leaves at their end
+        # dropped, so the mark follows the last kept character.
+        #: (String, Integer, Integer) -> Integer
+        def self.kept(text, lead, room)
+          n = room - 1
+          n -= 1 while n > 0 && text[lead + n - 1] == " "
           n
         end
 
