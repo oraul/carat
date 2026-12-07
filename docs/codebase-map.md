@@ -1252,6 +1252,7 @@ Rules: docs/conventions.md Testing.
 - `test/editor_git_view_root.rb`
 - `test/editor_git_filters.rb`
 - `test/editor_float_inset_preview.rb`
+- `test/editor_float_inset_empty.rb`
 
 ### Language service tests
 
