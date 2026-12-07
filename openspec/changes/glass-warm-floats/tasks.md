@@ -35,7 +35,7 @@
 
 - [x] 7.1 Frame the completion menu with the shared inset and the bar off the border [sprint 5] (test: make test-one T=test/editor_completion_frame.rb)
 - [x] 7.2 Join the docs pane on the right when 24 cells fit and only with documentation [sprint 5] (test: make test-one T=test/editor_completion_docs.rb)
-- [ ] 7.3 Draw the completion's detail column dim [sprint 5] (test: make test-one T=test/editor_completion_detail.rb)
+- [x] 7.3 Draw the completion's detail column dim [sprint 5] (test: make test-one T=test/editor_completion_detail.rb)
 
 ## 8. The notice frame (sprint task 6)
 
