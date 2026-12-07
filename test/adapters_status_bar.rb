@@ -581,6 +581,50 @@ module AdaptersStatusBarTest
     t.assert_equal(" NORMAL   reading", paint(reading_state(5, 0), 20).row_text(0), "a narrow bar drops the percent before reading")
     t.assert_equal(pad(" NORMAL  list ", "  utf-8   1:1  All ", 60), paint(scenario("scratch"), 60).row_text(0), "another scratch buffer keeps its title, encoding, and position")
 
+    # status-bar, requirement "The pill is nine cells and the file stands
+    # at column 11", at 80, 120, and 160 columns.
+    pills = [D::Mode::NORMAL, D::Mode::INSERT, D::Mode::VISUAL, D::Mode::VISUAL_LINE, D::Mode::VISUAL_BLOCK, D::Mode::REPLACE, D::Mode::OPERATOR_PENDING, D::Mode::CMDLINE]
+    [80, 120, 160].each do |cols|
+      seen = pills.map do |mode|
+        s = scenario("plain")
+        s.mode = mode
+        f = paint(s, cols)
+        [f.row_text(0).index("a.txt"), groups(f, 0, 9).uniq.length, groups(f, 9, 2), f.cell(0, 9).char, f.cell(0, 10).char]
+      end
+      expected = [11, 1, [H::STATUS, H::STATUS], " ", " "]
+      t.assert_equal([expected] * 8, seen, "#{cols} columns: every mode fills the pill's cols 0-8 in one group, cols 9-10 are empty, and the file stands at col 11")
+    end
+    s = scenario("plain")
+    s.mode = D::Mode::OPERATOR_PENDING
+    t.assert_equal([" PENDING  ", false], [paint(s, 80).row_text(0)[0, 10], paint(s, 80).row_text(0).include?("O-PENDING")], "operator-pending reads PENDING")
+    t.assert_equal(["PENDING", "COMMAND", "V-BLOCK"], [Carat::Adapters::StatusBar.mode_name(D::Mode::OPERATOR_PENDING), Carat::Adapters::StatusBar.mode_name(D::Mode::CMDLINE), Carat::Adapters::StatusBar.mode_name(D::Mode::VISUAL_BLOCK)], "the pill names")
+    t.assert_equal(11, paint(reading_state(5, 0), 120).row_text(0).index("reading").to_i, "a reading view's label stands at col 11 too")
+
+    # Seven segments: the encoding only when the file is not utf-8 (carat
+    # reads only utf-8, so never), the file type only when no server names
+    # it, no Top, Bot, or All word in a file window, and a non-file window
+    # shows the pill, its name, and the branch.
+    [80, 120, 160].each do |cols|
+      plain = paint(scenario("plain"), cols).row_text(0)
+      t.assert_equal([false, false, false, false], [plain.include?("utf-8"), plain.include?("All"), plain.include?("Top"), plain.include?("Bot")], "#{cols} columns: no encoding and no percent word in a file window")
+      t.assert_equal([true, true], [plain.include?("1:1"), plain.rstrip.end_with?("1:1")], "#{cols} columns: the position stays and ends the bar when no percent shows")
+      ruby = paint(scenario("ruby"), cols).row_text(0)
+      t.assert_equal([true, false], [ruby.include?(" ruby"), ruby.include?("utf-8")], "#{cols} columns: the file type shows when no server names it")
+      s = scenario("ruby")
+      SLOTS.set_lsp("ruby-lsp", :ready, 0)
+      named = paint(s, cols).row_text(0)
+      t.assert_equal([true, false], [named.include?("ruby-lsp"), named.include?(" ruby ")], "#{cols} columns: the file type goes when a server names it")
+      middle = paint(scenario("cursor in the middle"), cols).row_text(0)
+      t.assert_equal([true, false], [middle.rstrip.end_with?("50%"), middle.include?("Top")], "#{cols} columns: a percentage still shows")
+      s = scenario("scratch")
+      SLOTS.branch = "main"
+      SLOTS.errors = 2
+      SLOTS.set_lsp("ruby-lsp", :ready, 0)
+      loose = paint(s, cols).row_text(0)
+      t.assert_equal([true, true, false, false, false, false], [loose.include?("list"), loose.include?("± main"), loose.include?("1:1"), loose.include?("✖"), loose.include?("ruby-lsp"), loose.include?("utf-8")], "#{cols} columns: a non-file window shows the pill, its name, and the branch")
+      t.assert_equal(11, loose.index("list"), "#{cols} columns: a non-file window's name stands at col 11")
+    end
+
     t.finish
   end
 end
