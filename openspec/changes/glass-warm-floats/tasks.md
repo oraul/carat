@@ -28,7 +28,7 @@
 ## 6. Cursor popups (sprint task 4)
 
 - [x] 6.1 Anchor a hover or blame float on the cursor column and clamp its right border to cols - 2 [sprint 4] (test: make test-one T=test/adapters_popup_anchor.rb)
-- [ ] 6.2 Flip a hover above when it does not fit above the status bar [sprint 4] (test: make test-one T=test/adapters_popup_flip.rb)
+- [x] 6.2 Flip a hover above when it does not fit above the status bar [sprint 4] (test: make test-one T=test/adapters_popup_flip.rb)
 - [ ] 6.3 Pad blame labels to 7 cells plus 2 so the values share a column [sprint 4] (test: make test-one T=test/editor_popup_blame.rb)
 
 ## 7. The completion frame (sprint task 5)
