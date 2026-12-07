@@ -1,5 +1,5 @@
 ok   three lines with numbers and a blank row past the end
-ok   the status bar shows the mode and the file, cut at 12 columns
+ok   the status bar shows the pill and the file, cut at 12 columns
 ok   message row shows the opened message
 ok   output begins with the alternate screen
 ok   first frame paints row 1
@@ -23,9 +23,9 @@ ok   the status bar moved to row 8
 ok   resize repaints in full
 ok   the status bar on row 22 at 24 rows
 ok   G shows the last line at the bottom of the window
-ok   position is Bot
+ok   the end of the file shows the position and no Bot
 ok   gg scrolls back to the top
-ok   position is Top
+ok   the start of the file shows the position and no Top
 ok   cursor on row 8
 ok   window scrolled with scrolloff capped at half the window
 ok   leaving restores the main screen, then ends synchronized output

@@ -1,6 +1,6 @@
 ok   the bar shows the starting server as its name and a dim ellipsis
 ok   the bar shows the ready server as its name alone
-ok   the bar names the restart after a crash, the encoding dropped at 60 columns
+ok   the bar names the restart after a crash
 ok   :LspRestart starts the server again
 ok   :LspRestart stops a running server first
 ok   :LspRestart stops only the old server

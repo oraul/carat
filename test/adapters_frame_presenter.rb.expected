@@ -21,10 +21,10 @@ ok   the first sign that arrives shifts nothing at 160 columns
 ok   A split window keeps its sign column: both windows put the code at x + 6 at 160 columns
 ok   four digits widen the gutter to 7 at 160 columns
 ok   window rows with numbers and a blank row past the end
-ok   the status bar keeps the mode and the file at 14 columns
+ok   the status bar keeps the pill and cuts the file at 14 columns
 ok   message row is blank
 ok   the pill in the mode's group, the file in the status highlight
-ok   a wide bar ends with the encoding, the position, and the percent
+ok   a wide bar ends with the position
 ok   the status highlight fills the row between
 ok   the file is cut at the edge of a narrow bar
 ok   the sign column is in SignColumn, the number after it in the line number highlight
@@ -34,13 +34,13 @@ ok   block cursor in normal mode
 ok   number off leaves the sign column alone
 ok   cursor at column 1, after the sign column, without numbers
 ok   gutter widens to the digits of the line count
-ok   position is Top at the start of a long buffer
+ok   the start of a long buffer shows the position and no Top
 ok   relative numbers around the cursor with the absolute number on its row
 ok   cursor row shows 0 when number is off
 ok   Every fifth relative number is LineNrFifth
 ok   absolute numbers stay LineNr, even a fifth
 ok   a modified buffer shows the modified icon
-ok   the bar shows row:col and All
+ok   the bar shows row:col and no All
 ok   unnamed buffer
 ok   the cursor line's diagnostic after its code in MsgDim, its sign in the gutter, the message row blank
 ok   a long message is cut with an ellipsis at the window's edge
@@ -89,7 +89,7 @@ ok   cursor row is third from the bottom of the six window rows
 ok   window top is 7
 ok   position shows a percentage
 ok   last line at the bottom when the cursor reaches it
-ok   position is Bot at the end
+ok   the end of the buffer shows the position and no Bot
 ok   scrolls back up to the start
 ok   cursor is inside the frame
 ok   the row shows the text around the cursor
@@ -194,8 +194,8 @@ ok   Diagnostic signs are red and yellow, Git signs are green and cyan: carat-da
 ok   Diagnostic signs are red and yellow, Git signs are green and cyan: carat-light
 ok   a row whose glyph stays but whose group changes is repainted
 ok   the bar shows the current file window
-ok   the plugins' segments stand in order before the position, the encoding dropped first
-ok   a segment of priority 5 is dropped before the encoding
+ok   the plugins' segments stand in order before the position
+ok   a segment of priority 5 is dropped before the position
 ok   the bar follows the current window to the scratch title
 ok   the side window has no line numbers while the file window keeps them
 ok   its one-cell sign column still shows

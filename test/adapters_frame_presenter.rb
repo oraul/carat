@@ -113,7 +113,7 @@ module AdaptersFramePresenterTest
 
   # The status bar row of the mockup, its trailing cell of padding left
   # out as a frame's row text leaves it.
-  MOCKUP_STATUS = " NORMAL   reading                                                           All"
+  MOCKUP_STATUS = " NORMAL    reading                                                          All"
 
   # The whole editor on the sample in an 80 by 47 frame (the 46 rows of
   # the mockup and the message row), the Ruby plugin loaded, the reading
@@ -575,14 +575,14 @@ module AdaptersFramePresenterTest
     s = state_for(["one", "two", "three"], "a.txt")
     f = draw(s, 6, 14)
     t.assert_equal(["   1  one", "   2  two", "   3  three", ""], f.text_rows[0, 4], "window rows with numbers and a blank row past the end")
-    t.assert_equal(" NORMAL  a.txt", f.row_text(4), "the status bar keeps the mode and the file at 14 columns")
+    t.assert_equal(" NORMAL    a.t", f.row_text(4), "the status bar keeps the pill and cuts the file at 14 columns")
     t.assert_equal("", f.row_text(5), "message row is blank")
     t.assert_equal([D::Highlight::STATUS_MODE_NORMAL, D::Highlight::STATUS], [f.cell(4, 0).hl, f.cell(4, 13).hl], "the pill in the mode's group, the file in the status highlight")
     wide = draw(s, 6, 40)
-    t.assert_equal("utf-8   1:1  All", wide.row_text(4)[-16, 16], "a wide bar ends with the encoding, the position, and the percent")
+    t.assert_equal("1:1", wide.row_text(4)[-3, 3], "a wide bar ends with the position")
     t.assert_equal(D::Highlight::STATUS, wide.cell(4, 20).hl, "the status highlight fills the row between")
     narrow = draw(s, 6, 12)
-    t.assert_equal(" NORMAL  a.t", narrow.row_text(4), "the file is cut at the edge of a narrow bar")
+    t.assert_equal(" NORMAL    a", narrow.row_text(4), "the file is cut at the edge of a narrow bar")
     t.assert_equal([D::Highlight::SIGN_COLUMN, D::Highlight::LINE_NUMBER], [f.cell(0, 0).hl, f.cell(0, 1).hl], "the sign column is in SignColumn, the number after it in the line number highlight")
     t.assert_equal(D::Highlight::NORMAL, f.cell(3, 0).hl, "a row past the end draws nothing, so it is in Normal")
     t.assert_equal([0, 6], [f.cursor_row, f.cursor_col], "cursor sits after the gutter")
@@ -598,7 +598,7 @@ module AdaptersFramePresenterTest
     s = state_for(big, "big.txt")
     f = draw(s, 6, 20)
     t.assert_equal("    1  L1", f.row_text(0), "gutter widens to the digits of the line count")
-    t.assert_equal("Top", draw(s, 6, 40).row_text(4)[-3, 3], "position is Top at the start of a long buffer")
+    t.assert_equal("1:1", draw(s, 6, 40).row_text(4)[-3, 3], "the start of a long buffer shows the position and no Top")
 
     # Relative numbers.
     s = state_for(["a", "b", "c"], "a.txt")
@@ -626,11 +626,11 @@ module AdaptersFramePresenterTest
     s.buffer.mark_unsaved
     s.cursor.move_to(1, 2)
     f = draw(s, 6, 30)
-    t.assert_equal(" NORMAL  a.txt ●", f.row_text(4)[0, 16], "a modified buffer shows the modified icon")
-    t.assert_equal("2:3  All", f.row_text(4)[-8, 8], "the bar shows row:col and All")
+    t.assert_equal(" NORMAL    a.txt ●", f.row_text(4)[0, 18], "a modified buffer shows the modified icon")
+    t.assert_equal("2:3", f.row_text(4)[-3, 3], "the bar shows row:col and no All")
     s = state_for([""], nil)
     f = draw(s, 6, 30)
-    t.assert_equal(" NORMAL  [No Name]", f.row_text(4)[0, 18], "unnamed buffer")
+    t.assert_equal(" NORMAL    [No Name]", f.row_text(4)[0, 20], "unnamed buffer")
 
     # The cursor line's diagnostic after its code.
     s = state_for(["ab", "cd"], "a.rb")
@@ -756,7 +756,7 @@ module AdaptersFramePresenterTest
     s.cursor.move_to(19, 0)
     f = draw(s, 8, 20)
     t.assert_equal(" line 20", f.row_text(5), "last line at the bottom when the cursor reaches it")
-    t.assert_equal("Bot", draw(s, 8, 40).row_text(6)[-3, 3], "position is Bot at the end")
+    t.assert_equal("20:1", draw(s, 8, 40).row_text(6)[-4, 4].strip, "the end of the buffer shows the position and no Bot")
     s.cursor.move_to(0, 0)
     f = draw(s, 8, 20)
     t.assert_equal(" line 1", f.row_text(0), "scrolls back up to the start")
@@ -885,7 +885,7 @@ module AdaptersFramePresenterTest
     t.assert_equal(24, f.rows, "frame has 24 rows")
     f = draw(s, 10, 40)
     t.assert_equal(10, f.rows, "frame has 10 rows after shrinking")
-    t.assert_equal(" NORMAL  a.txt", f.row_text(8)[0, 14], "the status bar moved to row 8")
+    t.assert_equal(" NORMAL    a.txt", f.row_text(8)[0, 16], "the status bar moved to row 8")
 
     # Reuse: renders of the same size paint two frames in turn, so the frame
     # on the screen stays intact while the other is drawn.
@@ -907,17 +907,17 @@ module AdaptersFramePresenterTest
     t.assert_equal("─" * 14, f.row_text(3), "row 3 is a separator row under the top window")
     t.assert_equal([D::Highlight::WINDOW_SEPARATOR, D::Highlight::WINDOW_SEPARATOR], [f.cell(3, 0).hl, f.cell(3, 13).hl], "the separator row is in WinSeparator")
     t.assert_equal(["   1  one", "   2  two", "   3  three"], f.text_rows[4, 3], "the bottom window shows the same lines")
-    t.assert_equal(" NORMAL  a.txt", f.row_text(7), "row 7 is the status bar")
+    t.assert_equal(" NORMAL    a.t", f.row_text(7), "row 7 is the status bar")
     t.assert_equal("", f.row_text(8), "row 8 is the message row")
     s.window.cursor.move_to(1, 0)
     f = draw(s, 22, 40)
-    t.assert_equal("2:1  All", f.row_text(20)[-8, 8], "the bar shows the current window's cursor")
+    t.assert_equal("2:1", f.row_text(20)[-3, 3], "the bar shows the current window's cursor")
     f = draw(s, 9, 14)
     t.assert_equal([5, 6], [f.cursor_row, f.cursor_col], "the cursor is placed in the bottom window")
     s.tab.focus(top)
     f = draw(s, 9, 14)
     t.assert_equal([0, 6], [f.cursor_row, f.cursor_col], "focusing the top window moves the cursor there")
-    t.assert_equal("1:1  All", draw(s, 22, 40).row_text(20)[-8, 8], "the bar follows the current window")
+    t.assert_equal("1:1", draw(s, 22, 40).row_text(20)[-3, 3], "the bar follows the current window")
 
     # Two windows side by side with the separator between them.
     s = state_for(["one", "two"], "a.txt")
@@ -929,13 +929,13 @@ module AdaptersFramePresenterTest
     t.assert_equal("          \u2502", f.row_text(2), "blank rows past the end in both windows")
     t.assert_equal(D::Highlight::WINDOW_SEPARATOR, f.cell(0, 10).hl, "the separator is in WinSeparator")
     t.assert_equal(D::Highlight::NORMAL, f.cell(2, 0).hl, "a row past the end holds no glyph, so it is in Normal")
-    t.assert_equal(" NORMAL  a.txt", f.row_text(4)[0, 14], "row 4 is one status bar")
-    t.assert_equal([D::Highlight::STATUS, "."], [f.cell(4, 10).hl, f.cell(4, 10).char], "the separator stops above the bar")
+    t.assert_equal(" NORMAL    a.txt", f.row_text(4)[0, 16], "row 4 is one status bar")
+    t.assert_equal([D::Highlight::STATUS, " "], [f.cell(4, 10).hl, f.cell(4, 10).char], "the separator stops above the bar")
     t.assert_equal("", f.row_text(5), "row 5 is the message row")
     t.assert_equal([0, 17], [f.cursor_row, f.cursor_col], "the cursor is in the right window, which stayed current")
     s.buffer.mark_unsaved
     f = draw(s, 6, 21)
-    t.assert_equal(" NORMAL  a.txt ●", f.row_text(4), "the modified icon stays when the rest is dropped")
+    t.assert_equal(" NORMAL    a.txt ●", f.row_text(4), "the modified icon stays when the rest is dropped")
 
     # ASCII separators: under option.icons ascii the separator column is |
     # and the separator row -, both in WinSeparator.
@@ -983,7 +983,7 @@ module AdaptersFramePresenterTest
     t.assert_equal("                         1  2", f.row_text(0), "the tab-page numbers stand at the right end")
     t.assert_equal([D::Highlight::TAB_LINE_FILL, D::Highlight::TAB_LINE_NAME, D::Highlight::TAB_LINE], [f.cell(0, 0).hl, f.cell(0, 25).hl, f.cell(0, 28).hl], "fill, the current number in TabLineName, and the other in TabLine")
     t.assert_equal("   1  one", f.row_text(1), "the first text row is row 1")
-    t.assert_equal(" NORMAL  a.txt", f.row_text(5)[0, 14], "the status bar is on row 5")
+    t.assert_equal(" NORMAL    a.txt", f.row_text(5)[0, 16], "the status bar is on row 5")
     t.assert_equal("", f.row_text(6), "the message row stays last")
     t.assert_equal([1, 6], [f.cursor_row, f.cursor_col], "the cursor is under the tabs row")
     s.tabs.tab_index = 1
@@ -1072,16 +1072,16 @@ module AdaptersFramePresenterTest
     side.fixed_width = true
     id = s.tab.layout.split_edge(side, 12, true)
     f = draw(s, 6, 40)
-    t.assert_equal(" NORMAL  a.txt ", f.row_text(4)[0, 15], "the bar shows the current file window")
+    t.assert_equal(" NORMAL    a.txt ", f.row_text(4)[0, 17], "the bar shows the current file window")
     UI.segment("hello", "hello 1", 25)
     UI.segment("other", "x", 25)
     f = draw(s, 6, 40)
-    t.assert_equal(" NORMAL  a.txt   hello 1   x   1:1  All", f.row_text(4), "the plugins' segments stand in order before the position, the encoding dropped first")
+    t.assert_equal(" NORMAL    a.txt    " + "  hello 1   x   1:1", f.row_text(4), "the plugins' segments stand in order before the position")
     UI.segment("other", "x", 5)
-    t.assert_equal(" NORMAL  a.txt" + (" " * 7) + "hello 1   1:1  All", draw(s, 6, 40).row_text(4), "a segment of priority 5 is dropped before the encoding")
+    t.assert_equal(" NORMAL    a.txt" + (" " * 4) + "hello 1   1:1", draw(s, 6, 34).row_text(4), "a segment of priority 5 is dropped before the position")
     s.tab.focus(id)
     f = draw(s, 6, 40)
-    t.assert_equal(" NORMAL  list ", f.row_text(4)[0, 14], "the bar follows the current window to the scratch title")
+    t.assert_equal(" NORMAL    list ", f.row_text(4)[0, 16], "the bar follows the current window to the scratch title")
     t.assert_equal(["item", "   1  o"], [f.row_text(0)[0, 4], f.row_text(0)[13, 7]], "the side window has no line numbers while the file window keeps them")
     scratch.place_sign("test", 0, 0, "!", D::Highlight::SIGN_COLUMN)
     f = draw(s, 6, 40)

@@ -280,7 +280,7 @@ module EditorTabsTest
     t.assert_equal([" a.txt    b.txt         ", " 1  2"], [row[0, 24], row[-5, 5]], "the tabs row lists the files and numbers the tab pages at its right end")
     t.assert_equal([D::Highlight::TAB_LINE, D::Highlight::TAB_LINE_SELECTED, D::Highlight::TAB_LINE_FILL, D::Highlight::TAB_LINE, D::Highlight::TAB_LINE_NAME], [h.frame.cell(0, 0).hl, h.frame.cell(0, 12).hl, h.frame.cell(0, 30).hl, h.frame.cell(0, 75).hl, h.frame.cell(0, 78).hl], "the current file and tab page selected, the page number in TabLineName, the rest plain or filled")
     t.assert_equal([1, 0, 21, 80], h.windows[0][0, 4], "the window starts under the tabs row with one row less")
-    t.assert_equal("b.txt", h.row(22)[9, 5], "the status bar is above the message row")
+    t.assert_equal("b.txt", h.row(22)[11, 5], "the status bar is above the message row")
     t.assert_equal([1, 6], [h.frame.cursor_row, h.frame.cursor_col], "the cursor is under the tabs row")
     h.type("<C-PageDown>x")
     t.assert_equal(" a.txt ●  b.txt         ", h.row(0)[0, 24], "a modified buffer is marked in its tab")

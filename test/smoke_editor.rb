@@ -114,7 +114,7 @@ module SmokeEditorTest
     settle(reader, out, 0.5)
     bar = out.index(" NORMAL ").to_i
     name = sequence_before(out, "colors.rb", bar)
-    quiet = sequence_before(out, "utf-8", bar)
+    quiet = sequence_before(out, "ruby", bar)
     writer.write(":q\r")
     code = finish_session(reader, out, pid)
     BarRun.new(name: name, quiet: quiet, code: code)

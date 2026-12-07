@@ -65,7 +65,7 @@ module EditorCmdlineTest
     t.assert_equal("\"a.txt\" 2L, 9B written", h.message_row, "write shows the written message")
     t.assert_equal("xone\ntwo\n", h.files.get("a.txt"), "write stores the buffer text")
     t.assert_equal(false, h.buffer.modified?, "write clears the modified flag")
-    t.assert_equal(" NORMAL  a.txt ", h.status_row[0, 15], "the status bar no longer shows the modified icon")
+    t.assert_equal(" NORMAL    a.txt ", h.status_row[0, 17], "the status bar no longer shows the modified icon")
     h.type(":write<CR>")
     t.assert_equal("\"a.txt\" 2L, 9B written", h.message_row, "long form write")
     h.type(":w b.txt<CR>")

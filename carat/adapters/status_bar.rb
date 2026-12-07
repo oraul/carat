@@ -17,15 +17,21 @@ module Carat
     # the modified icon, the git branch, and the diagnostics counts at the
     # left; the plugins' segments, the progress of long work (its label, a
     # dim ellipsis, and one spinner cell, once the work has run a moment),
-    # the lsp slot, the file type, the
-    # encoding, the position, and the percent at the right end. Each
-    # segment is its text with a space on each side, and one more cell
-    # before it where an independent group starts (GAP), so the bar has no
-    # separator glyphs: two cells between the pill and the file and
-    # between the position and the percent, three between the other
-    # groups. The file name and the position lead in StatusLine, bold; the
+    # the lsp slot, the file type, the position, and the percent at the
+    # right end. The pill is PILL_CELLS cells for every mode, its name
+    # left-aligned from column 1, and the file stands at column 11, after
+    # PILL_GAP empty cells. Each other segment is its text with a space on
+    # each side, and one more cell before it where an independent group
+    # starts (GAP), so the bar has no separator glyphs: two cells between
+    # the position and the percent, three between the other groups. The
+    # bar shows seven kinds of segment: the pill, the file, the branch,
+    # the counts, the server, the file type only when no server names it,
+    # and the position; the percent only as NN%, never as All, Top, or
+    # Bot; and no encoding, carat reading only utf-8. A window that holds
+    # no file (a scratch list, the explorer) shows the pill, its name, and
+    # the branch. The file name and the position lead in StatusLine, bold; the
     # folder before the name, the branch, the plugins' segments, the
-    # progress label, the server's name, the file type, the encoding, and
+    # progress label, the server's name, the file type, and
     # the percent step back in StatusLineDim, the quiet PANEL_DIM text, so
     # the bold runs are the file and the position. The pill of normal
     # mode is a quiet fill, a strong one meaning another mode. The
@@ -35,9 +41,9 @@ module Carat
     # empty slot (branch, diagnostics, lsp, file type, a plugin without
     # a segment) takes no cells but keeps its place in the order.
     #
-    # The bar of a reading view has no file, file type, encoding, or
+    # The bar of a reading view has no file, file type, or
     # position: after the pill it holds READING_TEXT in the quiet
-    # StatusLineDim as an independent group, and at the right end the
+    # StatusLineDim at column 11, and at the right end the
     # percent (All, Top, Bot, or NN%), also quiet, with its cell of
     # padding; the other segments keep their places. With its cursor on a
     # link, the target of the link follows reading, dim, as an independent
@@ -58,18 +64,22 @@ module Carat
       PLUGIN = 4
       LSP = 5
       FILETYPE = 6
-      ENCODING = 7
-      POSITION = 8
-      PERCENT = 9
-      PROGRESS = 10
-      READING = 11
-      LINK = 12
+      POSITION = 7
+      PERCENT = 8
+      PROGRESS = 9
+      READING = 10
+      LINK = 11
 
       # The priority of each kind by its number; a plugin's segment has
       # its own.
-      PRIORITIES = [100, 90, 40, 70, 0, 60, 30, 20, 80, 50, 35, 90, 25]
+      PRIORITIES = [100, 90, 40, 70, 0, 60, 30, 80, 50, 35, 90, 25]
 
-      ENCODING_TEXT = "utf-8"
+      # The cells of the mode pill, whatever the mode: a space, the name
+      # left-aligned, and the fill to the ninth cell.
+      PILL_CELLS = 9
+      # The cells between the pill and the file, or the reading label, so
+      # that it stands at column 11.
+      PILL_GAP = 2
       # What the bar of a reading view says in place of the file.
       READING_TEXT = "reading"
       # The most cells of a link's target the bar shows.
@@ -161,7 +171,7 @@ module Carat
         return "V-LINE" if mode == Domain::Mode::VISUAL_LINE
         return "V-BLOCK" if mode == Domain::Mode::VISUAL_BLOCK
         return "REPLACE" if mode == Domain::Mode::REPLACE
-        return "O-PENDING" if mode == Domain::Mode::OPERATOR_PENDING
+        return "PENDING" if mode == Domain::Mode::OPERATOR_PENDING
         return "COMMAND" if mode == Domain::Mode::CMDLINE
         "NORMAL"
       end
@@ -201,18 +211,19 @@ module Carat
         set = state.options.icons
         slots = @slots
         reading = buffer.reading?
-        add(MODE, StatusBar.mode_name(state.mode).length + 2, -1)
+        scratch = buffer.scratch? && !reading
+        add(MODE, PILL_CELLS, -1)
         if reading
-          add(READING, READING_TEXT.length + 2, -1)
+          add(READING, PILL_GAP + READING_TEXT.length + 1, -1)
           @link_text = link_text(buffer, window.cursor, set)
           add(LINK, text_width(@link_text) + 2, -1) unless @link_text.empty?
         else
-          file = text_width(file_name(buffer)) + 2
+          file = PILL_GAP + text_width(file_name(buffer)) + 1
           file += 1 + text_width(Domain::Icons.glyph("modified", set)) if buffer.modified?
           add(FILE, file, -1)
         end
         add(BRANCH, text_width(Domain::Icons.glyph("git", set)) + text_width(slots.branch) + 3, -1) unless slots.branch.empty?
-        add(DIAGNOSTICS, diagnostics_width(set), -1) if slots.diagnostics?
+        add(DIAGNOSTICS, diagnostics_width(set), -1) if slots.diagnostics? && !scratch
         ui = @plugin_ui
         k = 0
         while k < ui.owners.length
@@ -220,13 +231,12 @@ module Carat
           k += 1
         end
         add(PROGRESS, progress_width(state), -1) if slots.progress_shown?
-        add(LSP, lsp_width(set), -1) if slots.lsp?
-        add(FILETYPE, text_width(buffer.filetype) + 2, -1) unless reading || buffer.filetype.empty?
-        add(ENCODING, ENCODING_TEXT.length + 2, -1) unless reading
+        add(LSP, lsp_width(set), -1) if slots.lsp? && !scratch
+        add(FILETYPE, text_width(buffer.filetype) + 2, -1) unless reading || scratch || slots.lsp? || buffer.filetype.empty?
         cursor = window.cursor
-        add(POSITION, Domain::Frame.digits(cursor.row + 1) + Domain::Frame.digits(cursor.col + 1) + 3, -1) unless reading
+        add(POSITION, Domain::Frame.digits(cursor.row + 1) + Domain::Frame.digits(cursor.col + 1) + 3, -1) unless reading || scratch
         percent = percent_of(window)
-        add(PERCENT, (percent >= 0 ? Domain::Frame.digits(percent) + 1 : 3) + 2, -1)
+        add(PERCENT, (percent >= 0 ? Domain::Frame.digits(percent) + 1 : 3) + 2, -1) if !scratch && (reading || percent >= 0)
       end
 
       #: (Integer, Integer, Integer) -> void
@@ -252,7 +262,7 @@ module Carat
       # position two cells after.
       #: (Integer) -> bool
       def gap?(kind)
-        kind != MODE && kind != FILE && kind != PERCENT
+        kind != MODE && kind != FILE && kind != PERCENT && kind != READING
       end
 
       # Drops the entry of lowest priority, the later one on a tie, while
@@ -294,17 +304,24 @@ module Carat
         if kind == MODE
           hl = StatusBar.mode_group(state.mode)
           x = frame.put_within(row, x, " ", hl, limit)
-          x = frame.put_within(row, x, StatusBar.mode_name(state.mode), hl, limit)
+          name = StatusBar.mode_name(state.mode)
+          x = frame.put_within(row, x, name, hl, limit)
+          fill = PILL_CELLS - 1 - name.length
+          while fill > 0
+            x = frame.put_within(row, x, " ", hl, limit)
+            fill -= 1
+          end
+          return x
         elsif kind == FILE
-          x = frame.put_within(row, x, " ", hl, limit)
+          x = put_pill_gap(frame, row, x, limit, hl)
           x = paint_file_name(frame, row, x, limit, buffer, hl)
           if buffer.modified?
             x = frame.put_within(row, x, " ", hl, limit)
             x = frame.put_within(row, x, Domain::Icons.glyph("modified", set), hl, limit)
           end
         elsif kind == READING
+          x = put_pill_gap(frame, row, x, limit, hl)
           hl = Domain::Highlight::STATUS_DIM
-          x = frame.put_within(row, x, " ", hl, limit)
           x = frame.put_within(row, x, READING_TEXT, hl, limit)
         elsif kind == LINK
           hl = Domain::Highlight::STATUS_DIM
@@ -337,10 +354,6 @@ module Carat
           hl = Domain::Highlight::STATUS_DIM
           x = frame.put_within(row, x, " ", hl, limit)
           x = frame.put_within(row, x, buffer.filetype, hl, limit)
-        elsif kind == ENCODING
-          hl = Domain::Highlight::STATUS_DIM
-          x = frame.put_within(row, x, " ", hl, limit)
-          x = frame.put_within(row, x, ENCODING_TEXT, hl, limit)
         elsif kind == POSITION
           cursor = window.cursor
           x = frame.put_within(row, x, " ", hl, limit)
@@ -359,6 +372,17 @@ module Carat
           end
         end
         frame.put_within(row, x, " ", hl, limit)
+      end
+
+      # The PILL_GAP empty cells after the pill, from x in hl.
+      #: (Domain::Frame, Integer, Integer, Integer, Integer) -> Integer
+      def put_pill_gap(frame, row, x, limit, hl)
+        n = PILL_GAP
+        while n > 0
+          x = frame.put_within(row, x, " ", hl, limit)
+          n -= 1
+        end
+        x
       end
 
       # The target of the link the cursor is on, cut to LINK_CELLS cells
