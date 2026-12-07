@@ -1,0 +1,9 @@
+ok   a clean tree lists No changes at 80
+ok   the No changes row is dim on the panel tone, no bar and no fill, at 80
+ok   a clean tree lists No changes at 120
+ok   the No changes row is dim on the panel tone, no bar and no fill, at 120
+ok   a clean tree lists No changes at 160
+ok   the No changes row is dim on the panel tone, no bar and no fill, at 160
+ok   a failed status row takes no bar and no fill
+ok   a failed status row is dim
+editor_git_panel_notes: 8 passed, 0 failed

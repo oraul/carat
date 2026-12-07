@@ -46,6 +46,7 @@
 - [x] 7.4 Cut the git panel's rows with one shape [sprint 7] (test: make test-one T=test/editor_cut_git.rb)
 - [x] 7.5 Cut the winbar's path with one shape [sprint 7] (test: make test-one T=test/adapters_cut_winbar.rb)
 
-## 8. Review findings (round 1.1)
+## 8. Review findings (rounds 1.1 and 1.2)
 
 - [x] 8.1 plugin-version group still pins API 2.22 after the bump to 2.23 (finding: plugin-version group still pins API 2.22 after the bump to 2.23) [review] (test: sh tools/async_port_test.sh plugin-version)
+- [ ] 8.2 The git panel's No changes row takes the selected-row fill (finding: The git panel's No changes row takes the selected-row fill) [review] (test: make test-one T=test/editor_git_panel_notes.rb)
