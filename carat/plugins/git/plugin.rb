@@ -165,7 +165,7 @@ module Carat
             commands: { "Git" => "", "GitPush" => "", "GitPull" => "", "GitCancel" => "", "GitDiff" => "", "GitBlame" => "" },
             bindings: ["keymap.normal <leader>gs plugin.git.panel", "keymap.normal <leader>gp plugin.git.push", "keymap.normal <leader>gl plugin.git.pull", "keymap.normal <leader>gx plugin.git.cancel", "keymap.normal <leader>gd plugin.git.diff", "keymap.normal <leader>gb plugin.git.blame"],
             events: [],
-            options: ["plugin.git.width 40", "plugin.git.side right", "plugin.git.diff_width 60"],
+            options: ["plugin.git.width 0", "plugin.git.side right", "plugin.git.diff_width 60"],
             option_types: { "width" => "integer", "side" => "string", "diff_width" => "integer" },
             filetypes: ["git"]
           )
@@ -774,7 +774,9 @@ module Carat
         #: (Carat::PluginApi::Host) -> Integer
         def panel_width(host)
           value = host.option("width").text.to_i
-          value >= 12 ? value : 40
+          return value if value >= 12
+          ruled = host.side_width(panel_side(host))
+          ruled.ok ? ruled.number : 40
         end
 
         #: (Carat::PluginApi::Host) -> String

@@ -44,7 +44,7 @@ module EditorGitStageTest
   def self.panel(status)
     files = Carat::Doubles::MemoryFiles.new
     files.put("a.txt", "one\n")
-    config = Carat::Doubles::FixedConfig.with_user("language.trusted_roots /project\n")
+    config = Carat::Doubles::FixedConfig.with_user("language.trusted_roots /project\nplugin.git.width 40\n")
     h = Carat::Doubles::EditorHarness.new(files: files, config: config, rows: 24, cols: 80, plugins: [Carat::Plugins::Git::Plugin.new])
     h.processes.install("git")
     h.processes.script(TOPLEVEL, "/project\n")

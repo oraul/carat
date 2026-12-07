@@ -34,7 +34,7 @@ module EditorGitPanelTest
   # The defaults with the working directory trusted.
   #: () -> Carat::Domain::Config
   def self.trusted
-    Carat::Doubles::FixedConfig.with_user("language.trusted_roots /project\n")
+    Carat::Doubles::FixedConfig.with_user("language.trusted_roots /project\nplugin.git.width 40\n")
   end
 
   # An editor over a.txt with the git plugin alone, under the config.
