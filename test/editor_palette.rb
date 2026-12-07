@@ -18,6 +18,18 @@ module EditorPaletteTest
     end
   end
 
+  # The description of the one action of Long, past the room of any row.
+  LONG = "Walk the whole tree of the project, one entry at a time, and report each file and folder it holds"
+
+  # A plugin whose one action has a description longer than a row.
+  class Long < Carat::PluginApi::Plugin
+    # Returns the manifest.
+    # @rbs skip
+    def manifest
+      Carat::PluginApi::Manifest.new(name: "long", version: "1.0.0", api_version: Carat::PluginApi::VERSION, actions: { "plugin.long.go" => LONG }, commands: {}, bindings: [], events: [], options: [], option_types: {}, filetypes: [])
+    end
+  end
+
   # A session on a.txt with the default configuration, the keys typed.
   def self.session(keys)
     session_on("one\ntwo\nthree\n", keys)
@@ -54,21 +66,23 @@ module EditorPaletteTest
     all[1, all.length - 1].to_a
   end
 
-  # The first word of a row's name column, which starts 42 cells before
-  # the end of a row of the width; the row's first word when the row ends
-  # before it ("No match").
-  def self.name_in(line, width)
-    text = line.to_s
-    from = Carat::Domain::DisplayWidth.bytes_within(text, width.to_i - 42)
-    return text.split(" ")[0].to_s if from >= text.bytesize
-    text.byteslice(from, text.bytesize - from).to_s.split(" ")[0].to_s
+  # The index into the palette's matches of the float's first list row:
+  # the rows end at the selection when the list scrolled.
+  def self.top_of(h)
+    palette = h.assembly.palette
+    top = palette.selected - lines(h).length + 1
+    top < 0 ? 0 : top
   end
 
-  # The name of the float's row, "" past its end.
+  # The name of the entry the float's row shows, "" past its end, the
+  # row's first word when nothing matches ("No match"). The row shows no
+  # name; the palette's matches say which entry it is.
   def self.name_at(h, row)
     rows = lines(h)
     return "" if row >= rows.length
-    name_in(rows[row], width_of(h))
+    palette = h.assembly.palette
+    return rows[row].to_s.split(" ")[0].to_s if palette.matches.empty?
+    palette.names[palette.matches[top_of(h) + row]].to_s
   end
 
   # The name of the selected row, "" when none is selected.
@@ -102,14 +116,12 @@ module EditorPaletteTest
     Carat::Domain::DisplayWidth.text_width(row[0, at].to_s, 0)
   end
 
-  # The index of the float's row whose name column holds the name, -1
-  # for none.
+  # The index of the float's row of the entry of the name, -1 for none.
   def self.index_of(h, name)
     rows = lines(h)
-    width = width_of(h)
     i = 0
     while i < rows.length
-      return i if name_in(rows[i], width) == name.to_s
+      return i if name_at(h, i) == name.to_s
       i += 1
     end
     -1
@@ -164,6 +176,17 @@ module EditorPaletteTest
       c += 1
     end
     false
+  end
+
+  # A session on a.txt of the config's lines with the Long plugin, the
+  # keys typed.
+  def self.long_session(lines, keys)
+    files = Carat::Doubles::MemoryFiles.new
+    files.put("a.txt", "one\ntwo\nthree\n")
+    h = Carat::Doubles::EditorHarness.new(files: files, config: Carat::Doubles::FixedConfig.with(lines.to_s), rows: 24, cols: 80, plugins: [Long.new])
+    h.open("a.txt")
+    h.type(keys.to_s)
+    h
   end
 
   # A rows by cols session on a.txt with the configuration lines over
@@ -287,32 +310,30 @@ module EditorPaletteTest
     empty.type("<Esc>")
     t.assert_equal([1, h.assembly.actions.names[0], true, 0, [""]], [count, top, same, empty.state.tab.floats.count, empty.lines], "the palette over an empty buffer lists every entry and Esc leaves the buffer empty")
     # Scenario: The label first, the key in caret notation on the right.
-    # The description leads from cell 0, the name's 30-cell column
-    # follows 42 cells before the row's end, and the key stands in the
-    # last 12 cells.
+    # The description leads from cell 2, the row shows no name, and the key
+    # stands in the last 12 cells.
     h = session("<Space>pwindow.split")
-    t.assert_equal([2, width_of(h) - 42, width_of(h) - 12, true], [cells_of(h, "window.split", "Split window")[1], cell_of(h, "window.split", "window.split"), cell_of(h, "window.split", "^Ws"), row_of(h, "window.split").end_with?("^Ws")], "The label first, the key in caret notation on the right: the description, the name, and the key")
+    t.assert_equal([2, false, width_of(h) - 12, true], [cells_of(h, "window.split", "Split window")[1], row_of(h, "window.split").include?("window.split"), cell_of(h, "window.split", "^Ws"), row_of(h, "window.split").end_with?("^Ws")], "The label first, the key in caret notation on the right: the description, no name, and the key")
     h = session("<Space>ppalette.open")
     t.assert_equal([2, width_of(h) - 12], [cells_of(h, "palette.open", "Command palette")[1], cell_of(h, "palette.open", "<Space>p")], "the palette shows its own key")
-    # Scenario: A 29-character name is whole.
+    # Scenario: No id column. The 29-character name of an entry is no cell
+    # of its row.
     h = session("<Space>pinner_single")
-    at = index_of(h, "textobject.inner_single_quote")
-    row = at < 0 ? "" : lines(h)[at].to_s
-    t.assert_equal([width_of(h) - 42, " "], [cell_of(h, "textobject.inner_single_quote", "textobject.inner_single_quote"), row[width_of(h) - 42 + 29, 1].to_s], "A 29-character name is whole, a space after it")
+    t.assert_equal([true, false], [index_of(h, "textobject.inner_single_quote") >= 0, row_of(h, "textobject.inner_single_quote").include?("textobject.inner_single_quote")], "No id column: the row of a 29-character name shows no name")
     # Scenario: A cut description is marked. At 80 columns the label's
-    # column keeps width less 42 cells; a longer description keeps two
-    # cells less and ends in the mark, the name still in its column.
-    h = session("<Space>pcompletion.replace")
-    row = row_of(h, "completion.replace")
-    room = width_of(h) - 42
+    # column keeps the width less the key's 12 cells, the gap of two, and
+    # the inset; a longer description keeps two cells less and ends in the
+    # mark.
+    h = long_session("", "<Space>pplugin.long")
+    row = row_of(h, "plugin.long.go")
+    room = width_of(h) - 13
     label = Carat::Domain::DisplayWidth.cut(row, room).rstrip
     body = label[2, label.length - 2].to_s
-    t.assert_equal([room - 1, true, "Replace the word with completion".start_with?(body[0, body.length - 1].to_s), width_of(h) - 42], [Carat::Domain::DisplayWidth.text_width(label, 0), label.end_with?("\u2026"), true, cell_of(h, "completion.replace", "completion.replace")], "A cut description is marked: cut at a character, its last shown cell the mark, the name in its column")
-    t.assert_equal(false, row_of(h, "completion.replace").include?("Replace the word with completion"), "the cut description is not shown whole")
+    t.assert_equal([room - 1, true, LONG.start_with?(body[0, body.length - 1].to_s)], [Carat::Domain::DisplayWidth.text_width(label, 0), label.end_with?("\u2026"), true], "A cut description is marked: cut at a character, its last shown cell the mark")
+    t.assert_equal(false, row.include?(LONG), "the cut description is not shown whole")
     # Scenario: An ascii cut mark.
-    h = sized("option.icons ascii\n", 24, 80)
-    h.type("<Space>pcompletion.replace")
-    label = Carat::Domain::DisplayWidth.cut(row_of(h, "completion.replace"), width_of(h) - 42).rstrip
+    h = long_session("option.icons ascii\n", "<Space>pplugin.long")
+    label = Carat::Domain::DisplayWidth.cut(row_of(h, "plugin.long.go"), width_of(h) - 13).rstrip
     t.assert_equal([true, false], [label.end_with?(">"), label.include?("\u2026")], "An ascii cut mark: the last shown cell is >")
 
     # An enabled plugin's action is listed with its key and its manifest's
@@ -370,30 +391,30 @@ module EditorPaletteTest
     t.assert_equal(true, row_of(h, "insert.newline").include?("a\u0301b\u0301c\u0301"), "A key with combining marks: every mark stays with its letter")
 
     # Scenario: The selected row's match in PmenuMatchSel. On the
-    # selected window.split row "wsp" marks the w, s, and p of the name,
-    # whose column starts 42 cells before the row's end.
-    h = session("<Space>pwsp")
-    at = index_of(h, "window.split")
-    n = width_of(h) - 42
+    # selected window.vsplit row "vertically" marks the letters of the
+    # description's last word, the rest of the description in
+    # PmenuLabelSel, no cell in PmenuExtra.
+    h = session("<Space>pvertically")
+    at = index_of(h, "window.vsplit")
+    from = row_of(h, "window.vsplit").index("vertically").to_i
     h.type("<C-n>" * at)
-    t.assert_equal([H::POPUP_MENU_MATCH_SELECTED, H::POPUP_MENU_MATCH_SELECTED, H::POPUP_MENU_MATCH_SELECTED, H::POPUP_MENU_EXTRA_SELECTED, H::POPUP_MENU_LABEL_SELECTED], [group_at(h, at, n), group_at(h, at, n + 7), group_at(h, at, n + 8), group_at(h, at, n + 1), group_at(h, at, 2)], "The selected row's match in PmenuMatchSel, the other name characters in PmenuExtraSel, the description in PmenuLabelSel")
-    # Scenario: A matched name's letters in PmenuMatch.
+    t.assert_equal([H::POPUP_MENU_MATCH_SELECTED, H::POPUP_MENU_MATCH_SELECTED, H::POPUP_MENU_LABEL_SELECTED, false], [group_at(h, at, from), group_at(h, at, from + 9), group_at(h, at, 2), extra?(h, at, 0, width_of(h))], "The selected row's match in PmenuMatchSel, the description in PmenuLabelSel")
+    # Scenario: A matched description's letters in PmenuMatch.
     h.type(at == 0 ? "<C-n>" : "<C-p>")
-    t.assert_equal([H::POPUP_MENU_MATCH, H::POPUP_MENU_MATCH, H::POPUP_MENU_MATCH, H::POPUP_MENU_EXTRA, H::POPUP_MENU], [group_at(h, at, n), group_at(h, at, n + 7), group_at(h, at, n + 8), group_at(h, at, n + 1), group_at(h, at, 2)], "A matched name's letters in PmenuMatch, the other name characters in PmenuExtra, the description in Pmenu")
-    # Scenario: A key cell is not the name's. The name's token ends where
-    # its column does, so the key's cells keep Pmenu, PmenuSel on the
-    # selected row.
+    t.assert_equal([H::POPUP_MENU_MATCH, H::POPUP_MENU_MATCH, H::POPUP_MENU, false], [group_at(h, at, from), group_at(h, at, from + 9), group_at(h, at, 2), extra?(h, at, 0, width_of(h))], "A matched description's letters in PmenuMatch, the rest in Pmenu")
+    # Scenario: A key cell is not marked. The key's cells keep Pmenu,
+    # PmenuLabelSel on the selected row.
     h = session("<Space>pwindow.split")
     at = index_of(h, "window.split")
     key = width_of(h) - 12
     h.type("<C-n>" * at)
     selected = [group_at(h, at, key), group_at(h, at, key + 1), group_at(h, at, key - 1)]
     h.type(at == 0 ? "<C-n>" : "<C-p>")
-    t.assert_equal([[H::POPUP_MENU_LABEL_SELECTED, H::POPUP_MENU_LABEL_SELECTED, H::POPUP_MENU_EXTRA_SELECTED], [H::POPUP_MENU, H::POPUP_MENU, H::POPUP_MENU_EXTRA]], [selected, [group_at(h, at, key), group_at(h, at, key + 1), group_at(h, at, key - 1)]], "A key cell is not the name's: the key's cells are drawn in Pmenu and PmenuLabelSel, the name's last cell in PmenuExtra")
+    t.assert_equal([[H::POPUP_MENU_LABEL_SELECTED, H::POPUP_MENU_LABEL_SELECTED, H::POPUP_MENU_LABEL_SELECTED], [H::POPUP_MENU, H::POPUP_MENU, H::POPUP_MENU]], [selected, [group_at(h, at, key), group_at(h, at, key + 1), group_at(h, at, key - 1)]], "A key cell is not marked: the key's cells are drawn in Pmenu and PmenuLabelSel")
     # Scenario: A description match is marked in its column.
     h = session("<Space>pvertically")
     at = index_of(h, "window.vsplit")
-    t.assert_equal([true, false], [marked?(h, at, 0, width_of(h) - 42), marked?(h, at, width_of(h) - 42, width_of(h) - 12)], "A description match is marked in its column, not in the name's")
+    t.assert_equal([true, false], [marked?(h, at, 0, width_of(h) - 12), marked?(h, at, width_of(h) - 12, width_of(h))], "A description match is marked in its column, not in the key's")
     h = session("<Space>p")
     t.assert_equal(false, marked?(h, 0, 0, width_of(h)), "with an empty text nothing is marked")
     # A multibyte query marks whole characters: the one wide character it
@@ -419,7 +440,7 @@ module EditorPaletteTest
       ["the smallest screen without a border", ["option.winborder none\n", 9], [4, "Sp…", -1]],
       ["a text of 14 cells", ["option.winborder none\n", 19], [14, "  Split wind…", -1]],
       ["a text of 23 cells", ["option.winborder none\n", 28], [23, "  Split window", -1]],
-      ["a text of 24 cells keeps the key", ["option.winborder none\n", 29], [24, "  Split wi… ^Ws", 12]]
+      ["a text of 24 cells keeps the key", ["option.winborder none\n", 29], [24, "  Split w…  ^Ws", 12]]
     ]) do |size|
       h = sized(size[0].to_s, 24, size[1].to_i)
       h.type("<Space>pwindow.split")
