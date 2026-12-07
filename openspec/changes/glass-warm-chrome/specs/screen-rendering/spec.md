@@ -68,6 +68,10 @@ The message row SHALL show, in priority order: the command line after ":" in com
 - **WHEN** a message of several lines is shown
 - **THEN** the hit-enter line in the message row is drawn in `Question`
 
+#### Scenario: The hit-enter line starts on the chrome edge
+- **WHEN** a message of several lines is shown
+- **THEN** the hit-enter line starts on col 1, col 0 staying blank, and the bar cursor stands right after its last letter
+
 #### Scenario: Message clears on the next key
 - **WHEN** a message is showing and "l" is pressed
 - **THEN** the message row is blank

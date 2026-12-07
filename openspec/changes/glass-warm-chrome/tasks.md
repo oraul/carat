@@ -41,3 +41,7 @@
 - [x] 9.1 compatibility.md still says visual modes show -- VISUAL -- on the message row (finding: compatibility.md still says visual modes show -- VISUAL -- on the message row) [review] (test: sh tools/glass_warm_review_test.sh visual)
 - [x] 9.2 design.md section 8 and 9 drop order names the removed encoding and omits the percent, and cuts the file from the left (finding: design.md section 8 and 9 drop order names the removed encoding and omits the percent, and cuts the file from the left) [review] (test: sh tools/glass_warm_review_test.sh drop)
 - [x] 9.3 compatibility.md paragraph above the status bar table still lists the encoding as a dim segment (finding: compatibility.md paragraph above the status bar table still lists the encoding as a dim segment) [review] (test: sh tools/glass_warm_review_test.sh encoding)
+
+## 10. Review findings (round 2)
+
+- [ ] 10.1 Hit-enter question is drawn on col 0 against the grid's no-text rule (finding: Hit-enter question is drawn on col 0 against the grid's no-text rule) [review] (test: make test-one T=test/adapters_hit_enter.rb)
