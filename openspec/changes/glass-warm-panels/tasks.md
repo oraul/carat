@@ -21,7 +21,7 @@
 
 ## 4. The explorer row (sprint task 4)
 
-- [ ] 4.1 Mark the explorer's cursor row with the bar, the fill, and a bold file label [sprint 4] (test: make test-one T=test/editor_explorer_cursor_row.rb)
+- [x] 4.1 Mark the explorer's cursor row with the bar, the fill, and a bold file label [sprint 4] (test: make test-one T=test/editor_explorer_cursor_row.rb)
 - [ ] 4.2 Give the current file a bright name only when the cursor is elsewhere [sprint 4] (test: make test-one T=test/editor_explorer_current_name.rb)
 - [ ] 4.3 Keep the cursor row visible in light at 256 colors [sprint 4] (test: make test-one T=test/adapters_explorer_light_row.rb)
 
