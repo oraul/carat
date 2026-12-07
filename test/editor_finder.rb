@@ -193,8 +193,8 @@ module EditorFinderTest
       ["Esc closes the finder", ["<Space>ff<Esc>", 80], [:normal, "", []]],
       ["a backspace on the empty prompt closes it", ["<Space>ff<BS>", 80], [:normal, "", []]],
       # A wide screen shows the preview
-      ["A wide screen shows the preview", ["<Space>ffbet", 120], [:cmdline, "> bet", ["Files 1/3|▎ lib/beta.rb", "lib/beta.rb|b = 2"]]],
-      ["the preview follows the highlight", ["<Space>ff<C-n>", 120], [:cmdline, ">", ["Files 3/3|  docs/guide.md\n▎ lib/alpha.rb\n  lib/beta.rb", "lib/alpha.rb|a = 1"]]],
+      ["A wide screen shows the preview", ["<Space>ffbet", 120], [:cmdline, "> bet", ["Files 1/3|▎ lib/beta.rb", "lib/beta.rb|  b = 2"]]],
+      ["the preview follows the highlight", ["<Space>ff<C-n>", 120], [:cmdline, ">", ["Files 3/3|  docs/guide.md\n▎ lib/alpha.rb\n  lib/beta.rb", "lib/alpha.rb|  a = 1"]]],
       ["no match shows no preview", ["<Space>ffzzz", 120], [:cmdline, "> zzz", ["Files 0/3|No matches  Esc close"]]],
       # Enter with no match keeps the finder open
       ["Enter with no match keeps the finder open", ["<C-p>zzqx<CR>", 80], [:cmdline, "> zzqx", ["Files 0/3|No matches  Esc close"]]],
@@ -206,7 +206,7 @@ module EditorFinderTest
       ["Space f b lists the open buffers", [":e lib/beta.rb<CR><Space>fb", 80], [:cmdline, ">", ["Buffers 2/2|▎ lib/alpha.rb\n  lib/beta.rb"]]],
       # The buffer picker filters and opens the pick (its open row is in the table below)
       ["The buffer picker filters and opens the pick: typing filters", [":e lib/beta.rb<CR><Space>fbalp", 80], [:cmdline, "> alp", ["Buffers 1/2|▎ lib/alpha.rb"]]],
-      ["the buffer picker previews on a wide screen", [":e lib/beta.rb<CR><Space>fb<C-n>", 120], [:cmdline, ">", ["Buffers 2/2|  lib/alpha.rb\n▎ lib/beta.rb", "lib/beta.rb|b = 2"]]],
+      ["the buffer picker previews on a wide screen", [":e lib/beta.rb<CR><Space>fb<C-n>", 120], [:cmdline, ">", ["Buffers 2/2|  lib/alpha.rb\n▎ lib/beta.rb", "lib/beta.rb|  b = 2"]]],
       # Unnamed buffers are not listed
       ["Unnamed buffers are not listed", [":new<CR><Space>fb", 80], [:cmdline, ">", ["Buffers 1/1|▎ lib/alpha.rb"]]],
       # A deleted buffer leaves the buffer picker
@@ -250,14 +250,14 @@ module EditorFinderTest
     opened = float_ids(h)
     h.type("<C-n>")
     t.assert_equal([2, opened[0], opened[1]], [opened.length, float_ids(h)[0], float_ids(h)[1]], "Moving the highlight keeps both floats")
-    t.assert_equal("lib/alpha.rb|a = 1", floats(h)[1], "the kept preview float shows the highlighted file")
+    t.assert_equal("lib/alpha.rb|  a = 1", floats(h)[1], "the kept preview float shows the highlighted file")
 
     # Scenario: A listed path is shown safely, in its row and the preview title.
     files = disk
     files.put("lib/ev\u202Eil.rb", "e = 1\n")
     h = editor_on(files, 120)
     h.type("<Space>ffev")
-    t.assert_equal(["Files 1/4|▎ lib/ev il.rb", "lib/ev il.rb|e = 1"], floats(h), "a path holding U+202E shows it as a space in the row and in the preview title")
+    t.assert_equal(["Files 1/4|▎ lib/ev il.rb", "lib/ev il.rb|  e = 1"], floats(h), "a path holding U+202E shows it as a space in the row and in the preview title")
 
     # Scenario: The preview closes and returns.
     h = editor_on(disk, 120)
@@ -268,7 +268,7 @@ module EditorFinderTest
     h.type("<BS><BS><BS>")
     back = float_ids(h)
     t.assert_equal([1, opened[0], 2, opened[0]], [gone.length, gone[0], back.length, back[0]], "The preview closes and returns beside the list float the finder opened with")
-    t.assert_equal("docs/guide.md|guide", floats(h)[1], "the returned preview shows the highlighted file")
+    t.assert_equal("docs/guide.md|  guide", floats(h)[1], "the returned preview shows the highlighted file")
 
     # Scenario: A resize opens the floats at the new size.
     h = editor_on(disk, 120)

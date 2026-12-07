@@ -621,14 +621,22 @@ module Carat
 
         # The highlighted file's preview rows: for a grep row the stored
         # lines around its line, its line marked as the list marks the
-        # highlight; for a file its first rows, read from the disk.
+        # highlight; for a file its first rows, read from the disk, each
+        # after SPACE, the empty bar column and the space, so the text
+        # stands where the grep preview's text does (design section 9).
         #: (Carat::PluginApi::Host, Integer) -> Array[String]
         def preview_lines(host, height)
           return @index.preview(@matches[@selected], height, MARK, SPACE) if grep?
           read = host.read_file(PluginApi::Paths.absolute(@root, selected_path), height)
           lines = read.ok ? read.lines : [read.message]
           lines = [""] if lines.empty?
-          lines
+          shifted = Grep.no_strings
+          i = 0
+          while i < lines.length
+            shifted << SPACE + lines[i]
+            i += 1
+          end
+          shifted
         end
 
         #: (Integer, Integer, Integer, String) -> PluginApi::FloatOptions
