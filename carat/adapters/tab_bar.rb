@@ -153,15 +153,17 @@ module Carat
       # each title between spaces, the shown one bright (SidebarProject)
       # and the others dim (SidebarBranch), with no fill, on the sidebar's
       # layer when lifted (a sidebar, not the panel). The titles are the
-      # strings the slot holds, so nothing is allocated.
-      #: (Domain::Frame, Integer, Integer, Integer, Array[String], String, bool) -> void
-      def paint_views(frame, row, from, to, views, shown, lifted)
+      # strings the slot holds, so nothing is allocated. flush starts the
+      # first title at from itself, with no space before it, so a panel's
+      # title stands on the column of its rows.
+      #: (Domain::Frame, Integer, Integer, Integer, Array[String], String, bool, bool) -> void
+      def paint_views(frame, row, from, to, views, shown, lifted, flush)
         frame.blank(row, from, to)
         c = from
         k = 0
         while k < views.length && c < to
           hl = views[k] == shown ? Domain::Highlight::SIDEBAR_PROJECT : Domain::Highlight::SIDEBAR_BRANCH
-          c = frame.put_within(row, c, " ", hl, to)
+          c = frame.put_within(row, c, " ", hl, to) unless flush && k == 0
           c = frame.put_within(row, c, views[k], hl, to)
           c = frame.put_within(row, c, " ", hl, to)
           k += 1

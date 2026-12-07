@@ -825,7 +825,7 @@ module Carat
           @chrome << row
           return
         end
-        @tab_bar.paint_views(frame, row, x, limit, slot.views, window.buffer.title, slot.side != :bottom)
+        @tab_bar.paint_views(frame, row, x, limit, slot.views, window.buffer.title, slot.side != :bottom, slot.side == :right)
         @repainted[row] = 1 if @floating
         @chrome << row
       end

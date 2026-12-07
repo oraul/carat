@@ -272,13 +272,13 @@ module AdaptersTabBarTest
       bar.bare = mode[1] == true
       views = ["list", "other"]
       frame = D::Frame.new(rows: 1, cols: 20)
-      bar.paint_views(frame, 0, 0, 14, views, "list", true)
+      bar.paint_views(frame, 0, 0, 14, views, "list", true, false)
       t.assert_equal([" list  other", layer + H::SIDEBAR_PROJECT, layer + H::SIDEBAR_PROJECT, layer + H::SIDEBAR_PROJECT, layer + H::SIDEBAR_BRANCH, layer + H::SIDEBAR_BRANCH, layer + H::NORMAL], [frame.row_text(0), frame.cell(0, 0).hl, frame.cell(0, 1).hl, frame.cell(0, 4).hl, frame.cell(0, 7).hl, frame.cell(0, 11).hl, frame.cell(0, 13).hl], "a sidebar's header of two views: the shown title bright, the other dim, no fill: #{mode[0]}")
       frame = D::Frame.new(rows: 1, cols: 20)
-      bar.paint_views(frame, 0, 0, 14, views, "other", false)
+      bar.paint_views(frame, 0, 0, 14, views, "other", false, false)
       t.assert_equal([" list  other", H::SIDEBAR_BRANCH, H::SIDEBAR_PROJECT, H::NORMAL], [frame.row_text(0), frame.cell(0, 1).hl, frame.cell(0, 7).hl, frame.cell(0, 13).hl], "the panel's header is on no layer and the shown view follows the buffer: #{mode[0]}")
       frame = D::Frame.new(rows: 1, cols: 20)
-      bar.paint_views(frame, 0, 0, 5, views, "list", true)
+      bar.paint_views(frame, 0, 0, 5, views, "list", true, false)
       t.assert_equal(" list", frame.row_text(0), "a header is cut at the edge: #{mode[0]}")
     end
     bar.bare = false
