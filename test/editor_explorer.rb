@@ -59,13 +59,25 @@ module EditorExplorerTest
     h
   end
 
-  # The lines of the tree's buffer, [] when it is not listed.
+  # The lines of the tree's buffer, [] when it is not listed, the line of
+  # the current file, the buffer's marked row, shown with a bar in its
+  # marker column: the buffer's text leaves that column blank, and the
+  # presenter draws the bar on the cursor's row alone.
   def self.tree_lines(h)
     s = h.assembly.buffers
     i = 0
     while i < s.count
       b = s.buffer_at(i)
-      return b.lines if b.title == "explorer"
+      if b.title == "explorer"
+        out = []
+        j = 0
+        while j < b.lines.length
+          line = b.lines[j]
+          out << (j == b.marked_row ? "|" + line[1, line.length - 1].to_s : line)
+          j += 1
+        end
+        return out
+      end
       i += 1
     end
     []
@@ -405,7 +417,7 @@ module EditorExplorerTest
     t.table([
       ["ascii", "ascii", [" > docs", " > lib", "|m a.md", " r b.rb"]],
       ["unicode", "unicode", [" ▸ docs", " ▸ lib", "▎¶ a.md", " ◊ b.rb"]],
-      ["nerd", "nerd", [" \u{F07B} docs", " \u{F07B} lib", "\u{F054}\u{E73E} a.md", " \u{E791} b.rb"]]
+      ["nerd", "nerd", [" \u{F07B} docs", " \u{F07B} lib", "\u{258E}\u{E73E} a.md", " \u{E791} b.rb"]]
     ]) do |set|
       h = editor_on("a.md", config_with(set.to_s, ""))
       h.type(" e")
@@ -437,15 +449,15 @@ module EditorExplorerTest
     t.assert_equal([" proj", " ▸ docs"], [h.row(0)[0, 30].rstrip, h.row(1)[0, 30].rstrip], "the tree starts at the root's entries: the first tree row is the first directory, the head above it names the project")
     t.assert_equal(["▸ docs", "▸ lib"], [tree_lines(h)[0].strip, tree_lines(h)[1].strip], "no line of the tree repeats the root")
 
-    # Scenario "The current row is a full-width highlight": the current
-    # file's row is PmenuLabelSel across the tree window with the bar in
+    # Scenario "The current row is a full-width highlight": the cursor's row
+    # is PmenuLabelSel across the tree window with the bar in
     # PmenuMarkSel, the others stay on the panel.
     t.assert_equal(["▎", H::POPUP_MENU_MARK_SELECTED, H::POPUP_MENU_LABEL_SELECTED, H::POPUP_MENU_LABEL_SELECTED, H::NORMAL, H::NORMAL], [h.row(3)[0, 1], H.base(h.frame.hl_at(3, 0)), H.base(h.frame.hl_at(3, 10)), H.base(h.frame.hl_at(3, 29)), H.base(h.frame.hl_at(4, 10)), H.base(h.frame.hl_at(2, 29))], "the current row is a full-width highlight with the bar in its first cell, the other rows are not")
     t.assert_equal([H::SIDEBAR_LAYER + H::POPUP_MENU_LABEL_SELECTED, H::SIDEBAR_LAYER + H::POPUP_MENU_LABEL_SELECTED, H::NORMAL], [h.frame.hl_at(3, 29), h.frame.hl_at(3, 30), H.base(h.frame.hl_at(3, 31))], "the highlight keeps the sidebar's layer and runs over the edge cell, then ends")
     h.type("<C-w>l:e b.rb<CR>")
-    t.assert_equal([" ", "▎", H::POPUP_MENU_LABEL_SELECTED, H::NORMAL], [h.row(3)[0, 1], h.row(4)[0, 1], H.base(h.frame.hl_at(4, 10)), H.base(h.frame.hl_at(3, 10))], "The highlight follows the current file: it moves to the file that becomes current")
+    t.assert_equal([" ", " ", H::SIDEBAR_LAYER + H::SIDEBAR_PROJECT, H::SIDEBAR_LAYER], [h.row(3)[0, 1], h.row(4)[0, 1], h.frame.hl_at(4, 3), h.frame.hl_at(3, 3)], "The current file's bright name follows the file that becomes current, with no bar while the tree is out of focus")
     h.type("<C-w>h")
-    t.assert_equal(H::POPUP_MENU_LABEL_SELECTED, H.base(h.frame.hl_at(4, 10)), "and stays on its row with the tree focused, the cursor line under it")
+    t.assert_equal(["▎", H::POPUP_MENU_MARK_SELECTED, H::POPUP_MENU_LABEL_SELECTED, H::SIDEBAR_LAYER + H::SIDEBAR_PROJECT], [h.row(3)[0, 1], H.base(h.frame.hl_at(3, 0)), H.base(h.frame.hl_at(3, 10)), h.frame.hl_at(4, 3)], "and the cursor's row takes the bar and the fill with the tree focused, the current file keeping its bright name")
 
     h = editor_on("a.md", config_with("ascii", ""))
     h.type(" e")

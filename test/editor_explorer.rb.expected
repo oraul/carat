@@ -148,8 +148,8 @@ ok   the tree starts at the root's entries: the first tree row is the first dire
 ok   no line of the tree repeats the root
 ok   the current row is a full-width highlight with the bar in its first cell, the other rows are not
 ok   the highlight keeps the sidebar's layer and runs over the edge cell, then ends
-ok   The highlight follows the current file: it moves to the file that becomes current
-ok   and stays on its row with the tree focused, the cursor line under it
+ok   The current file's bright name follows the file that becomes current, with no bar while the tree is out of focus
+ok   and the cursor's row takes the bar and the fill with the tree focused, the current file keeping its bright name
 ok   the tree has no line numbers and no separator glyph at its right, a blank cell of its darker layer, and no tilde under its rows
 ok   the left slot's one view has no explorer title: its first row reads the project, the tree starts under it at the root's first entry
 ok   the tree lists both names

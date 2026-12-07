@@ -202,10 +202,10 @@ ok   its one-cell sign column still shows
 ok   A sidebar beside the editor draws no separator glyph: a blank cell of the sidebar's layer, the editor's own gutter after it
 ok   the sidebar's text and blank rows are in its layer, the editor's rows past the end are not
 ok   the current sidebar's cursor row is a selected row on the sidebar's layer, never lifted twice, its other rows on the sidebar's
-ok   the marked row is a full-width highlight with the bar in its first cell and a bold label after it, ending at the window's edge
-ok   the highlight wins over the cursor-line layer
+ok   the marked row keeps only a bright name: no bar, no fill, the blank cells and the sign as they were
+ok   the cursor's selected row wins over the bright name
 ok   clearing the mark repaints the row plain, its sign cell as it was
-ok   Under NO_COLOR the bar and the bold label are drawn
+ok   Under NO_COLOR the name keeps its group
 ok   two editor splits keep the glyph in WinSeparator, the sidebar's edge stays a blank cell
 ok   NO_COLOR keeps the glyph at the sidebar's edge
 ok   16 colors keep the glyph at the sidebar's edge

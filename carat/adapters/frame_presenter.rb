@@ -710,8 +710,9 @@ module Carat
               else
                 paint_list_row(frame, frame_row, x, width, surface)
               end
+            elsif here
+              paint_current_name(frame, frame_row, x, width, surface)
             end
-            paint_marked_row(frame, frame_row, x, width, surface) if here
             # A row painted after the highlighting budget stopped misses
             # matches, so its stamp is one no frame draws and the next
             # frame, with a fresh budget, paints it again.
@@ -951,15 +952,18 @@ module Carat
         frame.put_code(frame_row, x, @bar, 1, Domain::Highlight::POPUP_MENU_MARK_SELECTED + surface) if free
       end
 
-      # Draws the row a plugin marked in its scratch buffer as the current
-      # entry (design sections 5 and 8): the bar in its first cell in
-      # PmenuMarkSel and the rest of the row, the label, in PmenuLabelSel,
-      # bold over the selection fill; under NO_COLOR too, which keeps the
-      # bar and the weight. Both groups carry the window's layer.
+      # Gives the name of the row a plugin marked in its scratch buffer as
+      # the current entry, while the cursor stands elsewhere, the bright
+      # group of the sidebar's head: the cells of the row after its first
+      # that hold text in the plain group of the window, so the icon and
+      # the git letter keep their colour. No bar, no fill, no bold.
       #: (Domain::Frame, Integer, Integer, Integer, Integer) -> void
-      def paint_marked_row(frame, frame_row, x, width, surface)
-        frame.fill(frame_row, x + 1, x + width, Domain::Highlight::POPUP_MENU_LABEL_SELECTED + surface)
-        frame.fill(frame_row, x, x + 1, Domain::Highlight::POPUP_MENU_MARK_SELECTED + surface)
+      def paint_current_name(frame, frame_row, x, width, surface)
+        c = x + 1
+        while c < x + width
+          frame.set_hl(frame_row, c, Domain::Highlight::SIDEBAR_PROJECT + surface) if frame.hl_at(frame_row, c) == surface && frame.code_at(frame_row, c) != 32
+          c += 1
+        end
       end
 
       # Whether a row's tokens hold the folder icon's group: the tree row of

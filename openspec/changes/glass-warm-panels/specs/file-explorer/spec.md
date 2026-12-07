@@ -23,7 +23,7 @@ With no `plugin.explorer.width` above 0, the tree window SHALL open at clamp(col
 - **THEN** the tree window is 30 cells wide
 
 ### Requirement: The cursor row is the explorer's marked row
-The tree SHALL draw its cursor row, while the tree has the focus and the row holds an entry, as a list's selected row: the bar glyph in its first cell (col 0) in PmenuMarkSel, the selection fill over the whole panel row, the sidebar's edge cell included, and the label in PmenuLabelSel, bold, for a file, in PmenuSel, regular, for a folder. The icon and the git letter SHALL lose their colour to the label. An empty-folder sentence and a tree out of focus SHALL take no bar and no fill.
+The tree SHALL draw its cursor row, while the tree has the focus and the row holds an entry, as a list's selected row: the bar glyph in its first cell (col 0) in PmenuMarkSel, the selection fill over the whole panel row, the sidebar's edge cell included, and the label in PmenuLabelSel, bold, for a file, in PmenuSel, regular, for a folder. The icon and the git letter SHALL lose their colour to the label. An empty-folder sentence and a tree out of focus SHALL take no bar and no fill. The text of a tree line SHALL leave its marker column blank, and the current file's line SHALL be marked with `mark_scratch_row` only.
 
 #### Scenario: The cursor row takes the bar, the fill, and a bold file label
 - **WHEN** the tree is focused with its cursor on a file at 80, 120, and 160 columns
@@ -36,3 +36,10 @@ The tree SHALL draw its cursor row, while the tree has the focus and the row hol
 #### Scenario: The cursor row and the current file are one row
 - **WHEN** the cursor moves onto the current file
 - **THEN** that row takes the bar, the fill, and the bold label, and the row the cursor left has none of them
+
+### Requirement: The current file keeps only a bright name
+While the cursor stands on another row, or the tree is out of focus, the row of the current file SHALL draw no bar, no fill, and no bold: the cells of its text in the plain group SHALL take SidebarProject, the head's bright group, the icon and the git letter keeping their colour. With the cursor on that row, the cursor row's rule SHALL apply.
+
+#### Scenario: The current file keeps only a bright name
+- **WHEN** the tree is open on b.rb and the cursor is on a.md, or the tree is out of focus
+- **THEN** the cells of the name b.rb are SidebarProject on the sidebar layer, col 0 is blank, and no cell of the row holds a selection fill

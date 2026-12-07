@@ -5,13 +5,13 @@ require_relative "../carat/testing"
 # with every other test in one program; the guard at the end runs it when
 # the file is compiled on its own (make test-one).
 #
-# The explorer's row fills cover the sidebar's edge cell (docs/design.md
+# The explorer's row fill covers the sidebar's edge cell (docs/design.md
 # section 8: the current row is a full-width highlight): the cursor row's
-# selection fill and the marked row's selection fill (the current file),
-# PmenuLabelSel over the sidebar layer, run from col 0 to the edge cell,
-# cols 0 to w at the width rule, with no one-cell notch; a row with no fill
-# leaves its edge cell on the panel tone. Checked at 80 by 24, 120 by 36,
-# and 160 by 48.
+# selection fill (PmenuLabelSel over the sidebar layer) runs from col 0 to
+# the edge cell, cols 0 to w at the width rule, with no one-cell notch; the
+# current file, with the cursor elsewhere, and every other row leave their
+# edge cell on the panel tone. Checked at 80 by 24, 120 by 36, and 160 by
+# 48.
 module AdaptersRowFillExplorerTest
   D = Carat::Domain
   H = D::Highlight
@@ -57,13 +57,13 @@ module AdaptersRowFillExplorerTest
       t.assert_equal(true, h.frame.hl_at(2, w + 1) < H::COUNT, "the fill stops at the edge cell: the code window takes none at #{cols}")
     end
 
-    # Scenario: The selection fill runs over the edge cell.
+    # Scenario: The current file takes no fill.
     sizes.each do |size|
       h = session(size[0], size[1])
       w = size[2]
       cols = size[1]
-      fill = H::SIDEBAR_LAYER + H::POPUP_MENU_LABEL_SELECTED
-      t.assert_equal([fill, fill, fill], cells(h, 3, w - 2, 3), "the current file's selection fill runs over the edge cell, col #{w}, at #{cols}")
+      plain = H::SIDEBAR_LAYER
+      t.assert_equal([plain, plain, plain], cells(h, 3, w - 2, 3), "the current file has no fill, its edge cell, col #{w}, on the panel tone, at #{cols}")
     end
 
     # Scenario: A row with no fill keeps its edge cell on the panel tone.

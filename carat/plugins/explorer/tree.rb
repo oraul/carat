@@ -194,21 +194,19 @@ module Carat
           FileIcons.name_for(n.name, n.directory, expanded?(n.path), n.symlink)
         end
 
-        # The lines: a marker column holding the current icon on the marked
-        # entry, two spaces per level below the first, the icon, a space,
+        # The lines: a marker column, a space the presenter draws the cursor
+        # row's bar over, two spaces per level below the first, the icon, a space,
         # and the name, then the git mark in the last cell when it has one.
         #: (PluginApi::Host) -> Array[String]
         def lines(host)
           out = []
-          current = host.icon("current").text
           i = 0
           while i < @nodes.length
             n = node(i)
-            mark = n.path == @marked ? current : " "
             icon = host.icon(icon_name(i)).text
             sign = git_mark(i)
             name = sign == GitState::MARKER ? GitState.shown(n.name) : n.name
-            out << GitState.place(mark + ("  " * n.depth) + icon + " " + name, sign, @width)
+            out << GitState.place(" " + ("  " * n.depth) + icon + " " + name, sign, @width)
             i += 1
           end
           out
