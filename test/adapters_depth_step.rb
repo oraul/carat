@@ -13,6 +13,8 @@ require_relative "../carat/testing"
 # colors draw no step. Checked on the float painter alone and on the
 # finder and the palette at 80 by 24, 120 by 36, and 160 by 48, rows and
 # columns 0-based.
+# Scenario: No step without colors.
+# Scenario: The step lies under the finder.
 module AdaptersDepthStepTest
   D = Carat::Domain
   H = D::Highlight

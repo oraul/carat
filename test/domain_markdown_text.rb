@@ -4,6 +4,7 @@ require_relative "../carat/testing"
 # The test is this module's main. test/runner/run_all.rb runs it by name
 # with every other test in one program; the guard at the end runs it when
 # the file is compiled on its own (make test-one).
+# Scenario: A wrapped bullet keeps its bullet with its text.
 module DomainMarkdownTextTest
   D = Carat::Domain
 

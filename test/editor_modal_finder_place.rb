@@ -10,6 +10,7 @@ require_relative "../carat/testing"
 # border on rows - 4 so a dimmed code row is free above and below, the box
 # min(cols - 2, 140) wide and centred by floor. Checked on the drawn boxes
 # at 80 by 24, 120 by 36, and 160 by 48, rows and columns 0-based.
+# Scenario: The finder stands on row 2 at every size.
 module EditorModalFinderPlaceTest
   ROOT = "/p"
 

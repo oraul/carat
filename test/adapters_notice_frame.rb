@@ -11,6 +11,8 @@ require_relative "../carat/testing"
 # closed by one `╰──╯` row, never a `╰──╯` over a `╭──╮`. The width is
 # min(widest + 4, 60, floor(cols / 2)): columns 39 to 78 at 80 by 24, 59
 # to 118 at 120 by 36, 99 to 158 at 160 by 48, rows and columns 0-based.
+# Scenario: Three notices share one frame.
+# Scenario: A long notice caps the frame.
 module AdaptersNoticeFrameTest
   D = Carat::Domain
 

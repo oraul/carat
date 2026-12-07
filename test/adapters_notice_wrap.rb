@@ -11,6 +11,7 @@ require_relative "../carat/testing"
 # short and its trailing blanks trimmed before the mark; a text of three
 # rows or fewer ends in no mark. Checked at 80 by 24, 120 by 36, and 160
 # by 48 with the frame 40, 60, and 60 cells wide.
+# Scenario: A long notice wraps and ends in a mark.
 module AdaptersNoticeWrapTest
   D = Carat::Domain
   H = Carat::Domain::Highlight

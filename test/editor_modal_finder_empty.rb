@@ -10,6 +10,9 @@ require_relative "../carat/testing"
 # width, the join `┬` on the top border and `┴` on the bottom, the
 # preview pane empty. Checked on the drawn cells at 120 by 36 and 160 by
 # 48; an 80-column screen has no preview, so its frame is the list's own.
+# Scenario: The finder keeps its frame with no match.
+# Scenario: The grep picker keeps its frame while idle.
+# Scenario: An empty result shows no preview.
 module EditorModalFinderEmptyTest
   ROOT = "/p"
   SPACE = 32

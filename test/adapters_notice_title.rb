@@ -10,6 +10,7 @@ require_relative "../carat/testing"
 # border row with a blank on each side, its cells on the float's own
 # fill (the group's FLOAT_LAYER form), never on the screen's; all in
 # Normal when plain. Checked at 80 by 24, 120 by 36, and 160 by 48.
+# Scenario: The title is on the float.
 module AdaptersNoticeTitleTest
   D = Carat::Domain
   H = Carat::Domain::Highlight

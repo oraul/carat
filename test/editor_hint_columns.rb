@@ -13,6 +13,8 @@ require_relative "../carat/plugins/explorer/plugin"
 # at most colw - key - 4 cells, so two cells stay free before the next
 # column; the dock's bottom border on rows - 3. Checked on the drawn cells
 # at 80 by 24, 120 by 36, and 160 by 48, rows and columns 0-based.
+# Scenario: The columns of the leader.
+# Scenario: A key is right-aligned in its column.
 module EditorHintColumnsTest
   # An editor of the size on a.txt with the project lines, the explorer
   # and hello plugins, the keys typed, then one wait with no key.
