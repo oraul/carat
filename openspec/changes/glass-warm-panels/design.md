@@ -13,3 +13,7 @@ The explorer's and the git panel's own option defaults become 0, "the rule"; a p
 ## Side panels and lists (themes 2 to 7)
 
 Painter constants and placement rules only. The presenter's row fills start on the sidebar's edge cell, the bar stays on the cursor row alone in every list, a label is cut with the dim `…` right after its last kept character, and the palette builds its carat-notation keys once when it opens. Each theme states its own design in this file when it starts.
+
+## The row fills (theme 2)
+
+The sidebar's edge cell is a layout separator column, painted after the windows as a blank cell of the sidebar layer. On the sidebar's own text rows it now takes the fill of the cell beside it: the cursor-line layer when that cell holds the cursor row's fill, the selection fill (PmenuLabelSel over the sidebar layer) when it holds a marked row's, the panel tone otherwise, so the highlight runs from the edge cell over the whole panel row, col 0 to w for the explorer, cols - w - 1 to the last column for the right-hand git panel. The header row above the text and the rows below it keep the panel tone. An empty-state row, one dim sentence (a single comment-group token over the whole line), takes no cursor-row fill: it keeps the sidebar layer under the cursor, so it never reads as a selected row. No plugin API changes; the rule reads what the presenter already holds.
