@@ -17,7 +17,7 @@
 - [x] 3.1 Put the git panel's title on the rows' column [sprint 3] (test: make test-one T=test/editor_git_panel_title.rb)
 - [x] 3.2 Stand the git letters in one coloured column at cols - 2 [sprint 3] (test: make test-one T=test/editor_git_panel_letters.rb)
 - [x] 3.3 Mark the git panel's cursor row with the bar, the fill, and a bold label [sprint 3] (test: make test-one T=test/editor_git_panel_cursor.rb)
-- [ ] 3.4 Group the git panel's entries under Staged and Changes in sentence case [sprint 3] (test: make test-one T=test/editor_git_panel_groups.rb)
+- [x] 3.4 Group the git panel's entries under Staged and Changes in sentence case [sprint 3] (test: make test-one T=test/editor_git_panel_groups.rb)
 
 ## 4. The explorer row (sprint task 4)
 
