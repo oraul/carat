@@ -15,6 +15,10 @@ module Carat
       # state in columns as safe text (SafeText), a name or an image cut
       # to a cap with an ellipsis. The text of a container is untrusted:
       # an escape, U+202E, or a byte that is not UTF-8 never reaches a row.
+      # s, x, and r in the panel start, stop, and restart the container of the
+      # cursor's row, a host request that takes its id and the verb alone,
+      # and when the task ends the result is shown as a message and the list
+      # is read again; R reads the list again and q closes the panel.
       class Plugin < Carat::PluginApi::Plugin
         NAME = "containers"
         TITLE = "containers"
@@ -26,6 +30,9 @@ module Carat
         # @rbs @host: Carat::PluginApi::Host?
         # @rbs @task: Integer
         # @rbs @ids: Array[String]
+        # @rbs @names: Array[String]
+        # @rbs @doing: Hash[Integer, String]
+        # @rbs @listed: bool
 
         #: () -> void
         def initialize
@@ -33,6 +40,10 @@ module Carat
           @task = 0
           @ids = [""]
           @ids.clear
+          @names = [""]
+          @names.clear
+          @doing = {}
+          @listed = false
         end
 
         # Returns the manifest: default bindings and options are
@@ -44,7 +55,12 @@ module Carat
             version: "0.1.0",
             api_version: Carat::PluginApi::VERSION,
             actions: {
-              "plugin.containers.panel" => "Open the containers panel listing each container's name, image, and state"
+              "plugin.containers.panel" => "Open the containers panel listing each container's name, image, and state",
+              "plugin.containers.refresh" => "List the containers again",
+              "plugin.containers.start" => "Start the container under the cursor",
+              "plugin.containers.stop" => "Stop the container under the cursor",
+              "plugin.containers.restart" => "Restart the container under the cursor",
+              "plugin.containers.close" => "Close the containers panel"
             },
             commands: { "Containers" => "" },
             bindings: ["keymap.normal <leader>cc plugin.containers.panel"],
@@ -64,13 +80,20 @@ module Carat
         def deactivate
           @host = nil
           @task = 0
+          @doing.clear
         end
 
         #: (String, Carat::PluginApi::Context) -> void
         def on_action(name, context)
           host = @host
           return if host.nil?
-          start(host) if name == "plugin.containers.panel"
+          case name
+          when "plugin.containers.panel", "plugin.containers.refresh" then start(host)
+          when "plugin.containers.start" then control(host, "start", context.row)
+          when "plugin.containers.stop" then control(host, "stop", context.row)
+          when "plugin.containers.restart" then control(host, "restart", context.row)
+          when "plugin.containers.close" then close(host)
+          end
         end
 
         #: (Carat::PluginApi::Command) -> void
@@ -80,11 +103,32 @@ module Carat
           start(host)
         end
 
-        # The list arrived: the panel shows it.
+        # The panel window's own keys, as keymap lines; the rest fall
+        # through to the normal keymap. Public so the docs test reads the
+        # keys it must find a row for.
+        #: () -> Array[String]
+        def panel_keymap
+          ["keymap.normal s plugin.containers.start", "keymap.normal x plugin.containers.stop", "keymap.normal r plugin.containers.restart", "keymap.normal R plugin.containers.refresh", "keymap.normal q plugin.containers.close"]
+        end
+
+        # The list arrived, or a start, a stop, or a restart ended: the panel
+        # shows the list, or the action's result is shown and the list is
+        # read again.
         #: (Carat::PluginApi::TaskResult) -> void
         def on_task(result)
           host = @host
           return if host.nil?
+          if @doing.key?(result.id)
+            label = @doing[result.id].to_s
+            @doing.delete(result.id)
+            if result.ok
+              host.message("containers: #{label}: done", false)
+            else
+              host.message("containers: #{label}: #{SafeText.of(result.message)}", true)
+            end
+            start(host) if @listed
+            return
+          end
           return unless result.id == @task
           @task = 0
           show(host, result.text) if result.ok
@@ -102,6 +146,28 @@ module Carat
           @task = response.number if response.ok
         end
 
+        # Asks the host to start, stop, or restart the container of the
+        # panel's row; a row of no container does nothing.
+        #: (Carat::PluginApi::Host, String, Integer) -> void
+        def control(host, verb, row)
+          return if row < 0 || row >= @ids.length
+          response = host.control_container(verb, @ids[row].to_s)
+          if response.ok
+            @doing[response.number] = "#{verb} #{@names[row]}"
+          else
+            host.message("containers: #{SafeText.of(response.message)}", true)
+          end
+        end
+
+        # Closes the panel and any list in flight for it.
+        #: (Carat::PluginApi::Host) -> void
+        def close(host)
+          @listed = false
+          host.cancel_task(@task) if @task > 0
+          @task = 0
+          host.close_scratch(TITLE)
+        end
+
         # Opens or refreshes the panel with a row a container of the text.
         #: (Carat::PluginApi::Host, String) -> void
         def show(host, text)
@@ -112,6 +178,7 @@ module Carat
           states = [""]
           states.clear
           @ids.clear
+          @names.clear
           at = 0
           size = text.bytesize
           while at < size
@@ -120,6 +187,7 @@ module Carat
             if fields.length == 4
               @ids << fields[0].to_s
               names << cut(SafeText.of(fields[1].to_s), NAME_CELLS)
+              @names << names[names.length - 1].to_s
               images << cut(SafeText.of(fields[2].to_s), IMAGE_CELLS)
               states << SafeText.of(fields[3].to_s)
             end
@@ -134,7 +202,8 @@ module Carat
             lines << "#{pad(names[i].to_s, name_width)}#{GAP}#{pad(images[i].to_s, image_width)}#{GAP}#{states[i]}"
             i += 1
           end
-          opened = host.open_scratch(TITLE, panel_side(host), panel_size(host), lines, [])
+          @listed = true
+          opened = host.open_scratch(TITLE, panel_side(host), panel_size(host), lines, panel_keymap)
           host.message(opened.message, true) unless opened.ok || opened.message.empty?
         end
 
