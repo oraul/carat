@@ -36,3 +36,8 @@
 
 - [x] 7.1 Comments of band and band_line are laid out raggedly (finding: Comments of band and band_line are laid out raggedly) [review] (test: sh tools/code_band_docs_test.sh layout)
 - [x] 7.2 test/domain_reading_item_end.rb is listed under Window tests (finding: test/domain_reading_item_end.rb is listed under Window tests) [review] (test: sh tools/code_band_docs_test.sh map)
+
+## 8. Review round 3
+
+- [ ] 8.1 A column-0 fence leaves item_column set, so a later indented fence is read as the item's block (finding: A column-0 fence leaves item_column set, so a later indented fence is read as the item's block) [review] (test: make test-one T=test/domain_reading_item_fence.rb)
+- [ ] 8.2 The row comment says the page's band holds its code from cell 4 but the table expects 6 (finding: The row comment says the page's band holds its code from cell 4 but the table expects 6) [review] (test: sh tools/code_band_docs_test.sh rowcomment)
