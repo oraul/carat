@@ -31,7 +31,7 @@
 
 ## 4. The Dockerfile type (sprint task 4)
 
-- [ ] 4.1 Detect Dockerfile, Containerfile, their suffixed names, and .dockerfile, and set filetype=dockerfile [sprint 4] (test: make test-one T=test/domain_filetype_dockerfile.rb)
+- [x] 4.1 Detect Dockerfile, Containerfile, their suffixed names, and .dockerfile, and set filetype=dockerfile [sprint 4] (test: make test-one T=test/domain_filetype_dockerfile.rb)
 - [ ] 4.2 Color instructions, comments, strings, and variables with a tokenizer walking bytes [sprint 4] (test: make test-one T=test/plugins_dockerfile_tokens.rb)
 - [ ] 4.3 Carry a continuation and a here-document in the line state [sprint 4] (test: make test-one T=test/plugins_dockerfile_state.rb)
 - [ ] 4.4 Register the plugin, the # comment marker, and the docs and spec rows [sprint 4] (test: make test-one T=test/editor_dockerfile.rb)
