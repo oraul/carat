@@ -19,7 +19,7 @@
 - [x] 2.2 List the containers in a bottom panel through safe text [sprint 2] (test: make test-one T=test/editor_containers_panel.rb)
 - [x] 2.3 Start, stop, and restart the row's container and refresh at the task's end [sprint 2] (test: make test-one T=test/editor_containers_actions.rb)
 - [x] 2.4 Answer an empty list and no tool with a row [sprint 2] (test: make test-one T=test/editor_containers_empty.rb)
-- [ ] 2.5 Leave keys handled and frames drawn while the port is slow [sprint 2] (test: make test-one T=test/editor_containers_slow.rb)
+- [x] 2.5 Leave keys handled and frames drawn while the port is slow [sprint 2] (test: make test-one T=test/editor_containers_slow.rb)
 - [ ] 2.6 Give each command, key, and option of the plugin a docs row and a table-driven test [sprint 2] (test: make test-one T=test/plugins_containers_table.rb)
 
 ## 3. The containers' logs (sprint task 3)
