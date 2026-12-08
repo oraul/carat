@@ -64,15 +64,13 @@ module Carat
         start < MIN_MARGIN ? MIN_MARGIN : start
       end
 
-      # The last column of a code band whose widest code row is code cells:
-      # BAND_HANG cells past the code or the measure, whichever is wider,
+      # The last column of a code band: BAND_HANG cells past the measure,
       # never past the column 3 cells from the window's right edge (the
       # figure width, which is the window less 4, and 1), and never left of
-      # the margin.
-      #: (Integer) -> Integer
-      def band_end(code)
-        wide = code > measure ? code : measure
-        last = margin + wide + BAND_HANG - 1
+      # the margin. Every band ends here, whatever its widest code row.
+      #: () -> Integer
+      def band_end
+        last = margin + measure + BAND_HANG - 1
         edge = figure + 1
         last = edge if last > edge
         last < margin ? margin : last

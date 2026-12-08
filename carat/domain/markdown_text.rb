@@ -84,6 +84,7 @@ module Carat
       MARKER_INDENT = 16
       CODE_INDENT = 2
       BAND_LEAD = 2
+      LABEL_GAP = 2
       WRAP_MARK = "↪"
       ASCII_WRAP_MARK = ">"
       NO_LABEL = "code"
@@ -590,34 +591,29 @@ module Carat
 
       # Draws the fenced block whose first row is row into out as a band:
       # a row for each code row, a blank row of the band for a blank line
-      # inside the block, and no row above or below it (band_line). The
-      # band runs from the surface's band_start to its band_end for the
-      # block's widest code row, so the reading page, which keeps the rows of
+      # inside the block, and no row above or below it (band_line). Every
+      # band runs from the surface's band_start to its band_end, whatever
+      # its widest code row, so the reading page, which keeps the rows of
       # a band where they stand (place), hangs it BAND_LEAD cells into the
       # margin when the margin has them and the code stands at the prose
-      # column; the code's room is the cells from the margin to the band's
-      # end, at most the measure or the widest row. The label of the block
-      # (band_label) goes on its first row. No row is added past row_limit.
-      # Returns the row after the block.
+      # column; the code's room is the cells from the margin to the
+      # measure's end, the band's last BAND_HANG cells staying empty, and a
+      # row wider than it wraps. The label of the block (band_label) goes
+      # on its first row. No row is added past row_limit. Returns the row
+      # after the block.
       #: (DocsText, Integer, DocsSurface, DocsText, String, Integer) -> Integer
       def self.band(doc, row, surface, out, set, row_limit)
         fenced = doc.block(row)
         last = row
         r = row
-        widest = 0
         while r < doc.count && (doc.block(r) == fenced || (doc.block(r) == 0 && doc.line(r).empty?))
-          if doc.block(r) == fenced
-            last = r
-            cells = code_cells(doc.line(r))
-            widest = cells if cells > widest
-          end
+          last = r if doc.block(r) == fenced
           r += 1
         end
         start = surface.band_start
-        stop = surface.band_end(widest)
+        stop = surface.band_end
         room = stop - surface.margin + 1
-        want = widest > surface.measure ? widest : surface.measure
-        room = want if room > want
+        room = surface.measure if room > surface.measure
         room = 1 if room < 1
         label = band_label(doc, row, set)
         r = row
@@ -636,22 +632,6 @@ module Carat
       #: (DocsSurface) -> Integer
       def self.code_indent(surface)
         surface.reading? ? CODE_INDENT : 0
-      end
-
-      # The cells of a fenced row's code, its text past the CODE_INDENT
-      # columns of indent, a control counting one cell.
-      #: (String) -> Integer
-      def self.code_cells(text)
-        len = text.bytesize
-        i = len < CODE_INDENT ? len : CODE_INDENT
-        cells = 0
-        while i < len
-          size = Utf8.size_at(text, i, len)
-          code = Utf8.code_at(text, i, size)
-          cells += DisplayWidth.control?(code) ? 1 : DisplayWidth.of(code)
-          i += size
-        end
-        cells
       end
 
       # The label of the fenced block whose first row is row: for a
@@ -676,9 +656,9 @@ module Carat
       # piece then holding that much less code; padded with spaces to the
       # band's width, a raise span over the whole row and the piece's
       # tokens over it. The label, when there is one and the first piece
-      # leaves a cell between its code and it, ends one cell before the
-      # band's edge, in the label group; a blank row is one blank row of
-      # the band.
+      # leaves LABEL_GAP cells between its code and it, ends where the
+      # code's room ends, in the label group; a blank row is one blank row
+      # of the band.
       #: (DocsText, Integer, Integer, Integer, Integer, String, DocsText, String, Integer) -> void
       def self.band_line(doc, row, room, lead, width, label, out, set, row_limit)
         text = doc.line(row)
@@ -716,12 +696,13 @@ module Carat
           end
           piece << text.byteslice(i, stop - i).to_s
           lead_chars = lead_cells + stop_col - col
-          space = width - 1 - tag - lead_cells - used
-          tagged = first && tag > 0 && stop >= len && space >= 1
+          space = room - tag - used
+          tagged = first && tag > 0 && stop >= len && space >= LABEL_GAP
           if tagged
             piece << " " * space
             piece << label
-            piece << " "
+            after = width - lead - room
+            piece << " " * after if after > 0
           else
             fill = width - lead_cells - used
             piece << " " * fill if fill > 0

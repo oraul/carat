@@ -66,10 +66,10 @@ module DomainReadingDiagramTest
   end
 
   # The row of a band 42 cells wide holding code at its left edge, ending
-  # with label when there is one.
+  # with label, 2 cells before the band's edge, when there is one.
   def self.band_row(code, label)
     return code + " " * (42 - code.length) if label.empty?
-    code + " " * (41 - code.length - label.length) + label + " "
+    code + " " * (40 - code.length - label.length) + label + "  "
   end
 
   def self.main
@@ -81,7 +81,7 @@ module DomainReadingDiagramTest
     # written.
     doc = page(mermaid, "unicode", true, 0)
     t.assert_equal([band_row("flowchart LR", "diagram · not drawn"), band_row("  a --> b", "")], doc.texts, "a mermaid fence is a code band labelled diagram, not drawn, its source as written")
-    t.assert_equal("0:0+42 #{RAISE} 0:22+19 #{LABEL} 1:0+42 #{RAISE}", span_names(doc), "the label is in @markup.raise.label at the band's top right")
+    t.assert_equal("0:0+42 #{RAISE} 0:21+19 #{LABEL} 1:0+42 #{RAISE}", span_names(doc), "the label is in @markup.raise.label at the band's top right")
     t.assert_equal([band_row("flowchart LR", "diagram - not drawn"), band_row("  a --> b", "")], page(mermaid, "ascii", true, 0).texts, "under ascii the label is diagram - not drawn")
     t.assert_equal([band_row("flowchart LR", "diagram · not drawn"), band_row("  a --> b", "")], page(mermaid, "unicode", true, 1).texts, "a mermaid block is labelled whether or not a highlighter reached it")
 
@@ -100,7 +100,7 @@ module DomainReadingDiagramTest
     h.open("notes.md")
     h.type("<Space>dr")
     drawn = h.buffer.style_at(0, h.buffer.line(0)).tokens
-    t.assert_equal([2, 76, H::MARKUP_RAISE, 58, 19, H::MARKUP_BAND_LABEL], drawn, "a mermaid source is never highlighted, even by a plugin that tokenizes mermaid")
+    t.assert_equal([2, 76, H::MARKUP_RAISE, 57, 19, H::MARKUP_BAND_LABEL], drawn, "a mermaid source is never highlighted, even by a plugin that tokenizes mermaid")
     other = h.buffer.style_at(2, h.buffer.line(2)).tokens
     t.assert_equal([2, 76, H::MARKUP_RAISE, 4, 1, H::COMMENT + H::BAND_LAYER], other, "a block the same plugin tokenizes keeps its token over the band and has no label")
 

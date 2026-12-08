@@ -7,9 +7,10 @@ require_relative "../carat/testing"
 #
 # The edges of the reading view (markdown-reading, requirements "The
 # reading view draws fenced code as a band" and "The reading view keeps to
-# one right edge"): a code band from the margin less 2 cells to the widest
-# code row or the measure, its code at the margin, and no drawn character
-# of prose, a list, a quote, a callout, or a record past the measure.
+# one right edge"): a code band from the margin less 2 cells to the
+# measure end plus 2, whatever its widest code row, its code at the
+# margin, and no drawn character of prose, a list, a quote, a callout, or
+# a record past the measure.
 module DomainReadingEdgesTest
   D = Carat::Domain
   RAISE = "@markup.raise"
@@ -117,8 +118,8 @@ module DomainReadingEdgesTest
       ["A code band at 60, 100, and 160 columns: at 60 columns 2 to 57, its code at column 2", "5 60", "2-57 code at 2"],
       ["a code band at 100 columns: columns 12 to 87, its code at column 14", "5 100", "12-87 code at 14"],
       ["a code band at 160 columns: columns 42 to 117, its code at column 44", "5 160", "42-117 code at 44"],
-      ["A wide code row widens the band: 90 cells at 100 columns reach column 97, the window's edge", "90 100", "12-97 code at 14"],
-      ["a code row of 90 cells at 160 columns widens the band to hold it whole", "90 160", "42-135 code at 44"],
+      ["A wide code row leaves the band as it is: 90 cells at 100 columns keep it to column 87", "90 100", "12-87 code at 14"],
+      ["a code row of 90 cells at 160 columns leaves the band at 42 to 117", "90 160", "42-117 code at 44"],
       ["a code row of 70 cells at 80 columns leaves the band as it is", "70 80", "2-77 code at 4"]
     ]) do |spec|
       pair = spec.split(" ")
@@ -130,15 +131,15 @@ module DomainReadingEdgesTest
     # with the mark, its code 2 cells in.
     doc = page("```\n" + "a" * 80 + "\n```", "unicode", 60)
     t.assert_equal(["  " + "a" * 56, "  ↪ " + "a" * 24], [doc.texts[0].rstrip, doc.texts[1].rstrip], "A code line wider than the band wraps at the measure and the continuation row starts with the mark, the lead of a band at the margin leaving it no cell")
-    # At 100 columns a 90-cell line wraps at the band's room, 84 cells, and
-    # the continuation row's mark stands in the lead, 2 cells left of its
-    # code.
+    # At 100 columns a 90-cell line wraps at the measure end, 72 cells in,
+    # and the continuation row's mark stands in the lead, 2 cells left of
+    # its code.
     doc = page("```\n" + "a" * 90 + "\n```", "unicode", 100)
-    t.assert_equal(["#{" " * 14}#{"a" * 84}", "#{" " * 12}↪ #{"a" * 6}"], [doc.texts[0].rstrip, doc.texts[1].rstrip], "a code line wider than the widest the band can be wraps at its room and the mark stands in the lead")
+    t.assert_equal(["#{" " * 14}#{"a" * 72}", "#{" " * 12}↪ #{"a" * 18}"], [doc.texts[0].rstrip, doc.texts[1].rstrip], "a code line wider than the band wraps at the measure end and the mark stands in the lead")
 
     # markdown-reading, scenario "A band and a table are parted from the
     # text around them": the band keeps no padding row, and a band that
-    # follows a paragraph is as wide as the code needs.
+    # follows a paragraph is as wide as any other.
     doc = page("para\n\n```\nx = 1\n\nyy = 22\n```\n\nmore", "unicode", 80)
     t.assert_equal([7, "", "", "    more"], [doc.count, doc.texts[1], doc.texts[5], doc.texts[6]], "a band has no padding row above or below it, one blank row parts it from the paragraphs around it")
 
