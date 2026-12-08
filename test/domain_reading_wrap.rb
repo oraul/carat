@@ -60,11 +60,13 @@ module DomainReadingWrapTest
   def self.main
     t = Carat::Testing.new("domain_reading_wrap")
 
-    # markdown-reading, scenarios "A wide code row wraps inside the band"
-    # and "A wrapped row hangs under its code", at 80, 120, and 160
-    # columns: the config line of the edge-case document breaks after the
-    # last space within the room's last 16 cells, its continuation under
-    # the mark; a ruby row indented 6 cells continues 6 cells in.
+    # markdown-reading, scenario "A wide code row wraps inside the band".
+    # markdown-reading, scenario "A wrapped row hangs under its code".
+    # markdown-reading, scenario "A row with no break wraps at the measure end".
+    # At 80, 120, and 160 columns: the config line of the edge-case
+    # document breaks after the last space within the room's last 16
+    # cells, its continuation under the mark; a ruby row indented 6 cells
+    # continues 6 cells in; a row of 90 x wraps hard at the measure end.
     [80, 120, 160].each do |cols|
       where = "at #{cols} columns"
       shown = rows_of("```ruby\n" + FIRST + REST + "\n```", "unicode", cols)

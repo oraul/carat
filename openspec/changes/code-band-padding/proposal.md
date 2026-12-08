@@ -21,6 +21,7 @@ The user's decision of 2026-12-07 on the code band council, delivered from docs/
 - tools: code_band_docs_test.sh, wired into tools_test.sh.
 - Delta specs: markdown-reading (the rhythm, the band, the colourless drawing, a new pad-row requirement) and color-themes (the band layer, the cursor line's own 256 index).
 - docs/architecture.md: unchanged, no layer, port, or rule changes.
+- docs/compatibility.md: unchanged, no key, option, command, or file format changes.
 
 ## Out of scope
 
