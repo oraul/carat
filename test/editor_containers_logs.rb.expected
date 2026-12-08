@@ -16,4 +16,18 @@ ok   an option for an id is refused with the port's reason
 ok   a port that refuses fails the request with its reason
 ok   no buffer is opened and no logs task is submitted
 ok   the panel shows the refusal as a message
-editor_containers_logs: 18 passed, 0 failed
+ok   the job's end is a last line with its status and no line follows it
+ok   the buffer is still read-only after the end
+ok   a job that wrote nothing ends with its status alone
+ok   a tool that could not run ends the buffer with its reason, cleaned
+ok   two lines and a last line with the status arrive in order
+ok   a second follow shows the same buffer and starts no second job
+ok   after the job ended a follow starts a new job in the same buffer, emptied
+ok   the new job fills the buffer
+ok   closing the buffer cancels the job's task and the buffer is gone
+ok   a line that comes after the close has no buffer to go to
+ok   a follow after the close starts a new job in a new buffer
+ok   cancel_task of the follow's task id cancels the port's task and the buffer gains no more lines
+ok   the id is refused the second time
+ok   a cancelled logs job has its child ended and tells its listener nothing
+editor_containers_logs: 32 passed, 0 failed

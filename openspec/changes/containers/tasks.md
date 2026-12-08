@@ -26,8 +26,8 @@
 
 - [x] 3.1 Open a container's logs in a read-only buffer that gains each line as it comes [sprint 3] (test: make test-one T=test/editor_containers_logs.rb)
 - [x] 3.2 Show each log line as untrusted text and refuse an edit, proved by rows of the logs test [sprint 3] (dup-of: 3.1)
-- [ ] 3.3 Show the job's end as a last line with its status [sprint 3] (test: make test-one T=test/editor_containers_logs_end.rb)
-- [ ] 3.4 Cancel the job when the buffer closes and reuse the buffer of a second open [sprint 3] (test: make test-one T=test/editor_containers_logs_close.rb)
+- [x] 3.3 Show the job's end as a last line with its status, proved by rows of the logs test [sprint 3] (dup-of: 3.1)
+- [x] 3.4 Cancel the job when the buffer closes and reuse the buffer of a second open, proved by rows of the logs test [sprint 3] (dup-of: 3.1)
 
 ## 4. The Dockerfile type (sprint task 4)
 
