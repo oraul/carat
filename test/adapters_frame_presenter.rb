@@ -1091,6 +1091,16 @@ module AdaptersFramePresenterTest
     f = draw(s, 6, 40)
     t.assert_equal("!item", f.row_text(0)[0, 5], "its one-cell sign column still shows")
 
+    # A winbar's split cell is drawn unless it is a sidebar's edge: a cell
+    # of the sidebar layer keeps its group, a cell of the band layer, which
+    # follows it in the ids, does not keep the split cell from being drawn.
+    guard = D::Frame.new(rows: 2, cols: 8)
+    guard.set_hl(1, 2, D::Highlight::KEYWORD + D::Highlight::BAND_LAYER)
+    guard.set_hl(1, 3, D::Highlight::COMMENT + D::Highlight::SIDEBAR_LAYER)
+    P.paint_split_cell(guard, 1, 2, 0x2502, true)
+    P.paint_split_cell(guard, 1, 3, 0x2502, true)
+    t.assert_equal([D::Highlight::WINDOW_SEPARATOR, D::Highlight::COMMENT + D::Highlight::SIDEBAR_LAYER], [guard.cell(1, 2).hl, guard.cell(1, 3).hl], "a band-layer id in the split cell does not keep it from being drawn, a sidebar-layer id does")
+
     # Scenario: A sidebar beside the editor draws no separator glyph. The
     # sidebar's cells are in its layer, the column after it a blank cell of
     # that layer, and no cell is in WinSeparator; two splits of the editor
