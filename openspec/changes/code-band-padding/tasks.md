@@ -15,7 +15,7 @@
 
 ## 3. The pad rows (sprint task 3)
 
-- [ ] 3.1 Add a fill row above and below a band where a band is drawn [sprint 3] (test: make test-one T=test/domain_reading_band_pads.rb)
+- [x] 3.1 Add a fill row above and below a band where a band is drawn [sprint 3] (test: make test-one T=test/domain_reading_band_pads.rb)
 - [ ] 3.2 Land the toggle and the position on the pad rows and their fence lines [sprint 3] (test: make test-one T=test/use_cases_reading_position.rb)
 - [ ] 3.3 Keep the search off the pad rows [sprint 3] (test: make test-one T=test/use_cases_reading_search.rb)
 
