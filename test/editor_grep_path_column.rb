@@ -11,9 +11,11 @@ require_relative "../carat/testing"
 # is longer. Checked at 80 by 24, 120 by 36, and 160 by 48; a row is its
 # 2-cell mark, the path column, 2 cells, the number, 2 cells, the code.
 #
+# Scenario: Paths, numbers, and code stand in columns.
 # Scenario: The path column is as wide as the widest path.
 # Scenario: The path column does not move while the list scrolls.
 # Scenario: A long path is cut from the left with a dim ellipsis.
+# Scenario: The path column is cut from the left.
 module EditorGrepPathColumnTest
   H = Carat::Domain::Highlight
   ROOT = "/p"

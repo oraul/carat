@@ -12,6 +12,7 @@ require_relative "../carat/testing"
 # the row without the cursor-row fill, the bar, or a bold label, the edge
 # cell staying on the panel tone. Checked at 80 by 24, 120 by 36, and 160
 # by 48, the panel at the sidebar width 24, 33, and 36.
+# Scenario: A note row takes no cursor-row fill.
 module EditorGitPanelNotesTest
   H = Carat::Domain::Highlight
   SAFE = "git -c protocol.ext.allow=never -c core.fsmonitor=false"

@@ -12,6 +12,7 @@ require_relative "../carat/testing"
 # two actions have a description cut on a blank and one cut inside a word.
 #
 # Scenario: A cut on a blank keeps no blank before the mark.
+# Scenario: A cut at a blank keeps no blank before the mark.
 # Scenario: A cut inside a word keeps its shape.
 module EditorCutPaletteTest
   # A plugin of two actions with the descriptions, no key.
@@ -73,6 +74,7 @@ module EditorCutPaletteTest
       h = session(size[0], size[1], "x" * (room - 3) + " " + "y" * 60, "z" * (room + 20))
 
       # Scenario: A cut on a blank keeps no blank before the mark.
+      # Scenario: A cut at a blank keeps no blank before the mark.
       blank = row_starting(h, "xxx")
       t.assert_equal("  " + "x" * (room - 3) + "…" + "  ", blank, "a cut on a blank puts the mark right after the last letter at #{size[1]}")
 

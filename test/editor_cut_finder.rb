@@ -14,6 +14,8 @@ require_relative "../carat/testing"
 # window's width less 15 cells.
 #
 # Scenario: A cut on a blank keeps no blank before the mark.
+# Scenario: A grep line cut at a blank keeps no blank before the mark.
+# Scenario: A line cut at the list's edge ends in a dim ellipsis.
 # Scenario: A cut inside a word keeps the mark on the last cell.
 module EditorCutFinderTest
   G = Carat::Domain::Highlight

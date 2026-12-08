@@ -14,6 +14,7 @@ require_relative "../carat/testing"
 # the icon, a blank, and the name.
 #
 # Scenario: A name cut on a blank keeps no blank before the mark.
+# Scenario: A name cut at a blank keeps no blank before the mark.
 # Scenario: A long name with no git mark is cut.
 # Scenario: A name cut inside a word keeps its shape.
 module EditorCutExplorerTest

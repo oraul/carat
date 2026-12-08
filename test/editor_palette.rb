@@ -316,8 +316,9 @@ module EditorPaletteTest
     t.assert_equal([2, false, width_of(h) - 3, true], [cells_of(h, "window.split", "Split window")[1], row_of(h, "window.split").include?("window.split"), cell_of(h, "window.split", "^Ws"), row_of(h, "window.split").end_with?("^Ws")], "The label first, the key in caret notation on the right: the description, no name, and the key")
     h = session("<Space>ppalette.open")
     t.assert_equal([2, width_of(h) - 2], [cells_of(h, "palette.open", "Command palette")[1], cell_of(h, "palette.open", "\u2423p")], "the palette shows its own key in carat notation")
-    # Scenario: No id column. The 29-character name of an entry is no cell
-    # of its row.
+    # Scenarios: No id column, A 29-character name is whole. The
+    # 29-character name of an entry is no cell of its row, and the row
+    # shows the description whole.
     h = session("<Space>pinner_single")
     t.assert_equal([true, false], [index_of(h, "textobject.inner_single_quote") >= 0, row_of(h, "textobject.inner_single_quote").include?("textobject.inner_single_quote")], "No id column: the row of a 29-character name shows no name")
     # Scenario: A cut description is marked. With no key among the matches
@@ -410,6 +411,13 @@ module EditorPaletteTest
     selected = [group_at(h, at, key), group_at(h, at, key + 1), group_at(h, at, key - 1)]
     h.type(at == 0 ? "<C-n>" : "<C-p>")
     t.assert_equal([[H::POPUP_MENU_LABEL_SELECTED, H::POPUP_MENU_LABEL_SELECTED, H::POPUP_MENU_LABEL_SELECTED], [H::POPUP_MENU, H::POPUP_MENU, H::POPUP_MENU]], [selected, [group_at(h, at, key), group_at(h, at, key + 1), group_at(h, at, key - 1)]], "A key cell is not marked: the key's cells are drawn in Pmenu and PmenuLabelSel")
+    # Scenario: A matched name's letters in PmenuMatch. wsp ranks
+    # window.split by its name, which has no cell in the row, so the row,
+    # off the selection, draws no character in PmenuMatch.
+    h = session("<Space>pwsp")
+    at = index_of(h, "window.split")
+    h.type(at == 0 ? "<C-n>" : "<C-p>")
+    t.assert_equal(false, marked?(h, at, 0, width_of(h)), "A matched name's letters in PmenuMatch: the name has no cell, so the row draws none")
     # Scenario: A description match is marked in its column.
     h = session("<Space>pvertically")
     at = index_of(h, "window.vsplit")

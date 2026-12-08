@@ -44,6 +44,7 @@ ok   A key with combining marks: every mark stays with its letter
 ok   The selected row's match in PmenuMatchSel, the description in PmenuLabelSel
 ok   A matched description's letters in PmenuMatch, the rest in Pmenu
 ok   A key cell is not marked: the key's cells are drawn in Pmenu and PmenuLabelSel
+ok   A matched name's letters in PmenuMatch: the name has no cell, so the row draws none
 ok   A description match is marked in its column, not in the key's
 ok   with an empty text nothing is marked
 ok   a multibyte query marks only the character it matched
@@ -63,4 +64,4 @@ ok   the palette shows every row whole under winborder none at 80 by 24
 ok   Without an edge the palette uses the border columns, the screen less its margin and its padding
 ok   The palette is centered without a border: as many columns left of its box as right of its box and its step
 ok   The palette is centered again after a resize: centered at 120 columns and at 100
-editor_palette: 65 passed, 0 failed
+editor_palette: 66 passed, 0 failed
