@@ -189,6 +189,7 @@ require_relative "../editor_completion"
 require_relative "../editor_completion_docs"
 require_relative "../editor_completion_detail"
 require_relative "../editor_completion_frame"
+require_relative "../editor_containers_port"
 require_relative "../editor_empty_states"
 require_relative "../editor_ex_marks"
 require_relative "../editor_ex_offsets"
@@ -557,6 +558,7 @@ when "editor_completion" then EditorCompletionTest.main
 when "editor_completion_docs" then EditorCompletionDocsTest.main
 when "editor_completion_detail" then EditorCompletionDetailTest.main
 when "editor_completion_frame" then EditorCompletionFrameTest.main
+when "editor_containers_port" then EditorContainersPortTest.main
 when "editor_empty_states" then EditorEmptyStatesTest.main
 when "editor_ex_marks" then EditorExMarksTest.main
 when "editor_ex_offsets" then EditorExOffsetsTest.main
