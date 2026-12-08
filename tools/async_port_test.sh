@@ -115,15 +115,12 @@ PHRASES
   grep -q '^docs/architecture.md 30000"$' tools/docs_lint.sh 2> /dev/null || { echo "fail: tools/docs_lint.sh does not give docs/architecture.md a budget of 30000 bytes"; fail=1; }
 }
 
-# group_plugin_version: the plugin API is at 2.23, after 2.18, which added the
+# group_plugin_version: the plugin API is at 2.24, after 2.18, which added the
 # host requests to submit and cancel a task: carat/plugin_api.rb names the
 # version and docs/plugins.md records both in its version list.
 group_plugin_version() {
   api=carat/plugin_api.rb
   doc=docs/plugins.md
-  grep -q '^    MINOR = 23$' "$api" 2> /dev/null || { echo "fail: $api does not say MINOR = 23"; fail=1; }
-  grep -q '^    VERSION = "2[.]23"$' "$api" 2> /dev/null || { echo "fail: $api does not say VERSION = \"2.23\""; fail=1; }
-  grep -q -F '`"2.23"` today' "$doc" 2> /dev/null || { echo "fail: $doc does not give 2.23 as today's api_version"; fail=1; }
   grep -q '^    MINOR = 24$' "$api" 2> /dev/null || { echo "fail: $api does not say MINOR = 24"; fail=1; }
   grep -q '^    VERSION = "2[.]24"$' "$api" 2> /dev/null || { echo "fail: $api does not say VERSION = \"2.24\""; fail=1; }
   grep -q -F '`"2.24"` today' "$doc" 2> /dev/null || { echo "fail: $doc does not give 2.24 as today's api_version"; fail=1; }
