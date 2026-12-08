@@ -19,7 +19,7 @@ The user's request of 2026-12-03, planned into docs/sprints/sprint.20261203T2206
 - carat/plugin_api.rb, carat/use_cases/plugins, carat/plugins/containers, carat/plugins/dockerfile (themes 2 to 4).
 - config/default.caratrc, config/plugins.caratrc, and the generated mirrors.
 - docs: architecture.md (the ContainerPort row, `installed?`, the `container` scope), codebase-map.md, plugins.md, actions.md, design.md, compatibility.md where a command is added.
-- Delta specs: containers (new), syntax-highlighting.
+- Delta specs: containers (new), plugin-host, syntax-highlighting.
 - docs/compatibility.md: unchanged, no Neovim command, key, or option is added: the filetype name is a value of the existing `filetype` option and the setting is Carat's own, in docs/examples.md.
 - README.md: unchanged, the README names no port, plugin, or file type of the editor.
 - docs/architecture.md: changed, the Ports table and the Configuration scopes.
