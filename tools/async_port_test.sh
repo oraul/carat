@@ -124,6 +124,9 @@ group_plugin_version() {
   grep -q '^    MINOR = 23$' "$api" 2> /dev/null || { echo "fail: $api does not say MINOR = 23"; fail=1; }
   grep -q '^    VERSION = "2[.]23"$' "$api" 2> /dev/null || { echo "fail: $api does not say VERSION = \"2.23\""; fail=1; }
   grep -q -F '`"2.23"` today' "$doc" 2> /dev/null || { echo "fail: $doc does not give 2.23 as today's api_version"; fail=1; }
+  grep -q '^    MINOR = 24$' "$api" 2> /dev/null || { echo "fail: $api does not say MINOR = 24"; fail=1; }
+  grep -q '^    VERSION = "2[.]24"$' "$api" 2> /dev/null || { echo "fail: $api does not say VERSION = \"2.24\""; fail=1; }
+  grep -q -F '`"2.24"` today' "$doc" 2> /dev/null || { echo "fail: $doc does not give 2.24 as today's api_version"; fail=1; }
   grep -q -F 'Version 2.18 adds `submit_task`' "$doc" 2> /dev/null || { echo "fail: $doc does not record that version 2.18 adds submit_task"; fail=1; }
 }
 
