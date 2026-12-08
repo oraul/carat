@@ -50,3 +50,7 @@
 
 - [x] 8.1 plugin-version group still pins API 2.22 after the bump to 2.23 (finding: plugin-version group still pins API 2.22 after the bump to 2.23) [review] (test: sh tools/async_port_test.sh plugin-version)
 - [x] 8.2 The git panel's No changes row takes the selected-row fill (finding: The git panel's No changes row takes the selected-row fill) [review] (test: make test-one T=test/editor_git_panel_notes.rb)
+
+## 9. CI fix (metrics-compare)
+
+- [ ] 9.1 Build each grep row once, so a key allocates no more than main's [ci] (test: make test-one T=test/editor_grep_row_cache.rb)

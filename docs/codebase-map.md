@@ -1220,6 +1220,7 @@ Rules: docs/conventions.md Testing.
 - `test/editor_grep_cut.rb`
 - `test/editor_grep_number_code.rb`
 - `test/editor_grep_path_column.rb`
+- `test/editor_grep_row_cache.rb`
 - `test/editor_cut_palette.rb`
 - `test/editor_cut_finder.rb`
 - `test/editor_cut_explorer.rb`

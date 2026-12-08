@@ -196,6 +196,7 @@ require_relative "../editor_git_panel_notes"
 require_relative "../editor_grep_cut"
 require_relative "../editor_grep_number_code"
 require_relative "../editor_grep_path_column"
+require_relative "../editor_grep_row_cache"
 require_relative "../editor_cut_palette"
 require_relative "../editor_cut_finder"
 require_relative "../editor_cut_explorer"
@@ -543,6 +544,7 @@ when "editor_git_panel_notes" then EditorGitPanelNotesTest.main
 when "editor_grep_cut" then EditorGrepCutTest.main
 when "editor_grep_number_code" then EditorGrepNumberCodeTest.main
 when "editor_grep_path_column" then EditorGrepPathColumnTest.main
+when "editor_grep_row_cache" then EditorGrepRowCacheTest.main
 when "editor_cut_palette" then EditorCutPaletteTest.main
 when "editor_cut_finder" then EditorCutFinderTest.main
 when "editor_cut_explorer" then EditorCutExplorerTest.main
