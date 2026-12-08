@@ -17,5 +17,5 @@
 ## 4. The step's cells (sprint task 5)
 
 - [x] 4.1 Answer the depth step's cells in FloatFrame#step [sprint 5] (test: make test-one T=test/use_cases_plugin_floats.rb)
-- [ ] 4.2 Take the step's cells back in the finder and grep pickers [sprint 5] (test: make test-one T=test/editor_finder_step_cells.rb)
+- [x] 4.2 Take the step's cells back in the finder and grep pickers [sprint 5] (test: make test-one T=test/editor_finder_step_cells.rb)
 - [ ] 4.3 Take the step's cells back in the palette [sprint 5] (test: make test-one T=test/adapters_depth_step.rb)
