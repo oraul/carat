@@ -1419,6 +1419,7 @@ Rules: docs/conventions.md Testing; `docs/architecture.md`, Concurrency.
 - `test/ports_async.rb`
 - `test/ports_async_abandon.rb`
 - `test/ports_async_cancel_raise.rb`
+- `test/domain_container.rb`
 
 ### Lint smoke and runner
 
