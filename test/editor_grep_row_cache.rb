@@ -20,37 +20,12 @@ module EditorGrepRowCacheTest
   PLAIN = "  "
   MARK = "▎ "
 
-  # A host that reads the files it holds.
-  class FilesHost < Carat::PluginApi::Host
-    # @rbs @files: Hash[String, Array[String]]
-
-    #: () -> void
-    def initialize
-      @files = {}
-    end
-
-    #: (String, Array[String]) -> void
-    def put(path, lines)
-      @files["/p/" + path] = lines
-    end
-
-    # Returns a Response with the lines of the file.
-    # @rbs path: String
-    # @rbs rows: Integer
-    def read_file(path, rows)
-      Carat::PluginApi::Response.listing(@files[path] || [])
-    end
-  end
-
   # A grep over lib/a.rb, whose line 1 holds "beta one" and line 10 "beta
   # ten", and lib/b.rb, whose one line is long.
   def self.index
-    host = FilesHost.new
-    host.put("lib/a.rb", ["beta one", "x", "x", "x", "x", "x", "x", "x", "x", "beta ten"])
-    host.put("lib/b.rb", ["long " + "word " * 25])
     grep = Carat::Plugins::Finder::Grep.new
-    grep.start("/p", ["lib/a.rb", "lib/b.rb"])
-    grep.load_slice(host)
+    grep.add_file("lib/a.rb", ["beta one", "x", "x", "x", "x", "x", "x", "x", "x", "beta ten"])
+    grep.add_file("lib/b.rb", ["long " + "word " * 25])
     grep
   end
 

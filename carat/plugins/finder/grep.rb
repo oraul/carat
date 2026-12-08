@@ -108,6 +108,33 @@ module Carat
           @read_bytes = 0
         end
 
+        # Stores the lines of a file read at the path, none of a binary file,
+        # and at most MAX_LINES lines in all; load_slice adds each file it
+        # reads this way.
+        #: (String, Array[String]) -> void
+        def add_file(path, lines)
+          return if binary?(lines)
+          index = @files.length
+          @files << path
+          @starts << @texts.length
+          @ends << lines.length
+          i = 0
+          while i < lines.length
+            line = lines[i]
+            if line.bytesize > 0
+              if @texts.length >= MAX_LINES
+                @capped = true
+                @ends[index] = i
+                return
+              end
+              @file_of << index
+              @numbers << i + 1
+              @texts << cut(line)
+            end
+            i += 1
+          end
+        end
+
         # Whether files are left to read: the listing is not at its end and
         # no line did not fit in MAX_LINES stored lines, nor the files read
         # hold READ_BUDGET bytes.
@@ -659,30 +686,6 @@ module Carat
           stop = MAX_BYTES
           stop = lead if lead < MAX_BYTES && lead + SafeText.utf8_size(line.getbyte(lead).to_i) > MAX_BYTES
           line.byteslice(0, stop).to_s
-        end
-
-        #: (String, Array[String]) -> void
-        def add_file(path, lines)
-          return if binary?(lines)
-          index = @files.length
-          @files << path
-          @starts << @texts.length
-          @ends << lines.length
-          i = 0
-          while i < lines.length
-            line = lines[i]
-            if line.bytesize > 0
-              if @texts.length >= MAX_LINES
-                @capped = true
-                @ends[index] = i
-                return
-              end
-              @file_of << index
-              @numbers << i + 1
-              @texts << cut(line)
-            end
-            i += 1
-          end
         end
 
         # The bytes of the lines and the line breaks between them.
