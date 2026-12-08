@@ -190,6 +190,7 @@ require_relative "../editor_completion_docs"
 require_relative "../editor_completion_detail"
 require_relative "../editor_completion_frame"
 require_relative "../editor_containers_actions"
+require_relative "../editor_containers_empty"
 require_relative "../editor_containers_panel"
 require_relative "../editor_containers_port"
 require_relative "../editor_empty_states"
@@ -562,6 +563,7 @@ when "editor_completion_docs" then EditorCompletionDocsTest.main
 when "editor_completion_detail" then EditorCompletionDetailTest.main
 when "editor_completion_frame" then EditorCompletionFrameTest.main
 when "editor_containers_actions" then EditorContainersActionsTest.main
+when "editor_containers_empty" then EditorContainersEmptyTest.main
 when "editor_containers_panel" then EditorContainersPanelTest.main
 when "editor_containers_port" then EditorContainersPortTest.main
 when "editor_empty_states" then EditorEmptyStatesTest.main
