@@ -1,4 +1,8 @@
 ok   the helper finds the plugin's own float, and neither the layout window that is current, another plugin's float, an unknown id, nor a layout window
 ok   the current window, 0, is the float when it is the one entered
 ok   a float switched to a buffer of the list is not found
-use_cases_plugin_floats: 3 passed, 0 failed
+ok   FloatFrame#step is 1 at 24 bits and 256 colors, 0 at 16 colors and under NO_COLOR
+ok   a failed frame takes no step
+ok   success carries the step
+ok   the plugin API is 2.24
+use_cases_plugin_floats: 7 passed, 0 failed
