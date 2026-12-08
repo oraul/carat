@@ -9,13 +9,16 @@ require_relative "../carat/testing"
 # to follow the container's logs, a job of the port whose lines the host
 # puts in a buffer of the plugin in the right slot as they come, the loop
 # turning between lines, so keys are handled and frames drawn while the job
-# runs. The buffer keeps at most 10000 lines. The host request takes an id
+# runs. Each line is untrusted text, an escape, U+202E, and a bad byte
+# never reaching the buffer or the screen, and the buffer refuses every
+# edit. The buffer keeps at most 10000 lines. The host request takes an id
 # alone, answers the task's id and the buffer's id, and a request the port
 # refuses opens no buffer.
 module EditorContainersLogsTest
   ID = "0123456789ab"
   OTHER = "ba9876543210"
   TITLE = "logs 0123456789ab"
+  LOCKED = "E21: Cannot make changes, 'modifiable' is off"
 
   # A test plugin that follows logs from key bindings and records each
   # response it gets.
@@ -98,6 +101,18 @@ module EditorContainersLogsTest
     0
   end
 
+  # Every screen row, joined.
+  #: (Carat::Doubles::EditorHarness) -> String
+  def self.drawn(h)
+    out = +""
+    r = 0
+    while r < 24
+      out << h.row(r)
+      r += 1
+    end
+    out
+  end
+
   # Whether a screen row shows the text.
   #: (Carat::Doubles::EditorHarness, String) -> bool
   def self.drawn?(h, text)
@@ -142,6 +157,36 @@ module EditorContainersLogsTest
     h.wait
     lines = logs_lines(h)
     t.assert_equal([9002, "n999", "n10000"], [lines.length, lines[0], lines[lines.length - 1]], "the buffer holds at most 10000 lines, the oldest dropped, the newest last")
+
+    # Scenario "Each log line is shown as untrusted text": the buffer holds
+    # each line with its sequences and controls dropped, U+202E a space, and
+    # a bad byte U+FFFD, the screen holds no escape, no U+202E, no bad byte,
+    # and an edit of the buffer is refused with the read-only message.
+    h = editor(Prober.new)
+    h.type("L")
+    h.wait
+    h.containers.push_line(ID, "plain")
+    h.containers.push_line(ID, "red \e[31mtext\e[0m end")
+    h.containers.push_line(ID, "rev\u202Eersed")
+    h.containers.push_line(ID, "bad\xFFbyte")
+    h.containers.push_line(ID, "tab\there")
+    h.containers.push_line(ID, "osc \e]0;evil\a ok")
+    h.containers.push_line(ID, "bell\a\b\x7F")
+    h.wait
+    t.assert_equal(["plain", "red text end", "rev ersed", "bad\u{FFFD}byte", "tab here", "osc  ok", "bell"], logs_lines(h), "each line holds no escape sequence, control, U+202E, or bad byte")
+    shown = drawn(h)
+    t.assert_equal([false, false, false, false], [shown.include?("\e"), shown.include?("\u202E"), shown.include?("\xFF"), shown.include?("evil")], "no escape, U+202E, bad byte, or sequence text is drawn")
+    before = logs_lines(h).dup
+    refused = []
+    ["i", "dd", "A", "o", "x", "p"].each do |keys|
+      h.type(keys)
+      refused << "#{h.message}|#{h.mode}"
+    end
+    t.assert_equal([LOCKED + "|normal"] * 6, refused, "an insert, a delete, an append, an open, and a put are refused with the read-only message")
+    t.assert_equal(before, logs_lines(h), "the lines are as they were after the refused edits")
+    h.containers.push_line(ID, "after")
+    h.wait
+    t.assert_equal("after", logs_lines(h).last, "the buffer still gains lines after a refused edit")
 
     # Scenario "A follow answers the task and the buffer": the plugin's
     # request gives a task id and the id of the buffer the lines are in.
