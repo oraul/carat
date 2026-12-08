@@ -312,7 +312,7 @@ Rules: `docs/architecture.md`, Entities.
 
 ### Async and JSON
 
-Belongs: the async and running task records, the job listener, the container value, `Carat::Json`, and the cleaning of text that comes from outside.
+Belongs: the async and running task records, the job listener, the container value and its listener, `Carat::Json`, and the cleaning of text that comes from outside.
 
 Stays out: starting any work (the async port and the drivers).
 
@@ -322,6 +322,7 @@ Rules: `docs/architecture.md`, Entities; `docs/architecture.md`, Concurrency.
 
 - `carat/domain/async_task.rb`: `AsyncTask`
 - `carat/domain/container.rb`: `Container`
+- `carat/domain/container_listener.rb`: `ContainerListener`
 - `carat/domain/control_text.rb`: `ControlText`
 - `carat/domain/job_listener.rb`: `JobListener`
 - `carat/domain/json.rb`: `Error`, `Parser`, `Writer`
@@ -345,7 +346,7 @@ Rules: `docs/architecture.md`, Plugins.
 
 ### Port interfaces
 
-Belongs: the interfaces the core calls to reach the terminal, files, clock, configuration, signals, child processes, the async runtime, the message queue, and language servers, each raising `NotImplementedError` in every method.
+Belongs: the interfaces the core calls to reach the terminal, files, clock, configuration, signals, child processes, containers, the async runtime, the message queue, and language servers, each raising `NotImplementedError` in every method.
 
 Stays out: a concrete device and any behavior.
 
@@ -357,6 +358,7 @@ Rules: `docs/architecture.md`, Ports.
 - `carat/ports/clock_port.rb`: `ClockPort`
 - `carat/ports/completion_port.rb`: `CompletionPort`
 - `carat/ports/config_port.rb`: `ConfigPort`
+- `carat/ports/container_port.rb`: `ContainerPort`
 - `carat/ports/file_port.rb`: `FilePort`
 - `carat/ports/language_service_port.rb`: `LanguageServicePort`
 - `carat/ports/message_queue_port.rb`: `MessageQueuePort`
@@ -826,10 +828,12 @@ Belongs: the in-memory, manual, fake, and fixed stand-ins for the ports that tes
 
 Stays out: the production require graph and any driver.
 
-Uses: Buffer and edits, Configuration records, Language service records, Plugin contract, Plugin records, Port interfaces, Syntax and themes
+Uses: Async and JSON, Buffer and edits, Configuration records, Language service records, Plugin contract, Plugin records, Port interfaces, Syntax and themes
 
 Rules: `docs/architecture.md`, Layers; docs/conventions.md Testing.
 
+- `carat/doubles/fake_container_call.rb`: `FakeContainerCall`
+- `carat/doubles/fake_containers.rb`: `FakeContainers`
 - `carat/doubles/fake_language_services.rb`: `FakeLanguageServices`
 - `carat/doubles/fake_processes.rb`: `FakeProcesses`
 - `carat/doubles/fake_terminal.rb`: `FakeTerminal`
