@@ -193,6 +193,7 @@ require_relative "../editor_containers_actions"
 require_relative "../editor_containers_empty"
 require_relative "../editor_containers_panel"
 require_relative "../editor_containers_port"
+require_relative "../editor_containers_slow"
 require_relative "../editor_empty_states"
 require_relative "../editor_ex_marks"
 require_relative "../editor_ex_offsets"
@@ -566,6 +567,7 @@ when "editor_containers_actions" then EditorContainersActionsTest.main
 when "editor_containers_empty" then EditorContainersEmptyTest.main
 when "editor_containers_panel" then EditorContainersPanelTest.main
 when "editor_containers_port" then EditorContainersPortTest.main
+when "editor_containers_slow" then EditorContainersSlowTest.main
 when "editor_empty_states" then EditorEmptyStatesTest.main
 when "editor_ex_marks" then EditorExMarksTest.main
 when "editor_ex_offsets" then EditorExOffsetsTest.main
