@@ -18,7 +18,9 @@ module Carat
       # s, x, and r in the panel start, stop, and restart the container of the
       # cursor's row, a host request that takes its id and the verb alone,
       # and when the task ends the result is shown as a message and the list
-      # is read again; R reads the list again and q closes the panel.
+      # is read again; R reads the list again and q closes the panel. An empty
+      # list, a list that failed, and no container tool are each one row
+      # saying so (the failure's reason as safe text), which no key acts on.
       class Plugin < Carat::PluginApi::Plugin
         NAME = "containers"
         TITLE = "containers"
@@ -26,6 +28,8 @@ module Carat
         IMAGE_CELLS = 40
         BOTTOM_ROWS = 10
         GAP = "  "
+        NONE = "No containers"
+        REASON_CELLS = 200
 
         # @rbs @host: Carat::PluginApi::Host?
         # @rbs @task: Integer
@@ -131,7 +135,11 @@ module Carat
           end
           return unless result.id == @task
           @task = 0
-          show(host, result.text) if result.ok
+          if result.ok
+            show(host, result.text)
+          else
+            note(host, result.message)
+          end
         end
 
         private
@@ -143,7 +151,20 @@ module Carat
           host.cancel_task(@task) if @task > 0
           @task = 0
           response = host.list_containers
-          @task = response.number if response.ok
+          if response.ok
+            @task = response.number
+          else
+            note(host, response.message)
+          end
+        end
+
+        # Shows the one row of a list that failed or was refused: the
+        # reason as safe text, and no container to act on.
+        #: (Carat::PluginApi::Host, String) -> void
+        def note(host, reason)
+          @ids.clear
+          @names.clear
+          put(host, [cut(SafeText.of(reason), REASON_CELLS)])
         end
 
         # Asks the host to start, stop, or restart the container of the
@@ -202,6 +223,13 @@ module Carat
             lines << "#{pad(names[i].to_s, name_width)}#{GAP}#{pad(images[i].to_s, image_width)}#{GAP}#{states[i]}"
             i += 1
           end
+          lines << NONE if lines.empty?
+          put(host, lines)
+        end
+
+        # Opens or refreshes the panel with the rows.
+        #: (Carat::PluginApi::Host, Array[String]) -> void
+        def put(host, lines)
           @listed = true
           opened = host.open_scratch(TITLE, panel_side(host), panel_size(host), lines, panel_keymap)
           host.message(opened.message, true) unless opened.ok || opened.message.empty?

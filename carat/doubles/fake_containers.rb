@@ -10,7 +10,9 @@ module Carat
     # recorded in calls, a request is a task of the async port a test ticks,
     # fail_with makes each answer fail with a reason, hold keeps each
     # request unanswered at its tick until release answers them, as a slow
-    # tool does, and script_logs gives a container's logs. A request with
+    # tool does, refuse_with makes each request refused at once, as the
+    # adapter refuses them when no tool is found, and script_logs gives a
+    # container's logs. A request with
     # an id that is not 12 to 64 hexadecimal digits is refused as the
     # adapter refuses it: done with a reason, nothing submitted. A request
     # cancelled before its tick is listed in cancelled and answers nothing.
@@ -23,6 +25,7 @@ module Carat
       # @rbs @calls: Array[String]
       # @rbs @cancelled: Array[String]
       # @rbs @failure: String
+      # @rbs @refusal: String
       # @rbs @held: bool
       # @rbs @waiting: Array[untyped]
       # @rbs @log_ids: Array[String]
@@ -45,6 +48,7 @@ module Carat
         @calls = []
         @cancelled = []
         @failure = ""
+        @refusal = ""
         @held = false
         @waiting = []
         @log_ids = []
@@ -66,6 +70,14 @@ module Carat
       #: (String) -> void
       def fail_with(reason)
         @failure = reason
+      end
+
+      # Makes each request refused at once, the listener hearing done with
+      # the reason and no task submitted, as with no tool found; "" makes
+      # them be accepted again.
+      #: (String) -> void
+      def refuse_with(reason)
+        @refusal = reason
       end
 
       # Keeps each request unanswered at its tick until release.
@@ -165,6 +177,10 @@ module Carat
       # answers its id.
       #: (String, String, Domain::ContainerListener) -> Integer
       def request(verb, id, listener)
+        unless @refusal.empty?
+          listener.done(@refusal)
+          return 0
+        end
         if verb != "list" && !Domain::Container.id?(id)
           listener.done("not a container id")
           return 0
