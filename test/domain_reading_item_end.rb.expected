@@ -1,0 +1,4 @@
+ok   a fence indented under an open item is the item's block
+ok   a table between an item and an indented fence ends the item
+ok   a footnote definition between an item and an indented fence ends the item
+domain_reading_item_end: 3 passed, 0 failed

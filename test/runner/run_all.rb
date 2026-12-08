@@ -100,6 +100,7 @@ require_relative "../domain_reading_front_matter"
 require_relative "../domain_reading_hang"
 require_relative "../domain_reading_headings"
 require_relative "../domain_reading_inline"
+require_relative "../domain_reading_item_end"
 require_relative "../domain_reading_link_parens"
 require_relative "../domain_reading_link_angle"
 require_relative "../domain_link_target_close"
@@ -452,6 +453,7 @@ when "domain_reading_front_matter" then DomainReadingFrontMatterTest.main
 when "domain_reading_hang" then DomainReadingHangTest.main
 when "domain_reading_headings" then DomainReadingHeadingsTest.main
 when "domain_reading_inline" then DomainReadingInlineTest.main
+when "domain_reading_item_end" then DomainReadingItemEndTest.main
 when "domain_reading_link_parens" then DomainReadingLinkParensTest.main
 when "domain_reading_link_angle" then DomainReadingLinkAngleTest.main
 when "domain_link_target_close" then DomainLinkTargetCloseTest.main

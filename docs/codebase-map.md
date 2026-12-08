@@ -1093,6 +1093,7 @@ Rules: docs/conventions.md Testing.
 - `test/editor_tabs.rb`
 - `test/editor_windows.rb`
 - `test/use_cases_arrange_view.rb`
+- `test/domain_reading_item_end.rb`
 
 ### Ex and command line tests
 
