@@ -53,4 +53,4 @@
 
 ## 9. CI fix (metrics-compare)
 
-- [ ] 9.1 Build each grep row once, so a key allocates no more than main's [ci] (test: make test-one T=test/editor_grep_row_cache.rb)
+- [x] 9.1 Build each grep row once, so a key allocates no more than main's [ci] (test: make test-one T=test/editor_grep_row_cache.rb)
