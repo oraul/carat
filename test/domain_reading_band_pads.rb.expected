@@ -1,0 +1,33 @@
+ok   a block of one code row has a fill row above and one below, 7 rows in all
+ok   the fill rows are spaces over the band's columns 2 to 77
+ok   the code row stands between them
+ok   the blank page row before and after the band stays
+ok   a fill row is one raise span over the band
+ok   the bottom fill row is one raise span over the band
+ok   the label stands on the first code row, never on a fill row
+ok   the bottom fill row carries no label
+ok   a paragraph, a band, and a level-two heading: one blank row, the band with its fill rows, two blank rows
+ok   the fill rows are the rows above and below the code row
+ok   a surface with no band draws no fill row
+ok   the edge document's fill rows, and the blank line inside the ruby block, stand where the sprint puts them at 80 columns
+ok   the paragraph between the last two blocks stays on its row at 80 columns
+ok   the blank page rows around the first block stay at 80 columns
+ok   the first block's top fill row is one raise span over its band at 80 columns
+ok   and its bottom one at 80 columns
+ok   the list item's block stands on the item's column, its fill rows over its band, 3 cells in at 80 columns
+ok   the list item's fill row ends at the band's last cell at 80 columns
+ok   the edge document's fill rows, and the blank line inside the ruby block, stand where the sprint puts them at 120 columns
+ok   the paragraph between the last two blocks stays on its row at 120 columns
+ok   the blank page rows around the first block stay at 120 columns
+ok   the first block's top fill row is one raise span over its band at 120 columns
+ok   and its bottom one at 120 columns
+ok   the list item's block stands on the item's column, its fill rows over its band, 3 cells in at 120 columns
+ok   the list item's fill row ends at the band's last cell at 120 columns
+ok   the edge document's fill rows, and the blank line inside the ruby block, stand where the sprint puts them at 160 columns
+ok   the paragraph between the last two blocks stays on its row at 160 columns
+ok   the blank page rows around the first block stay at 160 columns
+ok   the first block's top fill row is one raise span over its band at 160 columns
+ok   and its bottom one at 160 columns
+ok   the list item's block stands on the item's column, its fill rows over its band, 3 cells in at 160 columns
+ok   the list item's fill row ends at the band's last cell at 160 columns
+domain_reading_band_pads: 32 passed, 0 failed

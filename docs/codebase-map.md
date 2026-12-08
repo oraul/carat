@@ -1022,6 +1022,7 @@ Rules: docs/conventions.md Testing.
 - `test/domain_keys.rb`
 - `test/domain_registers.rb`
 - `test/domain_search.rb`
+- `test/domain_search_pad_rows.rb`
 - `test/domain_vim_pattern.rb`
 - `test/editor_case_operators.rb`
 - `test/editor_comments.rb`
@@ -1169,8 +1170,10 @@ Rules: docs/conventions.md Testing.
 - `test/adapters_diagnostic_selection.rb`
 - `test/domain_theme_background.rb`
 - `test/domain_theme_blue.rb`
+- `test/domain_theme_cursor_line.rb`
 - `test/domain_theme_groups.rb`
 - `test/domain_reading_band_ground.rb`
+- `test/domain_reading_band_pads.rb`
 - `test/domain_theme_roles.rb`
 - `test/domain_icons_nerd_kinds.rb`
 - `test/domain_theme_icons.rb`
@@ -1361,6 +1364,9 @@ Rules: docs/conventions.md Testing.
 - `test/domain_link_target_close.rb`
 - `test/use_cases_reading_kept.rb`
 - `test/use_cases_reading_kept_cap.rb`
+- `test/domain_reading_wrap.rb`
+- `test/domain_reading_item_end.rb`
+- `test/domain_reading_item_fence.rb`
 
 ### Driver and port tests
 
@@ -1549,6 +1555,7 @@ Rules: CLAUDE.md Hard rules and docs/conventions.md Commands.
 - `tools/architecture_map_test.sh`
 - `tools/async_port_test.sh`
 - `tools/backlog_sweeps_sprint_test.sh`
+- `tools/code_band_docs_test.sh`
 - `tools/code_band_plan_test.sh`
 - `tools/commit_subject_guard_test.sh`
 - `tools/git_sprint_test.sh`

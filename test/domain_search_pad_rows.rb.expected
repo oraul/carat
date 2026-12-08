@@ -1,0 +1,5 @@
+ok   a search forward passes four fill rows and finds the space between two drawn words
+ok   a search backward passes four fill rows and finds the space between two drawn words
+ok   a page of fill rows alone holds no match for a space
+ok   the count over four fill rows is the one match of the drawn row
+domain_search_pad_rows: 4 passed, 0 failed

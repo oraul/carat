@@ -46,6 +46,16 @@ module UseCasesReadingPositionTest
     h
   end
 
+  # The index of the first row of the view that holds text, -1 for none.
+  def self.row_with(h, text)
+    i = 0
+    while i < h.lines.length
+      return i if h.lines[i].include?(text)
+      i += 1
+    end
+    -1
+  end
+
   # The window's first shown row.
   def self.top(h)
     h.state.window.top
@@ -60,7 +70,7 @@ module UseCasesReadingPositionTest
     # markdown-reading, scenario "A flowed paragraph's rows take the line of each piece".
     # markdown-reading, scenario "A table's rows and a record's rows".
     page = ["# Title", "", "alpha beta gamma", "delta epsilon zeta", "eta theta iota", "", "| a | b |", "|---|---|", "| 1 | 2 |", "| 3 | 4 |", "", "```", "x = 1", "```"].join("\n")
-    t.assert_equal("0 2 2 2 3 4 6 6 7 8 9 12 12", sources(page, 20), "a flowed paragraph's rows take the line each piece came from, a table's rows their lines (the rule its separator's), a blank row the line after it, a code row its line")
+    t.assert_equal("0 2 2 2 3 4 6 6 7 8 9 12 11 12 13", sources(page, 20), "a flowed paragraph's rows take the line each piece came from, a table's rows their lines (the rule its separator's), a blank row the line after it, the fill rows of a band the lines of its fences, a code row its line")
     # The same table as records: every row of a record takes its row's
     # line, the blank row between records the next one's.
     records = ["| Key | Note | Owner |", "|---|---|---|", "| k1 | first long note with many words here | owner one has words |", "| k2 | second long note with many words here | owner two has words |"].join("\n")
@@ -105,6 +115,31 @@ module UseCasesReadingPositionTest
     t.assert_equal([11, 0], d.cursor, "the table's last body row opens the view on its own row")
     d.type("<Space>dr")
     t.assert_equal(["notes.md", [9, 0]], [d.buffer.path, d.cursor], "toggling back puts the cursor on the row's source line, column 0")
+
+    # markdown-reading, scenario "A toggle lands on a pad row and back on its fence line":
+    # the opening fence line opens the view on the fill row above the
+    # code, the closing fence line on the one below it, a code line on its
+    # own row, and a toggle back from a fill row puts the cursor on its
+    # fence line.
+    fenced = ["# Notes", "", "text", "", "```ruby", "x = 1", "y = 2", "```", "", "tail"].join("\n")
+    above = session("notes.md", fenced)
+    above.type("5G<Space>dr")
+    top_row = row_with(above, "x = 1")
+    t.assert_equal([top_row - 1, 0], above.cursor, "the opening fence line opens the view on the fill row above the code")
+    above.type("<Space>dr")
+    t.assert_equal(["notes.md", [4, 0]], [above.buffer.path, above.cursor], "a toggle back from the top fill row lands on the opening fence line")
+    below = session("notes.md", fenced)
+    below.type("8G<Space>dr")
+    bottom = row_with(below, "y = 2")
+    t.assert_equal([bottom + 1, 0], below.cursor, "the closing fence line opens the view on the fill row below the code")
+    below.type("<Space>dr")
+    t.assert_equal(["notes.md", [7, 0]], [below.buffer.path, below.cursor], "a toggle back from the bottom fill row lands on the closing fence line")
+    inside = session("notes.md", fenced)
+    inside.type("6G<Space>dr")
+    t.assert_equal([top_row, 0], inside.cursor, "a code line opens the view on its own row")
+    tail = session("notes.md", fenced)
+    tail.type("10G<Space>dr")
+    t.assert_equal([row_with(tail, "tail"), 0], tail.cursor, "the line after a band opens the view on its row, which the two fill rows moved down")
 
     # The column the source cursor had comes back when the cursor's row is
     # the first row drawn from its line, and only then.

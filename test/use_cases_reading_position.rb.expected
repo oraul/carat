@@ -1,4 +1,4 @@
-ok   a flowed paragraph's rows take the line each piece came from, a table's rows their lines (the rule its separator's), a blank row the line after it, a code row its line
+ok   a flowed paragraph's rows take the line each piece came from, a table's rows their lines (the rule its separator's), a blank row the line after it, the fill rows of a band the lines of its fences, a code row its line
 ok   a record's rows take the line of their table row
 ok   the front matter row takes its opening line, a drawn title the line that names it, a footnote the line that defines it
 ok   a document cut at the raw cap maps its last row to the last line read
@@ -8,6 +8,12 @@ ok   a blank line draws no row, so the view opens on the first row of the neares
 ok   the first row drawn from line 5 is the paragraph's row, not the blank row before it
 ok   the table's last body row opens the view on its own row
 ok   toggling back puts the cursor on the row's source line, column 0
+ok   the opening fence line opens the view on the fill row above the code
+ok   a toggle back from the top fill row lands on the opening fence line
+ok   the closing fence line opens the view on the fill row below the code
+ok   a toggle back from the bottom fill row lands on the closing fence line
+ok   a code line opens the view on its own row
+ok   the line after a band opens the view on its row, which the two fill rows moved down
 ok   a toggle and its return keep the source cursor's column
 ok   the second row of a wrapped paragraph returns to its line's column 0
 ok   the first row of a wrapped paragraph returns to the column the source had
@@ -15,4 +21,4 @@ ok   moving up a table row in the view returns to the line above
 ok   the view's cursor row stays at the screen row the source's was
 ok   and the source's again on the way back
 ok   a cursor at the end of the file stays in the window
-use_cases_reading_position: 17 passed, 0 failed
+use_cases_reading_position: 23 passed, 0 failed

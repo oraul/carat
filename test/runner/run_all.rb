@@ -90,6 +90,7 @@ require_relative "../domain_options_config"
 require_relative "../domain_plugin_manifest"
 require_relative "../domain_rc_parser"
 require_relative "../domain_reading_band_ground"
+require_relative "../domain_reading_band_pads"
 require_relative "../domain_reading_blocks"
 require_relative "../domain_reading_code"
 require_relative "../domain_reading_diagram"
@@ -99,6 +100,8 @@ require_relative "../domain_reading_front_matter"
 require_relative "../domain_reading_hang"
 require_relative "../domain_reading_headings"
 require_relative "../domain_reading_inline"
+require_relative "../domain_reading_item_end"
+require_relative "../domain_reading_item_fence"
 require_relative "../domain_reading_link_parens"
 require_relative "../domain_reading_link_angle"
 require_relative "../domain_link_target_close"
@@ -111,10 +114,12 @@ require_relative "../domain_reading_rules"
 require_relative "../domain_reading_tables"
 require_relative "../domain_reading_table_fit"
 require_relative "../domain_reading_table_rhythm"
+require_relative "../domain_reading_wrap"
 require_relative "../domain_registers"
 require_relative "../domain_rpc_framer"
 require_relative "../domain_running_task"
 require_relative "../domain_search"
+require_relative "../domain_search_pad_rows"
 require_relative "../domain_selection"
 require_relative "../domain_signature_request"
 require_relative "../domain_slot"
@@ -127,6 +132,7 @@ require_relative "../domain_terminal_background"
 require_relative "../domain_theme"
 require_relative "../domain_theme_background"
 require_relative "../domain_theme_blue"
+require_relative "../domain_theme_cursor_line"
 require_relative "../domain_theme_groups"
 require_relative "../domain_theme_icons"
 require_relative "../domain_theme_roles"
@@ -438,6 +444,7 @@ when "domain_options_config" then DomainOptionsConfigTest.main
 when "domain_plugin_manifest" then DomainPluginManifestTest.main
 when "domain_rc_parser" then DomainRcParserTest.main
 when "domain_reading_band_ground" then DomainReadingBandGroundTest.main
+when "domain_reading_band_pads" then DomainReadingBandPadsTest.main
 when "domain_reading_blocks" then DomainReadingBlocksTest.main
 when "domain_reading_code" then DomainReadingCodeTest.main
 when "domain_reading_diagram" then DomainReadingDiagramTest.main
@@ -447,6 +454,8 @@ when "domain_reading_front_matter" then DomainReadingFrontMatterTest.main
 when "domain_reading_hang" then DomainReadingHangTest.main
 when "domain_reading_headings" then DomainReadingHeadingsTest.main
 when "domain_reading_inline" then DomainReadingInlineTest.main
+when "domain_reading_item_end" then DomainReadingItemEndTest.main
+when "domain_reading_item_fence" then DomainReadingItemFenceTest.main
 when "domain_reading_link_parens" then DomainReadingLinkParensTest.main
 when "domain_reading_link_angle" then DomainReadingLinkAngleTest.main
 when "domain_link_target_close" then DomainLinkTargetCloseTest.main
@@ -459,10 +468,12 @@ when "domain_reading_rules" then DomainReadingRulesTest.main
 when "domain_reading_tables" then DomainReadingTablesTest.main
 when "domain_reading_table_fit" then DomainReadingTableFitTest.main
 when "domain_reading_table_rhythm" then DomainReadingTableRhythmTest.main
+when "domain_reading_wrap" then DomainReadingWrapTest.main
 when "domain_registers" then DomainRegistersTest.main
 when "domain_rpc_framer" then DomainRpcFramerTest.main
 when "domain_running_task" then DomainRunningTaskTest.main
 when "domain_search" then DomainSearchTest.main
+when "domain_search_pad_rows" then DomainSearchPadRowsTest.main
 when "domain_selection" then DomainSelectionTest.main
 when "domain_signature_request" then DomainSignatureRequestTest.main
 when "domain_slot" then DomainSlotTest.main
@@ -475,6 +486,7 @@ when "domain_terminal_background" then DomainTerminalBackgroundTest.main
 when "domain_theme" then DomainThemeTest.main
 when "domain_theme_background" then DomainThemeBackgroundTest.main
 when "domain_theme_blue" then DomainThemeBlueTest.main
+when "domain_theme_cursor_line" then DomainThemeCursorLineTest.main
 when "domain_theme_groups" then DomainThemeGroupsTest.main
 when "domain_theme_icons" then DomainThemeIconsTest.main
 when "domain_theme_roles" then DomainThemeRolesTest.main

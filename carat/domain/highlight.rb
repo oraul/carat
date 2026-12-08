@@ -180,7 +180,13 @@ module Carat
       # layer: the group drawn over the sidebar's darker background,
       # unless it has a background of its own.
       SIDEBAR_LAYER = COUNT * 3
-      LIMIT = COUNT * 4
+
+      # A cell of a code band's token in the reading view carries its
+      # group's id plus this layer: the group drawn over BAND, the band's
+      # ground, unless it has a background of its own, so a token keeps
+      # the band under it, on the cursor line too.
+      BAND_LAYER = COUNT * 4
+      LIMIT = COUNT * 5
 
       NAMES = [
         "Normal", "LineNr", "StatusLine", "ErrorMsg", "NonText", "StatusLineNC", "TabLine", "TabLineSel", "TabLineFill", "Visual", "SignColumn", "Search", "IncSearch",
@@ -281,10 +287,11 @@ module Carat
         NAMES[id]
       end
 
-      # The group of a cell's id, without the cursor-line, float, or
-      # sidebar layer.
+      # The group of a cell's id, without the cursor-line, float,
+      # sidebar, or band layer.
       #: (Integer) -> Integer
       def self.base(id)
+        return id - BAND_LAYER if id >= BAND_LAYER
         return id - SIDEBAR_LAYER if id >= SIDEBAR_LAYER
         return id - FLOAT_LAYER if id >= FLOAT_LAYER
         id >= CURSOR_LINE_LAYER ? id - CURSOR_LINE_LAYER : id

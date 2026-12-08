@@ -1,0 +1,14 @@
+ok   the cursor line rows give 233 and 230 at 256 colors, 24 bits and 16 colors unchanged
+ok   dark cursor line
+ok   light cursor line
+ok   a group on the cursor line is drawn on 233 and 230 at 256 colors
+ok   the page's indexes are 234 and 231
+ok   the cursor line's index differs from BAND's and the page's
+ok   the cursor line's contrast holds at 256 colors
+ok   80 columns: carat-dark's cursor-lit blank row is 233, the fill row 235
+ok   80 columns: carat-light's cursor-lit blank row is 230, the fill row 255
+ok   120 columns: carat-dark's cursor-lit blank row is 233, the fill row 235
+ok   120 columns: carat-light's cursor-lit blank row is 230, the fill row 255
+ok   160 columns: carat-dark's cursor-lit blank row is 233, the fill row 235
+ok   160 columns: carat-light's cursor-lit blank row is 230, the fill row 255
+domain_theme_cursor_line: 13 passed, 0 failed
