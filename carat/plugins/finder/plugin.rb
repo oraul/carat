@@ -58,7 +58,10 @@ module Carat
         # path cells, which the keys in its bottom border need, since the
         # joint cannot stand left of the column after them.
         LIST_FLOOR = 36
-        # The cells the depth step takes beside and below the boxes.
+        # The cell the depth step takes at 24 bits and 256 colors, which the
+        # split always counts, so the joint is the same at every depth; the
+        # boxes themselves reserve the step the host answers (FloatFrame#step),
+        # none where it is not drawn.
         STEP = 1
         Z = 900
         OPEN = "plugin.finder.open"
@@ -542,9 +545,9 @@ module Carat
         # Shows the list float, and the preview beside it on a wide
         # screen, for the matches and the highlight, sized from the frame
         # the host answers for a bordered float: the host's margin from
-        # each screen edge, the list a third of the frame, the preview the
-        # rest, its box starting in the list's last
-        # column under a drawn border, so the boxes share one edge, which
+        # each screen edge and the cells of the depth step (none where it is
+        # not drawn), the list a third of the frame, the preview the rest,
+        # its box starting in the list's last column under a drawn border, so the boxes share one edge, which
         # the painter joins with tees, and in the column after it under
         # none; the list's bottom border holds the picker's keys (FOOTER).
         # A float whose box is unchanged is refilled in place, so typing
@@ -555,18 +558,19 @@ module Carat
         #: (Carat::PluginApi::Host) -> void
         def refresh(host)
           cols = @cols
-          height = @rows - 8
+          box = host.float_frame(true)
+          step = box.step
+          height = @rows - 7 - step
           height = QUERY_ROWS + 1 if height < QUERY_ROWS + 1
           body = height - QUERY_ROWS
           preview = cols >= PREVIEW_COLUMNS
-          box = host.float_frame(true)
           margin = box.margin
           frame = box.box_width(0)
           room = cols - 2 * margin
           room = MAX_ROOM if room > MAX_ROOM
           left = margin + (cols - 2 * margin - room) / 2
           join = box.edge
-          width = room - frame - STEP
+          width = room - frame - step
           width = split_width(room, frame, join) if preview
           width = 1 if width < 1
           title = grep? ? "#{GREP_TITLE} #{@index.counts}" : "#{list_title} #{@matches.length}/#{@paths.length}"
@@ -586,7 +590,7 @@ module Carat
           end
           empty = @matches.empty?
           preview_title = empty ? "" : (grep? ? @index.shown_path(@matches[@selected]) : SafeText.of(selected_path))
-          shown = float_at(left + width + frame - join, height, room - STEP - width - 2 * frame + join, preview_title)
+          shown = float_at(left + width + frame - join, height, room - step - width - 2 * frame + join, preview_title)
           preview_box = box_key(shown)
           line = grep? && !empty ? @index.line_at(@matches[@selected]) : -1
           return if line >= 0 && @preview_float != 0 && @preview_box == preview_box && @preview_line == line

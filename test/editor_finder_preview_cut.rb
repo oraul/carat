@@ -46,12 +46,14 @@ module EditorFinderPreviewCutTest
   end
 
   # The preview of the finder at rows by cols, wide enough to hold nothing
-  # that matters: its text width, which the lines are built from.
-  def self.preview_width(rows, cols)
+  # that matters: its text width, which the lines are built from, one cell
+  # wider where no depth step is drawn (NO_COLOR).
+  def self.preview_width(rows, cols, plain)
     files = Carat::Doubles::MemoryFiles.new
     files.move_to(ROOT)
     files.put("lib/cut.rb", "x\n")
     h = Carat::Doubles::EditorHarness.with_plugins(files, rows, cols, [Carat::Plugins::Finder::Plugin.new])
+    h.terminal.no_color = plain
     h.open("lib/cut.rb")
     h.type("<Space>ff")
     preview(h).window.width - 2
@@ -64,7 +66,7 @@ module EditorFinderPreviewCutTest
   # The finder over lib/cut.rb with its lines, the keys typed; lines are
   # the configuration lines, ascii and plain the depth and the colour.
   def self.picker(rows, cols, keys, lines, plain)
-    c = preview_width(rows, cols)
+    c = preview_width(rows, cols, plain)
     h = Carat::Doubles::EditorHarness.new(files: disk(c), config: config_of(lines), rows: rows, cols: cols, plugins: [Carat::Plugins::Finder::Plugin.new])
     h.terminal.no_color = plain
     h.open("lib/cut.rb")
@@ -125,7 +127,7 @@ module EditorFinderPreviewCutTest
     # Scenario: The grep preview marks a cut hit row: a line of 120 cells
     # with no indent, its bar on the joint plus 2, its text from the joint
     # plus 4, the mark on the last text cell.
-    c = preview_width(36, 120)
+    c = preview_width(36, 120, false)
     files = Carat::Doubles::MemoryFiles.new
     files.move_to(ROOT)
     files.put("lib/long.rb", "needle" + "x" * 114 + "\n")

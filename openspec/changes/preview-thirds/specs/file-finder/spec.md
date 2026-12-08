@@ -182,3 +182,18 @@ A grep row SHALL show, after the list's mark, the file's path, 2 cells, the line
 
 - **WHEN** the user presses `<Space>fg` at 120 columns and types a word held by a line whose number has three, four, or five digits
 - **THEN** the path is cut to 11, 10, or 9 cells, the number is right-aligned in 3, 4, or 5 cells, and the code takes 16 cells ending on column 38, its cut mark on that column
+
+### Requirement: The finder and the grep picker stand on a depth step
+The finder and the grep picker, the buffer and recent pickers included, SHALL draw a depth step under their frame, the list and the preview together, where the host draws it, at 24 bits and at 256 colors with colors on: one column to the right of it and one row below it, from the column after its left corner and the row after its top border, in the SHADOW group; the boxes are one column narrower and one row shorter, so the frame and its step keep one free cell on each side. Where the step is not drawn, under `NO_COLOR` and at 16 colors, the boxes SHALL take its cells back, reading the cell count from the frame the host answers (`FloatFrame#step`): one column wider and one row taller, so the frame keeps one free cell on each side there too, the joint staying where it is at every depth. The step SHALL NOT animate.
+
+#### Scenario: The step lies under the finder
+- **WHEN** the finder opens at 120 by 36 on a terminal of 24 bits or 256 colors
+- **THEN** the boxes span rows 2 to 31 and columns 1 to 117, and the SHADOW cells are column 118 on rows 3 to 32 and row 32 on columns 2 to 118
+
+#### Scenario: No step without colors
+- **WHEN** the finder opens under `NO_COLOR` or at 16 colors
+- **THEN** no cell is drawn in the SHADOW group
+
+#### Scenario: The frame takes the step's cells back
+- **WHEN** the finder or the grep picker opens under `NO_COLOR` or at 16 colors at 80 by 24, 120 by 36, and 160 by 48
+- **THEN** the boxes span rows 2 to 20, 2 to 32, and 2 to 44, and columns 1 to 78, 1 to 118, and 10 to 149, the list's path text is 72 cells wide at 80, the joint stays on 40 at 120 and on 57 at 160 with the preview's code 73 and 87 cells wide, and one more list and preview row is shown than at 256 colors
