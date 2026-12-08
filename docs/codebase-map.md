@@ -1001,6 +1001,7 @@ Rules: docs/conventions.md Testing.
 - `test/docs_pr_counts_review.rb`
 - `test/docs_pr_review_list.rb`
 - `test/config_icons_comment_review.rb`
+- `test/domain_container_config.rb`
 
 ### Grammar motion and operator tests
 
