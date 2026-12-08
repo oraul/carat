@@ -420,8 +420,11 @@ module Carat
         # line the store skipped for being empty shows as an empty line,
         # the empty lines at the file's end too; the row's line starts with
         # mark and every other line with other (marked_row tells its index).
-        # Each line is safe and shows at most MAX_BYTES bytes, as stored;
-        # no file is read.
+        # Each line is safe and shows at most MAX_BYTES bytes, as stored,
+        # less the indent the lines share: the smallest number of leading
+        # spaces of a line that is not blank, hidden after mark or other, so
+        # the least indented line starts on the preview's text column and
+        # every other keeps its indent past it; no file is read.
         #: (Integer, Integer, String, String) -> Array[String]
         def preview(row, height, mark, other)
           at = @hits[row]
@@ -438,12 +441,13 @@ module Carat
           while j > first && @numbers[j - 1] >= top
             j -= 1
           end
+          indent = shared_indent(j, top, top + height, last, stop)
           out = Grep.no_strings
           n = top
           while n < top + height && n <= last
             if j < stop && @numbers[j] == n
               @marked = out.length if n == wanted
-              out << (n == wanted ? mark : other) + SafeText.of(@texts[j])
+              out << dedented(n == wanted ? mark : other, SafeText.of(@texts[j]), indent)
               j += 1
             else
               out << ""
@@ -451,6 +455,39 @@ module Carat
             n += 1
           end
           out
+        end
+
+        # The smallest number of leading spaces over the lines that are not
+        # blank among the stored lines from the index j on that a preview
+        # shows: those numbered from top up to, not including, bound and no
+        # later than last, stop the end of the file's lines; 0 when none is
+        # not blank. A line the store skipped is empty and does not count.
+        #: (Integer, Integer, Integer, Integer, Integer) -> Integer
+        def shared_indent(j, top, bound, last, stop)
+          indent = -1
+          n = top
+          while n < bound && n <= last && j < stop
+            if @numbers[j] == n
+              text = SafeText.of(@texts[j])
+              lead = Grep.blanks(text)
+              indent = lead if lead < text.length && (indent < 0 || lead < indent)
+              j += 1
+            end
+            n += 1
+          end
+          indent < 0 ? 0 : indent
+        end
+
+        # The line of a preview: lead, then the text without its first
+        # indent spaces, a blank text cut to the spaces it has. The line is
+        # built whole and the hidden spaces taken out of it in place, so a
+        # preview line is one string, hidden indent or none.
+        #: (String, String, Integer) -> String
+        def dedented(lead, text, indent)
+          line = lead + text
+          cut = indent < text.length ? indent : text.length
+          line[lead.length, cut] = "" if cut > 0
+          line
         end
 
         # The index, among the lines of the last preview, of the row's line

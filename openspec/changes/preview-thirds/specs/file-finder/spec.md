@@ -30,3 +30,40 @@ A float row whose text, past the window's left, is wider than the float's text a
 #### Scenario: A window keeps the clean cut
 - **WHEN** a file's line wider than the editor window is shown with wrapping off
 - **THEN** it runs to the window's last text column and no `…` is on its row
+
+## MODIFIED Requirements
+
+### Requirement: A wide screen previews the grep row's file around its line
+When the screen is at least 100 columns wide the grep picker SHALL show a second bordered float beside its list, titled with the highlighted row's path, showing as many lines of that file as the float is high with the row's line in the middle, from the text the picker read when it opened and never from a new file read. The row's line SHALL start with the list's highlight mark `▎ ` and every other line with two spaces, each line less the indent its shown rows share: the smallest count of leading spaces over the shown lines that are not blank, hidden after the mark or the two spaces, so the bar stands on the joint plus 2, its space on the joint plus 3, and the least indented line starts on the joint plus 4, every other line keeping its indent past it; an empty line SHALL stay empty and not count, and the shared indent SHALL be taken again when the highlight moves to another line. Opening the row SHALL still go to its real line and column. A narrower screen SHALL show no preview.
+
+#### Scenario: A wide screen previews the matched line
+- **WHEN** the screen is 120 columns wide on 24 rows and the highlighted row is line 20 of a file of 40 lines
+- **THEN** a float titled with the file's path shows lines 11 to 28 with line 20 marked
+
+#### Scenario: A narrow screen shows no grep preview
+- **WHEN** the screen is 99 columns wide and the user types a query that matches a line
+- **THEN** only the list float shows
+
+#### Scenario: The preview is built from the stored text
+- **WHEN** a matched file changes on the disk after the picker opened and the highlight moves to its row
+- **THEN** the preview shows the text the picker read when it opened
+
+#### Scenario: A grep preview hides the indent its rows share
+- **WHEN** the grep picker previews a window of lines each indented eight spaces or more, one of them empty
+- **THEN** the hit's bar stands on the joint plus 2, its space on the joint plus 3, the least indented line's text starts on the joint plus 4, and the empty line stays empty
+
+#### Scenario: A relative indent stays
+- **WHEN** one line of that window is indented two spaces more than the others
+- **THEN** its text starts on the joint plus 6, and a line cut at the last text cell is cut after the shift
+
+#### Scenario: A preview with an unindented row shifts nothing
+- **WHEN** a line of the window has no indent
+- **THEN** every line shows as it is, the hit's text on the joint plus 12 when it is indented eight spaces
+
+#### Scenario: The dedent follows the highlight
+- **WHEN** the highlight moves to a hit whose window shares a different indent
+- **THEN** the preview hides that indent, and the first hit's window hides its own again when the highlight returns
+
+#### Scenario: Enter opens the hit at its real line and column
+- **WHEN** the user presses Enter on a hit of an indented line
+- **THEN** the file opens at that line and at the column of the first match, the hidden indent counted
