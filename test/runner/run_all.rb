@@ -249,6 +249,7 @@ require_relative "../editor_git_signs_many"
 require_relative "../editor_git_signs_tasks"
 require_relative "../editor_git_bytes"
 require_relative "../editor_git_commit"
+require_relative "../plugins_container_requests"
 require_relative "../use_cases_docs_surface"
 require_relative "../use_cases_git_transport"
 require_relative "../use_cases_git_transport_env"
@@ -618,6 +619,7 @@ when "editor_git_signs_many" then EditorGitSignsManyTest.main
 when "editor_git_signs_tasks" then EditorGitSignsTasksTest.main
 when "editor_git_bytes" then EditorGitBytesTest.main
 when "editor_git_commit" then EditorGitCommitTest.main
+when "plugins_container_requests" then PluginsContainerRequestsTest.main
 when "use_cases_docs_surface" then UseCasesDocsSurfaceTest.main
 when "use_cases_git_transport" then UseCasesGitTransportTest.main
 when "use_cases_git_transport_env" then UseCasesGitTransportEnvTest.main
