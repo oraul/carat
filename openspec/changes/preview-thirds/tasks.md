@@ -6,7 +6,7 @@
 
 ## 2. The grep dedent (sprint task 2)
 
-- [ ] 2.1 Hide the indent a grep preview's shown rows share [sprint 2] (test: make test-one T=test/editor_finder_grep_dedent.rb)
+- [x] 2.1 Hide the indent a grep preview's shown rows share [sprint 2] (test: make test-one T=test/editor_finder_grep_dedent.rb)
 
 ## 3. The split and the left cut (sprint tasks 3 and 4)
 
