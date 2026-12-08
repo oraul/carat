@@ -1,9 +1,10 @@
 #!/bin/sh
 # Tests that docs/design.md states the padded code band: the reading view line and the formula line of the grid,
-# and that the comments of the band's reading state and fence note are laid out as their neighbours are.
+# that the comments of the band's reading state and fence note are laid out as their neighbours are, and that the comments of band and
+# band_line are wrapped greedily at 76 columns.
 # It reads docs/design.md, carat/domain/reading_state.rb and carat/domain/markdown_text.rb. tools/tools_test.sh runs only its refusals, in an empty directory.
 # It pins the wording by design, red before the rewrite; a reworded file updates its anchors.
-# Usage: sh tools/code_band_docs_test.sh [GROUP...]   with no group, every group runs; groups: design comments
+# Usage: sh tools/code_band_docs_test.sh [GROUP...]   with no group, every group runs; groups: design comments layout
 set -u
 DESIGN=docs/design.md
 STATE=carat/domain/reading_state.rb
@@ -60,11 +61,43 @@ group_comments() {
   fi
 }
 
-groups=${*:-design comments}
+# group_layout: the comments above band and band_line in markdown_text.rb have no line over 80 characters and are
+# wrapped greedily: no line would still fit within 76 characters with the first word of the line after it.
+group_layout() {
+  if [ ! -f "$TEXT" ]; then
+    echo "fail: markdown_text.rb is missing"
+    fail=1
+    return
+  fi
+  bad=$(awk '
+    function check(name,   i, w, first) {
+      for (i = 1; i <= n; i++) {
+        if (length(c[i]) > 80) print name ": line over 80: " c[i]
+        if (i < n && c[i + 1] !~ /^ *# *$/) {
+          first = c[i + 1]; sub(/^ *# */, "", first); sub(/ .*/, "", first)
+          if (length(c[i]) + 1 + length(first) <= 76) print name ": ragged line: " c[i]
+        }
+      }
+    }
+    /^ *#:/ { next }
+    /^ *#/ { n++; c[n] = $0; next }
+    /def self\.band\(/ { check("band"); n = 0; next }
+    /def self\.band_line\(/ { check("band_line"); n = 0; next }
+    { n = 0 }
+  ' "$TEXT")
+  if [ -n "$bad" ]; then
+    echo "fail: the comments of band and band_line are laid out raggedly:"
+    echo "$bad"
+    fail=1
+  fi
+}
+
+groups=${*:-design comments layout}
 for g in $groups; do
   case $g in
     design) group_design ;;
     comments) group_comments ;;
+    layout) group_layout ;;
     *) echo "unknown group: $g"; exit 2 ;;
   esac
 done

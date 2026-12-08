@@ -31,3 +31,7 @@
 
 - [x] 6.1 A table or a footnote definition at column 0 leaves item_column set, so a later indented fence is read as the item's block (finding: A table or footnote definition at column 0 leaves item_column set, so a later indented fence is read as the item's block) [review] (test: make test-one T=test/domain_reading_item_end.rb)
 - [x] 6.2 The item_column paragraph in the class comment starts at column 0 (finding: The item_column paragraph in the class comment starts at column 0) [review] (test: sh tools/code_band_docs_test.sh comments)
+
+## 7. Review round 2
+
+- [ ] 7.1 Comments of band and band_line are laid out raggedly (finding: Comments of band and band_line are laid out raggedly) [review] (test: sh tools/code_band_docs_test.sh layout)
