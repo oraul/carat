@@ -11,7 +11,7 @@
 - [x] 1.7 Keep a name, image, or state holding an escape or bad bytes as data, proved by a row of the list test [sprint 1] (dup-of: 1.4)
 - [x] 1.8 Leave the loop turning while a slow tool answers [sprint 1] (test: make test-one T=test/drivers_command_containers.rb)
 - [x] 1.9 Build the adapter in the composition root and share it through the assembly [sprint 1] (test: make test-one T=test/editor_containers_port.rb)
-- [ ] 1.10 Refuse a use case, plugin, or value naming docker, podman, or nerdctl [sprint 1] (test: make test-one T=test/lint.rb)
+- [x] 1.10 Refuse a use case, plugin, or value naming docker, podman, or nerdctl [sprint 1] (test: make test-one T=test/lint.rb)
 
 ## 2. The containers panel (sprint task 2)
 
