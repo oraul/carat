@@ -3,7 +3,7 @@
 ## 1. The band ground (sprint task 1)
 
 - [x] 1.1 Add the band layer to Highlight and the themes [sprint 1] (test: make test-one T=test/domain_theme.rb)
-- [ ] 1.2 Draw a band's tokens on the band ground, on and off the cursor line [sprint 1] (test: make test-one T=test/domain_reading_band_ground.rb)
+- [x] 1.2 Draw a band's tokens on the band ground, on and off the cursor line [sprint 1] (test: make test-one T=test/domain_reading_band_ground.rb)
 - [ ] 1.3 Keep the split cell's guard to the sidebar layer [sprint 1] (test: make test-one T=test/adapters_frame_presenter.rb)
 
 ## 2. The band's width, insets, wrap, and label (sprint task 2)
