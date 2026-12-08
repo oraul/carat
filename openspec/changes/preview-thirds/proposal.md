@@ -20,6 +20,8 @@ The user's decision of 2026-12-07 on the preview council, delivered from docs/sp
 - carat/use_cases/discovery/follow_palette.rb: the palette's step cells.
 - docs: design.md, plugins.md, codebase-map.md.
 - Delta specs: file-finder, command-palette.
+- docs/architecture.md: unchanged, no layer, port, or rule changes.
+- docs/compatibility.md: unchanged, no key, option, command, or file format changes.
 
 ## Out of scope
 
