@@ -25,4 +25,4 @@
 
 ## 5. The rule text (sprint task 5)
 
-- [ ] 5.1 Write design.md's reading view and formula lines as candidate C [sprint 5] (test: sh tools/code_band_docs_test.sh design)
+- [x] 5.1 Write design.md's reading view and formula lines as candidate C [sprint 5] (test: sh tools/code_band_docs_test.sh design)
