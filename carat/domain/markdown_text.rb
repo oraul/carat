@@ -85,6 +85,8 @@ module Carat
       CODE_INDENT = 2
       BAND_LEAD = 2
       LABEL_GAP = 2
+      HANG_LIMIT = 24
+      WRAP_WINDOW = 16
       WRAP_MARK = "↪"
       ASCII_WRAP_MARK = ">"
       NO_LABEL = "code"
@@ -648,17 +650,21 @@ module Carat
       end
 
       # Adds the row of the document past its two-column indent to out as
-      # rows of the band: the code cut into pieces of at most room cells on
-      # a character boundary, each after a lead of lead spaces (the cells
-      # of the band left of the margin) or, on a piece after the first, the
-      # mark of a wrapped row and a space, which take the lead's cells and,
-      # when it has fewer than BAND_LEAD, the first of the code's room, the
+      # rows of the band: the code cut into pieces of at most room cells,
+      # each after a lead of lead spaces (the cells of the band left of the
+      # margin) or, on a piece after the first, the mark of a wrapped row
+      # and a space, which take the lead's cells and, when it has fewer than
+      # BAND_LEAD, the first of the code's room, and then the hang (the
+      # smaller of the row's indent, HANG_LIMIT, and half the room), the
       # piece then holding that much less code; padded with spaces to the
       # band's width, a raise span over the whole row and the piece's
-      # tokens over it. The label, when there is one and the first piece
-      # leaves LABEL_GAP cells between its code and it, ends where the
-      # code's room ends, in the label group; a blank row is one blank row
-      # of the band.
+      # tokens over it. A piece ends after the last space or one of , ( .
+      # (wrap_break?) that follows some code and lies within the last
+      # WRAP_WINDOW cells of its room, else on a character boundary at the
+      # room's end; the spaces after a break open no piece. The label,
+      # when there is one and the first piece leaves LABEL_GAP cells
+      # between its code and it, ends where the code's room ends, in the
+      # label group; a blank row is one blank row of the band.
       #: (DocsText, Integer, Integer, Integer, Integer, String, DocsText, String, Integer) -> void
       def self.band_line(doc, row, room, lead, width, label, out, set, row_limit)
         text = doc.line(row)
@@ -669,14 +675,25 @@ module Carat
         len = text.bytesize
         i = len < CODE_INDENT ? len : CODE_INDENT
         col = i
+        indent = 0
+        indent += 1 while i + indent < len && text.getbyte(i + indent).to_i == 0x20
+        hang = indent
+        hang = HANG_LIMIT if hang > HANG_LIMIT
+        hang = room / 2 if hang > room / 2
         first = true
         while out.count < row_limit
           lead_cells = first ? lead : (lead > BAND_LEAD ? lead : BAND_LEAD)
-          cap = first ? room : room - (lead_cells - lead)
+          shift = first ? 0 : hang
+          cap = first ? room : room - (lead_cells - lead) - hang
           cap = 1 if cap < 1
           used = 0
           stop = i
           stop_col = col
+          seen = false
+          broke = false
+          brk_stop = i
+          brk_col = col
+          brk_used = 0
           while stop < len
             size = Utf8.size_at(text, stop, len)
             code = Utf8.code_at(text, stop, size)
@@ -685,6 +702,20 @@ module Carat
             used += cells
             stop += size
             stop_col += 1
+            seen = true if code != 0x20
+            if seen && wrap_break?(code) && used + WRAP_WINDOW > cap
+              broke = true
+              brk_stop = stop
+              brk_col = stop_col
+              brk_used = used
+            end
+          end
+          if stop < len && broke
+            stop = brk_stop
+            stop_col = brk_col
+            used = brk_used
+          else
+            broke = false
           end
           piece = +""
           if first
@@ -692,10 +723,10 @@ module Carat
           else
             piece << " " * (lead_cells - BAND_LEAD)
             piece << mark
-            piece << " "
+            piece << " " * (1 + hang)
           end
           piece << text.byteslice(i, stop - i).to_s
-          lead_chars = lead_cells + stop_col - col
+          lead_chars = lead_cells + shift + stop_col - col
           space = room - tag - used
           tagged = first && tag > 0 && stop >= len && space >= LABEL_GAP
           if tagged
@@ -704,19 +735,32 @@ module Carat
             after = width - lead - room
             piece << " " * after if after > 0
           else
-            fill = width - lead_cells - used
+            fill = width - lead_cells - shift - used
             piece << " " * fill if fill > 0
           end
           at = out.add_row(piece, syntax, fenced)
           out.add_span(at, 0, char_count(piece), Highlight::MARKUP_RAISE)
-          out.copy_spans_in(doc, row, col, stop_col, at, lead_cells, Highlight::BAND_LAYER)
+          out.copy_spans_in(doc, row, col, stop_col, at, lead_cells + shift, Highlight::BAND_LAYER)
           out.add_span(at, lead_cells - BAND_LEAD, lead_cells - BAND_LEAD + 1, Highlight::MARKUP_BAND_LABEL) unless first
           out.add_span(at, lead_chars + space, lead_chars + space + tag, Highlight::MARKUP_BAND_LABEL) if tagged
           return if stop >= len
           first = false
+          if broke
+            while stop < len && text.getbyte(stop).to_i == 0x20
+              stop += 1
+              stop_col += 1
+            end
+          end
           i = stop
           col = stop_col
         end
+      end
+
+      # Whether a character ends a piece of a wrapped code row after
+      # itself: a space, a comma, an opening parenthesis, or a full stop.
+      #: (Integer) -> bool
+      def self.wrap_break?(code)
+        code == 0x20 || code == 0x2C || code == 0x28 || code == 0x2E
       end
 
       # The lines joined by newlines, at most limit bytes of them: a line

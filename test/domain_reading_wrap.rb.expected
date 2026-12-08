@@ -1,0 +1,20 @@
+ok   a line of 141 cells breaks after its last space within the room's last 16 cells, the rest under the mark at 80 columns
+ok   a row indented 6 cells continues 6 cells in under its comment at 80 columns
+ok   a row with no break character wraps hard at the measure end at 80 columns
+ok   a line of 141 cells breaks after its last space within the room's last 16 cells, the rest under the mark at 120 columns
+ok   a row indented 6 cells continues 6 cells in under its comment at 120 columns
+ok   a row with no break character wraps hard at the measure end at 120 columns
+ok   a line of 141 cells breaks after its last space within the room's last 16 cells, the rest under the mark at 160 columns
+ok   a row indented 6 cells continues 6 cells in under its comment at 160 columns
+ok   a row with no break character wraps hard at the measure end at 160 columns
+ok   a row indented 30 cells continues at the margin plus 24
+ok   a row indented 4 cells continues 4 cells in
+ok   a row of 3 pieces breaks the same way at each, every continuation under the mark
+ok   a space in the last 16 cells of the room breaks the row, the 57th cell is the first of them
+ok   a space before them leaves the row to break hard at the room's end
+ok   a row breaks after a comma
+ok   a row breaks after an opening parenthesis
+ok   a row breaks after a full stop
+ok   the latest break within the room wins
+ok   a wrapped row under ascii breaks the same way under a > mark
+domain_reading_wrap: 19 passed, 0 failed
