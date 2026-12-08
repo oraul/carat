@@ -786,6 +786,19 @@ Rules: `docs/architecture.md`, Adapters; `docs/architecture.md`, Concurrency.
 - `carat/adapters/server_completions.rb`: `ServerCompletions`
 - `carat/adapters/symbol_outline.rb`: `SymbolOutline`
 
+### Container adapters
+
+Belongs: the one adapter of the container port, a Docker-compatible command line, and the task and the listener that read a list and the end of an action.
+
+Stays out: which tool runs (the user's setting, read through the configuration port), the process itself (a driver), and any use case or plugin.
+
+Uses: Async and JSON, Port interfaces
+
+Rules: `docs/architecture.md`, Adapters; `docs/architecture.md`, Concurrency.
+
+- `carat/adapters/command_containers.rb`: `CommandContainers`
+- `carat/adapters/container_listing.rb`: `ContainerListing`
+
 ## Drivers
 
 ### Device drivers
@@ -965,7 +978,7 @@ Belongs: the production require graph, the version, the executables, the generat
 
 Stays out: any behavior beyond wiring and starting the editor.
 
-Uses: Assembly, Async and JSON, Async runtime, Buffer and edits, Configuration gateway, Configuration records, Definitions and docs, Device drivers, Dispatch and key handling, Editor state and messages, Ex commands and files, Ex grammar and substitution, Explorer plugin, Finder plugin, Frame and display, Git plugin, Git signs plugin, Grammar and keymap, Input and idle, Inserting and completing, Language service adapters, Language service records, Motions and search, Moving and searching, Operating on text, Operators and registers, Outcome and concerns, Plugin contract, Plugin host, Plugin records, Port interfaces, Presenters, Ruby plugin, Selections, Syntax and options, Syntax and themes, Undo history, Undoing and repeating, Visual selection, Windows and layout, Windows tabs and buffers
+Uses: Assembly, Async and JSON, Async runtime, Buffer and edits, Configuration gateway, Configuration records, Container adapters, Definitions and docs, Device drivers, Dispatch and key handling, Editor state and messages, Ex commands and files, Ex grammar and substitution, Explorer plugin, Finder plugin, Frame and display, Git plugin, Git signs plugin, Grammar and keymap, Input and idle, Inserting and completing, Language service adapters, Language service records, Motions and search, Moving and searching, Operating on text, Operators and registers, Outcome and concerns, Plugin contract, Plugin host, Plugin records, Port interfaces, Presenters, Ruby plugin, Selections, Syntax and options, Syntax and themes, Undo history, Undoing and repeating, Visual selection, Windows and layout, Windows tabs and buffers
 
 Rules: `docs/architecture.md`, Layers; `docs/architecture.md`, Configuration; docs/conventions.md Coding conventions (key bindings in the configuration only).
 
