@@ -1,14 +1,15 @@
 #!/bin/sh
 # Tests that docs/design.md states the padded code band: the reading view line and the formula line of the grid,
 # that the comments of the band's reading state and fence note are laid out as their neighbours are, and that the comments of band and
-# band_line are wrapped greedily at 76 columns.
-# It reads docs/design.md, carat/domain/reading_state.rb and carat/domain/markdown_text.rb. tools/tools_test.sh runs only its refusals, in an empty directory.
+# band_line are wrapped greedily at 76 columns, and that docs/codebase-map.md lists the item end test with the reading tests.
+# It reads docs/design.md, carat/domain/reading_state.rb, carat/domain/markdown_text.rb and docs/codebase-map.md. tools/tools_test.sh runs only its refusals, in an empty directory.
 # It pins the wording by design, red before the rewrite; a reworded file updates its anchors.
-# Usage: sh tools/code_band_docs_test.sh [GROUP...]   with no group, every group runs; groups: design comments layout
+# Usage: sh tools/code_band_docs_test.sh [GROUP...]   with no group, every group runs; groups: design comments layout map
 set -u
 DESIGN=docs/design.md
 STATE=carat/domain/reading_state.rb
 TEXT=carat/domain/markdown_text.rb
+MAP=docs/codebase-map.md
 fail=0
 
 # says WHERE TEXT HAYSTACK: HAYSTACK says TEXT.
@@ -92,12 +93,30 @@ group_layout() {
   fi
 }
 
-groups=${*:-design comments layout}
+# group_map: docs/codebase-map.md lists test/domain_reading_item_end.rb in the Rendering and syntax tests, not the Window tests.
+group_map() {
+  if [ ! -f "$MAP" ]; then
+    echo "fail: codebase-map.md is missing"
+    fail=1
+    return
+  fi
+  section=$(awk '/^### /{ s = $0 } /`test\/domain_reading_item_end\.rb`/ { print s }' "$MAP")
+  if [ "$section" = "### Window tests" ]; then
+    echo "fail: test/domain_reading_item_end.rb is listed under Window tests"
+    fail=1
+  elif [ -z "$section" ]; then
+    echo "fail: test/domain_reading_item_end.rb is not listed in codebase-map.md"
+    fail=1
+  fi
+}
+
+groups=${*:-design comments layout map}
 for g in $groups; do
   case $g in
     design) group_design ;;
     comments) group_comments ;;
     layout) group_layout ;;
+    map) group_map ;;
     *) echo "unknown group: $g"; exit 2 ;;
   esac
 done
