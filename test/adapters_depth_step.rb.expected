@@ -15,4 +15,9 @@ ok   The grep picker's step at 160 by 48
 ok   The palette's step at 160 by 48
 ok   The finder's boxes cover rows 2 to 31 and columns 1 to 117
 ok   Closing the finder draws no step
-adapters_depth_step: 17 passed, 0 failed
+ok   At 256 colors the palette's box ends on column 77 at 80 and is as it was where capped
+ok   At 16 colors the palette's box ends on column 78 at 80 and is as it was where capped
+ok   Under NO_COLOR the palette's box ends on column 78 at 80 and is as it was where capped
+ok   The palette draws no step at 16 colors and under NO_COLOR
+ok   On a short screen the palette has one more row where no step is drawn
+adapters_depth_step: 22 passed, 0 failed
