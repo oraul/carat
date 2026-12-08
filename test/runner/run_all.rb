@@ -149,6 +149,7 @@ require_relative "../doubles_fake_containers"
 require_relative "../drivers_ansi_terminal"
 require_relative "../drivers_ansi_terminal_reply"
 require_relative "../drivers_ansi_terminal_reply_grows"
+require_relative "../drivers_command_containers"
 require_relative "../drivers_disk_files"
 require_relative "../drivers_disk_files_leak"
 require_relative "../drivers_disk_files_names"
@@ -516,6 +517,7 @@ when "doubles_fake_containers" then DoublesFakeContainersTest.main
 when "drivers_ansi_terminal" then DriversAnsiTerminalTest.main
 when "drivers_ansi_terminal_reply" then DriversAnsiTerminalReplyTest.main
 when "drivers_ansi_terminal_reply_grows" then DriversAnsiTerminalReplyGrowsTest.main
+when "drivers_command_containers" then DriversCommandContainersTest.main
 when "drivers_disk_files" then DriversDiskFilesTest.main
 when "drivers_disk_files_leak" then DriversDiskFilesLeakTest.main
 when "drivers_disk_files_names" then DriversDiskFilesNamesTest.main
