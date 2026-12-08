@@ -32,7 +32,7 @@ API 2.25 SHALL give a plugin two host requests: `list_containers` and `control_c
 - **THEN** it is 2.25, which adds `list_containers`, `control_container`, and `follow_container_logs` to 2.24's `FloatFrame#step`, and a plugin written against an older 2.x still loads
 
 ### Requirement: A plugin follows a container's logs by an id
-API 2.25 SHALL give a plugin `follow_container_logs(id)`, which takes a container's id and nothing else. The host SHALL call the container port's logs, which refuses an id that is not 12 to 64 hexadecimal digits, and show the job's lines in a read-only buffer of the plugin in the right slot, titled `logs` and the id's first 12 digits, each line cleaned as untrusted text. The response SHALL carry the task's id and the buffer's id; a request the port refuses SHALL fail at once with the reason and open no buffer. The request SHALL count among the plugin's 16 container requests while its job runs, and `cancel_task` SHALL cancel it, the child ended and the buffer left as it is.
+API 2.25 SHALL give a plugin `follow_container_logs(id)`, which takes a container's id and nothing else. The host SHALL call the port's logs, which refuses an id that is not 12 to 64 hexadecimal digits, and show the job's lines, cleaned as untrusted text, in a read-only buffer of the plugin in the right slot, titled `logs` and the id's first 12 digits. The response SHALL carry the task's id and the buffer's id, a refused request SHALL fail at once and open no buffer, and `cancel_task` SHALL cancel the job.
 
 #### Scenario: A follow answers the task and the buffer
 - **WHEN** a plugin follows a container's logs over a double
