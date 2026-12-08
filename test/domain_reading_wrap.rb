@@ -15,15 +15,17 @@ require_relative "../carat/testing"
 module DomainReadingWrapTest
   D = Carat::Domain
 
-  # The rows of a text on the reading surface of a window cols wide, parsed
-  # and wrapped as the reading view does. A typed helper: an untyped
-  # argument widens the library method it reaches for every test
-  # (docs/spinel-notes.md).
+  # The rows of a block of code on the reading surface of a window cols
+  # wide, parsed and wrapped as the reading view does, the fill row above
+  # and the one below it left out (test/domain_reading_band_pads.rb pins
+  # them). A typed helper: an untyped argument widens the library method it
+  # reaches for every test (docs/spinel-notes.md).
   def self.rows_of(text, set, cols)
     surface = D::DocsSurface.reading(cols, true)
     raw = D::MarkdownText::READING_RAW_LIMIT
     limit = D::MarkdownText::READING_ROW_LIMIT
-    D::MarkdownText.wrap(D::MarkdownText.parse(text, set, raw, limit, surface), set, limit, surface).texts
+    rows = D::MarkdownText.wrap(D::MarkdownText.parse(text, set, raw, limit, surface), set, limit, surface).texts
+    rows.slice(1, rows.length - 2).to_a
   end
 
   # The band's first cell in a window cols wide: max(2, m - 2), m the

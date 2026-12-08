@@ -92,20 +92,20 @@ module DomainReadingBandPadsTest
     t.assert_equal([[], 6], [fills(doc), doc.count], "a surface with no band draws no fill row")
 
     # The edge-case document: the fill rows, 0-based rows of the document
-    # (the window's rows less the tab bar and the winbar), at every window.
+    # (the window's rows less 3, which the sprint counts from 0 at the tab bar), at every window.
     # The ruby block with a blank line inside has that line as a band row
     # between its fill rows.
     [80, 120, 160].each do |cols|
       doc = doc_of(EDGE, surface_of(cols, true))
       where = "at #{cols} columns"
-      t.assert_equal([5, 8, 12, 14, 20, 22, 26, 29, 33, 36, 39, 43, 45, 49, 51], fills(doc), "the edge document's fill rows, and the blank line inside the ruby block, stand where the sprint puts them #{where}")
-      t.assert_equal(true, doc.texts[47].include?("then one paragraph line"), "the paragraph between the last two blocks stays on its row #{where}")
-      t.assert_equal(["", ""], [doc.texts[4], doc.texts[9]], "the blank page rows around the first block stay #{where}")
+      t.assert_equal([4, 7, 11, 13, 19, 21, 25, 28, 32, 35, 38, 42, 44, 48, 50], fills(doc), "the edge document's fill rows, and the blank line inside the ruby block, stand where the sprint puts them #{where}")
+      t.assert_equal(true, doc.texts[46].include?("then one paragraph line"), "the paragraph between the last two blocks stays on its row #{where}")
+      t.assert_equal(["", ""], [doc.texts[3], doc.texts[8]], "the blank page rows around the first block stay #{where}")
       left = left_of(cols)
-      t.assert_equal([left, width_of(cols), D::Highlight::MARKUP_RAISE], doc.tokens_of(5), "the first block's top fill row is one raise span over its band #{where}")
-      t.assert_equal([left, width_of(cols), D::Highlight::MARKUP_RAISE], doc.tokens_of(8), "and its bottom one #{where}")
-      t.assert_equal([left + 3, width_of(cols) - 3, D::Highlight::MARKUP_RAISE], doc.tokens_of(12), "the list item's block stands on the item's column, its fill rows over its band, 3 cells in #{where}")
-      t.assert_equal(left + width_of(cols), doc.texts[12].length, "the list item's fill row ends at the band's last cell #{where}")
+      t.assert_equal([left, width_of(cols), D::Highlight::MARKUP_RAISE], doc.tokens_of(4), "the first block's top fill row is one raise span over its band #{where}")
+      t.assert_equal([left, width_of(cols), D::Highlight::MARKUP_RAISE], doc.tokens_of(7), "and its bottom one #{where}")
+      t.assert_equal([left + 3, width_of(cols) - 3, D::Highlight::MARKUP_RAISE], doc.tokens_of(11), "the list item's block stands on the item's column, its fill rows over its band, 3 cells in #{where}")
+      t.assert_equal(left + width_of(cols), doc.texts[11].length, "the list item's fill row ends at the band's last cell #{where}")
     end
 
     t.finish

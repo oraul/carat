@@ -172,34 +172,34 @@ module DomainReadingListsTest
     [80, 120, 160].each do |cols|
       margin = margin_of(cols)
       doc = read(block, cols)
-      shown = [" " * margin + "\u2022  a list item that holds a block:", "", item_row(cols, 3, "make test-one T=test/domain_motion.rb", "sh"), "", " " * margin + "\u2022  the next item"]
+      shown = [" " * margin + "\u2022  a list item that holds a block:", "", item_row(cols, 3, "", ""), item_row(cols, 3, "make test-one T=test/domain_motion.rb", "sh"), item_row(cols, 3, "", ""), "", " " * margin + "\u2022  the next item"]
       t.assert_equal(shown, doc.texts, "the block of a list item has its code on the item's text column, 3 cells in, at #{cols} columns")
       width = right_of(cols) - left_of(cols) - 2
-      t.assert_equal([left_of(cols) + 3, width, D::Highlight::MARKUP_RAISE, right_of(cols) - 3, 2, D::Highlight::MARKUP_BAND_LABEL], doc.tokens_of(2), "its band runs from the column 2 cells left of the item's text to the band's last cell, the label at the measure end, at #{cols} columns")
+      t.assert_equal([left_of(cols) + 3, width, D::Highlight::MARKUP_RAISE, right_of(cols) - 3, 2, D::Highlight::MARKUP_BAND_LABEL], doc.tokens_of(3), "its band runs from the column 2 cells left of the item's text to the band's last cell, the label at the measure end, at #{cols} columns")
     end
 
     # The item's indent is stripped from every code row up to the fence
     # line's own indent, deeper indentation stays.
     doc = read("- item\n\n  ```ruby\n  def a\n    b\n  end\n  ```", 80)
-    t.assert_equal([" " * 4 + "\u2022  item", "", item_row(80, 3, "def a", "ruby"), item_row(80, 3, "  b", ""), item_row(80, 3, "end", "")], doc.texts, "the item's indent is stripped from every code row, a deeper indent stays")
+    t.assert_equal([" " * 4 + "\u2022  item", "", item_row(80, 3, "", ""), item_row(80, 3, "def a", "ruby"), item_row(80, 3, "  b", ""), item_row(80, 3, "end", ""), item_row(80, 3, "", "")], doc.texts, "the item's indent is stripped from every code row, a deeper indent stays")
 
     # A fence reads as one up to 3 spaces of indent (fence?), so a block
     # under a nested item, which stands in the top item's text, belongs to
     # the top item, as does one under an ordered item.
     doc = read("- a\n  - b\n\n  ```sh\n  echo\n  ```", 80)
-    t.assert_equal([" " * 4 + "\u2022  a", " " * 7 + "\u25E6  b", "", item_row(80, 3, "echo", "sh")], doc.texts, "a block under a nested item stands on the top item's text column")
+    t.assert_equal([" " * 4 + "\u2022  a", " " * 7 + "\u25E6  b", "", item_row(80, 3, "", ""), item_row(80, 3, "echo", "sh"), item_row(80, 3, "", "")], doc.texts, "a block under a nested item stands on the top item's text column")
     doc = read("1. step\n\n   ```sh\n   x\n   ```", 80)
-    t.assert_equal([" " * 4 + "1. step", "", item_row(80, 3, "x", "sh")], doc.texts, "a block under an ordered item stands on its text column")
-    t.assert_equal([5, 73, D::Highlight::MARKUP_RAISE, 74, 2, D::Highlight::MARKUP_BAND_LABEL], doc.tokens_of(2), "its band starts 2 cells left of that column")
+    t.assert_equal([" " * 4 + "1. step", "", item_row(80, 3, "", ""), item_row(80, 3, "x", "sh"), item_row(80, 3, "", "")], doc.texts, "a block under an ordered item stands on its text column")
+    t.assert_equal([5, 73, D::Highlight::MARKUP_RAISE, 74, 2, D::Highlight::MARKUP_BAND_LABEL], doc.tokens_of(3), "its band starts 2 cells left of that column")
 
     # A fence with no indent after a list is no item's block.
     doc = read("- a\n\n```sh\nx\n```", 80)
-    t.assert_equal([" " * 4 + "\u2022  a", "", item_row(80, 0, "x", "sh")], doc.texts, "a block that is not indented after a list stands on the page's own band")
+    t.assert_equal([" " * 4 + "\u2022  a", "", item_row(80, 0, "", ""), item_row(80, 0, "x", "sh"), item_row(80, 0, "", "")], doc.texts, "a block that is not indented after a list stands on the page's own band")
 
     # A wrapped row of a list item's block hangs from the text column, its
     # room the cells to the measure end.
     doc = read("- a\n\n  ```\n  " + "x" * 90 + "\n  ```", 80)
-    t.assert_equal([" " * 4 + "\u2022  a", "", item_row(80, 3, "x" * 69, ""), " " * 5 + "\u21AA " + "x" * 21 + " " * 50], doc.texts, "a row wider than the item's room wraps at the measure end, its continuation under the mark at the band's first cell")
+    t.assert_equal([" " * 4 + "\u2022  a", "", item_row(80, 3, "", ""), item_row(80, 3, "x" * 69, ""), " " * 5 + "\u21AA " + "x" * 21 + " " * 50, item_row(80, 3, "", "")], doc.texts, "a row wider than the item's room wraps at the measure end, its continuation under the mark at the band's first cell")
 
     t.finish
   end

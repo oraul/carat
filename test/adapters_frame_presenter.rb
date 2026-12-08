@@ -106,14 +106,16 @@ module AdaptersFramePresenterTest
       "    :bd       Closes a buffer   <leader>bd",
       "    :ls       Lists buffers     none",
       "",
+      "",
       "    def line(n)",
       "      @lines.fetch(n, \"\")",
-      "    end"
+      "    end",
+      ""
   ]
 
   # The status bar row of the mockup, its trailing cell of padding left
   # out as a frame's row text leaves it.
-  MOCKUP_STATUS = " NORMAL    reading                                                          All"
+  MOCKUP_STATUS = " NORMAL    reading                                                          Top"
 
   # The whole editor on the sample in an 80 by 47 frame (the 46 rows of
   # the mockup and the message row), the Ruby plugin loaded, the reading
@@ -1457,13 +1459,13 @@ module AdaptersFramePresenterTest
     # markdown-reading, scenario "The sample page at 80 columns": the
     # whole page against the council's mockup, cell for cell.
     page = sample_page
-    t.assert_equal(MOCKUP.join("\n"), top_rows(page, MOCKUP.length).join("\n"), "the sample page in an 80 by 46 window matches the mockup from the winbar row to the code block's last row")
-    t.assert_equal(MOCKUP_STATUS, page.screen[45], "its status bar row is the pill, reading, and All")
+    t.assert_equal(MOCKUP.join("\n"), top_rows(page, MOCKUP.length).join("\n"), "the sample page in an 80 by 46 window matches the mockup from the winbar row to the code block's last fill row")
+    t.assert_equal(MOCKUP_STATUS, page.screen[45], "its status bar row is the pill, reading, and Top")
     t.assert_equal([[0, 4], 2, 4], [page.cursor, page.frame.cursor_row, page.frame.cursor_col], "the cursor is on the title's first letter, below the winbar and its blank row")
     frame = page.frame
     t.assert_equal([D::Highlight::MARKUP_HEADING, D::Highlight::MARKUP_MARK, D::Highlight::MARKUP_MINOR], [frame.cell(0, 1).hl, frame.cell(0, 11).hl, frame.cell(0, 13).hl], "the winbar's name is fg, its separator faint, and its section dim")
     t.assert_equal([D::Highlight::MARKUP_TITLE + D::Highlight::CURSOR_LINE_LAYER, D::Highlight::MARKUP_RAISE, D::Highlight::MARKUP_RAISE, D::Highlight::NORMAL], [frame.cell(2, 5).hl, frame.cell(MOCKUP.index("    def line(n)").to_i, 2).hl, frame.cell(MOCKUP.index("    def line(n)").to_i, 77).hl, frame.cell(MOCKUP.index("    def line(n)").to_i, 78).hl], "the title is in the title tone on the cursor line and the code band spans columns 2 to 77")
-    t.assert_equal([D::Highlight::STATUS_MODE_NORMAL, D::Highlight::STATUS_DIM, D::Highlight::STATUS_DIM], [frame.cell(45, 1).hl, frame.cell(45, 12).hl, frame.cell(45, 77).hl], "the status bar's pill is in its mode's group, reading and All in StatusLineDim")
+    t.assert_equal([D::Highlight::STATUS_MODE_NORMAL, D::Highlight::STATUS_DIM, D::Highlight::STATUS_DIM], [frame.cell(45, 1).hl, frame.cell(45, 12).hl, frame.cell(45, 77).hl], "the status bar's pill is in its mode's group, reading and Top in StatusLineDim")
     t.assert_equal(true, names_once?(page), "the file name is shown once and [reading] never")
 
     # breadcrumbs, scenario "Never hides the reading winbar".

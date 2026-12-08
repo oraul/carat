@@ -1,4 +1,4 @@
-ok   a code band at 80 columns hangs 2 cells into the margin, its code at the prose column, the empty line inside it, no frame or padding row
+ok   a code band at 80 columns hangs 2 cells into the margin, its code at the prose column, the empty line inside it, a fill row above and below, no frame
 ok   and every row is drawn in the raise, the label in the label group, no raw block span
 ok   the paragraph above stands at the prose column
 ok   a code line wider than the band wraps at the code's last cell and the continuation row starts with the mark
@@ -9,21 +9,21 @@ ok   each label is in the label group, ending 2 cells before the band's right ed
 ok   a highlighted block has no label
 ok   its tokens keep their groups over the raise
 ok   the label gives way to a long first line and the line is drawn whole
-ok   a block with a line of 141 cells wraps into two rows at 80 columns
+ok   a block with a line of 141 cells wraps into two rows, between two fill rows at 80 columns
 ok   a band whose widest row is wider than the window is as wide as any other, the band from 2 to 77, at 80 columns
 ok   a full row and a wrapped row leave the 2 cells after the measure end empty at 80 columns
 ok   no row of the band is wider than the band at 80 columns
 ok   the 2 cells in front of the code of the first row are empty at 80 columns
 ok   a label ends at the measure end e = 75, the band's last cell less 2, on the first row only at 80 columns
 ok   the labels sh, json, and code are in the label group at the measure end at 80 columns
-ok   a block with a line of 141 cells wraps into two rows at 120 columns
+ok   a block with a line of 141 cells wraps into two rows, between two fill rows at 120 columns
 ok   a band whose widest row is wider than the window is as wide as any other, the band from 22 to 97, at 120 columns
 ok   a full row and a wrapped row leave the 2 cells after the measure end empty at 120 columns
 ok   no row of the band is wider than the band at 120 columns
 ok   the 2 cells in front of the code of the first row are empty at 120 columns
 ok   a label ends at the measure end e = 95, the band's last cell less 2, on the first row only at 120 columns
 ok   the labels sh, json, and code are in the label group at the measure end at 120 columns
-ok   a block with a line of 141 cells wraps into two rows at 160 columns
+ok   a block with a line of 141 cells wraps into two rows, between two fill rows at 160 columns
 ok   a band whose widest row is wider than the window is as wide as any other, the band from 42 to 117, at 160 columns
 ok   a full row and a wrapped row leave the 2 cells after the measure end empty at 160 columns
 ok   no row of the band is wider than the band at 160 columns
@@ -31,6 +31,6 @@ ok   the 2 cells in front of the code of the first row are empty at 160 columns
 ok   a label ends at the measure end e = 115, the band's last cell less 2, on the first row only at 160 columns
 ok   the labels sh, json, and code are in the label group at the measure end at 160 columns
 ok   a label keeps 2 cells between itself and the code, and gives way to a code that leaves 1
-ok   a band has no padding row above or below it
+ok   a band has a fill row above and below it, a blank page row beyond each
 ok   a documentation float draws its code flush with its raw block span
 domain_reading_code: 35 passed, 0 failed

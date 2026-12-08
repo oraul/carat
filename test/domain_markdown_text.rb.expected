@@ -123,10 +123,12 @@ ok   the same line joins the quote row before it at the same byte
 ok   spaces before a quote marker only place it
 ok   a marker after an indented code line in a quote is text
 ok   a line mixing spaces and markers is cut at one byte by all readers, and a marker after an indented code line in a quote is text
-ok   a heading reads in @markup.heading and a fenced block on a band, its code in @markup.raise: Title||x = 1                                                   ruby  |yy = 22                                                       
+ok   a heading reads in @markup.heading and a fenced block on a band, its code in @markup.raise: Title||                                                              |x = 1                                                   ruby  |yy = 22                                                       |                                                              
 ok   a code line wider than 20 columns goes on in the next band row, every row 22 wide:
+                      
 aaaaaaaaaaaaaaaaaaaa  
 ↪ aaaaaaaaaa          
+                      
 ok   a code band under ascii is drawn with spaces and no character above 127
 ok   a blank line inside fenced code is a blank row of the band
 ok   two fenced blocks are two bands

@@ -100,9 +100,9 @@ module DomainReadingBlocksTest
     # text around them": the bands are drawn at 40 cells and told by
     # the rows that hold text.
     t.table([
-      ["A band and a table are parted from the text around them: one blank row before and after a band, none inside it", "a\n```\nb\n```\nc", "x.x.x"],
-      ["a band after a level-three heading has its blank row", "text\n### h\n```\nx\n```", "x.x.x"],
-      ["a band at the start of the text has no blank row before it", "```\nx\n```\nc", "x.x"]
+      ["A band and a table are parted from the text around them: one blank row before and after a band, none inside it", "a\n```\nb\n```\nc", "x..x..x"],
+      ["a band after a level-three heading has its blank row", "text\n### h\n```\nx\n```", "x.x..x."],
+      ["a band at the start of the text has no blank row before it", "```\nx\n```\nc", ".x..x"]
     ]) do |text|
       pattern(text)
     end
@@ -119,7 +119,7 @@ module DomainReadingBlocksTest
     end
 
     # markdown-reading, scenario "A blank run reads as two rows at most".
-    t.assert_equal("x.x..x", pattern("a\n\n\n\n```\nb\n```\n\n\n\n## B"), "A blank run reads as two rows at most: one between a paragraph and a band, two between the band and a level-two heading")
+    t.assert_equal("x..x...x", pattern("a\n\n\n\n```\nb\n```\n\n\n\n## B"), "A blank run reads as two rows at most: one between a paragraph and a band, two between the band and a level-two heading")
 
     t.finish
   end

@@ -95,9 +95,9 @@ module DomainReadingCodeTest
     # does, the empty line is a row of the band, and nothing frames it.
     doc = doc_of("Para\n\n```text\nx = 1\n\nyy = 22\n```", "unicode", surface_of(80), 0)
     band = [band_row("  ", "x = 1", 76, "text"), band_row("", "", 76, ""), band_row("  ", "yy = 22", 76, "")]
-    shown = ["    Para", ""] + band.map { |row| "  " + row }
-    t.assert_equal(shown, doc.texts, "a code band at 80 columns hangs 2 cells into the margin, its code at the prose column, the empty line inside it, no frame or padding row")
-    t.assert_equal("2:2+76 #{RAISE} 2:72+4 #{LABEL} 3:2+76 #{RAISE} 4:2+76 #{RAISE}", span_names(doc), "and every row is drawn in the raise, the label in the label group, no raw block span")
+    shown = ["    Para", ""] + ([band_row("", "", 76, "")] + band + [band_row("", "", 76, "")]).map { |row| "  " + row }
+    t.assert_equal(shown, doc.texts, "a code band at 80 columns hangs 2 cells into the margin, its code at the prose column, the empty line inside it, a fill row above and below, no frame")
+    t.assert_equal("2:2+76 #{RAISE} 3:2+76 #{RAISE} 3:72+4 #{LABEL} 4:2+76 #{RAISE} 5:2+76 #{RAISE} 6:2+76 #{RAISE}", span_names(doc), "and every row is drawn in the raise, the label in the label group, no raw block span")
     t.assert_equal("    Para", doc.texts[0], "the paragraph above stands at the prose column")
 
     # markdown-reading, scenario "A code line wider than the band" at 60
@@ -106,19 +106,20 @@ module DomainReadingCodeTest
     # the continuation row starts with the mark of a wrapped row in the
     # band's first cell.
     doc = doc_of("```\n" + "a" * 80 + "\n```", "unicode", surface_of(60), 0)
-    shown = ["  " + band_row("  ", "a" * 52, 56, ""), "  " + band_row("↪ ", "a" * 28, 56, "")]
+    shown = ["  " + band_row("", "", 56, ""), "  " + band_row("  ", "a" * 52, 56, ""), "  " + band_row("↪ ", "a" * 28, 56, ""), "  " + band_row("", "", 56, "")]
     t.assert_equal(shown, doc.texts, "a code line wider than the band wraps at the code's last cell and the continuation row starts with the mark")
-    t.assert_equal("0:2+56 #{RAISE} 1:2+56 #{RAISE} 1:2+1 #{LABEL}", span_names(doc), "the mark is drawn in the label group over the raise")
+    t.assert_equal("0:2+56 #{RAISE} 1:2+56 #{RAISE} 2:2+56 #{RAISE} 2:2+1 #{LABEL} 3:2+56 #{RAISE}", span_names(doc), "the mark is drawn in the label group over the raise")
 
     # markdown-reading, scenario "A code band under ascii".
     doc = doc_of("```\n" + "a" * 80 + "\n```", "ascii", surface_of(60), 0)
-    t.assert_equal(["  " + band_row("  ", "a" * 52, 56, ""), "  " + band_row("> ", "a" * 28, 56, "")], doc.texts, "a code band under ascii marks a wrapped row with > and holds no character above code point 127")
+    t.assert_equal(["  " + band_row("", "", 56, ""), "  " + band_row("  ", "a" * 52, 56, ""), "  " + band_row("> ", "a" * 28, 56, ""), "  " + band_row("", "", 56, "")], doc.texts, "a code band under ascii marks a wrapped row with > and holds no character above code point 127")
 
     # markdown-reading, scenario "A label names an unhighlighted block".
     doc = doc_of("```text\nx\n```\n\n```\ny\n```", "unicode", flat(20), 0)
-    shown = [band_row("", "x", 22, "text"), "", band_row("", "y", 22, "code")]
+    pad = band_row("", "", 22, "")
+    shown = [pad, band_row("", "x", 22, "text"), pad, "", pad, band_row("", "y", 22, "code"), pad]
     t.assert_equal(shown, doc.texts, "a block fenced text and a block fenced with no name end their first rows with text and with code")
-    t.assert_equal("0:0+22 #{RAISE} 0:16+4 #{LABEL} 2:0+22 #{RAISE} 2:16+4 #{LABEL}", span_names(doc), "each label is in the label group, ending 2 cells before the band's right edge")
+    t.assert_equal("0:0+22 #{RAISE} 1:0+22 #{RAISE} 1:16+4 #{LABEL} 2:0+22 #{RAISE} 4:0+22 #{RAISE} 5:0+22 #{RAISE} 5:16+4 #{LABEL} 6:0+22 #{RAISE}", span_names(doc), "each label is in the label group, ending 2 cells before the band's right edge")
 
     # markdown-reading, scenario "A highlighted block has no label": the
     # tokens a highlighter gave stay over the band.
@@ -126,13 +127,13 @@ module DomainReadingCodeTest
     parsed.mark_lit(1)
     parsed.add_span(0, 2, 3, D::Highlight::SYNTAX_FIRST)
     lit = D::MarkdownText.wrap(parsed, "unicode", D::MarkdownText::READING_ROW_LIMIT, flat(20))
-    t.assert_equal([band_row("", "x = 1", 22, "")], lit.texts, "a highlighted block has no label")
-    t.assert_equal("0:0+22 #{RAISE} 0:0+1 #{D::Highlight.name_of(D::Highlight::SYNTAX_FIRST)}", span_names(lit), "its tokens keep their groups over the raise")
+    t.assert_equal([band_row("", "", 22, ""), band_row("", "x = 1", 22, ""), band_row("", "", 22, "")], lit.texts, "a highlighted block has no label")
+    t.assert_equal("0:0+22 #{RAISE} 1:0+22 #{RAISE} 1:0+1 #{D::Highlight.name_of(D::Highlight::SYNTAX_FIRST)} 2:0+22 #{RAISE}", span_names(lit), "its tokens keep their groups over the raise")
 
     # markdown-reading, scenario "The label gives way to a long first
     # line": 70 cells of a 72-cell measure leave no room for the label.
     doc = doc_of("```text\n" + "x" * 70 + "\n```", "unicode", surface_of(80), 0)
-    t.assert_equal(["  " + band_row("  ", "x" * 70, 76, "")], doc.texts, "the label gives way to a long first line and the line is drawn whole")
+    t.assert_equal(["  " + band_row("", "", 76, ""), "  " + band_row("  ", "x" * 70, 76, ""), "  " + band_row("", "", 76, "")], doc.texts, "the label gives way to a long first line and the line is drawn whole")
 
     # markdown-reading, scenario "A code band at 80 columns" and "A code
     # band at 60, 100, and 160 columns": every band runs from L to R of
@@ -146,16 +147,17 @@ module DomainReadingCodeTest
       edge = right_of(cols) - 2
       where = "at #{cols} columns"
       doc = doc_of("```ruby\n" + config + "\n```", "unicode", surface_of(cols), 0)
-      t.assert_equal(2, doc.count, "a block with a line of 141 cells wraps into two rows #{where}")
-      t.assert_equal("0:#{left}+#{width} #{RAISE} 1:#{left}+#{width} #{RAISE} 1:#{left}+1 #{LABEL}", span_names(doc), "a band whose widest row is wider than the window is as wide as any other, the band from #{left} to #{right_of(cols)}, #{where}")
-      t.assert_equal(["  ", "  "], [doc.texts[0].byteslice(doc.texts[0].bytesize - 2, 2), doc.texts[1].byteslice(doc.texts[1].bytesize - 2, 2)], "a full row and a wrapped row leave the 2 cells after the measure end empty #{where}")
-      t.assert_equal([left + width, left + width], [doc.texts[0].length, doc.texts[1].length], "no row of the band is wider than the band #{where}")
-      t.assert_equal("  ", doc.texts[0].byteslice(left, 2), "the 2 cells in front of the code of the first row are empty #{where}")
+      t.assert_equal(4, doc.count, "a block with a line of 141 cells wraps into two rows, between two fill rows #{where}")
+      t.assert_equal("0:#{left}+#{width} #{RAISE} 1:#{left}+#{width} #{RAISE} 2:#{left}+#{width} #{RAISE} 2:#{left}+1 #{LABEL} 3:#{left}+#{width} #{RAISE}", span_names(doc), "a band whose widest row is wider than the window is as wide as any other, the band from #{left} to #{right_of(cols)}, #{where}")
+      t.assert_equal(["  ", "  "], [doc.texts[1].byteslice(doc.texts[1].bytesize - 2, 2), doc.texts[2].byteslice(doc.texts[2].bytesize - 2, 2)], "a full row and a wrapped row leave the 2 cells after the measure end empty #{where}")
+      t.assert_equal([left + width, left + width], [doc.texts[1].length, doc.texts[2].length], "no row of the band is wider than the band #{where}")
+      t.assert_equal("  ", doc.texts[1].byteslice(left, 2), "the 2 cells in front of the code of the first row are empty #{where}")
 
       doc = doc_of("```sh\necho one\n```\n\n```json\n{\"theme\": \"carat-dark\"}\n```\n\n```\nplain text in a fence\nsecond line\n```", "unicode", surface_of(cols), 0)
-      shown = [band_text(cols, "echo one", "sh"), "", band_text(cols, "{\"theme\": \"carat-dark\"}", "json"), "", band_text(cols, "plain text in a fence", "code"), band_text(cols, "second line", "")]
+      pad = band_text(cols, "", "")
+      shown = [pad, band_text(cols, "echo one", "sh"), pad, "", pad, band_text(cols, "{\"theme\": \"carat-dark\"}", "json"), pad, "", pad, band_text(cols, "plain text in a fence", "code"), band_text(cols, "second line", ""), pad]
       t.assert_equal(shown, doc.texts, "a label ends at the measure end e = #{edge}, the band's last cell less 2, on the first row only #{where}")
-      t.assert_equal("0:#{left}+#{width} #{RAISE} 0:#{edge - 1}+2 #{LABEL} 2:#{left}+#{width} #{RAISE} 2:#{edge - 3}+4 #{LABEL} 4:#{left}+#{width} #{RAISE} 4:#{edge - 3}+4 #{LABEL} 5:#{left}+#{width} #{RAISE}", span_names(doc), "the labels sh, json, and code are in the label group at the measure end #{where}")
+      t.assert_equal("0:#{left}+#{width} #{RAISE} 1:#{left}+#{width} #{RAISE} 1:#{edge - 1}+2 #{LABEL} 2:#{left}+#{width} #{RAISE} 4:#{left}+#{width} #{RAISE} 5:#{left}+#{width} #{RAISE} 5:#{edge - 3}+4 #{LABEL} 6:#{left}+#{width} #{RAISE} 8:#{left}+#{width} #{RAISE} 9:#{left}+#{width} #{RAISE} 9:#{edge - 3}+4 #{LABEL} 10:#{left}+#{width} #{RAISE} 11:#{left}+#{width} #{RAISE}", span_names(doc), "the labels sh, json, and code are in the label group at the measure end #{where}")
     end
 
     # markdown-reading, scenario "The label gives way to a long first
@@ -163,12 +165,13 @@ module DomainReadingCodeTest
     # columns a label of 4 cells starts at cell 72: a code of 66 cells,
     # ending at cell 69, leaves 2, a code of 67 leaves 1.
     doc = doc_of("```text\n" + "x" * 66 + "\n```\n\n```text\n" + "x" * 67 + "\n```", "unicode", surface_of(80), 0)
-    t.assert_equal([band_text(80, "x" * 66, "text"), "", band_text(80, "x" * 67, "")], doc.texts, "a label keeps 2 cells between itself and the code, and gives way to a code that leaves 1")
+    pad = band_text(80, "", "")
+    t.assert_equal([pad, band_text(80, "x" * 66, "text"), pad, "", pad, band_text(80, "x" * 67, ""), pad], doc.texts, "a label keeps 2 cells between itself and the code, and gives way to a code that leaves 1")
 
     # markdown-reading, requirement "The reading view draws fenced code as
-    # a band": no row above or below, and the rows past row_limit stay out.
+    # a padded band": a fill row above and below, and the rows past row_limit stay out.
     doc = doc_of("a\n\n```\nb\n```\n\nc", "unicode", flat(30), 0)
-    t.assert_equal(["a", "", band_row("", "b", 32, "code"), "", "c"], doc.texts, "a band has no padding row above or below it")
+    t.assert_equal(["a", "", band_row("", "", 32, ""), band_row("", "b", 32, "code"), band_row("", "", 32, ""), "", "c"], doc.texts, "a band has a fill row above and below it, a blank page row beyond each")
 
     # hover-docs: a float keeps its code flush with the prose and its raw
     # block span from column 0, with no band.

@@ -49,7 +49,7 @@ module UseCasesReadingColourTest
     t.assert_equal([6, 5, D::Highlight::MARKUP_RAW_BLOCK], tokens(plain, 2), "and the same span")
 
     colour = session(NOTES, 80, D::ColorDepth::COLORS_256, false)
-    t.assert_equal(["    Text", "", "  " + "  x = 1" + " " * 63 + "ruby  "], colour.lines, "at 256 colours the same block is a band")
+    t.assert_equal(["    Text", "", " " * 78, "  " + "  x = 1" + " " * 63 + "ruby  ", " " * 78], colour.lines, "at 256 colours the same block is a band")
     truecolour = session(NOTES, 80, D::ColorDepth::TRUECOLOR, false)
     t.assert_equal(colour.lines, truecolour.lines, "and at 24 bits")
 

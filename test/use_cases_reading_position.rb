@@ -60,7 +60,7 @@ module UseCasesReadingPositionTest
     # markdown-reading, scenario "A flowed paragraph's rows take the line of each piece".
     # markdown-reading, scenario "A table's rows and a record's rows".
     page = ["# Title", "", "alpha beta gamma", "delta epsilon zeta", "eta theta iota", "", "| a | b |", "|---|---|", "| 1 | 2 |", "| 3 | 4 |", "", "```", "x = 1", "```"].join("\n")
-    t.assert_equal("0 2 2 2 3 4 6 6 7 8 9 12 12", sources(page, 20), "a flowed paragraph's rows take the line each piece came from, a table's rows their lines (the rule its separator's), a blank row the line after it, a code row its line")
+    t.assert_equal("0 2 2 2 3 4 6 6 7 8 9 12 12 12 12", sources(page, 20), "a flowed paragraph's rows take the line each piece came from, a table's rows their lines (the rule its separator's), a blank row the line after it, a code row its line")
     # The same table as records: every row of a record takes its row's
     # line, the blank row between records the next one's.
     records = ["| Key | Note | Owner |", "|---|---|---|", "| k1 | first long note with many words here | owner one has words |", "| k2 | second long note with many words here | owner two has words |"].join("\n")

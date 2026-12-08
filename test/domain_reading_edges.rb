@@ -46,7 +46,7 @@ module DomainReadingEdgesTest
     parts = found.split(":").last.to_s.split("+")
     from = parts[0].to_s.to_i
     last = from + parts[1].to_s.to_i - 1
-    "#{from}-#{last} code at #{doc.texts[0].to_s.index("x").to_i}"
+    "#{from}-#{last} code at #{doc.texts[1].to_s.index("x").to_i}"
   end
 
   # The band of a code block of one line of count x's in a window cols
@@ -177,7 +177,7 @@ module DomainReadingEdgesTest
     # side, so the line wraps after 52 cells and the continuation row
     # starts with the mark in the band's first cell.
     doc = page("```\n" + "a" * 80 + "\n```", "unicode", 60)
-    t.assert_equal(["    " + "a" * 52, "  ↪ " + "a" * 28], [doc.texts[0].rstrip, doc.texts[1].rstrip], "A code line wider than the band wraps at the band's last code cell, 55 at 60 columns, and the continuation row starts with the mark")
+    t.assert_equal(["    " + "a" * 52, "  ↪ " + "a" * 28], [doc.texts[1].rstrip, doc.texts[2].rstrip], "A code line wider than the band wraps at the band's last code cell, 55 at 60 columns, and the continuation row starts with the mark")
 
     # markdown-reading, scenario "A code band at 60, 100, and 160 columns"
     # and "A code block in a list item stands on the item's column": the
@@ -197,13 +197,13 @@ module DomainReadingEdgesTest
     # and the continuation row's mark stands in the lead, 2 cells left of
     # its code.
     doc = page("```\n" + "a" * 90 + "\n```", "unicode", 100)
-    t.assert_equal(["#{" " * 14}#{"a" * 72}", "#{" " * 12}↪ #{"a" * 18}"], [doc.texts[0].rstrip, doc.texts[1].rstrip], "a code line wider than the band wraps at the measure end and the mark stands in the lead")
+    t.assert_equal(["#{" " * 14}#{"a" * 72}", "#{" " * 12}↪ #{"a" * 18}"], [doc.texts[1].rstrip, doc.texts[2].rstrip], "a code line wider than the band wraps at the measure end and the mark stands in the lead")
 
     # markdown-reading, scenario "A band and a table are parted from the
-    # text around them": the band keeps no padding row, and a band that
+    # text around them": the band holds a fill row above and below, and a band that
     # follows a paragraph is as wide as any other.
     doc = page("para\n\n```\nx = 1\n\nyy = 22\n```\n\nmore", "unicode", 80)
-    t.assert_equal([7, "", "", "    more"], [doc.count, doc.texts[1], doc.texts[5], doc.texts[6]], "a band has no padding row above or below it, one blank row parts it from the paragraphs around it")
+    t.assert_equal([9, "", "", "    more"], [doc.count, doc.texts[1], doc.texts[7], doc.texts[8]], "a band has a fill row above and below it, one blank row beyond each parts it from the paragraphs around it")
 
     # markdown-reading, scenario "The reading view keeps to one right
     # edge": no row of prose, a list, a quote, a callout, or a record is

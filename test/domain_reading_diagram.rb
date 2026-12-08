@@ -72,6 +72,11 @@ module DomainReadingDiagramTest
     code + " " * (40 - code.length - label.length) + label + "  "
   end
 
+  # The rows of a band 42 cells wide: a fill row, the rows, a fill row.
+  def self.padded(rows)
+    [band_row("", "")] + rows + [band_row("", "")]
+  end
+
   def self.main
     t = Carat::Testing.new("domain_reading_diagram")
     mermaid = "```mermaid\nflowchart LR\n  a --> b\n```"
@@ -80,14 +85,14 @@ module DomainReadingDiagramTest
     # label stands where the fence's name would, and the source is as
     # written.
     doc = page(mermaid, "unicode", true, 0)
-    t.assert_equal([band_row("flowchart LR", "diagram · not drawn"), band_row("  a --> b", "")], doc.texts, "a mermaid fence is a code band labelled diagram, not drawn, its source as written")
-    t.assert_equal("0:0+42 #{RAISE} 0:21+19 #{LABEL} 1:0+42 #{RAISE}", span_names(doc), "the label is in @markup.raise.label at the band's top right")
-    t.assert_equal([band_row("flowchart LR", "diagram - not drawn"), band_row("  a --> b", "")], page(mermaid, "ascii", true, 0).texts, "under ascii the label is diagram - not drawn")
-    t.assert_equal([band_row("flowchart LR", "diagram · not drawn"), band_row("  a --> b", "")], page(mermaid, "unicode", true, 1).texts, "a mermaid block is labelled whether or not a highlighter reached it")
+    t.assert_equal(padded([band_row("flowchart LR", "diagram · not drawn"), band_row("  a --> b", "")]), doc.texts, "a mermaid fence is a code band labelled diagram, not drawn, its source as written")
+    t.assert_equal("0:0+42 #{RAISE} 1:0+42 #{RAISE} 1:21+19 #{LABEL} 2:0+42 #{RAISE} 3:0+42 #{RAISE}", span_names(doc), "the label is in @markup.raise.label at the band's top right")
+    t.assert_equal(padded([band_row("flowchart LR", "diagram - not drawn"), band_row("  a --> b", "")]), page(mermaid, "ascii", true, 0).texts, "under ascii the label is diagram - not drawn")
+    t.assert_equal(padded([band_row("flowchart LR", "diagram · not drawn"), band_row("  a --> b", "")]), page(mermaid, "unicode", true, 1).texts, "a mermaid block is labelled whether or not a highlighter reached it")
 
     # markdown-reading, scenario "Mermaid text in another fence stays code".
-    t.assert_equal([band_row("flowchart LR", "text")], page("```text\nflowchart LR\n```", "unicode", true, 0).texts, "mermaid text in a fence of another language is a plain block labelled with its own name")
-    t.assert_equal([band_row("flowchart LR", "code")], page("```\nflowchart LR\n```", "unicode", true, 0).texts, "and in a fence with no name, code")
+    t.assert_equal(padded([band_row("flowchart LR", "text")]), page("```text\nflowchart LR\n```", "unicode", true, 0).texts, "mermaid text in a fence of another language is a plain block labelled with its own name")
+    t.assert_equal(padded([band_row("flowchart LR", "code")]), page("```\nflowchart LR\n```", "unicode", true, 0).texts, "and in a fence with no name, code")
 
     # Without the band the fence stays an indented block.
     t.assert_equal(["  flowchart LR", "    a --> b"], page(mermaid, "unicode", false, 0).texts, "without the band a mermaid fence keeps its two-cell indent and no label")
@@ -99,9 +104,9 @@ module DomainReadingDiagramTest
     h = Carat::Doubles::EditorHarness.with_plugins(files, 24, 80, [Toy.new])
     h.open("notes.md")
     h.type("<Space>dr")
-    drawn = h.buffer.style_at(0, h.buffer.line(0)).tokens
+    drawn = h.buffer.style_at(1, h.buffer.line(1)).tokens
     t.assert_equal([2, 76, H::MARKUP_RAISE, 57, 19, H::MARKUP_BAND_LABEL], drawn, "a mermaid source is never highlighted, even by a plugin that tokenizes mermaid")
-    other = h.buffer.style_at(2, h.buffer.line(2)).tokens
+    other = h.buffer.style_at(5, h.buffer.line(5)).tokens
     t.assert_equal([2, 76, H::MARKUP_RAISE, 4, 1, H::COMMENT + H::BAND_LAYER], other, "a block the same plugin tokenizes keeps its token over the band and has no label")
 
     t.finish

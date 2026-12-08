@@ -14,9 +14,10 @@ module UseCasesToggleReadingTest
   # than 60 columns.
   TABLES = "| Name | Kind | Size |\n|:-----|:----:|-----:|\n| alpha | file | 12 |\n| be | directory | 3,400 |\n\n| Option | Default | Meaning |\n|:--|:-:|--:|\n| option.icons | unicode | the glyph set the borders, bullets, and bars are drawn from |\n| option.jumptab | keep | where a jump to a file with no tab opens it |\n"
 
-  # The row the fenced block of NOTES shows in an 80-column window: a band
-  # from column 2 to 77, its code at column 4, the label ruby at its right.
-  CODE_BAND = "  " + "  x = 1" + " " * 63 + "ruby  "
+  # The rows the fenced block of NOTES shows in an 80-column window, joined
+  # with "|": a band from column 2 to 77, a fill row above and below, its
+  # code at column 4, the label ruby at its right.
+  CODE_BAND = " " * 78 + "|" + "  " + "  x = 1" + " " * 63 + "ruby  " + "|" + " " * 78
 
   # A 24 by cols editor on path holding text, "main.rb" beside it.
   def self.session(path, text, cols)
@@ -148,7 +149,7 @@ module UseCasesToggleReadingTest
     t.assert_equal([4, 5, D::Highlight::MARKUP_TITLE], h.buffer.style_at(0, h.buffer.line(0)).tokens, "the title row is drawn in @markup.heading.title, past its margin")
     # markdown-reading, scenario "A code band at 80 columns": the band's
     # raise span runs over columns 2 to 77 and its label sits at its right.
-    code_tokens = h.buffer.style_at(12, h.buffer.line(12)).tokens
+    code_tokens = h.buffer.style_at(13, h.buffer.line(13)).tokens
     t.assert_equal([2, 76, D::Highlight::MARKUP_RAISE, 72, 4, D::Highlight::MARKUP_BAND_LABEL], code_tokens, "the code row's spans #{code_tokens} are the raise over columns 2 to 77 and the label ruby at its right")
     t.assert_equal([" notes.md › Notes", "", "    Notes"], [h.row(0).rstrip, h.row(1).rstrip, h.row(2).rstrip], "the window draws the winbar, a blank row, and the view's first row with no line number")
 

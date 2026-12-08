@@ -13,7 +13,7 @@ ok   100 columns: the bands are 12 to 87, the list item's 15 to 87
 ok   120 columns: the bands are 22 to 97, the list item's 25 to 97
 ok   160 columns: the bands are 42 to 117, the list item's 45 to 117
 ok   a code line wider than the band wraps at the measure end and the mark stands in the lead
-ok   a band has no padding row above or below it, one blank row parts it from the paragraphs around it
+ok   a band has a fill row above and below it, one blank row beyond each parts it from the paragraphs around it
 ok   No drawn character of prose, a list, a quote, a callout, or a record passes the measure: 60 columns, 58 cells
 ok   80 columns, at most 76 cells
 ok   100 columns, at most 86 cells

@@ -611,7 +611,7 @@ module Carat
 
       # Draws the fenced block whose first row is row into out as a band:
       # a row for each code row, a blank row of the band for a blank line
-      # inside the block, and no row above or below it (band_line). Every
+      # inside the block, and a fill row above and one below it (band_pad). Every
       # band runs from the surface's band_start to its band_end, whatever
       # its widest code row, which the reading page, keeping the rows of a
       # band where they stand (place), hangs BAND_LEAD cells into the
@@ -640,13 +640,28 @@ module Carat
         room = 1 if room < 1
         inset = start - surface.band_start
         label = band_label(doc, row, set)
+        out.line_at = doc.source(row)
+        band_pad(doc, row, width, inset, out, row_limit)
         r = row
         while r <= last && out.count < row_limit
           out.line_at = doc.source(r)
           band_line(doc, r, room, lead, width, inset, r == row ? label : "", out, set, row_limit)
           r += 1
         end
+        out.line_at = doc.source(last)
+        band_pad(doc, row, width, inset, out, row_limit)
         last + 1
+      end
+
+      # Adds one fill row of the band whose first row is row: inset spaces
+      # and width spaces under a raise span over the width, no label and no
+      # mark, counted against row_limit.
+      #: (DocsText, Integer, Integer, Integer, DocsText, Integer) -> void
+      def self.band_pad(doc, row, width, inset, out, row_limit)
+        return if out.count >= row_limit
+        piece = " " * (inset + width)
+        at = out.add_row(piece, doc.syntax(row), doc.block(row))
+        out.add_span(at, inset, inset + width, Highlight::MARKUP_RAISE)
       end
 
       # The columns a fenced row's code is indented by on the surface: the
