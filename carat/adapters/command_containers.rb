@@ -25,7 +25,8 @@ module Carat
     class CommandContainers < Ports::ContainerPort
       TOOLS = ["docker", "podman"]
       LIST_FORMAT = "{{.ID}}\t{{.Names}}\t{{.Image}}\t{{.State}}"
-      private_constant :TOOLS, :LIST_FORMAT
+      NO_TOOL = "no container tool was found"
+      private_constant :TOOLS, :LIST_FORMAT, :NO_TOOL
 
       # @rbs @processes: Ports::ProcessPort
       # @rbs @tasks: Ports::AsyncPort
@@ -72,6 +73,7 @@ module Carat
               words << name
             end
           end
+          listener.done(NO_TOOL) if words.empty?
           return words
         end
         unless @processes.installed?(@words[0].to_s)
