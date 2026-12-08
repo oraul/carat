@@ -44,6 +44,11 @@ module Carat
         # The cells between two columns of a row.
         GAP = 2
         ELLIPSIS = "…"
+        # The mark of a row that is not the highlighted one, the cells of
+        # MARK_WIDTH; a kept row starts with it.
+        BLANK = "  "
+        # A row not built yet.
+        UNBUILT = ""
 
         # @rbs @files: Array[String]
         # @rbs @file_of: Array[Integer]
@@ -63,6 +68,10 @@ module Carat
         # @rbs @marked: Integer
         # @rbs @path_width: Integer
         # @rbs @number_width: Integer
+        # @rbs @rows: Array[String]
+        # @rbs @rows_width: Integer
+        # @rbs @rows_path: Integer
+        # @rbs @rows_digits: Integer
 
         #: () -> void
         def initialize
@@ -84,6 +93,10 @@ module Carat
           @marked = -1
           @path_width = 0
           @number_width = 1
+          @rows = Grep.no_strings
+          @rows_width = 0
+          @rows_path = 0
+          @rows_digits = 0
         end
 
         # Sets the files to read, paths relative to root, none read yet.
@@ -200,23 +213,69 @@ module Carat
         # padded or cut from the left; the number is right-aligned in the
         # widest number's cells and the text has its leading blanks
         # stripped, and ends in the cut mark when it does not fit the
-        # row's last cell. Every key builds a screen of rows, so the row is
-        # one string.
+        # row's last cell. Every key builds a screen of rows of mostly the
+        # same lines, so a row is built once for its columns and kept with
+        # the blank mark: the next key gets the same string, and the
+        # highlighted row, the one other mark, is built from it.
         #: (Integer, String, Integer) -> String
         def row_text(row, mark, width)
+          keep_rows(width)
           i = @hits[row]
+          kept = @rows[i]
+          if kept.length == 0
+            kept = build_row(i, width)
+            @rows[i] = kept
+          end
+          return kept if mark == BLANK
+          mark + kept[MARK_WIDTH, kept.length]
+        end
+
+        # Drops the kept rows when the list's width, or the path or number
+        # column, is not the one they were built for, and makes room for a
+        # row of every stored line.
+        #: (Integer) -> void
+        def keep_rows(width)
+          room = path_room(width)
+          if width != @rows_width || room != @rows_path || @number_width != @rows_digits
+            @rows = Grep.no_strings
+            @rows_width = width
+            @rows_path = room
+            @rows_digits = @number_width
+          end
+          while @rows.length < @texts.length
+            @rows << UNBUILT
+          end
+        end
+
+        # The row of the stored line i with the blank mark, in the columns
+        # of a list width cells wide.
+        #: (Integer, Integer) -> String
+        def build_row(i, width)
           file = SafeText.of(@files[@file_of[i]])
           room = path_room(width)
-          if file.length > room
-            file = "#{ELLIPSIS}#{file[file.length - room + 1, room - 1]}"
-          end
-          blanks = room - file.length + GAP + @number_width - Grep.digits(@numbers[i])
+          cut_path = file.length > room
+          file = file[file.length - room + 1, room - 1].to_s if cut_path
           text = SafeText.of(@texts[i])
           lead = Grep.blanks(text)
-          text = text.byteslice(lead, text.bytesize - lead).to_s if lead > 0
           room = code_room(width)
-          text = "#{text[0, Grep.kept(text, 0, room)]}#{ELLIPSIS}" if text.length > room
-          "#{mark}#{file}#{" " * blanks}#{@numbers[i]}  #{text}"
+          cut = text.length - lead > room
+          shown = text.length - lead
+          shown = Grep.kept(text, lead, room) if cut
+          text = text[lead, shown].to_s if lead > 0 || cut
+          out = +""
+          out << BLANK
+          out << ELLIPSIS if cut_path
+          out << file
+          blanks = path_room(width) - file.length - (cut_path ? 1 : 0) + GAP + @number_width - Grep.digits(@numbers[i])
+          while blanks > 0
+            out << " "
+            blanks -= 1
+          end
+          out << @numbers[i].to_s
+          out << "  "
+          out << text
+          out << ELLIPSIS if cut
+          out
         end
 
         # The cells of the path column in a list width cells wide: the
