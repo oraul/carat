@@ -935,6 +935,27 @@ module Carat
           attrs16[side] = attrs16[id]
           i += 5
         end
+        # A token in a code band takes its group's foreground (the
+        # palette's text color where it has the terminal's) and
+        # attributes and, unless the group has a background of its own,
+        # BAND, at 24 bits and 256 colors. At 16 colors no band is drawn,
+        # so the layer is the group.
+        i = 0
+        while i + 4 < GROUPS.length
+          id = GROUPS[i]
+          banded = id + Highlight::BAND_LAYER
+          own = GROUPS[i + 2] >= 0 && GROUPS[i + 2] != BG
+          bgs[banded] = own ? bgs[id] : rgbs[BAND]
+          bgs256[banded] = own ? bgs256[id] : indexes256[BAND]
+          bgs16[banded] = bgs16[id]
+          terminal_fg = fgs[id] < 0 && bgs[banded] >= 0
+          fgs[banded] = terminal_fg ? text : fgs[id]
+          fgs256[banded] = terminal_fg ? text256 : fgs256[id]
+          fgs16[banded] = fgs16[id]
+          attrs[banded] = attrs[id]
+          attrs16[banded] = attrs16[id]
+          i += 5
+        end
         Theme.new(name: name, fgs: fgs, bgs: bgs, fgs256: fgs256, bgs256: bgs256, fgs16: fgs16, bgs16: bgs16, attrs: attrs, attrs16: attrs16)
       end
     end
