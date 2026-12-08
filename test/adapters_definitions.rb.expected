@@ -74,5 +74,5 @@ ok   A refused Ctrl-O leaves the jump list as it was
 ok   Ctrl-I after a refused Ctrl-O returns to the start
 ok   Ctrl-O drops an entry whose buffer is gone and stays
 ok   Ctrl-O clamps the column to a line shortened since, in code points
-ok   the peek fits a narrow screen: a long line is 34 columns at 40, shown whole inside its border
+ok   the peek fits a narrow screen: a long line is 34 columns at 40, cut inside its border with the mark
 adapters_definitions: 77 passed, 0 failed
