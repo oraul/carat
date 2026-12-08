@@ -35,3 +35,8 @@
 - [x] 4.2 Color instructions, comments, strings, and variables with a tokenizer walking bytes [sprint 4] (test: make test-one T=test/plugins_dockerfile_tokens.rb)
 - [x] 4.3 Carry a continuation and a here-document in the line state [sprint 4] (test: make test-one T=test/plugins_dockerfile_state.rb)
 - [x] 4.4 Register the plugin, the # comment marker, and the docs and spec rows [sprint 4] (test: make test-one T=test/editor_dockerfile.rb)
+
+## 5. Review round 1.1 (findings)
+
+- [ ] 5.1 A hung container tool leaves a list unfinished with no deadline (finding: A hung container tool leaves a list unfinished with no deadline) [review] (test: make test-one T=test/adapters_container_listing_deadline.rb)
+- [ ] 5.2 Panel columns are cut and padded by characters, not display cells (finding: Panel columns are cut and padded by characters, not display cells) [review] (test: make test-one T=test/editor_containers_cells.rb)

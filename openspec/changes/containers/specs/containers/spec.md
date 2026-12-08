@@ -45,6 +45,10 @@ The editor SHALL reach containers only through a port with list, start, stop, re
 - **WHEN** the tool ends with a status other than 0
 - **THEN** the listener hears `done` with a failure naming the status and the tool's first line, cleaned of controls
 
+#### Scenario: A hung container tool ends the list with a failure
+- **WHEN** the tool stays silent past the list's deadline of four reads of 30 seconds, or its exit status stays unknown past 30 seconds after its output ended
+- **THEN** the child is ended, the listener hears `done` with a failure saying the tool did not answer, and no container
+
 #### Scenario: A slow container tool leaves keys handled and frames drawn
 - **WHEN** the tool takes a second to answer a list over real children
 - **THEN** the loop turns many times before the answer and no gap between turns passes 0.3 seconds
@@ -63,6 +67,10 @@ The containers plugin SHALL open a bottom panel listing each container's name, i
 #### Scenario: The panel lists the containers
 - **WHEN** the command runs over a double holding two containers
 - **THEN** the bottom slot shows each one's name, image, and state
+
+#### Scenario: Columns count display cells
+- **WHEN** a container's name or image holds wide characters or combining marks
+- **THEN** the name is cut to 30 cells and the image to 40, and the image and state columns start at the same cell on every row
 
 #### Scenario: A key starts, stops, or restarts the row's container
 - **WHEN** a key is pressed on a row
