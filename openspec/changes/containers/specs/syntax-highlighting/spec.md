@@ -1,7 +1,7 @@
 ## ADDED Requirements
 
 ### Requirement: Dockerfile and Containerfile are their own file type
-A file named `Dockerfile` or `Containerfile`, one named `Dockerfile.` or `Containerfile.` followed by a suffix, and one ending in `.dockerfile` SHALL be of the filetype `dockerfile`, as `:set filetype=dockerfile` sets it, with `#` as its comment marker. Its tokenizer SHALL color the instructions in any case, comments, strings, variables as `$NAME` and `${NAME}`, a line continued by a backslash, and a here-document from `<<EOF` to `EOF`, the state of a continuation and of a here-document carried from line to line.
+A file named `Dockerfile` or `Containerfile`, with a suffix after a dot, or ending in `.dockerfile` SHALL be of the filetype `dockerfile`, as `:set filetype=dockerfile` sets it, with `#` as its comment marker. Its tokenizer SHALL color instructions in any case, comments, strings, variables, a backslash continuation, and a here-document, their state carried from line to line.
 
 #### Scenario: The names are detected as dockerfile
 - **WHEN** `Dockerfile`, `Containerfile`, `Dockerfile.dev`, `Containerfile.dev`, and `app.dockerfile` are opened

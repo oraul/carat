@@ -8,7 +8,7 @@ A container SHALL be a value of its id, name, image, and state, strings the cont
 - **THEN** only the first two are ids
 
 ### Requirement: The container command is read from the user's files
-The container command SHALL be the words of the last `container.command` line of the shipped defaults and the user file, a program and its leading arguments, else the first of `docker` and `podman` found on an absolute PATH entry; a `container.command` line of a project file SHALL be refused with a note and not kept, as a language command is, and any other `container.` setting SHALL be reported as unknown. With no command set and neither tool found, every operation SHALL answer a message that no container tool was found and run nothing.
+The container command SHALL be the words of the last `container.command` line of the shipped defaults and the user file, else the first of `docker` and `podman` on an absolute PATH entry. A project file's line SHALL be refused with a note, as a language command is, and any other `container.` setting reported as unknown. With no tool found, an operation SHALL answer that and run nothing.
 
 #### Scenario: The container command comes from a user file
 - **WHEN** the user file holds `container.command nerdctl` and a program of that name is installed
@@ -27,7 +27,7 @@ The container command SHALL be the words of the last `container.command` line of
 - **THEN** a list answers the message that no container tool was found and starts no program
 
 ### Requirement: Containers are listed and controlled through one port
-The editor SHALL reach containers only through a port with list, start, stop, restart, and logs, each run as a task on the async port and answered to a listener as plain values. The one adapter SHALL run `ps --all --no-trunc --format` with a template of the id, names, image, and state separated by tabs for a list, and `start`, `stop`, `restart`, and `logs` with `--` before the id, with the command's own leading words first. A name, an image, or a state holding an escape, U+202E, or bytes that are not UTF-8 SHALL be kept as it came and cleaned only where it is shown. No use case, plugin, or value SHALL name docker, podman, or nerdctl.
+The editor SHALL reach containers only through a port with list, start, stop, restart, and logs, each a task on the async port answering plain values to a listener. The one adapter SHALL build the argument lists: `ps --all --no-trunc --format` with a tab-separated template for a list, and a verb with `--` before the id. Text the tool answered SHALL be kept as it came and cleaned only where shown. No use case, plugin, or value SHALL name docker, podman, or nerdctl.
 
 #### Scenario: A list runs the tab-separated template
 - **WHEN** a list is asked and `docker` is installed and answers two containers
@@ -58,7 +58,7 @@ The editor SHALL reach containers only through a port with list, start, stop, re
 - **THEN** its reader answers that object, the one the harness's double is
 
 ### Requirement: A panel lists the containers and controls them
-The containers plugin SHALL open a panel in the bottom slot on its command and key, listing each container's name, image, and state through safe text. A key on a row SHALL start, stop, or restart that container through the host's container requests, which take only an id and never an argument list, and refresh the list when the task ends, a failure shown as a message. An empty list and a missing tool SHALL each be answered with a row saying so. A slow tool SHALL leave keys handled and frames drawn.
+The containers plugin SHALL open a bottom panel listing each container's name, image, and state through safe text. A key on a row SHALL start, stop, or restart it through the host's container requests, which take only an id, and refresh the list when the task ends, a failure shown as a message. An empty list and a missing tool SHALL each be a row saying so, and a slow tool SHALL leave keys handled and frames drawn.
 
 #### Scenario: The panel lists the containers
 - **WHEN** the command runs over a double holding two containers
