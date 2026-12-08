@@ -382,7 +382,7 @@ module DomainThemeTest
     head = H.token_id("@markup.table.head")
     t.assert_equal([126, 127, 128, 129, 130, 131, 132, 133, 134], reading + [head, H::COUNT], "the reading tones follow MARKUP_RAW_BLOCK in order, the table head after the quote, and COUNT follows them")
     t.assert_equal(["@markup.heading.title", "@markup.heading.minor", "@markup.mark", "@markup.raise", "@markup.strikethrough", "@markup.raise.label", "@markup.quote"], [H::NAMES[H::MARKUP_TITLE], H::NAMES[H::MARKUP_MINOR], H::NAMES[H::MARKUP_MARK], H::NAMES[H::MARKUP_RAISE], H::NAMES[H::MARKUP_STRIKE], H::NAMES[H::MARKUP_BAND_LABEL], H::NAMES[H::MARKUP_QUOTE]], "the reading tones' names")
-    t.assert_equal([134, 268, 402, 536], [H::CURSOR_LINE_LAYER, H::FLOAT_LAYER, H::SIDEBAR_LAYER, H::LIMIT], "the layers follow COUNT")
+    t.assert_equal([134, 268, 402, 536, 670], [H::CURSOR_LINE_LAYER, H::FLOAT_LAYER, H::SIDEBAR_LAYER, H::BAND_LAYER, H::LIMIT], "the layers follow COUNT")
     t.assert_equal([H::MARKUP_TITLE, H::MARKUP_BAND_LABEL, -1, true, false], [H.token_id("@markup.heading.title"), H.token_id("@markup.raise.label"), H.token_id("@markup.nope"), H.token?(H::MARKUP_BAND_LABEL), H.token?(H::COUNT)], "a plugin token may name a reading tone, and COUNT is none")
     t.assert_equal(["StatusLineModeNormal", "StatusLineLspError"], [H.name_of(H::STATUS_MODE_NORMAL), H.name_of(H::STATUS_LSP_ERROR)], "the status bar's groups follow Neovim's")
     # Scenario: The UI groups. The status bar's count groups follow the lsp groups.
@@ -970,7 +970,7 @@ module DomainThemeTest
       theme = D::Themes.find(name, "theme", "")
       t.assert_true(theme.bg16(H::NORMAL + lit) >= 0 && theme.bg16(H::COMMENT + lit) == theme.bg16(H::NORMAL), "#{name}: at 16 colors the painted cursor line keeps the background")
     end
-    t.assert_equal([H::COMMENT, H::COMMENT, H::NORMAL, 4 * H::COUNT], [H.base(H::COMMENT), H.base(H::COMMENT + lit), H.base(lit), H::LIMIT], "base strips the cursor-line layer")
+    t.assert_equal([H::COMMENT, H::COMMENT, H::NORMAL, 5 * H::COUNT], [H.base(H::COMMENT), H.base(H::COMMENT + lit), H.base(lit), 5 * H::COUNT], "base strips the cursor-line layer")
     inside = H::FLOAT_LAYER
     t.assert_equal([H::MARKUP_HEADING, H::NORMAL, 2 * H::COUNT], [H.base(H::MARKUP_HEADING + inside), H.base(inside), inside], "base strips the float layer")
     side = H::SIDEBAR_LAYER
@@ -991,6 +991,27 @@ module DomainThemeTest
       t.assert_equal([], low_contrast(theme, false, side), "#{name}: the sidebar layer meets the contrast rule at 24 bits")
       t.assert_equal([], low_contrast(theme, true, side), "#{name}: the sidebar layer meets the contrast rule at 256 colors")
     end
+
+    # Scenario: A band layer keeps a token on the band ground. A group in
+    # the band layer keeps its foreground and attributes over BAND at 24
+    # bits and 256 colors unless it has a background of its own, and is the
+    # group itself at 16 colors; base strips the layer.
+    band = H::BAND_LAYER
+    t.assert_equal(4 * H::COUNT, band, "the band layer follows the sidebar's")
+    t.assert_equal([H::COMMENT, H::NORMAL, H::DIRECTORY], [H.base(H::COMMENT + band), H.base(band), H.base(H::DIRECTORY + band)], "base strips the band layer")
+    t.assert_equal([painted.fg(H::COMMENT), painted.bg(H::MARKUP_RAISE), painted.bg256(H::MARKUP_RAISE), painted.attr(H::COMMENT)], [painted.fg(H::COMMENT + band), painted.bg(H::COMMENT + band), painted.bg256(H::COMMENT + band), painted.attr(H::COMMENT + band)], "a group in a band keeps its color over BAND")
+    t.assert_equal([painted.bg(H::VISUAL), painted.bg256(H::VISUAL), painted.bg(H::MARKUP_RAISE)], [painted.bg(H::VISUAL + band), painted.bg256(H::VISUAL + band), painted.bg(H::NORMAL + band)], "a group with a background of its own keeps it in a band, Normal takes BAND")
+    t.assert_equal([painted.fg16(H::COMMENT), painted.bg16(H::COMMENT), painted.attr16(H::COMMENT), painted.bg16(H::NORMAL)], [painted.fg16(H::COMMENT + band), painted.bg16(H::COMMENT + band), painted.attr16(H::COMMENT + band), painted.bg16(H::NORMAL + band)], "at 16 colors a band group is the group itself")
+    D::Themes::NAMES.each do |name|
+      theme = D::Themes.find(name, "theme", "")
+      terminal = D::Themes.find(name, "terminal", "")
+      t.assert_equal([theme.bg(H::MARKUP_RAISE), theme.bg256(H::MARKUP_RAISE)], [theme.bg(H::KEYWORD + band), theme.bg256(H::KEYWORD + band)], "#{name}: a token in a band is on BAND at 24 bits and 256 colors")
+      t.assert_equal([theme.fg(H::KEYWORD), theme.fg256(H::KEYWORD), theme.attr(H::KEYWORD)], [theme.fg(H::KEYWORD + band), theme.fg256(H::KEYWORD + band), theme.attr(H::KEYWORD + band)], "#{name}: a token in a band keeps its foreground and attributes")
+      t.assert_true(terminal.bg(H::NORMAL + band) >= 0 && terminal.fg(H::NORMAL + band) >= 0, "#{name}: on the terminal's background a band takes the palette's text color")
+    end
+    carat_night = D::Themes.find("carat-dark", "theme", "")
+    carat_day = D::Themes.find("carat-light", "theme", "")
+    t.assert_equal([true, true], [contrast(carat_night.fg(H::COMMENT + band), carat_night.bg(H::COMMENT + band)) >= 450, contrast(carat_day.fg(H::COMMENT + band), carat_day.bg(H::COMMENT + band)) >= 450], "a comment reads on BAND at 4.5:1 in carat-dark and carat-light")
 
     # Inside a float a group keeps its foreground and attributes over
     # NormalFloat's background, at every depth, unless it has its own.
