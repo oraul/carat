@@ -21,7 +21,7 @@
 
 ## 4. The cursor line's 256 index (sprint task 4)
 
-- [ ] 4.1 Give the 256-colour cursor line an index of its own [sprint 4] (test: make test-one T=test/domain_theme_cursor_line.rb)
+- [x] 4.1 Give the 256-colour cursor line an index of its own [sprint 4] (test: make test-one T=test/domain_theme_cursor_line.rb)
 
 ## 5. The rule text (sprint task 5)
 
