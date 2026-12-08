@@ -58,6 +58,41 @@ Beside a preview (a screen of at least 100 columns) the list of the finder, the 
 - **WHEN** the user types text that matches one file, many, or none, or grep's count grows, and then the screen grows from 120 to 160 columns
 - **THEN** the boxes stay as they were while typing, and the joint moves to column 57 on the resize
 
+### Requirement: A finder path wider than the list is cut from the left
+A row of the file, buffer, and recent pickers whose path is wider than the list's path cells (P) SHALL show a dim `…` on its first path cell and then the longest tail of the path that starts at a `/` and fits in the P - 1 cells after it, or, when no such tail fits, the last P - 1 cells of the path; a path that fits SHALL show whole with no mark. The folder part SHALL stay dim and the name bright, the matched letters SHALL shift with the cut, and a match in the hidden part SHALL show no span. The highlighted row SHALL take the same cut. A resize SHALL rebuild the cut rows for the new width and typing SHALL NOT.
+
+#### Scenario: A path that fits shows whole
+- **WHEN** the finder opens at 120 by 36 and a listed path is 31 cells wide
+- **THEN** the path shows whole on columns 5 to 35 with no `…`
+
+#### Scenario: A path is cut from the left at a slash when the tail fits
+- **WHEN** a 54-cell path `carat/plugins/deeply_nested_fixtures/finder/matcher.rb` is listed at 120 by 36 and the query is `matcher`
+- **THEN** the row reads `…/finder/matcher.rb` on columns 5 to 23, the `…` and `/finder/` dim and `matcher.rb` bright, the match on columns 14 to 20
+
+#### Scenario: A path with no slash tail that fits is cut at its last cells
+- **WHEN** a 52-cell path whose last directory is wider than 33 cells with its name is listed at 120 by 36
+- **THEN** the row reads `…` and the last 33 cells of the path on columns 5 to 38
+
+#### Scenario: A wider list keeps a longer tail
+- **WHEN** the same 54-cell path is listed at 160 by 48
+- **THEN** the row reads `…/deeply_nested_fixtures/finder/matcher.rb` on columns 14 to 55, `matcher` marked on columns 46 to 52
+
+#### Scenario: A match in the hidden part shows no span
+- **WHEN** the query is `deeply matcher` at 120 by 36
+- **THEN** no cell of the hidden part or of the `…` is marked and `matcher` is marked on columns 14 to 20
+
+#### Scenario: The highlighted row and the other pickers take the cut
+- **WHEN** the cut path is the highlighted row, or the buffer picker lists it
+- **THEN** the row reads as the cut row above
+
+#### Scenario: A resize rebuilds the cut
+- **WHEN** the screen grows from 120 to 160 columns with the finder open
+- **THEN** the row reads the longer tail
+
+#### Scenario: A list without a preview shows every path whole
+- **WHEN** the finder opens at 80 by 24 on the same project
+- **THEN** every path shows whole from column 5
+
 ## MODIFIED Requirements
 
 ### Requirement: A wide screen previews the grep row's file around its line

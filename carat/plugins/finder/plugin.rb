@@ -99,6 +99,8 @@ module Carat
         # @rbs @load_task: Integer
         # @rbs @paths: Array[String]
         # @rbs @spaced: Array[String]
+        # @rbs @cuts: Array[Integer]
+        # @rbs @spaced_width: Integer
         # @rbs @marked_at: Integer
         # @rbs @marked_text: String
         # @rbs @matches: Array[Integer]
@@ -135,6 +137,8 @@ module Carat
           @root = ""
           @paths = Grep.no_strings
           @spaced = Grep.no_strings
+          @cuts = Grep.no_ints
+          @spaced_width = -1
           @marked_at = -1
           @marked_text = ""
           @matches = []
@@ -306,7 +310,9 @@ module Carat
           @root = root
           @paths = listing.lines
           @source = source
-          @spaced = Array.new(grep? ? 0 : @paths.length, "")
+          @spaced = Grep.no_strings
+          @cuts = Grep.no_ints
+          @spaced_width = -1
           @marked_at = -1
           @index.start(root, @paths) if grep?
           @open = true
@@ -509,6 +515,8 @@ module Carat
           @index = Grep.new
           @paths = Grep.no_strings
           @spaced = Grep.no_strings
+          @cuts = Grep.no_ints
+          @spaced_width = -1
           @marked_at = -1
           @matches = []
           @selected = 0
@@ -693,24 +701,79 @@ module Carat
 
         # The row of the file list for the path at index: its mark, which
         # is the bar on the highlighted row, and the path as SafeText shows
-        # it. A row is built once for each path, and once for the
-        # highlighted one, since the host copies the rows of every fill
+        # it, cut from the left when it is wider than the list's path
+        # cells. A row is built once for each path and width, and once for
+        # the highlighted one, since the host copies the rows of every fill
         # and a key would build a second string for each of them.
         #: (Integer, bool) -> String
         def row_text(index, chosen)
+          keep_rows
           if chosen
             if @marked_at != index
-              @marked_text = MARK + SafeText.of(@paths[index])
+              @marked_text = MARK + shown_path(index)
               @marked_at = index
             end
             return @marked_text
           end
           text = @spaced[index]
           if text.length == 0
-            text = SPACE + SafeText.of(@paths[index])
+            text = SPACE + shown_path(index)
             @spaced[index] = text
           end
           text
+        end
+
+        # Drops the built rows and the cuts when the list's width is not
+        # the one they were built for, or the paths are not the ones they
+        # were made for, and makes room for a row of every path.
+        #: () -> void
+        def keep_rows
+          return if @spaced_width == @list_width && @spaced.length == @paths.length
+          @spaced = Array.new(@paths.length, "")
+          @cuts = Array.new(@paths.length, -1)
+          @spaced_width = @list_width
+          @marked_at = -1
+        end
+
+        # The path at index as the row shows it: whole when it fits the
+        # list's path cells, else the cut mark and its tail.
+        #: (Integer) -> String
+        def shown_path(index)
+          text = SafeText.of(@paths[index])
+          from = cut_at(index)
+          return text if from == 0
+          Grep::ELLIPSIS + text[from, text.length - from].to_s
+        end
+
+        # The characters of the path at index the row hides, counted from
+        # its start: none when it fits, kept for the width the rows are
+        # built for, so a key finds it without a scan.
+        #: (Integer) -> Integer
+        def cut_at(index)
+          from = @cuts[index]
+          if from < 0
+            from = cut_start(SafeText.of(@paths[index]), @list_width - MARK.length)
+            @cuts[index] = from
+          end
+          from
+        end
+
+        # The first character of the tail of the text a path column of
+        # room cells shows after the cut mark: the longest tail that starts
+        # at a "/" and fits the cells after the mark, else the last of them;
+        # 0 for a text that fits whole.
+        #: (String, Integer) -> Integer
+        def cut_start(text, room)
+          n = text.length
+          return 0 if n <= room
+          start = room > 1 ? n - (room - 1) : n
+          plain = text.bytesize == n
+          i = start
+          while i < n
+            return i if plain ? text.getbyte(i).to_i == 0x2F : text[i, 1] == "/"
+            i += 1
+          end
+          start
         end
 
         # The index of the match on the list float's first row: the
@@ -779,9 +842,16 @@ module Carat
             @index.match_columns(match, found, @list_width)
           else
             path = @paths[match]
+            from = cut_at(match)
             if SafeText.plain?(path)
               folder = Matcher.name_start(path)
               Matcher.pieces(@query, path, found)
+              if from > 0
+                folder = 1 + (folder > from ? folder - from : 0)
+                shift_pieces(found, from)
+              end
+            elsif from > 0
+              folder = 1
             end
           end
           spans << row << MARK.length << folder << @extra_group if @dimmed && !chosen && folder > 0
@@ -793,6 +863,31 @@ module Carat
             spans << row << MARK.length + found[k] << found[k + 1] << @match_group
             k += 2
           end
+        end
+
+        # Moves the pairs of a column and a length in found left by the
+        # characters a cut hides and one cell for the mark in their place:
+        # a pair that starts in the hidden part keeps its visible end, from
+        # the first cell after the mark, and one wholly hidden is dropped.
+        #: (Array[Integer], Integer) -> void
+        def shift_pieces(found, hidden)
+          k = 0
+          kept = 0
+          while k + 1 < found.length
+            column = found[k]
+            length = found[k + 1]
+            if column < hidden
+              length -= hidden - column
+              column = hidden
+            end
+            if length > 0
+              found[kept] = column - hidden + 1
+              found[kept + 1] = length
+              kept += 2
+            end
+            k += 2
+          end
+          found.pop while found.length > kept
         end
 
         # Styles the grep preview's matched line after every fill, which
