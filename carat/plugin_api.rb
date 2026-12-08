@@ -8,7 +8,7 @@ module Carat
   # it cannot reach an entity, a use case, or a driver.
   module PluginApi
     MAJOR = 2
-    MINOR = 23
+    MINOR = 24
     VERSION = "2.24"
 
     # The priority of a status bar segment set with set_status, and the
