@@ -882,6 +882,7 @@ module Carat
       plugin.git_signs.enabled true
       plugin.git.enabled true
       plugin.containers.enabled true
+      plugin.dockerfile.enabled true
     CARATRC
   end
 end

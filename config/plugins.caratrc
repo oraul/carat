@@ -8,3 +8,4 @@ plugin.finder finder/plugin Carat::Plugins::Finder::Plugin
 plugin.git_signs git_signs/plugin Carat::Plugins::GitSigns::Plugin
 plugin.git git/plugin Carat::Plugins::Git::Plugin
 plugin.containers containers/plugin Carat::Plugins::Containers::Plugin
+plugin.dockerfile dockerfile/plugin Carat::Plugins::Dockerfile::Plugin
