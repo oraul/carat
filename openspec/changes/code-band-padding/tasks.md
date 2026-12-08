@@ -26,3 +26,8 @@
 ## 5. The rule text (sprint task 5)
 
 - [x] 5.1 Write design.md's reading view and formula lines as candidate C [sprint 5] (test: sh tools/code_band_docs_test.sh design)
+
+## 6. Review round 1
+
+- [x] 6.1 A table or a footnote definition at column 0 leaves item_column set, so a later indented fence is read as the item's block (finding: A table or footnote definition at column 0 leaves item_column set, so a later indented fence is read as the item's block) [review] (test: make test-one T=test/domain_reading_item_end.rb)
+- [x] 6.2 The item_column paragraph in the class comment starts at column 0 (finding: The item_column paragraph in the class comment starts at column 0) [review] (test: sh tools/code_band_docs_test.sh comments)
