@@ -21,6 +21,9 @@ module Carat
       # is read again; R reads the list again and q closes the panel. An empty
       # list, a list that failed, and no container tool are each one row
       # saying so (the failure's reason as safe text), which no key acts on.
+      # The panel opens at once with a row saying the list is being read, and
+      # the answer replaces it, so a slow tool leaves keys handled and frames
+      # drawn.
       class Plugin < Carat::PluginApi::Plugin
         NAME = "containers"
         TITLE = "containers"
@@ -29,6 +32,7 @@ module Carat
         BOTTOM_ROWS = 10
         GAP = "  "
         NONE = "No containers"
+        READING = "Reading containers"
         REASON_CELLS = 200
 
         # @rbs @host: Carat::PluginApi::Host?
@@ -150,6 +154,11 @@ module Carat
         def start(host)
           host.cancel_task(@task) if @task > 0
           @task = 0
+          unless @listed
+            @ids.clear
+            @names.clear
+            put(host, [READING])
+          end
           response = host.list_containers
           if response.ok
             @task = response.number
