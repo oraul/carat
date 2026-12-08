@@ -6,7 +6,7 @@
 - [x] 1.2 Read container.command from the shipped and user files and refuse it in a project file [sprint 1] (test: make test-one T=test/domain_container_config.rb)
 - [x] 1.3 Define the ContainerPort, its listener, and the FakeContainers double [sprint 1] (test: make test-one T=test/doubles_fake_containers.rb)
 - [x] 1.4 List containers through the one adapter for a user's command, docker, or podman [sprint 1] (test: make test-one T=test/adapters_command_containers.rb)
-- [ ] 1.5 Answer that no container tool was found and run nothing [sprint 1] (test: make test-one T=test/adapters_command_containers_missing.rb)
+- [x] 1.5 Answer that no container tool was found and run nothing [sprint 1] (test: make test-one T=test/adapters_command_containers_missing.rb)
 - [ ] 1.6 Start, stop, restart, and stream logs with the id after a double dash [sprint 1] (test: make test-one T=test/adapters_command_container_actions.rb)
 - [ ] 1.7 Keep a name, image, or state holding an escape or bad bytes as data [sprint 1] (test: make test-one T=test/adapters_command_container_data.rb)
 - [ ] 1.8 Leave the loop turning while a slow tool answers [sprint 1] (test: make test-one T=test/drivers_command_containers.rb)
