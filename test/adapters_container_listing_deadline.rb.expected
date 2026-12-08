@@ -1,0 +1,7 @@
+ok   a tool silent past the deadline fails the list saying it did not answer
+ok   the list gave up after four silent reads and ended the child with a cancel
+ok   a status unknown past the deadline fails the list saying the tool did not answer
+ok   the list gave up after 1500 polls and ended the child with a cancel
+ok   a tool that answers after three silent reads lists its container
+ok   and its job ended without a cancel
+adapters_container_listing_deadline: 6 passed, 0 failed

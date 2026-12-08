@@ -1480,6 +1480,7 @@ Rules: docs/conventions.md Testing; `docs/architecture.md`, Concurrency.
 - `test/adapters_command_containers.rb`
 - `test/adapters_command_containers_missing.rb`
 - `test/adapters_command_container_actions.rb`
+- `test/adapters_container_listing_deadline.rb`
 - `test/drivers_command_containers.rb`
 - `test/editor_containers_port.rb`
 - `test/plugins_containers_table.rb`
