@@ -1230,6 +1230,7 @@ Rules: docs/conventions.md Testing.
 - `test/editor_palette_id.rb`
 - `test/editor_palette_keys_once.rb`
 - `test/domain_filetype_dockerfile.rb`
+- `test/plugins_dockerfile_tokens.rb`
 
 ### Plugin tests
 

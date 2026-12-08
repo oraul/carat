@@ -1,0 +1,41 @@
+ok   an instruction
+ok   an instruction in lowercase
+ok   an instruction in mixed case
+ok   every instruction
+ok   an indented instruction
+ok   ONBUILD takes an instruction
+ok   ONBUILD alone
+ok   a word that is no instruction
+ok   an instruction is the first word only
+ok   AS in a FROM
+ok   AS outside a FROM
+ok   a comment
+ok   an indented comment
+ok   a parser directive
+ok   a hash after an instruction is no comment
+ok   a double-quoted string
+ok   a single-quoted string
+ok   an unterminated string runs to the end
+ok   an escape in a string
+ok   a single quote holds a backslash as text
+ok   a quote in the other kind
+ok   an escape outside a string
+ok   a variable
+ok   a braced variable
+ok   a variable with a default
+ok   an unclosed brace runs to the end
+ok   a variable in a string
+ok   a variable in single quotes is text
+ok   a dollar with no name
+ok   a name with digits and underscores
+ok   utf-8 columns
+ok   an empty line
+ok   a blank line
+ok   a token is its start, length, and group id
+ok   a plain line ends in state 0
+ok   no ids resolved, no tokens
+ok   equal text gives equal states
+ok   the manifest declares the dockerfile filetype
+ok   and breaks no rule
+ok   one id per group
+plugins_dockerfile_tokens: 40 passed, 0 failed
