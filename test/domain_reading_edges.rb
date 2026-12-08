@@ -55,6 +55,51 @@ module DomainReadingEdgesTest
     band_cols(page("```\n" + "x" * count.to_i + "\n```", "unicode", cols))
   end
 
+  # The edge-case document of the code bands: a line wider than any
+  # window, a block in a list item, a block with a language, one with
+  # none, one holding a blank line, and two back to back.
+  EDGE = "# Edge cases for code bands\n\nA block whose longest line is wider than the window:\n\n```ruby\nconfig = Carat::Config.load(path: \"/etc/carat/caratrc\", strict: true, fallback: Carat::Config::DEFAULTS, on_error: ->(e) { warn(e.message) })\n```\n\n- a list item that holds a block:\n\n  ```sh\n  make test-one T=test/domain_motion.rb\n  ```\n\n- the next item\n\nA one-line block with a language:\n\n```json\n{\"theme\": \"carat-dark\"}\n```\n\nA block with no language:\n\n```\nplain text in a fence\nsecond line\n```\n\nA block with one blank line inside:\n\n```ruby\ndef a\nend\n\ndef b\nend\n```\n\nTwo blocks back to back:\n\n```sh\necho one\n```\nthen one paragraph line\n```sh\necho two\n```"
+
+  # The columns of the raise bands of the edge-case document in a window
+  # cols wide, each distinct "first-last" once in the order they first
+  # appear, then how many band rows are not as wide as their band or leave
+  # their last 2 cells holding code, then where the config line, the list
+  # item's code, and its label start.
+  def self.edge_report(cols)
+    doc = page(EDGE, "unicode", cols)
+    seen = []
+    wrong = 0
+    row = 0
+    while row < doc.count
+      tokens = doc.tokens_of(row)
+      k = 0
+      while k + 2 < tokens.length
+        if tokens[k + 2] == D::Highlight::MARKUP_RAISE
+          last = tokens[k] + tokens[k + 1] - 1
+          seen << "#{tokens[k]}-#{last}" unless seen.include?("#{tokens[k]}-#{last}")
+          text = doc.texts[row]
+          wrong += 1 if text.length != last + 1 || text.byteslice(text.bytesize - 2, 2) != "  "
+        end
+        k += 3
+      end
+      row += 1
+    end
+    make = 0
+    flag = 0
+    config = 0
+    row = 0
+    while row < doc.count
+      text = doc.texts[row]
+      config = text.index("config").to_i if text.include?("config =")
+      if text.include?("make test-one")
+        make = text.index("make").to_i
+        flag = text.rindex("sh").to_i
+      end
+      row += 1
+    end
+    "#{seen.join(" ")} | #{wrong} rows wrong | config at #{config}, make at #{make}, sh at #{flag}"
+  end
+
   # The widest row of a document, in cells, among the rows that are no
   # figure.
   def self.widest(doc)
@@ -115,22 +160,39 @@ module DomainReadingEdgesTest
     # less the window's edge, the code at the margin.
     t.table([
       ["A code band at 80 columns: columns 2 to 77, its code at column 4", "5 80", "2-77 code at 4"],
-      ["A code band at 60, 100, and 160 columns: at 60 columns 2 to 57, its code at column 2", "5 60", "2-57 code at 2"],
+      ["A code band at 60, 100, and 160 columns: at 60 columns 2 to 57, its code at column 4", "5 60", "2-57 code at 4"],
       ["a code band at 100 columns: columns 12 to 87, its code at column 14", "5 100", "12-87 code at 14"],
       ["a code band at 160 columns: columns 42 to 117, its code at column 44", "5 160", "42-117 code at 44"],
       ["A wide code row leaves the band as it is: 90 cells at 100 columns keep it to column 87", "90 100", "12-87 code at 14"],
       ["a code row of 90 cells at 160 columns leaves the band at 42 to 117", "90 160", "42-117 code at 44"],
-      ["a code row of 70 cells at 80 columns leaves the band as it is", "70 80", "2-77 code at 4"]
+      ["a code row of 70 cells at 80 columns leaves the band as it is", "70 80", "2-77 code at 4"],
+      ["a code row of 90 cells at 60 columns wraps inside the band, its code at column 4", "90 60", "2-57 code at 4"]
     ]) do |spec|
       pair = spec.split(" ")
       band_of(pair[0].to_s.to_i, pair[1].to_s.to_i)
     end
 
     # markdown-reading, scenario "A code line wider than the band": at 60
-    # columns the line wraps at the measure and the continuation row starts
-    # with the mark, its code 2 cells in.
+    # columns the code stands from cell 4 to 55, 2 cells of inset on each
+    # side, so the line wraps after 52 cells and the continuation row
+    # starts with the mark in the band's first cell.
     doc = page("```\n" + "a" * 80 + "\n```", "unicode", 60)
-    t.assert_equal(["  " + "a" * 56, "  ↪ " + "a" * 24], [doc.texts[0].rstrip, doc.texts[1].rstrip], "A code line wider than the band wraps at the measure and the continuation row starts with the mark, the lead of a band at the margin leaving it no cell")
+    t.assert_equal(["    " + "a" * 52, "  ↪ " + "a" * 28], [doc.texts[0].rstrip, doc.texts[1].rstrip], "A code line wider than the band wraps at the band's last code cell, 55 at 60 columns, and the continuation row starts with the mark")
+
+    # markdown-reading, scenario "A code band at 60, 100, and 160 columns"
+    # and "A code block in a list item stands on the item's column": the
+    # edge-case document, every band of one width whatever its window,
+    # 2 cells of inset on each side. At 60 columns the margin is 2, and
+    # the item's text column 5: its band starts at 3, its code at 5.
+    t.table([
+      ["60 columns: the bands are 2 to 57, the list item's 3 to 57, its code at 5 and its label ending at 55", "60", "2-57 3-57 | 0 rows wrong | config at 4, make at 5, sh at 54"],
+      ["80 columns: the bands are 2 to 77, the list item's 5 to 77, its code at 7 and its label ending at 75", "80", "2-77 5-77 | 0 rows wrong | config at 4, make at 7, sh at 74"],
+      ["100 columns: the bands are 12 to 87, the list item's 15 to 87", "100", "12-87 15-87 | 0 rows wrong | config at 14, make at 17, sh at 84"],
+      ["120 columns: the bands are 22 to 97, the list item's 25 to 97", "120", "22-97 25-97 | 0 rows wrong | config at 24, make at 27, sh at 94"],
+      ["160 columns: the bands are 42 to 117, the list item's 45 to 117", "160", "42-117 45-117 | 0 rows wrong | config at 44, make at 47, sh at 114"]
+    ]) do |cols|
+      edge_report(cols.to_s.to_i)
+    end
     # At 100 columns a 90-cell line wraps at the measure end, 72 cells in,
     # and the continuation row's mark stands in the lead, 2 cells left of
     # its code.
