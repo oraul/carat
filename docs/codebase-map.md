@@ -670,6 +670,7 @@ Rules: `docs/architecture.md`, Plugins; `docs/architecture.md`, Use cases.
 - `carat/use_cases/plugins/task_requests.rb`: `TaskRequests`
 - `carat/use_cases/plugins/ui_requests.rb`: `UiRequests`
 - `carat/use_cases/plugins/window_requests.rb`: `WindowRequests`
+- `carat/use_cases/plugins/plugin_work.rb`: `PluginWork`
 
 ### Definitions and docs
 

@@ -102,6 +102,7 @@ module Carat
         @task_requests = TaskRequests.new(router: @router, running: running, tasks: tasks, events: @events, programs: @file_requests, processes: processes)
         @git_requests = GitRequests.new(state: state, router: @router, events: @events, tasks: tasks, processes: processes, programs: @file_requests)
         @container_requests = ContainerRequests.new(router: @router, events: @events, tasks: tasks, containers: containers, windows: @window_requests, buffers: buffers)
+        @registry.hold_work(@container_requests)
         @syntax = PluginSyntax.new(registry: @registry)
         @drawn = false
         @woken = false

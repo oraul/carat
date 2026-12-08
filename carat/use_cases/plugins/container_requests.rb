@@ -4,6 +4,7 @@ require_relative "../../ports/container_port"
 require_relative "../../domain/container_listener"
 require_relative "plugin_router"
 require_relative "plugin_events"
+require_relative "plugin_work"
 require_relative "container_answer"
 require_relative "container_log_view"
 require_relative "window_requests"
@@ -25,8 +26,10 @@ module Carat
     # the right slot (a ContainerLogView), titled after the id's first
     # TITLE_DIGITS digits; a second follow of the same container shows that
     # buffer while its job runs and starts a new job in it after the job
-    # ended. The plugin link has checked that the plugin is enabled.
-    class ContainerRequests
+    # ended. The plugin link has checked that the plugin is enabled. A
+    # plugin disabled or deactivated has every request and view of it
+    # cancelled on the async port and stopped (cancel_all), as its tasks are.
+    class ContainerRequests < PluginWork
       VERBS = ["start", "stop", "restart"]
       MAX_PER_PLUGIN = 16
       REFUSED = "The container request was refused"
@@ -141,6 +144,32 @@ module Carat
         answer.stop
         prune
         PluginApi::Response.success("", id)
+      end
+
+      # Cancels every request and every logs job of the plugin on the async
+      # port and stops each, as the plugin is disabled or deactivated.
+      #: (String) -> void
+      def cancel_all(owner)
+        i = 0
+        while i < @running.length
+          answer = @running[i]
+          if !answer.done? && answer.owned_by?(owner)
+            @tasks.cancel(answer.job_id)
+            answer.stop
+          end
+          i += 1
+        end
+        i = 0
+        while i < @views.length
+          view = @views[i]
+          if !view.done? && view.owned_by?(owner)
+            @tasks.cancel(view.job_id)
+            view.stop
+          end
+          i += 1
+        end
+        prune
+        nil
       end
 
       private

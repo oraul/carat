@@ -11,6 +11,7 @@ require_relative "../concerns/guarded"
 require_relative "plugin_entry"
 require_relative "plugin_entries"
 require_relative "plugin_tasks"
+require_relative "plugin_work"
 
 module Carat
   module UseCases
@@ -33,6 +34,7 @@ module Carat
 
       # @rbs @leader: String
       # @rbs @running: PluginTasks
+      # @rbs @work: PluginWork
       # @rbs @entries: PluginEntries
       # @rbs @errors: Array[String]
       # @rbs @causes: Array[String]
@@ -48,6 +50,7 @@ module Carat
         @keymap = keymap
         @leader = leader
         @running = running
+        @work = PluginWork.new
         @entries = PluginEntries.new
         @errors = []
         @causes = []
@@ -307,11 +310,18 @@ module Carat
         while i < count
           e = entry(i)
           if e.enabled && e.active
-            @running.cancel_all(e.name)
+            cancel_work(e.name)
             guarded(e) { e.plugin.deactivate }
           end
           i += 1
         end
+      end
+
+      # Adds the family of requests whose work is cancelled with the plugin's
+      # tasks as the plugin is disabled or deactivated.
+      #: (PluginWork) -> void
+      def hold_work(work)
+        @work = work
       end
 
       # ------------------------------------------------------------ disable
@@ -324,12 +334,20 @@ module Carat
       def disable(e, why)
         e.enabled = false
         e.reason = why
-        @running.cancel_all(e.name)
+        cancel_work(e.name)
         @state.show("Plugin #{e.name} disabled: #{why}", true)
         clean_up(e.name)
       end
 
       private
+
+      # Cancels the plugin's tasks and the rest of its work in flight.
+      #: (String) -> void
+      def cancel_work(name)
+        @running.cancel_all(name)
+        @work.cancel_all(name)
+        nil
+      end
 
       # The concern's reader: the registry guards its own calls.
       #: () -> PluginRegistry
