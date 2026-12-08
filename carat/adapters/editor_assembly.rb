@@ -2,6 +2,7 @@ require_relative "../ports/terminal_port"
 require_relative "../ports/clock_port"
 require_relative "../ports/file_port"
 require_relative "../ports/config_port"
+require_relative "../ports/container_port"
 require_relative "../ports/completion_port"
 require_relative "../domain/completion_menu"
 require_relative "../use_cases/completion/show_completion"
@@ -311,6 +312,7 @@ module Carat
       attr_reader :screen_presenter #: ScreenPresenter
       attr_reader :config_errors #: Array[String]
       attr_reader :processes #: Ports::ProcessPort
+      attr_reader :containers #: Ports::ContainerPort
       attr_reader :tasks #: Ports::AsyncPort
       attr_reader :messages #: Ports::MessageQueuePort
       attr_reader :services #: JsonRpcLanguageGateway
@@ -359,8 +361,8 @@ module Carat
       attr_reader :follow_palette #: UseCases::FollowPalette
       attr_reader :wiring #: WiringLedger
 
-      #: (terminal: Ports::TerminalPort, clock: Ports::ClockPort, files: Ports::FilePort, config: Ports::ConfigPort, processes: Ports::ProcessPort, messages: Ports::MessageQueuePort, completions: Ports::CompletionPort, tasks: Ports::AsyncPort, plugin_list: Array[untyped]) -> void
-      def initialize(terminal:, clock:, files:, config:, processes:, messages:, completions:, tasks:, plugin_list:)
+      #: (terminal: Ports::TerminalPort, clock: Ports::ClockPort, files: Ports::FilePort, config: Ports::ConfigPort, processes: Ports::ProcessPort, messages: Ports::MessageQueuePort, completions: Ports::CompletionPort, tasks: Ports::AsyncPort, containers: Ports::ContainerPort, plugin_list: Array[untyped]) -> void
+      def initialize(terminal:, clock:, files:, config:, processes:, messages:, completions:, tasks:, containers:, plugin_list:)
         @wiring = WiringLedger.new
         @terminal = terminal
         @clock = clock
@@ -370,6 +372,7 @@ module Carat
         @messages = messages
         @completions = completions
         @tasks = tasks
+        @containers = containers
         value = config.load
         leader = value.leader
         first = Domain::Buffer.from_text("", nil)
