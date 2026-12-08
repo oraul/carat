@@ -765,19 +765,39 @@ module Carat
         # The first character of the tail of the text a path column of
         # room cells shows after the cut mark: the longest tail that starts
         # at a "/" and fits the cells after the mark, else the last of them;
-        # 0 for a text that fits whole.
+        # 0 for a text that fits whole. The text's cells are counted, so a
+        # wide character takes its two.
         #: (String, Integer) -> Integer
         def cut_start(text, room)
           n = text.length
-          return 0 if n <= room
-          start = room > 1 ? n - (room - 1) : n
           plain = text.bytesize == n
+          return 0 if SafeText.cells(text) <= room
+          start = n
+          start = (plain ? n - (room - 1) : tail_start(text, room - 1)) if room > 1
           i = start
           while i < n
             return i if plain ? text.getbyte(i).to_i == 0x2F : text[i, 1] == "/"
             i += 1
           end
           start
+        end
+
+        # The first character of the last cells cells of the text, a
+        # combining mark not left first in them.
+        #: (String, Integer) -> Integer
+        def tail_start(text, cells)
+          i = text.length
+          used = 0
+          while i > 0
+            w = SafeText.char_cells(text[i - 1, 1].to_s.ord)
+            break if used + w > cells
+            used += w
+            i -= 1
+          end
+          while i < text.length && SafeText.char_cells(text[i, 1].to_s.ord) == 0
+            i += 1
+          end
+          i
         end
 
         # The index of the match on the list float's first row: the

@@ -59,7 +59,7 @@ Beside a preview (a screen of at least 100 columns) the list of the finder, the 
 - **THEN** the boxes stay as they were while typing, and the joint moves to column 57 on the resize
 
 ### Requirement: A finder path wider than the list is cut from the left
-A row of the file, buffer, and recent pickers whose path is wider than the list's path cells (P) SHALL show a dim `…` on its first path cell and then the longest tail of the path that starts at a `/` and fits in the P - 1 cells after it, or, when no such tail fits, the last P - 1 cells of the path; a path that fits SHALL show whole with no mark. The folder part SHALL stay dim and the name bright, the matched letters SHALL shift with the cut, and a match in the hidden part SHALL show no span. The highlighted row SHALL take the same cut. A resize SHALL rebuild the cut rows for the new width and typing SHALL NOT.
+A row of the file, buffer, and recent pickers whose path, counted in cells, a wide character taking two, is wider than the list's path cells (P) SHALL show a dim `…` on its first path cell and then the longest tail of the path that starts at a `/` and fits in the P - 1 cells after it, or, when no such tail fits, the last P - 1 cells of the path; a path that fits SHALL show whole with no mark. The folder part SHALL stay dim and the name bright, the matched letters SHALL shift with the cut, and a match in the hidden part SHALL show no span. The highlighted row SHALL take the same cut. A resize SHALL rebuild the cut rows for the new width and typing SHALL NOT.
 
 #### Scenario: A path that fits shows whole
 - **WHEN** the finder opens at 120 by 36 and a listed path is 31 cells wide
@@ -76,6 +76,10 @@ A row of the file, buffer, and recent pickers whose path is wider than the list'
 #### Scenario: A wider list keeps a longer tail
 - **WHEN** the same 54-cell path is listed at 160 by 48
 - **THEN** the row reads `…/deeply_nested_fixtures/finder/matcher.rb` on columns 14 to 55, `matcher` marked on columns 46 to 52
+
+#### Scenario: A path of wide characters is cut by its cells
+- **WHEN** a path of 20 wide characters and `.md`, 23 characters and 43 cells, is listed at 120 by 36, and another of 15 wide characters, `/`, and `ab.md`, 21 characters and 36 cells
+- **THEN** the first reads `…` and its last 15 wide characters and `.md` on columns 5 to 38, and the second reads `…/ab.md` on columns 5 to 11, neither cut on the right by the painter
 
 #### Scenario: A match in the hidden part shows no span
 - **WHEN** the query is `deeply matcher` at 120 by 36
