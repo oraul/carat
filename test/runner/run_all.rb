@@ -117,6 +117,7 @@ require_relative "../domain_registers"
 require_relative "../domain_rpc_framer"
 require_relative "../domain_running_task"
 require_relative "../domain_search"
+require_relative "../domain_search_pad_rows"
 require_relative "../domain_selection"
 require_relative "../domain_signature_request"
 require_relative "../domain_slot"
@@ -467,6 +468,7 @@ when "domain_registers" then DomainRegistersTest.main
 when "domain_rpc_framer" then DomainRpcFramerTest.main
 when "domain_running_task" then DomainRunningTaskTest.main
 when "domain_search" then DomainSearchTest.main
+when "domain_search_pad_rows" then DomainSearchPadRowsTest.main
 when "domain_selection" then DomainSelectionTest.main
 when "domain_signature_request" then DomainSignatureRequestTest.main
 when "domain_slot" then DomainSlotTest.main

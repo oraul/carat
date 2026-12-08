@@ -1022,6 +1022,7 @@ Rules: docs/conventions.md Testing.
 - `test/domain_keys.rb`
 - `test/domain_registers.rb`
 - `test/domain_search.rb`
+- `test/domain_search_pad_rows.rb`
 - `test/domain_vim_pattern.rb`
 - `test/editor_case_operators.rb`
 - `test/editor_comments.rb`
