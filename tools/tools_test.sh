@@ -2066,7 +2066,7 @@ expect "async port: an unknown group is refused" 2 "^unknown group: nope$" sh "$
 mkdir -p "$work/async_port"
 expect "async port: a directory without the architecture fails the architecture group" 1 '^fail: docs/architecture[.]md holds no section ## Principles$' sh -c 'cd "$1" && sh "$2" architecture' _ "$work/async_port" "$here/async_port_test.sh"
 expect "async port: a directory without the architecture fails the architecture-kept group" 1 '^fail: docs/architecture[.]md does not keep: where Neovim behavior is obscure' sh -c 'cd "$1" && sh "$2" architecture-kept' _ "$work/async_port" "$here/async_port_test.sh"
-expect "async port: a directory without the plugin API fails the plugin-version group" 1 '^fail: carat/plugin_api[.]rb does not say MINOR = 23$' sh -c 'cd "$1" && sh "$2" plugin-version' _ "$work/async_port" "$here/async_port_test.sh"
+expect "async port: a directory without the plugin API fails the plugin-version group" 1 '^fail: carat/plugin_api[.]rb does not say MINOR = 24$' sh -c 'cd "$1" && sh "$2" plugin-version' _ "$work/async_port" "$here/async_port_test.sh"
 expect "async port: a directory without the idle task fails the idle-wording group" 1 '^fail: the header of carat/adapters/idle_task[.]rb does not say: next pass$' sh -c 'cd "$1" && sh "$2" idle-wording' _ "$work/async_port" "$here/async_port_test.sh"
 expect "async port: a directory without the idle task fails the idle-wrap group" 1 '^fail: carat/adapters/idle_task[.]rb does not exist$' sh -c 'cd "$1" && sh "$2" idle-wrap' _ "$work/async_port" "$here/async_port_test.sh"
 expect "async port: a directory without the AsyncTask fails the crash-doc group" 1 '^fail: the header of carat/domain/async_task[.]rb does not say: cancels itself is abandoned once$' sh -c 'cd "$1" && sh "$2" crash-doc' _ "$work/async_port" "$here/async_port_test.sh"
@@ -2378,6 +2378,11 @@ expect "glass warm review: a directory without compatibility.md fails the cursor
 expect "glass warm review: a directory without plugins.md fails the plugins group" 1 "^fail: the set_segment row does not say: " sh -c 'cd "$1" && sh "$2" plugins' _ "$work/glass_warm_review" "$here/glass_warm_review_test.sh"
 expect "glass warm review: a directory without compatibility.md fails the cursorend group" 1 "^fail: the cursor and the terminal paragraph does not say: " sh -c 'cd "$1" && sh "$2" cursorend' _ "$work/glass_warm_review" "$here/glass_warm_review_test.sh"
 expect "glass warm review: every group of the test has a refusal row here" 0 "^none missing$" sh -c 'out=; for g in $(sed -n "s/^# Usage: .*groups: //p" "$1/glass_warm_review_test.sh"); do grep -q "fails the $g group" "$1/tools_test.sh" || out="$out $g"; done; echo "${out:-none missing}"' _ "$here"
+# The preview-thirds review test (tools/preview_thirds_review_test.sh): an unknown group is refused, and a
+# directory without the change's delta spec fails the spec group.
+expect "preview thirds review: an unknown group is refused" 2 "^unknown group: nope$" sh "$here/preview_thirds_review_test.sh" nope
+mkdir -p "$work/preview_thirds_review"
+expect "preview thirds review: a directory without the delta spec fails the spec group" 1 "^fail: the plugin-host delta spec does not say: " sh -c 'cd "$1" && sh "$2" spec' _ "$work/preview_thirds_review" "$here/preview_thirds_review_test.sh"
 
 # Every group the Glass warm docs test lists has its refusal row above.
 expect "glass warm docs: every group of the test has a refusal row here" 0 "^none missing$" sh -c 'out=; for g in $(sed -n "s/^# Usage: .*groups: //p" "$1/glass_warm_docs_test.sh"); do grep -q "fails the $g group" "$1/tools_test.sh" || out="$out $g"; done; echo "${out:-none missing}"' _ "$here"

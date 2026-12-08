@@ -1216,10 +1216,17 @@ Rules: docs/conventions.md Testing.
 - `test/editor_finder.rb`
 - `test/editor_finder_grep.rb`
 - `test/editor_finder_grep_cancel.rb`
+- `test/editor_finder_grep_dedent.rb`
 - `test/editor_finder_grep_preview.rb`
+- `test/editor_finder_grep_room.rb`
 - `test/editor_finder_grep_stream.rb`
 - `test/editor_finder_groups.rb`
+- `test/editor_finder_left_cut.rb`
+- `test/editor_finder_left_cut_wide.rb`
+- `test/editor_finder_preview_cut.rb`
 - `test/editor_finder_rows.rb`
+- `test/editor_finder_step_cells.rb`
+- `test/editor_finder_thirds.rb`
 - `test/editor_grep_cut.rb`
 - `test/editor_grep_number_code.rb`
 - `test/editor_grep_path_column.rb`
@@ -1566,6 +1573,7 @@ Rules: CLAUDE.md Hard rules and docs/conventions.md Commands.
 - `tools/glass_warm_plan_test.sh`
 - `tools/glass_warm_review_test.sh`
 - `tools/guard_lows_test.sh`
+- `tools/preview_thirds_review_test.sh`
 - `tools/reading_look_test.sh`
 - `tools/reading_mermaid_sprint_test.sh`
 - `tools/readme_rewrite_test.sh`

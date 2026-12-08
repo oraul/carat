@@ -1,0 +1,15 @@
+ok   a path of 31 cells shows whole on 5-35 at 120
+ok   Makefile shows whole on 5-12 at 120
+ok   the 54-cell path reads …/finder/matcher.rb on 5-23 at 120
+ok   the mark and the folder are dim, the match marked and the rest of the name bright
+ok   the 52-cell path reads … and its last 33 cells on 5-38 at 120
+ok   the 54-cell path reads …/deeply_nested_fixtures/finder/matcher.rb on 14-55 at 160
+ok   matcher is marked on 46-52 at 160
+ok   the 52-cell path reads its last 41 cells on 14-55 at 160
+ok   matcher is marked on 14-20 at 120
+ok   a term in the hidden part shows no span and the rest shifts with the cut
+ok   the highlighted row takes the same cut
+ok   the buffer picker takes the cut
+ok   a resize rebuilds the cut rows for the new width
+ok   at 80 by 24 the 54-cell path shows whole on 5-58
+editor_finder_left_cut: 14 passed, 0 failed

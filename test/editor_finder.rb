@@ -402,20 +402,20 @@ module EditorFinderTest
     keys = "⏎ open  ^s split  ^v vsplit  ^t tab"
     h = session("<Space>ff", 120)
     rule = "─"
-    t.assert_equal(["╭ Files 3/3 " + rule * 46 + "┬ docs/guide.md " + rule * 42 + "╮", "╰ " + keys + " " + rule * 20 + "┴" + rule * 57 + "╯"], [h.row(2)[1, 117], h.row(19)[1, 117]], "The finder is one frame with its keys in the border: the list and the preview joined by ┬ and ┴, titled on the left with the count, the keys in the bottom border")
+    t.assert_equal(["╭ Files 3/3 " + rule * 27 + "┬ docs/guide.md " + rule * 61 + "╮", "╰ " + keys + " " + rule * 1 + "┴" + rule * 76 + "╯"], [h.row(2)[1, 117], h.row(19)[1, 117]], "The finder is one frame with its keys in the border: the list and the preview joined by ┬ and ┴, titled on the left with the count, the keys in the bottom border")
     sides = []
     r = 3
     while r < 19
-      sides << h.row(r)[59, 1].to_s
+      sides << h.row(r)[40, 1].to_s
       r += 1
     end
     t.assert_equal("│" * 16, sides.join(""), "The finder's joined frame has one │ between the list and the preview on every row")
-    t.assert_equal([Carat::Domain::Highlight::FLOAT_BORDER, Carat::Domain::Highlight::FLOAT_BORDER, Carat::Domain::Highlight::MESSAGE_DIM + Carat::Domain::Highlight::FLOAT_LAYER, Carat::Domain::Highlight::MESSAGE_DIM + Carat::Domain::Highlight::FLOAT_LAYER], [h.frame.hl_at(2, 59), h.frame.hl_at(19, 59), h.frame.hl_at(19, 3), h.frame.hl_at(19, 34)], "The joint is in FloatBorder and the keys are dim on the float")
+    t.assert_equal([Carat::Domain::Highlight::FLOAT_BORDER, Carat::Domain::Highlight::FLOAT_BORDER, Carat::Domain::Highlight::MESSAGE_DIM + Carat::Domain::Highlight::FLOAT_LAYER, Carat::Domain::Highlight::MESSAGE_DIM + Carat::Domain::Highlight::FLOAT_LAYER], [h.frame.hl_at(2, 40), h.frame.hl_at(19, 40), h.frame.hl_at(19, 3), h.frame.hl_at(19, 34)], "The joint is in FloatBorder and the keys are dim on the float")
     # Scenario: A finder without a preview keeps its keys.
     h = session("<Space>ff", 80)
     t.assert_equal(["╭ Files 3/3 " + rule * 64 + "╮", "╰ " + keys + " " + rule * 38 + "╯"], [h.row(2)[1, 77], h.row(19)[1, 77]], "The finder is one frame with its keys in the border: without a preview the list's frame is its own, the keys in its bottom border")
     h = session("<Space>ffzzz", 120)
-    t.assert_equal(["╭ Files 0/3 " + rule * 46 + "┬" + rule * 57 + "╮", "╰ " + keys + " " + rule * 20 + "┴" + rule * 57 + "╯"], [h.row(2)[1, 117], h.row(19)[1, 117]], "A finder with no match keeps its frame and its keys: the list keeps its width and the join, the preview pane empty")
+    t.assert_equal(["╭ Files 0/3 " + rule * 27 + "┬" + rule * 76 + "╮", "╰ " + keys + " " + rule * 1 + "┴" + rule * 76 + "╯"], [h.row(2)[1, 117], h.row(19)[1, 117]], "A finder with no match keeps its frame and its keys: the list keeps its width and the join, the preview pane empty")
     # Scenario: The buffer and grep pickers have the finder's keys.
     h = session("<Space>fb", 80)
     t.assert_equal("╰ " + keys + " " + rule * 38 + "╯", h.row(19)[1, 77], "The buffer picker has the finder's keys in its bottom border")
@@ -423,15 +423,15 @@ module EditorFinderTest
     t.assert_equal("╰ " + keys + " " + rule * 38 + "╯", h.row(19)[1, 77], "The grep picker has the finder's keys in its bottom border")
     # Scenario: The finder's frame under option.icons ascii.
     h = configured("option.icons ascii\n", "<Space>ff", 120)
-    t.assert_equal(["+ Files 3/3 " + "-" * 46 + "+ docs/guide.md " + "-" * 42 + "+", "+ " + keys + " " + "-" * 20 + "+" + "-" * 57 + "+"], [h.row(2)[1, 117], h.row(19)[1, 117]], "The finder's frame under option.icons ascii: the joints are + and the keys stay in the bottom border")
+    t.assert_equal(["+ Files 3/3 " + "-" * 27 + "+ docs/guide.md " + "-" * 61 + "+", "+ " + keys + " " + "-" * 1 + "+" + "-" * 76 + "+"], [h.row(2)[1, 117], h.row(19)[1, 117]], "The finder's frame under option.icons ascii: the joints are + and the keys stay in the bottom border")
 
     # Scenario: The finder boxes share an edge.
     h = configured("", "<Space>ffbet", 120)
     top = h.row(2)
-    t.assert_equal([[1, 60, 59, 118], "┬"], [boxes(h), top[59, 1].to_s], "The finder boxes share an edge: the list from column 1, the preview from the list's last column, the shared column, to one before the right edge")
+    t.assert_equal([[1, 41, 40, 118], "┬"], [boxes(h), top[40, 1].to_s], "The finder boxes share an edge: the list from column 1, the preview from the list's last column, the shared column, to one before the right edge")
     # Scenario: The finder boxes share an edge without a border.
     h = configured("option.winborder none\n", "<Space>ffbet", 120)
-    t.assert_equal([1, 60, 60, 118], boxes(h), "The finder boxes share an edge without a border: the host's frame closes the gap")
+    t.assert_equal([1, 40, 40, 118], boxes(h), "The finder boxes share an edge without a border: the host's frame closes the gap")
     # Scenario: Space f R resumes the grep picker.
     h = session("<Space>fgb<Esc><Space>fR", 80)
     h.wait

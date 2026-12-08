@@ -75,7 +75,7 @@ module EditorFinderGroupsTest
     # Returns a FloatFrame.
     # @rbs border: bool
     def float_frame(border)
-      API::FloatFrame.success(1, 1, 1)
+      API::FloatFrame.success(1, 1, 1, 1)
     end
 
     # Returns a WindowResponse with the next window id.

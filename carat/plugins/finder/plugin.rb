@@ -54,7 +54,14 @@ module Carat
         PREVIEW_COLUMNS = 100
         BOX_SPAN = 100_000
         MAX_ROOM = 140
-        # The cells the depth step takes beside and below the boxes.
+        # The list's least text width beside a preview: its mark and 34
+        # path cells, which the keys in its bottom border need, since the
+        # joint cannot stand left of the column after them.
+        LIST_FLOOR = 36
+        # The cell the depth step takes at 24 bits and 256 colors, which the
+        # split always counts, so the joint is the same at every depth; the
+        # boxes themselves reserve the step the host answers (FloatFrame#step),
+        # none where it is not drawn.
         STEP = 1
         Z = 900
         OPEN = "plugin.finder.open"
@@ -95,6 +102,8 @@ module Carat
         # @rbs @load_task: Integer
         # @rbs @paths: Array[String]
         # @rbs @spaced: Array[String]
+        # @rbs @cuts: Array[Integer]
+        # @rbs @spaced_width: Integer
         # @rbs @marked_at: Integer
         # @rbs @marked_text: String
         # @rbs @matches: Array[Integer]
@@ -131,6 +140,8 @@ module Carat
           @root = ""
           @paths = Grep.no_strings
           @spaced = Grep.no_strings
+          @cuts = Grep.no_ints
+          @spaced_width = -1
           @marked_at = -1
           @marked_text = ""
           @matches = []
@@ -302,7 +313,9 @@ module Carat
           @root = root
           @paths = listing.lines
           @source = source
-          @spaced = Array.new(grep? ? 0 : @paths.length, "")
+          @spaced = Grep.no_strings
+          @cuts = Grep.no_ints
+          @spaced_width = -1
           @marked_at = -1
           @index.start(root, @paths) if grep?
           @open = true
@@ -505,6 +518,8 @@ module Carat
           @index = Grep.new
           @paths = Grep.no_strings
           @spaced = Grep.no_strings
+          @cuts = Grep.no_ints
+          @spaced_width = -1
           @marked_at = -1
           @matches = []
           @selected = 0
@@ -530,8 +545,9 @@ module Carat
         # Shows the list float, and the preview beside it on a wide
         # screen, for the matches and the highlight, sized from the frame
         # the host answers for a bordered float: the host's margin from
-        # each screen edge, the preview's box starting in the list's last
-        # column under a drawn border, so the boxes share one edge, which
+        # each screen edge and the cells of the depth step (none where it is
+        # not drawn), the list a third of the frame, the preview the rest,
+        # its box starting in the list's last column under a drawn border, so the boxes share one edge, which
         # the painter joins with tees, and in the column after it under
         # none; the list's bottom border holds the picker's keys (FOOTER).
         # A float whose box is unchanged is refilled in place, so typing
@@ -542,19 +558,20 @@ module Carat
         #: (Carat::PluginApi::Host) -> void
         def refresh(host)
           cols = @cols
-          height = @rows - 8
+          box = host.float_frame(true)
+          step = box.step
+          height = @rows - 7 - step
           height = QUERY_ROWS + 1 if height < QUERY_ROWS + 1
           body = height - QUERY_ROWS
           preview = cols >= PREVIEW_COLUMNS
-          box = host.float_frame(true)
           margin = box.margin
           frame = box.box_width(0)
           room = cols - 2 * margin
           room = MAX_ROOM if room > MAX_ROOM
           left = margin + (cols - 2 * margin - room) / 2
           join = box.edge
-          width = room - frame - STEP
-          width = (room - 2 * frame + join) / 2 if preview
+          width = room - frame - step
+          width = split_width(room, frame, join) if preview
           width = 1 if width < 1
           title = grep? ? "#{GREP_TITLE} #{@index.counts}" : "#{list_title} #{@matches.length}/#{@paths.length}"
           list = float_at(left, height, width, title)
@@ -573,7 +590,7 @@ module Carat
           end
           empty = @matches.empty?
           preview_title = empty ? "" : (grep? ? @index.shown_path(@matches[@selected]) : SafeText.of(selected_path))
-          shown = float_at(left + width + frame - join, height, room - STEP - width - 2 * frame + join, preview_title)
+          shown = float_at(left + width + frame - join, height, room - step - width - 2 * frame + join, preview_title)
           preview_box = box_key(shown)
           line = grep? && !empty ? @index.line_at(@matches[@selected]) : -1
           return if line >= 0 && @preview_float != 0 && @preview_box == preview_box && @preview_line == line
@@ -581,6 +598,16 @@ module Carat
           style_preview(host)
           @preview_box = preview_box
           @preview_line = line
+        end
+
+        # The text width of the list beside a preview: a third of the room
+        # the two boxes share, one cell of it the step's, never under
+        # LIST_FLOOR. Integer arithmetic on the screen's size alone, so the
+        # joint is the same on every key.
+        #: (Integer, Integer, Integer) -> Integer
+        def split_width(room, frame, join)
+          width = (room - 2 * frame + join - STEP) / 3
+          width < LIST_FLOOR ? LIST_FLOOR : width
         end
 
         # Shows the typed text on the list float's first row, where the
@@ -678,24 +705,99 @@ module Carat
 
         # The row of the file list for the path at index: its mark, which
         # is the bar on the highlighted row, and the path as SafeText shows
-        # it. A row is built once for each path, and once for the
-        # highlighted one, since the host copies the rows of every fill
+        # it, cut from the left when it is wider than the list's path
+        # cells. A row is built once for each path and width, and once for
+        # the highlighted one, since the host copies the rows of every fill
         # and a key would build a second string for each of them.
         #: (Integer, bool) -> String
         def row_text(index, chosen)
+          keep_rows
           if chosen
             if @marked_at != index
-              @marked_text = MARK + SafeText.of(@paths[index])
+              @marked_text = MARK + shown_path(index)
               @marked_at = index
             end
             return @marked_text
           end
           text = @spaced[index]
           if text.length == 0
-            text = SPACE + SafeText.of(@paths[index])
+            text = SPACE + shown_path(index)
             @spaced[index] = text
           end
           text
+        end
+
+        # Drops the built rows and the cuts when the list's width is not
+        # the one they were built for, or the paths are not the ones they
+        # were made for, and makes room for a row of every path.
+        #: () -> void
+        def keep_rows
+          return if @spaced_width == @list_width && @spaced.length == @paths.length
+          @spaced = Array.new(@paths.length, "")
+          @cuts = Array.new(@paths.length, -1)
+          @spaced_width = @list_width
+          @marked_at = -1
+        end
+
+        # The path at index as the row shows it: whole when it fits the
+        # list's path cells, else the cut mark and its tail.
+        #: (Integer) -> String
+        def shown_path(index)
+          text = SafeText.of(@paths[index])
+          from = cut_at(index)
+          return text if from == 0
+          Grep::ELLIPSIS + text[from, text.length - from].to_s
+        end
+
+        # The characters of the path at index the row hides, counted from
+        # its start: none when it fits, kept for the width the rows are
+        # built for, so a key finds it without a scan.
+        #: (Integer) -> Integer
+        def cut_at(index)
+          from = @cuts[index]
+          if from < 0
+            from = cut_start(SafeText.of(@paths[index]), @list_width - MARK.length)
+            @cuts[index] = from
+          end
+          from
+        end
+
+        # The first character of the tail of the text a path column of
+        # room cells shows after the cut mark: the longest tail that starts
+        # at a "/" and fits the cells after the mark, else the last of them;
+        # 0 for a text that fits whole. The text's cells are counted, so a
+        # wide character takes its two.
+        #: (String, Integer) -> Integer
+        def cut_start(text, room)
+          n = text.length
+          plain = text.bytesize == n
+          return 0 if SafeText.cells(text) <= room
+          start = n
+          start = (plain ? n - (room - 1) : tail_start(text, room - 1)) if room > 1
+          i = start
+          while i < n
+            return i if plain ? text.getbyte(i).to_i == 0x2F : text[i, 1] == "/"
+            i += 1
+          end
+          start
+        end
+
+        # The first character of the last cells cells of the text, a
+        # combining mark not left first in them.
+        #: (String, Integer) -> Integer
+        def tail_start(text, cells)
+          i = text.length
+          used = 0
+          while i > 0
+            w = SafeText.char_cells(text[i - 1, 1].to_s.ord)
+            break if used + w > cells
+            used += w
+            i -= 1
+          end
+          while i < text.length && SafeText.char_cells(text[i, 1].to_s.ord) == 0
+            i += 1
+          end
+          i
         end
 
         # The index of the match on the list float's first row: the
@@ -764,9 +866,16 @@ module Carat
             @index.match_columns(match, found, @list_width)
           else
             path = @paths[match]
+            from = cut_at(match)
             if SafeText.plain?(path)
               folder = Matcher.name_start(path)
               Matcher.pieces(@query, path, found)
+              if from > 0
+                folder = 1 + (folder > from ? folder - from : 0)
+                shift_pieces(found, from)
+              end
+            elsif from > 0
+              folder = 1
             end
           end
           spans << row << MARK.length << folder << @extra_group if @dimmed && !chosen && folder > 0
@@ -778,6 +887,31 @@ module Carat
             spans << row << MARK.length + found[k] << found[k + 1] << @match_group
             k += 2
           end
+        end
+
+        # Moves the pairs of a column and a length in found left by the
+        # characters a cut hides and one cell for the mark in their place:
+        # a pair that starts in the hidden part keeps its visible end, from
+        # the first cell after the mark, and one wholly hidden is dropped.
+        #: (Array[Integer], Integer) -> void
+        def shift_pieces(found, hidden)
+          k = 0
+          kept = 0
+          while k + 1 < found.length
+            column = found[k]
+            length = found[k + 1]
+            if column < hidden
+              length -= hidden - column
+              column = hidden
+            end
+            if length > 0
+              found[kept] = column - hidden + 1
+              found[kept + 1] = length
+              kept += 2
+            end
+            k += 2
+          end
+          found.pop while found.length > kept
         end
 
         # Styles the grep preview's matched line after every fill, which

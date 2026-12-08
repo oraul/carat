@@ -194,10 +194,17 @@ require_relative "../editor_explorer_git_reroot"
 require_relative "../editor_finder"
 require_relative "../editor_finder_grep"
 require_relative "../editor_finder_grep_cancel"
+require_relative "../editor_finder_grep_dedent"
 require_relative "../editor_finder_grep_preview"
+require_relative "../editor_finder_grep_room"
 require_relative "../editor_finder_grep_stream"
 require_relative "../editor_finder_groups"
+require_relative "../editor_finder_left_cut"
+require_relative "../editor_finder_left_cut_wide"
+require_relative "../editor_finder_preview_cut"
 require_relative "../editor_finder_rows"
+require_relative "../editor_finder_step_cells"
+require_relative "../editor_finder_thirds"
 require_relative "../editor_git_panel_notes"
 require_relative "../editor_grep_cut"
 require_relative "../editor_grep_number_code"
@@ -548,10 +555,17 @@ when "editor_explorer_git_reroot" then EditorExplorerGitRerootTest.main
 when "editor_finder" then EditorFinderTest.main
 when "editor_finder_grep" then EditorFinderGrepTest.main
 when "editor_finder_grep_cancel" then EditorFinderGrepCancelTest.main
+when "editor_finder_grep_dedent" then EditorFinderGrepDedentTest.main
 when "editor_finder_grep_preview" then EditorFinderGrepPreviewTest.main
+when "editor_finder_grep_room" then EditorFinderGrepRoomTest.main
 when "editor_finder_grep_stream" then EditorFinderGrepStreamTest.main
 when "editor_finder_groups" then EditorFinderGroupsTest.main
+when "editor_finder_left_cut" then EditorFinderLeftCutTest.main
+when "editor_finder_left_cut_wide" then EditorFinderLeftCutWideTest.main
+when "editor_finder_preview_cut" then EditorFinderPreviewCutTest.main
 when "editor_finder_rows" then EditorFinderRowsTest.main
+when "editor_finder_step_cells" then EditorFinderStepCellsTest.main
+when "editor_finder_thirds" then EditorFinderThirdsTest.main
 when "editor_git_panel_notes" then EditorGitPanelNotesTest.main
 when "editor_grep_cut" then EditorGrepCutTest.main
 when "editor_grep_number_code" then EditorGrepNumberCodeTest.main

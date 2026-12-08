@@ -69,8 +69,8 @@ module EditorModalFinderEmptyTest
     # Scenario "A finder with no match keeps its frame": cols 1-118 at
     # 120 and 10-149 at 160, the join at the list's last column, two
     # floats, the preview pane empty.
-    t.assert_equal("1-118 joint 59 2 floats ┬┴", frame(picker(36, 120, "<Space>ffzzz")), "the finder keeps cols 1-118 and its join at 120 with no match")
-    t.assert_equal("10-149 joint 79 2 floats ┬┴", frame(picker(48, 160, "<Space>ffzzz")), "the finder keeps cols 10-149 and its join at 160 with no match")
+    t.assert_equal("1-118 joint 40 2 floats ┬┴", frame(picker(36, 120, "<Space>ffzzz")), "the finder keeps cols 1-118 and its join at 120 with no match")
+    t.assert_equal("10-149 joint 57 2 floats ┬┴", frame(picker(48, 160, "<Space>ffzzz")), "the finder keeps cols 10-149 and its join at 160 with no match")
     t.assert_equal(true, empty_pane?(picker(36, 120, "<Space>ffzzz")), "the preview pane is empty with no match")
 
     # The frame is the one a match has: typing a match and deleting it
@@ -79,8 +79,8 @@ module EditorModalFinderEmptyTest
     t.assert_equal(frame(picker(48, 160, "<Space>ff")), frame(picker(48, 160, "<Space>ffzzz")), "typing text no file matches moves no edge at 160")
 
     # The grep picker keeps its frame with no match and while idle.
-    t.assert_equal("1-118 joint 59 2 floats ┬┴", frame(picker(36, 120, "<Space>fgzzz")), "the grep picker keeps its frame with no match")
-    t.assert_equal("1-118 joint 59 2 floats ┬┴", frame(picker(36, 120, "<Space>fg")), "the grep picker keeps its frame with no text typed")
+    t.assert_equal("1-118 joint 40 2 floats ┬┴", frame(picker(36, 120, "<Space>fgzzz")), "the grep picker keeps its frame with no match")
+    t.assert_equal("1-118 joint 40 2 floats ┬┴", frame(picker(36, 120, "<Space>fg")), "the grep picker keeps its frame with no text typed")
 
     # An 80-column screen has no preview: the list's own frame.
     h = picker(24, 80, "<Space>ffzzz")

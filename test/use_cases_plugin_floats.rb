@@ -16,6 +16,18 @@ module UseCasesPluginFloatsTest
     h
   end
 
+  # The step of the frame the host answers to the plugin "test" for a
+  # bordered float on a terminal of that many colors, with NO_COLOR or not.
+  def self.step_at(colors, plain)
+    files = Carat::Doubles::MemoryFiles.new
+    files.put("a.txt", "one\ntwo\n")
+    h = Carat::Doubles::EditorHarness.default(files, 12, 40)
+    h.terminal.colors = colors
+    h.terminal.no_color = plain
+    h.open("a.txt")
+    h.plugins.window_requests.float_frame("test", true).step
+  end
+
   # Opens a float as the plugin "test", entered or not; answers the
   # window id.
   def self.open(h, enter)
@@ -50,6 +62,16 @@ module UseCasesPluginFloatsTest
     id = open(h, true)
     h.assembly.buffers.load(scratch)
     t.assert_equal(-1, found(h, "test", id), "a float switched to a buffer of the list is not found")
+
+    # Scenario: The step follows the colour depth.
+    # Scenario: The frame answers the depth step's cells (plugin API 2.24):
+    # 1 where the painter draws the step, at 24 bits and at 256 colors with
+    # colors on, 0 at 16 colors and under NO_COLOR, and 0 on a failure.
+    d = Carat::Domain::ColorDepth
+    t.assert_equal([1, 1, 0, 0, 0], [step_at(d::TRUECOLOR, false), step_at(d::COLORS_256, false), step_at(d::COLORS_16, false), step_at(d::COLORS_256, true), step_at(d::TRUECOLOR, true)], "FloatFrame#step is 1 at 24 bits and 256 colors, 0 at 16 colors and under NO_COLOR")
+    t.assert_equal(0, API::FloatFrame.failure("no").step, "a failed frame takes no step")
+    t.assert_equal([true, 1, 1, 1, 1], [API::FloatFrame.success(1, 1, 1, 1).ok, API::FloatFrame.success(1, 1, 1, 1).edge, API::FloatFrame.success(1, 1, 1, 1).padding, API::FloatFrame.success(1, 1, 1, 1).margin, API::FloatFrame.success(1, 1, 1, 1).step], "success carries the step")
+    t.assert_equal("2.24", API::VERSION, "the plugin API is 2.24")
     t.finish
   end
 end

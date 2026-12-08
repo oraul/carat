@@ -1041,7 +1041,7 @@ The request `set_float_footer(window, text)` (API 2.21) SHALL give one of the pl
 
 #### Scenario: The plugin API is 2.21
 - **WHEN** the host's API version is read
-- **THEN** it is 2.23, which holds 2.21's footer, 2.22's diff groups, and `side_width`, and a plugin written against an older 2.x still loads
+- **THEN** it is 2.24, which holds 2.21's footer, 2.22's diff groups, 2.23's `side_width`, and 2.24's `FloatFrame#step`, and a plugin written against an older 2.x still loads
 
 ### Requirement: A float span admits only the popup menu's five groups beside the token groups
 A span's group SHALL be a syntax, file-icon, or markup group, `PmenuSel`, `PmenuMatch`, `PmenuMarkSel`, `PmenuLabelSel` (the last two from API 2.15), or `PmenuExtra` (from API 2.21); any other id SHALL fail with "No float group N". `syntax_group` SHALL resolve those five names, and `Added`, `Removed`, and `Folded` (from API 2.22, for a tokenizer's tokens, a float span in them failing with "No float group N"), and still refuse every other UI group's name, and a tokenizer's token in any of the five popup menu groups SHALL still be dropped, a token in `Added`, `Removed`, or `Folded` being kept.
@@ -1204,3 +1204,18 @@ A file or directory a plugin or the explorer creates SHALL be made in the direct
 #### Scenario: The bottom slot and an unknown side fail
 - **WHEN** a plugin asks `side_width("bottom")` or `side_width("top")`
 - **THEN** each fails with `No side X: left or right`
+
+### Requirement: The float frame answers the depth step's cells
+`float_frame(border)` (API 2.24) SHALL answer, beside its edge, padding, and margin, a `step`: 1 where the host draws the depth step of a modal float, at 24 bits and at 256 colors with colors on, and 0 at 16 colors and under `NO_COLOR`, where no step is drawn and the float may use its cells. A failed frame SHALL carry a step of 0.
+
+#### Scenario: The step follows the colour depth
+- **WHEN** a plugin asks for the frame at 24 bits, at 256 colors, at 16 colors, and under `NO_COLOR` at 256 colors and at 24 bits
+- **THEN** `step` is 1, 1, 0, 0, and 0
+
+#### Scenario: A failed frame takes no step
+- **WHEN** the frame request fails
+- **THEN** its `step` is 0
+
+#### Scenario: The plugin API is 2.24
+- **WHEN** the host's API version is read
+- **THEN** it is 2.24, which adds `FloatFrame#step` to 2.23's `side_width`, and a plugin written against an older 2.x still loads

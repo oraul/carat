@@ -1,0 +1,9 @@
+ok   The rows of lines 6 to 33 start after the indent they do not share, at 120
+ok   The rows of lines 1 to 40 start after the indent they do not share, at 160
+ok   The rows of lines 6 to 33 start after the indent they do not share, with an unindented row at 120
+ok   The rows of lines 1 to 40 start after the indent they do not share, with an unindented row at 160
+ok   the second hit's window keeps its own indent
+ok   back on the first hit its rows' shared indent is hidden again
+ok   Enter opens the hit at its real line and column
+ok   at 80 by 24 the list is alone
+editor_finder_grep_dedent: 8 passed, 0 failed

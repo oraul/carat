@@ -77,6 +77,6 @@ ok   ab checks the 29,999 matches of a again and one line more, the budget they 
 ok   abc checks the kept matches again and scans on to the last line
 ok   a backspace starts again from the first line, within the budget
 ok   the preview float shows beside the grep list at 120 columns
-ok   the grep list is about half of 120 columns
+ok   the grep list is a third of 120 columns
 ok   Space f f still opens the file finder
 editor_finder_grep: 81 passed, 0 failed

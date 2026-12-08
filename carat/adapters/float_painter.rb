@@ -47,6 +47,10 @@ module Carat
       # float, and its glyph, the light shade.
       STEP = 1
       STEP_GLYPH = 0x2591
+      # The cut mark of a float row that runs past its text area, the
+      # ellipsis, and the cells of its ASCII form.
+      CUT_MARK = 0x2026
+      CUT_ASCII_CELLS = 3
       # The frame of the notices is at least NOTICE_MIN_WIDTH wide, so a
       # title fits, and at most NOTICE_WIDEST.
       NOTICE_MIN_WIDTH = 6
@@ -63,6 +67,7 @@ module Carat
       # @rbs @notice_from: Integer
       # @rbs @border: Array[Integer]
       # @rbs @ascii: bool
+      # @rbs @dots: bool
       # @rbs @glyph_info: String
       # @rbs @glyph_warning: String
       # @rbs @glyph_error: String
@@ -81,6 +86,7 @@ module Carat
         @plain = false
         @border = Domain::BorderStyle::ROUNDED
         @ascii = false
+        @dots = false
         @glyph_info = ""
         @glyph_warning = ""
         @glyph_error = ""
@@ -108,6 +114,7 @@ module Carat
       #: (Domain::Options) -> void
       def configure(options)
         @ascii = @plain || options.icons == "ascii"
+        @dots = options.icons == "ascii"
         @border = Domain::BorderStyle.glyphs(options.winborder, @ascii)
         @bar = Domain::Icons.glyph("current", @ascii ? "ascii" : "unicode").ord
         set = @ascii ? "ascii" : options.icons
@@ -585,8 +592,12 @@ module Carat
           buffer = window.buffer
           row = window.top + r - window.row
           text = row < buffer.line_count
+          shown = width
           if text
-            @lines.paint_text(frame, r, x, @cache.fetch(buffer.line(row), tabstop), width, window.left)
+            decoded = @cache.fetch(buffer.line(row), tabstop)
+            shown = kept_cells(float, decoded, width, window.left)
+            @lines.paint_text(frame, r, x, decoded, shown, window.left)
+            frame.blank(r, x + shown, x + width) if shown < width
           else
             frame.blank(r, x, x + width)
           end
@@ -597,13 +608,50 @@ module Carat
           paint_label(frame, r, x, width) if chosen
           if text && buffer.styled?
             line = buffer.line(row)
-            @lines.paint_tokens(frame, r, x, @cache.fetch(line, tabstop), width, window.left, buffer.style_at(row, line).tokens, Domain::Highlight::FLOAT_LAYER, @plain)
+            @lines.paint_tokens(frame, r, x, @cache.fetch(line, tabstop), shown, window.left, buffer.style_at(row, line).tokens, Domain::Highlight::FLOAT_LAYER, @plain)
           end
+          paint_cut(frame, r, x, shown) if shown < width
           paint_extra(frame, r, x, width) if chosen && text && buffer.styled?
           paint_bar(frame, r, float.barred ? x : inner_left, x) if chosen
           paint_mark(frame, float, r, x, width) if row == 0 && float.marked?
         end
         paint_border_row(frame, float, r) if float.edged?
+      end
+
+      # The cells of a float row's text that keep its characters: all of
+      # width, or, for a row of a float that is not a menu whose text is
+      # wider than that, width less the cells of the cut mark (one, three
+      # under option.icons ascii, which NO_COLOR does not set), so a
+      # preview, which cannot scroll, shows that the line goes on. A text
+      # area no wider than the mark is cut clean.
+      #: (Domain::FloatWindow, Domain::DecodedLine, Integer, Integer) -> Integer
+      def kept_cells(float, decoded, width, left)
+        return width if float.menu? || decoded.width - left <= width
+        cells = @dots ? CUT_ASCII_CELLS : 1
+        width > cells ? width - cells : width
+      end
+
+      # The cut mark of a float row whose characters were kept on shown
+      # cells from x: the spaces the kept cells end in
+      # trimmed (never back past x), then one dim ellipsis right after the
+      # last kept character, three dots under ASCII, on the last text cell
+      # at the latest, after the row's tokens so none covers it. Under
+      # plain (NO_COLOR) the row's own group keeps the cell. One put_code a
+      # cut row, nothing allocated.
+      #: (Domain::Frame, Integer, Integer, Integer) -> void
+      def paint_cut(frame, r, x, shown)
+        stop = x + shown
+        stop -= 1 while stop > x && frame.code_at(r, stop - 1) == 32
+        group = @plain ? Domain::Highlight::NORMAL_FLOAT : Domain::Highlight::MESSAGE_DIM + Domain::Highlight::FLOAT_LAYER
+        if @dots
+          k = 0
+          while k < CUT_ASCII_CELLS
+            frame.put_code(r, stop + k, 46, 1, group)
+            k += 1
+          end
+        else
+          frame.put_code(r, stop, CUT_MARK, 1, group)
+        end
       end
 
       # A menu's selected row as design section 5 draws a selected list

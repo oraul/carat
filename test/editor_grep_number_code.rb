@@ -9,9 +9,11 @@ require_relative "../carat/testing"
 # line numbers right-aligned to the widest number of the result set, the
 # code with its leading blanks stripped so it starts at one column on every
 # row, no colon anywhere. With paths of up to 14 cells and two-digit
-# numbers the code starts at col 25 of a 120-column screen (the list window
-# starts at col 3, its mark takes 2, then 14, 2, 2, and 2 cells). Checked at
-# 80 by 24, 120 by 36, and 160 by 48.
+# numbers the code starts at col 25 of an 80 or a 160-column screen (the
+# list window starts at col 3, its mark takes 2, then 14, 2, 2, and 2
+# cells); at 120 columns the list is a third of the frame and the path
+# column gives way to 11 cells, the code at col 22. Checked at 80 by 24,
+# 120 by 36, and 160 by 48.
 #
 # Scenario: The line numbers are right-aligned to the widest.
 # Scenario: The code starts at one column with its blanks stripped.
@@ -54,6 +56,26 @@ module EditorGrepNumberCodeTest
     H.base(h.frame.hl_at(window.row + r, window.col + col))
   end
 
+  # The code's column in the list's text: after the mark, the path column
+  # (14 cells, 11 at 120 where the list is a third of the frame), two cells,
+  # the numbers, two cells.
+  def self.code_col(cols, digits)
+    path = cols == 120 ? 11 : 14
+    2 + path + 2 + digits + 2
+  end
+
+  # The three rows for needle, the two-digit and three-digit numbers: the
+  # path column is 14 cells, at 120 the third path cut from the left to 11.
+  def self.rows_of(cols, deep)
+    wide = deep == 100
+    if cols == 120
+      return ["▎ lib/a.rb       3  needle one", "  docs/ide.md  100  needle two", "  …gridlib.rb    5  needle three"] if wide
+      return ["▎ lib/a.rb      3  needle one", "  docs/ide.md  12  needle two", "  …gridlib.rb   5  needle three"]
+    end
+    return ["▎ lib/a.rb          3  needle one", "  docs/ide.md     100  needle two", "  src/gridlib.rb    5  needle three"] if wide
+    ["▎ lib/a.rb         3  needle one", "  docs/ide.md     12  needle two", "  src/gridlib.rb   5  needle three"]
+  end
+
   def self.main
     t = Carat::Testing.new("editor_grep_number_code")
     sizes = [[24, 80], [36, 120], [48, 160]]
@@ -62,11 +84,11 @@ module EditorGrepNumberCodeTest
     # 12, and 5 share two digits; with line 100 they share three.
     sizes.each do |size|
       h = session(size[0], size[1], 12)
-      t.assert_equal(["▎ lib/a.rb         3  needle one", "  docs/ide.md     12  needle two", "  src/gridlib.rb   5  needle three"], lines(h), "the numbers are right-aligned to two digits at #{size[1]}")
+      t.assert_equal(rows_of(size[1], 12), lines(h), "the numbers are right-aligned to two digits at #{size[1]}")
     end
     sizes.each do |size|
       h = session(size[0], size[1], 100)
-      t.assert_equal(["▎ lib/a.rb          3  needle one", "  docs/ide.md     100  needle two", "  src/gridlib.rb    5  needle three"], lines(h), "the numbers are right-aligned to three digits at #{size[1]}")
+      t.assert_equal(rows_of(size[1], 100), lines(h), "the numbers are right-aligned to three digits at #{size[1]}")
     end
 
     # Scenario: The code starts at one column with its blanks stripped. The
@@ -79,7 +101,8 @@ module EditorGrepNumberCodeTest
         starts << line.to_s.index("needle").to_i
         colons = true if line.to_s.include?(":")
       end
-      t.assert_equal([[22, 22, 22], false], [starts, colons], "the code starts at one column and no row holds a colon at #{size[1]}")
+      at = code_col(size[1], 2)
+      t.assert_equal([[at, at, at], false], [starts, colons], "the code starts at one column and no row holds a colon at #{size[1]}")
     end
 
     # Scenario: The matched words are marked at their column in the code.
@@ -87,7 +110,8 @@ module EditorGrepNumberCodeTest
     sizes.each do |size|
       h = session(size[0], size[1], 12)
       match = H::POPUP_MENU_MATCH
-      t.assert_equal([match, match, match, match, match, match], [group(h, 3, 22), group(h, 3, 23), group(h, 3, 24), group(h, 3, 25), group(h, 3, 26), group(h, 3, 27)], "the matched word is marked in the code column at #{size[1]}")
+      at = code_col(size[1], 2)
+      t.assert_equal([match, match, match, match, match, match], [group(h, 3, at), group(h, 3, at + 1), group(h, 3, at + 2), group(h, 3, at + 3), group(h, 3, at + 4), group(h, 3, at + 5)], "the matched word is marked in the code column at #{size[1]}")
     end
     t.finish
   end

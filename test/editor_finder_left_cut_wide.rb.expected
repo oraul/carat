@@ -1,0 +1,5 @@
+ok   a 43-cell path of 23 characters is cut from the left on 5-38
+ok   a 36-cell path of 21 characters reads …/ab.md on 5-11
+ok   a path of 23 cells shows whole on 5-27
+ok   an accented path of 20 cells shows whole on 5-24
+editor_finder_left_cut_wide: 4 passed, 0 failed

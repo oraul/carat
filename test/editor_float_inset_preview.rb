@@ -80,9 +80,9 @@ module EditorFloatInsetPreviewTest
       t.assert_equal(joint, grep.box_left, "the finder and grep share their joint at #{cols}")
     end
 
-    # Scenario "The preview text at 120": the joint at 59, the text at 63.
+    # Scenario "The preview text at 120": the joint at 40, the text at 44.
     h = picker(36, 120, "<Space>ff")
-    t.assert_equal([59, 63], [preview(h).box_left, text_col(h, preview(h).window.row, 60)], "at 120 the joint is col 59 and the preview text col 63")
+    t.assert_equal([40, 44], [preview(h).box_left, text_col(h, preview(h).window.row, 41)], "at 120 the joint is col 40 and the preview text col 44")
 
     # Scenario "A narrow screen has no preview": at 80 only the list shows.
     h = picker(24, 80, "<Space>ff")
