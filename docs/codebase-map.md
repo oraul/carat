@@ -1222,6 +1222,7 @@ Rules: docs/conventions.md Testing.
 - `test/editor_finder_grep_stream.rb`
 - `test/editor_finder_groups.rb`
 - `test/editor_finder_left_cut.rb`
+- `test/editor_finder_left_cut_wide.rb`
 - `test/editor_finder_preview_cut.rb`
 - `test/editor_finder_rows.rb`
 - `test/editor_finder_step_cells.rb`
