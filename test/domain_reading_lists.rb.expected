@@ -21,4 +21,16 @@ ok   The ascii set draws plain characters in a list of ordered items too
 ok   The ascii set draws plain characters: a reading document under the ascii set holds no code point above 127
 ok   a float keeps its bullet and its indentation
 ok   a float draws no task mark
-domain_reading_lists: 23 passed, 0 failed
+ok   the block of a list item has its code on the item's text column, 3 cells in, at 80 columns
+ok   its band runs from the column 2 cells left of the item's text to the band's last cell, the label at the measure end, at 80 columns
+ok   the block of a list item has its code on the item's text column, 3 cells in, at 120 columns
+ok   its band runs from the column 2 cells left of the item's text to the band's last cell, the label at the measure end, at 120 columns
+ok   the block of a list item has its code on the item's text column, 3 cells in, at 160 columns
+ok   its band runs from the column 2 cells left of the item's text to the band's last cell, the label at the measure end, at 160 columns
+ok   the item's indent is stripped from every code row, a deeper indent stays
+ok   a block under a nested item stands on the top item's text column
+ok   a block under an ordered item stands on its text column
+ok   its band starts 2 cells left of that column
+ok   a block that is not indented after a list stands on the page's own band
+ok   a row wider than the item's room wraps at the measure end, its continuation under the mark at the band's first cell
+domain_reading_lists: 35 passed, 0 failed

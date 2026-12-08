@@ -166,6 +166,7 @@ module Carat
             if code
               fenced += 1
               syntax = fence_syntax(line)
+              note_fence(line, doc, state)
             end
             next
           end
@@ -231,6 +232,23 @@ module Carat
         end
         add_notes(doc, state, set, raw_limit, row_limit) if state.reading
         doc
+      end
+
+      # Records for the fenced block the fence line opens, in the
+      # document, its indent and the cells before the text of the list
+      # item it stands in, on the reading surface: a fence indented at
+      # least 2 spaces while a top-level list item is open (state.item_column,
+      # which blank lines leave and any other unindented line clears)
+      # belongs to that item; any other block has neither.
+      #: (String, DocsText, ReadingState) -> void
+      def self.note_fence(line, doc, state)
+        indent = 0
+        indent += 1 while line.getbyte(indent).to_i == 0x20
+        if state.reading && state.item_column > 0 && indent >= 2
+          doc.note_fence(indent, state.item_column)
+        else
+          doc.note_fence(0, 0)
+        end
       end
 
       # The number of line feeds in the bytes [from, to) of the body, to
@@ -600,9 +618,11 @@ module Carat
       # margin when the margin has them and the code stands at the prose
       # column; the code's room is the cells from the margin to the
       # measure's end, the band's last BAND_HANG cells staying empty, and a
-      # row wider than it wraps. The label of the block (band_label) goes
-      # on its first row. No row is added past row_limit. Returns the row
-      # after the block.
+      # row wider than it wraps. A block in a list item starts that many
+      # cells right (DocsText#fence_column), on the item's text column, its
+      # band and its room that much narrower. The label of the block
+      # (band_label) goes on its first row. No row is added past row_limit.
+      # Returns the row after the block.
       #: (DocsText, Integer, DocsSurface, DocsText, String, Integer) -> Integer
       def self.band(doc, row, surface, out, set, row_limit)
         fenced = doc.block(row)
@@ -616,12 +636,14 @@ module Carat
         stop = surface.band_end
         room = stop - surface.margin + 1
         room = surface.measure if room > surface.measure
+        inset = doc.fence_column(fenced)
+        room -= inset
         room = 1 if room < 1
         label = band_label(doc, row, set)
         r = row
         while r <= last && out.count < row_limit
           out.line_at = doc.source(r)
-          band_line(doc, r, room, surface.margin - start, stop - start + 1, r == row ? label : "", out, set, row_limit)
+          band_line(doc, r, room, surface.margin - start, stop - start + 1 - inset, inset, r == row ? label : "", out, set, row_limit)
           r += 1
         end
         last + 1
@@ -649,8 +671,10 @@ module Carat
         name.empty? ? NO_LABEL : name
       end
 
-      # Adds the row of the document past its two-column indent to out as
-      # rows of the band: the code cut into pieces of at most room cells,
+      # Adds the row of the document past its two-column indent, and past
+      # the indent of its block's fence line (DocsText#fence_strip) up to
+      # that many spaces, to out as rows of the band, each after inset
+      # spaces, the cells before a list item's band: the code cut into pieces of at most room cells,
       # each after a lead of lead spaces (the cells of the band left of the
       # margin) or, on a piece after the first, the mark of a wrapped row
       # and a space, which take the lead's cells and, when it has fewer than
@@ -665,8 +689,8 @@ module Carat
       # when there is one and the first piece leaves LABEL_GAP cells
       # between its code and it, ends where the code's room ends, in the
       # label group; a blank row is one blank row of the band.
-      #: (DocsText, Integer, Integer, Integer, Integer, String, DocsText, String, Integer) -> void
-      def self.band_line(doc, row, room, lead, width, label, out, set, row_limit)
+      #: (DocsText, Integer, Integer, Integer, Integer, Integer, String, DocsText, String, Integer) -> void
+      def self.band_line(doc, row, room, lead, width, inset, label, out, set, row_limit)
         text = doc.line(row)
         syntax = doc.syntax(row)
         fenced = doc.block(row)
@@ -674,6 +698,11 @@ module Carat
         tag = DisplayWidth.text_width(label, 0)
         len = text.bytesize
         i = len < CODE_INDENT ? len : CODE_INDENT
+        strip = doc.fence_strip(fenced)
+        while strip > 0 && i < len && text.getbyte(i).to_i == 0x20
+          i += 1
+          strip -= 1
+        end
         col = i
         indent = 0
         indent += 1 while i + indent < len && text.getbyte(i + indent).to_i == 0x20
@@ -718,6 +747,7 @@ module Carat
             broke = false
           end
           piece = +""
+          piece << " " * inset
           if first
             piece << " " * lead
           else
@@ -726,7 +756,7 @@ module Carat
             piece << " " * (1 + hang)
           end
           piece << text.byteslice(i, stop - i).to_s
-          lead_chars = lead_cells + shift + stop_col - col
+          lead_chars = inset + lead_cells + shift + stop_col - col
           space = room - tag - used
           tagged = first && tag > 0 && stop >= len && space >= LABEL_GAP
           if tagged
@@ -739,9 +769,9 @@ module Carat
             piece << " " * fill if fill > 0
           end
           at = out.add_row(piece, syntax, fenced)
-          out.add_span(at, 0, char_count(piece), Highlight::MARKUP_RAISE)
-          out.copy_spans_in(doc, row, col, stop_col, at, lead_cells + shift, Highlight::BAND_LAYER)
-          out.add_span(at, lead_cells - BAND_LEAD, lead_cells - BAND_LEAD + 1, Highlight::MARKUP_BAND_LABEL) unless first
+          out.add_span(at, inset, char_count(piece), Highlight::MARKUP_RAISE)
+          out.copy_spans_in(doc, row, col, stop_col, at, inset + lead_cells + shift, Highlight::BAND_LAYER)
+          out.add_span(at, inset + lead_cells - BAND_LEAD, inset + lead_cells - BAND_LEAD + 1, Highlight::MARKUP_BAND_LABEL) unless first
           out.add_span(at, lead_chars + space, lead_chars + space + tag, Highlight::MARKUP_BAND_LABEL) if tagged
           return if stop >= len
           first = false
@@ -1561,7 +1591,10 @@ module Carat
         rest = line.byteslice(i, len - i).to_s
         item = state.reading && item?(rest) && !rule?(rest)
         state.callout = false if depth == 0
-        state.close_lists if state.reading && marker_indent(scan) < 2 && !item
+        if state.reading && marker_indent(scan) < 2 && !item
+          state.close_lists
+          state.item_column = 0 unless rest.empty?
+        end
         return reading_item(rest, scan, doc, at, set, raw_limit, state) if item
         indent = marker_indent(scan) / 2
         indent = NEST_LIMIT if indent > NEST_LIMIT
@@ -1713,6 +1746,7 @@ module Carat
           end
         end
         state.prefix = prefix
+        state.item_column = char_count(prefix) if level == 0
         prefix + inline(body, char_count(prefix), doc, at, true)
       end
 
