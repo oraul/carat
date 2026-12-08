@@ -33,9 +33,10 @@ module DomainReadingItemEndTest
   def self.main
     t = Carat::Testing.new("domain_reading_item_end")
 
-    # Rows are [label, input, expected]: the first cell of the code, the
-    # page's band at 80 columns holding its code from cell 4, an item's
-    # from cell 7.
+    # Rows are [label, input, expected]: the first cell of the code. The
+    # page's band at 80 columns holds its code from cell 4, plus the 2 spaces
+    # the code line keeps when the fence is indented 2 and nothing is
+    # stripped: 6. An item's block holds its code from cell 7.
     t.table([
       ["a fence indented under an open item is the item's block", "- item\n\n  ```sh\n  x\n  ```\n", 7],
       ["a table between an item and an indented fence ends the item", "- item\n\n| a | b |\n|---|---|\n| 1 | 2 |\n\n  ```sh\n  x\n  ```\n", 6],
