@@ -30,9 +30,11 @@ module Carat
     # of the row cut by wrap, and the links of the reading surface (links,
     # a ReadingLinks) with their targets and places, which move with the
     # spans, and per fenced block, in the order of their numbers, the
-    # spaces its fence line is indented by and the cells of the list item's
-    # text it stands in (fences, two Integers per block, both 0 for a block
-    # that is no item's), which the reading surface's band reads.
+    # spaces its fence line is indented by, the cells of the list item's
+    # text it stands in (both 0 for a block that is no item's), and the
+    # source lines of its opening and its closing fence, -1 for a block no
+    # fence closes (fences, four Integers per block), which the reading
+    # surface's band reads.
     # MarkdownText builds one and wraps it into another; styles
     # gives a buffer its rows' tokens. A Struct record.
     class DocsText < Struct.new(:texts, :spans, :syntaxes, :blocks, :figures, :prefixes, :lit, :notes, :ascii, :headings, :sources, :flows, :line_at, :links, :fences, keyword_init: true)
@@ -76,18 +78,28 @@ module Carat
 
       # Records the indent of the fence line that opens the next fenced
       # block and the cells of the item text it stands in, 0 and 0 for a
-      # block outside an item.
-      #: (Integer, Integer) -> void
-      def note_fence(strip, column)
+      # block outside an item, and the source line of that fence line; the
+      # block has no closing fence line yet (note_fence_close).
+      #: (Integer, Integer, Integer) -> void
+      def note_fence(strip, column, line)
         fences << strip
         fences << column
+        fences << line
+        fences << -1
+      end
+
+      # Records the source line of the fence line that closes the last
+      # fenced block noted.
+      #: (Integer) -> void
+      def note_fence_close(line)
+        fences[fences.length - 1] = line if fences.length > 0
       end
 
       # The spaces the fence line of the fenced block of that number is
       # indented by when the block is in a list item, else 0.
       #: (Integer) -> Integer
       def fence_strip(block)
-        at = (block - 1) * 2
+        at = (block - 1) * 4
         at >= 0 && at < fences.length ? fences[at] : 0
       end
 
@@ -95,8 +107,24 @@ module Carat
       # number stands in, 0 for a block that is in none.
       #: (Integer) -> Integer
       def fence_column(block)
-        at = (block - 1) * 2 + 1
+        at = (block - 1) * 4 + 1
         at >= 1 && at < fences.length ? fences[at] : 0
+      end
+
+      # The source line of the fence line that opens the fenced block of
+      # that number, -1 for no such block.
+      #: (Integer) -> Integer
+      def fence_open(block)
+        at = (block - 1) * 4 + 2
+        at >= 2 && at < fences.length ? fences[at] : -1
+      end
+
+      # The source line of the fence line that closes the fenced block of
+      # that number, -1 for a block no fence closes.
+      #: (Integer) -> Integer
+      def fence_close(block)
+        at = (block - 1) * 4 + 3
+        at >= 3 && at < fences.length ? fences[at] : -1
       end
 
       # The number of rows.

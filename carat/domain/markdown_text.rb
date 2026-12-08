@@ -159,6 +159,7 @@ module Carat
           end
           if fence?(line)
             code = !code
+            doc.note_fence_close(state.line) unless code
             flow = -1
             state.callout = false
             state.last = 0
@@ -236,7 +237,7 @@ module Carat
 
       # Records for the fenced block the fence line opens, in the
       # document, its indent and the cells before the text of the list
-      # item it stands in, on the reading surface: a fence indented at
+      # item it stands in, and the source line of the fence line, on the reading surface: a fence indented at
       # least 2 spaces while a top-level list item is open (state.item_column,
       # which blank lines leave and any other unindented line clears)
       # belongs to that item; any other block has neither.
@@ -245,9 +246,9 @@ module Carat
         indent = 0
         indent += 1 while line.getbyte(indent).to_i == 0x20
         if state.reading && state.item_column > 0 && indent >= 2
-          doc.note_fence(indent, state.item_column)
+          doc.note_fence(indent, state.item_column, state.line)
         else
-          doc.note_fence(0, 0)
+          doc.note_fence(0, 0, state.line)
         end
       end
 
@@ -611,7 +612,9 @@ module Carat
 
       # Draws the fenced block whose first row is row into out as a band:
       # a row for each code row, a blank row of the band for a blank line
-      # inside the block, and a fill row above and one below it (band_pad). Every
+      # inside the block, and a fill row above and one below it (band_pad),
+      # drawn from the lines of the opening and the closing fence (the last
+      # code row's line for a block no fence closes). Every
       # band runs from the surface's band_start to its band_end, whatever
       # its widest code row, which the reading page, keeping the rows of a
       # band where they stand (place), hangs BAND_LEAD cells into the
@@ -640,7 +643,7 @@ module Carat
         room = 1 if room < 1
         inset = start - surface.band_start
         label = band_label(doc, row, set)
-        out.line_at = doc.source(row)
+        out.line_at = doc.fence_open(fenced)
         band_pad(doc, row, width, inset, out, row_limit)
         r = row
         while r <= last && out.count < row_limit
@@ -648,7 +651,7 @@ module Carat
           band_line(doc, r, room, lead, width, inset, r == row ? label : "", out, set, row_limit)
           r += 1
         end
-        out.line_at = doc.source(last)
+        out.line_at = doc.fence_close(fenced) >= 0 ? doc.fence_close(fenced) : doc.source(last)
         band_pad(doc, row, width, inset, out, row_limit)
         last + 1
       end
