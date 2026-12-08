@@ -1224,6 +1224,7 @@ Rules: docs/conventions.md Testing.
 - `test/editor_finder_left_cut.rb`
 - `test/editor_finder_preview_cut.rb`
 - `test/editor_finder_rows.rb`
+- `test/editor_finder_step_cells.rb`
 - `test/editor_finder_thirds.rb`
 - `test/editor_grep_cut.rb`
 - `test/editor_grep_number_code.rb`
