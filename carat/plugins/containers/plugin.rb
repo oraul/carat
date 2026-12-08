@@ -13,7 +13,8 @@ module Carat
       # (plugin.containers.side, bottom by default, and plugin.containers.size
       # for its rows or columns), one row a container, its name, image, and
       # state in columns as safe text (SafeText), a name or an image cut
-      # to a cap with an ellipsis. The text of a container is untrusted:
+      # to a cap of display cells (a wide character two, a combining mark
+      # none) with an ellipsis, and the columns padded by cells. The text of a container is untrusted:
       # an escape, U+202E, or a byte that is not UTF-8 never reaches a row.
       # s, x, and r in the panel start, stop, and restart the container of the
       # cursor's row, a host request that takes its id and the verb alone,
@@ -323,26 +324,26 @@ module Carat
         # The text cut to the cells with an ellipsis where it was cut.
         #: (String, Integer) -> String
         def cut(text, cells)
-          return text if text.length <= cells
-          text[0, cells - 1].to_s + "…"
+          SafeText.cut(text, cells)
         end
 
-        # The length of the longest text.
+        # The cells of the widest text.
         #: (Array[String]) -> Integer
         def widest(list)
           most = 0
           i = 0
           while i < list.length
-            most = list[i].to_s.length if list[i].to_s.length > most
+            n = SafeText.cells(list[i].to_s)
+            most = n if n > most
             i += 1
           end
           most
         end
 
-        # The text padded with spaces to the width.
+        # The text padded with spaces to the width in cells.
         #: (String, Integer) -> String
         def pad(text, width)
-          text + " " * (width - text.length)
+          text + " " * (width - SafeText.cells(text))
         end
 
         # The rows of a bottom panel, the columns of a sidebar: the option,
