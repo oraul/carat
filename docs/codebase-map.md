@@ -999,6 +999,7 @@ Rules: `docs/architecture.md`, Plugins; `docs/architecture.md`, Syntax path.
 
 - `carat/plugins/dockerfile/groups.rb`: `Groups`
 - `carat/plugins/dockerfile/keywords.rb`: `Keywords`
+- `carat/plugins/dockerfile/line_state.rb`: `LineState`
 - `carat/plugins/dockerfile/plugin.rb`: `Dockerfile::Plugin`
 - `carat/plugins/dockerfile/tokenizer.rb`: `Dockerfile::Tokenizer`
 

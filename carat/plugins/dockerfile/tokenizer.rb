@@ -1,11 +1,15 @@
 require_relative "groups"
 require_relative "keywords"
+require_relative "line_state"
 
 module Carat
   module Plugins
     module Dockerfile
-      # Tokenizes one line of a Dockerfile and returns the state at its end.
-      # It scans bytes and appends tokens as (start, length, id) triples in
+      # Tokenizes one line of a Dockerfile from the state at its start and
+      # returns the state at its end (LineState): whether the line is
+      # continued by a backslash, and whether a here-document it opened
+      # (<<EOF in a RUN, COPY, or ADD) is open, with the word that ends it.
+      # Only the first here-document of a line is followed. It scans bytes and appends tokens as (start, length, id) triples in
       # code point columns, converting byte offsets through a map only for
       # a line with non-ASCII bytes; no string is made per token. A line
       # holds, in the first word of an instruction, the instruction; a
@@ -22,6 +26,11 @@ module Carat
         # @rbs @out: Array[Integer]
         # @rbs @ascii: bool
         # @rbs @map: Array[Integer]
+        # @rbs @continued: bool
+        # @rbs @capable: bool
+        # @rbs @dash: bool
+        # @rbs @length: Integer
+        # @rbs @hash: Integer
 
         #: () -> void
         def initialize
@@ -31,6 +40,11 @@ module Carat
           @out = []
           @ascii = true
           @map = Array.new(0, 0)
+          @continued = false
+          @capable = false
+          @dash = false
+          @length = 0
+          @hash = 0
         end
 
         # Tokenizes text from state into tokens and returns the end state.
@@ -40,20 +54,34 @@ module Carat
           @size = text.bytesize
           @out = tokens
           prepare_columns
-          line
-          0
+          return body_line(state) if LineState.body(state) == 1
+          carried = LineState.continued(state) == 1
+          @continued = false
+          @capable = carried && LineState.capable(state) == 1
+          @length = 0
+          line(carried)
+          return LineState.pack_body(@dash, @length, @hash) if @length > 0
+          @continued ? LineState.pack_continued(@capable) : 0
         end
 
         private
 
-        # The tokens of the line: a comment whole, or an instruction and the
-        # rest of the line.
-        #: () -> void
-        def line
+        # The tokens of a line of code: a comment whole, or an instruction
+        # and the rest of the line; carried is true when the line above is
+        # continued, so the line is no instruction, and a blank line or a
+        # comment leaves the continuation as it was.
+        #: (bool) -> void
+        def line(carried)
+          @continued = carried
           pos = skip_blanks(0)
           return if pos >= @size
           if byte(pos) == 35
             emit(pos, @size, Groups::COMMENT)
+            return
+          end
+          @continued = false
+          if carried
+            scan(pos, false)
             return
           end
           kind = instruction_at(pos)
@@ -68,7 +96,25 @@ module Carat
               end
             end
           end
+          @capable = kind == Keywords::HEREDOC
           scan(pos, kind == Keywords::FROM)
+        end
+
+        # A line of a here-document: its end when it is the word alone, after
+        # the tabs when the opener had a dash, and otherwise text. The state
+        # stays what it was until the end.
+        #: (Integer) -> Integer
+        def body_line(state)
+          from = 0
+          if LineState.dash(state) == 1
+            from += 1 while from < @size && byte(from) == 9
+          end
+          if @size - from == LineState.length(state) && hash_between(from, @size) == LineState.hash_of(state)
+            emit(from, @size, Groups::DELIMITER)
+            return 0
+          end
+          emit(0, @size, Groups::STRING)
+          state
         end
 
         # The kind of the instruction that starts at pos, which is
@@ -101,9 +147,22 @@ module Carat
                 i += 1
               end
             elsif b == 92
+              if continuation_at?(i)
+                emit(i, i + 1, Groups::SPECIAL_CHAR)
+                @continued = true
+                return
+              end
               stop = escape_end(i)
               emit(i, stop, Groups::SPECIAL_CHAR)
               i = stop
+            elsif b == 60 && @capable && @length == 0 && byte(i + 1) == 60 && (i == 0 || blank?(byte(i - 1)))
+              stop = opener_end(i)
+              if stop > i
+                emit(i, stop, Groups::DELIMITER)
+                i = stop
+              else
+                i += byte(i + 2) == 60 ? 3 : 2
+              end
             elsif after && (b == 65 || b == 97) && as_at?(i)
               emit(i, i + 2, Groups::KEYWORD)
               i += 2
@@ -127,6 +186,11 @@ module Carat
               return i + 1
             elsif b == 92
               emit(seg, i, Groups::STRING)
+              if continuation_at?(i)
+                emit(i, i + 1, Groups::SPECIAL_CHAR)
+                @continued = true
+                return @size
+              end
               stop = escape_end(i)
               emit(i, stop, Groups::SPECIAL_CHAR)
               seg = stop
@@ -154,11 +218,67 @@ module Carat
         #: (Integer) -> Integer
         def single_quoted(pos)
           i = pos + 1
-          i += 1 while i < @size && byte(i) != 39
-          i = @size if i >= @size
+          i += 1 while i < @size && byte(i) != 39 && !continuation_at?(i)
+          if i < @size && byte(i) == 92
+            emit(pos, i, Groups::STRING)
+            emit(i, i + 1, Groups::SPECIAL_CHAR)
+            @continued = true
+            return @size
+          end
           stop = i < @size ? i + 1 : @size
           emit(pos, stop, Groups::STRING)
           stop
+        end
+
+        # The end of the here-document opener that starts at the << at pos,
+        # <<WORD, <<-WORD, or the word in quotes, with a blank or the end of
+        # the line after it, whose word is kept as the state's; pos itself
+        # when no opener is there.
+        #: (Integer) -> Integer
+        def opener_end(pos)
+          i = pos + 2
+          dash = byte(i) == 45
+          i += 1 if dash
+          quote = byte(i)
+          quote = 0 unless quote == 34 || quote == 39
+          i += 1 if quote != 0
+          from = i
+          i += 1 while i < @size && name_byte?(byte(i))
+          length = i - from
+          return pos if length == 0 || length > LineState::MAX_LENGTH
+          if quote != 0
+            return pos unless byte(i) == quote
+            i += 1
+          end
+          return pos unless i >= @size || blank?(byte(i))
+          @dash = dash
+          @length = length
+          @hash = hash_between(from, from + length)
+          i
+        end
+
+        # The hash of the bytes from from up to to.
+        #: (Integer, Integer) -> Integer
+        def hash_between(from, to)
+          hash = LineState::BASIS
+          i = from
+          while i < to
+            hash = LineState.fold(hash, byte(i))
+            i += 1
+          end
+          hash
+        end
+
+        # Whether the backslash at pos ends the line, blanks only after it.
+        #: (Integer) -> bool
+        def continuation_at?(pos)
+          return false unless byte(pos) == 92
+          i = pos + 1
+          while i < @size
+            return false unless blank?(byte(i))
+            i += 1
+          end
+          true
         end
 
         # The end of the variable that starts at the $ at pos: a ${...} to

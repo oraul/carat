@@ -10,15 +10,17 @@ module Carat
         PLAIN = 1
         ONBUILD = 2
         FROM = 3
+        HEREDOC = 4
 
         WORDS = [
           "FROM", "RUN", "CMD", "LABEL", "MAINTAINER", "EXPOSE", "ENV", "ADD", "COPY", "ENTRYPOINT",
           "VOLUME", "USER", "WORKDIR", "ARG", "ONBUILD", "STOPSIGNAL", "HEALTHCHECK", "SHELL"
         ]
 
-        # The kind of each word of WORDS.
+        # The kind of each word of WORDS; RUN, ADD, and COPY may hold a
+        # here-document.
         KINDS = [
-          FROM, PLAIN, PLAIN, PLAIN, PLAIN, PLAIN, PLAIN, PLAIN, PLAIN, PLAIN,
+          FROM, HEREDOC, PLAIN, PLAIN, PLAIN, PLAIN, PLAIN, HEREDOC, HEREDOC, PLAIN,
           PLAIN, PLAIN, PLAIN, PLAIN, ONBUILD, PLAIN, PLAIN, PLAIN
         ]
 
