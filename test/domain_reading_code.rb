@@ -6,10 +6,11 @@ require_relative "../carat/testing"
 # the file is compiled on its own (make test-one).
 #
 # The code band of the reading view (markdown-reading, requirement "The
-# reading view draws fenced code as a band"): a raise band hung up to 2
-# cells into the margin, the code at the prose column, no frame and no padding
-# row, a label at the top right of a block that is not highlighted, and the
-# faint mark on the rows a long line wraps to.
+# reading view draws fenced code as a padded band"): a raise band of one
+# width whatever its widest row, hung up to 2 cells into the margin, the
+# code at the prose column with 2 empty cells on its right, no frame, a
+# label ending at the measure end of a block that is not highlighted, and
+# the faint mark on the rows a long line wraps to.
 module DomainReadingCodeTest
   D = Carat::Domain
   RAISE = "@markup.raise"
@@ -52,12 +53,38 @@ module DomainReadingCodeTest
   end
 
   # A row of a band width cells wide: its lead (spaces, or the mark of a
-  # wrapped row and a space), the code, spaces, and the label ending one
-  # cell before the edge when there is one.
+  # wrapped row and a space), the code, spaces, and the label ending 2
+  # cells before the edge, where the band's right inset begins, when there
+  # is one.
   def self.band_row(lead, code, width, label)
     used = lead.length + code.length
     return lead + code + " " * (width - used) if label.empty?
-    lead + code + " " * (width - used - label.length - 1) + label + " "
+    lead + code + " " * (width - used - label.length - 2) + label + "  "
+  end
+
+  # The band's first cell in a window cols wide: max(2, m - 2), m the
+  # margin (80, 120, and 160 columns).
+  def self.left_of(cols)
+    return 2 if cols == 80
+    cols == 120 ? 22 : 42
+  end
+
+  # The band's last cell in a window cols wide: min(W - 3, m + M + 1), M
+  # the measure.
+  def self.right_of(cols)
+    return 77 if cols == 80
+    cols == 120 ? 97 : 117
+  end
+
+  # The text of one unwrapped row of a band in a window cols wide: spaces
+  # up to the band, 2 cells of inset, the code, and the label ending at
+  # the measure end e = R - 2 (the band's last cell less 2), 2 cells of
+  # inset after it; a row with no label is padded to the band's last cell.
+  def self.band_text(cols, code, label)
+    right = right_of(cols)
+    row = " " * left_of(cols) + "  " + code
+    return row + " " * (right + 1 - row.length) if label.empty?
+    row + " " * (right - 1 - label.length - row.length) + label + "  "
   end
 
   def self.main
@@ -70,7 +97,7 @@ module DomainReadingCodeTest
     band = [band_row("  ", "x = 1", 76, "text"), band_row("", "", 76, ""), band_row("  ", "yy = 22", 76, "")]
     shown = ["    Para", ""] + band.map { |row| "  " + row }
     t.assert_equal(shown, doc.texts, "a code band at 80 columns hangs 2 cells into the margin, its code at the prose column, the empty line inside it, no frame or padding row")
-    t.assert_equal("2:2+76 #{RAISE} 2:73+4 #{LABEL} 3:2+76 #{RAISE} 4:2+76 #{RAISE}", span_names(doc), "and every row is drawn in the raise, the label in the label group, no raw block span")
+    t.assert_equal("2:2+76 #{RAISE} 2:72+4 #{LABEL} 3:2+76 #{RAISE} 4:2+76 #{RAISE}", span_names(doc), "and every row is drawn in the raise, the label in the label group, no raw block span")
     t.assert_equal("    Para", doc.texts[0], "the paragraph above stands at the prose column")
 
     # markdown-reading, scenario "A code line wider than the band" at 60
@@ -91,7 +118,7 @@ module DomainReadingCodeTest
     doc = doc_of("```text\nx\n```\n\n```\ny\n```", "unicode", flat(20), 0)
     shown = [band_row("", "x", 22, "text"), "", band_row("", "y", 22, "code")]
     t.assert_equal(shown, doc.texts, "a block fenced text and a block fenced with no name end their first rows with text and with code")
-    t.assert_equal("0:0+22 #{RAISE} 0:17+4 #{LABEL} 2:0+22 #{RAISE} 2:17+4 #{LABEL}", span_names(doc), "each label is in the label group, one cell before the band's right edge")
+    t.assert_equal("0:0+22 #{RAISE} 0:16+4 #{LABEL} 2:0+22 #{RAISE} 2:16+4 #{LABEL}", span_names(doc), "each label is in the label group, ending 2 cells before the band's right edge")
 
     # markdown-reading, scenario "A highlighted block has no label": the
     # tokens a highlighter gave stay over the band.
@@ -106,6 +133,37 @@ module DomainReadingCodeTest
     # line": 70 cells of a 72-cell measure leave no room for the label.
     doc = doc_of("```text\n" + "x" * 70 + "\n```", "unicode", surface_of(80), 0)
     t.assert_equal(["  " + band_row("  ", "x" * 70, 76, "")], doc.texts, "the label gives way to a long first line and the line is drawn whole")
+
+    # markdown-reading, scenario "A code band at 80 columns" and "A code
+    # band at 60, 100, and 160 columns": every band runs from L to R of
+    # its window whatever its widest row, the code from the margin to the
+    # measure end, 2 cells of inset on each side. The first block of the
+    # edge-case document has a line of 141 cells, wider than every window.
+    config = "config = Carat::Config.load(path: \"/etc/carat/caratrc\", strict: true, fallback: Carat::Config::DEFAULTS, on_error: ->(e) { warn(e.message) })"
+    [80, 120, 160].each do |cols|
+      left = left_of(cols)
+      width = right_of(cols) - left + 1
+      edge = right_of(cols) - 2
+      where = "at #{cols} columns"
+      doc = doc_of("```ruby\n" + config + "\n```", "unicode", surface_of(cols), 0)
+      t.assert_equal(2, doc.count, "a block with a line of 141 cells wraps into two rows #{where}")
+      t.assert_equal("0:#{left}+#{width} #{RAISE} 1:#{left}+#{width} #{RAISE} 1:#{left}+1 #{LABEL}", span_names(doc), "a band whose widest row is wider than the window is as wide as any other, the band from #{left} to #{right_of(cols)}, #{where}")
+      t.assert_equal(["  ", "  "], [doc.texts[0].byteslice(doc.texts[0].bytesize - 2, 2), doc.texts[1].byteslice(doc.texts[1].bytesize - 2, 2)], "a full row and a wrapped row leave the 2 cells after the measure end empty #{where}")
+      t.assert_equal([left + width, left + width], [doc.texts[0].length, doc.texts[1].length], "no row of the band is wider than the band #{where}")
+      t.assert_equal("  ", doc.texts[0].byteslice(left, 2), "the 2 cells in front of the code of the first row are empty #{where}")
+
+      doc = doc_of("```sh\necho one\n```\n\n```json\n{\"theme\": \"carat-dark\"}\n```\n\n```\nplain text in a fence\nsecond line\n```", "unicode", surface_of(cols), 0)
+      shown = [band_text(cols, "echo one", "sh"), "", band_text(cols, "{\"theme\": \"carat-dark\"}", "json"), "", band_text(cols, "plain text in a fence", "code"), band_text(cols, "second line", "")]
+      t.assert_equal(shown, doc.texts, "a label ends at the measure end e = #{edge}, the band's last cell less 2, on the first row only #{where}")
+      t.assert_equal("0:#{left}+#{width} #{RAISE} 0:#{edge - 1}+2 #{LABEL} 2:#{left}+#{width} #{RAISE} 2:#{edge - 3}+4 #{LABEL} 4:#{left}+#{width} #{RAISE} 4:#{edge - 3}+4 #{LABEL} 5:#{left}+#{width} #{RAISE}", span_names(doc), "the labels sh, json, and code are in the label group at the measure end #{where}")
+    end
+
+    # markdown-reading, scenario "The label gives way to a long first
+    # line": the label needs 2 cells between the code and itself. At 80
+    # columns a label of 4 cells starts at cell 72: a code of 66 cells,
+    # ending at cell 69, leaves 2, a code of 67 leaves 1.
+    doc = doc_of("```text\n" + "x" * 66 + "\n```\n\n```text\n" + "x" * 67 + "\n```", "unicode", surface_of(80), 0)
+    t.assert_equal([band_text(80, "x" * 66, "text"), "", band_text(80, "x" * 67, "")], doc.texts, "a label keeps 2 cells between itself and the code, and gives way to a code that leaves 1")
 
     # markdown-reading, requirement "The reading view draws fenced code as
     # a band": no row above or below, and the rows past row_limit stay out.
