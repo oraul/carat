@@ -43,8 +43,8 @@ module PluginsContainerRequestsTest
     # Returns the manifest.
     # @rbs skip
     def manifest
-      names = ["list", "start", "stop", "restart", "verb", "option", "cancel", "many"]
-      keys = ["l", "s", "t", "r", "v", "o", "c", "m"]
+      names = ["list", "start", "stop", "restart", "verb", "option", "cancel", "many", "both"]
+      keys = ["l", "s", "t", "r", "v", "o", "c", "m", "b"]
       actions = {}
       lines = []
       at = 0
@@ -78,6 +78,7 @@ module PluginsContainerRequestsTest
       when "option" then note(host.control_container("start", "--all"))
       when "cancel" then note(host.cancel_task(@target > 0 ? @target : @last))
       when "many" then many(host)
+      when "both" then both(host)
       end
     end
 
@@ -103,6 +104,13 @@ module PluginsContainerRequestsTest
         i += 1
       end
       @responses << "accepted #{accepted}: #{last}"
+    end
+
+    # Asks for the list and cancels it before the port's next tick.
+    #: (Carat::PluginApi::Host) -> void
+    def both(host)
+      note(host.list_containers)
+      note(host.cancel_task(@last))
     end
 
     #: (Carat::PluginApi::Response) -> void
@@ -186,6 +194,7 @@ module PluginsContainerRequestsTest
     boxer = Boxer.new("boxer", "x")
     thief = Boxer.new("thief", "y")
     h = editor(boxer, thief)
+    h.containers.hold
     h.type(" xl")
     mine = boxer.responses[0].to_s.sub("ok ", "").to_i
     thief.target = mine
@@ -193,10 +202,14 @@ module PluginsContainerRequestsTest
     t.assert_equal(["failed No task #{mine}"], thief.responses, "another plugin's request id is refused")
     h.type(" xc")
     t.assert_equal(["ok #{mine}"], [boxer.responses[1]], "the plugin's own request is cancelled")
+    h.containers.release
     h.wait
-    t.assert_equal([[], ["list "]], [boxer.seen, h.containers.cancelled], "a cancelled request delivers nothing and the port's task is cancelled")
+    t.assert_equal([], boxer.seen, "a request cancelled while the port holds it delivers nothing")
     h.type(" xc")
     t.assert_equal("failed No task #{mine}", boxer.responses[2], "a request cancelled once is refused the second time")
+    h.type(" xb")
+    h.wait
+    t.assert_equal([[], ["list "]], [boxer.seen, h.containers.cancelled], "a request cancelled before its tick delivers nothing and the port's task is cancelled")
 
     # Scenario "A plugin holds at most 16 container requests".
     boxer = Boxer.new("boxer", "x")

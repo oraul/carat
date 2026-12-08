@@ -10,7 +10,8 @@ ok   no call, no task, and no result for a refusal
 ok   a failure reaches on_task as a result that is not ok
 ok   another plugin's request id is refused
 ok   the plugin's own request is cancelled
-ok   a cancelled request delivers nothing and the port's task is cancelled
+ok   a request cancelled while the port holds it delivers nothing
 ok   a request cancelled once is refused the second time
+ok   a request cancelled before its tick delivers nothing and the port's task is cancelled
 ok   a plugin holds at most 16 container requests
-plugins_container_requests: 15 passed, 0 failed
+plugins_container_requests: 16 passed, 0 failed
