@@ -59,6 +59,7 @@ module DomainThemeCursorLineTest
     dark = S.find("carat-dark", "theme", "")
     light = S.find("carat-light", "theme", "")
 
+    # color-themes, scenario "The cursor line has an index of its own at 256 colours".
     # The CURSOR_LINE rows of the two palettes: the 24-bit color and the
     # 16-color index as before, the 256 index given.
     t.assert_equal(["27231f,233,-1", "f1ebe2,230,-1"], [row(S::CARAT_DARK, S::CURSOR_LINE), row(S::CARAT_LIGHT, S::CURSOR_LINE)], "the cursor line rows give 233 and 230 at 256 colors, 24 bits and 16 colors unchanged")

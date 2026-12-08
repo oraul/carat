@@ -116,11 +116,11 @@ module UseCasesReadingPositionTest
     d.type("<Space>dr")
     t.assert_equal(["notes.md", [9, 0]], [d.buffer.path, d.cursor], "toggling back puts the cursor on the row's source line, column 0")
 
-    # markdown-reading, scenario "A toggle lands on a pad row and back on
-    # its fence line": the opening fence line opens the view on the fill
-    # row above the code, the closing fence line on the one below it, a
-    # code line on its own row, and a toggle back from a fill row puts the
-    # cursor on its fence line.
+    # markdown-reading, scenario "A toggle lands on a pad row and back on its fence line":
+    # the opening fence line opens the view on the fill row above the
+    # code, the closing fence line on the one below it, a code line on its
+    # own row, and a toggle back from a fill row puts the cursor on its
+    # fence line.
     fenced = ["# Notes", "", "text", "", "```ruby", "x = 1", "y = 2", "```", "", "tail"].join("\n")
     above = session("notes.md", fenced)
     above.type("5G<Space>dr")

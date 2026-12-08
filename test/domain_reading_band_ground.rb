@@ -189,6 +189,29 @@ module DomainReadingBandGroundTest
       end
     end
 
+    # markdown-reading, scenario "A pad row is a row of the band": the
+    # cursor stepped with j over the top fill row, the code rows, and the
+    # bottom fill row stands on each in turn, every cell of the row from the
+    # band's first to its last column keeping BAND with no cursor-line tint.
+    pads = page(24, 80, true, false)
+    first = line_of(pads) - 1
+    pads.type("#{first + 1}G")
+    top = band_row(pads) - 1
+    off = []
+    stepped = []
+    7.times do |i|
+      stepped << pads.state.window.cursor.row
+      c = band_first(80)
+      while c <= band_last(80)
+        shown = dark.bg(pads.frame.cell(top + i, c).hl)
+        off << "#{top + i},#{c}" if shown != dark.bg(H::MARKUP_RAISE)
+        c += 1
+      end
+      pads.type("j")
+    end
+    t.assert_equal([first, first + 1, first + 2, first + 3, first + 4, first + 5, first + 6], stepped, "j steps through the top fill row, the five code rows, and the bottom fill row")
+    t.assert_equal([], off, "every cell of each of the seven rows is on BAND with the cursor line on")
+
     # A token is drawn on the band ground at 16 colors as the group itself.
     t.assert_equal([dark.bg16(H::KEYWORD), dark.fg16(H::KEYWORD)], [dark.bg16(H::KEYWORD + H::BAND_LAYER), dark.fg16(H::KEYWORD + H::BAND_LAYER)], "at 16 colors a band's token is its group")
 

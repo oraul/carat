@@ -63,9 +63,9 @@ module DomainReadingBandPadsTest
   def self.main
     t = Carat::Testing.new("domain_reading_band_pads")
 
-    # markdown-reading, scenario "A band has a fill row above and below its
-    # code": the page-ground blank row before and after the band stays, and
-    # the band's columns are the same on every row.
+    # markdown-reading, scenario "A band has a fill row above and below its code":
+    # the page-ground blank row before and after the band stays, and the
+    # band's columns are the same on every row.
     doc = doc_of("a\n\n```\nb\n```\n\nc", surface_of(80, true))
     pad = " " * 78
     t.assert_equal(7, doc.count, "a block of one code row has a fill row above and one below, 7 rows in all")
@@ -87,7 +87,9 @@ module DomainReadingBandPadsTest
     t.assert_equal([8, "", "", true], [doc.count, doc.texts[5], doc.texts[6], doc.texts[7].include?("Head")], "a paragraph, a band, and a level-two heading: one blank row, the band with its fill rows, two blank rows")
     t.assert_equal([2, 4], fills(doc), "the fill rows are the rows above and below the code row")
 
-    # No band, no fill row: the plain drawing keeps its rhythm.
+    # markdown-reading, scenario "No pad row without colour": a surface
+    # with no band, as at 16 colours and under NO_COLOR, draws no fill row,
+    # and the plain drawing keeps its rhythm.
     doc = doc_of("para\n\n```\nx\n```\n\n## Head", surface_of(80, false))
     t.assert_equal([[], 6], [fills(doc), doc.count], "a surface with no band draws no fill row")
 
