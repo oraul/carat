@@ -44,6 +44,8 @@ module Carat
         # The cells between two columns of a row.
         GAP = 2
         ELLIPSIS = "…"
+        # The code column's cells the path column leaves it when it can.
+        CODE_LEAST = 16
         # The mark of a row that is not the highlighted one, the cells of
         # MARK_WIDTH; a kept row starts with it.
         BLANK = "  "
@@ -307,11 +309,14 @@ module Carat
 
         # The cells of the path column in a list width cells wide: the
         # widest path of the rows, at most a third of the list's text, and
-        # one cell at least.
+        # less when the code would get fewer than CODE_LEAST cells, the
+        # path giving way first, never under its cut mark and one cell.
         #: (Integer) -> Integer
         def path_room(width)
           room = (width - MARK_WIDTH) / 3
-          room = 1 if room < 1
+          left = width - MARK_WIDTH - GAP - @number_width - GAP - CODE_LEAST
+          room = left if left < room
+          room = 2 if room < 2
           @path_width < room ? @path_width : room
         end
 
