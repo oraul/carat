@@ -1553,6 +1553,7 @@ Rules: CLAUDE.md Hard rules and docs/conventions.md Commands.
 - `tools/architecture_map_test.sh`
 - `tools/async_port_test.sh`
 - `tools/backlog_sweeps_sprint_test.sh`
+- `tools/code_band_docs_test.sh`
 - `tools/code_band_plan_test.sh`
 - `tools/commit_subject_guard_test.sh`
 - `tools/git_sprint_test.sh`

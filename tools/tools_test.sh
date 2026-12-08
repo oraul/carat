@@ -2328,6 +2328,13 @@ mkdir -p "$work/code_band_plan"
 expect "code band plan: a directory without the sprint fails the where group" 1 "^fail: task 3's Where does not say: " sh -c 'cd "$1" && sh "$2" where' _ "$work/code_band_plan" "$here/code_band_plan_test.sh"
 expect "code band plan: a directory without the sprint fails the step group" 1 "^fail: task 4's Accepted when does not say: " sh -c 'cd "$1" && sh "$2" step' _ "$work/code_band_plan" "$here/code_band_plan_test.sh"
 
+# The code band docs test (tools/code_band_docs_test.sh): an
+# unknown group is refused, and a directory without design.md fails the design group.
+expect "code band docs: an unknown group is refused" 2 "^unknown group: nope$" sh "$here/code_band_docs_test.sh" nope
+mkdir -p "$work/code_band_docs"
+expect "code band docs: a directory without design.md fails the design group" 1 "^fail: the reading view line does not say: " sh -c 'cd "$1" && sh "$2" design' _ "$work/code_band_docs" "$here/code_band_docs_test.sh"
+expect "code band docs: every group of the test has a refusal row here" 0 "^none missing$" sh -c 'out=; for g in $(sed -n "s/^# Usage: .*groups: //p" "$1/code_band_docs_test.sh"); do grep -q "fails the $g group" "$1/tools_test.sh" || out="$out $g"; done; echo "${out:-none missing}"' _ "$here"
+
 # The Glass warm look's wording test (tools/glass_warm_docs_test.sh): an
 # unknown group is refused, and a directory without docs/design.md fails the design group.
 expect "glass warm docs: an unknown group is refused" 2 "^unknown group: nope$" sh "$here/glass_warm_docs_test.sh" nope
