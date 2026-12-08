@@ -10,7 +10,7 @@
 
 ## 3. The split and the left cut (sprint tasks 3 and 4)
 
-- [ ] 3.1 Give the finder and grep list a third of the frame [sprint 3] (test: make test-one T=test/editor_finder_thirds.rb)
+- [x] 3.1 Give the finder and grep list a third of the frame [sprint 3] (test: make test-one T=test/editor_finder_thirds.rb)
 - [ ] 3.2 Let grep's path column give way before its code gets fewer than 16 cells [sprint 3] (test: make test-one T=test/editor_finder_grep_room.rb)
 - [ ] 3.3 Cut finder paths from the left, at a / when the tail fits [sprint 4] (test: make test-one T=test/editor_finder_left_cut.rb)
 
