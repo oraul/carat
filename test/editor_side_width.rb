@@ -58,6 +58,7 @@ module EditorSideWidthTest
 
     # Scenario: The plugin API is 2.21 (the scenario's name; it reads 2.23 now).
     t.assert_equal("2.23", API::VERSION, "the plugin API is 2.23")
+    t.assert_equal(24, API::MINOR, "the plugin API's minor is 24")
 
     t.finish
   end
