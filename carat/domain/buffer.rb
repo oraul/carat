@@ -390,6 +390,17 @@ module Carat
         blanks
       end
 
+      # Whether a row of a reading view, whose text is given, draws no
+      # text: nothing but blanks (a fill row of a band, a blank row of the
+      # page), so no match may start in it and a search passes it without a
+      # scan. False in every other buffer.
+      #: (Integer, String) -> bool
+      def blank_row?(row, text)
+        return false unless reading?
+        figure = row < figures.length && figures[row]
+        Buffer.lo_edge(text, figure) >= Buffer.hi_edge(text)
+      end
+
       # The column a match of a reading view's row may not start at or
       # after: where the blanks that end the row (its padding) begin.
       #: (String) -> Integer

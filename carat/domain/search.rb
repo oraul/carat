@@ -20,7 +20,8 @@ module Carat
     # character, which has exactly the line's characters. In a reading
     # view a match must start inside what its row draws (Buffer#drawn?): not in
     # the blanks before or after the row's text, nor on the mark of a
-    # wrapped code row.
+    # wrapped code row, and a row that draws nothing (Buffer#blank_row?, a
+    # fill row of a band) is passed without a scan.
     module Search
       REPLACEMENT = "\u{FFFD}"
 
@@ -150,6 +151,7 @@ module Carat
       # does.
       #: (SearchPattern, String, Integer, Integer, SearchBudget, Buffer, Integer) -> Integer
       def self.last_before(pattern, text, length, limit, budget, buffer, row)
+        return -1 if buffer.blank_row?(row, text)
         last = -1
         from = 0
         while from < limit
@@ -177,7 +179,7 @@ module Carat
         while at < lines
           text = searchable(buffer.line(at))
           length = text.length
-          from = 0
+          from = buffer.blank_row?(at, text) ? length + 1 : 0
           while from <= length
             found = match_at(pattern, text, length, from, budget)
             return [0, 0] if budget.stopped
@@ -223,7 +225,7 @@ module Carat
         while true
           text = searchable(buffer.line(at))
           length = text.length
-          found = match_at(pattern, text, length, from, budget)
+          found = buffer.blank_row?(at, text) ? nil : match_at(pattern, text, length, from, budget)
           while !found.nil? && ((!wrapped && at == row && resting_col(found.begin(0), length) <= col) || !buffer.drawn?(at, text, found.begin(0)))
             found = match_at(pattern, text, length, found.begin(0) + 1, budget)
           end
