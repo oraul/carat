@@ -4,7 +4,7 @@
 
 - [x] 1.1 Hold a container's id, name, image, and state as one value and check an id is 12 to 64 hexadecimal digits [sprint 1] (test: make test-one T=test/domain_container.rb)
 - [x] 1.2 Read container.command from the shipped and user files and refuse it in a project file [sprint 1] (test: make test-one T=test/domain_container_config.rb)
-- [ ] 1.3 Define the ContainerPort, its listener, and the FakeContainers double [sprint 1] (test: make test-one T=test/doubles_fake_containers.rb)
+- [x] 1.3 Define the ContainerPort, its listener, and the FakeContainers double [sprint 1] (test: make test-one T=test/doubles_fake_containers.rb)
 - [ ] 1.4 List containers through the one adapter for a user's command, docker, or podman [sprint 1] (test: make test-one T=test/adapters_command_containers.rb)
 - [ ] 1.5 Answer that no container tool was found and run nothing [sprint 1] (test: make test-one T=test/adapters_command_containers_missing.rb)
 - [ ] 1.6 Start, stop, restart, and stream logs with the id after a double dash [sprint 1] (test: make test-one T=test/adapters_command_container_actions.rb)
