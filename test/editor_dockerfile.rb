@@ -76,8 +76,8 @@ module EditorDockerfileTest
     files.put("build.sh", "FROM a\n")
     files.put("a.rb", "def go\n")
 
-    # Scenario "The tokenizer colors a line of each kind" and "A
-    # continuation and a here-document carry their state".
+    # Scenario "The tokenizer colors a line of each kind".
+    # Scenario "A continuation and a here-document carry their state".
     h = editor(files, Carat::Plugins::Registry.all)
     h.open("Dockerfile")
     t.assert_equal("dockerfile", h.buffer.filetype, "a Dockerfile is of the dockerfile filetype")
