@@ -40,3 +40,7 @@
 
 - [x] 5.1 A hung container tool leaves a list unfinished with no deadline (finding: A hung container tool leaves a list unfinished with no deadline) [review] (test: make test-one T=test/adapters_container_listing_deadline.rb)
 - [x] 5.2 Panel columns are cut and padded by characters, not display cells (finding: Panel columns are cut and padded by characters, not display cells) [review] (test: make test-one T=test/editor_containers_cells.rb)
+
+## 6. Review round 1.2 (findings)
+
+- [ ] 6.1 A followed logs job outlives its plugin when the plugin is disabled (finding: A followed logs job outlives its plugin when the plugin is disabled) [review] (test: make test-one T=test/plugins_container_requests_disable.rb)

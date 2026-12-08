@@ -1,0 +1,4 @@
+ok   the plugin follows the logs and holds a list
+ok   a disabled plugin's logs job and list are cancelled on the async port
+ok   a deactivated plugin's logs job is cancelled as the editor ends
+plugins_container_requests_disable: 3 passed, 0 failed

@@ -27,6 +27,10 @@ API 2.25 SHALL give a plugin two host requests: `list_containers` and `control_c
 - **WHEN** a plugin asks for a seventeenth request while sixteen are in flight
 - **THEN** the response fails with "Too many tasks"
 
+#### Scenario: A plugin that is disabled or deactivated has its container work cancelled
+- **WHEN** a plugin with a container request or a followed logs job in flight is disabled or deactivated
+- **THEN** the async port's task of each is cancelled, the logs view appends nothing more, and the plugin holds no request
+
 #### Scenario: The plugin API is 2.25
 - **WHEN** the host's API version is read
 - **THEN** it is 2.25, which adds `list_containers`, `control_container`, and `follow_container_logs` to 2.24's `FloatFrame#step`, and a plugin written against an older 2.x still loads

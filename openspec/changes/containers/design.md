@@ -25,3 +25,4 @@ The sprint file gives four tasks in the user's order. The process port already r
 
 - `ProcessPort` gains `installed?`: every double and driver of the port answers it (FakeProcesses by its installed commands).
 - A listing past 1 MiB is cut and its child killed, with a failure the panel shows.
+- A plugin that is disabled or deactivated has its container work cancelled: `PluginRegistry` cancels the plugin's tasks of `PluginTasks` and then asks its `PluginWork` to do the same. `PluginWork` is a base with a no-op `cancel_all(owner)`, kept in a file of its own so the registry names no use case that requires the router; `ContainerRequests` is a `PluginWork` and cancels each request and each logs view of the plugin on the async port and stops it, and `PluginHost` hands it to the registry.
