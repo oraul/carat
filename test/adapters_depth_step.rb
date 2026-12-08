@@ -176,17 +176,18 @@ module AdaptersDepthStepTest
     # Closing the float takes the step with it.
     t.assert_equal("none", shaded(session(36, 120, "<Space>ff<Esc>"), 36, 120), "Closing the finder draws no step")
 
-    # The palette takes the cells of the step back where none is drawn: at
+    # The palette takes the column of the step back where none is drawn: at
     # 16 colors and under NO_COLOR its width, where it is the screen's room
-    # less the step and not capped, is one cell more, and its rows as its
-    # room allows; where capped (120, 160) it is as it was, and nothing is
-    # in the SHADOW group at those depths.
+    # less the step and not capped, is one cell more; its rows are as they
+    # were, since the place's last row already holds its box; where capped
+    # (120, 160) it is as it was; and nothing is in the SHADOW group at
+    # those depths.
     depth = Carat::Domain::ColorDepth
     t.assert_equal([[1, 78, 2, 19], [13, 106, 2, 19], [33, 126, 2, 19]], [palette_box(session_at(24, 80, depth::COLORS_256, false, "<Space>p")), palette_box(session_at(36, 120, depth::COLORS_256, false, "<Space>p")), palette_box(session_at(48, 160, depth::COLORS_256, false, "<Space>p"))], "At 256 colors the palette's box ends on column 77 at 80 and is as it was where capped")
     t.assert_equal([[1, 79, 2, 19], [13, 106, 2, 19], [33, 126, 2, 19]], [palette_box(session_at(24, 80, depth::COLORS_16, false, "<Space>p")), palette_box(session_at(36, 120, depth::COLORS_16, false, "<Space>p")), palette_box(session_at(48, 160, depth::COLORS_16, false, "<Space>p"))], "At 16 colors the palette's box ends on column 78 at 80 and is as it was where capped")
     t.assert_equal([[1, 79, 2, 19], [13, 106, 2, 19], [33, 126, 2, 19]], [palette_box(session_at(24, 80, depth::TRUECOLOR, true, "<Space>p")), palette_box(session_at(36, 120, depth::TRUECOLOR, true, "<Space>p")), palette_box(session_at(48, 160, depth::TRUECOLOR, true, "<Space>p"))], "Under NO_COLOR the palette's box ends on column 78 at 80 and is as it was where capped")
     t.assert_equal(["none", "none"], [shaded(session_at(24, 80, depth::COLORS_16, false, "<Space>p"), 24, 80), shaded(session_at(24, 80, depth::TRUECOLOR, true, "<Space>p"), 24, 80)], "The palette draws no step at 16 colors and under NO_COLOR")
-    t.assert_equal([[1, 78, 2, 14], [1, 79, 2, 15]], [palette_box(session_at(16, 80, depth::COLORS_256, false, "<Space>p")), palette_box(session_at(16, 80, depth::COLORS_16, false, "<Space>p"))], "On a short screen the palette has one more row where no step is drawn")
+    t.assert_equal([[1, 78, 2, 14], [1, 79, 2, 14]], [palette_box(session_at(16, 80, depth::COLORS_256, false, "<Space>p")), palette_box(session_at(16, 80, depth::COLORS_16, false, "<Space>p"))], "On a short screen the palette keeps its rows and gains the column where no step is drawn")
 
     t.finish
   end

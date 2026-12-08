@@ -19,5 +19,5 @@ ok   At 256 colors the palette's box ends on column 77 at 80 and is as it was wh
 ok   At 16 colors the palette's box ends on column 78 at 80 and is as it was where capped
 ok   Under NO_COLOR the palette's box ends on column 78 at 80 and is as it was where capped
 ok   The palette draws no step at 16 colors and under NO_COLOR
-ok   On a short screen the palette has one more row where no step is drawn
+ok   On a short screen the palette keeps its rows and gains the column where no step is drawn
 adapters_depth_step: 22 passed, 0 failed

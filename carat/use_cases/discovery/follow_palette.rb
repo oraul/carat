@@ -37,7 +37,9 @@ module Carat
     # selected entry's name is the float's footer, dim on the bottom
     # edge, and no other name shows.
     # The float is one column narrower and one row shorter than its place,
-    # which holds the depth step the painter draws under it (STEP).
+    # which holds the depth step the painter draws under it (STEP), where it
+    # draws one: at 16 colors and under NO_COLOR the float takes the step's
+    # column back, its rows staying within the place.
     # Every row stands on the anatomy of the list floats (design section
     # 9): the pad cell the painter keeps, then INSET cells (SPACE) kept
     # for the selected row's bar, which the painter draws in the first of
@@ -145,9 +147,10 @@ module Carat
       #: (Domain::EditorState) -> void
       def show(state)
         palette = @palette
+        step = state.depth_step ? STEP : 0
         room = state.screen_rows - 6
         return if room < QUERY_ROWS + 1 || state.screen_cols < 8
-        width = Domain::FloatWindow.text_room(state.screen_cols, state.options.winborder) - STEP
+        width = Domain::FloatWindow.text_room(state.screen_cols, state.options.winborder) - step
         width = MAX_WIDTH if width > MAX_WIDTH
         matches = palette.matches
         list = matches.length
