@@ -8,7 +8,9 @@ require_relative "../carat/testing"
 # The lists of the reading view (markdown-reading, requirements "The
 # reading view draws bullets and tasks with faint marks" and "The reading
 # view right-aligns the numbers of an ordered list"): faint bullets,
-# nested levels, hanging numbers, and task lists.
+# nested levels, hanging numbers, and task lists; and the fenced block
+# of a list item (requirement "The reading view draws fenced code as a
+# padded band"), a band from 2 cells left of the item's text column.
 module DomainReadingListsTest
   D = Carat::Domain
 
@@ -36,6 +38,44 @@ module DomainReadingListsTest
       i += 4
     end
     out.join(" ")
+  end
+
+  # The rows of a text on the reading surface of a window cols wide, as the
+  # reading view draws them.
+  def self.read(text, cols)
+    surface = D::DocsSurface.reading(cols, true)
+    raw = D::MarkdownText::READING_RAW_LIMIT
+    limit = D::MarkdownText::READING_ROW_LIMIT
+    D::MarkdownText.wrap(D::MarkdownText.parse(text, "unicode", raw, limit, surface), "unicode", limit, surface)
+  end
+
+  # The margin in a window cols wide (80, 120, and 160 columns).
+  def self.margin_of(cols)
+    return 4 if cols == 80
+    cols == 120 ? 24 : 44
+  end
+
+  # The band's first cell of a top-level block: the margin less 2.
+  def self.left_of(cols)
+    margin_of(cols) - 2
+  end
+
+  # The band's last cell: min(W - 3, m + M + 1), M the measure.
+  def self.right_of(cols)
+    return 77 if cols == 80
+    cols == 120 ? 97 : 117
+  end
+
+  # A row of the band of a list item's block in a window cols wide: the
+  # band starts shift cells right of a top-level band (the item's text
+  # column less the margin), 2 cells of inset, the code, and the label
+  # ending at the measure end when there is one, 2 cells of inset after
+  # it, else spaces to the band's last cell.
+  def self.item_row(cols, shift, code, label)
+    right = right_of(cols)
+    row = " " * (left_of(cols) + shift) + "  " + code
+    return row + " " * (right + 1 - row.length) if label.empty?
+    row + " " * (right - 1 - label.length - row.length) + label + "  "
   end
 
   # The rows and the spans of a document at 40 cells, joined with " / ".
@@ -123,6 +163,43 @@ module DomainReadingListsTest
     ]) do |text|
       floated(text)
     end
+
+    # markdown-reading, scenario "A code block in a list item stands on
+    # the item's column": the band runs from the item's text column less
+    # 2 to the band's last cell, its code on the text column, the label at
+    # the measure end.
+    block = "- a list item that holds a block:\n\n  ```sh\n  make test-one T=test/domain_motion.rb\n  ```\n\n- the next item"
+    [80, 120, 160].each do |cols|
+      margin = margin_of(cols)
+      doc = read(block, cols)
+      shown = [" " * margin + "\u2022  a list item that holds a block:", "", item_row(cols, 3, "make test-one T=test/domain_motion.rb", "sh"), "", " " * margin + "\u2022  the next item"]
+      t.assert_equal(shown, doc.texts, "the block of a list item has its code on the item's text column, 3 cells in, at #{cols} columns")
+      width = right_of(cols) - left_of(cols) - 2
+      t.assert_equal([left_of(cols) + 3, width, D::Highlight::MARKUP_RAISE, right_of(cols) - 3, 2, D::Highlight::MARKUP_BAND_LABEL], doc.tokens_of(2), "its band runs from the column 2 cells left of the item's text to the band's last cell, the label at the measure end, at #{cols} columns")
+    end
+
+    # The item's indent is stripped from every code row up to the fence
+    # line's own indent, deeper indentation stays.
+    doc = read("- item\n\n  ```ruby\n  def a\n    b\n  end\n  ```", 80)
+    t.assert_equal([" " * 4 + "\u2022  item", "", item_row(80, 3, "def a", "ruby"), item_row(80, 3, "  b", ""), item_row(80, 3, "end", "")], doc.texts, "the item's indent is stripped from every code row, a deeper indent stays")
+
+    # A fence reads as one up to 3 spaces of indent (fence?), so a block
+    # under a nested item, which stands in the top item's text, belongs to
+    # the top item, as does one under an ordered item.
+    doc = read("- a\n  - b\n\n  ```sh\n  echo\n  ```", 80)
+    t.assert_equal([" " * 4 + "\u2022  a", " " * 7 + "\u25E6  b", "", item_row(80, 3, "echo", "sh")], doc.texts, "a block under a nested item stands on the top item's text column")
+    doc = read("1. step\n\n   ```sh\n   x\n   ```", 80)
+    t.assert_equal([" " * 4 + "1. step", "", item_row(80, 3, "x", "sh")], doc.texts, "a block under an ordered item stands on its text column")
+    t.assert_equal([5, 73, D::Highlight::MARKUP_RAISE, 74, 2, D::Highlight::MARKUP_BAND_LABEL], doc.tokens_of(2), "its band starts 2 cells left of that column")
+
+    # A fence with no indent after a list is no item's block.
+    doc = read("- a\n\n```sh\nx\n```", 80)
+    t.assert_equal([" " * 4 + "\u2022  a", "", item_row(80, 0, "x", "sh")], doc.texts, "a block that is not indented after a list stands on the page's own band")
+
+    # A wrapped row of a list item's block hangs from the text column, its
+    # room the cells to the measure end.
+    doc = read("- a\n\n  ```\n  " + "x" * 90 + "\n  ```", 80)
+    t.assert_equal([" " * 4 + "\u2022  a", "", item_row(80, 3, "x" * 69, ""), " " * 5 + "\u21AA " + "x" * 21 + " " * 50], doc.texts, "a row wider than the item's room wraps at the measure end, its continuation under the mark at the band's first cell")
 
     t.finish
   end
