@@ -386,6 +386,18 @@ module Carat
         @float_painter.plain = value
       end
 
+      # The split cell after a winbar, unless it is a sidebar's edge: a cell
+      # of the sidebar layer, not of the band layer that follows it in the
+      # ids. Public for the test of that guard.
+      #: (Domain::Frame, Integer, Integer, Integer, bool) -> void
+      def paint_split_cell(frame, row, col, vertical, reading)
+        return if col >= frame.cols
+        hl = frame.hl_at(row, col)
+        return if hl >= Domain::Highlight::SIDEBAR_LAYER && hl < Domain::Highlight::BAND_LAYER
+        group = reading ? Domain::Highlight::WINDOW_SEPARATOR : Domain::Highlight::WINDOW_SEPARATOR + Domain::Highlight::SIDEBAR_LAYER
+        frame.put_code(row, col, vertical, 1, group)
+      end
+
       private
 
       # Keeps two frames of the size, allocating both anew when it changes;
@@ -820,14 +832,6 @@ module Carat
           end
           id += 1
         end
-      end
-
-      # The split cell after a winbar, unless it is a sidebar's edge.
-      #: (Domain::Frame, Integer, Integer, Integer, bool) -> void
-      def paint_split_cell(frame, row, col, vertical, reading)
-        return if col >= frame.cols || frame.hl_at(row, col) >= Domain::Highlight::SIDEBAR_LAYER
-        group = reading ? Domain::Highlight::WINDOW_SEPARATOR : Domain::Highlight::WINDOW_SEPARATOR + Domain::Highlight::SIDEBAR_LAYER
-        frame.put_code(row, col, vertical, 1, group)
       end
 
       #: (Domain::Frame, Domain::Slot, Domain::Window, Integer, String) -> void

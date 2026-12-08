@@ -199,6 +199,7 @@ ok   a segment of priority 5 is dropped before the position
 ok   the bar follows the current window to the scratch title
 ok   the side window has no line numbers while the file window keeps them
 ok   its one-cell sign column still shows
+ok   a band-layer id in the split cell does not keep it from being drawn, a sidebar-layer id does
 ok   A sidebar beside the editor draws no separator glyph: a blank cell of the sidebar's layer, the editor's own gutter after it
 ok   the sidebar's text and blank rows are in its layer, the editor's rows past the end are not
 ok   the current sidebar's cursor row is a selected row on the sidebar's layer, never lifted twice, its other rows on the sidebar's
@@ -316,4 +317,4 @@ ok   the title is in the title tone on the cursor line and the code band spans c
 ok   the status bar's pill is in its mode's group, reading and All in StatusLineDim
 ok   the file name is shown once and [reading] never
 ok   with breadcrumbs never a reading view shows no winbar and no blank row
-adapters_frame_presenter: 318 passed, 0 failed
+adapters_frame_presenter: 319 passed, 0 failed
