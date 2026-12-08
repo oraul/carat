@@ -1219,6 +1219,7 @@ Rules: docs/conventions.md Testing.
 - `test/editor_finder_grep_preview.rb`
 - `test/editor_finder_grep_stream.rb`
 - `test/editor_finder_groups.rb`
+- `test/editor_finder_preview_cut.rb`
 - `test/editor_finder_rows.rb`
 - `test/editor_grep_cut.rb`
 - `test/editor_grep_number_code.rb`
