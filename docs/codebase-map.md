@@ -792,12 +792,13 @@ Belongs: the one adapter of the container port, a Docker-compatible command line
 
 Stays out: which tool runs (the user's setting, read through the configuration port), the process itself (a driver), and any use case or plugin.
 
-Uses: Async and JSON, Port interfaces
+Uses: Async and JSON, Plugin host, Port interfaces
 
 Rules: `docs/architecture.md`, Adapters; `docs/architecture.md`, Concurrency.
 
 - `carat/adapters/command_containers.rb`: `CommandContainers`
 - `carat/adapters/container_listing.rb`: `ContainerListing`
+- `carat/adapters/container_outcome.rb`: `ContainerOutcome`
 
 ## Drivers
 
