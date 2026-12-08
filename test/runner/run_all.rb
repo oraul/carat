@@ -200,6 +200,7 @@ require_relative "../editor_finder_grep_stream"
 require_relative "../editor_finder_groups"
 require_relative "../editor_finder_preview_cut"
 require_relative "../editor_finder_rows"
+require_relative "../editor_finder_thirds"
 require_relative "../editor_git_panel_notes"
 require_relative "../editor_grep_cut"
 require_relative "../editor_grep_number_code"
@@ -556,6 +557,7 @@ when "editor_finder_grep_stream" then EditorFinderGrepStreamTest.main
 when "editor_finder_groups" then EditorFinderGroupsTest.main
 when "editor_finder_preview_cut" then EditorFinderPreviewCutTest.main
 when "editor_finder_rows" then EditorFinderRowsTest.main
+when "editor_finder_thirds" then EditorFinderThirdsTest.main
 when "editor_git_panel_notes" then EditorGitPanelNotesTest.main
 when "editor_grep_cut" then EditorGrepCutTest.main
 when "editor_grep_number_code" then EditorGrepNumberCodeTest.main
