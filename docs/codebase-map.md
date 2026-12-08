@@ -1170,6 +1170,7 @@ Rules: docs/conventions.md Testing.
 - `test/adapters_diagnostic_selection.rb`
 - `test/domain_theme_background.rb`
 - `test/domain_theme_blue.rb`
+- `test/domain_theme_cursor_line.rb`
 - `test/domain_theme_groups.rb`
 - `test/domain_reading_band_ground.rb`
 - `test/domain_reading_band_pads.rb`

@@ -130,6 +130,7 @@ require_relative "../domain_terminal_background"
 require_relative "../domain_theme"
 require_relative "../domain_theme_background"
 require_relative "../domain_theme_blue"
+require_relative "../domain_theme_cursor_line"
 require_relative "../domain_theme_groups"
 require_relative "../domain_theme_icons"
 require_relative "../domain_theme_roles"
@@ -481,6 +482,7 @@ when "domain_terminal_background" then DomainTerminalBackgroundTest.main
 when "domain_theme" then DomainThemeTest.main
 when "domain_theme_background" then DomainThemeBackgroundTest.main
 when "domain_theme_blue" then DomainThemeBlueTest.main
+when "domain_theme_cursor_line" then DomainThemeCursorLineTest.main
 when "domain_theme_groups" then DomainThemeGroupsTest.main
 when "domain_theme_icons" then DomainThemeIconsTest.main
 when "domain_theme_roles" then DomainThemeRolesTest.main
