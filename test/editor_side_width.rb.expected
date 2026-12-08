@@ -9,5 +9,5 @@ ok   the bottom slot and an unknown side fail
 ok   clamp(cols - 87, 24, 36) over the columns
 ok   the base host answers a failure
 ok   the plugin API is 2.25
-ok   the plugin API's minor is 24
+ok   the plugin API's minor is 25
 editor_side_width: 12 passed, 0 failed
