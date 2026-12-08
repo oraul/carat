@@ -1,0 +1,16 @@
+ok   At 16 colors the finder's boxes span columns 1 to 118 and rows 2 to 32 at 120 by 36
+ok   the joint stays on 40, the code is on 44 and 73 cells wide, the border on 118
+ok   no cell is in the SHADOW group at 16 colors
+ok   Under NO_COLOR the boxes are the same and no cell is in SHADOW
+ok   At 16 colors the boxes span columns 10 to 149 and rows 2 to 44 at 160 by 48
+ok   the joint stays on 57 and the code is 87 cells wide from 61
+ok   Under NO_COLOR at 160 the boxes are the same and no cell is in SHADOW
+ok   At 16 colors the list alone spans columns 1 to 78 and rows 2 to 20 at 80 by 24
+ok   its path text is 72 cells wide and no cell is in SHADOW
+ok   Under NO_COLOR at 80 the list spans the same cells
+ok   <Space>fgneedle has the finder's boxes at 16 colors
+ok   <Space>fb has the finder's boxes at 16 colors
+ok   At 24 bits the boxes end on 117 and 31 and the step is drawn
+ok   At 256 colors the boxes end on 117 and 31 and the step is drawn
+ok   At 256 colors the list alone ends on 77 and 19 at 80 by 24
+editor_finder_step_cells: 15 passed, 0 failed
