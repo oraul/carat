@@ -35,4 +35,4 @@
 ## 7. Review round 2
 
 - [x] 7.1 Comments of band and band_line are laid out raggedly (finding: Comments of band and band_line are laid out raggedly) [review] (test: sh tools/code_band_docs_test.sh layout)
-- [ ] 7.2 test/domain_reading_item_end.rb is listed under Window tests (finding: test/domain_reading_item_end.rb is listed under Window tests) [review] (test: sh tools/code_band_docs_test.sh map)
+- [x] 7.2 test/domain_reading_item_end.rb is listed under Window tests (finding: test/domain_reading_item_end.rb is listed under Window tests) [review] (test: sh tools/code_band_docs_test.sh map)
