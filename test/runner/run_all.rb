@@ -194,6 +194,7 @@ require_relative "../editor_explorer_git_reroot"
 require_relative "../editor_finder"
 require_relative "../editor_finder_grep"
 require_relative "../editor_finder_grep_cancel"
+require_relative "../editor_finder_grep_dedent"
 require_relative "../editor_finder_grep_preview"
 require_relative "../editor_finder_grep_stream"
 require_relative "../editor_finder_groups"
@@ -549,6 +550,7 @@ when "editor_explorer_git_reroot" then EditorExplorerGitRerootTest.main
 when "editor_finder" then EditorFinderTest.main
 when "editor_finder_grep" then EditorFinderGrepTest.main
 when "editor_finder_grep_cancel" then EditorFinderGrepCancelTest.main
+when "editor_finder_grep_dedent" then EditorFinderGrepDedentTest.main
 when "editor_finder_grep_preview" then EditorFinderGrepPreviewTest.main
 when "editor_finder_grep_stream" then EditorFinderGrepStreamTest.main
 when "editor_finder_groups" then EditorFinderGroupsTest.main
