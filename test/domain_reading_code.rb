@@ -34,7 +34,7 @@ module DomainReadingCodeTest
     out = []
     i = 0
     while i + 3 < quads.length
-      out << "#{quads[i]}:#{quads[i + 1]}+#{quads[i + 2]} #{D::Highlight.name_of(quads[i + 3])}"
+      out << "#{quads[i]}:#{quads[i + 1]}+#{quads[i + 2]} #{D::Highlight.name_of(D::Highlight.base(quads[i + 3]))}"
       i += 4
     end
     out.join(" ")

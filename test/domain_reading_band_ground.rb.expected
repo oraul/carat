@@ -21,4 +21,64 @@ ok   light raise on the cursor line
 ok   carat-dark and carat-light tint the cursor line apart from BAND
 ok   carat-dark: the label is held to 3:1 on BAND at 24 bits and 256 colors
 ok   carat-light: the label is held to 3:1 on BAND at 24 bits and 256 colors
-domain_reading_band_ground: 23 passed, 0 failed
+ok   BAND is #2a2622 and #f2ede5, 235 and 255 at 256 colors
+ok   80 columns, cursor line off: the block is on the screen
+ok   80 columns, cursor line off: carat-dark at 24 bits: every cell of the block's rows is on BAND
+ok   80 columns, cursor line off: carat-dark: the cell of def keeps its group's foreground and attributes
+ok   80 columns, cursor line off: carat-dark at 256 colors: every cell of the block's rows is on BAND
+ok   80 columns, cursor line off: carat-dark: the cell of def keeps its group's foreground and attributes
+ok   80 columns, cursor line off: carat-light at 24 bits: every cell of the block's rows is on BAND
+ok   80 columns, cursor line off: carat-light: the cell of def keeps its group's foreground and attributes
+ok   80 columns, cursor line off: carat-light at 256 colors: every cell of the block's rows is on BAND
+ok   80 columns, cursor line off: carat-light: the cell of def keeps its group's foreground and attributes
+ok   80 columns, cursor line on: the block is on the screen
+ok   80 columns, cursor line on: carat-dark at 24 bits: every cell of the block's rows is on BAND
+ok   80 columns, cursor line on: carat-dark: the cell of def keeps its group's foreground and attributes
+ok   80 columns, cursor line on: carat-dark at 256 colors: every cell of the block's rows is on BAND
+ok   80 columns, cursor line on: carat-dark: the cell of def keeps its group's foreground and attributes
+ok   80 columns, cursor line on: carat-light at 24 bits: every cell of the block's rows is on BAND
+ok   80 columns, cursor line on: carat-light: the cell of def keeps its group's foreground and attributes
+ok   80 columns, cursor line on: carat-light at 256 colors: every cell of the block's rows is on BAND
+ok   80 columns, cursor line on: carat-light: the cell of def keeps its group's foreground and attributes
+ok   80 columns, cursor line on: the cursor's row is on the cursor line, which keeps BAND
+ok   120 columns, cursor line off: the block is on the screen
+ok   120 columns, cursor line off: carat-dark at 24 bits: every cell of the block's rows is on BAND
+ok   120 columns, cursor line off: carat-dark: the cell of def keeps its group's foreground and attributes
+ok   120 columns, cursor line off: carat-dark at 256 colors: every cell of the block's rows is on BAND
+ok   120 columns, cursor line off: carat-dark: the cell of def keeps its group's foreground and attributes
+ok   120 columns, cursor line off: carat-light at 24 bits: every cell of the block's rows is on BAND
+ok   120 columns, cursor line off: carat-light: the cell of def keeps its group's foreground and attributes
+ok   120 columns, cursor line off: carat-light at 256 colors: every cell of the block's rows is on BAND
+ok   120 columns, cursor line off: carat-light: the cell of def keeps its group's foreground and attributes
+ok   120 columns, cursor line on: the block is on the screen
+ok   120 columns, cursor line on: carat-dark at 24 bits: every cell of the block's rows is on BAND
+ok   120 columns, cursor line on: carat-dark: the cell of def keeps its group's foreground and attributes
+ok   120 columns, cursor line on: carat-dark at 256 colors: every cell of the block's rows is on BAND
+ok   120 columns, cursor line on: carat-dark: the cell of def keeps its group's foreground and attributes
+ok   120 columns, cursor line on: carat-light at 24 bits: every cell of the block's rows is on BAND
+ok   120 columns, cursor line on: carat-light: the cell of def keeps its group's foreground and attributes
+ok   120 columns, cursor line on: carat-light at 256 colors: every cell of the block's rows is on BAND
+ok   120 columns, cursor line on: carat-light: the cell of def keeps its group's foreground and attributes
+ok   120 columns, cursor line on: the cursor's row is on the cursor line, which keeps BAND
+ok   160 columns, cursor line off: the block is on the screen
+ok   160 columns, cursor line off: carat-dark at 24 bits: every cell of the block's rows is on BAND
+ok   160 columns, cursor line off: carat-dark: the cell of def keeps its group's foreground and attributes
+ok   160 columns, cursor line off: carat-dark at 256 colors: every cell of the block's rows is on BAND
+ok   160 columns, cursor line off: carat-dark: the cell of def keeps its group's foreground and attributes
+ok   160 columns, cursor line off: carat-light at 24 bits: every cell of the block's rows is on BAND
+ok   160 columns, cursor line off: carat-light: the cell of def keeps its group's foreground and attributes
+ok   160 columns, cursor line off: carat-light at 256 colors: every cell of the block's rows is on BAND
+ok   160 columns, cursor line off: carat-light: the cell of def keeps its group's foreground and attributes
+ok   160 columns, cursor line on: the block is on the screen
+ok   160 columns, cursor line on: carat-dark at 24 bits: every cell of the block's rows is on BAND
+ok   160 columns, cursor line on: carat-dark: the cell of def keeps its group's foreground and attributes
+ok   160 columns, cursor line on: carat-dark at 256 colors: every cell of the block's rows is on BAND
+ok   160 columns, cursor line on: carat-dark: the cell of def keeps its group's foreground and attributes
+ok   160 columns, cursor line on: carat-light at 24 bits: every cell of the block's rows is on BAND
+ok   160 columns, cursor line on: carat-light: the cell of def keeps its group's foreground and attributes
+ok   160 columns, cursor line on: carat-light at 256 colors: every cell of the block's rows is on BAND
+ok   160 columns, cursor line on: carat-light: the cell of def keeps its group's foreground and attributes
+ok   160 columns, cursor line on: the cursor's row is on the cursor line, which keeps BAND
+ok   at 16 colors a band's token is its group
+ok   paint_tokens adds its layer to a group, never to a band token
+domain_reading_band_ground: 83 passed, 0 failed

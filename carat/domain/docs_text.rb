@@ -323,6 +323,14 @@ module Carat
       # [from, to), moved to start at from plus shift.
       #: (DocsText, Integer, Integer, Integer, Integer, Integer) -> void
       def copy_spans(source, row, from, to, at, shift)
+        copy_spans_in(source, row, from, to, at, shift, 0)
+      end
+
+      # copy_spans with layer added to the group of each span below
+      # Highlight::COUNT, as a code band's tokens take the band layer, so
+      # they keep the band's ground.
+      #: (DocsText, Integer, Integer, Integer, Integer, Integer, Integer) -> void
+      def copy_spans_in(source, row, from, to, at, shift, layer)
         quads = source.spans
         i = 0
         while i + 3 < quads.length
@@ -331,7 +339,9 @@ module Carat
             high = low + quads[i + 2]
             low = from if low < from
             high = to if high > to
-            add_span(at, low - from + shift, high - from + shift, quads[i + 3]) if low < high
+            group = quads[i + 3]
+            group += layer if group < Highlight::COUNT
+            add_span(at, low - from + shift, high - from + shift, group) if low < high
           end
           i += 4
         end

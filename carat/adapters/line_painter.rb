@@ -62,11 +62,13 @@ module Carat
         frame.blank(frame_row, filled, col + width) if filled < col + width
       end
 
-      # Gives the cells of each token the token's group plus the layer: the
-      # display columns of its code points inside [left, left + width), a
-      # token past the end of the line cut there; when plain (NO_COLOR) only
-      # the tokens in Highlight.plain_style? groups, a selected row's bar and
-      # label, are painted.
+      # Gives the cells of each token the token's group plus the layer, a
+      # code band's token (a group of Highlight::BAND_LAYER) excepted, which
+      # keeps the band's ground on every layer: the display columns of its
+      # code points inside [left, left + width), a token past the end of
+      # the line cut there; when plain (NO_COLOR) only the tokens in
+      # Highlight.plain_style? groups, a selected row's bar and label, are
+      # painted.
       #: (Domain::Frame, Integer, Integer, Domain::DecodedLine, Integer, Integer, Array[Integer], Integer, bool) -> void
       def paint_tokens(frame, frame_row, col, decoded, width, left, tokens, layer, plain)
         size = decoded.size
@@ -81,7 +83,9 @@ module Carat
             last = decoded.col(to)
             first = left if first < left
             last = limit if last > limit
-            frame.fill(frame_row, col + first - left, col + last - left, tokens[i + 2] + layer) if first < last
+            group = tokens[i + 2]
+            group += layer if group < Domain::Highlight::BAND_LAYER
+            frame.fill(frame_row, col + first - left, col + last - left, group) if first < last
           end
           i += 3
         end

@@ -102,7 +102,7 @@ module DomainReadingDiagramTest
     drawn = h.buffer.style_at(0, h.buffer.line(0)).tokens
     t.assert_equal([2, 76, H::MARKUP_RAISE, 58, 19, H::MARKUP_BAND_LABEL], drawn, "a mermaid source is never highlighted, even by a plugin that tokenizes mermaid")
     other = h.buffer.style_at(2, h.buffer.line(2)).tokens
-    t.assert_equal([2, 76, H::MARKUP_RAISE, 4, 1, H::COMMENT], other, "a block the same plugin tokenizes keeps its token over the band and has no label")
+    t.assert_equal([2, 76, H::MARKUP_RAISE, 4, 1, H::COMMENT + H::BAND_LAYER], other, "a block the same plugin tokenizes keeps its token over the band and has no label")
 
     t.finish
   end

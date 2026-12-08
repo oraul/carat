@@ -728,7 +728,7 @@ module Carat
           end
           at = out.add_row(piece, syntax, fenced)
           out.add_span(at, 0, char_count(piece), Highlight::MARKUP_RAISE)
-          out.copy_spans(doc, row, col, stop_col, at, lead_cells)
+          out.copy_spans_in(doc, row, col, stop_col, at, lead_cells, Highlight::BAND_LAYER)
           out.add_span(at, lead_cells - BAND_LEAD, lead_cells - BAND_LEAD + 1, Highlight::MARKUP_BAND_LABEL) unless first
           out.add_span(at, lead_chars + space, lead_chars + space + tag, Highlight::MARKUP_BAND_LABEL) if tagged
           return if stop >= len
