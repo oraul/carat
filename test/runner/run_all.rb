@@ -7,6 +7,7 @@
 # down, is not run as a test of its own.
 require_relative "../adapters_assembly"
 require_relative "../adapters_command_containers"
+require_relative "../adapters_command_containers_missing"
 require_relative "../adapters_depth_step"
 require_relative "../adapters_popup_anchor"
 require_relative "../adapters_popup_flip"
@@ -372,6 +373,7 @@ require_relative "../use_cases_toggle_reading"
 case ARGV[0]
 when "adapters_assembly" then AdaptersAssemblyTest.main
 when "adapters_command_containers" then AdaptersCommandContainersTest.main
+when "adapters_command_containers_missing" then AdaptersCommandContainersMissingTest.main
 when "adapters_depth_step" then AdaptersDepthStepTest.main
 when "adapters_popup_anchor" then AdaptersPopupAnchorTest.main
 when "adapters_popup_flip" then AdaptersPopupFlipTest.main
