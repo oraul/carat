@@ -1,0 +1,9 @@
+ok   s starts the container of the cursor's row, by its id alone
+ok   the list is read again when the task ends
+ok   the panel shows the container the second list holds
+ok   x stops the container of the first row and reads the list again
+ok   r restarts the container of the second row and reads the list again
+ok   a failed start is shown as a message with its reason
+ok   R reads the list again
+ok   q closes the panel
+editor_containers_actions: 8 passed, 0 failed
