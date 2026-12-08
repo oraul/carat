@@ -18,12 +18,20 @@ module Carat
     # container, then done; a tool that ended with a status other than 0
     # fails the list with its first line that is no row, cleaned of
     # controls, and lists nothing. A task cancelled midway ends its child.
+    # The list has a deadline: a tool that answers nothing in SILENCE reads
+    # of WAIT seconds, or whose exit status stays unknown for POLLS polls
+    # after its output ended, is ended with a cancel and fails the list
+    # with "did not answer", so a tool waiting on an unreachable daemon
+    # never holds its row for ever. ProgramJob, whose action or logs may
+    # run long, has none.
     class ContainerListing < Domain::AsyncTask
       LIMIT = 1_048_576
       WAIT = 30.0
       POLL = 0.02
+      SILENCE = 4
+      POLLS = 1500
       NOTE_BYTES = 160
-      private_constant :LIMIT, :WAIT, :POLL, :NOTE_BYTES
+      private_constant :LIMIT, :WAIT, :POLL, :SILENCE, :POLLS, :NOTE_BYTES
 
       # @rbs @processes: Ports::ProcessPort
       # @rbs @tasks: Ports::AsyncPort
@@ -65,9 +73,14 @@ module Carat
         end
         @output = output
         text = +""
+        silent = 0
         while true
           chunk = @tasks.read_within(output, 0, WAIT)
-          next if chunk.nil?
+          if chunk.nil?
+            silent += 1
+            return unanswered(output) if silent >= SILENCE
+            next
+          end
           break if chunk.empty?
           text << chunk
           next if text.bytesize <= LIMIT
@@ -77,7 +90,10 @@ module Carat
           return ""
         end
         @status = @processes.job_status(output)
+        polls = 0
         while @status < 0
+          polls += 1
+          return unanswered(output) if polls > POLLS
           @tasks.sleep(POLL)
           @status = @processes.job_status(output)
         end
@@ -123,6 +139,16 @@ module Carat
       end
 
       private
+
+      # Ends the child with a cancel and fails the list: the tool did not
+      # answer in time. Answers no output.
+      #: (IO) -> String
+      def unanswered(output)
+        @failure = "#{@argv[0]} did not answer"
+        @output = nil
+        @processes.end_job(output, true)
+        ""
+      end
 
       # The first line of the text that is not a row, "" when every line is
       # one or empty: what the tool said when it failed.
