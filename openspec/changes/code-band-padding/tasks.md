@@ -1,0 +1,28 @@
+# Tasks
+
+## 1. The band ground (sprint task 1)
+
+- [ ] 1.1 Add the band layer to Highlight and the themes [sprint 1] (test: make test-one T=test/domain_theme.rb)
+- [ ] 1.2 Draw a band's tokens on the band ground, on and off the cursor line [sprint 1] (test: make test-one T=test/domain_reading_band_ground.rb)
+- [ ] 1.3 Keep the split cell's guard to the sidebar layer [sprint 1] (test: make test-one T=test/adapters_frame_presenter.rb)
+
+## 2. The band's width, insets, wrap, and label (sprint task 2)
+
+- [ ] 2.1 Give every band one width, two-cell insets, and the label at the measure end [sprint 2] (test: make test-one T=test/domain_reading_code.rb)
+- [ ] 2.2 Wrap at a space or , ( . with a hanging indent [sprint 2] (test: make test-one T=test/domain_reading_wrap.rb)
+- [ ] 2.3 Stand a list item's block on the item's text column, its indent stripped [sprint 2] (test: make test-one T=test/domain_reading_lists.rb)
+- [ ] 2.4 Follow the same formula below 80 columns and on the edge document [sprint 2] (test: make test-one T=test/domain_reading_edges.rb)
+
+## 3. The pad rows (sprint task 3)
+
+- [ ] 3.1 Add a fill row above and below a band where a band is drawn [sprint 3] (test: make test-one T=test/domain_reading_band_pads.rb)
+- [ ] 3.2 Land the toggle and the position on the pad rows and their fence lines [sprint 3] (test: make test-one T=test/use_cases_reading_position.rb)
+- [ ] 3.3 Keep the search off the pad rows [sprint 3] (test: make test-one T=test/use_cases_reading_search.rb)
+
+## 4. The cursor line's 256 index (sprint task 4)
+
+- [ ] 4.1 Give the 256-colour cursor line an index of its own [sprint 4] (test: make test-one T=test/domain_theme_cursor_line.rb)
+
+## 5. The rule text (sprint task 5)
+
+- [ ] 5.1 Write design.md's reading view and formula lines as candidate C [sprint 5] (test: sh tools/code_band_docs_test.sh design)
