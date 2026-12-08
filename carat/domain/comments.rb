@@ -15,7 +15,7 @@ module Carat
     # lines are left as they are.
     module Comments
       # The comment marker of each filetype; a later filetype is one row.
-      MARKERS = { "ruby" => "#" }
+      MARKERS = { "ruby" => "#", "dockerfile" => "#" }
 
       # The marker of a filetype with no row in MARKERS, or of none.
       DEFAULT_MARKER = "#"
