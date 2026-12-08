@@ -92,6 +92,7 @@ Ports are the interfaces use cases depend on, each a Ruby class whose methods ra
 - review: three bases answer a failure value instead of raising, for Spinel f34005bf (`docs/spinel-notes.md`, Known miscompilations): `FilePort#stat` answers `PathInfo.missing`, `PluginApi::Host#stat` a missing `FileInfo`, and `Host#icon` a failed `TextResponse`.
 - review: a handler table keeps its handlers as `Array[untyped]` behind a `find` declared to return the base class, never in a literal array, which Spinel cannot resolve; the dispatcher and the ex runner depend only on their table.
 - review: the action table's names are what a configuration binding may name, besides the plugins' actions.
+- lint-checked: the editor never knows which container tool runs: no use case, plugin, or value (the domain, the use cases, the plugins, and the plugin API) names docker, podman, or nerdctl in code, the one adapter of the `ContainerPort` being the place that does.
 
 | Port | Methods | Driver | Test double |
 | --- | --- | --- | --- |

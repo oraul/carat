@@ -94,6 +94,23 @@ module LintTest
     false
   end
 
+  # The editor never knows which container tool runs: no use case, plugin,
+  # or value (the domain, the use cases, the plugins, and the plugin API)
+  # names docker, podman, or nerdctl in code, the adapter that builds the
+  # command line being the one place that does. A comment is not code, and
+  # a longer word (dockerfile, DOCKER_HOST) is another name. The reason for
+  # a refused line, or "".
+  def self.tool_name_problem(path, stripped)
+    layer = layer_of(path)
+    return "" unless layer == "domain" || layer == "use_cases" || layer == "plugins" || layer == "plugin_api"
+    code = stripped.split(" #")[0].to_s.downcase
+    return "" unless code.match?(/(\A|[^a-z0-9_])(docker|podman|nerdctl)(\z|[^a-z0-9_])/)
+    name = "docker"
+    name = "podman" if code.include?("podman")
+    name = "nerdctl" if code.include?("nerdctl")
+    "names the container tool #{name}; the editor never knows which tool runs"
+  end
+
   # A concern (a module under carat/<layer>/concerns/) holds behavior only:
   # no instance variables, no constructor, no extend, no included hook, and
   # no define_method; the reason for a refused line, or "".
@@ -1608,6 +1625,8 @@ module LintTest
           problem = reference_problem(from_layer, code_of(stripped))
           violations << "#{path}:#{number}: #{problem}" unless problem.empty?
         end
+        problem = tool_name_problem(path, stripped)
+        violations << "#{path}:#{number}: #{problem}" unless problem.empty?
         if concern
           problem = concern_problem(stripped)
           violations << "#{path}:#{number}: #{problem}" unless problem.empty?
