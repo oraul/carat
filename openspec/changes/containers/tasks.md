@@ -43,4 +43,4 @@
 
 ## 6. Review round 1.2 (findings)
 
-- [ ] 6.1 A followed logs job outlives its plugin when the plugin is disabled (finding: A followed logs job outlives its plugin when the plugin is disabled) [review] (test: make test-one T=test/plugins_container_requests_disable.rb)
+- [x] 6.1 A followed logs job outlives its plugin when the plugin is disabled (finding: A followed logs job outlives its plugin when the plugin is disabled) [review] (test: make test-one T=test/plugins_container_requests_disable.rb)
