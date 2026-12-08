@@ -38,5 +38,5 @@
 
 ## 5. Review round 1.1 (findings)
 
-- [ ] 5.1 A hung container tool leaves a list unfinished with no deadline (finding: A hung container tool leaves a list unfinished with no deadline) [review] (test: make test-one T=test/adapters_container_listing_deadline.rb)
+- [x] 5.1 A hung container tool leaves a list unfinished with no deadline (finding: A hung container tool leaves a list unfinished with no deadline) [review] (test: make test-one T=test/adapters_container_listing_deadline.rb)
 - [ ] 5.2 Panel columns are cut and padded by characters, not display cells (finding: Panel columns are cut and padded by characters, not display cells) [review] (test: make test-one T=test/editor_containers_cells.rb)
