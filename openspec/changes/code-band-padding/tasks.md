@@ -34,4 +34,4 @@
 
 ## 7. Review round 2
 
-- [ ] 7.1 Comments of band and band_line are laid out raggedly (finding: Comments of band and band_line are laid out raggedly) [review] (test: sh tools/code_band_docs_test.sh layout)
+- [x] 7.1 Comments of band and band_line are laid out raggedly (finding: Comments of band and band_line are laid out raggedly) [review] (test: sh tools/code_band_docs_test.sh layout)
