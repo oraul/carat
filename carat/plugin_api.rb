@@ -9,7 +9,7 @@ module Carat
   module PluginApi
     MAJOR = 2
     MINOR = 23
-    VERSION = "2.23"
+    VERSION = "2.24"
 
     # The priority of a status bar segment set with set_status, and the
     # highest a plugin may give with set_segment (from 2.2). When the bar
@@ -228,22 +228,26 @@ module Carat
     # message (the reason when it failed), the border cells on each side
     # under the current option.winborder (0 or 1), the padding columns on
     # each side, and the cells the host keeps between an "editor" box and
-    # the screen's edges. A Data value.
-    class FloatFrame < Data.define(:ok, :message, :edge, :padding, :margin)
+    # the screen's edges, and (from 2.24) the cells a modal float's depth
+    # step takes on its right and below it, 1 where it is drawn (24 bits and
+    # 256 colors with colors on) and 0 at 16 colors and under NO_COLOR, where
+    # the float may use them. A Data value.
+    class FloatFrame < Data.define(:ok, :message, :edge, :padding, :margin, :step)
       # @rbs @ok: bool
       # @rbs @message: String
       # @rbs @edge: Integer
       # @rbs @padding: Integer
       # @rbs @margin: Integer
+      # @rbs @step: Integer
 
-      #: (Integer, Integer, Integer) -> FloatFrame
-      def self.success(edge, padding, margin)
-        FloatFrame.new(ok: true, message: "", edge: edge, padding: padding, margin: margin)
+      #: (Integer, Integer, Integer, Integer) -> FloatFrame
+      def self.success(edge, padding, margin, step)
+        FloatFrame.new(ok: true, message: "", edge: edge, padding: padding, margin: margin, step: step)
       end
 
       #: (String) -> FloatFrame
       def self.failure(message)
-        FloatFrame.new(ok: false, message: message, edge: 0, padding: 0, margin: 0)
+        FloatFrame.new(ok: false, message: message, edge: 0, padding: 0, margin: 0, step: 0)
       end
 
       # The columns of a box whose text is width columns wide.
@@ -989,8 +993,9 @@ module Carat
       end
 
       # Returns a FloatFrame (from 2.6): the frame a float the plugin opens
-      # with that border takes under the current border style, and the
-      # margin the host keeps around every box.
+      # with that border takes under the current border style, the
+      # margin the host keeps around every box, and (from 2.24) the step
+      # cells, 1 or 0.
       # @rbs border: bool
       def float_frame(border)
         raise NotImplementedError, "Host#float_frame"

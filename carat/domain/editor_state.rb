@@ -12,13 +12,13 @@ module Carat
     # visual selection are reached, the mode, the options, the command
     # line with its cursor (cmdline_after, read as cmdline_position), the message and the message history of those shown, which the editor assembly builds, the quit flag, and the repetition a blockwise
     # insert owes when insert mode is left, and the size of the screen
-    # in rows and columns, 0 before the first render, and how many :normal
+    # in rows and columns, 0 before the first render, whether the depth step of a modal float is drawn (colors on, at 24 bits or 256 colors; the assembly sets it when it opens), and how many :normal
     # commands are running keys (normal_depth), 0 outside them. The rest of the editor's state
     # lives in focused records the composition root hands to the use cases
     # that need them: the buffer list, the input state, the registers, the
     # last find, and the plugins' segments and prompt. A Struct record:
     # mutable, with a reader and a writer per member.
-    class EditorState < Struct.new(:tabs, :mode, :options, :cmdline, :cmdline_after, :message, :message_error, :message_history, :quit, :block_insert, :screen_rows, :screen_cols, :normal_depth, keyword_init: true)
+    class EditorState < Struct.new(:tabs, :mode, :options, :cmdline, :cmdline_after, :message, :message_error, :message_history, :quit, :block_insert, :screen_rows, :screen_cols, :depth_step, :normal_depth, keyword_init: true)
       # @rbs @tabs: TabList
       # @rbs @mode: Symbol
       # @rbs @options: Options
@@ -31,6 +31,7 @@ module Carat
       # @rbs @block_insert: BlockInsert
       # @rbs @screen_rows: Integer
       # @rbs @screen_cols: Integer
+      # @rbs @depth_step: bool
       # @rbs @normal_depth: Integer
 
       #: (tabs: TabList, options: Options, message_history: MessageHistory) -> void
@@ -48,6 +49,7 @@ module Carat
         self.block_insert = BlockInsert.new
         self.screen_rows = 0
         self.screen_cols = 0
+        self.depth_step = true
         self.normal_depth = 0
       end
 

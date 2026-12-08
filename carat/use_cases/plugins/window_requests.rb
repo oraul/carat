@@ -360,11 +360,11 @@ module Carat
       end
 
       # The frame a float of the plugin would have, bordered or not, under
-      # the current border style: its edge, padding, and margin cells.
+      # the current border style: its edge, padding, and margin cells, and the cell the depth step takes (from 2.24).
       #: (String, bool) -> PluginApi::FloatFrame
       def float_frame(name, border)
         edge = border && Domain::BorderStyle.edged?(@state.options.winborder) ? 1 : 0
-        PluginApi::FloatFrame.success(edge, Domain::FloatWindow::PAD, Domain::FloatWindow::MARGIN)
+        PluginApi::FloatFrame.success(edge, Domain::FloatWindow::PAD, Domain::FloatWindow::MARGIN, @state.depth_step ? 1 : 0)
       end
 
       # The width a sidebar opens at when the plugin asks for the default
