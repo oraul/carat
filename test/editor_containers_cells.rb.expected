@@ -1,0 +1,4 @@
+ok   a wide name is padded by cells, a combining mark takes none
+ok   a name of wide characters is cut by cells and an image by cells
+ok   a name of combining marks over 30 characters but 20 cells is not cut
+editor_containers_cells: 3 passed, 0 failed

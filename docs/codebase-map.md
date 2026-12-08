@@ -1485,6 +1485,7 @@ Rules: docs/conventions.md Testing; `docs/architecture.md`, Concurrency.
 - `test/editor_containers_port.rb`
 - `test/plugins_containers_table.rb`
 - `test/editor_containers_slow.rb`
+- `test/editor_containers_cells.rb`
 - `test/editor_containers_empty.rb`
 - `test/editor_containers_actions.rb`
 - `test/editor_containers_panel.rb`
