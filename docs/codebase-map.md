@@ -1467,6 +1467,7 @@ Rules: docs/conventions.md Testing; `docs/architecture.md`, Concurrency.
 - `test/editor_containers_actions.rb`
 - `test/editor_containers_panel.rb`
 - `test/plugins_container_requests.rb`
+- `test/editor_containers_logs.rb`
 
 ### Lint smoke and runner
 

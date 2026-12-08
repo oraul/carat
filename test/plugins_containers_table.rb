@@ -8,12 +8,14 @@ require_relative "../carat/testing"
 # Every command, key, and option of the containers plugin is documented,
 # and the documentation is the code's: the manifest and the panel's own
 # keymap give the rows, so a new action, command, key, or option with no
-# row in docs/actions.md fails here. The two container requests have their
+# row in docs/actions.md fails here. The three container requests have their
 # rows in docs/plugins.md and their requirement in the plugin-host spec.
 module PluginsContainersTableTest
   PLUGIN = Carat::Plugins::Containers::Plugin
   REQUESTS_REQUIREMENT = "### Requirement: Container requests take an id and answer through a task result"
   PANEL_REQUIREMENT = "### Requirement: A panel lists the containers and controls them"
+  LOGS_REQUIREMENT = "### Requirement: A plugin follows a container's logs by an id"
+  LOGS_PANEL_REQUIREMENT = "### Requirement: A container's logs fill a read-only buffer"
 
   # The text of the file, "" when it does not exist.
   #: (String) -> String
@@ -65,9 +67,10 @@ module PluginsContainersTableTest
       ["plugin.containers.start has a row", "plugin.containers.start", true],
       ["plugin.containers.stop has a row", "plugin.containers.stop", true],
       ["plugin.containers.restart has a row", "plugin.containers.restart", true],
+      ["plugin.containers.logs has a row", "plugin.containers.logs", true],
       ["plugin.containers.close has a row", "plugin.containers.close", true]
     ]) { |name| manifest.actions.key?(name.to_s) && !row(actions, name.to_s).empty? }
-    t.assert_equal(6, manifest.actions.length, "the rows above name every action of the manifest")
+    t.assert_equal(7, manifest.actions.length, "the rows above name every action of the manifest")
 
     # Every key, the manifest's binding and the panel's own keymap, is in the
     # row of its action.
@@ -76,10 +79,11 @@ module PluginsContainersTableTest
       ["s starts", ["plugin.containers.start", "s"], true],
       ["x stops", ["plugin.containers.stop", "x"], true],
       ["r restarts", ["plugin.containers.restart", "r"], true],
+      ["L opens the logs", ["plugin.containers.logs", "L"], true],
       ["R refreshes", ["plugin.containers.refresh", "R"], true],
       ["q closes", ["plugin.containers.close", "q"], true]
     ]) { |pair| key_of(keys, pair[0].to_s) == pair[1].to_s && row(actions, pair[0].to_s).include?("`#{pair[1]}`") }
-    t.assert_equal(6, keys.length, "the rows above name every key of the manifest and of the panel")
+    t.assert_equal(7, keys.length, "the rows above name every key of the manifest and of the panel")
 
     # The command is in the manifest and in the row of its action.
     t.cases([
@@ -94,15 +98,18 @@ module PluginsContainersTableTest
     ]) { |pair| manifest.options.include?("#{pair[0]} #{pair[1]}") && !option_line(actions, pair[0].to_s, pair[1].to_s).empty? }
     t.assert_equal(2, manifest.options.length, "the rows above name every option of the manifest")
 
-    # The two container requests: their rows in docs/plugins.md, their
+    # The container requests: their rows in docs/plugins.md, their
     # requirements in the specs, in the change or, once archived, the specs.
     plugins = read("docs/plugins.md")
     t.assert_equal(true, plugins.include?("| `list_containers()` |"), "docs/plugins.md has the row of the list request")
     t.assert_equal(true, plugins.include?("| `control_container(verb, id)` |"), "docs/plugins.md has the row of the control request")
+    t.assert_equal(true, plugins.include?("| `follow_container_logs(id)` |"), "docs/plugins.md has the row of the logs request")
     host_spec = read("openspec/specs/plugin-host/spec.md") + read("openspec/changes/containers/specs/plugin-host/spec.md")
     panel_spec = read("openspec/specs/containers/spec.md") + read("openspec/changes/containers/specs/containers/spec.md")
     t.assert_equal(true, host_spec.include?(REQUESTS_REQUIREMENT), "the plugin-host spec has the requirement of the container requests")
     t.assert_equal(true, panel_spec.include?(PANEL_REQUIREMENT), "the containers spec has the requirement of the panel")
+    t.assert_equal(true, host_spec.include?(LOGS_REQUIREMENT), "the plugin-host spec has the requirement of the logs request")
+    t.assert_equal(true, panel_spec.include?(LOGS_PANEL_REQUIREMENT), "the containers spec has the requirement of the logs buffer")
 
     t.finish
   end

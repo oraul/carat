@@ -3,12 +3,14 @@ ok   plugin.containers.refresh has a row
 ok   plugin.containers.start has a row
 ok   plugin.containers.stop has a row
 ok   plugin.containers.restart has a row
+ok   plugin.containers.logs has a row
 ok   plugin.containers.close has a row
 ok   the rows above name every action of the manifest
 ok   <leader>cc opens the panel
 ok   s starts
 ok   x stops
 ok   r restarts
+ok   L opens the logs
 ok   R refreshes
 ok   q closes
 ok   the rows above name every key of the manifest and of the panel
@@ -19,6 +21,9 @@ ok   plugin.containers.size
 ok   the rows above name every option of the manifest
 ok   docs/plugins.md has the row of the list request
 ok   docs/plugins.md has the row of the control request
+ok   docs/plugins.md has the row of the logs request
 ok   the plugin-host spec has the requirement of the container requests
 ok   the containers spec has the requirement of the panel
-plugins_containers_table: 23 passed, 0 failed
+ok   the plugin-host spec has the requirement of the logs request
+ok   the containers spec has the requirement of the logs buffer
+plugins_containers_table: 27 passed, 0 failed

@@ -110,6 +110,27 @@ module DoublesFakeContainersTest
     tasks.tick(0.0)
     t.assert_equal([[], ["logs #{ID}"]], [heard.events, containers.cancelled], "a cancelled request answers nothing and is recorded")
 
+    # A streaming logs request stays open after its tick: push_line gives
+    # each open request of the id a line, finish_logs ends it with a status,
+    # and the async port records every cancel, one of a task that ended too.
+    containers.stream_logs(ID)
+    heard = Recording.new
+    containers.logs(ID, heard)
+    tasks.tick(0.0)
+    t.assert_equal([], heard.events, "a streaming logs request has heard nothing at its tick")
+    containers.push_line(ID, "one")
+    containers.push_line(OTHER, "elsewhere")
+    containers.push_line(ID, "two")
+    t.assert_equal(["line one", "line two"], heard.events, "push_line gives each line to the open request of that id")
+    containers.finish_logs(ID, 4)
+    containers.push_line(ID, "late")
+    t.assert_equal(["line one", "line two", "ended 4 "], heard.events, "finish_logs ends the request once and later lines are not heard")
+    heard = Recording.new
+    task = containers.logs(ID, heard)
+    tasks.tick(0.0)
+    tasks.cancel(task)
+    t.assert_equal(true, tasks.cancels.include?(task), "the async port records the cancel of a request that was applied")
+
     t.finish
   end
 end
