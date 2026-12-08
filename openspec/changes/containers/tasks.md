@@ -16,7 +16,7 @@
 ## 2. The containers panel (sprint task 2)
 
 - [x] 2.1 Add the host's container requests, an id only, and raise the API's minor version [sprint 2] (test: make test-one T=test/plugins_container_requests.rb)
-- [ ] 2.2 List the containers in a bottom panel through safe text [sprint 2] (test: make test-one T=test/editor_containers_panel.rb)
+- [x] 2.2 List the containers in a bottom panel through safe text [sprint 2] (test: make test-one T=test/editor_containers_panel.rb)
 - [ ] 2.3 Start, stop, and restart the row's container and refresh at the task's end [sprint 2] (test: make test-one T=test/editor_containers_actions.rb)
 - [ ] 2.4 Answer an empty list and no tool with a row [sprint 2] (test: make test-one T=test/editor_containers_empty.rb)
 - [ ] 2.5 Leave keys handled and frames drawn while the port is slow [sprint 2] (test: make test-one T=test/editor_containers_slow.rb)
