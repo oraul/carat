@@ -1,0 +1,49 @@
+ok   a continued instruction
+ok   an instruction word on a continued line is text
+ok   blanks after the backslash still continue
+ok   a backslash inside a word is an escape
+ok   a comment inside a continuation
+ok   a blank line inside a continuation
+ok   a continuation inside a double-quoted string
+ok   a continuation inside a single-quoted string
+ok   a variable on a continued line
+ok   three continued lines
+ok   a here-document
+ok   a quoted word
+ok   a dash strips the tabs of the end
+ok   no dash, no tabs before the end
+ok   a shell here-document in a command
+ok   ADD takes one too
+ok   ONBUILD RUN takes one
+ok   other instructions take none
+ok   a here-string is no here-document
+ok   a shift is no here-document
+ok   a shift with no space is no here-document
+ok   no word, no here-document
+ok   an opener in a string is text
+ok   an opener on a continued line
+ok   a line must be the word alone
+ok   a blank line and a comment in the body
+ok   a word of the same length and not the same bytes
+ok   two here-documents in turn
+ok   a plain line
+ok   a continued line
+ok   a continued RUN may hold a here-document
+ok   a continued ONBUILD COPY too
+ok   the end of a continuation
+ok   a comment keeps the continuation
+ok   a blank line keeps the continuation
+ok   an open here-document
+ok   an open here-document with a dash
+ok   a line in the body
+ok   a closed here-document
+ok   a word too long is no here-document
+ok   the longest word
+ok   equal words give equal states
+ok   whatever line opened it
+ok   another word of the same length gives another state
+ok   a longer word gives another state
+ok   the dash gives another state
+ok   states stay within 48 bits
+ok   a body with no word is a state
+plugins_dockerfile_state: 48 passed, 0 failed

@@ -257,6 +257,7 @@ require_relative "../editor_git_bytes"
 require_relative "../editor_git_commit"
 require_relative "../plugins_container_requests"
 require_relative "../plugins_containers_table"
+require_relative "../plugins_dockerfile_state"
 require_relative "../plugins_dockerfile_tokens"
 require_relative "../use_cases_docs_surface"
 require_relative "../use_cases_git_transport"
@@ -635,6 +636,7 @@ when "editor_git_bytes" then EditorGitBytesTest.main
 when "editor_git_commit" then EditorGitCommitTest.main
 when "plugins_container_requests" then PluginsContainerRequestsTest.main
 when "plugins_containers_table" then PluginsContainersTableTest.main
+when "plugins_dockerfile_state" then PluginsDockerfileStateTest.main
 when "plugins_dockerfile_tokens" then PluginsDockerfileTokensTest.main
 when "use_cases_docs_surface" then UseCasesDocsSurfaceTest.main
 when "use_cases_git_transport" then UseCasesGitTransportTest.main
