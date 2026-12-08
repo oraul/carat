@@ -2,7 +2,7 @@
 
 ## 1. The cut mark (sprint task 1)
 
-- [ ] 1.1 End a cut preview line in a dim … on r-2 at the latest [sprint 1] (test: make test-one T=test/editor_finder_preview_cut.rb)
+- [x] 1.1 End a cut preview line in a dim … on r-2 at the latest [sprint 1] (test: make test-one T=test/editor_finder_preview_cut.rb)
 
 ## 2. The grep dedent (sprint task 2)
 
