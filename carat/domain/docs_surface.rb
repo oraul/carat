@@ -59,8 +59,17 @@ module Carat
       # page with none, starts the band at the margin).
       #: () -> Integer
       def band_start
-        return margin if margin < MIN_MARGIN
-        start = margin - BAND_HANG
+        band_start_at(0)
+      end
+
+      # The first column of a code band whose code stands column cells
+      # right of the margin, a block in a list item's text: BAND_HANG
+      # cells left of the code, never left of MIN_MARGIN (a surface whose
+      # margin is under it starts the band at the code).
+      #: (Integer) -> Integer
+      def band_start_at(column)
+        return margin + column if margin < MIN_MARGIN
+        start = margin + column - BAND_HANG
         start < MIN_MARGIN ? MIN_MARGIN : start
       end
 

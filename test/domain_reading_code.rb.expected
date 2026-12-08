@@ -1,7 +1,7 @@
 ok   a code band at 80 columns hangs 2 cells into the margin, its code at the prose column, the empty line inside it, no frame or padding row
 ok   and every row is drawn in the raise, the label in the label group, no raw block span
 ok   the paragraph above stands at the prose column
-ok   a code line wider than the band wraps at the measure and the continuation row starts with the mark
+ok   a code line wider than the band wraps at the code's last cell and the continuation row starts with the mark
 ok   the mark is drawn in the label group over the raise
 ok   a code band under ascii marks a wrapped row with > and holds no character above code point 127
 ok   a block fenced text and a block fenced with no name end their first rows with text and with code

@@ -101,18 +101,18 @@ module DomainReadingCodeTest
     t.assert_equal("    Para", doc.texts[0], "the paragraph above stands at the prose column")
 
     # markdown-reading, scenario "A code line wider than the band" at 60
-    # columns: the band spans columns 2 to 57, the line wraps at the
-    # measure on a character boundary and the continuation row starts with
-    # the mark of a wrapped row, which takes the first 2 cells of the
-    # code's room since the band starts at the margin.
+    # columns: the band spans columns 2 to 57 with its code from 4 to 55,
+    # the line wraps at the code's last cell on a character boundary and
+    # the continuation row starts with the mark of a wrapped row in the
+    # band's first cell.
     doc = doc_of("```\n" + "a" * 80 + "\n```", "unicode", surface_of(60), 0)
-    shown = ["  " + band_row("", "a" * 56, 56, ""), "  " + band_row("↪ ", "a" * 24, 56, "")]
-    t.assert_equal(shown, doc.texts, "a code line wider than the band wraps at the measure and the continuation row starts with the mark")
+    shown = ["  " + band_row("  ", "a" * 52, 56, ""), "  " + band_row("↪ ", "a" * 28, 56, "")]
+    t.assert_equal(shown, doc.texts, "a code line wider than the band wraps at the code's last cell and the continuation row starts with the mark")
     t.assert_equal("0:2+56 #{RAISE} 1:2+56 #{RAISE} 1:2+1 #{LABEL}", span_names(doc), "the mark is drawn in the label group over the raise")
 
     # markdown-reading, scenario "A code band under ascii".
     doc = doc_of("```\n" + "a" * 80 + "\n```", "ascii", surface_of(60), 0)
-    t.assert_equal(["  " + band_row("", "a" * 56, 56, ""), "  " + band_row("> ", "a" * 24, 56, "")], doc.texts, "a code band under ascii marks a wrapped row with > and holds no character above code point 127")
+    t.assert_equal(["  " + band_row("  ", "a" * 52, 56, ""), "  " + band_row("> ", "a" * 28, 56, "")], doc.texts, "a code band under ascii marks a wrapped row with > and holds no character above code point 127")
 
     # markdown-reading, scenario "A label names an unhighlighted block".
     doc = doc_of("```text\nx\n```\n\n```\ny\n```", "unicode", flat(20), 0)

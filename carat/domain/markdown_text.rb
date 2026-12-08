@@ -613,16 +613,16 @@ module Carat
       # a row for each code row, a blank row of the band for a blank line
       # inside the block, and no row above or below it (band_line). Every
       # band runs from the surface's band_start to its band_end, whatever
-      # its widest code row, so the reading page, which keeps the rows of
-      # a band where they stand (place), hangs it BAND_LEAD cells into the
-      # margin when the margin has them and the code stands at the prose
-      # column; the code's room is the cells from the margin to the
-      # measure's end, the band's last BAND_HANG cells staying empty, and a
-      # row wider than it wraps. A block in a list item starts that many
-      # cells right (DocsText#fence_column), on the item's text column, its
-      # band and its room that much narrower. The label of the block
-      # (band_label) goes on its first row. No row is added past row_limit.
-      # Returns the row after the block.
+      # its widest code row, which the reading page, keeping the rows of a
+      # band where they stand (place), hangs BAND_LEAD cells into the
+      # margin when the margin has them; the code starts BAND_LEAD cells in
+      # (at the prose column on a page of 80 columns or more) and its room
+      # is the band's cells less those and the BAND_HANG that stay empty at
+      # its end, a row wider than it wrapping. A block in a list item starts
+      # on the item's text column (DocsText#fence_column), 2 cells right of
+      # its band's start, its band and its room that much narrower. The
+      # label of the block (band_label) goes on its first row. No row is
+      # added past row_limit. Returns the row after the block.
       #: (DocsText, Integer, DocsSurface, DocsText, String, Integer) -> Integer
       def self.band(doc, row, surface, out, set, row_limit)
         fenced = doc.block(row)
@@ -632,18 +632,18 @@ module Carat
           last = r if doc.block(r) == fenced
           r += 1
         end
-        start = surface.band_start
+        start = surface.band_start_at(doc.fence_column(fenced))
         stop = surface.band_end
-        room = stop - surface.margin + 1
-        room = surface.measure if room > surface.measure
-        inset = doc.fence_column(fenced)
-        room -= inset
+        lead = surface.margin < DocsSurface::MIN_MARGIN ? 0 : BAND_LEAD
+        width = stop - start + 1
+        room = width - lead - DocsSurface::BAND_HANG
         room = 1 if room < 1
+        inset = start - surface.band_start
         label = band_label(doc, row, set)
         r = row
         while r <= last && out.count < row_limit
           out.line_at = doc.source(r)
-          band_line(doc, r, room, surface.margin - start, stop - start + 1 - inset, inset, r == row ? label : "", out, set, row_limit)
+          band_line(doc, r, room, lead, width, inset, r == row ? label : "", out, set, row_limit)
           r += 1
         end
         last + 1

@@ -1,15 +1,21 @@
 ok   A code band at 80 columns: columns 2 to 77, its code at column 4
-ok   A code band at 60, 100, and 160 columns: at 60 columns 2 to 57, its code at column 2
+ok   A code band at 60, 100, and 160 columns: at 60 columns 2 to 57, its code at column 4
 ok   a code band at 100 columns: columns 12 to 87, its code at column 14
 ok   a code band at 160 columns: columns 42 to 117, its code at column 44
 ok   A wide code row leaves the band as it is: 90 cells at 100 columns keep it to column 87
 ok   a code row of 90 cells at 160 columns leaves the band at 42 to 117
 ok   a code row of 70 cells at 80 columns leaves the band as it is
-ok   A code line wider than the band wraps at the measure and the continuation row starts with the mark, the lead of a band at the margin leaving it no cell
+ok   a code row of 90 cells at 60 columns wraps inside the band, its code at column 4
+ok   A code line wider than the band wraps at the band's last code cell, 55 at 60 columns, and the continuation row starts with the mark
+ok   60 columns: the bands are 2 to 57, the list item's 3 to 57, its code at 5 and its label ending at 55
+ok   80 columns: the bands are 2 to 77, the list item's 5 to 77, its code at 7 and its label ending at 75
+ok   100 columns: the bands are 12 to 87, the list item's 15 to 87
+ok   120 columns: the bands are 22 to 97, the list item's 25 to 97
+ok   160 columns: the bands are 42 to 117, the list item's 45 to 117
 ok   a code line wider than the band wraps at the measure end and the mark stands in the lead
 ok   a band has no padding row above or below it, one blank row parts it from the paragraphs around it
 ok   No drawn character of prose, a list, a quote, a callout, or a record passes the measure: 60 columns, 58 cells
 ok   80 columns, at most 76 cells
 ok   100 columns, at most 86 cells
 ok   160 columns, at most 116 cells
-domain_reading_edges: 14 passed, 0 failed
+domain_reading_edges: 20 passed, 0 failed
