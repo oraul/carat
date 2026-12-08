@@ -153,6 +153,7 @@ require_relative "carat/domain/messages"
 require_relative "carat/domain/last_change"
 require_relative "carat/domain/async_task"
 require_relative "carat/domain/job_listener"
+require_relative "carat/domain/container"
 
 # Ports
 require_relative "carat/ports/terminal_port"

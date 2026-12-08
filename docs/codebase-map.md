@@ -312,7 +312,7 @@ Rules: `docs/architecture.md`, Entities.
 
 ### Async and JSON
 
-Belongs: the async and running task records, the job listener, `Carat::Json`, and the cleaning of text that comes from outside.
+Belongs: the async and running task records, the job listener, the container value, `Carat::Json`, and the cleaning of text that comes from outside.
 
 Stays out: starting any work (the async port and the drivers).
 
@@ -321,6 +321,7 @@ Uses: Frame and display
 Rules: `docs/architecture.md`, Entities; `docs/architecture.md`, Concurrency.
 
 - `carat/domain/async_task.rb`: `AsyncTask`
+- `carat/domain/container.rb`: `Container`
 - `carat/domain/control_text.rb`: `ControlText`
 - `carat/domain/job_listener.rb`: `JobListener`
 - `carat/domain/json.rb`: `Error`, `Parser`, `Writer`
