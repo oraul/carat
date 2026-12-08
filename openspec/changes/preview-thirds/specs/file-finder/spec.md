@@ -31,6 +31,33 @@ A float row whose text, past the window's left, is wider than the float's text a
 - **WHEN** a file's line wider than the editor window is shown with wrapping off
 - **THEN** it runs to the window's last text column and no `…` is on its row
 
+### Requirement: The finder and grep list take a third of the frame
+Beside a preview (a screen of at least 100 columns) the list of the finder, the grep picker, and the buffer and recent pickers SHALL have a text width of (R - 8) / 3 cells, R being min(cols - 2, 140), never under 36 cells, 34 of them path cells after its mark, since the keys in its bottom border end at the column the joint cannot stand left of; the joint SHALL stand on the list's left border plus its text width plus 3, and the preview SHALL take the rest of the frame. The widths SHALL follow the screen's size alone, so no key and no match count moves the joint, and a resize moves it. Without a preview the list SHALL keep the width it has.
+
+#### Scenario: The list takes a third of the frame at 120
+- **WHEN** the finder opens at 120 by 36
+- **THEN** the list's text is 36 cells wide from column 3, its path text starts on column 5, the joint is on column 40, the preview's code runs 72 cells from column 44, and the right border stands on column 117
+
+#### Scenario: The list takes a third of the frame at 160
+- **WHEN** the finder opens at 160 by 48
+- **THEN** the list starts on column 10 with a text of 44 cells, the joint is on column 57, and the preview's code runs 86 cells from column 61
+
+#### Scenario: The list never gets fewer than 34 path cells
+- **WHEN** the finder opens at 100 by 36
+- **THEN** the list's text is 36 cells wide, the joint is on column 40, and the preview's code runs 52 cells
+
+#### Scenario: Grep and the other pickers share the joint
+- **WHEN** the grep picker or the buffer picker opens at 120 or 160 columns
+- **THEN** its list and preview have the finder's columns
+
+#### Scenario: A narrow screen has no preview
+- **WHEN** the screen is 99 columns wide or 80 by 24 and the finder opens
+- **THEN** only the list shows, with the width it had before
+
+#### Scenario: Typing never moves the joint and a resize does
+- **WHEN** the user types text that matches one file, many, or none, or grep's count grows, and then the screen grows from 120 to 160 columns
+- **THEN** the boxes stay as they were while typing, and the joint moves to column 57 on the resize
+
 ## MODIFIED Requirements
 
 ### Requirement: A wide screen previews the grep row's file around its line
@@ -67,3 +94,32 @@ When the screen is at least 100 columns wide the grep picker SHALL show a second
 #### Scenario: Enter opens the hit at its real line and column
 - **WHEN** the user presses Enter on a hit of an indented line
 - **THEN** the file opens at that line and at the column of the first match, the hidden indent counted
+
+### Requirement: The finder's boxes share an edge
+The finder SHALL size its boxes from the float frame the host answers, so under every border style the list box starts one column from the screen's left edge, the list box alone ends one column before the screen's right edge, and with the preview the preview box ends one column before the screen's right edge and starts in the list box's last column under a drawn border, sharing its edge, and in the column after the list box under `option.winborder none`. The boxes SHALL never leave a column of the window under them between them.
+
+#### Scenario: The finder boxes share an edge
+- **WHEN** the screen is 120 columns wide under the shipped border and the finder opens on a project with a file
+- **THEN** the list box spans columns 1 to 40 and the preview box columns 40 to 118, the one border in column 40 drawn `┬` on the top edge
+
+#### Scenario: The finder boxes share an edge without a border
+- **WHEN** the screen is 120 columns wide under `option.winborder none` and the finder opens on a project with a file
+- **THEN** the list box spans columns 1 to 39 and the preview box columns 40 to 118, no column between them
+
+### Requirement: The grep list is sized as the file finder's list
+The grep list SHALL use the width and the place the file finder's list has beside its preview, and its preview the width and the place of the file finder's.
+
+#### Scenario: The grep list is sized as the file finder's list
+- **WHEN** the screen is 120 columns wide and the user types a query that matches a line
+- **THEN** the list and the preview float have the width and the column of the file finder's list and preview, the joint on column 40
+
+### Requirement: A picker with no match keeps its frame
+While no row shows, a finder or grep picker on a screen of at least 100 columns SHALL keep its list box, its preview box, and the join between them, the preview pane empty and untitled, so the frame does not change size while the typed text changes. A narrower screen keeps the list alone.
+
+#### Scenario: The finder keeps its frame with no match
+- **WHEN** the finder opens at 120 by 36 and the typed text matches no file
+- **THEN** the box spans columns 1 to 118, the top border holds `┬` and the bottom border `┴` at column 40, and the preview pane holds no text
+
+#### Scenario: The grep picker keeps its frame while idle
+- **WHEN** the grep picker opens at 120 by 36 with no text typed
+- **THEN** the box spans columns 1 to 118 with its join and an empty preview pane

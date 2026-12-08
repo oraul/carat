@@ -21,9 +21,23 @@ module EditorGrepPathColumnTest
   ROOT = "/p"
   LONG = "alpha/beta/gamma/delta/epsilon/zeta.rb"
 
-  # The shown tail of LONG for a path column of 23, 17, and 21 cells (the
+  # The shown tail of LONG for a path column of 23, 11, and 14 cells (the
   # third of the text at 80, 120, and 160 columns).
-  CUT = { "80" => "…/delta/epsilon/zeta.rb", "120" => "…/epsilon/zeta.rb", "160" => "…elta/epsilon/zeta.rb" }
+  CUT = { "80" => "…/delta/epsilon/zeta.rb", "120" => "…on/zeta.rb", "160" => "…silon/zeta.rb" }
+
+  # The three rows of the widest-path scenario: at 120 the list is a third
+  # of the frame, so the 14-cell path is cut to 11 cells.
+  def self.widest_rows(cols)
+    return ["▎ lib/a.rb     1  needle one", "  docs/ide.md  1  needle two", "  …gridlib.rb  1  needle three"] if cols == 120
+    ["▎ lib/a.rb        1  needle one", "  docs/ide.md     1  needle two", "  src/gridlib.rb  1  needle three"]
+  end
+
+  # The two rows of the scrolling scenario: the path column is the widest
+  # path's, 14 cells, at 120 the third of the list, 11.
+  def self.scrolled_rows(cols)
+    return ["▎ a/01.rb      1  needle", "  a/02.rb      1  needle"] if cols == 120
+    ["▎ a/01.rb         1  needle", "  a/02.rb         1  needle"]
+  end
 
   # /p with needle in lib/a.rb, docs/ide.md, and src/gridlib.rb (14 cells),
   # and in LONG when with_long, and in eighteen short files named a/01.rb
@@ -81,7 +95,7 @@ module EditorGrepPathColumnTest
     # is 14 cells, so a short path is padded to it and the number follows.
     sizes.each do |size|
       h = session(size[0], size[1], false, false)
-      t.assert_equal(["▎ lib/a.rb        1  needle one", "  docs/ide.md     1  needle two", "  src/gridlib.rb  1  needle three"], lines(h), "the paths stand in a column of the widest path's width at #{size[1]}")
+      t.assert_equal(widest_rows(size[1]), lines(h), "the paths stand in a column of the widest path's width at #{size[1]}")
     end
 
     # Scenario: The path column does not move while the list scrolls. The
@@ -89,7 +103,7 @@ module EditorGrepPathColumnTest
     # row is padded to it.
     sizes.each do |size|
       h = session(size[0], size[1], false, true)
-      t.assert_equal(["▎ a/01.rb         1  needle", "  a/02.rb         1  needle"], [lines(h)[0], lines(h)[1]], "a path past the shown rows still sets the column at #{size[1]}")
+      t.assert_equal(scrolled_rows(size[1]), [lines(h)[0], lines(h)[1]], "a path past the shown rows still sets the column at #{size[1]}")
     end
 
     # Scenario: A long path is cut from the left with a dim ellipsis. The

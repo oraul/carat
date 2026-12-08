@@ -54,6 +54,10 @@ module Carat
         PREVIEW_COLUMNS = 100
         BOX_SPAN = 100_000
         MAX_ROOM = 140
+        # The list's least text width beside a preview: its mark and 34
+        # path cells, which the keys in its bottom border need, since the
+        # joint cannot stand left of the column after them.
+        LIST_FLOOR = 36
         # The cells the depth step takes beside and below the boxes.
         STEP = 1
         Z = 900
@@ -530,7 +534,8 @@ module Carat
         # Shows the list float, and the preview beside it on a wide
         # screen, for the matches and the highlight, sized from the frame
         # the host answers for a bordered float: the host's margin from
-        # each screen edge, the preview's box starting in the list's last
+        # each screen edge, the list a third of the frame, the preview the
+        # rest, its box starting in the list's last
         # column under a drawn border, so the boxes share one edge, which
         # the painter joins with tees, and in the column after it under
         # none; the list's bottom border holds the picker's keys (FOOTER).
@@ -554,7 +559,7 @@ module Carat
           left = margin + (cols - 2 * margin - room) / 2
           join = box.edge
           width = room - frame - STEP
-          width = (room - 2 * frame + join) / 2 if preview
+          width = split_width(room, frame, join) if preview
           width = 1 if width < 1
           title = grep? ? "#{GREP_TITLE} #{@index.counts}" : "#{list_title} #{@matches.length}/#{@paths.length}"
           list = float_at(left, height, width, title)
@@ -581,6 +586,16 @@ module Carat
           style_preview(host)
           @preview_box = preview_box
           @preview_line = line
+        end
+
+        # The text width of the list beside a preview: a third of the room
+        # the two boxes share, one cell of it the step's, never under
+        # LIST_FLOOR. Integer arithmetic on the screen's size alone, so the
+        # joint is the same on every key.
+        #: (Integer, Integer, Integer) -> Integer
+        def split_width(room, frame, join)
+          width = (room - 2 * frame + join - STEP) / 3
+          width < LIST_FLOOR ? LIST_FLOOR : width
         end
 
         # Shows the typed text on the list float's first row, where the
