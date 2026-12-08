@@ -8,4 +8,5 @@ ok   a command of the user's that is not installed is said so, and docker is not
 ok   a project file's container.command runs nothing
 ok   a status other than 0 fails the list with the tool's first line, cleaned
 ok   a line that is not a row of four fields with an id is left out, a carriage return dropped
-adapters_command_containers: 10 passed, 0 failed
+ok   a name, an image, and a state holding an escape, U+202E, or a byte that is not UTF-8 are kept as they came
+adapters_command_containers: 11 passed, 0 failed

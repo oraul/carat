@@ -128,6 +128,14 @@ module AdaptersCommandContainersTest
     rig.processes.script("docker #{LIST}", "WARNING: a note\r\n#{ID}\tweb\tnginx:1\trunning\r\nnot a row\t\t\n#{ID}\tshort\n--all\tweb\tnginx:1\trunning\n")
     t.assert_equal(["found #{ID} web nginx:1 running", "done "], rig.heard_list, "a line that is not a row of four fields with an id is left out, a carriage return dropped")
 
+    # Scenario "A container's name, image, and state are kept as data": an
+    # escape, U+202E, and a byte that is not UTF-8 come through as they
+    # were written, cleaned only where they are shown.
+    raw = "a\e[31m\u202Eb\xFF"
+    rig = Rig.new("", ["docker"])
+    rig.processes.script("docker #{LIST}", "#{ID}\t#{raw}\t#{raw}x\t#{raw}y\n")
+    t.assert_equal(["found #{ID} #{raw} #{raw}x #{raw}y", "done "], rig.heard_list, "a name, an image, and a state holding an escape, U+202E, or a byte that is not UTF-8 are kept as they came")
+
     t.finish
   end
 end
