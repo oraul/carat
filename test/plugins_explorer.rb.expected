@@ -7,7 +7,7 @@ ok   toggle expands a collapsed directory
 ok   hidden entries show when toggled, ignored ones never
 ok   a path outside the root reveals nothing
 ok   a path inside the root is revealed
-ok   every directory above it is expanded and its line marked
+ok   every directory above it is expanded and its line has a blank marker column
 ok   the marked row
 ok   a rename moves the expanded set and the mark
 ok   the parent as root keeps the old root expanded

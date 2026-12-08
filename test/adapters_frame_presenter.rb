@@ -1099,24 +1099,24 @@ module AdaptersFramePresenterTest
     side_layer = D::Highlight::SIDEBAR_LAYER
     t.assert_equal([[], " ", side_layer + D::Highlight::NORMAL, D::Highlight::LINE_NUMBER], [separator_chars(f), f.cell(0, 12).char, f.cell(0, 12).hl, f.cell(0, 14).hl], "A sidebar beside the editor draws no separator glyph: a blank cell of the sidebar's layer, the editor's own gutter after it")
     t.assert_equal([side_layer + D::Highlight::NORMAL, side_layer + D::Highlight::NORMAL, " ", D::Highlight::NORMAL], [f.cell(0, 5).hl, f.cell(3, 0).hl, f.cell(3, 0).char, f.cell(3, 13).hl], "the sidebar's text and blank rows are in its layer, the editor's rows past the end are not")
-    # The cursor row of the current sidebar keeps the cursor-line layer
-    # alone, the rows under it the sidebar's.
+    # The cursor row of the current sidebar is a list's selected row, the
+    # selection fill on the sidebar's layer, the rows under it the sidebar's.
     s.options.cursorline = true
     f = draw(s, 6, 40)
-    t.assert_equal([D::Highlight::CURSOR_LINE_LAYER + D::Highlight::NORMAL, side_layer + D::Highlight::NORMAL], [f.cell(0, 5).hl, f.cell(3, 0).hl], "the current sidebar's cursor row is on the cursor-line layer, never lifted twice, its other rows on the sidebar's")
+    t.assert_equal([side_layer + D::Highlight::POPUP_MENU_LABEL_SELECTED, side_layer + D::Highlight::NORMAL], [f.cell(0, 5).hl, f.cell(3, 0).hl], "the current sidebar's cursor row is a selected row on the sidebar's layer, never lifted twice, its other rows on the sidebar's")
     s.options.cursorline = false
     f = draw(s, 6, 40)
-    # Scenario: The current row is a full-width highlight (a plugin's marked
-    # scratch row). The row is PmenuLabelSel across the 12 cells of the window on
-    # the sidebar's layer with PmenuMarkSel in the first, the cursor-line
-    # layer under it; the next frame after the mark moves repaints the two
-    # rows; Scenario: Under NO_COLOR the bar and the bold label are drawn.
+    # Scenario: The current file keeps a bright name (a plugin's marked
+    # scratch row). The text of the row in the plain group takes the head's
+    # bright group on the sidebar's layer, no bar and no fill, and the
+    # cursor's own row wins over it; the next frame after the mark moves
+    # repaints the two rows; Scenario: Under NO_COLOR the name keeps its group.
     scratch.marked_row = 0
     f = draw(s, 6, 40)
-    t.assert_equal([side_layer + D::Highlight::POPUP_MENU_MARK_SELECTED, side_layer + D::Highlight::POPUP_MENU_LABEL_SELECTED, side_layer + D::Highlight::POPUP_MENU_LABEL_SELECTED, D::Highlight::LINE_NUMBER], [f.cell(0, 0).hl, f.cell(0, 5).hl, f.cell(0, 11).hl, f.cell(0, 14).hl], "the marked row is a full-width highlight with the bar in its first cell and a bold label after it, ending at the window's edge")
+    t.assert_equal([side_layer + D::Highlight::SIGN_COLUMN, side_layer + D::Highlight::SIDEBAR_PROJECT, side_layer + D::Highlight::NORMAL, D::Highlight::LINE_NUMBER], [f.cell(0, 0).hl, f.cell(0, 2).hl, f.cell(0, 11).hl, f.cell(0, 14).hl], "the marked row keeps only a bright name: no bar, no fill, the blank cells and the sign as they were")
     s.options.cursorline = true
     f = draw(s, 6, 40)
-    t.assert_equal([side_layer + D::Highlight::POPUP_MENU_MARK_SELECTED, side_layer + D::Highlight::POPUP_MENU_LABEL_SELECTED], [f.cell(0, 0).hl, f.cell(0, 5).hl], "the highlight wins over the cursor-line layer")
+    t.assert_equal([side_layer + D::Highlight::POPUP_MENU_LABEL_SELECTED, side_layer + D::Highlight::POPUP_MENU_LABEL_SELECTED], [f.cell(0, 0).hl, f.cell(0, 2).hl], "the cursor's selected row wins over the bright name")
     s.options.cursorline = false
     scratch.marked_row = -1
     f = draw(s, 6, 40)
@@ -1124,7 +1124,7 @@ module AdaptersFramePresenterTest
     P.plain = true
     scratch.marked_row = 0
     f = draw(s, 6, 40)
-    t.assert_equal([side_layer + D::Highlight::POPUP_MENU_MARK_SELECTED, side_layer + D::Highlight::POPUP_MENU_LABEL_SELECTED], [f.cell(0, 0).hl, f.cell(0, 5).hl], "Under NO_COLOR the bar and the bold label are drawn")
+    t.assert_equal([side_layer + D::Highlight::SIGN_COLUMN, side_layer + D::Highlight::SIDEBAR_PROJECT], [f.cell(0, 0).hl, f.cell(0, 2).hl], "Under NO_COLOR the name keeps its group")
     P.plain = false
     scratch.marked_row = -1
     s.tab.layout.split(0, true, 0, 5)

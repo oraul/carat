@@ -8,8 +8,8 @@ module Carat
   # it cannot reach an entity, a use case, or a driver.
   module PluginApi
     MAJOR = 2
-    MINOR = 22
-    VERSION = "2.22"
+    MINOR = 23
+    VERSION = "2.23"
 
     # The priority of a status bar segment set with set_status, and the
     # highest a plugin may give with set_segment (from 2.2). When the bar
@@ -994,6 +994,19 @@ module Carat
       # @rbs border: bool
       def float_frame(border)
         raise NotImplementedError, "Host#float_frame"
+      end
+
+      # Returns a Response (from 2.23) whose number is the width in columns
+      # a scratch window opens at in the "left" or "right" slot when the
+      # plugin asks for the default: the slot's size option when it is
+      # positive, else clamp(cols - 87, 24, 36) over the screen's columns,
+      # the layout's edge cell not counted; failed for the bottom slot and
+      # any other word. The base answers a failure rather than raising, as
+      # option does, so a plugin keeps its own default on a host that
+      # cannot answer.
+      # @rbs side: String
+      def side_width(side)
+        Response.failure("Host#side_width is not implemented")
       end
 
       # Closes the plugin's float with the window id, 0 for the current

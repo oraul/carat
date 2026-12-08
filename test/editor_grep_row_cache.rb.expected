@@ -1,0 +1,10 @@
+ok   the row lays out the path, the number right-aligned to two digits, and the code
+ok   the next key gets the same row, not a copy
+ok   the highlighted row is the mark and the same text
+ok   the kept row stays the one without the mark
+ok   the kept row text is unchanged
+ok   a line cut at 40 shows whole at 160
+ok   a width that comes back cuts the line again
+ok   the only match is line 1, so the number takes one cell
+ok   a match at line 10 widens the number column of the row of line 1
+editor_grep_row_cache: 9 passed, 0 failed

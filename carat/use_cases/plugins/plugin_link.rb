@@ -399,6 +399,14 @@ module Carat
         @windows.set_float_footer(@name, window, text)
       end
 
+      # Returns a Response.
+      # @rbs side: String
+      def side_width(side)
+        why = refusal
+        return PluginApi::Response.failure(why) unless why.empty?
+        @windows.side_width(@name, side)
+      end
+
       # Returns a FloatFrame.
       # @rbs border: bool
       def float_frame(border)

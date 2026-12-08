@@ -101,7 +101,7 @@ module EditorExplorerGitTest
   # The configuration with the icons ascii and /project trusted or not.
   #: (bool) -> Carat::Domain::Config
   def self.config(trusted)
-    Carat::Doubles::FixedConfig.with_user("option.icons ascii\n#{trusted ? "language.trusted_roots /project\n" : ""}")
+    Carat::Doubles::FixedConfig.with_user("option.icons ascii\nplugin.explorer.width 30\n#{trusted ? "language.trusted_roots /project\n" : ""}")
   end
 
   # An editor with the explorer alone over the disk, on a.md, git
@@ -116,14 +116,25 @@ module EditorExplorerGitTest
     h
   end
 
-  # The lines of the tree's buffer, [] when it is not listed.
+  # The lines of the tree's buffer, [] when it is not listed, the line of
+  # the current file (the marked row) shown with a bar in its marker
+  # column, which the buffer's text leaves blank.
   #: (Carat::Adapters::EditorAssembly) -> Array[String]
   def self.tree_lines(assembly)
     s = assembly.buffers
     i = 0
     while i < s.count
       b = s.buffer_at(i)
-      return b.lines if b.title == "explorer"
+      if b.title == "explorer"
+        out = [""].drop(1)
+        j = 0
+        while j < b.lines.length
+          line = b.lines[j]
+          out << (j == b.marked_row ? "|" + line[1, line.length - 1].to_s : line)
+          j += 1
+        end
+        return out
+      end
       i += 1
     end
     [""].drop(1)

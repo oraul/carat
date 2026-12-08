@@ -226,7 +226,7 @@ the root, `q` closes the tree, and `?` shows these keys.
  the last file window quits even while the tree is open.
 The tree draws its folders and file types with the icons
 out a Nerd Font. Its options live in your configuration:
-plugin.explorer.width 30
+plugin.explorer.width 0
 plugin.explorer.side left
 plugin.explorer.show_hidden false
 plugin.explorer.ignore .git build tmp

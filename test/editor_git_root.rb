@@ -59,7 +59,7 @@ module EditorGitRootTest
     h.type(" gs")
     h.wait
     t.assert_equal([TOPLEVEL, CONFIG, STATUS], h.processes.captured, "from /project/sub the root is /project and the check and the status run from it, trusted by the host")
-    t.assert_equal(2, panel_lines(h).length, "the panel lists the changes of the whole repository")
+    t.assert_equal(3, panel_lines(h).length, "the panel lists the changes of the whole repository")
     h.type("js")
     h.wait
     t.assert_equal(ADD, h.processes.captured[4], "a file of the sibling directory is staged by its path relative to the root")

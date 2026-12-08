@@ -1150,6 +1150,7 @@ Rules: docs/conventions.md Testing.
 - `test/adapters_tab_bar.rb`
 - `test/adapters_visual_calm.rb`
 - `test/adapters_winbar_reading.rb`
+- `test/adapters_cut_winbar.rb`
 - `test/adapters_whitespace_marks.rb`
 - `test/domain_display_width.rb`
 - `test/domain_filetype.rb`
@@ -1181,6 +1182,14 @@ Rules: docs/conventions.md Testing.
 - `test/adapters_popup_anchor.rb`
 - `test/adapters_popup_flip.rb`
 - `test/adapters_hint_group.rb`
+- `test/adapters_row_fill_explorer.rb`
+- `test/adapters_explorer_light_row.rb`
+- `test/adapters_row_fill_git.rb`
+- `test/adapters_row_fill_empty.rb`
+- `test/editor_palette_columns.rb`
+- `test/editor_palette_keys.rb`
+- `test/editor_palette_id.rb`
+- `test/editor_palette_keys_once.rb`
 
 ### Plugin tests
 
@@ -1196,6 +1205,11 @@ Rules: docs/conventions.md Testing.
 - `test/domain_plugin_manifest.rb`
 - `test/editor_empty_states.rb`
 - `test/editor_explorer.rb`
+- `test/editor_explorer_cursor_row.rb`
+- `test/editor_explorer_current_name.rb`
+- `test/editor_panel_width_explorer.rb`
+- `test/editor_panel_width_git.rb`
+- `test/editor_side_width.rb`
 - `test/editor_finder.rb`
 - `test/editor_finder_grep.rb`
 - `test/editor_finder_grep_cancel.rb`
@@ -1203,6 +1217,14 @@ Rules: docs/conventions.md Testing.
 - `test/editor_finder_grep_stream.rb`
 - `test/editor_finder_groups.rb`
 - `test/editor_finder_rows.rb`
+- `test/editor_grep_cut.rb`
+- `test/editor_grep_number_code.rb`
+- `test/editor_grep_path_column.rb`
+- `test/editor_grep_row_cache.rb`
+- `test/editor_cut_palette.rb`
+- `test/editor_cut_finder.rb`
+- `test/editor_cut_explorer.rb`
+- `test/editor_cut_git.rb`
 - `test/editor_git_signs.rb`
 - `test/editor_git_signs_many.rb`
 - `test/editor_git_signs_stale.rb`
@@ -1232,6 +1254,10 @@ Rules: docs/conventions.md Testing.
 - `test/editor_git_panel.rb`
 - `test/editor_git_panel_open.rb`
 - `test/editor_git_panel_slow.rb`
+- `test/editor_git_panel_groups.rb`
+- `test/editor_git_panel_cursor.rb`
+- `test/editor_git_panel_letters.rb`
+- `test/editor_git_panel_title.rb`
 - `test/editor_git_stage.rb`
 - `test/editor_git_unstage.rb`
 - `test/editor_git_root.rb`
@@ -1272,6 +1298,7 @@ Rules: docs/conventions.md Testing.
 - `test/editor_modal_finder_place.rb`
 - `test/editor_hint_borders.rb`
 - `test/editor_hint_columns.rb`
+- `test/editor_git_panel_notes.rb`
 
 ### Language service tests
 

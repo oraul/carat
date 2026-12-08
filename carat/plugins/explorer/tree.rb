@@ -25,6 +25,7 @@ module Carat
         # @rbs @git: GitState
         # @rbs @width: Integer
         # @rbs @dot: String
+        # @rbs @cuts: Array[Integer]
 
         #: (String, bool, Array[String]) -> void
         def initialize(root, show_hidden, ignore)
@@ -37,6 +38,8 @@ module Carat
           @git = GitState.new
           @width = 0
           @dot = ""
+          @cuts = [0]
+          @cuts.clear
         end
 
         #: () -> String
@@ -194,24 +197,32 @@ module Carat
           FileIcons.name_for(n.name, n.directory, expanded?(n.path), n.symlink)
         end
 
-        # The lines: a marker column holding the current icon on the marked
-        # entry, two spaces per level below the first, the icon, a space,
+        # The lines: a marker column, a space the presenter draws the cursor
+        # row's bar over, two spaces per level below the first, the icon, a space,
         # and the name, then the git mark in the last cell when it has one.
         #: (PluginApi::Host) -> Array[String]
         def lines(host)
           out = []
-          current = host.icon("current").text
+          @cuts.clear
           i = 0
           while i < @nodes.length
             n = node(i)
-            mark = n.path == @marked ? current : " "
             icon = host.icon(icon_name(i)).text
             sign = git_mark(i)
             name = sign == GitState::MARKER ? GitState.shown(n.name) : n.name
-            out << GitState.place(mark + ("  " * n.depth) + icon + " " + name, sign, @width)
+            line = " " + ("  " * n.depth) + icon + " " + name
+            out << GitState.place(line, sign, @width)
+            @cuts << GitState.cut_column(line, sign, @width)
             i += 1
           end
           out
+        end
+
+        # The column of the ellipsis the last lines call cut the row i
+        # with, -1 for a row shown whole.
+        #: (Integer) -> Integer
+        def cut_column(i)
+          i < @cuts.length ? @cuts[i] : -1
         end
 
         private

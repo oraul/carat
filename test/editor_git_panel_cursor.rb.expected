@@ -1,0 +1,16 @@
+ok   the cursor row's edge cell, col 55, is the bar at 80
+ok   the cursor row's edge cell, col 86, is the bar at 120
+ok   the cursor row's edge cell, col 123, is the bar at 160
+ok   the label, bold, and the fill run from col 56 to the last column at 80
+ok   the code window takes none of it at 80
+ok   the label, bold, and the fill run from col 87 to the last column at 120
+ok   the code window takes none of it at 120
+ok   the label, bold, and the fill run from col 124 to the last column at 160
+ok   the code window takes none of it at 160
+ok   a row the cursor is not on has no bar and keeps the panel tone at 80
+ok   a row the cursor is not on has no bar and keeps the panel tone at 120
+ok   a row the cursor is not on has no bar and keeps the panel tone at 160
+ok   the ascii bar is the pipe at 120
+ok   the bar and the fill move to the row the cursor moves to at 120
+ok   a heading the cursor stands on takes no bar and no fill at 120
+editor_git_panel_cursor: 15 passed, 0 failed

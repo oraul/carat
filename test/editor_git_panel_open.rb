@@ -16,8 +16,9 @@ module EditorGitPanelOpenTest
   CHANGES = " M a.txt\0A  src/e.txt\0R  n.txt\0o.txt\0 D gone.txt\0?? ../evil\0"
 
   # An editor over open_path in a trusted repository at /project, the panel
-  # open on CHANGES: a.txt, src/e.txt, n.txt (renamed from o.txt),
-  # gone.txt (deleted), and ../evil, in rows 0 to 4.
+  # open on CHANGES: under Staged src/e.txt and n.txt (renamed from o.txt),
+  # under Changes a.txt, gone.txt (deleted), and ../evil, in rows 1, 2, 4, 5,
+  # and 6, the cursor on the first entry, row 1.
   #: (String) -> Carat::Doubles::EditorHarness
   def self.panel(open_path)
     files = Carat::Doubles::MemoryFiles.new
@@ -51,30 +52,30 @@ module EditorGitPanelOpenTest
 
     # Scenario "Enter opens the file".
     h = panel("b.txt")
-    h.type("<CR>")
+    h.type("jjj<CR>")
     t.assert_equal(["a.txt", ""], paths(h), "Enter on the row of a.txt opens a.txt in the editing window")
 
     # Scenario "Enter on a path in a subdirectory opens the file joined to the root".
     h = panel("b.txt")
-    h.type("j<CR>")
+    h.type("<CR>")
     t.assert_equal(["src/e.txt", ""], paths(h), "Enter on src/e.txt opens the file at the root joined to its path")
     t.assert_equal(["deep"], h.lines, "and its text is the file's")
 
     h = panel("b.txt")
-    h.type("jj<CR>")
+    h.type("j<CR>")
     t.assert_equal(["n.txt", ""], paths(h), "Enter on a renamed file opens its new path, not the original")
 
     # With no file open, the panel's file opens as a tab.
     h = panel("")
     h.type("<CR>")
-    t.assert_equal([1, "a.txt"], [h.tab_count, h.buffer.path.to_s], "with no file window Enter opens the file as a buffer tab of the one tab page")
+    t.assert_equal([1, "src/e.txt"], [h.tab_count, h.buffer.path.to_s], "with no file window Enter opens the file as a buffer tab of the one tab page")
 
     # Rows that open nothing.
     h = panel("b.txt")
-    h.type("jjj<CR>")
+    h.type("jjjj<CR>")
     t.assert_equal([["b.txt", ""], true], [paths(h), h.message.include?("No such file")], "Enter on a file the work tree no longer holds opens nothing and says so")
     h = panel("b.txt")
-    h.type("jjjj<CR>")
+    h.type("jjjjj<CR>")
     t.assert_equal([["b.txt", ""], true], [paths(h), h.message.include?("outside the repository")], "Enter on a path that leaves the repository opens nothing")
 
     t.finish

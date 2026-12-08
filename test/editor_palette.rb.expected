@@ -18,10 +18,10 @@ ok   The query row selects the list's first row: the row after the query is high
 ok   the first row is the first action registered
 ok   With no room for a list row the prompt stays on the command line
 ok   the palette over an empty buffer lists every entry and Esc leaves the buffer empty
-ok   The label first, the key in caret notation on the right: the description, the name, and the key
-ok   the palette shows its own key
-ok   A 29-character name is whole, a space after it
-ok   A cut description is marked: cut at a character, its last shown cell the mark, the name in its column
+ok   The label first, the key in caret notation on the right: the description, no name, and the key
+ok   the palette shows its own key in carat notation
+ok   No id column: the row of a 29-character name shows no name
+ok   A cut description is marked: cut at a character, its last shown cell the mark
 ok   the cut description is not shown whole
 ok   An ascii cut mark: the last shown cell is >
 ok   an enabled plugin's action shows its key and its manifest's description
@@ -41,10 +41,11 @@ ok   a key of letters with combining marks
 ok   a key of wide characters with combining marks
 ok   A key of wide characters: it keeps the characters that fit its column, then the cut mark
 ok   A key with combining marks: every mark stays with its letter
-ok   The selected row's match in PmenuMatchSel, the other name characters in PmenuExtraSel, the description in PmenuLabelSel
-ok   A matched name's letters in PmenuMatch, the other name characters in PmenuExtra, the description in Pmenu
-ok   A key cell is not the name's: the key's cells are drawn in Pmenu and PmenuLabelSel, the name's last cell in PmenuExtra
-ok   A description match is marked in its column, not in the name's
+ok   The selected row's match in PmenuMatchSel, the description in PmenuLabelSel
+ok   A matched description's letters in PmenuMatch, the rest in Pmenu
+ok   A key cell is not marked: the key's cells are drawn in Pmenu and PmenuLabelSel
+ok   A matched name's letters in PmenuMatch: the name has no cell, so the row draws none
+ok   A description match is marked in its column, not in the key's
 ok   with an empty text nothing is marked
 ok   a multibyte query marks only the character it matched
 ok   A narrow palette leaves the name out: the key follows the label and no cell is in PmenuExtra
@@ -63,4 +64,4 @@ ok   the palette shows every row whole under winborder none at 80 by 24
 ok   Without an edge the palette uses the border columns, the screen less its margin and its padding
 ok   The palette is centered without a border: as many columns left of its box as right of its box and its step
 ok   The palette is centered again after a resize: centered at 120 columns and at 100
-editor_palette: 65 passed, 0 failed
+editor_palette: 66 passed, 0 failed

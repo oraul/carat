@@ -104,7 +104,7 @@ module PluginsExplorerTest
     t.assert_equal(true, tree.reveal("/home/ada/proj/docs/deep/x.rb"), "a path inside the root is revealed")
     tree.mark("/home/ada/proj/docs/deep/x.rb")
     tree.build(host)
-    t.assert_equal("|    r x.rb", tree.lines(host)[2], "every directory above it is expanded and its line marked")
+    t.assert_equal("     r x.rb", tree.lines(host)[2], "every directory above it is expanded and its line has a blank marker column")
     t.assert_equal(2, tree.row_of(tree.marked), "the marked row")
 
     # Renames move the expanded directories and the mark.

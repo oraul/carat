@@ -26,13 +26,16 @@ module Carat
     # near the top of the editor, its first row the query, the prompt
     # Palette::PROMPT and the typed text, where the cursor stands while
     # the command line stays blank, then the rows around the selection, each the description, its readable
-    # label, then the dotted name, left out when the label would get under
-    # LABEL_MIN cells, and the key on the right, left out when the label
+    # label, two cells, and the key on the right in carat notation (the
+    # leader as the open-box glyph), right-aligned in a column as wide as the widest
+    # key of the matches, at most KEY_WIDTH cells, left out when the label
     # would get under KEY_WIDTH cells, in columns measured in cells, a
     # text cut to its column ending in CUT (CUT_ASCII under
-    # option.icons ascii), the name in PmenuExtra and the matched
-    # characters of the field that ranked the entry in PmenuMatch (their
-    # Sel forms on the selected row), "No match" when nothing matches.
+    # option.icons ascii), the matched characters of the description in
+    # PmenuMatch when it ranked the entry (its Sel form on the selected
+    # row), "No match" when nothing matches. A row shows no id: the
+    # selected entry's name is the float's footer, dim on the bottom
+    # edge, and no other name shows.
     # The float is one column narrower and one row shorter than its place,
     # which holds the depth step the painter draws under it (STEP).
     # Every row stands on the anatomy of the list floats (design section
@@ -45,9 +48,7 @@ module Carat
       Z = 960
       MAX_ROWS = 14
       MAX_WIDTH = 89
-      NAME_WIDTH = 30
       KEY_WIDTH = 12
-      LABEL_MIN = 20
       CUT = "\u2026"
       CUT_ASCII = ">"
       TITLE = "Commands"
@@ -57,17 +58,19 @@ module Carat
       STEP = 1
       INSET = 2
       MIN_INSET = 8
-      private_constant :SPACE, :STEP, :INSET, :MIN_INSET, :Z, :MAX_ROWS, :MAX_WIDTH, :NAME_WIDTH, :KEY_WIDTH, :LABEL_MIN, :CUT, :CUT_ASCII, :TITLE, :QUERY_ROWS, :EMPTY
+      private_constant :SPACE, :STEP, :INSET, :MIN_INSET, :Z, :MAX_ROWS, :MAX_WIDTH, :KEY_WIDTH, :CUT, :CUT_ASCII, :TITLE, :QUERY_ROWS, :EMPTY
 
       # @rbs @palette: Domain::Palette
       # @rbs @open_float: OpenFloat
       # @rbs @close_float: CloseFloat
+      # @rbs @key_width: Integer
 
       #: (palette: Domain::Palette, open_float: OpenFloat, close_float: CloseFloat) -> void
       def initialize(palette:, open_float:, close_float:)
         @palette = palette
         @open_float = open_float
         @close_float = close_float
+        @key_width = 0
       end
 
       #: (Domain::EditorState) -> void
@@ -154,6 +157,7 @@ module Carat
         top = palette.selected - list + 1
         top = 0 if top < 0
         cut = state.options.icons == "ascii" ? CUT_ASCII : CUT
+        @key_width = keyed?(width) ? widest_key : 0
         lines = rows(top, list, width, cut)
         styled = matches.empty? ? Domain::SyntaxLines::NONE : styles(top, lines, width)
         query = query_row(state.cmdline, width)
@@ -170,6 +174,7 @@ module Carat
         float.modal = true
         float.barred = inset_of(width) > 0
         float.selected = matches.empty? ? -1 : palette.selected - top + QUERY_ROWS
+        float.footer = String.new(palette.names[palette.selected_entry]) unless matches.empty?
         return unless @open_float.call(state, float, false).ok
         palette.float_id = float.id
         palette.shown_query = palette.query
@@ -182,9 +187,9 @@ module Carat
         Domain::DisplayWidth.cut(Domain::Palette::PROMPT + text, width)
       end
 
-      # The rows of the matches from top, the description, the name and the
-      # key when each has room, the key on the right, in columns cut to the
-      # width, a cut marked with cut.
+      # The rows of the matches from top, the description and the key when
+      # it has room, the key on the right after a gap of two cells, in
+      # columns cut to the width, a cut marked with cut.
       #: (Integer, Integer, Integer, String) -> Array[String]
       def rows(top, height, width, cut)
         palette = @palette
@@ -195,16 +200,16 @@ module Carat
           lines << (inset > 0 ? SPACE + EMPTY : EMPTY)
           return lines
         end
-        room = label_room(width) - inset
-        named = named?(width)
-        keyed = keyed?(width)
+        room = label_room(width)
         r = top
         while r < top + height && r < matches.length
           entry = matches[r]
           line = pad(palette.descriptions[entry], room, cut)
           line.insert(0, SPACE) if inset > 0
-          line << pad(palette.names[entry], NAME_WIDTH, cut) if named
-          line << pad(palette.keys[entry], KEY_WIDTH, cut) if keyed
+          if @key_width > 0
+            line << " "
+            line << key_cell(palette.keys[entry], palette.key_widths[entry], @key_width, cut)
+          end
           lines << Domain::DisplayWidth.cut(line, width)
           r += 1
         end
@@ -213,39 +218,23 @@ module Carat
 
       # A style per row of the lines, the matches from top: the runs of
       # the matched characters of the description in PmenuMatch when it
-      # ranked the entry, then, when the name shows, its column in
-      # PmenuExtra and the runs of its matched characters when it ranked
-      # the entry, their Sel forms on the selected row. A cut mark is never
-      # marked.
+      # ranked the entry, their Sel form on the selected row. A cut mark is
+      # never marked.
       #: (Integer, Array[String], Integer) -> Domain::SyntaxLines
       def styles(top, lines, width)
         palette = @palette
         query = bare(palette.query)
         inset = inset_of(width)
-        room = label_room(width) - inset
-        named = named?(width)
+        room = label_room(width)
         out = Domain::SyntaxLines.new
         i = 0
         while i < lines.length
           r = top + i
           entry = palette.matches[r]
           selected = r == palette.selected
-          name = palette.names[entry]
           description = palette.descriptions[entry]
-          field = palette.fields[r]
           tokens = Array.new(0, 0)
-          mark(tokens, query, description, 0, inset, char_count(description, kept_bytes(description, room)), selected) if field == 1
-          if named
-            # The name's column starts at the row's first character past
-            # the label's cells and ends at the key's; counted on the row,
-            # so nothing is built again.
-            line = lines[i]
-            from = char_count(line, Domain::DisplayWidth.bytes_within(line, inset + room))
-            tokens << from
-            tokens << char_count(line, Domain::DisplayWidth.bytes_within(line, inset + room + NAME_WIDTH)) - from
-            tokens << (selected ? Domain::Highlight::POPUP_MENU_EXTRA_SELECTED : Domain::Highlight::POPUP_MENU_EXTRA)
-            mark(tokens, query, name, name.start_with?(":") ? 1 : 0, from, char_count(name, kept_bytes(name, NAME_WIDTH)), selected) if field == 0
-          end
+          mark(tokens, query, description, 0, inset, char_count(description, kept_bytes(description, room)), selected) if palette.fields[r] == 1
           out.add(Domain::SyntaxLine.new(text: lines[i], start: 0, tokens: tokens, end_state: 0))
           i += 1
         end
@@ -259,27 +248,49 @@ module Carat
         width >= MIN_INSET ? INSET : 0
       end
 
-      # Whether the name has its column: the label keeps LABEL_MIN cells
-      # beside it and the key.
-      #: (Integer) -> bool
-      def named?(width)
-        width - NAME_WIDTH - KEY_WIDTH >= LABEL_MIN
-      end
-
-      # Whether the key has its column: the label keeps at least as many
-      # cells beside it, so a row shows its label at every width.
+      # Whether a key can have its column: the label keeps at least as many
+      # cells beside it as the column's cap, so a row shows its label at
+      # every width.
       #: (Integer) -> bool
       def keyed?(width)
         width - KEY_WIDTH >= KEY_WIDTH
       end
 
-      # The cells of the label's column: what the name and the key leave,
-      # what the key leaves when the name is left out, or the whole width
-      # when the key is left out too.
+      # The cells of the key column: the widest key of the whole result
+      # set, the matches and not the shown rows, at most KEY_WIDTH; 0 when
+      # no match has a key.
+      #: () -> Integer
+      def widest_key
+        palette = @palette
+        matches = palette.matches
+        widest = 0
+        i = 0
+        while i < matches.length
+          cells = palette.key_widths[matches[i]]
+          widest = cells if cells > widest
+          i += 1
+        end
+        widest > KEY_WIDTH ? KEY_WIDTH : widest
+      end
+
+      # The key of used cells in a cell of room cells, right-aligned: the
+      # blanks before it, a key wider than the cell cut by cells and ended
+      # with the cut mark.
+      #: (String, Integer, Integer, String) -> String
+      def key_cell(key, used, room, cut)
+        return (" " * (room - used)) + key if used <= room
+        text = Domain::DisplayWidth.cut(key, room - 1) + cut
+        (" " * (room - Domain::DisplayWidth.text_width(text, 0))) + text
+      end
+
+      # The width of the description's cell, the label and the cell after
+      # it: the text less the inset, and, when the key has its column, the
+      # key's cells and the one cell of the gap that the cell after the
+      # label does not make up.
       #: (Integer) -> Integer
       def label_room(width)
-        return width - NAME_WIDTH - KEY_WIDTH if named?(width)
-        keyed?(width) ? width - KEY_WIDTH : width
+        room = width - inset_of(width)
+        @key_width > 0 ? room - @key_width - 1 : room
       end
 
       # Adds a token per run of the characters of text the query matched,
@@ -323,11 +334,15 @@ module Carat
 
       # The bytes of text a column of width cells shows: all of them when
       # it fits in a cell less, else up to a character boundary that
-      # leaves a cell for the cut mark and one for the space after it.
+      # leaves a cell for the cut mark and one for the space after it, the
+      # spaces the cut leaves at the end dropped so the mark follows the
+      # last kept character.
       #: (String, Integer) -> Integer
       def kept_bytes(text, width)
         return text.bytesize if Domain::DisplayWidth.text_width(text, 0) < width
-        Domain::DisplayWidth.bytes_within(text, width < 3 ? width - 1 : width - 2)
+        size = Domain::DisplayWidth.bytes_within(text, width < 3 ? width - 1 : width - 2)
+        size -= 1 while size > 0 && text.getbyte(size - 1) == 32
+        size
       end
 
       # The text in a column of width cells: what it shows, cut followed

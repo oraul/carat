@@ -1,0 +1,7 @@
+ok   the palette's keys are in carat notation when it opens at 80
+ok   the palette's keys are in carat notation when it opens at 120
+ok   the palette's keys are in carat notation when it opens at 160
+ok   the keys stay as they were built while the filter changes at 80
+ok   the keys stay as they were built while the filter changes at 120
+ok   the keys stay as they were built while the filter changes at 160
+editor_palette_keys_once: 6 passed, 0 failed

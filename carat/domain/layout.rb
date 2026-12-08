@@ -15,6 +15,21 @@ module Carat
       LEAF_MIN_HEIGHT = 2
       LEAF_MIN_WIDTH = 1
 
+      # The width of a sidebar when nothing sets one: the columns less 87,
+      # kept between 24 and 36 cells, the layout's 1-cell edge not counted
+      # (docs/design.md section 8). 24 at 80 columns, 33 at 120, 36 at 160.
+      SIDEBAR_MIN = 24
+      SIDEBAR_MAX = 36
+      SIDEBAR_RESERVE = 87
+
+      #: (Integer) -> Integer
+      def self.sidebar_width(cols)
+        width = cols - SIDEBAR_RESERVE
+        return SIDEBAR_MIN if width < SIDEBAR_MIN
+        return SIDEBAR_MAX if width > SIDEBAR_MAX
+        width
+      end
+
       # The empty table is stored through the writer, not passed to super,
       # so its element type is the pinned one.
       #: (window: Window) -> void

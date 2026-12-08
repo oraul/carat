@@ -109,7 +109,7 @@ module PluginsGitDocsTest
 
     # Every option is documented with its default.
     t.cases([
-      ["plugin.git.width", ["plugin.git.width", "40"], true],
+      ["plugin.git.width", ["plugin.git.width", "0"], true],
       ["plugin.git.side", ["plugin.git.side", "right"], true],
       ["plugin.git.diff_width", ["plugin.git.diff_width", "60"], true]
     ]) { |pair| manifest.options.include?("#{pair[0]} #{pair[1]}") && !option_line(actions, pair[0].to_s, pair[1].to_s).empty? }

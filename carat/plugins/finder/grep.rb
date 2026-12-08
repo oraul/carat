@@ -39,6 +39,16 @@ module Carat
         SLICE_FILES = 32
         SLICE_BYTES = 1_048_576
         MAX_MATCHES = 8
+        # The cells of the list's mark before a row's path.
+        MARK_WIDTH = 2
+        # The cells between two columns of a row.
+        GAP = 2
+        ELLIPSIS = "…"
+        # The mark of a row that is not the highlighted one, the cells of
+        # MARK_WIDTH; a kept row starts with it.
+        BLANK = "  "
+        # A row not built yet.
+        UNBUILT = ""
 
         # @rbs @files: Array[String]
         # @rbs @file_of: Array[Integer]
@@ -56,6 +66,12 @@ module Carat
         # @rbs @next_file: Integer
         # @rbs @read_bytes: Integer
         # @rbs @marked: Integer
+        # @rbs @path_width: Integer
+        # @rbs @number_width: Integer
+        # @rbs @rows: Array[String]
+        # @rbs @rows_width: Integer
+        # @rbs @rows_path: Integer
+        # @rbs @rows_digits: Integer
 
         #: () -> void
         def initialize
@@ -75,6 +91,12 @@ module Carat
           @next_file = 0
           @read_bytes = 0
           @marked = -1
+          @path_width = 0
+          @number_width = 1
+          @rows = Grep.no_strings
+          @rows_width = 0
+          @rows_path = 0
+          @rows_digits = 0
         end
 
         # Sets the files to read, paths relative to root, none read yet.
@@ -84,6 +106,33 @@ module Carat
           @listed = paths
           @next_file = 0
           @read_bytes = 0
+        end
+
+        # Stores the lines of a file read at the path, none of a binary file,
+        # and at most MAX_LINES lines in all; load_slice adds each file it
+        # reads this way.
+        #: (String, Array[String]) -> void
+        def add_file(path, lines)
+          return if binary?(lines)
+          index = @files.length
+          @files << path
+          @starts << @texts.length
+          @ends << lines.length
+          i = 0
+          while i < lines.length
+            line = lines[i]
+            if line.bytesize > 0
+              if @texts.length >= MAX_LINES
+                @capped = true
+                @ends[index] = i
+                return
+              end
+              @file_of << index
+              @numbers << i + 1
+              @texts << cut(line)
+            end
+            i += 1
+          end
         end
 
         # Whether files are left to read: the listing is not at its end and
@@ -184,47 +233,151 @@ module Carat
           "#{@found.length}#{more}/#{stored}"
         end
 
-        # The row as shown after mark, the list's own prefix: path, line
-        # number, and the line's text, safe for the terminal. A row whose
-        # path and text are plain is built in one string, since every key
-        # builds a screen of rows.
-        #: (Integer, String) -> String
-        def row_text(row, mark)
+        # The row as shown after mark, the list's own prefix, in the columns
+        # of a list width cells wide: the path, the line number, and the
+        # line's text, safe for the terminal, two cells between the
+        # columns. The path column is path_room(width) cells, the path
+        # padded or cut from the left; the number is right-aligned in the
+        # widest number's cells and the text has its leading blanks
+        # stripped, and ends in the cut mark when it does not fit the
+        # row's last cell. Every key builds a screen of rows of mostly the
+        # same lines, so a row is built once for its columns and kept with
+        # the blank mark: the next key gets the same string, and the
+        # highlighted row, the one other mark, is built from it.
+        #: (Integer, String, Integer) -> String
+        def row_text(row, mark, width)
+          keep_rows(width)
           i = @hits[row]
-          file = @files[@file_of[i]]
-          text = @texts[i]
-          return "#{mark}#{file}:#{@numbers[i]}: #{text}" if SafeText.plain?(file) && SafeText.plain?(text)
-          mark + SafeText.of("#{file}:#{@numbers[i]}: #{text}")
+          kept = @rows[i]
+          if kept.length == 0
+            kept = build_row(i, width)
+            @rows[i] = kept
+          end
+          return kept if mark == BLANK
+          mark + kept[MARK_WIDTH, kept.length]
         end
 
-        # The characters of the row's path up to and including its last
-        # "/", 0 for a path with no folder or one a row shows changed (a
-        # control byte or invalid UTF-8).
+        # Drops the kept rows when the list's width, or the path or number
+        # column, is not the one they were built for, and makes room for a
+        # row of every stored line.
+        #: (Integer) -> void
+        def keep_rows(width)
+          room = path_room(width)
+          if width != @rows_width || room != @rows_path || @number_width != @rows_digits
+            @rows = Grep.no_strings
+            @rows_width = width
+            @rows_path = room
+            @rows_digits = @number_width
+          end
+          while @rows.length < @texts.length
+            @rows << UNBUILT
+          end
+        end
+
+        # The row of the stored line i with the blank mark, in the columns
+        # of a list width cells wide.
+        #: (Integer, Integer) -> String
+        def build_row(i, width)
+          file = SafeText.of(@files[@file_of[i]])
+          room = path_room(width)
+          cut_path = file.length > room
+          file = file[file.length - room + 1, room - 1].to_s if cut_path
+          text = SafeText.of(@texts[i])
+          lead = Grep.blanks(text)
+          room = code_room(width)
+          cut = text.length - lead > room
+          shown = text.length - lead
+          shown = Grep.kept(text, lead, room) if cut
+          text = text[lead, shown].to_s if lead > 0 || cut
+          out = +""
+          out << BLANK
+          out << ELLIPSIS if cut_path
+          out << file
+          blanks = path_room(width) - file.length - (cut_path ? 1 : 0) + GAP + @number_width - Grep.digits(@numbers[i])
+          while blanks > 0
+            out << " "
+            blanks -= 1
+          end
+          out << @numbers[i].to_s
+          out << "  "
+          out << text
+          out << ELLIPSIS if cut
+          out
+        end
+
+        # The cells of the path column in a list width cells wide: the
+        # widest path of the rows, at most a third of the list's text, and
+        # one cell at least.
         #: (Integer) -> Integer
-        def folder_chars(row)
-          file = @files[@file_of[@hits[row]]]
-          return 0 unless SafeText.plain?(file)
-          Matcher.char_column(file, Matcher.name_start(file))
+        def path_room(width)
+          room = (width - MARK_WIDTH) / 3
+          room = 1 if room < 1
+          @path_width < room ? @path_width : room
+        end
+
+        # The cells of the code column in a list width cells wide: what the
+        # mark, the path, the number, and the two gaps leave, one at least.
+        #: (Integer) -> Integer
+        def code_room(width)
+          room = width - MARK_WIDTH - path_room(width) - GAP - @number_width - GAP
+          room < 1 ? 1 : room
+        end
+
+        # The column, counted from the first character after the list's
+        # mark, of the cut mark the row ends in, -1 for a row whose text
+        # fits.
+        #: (Integer, Integer) -> Integer
+        def cut_column(row, width)
+          text = SafeText.of(@texts[@hits[row]])
+          room = code_room(width)
+          lead = Grep.blanks(text)
+          return -1 if text.length - lead <= room
+          width - MARK_WIDTH - code_room(width) + Grep.kept(text, lead, room)
+        end
+
+        # The characters of the row's path column that are dim: the path's
+        # folder, up to and including its last "/", and the cut mark of a
+        # path cut from the left; 0 for a folder of a path shown changed
+        # (a control byte or invalid UTF-8) in a path that is not cut.
+        #: (Integer, Integer) -> Integer
+        def folder_chars(row, width)
+          raw = path_at(row)
+          file = SafeText.of(raw)
+          folder = 0
+          folder = Matcher.char_column(file, Matcher.name_start(file)) if SafeText.plain?(raw)
+          room = path_room(width)
+          return folder if file.length <= room
+          lost = file.length - (room - 1)
+          1 + (folder > lost ? folder - lost : 0)
         end
 
         # Appends to out the places of the row's text where the query's terms
         # lie, as pairs of a column and a length in characters counted from
         # the first character after the list's mark, at most MAX_MATCHES
         # pairs; none for a row shown changed (SafeText).
-        #: (Integer, Array[Integer]) -> void
-        def match_columns(row, out)
+        #: (Integer, Array[Integer], Integer) -> void
+        def match_columns(row, out, width)
           i = @hits[row]
           file = @files[@file_of[i]]
           text = @texts[i]
           return unless SafeText.plain?(file) && SafeText.plain?(text)
-          prefix = file.length + 1 + Grep.digits(@numbers[i]) + 2
+          lead = Grep.blanks(text)
+          prefix = path_room(width) + GAP + @number_width + GAP
+          shown = text.length - lead
+          room = code_room(width)
+          visible = shown > room ? Grep.kept(text, lead, room) : shown
           t = 0
           while t < @terms.length
             term = @terms[t]
             j = Matcher.find(term, text, 0)
             while j >= 0 && out.length < 2 * MAX_MATCHES
-              out << prefix + Matcher.char_column(text, j)
-              out << Matcher.char_column(term, term.bytesize)
+              column = Matcher.char_column(text, j) - lead
+              length = Matcher.char_column(term, term.bytesize)
+              length = visible - column if column + length > visible
+              if length > 0
+                out << prefix + column
+                out << length
+              end
               j = Matcher.find(term, text, j + term.bytesize)
             end
             t += 1
@@ -344,6 +497,27 @@ module Carat
           count
         end
 
+        # The spaces a text starts with.
+        #: (String) -> Integer
+        def self.blanks(text)
+          n = 0
+          while text.getbyte(n).to_i == 0x20
+            n += 1
+          end
+          n
+        end
+
+        # The characters of a line that is cut to room cells, after lead
+        # characters of leading blanks, that stay before the cut mark: one
+        # cell less than the room, the blanks the cut leaves at their end
+        # dropped, so the mark follows the last kept character.
+        #: (String, Integer, Integer) -> Integer
+        def self.kept(text, lead, room)
+          n = room - 1
+          n -= 1 while n > 0 && text[lead + n - 1] == " "
+          n
+        end
+
         # An empty list the compiler types as integers.
         #: () -> Array[Integer]
         def self.no_ints
@@ -353,6 +527,24 @@ module Carat
         end
 
         private
+
+        # Takes the widest shown path and the widest line number of the
+        # rows, once for each search.
+        #: () -> void
+        def measure
+          widest = 0
+          digits = 1
+          r = 0
+          while r < @hits.length
+            n = SafeText.of(@files[@file_of[@hits[r]]]).length
+            widest = n if n > widest
+            d = Grep.digits(@numbers[@hits[r]])
+            digits = d if d > digits
+            r += 1
+          end
+          @path_width = widest
+          @number_width = digits
+        end
 
         # The query's terms: its runs of bytes between spaces.
         #: (String) -> Array[String]
@@ -477,6 +669,7 @@ module Carat
             active = left
             tier += 1
           end
+          measure
         end
 
         # The line's first MAX_BYTES bytes, ended before a character the
@@ -493,30 +686,6 @@ module Carat
           stop = MAX_BYTES
           stop = lead if lead < MAX_BYTES && lead + SafeText.utf8_size(line.getbyte(lead).to_i) > MAX_BYTES
           line.byteslice(0, stop).to_s
-        end
-
-        #: (String, Array[String]) -> void
-        def add_file(path, lines)
-          return if binary?(lines)
-          index = @files.length
-          @files << path
-          @starts << @texts.length
-          @ends << lines.length
-          i = 0
-          while i < lines.length
-            line = lines[i]
-            if line.bytesize > 0
-              if @texts.length >= MAX_LINES
-                @capped = true
-                @ends[index] = i
-                return
-              end
-              @file_of << index
-              @numbers << i + 1
-              @texts << cut(line)
-            end
-            i += 1
-          end
         end
 
         # The bytes of the lines and the line breaks between them.

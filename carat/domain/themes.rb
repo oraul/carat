@@ -589,7 +589,7 @@ module Carat
         MARK, 0x2f63d6, -1, 4,
         PANEL_NC, 0xf0f0f1, -1, 7,
         FLOAT, 0xf0f0f1, -1, 7,
-        SELECTION, 0xe5e5e6, -1, -1,
+        SELECTION, 0xe5e5e6, 253, -1,
         CURSOR_LINE, 0xf0f0f1, -1, -1,
         SEARCH, 0xf2dc96, -1, 11,
         INC_SEARCH, 0xeeb36c, -1, 9,

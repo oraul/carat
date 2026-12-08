@@ -1,0 +1,9 @@
+ok   the title git starts at col 56, the edge cell before it blank, at 80
+ok   the rows start at col 56 at 80
+ok   the title git starts at col 87, the edge cell before it blank, at 120
+ok   the rows start at col 87 at 120
+ok   the title git starts at col 124, the edge cell before it blank, at 160
+ok   the rows start at col 124 at 160
+ok   the diff's title git diff starts at col 60, the column of its lines, at 120
+ok   the diff's lines start at col 60 at 120
+editor_git_panel_title: 8 passed, 0 failed

@@ -1,0 +1,13 @@
+ok   the id of the selected row is dim in the bottom border from b+2 at 80
+ok   the id of the selected row is dim in the bottom border from b+2 at 120
+ok   the id of the selected row is dim in the bottom border from b+2 at 160
+ok   the next row's id shows after Ctrl-N at 80
+ok   the next row's id shows after Ctrl-N at 120
+ok   the next row's id shows after Ctrl-N at 160
+ok   an ex command's id shows with its colon at 80
+ok   an ex command's id shows with its colon at 120
+ok   an ex command's id shows with its colon at 160
+ok   no id shows when nothing matches at 80
+ok   no id shows when nothing matches at 120
+ok   no id shows when nothing matches at 160
+editor_palette_id: 12 passed, 0 failed

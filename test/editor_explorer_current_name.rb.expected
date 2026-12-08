@@ -1,0 +1,18 @@
+ok   the current file has no bar while the cursor is elsewhere at 80
+ok   the current file's name is bright at 80
+ok   its icon keeps its own colour at 80
+ok   it has no fill, the edge cell on the panel tone, at 80
+ok   a name that is not the current file stays plain at 80
+ok   the current file has no bar while the cursor is elsewhere at 120
+ok   the current file's name is bright at 120
+ok   its icon keeps its own colour at 120
+ok   it has no fill, the edge cell on the panel tone, at 120
+ok   a name that is not the current file stays plain at 120
+ok   the current file has no bar while the cursor is elsewhere at 160
+ok   the current file's name is bright at 160
+ok   its icon keeps its own colour at 160
+ok   it has no fill, the edge cell on the panel tone, at 160
+ok   a name that is not the current file stays plain at 160
+ok   the tree out of focus has no bar and no fill on its cursor row
+ok   the current file keeps its bright name there
+editor_explorer_current_name: 17 passed, 0 failed

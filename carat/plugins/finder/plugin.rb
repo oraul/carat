@@ -108,6 +108,7 @@ module Carat
         # @rbs @preview_line: Integer
         # @rbs @rows: Integer
         # @rbs @cols: Integer
+        # @rbs @list_width: Integer
         # @rbs @styled: bool
         # @rbs @matched: bool
         # @rbs @match_group: Integer
@@ -143,6 +144,7 @@ module Carat
           @preview_line = -1
           @rows = 24
           @cols = 80
+          @list_width = 1
           @styled = false
           @matched = false
           @match_group = 0
@@ -557,6 +559,7 @@ module Carat
           title = grep? ? "#{GREP_TITLE} #{@index.counts}" : "#{list_title} #{@matches.length}/#{@paths.length}"
           list = float_at(left, height, width, title)
           list_box = box_key(list)
+          @list_width = width
           rows = list_lines(body)
           rows.insert(0, PROMPT + @query)
           @list_float = show_float(host, @list_float, @list_box == list_box, list, rows)
@@ -667,7 +670,7 @@ module Carat
           top = list_top(height)
           r = top
           while r < top + height && r < matches.length
-            lines << (grep? ? @index.row_text(matches[r], r == @selected ? MARK : SPACE) : row_text(matches[r], r == @selected))
+            lines << (grep? ? @index.row_text(matches[r], r == @selected ? MARK : SPACE, @list_width) : row_text(matches[r], r == @selected))
             r += 1
           end
           lines
@@ -757,8 +760,8 @@ module Carat
           folder = 0
           found.clear
           if grep?
-            folder = @index.folder_chars(match)
-            @index.match_columns(match, found)
+            folder = @index.folder_chars(match, @list_width)
+            @index.match_columns(match, found, @list_width)
           else
             path = @paths[match]
             if SafeText.plain?(path)
@@ -767,6 +770,8 @@ module Carat
             end
           end
           spans << row << MARK.length << folder << @extra_group if @dimmed && !chosen && folder > 0
+          cut = grep? && @dimmed && !chosen ? @index.cut_column(match, @list_width) : -1
+          spans << row << MARK.length + cut << 1 << @extra_group if cut >= 0
           return unless @matched
           k = 0
           while k + 1 < found.length

@@ -2,7 +2,8 @@ module Carat
   module Domain
     # The command palette: its entries, built when it opens, as parallel
     # arrays of names (an action name, or ":" and an ex command's full
-    # name), keys (the first normal-mode key, "" for none), and
+    # name), keys (the first normal-mode key in carat notation, "" for
+    # none) with key_widths, the cells of each, counted as it is added, and
     # descriptions; matches, the indexes of the entries the typed text
     # matches, best first, with fields, for each match, 0 when its name's
     # score ranked it and 1 when its description's did; selected, the index into matches of the chosen
@@ -11,10 +12,11 @@ module Carat
     # none, with shown_query and shown_selected, what the float shows; and
     # chosen, the action Enter picked for HandleKey to run, "" for none.
     # A Struct record built with no arguments.
-    class Palette < Struct.new(:names, :keys, :descriptions, :matches, :fields, :selected, :query, :active, :float_id, :shown_query, :shown_selected, :chosen, keyword_init: true)
+    class Palette < Struct.new(:names, :keys, :descriptions, :key_widths, :matches, :fields, :selected, :query, :active, :float_id, :shown_query, :shown_selected, :chosen, keyword_init: true)
       # @rbs @names: Array[String]
       # @rbs @keys: Array[String]
       # @rbs @descriptions: Array[String]
+      # @rbs @key_widths: Array[Integer]
       # @rbs @matches: Array[Integer]
       # @rbs @fields: Array[Integer]
       # @rbs @selected: Integer
@@ -39,6 +41,7 @@ module Carat
         self.names = []
         self.keys = []
         self.descriptions = []
+        self.key_widths = []
         self.matches = []
         self.fields = []
         self.selected = 0
@@ -63,6 +66,7 @@ module Carat
         self.names = []
         self.keys = []
         self.descriptions = []
+        self.key_widths = []
         self.matches = []
         self.fields = []
         self.selected = 0
@@ -77,6 +81,7 @@ module Carat
       def add(name, key, description)
         names << name
         keys << key
+        key_widths << DisplayWidth.text_width(key, 0)
         descriptions << description
       end
 

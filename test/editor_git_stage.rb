@@ -32,10 +32,10 @@ module EditorGitStageTest
     "#{SAFE} --literal-pathspecs -C /project restore --staged -- #{path}"
   end
 
-  # A panel row: the path, then the two letters in the last two cells.
+  # A panel row: the path, then the one letter in the second to last cell.
   #: (String, String) -> String
-  def self.row(name, letters)
-    "#{name}#{" " * (WIDTH - name.length - 2)}#{letters}"
+  def self.row(name, letter)
+    "#{name}#{" " * (WIDTH - name.length - 2)}#{letter} "
   end
 
   # A trusted editor over a.txt in a repository at /project whose status is
@@ -44,7 +44,7 @@ module EditorGitStageTest
   def self.panel(status)
     files = Carat::Doubles::MemoryFiles.new
     files.put("a.txt", "one\n")
-    config = Carat::Doubles::FixedConfig.with_user("language.trusted_roots /project\n")
+    config = Carat::Doubles::FixedConfig.with_user("language.trusted_roots /project\nplugin.git.width 40\n")
     h = Carat::Doubles::EditorHarness.new(files: files, config: config, rows: 24, cols: 80, plugins: [Carat::Plugins::Git::Plugin.new])
     h.processes.install("git")
     h.processes.script(TOPLEVEL, "/project\n")
@@ -84,26 +84,26 @@ module EditorGitStageTest
     # Scenario "s stages the file under the cursor".
     h = panel(CHANGES)
     h.processes.script(STATUS, "A  a.txt\0?? --help\0?? :(glob)*\0A  s.txt\0")
-    h.type("s")
+    h.type("jjs")
     t.assert_equal([[], [], 1], [runs(h, "add"), runs(h, "restore"), h.tasks.pending], "s asks git as a task and returns: nothing ran yet")
     h.wait
-    t.assert_equal([add("a.txt")], runs(h, "add"), "the add of the first row stages a.txt alone, with the safety words and -C ROOT")
-    t.assert_equal(row("a.txt", "A "), panel_lines(h)[0], "the list is read again and shows the file staged")
+    t.assert_equal([add("a.txt")], runs(h, "add"), "the add on the row of a.txt stages a.txt alone, with the safety words and -C ROOT")
+    t.assert_equal(row("a.txt", "A"), panel_lines(h)[1], "the list is read again and shows the file staged under Staged")
     t.assert_equal([TOPLEVEL, CONFIG, STATUS, CONFIG, add("a.txt"), TOPLEVEL, CONFIG, STATUS], h.processes.captured, "git ran the root, the check, the status, the check, the add, then the root, the check, and the status again, and no other command")
     t.assert_equal("GIT_NO_LAZY_FETCH=1 GIT_ALLOW_PROTOCOL=", h.processes.environments[4], "the add runs with lazy fetching off and no transport allowed")
 
     # Scenario "A name that looks like an option or a pathspec stages itself".
     h = panel(CHANGES)
-    h.type("js")
+    h.type("jjjs")
     h.wait
     h.type("gg")
-    h.type("jjs")
+    h.type("jjjjjs")
     h.wait
     t.assert_equal([add("--help"), add(":(glob)*")], runs(h, "add"), "a file named --help and one named :(glob)* are each staged alone, after --")
 
     # Scenario "u unstages the file under the cursor".
     h = panel(CHANGES)
-    h.type("jjju")
+    h.type("u")
     h.wait
     t.assert_equal([[restore("s.txt")], []], [runs(h, "restore"), runs(h, "add")], "u on the staged s.txt restores it from the index alone")
 
@@ -116,9 +116,9 @@ module EditorGitStageTest
     # Scenario "A failed add is shown and the list stays".
     h = panel(CHANGES)
     h.processes.time_out(add("a.txt"))
-    h.type("s")
+    h.type("jjs")
     h.wait
-    t.assert_equal([true, 4], [h.message.include?("git:"), panel_lines(h).length], "an add that fails says so and the list stays")
+    t.assert_equal([true, 6], [h.message.include?("git:"), panel_lines(h).length], "an add that fails says so and the list stays")
 
     t.finish
   end

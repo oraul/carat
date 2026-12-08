@@ -44,6 +44,7 @@ module Carat
         # @rbs @dim: Integer
         # @rbs @mark_groups: Hash[String, Integer]
         # @rbs @line_marks: Hash[String, Integer]
+        # @rbs @line_cuts: Hash[String, Integer]
         # @rbs @git: GitState
         # @rbs @git_task: Integer
         # @rbs @git_stage: Integer
@@ -61,6 +62,7 @@ module Carat
           @dim = 0
           @mark_groups = {}
           @line_marks = {}
+          @line_cuts = {}
           @git = GitState.new
           @git_task = 0
           @git_stage = 0
@@ -96,7 +98,7 @@ module Carat
             commands: { "Explorer" => "", "ExplorerFind" => "" },
             bindings: ["keymap.normal <leader>e plugin.explorer.toggle"],
             events: ["buffer_open", "window_focus", "cursor_move"],
-            options: ["plugin.explorer.width 30", "plugin.explorer.side left", "plugin.explorer.show_hidden false", "plugin.explorer.ignore .git build tmp"],
+            options: ["plugin.explorer.width 0", "plugin.explorer.side left", "plugin.explorer.show_hidden false", "plugin.explorer.ignore .git build tmp"],
             option_types: { "width" => "integer", "side" => "string", "show_hidden" => "bool", "ignore" => "list" },
             filetypes: ["explorer"]
           )
@@ -197,7 +199,8 @@ module Carat
         # token over the icon's cell, in the file-icon group the line's
         # entry was drawn with. The marker takes one code point and the
         # indentation is spaces, so the icon's column is one past them. A
-        # line with a git mark has a second token over its last cell, in
+        # line a cut shortened has a token over its ellipsis in the dim
+        # group, and one with a git mark a token over its last cell, in
         # the mark's group. Returns 0: a tree line carries no state.
         # @rbs filetype: String
         # @rbs text: String
@@ -214,9 +217,15 @@ module Carat
           group = @line_groups[text]
           return 0 if text.empty?
           mark = @line_marks[text]
-          return 0 if group.nil? && mark.nil?
+          cut = @line_cuts[text]
+          return 0 if group.nil? && mark.nil? && cut.nil?
           unless group.nil?
             icon_token(text, group, tokens)
+          end
+          unless cut.nil?
+            tokens << cut
+            tokens << 1
+            tokens << @dim
           end
           unless mark.nil?
             tokens << (text.length - 1)
@@ -556,15 +565,18 @@ module Carat
           lines = tree.lines(host)
           groups = {}
           marks = {}
+          cuts = {}
           i = 0
           while i < lines.length
             group = @icon_groups[tree.icon_name(i)]
             groups[lines[i]] = group unless group.nil?
             mark = @mark_groups[tree.git_group(i)]
             marks[lines[i]] = mark unless mark.nil?
+            cuts[lines[i]] = tree.cut_column(i) if @dim != 0 && tree.cut_column(i) >= 0
             i += 1
           end
           @line_groups = groups
+          @line_cuts = cuts
           lines << EMPTY_TREE if lines.empty?
           @line_marks = marks
           lines
@@ -714,7 +726,9 @@ module Carat
         #: (Carat::PluginApi::Host) -> Integer
         def width(host)
           value = host.option("width").text.to_i
-          value > 0 ? value : 30
+          return value if value > 0
+          ruled = host.side_width(side(host))
+          ruled.ok ? ruled.number : 30
         end
 
         #: (Carat::PluginApi::Host) -> String

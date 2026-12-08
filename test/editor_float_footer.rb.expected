@@ -7,5 +7,5 @@ ok   A long footer is cut: the corners, a blank on each side, and as much of it 
 ok   A footer under option.icons ascii sits in the ASCII border
 ok   A footer under NO_COLOR is drawn plain, in the title's group
 ok   A bad footer request is refused: an unknown float and another plugin's float fail with No float N
-ok   the plugin API is 2.22
+ok   the plugin API is 2.23
 editor_float_footer: 10 passed, 0 failed

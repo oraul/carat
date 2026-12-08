@@ -101,7 +101,7 @@ module AdaptersSelectedRowTest
     files.put("a.md", "alpha\n")
     files.put("b.rb", "puts 1\n")
     files.put("docs/guide.md", "guide\n")
-    config = Carat::Doubles::FixedConfig.with("option.icons unicode\n")
+    config = Carat::Doubles::FixedConfig.with("option.icons unicode\nplugin.explorer.width 30\n")
     h = Carat::Doubles::EditorHarness.new(files: files, config: config, rows: 24, cols: 80, plugins: Carat::Plugins::Registry.all)
     h.terminal.no_color = true if plain
     h.terminal.colors = colors

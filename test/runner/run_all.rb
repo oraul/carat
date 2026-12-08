@@ -33,6 +33,10 @@ require_relative "../adapters_notice_frame"
 require_relative "../adapters_hint_group"
 require_relative "../adapters_hit_enter"
 require_relative "../adapters_reading_ruler"
+require_relative "../adapters_row_fill_empty"
+require_relative "../adapters_row_fill_explorer"
+require_relative "../adapters_explorer_light_row"
+require_relative "../adapters_row_fill_git"
 require_relative "../adapters_selected_row"
 require_relative "../adapters_status_fields"
 require_relative "../adapters_whitespace_marks"
@@ -61,6 +65,7 @@ require_relative "../adapters_status_bar"
 require_relative "../adapters_tab_bar"
 require_relative "../adapters_visual_calm"
 require_relative "../adapters_winbar_reading"
+require_relative "../adapters_cut_winbar"
 require_relative "../config_sync"
 require_relative "../domain_buffer"
 require_relative "../domain_buffer_list"
@@ -176,6 +181,8 @@ require_relative "../editor_ex_marks"
 require_relative "../editor_ex_offsets"
 require_relative "../editor_ex_patterns"
 require_relative "../editor_explorer"
+require_relative "../editor_explorer_cursor_row"
+require_relative "../editor_explorer_current_name"
 require_relative "../editor_explorer_git"
 require_relative "../editor_explorer_git_reroot"
 require_relative "../editor_finder"
@@ -185,9 +192,22 @@ require_relative "../editor_finder_grep_preview"
 require_relative "../editor_finder_grep_stream"
 require_relative "../editor_finder_groups"
 require_relative "../editor_finder_rows"
+require_relative "../editor_git_panel_notes"
+require_relative "../editor_grep_cut"
+require_relative "../editor_grep_number_code"
+require_relative "../editor_grep_path_column"
+require_relative "../editor_grep_row_cache"
+require_relative "../editor_cut_palette"
+require_relative "../editor_cut_finder"
+require_relative "../editor_cut_explorer"
+require_relative "../editor_cut_git"
 require_relative "../editor_float_footer"
 require_relative "../editor_float_inset_empty"
 require_relative "../editor_float_inset_hover"
+require_relative "../editor_palette_columns"
+require_relative "../editor_palette_id"
+require_relative "../editor_palette_keys"
+require_relative "../editor_palette_keys_once"
 require_relative "../editor_popup_blame"
 require_relative "../editor_popup_blame_border"
 require_relative "../editor_float_inset_palette"
@@ -198,6 +218,10 @@ require_relative "../editor_folds"
 require_relative "../editor_git_panel"
 require_relative "../editor_git_panel_open"
 require_relative "../editor_git_panel_slow"
+require_relative "../editor_git_panel_groups"
+require_relative "../editor_git_panel_cursor"
+require_relative "../editor_git_panel_letters"
+require_relative "../editor_git_panel_title"
 require_relative "../editor_git_signs"
 require_relative "../editor_git_signs_stale"
 require_relative "../editor_git_signs_many"
@@ -253,6 +277,9 @@ require_relative "../editor_screen"
 require_relative "../editor_scroll"
 require_relative "../editor_search"
 require_relative "../editor_set_options"
+require_relative "../editor_side_width"
+require_relative "../editor_panel_width_git"
+require_relative "../editor_panel_width_explorer"
 require_relative "../editor_slots"
 require_relative "../editor_breadcrumbs"
 require_relative "../editor_start_screen"
@@ -353,6 +380,10 @@ when "adapters_notice_title" then AdaptersNoticeTitleTest.main
 when "adapters_notice_frame" then AdaptersNoticeFrameTest.main
 when "adapters_hint_group" then AdaptersHintGroupTest.main
 when "adapters_hit_enter" then AdaptersHitEnterTest.main
+when "adapters_row_fill_empty" then AdaptersRowFillEmptyTest.main
+when "adapters_row_fill_explorer" then AdaptersRowFillExplorerTest.main
+when "adapters_explorer_light_row" then AdaptersExplorerLightRowTest.main
+when "adapters_row_fill_git" then AdaptersRowFillGitTest.main
 when "adapters_selected_row" then AdaptersSelectedRowTest.main
 when "adapters_status_fields" then AdaptersStatusFieldsTest.main
 when "adapters_whitespace_marks" then AdaptersWhitespaceMarksTest.main
@@ -382,6 +413,7 @@ when "adapters_status_bar" then AdaptersStatusBarTest.main
 when "adapters_tab_bar" then AdaptersTabBarTest.main
 when "adapters_visual_calm" then AdaptersVisualCalmTest.main
 when "adapters_winbar_reading" then AdaptersWinbarReadingTest.main
+when "adapters_cut_winbar" then AdaptersCutWinbarTest.main
 when "config_sync" then ConfigSyncTest.main
 when "domain_buffer" then DomainBufferTest.main
 when "domain_buffer_list" then DomainBufferListTest.main
@@ -497,6 +529,8 @@ when "editor_ex_marks" then EditorExMarksTest.main
 when "editor_ex_offsets" then EditorExOffsetsTest.main
 when "editor_ex_patterns" then EditorExPatternsTest.main
 when "editor_explorer" then EditorExplorerTest.main
+when "editor_explorer_cursor_row" then EditorExplorerCursorRowTest.main
+when "editor_explorer_current_name" then EditorExplorerCurrentNameTest.main
 when "editor_explorer_git" then EditorExplorerGitTest.main
 when "editor_explorer_git_reroot" then EditorExplorerGitRerootTest.main
 when "editor_finder" then EditorFinderTest.main
@@ -506,9 +540,22 @@ when "editor_finder_grep_preview" then EditorFinderGrepPreviewTest.main
 when "editor_finder_grep_stream" then EditorFinderGrepStreamTest.main
 when "editor_finder_groups" then EditorFinderGroupsTest.main
 when "editor_finder_rows" then EditorFinderRowsTest.main
+when "editor_git_panel_notes" then EditorGitPanelNotesTest.main
+when "editor_grep_cut" then EditorGrepCutTest.main
+when "editor_grep_number_code" then EditorGrepNumberCodeTest.main
+when "editor_grep_path_column" then EditorGrepPathColumnTest.main
+when "editor_grep_row_cache" then EditorGrepRowCacheTest.main
+when "editor_cut_palette" then EditorCutPaletteTest.main
+when "editor_cut_finder" then EditorCutFinderTest.main
+when "editor_cut_explorer" then EditorCutExplorerTest.main
+when "editor_cut_git" then EditorCutGitTest.main
 when "editor_float_footer" then EditorFloatFooterTest.main
 when "editor_float_inset_empty" then EditorFloatInsetEmptyTest.main
 when "editor_float_inset_hover" then EditorFloatInsetHoverTest.main
+when "editor_palette_columns" then EditorPaletteColumnsTest.main
+when "editor_palette_id" then EditorPaletteIdTest.main
+when "editor_palette_keys" then EditorPaletteKeysTest.main
+when "editor_palette_keys_once" then EditorPaletteKeysOnceTest.main
 when "editor_popup_blame" then EditorPopupBlameTest.main
 when "editor_popup_blame_border" then EditorPopupBlameBorderTest.main
 when "editor_float_inset_palette" then EditorFloatInsetPaletteTest.main
@@ -519,6 +566,10 @@ when "editor_folds" then EditorFoldsTest.main
 when "editor_git_panel" then EditorGitPanelTest.main
 when "editor_git_panel_open" then EditorGitPanelOpenTest.main
 when "editor_git_panel_slow" then EditorGitPanelSlowTest.main
+when "editor_git_panel_groups" then EditorGitPanelGroupsTest.main
+when "editor_git_panel_cursor" then EditorGitPanelCursorTest.main
+when "editor_git_panel_letters" then EditorGitPanelLettersTest.main
+when "editor_git_panel_title" then EditorGitPanelTitleTest.main
 when "editor_git_signs" then EditorGitSignsTest.main
 when "editor_git_signs_stale" then EditorGitSignsStaleTest.main
 when "editor_git_signs_many" then EditorGitSignsManyTest.main
@@ -574,6 +625,9 @@ when "editor_screen" then EditorScreenTest.main
 when "editor_scroll" then EditorScrollTest.main
 when "editor_search" then EditorSearchTest.main
 when "editor_set_options" then EditorSetOptionsTest.main
+when "editor_side_width" then EditorSideWidthTest.main
+when "editor_panel_width_git" then EditorPanelWidthGitTest.main
+when "editor_panel_width_explorer" then EditorPanelWidthExplorerTest.main
 when "editor_slots" then EditorSlotsTest.main
 when "editor_breadcrumbs" then EditorBreadcrumbsTest.main
 when "editor_start_screen" then EditorStartScreenTest.main

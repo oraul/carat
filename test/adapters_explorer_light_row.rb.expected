@@ -1,0 +1,7 @@
+ok   the cursor row takes the selection fill and a blank row the panel tone
+ok   the cursor row's fill stands 20 or more from the panel tone on a channel at 256 colors in carat-light
+ok   the cursor row's fill stands 20 or more from the panel tone on a channel at 256 colors in carat-blue
+ok   the cursor row's fill stands 20 or more from the panel tone on a channel at 256 colors in one_light
+ok   the cursor row's fill stands 20 or more from the panel tone on a channel at 256 colors in light_plus
+ok   the cursor row's fill stands 20 or more from the panel tone on a channel at 256 colors in carat-dark
+adapters_explorer_light_row: 6 passed, 0 failed

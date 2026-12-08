@@ -1,6 +1,6 @@
 ok   s asks git as a task and returns: nothing ran yet
-ok   the add of the first row stages a.txt alone, with the safety words and -C ROOT
-ok   the list is read again and shows the file staged
+ok   the add on the row of a.txt stages a.txt alone, with the safety words and -C ROOT
+ok   the list is read again and shows the file staged under Staged
 ok   git ran the root, the check, the status, the check, the add, then the root, the check, and the status again, and no other command
 ok   the add runs with lazy fetching off and no transport allowed
 ok   a file named --help and one named :(glob)* are each staged alone, after --

@@ -1,0 +1,19 @@
+ok   a name with no mark cut on a blank ends in the mark right after its last letter at 80
+ok   the mark of a name with no git mark is dim at 80
+ok   a name with a git mark cut on a blank ends in the mark and no blank before it at 80
+ok   the mark of a name with a git mark is dim at 80
+ok   a name with no mark cut inside a word ends in the mark on the last cell at 80
+ok   a name with a git mark cut inside a word keeps one blank before the mark at 80
+ok   a name with no mark cut on a blank ends in the mark right after its last letter at 120
+ok   the mark of a name with no git mark is dim at 120
+ok   a name with a git mark cut on a blank ends in the mark and no blank before it at 120
+ok   the mark of a name with a git mark is dim at 120
+ok   a name with no mark cut inside a word ends in the mark on the last cell at 120
+ok   a name with a git mark cut inside a word keeps one blank before the mark at 120
+ok   a name with no mark cut on a blank ends in the mark right after its last letter at 160
+ok   the mark of a name with no git mark is dim at 160
+ok   a name with a git mark cut on a blank ends in the mark and no blank before it at 160
+ok   the mark of a name with a git mark is dim at 160
+ok   a name with no mark cut inside a word ends in the mark on the last cell at 160
+ok   a name with a git mark cut inside a word keeps one blank before the mark at 160
+editor_cut_explorer: 18 passed, 0 failed

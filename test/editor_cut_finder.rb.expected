@@ -1,0 +1,13 @@
+ok   a cut on a blank puts the mark right after the last letter at 80
+ok   the mark is dim where it stands, the cells around it are not at 80
+ok   a cut inside a word ends in the mark on the last cell at 80
+ok   the mark of a cut inside a word is dim on the last cell at 80
+ok   a cut on a blank puts the mark right after the last letter at 120
+ok   the mark is dim where it stands, the cells around it are not at 120
+ok   a cut inside a word ends in the mark on the last cell at 120
+ok   the mark of a cut inside a word is dim on the last cell at 120
+ok   a cut on a blank puts the mark right after the last letter at 160
+ok   the mark is dim where it stands, the cells around it are not at 160
+ok   a cut inside a word ends in the mark on the last cell at 160
+ok   the mark of a cut inside a word is dim on the last cell at 160
+editor_cut_finder: 12 passed, 0 failed
