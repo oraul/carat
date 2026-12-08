@@ -25,5 +25,5 @@
 - [x] 5.1 The manifest test still pins the host's API at 2.23 (finding: The API bump to 2.24 leaves three checks that pin 2.23 failing) [review] (test: make test-one T=test/domain_plugin_manifest.rb)
 - [x] 5.2 The side width test still pins the API at 2.23 (finding: The API bump to 2.24 leaves three checks that pin 2.23 failing) [review] (test: make test-one T=test/editor_side_width.rb)
 - [x] 5.3 The plugin-version group of the async port test still greps for 2.23 (finding: The API bump to 2.24 leaves three checks that pin 2.23 failing) [review] (test: sh tools/async_port_test.sh plugin-version)
-- [ ] 5.4 The plugin-host spec keeps the scenario that reads 2.23 beside the one that reads 2.24 (finding: The API bump to 2.24 leaves three checks that pin 2.23 failing) [review] (test: sh tools/preview_thirds_review_test.sh spec)
+- [x] 5.4 The plugin-host spec keeps the scenario that reads 2.23 beside the one that reads 2.24 (finding: The API bump to 2.24 leaves three checks that pin 2.23 failing) [review] (test: sh tools/preview_thirds_review_test.sh spec)
 - [ ] 5.5 The left cut counts characters, not cells, so a path with wide characters is cut wrongly (finding: The left cut counts characters, not cells, so a path with wide characters is cut wrongly) [review] (test: make test-one T=test/editor_finder_left_cut_wide.rb)
