@@ -1442,6 +1442,7 @@ Rules: docs/conventions.md Testing; `docs/architecture.md`, Concurrency.
 - `test/doubles_fake_containers.rb`
 - `test/adapters_command_containers.rb`
 - `test/adapters_command_containers_missing.rb`
+- `test/adapters_command_container_actions.rb`
 
 ### Lint smoke and runner
 

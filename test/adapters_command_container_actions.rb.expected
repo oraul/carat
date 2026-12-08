@@ -1,0 +1,13 @@
+ok   start ends with done and no failure
+ok   stop ends with done and no failure
+ok   restart ends with done and no failure
+ok   each verb ran with -- before the id, logs following
+ok   each job ended without a cancel
+ok   a status other than 0 fails the action with the tool's last line, cleaned
+ok   logs give each line raw, then the end with the status
+ok   the user's command and its leading words run the verb
+ok   a start or logs of a bad id is refused with a reason and no task
+ok   a refused id built no argument list and ran no program
+ok   start, stop, restart, and logs answer that no container tool was found, and no task
+ok   and nothing ran
+adapters_command_container_actions: 12 passed, 0 failed

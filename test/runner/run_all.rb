@@ -6,6 +6,7 @@
 # treats only test/*.rb as test programs, so this file, one directory
 # down, is not run as a test of its own.
 require_relative "../adapters_assembly"
+require_relative "../adapters_command_container_actions"
 require_relative "../adapters_command_containers"
 require_relative "../adapters_command_containers_missing"
 require_relative "../adapters_depth_step"
@@ -372,6 +373,7 @@ require_relative "../use_cases_toggle_reading"
 
 case ARGV[0]
 when "adapters_assembly" then AdaptersAssemblyTest.main
+when "adapters_command_container_actions" then AdaptersCommandContainerActionsTest.main
 when "adapters_command_containers" then AdaptersCommandContainersTest.main
 when "adapters_command_containers_missing" then AdaptersCommandContainersMissingTest.main
 when "adapters_depth_step" then AdaptersDepthStepTest.main
