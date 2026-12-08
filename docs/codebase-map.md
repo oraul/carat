@@ -1361,6 +1361,7 @@ Rules: docs/conventions.md Testing.
 - `test/domain_link_target_close.rb`
 - `test/use_cases_reading_kept.rb`
 - `test/use_cases_reading_kept_cap.rb`
+- `test/domain_reading_wrap.rb`
 
 ### Driver and port tests
 
