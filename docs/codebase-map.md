@@ -1248,6 +1248,7 @@ Rules: docs/conventions.md Testing.
 - `test/domain_filetype_dockerfile.rb`
 - `test/plugins_dockerfile_tokens.rb`
 - `test/plugins_dockerfile_state.rb`
+- `test/editor_dockerfile.rb`
 
 ### Plugin tests
 
