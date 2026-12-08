@@ -40,4 +40,4 @@
 ## 8. Review round 3
 
 - [x] 8.1 A column-0 fence leaves item_column set, so a later indented fence is read as the item's block (finding: A column-0 fence leaves item_column set, so a later indented fence is read as the item's block) [review] (test: make test-one T=test/domain_reading_item_fence.rb)
-- [ ] 8.2 The row comment says the page's band holds its code from cell 4 but the table expects 6 (finding: The row comment says the page's band holds its code from cell 4 but the table expects 6) [review] (test: sh tools/code_band_docs_test.sh rowcomment)
+- [x] 8.2 The row comment says the page's band holds its code from cell 4 but the table expects 6 (finding: The row comment says the page's band holds its code from cell 4 but the table expects 6) [review] (test: sh tools/code_band_docs_test.sh rowcomment)
