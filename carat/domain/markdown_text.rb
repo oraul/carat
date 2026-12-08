@@ -242,8 +242,8 @@ module Carat
       # and the source line of the fence line. On the reading surface a
       # fence indented at least 2 spaces while a top-level list item is open
       # (state.item_column, which blank lines leave and any other unindented
-      # line, a table, or a footnote definition clears) belongs to that
-      # item; any other block has neither.
+      # line, a fence, a table, or a footnote definition clears) belongs to
+      # that item; any other block has neither, and ends the item.
       #: (String, DocsText, ReadingState) -> void
       def self.note_fence(line, doc, state)
         indent = 0
@@ -252,6 +252,7 @@ module Carat
           doc.note_fence(indent, state.item_column, state.line)
         else
           doc.note_fence(0, 0, state.line)
+          state.item_column = 0
         end
       end
 

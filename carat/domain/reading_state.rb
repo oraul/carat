@@ -21,9 +21,9 @@ module Carat
     # note_lines, the source line of each footnote's definition; and
     # item_column, the cells before the text of the top-level list item whose
     # lines are being read, 0 for none (a blank line leaves it, any other
-    # line outside an item indented under 2 cells, a table, and a footnote
-    # definition clear it), the column a fenced block in that item stands
-    # on. A Struct record: mutable, with a
+    # line outside an item indented under 2 cells, a fence that is not the
+    # item's, a table, and a footnote definition clear it), the column a
+    # fenced block in that item stands on. A Struct record: mutable, with a
     # reader and a writer per member.
     class ReadingState < Struct.new(:reading, :titled, :text, :at, :indents, :stops, :digits, :prefix, :measure, :note_names, :note_texts, :last, :callout, :line, :note_lines, :item_column, keyword_init: true)
       # @rbs @reading: bool
