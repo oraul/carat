@@ -29,4 +29,20 @@ API 2.25 SHALL give a plugin two host requests: `list_containers` and `control_c
 
 #### Scenario: The plugin API is 2.25
 - **WHEN** the host's API version is read
-- **THEN** it is 2.25, which adds `list_containers` and `control_container` to 2.24's `FloatFrame#step`, and a plugin written against an older 2.x still loads
+- **THEN** it is 2.25, which adds `list_containers`, `control_container`, and `follow_container_logs` to 2.24's `FloatFrame#step`, and a plugin written against an older 2.x still loads
+
+### Requirement: A plugin follows a container's logs by an id
+API 2.25 SHALL give a plugin `follow_container_logs(id)`, which takes a container's id and nothing else. The host SHALL call the container port's logs, which refuses an id that is not 12 to 64 hexadecimal digits, and show the job's lines in a read-only buffer of the plugin in the right slot, titled `logs` and the id's first 12 digits, each line cleaned as untrusted text. The response SHALL carry the task's id and the buffer's id; a request the port refuses SHALL fail at once with the reason and open no buffer. The request SHALL count among the plugin's 16 container requests while its job runs, and `cancel_task` SHALL cancel it, the child ended and the buffer left as it is.
+
+#### Scenario: A follow answers the task and the buffer
+- **WHEN** a plugin follows a container's logs over a double
+- **THEN** the response is ok with a task id and the id of a read-only buffer holding the lines the job wrote
+
+#### Scenario: A refused follow opens no buffer
+- **WHEN** a plugin follows the logs of an id that is an option, or with no container tool
+- **THEN** the response fails with the port's reason and no buffer is opened
+
+#### Scenario: A follow is cancelled by its task id
+- **WHEN** a plugin cancels the task id of a follow in flight
+- **THEN** the port's task is cancelled and the buffer gains no more lines
+

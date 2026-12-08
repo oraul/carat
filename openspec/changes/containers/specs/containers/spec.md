@@ -73,12 +73,28 @@ The containers plugin SHALL open a bottom panel listing each container's name, i
 - **THEN** a row says so
 
 ### Requirement: A container's logs fill a read-only buffer
-A key on a panel row SHALL open that container's logs, `logs --follow`, in a read-only buffer that gains each line while the job runs, each line shown as untrusted text, the end of the job as a last line with its status. An edit in that buffer SHALL be refused, closing it SHALL cancel the job and stop the child, and a second open of the same container's logs SHALL reuse the buffer.
+A key on a panel row SHALL open that container's logs, `logs --follow`, in a read-only buffer in the right slot that gains each line while the job runs, each line shown as untrusted text, the end of the job as a last line with its status. An edit in that buffer SHALL be refused, closing it SHALL cancel the job and stop the child, and a second open of the same container's logs SHALL reuse the buffer. The buffer SHALL keep at most 10000 lines, the oldest 1000 dropped when it holds more.
 
 #### Scenario: Logs arrive line by line
-- **WHEN** the key opens a container's logs and the tool writes two lines
-- **THEN** the buffer holds the two lines and a last line with the status, and edits are refused
+- **WHEN** the key opens a container's logs and the tool writes a line, and later another, while the job runs
+- **THEN** the buffer holds each line as it arrives, keys are handled and frames drawn between them, and no end line is there yet
+
+#### Scenario: Each log line is shown as untrusted text
+- **WHEN** a line holds an escape sequence, U+202E, a control character, or bytes that are not UTF-8
+- **THEN** the buffer holds the line with the sequence and controls dropped, U+202E a space, and each bad byte U+FFFD, and an edit of the buffer is refused with the read-only message
+
+#### Scenario: The end of the job is a last line with its status
+- **WHEN** the job ends with a status, or could not run
+- **THEN** the buffer's last line says so with the status or the cleaned reason, and no line arrives after it
 
 #### Scenario: Closing the buffer cancels the job
 - **WHEN** the logs buffer is closed while the job runs
-- **THEN** the job is cancelled and a second open starts a new buffer
+- **THEN** the plugin cancels the job's task, whose child is ended, and a second open starts a new buffer and a new job
+
+#### Scenario: A second open reuses the buffer
+- **WHEN** a container's logs are opened again while the job runs, or after it ended
+- **THEN** the same buffer is shown, with no second job while it runs and a new job in the emptied buffer after it ended
+
+#### Scenario: A long job keeps its last lines
+- **WHEN** a job has written more than 10000 lines
+- **THEN** the buffer holds at most 10000 lines, the oldest dropped, and the last line is the newest
