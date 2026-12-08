@@ -613,22 +613,22 @@ module Carat
         out.shift_rows(starts)
       end
 
-      # Draws the fenced block whose first row is row into out as a band:
-      # a row for each code row, a blank row of the band for a blank line
+      # Draws the fenced block whose first row is row into out as a band: a
+      # row for each code row, a blank row of the band for a blank line
       # inside the block, and a fill row above and one below it (band_pad),
       # drawn from the lines of the opening and the closing fence (the last
-      # code row's line for a block no fence closes). Every
-      # band runs from the surface's band_start to its band_end, whatever
-      # its widest code row, which the reading page, keeping the rows of a
-      # band where they stand (place), hangs BAND_LEAD cells into the
-      # margin when the margin has them; the code starts BAND_LEAD cells in
-      # (at the prose column on a page of 80 columns or more) and its room
-      # is the band's cells less those and the BAND_HANG that stay empty at
-      # its end, a row wider than it wrapping. A block in a list item starts
-      # on the item's text column (DocsText#fence_column), 2 cells right of
-      # its band's start, its band and its room that much narrower. The
-      # label of the block (band_label) goes on its first row. No row is
-      # added past row_limit. Returns the row after the block.
+      # code row's line for a block no fence closes). Every band runs from
+      # the surface's band_start to its band_end, whatever its widest code
+      # row, which the reading page, keeping the rows of a band where they
+      # stand (place), hangs BAND_LEAD cells into the margin when the margin
+      # has them; the code starts BAND_LEAD cells in (at the prose column on
+      # a page of 80 columns or more) and its room is the band's cells less
+      # those and the BAND_HANG that stay empty at its end, a row wider than
+      # it wrapping. A block in a list item starts on the item's text column
+      # (DocsText#fence_column), 2 cells right of its band's start, its band
+      # and its room that much narrower. The label of the block (band_label)
+      # goes on its first row. No row is added past row_limit. Returns the
+      # row after the block.
       #: (DocsText, Integer, DocsSurface, DocsText, String, Integer) -> Integer
       def self.band(doc, row, surface, out, set, row_limit)
         fenced = doc.block(row)
@@ -695,21 +695,21 @@ module Carat
       # Adds the row of the document past its two-column indent, and past
       # the indent of its block's fence line (DocsText#fence_strip) up to
       # that many spaces, to out as rows of the band, each after inset
-      # spaces, the cells before a list item's band: the code cut into pieces of at most room cells,
-      # each after a lead of lead spaces (the cells of the band left of the
-      # margin) or, on a piece after the first, the mark of a wrapped row
-      # and a space, which take the lead's cells and, when it has fewer than
-      # BAND_LEAD, the first of the code's room, and then the hang (the
-      # smaller of the row's indent, HANG_LIMIT, and half the room), the
-      # piece then holding that much less code; padded with spaces to the
-      # band's width, a raise span over the whole row and the piece's
-      # tokens over it. A piece ends after the last space or one of , ( .
-      # (wrap_break?) that follows some code and lies within the last
-      # WRAP_WINDOW cells of its room, else on a character boundary at the
-      # room's end; the spaces after a break open no piece. The label,
-      # when there is one and the first piece leaves LABEL_GAP cells
-      # between its code and it, ends where the code's room ends, in the
-      # label group; a blank row is one blank row of the band.
+      # spaces, the cells before a list item's band: the code cut into
+      # pieces of at most room cells, each after a lead of lead spaces (the
+      # cells of the band left of the margin) or, on a piece after the
+      # first, the mark of a wrapped row and a space, which take the lead's
+      # cells and, when it has fewer than BAND_LEAD, the first of the code's
+      # room, and then the hang (the smaller of the row's indent,
+      # HANG_LIMIT, and half the room), the piece then holding that much
+      # less code; padded with spaces to the band's width, a raise span over
+      # the whole row and the piece's tokens over it. A piece ends after the
+      # last space or one of , ( . (wrap_break?) that follows some code and
+      # lies within the last WRAP_WINDOW cells of its room, else on a
+      # character boundary at the room's end; the spaces after a break open
+      # no piece. The label, when there is one and the first piece leaves
+      # LABEL_GAP cells between its code and it, ends where the code's room
+      # ends, in the label group; a blank row is one blank row of the band.
       #: (DocsText, Integer, Integer, Integer, Integer, Integer, String, DocsText, String, Integer) -> void
       def self.band_line(doc, row, room, lead, width, inset, label, out, set, row_limit)
         text = doc.line(row)
