@@ -270,6 +270,7 @@ In the Modes column, `visual` stands for the three visual maps, `visual`, `visua
 | `plugin.git.diff_close` | `git` | `q` in the diff | Close the diff's scratch buffer |
 | `plugin.git.refresh` | `git` | `R` in the panel | List the changed files again |
 | `plugin.git.close` | `git` | `q` in the panel | Close the git panel |
+| `plugin.containers.panel` | `containers` | `<leader>cc`, `:Containers` | Open the containers panel in the bottom slot listing each container's name, image, and state, one row each, as safe text |
 
 The git panel's options are lines of its manifest that a user's configuration overrides: `plugin.git.width` is the width of the panel in columns, at least 12, default 0, which is the sidebar rule clamp(cols - 87, 24, 36) (24 at 80 columns, 33 at 120, 36 at 160; the bottom slot keeps 40 rows); `plugin.git.side` is the slot it opens in, `left`, `right`, or `bottom`, default right; `plugin.git.diff_width` is the width of the diff in columns, its height in rows in the bottom slot, default 60, at least 12. The diff opens in the panel's slot and replaces the panel's view there; the panel's keys apply only while the panel is the current window; `:Git` opens it as `<leader>gs` does, and `c` reads the commit message through a prompt.
 
