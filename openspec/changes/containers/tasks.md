@@ -24,7 +24,7 @@
 
 ## 3. The containers' logs (sprint task 3)
 
-- [ ] 3.1 Open a container's logs in a read-only buffer that gains each line as it comes [sprint 3] (test: make test-one T=test/editor_containers_logs.rb)
+- [x] 3.1 Open a container's logs in a read-only buffer that gains each line as it comes [sprint 3] (test: make test-one T=test/editor_containers_logs.rb)
 - [ ] 3.2 Show each log line as untrusted text and refuse an edit [sprint 3] (test: make test-one T=test/editor_containers_logs_safe.rb)
 - [ ] 3.3 Show the job's end as a last line with its status [sprint 3] (test: make test-one T=test/editor_containers_logs_end.rb)
 - [ ] 3.4 Cancel the job when the buffer closes and reuse the buffer of a second open [sprint 3] (test: make test-one T=test/editor_containers_logs_close.rb)
