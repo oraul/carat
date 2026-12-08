@@ -17,7 +17,13 @@ module Carat
     # host check their own lines and note problems here. A Struct record.
     class Config < Struct.new(:settings, :problems, :orders, :files, :shipped, keyword_init: true)
       # The scopes a key may start with.
-      SCOPES = ["option", "keymap", "plugin", "language"]
+      SCOPES = ["option", "keymap", "plugin", "language", "container"]
+
+      # The container setting: container.command, the words of the program
+      # that lists and controls containers, a command with its leading
+      # arguments. Like a language command it names a program to run, so
+      # only the shipped defaults and the user file set it.
+      CONTAINER_COMMAND = "command"
 
       # The settings of a language: the commands the language services
       # run, each a list of words; lsp.root is a root and the server
@@ -219,6 +225,21 @@ module Carat
         found
       end
 
+      # The words of the last container.command line kept, a program and its
+      # leading arguments, none when no trusted file sets one.
+      #: () -> Array[String]
+      def container_command
+        words = [""]
+        words.clear
+        i = 0
+        while i < settings.length
+          line = line_at(i)
+          words = line.words if line.key == "container.#{CONTAINER_COMMAND}"
+          i += 1
+        end
+        words
+      end
+
       # Why the words cannot be the leader, or "".
       #: (Array[String]) -> String
       def self.leader_problem(words)
@@ -320,6 +341,7 @@ module Carat
         end
         problem = ""
         problem = language_problem(line, trusted) if scope == "language"
+        problem = container_problem(line, trusted) if scope == "container"
         problem = binding_problem(line, held, leader) if scope == "keymap" && !trusted
         if problem.empty?
           settings << line
@@ -346,6 +368,18 @@ module Carat
         return "#{line.key} needs a root and a command" if line.words.length < 2
         root = line.words[0].to_s
         return "#{line.key} #{root} is not a root" unless RootWord.root?(root)
+        ""
+      end
+
+      # Why a container line may not be kept, or "": container.command from
+      # a trusted file with at least one word is kept; a project file's is
+      # refused, as it would choose a program to run, and any other setting
+      # is unknown.
+      #: (RcLine, bool) -> String
+      def container_problem(line, trusted)
+        return "container commands are not read from a project file" unless trusted
+        return "unknown container setting #{line.name}" unless line.name == CONTAINER_COMMAND
+        return "container.command needs a command" if line.words.empty?
         ""
       end
 

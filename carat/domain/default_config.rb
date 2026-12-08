@@ -863,6 +863,12 @@ module Carat
       # ruby-lsp; the later covering line wins, language.<name>.lsp elsewhere.
       language.ruby.lsp ruby-lsp
 
+      # Container command: container.command, the program the containers panel
+      # runs to list and control containers, with its leading arguments, as
+      # container.command nerdctl --namespace k8s.io. Set in the user file only,
+      # never in a project's, since it names a program to run; with none set, the
+      # first of docker and podman found on the PATH is run.
+
       # Plugins: plugin.<name>.enabled and plugin.<name>.<option>.
       plugin.explorer.enabled true
       plugin.explorer.width 0
