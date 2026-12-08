@@ -1572,6 +1572,7 @@ Rules: CLAUDE.md Hard rules and docs/conventions.md Commands.
 - `tools/glass_warm_plan_test.sh`
 - `tools/glass_warm_review_test.sh`
 - `tools/guard_lows_test.sh`
+- `tools/preview_thirds_review_test.sh`
 - `tools/reading_look_test.sh`
 - `tools/reading_mermaid_sprint_test.sh`
 - `tools/readme_rewrite_test.sh`

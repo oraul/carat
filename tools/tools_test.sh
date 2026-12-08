@@ -2378,6 +2378,11 @@ expect "glass warm review: a directory without compatibility.md fails the cursor
 expect "glass warm review: a directory without plugins.md fails the plugins group" 1 "^fail: the set_segment row does not say: " sh -c 'cd "$1" && sh "$2" plugins' _ "$work/glass_warm_review" "$here/glass_warm_review_test.sh"
 expect "glass warm review: a directory without compatibility.md fails the cursorend group" 1 "^fail: the cursor and the terminal paragraph does not say: " sh -c 'cd "$1" && sh "$2" cursorend' _ "$work/glass_warm_review" "$here/glass_warm_review_test.sh"
 expect "glass warm review: every group of the test has a refusal row here" 0 "^none missing$" sh -c 'out=; for g in $(sed -n "s/^# Usage: .*groups: //p" "$1/glass_warm_review_test.sh"); do grep -q "fails the $g group" "$1/tools_test.sh" || out="$out $g"; done; echo "${out:-none missing}"' _ "$here"
+# The preview-thirds review test (tools/preview_thirds_review_test.sh): an unknown group is refused, and a
+# directory without the change's delta spec fails the spec group.
+expect "preview thirds review: an unknown group is refused" 2 "^unknown group: nope$" sh "$here/preview_thirds_review_test.sh" nope
+mkdir -p "$work/preview_thirds_review"
+expect "preview thirds review: a directory without the delta spec fails the spec group" 1 "^fail: the plugin-host delta spec does not say: " sh -c 'cd "$1" && sh "$2" spec' _ "$work/preview_thirds_review" "$here/preview_thirds_review_test.sh"
 
 # Every group the Glass warm docs test lists has its refusal row above.
 expect "glass warm docs: every group of the test has a refusal row here" 0 "^none missing$" sh -c 'out=; for g in $(sed -n "s/^# Usage: .*groups: //p" "$1/glass_warm_docs_test.sh"); do grep -q "fails the $g group" "$1/tools_test.sh" || out="$out $g"; done; echo "${out:-none missing}"' _ "$here"
