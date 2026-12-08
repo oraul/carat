@@ -85,6 +85,9 @@ module EditorFinderStepCellsTest
     d = Carat::Domain::ColorDepth
     sixteen = d::COLORS_16
 
+    # Scenario: The frame takes the step's cells back: the finder and the
+    # grep picker at 80 by 24, 120 by 36, and 160 by 48 under NO_COLOR or
+    # at 16 colors, the checks of the scenarios below.
     # Scenario: The finder takes the step's cells back at 120: at 16
     # colors the boxes span columns 1 to 118 and rows 2 to 32, the joint
     # still on 40, the preview's code 44 to 116 (73 cells), the border on

@@ -125,6 +125,8 @@ module EditorFinderLeftCutTest
 
     # Scenario: The matched letters shift with the cut: matcher is marked
     # on 14-20 at 120, and a term in the hidden part shows no span.
+    # Scenario: A match in the hidden part shows no span: deeply matcher
+    # at 120 marks no cell of the hidden part and matcher on 14-20.
     h = picker(36, 120, "<Space>ffmatcher")
     t.assert_equal("mmmmmmm", groups(h, 5, 14, 20), "matcher is marked on 14-20 at 120")
     h = picker(36, 120, "<Space>ffdeeply matcher")

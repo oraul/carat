@@ -76,6 +76,9 @@ module EditorFinderGrepRoomTest
   def self.main
     t = Carat::Testing.new("editor_finder_grep_room")
 
+    # Scenario: The path column gives way before the code gets fewer than
+    # 16 cells (three, four, and five digits, the checks of the next four
+    # scenarios).
     # Scenario: The path column gives way to a three-digit number: at 120
     # the path takes 5-15 (11 cells), the number 18-20, the code 23-38
     # (16 cells) with its mark on 38.

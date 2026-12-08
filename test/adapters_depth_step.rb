@@ -17,6 +17,7 @@ require_relative "../carat/testing"
 # Scenario: The step lies under the finder.
 # Scenario: The step lies under the palette.
 # Scenario: The palette takes the step's cells back where none is drawn.
+# Scenario: The palette takes the step's column back.
 module AdaptersDepthStepTest
   D = Carat::Domain
   H = D::Highlight

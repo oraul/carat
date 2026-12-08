@@ -63,6 +63,7 @@ module UseCasesPluginFloatsTest
     h.assembly.buffers.load(scratch)
     t.assert_equal(-1, found(h, "test", id), "a float switched to a buffer of the list is not found")
 
+    # Scenario: The step follows the colour depth.
     # Scenario: The frame answers the depth step's cells (plugin API 2.24):
     # 1 where the painter draws the step, at 24 bits and at 256 colors with
     # colors on, 0 at 16 colors and under NO_COLOR, and 0 on a failure.
