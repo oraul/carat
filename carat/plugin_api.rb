@@ -8,8 +8,8 @@ module Carat
   # it cannot reach an entity, a use case, or a driver.
   module PluginApi
     MAJOR = 2
-    MINOR = 24
-    VERSION = "2.24"
+    MINOR = 25
+    VERSION = "2.25"
 
     # The priority of a status bar segment set with set_status, and the
     # highest a plugin may give with set_segment (from 2.2). When the bar
@@ -797,7 +797,7 @@ module Carat
       # plugin's, or one that never was. The id `transport` answered is
       # accepted too: the push or pull it started is a job of the host, not
       # one of the plugin's running tasks, and cancelling it ends its child
-      # and delivers nothing.
+      # and delivers nothing; the id of a container request (2.25) is accepted too.
       # @rbs id: Integer
       def cancel_task(id)
         raise NotImplementedError, "Host#cancel_task"
@@ -866,6 +866,40 @@ module Carat
       # @rbs paths: Array[String]
       def mark_changed(paths)
         raise NotImplementedError, "Host#mark_changed"
+      end
+
+      # Asks the host for the containers of the machine (API 2.25), as a
+      # task apart from the keys, and returns a Response whose number is the
+      # task's id. The plugin gives nothing: the host reads the list through
+      # its container port, whatever tool answers it. The result arrives
+      # through Plugin#on_task on the editor thread, at a later turn of the
+      # loop: ok with a text of one line a container, its id, name, image,
+      # and state separated by tabs, each line ending in a line break, a tab
+      # or a line break inside a field made a space, the text raw, so a
+      # plugin shows it through its own safe text; or not ok with the reason
+      # (no container tool was found, the tool's status). Failed at once
+      # with the port's reason when it refuses the request, and with "Too
+      # many tasks" while the plugin holds 16 container requests.
+      # @rbs skip
+      def list_containers
+        raise NotImplementedError, "Host#list_containers"
+      end
+
+      # Starts, stops, or restarts a container (API 2.25), as a task apart
+      # from the keys, and returns a Response whose number is the task's id.
+      # The verb is "start", "stop", or "restart" and the id the container's
+      # id, 12 to 64 hexadecimal digits, the plugin's only input: the host
+      # builds no argument list from it, and the port refuses an id that is
+      # anything else, as an option or a path would be. The result arrives
+      # through Plugin#on_task with no text, ok when the tool ended well,
+      # else with the reason. Failed at once with "No container verb V" for
+      # another verb, with the port's reason for a refused id or no tool,
+      # and with "Too many tasks" while the plugin holds 16 container
+      # requests. cancel_task accepts the id of a request in flight.
+      # @rbs verb: String
+      # @rbs id: String
+      def control_container(verb, id)
+        raise NotImplementedError, "Host#control_container"
       end
 
       # Returns a TextResponse with the plugin's option value as text,

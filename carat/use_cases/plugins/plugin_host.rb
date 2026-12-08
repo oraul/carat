@@ -71,6 +71,7 @@ module Carat
       attr_reader :ui_requests #: UiRequests
       attr_reader :task_requests #: TaskRequests
       attr_reader :git_requests #: GitRequests
+      attr_reader :container_requests #: ContainerRequests
       attr_reader :syntax #: PluginSyntax
 
       # @rbs @router: PluginRouter
@@ -81,8 +82,8 @@ module Carat
       # are the editor's own, built once by the assembly; the registry, the
       # router, the events, the other path use cases, and the request
       # families are the host's parts and built here from them.
-      #: (state: Domain::EditorState, buffers: Domain::BufferList, tabs: Domain::TabList, input: Domain::InputState, plugin_ui: Domain::PluginUi, files: Ports::FilePort, processes: Ports::ProcessPort, tasks: Ports::AsyncPort, open_file: OpenFile, probe_path: ProbePath, split_window: SplitWindow, open_side_window: OpenSideWindow, open_float: OpenFloat, close_float: CloseFloat, open_tab: OpenTab, keymap: Domain::Keymap, leader: String, runner: CommandRunner) -> void
-      def initialize(state:, buffers:, tabs:, input:, plugin_ui:, files:, processes:, tasks:, open_file:, probe_path:, split_window:, open_side_window:, open_float:, close_float:, open_tab:, keymap:, leader:, runner:)
+      #: (state: Domain::EditorState, buffers: Domain::BufferList, tabs: Domain::TabList, input: Domain::InputState, plugin_ui: Domain::PluginUi, files: Ports::FilePort, processes: Ports::ProcessPort, tasks: Ports::AsyncPort, containers: Ports::ContainerPort, open_file: OpenFile, probe_path: ProbePath, split_window: SplitWindow, open_side_window: OpenSideWindow, open_float: OpenFloat, close_float: CloseFloat, open_tab: OpenTab, keymap: Domain::Keymap, leader: String, runner: CommandRunner) -> void
+      def initialize(state:, buffers:, tabs:, input:, plugin_ui:, files:, processes:, tasks:, containers:, open_file:, probe_path:, split_window:, open_side_window:, open_float:, close_float:, open_tab:, keymap:, leader:, runner:)
         @state = state
         @plugin_ui = plugin_ui
         @probe_path = probe_path
@@ -100,6 +101,7 @@ module Carat
         @ui_requests = UiRequests.new(state: state, registry: @registry, files: files, plugin_ui: plugin_ui, input: input, runner: runner)
         @task_requests = TaskRequests.new(router: @router, running: running, tasks: tasks, events: @events, programs: @file_requests, processes: processes)
         @git_requests = GitRequests.new(state: state, router: @router, events: @events, tasks: tasks, processes: processes, programs: @file_requests)
+        @container_requests = ContainerRequests.new(router: @router, events: @events, tasks: tasks, containers: containers)
         @syntax = PluginSyntax.new(registry: @registry)
         @drawn = false
         @woken = false
@@ -111,7 +113,7 @@ module Carat
       #: (PluginApi::Plugin) -> void
       def register(plugin)
         registered = @registry.register(plugin)
-        registered.attach(PluginLink.new(name: registered.name, registry: @registry, buffer_requests: @buffer_requests, window_requests: @window_requests, file_requests: @file_requests, ui_requests: @ui_requests, task_requests: @task_requests, git_requests: @git_requests))
+        registered.attach(PluginLink.new(name: registered.name, registry: @registry, buffer_requests: @buffer_requests, window_requests: @window_requests, file_requests: @file_requests, ui_requests: @ui_requests, task_requests: @task_requests, git_requests: @git_requests, container_requests: @container_requests))
         flush
       end
 

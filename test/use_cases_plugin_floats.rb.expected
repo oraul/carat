@@ -4,5 +4,5 @@ ok   a float switched to a buffer of the list is not found
 ok   FloatFrame#step is 1 at 24 bits and 256 colors, 0 at 16 colors and under NO_COLOR
 ok   a failed frame takes no step
 ok   success carries the step
-ok   the plugin API is 2.24
+ok   the plugin API is 2.25
 use_cases_plugin_floats: 7 passed, 0 failed

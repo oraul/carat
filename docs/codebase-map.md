@@ -650,6 +650,8 @@ Rules: `docs/architecture.md`, Plugins; `docs/architecture.md`, Use cases.
 - `carat/use_cases/plugins/boundary.rb`: `Boundary`
 - `carat/use_cases/plugins/buffer_requests.rb`: `BufferRequests`
 - `carat/use_cases/plugins/commit_listener.rb`: `CommitListener`
+- `carat/use_cases/plugins/container_answer.rb`: `ContainerAnswer`
+- `carat/use_cases/plugins/container_requests.rb`: `ContainerRequests`
 - `carat/use_cases/plugins/file_requests.rb`: `FileRequests`
 - `carat/use_cases/plugins/git_requests.rb`: `GitRequests`
 - `carat/use_cases/plugins/pending_event.rb`: `PendingEvent`
