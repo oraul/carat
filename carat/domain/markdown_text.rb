@@ -173,6 +173,7 @@ module Carat
           end
           if state.reading && !code && note_defined?(line, state)
             flow = -1
+            state.item_column = 0
             gap = doc.count > 0
             next
           end
@@ -183,6 +184,7 @@ module Carat
               lineno = state.line + newlines(body, state.at, after)
               gap = state.reading
               flow = -1
+              state.item_column = 0
               state.callout = false
               state.last = 0
               next
