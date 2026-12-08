@@ -1,15 +1,16 @@
 #!/bin/sh
 # Tests that docs/design.md states the padded code band: the reading view line and the formula line of the grid,
 # that the comments of the band's reading state and fence note are laid out as their neighbours are, and that the comments of band and
-# band_line are wrapped greedily at 76 columns, and that docs/codebase-map.md lists the item end test with the reading tests.
-# It reads docs/design.md, carat/domain/reading_state.rb, carat/domain/markdown_text.rb and docs/codebase-map.md. tools/tools_test.sh runs only its refusals, in an empty directory.
+# band_line are wrapped greedily at 76 columns, that docs/codebase-map.md lists the item end test with the reading tests, and that the row comment of the item end test explains its expected 6.
+# It reads docs/design.md, carat/domain/reading_state.rb, carat/domain/markdown_text.rb, docs/codebase-map.md and test/domain_reading_item_end.rb. tools/tools_test.sh runs only its refusals, in an empty directory.
 # It pins the wording by design, red before the rewrite; a reworded file updates its anchors.
-# Usage: sh tools/code_band_docs_test.sh [GROUP...]   with no group, every group runs; groups: design comments layout map
+# Usage: sh tools/code_band_docs_test.sh [GROUP...]   with no group, every group runs; groups: design comments layout map rowcomment
 set -u
 DESIGN=docs/design.md
 STATE=carat/domain/reading_state.rb
 TEXT=carat/domain/markdown_text.rb
 MAP=docs/codebase-map.md
+END_TEST=test/domain_reading_item_end.rb
 fail=0
 
 # says WHERE TEXT HAYSTACK: HAYSTACK says TEXT.
@@ -110,13 +111,25 @@ group_map() {
   fi
 }
 
-groups=${*:-design comments layout map}
+# group_rowcomment: the row comment of the item end test says the 2 spaces a page's code line keeps, so that its
+# expected 6 (cell 4 plus those 2) does not read as a mistake.
+group_rowcomment() {
+  if [ ! -f "$END_TEST" ]; then
+    echo "fail: domain_reading_item_end.rb is missing"
+    fail=1
+    return
+  fi
+  says "the row comment of domain_reading_item_end.rb" "plus the 2 spaces" "$(cat "$END_TEST")"
+}
+
+groups=${*:-design comments layout map rowcomment}
 for g in $groups; do
   case $g in
     design) group_design ;;
     comments) group_comments ;;
     layout) group_layout ;;
     map) group_map ;;
+    rowcomment) group_rowcomment ;;
     *) echo "unknown group: $g"; exit 2 ;;
   esac
 done
