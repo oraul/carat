@@ -10,7 +10,7 @@
 
 - [x] 2.1 Give every band one width, two-cell insets, and the label at the measure end [sprint 2] (test: make test-one T=test/domain_reading_code.rb)
 - [x] 2.2 Wrap at a space or , ( . with a hanging indent [sprint 2] (test: make test-one T=test/domain_reading_wrap.rb)
-- [ ] 2.3 Stand a list item's block on the item's text column, its indent stripped [sprint 2] (test: make test-one T=test/domain_reading_lists.rb)
+- [x] 2.3 Stand a list item's block on the item's text column, its indent stripped [sprint 2] (test: make test-one T=test/domain_reading_lists.rb)
 - [ ] 2.4 Follow the same formula below 80 columns and on the edge document [sprint 2] (test: make test-one T=test/domain_reading_edges.rb)
 
 ## 3. The pad rows (sprint task 3)
