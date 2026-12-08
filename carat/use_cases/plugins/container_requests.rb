@@ -5,6 +5,9 @@ require_relative "../../domain/container_listener"
 require_relative "plugin_router"
 require_relative "plugin_events"
 require_relative "container_answer"
+require_relative "container_log_view"
+require_relative "window_requests"
+require_relative "../../domain/buffer_list"
 
 module Carat
   module UseCases
@@ -16,28 +19,40 @@ module Carat
     # that delivers the result to the plugin on the editor thread; the
     # response's number is the port's task id, which cancel_task cancels on
     # the async port. A plugin holds at most MAX_PER_PLUGIN requests in
-    # flight, as it holds that many tasks. The plugin link has checked that
-    # the plugin is enabled.
+    # flight, as it holds that many tasks. follow_container_logs is the
+    # third: it takes an id alone too, asks the port for the container's
+    # logs, and shows the job's lines in a read-only buffer of the plugin in
+    # the right slot (a ContainerLogView), titled after the id's first
+    # TITLE_DIGITS digits; a second follow of the same container shows that
+    # buffer while its job runs and starts a new job in it after the job
+    # ended. The plugin link has checked that the plugin is enabled.
     class ContainerRequests
       VERBS = ["start", "stop", "restart"]
       MAX_PER_PLUGIN = 16
       REFUSED = "The container request was refused"
-      private_constant :VERBS, :MAX_PER_PLUGIN, :REFUSED
+      TITLE_DIGITS = 12
+      private_constant :VERBS, :MAX_PER_PLUGIN, :REFUSED, :TITLE_DIGITS
 
       # @rbs @router: PluginRouter
       # @rbs @events: PluginEvents
       # @rbs @tasks: Ports::AsyncPort
       # @rbs @containers: Ports::ContainerPort
+      # @rbs @windows: WindowRequests
+      # @rbs @buffers: Domain::BufferList
       # @rbs @running: Array[ContainerAnswer]
+      # @rbs @views: Array[ContainerLogView]
       # @rbs @asked: Domain::ContainerListener?
 
-      #: (router: PluginRouter, events: PluginEvents, tasks: Ports::AsyncPort, containers: Ports::ContainerPort) -> void
-      def initialize(router:, events:, tasks:, containers:)
+      #: (router: PluginRouter, events: PluginEvents, tasks: Ports::AsyncPort, containers: Ports::ContainerPort, windows: WindowRequests, buffers: Domain::BufferList) -> void
+      def initialize(router:, events:, tasks:, containers:, windows:, buffers:)
         @router = router
         @events = events
         @tasks = tasks
         @containers = containers
+        @windows = windows
+        @buffers = buffers
         @running = []
+        @views = []
         @asked = nil
       end
 
@@ -67,16 +82,59 @@ module Carat
         submitted(answer, task)
       end
 
+      # Follows the container's logs for the plugin: shows the buffer of a
+      # job that runs, else asks the port for the logs and opens the buffer
+      # (emptied when the container's logs were shown before) in the right
+      # slot. The response carries the task's id and the buffer's id.
+      #: (String, String) -> PluginApi::LogsResponse
+      def follow_container_logs(name, id)
+        at = following(name, id)
+        if at >= 0
+          running = view_at(at)
+          shown = @windows.scratch_window(name, running.buffer.title).window
+          if shown > 0
+            @windows.focus_window(name, shown)
+            return PluginApi::LogsResponse.success(running.job_id, running.buffer.id)
+          end
+          @tasks.cancel(running.job_id)
+          running.stop
+        end
+        return PluginApi::LogsResponse.failure(PluginApi::TASKS_FULL) unless room?(name)
+        view = ContainerLogView.new(events: @events, owner: name, container: id.dup)
+        task = @containers.logs(id.dup, view_listener(view))
+        if task <= 0
+          why = view.failure
+          return PluginApi::LogsResponse.failure(why.empty? ? REFUSED : why)
+        end
+        opened = open_logs(name, id, view)
+        unless opened.empty?
+          @tasks.cancel(task)
+          view.stop
+          return PluginApi::LogsResponse.failure(opened)
+        end
+        buffer = view.buffer
+        view.arm(task, buffer)
+        @views << view
+        PluginApi::LogsResponse.success(task, buffer.id)
+      end
+
       # Whether the id is a container request of the plugin in flight.
       #: (String, Integer) -> bool
       def owns?(name, id)
-        !find(name, id).nil?
+        !find(name, id).nil? || !find_view(name, id).nil?
       end
 
       # Cancels the plugin's own request with the id on the async port: it
       # tells nothing more. Failed with "No task N" for any other id.
       #: (String, Integer) -> PluginApi::Response
       def cancel(name, id)
+        view = find_view(name, id)
+        unless view.nil?
+          @tasks.cancel(id)
+          view.stop
+          prune
+          return PluginApi::Response.success("", id)
+        end
         answer = find(name, id)
         return PluginApi::Response.failure("No task #{id}") if answer.nil?
         @tasks.cancel(id)
@@ -96,6 +154,64 @@ module Carat
         @asked = answer
         asked = @asked
         asked.nil? ? Domain::ContainerListener.new : asked
+      end
+
+      # The view typed as the port's listener, as as_listener does.
+      #: (ContainerLogView) -> Domain::ContainerListener
+      def view_listener(view)
+        @asked = view
+        asked = @asked
+        asked.nil? ? Domain::ContainerListener.new : asked
+      end
+
+      # Opens the logs' buffer of the container in the right slot, empty,
+      # the buffer of an earlier job unlocked first so its lines can be
+      # replaced; "" when it opened, else the reason it did not. The view
+      # takes the buffer whatever came of it, locked again.
+      #: (String, String, ContainerLogView) -> String
+      def open_logs(name, id, view)
+        title = "logs #{id[0, TITLE_DIGITS]}"
+        old = @buffers.scratch_for(name, title)
+        old.locked = "" unless old.nil?
+        none = [""]
+        none.clear
+        opened = @windows.open_scratch(name, title, "right", @windows.side_width(name, "right").number, [""], none)
+        buffer = @buffers.scratch_for(name, title)
+        view.lock(buffer) unless buffer.nil?
+        return "" if opened.ok && !buffer.nil?
+        opened.message.empty? ? "The logs could not be shown" : opened.message
+      end
+
+      # The index of the view of a job of the plugin that follows the
+      # container and runs, whose buffer is still listed, -1 when there is
+      # none.
+      #: (String, String) -> Integer
+      def following(name, id)
+        i = 0
+        while i < @views.length
+          view = @views[i]
+          return i if !view.done? && view.owned_by?(name) && view.follows?(id) && @buffers.index_of(view.buffer) >= 0
+          i += 1
+        end
+        -1
+      end
+
+      #: (Integer) -> ContainerLogView
+      def view_at(i)
+        @views[i]
+      end
+
+      # The plugin's job of logs in flight with the task id, nil when there
+      # is none.
+      #: (String, Integer) -> ContainerLogView?
+      def find_view(name, id)
+        i = 0
+        while i < @views.length
+          view = @views[i]
+          return view if view.job_id == id && !view.done? && view.owned_by?(name)
+          i += 1
+        end
+        nil
       end
 
       # The response of a request the port took or refused.
@@ -132,6 +248,11 @@ module Carat
           held += 1 if @running[i].owned_by?(name)
           i += 1
         end
+        i = 0
+        while i < @views.length
+          held += 1 if @views[i].owned_by?(name)
+          i += 1
+        end
         held < MAX_PER_PLUGIN
       end
 
@@ -145,6 +266,13 @@ module Carat
           i += 1
         end
         @running = kept
+        live = []
+        i = 0
+        while i < @views.length
+          live << @views[i] unless @views[i].done?
+          i += 1
+        end
+        @views = live
         nil
       end
     end

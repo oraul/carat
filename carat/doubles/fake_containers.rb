@@ -12,7 +12,8 @@ module Carat
     # request unanswered at its tick until release answers them, as a slow
     # tool does, refuse_with makes each request refused at once, as the
     # adapter refuses them when no tool is found, and script_logs gives a
-    # container's logs. A request with
+    # container's logs, or stream_logs leaves a container's logs open after
+    # their tick for push_line to give lines and finish_logs to end. A request with
     # an id that is not 12 to 64 hexadecimal digits is refused as the
     # adapter refuses it: done with a reason, nothing submitted. A request
     # cancelled before its tick is listed in cancelled and answers nothing.
@@ -31,6 +32,9 @@ module Carat
       # @rbs @log_ids: Array[String]
       # @rbs @log_lines: Array[String]
       # @rbs @log_statuses: Array[Integer]
+      # @rbs @streams: Array[String]
+      # @rbs @open_ids: Array[String]
+      # @rbs @open_listeners: Array[untyped]
 
       # Every request that was accepted, as its verb and its id (list has
       # none), in the order asked.
@@ -54,6 +58,9 @@ module Carat
         @log_ids = []
         @log_lines = []
         @log_statuses = []
+        @streams = []
+        @open_ids = []
+        @open_listeners = []
       end
 
       # Gives the list a container.
@@ -107,6 +114,41 @@ module Carat
         @log_ids << id
         @log_lines << lines.join("\n")
         @log_statuses << status
+      end
+
+      # Leaves the container's logs open after their tick: a request for
+      # them hears nothing until push_line gives it a line or finish_logs
+      # ends it, as a job that follows a running container does.
+      #: (String) -> void
+      def stream_logs(id)
+        @streams << id
+      end
+
+      # Gives the line to each open logs request of the container.
+      #: (String, String) -> void
+      def push_line(id, text)
+        i = 0
+        while i < @open_ids.length
+          open_at(i).line(text.dup) if @open_ids[i] == id
+          i += 1
+        end
+      end
+
+      # Ends each open logs request of the container with the status, and
+      # the failure the double holds, once.
+      #: (String, Integer) -> void
+      def finish_logs(id, status)
+        i = 0
+        kept = []
+        while i < @open_ids.length
+          if @open_ids[i] == id
+            open_at(i).ended(status, @failure)
+          else
+            kept << i
+          end
+          i += 1
+        end
+        keep(kept)
       end
 
       # @rbs listener: Domain::ContainerListener
@@ -200,9 +242,33 @@ module Carat
         list[i]
       end
 
-      # Each scripted line of the container's logs, then the end.
+      #: (Integer) -> Domain::ContainerListener
+      def open_at(i)
+        @open_listeners[i]
+      end
+
+      # Keeps the open requests at the indexes, forgetting the others.
+      #: (Array[Integer]) -> void
+      def keep(indexes)
+        ids = []
+        listeners = []
+        indexes.each do |i|
+          ids << @open_ids[i]
+          listeners << @open_listeners[i]
+        end
+        @open_ids = ids
+        @open_listeners = listeners
+      end
+
+      # Each scripted line of the container's logs, then the end; a
+      # streamed container's request stays open.
       #: (String, Domain::ContainerListener) -> void
       def answer_logs(id, listener)
+        if @streams.include?(id)
+          @open_ids << id
+          @open_listeners << listener
+          return
+        end
         at = @log_ids.index(id)
         status = 0
         unless at.nil?

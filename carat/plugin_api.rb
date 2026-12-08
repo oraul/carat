@@ -192,6 +192,28 @@ module Carat
       end
     end
 
+    # The answer to following a container's logs (API 2.25): whether it
+    # succeeded, a message ("" for none, the reason when it failed), the
+    # id of the task whose lines fill the buffer (0 when it failed), and the
+    # id of the read-only buffer that holds them (0 when it failed). A Data
+    # value.
+    class LogsResponse < Data.define(:ok, :message, :task, :buffer)
+      # @rbs @ok: bool
+      # @rbs @message: String
+      # @rbs @task: Integer
+      # @rbs @buffer: Integer
+
+      #: (Integer, Integer) -> LogsResponse
+      def self.success(task, buffer)
+        LogsResponse.new(ok: true, message: "", task: task, buffer: buffer)
+      end
+
+      #: (String) -> LogsResponse
+      def self.failure(message)
+        LogsResponse.new(ok: false, message: message, task: 0, buffer: 0)
+      end
+    end
+
     # Where and how a float opens (from 2.3): anchor "editor" counts row
     # and col (each -10000 to 10000) from the screen's top-left cell,
     # "cursor" from the cursor cell; height and width are its text rows
@@ -900,6 +922,25 @@ module Carat
       # @rbs id: String
       def control_container(verb, id)
         raise NotImplementedError, "Host#control_container"
+      end
+
+      # Follows a container's logs (API 2.25): the host asks its container
+      # port for the logs of the container with the id, 12 to 64
+      # hexadecimal digits, the plugin's only input, and shows the job's
+      # lines as they come in a read-only buffer of the plugin in the right
+      # slot, titled "logs" and the id's first 12 digits, each line cleaned
+      # as untrusted text, the end of the job as a last line with its
+      # status, at most 10000 lines kept. Returns a LogsResponse with the
+      # task's id and the buffer's id, and focuses the buffer; a second
+      # follow of the container while its job runs shows that buffer, and
+      # after it ended starts a new job in the emptied buffer. Failed at
+      # once with the port's reason for a refused id or no tool, and with
+      # "Too many tasks" while the plugin holds 16 container requests.
+      # cancel_task ends the job with the task's id, its child with it; a
+      # plugin cancels it when the buffer_close event names the buffer.
+      # @rbs id: String
+      def follow_container_logs(id)
+        raise NotImplementedError, "Host#follow_container_logs"
       end
 
       # Returns a TextResponse with the plugin's option value as text,

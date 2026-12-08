@@ -148,6 +148,7 @@ module EditorContainersLogsTest
     prober = Prober.new
     h = editor(prober)
     h.type(" zf")
+    h.wait
     h.containers.push_line(ID, "shared")
     h.wait
     answered = prober.responses[0].to_s.split(" ")

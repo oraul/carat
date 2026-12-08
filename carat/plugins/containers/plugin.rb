@@ -18,7 +18,11 @@ module Carat
       # s, x, and r in the panel start, stop, and restart the container of the
       # cursor's row, a host request that takes its id and the verb alone,
       # and when the task ends the result is shown as a message and the list
-      # is read again; R reads the list again and q closes the panel. An empty
+      # is read again; L follows the logs of the row's container, a host
+      # request that takes its id alone and shows the job's lines in a
+      # read-only buffer in the right slot, which the plugin cancels, by the
+      # job's task, when the buffer_close event names that buffer; R reads
+      # the list again and q closes the panel. An empty
       # list, a list that failed, and no container tool are each one row
       # saying so (the failure's reason as safe text), which no key acts on.
       # The panel opens at once with a row saying the list is being read, and
@@ -41,6 +45,8 @@ module Carat
         # @rbs @names: Array[String]
         # @rbs @doing: Hash[Integer, String]
         # @rbs @listed: bool
+        # @rbs @log_buffers: Array[Integer]
+        # @rbs @log_tasks: Array[Integer]
 
         #: () -> void
         def initialize
@@ -52,6 +58,10 @@ module Carat
           @names.clear
           @doing = {}
           @listed = false
+          @log_buffers = [0]
+          @log_buffers.clear
+          @log_tasks = [0]
+          @log_tasks.clear
         end
 
         # Returns the manifest: default bindings and options are
@@ -68,11 +78,12 @@ module Carat
               "plugin.containers.start" => "Start the container under the cursor",
               "plugin.containers.stop" => "Stop the container under the cursor",
               "plugin.containers.restart" => "Restart the container under the cursor",
+              "plugin.containers.logs" => "Follow the logs of the container under the cursor in a read-only buffer",
               "plugin.containers.close" => "Close the containers panel"
             },
             commands: { "Containers" => "" },
             bindings: ["keymap.normal <leader>cc plugin.containers.panel"],
-            events: [],
+            events: ["buffer_close"],
             options: ["plugin.containers.side bottom", "plugin.containers.size 0"],
             option_types: { "side" => "string", "size" => "integer" },
             filetypes: []
@@ -89,6 +100,21 @@ module Carat
           @host = nil
           @task = 0
           @doing.clear
+          @log_buffers.clear
+          @log_tasks.clear
+        end
+
+        # A buffer closed: when it holds a container's logs the job that
+        # fills it is cancelled, its child ended.
+        #: (Carat::PluginApi::Event) -> void
+        def on_event(event)
+          host = @host
+          return if host.nil? || event.name != "buffer_close"
+          at = @log_buffers.index(event.buffer)
+          return if at.nil?
+          host.cancel_task(@log_tasks[at].to_i)
+          @log_buffers.delete_at(at)
+          @log_tasks.delete_at(at)
         end
 
         #: (String, Carat::PluginApi::Context) -> void
@@ -100,6 +126,7 @@ module Carat
           when "plugin.containers.start" then control(host, "start", context.row)
           when "plugin.containers.stop" then control(host, "stop", context.row)
           when "plugin.containers.restart" then control(host, "restart", context.row)
+          when "plugin.containers.logs" then follow(host, context.row)
           when "plugin.containers.close" then close(host)
           end
         end
@@ -116,7 +143,7 @@ module Carat
         # keys it must find a row for.
         #: () -> Array[String]
         def panel_keymap
-          ["keymap.normal s plugin.containers.start", "keymap.normal x plugin.containers.stop", "keymap.normal r plugin.containers.restart", "keymap.normal R plugin.containers.refresh", "keymap.normal q plugin.containers.close"]
+          ["keymap.normal s plugin.containers.start", "keymap.normal x plugin.containers.stop", "keymap.normal r plugin.containers.restart", "keymap.normal L plugin.containers.logs", "keymap.normal R plugin.containers.refresh", "keymap.normal q plugin.containers.close"]
         end
 
         # The list arrived, or a start, a stop, or a restart ended: the panel
@@ -186,6 +213,27 @@ module Carat
             @doing[response.number] = "#{verb} #{@names[row]}"
           else
             host.message("containers: #{SafeText.of(response.message)}", true)
+          end
+        end
+
+        # Asks the host to follow the logs of the container of the panel's
+        # row, which shows them in a buffer; the buffer and the job's task
+        # are kept to cancel the job when the buffer closes. A row of no
+        # container does nothing.
+        #: (Carat::PluginApi::Host, Integer) -> void
+        def follow(host, row)
+          return if row < 0 || row >= @ids.length
+          response = host.follow_container_logs(@ids[row].to_s)
+          unless response.ok
+            host.message("containers: #{SafeText.of(response.message)}", true)
+            return
+          end
+          at = @log_buffers.index(response.buffer)
+          if at.nil?
+            @log_buffers << response.buffer
+            @log_tasks << response.task
+          else
+            @log_tasks[at] = response.task
           end
         end
 

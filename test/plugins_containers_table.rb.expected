@@ -26,4 +26,4 @@ ok   the plugin-host spec has the requirement of the container requests
 ok   the containers spec has the requirement of the panel
 ok   the plugin-host spec has the requirement of the logs request
 ok   the containers spec has the requirement of the logs buffer
-plugins_containers_table: 27 passed, 0 failed
+plugins_containers_table: 28 passed, 0 failed
