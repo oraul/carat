@@ -1102,6 +1102,7 @@ Rules: docs/conventions.md Testing.
 - `test/use_cases_actions.rb`
 - `test/adapters_input_controller_background.rb`
 - `test/domain_keymap_scopes.rb`
+- `test/domain_keymap_known.rb`
 
 ### Edit undo and visual tests
 
