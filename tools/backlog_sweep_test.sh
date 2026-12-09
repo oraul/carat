@@ -4,7 +4,7 @@
 # live entries fixed. tools/tools_test.sh runs every group as a case.
 # Usage: sh tools/backlog_sweep_test.sh [GROUP...]   with no group, every group runs;
 # groups: delivered-list, editor-state-comment, bin-requires, buffer-blanks, readme-node,
-# accounted-2, gateway-comments, gateway-tidy, gateway-split, accounted-3, slab-moved, diagnostics-moved, state-file-moved, image-viewer-deferred, copies-tab-width, copies-clamp, copies-digits, undo-redo-seq, accounted-4, types-rbs, spinel-moved, toolchain-clean, phony, build-bins, spinel-run, dev-compile, spinel-rev, snapshots-crash, doctor-tools
+# accounted-2, gateway-comments, gateway-tidy, gateway-split, accounted-3, slab-moved, diagnostics-moved, state-file-moved, image-viewer-deferred, copies-tab-width, copies-clamp, copies-digits, undo-redo-seq, accounted-4, types-rbs, spinel-moved, toolchain-clean, phony, build-bins, spinel-run, dev-compile, spinel-rev, snapshots-crash, doctor-tools, help-tools-test
 # Run from anywhere; paths come from this file's place and the groups read
 # this repository.
 set -u
@@ -463,7 +463,28 @@ group_doctor_tools() {
   done
 }
 
-groups=${*:-delivered-list editor-state-comment bin-requires buffer-blanks readme-node accounted-2 gateway-comments gateway-tidy gateway-split accounted-3 slab-moved diagnostics-moved state-file-moved image-viewer-deferred copies-tab-width copies-clamp copies-digits undo-redo-seq accounted-4 types-rbs spinel-moved toolchain-clean phony build-bins spinel-run dev-compile spinel-rev snapshots-crash doctor-tools}
+# The help lines of tools-test and docs-lint name what they run: the four
+# scripts tools_test.sh covers beyond the older list, and the secrets and the
+# queues the docs lint checks.
+group_help_tools_test() {
+  help=$(env -u MAKEFLAGS -u MFLAGS -u MAKELEVEL make --no-print-directory help 2>&1)
+  line=$(printf '%s\n' "$help" | grep '^  tools-test ')
+  for s in open_pr.sh scan_text.sh pr_scan.sh rules.sh; do
+    case $line in
+      *"tools/$s"*) ;;
+      *) echo "FAIL help-tools-test (the tools-test help does not name tools/$s)"; fail=1 ;;
+    esac
+  done
+  line=$(printf '%s\n' "$help" | grep '^  docs-lint ')
+  for w in secret queue; do
+    case $line in
+      *"$w"*) ;;
+      *) echo "FAIL help-tools-test (the docs-lint help does not name the $w check)"; fail=1 ;;
+    esac
+  done
+}
+
+groups=${*:-delivered-list editor-state-comment bin-requires buffer-blanks readme-node accounted-2 gateway-comments gateway-tidy gateway-split accounted-3 slab-moved diagnostics-moved state-file-moved image-viewer-deferred copies-tab-width copies-clamp copies-digits undo-redo-seq accounted-4 types-rbs spinel-moved toolchain-clean phony build-bins spinel-run dev-compile spinel-rev snapshots-crash doctor-tools help-tools-test}
 for g in $groups; do
   case $g in
     delivered-list) group_delivered_list ;;
@@ -495,6 +516,7 @@ for g in $groups; do
     spinel-rev) group_spinel_rev ;;
     snapshots-crash) group_snapshots_crash ;;
     doctor-tools) group_doctor_tools ;;
+    help-tools-test) group_help_tools_test ;;
     *) echo "unknown group: $g"; exit 2 ;;
   esac
 done
