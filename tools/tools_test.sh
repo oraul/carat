@@ -2322,6 +2322,7 @@ expect "backlog sweep: the phony group passes" 0 '^ok   backlog sweep: phony$' s
 expect "backlog sweep: the build-bins group passes" 0 '^ok   backlog sweep: build-bins$' sh "$here/backlog_sweep_test.sh" build-bins
 expect "backlog sweep: the spinel-run group passes" 0 '^ok   backlog sweep: spinel-run$' sh "$here/backlog_sweep_test.sh" spinel-run
 expect "backlog sweep: the dev-compile group passes" 0 '^ok   backlog sweep: dev-compile$' sh "$here/backlog_sweep_test.sh" dev-compile
+expect "backlog sweep: the spinel-rev group passes" 0 '^ok   backlog sweep: spinel-rev$' sh "$here/backlog_sweep_test.sh" spinel-rev
 
 # The reading view sprint's wording test (tools/reading_mermaid_sprint_test.sh): an
 # unknown group is refused, and a directory without the sprint fails each group's cited text.

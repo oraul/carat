@@ -4,7 +4,7 @@
 # live entries fixed. tools/tools_test.sh runs every group as a case.
 # Usage: sh tools/backlog_sweep_test.sh [GROUP...]   with no group, every group runs;
 # groups: delivered-list, editor-state-comment, bin-requires, buffer-blanks, readme-node,
-# accounted-2, gateway-comments, gateway-tidy, gateway-split, accounted-3, slab-moved, diagnostics-moved, state-file-moved, image-viewer-deferred, copies-tab-width, copies-clamp, copies-digits, undo-redo-seq, accounted-4, types-rbs, spinel-moved, toolchain-clean, phony, build-bins, spinel-run, dev-compile
+# accounted-2, gateway-comments, gateway-tidy, gateway-split, accounted-3, slab-moved, diagnostics-moved, state-file-moved, image-viewer-deferred, copies-tab-width, copies-clamp, copies-digits, undo-redo-seq, accounted-4, types-rbs, spinel-moved, toolchain-clean, phony, build-bins, spinel-run, dev-compile, spinel-rev
 # Run from anywhere; paths come from this file's place and the groups read
 # this repository.
 set -u
@@ -403,7 +403,29 @@ group_dev_compile() {
   done
 }
 
-groups=${*:-delivered-list editor-state-comment bin-requires buffer-blanks readme-node accounted-2 gateway-comments gateway-tidy gateway-split accounted-3 slab-moved diagnostics-moved state-file-moved image-viewer-deferred copies-tab-width copies-clamp copies-digits undo-redo-seq accounted-4 types-rbs spinel-moved toolchain-clean phony build-bins spinel-run dev-compile}
+# spinel-rev prints SPINEL_REF when it is a commit and fails on anything
+# else, a branch name that a checkout's remote could resolve included, so it
+# never answers CI an empty cache key.
+group_spinel_rev() {
+  dir=$(mktemp -d "${TMPDIR:-/tmp}/carat-spinel-rev.XXXXXX")
+  git init -q "$dir/origin"
+  git -C "$dir/origin" -c user.name=probe -c user.email=probe commit -q --allow-empty -m probe
+  git -C "$dir/origin" branch -q -M main
+  git init -q "$dir/src"
+  git -C "$dir/src" remote add origin "$dir/origin"
+  sha=0123456789abcdef0123456789abcdef01234567
+  got=$(env -u MAKEFLAGS -u MFLAGS -u MAKELEVEL make -s --no-print-directory spinel-rev SPINEL_REF=$sha SPINEL_SRC="$dir/src" 2>&1)
+  [ "$got" = "$sha" ] || { echo "FAIL spinel-rev (a commit is not printed as it is: $got)"; fail=1; }
+  for ref in main nothing; do
+    if got=$(env -u MAKEFLAGS -u MFLAGS -u MAKELEVEL make -s --no-print-directory spinel-rev SPINEL_REF=$ref SPINEL_SRC="$dir/src" 2>&1); then
+      echo "FAIL spinel-rev (SPINEL_REF=$ref, not a commit, passes with: $got)"
+      fail=1
+    fi
+  done
+  rm -rf "$dir"
+}
+
+groups=${*:-delivered-list editor-state-comment bin-requires buffer-blanks readme-node accounted-2 gateway-comments gateway-tidy gateway-split accounted-3 slab-moved diagnostics-moved state-file-moved image-viewer-deferred copies-tab-width copies-clamp copies-digits undo-redo-seq accounted-4 types-rbs spinel-moved toolchain-clean phony build-bins spinel-run dev-compile spinel-rev}
 for g in $groups; do
   case $g in
     delivered-list) group_delivered_list ;;
@@ -432,6 +454,7 @@ for g in $groups; do
     build-bins) group_build_bins ;;
     spinel-run) group_spinel_run ;;
     dev-compile) group_dev_compile ;;
+    spinel-rev) group_spinel_rev ;;
     *) echo "unknown group: $g"; exit 2 ;;
   esac
 done
