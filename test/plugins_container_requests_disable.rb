@@ -5,6 +5,8 @@ require_relative "../carat/testing"
 # with every other test in one program; the guard at the end runs it when
 # the file is compiled on its own (make test-one).
 #
+# Scenario: A plugin that is disabled or deactivated has its container work cancelled
+#
 # The container work of a plugin that is disabled or deactivated: a logs
 # job it follows and a request it holds are cancelled on the async port,
 # as the plugin's tasks are.
