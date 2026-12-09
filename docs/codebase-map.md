@@ -1552,6 +1552,7 @@ Rules: CLAUDE.md Hard rules and docs/conventions.md Commands; docs/conventions.m
 - `tools/run_tests.sh`
 - `tools/spinel/gen_respond_to_tables.rb`
 - `tools/spinel/spinel_rt_responds_generated.h`
+- `tools/spinel_checkout.sh`
 - `tools/spinel_warnings.sh`
 
 ### Benchmarks

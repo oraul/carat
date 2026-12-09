@@ -211,15 +211,17 @@ SPINEL_HEADER_GEN := tools/spinel/gen_respond_to_tables.rb
 SPINEL_HEADER_BIN := build/spinel/gen_respond_to_tables
 
 # Fetches SPINEL_REF into SPINEL_SRC and checks it out (toolchain and
-# spinel-header).
+# spinel-header): a new repository here, on the one line that holds the
+# address of the clone, the URL the rules allow, then tools/spinel_checkout.sh,
+# which reads no global git configuration and refuses a risky key or a hook
+# in the shared checkout.
 define spinel_checkout
 	@if [ ! -d "$(SPINEL_SRC)/.git" ]; then \
 	  echo "Initializing Spinel checkout in $(SPINEL_SRC)"; \
 	  git init -q "$(SPINEL_SRC)"; \
 	  git -C "$(SPINEL_SRC)" remote add origin "https://github.com/$(SPINEL_REPO)"; \
 	fi
-	git -C "$(SPINEL_SRC)" fetch --depth 1 origin "$(SPINEL_REF)"
-	git -C "$(SPINEL_SRC)" checkout -q --detach FETCH_HEAD
+	sh tools/spinel_checkout.sh "$(SPINEL_SRC)" "$(SPINEL_REF)"
 endef
 
 ## toolchain: fetch the pinned Spinel commit SPINEL_REF into SPINEL_SRC (default tmp/.spinel), build it without Ruby, and install spinel, spin, and spinel-doctor under PREFIX (default tmp/.toolchain)
