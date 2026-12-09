@@ -245,11 +245,13 @@ spinel-header:
 	mv "$(SPINEL_HEADER_BIN).h" "$(SPINEL_GENERATED_HEADER)"
 	@git diff --stat -- "$(SPINEL_GENERATED_HEADER)"
 
-## toolchain-clean: remove SPINEL_SRC and PREFIX, the Spinel checkout and the installed toolchain (default tmp/.spinel and tmp/.toolchain), and nothing else, so the worktrees under tmp/ stay; a directory not under this repository's tmp/ (or spelled with ..) is refused and nothing is removed
+## toolchain-clean: remove SPINEL_SRC and PREFIX, the Spinel checkout and the installed toolchain (default tmp/.spinel and tmp/.toolchain), and nothing else, so the worktrees under tmp/ stay; a directory not under this repository's tmp/ (or spelled with .., or as tmp/ itself with trailing slashes) is refused and nothing is removed
 toolchain-clean:
 	@for dir in "$(SPINEL_SRC)" "$(PREFIX)"; do \
-	  case "$$dir" in \
+	  bare=$$(printf '%s' "$$dir" | sed 's|//*$$||'); \
+	  case "$$bare" in \
 	    *..*) echo "toolchain-clean: $$dir has .., refusing to remove anything" >&2; exit 1 ;; \
+	    */.|*/./*) echo "toolchain-clean: $$dir has a . part, refusing to remove anything" >&2; exit 1 ;; \
 	    "$(CURDIR)/tmp/"?*) ;; \
 	    *) echo "toolchain-clean: $$dir is not under $(CURDIR)/tmp, refusing to remove anything" >&2; exit 1 ;; \
 	  esac; \
