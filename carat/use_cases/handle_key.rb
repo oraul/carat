@@ -222,9 +222,11 @@ module Carat
         @arrange_view.call(state)
       end
 
-      # Resolves pending keys after timeoutlen: the shorter binding fires if
-      # there is one, otherwise the keys are dropped (or inserted as text);
-      # :idle when no key was pending.
+      # Resolves pending keys after timeoutlen: the binding of the keys
+      # fires if they are bound, otherwise the longest bound prefix fires
+      # and the keys after it are handled again, and with no prefix bound
+      # the keys are dropped (or inserted as text); :idle when no key was
+      # pending.
       #: (Domain::EditorState) -> Symbol
       def timeout(state)
         @hide_key_hints.call(state)
@@ -238,8 +240,7 @@ module Carat
         value = match.value
         queue = []
         if value.nil?
-          cancel(state)
-          insert_literal(state, keys)
+          resolve_broken(state, keys, queue)
         else
           dispatch(state, value, keys, queue)
         end
