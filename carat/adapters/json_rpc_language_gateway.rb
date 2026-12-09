@@ -634,6 +634,7 @@ module Carat
         params = position_params(path, buffer, cursor)
         params["context"] = { "triggerKind" => 1 }
         ask.word = typed
+        ask.units = Domain::Utf8.utf16_length(buffer.line(cursor.row)[0, ask.col].to_s)
         drop_resolves unless ask.language == server.language
         ask.language = server.language
         ask.sent_id = request(server, "textDocument/completion", params)
@@ -666,7 +667,7 @@ module Carat
         if items.is_a?(Array)
           items.each do |item|
             break if list.count >= Domain::CompletionList::LIMIT
-            candidate = candidate_of(item)
+            candidate = candidate_of(item, ask.row, ask.units)
             next if candidate.nil?
             list.add(candidate)
             @items << item
@@ -675,6 +676,7 @@ module Carat
           end
         end
         ask.list = list
+        ask.incomplete = result.is_a?(Hash) && Json.field(result, "isIncomplete") == true
         ask.answered = ask.sent
         ask.sent_id = 0
         ask.arrived = true
@@ -1141,21 +1143,39 @@ module Carat
         Domain::Utf8.cut(text, DOCUMENT_LIMIT)
       end
 
-      # A completion item as a candidate, nil without a string label.
-      #: (untyped) -> Domain::CompletionItem?
-      def candidate_of(item)
+      # A completion item as a candidate, nil without a string label. Its
+      # text is its text edit's new text only when the edit's range starts
+      # where the word on row starts, at UTF-16 unit units, else its
+      # insert text, else its label.
+      #: (untyped, Integer, Integer) -> Domain::CompletionItem?
+      def candidate_of(item, row, units)
         return nil unless item.is_a?(Hash)
         label = Json.field(item, "label")
         return nil unless label.is_a?(String)
         number = Json.field(item, "kind")
         kind = number.is_a?(Integer) && number.to_i > 0 && number.to_i < KIND_NAMES.length ? KIND_NAMES[number.to_i].to_s : "text"
         detail = Json.field(item, "detail")
-        edit = Json.field(item, "textEdit")
-        text = Json.field(edit, "newText")
+        text = edit_text(Json.field(item, "textEdit"), row, units)
         text = Json.field(item, "insertText") unless text.is_a?(String)
         Domain::CompletionItem.from_source(label.to_s, kind, detail.is_a?(String) ? detail.to_s : "", text.is_a?(String) ? text.to_s : "")
       end
 
+      # The new text of a text edit whose range (or whose insert range,
+      # under an insert and replace edit) starts at the line and unit
+      # given, nil for any other edit.
+      #: (untyped, Integer, Integer) -> untyped
+      def edit_text(edit, row, units)
+        return nil unless edit.is_a?(Hash)
+        range = Json.field(edit, "range")
+        range = Json.field(edit, "insert") unless range.is_a?(Hash)
+        return nil unless range.is_a?(Hash)
+        start = Json.field(range, "start")
+        return nil unless start.is_a?(Hash)
+        line = Json.field(start, "line")
+        character = Json.field(start, "character")
+        return nil unless line.is_a?(Integer) && character.is_a?(Integer) && line.to_i == row && character.to_i == units
+        Json.field(edit, "newText")
+      end
 
       # Answers a server's request, so a server waiting on it goes on.
       #: (Domain::LanguageServer, String, untyped) -> void
