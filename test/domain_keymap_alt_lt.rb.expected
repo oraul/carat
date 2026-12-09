@@ -1,0 +1,6 @@
+ok   an Alt of less-than replays
+ok   an Alt of a letter replays
+ok   an Alt of a period replays
+ok   a plain sequence replays
+ok   an Alt of less-than between keys replays
+domain_keymap_alt_lt: 5 passed, 0 failed
