@@ -53,14 +53,14 @@ module Carat
     # cleaned (at most CompletionList::LIMIT items through
     # CompletionItem.from_source) and marked arrived for the popup; the server's
     # items are kept beside it, and so is each item's documentation
-    # (Domain::CompletionDocs), cut to DOCUMENT_LIMIT bytes, untrusted. The
-    # candidate the popup picks is sent as completionItem/resolve once no other
-    # was picked for SETTLE seconds, when its server advertised resolveProvider
-    # and its documentation was neither in the answer nor asked for: one request
-    # per candidate of an answer, one in flight, cancelled when unanswered
-    # ANSWER_LIMIT seconds past its deadline or when a new answer comes; only
-    # the answer to the request in flight is read, and its documentation is
-    # marked arrived for the float. The hover ask K records
+    # (Domain::CompletionDocs), cut to MarkdownText::RAW_LIMIT bytes, untrusted.
+    # The candidate the popup picks is sent as completionItem/resolve once no
+    # other was picked for SETTLE seconds, when its server advertised
+    # resolveProvider and its documentation was neither in the answer nor asked
+    # for: one request per candidate of an answer, one in flight, cancelled when
+    # unanswered ANSWER_LIMIT seconds past its deadline or when a new answer
+    # comes; only the answer to the request in flight is read, and its
+    # documentation is marked arrived for the float. The hover ask K records
     # (Domain::HoverRequest) is sent as textDocument/hover at the next idle tick
     # when the cursor is still where K was typed and the server advertised
     # hoverProvider, one request in flight, cancelled by a newer ask or when
@@ -99,7 +99,6 @@ module Carat
       DEBOUNCE = 0.1
       ANSWER_LIMIT = 2.0
       SETTLE = 0.1
-      DOCUMENT_LIMIT = 16_384
       PART_LIMIT = 16
       # The textDocumentSync kinds a server announces: the whole text of a
       # changed document, or the range that changed.
@@ -501,31 +500,43 @@ module Carat
         value = parse(text)
         return unless value.is_a?(Hash)
         name = Json.field(value, "method")
+        id = Json.field(value, "id")
         if name.is_a?(String)
           if value.key?("id")
-            answer(server, name.to_s, Json.field(value, "id"))
+            answer(server, name.to_s, id)
           else
             notified(server, name.to_s, Json.field(value, "params"))
           end
-        elsif Json.field(value, "id") == server.init_id && server.state == :starting
+        elsif id == server.init_id && server.state == :starting
           result = Json.field(value, "result")
           if value.key?("error") || !result.is_a?(Hash)
             crash(server)
           else
             initialized(server, result)
           end
-        elsif @completion.sent_id != 0 && Json.field(value, "id") == @completion.sent_id && server.language == @completion.language
-          completed(value.key?("error") ? nil : Json.field(value, "result"))
-        elsif @completion.docs.sent_id != 0 && Json.field(value, "id") == @completion.docs.sent_id && server.language == @completion.language
-          resolved(value.key?("error") ? nil : Json.field(value, "result"))
-        elsif @hover.sent_id != 0 && Json.field(value, "id") == @hover.sent_id && server.language == @hover.language
-          hovered(value.key?("error") ? nil : Json.field(value, "result"))
-        elsif @definition.sent_id != 0 && Json.field(value, "id") == @definition.sent_id && server.language == @definition.language
-          defined(value.key?("error") ? nil : Json.field(value, "result"))
-        elsif @signature.sent_id != 0 && Json.field(value, "id") == @signature.sent_id && server.language == @signature.language
-          signed(value.key?("error") ? nil : Json.field(value, "result"))
-        elsif @symbols.sent_id != 0 && Json.field(value, "id") == @symbols.sent_id && server.language == @symbols.language
-          outlined(value.key?("error") ? nil : Json.field(value, "result"))
+        else
+          settle(server, id, value.key?("error") ? nil : Json.field(value, "result"))
+        end
+      end
+
+      # Hands the result of the answer to request id (nil for an error) to
+      # the ask that sent it from this server's language, an answer to no
+      # request in flight being dropped.
+      #: (Domain::LanguageServer, untyped, untyped) -> void
+      def settle(server, id, result)
+        language = server.language
+        if @completion.sent_id != 0 && id == @completion.sent_id && language == @completion.language
+          completed(result)
+        elsif @completion.docs.sent_id != 0 && id == @completion.docs.sent_id && language == @completion.language
+          resolved(result)
+        elsif @hover.sent_id != 0 && id == @hover.sent_id && language == @hover.language
+          hovered(result)
+        elsif @definition.sent_id != 0 && id == @definition.sent_id && language == @definition.language
+          defined(result)
+        elsif @signature.sent_id != 0 && id == @signature.sent_id && language == @signature.language
+          signed(result)
+        elsif @symbols.sent_id != 0 && id == @symbols.sent_id && language == @symbols.language
+          outlined(result)
         end
       end
 
@@ -612,11 +623,11 @@ module Carat
         if ask.want != ask.seen
           ask.seen = ask.want
           ask.due = now + DEBOUNCE
-          cancel
+          cancel_completion
           return
         end
         if ask.sent_id != 0
-          cancel if now > ask.due + ANSWER_LIMIT
+          cancel_completion if now > ask.due + ANSWER_LIMIT
           return
         end
         return if now < ask.due
@@ -624,15 +635,16 @@ module Carat
         buffer = state.buffer
         cursor = state.cursor
         return unless state.mode == Domain::Mode::INSERT && buffer.id == ask.buffer_id && cursor.row == ask.row && cursor.col > ask.col
-        typed = Domain::FuzzyMatch.typed_before(buffer.line(cursor.row), cursor.col)
+        head = buffer.line(cursor.row)[0, cursor.col].to_s
+        typed = Domain::FuzzyMatch.typed_before(head, head.length)
         return if typed.empty? || cursor.col - typed.length != ask.col
         server = opened_server(buffer)
         path = buffer.path_text
         return if server.nil? || !ask.completes?(server.language) || path.empty?
-        params = position_params(path, buffer, cursor)
+        params = position_params(path, cursor.row, head)
         params["context"] = { "triggerKind" => 1 }
         ask.word = typed
-        ask.units = Domain::Utf8.utf16_length(buffer.line(cursor.row)[0, ask.col].to_s)
+        ask.units = Domain::Utf8.utf16_length(head[0, ask.col].to_s)
         drop_resolves unless ask.language == server.language
         ask.language = server.language
         ask.sent_id = request(server, "textDocument/completion", params)
@@ -641,10 +653,9 @@ module Carat
       # Cancels the completion request in flight, whose answer is then
       # dropped.
       #: () -> void
-      def cancel
+      def cancel_completion
         ask = @completion
-        cancel_request(ask.language, ask.sent_id)
-        ask.sent_id = 0
+        ask.sent_id = cancel_request(ask.language, ask.sent_id)
       end
 
       # Keeps a completion answer for the word it was sent for: at most
@@ -725,8 +736,7 @@ module Carat
       #: () -> void
       def cancel_resolve
         docs = @completion.docs
-        cancel_request(@completion.language, docs.sent_id)
-        docs.sent_id = 0
+        docs.sent_id = cancel_request(@completion.language, docs.sent_id)
       end
 
       # Keeps the documentation of a resolve answer for the candidate it was
@@ -764,7 +774,7 @@ module Carat
         server = opened_server(buffer)
         path = buffer.path_text
         return if server.nil? || !ask.offers?(server.language) || path.empty?
-        params = position_params(path, buffer, cursor)
+        params = position_params(path, cursor.row, buffer.line(cursor.row)[0, cursor.col].to_s)
         ask.language = server.language
         ask.deadline = @clock.now + ANSWER_LIMIT
         ask.sent_id = request(server, "textDocument/definition", params)
@@ -775,8 +785,7 @@ module Carat
       #: () -> void
       def cancel_definition
         ask = @definition
-        cancel_request(ask.language, ask.sent_id)
-        ask.sent_id = 0
+        ask.sent_id = cancel_request(ask.language, ask.sent_id)
       end
 
       # Keeps the file targets of a definition answer, a Location, a list
@@ -838,7 +847,6 @@ module Carat
           end
           cancel_hover
         end
-        return if ask.sent == ask.want
         ask.sent = ask.want
         window = state.tab.layout_window
         buffer = window.buffer
@@ -847,7 +855,7 @@ module Carat
         server = opened_server(buffer)
         path = buffer.path_text
         return if server.nil? || !ask.hovers?(server.language) || path.empty?
-        params = position_params(path, buffer, cursor)
+        params = position_params(path, cursor.row, buffer.line(cursor.row)[0, cursor.col].to_s)
         ask.language = server.language
         ask.deadline = @clock.now + ANSWER_LIMIT
         ask.sent_id = request(server, "textDocument/hover", params)
@@ -857,8 +865,7 @@ module Carat
       #: () -> void
       def cancel_hover
         ask = @hover
-        cancel_request(ask.language, ask.sent_id)
-        ask.sent_id = 0
+        ask.sent_id = cancel_request(ask.language, ask.sent_id)
       end
 
       # Keeps the hover answer's contents as one markdown text, "" for an
@@ -899,10 +906,11 @@ module Carat
       #: (untyped, Integer) -> String
       def markdown_of(part, limit)
         text = ""
+        value = part.is_a?(Hash) ? Json.field(part, "value") : nil
         if part.is_a?(String)
           text = part.to_s
-        elsif part.is_a?(Hash) && Json.field(part, "value").is_a?(String)
-          text = Json.field(part, "value").to_s
+        elsif value.is_a?(String)
+          text = value.to_s
           language = Json.field(part, "language")
           text = "```" + Domain::ControlText.strip(language.to_s, NAME_LIMIT) + "\n" + text + "\n```" if language.is_a?(String)
           text = plain_block(text) if !language.is_a?(String) && Json.field(part, "kind") == "plaintext"
@@ -951,8 +959,7 @@ module Carat
       #: () -> void
       def cancel_symbols
         ask = @symbols
-        cancel_request(ask.language, ask.sent_id)
-        ask.sent_id = 0
+        ask.sent_id = cancel_request(ask.language, ask.sent_id)
       end
 
       # Keeps the symbols of the answer for the buffer asked.
@@ -993,7 +1000,7 @@ module Carat
         server = opened_server(buffer)
         path = buffer.path_text
         return if server.nil? || !ask.helps?(server.language) || path.empty?
-        params = position_params(path, buffer, cursor)
+        params = position_params(path, cursor.row, buffer.line(cursor.row)[0, cursor.col].to_s)
         ask.language = server.language
         ask.deadline = now + ANSWER_LIMIT
         ask.sent_id = request(server, "textDocument/signatureHelp", params)
@@ -1004,17 +1011,18 @@ module Carat
       #: () -> void
       def cancel_signature
         ask = @signature
-        cancel_request(ask.language, ask.sent_id)
-        ask.sent_id = 0
+        ask.sent_id = cancel_request(ask.language, ask.sent_id)
       end
 
       # Sends $/cancelRequest for the id to the language's server;
-      # nothing for id 0 or no server.
-      #: (String, Integer) -> void
+      # nothing for id 0 or no server. Answers 0, the id of no request in
+      # flight, for the caller to store.
+      #: (String, Integer) -> Integer
       def cancel_request(language, id)
-        return if id == 0
+        return 0 if id == 0
         server = server_for(language)
         notify(server, "$/cancelRequest", { "id" => id }) unless server.nil?
+        0
       end
 
       # The running server of the language, nil when none runs.
@@ -1036,12 +1044,12 @@ module Carat
         server
       end
 
-      # The document and cursor position params of a request at the
-      # cursor of the buffer at path, the column counted in UTF-16 units.
-      #: (String, Domain::Buffer, Domain::Cursor) -> Hash[String, untyped]
-      def position_params(path, buffer, cursor)
-        line = buffer.line(cursor.row)[0, cursor.col].to_s
-        { "textDocument" => { "uri" => uri_of(path) }, "position" => { "line" => cursor.row, "character" => Domain::Utf8.utf16_length(line) } }
+      # The document and position params of a request at the end of the
+      # prefix, the line's text before the cursor on row, the column
+      # counted in UTF-16 units.
+      #: (String, Integer, String) -> Hash[String, untyped]
+      def position_params(path, row, prefix)
+        { "textDocument" => { "uri" => uri_of(path) }, "position" => { "line" => row, "character" => Domain::Utf8.utf16_length(prefix) } }
       end
 
       # Keeps the signature answer for the request in flight, unless a
@@ -1080,10 +1088,14 @@ module Carat
             from = found
             to = from + part.to_s.bytesize
           end
-        elsif part.is_a?(Array) && part.length == 2 && Json.element(part, 0).is_a?(Integer) && Json.element(part, 1).is_a?(Integer)
-          from = Domain::Utf8.offset_of_units(text, Json.element(part, 0).to_i)
-          to = Domain::Utf8.offset_of_units(text, Json.element(part, 1).to_i)
-          from = -1 if to < from
+        elsif part.is_a?(Array) && part.length == 2
+          first = Json.element(part, 0)
+          last = Json.element(part, 1)
+          if first.is_a?(Integer) && last.is_a?(Integer)
+            from = Domain::Utf8.offset_of_units(text, first.to_i)
+            to = Domain::Utf8.offset_of_units(text, last.to_i)
+            from = -1 if to < from
+          end
         end
         if from < 0 || to < 0
           ask.keep(text, "", "")
@@ -1125,7 +1137,7 @@ module Carat
       end
 
       # The documentation of a server's item: a string or a markup
-      # content's value, cut to DOCUMENT_LIMIT bytes; "" for none.
+      # content's value, cut to MarkdownText::RAW_LIMIT bytes; "" for none.
       #: (untyped) -> String
       def document_of(item)
         return "" unless item.is_a?(Hash)
@@ -1133,7 +1145,7 @@ module Carat
         value = Json.field(value, "value") if value.is_a?(Hash)
         return "" unless value.is_a?(String)
         text = value.to_s
-        Domain::Utf8.cut(text, DOCUMENT_LIMIT)
+        Domain::Utf8.cut(text, Domain::MarkdownText::RAW_LIMIT)
       end
 
       # A completion item as a candidate, nil without a string label. Its
