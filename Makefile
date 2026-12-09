@@ -244,14 +244,12 @@ spinel-header:
 toolchain-clean:
 	rm -rf "$(SPINEL_SRC)" "$(PREFIX)"
 
-## spinel-rev: print the Spinel commit the build is pinned to (resolving a branch or tag name through the remote), used as the CI cache key
+## spinel-rev: print the Spinel commit the build is pinned to, which SPINEL_REF must be (40 hex digits), used as the CI cache key; anything else fails
 spinel-rev:
 	@if echo "$(SPINEL_REF)" | grep -qE '^[0-9a-f]{40}$$'; then \
 	  echo "$(SPINEL_REF)"; \
-	elif [ -d "$(SPINEL_SRC)/.git" ]; then \
-	  git -C "$(SPINEL_SRC)" ls-remote origin "$(SPINEL_REF)" | head -1 | cut -f1; \
 	else \
-	  echo "spinel-rev: SPINEL_REF=$(SPINEL_REF) is not a commit, and only the remote of the checkout make toolchain sets up can resolve it" >&2; exit 1; \
+	  echo "spinel-rev: SPINEL_REF=$(SPINEL_REF) is not a commit (40 hex digits)" >&2; exit 1; \
 	fi
 
 ## doctor: check that spinel, spin, a C compiler, and node for OpenSpec are available, and that the ruby every target reaches is the refusing stub in tools/noruby, never a CRuby
