@@ -275,11 +275,12 @@ group_copies_digits() {
 }
 
 # UndoTree#redo_seq, which only its test read, is gone; the test reads the
-# head of the current state.
+# redo path of the current state, which answers its head through the public
+# surface since head_of is private (buffer-list-private).
 group_undo_redo_seq() {
   lacks "undo-redo-seq: UndoTree keeps no redo_seq" carat/domain/undo_tree.rb 'def redo_seq'
   lacks "undo-redo-seq: the undo tree test reads no redo_seq" test/domain_undo_tree.rb 'redo_seq'
-  has "undo-redo-seq: the undo tree test reads head_of(current)" test/domain_undo_tree.rb 'tree.head_of(tree.current)'
+  has "undo-redo-seq: the undo tree test reads the redo path of the current state" test/domain_undo_tree.rb 'tree.redo_path(1)'
 }
 
 # make types writes its signatures to tmp/.types/carat.rbs, a hidden
