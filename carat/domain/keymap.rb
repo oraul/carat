@@ -209,11 +209,6 @@ module Carat
         table
       end
 
-      #: (Symbol, Array[Integer], String?) -> void
-      def bind(mode, codes, value)
-        bind_owned(mode, codes, value, "", false)
-      end
-
       #: (Symbol, Array[Integer], String?, String, bool) -> void
       def bind_owned(mode, codes, value, owner, builtin)
         if value.nil?
