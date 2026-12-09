@@ -901,9 +901,12 @@ group_keymap_unbind_once() {
     *'trail'*) ;;
     *) echo "FAIL keymap-unbind-once: unbind keeps no trail of the nodes it visits"; fail=1 ;;
   esac
-  case $body in
-    *'root(mode)'*) echo "FAIL keymap-unbind-once: unbind walks again from root(mode)"; fail=1 ;;
-  esac
+  # The trail starts at root(mode) once; a second mention is a second walk.
+  starts=$(printf '%s\n' "$body" | grep -c 'root(mode)')
+  if [ "$starts" -gt 1 ]; then
+    echo "FAIL keymap-unbind-once: unbind walks again from root(mode)"
+    fail=1
+  fi
   loops=$(printf '%s\n' "$body" | grep -c 'while ')
   if [ "$loops" -ne 2 ]; then
     echo "FAIL keymap-unbind-once: unbind has $loops loops, not two (one descent and one prune)"
