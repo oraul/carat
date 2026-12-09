@@ -117,6 +117,7 @@ module Carat
       attr_reader :close_cmdline_menu #: CloseCmdlineMenu
 
       # @rbs @replays: Integer
+      # @rbs @refreshed: bool
       # @rbs @plugin_ui: Domain::PluginUi
 
       #: (keymap: Domain::Keymap, input: Domain::InputState, actions: ActionTable, dispatcher: Dispatcher, insert_text: InsertText, command_line: EditCommandLine, completion: Domain::CompletionMenu, show_completion: ShowCompletion, plugins: PluginHost, arrange_view: ArrangeView, search_prompt: Domain::SearchPrompt, open_search_prompt: OpenSearchPrompt, follow_hover: FollowHover, hover: Domain::HoverRequest, definition: Domain::DefinitionRequest, follow_definition: FollowDefinition, request_signature: RequestSignature, follow_signature: FollowSignature, signature: Domain::SignatureRequest, key_hints: Domain::KeyHints, hide_key_hints: HideKeyHints, palette: Domain::Palette, follow_palette: FollowPalette, cmdline_menu: Domain::CmdlineMenu, close_cmdline_menu: CloseCmdlineMenu) -> void
@@ -148,6 +149,7 @@ module Carat
         @definition = definition
         @follow_definition = follow_definition
         @replays = 0
+        @refreshed = false
       end
 
       # Domain::Key::TIMEOUT is no key: it says the wait for more keys of
@@ -202,14 +204,17 @@ module Carat
         :handled
       end
 
-      # After the keys of a typed key or a timeout ran: the completion menu,
-      # the documentation and definition floats, the signature help, the
-      # palette, the command line's completion menu, and a plugin prompt
-      # follow the result, each behind one
-      # comparison, then the plugins observe and the view is arranged.
+      # After the keys of a typed key or a timeout ran: the completion menu
+      # (unless the typed character that ran last refreshed it already, so
+      # a typed key ends in one ShowCompletion call), the documentation and
+      # definition floats, the signature help, the palette, the command
+      # line's completion menu, and a plugin prompt follow the result, each
+      # behind one comparison, then the plugins observe and the view is
+      # arranged.
       #: (Domain::EditorState) -> void
       def follow(state)
-        @show_completion.call(state, false) if @completion.showing?
+        @show_completion.call(state, false) if @completion.showing? && !@refreshed
+        @refreshed = false
         @follow_hover.call(state) if @hover.float_id != 0
         @follow_definition.call(state) if @definition.following?
         @follow_signature.call(state) if @signature.active?
@@ -282,6 +287,7 @@ module Carat
       # Handles one key; a remap it triggers is pushed to the front of queue.
       #: (Domain::EditorState, Integer, Array[Integer]) -> Symbol
       def step(state, code, queue)
+        @refreshed = false
         if state.list_message?
           state.clear_message
           return :handled if code == Domain::Key::CR || code == Domain::Key::SPACE
@@ -445,6 +451,7 @@ module Carat
             if mode == Domain::Mode::INSERT
               report(state, @insert_text.call(state, text))
               @show_completion.call(state, true)
+              @refreshed = true
               @request_signature.call(state) if code == 40 || code == 44
             else
               @command_line.call(state, text)

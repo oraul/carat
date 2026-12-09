@@ -15,4 +15,7 @@ ok   with 24 cells between the joint and the last column but one the pane is dra
 ok   with 23 cells the pane is not drawn and is not put on the menu's left
 ok   with the explorer open at 80 the pane is not drawn
 ok   with the explorer open at 160 the pane stays on the menu's right
-editor_completion_docs: 17 passed, 0 failed
+ok   completion docs: a typed character asks for the documentation once
+ok   completion docs: a key that moves the selection asks for the documentation once
+ok   completion docs: a key that is no text asks for the documentation once while the popup shows
+editor_completion_docs: 20 passed, 0 failed
