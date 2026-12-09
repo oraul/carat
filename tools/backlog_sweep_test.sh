@@ -4,7 +4,7 @@
 # live entries fixed. tools/tools_test.sh runs every group as a case.
 # Usage: sh tools/backlog_sweep_test.sh [GROUP...]   with no group, every group runs;
 # groups: delivered-list, editor-state-comment, bin-requires, buffer-blanks, readme-node,
-# accounted-2, gateway-comments, gateway-tidy, gateway-split, accounted-3, slab-moved, diagnostics-moved, state-file-moved, image-viewer-deferred, copies-tab-width, copies-clamp, copies-digits, undo-redo-seq, accounted-4, types-rbs, spinel-moved, toolchain-clean, phony, build-bins, spinel-run, dev-compile, spinel-rev, snapshots-crash, doctor-tools, help-tools-test, makefile-comments, scenario-budgets, help-variables, checkout-config, bench-grep-once, cmdline-budget, openspec-deferred, makefile-backlog, accounted-5, architecture-floats, one-shot-capture, terminal-row, messages-moved, accounted-6, completion-lookup-once, hints-guard, named-bytes, step-clear-once
+# accounted-2, gateway-comments, gateway-tidy, gateway-split, accounted-3, slab-moved, diagnostics-moved, state-file-moved, image-viewer-deferred, copies-tab-width, copies-clamp, copies-digits, undo-redo-seq, accounted-4, types-rbs, spinel-moved, toolchain-clean, phony, build-bins, spinel-run, dev-compile, spinel-rev, snapshots-crash, doctor-tools, help-tools-test, makefile-comments, scenario-budgets, help-variables, checkout-config, bench-grep-once, cmdline-budget, openspec-deferred, makefile-backlog, accounted-5, architecture-floats, one-shot-capture, terminal-row, messages-moved, accounted-6, completion-lookup-once, hints-guard, named-bytes, step-clear-once, paste-replace-gap
 # Run from anywhere; paths come from this file's place and the groups read
 # this repository.
 set -u
@@ -766,7 +766,22 @@ group_step_clear_once() {
   fi
 }
 
-groups=${*:-delivered-list editor-state-comment bin-requires buffer-blanks readme-node accounted-2 gateway-comments gateway-tidy gateway-split accounted-3 slab-moved diagnostics-moved state-file-moved image-viewer-deferred copies-tab-width copies-clamp copies-digits undo-redo-seq accounted-4 types-rbs spinel-moved toolchain-clean phony build-bins spinel-run dev-compile spinel-rev snapshots-crash doctor-tools help-tools-test makefile-comments scenario-budgets help-variables checkout-config bench-grep-once cmdline-budget openspec-deferred makefile-backlog accounted-5 architecture-floats one-shot-capture terminal-row messages-moved accounted-6 completion-lookup-once hints-guard named-bytes step-clear-once}
+# The paste row of docs/compatibility.md says there is no replace mode to
+# paste into: no key enters Mode::REPLACE (`R` is not implemented), which
+# only the status bar, the cursor shape, and the typing check name, so
+# Neovim's overwrite of the pasted text is a gap in that missing command.
+group_paste_replace_gap() {
+  c=docs/compatibility.md
+  has "paste-replace-gap: the paste row names the replace mode" "$c" 'Replace mode has no key that enters it'
+  has "paste-replace-gap: the row names the missing command" "$c" '`R` is not implemented'
+  has "paste-replace-gap: the row says what Neovim does" "$c" 'where Neovim overwrites with the pasted text'
+  if grep -r -q -F 'mode = Domain::Mode::REPLACE' carat; then
+    echo "FAIL paste-replace-gap (a key enters replace mode: the row is out of date)"
+    fail=1
+  fi
+}
+
+groups=${*:-delivered-list editor-state-comment bin-requires buffer-blanks readme-node accounted-2 gateway-comments gateway-tidy gateway-split accounted-3 slab-moved diagnostics-moved state-file-moved image-viewer-deferred copies-tab-width copies-clamp copies-digits undo-redo-seq accounted-4 types-rbs spinel-moved toolchain-clean phony build-bins spinel-run dev-compile spinel-rev snapshots-crash doctor-tools help-tools-test makefile-comments scenario-budgets help-variables checkout-config bench-grep-once cmdline-budget openspec-deferred makefile-backlog accounted-5 architecture-floats one-shot-capture terminal-row messages-moved accounted-6 completion-lookup-once hints-guard named-bytes step-clear-once paste-replace-gap}
 for g in $groups; do
   case $g in
     delivered-list) group_delivered_list ;;
@@ -817,6 +832,7 @@ for g in $groups; do
     hints-guard) group_hints_guard ;;
     named-bytes) group_named_bytes ;;
     step-clear-once) group_step_clear_once ;;
+    paste-replace-gap) group_paste_replace_gap ;;
     *) echo "unknown group: $g"; exit 2 ;;
   esac
 done
