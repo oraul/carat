@@ -163,7 +163,8 @@ module Carat
       # the key whose remap ran :normal. A key of a bracketed paste
       # (Key::PASTED set) is text and is never looked up in a keymap:
       # insert mode inserts it, the command line takes it into its text,
-      # and normal mode puts it after the cursor.
+      # normal mode puts it after the cursor, and a visual mode replaces its
+      # selection with it.
       #: (Domain::EditorState, Integer) -> Symbol
       def call(state, code)
         return timeout(state) if code == Domain::Key::TIMEOUT
@@ -203,8 +204,8 @@ module Carat
       # (the popup is closed first, and no <CR> binding applies), and in
       # the command line, where a newline is dropped so a paste never runs
       # the command; the completion popup is not asked for each character.
-      # In normal mode the character joins the text end_paste puts; no other
-      # mode does anything with it.
+      # In normal and the visual modes the character joins the text end_paste
+      # puts; no other mode does anything with it.
       #: (Domain::EditorState, Integer) -> Symbol
       def paste(state, code)
         key = code & ~Domain::Key::PASTED
@@ -220,7 +221,7 @@ module Carat
         elsif mode == Domain::Mode::CMDLINE && Domain::Key.printable?(key)
           @command_line.call(state, Domain::Key.char(key))
           follow(state)
-        elsif mode == Domain::Mode::NORMAL
+        elsif mode == Domain::Mode::NORMAL || Domain::Mode.visual?(mode)
           @pasted << (key == Domain::Key::CR ? "\n" : key == Domain::Key::TAB ? "\t" : Domain::Key.char(key))
         end
         :handled

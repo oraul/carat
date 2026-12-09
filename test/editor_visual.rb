@@ -285,7 +285,7 @@ module EditorVisualTest
     h = editor("abcd\n")
     h.type("vl")
     h.raw("\e[200~x\ry\e[201~")
-    t.assert_equal([["ax", "ycd"], :normal], [h.lines, h.mode], "paste: a pasted newline in visual mode breaks the line")
+    t.assert_equal([["x", "ycd"], :normal], [h.lines, h.mode], "paste: a pasted newline in visual mode breaks the line")
 
     t.finish
   end

@@ -88,6 +88,7 @@ require_relative "../use_cases/visual/join_selection"
 require_relative "../use_cases/visual/recase_selection"
 require_relative "../use_cases/visual/insert_at_selection"
 require_relative "../use_cases/visual/put_over_selection"
+require_relative "../use_cases/visual/replace_selection"
 require_relative "../use_cases/enter_command_line"
 require_relative "../use_cases/edit_command_line"
 require_relative "../use_cases/erase_command_line"
@@ -439,7 +440,8 @@ module Carat
         @delete_selection = UseCases::DeleteSelection.new(registers: @registers)
         @yank_selection = UseCases::YankSelection.new(registers: @registers)
         @change_selection = UseCases::ChangeSelection.new(registers: @registers)
-        @put_over_selection = UseCases::PutOverSelection.new(registers: @registers)
+        @replace_selection = UseCases::ReplaceSelection.new(registers: @registers)
+        @put_over_selection = UseCases::PutOverSelection.new(registers: @registers, replace_selection: @replace_selection)
         @recase_selection = UseCases::RecaseSelection.new
         @probe_path = UseCases::ProbePath.new(files: files)
         @open_file = UseCases::OpenFile.new(files: files, buffers: @buffers, probe_path: @probe_path)
@@ -537,7 +539,7 @@ module Carat
         @wiring.record("follow_palette", "close_float", @close_float)
         @close_cmdline_menu = UseCases::CloseCmdlineMenu.new(menu: @cmdline_menu, close_float: @close_float)
         @dispatcher = UseCases::Dispatcher.new(actions: @actions, last_change: @last_change, clock: clock, feed: @buffers.feed)
-        @handle_key = UseCases::HandleKey.new(keymap: @keymap, input: @input, actions: @actions, dispatcher: @dispatcher, insert_text: @insert_text, command_line: @edit_command_line, completion: @completion_menu, show_completion: @show_completion, plugins: @plugins, arrange_view: @arrange_view, search_prompt: @search_prompt, open_search_prompt: @open_search_prompt, follow_hover: @follow_hover, hover: @hover, definition: @definition, follow_definition: @follow_definition, request_signature: @request_signature, follow_signature: @follow_signature, signature: @signature, hide_key_hints: @hide_key_hints, palette: @palette, follow_palette: @follow_palette, cmdline_menu: @cmdline_menu, close_cmdline_menu: @close_cmdline_menu, plugin_ui: @plugin_ui, paste_text: UseCases::PasteText.new(clock: clock, feed: @buffers.feed))
+        @handle_key = UseCases::HandleKey.new(keymap: @keymap, input: @input, actions: @actions, dispatcher: @dispatcher, insert_text: @insert_text, command_line: @edit_command_line, completion: @completion_menu, show_completion: @show_completion, plugins: @plugins, arrange_view: @arrange_view, search_prompt: @search_prompt, open_search_prompt: @open_search_prompt, follow_hover: @follow_hover, hover: @hover, definition: @definition, follow_definition: @follow_definition, request_signature: @request_signature, follow_signature: @follow_signature, signature: @signature, hide_key_hints: @hide_key_hints, palette: @palette, follow_palette: @follow_palette, cmdline_menu: @cmdline_menu, close_cmdline_menu: @close_cmdline_menu, plugin_ui: @plugin_ui, paste_text: UseCases::PasteText.new(replace_selection: @replace_selection, clock: clock, feed: @buffers.feed))
 
         UseCases::FileCommandHandler.register(@commands, save_file: @save_file, save_all: @save_all, quit: @quit, quit_all: @quit_all, write_quit_all: @write_quit_all, open_file: @open_file, buffers: @buffers)
         UseCases::WindowCommandHandler.register(@commands, split_window: @split_window, close_window: @close_window, close_other_windows: @close_other_windows)

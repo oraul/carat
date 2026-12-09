@@ -452,7 +452,7 @@ Belongs: typing in insert mode, breaking lines, leaving insert, and the completi
 
 Stays out: the buffer's primitives (entities) and the language server exchange.
 
-Uses: Buffer and edits, Definitions and docs, Dispatch and key handling, Editor state and messages, Frame and display, Grammar and keymap, Language service records, Operators and registers, Outcome and concerns, Plugin records, Port interfaces, Selections, Syntax and themes, Undo history, Windows and layout, Windows tabs and buffers
+Uses: Buffer and edits, Definitions and docs, Dispatch and key handling, Editor state and messages, Frame and display, Grammar and keymap, Language service records, Operators and registers, Outcome and concerns, Plugin records, Port interfaces, Selections, Syntax and themes, Undo history, Visual selection, Windows and layout, Windows tabs and buffers
 
 Rules: `docs/architecture.md`, Use cases; `docs/architecture.md`, Edit path.
 
@@ -513,6 +513,7 @@ Rules: `docs/architecture.md`, Use cases.
 - `carat/use_cases/visual/join_selection.rb`: `JoinSelection`
 - `carat/use_cases/visual/put_over_selection.rb`: `PutOverSelection`
 - `carat/use_cases/visual/recase_selection.rb`: `RecaseSelection`
+- `carat/use_cases/visual/replace_selection.rb`: `ReplaceSelection`
 - `carat/use_cases/visual/reselect_visual.rb`: `ReselectVisual`
 - `carat/use_cases/visual/shift_selection.rb`: `ShiftSelection`
 - `carat/use_cases/visual/start_visual.rb`: `StartVisual`
