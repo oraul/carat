@@ -1133,6 +1133,7 @@ Rules: docs/conventions.md Testing.
 - `test/editor_undo.rb`
 - `test/editor_visual.rb`
 - `test/editor_word_completion.rb`
+- `test/domain_buffer_unsaved.rb`
 
 ### Window tests
 

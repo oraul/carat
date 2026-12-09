@@ -55,6 +55,7 @@ require_relative "../docs_readme_progress_review"
 require_relative "../docs_start_screen_review"
 require_relative "../docs_theme_groups_review"
 require_relative "../domain_buffer_from_docs"
+require_relative "../domain_buffer_unsaved"
 require_relative "../domain_command_line_text"
 require_relative "../domain_container"
 require_relative "../domain_container_config"
@@ -448,6 +449,7 @@ when "docs_readme_progress_review" then DocsReadmeProgressReviewTest.main
 when "docs_start_screen_review" then DocsStartScreenReviewTest.main
 when "docs_theme_groups_review" then DocsThemeGroupsReviewTest.main
 when "domain_buffer_from_docs" then DomainBufferFromDocsTest.main
+when "domain_buffer_unsaved" then DomainBufferUnsavedTest.main
 when "domain_command_line_text" then DomainCommandLineTextTest.main
 when "domain_container" then DomainContainerTest.main
 when "domain_container_config" then DomainContainerConfigTest.main
