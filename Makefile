@@ -397,12 +397,11 @@ bench:
 	@$(SPINEL_RUN) bench $(BENCH_KEYS).log "bench/keys.rb did not compile" -- spinel $$(spin flags) bench/keys.rb -o $(BENCH_KEYS)
 	BENCH_BIN=$(BENCH_KEYS) sh bench/run.sh $(SCENARIOS)
 
-## bench-budget: build the key benchmark with the development flags into build/bench/keys-budget (allocations are the same at -O 0 as at -O 2) and fail when one key of the cursor scenario (lh) allocates ALLOC_BUDGET objects or more (default 24) or one key of the float, finder, palette, grep, or reading scenario allocates its maximum of SCENARIO_BUDGETS or more (default lh-float:34 finder:384 palette:450 grep:1100 reading:35, each under twice its figure but the finder's, at 20 and 120 keys), then print the time per key of the grep scenario over 150,000 lines (no time budget, since machines differ) through bench/run.sh, its allocation runs at 20 and 120 keys since a grep key takes milliseconds; CI runs it
+## bench-budget: build the key benchmark with the development flags into build/bench/keys-budget (allocations are the same at -O 0 as at -O 2) and fail when one key of the cursor scenario (lh) allocates ALLOC_BUDGET objects or more (default 24) or one key of the float, finder, palette, grep, or reading scenario allocates its maximum of SCENARIO_BUDGETS or more (default lh-float:34 finder:384 palette:450 grep:1100 reading:35, each under twice its figure but the finder's, at 20 and 120 keys), since a grep key takes milliseconds; the time of the grep scenario over 150,000 lines has no budget, since machines differ, and make metrics records it; CI runs it
 bench-budget:
 	$(call dev_compile,bench-budget,bench/keys.rb,$(BUDGET_BIN),bench/keys.rb did not compile)
 	BENCH_BIN=$(BUDGET_BIN) sh bench/run.sh --budget lh $(ALLOC_BUDGET)
 	BENCH_BIN=$(BUDGET_BIN) BENCH_SMALL=20 BENCH_LARGE=120 sh bench/run.sh --budgets "$(SCENARIO_BUDGETS)"
-	BENCH_BIN=$(BUDGET_BIN) BENCH_SMALL=20 BENCH_LARGE=120 sh bench/run.sh grep
 
 ## metrics: measure the tree into build/metrics/current.tsv from the reports and the binary of dev-build, test-build, and bench-budget: the re-narrowing rounds and analysis milliseconds of both compile roots, and allocations and time per key of nine scenarios, grep's over 150,000 lines among them (or SCENARIOS="lh j")
 metrics:
