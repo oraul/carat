@@ -109,6 +109,10 @@ module Carat
       DOCUMENT_LIMIT = 16_384
       PART_LIMIT = 16
       PATH_LIMIT = 4096
+      # The textDocumentSync kinds a server announces: the whole text of a
+      # changed document, or the range that changed.
+      SYNC_FULL = 1
+      SYNC_INCREMENTAL = 2
       # The menu kind of each LSP CompletionItemKind, by number: interface,
       # enum, and struct read as class; value and enum member as constant.
       KIND_NAMES = ["text", "text", "method", "function", "constructor", "field", "variable", "class", "class", "module", "property", "text", "constant", "class", "keyword", "snippet", "text", "text", "text", "text", "constant", "constant", "class", "text", "text", "text"]
@@ -1469,34 +1473,47 @@ module Carat
       end
 
       # Sends a changed buffer by the server's sync kind: the whole text
-      # under 1; under 2 one ranged change from the lines last sent, or
-      # nothing when the text is the same again (the version kept); no
-      # didChange under any other kind. The counters are stored each time.
+      # under SYNC_FULL; under SYNC_INCREMENTAL one ranged change from the
+      # lines last sent, the whole text when the line ending changed (the
+      # lines may be the same then), or nothing when the text is the same
+      # again (the version kept); no didChange under any other kind. The
+      # counters are stored each time.
       #: (Domain::LanguageServer, String, Domain::Buffer, Integer) -> void
       def send_change(server, uri, buffer, version)
-        kind = server.sync_kind
-        sent = server.texts[uri]
-        if kind == 1
-          remember(server, uri, buffer, version + 1)
-          notify(server, "textDocument/didChange", { "textDocument" => { "uri" => uri, "version" => version + 1 }, "contentChanges" => [{ "text" => buffer.to_text }] })
-        elsif kind == 2 && !sent.nil? && sent != buffer.lines
-          remember(server, uri, buffer, version + 1)
-          notify(server, "textDocument/didChange", { "textDocument" => { "uri" => uri, "version" => version + 1 }, "contentChanges" => [ranged_change(sent, buffer.lines, buffer.line_ending)] })
-        else
+        change = content_changes(server, uri, buffer)
+        if change.empty?
           remember(server, uri, buffer, version)
+          return
         end
+        remember(server, uri, buffer, version + 1)
+        notify(server, "textDocument/didChange", { "textDocument" => { "uri" => uri, "version" => version + 1 }, "contentChanges" => [change] })
+      end
+
+      # The one content change that brings the server's copy of a document
+      # to the buffer's text by the sync kind, an empty hash for none.
+      #: (Domain::LanguageServer, String, Domain::Buffer) -> Hash[String, untyped]
+      def content_changes(server, uri, buffer)
+        kind = server.sync_kind
+        return { "text" => buffer.to_text } if kind == SYNC_FULL
+        sent = server.texts[uri]
+        return {} if kind != SYNC_INCREMENTAL || sent.nil?
+        return { "text" => buffer.to_text } if server.endings[uri] != buffer.line_ending
+        return {} if sent == buffer.lines
+        ranged_change(sent, buffer.lines, buffer.line_ending)
       end
 
       # Stores what a document's server was sent: the version, the
       # buffer's change counters, and under incremental sync a copy of its
       # line array (the strings shared, since a line is never changed in
-      # place).
+      # place) and its line ending.
       #: (Domain::LanguageServer, String, Domain::Buffer, Integer) -> void
       def remember(server, uri, buffer, version)
         server.versions[uri] = version
         server.changes[uri] = buffer.changes
         server.closed[uri] = buffer.closed_count
-        server.texts[uri] = buffer.lines.dup if server.sync_kind == 2
+        return unless server.sync_kind == SYNC_INCREMENTAL
+        server.texts[uri] = buffer.lines.dup
+        server.endings[uri] = buffer.line_ending
       end
 
       # The one content change that turns the lines sent into the lines
