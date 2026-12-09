@@ -1421,6 +1421,25 @@ group_archived_paths() {
   rm -rf "$scratch"
 }
 
+# The last check of clean-refuse leaves the toolchain of the checkout alone
+# when the guard fails: run in a scratch directory whose Makefile has no
+# guard for .., the toolchain of that directory stays (the review of round 1.6).
+group_clean_refuse_scratch() {
+  top=$(pwd)
+  scratch=$(mktemp -d "${TMPDIR:-/tmp}/carat-clean-scratch.XXXXXX")
+  mkdir -p "$scratch/tmp/.toolchain"
+  : > "$scratch/tmp/.toolchain/keep"
+  mkdir "$scratch/tools"
+  cp "$top/tools/backlog_sweep_test.sh" "$scratch/tools/"
+  grep -v 'has \.\., refusing' "$top/Makefile" > "$scratch/Makefile"
+  sh "$scratch/tools/backlog_sweep_test.sh" clean-refuse > /dev/null 2>&1
+  if [ ! -f "$scratch/tmp/.toolchain/keep" ]; then
+    echo "FAIL clean-refuse-scratch (clean-refuse removed the tmp/.toolchain of the checkout it ran in)"
+    fail=1
+  fi
+  rm -rf "$scratch"
+}
+
 # Every group of this test has its expect case in tools/tools_test.sh, so
 # make tools-test and CI run it (the review of round 1.5).
 group_tools_test_cases() {
@@ -1432,7 +1451,7 @@ group_tools_test_cases() {
   done
 }
 
-groups=${*:-delivered-list editor-state-comment bin-requires buffer-blanks readme-node accounted-2 gateway-comments gateway-tidy gateway-split accounted-3 slab-moved diagnostics-moved state-file-moved image-viewer-deferred copies-tab-width copies-clamp copies-digits undo-redo-seq accounted-4 types-rbs spinel-moved toolchain-clean phony build-bins spinel-run dev-compile spinel-rev snapshots-crash doctor-tools help-tools-test makefile-comments scenario-budgets help-variables checkout-config bench-grep-once cmdline-budget openspec-deferred makefile-backlog accounted-5 architecture-floats one-shot-capture terminal-row messages-moved accounted-6 completion-lookup-once hints-guard named-bytes step-clear-once paste-replace-gap accounted-7 gates-header readerless-doc constructor-exemption stack-node doctor-spinel-doctor accounted-8 keymap-bind keymap-private keymap-one-parse keymap-unbind-once keymap-requires tidy-moved accounted-9 buffer-list-dead buffer-list-flag buffer-list-step buffer-list-comments buffer-list-first-last buffer-list-reuse buffer-list-jump buffer-list-withdraw buffer-list-slots buffer-list-private accounted-10 bench-report bench-scenarios bench-budgets-empty bench-tools-re bench-budget-moved gateway-class-end clean-refuse clean-doc-row bench-doc-cmdline utf8-comment-wrap readme-pins scenario-names design-inside-root clean-slashes tools-test-cases archived-paths}
+groups=${*:-delivered-list editor-state-comment bin-requires buffer-blanks readme-node accounted-2 gateway-comments gateway-tidy gateway-split accounted-3 slab-moved diagnostics-moved state-file-moved image-viewer-deferred copies-tab-width copies-clamp copies-digits undo-redo-seq accounted-4 types-rbs spinel-moved toolchain-clean phony build-bins spinel-run dev-compile spinel-rev snapshots-crash doctor-tools help-tools-test makefile-comments scenario-budgets help-variables checkout-config bench-grep-once cmdline-budget openspec-deferred makefile-backlog accounted-5 architecture-floats one-shot-capture terminal-row messages-moved accounted-6 completion-lookup-once hints-guard named-bytes step-clear-once paste-replace-gap accounted-7 gates-header readerless-doc constructor-exemption stack-node doctor-spinel-doctor accounted-8 keymap-bind keymap-private keymap-one-parse keymap-unbind-once keymap-requires tidy-moved accounted-9 buffer-list-dead buffer-list-flag buffer-list-step buffer-list-comments buffer-list-first-last buffer-list-reuse buffer-list-jump buffer-list-withdraw buffer-list-slots buffer-list-private accounted-10 bench-report bench-scenarios bench-budgets-empty bench-tools-re bench-budget-moved gateway-class-end clean-refuse clean-doc-row bench-doc-cmdline utf8-comment-wrap readme-pins scenario-names design-inside-root clean-slashes tools-test-cases archived-paths clean-refuse-scratch}
 for g in $groups; do
   case $g in
     delivered-list) group_delivered_list ;;
@@ -1525,6 +1544,7 @@ for g in $groups; do
     clean-slashes) group_clean_slashes ;;
     tools-test-cases) group_tools_test_cases ;;
     archived-paths) group_archived_paths ;;
+    clean-refuse-scratch) group_clean_refuse_scratch ;;
     *) echo "unknown group: $g"; exit 2 ;;
   esac
 done
