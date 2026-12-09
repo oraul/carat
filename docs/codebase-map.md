@@ -1437,6 +1437,7 @@ Rules: docs/conventions.md Testing.
 - `test/adapters_gateway_candidates.rb`
 - `test/domain_file_uri.rb`
 - `test/domain_line_delta.rb`
+- `test/domain_completion_docs.rb`
 
 ### Driver and port tests
 
