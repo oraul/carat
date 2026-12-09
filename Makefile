@@ -98,7 +98,10 @@ BUILD_BINS   ?= build/bin/carat build/bin/carat-gen-config
 GEN_CONFIG_BIN ?= build/bin/carat-gen-config
 ONE_DIR      := build/test-one
 BENCH_KEYS   := build/bench/keys
-TYPES_RBS    := build/carat.rbs
+# make types writes its signatures into a hidden directory, which spin does
+# not scan: a file under build/ would be read by every later compile, which
+# fails on its doubled namespace separators.
+TYPES_RBS    := tmp/.types/carat.rbs
 # The analysis budget (tools/analysis_budget.sh): the most re-narrowing
 # rounds Spinel's analysis of a compile root may take, which fails, and
 # the analysis milliseconds above which it only warns, since time depends
