@@ -58,6 +58,7 @@ require_relative "../domain_command_line_text"
 require_relative "../domain_container"
 require_relative "../domain_container_config"
 require_relative "../domain_docs_text_shift"
+require_relative "../domain_file_uri"
 require_relative "../domain_filetype_dockerfile"
 require_relative "../domain_folds"
 require_relative "../domain_icons_nerd_kinds"
@@ -441,6 +442,7 @@ when "domain_command_line_text" then DomainCommandLineTextTest.main
 when "domain_container" then DomainContainerTest.main
 when "domain_container_config" then DomainContainerConfigTest.main
 when "domain_docs_text_shift" then DomainDocsTextShiftTest.main
+when "domain_file_uri" then DomainFileUriTest.main
 when "domain_filetype_dockerfile" then DomainFiletypeDockerfileTest.main
 when "domain_folds" then DomainFoldsTest.main
 when "domain_icons_nerd_kinds" then DomainIconsNerdKindsTest.main
