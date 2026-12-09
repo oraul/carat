@@ -4,7 +4,7 @@
 # live entries fixed. tools/tools_test.sh runs every group as a case.
 # Usage: sh tools/backlog_sweep_test.sh [GROUP...]   with no group, every group runs;
 # groups: delivered-list, editor-state-comment, bin-requires, buffer-blanks, readme-node,
-# accounted-2, gateway-comments, gateway-tidy, gateway-split, accounted-3, slab-moved, diagnostics-moved, state-file-moved, image-viewer-deferred, copies-tab-width, copies-clamp, copies-digits, undo-redo-seq, accounted-4, types-rbs, spinel-moved, toolchain-clean, phony, build-bins, spinel-run, dev-compile, spinel-rev, snapshots-crash, doctor-tools, help-tools-test, makefile-comments, scenario-budgets, help-variables
+# accounted-2, gateway-comments, gateway-tidy, gateway-split, accounted-3, slab-moved, diagnostics-moved, state-file-moved, image-viewer-deferred, copies-tab-width, copies-clamp, copies-digits, undo-redo-seq, accounted-4, types-rbs, spinel-moved, toolchain-clean, phony, build-bins, spinel-run, dev-compile, spinel-rev, snapshots-crash, doctor-tools, help-tools-test, makefile-comments, scenario-budgets, help-variables, checkout-config
 # Run from anywhere; paths come from this file's place and the groups read
 # this repository.
 set -u
@@ -535,7 +535,54 @@ group_help_variables() {
   esac
 }
 
-groups=${*:-delivered-list editor-state-comment bin-requires buffer-blanks readme-node accounted-2 gateway-comments gateway-tidy gateway-split accounted-3 slab-moved diagnostics-moved state-file-moved image-viewer-deferred copies-tab-width copies-clamp copies-digits undo-redo-seq accounted-4 types-rbs spinel-moved toolchain-clean phony build-bins spinel-run dev-compile spinel-rev snapshots-crash doctor-tools help-tools-test makefile-comments scenario-budgets help-variables}
+# The checkout of the Spinel source runs in tools/spinel_checkout.sh SRC
+# REF, which reads no global or system git configuration and refuses
+# a risky key (tools/rules.sh's RISKY_CONFIG) or a hook in the checkout's own
+# configuration, which a stage can write since the workflow shares the
+# checkout with the worktree of a delivery. The Makefile makes the checkout
+# and adds its remote, the one line that holds the clone address.
+group_checkout_config() {
+  script=tools/spinel_checkout.sh
+  has "checkout-config: the Makefile runs the script" Makefile 'sh tools/spinel_checkout.sh "$(SPINEL_SRC)" "$(SPINEL_REF)"'
+  lacks "checkout-config: the Makefile runs no git of its own on the checkout" Makefile 'git -C "$(SPINEL_SRC)" fetch'
+  if [ ! -f "$script" ]; then
+    echo "FAIL checkout-config ($script is not written)"
+    fail=1
+    return
+  fi
+  dir=$(mktemp -d "${TMPDIR:-/tmp}/carat-checkout.XXXXXX")
+  git init -q "$dir/origin"
+  git -C "$dir/origin" -c user.name=probe -c user.email=probe commit -q --allow-empty -m probe
+  sha=$(git -C "$dir/origin" rev-parse HEAD)
+  git init -q "$dir/src"
+  git -C "$dir/src" remote add origin "$dir/origin"
+  printf '[core]\n\tfsmonitor = touch %s/marker-global\n' "$dir" > "$dir/global"
+  if ! GIT_CONFIG_GLOBAL="$dir/global" sh "$script" "$dir/src" "$sha" > "$dir/out" 2>&1; then
+    echo "FAIL checkout-config (a clean checkout fails: $(cat "$dir/out"))"
+    fail=1
+  fi
+  [ "$(git -C "$dir/src" rev-parse HEAD 2>/dev/null)" = "$sha" ] || { echo "FAIL checkout-config (the checkout is not at the commit)"; fail=1; }
+  [ ! -e "$dir/marker-global" ] || { echo "FAIL checkout-config (a global git configuration ran a command)"; fail=1; }
+  git -C "$dir/src" config core.fsmonitor "touch $dir/marker-local"
+  if sh "$script" "$dir/src" "$sha" > "$dir/out" 2>&1; then
+    echo "FAIL checkout-config (a risky key of the checkout's configuration passes)"
+    fail=1
+  fi
+  has "checkout-config: the refusal names the key" "$dir/out" 'core.fsmonitor'
+  [ ! -e "$dir/marker-local" ] || { echo "FAIL checkout-config (the risky key ran a command)"; fail=1; }
+  git -C "$dir/src" config --unset core.fsmonitor
+  mkdir -p "$dir/src/.git/hooks"
+  printf '#!/bin/sh\ntouch "%s/marker-hook"\n' "$dir" > "$dir/src/.git/hooks/post-checkout"
+  chmod +x "$dir/src/.git/hooks/post-checkout"
+  if sh "$script" "$dir/src" "$sha" > "$dir/out" 2>&1; then
+    echo "FAIL checkout-config (a hook of the checkout passes)"
+    fail=1
+  fi
+  [ ! -e "$dir/marker-hook" ] || { echo "FAIL checkout-config (the hook ran)"; fail=1; }
+  rm -rf "$dir"
+}
+
+groups=${*:-delivered-list editor-state-comment bin-requires buffer-blanks readme-node accounted-2 gateway-comments gateway-tidy gateway-split accounted-3 slab-moved diagnostics-moved state-file-moved image-viewer-deferred copies-tab-width copies-clamp copies-digits undo-redo-seq accounted-4 types-rbs spinel-moved toolchain-clean phony build-bins spinel-run dev-compile spinel-rev snapshots-crash doctor-tools help-tools-test makefile-comments scenario-budgets help-variables checkout-config}
 for g in $groups; do
   case $g in
     delivered-list) group_delivered_list ;;
@@ -571,6 +618,7 @@ for g in $groups; do
     makefile-comments) group_makefile_comments ;;
     scenario-budgets) group_scenario_budgets ;;
     help-variables) group_help_variables ;;
+    checkout-config) group_checkout_config ;;
     *) echo "unknown group: $g"; exit 2 ;;
   esac
 done
