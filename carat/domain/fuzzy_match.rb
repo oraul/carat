@@ -154,6 +154,16 @@ module Carat
         i
       end
 
+      # The typed part of a word: the word bytes that end the line's
+      # text before the character column col, "" when it ends in none.
+      # The gateway, ShowCompletion, and CompleteWord read it alike.
+      #: (String, Integer) -> String
+      def self.typed_before(line, col)
+        head = line[0, col].to_s
+        start = word_start(head)
+        head.byteslice(start, head.bytesize - start).to_s
+      end
+
       # The bytes of the word the text starts with.
       #: (String) -> Integer
       def self.word_length(text)

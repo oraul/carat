@@ -71,9 +71,7 @@ module Carat
         end
         buffer = state.buffer
         cursor = state.cursor
-        head = buffer.line(cursor.row)[0, cursor.col].to_s
-        start = Domain::FuzzyMatch.word_start(head)
-        prefix = head.byteslice(start, head.bytesize - start).to_s
+        prefix = Domain::FuzzyMatch.typed_before(buffer.line(cursor.row), cursor.col)
         col = cursor.col - prefix.length
         same = menu.for_word?(buffer.id, cursor.row, col)
         if prefix.empty? && !(same && showing && menu.prefix.empty?)

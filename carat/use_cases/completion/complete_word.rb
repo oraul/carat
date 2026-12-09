@@ -44,9 +44,8 @@ module Carat
         @close_completion.call(state) if menu.showing?
         buffer = state.buffer
         cursor = state.cursor
-        head = buffer.line(cursor.row)[0, cursor.col].to_s
-        start = Domain::FuzzyMatch.word_start(head)
-        prefix = head.byteslice(start, head.bytesize - start).to_s
+        prefix = Domain::FuzzyMatch.typed_before(buffer.line(cursor.row), cursor.col)
+        start = buffer.line(cursor.row)[0, cursor.col].to_s.bytesize - prefix.bytesize
         found = Domain::BufferWords.new(prefix: prefix)
         found.collect(@buffers, buffer, cursor.row, start, forward)
         words = found.words

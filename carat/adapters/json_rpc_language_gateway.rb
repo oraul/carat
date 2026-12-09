@@ -626,9 +626,7 @@ module Carat
         buffer = state.buffer
         cursor = state.cursor
         return unless state.mode == Domain::Mode::INSERT && buffer.id == ask.buffer_id && cursor.row == ask.row && cursor.col > ask.col
-        line = buffer.line(cursor.row)[0, cursor.col].to_s
-        start = Domain::FuzzyMatch.word_start(line)
-        typed = line.byteslice(start, line.bytesize - start).to_s
+        typed = Domain::FuzzyMatch.typed_before(buffer.line(cursor.row), cursor.col)
         return if typed.empty? || cursor.col - typed.length != ask.col
         server = opened_server(buffer)
         path = buffer.path_text
