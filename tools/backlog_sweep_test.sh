@@ -4,7 +4,7 @@
 # live entries fixed. tools/tools_test.sh runs every group as a case.
 # Usage: sh tools/backlog_sweep_test.sh [GROUP...]   with no group, every group runs;
 # groups: delivered-list, editor-state-comment, bin-requires, buffer-blanks, readme-node,
-# accounted-2, gateway-comments, gateway-tidy, gateway-split, accounted-3, slab-moved, diagnostics-moved, state-file-moved, image-viewer-deferred, copies-tab-width, copies-clamp, copies-digits, undo-redo-seq, accounted-4, types-rbs, spinel-moved, toolchain-clean, phony, build-bins, spinel-run, dev-compile, spinel-rev, snapshots-crash
+# accounted-2, gateway-comments, gateway-tidy, gateway-split, accounted-3, slab-moved, diagnostics-moved, state-file-moved, image-viewer-deferred, copies-tab-width, copies-clamp, copies-digits, undo-redo-seq, accounted-4, types-rbs, spinel-moved, toolchain-clean, phony, build-bins, spinel-run, dev-compile, spinel-rev, snapshots-crash, doctor-tools
 # Run from anywhere; paths come from this file's place and the groups read
 # this repository.
 set -u
@@ -76,7 +76,10 @@ group_buffer_blanks() {
 
 # The README's prerequisites name node, which make doctor checks for OpenSpec.
 group_readme_node() {
-  has "readme-node: make doctor still checks for node" Makefile 'for tool in spinel spin cc node'
+  if ! grep -q -E 'for tool in .* node;' Makefile; then
+    echo "FAIL readme-node (make doctor no longer checks for node)"
+    fail=1
+  fi
   prereq=$(grep -m 1 '^You need ' README.md)
   case $prereq in
     *'`node`'*) ;;
@@ -447,7 +450,20 @@ group_snapshots_crash() {
   rm -rf "$dir"
 }
 
-groups=${*:-delivered-list editor-state-comment bin-requires buffer-blanks readme-node accounted-2 gateway-comments gateway-tidy gateway-split accounted-3 slab-moved diagnostics-moved state-file-moved image-viewer-deferred copies-tab-width copies-clamp copies-digits undo-redo-seq accounted-4 types-rbs spinel-moved toolchain-clean phony build-bins spinel-run dev-compile spinel-rev snapshots-crash}
+# make doctor checks the tools CLAUDE.md's Stack says a clone needs beside the
+# compiler: make, git, and curl, and node, which the README names for OpenSpec.
+group_doctor_tools() {
+  recipe=$(env -u MAKEFLAGS -u MFLAGS -u MAKELEVEL make -n --no-print-directory doctor 2>&1)
+  tools=$(printf '%s\n' "$recipe" | sed -n 's/.*for tool in \([^;]*\);.*/\1/p')
+  for tool in spinel spin cc make git curl node; do
+    case " $tools " in
+      *" $tool "*) ;;
+      *) echo "FAIL doctor-tools (the doctor loop does not check $tool)"; fail=1 ;;
+    esac
+  done
+}
+
+groups=${*:-delivered-list editor-state-comment bin-requires buffer-blanks readme-node accounted-2 gateway-comments gateway-tidy gateway-split accounted-3 slab-moved diagnostics-moved state-file-moved image-viewer-deferred copies-tab-width copies-clamp copies-digits undo-redo-seq accounted-4 types-rbs spinel-moved toolchain-clean phony build-bins spinel-run dev-compile spinel-rev snapshots-crash doctor-tools}
 for g in $groups; do
   case $g in
     delivered-list) group_delivered_list ;;
@@ -478,6 +494,7 @@ for g in $groups; do
     dev-compile) group_dev_compile ;;
     spinel-rev) group_spinel_rev ;;
     snapshots-crash) group_snapshots_crash ;;
+    doctor-tools) group_doctor_tools ;;
     *) echo "unknown group: $g"; exit 2 ;;
   esac
 done
