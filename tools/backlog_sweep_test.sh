@@ -4,7 +4,7 @@
 # live entries fixed. tools/tools_test.sh runs every group as a case.
 # Usage: sh tools/backlog_sweep_test.sh [GROUP...]   with no group, every group runs;
 # groups: delivered-list, editor-state-comment, bin-requires, buffer-blanks, readme-node,
-# accounted-2, gateway-comments, gateway-tidy, gateway-split, accounted-3, slab-moved, diagnostics-moved, state-file-moved, image-viewer-deferred, copies-tab-width, copies-clamp, copies-digits, undo-redo-seq
+# accounted-2, gateway-comments, gateway-tidy, gateway-split, accounted-3, slab-moved, diagnostics-moved, state-file-moved, image-viewer-deferred, copies-tab-width, copies-clamp, copies-digits, undo-redo-seq, accounted-4
 # Run from anywhere; paths come from this file's place and the groups read
 # this repository.
 set -u
@@ -116,6 +116,7 @@ moved() {
 
 group_accounted_2() { accounted 2; }
 group_accounted_3() { accounted 3; }
+group_accounted_4() { accounted 4; }
 
 # The language gateway's comments: none past 80 columns, the waiting?, stop,
 # and cancel_request comments say what their code does, and no two blank lines
@@ -275,7 +276,7 @@ group_undo_redo_seq() {
   has "undo-redo-seq: the undo tree test reads head_of(current)" test/domain_undo_tree.rb 'tree.head_of(tree.current)'
 }
 
-groups=${*:-delivered-list editor-state-comment bin-requires buffer-blanks readme-node accounted-2 gateway-comments gateway-tidy gateway-split accounted-3 slab-moved diagnostics-moved state-file-moved image-viewer-deferred copies-tab-width copies-clamp copies-digits undo-redo-seq}
+groups=${*:-delivered-list editor-state-comment bin-requires buffer-blanks readme-node accounted-2 gateway-comments gateway-tidy gateway-split accounted-3 slab-moved diagnostics-moved state-file-moved image-viewer-deferred copies-tab-width copies-clamp copies-digits undo-redo-seq accounted-4}
 for g in $groups; do
   case $g in
     delivered-list) group_delivered_list ;;
@@ -296,6 +297,7 @@ for g in $groups; do
     copies-clamp) group_copies_clamp ;;
     copies-digits) group_copies_digits ;;
     undo-redo-seq) group_undo_redo_seq ;;
+    accounted-4) group_accounted_4 ;;
     *) echo "unknown group: $g"; exit 2 ;;
   esac
 done
