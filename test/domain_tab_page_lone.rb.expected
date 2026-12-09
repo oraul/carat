@@ -1,0 +1,8 @@
+ok   a file window alone is not beside side windows
+ok   a file window beside a scratch window is lone
+ok   a scratch window before the file window changes nothing
+ok   a file window between two scratch windows is lone
+ok   two file windows are not lone
+ok   two file windows and a scratch window are not lone
+ok   scratch windows alone hold no file window
+domain_tab_page_lone: 7 passed, 0 failed
