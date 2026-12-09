@@ -1,0 +1,4 @@
+ok   a buffer shown again after a working directory change is recorded against the directory it was opened in
+ok   a file opened after the change is recorded against the new directory
+ok   a buffer no file open made takes the base of the list
+editor_recent_base: 3 passed, 0 failed

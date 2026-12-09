@@ -1195,6 +1195,7 @@ Rules: docs/conventions.md Testing.
 - `test/editor_substitute.rb`
 - `test/use_cases_ex.rb`
 - `test/editor_cmdline_scratch.rb`
+- `test/editor_recent_base.rb`
 
 ### Rendering and syntax tests
 

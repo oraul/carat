@@ -271,6 +271,7 @@ require_relative "../editor_git_signs_many"
 require_relative "../editor_git_signs_tasks"
 require_relative "../editor_git_bytes"
 require_relative "../editor_git_commit"
+require_relative "../editor_recent_base"
 require_relative "../editor_slots_close"
 require_relative "../plugins_container_requests"
 require_relative "../plugins_container_requests_disable"
@@ -668,6 +669,7 @@ when "editor_git_signs_many" then EditorGitSignsManyTest.main
 when "editor_git_signs_tasks" then EditorGitSignsTasksTest.main
 when "editor_git_bytes" then EditorGitBytesTest.main
 when "editor_git_commit" then EditorGitCommitTest.main
+when "editor_recent_base" then EditorRecentBaseTest.main
 when "editor_slots_close" then EditorSlotsCloseTest.main
 when "plugins_container_requests" then PluginsContainerRequestsTest.main
 when "plugins_container_requests_disable" then PluginsContainerRequestsDisableTest.main
