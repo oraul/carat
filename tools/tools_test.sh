@@ -2390,6 +2390,7 @@ expect "backlog sweep: the scenario-names group passes" 0 '^ok   backlog sweep: 
 expect "backlog sweep: the design-inside-root group passes" 0 '^ok   backlog sweep: design-inside-root$' sh "$here/backlog_sweep_test.sh" design-inside-root
 expect "backlog sweep: the clean-slashes group passes" 0 '^ok   backlog sweep: clean-slashes$' sh "$here/backlog_sweep_test.sh" clean-slashes
 expect "backlog sweep: the tools-test-cases group passes" 0 '^ok   backlog sweep: tools-test-cases$' sh "$here/backlog_sweep_test.sh" tools-test-cases
+expect "backlog sweep: the archived-paths group passes" 0 '^ok   backlog sweep: archived-paths$' sh "$here/backlog_sweep_test.sh" archived-paths
 
 # The reading view sprint's wording test (tools/reading_mermaid_sprint_test.sh): an
 # unknown group is refused, and a directory without the sprint fails each group's cited text.

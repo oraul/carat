@@ -87,12 +87,21 @@ group_readme_node() {
   esac
 }
 
+# change_file NAME: NAME of the backlog-sweep change, at its open path or, once
+# the workflow has archived it, under its date (the review of round 1.6).
+change_file() {
+  for f in "openspec/changes/backlog-sweep/$1" openspec/changes/archive/*-backlog-sweep/"$1"; do
+    if [ -f "$f" ]; then echo "$f"; return 0; fi
+  done
+  echo "openspec/changes/backlog-sweep/$1"
+}
+
 # accounted N: every entry heading of the sprint file's task N is named,
 # in double quotes, in the change's tasks.md, so each entry has a task
 # that closes it, points it at another, or fixes it.
 accounted() {
   sprint=docs/sprints/sprint.20261204T002453Z.md
-  tasks=openspec/changes/backlog-sweep/tasks.md
+  tasks=$(change_file tasks.md)
   heads=$(awk -v t="## Task $1:" 'index($0, t) == 1 { on = 1; next } /^## Task / { on = 0 } on && /^  ##+ / { sub(/^  ##+ /, ""); print }' "$sprint")
   if [ -z "$heads" ]; then
     echo "FAIL accounted-$1 ($sprint holds no entry heading under task $1)"
@@ -1362,7 +1371,7 @@ group_scenario_names() {
 # The design of the round 1.3 paragraph names the method the code has,
 # inside_root?, and no still_inside? (the review of round 1.4).
 group_design_inside_root() {
-  d=openspec/changes/backlog-sweep/design.md
+  d=$(change_file design.md)
   lacks design-inside-root $d 'still_inside?'
   has design-inside-root $d 'checked again by inside_root?, which keeps no inside verdict'
 }
