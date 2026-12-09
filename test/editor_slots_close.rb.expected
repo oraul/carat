@@ -1,0 +1,5 @@
+ok   the explorer stays listed while its tab page is open
+ok   :tabclose lets go of the hidden explorer
+ok   :q on the only window of the tab page lets go of it too
+ok   :close on the only window of the tab page lets go of it too
+editor_slots_close: 4 passed, 0 failed

@@ -1161,6 +1161,7 @@ Rules: docs/conventions.md Testing.
 - `test/editor_tabs.rb`
 - `test/editor_windows.rb`
 - `test/use_cases_arrange_view.rb`
+- `test/editor_slots_close.rb`
 
 ### Ex and command line tests
 
