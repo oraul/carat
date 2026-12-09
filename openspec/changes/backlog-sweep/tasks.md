@@ -268,7 +268,7 @@
 ## 6. The architecture (sprint task 5)
 
 - [x] 6.1 Account for the 30 entries of docs/architecture.md.md in this change: close the gone, re-point the live, add the live fixes as tasks of this section [sprint 5] (test: sh tools/backlog_sweep_test.sh accounted-5)
-- [ ] 6.2 Fix "Floats have no place in the architecture (architecture-review M4)": the Entities section names floats and one rule says where a float lives and is painted, within the file's budget [sprint 5] (test: sh tools/backlog_sweep_test.sh architecture-floats)
+- [x] 6.2 Fix "Floats have no place in the architecture (architecture-review M4)": the Entities section names floats and one rule says where a float lives and is painted, within the file's budget [sprint 5] (test: sh tools/backlog_sweep_test.sh architecture-floats)
 - [ ] 6.3 Fix "The architecture names no one-shot ProcessRunner path (sprint-13 quality)": the Child processes decision names the process port's capture as the one-shot path, since no code uses Open3 [sprint 5] (test: sh tools/backlog_sweep_test.sh one-shot-capture)
 - [ ] 6.4 Fix "The TerminalPort row rewords main's Driver and Test double cells": the Driver cell says AnsiTerminal asks OSC 11 at its first read for background and the Test double cell says FakeTerminal answers unknown until a test answers [sprint 5] (test: sh tools/backlog_sweep_test.sh terminal-row)
 - [ ] 6.5 Fix "Vim messages are spelled in several files": the entry moves whole to docs/backlog/carat/domain/messages.rb.md, with a line saying what the recheck found, since the one fix touches eighteen files and test/lint.rb, which the toolchain this delivery lacks must compile and run [sprint 5] (test: sh tools/backlog_sweep_test.sh messages-moved)
@@ -297,7 +297,7 @@
 - [x] 6.28 Close "The architecture's Options entry and scope list drift from the code (sprint-18 sweep quality)": the same defect as the entry of 6.19: the Options member list and the option scope list are gone [sprint 5] (gone: grep -q -F 'indentguides' docs/architecture.md)
 - [x] 6.29 Close "docs/architecture.md:331: says the plugin API is 2.9 in PluginApi::VERSION, but (sprint-22 sweep quality)": the same defect as the entry of 6.9: the architecture names no plugin API number [sprint 5] (gone: grep -q -E 'plugin API is [0-9]|API is [0-9]' docs/architecture.md)
 - [x] 6.30 Close "docs/architecture.md stood over its docs-lint budget on main": the file is under its budget, and the pull request check of .github/workflows/ci.yml runs make docs-lint on every pull request's head, whatever its scope [sprint 5] (gone: ! grep -q -F 'run: make docs-lint' .github/workflows/ci.yml)
-- [ ] 6.31 Close "The architecture names no float": the same defect as the entry of 6.2, fixed there [sprint 5] (dup-of: 6.2)
+- [x] 6.31 Close "The architecture names no float": the same defect as the entry of 6.2, fixed there [sprint 5] (dup-of: 6.2)
 
 ## 7. HandleKey (sprint task 6)
 
