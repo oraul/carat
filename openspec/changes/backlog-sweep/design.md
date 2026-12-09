@@ -283,7 +283,7 @@ Fixed here, test first, each live entry by one task:
 
 Moved whole, each by a task with a test that holds the heading in its new file:
 
-- The three Spinel entries (5.3: f34005bf miscompiles, the destructured array, a method's argument answered) go to docs/backlog/docs/spinel-notes.md.md, where docs/spinel-notes.md cites them; a Rechecked line each names the last recheck, at 13ec4862 for the two the notes recheck and at f34005bf for the array one, since the toolchain is not installed where this change is delivered.
+- The three Spinel entries (5.3: f34005bf miscompiles, the destructured array, a method's argument answered) go to docs/backlog/docs/spinel-notes.md.md, where docs/spinel-notes.md cites them; a Rechecked line each names the recheck at 13ec4862 that the notes of docs/spinel-notes.md record, since the toolchain is not installed where this change is delivered.
 - The analysis budget entry and the finder budget entry (5.20) go to docs/backlog/Makefile.md: the rounds test of tools/analysis_budget.sh refuses a non-number now, so that half is fixed, but the figure of ANALYSIS_MS and the file count of the finder scenario each need a measured run of the toolchain at the pin, which this delivery has not.
 - The OpenSpec pin entry (5.19) goes to docs/sprints/deferred.md with its question named. Installing OpenSpec from a lockfile under tools/ puts the registry addresses of its integrity-hashed packages in a committed file, which the no-URL rule of CLAUDE.md forbids everywhere but the Makefile, and edits the contributor guard's npx allowlist, a file whose edits the user decides; the user decides whether the lockfile is allowed an exception.
 
