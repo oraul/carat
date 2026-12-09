@@ -333,6 +333,57 @@ The 43 entries and their tasks:
 - toolchain-clean runs rm -rf tmp, which removes every lane worktree at Makefile:213 (sprint-32 sweep quality, note 4): 5.40
 - make doctor fails without node and checks neither git nor at Makefile:228 (sprint-32 sweep quality, note 16): 5.11
 
-## Sprint tasks 5 to 10
+## Sprint task 5: the architecture
 
-The architecture (6.1), HandleKey (7.1), CLAUDE.md (8.1), the keymap (9.1), the buffer list (10.1), and the benchmark runner (11.1) are each one task now. Their triage reads each file's entries against main at the delivery (the sprint file's Where lines are the lines at planning, 522f852), and the sprint's other notes bind it: the general backlog's entries tied to one file may move to that file's backlog; the CLAUDE.md theme renames the v1-records row of tools/workflow_test.sh and its case in tools/tools_test.sh; the Makefile theme updates the open note of docs/spinel-notes.md on build/carat.rbs.
+The 30 entries of the architecture's backlog were planned whole into the sprint file, which is the source of this triage. The architecture-and-map change rewrote docs/architecture.md as 199 lines of concepts by feature, `lint-checked` and `review` rules, and no class description; the lines the entries cite (:29 to :431 of the old file) and its numbered sections no longer exist. The file is 29,831 bytes against its docs-lint budget of 30,000 in tools/docs_lint.sh, so every fix below fits in 169 bytes or pays for itself by trimming a repeat.
+
+Gone, 25: the entries about text the rewrite removed (the OpenFile responses, the splice and the global marks, section 11's document list, the plugin API numbers, the InputController and FramePresenter bullets, the option lists, the CRuby sample plugin, the completion entities, the RequestDefinition and RequestHover sentences, the group example, the section 10 lint and diagnose lines, the (planned) markers, the one-shot runner sentence, the ex command list, the Makefile statement, and the doubled map entry and parentheticals of the docs drift entry) and the entries the rewrite fixed (the language service `start(state)`, `language.trusted_roots`, the writer thread, `capture(argv, environment)`, roadmap item 10 among the delivered items). Each closes with one search of the file that fails now (6.6 to 6.30). The UI group count of the docs drift entry reads 77 in docs/compatibility.md, the count of the ids below `SYNTAX_FIRST` in carat/domain/highlight.rb, so no document says 41, 49, or 52 any more. The budget entry (6.30) was fixed by the rewrite, and the second half of its fix, that the merge gate runs docs-lint on the pull request's head, is the step of .github/workflows/ci.yml that runs on every pull request.
+
+Duplicates, 1: "The architecture names no float" is the same defect as the floats entry (6.31 of 6.2).
+
+Fixed here, test first, in docs/architecture.md, each by one group of tools/backlog_sweep_test.sh that reads the file:
+
+- Floats (6.2), recorded twice: the Entities sentence lists floats beside windows and layouts, and one rule says what a float is (a window with a placing spec, kept in its tab page's drawing order, never in the layout tree), that the frame presenter paints it last in the `FLOAT_LAYER` group layer, and that a new overlay is a float, not a new painting path. The records, group layers, and requests stay in the code map and the class headers. To fit the budget the same change drops two repeats: the Spinel rules line on `STDIN.raw` and signal handlers (the Drivers section holds both) and the second statement of the shared-logic rule of Use cases (Entities holds it).
+- The one-shot path (6.3): nothing in carat/ or bin/ uses `Open3`, and `ProcessRunner#capture` runs a short command with `Process.spawn` and no shell, so the Child processes decision names the process port's `capture` for one-shot tools and `Open3` leaves the row. The lint-checked rule of Spinel rules keeps `Open3` allowed.
+- The TerminalPort row (6.4): the Driver cell adds that `AnsiTerminal` asks OSC 11 at its first read for `background`, and the Test double cell that `FakeTerminal` answers unknown until a test answers, both as clauses appended to the cells the rewrite kept. The port table rule of test/lint.rb reads method names only, so it still holds.
+
+Moved whole, by a task whose test holds the heading in its new file:
+
+- "Vim messages are spelled in several files" (6.5) goes to docs/backlog/carat/domain/messages.rb.md, where `Domain::Messages` lives. It is live: `KNOWN_REPEATED_MESSAGES` in test/lint.rb lists seven messages, each spelled in two to six files (E32 in 2, E33 in 2, E474 in 3, E484 in 3, E486 in 3, E488 in 6, E939 in 2; E477 has its home in `Domain::Messages` already). The fix is one constant or builder per message called from eighteen files and seven lines removed from the list, and it can be shown only by compiling and running test/lint.rb and the tests of those files, which the toolchain this change is delivered without cannot do. Nothing about it is architecture text: the architecture's rule that a shared constant lives in the domain stands.
+
+The 30 entries and their tasks:
+
+- The architecture lists only some of OpenFile's responses: 6.6
+- The architecture omits the global marks from the splice: 6.7
+- Section 11 names only some of the documents and no agent or CI directory: 6.8
+- The architecture gives the plugin API as 2.0: 6.9
+- The architecture's InputController and FramePresenter bullets omit the start screen: 6.10
+- Section 7 of the architecture omits startscreen and reducedmotion: 6.11
+- The roadmap asks for a CRuby sample plugin: 6.12
+- The architecture names no float: 6.31
+- The architecture omits the language service start, trusted roots, and the writer thread: 6.13
+- Architecture section 4 names no completion domain object: 6.14
+- The architecture's RequestDefinition line was reworded out of scope: 6.15
+- The architecture's hover sentence reads as a wait for idle: 6.16
+- Roadmap item 10 lost the changes that delivered it: 6.17
+- Vim messages are spelled in several files: 6.5
+- The architecture's group example names a bound prefix: 6.18
+- The architecture's Options and :set lines drift: 6.19
+- Architecture section 10 omits the map method-list lint rule: 6.20
+- Docs drift: option list, UI group count, a doubled map entry, run-together parentheticals: 6.21
+- Floats have no place in the architecture (architecture-review M4): 6.2
+- docs/architecture.md:29 the Makefile statement is still contradicted by the Makefile: 6.22
+- docs/architecture.md:174 the ex command list still omits registered commands: 6.23
+- docs/architecture.md:180 the (planned) markers do not cite their roadmap item: 6.24
+- docs/architecture.md:271 the one-shot runner is marked as future twice: 6.25
+- The architecture's section 10 omits the Spinel warning gate: 6.26
+- The ProcessPort row still names capture(argv): 6.27
+- The architecture names no one-shot ProcessRunner path (sprint-13 quality): 6.3
+- The architecture's Options entry and scope list drift from the code (sprint-18 sweep quality): 6.28
+- The TerminalPort row rewords main's Driver and Test double cells: 6.4
+- docs/architecture.md:331: says the plugin API is 2.9 in PluginApi::VERSION, but (sprint-22 sweep quality): 6.29
+- docs/architecture.md stood over its docs-lint budget on main: 6.30
+
+## Sprint tasks 6 to 10
+
+HandleKey (7.1), CLAUDE.md (8.1), the keymap (9.1), the buffer list (10.1), and the benchmark runner (11.1) are each one task now. Their triage reads each file's entries against main at the delivery (the sprint file's Where lines are the lines at planning, 522f852), and the sprint's other notes bind it: the general backlog's entries tied to one file may move to that file's backlog; the CLAUDE.md theme renames the v1-records row of tools/workflow_test.sh and its case in tools/tools_test.sh; the Makefile theme updates the open note of docs/spinel-notes.md on build/carat.rbs.
