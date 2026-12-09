@@ -2301,6 +2301,7 @@ expect "backlog sweep: the editor-state-comment group passes" 0 '^ok   backlog s
 expect "backlog sweep: the bin-requires group passes" 0 '^ok   backlog sweep: bin-requires$' sh "$here/backlog_sweep_test.sh" bin-requires
 expect "backlog sweep: the buffer-blanks group passes" 0 '^ok   backlog sweep: buffer-blanks$' sh "$here/backlog_sweep_test.sh" buffer-blanks
 expect "backlog sweep: the readme-node group passes" 0 '^ok   backlog sweep: readme-node$' sh "$here/backlog_sweep_test.sh" readme-node
+expect "backlog sweep: the accounted-2 group passes" 0 '^ok   backlog sweep: accounted-2$' sh "$here/backlog_sweep_test.sh" accounted-2
 
 # The reading view sprint's wording test (tools/reading_mermaid_sprint_test.sh): an
 # unknown group is refused, and a directory without the sprint fails each group's cited text.

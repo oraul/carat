@@ -3,7 +3,8 @@
 # 2026-12-04 moved into its sprint file, each triaged against main and its
 # live entries fixed. tools/tools_test.sh runs every group as a case.
 # Usage: sh tools/backlog_sweep_test.sh [GROUP...]   with no group, every group runs;
-# groups: delivered-list, editor-state-comment, bin-requires, buffer-blanks, readme-node
+# groups: delivered-list, editor-state-comment, bin-requires, buffer-blanks, readme-node,
+# accounted-2
 # Run from anywhere; paths come from this file's place and the groups read
 # this repository.
 set -u
@@ -83,7 +84,31 @@ group_readme_node() {
   esac
 }
 
-groups=${*:-delivered-list editor-state-comment bin-requires buffer-blanks readme-node}
+# accounted N: every entry heading of the sprint file's task N is named,
+# in double quotes, in the change's tasks.md, so each entry has a task
+# that closes it, points it at another, or fixes it.
+accounted() {
+  sprint=docs/sprints/sprint.20261204T002453Z.md
+  tasks=openspec/changes/backlog-sweep/tasks.md
+  heads=$(awk -v t="## Task $1:" 'index($0, t) == 1 { on = 1; next } /^## Task / { on = 0 } on && /^  ##+ / { sub(/^  ##+ /, ""); print }' "$sprint")
+  if [ -z "$heads" ]; then
+    echo "FAIL accounted-$1 ($sprint holds no entry heading under task $1)"
+    fail=1
+    return
+  fi
+  printf '%s\n' "$heads" | while IFS= read -r h; do
+    grep -q -F -- "\"$h\"" "$tasks" || echo "FAIL accounted-$1 (tasks.md names no task for: $h)"
+  done > "${TMPDIR:-/tmp}/backlog_sweep_accounted.$$"
+  if [ -s "${TMPDIR:-/tmp}/backlog_sweep_accounted.$$" ]; then
+    cat "${TMPDIR:-/tmp}/backlog_sweep_accounted.$$"
+    fail=1
+  fi
+  rm -f "${TMPDIR:-/tmp}/backlog_sweep_accounted.$$"
+}
+
+group_accounted_2() { accounted 2; }
+
+groups=${*:-delivered-list editor-state-comment bin-requires buffer-blanks readme-node accounted-2}
 for g in $groups; do
   case $g in
     delivered-list) group_delivered_list ;;
@@ -91,6 +116,7 @@ for g in $groups; do
     bin-requires) group_bin_requires ;;
     buffer-blanks) group_buffer_blanks ;;
     readme-node) group_readme_node ;;
+    accounted-2) group_accounted_2 ;;
     *) echo "unknown group: $g"; exit 2 ;;
   esac
 done
