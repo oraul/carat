@@ -1,7 +1,7 @@
 # Carat command map.
 #
-# Every target is a thin wrapper over spin, Spinel's project tool, or over
-# OpenSpec. Nothing is built here directly; see docs/architecture.md.
+# Every target is a thin wrapper over spin, spinel, OpenSpec, or a script under
+# tools/. Nothing is built here directly; see docs/architecture.md.
 # Run `make help` for the list.
 
 # Everything make toolchain fetches or installs lives under tmp/, which git
@@ -18,7 +18,7 @@ SPINEL_REPO ?= matz/spinel
 # The exact Spinel commit this project builds with. Bump it deliberately, in
 # its own pull request, after make check passes with the new commit, and
 # regenerate tools/spinel/spinel_rt_responds_generated.h in that same pull
-# request (see the toolchain target).
+# request (see the spinel-header target).
 SPINEL_REF  ?= 13ec4862e649cb93f58a39ba544812982b5f367f
 PREFIX      ?= $(CURDIR)/tmp/.toolchain
 FILE       ?= README.md
@@ -155,7 +155,8 @@ CHECK_STAGES := doctor docs-lint build dev-build config-current test-build test-
 # (metrics and the builds it reads), and tools-test, which tests the tools,
 # agents, and workflow file of the delivery workflow (tools/ci_scope.sh counts those as
 # code for CI too). Every other stage runs once, in CI, on every pull
-# request, but build on main.
+# request, except build, which runs on a push to main
+# (.github/workflows/main.yml).
 FAST_STAGES := docs-lint dev-build test-build test-run diagnose bench-budget metrics tools-test gates
 # The measurement make metrics writes from the builds of dev-build,
 # test-build, and bench-budget (tools/metrics.sh), and the base make
