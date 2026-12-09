@@ -3,7 +3,7 @@
 # 2026-12-04 moved into its sprint file, each triaged against main and its
 # live entries fixed. tools/tools_test.sh runs every group as a case.
 # Usage: sh tools/backlog_sweep_test.sh [GROUP...]   with no group, every group runs;
-# groups: delivered-list
+# groups: delivered-list, editor-state-comment
 # Run from anywhere; paths come from this file's place and the groups read
 # this repository.
 set -u
@@ -37,10 +37,25 @@ group_delivered_list() {
   has "delivered-list: the section says where the rest is" "$map" 'the later ones are the directories of `openspec/changes/archive/` and the log of main'
 }
 
-groups=${*:-delivered-list}
+# wide NAME FILE LIMIT: no comment line of FILE is longer than LIMIT columns,
+# a signature comment (#:) apart.
+wide() {
+  long=$(awk -v limit="$3" '/^ *#/ && !/^ *#:/ && length > limit { printf "%s ", FNR }' "$2")
+  if [ -n "$long" ]; then
+    echo "FAIL $1 (comment lines of $2 over $3 columns: $long)"
+    fail=1
+  fi
+}
+
+group_editor_state_comment() {
+  wide "editor-state-comment: no comment line of EditorState runs past 80 columns" carat/domain/editor_state.rb 80
+}
+
+groups=${*:-delivered-list editor-state-comment}
 for g in $groups; do
   case $g in
     delivered-list) group_delivered_list ;;
+    editor-state-comment) group_editor_state_comment ;;
     *) echo "unknown group: $g"; exit 2 ;;
   esac
 done

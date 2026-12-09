@@ -2297,6 +2297,7 @@ expect "tools backlog: the generators-probe-ex group passes" 0 '^ok   tools back
 # its case here in the same commit.
 expect "backlog sweep: an unknown group is refused" 2 "^unknown group: nope$" sh "$here/backlog_sweep_test.sh" nope
 expect "backlog sweep: the delivered-list group passes" 0 '^ok   backlog sweep: delivered-list$' sh "$here/backlog_sweep_test.sh" delivered-list
+expect "backlog sweep: the editor-state-comment group passes" 0 '^ok   backlog sweep: editor-state-comment$' sh "$here/backlog_sweep_test.sh" editor-state-comment
 
 # The reading view sprint's wording test (tools/reading_mermaid_sprint_test.sh): an
 # unknown group is refused, and a directory without the sprint fails each group's cited text.
