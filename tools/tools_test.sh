@@ -2383,6 +2383,7 @@ expect "backlog sweep: the bench-budget-moved group passes" 0 '^ok   backlog swe
 expect "backlog sweep: the gateway-class-end group passes" 0 '^ok   backlog sweep: gateway-class-end$' sh "$here/backlog_sweep_test.sh" gateway-class-end
 expect "backlog sweep: the clean-refuse group passes" 0 '^ok   backlog sweep: clean-refuse$' sh "$here/backlog_sweep_test.sh" clean-refuse
 expect "backlog sweep: the clean-doc-row group passes" 0 '^ok   backlog sweep: clean-doc-row$' sh "$here/backlog_sweep_test.sh" clean-doc-row
+expect "backlog sweep: the bench-doc-cmdline group passes" 0 '^ok   backlog sweep: bench-doc-cmdline$' sh "$here/backlog_sweep_test.sh" bench-doc-cmdline
 
 # The reading view sprint's wording test (tools/reading_mermaid_sprint_test.sh): an
 # unknown group is refused, and a directory without the sprint fails each group's cited text.
