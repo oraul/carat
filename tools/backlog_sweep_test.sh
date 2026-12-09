@@ -4,7 +4,7 @@
 # live entries fixed. tools/tools_test.sh runs every group as a case.
 # Usage: sh tools/backlog_sweep_test.sh [GROUP...]   with no group, every group runs;
 # groups: delivered-list, editor-state-comment, bin-requires, buffer-blanks, readme-node,
-# accounted-2, gateway-comments, gateway-tidy, gateway-split, accounted-3, slab-moved, diagnostics-moved, state-file-moved, image-viewer-deferred, copies-tab-width, copies-clamp, copies-digits, undo-redo-seq, accounted-4, types-rbs, spinel-moved, toolchain-clean, phony, build-bins, spinel-run, dev-compile, spinel-rev, snapshots-crash, doctor-tools, help-tools-test, makefile-comments, scenario-budgets, help-variables, checkout-config, bench-grep-once, cmdline-budget, openspec-deferred, makefile-backlog, accounted-5, architecture-floats, one-shot-capture, terminal-row, messages-moved, accounted-6, completion-lookup-once, hints-guard, named-bytes, step-clear-once, paste-replace-gap, accounted-7, gates-header, readerless-doc, constructor-exemption, stack-node, doctor-spinel-doctor, accounted-8, keymap-bind, keymap-private, keymap-one-parse, keymap-unbind-once, keymap-requires, tidy-moved, accounted-9, buffer-list-dead, buffer-list-flag, buffer-list-step, buffer-list-comments, buffer-list-first-last, buffer-list-reuse, buffer-list-jump, buffer-list-withdraw, buffer-list-slots, buffer-list-private, accounted-10, bench-report
+# accounted-2, gateway-comments, gateway-tidy, gateway-split, accounted-3, slab-moved, diagnostics-moved, state-file-moved, image-viewer-deferred, copies-tab-width, copies-clamp, copies-digits, undo-redo-seq, accounted-4, types-rbs, spinel-moved, toolchain-clean, phony, build-bins, spinel-run, dev-compile, spinel-rev, snapshots-crash, doctor-tools, help-tools-test, makefile-comments, scenario-budgets, help-variables, checkout-config, bench-grep-once, cmdline-budget, openspec-deferred, makefile-backlog, accounted-5, architecture-floats, one-shot-capture, terminal-row, messages-moved, accounted-6, completion-lookup-once, hints-guard, named-bytes, step-clear-once, paste-replace-gap, accounted-7, gates-header, readerless-doc, constructor-exemption, stack-node, doctor-spinel-doctor, accounted-8, keymap-bind, keymap-private, keymap-one-parse, keymap-unbind-once, keymap-requires, tidy-moved, accounted-9, buffer-list-dead, buffer-list-flag, buffer-list-step, buffer-list-comments, buffer-list-first-last, buffer-list-reuse, buffer-list-jump, buffer-list-withdraw, buffer-list-slots, buffer-list-private, accounted-10, bench-report, bench-scenarios
 # Run from anywhere; paths come from this file's place and the groups read
 # this repository.
 set -u
@@ -1192,7 +1192,34 @@ group_bench_report() {
   rm -rf "$d"
 }
 
-groups=${*:-delivered-list editor-state-comment bin-requires buffer-blanks readme-node accounted-2 gateway-comments gateway-tidy gateway-split accounted-3 slab-moved diagnostics-moved state-file-moved image-viewer-deferred copies-tab-width copies-clamp copies-digits undo-redo-seq accounted-4 types-rbs spinel-moved toolchain-clean phony build-bins spinel-run dev-compile spinel-rev snapshots-crash doctor-tools help-tools-test makefile-comments scenario-budgets help-variables checkout-config bench-grep-once cmdline-budget openspec-deferred makefile-backlog accounted-5 architecture-floats one-shot-capture terminal-row messages-moved accounted-6 completion-lookup-once hints-guard named-bytes step-clear-once paste-replace-gap accounted-7 gates-header readerless-doc constructor-exemption stack-node doctor-spinel-doctor accounted-8 keymap-bind keymap-private keymap-one-parse keymap-unbind-once keymap-requires tidy-moved accounted-9 buffer-list-dead buffer-list-flag buffer-list-step buffer-list-comments buffer-list-first-last buffer-list-reuse buffer-list-jump buffer-list-withdraw buffer-list-slots buffer-list-private accounted-10 bench-report}
+# The runner keeps no list of scenarios: with none named it runs the names
+# the program prints for --list, so a scenario added to bench/keys.rb runs
+# at once, lh-winbar, n, cmdline-tab, and grep among them, and a program that
+# lists none is refused with exit 2; bench/keys.rb answers --list with the
+# names of SCENARIOS, one a line, and the usage of both files says so.
+group_bench_scenarios() {
+  d=$(mktemp -d "${TMPDIR:-/tmp}/bench-scenarios.XXXXXX") || { echo "FAIL bench-scenarios (no scratch directory)"; fail=1; return; }
+  mkdir "$d/tmp"
+  bench_fake "$d"
+  printf 'lh\nlh-winbar\nn\ncmdline-tab\ngrep\nzz-new\n' > "$d/list"
+  bench_env "$d" sh bench/run.sh > "$d/out" 2> "$d/err"
+  [ $? -eq 0 ] || { echo "FAIL bench-scenarios: a run with no scenario named fails"; fail=1; }
+  names=$(awk '{ print $1 }' "$d/out" | tr '\n' ' ')
+  [ "$names" = "lh lh-winbar n cmdline-tab grep zz-new " ] || { echo "FAIL bench-scenarios: the scenarios run are not the program's list: $names"; fail=1; }
+  : > "$d/list"
+  bench_env "$d" sh bench/run.sh > /dev/null 2>&1
+  [ $? -eq 2 ] || { echo "FAIL bench-scenarios: a program that lists no scenario does not exit 2"; fail=1; }
+  printf 'lh\nzz-new\n' > "$d/list"
+  names=$(bench_env "$d" sh bench/run.sh zz-new 2> /dev/null | awk '{ print $1 }' | tr '\n' ' ')
+  [ "$names" = "zz-new " ] || { echo "FAIL bench-scenarios: a named scenario runs alone: $names"; fail=1; }
+  rm -rf "$d"
+  lacks "bench-scenarios: bench/run.sh keeps no list of scenarios" bench/run.sh 'lh-ruby'
+  has "bench-scenarios: bench/run.sh asks the program for its names" bench/run.sh '"$BIN" --list'
+  has "bench-scenarios: bench/keys.rb answers --list" bench/keys.rb 'which == "--list"'
+  has "bench-scenarios: bench/keys.rb says what --list prints" bench/keys.rb 'keys --list prints the names'
+}
+
+groups=${*:-delivered-list editor-state-comment bin-requires buffer-blanks readme-node accounted-2 gateway-comments gateway-tidy gateway-split accounted-3 slab-moved diagnostics-moved state-file-moved image-viewer-deferred copies-tab-width copies-clamp copies-digits undo-redo-seq accounted-4 types-rbs spinel-moved toolchain-clean phony build-bins spinel-run dev-compile spinel-rev snapshots-crash doctor-tools help-tools-test makefile-comments scenario-budgets help-variables checkout-config bench-grep-once cmdline-budget openspec-deferred makefile-backlog accounted-5 architecture-floats one-shot-capture terminal-row messages-moved accounted-6 completion-lookup-once hints-guard named-bytes step-clear-once paste-replace-gap accounted-7 gates-header readerless-doc constructor-exemption stack-node doctor-spinel-doctor accounted-8 keymap-bind keymap-private keymap-one-parse keymap-unbind-once keymap-requires tidy-moved accounted-9 buffer-list-dead buffer-list-flag buffer-list-step buffer-list-comments buffer-list-first-last buffer-list-reuse buffer-list-jump buffer-list-withdraw buffer-list-slots buffer-list-private accounted-10 bench-report bench-scenarios}
 for g in $groups; do
   case $g in
     delivered-list) group_delivered_list ;;
@@ -1270,6 +1297,7 @@ for g in $groups; do
     buffer-list-private) group_buffer_list_private ;;
     accounted-10) group_accounted_10 ;;
     bench-report) group_bench_report ;;
+    bench-scenarios) group_bench_scenarios ;;
     *) echo "unknown group: $g"; exit 2 ;;
   esac
 done
