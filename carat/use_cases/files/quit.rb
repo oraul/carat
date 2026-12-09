@@ -44,7 +44,7 @@ module Carat
           return close_page(state) if @tabs.tab_count > 1
         end
         current = state.buffer
-        if way == :quit && current.modified? && !current.scratch?
+        if way == :quit && current.unsaved?
           return Outcome.failure(Domain::Messages::E37)
         end
         other = tab_replacement(state)
@@ -58,7 +58,7 @@ module Carat
           return Outcome.success("")
         end
         @buffers.bring(unsaved)
-        @buffers.remove(current) if way == :force && current.modified? && !current.scratch? && !@tabs.shown?(current)
+        @buffers.remove(current) if way == :force && current.unsaved? && !@tabs.shown?(current)
         Outcome.failure(Domain::Messages.unsaved_buffer(unsaved.path_text))
       end
 

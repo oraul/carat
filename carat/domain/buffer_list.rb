@@ -121,7 +121,7 @@ module Carat
         i = 0
         while i < buffers.length
           candidate = buffer_at(i)
-          return candidate if candidate.modified? && !candidate.scratch?
+          return candidate if candidate.unsaved?
           i += 1
         end
         nil
@@ -229,7 +229,7 @@ module Carat
         i = 0
         while i < buffers.length
           candidate = buffer_at(i)
-          return candidate if candidate.modified? && !candidate.scratch? && !tabs.shown?(candidate)
+          return candidate if candidate.unsaved? && !tabs.shown?(candidate)
           i += 1
         end
         nil

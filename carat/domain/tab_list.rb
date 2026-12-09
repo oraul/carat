@@ -250,7 +250,7 @@ module Carat
       #: () -> Buffer?
       def modified_in_windows
         own = window.buffer
-        return own if own.modified? && !own.scratch?
+        return own if own.unsaved?
         found = modified_in_page(tab_index)
         return found unless found.nil?
         t = 0
@@ -310,7 +310,7 @@ module Carat
         i = 0
         while i < ids.length
           candidate = layout.window_at(ids[i]).buffer
-          return candidate if candidate.modified? && !candidate.scratch?
+          return candidate if candidate.unsaved?
           i += 1
         end
         nil

@@ -36,7 +36,7 @@ module Carat
         window = state.window
         jumps = window.jumps
         current = window.buffer
-        guarded = current.modified? && !current.scratch?
+        guarded = current.unsaved?
         @saved.restore_from(jumps) if guarded
         at = jumps.step(steps, current.id, window.cursor.row, window.cursor.col)
         return Outcome.none if at < 0

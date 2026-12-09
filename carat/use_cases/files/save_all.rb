@@ -28,7 +28,7 @@ module Carat
         i = 0
         while i < @buffers.count
           buffer = @buffers.buffer_at(i)
-          if buffer.modified? && !buffer.scratch?
+          if buffer.unsaved?
             written = buffer.path.nil? ? Outcome.failure("E141: No file name for buffer #{buffer.id}") : @save_file.call(buffer, "")
             if !written.ok && !failed
               result = written

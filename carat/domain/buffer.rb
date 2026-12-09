@@ -261,6 +261,14 @@ module Carat
         !owner.empty?
       end
 
+      # Whether the buffer holds unsaved work: an edit changed it since
+      # the last load, reload, or save, and it is no scratch buffer. The
+      # one rule of the quit, write, switch, and jump checks.
+      #: () -> bool
+      def unsaved?
+        modified? && !scratch?
+      end
+
       # Whether the buffer has no tab in the tab row: a scratch buffer or
       # one a jump left unlisted.
       #: () -> bool

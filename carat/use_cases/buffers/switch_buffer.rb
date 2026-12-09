@@ -80,7 +80,7 @@ module Carat
           return Outcome.failure(E85) if found.nil?
         end
         return Outcome.none if found.equal?(current)
-        return Outcome.failure(Domain::Messages::E37) if current.modified? && !current.scratch? && !request.bang && !state.options.hidden
+        return Outcome.failure(Domain::Messages::E37) if current.unsaved? && !request.bang && !state.options.hidden
         @buffers.enter(found)
         Outcome.none
       end

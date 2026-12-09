@@ -77,7 +77,7 @@ module Carat
         from_col = window.cursor.col
         outcome = Outcome.none
         unless absolute(current.path_text) == absolute(path)
-          return Outcome.failure(Domain::Messages::E37) if current.modified? && !current.scratch?
+          return Outcome.failure(Domain::Messages::E37) if current.unsaved?
           held = listed_for(path)
           tabbed = !held.nil? && !held.tabless?
           outcome = inside?(path) ? @open_file.call(state, open_path(path)) : view(state, path)
