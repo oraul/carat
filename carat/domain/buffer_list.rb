@@ -77,12 +77,6 @@ module Carat
         -1
       end
 
-      # The 1-based list position of a buffer, or 0 when it is not listed.
-      #: (Buffer) -> Integer
-      def number_of(target)
-        index_of(target) + 1
-      end
-
       # The listed buffer with that path, or nil.
       #: (String) -> Buffer?
       def for_path(path)
@@ -130,11 +124,6 @@ module Carat
           i += 1
         end
         nil
-      end
-
-      #: () -> bool
-      def any_modified?
-        !modified_buffer.nil?
       end
 
       # The first modified file buffer in Neovim's check_changed_any
