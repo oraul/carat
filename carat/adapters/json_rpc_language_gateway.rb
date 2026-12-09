@@ -14,9 +14,9 @@ require_relative "../domain/completion_item"
 require_relative "../domain/mode"
 require_relative "../domain/fuzzy_match"
 require_relative "../domain/trusted_roots"
-require_relative "../domain/root_word"
 require_relative "../domain/path_policy"
 require_relative "../domain/utf8"
+require_relative "../domain/file_uri"
 require_relative "../plugin_api"
 
 module Carat
@@ -97,7 +97,6 @@ module Carat
       NOTICE_LIMIT = 200
       DIAGNOSTIC_LIMIT = 1000
       METHOD_NOT_FOUND = -32_601
-      FILE_SCHEME = "file:"
       # What follows language.<type>.lsp in the key of a root's command.
       ROOT_SUFFIX = ".root"
       # Server requests answered with a null result; any other gets
@@ -108,7 +107,6 @@ module Carat
       SETTLE = 0.1
       DOCUMENT_LIMIT = 16_384
       PART_LIMIT = 16
-      PATH_LIMIT = 4096
       # The textDocumentSync kinds a server announces: the whole text of a
       # changed document, or the range that changed.
       SYNC_FULL = 1
@@ -828,75 +826,8 @@ module Carat
         line = Json.field(start, "line")
         character = Json.field(start, "character")
         return unless line.is_a?(Integer) && character.is_a?(Integer) && line.to_i >= 0 && character.to_i >= 0
-        path = path_of(uri.to_s)
+        path = Domain::FileUri.path_of(uri.to_s)
         @definition.add_target(path, line.to_i, character.to_i) unless path.empty?
-      end
-
-      # The absolute path of a file URI, percent escapes decoded; "" for
-      # another scheme, a malformed escape or UTF-8 sequence, a byte not
-      # ASCII, a path not absolute, one holding a control character (a
-      # raw byte or a decoded escape below 0x20 or DEL, NUL among them) or
-      # a . or .. segment (RootWord's rule, so no path reads as inside the
-      # project while it leaves it), or one over PATH_LIMIT bytes.
-      #: (String) -> String
-      def path_of(uri)
-        prefix = "#{FILE_SCHEME}//"
-        n = uri.bytesize
-        return "" unless uri.start_with?(prefix) && n <= PATH_LIMIT * 3
-        out = +""
-        i = prefix.bytesize
-        while i < n
-          b = uri.getbyte(i).to_i
-          return "" if b < 0x20 || b == 0x7F || b >= 0x80
-          if b != 37
-            out << b.chr
-            i += 1
-            next
-          end
-          value = escaped(uri, i)
-          return "" if value <= 0
-          if value < 0x80
-            return "" if value < 0x20 || value == 0x7F
-            out << value.chr
-            i += 3
-            next
-          end
-          size = value >= 0xF8 ? 0 : value >= 0xF0 ? 4 : value >= 0xE0 ? 3 : value >= 0xC0 ? 2 : 0
-          return "" if size == 0
-          code = value & (size == 2 ? 0x1F : size == 3 ? 0x0F : 0x07)
-          k = 1
-          while k < size
-            next_value = escaped(uri, i + 3 * k)
-            return "" if next_value < 0x80 || next_value > 0xBF
-            code = (code << 6) | (next_value & 0x3F)
-            k += 1
-          end
-          return "" if code > 0x10FFFF || (code >= 0xD800 && code <= 0xDFFF) || code < (size == 2 ? 0x80 : size == 3 ? 0x800 : 0x10000)
-          out << [code].pack("U")
-          i += 3 * size
-        end
-        return "" unless out.start_with?("/") && out.bytesize <= PATH_LIMIT && Domain::RootWord.root?(out)
-        out
-      end
-
-      # The byte a percent escape at i stands for, -1 when there is none.
-      #: (String, Integer) -> Integer
-      def escaped(uri, i)
-        return -1 if i + 2 >= uri.bytesize
-        return -1 unless uri.getbyte(i).to_i == 37
-        high = hex_value(uri.getbyte(i + 1).to_i)
-        low = hex_value(uri.getbyte(i + 2).to_i)
-        return -1 if high < 0 || low < 0
-        high * 16 + low
-      end
-
-      # The value of a hexadecimal digit's byte, -1 for another byte.
-      #: (Integer) -> Integer
-      def hex_value(b)
-        return b - 48 if b >= 48 && b <= 57
-        return b - 55 if b >= 65 && b <= 70
-        return b - 87 if b >= 97 && b <= 102
-        -1
       end
 
       # Sends the latest hover ask once, when the layout window, its
@@ -1575,30 +1506,10 @@ module Carat
 
       # The file URI of a path, made absolute against the working
       # directory with its . and .. segments resolved, so one file has one
-      # URI, every byte but unreserved ones and slashes escaped. The
-      # protocol names documents by file URIs; the scheme and the slashes
-      # are joined here, so no link appears in the source.
+      # URI (Domain::FileUri writes it).
       #: (String) -> String
       def uri_of(path)
-        absolute = PluginApi::Paths.absolute(working_dir, path)
-        out = +FILE_SCHEME
-        out << "//"
-        i = 0
-        while i < absolute.bytesize
-          b = absolute.getbyte(i).to_i
-          if unreserved?(b)
-            out << b.chr
-          else
-            out << format("%%%02X", b)
-          end
-          i += 1
-        end
-        out
-      end
-
-      #: (Integer) -> bool
-      def unreserved?(b)
-        (b >= 97 && b <= 122) || (b >= 65 && b <= 90) || (b >= 48 && b <= 57) || b == 45 || b == 46 || b == 95 || b == 126 || b == 47
+        Domain::FileUri.uri_of(PluginApi::Paths.absolute(working_dir, path))
       end
 
       # Sends a request and answers its id, 0 when the server takes no

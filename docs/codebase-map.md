@@ -135,6 +135,7 @@ Rules: `docs/architecture.md`, Entities; `docs/architecture.md`, Edit path; docs
 - `carat/domain/completion_list.rb`: `CompletionList`
 - `carat/domain/completion_menu.rb`: `CompletionMenu`
 - `carat/domain/fuzzy_match.rb`: `FuzzyMatch`
+- `carat/domain/file_uri.rb`: `FileUri`
 - `carat/domain/line_splice.rb`: `LineSplice`
 - `carat/domain/text_lines.rb`: `TextLines`
 - `carat/domain/transaction.rb`: `Transaction`
