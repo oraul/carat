@@ -4,7 +4,7 @@ carat is a terminal IDE written in Ruby 4 and built only with Spinel, which comp
 
 ## Quick start
 
-You need a C compiler, `make`, `git`, and `curl`.
+You need a C compiler, `make`, `git`, `curl`, and `node`, which runs OpenSpec.
 
 ```sh
 make toolchain
