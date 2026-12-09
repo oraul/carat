@@ -3,7 +3,7 @@
 # 2026-12-04 moved into its sprint file, each triaged against main and its
 # live entries fixed. tools/tools_test.sh runs every group as a case.
 # Usage: sh tools/backlog_sweep_test.sh [GROUP...]   with no group, every group runs;
-# groups: delivered-list, editor-state-comment, bin-requires, buffer-blanks
+# groups: delivered-list, editor-state-comment, bin-requires, buffer-blanks, readme-node
 # Run from anywhere; paths come from this file's place and the groups read
 # this repository.
 set -u
@@ -73,13 +73,24 @@ group_buffer_blanks() {
   fi
 }
 
-groups=${*:-delivered-list editor-state-comment bin-requires buffer-blanks}
+# The README's prerequisites name node, which make doctor checks for OpenSpec.
+group_readme_node() {
+  has "readme-node: make doctor still checks for node" Makefile 'for tool in spinel spin cc node'
+  prereq=$(grep -m 1 '^You need ' README.md)
+  case $prereq in
+    *'`node`'*) ;;
+    *) echo "FAIL readme-node: the README's You need line names no node: $prereq"; fail=1 ;;
+  esac
+}
+
+groups=${*:-delivered-list editor-state-comment bin-requires buffer-blanks readme-node}
 for g in $groups; do
   case $g in
     delivered-list) group_delivered_list ;;
     editor-state-comment) group_editor_state_comment ;;
     bin-requires) group_bin_requires ;;
     buffer-blanks) group_buffer_blanks ;;
+    readme-node) group_readme_node ;;
     *) echo "unknown group: $g"; exit 2 ;;
   esac
 done
