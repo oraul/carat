@@ -4,7 +4,7 @@
 # live entries fixed. tools/tools_test.sh runs every group as a case.
 # Usage: sh tools/backlog_sweep_test.sh [GROUP...]   with no group, every group runs;
 # groups: delivered-list, editor-state-comment, bin-requires, buffer-blanks, readme-node,
-# accounted-2, gateway-comments, gateway-tidy, gateway-split, accounted-3, slab-moved, diagnostics-moved, state-file-moved, image-viewer-deferred, copies-tab-width, copies-clamp, copies-digits, undo-redo-seq, accounted-4, types-rbs, spinel-moved
+# accounted-2, gateway-comments, gateway-tidy, gateway-split, accounted-3, slab-moved, diagnostics-moved, state-file-moved, image-viewer-deferred, copies-tab-width, copies-clamp, copies-digits, undo-redo-seq, accounted-4, types-rbs, spinel-moved, toolchain-clean
 # Run from anywhere; paths come from this file's place and the groups read
 # this repository.
 set -u
@@ -301,7 +301,22 @@ group_spinel_moved() {
   moved "spinel-moved" "$f" "Spinel answers a method's argument for some string returns"
 }
 
-groups=${*:-delivered-list editor-state-comment bin-requires buffer-blanks readme-node accounted-2 gateway-comments gateway-tidy gateway-split accounted-3 slab-moved diagnostics-moved state-file-moved image-viewer-deferred copies-tab-width copies-clamp copies-digits undo-redo-seq accounted-4 types-rbs spinel-moved}
+# toolchain-clean removes SPINEL_SRC and PREFIX, whatever they are set to,
+# and nothing else of tmp/, where the worktrees of the deliveries live.
+group_toolchain_clean() {
+  recipe=$(env -u MAKEFLAGS -u MFLAGS -u MAKELEVEL make -n --no-print-directory toolchain-clean SPINEL_SRC=/nope/src PREFIX=/nope/prefix 2>&1)
+  case $recipe in
+    'rm -rf "/nope/src" "/nope/prefix"') ;;
+    *) echo "FAIL toolchain-clean (the recipe is not rm -rf of SPINEL_SRC and PREFIX: $recipe)"; fail=1 ;;
+  esac
+  help=$(env -u MAKEFLAGS -u MFLAGS -u MAKELEVEL make --no-print-directory help 2>&1 | grep '^  toolchain-clean')
+  case $help in
+    *'SPINEL_SRC and PREFIX'*'nothing else'*) ;;
+    *) echo "FAIL toolchain-clean (the help line does not say SPINEL_SRC and PREFIX and nothing else: $help)"; fail=1 ;;
+  esac
+}
+
+groups=${*:-delivered-list editor-state-comment bin-requires buffer-blanks readme-node accounted-2 gateway-comments gateway-tidy gateway-split accounted-3 slab-moved diagnostics-moved state-file-moved image-viewer-deferred copies-tab-width copies-clamp copies-digits undo-redo-seq accounted-4 types-rbs spinel-moved toolchain-clean}
 for g in $groups; do
   case $g in
     delivered-list) group_delivered_list ;;
@@ -325,6 +340,7 @@ for g in $groups; do
     accounted-4) group_accounted_4 ;;
     types-rbs) group_types_rbs ;;
     spinel-moved) group_spinel_moved ;;
+    toolchain-clean) group_toolchain_clean ;;
     *) echo "unknown group: $g"; exit 2 ;;
   esac
 done

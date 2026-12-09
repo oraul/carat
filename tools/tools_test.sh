@@ -2317,6 +2317,7 @@ expect "backlog sweep: the undo-redo-seq group passes" 0 '^ok   backlog sweep: u
 expect "backlog sweep: the accounted-4 group passes" 0 '^ok   backlog sweep: accounted-4$' sh "$here/backlog_sweep_test.sh" accounted-4
 expect "backlog sweep: the types-rbs group passes" 0 '^ok   backlog sweep: types-rbs$' sh "$here/backlog_sweep_test.sh" types-rbs
 expect "backlog sweep: the spinel-moved group passes" 0 '^ok   backlog sweep: spinel-moved$' sh "$here/backlog_sweep_test.sh" spinel-moved
+expect "backlog sweep: the toolchain-clean group passes" 0 '^ok   backlog sweep: toolchain-clean$' sh "$here/backlog_sweep_test.sh" toolchain-clean
 
 # The reading view sprint's wording test (tools/reading_mermaid_sprint_test.sh): an
 # unknown group is refused, and a directory without the sprint fails each group's cited text.
