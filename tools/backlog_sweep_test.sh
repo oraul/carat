@@ -1,0 +1,48 @@
+#!/bin/sh
+# Tests the backlog-sweep change: the ten backlog files the sprint of
+# 2026-12-04 moved into its sprint file, each triaged against main and its
+# live entries fixed. tools/tools_test.sh runs every group as a case.
+# Usage: sh tools/backlog_sweep_test.sh [GROUP...]   with no group, every group runs;
+# groups: delivered-list
+# Run from anywhere; paths come from this file's place and the groups read
+# this repository.
+set -u
+here=$(cd "$(dirname "$0")" && pwd)
+cd "$here/.." || exit 2
+fail=0
+
+# has NAME FILE TEXT: FILE holds the fixed text TEXT.
+has() {
+  if ! grep -q -F -- "$3" "$2"; then
+    echo "FAIL $1 ($2 lacks: $3)"
+    fail=1
+  fi
+}
+
+# lacks NAME FILE TEXT: FILE holds no line with the fixed text TEXT.
+lacks() {
+  if grep -q -F -- "$3" "$2"; then
+    echo "FAIL $1 ($2 still holds: $3)"
+    fail=1
+  fi
+}
+
+group_delivered_list() {
+  map=docs/codebase-map.md
+  has "delivered-list: pipeline-speed is #48" "$map" '- #48, `pipeline-speed`, '
+  has "delivered-list: pipeline-speed-b is #49" "$map" '- #49, `pipeline-speed-b`, '
+  has "delivered-list: pipeline-speed-c is #51" "$map" '- #51, `pipeline-speed-c`: '
+  lacks "delivered-list: the header no longer claims every merged change" "$map" 'lists every change merged so far'
+  has "delivered-list: the header says where the list ends" "$map" 'lists the changes merged through `definitions` in order'
+  has "delivered-list: the section says where the rest is" "$map" 'the later ones are the directories of `openspec/changes/archive/` and the log of main'
+}
+
+groups=${*:-delivered-list}
+for g in $groups; do
+  case $g in
+    delivered-list) group_delivered_list ;;
+    *) echo "unknown group: $g"; exit 2 ;;
+  esac
+done
+if [ "$fail" -eq 0 ]; then echo "ok   backlog sweep: $groups"; fi
+exit "$fail"
