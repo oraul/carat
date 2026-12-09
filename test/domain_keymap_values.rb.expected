@@ -1,3 +1,5 @@
-ok   an empty line has no characters
-ok   a word counts its characters
-domain_keymap_values: 2 passed, 0 failed
+ok   a key sequence with an unknown name is reported with its file and line at load
+ok   the bad line is not bound and a good sequence is stored with <leader> expanded
+ok   a plugin's key sequence with an unknown name is an error of its line
+ok   none removes the binding of a sequence
+domain_keymap_values: 4 passed, 0 failed

@@ -171,12 +171,13 @@ module Carat
 
       # Binds keys in notation to an action name or a key sequence, or
       # unbinds them for "none", for the owner, and returns the problem, ""
-      # when there is none, keys longer than MAX_KEYS included, and a
+      # when there is none: keys longer than MAX_KEYS, a key sequence that
+      # does not parse (it is stored with <leader> expanded), and a
       # completion binding of more than one key, which HandleKey would
-      # never look up (it asks the layer for a single key). A plugin's
-      # binding of keys another plugin holds is recorded in conflicts
-      # instead. builtin marks the nodes the keys pass through as ones a
-      # shipped default or a plugin uses (KeymapNode#builtin).
+      # never look up (it asks the layer for a single key), are problems. A
+      # plugin's binding of keys another plugin holds is recorded in
+      # conflicts instead. builtin marks the nodes the keys pass through as
+      # ones a shipped default or a plugin uses (KeymapNode#builtin).
       #: (Symbol, String, String, String, String, bool) -> String
       def bind_text(mode, keys, value, leader, owner, builtin)
         parsed = KeyNotation.parse(keys, leader)
@@ -185,12 +186,18 @@ module Carat
         return "more than #{MAX_KEYS} keys" if parsed.codes.length > MAX_KEYS
         return "a completion binding takes one key" if mode == Mode::COMPLETION && parsed.codes.length > 1
         return "empty action" if value.empty?
+        text = value
+        if value != Config::NONE && !Keymap.action_name?(value)
+          sequence = KeyNotation.parse(value, leader)
+          return sequence.error.to_s unless sequence.ok?
+          text = spelled(sequence.codes)
+        end
         holder = holder_of(mode, parsed.codes)
         if !owner.empty? && !holder.empty? && holder != owner
           conflicts << "#{Mode.name_of(mode)}.#{keys} is already bound by plugin #{holder}"
           return ""
         end
-        bind_owned(mode, parsed.codes, value == Config::NONE ? nil : value, owner, builtin)
+        bind_owned(mode, parsed.codes, value == Config::NONE ? nil : text, owner, builtin)
         ""
       end
 
@@ -328,6 +335,19 @@ module Carat
           end
           i += 1
         end
+      end
+
+      # The notation of the codes, one key after another, so a key sequence
+      # is stored with <leader> expanded.
+      #: (Array[Integer]) -> String
+      def spelled(codes)
+        text = +""
+        i = 0
+        while i < codes.length
+          text << KeyNotation.format(codes[i])
+          i += 1
+        end
+        text
       end
 
       # The key of a prefix in groups: its codes in decimal, joined by
