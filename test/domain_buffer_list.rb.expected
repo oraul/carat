@@ -55,4 +55,12 @@ ok   The recent files are bounded: 101 files keep 100 paths, the last opened fir
 ok   The recent files keep absolute paths: each resolved against the base when noted, an absolute path and a ./ path normalized, a path noted with no base kept as given
 ok   The recent files take the paths an earlier run kept: after this run's files, each once, normalized
 ok   the restored paths stop at the limit, this run's file first
-domain_buffer_list: 57 passed, 0 failed
+ok   the target takes the place of the buffer left, which goes after it
+ok   a target before the buffer left keeps its place before it
+ok   a buffer left that is the target changes nothing
+ok   a buffer left that a window still shows changes nothing
+ok   a scratch target changes nothing
+ok   a buffer left with no tab changes nothing
+ok   a buffer left that is not in the list changes nothing
+ok   a target that is not in the list changes nothing
+domain_buffer_list: 65 passed, 0 failed

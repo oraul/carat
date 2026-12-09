@@ -7,22 +7,23 @@ require_relative "tab_list"
 
 module Carat
   module Domain
-    # The listed buffers in order, the id the next buffer to enter the
-    # list receives, and the buffer feed, where the list records buffers
-    # opening and closing and every listed buffer its renames and closed
-    # transactions, for the plugin host. It holds the keep or release
-    # policy: a file buffer stays listed, hidden when no window shows it,
-    # until :bd deletes it, as Neovim keeps it with 'hidden' on, so no
-    # edit is lost and the buffer keeps its number; a scratch buffer
-    # leaves as soon as no window shows it. The feed reports closed
-    # transactions to the tab list, which keeps the cursors inside the
-    # text. It also keeps the recent files: the path of every file buffer
-    # a window started showing, most recent first, at most RECENT_LIMIT,
-    # kept after the buffer leaves the list, for the finder's recent
-    # picker. A path is kept absolute, resolved against `base`, the
-    # working directory the last opened file was named in, so it names
-    # the same file after the directory changes; with no base it is kept
-    # as given. restore_recent adds the paths an earlier run kept.
+    # The buffers in order, listed or not (an unlisted buffer is one a
+    # jump left: loaded, with its number, but with no tab), the id the
+    # next buffer to enter the list receives, and the buffer feed, where
+    # the list records buffers opening and closing and every buffer its
+    # renames and closed transactions, for the plugin host. It holds the
+    # keep or release policy: a file buffer stays listed, hidden when no
+    # window shows it, until :bd deletes it, as Neovim keeps it with
+    # 'hidden' on, so no edit is lost and the buffer keeps its number; a
+    # scratch buffer leaves as soon as no window shows it. The feed
+    # reports closed transactions to the tab list, which keeps the cursors
+    # inside the text. It also keeps the recent files: the path of every
+    # file buffer a window started showing, most recent first, at most
+    # RECENT_LIMIT, kept after the buffer leaves the list, for the
+    # finder's recent picker. A path is kept absolute, resolved against
+    # `base`, the working directory the last opened file was named in, so
+    # it names the same file after the directory changes; with no base it
+    # is kept as given. restore_recent adds the paths an earlier run kept.
     # A Struct record: mutable, with a reader and a writer per member.
     class BufferList < Struct.new(:tabs, :buffers, :next_id, :feed, :recent, :base, keyword_init: true)
       # The number of the buffer the editor starts with, listed first.
@@ -77,7 +78,7 @@ module Carat
         -1
       end
 
-      # The listed buffer with that path, or nil.
+      # The buffer with that path, listed or not, or nil.
       #: (String) -> Buffer?
       def for_path(path)
         i = 0
@@ -89,7 +90,7 @@ module Carat
         nil
       end
 
-      # The listed buffer with the id, or nil.
+      # The buffer with the id, listed or not, or nil.
       #: (Integer) -> Buffer?
       def with_id(id)
         i = 0
@@ -101,7 +102,7 @@ module Carat
         nil
       end
 
-      # The listed scratch buffer a plugin owns with that title, or nil.
+      # The scratch buffer a plugin owns with that title, or nil.
       #: (String, String) -> Buffer?
       def scratch_for(owner, title)
         i = 0
@@ -381,13 +382,15 @@ module Carat
       # A jump's tab rule (option.jumptab replace), once the jump showed
       # target, which had no tab: target takes the tab of left, the buffer
       # the jump left, at its place in the list, and left goes unlisted,
-      # still loaded. Nothing changes when left is target, has no tab, is
-      # modified, or is still shown by a window, when target is a scratch
-      # buffer, which never has a tab, or when either is not in the list
-      # (an empty buffer the target reused).
+      # still loaded. Nothing changes when left is target, has no tab, or
+      # is still shown by a window, when target is a scratch buffer, which
+      # never has a tab, or when either is not in the list (an empty
+      # buffer the target reused). The jumps
+      # refuse a modified left with E37 before they walk, so left is never
+      # modified here.
       #: (Buffer, Buffer) -> void
       def hand_tab(left, target)
-        return if left.equal?(target) || target.scratch? || left.tabless? || left.modified? || tabs.shown?(left)
+        return if left.equal?(target) || target.scratch? || left.tabless? || tabs.shown?(left)
         from = index_of(left)
         at = index_of(target)
         return if from < 0 || at < 0

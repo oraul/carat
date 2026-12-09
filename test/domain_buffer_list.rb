@@ -49,6 +49,35 @@ module DomainBufferListTest
     lines
   end
 
+  # The paths in the list and whether the buffer left is still listed after
+  # hand_tab(left, target) with the window on the buffer at places[2] of the
+  # pool of a, b, c, a scratch buffer, an unlisted d, and e, which is in no
+  # list; places is [left, target, shown].
+  def self.handed(places)
+    w = lists_over(buffer_named("a.txt"))
+    list = w.buffers
+    list.add(buffer_named("b.txt"))
+    list.add(buffer_named("c.txt"))
+    scratch = D::Buffer.new(lines: ["l"], path: nil, line_ending: "\n")
+    scratch.owner = "hello"
+    list.add(scratch)
+    unlisted = buffer_named("d.txt")
+    list.add(unlisted)
+    unlisted.listed = false
+    pool = [list.buffer_at(0), list.buffer_at(1), list.buffer_at(2), scratch, unlisted, buffer_named("e.txt")]
+    list.load(pool[places[2]])
+    left = pool[places[0]]
+    list.hand_tab(left, pool[places[1]])
+    paths = [""]
+    paths.clear
+    i = 0
+    while i < list.count
+      paths << list.buffer_at(i).path_text
+      i += 1
+    end
+    [paths, left.listed]
+  end
+
   def self.main
     t = Carat::Testing.new("domain_buffer_list")
 
@@ -269,6 +298,27 @@ module DomainBufferListTest
     end
     lists.buffers.restore_recent(kept)
     t.assert_equal([100, "a.rb", "/old/f98.rb"], [lists.buffers.recent.length, lists.buffers.recent[0].to_s, lists.buffers.recent[99].to_s], "the restored paths stop at the limit, this run's file first")
+
+    # hand_tab: the target takes the tab of the buffer a jump left, at its
+    # place in the list, and the buffer left goes unlisted; each guard
+    # leaves the list as it was. The list is a.txt, b.txt, c.txt, a plugin's
+    # scratch buffer, and d.txt, which a jump left unlisted; e.txt is in no
+    # list. Rows are [label, [the index of the buffer left, of the target,
+    # of the buffer the window shows], [the paths after, whether the buffer
+    # left is listed]].
+    t.cases([
+      ["the target takes the place of the buffer left, which goes after it", [0, 2, 2], [["c.txt", "a.txt", "b.txt", "", "d.txt"], false]],
+      ["a target before the buffer left keeps its place before it", [2, 0, 0], [["b.txt", "a.txt", "c.txt", "", "d.txt"], false]],
+      ["a buffer left that is the target changes nothing", [1, 1, 1], [["a.txt", "b.txt", "c.txt", "", "d.txt"], true]],
+      ["a buffer left that a window still shows changes nothing", [1, 2, 1], [["a.txt", "b.txt", "c.txt", "", "d.txt"], true]],
+      ["a scratch target changes nothing", [0, 3, 1], [["a.txt", "b.txt", "c.txt", "", "d.txt"], true]],
+      ["a buffer left with no tab changes nothing", [4, 2, 2], [["a.txt", "b.txt", "c.txt", "", "d.txt"], false]],
+      ["a buffer left that is not in the list changes nothing", [5, 2, 2], [["a.txt", "b.txt", "c.txt", "", "d.txt"], true]],
+      ["a target that is not in the list changes nothing", [0, 5, 2], [["a.txt", "b.txt", "c.txt", "", "d.txt"], true]]
+    ]) do |input|
+      handed(ints(input))
+    end
+
     t.finish
   end
 end

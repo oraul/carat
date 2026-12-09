@@ -7,7 +7,7 @@ require_relative "probe_path"
 
 module Carat
   module UseCases
-    # Shows a file in the current window: the buffer already listed for
+    # Shows a file in the current window: the buffer already held for
     # that path, which is not read again, the file read from disk, or an
     # empty buffer for a path that does not exist yet, with Vim's message
     # for each. The port is asked about the path once, through ProbePath,
