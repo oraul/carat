@@ -19,7 +19,10 @@
 #              the code map; make targets added or removed need CLAUDE.md or
 #              docs/conventions.md (the command list), and agent, command,
 #              or workflow files added or removed CLAUDE.md or
-#              docs/workflow.md; the default configuration needs
+#              docs/workflow.md; targets and agent, command, or workflow
+#              files added or removed take no proposal escape; only a
+#              changed process file takes the stays escape of its proposal
+#              (below); the default configuration needs
 #              docs/compatibility.md or docs/examples.md, the documents
 #              that hold the configuration lines; a spec change needs
 #              docs/compatibility.md and docs/architecture.md, and a change
