@@ -4,7 +4,7 @@
 # live entries fixed. tools/tools_test.sh runs every group as a case.
 # Usage: sh tools/backlog_sweep_test.sh [GROUP...]   with no group, every group runs;
 # groups: delivered-list, editor-state-comment, bin-requires, buffer-blanks, readme-node,
-# accounted-2, gateway-comments, gateway-tidy, gateway-split, accounted-3, slab-moved, diagnostics-moved, state-file-moved, image-viewer-deferred, copies-tab-width, copies-clamp, copies-digits, undo-redo-seq, accounted-4, types-rbs, spinel-moved, toolchain-clean, phony, build-bins, spinel-run, dev-compile, spinel-rev
+# accounted-2, gateway-comments, gateway-tidy, gateway-split, accounted-3, slab-moved, diagnostics-moved, state-file-moved, image-viewer-deferred, copies-tab-width, copies-clamp, copies-digits, undo-redo-seq, accounted-4, types-rbs, spinel-moved, toolchain-clean, phony, build-bins, spinel-run, dev-compile, spinel-rev, snapshots-crash
 # Run from anywhere; paths come from this file's place and the groups read
 # this repository.
 set -u
@@ -425,7 +425,29 @@ group_spinel_rev() {
   rm -rf "$dir"
 }
 
-groups=${*:-delivered-list editor-state-comment bin-requires buffer-blanks readme-node accounted-2 gateway-comments gateway-tidy gateway-split accounted-3 slab-moved diagnostics-moved state-file-moved image-viewer-deferred copies-tab-width copies-clamp copies-digits undo-redo-seq accounted-4 types-rbs spinel-moved toolchain-clean phony build-bins spinel-run dev-compile spinel-rev}
+# make snapshots notes each test the runner exits nonzero on, writes the
+# other snapshots, and fails after the loop, so a crash's output is not
+# quietly taken for the test's snapshot.
+group_snapshots_crash() {
+  top=$(pwd)
+  dir=$(mktemp -d "${TMPDIR:-/tmp}/carat-snapshots.XXXXXX")
+  mkdir "$dir/test"
+  : > "$dir/test/alpha.rb"
+  : > "$dir/test/beta.rb"
+  printf '#!/bin/sh\n[ "$1" = beta ] && { echo crash; exit 7; }\necho "ran $1"\n' > "$dir/runner"
+  chmod +x "$dir/runner"
+  out=$(env -u MAKEFLAGS -u MFLAGS -u MAKELEVEL make -s --no-print-directory -C "$dir" -f "$top/Makefile" -o build -o test-build snapshots TEST_BIN="$dir/runner" 2>&1)
+  status=$?
+  [ "$status" != 0 ] || { echo "FAIL snapshots-crash (make snapshots passes though the runner crashed on beta)"; fail=1; }
+  case $out in
+    *'snapshots: beta exited 7'*) ;;
+    *) echo "FAIL snapshots-crash (no line says beta exited 7: $out)"; fail=1 ;;
+  esac
+  has "snapshots-crash: the other snapshots are written" "$dir/test/alpha.rb.expected" 'ran alpha'
+  rm -rf "$dir"
+}
+
+groups=${*:-delivered-list editor-state-comment bin-requires buffer-blanks readme-node accounted-2 gateway-comments gateway-tidy gateway-split accounted-3 slab-moved diagnostics-moved state-file-moved image-viewer-deferred copies-tab-width copies-clamp copies-digits undo-redo-seq accounted-4 types-rbs spinel-moved toolchain-clean phony build-bins spinel-run dev-compile spinel-rev snapshots-crash}
 for g in $groups; do
   case $g in
     delivered-list) group_delivered_list ;;
@@ -455,6 +477,7 @@ for g in $groups; do
     spinel-run) group_spinel_run ;;
     dev-compile) group_dev_compile ;;
     spinel-rev) group_spinel_rev ;;
+    snapshots-crash) group_snapshots_crash ;;
     *) echo "unknown group: $g"; exit 2 ;;
   esac
 done
