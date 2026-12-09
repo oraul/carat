@@ -478,6 +478,49 @@ The 22 entries and their tasks:
 - positional constructor initialize(root, show_hidden, ignore) though CLAUDE.md requires keyword constructors at carat/plugins/explorer/tree.rb:23 (sprint-32 sweep quality, note 37): 8.23
 - drift between CLAUDE.md and lint: CLAUDE.md lists Carat::Testing among the at carat/testing.rb:13 (sprint-32 sweep quality, note 78): 8.24
 
-## Sprint tasks 8 to 10
+## Sprint task 8: the keymap
 
-The keymap (9.1), the buffer list (10.1), and the benchmark runner (11.1) are each one task now (HandleKey and CLAUDE.md, sprint tasks 6 and 7, are applied above). Their triage reads each file's entries against main at the delivery (the sprint file's Where lines are the lines at planning, 522f852), and the sprint's other notes bind it: the general backlog's entries tied to one file may move to that file's backlog; the v1-records row of tools/workflow_test.sh and its case in tools/tools_test.sh were renamed by the plan itself (b3bbba4e), so the CLAUDE.md theme leaves them; the Makefile theme updated the open note of docs/spinel-notes.md on build/carat.rbs.
+The 21 entries of the keymap's backlog were planned whole into the sprint file, which is the source of this triage. Their Where lines cite carat/domain/keymap.rb at 522f852 (366 lines); at the delivery's base (480a6a3d) it has 392. The map was rewritten by group since, so it names `Keymap`, `CommandGrammar`, and the plugin API's `Paths` as classes with no method, and the map parts of the first entry (`leader_problem`, `no_actions`, the `CommandGrammar` methods, `absolute`) have no text left to fix. No entry is gone whole: each is live in code or a duplicate of one that is.
+
+Live, 11 entries in 12 tasks, each test first, by a new test file of its own or one group of tools/backlog_sweep_test.sh that fails before its fix:
+
+- 9.2, "A disabled plugin's group names stay in the keymap": the keymap records the owner with each group name (`group_owners`, beside `groups`) and `remove_owner` drops the names its owner gave, so the first of the entry's ways is taken; the row is in test/editor_key_hints.rb as the entry says. A name the configuration gave stays, and a plugin loaded before the configuration never holds a prefix the configuration named.
+- 9.3, "A plugin's keymap.pick line is silently ignored": `apply` refuses a plugin's keymap.pick or keymap.reading line as "a plugin cannot set keymap.pick" (or reading), as keymap.leader is refused. The reading scope has the same defect and the same line, so it is refused too. test/domain_keymap_scopes.rb holds the rows (test/domain_keymap.rb is the command of 7.2).
+- 9.4, "The pick keymap binds a line refused as an unknown action": `Keymap#add_scoped(config, scope, known)` replaces `pick_from`, `reading_from`, and `scoped_from`, and binds a scoped line only when add_checked would accept its action. The known table exists only after the action table is registered, which is after the use cases that hold the two scoped keymaps are built, so EditorAssembly builds both empty and fills them from the one `known_actions` table it passes to add_checked. test/domain_keymap_known.rb holds the rows; the existing rows of test/domain_keymap.rb and test/domain_options_config.rb build their scoped keymaps through add_scoped.
+- 9.5, "A key-sequence mapping value loads unchecked", with the second record of 9.16: `bind_text` parses a value that is no action name (and not none) with the leader, returns its error as the line's problem, and stores the sequence spelled by `KeyNotation.format` with `<leader>` expanded, so HandleKey's replay, which parses with no leader, needs no change. The checks cover the plugin and the scoped lines too. test/domain_keymap_values.rb holds the rows; test/editor_leader.rb is the command of 7.9.
+- 9.6, "carat/domain/keymap.rb:90: leader_problem refuses only an empty parse, so keymap.leader ab (sprint-22 sweep quality)": `Config.leader_problem` (in carat/domain/config.rb, where the entry's Config.leader_problem lives) refuses a parse of other than one key, its own message being the entry's first way; test/domain_keymap_leader.rb.
+- 9.7, "Keymap#bind has no caller" (9.17 is its second record): `bind` goes, with its signature; group keymap-bind.
+- 9.8, "Keymap exposes helpers and the map misses methods" (9.18 is its second record): `apply`, `bind_text`, and `holder_of` move below `private`. `bind_text` had one outside caller, the scoped lines, which 9.4 moved into the class, and `apply` checked a scoped line on a throwaway keymap by calling `bind_text` on it, which a private method refuses; `apply` now checks a scoped line with a private `scoped_problem` and nothing is bound. The one test row that read `holder_of` drops it, its conflicts and lookup assertions staying. Group keymap-private.
+- 9.9, "Keymap repeats its key checks and trie walk", the parse half (9.15, 9.21, and 9.23 are records of it): one private `parse_keys(keys, leader)` returns the codes or the problem and is used by `bind_text`, `name_group`, and `scoped_problem`, and `sequence_of` is the one other place notation is parsed; group keymap-one-parse.
+- 9.10, the walk half (9.14, 9.19, 9.20, and 9.22 are records of it): one private `find_node(mode, codes)` walks from the mode's root and answers the node or nil without making a root for a mode nothing is bound in, and `node_at`, `lookup`, `holder_of`, and `unbind` read the trie through it. The entry's "lookup inserts an empty root for an unbound mode" is the observable part, so test/domain_keymap_walk.rb checks the roots after a lookup, a node, and a none line.
+- 9.11, "Keymap unbind descends the trie twice": unbind keeps the nodes of its descent in a trail and prunes from it, so the second walk from the root for each depth goes; it cannot be told from outside, so group keymap-unbind-once reads the method.
+- 9.12, "Keymap and ControlText rely on another file's require (sprint-16 sweep quality)": keymap.rb requires key_notation and mode and control_text.rb requires utf8; group keymap-requires.
+- 9.13, "Small surface and wording tidy of the sweep (sprint-14 sweep quality)": the keymap part is 9.8. display_col (public, one internal caller) moves to the frame presenter's backlog and the mis-wrapped class comment of the process runner to a file of its own (docs/backlog/carat/drivers/process_runner.rb.md, new), both as the sprint says. The entry names two more files with live parts: the class comments of window_requests.rb and file_requests.rb and the capture deadline spelled beside ProcessRunner::CAPTURE_SECONDS, which move to the backlogs of those files (file_requests.rb.md is new). Each carries a Rechecked line naming 480a6a3d; group tidy-moved. The part on format_docs.rb and markdown_text.rb is gone (9.24: FormatDocs#call takes a DocsSurface in place of a bare framed flag).
+
+The 21 entries and their tasks:
+
+- Keymap exposes helpers and the map misses methods: 9.8
+- A disabled plugin's group names stay in the keymap: 9.2
+- A plugin's keymap.pick line is silently ignored: 9.3
+- The pick keymap binds a line refused as an unknown action: 9.4
+- Keymap repeats its key checks and trie walk: 9.9, 9.10
+- A key-sequence mapping value loads unchecked: 9.5
+- Keymap#bind has no caller: 9.7
+- Keymap unbind descends the trie twice: 9.11
+- Keymap#holder_of repeats node_at's walk: 9.14
+- Small surface and wording tidy of the sweep (sprint-14 sweep quality): 9.13, 9.24
+- Keymap and ControlText rely on another file's require (sprint-16 sweep quality): 9.12
+- Keymap#name_group repeats bind_text's parse (sprint-16 sweep quality): 9.15
+- Bind_text accepts a key-sequence value without parsing it (sprint-20 sweep quality, keymap.rb:199): 9.16
+- Keymap#bind has no caller in carat/, bin/, test/, or bench/ yet is (sprint-20 sweep quality, keymap.rb:223): 9.17
+- Apply is public but only add_lines and add_checked call it, and the (sprint-20 sweep quality, keymap.rb:173): 9.18
+- The walk from root (sprint-20 sweep quality, keymap.rb:246): 9.19
+- carat/domain/keymap.rb:90: leader_problem refuses only an empty parse, so keymap.leader ab (sprint-22 sweep quality): 9.6
+- carat/domain/keymap.rb:246: duplication: the walk of the trie by codes is (sprint-22 sweep quality): 9.20
+- carat/domain/keymap.rb:318: duplication: name_group repeats bind_text (:199) parse, empty-key, and MAX_KEYS (sprint-22 sweep quality): 9.21
+- holder_of repeats node_at's walk at carat/domain/keymap.rb:211 (sprint-28 sweep quality, note 5): 9.22
+- name_group repeats bind_text's notation parse, empty-key, and MAX_KEYS checks (keymap.rb:165-168) at carat/domain/keymap.rb:283 (sprint-32 sweep quality, note 9): 9.23
+
+## Sprint tasks 9 and 10
+
+The buffer list (10.1) and the benchmark runner (11.1) are each one task now (HandleKey, CLAUDE.md, and the keymap, sprint tasks 6 to 8, are applied above). Their triage reads each file's entries against main at the delivery (the sprint file's Where lines are the lines at planning, 522f852), and the sprint's other notes bind it: the general backlog's entries tied to one file may move to that file's backlog; the v1-records row of tools/workflow_test.sh and its case in tools/tools_test.sh were renamed by the plan itself (b3bbba4e), so the CLAUDE.md theme leaves them; the Makefile theme updated the open note of docs/spinel-notes.md on build/carat.rbs.
