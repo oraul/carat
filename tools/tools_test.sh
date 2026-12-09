@@ -2349,6 +2349,7 @@ expect "backlog sweep: the paste-replace-gap group passes" 0 '^ok   backlog swee
 expect "backlog sweep: the accounted-7 group passes" 0 '^ok   backlog sweep: accounted-7$' sh "$here/backlog_sweep_test.sh" accounted-7
 expect "backlog sweep: the gates-header group passes" 0 '^ok   backlog sweep: gates-header$' sh "$here/backlog_sweep_test.sh" gates-header
 expect "backlog sweep: the readerless-doc group passes" 0 '^ok   backlog sweep: readerless-doc$' sh "$here/backlog_sweep_test.sh" readerless-doc
+expect "backlog sweep: the constructor-exemption group passes" 0 '^ok   backlog sweep: constructor-exemption$' sh "$here/backlog_sweep_test.sh" constructor-exemption
 
 # The reading view sprint's wording test (tools/reading_mermaid_sprint_test.sh): an
 # unknown group is refused, and a directory without the sprint fails each group's cited text.
