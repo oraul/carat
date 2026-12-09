@@ -7,7 +7,8 @@ The user's request of 2026-12-04 planned this sprint (docs/sprints/sprint.202612
 ## What Changes
 
 - The codebase map (sprint task 1): the 73 entries are accounted for. The map is now a table of contents (a path and its class names per file, a Belongs, Stays out, Uses, and Rules line per group), so the 67 entries about method lists, Designs, Flow, and What lines, plugin API numbers, lane shares, and v1 tools are closed as gone or as duplicates of one search each. Five live parts are fixed: the Delivered changes list (its three unnumbered lines and where it ends), the two unwrapped comment lines of EditorState, the carat.rb comment on what bin/*.rb require, Buffer#blanks (public, used only inside), and the README's prerequisites (no `node`, which `make doctor` needs).
-- The language gateway, the general backlog, the Makefile, the architecture, HandleKey, CLAUDE.md, the keymap, the buffer list, and the benchmark runner (sprint tasks 2 to 10): one task each now, which accounts for the file's entries in this tasks.md and the design when its theme is applied; the live fixes become tasks of that theme then, each test first.
+- The Makefile (sprint task 4): the 43 entries are accounted for. Four are gone or fixed already, 20 close as duplicates of one fix each (toolchain-clean alone is eight records), and 19 are fixed or moved, each test first: make types writes outside the scanned tree, toolchain-clean removes SPINEL_SRC and PREFIX only, .PHONY lists every documented target, BUILD_BINS reads bin/, one run mode of tools/spinel_warnings.sh and one dev_compile define replace the repeated compile recipes, spinel-rev prints a commit or fails, snapshots fails on a crash, doctor checks make, git, and curl, the help lines and comments say what the targets do, the Spinel checkout is made by tools/spinel_checkout.sh, bench-budget gates cmdline-tab and runs grep once. The three Spinel entries move to the backlog of docs/spinel-notes.md, two measured entries to docs/backlog/Makefile.md, and the OpenSpec lockfile question to docs/sprints/deferred.md.
+- The language gateway, the general backlog, the architecture, HandleKey, CLAUDE.md, the keymap, the buffer list, and the benchmark runner (sprint tasks 2 to 10, the Makefile apart): one task each now, which accounts for the file's entries in this tasks.md and the design when its theme is applied; the live fixes become tasks of that theme then, each test first.
 
 No editor behavior changes, so the change has no delta spec.
 
@@ -15,6 +16,10 @@ No editor behavior changes, so the change has no delta spec.
 
 - docs/codebase-map.md: the Delivered changes section and the map's new test group, in the tools tests group
 - README.md: the prerequisites name `node`
+- docs/spinel-notes.md: the note on make types says it is fixed
+- docs/codebase-map.md: tools/spinel_checkout.sh
+- docs/sprints/deferred.md: the OpenSpec pin question
+- docs/backlog/docs/spinel-notes.md.md and docs/backlog/Makefile.md: the entries that stay open
 - CLAUDE.md: unchanged, no hard rule and no command changes
 - docs/workflow.md: unchanged
 
