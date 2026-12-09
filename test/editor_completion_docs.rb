@@ -96,6 +96,22 @@ module EditorCompletionDocsTest
     docs = float_of(h, menu.docs_float_id)
     t.assert_equal([2, popup.box_right - 1, true], [h.state.tab.floats.count, docs.box_left, docs.box_left > popup.box_left], "with the explorer open at 160 the pane stays on the menu's right")
 
+    # A typed character ends in one ShowCompletion call, so the selected
+    # candidate's documentation is asked for once per typed key, not twice:
+    # the second call HandleKey's follow made found the popup unchanged and
+    # still ran ShowCompletionDocs again.
+    h = session(24, 80, 8, false)
+    source = h.completions
+    before = source.documented
+    h.type("l")
+    t.assert_equal(1, source.documented - before, "completion docs: a typed character asks for the documentation once")
+    before = source.documented
+    h.type("<C-n>")
+    t.assert_equal(1, source.documented - before, "completion docs: a key that moves the selection asks for the documentation once")
+    before = source.documented
+    h.type("<Left>")
+    t.assert_equal(1, source.documented - before, "completion docs: a key that is no text asks for the documentation once while the popup shows")
+
     t.finish
   end
 end
