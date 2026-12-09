@@ -4,7 +4,7 @@
 # live entries fixed. tools/tools_test.sh runs every group as a case.
 # Usage: sh tools/backlog_sweep_test.sh [GROUP...]   with no group, every group runs;
 # groups: delivered-list, editor-state-comment, bin-requires, buffer-blanks, readme-node,
-# accounted-2, gateway-comments, gateway-tidy, gateway-split, accounted-3, slab-moved, diagnostics-moved, state-file-moved, image-viewer-deferred, copies-tab-width, copies-clamp, copies-digits, undo-redo-seq, accounted-4, types-rbs, spinel-moved, toolchain-clean, phony, build-bins, spinel-run, dev-compile, spinel-rev, snapshots-crash, doctor-tools, help-tools-test, makefile-comments, scenario-budgets, help-variables, checkout-config, bench-grep-once, cmdline-budget, openspec-deferred, makefile-backlog, accounted-5
+# accounted-2, gateway-comments, gateway-tidy, gateway-split, accounted-3, slab-moved, diagnostics-moved, state-file-moved, image-viewer-deferred, copies-tab-width, copies-clamp, copies-digits, undo-redo-seq, accounted-4, types-rbs, spinel-moved, toolchain-clean, phony, build-bins, spinel-run, dev-compile, spinel-rev, snapshots-crash, doctor-tools, help-tools-test, makefile-comments, scenario-budgets, help-variables, checkout-config, bench-grep-once, cmdline-budget, openspec-deferred, makefile-backlog, accounted-5, architecture-floats
 # Run from anywhere; paths come from this file's place and the groups read
 # this repository.
 set -u
@@ -643,7 +643,25 @@ group_makefile_backlog() {
   moved "makefile-backlog" "$f" "The finder budget adds about 25 seconds to bench-budget"
 }
 
-groups=${*:-delivered-list editor-state-comment bin-requires buffer-blanks readme-node accounted-2 gateway-comments gateway-tidy gateway-split accounted-3 slab-moved diagnostics-moved state-file-moved image-viewer-deferred copies-tab-width copies-clamp copies-digits undo-redo-seq accounted-4 types-rbs spinel-moved toolchain-clean phony build-bins spinel-run dev-compile spinel-rev snapshots-crash doctor-tools help-tools-test makefile-comments scenario-budgets help-variables checkout-config bench-grep-once cmdline-budget openspec-deferred makefile-backlog accounted-5}
+# Floats have a place in the architecture: the Entities sentence lists them
+# beside windows and layouts, and a rule says what a float is, that the frame
+# presenter paints it last in the FLOAT_LAYER group layer, and that an overlay
+# is a float; the file stays within its docs-lint budget.
+group_architecture_floats() {
+  f=docs/architecture.md
+  has "architecture-floats: Entities lists floats" "$f" 'windows and layouts, floats'
+  has "architecture-floats: a float is kept in its tab page, not the layout tree" "$f" 'never in the layout tree'
+  has "architecture-floats: the frame presenter paints floats last" "$f" 'paints floats last'
+  has "architecture-floats: the float group layer is named" "$f" '`FLOAT_LAYER`'
+  has "architecture-floats: an overlay is a float" "$f" 'an overlay is a float, not a new painting path'
+  size=$(wc -c < "$f")
+  if [ "$size" -gt 30000 ]; then
+    echo "FAIL architecture-floats ($f is $size bytes, over its budget of 30000)"
+    fail=1
+  fi
+}
+
+groups=${*:-delivered-list editor-state-comment bin-requires buffer-blanks readme-node accounted-2 gateway-comments gateway-tidy gateway-split accounted-3 slab-moved diagnostics-moved state-file-moved image-viewer-deferred copies-tab-width copies-clamp copies-digits undo-redo-seq accounted-4 types-rbs spinel-moved toolchain-clean phony build-bins spinel-run dev-compile spinel-rev snapshots-crash doctor-tools help-tools-test makefile-comments scenario-budgets help-variables checkout-config bench-grep-once cmdline-budget openspec-deferred makefile-backlog accounted-5 architecture-floats}
 for g in $groups; do
   case $g in
     delivered-list) group_delivered_list ;;
@@ -685,6 +703,7 @@ for g in $groups; do
     openspec-deferred) group_openspec_deferred ;;
     makefile-backlog) group_makefile_backlog ;;
     accounted-5) group_accounted_5 ;;
+    architecture-floats) group_architecture_floats ;;
     *) echo "unknown group: $g"; exit 2 ;;
   esac
 done
