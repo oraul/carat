@@ -2303,6 +2303,7 @@ expect "backlog sweep: the buffer-blanks group passes" 0 '^ok   backlog sweep: b
 expect "backlog sweep: the readme-node group passes" 0 '^ok   backlog sweep: readme-node$' sh "$here/backlog_sweep_test.sh" readme-node
 expect "backlog sweep: the accounted-2 group passes" 0 '^ok   backlog sweep: accounted-2$' sh "$here/backlog_sweep_test.sh" accounted-2
 expect "backlog sweep: the gateway-comments group passes" 0 '^ok   backlog sweep: gateway-comments$' sh "$here/backlog_sweep_test.sh" gateway-comments
+expect "backlog sweep: the gateway-tidy group passes" 0 '^ok   backlog sweep: gateway-tidy$' sh "$here/backlog_sweep_test.sh" gateway-tidy
 
 # The reading view sprint's wording test (tools/reading_mermaid_sprint_test.sh): an
 # unknown group is refused, and a directory without the sprint fails each group's cited text.

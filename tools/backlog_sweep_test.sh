@@ -4,7 +4,7 @@
 # live entries fixed. tools/tools_test.sh runs every group as a case.
 # Usage: sh tools/backlog_sweep_test.sh [GROUP...]   with no group, every group runs;
 # groups: delivered-list, editor-state-comment, bin-requires, buffer-blanks, readme-node,
-# accounted-2, gateway-comments
+# accounted-2, gateway-comments, gateway-tidy
 # Run from anywhere; paths come from this file's place and the groups read
 # this repository.
 set -u
@@ -126,7 +126,51 @@ group_gateway_comments() {
   fi
 }
 
-groups=${*:-delivered-list editor-state-comment bin-requires buffer-blanks readme-node accounted-2 gateway-comments}
+# The language gateway's tidied bodies: receive reads the id once and routes
+# an answer through one place, signed and markdown_of read each field once,
+# the markdown limit is MarkdownText::RAW_LIMIT, cancel_request answers 0 and
+# its callers assign it, the completion canceller is cancel_completion,
+# position_params takes the prefix line, and the hover poll keeps no dead
+# return.
+group_gateway_tidy() {
+  gw=carat/adapters/json_rpc_language_gateway.rb
+  ids=$(grep -c -F 'Json.field(value, "id")' "$gw")
+  if [ "$ids" != 1 ]; then
+    echo "FAIL gateway-tidy: receive reads the id $ids times, not once"
+    fail=1
+  fi
+  errs=$(grep -c -F 'value.key?("error") ? nil : Json.field(value, "result")' "$gw")
+  if [ "$errs" != 1 ]; then
+    echo "FAIL gateway-tidy: the result of an answer is read $errs times, not once"
+    fail=1
+  fi
+  lacks "gateway-tidy: signed reads each bound once" "$gw" 'Json.element(part, 1).is_a?(Integer)'
+  lacks "gateway-tidy: markdown_of reads the value once" "$gw" 'elsif part.is_a?(Hash) && Json.field(part, "value").is_a?(String)'
+  lacks "gateway-tidy: the markdown limit is not a literal of the gateway" "$gw" 'DOCUMENT_LIMIT'
+  has "gateway-tidy: the documents are cut at MarkdownText::RAW_LIMIT" "$gw" 'Domain::Utf8.cut(text, Domain::MarkdownText::RAW_LIMIT)'
+  if grep -q -E '^ +cancel_request[(]' "$gw"; then
+    echo "FAIL gateway-tidy: a call of cancel_request drops its answer, which is 0"
+    fail=1
+  fi
+  typed=$(awk '/^      def cancel_request[(]/ { print before } { before = $0 }' "$gw")
+  if [ "$typed" != '      #: (String, Integer) -> Integer' ]; then
+    echo "FAIL gateway-tidy: cancel_request is typed '$typed', not to answer an Integer"
+    fail=1
+  fi
+  has "gateway-tidy: the completion canceller is cancel_completion" "$gw" 'def cancel_completion'
+  if grep -q -E '^      def cancel$|^ +cancel$|^ +cancel if ' "$gw"; then
+    echo "FAIL gateway-tidy: a bare cancel is left beside cancel_hover"
+    fail=1
+  fi
+  has "gateway-tidy: position_params takes the prefix line" "$gw" 'def position_params(path, row, prefix)'
+  dead=$(awk '/^      def send_hover/ { on = 1 } on && /^      end$/ { on = 0 } on && /^        return if ask.sent == ask.want$/ { print FNR }' "$gw")
+  if [ -n "$dead" ]; then
+    echo "FAIL gateway-tidy: send_hover keeps a return that never fires (line $dead)"
+    fail=1
+  fi
+}
+
+groups=${*:-delivered-list editor-state-comment bin-requires buffer-blanks readme-node accounted-2 gateway-comments gateway-tidy}
 for g in $groups; do
   case $g in
     delivered-list) group_delivered_list ;;
@@ -136,6 +180,7 @@ for g in $groups; do
     readme-node) group_readme_node ;;
     accounted-2) group_accounted_2 ;;
     gateway-comments) group_gateway_comments ;;
+    gateway-tidy) group_gateway_tidy ;;
     *) echo "unknown group: $g"; exit 2 ;;
   esac
 done
