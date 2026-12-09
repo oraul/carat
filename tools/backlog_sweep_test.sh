@@ -4,7 +4,7 @@
 # live entries fixed. tools/tools_test.sh runs every group as a case.
 # Usage: sh tools/backlog_sweep_test.sh [GROUP...]   with no group, every group runs;
 # groups: delivered-list, editor-state-comment, bin-requires, buffer-blanks, readme-node,
-# accounted-2
+# accounted-2, gateway-comments
 # Run from anywhere; paths come from this file's place and the groups read
 # this repository.
 set -u
@@ -108,7 +108,25 @@ accounted() {
 
 group_accounted_2() { accounted 2; }
 
-groups=${*:-delivered-list editor-state-comment bin-requires buffer-blanks readme-node accounted-2}
+# The language gateway's comments: none past 80 columns, the waiting?, stop,
+# and cancel_request comments say what their code does, and no two blank lines
+# follow each other.
+group_gateway_comments() {
+  gw=carat/adapters/json_rpc_language_gateway.rb
+  wide "gateway-comments: no comment line of the gateway runs past 80 columns" "$gw" 80
+  has "gateway-comments: waiting? names every ask it owes a tick" "$gw" '# Answers whether a request kind is owed a tick: a wanted completion'
+  has "gateway-comments: waiting? names the definition ask" "$gw" 'or documentation, a hover, definition, signature, or symbols ask'
+  has "gateway-comments: cancel_request names the server of the language" "$gw" "# Sends \$/cancelRequest for the id to the language's server;"
+  lacks "gateway-comments: cancel_request does not claim the server runs" "$gw" 'for the id to the running server of the'
+  has "gateway-comments: stop says what it does" "$gw" '# Stops every server that runs: each forgets its asks, is sent'
+  twice=$(awk 'prev == "" && $0 == "" && FNR > 1 { printf "%s ", FNR } { prev = $0 }' "$gw")
+  if [ -n "$twice" ]; then
+    echo "FAIL gateway-comments (two blank lines in a row at: $twice of $gw)"
+    fail=1
+  fi
+}
+
+groups=${*:-delivered-list editor-state-comment bin-requires buffer-blanks readme-node accounted-2 gateway-comments}
 for g in $groups; do
   case $g in
     delivered-list) group_delivered_list ;;
@@ -117,6 +135,7 @@ for g in $groups; do
     buffer-blanks) group_buffer_blanks ;;
     readme-node) group_readme_node ;;
     accounted-2) group_accounted_2 ;;
+    gateway-comments) group_gateway_comments ;;
     *) echo "unknown group: $g"; exit 2 ;;
   esac
 done
