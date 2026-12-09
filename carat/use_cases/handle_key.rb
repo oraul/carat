@@ -26,7 +26,6 @@ require_relative "discovery/hide_key_hints"
 require_relative "discovery/follow_palette"
 require_relative "close_cmdline_menu"
 require_relative "../domain/cmdline_menu"
-require_relative "../domain/key_hints"
 require_relative "../domain/palette"
 require_relative "../domain/plugin_ui"
 require_relative "../domain/mode"
@@ -72,11 +71,11 @@ module Carat
     # alike. A typed `(` or `,` in insert mode ends in RequestSignature,
     # and while a call is followed every key ends in FollowSignature,
     # which asks again as the cursor moves through the call and closes
-    # the signature float outside it; with none, one comparison. A
-    # key arriving while the key hints show closes them first, through
-    # HideKeyHints; with none, one comparison. While the command palette
-    # follows, every key ends in FollowPalette, which filters and shows
-    # its list or closes it; an action its Enter chose is then dispatched
+    # the signature float outside it; with none, one comparison. A key
+    # arriving while the key hints show closes them first, through
+    # HideKeyHints, which does nothing when none show. While the command
+    # palette follows, every key ends in FollowPalette, which filters and
+    # shows its list or closes it; an action its Enter chose is then dispatched
     # with no keys, as if its key had been pressed. While a plugin's
     # live prompt is open its keymap answers first on the command line
     # and every key ends in PluginHost#follow_prompt, which reports a
@@ -109,7 +108,6 @@ module Carat
       attr_reader :dispatcher #: Dispatcher
       attr_reader :insert_text #: InsertText
       attr_reader :command_line #: EditCommandLine
-      attr_reader :key_hints #: Domain::KeyHints
       attr_reader :hide_key_hints #: HideKeyHints
       attr_reader :palette #: Domain::Palette
       attr_reader :follow_palette #: FollowPalette
@@ -120,9 +118,8 @@ module Carat
       # @rbs @replays: Integer
       # @rbs @refreshed: bool
 
-      #: (keymap: Domain::Keymap, input: Domain::InputState, actions: ActionTable, dispatcher: Dispatcher, insert_text: InsertText, command_line: EditCommandLine, completion: Domain::CompletionMenu, show_completion: ShowCompletion, plugins: PluginHost, arrange_view: ArrangeView, search_prompt: Domain::SearchPrompt, open_search_prompt: OpenSearchPrompt, follow_hover: FollowHover, hover: Domain::HoverRequest, definition: Domain::DefinitionRequest, follow_definition: FollowDefinition, request_signature: RequestSignature, follow_signature: FollowSignature, signature: Domain::SignatureRequest, key_hints: Domain::KeyHints, hide_key_hints: HideKeyHints, palette: Domain::Palette, follow_palette: FollowPalette, cmdline_menu: Domain::CmdlineMenu, close_cmdline_menu: CloseCmdlineMenu, plugin_ui: Domain::PluginUi) -> void
-      def initialize(keymap:, input:, actions:, dispatcher:, insert_text:, command_line:, completion:, show_completion:, plugins:, arrange_view:, search_prompt:, open_search_prompt:, follow_hover:, hover:, definition:, follow_definition:, request_signature:, follow_signature:, signature:, key_hints:, hide_key_hints:, palette:, follow_palette:, cmdline_menu:, close_cmdline_menu:, plugin_ui:)
-        @key_hints = key_hints
+      #: (keymap: Domain::Keymap, input: Domain::InputState, actions: ActionTable, dispatcher: Dispatcher, insert_text: InsertText, command_line: EditCommandLine, completion: Domain::CompletionMenu, show_completion: ShowCompletion, plugins: PluginHost, arrange_view: ArrangeView, search_prompt: Domain::SearchPrompt, open_search_prompt: OpenSearchPrompt, follow_hover: FollowHover, hover: Domain::HoverRequest, definition: Domain::DefinitionRequest, follow_definition: FollowDefinition, request_signature: RequestSignature, follow_signature: FollowSignature, signature: Domain::SignatureRequest, hide_key_hints: HideKeyHints, palette: Domain::Palette, follow_palette: FollowPalette, cmdline_menu: Domain::CmdlineMenu, close_cmdline_menu: CloseCmdlineMenu, plugin_ui: Domain::PluginUi) -> void
+      def initialize(keymap:, input:, actions:, dispatcher:, insert_text:, command_line:, completion:, show_completion:, plugins:, arrange_view:, search_prompt:, open_search_prompt:, follow_hover:, hover:, definition:, follow_definition:, request_signature:, follow_signature:, signature:, hide_key_hints:, palette:, follow_palette:, cmdline_menu:, close_cmdline_menu:, plugin_ui:)
         @hide_key_hints = hide_key_hints
         @palette = palette
         @follow_palette = follow_palette
@@ -164,7 +161,7 @@ module Carat
       def call(state, code)
         return timeout(state) if code == Domain::Key::TIMEOUT
         return paste(state, code) if Domain::Key.pasted?(code)
-        @hide_key_hints.call(state) if @key_hints.showing?
+        @hide_key_hints.call(state)
         outer = @replays
         @replays = 0
         queue = [code]
@@ -230,7 +227,7 @@ module Carat
       # :idle when no key was pending.
       #: (Domain::EditorState) -> Symbol
       def timeout(state)
-        @hide_key_hints.call(state) if @key_hints.showing?
+        @hide_key_hints.call(state)
         input = @input
         keys = input.pending_keys
         return :idle if keys.empty?

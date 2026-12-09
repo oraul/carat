@@ -5,8 +5,9 @@ require_relative "../windows/close_float"
 module Carat
   module UseCases
     # Closes the key hints float, which the next key does before it is
-    # handled, as does a binding resolved by timeoutlen. HandleKey calls
-    # it only while the hints show.
+    # handled, as does a binding resolved by timeoutlen. The check is its
+    # own: HandleKey calls it for every key and it returns at once while no
+    # hints show, as ShowKeyHints finds when it calls it.
     class HideKeyHints
       # @rbs @hints: Domain::KeyHints
       # @rbs @close_float: CloseFloat
