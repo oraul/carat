@@ -4,7 +4,7 @@
 # live entries fixed. tools/tools_test.sh runs every group as a case.
 # Usage: sh tools/backlog_sweep_test.sh [GROUP...]   with no group, every group runs;
 # groups: delivered-list, editor-state-comment, bin-requires, buffer-blanks, readme-node,
-# accounted-2, gateway-comments, gateway-tidy, gateway-split, accounted-3, slab-moved, diagnostics-moved, state-file-moved, image-viewer-deferred, copies-tab-width, copies-clamp, copies-digits, undo-redo-seq, accounted-4, types-rbs, spinel-moved, toolchain-clean, phony, build-bins, spinel-run, dev-compile, spinel-rev, snapshots-crash, doctor-tools, help-tools-test, makefile-comments, scenario-budgets, help-variables, checkout-config, bench-grep-once, cmdline-budget, openspec-deferred, makefile-backlog, accounted-5, architecture-floats, one-shot-capture, terminal-row, messages-moved, accounted-6, completion-lookup-once, hints-guard, named-bytes, step-clear-once, paste-replace-gap, accounted-7, gates-header, readerless-doc, constructor-exemption, stack-node, doctor-spinel-doctor, accounted-8, keymap-bind, keymap-private, keymap-one-parse, keymap-unbind-once, keymap-requires, tidy-moved, accounted-9, buffer-list-dead, buffer-list-flag, buffer-list-step
+# accounted-2, gateway-comments, gateway-tidy, gateway-split, accounted-3, slab-moved, diagnostics-moved, state-file-moved, image-viewer-deferred, copies-tab-width, copies-clamp, copies-digits, undo-redo-seq, accounted-4, types-rbs, spinel-moved, toolchain-clean, phony, build-bins, spinel-run, dev-compile, spinel-rev, snapshots-crash, doctor-tools, help-tools-test, makefile-comments, scenario-budgets, help-variables, checkout-config, bench-grep-once, cmdline-budget, openspec-deferred, makefile-backlog, accounted-5, architecture-floats, one-shot-capture, terminal-row, messages-moved, accounted-6, completion-lookup-once, hints-guard, named-bytes, step-clear-once, paste-replace-gap, accounted-7, gates-header, readerless-doc, constructor-exemption, stack-node, doctor-spinel-doctor, accounted-8, keymap-bind, keymap-private, keymap-one-parse, keymap-unbind-once, keymap-requires, tidy-moved, accounted-9, buffer-list-dead, buffer-list-flag, buffer-list-step, buffer-list-comments
 # Run from anywhere; paths come from this file's place and the groups read
 # this repository.
 set -u
@@ -990,7 +990,25 @@ group_buffer_list_step() {
   has "buffer-list-step: file_count stays public" "$f" 'def file_count'
 }
 
-groups=${*:-delivered-list editor-state-comment bin-requires buffer-blanks readme-node accounted-2 gateway-comments gateway-tidy gateway-split accounted-3 slab-moved diagnostics-moved state-file-moved image-viewer-deferred copies-tab-width copies-clamp copies-digits undo-redo-seq accounted-4 types-rbs spinel-moved toolchain-clean phony build-bins spinel-run dev-compile spinel-rev snapshots-crash doctor-tools help-tools-test makefile-comments scenario-budgets help-variables checkout-config bench-grep-once cmdline-budget openspec-deferred makefile-backlog accounted-5 architecture-floats one-shot-capture terminal-row messages-moved accounted-6 completion-lookup-once hints-guard named-bytes step-clear-once paste-replace-gap accounted-7 gates-header readerless-doc constructor-exemption stack-node doctor-spinel-doctor accounted-8 keymap-bind keymap-private keymap-one-parse keymap-unbind-once keymap-requires tidy-moved accounted-9 buffer-list-dead buffer-list-flag buffer-list-step}
+# The comments of BufferList and OpenFile say buffers listed or not, since a
+# jump leaves a buffer unlisted in the list; hand_tab says its callers refuse
+# a modified buffer left with E37, so it has no guard for it, and a domain row
+# holds each of the guards that remain.
+group_buffer_list_comments() {
+  f=carat/domain/buffer_list.rb
+  has "buffer-list-comments: the class comment says listed or not" "$f" '# The buffers in order, listed or not'
+  lacks "buffer-list-comments: for_path does not say listed" "$f" '# The listed buffer with that path, or nil.'
+  has "buffer-list-comments: for_path says listed or not" "$f" '# The buffer with that path, listed or not, or nil.'
+  lacks "buffer-list-comments: with_id does not say listed" "$f" '# The listed buffer with the id, or nil.'
+  has "buffer-list-comments: with_id says listed or not" "$f" '# The buffer with the id, listed or not, or nil.'
+  lacks "buffer-list-comments: scratch_for does not say listed" "$f" '# The listed scratch buffer a plugin owns'
+  lacks "buffer-list-comments: hand_tab has no modified guard" "$f" 'left.modified? || tabs.shown?(left)'
+  has "buffer-list-comments: hand_tab names the callers' E37" "$f" 'refuse a modified left with E37'
+  lacks "buffer-list-comments: OpenFile does not call the result listed" carat/use_cases/files/open_file.rb 'the buffer already listed for'
+  has "buffer-list-comments: a row holds the guards of hand_tab" test/domain_buffer_list.rb 'hand_tab'
+}
+
+groups=${*:-delivered-list editor-state-comment bin-requires buffer-blanks readme-node accounted-2 gateway-comments gateway-tidy gateway-split accounted-3 slab-moved diagnostics-moved state-file-moved image-viewer-deferred copies-tab-width copies-clamp copies-digits undo-redo-seq accounted-4 types-rbs spinel-moved toolchain-clean phony build-bins spinel-run dev-compile spinel-rev snapshots-crash doctor-tools help-tools-test makefile-comments scenario-budgets help-variables checkout-config bench-grep-once cmdline-budget openspec-deferred makefile-backlog accounted-5 architecture-floats one-shot-capture terminal-row messages-moved accounted-6 completion-lookup-once hints-guard named-bytes step-clear-once paste-replace-gap accounted-7 gates-header readerless-doc constructor-exemption stack-node doctor-spinel-doctor accounted-8 keymap-bind keymap-private keymap-one-parse keymap-unbind-once keymap-requires tidy-moved accounted-9 buffer-list-dead buffer-list-flag buffer-list-step buffer-list-comments}
 for g in $groups; do
   case $g in
     delivered-list) group_delivered_list ;;
@@ -1059,6 +1077,7 @@ for g in $groups; do
     buffer-list-dead) group_buffer_list_dead ;;
     buffer-list-flag) group_buffer_list_flag ;;
     buffer-list-step) group_buffer_list_step ;;
+    buffer-list-comments) group_buffer_list_comments ;;
     *) echo "unknown group: $g"; exit 2 ;;
   esac
 done
