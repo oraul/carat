@@ -4,7 +4,7 @@
 # live entries fixed. tools/tools_test.sh runs every group as a case.
 # Usage: sh tools/backlog_sweep_test.sh [GROUP...]   with no group, every group runs;
 # groups: delivered-list, editor-state-comment, bin-requires, buffer-blanks, readme-node,
-# accounted-2, gateway-comments, gateway-tidy
+# accounted-2, gateway-comments, gateway-tidy, gateway-split
 # Run from anywhere; paths come from this file's place and the groups read
 # this repository.
 set -u
@@ -170,7 +170,36 @@ group_gateway_tidy() {
   fi
 }
 
-groups=${*:-delivered-list editor-state-comment bin-requires buffer-blanks readme-node accounted-2 gateway-comments gateway-tidy}
+# The language gateway split by request kind: a shared LanguageSession (the
+# servers, the transport, the one answer limit) and a collaborator for
+# completion, hover, definition, signature, and symbols, each built in
+# EditorAssembly and named in the codebase map, none of their requests left in
+# the gateway.
+group_gateway_split() {
+  gw=carat/adapters/json_rpc_language_gateway.rb
+  for pair in language_session:LanguageSession completion_client:CompletionClient hover_client:HoverClient definition_client:DefinitionClient signature_client:SignatureClient symbol_client:SymbolClient; do
+    file=carat/adapters/${pair%%:*}.rb
+    class=${pair#*:}
+    has "gateway-split: $file holds $class" "$file" "class $class"
+    has "gateway-split: the map names $file" docs/codebase-map.md "- \`$file\`: \`$class\`"
+    has "gateway-split: EditorAssembly builds $class" carat/adapters/editor_assembly.rb "$class.new("
+  done
+  for def in 'def send_hover' 'def send_definition' 'def send_signature' 'def send_symbols' 'def complete(' 'def request(' 'def uri_of(' 'def opened_server('; do
+    lacks "gateway-split: the gateway no more holds $def" "$gw" "$def"
+  done
+  lines=$(wc -l < "$gw")
+  if [ "$lines" -gt 900 ]; then
+    echo "FAIL gateway-split: the gateway holds $lines lines, over 900"
+    fail=1
+  fi
+  limits=$(grep -h -c 'ANSWER_LIMIT = ' carat/adapters/*.rb | awk '{ n += $1 } END { print n }')
+  if [ "$limits" != 1 ]; then
+    echo "FAIL gateway-split: $limits answer limits are defined in carat/adapters, not one"
+    fail=1
+  fi
+}
+
+groups=${*:-delivered-list editor-state-comment bin-requires buffer-blanks readme-node accounted-2 gateway-comments gateway-tidy gateway-split}
 for g in $groups; do
   case $g in
     delivered-list) group_delivered_list ;;
@@ -181,6 +210,7 @@ for g in $groups; do
     accounted-2) group_accounted_2 ;;
     gateway-comments) group_gateway_comments ;;
     gateway-tidy) group_gateway_tidy ;;
+    gateway-split) group_gateway_split ;;
     *) echo "unknown group: $g"; exit 2 ;;
   esac
 done
