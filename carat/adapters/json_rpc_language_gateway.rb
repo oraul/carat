@@ -961,7 +961,7 @@ module Carat
           out << "\n\n" unless out.empty?
           out << piece
         end
-        out.bytesize > limit ? out.byteslice(0, limit).to_s : out
+        out.bytesize > limit ? Domain::Utf8.cut(out, limit) : out
       end
 
       # One part's markdown, at most limit bytes: a string, a markup
@@ -979,8 +979,7 @@ module Carat
           text = "```" + Domain::ControlText.strip(language.to_s, NAME_LIMIT) + "\n" + text + "\n```" if language.is_a?(String)
           text = plain_block(text) if !language.is_a?(String) && Json.field(part, "kind") == "plaintext"
         end
-        return text if text.bytesize <= limit
-        text.byteslice(0, limit).to_s
+        Domain::Utf8.cut(text, limit)
       end
 
       # A plain text as a fenced block, so no markup of it is read; a line
@@ -1154,8 +1153,8 @@ module Carat
             to = from + part.to_s.bytesize
           end
         elsif part.is_a?(Array) && part.length == 2 && Json.element(part, 0).is_a?(Integer) && Json.element(part, 1).is_a?(Integer)
-          from = utf16_offset(text, Json.element(part, 0).to_i)
-          to = utf16_offset(text, Json.element(part, 1).to_i)
+          from = Domain::Utf8.offset_of_units(text, Json.element(part, 0).to_i)
+          to = Domain::Utf8.offset_of_units(text, Json.element(part, 1).to_i)
           from = -1 if to < from
         end
         if from < 0 || to < 0
@@ -1197,25 +1196,6 @@ module Carat
         number >= 0 && number < count ? number : -1
       end
 
-      # The byte offset of the UTF-16 code unit offset units in the text,
-      # -1 when it is negative, past the text, or inside a character.
-      #: (String, Integer) -> Integer
-      def utf16_offset(text, units)
-        return -1 if units < 0
-        count = 0
-        i = 0
-        while i < text.bytesize
-          b = text.getbyte(i).to_i
-          if (b & 0xC0) != 0x80
-            return i if count == units
-            return -1 if count > units
-            count += b >= 0xF0 ? 2 : 1
-          end
-          i += 1
-        end
-        count == units ? i : -1
-      end
-
       # The documentation of a server's item: a string or a markup
       # content's value, cut to DOCUMENT_LIMIT bytes; "" for none.
       #: (untyped) -> String
@@ -1225,7 +1205,7 @@ module Carat
         value = Json.field(value, "value") if value.is_a?(Hash)
         return "" unless value.is_a?(String)
         text = value.to_s
-        text.bytesize > DOCUMENT_LIMIT ? text.byteslice(0, DOCUMENT_LIMIT).to_s : text
+        Domain::Utf8.cut(text, DOCUMENT_LIMIT)
       end
 
       # A completion item as a candidate, nil without a string label.
@@ -1546,7 +1526,7 @@ module Carat
         tail = shared_tail(last, lines[lines_end - 1].to_s)
         tail = [tail, first.bytesize - head].min if sent_end - top == 1
         tail = [tail, lines[top].to_s.bytesize - head].min if lines_end - top == 1
-        tail -= 1 while tail > 0 && continuation?(last, last.bytesize - tail)
+        tail -= 1 while tail > 0 && Domain::Utf8.continuation?(last, last.bytesize - tail)
         content_change(top, Domain::Utf8.utf16_length(first.byteslice(0, head).to_s), sent_end - 1, Domain::Utf8.utf16_length(last.byteslice(0, last.bytesize - tail).to_s), text.byteslice(head, text.bytesize - head - tail).to_s)
       end
 
@@ -1557,7 +1537,7 @@ module Carat
         limit = [left.bytesize, right.bytesize].min
         count = 0
         count += 1 while count < limit && left.getbyte(count) == right.getbyte(count)
-        count -= 1 while count > 0 && (continuation?(left, count) || continuation?(right, count))
+        count -= 1 while count > 0 && (Domain::Utf8.continuation?(left, count) || Domain::Utf8.continuation?(right, count))
         count
       end
 
@@ -1568,13 +1548,6 @@ module Carat
         count = 0
         count += 1 while count < limit && left.getbyte(left.bytesize - 1 - count) == right.getbyte(right.bytesize - 1 - count)
         count
-      end
-
-      # Whether the byte at index is inside a character, a UTF-8
-      # continuation byte.
-      #: (String, Integer) -> bool
-      def continuation?(text, index)
-        index < text.bytesize && (text.getbyte(index).to_i & 0xC0) == 0x80
       end
 
       # A content change replacing the range between two positions.

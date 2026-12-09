@@ -131,6 +131,69 @@ module Carat
         count
       end
 
+      # The byte offset of the character that starts at the UTF-16 code
+      # unit offset units of text, -1 when units is negative, past the text,
+      # or inside a four-byte character; a byte that starts no well-formed
+      # sequence is one unit, as utf16_length counts it.
+      #: (String, Integer) -> Integer
+      def self.offset_of_units(text, units)
+        return -1 if units < 0
+        bytes = text.bytesize
+        count = 0
+        i = 0
+        while i < bytes
+          return i if count == units
+          return -1 if count > units
+          size = text.getbyte(i).to_i < 0x80 ? 1 : size_at(text, i, bytes)
+          count += size == 4 ? 2 : 1
+          i += size
+        end
+        count == units ? i : -1
+      end
+
+      # The code point column of the character holding the UTF-16 code unit
+      # offset units of text (two units for a four-byte character), the
+      # last character's for one past the text, 0 on an empty text.
+      #: (String, Integer) -> Integer
+      def self.column_of_units(text, units)
+        bytes = text.bytesize
+        count = 0
+        column = -1
+        i = 0
+        while i < bytes
+          size = text.getbyte(i).to_i < 0x80 ? 1 : size_at(text, i, bytes)
+          count += size == 4 ? 2 : 1
+          column += 1
+          return column if units < count
+          i += size
+        end
+        column < 0 ? 0 : column
+      end
+
+      # Whether the byte at index of text is inside a character, a UTF-8
+      # continuation byte (0x80 to 0xBF).
+      #: (String, Integer) -> bool
+      def self.continuation?(text, index)
+        index >= 0 && index < text.bytesize && (text.getbyte(index).to_i & 0xC0) == 0x80
+      end
+
+      # The text cut to at most limit bytes without splitting a character:
+      # the cut backs past the continuation bytes at the limit, at most
+      # three, the most a character holds after its lead byte, so a cut
+      # of valid text stays valid and a cut of other bytes stays near the
+      # limit.
+      #: (String, Integer) -> String
+      def self.cut(text, limit)
+        return text if text.bytesize <= limit
+        at = limit < 0 ? 0 : limit
+        steps = 0
+        while steps < 3 && at > 0 && continuation?(text, at)
+          at -= 1
+          steps += 1
+        end
+        text.byteslice(0, at).to_s
+      end
+
       # The text without the blanks (NUL, tab to carriage return, space)
       # at either end, read by bytes: String#strip raises ArgumentError on
       # text that is not valid UTF-8, which a command line may hold.
@@ -150,12 +213,12 @@ module Carat
         byte == 0 || byte == 32 || (byte >= 9 && byte <= 13)
       end
 
-      # Names boundary, scalar? and trim in every program that requires this
+      # Names boundary, scalar?, trim, and the UTF-16 and cut helpers in every program that requires this
       # file, which already have them public. Spinel drops a method that
       # nothing in the program names, unless it is the last statement of
       # its module, and then warns that its signature is not applied:
       # carat-gen-config calls only size_at (docs/spinel-notes.md).
-      public_class_method :boundary, :scalar?, :trim
+      public_class_method :boundary, :scalar?, :trim, :offset_of_units, :column_of_units, :continuation?, :cut
     end
   end
 end

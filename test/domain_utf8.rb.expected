@@ -83,4 +83,32 @@ ok   a four-byte character counts two
 ok   a stray continuation byte counts one
 ok   a truncated four-byte sequence counts one per byte
 ok   a lead byte F5 counts one per byte
-domain_utf8: 85 passed, 0 failed
+ok   zero units is the start
+ok   ASCII
+ok   the end of the text
+ok   past the end
+ok   negative
+ok   after a two-byte character
+ok   after a four-byte character, two units
+ok   inside a four-byte character
+ok   a stray continuation byte is one unit
+ok   a lone lead byte F0 is one unit
+ok   a lone lead byte FC is one unit
+ok   an empty text
+ok   ASCII
+ok   after a four-byte character
+ok   the second unit of a four-byte character
+ok   a stray continuation byte is one unit
+ok   a lone lead byte F0 is one unit
+ok   one past the text
+ok   a text within the limit
+ok   ASCII cut
+ok   a cut inside a two-byte character backs off
+ok   a cut after a character
+ok   a cut inside a four-byte character backs off
+ok   a zero limit
+ok   the lead of a two-byte character
+ok   the continuation of a two-byte character
+ok   past the text
+ok   ASCII
+domain_utf8: 113 passed, 0 failed
