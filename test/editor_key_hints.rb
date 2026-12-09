@@ -325,6 +325,7 @@ module EditorKeyHintsTest
     h = session("keymap.group <leader>w", 24, "", 0)
     t.assert_equal(".caratrc:1: keymap.group takes keys and a name", h.assembly.config_errors[0].to_s, "a group line without a name is reported")
 
+    # Scenario "A disabled plugin's group name is gone".
     # A group name a plugin gave goes with the plugin: remove_owner drops
     # it, a name the configuration gave stays, and a prefix both named
     # keeps the configuration's.

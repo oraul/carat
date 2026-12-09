@@ -197,6 +197,7 @@ module DomainKeymapTest
     ], checked_config.report, "checked loading reports unknown actions and malformed keys with the file and line")
     t.assert_equal([:match, :none, :match], [checked.lookup(:normal, codes("j")).kind, checked.lookup(:normal, codes("zq")).kind, checked.lookup(:normal, codes("zz")).kind], "the refused binding is not added and the others are")
 
+    # Scenario "A two-key completion line is reported".
     # The completion layer answers a single key (HandleKey looks the key up
     # alone), so a keymap.completion line of several keys is reported with
     # its file and line and left out; a single key goes in.

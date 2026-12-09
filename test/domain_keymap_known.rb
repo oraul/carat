@@ -23,6 +23,7 @@ module DomainKeymapKnownTest
   def self.main
     t = Carat::Testing.new("domain_keymap_known")
 
+    # Scenario "An unknown pick action is unbound".
     # A keymap.pick or keymap.reading line binds only when its action
     # passes the check add_checked makes, so a line reported as an unknown
     # action is not bound as well; key sequences and known actions bind.

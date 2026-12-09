@@ -260,6 +260,7 @@ module EditorVisualTest
     h.type("vl<Esc>")
     t.assert_true(!h.buffer.modified?, "visual mode alone does not modify the buffer")
 
+    # Scenario "A paste in visual mode replaces the selection".
     # A paste in a visual mode replaces the selection by its text, as P does
     # and in one undo step, whatever the kind of the selection, and leaves
     # the registers alone: the yank before it is still what p puts.

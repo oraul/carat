@@ -186,6 +186,7 @@ module EditorNormalTest
     h.type("q")
     t.assert_equal("✖ E223: Recursive mapping", h.message_row, "a self-referencing remap stops")
 
+    # Scenario "Waiting keys come before a paste".
     # The keys waiting when a paste begins are resolved before its first
     # character, so the text does not come before them: with jk bound in
     # insert mode, j typed and then "x" pasted, j is inserted first.

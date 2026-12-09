@@ -115,6 +115,7 @@ module EditorInsertTest
     h.type("<Esc>u")
     t.assert_equal(["ab"], h.lines, "paste: the undo takes the paste back")
 
+    # Scenario "A paste in normal mode is one undo step".
     # In normal mode the text is put after the cursor, as p puts charwise
     # text, in one undo step, the cursor on its last character; it is text,
     # never keys, so no command runs.

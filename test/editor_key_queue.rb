@@ -46,6 +46,7 @@ module EditorKeyQueueTest
   def self.main
     t = Carat::Testing.new("editor_key_queue")
 
+    # Scenario "A timeout at broken keys fires the bound prefix".
     # Rows are [label, [configuration lines, keys, timeouts], [row, column,
     # selected label, mode]].
     t.cases([

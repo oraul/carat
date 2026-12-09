@@ -15,6 +15,8 @@ module DomainKeymapValuesTest
   def self.main
     t = Carat::Testing.new("domain_keymap_values")
 
+    # Scenario "A sequence with an unknown name is reported at load".
+    # Scenario "A sequence with the leader is expanded".
     # A value that is no action name is a key sequence to replay: it is
     # parsed with the leader when the line is applied, an unknown name is
     # reported with the file and line at load, and the sequence is stored

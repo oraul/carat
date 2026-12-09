@@ -10,6 +10,7 @@ module DomainKeymapScopesTest
   def self.main
     t = Carat::Testing.new("domain_keymap_scopes")
 
+    # Scenario "A plugin's keymap.pick line is reported".
     # Only the configuration's lines bind in the scopes of a pick list and
     # a reading view, so a plugin's keymap.pick or keymap.reading line is
     # reported as keymap.leader is, and its keymap.normal line still binds.

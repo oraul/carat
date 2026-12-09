@@ -140,6 +140,7 @@ module EditorLeaderTest
     h.wait
     t.assert_equal([[[0, 0], true, true], [0, 1], 0, -1], [waiting, h.cursor, hover.float_id, h.state.tab.floats.index_of(shown)], "A timeoutlen binding closes the hover: the float stays while leader w waits and closes when the binding moves the cursor")
 
+    # Scenario "A key that breaks a sequence keeps the bound prefix".
     # A key that breaks a sequence keeps the longest bound prefix before it,
     # as Vim does: with a bound beside ajk, typing a, j, Q fires a (down one
     # line), then j runs again as a key (down another), and Q is unbound.
