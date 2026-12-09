@@ -138,28 +138,6 @@ module Carat
         modified_buffer
       end
 
-      # The first listed file buffer, nil when the list holds none.
-      #: () -> Buffer?
-      def first_file
-        i = 0
-        while i < buffers.length
-          return buffer_at(i) unless buffer_at(i).tabless?
-          i += 1
-        end
-        nil
-      end
-
-      # The last listed file buffer, nil when the list holds none.
-      #: () -> Buffer?
-      def last_file
-        i = buffers.length - 1
-        while i >= 0
-          return buffer_at(i) unless buffer_at(i).tabless?
-          i -= 1
-        end
-        nil
-      end
-
       # Shows target to the user: focuses the first window that shows it,
       # in its tab page, or shows it in the current window.
       #: (Buffer) -> void

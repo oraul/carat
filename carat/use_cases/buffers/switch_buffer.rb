@@ -69,8 +69,11 @@ module Carat
         elsif request.target == :tab
           found = @buffers.file_at(request.count)
           return Outcome.none if found.nil?
-        elsif request.target == :first || request.target == :last
-          found = request.target == :first ? @buffers.first_file : @buffers.last_file
+        elsif request.target == :first
+          found = @buffers.file_at(1)
+          return Outcome.failure(E85) if found.nil?
+        elsif request.target == :last
+          found = @buffers.file_at(@buffers.file_count)
           return Outcome.failure(E85) if found.nil?
         else
           found = @buffers.step_from(current, request.steps)
