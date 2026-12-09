@@ -438,11 +438,11 @@ config-current:
 	fi; \
 	echo "config-current: $(GENERATED) match config/"
 
-## tools-test: test the shell tools in temporary repositories: tools/ci_scope.sh, tools/spinel_warnings.sh (on the build targets with a stub toolchain), tools/metrics.sh, tools/open_pr.sh, tools/agent_guard.sh, tools/docs_lint.sh, tools/new.sh, tools/spec_validate.sh, every gate of tools/gates.sh, passing and refusing, and tools/workflow_test.sh
+## tools-test: test the shell tools in temporary repositories: tools/ci_scope.sh, tools/spinel_warnings.sh (on the build targets with a stub toolchain), tools/metrics.sh, tools/open_pr.sh, tools/agent_guard.sh, tools/docs_lint.sh, tools/new.sh, tools/spec_validate.sh, tools/scan_text.sh and tools/rules.sh (the one scanner and its rules), tools/pr_scan.sh (the pull request scan), every gate of tools/gates.sh, passing and refusing, and tools/workflow_test.sh
 tools-test:
 	sh tools/tools_test.sh
 
-## docs-lint: check the documents agents read (tools/docs_lint.sh): CLAUDE.md within 4 KiB, each agent file within 8 KiB, docs/architecture.md within its budget, no URL, email, session id, or model name, no hard-wrapped pull request text, and no backticked path that does not exist, no numbered section reference to docs/architecture.md
+## docs-lint: check the documents agents read (tools/docs_lint.sh): CLAUDE.md within 4 KiB, each agent file within 8 KiB, docs/architecture.md within its budget, no URL, email, secret, session id, or model name, each lane queue within its budget and shape, no hard-wrapped pull request text, and no backticked path that does not exist, no numbered section reference to docs/architecture.md
 docs-lint:
 	sh tools/docs_lint.sh
 
