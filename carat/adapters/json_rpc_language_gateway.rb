@@ -1146,9 +1146,9 @@ module Carat
         from = -1
         to = -1
         if part.is_a?(String) && !part.to_s.empty?
-          found = text.byteindex(part.to_s)
-          unless found.nil?
-            from = found.to_i
+          found = label_offset(text, parameters, index, part.to_s)
+          if found >= 0
+            from = found
             to = from + part.to_s.bytesize
           end
         elsif part.is_a?(Array) && part.length == 2 && Json.element(part, 0).is_a?(Integer) && Json.element(part, 1).is_a?(Integer)
@@ -1161,6 +1161,29 @@ module Carat
         else
           ask.keep(text.byteslice(0, from).to_s, text.byteslice(from, to - from).to_s, text.byteslice(to, text.bytesize - to).to_s)
         end
+      end
+
+      # The byte offset of the string label of parameter index in the
+      # signature's text, searched after the opening parenthesis and after
+      # the labels of the parameters before it, so a parameter named like
+      # the method or like an earlier one is found in its own place; -1
+      # when it is not there.
+      #: (String, untyped, Integer, String) -> Integer
+      def label_offset(text, parameters, index, label)
+        open = text.byteindex("(")
+        from = open.nil? ? 0 : open.to_i + 1
+        k = 0
+        while k < index
+          earlier = Json.field(Json.element(parameters, k), "label")
+          if earlier.is_a?(String) && !earlier.to_s.empty? && from <= text.bytesize
+            at = text.byteindex(earlier.to_s, Domain::Utf8.boundary(text, from))
+            from = at.to_i + earlier.to_s.bytesize unless at.nil?
+          end
+          k += 1
+        end
+        return -1 if from > text.bytesize
+        found = text.byteindex(label, Domain::Utf8.boundary(text, from))
+        found.nil? ? -1 : found.to_i
       end
 
       # The value as an index into a list of count items, -1 when it is

@@ -11,6 +11,11 @@ ok   the answer moves the mark to the second parameter, given as offsets
 ok   an inner call is followed
 ok   closing the inner call follows the outer one again
 ok   closing the call closes the float
+ok   a parameter whose name is in the method name is marked in the parameter list
+ok   a second parameter named like the first is marked after the first
+ok   a label found nowhere after the parenthesis marks nothing
+ok   an in-range activeSignature chooses that signature and its active parameter
+ok   a server that crashes with a signature request in flight is waited on no more
 ok   Esc leaves insert mode and closes the float
 ok   another row closes the float
 ok   erasing the parenthesis closes the float
@@ -25,4 +30,4 @@ ok   an unanswered request is cancelled after two seconds and waits no more
 ok   escape sequences are dropped, the label capped, and offsets past it mark nothing
 ok   no escape reaches the screen
 ok   The signature and the peek fit a narrow screen: a long label is 34 columns at 40, cut inside its border with the mark
-adapters_signature: 27 passed, 0 failed
+adapters_signature: 32 passed, 0 failed
