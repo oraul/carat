@@ -123,6 +123,7 @@ module Carat
       # @rbs @published: Array[String]
       # @rbs @items: Array[untyped]
       # @rbs @resolvers: Array[String]
+      # @rbs @followed: String
       # @rbs @inside: Array[String]
       # @rbs @escaped: Array[String]
 
@@ -168,6 +169,7 @@ module Carat
         @items = []
         @resolvers = [""]
         @resolvers.clear
+        @followed = ""
         @inside = [""]
         @inside.clear
         @escaped = [""]
@@ -442,6 +444,7 @@ module Carat
       # whether the slot changed.
       #: (Domain::LanguageServer?) -> bool
       def show(server)
+        @followed = server.nil? ? "" : server.language
         @slots.clear_progress(@clock.now) if server.nil? || server.state != :indexing
         return @slots.set_lsp("", :none, 0) if server.nil?
         @slots.set_lsp(server.name, server.state, server.percent)
@@ -1279,7 +1282,8 @@ module Carat
       end
 
       # A work-done progress report: begin and end count the reports that
-      # run, and the percent is the last one given.
+      # run, and the percent is the last one given. The bar shows only the
+      # reports of the server it follows (show).
       #: (Domain::LanguageServer, untyped) -> void
       def progress(server, value)
         return unless value.is_a?(Hash) && server.running?
@@ -1288,14 +1292,14 @@ module Carat
         title = Json.field(value, "title")
         message = Json.field(value, "message")
         given = percent.is_a?(Integer) || percent.is_a?(Float) ? bounded(percent.to_i, 0, 100) : -1
-        @slots.set_progress(kind == "begin" && title.is_a?(String) ? title.to_s : "", message.is_a?(String) ? message.to_s : "", given, @clock.now) unless kind == "end"
+        @slots.set_progress(kind == "begin" && title.is_a?(String) ? title.to_s : "", message.is_a?(String) ? message.to_s : "", given, @clock.now) if kind != "end" && server.language == @followed
         if kind == "begin"
           server.tasks = server.tasks + 1
           server.percent = 0
         elsif kind == "end"
           server.tasks = server.tasks - 1 if server.tasks > 0
         end
-        server.percent = bounded(percent.to_i, 0, 100) if percent.is_a?(Integer) || percent.is_a?(Float)
+        server.percent = given if given >= 0
         server.state = server.tasks > 0 ? :indexing : :ready
       end
 
