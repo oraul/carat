@@ -4,7 +4,7 @@
 # live entries fixed. tools/tools_test.sh runs every group as a case.
 # Usage: sh tools/backlog_sweep_test.sh [GROUP...]   with no group, every group runs;
 # groups: delivered-list, editor-state-comment, bin-requires, buffer-blanks, readme-node,
-# accounted-2, gateway-comments, gateway-tidy, gateway-split, accounted-3, slab-moved, diagnostics-moved, state-file-moved, image-viewer-deferred, copies-tab-width, copies-clamp
+# accounted-2, gateway-comments, gateway-tidy, gateway-split, accounted-3, slab-moved, diagnostics-moved, state-file-moved, image-viewer-deferred, copies-tab-width, copies-clamp, copies-digits
 # Run from anywhere; paths come from this file's place and the groups read
 # this repository.
 set -u
@@ -254,7 +254,20 @@ group_copies_clamp() {
   done
 }
 
-groups=${*:-delivered-list editor-state-comment bin-requires buffer-blanks readme-node accounted-2 gateway-comments gateway-tidy gateway-split accounted-3 slab-moved diagnostics-moved state-file-moved image-viewer-deferred copies-tab-width copies-clamp}
+# The digit test of the ex handlers has one owner, ExHandler.digits?.
+group_copies_digits() {
+  has "copies-digits: ExHandler holds the digit test" carat/use_cases/ex/ex_handler.rb 'def self.digits?(text)'
+  for f in tab_command_handler buffer_command_handler history_command_handler; do
+    lacks "copies-digits: $f keeps no digit test of its own" carat/use_cases/ex/$f.rb 'def digits?('
+    lacks "copies-digits: $f keeps no class digit test of its own" carat/use_cases/ex/$f.rb 'def self.digits?('
+    lacks "copies-digits: $f asks no handler but ExHandler" carat/use_cases/ex/$f.rb 'HistoryCommandHandler.digits?'
+  done
+  has "copies-digits: the tab handler asks ExHandler" carat/use_cases/ex/tab_command_handler.rb 'ExHandler.digits?('
+  has "copies-digits: the buffer handler asks ExHandler" carat/use_cases/ex/buffer_command_handler.rb 'ExHandler.digits?('
+  has "copies-digits: the history handler asks ExHandler" carat/use_cases/ex/history_command_handler.rb 'ExHandler.digits?('
+}
+
+groups=${*:-delivered-list editor-state-comment bin-requires buffer-blanks readme-node accounted-2 gateway-comments gateway-tidy gateway-split accounted-3 slab-moved diagnostics-moved state-file-moved image-viewer-deferred copies-tab-width copies-clamp copies-digits}
 for g in $groups; do
   case $g in
     delivered-list) group_delivered_list ;;
@@ -273,6 +286,7 @@ for g in $groups; do
     image-viewer-deferred) group_image_viewer_deferred ;;
     copies-tab-width) group_copies_tab_width ;;
     copies-clamp) group_copies_clamp ;;
+    copies-digits) group_copies_digits ;;
     *) echo "unknown group: $g"; exit 2 ;;
   esac
 done
