@@ -216,7 +216,7 @@
 - [x] 4.62 Close "Backlog entries resolved by tabs-only-dot remain listed": the groom, the findings files, and the folded headings of the entry went with the v1 removal (2573b13, #343) and the one backlog file docs/backlog.md with the split of the backlog (fa889a34, #278) [sprint 3] (gone: test -e docs/backlog.md)
 - [x] 4.63 Close "Findings file for tabs-only-dot repeats the scenario-title entry": the groom, the findings files, and the folded headings of the entry went with the v1 removal (2573b13, #343) and the one backlog file docs/backlog.md with the split of the backlog (fa889a34, #278) [sprint 3] (gone: test -e docs/backlog.md)
 - [x] 4.64 Close "Diagnostic columns are UTF-16 units": FramePresenter reads the column through utf16_index, so a column in UTF-16 units reaches the code point it names [sprint 3] (gone: ! grep -q -F 'utf16_index(decoded, diagnostic.col)' carat/adapters/frame_presenter.rb)
-- [x] 4.65 Close "Duplicate file finder path sanitizing entries after the fold": the finder's path entry stands once in docs/backlog/carat/plugins/finder/plugin.rb.md (the security Low line), so the duplicates the entry lists are gone with docs/backlog.md [sprint 3] (gone: test "$(grep -c -F 'still show the listed path without sanitizing it' docs/backlog/carat/plugins/finder/plugin.rb.md)" != 1)
+- [x] 4.65 Close "Duplicate file finder path sanitizing entries after the fold": the finder's path entry moved whole into sweep eight's sprint file with the backlog file it stood in, so no entry of it is left in docs/backlog [sprint 3] (gone: grep -r -F 'still show the listed path without sanitizing it' docs/backlog)
 
 ## 5. The Makefile (sprint task 4)
 
