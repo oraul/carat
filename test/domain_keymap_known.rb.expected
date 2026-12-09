@@ -1,3 +1,4 @@
-ok   an empty line has no characters
-ok   a word counts its characters
-domain_keymap_known: 2 passed, 0 failed
+ok   a pick list's keymap binds the known action and the sequence, not the unknown action
+ok   a reading view's keymap binds its own lines the same way
+ok   a none line unbinds and a refused later line leaves the earlier binding
+domain_keymap_known: 3 passed, 0 failed

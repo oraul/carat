@@ -63,38 +63,27 @@ module Carat
       # hostile binding of a million keys would overflow the stack.
       MAX_KEYS = 64
 
-      # The keymap of a pick list's buffer: the configuration's
-      # keymap.pick lines bound in normal mode, in order, so a later line
-      # wins and "none" removes a binding, with <leader> from the
-      # configuration. A line that does not bind is skipped here;
-      # add_checked notes it.
-      #: (Config) -> Keymap
-      def self.pick_from(config)
-        scoped_from(config, PICK)
-      end
-
-      # The keymap of a reading view's buffer: the configuration's
-      # keymap.reading lines, bound as pick_from binds its lines.
-      #: (Config) -> Keymap
-      def self.reading_from(config)
-        scoped_from(config, READING)
-      end
-
-      # The keymap of a buffer's own scope: the lines of the scope bound in
-      # normal mode, in order, with <leader> from the configuration.
-      #: (Config, String) -> Keymap
-      def self.scoped_from(config, scope)
-        keymap = Keymap.new
+      # Binds the configuration's lines of a scope, PICK or READING, in
+      # normal mode, in order, so a later line wins and "none" removes a
+      # binding, with <leader> from the configuration: the keymap of a pick
+      # list's buffer or of a reading view's, which no editor mode shares.
+      # A line that does not bind is skipped, and so is one whose action
+      # name known does not hold, as add_checked refuses it and notes it.
+      #: (Config, String, Hash[String, bool]) -> void
+      def add_scoped(config, scope, known)
         leader = config.leader
         i = 0
         n = config.count
         while i < n
           line = config.line_at(i)
           words = line.words
-          keymap.bind_text(Mode::NORMAL, words[0].to_s, words[1].to_s, leader, "", config.shipped?(line)) if line.scope == "keymap" && line.name == scope && words.length == 2
+          if line.scope == "keymap" && line.name == scope && words.length == 2
+            value = words[1].to_s
+            refused = Keymap.action_name?(value) && !known.key?(value)
+            bind_text(Mode::NORMAL, words[0].to_s, value, leader, "", config.shipped?(line)) unless refused
+          end
           i += 1
         end
-        keymap
       end
 
       # Builds a keymap from keymap lines, as a plugin gives them for its
@@ -175,7 +164,7 @@ module Carat
         value = words[1].to_s
         return "unknown action #{value}" if check && Keymap.action_name?(value) && !known.key?(value)
         # A pick or reading line is checked on a keymap of its own and bound
-        # only by pick_from or reading_from, never in an editor mode.
+        # only by add_scoped, never in an editor mode.
         return Keymap.new.bind_text(mode, words[0].to_s, value, leader, owner, builtin) if scoped
         bind_text(mode, words[0].to_s, value, leader, owner, builtin)
       end

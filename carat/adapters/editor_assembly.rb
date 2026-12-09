@@ -504,7 +504,7 @@ module Carat
         @write_quit_all = UseCases::WriteQuitAll.new(save_all: @save_all, quit_all: @quit_all)
         @highlight_view = UseCases::HighlightView.new(syntax: @plugins.syntax)
         @format_docs = UseCases::FormatDocs.new(syntax: @plugins.syntax)
-        @reading_keymap = Domain::Keymap.reading_from(value)
+        @reading_keymap = Domain::Keymap.new
         @format_reading = UseCases::FormatReading.new(format_docs: @format_docs, terminal: terminal)
         @toggle_reading = UseCases::ToggleReading.new(buffers: @buffers, format_reading: @format_reading, locked: Domain::Messages.reading_locked(leader), keymap: @reading_keymap)
         @reading_rebuild = ReadingRebuild.new(state: @state, tasks: tasks, format_reading: @format_reading)
@@ -518,7 +518,7 @@ module Carat
         @request_definition = UseCases::RequestDefinition.new(definition: @definition)
         @open_definition_float = UseCases::OpenDefinitionFloat.new(open_float: @open_float)
         @visit_target = UseCases::VisitTarget.new(definition: @definition, buffers: @buffers, files: files, probe_path: @probe_path, open_file: @open_file, resolve_inside: @resolve_inside, open_definition_float: @open_definition_float)
-        @pick_keymap = Domain::Keymap.pick_from(value)
+        @pick_keymap = Domain::Keymap.new
         @show_definition = UseCases::ShowDefinition.new(definition: @definition, files: files, close_float: @close_float, visit_target: @visit_target, open_definition_float: @open_definition_float, pick_keymap: @pick_keymap)
         @land_on_heading = UseCases::LandOnHeading.new
         @choose_definition = UseCases::ChooseDefinition.new(definition: @definition, close_float: @close_float, visit_target: @visit_target, land_on_heading: @land_on_heading)
@@ -618,7 +618,10 @@ module Carat
         UseCases::CommandLineCompleteHandler.register(@actions, complete_command_line: @complete_command_line)
         UseCases::PluginActionHandler.register(@actions, plugins: @plugins)
 
-        @keymap.add_checked(value, known_actions)
+        known = known_actions
+        @keymap.add_checked(value, known)
+        @pick_keymap.add_scoped(value, Domain::Keymap::PICK, known)
+        @reading_keymap.add_scoped(value, Domain::Keymap::READING, known)
         problems = value.report
         i = 0
         while i < problems.length
