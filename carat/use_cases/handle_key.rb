@@ -449,7 +449,7 @@ module Carat
               report(state, @insert_text.call(state, text))
               @show_completion.call(state, true)
               @refreshed = true
-              @request_signature.call(state) if code == 40 || code == 44
+              @request_signature.call(state) if code == Domain::Key::OPEN_PAREN || code == Domain::Key::COMMA
             else
               @command_line.call(state, text)
             end

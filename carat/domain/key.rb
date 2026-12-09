@@ -12,6 +12,9 @@ module Carat
       SPACE = 32
       BS = 127
       CTRL_H = 8
+      OPEN_PAREN = 40
+      COMMA = 44
+      COLON = 58
 
       SPECIAL = 0x110000
       UP = SPECIAL + 1

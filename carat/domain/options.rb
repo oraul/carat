@@ -3,6 +3,7 @@ require_relative "icons"
 require_relative "config"
 require_relative "rc_value"
 require_relative "utf8"
+require_relative "key"
 require_relative "display_width"
 require_relative "border_style"
 require_relative "default_config"
@@ -237,7 +238,7 @@ module Carat
         at = listchar_value(text, key)
         return 0 if at < 0
         i = 0
-        while at < n && text.getbyte(at) != 44
+        while at < n && text.getbyte(at) != Key::COMMA
           size = Utf8.size_at(text, at, n)
           if i == slot
             code = Utf8.code_at(text, at, size)
@@ -501,7 +502,7 @@ module Carat
       def item_stop(text, start)
         n = text.bytesize
         stop = start
-        stop += 1 while stop < n && text.getbyte(stop) != 44
+        stop += 1 while stop < n && text.getbyte(stop) != Key::COMMA
         stop
       end
 
@@ -510,7 +511,7 @@ module Carat
       #: (String, Integer, Integer) -> Integer
       def item_colon(text, start, stop)
         colon = start
-        colon += 1 while colon < stop && text.getbyte(colon) != 58
+        colon += 1 while colon < stop && text.getbyte(colon) != Key::COLON
         colon
       end
 
