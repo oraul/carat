@@ -521,6 +521,48 @@ The 21 entries and their tasks:
 - holder_of repeats node_at's walk at carat/domain/keymap.rb:211 (sprint-28 sweep quality, note 5): 9.22
 - name_group repeats bind_text's notation parse, empty-key, and MAX_KEYS checks (keymap.rb:165-168) at carat/domain/keymap.rb:283 (sprint-32 sweep quality, note 9): 9.23
 
-## Sprint tasks 9 and 10
+## Sprint task 9: the buffer list
 
-The buffer list (10.1) and the benchmark runner (11.1) are each one task now (HandleKey, CLAUDE.md, and the keymap, sprint tasks 6 to 8, are applied above). Their triage reads each file's entries against main at the delivery (the sprint file's Where lines are the lines at planning, 522f852), and the sprint's other notes bind it: the general backlog's entries tied to one file may move to that file's backlog; the v1-records row of tools/workflow_test.sh and its case in tools/tools_test.sh were renamed by the plan itself (b3bbba4e), so the CLAUDE.md theme leaves them; the Makefile theme updated the open note of docs/spinel-notes.md on build/carat.rbs.
+The 17 entries of the buffer list's backlog were planned whole into the sprint file, which is the source of this triage. Their Where lines cite carat/domain/buffer_list.rb at 522f852 (598 lines); at the delivery's base (480a6a3d) it has 627. No entry is gone whole: each is live in code or a duplicate of one that is; the architecture and map lines the first entries name are gone with the rewrite by group (docs/architecture.md holds no BufferList text and the map names no method), so no text of theirs is left to fix.
+
+Live, 14 entries in 15 tasks, each test first, by a new test file of its own or one group of tools/backlog_sweep_test.sh that fails before its fix:
+
+- 10.2, "BufferList keeps any_modified? and number_of with no production caller": both go with their signatures; the rows ask `modified_buffer.nil?` and `index_of`. Group buffer-list-dead.
+- 10.3, "BufferList#first_unsaved takes a boolean flag argument": `first_unsaved` takes no argument and is QuitAll's walk. Every way Quit reaches it with has the current buffer checked or lost already (`:q` refused it, `:q!` and the written ways skip it), and the other windows of its tab page show side windows, so what the flag chose is `hidden_modified` and Quit asks that. Group buffer-list-flag.
+- 10.4, "BufferList#step_from is hard to verify and exposes file_count for it": a private `file_indices` gathers the places of the file buffers once and `step_from` indexes them modulo their count from the target's place, with no sentinel walk; a target with no tab counts as standing before the next file buffer. `file_count` stays public, which the entry's own outline allows, since `tab_row?` and the tab bar count file buffers with it. Three rows added to the stepping table (from a scratch buffer, back, and wrapping). Group buffer-list-step.
+- 10.5, "Closing a tab page's last window keeps its hidden slots' views" (10.17 is its second record): `close_window` releases the buffers the hidden slots of the tab page keep when it removes the page, after the shown buffer as `close_tab` does, so `:q` or `:close` on the only window of a page with a hidden sidebar leaves no scratch buffer listed and unshown. test/editor_slots_close.rb holds the rows; its `:tabclose` row is the control that passed already.
+- 10.6, "BufferList's comments and hand_tab's guards predate unlisted buffers", with the comment half of "BufferList's comments call its unlisted buffers listed, and the unsaved rule has ten copies": the class comment and those of `for_path`, `with_id`, `scratch_for`, and OpenFile say buffers listed or not. The modified guard of `hand_tab` goes: both callers refuse a modified left with E37 before they walk (WalkJumps through its saved jump list, VisitTarget directly), so it can never hold, and the comment states that. A domain table holds each remaining guard, the two orders of the reorder, and a target or a left out of the list. Group buffer-list-comments.
+- 10.7, "first_file and last_file are one scan written twice": both go, SwitchBuffer asks `file_at(1)` and `file_at(file_count)` in a branch each, with no ternary re-testing the target. Group buffer-list-first-last.
+- 10.8, the second half of the ten-copies entry: `Buffer#unsaved?` is modified and not a scratch buffer, and every site asks it: WalkJumps, VisitTarget, Quit (twice), SaveAll, SwitchBuffer, ListBuffers (twice), WindowRequests, TabList (twice), and BufferList (twice). Delete's E89 is left, since :bd of a scratch buffer is another rule. test/domain_buffer_unsaved.rb holds the rows.
+- 10.9, "BufferList decides reuse twice, and :e and :x ignore the scratch rule", the second half: `:e` and `:x` ask `unsaved?`. `:e` was refused with E37 over an edited scratch buffer under `nohidden` and `:x` tried to write it; the default `option.hidden` hid the first. test/editor_cmdline_scratch.rb holds the rows.
+- 10.10, the first half: `load` and `enter` decide the reuse of the empty buffer in one private `reuses?(old, target)`. Group buffer-list-reuse.
+- 10.11, "BufferList#enter duplicates the jump guard of Window#record_jump": `enter` calls `current.record_jump unless reuses?(old, target)`, the guard on the buffer's number being record_jump's. test/editor_jumps.rb is the proof it stays green. Group buffer-list-jump.
+- 10.12, "lone_file_window? reads only the tab page yet lives on BufferList (sprint-13 quality)" (10.18 is the entry of the per-window evaluation): `TabPage#lone_file_window?` answers the rule; `close_windows_of` asks it once per tab page, DeleteBuffer asks the current page, and Quit asks it with the current window not a scratch window, which is what `beside_side_windows?` restated, so that method goes with BufferList's. test/domain_tab_page_lone.rb holds the rows.
+- 10.13, "BufferList#withdraw saves a cursor no one reads (sprint-13 quality)": the `remember` goes, `show` and `restore` stay. Group buffer-list-withdraw.
+- 10.14, "close_tab walks the tab page's slots twice" (10.19 is the entry on `drop_slot_folds` being public and its loop repeating): a private `kept_views(page)` drops the folds of each kept slot's view window and answers their buffers, and `close_tab` and `close_window` both use it, so `drop_slot_folds` and the second walk go; `TabList#drop_kept` clears slots over every tab page for one buffer and keeps its loop. Group buffer-list-slots.
+- 10.15, "Carat/domain/undo_tree.rb (sprint-20 sweep quality, buffer_list.rb:382,)": of the four helpers it names, `drop_slot_folds` is 10.14's; `head_of` of UndoTree, `handler_at` of ExTable, and `scroll_folded` of Window move below `private`, a private section added to the last two, and the three test rows that read `head_of` use `redo_path`, which answers the same. The map names no method of them. Group buffer-list-private.
+- 10.16, "A buffer opened before a working directory change resolves against a later base": a buffer carries the directory it was opened in (`Buffer#opened_in`, "" when none), OpenFile sets it from the files port's working directory, and `note_recent` resolves against it before the list's base, so a buffer shown again after the change keeps the path it had. The editor still has no `:cd`, so the row moves the files double's directory, as the entry says. test/editor_recent_base.rb.
+
+The 17 entries and their tasks:
+
+- BufferList keeps any_modified? and number_of with no production caller: 10.2
+- BufferList#first_unsaved takes a boolean flag argument: 10.3
+- BufferList#step_from is hard to verify and exposes file_count for it: 10.4
+- Closing a tab page's last window keeps its hidden slots' views: 10.5
+- BufferList's comments and hand_tab's guards predate unlisted buffers: 10.6
+- first_file and last_file are one scan written twice: 10.7
+- BufferList's comments call its unlisted buffers listed, and the unsaved rule has ten copies: 10.6, 10.8
+- BufferList decides reuse twice, and :e and :x ignore the scratch rule: 10.9, 10.10
+- BufferList#enter duplicates the jump guard of Window#record_jump (`jump-motions` quality advisory): 10.11
+- lone_file_window? is evaluated once per window instead of once per tab page: 10.18
+- lone_file_window? reads only the tab page yet lives on BufferList (sprint-13 quality): 10.12
+- BufferList#withdraw saves a cursor no one reads (sprint-13 quality): 10.13
+- close_tab walks the tab page's slots twice: 10.14
+- Carat/domain/undo_tree.rb (sprint-20 sweep quality, buffer_list.rb:382,): 10.15
+- A buffer opened before a working directory change resolves against a later base: 10.16
+- close_window, when it removes a tab page with its at carat/domain/buffer_list.rb:402 (sprint-30 sweep quality, note 21): 10.17
+- drop_slot_folds is public but used only inside BufferList, and at carat/domain/buffer_list.rb:416 (sprint-30 sweep quality, note 23): 10.19
+
+## Sprint task 10
+
+The benchmark runner (11.1) is one task now (the buffer list, sprint task 9, is applied above). Its triage reads the file's entries against main at the delivery (the sprint file's Where lines are the lines at planning, 522f852), and the sprint's other notes bind it: the general backlog's entries tied to one file may move to that file's backlog; the v1-records row of tools/workflow_test.sh and its case in tools/tools_test.sh were renamed by the plan itself (b3bbba4e), so the CLAUDE.md theme leaves them; the Makefile theme updated the open note of docs/spinel-notes.md on build/carat.rbs.
