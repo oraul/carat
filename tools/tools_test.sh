@@ -2352,6 +2352,7 @@ expect "backlog sweep: the readerless-doc group passes" 0 '^ok   backlog sweep: 
 expect "backlog sweep: the constructor-exemption group passes" 0 '^ok   backlog sweep: constructor-exemption$' sh "$here/backlog_sweep_test.sh" constructor-exemption
 expect "backlog sweep: the stack-node group passes" 0 '^ok   backlog sweep: stack-node$' sh "$here/backlog_sweep_test.sh" stack-node
 expect "backlog sweep: the doctor-spinel-doctor group passes" 0 '^ok   backlog sweep: doctor-spinel-doctor$' sh "$here/backlog_sweep_test.sh" doctor-spinel-doctor
+expect "backlog sweep: the accounted-8 group passes" 0 '^ok   backlog sweep: accounted-8$' sh "$here/backlog_sweep_test.sh" accounted-8
 
 # The reading view sprint's wording test (tools/reading_mermaid_sprint_test.sh): an
 # unknown group is refused, and a directory without the sprint fails each group's cited text.
