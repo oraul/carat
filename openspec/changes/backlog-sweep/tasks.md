@@ -365,7 +365,7 @@
 
 ## 9. The keymap (sprint task 8)
 
-- [ ] 9.1 Account for the 21 entries of keymap.rb.md in this change: close the gone, re-point the live, add the live fixes as tasks of this section [sprint 8] (test: sh tools/backlog_sweep_test.sh accounted-8)
+- [x] 9.1 Account for the 21 entries of keymap.rb.md in this change: close the gone, re-point the live, add the live fixes as tasks of this section [sprint 8] (test: sh tools/backlog_sweep_test.sh accounted-8)
 - [ ] 9.2 Fix "A disabled plugin's group names stay in the keymap": the keymap records the owner of each keymap.group name, and remove_owner drops the names its owner gave, so a prefix the plugin named shows no title over the key hints once the plugin is gone, a name the configuration gave staying [sprint 8] (test: make test-one T=test/editor_key_hints.rb)
 - [ ] 9.3 Fix "A plugin's keymap.pick line is silently ignored": add_lines refuses a keymap.pick or keymap.reading line of a plugin as "a plugin cannot set keymap.pick" (or reading), as keymap.leader is refused, since only the configuration's lines bind in those scopes [sprint 8] (test: make test-one T=test/domain_keymap_scopes.rb)
 - [ ] 9.4 Fix "The pick keymap binds a line refused as an unknown action": Keymap#add_scoped binds a keymap.pick or keymap.reading line only when its action passes the check add_checked makes, so the keymap of a pick list holds no `zq foo.bar`, and the assembly fills its two scoped keymaps after the action table is registered, from the same known table as add_checked [sprint 8] (test: make test-one T=test/domain_keymap_known.rb)
