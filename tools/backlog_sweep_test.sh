@@ -4,7 +4,7 @@
 # live entries fixed. tools/tools_test.sh runs every group as a case.
 # Usage: sh tools/backlog_sweep_test.sh [GROUP...]   with no group, every group runs;
 # groups: delivered-list, editor-state-comment, bin-requires, buffer-blanks, readme-node,
-# accounted-2, gateway-comments, gateway-tidy, gateway-split, accounted-3, slab-moved, diagnostics-moved, state-file-moved, image-viewer-deferred, copies-tab-width, copies-clamp, copies-digits, undo-redo-seq, accounted-4, types-rbs, spinel-moved, toolchain-clean, phony, build-bins, spinel-run, dev-compile, spinel-rev, snapshots-crash, doctor-tools, help-tools-test, makefile-comments, scenario-budgets
+# accounted-2, gateway-comments, gateway-tidy, gateway-split, accounted-3, slab-moved, diagnostics-moved, state-file-moved, image-viewer-deferred, copies-tab-width, copies-clamp, copies-digits, undo-redo-seq, accounted-4, types-rbs, spinel-moved, toolchain-clean, phony, build-bins, spinel-run, dev-compile, spinel-rev, snapshots-crash, doctor-tools, help-tools-test, makefile-comments, scenario-budgets, help-variables
 # Run from anywhere; paths come from this file's place and the groups read
 # this repository.
 set -u
@@ -513,7 +513,29 @@ group_scenario_budgets() {
   has "scenario-budgets: the CI comment names SCENARIO_BUDGETS" .github/workflows/ci.yml 'SCENARIO_BUDGETS'
 }
 
-groups=${*:-delivered-list editor-state-comment bin-requires buffer-blanks readme-node accounted-2 gateway-comments gateway-tidy gateway-split accounted-3 slab-moved diagnostics-moved state-file-moved image-viewer-deferred copies-tab-width copies-clamp copies-digits undo-redo-seq accounted-4 types-rbs spinel-moved toolchain-clean phony build-bins spinel-run dev-compile spinel-rev snapshots-crash doctor-tools help-tools-test makefile-comments scenario-budgets}
+# The Variables line of make help names every variable a target reads, and
+# the check help says every stage, the push's and CI's, not everything a
+# push needs, which is FAST_STAGES.
+group_help_variables() {
+  help=$(env -u MAKEFLAGS -u MFLAGS -u MAKELEVEL make --no-print-directory help 2>&1)
+  vars=$(printf '%s\n' "$help" | grep '^Variables:')
+  for v in ALLOC_BUDGET SCENARIO_BUDGETS SCENARIOS ANALYSIS_ROOTS ANALYSIS_ROUNDS ANALYSIS_MS BASE_METRICS TIME_TOLERANCE S NAME GROUP DIR ACTION SPEC; do
+    case "$vars " in
+      *" $v="*) ;;
+      *) echo "FAIL help-variables (the Variables line does not name $v)"; fail=1 ;;
+    esac
+  done
+  line=$(printf '%s\n' "$help" | grep '^  check ')
+  case $line in
+    *'every stage'*) ;;
+    *) echo "FAIL help-variables (the check help does not say every stage: $line)"; fail=1 ;;
+  esac
+  case $line in
+    *'everything a push needs'*) echo "FAIL help-variables (the check help still says everything a push needs)"; fail=1 ;;
+  esac
+}
+
+groups=${*:-delivered-list editor-state-comment bin-requires buffer-blanks readme-node accounted-2 gateway-comments gateway-tidy gateway-split accounted-3 slab-moved diagnostics-moved state-file-moved image-viewer-deferred copies-tab-width copies-clamp copies-digits undo-redo-seq accounted-4 types-rbs spinel-moved toolchain-clean phony build-bins spinel-run dev-compile spinel-rev snapshots-crash doctor-tools help-tools-test makefile-comments scenario-budgets help-variables}
 for g in $groups; do
   case $g in
     delivered-list) group_delivered_list ;;
@@ -548,6 +570,7 @@ for g in $groups; do
     help-tools-test) group_help_tools_test ;;
     makefile-comments) group_makefile_comments ;;
     scenario-budgets) group_scenario_budgets ;;
+    help-variables) group_help_variables ;;
     *) echo "unknown group: $g"; exit 2 ;;
   esac
 done
