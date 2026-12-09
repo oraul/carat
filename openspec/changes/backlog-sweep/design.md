@@ -434,6 +434,50 @@ The 30 entries and their tasks:
 - step clears the message twice (inside the list_message? branch at carat/use_cases/handle_key.rb:276 (sprint-30 sweep quality, note 9): 7.33
 - the signature trigger compares key codes with the bare numbers at carat/use_cases/handle_key.rb:430 (sprint-32 sweep quality, note 11): 7.34
 
-## Sprint tasks 7 to 10
+## Sprint task 7: CLAUDE.md
 
-CLAUDE.md (8.1), the keymap (9.1), the buffer list (10.1), and the benchmark runner (11.1) are each one task now (HandleKey, sprint task 6, is applied above). Their triage reads each file's entries against main at the delivery (the sprint file's Where lines are the lines at planning, 522f852), and the sprint's other notes bind it: the general backlog's entries tied to one file may move to that file's backlog; the CLAUDE.md theme renames the v1-records row of tools/workflow_test.sh and its case in tools/tools_test.sh; the Makefile theme updates the open note of docs/spinel-notes.md on build/carat.rbs.
+The 22 entries of CLAUDE.md's backlog were planned whole into the sprint file, which is the source of this triage. CLAUDE.md was rewritten in #342 (10934e9b) as 36 lines and 2,757 bytes, 1,339 bytes under its 4,096-byte docs-lint budget: Hard rules, Git, Workflow, and Commands. The file the entries cite (its lines :1 to :319, 30,534 bytes) held the stack, the coding conventions, the sprints, the planner bullets, the status line, and the start inputs, which are now in docs/conventions.md, docs/workflow.md, and docs/architecture.md, or went with the v1 removal (2573b13, #343: docs/goals.md, the closing loop, the periodic review, the run state, build/plan/CHANGE/).
+
+Gone, 16 entries, each by one search that finds nothing at the delivery's base (480a6a3d):
+
+- Text that left CLAUDE.md in #342: the Status line and section 12 (8.8), the concerns citation of section 5.4 (8.9), the start inputs and the rule on tasks of one domain (8.12), the Sprints bullet and its mark (8.14), the planner bullet (8.17), and the CI sentence (8.13).
+- The v1 removal (#343): the periodic review (8.10), docs/backlog.md (8.11), the closing loop (8.18), the push rule and tools/run_state.sh (8.19), and the main session's rules with docs/goals.md (8.22).
+- The size entries (8.7, 8.15, 8.16, 8.21): CLAUDE.md is 2,757 bytes of 4,096, so it holds 1,339 bytes of room against the 9 and 16 the entries cite, and .claude/agents/planner.md is 3,142 of 8,192. The searches test the sizes against 4,096 and 4,000 bytes, and 8,100 for the planner.
+
+Duplicates, 3: the second record of the gate_docs check (8.20, the entry of 8.2) and the two records of the positional constructors (8.23 for the explorer tree, 8.24 for the second record of Carat::Testing, both the entry of 8.4).
+
+Live, 5 entries in 5 tasks, each by one group of tools/backlog_sweep_test.sh that fails before its fix:
+
+- 8.2, "The docs gate keeps two overlapping CLAUDE.md checks" (tools/gates.sh, gate_docs): the code already keeps one cause to one line (`refused` skips the process check after the stricter one), so the entry's second way is taken: the header says a make target or an agent, command, or workflow file added or removed takes no proposal escape and only a changed process file takes the stays escape. It is a comment, no code line, so tools/tools_test.sh needs no new gate case.
+- 8.3, "CLAUDE.md:247: the coding conventions still say shared objects are kept (sprint-22 review quality)": the constructor rule of docs/conventions.md says a shared object is kept in a reader or, for a holder under READERLESS_DIRS (test/lint.rb), recorded in the wiring ledger, which docs/examples.md describes.
+- 8.4, "Carat::Testing.new(name) takes a positional argument although CLAUDE.md lists Carat::Testing at carat/testing.rb:13 (sprint-26 sweep quality, note 54)", which holds a second record merged into it, and the two sweep records of 8.23 and 8.24: test/lint.rb checks the keyword constructor rule for the layer files and records only (carat/testing.rb is in no layer, and carat/plugins/ and carat/plugin_api.rb are skipped), so the entries' second way is taken and the rule states its exemption. Testing.new(name) has 386 call sites in the tests, and the explorer's Tree.new(root, show_hidden, ignore) is built by carat/plugins/explorer/plugin.rb and three tests; keywords there would add a rule where the plugin classes are exempt by lint's own layer test, and the entries name the document as one way.
+- 8.5 and 8.6, "doctor fails without node, while CLAUDE.md Stack (line 213) at Makefile:228 (sprint-30 sweep quality, note 16)": make doctor checks make, git, curl, and node since 5.11, and the README names node since 1.5. What is left is the Stack line of docs/conventions.md, which names the C compiler, make, git, and curl, and the spinel-doctor tool that make toolchain installs and make diagnose runs: the Stack names node, the doctor loop checks spinel-doctor, and its help line and the make table name it.
+
+The 22 entries and their tasks:
+
+- Every agent start receives all of CLAUDE.md: 8.7
+- The roadmap's progress is readable nowhere in one place: 8.8
+- CLAUDE.md cites the wrong architecture section for concerns: 8.9
+- The docs gate keeps two overlapping CLAUDE.md checks: 8.2
+- The docs credit the periodic review with backlog edits it never makes: 8.10
+- Backlog entry for the stale build/carat.rbs drifts from the entry format (docs/backlog.md:5701): 8.11
+- CLAUDE.md lost a rule and misstates the start inputs to fit its budget: 8.12
+- The README and CLAUDE.md still say CI runs every other stage on the pull request: 8.13
+- CLAUDE.md's Sprints bullet omits the beyond-the-sprint mark: 8.14
+- CLAUDE.md sits 9 bytes under its docs budget: 8.15
+- CLAUDE.md and planner.md have no bytes left for review fixes: 8.16
+- The CLAUDE.md planner bullet names only build/plan/CHANGE/: 8.17
+- Process text of the closing loop is absent from CLAUDE.md and docs/goals.md: 8.18
+- Docs drift (sprint-20 review quality, CLAUDE.md:41): 8.19
+- CLAUDE.md:247: the coding conventions still say shared objects are kept (sprint-22 review quality): 8.3
+- gate_docs checks CLAUDE.md twice: at :292 for a target at tools/gates.sh:292 (sprint-26 sweep quality, note 47): 8.20
+- Carat::Testing.new(name) takes a positional argument although CLAUDE.md lists Carat::Testing at carat/testing.rb:13 (sprint-26 sweep quality, note 54): 8.4
+- CLAUDE.md has 16 bytes of room under its docs-lint budget: 8.21
+- The main session's standing rules are prose with no enforcement: 8.22
+- doctor fails without node, while CLAUDE.md Stack (line 213) at Makefile:228 (sprint-30 sweep quality, note 16): 8.5, 8.6
+- positional constructor initialize(root, show_hidden, ignore) though CLAUDE.md requires keyword constructors at carat/plugins/explorer/tree.rb:23 (sprint-32 sweep quality, note 37): 8.23
+- drift between CLAUDE.md and lint: CLAUDE.md lists Carat::Testing among the at carat/testing.rb:13 (sprint-32 sweep quality, note 78): 8.24
+
+## Sprint tasks 8 to 10
+
+The keymap (9.1), the buffer list (10.1), and the benchmark runner (11.1) are each one task now (HandleKey and CLAUDE.md, sprint tasks 6 and 7, are applied above). Their triage reads each file's entries against main at the delivery (the sprint file's Where lines are the lines at planning, 522f852), and the sprint's other notes bind it: the general backlog's entries tied to one file may move to that file's backlog; the v1-records row of tools/workflow_test.sh and its case in tools/tools_test.sh were renamed by the plan itself (b3bbba4e), so the CLAUDE.md theme leaves them; the Makefile theme updated the open note of docs/spinel-notes.md on build/carat.rbs.
