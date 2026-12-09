@@ -392,7 +392,7 @@
 
 ## 10. The buffer list (sprint task 9)
 
-- [ ] 10.1 Account for the 17 entries of buffer_list.rb.md in this change: close the gone, re-point the live, add the live fixes as tasks of this section [sprint 9] (test: sh tools/backlog_sweep_test.sh accounted-9)
+- [x] 10.1 Account for the 17 entries of buffer_list.rb.md in this change: close the gone, re-point the live, add the live fixes as tasks of this section [sprint 9] (test: sh tools/backlog_sweep_test.sh accounted-9)
 - [ ] 10.2 Fix "BufferList keeps any_modified? and number_of with no production caller": any_modified? and number_of go, with their RBS lines, and the tests that read them ask modified_buffer.nil? and the buffer's own index_of [sprint 9] (test: sh tools/backlog_sweep_test.sh buffer-list-dead)
 - [ ] 10.3 Fix "BufferList#first_unsaved takes a boolean flag argument": first_unsaved takes no argument and is QuitAll's walk, and Quit asks hidden_modified when it closes the last file window with :quit already checked [sprint 9] (test: sh tools/backlog_sweep_test.sh buffer-list-flag)
 - [ ] 10.4 Fix "BufferList#step_from is hard to verify and exposes file_count for it": step_from indexes the file buffers' positions, gathered once by a private file_indices, modulo their count from the target's place; file_count stays public, since tab_row? and the tab bar count file buffers with it [sprint 9] (test: sh tools/backlog_sweep_test.sh buffer-list-step)
