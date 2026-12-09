@@ -4,7 +4,7 @@
 # live entries fixed. tools/tools_test.sh runs every group as a case.
 # Usage: sh tools/backlog_sweep_test.sh [GROUP...]   with no group, every group runs;
 # groups: delivered-list, editor-state-comment, bin-requires, buffer-blanks, readme-node,
-# accounted-2, gateway-comments, gateway-tidy, gateway-split, accounted-3, slab-moved
+# accounted-2, gateway-comments, gateway-tidy, gateway-split, accounted-3, slab-moved, diagnostics-moved
 # Run from anywhere; paths come from this file's place and the groups read
 # this repository.
 set -u
@@ -216,7 +216,12 @@ group_slab_moved() {
   moved "slab-moved" docs/backlog/docs/spinel-notes.md.md "Spinel's slab release stalls keys on transparent huge pages"
 }
 
-groups=${*:-delivered-list editor-state-comment bin-requires buffer-blanks readme-node accounted-2 gateway-comments gateway-tidy gateway-split accounted-3 slab-moved}
+# The diagnostics display entry moves to the backlog of carat/domain/diagnostic.rb.
+group_diagnostics_moved() {
+  moved "diagnostics-moved" docs/backlog/carat/domain/diagnostic.rb.md "The diagnostics display leaves out navigation, the full text, and colors"
+}
+
+groups=${*:-delivered-list editor-state-comment bin-requires buffer-blanks readme-node accounted-2 gateway-comments gateway-tidy gateway-split accounted-3 slab-moved diagnostics-moved}
 for g in $groups; do
   case $g in
     delivered-list) group_delivered_list ;;
@@ -230,6 +235,7 @@ for g in $groups; do
     gateway-split) group_gateway_split ;;
     accounted-3) group_accounted_3 ;;
     slab-moved) group_slab_moved ;;
+    diagnostics-moved) group_diagnostics_moved ;;
     *) echo "unknown group: $g"; exit 2 ;;
   esac
 done

@@ -2307,6 +2307,7 @@ expect "backlog sweep: the gateway-tidy group passes" 0 '^ok   backlog sweep: ga
 expect "backlog sweep: the gateway-split group passes" 0 '^ok   backlog sweep: gateway-split$' sh "$here/backlog_sweep_test.sh" gateway-split
 expect "backlog sweep: the accounted-3 group passes" 0 '^ok   backlog sweep: accounted-3$' sh "$here/backlog_sweep_test.sh" accounted-3
 expect "backlog sweep: the slab-moved group passes" 0 '^ok   backlog sweep: slab-moved$' sh "$here/backlog_sweep_test.sh" slab-moved
+expect "backlog sweep: the diagnostics-moved group passes" 0 '^ok   backlog sweep: diagnostics-moved$' sh "$here/backlog_sweep_test.sh" diagnostics-moved
 
 # The reading view sprint's wording test (tools/reading_mermaid_sprint_test.sh): an
 # unknown group is refused, and a directory without the sprint fails each group's cited text.
