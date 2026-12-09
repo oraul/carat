@@ -4,7 +4,7 @@
 # live entries fixed. tools/tools_test.sh runs every group as a case.
 # Usage: sh tools/backlog_sweep_test.sh [GROUP...]   with no group, every group runs;
 # groups: delivered-list, editor-state-comment, bin-requires, buffer-blanks, readme-node,
-# accounted-2, gateway-comments, gateway-tidy, gateway-split, accounted-3, slab-moved, diagnostics-moved, state-file-moved, image-viewer-deferred, copies-tab-width, copies-clamp, copies-digits, undo-redo-seq, accounted-4, types-rbs, spinel-moved, toolchain-clean, phony, build-bins, spinel-run, dev-compile, spinel-rev, snapshots-crash, doctor-tools, help-tools-test, makefile-comments, scenario-budgets, help-variables, checkout-config, bench-grep-once, cmdline-budget, openspec-deferred, makefile-backlog, accounted-5, architecture-floats
+# accounted-2, gateway-comments, gateway-tidy, gateway-split, accounted-3, slab-moved, diagnostics-moved, state-file-moved, image-viewer-deferred, copies-tab-width, copies-clamp, copies-digits, undo-redo-seq, accounted-4, types-rbs, spinel-moved, toolchain-clean, phony, build-bins, spinel-run, dev-compile, spinel-rev, snapshots-crash, doctor-tools, help-tools-test, makefile-comments, scenario-budgets, help-variables, checkout-config, bench-grep-once, cmdline-budget, openspec-deferred, makefile-backlog, accounted-5, architecture-floats, one-shot-capture
 # Run from anywhere; paths come from this file's place and the groups read
 # this repository.
 set -u
@@ -661,7 +661,21 @@ group_architecture_floats() {
   fi
 }
 
-groups=${*:-delivered-list editor-state-comment bin-requires buffer-blanks readme-node accounted-2 gateway-comments gateway-tidy gateway-split accounted-3 slab-moved diagnostics-moved state-file-moved image-viewer-deferred copies-tab-width copies-clamp copies-digits undo-redo-seq accounted-4 types-rbs spinel-moved toolchain-clean phony build-bins spinel-run dev-compile spinel-rev snapshots-crash doctor-tools help-tools-test makefile-comments scenario-budgets help-variables checkout-config bench-grep-once cmdline-budget openspec-deferred makefile-backlog accounted-5 architecture-floats}
+# The Child processes decision names the process port's capture as the
+# one-shot path: no code uses Open3, and ProcessRunner#capture runs a short
+# command with Process.spawn and no shell. The file stays within its budget.
+group_one_shot_capture() {
+  f=docs/architecture.md
+  has "one-shot-capture: the decision names capture" "$f" "the process port's \`capture\` for one-shot tools"
+  lacks "one-shot-capture: Open3 is not the one-shot path" "$f" '`Open3` for one-shot tools'
+  size=$(wc -c < "$f")
+  if [ "$size" -gt 30000 ]; then
+    echo "FAIL one-shot-capture ($f is $size bytes, over its budget of 30000)"
+    fail=1
+  fi
+}
+
+groups=${*:-delivered-list editor-state-comment bin-requires buffer-blanks readme-node accounted-2 gateway-comments gateway-tidy gateway-split accounted-3 slab-moved diagnostics-moved state-file-moved image-viewer-deferred copies-tab-width copies-clamp copies-digits undo-redo-seq accounted-4 types-rbs spinel-moved toolchain-clean phony build-bins spinel-run dev-compile spinel-rev snapshots-crash doctor-tools help-tools-test makefile-comments scenario-budgets help-variables checkout-config bench-grep-once cmdline-budget openspec-deferred makefile-backlog accounted-5 architecture-floats one-shot-capture}
 for g in $groups; do
   case $g in
     delivered-list) group_delivered_list ;;
@@ -704,6 +718,7 @@ for g in $groups; do
     makefile-backlog) group_makefile_backlog ;;
     accounted-5) group_accounted_5 ;;
     architecture-floats) group_architecture_floats ;;
+    one-shot-capture) group_one_shot_capture ;;
     *) echo "unknown group: $g"; exit 2 ;;
   esac
 done
