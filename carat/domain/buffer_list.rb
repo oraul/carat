@@ -389,30 +389,16 @@ module Carat
         remember(layout.window_at(id))
         layout.window_at(id).drop_folds
         shown = layout.window_at(id).buffer
-        last = layout.leaf_count <= 1
-        kept = kept_buffers(tab)
-        kept.clear unless last
-        if last
-          drop_slot_folds(tab)
+        if layout.leaf_count <= 1
+          kept = kept_views(tab)
           tabs.remove_tab(index)
+          release(shown)
+          release_all(kept)
         else
           taker = layout.close(id)
           tab.current = layout.first_leaf(taker) if id == tab.current
           tab.previous = -1 if tab.previous == id
-        end
-        release(shown)
-        release_all(kept)
-      end
-
-      # Drops the folds of the hidden view window of every kept slot of
-      # page, so the buffer no longer tracks them.
-      #: (TabPage) -> void
-      def drop_slot_folds(page)
-        i = 0
-        while i < TabPage::SLOT_COUNT
-          slot = page.slot_at(i)
-          slot.view_window.drop_folds if slot.kept?
-          i += 1
+          release(shown)
         end
       end
 
@@ -432,8 +418,7 @@ module Carat
           held << layout.window_at(ids[i]).buffer
           i += 1
         end
-        held.concat(kept_buffers(page))
-        drop_slot_folds(page)
+        held.concat(kept_views(page))
         tabs.remove_tab(index)
         release_all(held)
       end
@@ -544,15 +529,20 @@ module Carat
         total
       end
 
-      # The buffers the hidden slots of page keep, one per kept slot.
+      # The buffers the hidden slots of page keep, one per kept slot, once
+      # the page goes: each hidden view window drops its folds as it is
+      # gathered, so the buffer no longer tracks them.
       #: (TabPage) -> Array[Buffer]
-      def kept_buffers(page)
+      def kept_views(page)
         out = [Buffer.from_text("", nil)]
         out.clear
         i = 0
         while i < TabPage::SLOT_COUNT
           slot = page.slot_at(i)
-          out << slot.view_window.buffer if slot.kept?
+          if slot.kept?
+            slot.view_window.drop_folds
+            out << slot.view_window.buffer
+          end
           i += 1
         end
         out
