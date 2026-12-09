@@ -19,3 +19,13 @@
 - Rechecked: at 13ec4862, the pin of the backlog-sweep delivery: still open, `FINDER_FILES` is 10_000 in `bench/keys.rb:162` and `SCENARIO_BUDGETS` runs the finder at 20 and 120 keys; the fix needs the allocations per key at a smaller file count shown equal to the full one, a measured run of the toolchain at the pin, which the delivery has not; moved here from the sprint file whole.
 - Category: pipeline
 - Added: 2026-11-22
+
+## lh-winbar and n have no allocation budget in bench-budget
+
+- Where: `Makefile` (`bench-budget`, `SCENARIO_BUDGETS`), `bench/keys.rb` (`lh-winbar`, `n` in `SCENARIOS`).
+- Why: `make bench` runs `lh-winbar` and `n` now, since `bench/run.sh` runs the names `bench/keys.rb` lists, but no maximum covers them, so a regression in their allocations per key goes unseen; the picker-speed plan's note on the default scenario list asks both to run by default with a budget.
+- Fix: record the allocations per key of `lh-winbar` and `n` at 20 and 120 keys and add a maximum for each to `SCENARIO_BUDGETS`, each under twice its figure, with a row in `tools/tools_test.sh` showing that bench-budget fails on a doubled figure, as the rows of the other budgets do.
+- Also: bench/run.sh, tools/tools_test.sh
+- Rechecked: at the pin of the backlog-sweep delivery: the list half is fixed, `bench/run.sh` runs the names `bench/keys.rb --list` prints; the budget half stands, `SCENARIO_BUDGETS` holds lh-float, finder, palette, grep, reading, and cmdline-tab, and their figures need a measured run of the toolchain, which the delivery has not since it has no installed toolchain; moved here from the sprint file with the entry of the default scenario list, its Where line pointed at today's lines.
+- Category: pipeline
+- Added: 2026-11-22
