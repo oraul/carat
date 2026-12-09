@@ -348,6 +348,15 @@ module AdaptersDefinitionsTest
     r.wait
     t.assert_equal([["No locations found", "No locations found", "No locations found", "No locations found"], "a.rb 3:0", 0], [[first, second, third, r.message], r.where, r.assembly.state.window.jumps.count], "An empty answer shows No locations found")
 
+    # Entries skipped as no file do not count against the targets kept.
+    r = defining
+    many = [location("/project/b.rb", 1, 0)]
+    many.clear
+    60.times { many << { "uri" => "untitled:x", "range" => { "start" => { "line" => 0, "character" => 0 } } } }
+    many << location("/project/b.rb", 1, 0)
+    asked(r, "gd", many)
+    t.assert_equal("b.rb 1:0", r.where, "a file target after more than the limit of entries that are no file is kept")
+
     # A modified buffer refuses another file, not its own.
     r = defining
     r.type("x")
