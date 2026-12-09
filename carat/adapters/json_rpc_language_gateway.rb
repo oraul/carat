@@ -626,6 +626,7 @@ module Carat
         params = position_params(path, buffer, cursor)
         params["context"] = { "triggerKind" => 1 }
         ask.word = typed
+        drop_resolves unless ask.language == server.language
         ask.language = server.language
         ask.sent_id = request(server, "textDocument/completion", params)
       end
@@ -675,22 +676,21 @@ module Carat
       # was picked for SETTLE seconds, when its documentation is still to
       # resolve, no resolve is in flight, and the answer's server runs and
       # resolves; the candidate is then asked, never sent again for this
-      # answer. A request unanswered ANSWER_LIMIT seconds past its
-      # deadline is cancelled; a new pick waits for the one in flight.
+      # answer. A request unanswered ANSWER_LIMIT seconds after it was
+      # sent is cancelled, whatever is picked meanwhile; a new pick waits
+      # for the one in flight.
       #: () -> void
       def resolve
         docs = @completion.docs
         return unless docs.waiting?
         now = @clock.now
+        cancel_resolve if docs.sent_id != 0 && now > docs.deadline
         if docs.want != docs.seen
           docs.seen = docs.want
           docs.due = now + SETTLE
           return
         end
-        if docs.sent_id != 0
-          cancel_resolve if now > docs.due + ANSWER_LIMIT
-          return
-        end
+        return if docs.sent_id != 0
         return if now < docs.due
         docs.sent = docs.want
         index = docs.index
@@ -699,7 +699,19 @@ module Carat
         return if server.nil? || !@resolvers.include?(server.language)
         docs.known[index] = Domain::CompletionDocs::ASKED
         docs.sent_index = index
+        docs.deadline = now + ANSWER_LIMIT
         docs.sent_id = request(server, "completionItem/resolve", @items[index])
+      end
+
+      # Drops what the language of the last completion answer holds, for
+      # another language's request: the resolve in flight is cancelled to
+      # its own server, and the items and documentation kept for the answer
+      # go, so no raw item of one server is ever sent to another.
+      #: () -> void
+      def drop_resolves
+        cancel_resolve
+        @completion.docs.clear
+        @items.clear
       end
 
       # Cancels the resolve request in flight, whose answer is then dropped.

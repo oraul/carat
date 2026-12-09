@@ -7,10 +7,11 @@ module Carat
     # popup selects (index) under a serial (want) that changes only when
     # the index does; the gateway's debounce (seen, due); the serial it
     # handled (sent) and the resolve request in flight (sent_id, 0 for
-    # none, for the candidate sent_index); and arrived, set when a
+    # none, for the candidate sent_index, cancelled unanswered after its
+    # deadline); and arrived, set when a
     # resolved text is held for the editor to refresh the float. A Struct
     # record built with no arguments.
-    class CompletionDocs < Struct.new(:texts, :known, :index, :want, :seen, :due, :sent, :sent_id, :sent_index, :arrived, keyword_init: true)
+    class CompletionDocs < Struct.new(:texts, :known, :index, :want, :seen, :due, :sent, :sent_id, :sent_index, :deadline, :arrived, keyword_init: true)
       # @rbs @texts: Array[String]
       # @rbs @known: Array[Integer]
       # @rbs @index: Integer
@@ -20,6 +21,7 @@ module Carat
       # @rbs @sent: Integer
       # @rbs @sent_id: Integer
       # @rbs @sent_index: Integer
+      # @rbs @deadline: Float
       # @rbs @arrived: bool
 
       TO_RESOLVE = 0
@@ -40,6 +42,7 @@ module Carat
         self.sent = 0
         self.sent_id = 0
         self.sent_index = -1
+        self.deadline = 0.0
         self.arrived = false
       end
 
