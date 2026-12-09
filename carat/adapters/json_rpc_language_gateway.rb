@@ -708,8 +708,7 @@ module Carat
         return unless docs.to_resolve?(index) && index < @items.length
         server = running_server(@completion.language)
         return if server.nil? || !@resolvers.include?(server.language)
-        docs.known[index] = Domain::CompletionDocs::ASKED
-        docs.sent_index = index
+        docs.asked(index)
         docs.deadline = now + ANSWER_LIMIT
         docs.sent_id = request(server, "completionItem/resolve", @items[index])
       end
@@ -741,11 +740,7 @@ module Carat
         docs = @completion.docs
         index = docs.sent_index
         docs.sent_id = 0
-        return if index < 0 || index >= docs.texts.length
-        text = document_of(result)
-        docs.texts[index] = text
-        docs.known[index] = Domain::CompletionDocs::HELD
-        docs.arrived = true unless text.empty?
+        docs.resolve_text(index, document_of(result))
       end
 
       # Sends the latest definition ask once, when the layout window, its

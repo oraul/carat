@@ -70,6 +70,27 @@ module Carat
         texts[slot]
       end
 
+      # Marks the candidate as asked to resolve: no more to resolve, and
+      # the one the request in flight is for. A candidate out of the
+      # answer is left.
+      #: (Integer) -> void
+      def asked(slot)
+        return if slot < 0 || slot >= known.length
+        known[slot] = ASKED
+        self.sent_index = slot
+      end
+
+      # Holds the resolved documentation of the candidate for good, and
+      # marks it arrived when there is any. A candidate out of the answer
+      # is left.
+      #: (Integer, String) -> void
+      def resolve_text(slot, text)
+        return if slot < 0 || slot >= texts.length
+        texts[slot] = text
+        known[slot] = HELD
+        self.arrived = true unless text.empty?
+      end
+
       # Adds the next candidate's documentation and its state.
       #: (String, Integer) -> void
       def add(text, state)
