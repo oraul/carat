@@ -4,7 +4,7 @@
 # live entries fixed. tools/tools_test.sh runs every group as a case.
 # Usage: sh tools/backlog_sweep_test.sh [GROUP...]   with no group, every group runs;
 # groups: delivered-list, editor-state-comment, bin-requires, buffer-blanks, readme-node,
-# accounted-2, gateway-comments, gateway-tidy, gateway-split, accounted-3, slab-moved, diagnostics-moved, state-file-moved, image-viewer-deferred, copies-tab-width, copies-clamp, copies-digits, undo-redo-seq, accounted-4, types-rbs, spinel-moved, toolchain-clean, phony, build-bins, spinel-run, dev-compile, spinel-rev, snapshots-crash, doctor-tools, help-tools-test, makefile-comments, scenario-budgets, help-variables, checkout-config, bench-grep-once, cmdline-budget, openspec-deferred, makefile-backlog, accounted-5, architecture-floats, one-shot-capture, terminal-row, messages-moved, accounted-6, completion-lookup-once, hints-guard, named-bytes, step-clear-once, paste-replace-gap, accounted-7, gates-header, readerless-doc, constructor-exemption, stack-node, doctor-spinel-doctor, accounted-8, keymap-bind, keymap-private, keymap-one-parse, keymap-unbind-once, keymap-requires, tidy-moved, accounted-9, buffer-list-dead, buffer-list-flag, buffer-list-step, buffer-list-comments, buffer-list-first-last, buffer-list-reuse, buffer-list-jump, buffer-list-withdraw, buffer-list-slots, buffer-list-private, accounted-10
+# accounted-2, gateway-comments, gateway-tidy, gateway-split, accounted-3, slab-moved, diagnostics-moved, state-file-moved, image-viewer-deferred, copies-tab-width, copies-clamp, copies-digits, undo-redo-seq, accounted-4, types-rbs, spinel-moved, toolchain-clean, phony, build-bins, spinel-run, dev-compile, spinel-rev, snapshots-crash, doctor-tools, help-tools-test, makefile-comments, scenario-budgets, help-variables, checkout-config, bench-grep-once, cmdline-budget, openspec-deferred, makefile-backlog, accounted-5, architecture-floats, one-shot-capture, terminal-row, messages-moved, accounted-6, completion-lookup-once, hints-guard, named-bytes, step-clear-once, paste-replace-gap, accounted-7, gates-header, readerless-doc, constructor-exemption, stack-node, doctor-spinel-doctor, accounted-8, keymap-bind, keymap-private, keymap-one-parse, keymap-unbind-once, keymap-requires, tidy-moved, accounted-9, buffer-list-dead, buffer-list-flag, buffer-list-step, buffer-list-comments, buffer-list-first-last, buffer-list-reuse, buffer-list-jump, buffer-list-withdraw, buffer-list-slots, buffer-list-private, accounted-10, bench-report
 # Run from anywhere; paths come from this file's place and the groups read
 # this repository.
 set -u
@@ -1117,7 +1117,82 @@ group_buffer_list_private() {
 
 group_accounted_10() { accounted 10; }
 
-groups=${*:-delivered-list editor-state-comment bin-requires buffer-blanks readme-node accounted-2 gateway-comments gateway-tidy gateway-split accounted-3 slab-moved diagnostics-moved state-file-moved image-viewer-deferred copies-tab-width copies-clamp copies-digits undo-redo-seq accounted-4 types-rbs spinel-moved toolchain-clean phony build-bins spinel-run dev-compile spinel-rev snapshots-crash doctor-tools help-tools-test makefile-comments scenario-budgets help-variables checkout-config bench-grep-once cmdline-budget openspec-deferred makefile-backlog accounted-5 architecture-floats one-shot-capture terminal-row messages-moved accounted-6 completion-lookup-once hints-guard named-bytes step-clear-once paste-replace-gap accounted-7 gates-header readerless-doc constructor-exemption stack-node doctor-spinel-doctor accounted-8 keymap-bind keymap-private keymap-one-parse keymap-unbind-once keymap-requires tidy-moved accounted-9 buffer-list-dead buffer-list-flag buffer-list-step buffer-list-comments buffer-list-first-last buffer-list-reuse buffer-list-jump buffer-list-withdraw buffer-list-slots buffer-list-private accounted-10}
+# bench_fake DIR: a fake benchmark program at DIR/fake-keys. With --list it
+# prints the names in the file FAKE_LIST; a run that SPINEL_ALLOC_REPORT names
+# records the directory of the report and its mode in the file FAKE_SEEN, and
+# reports 1000 objects of setup and 10 per key; the scenario FAKE_FAIL fails.
+bench_fake() {
+  cat > "$1/fake-keys" <<'EOF'
+#!/bin/sh
+if [ "${1:-}" = "--list" ]; then
+  cat "${FAKE_LIST:-/dev/null}"
+  exit 0
+fi
+if [ "${FAKE_FAIL:-}" = "$1" ]; then
+  exit 1
+fi
+if [ -n "${SPINEL_ALLOC_REPORT:-}" ]; then
+  dirname "$SPINEL_ALLOC_REPORT" >> "${FAKE_SEEN:-/dev/null}"
+  ls -ld "$(dirname "$SPINEL_ALLOC_REPORT")" >> "${FAKE_SEEN:-/dev/null}"
+  awk -v k="${2:-0}" 'BEGIN { printf "alloc;Object %d\n", 1000 + k * 10 }' > "$SPINEL_ALLOC_REPORT"
+fi
+echo "$1 lines=1 keys=1 total=   1.0us"
+EOF
+  chmod +x "$1/fake-keys"
+}
+
+# bench_env DIR ARGS...: ARGS with the runner pointed at the fake of DIR, its
+# temporary directory DIR/tmp, and the key counts of the runner's budgets.
+bench_env() {
+  d=$1
+  shift
+  env TMPDIR="$d/tmp" BENCH_BIN="$d/fake-keys" BENCH_SMALL=20 BENCH_LARGE=120 FAKE_SEEN="$d/seen" FAKE_LIST="$d/list" "$@"
+}
+
+# The runner makes its report in a private directory, after the binary
+# check, and removes it on every exit: a run leaves nothing in the temporary
+# directory, whether it runs scenarios, fails a budget, or only walks a list
+# of budgets, and the report's directory is none but the temporary one and
+# is readable by its owner alone.
+group_bench_report() {
+  d=$(mktemp -d "${TMPDIR:-/tmp}/bench-report.XXXXXX") || { echo "FAIL bench-report (no scratch directory)"; fail=1; return; }
+  mkdir "$d/tmp"
+  bench_fake "$d"
+  bench_env "$d" sh bench/run.sh a b > /dev/null 2>&1 || { echo "FAIL bench-report: a run of two scenarios fails"; fail=1; }
+  [ -s "$d/seen" ] || { echo "FAIL bench-report: the fake program saw no report"; fail=1; }
+  if grep -q -x -F "$d/tmp" "$d/seen"; then
+    echo "FAIL bench-report: a report is made in the temporary directory itself"
+    fail=1
+  fi
+  if grep '^d' "$d/seen" | grep -q -v '^drwx------'; then
+    echo "FAIL bench-report: the directory of a report is readable by others"
+    fail=1
+  fi
+  if [ -n "$(ls -A "$d/tmp")" ]; then
+    echo "FAIL bench-report: a run of two scenarios leaves a file in the temporary directory"
+    fail=1
+  fi
+  bench_env "$d" sh bench/run.sh --budget a 5 > /dev/null 2>&1
+  [ $? -eq 1 ] || { echo "FAIL bench-report: a budget over its maximum does not exit 1"; fail=1; }
+  if [ -n "$(ls -A "$d/tmp")" ]; then
+    echo "FAIL bench-report: a failed budget leaves a file in the temporary directory"
+    fail=1
+  fi
+  bench_env "$d" sh bench/run.sh --budgets "a:15 b:15" > /dev/null 2>&1 || { echo "FAIL bench-report: budgets under their maxima fail"; fail=1; }
+  if [ -n "$(ls -A "$d/tmp")" ]; then
+    echo "FAIL bench-report: a run of budgets leaves a file in the temporary directory"
+    fail=1
+  fi
+  bench_env "$d" env BENCH_BIN="$d/none" sh bench/run.sh a > /dev/null 2>&1
+  [ $? -eq 2 ] || { echo "FAIL bench-report: a missing program does not exit 2"; fail=1; }
+  if [ -n "$(ls -A "$d/tmp")" ]; then
+    echo "FAIL bench-report: a missing program leaves a file in the temporary directory"
+    fail=1
+  fi
+  rm -rf "$d"
+}
+
+groups=${*:-delivered-list editor-state-comment bin-requires buffer-blanks readme-node accounted-2 gateway-comments gateway-tidy gateway-split accounted-3 slab-moved diagnostics-moved state-file-moved image-viewer-deferred copies-tab-width copies-clamp copies-digits undo-redo-seq accounted-4 types-rbs spinel-moved toolchain-clean phony build-bins spinel-run dev-compile spinel-rev snapshots-crash doctor-tools help-tools-test makefile-comments scenario-budgets help-variables checkout-config bench-grep-once cmdline-budget openspec-deferred makefile-backlog accounted-5 architecture-floats one-shot-capture terminal-row messages-moved accounted-6 completion-lookup-once hints-guard named-bytes step-clear-once paste-replace-gap accounted-7 gates-header readerless-doc constructor-exemption stack-node doctor-spinel-doctor accounted-8 keymap-bind keymap-private keymap-one-parse keymap-unbind-once keymap-requires tidy-moved accounted-9 buffer-list-dead buffer-list-flag buffer-list-step buffer-list-comments buffer-list-first-last buffer-list-reuse buffer-list-jump buffer-list-withdraw buffer-list-slots buffer-list-private accounted-10 bench-report}
 for g in $groups; do
   case $g in
     delivered-list) group_delivered_list ;;
@@ -1194,6 +1269,7 @@ for g in $groups; do
     buffer-list-slots) group_buffer_list_slots ;;
     buffer-list-private) group_buffer_list_private ;;
     accounted-10) group_accounted_10 ;;
+    bench-report) group_bench_report ;;
     *) echo "unknown group: $g"; exit 2 ;;
   esac
 done

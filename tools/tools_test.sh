@@ -2371,6 +2371,7 @@ expect "backlog sweep: the buffer-list-withdraw group passes" 0 '^ok   backlog s
 expect "backlog sweep: the buffer-list-slots group passes" 0 '^ok   backlog sweep: buffer-list-slots$' sh "$here/backlog_sweep_test.sh" buffer-list-slots
 expect "backlog sweep: the buffer-list-private group passes" 0 '^ok   backlog sweep: buffer-list-private$' sh "$here/backlog_sweep_test.sh" buffer-list-private
 expect "backlog sweep: the accounted-10 group passes" 0 '^ok   backlog sweep: accounted-10$' sh "$here/backlog_sweep_test.sh" accounted-10
+expect "backlog sweep: the bench-report group passes" 0 '^ok   backlog sweep: bench-report$' sh "$here/backlog_sweep_test.sh" bench-report
 
 # The reading view sprint's wording test (tools/reading_mermaid_sprint_test.sh): an
 # unknown group is refused, and a directory without the sprint fails each group's cited text.
