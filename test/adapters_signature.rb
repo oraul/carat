@@ -245,6 +245,36 @@ module AdaptersSignatureTest
     r.type(")")
     t.assert_equal([0, 0, false], [r.float_count, r.assembly.signature.float_id, r.assembly.signature.active?], "closing the call closes the float")
 
+    # A string label is searched after the opening parenthesis and after
+    # the parameters before it, never inside the method name.
+    r = signing
+    r.type("Gofoo(")
+    settle(r)
+    answer(r, help("each(e)", ["e"], 0))
+    t.assert_equal(["each(e)", [5, 6]], [shown(r), mark(r)], "a parameter whose name is in the method name is marked in the parameter list")
+    r.type("x, ")
+    settle(r)
+    answer(r, help("f(x, x)", ["x", "x"], 1))
+    t.assert_equal(["f(x, x)", [5, 6]], [shown(r), mark(r)], "a second parameter named like the first is marked after the first")
+    r.type("y, ")
+    settle(r)
+    answer(r, help("g(a)", ["b"], 0))
+    t.assert_equal(["g(a)", -1], [shown(r), mark(r)[0]], "a label found nowhere after the parenthesis marks nothing")
+
+    # A server that names a later signature as active, and one that
+    # crashes with a request in flight.
+    r = signing
+    r.type("Gofoo(")
+    settle(r)
+    answer(r, { "signatures" => [{ "label" => "foo(a)", "parameters" => [{ "label" => "a" }] }, { "label" => "foo(b, c)", "parameters" => [{ "label" => "b" }, { "label" => "c" }] }], "activeSignature" => 1, "activeParameter" => 1 })
+    t.assert_equal(["foo(b, c)", [7, 8]], [shown(r), mark(r)], "an in-range activeSignature chooses that signature and its active parameter")
+    r = signing
+    r.type("Gofoo(")
+    settle(r)
+    r.messages.push(D::ServiceMessage.new(handle: 1, kind: "exit", text: ""))
+    r.wait
+    t.assert_equal([false, 0], [r.assembly.services.waiting?, r.float_count], "a server that crashes with a signature request in flight is waited on no more")
+
     r = opened
     r.type("<Esc>")
     t.assert_equal([:normal, 0, false], [r.assembly.state.mode, r.float_count, r.assembly.signature.active?], "Esc leaves insert mode and closes the float")
