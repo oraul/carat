@@ -115,11 +115,28 @@ module EditorInsertTest
     h.type("<Esc>u")
     t.assert_equal(["ab"], h.lines, "paste: the undo takes the paste back")
 
+    # In normal mode the text is put after the cursor, as p puts charwise
+    # text, in one undo step, the cursor on its last character; it is text,
+    # never keys, so no command runs.
     h = editor("ab\n", false, true)
     h.raw("\e[200~dd:q!\r\e[201~")
-    t.assert_equal(["ab"], h.lines, "paste: pasted text in normal mode runs no command")
-    t.assert_equal(:normal, h.mode, "paste: pasted text in normal mode starts no command line")
-    t.assert_equal(false, h.quit?, "paste: pasted text in normal mode does not quit")
+    t.assert_equal(["add:q!", "b"], h.lines, "paste: pasted text in normal mode is put after the cursor and runs no command")
+    t.assert_equal([:normal, false, [1, 0]], [h.mode, h.quit?, h.cursor], "paste: pasted text in normal mode starts no command line, does not quit, and leaves the cursor at the end of the text")
+    h.type("u")
+    t.assert_equal(["ab"], h.lines, "paste: one undo takes a pasted line break back with the text")
+
+    h = editor("ab\n", false, true)
+    h.raw("\e[200~xy\e[201~")
+    t.assert_equal([["axyb"], [0, 2], :normal], [h.lines, h.cursor, h.mode], "paste: pasted text in normal mode goes after the cursor, which stands on its last character")
+    h.raw("\e[200~z")
+    h.raw("w\e[201~")
+    t.assert_equal(["axyzwb"], h.lines, "paste: a paste over two reads goes on after the first part")
+    h.type("u")
+    t.assert_equal(["axyb"], h.lines, "paste: a second read is its own undo step")
+
+    h = editor("\n", false, true)
+    h.raw("\e[200~\tq\e[201~")
+    t.assert_equal([["\tq"], [0, 1]], [h.lines, h.cursor], "paste: pasted text goes into an empty line")
 
     h = editor("ab\n", false, true)
     h.type(":")
