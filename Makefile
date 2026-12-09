@@ -245,8 +245,15 @@ spinel-header:
 	mv "$(SPINEL_HEADER_BIN).h" "$(SPINEL_GENERATED_HEADER)"
 	@git diff --stat -- "$(SPINEL_GENERATED_HEADER)"
 
-## toolchain-clean: remove SPINEL_SRC and PREFIX, the Spinel checkout and the installed toolchain (default tmp/.spinel and tmp/.toolchain), and nothing else, so the worktrees under tmp/ stay
+## toolchain-clean: remove SPINEL_SRC and PREFIX, the Spinel checkout and the installed toolchain (default tmp/.spinel and tmp/.toolchain), and nothing else, so the worktrees under tmp/ stay; a directory not under this repository's tmp/ (or spelled with ..) is refused and nothing is removed
 toolchain-clean:
+	@for dir in "$(SPINEL_SRC)" "$(PREFIX)"; do \
+	  case "$$dir" in \
+	    *..*) echo "toolchain-clean: $$dir has .., refusing to remove anything" >&2; exit 1 ;; \
+	    "$(CURDIR)/tmp/"?*) ;; \
+	    *) echo "toolchain-clean: $$dir is not under $(CURDIR)/tmp, refusing to remove anything" >&2; exit 1 ;; \
+	  esac; \
+	done; \
 	rm -rf "$(SPINEL_SRC)" "$(PREFIX)"
 
 ## spinel-rev: print the Spinel commit the build is pinned to, which SPINEL_REF must be (40 hex digits), used as the CI cache key; anything else fails
