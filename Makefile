@@ -34,7 +34,7 @@ ALLOC_BUDGET ?= 24
 # 21.8), so a doubled figure
 # fails; the finder's is one above its figure, since the rows it styles
 # must not cost more than main's.
-PICKER_BUDGETS ?= lh-float:34 finder:384 palette:450 grep:1100 reading:35
+SCENARIO_BUDGETS ?= lh-float:34 finder:384 palette:450 grep:1100 reading:35
 # The test runner: every test program under test/ in one Spinel program,
 # compiled once into TEST_BIN and run once per test (test/runner/run_all.rb
 # and tools/run_tests.sh). Each test program used to be its own compile of
@@ -103,6 +103,8 @@ GEN_CONFIG_LOG ?= build/gen-config.log
 BUILD_BINS   ?= $(patsubst bin/%.rb,build/bin/%,$(wildcard bin/*.rb))
 GEN_CONFIG_BIN ?= build/bin/carat-gen-config
 ONE_DIR      := build/test-one
+# The compiled test of make test-one, which T names.
+ONE_BIN       = $(ONE_DIR)/$(basename $(notdir $(T)))
 BENCH_KEYS   := build/bench/keys
 # make types writes its signatures into a hidden directory, which spin does
 # not scan: a file under build/ would be read by every later compile, which
@@ -342,10 +344,10 @@ test-one:
 	@case "$(T)" in test/*.rb) ;; *) echo "usage: make test-one T=test/NAME.rb" >&2; exit 2 ;; esac
 	@case "$(T)" in test/smoke_*) $(MAKE) --no-print-directory build ;; esac
 	@mkdir -p $(ONE_DIR)
-	@rm -f $(ONE_DIR)/$(basename $(notdir $(T)))
-	@echo "spinel $(T) $(DEV_FLAGS) -o $(ONE_DIR)/$(basename $(notdir $(T)))"
-	@$(SPINEL_RUN) test-one $(ONE_DIR)/$(basename $(notdir $(T))).log "$(T) did not compile" -- spinel $$(spin flags) $(T) $(DEV_FLAGS) -o $(ONE_DIR)/$(basename $(notdir $(T)))
-	sh tools/run_tests.sh $(ONE_DIR)/$(basename $(notdir $(T))) $(T)
+	@rm -f $(ONE_BIN)
+	@echo "spinel $(T) $(DEV_FLAGS) -o $(ONE_BIN)"
+	@$(SPINEL_RUN) test-one $(ONE_BIN).log "$(T) did not compile" -- spinel $$(spin flags) $(T) $(DEV_FLAGS) -o $(ONE_BIN)
+	sh tools/run_tests.sh $(ONE_BIN) $(T)
 
 ## lint: compile and run only the lint test program (make test-one T=test/lint.rb)
 lint:
@@ -393,11 +395,11 @@ bench:
 	@$(SPINEL_RUN) bench $(BENCH_KEYS).log "bench/keys.rb did not compile" -- spinel $$(spin flags) bench/keys.rb -o $(BENCH_KEYS)
 	BENCH_BIN=$(BENCH_KEYS) sh bench/run.sh $(SCENARIOS)
 
-## bench-budget: build the key benchmark with the development flags into build/bench/keys-budget (allocations are the same at -O 0 as at -O 2) and fail when one key of the cursor scenario (lh) allocates ALLOC_BUDGET objects or more (default 24) or one key of the float, finder, palette, grep, or reading scenario allocates its maximum of PICKER_BUDGETS or more (default lh-float:34 finder:384 palette:450 grep:1100 reading:35, each under twice its figure but the finder's, at 20 and 120 keys), then print the time per key of the grep scenario over 150,000 lines (no time budget, since machines differ) through bench/run.sh, its allocation runs at 20 and 120 keys since a grep key takes milliseconds; CI runs it
+## bench-budget: build the key benchmark with the development flags into build/bench/keys-budget (allocations are the same at -O 0 as at -O 2) and fail when one key of the cursor scenario (lh) allocates ALLOC_BUDGET objects or more (default 24) or one key of the float, finder, palette, grep, or reading scenario allocates its maximum of SCENARIO_BUDGETS or more (default lh-float:34 finder:384 palette:450 grep:1100 reading:35, each under twice its figure but the finder's, at 20 and 120 keys), then print the time per key of the grep scenario over 150,000 lines (no time budget, since machines differ) through bench/run.sh, its allocation runs at 20 and 120 keys since a grep key takes milliseconds; CI runs it
 bench-budget:
 	$(call dev_compile,bench-budget,bench/keys.rb,$(BUDGET_BIN),bench/keys.rb did not compile)
 	BENCH_BIN=$(BUDGET_BIN) sh bench/run.sh --budget lh $(ALLOC_BUDGET)
-	BENCH_BIN=$(BUDGET_BIN) BENCH_SMALL=20 BENCH_LARGE=120 sh bench/run.sh --budgets "$(PICKER_BUDGETS)"
+	BENCH_BIN=$(BUDGET_BIN) BENCH_SMALL=20 BENCH_LARGE=120 sh bench/run.sh --budgets "$(SCENARIO_BUDGETS)"
 	BENCH_BIN=$(BUDGET_BIN) BENCH_SMALL=20 BENCH_LARGE=120 sh bench/run.sh grep
 
 ## metrics: measure the tree into build/metrics/current.tsv from the reports and the binary of dev-build, test-build, and bench-budget: the re-narrowing rounds and analysis milliseconds of both compile roots, and allocations and time per key of nine scenarios, grep's over 150,000 lines among them (or SCENARIOS="lh j")
