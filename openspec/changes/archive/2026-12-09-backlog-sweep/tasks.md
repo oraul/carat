@@ -454,3 +454,4 @@
 ## 13. Verify fix after merging main
 
 - [x] 13.1 Move the entries added to sweep eight's backlog files into its sprint file [sprint 1] (test: sh tools/workflow_test.sh v1_records)
+- [x] 13.2 Find the archived change by its own name in the backlog sweep test [sprint 1] (test: sh tools/backlog_sweep_test.sh archived-decoy)

@@ -90,7 +90,7 @@ group_readme_node() {
 # change_file NAME: NAME of the backlog-sweep change, at its open path or, once
 # the workflow has archived it, under its date (the review of round 1.6).
 change_file() {
-  for f in "openspec/changes/backlog-sweep/$1" openspec/changes/archive/*-backlog-sweep/"$1"; do
+  for f in "openspec/changes/backlog-sweep/$1" openspec/changes/archive/[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]-backlog-sweep/"$1"; do
     if [ -f "$f" ]; then echo "$f"; return 0; fi
   done
   echo "openspec/changes/backlog-sweep/$1"
@@ -1414,7 +1414,7 @@ group_archived_paths() {
   scratch=$(mktemp -d "${TMPDIR:-/tmp}/carat-archived-paths.XXXXXX")
   sprint=docs/sprints/sprint.20261204T002453Z.md
   src=openspec/changes/backlog-sweep
-  [ -d "$src" ] || src=$(ls -d "$top"/openspec/changes/archive/*-backlog-sweep | tail -1)
+  [ -d "$src" ] || src=$(ls -d "$top"/openspec/changes/archive/[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]-backlog-sweep | tail -1)
   mkdir -p "$scratch/docs/sprints" "$scratch/openspec/changes/archive/2026-12-09-backlog-sweep"
   cp "$top/$sprint" "$scratch/$sprint"
   mkdir "$scratch/tools"
