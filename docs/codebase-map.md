@@ -789,6 +789,12 @@ Uses: Async and JSON, Buffer and edits, Configuration records, Editor state and 
 Rules: `docs/architecture.md`, Adapters; `docs/architecture.md`, Concurrency.
 
 - `carat/adapters/json_rpc_language_gateway.rb`: `JsonRpcLanguageGateway`
+- `carat/adapters/language_session.rb`: `LanguageSession`
+- `carat/adapters/completion_client.rb`: `CompletionClient`
+- `carat/adapters/hover_client.rb`: `HoverClient`
+- `carat/adapters/definition_client.rb`: `DefinitionClient`
+- `carat/adapters/signature_client.rb`: `SignatureClient`
+- `carat/adapters/symbol_client.rb`: `SymbolClient`
 - `carat/adapters/server_completions.rb`: `ServerCompletions`
 - `carat/adapters/symbol_outline.rb`: `SymbolOutline`
 

@@ -404,7 +404,8 @@ module Carat
         @palette = Domain::Palette.new
         @cmdline_menu = Domain::CmdlineMenu.new
         @notices = Domain::Notices.new(message_history: @message_history)
-        @services = JsonRpcLanguageGateway.new(processes: processes, messages: messages, files: files, buffers: @buffers, config: value, slots: @status_slots, completion: completions.request, clock: clock, hover: @hover, definition: @definition, signature: @signature, symbols: @symbols, notices: @notices)
+        @language_session = LanguageSession.new(processes: processes, files: files, clock: clock, completion: completions.request, hover: @hover, definition: @definition, signature: @signature, symbols: @symbols)
+        @services = JsonRpcLanguageGateway.new(processes: processes, messages: messages, files: files, buffers: @buffers, config: value, slots: @status_slots, clock: clock, notices: @notices, session: @language_session, completions: CompletionClient.new(session: @language_session), hovers: HoverClient.new(session: @language_session), definitions: DefinitionClient.new(session: @language_session), signatures: SignatureClient.new(session: @language_session), outlines: SymbolClient.new(session: @language_session))
         @arrange_view = UseCases::ArrangeView.new(cache: @cache, buffers: @buffers)
         @actions = UseCases::ActionTable.new
         @commands = UseCases::ExTable.new

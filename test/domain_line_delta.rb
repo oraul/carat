@@ -11,6 +11,19 @@ module DomainLineDeltaTest
   D = Carat::Domain
   J = Carat::Json
 
+  # A table row's lines are untyped; the delta takes typed arrays.
+  #: (untyped) -> Array[String]
+  def self.rows_of(value)
+    out = [""]
+    out.clear
+    i = 0
+    while i < value.length
+      out << J.element(value, i).to_s
+      i += 1
+    end
+    out
+  end
+
   # The change as "start line,character-end line,character:text", the
   # carriage returns written R and the line feeds N.
   #: (Array[String], Array[String], String) -> String
@@ -39,7 +52,7 @@ module DomainLineDeltaTest
       ["every line changed", [["a", "b", "c"], ["x", "y", "z"], "\r\n"], "0,0-2,1:xRNyRNz"],
       ["two lines changed in their middles", [["abc", "def"], ["aXc", "dYf"], "\n"], "0,1-1,2:XcNdY"]
     ]) do |input|
-      change(input[0], input[1], input[2].to_s)
+      change(rows_of(input[0]), rows_of(input[1]), input[2].to_s)
     end
 
     t.finish

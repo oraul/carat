@@ -1,24 +1,17 @@
 require_relative "../ports/language_service_port"
 require_relative "../ports/clock_port"
-require_relative "../domain/completion_request"
-require_relative "../domain/hover_request"
-require_relative "../domain/definition_request"
-require_relative "../domain/signature_request"
 require_relative "../domain/notices"
 require_relative "../domain/control_text"
-require_relative "../domain/symbol_request"
-require_relative "symbol_outline"
-require_relative "../domain/markdown_text"
-require_relative "../domain/completion_list"
-require_relative "../domain/completion_item"
+require_relative "language_session"
+require_relative "completion_client"
+require_relative "hover_client"
+require_relative "definition_client"
+require_relative "signature_client"
+require_relative "symbol_client"
 require_relative "../domain/mode"
-require_relative "../domain/fuzzy_match"
+require_relative "../domain/json"
 require_relative "../domain/trusted_roots"
-require_relative "../domain/path_policy"
-require_relative "../domain/utf8"
-require_relative "../domain/file_uri"
 require_relative "../domain/line_delta"
-require_relative "../plugin_api"
 
 module Carat
   module Adapters
@@ -45,45 +38,11 @@ module Carat
     # tick to the buffers of its file, which draw it as signs and the cursor
     # line's message, and the current buffer's counts go to the bar's
     # diagnostics slot. A server whose initialize failed is stopped as crashed.
-    # The completion source's wanted word (Domain::CompletionRequest) is sent as
-    # textDocument/completion once no other word was wanted for DEBOUNCE
-    # seconds, after the document sync; a request for a word no longer wanted,
-    # or unanswered ANSWER_LIMIT seconds past its deadline, is cancelled, and an
-    # answer to no request in flight is dropped. An answer is bounded and
-    # cleaned (at most CompletionList::LIMIT items through
-    # CompletionItem.from_source) and marked arrived for the popup; the server's
-    # items are kept beside it, and so is each item's documentation
-    # (Domain::CompletionDocs), cut to MarkdownText::RAW_LIMIT bytes, untrusted.
-    # The candidate the popup picks is sent as completionItem/resolve once no
-    # other was picked for SETTLE seconds, when its server advertised
-    # resolveProvider and its documentation was neither in the answer nor asked
-    # for: one request per candidate of an answer, one in flight, cancelled when
-    # unanswered ANSWER_LIMIT seconds past its deadline or when a new answer
-    # comes; only the answer to the request in flight is read, and its
-    # documentation is marked arrived for the float. The hover ask K records
-    # (Domain::HoverRequest) is sent as textDocument/hover at the next idle tick
-    # when the cursor is still where K was typed and the server advertised
-    # hoverProvider, one request in flight, cancelled by a newer ask or when
-    # unanswered ANSWER_LIMIT seconds after it was sent; only the answer to it
-    # is read, its contents joined into one markdown text of at most PART_LIMIT
-    # parts and MarkdownText::RAW_LIMIT bytes, untrusted, and marked arrived.
-    # The definition ask gd and the peek key record (Domain::DefinitionRequest)
-    # is sent as textDocument/definition on the same terms when the server
-    # advertised definitionProvider; only an answer to the latest ask is read,
-    # its file targets percent decoded, bounded, untrusted, and marked arrived.
-    # The signature ask insert mode records while it follows a call
-    # (Domain::SignatureRequest) is sent as textDocument/signatureHelp once no
-    # newer ask was recorded for DEBOUNCE seconds, when the cursor is still
-    # where it was asked and the server advertised signatureHelpProvider, one
-    # request in flight, cancelled by a newer ask or when unanswered
-    # ANSWER_LIMIT seconds after it was sent; an answer is read only for the
-    # request in flight and only when no newer ask was recorded since it was
-    # sent, its active signature cut around its active parameter and kept
-    # cleaned and bounded, and marked arrived. While a winbar shows, the layout
-    # window's buffer is sent as textDocument/documentSymbol once per text when
-    # its server advertised documentSymbolProvider (Domain::SymbolRequest), one
-    # request in flight, cancelled when unanswered ANSWER_LIMIT seconds after it
-    # was sent; only its answer is read, by SymbolOutline.
+    # Each request kind is its own collaborator over the shared LanguageSession
+    # and is polled, offered the capabilities of a server that initialized, and
+    # handed the answers to its request in turn: CompletionClient (completion
+    # and resolve), HoverClient, DefinitionClient, SignatureClient, and
+    # SymbolClient.
     class JsonRpcLanguageGateway < Ports::LanguageServicePort
       DRAIN_LIMIT = 64
       NAME_LIMIT = 32
@@ -96,31 +55,24 @@ module Carat
       # Server requests answered with a null result; any other gets
       # METHOD_NOT_FOUND.
       NULL_REQUESTS = ["window/workDoneProgress/create", "client/registerCapability", "client/unregisterCapability"]
-      DEBOUNCE = 0.1
-      ANSWER_LIMIT = 2.0
-      SETTLE = 0.1
-      PART_LIMIT = 16
       # The textDocumentSync kinds a server announces: the whole text of a
       # changed document, or the range that changed.
       SYNC_FULL = 1
       SYNC_INCREMENTAL = 2
-      # The menu kind of each LSP CompletionItemKind, by number: interface,
-      # enum, and struct read as class; value and enum member as constant.
-      KIND_NAMES = ["text", "text", "method", "function", "constructor", "field", "variable", "class", "class", "module", "property", "text", "constant", "class", "keyword", "snippet", "text", "text", "text", "text", "constant", "constant", "class", "text", "text", "text"]
-
+      # @rbs @session: LanguageSession
       # @rbs @servers: Array[untyped]
+      # @rbs @completions: CompletionClient
+      # @rbs @hovers: HoverClient
+      # @rbs @definitions: DefinitionClient
+      # @rbs @signatures: SignatureClient
+      # @rbs @outlines: SymbolClient
       # @rbs @refused: Array[String]
       # @rbs @saves: Array[Integer]
-      # @rbs @root: String
       # @rbs @trust: Symbol
       # @rbs @languages: Array[String]
       # @rbs @heads: Array[String]
       # @rbs @published: Array[String]
-      # @rbs @items: Array[untyped]
-      # @rbs @resolvers: Array[String]
       # @rbs @followed: String
-      # @rbs @inside: Array[String]
-      # @rbs @escaped: Array[String]
 
       attr_reader :processes #: Ports::ProcessPort
       attr_reader :messages #: Ports::MessageQueuePort
@@ -128,47 +80,41 @@ module Carat
       attr_reader :buffers #: Domain::BufferList
       attr_reader :config #: Domain::Config
       attr_reader :slots #: Domain::StatusSlots
-      attr_reader :completion #: Domain::CompletionRequest
       attr_reader :clock #: Ports::ClockPort
-      attr_reader :hover #: Domain::HoverRequest
-      attr_reader :definition #: Domain::DefinitionRequest
-      attr_reader :signature #: Domain::SignatureRequest
-      attr_reader :symbols #: Domain::SymbolRequest
+      attr_reader :session #: LanguageSession
+      attr_reader :completions #: CompletionClient
+      attr_reader :hovers #: HoverClient
+      attr_reader :definitions #: DefinitionClient
+      attr_reader :signatures #: SignatureClient
+      attr_reader :outlines #: SymbolClient
       attr_reader :notices #: Domain::Notices
 
-      #: (processes: Ports::ProcessPort, messages: Ports::MessageQueuePort, files: Ports::FilePort, buffers: Domain::BufferList, config: Domain::Config, slots: Domain::StatusSlots, completion: Domain::CompletionRequest, clock: Ports::ClockPort, hover: Domain::HoverRequest, definition: Domain::DefinitionRequest, signature: Domain::SignatureRequest, symbols: Domain::SymbolRequest, notices: Domain::Notices) -> void
-      def initialize(processes:, messages:, files:, buffers:, config:, slots:, completion:, clock:, hover:, definition:, signature:, symbols:, notices:)
+      #: (processes: Ports::ProcessPort, messages: Ports::MessageQueuePort, files: Ports::FilePort, buffers: Domain::BufferList, config: Domain::Config, slots: Domain::StatusSlots, clock: Ports::ClockPort, notices: Domain::Notices, session: LanguageSession, completions: CompletionClient, hovers: HoverClient, definitions: DefinitionClient, signatures: SignatureClient, outlines: SymbolClient) -> void
+      def initialize(processes:, messages:, files:, buffers:, config:, slots:, clock:, notices:, session:, completions:, hovers:, definitions:, signatures:, outlines:)
         @notices = notices
-        @symbols = symbols
-        @hover = hover
-        @definition = definition
-        @signature = signature
         @processes = processes
         @messages = messages
         @files = files
         @buffers = buffers
         @config = config
         @slots = slots
-        @completion = completion
         @clock = clock
-        @servers = []
+        @session = session
+        @servers = session.servers
+        @completions = completions
+        @hovers = hovers
+        @definitions = definitions
+        @signatures = signatures
+        @outlines = outlines
         @refused = []
         @saves = []
-        @root = ""
         @trust = :unknown
         @languages = [""]
         @languages.clear
         @heads = [""]
         @heads.clear
         @published = []
-        @items = []
-        @resolvers = [""]
-        @resolvers.clear
         @followed = ""
-        @inside = [""]
-        @inside.clear
-        @escaped = [""]
-        @escaped.clear
       end
 
       # @rbs state: Domain::EditorState
@@ -177,7 +123,7 @@ module Carat
         draw_published(state.options.icons)
         changed = @slots.count_diagnostics(state.buffer.diagnostics) || changed
         language = state.buffer.filetype
-        current = server_for(language)
+        current = @session.server_for(language)
         held = false
         if current.nil? && command?(language) && !@refused.include?(language)
           if trusted?
@@ -188,17 +134,16 @@ module Carat
         end
         i = 0
         while i < @servers.length
-          server = server_at(i)
+          server = @session.server_at(i)
           sync(server) if server.running?
           i += 1
         end
         settle_saves
-        complete(state)
-        resolve
-        send_hover(state)
-        send_definition(state)
-        send_signature(state)
-        send_symbols(state)
+        @completions.poll(state)
+        @hovers.poll(state)
+        @definitions.poll(state)
+        @signatures.poll(state)
+        @outlines.poll(state)
         return hold(language) || changed if held
         show(current) || changed
       end
@@ -213,7 +158,7 @@ module Carat
       def start(state)
         language = state.buffer.filetype
         return no_server unless command?(language)
-        server = server_for(language)
+        server = @session.server_for(language)
         if !server.nil? && server.handle == 0
           forget(language)
           clear_shown(language)
@@ -231,7 +176,7 @@ module Carat
       # not yet sent, or a request in flight.
       # @rbs skip
       def waiting?
-        @completion.waiting? || @completion.docs.waiting? || @hover.waiting? || @definition.waiting? || @signature.waiting? || @symbols.waiting?
+        @completions.waiting? || @hovers.waiting? || @definitions.waiting? || @signatures.waiting? || @outlines.waiting?
       end
 
       #: (Domain::Buffer) -> void
@@ -244,7 +189,7 @@ module Carat
         stop
         i = 0
         while i < @servers.length
-          clear_shown(server_at(i).language)
+          clear_shown(@session.server_at(i).language)
           i += 1
         end
         @servers.clear
@@ -262,34 +207,56 @@ module Carat
       def stop
         i = 0
         while i < @servers.length
-          server = server_at(i)
+          server = @session.server_at(i)
           i += 1
           next if server.handle == 0
-          forget_server(server)
-          request(server, "shutdown", nil)
-          notify(server, "exit", nil)
+          @session.forget_server(server)
+          @session.request(server, "shutdown", nil)
+          @session.notify(server, "exit", nil)
           @processes.stop(server.handle)
           server.handle = 0
           server.state = :stopped
         end
-        show(@servers.empty? ? nil : server_at(0))
+        show(@servers.empty? ? nil : @session.server_at(0))
       end
 
       # The diagnostics a server published for a path, in its order.
       #: (String) -> Domain::DiagnosticList
       def diagnostics(path)
-        listed(uri_of(path))
+        listed(@session.uri_of(path))
+      end
+
+      # The asks the clients keep, the records the editor reads, as the
+      # session holds them.
+      #: () -> Domain::CompletionRequest
+      def completion
+        @session.completion
+      end
+
+      #: () -> Domain::HoverRequest
+      def hover
+        @session.hover
+      end
+
+      #: () -> Domain::DefinitionRequest
+      def definition
+        @session.definition
+      end
+
+      #: () -> Domain::SignatureRequest
+      def signature
+        @session.signature
+      end
+
+      #: () -> Domain::SymbolRequest
+      def symbols
+        @session.symbols
       end
 
       # The server of a language, or nil.
       #: (String) -> Domain::LanguageServer?
       def server_for(language)
-        i = 0
-        while i < @servers.length
-          return server_at(i) if server_at(i).language == language
-          i += 1
-        end
-        nil
+        @session.server_for(language)
       end
 
       private
@@ -315,7 +282,7 @@ module Carat
       def listed(uri)
         i = 0
         while i < @servers.length
-          list = server_at(i).diagnostics[uri]
+          list = @session.server_at(i).diagnostics[uri]
           return list unless list.nil?
           i += 1
         end
@@ -327,18 +294,12 @@ module Carat
       def forget(language)
         i = 0
         while i < @servers.length
-          if server_at(i).language == language
+          if @session.server_at(i).language == language
             @servers.delete_at(i)
             return
           end
           i += 1
         end
-      end
-
-      # The server at an index, typed: the list is Array[untyped].
-      #: (Integer) -> Domain::LanguageServer
-      def server_at(index)
-        @servers[index]
       end
 
       #: (String) -> bool
@@ -422,13 +383,13 @@ module Carat
         name = Domain::ControlText.strip(File.basename(words[0]), NAME_LIMIT)
         server = Domain::LanguageServer.new(language: language, words: words, name: name, handle: handle)
         @servers << server
-        server.init_id = request(server, "initialize", initialize_params)
+        server.init_id = @session.request(server, "initialize", initialize_params)
         server
       end
 
       #: () -> Hash[String, untyped]
       def initialize_params
-        root = uri_of(working_dir)
+        root = @session.uri_of(@session.working_dir)
         sync = { "didSave" => true, "dynamicRegistration" => false }
         item = { "snippetSupport" => false, "documentationFormat" => ["markdown", "plaintext"], "resolveSupport" => { "properties" => ["documentation"] } }
         completion = { "completionItem" => item, "contextSupport" => true }
@@ -436,7 +397,7 @@ module Carat
         signature_help = { "signatureInformation" => { "parameterInformation" => { "labelOffsetSupport" => true }, "activeParameterSupport" => true }, "dynamicRegistration" => false }
         document = { "synchronization" => sync, "publishDiagnostics" => { "relatedInformation" => false }, "completion" => completion, "hover" => hover, "definition" => { "linkSupport" => true, "dynamicRegistration" => false }, "signatureHelp" => signature_help, "documentSymbol" => { "hierarchicalDocumentSymbolSupport" => true, "dynamicRegistration" => false } }
         capabilities = { "textDocument" => document, "window" => { "workDoneProgress" => true } }
-        { "processId" => nil, "clientInfo" => { "name" => "carat" }, "rootUri" => root, "capabilities" => capabilities, "workspaceFolders" => [{ "uri" => root, "name" => File.basename(working_dir) }] }
+        { "processId" => nil, "clientInfo" => { "name" => "carat" }, "rootUri" => root, "capabilities" => capabilities, "workspaceFolders" => [{ "uri" => root, "name" => File.basename(@session.working_dir) }] }
       end
 
       # Shows a server on the bar, or empties the slot for nil; answers
@@ -469,7 +430,7 @@ module Carat
         if message.body?
           receive(server, message.text)
         else
-          crash(server)
+          @session.crash(server)
         end
       end
 
@@ -478,21 +439,10 @@ module Carat
         return nil if handle == 0
         i = 0
         while i < @servers.length
-          return server_at(i) if server_at(i).handle == handle
+          return @session.server_at(i) if @session.server_at(i).handle == handle
           i += 1
         end
         nil
-      end
-
-      # The server ended without being stopped, or its output broke a
-      # limit: its process is stopped and the bar names the restart.
-      #: (Domain::LanguageServer) -> void
-      def crash(server)
-        forget_server(server)
-        @processes.stop(server.handle)
-        server.handle = 0
-        server.state = :crashed
-        server.tasks = 0
       end
 
       #: (Domain::LanguageServer, String) -> void
@@ -510,7 +460,7 @@ module Carat
         elsif id == server.init_id && server.state == :starting
           result = Json.field(value, "result")
           if value.key?("error") || !result.is_a?(Hash)
-            crash(server)
+            @session.crash(server)
           else
             initialized(server, result)
           end
@@ -524,20 +474,11 @@ module Carat
       # request in flight being dropped.
       #: (Domain::LanguageServer, untyped, untyped) -> void
       def settle(server, id, result)
-        language = server.language
-        if @completion.sent_id != 0 && id == @completion.sent_id && language == @completion.language
-          completed(result)
-        elsif @completion.docs.sent_id != 0 && id == @completion.docs.sent_id && language == @completion.language
-          resolved(result)
-        elsif @hover.sent_id != 0 && id == @hover.sent_id && language == @hover.language
-          hovered(result)
-        elsif @definition.sent_id != 0 && id == @definition.sent_id && language == @definition.language
-          defined(result)
-        elsif @signature.sent_id != 0 && id == @signature.sent_id && language == @signature.language
-          signed(result)
-        elsif @symbols.sent_id != 0 && id == @symbols.sent_id && language == @symbols.language
-          outlined(result)
-        end
+        return if @completions.settled?(server, id, result)
+        return if @hovers.settled?(server, id, result)
+        return if @definitions.settled?(server, id, result)
+        return if @signatures.settled?(server, id, result)
+        @outlines.settled?(server, id, result)
       end
 
       # The JSON value of a body, or nil when it is not JSON.
@@ -559,19 +500,13 @@ module Carat
         end
         caps = Json.field(result, "capabilities")
         server.sync_kind = sync_kind_of(Json.field(caps, "textDocumentSync"))
-        provider = Json.field(caps, "completionProvider")
-        @completion.languages << server.language if provider.is_a?(Hash) && !@completion.completes?(server.language)
-        @resolvers << server.language if provider.is_a?(Hash) && Json.field(provider, "resolveProvider") == true && !@resolvers.include?(server.language)
-        hovers = Json.field(caps, "hoverProvider")
-        @hover.languages << server.language if (hovers == true || hovers.is_a?(Hash)) && !@hover.hovers?(server.language)
-        defines = Json.field(caps, "definitionProvider")
-        @definition.languages << server.language if (defines == true || defines.is_a?(Hash)) && !@definition.offers?(server.language)
-        helps = Json.field(caps, "signatureHelpProvider")
-        @signature.languages << server.language if helps.is_a?(Hash) && !@signature.helps?(server.language)
-        outlines = Json.field(caps, "documentSymbolProvider")
-        @symbols.languages << server.language if (outlines == true || outlines.is_a?(Hash)) && !@symbols.offers?(server.language)
+        @completions.offer(server, caps)
+        @hovers.offer(server, caps)
+        @definitions.offer(server, caps)
+        @signatures.offer(server, caps)
+        @outlines.offer(server, caps)
         server.state = :ready
-        notify(server, "initialized", {})
+        @session.notify(server, "initialized", {})
       end
 
       # The textDocumentSync kind a server announced: a number, or the
@@ -582,614 +517,14 @@ module Carat
         change.is_a?(Integer) ? change.to_i : 0
       end
 
-      # A server that runs no more answers no request kind more: each ask
-      # drops its language, and a request in flight to it is forgotten.
-      #: (Domain::LanguageServer) -> void
-      def forget_server(server)
-        language = server.language
-        forget_completion(server)
-        @hover.languages.delete(language)
-        @hover.sent_id = 0 if @hover.language == language
-        @definition.languages.delete(language)
-        @definition.sent_id = 0 if @definition.language == language
-        @signature.languages.delete(language)
-        @signature.sent_id = 0 if @signature.language == language
-        @symbols.languages.delete(language)
-        @symbols.forget if @symbols.language == language
-      end
-
-      # The completion part of forget_server: the resolvers and the
-      # resolve in flight are completion's own.
-      #: (Domain::LanguageServer) -> void
-      def forget_completion(server)
-        ask = @completion
-        ask.languages.delete(server.language)
-        @resolvers.delete(server.language)
-        return unless ask.language == server.language
-        ask.sent_id = 0
-        ask.docs.sent_id = 0
-      end
-
-      # Sends the wanted word's completion request once no other word was wanted
-      # for DEBOUNCE seconds, when the current buffer, row, and mode still hold
-      # the word, the cursor ends a word of at least one byte that starts at the
-      # wanted column, and its server completes; a newer want cancels the
-      # request in flight, and so does an answer overdue.
-      #: (Domain::EditorState) -> void
-      def complete(state)
-        ask = @completion
-        return unless ask.waiting?
-        now = @clock.now
-        if ask.want != ask.seen
-          ask.seen = ask.want
-          ask.due = now + DEBOUNCE
-          cancel_completion
-          return
-        end
-        if ask.sent_id != 0
-          cancel_completion if now > ask.due + ANSWER_LIMIT
-          return
-        end
-        return if now < ask.due
-        ask.sent = ask.want
-        buffer = state.buffer
-        cursor = state.cursor
-        return unless state.mode == Domain::Mode::INSERT && buffer.id == ask.buffer_id && cursor.row == ask.row && cursor.col > ask.col
-        head = buffer.line(cursor.row)[0, cursor.col].to_s
-        typed = Domain::FuzzyMatch.typed_before(head, head.length)
-        return if typed.empty? || cursor.col - typed.length != ask.col
-        server = opened_server(buffer)
-        path = buffer.path_text
-        return if server.nil? || !ask.completes?(server.language) || path.empty?
-        params = position_params(path, cursor.row, head)
-        params["context"] = { "triggerKind" => 1 }
-        ask.word = typed
-        ask.units = Domain::Utf8.utf16_length(head[0, ask.col].to_s)
-        drop_resolves unless ask.language == server.language
-        ask.language = server.language
-        ask.sent_id = request(server, "textDocument/completion", params)
-      end
-
-      # Cancels the completion request in flight, whose answer is then
-      # dropped.
-      #: () -> void
-      def cancel_completion
-        ask = @completion
-        ask.sent_id = cancel_request(ask.language, ask.sent_id)
-      end
-
-      # Keeps a completion answer for the word it was sent for: at most
-      # CompletionList::LIMIT items with a string label, each cleaned and
-      # bounded, the server's item and its documentation beside each; an
-      # error or another value is an empty answer. The resolve request in
-      # flight is for the answer replaced, so it is cancelled.
-      #: (untyped) -> void
-      def completed(result)
-        ask = @completion
-        docs = ask.docs
-        cancel_resolve
-        docs.clear
-        @items.clear
-        resolves = @resolvers.include?(ask.language)
-        items = result.is_a?(Hash) ? Json.field(result, "items") : result
-        list = Domain::CompletionList.new
-        if items.is_a?(Array)
-          items.each do |item|
-            break if list.count >= Domain::CompletionList::LIMIT
-            candidate = candidate_of(item, ask.row, ask.units)
-            next if candidate.nil?
-            list.add(candidate)
-            @items << item
-            text = document_of(item)
-            docs.add(text, text.empty? && resolves ? Domain::CompletionDocs::TO_RESOLVE : Domain::CompletionDocs::HELD)
-          end
-        end
-        ask.list = list
-        ask.incomplete = result.is_a?(Hash) && Json.field(result, "isIncomplete") == true
-        ask.answered = ask.sent
-        ask.sent_id = 0
-        ask.arrived = true
-      end
-
-      # Sends the picked candidate's completionItem/resolve once no other
-      # was picked for SETTLE seconds, when its documentation is still to
-      # resolve, no resolve is in flight, and the answer's server runs and
-      # resolves; the candidate is then asked, never sent again for this
-      # answer. A request unanswered ANSWER_LIMIT seconds after it was
-      # sent is cancelled, whatever is picked meanwhile; a new pick waits
-      # for the one in flight.
-      #: () -> void
-      def resolve
-        docs = @completion.docs
-        return unless docs.waiting?
-        now = @clock.now
-        cancel_resolve if docs.sent_id != 0 && now > docs.deadline
-        if docs.want != docs.seen
-          docs.seen = docs.want
-          docs.due = now + SETTLE
-          return
-        end
-        return if docs.sent_id != 0
-        return if now < docs.due
-        docs.sent = docs.want
-        index = docs.index
-        return unless docs.to_resolve?(index) && index < @items.length
-        server = running_server(@completion.language)
-        return if server.nil? || !@resolvers.include?(server.language)
-        docs.asked(index)
-        docs.deadline = now + ANSWER_LIMIT
-        docs.sent_id = request(server, "completionItem/resolve", @items[index])
-      end
-
-      # Drops what the language of the last completion answer holds, for
-      # another language's request: the resolve in flight is cancelled to
-      # its own server, and the items and documentation kept for the answer
-      # go, so no raw item of one server is ever sent to another.
-      #: () -> void
-      def drop_resolves
-        cancel_resolve
-        @completion.docs.clear
-        @items.clear
-      end
-
-      # Cancels the resolve request in flight, whose answer is then dropped.
-      #: () -> void
-      def cancel_resolve
-        docs = @completion.docs
-        docs.sent_id = cancel_request(@completion.language, docs.sent_id)
-      end
-
-      # Keeps the documentation of a resolve answer for the candidate it was
-      # sent for, marked arrived when there is any; an error or another
-      # value holds none.
-      #: (untyped) -> void
-      def resolved(result)
-        docs = @completion.docs
-        index = docs.sent_index
-        docs.sent_id = 0
-        docs.resolve_text(index, document_of(result))
-      end
-
-      # Sends the latest definition ask once, when the layout window, its
-      # buffer, the cursor, and normal mode are still where it was made and
-      # the buffer's server offers definitions; a newer ask cancels the
-      # request in flight, and so does an answer overdue.
-      #: (Domain::EditorState) -> void
-      def send_definition(state)
-        ask = @definition
-        return unless ask.waiting?
-        if ask.sent_id != 0
-          if ask.sent == ask.want
-            cancel_definition if @clock.now > ask.deadline
-            return
-          end
-          cancel_definition
-        end
-        return if ask.sent == ask.want
-        ask.sent = ask.want
-        window = state.tab.layout_window
-        buffer = window.buffer
-        cursor = window.cursor
-        return unless state.mode == Domain::Mode::NORMAL && ask.at?(window.id, buffer.id, cursor.row, cursor.col)
-        server = opened_server(buffer)
-        path = buffer.path_text
-        return if server.nil? || !ask.offers?(server.language) || path.empty?
-        params = position_params(path, cursor.row, buffer.line(cursor.row)[0, cursor.col].to_s)
-        ask.language = server.language
-        ask.deadline = @clock.now + ANSWER_LIMIT
-        ask.sent_id = request(server, "textDocument/definition", params)
-      end
-
-      # Cancels the definition request in flight, whose answer is then
-      # dropped.
-      #: () -> void
-      def cancel_definition
-        ask = @definition
-        ask.sent_id = cancel_request(ask.language, ask.sent_id)
-      end
-
-      # Keeps the file targets of a definition answer, a Location, a list
-      # of Locations, or a list of LocationLinks, at most
-      # DefinitionRequest::LIMIT, marked arrived; an error, a null, or an
-      # answer to an ask a newer one replaced keeps none, the stale one
-      # unmarked.
-      #: (untyped) -> void
-      def defined(result)
-        ask = @definition
-        ask.sent_id = 0
-        return unless ask.sent == ask.want
-        ask.clear_targets
-        if result.is_a?(Array)
-          i = 0
-          while i < result.length && i < Domain::DefinitionRequest::LIMIT * 4 && ask.target_count < Domain::DefinitionRequest::LIMIT
-            add_target(Json.element(result, i))
-            i += 1
-          end
-        else
-          add_target(result)
-        end
-        ask.arrived = true
-      end
-
-      # Adds one Location or LocationLink whose URI is a file's and whose
-      # start is two non-negative integers; anything else is skipped.
-      #: (untyped) -> void
-      def add_target(item)
-        return unless item.is_a?(Hash)
-        uri = Json.field(item, "targetUri")
-        range = Json.field(item, "targetSelectionRange")
-        unless uri.is_a?(String)
-          uri = Json.field(item, "uri")
-          range = Json.field(item, "range")
-        end
-        return unless uri.is_a?(String) && range.is_a?(Hash)
-        start = Json.field(range, "start")
-        return unless start.is_a?(Hash)
-        line = Json.field(start, "line")
-        character = Json.field(start, "character")
-        return unless line.is_a?(Integer) && character.is_a?(Integer) && line.to_i >= 0 && character.to_i >= 0
-        path = Domain::FileUri.path_of(uri.to_s)
-        @definition.add_target(path, line.to_i, character.to_i) unless path.empty?
-      end
-
-      # Sends the latest hover ask once, when the layout window, its
-      # buffer, the cursor, and normal mode are still where K was typed
-      # and the buffer's server hovers; a newer ask cancels the request in
-      # flight, and so does an answer overdue.
-      #: (Domain::EditorState) -> void
-      def send_hover(state)
-        ask = @hover
-        return unless ask.waiting?
-        if ask.sent_id != 0
-          if ask.sent == ask.want
-            cancel_hover if @clock.now > ask.deadline
-            return
-          end
-          cancel_hover
-        end
-        ask.sent = ask.want
-        window = state.tab.layout_window
-        buffer = window.buffer
-        cursor = window.cursor
-        return unless state.mode == Domain::Mode::NORMAL && ask.at?(window.id, buffer.id, cursor.row, cursor.col)
-        server = opened_server(buffer)
-        path = buffer.path_text
-        return if server.nil? || !ask.hovers?(server.language) || path.empty?
-        params = position_params(path, cursor.row, buffer.line(cursor.row)[0, cursor.col].to_s)
-        ask.language = server.language
-        ask.deadline = @clock.now + ANSWER_LIMIT
-        ask.sent_id = request(server, "textDocument/hover", params)
-      end
-
-      # Cancels the hover request in flight, whose answer is then dropped.
-      #: () -> void
-      def cancel_hover
-        ask = @hover
-        ask.sent_id = cancel_request(ask.language, ask.sent_id)
-      end
-
-      # Keeps the hover answer's contents as one markdown text, "" for an
-      # error or none, marked arrived.
-      #: (untyped) -> void
-      def hovered(result)
-        ask = @hover
-        ask.sent_id = 0
-        ask.text = hover_text(Json.field(result, "contents"))
-        ask.arrived = true
-      end
-
-      # The markdown of hover contents: a markup content, a marked string,
-      # or a list of at most PART_LIMIT marked strings joined by blank
-      # lines, cut to MarkdownText::RAW_LIMIT bytes as it grows.
-      #: (untyped) -> String
-      def hover_text(contents)
-        limit = Domain::MarkdownText::RAW_LIMIT
-        return markdown_of(contents, limit) unless contents.is_a?(Array)
-        out = +""
-        count = contents.length
-        count = PART_LIMIT if count > PART_LIMIT
-        i = 0
-        while i < count && out.bytesize < limit
-          piece = markdown_of(Json.element(contents, i), limit - out.bytesize)
-          i += 1
-          next if piece.strip.empty?
-          out << "\n\n" unless out.empty?
-          out << piece
-        end
-        out.bytesize > limit ? Domain::Utf8.cut(out, limit) : out
-      end
-
-      # One part's markdown, at most limit bytes: a string, a markup
-      # content's value (a plaintext one as a fenced block, plain_block),
-      # or a language and value pair as a fenced block whose language is
-      # stripped of controls; "" for anything else.
-      #: (untyped, Integer) -> String
-      def markdown_of(part, limit)
-        text = ""
-        value = part.is_a?(Hash) ? Json.field(part, "value") : nil
-        if part.is_a?(String)
-          text = part.to_s
-        elsif value.is_a?(String)
-          text = value.to_s
-          language = Json.field(part, "language")
-          text = "```" + Domain::ControlText.strip(language.to_s, NAME_LIMIT) + "\n" + text + "\n```" if language.is_a?(String)
-          text = plain_block(text) if !language.is_a?(String) && Json.field(part, "kind") == "plaintext"
-        end
-        Domain::Utf8.cut(text, limit)
-      end
-
-      # A plain text as a fenced block, so no markup of it is read; a line
-      # of the text that would close the fence is indented out of it.
-      #: (String) -> String
-      def plain_block(text)
-        out = +"```\n"
-        text.split("\n").each do |line|
-          out << "    " if Domain::MarkdownText.fence?(line)
-          out << line << "\n"
-        end
-        out << "```"
-        out
-      end
-
-      # Asks for the symbols of the layout window's buffer while a winbar
-      # shows, once per text, when its running server offers them: a
-      # request in flight is only cancelled at its deadline, so a text
-      # changed meanwhile is asked at the next tick after the answer.
-      #: (Domain::EditorState) -> void
-      def send_symbols(state)
-        ask = @symbols
-        if ask.sent_id != 0
-          cancel_symbols if @clock.now > ask.deadline
-          return
-        end
-        tab = state.tab
-        return unless tab.winbar?(state.options.breadcrumbs) && tab.layout_window.winbar
-        buffer = tab.layout_window.buffer
-        return if ask.asked?(buffer.id, buffer.changes, buffer.closed_count)
-        server = opened_server(buffer)
-        path = buffer.path_text
-        return if server.nil? || !ask.offers?(server.language) || path.empty?
-        ask.ask(buffer.id, buffer.changes, buffer.closed_count)
-        ask.language = server.language
-        ask.deadline = @clock.now + ANSWER_LIMIT
-        ask.sent_id = request(server, "textDocument/documentSymbol", { "textDocument" => { "uri" => uri_of(path) } })
-      end
-
-      # Cancels the symbol request in flight, whose answer is then dropped.
-      #: () -> void
-      def cancel_symbols
-        ask = @symbols
-        ask.sent_id = cancel_request(ask.language, ask.sent_id)
-      end
-
-      # Keeps the symbols of the answer for the buffer asked.
-      #: (untyped) -> void
-      def outlined(result)
-        @symbols.sent_id = 0
-        SymbolOutline.read(result, @symbols)
-      end
-
-      # Sends the latest signature ask once no newer ask was recorded for
-      # DEBOUNCE seconds, when insert mode, the layout window, its buffer,
-      # the row, and the cursor column are still where it was asked and the
-      # buffer's server gives signature help; a newer ask cancels the
-      # request in flight, a stopped one is handled at once, and an answer
-      # overdue is cancelled at its deadline.
-      #: (Domain::EditorState) -> void
-      def send_signature(state)
-        ask = @signature
-        return unless ask.waiting?
-        now = @clock.now
-        if ask.want != ask.seen
-          ask.seen = ask.want
-          ask.due = now + DEBOUNCE
-          cancel_signature
-          ask.sent = ask.want unless ask.active?
-          return
-        end
-        if ask.sent_id != 0
-          cancel_signature if now > ask.deadline
-          return
-        end
-        return if now < ask.due
-        ask.sent = ask.want
-        window = state.tab.layout_window
-        buffer = window.buffer
-        cursor = window.cursor
-        return unless state.mode == Domain::Mode::INSERT && ask.at?(window.id, buffer.id, cursor.row, cursor.col)
-        server = opened_server(buffer)
-        path = buffer.path_text
-        return if server.nil? || !ask.helps?(server.language) || path.empty?
-        params = position_params(path, cursor.row, buffer.line(cursor.row)[0, cursor.col].to_s)
-        ask.language = server.language
-        ask.deadline = now + ANSWER_LIMIT
-        ask.sent_id = request(server, "textDocument/signatureHelp", params)
-      end
-
-      # Cancels the signature request in flight, whose answer is then
-      # dropped.
-      #: () -> void
-      def cancel_signature
-        ask = @signature
-        ask.sent_id = cancel_request(ask.language, ask.sent_id)
-      end
-
-      # Sends $/cancelRequest for the id to the language's server;
-      # nothing for id 0 or no server. Answers 0, the id of no request in
-      # flight, for the caller to store.
-      #: (String, Integer) -> Integer
-      def cancel_request(language, id)
-        return 0 if id == 0
-        server = server_for(language)
-        notify(server, "$/cancelRequest", { "id" => id }) unless server.nil?
-        0
-      end
-
-      # The running server of the language, nil when none runs.
-      #: (String) -> Domain::LanguageServer?
-      def running_server(language)
-        server = server_for(language)
-        return nil if server.nil? || !server.running?
-        server
-      end
-
-      # The running server of the buffer's file type, nil unless it was
-      # sent the buffer's document: a request names only a document the
-      # server knows (its versions).
-      #: (Domain::Buffer) -> Domain::LanguageServer?
-      def opened_server(buffer)
-        server = running_server(buffer.filetype)
-        path = buffer.path_text
-        return nil if server.nil? || path.empty? || !server.versions.key?(uri_of(path))
-        server
-      end
-
-      # The document and position params of a request at the end of the
-      # prefix, the line's text before the cursor on row, the column
-      # counted in UTF-16 units.
-      #: (String, Integer, String) -> Hash[String, untyped]
-      def position_params(path, row, prefix)
-        { "textDocument" => { "uri" => uri_of(path) }, "position" => { "line" => row, "character" => Domain::Utf8.utf16_length(prefix) } }
-      end
-
-      # Keeps the signature answer for the request in flight, unless a
-      # newer ask was recorded after it was sent: the active signature's
-      # label cut around its active parameter, "" for an error, null, or
-      # no signature, marked arrived.
-      #: (untyped) -> void
-      def signed(result)
-        ask = @signature
-        ask.sent_id = 0
-        return if ask.sent != ask.want
-        signatures = Json.field(result, "signatures")
-        unless signatures.is_a?(Array) && !signatures.empty?
-          ask.keep("", "", "")
-          return
-        end
-        active = index_in(Json.field(result, "activeSignature"), signatures.length)
-        chosen = Json.element(signatures, active < 0 ? 0 : active)
-        label = Json.field(chosen, "label")
-        unless label.is_a?(String)
-          ask.keep("", "", "")
-          return
-        end
-        text = label.to_s
-        parameters = Json.field(chosen, "parameters")
-        count = parameters.is_a?(Array) ? parameters.length : 0
-        wanted = chosen.key?("activeParameter") ? Json.field(chosen, "activeParameter") : Json.field(result, "activeParameter")
-        index = index_in(wanted.nil? ? 0 : wanted, count)
-        part = index < 0 ? nil : Json.element(parameters, index)
-        part = Json.field(part, "label") if part.is_a?(Hash)
-        from = -1
-        to = -1
-        if part.is_a?(String) && !part.to_s.empty?
-          found = label_offset(text, parameters, index, part.to_s)
-          if found >= 0
-            from = found
-            to = from + part.to_s.bytesize
-          end
-        elsif part.is_a?(Array) && part.length == 2
-          first = Json.element(part, 0)
-          last = Json.element(part, 1)
-          if first.is_a?(Integer) && last.is_a?(Integer)
-            from = Domain::Utf8.offset_of_units(text, first.to_i)
-            to = Domain::Utf8.offset_of_units(text, last.to_i)
-            from = -1 if to < from
-          end
-        end
-        if from < 0 || to < 0
-          ask.keep(text, "", "")
-        else
-          ask.keep(text.byteslice(0, from).to_s, text.byteslice(from, to - from).to_s, text.byteslice(to, text.bytesize - to).to_s)
-        end
-      end
-
-      # The byte offset of the string label of parameter index in the
-      # signature's text, searched after the opening parenthesis and after
-      # the labels of the parameters before it, so a parameter named like
-      # the method or like an earlier one is found in its own place; -1
-      # when it is not there.
-      #: (String, untyped, Integer, String) -> Integer
-      def label_offset(text, parameters, index, label)
-        open = text.byteindex("(")
-        from = open.nil? ? 0 : open.to_i + 1
-        k = 0
-        while k < index
-          earlier = Json.field(Json.element(parameters, k), "label")
-          if earlier.is_a?(String) && !earlier.to_s.empty? && from <= text.bytesize
-            at = text.byteindex(earlier.to_s, Domain::Utf8.boundary(text, from))
-            from = at.to_i + earlier.to_s.bytesize unless at.nil?
-          end
-          k += 1
-        end
-        return -1 if from > text.bytesize
-        found = text.byteindex(label, Domain::Utf8.boundary(text, from))
-        found.nil? ? -1 : found.to_i
-      end
-
-      # The value as an index into a list of count items, -1 when it is
-      # no integer within the list.
-      #: (untyped, Integer) -> Integer
-      def index_in(value, count)
-        return -1 unless value.is_a?(Integer)
-        number = value.to_i
-        number >= 0 && number < count ? number : -1
-      end
-
-      # The documentation of a server's item: a string or a markup
-      # content's value, cut to MarkdownText::RAW_LIMIT bytes; "" for none.
-      #: (untyped) -> String
-      def document_of(item)
-        return "" unless item.is_a?(Hash)
-        value = Json.field(item, "documentation")
-        value = Json.field(value, "value") if value.is_a?(Hash)
-        return "" unless value.is_a?(String)
-        text = value.to_s
-        Domain::Utf8.cut(text, Domain::MarkdownText::RAW_LIMIT)
-      end
-
-      # A completion item as a candidate, nil without a string label. Its
-      # text is its text edit's new text only when the edit's range starts
-      # where the word on row starts, at UTF-16 unit units, else its
-      # insert text, else its label.
-      #: (untyped, Integer, Integer) -> Domain::CompletionItem?
-      def candidate_of(item, row, units)
-        return nil unless item.is_a?(Hash)
-        label = Json.field(item, "label")
-        return nil unless label.is_a?(String)
-        number = Json.field(item, "kind")
-        kind = number.is_a?(Integer) && number.to_i > 0 && number.to_i < KIND_NAMES.length ? KIND_NAMES[number.to_i].to_s : "text"
-        detail = Json.field(item, "detail")
-        text = edit_text(Json.field(item, "textEdit"), row, units)
-        text = Json.field(item, "insertText") unless text.is_a?(String)
-        Domain::CompletionItem.from_source(label.to_s, kind, detail.is_a?(String) ? detail.to_s : "", text.is_a?(String) ? text.to_s : "")
-      end
-
-      # The new text of a text edit whose range (or whose insert range,
-      # under an insert and replace edit) starts at the line and unit
-      # given, nil for any other edit.
-      #: (untyped, Integer, Integer) -> untyped
-      def edit_text(edit, row, units)
-        return nil unless edit.is_a?(Hash)
-        range = Json.field(edit, "range")
-        range = Json.field(edit, "insert") unless range.is_a?(Hash)
-        return nil unless range.is_a?(Hash)
-        start = Json.field(range, "start")
-        return nil unless start.is_a?(Hash)
-        line = Json.field(start, "line")
-        character = Json.field(start, "character")
-        return nil unless line.is_a?(Integer) && character.is_a?(Integer) && line.to_i == row && character.to_i == units
-        Json.field(edit, "newText")
-      end
-
       # Answers a server's request, so a server waiting on it goes on.
       #: (Domain::LanguageServer, String, untyped) -> void
       def answer(server, name, id)
         return unless id.is_a?(Integer) || id.is_a?(String)
         if NULL_REQUESTS.include?(name)
-          deliver(server, { "jsonrpc" => "2.0", "id" => id, "result" => nil })
+          @session.deliver(server, { "jsonrpc" => "2.0", "id" => id, "result" => nil })
         else
-          deliver(server, { "jsonrpc" => "2.0", "id" => id, "error" => { "code" => METHOD_NOT_FOUND, "message" => "not supported" } })
+          @session.deliver(server, { "jsonrpc" => "2.0", "id" => id, "error" => { "code" => METHOD_NOT_FOUND, "message" => "not supported" } })
         end
       end
 
@@ -1272,7 +607,7 @@ module Carat
           i += 1
           path = buffer.path_text
           next if path.empty?
-          uri = uri_of(path)
+          uri = @session.uri_of(path)
           next unless @published.include?(uri)
           buffer.set_diagnostics(listed(uri), glyphs)
         end
@@ -1328,7 +663,7 @@ module Carat
         end
         server.versions.keys.each do |uri|
           next if server.seen[uri] == server.tick
-          notify(server, "textDocument/didClose", { "textDocument" => { "uri" => uri } })
+          @session.notify(server, "textDocument/didClose", { "textDocument" => { "uri" => uri } })
           server.forget(uri)
         end
       end
@@ -1343,65 +678,17 @@ module Carat
       def sync_buffer(server, buffer)
         path = buffer.path_text
         return if path.empty?
-        uri = uri_of(path)
+        uri = @session.uri_of(path)
         version = server.versions[uri]
-        return if version.nil? && !inside_root?(path)
+        return if version.nil? && !@session.inside_root?(path)
         server.seen[uri] = server.tick
         if version.nil?
           remember(server, uri, buffer, 1)
-          notify(server, "textDocument/didOpen", { "textDocument" => { "uri" => uri, "languageId" => server.language, "version" => 1, "text" => buffer.to_text } })
+          @session.notify(server, "textDocument/didOpen", { "textDocument" => { "uri" => uri, "languageId" => server.language, "version" => 1, "text" => buffer.to_text } })
         elsif server.changes[uri] != buffer.changes || server.closed[uri] != buffer.closed_count
           send_change(server, uri, buffer, version.to_i)
         end
-        notify(server, "textDocument/didSave", { "textDocument" => { "uri" => uri } }) if @saves.include?(buffer.id)
-      end
-
-      # Whether a buffer's path, made absolute against the working
-      # directory with its . and .. segments resolved, lies under the
-      # working directory: the root the server is given (rootUri), which
-      # is under a trusted root whenever a server started on its own, and
-      # then whether the file, with every link resolved, lies under the
-      # resolved working directory, so a link out of the project is never
-      # opened on the server (resolved_inside?).
-      #: (String) -> bool
-      def inside_root?(path)
-        absolute = PluginApi::Paths.absolute(working_dir, path)
-        return false unless Domain::PathPolicy.inside?(working_dir, absolute)
-        resolved_inside?(absolute)
-      end
-
-      # Whether an absolute path, with every link resolved, lies under the
-      # working directory resolved. The answer is kept per path, since an
-      # unopened buffer is checked again at every tick and the idle tick
-      # stays off the disk; a path nothing is at yet is judged by its
-      # name alone and asked again.
-      #: (String) -> bool
-      def resolved_inside?(absolute)
-        return true if @inside.include?(absolute)
-        return false if @escaped.include?(absolute)
-        real = ""
-        root = ""
-        begin
-          real = @files.real_path(absolute)
-          root = @files.real_path(working_dir)
-        rescue StandardError
-          return true
-        end
-        if Domain::PathPolicy.inside?(root, real)
-          @inside << absolute
-          true
-        else
-          @escaped << absolute
-          false
-        end
-      end
-
-      # The working directory, read once: nothing changes it while the
-      # editor runs (there is no :cd).
-      #: () -> String
-      def working_dir
-        @root = @files.cwd if @root.empty?
-        @root
+        @session.notify(server, "textDocument/didSave", { "textDocument" => { "uri" => uri } }) if @saves.include?(buffer.id)
       end
 
       # Forgets the saves of the idle tick once the running servers were
@@ -1422,7 +709,7 @@ module Carat
       def awaited?(id)
         buffer = @buffers.with_id(id)
         return false if buffer.nil?
-        server = server_for(buffer.filetype)
+        server = @session.server_for(buffer.filetype)
         !server.nil? && server.state == :starting
       end
 
@@ -1440,7 +727,7 @@ module Carat
           return
         end
         remember(server, uri, buffer, version + 1)
-        notify(server, "textDocument/didChange", { "textDocument" => { "uri" => uri, "version" => version + 1 }, "contentChanges" => [change] })
+        @session.notify(server, "textDocument/didChange", { "textDocument" => { "uri" => uri, "version" => version + 1 }, "contentChanges" => [change] })
       end
 
       # The one content change that brings the server's copy of a document
@@ -1470,39 +757,6 @@ module Carat
         server.endings[uri] = buffer.line_ending
       end
 
-      # The file URI of a path, made absolute against the working
-      # directory with its . and .. segments resolved, so one file has one
-      # URI (Domain::FileUri writes it).
-      #: (String) -> String
-      def uri_of(path)
-        Domain::FileUri.uri_of(PluginApi::Paths.absolute(working_dir, path))
-      end
-
-      # Sends a request and answers its id, 0 when the server takes no
-      # input or the write crashed it: a request never sent is not in
-      # flight, so no ask waits on it.
-      #: (Domain::LanguageServer, String, untyped) -> Integer
-      def request(server, name, params)
-        id = server.take_id
-        value = { "jsonrpc" => "2.0", "id" => id, "method" => name }
-        value["params"] = params unless params.nil?
-        deliver(server, value)
-        server.handle == 0 ? 0 : id
-      end
-
-      #: (Domain::LanguageServer, String, untyped) -> void
-      def notify(server, name, params)
-        value = { "jsonrpc" => "2.0", "method" => name }
-        value["params"] = params unless params.nil?
-        deliver(server, value)
-      end
-
-      # Writes one message; a server whose input is broken has crashed.
-      #: (Domain::LanguageServer, Hash[String, untyped]) -> void
-      def deliver(server, value)
-        return if server.handle == 0
-        crash(server) unless @processes.write(server.handle, Domain::RpcFramer.frame(Json.generate(value)))
-      end
     end
   end
 end

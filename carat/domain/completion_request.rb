@@ -18,9 +18,10 @@ module Carat
     # candidates. incomplete is whether the answer was marked incomplete
     # (isIncomplete), outgrown? then asks it again when the word grows;
     # units is the UTF-16 column of the word start the request was sent
-    # for, which a text edit's range is held to. A Struct record built
-    # with no arguments.
-    class CompletionRequest < Struct.new(:buffer_id, :row, :col, :want, :seen, :due, :sent, :sent_id, :language, :word, :answered, :list, :arrived, :languages, :docs, :incomplete, :units, keyword_init: true)
+    # for, which a text edit's range is held to; resolvers are the
+    # languages whose server resolves a candidate's documentation. A
+    # Struct record built with no arguments.
+    class CompletionRequest < Struct.new(:buffer_id, :row, :col, :want, :seen, :due, :sent, :sent_id, :language, :word, :answered, :list, :arrived, :languages, :docs, :incomplete, :units, :resolvers, keyword_init: true)
       # @rbs @buffer_id: Integer
       # @rbs @row: Integer
       # @rbs @col: Integer
@@ -38,6 +39,7 @@ module Carat
       # @rbs @docs: CompletionDocs
       # @rbs @incomplete: bool
       # @rbs @units: Integer
+      # @rbs @resolvers: Array[String]
 
       #: () -> void
       def initialize
@@ -60,6 +62,8 @@ module Carat
         self.docs = CompletionDocs.new
         self.incomplete = false
         self.units = 0
+        self.resolvers = [""]
+        resolvers.clear
       end
 
       # Records the word as wanted under a new serial, unless it is the

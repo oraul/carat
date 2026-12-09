@@ -113,11 +113,13 @@ group_accounted_2() { accounted 2; }
 # follow each other.
 group_gateway_comments() {
   gw=carat/adapters/json_rpc_language_gateway.rb
-  wide "gateway-comments: no comment line of the gateway runs past 80 columns" "$gw" 80
+  for f in "$gw" carat/adapters/language_session.rb carat/adapters/*_client.rb; do
+    wide "gateway-comments: no comment line of $f runs past 80 columns" "$f" 80
+  done
   has "gateway-comments: waiting? names every ask it owes a tick" "$gw" '# Answers whether a request kind is owed a tick: a wanted completion'
   has "gateway-comments: waiting? names the definition ask" "$gw" 'or documentation, a hover, definition, signature, or symbols ask'
-  has "gateway-comments: cancel_request names the server of the language" "$gw" "# Sends \$/cancelRequest for the id to the language's server;"
-  lacks "gateway-comments: cancel_request does not claim the server runs" "$gw" 'for the id to the running server of the'
+  has "gateway-comments: cancel_request names the server of the language" carat/adapters/language_session.rb "# Sends \$/cancelRequest for the id to the language's server;"
+  lacks "gateway-comments: cancel_request does not claim the server runs" carat/adapters/language_session.rb 'for the id to the running server of the'
   has "gateway-comments: stop says what it does" "$gw" '# Stops every server that runs: each forgets its asks, is sent'
   twice=$(awk 'prev == "" && $0 == "" && FNR > 1 { printf "%s ", FNR } { prev = $0 }' "$gw")
   if [ -n "$twice" ]; then
@@ -144,26 +146,26 @@ group_gateway_tidy() {
     echo "FAIL gateway-tidy: the result of an answer is read $errs times, not once"
     fail=1
   fi
-  lacks "gateway-tidy: signed reads each bound once" "$gw" 'Json.element(part, 1).is_a?(Integer)'
-  lacks "gateway-tidy: markdown_of reads the value once" "$gw" 'elsif part.is_a?(Hash) && Json.field(part, "value").is_a?(String)'
-  lacks "gateway-tidy: the markdown limit is not a literal of the gateway" "$gw" 'DOCUMENT_LIMIT'
-  has "gateway-tidy: the documents are cut at MarkdownText::RAW_LIMIT" "$gw" 'Domain::Utf8.cut(text, Domain::MarkdownText::RAW_LIMIT)'
-  if grep -q -E '^ +cancel_request[(]' "$gw"; then
+  lacks "gateway-tidy: signed reads each bound once" carat/adapters/signature_client.rb 'Json.element(part, 1).is_a?(Integer)'
+  lacks "gateway-tidy: markdown_of reads the value once" carat/adapters/hover_client.rb 'elsif part.is_a?(Hash) && Json.field(part, "value").is_a?(String)'
+  lacks "gateway-tidy: the markdown limit is not a literal of the gateway" carat/adapters/completion_client.rb 'DOCUMENT_LIMIT'
+  has "gateway-tidy: the documents are cut at MarkdownText::RAW_LIMIT" carat/adapters/completion_client.rb 'Domain::Utf8.cut(text, Domain::MarkdownText::RAW_LIMIT)'
+  if grep -q -E '^ +(@session[.])?cancel_request[(]' "$gw" carat/adapters/*_client.rb carat/adapters/language_session.rb; then
     echo "FAIL gateway-tidy: a call of cancel_request drops its answer, which is 0"
     fail=1
   fi
-  typed=$(awk '/^      def cancel_request[(]/ { print before } { before = $0 }' "$gw")
+  typed=$(awk '/^      def cancel_request[(]/ { print before } { before = $0 }' carat/adapters/language_session.rb)
   if [ "$typed" != '      #: (String, Integer) -> Integer' ]; then
     echo "FAIL gateway-tidy: cancel_request is typed '$typed', not to answer an Integer"
     fail=1
   fi
-  has "gateway-tidy: the completion canceller is cancel_completion" "$gw" 'def cancel_completion'
-  if grep -q -E '^      def cancel$|^ +cancel$|^ +cancel if ' "$gw"; then
+  has "gateway-tidy: the completion canceller is cancel_completion" carat/adapters/completion_client.rb 'def cancel_completion'
+  if grep -q -E '^      def cancel$|^ +cancel$|^ +cancel if ' carat/adapters/*.rb; then
     echo "FAIL gateway-tidy: a bare cancel is left beside cancel_hover"
     fail=1
   fi
-  has "gateway-tidy: position_params takes the prefix line" "$gw" 'def position_params(path, row, prefix)'
-  dead=$(awk '/^      def send_hover/ { on = 1 } on && /^      end$/ { on = 0 } on && /^        return if ask.sent == ask.want$/ { print FNR }' "$gw")
+  has "gateway-tidy: position_params takes the prefix line" carat/adapters/language_session.rb 'def position_params(path, row, prefix)'
+  dead=$(awk '/^      def send_hover/ { on = 1 } on && /^      end$/ { on = 0 } on && /^        return if ask.sent == ask.want$/ { print FNR }' carat/adapters/hover_client.rb)
   if [ -n "$dead" ]; then
     echo "FAIL gateway-tidy: send_hover keeps a return that never fires (line $dead)"
     fail=1
