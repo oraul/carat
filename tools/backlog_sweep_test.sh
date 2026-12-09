@@ -4,7 +4,7 @@
 # live entries fixed. tools/tools_test.sh runs every group as a case.
 # Usage: sh tools/backlog_sweep_test.sh [GROUP...]   with no group, every group runs;
 # groups: delivered-list, editor-state-comment, bin-requires, buffer-blanks, readme-node,
-# accounted-2, gateway-comments, gateway-tidy, gateway-split, accounted-3, slab-moved, diagnostics-moved, state-file-moved, image-viewer-deferred, copies-tab-width, copies-clamp, copies-digits, undo-redo-seq, accounted-4, types-rbs, spinel-moved, toolchain-clean, phony, build-bins, spinel-run, dev-compile, spinel-rev, snapshots-crash, doctor-tools, help-tools-test, makefile-comments
+# accounted-2, gateway-comments, gateway-tidy, gateway-split, accounted-3, slab-moved, diagnostics-moved, state-file-moved, image-viewer-deferred, copies-tab-width, copies-clamp, copies-digits, undo-redo-seq, accounted-4, types-rbs, spinel-moved, toolchain-clean, phony, build-bins, spinel-run, dev-compile, spinel-rev, snapshots-crash, doctor-tools, help-tools-test, makefile-comments, scenario-budgets
 # Run from anywhere; paths come from this file's place and the groups read
 # this repository.
 set -u
@@ -497,7 +497,23 @@ group_makefile_comments() {
   lacks "makefile-comments: the CI comment no longer says but build on main" Makefile 'but build on main.'
 }
 
-groups=${*:-delivered-list editor-state-comment bin-requires buffer-blanks readme-node accounted-2 gateway-comments gateway-tidy gateway-split accounted-3 slab-moved diagnostics-moved state-file-moved image-viewer-deferred copies-tab-width copies-clamp copies-digits undo-redo-seq accounted-4 types-rbs spinel-moved toolchain-clean phony build-bins spinel-run dev-compile spinel-rev snapshots-crash doctor-tools help-tools-test makefile-comments}
+# test-one spells the compiled test once, as ONE_BIN, and the maxima of
+# bench-budget are SCENARIO_BUDGETS, since lh-float is no picker: in the
+# Makefile, its help, and the CI comment.
+group_scenario_budgets() {
+  n=$(grep -c -F '$(ONE_DIR)/$(basename $(notdir $(T)))' Makefile)
+  if [ "$n" != 1 ]; then
+    echo "FAIL scenario-budgets (the Makefile spells the compiled test of test-one on $n lines, not one)"
+    fail=1
+  fi
+  has "scenario-budgets: ONE_BIN is defined" Makefile 'ONE_BIN '
+  lacks "scenario-budgets: the Makefile has no PICKER_BUDGETS" Makefile 'PICKER_BUDGETS'
+  has "scenario-budgets: the Makefile has SCENARIO_BUDGETS" Makefile 'SCENARIO_BUDGETS ?= lh-float:'
+  lacks "scenario-budgets: the CI comment has no PICKER_BUDGETS" .github/workflows/ci.yml 'PICKER_BUDGETS'
+  has "scenario-budgets: the CI comment names SCENARIO_BUDGETS" .github/workflows/ci.yml 'SCENARIO_BUDGETS'
+}
+
+groups=${*:-delivered-list editor-state-comment bin-requires buffer-blanks readme-node accounted-2 gateway-comments gateway-tidy gateway-split accounted-3 slab-moved diagnostics-moved state-file-moved image-viewer-deferred copies-tab-width copies-clamp copies-digits undo-redo-seq accounted-4 types-rbs spinel-moved toolchain-clean phony build-bins spinel-run dev-compile spinel-rev snapshots-crash doctor-tools help-tools-test makefile-comments scenario-budgets}
 for g in $groups; do
   case $g in
     delivered-list) group_delivered_list ;;
@@ -531,6 +547,7 @@ for g in $groups; do
     doctor-tools) group_doctor_tools ;;
     help-tools-test) group_help_tools_test ;;
     makefile-comments) group_makefile_comments ;;
+    scenario-budgets) group_scenario_budgets ;;
     *) echo "unknown group: $g"; exit 2 ;;
   esac
 done
