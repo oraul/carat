@@ -1431,6 +1431,7 @@ Rules: docs/conventions.md Testing.
 - `test/domain_reading_wrap.rb`
 - `test/domain_reading_item_end.rb`
 - `test/domain_reading_item_fence.rb`
+- `test/adapters_gateway_sync.rb`
 
 ### Driver and port tests
 
