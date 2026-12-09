@@ -37,8 +37,7 @@ module Carat
 
       # @rbs @servers: Array[untyped]
       # @rbs @root: String
-      # @rbs @inside: Array[String]
-      # @rbs @escaped: Array[String]
+      # @rbs @escaped: Hash[String, bool]
 
       attr_reader :servers #: Array[untyped]
       attr_reader :processes #: Ports::ProcessPort
@@ -62,9 +61,7 @@ module Carat
         @symbols = symbols
         @servers = []
         @root = ""
-        @inside = [""]
-        @inside.clear
-        @escaped = [""]
+        @escaped = { "" => true }
         @escaped.clear
       end
 
@@ -215,29 +212,28 @@ module Carat
       private
 
       # Whether an absolute path, with every link resolved, lies under the
-      # working directory resolved. The answer is kept per path, since an
-      # unopened buffer is checked again at every tick and the idle tick
-      # stays off the disk; a path nothing is at yet is judged by its
-      # name alone and asked again.
+      # working directory resolved. Only the answer outside is kept, per
+      # path: a link out of the project stays out, and the idle tick stays
+      # off the disk for it; an answer inside is asked again at each call,
+      # since a file may be replaced by a link later (sync_buffer asks
+      # again before it sends a change or a save). A path that exists but
+      # whose links, or whose working directory's, cannot be resolved is
+      # taken as outside; one nothing is at yet is judged by its name
+      # alone and asked again.
       #: (String) -> bool
       def resolved_inside?(absolute)
-        return true if @inside.include?(absolute)
-        return false if @escaped.include?(absolute)
+        return false if @escaped.key?(absolute)
         real = ""
         root = ""
         begin
           real = @files.real_path(absolute)
           root = @files.real_path(working_dir)
         rescue StandardError
-          return true
+          return !@files.stat(absolute).exists
         end
-        if Domain::PathPolicy.inside?(root, real)
-          @inside << absolute
-          true
-        else
-          @escaped << absolute
-          false
-        end
+        return true if Domain::PathPolicy.inside?(root, real)
+        @escaped[absolute] = true
+        false
       end
     end
   end

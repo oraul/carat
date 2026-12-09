@@ -673,7 +673,9 @@ module Carat
       # sync included, so a save made while the server started follows
       # its didOpen. A buffer outside the working directory is never
       # opened, so no document notification names it; a request made in
-      # it still names its URI.
+      # it still names its URI. A document sent whose file has become a
+      # link out of the working directory gets no change or save: it is
+      # closed instead.
       #: (Domain::LanguageServer, Domain::Buffer) -> void
       def sync_buffer(server, buffer)
         path = buffer.path_text
@@ -681,14 +683,19 @@ module Carat
         uri = @session.uri_of(path)
         version = server.versions[uri]
         return if version.nil? && !@session.inside_root?(path)
+        changed = !version.nil? && (server.changes[uri] != buffer.changes || server.closed[uri] != buffer.closed_count)
+        saved = @saves.include?(buffer.id)
+        # A document sent whose file is now a link out of the project is
+        # not marked seen: the sweep of the tick closes it.
+        return if !version.nil? && (changed || saved) && !@session.inside_root?(path)
         server.seen[uri] = server.tick
         if version.nil?
           remember(server, uri, buffer, 1)
           @session.notify(server, "textDocument/didOpen", { "textDocument" => { "uri" => uri, "languageId" => server.language, "version" => 1, "text" => buffer.to_text } })
-        elsif server.changes[uri] != buffer.changes || server.closed[uri] != buffer.closed_count
+        elsif changed
           send_change(server, uri, buffer, version.to_i)
         end
-        @session.notify(server, "textDocument/didSave", { "textDocument" => { "uri" => uri } }) if @saves.include?(buffer.id)
+        @session.notify(server, "textDocument/didSave", { "textDocument" => { "uri" => uri } }) if saved
       end
 
       # Forgets the saves of the idle tick once the running servers were
