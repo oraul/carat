@@ -22,75 +22,68 @@ require_relative "../plugin_api"
 
 module Carat
   module Adapters
-    # The language server client: speaks JSON-RPC to one server per
-    # language through the process port and reads what the servers' reader
-    # threads queued, only when the editor is idle (InputController's tick),
-    # so a key never waits on a server or pays for one. A server starts for
-    # the current buffer's file type when language.<type>.lsp names a
-    # command (or a language.<type>.lsp.root line whose root covers the
-    # working directory names one, words_of) and the working directory is
-    # under a trusted root (trusted?),
-    # since a server such as ruby-lsp runs the project's own code; in any
-    # other directory the lsp slot reads untrusted until :LspStart. Once a
-    # server answered initialize it is told about each buffer of its file
-    # type with a path under the working directory (inside_root?):
-    # didOpen, didChange when the buffer's change
-    # counters moved (by the textDocumentSync kind its initialize result
-    # announced: under 2 one ranged change from the lines last sent,
-    # under 1 the whole text, under any other kind none), didSave after
-    # SaveFile wrote it (a save made while it started, after its
-    # didOpen), and didClose when the buffer is gone. Its output is untrusted: a body
-    # that is not a JSON object is dropped, at most DRAIN_LIMIT messages are
-    # read per tick, and the name and every diagnostic message are stripped
-    # of control characters and capped (Domain::ControlText). A publish for
-    # a document the server was told is open (any other is dropped) is
-    # handed at the next idle tick to the buffers of its file, which draw
-    # it as signs and the cursor line's message, and the current buffer's
-    # counts go to the bar's diagnostics slot. A server whose initialize
-    # failed is stopped as crashed. The completion source's wanted word
-    # (Domain::CompletionRequest) is sent as textDocument/completion once
-    # no other word was wanted for DEBOUNCE seconds, after the document
-    # sync; a request for a word no longer wanted, or unanswered
-    # ANSWER_LIMIT seconds past its deadline, is cancelled, and an answer
-    # to no request in flight is dropped. An answer is bounded and cleaned
-    # (at most CompletionList::LIMIT items through
-    # CompletionItem.from_source) and marked arrived for the popup; the
-    # server's items are kept beside it, and so is each item's
-    # documentation (Domain::CompletionDocs), cut to DOCUMENT_LIMIT bytes,
-    # untrusted. The candidate the popup picks is sent as
-    # completionItem/resolve once no other was picked for SETTLE seconds,
-    # when its server advertised resolveProvider and its documentation was
-    # neither in the answer nor asked for: one request per candidate of an
-    # answer, one in flight, cancelled when unanswered ANSWER_LIMIT
-    # seconds past its deadline or when a new answer comes; only the
-    # answer to the request in flight is read, and its documentation is
+    # The language server client: speaks JSON-RPC to one server per language
+    # through the process port and reads what the servers' reader threads
+    # queued, only when the editor is idle (InputController's tick), so a key
+    # never waits on a server or pays for one. A server starts for the current
+    # buffer's file type when language.<type>.lsp names a command (or a
+    # language.<type>.lsp.root line whose root covers the working directory
+    # names one, words_of) and the working directory is under a trusted root
+    # (trusted?), since a server such as ruby-lsp runs the project's own code;
+    # in any other directory the lsp slot reads untrusted until :LspStart. Once
+    # a server answered initialize it is told about each buffer of its file type
+    # with a path under the working directory (inside_root?): didOpen, didChange
+    # when the buffer's change counters moved (by the textDocumentSync kind its
+    # initialize result announced: under 2 one ranged change from the lines last
+    # sent, under 1 the whole text, under any other kind none), didSave after
+    # SaveFile wrote it (a save made while it started, after its didOpen), and
+    # didClose when the buffer is gone. Its output is untrusted: a body that is
+    # not a JSON object is dropped, at most DRAIN_LIMIT messages are read per
+    # tick, and the name and every diagnostic message are stripped of control
+    # characters and capped (Domain::ControlText). A publish for a document the
+    # server was told is open (any other is dropped) is handed at the next idle
+    # tick to the buffers of its file, which draw it as signs and the cursor
+    # line's message, and the current buffer's counts go to the bar's
+    # diagnostics slot. A server whose initialize failed is stopped as crashed.
+    # The completion source's wanted word (Domain::CompletionRequest) is sent as
+    # textDocument/completion once no other word was wanted for DEBOUNCE
+    # seconds, after the document sync; a request for a word no longer wanted,
+    # or unanswered ANSWER_LIMIT seconds past its deadline, is cancelled, and an
+    # answer to no request in flight is dropped. An answer is bounded and
+    # cleaned (at most CompletionList::LIMIT items through
+    # CompletionItem.from_source) and marked arrived for the popup; the server's
+    # items are kept beside it, and so is each item's documentation
+    # (Domain::CompletionDocs), cut to DOCUMENT_LIMIT bytes, untrusted. The
+    # candidate the popup picks is sent as completionItem/resolve once no other
+    # was picked for SETTLE seconds, when its server advertised resolveProvider
+    # and its documentation was neither in the answer nor asked for: one request
+    # per candidate of an answer, one in flight, cancelled when unanswered
+    # ANSWER_LIMIT seconds past its deadline or when a new answer comes; only
+    # the answer to the request in flight is read, and its documentation is
     # marked arrived for the float. The hover ask K records
-    # (Domain::HoverRequest) is sent as textDocument/hover at the next
-    # idle tick when the cursor is still where K was typed and the
-    # server advertised hoverProvider, one request in flight, cancelled by
-    # a newer ask or when unanswered ANSWER_LIMIT seconds after it was
-    # sent; only the answer to it is read, its contents joined into one
-    # markdown text of at most PART_LIMIT parts and
-    # MarkdownText::RAW_LIMIT bytes, untrusted, and marked arrived. The
-    # definition ask gd and the peek key record
-    # (Domain::DefinitionRequest) is sent as textDocument/definition on
-    # the same terms when the server advertised definitionProvider; only
-    # an answer to the latest ask is read, its file targets percent
-    # decoded, bounded, untrusted, and marked arrived. The
-    # signature ask insert mode records while it follows a call
-    # (Domain::SignatureRequest) is sent as textDocument/signatureHelp
-    # once no newer ask was recorded for DEBOUNCE seconds, when the cursor
-    # is still where it was asked and the server advertised
-    # signatureHelpProvider, one request in flight, cancelled by a newer
-    # ask or when unanswered ANSWER_LIMIT seconds after it was sent; an
-    # answer is read only for the request in flight and only when no newer
-    # ask was recorded since it was sent, its active signature cut around
-    # its active parameter and kept cleaned and bounded, and marked
-    # arrived. While a winbar shows, the layout window's buffer is sent
-    # as textDocument/documentSymbol once per text when its server
-    # advertised documentSymbolProvider (Domain::SymbolRequest), one
-    # request in flight, cancelled when unanswered ANSWER_LIMIT seconds
-    # after it was sent; only its answer is read, by SymbolOutline.
+    # (Domain::HoverRequest) is sent as textDocument/hover at the next idle tick
+    # when the cursor is still where K was typed and the server advertised
+    # hoverProvider, one request in flight, cancelled by a newer ask or when
+    # unanswered ANSWER_LIMIT seconds after it was sent; only the answer to it
+    # is read, its contents joined into one markdown text of at most PART_LIMIT
+    # parts and MarkdownText::RAW_LIMIT bytes, untrusted, and marked arrived.
+    # The definition ask gd and the peek key record (Domain::DefinitionRequest)
+    # is sent as textDocument/definition on the same terms when the server
+    # advertised definitionProvider; only an answer to the latest ask is read,
+    # its file targets percent decoded, bounded, untrusted, and marked arrived.
+    # The signature ask insert mode records while it follows a call
+    # (Domain::SignatureRequest) is sent as textDocument/signatureHelp once no
+    # newer ask was recorded for DEBOUNCE seconds, when the cursor is still
+    # where it was asked and the server advertised signatureHelpProvider, one
+    # request in flight, cancelled by a newer ask or when unanswered
+    # ANSWER_LIMIT seconds after it was sent; an answer is read only for the
+    # request in flight and only when no newer ask was recorded since it was
+    # sent, its active signature cut around its active parameter and kept
+    # cleaned and bounded, and marked arrived. While a winbar shows, the layout
+    # window's buffer is sent as textDocument/documentSymbol once per text when
+    # its server advertised documentSymbolProvider (Domain::SymbolRequest), one
+    # request in flight, cancelled when unanswered ANSWER_LIMIT seconds after it
+    # was sent; only its answer is read, by SymbolOutline.
     class JsonRpcLanguageGateway < Ports::LanguageServicePort
       DRAIN_LIMIT = 64
       NAME_LIMIT = 32
@@ -234,9 +227,9 @@ module Carat
         started(language, server)
       end
 
-      # Answers whether a wanted completion, a picked candidate's
-      # documentation, a hover ask, or a signature ask is not yet sent or a
-      # request is in flight, a symbol request included.
+      # Answers whether a request kind is owed a tick: a wanted completion
+      # or documentation, a hover, definition, signature, or symbols ask
+      # not yet sent, or a request in flight.
       # @rbs skip
       def waiting?
         @completion.waiting? || @completion.docs.waiting? || @hover.waiting? || @definition.waiting? || @signature.waiting? || @symbols.waiting?
@@ -262,6 +255,10 @@ module Carat
         started(language, launch(language))
       end
 
+      # Stops every server that runs: each forgets its asks, is sent
+      # shutdown and exit, and has its process stopped through the process
+      # port (which ends it with TERM); the bar then follows the first
+      # server listed, if any.
       #: () -> void
       def stop
         i = 0
@@ -602,11 +599,11 @@ module Carat
         ask.docs.sent_id = 0
       end
 
-      # Sends the wanted word's completion request once no other word was
-      # wanted for DEBOUNCE seconds, when the current buffer, row, and mode
-      # still hold the word, the cursor ends a word of at least one byte
-      # that starts at the wanted column, and its server completes; a newer want cancels
-      # the request in flight, and so does an answer overdue.
+      # Sends the wanted word's completion request once no other word was wanted
+      # for DEBOUNCE seconds, when the current buffer, row, and mode still hold
+      # the word, the cursor ends a word of at least one byte that starts at the
+      # wanted column, and its server completes; a newer want cancels the
+      # request in flight, and so does an answer overdue.
       #: (Domain::EditorState) -> void
       def complete(state)
         ask = @completion
@@ -1011,8 +1008,8 @@ module Carat
         ask.sent_id = 0
       end
 
-      # Sends $/cancelRequest for the id to the running server of the
-      # language; nothing for id 0 or no server.
+      # Sends $/cancelRequest for the id to the language's server;
+      # nothing for id 0 or no server.
       #: (String, Integer) -> void
       def cancel_request(language, id)
         return if id == 0
