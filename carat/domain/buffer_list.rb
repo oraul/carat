@@ -399,8 +399,8 @@ module Carat
 
       # Removes window id from the tab page at index, closing the tab page
       # when it was the last window there, and lets go of the buffer it
-      # showed. The caller has checked that another window exists
-      # somewhere.
+      # showed, and of its hidden slots' views when the tab page went. The
+      # caller has checked that another window exists somewhere.
       #: (Integer, Integer) -> void
       def close_window(index, id)
         tab = tabs.tab_at(index)
@@ -408,7 +408,10 @@ module Carat
         remember(layout.window_at(id))
         layout.window_at(id).drop_folds
         shown = layout.window_at(id).buffer
-        if layout.leaf_count <= 1
+        last = layout.leaf_count <= 1
+        kept = kept_buffers(tab)
+        kept.clear unless last
+        if last
           drop_slot_folds(tab)
           tabs.remove_tab(index)
         else
@@ -417,6 +420,7 @@ module Carat
           tab.previous = -1 if tab.previous == id
         end
         release(shown)
+        release_all(kept)
       end
 
       # Drops the folds of the hidden view window of every kept slot of
@@ -447,19 +451,10 @@ module Carat
           held << layout.window_at(ids[i]).buffer
           i += 1
         end
-        i = 0
-        while i < TabPage::SLOT_COUNT
-          slot = page.slot_at(i)
-          held << slot.view_window.buffer if slot.kept?
-          i += 1
-        end
+        held.concat(kept_buffers(page))
         drop_slot_folds(page)
         tabs.remove_tab(index)
-        i = 0
-        while i < held.length
-          release(held[i])
-          i += 1
-        end
+        release_all(held)
       end
 
       # Closes every window that shows target in every tab page but the
@@ -572,6 +567,30 @@ module Carat
           total += 1
         end
         total
+      end
+
+      # The buffers the hidden slots of page keep, one per kept slot.
+      #: (TabPage) -> Array[Buffer]
+      def kept_buffers(page)
+        out = [Buffer.from_text("", nil)]
+        out.clear
+        i = 0
+        while i < TabPage::SLOT_COUNT
+          slot = page.slot_at(i)
+          out << slot.view_window.buffer if slot.kept?
+          i += 1
+        end
+        out
+      end
+
+      # Lets go of each of the buffers, as release does of one.
+      #: (Array[Buffer]) -> void
+      def release_all(held)
+        i = 0
+        while i < held.length
+          release(held[i])
+          i += 1
+        end
       end
 
       # Moves the file buffer's path, absolute when there is a base, to the
