@@ -4,7 +4,7 @@
 # live entries fixed. tools/tools_test.sh runs every group as a case.
 # Usage: sh tools/backlog_sweep_test.sh [GROUP...]   with no group, every group runs;
 # groups: delivered-list, editor-state-comment, bin-requires, buffer-blanks, readme-node,
-# accounted-2, gateway-comments, gateway-tidy, gateway-split, accounted-3, slab-moved, diagnostics-moved, state-file-moved, image-viewer-deferred, copies-tab-width, copies-clamp, copies-digits, undo-redo-seq, accounted-4, types-rbs, spinel-moved, toolchain-clean, phony, build-bins, spinel-run, dev-compile, spinel-rev, snapshots-crash, doctor-tools, help-tools-test, makefile-comments, scenario-budgets, help-variables, checkout-config, bench-grep-once, cmdline-budget, openspec-deferred
+# accounted-2, gateway-comments, gateway-tidy, gateway-split, accounted-3, slab-moved, diagnostics-moved, state-file-moved, image-viewer-deferred, copies-tab-width, copies-clamp, copies-digits, undo-redo-seq, accounted-4, types-rbs, spinel-moved, toolchain-clean, phony, build-bins, spinel-run, dev-compile, spinel-rev, snapshots-crash, doctor-tools, help-tools-test, makefile-comments, scenario-budgets, help-variables, checkout-config, bench-grep-once, cmdline-budget, openspec-deferred, makefile-backlog
 # Run from anywhere; paths come from this file's place and the groups read
 # this repository.
 set -u
@@ -633,7 +633,16 @@ group_openspec_deferred() {
   has "openspec-deferred: it names the question" "$deferred" '- Question: how the OpenSpec dependencies are pinned'
 }
 
-groups=${*:-delivered-list editor-state-comment bin-requires buffer-blanks readme-node accounted-2 gateway-comments gateway-tidy gateway-split accounted-3 slab-moved diagnostics-moved state-file-moved image-viewer-deferred copies-tab-width copies-clamp copies-digits undo-redo-seq accounted-4 types-rbs spinel-moved toolchain-clean phony build-bins spinel-run dev-compile spinel-rev snapshots-crash doctor-tools help-tools-test makefile-comments scenario-budgets help-variables checkout-config bench-grep-once cmdline-budget openspec-deferred}
+# The analysis budget entry and the finder budget entry move to
+# docs/backlog/Makefile.md: each stands on a measured run of the toolchain at
+# the pin, which the delivery has not.
+group_makefile_backlog() {
+  f=docs/backlog/Makefile.md
+  moved "makefile-backlog" "$f" "The analysis budget warns on every build and passes a non-numeric rounds value"
+  moved "makefile-backlog" "$f" "The finder budget adds about 25 seconds to bench-budget"
+}
+
+groups=${*:-delivered-list editor-state-comment bin-requires buffer-blanks readme-node accounted-2 gateway-comments gateway-tidy gateway-split accounted-3 slab-moved diagnostics-moved state-file-moved image-viewer-deferred copies-tab-width copies-clamp copies-digits undo-redo-seq accounted-4 types-rbs spinel-moved toolchain-clean phony build-bins spinel-run dev-compile spinel-rev snapshots-crash doctor-tools help-tools-test makefile-comments scenario-budgets help-variables checkout-config bench-grep-once cmdline-budget openspec-deferred makefile-backlog}
 for g in $groups; do
   case $g in
     delivered-list) group_delivered_list ;;
@@ -673,6 +682,7 @@ for g in $groups; do
     bench-grep-once) group_bench_grep_once ;;
     cmdline-budget) group_cmdline_budget ;;
     openspec-deferred) group_openspec_deferred ;;
+    makefile-backlog) group_makefile_backlog ;;
     *) echo "unknown group: $g"; exit 2 ;;
   esac
 done
