@@ -252,10 +252,10 @@ spinel-rev:
 	  echo "spinel-rev: SPINEL_REF=$(SPINEL_REF) is not a commit (40 hex digits)" >&2; exit 1; \
 	fi
 
-## doctor: check that spinel, spin, a C compiler, and node for OpenSpec are available, and that the ruby every target reaches is the refusing stub in tools/noruby, never a CRuby
+## doctor: check that spinel, spin, a C compiler, make, git, curl, and node for OpenSpec are available, and that the ruby every target reaches is the refusing stub in tools/noruby, never a CRuby
 doctor:
 	@ok=1; \
-	for tool in spinel spin cc node; do \
+	for tool in spinel spin cc make git curl node; do \
 	  if command -v $$tool >/dev/null 2>&1; then echo "ok       $$tool: $$(command -v $$tool)"; \
 	  else echo "missing  $$tool"; ok=0; fi; \
 	done; \
