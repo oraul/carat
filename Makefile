@@ -96,7 +96,9 @@ SPINEL_WARNINGS := sh tools/spinel_warnings.sh check
 BUILD_LOG    ?= build/release.log
 DIAGNOSE_LOG ?= build/diagnose/warnings.log
 GEN_CONFIG_LOG ?= build/gen-config.log
-BUILD_BINS   ?= build/bin/carat build/bin/carat-gen-config
+# every bin/*.rb, as spin build compiles them, so a new program has its
+# binary removed on a warning too
+BUILD_BINS   ?= $(patsubst bin/%.rb,build/bin/%,$(wildcard bin/*.rb))
 GEN_CONFIG_BIN ?= build/bin/carat-gen-config
 ONE_DIR      := build/test-one
 BENCH_KEYS   := build/bench/keys
