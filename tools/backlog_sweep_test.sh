@@ -3,7 +3,7 @@
 # 2026-12-04 moved into its sprint file, each triaged against main and its
 # live entries fixed. tools/tools_test.sh runs every group as a case.
 # Usage: sh tools/backlog_sweep_test.sh [GROUP...]   with no group, every group runs;
-# groups: delivered-list, editor-state-comment, bin-requires
+# groups: delivered-list, editor-state-comment, bin-requires, buffer-blanks
 # Run from anywhere; paths come from this file's place and the groups read
 # this repository.
 set -u
@@ -61,12 +61,25 @@ group_bin_requires() {
   done
 }
 
-groups=${*:-delivered-list editor-state-comment bin-requires}
+# Buffer#blanks, which only first_nonblank and indent_of call, sits below the
+# private of carat/domain/buffer.rb.
+group_buffer_blanks() {
+  rows=$(awk '/^      private$/ && !priv { priv = FNR } /^      def blanks[(]/ { def = FNR } END { print priv + 0, def + 0 }' carat/domain/buffer.rb)
+  priv=${rows% *}
+  def=${rows#* }
+  if [ "$priv" = 0 ] || [ "$def" = 0 ] || [ "$def" -lt "$priv" ]; then
+    echo "FAIL buffer-blanks: Buffer#blanks (line $def) is not below private (line $priv) in carat/domain/buffer.rb"
+    fail=1
+  fi
+}
+
+groups=${*:-delivered-list editor-state-comment bin-requires buffer-blanks}
 for g in $groups; do
   case $g in
     delivered-list) group_delivered_list ;;
     editor-state-comment) group_editor_state_comment ;;
     bin-requires) group_bin_requires ;;
+    buffer-blanks) group_buffer_blanks ;;
     *) echo "unknown group: $g"; exit 2 ;;
   esac
 done
