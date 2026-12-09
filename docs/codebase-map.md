@@ -1104,6 +1104,7 @@ Rules: docs/conventions.md Testing.
 - `test/domain_keymap_scopes.rb`
 - `test/domain_keymap_known.rb`
 - `test/domain_keymap_values.rb`
+- `test/domain_keymap_leader.rb`
 
 ### Edit undo and visual tests
 

@@ -61,6 +61,7 @@ require_relative "../domain_container_config"
 require_relative "../domain_docs_text_shift"
 require_relative "../domain_file_uri"
 require_relative "../domain_keymap_known"
+require_relative "../domain_keymap_leader"
 require_relative "../domain_keymap_scopes"
 require_relative "../domain_keymap_values"
 require_relative "../domain_line_delta"
@@ -451,6 +452,7 @@ when "domain_container_config" then DomainContainerConfigTest.main
 when "domain_docs_text_shift" then DomainDocsTextShiftTest.main
 when "domain_file_uri" then DomainFileUriTest.main
 when "domain_keymap_known" then DomainKeymapKnownTest.main
+when "domain_keymap_leader" then DomainKeymapLeaderTest.main
 when "domain_keymap_scopes" then DomainKeymapScopesTest.main
 when "domain_keymap_values" then DomainKeymapValuesTest.main
 when "domain_line_delta" then DomainLineDeltaTest.main
