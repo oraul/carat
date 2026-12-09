@@ -319,11 +319,43 @@ module Carat
         when :match_prefix
           :pending
         else
-          keys = input.take_keys
-          cancel(state)
-          insert_literal(state, keys)
+          resolve_broken(state, input.take_keys, queue)
           :handled
         end
+      end
+
+      # Keys that stopped matching, a key breaking them or timeoutlen
+      # ending their wait: the longest bound prefix fires and the keys
+      # after it go back to the front of the queue, as Vim does it; with no
+      # prefix bound they are dropped, in insert and command-line modes
+      # their printable keys inserted as text.
+      #: (Domain::EditorState, Array[Integer], Array[Integer]) -> void
+      def resolve_broken(state, keys, queue)
+        n = bound_prefix(state, keys)
+        if n == 0
+          cancel(state)
+          insert_literal(state, keys)
+          return
+        end
+        i = keys.length - 1
+        while i >= n
+          queue.unshift(keys[i])
+          i -= 1
+        end
+        head = keys[0, n]
+        dispatch(state, lookup(state, head).value, head, queue)
+      end
+
+      # The length of the longest proper prefix of the keys that is bound,
+      # 0 when none is.
+      #: (Domain::EditorState, Array[Integer]) -> Integer
+      def bound_prefix(state, keys)
+        n = keys.length - 1
+        while n > 0
+          return n unless lookup(state, keys[0, n]).value.nil?
+          n -= 1
+        end
+        0
       end
 
       # Backspace over a waiting prefix that binds no <BS> after it: the
