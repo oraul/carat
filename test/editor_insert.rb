@@ -132,7 +132,9 @@ module EditorInsertTest
     h.raw("w\e[201~")
     t.assert_equal(["axyzwb"], h.lines, "paste: a paste over two reads goes on after the first part")
     h.type("u")
-    t.assert_equal(["axyb"], h.lines, "paste: a second read is its own undo step")
+    t.assert_equal(["axyzb"], h.lines, "paste: a second read is its own undo step")
+    h.type("u")
+    t.assert_equal(["axyb"], h.lines, "paste: and so is the first")
 
     h = editor("\n", false, true)
     h.raw("\e[200~\tq\e[201~")

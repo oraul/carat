@@ -471,6 +471,7 @@ Rules: `docs/architecture.md`, Use cases; `docs/architecture.md`, Edit path.
 - `carat/use_cases/insert_tab.rb`: `InsertTab`
 - `carat/use_cases/insert_text.rb`: `InsertText`
 - `carat/use_cases/leave_insert.rb`: `LeaveInsert`
+- `carat/use_cases/paste_text.rb`: `PasteText`
 
 ### Undoing and repeating
 

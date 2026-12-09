@@ -12,6 +12,7 @@ require_relative "concerns/reporting"
 require_relative "actions/action_table"
 require_relative "dispatcher"
 require_relative "insert_text"
+require_relative "paste_text"
 require_relative "completion/show_completion"
 require_relative "edit_command_line"
 require_relative "plugins/plugin_host"
@@ -114,18 +115,22 @@ module Carat
       attr_reader :cmdline_menu #: Domain::CmdlineMenu
       attr_reader :close_cmdline_menu #: CloseCmdlineMenu
       attr_reader :plugin_ui #: Domain::PluginUi
+      attr_reader :paste_text #: PasteText
 
       # @rbs @replays: Integer
       # @rbs @refreshed: bool
+      # @rbs @pasted: String
 
-      #: (keymap: Domain::Keymap, input: Domain::InputState, actions: ActionTable, dispatcher: Dispatcher, insert_text: InsertText, command_line: EditCommandLine, completion: Domain::CompletionMenu, show_completion: ShowCompletion, plugins: PluginHost, arrange_view: ArrangeView, search_prompt: Domain::SearchPrompt, open_search_prompt: OpenSearchPrompt, follow_hover: FollowHover, hover: Domain::HoverRequest, definition: Domain::DefinitionRequest, follow_definition: FollowDefinition, request_signature: RequestSignature, follow_signature: FollowSignature, signature: Domain::SignatureRequest, hide_key_hints: HideKeyHints, palette: Domain::Palette, follow_palette: FollowPalette, cmdline_menu: Domain::CmdlineMenu, close_cmdline_menu: CloseCmdlineMenu, plugin_ui: Domain::PluginUi) -> void
-      def initialize(keymap:, input:, actions:, dispatcher:, insert_text:, command_line:, completion:, show_completion:, plugins:, arrange_view:, search_prompt:, open_search_prompt:, follow_hover:, hover:, definition:, follow_definition:, request_signature:, follow_signature:, signature:, hide_key_hints:, palette:, follow_palette:, cmdline_menu:, close_cmdline_menu:, plugin_ui:)
+      #: (keymap: Domain::Keymap, input: Domain::InputState, actions: ActionTable, dispatcher: Dispatcher, insert_text: InsertText, command_line: EditCommandLine, completion: Domain::CompletionMenu, show_completion: ShowCompletion, plugins: PluginHost, arrange_view: ArrangeView, search_prompt: Domain::SearchPrompt, open_search_prompt: OpenSearchPrompt, follow_hover: FollowHover, hover: Domain::HoverRequest, definition: Domain::DefinitionRequest, follow_definition: FollowDefinition, request_signature: RequestSignature, follow_signature: FollowSignature, signature: Domain::SignatureRequest, hide_key_hints: HideKeyHints, palette: Domain::Palette, follow_palette: FollowPalette, cmdline_menu: Domain::CmdlineMenu, close_cmdline_menu: CloseCmdlineMenu, plugin_ui: Domain::PluginUi, paste_text: PasteText) -> void
+      def initialize(keymap:, input:, actions:, dispatcher:, insert_text:, command_line:, completion:, show_completion:, plugins:, arrange_view:, search_prompt:, open_search_prompt:, follow_hover:, hover:, definition:, follow_definition:, request_signature:, follow_signature:, signature:, hide_key_hints:, palette:, follow_palette:, cmdline_menu:, close_cmdline_menu:, plugin_ui:, paste_text:)
         @hide_key_hints = hide_key_hints
         @palette = palette
         @follow_palette = follow_palette
         @cmdline_menu = cmdline_menu
         @close_cmdline_menu = close_cmdline_menu
         @plugin_ui = plugin_ui
+        @paste_text = paste_text
+        @pasted = +""
         @request_signature = request_signature
         @follow_signature = follow_signature
         @signature = signature
@@ -150,16 +155,19 @@ module Carat
       end
 
       # Domain::Key::TIMEOUT is no key: it says the wait for more keys of
-      # a binding ran out, which resolves the pending keys. The remap count
+      # a binding ran out, which resolves the pending keys, and
+      # Domain::Key::PASTE_END is none either: it says the pasted
+      # characters of one read are all handed over. The remap count
       # is the key's own and is restored when it is done, so a key :normal
       # feeds from inside a remap neither resets nor adds to the count of
       # the key whose remap ran :normal. A key of a bracketed paste
       # (Key::PASTED set) is text and is never looked up in a keymap:
       # insert mode inserts it, the command line takes it into its text,
-      # and no other mode does anything with it.
+      # and normal mode puts it after the cursor.
       #: (Domain::EditorState, Integer) -> Symbol
       def call(state, code)
         return timeout(state) if code == Domain::Key::TIMEOUT
+        return end_paste(state) if code == Domain::Key::PASTE_END
         return paste(state, code) if Domain::Key.pasted?(code)
         @hide_key_hints.call(state)
         outer = @replays
@@ -177,11 +185,26 @@ module Carat
 
       private
 
+      # The end of the pasted characters one read held: the text they
+      # gathered in normal mode is put once, so a paste is one undo step.
+      # With none gathered, one comparison.
+      #: (Domain::EditorState) -> Symbol
+      def end_paste(state)
+        return :handled if @pasted.empty?
+        text = @pasted
+        @pasted = +""
+        @paste_text.call(state, text)
+        follow(state)
+        :handled
+      end
+
       # One pasted character: text in insert mode, where a pasted newline
       # breaks the line through the insert.newline action, not the keymaps
       # (the popup is closed first, and no <CR> binding applies), and in
       # the command line, where a newline is dropped so a paste never runs
       # the command; the completion popup is not asked for each character.
+      # In normal mode the character joins the text end_paste puts; no other
+      # mode does anything with it.
       #: (Domain::EditorState, Integer) -> Symbol
       def paste(state, code)
         key = code & ~Domain::Key::PASTED
@@ -197,6 +220,8 @@ module Carat
         elsif mode == Domain::Mode::CMDLINE && Domain::Key.printable?(key)
           @command_line.call(state, Domain::Key.char(key))
           follow(state)
+        elsif mode == Domain::Mode::NORMAL
+          @pasted << (key == Domain::Key::CR ? "\n" : key == Domain::Key::TAB ? "\t" : Domain::Key.char(key))
         end
         :handled
       end

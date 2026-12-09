@@ -38,9 +38,14 @@ ok   paste: a paste over two reads, a CRLF breaking the line and a tab inserted
 ok   paste: pasted text matches no insert-mode binding
 ok   paste: multi-byte characters are inserted
 ok   paste: the undo takes the paste back
-ok   paste: pasted text in normal mode runs no command
-ok   paste: pasted text in normal mode starts no command line
-ok   paste: pasted text in normal mode does not quit
+ok   paste: pasted text in normal mode is put after the cursor and runs no command
+ok   paste: pasted text in normal mode starts no command line, does not quit, and leaves the cursor at the end of the text
+ok   paste: one undo takes a pasted line break back with the text
+ok   paste: pasted text in normal mode goes after the cursor, which stands on its last character
+ok   paste: a paste over two reads goes on after the first part
+ok   paste: a second read is its own undo step
+ok   paste: and so is the first
+ok   paste: pasted text goes into an empty line
 ok   paste: a pasted Escape and newline do not leave or run the command line
 ok   paste: a typed Escape still leaves the command line
 ok   paste: an empty paste inserts nothing
@@ -53,4 +58,4 @@ ok   paste newline: the popup is closed
 ok   paste newline: a user <CR> remap does not apply to a pasted newline
 ok   paste newline: the remap did not leave insert mode
 ok   paste newline: a typed <CR> still takes the remap
-editor_insert: 55 passed, 0 failed
+editor_insert: 60 passed, 0 failed
