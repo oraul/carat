@@ -285,11 +285,9 @@ module Carat
       #: (Domain::EditorState, Integer, Array[Integer]) -> Symbol
       def step(state, code, queue)
         @refreshed = false
-        if state.list_message?
-          state.clear_message
-          return :handled if code == Domain::Key::CR || code == Domain::Key::SPACE
-        end
+        listed = state.list_message?
         state.clear_message
+        return :handled if listed && (code == Domain::Key::CR || code == Domain::Key::SPACE)
         input = @input
         if @completion.showing? && state.mode == Domain::Mode::INSERT && input.pending_keys.empty?
           keys = [code]
