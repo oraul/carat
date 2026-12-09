@@ -563,6 +563,38 @@ The 17 entries and their tasks:
 - close_window, when it removes a tab page with its at carat/domain/buffer_list.rb:402 (sprint-30 sweep quality, note 21): 10.17
 - drop_slot_folds is public but used only inside BufferList, and at carat/domain/buffer_list.rb:416 (sprint-30 sweep quality, note 23): 10.19
 
-## Sprint task 10
+## Sprint task 10: the benchmark runner
 
-The benchmark runner (11.1) is one task now (the buffer list, sprint task 9, is applied above). Its triage reads the file's entries against main at the delivery (the sprint file's Where lines are the lines at planning, 522f852), and the sprint's other notes bind it: the general backlog's entries tied to one file may move to that file's backlog; the v1-records row of tools/workflow_test.sh and its case in tools/tools_test.sh were renamed by the plan itself (b3bbba4e), so the CLAUDE.md theme leaves them; the Makefile theme updated the open note of docs/spinel-notes.md on build/carat.rbs.
+The 17 entries of the benchmark runner's backlog were planned whole into the sprint file, which is the source of this triage. Their Where lines cite bench/run.sh at 522f852 (97 lines); at the delivery's base (afcf8686) it has 97 still, with `REPORT` made by `mktemp` at line 25, before the binary check and with no trap, the default scenario list at line 88, and `--budgets` at line 72. No entry is gone but one: each of the others is live in code or a duplicate of one that is.
+
+Gone, one: "tools-test cannot exercise bench/run.sh" (11.7). tools/tools_test.sh holds a bench/run.sh section of rows over a fake program (the budget mode, the figures of make bench-budget, the default scenarios), so the search `! grep -q -F 'bench/run.sh: ' tools/tools_test.sh` finds the rows and exits 1.
+
+Live, five entries in five tasks, each test first by one group of tools/backlog_sweep_test.sh that fails before its fix; every group runs bench/run.sh over a fake program in a scratch directory with its own temporary directory, which tools/tools_test.sh runs as a case:
+
+- 11.2, "The benchmark reuses one temporary report path" (the security entry, first): the report is made after the binary check and after the `--budgets` walk, which makes none, in a directory `mktemp -d` makes in the temporary directory (mode 0700), and a trap on EXIT removes the directory; a trap on HUP, INT, and TERM exits so the first runs. No scenario reuses a name left free in the temporary directory any more, since the name is in a directory no one else can write. The `rm -f` of the report after each scenario stays, so a scenario that writes no report fails on a missing file rather than reading the last one's totals. Group bench-report: the fake program records the directory of the report and its mode, and the rows check that it is not the temporary directory, that it is `drwx------`, and that a run of scenarios, a failed budget, a run of budgets, and a missing program each leave the temporary directory empty (exit 2 for the last).
+- 11.3, "The bench scenario list has drifted from the scenarios": bench/keys.rb prints the names of SCENARIOS on `--list`, one a line, before it reads a count, and bench/run.sh runs those names when none is named (refusing a program that lists none with exit 2), so the usage line "every scenario when none is named" is true and no second list is kept. The default run now holds lh-winbar, n, cmdline-tab, and grep, the four it left out. The fake program of tools/tools_test.sh answers `--list`, so its default-scenario rows (float, finder, palette) read the list. Group bench-scenarios: a fake list holding a scenario no old list names (zz-new) is run in order, an empty list exits 2, a named scenario runs alone, and the files say so. Compiling `--list` needs Spinel, which the delivery has not installed; the code is the while loop of the scenario run, over the same constant, and `make bench-budget` compiles keys.rb in CI.
+- 11.4, "An empty PICKER_BUDGETS passes bench-budget without checking a picker": the variable is SCENARIO_BUDGETS now. `--budgets` refuses a missing, empty, or blank list with exit 2 and "needs NAME:MAX pairs", which also settles the half of the report entry (11.15) on a missing list that dies unbound. Group bench-budgets-empty.
+- 11.5, "TOOLS_RE does not match bench/run.sh, which tools-test now reads": TOOLS_RE of tools/rules.sh gains `bench/run[.]sh$` and tools/tools_test.sh spells the runner `$here/../bench/run.sh`, which its coverage row scans. The two go in one fix commit, since the row reads the rules of the working tree, so it fails on neither alone; the sprint file's note that an edit of the rules goes first and alone concerned a delivery of its own, and this one has no other file the scoped check would skip. Group bench-tools-re.
+- 11.6, "the default scenario list omits lh-float, lh-winbar, n, palette at bench/run.sh:69 (sprint-26 sweep quality, note 31)": its list half is 11.3's. Its budget half (a maximum for lh-winbar and n, with a doubled figure failing) needs their allocations per key from a compiled run, which the delivery has not, so it moves whole to docs/backlog/Makefile.md as "lh-winbar and n have no allocation budget in bench-budget", with a Rechecked line, as the Makefile theme did with the finder budget. Group bench-budget-moved.
+
+Duplicates, eleven: 11.8, 11.9, 11.10, 11.11, 11.12, and 11.13 are the list entry of 11.3 (make bench skipping four, four, and five scenarios, the sprint-20 default list, the usage of the sprint-30 note, and the blocking sprint-32 entry); 11.14, 11.15, 11.16, 11.17, and 11.18 are the report entry of 11.2 (the early exit, the file left behind, the report removed only in per_key, the mktemp before the missing binary, and the mktemp before the BIN check).
+
+The 17 entries and their tasks:
+
+- The benchmark reuses one temporary report path: 11.2
+- The bench scenario list has drifted from the scenarios: 11.3
+- make bench skips four scenarios: 11.8
+- make bench without SCENARIOS skips four scenarios: 11.9
+- The default scenario list, documented as every scenario when none is (sprint-20 sweep quality, run.sh:69): 11.10
+- tools-test cannot exercise bench/run.sh: 11.7
+- make bench leaves five scenarios unrun (sprint-24 sweep quality): 11.11
+- bench/run.sh leaves its report in TMPDIR on an early exit (sprint-24 sweep quality): 11.14
+- the default scenario list omits lh-float, lh-winbar, n, palette at bench/run.sh:69 (sprint-26 sweep quality, note 31): 11.6
+- TOOLS_RE does not match bench/run.sh, which tools-test now reads: 11.5
+- An empty PICKER_BUDGETS passes bench-budget without checking a picker: 11.4
+- The benchmark's report file is left behind at bench/run.sh:24 (sprint-28 review quality note 2, sweep notes 10, 34): 11.15
+- REPORT is made by mktemp at start but removed at bench/run.sh:5 (sprint-30 sweep quality, note 46): 11.16
+- the usage says every scenario runs when none is at bench/run.sh:13 (sprint-30 sweep quality, note 69): 11.12
+- the mktemp report file is made before the missing-binary at bench/run.sh:25 (sprint-30 sweep quality, note 70): 11.17
+- blocking: the default scenario list omits lh-winbar, n, and cmdline-tab at bench/run.sh:88 (sprint-32 sweep quality, note 34): 11.13
+- mktemp runs before the BIN check with no trap, so at bench/run.sh:25 (sprint-32 sweep quality, note 47): 11.18
