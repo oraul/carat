@@ -126,11 +126,11 @@ module AdaptersContainerListingDeadlineTest
     t.assert_equal([4, [true]], [tasks.reads, processes.job_ends], "the list gave up after four silent reads and ended the child with a cancel")
 
     # An exit status that stays unknown after the output ended.
-    processes = Unknown.new
-    processes.install("docker")
+    unknown = Unknown.new
+    unknown.install("docker")
     tasks = Counting.new(0)
-    t.assert_equal(["done docker did not answer"], heard(processes, tasks), "a status unknown past the deadline fails the list saying the tool did not answer")
-    t.assert_equal([1500, [true]], [tasks.sleeps, processes.job_ends], "the list gave up after 1500 polls and ended the child with a cancel")
+    t.assert_equal(["done docker did not answer"], heard(unknown, tasks), "a status unknown past the deadline fails the list saying the tool did not answer")
+    t.assert_equal([1500, [true]], [tasks.sleeps, unknown.job_ends], "the list gave up after 1500 polls and ended the child with a cancel")
 
     # A tool that answers after some silent reads still lists.
     processes = Carat::Doubles::FakeProcesses.new
