@@ -252,6 +252,14 @@ module AdaptersHoverTest
     t.assert_equal(["+----+----+", "| a  | b  |", "+----+----+", "| 1  | 2  |", "+----+----+"], float_lines(r), "a table in a hover answer is drawn in borders in the float")
     r.type("l")
 
+    # A plaintext MarkupContent is shown as written, never read as markup.
+    shown(r, { "kind" => "plaintext", "value" => "a *b* snake_case_name" })
+    t.assert_equal(["a *b* snake_case_name"], float_lines(r), "a plaintext answer is shown as written, not read as markdown")
+    r.type("l")
+    shown(r, [{ "kind" => "plaintext", "value" => "**x**" }, markup("**y**")])
+    t.assert_equal(["**x**", "", "y"], float_lines(r), "a plaintext part among markdown parts is shown as written")
+    r.type("l")
+
     shown(r, markup("text"))
     t.assert_equal(["text"], float_lines(r), "K again asks again")
     r.type("<Esc>")
