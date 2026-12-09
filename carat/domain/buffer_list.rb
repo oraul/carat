@@ -322,7 +322,7 @@ module Carat
         old = current.buffer
         return if old.equal?(target)
         remember(current)
-        if target.id == 0 && reusable?(old)
+        if reuses?(old, target)
           remove(old)
           target.id = old.id
         elsif old.id != 0
@@ -353,7 +353,7 @@ module Carat
         current = tabs.window
         old = current.buffer
         return if old.equal?(target)
-        current.jumps.push(old.id, current.cursor.row, current.cursor.col) unless old.id == 0 || (target.id == 0 && reusable?(old))
+        current.jumps.push(old.id, current.cursor.row, current.cursor.col) unless old.id == 0 || reuses?(old, target)
         load(target)
       end
 
@@ -618,6 +618,13 @@ module Carat
       #: (Buffer) -> bool
       def reusable?(old)
         old.id != 0 && blank?(old) && tabs.windows_showing(old) <= 1
+      end
+
+      # Whether showing target, a buffer never listed, over old replaces
+      # old under its number: the one reuse decision of load and enter.
+      #: (Buffer, Buffer) -> bool
+      def reuses?(old, target)
+        target.id == 0 && reusable?(old)
       end
 
       # Whether the buffer is an unnamed, empty, unmodified file buffer.
