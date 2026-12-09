@@ -177,7 +177,9 @@ module Carat
 
       # Binds keys in notation to an action name or a key sequence, or
       # unbinds them for "none", for the owner, and returns the problem, ""
-      # when there is none, keys longer than MAX_KEYS included. A plugin's
+      # when there is none, keys longer than MAX_KEYS included, and a
+      # completion binding of more than one key, which HandleKey would
+      # never look up (it asks the layer for a single key). A plugin's
       # binding of keys another plugin holds is recorded in conflicts
       # instead. builtin marks the nodes the keys pass through as ones a
       # shipped default or a plugin uses (KeymapNode#builtin).
@@ -187,6 +189,7 @@ module Carat
         return parsed.error.to_s unless parsed.ok?
         return "empty key" if parsed.codes.empty?
         return "more than #{MAX_KEYS} keys" if parsed.codes.length > MAX_KEYS
+        return "a completion binding takes one key" if mode == Mode::COMPLETION && parsed.codes.length > 1
         return "empty action" if value.empty?
         holder = holder_of(mode, parsed.codes)
         if !owner.empty? && !holder.empty? && holder != owner
