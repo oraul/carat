@@ -261,6 +261,78 @@ The 61 entries and their tasks:
 - Findings file for tabs-only-dot repeats the scenario-title entry: 4.63
 - The state file is written through a link and without a lock: 4.4
 
-## Sprint tasks 4 to 10
+## Sprint task 4: the Makefile
 
-The Makefile (5.1), the architecture (6.1), HandleKey (7.1), CLAUDE.md (8.1), the keymap (9.1), the buffer list (10.1), and the benchmark runner (11.1) are each one task now. Their triage reads each file's entries against main at the delivery (the sprint file's Where lines are the lines at planning, 522f852), and the sprint's other notes bind it: the general backlog's entries tied to one file may move to that file's backlog; the CLAUDE.md theme renames the v1-records row of tools/workflow_test.sh and its case in tools/tools_test.sh; the Makefile theme updates the open note of docs/spinel-notes.md on build/carat.rbs.
+The 43 entries of docs/backlog/Makefile.md were planned whole into the sprint file, which is the source of this triage. The Makefile on main is 539 lines (522 at planning, 522f852); the lines the entries cite are from :87 to :445 as of their writing, and today's lines are the ones below.
+
+Gone or already fixed, four: "The OpenSpec version is spelled out in four" is three, since tools/spec_validate.sh reads OPENSPEC_PACKAGE from the Makefile and spells no version (5.41); ALLOC_BUDGET is 24, not 100 (5.42), and grep has its maximum, grep:1100, in PICKER_BUDGETS (5.43); the benchmark agent and tools/lane_facts.sh went with the v1 removal (2573b13, #343) (5.44). The parts of the multi-part entries that name v1 or a rewritten document are gone too: tools/run_state.sh, `.claude/commands/review.md`, and the guard case on `tmp/.review-quality` went with the v1 removal; the map lists a path and its class names per file, no forms and no methods (so no `sort_form`, no `Selection` methods, no public `HistoryCommandHandler.digits?`); the README has no target rows; CLAUDE.md names the Makefile for the one allowed address; carat.rb pulls `indent_guides` in through carat/adapters/frame_presenter.rb, once; the buffer bullet of CLAUDE.md is gone with its rewrite; docs/architecture.md holds no section of toolchain-clean or the analysis figure.
+
+Fixed here, test first, each live entry by one task:
+
+- The types signatures (5.2): TYPES_RBS is tmp/.types/carat.rbs, a hidden directory spin skips, as tmp/.spinel is; the open note of docs/spinel-notes.md says it is fixed. The entry was rechecked at 13ec4862 in the spinel-notes note (test-one failed after make types), which the move shows.
+- toolchain-clean (5.4), recorded eight times: it removes SPINEL_SRC and PREFIX, the two directories the help and docs/spinel-notes.md name, and no worktree of tmp/; the seven other records close as its duplicates.
+- .PHONY (5.5), recorded twice: a test reads every `## target:` help line of the Makefile and asks .PHONY for it; metrics and metrics-compare are the ones missing.
+- BUILD_BINS (5.6): the patsubst of bin/*.rb, so a new bin/*.rb has its binary removed on a warning.
+- The compile recipes (5.7, 5.8): one `run` mode of tools/spinel_warnings.sh (`run LABEL LOG WHAT -- COMMAND...`) streams the standard error to the terminal while it keeps the log, keeps the command's status, and checks the warnings by their summary line alone, since the lines were streamed: it closes "make build no longer streams" and "print twice" with the repeated recipe. dev_compile is the one define of the timed development compile.
+- spinel-rev (5.9) prints a commit and fails on anything else; the branch path was speculative, as the entry says.
+- snapshots (5.10) fails after the loop on a nonzero exit, naming the tests.
+- doctor (5.11) checks make, git, and curl, the three tools CLAUDE.md's Stack names beside the compiler; node stays checked, as the README now names it for OpenSpec.
+- The help and comments (5.12 to 5.15): the tools-test help names the four scripts, the docs-lint help the secrets and the queues, the header says what the targets call, the SPINEL_REF comment names spinel-header, the CI stage comment says build runs on a push to main, ONE_BIN holds the compiled test of test-one once, SCENARIO_BUDGETS is the honest name of PICKER_BUDGETS (the Makefile, its help, and the CI comment), the Variables line names every variable a target reads, and the check help says every stage.
+- The checkout (5.16), the security entry: tools/spinel_checkout.sh runs the fetch and checkout with no global or system git configuration and refuses a risky key (tools/rules.sh's RISKY_CONFIG) in the checkout's own configuration, which a stage can write because the workflow shares its tmp/.spinel with the worktree of a delivery (tools/workflow.sh sets SPINEL_SRC to it). The address stays in the Makefile, the one place the no-URL rule allows it, and is passed in.
+- bench-budget (5.17, 5.18): the printing-only grep line goes, since make metrics measures grep and its allocations are gated; cmdline-tab gets cmdline-tab:128, 1.6 times its recorded 79.5.
+
+Moved whole, each by a task with a test that holds the heading in its new file:
+
+- The three Spinel entries (5.3: f34005bf miscompiles, the destructured array, a method's argument answered) go to docs/backlog/docs/spinel-notes.md.md, where docs/spinel-notes.md cites them; a Rechecked line each names the last recheck, at 13ec4862 for the two the notes recheck and at f34005bf for the array one, since the toolchain is not installed where this change is delivered.
+- The analysis budget entry and the finder budget entry (5.20) go to docs/backlog/Makefile.md: the rounds test of tools/analysis_budget.sh refuses a non-number now, so that half is fixed, but the figure of ANALYSIS_MS and the file count of the finder scenario each need a measured run of the toolchain at the pin, which this delivery has not.
+- The OpenSpec pin entry (5.19) goes to docs/sprints/deferred.md with its question named. Installing OpenSpec from a lockfile under tools/ puts the registry addresses of its integrity-hashed packages in a committed file, which the no-URL rule of CLAUDE.md forbids everywhere but the Makefile, and edits the contributor guard's npx allowlist, a file whose edits the user decides; the user decides whether the lockfile is allowed an exception.
+
+The 43 entries and their tasks:
+
+- make types leaves build/carat.rbs that a later spin build warns about: 5.2
+- Spinel f34005bf miscompiles versioned entries and case constants: 5.3
+- Spinel loses the types of an array destructured inside a method: 5.24
+- Spinel answers a method's argument for some string returns: 5.23
+- The docs of tools-test and /review lag the workflows: 5.21
+- The Makefile's header, compile recipes, and docs-lint help drift: 5.13
+- The .PHONY list leaves out metrics: 5.5
+- toolchain-clean deletes all of tmp/ and ignores its overrides: 5.4
+- Tooling copies and help gaps found by the periodic review at 2f54bb5: 5.25
+- Stale places in the Makefile, CLAUDE.md, the rules script, and carat.rb: 5.26
+- The analysis budget warns on every build and passes a non-numeric rounds value: 5.20
+- Docs drift found at bd86828: 5.27
+- The toolchain checkout's git config is unchecked: 5.16
+- delivery-speed quality advisory at Makefile:398: 5.28
+- The development compile is copied in three targets: 5.8
+- toolchain-clean removes all of tmp: 5.29
+- make help and tool headers drift from the code: 5.15
+- Makefile:317 the Spinel warning recipe is repeated in every compile target: 5.7
+- Makefile:248 make build no longer streams the standard error of spin build: 5.30
+- Makefile:87 BUILD_BINS lists the binaries by hand: 5.6
+- make snapshots ignores a crashing test: 5.10
+- make types leaves build/carat.rbs that breaks every later compile: 5.22
+- Spinel warnings print twice in each guarded compile target: 5.31
+- The Makefile comment on the CI stages reads unclearly: 5.32
+- toolchain-clean deletes every lane worktree under tmp: 5.33
+- The tools-test help line omits four scripts: 5.12
+- .PHONY leaves out metrics and metrics-compare (sprint-16 sweep quality): 5.34
+- The grep scenario runs twice in the fast stages: 5.17
+- The OpenSpec pin leaves its transitive dependencies unpinned (`pr-trust-lows` security Low (5), three passes, and quality advisory): 5.19
+- Makefile:212: spinel-rev resolves a branch or tag name though SPINEL_REF (sprint-22 sweep quality): 5.9
+- Makefile:440: the tools-test help lists the scripts it tests but (sprint-22 sweep quality): 5.35
+- Makefile:140: the OpenSpec version 2.1.1 is spelled out in four (sprint-22 review quality): 5.41
+- toolchain-clean deletes every lane worktree under tmp (sprint-24 sweep quality): 5.36
+- The command-line popup's allocation budget is measured, not gated: 5.18
+- toolchain-clean runs rm -rf tmp, which also deletes every at Makefile:209 (sprint-26 sweep quality, note 1): 5.37
+- The lh maximum of 100 is four times its figure of 25.0: 5.42
+- grep is printed by bench-budget without a maximum: 5.43
+- The finder budget adds about 25 seconds to bench-budget: 5.38
+- make toolchain-clean removes every kept lane worktree at Makefile:213 (sprint-28 sweep quality, note 1): 5.39
+- Makefile help and names lag the targets at Makefile:445 (sprint-28 sweep quality, notes 48, 49, 50): 5.14
+- A Spinel bump or Makefile build flag change skips the benchmark agent: 5.44
+- toolchain-clean runs rm -rf tmp, which removes every lane worktree at Makefile:213 (sprint-32 sweep quality, note 4): 5.40
+- make doctor fails without node and checks neither git nor at Makefile:228 (sprint-32 sweep quality, note 16): 5.11
+
+## Sprint tasks 5 to 10
+
+The architecture (6.1), HandleKey (7.1), CLAUDE.md (8.1), the keymap (9.1), the buffer list (10.1), and the benchmark runner (11.1) are each one task now. Their triage reads each file's entries against main at the delivery (the sprint file's Where lines are the lines at planning, 522f852), and the sprint's other notes bind it: the general backlog's entries tied to one file may move to that file's backlog; the CLAUDE.md theme renames the v1-records row of tools/workflow_test.sh and its case in tools/tools_test.sh; the Makefile theme updates the open note of docs/spinel-notes.md on build/carat.rbs.
