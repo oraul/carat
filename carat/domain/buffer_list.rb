@@ -353,7 +353,7 @@ module Carat
         current = tabs.window
         old = current.buffer
         return if old.equal?(target)
-        current.jumps.push(old.id, current.cursor.row, current.cursor.col) unless old.id == 0 || reuses?(old, target)
+        current.record_jump unless reuses?(old, target)
         load(target)
       end
 
