@@ -4,7 +4,7 @@
 # live entries fixed. tools/tools_test.sh runs every group as a case.
 # Usage: sh tools/backlog_sweep_test.sh [GROUP...]   with no group, every group runs;
 # groups: delivered-list, editor-state-comment, bin-requires, buffer-blanks, readme-node,
-# accounted-2, gateway-comments, gateway-tidy, gateway-split, accounted-3, slab-moved, diagnostics-moved, state-file-moved, image-viewer-deferred, copies-tab-width, copies-clamp, copies-digits, undo-redo-seq, accounted-4, types-rbs, spinel-moved, toolchain-clean, phony, build-bins, spinel-run, dev-compile, spinel-rev, snapshots-crash, doctor-tools, help-tools-test, makefile-comments, scenario-budgets, help-variables, checkout-config, bench-grep-once
+# accounted-2, gateway-comments, gateway-tidy, gateway-split, accounted-3, slab-moved, diagnostics-moved, state-file-moved, image-viewer-deferred, copies-tab-width, copies-clamp, copies-digits, undo-redo-seq, accounted-4, types-rbs, spinel-moved, toolchain-clean, phony, build-bins, spinel-run, dev-compile, spinel-rev, snapshots-crash, doctor-tools, help-tools-test, makefile-comments, scenario-budgets, help-variables, checkout-config, bench-grep-once, cmdline-budget
 # Run from anywhere; paths come from this file's place and the groups read
 # this repository.
 set -u
@@ -602,7 +602,25 @@ group_bench_grep_once() {
   esac
 }
 
-groups=${*:-delivered-list editor-state-comment bin-requires buffer-blanks readme-node accounted-2 gateway-comments gateway-tidy gateway-split accounted-3 slab-moved diagnostics-moved state-file-moved image-viewer-deferred copies-tab-width copies-clamp copies-digits undo-redo-seq accounted-4 types-rbs spinel-moved toolchain-clean phony build-bins spinel-run dev-compile spinel-rev snapshots-crash doctor-tools help-tools-test makefile-comments scenario-budgets help-variables checkout-config bench-grep-once}
+# The command-line popup scenario (cmdline-tab) has a maximum in
+# SCENARIO_BUDGETS, about 1.6 times its recorded 79.5 objects per key, so a
+# later change cannot raise it unnoticed.
+group_cmdline_budget() {
+  budgets=$(env -u MAKEFLAGS -u MFLAGS -u MAKELEVEL make -n --no-print-directory bench-budget 2>&1 | sed -n 's/.*--budgets "\([^"]*\)".*/\1/p')
+  max=$(printf '%s\n' "$budgets" | tr ' ' '\n' | awk -F: '$1 == "cmdline-tab" { print $2 }')
+  case $max in
+    '' | *[!0-9]*) echo "FAIL cmdline-budget (SCENARIO_BUDGETS has no cmdline-tab maximum: $budgets)"; fail=1 ;;
+    *)
+      if [ "$max" -le 80 ] || [ "$max" -gt 160 ]; then
+        echo "FAIL cmdline-budget (the cmdline-tab maximum $max is not within 1 to 2 times 79.5)"
+        fail=1
+      fi
+      ;;
+  esac
+  has "cmdline-budget: the help names the scenario" Makefile 'reading, or cmdline-tab scenario'
+}
+
+groups=${*:-delivered-list editor-state-comment bin-requires buffer-blanks readme-node accounted-2 gateway-comments gateway-tidy gateway-split accounted-3 slab-moved diagnostics-moved state-file-moved image-viewer-deferred copies-tab-width copies-clamp copies-digits undo-redo-seq accounted-4 types-rbs spinel-moved toolchain-clean phony build-bins spinel-run dev-compile spinel-rev snapshots-crash doctor-tools help-tools-test makefile-comments scenario-budgets help-variables checkout-config bench-grep-once cmdline-budget}
 for g in $groups; do
   case $g in
     delivered-list) group_delivered_list ;;
@@ -640,6 +658,7 @@ for g in $groups; do
     help-variables) group_help_variables ;;
     checkout-config) group_checkout_config ;;
     bench-grep-once) group_bench_grep_once ;;
+    cmdline-budget) group_cmdline_budget ;;
     *) echo "unknown group: $g"; exit 2 ;;
   esac
 done
