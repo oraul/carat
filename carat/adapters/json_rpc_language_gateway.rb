@@ -794,7 +794,7 @@ module Carat
         ask.clear_targets
         if result.is_a?(Array)
           i = 0
-          while i < result.length && i < Domain::DefinitionRequest::LIMIT
+          while i < result.length && i < Domain::DefinitionRequest::LIMIT * 4 && ask.target_count < Domain::DefinitionRequest::LIMIT
             add_target(Json.element(result, i))
             i += 1
           end

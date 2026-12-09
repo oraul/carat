@@ -11,6 +11,7 @@ ok   Ctrl-I shows the target's buffer again
 ok   a location link goes to its selection range, the column clamped to the line
 ok   a character after multibyte characters lands on its code point column
 ok   An empty answer shows No locations found
+ok   a file target after more than the limit of entries that are no file is kept
 ok   A modified buffer refuses a jump to another file
 ok   A target in the current file named with dot segments moves the cursor: ./a.rb, modified false
 ok   A target in the current file named with dot segments moves the cursor: ./a.rb, modified true
@@ -75,4 +76,4 @@ ok   Ctrl-I after a refused Ctrl-O returns to the start
 ok   Ctrl-O drops an entry whose buffer is gone and stays
 ok   Ctrl-O clamps the column to a line shortened since, in code points
 ok   the peek fits a narrow screen: a long line is 34 columns at 40, cut inside its border with the mark
-adapters_definitions: 77 passed, 0 failed
+adapters_definitions: 78 passed, 0 failed
