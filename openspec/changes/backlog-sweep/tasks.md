@@ -436,7 +436,7 @@
 ## 12. Review findings
 
 - [x] 12.1 A blank line is left before the end of the class (finding: A blank line is left before the end of the class) [review] (test: sh tools/backlog_sweep_test.sh gateway-class-end)
-- [ ] 12.2 toolchain-clean removes whatever PREFIX names (finding: toolchain-clean removes whatever PREFIX names) [review] (test: sh tools/backlog_sweep_test.sh clean-refuse)
+- [x] 12.2 toolchain-clean removes whatever PREFIX names (finding: toolchain-clean removes whatever PREFIX names) [review] (test: sh tools/backlog_sweep_test.sh clean-refuse)
 - [ ] 12.3 Command table still says make toolchain-clean removes tmp/ (finding: Command table still says make toolchain-clean removes tmp/) [review] (test: sh tools/backlog_sweep_test.sh clean-doc-row)
 - [ ] 12.4 Benchmark paragraph omits the cmdline-tab budget CI now enforces (finding: Benchmark paragraph omits the cmdline-tab budget CI now enforces) [review] (test: sh tools/backlog_sweep_test.sh bench-doc-cmdline)
 - [ ] 12.5 Comment line left unwrapped at about 100 columns (finding: Comment line left unwrapped at about 100 columns) [review] (test: sh tools/backlog_sweep_test.sh utf8-comment-wrap)
