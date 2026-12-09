@@ -4,7 +4,7 @@
 # live entries fixed. tools/tools_test.sh runs every group as a case.
 # Usage: sh tools/backlog_sweep_test.sh [GROUP...]   with no group, every group runs;
 # groups: delivered-list, editor-state-comment, bin-requires, buffer-blanks, readme-node,
-# accounted-2, gateway-comments, gateway-tidy, gateway-split, accounted-3, slab-moved, diagnostics-moved, state-file-moved, image-viewer-deferred, copies-tab-width, copies-clamp, copies-digits, undo-redo-seq, accounted-4, types-rbs, spinel-moved, toolchain-clean, phony, build-bins, spinel-run, dev-compile, spinel-rev, snapshots-crash, doctor-tools, help-tools-test, makefile-comments, scenario-budgets, help-variables, checkout-config, bench-grep-once, cmdline-budget, openspec-deferred, makefile-backlog, accounted-5, architecture-floats, one-shot-capture, terminal-row, messages-moved, accounted-6, completion-lookup-once, hints-guard, named-bytes, step-clear-once, paste-replace-gap, accounted-7, gates-header, readerless-doc, constructor-exemption, stack-node, doctor-spinel-doctor, accounted-8, keymap-bind, keymap-private, keymap-one-parse, keymap-unbind-once, keymap-requires, tidy-moved, accounted-9, buffer-list-dead, buffer-list-flag
+# accounted-2, gateway-comments, gateway-tidy, gateway-split, accounted-3, slab-moved, diagnostics-moved, state-file-moved, image-viewer-deferred, copies-tab-width, copies-clamp, copies-digits, undo-redo-seq, accounted-4, types-rbs, spinel-moved, toolchain-clean, phony, build-bins, spinel-run, dev-compile, spinel-rev, snapshots-crash, doctor-tools, help-tools-test, makefile-comments, scenario-budgets, help-variables, checkout-config, bench-grep-once, cmdline-budget, openspec-deferred, makefile-backlog, accounted-5, architecture-floats, one-shot-capture, terminal-row, messages-moved, accounted-6, completion-lookup-once, hints-guard, named-bytes, step-clear-once, paste-replace-gap, accounted-7, gates-header, readerless-doc, constructor-exemption, stack-node, doctor-spinel-doctor, accounted-8, keymap-bind, keymap-private, keymap-one-parse, keymap-unbind-once, keymap-requires, tidy-moved, accounted-9, buffer-list-dead, buffer-list-flag, buffer-list-step
 # Run from anywhere; paths come from this file's place and the groups read
 # this repository.
 set -u
@@ -958,7 +958,39 @@ group_buffer_list_flag() {
   lacks "buffer-list-flag: the rows ask hidden_modified" test/domain_buffer_list.rb 'first_unsaved(true)'
 }
 
-groups=${*:-delivered-list editor-state-comment bin-requires buffer-blanks readme-node accounted-2 gateway-comments gateway-tidy gateway-split accounted-3 slab-moved diagnostics-moved state-file-moved image-viewer-deferred copies-tab-width copies-clamp copies-digits undo-redo-seq accounted-4 types-rbs spinel-moved toolchain-clean phony build-bins spinel-run dev-compile spinel-rev snapshots-crash doctor-tools help-tools-test makefile-comments scenario-budgets help-variables checkout-config bench-grep-once cmdline-budget openspec-deferred makefile-backlog accounted-5 architecture-floats one-shot-capture terminal-row messages-moved accounted-6 completion-lookup-once hints-guard named-bytes step-clear-once paste-replace-gap accounted-7 gates-header readerless-doc constructor-exemption stack-node doctor-spinel-doctor accounted-8 keymap-bind keymap-private keymap-one-parse keymap-unbind-once keymap-requires tidy-moved accounted-9 buffer-list-dead buffer-list-flag}
+# step_from indexes the positions of the file buffers, gathered once by a
+# private file_indices, modulo their count, with no sentinel walk; file_count
+# stays public for the tab row and the tab bar.
+group_buffer_list_step() {
+  f=carat/domain/buffer_list.rb
+  body=$(awk '/^      def step_from\(/ { on = 1 } on { print } on && /^      end$/ { exit }' "$f")
+  if [ -z "$body" ]; then
+    echo "FAIL buffer-list-step: $f has no step_from"
+    fail=1
+    return
+  fi
+  case $body in
+    *'file_indices'*) ;;
+    *) echo "FAIL buffer-list-step: step_from does not index the file buffers' positions"; fail=1 ;;
+  esac
+  case $body in
+    *'start'*) echo "FAIL buffer-list-step: step_from keeps a sentinel start"; fail=1 ;;
+  esac
+  loops=$(printf '%s\n' "$body" | grep -c 'while ')
+  if [ "$loops" -ne 0 ]; then
+    echo "FAIL buffer-list-step: step_from has $loops loops, not none"
+    fail=1
+  fi
+  below=$(grep -n '^      private$' "$f" | head -n 1 | cut -d: -f1)
+  at=$(grep -n '^      def file_indices' "$f" | head -n 1 | cut -d: -f1)
+  if [ -z "$at" ] || [ -z "$below" ] || [ "$at" -lt "$below" ]; then
+    echo "FAIL buffer-list-step: file_indices is not defined below private in $f"
+    fail=1
+  fi
+  has "buffer-list-step: file_count stays public" "$f" 'def file_count'
+}
+
+groups=${*:-delivered-list editor-state-comment bin-requires buffer-blanks readme-node accounted-2 gateway-comments gateway-tidy gateway-split accounted-3 slab-moved diagnostics-moved state-file-moved image-viewer-deferred copies-tab-width copies-clamp copies-digits undo-redo-seq accounted-4 types-rbs spinel-moved toolchain-clean phony build-bins spinel-run dev-compile spinel-rev snapshots-crash doctor-tools help-tools-test makefile-comments scenario-budgets help-variables checkout-config bench-grep-once cmdline-budget openspec-deferred makefile-backlog accounted-5 architecture-floats one-shot-capture terminal-row messages-moved accounted-6 completion-lookup-once hints-guard named-bytes step-clear-once paste-replace-gap accounted-7 gates-header readerless-doc constructor-exemption stack-node doctor-spinel-doctor accounted-8 keymap-bind keymap-private keymap-one-parse keymap-unbind-once keymap-requires tidy-moved accounted-9 buffer-list-dead buffer-list-flag buffer-list-step}
 for g in $groups; do
   case $g in
     delivered-list) group_delivered_list ;;
@@ -1026,6 +1058,7 @@ for g in $groups; do
     accounted-9) group_accounted_9 ;;
     buffer-list-dead) group_buffer_list_dead ;;
     buffer-list-flag) group_buffer_list_flag ;;
+    buffer-list-step) group_buffer_list_step ;;
     *) echo "unknown group: $g"; exit 2 ;;
   esac
 done
