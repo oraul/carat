@@ -5,8 +5,10 @@
 # Run `make help` for the list.
 
 # Everything make toolchain fetches or installs lives under tmp/, which git
-# ignores and make toolchain-clean removes. Both locations can still be
-# overridden on the command line. The two directories are hidden because spin
+# ignores, in two locations, SPINEL_SRC and PREFIX, which make
+# toolchain-clean removes and nothing else of tmp/, where the worktrees of
+# the deliveries live. Both can still be overridden on the command line. The
+# two default directories are hidden because spin
 # treats every visible directory under the repository as part of the project:
 # it would report Spinel's C sources as undeclared and feed the .rbs sidecars
 # in Spinel's tests to the compiler, which fails on them. spin skips hidden
@@ -222,9 +224,9 @@ spinel-header:
 	mv "$(SPINEL_HEADER_BIN).h" "$(SPINEL_GENERATED_HEADER)"
 	@git diff --stat -- "$(SPINEL_GENERATED_HEADER)"
 
-## toolchain-clean: remove tmp/, the Spinel checkout and the installed toolchain
+## toolchain-clean: remove SPINEL_SRC and PREFIX, the Spinel checkout and the installed toolchain (default tmp/.spinel and tmp/.toolchain), and nothing else, so the worktrees under tmp/ stay
 toolchain-clean:
-	rm -rf tmp
+	rm -rf "$(SPINEL_SRC)" "$(PREFIX)"
 
 ## spinel-rev: print the Spinel commit the build is pinned to (resolving a branch or tag name through the remote), used as the CI cache key
 spinel-rev:
