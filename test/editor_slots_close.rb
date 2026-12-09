@@ -30,6 +30,7 @@ module EditorSlotsCloseTest
   def self.main
     t = Carat::Testing.new("editor_slots_close")
 
+    # Scenario: Closing the last window of a tab page lets go of a hidden sidebar's view.
     # Closing the last window of a tab page whose explorer is hidden lets
     # go of the explorer's view as closing the page does: rows are
     # [label, keys, [tab pages, explorer gone, current window]].

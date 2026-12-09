@@ -33,6 +33,8 @@ module EditorCmdlineScratchTest
   def self.main
     t = Carat::Testing.new("editor_cmdline_scratch")
 
+    # Scenario: Edit over an edited scratch buffer under nohidden.
+    # Scenario: Exit on an edited scratch buffer.
     # A scratch buffer is never unsaved work, so :e leaves an edited one
     # without E37, also under nohidden, and :x leaves it without writing: rows are [label,
     # command, [the path shown, the editor ended, a.txt unchanged]].

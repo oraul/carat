@@ -27,6 +27,7 @@ module EditorRecentBaseTest
   def self.main
     t = Carat::Testing.new("editor_recent_base")
 
+    # Scenario: A buffer shown again after a directory change keeps its path.
     # A buffer keeps the directory it was opened in: shown again after the
     # working directory changed, it is recorded where it was opened.
     files = disk
