@@ -197,6 +197,17 @@ module DomainKeymapTest
     ], checked_config.report, "checked loading reports unknown actions and malformed keys with the file and line")
     t.assert_equal([:match, :none, :match], [checked.lookup(:normal, codes("j")).kind, checked.lookup(:normal, codes("zq")).kind, checked.lookup(:normal, codes("zz")).kind], "the refused binding is not added and the others are")
 
+    # The completion layer answers a single key (HandleKey looks the key up
+    # alone), so a keymap.completion line of several keys is reported with
+    # its file and line and left out; a single key goes in.
+    popup = D::Keymap.new
+    popup_known = D::Keymap.no_actions
+    popup_known["completion.next"] = true
+    popup_config = project("keymap.completion <C-j> completion.next\nkeymap.completion ab completion.next\nkeymap.completion <C-j><C-k> completion.next\n")
+    popup.add_checked(popup_config, popup_known)
+    t.assert_equal([".caratrc:2: a completion binding takes one key", ".caratrc:3: a completion binding takes one key"], popup_config.report, "checked loading reports a keymap.completion line of several keys with the file and line")
+    t.assert_equal([:match, :none, :none], [popup.lookup(:completion, codes("<C-j>")).kind, popup.lookup(:completion, codes("a")).kind, popup.lookup(:completion, codes("<C-j>")[0, 1] + codes("<C-k>")).kind], "the single key is bound, the several-key lines are not, and no key is left a prefix")
+
     # keymap.pick lines bind in normal mode of a pick list's buffer only:
     # the defaults give Enter to definition.choose there and leave the
     # editor's Enter alone; a later line wins, none unbinds, and a bad
