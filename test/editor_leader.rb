@@ -140,6 +140,19 @@ module EditorLeaderTest
     h.wait
     t.assert_equal([[[0, 0], true, true], [0, 1], 0, -1], [waiting, h.cursor, hover.float_id, h.state.tab.floats.index_of(shown)], "A timeoutlen binding closes the hover: the float stays while leader w waits and closes when the binding moves the cursor")
 
+    # A key that breaks a sequence keeps the longest bound prefix before it,
+    # as Vim does: with a bound beside ajk, typing a, j, Q fires a (down one
+    # line), then j runs again as a key (down another), and Q is unbound.
+    # Nothing stays pending.
+    files = Carat::Doubles::MemoryFiles.new
+    files.put("a.txt", "one\ntwo\nthree\nfour\n")
+    h = Carat::Doubles::EditorHarness.new(files: files, config: Carat::Doubles::FixedConfig.with_user("keymap.normal a cursor.down\nkeymap.normal ajk cursor.up\n"), rows: 24, cols: 80, plugins: [])
+    h.open("a.txt")
+    h.type("ajQ")
+    t.assert_equal([[2, 0], false, :normal], [h.cursor, h.assembly.input.pending?, h.mode], "a broken sequence fires the bound prefix and replays the keys after it")
+    h.type("ajk")
+    t.assert_equal([1, 0], h.cursor, "the whole sequence still fires when it is completed")
+
     t.finish
   end
 end
