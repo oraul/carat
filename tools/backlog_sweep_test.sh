@@ -4,7 +4,7 @@
 # live entries fixed. tools/tools_test.sh runs every group as a case.
 # Usage: sh tools/backlog_sweep_test.sh [GROUP...]   with no group, every group runs;
 # groups: delivered-list, editor-state-comment, bin-requires, buffer-blanks, readme-node,
-# accounted-2, gateway-comments, gateway-tidy, gateway-split, accounted-3, slab-moved, diagnostics-moved, state-file-moved
+# accounted-2, gateway-comments, gateway-tidy, gateway-split, accounted-3, slab-moved, diagnostics-moved, state-file-moved, image-viewer-deferred
 # Run from anywhere; paths come from this file's place and the groups read
 # this repository.
 set -u
@@ -227,7 +227,17 @@ group_state_file_moved() {
   moved "state-file-moved" docs/backlog/carat/adapters/editor_assembly.rb.md "The state file is written through a link and without a lock"
 }
 
-groups=${*:-delivered-list editor-state-comment bin-requires buffer-blanks readme-node accounted-2 gateway-comments gateway-tidy gateway-split accounted-3 slab-moved diagnostics-moved state-file-moved}
+# The image-viewer entry, a question and no defect, moves to docs/sprints/deferred.md
+# with the question named.
+group_image_viewer_deferred() {
+  deferred=docs/sprints/deferred.md
+  has "image-viewer-deferred: deferred.md holds the entry" "$deferred" '## An image-viewer plugin is under discussion'
+  has "image-viewer-deferred: it names its heading" "$deferred" '- Heading: An image-viewer plugin is under discussion'
+  has "image-viewer-deferred: it names its source" "$deferred" '- Source: the general backlog of docs/sprints/sprint.20261204T002453Z.md, task 3'
+  has "image-viewer-deferred: it names the question" "$deferred" '- Question: whether the image-viewer plugin is built'
+}
+
+groups=${*:-delivered-list editor-state-comment bin-requires buffer-blanks readme-node accounted-2 gateway-comments gateway-tidy gateway-split accounted-3 slab-moved diagnostics-moved state-file-moved image-viewer-deferred}
 for g in $groups; do
   case $g in
     delivered-list) group_delivered_list ;;
@@ -243,6 +253,7 @@ for g in $groups; do
     slab-moved) group_slab_moved ;;
     diagnostics-moved) group_diagnostics_moved ;;
     state-file-moved) group_state_file_moved ;;
+    image-viewer-deferred) group_image_viewer_deferred ;;
     *) echo "unknown group: $g"; exit 2 ;;
   esac
 done
