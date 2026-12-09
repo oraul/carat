@@ -167,7 +167,7 @@ module Carat
         window = state.window
         window.add_fold(span.from.row, span.to.row)
         row = window.folds.first_row(span.from.row)
-        state.cursor.move_to(row, clamp(state, row, state.cursor.col))
+        state.cursor.move_to(row, state.clamp_col(row, state.cursor.col))
         @notice
       end
 
@@ -183,7 +183,7 @@ module Carat
           cursor.move_to(row, buffer.first_nonblank(row))
         else
           from = range.normalized.from
-          cursor.move_to(from.row, clamp(state, from.row, from.col))
+          cursor.move_to(from.row, state.clamp_col(from.row, from.col))
         end
       end
 
@@ -210,10 +210,10 @@ module Carat
         cursor = state.cursor
         if range.kind == :linewise
           cursor.row = range.from.row
-          cursor.col = clamp(state, range.from.row, range.from.col)
+          cursor.col = state.clamp_col(range.from.row, range.from.col)
         else
           from = range.normalized.from
-          cursor.move_to(from.row, clamp(state, from.row, from.col))
+          cursor.move_to(from.row, state.clamp_col(from.row, from.col))
         end
       end
 
@@ -243,7 +243,7 @@ module Carat
       def recase(state, range, how)
         Domain::Operators.recase_range(state.buffer, range, how)
         from = range.kind == :linewise ? range.from : range.normalized.from
-        state.cursor.move_to(from.row, clamp(state, from.row, from.col))
+        state.cursor.move_to(from.row, state.clamp_col(from.row, from.col))
       end
 
       # gc: toggles the comment of every row the range touches, by the
@@ -256,12 +256,6 @@ module Carat
         row = span.from.row
         Domain::Comments.toggle(buffer, row, span.to.row, Domain::Comments.marker_for(buffer.filetype))
         state.cursor.move_to(row, buffer.first_nonblank(row))
-      end
-
-      #: (Domain::EditorState, Integer, Integer) -> Integer
-      def clamp(state, row, col)
-        max = state.max_col(row)
-        col > max ? max : col
       end
     end
   end
