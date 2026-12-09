@@ -1,0 +1,13 @@
+ok   a byte of a middle line
+ok   a line inserted
+ok   a line deleted
+ok   a line appended
+ok   a line inserted under CRLF
+ok   the shared tail of a line is left out
+ok   the head and the tail never overlap
+ok   a two-byte character counts one unit
+ok   a change inside a character takes the whole character
+ok   an astral character counts two units
+ok   every line changed
+ok   two lines changed in their middles
+domain_line_delta: 12 passed, 0 failed
