@@ -4,7 +4,7 @@
 # live entries fixed. tools/tools_test.sh runs every group as a case.
 # Usage: sh tools/backlog_sweep_test.sh [GROUP...]   with no group, every group runs;
 # groups: delivered-list, editor-state-comment, bin-requires, buffer-blanks, readme-node,
-# accounted-2, gateway-comments, gateway-tidy, gateway-split, accounted-3, slab-moved, diagnostics-moved, state-file-moved, image-viewer-deferred, copies-tab-width, copies-clamp, copies-digits, undo-redo-seq, accounted-4, types-rbs, spinel-moved, toolchain-clean, phony, build-bins, spinel-run, dev-compile, spinel-rev, snapshots-crash, doctor-tools, help-tools-test, makefile-comments, scenario-budgets, help-variables, checkout-config, bench-grep-once, cmdline-budget, openspec-deferred, makefile-backlog, accounted-5, architecture-floats, one-shot-capture, terminal-row, messages-moved, accounted-6, completion-lookup-once, hints-guard
+# accounted-2, gateway-comments, gateway-tidy, gateway-split, accounted-3, slab-moved, diagnostics-moved, state-file-moved, image-viewer-deferred, copies-tab-width, copies-clamp, copies-digits, undo-redo-seq, accounted-4, types-rbs, spinel-moved, toolchain-clean, phony, build-bins, spinel-run, dev-compile, spinel-rev, snapshots-crash, doctor-tools, help-tools-test, makefile-comments, scenario-budgets, help-variables, checkout-config, bench-grep-once, cmdline-budget, openspec-deferred, makefile-backlog, accounted-5, architecture-floats, one-shot-capture, terminal-row, messages-moved, accounted-6, completion-lookup-once, hints-guard, named-bytes
 # Run from anywhere; paths come from this file's place and the groups read
 # this repository.
 set -u
@@ -739,7 +739,23 @@ group_hints_guard() {
   has "hints-guard: HideKeyHints says the check is its own" carat/use_cases/discovery/hide_key_hints.rb 'HandleKey calls it for every key'
 }
 
-groups=${*:-delivered-list editor-state-comment bin-requires buffer-blanks readme-node accounted-2 gateway-comments gateway-tidy gateway-split accounted-3 slab-moved diagnostics-moved state-file-moved image-viewer-deferred copies-tab-width copies-clamp copies-digits undo-redo-seq accounted-4 types-rbs spinel-moved toolchain-clean phony build-bins spinel-run dev-compile spinel-rev snapshots-crash doctor-tools help-tools-test makefile-comments scenario-budgets help-variables checkout-config bench-grep-once cmdline-budget openspec-deferred makefile-backlog accounted-5 architecture-floats one-shot-capture terminal-row messages-moved accounted-6 completion-lookup-once hints-guard}
+# The bytes of the signature triggers and the listchars scans have names:
+# Domain::Key holds OPEN_PAREN, COMMA, and COLON beside CR and SPACE, and
+# HandleKey and Options use them in place of the bare 40, 44, and 58.
+group_named_bytes() {
+  key=carat/domain/key.rb
+  has "named-bytes: Key names the open parenthesis" "$key" 'OPEN_PAREN = 40'
+  has "named-bytes: Key names the comma" "$key" 'COMMA = 44'
+  has "named-bytes: Key names the colon" "$key" 'COLON = 58'
+  lacks "named-bytes: HandleKey compares no bare 40" carat/use_cases/handle_key.rb 'code == 40'
+  lacks "named-bytes: HandleKey compares no bare 44" carat/use_cases/handle_key.rb 'code == 44'
+  has "named-bytes: HandleKey names the triggers" carat/use_cases/handle_key.rb 'Domain::Key::OPEN_PAREN'
+  lacks "named-bytes: Options scans for no bare 44" carat/domain/options.rb 'getbyte(at) != 44'
+  lacks "named-bytes: Options ends an item at no bare 44" carat/domain/options.rb 'getbyte(stop) != 44'
+  lacks "named-bytes: Options finds a colon by no bare 58" carat/domain/options.rb 'getbyte(colon) != 58'
+}
+
+groups=${*:-delivered-list editor-state-comment bin-requires buffer-blanks readme-node accounted-2 gateway-comments gateway-tidy gateway-split accounted-3 slab-moved diagnostics-moved state-file-moved image-viewer-deferred copies-tab-width copies-clamp copies-digits undo-redo-seq accounted-4 types-rbs spinel-moved toolchain-clean phony build-bins spinel-run dev-compile spinel-rev snapshots-crash doctor-tools help-tools-test makefile-comments scenario-budgets help-variables checkout-config bench-grep-once cmdline-budget openspec-deferred makefile-backlog accounted-5 architecture-floats one-shot-capture terminal-row messages-moved accounted-6 completion-lookup-once hints-guard named-bytes}
 for g in $groups; do
   case $g in
     delivered-list) group_delivered_list ;;
@@ -788,6 +804,7 @@ for g in $groups; do
     accounted-6) group_accounted_6 ;;
     completion-lookup-once) group_completion_lookup_once ;;
     hints-guard) group_hints_guard ;;
+    named-bytes) group_named_bytes ;;
     *) echo "unknown group: $g"; exit 2 ;;
   esac
 done
