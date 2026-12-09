@@ -301,7 +301,7 @@
 
 ## 7. HandleKey (sprint task 6)
 
-- [ ] 7.1 Account for the 30 entries of handle_key.rb.md in this change: close the gone, re-point the live, add the live fixes as tasks of this section [sprint 6] (test: sh tools/backlog_sweep_test.sh accounted-6)
+- [x] 7.1 Account for the 30 entries of handle_key.rb.md in this change: close the gone, re-point the live, add the live fixes as tasks of this section [sprint 6] (test: sh tools/backlog_sweep_test.sh accounted-6)
 - [x] 7.2 Fix "A multi-key keymap.completion line loads and never fires": Keymap#bind_text reports a completion binding of more than one key as a problem with its file and line, since HandleKey asks the layer for a single key, so no such line loads and does nothing [sprint 6] (test: make test-one T=test/domain_keymap.rb)
 - [x] 7.3 Fix "The completion layer is looked up twice per key and ShowCompletion runs twice per typed character": step looks the completion layer up once and hands the match to complete, which allocates no second key array [sprint 6] (test: sh tools/backlog_sweep_test.sh completion-lookup-once)
 - [x] 7.4 Fix "The completion layer is looked up twice per key and ShowCompletion runs twice per typed character": a typed character in insert mode ends in one ShowCompletion call, not two, so the documentation is asked for once [sprint 6] (test: make test-one T=test/editor_completion_docs.rb)
