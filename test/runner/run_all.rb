@@ -196,6 +196,7 @@ require_relative "../editor_case_operators"
 require_relative "../editor_cmdline"
 require_relative "../editor_cmdline_complete"
 require_relative "../editor_cmdline_edit"
+require_relative "../editor_cmdline_scratch"
 require_relative "../editor_colorscheme"
 require_relative "../editor_comments"
 require_relative "../editor_completion"
@@ -591,6 +592,7 @@ when "editor_case_operators" then EditorCaseOperatorsTest.main
 when "editor_cmdline" then EditorCmdlineTest.main
 when "editor_cmdline_complete" then EditorCmdlineCompleteTest.main
 when "editor_cmdline_edit" then EditorCmdlineEditTest.main
+when "editor_cmdline_scratch" then EditorCmdlineScratchTest.main
 when "editor_colorscheme" then EditorColorschemeTest.main
 when "editor_comments" then EditorCommentsTest.main
 when "editor_completion" then EditorCompletionTest.main

@@ -1193,6 +1193,7 @@ Rules: docs/conventions.md Testing.
 - `test/editor_set_options.rb`
 - `test/editor_substitute.rb`
 - `test/use_cases_ex.rb`
+- `test/editor_cmdline_scratch.rb`
 
 ### Rendering and syntax tests
 
