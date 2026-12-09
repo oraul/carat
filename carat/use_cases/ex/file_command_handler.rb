@@ -16,10 +16,11 @@ module Carat
     # :wqa, :xa, :q, :qa, and :e, with their bang and argument. The "all"
     # commands act on every buffer in the list, across every tab page.
     # ":e #" edits the file of the window's alternate buffer. :e of
-    # another file with a modified current buffer leaves that buffer
+    # another file with an unsaved current buffer leaves that buffer
     # hidden under option.hidden, the default, and is E37 without it,
-    # unless it has the bang; :e of the current file reloads it, so a
-    # modified buffer refuses it either way.
+    # unless it has the bang; :e of the current file reloads it, so an
+    # unsaved buffer refuses it either way. A scratch buffer is never
+    # unsaved work, to :e and :x as to the rest.
     class FileCommandHandler < ExHandler
       attr_reader :write_quit_all #: WriteQuitAll
 
@@ -83,11 +84,12 @@ module Carat
         @quit.call(state, :written)
       end
 
-      # :x writes only when there is something to write: a modified buffer or
-      # a file argument. After a successful write it leaves as :wq does.
+      # :x writes only when there is something to write: an unsaved buffer
+      # (a scratch buffer never is) or a file argument. After a successful
+      # write it leaves as :wq does.
       #: (Domain::EditorState, Domain::ExCommand) -> Outcome
       def exit_editor(state, command)
-        if state.buffer.modified? || !command.args.empty?
+        if state.buffer.unsaved? || !command.args.empty?
           written = @save_file.call(state.buffer, command.args)
           return written unless written.ok
         end
@@ -104,7 +106,7 @@ module Carat
           return Outcome.failure("E499: Empty file name for '%' or '#', only works with \":p:h\"") if path.nil?
         end
         return Outcome.failure("E32: No file name") if path.nil?
-        return Outcome.failure(Domain::Messages::E37) if state.buffer.modified? && !command.bang && (!state.options.hidden || reload?(state, path))
+        return Outcome.failure(Domain::Messages::E37) if state.buffer.unsaved? && !command.bang && (!state.options.hidden || reload?(state, path))
         @open_file.call(state, path)
       end
 
