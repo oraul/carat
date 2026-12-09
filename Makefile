@@ -124,6 +124,18 @@ ANALYSIS_MS     ?= 45000
 # compiled, and the C compile's wall time, so a log shows how much of the
 # compile cache a build reused.
 UNIT_SUMMARY := awk '/^spinel-timing: phase=analysis / { a = $$3 } /^spinel-timing: phase=cc_compile / { sub(/^spinel-timing: phase=cc_compile /, ""); print "analysis " a ", C compile " $$0; exit }'
+# The timed development compile of dev-build, test-build, and bench-budget:
+# $(call dev_compile,LABEL,ROOT,OUTPUT,FAILURE) compiles ROOT with DEV_FLAGS
+# into OUTPUT, with Spinel's phase report in OUTPUT.timing, fails with
+# "LABEL: FAILURE" or on a warning (tools/spinel_warnings.sh), and prints
+# the unit summary.
+define dev_compile
+	@mkdir -p $(dir $(3))
+	@rm -f $(3)
+	@echo "spinel $(2) $(DEV_FLAGS) -o $(3)"
+	@SP_TIMING=1 $(SPINEL_RUN) $(1) $(3).timing "$(4)" -- spinel $$(spin flags) $(2) $(DEV_FLAGS) -o $(3)
+	@$(UNIT_SUMMARY) $(3).timing
+endef
 # The canonical stage list: make check runs it in order, and CI runs the
 # same targets but two: diagnose, a second analysis of every root, about a
 # minute, kept off pull requests, and gates, which need the branch's
@@ -291,14 +303,7 @@ build:
 
 ## dev-build: compile the editor bin/carat.rb with the development flags (-O TEST_OPT, --incremental) into build/dev/carat, the binary CI's smoke test runs on pull requests (make test-run CARAT_BIN=build/dev/carat); make build stays the release build
 dev-build:
-	@mkdir -p $(dir $(DEV_BIN))
-	@rm -f $(DEV_BIN)
-	@echo "spinel bin/carat.rb $(DEV_FLAGS) -o $(DEV_BIN)"
-	@SP_TIMING=1 spinel $$(spin flags) bin/carat.rb $(DEV_FLAGS) -o $(DEV_BIN) 2> $(DEV_BIN).timing; \
-	  status=$$?; grep -v '^spinel-timing' $(DEV_BIN).timing >&2; \
-	  if [ $$status -ne 0 ]; then echo "dev-build: bin/carat.rb did not compile" >&2; exit 1; fi; \
-	  $(SPINEL_WARNINGS) dev-build $(DEV_BIN).timing
-	@$(UNIT_SUMMARY) $(DEV_BIN).timing
+	$(call dev_compile,dev-build,bin/carat.rb,$(DEV_BIN),bin/carat.rb did not compile)
 	sh tools/analysis_budget.sh --check $(ANALYSIS_ROUNDS) $(ANALYSIS_MS) bin/carat.rb $(DEV_BIN).timing
 
 ## run: build and run the editor on FILE (default README.md), e.g. make run FILE=path/to/file
@@ -326,14 +331,7 @@ test: build test-build test-run
 
 ## test-build: compile the test runner, every test program in one, into build/test/run_all with the development flags (-O 0, --incremental) and check its analysis against the analysis budget
 test-build:
-	@mkdir -p build/test
-	@rm -f $(TEST_BIN)
-	@echo "spinel $(TEST_RUNNER) $(DEV_FLAGS) -o $(TEST_BIN)"
-	@SP_TIMING=1 spinel $$(spin flags) $(TEST_RUNNER) $(DEV_FLAGS) -o $(TEST_BIN) 2> $(TEST_BIN).timing; \
-	  status=$$?; grep -v '^spinel-timing' $(TEST_BIN).timing >&2; \
-	  if [ $$status -ne 0 ]; then echo "test-build: $(TEST_RUNNER) did not compile; no test ran" >&2; exit 1; fi; \
-	  $(SPINEL_WARNINGS) test-build $(TEST_BIN).timing
-	@$(UNIT_SUMMARY) $(TEST_BIN).timing
+	$(call dev_compile,test-build,$(TEST_RUNNER),$(TEST_BIN),$(TEST_RUNNER) did not compile; no test ran)
 	sh tools/analysis_budget.sh --check $(ANALYSIS_ROUNDS) $(ANALYSIS_MS) $(TEST_RUNNER) $(TEST_BIN).timing
 
 ## test-run: run every test from the compiled runner (or the TESTS named, e.g. TESTS=test/smoke_editor.rb), each in its own process, and compare its output with its committed snapshot; the smoke test runs CARAT_BIN (default build/bin/carat); make test-build compiles the runner
@@ -395,14 +393,7 @@ bench:
 
 ## bench-budget: build the key benchmark with the development flags into build/bench/keys-budget (allocations are the same at -O 0 as at -O 2) and fail when one key of the cursor scenario (lh) allocates ALLOC_BUDGET objects or more (default 24) or one key of the float, finder, palette, grep, or reading scenario allocates its maximum of PICKER_BUDGETS or more (default lh-float:34 finder:384 palette:450 grep:1100 reading:35, each under twice its figure but the finder's, at 20 and 120 keys), then print the time per key of the grep scenario over 150,000 lines (no time budget, since machines differ) through bench/run.sh, its allocation runs at 20 and 120 keys since a grep key takes milliseconds; CI runs it
 bench-budget:
-	@mkdir -p build/bench
-	@rm -f $(BUDGET_BIN)
-	@echo "spinel bench/keys.rb $(DEV_FLAGS) -o $(BUDGET_BIN)"
-	@SP_TIMING=1 spinel $$(spin flags) bench/keys.rb $(DEV_FLAGS) -o $(BUDGET_BIN) 2> $(BUDGET_BIN).timing; \
-	  status=$$?; grep -v '^spinel-timing' $(BUDGET_BIN).timing >&2; \
-	  if [ $$status -ne 0 ]; then echo "bench-budget: bench/keys.rb did not compile" >&2; exit 1; fi; \
-	  $(SPINEL_WARNINGS) bench-budget $(BUDGET_BIN).timing
-	@$(UNIT_SUMMARY) $(BUDGET_BIN).timing
+	$(call dev_compile,bench-budget,bench/keys.rb,$(BUDGET_BIN),bench/keys.rb did not compile)
 	BENCH_BIN=$(BUDGET_BIN) sh bench/run.sh --budget lh $(ALLOC_BUDGET)
 	BENCH_BIN=$(BUDGET_BIN) BENCH_SMALL=20 BENCH_LARGE=120 sh bench/run.sh --budgets "$(PICKER_BUDGETS)"
 	BENCH_BIN=$(BUDGET_BIN) BENCH_SMALL=20 BENCH_LARGE=120 sh bench/run.sh grep
