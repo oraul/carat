@@ -2330,6 +2330,7 @@ expect "backlog sweep: the makefile-comments group passes" 0 '^ok   backlog swee
 expect "backlog sweep: the scenario-budgets group passes" 0 '^ok   backlog sweep: scenario-budgets$' sh "$here/backlog_sweep_test.sh" scenario-budgets
 expect "backlog sweep: the help-variables group passes" 0 '^ok   backlog sweep: help-variables$' sh "$here/backlog_sweep_test.sh" help-variables
 expect "backlog sweep: the checkout-config group passes" 0 '^ok   backlog sweep: checkout-config$' sh "$here/backlog_sweep_test.sh" checkout-config
+expect "backlog sweep: the bench-grep-once group passes" 0 '^ok   backlog sweep: bench-grep-once$' sh "$here/backlog_sweep_test.sh" bench-grep-once
 
 # The reading view sprint's wording test (tools/reading_mermaid_sprint_test.sh): an
 # unknown group is refused, and a directory without the sprint fails each group's cited text.

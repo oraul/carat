@@ -4,7 +4,7 @@
 # live entries fixed. tools/tools_test.sh runs every group as a case.
 # Usage: sh tools/backlog_sweep_test.sh [GROUP...]   with no group, every group runs;
 # groups: delivered-list, editor-state-comment, bin-requires, buffer-blanks, readme-node,
-# accounted-2, gateway-comments, gateway-tidy, gateway-split, accounted-3, slab-moved, diagnostics-moved, state-file-moved, image-viewer-deferred, copies-tab-width, copies-clamp, copies-digits, undo-redo-seq, accounted-4, types-rbs, spinel-moved, toolchain-clean, phony, build-bins, spinel-run, dev-compile, spinel-rev, snapshots-crash, doctor-tools, help-tools-test, makefile-comments, scenario-budgets, help-variables, checkout-config
+# accounted-2, gateway-comments, gateway-tidy, gateway-split, accounted-3, slab-moved, diagnostics-moved, state-file-moved, image-viewer-deferred, copies-tab-width, copies-clamp, copies-digits, undo-redo-seq, accounted-4, types-rbs, spinel-moved, toolchain-clean, phony, build-bins, spinel-run, dev-compile, spinel-rev, snapshots-crash, doctor-tools, help-tools-test, makefile-comments, scenario-budgets, help-variables, checkout-config, bench-grep-once
 # Run from anywhere; paths come from this file's place and the groups read
 # this repository.
 set -u
@@ -582,7 +582,27 @@ group_checkout_config() {
   rm -rf "$dir"
 }
 
-groups=${*:-delivered-list editor-state-comment bin-requires buffer-blanks readme-node accounted-2 gateway-comments gateway-tidy gateway-split accounted-3 slab-moved diagnostics-moved state-file-moved image-viewer-deferred copies-tab-width copies-clamp copies-digits undo-redo-seq accounted-4 types-rbs spinel-moved toolchain-clean phony build-bins spinel-run dev-compile spinel-rev snapshots-crash doctor-tools help-tools-test makefile-comments scenario-budgets help-variables checkout-config}
+# bench-budget gates the grep allocations in its budgets run and prints no
+# second grep run: make metrics measures that scenario's time and its
+# allocations, so the grep runs over 150,000 lines are spent once per check.
+group_bench_grep_once() {
+  recipe=$(env -u MAKEFLAGS -u MFLAGS -u MAKELEVEL make -n --no-print-directory bench-budget 2>&1)
+  n=$(printf '%s\n' "$recipe" | grep -c 'sh bench/run.sh grep$' || true)
+  if [ "$n" != 0 ]; then
+    echo "FAIL bench-grep-once (bench-budget still runs the grep scenario on its own)"
+    fail=1
+  fi
+  case $recipe in
+    *'sh bench/run.sh --budgets'*) ;;
+    *) echo "FAIL bench-budget (the budgets run is gone)"; fail=1 ;;
+  esac
+  help=$(env -u MAKEFLAGS -u MFLAGS -u MAKELEVEL make --no-print-directory help 2>&1 | grep '^  bench-budget ')
+  case $help in
+    *'then print the time per key'*) echo "FAIL bench-grep-once (the help still promises the grep time per key)"; fail=1 ;;
+  esac
+}
+
+groups=${*:-delivered-list editor-state-comment bin-requires buffer-blanks readme-node accounted-2 gateway-comments gateway-tidy gateway-split accounted-3 slab-moved diagnostics-moved state-file-moved image-viewer-deferred copies-tab-width copies-clamp copies-digits undo-redo-seq accounted-4 types-rbs spinel-moved toolchain-clean phony build-bins spinel-run dev-compile spinel-rev snapshots-crash doctor-tools help-tools-test makefile-comments scenario-budgets help-variables checkout-config bench-grep-once}
 for g in $groups; do
   case $g in
     delivered-list) group_delivered_list ;;
@@ -619,6 +639,7 @@ for g in $groups; do
     scenario-budgets) group_scenario_budgets ;;
     help-variables) group_help_variables ;;
     checkout-config) group_checkout_config ;;
+    bench-grep-once) group_bench_grep_once ;;
     *) echo "unknown group: $g"; exit 2 ;;
   esac
 done
