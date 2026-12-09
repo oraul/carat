@@ -702,21 +702,6 @@ module Carat
         text[0, blanks(text)]
       end
 
-      # The number of spaces and tabs text starts with, counted by bytes,
-      # which is exact because both are one byte and every character
-      # before them is one of them.
-      #: (String) -> Integer
-      def blanks(text)
-        bytes = text.bytesize
-        i = 0
-        while i < bytes
-          b = text.getbyte(i).to_i
-          break unless b == 32 || b == 9
-          i += 1
-        end
-        i
-      end
-
       # Inserts text at pos; newlines in text split the line.
       #: (Position, String) -> void
       def insert(pos, text)
@@ -912,6 +897,21 @@ module Carat
       end
 
       private
+
+      # The number of spaces and tabs text starts with, counted by bytes,
+      # which is exact because both are one byte and every character
+      # before them is one of them.
+      #: (String) -> Integer
+      def blanks(text)
+        bytes = text.bytesize
+        i = 0
+        while i < bytes
+          b = text.getbyte(i).to_i
+          break unless b == 32 || b == 9
+          i += 1
+        end
+        i
+      end
 
       # The one place the line array changes. A locked buffer is left as it
       # is and marked refused. Clamps the rows into the
