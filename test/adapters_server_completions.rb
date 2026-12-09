@@ -82,16 +82,25 @@ module AdaptersServerCompletionsTest
   # An editor over an empty a.rb in the trusted /project with ruby-lsp
   # installed, its initialize answered with the capabilities given.
   def self.rig(capabilities)
+    rig_with(capabilities, "")
+  end
+
+  # rig with the lines of extra added to the user file; the Dockerfile
+  # of the project and the docker-langserver program are there too.
+  #: (Hash[String, untyped], String) -> Rig
+  def self.rig_with(capabilities, extra)
     files = Carat::Doubles::MemoryFiles.new
     files.move_to("/project")
     files.put("a.rb", "\n")
+    files.put("Dockerfile", "FROM scratch\n")
     clock = Carat::Doubles::ManualClock.new
     terminal = Carat::Doubles::FakeTerminal.new(clock: clock, rows: 12, cols: 80)
     processes = Carat::Doubles::FakeProcesses.new
     processes.install("ruby-lsp")
+    processes.install("docker-langserver")
     messages = Carat::Doubles::MemoryQueue.new
     completions = Carat::Adapters::ServerCompletions.new
-    config = Carat::Doubles::FixedConfig.new(value: Carat::Doubles::FixedConfig.with_user("language.trusted_roots /project\noption.icons ascii\n"))
+    config = Carat::Doubles::FixedConfig.new(value: Carat::Doubles::FixedConfig.with_user("language.trusted_roots /project\noption.icons ascii\n" + extra))
     assembly = Carat::Adapters::EditorAssembly.new(terminal: terminal, clock: clock, files: files, config: config, processes: processes, messages: messages, completions: completions, tasks: Carat::Doubles::ManualAsync.new, containers: Carat::Doubles::FakeContainers.new(tasks: Carat::Doubles::ManualAsync.new), plugin_list: [])
     r = Rig.new(clock: clock, terminal: terminal, processes: processes, messages: messages, completions: completions, assembly: assembly)
     assembly.screen_presenter.enter
@@ -156,6 +165,28 @@ module AdaptersServerCompletionsTest
     out.clear
     return out if menu.docs_float_id == 0 || floats.index_of(menu.docs_float_id) < 0
     floats.at(floats.index_of(menu.docs_float_id)).window.buffer.lines.dup
+  end
+
+  # The ids the editor cancelled, in order.
+  #: (Rig) -> Array[Integer]
+  def self.cancelled(r)
+    ids = [0]
+    ids.clear
+    r.processes.bodies.each do |body|
+      value = J.parse(body)
+      ids << J.reach(value, "params.id").to_i if J.field(value, "method") == "$/cancelRequest"
+    end
+    ids
+  end
+
+  # Idle ticks until a method was sent count times, at most limit.
+  #: (Rig, String, Integer, Integer) -> void
+  def self.until_count(r, name, count, limit)
+    n = 0
+    while n < limit && count_of(r, name) < count
+      r.wait
+      n += 1
+    end
   end
 
   # How many times a method was sent.
@@ -426,6 +457,61 @@ module AdaptersServerCompletionsTest
     r.messages.body(1, J.generate({ "jsonrpc" => "2.0", "id" => J.field(asked, "id").to_i, "result" => { "label" => "file_name", "documentation" => "late" } }))
     10.times { r.wait }
     t.assert_equal([], docs_lines(r), "the cancelled resolve's late answer changes no float")
+
+    # A resolve is cancelled two seconds after it was sent, whatever the
+    # selection does meanwhile.
+    r = rig({ "completionProvider" => { "resolveProvider" => true } })
+    r.type("ifi")
+    until_sent(r, "textDocument/completion", 20)
+    answer(r, J.field(last_of(r, "textDocument/completion"), "id"), [described("file_name", 6, 0), described("filter", 3, 1), described("final", 14, 2)])
+    r.wait
+    r.type("<C-n><C-n>")
+    until_sent(r, "completionItem/resolve", 20)
+    asked = last_of(r, "completionItem/resolve")
+    60.times do
+      r.type("<C-n>")
+      3.times { r.wait }
+    end
+    t.assert_equal(true, cancelled(r).include?(J.field(asked, "id").to_i), "a resolve is cancelled after two seconds though the selection keeps moving")
+
+    # A server that crashes with a resolve in flight waits on nothing and
+    # is sent no resolve after.
+    r = rig({ "completionProvider" => { "resolveProvider" => true } })
+    r.type("ifi")
+    until_sent(r, "textDocument/completion", 20)
+    answer(r, J.field(last_of(r, "textDocument/completion"), "id"), [described("file_name", 6, 0), described("filter", 3, 1), described("final", 14, 2)])
+    r.wait
+    r.type("<C-n><C-n>")
+    until_sent(r, "completionItem/resolve", 20)
+    r.messages.push(D::ServiceMessage.new(handle: 1, kind: "exit", text: ""))
+    r.wait
+    t.assert_equal(false, r.assembly.services.waiting?, "a server that crashes with a resolve in flight is waited on no more")
+    r.type("<C-p>")
+    20.times { r.wait }
+    t.assert_equal(1, count_of(r, "completionItem/resolve"), "no resolve is sent after the server crashed")
+
+    # A completion request for a file of another language cancels the
+    # resolve in flight to the first language's server, and drops its items.
+    r = rig_with({ "completionProvider" => { "resolveProvider" => true } }, "language.dockerfile.lsp docker-langserver\n")
+    r.type("ifi")
+    until_sent(r, "textDocument/completion", 20)
+    answer(r, J.field(last_of(r, "textDocument/completion"), "id"), [described("file_name", 6, 0), described("filter", 3, 1), described("final", 14, 2)])
+    r.wait
+    r.type("<C-n><C-n>")
+    until_sent(r, "completionItem/resolve", 20)
+    asked = last_of(r, "completionItem/resolve")
+    r.type("<Esc>")
+    3.times { r.wait }
+    r.type("<Esc>")
+    3.times { r.wait }
+    r.type(":w<CR>")
+    r.type(":e Dockerfile<CR>")
+    r.wait
+    r.messages.body(2, J.generate({ "jsonrpc" => "2.0", "id" => 1, "result" => { "capabilities" => { "completionProvider" => { "resolveProvider" => true } }, "serverInfo" => { "name" => "docker" } } }))
+    r.wait
+    r.type("ifr")
+    until_count(r, "textDocument/completion", 2, 30)
+    t.assert_equal([2, [J.field(asked, "id").to_i]], [count_of(r, "textDocument/completion"), cancelled(r)], "a request for another language cancels the resolve in flight at once")
 
     # Documentation in the answer, and a server that does not resolve.
     r = rig({ "completionProvider" => { "resolveProvider" => true } })
