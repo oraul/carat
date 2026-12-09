@@ -763,9 +763,11 @@ entry() {
 }
 
 # The folder sweeps that moved the README's backlog file (sweep six) and
-# docs/conventions.md's (sweep seven) whole into their sprint files.
+# docs/conventions.md's (sweep seven) whole into their sprint files, and the
+# last sweep that moved docs/compatibility.md's (sweep eight).
 SWEEP_SIX=docs/sprints/sprint.20261204T221835Z.md
 SWEEP_SEVEN=docs/sprints/sprint.20261204T221836Z.md
+SWEEP_EIGHT=docs/sprints/sprint.20261209T055814Z.md
 
 # has_entry FILE TITLE: the entry is in FILE.
 has_entry() {
@@ -827,9 +829,10 @@ moved_entry() {
 # with their text to the backlog file of the document that holds the text now;
 # the one whose text the README still holds stayed. The folder sweeps then
 # moved docs/conventions.md's backlog file into sweep seven and the README's
-# into sweep six, whole, so the entries are read there.
+# into sweep six, whole, and sweep eight moved docs/compatibility.md's, so the
+# entries are read there.
 group_backlog_moved() {
-  comp=docs/backlog/docs/compatibility.md.md
+  comp=$SWEEP_EIGHT
   moved_entry $SWEEP_SEVEN docs/conventions.md "The README's commands table omits six make targets"
   moved_entry $SWEEP_SEVEN docs/conventions.md "The README omits gt and node (sprint-18 sweep quality)"
   moved_entry $comp docs/compatibility.md "Completion docs advisories"
@@ -845,9 +848,9 @@ group_backlog_moved() {
     echo "fail: $SWEEP_SEVEN does not hold docs/conventions.md's backlog file"
     fail=1
   }
-  for f in docs/backlog/README.md.md docs/backlog/docs/conventions.md.md; do
+  for f in docs/backlog/README.md.md docs/backlog/docs/conventions.md.md docs/backlog/docs/compatibility.md.md; do
     if [ -e "$f" ]; then
-      echo "fail: $f is still there, though a folder sweep moved it whole"
+      echo "fail: $f is still there, though a sweep moved it whole"
       fail=1
     fi
   done

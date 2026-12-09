@@ -1996,7 +1996,7 @@ MULT=1
 # The workflow (docs/workflow.md): its own tests run as one case here,
 # so make tools-test runs them.
 expect "workflow: the groups on backlog entries moved to sprint files pass" 0 '^[0-9]+/[0-9]+ passed$' sh "$here/workflow_test.sh" tidy3 v1_design round3b round5b
-expect "workflow: the v1-records group passes with the tools and four sweep backlogs moved to their sprint files" 0 '^[0-9]+/[0-9]+ passed$' sh "$here/workflow_test.sh" v1_records
+expect "workflow: the v1-records group passes with the tools and every sweep backlog moved to its sprint file" 0 '^[0-9]+/[0-9]+ passed$' sh "$here/workflow_test.sh" v1_records
 expect "workflow: the groups of the runner's answers, the agent starts, and the ship steps pass" 0 '^[0-9]+/[0-9]+ passed$' sh "$here/workflow_test.sh" runner-exit-line runner-exit-retry tdd-detached tdd-still-running runner-brace-retry resume-positional agent-output-retry agent-output-stop merge-verify-loop push-reviewed-head push-gate-fix-loop gates-copy-refresh pr-body-stale
 expect "workflow: the groups of the contributor's tier and its docs pass" 0 '^[0-9]+/[0-9]+ passed$' sh "$here/workflow_test.sh" contributor-tier contributor-tier-docs
 expect "workflow: the groups of the shared tdd command rule, its docs, and its review fixes pass" 0 '^[0-9]+/[0-9]+ passed$' sh "$here/workflow_test.sh" tdd-shared tdd-docs tdd-header tdd-comment tdd-reviewer
@@ -2166,7 +2166,7 @@ expect "readme rewrite: the mermaid group passes" 0 '^ok   readme rewrite: merma
 expect "readme rewrite: the gates group passes" 0 '^ok   readme rewrite: gates$' sh "$here/readme_rewrite_test.sh" gates
 expect "readme rewrite: the commit-scopes group passes" 0 '^ok   readme rewrite: commit-scopes$' sh "$here/readme_rewrite_test.sh" commit-scopes
 expect "readme rewrite: the backlog-closed group passes" 0 '^ok   readme rewrite: backlog-closed$' sh "$here/readme_rewrite_test.sh" backlog-closed
-expect "readme rewrite: the backlog-moved group passes, reading the folder sweeps" 0 '^ok   readme rewrite: backlog-moved$' sh "$here/readme_rewrite_test.sh" backlog-moved
+expect "readme rewrite: the backlog-moved group passes, reading the folder sweeps and sweep eight" 0 '^ok   readme rewrite: backlog-moved$' sh "$here/readme_rewrite_test.sh" backlog-moved
 expect "readme rewrite: the review-docs-lint group passes" 0 '^ok   readme rewrite: review-docs-lint$' sh "$here/readme_rewrite_test.sh" review-docs-lint
 expect "readme rewrite: the review-scopes group passes" 0 '^ok   readme rewrite: review-scopes$' sh "$here/readme_rewrite_test.sh" review-scopes
 expect "readme rewrite: the review-scopes-none group passes" 0 '^ok   readme rewrite: review-scopes-none$' sh "$here/readme_rewrite_test.sh" review-scopes-none
