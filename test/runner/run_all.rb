@@ -64,6 +64,7 @@ require_relative "../domain_keymap_known"
 require_relative "../domain_keymap_leader"
 require_relative "../domain_keymap_scopes"
 require_relative "../domain_keymap_values"
+require_relative "../domain_keymap_walk"
 require_relative "../domain_line_delta"
 require_relative "../domain_completion_docs"
 require_relative "../domain_filetype_dockerfile"
@@ -455,6 +456,7 @@ when "domain_keymap_known" then DomainKeymapKnownTest.main
 when "domain_keymap_leader" then DomainKeymapLeaderTest.main
 when "domain_keymap_scopes" then DomainKeymapScopesTest.main
 when "domain_keymap_values" then DomainKeymapValuesTest.main
+when "domain_keymap_walk" then DomainKeymapWalkTest.main
 when "domain_line_delta" then DomainLineDeltaTest.main
 when "domain_completion_docs" then DomainCompletionDocsTest.main
 when "domain_filetype_dockerfile" then DomainFiletypeDockerfileTest.main
