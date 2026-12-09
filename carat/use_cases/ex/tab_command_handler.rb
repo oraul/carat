@@ -69,7 +69,7 @@ module Carat
       #: (Domain::EditorState, String) -> Outcome
       def back(state, args)
         return @switch_tab.call(state, TabRequest.new(target: :previous, count: 0)) if args.empty?
-        return invalid(args) unless digits?(args) && args.bytesize <= 9 && args.to_i > 0
+        return invalid(args) unless ExHandler.digits?(args) && args.bytesize <= 9 && args.to_i > 0
         @switch_tab.call(state, TabRequest.new(target: :previous, count: args.to_i))
       end
 
@@ -80,7 +80,7 @@ module Carat
         count = state.tabs.tab_count
         number = 0
         unless args.empty? || (@variant != :next && count <= 1)
-          return invalid(args) unless digits?(args) && args.bytesize <= 9
+          return invalid(args) unless ExHandler.digits?(args) && args.bytesize <= 9
           number = args.to_i
           return Outcome.failure(Domain::Messages::E16) if number == 0
           return invalid(args) if number > count
@@ -95,19 +95,6 @@ module Carat
       #: (String) -> Outcome
       def invalid(args)
         Outcome.failure(Domain::Messages.invalid_argument(args))
-      end
-
-      # Whether the text is a run of ASCII digits.
-      #: (String) -> bool
-      def digits?(text)
-        return false if text.empty?
-        i = 0
-        while i < text.bytesize
-          code = text.getbyte(i).to_i
-          return false if code < 48 || code > 57
-          i += 1
-        end
-        true
       end
     end
   end

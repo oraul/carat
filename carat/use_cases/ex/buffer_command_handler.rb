@@ -66,7 +66,7 @@ module Carat
       def number(state, command)
         args = command.args
         return @switch_buffer.call(state, BufferRequest.new(target: :current, count: 0, bang: command.bang)) if args.empty?
-        return Outcome.failure("Not implemented: :buffer #{args}") unless digits?(args)
+        return Outcome.failure("Not implemented: :buffer #{args}") unless ExHandler.digits?(args)
         @switch_buffer.call(state, BufferRequest.new(target: :number, count: number_in(args), bang: command.bang))
       end
 
@@ -76,7 +76,7 @@ module Carat
       def step(state, command)
         args = command.args
         edge = @variant == :first || @variant == :last
-        return Outcome.failure("E488: Trailing characters: #{args}") unless args.empty? || (!edge && digits?(args))
+        return Outcome.failure("E488: Trailing characters: #{args}") unless args.empty? || (!edge && ExHandler.digits?(args))
         count = args.empty? ? 1 : number_in(args)
         @switch_buffer.call(state, BufferRequest.new(target: @variant, count: count, bang: command.bang))
       end
@@ -85,7 +85,7 @@ module Carat
       #: (Domain::EditorState, Domain::ExCommand) -> Outcome
       def delete(state, command)
         args = command.args
-        return Outcome.failure("Not implemented: :bdelete #{args}") unless args.empty? || digits?(args)
+        return Outcome.failure("Not implemented: :bdelete #{args}") unless args.empty? || ExHandler.digits?(args)
         typed = command.name + (command.bang ? "!" : "") + (args.empty? ? "" : " " + args)
         @delete_buffer.call(state, args.empty? ? 0 : number_in(args), command.bang, typed)
       end
@@ -95,19 +95,6 @@ module Carat
       #: (String) -> Integer
       def number_in(text)
         text.bytesize > 9 ? LARGEST : text.to_i
-      end
-
-      # Whether the text is a run of ASCII digits.
-      #: (String) -> bool
-      def digits?(text)
-        return false if text.empty?
-        i = 0
-        while i < text.bytesize
-          code = text.getbyte(i).to_i
-          return false if code < 48 || code > 57
-          i += 1
-        end
-        true
       end
     end
   end

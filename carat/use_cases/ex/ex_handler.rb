@@ -17,6 +17,20 @@ module Carat
         @name = Domain::ExName.parse(spec)
       end
 
+      # Whether text is one or more ASCII digits, the shape of a count or a
+      # number the ex handlers read.
+      #: (String) -> bool
+      def self.digits?(text)
+        return false if text.empty?
+        i = 0
+        while i < text.bytesize
+          code = text.getbyte(i).to_i
+          return false if code < 48 || code > 57
+          i += 1
+        end
+        true
+      end
+
       # Whether the typed name names this command.
       # @rbs typed: String
       def matches?(typed)
