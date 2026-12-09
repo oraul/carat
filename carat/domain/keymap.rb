@@ -140,67 +140,6 @@ module Carat
         end
       end
 
-      # Applies one keymap line for the owner and returns its problem, ""
-      # when it bound or was a good leader line. Only the configuration
-      # (owner "") may set the leader, a keymap.pick line, or a
-      # keymap.reading line; with check, an action name known
-      # does not hold is refused. builtin says the line is not the
-      # user's or a project's: a shipped default or a plugin's, whose
-      # prefixes wait without a time limit.
-      #: (RcLine, String, String, Hash[String, bool], bool, bool) -> String
-      def apply(line, leader, owner, known, check, builtin)
-        name = line.name
-        words = line.words
-        if name == Config::LEADER
-          return "a plugin cannot set keymap.leader" unless owner.empty?
-          return Config.leader_problem(words)
-        end
-        return name_group(line, leader, owner) if name == Config::GROUP
-        scoped = name == PICK || name == READING
-        return "a plugin cannot set keymap.#{name}" if scoped && !owner.empty?
-        mode = scoped ? Mode::NORMAL : Mode.from_name(name)
-        return "unknown mode #{name}" if mode.nil?
-        return "#{line.key} takes keys and an action" unless words.length == 2
-        value = words[1].to_s
-        return "unknown action #{value}" if check && Keymap.action_name?(value) && !known.key?(value)
-        # A pick or reading line is checked on a keymap of its own and bound
-        # only by add_scoped, never in an editor mode.
-        return Keymap.new.bind_text(mode, words[0].to_s, value, leader, owner, builtin) if scoped
-        bind_text(mode, words[0].to_s, value, leader, owner, builtin)
-      end
-
-      # Binds keys in notation to an action name or a key sequence, or
-      # unbinds them for "none", for the owner, and returns the problem, ""
-      # when there is none: keys longer than MAX_KEYS, a key sequence that
-      # does not parse (it is stored with <leader> expanded), and a
-      # completion binding of more than one key, which HandleKey would
-      # never look up (it asks the layer for a single key), are problems. A
-      # plugin's binding of keys another plugin holds is recorded in
-      # conflicts instead. builtin marks the nodes the keys pass through as
-      # ones a shipped default or a plugin uses (KeymapNode#builtin).
-      #: (Symbol, String, String, String, String, bool) -> String
-      def bind_text(mode, keys, value, leader, owner, builtin)
-        parsed = KeyNotation.parse(keys, leader)
-        return parsed.error.to_s unless parsed.ok?
-        return "empty key" if parsed.codes.empty?
-        return "more than #{MAX_KEYS} keys" if parsed.codes.length > MAX_KEYS
-        return "a completion binding takes one key" if mode == Mode::COMPLETION && parsed.codes.length > 1
-        return "empty action" if value.empty?
-        text = value
-        if value != Config::NONE && !Keymap.action_name?(value)
-          sequence = KeyNotation.parse(value, leader)
-          return sequence.error.to_s unless sequence.ok?
-          text = spelled(sequence.codes)
-        end
-        holder = holder_of(mode, parsed.codes)
-        if !owner.empty? && !holder.empty? && holder != owner
-          conflicts << "#{Mode.name_of(mode)}.#{keys} is already bound by plugin #{holder}"
-          return ""
-        end
-        bind_owned(mode, parsed.codes, value == Config::NONE ? nil : text, owner, builtin)
-        ""
-      end
-
       # An empty action table typed as the known actions are.
       #: () -> Hash[String, bool]
       def self.no_actions
@@ -224,20 +163,6 @@ module Carat
         end
         node.value = value
         node.owner = owner
-      end
-
-      # The plugin that owns the binding of the keys, "" when the keys are
-      # unbound or the configuration bound them.
-      #: (Symbol, Array[Integer]) -> String
-      def holder_of(mode, codes)
-        node = root(mode)
-        i = 0
-        while i < codes.length
-          return "" unless node.child?(codes[i])
-          node = node.child_for(codes[i])
-          i += 1
-        end
-        node.value.nil? ? "" : node.owner
       end
 
       # Removes every binding the owner added, in every mode, and the
@@ -300,6 +225,100 @@ module Carat
       end
 
       private
+
+      # Applies one keymap line for the owner and returns its problem, ""
+      # when it bound or was a good leader line. Only the configuration
+      # (owner "") may set the leader, a keymap.pick line, or a
+      # keymap.reading line; with check, an action name known
+      # does not hold is refused. builtin says the line is not the
+      # user's or a project's: a shipped default or a plugin's, whose
+      # prefixes wait without a time limit.
+      #: (RcLine, String, String, Hash[String, bool], bool, bool) -> String
+      def apply(line, leader, owner, known, check, builtin)
+        name = line.name
+        words = line.words
+        if name == Config::LEADER
+          return "a plugin cannot set keymap.leader" unless owner.empty?
+          return Config.leader_problem(words)
+        end
+        return name_group(line, leader, owner) if name == Config::GROUP
+        scoped = name == PICK || name == READING
+        return "a plugin cannot set keymap.#{name}" if scoped && !owner.empty?
+        mode = scoped ? Mode::NORMAL : Mode.from_name(name)
+        return "unknown mode #{name}" if mode.nil?
+        return "#{line.key} takes keys and an action" unless words.length == 2
+        value = words[1].to_s
+        return "unknown action #{value}" if check && Keymap.action_name?(value) && !known.key?(value)
+        # A pick or reading line is checked here and bound only by
+        # add_scoped, never in an editor mode.
+        return scoped_problem(words[0].to_s, value, leader) if scoped
+        bind_text(mode, words[0].to_s, value, leader, owner, builtin)
+      end
+
+      # Binds keys in notation to an action name or a key sequence, or
+      # unbinds them for "none", for the owner, and returns the problem, ""
+      # when there is none: keys longer than MAX_KEYS, a key sequence that
+      # does not parse (it is stored with <leader> expanded), and a
+      # completion binding of more than one key, which HandleKey would
+      # never look up (it asks the layer for a single key), are problems. A
+      # plugin's binding of keys another plugin holds is recorded in
+      # conflicts instead. builtin marks the nodes the keys pass through as
+      # ones a shipped default or a plugin uses (KeymapNode#builtin).
+      #: (Symbol, String, String, String, String, bool) -> String
+      def bind_text(mode, keys, value, leader, owner, builtin)
+        parsed = KeyNotation.parse(keys, leader)
+        return parsed.error.to_s unless parsed.ok?
+        return "empty key" if parsed.codes.empty?
+        return "more than #{MAX_KEYS} keys" if parsed.codes.length > MAX_KEYS
+        return "a completion binding takes one key" if mode == Mode::COMPLETION && parsed.codes.length > 1
+        return "empty action" if value.empty?
+        sequence = sequence_of(value, leader)
+        return sequence.error.to_s unless sequence.ok?
+        text = sequence.codes.empty? ? value : spelled(sequence.codes)
+        holder = holder_of(mode, parsed.codes)
+        if !owner.empty? && !holder.empty? && holder != owner
+          conflicts << "#{Mode.name_of(mode)}.#{keys} is already bound by plugin #{holder}"
+          return ""
+        end
+        bind_owned(mode, parsed.codes, value == Config::NONE ? nil : text, owner, builtin)
+        ""
+      end
+
+      # The problem a keymap.pick or keymap.reading line has, "" when none:
+      # its keys and its value are checked as bind_text checks them, and
+      # nothing is bound, since add_scoped binds the line.
+      #: (String, String, String) -> String
+      def scoped_problem(keys, value, leader)
+        parsed = KeyNotation.parse(keys, leader)
+        return parsed.error.to_s unless parsed.ok?
+        return "empty key" if parsed.codes.empty?
+        return "more than #{MAX_KEYS} keys" if parsed.codes.length > MAX_KEYS
+        return "empty action" if value.empty?
+        sequence_of(value, leader).error.to_s
+      end
+
+      # The parse of a value that is a key sequence, <leader> expanded. An
+      # action name and none are no sequence: they parse to no codes and no
+      # error.
+      #: (String, String) -> KeyNotation::Result
+      def sequence_of(value, leader)
+        return KeyNotation::Result.new(codes: [], error: nil) if value == Config::NONE || Keymap.action_name?(value)
+        KeyNotation.parse(value, leader)
+      end
+
+      # The plugin that owns the binding of the keys, "" when the keys are
+      # unbound or the configuration bound them.
+      #: (Symbol, Array[Integer]) -> String
+      def holder_of(mode, codes)
+        node = root(mode)
+        i = 0
+        while i < codes.length
+          return "" unless node.child?(codes[i])
+          node = node.child_for(codes[i])
+          i += 1
+        end
+        node.value.nil? ? "" : node.owner
+      end
 
       # Names the normal-mode prefix of a keymap.group line, leaving the
       # tries as they are, and returns the problem, "" when there is none.
