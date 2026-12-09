@@ -22,7 +22,6 @@ set -eu
 BIN=${BENCH_BIN:-build/bench/keys}
 SMALL=${BENCH_SMALL:-200}
 LARGE=${BENCH_LARGE:-1200}
-REPORT=$(mktemp "${TMPDIR:-/tmp}/carat-bench-alloc.XXXXXX")
 
 pin() {
   if command -v taskset >/dev/null 2>&1; then
@@ -55,19 +54,6 @@ if [ ! -x "$BIN" ]; then
   exit 2
 fi
 
-if [ "${1:-}" = "--budget" ]; then
-  scenario=$2
-  max=$3
-  set -- $(per_key "$scenario")
-  if awk -v n="$1" -v m="$max" 'BEGIN { exit !(n < m) }'; then
-    echo "allocation budget: $scenario allocates $1 objects ($2 bytes) per key, under $max"
-  else
-    echo "allocation budget exceeded: $scenario allocates $1 objects ($2 bytes) per key, the budget is under $max" >&2
-    exit 1
-  fi
-  exit 0
-fi
-
 # Every pair is checked, so one run names each scenario over its maximum.
 if [ "${1:-}" = "--budgets" ]; then
   failed=0
@@ -82,6 +68,27 @@ if [ "${1:-}" = "--budgets" ]; then
     sh "$0" --budget "${pair%%:*}" "${pair#*:}" || failed=1
   done
   exit "$failed"
+fi
+
+# The report of a run is made in a directory of this run alone, readable by
+# its owner alone, and removed on every exit, so no name in the temporary
+# directory is left for another user to plant a link at.
+WORK=$(mktemp -d "${TMPDIR:-/tmp}/carat-bench.XXXXXX")
+trap 'rm -rf "$WORK"' EXIT
+trap 'exit 1' HUP INT TERM
+REPORT="$WORK/alloc"
+
+if [ "${1:-}" = "--budget" ]; then
+  scenario=$2
+  max=$3
+  set -- $(per_key "$scenario")
+  if awk -v n="$1" -v m="$max" 'BEGIN { exit !(n < m) }'; then
+    echo "allocation budget: $scenario allocates $1 objects ($2 bytes) per key, under $max"
+  else
+    echo "allocation budget exceeded: $scenario allocates $1 objects ($2 bytes) per key, the budget is under $max" >&2
+    exit 1
+  fi
+  exit 0
 fi
 
 if [ $# -eq 0 ]; then
