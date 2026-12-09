@@ -46,7 +46,7 @@ The prerequisites are a C compiler, `make`, `git`, and `curl`. No Ruby interpret
 
 | Command | What it does |
 | --- | --- |
-| `make doctor` | Check that `spinel`, `spin`, a C compiler, and `node` are on the path, and that the `ruby` every target reaches is the refusing stub |
+| `make doctor` | Check that `spinel`, `spinel-doctor`, `spin`, a C compiler, `make`, `git`, `curl`, and `node` are on the path, and that the `ruby` every target reaches is the refusing stub |
 | `make no-cruby` | Prove that a test program without a snapshot fails instead of being compared against a CRuby |
 | `make toolchain` | Fetch, build without Ruby, and install the pinned Spinel commit under `tmp/` |
 | `make spinel-header` | Regenerate the vendored Spinel header for `SPINEL_REF` with the installed Spinel, no Ruby; run it when bumping the pin, before `make toolchain` |
