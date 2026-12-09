@@ -4,7 +4,7 @@
 # live entries fixed. tools/tools_test.sh runs every group as a case.
 # Usage: sh tools/backlog_sweep_test.sh [GROUP...]   with no group, every group runs;
 # groups: delivered-list, editor-state-comment, bin-requires, buffer-blanks, readme-node,
-# accounted-2, gateway-comments, gateway-tidy, gateway-split, accounted-3, slab-moved, diagnostics-moved, state-file-moved, image-viewer-deferred, copies-tab-width, copies-clamp, copies-digits, undo-redo-seq, accounted-4, types-rbs, spinel-moved, toolchain-clean, phony, build-bins, spinel-run, dev-compile, spinel-rev, snapshots-crash, doctor-tools, help-tools-test, makefile-comments, scenario-budgets, help-variables, checkout-config, bench-grep-once, cmdline-budget, openspec-deferred, makefile-backlog, accounted-5, architecture-floats, one-shot-capture, terminal-row, messages-moved, accounted-6, completion-lookup-once, hints-guard, named-bytes, step-clear-once, paste-replace-gap, accounted-7, gates-header, readerless-doc, constructor-exemption, stack-node, doctor-spinel-doctor, accounted-8, keymap-bind, keymap-private, keymap-one-parse
+# accounted-2, gateway-comments, gateway-tidy, gateway-split, accounted-3, slab-moved, diagnostics-moved, state-file-moved, image-viewer-deferred, copies-tab-width, copies-clamp, copies-digits, undo-redo-seq, accounted-4, types-rbs, spinel-moved, toolchain-clean, phony, build-bins, spinel-run, dev-compile, spinel-rev, snapshots-crash, doctor-tools, help-tools-test, makefile-comments, scenario-budgets, help-variables, checkout-config, bench-grep-once, cmdline-budget, openspec-deferred, makefile-backlog, accounted-5, architecture-floats, one-shot-capture, terminal-row, messages-moved, accounted-6, completion-lookup-once, hints-guard, named-bytes, step-clear-once, paste-replace-gap, accounted-7, gates-header, readerless-doc, constructor-exemption, stack-node, doctor-spinel-doctor, accounted-8, keymap-bind, keymap-private, keymap-one-parse, keymap-unbind-once
 # Run from anywhere; paths come from this file's place and the groups read
 # this repository.
 set -u
@@ -877,7 +877,31 @@ group_keymap_one_parse() {
   fi
 }
 
-groups=${*:-delivered-list editor-state-comment bin-requires buffer-blanks readme-node accounted-2 gateway-comments gateway-tidy gateway-split accounted-3 slab-moved diagnostics-moved state-file-moved image-viewer-deferred copies-tab-width copies-clamp copies-digits undo-redo-seq accounted-4 types-rbs spinel-moved toolchain-clean phony build-bins spinel-run dev-compile spinel-rev snapshots-crash doctor-tools help-tools-test makefile-comments scenario-budgets help-variables checkout-config bench-grep-once cmdline-budget openspec-deferred makefile-backlog accounted-5 architecture-floats one-shot-capture terminal-row messages-moved accounted-6 completion-lookup-once hints-guard named-bytes step-clear-once paste-replace-gap accounted-7 gates-header readerless-doc constructor-exemption stack-node doctor-spinel-doctor accounted-8 keymap-bind keymap-private keymap-one-parse}
+# unbind descends the trie once, keeping the nodes it visits in a trail, and
+# prunes from the trail deepest first, with no walk from the root for each
+# depth it prunes.
+group_keymap_unbind_once() {
+  body=$(awk '/^      def unbind\(/ { on = 1 } on { print } on && /^      end$/ { exit }' carat/domain/keymap.rb)
+  if [ -z "$body" ]; then
+    echo "FAIL keymap-unbind-once: carat/domain/keymap.rb has no unbind"
+    fail=1
+    return
+  fi
+  case $body in
+    *'trail'*) ;;
+    *) echo "FAIL keymap-unbind-once: unbind keeps no trail of the nodes it visits"; fail=1 ;;
+  esac
+  case $body in
+    *'root(mode)'*) echo "FAIL keymap-unbind-once: unbind walks again from root(mode)"; fail=1 ;;
+  esac
+  loops=$(printf '%s\n' "$body" | grep -c 'while ')
+  if [ "$loops" -ne 2 ]; then
+    echo "FAIL keymap-unbind-once: unbind has $loops loops, not two (one descent and one prune)"
+    fail=1
+  fi
+}
+
+groups=${*:-delivered-list editor-state-comment bin-requires buffer-blanks readme-node accounted-2 gateway-comments gateway-tidy gateway-split accounted-3 slab-moved diagnostics-moved state-file-moved image-viewer-deferred copies-tab-width copies-clamp copies-digits undo-redo-seq accounted-4 types-rbs spinel-moved toolchain-clean phony build-bins spinel-run dev-compile spinel-rev snapshots-crash doctor-tools help-tools-test makefile-comments scenario-budgets help-variables checkout-config bench-grep-once cmdline-budget openspec-deferred makefile-backlog accounted-5 architecture-floats one-shot-capture terminal-row messages-moved accounted-6 completion-lookup-once hints-guard named-bytes step-clear-once paste-replace-gap accounted-7 gates-header readerless-doc constructor-exemption stack-node doctor-spinel-doctor accounted-8 keymap-bind keymap-private keymap-one-parse keymap-unbind-once}
 for g in $groups; do
   case $g in
     delivered-list) group_delivered_list ;;
@@ -939,6 +963,7 @@ for g in $groups; do
     keymap-bind) group_keymap_bind ;;
     keymap-private) group_keymap_private ;;
     keymap-one-parse) group_keymap_one_parse ;;
+    keymap-unbind-once) group_keymap_unbind_once ;;
     *) echo "unknown group: $g"; exit 2 ;;
   esac
 done
