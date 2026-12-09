@@ -4,7 +4,7 @@
 # live entries fixed. tools/tools_test.sh runs every group as a case.
 # Usage: sh tools/backlog_sweep_test.sh [GROUP...]   with no group, every group runs;
 # groups: delivered-list, editor-state-comment, bin-requires, buffer-blanks, readme-node,
-# accounted-2, gateway-comments, gateway-tidy, gateway-split, accounted-3, slab-moved, diagnostics-moved, state-file-moved, image-viewer-deferred, copies-tab-width, copies-clamp, copies-digits
+# accounted-2, gateway-comments, gateway-tidy, gateway-split, accounted-3, slab-moved, diagnostics-moved, state-file-moved, image-viewer-deferred, copies-tab-width, copies-clamp, copies-digits, undo-redo-seq
 # Run from anywhere; paths come from this file's place and the groups read
 # this repository.
 set -u
@@ -267,7 +267,15 @@ group_copies_digits() {
   has "copies-digits: the history handler asks ExHandler" carat/use_cases/ex/history_command_handler.rb 'ExHandler.digits?('
 }
 
-groups=${*:-delivered-list editor-state-comment bin-requires buffer-blanks readme-node accounted-2 gateway-comments gateway-tidy gateway-split accounted-3 slab-moved diagnostics-moved state-file-moved image-viewer-deferred copies-tab-width copies-clamp copies-digits}
+# UndoTree#redo_seq, which only its test read, is gone; the test reads the
+# head of the current state.
+group_undo_redo_seq() {
+  lacks "undo-redo-seq: UndoTree keeps no redo_seq" carat/domain/undo_tree.rb 'def redo_seq'
+  lacks "undo-redo-seq: the undo tree test reads no redo_seq" test/domain_undo_tree.rb 'redo_seq'
+  has "undo-redo-seq: the undo tree test reads head_of(current)" test/domain_undo_tree.rb 'tree.head_of(tree.current)'
+}
+
+groups=${*:-delivered-list editor-state-comment bin-requires buffer-blanks readme-node accounted-2 gateway-comments gateway-tidy gateway-split accounted-3 slab-moved diagnostics-moved state-file-moved image-viewer-deferred copies-tab-width copies-clamp copies-digits undo-redo-seq}
 for g in $groups; do
   case $g in
     delivered-list) group_delivered_list ;;
@@ -287,6 +295,7 @@ for g in $groups; do
     copies-tab-width) group_copies_tab_width ;;
     copies-clamp) group_copies_clamp ;;
     copies-digits) group_copies_digits ;;
+    undo-redo-seq) group_undo_redo_seq ;;
     *) echo "unknown group: $g"; exit 2 ;;
   esac
 done

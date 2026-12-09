@@ -2313,6 +2313,7 @@ expect "backlog sweep: the image-viewer-deferred group passes" 0 '^ok   backlog 
 expect "backlog sweep: the copies-tab-width group passes" 0 '^ok   backlog sweep: copies-tab-width$' sh "$here/backlog_sweep_test.sh" copies-tab-width
 expect "backlog sweep: the copies-clamp group passes" 0 '^ok   backlog sweep: copies-clamp$' sh "$here/backlog_sweep_test.sh" copies-clamp
 expect "backlog sweep: the copies-digits group passes" 0 '^ok   backlog sweep: copies-digits$' sh "$here/backlog_sweep_test.sh" copies-digits
+expect "backlog sweep: the undo-redo-seq group passes" 0 '^ok   backlog sweep: undo-redo-seq$' sh "$here/backlog_sweep_test.sh" undo-redo-seq
 
 # The reading view sprint's wording test (tools/reading_mermaid_sprint_test.sh): an
 # unknown group is refused, and a directory without the sprint fails each group's cited text.
