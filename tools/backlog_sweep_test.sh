@@ -4,7 +4,7 @@
 # live entries fixed. tools/tools_test.sh runs every group as a case.
 # Usage: sh tools/backlog_sweep_test.sh [GROUP...]   with no group, every group runs;
 # groups: delivered-list, editor-state-comment, bin-requires, buffer-blanks, readme-node,
-# accounted-2, gateway-comments, gateway-tidy, gateway-split, accounted-3, slab-moved, diagnostics-moved, state-file-moved, image-viewer-deferred, copies-tab-width, copies-clamp, copies-digits, undo-redo-seq, accounted-4, types-rbs, spinel-moved, toolchain-clean, phony, build-bins, spinel-run, dev-compile, spinel-rev, snapshots-crash, doctor-tools, help-tools-test
+# accounted-2, gateway-comments, gateway-tidy, gateway-split, accounted-3, slab-moved, diagnostics-moved, state-file-moved, image-viewer-deferred, copies-tab-width, copies-clamp, copies-digits, undo-redo-seq, accounted-4, types-rbs, spinel-moved, toolchain-clean, phony, build-bins, spinel-run, dev-compile, spinel-rev, snapshots-crash, doctor-tools, help-tools-test, makefile-comments
 # Run from anywhere; paths come from this file's place and the groups read
 # this repository.
 set -u
@@ -484,7 +484,20 @@ group_help_tools_test() {
   done
 }
 
-groups=${*:-delivered-list editor-state-comment bin-requires buffer-blanks readme-node accounted-2 gateway-comments gateway-tidy gateway-split accounted-3 slab-moved diagnostics-moved state-file-moved image-viewer-deferred copies-tab-width copies-clamp copies-digits undo-redo-seq accounted-4 types-rbs spinel-moved toolchain-clean phony build-bins spinel-run dev-compile spinel-rev snapshots-crash doctor-tools help-tools-test}
+# The Makefile's comments say where things are: the header names what the
+# targets call, the SPINEL_REF comment sends the header regeneration to
+# spinel-header, and the comment on the CI stages says build runs on a push
+# to main.
+group_makefile_comments() {
+  has "makefile-comments: the header names what the targets call" Makefile '# Every target is a thin wrapper over spin, spinel, OpenSpec, or a script under'
+  lacks "makefile-comments: the header no longer says spin or OpenSpec alone" Makefile 'thin wrapper over spin, Spinel'
+  has "makefile-comments: the SPINEL_REF comment names spinel-header" Makefile '(see the spinel-header target)'
+  lacks "makefile-comments: the SPINEL_REF comment no longer names toolchain" Makefile '(see the toolchain target)'
+  has "makefile-comments: the CI comment says where build runs" Makefile 'except build, which runs on a push to main'
+  lacks "makefile-comments: the CI comment no longer says but build on main" Makefile 'but build on main.'
+}
+
+groups=${*:-delivered-list editor-state-comment bin-requires buffer-blanks readme-node accounted-2 gateway-comments gateway-tidy gateway-split accounted-3 slab-moved diagnostics-moved state-file-moved image-viewer-deferred copies-tab-width copies-clamp copies-digits undo-redo-seq accounted-4 types-rbs spinel-moved toolchain-clean phony build-bins spinel-run dev-compile spinel-rev snapshots-crash doctor-tools help-tools-test makefile-comments}
 for g in $groups; do
   case $g in
     delivered-list) group_delivered_list ;;
@@ -517,6 +530,7 @@ for g in $groups; do
     snapshots-crash) group_snapshots_crash ;;
     doctor-tools) group_doctor_tools ;;
     help-tools-test) group_help_tools_test ;;
+    makefile-comments) group_makefile_comments ;;
     *) echo "unknown group: $g"; exit 2 ;;
   esac
 done

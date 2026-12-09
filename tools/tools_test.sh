@@ -2326,6 +2326,7 @@ expect "backlog sweep: the spinel-rev group passes" 0 '^ok   backlog sweep: spin
 expect "backlog sweep: the snapshots-crash group passes" 0 '^ok   backlog sweep: snapshots-crash$' sh "$here/backlog_sweep_test.sh" snapshots-crash
 expect "backlog sweep: the doctor-tools group passes" 0 '^ok   backlog sweep: doctor-tools$' sh "$here/backlog_sweep_test.sh" doctor-tools
 expect "backlog sweep: the help-tools-test group passes" 0 '^ok   backlog sweep: help-tools-test$' sh "$here/backlog_sweep_test.sh" help-tools-test
+expect "backlog sweep: the makefile-comments group passes" 0 '^ok   backlog sweep: makefile-comments$' sh "$here/backlog_sweep_test.sh" makefile-comments
 
 # The reading view sprint's wording test (tools/reading_mermaid_sprint_test.sh): an
 # unknown group is refused, and a directory without the sprint fails each group's cited text.
