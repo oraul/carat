@@ -75,6 +75,7 @@ require_relative "../domain_jump_list"
 require_relative "../adapters_key_decoder"
 require_relative "../adapters_key_decoder_split"
 require_relative "../adapters_language_gateway"
+require_relative "../adapters_language_links"
 require_relative "../adapters_pathless_language"
 require_relative "../adapters_screen_presenter"
 require_relative "../adapters_server_completions"
@@ -472,6 +473,7 @@ when "domain_jump_list" then DomainJumpListTest.main
 when "adapters_key_decoder" then AdaptersKeyDecoderTest.main
 when "adapters_key_decoder_split" then AdaptersKeyDecoderSplitTest.main
 when "adapters_language_gateway" then AdaptersLanguageGatewayTest.main
+when "adapters_language_links" then AdaptersLanguageLinksTest.main
 when "adapters_pathless_language" then AdaptersPathlessLanguageTest.main
 when "adapters_reading_ruler" then AdaptersReadingRulerTest.main
 when "adapters_screen_presenter" then AdaptersScreenPresenterTest.main

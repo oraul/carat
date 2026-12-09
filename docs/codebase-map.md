@@ -1400,6 +1400,7 @@ Rules: docs/conventions.md Testing.
 - `test/adapters_definitions.rb`
 - `test/adapters_hover.rb`
 - `test/adapters_language_gateway.rb`
+- `test/adapters_language_links.rb`
 - `test/adapters_pathless_language.rb`
 - `test/adapters_server_completions.rb`
 - `test/adapters_signature.rb`
