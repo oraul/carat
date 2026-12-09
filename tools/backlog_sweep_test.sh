@@ -4,7 +4,7 @@
 # live entries fixed. tools/tools_test.sh runs every group as a case.
 # Usage: sh tools/backlog_sweep_test.sh [GROUP...]   with no group, every group runs;
 # groups: delivered-list, editor-state-comment, bin-requires, buffer-blanks, readme-node,
-# accounted-2, gateway-comments, gateway-tidy, gateway-split, accounted-3, slab-moved, diagnostics-moved, state-file-moved, image-viewer-deferred, copies-tab-width, copies-clamp, copies-digits, undo-redo-seq, accounted-4, types-rbs, spinel-moved, toolchain-clean, phony, build-bins, spinel-run, dev-compile, spinel-rev, snapshots-crash, doctor-tools, help-tools-test, makefile-comments, scenario-budgets, help-variables, checkout-config, bench-grep-once, cmdline-budget, openspec-deferred, makefile-backlog, accounted-5, architecture-floats, one-shot-capture, terminal-row, messages-moved, accounted-6, completion-lookup-once
+# accounted-2, gateway-comments, gateway-tidy, gateway-split, accounted-3, slab-moved, diagnostics-moved, state-file-moved, image-viewer-deferred, copies-tab-width, copies-clamp, copies-digits, undo-redo-seq, accounted-4, types-rbs, spinel-moved, toolchain-clean, phony, build-bins, spinel-run, dev-compile, spinel-rev, snapshots-crash, doctor-tools, help-tools-test, makefile-comments, scenario-budgets, help-variables, checkout-config, bench-grep-once, cmdline-budget, openspec-deferred, makefile-backlog, accounted-5, architecture-floats, one-shot-capture, terminal-row, messages-moved, accounted-6, completion-lookup-once, hints-guard
 # Run from anywhere; paths come from this file's place and the groups read
 # this repository.
 set -u
@@ -728,7 +728,18 @@ group_completion_lookup_once() {
   lacks "completion-lookup-once: no helper asks the layer a second time" "$f" 'def completion_key?'
 }
 
-groups=${*:-delivered-list editor-state-comment bin-requires buffer-blanks readme-node accounted-2 gateway-comments gateway-tidy gateway-split accounted-3 slab-moved diagnostics-moved state-file-moved image-viewer-deferred copies-tab-width copies-clamp copies-digits undo-redo-seq accounted-4 types-rbs spinel-moved toolchain-clean phony build-bins spinel-run dev-compile spinel-rev snapshots-crash doctor-tools help-tools-test makefile-comments scenario-budgets help-variables checkout-config bench-grep-once cmdline-budget openspec-deferred makefile-backlog accounted-5 architecture-floats one-shot-capture terminal-row messages-moved accounted-6 completion-lookup-once}
+# HandleKey closes the key hints through HideKeyHints with no guard of its
+# own, so the check is made in HideKeyHints alone, as ShowKeyHints calls it,
+# and HandleKey holds no key hints record only to ask it.
+group_hints_guard() {
+  f=carat/use_cases/handle_key.rb
+  lacks "hints-guard: no guard before the call" "$f" '@key_hints.showing?'
+  lacks "hints-guard: no key hints record held to guard it" "$f" 'attr_reader :key_hints'
+  has "hints-guard: the call is made for every key" "$f" '@hide_key_hints.call(state)'
+  has "hints-guard: HideKeyHints says the check is its own" carat/use_cases/discovery/hide_key_hints.rb 'HandleKey calls it for every key'
+}
+
+groups=${*:-delivered-list editor-state-comment bin-requires buffer-blanks readme-node accounted-2 gateway-comments gateway-tidy gateway-split accounted-3 slab-moved diagnostics-moved state-file-moved image-viewer-deferred copies-tab-width copies-clamp copies-digits undo-redo-seq accounted-4 types-rbs spinel-moved toolchain-clean phony build-bins spinel-run dev-compile spinel-rev snapshots-crash doctor-tools help-tools-test makefile-comments scenario-budgets help-variables checkout-config bench-grep-once cmdline-budget openspec-deferred makefile-backlog accounted-5 architecture-floats one-shot-capture terminal-row messages-moved accounted-6 completion-lookup-once hints-guard}
 for g in $groups; do
   case $g in
     delivered-list) group_delivered_list ;;
@@ -776,6 +787,7 @@ for g in $groups; do
     messages-moved) group_messages_moved ;;
     accounted-6) group_accounted_6 ;;
     completion-lookup-once) group_completion_lookup_once ;;
+    hints-guard) group_hints_guard ;;
     *) echo "unknown group: $g"; exit 2 ;;
   esac
 done
