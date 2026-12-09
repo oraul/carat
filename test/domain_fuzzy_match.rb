@@ -104,6 +104,21 @@ module DomainFuzzyMatchTest
       D::FuzzyMatch.positions(pair[0].to_s, pair[1].to_s)
     end
 
+    # FuzzyMatch.typed_before: the word the text before a column ends in,
+    # "" when it ends in no word byte.
+    t.cases([
+      ["the word before the cursor", ["foo.bar_ba", 10], "bar_ba"],
+      ["only the text before the column", ["foo.bar_ba", 6], "ba"],
+      ["a cursor after a dot", ["foo.", 4], ""],
+      ["the start of the line", ["foo", 0], ""],
+      ["a whole line", ["foo", 3], "foo"],
+      ["a column past the end", ["foo", 9], "foo"],
+      ["characters, not bytes, count the column", ["caf\u00E9 x\u00E9", 6], "x"],
+      ["a non-ASCII word", ["caf\u00E9", 4], "caf\u00E9"]
+    ]) do |pair|
+      D::FuzzyMatch.typed_before(pair[0].to_s, pair[1].to_i)
+    end
+
     long = "a" * 500
     t.assert_equal(80, item(long, "text", "", "").label.bytesize, "a label of 500 letters is cut to 80 bytes")
     t.assert_equal(200, item(long, "text", "", long).text.bytesize, "an insert text is cut to 200 bytes")
