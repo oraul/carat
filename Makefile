@@ -350,13 +350,16 @@ test-one:
 lint:
 	@$(MAKE) --no-print-directory test-one T=test/lint.rb
 
-## snapshots: compile the editor and the test runner, then rewrite every test's .expected snapshot from the runner's output, standard output and error together as make test compares them; review the diff before committing
+## snapshots: compile the editor and the test runner, then rewrite every test's .expected snapshot from the runner's output, standard output and error together as make test compares them, and fail after the loop when the runner exited nonzero on a test; review the diff before committing
 snapshots: build test-build
-	@for t in test/*.rb; do \
+	@status=0; \
+	for t in test/*.rb; do \
 	  name=$$(basename $$t .rb); \
-	  $(TEST_BIN) $$name > $$t.expected 2>&1; \
+	  $(TEST_BIN) $$name > $$t.expected 2>&1; code=$$?; \
 	  echo "wrote $$t.expected"; \
-	done
+	  if [ $$code -ne 0 ]; then echo "snapshots: $$name exited $$code; its snapshot holds what it printed" >&2; status=1; fi; \
+	done; \
+	exit $$status
 	@echo "Snapshots come from the Spinel binaries, never from CRuby. Review the diff before committing."
 
 ## diagnose: run spinel-doctor on every compile root, bin/*.rb and the test runner, which holds every test program: unsupported constructs, unresolved calls, widened slots, boxing advice, and a build at -O TEST_OPT. The behavior leg is skipped: it compares against a CRuby on the path, which this project never uses and which differs from Ruby 4 output
