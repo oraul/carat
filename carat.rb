@@ -1,5 +1,6 @@
 # Require graph for the carat library, innermost layer first.
-# Every file is pulled in here once; bin/*.rb require only this file. The
+# Every file is pulled in here once; bin/carat.rb requires only this file, and
+# bin/carat-gen-config.rb requires the two config files it needs. The
 # test doubles are not part of it: test and benchmark programs require
 # carat/test_support.rb, which adds them, and carat/testing.rb. The plugin API sits in the
 # innermost ring beside the entities: it requires nothing, every layer may
