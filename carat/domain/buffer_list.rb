@@ -21,9 +21,11 @@ module Carat
     # file buffer a window started showing, most recent first, at most
     # RECENT_LIMIT, kept after the buffer leaves the list, for the
     # finder's recent picker. A path is kept absolute, resolved against
-    # `base`, the working directory the last opened file was named in, so
-    # it names the same file after the directory changes; with no base it
-    # is kept as given. restore_recent adds the paths an earlier run kept.
+    # the directory its buffer was opened in (Buffer#opened_in), or
+    # `base`, the working directory the last opened file was named in,
+    # for a buffer that carries none, so it names the same file after
+    # the directory changes; with no directory it is kept as given.
+    # restore_recent adds the paths an earlier run kept.
     # A Struct record: mutable, with a reader and a writer per member.
     class BufferList < Struct.new(:tabs, :buffers, :next_id, :feed, :recent, :base, keyword_init: true)
       # The number of the buffer the editor starts with, listed first.
@@ -558,7 +560,7 @@ module Carat
         end
       end
 
-      # Moves the file buffer's path, absolute when there is a base, to the
+      # Moves the file buffer's path, absolute when it has a directory, to the
       # top of the recent files, the oldest dropped past RECENT_LIMIT; a
       # scratch or unnamed buffer is never recorded, and a path already
       # first costs one comparison.
@@ -566,7 +568,8 @@ module Carat
       def note_recent(target)
         path = target.path_text
         return if path.empty? || target.scratch?
-        path = PluginApi::Paths.absolute(base, path) unless base.empty?
+        dir = target.opened_in.empty? ? base : target.opened_in
+        path = PluginApi::Paths.absolute(dir, path) unless dir.empty?
         list = recent
         return if !list.empty? && list[0] == path
         at = list.index(path)

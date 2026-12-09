@@ -88,9 +88,11 @@ module Carat
     # view's links, with their targets and places (NO_LINKS for every other
     # buffer), which the link keys and the status bar read, and kept says a
     # scratch buffer stays in the buffer list when no window shows it (a view
-    # a link was followed from, which <C-o> comes back to). A Struct record: mutable,
-    # with a reader and a writer per member.
-    class Buffer < Struct.new(:lines, :path, :line_ending, :saved_change, :owner, :title, :keymap, :sign_layers, :changes, :id, :transaction, :last_transaction, :closed_count, :feed, :undo, :filetype, :syntax, :syntax_cache, :global_marks, :last_cursor, :diagnostics, :diagnostic_marks, :styles, :readonly, :listed, :fold_lists, :marked_folds, :marked_fold_copies, :marked_row, :outline, :levels, :sources, :figures, :locked, :refused, :built_width, :built_save, :origin, :links, :kept, keyword_init: true)
+    # a link was followed from, which <C-o> comes back to). opened_in is the
+    # working directory the file was opened in ("" when no open named one),
+    # which the recent files resolve its path against. A Struct record:
+    # mutable, with a reader and a writer per member.
+    class Buffer < Struct.new(:lines, :path, :line_ending, :saved_change, :owner, :title, :keymap, :sign_layers, :changes, :id, :transaction, :last_transaction, :closed_count, :feed, :undo, :filetype, :syntax, :syntax_cache, :global_marks, :last_cursor, :diagnostics, :diagnostic_marks, :styles, :readonly, :listed, :fold_lists, :marked_folds, :marked_fold_copies, :marked_row, :outline, :levels, :sources, :figures, :locked, :refused, :built_width, :built_save, :origin, :links, :kept, :opened_in, keyword_init: true)
       # @rbs @lines: Array[String]
       # @rbs @path: String?
       # @rbs @line_ending: String
@@ -131,6 +133,7 @@ module Carat
       # @rbs @origin: Buffer?
       # @rbs @links: ReadingLinks
       # @rbs @kept: bool
+      # @rbs @opened_in: String
 
       # Every member is stored through its writer after super(), so the
       # empty sign list takes the pinned type: Spinel's keyword super of a
@@ -181,6 +184,7 @@ module Carat
         self.origin = nil
         self.links = NO_LINKS
         self.kept = false
+        self.opened_in = ""
       end
 
       # Has splice move folds, a window's, with every edit; once only.
