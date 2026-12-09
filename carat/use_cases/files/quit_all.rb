@@ -21,7 +21,7 @@ module Carat
       #: (Domain::EditorState, bool) -> Outcome
       def call(state, bang)
         unless bang
-          unsaved = @buffers.first_unsaved(false)
+          unsaved = @buffers.first_unsaved
           unless unsaved.nil?
             @buffers.bring(unsaved)
             return Outcome.failure(Domain::Messages.unsaved_buffer(unsaved.path_text))

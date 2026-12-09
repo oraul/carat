@@ -52,7 +52,7 @@ module Carat
           @buffers.withdraw(current, other)
           return Outcome.success("")
         end
-        unsaved = @buffers.first_unsaved(way != :quit)
+        unsaved = @buffers.hidden_modified
         if unsaved.nil?
           state.quit = true
           return Outcome.success("")

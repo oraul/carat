@@ -128,11 +128,10 @@ module Carat
 
       # The first modified file buffer in Neovim's check_changed_any
       # order: the current buffer, those of the current tab page's
-      # windows, those of the other tab pages, then the list; only the
-      # buffers no window shows when hidden_only is true. Nil when none.
-      #: (bool) -> Buffer?
-      def first_unsaved(hidden_only)
-        return hidden_modified if hidden_only
+      # windows, those of the other tab pages, then the list. Nil when
+      # none.
+      #: () -> Buffer?
+      def first_unsaved
         shown = tabs.modified_in_windows
         return shown unless shown.nil?
         modified_buffer
