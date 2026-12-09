@@ -963,8 +963,9 @@ module Carat
       end
 
       # One part's markdown, at most limit bytes: a string, a markup
-      # content's value, or a language and value pair as a fenced block
-      # whose language is stripped of controls; "" for anything else.
+      # content's value (a plaintext one as a fenced block, plain_block),
+      # or a language and value pair as a fenced block whose language is
+      # stripped of controls; "" for anything else.
       #: (untyped, Integer) -> String
       def markdown_of(part, limit)
         text = ""
@@ -974,9 +975,23 @@ module Carat
           text = Json.field(part, "value").to_s
           language = Json.field(part, "language")
           text = "```" + Domain::ControlText.strip(language.to_s, NAME_LIMIT) + "\n" + text + "\n```" if language.is_a?(String)
+          text = plain_block(text) if !language.is_a?(String) && Json.field(part, "kind") == "plaintext"
         end
         return text if text.bytesize <= limit
         text.byteslice(0, limit).to_s
+      end
+
+      # A plain text as a fenced block, so no markup of it is read; a line
+      # of the text that would close the fence is indented out of it.
+      #: (String) -> String
+      def plain_block(text)
+        out = +"```\n"
+        text.split("\n").each do |line|
+          out << "    " if Domain::MarkdownText.fence?(line)
+          out << line << "\n"
+        end
+        out << "```"
+        out
       end
 
       # Asks for the symbols of the layout window's buffer while a winbar
