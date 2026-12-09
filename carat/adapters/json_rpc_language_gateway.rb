@@ -756,7 +756,6 @@ module Carat
         server.texts[uri] = buffer.lines.dup
         server.endings[uri] = buffer.line_ending
       end
-
     end
   end
 end

@@ -598,3 +598,7 @@ The 17 entries and their tasks:
 - the mktemp report file is made before the missing-binary at bench/run.sh:25 (sprint-30 sweep quality, note 70): 11.17
 - blocking: the default scenario list omits lh-winbar, n, and cmdline-tab at bench/run.sh:88 (sprint-32 sweep quality, note 34): 11.13
 - mktemp runs before the BIN check with no trap, so at bench/run.sh:25 (sprint-32 sweep quality, note 47): 11.18
+
+## Review findings
+
+Round 1.1 of the review found one advisory: the split of the gateway left a blank line before the end of the class. Task 12.1 deletes it, behind the gateway-class-end group of tools/backlog_sweep_test.sh. No spec changes.
