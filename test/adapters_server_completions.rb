@@ -223,7 +223,7 @@ module AdaptersServerCompletionsTest
     t.assert_equal(false, r.completions.ready?(r.assembly.state.buffer), "a server without a completion provider is not ready")
     r.type("ifi")
     8.times { r.wait }
-    t.assert_equal([0, 0, []], [r.completions.request.want, count_of(r, "textDocument/completion"), r.popup], "typing with no completing server asks nothing and shows no popup")
+    t.assert_equal([0, 0, []], [r.completions.shared_request.want, count_of(r, "textDocument/completion"), r.popup], "typing with no completing server asks nothing and shows no popup")
     before = r.clock.now
     r.wait
     t.assert_equal(25, ((r.clock.now - before) * 100).round, "with nothing wanted an idle read waits 0.25 seconds")
@@ -232,7 +232,7 @@ module AdaptersServerCompletionsTest
     r = completing
     t.assert_equal(true, r.completions.ready?(r.assembly.state.buffer), "a server with a completion provider is ready for its file type")
     r.type("ifi")
-    t.assert_equal([1, 0, []], [r.completions.request.want, count_of(r, "textDocument/completion"), r.popup], "typing records the word and no key waits on the server")
+    t.assert_equal([1, 0, []], [r.completions.shared_request.want, count_of(r, "textDocument/completion"), r.popup], "typing records the word and no key waits on the server")
     before = r.clock.now
     r.wait
     t.assert_equal(2, ((r.clock.now - before) * 100).round, "while a word is wanted an idle read waits 0.02 seconds")
@@ -382,7 +382,7 @@ module AdaptersServerCompletionsTest
     300.times { |i| many << item("fi#{i}", 6) }
     answer(r, 2, many)
     r.wait
-    t.assert_equal([200, 200], [r.completions.request.list.count, r.assembly.completion_menu.candidates.count], "at most 200 items of an answer are kept")
+    t.assert_equal([200, 200], [r.completions.shared_request.list.count, r.assembly.completion_menu.candidates.count], "at most 200 items of an answer are kept")
 
     # A server that crashes completes no more.
     r = completing

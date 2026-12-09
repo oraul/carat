@@ -73,7 +73,7 @@ module Carat
 
       # Answers a request nobody fills: the double answers at once.
       # @rbs skip
-      def request
+      def shared_request
         @request
       end
     end

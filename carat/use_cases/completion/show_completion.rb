@@ -49,7 +49,7 @@ module Carat
       def call(state, typed)
         menu = @menu
         showing = menu.showing?
-        request = @source.request
+        request = @source.shared_request
         arrived = request.arrived
         docs = request.docs
         docs.arrived = false if docs.arrived
@@ -80,7 +80,7 @@ module Carat
           @close_completion.call(state)
           return
         end
-        request = @source.request
+        request = @source.shared_request
         request.ask(buffer.id, cursor.row, col) if same && asked && request.outgrown?(buffer.id, cursor.row, col, prefix)
         if same
           return if showing && prefix == menu.prefix && !arrived

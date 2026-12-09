@@ -65,7 +65,7 @@ module DriversFiberRunnerCrashTest
     terminal = Carat::Doubles::FakeTerminal.new(clock: clock, rows: 10, cols: 40)
     config = Carat::Doubles::FixedConfig.new(value: Carat::Doubles::FixedConfig.defaults)
     assembly = Carat::Adapters::EditorAssembly.new(terminal: terminal, clock: clock, files: files, config: config, processes: Carat::Doubles::FakeProcesses.new, messages: Carat::Doubles::MemoryQueue.new, completions: Carat::Doubles::FixedCompletions.new, tasks: runner, containers: Carat::Doubles::FakeContainers.new(tasks: Carat::Doubles::ManualAsync.new), plugin_list: [])
-    idle = Carat::Adapters::IdleTask.new(state: assembly.state, tasks: runner, clock: clock, services: Failing.new, notices: assembly.notices, show_completion: assembly.show_completion, completion_request: assembly.completions.request, show_hover: assembly.show_hover, hover: assembly.hover, show_definition: assembly.show_definition, show_signature: assembly.show_signature, signature: assembly.signature, plugins: assembly.plugins)
+    idle = Carat::Adapters::IdleTask.new(state: assembly.state, tasks: runner, clock: clock, services: Failing.new, notices: assembly.notices, show_completion: assembly.show_completion, completion_request: assembly.completions.shared_request, show_hover: assembly.show_hover, hover: assembly.hover, show_definition: assembly.show_definition, show_signature: assembly.show_signature, signature: assembly.signature, plugins: assembly.plugins)
     runner.submit(idle)
     runner.tick(0.0)
     t.assert_equal([true, 2, 0], [idle.done, runner.failures, runner.running.length], "an idle task whose slice raised is done")

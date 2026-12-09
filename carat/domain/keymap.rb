@@ -320,9 +320,8 @@ module Carat
       # read the trie through it, and unbind keeps the nodes it passes.
       #: (Symbol, Array[Integer]) -> KeymapNode?
       def find_node(mode, codes)
-        top = roots[Mode.name_of(mode)]
-        return nil if top.nil?
-        node = top
+        return nil unless roots.key?(Mode.name_of(mode))
+        node = root(mode)
         i = 0
         while i < codes.length
           return nil unless node.child?(codes[i])
@@ -396,9 +395,8 @@ module Carat
       # longer bindings under the keys stay.
       #: (Symbol, Array[Integer]) -> void
       def unbind(mode, codes)
-        top = roots[Mode.name_of(mode)]
-        return if top.nil?
-        trail = [top]
+        return unless roots.key?(Mode.name_of(mode))
+        trail = [root(mode)]
         i = 0
         while i < codes.length
           return unless trail[i].child?(codes[i])

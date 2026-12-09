@@ -352,7 +352,7 @@ Belongs: the interfaces the core calls to reach the terminal, files, clock, conf
 
 Stays out: a concrete device and any behavior.
 
-Uses: Async and JSON, Configuration records, Plugin records
+Uses: Async and JSON, Configuration records, Language service records, Plugin records
 
 Rules: `docs/architecture.md`, Ports.
 
