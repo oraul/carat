@@ -130,13 +130,24 @@ module Carat
       # The notation of one code.
       #: (Integer) -> String
       def self.format(code)
-        return "<A-#{format(Key.base(code))}>" if Key.alt?(code)
+        return alt_name(code) if Key.alt?(code)
         special = special_name(code)
         return special unless special.nil?
         return "<C-#{Key.char(code + 64)}>" if code >= 28 && code < 32
         return "<C-#{Key.char(code + 96)}>" if code > 0 && code < 32
         return "<C-@>" if code == 0
         Key.char(code)
+      end
+
+      # The notation of an Alt-flagged code: <A- and the base key, then >.
+      # A printable base is spelled as itself, "<" included, since parse
+      # reads the name up to the first ">" and resolves a three-character
+      # A- name; any other base keeps its name.
+      #: (Integer) -> String
+      def self.alt_name(code)
+        base = Key.base(code)
+        return "<A-#{Key.char(base)}>" if Key.printable?(base)
+        "<A-#{format(base)}>"
       end
 
       # The notation of one code with a control character in caret

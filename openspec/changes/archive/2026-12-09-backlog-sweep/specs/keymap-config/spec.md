@@ -43,6 +43,10 @@ A keymap value that is no action name SHALL be parsed with the leader when its l
 - **WHEN** the leader is Space and the configuration holds `keymap.normal x <leader>w`
 - **THEN** "x" replays the keys Space and w
 
+#### Scenario: A sequence with an Alt of less-than is stored as it replays
+- **WHEN** the configuration holds `keymap.normal x <A-<>`
+- **THEN** the stored sequence parses back to the Alt of less-than, and "x" replays it
+
 ### Requirement: The leader is one key
 A `keymap.leader` line SHALL name exactly one key: a word that spells two or more keys SHALL be reported as `file:line: keymap.leader takes one key` and skipped, so the leader stays as it was.
 
