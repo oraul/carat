@@ -16,12 +16,14 @@ module Carat
     # conflicts between plugins collect as "mode.keys is already bound by
     # plugin name". The names keymap.group lines give normal-mode prefixes
     # are kept apart from the tries, keyed by the prefix's codes, so a
-    # group line never changes what a key looks up.
-    class Keymap < Struct.new(:roots, :errors, :conflicts, :groups, keyword_init: true)
+    # group line never changes what a key looks up. Each name records the
+    # owner that gave it, so remove_owner drops a plugin's names with it.
+    class Keymap < Struct.new(:roots, :errors, :conflicts, :groups, :group_owners, keyword_init: true)
       # @rbs @roots: Hash[String, KeymapNode]
       # @rbs @errors: Array[String]
       # @rbs @conflicts: Array[String]
       # @rbs @groups: Hash[String, String]
+      # @rbs @group_owners: Hash[String, String]
 
       # The empty literals are stored through the writers, not passed to
       # super: an empty array literal is typed Array[Integer] by default, and
@@ -33,6 +35,7 @@ module Carat
         self.errors = []
         self.conflicts = []
         self.groups = {}
+        self.group_owners = {}
       end
 
       # Whether a keymap value names an action: one or more namespace
@@ -162,7 +165,7 @@ module Carat
           return "a plugin cannot set keymap.leader" unless owner.empty?
           return Config.leader_problem(words)
         end
-        return name_group(line, leader) if name == Config::GROUP
+        return name_group(line, leader, owner) if name == Config::GROUP
         scoped = name == PICK || name == READING
         mode = scoped ? Mode::NORMAL : Mode.from_name(name)
         return "unknown mode #{name}" if mode.nil?
@@ -245,7 +248,8 @@ module Carat
       end
 
       # Removes every binding the owner added, in every mode, and the
-      # nodes left with neither a value nor children.
+      # nodes left with neither a value nor children, and the group names
+      # the owner gave.
       #: (String) -> void
       def remove_owner(owner)
         return if owner.empty?
@@ -255,6 +259,7 @@ module Carat
           clear_owner(tops[i], owner)
           i += 1
         end
+        drop_groups(owner)
       end
 
       # The node the keys lead to in the mode's trie, an empty node when
@@ -305,16 +310,33 @@ module Carat
 
       # Names the normal-mode prefix of a keymap.group line, leaving the
       # tries as they are, and returns the problem, "" when there is none.
-      #: (RcLine, String) -> String
-      def name_group(line, leader)
+      # The owner is kept with the name, for remove_owner.
+      #: (RcLine, String, String) -> String
+      def name_group(line, leader, owner)
         words = line.words
         return "#{line.key} takes keys and a name" unless words.length == 2
         parsed = KeyNotation.parse(words[0].to_s, leader)
         return parsed.error.to_s unless parsed.ok?
         return "empty key" if parsed.codes.empty?
         return "more than #{MAX_KEYS} keys" if parsed.codes.length > MAX_KEYS
-        groups[group_key(parsed.codes)] = words[1].to_s
+        key = group_key(parsed.codes)
+        groups[key] = words[1].to_s
+        group_owners[key] = owner
         ""
+      end
+
+      # Drops the group names the owner gave.
+      #: (String) -> void
+      def drop_groups(owner)
+        keys = group_owners.keys
+        i = 0
+        while i < keys.length
+          if group_owners[keys[i]] == owner
+            groups.delete(keys[i])
+            group_owners.delete(keys[i])
+          end
+          i += 1
+        end
       end
 
       # The key of a prefix in groups: its codes in decimal, joined by
