@@ -469,8 +469,8 @@ module Carat
 
       # Closes the tab of target, as :bd and the buffer tab rule of :q do:
       # every window of every tab page that shows target shows other,
-      # which is listed, each window remembering its cursor in target and
-      # taking the one other remembers; then target leaves the list.
+      # which is listed, each window taking the cursor other remembers;
+      # then target leaves the list, so no cursor is saved in it.
       #: (Buffer, Buffer) -> void
       def withdraw(target, other)
         add(other)
@@ -482,7 +482,6 @@ module Carat
           while i < ids.length
             window = layout.window_at(ids[i])
             if window.buffer.equal?(target)
-              remember(window)
               window.show(other)
               note_recent(other)
               restore(window)
