@@ -4,7 +4,7 @@
 # live entries fixed. tools/tools_test.sh runs every group as a case.
 # Usage: sh tools/backlog_sweep_test.sh [GROUP...]   with no group, every group runs;
 # groups: delivered-list, editor-state-comment, bin-requires, buffer-blanks, readme-node,
-# accounted-2, gateway-comments, gateway-tidy, gateway-split, accounted-3
+# accounted-2, gateway-comments, gateway-tidy, gateway-split, accounted-3, slab-moved
 # Run from anywhere; paths come from this file's place and the groups read
 # this repository.
 set -u
@@ -106,6 +106,14 @@ accounted() {
   rm -f "${TMPDIR:-/tmp}/backlog_sweep_accounted.$$"
 }
 
+# moved NAME FILE HEADING: the backlog file FILE holds the entry HEADING as a
+# level-two heading, with its Where line and a Rechecked line.
+moved() {
+  has "$1: $2 holds the entry" "$2" "## $3"
+  has "$1: $2 holds its Where line" "$2" '- Where: '
+  has "$1: $2 says it was rechecked" "$2" '- Rechecked: '
+}
+
 group_accounted_2() { accounted 2; }
 group_accounted_3() { accounted 3; }
 
@@ -202,7 +210,13 @@ group_gateway_split() {
   fi
 }
 
-groups=${*:-delivered-list editor-state-comment bin-requires buffer-blanks readme-node accounted-2 gateway-comments gateway-tidy gateway-split accounted-3}
+# Spinel's slab release entry moves to the backlog of docs/spinel-notes.md,
+# whose open note cites it.
+group_slab_moved() {
+  moved "slab-moved" docs/backlog/docs/spinel-notes.md.md "Spinel's slab release stalls keys on transparent huge pages"
+}
+
+groups=${*:-delivered-list editor-state-comment bin-requires buffer-blanks readme-node accounted-2 gateway-comments gateway-tidy gateway-split accounted-3 slab-moved}
 for g in $groups; do
   case $g in
     delivered-list) group_delivered_list ;;
@@ -215,6 +229,7 @@ for g in $groups; do
     gateway-tidy) group_gateway_tidy ;;
     gateway-split) group_gateway_split ;;
     accounted-3) group_accounted_3 ;;
+    slab-moved) group_slab_moved ;;
     *) echo "unknown group: $g"; exit 2 ;;
   esac
 done
