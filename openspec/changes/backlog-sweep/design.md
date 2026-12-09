@@ -180,6 +180,87 @@ The 63 entries and their tasks:
 - naming: the completion canceller is the bare cancel beside cancel_hover at carat/adapters/json_rpc_language_gateway.rb:636 (sprint-32 sweep quality, note 72): 3.55
 - record internals written from outside: resolve and resolved (723-724) assign at carat/adapters/json_rpc_language_gateway.rb:700 (sprint-32 sweep quality, note 73): 3.15
 
-## Sprint tasks 3 to 10
+## Sprint task 3: the general backlog
 
-The general backlog (4.1), the Makefile (5.1), the architecture (6.1), HandleKey (7.1), CLAUDE.md (8.1), the keymap (9.1), the buffer list (10.1), and the benchmark runner (11.1) are each one task now. Their triage reads each file's entries against main at the delivery (the sprint file's Where lines are the lines at planning, 522f852), and the sprint's other notes bind it: the general backlog's entries tied to one file may move to that file's backlog; the CLAUDE.md theme renames the v1-records row of tools/workflow_test.sh and its case in tools/tools_test.sh; the Makefile theme updates the open note of docs/spinel-notes.md on build/carat.rbs.
+The 61 entries of docs/backlog/_general.md are the entries that name no single file. The planner moved them whole into the sprint file and removed the file, so the sprint file is the source of this triage.
+
+Closed as gone, 54 of them: the entries on the groom, the findings files, the folded headings, the one docs/backlog.md, the run state and its records, the package, merge, and check steps, the benchmark agent, and the retros are about workflow v1 and the one backlog file, which the v1 removal (2573b13, #343) and the split of docs/backlog.md into one file per path (fa889a34, #278) removed. Each closing task names a search for the removed file that finds nothing: docs/backlog.md, tools/run_state.sh, docs/metrics.tsv, tools/pr_tag.sh, .claude/agents/benchmark.md, or .claude/agents/checker.md. The replay benchmark entry (4.10) read the per-run rows of docs/metrics.tsv; the pin bump entry names the benchmark agent's base build, and `make toolchain` builds a pin into its own PREFIX from its own SPINEL_SRC (Makefile:201); the entry on the squash body reads the last recorded review, which the run state held.
+
+Fixed already: "Diagnostic columns are UTF-16 units": FramePresenter#utf16_index (carat/adapters/frame_presenter.rb:1383) turns the server's column into the code point it names where the underline is drawn, the one place a column is read. The finder's path entry (the security-tagged "Duplicate file finder path sanitizing entries after the fold") stands once, as the security Low line of docs/backlog/carat/plugins/finder/plugin.rb.md (:88), so its duplicates close with docs/backlog.md; the rows and the title now go through SafeText.of (carat/plugins/finder/plugin.rb:592 and :746), which that file's own backlog tracks.
+
+Moved whole, each by a task with a test that holds the heading in its new file:
+
+- "Spinel's slab release stalls keys on transparent huge pages" (4.2): to docs/backlog/docs/spinel-notes.md.md, the file whose open note (docs/spinel-notes.md:62) cites it; the pin is not bumped here, so the entry stays open as rechecked.
+- "The diagnostics display leaves out navigation, the full text, and colors" (4.3): to docs/backlog/carat/domain/diagnostic.rb.md; the group per sign is done (docs/compatibility.md says each sign takes the group of its icon), and `]d` and `[d` and the float with the full message stand.
+- "The state file is written through a link and without a lock" (4.4): to docs/backlog/carat/adapters/editor_assembly.rb.md; save_recent_files (carat/adapters/editor_assembly.rb) writes a temporary file and renames it over the state file, so the link half is fixed, and the merge with the file's current paths stands.
+- "An image-viewer plugin is under discussion" (4.5): to docs/sprints/deferred.md, a proposal under discussion with the user and no defect; its question is whether the plugin is built at all.
+
+Fixed here, test first, as the parts of "Copies in editing, substitute, and buffer-list code" that name no single file: the tabstop fallback of dispatcher.rb, repeat_last.rb, leave_insert.rb, insert_tab.rb, arrange_view.rb, and the frame presenter is Options#tab_width (4.6); the private clamp of operate.rb and repeat_last.rb is EditorState#clamp_col (4.7); the digit test of the three ex handlers has one owner, ExHandler.digits? (4.8); UndoTree#redo_seq, read only by test/domain_undo_tree.rb, goes (4.9). The other parts of that entry: `tabstop_of` of extend_visual.rb, the group append of replacement.rb, the two `shown?` asks of list_buffers.rb, and the second `beside_side_windows?` are gone from the code (one copy, one ask, no tabstop_of); `any_modified?` is the buffer list's own entry, fixed by task 10.1; the `remember` pair of global_command.rb and substitute_lines.rb and the linewise change of change_selection.rb differ in what they keep (the substitute recompiles for its case flag; the selection holds a Selection, not a Range), and stay for the sprint files that hold them (docs/sprints/sprint.20261204T215001Z.md, "Handlers repeat small helpers (sprint-18 sweep quality)", and docs/sprints/sprint.20261204T221834Z.md, "The linewise change and its cursor are written in four places").
+
+The 61 entries and their tasks:
+
+- Spinel's slab release stalls keys on transparent huge pages: 4.2
+- The pipeline has no replay benchmark: 4.10
+- Diagnostic columns are UTF-16 units: 4.64
+- The diagnostics display leaves out navigation, the full text, and colors: 4.3
+- An image-viewer plugin is under discussion: 4.5
+- The package step adds a backlog entry that already exists: 4.11
+- The blocking quality finding of the periodic review at 2f54bb5 is unmarked: 4.12
+- Backlog entries are duplicated: 4.13
+- Copies in editing, substitute, and buffer-list code: 4.6
+- A pin bump has no way to build and bench its base at its own pin: 4.14
+- Backlog duplicates found at #96: 4.15
+- Three backlog findings are entered twice: 4.16
+- The squash body keeps a superseded security line: 4.17
+- Small tidy-ups at bd86828 still holds two duplicate clauses: 4.18
+- pr-by-tag quality advisory at tools/pr_tag.sh:131: 4.19
+- Findings of float-edges at its package step: 4.20
+- Findings of palette-rows (quality advisories): 4.21
+- Findings of top-rows: 4.22
+- Findings of spinel-compile-time: 4.23
+- Findings of untyped-elephant, non-blocking: 4.24
+- Findings of the sprint-4 review and sweep: 4.25
+- Findings of architecture-review at review: 4.26
+- Findings of the sprint-5 review: 4.27
+- Findings of architecture-tidy's review: 4.28
+- Non-blocking findings of spinel-untyped-bump: 4.29
+- Findings of spinel-warnings: 4.30
+- Findings of the sprint-6 review and sweep: 4.31
+- Findings of the sprint-7 review: 4.32
+- Findings of the sprint-8 review and sweep: 4.33
+- FloatSpec offset bound test finding is folded but unqueued: 4.34
+- Backlog holds the already fixed stale insert acceptance figure entry: 4.35
+- Findings append can duplicate a heading on a retried delivery: 4.36
+- Three folded headings appear twice from the markdown-reading-c double append: 4.37
+- Quality advisory on the markdown-reading-c double append is folded twice: 4.38
+- The groom appends the benchmark-phase and groom-output entries three times: 4.39
+- The groomed.md entries repeat the folded retro notes: 4.40
+- Folded headings follow the previous entry with no blank line: 4.41
+- Three sprint-12-records findings use level-two headings: 4.42
+- A folded entry is already resolved and its Location lines are stale: 4.43
+- One blocking quality round costs a third of a medium budget (merge-record-check retro 8, overrun 6): 4.44
+- The folded heading after the merger entry lacks a blank line: 4.45
+- A base defect a contributor names is not recorded: 4.46
+- The tab-close-d findings entries drop the file's backticks and periods: 4.47
+- The tab-close-d findings entries break the file's format (tab-close-d late finding): 4.48
+- A tab-close-d findings entry is folded twice into the backlog: 4.49
+- Two fold format entries are covered by a third: 4.50
+- The guide-colors retro entries are folded twice into the backlog: 4.51
+- Folded backlog entries lack the blank lines around their headings: 4.52
+- Findings file holds a fixed entry and a stale duplicate: 4.53
+- Closing-loop retro entries folded twice verbatim: 4.54
+- Quality first-pass entries removed as fixed before their acceptance was met: 4.55
+- Folded headings follow the previous entry's Fix line with no blank line: 4.56
+- Folded Correction entry points at a removed findings file: 4.57
+- Duplicate file finder path sanitizing entries after the fold: 4.65
+- The second groom-stale-prune finding lacks a blank line and names an absolute path: 4.58
+- backlog.md repeats of earlier review-trust-lows-b headings: 4.59
+- sprint-24-records repeats entry names no headings: 4.60
+- Backlog entries resolved by tabs-only-dot: 4.61
+- Backlog entries resolved by tabs-only-dot remain listed: 4.62
+- Findings file for tabs-only-dot repeats the scenario-title entry: 4.63
+- The state file is written through a link and without a lock: 4.4
+
+## Sprint tasks 4 to 10
+
+The Makefile (5.1), the architecture (6.1), HandleKey (7.1), CLAUDE.md (8.1), the keymap (9.1), the buffer list (10.1), and the benchmark runner (11.1) are each one task now. Their triage reads each file's entries against main at the delivery (the sprint file's Where lines are the lines at planning, 522f852), and the sprint's other notes bind it: the general backlog's entries tied to one file may move to that file's backlog; the CLAUDE.md theme renames the v1-records row of tools/workflow_test.sh and its case in tools/tools_test.sh; the Makefile theme updates the open note of docs/spinel-notes.md on build/carat.rbs.
