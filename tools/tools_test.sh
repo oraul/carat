@@ -2341,6 +2341,7 @@ expect "backlog sweep: the one-shot-capture group passes" 0 '^ok   backlog sweep
 expect "backlog sweep: the terminal-row group passes" 0 '^ok   backlog sweep: terminal-row$' sh "$here/backlog_sweep_test.sh" terminal-row
 expect "backlog sweep: the messages-moved group passes" 0 '^ok   backlog sweep: messages-moved$' sh "$here/backlog_sweep_test.sh" messages-moved
 expect "backlog sweep: the accounted-6 group passes" 0 '^ok   backlog sweep: accounted-6$' sh "$here/backlog_sweep_test.sh" accounted-6
+expect "backlog sweep: the completion-lookup-once group passes" 0 '^ok   backlog sweep: completion-lookup-once$' sh "$here/backlog_sweep_test.sh" completion-lookup-once
 
 # The reading view sprint's wording test (tools/reading_mermaid_sprint_test.sh): an
 # unknown group is refused, and a directory without the sprint fails each group's cited text.
