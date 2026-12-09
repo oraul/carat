@@ -384,6 +384,56 @@ The 30 entries and their tasks:
 - docs/architecture.md:331: says the plugin API is 2.9 in PluginApi::VERSION, but (sprint-22 sweep quality): 6.29
 - docs/architecture.md stood over its docs-lint budget on main: 6.30
 
-## Sprint tasks 6 to 10
+## Sprint task 6: HandleKey
 
-HandleKey (7.1), CLAUDE.md (8.1), the keymap (9.1), the buffer list (10.1), and the benchmark runner (11.1) are each one task now. Their triage reads each file's entries against main at the delivery (the sprint file's Where lines are the lines at planning, 522f852), and the sprint's other notes bind it: the general backlog's entries tied to one file may move to that file's backlog; the CLAUDE.md theme renames the v1-records row of tools/workflow_test.sh and its case in tools/tools_test.sh; the Makefile theme updates the open note of docs/spinel-notes.md on build/carat.rbs.
+The 30 entries of carat/use_cases/handle_key.rb's backlog were planned whole into the sprint file (their lines are those of 522f852, when the file had 438 lines; it has 461 at the delivery's base, 480a6a3d). The security-guards change (#360, key-input-lows) fixed the paste and queue entries it planned, the pin bump of 13ec4862 settled the queue's contract, and the hover, signature, and definition requests are all passed from EditorAssembly since 4.7 of that change.
+
+Gone or settled, 6: the three entries of the queue dispatch returns ("HandleKey's step and complete drop the queue dispatch returns", the two sweep records of :259 and :275) because dispatch, replay, step, complete, and timeout queue in place and say so, test/editor_key_queue.rb holding it (7.21, 7.27, 7.31); the two entries of the signature request and the definition record passed beside their holders, because EditorAssembly now passes the hover, signature, definition, and completion requests alike and test/adapters_assembly.rb holds each as one instance (7.15, 7.17); and "paste drops the Outcome of InsertText", because InsertText answers only Outcome.none (7.32). Duplicates, 14: the records of the bare codes 40 and 44 (one fix, 7.7), those of the double clear_message (one fix, 7.8), the timeout row (7.10), and the queue-rule record (7.24). Fixed, 10 entries in 14 tasks, the repeated ones once each. The lines of the fixes at the delivery: carat/domain/keymap.rb:187 (bind_text), carat/use_cases/handle_key.rb:212 (paste), :241 (follow), :260 (timeout), :316 (step), :363 (resolve_broken), :404 (complete), and :500 (insert_literal, where the signature trigger is :512).
+
+Fixed here, test first, each by its own test:
+
+- 7.2, "A multi-key keymap.completion line loads and never fires" (carat/domain/keymap.rb:187, bind_text): a completion binding of more than one key is reported as `file:line: a completion binding takes one key` and not bound, since HandleKey asks the layer for one key; row in test/domain_keymap.rb.
+- 7.3 and 7.4, "The completion layer is looked up twice per key and ShowCompletion runs twice per typed character" (carat/use_cases/handle_key.rb, step and follow): step asks the layer once and hands the match to complete; a typed character in insert mode ends in one ShowCompletion call (`@refreshed` says insert_literal already made it, so follow skips its own), which asks the documentation once; a row in test/editor_completion_docs.rb counts the asks through FixedCompletions#documented.
+- 7.5, "HandleKey reaches the plugin UI through the plugins": HandleKey takes `plugin_ui:` from EditorAssembly and has a reader; test/adapters_assembly.rb holds the one instance.
+- 7.6, "menu-hints quality advisory at carat/use_cases/handle_key.rb:145": HandleKey calls HideKeyHints for every key (a method call and a comparison, no allocation), so the check lives in HideKeyHints alone and HandleKey holds no key hints record.
+- 7.7 and 7.8: Domain::Key names OPEN_PAREN, COMMA, and COLON, which HandleKey's signature trigger and the three listchars scans of Options use; step clears the message once.
+- 7.9 and 7.10, "A broken key sequence drops a bound shorter prefix" (step's :none branch and timeout): `resolve_broken` fires the longest bound proper prefix and puts the keys after it at the front of the queue, as Vim does; rows in test/editor_leader.rb and test/editor_key_queue.rb, the second a timeout whose binding closes the completion menu, which also answers "Timeout follow-ups beyond hover have no test".
+- 7.11 to 7.13, the paste entries: PasteText (carat/use_cases/paste_text.rb) puts the text of the pasted characters one read held, which HandleKey gathers and ends at the key code PASTE_END the input controller sends after the read: after the cursor as a charwise put in normal mode, one undo step per read, the cursor on the last character put; replacing the selection through ReplaceSelection (the body of PutOverSelection, split out) in a visual mode, with every register left alone; and the keys waiting are resolved first, as timeoutlen would. This changes the key-input requirement "Pasted text is inserted, never run" (the delta spec of this change).
+- 7.14, "paste does nothing in replace mode, where Neovim overwrites": no key enters Mode::REPLACE (`R` is not implemented), so there is no replace mode to paste into, and the entry's second way is taken: docs/compatibility.md records it. The sprint's row for replace mode would test a state no key reaches.
+
+The 30 entries and their tasks:
+
+- A multi-key keymap.completion line loads and never fires: 7.2
+- The completion layer is looked up twice per key and ShowCompletion runs twice per typed character: 7.3, 7.4
+- The signature request is passed beside the use case that holds it: 7.15
+- The signature trigger tests bare key codes: 7.16
+- HandleKey takes the definition record beside its follower: 7.17
+- Signature help compares bare key codes: 7.18
+- HandleKey reaches the plugin UI through the plugins: 7.5
+- menu-hints quality advisory at carat/use_cases/handle_key.rb:145: 7.6
+- The timeout path's magic numbers and dead clear: 7.19
+- A broken key sequence drops a bound shorter prefix: 7.9, 7.10
+- Timeout follow-ups beyond hover have no test: 7.20
+- HandleKey's step and complete drop the queue dispatch returns: 7.21
+- HandleKey clears a message twice and uses bare codes: 7.22
+- The signature trigger compares bare key codes (sprint-16 sweep quality): 7.23
+- HandleKey's queue rule and signature triggers (sprint-18 sweep quality): 7.24
+- The clear_message inside the list_message? branch is redundant (sprint-20 sweep quality, handle_key.rb:237): 7.25
+- The signature trigger compares code with the bare numbers 40 and 44 (sprint-20 sweep quality, handle_key.rb:391): 7.26
+- carat/use_cases/handle_key.rb:259: step (and complete at :284) drops the queue dispatch (sprint-22 sweep quality): 7.27
+- carat/use_cases/handle_key.rb:237: dead code: the clear_message inside the list_message? branch is (sprint-22 sweep quality): 7.28
+- carat/use_cases/handle_key.rb:391: magic numbers 40 and 44 for the signature triggers (sprint-22 sweep quality): 7.29
+- HandleKey clears the message twice and compares bare key codes (sprint-24 sweep quality): 7.30
+- step clears the message inside the list_message? branch and at carat/use_cases/handle_key.rb:253 (sprint-26 sweep quality, note 5): 7.8
+- step and complete drop the queue dispatch returns at carat/use_cases/handle_key.rb:275 (sprint-28 sweep quality, note 3): 7.31
+- Bare byte literals 40 and 44 at carat/use_cases/handle_key.rb:407 (sprint-28 sweep quality, note 4): 7.7
+- Pasted text in normal and the other modes does nothing: 7.11, 7.12
+- paste drops the Outcome of InsertText, which insert_literal reports at carat/use_cases/handle_key.rb:187 (sprint-30 sweep quality, note 6): 7.32
+- a pasted code skips the pending keys: a typed at carat/use_cases/handle_key.rb:160 (sprint-30 sweep quality, note 7): 7.13
+- paste does nothing in replace mode, where Neovim overwrites at carat/use_cases/handle_key.rb:182 (sprint-30 sweep quality, note 8): 7.14
+- step clears the message twice (inside the list_message? branch at carat/use_cases/handle_key.rb:276 (sprint-30 sweep quality, note 9): 7.33
+- the signature trigger compares key codes with the bare numbers at carat/use_cases/handle_key.rb:430 (sprint-32 sweep quality, note 11): 7.34
+
+## Sprint tasks 7 to 10
+
+CLAUDE.md (8.1), the keymap (9.1), the buffer list (10.1), and the benchmark runner (11.1) are each one task now (HandleKey, sprint task 6, is applied above). Their triage reads each file's entries against main at the delivery (the sprint file's Where lines are the lines at planning, 522f852), and the sprint's other notes bind it: the general backlog's entries tied to one file may move to that file's backlog; the CLAUDE.md theme renames the v1-records row of tools/workflow_test.sh and its case in tools/tools_test.sh; the Makefile theme updates the open note of docs/spinel-notes.md on build/carat.rbs.
