@@ -2347,6 +2347,7 @@ expect "backlog sweep: the named-bytes group passes" 0 '^ok   backlog sweep: nam
 expect "backlog sweep: the step-clear-once group passes" 0 '^ok   backlog sweep: step-clear-once$' sh "$here/backlog_sweep_test.sh" step-clear-once
 expect "backlog sweep: the paste-replace-gap group passes" 0 '^ok   backlog sweep: paste-replace-gap$' sh "$here/backlog_sweep_test.sh" paste-replace-gap
 expect "backlog sweep: the accounted-7 group passes" 0 '^ok   backlog sweep: accounted-7$' sh "$here/backlog_sweep_test.sh" accounted-7
+expect "backlog sweep: the gates-header group passes" 0 '^ok   backlog sweep: gates-header$' sh "$here/backlog_sweep_test.sh" gates-header
 
 # The reading view sprint's wording test (tools/reading_mermaid_sprint_test.sh): an
 # unknown group is refused, and a directory without the sprint fails each group's cited text.
