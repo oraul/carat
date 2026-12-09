@@ -4,7 +4,7 @@
 # live entries fixed. tools/tools_test.sh runs every group as a case.
 # Usage: sh tools/backlog_sweep_test.sh [GROUP...]   with no group, every group runs;
 # groups: delivered-list, editor-state-comment, bin-requires, buffer-blanks, readme-node,
-# accounted-2, gateway-comments, gateway-tidy, gateway-split, accounted-3, slab-moved, diagnostics-moved, state-file-moved, image-viewer-deferred, copies-tab-width, copies-clamp, copies-digits, undo-redo-seq, accounted-4, types-rbs, spinel-moved, toolchain-clean, phony
+# accounted-2, gateway-comments, gateway-tidy, gateway-split, accounted-3, slab-moved, diagnostics-moved, state-file-moved, image-viewer-deferred, copies-tab-width, copies-clamp, copies-digits, undo-redo-seq, accounted-4, types-rbs, spinel-moved, toolchain-clean, phony, build-bins
 # Run from anywhere; paths come from this file's place and the groups read
 # this repository.
 set -u
@@ -328,7 +328,23 @@ group_phony() {
   done
 }
 
-groups=${*:-delivered-list editor-state-comment bin-requires buffer-blanks readme-node accounted-2 gateway-comments gateway-tidy gateway-split accounted-3 slab-moved diagnostics-moved state-file-moved image-viewer-deferred copies-tab-width copies-clamp copies-digits undo-redo-seq accounted-4 types-rbs spinel-moved toolchain-clean phony}
+# BUILD_BINS is every bin/*.rb at build/bin, read from the directory: in a
+# directory holding two programs, it names exactly those two binaries.
+group_build_bins() {
+  top=$(pwd)
+  dir=$(mktemp -d "${TMPDIR:-/tmp}/carat-build-bins.XXXXXX")
+  mkdir "$dir/bin"
+  : > "$dir/bin/alpha.rb"
+  : > "$dir/bin/beta-gamma.rb"
+  got=$(env -u MAKEFLAGS -u MFLAGS -u MAKELEVEL make -s --no-print-directory -C "$dir" -f "$top/Makefile" --eval 'show-bins: ; @echo $(BUILD_BINS)' show-bins 2>&1)
+  rm -rf "$dir"
+  if [ "$got" != "build/bin/alpha build/bin/beta-gamma" ]; then
+    echo "FAIL build-bins (BUILD_BINS over alpha.rb and beta-gamma.rb is: $got)"
+    fail=1
+  fi
+}
+
+groups=${*:-delivered-list editor-state-comment bin-requires buffer-blanks readme-node accounted-2 gateway-comments gateway-tidy gateway-split accounted-3 slab-moved diagnostics-moved state-file-moved image-viewer-deferred copies-tab-width copies-clamp copies-digits undo-redo-seq accounted-4 types-rbs spinel-moved toolchain-clean phony build-bins}
 for g in $groups; do
   case $g in
     delivered-list) group_delivered_list ;;
@@ -354,6 +370,7 @@ for g in $groups; do
     spinel-moved) group_spinel_moved ;;
     toolchain-clean) group_toolchain_clean ;;
     phony) group_phony ;;
+    build-bins) group_build_bins ;;
     *) echo "unknown group: $g"; exit 2 ;;
   esac
 done
