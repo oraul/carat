@@ -4,7 +4,7 @@
 # live entries fixed. tools/tools_test.sh runs every group as a case.
 # Usage: sh tools/backlog_sweep_test.sh [GROUP...]   with no group, every group runs;
 # groups: delivered-list, editor-state-comment, bin-requires, buffer-blanks, readme-node,
-# accounted-2, gateway-comments, gateway-tidy, gateway-split, accounted-3, slab-moved, diagnostics-moved, state-file-moved, image-viewer-deferred, copies-tab-width, copies-clamp, copies-digits, undo-redo-seq, accounted-4, types-rbs, spinel-moved, toolchain-clean, phony, build-bins, spinel-run, dev-compile, spinel-rev, snapshots-crash, doctor-tools, help-tools-test, makefile-comments, scenario-budgets, help-variables, checkout-config, bench-grep-once, cmdline-budget, openspec-deferred, makefile-backlog, accounted-5, architecture-floats, one-shot-capture, terminal-row, messages-moved, accounted-6, completion-lookup-once, hints-guard, named-bytes, step-clear-once, paste-replace-gap, accounted-7, gates-header, readerless-doc, constructor-exemption, stack-node, doctor-spinel-doctor, accounted-8, keymap-bind, keymap-private, keymap-one-parse, keymap-unbind-once, keymap-requires, tidy-moved, accounted-9, buffer-list-dead, buffer-list-flag, buffer-list-step, buffer-list-comments, buffer-list-first-last
+# accounted-2, gateway-comments, gateway-tidy, gateway-split, accounted-3, slab-moved, diagnostics-moved, state-file-moved, image-viewer-deferred, copies-tab-width, copies-clamp, copies-digits, undo-redo-seq, accounted-4, types-rbs, spinel-moved, toolchain-clean, phony, build-bins, spinel-run, dev-compile, spinel-rev, snapshots-crash, doctor-tools, help-tools-test, makefile-comments, scenario-budgets, help-variables, checkout-config, bench-grep-once, cmdline-budget, openspec-deferred, makefile-backlog, accounted-5, architecture-floats, one-shot-capture, terminal-row, messages-moved, accounted-6, completion-lookup-once, hints-guard, named-bytes, step-clear-once, paste-replace-gap, accounted-7, gates-header, readerless-doc, constructor-exemption, stack-node, doctor-spinel-doctor, accounted-8, keymap-bind, keymap-private, keymap-one-parse, keymap-unbind-once, keymap-requires, tidy-moved, accounted-9, buffer-list-dead, buffer-list-flag, buffer-list-step, buffer-list-comments, buffer-list-first-last, buffer-list-reuse
 # Run from anywhere; paths come from this file's place and the groups read
 # this repository.
 set -u
@@ -1023,7 +1023,24 @@ group_buffer_list_first_last() {
   has "buffer-list-first-last: the last is file_at(file_count)" "$s" 'file_at(@buffers.file_count)'
 }
 
-groups=${*:-delivered-list editor-state-comment bin-requires buffer-blanks readme-node accounted-2 gateway-comments gateway-tidy gateway-split accounted-3 slab-moved diagnostics-moved state-file-moved image-viewer-deferred copies-tab-width copies-clamp copies-digits undo-redo-seq accounted-4 types-rbs spinel-moved toolchain-clean phony build-bins spinel-run dev-compile spinel-rev snapshots-crash doctor-tools help-tools-test makefile-comments scenario-budgets help-variables checkout-config bench-grep-once cmdline-budget openspec-deferred makefile-backlog accounted-5 architecture-floats one-shot-capture terminal-row messages-moved accounted-6 completion-lookup-once hints-guard named-bytes step-clear-once paste-replace-gap accounted-7 gates-header readerless-doc constructor-exemption stack-node doctor-spinel-doctor accounted-8 keymap-bind keymap-private keymap-one-parse keymap-unbind-once keymap-requires tidy-moved accounted-9 buffer-list-dead buffer-list-flag buffer-list-step buffer-list-comments buffer-list-first-last}
+# load and enter decide whether a new buffer takes the number of the empty
+# buffer a window shows in one private reuses?, so the two cannot drift.
+group_buffer_list_reuse() {
+  f=carat/domain/buffer_list.rb
+  has "buffer-list-reuse: reuses? is a private helper" "$f" 'def reuses?(old, target)'
+  texts=$(grep -c -F 'target.id == 0 && reusable?(old)' "$f")
+  if [ "$texts" -ne 1 ]; then
+    echo "FAIL buffer-list-reuse: the reuse test is written $texts times in $f, not once"
+    fail=1
+  fi
+  calls=$(grep -c -F 'reuses?(old, target)' "$f")
+  if [ "$calls" -ne 3 ]; then
+    echo "FAIL buffer-list-reuse: reuses? is defined and called $calls times in $f, not three (its definition, load, and enter)"
+    fail=1
+  fi
+}
+
+groups=${*:-delivered-list editor-state-comment bin-requires buffer-blanks readme-node accounted-2 gateway-comments gateway-tidy gateway-split accounted-3 slab-moved diagnostics-moved state-file-moved image-viewer-deferred copies-tab-width copies-clamp copies-digits undo-redo-seq accounted-4 types-rbs spinel-moved toolchain-clean phony build-bins spinel-run dev-compile spinel-rev snapshots-crash doctor-tools help-tools-test makefile-comments scenario-budgets help-variables checkout-config bench-grep-once cmdline-budget openspec-deferred makefile-backlog accounted-5 architecture-floats one-shot-capture terminal-row messages-moved accounted-6 completion-lookup-once hints-guard named-bytes step-clear-once paste-replace-gap accounted-7 gates-header readerless-doc constructor-exemption stack-node doctor-spinel-doctor accounted-8 keymap-bind keymap-private keymap-one-parse keymap-unbind-once keymap-requires tidy-moved accounted-9 buffer-list-dead buffer-list-flag buffer-list-step buffer-list-comments buffer-list-first-last buffer-list-reuse}
 for g in $groups; do
   case $g in
     delivered-list) group_delivered_list ;;
@@ -1094,6 +1111,7 @@ for g in $groups; do
     buffer-list-step) group_buffer_list_step ;;
     buffer-list-comments) group_buffer_list_comments ;;
     buffer-list-first-last) group_buffer_list_first_last ;;
+    buffer-list-reuse) group_buffer_list_reuse ;;
     *) echo "unknown group: $g"; exit 2 ;;
   esac
 done
