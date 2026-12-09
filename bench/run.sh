@@ -57,6 +57,13 @@ fi
 
 # Every pair is checked, so one run names each scenario over its maximum.
 if [ "${1:-}" = "--budgets" ]; then
+  case "${2:-}" in
+    *[![:space:]]*) ;;
+    *)
+      echo "bench/run.sh: --budgets needs NAME:MAX pairs" >&2
+      exit 2
+      ;;
+  esac
   failed=0
   for pair in $2; do
     case "$pair" in
