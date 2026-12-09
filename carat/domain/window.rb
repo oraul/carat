@@ -186,22 +186,6 @@ module Carat
         scroll_top_to(top, line_count)
       end
 
-      # scroll_to_row in a window with a closed fold, counting it as one
-      # row: the first shown line is never inside a closed fold, and the
-      # last first-shown line is the one that fills the window to the end.
-      #: (Integer, Integer, Integer) -> void
-      def scroll_folded(row, line_count, scrolloff)
-        off = margin(scrolloff)
-        row = folds.first_row(row)
-        above = folds.up(row, off)
-        self.top = above if above < top
-        self.top = folds.first_row(top)
-        self.top = folds.up(row, height - 1 - off) if folds.rows_between(top, row) + off >= height
-        last = folds.up(line_count - 1, height - 1)
-        self.top = last if top > last
-        self.top = 0 if top < 0
-      end
-
       # Makes row the first shown line, clamped between the first line and
       # max_top, as every scroll of the window clamps it.
       #: (Integer, Integer) -> void
@@ -235,6 +219,24 @@ module Carat
         self.left = col if col < left
         self.left = col - width + 1 if col >= left + width
         self.left = 0 if left < 0
+      end
+
+      private
+
+      # scroll_to_row in a window with a closed fold, counting it as one
+      # row: the first shown line is never inside a closed fold, and the
+      # last first-shown line is the one that fills the window to the end.
+      #: (Integer, Integer, Integer) -> void
+      def scroll_folded(row, line_count, scrolloff)
+        off = margin(scrolloff)
+        row = folds.first_row(row)
+        above = folds.up(row, off)
+        self.top = above if above < top
+        self.top = folds.first_row(top)
+        self.top = folds.up(row, height - 1 - off) if folds.rows_between(top, row) + off >= height
+        last = folds.up(line_count - 1, height - 1)
+        self.top = last if top > last
+        self.top = 0 if top < 0
       end
     end
   end

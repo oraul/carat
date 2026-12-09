@@ -58,9 +58,9 @@ module DomainUndoTreeTest
 
     # Undo goes to the parent and redo comes back.
     undo(b)
-    t.assert_equal([1, ["bcd"], 2], [tree.current, b.lines, tree.head_of(tree.current)], "undo moves to the parent and redo would come back")
+    t.assert_equal([1, ["bcd"], [2]], [tree.current, b.lines, tree.redo_path(1)], "undo moves to the parent and redo would come back")
     b.begin_history(D::Position.new(row: 0, col: 0))
-    b.reapply(tree.redo_to(tree.head_of(tree.current)))
+    b.reapply(tree.redo_to(tree.redo_path(1)[0].to_i))
     b.commit_transaction(D::Position.new(row: 0, col: 0))
     t.assert_equal([2, ["cd"]], [tree.current, b.lines], "redo applies the state again")
 
@@ -80,7 +80,7 @@ module DomainUndoTreeTest
     t.assert_equal([-2, 1], tree.path_to(1), "from 2 to 1: undo 2, redo 1")
     go(b, 1)
     t.assert_equal([1, ["bc"]], [tree.current, b.lines], "state 1 is reached across the branch")
-    t.assert_equal([1, 1], [tree.root_head, tree.head_of(tree.current) < 0 ? 1 : 0], "the root's head follows the branch walked")
+    t.assert_equal([1, 1], [tree.root_head, tree.redo_path(1).empty? ? 1 : 0], "the root's head follows the branch walked")
     go(b, 0)
     t.assert_equal(["abc"], b.lines, "the root is the original text")
     go(b, 2)
