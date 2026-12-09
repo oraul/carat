@@ -199,6 +199,8 @@ module AdaptersLanguageGatewayTest
     h = ready_with(init_with("1"))
     h.files.put("/elsewhere/c.rb", "y = 2\n")
     h.files.put("d.rb", "z = 3\n")
+    h.files.put("link.rb", "w = 4\n")
+    h.files.link_to("link.rb", "/elsewhere/c.rb")
     n = h.processes.bodies.length
     h.type(":e #{path}<CR>")
     h.wait
@@ -208,6 +210,31 @@ module AdaptersLanguageGatewayTest
     h.wait
     sent = sent_since(h, n)
     sent.empty? ? "none" : sent.join(",")
+  end
+
+  # Whether K or gd typed in a file outside the working directory, which
+  # the server was never sent, makes the editor send the method given:
+  # "sent" or "none".
+  def self.asked_outside(keys, method)
+    init = "{\"jsonrpc\":\"2.0\",\"id\":1,\"result\":{\"capabilities\":{\"hoverProvider\":true,\"definitionProvider\":true},\"serverInfo\":{\"name\":\"ruby-lsp\"}}}"
+    h = ready_with(init)
+    h.files.put("/elsewhere/c.rb", "y = 2\n")
+    h.type(":e /elsewhere/c.rb<CR>")
+    h.wait
+    n = h.processes.bodies.length
+    h.type(keys.to_s)
+    3.times { h.wait }
+    sent_since(h, n).include?(method.to_s) ? "sent" : "none"
+  end
+
+  # The URI the server is told of a file opened by the path given, a
+  # file of the working directory.
+  def self.opened_uri(path)
+    h = ready_with(init_with("1"))
+    h.files.put("d.rb", "z = 3\n")
+    h.type(":e #{path}<CR>")
+    h.wait
+    J.reach(last_body(h), "params.textDocument.uri").to_s
   end
 
   # The buffer shown after gd whose server answers with the file URI of
@@ -340,8 +367,18 @@ module AdaptersLanguageGatewayTest
     t.table([
       ["a file outside the working directory is never opened on the server: an absolute path", "/elsewhere/c.rb", "none"],
       ["a file outside the working directory is never opened on the server: a relative path climbing out", "../elsewhere/c.rb", "none"],
-      ["a file under the working directory named with a .. segment is opened, changed, and saved", "lib/../d.rb", "textDocument/didOpen,textDocument/didChange,textDocument/didSave"]
+      ["a file under the working directory named with a .. segment is opened, changed, and saved", "lib/../d.rb", "textDocument/didOpen,textDocument/didChange,textDocument/didSave"],
+      ["a link in the working directory to a file outside it is never opened on the server", "link.rb", "none"]
     ]) { |row| sent_for(row.to_s) }
+
+    # Scenario "A request for a file the server was never sent is not made".
+    t.cases([
+      ["K in a file the server was never sent asks no hover", ["K", "textDocument/hover"], "none"],
+      ["gd in a file the server was never sent asks no definition", ["gd", "textDocument/definition"], "none"]
+    ]) { |input| asked_outside(input[0].to_s, input[1].to_s) }
+
+    # Scenario "A file named with a . segment is one URI".
+    t.assert_equal(["file:" + "/" * 3 + "project/d.rb", "file:" + "/" * 3 + "project/d.rb"], [opened_uri("./d.rb"), opened_uri("d.rb")], "a file named with a . segment is announced under the URI of its normalized path")
 
     # Scenario "A save while the server starts is sent once it is ready".
     h = editor(true)
