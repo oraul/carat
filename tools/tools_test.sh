@@ -1959,7 +1959,7 @@ printf 'a 10\nb 10\n' > "$work/budget/figures"
 printf 'a 30\nb 10\n' > "$work/budget/figures_a_high"
 printf 'lh-float 25.0\nfinder 376.0\npalette 280.5\ngrep 684.0\ncmdline-tab 79.5\n' > "$work/budget/picker_figures"
 # The benchmark runner, found from the tools directory's parent.
-bench_sh=$(dirname "$here")/bench/run.sh
+bench_sh="$here/../bench/run.sh"
 # bench_run ARGS...: the runner over the fake at the keys make bench-budget
 # gives the pickers, the figures of FIGURES, doubled by MULT=2.
 FIGURES="$work/budget/figures"
