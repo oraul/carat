@@ -4,7 +4,7 @@
 # live entries fixed. tools/tools_test.sh runs every group as a case.
 # Usage: sh tools/backlog_sweep_test.sh [GROUP...]   with no group, every group runs;
 # groups: delivered-list, editor-state-comment, bin-requires, buffer-blanks, readme-node,
-# accounted-2, gateway-comments, gateway-tidy, gateway-split, accounted-3, slab-moved, diagnostics-moved, state-file-moved, image-viewer-deferred, copies-tab-width
+# accounted-2, gateway-comments, gateway-tidy, gateway-split, accounted-3, slab-moved, diagnostics-moved, state-file-moved, image-viewer-deferred, copies-tab-width, copies-clamp
 # Run from anywhere; paths come from this file's place and the groups read
 # this repository.
 set -u
@@ -246,7 +246,15 @@ group_copies_tab_width() {
   done
 }
 
-groups=${*:-delivered-list editor-state-comment bin-requires buffer-blanks readme-node accounted-2 gateway-comments gateway-tidy gateway-split accounted-3 slab-moved diagnostics-moved state-file-moved image-viewer-deferred copies-tab-width}
+# Operate and RepeatLast call EditorState#clamp_col and keep no clamp of their own.
+group_copies_clamp() {
+  for f in carat/use_cases/operate.rb carat/use_cases/repeat_last.rb; do
+    lacks "copies-clamp: $f keeps no private clamp" "$f" 'def clamp('
+    has "copies-clamp: $f calls clamp_col" "$f" 'state.clamp_col('
+  done
+}
+
+groups=${*:-delivered-list editor-state-comment bin-requires buffer-blanks readme-node accounted-2 gateway-comments gateway-tidy gateway-split accounted-3 slab-moved diagnostics-moved state-file-moved image-viewer-deferred copies-tab-width copies-clamp}
 for g in $groups; do
   case $g in
     delivered-list) group_delivered_list ;;
@@ -264,6 +272,7 @@ for g in $groups; do
     state-file-moved) group_state_file_moved ;;
     image-viewer-deferred) group_image_viewer_deferred ;;
     copies-tab-width) group_copies_tab_width ;;
+    copies-clamp) group_copies_clamp ;;
     *) echo "unknown group: $g"; exit 2 ;;
   esac
 done
