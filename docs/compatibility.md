@@ -799,7 +799,7 @@ Pause after a group key, or after `g`, `z`, or `<C-w>`, and a panel docked at th
 
 Ctrl-S saves in normal and in insert mode, where you stay in insert mode.
 
-Text pasted through the terminal is text, never keys: insert mode and the command line take it (an Escape in it is dropped, and a newline breaks the line in insert mode and is dropped on the command line), normal mode puts it after the cursor as `p` puts charwise text, a newline breaking the line there, as one undo step per read with the cursor on the last character put (no register is written and the dot command does not repeat it), a visual mode replaces its selection with it as `P` does, which ends the mode, and the other modes ignore it.
+Text pasted through the terminal is text, never keys: insert mode and the command line take it (an Escape in it is dropped, and a newline breaks the line in insert mode and is dropped on the command line), normal mode puts it after the cursor as `p` puts charwise text, a newline breaking the line there, as one undo step per read with the cursor on the last character put (no register is written and the dot command does not repeat it), a visual mode replaces its selection with it as `P` does, which ends the mode, and the other modes ignore it. Replace mode has no key that enters it (`R` is not implemented), so a paste there is not reachable, where Neovim overwrites with the pasted text.
 
 These keys moved: `<leader>w` used to write the file and `<leader>q` to quit the window. Press `<leader>fs` or Ctrl-S to write, and `:q` or `<C-w>q` to close a window, or `<leader>qq` to quit. To get the old keys back, add `keymap.normal <leader>w :w<CR>` and `keymap.normal <leader>q :q<CR>` to `~/.config/carat/caratrc`.
 
