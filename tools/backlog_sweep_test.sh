@@ -1315,10 +1315,12 @@ group_clean_refuse() {
     rm -rf "$top/tmp/.clean-refuse-src" "$top/tmp/.clean-refuse-prefix"
     fail=1
   fi
-  if env -u MAKEFLAGS -u MFLAGS -u MAKELEVEL make --no-print-directory toolchain-clean SPINEL_SRC="$top/tmp/../x" PREFIX="$top/tmp/.toolchain" > /dev/null 2>&1; then
+  mkdir -p "$top/tmp/.clean-refuse-prefix"
+  if env -u MAKEFLAGS -u MFLAGS -u MAKELEVEL make --no-print-directory toolchain-clean SPINEL_SRC="$top/tmp/../x" PREFIX="$top/tmp/.clean-refuse-prefix" > /dev/null 2>&1; then
     echo "FAIL clean-refuse (a SPINEL_SRC with .. was not refused)"
     fail=1
   fi
+  rm -rf "$top/tmp/.clean-refuse-prefix"
 }
 
 # The command table says toolchain-clean removes SPINEL_SRC and PREFIX and
