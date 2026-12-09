@@ -1,3 +1,5 @@
+require_relative "key_notation"
+require_relative "mode"
 require_relative "keymap_node"
 require_relative "keymap_match"
 require_relative "config"
