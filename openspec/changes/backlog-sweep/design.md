@@ -602,3 +602,5 @@ The 17 entries and their tasks:
 ## Review findings
 
 Round 1.1 of the review found one advisory: the split of the gateway left a blank line before the end of the class. Task 12.1 deletes it, behind the gateway-class-end group of tools/backlog_sweep_test.sh. No spec changes.
+
+Round 1.2 found four more. Task 12.2 (medium) makes toolchain-clean refuse a SPINEL_SRC or PREFIX that is not under the repository's tmp/ (or holds `..`), exit non-zero, and remove nothing, behind the clean-refuse group; tasks 12.3 and 12.4 correct the command table row and the benchmark paragraph of docs/conventions.md; task 12.5 rewraps one comment of carat/domain/utf8.rb to 80 columns. No spec changes.
