@@ -288,7 +288,11 @@ module Carat
         end
         state.clear_message
         input = @input
-        return complete(state, code, queue) if @completion.showing? && state.mode == Domain::Mode::INSERT && input.pending_keys.empty? && completion_key?(code)
+        if @completion.showing? && state.mode == Domain::Mode::INSERT && input.pending_keys.empty?
+          keys = [code]
+          layer = @keymap.lookup(Domain::Mode::COMPLETION, keys)
+          return complete(state, layer, keys, queue) if layer.kind == :match
+        end
         if grammar_mode?(state)
           grammar = input.grammar
           if grammar.wants_char?
@@ -331,18 +335,11 @@ module Carat
         input.pending_keys.empty? ? :handled : :waiting
       end
 
-      # Whether the key is bound in the completion layer, which answers
-      # first while the popup shows; only single keys bind there.
-      #: (Integer) -> bool
-      def completion_key?(code)
-        @keymap.lookup(Domain::Mode::COMPLETION, [code]).kind == :match
-      end
-
-      # Runs the completion layer's binding of the key.
-      #: (Domain::EditorState, Integer, Array[Integer]) -> Symbol
-      def complete(state, code, queue)
-        keys = [code]
-        dispatch(state, @keymap.lookup(Domain::Mode::COMPLETION, keys).value, keys, queue)
+      # Runs the completion layer's binding of the key, the match step
+      # found for it (only single keys bind there).
+      #: (Domain::EditorState, Domain::KeymapMatch, Array[Integer], Array[Integer]) -> Symbol
+      def complete(state, layer, keys, queue)
+        dispatch(state, layer.value, keys, queue)
         :handled
       end
 
