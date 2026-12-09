@@ -1103,6 +1103,7 @@ Rules: docs/conventions.md Testing.
 - `test/adapters_input_controller_background.rb`
 - `test/domain_keymap_scopes.rb`
 - `test/domain_keymap_known.rb`
+- `test/domain_keymap_values.rb`
 
 ### Edit undo and visual tests
 
