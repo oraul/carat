@@ -123,6 +123,8 @@ module Carat
       # @rbs @published: Array[String]
       # @rbs @items: Array[untyped]
       # @rbs @resolvers: Array[String]
+      # @rbs @inside: Array[String]
+      # @rbs @escaped: Array[String]
 
       attr_reader :processes #: Ports::ProcessPort
       attr_reader :messages #: Ports::MessageQueuePort
@@ -166,6 +168,10 @@ module Carat
         @items = []
         @resolvers = [""]
         @resolvers.clear
+        @inside = [""]
+        @inside.clear
+        @escaped = [""]
+        @escaped.clear
       end
 
       # @rbs state: Domain::EditorState
@@ -422,7 +428,7 @@ module Carat
 
       #: () -> Hash[String, untyped]
       def initialize_params
-        root = uri_of(@files.cwd)
+        root = uri_of(working_dir)
         sync = { "didSave" => true, "dynamicRegistration" => false }
         item = { "snippetSupport" => false, "documentationFormat" => ["markdown", "plaintext"], "resolveSupport" => { "properties" => ["documentation"] } }
         completion = { "completionItem" => item, "contextSupport" => true }
@@ -430,7 +436,7 @@ module Carat
         signature_help = { "signatureInformation" => { "parameterInformation" => { "labelOffsetSupport" => true }, "activeParameterSupport" => true }, "dynamicRegistration" => false }
         document = { "synchronization" => sync, "publishDiagnostics" => { "relatedInformation" => false }, "completion" => completion, "hover" => hover, "definition" => { "linkSupport" => true, "dynamicRegistration" => false }, "signatureHelp" => signature_help, "documentSymbol" => { "hierarchicalDocumentSymbolSupport" => true, "dynamicRegistration" => false } }
         capabilities = { "textDocument" => document, "window" => { "workDoneProgress" => true } }
-        { "processId" => nil, "clientInfo" => { "name" => "carat" }, "rootUri" => root, "capabilities" => capabilities, "workspaceFolders" => [{ "uri" => root, "name" => File.basename(@files.cwd) }] }
+        { "processId" => nil, "clientInfo" => { "name" => "carat" }, "rootUri" => root, "capabilities" => capabilities, "workspaceFolders" => [{ "uri" => root, "name" => File.basename(working_dir) }] }
       end
 
       # Shows a server on the bar, or empties the slot for nil; answers
@@ -620,7 +626,7 @@ module Carat
         start = Domain::FuzzyMatch.word_start(line)
         typed = line.byteslice(start, line.bytesize - start).to_s
         return if typed.empty? || cursor.col - typed.length != ask.col
-        server = running_server(buffer.filetype)
+        server = opened_server(buffer)
         path = buffer.path_text
         return if server.nil? || !ask.completes?(server.language) || path.empty?
         params = position_params(path, buffer, cursor)
@@ -758,7 +764,7 @@ module Carat
         buffer = window.buffer
         cursor = window.cursor
         return unless state.mode == Domain::Mode::NORMAL && ask.at?(window.id, buffer.id, cursor.row, cursor.col)
-        server = running_server(buffer.filetype)
+        server = opened_server(buffer)
         path = buffer.path_text
         return if server.nil? || !ask.offers?(server.language) || path.empty?
         params = position_params(path, buffer, cursor)
@@ -908,7 +914,7 @@ module Carat
         buffer = window.buffer
         cursor = window.cursor
         return unless state.mode == Domain::Mode::NORMAL && ask.at?(window.id, buffer.id, cursor.row, cursor.col)
-        server = running_server(buffer.filetype)
+        server = opened_server(buffer)
         path = buffer.path_text
         return if server.nil? || !ask.hovers?(server.language) || path.empty?
         params = position_params(path, buffer, cursor)
@@ -988,7 +994,7 @@ module Carat
         return unless tab.winbar?(state.options.breadcrumbs)
         buffer = tab.layout_window.buffer
         return if ask.asked?(buffer.id, buffer.changes, buffer.closed_count)
-        server = running_server(buffer.filetype)
+        server = opened_server(buffer)
         path = buffer.path_text
         return if server.nil? || !ask.offers?(server.language) || path.empty?
         ask.ask(buffer.id, buffer.changes, buffer.closed_count)
@@ -1040,7 +1046,7 @@ module Carat
         buffer = window.buffer
         cursor = window.cursor
         return unless state.mode == Domain::Mode::INSERT && ask.at?(window.id, buffer.id, cursor.row, cursor.col)
-        server = running_server(buffer.filetype)
+        server = opened_server(buffer)
         path = buffer.path_text
         return if server.nil? || !ask.helps?(server.language) || path.empty?
         params = position_params(path, buffer, cursor)
@@ -1072,6 +1078,17 @@ module Carat
       def running_server(language)
         server = server_for(language)
         return nil if server.nil? || !server.running?
+        server
+      end
+
+      # The running server of the buffer's file type, nil unless it was
+      # sent the buffer's document: a request names only a document the
+      # server knows (its versions).
+      #: (Domain::Buffer) -> Domain::LanguageServer?
+      def opened_server(buffer)
+        server = running_server(buffer.filetype)
+        path = buffer.path_text
+        return nil if server.nil? || path.empty? || !server.versions.key?(uri_of(path))
         server
       end
 
@@ -1320,12 +1337,10 @@ module Carat
         value.is_a?(Integer) ? [value.to_i, 0].max : 0
       end
 
-      # Tells a running server about the buffers of its file type; the
-      # working directory is read at most once a sync (inside_root?).
+      # Tells a running server about the buffers of its file type.
       #: (Domain::LanguageServer) -> void
       def sync(server)
         server.tick = server.tick + 1
-        @root = ""
         i = 0
         while i < @buffers.count
           buffer = @buffers.buffer_at(i)
@@ -1365,15 +1380,49 @@ module Carat
       # Whether a buffer's path, made absolute against the working
       # directory with its . and .. segments resolved, lies under the
       # working directory: the root the server is given (rootUri), which
-      # is under a trusted root whenever a server started on its own.
-      # Read lexically: the definitions' project check also resolves
-      # links, which this one does not, to keep the idle tick off the
-      # disk. The working directory is read once a sync and kept in
-      # @root, since an unopened buffer is checked again at every tick.
+      # is under a trusted root whenever a server started on its own, and
+      # then whether the file, with every link resolved, lies under the
+      # resolved working directory, so a link out of the project is never
+      # opened on the server (resolved_inside?).
       #: (String) -> bool
       def inside_root?(path)
+        absolute = PluginApi::Paths.absolute(working_dir, path)
+        return false unless Domain::PathPolicy.inside?(working_dir, absolute)
+        resolved_inside?(absolute)
+      end
+
+      # Whether an absolute path, with every link resolved, lies under the
+      # working directory resolved. The answer is kept per path, since an
+      # unopened buffer is checked again at every tick and the idle tick
+      # stays off the disk; a path nothing is at yet is judged by its
+      # name alone and asked again.
+      #: (String) -> bool
+      def resolved_inside?(absolute)
+        return true if @inside.include?(absolute)
+        return false if @escaped.include?(absolute)
+        real = ""
+        root = ""
+        begin
+          real = @files.real_path(absolute)
+          root = @files.real_path(working_dir)
+        rescue StandardError
+          return true
+        end
+        if Domain::PathPolicy.inside?(root, real)
+          @inside << absolute
+          true
+        else
+          @escaped << absolute
+          false
+        end
+      end
+
+      # The working directory, read once: nothing changes it while the
+      # editor runs (there is no :cd).
+      #: () -> String
+      def working_dir
         @root = @files.cwd if @root.empty?
-        Domain::PathPolicy.inside?(@root, PluginApi::Paths.absolute(@root, path))
+        @root
       end
 
       # Forgets the saves of the idle tick once the running servers were
@@ -1494,12 +1543,13 @@ module Carat
       end
 
       # The file URI of a path, made absolute against the working
-      # directory, every byte but unreserved ones and slashes escaped. The
+      # directory with its . and .. segments resolved, so one file has one
+      # URI, every byte but unreserved ones and slashes escaped. The
       # protocol names documents by file URIs; the scheme and the slashes
       # are joined here, so no link appears in the source.
       #: (String) -> String
       def uri_of(path)
-        absolute = path.start_with?("/") ? path : "#{@files.cwd}/#{path}"
+        absolute = PluginApi::Paths.absolute(working_dir, path)
         out = +FILE_SCHEME
         out << "//"
         i = 0

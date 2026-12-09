@@ -36,6 +36,10 @@ ok   closing the buffer sends didClose
 ok   a file outside the working directory is never opened on the server: an absolute path
 ok   a file outside the working directory is never opened on the server: a relative path climbing out
 ok   a file under the working directory named with a .. segment is opened, changed, and saved
+ok   a link in the working directory to a file outside it is never opened on the server
+ok   K in a file the server was never sent asks no hover
+ok   gd in a file the server was never sent asks no definition
+ok   a file named with a . segment is announced under the URI of its normalized path
 ok   a save while the server starts is sent once it is ready, after didOpen
 ok   and only once
 ok   no textDocumentSync sends no change
@@ -103,4 +107,4 @@ ok   a decoded newline is no path
 ok   a decoded tab is no path
 ok   a decoded DEL is no path
 ok   a raw control byte is no path
-adapters_language_gateway: 105 passed, 0 failed
+adapters_language_gateway: 109 passed, 0 failed
