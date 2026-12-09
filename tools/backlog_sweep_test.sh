@@ -4,7 +4,7 @@
 # live entries fixed. tools/tools_test.sh runs every group as a case.
 # Usage: sh tools/backlog_sweep_test.sh [GROUP...]   with no group, every group runs;
 # groups: delivered-list, editor-state-comment, bin-requires, buffer-blanks, readme-node,
-# accounted-2, gateway-comments, gateway-tidy, gateway-split, accounted-3, slab-moved, diagnostics-moved, state-file-moved, image-viewer-deferred, copies-tab-width, copies-clamp, copies-digits, undo-redo-seq, accounted-4, types-rbs, spinel-moved, toolchain-clean, phony, build-bins
+# accounted-2, gateway-comments, gateway-tidy, gateway-split, accounted-3, slab-moved, diagnostics-moved, state-file-moved, image-viewer-deferred, copies-tab-width, copies-clamp, copies-digits, undo-redo-seq, accounted-4, types-rbs, spinel-moved, toolchain-clean, phony, build-bins, spinel-run
 # Run from anywhere; paths come from this file's place and the groups read
 # this repository.
 set -u
@@ -344,7 +344,48 @@ group_build_bins() {
   fi
 }
 
-groups=${*:-delivered-list editor-state-comment bin-requires buffer-blanks readme-node accounted-2 gateway-comments gateway-tidy gateway-split accounted-3 slab-moved diagnostics-moved state-file-moved image-viewer-deferred copies-tab-width copies-clamp copies-digits undo-redo-seq accounted-4 types-rbs spinel-moved toolchain-clean phony build-bins}
+# The run mode of tools/spinel_warnings.sh: run LABEL LOG WHAT -- COMMAND...
+# streams the command's standard error (the timing lines apart) while it keeps
+# all of it in LOG, passes its standard output on, fails with "LABEL: WHAT"
+# when the command fails, and checks the warnings once, by their summary line,
+# since the warning lines were streamed; build, test-one, bench, types, and
+# gen-config run their compile through it.
+group_spinel_run() {
+  dir=$(mktemp -d "${TMPDIR:-/tmp}/carat-spinel-run.XXXXXX")
+  cat > "$dir/stub" <<'STUB'
+#!/bin/sh
+echo "spinel-timing: phase=analysis ms=1.0" >&2
+[ -n "${STUB_CLEAN:-}" ] || echo "spinel: x.rb:1:1: warning: a stub warning" >&2
+echo "stub-output"
+exit "${STUB_STATUS:-0}"
+STUB
+  chmod +x "$dir/stub"
+  run() { sh tools/spinel_warnings.sh run lbl "$dir/log/lbl.log" "stub failed" -- "$dir/stub" > "$dir/out" 2> "$dir/err"; echo $? > "$dir/status"; }
+  run
+  [ "$(cat "$dir/status")" = 1 ] || { echo "FAIL spinel-run (a warning does not fail the run: status $(cat "$dir/status"))"; fail=1; }
+  [ "$(grep -c 'warning: a stub warning' "$dir/err")" = 1 ] || { echo "FAIL spinel-run (the warning line is not printed exactly once)"; fail=1; }
+  has "spinel-run: the summary line is printed" "$dir/err" 'lbl: Spinel printed 1 warning'
+  lacks "spinel-run: no timing line is streamed" "$dir/err" 'spinel-timing'
+  has "spinel-run: the log keeps the timing line" "$dir/log/lbl.log" 'spinel-timing: phase=analysis'
+  has "spinel-run: the log keeps the warning" "$dir/log/lbl.log" 'a stub warning'
+  has "spinel-run: standard output is passed on" "$dir/out" 'stub-output'
+  STUB_CLEAN=1 run
+  [ "$(cat "$dir/status")" = 0 ] || { echo "FAIL spinel-run (a clean run fails: status $(cat "$dir/status"))"; fail=1; }
+  [ ! -s "$dir/err" ] || { echo "FAIL spinel-run (a clean run is not silent on standard error)"; fail=1; }
+  STUB_CLEAN=1 STUB_STATUS=3 run
+  [ "$(cat "$dir/status")" = 1 ] || { echo "FAIL spinel-run (a failed command does not fail the run)"; fail=1; }
+  has "spinel-run: a failed command says what failed" "$dir/err" 'lbl: stub failed'
+  for t in build bench types gen-config 'test-one T=test/lint.rb'; do
+    recipe=$(env -u MAKEFLAGS -u MFLAGS -u MAKELEVEL make -n --no-print-directory $t 2>&1)
+    case $recipe in
+      *'spinel_warnings.sh run '*) ;;
+      *) echo "FAIL spinel-run (make $t does not compile through the run mode)"; fail=1 ;;
+    esac
+  done
+  rm -rf "$dir"
+}
+
+groups=${*:-delivered-list editor-state-comment bin-requires buffer-blanks readme-node accounted-2 gateway-comments gateway-tidy gateway-split accounted-3 slab-moved diagnostics-moved state-file-moved image-viewer-deferred copies-tab-width copies-clamp copies-digits undo-redo-seq accounted-4 types-rbs spinel-moved toolchain-clean phony build-bins spinel-run}
 for g in $groups; do
   case $g in
     delivered-list) group_delivered_list ;;
@@ -371,6 +412,7 @@ for g in $groups; do
     toolchain-clean) group_toolchain_clean ;;
     phony) group_phony ;;
     build-bins) group_build_bins ;;
+    spinel-run) group_spinel_run ;;
     *) echo "unknown group: $g"; exit 2 ;;
   esac
 done
