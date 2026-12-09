@@ -4,7 +4,7 @@
 
 - [x] 1.1 Fix "The delivered-changes list stops at pull request 46": number the three pipeline-speed lines and say where the list ends [sprint 1] (test: sh tools/backlog_sweep_test.sh delivered-list)
 - [x] 1.2 Fix "The code map and the docs-lint header lag the code at docs/codebase-map.md:126 (sprint-28 sweep quality, notes 15, 25, 44, 45)": rewrap the two long comment lines of EditorState [sprint 1] (test: sh tools/backlog_sweep_test.sh editor-state-comment)
-- [ ] 1.3 Fix "Docs drift found at 9a92265": say in carat.rb which bin file requires more than carat.rb [sprint 1] (test: sh tools/backlog_sweep_test.sh bin-requires)
+- [x] 1.3 Fix "Docs drift found at 9a92265": say in carat.rb which bin file requires more than carat.rb [sprint 1] (test: sh tools/backlog_sweep_test.sh bin-requires)
 - [ ] 1.4 Fix "Docs drift found by the periodic review at 8d8832f": Buffer#blanks moves below private [sprint 1] (test: sh tools/backlog_sweep_test.sh buffer-blanks)
 - [ ] 1.5 Fix "Docs drift found by the periodic review at 8d8832f": the README prerequisites name node [sprint 1] (test: sh tools/backlog_sweep_test.sh readme-node)
 
