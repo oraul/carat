@@ -2379,6 +2379,7 @@ expect "backlog sweep: the bench-report group passes" 0 '^ok   backlog sweep: be
 expect "backlog sweep: the bench-scenarios group passes" 0 '^ok   backlog sweep: bench-scenarios$' sh "$here/backlog_sweep_test.sh" bench-scenarios
 expect "backlog sweep: the bench-budgets-empty group passes" 0 '^ok   backlog sweep: bench-budgets-empty$' sh "$here/backlog_sweep_test.sh" bench-budgets-empty
 expect "backlog sweep: the bench-tools-re group passes" 0 '^ok   backlog sweep: bench-tools-re$' sh "$here/backlog_sweep_test.sh" bench-tools-re
+expect "backlog sweep: the bench-budget-moved group passes" 0 '^ok   backlog sweep: bench-budget-moved$' sh "$here/backlog_sweep_test.sh" bench-budget-moved
 
 # The reading view sprint's wording test (tools/reading_mermaid_sprint_test.sh): an
 # unknown group is refused, and a directory without the sprint fails each group's cited text.
