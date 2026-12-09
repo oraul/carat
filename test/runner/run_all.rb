@@ -12,6 +12,7 @@ require_relative "../adapters_command_containers_missing"
 require_relative "../adapters_container_listing_deadline"
 require_relative "../adapters_depth_step"
 require_relative "../adapters_gateway_sync"
+require_relative "../adapters_gateway_candidates"
 require_relative "../adapters_popup_anchor"
 require_relative "../adapters_popup_flip"
 require_relative "../adapters_diagnostic_selection"
@@ -397,6 +398,7 @@ when "adapters_command_containers_missing" then AdaptersCommandContainersMissing
 when "adapters_container_listing_deadline" then AdaptersContainerListingDeadlineTest.main
 when "adapters_depth_step" then AdaptersDepthStepTest.main
 when "adapters_gateway_sync" then AdaptersGatewaySyncTest.main
+when "adapters_gateway_candidates" then AdaptersGatewayCandidatesTest.main
 when "adapters_popup_anchor" then AdaptersPopupAnchorTest.main
 when "adapters_popup_flip" then AdaptersPopupFlipTest.main
 when "adapters_diagnostic_selection" then AdaptersDiagnosticSelectionTest.main

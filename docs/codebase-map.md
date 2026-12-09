@@ -1433,6 +1433,7 @@ Rules: docs/conventions.md Testing.
 - `test/domain_reading_item_end.rb`
 - `test/domain_reading_item_fence.rb`
 - `test/adapters_gateway_sync.rb`
+- `test/adapters_gateway_candidates.rb`
 - `test/domain_file_uri.rb`
 
 ### Driver and port tests

@@ -368,7 +368,7 @@ module AdaptersServerCompletionsTest
     r = completing
     r.type("ifi")
     until_sent(r, "textDocument/completion", 20)
-    hostile = { "label" => "fi\e[31m\e]0;t\a" + ("l" * 5000), "kind" => 99, "detail" => "\e[2J" + ("d" * 500), "textEdit" => { "newText" => "fil\e[0m" + ("x" * 900) } }
+    hostile = { "label" => "fi\e[31m\e]0;t\a" + ("l" * 5000), "kind" => 99, "detail" => "\e[2J" + ("d" * 500), "textEdit" => { "newText" => "fil\e[0m" + ("x" * 900), "range" => { "start" => { "line" => 0, "character" => 0 }, "end" => { "line" => 0, "character" => 2 } } } }
     answer(r, 2, [hostile, { "kind" => 6 }, item("fit", 6)])
     r.wait
     menu = r.assembly.completion_menu
