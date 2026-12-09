@@ -266,10 +266,8 @@ module Carat
       # ones a shipped default or a plugin uses (KeymapNode#builtin).
       #: (Symbol, String, String, String, String, bool) -> String
       def bind_text(mode, keys, value, leader, owner, builtin)
-        parsed = KeyNotation.parse(keys, leader)
+        parsed = parse_keys(keys, leader)
         return parsed.error.to_s unless parsed.ok?
-        return "empty key" if parsed.codes.empty?
-        return "more than #{MAX_KEYS} keys" if parsed.codes.length > MAX_KEYS
         return "a completion binding takes one key" if mode == Mode::COMPLETION && parsed.codes.length > 1
         return "empty action" if value.empty?
         sequence = sequence_of(value, leader)
@@ -289,12 +287,21 @@ module Carat
       # nothing is bound, since add_scoped binds the line.
       #: (String, String, String) -> String
       def scoped_problem(keys, value, leader)
-        parsed = KeyNotation.parse(keys, leader)
+        parsed = parse_keys(keys, leader)
         return parsed.error.to_s unless parsed.ok?
-        return "empty key" if parsed.codes.empty?
-        return "more than #{MAX_KEYS} keys" if parsed.codes.length > MAX_KEYS
         return "empty action" if value.empty?
         sequence_of(value, leader).error.to_s
+      end
+
+      # The codes of keys in notation, or the problem of the keys: one that
+      # does not parse, no key at all, or more than MAX_KEYS.
+      #: (String, String) -> KeyNotation::Result
+      def parse_keys(keys, leader)
+        parsed = KeyNotation.parse(keys, leader)
+        return parsed unless parsed.ok?
+        return KeyNotation::Result.new(codes: [], error: "empty key") if parsed.codes.empty?
+        return KeyNotation::Result.new(codes: [], error: "more than #{MAX_KEYS} keys") if parsed.codes.length > MAX_KEYS
+        parsed
       end
 
       # The parse of a value that is a key sequence, <leader> expanded. An
@@ -327,10 +334,8 @@ module Carat
       def name_group(line, leader, owner)
         words = line.words
         return "#{line.key} takes keys and a name" unless words.length == 2
-        parsed = KeyNotation.parse(words[0].to_s, leader)
+        parsed = parse_keys(words[0].to_s, leader)
         return parsed.error.to_s unless parsed.ok?
-        return "empty key" if parsed.codes.empty?
-        return "more than #{MAX_KEYS} keys" if parsed.codes.length > MAX_KEYS
         key = group_key(parsed.codes)
         groups[key] = words[1].to_s
         group_owners[key] = owner
