@@ -451,11 +451,12 @@ module Carat
           t = 0
           while t < tabs.tab_count && !closed
             layout = tabs.tab_at(t).layout
+            lone = tabs.tab_at(t).lone_file_window?
             ids = layout.leaves
             i = 0
             while i < ids.length && !closed
               current = t == tabs.tab_index && ids[i] == tabs.tab.current
-              if !current && !lone_file_window?(tabs.tab_at(t)) && layout.window_at(ids[i]).buffer.equal?(target)
+              if !current && !lone && layout.window_at(ids[i]).buffer.equal?(target)
                 close_window(t, ids[i])
                 closed = true
               end
@@ -516,12 +517,6 @@ module Carat
           recent << path unless recent.include?(path)
           i += 1
         end
-      end
-
-      # Whether the tab page holds one file window beside side windows.
-      #: (TabPage) -> bool
-      def lone_file_window?(page)
-        page.file_window_count == 1 && page.layout.leaf_count > 1
       end
 
       private

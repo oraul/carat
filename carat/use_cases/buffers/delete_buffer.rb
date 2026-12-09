@@ -54,7 +54,7 @@ module Carat
       #: (Domain::Buffer, bool) -> void
       def close_windows(target, last)
         unless last
-          while @tabs.window.buffer.equal?(target) && @tabs.total_windows > 1 && !@buffers.lone_file_window?(@tabs.tab)
+          while @tabs.window.buffer.equal?(target) && @tabs.total_windows > 1 && !@tabs.tab.lone_file_window?
             @buffers.close_window(@tabs.tab_index, @tabs.tab.current)
           end
         end
