@@ -1953,7 +1953,7 @@ EOF
 chmod +x "$work/bin/fake-keys"
 printf 'a 10\nb 10\n' > "$work/budget/figures"
 printf 'a 30\nb 10\n' > "$work/budget/figures_a_high"
-printf 'lh-float 25.0\nfinder 376.0\npalette 280.5\ngrep 684.0\n' > "$work/budget/picker_figures"
+printf 'lh-float 25.0\nfinder 376.0\npalette 280.5\ngrep 684.0\ncmdline-tab 79.5\n' > "$work/budget/picker_figures"
 # The benchmark runner, found from the tools directory's parent.
 bench_sh=$(dirname "$here")/bench/run.sh
 # bench_run ARGS...: the runner over the fake at the keys make bench-budget
@@ -1977,7 +1977,7 @@ expect "bench/run.sh: the default scenarios hold the finder scenario" 0 "^finder
 expect "bench/run.sh: the default scenarios hold the palette scenario" 0 "^palette " bench_run
 # The maxima make bench-budget runs, read from its recipe without running it.
 picker_budgets=$(env -u MAKEFLAGS -u MFLAGS -u MAKELEVEL make -n -s --no-print-directory -C "$here/.." bench-budget 2> /dev/null | sed -n 's/.*--budgets "\([^"]*\)".*/\1/p')
-expect "make bench-budget: the recipe checks the float, finder, palette, grep, and reading maxima" 0 "^lh-float:[0-9]+ finder:[0-9]+ palette:[0-9]+ grep:[0-9]+ reading:[0-9]+$" echo "$picker_budgets"
+expect "make bench-budget: the recipe checks the float, finder, palette, grep, reading, and cmdline-tab maxima" 0 "^lh-float:[0-9]+ finder:[0-9]+ palette:[0-9]+ grep:[0-9]+ reading:[0-9]+ cmdline-tab:[0-9]+$" echo "$picker_budgets"
 # The figures the maxima were set from, in objects per key.
 FIGURES="$work/budget/picker_figures"
 expect "make bench-budget: the maxima pass the recorded figures" 0 "budget: palette allocates 280[.]5 objects" bench_run --budgets "$picker_budgets"
@@ -1986,6 +1986,7 @@ expect "make bench-budget: a doubled float figure fails" 1 "exceeded: lh-float a
 expect "make bench-budget: a doubled finder figure fails" 1 "exceeded: finder allocates 752[.]0 objects" bench_run --budgets "$picker_budgets"
 expect "make bench-budget: a doubled palette figure fails" 1 "exceeded: palette allocates 561[.]0 objects" bench_run --budgets "$picker_budgets"
 expect "make bench-budget: a doubled grep figure fails" 1 "exceeded: grep allocates 1368[.]0 objects" bench_run --budgets "$picker_budgets"
+expect "make bench-budget: a doubled cmdline-tab figure fails" 1 "exceeded: cmdline-tab allocates 159[.]0 objects" bench_run --budgets "$picker_budgets"
 MULT=1
 
 # The workflow (docs/workflow.md): its own tests run as one case here,
