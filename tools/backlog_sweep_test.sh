@@ -4,7 +4,7 @@
 # live entries fixed. tools/tools_test.sh runs every group as a case.
 # Usage: sh tools/backlog_sweep_test.sh [GROUP...]   with no group, every group runs;
 # groups: delivered-list, editor-state-comment, bin-requires, buffer-blanks, readme-node,
-# accounted-2, gateway-comments, gateway-tidy, gateway-split, accounted-3, slab-moved, diagnostics-moved, state-file-moved, image-viewer-deferred, copies-tab-width, copies-clamp, copies-digits, undo-redo-seq, accounted-4, types-rbs, spinel-moved, toolchain-clean, phony, build-bins, spinel-run, dev-compile, spinel-rev, snapshots-crash, doctor-tools, help-tools-test, makefile-comments, scenario-budgets, help-variables, checkout-config, bench-grep-once, cmdline-budget, openspec-deferred, makefile-backlog, accounted-5, architecture-floats, one-shot-capture, terminal-row, messages-moved, accounted-6, completion-lookup-once, hints-guard, named-bytes, step-clear-once, paste-replace-gap, accounted-7, gates-header, readerless-doc, constructor-exemption, stack-node, doctor-spinel-doctor, accounted-8, keymap-bind, keymap-private, keymap-one-parse, keymap-unbind-once, keymap-requires
+# accounted-2, gateway-comments, gateway-tidy, gateway-split, accounted-3, slab-moved, diagnostics-moved, state-file-moved, image-viewer-deferred, copies-tab-width, copies-clamp, copies-digits, undo-redo-seq, accounted-4, types-rbs, spinel-moved, toolchain-clean, phony, build-bins, spinel-run, dev-compile, spinel-rev, snapshots-crash, doctor-tools, help-tools-test, makefile-comments, scenario-budgets, help-variables, checkout-config, bench-grep-once, cmdline-budget, openspec-deferred, makefile-backlog, accounted-5, architecture-floats, one-shot-capture, terminal-row, messages-moved, accounted-6, completion-lookup-once, hints-guard, named-bytes, step-clear-once, paste-replace-gap, accounted-7, gates-header, readerless-doc, constructor-exemption, stack-node, doctor-spinel-doctor, accounted-8, keymap-bind, keymap-private, keymap-one-parse, keymap-unbind-once, keymap-requires, tidy-moved
 # Run from anywhere; paths come from this file's place and the groups read
 # this repository.
 set -u
@@ -910,7 +910,25 @@ group_keymap_requires() {
   has "keymap-requires: control_text.rb requires utf8" carat/domain/control_text.rb 'require_relative "utf8"'
 }
 
-groups=${*:-delivered-list editor-state-comment bin-requires buffer-blanks readme-node accounted-2 gateway-comments gateway-tidy gateway-split accounted-3 slab-moved diagnostics-moved state-file-moved image-viewer-deferred copies-tab-width copies-clamp copies-digits undo-redo-seq accounted-4 types-rbs spinel-moved toolchain-clean phony build-bins spinel-run dev-compile spinel-rev snapshots-crash doctor-tools help-tools-test makefile-comments scenario-budgets help-variables checkout-config bench-grep-once cmdline-budget openspec-deferred makefile-backlog accounted-5 architecture-floats one-shot-capture terminal-row messages-moved accounted-6 completion-lookup-once hints-guard named-bytes step-clear-once paste-replace-gap accounted-7 gates-header readerless-doc constructor-exemption stack-node doctor-spinel-doctor accounted-8 keymap-bind keymap-private keymap-one-parse keymap-unbind-once keymap-requires}
+# The parts of the sprint-14 tidy entry that name files outside the keymap
+# move to the backlog of each file, each with a Rechecked line: display_col
+# of the frame presenter, the class comments of the process runner, the
+# window requests, and the file requests, and the file requests' second
+# deadline spelled beside the process runner's. The format_docs.rb and
+# markdown_text.rb part is gone: FormatDocs takes a DocsSurface now.
+group_tidy_moved() {
+  h="Small surface and wording tidy of the sweep (sprint-14 sweep quality)"
+  moved "tidy-moved" docs/backlog/carat/adapters/frame_presenter.rb.md "$h"
+  has "tidy-moved: the frame presenter part names display_col" docs/backlog/carat/adapters/frame_presenter.rb.md '`display_col`'
+  moved "tidy-moved" docs/backlog/carat/drivers/process_runner.rb.md "$h"
+  has "tidy-moved: the process runner part names its class comment" docs/backlog/carat/drivers/process_runner.rb.md 'class comment'
+  moved "tidy-moved" docs/backlog/carat/use_cases/plugins/window_requests.rb.md "$h"
+  has "tidy-moved: the window requests part names its class comment" docs/backlog/carat/use_cases/plugins/window_requests.rb.md 'class comment'
+  moved "tidy-moved" docs/backlog/carat/use_cases/plugins/file_requests.rb.md "$h"
+  has "tidy-moved: the file requests part names the deadline" docs/backlog/carat/use_cases/plugins/file_requests.rb.md 'CAPTURE_SECONDS'
+}
+
+groups=${*:-delivered-list editor-state-comment bin-requires buffer-blanks readme-node accounted-2 gateway-comments gateway-tidy gateway-split accounted-3 slab-moved diagnostics-moved state-file-moved image-viewer-deferred copies-tab-width copies-clamp copies-digits undo-redo-seq accounted-4 types-rbs spinel-moved toolchain-clean phony build-bins spinel-run dev-compile spinel-rev snapshots-crash doctor-tools help-tools-test makefile-comments scenario-budgets help-variables checkout-config bench-grep-once cmdline-budget openspec-deferred makefile-backlog accounted-5 architecture-floats one-shot-capture terminal-row messages-moved accounted-6 completion-lookup-once hints-guard named-bytes step-clear-once paste-replace-gap accounted-7 gates-header readerless-doc constructor-exemption stack-node doctor-spinel-doctor accounted-8 keymap-bind keymap-private keymap-one-parse keymap-unbind-once keymap-requires tidy-moved}
 for g in $groups; do
   case $g in
     delivered-list) group_delivered_list ;;
@@ -974,6 +992,7 @@ for g in $groups; do
     keymap-one-parse) group_keymap_one_parse ;;
     keymap-unbind-once) group_keymap_unbind_once ;;
     keymap-requires) group_keymap_requires ;;
+    tidy-moved) group_tidy_moved ;;
     *) echo "unknown group: $g"; exit 2 ;;
   esac
 done

@@ -2358,6 +2358,7 @@ expect "backlog sweep: the keymap-private group passes" 0 '^ok   backlog sweep: 
 expect "backlog sweep: the keymap-one-parse group passes" 0 '^ok   backlog sweep: keymap-one-parse$' sh "$here/backlog_sweep_test.sh" keymap-one-parse
 expect "backlog sweep: the keymap-unbind-once group passes" 0 '^ok   backlog sweep: keymap-unbind-once$' sh "$here/backlog_sweep_test.sh" keymap-unbind-once
 expect "backlog sweep: the keymap-requires group passes" 0 '^ok   backlog sweep: keymap-requires$' sh "$here/backlog_sweep_test.sh" keymap-requires
+expect "backlog sweep: the tidy-moved group passes" 0 '^ok   backlog sweep: tidy-moved$' sh "$here/backlog_sweep_test.sh" tidy-moved
 
 # The reading view sprint's wording test (tools/reading_mermaid_sprint_test.sh): an
 # unknown group is refused, and a directory without the sprint fails each group's cited text.
