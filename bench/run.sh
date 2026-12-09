@@ -10,7 +10,8 @@
 # every collection full, so the live heap the benchmark reads after
 # GC.start is exact.
 #
-# Usage: bench/run.sh [SCENARIO...]       every scenario when none is named
+# Usage: bench/run.sh [SCENARIO...]       every scenario when none is named,
+#                                         as the program lists them (--list)
 #        bench/run.sh --budget SCENARIO MAX
 #                                         fail unless SCENARIO allocates
 #                                         fewer than MAX objects per key
@@ -92,7 +93,11 @@ if [ "${1:-}" = "--budget" ]; then
 fi
 
 if [ $# -eq 0 ]; then
-  set -- lh j insert lh-noguides j-noguides insert-noguides w ddp lh-utf8 j-utf8 long-ascii long-utf8 lh-explorer lh-float j-explorer undo undo-line r dot-r dd dot-dd ciw dot-ciw memory memory-10k lh-ruby j-ruby insert-ruby heredoc-ruby string-ruby quote-ruby open-plain open-ruby G-ruby finder palette reading
+  set -- $("$BIN" --list)
+  if [ $# -eq 0 ]; then
+    echo "bench/run.sh: $BIN lists no scenario" >&2
+    exit 2
+  fi
 fi
 for scenario in "$@"; do
   case "$scenario" in

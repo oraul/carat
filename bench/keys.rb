@@ -22,8 +22,10 @@
 #
 # Usage: keys SCENARIO [KEYS [LINES]]. SCENARIO is one of the names in
 # SCENARIOS below or "all"; KEYS overrides the number of keys typed and
-# LINES the size of the file. bench/run.sh adds allocations per key with
-# Spinel's SPINEL_ALLOC_REPORT and is what make bench runs.
+# LINES the size of the file. keys --list prints the names of SCENARIOS,
+# one a line, which bench/run.sh runs when none is named. bench/run.sh
+# adds allocations per key with Spinel's SPINEL_ALLOC_REPORT and is what
+# make bench runs.
 require_relative "../carat/test_support"
 
 # A terminal that keeps nothing: a scripted key queue and a byte count.
@@ -391,6 +393,14 @@ def run(scenario, count, size)
 end
 
 which = ARGV.length > 0 ? ARGV[0] : "all"
+if which == "--list"
+  i = 0
+  while i < SCENARIOS.length
+    puts SCENARIOS[i][0].to_s
+    i += 1
+  end
+  exit 0
+end
 count = ARGV.length > 1 ? ARGV[1].to_i : 0
 size = ARGV.length > 2 ? ARGV[2].to_i : 0
 found = false

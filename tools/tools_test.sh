@@ -1943,6 +1943,10 @@ expect "spinel warnings: the wrapper keeps spinel's status and logs its warnings
 mkdir -p "$work/budget"
 cat > "$work/bin/fake-keys" <<'EOF'
 #!/bin/sh
+if [ "${1:-}" = "--list" ]; then
+  printf 'lh\nlh-float\nfinder\npalette\n'
+  exit 0
+fi
 if [ -n "${SPINEL_ALLOC_REPORT:-}" ]; then
   awk -v s="$1" -v k="${2:-0}" -v m="${FAKE_MULT:-1}" -v f="${FAKE_FIGURES:-/dev/null}" '
     BEGIN { per = 10; while ((getline line < f) > 0) { split(line, a, " "); if (a[1] == s) per = a[2] }
