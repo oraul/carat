@@ -44,7 +44,8 @@ ok   a flat answer shows the symbols spanning the cursor row in its order
 ok   names lose their controls and are cut to 40 bytes, a bad item is skipped but its children kept, and 500 symbols are kept
 ok   symbols nested deeper than 8 levels are not read
 ok   stop forgets the symbol request in flight
+ok   after a crash and :LspStart the new server is asked for the outline
 ok   a restart drops the held symbols and the winbar shows the path
 ok   the restarted server is asked for the same text once it is ready
 ok   A restart keeps the new outline: the old server's late answer changes nothing
-editor_breadcrumbs: 49 passed, 0 failed
+editor_breadcrumbs: 50 passed, 0 failed

@@ -245,7 +245,6 @@ module Carat
       # @rbs state: Domain::EditorState
       def restart(state)
         stop
-        @symbols.forget
         i = 0
         while i < @servers.length
           clear_shown(server_at(i).language)
@@ -582,7 +581,7 @@ module Carat
         @signature.languages.delete(language)
         @signature.sent_id = 0 if @signature.language == language
         @symbols.languages.delete(language)
-        @symbols.sent_id = 0 if @symbols.language == language
+        @symbols.forget if @symbols.language == language
       end
 
       # The completion part of forget_server: the resolvers and the
@@ -1006,7 +1005,7 @@ module Carat
           return
         end
         tab = state.tab
-        return unless tab.winbar?(state.options.breadcrumbs)
+        return unless tab.winbar?(state.options.breadcrumbs) && tab.layout_window.winbar
         buffer = tab.layout_window.buffer
         return if ask.asked?(buffer.id, buffer.changes, buffer.closed_count)
         server = opened_server(buffer)
