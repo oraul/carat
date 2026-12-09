@@ -4,7 +4,7 @@
 # live entries fixed. tools/tools_test.sh runs every group as a case.
 # Usage: sh tools/backlog_sweep_test.sh [GROUP...]   with no group, every group runs;
 # groups: delivered-list, editor-state-comment, bin-requires, buffer-blanks, readme-node,
-# accounted-2, gateway-comments, gateway-tidy, gateway-split, accounted-3, slab-moved, diagnostics-moved, state-file-moved, image-viewer-deferred, copies-tab-width, copies-clamp, copies-digits, undo-redo-seq, accounted-4, types-rbs, spinel-moved, toolchain-clean, phony, build-bins, spinel-run, dev-compile, spinel-rev, snapshots-crash, doctor-tools, help-tools-test, makefile-comments, scenario-budgets, help-variables, checkout-config, bench-grep-once, cmdline-budget, openspec-deferred, makefile-backlog, accounted-5, architecture-floats, one-shot-capture, terminal-row, messages-moved, accounted-6, completion-lookup-once, hints-guard, named-bytes, step-clear-once, paste-replace-gap, accounted-7, gates-header, readerless-doc, constructor-exemption, stack-node, doctor-spinel-doctor, accounted-8, keymap-bind, keymap-private, keymap-one-parse, keymap-unbind-once, keymap-requires, tidy-moved, accounted-9, buffer-list-dead, buffer-list-flag, buffer-list-step, buffer-list-comments, buffer-list-first-last, buffer-list-reuse, buffer-list-jump, buffer-list-withdraw, buffer-list-slots, buffer-list-private, accounted-10, bench-report, bench-scenarios, bench-budgets-empty, bench-tools-re, bench-budget-moved, gateway-class-end
+# accounted-2, gateway-comments, gateway-tidy, gateway-split, accounted-3, slab-moved, diagnostics-moved, state-file-moved, image-viewer-deferred, copies-tab-width, copies-clamp, copies-digits, undo-redo-seq, accounted-4, types-rbs, spinel-moved, toolchain-clean, phony, build-bins, spinel-run, dev-compile, spinel-rev, snapshots-crash, doctor-tools, help-tools-test, makefile-comments, scenario-budgets, help-variables, checkout-config, bench-grep-once, cmdline-budget, openspec-deferred, makefile-backlog, accounted-5, architecture-floats, one-shot-capture, terminal-row, messages-moved, accounted-6, completion-lookup-once, hints-guard, named-bytes, step-clear-once, paste-replace-gap, accounted-7, gates-header, readerless-doc, constructor-exemption, stack-node, doctor-spinel-doctor, accounted-8, keymap-bind, keymap-private, keymap-one-parse, keymap-unbind-once, keymap-requires, tidy-moved, accounted-9, buffer-list-dead, buffer-list-flag, buffer-list-step, buffer-list-comments, buffer-list-first-last, buffer-list-reuse, buffer-list-jump, buffer-list-withdraw, buffer-list-slots, buffer-list-private, accounted-10, bench-report, bench-scenarios, bench-budgets-empty, bench-tools-re, bench-budget-moved, gateway-class-end, clean-refuse
 # Run from anywhere; paths come from this file's place and the groups read
 # this repository.
 set -u
@@ -313,7 +313,7 @@ group_spinel_moved() {
 group_toolchain_clean() {
   recipe=$(env -u MAKEFLAGS -u MFLAGS -u MAKELEVEL make -n --no-print-directory toolchain-clean SPINEL_SRC=/nope/src PREFIX=/nope/prefix 2>&1)
   case $recipe in
-    'rm -rf "/nope/src" "/nope/prefix"') ;;
+    *'rm -rf "/nope/src" "/nope/prefix"') ;;
     *) echo "FAIL toolchain-clean (the recipe is not rm -rf of SPINEL_SRC and PREFIX: $recipe)"; fail=1 ;;
   esac
   help=$(env -u MAKEFLAGS -u MFLAGS -u MAKELEVEL make --no-print-directory help 2>&1 | grep '^  toolchain-clean')
@@ -1280,7 +1280,39 @@ group_gateway_class_end() {
   fi
 }
 
-groups=${*:-delivered-list editor-state-comment bin-requires buffer-blanks readme-node accounted-2 gateway-comments gateway-tidy gateway-split accounted-3 slab-moved diagnostics-moved state-file-moved image-viewer-deferred copies-tab-width copies-clamp copies-digits undo-redo-seq accounted-4 types-rbs spinel-moved toolchain-clean phony build-bins spinel-run dev-compile spinel-rev snapshots-crash doctor-tools help-tools-test makefile-comments scenario-budgets help-variables checkout-config bench-grep-once cmdline-budget openspec-deferred makefile-backlog accounted-5 architecture-floats one-shot-capture terminal-row messages-moved accounted-6 completion-lookup-once hints-guard named-bytes step-clear-once paste-replace-gap accounted-7 gates-header readerless-doc constructor-exemption stack-node doctor-spinel-doctor accounted-8 keymap-bind keymap-private keymap-one-parse keymap-unbind-once keymap-requires tidy-moved accounted-9 buffer-list-dead buffer-list-flag buffer-list-step buffer-list-comments buffer-list-first-last buffer-list-reuse buffer-list-jump buffer-list-withdraw buffer-list-slots buffer-list-private accounted-10 bench-report bench-scenarios bench-budgets-empty bench-tools-re bench-budget-moved gateway-class-end}
+# toolchain-clean removes SPINEL_SRC and PREFIX only under tmp/ of the
+# repository: a directory elsewhere (PREFIX=$HOME/.local) is refused with a
+# non-zero exit and stays, one under tmp/ is removed (the review of round 1.2).
+group_clean_refuse() {
+  top=$(pwd)
+  outside=$(mktemp -d "${TMPDIR:-/tmp}/carat-clean-refuse.XXXXXX")
+  mkdir "$outside/src" "$outside/prefix"
+  : > "$outside/prefix/keep"
+  out=$(env -u MAKEFLAGS -u MFLAGS -u MAKELEVEL make --no-print-directory toolchain-clean SPINEL_SRC="$outside/src" PREFIX="$outside/prefix" 2>&1)
+  status=$?
+  if [ "$status" -eq 0 ] || [ ! -f "$outside/prefix/keep" ] || [ ! -d "$outside/src" ]; then
+    echo "FAIL clean-refuse (a PREFIX outside tmp/ was not refused: status $status, $out)"
+    fail=1
+  fi
+  case $out in
+    *'not under'*) ;;
+    *) echo "FAIL clean-refuse (the refusal does not say the directory is not under tmp/: $out)"; fail=1 ;;
+  esac
+  rm -rf "$outside"
+  mkdir -p "$top/tmp/.clean-refuse-src" "$top/tmp/.clean-refuse-prefix"
+  env -u MAKEFLAGS -u MFLAGS -u MAKELEVEL make --no-print-directory toolchain-clean SPINEL_SRC="$top/tmp/.clean-refuse-src" PREFIX="$top/tmp/.clean-refuse-prefix" > /dev/null 2>&1
+  if [ -d "$top/tmp/.clean-refuse-src" ] || [ -d "$top/tmp/.clean-refuse-prefix" ]; then
+    echo "FAIL clean-refuse (directories under tmp/ were not removed)"
+    rm -rf "$top/tmp/.clean-refuse-src" "$top/tmp/.clean-refuse-prefix"
+    fail=1
+  fi
+  if env -u MAKEFLAGS -u MFLAGS -u MAKELEVEL make --no-print-directory toolchain-clean SPINEL_SRC="$top/tmp/../x" PREFIX="$top/tmp/.toolchain" > /dev/null 2>&1; then
+    echo "FAIL clean-refuse (a SPINEL_SRC with .. was not refused)"
+    fail=1
+  fi
+}
+
+groups=${*:-delivered-list editor-state-comment bin-requires buffer-blanks readme-node accounted-2 gateway-comments gateway-tidy gateway-split accounted-3 slab-moved diagnostics-moved state-file-moved image-viewer-deferred copies-tab-width copies-clamp copies-digits undo-redo-seq accounted-4 types-rbs spinel-moved toolchain-clean phony build-bins spinel-run dev-compile spinel-rev snapshots-crash doctor-tools help-tools-test makefile-comments scenario-budgets help-variables checkout-config bench-grep-once cmdline-budget openspec-deferred makefile-backlog accounted-5 architecture-floats one-shot-capture terminal-row messages-moved accounted-6 completion-lookup-once hints-guard named-bytes step-clear-once paste-replace-gap accounted-7 gates-header readerless-doc constructor-exemption stack-node doctor-spinel-doctor accounted-8 keymap-bind keymap-private keymap-one-parse keymap-unbind-once keymap-requires tidy-moved accounted-9 buffer-list-dead buffer-list-flag buffer-list-step buffer-list-comments buffer-list-first-last buffer-list-reuse buffer-list-jump buffer-list-withdraw buffer-list-slots buffer-list-private accounted-10 bench-report bench-scenarios bench-budgets-empty bench-tools-re bench-budget-moved gateway-class-end clean-refuse}
 for g in $groups; do
   case $g in
     delivered-list) group_delivered_list ;;
@@ -1363,6 +1395,7 @@ for g in $groups; do
     bench-tools-re) group_bench_tools_re ;;
     bench-budget-moved) group_bench_budget_moved ;;
     gateway-class-end) group_gateway_class_end ;;
+    clean-refuse) group_clean_refuse ;;
     *) echo "unknown group: $g"; exit 2 ;;
   esac
 done
