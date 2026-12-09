@@ -153,7 +153,8 @@ module Carat
 
       # Applies one keymap line for the owner and returns its problem, ""
       # when it bound or was a good leader line. Only the configuration
-      # (owner "") may set the leader; with check, an action name known
+      # (owner "") may set the leader, a keymap.pick line, or a
+      # keymap.reading line; with check, an action name known
       # does not hold is refused. builtin says the line is not the
       # user's or a project's: a shipped default or a plugin's, whose
       # prefixes wait without a time limit.
@@ -167,6 +168,7 @@ module Carat
         end
         return name_group(line, leader, owner) if name == Config::GROUP
         scoped = name == PICK || name == READING
+        return "a plugin cannot set keymap.#{name}" if scoped && !owner.empty?
         mode = scoped ? Mode::NORMAL : Mode.from_name(name)
         return "unknown mode #{name}" if mode.nil?
         return "#{line.key} takes keys and an action" unless words.length == 2

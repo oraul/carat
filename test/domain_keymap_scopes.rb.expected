@@ -1,3 +1,4 @@
-ok   an empty line has no characters
-ok   a word counts its characters
-domain_keymap_scopes: 2 passed, 0 failed
+ok   a plugin's keymap.pick and keymap.reading lines are refused with their line
+ok   a plugin's keymap.normal line still binds
+ok   the configuration's keymap.pick and keymap.reading lines are not refused
+domain_keymap_scopes: 3 passed, 0 failed
