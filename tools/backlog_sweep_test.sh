@@ -4,7 +4,7 @@
 # live entries fixed. tools/tools_test.sh runs every group as a case.
 # Usage: sh tools/backlog_sweep_test.sh [GROUP...]   with no group, every group runs;
 # groups: delivered-list, editor-state-comment, bin-requires, buffer-blanks, readme-node,
-# accounted-2, gateway-comments, gateway-tidy, gateway-split, accounted-3, slab-moved, diagnostics-moved, state-file-moved, image-viewer-deferred, copies-tab-width, copies-clamp, copies-digits, undo-redo-seq, accounted-4, types-rbs, spinel-moved, toolchain-clean, phony, build-bins, spinel-run, dev-compile, spinel-rev, snapshots-crash, doctor-tools, help-tools-test, makefile-comments, scenario-budgets, help-variables, checkout-config, bench-grep-once, cmdline-budget, openspec-deferred, makefile-backlog, accounted-5, architecture-floats, one-shot-capture, terminal-row, messages-moved, accounted-6, completion-lookup-once, hints-guard, named-bytes, step-clear-once, paste-replace-gap, accounted-7, gates-header, readerless-doc, constructor-exemption, stack-node, doctor-spinel-doctor, accounted-8, keymap-bind
+# accounted-2, gateway-comments, gateway-tidy, gateway-split, accounted-3, slab-moved, diagnostics-moved, state-file-moved, image-viewer-deferred, copies-tab-width, copies-clamp, copies-digits, undo-redo-seq, accounted-4, types-rbs, spinel-moved, toolchain-clean, phony, build-bins, spinel-run, dev-compile, spinel-rev, snapshots-crash, doctor-tools, help-tools-test, makefile-comments, scenario-budgets, help-variables, checkout-config, bench-grep-once, cmdline-budget, openspec-deferred, makefile-backlog, accounted-5, architecture-floats, one-shot-capture, terminal-row, messages-moved, accounted-6, completion-lookup-once, hints-guard, named-bytes, step-clear-once, paste-replace-gap, accounted-7, gates-header, readerless-doc, constructor-exemption, stack-node, doctor-spinel-doctor, accounted-8, keymap-bind, keymap-private
 # Run from anywhere; paths come from this file's place and the groups read
 # this repository.
 set -u
@@ -841,7 +841,23 @@ group_keymap_bind() {
   has "keymap-bind: bind_owned stays" "$f" 'def bind_owned(mode, codes, value, owner, builtin)'
 }
 
-groups=${*:-delivered-list editor-state-comment bin-requires buffer-blanks readme-node accounted-2 gateway-comments gateway-tidy gateway-split accounted-3 slab-moved diagnostics-moved state-file-moved image-viewer-deferred copies-tab-width copies-clamp copies-digits undo-redo-seq accounted-4 types-rbs spinel-moved toolchain-clean phony build-bins spinel-run dev-compile spinel-rev snapshots-crash doctor-tools help-tools-test makefile-comments scenario-budgets help-variables checkout-config bench-grep-once cmdline-budget openspec-deferred makefile-backlog accounted-5 architecture-floats one-shot-capture terminal-row messages-moved accounted-6 completion-lookup-once hints-guard named-bytes step-clear-once paste-replace-gap accounted-7 gates-header readerless-doc constructor-exemption stack-node doctor-spinel-doctor accounted-8 keymap-bind}
+# Keymap's apply, bind_text, and holder_of are called by the keymap's own
+# methods alone (add_scoped binds the scoped lines through bind_text), so
+# each is defined below private, and no test reads holder_of.
+group_keymap_private() {
+  f=carat/domain/keymap.rb
+  below=$(grep -n '^      private$' "$f" | head -n 1 | cut -d: -f1)
+  for m in apply bind_text holder_of; do
+    at=$(grep -n "^      def $m(" "$f" | head -n 1 | cut -d: -f1)
+    if [ -z "$at" ] || [ -z "$below" ] || [ "$at" -lt "$below" ]; then
+      echo "FAIL keymap-private: $m is not defined below private in $f"
+      fail=1
+    fi
+  done
+  lacks "keymap-private: no test calls holder_of" test/domain_keymap.rb '.holder_of('
+}
+
+groups=${*:-delivered-list editor-state-comment bin-requires buffer-blanks readme-node accounted-2 gateway-comments gateway-tidy gateway-split accounted-3 slab-moved diagnostics-moved state-file-moved image-viewer-deferred copies-tab-width copies-clamp copies-digits undo-redo-seq accounted-4 types-rbs spinel-moved toolchain-clean phony build-bins spinel-run dev-compile spinel-rev snapshots-crash doctor-tools help-tools-test makefile-comments scenario-budgets help-variables checkout-config bench-grep-once cmdline-budget openspec-deferred makefile-backlog accounted-5 architecture-floats one-shot-capture terminal-row messages-moved accounted-6 completion-lookup-once hints-guard named-bytes step-clear-once paste-replace-gap accounted-7 gates-header readerless-doc constructor-exemption stack-node doctor-spinel-doctor accounted-8 keymap-bind keymap-private}
 for g in $groups; do
   case $g in
     delivered-list) group_delivered_list ;;
@@ -901,6 +917,7 @@ for g in $groups; do
     doctor-spinel-doctor) group_doctor_spinel_doctor ;;
     accounted-8) group_accounted_8 ;;
     keymap-bind) group_keymap_bind ;;
+    keymap-private) group_keymap_private ;;
     *) echo "unknown group: $g"; exit 2 ;;
   esac
 done

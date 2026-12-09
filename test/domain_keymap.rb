@@ -176,7 +176,7 @@ module DomainKeymapTest
     owned = D::Keymap.new
     owned.add_lines(["keymap.normal <leader>pp plugin.probe.go", "keymap.normal <leader>pq plugin.probe.quit"], " ", "probe")
     owned.add_lines(["keymap.normal <leader>pp plugin.other.go", "keymap.normal <leader>oo plugin.other.go"], " ", "other")
-    t.assert_equal([["normal.<leader>pp is already bound by plugin probe"], "plugin.probe.go", "probe"], [owned.conflicts, owned.lookup(:normal, codes("<leader>pp")).value, owned.holder_of(:normal, codes("<leader>pp"))], "a second plugin's binding of held keys is refused and recorded")
+    t.assert_equal([["normal.<leader>pp is already bound by plugin probe"], "plugin.probe.go"], [owned.conflicts, owned.lookup(:normal, codes("<leader>pp")).value], "a second plugin's binding of held keys is refused and recorded")
     owned.remove_owner("probe")
     t.assert_equal([:none, :none, :match], [owned.lookup(:normal, codes("<leader>pp")).kind, owned.lookup(:normal, codes("<leader>p")).kind, owned.lookup(:normal, codes("<leader>oo")).kind], "removing an owner drops its bindings and the prefixes left empty, and keeps the others")
     owned.add_lines(["keymap.normal <leader>oo cursor.down"], " ", "")
