@@ -450,3 +450,7 @@
 - [x] 12.13 clean-refuse removes the real tmp/.toolchain of the checkout when its guard fails (finding: clean-refuse removes the real tmp/.toolchain of the checkout when its guard fails) [review] (test: sh tools/backlog_sweep_test.sh clean-refuse-scratch)
 - [x] 12.14 A key-sequence value with an Alt-less-than key is stored in a spelling the replay cannot parse (finding: A key-sequence value with an Alt-less-than key is stored in a spelling the replay cannot parse) [review] (test: make test-one T=test/domain_keymap_alt_lt.rb)
 - [x] 12.15 The groups list in the usage header omits archived-paths and clean-refuse-scratch (finding: The groups list in the usage header omits archived-paths and clean-refuse-scratch) [review] (test: sh tools/backlog_sweep_test.sh usage-groups)
+
+## 13. Verify fix after merging main
+
+- [x] 13.1 Move the entries added to sweep eight's backlog files into its sprint file [sprint 1] (test: sh tools/workflow_test.sh v1_records)

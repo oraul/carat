@@ -232,15 +232,17 @@ group_slab_moved() {
   moved "slab-moved" docs/backlog/docs/spinel-notes.md.md "Spinel's slab release stalls keys on transparent huge pages"
 }
 
-# The diagnostics display entry moves to the backlog of carat/domain/diagnostic.rb.
+# The diagnostics display entry moves to the backlog of carat/domain/diagnostic.rb,
+# which sweep eight's sprint file holds now (its task 3).
 group_diagnostics_moved() {
-  moved "diagnostics-moved" docs/backlog/carat/domain/diagnostic.rb.md "The diagnostics display leaves out navigation, the full text, and colors"
+  moved "diagnostics-moved" docs/sprints/sprint.20261209T055814Z.md "The diagnostics display leaves out navigation, the full text, and colors"
 }
 
 # The state file entry moves to the backlog of carat/adapters/editor_assembly.rb,
-# whose save_recent_files writes it.
+# whose save_recent_files writes it; sweep eight's sprint file holds it now (its
+# task 4).
 group_state_file_moved() {
-  moved "state-file-moved" docs/backlog/carat/adapters/editor_assembly.rb.md "The state file is written through a link and without a lock"
+  moved "state-file-moved" docs/sprints/sprint.20261209T055814Z.md "The state file is written through a link and without a lock"
 }
 
 # The image-viewer entry, a question and no defect, moves to docs/sprints/deferred.md
@@ -928,15 +930,17 @@ group_keymap_requires() {
 # of the frame presenter, the class comments of the process runner, the
 # window requests, and the file requests, and the file requests' second
 # deadline spelled beside the process runner's. The format_docs.rb and
-# markdown_text.rb part is gone: FormatDocs takes a DocsSurface now.
+# markdown_text.rb part is gone: FormatDocs takes a DocsSurface now. Sweep
+# eight's sprint file holds the frame presenter's and the window requests'
+# parts now (its tasks 5 and 15).
 group_tidy_moved() {
   h="Small surface and wording tidy of the sweep (sprint-14 sweep quality)"
-  moved "tidy-moved" docs/backlog/carat/adapters/frame_presenter.rb.md "$h"
-  has "tidy-moved: the frame presenter part names display_col" docs/backlog/carat/adapters/frame_presenter.rb.md '`display_col`'
+  moved "tidy-moved" docs/sprints/sprint.20261209T055814Z.md "$h"
+  has "tidy-moved: the frame presenter part names display_col" docs/sprints/sprint.20261209T055814Z.md '`display_col`'
   moved "tidy-moved" docs/backlog/carat/drivers/process_runner.rb.md "$h"
   has "tidy-moved: the process runner part names its class comment" docs/backlog/carat/drivers/process_runner.rb.md 'class comment'
-  moved "tidy-moved" docs/backlog/carat/use_cases/plugins/window_requests.rb.md "$h"
-  has "tidy-moved: the window requests part names its class comment" docs/backlog/carat/use_cases/plugins/window_requests.rb.md 'class comment'
+  moved "tidy-moved" docs/sprints/sprint.20261209T055814Z.md "$h"
+  has "tidy-moved: the window requests part names its class comment" docs/sprints/sprint.20261209T055814Z.md 'class comment'
   moved "tidy-moved" docs/backlog/carat/use_cases/plugins/file_requests.rb.md "$h"
   has "tidy-moved: the file requests part names the deadline" docs/backlog/carat/use_cases/plugins/file_requests.rb.md 'CAPTURE_SECONDS'
 }
