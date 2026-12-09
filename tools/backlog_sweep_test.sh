@@ -4,7 +4,7 @@
 # live entries fixed. tools/tools_test.sh runs every group as a case.
 # Usage: sh tools/backlog_sweep_test.sh [GROUP...]   with no group, every group runs;
 # groups: delivered-list, editor-state-comment, bin-requires, buffer-blanks, readme-node,
-# accounted-2, gateway-comments, gateway-tidy, gateway-split, accounted-3, slab-moved, diagnostics-moved, state-file-moved, image-viewer-deferred, copies-tab-width, copies-clamp, copies-digits, undo-redo-seq, accounted-4, types-rbs, spinel-moved, toolchain-clean, phony, build-bins, spinel-run, dev-compile, spinel-rev, snapshots-crash, doctor-tools, help-tools-test, makefile-comments, scenario-budgets, help-variables, checkout-config, bench-grep-once, cmdline-budget, openspec-deferred, makefile-backlog, accounted-5, architecture-floats, one-shot-capture, terminal-row, messages-moved, accounted-6, completion-lookup-once, hints-guard, named-bytes, step-clear-once, paste-replace-gap, accounted-7, gates-header, readerless-doc, constructor-exemption, stack-node, doctor-spinel-doctor, accounted-8, keymap-bind, keymap-private, keymap-one-parse, keymap-unbind-once, keymap-requires, tidy-moved, accounted-9
+# accounted-2, gateway-comments, gateway-tidy, gateway-split, accounted-3, slab-moved, diagnostics-moved, state-file-moved, image-viewer-deferred, copies-tab-width, copies-clamp, copies-digits, undo-redo-seq, accounted-4, types-rbs, spinel-moved, toolchain-clean, phony, build-bins, spinel-run, dev-compile, spinel-rev, snapshots-crash, doctor-tools, help-tools-test, makefile-comments, scenario-budgets, help-variables, checkout-config, bench-grep-once, cmdline-budget, openspec-deferred, makefile-backlog, accounted-5, architecture-floats, one-shot-capture, terminal-row, messages-moved, accounted-6, completion-lookup-once, hints-guard, named-bytes, step-clear-once, paste-replace-gap, accounted-7, gates-header, readerless-doc, constructor-exemption, stack-node, doctor-spinel-doctor, accounted-8, keymap-bind, keymap-private, keymap-one-parse, keymap-unbind-once, keymap-requires, tidy-moved, accounted-9, buffer-list-dead
 # Run from anywhere; paths come from this file's place and the groups read
 # this repository.
 set -u
@@ -930,7 +930,20 @@ group_tidy_moved() {
 
 group_accounted_9() { accounted 9; }
 
-groups=${*:-delivered-list editor-state-comment bin-requires buffer-blanks readme-node accounted-2 gateway-comments gateway-tidy gateway-split accounted-3 slab-moved diagnostics-moved state-file-moved image-viewer-deferred copies-tab-width copies-clamp copies-digits undo-redo-seq accounted-4 types-rbs spinel-moved toolchain-clean phony build-bins spinel-run dev-compile spinel-rev snapshots-crash doctor-tools help-tools-test makefile-comments scenario-budgets help-variables checkout-config bench-grep-once cmdline-budget openspec-deferred makefile-backlog accounted-5 architecture-floats one-shot-capture terminal-row messages-moved accounted-6 completion-lookup-once hints-guard named-bytes step-clear-once paste-replace-gap accounted-7 gates-header readerless-doc constructor-exemption stack-node doctor-spinel-doctor accounted-8 keymap-bind keymap-private keymap-one-parse keymap-unbind-once keymap-requires tidy-moved accounted-9}
+# any_modified? and number_of have no production caller (Quit and QuitAll
+# ask first_unsaved, and a list position is no buffer number), so both go
+# with their signatures, and the tests ask modified_buffer.nil? instead.
+group_buffer_list_dead() {
+  f=carat/domain/buffer_list.rb
+  lacks "buffer-list-dead: BufferList holds no any_modified?" "$f" 'def any_modified?'
+  lacks "buffer-list-dead: BufferList holds no number_of" "$f" 'def number_of(target)'
+  for t in test/domain_buffer_list.rb test/editor_tabs.rb test/editor_cmdline.rb; do
+    lacks "buffer-list-dead: $t does not call any_modified?" "$t" 'any_modified?'
+  done
+  lacks "buffer-list-dead: test/domain_buffer_list.rb does not call number_of" test/domain_buffer_list.rb 'number_of('
+}
+
+groups=${*:-delivered-list editor-state-comment bin-requires buffer-blanks readme-node accounted-2 gateway-comments gateway-tidy gateway-split accounted-3 slab-moved diagnostics-moved state-file-moved image-viewer-deferred copies-tab-width copies-clamp copies-digits undo-redo-seq accounted-4 types-rbs spinel-moved toolchain-clean phony build-bins spinel-run dev-compile spinel-rev snapshots-crash doctor-tools help-tools-test makefile-comments scenario-budgets help-variables checkout-config bench-grep-once cmdline-budget openspec-deferred makefile-backlog accounted-5 architecture-floats one-shot-capture terminal-row messages-moved accounted-6 completion-lookup-once hints-guard named-bytes step-clear-once paste-replace-gap accounted-7 gates-header readerless-doc constructor-exemption stack-node doctor-spinel-doctor accounted-8 keymap-bind keymap-private keymap-one-parse keymap-unbind-once keymap-requires tidy-moved accounted-9 buffer-list-dead}
 for g in $groups; do
   case $g in
     delivered-list) group_delivered_list ;;
@@ -996,6 +1009,7 @@ for g in $groups; do
     keymap-requires) group_keymap_requires ;;
     tidy-moved) group_tidy_moved ;;
     accounted-9) group_accounted_9 ;;
+    buffer-list-dead) group_buffer_list_dead ;;
     *) echo "unknown group: $g"; exit 2 ;;
   esac
 done
