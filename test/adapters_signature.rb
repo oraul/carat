@@ -91,7 +91,7 @@ module AdaptersSignatureTest
     messages = Carat::Doubles::MemoryQueue.new
     completions = Carat::Adapters::ServerCompletions.new
     config = Carat::Doubles::FixedConfig.new(value: Carat::Doubles::FixedConfig.with_user("language.trusted_roots /project\noption.icons ascii\n"))
-    assembly = Carat::Adapters::EditorAssembly.new(terminal: terminal, clock: clock, files: files, config: config, processes: processes, messages: messages, completions: completions, tasks: Carat::Doubles::ManualAsync.new, plugin_list: [])
+    assembly = Carat::Adapters::EditorAssembly.new(terminal: terminal, clock: clock, files: files, config: config, processes: processes, messages: messages, completions: completions, tasks: Carat::Doubles::ManualAsync.new, containers: Carat::Doubles::FakeContainers.new(tasks: Carat::Doubles::ManualAsync.new), plugin_list: [])
     r = Rig.new(clock: clock, terminal: terminal, processes: processes, messages: messages, assembly: assembly)
     assembly.screen_presenter.enter
     assembly.open("a.rb")

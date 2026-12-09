@@ -179,7 +179,7 @@ module EditorExplorerGitTest
     processes.hold(STATUS)
     runner = Carat::Drivers::FiberRunner.new(clock: clock)
     files = disk
-    assembly = Carat::Adapters::EditorAssembly.new(terminal: terminal, clock: clock, files: files, config: Carat::Doubles::FixedConfig.new(value: config(true)), processes: processes, messages: Carat::Doubles::MemoryQueue.new, completions: Carat::Doubles::FixedCompletions.new, tasks: runner, plugin_list: [Carat::Plugins::Explorer::Plugin.new])
+    assembly = Carat::Adapters::EditorAssembly.new(terminal: terminal, clock: clock, files: files, config: Carat::Doubles::FixedConfig.new(value: config(true)), processes: processes, messages: Carat::Doubles::MemoryQueue.new, completions: Carat::Doubles::FixedCompletions.new, tasks: runner, containers: Carat::Doubles::FakeContainers.new(tasks: Carat::Doubles::ManualAsync.new), plugin_list: [Carat::Plugins::Explorer::Plugin.new])
     r = Rig.new(terminal: terminal, processes: processes, assembly: assembly)
     assembly.screen_presenter.enter
     assembly.open("a.md")

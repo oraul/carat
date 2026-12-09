@@ -15,6 +15,7 @@ module Carat
       # @rbs @submitted: Integer
       # @rbs @passes: Integer
       # @rbs @since: Array[Float]
+      # @rbs @cancels: Array[Integer]
 
       # The timeout of each tick, in order.
       attr_reader :ticks #: Array[Float]
@@ -22,6 +23,9 @@ module Carat
       attr_reader :submitted #: Integer
       # How many times a task parked at pass.
       attr_reader :passes #: Integer
+      # The id of every cancel asked, in order, one of a task that already
+      # ended too, as a test reads what the code under test cancelled.
+      attr_reader :cancels #: Array[Integer]
       # The time a task submitted now is stamped with; a test sets it.
       attr_accessor :now #: Float
 
@@ -35,6 +39,7 @@ module Carat
         @submitted = 0
         @passes = 0
         @since = []
+        @cancels = []
         @now = 0.0
       end
 
@@ -51,6 +56,7 @@ module Carat
 
       #: (Integer) -> void
       def cancel(id)
+        @cancels << id
         at = @ids.index(id)
         return if at.nil?
         task = @queued[at]

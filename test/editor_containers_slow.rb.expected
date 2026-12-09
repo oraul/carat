@@ -1,0 +1,7 @@
+ok   the panel opens at once with a row saying the list is being read
+ok   a key on that row asks the port for no container
+ok   keys are handled while the port holds the list
+ok   a frame is drawn with the file's text
+ok   the panel still says so while the list is held
+ok   the answer replaces the row with the list
+editor_containers_slow: 6 passed, 0 failed

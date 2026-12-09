@@ -1,0 +1,8 @@
+ok   a program on an absolute PATH entry is installed, a missing one and a path to it as given
+ok   a relative PATH entry holds no installed program
+ok   the stub's list reaches the listener
+ok   the list took the stub's second to answer
+ok   the loop turned many times while the tool ran
+ok   the longest gap between loop turns stays under 0.3 seconds
+ok   a stop the tool refuses fails with its status and its line
+drivers_command_containers: 7 passed, 0 failed

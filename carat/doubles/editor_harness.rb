@@ -26,6 +26,7 @@ module Carat
       attr_reader :messages #: MemoryQueue
       attr_reader :completions #: FixedCompletions
       attr_reader :tasks #: ManualAsync
+      attr_reader :containers #: FakeContainers
 
       # config is the Domain::Config, which the harness serves
       # through a FixedConfig.
@@ -38,7 +39,8 @@ module Carat
         @messages = MemoryQueue.new
         @completions = FixedCompletions.new
         @tasks = ManualAsync.new
-        @assembly = Adapters::EditorAssembly.new(terminal: @terminal, clock: @clock, files: @files, config: FixedConfig.new(value: config), processes: @processes, messages: @messages, completions: @completions, tasks: @tasks, plugin_list: plugins)
+        @containers = FakeContainers.new(tasks: @tasks)
+        @assembly = Adapters::EditorAssembly.new(terminal: @terminal, clock: @clock, files: @files, config: FixedConfig.new(value: config), processes: @processes, messages: @messages, completions: @completions, tasks: @tasks, containers: @containers, plugin_list: plugins)
         @frame = Domain::Frame.new(rows: rows, cols: cols)
       end
 

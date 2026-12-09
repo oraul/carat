@@ -1,0 +1,33 @@
+ok   L on a row asks the port for that container's logs
+ok   the logs buffer is open and empty while the job has written nothing
+ok   the first line is in the buffer when it comes
+ok   a frame draws the line
+ok   the second line follows the first and a key is handled between lines
+ok   a frame draws the second line
+ok   the buffer holds at most 10000 lines, the oldest dropped, the newest last
+ok   each line holds no escape sequence, control, U+202E, or bad byte
+ok   no escape, U+202E, bad byte, or sequence text is drawn
+ok   an insert, a delete, an append, an open, and a put are refused with the read-only message
+ok   the lines are as they were after the refused edits
+ok   the buffer still gains lines after a refused edit
+ok   the response carries a task id and the id of the buffer holding the lines
+ok   the buffer holds the line the job wrote
+ok   an option for an id is refused with the port's reason
+ok   a port that refuses fails the request with its reason
+ok   no buffer is opened and no logs task is submitted
+ok   the panel shows the refusal as a message
+ok   the job's end is a last line with its status and no line follows it
+ok   the buffer is still read-only after the end
+ok   a job that wrote nothing ends with its status alone
+ok   a tool that could not run ends the buffer with its reason, cleaned
+ok   two lines and a last line with the status arrive in order
+ok   a second follow shows the same buffer and starts no second job
+ok   after the job ended a follow starts a new job in the same buffer, emptied
+ok   the new job fills the buffer
+ok   closing the buffer cancels the job's task and the buffer is gone
+ok   a line that comes after the close has no buffer to go to
+ok   a follow after the close starts a new job in a new buffer
+ok   cancel_task of the follow's task id cancels the port's task and the buffer gains no more lines
+ok   the id is refused the second time
+ok   a cancelled logs job has its child ended and tells its listener nothing
+editor_containers_logs: 32 passed, 0 failed

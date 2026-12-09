@@ -56,9 +56,9 @@ module EditorSideWidthTest
     base = API::Host.new.side_width("left")
     t.assert_equal(false, base.ok, "the base host answers a failure")
 
-    # Scenario: The plugin API is 2.21 (the scenario's name; it reads 2.24 now).
-    t.assert_equal("2.24", API::VERSION, "the plugin API is 2.24")
-    t.assert_equal(24, API::MINOR, "the plugin API's minor is 24")
+    # Scenario: The plugin API is 2.21 (the scenario's name; it reads 2.25 now).
+    t.assert_equal("2.25", API::VERSION, "the plugin API is 2.25")
+    t.assert_equal(25, API::MINOR, "the plugin API's minor is 25")
 
     t.finish
   end

@@ -92,6 +92,7 @@ Ports are the interfaces use cases depend on, each a Ruby class whose methods ra
 - review: three bases answer a failure value instead of raising, for Spinel f34005bf (`docs/spinel-notes.md`, Known miscompilations): `FilePort#stat` answers `PathInfo.missing`, `PluginApi::Host#stat` a missing `FileInfo`, and `Host#icon` a failed `TextResponse`.
 - review: a handler table keeps its handlers as `Array[untyped]` behind a `find` declared to return the base class, never in a literal array, which Spinel cannot resolve; the dispatcher and the ex runner depend only on their table.
 - review: the action table's names are what a configuration binding may name, besides the plugins' actions.
+- lint-checked: the editor never knows which container tool runs: no use case, plugin, or value (the domain, the use cases, the plugins, and the plugin API) names docker, podman, or nerdctl in code, the one adapter of the `ContainerPort` being the place that does.
 
 | Port | Methods | Driver | Test double |
 | --- | --- | --- | --- |
@@ -102,8 +103,9 @@ Ports are the interfaces use cases depend on, each a Ruby class whose methods ra
 | `SignalPort` | `install`, `terminated?`, `resized?`, `acknowledge_resize` | `Signals` | `ManualSignals`, which a test trips |
 | `LanguageServicePort` | `poll(state)` when idle, `start(state)`, `restart(state)`, `saved(buffer)`, `waiting?`, `stop` | `JsonRpcLanguageGateway` | `FakeLanguageServices` |
 | `CompletionPort` | `ready?`, `candidates`, `documentation`, `request`, never waits | `ServerCompletions` | `FixedCompletions` |
-| `ProcessPort` | `spawn(argv)` returning a handle (0 if none), `write(handle, bytes)`, `stop(handle)`; output on the queue; one-shot `capture(argv, environment)`, `timed_out?`, `begin_capture`, `end_capture`, `begin_job`, `job_status`, `end_job` | `ProcessRunner` | `FakeProcesses` |
+| `ProcessPort` | `spawn(argv)` returning a handle (0 if none), `write(handle, bytes)`, `stop(handle)`; output on the queue; one-shot `capture(argv, environment)`, `timed_out?`, `installed?(name)` (an executable file on an absolute PATH entry), `begin_capture`, `end_capture`, `begin_job`, `job_status`, `end_job` | `ProcessRunner` | `FakeProcesses` |
 | `AsyncPort` | `submit(task)`, `cancel(id)`, `running`, `pass`, `wait_readable(io)`, `read_all(io)`, `read_within(io, limit, seconds)`, `sleep(seconds)`, `tick(timeout)`, `take_applied`, `overrun` | `FiberRunner` | `ManualAsync` |
+| `ContainerPort` | `list(listener)`, `start(id, listener)`, `stop(id, listener)`, `restart(id, listener)`, `logs(id, listener)`, each a task on the async port answering plain values to the listener and the task's id (0 for a request refused before any task) | `CommandContainers` | `FakeContainers` over the manual async port |
 | `MessageQueuePort` | `push(message)`, `pop` (nil at once when empty) | `RuntimeQueue` | `MemoryQueue` |
 
 ## Adapters
@@ -146,12 +148,12 @@ The API, `carat/plugin_api.rb`, is a set of plain values and port methods the ho
 
 All key bindings and options come from `.caratrc` files in one line format, `scope.name value`, read by one parser; the keymap is built only from it. The sources, in load order: the shipped defaults, `config/default.caratrc` (complete: every key Carat responds to is listed there), embedded in the binary as the generated `carat/domain/default_config.rb`; the user file, `~/.config/carat/caratrc`, under the home the file port reports; and the project file, `.caratrc` in the working directory. A later line of a setting wins, a missing file is skipped, and an unreadable one is reported. A plugin's manifest defaults, applied before these, and `config/plugins.caratrc`, the list of compiled plugins, are written in the same format.
 
-A value is one word, a number, `true` or `false`, a list of words, or empty; a word starting with a double quote runs to the next unescaped one, and a `#` at the start of a word starts a comment. The scopes are `option.<name>` (Vim's option names, and Carat's own), `keymap.leader`, `keymap.<mode> <keys> <action>` (an action name of `docs/actions.md`, a key sequence to replay, or `none` to unbind), `keymap.group`, `keymap.pick` and `keymap.reading`, `plugin.<name>.enabled` and `plugin.<name>.<option>`, and `language.<name>.lsp` with `lsp.root`; keys are in Vim notation (`<CR>`, `<C-w>`, `<leader>`). `docs/compatibility.md` lists the option values.
+A value is one word, a number, `true` or `false`, a list of words, or empty; a word starting with a double quote runs to the next unescaped one, and a `#` at the start of a word starts a comment. The scopes are `option.<name>` (Vim's option names, and Carat's own), `keymap.leader`, `keymap.<mode> <keys> <action>` (an action name of `docs/actions.md`, a key sequence to replay, or `none` to unbind), `keymap.group`, `keymap.pick` and `keymap.reading`, `plugin.<name>.enabled` and `plugin.<name>.<option>`, `language.<name>.lsp` with `lsp.root`, and `container.command` (the program that lists and controls containers); keys are in Vim notation (`<CR>`, `<C-w>`, `<leader>`). `docs/compatibility.md` lists the option values.
 
 - lint-checked: no key binding is written in Ruby: a `keymap.<mode>` literal outside `carat/plugins/` is refused, every default is a line of `config/default.caratrc`, and the `config_sync` test fails when the generated file is stale or the defaults do not read cleanly.
 - lint-checked: every bound action has a handler registered by its feature and a row in `docs/actions.md`, which a test compares.
 - review: every line is checked when the files load and each problem is reported as `file:line: message`, the line skipped and the rest loaded; a control character other than tab makes a line malformed, so no escape sequence from a file reaches the screen.
-- review: the project file is not trusted to name a program or type keys: a `language.*` or `keymap.leader` line, a binding to a replay or to an action outside `PROJECT_BINDABLE`, and a rebinding of a key trusted files bind are refused; servers start, and a plugin's `run_program` runs, only under a `language.trusted_roots` root.
+- review: the project file is not trusted to name a program or type keys: a `language.*`, `container.*`, or `keymap.leader` line, a binding to a replay or to an action outside `PROJECT_BINDABLE`, and a rebinding of a key trusted files bind are refused; servers start, and a plugin's `run_program` runs, only under a `language.trusted_roots` root.
 - review: a plugin's default bindings and option defaults live in its manifest, applied before the configuration's, so the user file wins.
 
 ## Spinel rules

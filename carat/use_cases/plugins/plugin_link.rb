@@ -6,6 +6,7 @@ require_relative "file_requests"
 require_relative "ui_requests"
 require_relative "task_requests"
 require_relative "git_requests"
+require_relative "container_requests"
 
 module Carat
   module UseCases
@@ -24,9 +25,10 @@ module Carat
       # @rbs @ui: UiRequests
       # @rbs @tasks: TaskRequests
       # @rbs @git: GitRequests
+      # @rbs @containers: ContainerRequests
 
-      #: (name: String, registry: PluginRegistry, buffer_requests: BufferRequests, window_requests: WindowRequests, file_requests: FileRequests, ui_requests: UiRequests, task_requests: TaskRequests, git_requests: GitRequests) -> void
-      def initialize(name:, registry:, buffer_requests:, window_requests:, file_requests:, ui_requests:, task_requests:, git_requests:)
+      #: (name: String, registry: PluginRegistry, buffer_requests: BufferRequests, window_requests: WindowRequests, file_requests: FileRequests, ui_requests: UiRequests, task_requests: TaskRequests, git_requests: GitRequests, container_requests: ContainerRequests) -> void
+      def initialize(name:, registry:, buffer_requests:, window_requests:, file_requests:, ui_requests:, task_requests:, git_requests:, container_requests:)
         @name = name
         @registry = registry
         @buffers = buffer_requests
@@ -35,6 +37,7 @@ module Carat
         @ui = ui_requests
         @tasks = task_requests
         @git = git_requests
+        @containers = container_requests
       end
 
       #: () -> String
@@ -275,6 +278,7 @@ module Carat
         why = refusal
         return PluginApi::Response.failure(why) unless why.empty?
         return @git.cancel(@name, id) if @git.transport?(@name, id)
+        return @containers.cancel(@name, id) if @containers.owns?(@name, id)
         @tasks.cancel_task(@name, id)
       end
 
@@ -300,6 +304,31 @@ module Carat
         why = refusal
         return PluginApi::Response.failure(why) unless why.empty?
         @git.mark_changed(paths)
+      end
+
+      # Returns a Response.
+      # @rbs skip
+      def list_containers
+        why = refusal
+        return PluginApi::Response.failure(why) unless why.empty?
+        @containers.list_containers(@name)
+      end
+
+      # Returns a Response.
+      # @rbs verb: String
+      # @rbs id: String
+      def control_container(verb, id)
+        why = refusal
+        return PluginApi::Response.failure(why) unless why.empty?
+        @containers.control_container(@name, verb, id)
+      end
+
+      # Returns a LogsResponse.
+      # @rbs id: String
+      def follow_container_logs(id)
+        why = refusal
+        return PluginApi::LogsResponse.failure(why) unless why.empty?
+        @containers.follow_container_logs(@name, id)
       end
 
       # Returns a TextResponse.

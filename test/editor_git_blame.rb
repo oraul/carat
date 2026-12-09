@@ -168,7 +168,7 @@ module EditorGitBlameTest
     processes.hold(blame("/project", 2, "a.txt"))
     runner = Carat::Drivers::FiberRunner.new(clock: clock)
     settings = Carat::Doubles::FixedConfig.new(value: Carat::Doubles::FixedConfig.with_user("language.trusted_roots /project\n"))
-    assembly = Carat::Adapters::EditorAssembly.new(terminal: terminal, clock: clock, files: files, config: settings, processes: processes, messages: Carat::Doubles::MemoryQueue.new, completions: Carat::Doubles::FixedCompletions.new, tasks: runner, plugin_list: [Carat::Plugins::Git::Plugin.new])
+    assembly = Carat::Adapters::EditorAssembly.new(terminal: terminal, clock: clock, files: files, config: settings, processes: processes, messages: Carat::Doubles::MemoryQueue.new, completions: Carat::Doubles::FixedCompletions.new, tasks: runner, containers: Carat::Doubles::FakeContainers.new(tasks: Carat::Doubles::ManualAsync.new), plugin_list: [Carat::Plugins::Git::Plugin.new])
     r = Rig.new(terminal: terminal, processes: processes, assembly: assembly)
     assembly.screen_presenter.enter
     assembly.open("a.txt")

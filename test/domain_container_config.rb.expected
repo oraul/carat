@@ -1,0 +1,9 @@
+ok   a user file's container.command is the command, its words kept
+ok   the later line of a setting wins
+ok   the shipped defaults set no container command, so docker or podman is looked for
+ok   the shipped defaults read cleanly with the container scope
+ok   a project file cannot choose a program to run: its line is noted and not kept
+ok   a project file alone leaves the setting unset
+ok   another container setting is unknown and an empty command is reported
+ok   a line reported is not kept
+domain_container_config: 8 passed, 0 failed

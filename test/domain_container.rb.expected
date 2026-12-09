@@ -1,0 +1,13 @@
+ok   twelve digits is an id
+ok   sixty-four digits is an id
+ok   capital hexadecimal digits are an id
+ok   eleven digits is not an id
+ok   sixty-five digits is not an id
+ok   a g is not a hexadecimal digit
+ok   a space is not a digit
+ok   a dash is not a digit, so no option passes for an id
+ok   a line break after an id is not an id
+ok   an empty text is not an id
+ok   a container holds its id, name, image, and state
+ok   a name, image, and state hold the bytes as they came
+domain_container: 12 passed, 0 failed

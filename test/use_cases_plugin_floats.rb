@@ -71,7 +71,7 @@ module UseCasesPluginFloatsTest
     t.assert_equal([1, 1, 0, 0, 0], [step_at(d::TRUECOLOR, false), step_at(d::COLORS_256, false), step_at(d::COLORS_16, false), step_at(d::COLORS_256, true), step_at(d::TRUECOLOR, true)], "FloatFrame#step is 1 at 24 bits and 256 colors, 0 at 16 colors and under NO_COLOR")
     t.assert_equal(0, API::FloatFrame.failure("no").step, "a failed frame takes no step")
     t.assert_equal([true, 1, 1, 1, 1], [API::FloatFrame.success(1, 1, 1, 1).ok, API::FloatFrame.success(1, 1, 1, 1).edge, API::FloatFrame.success(1, 1, 1, 1).padding, API::FloatFrame.success(1, 1, 1, 1).margin, API::FloatFrame.success(1, 1, 1, 1).step], "success carries the step")
-    t.assert_equal("2.24", API::VERSION, "the plugin API is 2.24")
+    t.assert_equal("2.25", API::VERSION, "the plugin API is 2.25")
     t.finish
   end
 end

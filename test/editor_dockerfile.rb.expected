@@ -1,0 +1,20 @@
+ok   a Dockerfile is of the dockerfile filetype
+ok   the plugin activates on its first buffer
+ok   the instructions, comment, strings, variables, continuation, and here-document are colored
+ok   Containerfile.dev
+ok   web.Containerfile has no rule of its own
+ok   app.dockerfile
+ok   the rows of a here-document that was not opened are code
+ok   a shell script is plain
+ok   :set ft=dockerfile highlights the buffer
+ok   :set ft? shows it
+ok   the comment marker has a row of its own
+ok   gcc comments a line with #
+ok   and uncomments it
+ok   the dockerfile plugin disabled in the configuration leaves it plain
+ok   the registry holds the dockerfile plugin
+ok   the shipped defaults enable it
+ok   docs/compatibility.md names the plugin, the names, the :set form, and the marker
+ok   docs/plugins.md names the tokenizer plugin
+ok   the syntax-highlighting spec has the requirement of the dockerfile type
+editor_dockerfile: 19 passed, 0 failed

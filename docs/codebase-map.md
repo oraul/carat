@@ -312,7 +312,7 @@ Rules: `docs/architecture.md`, Entities.
 
 ### Async and JSON
 
-Belongs: the async and running task records, the job listener, `Carat::Json`, and the cleaning of text that comes from outside.
+Belongs: the async and running task records, the job listener, the container value and its listener, `Carat::Json`, and the cleaning of text that comes from outside.
 
 Stays out: starting any work (the async port and the drivers).
 
@@ -321,6 +321,8 @@ Uses: Frame and display
 Rules: `docs/architecture.md`, Entities; `docs/architecture.md`, Concurrency.
 
 - `carat/domain/async_task.rb`: `AsyncTask`
+- `carat/domain/container.rb`: `Container`
+- `carat/domain/container_listener.rb`: `ContainerListener`
 - `carat/domain/control_text.rb`: `ControlText`
 - `carat/domain/job_listener.rb`: `JobListener`
 - `carat/domain/json.rb`: `Error`, `Parser`, `Writer`
@@ -344,7 +346,7 @@ Rules: `docs/architecture.md`, Plugins.
 
 ### Port interfaces
 
-Belongs: the interfaces the core calls to reach the terminal, files, clock, configuration, signals, child processes, the async runtime, the message queue, and language servers, each raising `NotImplementedError` in every method.
+Belongs: the interfaces the core calls to reach the terminal, files, clock, configuration, signals, child processes, containers, the async runtime, the message queue, and language servers, each raising `NotImplementedError` in every method.
 
 Stays out: a concrete device and any behavior.
 
@@ -356,6 +358,7 @@ Rules: `docs/architecture.md`, Ports.
 - `carat/ports/clock_port.rb`: `ClockPort`
 - `carat/ports/completion_port.rb`: `CompletionPort`
 - `carat/ports/config_port.rb`: `ConfigPort`
+- `carat/ports/container_port.rb`: `ContainerPort`
 - `carat/ports/file_port.rb`: `FilePort`
 - `carat/ports/language_service_port.rb`: `LanguageServicePort`
 - `carat/ports/message_queue_port.rb`: `MessageQueuePort`
@@ -647,6 +650,9 @@ Rules: `docs/architecture.md`, Plugins; `docs/architecture.md`, Use cases.
 - `carat/use_cases/plugins/boundary.rb`: `Boundary`
 - `carat/use_cases/plugins/buffer_requests.rb`: `BufferRequests`
 - `carat/use_cases/plugins/commit_listener.rb`: `CommitListener`
+- `carat/use_cases/plugins/container_answer.rb`: `ContainerAnswer`
+- `carat/use_cases/plugins/container_log_view.rb`: `ContainerLogView`
+- `carat/use_cases/plugins/container_requests.rb`: `ContainerRequests`
 - `carat/use_cases/plugins/file_requests.rb`: `FileRequests`
 - `carat/use_cases/plugins/git_requests.rb`: `GitRequests`
 - `carat/use_cases/plugins/pending_event.rb`: `PendingEvent`
@@ -664,6 +670,7 @@ Rules: `docs/architecture.md`, Plugins; `docs/architecture.md`, Use cases.
 - `carat/use_cases/plugins/task_requests.rb`: `TaskRequests`
 - `carat/use_cases/plugins/ui_requests.rb`: `UiRequests`
 - `carat/use_cases/plugins/window_requests.rb`: `WindowRequests`
+- `carat/use_cases/plugins/plugin_work.rb`: `PluginWork`
 
 ### Definitions and docs
 
@@ -783,6 +790,20 @@ Rules: `docs/architecture.md`, Adapters; `docs/architecture.md`, Concurrency.
 - `carat/adapters/server_completions.rb`: `ServerCompletions`
 - `carat/adapters/symbol_outline.rb`: `SymbolOutline`
 
+### Container adapters
+
+Belongs: the one adapter of the container port, a Docker-compatible command line, and the task and the listener that read a list and the end of an action.
+
+Stays out: which tool runs (the user's setting, read through the configuration port), the process itself (a driver), and any use case or plugin.
+
+Uses: Async and JSON, Plugin host, Port interfaces
+
+Rules: `docs/architecture.md`, Adapters; `docs/architecture.md`, Concurrency.
+
+- `carat/adapters/command_containers.rb`: `CommandContainers`
+- `carat/adapters/container_listing.rb`: `ContainerListing`
+- `carat/adapters/container_outcome.rb`: `ContainerOutcome`
+
 ## Drivers
 
 ### Device drivers
@@ -825,10 +846,12 @@ Belongs: the in-memory, manual, fake, and fixed stand-ins for the ports that tes
 
 Stays out: the production require graph and any driver.
 
-Uses: Buffer and edits, Configuration records, Language service records, Plugin contract, Plugin records, Port interfaces, Syntax and themes
+Uses: Async and JSON, Buffer and edits, Configuration records, Language service records, Plugin contract, Plugin records, Port interfaces, Syntax and themes
 
 Rules: `docs/architecture.md`, Layers; docs/conventions.md Testing.
 
+- `carat/doubles/fake_container_call.rb`: `FakeContainerCall`
+- `carat/doubles/fake_containers.rb`: `FakeContainers`
 - `carat/doubles/fake_language_services.rb`: `FakeLanguageServices`
 - `carat/doubles/fake_processes.rb`: `FakeProcesses`
 - `carat/doubles/fake_terminal.rb`: `FakeTerminal`
@@ -870,7 +893,7 @@ Rules: `docs/architecture.md`, Plugins; `docs/architecture.md`, Syntax path.
 - `carat/plugins/ruby/keywords.rb`: `Keywords`
 - `carat/plugins/ruby/line_state.rb`: `LineState`
 - `carat/plugins/ruby/plugin.rb`: `Ruby::Plugin`
-- `carat/plugins/ruby/tokenizer.rb`: `Tokenizer`
+- `carat/plugins/ruby/tokenizer.rb`: `Ruby::Tokenizer`
 
 ### Finder plugin
 
@@ -952,6 +975,35 @@ Rules: `docs/architecture.md`, Plugins.
 - `carat/plugins/git/status_list.rb`: `StatusList`
 - `carat/plugins/git/status_reader.rb`: `StatusReader`
 
+### Containers plugin
+
+Belongs: the containers panel: the containers of the machine listed through the host's container requests, and the keys on a row.
+
+Stays out: anything outside its own directory but the plugin API.
+
+Uses: Plugin contract
+
+Rules: `docs/architecture.md`, Plugins.
+
+- `carat/plugins/containers/plugin.rb`: `Containers::Plugin`
+- `carat/plugins/containers/safe_text.rb`: `Containers::SafeText`
+
+### Dockerfile plugin
+
+Belongs: the Dockerfile and Containerfile highlighter: its tokenizer, instructions, and groups.
+
+Stays out: anything outside its own directory but the plugin API.
+
+Uses: Plugin contract
+
+Rules: `docs/architecture.md`, Plugins; `docs/architecture.md`, Syntax path.
+
+- `carat/plugins/dockerfile/groups.rb`: `Groups`
+- `carat/plugins/dockerfile/keywords.rb`: `Keywords`
+- `carat/plugins/dockerfile/line_state.rb`: `LineState`
+- `carat/plugins/dockerfile/plugin.rb`: `Dockerfile::Plugin`
+- `carat/plugins/dockerfile/tokenizer.rb`: `Dockerfile::Tokenizer`
+
 ## Composition
 
 ### Entry points
@@ -960,7 +1012,7 @@ Belongs: the production require graph, the version, the executables, the generat
 
 Stays out: any behavior beyond wiring and starting the editor.
 
-Uses: Assembly, Async and JSON, Async runtime, Buffer and edits, Configuration gateway, Configuration records, Definitions and docs, Device drivers, Dispatch and key handling, Editor state and messages, Ex commands and files, Ex grammar and substitution, Explorer plugin, Finder plugin, Frame and display, Git plugin, Git signs plugin, Grammar and keymap, Input and idle, Inserting and completing, Language service adapters, Language service records, Motions and search, Moving and searching, Operating on text, Operators and registers, Outcome and concerns, Plugin contract, Plugin host, Plugin records, Port interfaces, Presenters, Ruby plugin, Selections, Syntax and options, Syntax and themes, Undo history, Undoing and repeating, Visual selection, Windows and layout, Windows tabs and buffers
+Uses: Assembly, Async and JSON, Async runtime, Buffer and edits, Configuration gateway, Configuration records, Container adapters, Containers plugin, Definitions and docs, Device drivers, Dispatch and key handling, Dockerfile plugin, Editor state and messages, Ex commands and files, Ex grammar and substitution, Explorer plugin, Finder plugin, Frame and display, Git plugin, Git signs plugin, Grammar and keymap, Input and idle, Inserting and completing, Language service adapters, Language service records, Motions and search, Moving and searching, Operating on text, Operators and registers, Outcome and concerns, Plugin contract, Plugin host, Plugin records, Port interfaces, Presenters, Ruby plugin, Selections, Syntax and options, Syntax and themes, Undo history, Undoing and repeating, Visual selection, Windows and layout, Windows tabs and buffers
 
 Rules: `docs/architecture.md`, Layers; `docs/architecture.md`, Configuration; docs/conventions.md Coding conventions (key bindings in the configuration only).
 
@@ -1000,6 +1052,7 @@ Rules: docs/conventions.md Testing.
 - `test/docs_pr_counts_review.rb`
 - `test/docs_pr_review_list.rb`
 - `test/config_icons_comment_review.rb`
+- `test/domain_container_config.rb`
 
 ### Grammar motion and operator tests
 
@@ -1193,6 +1246,10 @@ Rules: docs/conventions.md Testing.
 - `test/editor_palette_keys.rb`
 - `test/editor_palette_id.rb`
 - `test/editor_palette_keys_once.rb`
+- `test/domain_filetype_dockerfile.rb`
+- `test/plugins_dockerfile_tokens.rb`
+- `test/plugins_dockerfile_state.rb`
+- `test/editor_dockerfile.rb`
 
 ### Plugin tests
 
@@ -1419,6 +1476,23 @@ Rules: docs/conventions.md Testing; `docs/architecture.md`, Concurrency.
 - `test/ports_async.rb`
 - `test/ports_async_abandon.rb`
 - `test/ports_async_cancel_raise.rb`
+- `test/domain_container.rb`
+- `test/doubles_fake_containers.rb`
+- `test/adapters_command_containers.rb`
+- `test/adapters_command_containers_missing.rb`
+- `test/adapters_command_container_actions.rb`
+- `test/adapters_container_listing_deadline.rb`
+- `test/drivers_command_containers.rb`
+- `test/editor_containers_port.rb`
+- `test/plugins_containers_table.rb`
+- `test/editor_containers_slow.rb`
+- `test/editor_containers_cells.rb`
+- `test/editor_containers_empty.rb`
+- `test/editor_containers_actions.rb`
+- `test/editor_containers_panel.rb`
+- `test/plugins_container_requests.rb`
+- `test/editor_containers_logs.rb`
+- `test/plugins_container_requests_disable.rb`
 
 ### Lint smoke and runner
 

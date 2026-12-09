@@ -96,6 +96,16 @@ module Carat
         raise NotImplementedError, "ProcessPort#end_job"
       end
 
+      # Whether a program of the name would start: a name with a slash is
+      # an executable file, any other name is held by an executable file in
+      # a directory of the PATH that is itself absolute, so a project's own
+      # program in the working directory never counts. The base answers
+      # false rather than raising, as timed_out? does. Returns a bool.
+      # @rbs skip
+      def installed?(name)
+        false
+      end
+
       # Whether the last capture answered nil because it ran past its
       # deadline and was killed, rather than because it could not start.
       # The base answers false rather than raising, as Host#stat does

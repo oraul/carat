@@ -1,0 +1,7 @@
+ok   an empty list is a row saying so
+ok   a key on that row asks the port for no container
+ok   a failed list is a row with its reason as safe text
+ok   no container tool is a row saying so, with no request made
+ok   a key on the row runs nothing
+ok   a list read again after the tool is found shows the containers
+editor_containers_empty: 6 passed, 0 failed

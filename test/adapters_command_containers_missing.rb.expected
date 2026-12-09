@@ -1,0 +1,3 @@
+ok   a list answers that no container tool was found, and no task
+ok   nothing was started: no program tried, no task submitted
+adapters_command_containers_missing: 2 passed, 0 failed

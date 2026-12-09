@@ -1,0 +1,16 @@
+ok   a list is a task of the async port, heard at the tick
+ok   a list answers each container's id, name, image, and state, then its end
+ok   start, stop, and restart each end once
+ok   the calls are recorded with their ids
+ok   an id that is not 12 to 64 hexadecimal digits is refused at once, nothing submitted
+ok   a failure ends a list with its reason and no container
+ok   a held list is not answered at a tick
+ok   release answers the held list
+ok   logs answer each line, then the end with the status
+ok   logs with no script end at once with status 0
+ok   a cancelled request answers nothing and is recorded
+ok   a streaming logs request has heard nothing at its tick
+ok   push_line gives each line to the open request of that id
+ok   finish_logs ends the request once and later lines are not heard
+ok   the async port records the cancel of a request that was applied
+doubles_fake_containers: 15 passed, 0 failed

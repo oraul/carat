@@ -7,10 +7,14 @@ module Carat
     # small and grows with the languages plugins tokenize.
     module Filetype
       # Extensions, after the last dot of the file name, and their type.
-      EXTENSIONS = { "rb" => "ruby", "rake" => "ruby", "gemspec" => "ruby", "ru" => "ruby" }
+      EXTENSIONS = { "rb" => "ruby", "rake" => "ruby", "gemspec" => "ruby", "ru" => "ruby", "dockerfile" => "dockerfile" }
 
       # Whole file names and their type.
-      NAMES = { "Gemfile" => "ruby", "Rakefile" => "ruby", "config.ru" => "ruby" }
+      NAMES = { "Gemfile" => "ruby", "Rakefile" => "ruby", "config.ru" => "ruby", "Dockerfile" => "dockerfile", "Containerfile" => "dockerfile" }
+
+      # Names that start a file name, with the dot that ends them, and
+      # their type: Dockerfile.dev is a Dockerfile whatever follows the dot.
+      PREFIXES = { "Dockerfile." => "dockerfile", "Containerfile." => "dockerfile" }
 
       # Programs a shebang may name, and their type.
       PROGRAMS = { "ruby" => "ruby" }
@@ -32,10 +36,22 @@ module Carat
         name = PluginApi::Paths.basename(path)
         whole = NAMES[name]
         return whole unless whole.nil?
+        prefixed = from_prefix(name)
+        return prefixed unless prefixed.empty?
         dot = name.byterindex(".")
         return "" if dot.nil? || dot == 0
         found = EXTENSIONS[name.byteslice(dot + 1, name.bytesize - dot - 1).to_s]
         found.nil? ? "" : found
+      end
+
+      # The type of a name that starts with a PREFIXES entry and has
+      # something after it; "" for none. Compared by bytes.
+      #: (String) -> String
+      def self.from_prefix(name)
+        PREFIXES.each do |prefix, type|
+          return type if name.bytesize > prefix.bytesize && name.byteslice(0, prefix.bytesize) == prefix
+        end
+        ""
       end
 
       # The type an extension names as it stands, without its dot ("rb" is

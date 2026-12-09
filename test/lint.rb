@@ -94,6 +94,23 @@ module LintTest
     false
   end
 
+  # The editor never knows which container tool runs: no use case, plugin,
+  # or value (the domain, the use cases, the plugins, and the plugin API)
+  # names docker, podman, or nerdctl in code, the adapter that builds the
+  # command line being the one place that does. A comment is not code, and
+  # a longer word (dockerfile, DOCKER_HOST) is another name. The reason for
+  # a refused line, or "".
+  def self.tool_name_problem(path, stripped)
+    layer = layer_of(path)
+    return "" unless layer == "domain" || layer == "use_cases" || layer == "plugins" || layer == "plugin_api"
+    code = stripped.split(" #")[0].to_s.downcase
+    return "" unless code.match?(/(\A|[^a-z0-9_])(docker|podman|nerdctl)(\z|[^a-z0-9_])/)
+    name = "docker"
+    name = "podman" if code.include?("podman")
+    name = "nerdctl" if code.include?("nerdctl")
+    "names the container tool #{name}; the editor never knows which tool runs"
+  end
+
   # A concern (a module under carat/<layer>/concerns/) holds behavior only:
   # no instance variables, no constructor, no extend, no included hook, and
   # no define_method; the reason for a refused line, or "".
@@ -1608,6 +1625,8 @@ module LintTest
           problem = reference_problem(from_layer, code_of(stripped))
           violations << "#{path}:#{number}: #{problem}" unless problem.empty?
         end
+        problem = tool_name_problem(path, stripped)
+        violations << "#{path}:#{number}: #{problem}" unless problem.empty?
         if concern
           problem = concern_problem(stripped)
           violations << "#{path}:#{number}: #{problem}" unless problem.empty?
@@ -1958,6 +1977,8 @@ module LintTest
     t.assert_equal(["3: def row replaces the reader row of its class; rename one", "7: def hover replaces the reader hover of its class; rename one"], shadow_problems("class X < Struct.new(:row, keyword_init: true)\n  attr_reader :hover #: Integer\n  def row\n  end\n  def self.hover\n  end\n  private def hover\n  end\n  def hover=(x)\n  end\nend\nclass Y\n  def row\n  end\nend\n"), "the reader shadow rule")
     modes_seen = binding_modes("keymap.leader <Space>\nkeymap.group <leader>f Files\nkeymap.normal j motion.down\nkeymap.visual_line j motion.down\nkeymap.normal k motion.up\n")
     t.assert_equal([["normal", "visual_line"], true, true, false, false], [modes_seen, binding_literal?("PICK = \"keymap.normal <CR> pick.accept\"", modes_seen), binding_literal?("['keymap.visual_line > op.shift']", modes_seen), binding_literal?("return \"keymap.leader takes one key\"", modes_seen), binding_literal?("x = \"keymap.normalize\"", modes_seen)], "the hard-coded binding rule")
+    # Scenario "The editor never names the tool".
+    t.assert_equal(["", "names the container tool docker; the editor never knows which tool runs", "names the container tool podman; the editor never knows which tool runs", "names the container tool nerdctl; the editor never knows which tool runs", "", "", "", "", ""], [tool_name_problem("carat/use_cases/x.rb", "x = 1"), tool_name_problem("carat/use_cases/x.rb", "run([\"docker\", \"ps\"])"), tool_name_problem("carat/plugins/containers/plugin.rb", "ok = Podman.new"), tool_name_problem("carat/domain/x.rb", "@tool = \"nerdctl\""), tool_name_problem("carat/use_cases/x.rb", "x = 1 # docker, said in a comment"), tool_name_problem("carat/plugins/dockerfile/plugin.rb", "name = \"dockerfile\""), tool_name_problem("carat/adapters/command_containers.rb", "TOOLS = [\"docker\"]"), tool_name_problem("test/x.rb", "docker"), tool_name_problem("carat/domain/x.rb", "DOCKER_HOST_NAME = 1")], "the container tool name rule")
     violations.each { |v| STDOUT.puts v }
     t.assert_equal([true, true, true, true, true, false], [one_call_exempt?("carat/use_cases/ex/join_command_handler.rb", "    class JoinCommandHandler < LineCommandHandler\n"), one_call_exempt?("carat/use_cases/actions/window_handler.rb", "    class WindowHandler < ActionHandler\n"), one_call_exempt?("carat/use_cases/windows/focus_request.rb", "    class FocusRequest < Data.define(:target, :count)\n"), one_call_exempt?("carat/use_cases/plugins/plugin_host.rb", "    class PluginHost\n"), one_call_exempt?("carat/use_cases/outcome.rb", "    class Outcome\n"), one_call_exempt?("carat/use_cases/operate.rb", "    class Operate\n")], "the one-call rule leaves out handlers, records, the plugin host, and Outcome")
     t.assert_equal([["a use case exposes only call; other is public", "a use case has no public writer (:mode)"], []], [one_call_problems(["class X\n", "attr_reader :tabs\n", "def initialize(tabs:)\n", "def call(state)\n", "def self.build(x)\n", "def other(state)\n", "attr_writer :mode\n", "private\n", "def helper\n"]), one_call_problems(["class X\n", "def call(state)\n", "private\n", "def helper(state)\n"])], "the one-call rule")

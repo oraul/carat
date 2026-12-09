@@ -235,7 +235,7 @@ module AdaptersAssemblyTest
     t.assert_equal([500, "<Space>"], [a.state.options.timeoutlen, a.config.load.leader], "the assembly reads timeoutlen and the leader from the port")
     gateway = Carat::Adapters::RcConfigGateway.new(files: files)
     t.assert_equal([true, 500], [gateway.files.equal?(files), Carat::Domain::Options.from_config(gateway.load).timeoutlen], "the gateway reads the shipped defaults through the file port it was given")
-    through = Carat::Adapters::EditorAssembly.new(terminal: h.terminal, clock: h.clock, files: files, config: gateway, processes: h.processes, messages: h.messages, completions: h.completions, tasks: h.tasks, plugin_list: [])
+    through = Carat::Adapters::EditorAssembly.new(terminal: h.terminal, clock: h.clock, files: files, config: gateway, processes: h.processes, messages: h.messages, completions: h.completions, tasks: h.tasks, containers: Carat::Doubles::FakeContainers.new(tasks: Carat::Doubles::ManualAsync.new), plugin_list: [])
     t.assert_equal([true, true], [through.config.equal?(gateway), through.files.equal?(gateway.files)], "the assembly and the gateway hold the one file port")
     bare = Carat::Doubles::EditorHarness.new(files: files, config: Carat::Domain::Config.new, rows: 10, cols: 40, plugins: [])
     t.assert_equal([1000, "\\", false, 1000, 1000], [bare.state.options.timeoutlen, Carat::Domain::Config.new.leader, bare.state.options.number, bare.state.options.undolevels, bare.assembly.buffers.feed.undolevels], "a configuration without lines falls back to Vim's defaults")

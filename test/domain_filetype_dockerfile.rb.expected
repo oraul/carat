@@ -1,0 +1,21 @@
+ok   Dockerfile
+ok   Containerfile
+ok   Dockerfile in a directory
+ok   Dockerfile.dev
+ok   Containerfile.dev
+ok   a suffix of two words
+ok   an .dockerfile extension
+ok   an .dockerfile in a directory
+ok   a dot after the name and nothing else
+ok   a name that only ends so
+ok   a name that only starts so
+ok   the name is case sensitive
+ok   a dot file
+ok   a suffix that looks like an extension
+ok   a ruby file stays ruby
+ok   a text file has none
+ok   a buffer of Dockerfile is dockerfile
+ok   renaming it to a.txt clears the filetype
+ok   renaming it to Containerfile.dev sets the filetype
+ok   assign_filetype chooses dockerfile
+domain_filetype_dockerfile: 20 passed, 0 failed

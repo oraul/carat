@@ -8,8 +8,8 @@ module Carat
   # it cannot reach an entity, a use case, or a driver.
   module PluginApi
     MAJOR = 2
-    MINOR = 24
-    VERSION = "2.24"
+    MINOR = 25
+    VERSION = "2.25"
 
     # The priority of a status bar segment set with set_status, and the
     # highest a plugin may give with set_segment (from 2.2). When the bar
@@ -189,6 +189,28 @@ module Carat
       #: (String) -> WindowResponse
       def self.failure(message)
         WindowResponse.new(ok: false, message: message, window: 0)
+      end
+    end
+
+    # The answer to following a container's logs (API 2.25): whether it
+    # succeeded, a message ("" for none, the reason when it failed), the
+    # id of the task whose lines fill the buffer (0 when it failed), and the
+    # id of the read-only buffer that holds them (0 when it failed). A Data
+    # value.
+    class LogsResponse < Data.define(:ok, :message, :task, :buffer)
+      # @rbs @ok: bool
+      # @rbs @message: String
+      # @rbs @task: Integer
+      # @rbs @buffer: Integer
+
+      #: (Integer, Integer) -> LogsResponse
+      def self.success(task, buffer)
+        LogsResponse.new(ok: true, message: "", task: task, buffer: buffer)
+      end
+
+      #: (String) -> LogsResponse
+      def self.failure(message)
+        LogsResponse.new(ok: false, message: message, task: 0, buffer: 0)
       end
     end
 
@@ -797,7 +819,7 @@ module Carat
       # plugin's, or one that never was. The id `transport` answered is
       # accepted too: the push or pull it started is a job of the host, not
       # one of the plugin's running tasks, and cancelling it ends its child
-      # and delivers nothing.
+      # and delivers nothing; the id of a container request (2.25) is accepted too.
       # @rbs id: Integer
       def cancel_task(id)
         raise NotImplementedError, "Host#cancel_task"
@@ -866,6 +888,59 @@ module Carat
       # @rbs paths: Array[String]
       def mark_changed(paths)
         raise NotImplementedError, "Host#mark_changed"
+      end
+
+      # Asks the host for the containers of the machine (API 2.25), as a
+      # task apart from the keys, and returns a Response whose number is the
+      # task's id. The plugin gives nothing: the host reads the list through
+      # its container port, whatever tool answers it. The result arrives
+      # through Plugin#on_task on the editor thread, at a later turn of the
+      # loop: ok with a text of one line a container, its id, name, image,
+      # and state separated by tabs, each line ending in a line break, a tab
+      # or a line break inside a field made a space, the text raw, so a
+      # plugin shows it through its own safe text; or not ok with the reason
+      # (no container tool was found, the tool's status). Failed at once
+      # with the port's reason when it refuses the request, and with "Too
+      # many tasks" while the plugin holds 16 container requests.
+      # @rbs skip
+      def list_containers
+        raise NotImplementedError, "Host#list_containers"
+      end
+
+      # Starts, stops, or restarts a container (API 2.25), as a task apart
+      # from the keys, and returns a Response whose number is the task's id.
+      # The verb is "start", "stop", or "restart" and the id the container's
+      # id, 12 to 64 hexadecimal digits, the plugin's only input: the host
+      # builds no argument list from it, and the port refuses an id that is
+      # anything else, as an option or a path would be. The result arrives
+      # through Plugin#on_task with no text, ok when the tool ended well,
+      # else with the reason. Failed at once with "No container verb V" for
+      # another verb, with the port's reason for a refused id or no tool,
+      # and with "Too many tasks" while the plugin holds 16 container
+      # requests. cancel_task accepts the id of a request in flight.
+      # @rbs verb: String
+      # @rbs id: String
+      def control_container(verb, id)
+        raise NotImplementedError, "Host#control_container"
+      end
+
+      # Follows a container's logs (API 2.25): the host asks its container
+      # port for the logs of the container with the id, 12 to 64
+      # hexadecimal digits, the plugin's only input, and shows the job's
+      # lines as they come in a read-only buffer of the plugin in the right
+      # slot, titled "logs" and the id's first 12 digits, each line cleaned
+      # as untrusted text, the end of the job as a last line with its
+      # status, at most 10000 lines kept. Returns a LogsResponse with the
+      # task's id and the buffer's id, and focuses the buffer; a second
+      # follow of the container while its job runs shows that buffer, and
+      # after it ended starts a new job in the emptied buffer. Failed at
+      # once with the port's reason for a refused id or no tool, and with
+      # "Too many tasks" while the plugin holds 16 container requests.
+      # cancel_task ends the job with the task's id, its child with it; a
+      # plugin cancels it when the buffer_close event names the buffer.
+      # @rbs id: String
+      def follow_container_logs(id)
+        raise NotImplementedError, "Host#follow_container_logs"
       end
 
       # Returns a TextResponse with the plugin's option value as text,

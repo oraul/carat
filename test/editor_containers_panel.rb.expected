@@ -1,0 +1,8 @@
+ok   the key asks the port for the list and lists nothing before the tick
+ok   the panel lists a row a container: its name, image, and state in columns
+ok   the panel is in the bottom slot
+ok   the file's window is still drawn above it
+ok   :Containers opens the same panel
+ok   the name, image, and state are safe text in the panel's rows
+ok   no escape, U+202E, or bad byte is drawn
+editor_containers_panel: 7 passed, 0 failed

@@ -6,6 +6,10 @@
 # treats only test/*.rb as test programs, so this file, one directory
 # down, is not run as a test of its own.
 require_relative "../adapters_assembly"
+require_relative "../adapters_command_container_actions"
+require_relative "../adapters_command_containers"
+require_relative "../adapters_command_containers_missing"
+require_relative "../adapters_container_listing_deadline"
 require_relative "../adapters_depth_step"
 require_relative "../adapters_popup_anchor"
 require_relative "../adapters_popup_flip"
@@ -50,7 +54,10 @@ require_relative "../docs_start_screen_review"
 require_relative "../docs_theme_groups_review"
 require_relative "../domain_buffer_from_docs"
 require_relative "../domain_command_line_text"
+require_relative "../domain_container"
+require_relative "../domain_container_config"
 require_relative "../domain_docs_text_shift"
+require_relative "../domain_filetype_dockerfile"
 require_relative "../domain_folds"
 require_relative "../domain_icons_nerd_kinds"
 require_relative "../domain_jump_list"
@@ -140,9 +147,11 @@ require_relative "../domain_trusted_roots"
 require_relative "../domain_undo_tree"
 require_relative "../domain_utf8"
 require_relative "../domain_vim_pattern"
+require_relative "../doubles_fake_containers"
 require_relative "../drivers_ansi_terminal"
 require_relative "../drivers_ansi_terminal_reply"
 require_relative "../drivers_ansi_terminal_reply_grows"
+require_relative "../drivers_command_containers"
 require_relative "../drivers_disk_files"
 require_relative "../drivers_disk_files_leak"
 require_relative "../drivers_disk_files_names"
@@ -182,6 +191,14 @@ require_relative "../editor_completion"
 require_relative "../editor_completion_docs"
 require_relative "../editor_completion_detail"
 require_relative "../editor_completion_frame"
+require_relative "../editor_containers_actions"
+require_relative "../editor_containers_cells"
+require_relative "../editor_containers_empty"
+require_relative "../editor_containers_logs"
+require_relative "../editor_containers_panel"
+require_relative "../editor_containers_port"
+require_relative "../editor_containers_slow"
+require_relative "../editor_dockerfile"
 require_relative "../editor_empty_states"
 require_relative "../editor_ex_marks"
 require_relative "../editor_ex_offsets"
@@ -241,6 +258,11 @@ require_relative "../editor_git_signs_many"
 require_relative "../editor_git_signs_tasks"
 require_relative "../editor_git_bytes"
 require_relative "../editor_git_commit"
+require_relative "../plugins_container_requests"
+require_relative "../plugins_container_requests_disable"
+require_relative "../plugins_containers_table"
+require_relative "../plugins_dockerfile_state"
+require_relative "../plugins_dockerfile_tokens"
 require_relative "../use_cases_docs_surface"
 require_relative "../use_cases_git_transport"
 require_relative "../use_cases_git_transport_env"
@@ -367,6 +389,10 @@ require_relative "../use_cases_toggle_reading"
 
 case ARGV[0]
 when "adapters_assembly" then AdaptersAssemblyTest.main
+when "adapters_command_container_actions" then AdaptersCommandContainerActionsTest.main
+when "adapters_command_containers" then AdaptersCommandContainersTest.main
+when "adapters_command_containers_missing" then AdaptersCommandContainersMissingTest.main
+when "adapters_container_listing_deadline" then AdaptersContainerListingDeadlineTest.main
 when "adapters_depth_step" then AdaptersDepthStepTest.main
 when "adapters_popup_anchor" then AdaptersPopupAnchorTest.main
 when "adapters_popup_flip" then AdaptersPopupFlipTest.main
@@ -410,7 +436,10 @@ when "docs_start_screen_review" then DocsStartScreenReviewTest.main
 when "docs_theme_groups_review" then DocsThemeGroupsReviewTest.main
 when "domain_buffer_from_docs" then DomainBufferFromDocsTest.main
 when "domain_command_line_text" then DomainCommandLineTextTest.main
+when "domain_container" then DomainContainerTest.main
+when "domain_container_config" then DomainContainerConfigTest.main
 when "domain_docs_text_shift" then DomainDocsTextShiftTest.main
+when "domain_filetype_dockerfile" then DomainFiletypeDockerfileTest.main
 when "domain_folds" then DomainFoldsTest.main
 when "domain_icons_nerd_kinds" then DomainIconsNerdKindsTest.main
 when "domain_jump_list" then DomainJumpListTest.main
@@ -501,9 +530,11 @@ when "domain_trusted_roots" then DomainTrustedRootsTest.main
 when "domain_undo_tree" then DomainUndoTreeTest.main
 when "domain_utf8" then DomainUtf8Test.main
 when "domain_vim_pattern" then DomainVimPatternTest.main
+when "doubles_fake_containers" then DoublesFakeContainersTest.main
 when "drivers_ansi_terminal" then DriversAnsiTerminalTest.main
 when "drivers_ansi_terminal_reply" then DriversAnsiTerminalReplyTest.main
 when "drivers_ansi_terminal_reply_grows" then DriversAnsiTerminalReplyGrowsTest.main
+when "drivers_command_containers" then DriversCommandContainersTest.main
 when "drivers_disk_files" then DriversDiskFilesTest.main
 when "drivers_disk_files_leak" then DriversDiskFilesLeakTest.main
 when "drivers_disk_files_names" then DriversDiskFilesNamesTest.main
@@ -543,6 +574,14 @@ when "editor_completion" then EditorCompletionTest.main
 when "editor_completion_docs" then EditorCompletionDocsTest.main
 when "editor_completion_detail" then EditorCompletionDetailTest.main
 when "editor_completion_frame" then EditorCompletionFrameTest.main
+when "editor_containers_actions" then EditorContainersActionsTest.main
+when "editor_containers_cells" then EditorContainersCellsTest.main
+when "editor_containers_empty" then EditorContainersEmptyTest.main
+when "editor_containers_logs" then EditorContainersLogsTest.main
+when "editor_containers_panel" then EditorContainersPanelTest.main
+when "editor_containers_port" then EditorContainersPortTest.main
+when "editor_containers_slow" then EditorContainersSlowTest.main
+when "editor_dockerfile" then EditorDockerfileTest.main
 when "editor_empty_states" then EditorEmptyStatesTest.main
 when "editor_ex_marks" then EditorExMarksTest.main
 when "editor_ex_offsets" then EditorExOffsetsTest.main
@@ -602,6 +641,11 @@ when "editor_git_signs_many" then EditorGitSignsManyTest.main
 when "editor_git_signs_tasks" then EditorGitSignsTasksTest.main
 when "editor_git_bytes" then EditorGitBytesTest.main
 when "editor_git_commit" then EditorGitCommitTest.main
+when "plugins_container_requests" then PluginsContainerRequestsTest.main
+when "plugins_container_requests_disable" then PluginsContainerRequestsDisableTest.main
+when "plugins_containers_table" then PluginsContainersTableTest.main
+when "plugins_dockerfile_state" then PluginsDockerfileStateTest.main
+when "plugins_dockerfile_tokens" then PluginsDockerfileTokensTest.main
 when "use_cases_docs_surface" then UseCasesDocsSurfaceTest.main
 when "use_cases_git_transport" then UseCasesGitTransportTest.main
 when "use_cases_git_transport_env" then UseCasesGitTransportEnvTest.main
