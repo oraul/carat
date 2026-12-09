@@ -205,9 +205,12 @@ module Carat
       # the command line, where a newline is dropped so a paste never runs
       # the command; the completion popup is not asked for each character.
       # In normal and the visual modes the character joins the text end_paste
-      # puts; no other mode does anything with it.
+      # puts; no other mode does anything with it. Keys the keymap still
+      # waits on when the paste begins are resolved first, as timeoutlen
+      # would, so the text does not come before them.
       #: (Domain::EditorState, Integer) -> Symbol
       def paste(state, code)
+        timeout(state) if @input.pending?
         key = code & ~Domain::Key::PASTED
         mode = state.mode
         if mode == Domain::Mode::INSERT

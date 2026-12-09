@@ -55,4 +55,6 @@ ok   the user binding completes however late, closing the hints
 ok   a user binding of leader w to :w<CR> writes the file after timeoutlen, as the window group's keys follow it
 ok   the file was written
 ok   a self-referencing remap stops
-editor_normal: 57 passed, 0 failed
+ok   paste: the keys waiting are inserted before the pasted text
+ok   paste: nothing is inserted after the paste when the wait ends
+editor_normal: 59 passed, 0 failed
