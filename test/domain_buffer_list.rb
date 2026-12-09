@@ -132,7 +132,10 @@ module DomainBufferListTest
       ["0 stays on a file buffer", [0, 0], 0],
       ["0 from a scratch buffer goes to the next file buffer", [1, 0], 2],
       ["a count wraps past the end", [0, 4], 2],
-      ["back two", [3, -2], 0]
+      ["back two", [3, -2], 0],
+      ["back from a scratch buffer goes to the file buffer before it", [1, -1], 0],
+      ["two forward from a scratch buffer", [1, 2], 3],
+      ["three back from a scratch buffer wraps", [1, -3], 2]
     ]) { |input| list.index_of(step(list, ints(input)[0], ints(input)[1])) }
     t.assert_equal([3, 2, 2], [list.index_of(list.replacement_for(b)), list.index_of(list.replacement_for(c)), list.index_of(list.replacement_for(scratch))], "the replacement is the next file buffer, or the one before it for the last")
     w = lists_over(scratch)

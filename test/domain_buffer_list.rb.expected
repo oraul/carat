@@ -26,16 +26,19 @@ ok   0 stays on a file buffer
 ok   0 from a scratch buffer goes to the next file buffer
 ok   a count wraps past the end
 ok   back two
+ok   back from a scratch buffer goes to the file buffer before it
+ok   two forward from a scratch buffer
+ok   three back from a scratch buffer wraps
 ok   the replacement is the next file buffer, or the one before it for the last
 ok   no file buffer to move to
 ok   nor to replace it with
 ok   nothing unsaved
 ok   a hidden buffer in list order
-ok   the current buffer first, and only the hidden ones when asked
+ok   first_unsaved puts the current buffer first, hidden_modified is the hidden ones
 ok   bringing a hidden buffer shows it in the current window
 ok   a changed scratch buffer is not unsaved work
-ok   number_of is the list position from 1
-ok   an unlisted buffer has number 0
+ok   index_of is the list position from 0
+ok   an unlisted buffer has no position
 ok   scratch_for finds the plugin's buffer by title
 ok   scratch_for answers nil for another title
 ok   an unshown scratch buffer leaves the list even when modified
@@ -52,4 +55,4 @@ ok   The recent files are bounded: 101 files keep 100 paths, the last opened fir
 ok   The recent files keep absolute paths: each resolved against the base when noted, an absolute path and a ./ path normalized, a path noted with no base kept as given
 ok   The recent files take the paths an earlier run kept: after this run's files, each once, normalized
 ok   the restored paths stop at the limit, this run's file first
-domain_buffer_list: 54 passed, 0 failed
+domain_buffer_list: 57 passed, 0 failed

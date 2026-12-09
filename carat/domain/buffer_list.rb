@@ -170,29 +170,21 @@ module Carat
       # The listed file buffer steps places after target, or before it
       # when steps is negative, wrapping and skipping tabless buffers;
       # target itself for 0 when it is a file buffer, else the next one.
-      # Nil when the list holds no file buffer, as Neovim's do_buffer
-      # answers E85.
+      # The file buffers' places in the list are gathered once and
+      # indexed modulo their count from the target's place. Nil when the
+      # list holds no file buffer, as Neovim's do_buffer answers E85.
       #: (Buffer, Integer) -> Buffer?
       def step_from(target, steps)
-        n = buffers.length
-        return nil if n == 0
-        i = index_of(target)
-        i = 0 if i < 0
-        forward = steps >= 0
-        count = forward ? steps : -steps
-        files = file_count
-        count = (count - 1) % files + 1 if files > 0 && count > files
-        start = -1
-        while count > 0 || buffer_at(i).tabless?
-          start = i if start < 0
-          i = forward ? (i + 1) % n : (i - 1 + n) % n
-          unless buffer_at(i).tabless?
-            count -= 1
-            start = -1
-          end
-          return nil if i == start
-        end
-        buffer_at(i)
+        files = file_indices
+        return nil if files.empty?
+        at = index_of(target)
+        at = 0 if at < 0
+        before = files_before(files, at)
+        count = steps >= 0 ? steps : -steps
+        offset = steps >= 0 ? count : -count
+        offset = (count > 0 ? count : 1) - 1 if steps >= 0 && buffer_at(at).tabless?
+        n = files.length
+        buffer_at(files[((before + offset) % n + n) % n])
       end
 
       # The listed file buffer of the number-th tab (1-based) of the tab
@@ -557,6 +549,30 @@ module Carat
       end
 
       private
+
+      # The places in the list of the file buffers, in order.
+      #: () -> Array[Integer]
+      def file_indices
+        out = [0]
+        out.clear
+        i = 0
+        while i < buffers.length
+          out << i unless buffer_at(i).tabless?
+          i += 1
+        end
+        out
+      end
+
+      # How many of the places are before the place at: the position among
+      # them of the first file buffer from at on.
+      #: (Array[Integer], Integer) -> Integer
+      def files_before(places, at)
+        total = 0
+        while total < places.length && places[total] < at
+          total += 1
+        end
+        total
+      end
 
       # Moves the file buffer's path, absolute when there is a base, to the
       # top of the recent files, the oldest dropped past RECENT_LIMIT; a
