@@ -435,4 +435,4 @@
 
 ## 12. Review findings
 
-- [ ] 12.1 A blank line is left before the end of the class (finding: A blank line is left before the end of the class) [review] (test: sh tools/backlog_sweep_test.sh gateway-class-end)
+- [x] 12.1 A blank line is left before the end of the class (finding: A blank line is left before the end of the class) [review] (test: sh tools/backlog_sweep_test.sh gateway-class-end)
