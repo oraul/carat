@@ -3,7 +3,7 @@
 # 2026-12-04 moved into its sprint file, each triaged against main and its
 # live entries fixed. tools/tools_test.sh runs every group as a case.
 # Usage: sh tools/backlog_sweep_test.sh [GROUP...]   with no group, every group runs;
-# groups: delivered-list, editor-state-comment
+# groups: delivered-list, editor-state-comment, bin-requires
 # Run from anywhere; paths come from this file's place and the groups read
 # this repository.
 set -u
@@ -51,11 +51,22 @@ group_editor_state_comment() {
   wide "editor-state-comment: no comment line of EditorState runs past 80 columns" carat/domain/editor_state.rb 80
 }
 
-groups=${*:-delivered-list editor-state-comment}
+# A bin program that requires a file of carat/ other than carat.rb is named in
+# the header comment of carat.rb, which says the programs require only carat.rb.
+group_bin_requires() {
+  for f in bin/*.rb; do
+    if grep -q -E 'require_relative "[.][.]/carat/' "$f"; then
+      has "bin-requires: carat.rb names $f" carat.rb "$f"
+    fi
+  done
+}
+
+groups=${*:-delivered-list editor-state-comment bin-requires}
 for g in $groups; do
   case $g in
     delivered-list) group_delivered_list ;;
     editor-state-comment) group_editor_state_comment ;;
+    bin-requires) group_bin_requires ;;
     *) echo "unknown group: $g"; exit 2 ;;
   esac
 done
