@@ -1,3 +1,6 @@
-ok   an empty line has no characters
-ok   a word counts its characters
-domain_keymap_walk: 2 passed, 0 failed
+ok   binding in normal mode makes the one root
+ok   a lookup and a node in an unbound mode insert no root
+ok   a none line makes no root and a binding makes its own
+ok   the lookups of bound keys are as before
+ok   unbinding the shorter keys leaves the longer binding and its prefix
+domain_keymap_walk: 5 passed, 0 failed

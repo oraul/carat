@@ -184,13 +184,8 @@ module Carat
       # they lead nowhere, so the answer is never nil.
       #: (Symbol, Array[Integer]) -> KeymapNode
       def node_at(mode, codes)
-        node = root(mode)
-        i = 0
-        while i < codes.length
-          return KeymapNode.new unless node.child?(codes[i])
-          node = node.child_for(codes[i])
-          i += 1
-        end
+        node = find_node(mode, codes)
+        return KeymapNode.new if node.nil?
         node
       end
 
@@ -205,13 +200,8 @@ module Carat
 
       #: (Symbol, Array[Integer]) -> KeymapMatch
       def lookup(mode, codes)
-        node = root(mode)
-        i = 0
-        while i < codes.length
-          return KeymapMatch.new(kind: :none, value: nil, builtin: false) unless node.child?(codes[i])
-          node = node.child_for(codes[i])
-          i += 1
-        end
+        node = find_node(mode, codes)
+        return KeymapMatch.new(kind: :none, value: nil, builtin: false) if node.nil?
         value = node.value
         builtin = node.builtin
         if value.nil?
@@ -317,14 +307,27 @@ module Carat
       # unbound or the configuration bound them.
       #: (Symbol, Array[Integer]) -> String
       def holder_of(mode, codes)
-        node = root(mode)
+        node = find_node(mode, codes)
+        return "" if node.nil?
+        node.value.nil? ? "" : node.owner
+      end
+
+      # The node the keys lead to in the mode's trie, nil when they lead
+      # nowhere, a mode nothing is bound in included: it makes no root. The
+      # one walk from a root along keys; node_at, lookup, holder_of, and
+      # unbind read the trie through it.
+      #: (Symbol, Array[Integer]) -> KeymapNode?
+      def find_node(mode, codes)
+        top = roots[Mode.name_of(mode)]
+        return nil if top.nil?
+        node = top
         i = 0
         while i < codes.length
-          return "" unless node.child?(codes[i])
+          return nil unless node.child?(codes[i])
           node = node.child_for(codes[i])
           i += 1
         end
-        node.value.nil? ? "" : node.owner
+        node
       end
 
       # Names the normal-mode prefix of a keymap.group line, leaving the
@@ -389,13 +392,8 @@ module Carat
       # never bound create no node; longer bindings under the keys stay.
       #: (Symbol, Array[Integer]) -> void
       def unbind(mode, codes)
-        node = root(mode)
-        i = 0
-        while i < codes.length
-          return unless node.child?(codes[i])
-          node = node.child_for(codes[i])
-          i += 1
-        end
+        node = find_node(mode, codes)
+        return if node.nil?
         node.value = nil
         node.owner = ""
         depth = codes.length
