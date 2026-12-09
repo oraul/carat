@@ -174,12 +174,6 @@ module Carat
         current == root ? -1 : current
       end
 
-      # The state Ctrl-R would redo, -1 when there is none.
-      #: () -> Integer
-      def redo_seq
-        head_of(current)
-      end
-
       # Moves to the parent of the current state and returns the
       # transaction to revert; the parent's head stays on the undone state
       # so Ctrl-R comes back to it. The caller checks undo_seq first.
