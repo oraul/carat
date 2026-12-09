@@ -4,7 +4,7 @@
 # live entries fixed. tools/tools_test.sh runs every group as a case.
 # Usage: sh tools/backlog_sweep_test.sh [GROUP...]   with no group, every group runs;
 # groups: delivered-list, editor-state-comment, bin-requires, buffer-blanks, readme-node,
-# accounted-2, gateway-comments, gateway-tidy, gateway-split
+# accounted-2, gateway-comments, gateway-tidy, gateway-split, accounted-3
 # Run from anywhere; paths come from this file's place and the groups read
 # this repository.
 set -u
@@ -107,6 +107,7 @@ accounted() {
 }
 
 group_accounted_2() { accounted 2; }
+group_accounted_3() { accounted 3; }
 
 # The language gateway's comments: none past 80 columns, the waiting?, stop,
 # and cancel_request comments say what their code does, and no two blank lines
@@ -201,7 +202,7 @@ group_gateway_split() {
   fi
 }
 
-groups=${*:-delivered-list editor-state-comment bin-requires buffer-blanks readme-node accounted-2 gateway-comments gateway-tidy gateway-split}
+groups=${*:-delivered-list editor-state-comment bin-requires buffer-blanks readme-node accounted-2 gateway-comments gateway-tidy gateway-split accounted-3}
 for g in $groups; do
   case $g in
     delivered-list) group_delivered_list ;;
@@ -213,6 +214,7 @@ for g in $groups; do
     gateway-comments) group_gateway_comments ;;
     gateway-tidy) group_gateway_tidy ;;
     gateway-split) group_gateway_split ;;
+    accounted-3) group_accounted_3 ;;
     *) echo "unknown group: $g"; exit 2 ;;
   esac
 done
