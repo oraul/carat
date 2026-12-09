@@ -7,17 +7,21 @@ require_relative "message_history"
 
 module Carat
   module Domain
-    # The current view the use cases and the presenter share: the tab
-    # list, through which the current tab page, window, buffer, cursor, and
-    # visual selection are reached, the mode, the options, the command
-    # line with its cursor (cmdline_after, read as cmdline_position), the message and the message history of those shown, which the editor assembly builds, the quit flag, and the repetition a blockwise
-    # insert owes when insert mode is left, and the size of the screen
-    # in rows and columns, 0 before the first render, whether the depth step of a modal float is drawn (colors on, at 24 bits or 256 colors; the assembly sets it when it opens), and how many :normal
-    # commands are running keys (normal_depth), 0 outside them. The rest of the editor's state
-    # lives in focused records the composition root hands to the use cases
-    # that need them: the buffer list, the input state, the registers, the
-    # last find, and the plugins' segments and prompt. A Struct record:
-    # mutable, with a reader and a writer per member.
+    # The current view the use cases and the presenter share: the tab list,
+    # through which the current tab page, window, buffer, cursor, and visual
+    # selection are reached, the mode, the options, the command line with
+    # its cursor (cmdline_after, read as cmdline_position), the message and
+    # the message history of those shown, which the editor assembly builds,
+    # the quit flag, and the repetition a blockwise insert owes when insert
+    # mode is left, and the size of the screen in rows and columns, 0 before
+    # the first render, whether the depth step of a modal float is drawn
+    # (colors on, at 24 bits or 256 colors; the assembly sets it when it
+    # opens), and how many :normal commands are running keys (normal_depth),
+    # 0 outside them. The rest of the editor's state lives in focused
+    # records the composition root hands to the use cases that need them:
+    # the buffer list, the input state, the registers, the last find, and
+    # the plugins' segments and prompt. A Struct record: mutable, with a
+    # reader and a writer per member.
     class EditorState < Struct.new(:tabs, :mode, :options, :cmdline, :cmdline_after, :message, :message_error, :message_history, :quit, :block_insert, :screen_rows, :screen_cols, :depth_step, :normal_depth, keyword_init: true)
       # @rbs @tabs: TabList
       # @rbs @mode: Symbol
