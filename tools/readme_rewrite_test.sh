@@ -63,14 +63,14 @@ PHRASES
   has_in docs/conventions.md '### Make targets' << 'PHRASES'
 | Command | What it does |
 | --- | --- |
-| `make doctor` | Check that `spinel`, `spin`, a C compi
+| `make doctor` | Check that `spinel`, `spinel-doctor`, `spin`, a C compiler, `make`, `git`, `curl`, and `node` are on the path, and tha
 t the `ruby` every target reaches is the refusing stub |
 | `make no-cruby` | Prove that a test program without a 
 apshot fails instead of being compared against a CRuby |
 | `make toolchain` | Fetch, build without Ruby, and install the pinned Spinel commit under `tmp/` |
 | `make spinel-header` | Regenerate the vendored Spinel 
 ; run it when bumping the pin, before `make toolchain` |
-| `make toolchain-clean` | Remove `tmp/`, the Spinel checkout and the installed toolchain |
+| `make toolchain-clean` | Remove SPINEL_SRC and PREFIX, the Spinel checkout and the installed toolchain (default `tmp/.spinel` and `tmp/.toolchain`), and nothing else of `tmp/`, where the delivery worktrees live |
 | `make build` | Compile `bin/*.rb` into `build/bin` and print how to run it from anywhere |
 | `make dev-build` | Compile the editor with the develop
 t runs on pull requests, and check its analysis budget |
@@ -290,7 +290,8 @@ Pause after a group key, or after `g`, `z`, or `<C-w>`,
  a group of your own, as `keymap.group <leader>w panes`.
 Ctrl-S saves in normal and in insert mode, where you stay in insert mode.
 Text pasted through the terminal is text, never keys: in
-ped on the command line), and the other modes ignore it.
+ped on the command line), normal mode puts it after the cursor as `p` puts charwise text, a newline breaking the line there, as one undo step per read
+a visual mode replaces its selection with it as `P` does, which ends the mode, and the other modes ignore it.
 These keys moved: `<leader>w` used to write the file and
 p.normal <leader>q :q<CR>` to `~/.config/carat/caratrc`.
 PHRASES
