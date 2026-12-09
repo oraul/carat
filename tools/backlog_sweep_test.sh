@@ -4,7 +4,7 @@
 # live entries fixed. tools/tools_test.sh runs every group as a case.
 # Usage: sh tools/backlog_sweep_test.sh [GROUP...]   with no group, every group runs;
 # groups: delivered-list, editor-state-comment, bin-requires, buffer-blanks, readme-node,
-# accounted-2, gateway-comments, gateway-tidy, gateway-split, accounted-3, slab-moved, diagnostics-moved, state-file-moved, image-viewer-deferred, copies-tab-width, copies-clamp, copies-digits, undo-redo-seq, accounted-4, types-rbs
+# accounted-2, gateway-comments, gateway-tidy, gateway-split, accounted-3, slab-moved, diagnostics-moved, state-file-moved, image-viewer-deferred, copies-tab-width, copies-clamp, copies-digits, undo-redo-seq, accounted-4, types-rbs, spinel-moved
 # Run from anywhere; paths come from this file's place and the groups read
 # this repository.
 set -u
@@ -292,7 +292,16 @@ group_types_rbs() {
   has "types-rbs: the note says where the file is" docs/spinel-notes.md '`make types` writes `tmp/.types/carat.rbs`'
 }
 
-groups=${*:-delivered-list editor-state-comment bin-requires buffer-blanks readme-node accounted-2 gateway-comments gateway-tidy gateway-split accounted-3 slab-moved diagnostics-moved state-file-moved image-viewer-deferred copies-tab-width copies-clamp copies-digits undo-redo-seq accounted-4 types-rbs}
+# The three Spinel entries of the Makefile backlog move to the backlog of
+# docs/spinel-notes.md, whose open notes cite them.
+group_spinel_moved() {
+  f=docs/backlog/docs/spinel-notes.md.md
+  moved "spinel-moved" "$f" "Spinel f34005bf miscompiles versioned entries and case constants"
+  moved "spinel-moved" "$f" "Spinel loses the types of an array destructured inside a method"
+  moved "spinel-moved" "$f" "Spinel answers a method's argument for some string returns"
+}
+
+groups=${*:-delivered-list editor-state-comment bin-requires buffer-blanks readme-node accounted-2 gateway-comments gateway-tidy gateway-split accounted-3 slab-moved diagnostics-moved state-file-moved image-viewer-deferred copies-tab-width copies-clamp copies-digits undo-redo-seq accounted-4 types-rbs spinel-moved}
 for g in $groups; do
   case $g in
     delivered-list) group_delivered_list ;;
@@ -315,6 +324,7 @@ for g in $groups; do
     undo-redo-seq) group_undo_redo_seq ;;
     accounted-4) group_accounted_4 ;;
     types-rbs) group_types_rbs ;;
+    spinel-moved) group_spinel_moved ;;
     *) echo "unknown group: $g"; exit 2 ;;
   esac
 done
