@@ -314,8 +314,8 @@ module Carat
 
       # The node the keys lead to in the mode's trie, nil when they lead
       # nowhere, a mode nothing is bound in included: it makes no root. The
-      # one walk from a root along keys; node_at, lookup, holder_of, and
-      # unbind read the trie through it.
+      # one walk from a root along keys; node_at, lookup, and holder_of
+      # read the trie through it, and unbind keeps the nodes it passes.
       #: (Symbol, Array[Integer]) -> KeymapNode?
       def find_node(mode, codes)
         top = roots[Mode.name_of(mode)]
@@ -388,26 +388,28 @@ module Carat
 
       # Removes the binding of the keys (a none line) and the nodes left
       # with neither a value nor children, deepest first, as clear_owner
-      # does, so a shorter binding is no prefix of nothing. Keys that were
-      # never bound create no node; longer bindings under the keys stay.
+      # does, so a shorter binding is no prefix of nothing. The descent
+      # keeps the nodes it visits in a trail, which the pruning reads, so
+      # the trie is walked once. Keys that were never bound create no node;
+      # longer bindings under the keys stay.
       #: (Symbol, Array[Integer]) -> void
       def unbind(mode, codes)
-        node = find_node(mode, codes)
-        return if node.nil?
-        node.value = nil
-        node.owner = ""
+        top = roots[Mode.name_of(mode)]
+        return if top.nil?
+        trail = [top]
+        i = 0
+        while i < codes.length
+          return unless trail[i].child?(codes[i])
+          trail << trail[i].child_for(codes[i])
+          i += 1
+        end
+        bound = trail[codes.length]
+        bound.value = nil
+        bound.owner = ""
         depth = codes.length
         while depth > 0
-          parent = root(mode)
-          i = 0
-          while i < depth - 1
-            parent = parent.child_for(codes[i])
-            i += 1
-          end
-          key = KeymapNode.key_of(codes[depth - 1])
-          child = parent.child_named(key)
-          return unless child.value.nil? && child.leaf?
-          parent.children.delete(key)
+          return unless trail[depth].value.nil? && trail[depth].leaf?
+          trail[depth - 1].children.delete(KeymapNode.key_of(codes[depth - 1]))
           depth -= 1
         end
       end
