@@ -4,7 +4,7 @@
 # live entries fixed. tools/tools_test.sh runs every group as a case.
 # Usage: sh tools/backlog_sweep_test.sh [GROUP...]   with no group, every group runs;
 # groups: delivered-list, editor-state-comment, bin-requires, buffer-blanks, readme-node,
-# accounted-2, gateway-comments, gateway-tidy, gateway-split, accounted-3, slab-moved, diagnostics-moved, state-file-moved, image-viewer-deferred, copies-tab-width, copies-clamp, copies-digits, undo-redo-seq, accounted-4
+# accounted-2, gateway-comments, gateway-tidy, gateway-split, accounted-3, slab-moved, diagnostics-moved, state-file-moved, image-viewer-deferred, copies-tab-width, copies-clamp, copies-digits, undo-redo-seq, accounted-4, types-rbs
 # Run from anywhere; paths come from this file's place and the groups read
 # this repository.
 set -u
@@ -276,7 +276,23 @@ group_undo_redo_seq() {
   has "undo-redo-seq: the undo tree test reads head_of(current)" test/domain_undo_tree.rb 'tree.head_of(tree.current)'
 }
 
-groups=${*:-delivered-list editor-state-comment bin-requires buffer-blanks readme-node accounted-2 gateway-comments gateway-tidy gateway-split accounted-3 slab-moved diagnostics-moved state-file-moved image-viewer-deferred copies-tab-width copies-clamp copies-digits undo-redo-seq accounted-4}
+# make types writes its signatures to tmp/.types/carat.rbs, a hidden
+# directory spin does not scan, never to build/carat.rbs, which every later
+# compile read; the note of docs/spinel-notes.md says it is fixed.
+group_types_rbs() {
+  recipe=$(env -u MAKEFLAGS -u MFLAGS -u MAKELEVEL make -n --no-print-directory types 2>&1)
+  case $recipe in
+    *build/carat.rbs*) echo "FAIL types-rbs (make types still names build/carat.rbs)"; fail=1 ;;
+  esac
+  case $recipe in
+    *'--emit-rbs -o tmp/.types/carat.rbs'*) ;;
+    *) echo "FAIL types-rbs (make types does not write tmp/.types/carat.rbs)"; fail=1 ;;
+  esac
+  lacks "types-rbs: the note no longer calls it open" docs/spinel-notes.md 'Open: `make types` leaves'
+  has "types-rbs: the note says where the file is" docs/spinel-notes.md '`make types` writes `tmp/.types/carat.rbs`'
+}
+
+groups=${*:-delivered-list editor-state-comment bin-requires buffer-blanks readme-node accounted-2 gateway-comments gateway-tidy gateway-split accounted-3 slab-moved diagnostics-moved state-file-moved image-viewer-deferred copies-tab-width copies-clamp copies-digits undo-redo-seq accounted-4 types-rbs}
 for g in $groups; do
   case $g in
     delivered-list) group_delivered_list ;;
@@ -298,6 +314,7 @@ for g in $groups; do
     copies-digits) group_copies_digits ;;
     undo-redo-seq) group_undo_redo_seq ;;
     accounted-4) group_accounted_4 ;;
+    types-rbs) group_types_rbs ;;
     *) echo "unknown group: $g"; exit 2 ;;
   esac
 done
