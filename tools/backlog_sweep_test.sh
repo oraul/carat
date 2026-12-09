@@ -4,7 +4,7 @@
 # live entries fixed. tools/tools_test.sh runs every group as a case.
 # Usage: sh tools/backlog_sweep_test.sh [GROUP...]   with no group, every group runs;
 # groups: delivered-list, editor-state-comment, bin-requires, buffer-blanks, readme-node,
-# accounted-2, gateway-comments, gateway-tidy, gateway-split, accounted-3, slab-moved, diagnostics-moved, state-file-moved, image-viewer-deferred, copies-tab-width, copies-clamp, copies-digits, undo-redo-seq, accounted-4, types-rbs, spinel-moved, toolchain-clean, phony, build-bins, spinel-run
+# accounted-2, gateway-comments, gateway-tidy, gateway-split, accounted-3, slab-moved, diagnostics-moved, state-file-moved, image-viewer-deferred, copies-tab-width, copies-clamp, copies-digits, undo-redo-seq, accounted-4, types-rbs, spinel-moved, toolchain-clean, phony, build-bins, spinel-run, dev-compile
 # Run from anywhere; paths come from this file's place and the groups read
 # this repository.
 set -u
@@ -385,7 +385,25 @@ STUB
   rm -rf "$dir"
 }
 
-groups=${*:-delivered-list editor-state-comment bin-requires buffer-blanks readme-node accounted-2 gateway-comments gateway-tidy gateway-split accounted-3 slab-moved diagnostics-moved state-file-moved image-viewer-deferred copies-tab-width copies-clamp copies-digits undo-redo-seq accounted-4 types-rbs spinel-moved toolchain-clean phony build-bins spinel-run}
+# The timed development compile of dev-build, test-build, and bench-budget is
+# one define, dev_compile, run through the run mode of spinel_warnings.sh.
+group_dev_compile() {
+  has "dev-compile: the Makefile defines dev_compile" Makefile 'define dev_compile'
+  n=$(grep -c -E '^[[:space:]]+@SP_TIMING=1' Makefile)
+  if [ "$n" != 1 ]; then
+    echo "FAIL dev-compile ($n recipe lines set SP_TIMING=1, not one)"
+    fail=1
+  fi
+  for t in dev-build test-build bench-budget; do
+    recipe=$(env -u MAKEFLAGS -u MFLAGS -u MAKELEVEL make -n --no-print-directory $t 2>&1)
+    case $recipe in
+      *"spinel_warnings.sh run $t "*) ;;
+      *) echo "FAIL dev-compile (make $t does not compile through the run mode)"; fail=1 ;;
+    esac
+  done
+}
+
+groups=${*:-delivered-list editor-state-comment bin-requires buffer-blanks readme-node accounted-2 gateway-comments gateway-tidy gateway-split accounted-3 slab-moved diagnostics-moved state-file-moved image-viewer-deferred copies-tab-width copies-clamp copies-digits undo-redo-seq accounted-4 types-rbs spinel-moved toolchain-clean phony build-bins spinel-run dev-compile}
 for g in $groups; do
   case $g in
     delivered-list) group_delivered_list ;;
@@ -413,6 +431,7 @@ for g in $groups; do
     phony) group_phony ;;
     build-bins) group_build_bins ;;
     spinel-run) group_spinel_run ;;
+    dev-compile) group_dev_compile ;;
     *) echo "unknown group: $g"; exit 2 ;;
   esac
 done
