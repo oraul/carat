@@ -2333,6 +2333,7 @@ expect "backlog sweep: the help-variables group passes" 0 '^ok   backlog sweep: 
 expect "backlog sweep: the checkout-config group passes" 0 '^ok   backlog sweep: checkout-config$' sh "$here/backlog_sweep_test.sh" checkout-config
 expect "backlog sweep: the bench-grep-once group passes" 0 '^ok   backlog sweep: bench-grep-once$' sh "$here/backlog_sweep_test.sh" bench-grep-once
 expect "backlog sweep: the cmdline-budget group passes" 0 '^ok   backlog sweep: cmdline-budget$' sh "$here/backlog_sweep_test.sh" cmdline-budget
+expect "backlog sweep: the openspec-deferred group passes" 0 '^ok   backlog sweep: openspec-deferred$' sh "$here/backlog_sweep_test.sh" openspec-deferred
 
 # The reading view sprint's wording test (tools/reading_mermaid_sprint_test.sh): an
 # unknown group is refused, and a directory without the sprint fails each group's cited text.

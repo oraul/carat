@@ -4,7 +4,7 @@
 # live entries fixed. tools/tools_test.sh runs every group as a case.
 # Usage: sh tools/backlog_sweep_test.sh [GROUP...]   with no group, every group runs;
 # groups: delivered-list, editor-state-comment, bin-requires, buffer-blanks, readme-node,
-# accounted-2, gateway-comments, gateway-tidy, gateway-split, accounted-3, slab-moved, diagnostics-moved, state-file-moved, image-viewer-deferred, copies-tab-width, copies-clamp, copies-digits, undo-redo-seq, accounted-4, types-rbs, spinel-moved, toolchain-clean, phony, build-bins, spinel-run, dev-compile, spinel-rev, snapshots-crash, doctor-tools, help-tools-test, makefile-comments, scenario-budgets, help-variables, checkout-config, bench-grep-once, cmdline-budget
+# accounted-2, gateway-comments, gateway-tidy, gateway-split, accounted-3, slab-moved, diagnostics-moved, state-file-moved, image-viewer-deferred, copies-tab-width, copies-clamp, copies-digits, undo-redo-seq, accounted-4, types-rbs, spinel-moved, toolchain-clean, phony, build-bins, spinel-run, dev-compile, spinel-rev, snapshots-crash, doctor-tools, help-tools-test, makefile-comments, scenario-budgets, help-variables, checkout-config, bench-grep-once, cmdline-budget, openspec-deferred
 # Run from anywhere; paths come from this file's place and the groups read
 # this repository.
 set -u
@@ -620,7 +620,20 @@ group_cmdline_budget() {
   has "cmdline-budget: the help names the scenario" Makefile 'reading, or cmdline-tab scenario'
 }
 
-groups=${*:-delivered-list editor-state-comment bin-requires buffer-blanks readme-node accounted-2 gateway-comments gateway-tidy gateway-split accounted-3 slab-moved diagnostics-moved state-file-moved image-viewer-deferred copies-tab-width copies-clamp copies-digits undo-redo-seq accounted-4 types-rbs spinel-moved toolchain-clean phony build-bins spinel-run dev-compile spinel-rev snapshots-crash doctor-tools help-tools-test makefile-comments scenario-budgets help-variables checkout-config bench-grep-once cmdline-budget}
+# The OpenSpec pin entry, which asks for a lockfile and an installed binary,
+# moves to docs/sprints/deferred.md with the question named: the lockfile
+# holds the registry addresses of its packages, which the no-URL rule forbids,
+# and the change edits the contributor guard's allowlist.
+group_openspec_deferred() {
+  deferred=docs/sprints/deferred.md
+  h='The OpenSpec pin leaves its transitive dependencies unpinned (`pr-trust-lows` security Low (5), three passes, and quality advisory)'
+  has "openspec-deferred: deferred.md holds the entry" "$deferred" "## $h"
+  has "openspec-deferred: it names its heading" "$deferred" "- Heading: $h"
+  has "openspec-deferred: it names its source" "$deferred" '- Source: the Makefile backlog of docs/sprints/sprint.20261204T002453Z.md, task 4'
+  has "openspec-deferred: it names the question" "$deferred" '- Question: how the OpenSpec dependencies are pinned'
+}
+
+groups=${*:-delivered-list editor-state-comment bin-requires buffer-blanks readme-node accounted-2 gateway-comments gateway-tidy gateway-split accounted-3 slab-moved diagnostics-moved state-file-moved image-viewer-deferred copies-tab-width copies-clamp copies-digits undo-redo-seq accounted-4 types-rbs spinel-moved toolchain-clean phony build-bins spinel-run dev-compile spinel-rev snapshots-crash doctor-tools help-tools-test makefile-comments scenario-budgets help-variables checkout-config bench-grep-once cmdline-budget openspec-deferred}
 for g in $groups; do
   case $g in
     delivered-list) group_delivered_list ;;
@@ -659,6 +672,7 @@ for g in $groups; do
     checkout-config) group_checkout_config ;;
     bench-grep-once) group_bench_grep_once ;;
     cmdline-budget) group_cmdline_budget ;;
+    openspec-deferred) group_openspec_deferred ;;
     *) echo "unknown group: $g"; exit 2 ;;
   esac
 done
