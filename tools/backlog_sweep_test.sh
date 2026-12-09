@@ -4,7 +4,7 @@
 # live entries fixed. tools/tools_test.sh runs every group as a case.
 # Usage: sh tools/backlog_sweep_test.sh [GROUP...]   with no group, every group runs;
 # groups: delivered-list, editor-state-comment, bin-requires, buffer-blanks, readme-node,
-# accounted-2, gateway-comments, gateway-tidy, gateway-split, accounted-3, slab-moved, diagnostics-moved, state-file-moved, image-viewer-deferred, copies-tab-width, copies-clamp, copies-digits, undo-redo-seq, accounted-4, types-rbs, spinel-moved, toolchain-clean, phony, build-bins, spinel-run, dev-compile, spinel-rev, snapshots-crash, doctor-tools, help-tools-test, makefile-comments, scenario-budgets, help-variables, checkout-config, bench-grep-once, cmdline-budget, openspec-deferred, makefile-backlog, accounted-5, architecture-floats, one-shot-capture, terminal-row
+# accounted-2, gateway-comments, gateway-tidy, gateway-split, accounted-3, slab-moved, diagnostics-moved, state-file-moved, image-viewer-deferred, copies-tab-width, copies-clamp, copies-digits, undo-redo-seq, accounted-4, types-rbs, spinel-moved, toolchain-clean, phony, build-bins, spinel-run, dev-compile, spinel-rev, snapshots-crash, doctor-tools, help-tools-test, makefile-comments, scenario-budgets, help-variables, checkout-config, bench-grep-once, cmdline-budget, openspec-deferred, makefile-backlog, accounted-5, architecture-floats, one-shot-capture, terminal-row, messages-moved
 # Run from anywhere; paths come from this file's place and the groups read
 # this repository.
 set -u
@@ -700,7 +700,20 @@ group_terminal_row() {
   fi
 }
 
-groups=${*:-delivered-list editor-state-comment bin-requires buffer-blanks readme-node accounted-2 gateway-comments gateway-tidy gateway-split accounted-3 slab-moved diagnostics-moved state-file-moved image-viewer-deferred copies-tab-width copies-clamp copies-digits undo-redo-seq accounted-4 types-rbs spinel-moved toolchain-clean phony build-bins spinel-run dev-compile spinel-rev snapshots-crash doctor-tools help-tools-test makefile-comments scenario-budgets help-variables checkout-config bench-grep-once cmdline-budget openspec-deferred makefile-backlog accounted-5 architecture-floats one-shot-capture terminal-row}
+# The Vim messages entry moves to docs/backlog/carat/domain/messages.rb.md,
+# whole with its second record, and says what the recheck found: the one fix
+# is a change of eighteen files and test/lint.rb that only a compiled run of
+# the tests can show, and E477 already has its home in Domain::Messages.
+group_messages_moved() {
+  f=docs/backlog/carat/domain/messages.rb.md
+  moved "messages-moved" "$f" "Vim messages are spelled in several files"
+  has "messages-moved: the second record travels with the entry" "$f" 'Raised again as "Eight Vim messages are spelled in more than one file"'
+  has "messages-moved: the recheck names the delivery's base" "$f" '- Rechecked: at 480a6a3d, the base of the backlog-sweep delivery: still open'
+  has "messages-moved: the recheck says E477 has its home" "$f" 'E477 has its home in `Domain::Messages`'
+  has "messages-moved: the recheck says why it moves" "$f" 'compiled run of test/lint.rb'
+}
+
+groups=${*:-delivered-list editor-state-comment bin-requires buffer-blanks readme-node accounted-2 gateway-comments gateway-tidy gateway-split accounted-3 slab-moved diagnostics-moved state-file-moved image-viewer-deferred copies-tab-width copies-clamp copies-digits undo-redo-seq accounted-4 types-rbs spinel-moved toolchain-clean phony build-bins spinel-run dev-compile spinel-rev snapshots-crash doctor-tools help-tools-test makefile-comments scenario-budgets help-variables checkout-config bench-grep-once cmdline-budget openspec-deferred makefile-backlog accounted-5 architecture-floats one-shot-capture terminal-row messages-moved}
 for g in $groups; do
   case $g in
     delivered-list) group_delivered_list ;;
@@ -745,6 +758,7 @@ for g in $groups; do
     architecture-floats) group_architecture_floats ;;
     one-shot-capture) group_one_shot_capture ;;
     terminal-row) group_terminal_row ;;
+    messages-moved) group_messages_moved ;;
     *) echo "unknown group: $g"; exit 2 ;;
   esac
 done
