@@ -2338,6 +2338,7 @@ expect "backlog sweep: the makefile-backlog group passes" 0 '^ok   backlog sweep
 expect "backlog sweep: the accounted-5 group passes" 0 '^ok   backlog sweep: accounted-5$' sh "$here/backlog_sweep_test.sh" accounted-5
 expect "backlog sweep: the architecture-floats group passes" 0 '^ok   backlog sweep: architecture-floats$' sh "$here/backlog_sweep_test.sh" architecture-floats
 expect "backlog sweep: the one-shot-capture group passes" 0 '^ok   backlog sweep: one-shot-capture$' sh "$here/backlog_sweep_test.sh" one-shot-capture
+expect "backlog sweep: the terminal-row group passes" 0 '^ok   backlog sweep: terminal-row$' sh "$here/backlog_sweep_test.sh" terminal-row
 
 # The reading view sprint's wording test (tools/reading_mermaid_sprint_test.sh): an
 # unknown group is refused, and a directory without the sprint fails each group's cited text.
