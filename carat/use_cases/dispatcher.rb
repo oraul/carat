@@ -131,7 +131,7 @@ module Carat
       def measure(state)
         last = @last_change
         if Domain::Mode.visual?(state.mode)
-          tabstop = state.options.tabstop > 0 ? state.options.tabstop : 8
+          tabstop = state.options.tab_width
           last.measure(state.selection, state.buffer, tabstop)
         else
           last.unmeasure

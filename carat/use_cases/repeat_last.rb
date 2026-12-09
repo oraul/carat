@@ -102,7 +102,7 @@ module Carat
           cursor.move_to(end_row, clamp(state, end_row, col))
         elsif kind == :blockwise
           state.mode = Domain::Mode::VISUAL_BLOCK
-          tabstop = state.options.tabstop > 0 ? state.options.tabstop : 8
+          tabstop = state.options.tab_width
           vcol = Domain::DisplayWidth.column(buffer.line(row), col, tabstop) + last.cols
           cursor.move_to(end_row, clamp(state, end_row, Domain::DisplayWidth.col_at(buffer.line(end_row), vcol, tabstop)))
           cursor.want_col = -1 if last.to_end

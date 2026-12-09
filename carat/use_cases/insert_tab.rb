@@ -22,7 +22,7 @@ module Carat
         cursor = state.cursor
         text = "\t"
         if options.expandtab
-          width = options.tabstop > 0 ? options.tabstop : 8
+          width = options.tab_width
           column = Domain::DisplayWidth.column(state.buffer.line(cursor.row), cursor.col, width)
           text = " " * (width - (column % width))
         end

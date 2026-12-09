@@ -68,7 +68,7 @@ module Carat
         added = line.length - pending.length
         return -1 if added <= 0 || pending.col + added > line.length
         text = line[pending.col, added]
-        tabstop = state.options.tabstop > 0 ? state.options.tabstop : 8
+        tabstop = state.options.tab_width
         i = 0
         while i < pending.rows.length
           row = pending.row_at(i)
