@@ -4,7 +4,7 @@
 # live entries fixed. tools/tools_test.sh runs every group as a case.
 # Usage: sh tools/backlog_sweep_test.sh [GROUP...]   with no group, every group runs;
 # groups: delivered-list, editor-state-comment, bin-requires, buffer-blanks, readme-node,
-# accounted-2, gateway-comments, gateway-tidy, gateway-split, accounted-3, slab-moved, diagnostics-moved, state-file-moved, image-viewer-deferred, copies-tab-width, copies-clamp, copies-digits, undo-redo-seq, accounted-4, types-rbs, spinel-moved, toolchain-clean
+# accounted-2, gateway-comments, gateway-tidy, gateway-split, accounted-3, slab-moved, diagnostics-moved, state-file-moved, image-viewer-deferred, copies-tab-width, copies-clamp, copies-digits, undo-redo-seq, accounted-4, types-rbs, spinel-moved, toolchain-clean, phony
 # Run from anywhere; paths come from this file's place and the groups read
 # this repository.
 set -u
@@ -316,7 +316,19 @@ group_toolchain_clean() {
   esac
 }
 
-groups=${*:-delivered-list editor-state-comment bin-requires buffer-blanks readme-node accounted-2 gateway-comments gateway-tidy gateway-split accounted-3 slab-moved diagnostics-moved state-file-moved image-viewer-deferred copies-tab-width copies-clamp copies-digits undo-redo-seq accounted-4 types-rbs spinel-moved toolchain-clean}
+# Every target the help documents (a "## name:" line) is in .PHONY, so a file
+# of the same name never makes it answer up to date.
+group_phony() {
+  phony=$(grep '^[.]PHONY:' Makefile)
+  for t in $(sed -n 's/^## \([a-z-][a-z-]*\):.*/\1/p' Makefile); do
+    case " $phony " in
+      *" $t "*) ;;
+      *) echo "FAIL phony ($t is documented in the help and missing from .PHONY)"; fail=1 ;;
+    esac
+  done
+}
+
+groups=${*:-delivered-list editor-state-comment bin-requires buffer-blanks readme-node accounted-2 gateway-comments gateway-tidy gateway-split accounted-3 slab-moved diagnostics-moved state-file-moved image-viewer-deferred copies-tab-width copies-clamp copies-digits undo-redo-seq accounted-4 types-rbs spinel-moved toolchain-clean phony}
 for g in $groups; do
   case $g in
     delivered-list) group_delivered_list ;;
@@ -341,6 +353,7 @@ for g in $groups; do
     types-rbs) group_types_rbs ;;
     spinel-moved) group_spinel_moved ;;
     toolchain-clean) group_toolchain_clean ;;
+    phony) group_phony ;;
     *) echo "unknown group: $g"; exit 2 ;;
   esac
 done
