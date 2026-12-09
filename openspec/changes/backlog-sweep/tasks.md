@@ -432,3 +432,7 @@
 - [x] 11.16 Close "REPORT is made by mktemp at start but removed at bench/run.sh:5 (sprint-30 sweep quality, note 46)": the same defect as the entry of 11.2, fixed there [sprint 10] (dup-of: 11.2)
 - [x] 11.17 Close "the mktemp report file is made before the missing-binary at bench/run.sh:25 (sprint-30 sweep quality, note 70)": the same defect as the entry of 11.2, fixed there [sprint 10] (dup-of: 11.2)
 - [x] 11.18 Close "mktemp runs before the BIN check with no trap, so at bench/run.sh:25 (sprint-32 sweep quality, note 47)": the same defect as the entry of 11.2, fixed there [sprint 10] (dup-of: 11.2)
+
+## 12. Review findings
+
+- [ ] 12.1 A blank line is left before the end of the class (finding: A blank line is left before the end of the class) [review] (test: sh tools/backlog_sweep_test.sh gateway-class-end)
