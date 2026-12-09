@@ -4,7 +4,7 @@
 # live entries fixed. tools/tools_test.sh runs every group as a case.
 # Usage: sh tools/backlog_sweep_test.sh [GROUP...]   with no group, every group runs;
 # groups: delivered-list, editor-state-comment, bin-requires, buffer-blanks, readme-node,
-# accounted-2, gateway-comments, gateway-tidy, gateway-split, accounted-3, slab-moved, diagnostics-moved, state-file-moved, image-viewer-deferred
+# accounted-2, gateway-comments, gateway-tidy, gateway-split, accounted-3, slab-moved, diagnostics-moved, state-file-moved, image-viewer-deferred, copies-tab-width
 # Run from anywhere; paths come from this file's place and the groups read
 # this repository.
 set -u
@@ -237,7 +237,16 @@ group_image_viewer_deferred() {
   has "image-viewer-deferred: it names the question" "$deferred" '- Question: whether the image-viewer plugin is built'
 }
 
-groups=${*:-delivered-list editor-state-comment bin-requires buffer-blanks readme-node accounted-2 gateway-comments gateway-tidy gateway-split accounted-3 slab-moved diagnostics-moved state-file-moved image-viewer-deferred}
+# The tabstop-or-8 fallback is Options#tab_width, spelled once, in the editing,
+# insert, and view code and the frame presenter.
+group_copies_tab_width() {
+  for f in carat/use_cases/dispatcher.rb carat/use_cases/repeat_last.rb carat/use_cases/leave_insert.rb carat/use_cases/insert_tab.rb carat/use_cases/arrange_view.rb carat/adapters/frame_presenter.rb; do
+    lacks "copies-tab-width: $f no more spells the fallback" "$f" 'tabstop > 0 ? '
+    has "copies-tab-width: $f reads tab_width" "$f" '.tab_width'
+  done
+}
+
+groups=${*:-delivered-list editor-state-comment bin-requires buffer-blanks readme-node accounted-2 gateway-comments gateway-tidy gateway-split accounted-3 slab-moved diagnostics-moved state-file-moved image-viewer-deferred copies-tab-width}
 for g in $groups; do
   case $g in
     delivered-list) group_delivered_list ;;
@@ -254,6 +263,7 @@ for g in $groups; do
     diagnostics-moved) group_diagnostics_moved ;;
     state-file-moved) group_state_file_moved ;;
     image-viewer-deferred) group_image_viewer_deferred ;;
+    copies-tab-width) group_copies_tab_width ;;
     *) echo "unknown group: $g"; exit 2 ;;
   esac
 done

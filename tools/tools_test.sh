@@ -2310,6 +2310,7 @@ expect "backlog sweep: the slab-moved group passes" 0 '^ok   backlog sweep: slab
 expect "backlog sweep: the diagnostics-moved group passes" 0 '^ok   backlog sweep: diagnostics-moved$' sh "$here/backlog_sweep_test.sh" diagnostics-moved
 expect "backlog sweep: the state-file-moved group passes" 0 '^ok   backlog sweep: state-file-moved$' sh "$here/backlog_sweep_test.sh" state-file-moved
 expect "backlog sweep: the image-viewer-deferred group passes" 0 '^ok   backlog sweep: image-viewer-deferred$' sh "$here/backlog_sweep_test.sh" image-viewer-deferred
+expect "backlog sweep: the copies-tab-width group passes" 0 '^ok   backlog sweep: copies-tab-width$' sh "$here/backlog_sweep_test.sh" copies-tab-width
 
 # The reading view sprint's wording test (tools/reading_mermaid_sprint_test.sh): an
 # unknown group is refused, and a directory without the sprint fails each group's cited text.
