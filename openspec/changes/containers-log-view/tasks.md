@@ -39,7 +39,7 @@
 - [x] 6.1 Paint the panel's head row with the count and its keys [sprint 5] (test: make test-one T=test/editor_containers_head.rb)
 - [x] 6.2 Order the columns name, state, and image, tone the states, and start the rows at col 1 [sprint 5] (test: make test-one T=test/editor_containers_columns.rb)
 - [x] 6.3 Show restarting, starting, and stopping with a dim ellipsis until the task ends [sprint 5] (test: make test-one T=test/editor_containers_doing.rb)
-- [ ] 6.4 Page the panel with the scroll keys, half its rows [sprint 5] (test: make test-one T=test/editor_containers_paging.rb)
+- [x] 6.4 Page the panel with the scroll keys, half its rows [sprint 5] (test: make test-one T=test/editor_containers_paging.rb)
 
 ## 7. The window's own keys (sprint task 6)
 
