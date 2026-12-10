@@ -51,7 +51,7 @@ class NullTerminal < Carat::Ports::TerminalPort
     @queue << bytes
   end
 
-  # @rbs skip
+  #: () -> Array[Integer]
   def size
     [@rows, @cols]
   end
@@ -70,18 +70,18 @@ class NullTerminal < Carat::Ports::TerminalPort
     @bytes += bytes.bytesize
   end
 
-  # @rbs skip
+  #: () -> Integer
   def colors
     256
   end
 
-  # @rbs skip
+  #: () -> bool
   def no_color?
     false
   end
 
   # The terminal answers no background query: unknown, "".
-  # @rbs skip
+  #: () -> String
   def background
     ""
   end
