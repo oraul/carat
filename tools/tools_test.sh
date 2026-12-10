@@ -2028,17 +2028,17 @@ expect "git tools docs: a directory without the version test fails the labels gr
 # Spinel checkout that is no repository fails the header group.
 expect "spinel pin: an unknown group is refused" 2 "^unknown group: nope$" sh "$here/spinel_pin_test.sh" nope
 mkdir -p "$work/spinel_pin"
-printf 'spinel-rev:\n\t@echo 2f6c24864127a5609533a786a6af120b7438de08\n' > "$work/spinel_pin/Makefile"
-expect "spinel pin: a Makefile pinning the old Spinel fails" 1 "^fail: make spinel-rev prints 2f6c24864127a5609533a786a6af120b7438de08, not 13ec4862" sh -c 'cd "$1" && sh "$2" pin' _ "$work/spinel_pin" "$here/spinel_pin_test.sh"
-expect "spinel pin: a Spinel checkout that is no repository fails the header group" 1 "^fail: the Spinel checkout .* is at .*, not 13ec4862" sh -c 'cd "$1" && SPINEL_SRC="$1" sh "$2" header' _ "$work/spinel_pin" "$here/spinel_pin_test.sh"
+printf 'spinel-rev:\n\t@echo 13ec4862e649cb93f58a39ba544812982b5f367f\n' > "$work/spinel_pin/Makefile"
+expect "spinel pin: a Makefile pinning the old Spinel fails" 1 "^fail: make spinel-rev prints 13ec4862e649cb93f58a39ba544812982b5f367f, not d6d4a5f0" sh -c 'cd "$1" && sh "$2" pin' _ "$work/spinel_pin" "$here/spinel_pin_test.sh"
+expect "spinel pin: a Spinel checkout that is no repository fails the header group" 1 "^fail: the Spinel checkout .* is at .*, not d6d4a5f0" sh -c 'cd "$1" && SPINEL_SRC="$1" sh "$2" header' _ "$work/spinel_pin" "$here/spinel_pin_test.sh"
 
 expect "spinel pin: a directory without the notes fails the facts group" 1 '^fail: docs/spinel-notes[.]md holds no note with: Symbol#to_s` allocates$' sh -c 'cd "$1" && sh "$2" facts' _ "$work/spinel_pin" "$here/spinel_pin_test.sh"
 
 expect "spinel pin: a directory without the notes fails the open-notes group" 1 '^fail: docs/spinel-notes[.]md holds no note with: Open: `line.i, 1.`$' sh -c 'cd "$1" && sh "$2" open-notes' _ "$work/spinel_pin" "$here/spinel_pin_test.sh"
 
 mkdir -p "$work/spinel_pin/docs"
-printf -- '- Open: rechecked at 2f6c2486.\n' > "$work/spinel_pin/docs/spinel-notes.md"
-expect "spinel pin: a note citing the old pin alone fails the pin-cites group" 1 '^fail: docs/spinel-notes[.]md:1 cites 2f6c2486 with no 13ec4862$' sh -c 'cd "$1" && sh "$2" pin-cites' _ "$work/spinel_pin" "$here/spinel_pin_test.sh"
+printf -- '- Open: rechecked at 13ec4862.\n' > "$work/spinel_pin/docs/spinel-notes.md"
+expect "spinel pin: a note citing the old pin alone fails the pin-cites group" 1 '^fail: docs/spinel-notes[.]md:1 cites 13ec4862 with no d6d4a5f0$' sh -c 'cd "$1" && sh "$2" pin-cites' _ "$work/spinel_pin" "$here/spinel_pin_test.sh"
 
 expect "spinel pin: a directory without the architecture fails the concurrency group" 1 '^fail: docs/architecture[.]md holds no section ## Principles$' sh -c 'cd "$1" && sh "$2" concurrency' _ "$work/spinel_pin" "$here/spinel_pin_test.sh"
 
