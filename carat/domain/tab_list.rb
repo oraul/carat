@@ -272,9 +272,10 @@ module Carat
       # change. A log buffer (Buffer#head) is followed: a change that put
       # rows at its end moves the cursor that was on its last row to the
       # new last row (follow_tail), removed and inserted being the rows
-      # the change took out and put in. The floats of every tab page are
-      # walked with its layout. The buffer feed calls it for every closed
-      # transaction.
+      # the change took out and put in; one that dropped the oldest rows
+      # moves the cursor and the first shown row up by them (shift_up). The
+      # floats of every tab page are walked with its layout. The buffer
+      # feed calls it for every closed transaction.
       #: (Integer, Integer, Integer, Integer) -> void
       def clamp_cursors(buffer_id, row, removed, inserted)
         t = 0
@@ -308,6 +309,8 @@ module Carat
         return unless target.id == buffer_id
         if on_tail?(window, target, row, removed, inserted)
           follow_tail(window, target)
+        elsif trimmed?(target, row, removed, inserted)
+          shift_up(window, target, removed)
         elsif window.cursor.row >= row
           clamp_window(window, target)
         end
@@ -322,6 +325,26 @@ module Carat
         return false unless target.head.shown?
         before = target.line_count - inserted + removed - 1
         inserted > 0 && row + removed > before && window.cursor.row == before
+      end
+
+      # Whether the change dropped the oldest rows of a log: the rows at its
+      # start were taken out and none put in.
+      #: (Buffer, Integer, Integer, Integer) -> bool
+      def trimmed?(target, row, removed, inserted)
+        target.head.shown? && row == 0 && removed > 0 && inserted == 0
+      end
+
+      # Moves the cursor and the first shown row up by the rows dropped
+      # from a log's start, to row 0 at least, so the text under the cursor
+      # stays where it is.
+      #: (Window, Buffer, Integer) -> void
+      def shift_up(window, target, dropped)
+        cursor = window.cursor
+        cursor.row = cursor.row > dropped ? cursor.row - dropped : 0
+        window.top = window.top > dropped ? window.top - dropped : 0
+        max = target.line(cursor.row).length
+        max = max > 0 ? max - 1 : 0
+        cursor.col = max if cursor.col > max
       end
 
       # Puts the cursor on the last row, its column kept inside the line.

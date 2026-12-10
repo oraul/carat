@@ -215,16 +215,15 @@ module Carat
         scroll_top_to(top, line_count)
       end
 
-      # Scrolls a log window so that row is visible, with scrolloff rows of
-      # context above it and none below, so lines arriving under a paused
-      # cursor never move the view, and a cursor on the last row sits on the
-      # last text row, which max_top gives (the view is anchored to the
-      # bottom, with no blank row under the tail).
-      #: (Integer, Integer, Integer) -> void
-      def scroll_to_log_row(row, line_count, scrolloff)
+      # Scrolls a log window so that row is visible, with no scrolloff, so
+      # lines arriving under a paused cursor never move the view, a paging
+      # key moves the cursor exactly its rows, and a cursor on the last row
+      # sits on the last text row, which max_top gives (the view is
+      # anchored to the bottom, with no blank row under the tail).
+      #: (Integer, Integer) -> void
+      def scroll_to_log_row(row, line_count)
         return if height <= 0
-        off = margin(scrolloff)
-        self.top = row - off if row - off < top
+        self.top = row if row < top
         self.top = row - height + 1 if row >= top + height
         scroll_top_to(top, line_count)
       end
