@@ -22,6 +22,21 @@ module Carat
       SIDEBAR_MAX = 36
       SIDEBAR_RESERVE = 87
 
+      # The columns of the right edge slot a container's logs open in under
+      # plugin.containers.logs split: half the columns less the edge cell,
+      # floor((cols - 1) / 2), and never so many that the code window keeps
+      # fewer than 46 cells, min(floor((cols - 1) / 2), cols - 47):
+      # 33 at 80 columns, 59 at 120, 79 at 160; SIDEBAR_MIN at the least.
+      LOG_CODE_RESERVE = 47
+
+      #: (Integer) -> Integer
+      def self.log_width(cols)
+        half = (cols - 1) / 2
+        room = cols - LOG_CODE_RESERVE
+        width = half < room ? half : room
+        width < SIDEBAR_MIN ? SIDEBAR_MIN : width
+      end
+
       #: (Integer) -> Integer
       def self.sidebar_width(cols)
         width = cols - SIDEBAR_RESERVE

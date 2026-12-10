@@ -10,6 +10,7 @@ require_relative "container_log_view"
 require_relative "container_names"
 require_relative "window_requests"
 require_relative "../../domain/buffer_list"
+require_relative "../../domain/layout"
 
 module Carat
   module UseCases
@@ -225,7 +226,8 @@ module Carat
       # "right" is the 2.25 form's, the buffer titled "logs" and the id's
       # first TITLE_DIGITS digits; the buffer of "tab" or "split" is titled
       # after the container's name, as the host's lists gave it, never its
-      # id. The view takes the buffer whatever came of it, locked again.
+      # id, and "split" opens it in the right edge slot of Layout.log_width
+      # columns. The view takes the buffer whatever came of it, locked again.
       #: (String, String, ContainerLogView, String) -> String
       def open_logs(name, id, view, place)
         title = place == "right" ? "logs #{id[0, TITLE_DIGITS]}" : @names.name_of(id)
@@ -235,6 +237,8 @@ module Carat
         none.clear
         if place == "tab"
           opened = @windows.open_scratch_tab(name, title, [""], none)
+        elsif place == "split"
+          opened = @windows.open_scratch(name, title, "right", Domain::Layout.log_width(@windows.state.screen_cols), [""], none)
         else
           opened = @windows.open_scratch(name, title, "right", @windows.side_width(name, "right").number, [""], none)
         end

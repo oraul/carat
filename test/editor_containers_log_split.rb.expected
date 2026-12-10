@@ -1,3 +1,6 @@
-ok   an empty line has no characters
-ok   a word counts its characters
-editor_containers_log_split: 2 passed, 0 failed
+ok   80x24 opens 33 columns and leaves 46
+ok   120x36 opens 59 columns and leaves 60
+ok   160x48 opens 79 columns and leaves 80
+ok   the file, the panel, and the split are three windows
+ok   option.layout.right_width 40 sets the split's width
+editor_containers_log_split: 5 passed, 0 failed
