@@ -1,0 +1,17 @@
+ok   the first match shows [1/11]
+ok   the count ends one cell before the right edge
+ok   n goes on and shows its count
+ok   the count of 120x36 is on cols 113 to 118, dim
+ok   N goes back and shows its count
+ok   N goes back to the first match
+ok   N from the first match wraps to the last with the wrap message
+ok   the count goes when the cursor leaves the match
+ok   ? searches backward and shows its count
+ok   n after ? goes on backward
+ok   the split shows [1/11]
+ok   the wrap mark is not found
+ok   the error mark is not found
+ok   the space after the mark is not found
+ok   a word of the text is found and counted
+ok   the wrapped line's characters are counted by row, as drawn
+editor_containers_log_count: 16 passed, 0 failed
