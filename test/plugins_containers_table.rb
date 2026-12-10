@@ -94,16 +94,17 @@ module PluginsContainersTableTest
     # Every option is documented with its default.
     t.cases([
       ["plugin.containers.side", ["plugin.containers.side", "bottom"], true],
-      ["plugin.containers.size", ["plugin.containers.size", "0"], true]
+      ["plugin.containers.size", ["plugin.containers.size", "0"], true],
+      ["plugin.containers.logs", ["plugin.containers.logs", "tab"], true]
     ]) { |pair| manifest.options.include?("#{pair[0]} #{pair[1]}") && !option_line(actions, pair[0].to_s, pair[1].to_s).empty? }
-    t.assert_equal(2, manifest.options.length, "the rows above name every option of the manifest")
+    t.assert_equal(3, manifest.options.length, "the rows above name every option of the manifest")
 
     # The container requests: their rows in docs/plugins.md, their
     # requirements in the specs, in the change or, once archived, the specs.
     plugins = read("docs/plugins.md")
     t.assert_equal(true, plugins.include?("| `list_containers()` |"), "docs/plugins.md has the row of the list request")
     t.assert_equal(true, plugins.include?("| `control_container(verb, id)` |"), "docs/plugins.md has the row of the control request")
-    t.assert_equal(true, plugins.include?("| `follow_container_logs(id)` |"), "docs/plugins.md has the row of the logs request")
+    t.assert_equal(true, plugins.include?("| `follow_container_logs(id, place)` |"), "docs/plugins.md has the row of the logs request")
     host_spec = read("openspec/specs/plugin-host/spec.md") + read("openspec/changes/containers/specs/plugin-host/spec.md")
     panel_spec = read("openspec/specs/containers/spec.md") + read("openspec/changes/containers/specs/containers/spec.md")
     t.assert_equal(true, host_spec.include?(REQUESTS_REQUIREMENT), "the plugin-host spec has the requirement of the container requests")

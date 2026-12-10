@@ -8,8 +8,8 @@ module Carat
   # it cannot reach an entity, a use case, or a driver.
   module PluginApi
     MAJOR = 2
-    MINOR = 25
-    VERSION = "2.25"
+    MINOR = 26
+    VERSION = "2.26"
 
     # The priority of a status bar segment set with set_status, and the
     # highest a plugin may give with set_segment (from 2.2). When the bar
@@ -937,8 +937,13 @@ module Carat
       # "Too many tasks" while the plugin holds 16 container requests.
       # cancel_task ends the job with the task's id, its child with it; a
       # plugin cancels it when the buffer_close event names the buffer.
+      # From 2.26 the form with a place, "tab" or "split", says where the
+      # logs open (a place the plugin reads from its own option); the
+      # 2.25 form with the id alone keeps its meaning, the right slot,
+      # and any other place fails at once with "No place W: tab or split".
       # @rbs id: String
-      def follow_container_logs(id)
+      # @rbs place: String?
+      def follow_container_logs(id, place = nil)
         raise NotImplementedError, "Host#follow_container_logs"
       end
 

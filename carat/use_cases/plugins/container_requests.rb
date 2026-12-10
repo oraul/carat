@@ -34,7 +34,8 @@ module Carat
       MAX_PER_PLUGIN = 16
       REFUSED = "The container request was refused"
       TITLE_DIGITS = 12
-      private_constant :VERBS, :MAX_PER_PLUGIN, :REFUSED, :TITLE_DIGITS
+      PLACES = ["tab", "split"]
+      private_constant :VERBS, :MAX_PER_PLUGIN, :REFUSED, :TITLE_DIGITS, :PLACES
 
       # @rbs @router: PluginRouter
       # @rbs @events: PluginEvents
@@ -91,34 +92,16 @@ module Carat
       # slot. The response carries the task's id and the buffer's id.
       #: (String, String) -> PluginApi::LogsResponse
       def follow_container_logs(name, id)
-        at = following(name, id)
-        if at >= 0
-          running = view_at(at)
-          shown = @windows.scratch_window(name, running.buffer.title).window
-          if shown > 0
-            @windows.focus_window(name, shown)
-            return PluginApi::LogsResponse.success(running.job_id, running.buffer.id)
-          end
-          @tasks.cancel(running.job_id)
-          running.stop
-        end
-        return PluginApi::LogsResponse.failure(PluginApi::TASKS_FULL) unless room?(name)
-        view = ContainerLogView.new(events: @events, owner: name, container: id.dup)
-        task = @containers.logs(id.dup, view_listener(view))
-        if task <= 0
-          why = view.failure
-          return PluginApi::LogsResponse.failure(why.empty? ? REFUSED : why)
-        end
-        opened = open_logs(name, id, view)
-        unless opened.empty?
-          @tasks.cancel(task)
-          view.stop
-          return PluginApi::LogsResponse.failure(opened)
-        end
-        buffer = view.buffer
-        view.arm(task, buffer)
-        @views << view
-        PluginApi::LogsResponse.success(task, buffer.id)
+        follow_in(name, id, "right")
+      end
+
+      # The 2.26 form: follows the logs in the place the plugin names, tab
+      # or split; any other word is refused with the reason and opens
+      # nothing.
+      #: (String, String, String) -> PluginApi::LogsResponse
+      def follow_container_logs_in(name, id, place)
+        return PluginApi::LogsResponse.failure("No place #{place}: tab or split") unless PLACES.include?(place)
+        follow_in(name, id, place)
       end
 
       # Whether the id is a container request of the plugin in flight.
@@ -172,6 +155,41 @@ module Carat
         nil
       end
 
+      # Shows the buffer of the plugin's job following the container, or
+      # starts the job and opens its buffer in the place, "right" for the
+      # 2.25 form, "tab" or "split" for the 2.26 one.
+      #: (String, String, String) -> PluginApi::LogsResponse
+      def follow_in(name, id, place)
+        at = following(name, id)
+        if at >= 0
+          running = view_at(at)
+          shown = @windows.scratch_window(name, running.buffer.title).window
+          if shown > 0
+            @windows.focus_window(name, shown)
+            return PluginApi::LogsResponse.success(running.job_id, running.buffer.id)
+          end
+          @tasks.cancel(running.job_id)
+          running.stop
+        end
+        return PluginApi::LogsResponse.failure(PluginApi::TASKS_FULL) unless room?(name)
+        view = ContainerLogView.new(events: @events, owner: name, container: id.dup)
+        task = @containers.logs(id.dup, view_listener(view))
+        if task <= 0
+          why = view.failure
+          return PluginApi::LogsResponse.failure(why.empty? ? REFUSED : why)
+        end
+        opened = open_logs(name, id, view, place)
+        unless opened.empty?
+          @tasks.cancel(task)
+          view.stop
+          return PluginApi::LogsResponse.failure(opened)
+        end
+        buffer = view.buffer
+        view.arm(task, buffer)
+        @views << view
+        PluginApi::LogsResponse.success(task, buffer.id)
+      end
+
       private
 
       # The answer typed as the port's listener: a value passed to the port
@@ -197,8 +215,8 @@ module Carat
       # the buffer of an earlier job unlocked first so its lines can be
       # replaced; "" when it opened, else the reason it did not. The view
       # takes the buffer whatever came of it, locked again.
-      #: (String, String, ContainerLogView) -> String
-      def open_logs(name, id, view)
+      #: (String, String, ContainerLogView, String) -> String
+      def open_logs(name, id, view, place)
         title = "logs #{id[0, TITLE_DIGITS]}"
         old = @buffers.scratch_for(name, title)
         old.locked = "" unless old.nil?

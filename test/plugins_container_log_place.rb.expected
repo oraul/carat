@@ -1,3 +1,10 @@
-ok   an empty line has no characters
-ok   a word counts its characters
-plugins_container_log_place: 2 passed, 0 failed
+ok   the plugin API is 2.26
+ok   tab is a place
+ok   split is a place
+ok   another word is refused
+ok   an empty word is refused
+ok   right is not a place of the raised form
+ok   the 2.25 form shows the logs in the right slot, titled after the id
+ok   plugin.containers.logs is a string option, tab by default
+ok   the panel shows the refusal for an option holding another word and opens no logs
+plugins_container_log_place: 9 passed, 0 failed

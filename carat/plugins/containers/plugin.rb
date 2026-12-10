@@ -85,8 +85,8 @@ module Carat
             commands: { "Containers" => "" },
             bindings: ["keymap.normal <leader>cc plugin.containers.panel"],
             events: ["buffer_close"],
-            options: ["plugin.containers.side bottom", "plugin.containers.size 0"],
-            option_types: { "side" => "string", "size" => "integer" },
+            options: ["plugin.containers.side bottom", "plugin.containers.size 0", "plugin.containers.logs tab"],
+            option_types: { "side" => "string", "size" => "integer", "logs" => "string" },
             filetypes: []
           )
         end
@@ -224,7 +224,7 @@ module Carat
         #: (Carat::PluginApi::Host, Integer) -> void
         def follow(host, row)
           return if row < 0 || row >= @ids.length
-          response = host.follow_container_logs(@ids[row].to_s)
+          response = host.follow_container_logs(@ids[row].to_s, host.option("logs").text)
           unless response.ok
             host.message("containers: #{SafeText.of(response.message)}", true)
             return

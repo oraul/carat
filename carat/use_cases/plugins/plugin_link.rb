@@ -324,10 +324,12 @@ module Carat
 
       # Returns a LogsResponse.
       # @rbs id: String
-      def follow_container_logs(id)
+      # @rbs place: String?
+      def follow_container_logs(id, place = nil)
         why = refusal
         return PluginApi::LogsResponse.failure(why) unless why.empty?
-        @containers.follow_container_logs(@name, id)
+        return @containers.follow_container_logs(@name, id) if place.nil?
+        @containers.follow_container_logs_in(@name, id, place)
       end
 
       # Returns a TextResponse.
