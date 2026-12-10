@@ -1541,6 +1541,7 @@ Rules: docs/conventions.md Testing; `docs/architecture.md`, Concurrency.
 - `test/editor_containers_log_wrap.rb`
 - `test/editor_containers_log_rebuild.rb`
 - `test/editor_containers_log_marks.rb`
+- `test/editor_containers_log_alloc.rb`
 
 ### Lint smoke and runner
 

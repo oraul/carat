@@ -1,0 +1,5 @@
+ok   the page holds 10000 source lines, most of them over several rows
+ok   a key on the page allocates under 40000 bytes
+ok   a key on the page allocates no more than a key in a file of the same lines, by half again
+ok   the keys change no buffer, submit no task, and rebuild no rows
+editor_containers_log_alloc: 4 passed, 0 failed
