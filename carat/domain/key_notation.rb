@@ -7,6 +7,9 @@ module Carat
       # The outcome of parsing: the codes, or an error naming the bad key.
       # A Data value: equal by value and frozen.
       class Result < Data.define(:codes, :error)
+        # @rbs @codes: Array[Integer]
+        # @rbs @error: String?
+
         #: () -> bool
         def ok?
           error.nil?

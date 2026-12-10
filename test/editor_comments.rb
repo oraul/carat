@@ -71,7 +71,7 @@ module EditorCommentsTest
       ["gcgc uncomments the comment block", ["a.rb", "x\n# a\n  # b\ny\n", [2, 0], "gcgc"], [["x", "a", "  b", "y"], [1, 0], :normal]]
     ]) do |input|
       h = editor(input[0], input[1])
-      h.state.cursor.move_to(Carat::Json.element(input[2], 0), Carat::Json.element(input[2], 1))
+      h.state.cursor.move_to(Carat::Json.element(input[2], 0).to_i, Carat::Json.element(input[2], 1).to_i)
       h.type(input[3])
       [h.lines, h.cursor, h.mode]
     end

@@ -8,7 +8,7 @@ module Carat
     # method a subclass overrides.
     class TerminalPort
       # Returns [rows, cols].
-      # @rbs skip
+      #: () -> Array[Integer]
       def size
         raise NotImplementedError, "TerminalPort#size"
       end
@@ -28,14 +28,14 @@ module Carat
       # Returns how many colors the terminal shows, one of
       # Domain::ColorDepth's TRUECOLOR, COLORS_256, and COLORS_16, decided
       # once when the driver is made.
-      # @rbs skip
+      #: () -> Integer
       def colors
         raise NotImplementedError, "TerminalPort#colors"
       end
 
       # Returns true when the user asked for no color (NO_COLOR set and
       # not empty), decided once when the driver is made.
-      # @rbs skip
+      #: () -> bool
       def no_color?
         raise NotImplementedError, "TerminalPort#no_color?"
       end
@@ -44,7 +44,7 @@ module Carat
       # sent at start: Domain::TerminalBackground's DARK ("dark") or
       # LIGHT ("light"), or UNKNOWN ("") before an answer, with none, or
       # with a malformed one. Reading it never waits for the answer.
-      # @rbs skip
+      #: () -> String
       def background
         raise NotImplementedError, "TerminalPort#background"
       end

@@ -471,15 +471,15 @@ module UseCasesPluginsTest
 
     # Requests: focusing a float.
     # Scenario "Focus another plugin's float".
-    foreign = rig.host.window_requests.open_float("other", A::FloatOptions.at(0, 0, 1, 4), ["x"]).window
+    foreign_id = rig.host.window_requests.open_float("other", A::FloatOptions.at(0, 0, 1, 4), ["x"]).window
     current = state.window.id
-    focused = h.focus_window(foreign)
-    t.assert_equal([false, "No window #{foreign}", current], [focused.ok, focused.message, state.window.id], "focusing another plugin's float fails with No window N and the current window is unchanged")
+    focused = h.focus_window(foreign_id)
+    t.assert_equal([false, "No window #{foreign_id}", current], [focused.ok, focused.message, state.window.id], "focusing another plugin's float fails with No window N and the current window is unchanged")
     own = h.open_float(A::FloatOptions.at(2, 0, 1, 4), ["y"]).window
     t.assert_equal([true, own], [h.focus_window(own).ok, state.window.id], "and the plugin enters its own float")
     t.assert_equal([true, own], [h.focus_window(0).ok, h.focus_window(0).window], "focusing window 0 answers the current float")
     h.close_float(own)
-    rig.host.window_requests.close_float("other", foreign)
+    rig.host.window_requests.close_float("other", foreign_id)
 
     # Requests: the edit transaction.
     p = probe([])
@@ -573,20 +573,20 @@ module UseCasesPluginsTest
     p.raise_in_event = false
     p.raise_in_action = true
     # Scenario "Disabled with floats in two tab pages".
-    foreign = host.window_requests.open_float("other", A::FloatOptions.at(0, 0, 1, 4), ["x"]).window
+    foreign_id = host.window_requests.open_float("other", A::FloatOptions.at(0, 0, 1, 4), ["x"]).window
     first = p.host.open_float(A::FloatOptions.at(2, 0, 1, 4), ["y"]).window
     p.host.run_ex("tabnew")
     second = p.host.open_float(A::FloatOptions.at(2, 0, 1, 4), ["z"]).window
     t.assert_equal([true, 2, 1], [first > 0 && second > 0, state.tabs.tab_at(0).floats.count, state.tabs.tab_at(1).floats.count], "the plugin has a float in each tab page, beside another plugin's")
     host.action("plugin.probe.go", D::Command.plain("plugin.probe.go"))
     t.assert_equal({}, host.plugin_ui.segments, "a disabled plugin's segment is dropped when it is disabled")
-    t.assert_equal([1, foreign, 0], [state.tabs.tab_at(0).floats.count, state.tabs.tab_at(0).floats.at(0).id, state.tabs.tab_at(1).floats.count], "a disabled plugin's floats are closed in every tab page and another plugin's float stays")
+    t.assert_equal([1, foreign_id, 0], [state.tabs.tab_at(0).floats.count, state.tabs.tab_at(0).floats.at(0).id, state.tabs.tab_at(1).floats.count], "a disabled plugin's floats are closed in every tab page and another plugin's float stays")
     # The probe's own link, built as the host builds it, so the call has one receiver.
     link = Carat::UseCases::PluginLink.new(name: "probe", registry: host.registry, buffer_requests: host.buffer_requests, window_requests: host.window_requests, file_requests: host.file_requests, ui_requests: host.ui_requests, task_requests: host.task_requests, git_requests: host.git_requests, container_requests: host.container_requests)
-    styled = link.style_float(foreign, 0, [0, 0, 1, D::Highlight::POPUP_MENU_MATCH])
+    styled = link.style_float(foreign_id, 0, [0, 0, 1, D::Highlight::POPUP_MENU_MATCH])
     kept = state.tabs.tab_at(0).floats.at(0)
     t.assert_equal([false, "Plugin probe is disabled", -1, 0, false], [styled.ok, styled.message, kept.selected, kept.style_count, kept.window.buffer.styled?], "a disabled plugin's style_float is refused by its link, the float's style unchanged")
-    bordered = link.set_float_border(foreign, "double")
+    bordered = link.set_float_border(foreign_id, "double")
     t.assert_equal([false, "Plugin probe is disabled", ""], [bordered.ok, bordered.message, kept.border_style], "and its set_float_border too, as in A plugin requests a border style, the float's border unchanged")
 
     # Scenario: A disabled plugin lists no buffers.

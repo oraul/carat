@@ -1,0 +1,3 @@
+ok   a Ruby comment carries the first id the host gave
+ok   a Dockerfile comment carries the first id the host gave
+plugins_syntax_activate: 2 passed, 0 failed

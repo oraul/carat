@@ -66,8 +66,8 @@ module EditorFloatInsetPreviewTest
     # first preview row starts at the joint plus 4, the bar column empty.
     sizes = [[36, 120], [48, 160]]
     sizes.each do |size|
-      rows = size[0]
-      cols = size[1]
+      rows = size[0].to_i
+      cols = size[1].to_i
       h = picker(rows, cols, "<Space>ff")
       float = preview(h)
       joint = float.box_left

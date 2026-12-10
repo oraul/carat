@@ -63,8 +63,8 @@ module AdaptersHintGroupTest
     clay256 = ";38;5;#{dark.fg256(match) < 0 ? Carat::Adapters::SgrTable.index_256(dark.fg(match)) : dark.fg256(match)}"
 
     [[24, 80], [36, 120], [48, 160]].each do |size|
-      rows = size[0]
-      cols = size[1]
+      rows = size[0].to_i
+      cols = size[1].to_i
       h = dock(rows, cols)
       r = row_of(h, rows, "+files")
       t.assert_equal(true, r > 0, "the dock lists +files at #{cols}")

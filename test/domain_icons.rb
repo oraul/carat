@@ -176,7 +176,7 @@ module DomainIconsTest
       ["a wide character is still wide", 0x4E00, 2],
       ["a unicode icon", 0x25B8, 1]
     ]) do |code|
-      D::DisplayWidth.of(code)
+      D::DisplayWidth.of(code.to_i)
     end
     t.assert_equal(true, D::DisplayWidth.private_use?(0xF07B), "private_use? for a nerd glyph")
     t.assert_equal(false, D::DisplayWidth.private_use?(0x41), "private_use? for a letter")

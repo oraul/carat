@@ -495,6 +495,11 @@ module EditorExplorerTest
     drawn = h.screen.join("\n")
     t.assert_true(drawn.include?("m caf\u{FFFD}.md") && drawn.include?("m \u{FFFD}\u{FFFD}\u{FFFD}\u{FFFD}.md"), "the screen shows each illegal byte as one replacement character")
     t.assert_true(h.plugins.enabled?("explorer"), "the explorer stays enabled after listing them")
+    h.files.put("CAFE.md", "upper\n")
+    h.type("R")
+    folded = tree_lines(h)
+    t.assert_true(folded.index(" m CAFE.md").to_i < folded.index(" m caf\xE9.md").to_i, "a name with an illegal byte sorts by its name over the ASCII letters")
+    listed = folded
     row = listed.index(" m \xF4\x90\x80\x80.md").to_i
     h.type("#{row + 1}G<CR>")
     t.assert_equal(["\xF4\x90\x80\x80.md", ["beyond"]], [h.buffer.path, h.lines], "Enter opens a name that is not UTF-8")

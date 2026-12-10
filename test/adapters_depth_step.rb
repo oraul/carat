@@ -161,8 +161,8 @@ module AdaptersDepthStepTest
     }
     sizes = [[24, 80], [36, 120], [48, 160]]
     sizes.each do |size|
-      rows = size[0]
-      cols = size[1]
+      rows = size[0].to_i
+      cols = size[1].to_i
       t.assert_equal(want[cols], shaded(session(rows, cols, "<Space>ff"), rows, cols), "The finder's step at #{cols} by #{rows}")
       t.assert_equal(want[cols], shaded(session(rows, cols, "<Space>fgneedle"), rows, cols), "The grep picker's step at #{cols} by #{rows}")
       t.assert_equal(palette[cols], shaded(session(rows, cols, "<Space>p"), rows, cols), "The palette's step at #{cols} by #{rows}")

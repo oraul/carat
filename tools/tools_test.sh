@@ -2028,21 +2028,23 @@ expect "git tools docs: a directory without the version test fails the labels gr
 # Spinel checkout that is no repository fails the header group.
 expect "spinel pin: an unknown group is refused" 2 "^unknown group: nope$" sh "$here/spinel_pin_test.sh" nope
 mkdir -p "$work/spinel_pin"
-printf 'spinel-rev:\n\t@echo 2f6c24864127a5609533a786a6af120b7438de08\n' > "$work/spinel_pin/Makefile"
-expect "spinel pin: a Makefile pinning the old Spinel fails" 1 "^fail: make spinel-rev prints 2f6c24864127a5609533a786a6af120b7438de08, not 13ec4862" sh -c 'cd "$1" && sh "$2" pin' _ "$work/spinel_pin" "$here/spinel_pin_test.sh"
-expect "spinel pin: a Spinel checkout that is no repository fails the header group" 1 "^fail: the Spinel checkout .* is at .*, not 13ec4862" sh -c 'cd "$1" && SPINEL_SRC="$1" sh "$2" header' _ "$work/spinel_pin" "$here/spinel_pin_test.sh"
+printf 'spinel-rev:\n\t@echo 13ec4862e649cb93f58a39ba544812982b5f367f\n' > "$work/spinel_pin/Makefile"
+expect "spinel pin: a Makefile pinning the old Spinel fails" 1 "^fail: make spinel-rev prints 13ec4862e649cb93f58a39ba544812982b5f367f, not d6d4a5f0" sh -c 'cd "$1" && sh "$2" pin' _ "$work/spinel_pin" "$here/spinel_pin_test.sh"
+expect "spinel pin: a Spinel checkout that is no repository fails the header group" 1 "^fail: the Spinel checkout .* is at .*, not d6d4a5f0" sh -c 'cd "$1" && SPINEL_SRC="$1" sh "$2" header' _ "$work/spinel_pin" "$here/spinel_pin_test.sh"
 
 expect "spinel pin: a directory without the notes fails the facts group" 1 '^fail: docs/spinel-notes[.]md holds no note with: Symbol#to_s` allocates$' sh -c 'cd "$1" && sh "$2" facts' _ "$work/spinel_pin" "$here/spinel_pin_test.sh"
 
 expect "spinel pin: a directory without the notes fails the open-notes group" 1 '^fail: docs/spinel-notes[.]md holds no note with: Open: `line.i, 1.`$' sh -c 'cd "$1" && sh "$2" open-notes' _ "$work/spinel_pin" "$here/spinel_pin_test.sh"
 
 mkdir -p "$work/spinel_pin/docs"
-printf -- '- Open: rechecked at 2f6c2486.\n' > "$work/spinel_pin/docs/spinel-notes.md"
-expect "spinel pin: a note citing the old pin alone fails the pin-cites group" 1 '^fail: docs/spinel-notes[.]md:1 cites 2f6c2486 with no 13ec4862$' sh -c 'cd "$1" && sh "$2" pin-cites' _ "$work/spinel_pin" "$here/spinel_pin_test.sh"
+printf -- '- Open: rechecked at 13ec4862.\n' > "$work/spinel_pin/docs/spinel-notes.md"
+expect "spinel pin: a note citing the old pin alone fails the pin-cites group" 1 '^fail: docs/spinel-notes[.]md:1 cites 13ec4862 with no d6d4a5f0$' sh -c 'cd "$1" && sh "$2" pin-cites' _ "$work/spinel_pin" "$here/spinel_pin_test.sh"
 
 expect "spinel pin: a directory without the architecture fails the concurrency group" 1 '^fail: docs/architecture[.]md holds no section ## Principles$' sh -c 'cd "$1" && sh "$2" concurrency' _ "$work/spinel_pin" "$here/spinel_pin_test.sh"
 
 expect "spinel pin: a directory without the change's tasks fails the sprint-tags group" 1 '^fail: no tasks[.]md for the change bump-spinel$' sh -c 'cd "$1" && sh "$2" sprint-tags' _ "$work/spinel_pin" "$here/spinel_pin_test.sh"
+
+expect "spinel pin: a directory without the change's design fails the workarounds group" 1 '^fail: no design[.]md for the change spinel-bump-two$' sh -c 'cd "$1" && sh "$2" workarounds' _ "$work/spinel_pin" "$here/spinel_pin_test.sh"
 
 # The architecture-and-map sprint's test (tools/architecture_map_test.sh): an
 # unknown group is refused, and each group runs on trees it builds itself.
@@ -2385,6 +2387,7 @@ expect "backlog sweep: the clean-refuse group passes" 0 '^ok   backlog sweep: cl
 expect "backlog sweep: the clean-doc-row group passes" 0 '^ok   backlog sweep: clean-doc-row$' sh "$here/backlog_sweep_test.sh" clean-doc-row
 expect "backlog sweep: the bench-doc-cmdline group passes" 0 '^ok   backlog sweep: bench-doc-cmdline$' sh "$here/backlog_sweep_test.sh" bench-doc-cmdline
 expect "backlog sweep: the utf8-comment-wrap group passes" 0 '^ok   backlog sweep: utf8-comment-wrap$' sh "$here/backlog_sweep_test.sh" utf8-comment-wrap
+expect "backlog sweep: the utf8-comment-stale group passes" 0 '^ok   backlog sweep: utf8-comment-stale$' sh "$here/backlog_sweep_test.sh" utf8-comment-stale
 expect "backlog sweep: the readme-pins group passes" 0 '^ok   backlog sweep: readme-pins$' sh "$here/backlog_sweep_test.sh" readme-pins
 expect "backlog sweep: the scenario-names group passes" 0 '^ok   backlog sweep: scenario-names$' sh "$here/backlog_sweep_test.sh" scenario-names
 expect "backlog sweep: the scenario-names-no-base group passes" 0 '^ok   backlog sweep: scenario-names-no-base$' sh "$here/backlog_sweep_test.sh" scenario-names-no-base

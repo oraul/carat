@@ -51,7 +51,7 @@ module AdaptersRowFillExplorerTest
     sizes.each do |size|
       h = session(size[0], size[1])
       w = size[2]
-      cols = size[1]
+      cols = size[1].to_i
       lit = H::SIDEBAR_LAYER + H::POPUP_MENU_LABEL_SELECTED
       t.assert_equal([lit, lit, lit], cells(h, 2, w - 2, 3), "the cursor row's fill runs over the edge cell, col #{w}, at #{cols}")
       t.assert_equal(true, h.frame.hl_at(2, w + 1) < H::COUNT, "the fill stops at the edge cell: the code window takes none at #{cols}")
@@ -61,7 +61,7 @@ module AdaptersRowFillExplorerTest
     sizes.each do |size|
       h = session(size[0], size[1])
       w = size[2]
-      cols = size[1]
+      cols = size[1].to_i
       plain = H::SIDEBAR_LAYER
       t.assert_equal([plain, plain, plain], cells(h, 3, w - 2, 3), "the current file has no fill, its edge cell, col #{w}, on the panel tone, at #{cols}")
     end
@@ -70,7 +70,7 @@ module AdaptersRowFillExplorerTest
     sizes.each do |size|
       h = session(size[0], size[1])
       w = size[2]
-      cols = size[1]
+      cols = size[1].to_i
       t.assert_equal([H::SIDEBAR_LAYER, H::SIDEBAR_LAYER], [h.frame.hl_at(1, w), h.frame.hl_at(4, w)], "a row with no fill leaves the edge cell on the panel tone at #{cols}")
     end
 

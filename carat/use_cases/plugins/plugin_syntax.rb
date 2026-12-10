@@ -96,7 +96,8 @@ module Carat
       #: (untyped) -> Integer
       def state_of(value)
         return 0 unless value.is_a?(Integer)
-        value < 0 ? 0 : value
+        state = value.to_i
+        state < 0 ? 0 : state
       end
     end
   end

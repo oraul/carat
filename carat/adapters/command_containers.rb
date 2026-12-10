@@ -47,7 +47,7 @@ module Carat
         @read = false
       end
 
-      # @rbs listener: Domain::ContainerListener
+      #: (Domain::ContainerListener) -> Integer
       def list(listener)
         argv = tool_words(listener)
         return 0 if argv.empty?
@@ -59,26 +59,22 @@ module Carat
         submit(ContainerListing.new(processes: @processes, tasks: @tasks, listener: listener, argv: argv))
       end
 
-      # @rbs id: String
-      # @rbs listener: Domain::ContainerListener
+      #: (String, Domain::ContainerListener) -> Integer
       def start(id, listener)
         act("start", id, listener)
       end
 
-      # @rbs id: String
-      # @rbs listener: Domain::ContainerListener
+      #: (String, Domain::ContainerListener) -> Integer
       def stop(id, listener)
         act("stop", id, listener)
       end
 
-      # @rbs id: String
-      # @rbs listener: Domain::ContainerListener
+      #: (String, Domain::ContainerListener) -> Integer
       def restart(id, listener)
         act("restart", id, listener)
       end
 
-      # @rbs id: String
-      # @rbs listener: Domain::ContainerListener
+      #: (String, Domain::ContainerListener) -> Integer
       def logs(id, listener)
         return refuse(listener, NOT_ID) unless Domain::Container.id?(id)
         argv = tool_words(listener)

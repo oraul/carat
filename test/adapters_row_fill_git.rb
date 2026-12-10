@@ -42,7 +42,7 @@ module AdaptersRowFillGitTest
     sizes = [[24, 80, 24], [36, 120, 33], [48, 160, 36]]
     sizes.each do |size|
       h = session(size[0], size[1], "")
-      cols = size[1]
+      cols = size[1].to_i
       edge = cols - size[2] - 1
       lit = Carat::Domain::Highlight::SIDEBAR_LAYER + Carat::Domain::Highlight::POPUP_MENU_LABEL_SELECTED
       bar = Carat::Domain::Highlight::SIDEBAR_LAYER + Carat::Domain::Highlight::POPUP_MENU_MARK_SELECTED
@@ -53,7 +53,7 @@ module AdaptersRowFillGitTest
     # Scenario: A row with no fill and the title row keep the panel tone.
     sizes.each do |size|
       h = session(size[0], size[1], "")
-      cols = size[1]
+      cols = size[1].to_i
       edge = cols - size[2] - 1
       side = Carat::Domain::Highlight::SIDEBAR_LAYER
       t.assert_equal([side, side], [h.frame.hl_at(0, edge), h.frame.hl_at(4, edge)], "the title row and a row with no fill leave the edge cell on the panel tone at #{cols}")

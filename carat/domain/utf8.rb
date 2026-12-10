@@ -9,6 +9,14 @@ module Carat
     module Utf8
       REPLACEMENT = 0xFFFD
 
+      # The text in lower case: a valid string over the whole alphabet, one
+      # with an illegal byte over its ASCII letters alone, since Spinel's
+      # downcase raises ArgumentError on it as CRuby's does.
+      #: (String) -> String
+      def self.lower(text)
+        text.valid_encoding? ? text.downcase : text.tr("A-Z", "a-z")
+      end
+
       # The number of bytes of the character at byte i of text, whose
       # length in bytes is bytesize: the length of a well-formed sequence
       # per RFC 3629, 1 for a byte that does not start one. The second
@@ -212,14 +220,6 @@ module Carat
       def self.blank_byte?(byte)
         byte == 0 || byte == 32 || (byte >= 9 && byte <= 13)
       end
-
-      # Names boundary, scalar?, trim, and the UTF-16 and cut helpers in
-      # every program that requires this file, which already have them
-      # public. Spinel drops a method that nothing in the program names,
-      # unless it is the last statement of its module, and then warns that
-      # its signature is not applied: carat-gen-config calls only size_at
-      # (docs/spinel-notes.md).
-      public_class_method :boundary, :scalar?, :trim, :offset_of_units, :column_of_units, :continuation?, :cut
     end
   end
 end

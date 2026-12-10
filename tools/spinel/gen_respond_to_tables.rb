@@ -17,12 +17,41 @@
 # patterns, exclusions, coverage checks, and output; it wrote the header
 # that CRuby wrote at 001419ff byte for byte, and ported the generator of
 # 13ec4862, whose core families come from src/core_class_methods.inc and
-# whose hand-kept arrays moved from lib/spinel_rt.h to lib/sp_poly_cold.c.
+# whose hand-kept arrays moved from lib/spinel_rt.h to lib/sp_poly_cold.c,
+# and the generator of d6d4a5f0, which generates every array (Object,
+# Numeric, Range, Enumerator, Exception, and the class-side tables of
+# src/core_singleton_methods.inc and src/builtin_method_tables.inc) and
+# reads none from lib/sp_poly_cold.c but the Exception arm's if-chain.
 # A Spinel bump whose generator changes ports the change here in the
 # same pull request.
 module GenRespondToTables
-  # The families the header holds an array for, in its order.
+  # The families the header holds an array for, in its order, after the
+  # base families.
   FAMILIES = ["Array", "Hash", "String", "Integer", "Float"].freeze
+
+  # The universal base surfaces, generated from src/core_class_methods.inc
+  # without subtracting Object's or Kernel's methods, since Object is that
+  # surface: the family and the classes whose methods it holds. Spinel's
+  # script writes them first, in this order.
+  class BaseFamily
+    attr_reader :name #: String
+    attr_reader :classes #: Array[String]
+
+    #: (name: String, classes: Array[String]) -> void
+    def initialize(name:, classes:)
+      @name = name
+      @classes = classes
+    end
+  end
+
+  BASE_FAMILIES = [
+    BaseFamily.new(name: "BasicObject", classes: ["BasicObject"]),
+    BaseFamily.new(name: "Object", classes: ["Kernel", "BasicObject"]),
+  ].freeze
+
+  # Families whose methods missing from bop_rows (Integer's << and **,
+  # Float's ** and to_i) are also seeded from src/core_class_methods.inc.
+  CORE_SEED_FAMILIES = ["Integer", "Float"].freeze
 
   # builtin_row_gen.rb's FAMILIES: the bop_rows kinds each family serves,
   # in its order, for the families the header and the coverage checks
@@ -52,8 +81,11 @@ module GenRespondToTables
     "Array" => ["uni", "enumm"],
     "Hash" => ["uni", "enumm"],
     "String" => ["uni"],
-    "Integer" => ["uni", "numm"],
-    "Float" => ["uni", "numm"],
+    "Integer" => ["uni", "numeric"],
+    "Float" => ["uni", "numeric"],
+    "Range" => ["uni", "enumm"],
+    "Enumerator" => ["uni", "enumm"],
+    "Enumerator_Chain" => ["uni", "enumm"],
   }.freeze
 
   # Core classes and modules whose arrays are generated from the own
@@ -74,6 +106,8 @@ module GenRespondToTables
 
   CORE_FAMILIES = [
     CoreFamily.new(name: "Enumerable", classes: ["Enumerable"], extras: ["each", "size"]),
+    CoreFamily.new(name: "Numeric", classes: ["Numeric", "Comparable"], extras: []),
+    CoreFamily.new(name: "Range", classes: ["Range"], extras: []),
     CoreFamily.new(name: "Symbol", classes: ["Symbol", "Comparable"], extras: []),
     CoreFamily.new(name: "Proc", classes: ["Proc"], extras: []),
     CoreFamily.new(name: "Time", classes: ["Time", "Comparable"], extras: []),
@@ -85,14 +119,20 @@ module GenRespondToTables
     CoreFamily.new(name: "Rational", classes: ["Rational", "Numeric", "Comparable"], extras: []),
     CoreFamily.new(name: "NilClass", classes: ["NilClass"], extras: []),
     CoreFamily.new(name: "TrueClass", classes: ["TrueClass"], extras: []),
+    CoreFamily.new(name: "Enumerator", classes: ["Enumerator"], extras: []),
+    CoreFamily.new(name: "Enumerator_Chain", classes: ["Enumerator"], extras: []),
+    CoreFamily.new(name: "Exception", classes: ["Exception"], extras: []),
   ].freeze
 
-  # Methods of core_class_methods.inc that Spinel refuses at compile time
-  # or does not dispatch on boxed receivers, per family.
+  # Methods of core_class_methods.inc that Spinel refuses at compile time,
+  # does not dispatch on boxed receivers, or a subclass undefines in CRuby,
+  # per family.
   CORE_EXCLUDES = {
     "Proc" => ["ruby2_keywords"],
     "Complex" => ["singleton_method_added"],
     "Rational" => ["singleton_method_added", "step"],
+    "Enumerator" => ["+", "feed", "with_object"],
+    "Enumerator_Chain" => ["+", "feed", "with_object", "next", "next_values", "peek", "peek_values"],
   }.freeze
 
   RANGE_FAMILIES = ["Range", "Range(Float)", "Range(String)"].freeze
@@ -121,42 +161,134 @@ module GenRespondToTables
   end
 
   # The header's text for the checkout at root, or raises with what a
-  # human has to add to lib/sp_poly_cold.c by hand.
+  # human has to add to src/core_class_methods.inc or lib/sp_poly_cold.c
+  # by hand.
   #: (String) -> String
   def self.generate(root)
     rows = rows_of(root)
     text = File.read(File.join(root, "lib/sp_poly_cold.c")).to_s
     ccm = File.read(File.join(root, "src/core_class_methods.inc")).to_s
-    uni = array_literal_names(text, "uni")
-    numm = array_literal_names(text, "numm")
     own = core_methods(ccm, "CCM", ", 1)")
     undefined = core_methods(ccm, "CCU", ")")
+    base = {}
+    BASE_FAMILIES.each do |family|
+      names = []
+      family.classes.each { |klass| names.concat(names_of(own, klass)) }
+      base[family.name] = names.sort.uniq
+    end
+    uni = base.fetch("Object")
+    arrays = { "uni" => uni }
     core = {}
     CORE_FAMILIES.each do |family|
       excluded = CORE_EXCLUDES.fetch(family.name, []) + names_of(undefined, family.classes[0].to_s)
+      shared = []
+      SHARED_ARRAYS.fetch(family.name, ["uni"]).each { |array| shared.concat(arrays.fetch(array)) }
       names = []
       family.classes.each { |klass| names.concat(names_of(own, klass)) }
       names.concat(family.extras)
-      core[family.name] = names.reject { |name| uni.include?(name) || excluded.include?(name) }.sort.uniq
+      core[family.name] = names.reject { |name| shared.include?(name) || excluded.include?(name) }.sort.uniq
+      arrays["enumm"] = core.fetch(family.name) if family.name == "Enumerable"
+      arrays["numeric"] = core.fetch(family.name) if family.name == "Numeric"
     end
     enumm = core.fetch("Enumerable")
-    arrays = { "uni" => uni, "enumm" => enumm, "numm" => numm }
-    check(rows, ["Proc"], uni + core.fetch("Proc"), "Proc", "procm[]/uni[]", "procm[]")
-    check(rows, RANGE_FAMILIES, uni + enumm + array_literal_names(text, "rngm") + RANGE_FALSE_POSITIVE, "Range", "rngm[]/enumm[]/uni[]", "rngm[]")
-    check(rows, ["Symbol"], uni + core.fetch("Symbol") + SYMBOL_FALSE_POSITIVE, "Symbol", "symm[]/uni[]", "symm[]")
-    check(rows, ["Exception"], uni + array_literal_names(text, "excm") + exception_gated_names(text), "Exception", "excm[]/the subclass-gating if-chain/uni[]", "excm[] or the if-chain")
+    check(rows, ["Proc"], uni + core.fetch("Proc"), "Proc", "sp_gen_responds_proc[]/sp_gen_responds_object[]", "")
+    check(rows, RANGE_FAMILIES, uni + enumm + core.fetch("Range") + RANGE_FALSE_POSITIVE, "Range", "sp_gen_responds_range[]/sp_gen_responds_enumerable[]/sp_gen_responds_object[]", "")
+    check(rows, ["Symbol"], uni + core.fetch("Symbol") + SYMBOL_FALSE_POSITIVE, "Symbol", "sp_gen_responds_symbol[]/sp_gen_responds_object[]", "")
+    check(rows, ["Exception"], uni + core.fetch("Exception") + exception_gated_names(text), "Exception", "sp_gen_responds_exception[]/the subclass-gating if-chain/sp_gen_responds_object[]", "Add them to src/core_class_methods.inc (if every exception has it) or the if-chain (if only one subclass does).")
     out = +"/* Generated by tools/gen_respond_to_tables.rb from src/builtin_ops.c's\n" \
            " * bop_rows[] and src/core_class_methods.inc. Do not edit by hand --\n" \
            " * regenerate via Makefile.\n" \
            " */\n"
+    BASE_FAMILIES.each { |family| render(out, family.name, base.fetch(family.name)) }
     FAMILIES.each do |family|
       shared = []
       SHARED_ARRAYS.fetch(family).each { |array| shared.concat(arrays.fetch(array)) }
+      names = []
+      if CORE_SEED_FAMILIES.include?(family)
+        names_of(own, family).each { |name| names << name unless shared.include?(name) }
+      end
       excluded = FALSE_POSITIVE.fetch(family, []) + shared
-      names = family_names(rows, [family]).reject { |name| excluded.include?(name) }.sort
-      render(out, family, names)
+      family_names(rows, [family]).each { |name| names << name unless excluded.include?(name) }
+      render(out, family, names.sort.uniq)
     end
     CORE_FAMILIES.each { |family| render(out, family.name, core.fetch(family.name)) }
+    out << render_class_side(File.read(File.join(root, "src/core_singleton_methods.inc")).to_s)
+    out << render_class_undef(File.read(File.join(root, "src/builtin_method_tables.inc")).to_s)
+    out
+  end
+
+  # The pairs of class name and method name CSM lines hold, each pair
+  # as one string, the class, a control-A, and the method, so that a plain
+  # sort orders them as the pairs sort.
+  #: (String) -> Array[String]
+  def self.class_side_pairs(csm_text)
+    pairs = []
+    csm_text.each_line do |line|
+      next unless line.start_with?("CSM(\"")
+      quoted = line.scan(QUOTED)
+      next if quoted.length < 2
+      pairs << "#{quoted[0][0]}\u0001#{quoted[1][0]}"
+    end
+    pairs
+  end
+
+  # Each core class's or module's public methods as a value, beyond Class's
+  # or Module's (src/core_singleton_methods.inc, the "Class#" and "Module#"
+  # rows left out of the first array): pairs of the class's name and the
+  # method's, then every class's and every module's public methods.
+  #: (String) -> String
+  def self.render_class_side(csm_text)
+    all = class_side_pairs(csm_text)
+    out = +"/* the core classes' and modules' own methods as values: name, method pairs */\n"
+    out << "static const char *const sp_gen_responds_class_side[] = {\n"
+    all.sort.uniq.each do |pair|
+      cls, method = pair.split("\u0001")
+      next if cls.to_s.end_with?("#")
+      out << "  #{cls.to_s.inspect}, \"#{method}\",\n"
+    end
+    out << "  NULL\n};\n"
+    ["Class#", "Module#"].each do |key|
+      out << "static const char *const sp_gen_responds_#{key == "Class#" ? "class_univ" : "module_univ"}[] = {\n"
+      names = []
+      all.each do |pair|
+        cls, method = pair.split("\u0001")
+        names << method.to_s if cls == key
+      end
+      names.sort.uniq.each { |name| out << "  \"#{name}\",\n" }
+      out << "  NULL\n};\n"
+    end
+    out
+  end
+
+  # The methods a core class's singleton undefines (Integer.new,
+  # Rational.allocate), from the _su arrays of src/builtin_method_tables.inc:
+  # name, method pairs.
+  #: (String) -> String
+  def self.render_class_undef(bmt_text)
+    owner = {}
+    bmt_text.each_line do |line|
+      next unless line.start_with?("  { \"")
+      cls = line.scan(QUOTED)[0][0].to_s
+      line.scan(/\b(bmt_\w+_su)\b/).each do |match|
+        owner[match[0].to_s] = cls if owner[match[0].to_s].nil?
+      end
+    end
+    pairs = []
+    bmt_text.each_line do |line|
+      match = /\Astatic const char \*const (bmt_\w+_su)\[\] = \{([^}]*)\}/.match(line)
+      next if match.nil?
+      arr = match[1].to_s
+      cls = owner[arr]
+      raise "#{arr} has no row in src/builtin_method_tables.inc" if cls.nil?
+      match[2].to_s.scan(QUOTED).each { |quoted| pairs << "#{cls}\u0001#{quoted[0]}" }
+    end
+    out = +"/* the methods a core class's singleton undefines: name, method pairs */\n"
+    out << "static const char *const sp_gen_responds_class_undef[] = {\n"
+    pairs.sort.uniq.each do |pair|
+      cls, method = pair.split("\u0001")
+      out << "  #{cls.to_s.inspect}, #{method.to_s.inspect},\n"
+    end
+    out << "  NULL\n};\n"
     out
   end
 
@@ -242,14 +374,16 @@ module GenRespondToTables
     name.start_with?("__") && !name[2, name.length - 2].to_s.end_with?("__")
   end
 
-  # A family whose rows the hand-kept arrays must already cover.
+  # A family whose rows the generated arrays must already cover; hint
+  # says what a human adds when they do not.
   #: (Array[Row], Array[String], Array[String], String, String, String) -> void
-  def self.check(rows, families, covered, family, arrays, target)
+  def self.check(rows, families, covered, family, arrays, hint)
     missing = family_names(rows, families).reject { |name| covered.include?(name) }
     return if missing.empty?
 
-    raise "bop_rows now has #{family} method(s) #{arrays} in lib/sp_poly_cold.c don't cover: " \
-          "#{missing.join(", ")}. Add them to #{target} by hand (#{family} is not generated)."
+    message = "bop_rows now has #{family} method(s) #{arrays} don't cover: #{missing.join(", ")}."
+    message = "#{message} #{hint}" unless hint.empty?
+    raise message
   end
 
   # The strcmp(m, "...") names of sp_poly_responds_builtin_ex's Exception arm.
@@ -262,18 +396,6 @@ module GenRespondToTables
     names = []
     text[start...stop].to_s.scan(GATED).each { |match| names << match[0].to_s }
     names.uniq
-  end
-
-  # The string literals of `static const char *const NAME[] = { ... };`.
-  #: (String, String) -> Array[String]
-  def self.array_literal_names(text, array_name)
-    start = text.index("static const char *const #{array_name}[] = {")
-    raise "no #{array_name}[] array found in lib/sp_poly_cold.c" if start.nil?
-    stop = text.index("};", start)
-    raise "#{array_name}[] array in lib/sp_poly_cold.c has no closing };" if stop.nil?
-    names = []
-    text[start...stop].to_s.scan(QUOTED).each { |match| names << unescape(match[0].to_s) }
-    names
   end
 
   # A C string literal's body with each backslash escape read as the

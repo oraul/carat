@@ -54,6 +54,7 @@ require_relative "../docs_pr_text_review"
 require_relative "../docs_readme_progress_review"
 require_relative "../docs_start_screen_review"
 require_relative "../docs_theme_groups_review"
+require_relative "../domain_buffer_feed_void"
 require_relative "../domain_buffer_from_docs"
 require_relative "../domain_buffer_unsaved"
 require_relative "../domain_command_line_text"
@@ -280,6 +281,8 @@ require_relative "../plugins_container_requests_disable"
 require_relative "../plugins_containers_table"
 require_relative "../plugins_dockerfile_state"
 require_relative "../plugins_dockerfile_tokens"
+require_relative "../plugins_syntax_activate"
+require_relative "../plugins_void_answers"
 require_relative "../use_cases_docs_surface"
 require_relative "../use_cases_git_transport"
 require_relative "../use_cases_git_transport_env"
@@ -349,6 +352,7 @@ require_relative "../json"
 require_relative "../lint"
 require_relative "../lint_architecture"
 require_relative "../lint_boundary"
+require_relative "../lint_class_methods"
 require_relative "../lint_groups"
 require_relative "../lint_headers"
 require_relative "../lint_headers_tree"
@@ -453,6 +457,7 @@ when "docs_pr_text_review" then DocsPrTextReviewTest.main
 when "docs_readme_progress_review" then DocsReadmeProgressReviewTest.main
 when "docs_start_screen_review" then DocsStartScreenReviewTest.main
 when "docs_theme_groups_review" then DocsThemeGroupsReviewTest.main
+when "domain_buffer_feed_void" then DomainBufferFeedVoidTest.main
 when "domain_buffer_from_docs" then DomainBufferFromDocsTest.main
 when "domain_buffer_unsaved" then DomainBufferUnsavedTest.main
 when "domain_command_line_text" then DomainCommandLineTextTest.main
@@ -680,6 +685,8 @@ when "plugins_container_requests_disable" then PluginsContainerRequestsDisableTe
 when "plugins_containers_table" then PluginsContainersTableTest.main
 when "plugins_dockerfile_state" then PluginsDockerfileStateTest.main
 when "plugins_dockerfile_tokens" then PluginsDockerfileTokensTest.main
+when "plugins_syntax_activate" then PluginsSyntaxActivateTest.main
+when "plugins_void_answers" then PluginsVoidAnswersTest.main
 when "use_cases_docs_surface" then UseCasesDocsSurfaceTest.main
 when "use_cases_git_transport" then UseCasesGitTransportTest.main
 when "use_cases_git_transport_env" then UseCasesGitTransportEnvTest.main
@@ -749,6 +756,7 @@ when "json" then JsonTest.main
 when "lint" then LintTest.main
 when "lint_architecture" then LintArchitectureTest.main
 when "lint_boundary" then LintBoundaryTest.main
+when "lint_class_methods" then LintClassMethodsTest.main
 when "lint_groups" then LintGroupsTest.main
 when "lint_headers" then LintHeadersTest.main
 when "lint_headers_tree" then LintHeadersTreeTest.main

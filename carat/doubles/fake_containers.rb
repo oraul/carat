@@ -151,31 +151,27 @@ module Carat
         keep(kept)
       end
 
-      # @rbs listener: Domain::ContainerListener
+      #: (Domain::ContainerListener) -> Integer
       def list(listener)
         request("list", "", listener)
       end
 
-      # @rbs id: String
-      # @rbs listener: Domain::ContainerListener
+      #: (String, Domain::ContainerListener) -> Integer
       def start(id, listener)
         request("start", id, listener)
       end
 
-      # @rbs id: String
-      # @rbs listener: Domain::ContainerListener
+      #: (String, Domain::ContainerListener) -> Integer
       def stop(id, listener)
         request("stop", id, listener)
       end
 
-      # @rbs id: String
-      # @rbs listener: Domain::ContainerListener
+      #: (String, Domain::ContainerListener) -> Integer
       def restart(id, listener)
         request("restart", id, listener)
       end
 
-      # @rbs id: String
-      # @rbs listener: Domain::ContainerListener
+      #: (String, Domain::ContainerListener) -> Integer
       def logs(id, listener)
         request("logs", id, listener)
       end

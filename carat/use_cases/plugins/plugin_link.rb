@@ -110,7 +110,7 @@ module Carat
       end
 
       # Returns a WindowResponse.
-      # @rbs window: Integer
+      #: (Integer) -> PluginApi::WindowResponse
       def focus_window(window)
         why = refusal
         return PluginApi::WindowResponse.failure(why) unless why.empty?
@@ -118,8 +118,7 @@ module Carat
       end
 
       # Returns a WindowResponse.
-      # @rbs window: Integer
-      # @rbs path: String
+      #: (Integer, String) -> PluginApi::WindowResponse
       def open_file(window, path)
         why = refusal
         return PluginApi::WindowResponse.failure(why) unless why.empty?
@@ -364,7 +363,7 @@ module Carat
       end
 
       # Returns a WindowResponse.
-      # @rbs title: String
+      #: (String) -> PluginApi::WindowResponse
       def scratch_window(title)
         why = refusal
         return PluginApi::WindowResponse.failure(why) unless why.empty?
@@ -372,8 +371,7 @@ module Carat
       end
 
       # Returns a WindowResponse.
-      # @rbs options: PluginApi::FloatOptions
-      # @rbs lines: Array[String]
+      #: (PluginApi::FloatOptions, Array[String]) -> PluginApi::WindowResponse
       def open_float(options, lines)
         why = refusal
         return PluginApi::WindowResponse.failure(why) unless why.empty?
@@ -528,7 +526,7 @@ module Carat
       end
 
       # Returns a Response whose number is the group's id.
-      # @rbs name: String
+      #: (String) -> PluginApi::Response
       def syntax_group(name)
         why = refusal
         return PluginApi::Response.failure(why) unless why.empty?

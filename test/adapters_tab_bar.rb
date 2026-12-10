@@ -293,7 +293,7 @@ module AdaptersTabBarTest
       ["one file at 2 shows the row", ["a.txt"], 1, 2, true]
     ].each do |label, paths, pages, showtabline, expected|
       list = setup(paths, 0, pages)
-      t.assert_equal(expected, Carat::Adapters::TabBar.new(buffers: list.list).showing?(list.state.tabs.tab_count, showtabline), "showing?: #{label}")
+      t.assert_equal(expected, Carat::Adapters::TabBar.new(buffers: list.list).showing?(list.state.tabs.tab_count, showtabline.to_i), "showing?: #{label}")
     end
 
     # Scenario "A tab's label starts on column 1": a tab is a space, the name, a space, the mark cell, and a

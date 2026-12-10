@@ -273,7 +273,7 @@ module DomainLayoutTest
       ["too wide for one window", [true, 79, false], [-1, [[0, 0, 22, 80, "a.txt"]]]],
       ["zero width", [true, 0, false], [-1, [[0, 0, 22, 80, "a.txt"]]]]
     ]) do |input|
-      side(input[0], input[1], input[2])
+      side(input[0], input[1].to_i, input[2])
     end
 
     t.table([

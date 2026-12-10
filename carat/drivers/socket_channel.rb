@@ -99,7 +99,7 @@ module Carat
       #: (String) -> Integer
       def write_part(bytes)
         sent = @io.write_nonblock(bytes, exception: false)
-        return sent if sent.is_a?(Integer)
+        return sent.to_i if sent.is_a?(Integer)
         sent == :wait_writable ? 0 : -1
       rescue StandardError
         -1

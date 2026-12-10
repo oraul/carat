@@ -61,8 +61,8 @@ module EditorModalFinderPlaceTest
     }
     sizes = [[24, 80], [36, 120], [48, 160]]
     sizes.each do |size|
-      rows = size[0]
-      cols = size[1]
+      rows = size[0].to_i
+      cols = size[1].to_i
       t.assert_equal(want[cols], extent(picker(rows, cols, "<Space>ff")), "the finder is placed at #{cols} by #{rows}")
       t.assert_equal(want[cols], extent(picker(rows, cols, "<Space>fgneedle")), "the grep picker is placed at #{cols} by #{rows}")
     end

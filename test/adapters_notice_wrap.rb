@@ -64,8 +64,8 @@ module AdaptersNoticeWrapTest
     # on the last text cell, col right - 2 of the frame.
     per = { 80 => 9, 120 => 14, 160 => 14 }
     [[24, 80], [36, 120], [48, 160]].each do |size|
-      rows = size[0]
-      cols = size[1]
+      rows = size[0].to_i
+      cols = size[1].to_i
       width = cols / 2
       width = 60 if width > 60
       left = cols - 1 - width

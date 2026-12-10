@@ -608,7 +608,7 @@ module Carat
 
       # Makes the window with the id current, and its tab page with it, and
       # returns a WindowResponse.
-      # @rbs window: Integer
+      #: (Integer) -> WindowResponse
       def focus_window(window)
         raise NotImplementedError, "Host#focus_window"
       end
@@ -616,8 +616,7 @@ module Carat
       # Shows the file at path in the window with the id, as :e does there,
       # then makes the window current, and returns a WindowResponse with
       # the opened message.
-      # @rbs window: Integer
-      # @rbs path: String
+      #: (Integer, String) -> WindowResponse
       def open_file(window, path)
         raise NotImplementedError, "Host#open_file"
       end
@@ -971,7 +970,7 @@ module Carat
       # Returns a WindowResponse with the window of the current tab page
       # showing the plugin's scratch buffer with that title, 0 when none
       # does.
-      # @rbs title: String
+      #: (String) -> WindowResponse
       def scratch_window(title)
         raise NotImplementedError, "Host#scratch_window"
       end
@@ -981,8 +980,7 @@ module Carat
       # say over the current tab page, and returns a WindowResponse with
       # its window id; refused for an unknown anchor, an offset or a z out
       # of range, a size below 1, or a tab page holding 16 floats.
-      # @rbs options: FloatOptions
-      # @rbs lines: Array[String]
+      #: (FloatOptions, Array[String]) -> WindowResponse
       def open_float(options, lines)
         raise NotImplementedError, "Host#open_float"
       end
@@ -1192,7 +1190,7 @@ module Carat
       # token in PmenuSel, PmenuMatch, PmenuMarkSel, PmenuLabelSel, or
       # PmenuExtra is dropped, and a token in Added, Removed, or Folded
       # (2.22) is kept.
-      # @rbs name: String
+      #: (String) -> Response
       def syntax_group(name)
         raise NotImplementedError, "Host#syntax_group"
       end

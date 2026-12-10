@@ -56,6 +56,11 @@ ok   U+E000
 ok   U+10FFFF
 ok   0x110000
 ok   negative
+ok   ASCII
+ok   a valid string takes the whole alphabet
+ok   a lone illegal byte keeps its place
+ok   a lead byte past the range keeps its place
+ok   empty
 ok   an ASCII byte is a boundary
 ok   the continuation bytes of a character are skipped
 ok   lone continuation bytes are skipped
@@ -111,4 +116,4 @@ ok   the lead of a two-byte character
 ok   the continuation of a two-byte character
 ok   past the text
 ok   ASCII
-domain_utf8: 113 passed, 0 failed
+domain_utf8: 118 passed, 0 failed

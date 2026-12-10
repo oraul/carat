@@ -40,7 +40,7 @@ module EditorExplorerCurrentNameTest
     sizes.each do |size|
       h = session(size[0], size[1])
       w = size[2]
-      cols = size[1]
+      cols = size[1].to_i
       t.assert_equal([32, side], [h.frame.code_at(3, 0), h.frame.hl_at(3, 0)], "the current file has no bar while the cursor is elsewhere at #{cols}")
       t.assert_equal(side + H::SIDEBAR_PROJECT, h.frame.hl_at(3, 3), "the current file's name is bright at #{cols}")
       t.assert_equal(side + H::ICON_RUBY, h.frame.hl_at(3, 1), "its icon keeps its own colour at #{cols}")

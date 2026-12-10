@@ -117,8 +117,8 @@ module AdaptersPopupFlipTest
     # Never on the status bar or the command line.
     sizes = [[24, 80], [36, 120], [48, 160]]
     sizes.each do |size|
-      rows = size[0]
-      cols = size[1]
+      rows = size[0].to_i
+      cols = size[1].to_i
       r = 12
       while r <= rows - 4
         assembly = hover(rows, cols, r)

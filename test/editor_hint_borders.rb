@@ -53,8 +53,8 @@ module EditorHintBordersTest
     keys = "⏎ open  ^s split  ^v vsplit  ^t tab "
 
     [[24, 80], [36, 120], [48, 160]].each do |size|
-      rows = size[0]
-      cols = size[1]
+      rows = size[0].to_i
+      cols = size[1].to_i
 
       # The key hints' border at the dock's bottom row, rows - 3.
       files = Carat::Doubles::MemoryFiles.new

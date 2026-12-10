@@ -98,6 +98,7 @@ module Carat
         def deactivate
           @host = nil
           @asks.clear
+          nil
         end
 
         #: (Carat::PluginApi::Event) -> void
@@ -147,6 +148,7 @@ module Carat
           @paths.clear
           @texts.clear
           @asks.clear
+          nil
         end
 
         # Sets the segment and the signs of the buffer at path, asking git

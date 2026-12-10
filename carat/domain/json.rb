@@ -318,7 +318,9 @@ module Carat
           digit = if b >= 48 && b <= 57 then b - 48
                   elsif b >= 97 && b <= 102 then b - 87
                   elsif b >= 65 && b <= 70 then b - 55
-                  else error("bad hex digit")
+                  else
+                    error("bad hex digit")
+                    0
                   end
           value = value * 16 + digit
           @pos += 1

@@ -208,6 +208,17 @@ module DomainUtf8Test
       scalar?(code)
     end
 
+    # The text in lower case: rows are [label, text, lower]. A string with
+    # an illegal byte is recased over its ASCII letters alone, since the
+    # pinned Spinel's downcase raises on it.
+    t.table([
+      ["ASCII", "ReadMe.MD", "readme.md"],
+      ["a valid string takes the whole alphabet", "\u00C9COLE", "\u00E9cole"],
+      ["a lone illegal byte keeps its place", "CAF\xE9.MD", "caf\xE9.md"],
+      ["a lead byte past the range keeps its place", "\xF4\x90\x80\x80.MD", "\xF4\x90\x80\x80.md"],
+      ["empty", "", ""]
+    ]) { |text| D::Utf8.lower(text.to_s) }
+
     # The offset byteindex takes: rows are [label, [text, i], offset].
     t.cases([
       ["an ASCII byte is a boundary", ["ab", 1], 1],

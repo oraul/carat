@@ -74,7 +74,7 @@ module DomainKeysTest
       ["insert", K::INSERT, "<Insert>"],
       ["an unknown code", K::UNKNOWN, "<Unknown>"],
       ["f5", K::F5, "<F5>"]
-    ]) { |code| N.format(code) }
+    ]) { |code| N.format(code.to_i) }
 
     t.table([
       ["letter is printable", 97, true],
@@ -84,7 +84,7 @@ module DomainKeysTest
       ["backspace is not printable", 127, false],
       ["special is not printable", K::UP, false],
       ["alt is not printable", 120 | K::ALT, false]
-    ]) { |code| K.printable?(code) }
+    ]) { |code| K.printable?(code.to_i) }
 
     t.assert_equal(120, K.base(120 | K::ALT), "base strips the alt flag")
     t.assert_equal(true, K.alt?(120 | K::ALT), "alt? sees the flag")

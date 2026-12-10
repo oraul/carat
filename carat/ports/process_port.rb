@@ -15,7 +15,7 @@ module Carat
     class ProcessPort
       # Starts the command and answers its handle, a positive number, or 0
       # when it cannot start.
-      # @rbs argv: Array[String]
+      #: (Array[String]) -> Integer
       def spawn(argv)
         raise NotImplementedError, "ProcessPort#spawn"
       end

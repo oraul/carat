@@ -65,8 +65,8 @@ module EditorCompletionFrameTest
     t = Carat::Testing.new("editor_completion_frame")
 
     [[24, 80], [36, 120], [48, 160]].each do |size|
-      rows = size[0]
-      cols = size[1]
+      rows = size[0].to_i
+      cols = size[1].to_i
       h = session(rows, cols, "        \n", "Afi")
       float = popup(h)
       b = word_col(h) - 6

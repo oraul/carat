@@ -57,7 +57,7 @@ module EditorCutGitTest
 
     sizes.each do |size|
       w = size[2]
-      cols = size[1]
+      cols = size[1].to_i
       # The room of a path: the row less the blank and the letter; a cut
       # path is the mark and the last room - 1 characters.
       room = w - 3

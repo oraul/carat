@@ -149,7 +149,7 @@ module EditorCaseOperatorsTest
       ["one undo for a case operator: a visual r over matching characters is still one undo step", ["axx\n", [0, 0], "xvlrxu"], [["xx"], [0, 0], :normal]]
     ]) do |input|
       h = editor(input[0])
-      h.state.cursor.move_to(Carat::Json.element(input[1], 0), Carat::Json.element(input[1], 1))
+      h.state.cursor.move_to(Carat::Json.element(input[1], 0).to_i, Carat::Json.element(input[1], 1).to_i)
       h.type(input[2])
       [h.lines, h.cursor, h.mode]
     end

@@ -79,8 +79,7 @@ module EditorFinderGroupsTest
     end
 
     # Returns a WindowResponse with the next window id.
-    # @rbs options: Carat::PluginApi::FloatOptions
-    # @rbs lines: Array[String]
+    #: (Carat::PluginApi::FloatOptions, Array[String]) -> Carat::PluginApi::WindowResponse
     def open_float(options, lines)
       @next += 1
       API::WindowResponse.success("", @next)
@@ -109,7 +108,7 @@ module EditorFinderGroupsTest
 
     # Returns a Response whose number is the group's id, 0 and a failure for
     # a name the double refuses.
-    # @rbs name: String
+    #: (String) -> Carat::PluginApi::Response
     def syntax_group(name)
       if @refuse && (name == "PmenuMarkSel" || name == "PmenuLabelSel")
         return API::Response.failure("No highlight group named #{name}")

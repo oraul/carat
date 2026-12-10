@@ -51,8 +51,8 @@ module EditorFloatInsetPaletteTest
 
     sizes = [[24, 80], [36, 120], [48, 160]]
     sizes.each do |size|
-      rows = size[0]
-      cols = size[1]
+      rows = size[0].to_i
+      cols = size[1].to_i
       h = session(rows, cols, "<Space>psplit")
       float = palette(h)
       left = float.box_left

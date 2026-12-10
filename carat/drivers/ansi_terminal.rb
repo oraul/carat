@@ -46,27 +46,27 @@ module Carat
 
       # Returns true when NO_COLOR was set and not empty when the driver
       # was made.
-      # @rbs skip
+      #: () -> bool
       def no_color?
         @no_color
       end
 
       # Returns the color depth decided when the driver was made.
-      # @rbs skip
+      #: () -> Integer
       def colors
         @colors
       end
 
       # Returns "dark" or "light" once the terminal answered the query
       # with a color, "" before that, with no answer, or a malformed one.
-      # @rbs skip
+      #: () -> String
       def background
         @background
       end
 
       # Returns [rows, cols], falling back to 24 by 80 when the terminal
       # reports no size.
-      # @rbs skip
+      #: () -> Array[Integer]
       def size
         s = @output.winsize
         rows = s[0]

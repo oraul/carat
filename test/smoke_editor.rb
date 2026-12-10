@@ -15,7 +15,6 @@
 # terminal can wedge if keys are written while the first frame is still
 # being flushed.
 require "pty"
-require "open3"
 require "io/console"
 require_relative "../carat/testing"
 
@@ -120,6 +119,28 @@ module SmokeEditorTest
     BarRun.new(name: name, quiet: quiet, code: code)
   end
 
+  # What a run without a terminal wrote to its standard error and how it ended.
+  class PlainRun < Struct.new(:err, :code, keyword_init: true)
+  end
+
+  # Runs the editor on one or two file arguments with its standard input at
+  # the null device (never a terminal) and its standard output dropped, and
+  # answers what it wrote to its standard error and its exit status. Spinel's
+  # open3 package makes spinel-doctor warn, so the pipe is made here.
+  def self.plain_run(first, second)
+    reader, writer = IO.pipe
+    pid = if second.empty?
+      Process.spawn(BIN, first, in: File::NULL, out: File::NULL, err: writer)
+    else
+      Process.spawn(BIN, first, second, in: File::NULL, out: File::NULL, err: writer)
+    end
+    writer.close
+    err = reader.read
+    reader.close
+    pair = Process.waitpid2(pid)
+    PlainRun.new(err: err, code: pair[1].exitstatus)
+  end
+
   # Reads until the editor closes the terminal, then reaps it.
   def self.finish_session(reader, out, pid)
     loop do
@@ -145,12 +166,12 @@ module SmokeEditorTest
     Dir.mkdir(DIR) unless File.directory?(DIR)
 
     # Usage and terminal checks run without a pseudo-terminal.
-    _out, err, status = Open3.capture3(BIN, "a.txt", "b.txt")
-    t.assert_equal("usage: carat [FILE]\n", err, "two arguments print the usage")
-    t.assert_equal(1, status.exitstatus, "two arguments exit with status 1")
-    _out, err, status = Open3.capture3(BIN, "#{DIR}/x.txt", stdin_data: "")
-    t.assert_equal("carat: standard input is not a terminal\n", err, "piped input is refused")
-    t.assert_equal(1, status.exitstatus, "piped input exits with status 1")
+    usage_run = plain_run("a.txt", "b.txt")
+    t.assert_equal("usage: carat [FILE]\n", usage_run.err, "two arguments print the usage")
+    t.assert_equal(1, usage_run.code, "two arguments exit with status 1")
+    piped_run = plain_run("#{DIR}/x.txt", "")
+    t.assert_equal("carat: standard input is not a terminal\n", piped_run.err, "piped input is refused")
+    t.assert_equal(1, piped_run.code, "piped input exits with status 1")
 
     # No argument: the start screen, then :q.
     reader, writer, pid = PTY.spawn(BIN)

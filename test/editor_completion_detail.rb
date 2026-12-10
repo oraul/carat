@@ -38,8 +38,8 @@ module EditorCompletionDetailTest
     t = Carat::Testing.new("editor_completion_detail")
 
     [[24, 80], [36, 120], [48, 160]].each do |size|
-      rows = size[0]
-      cols = size[1]
+      rows = size[0].to_i
+      cols = size[1].to_i
       h = session(rows, cols, "")
       floats = h.state.tab.floats
       float = floats.at(floats.index_of(h.assembly.completion_menu.float_id))

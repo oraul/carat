@@ -1,0 +1,9 @@
+ok   a call naming methods
+ok   an indented call
+ok   a call with parentheses
+ok   a class method definition
+ok   private_class_method is no such call
+ok   a comment naming it is no code
+ok   a string naming it is no code
+ok   a name that only starts the same
+lint_class_methods: 8 passed, 0 failed

@@ -76,7 +76,7 @@ module EditorCutExplorerTest
 
     sizes.each do |size|
       w = size[2]
-      cols = size[1]
+      cols = size[1].to_i
 
       # The kept cells of a row with no mark are w - 1, a blank, the icon,
       # and a blank among them; with a mark w - 3. Each name has a blank as

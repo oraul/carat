@@ -51,7 +51,7 @@ class NullTerminal < Carat::Ports::TerminalPort
     @queue << bytes
   end
 
-  # @rbs skip
+  #: () -> Array[Integer]
   def size
     [@rows, @cols]
   end
@@ -70,18 +70,18 @@ class NullTerminal < Carat::Ports::TerminalPort
     @bytes += bytes.bytesize
   end
 
-  # @rbs skip
+  #: () -> Integer
   def colors
     256
   end
 
-  # @rbs skip
+  #: () -> bool
   def no_color?
     false
   end
 
   # The terminal answers no background query: unknown, "".
-  # @rbs skip
+  #: () -> String
   def background
     ""
   end
@@ -220,7 +220,7 @@ end
 # The text of the file: lines of code, the same with accented letters
 # and Japanese comments, or short lines with one line of 10,000
 # characters in the middle, ASCII or starting with one accented letter.
-def text_of(lines, kind)
+def file_text(lines, kind)
   out = []
   i = 0
   while i < lines
@@ -272,7 +272,7 @@ def run(scenario, count, size)
 
   files = Carat::Doubles::MemoryFiles.new
   path = kind == "reading" ? "a.md" : "a.rb"
-  files.put(path, text_of(lines, kind))
+  files.put(path, file_text(lines, kind))
   clock = Carat::Doubles::ManualClock.new
   terminal = NullTerminal.new(clock: clock, rows: ROWS, cols: COLS)
   list = []
@@ -287,7 +287,7 @@ def run(scenario, count, size)
     end
   end
   if plugins == "grep"
-    source = text_of(GREP_LINES, "ruby")
+    source = file_text(GREP_LINES, "ruby")
     f = 0
     while f < GREP_FILES
       files.put("g#{f / 10}/g#{f}.rb", source)

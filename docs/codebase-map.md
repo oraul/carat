@@ -1135,6 +1135,7 @@ Rules: docs/conventions.md Testing.
 - `test/editor_visual.rb`
 - `test/editor_word_completion.rb`
 - `test/domain_buffer_unsaved.rb`
+- `test/domain_buffer_feed_void.rb`
 
 ### Window tests
 
@@ -1387,6 +1388,8 @@ Rules: docs/conventions.md Testing.
 - `test/editor_hint_borders.rb`
 - `test/editor_hint_columns.rb`
 - `test/editor_git_panel_notes.rb`
+- `test/plugins_void_answers.rb`
+- `test/plugins_syntax_activate.rb`
 
 ### Language service tests
 
@@ -1534,6 +1537,7 @@ Rules: CLAUDE.md Hard rules and docs/conventions.md Commands; snapshots only thr
 - `test/lint.rb`
 - `test/lint_architecture.rb`
 - `test/lint_boundary.rb`
+- `test/lint_class_methods.rb`
 - `test/lint_groups.rb`
 - `test/lint_headers.rb`
 - `test/lint_headers_tree.rb`

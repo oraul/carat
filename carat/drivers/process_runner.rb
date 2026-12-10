@@ -72,7 +72,7 @@ module Carat
       end
 
       # Starts the command; its handle is its place in the lists plus one.
-      # @rbs argv: Array[String]
+      #: (Array[String]) -> Integer
       def spawn(argv)
         return 0 if argv.empty?
         input = IO.pipe

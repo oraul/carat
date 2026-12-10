@@ -47,7 +47,7 @@ module EditorGitPanelCursorTest
     # Scenario: The edge cell takes the bar.
     sizes.each do |size|
       h = session(size[0], size[1], "unicode")
-      cols = size[1]
+      cols = size[1].to_i
       edge = cols - size[2] - 1
       t.assert_equal([0x258E, H::POPUP_MENU_MARK_SELECTED + side], [h.frame.code_at(2, edge), h.frame.hl_at(2, edge)], "the cursor row's edge cell, col #{edge}, is the bar at #{cols}")
     end
@@ -55,7 +55,7 @@ module EditorGitPanelCursorTest
     # Scenario: The fill runs over the window and the label is bold.
     sizes.each do |size|
       h = session(size[0], size[1], "unicode")
-      cols = size[1]
+      cols = size[1].to_i
       edge = cols - size[2] - 1
       label = H::POPUP_MENU_LABEL_SELECTED + side
       t.assert_equal([label, label, label, label], [h.frame.hl_at(2, edge + 1), h.frame.hl_at(2, edge + 2), h.frame.hl_at(2, cols - 2), h.frame.hl_at(2, cols - 1)], "the label, bold, and the fill run from col #{edge + 1} to the last column at #{cols}")
@@ -65,7 +65,7 @@ module EditorGitPanelCursorTest
     # Scenario: The other rows keep the panel tone and no bar.
     sizes.each do |size|
       h = session(size[0], size[1], "unicode")
-      cols = size[1]
+      cols = size[1].to_i
       edge = cols - size[2] - 1
       t.assert_equal([32, side, side], [h.frame.code_at(3, edge), h.frame.hl_at(3, edge), h.frame.hl_at(3, edge + 1)], "a row the cursor is not on has no bar and keeps the panel tone at #{cols}")
     end

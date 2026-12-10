@@ -68,8 +68,8 @@ module DomainGrammarTest
     results = []
     script.each do |step|
       case at(step, 0)
-      when :digit then grammar.digit(at(step, 1)); results << :digit
-      when :char then results << grammar.char(at(step, 1))
+      when :digit then grammar.digit(at(step, 1).to_i); results << :digit
+      when :char then results << grammar.char(at(step, 1).to_i)
       when :visual then results << grammar.accept_visual(at(step, 1), kind(at(step, 1)), ints(at(step, 2)))
       else results << grammar.accept(at(step, 1), kind(at(step, 1)), ints(at(step, 2)))
       end

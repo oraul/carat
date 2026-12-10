@@ -190,7 +190,7 @@ module PluginsExplorerGitTest
       ["no mark leaves the line as it is", [" r b.rb", "", 12], " r b.rb"],
       ["a window too narrow for a mark leaves the line", ["abc", "M", 5], "abc"]
     ]) do |args|
-      E::GitState.place(args[0], args[1], args[2])
+      E::GitState.place(args[0], args[1], args[2].to_i)
     end
     t.assert_equal(["abcdefgh", "abcdefg…"], [E::GitState.place("abcdefgh", "M", 10)[0, 8], E::GitState.place("abcdefghi", "M", 10)[0, 8]], "a line of exactly the room is whole, one more is cut")
 

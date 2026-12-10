@@ -99,8 +99,8 @@ module EditorHintColumnsTest
     # at 90), and 3, 42, 81 at 160 (a fourth at 120). The first row holds
     # a key at each, a space, a space, and the label.
     [[24, 80, 25], [36, 120, 29], [48, 160, 39]].each do |size|
-      rows = size[0]
-      cols = size[1]
+      rows = size[0].to_i
+      cols = size[1].to_i
       colw = size[2]
       h = dock(rows, cols, "", "<Space>")
       t.assert_equal([rows - 7, rows - 3], [top(h, rows), bottom(h, rows)], "the dock is five rows above the status bar at #{cols}")
@@ -122,8 +122,8 @@ module EditorHintColumnsTest
     # Scenario "Four columns, three under 100 columns": twelve entries make
     # 3 rows of four at 100 columns and more, 4 rows of three under them.
     [[24, 99, 3, 31, 4, "aei"], [24, 100, 4, 24, 3, "adgj"], [36, 120, 4, 29, 3, "adgj"], [48, 160, 4, 39, 3, "adgj"]].each do |size|
-      rows = size[0]
-      cols = size[1]
+      rows = size[0].to_i
+      cols = size[1].to_i
       count = size[2]
       colw = size[3]
       height = size[4]

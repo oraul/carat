@@ -119,11 +119,6 @@ module Carat
         return b - 55 if b >= 65 && b <= 70
         -1
       end
-
-      # Names reply_size and parse in every program that requires this
-      # file, which already have them public: Spinel drops a method that
-      # nothing in the program names (docs/spinel-notes.md).
-      public_class_method :reply_size, :parse
     end
   end
 end

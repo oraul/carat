@@ -2,12 +2,12 @@
 # Tests the Spinel bump: the pin, the compile times recorded beside the old
 # pin's, and the notes and architecture text rechecked at the new pin.
 # Usage: sh tools/spinel_pin_test.sh [GROUP...]   with no group, every group runs;
-# groups: pin header timing facts open-notes pin-cites concurrency sprint-tags
+# groups: pin header rounds timing facts open-notes pin-cites concurrency sprint-tags workarounds bench-signatures bench-cc pr-text pr-text-whole notes-clash
 # Run from the repository root.
 set -u
-NEW=13ec4862e649cb93f58a39ba544812982b5f367f
-NEW_SHORT=13ec4862
-OLD_SHORT=2f6c2486
+NEW=d6d4a5f06dde0e9d452227096c5278f04d82596a
+NEW_SHORT=d6d4a5f0
+OLD_SHORT=13ec4862
 fail=0
 
 # group_pin: make spinel-rev prints the head of Spinel's master branch.
@@ -30,12 +30,24 @@ group_header() {
     fail=1
     return
   fi
-  for name in $(grep -o -E 'sp_gen_responds_[a-z]+' "$src/lib/sp_poly_cold.c" | sort -u); do
+  for name in $(grep -o -E 'sp_gen_responds_[a-z_]*[a-z]' "$src/lib/sp_poly_cold.c" | sort -u); do
     if ! grep -q "const char [*]const $name\[\]" "$header"; then
       echo "fail: $header holds no $name, which lib/sp_poly_cold.c reads"
       fail=1
     fi
   done
+}
+
+# group_rounds: Spinel's analysis of the test runner needs no more than the
+# two re-narrowing rounds of the budget (make analysis-budget on the runner
+# alone, which compiles it to C and reads the rounds of its report).
+group_rounds() {
+  out=$(make -s analysis-budget ANALYSIS_ROOTS=test/runner/run_all.rb 2>&1)
+  if [ $? -ne 0 ]; then
+    echo "$out" | grep -E 're-narrowing|did not compile' | head -3
+    echo "fail: the test runner's analysis is over the budget of re-narrowing rounds"
+    fail=1
+  fi
 }
 
 # group_timing: the compile-time note of docs/spinel-notes.md (the one that
@@ -49,6 +61,11 @@ group_timing() {
       *) echo "fail: the compile-time note of docs/spinel-notes.md does not say: $need"; fail=1 ;;
     esac
   done
+  # The new pin's own sentence comes after the old pin's, and gives both checks in seconds.
+  case $line in
+    *"$OLD_SHORT"*"At $NEW_SHORT"*"make test-build took "*" s"*"make diagnose took "*" s"*) ;;
+    *) echo "fail: the compile-time note does not close with: At $NEW_SHORT, make test-build took N s ... make diagnose took N s"; fail=1 ;;
+  esac
 }
 
 # note_line KEY: the line of docs/spinel-notes.md holding the fixed string KEY.
@@ -65,24 +82,46 @@ group_facts() {
     line=$(note_line "$key")
     case $line in
       "") echo "fail: docs/spinel-notes.md holds no note with: $key"; fail=1 ;;
-      *"echecked at $NEW_SHORT"*) ;;
+      *"echecked at $NEW_SHORT"*)
+        # The recheck names the probe it ran, not only the commit.
+        case $line in
+          *probe*) ;;
+          *) echo "fail: the note with '$key' says it was rechecked but names no probe"; fail=1 ;;
+        esac ;;
       *) echo "fail: the note with '$key' does not say: Rechecked at $NEW_SHORT"; fail=1 ;;
     esac
   done
+  # The encodings note holds the fact that changed: at the new pin the case
+  # methods raise on text with an illegal byte, as the index methods do.
+  line=$(note_line 'Only UTF-8 and binary encodings exist')
+  case $line in
+    *'read the bytes as other characters'*) echo "fail: the encodings note still says upcase and downcase read the bytes as other characters"; fail=1 ;;
+  esac
+  case $line in
+    *capitalize*) ;;
+    "") ;;
+    *) echo "fail: the encodings note does not say that capitalize raises on an illegal byte too"; fail=1 ;;
+  esac
 }
 
 # group_open_notes: each open note of docs/spinel-notes.md says it was
 # rechecked at the new pin, or says its pitfall is gone at the new pin and
-# names spinel-workarounds, the theme that removes the workaround.
+# names spinel-workarounds, the theme that removes the workaround. The note on
+# make types is no longer open (its backlog entry was fixed by the backlog
+# sweep), so it is not one of the keys.
 group_open_notes() {
   for key in 'Open: `line[i, 1]`' 'Open: values destructured' 'Open: some string returns' \
              'Open: an empty array literal' 'Open: the runtime releases free slab' \
-             'a method a later file may still redefine' 'a `when CONST` whose bare name' \
-             'Open: `make types` leaves'; do
+             'a method a later file may still redefine' 'a `when CONST` whose bare name'; do
     line=$(note_line "$key")
     case $line in
       "") echo "fail: docs/spinel-notes.md holds no note with: $key"; fail=1 ;;
-      *"echecked at $NEW_SHORT"*) ;;
+      *"echecked at $NEW_SHORT"*)
+        # The recheck names the probe it ran, or the source it read (the slab note).
+        case $line in
+          *probe*|*sp_slab.c*) ;;
+          *) echo "fail: the open note with '$key' says it was rechecked but names no probe"; fail=1 ;;
+        esac ;;
       *"one at $NEW_SHORT"*)
         case $line in
           *spinel-workarounds*) ;;
@@ -94,10 +133,10 @@ group_open_notes() {
 }
 
 # group_pin_cites: no note cites the old pin alone, as the pin: a line of
-# docs/spinel-notes.md, or of its backlog entries, that names it names the new
-# pin too, as a note does that compares the two.
+# docs/spinel-notes.md, of its backlog entries, or of docs/architecture.md,
+# that names it names the new pin too, as a note does that compares the two.
 group_pin_cites() {
-  for file in docs/spinel-notes.md docs/backlog/docs/spinel-notes.md.md; do
+  for file in docs/spinel-notes.md docs/backlog/docs/spinel-notes.md.md docs/architecture.md; do
     grep -n -F "$OLD_SHORT" "$file" 2> /dev/null | while IFS= read -r hit; do
       case $hit in
         *"$NEW_SHORT"*) ;;
@@ -142,7 +181,7 @@ need_in() {
 group_concurrency() {
   need_in '## Principles' 'Ractor' 'no runtime' 'threads and queues'
   need_in '## Spinel rules' 'Ractor' 'no global lock' 'M:N' 'work stealing' 'preemption'
-  need_in '## Concurrency' 'M:N' 'true parallelism' 'sleep and blocking IO'
+  need_in '## Concurrency' 'M:N' 'true parallelism' 'sleep and blocking IO' 'Fiber.scheduler' 'Ractor' 'no runtime'
   need_in '## Decisions' 'Ractor' 'no runtime' 'Fiber.scheduler' 'always nil' 'M:N'
   untagged=$(section_text '## Spinel rules' | grep -E '^- ' | grep -v -E '^- (lint-checked|review): ' | head -1)
   if [ -n "$untagged" ]; then
@@ -182,19 +221,147 @@ group_sprint_tags() {
   fi
 }
 
-groups=${*:-pin header timing facts open-notes pin-cites concurrency sprint-tags}
+# group_workarounds: the design of the change lists, under "## Workaround
+# judgments", one line for each workaround the notes name, which says it was
+# removed or kept at the new pin and names the probe that judged it, and the
+# placeholder the proposal left there is gone.
+group_workarounds() {
+  design=$(ls openspec/changes/spinel-bump-two/design.md openspec/changes/archive/20[0-9][0-9]-[0-9][0-9]-[0-9][0-9]-spinel-bump-two/design.md 2> /dev/null | head -1)
+  if [ -z "$design" ]; then
+    echo "fail: no design.md for the change spinel-bump-two"
+    fail=1
+    return
+  fi
+  judged=$(awk 'index($0, "## Workaround judgments") == 1 { on = 1; next } /^#/ { on = 0 } on' "$design")
+  case $judged in
+    *"Filled in by task 3.1"*) echo "fail: $design still holds the placeholder of the workaround judgments"; fail=1 ;;
+  esac
+  for key in 'Mode.visual_kind' 'KeyNotation' 'Config#merge_runs' 'HandleKey' 'Utf8.boundary' \
+             'public_class_method' 'Position.sure' 'super()' 'SPINEL_SLAB_HUGE'; do
+    line=$(printf '%s\n' "$judged" | grep -F -- "$key" | head -1)
+    case $line in
+      "") echo "fail: $design judges no workaround named: $key"; fail=1; continue ;;
+    esac
+    case $line in
+      *removed*|*kept*) ;;
+      *) echo "fail: the judgment of $key says neither removed nor kept"; fail=1 ;;
+    esac
+    case $line in
+      *probe*) ;;
+      *) echo "fail: the judgment of $key names no probe"; fail=1 ;;
+    esac
+  done
+}
+
+# group_bench_signatures: make bench-budget compiles the key benchmark with
+# its own terminal double, which overrides the port's methods, and prints
+# no Spinel warning: every override declares the one return signature the
+# port does, or a build fails on "the return type is not applied".
+group_bench_signatures() {
+  out=$(make -s bench-budget 2>&1)
+  hits=$(printf '%s\n' "$out" | grep -E '^spinel: (.*: )?warning: ' | head -3)
+  if [ -n "$hits" ]; then
+    printf '%s\n' "$hits"
+    echo "fail: make bench-budget printed a Spinel warning"
+    fail=1
+  fi
+}
+
+# group_bench_cc: the C compiler prints no diagnostic for make bench-budget's
+# compile of the key benchmark, on a cold cache so that every unit compiles:
+# a newer C compiler refuses a pointer type mismatch that an older one only
+# warns of, and the benchmark's top-level method named like a buffer method
+# made Spinel emit one in the call of the buffer's.
+group_bench_cc() {
+  cache=$(mktemp -d)
+  out=$(SPINEL_CACHE_DIR="$cache" make -s bench-budget 2>&1)
+  rm -rf "$cache"
+  hits=$(printf '%s\n' "$out" | grep -E '[.]rb:[0-9]+: (warning|error): ' | head -3)
+  if [ -n "$hits" ]; then
+    printf '%s\n' "$hits"
+    echo "fail: the C compiler printed a diagnostic for make bench-budget"
+    fail=1
+  fi
+}
+
+# names_group LINE GROUP: succeeds when LINE names GROUP as a whole item, set
+# off by spaces, commas, or the end of the line: grep -w would find pin in
+# pin-cites, since it counts the hyphen as a separator.
+names_group() {
+  printf '%s\n' "$1" | grep -q -E -- "(^|[ ,])$2([ ,.]|$)"
+}
+
+# group_pr_text: the change's pr.md says "of the N tasks" with N the number of
+# tasks its tasks.md holds, and names every group of this script's header, so
+# the pull request text does not lag the tasks and groups added after it.
+group_pr_text() {
+  dir=$(ls -d openspec/changes/spinel-bump-two openspec/changes/archive/20[0-9][0-9]-[0-9][0-9]-[0-9][0-9]-spinel-bump-two 2> /dev/null | head -1)
+  if [ -z "$dir" ] || [ ! -f "$dir/pr.md" ] || [ ! -f "$dir/tasks.md" ]; then
+    echo "fail: no pr.md and tasks.md for the change spinel-bump-two"
+    fail=1
+    return
+  fi
+  count=$(grep -c -E '^- \[[ x]\] [0-9]+[.][0-9]+ ' "$dir/tasks.md")
+  if ! grep -q -F -- "every one of the $count tasks" "$dir/pr.md"; then
+    echo "fail: $dir/pr.md does not say every one of the $count tasks"
+    fail=1
+  fi
+  listed=$(grep -E '^# groups: ' "$0" | sed 's/^# groups: //')
+  for g in $listed; do
+    if ! names_group "$(grep -E '^- Run the groups ' "$dir/pr.md")" "$g"; then
+      echo "fail: $dir/pr.md names no group $g of this script"
+      fail=1
+    fi
+  done
+}
+
+# group_pr_text_whole: a group name is matched as a whole item of the list, so
+# the group pin is not found inside pin-cites, and a listed name still is.
+group_pr_text_whole() {
+  line='- Run the groups header, pin-cites, and notes-clash of the script'
+  if names_group "$line" pin; then
+    echo "fail: the group pin is found inside pin-cites"
+    fail=1
+  fi
+  if ! names_group "$line" pin-cites || ! names_group "$line" notes-clash; then
+    echo "fail: a group the line names is not found"
+    fail=1
+  fi
+}
+
+# group_notes_clash: docs/spinel-notes.md names the pitfall the benchmark met:
+# a top-level method named like a class method makes Spinel emit a pointer
+# type mismatch in the call of the class method, and the workaround is a
+# longer name (bench/keys.rb file_text beside Buffer#text_of).
+group_notes_clash() {
+  for want in 'top-level method' 'pointer type mismatch' 'text_of' 'file_text'; do
+    if ! grep -q -F -- "$want" docs/spinel-notes.md 2> /dev/null; then
+      echo "fail: docs/spinel-notes.md names no $want"
+      fail=1
+    fi
+  done
+}
+
+groups=${*:-pin header rounds timing facts open-notes pin-cites concurrency sprint-tags workarounds bench-signatures bench-cc pr-text pr-text-whole notes-clash}
 cites_marker=$(mktemp)
 trap 'rm -f "$cites_marker"' EXIT
 for g in $groups; do
   case $g in
     pin) group_pin ;;
     header) group_header ;;
+    rounds) group_rounds ;;
     timing) group_timing ;;
     facts) group_facts ;;
     open-notes) group_open_notes ;;
     pin-cites) group_pin_cites ;;
     concurrency) group_concurrency ;;
     sprint-tags) group_sprint_tags ;;
+    workarounds) group_workarounds ;;
+    bench-signatures) group_bench_signatures ;;
+    bench-cc) group_bench_cc ;;
+    pr-text) group_pr_text ;;
+    pr-text-whole) group_pr_text_whole ;;
+    notes-clash) group_notes_clash ;;
     *) echo "unknown group: $g"; exit 2 ;;
   esac
 done

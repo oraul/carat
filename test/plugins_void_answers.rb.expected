@@ -1,0 +1,6 @@
+ok   adding an entry answers nothing
+ok   cutting the list answers nothing
+ok   a cut drops the last entry
+ok   a cut marks the list truncated
+ok   deactivating the git signs plugin answers nothing
+plugins_void_answers: 5 passed, 0 failed

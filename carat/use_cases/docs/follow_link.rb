@@ -173,7 +173,7 @@ module Carat
       # Whether the path names a Markdown file by its extension.
       #: (String) -> bool
       def markdown?(path)
-        lower = path.downcase
+        lower = Domain::Utf8.lower(path)
         lower.end_with?(".md") || lower.end_with?(".markdown")
       end
     end

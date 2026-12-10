@@ -51,7 +51,7 @@ module EditorGitPanelLettersTest
     sizes = [[24, 80], [36, 120], [48, 160]]
     sizes.each do |size|
       h = session(size[0], size[1])
-      cols = size[1]
+      cols = size[1].to_i
       letters = [h.frame.code_at(3, cols - 2), h.frame.code_at(5, cols - 2), h.frame.code_at(6, cols - 2), h.frame.code_at(7, cols - 2)]
       t.assert_equal([65, 77, 68, 63], letters, "the letters A, M, D, and ? stand at col #{cols - 2} at #{cols}")
       free = [h.frame.code_at(3, cols - 1), h.frame.code_at(5, cols - 1), h.frame.code_at(6, cols - 1), h.frame.code_at(7, cols - 1)]
@@ -62,7 +62,7 @@ module EditorGitPanelLettersTest
     # Scenario: The letters are coloured.
     sizes.each do |size|
       h = session(size[0], size[1])
-      cols = size[1]
+      cols = size[1].to_i
       want = [H.token_id("DevIconSh"), H.token_id("DevIconSymlink"), H.token_id("DevIconRb"), H.token_id("DevIconDefault")]
       got = [group(h, 3, cols - 2), group(h, 5, cols - 2), group(h, 6, cols - 2), group(h, 7, cols - 2)]
       t.assert_equal(want, got, "A is green, M cyan, D red, and ? dim at #{cols}, the cursor row's letter left to its bold label")

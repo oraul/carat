@@ -134,7 +134,7 @@ module Carat
       end
 
       # The handle of the last spawn, the number of spawns so far.
-      # @rbs argv: Array[String]
+      #: (Array[String]) -> Integer
       def spawn(argv)
         @attempts += 1
         return 0 if argv.empty? || !@installed.include?(argv[0])
