@@ -14,7 +14,7 @@
 ## 2. The notes and the concurrency facts
 
 - [x] 2.1 Recheck the dated facts of docs/spinel-notes.md at the new pin [sprint 2] (test: sh tools/spinel_pin_test.sh facts)
-- [ ] 2.2 Recheck the open notes of docs/spinel-notes.md at the new pin, and name each pitfall that is gone with its workaround for theme 3 [sprint 2] (test: sh tools/spinel_pin_test.sh open-notes)
+- [x] 2.2 Recheck the open notes of docs/spinel-notes.md at the new pin, and name each pitfall that is gone with its workaround for theme 3 [sprint 2] (test: sh tools/spinel_pin_test.sh open-notes)
 - [ ] 2.3 Leave no note citing 13ec4862 as the pin [sprint 2] (test: sh tools/spinel_pin_test.sh pin-cites)
 - [ ] 2.4 Confirm the concurrency facts of docs/architecture.md at the new pin and move the commit its lines name [sprint 2] (test: sh tools/spinel_pin_test.sh concurrency)
 
