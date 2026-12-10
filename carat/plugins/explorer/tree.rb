@@ -301,11 +301,19 @@ module Carat
           names.sort { |a, b| compare(a, b) }
         end
 
+        # The name in lower case: a valid one over the whole alphabet, one
+        # with an illegal byte over its ASCII letters alone, since Spinel's
+        # downcase raises ArgumentError on it as CRuby's does.
+        #: (String) -> String
+        def lower(name)
+          name.valid_encoding? ? name.downcase : name.tr("A-Z", "a-z")
+        end
+
         # Orders by name ignoring case, then by the exact name.
         #: (String, String) -> Integer
         def compare(a, b)
-          da = a.downcase
-          db = b.downcase
+          da = lower(a)
+          db = lower(b)
           return -1 if da < db
           return 1 if da > db
           return -1 if a < b

@@ -9,6 +9,14 @@ module Carat
     module Utf8
       REPLACEMENT = 0xFFFD
 
+      # The text in lower case: a valid string over the whole alphabet, one
+      # with an illegal byte over its ASCII letters alone, since Spinel's
+      # downcase raises ArgumentError on it as CRuby's does.
+      #: (String) -> String
+      def self.lower(text)
+        text.valid_encoding? ? text.downcase : text.tr("A-Z", "a-z")
+      end
+
       # The number of bytes of the character at byte i of text, whose
       # length in bytes is bytesize: the length of a well-formed sequence
       # per RFC 3629, 1 for a byte that does not start one. The second
