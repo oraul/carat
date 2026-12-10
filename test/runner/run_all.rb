@@ -217,6 +217,7 @@ require_relative "../editor_containers_log_head"
 require_relative "../editor_containers_log_keys"
 require_relative "../editor_containers_log_split"
 require_relative "../editor_containers_log_tab"
+require_relative "../editor_containers_log_wrap"
 require_relative "../editor_containers_logs"
 require_relative "../editor_containers_panel"
 require_relative "../editor_containers_port"
@@ -629,6 +630,7 @@ when "editor_containers_log_head" then EditorContainersLogHeadTest.main
 when "editor_containers_log_keys" then EditorContainersLogKeysTest.main
 when "editor_containers_log_split" then EditorContainersLogSplitTest.main
 when "editor_containers_log_tab" then EditorContainersLogTabTest.main
+when "editor_containers_log_wrap" then EditorContainersLogWrapTest.main
 when "editor_containers_logs" then EditorContainersLogsTest.main
 when "editor_containers_panel" then EditorContainersPanelTest.main
 when "editor_containers_port" then EditorContainersPortTest.main
