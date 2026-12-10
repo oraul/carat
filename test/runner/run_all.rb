@@ -280,6 +280,7 @@ require_relative "../plugins_container_requests_disable"
 require_relative "../plugins_containers_table"
 require_relative "../plugins_dockerfile_state"
 require_relative "../plugins_dockerfile_tokens"
+require_relative "../plugins_syntax_activate"
 require_relative "../plugins_void_answers"
 require_relative "../use_cases_docs_surface"
 require_relative "../use_cases_git_transport"
@@ -681,6 +682,7 @@ when "plugins_container_requests_disable" then PluginsContainerRequestsDisableTe
 when "plugins_containers_table" then PluginsContainersTableTest.main
 when "plugins_dockerfile_state" then PluginsDockerfileStateTest.main
 when "plugins_dockerfile_tokens" then PluginsDockerfileTokensTest.main
+when "plugins_syntax_activate" then PluginsSyntaxActivateTest.main
 when "plugins_void_answers" then PluginsVoidAnswersTest.main
 when "use_cases_docs_surface" then UseCasesDocsSurfaceTest.main
 when "use_cases_git_transport" then UseCasesGitTransportTest.main
