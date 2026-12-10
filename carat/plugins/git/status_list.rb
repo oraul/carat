@@ -24,6 +24,7 @@ module Carat
         #: (StatusEntry) -> void
         def add(entry)
           @entries << entry
+          nil
         end
 
         # Marks the list cut and drops its last entry, the one the cap may
@@ -32,6 +33,7 @@ module Carat
         def cut
           @truncated = true
           @entries.pop unless @entries.empty?
+          nil
         end
       end
     end
