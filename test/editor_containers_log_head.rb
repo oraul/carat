@@ -34,12 +34,12 @@ module EditorContainersLogHeadTest
   end
 
   # The text row 1 holds at the size: the head with its keys right-aligned
-  # to cols - 2.
+  # to cols - 2, the free last column trimmed.
   #: (Integer) -> String
   def self.head_text(cols)
     left = " shop-api-1  running  following"
     keys = "/ search  ? keys"
-    left + " " * (cols - 1 - left.length - keys.length) + keys + " "
+    left + " " * (cols - 1 - left.length - keys.length) + keys
   end
 
   # The highlight of the cell of row 1 at the column, less the Sidebar
@@ -56,9 +56,9 @@ module EditorContainersLogHeadTest
     # Scenario "The log tab's head row and rows": row 1 is the head row, its
     # text the same at every size but for the keys at the right.
     t.table([
-      ["80x24 keys end on col 78", [24, 80], "true|80|false"],
-      ["120x36 keys end on col 118", [36, 120], "true|120|false"],
-      ["160x48 keys end on col 158", [48, 160], "true|160|false"]
+      ["80x24 keys end on col 78", [24, 80], "true|79|false"],
+      ["120x36 keys end on col 118", [36, 120], "true|119|false"],
+      ["160x48 keys end on col 158", [48, 160], "true|159|false"]
     ]) do |size|
       h = opened(size[0].to_i, size[1].to_i, "running")
       row = h.row(1)

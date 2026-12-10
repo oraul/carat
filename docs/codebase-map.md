@@ -306,6 +306,7 @@ Rules: `docs/architecture.md`, Entities.
 - `carat/domain/markdown_text.rb`: `MarkdownText`
 - `carat/domain/pacer.rb`: `Pacer`
 - `carat/domain/reading_links.rb`: `ReadingLinks`
+- `carat/domain/log_head.rb`: `LogHead`
 - `carat/domain/reading_state.rb`: `ReadingState`
 - `carat/domain/rpc_framer.rb`: `RpcFramer`
 - `carat/domain/service_message.rb`: `ServiceMessage`

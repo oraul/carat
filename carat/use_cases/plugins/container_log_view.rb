@@ -2,6 +2,8 @@ require_relative "../../domain/buffer"
 require_relative "../../domain/container_listener"
 require_relative "plugin_events"
 require_relative "container_text"
+require_relative "container_names"
+require_relative "../../domain/log_head"
 
 module Carat
   module UseCases
@@ -17,13 +19,19 @@ module Carat
     # oldest TRIM are dropped, so a job that never ends holds no unbounded
     # memory. A cancelled job tells nothing more. After each line the
     # events the change caused are flushed, as a task's result flushes
-    # them, since no key may come for a long while.
+    # them, since no key may come for a long while. A buffer of a tab or a
+    # split has a head row (Domain::LogHead): the container's state as the
+    # host's list gave it, refreshed when a line arrives, and `following`
+    # while the job runs, `ended` after it.
     class ContainerLogView < Domain::ContainerListener
       LOCKED = "E21: Cannot make changes, 'modifiable' is off"
       LIMIT = 10_000
       TRIM = 1000
       LINE_BYTES = 4096
-      private_constant :LOCKED, :LIMIT, :TRIM, :LINE_BYTES
+      HEAD_KIND = "logs"
+      FOLLOWING = "following"
+      ENDED = "ended"
+      private_constant :LOCKED, :LIMIT, :TRIM, :LINE_BYTES, :HEAD_KIND, :FOLLOWING, :ENDED
 
       # The keys of the log buffer, as the keymap lines the host builds
       # for it, bound to core actions only: q closes the tab (the buffer's
@@ -37,6 +45,7 @@ module Carat
       # @rbs @events: PluginEvents
       # @rbs @owner: String
       # @rbs @container: String
+      # @rbs @names: ContainerNames
       # @rbs @buffer: Domain::Buffer
       # @rbs @rows: Integer
       # @rbs @failure: String
@@ -58,11 +67,12 @@ module Carat
       # The id the port gave the job, set once it is submitted.
       attr_reader :job_id #: Integer
 
-      #: (events: PluginEvents, owner: String, container: String) -> void
-      def initialize(events:, owner:, container:)
+      #: (events: PluginEvents, owner: String, container: String, names: ContainerNames) -> void
+      def initialize(events:, owner:, container:, names:)
         @events = events
         @owner = owner
         @container = container
+        @names = names
         @buffer = Domain::Buffer.new(lines: [""], path: nil, line_ending: "\n")
         @rows = 0
         @failure = ""
@@ -86,6 +96,14 @@ module Carat
       def lock(buffer)
         @buffer = buffer
         @buffer.locked = LOCKED
+      end
+
+      # Gives the view's buffer its head row, the state the host knows for
+      # the container and the follow state `following`, for a buffer of a
+      # tab or a split.
+      #: () -> void
+      def show_head
+        @buffer.head = Domain::LogHead.new(kind: HEAD_KIND, state: @names.state_of(@container), follow: FOLLOWING)
       end
 
       # Why the port refused the job, "" when it did not.
@@ -137,6 +155,7 @@ module Carat
         @done = true
         why = clean(failure)
         append(why.empty? ? "[logs ended: status #{status}]" : "[logs ended: #{why}]")
+        @buffer.head.follow = ENDED if @buffer.head.shown?
       end
 
       # @rbs failure: String
@@ -158,6 +177,7 @@ module Carat
           @buffer.set_lines(count, count, [text])
         end
         @rows += 1
+        @buffer.head.state = @names.state_of(@container) if @buffer.head.shown?
         if @buffer.line_count > LIMIT
           none = [""]
           none.clear

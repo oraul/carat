@@ -63,6 +63,7 @@ module Carat
         layout.arrange(tabline, 0, area, cols)
         reserve_headers(state.tab, tabline == 1)
         reserve_winbars(layout, state.tab.winbar?(options.breadcrumbs), options.breadcrumbs != "never")
+        reserve_log_heads(layout)
         id = 0
         typing = state.mode == Domain::Mode::INSERT || state.mode == Domain::Mode::REPLACE
         while id < layout.node_count
@@ -86,14 +87,15 @@ module Carat
       # Gives each shown slot window's first row to its header, as
       # Slot#headed? decides with tab_row, whether the tab row shows: the
       # window starts a row lower, a row shorter, when it has two rows or
-      # more.
+      # more. A window showing a log has the head row of the log in its
+      # place (reserve_log_heads).
       #: (Domain::TabPage, bool) -> void
       def reserve_headers(tab, tab_row)
         layout = tab.layout
         i = 0
         while i < Domain::TabPage::SLOT_COUNT
           slot = tab.slot_at(i)
-          if slot.shown?(layout) && slot.headed?(tab_row)
+          if slot.shown?(layout) && slot.headed?(tab_row) && !slot.view_window.buffer.head.shown?
             window = slot.view_window
             if window.height > 1
               window.row = window.row + 1
@@ -131,6 +133,27 @@ module Carat
               window.height = window.height - taken
             end
             window.winbar = marked
+          end
+          id += 1
+        end
+      end
+
+      # Gives the first row of each window showing a log (Buffer#head) of
+      # two rows or more to its head row, as the header of a slot would
+      # take it, and marks the window (Window#headed) for the presenter.
+      # Every other leaf is unmarked.
+      #: (Domain::Layout) -> void
+      def reserve_log_heads(layout)
+        id = 0
+        while id < layout.node_count
+          if layout.node(id).leaf?
+            window = layout.window_at(id)
+            marked = window.buffer.head.shown? && window.height > 1
+            if marked
+              window.row = window.row + 1
+              window.height = window.height - 1
+            end
+            window.headed = marked
           end
           id += 1
         end

@@ -20,10 +20,12 @@ module Carat
     # (0 for none), Neovim's alternate file, copied with the list.
     # winbar is whether ArrangeView gave the window's first row to its
     # winbar at the last arrange (false until then and for floats).
+    # headed is whether ArrangeView gave the window's first row to the head
+    # row of a log tab at the last arrange (false until then and for floats).
     # folds are the window's manual folds over its buffer, which a split
     # copies and showing another buffer drops; a closed one is one row.
     # A Struct record: mutable, with a reader and a writer per member.
-    class Window < Struct.new(:buffer, :cursor, :top, :left, :row, :col, :height, :width, :fixed_width, :fixed_height, :anchor, :last_selection, :id, :jumps, :alternate, :winbar, :folds, keyword_init: true)
+    class Window < Struct.new(:buffer, :cursor, :top, :left, :row, :col, :height, :width, :fixed_width, :fixed_height, :anchor, :last_selection, :id, :jumps, :alternate, :winbar, :headed, :folds, keyword_init: true)
       SIGN_WIDTH = 1
       NUMBER_GAP = 2
 
@@ -43,11 +45,12 @@ module Carat
       # @rbs @jumps: JumpList
       # @rbs @alternate: Integer
       # @rbs @winbar: bool
+      # @rbs @headed: bool
       # @rbs @folds: Folds
 
       #: (buffer: Buffer) -> void
       def initialize(buffer:)
-        super(buffer: buffer, cursor: Cursor.new(row: 0, col: 0), top: 0, left: 0, row: 0, col: 0, height: 0, width: 0, fixed_width: false, fixed_height: false, anchor: Position.new(row: 0, col: 0), last_selection: Selection.none, id: 0, jumps: JumpList.new, alternate: 0, winbar: false, folds: Folds.new)
+        super(buffer: buffer, cursor: Cursor.new(row: 0, col: 0), top: 0, left: 0, row: 0, col: 0, height: 0, width: 0, fixed_width: false, fixed_height: false, anchor: Position.new(row: 0, col: 0), last_selection: Selection.none, id: 0, jumps: JumpList.new, alternate: 0, winbar: false, headed: false, folds: Folds.new)
       end
 
       # Shows another buffer from its start, forgetting the last selection,

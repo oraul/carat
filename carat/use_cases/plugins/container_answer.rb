@@ -16,7 +16,7 @@ module Carat
     # port refuses is done before it has an id: the listener keeps the
     # reason for the response and tells the plugin nothing. A cancelled
     # request tells nothing more. Each container of a list also has its
-    # name kept for its id in the ContainerNames the requests share.
+    # name and state kept for its id in the ContainerNames the requests share.
     class ContainerAnswer < Domain::ContainerListener
       # @rbs @router: PluginRouter
       # @rbs @events: PluginEvents
@@ -78,7 +78,7 @@ module Carat
       # @rbs container: Domain::Container
       def found(container)
         return if @done
-        @names.note(container.id, container.name)
+        @names.note(container.id, container.name, container.state)
         @text << plain(container.id) << "\t" << plain(container.name) << "\t" << plain(container.image) << "\t" << plain(container.state) << "\n"
       end
 

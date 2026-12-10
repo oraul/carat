@@ -181,7 +181,7 @@ module Carat
           running.stop
         end
         return PluginApi::LogsResponse.failure(PluginApi::TASKS_FULL) unless room?(name)
-        view = ContainerLogView.new(events: @events, owner: name, container: id.dup)
+        view = ContainerLogView.new(events: @events, owner: name, container: id.dup, names: @names)
         task = @containers.logs(id.dup, view_listener(view))
         if task <= 0
           why = view.failure
@@ -243,6 +243,7 @@ module Carat
         end
         buffer = @buffers.scratch_for(name, title)
         view.lock(buffer) unless buffer.nil?
+        view.show_head if !buffer.nil? && place != "right"
         return "" if opened.ok && !buffer.nil?
         opened.message.empty? ? "The logs could not be shown" : opened.message
       end

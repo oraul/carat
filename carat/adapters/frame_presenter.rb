@@ -305,6 +305,7 @@ module Carat
         paint_separators(back, layout, layout.root, vertical, !@plain && !@basic_colors)
         paint_joints(back, layout, layout.root, vertical, split_code(options.winborder, ascii, Domain::BorderStyle::HORIZONTAL), options.winborder, ascii)
         paint_headers(back, tab, options.icons)
+        paint_log_heads(back, tab)
         paint_winbars(back, tab, in_float, ascii, vertical)
         if bar >= tabline
           @status_bar.paint(back, bar, cols, state)
@@ -797,9 +798,30 @@ module Carat
           if slot.shown?(layout)
             window = slot.view_window
             row = window.row - 1
-            paint_header(frame, slot, window, row, set) if layout.node(layout.leaf_holding(window)).row == row
+            paint_header(frame, slot, window, row, set) if !window.headed && layout.node(layout.leaf_holding(window)).row == row
           end
           i += 1
+        end
+      end
+
+      # Paints the head row of each window showing a log that ArrangeView
+      # gave one (Window#headed): the row above its text, the buffer's
+      # title and head with its keys (TabBar#paint_log_head).
+      #: (Domain::Frame, Domain::TabPage) -> void
+      def paint_log_heads(frame, tab)
+        layout = tab.layout
+        id = 0
+        while id < layout.node_count
+          if layout.node(id).leaf?
+            window = layout.window_at(id)
+            if window.headed
+              row = window.row - 1
+              @tab_bar.paint_log_head(frame, row, window.col, window.col + window.width, window.buffer.title, window.buffer.head)
+              @repainted[row] = 1 if @floating
+              @chrome << row
+            end
+          end
+          id += 1
         end
       end
 
