@@ -35,7 +35,7 @@ module Carat
           i = 0
           while i < Groups::NAMES.length
             response = host.syntax_group(Groups::NAMES[i])
-            ids[i] = response.number if response.ok
+            ids[i] = response.number.to_i if response.ok
             i += 1
           end
           @tokenizer.ids = ids
