@@ -874,6 +874,7 @@ Rules: `docs/architecture.md`, Layers; docs/conventions.md Testing.
 - `carat/doubles/fake_terminal.rb`: `FakeTerminal`
 - `carat/doubles/fixed_completions.rb`: `FixedCompletions`
 - `carat/doubles/fixed_config.rb`: `FixedConfig`
+- `carat/doubles/log_lines.rb`: `LogLines`
 - `carat/doubles/manual_async.rb`: `ManualAsync`
 - `carat/doubles/manual_clock.rb`: `ManualClock`
 - `carat/doubles/manual_signals.rb`: `ManualSignals`

@@ -13,11 +13,11 @@ require_relative "../carat/testing"
 # measured by the bytes the heap grows by while no collection runs.
 module EditorContainersLogAllocTest
   ID = "0123456789ab"
-  KEYS = ["j", "k", "/", "n", "e", "e", "d", "l", "e", "<CR>", "n"]
+  KEYS = ["j", "k", "/", "E", "R", "R", "O", "R", "<CR>", "n"]
   # The most bytes one key may allocate on the page, through the harness,
   # which parses each key's notation and draws a frame of 60 by 200 cells:
-  # about 1.6 times the 26000 a key took when the budget was set.
-  BYTES_PER_KEY = 40_000
+  # about 1.7 times the 14100 a key took when the budget was set.
+  BYTES_PER_KEY = 24_000
 
   # An editor at 60x200, the size of the benchmark, over plugin.rb with the
   # containers plugin and one container whose logs are open in a tab and
@@ -83,6 +83,10 @@ module EditorContainersLogAllocTest
 
   def self.main
     t = Carat::Testing.new("editor_containers_log_alloc")
+
+    # Scenario "A key on the log page does none of the page's work": the
+    # keys of KEYS on the page of 10000 source lines allocate little and
+    # leave the buffer and its rows as they were.
     plain = bytes_per_key(file, 220)
     h = page
     buffer = h.buffer
@@ -92,7 +96,7 @@ module EditorContainersLogAllocTest
     changes = buffer.changes
     sent = h.tasks.submitted
     spent = bytes_per_key(h, 220)
-    t.assert_equal([true, true], [spent >= 0 && plain >= 0, spent < BYTES_PER_KEY], "a key on the page allocates under 40000 bytes")
+    t.assert_equal([true, true], [spent >= 0 && plain >= 0, spent < BYTES_PER_KEY], "a key on the page allocates under 24000 bytes")
     t.assert_equal(true, spent <= plain + plain / 2, "a key on the page allocates no more than a key in a file of the same lines, by half again")
     t.assert_equal([changes, sent, true, rows], [h.buffer.changes, h.tasks.submitted, h.buffer.lines.equal?(lines), h.buffer.lines.length], "the keys change no buffer, submit no task, and rebuild no rows")
     t.finish

@@ -60,6 +60,10 @@ A container's log view SHALL be a page the host builds: it keeps the cleaned sou
 - **WHEN** the rows of the page pass 40000 at a narrow width
 - **THEN** the oldest source lines are dropped whole, and no row of a source line that stays is dropped
 
+#### Scenario: A key on the log page does none of the page's work
+- **WHEN** `j`, `k`, a search, or `n` is typed on a page of 10000 source lines
+- **THEN** no row is rebuilt, no change is made to the buffer, no task is submitted, and the key allocates no more than a key in a file of the same lines, by half again, the `logs` scenario of the key benchmark holding its budget
+
 #### Scenario: A resize rebuilds the rows
 - **WHEN** the terminal is resized
 - **THEN** the rows are rebuilt once, 0.15 seconds after the last resize, with the cursor on the same source line

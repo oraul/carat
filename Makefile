@@ -28,13 +28,14 @@ FILE       ?= README.md
 # (no Transaction for a motion, no copy of the bytes of a read), so the
 # budget is 24.
 ALLOC_BUDGET ?= 24
-# The most objects one key of the float, finder, palette, grep, reading, and
-# command-line popup scenarios may allocate, as name:maximum pairs: each is
-# about 1.6 times its figure at the commit that set it (21.0, 383.0, 287.5,
-# grep 684.0, reading 21.8, cmdline-tab 79.5), so a doubled figure fails;
-# the finder's is one above its figure, since the rows it styles must not
-# cost more than main's.
-SCENARIO_BUDGETS ?= lh-float:34 finder:384 palette:450 grep:1100 reading:35 cmdline-tab:128
+# The most objects one key of the float, finder, palette, grep, reading,
+# command-line popup, and logs scenarios may allocate, as name:maximum
+# pairs: each is about 1.6 times its figure at the commit that set it (21.0,
+# 383.0, 287.5, grep 684.0, reading 21.8, cmdline-tab 79.5, logs 75.0, the
+# keys j, k, a search, and n over a log page of 10000 lines that wrap), so a
+# doubled figure fails; the finder's is one above its figure, since the rows
+# it styles must not cost more than main's.
+SCENARIO_BUDGETS ?= lh-float:34 finder:384 palette:450 grep:1100 reading:35 cmdline-tab:128 logs:120
 # The test runner: every test program under test/ in one Spinel program,
 # compiled once into TEST_BIN and run once per test (test/runner/run_all.rb
 # and tools/run_tests.sh). Each test program used to be its own compile of
@@ -406,7 +407,7 @@ bench:
 	@$(SPINEL_RUN) bench $(BENCH_KEYS).log "bench/keys.rb did not compile" -- spinel $$(spin flags) bench/keys.rb -o $(BENCH_KEYS)
 	BENCH_BIN=$(BENCH_KEYS) sh bench/run.sh $(SCENARIOS)
 
-## bench-budget: build the key benchmark with the development flags into build/bench/keys-budget (allocations are the same at -O 0 as at -O 2) and fail when one key of the cursor scenario (lh) allocates ALLOC_BUDGET objects or more (default 24) or one key of the float, finder, palette, grep, reading, or cmdline-tab scenario allocates its maximum of SCENARIO_BUDGETS or more (default lh-float:34 finder:384 palette:450 grep:1100 reading:35 cmdline-tab:128, each under twice its figure but the finder's, at 20 and 120 keys), since a grep key takes milliseconds; the time of the grep scenario over 150,000 lines has no budget, since machines differ, and make metrics records it; CI runs it
+## bench-budget: build the key benchmark with the development flags into build/bench/keys-budget (allocations are the same at -O 0 as at -O 2) and fail when one key of the cursor scenario (lh) allocates ALLOC_BUDGET objects or more (default 24) or one key of the float, finder, palette, grep, reading, or cmdline-tab scenario, or of the logs scenario, allocates its maximum of SCENARIO_BUDGETS or more (default lh-float:34 finder:384 palette:450 grep:1100 reading:35 cmdline-tab:128 logs:120, each under twice its figure but the finder's, at 20 and 120 keys), since a grep key takes milliseconds; the time of the grep scenario over 150,000 lines has no budget, since machines differ, and make metrics records it; CI runs it
 bench-budget:
 	$(call dev_compile,bench-budget,bench/keys.rb,$(BUDGET_BIN),bench/keys.rb did not compile)
 	BENCH_BIN=$(BUDGET_BIN) sh bench/run.sh --budget lh $(ALLOC_BUDGET)

@@ -117,7 +117,10 @@ COLS = 200
 # cmdline-tab scenario the `:` prompt's completion popup over the working
 # directory with :e <Tab>; the reading scenario opens a.md, a generated
 # Markdown file of headings, paragraphs, and tables, in its reading view
-# with the cursor line on, and walks the row ruler down it)
+# with the cursor line on, and walks the row ruler down it; the logs
+# scenario opens the containers plugin's log tab over a fake container,
+# pushes LINES lines of Carat::Doubles::LogLines into it, most of them
+# wrapped over several rows, and types j, k, a search, and n in it)
 SCENARIOS = [
   ["lh", "lh", 10_000, 10_000, "NG", "code", "none"],
   ["j", "j", 9_000, 10_000, "gg", "code", "none"],
@@ -159,8 +162,10 @@ SCENARIOS = [
   ["palette", "e<BS>", 2_000, 1_000, "NG<F1>", "code", "none"],
   ["cmdline-tab", "<Tab><S-Tab>", 2_000, 1_000, "NG:e <Tab>", "code", "none"],
   ["grep", "count<BS><BS><BS><BS><BS>", 100, 1_000, " fg", "code", "grep"],
-  ["reading", "j", 3_000, 3_000, " dr:set cursorline<CR>", "reading", "none"]
+  ["reading", "j", 3_000, 3_000, " dr:set cursorline<CR>", "reading", "none"],
+  ["logs", "jk/ERROR<CR>n", 3_000, 10_000, "/ERROR<CR>", "code", "logs"]
 ]
+LOGS_CONTAINER = "0123456789ab"
 FINDER_FILES = 10_000
 GREP_FILES = 150
 GREP_LINES = 1_000
@@ -279,6 +284,7 @@ def run(scenario, count, size)
   list = Carat::Plugins::Registry.all if plugins == "explorer"
   list << Carat::Plugins::Ruby::Plugin.new if plugins == "ruby"
   list << Carat::Plugins::Finder::Plugin.new if plugins == "finder" || plugins == "grep"
+  list << Carat::Plugins::Containers::Plugin.new if plugins == "logs"
   if plugins == "finder"
     f = 0
     while f < FINDER_FILES
@@ -294,7 +300,9 @@ def run(scenario, count, size)
       f += 1
     end
   end
-  assembly = Carat::Adapters::EditorAssembly.new(terminal: terminal, clock: clock, files: files, config: Carat::Doubles::FixedConfig.new(value: Carat::Doubles::FixedConfig.defaults), processes: Carat::Doubles::FakeProcesses.new, messages: Carat::Doubles::MemoryQueue.new, completions: Carat::Adapters::ServerCompletions.new, tasks: Carat::Doubles::ManualAsync.new, containers: Carat::Doubles::FakeContainers.new(tasks: Carat::Doubles::ManualAsync.new), plugin_list: list)
+  tasks = Carat::Doubles::ManualAsync.new
+  containers = Carat::Doubles::FakeContainers.new(tasks: tasks)
+  assembly = Carat::Adapters::EditorAssembly.new(terminal: terminal, clock: clock, files: files, config: Carat::Doubles::FixedConfig.new(value: Carat::Doubles::FixedConfig.defaults), processes: Carat::Doubles::FakeProcesses.new, messages: Carat::Doubles::MemoryQueue.new, completions: Carat::Adapters::ServerCompletions.new, tasks: tasks, containers: containers, plugin_list: list)
   assembly.screen_presenter.enter
   assembly.state.options.indentguides = false if plugins == "noguides"
   opened = now
@@ -321,6 +329,35 @@ def run(scenario, count, size)
     float = Carat::Domain::FloatWindow.new(window: Carat::Domain::Window.new(buffer: Carat::Domain::Buffer.new(lines: rows, path: nil, line_ending: "\n")), spec: spec)
     assembly.open_float.call(assembly.state, float, false)
     assembly.render(ROWS, COLS)
+  end
+  if plugins == "logs"
+    # The panel lists the fake container, L opens its logs in a tab, and
+    # the page takes its lines, one at a time as the job's lines come.
+    containers.add(LOGS_CONTAINER, "shop-api-1", "registry.local/shop/api:2026.12.3", "running")
+    containers.stream_logs(LOGS_CONTAINER)
+    opening = encode(" cc")
+    i = 0
+    while i < opening.length
+      press(assembly, terminal, opening[i])
+      assembly.render(ROWS, COLS)
+      i += 1
+    end
+    assembly.controller.pump(assembly.state)
+    assembly.render(ROWS, COLS)
+    press(assembly, terminal, encode("L")[0])
+    assembly.controller.pump(assembly.state)
+    assembly.render(ROWS, COLS)
+    i = 0
+    while i < lines
+      containers.push_line(LOGS_CONTAINER, Carat::Doubles::LogLines.line(i))
+      i += 1
+    end
+    assembly.controller.pump(assembly.state)
+    assembly.render(ROWS, COLS)
+    unless assembly.state.buffer.page.source_count == lines
+      STDERR.puts "logs: the page holds #{assembly.state.buffer.page.source_count} source lines, not #{lines}"
+      exit 1
+    end
   end
   middle = lines / 2 / BLOCK * BLOCK
   prelude = encode(setup.sub("N", (lines / 2 + 1).to_s).sub("H", (middle + HEREDOC_ROW + 1).to_s).sub("S", (middle + STRING_ROW + 1).to_s))
