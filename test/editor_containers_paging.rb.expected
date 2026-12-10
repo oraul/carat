@@ -1,0 +1,5 @@
+ok   80x24 pages four rows
+ok   120x36 pages four rows
+ok   160x48 pages four rows
+ok   the panel's keymap lists <C-d> and <C-u>
+editor_containers_paging: 4 passed, 0 failed
