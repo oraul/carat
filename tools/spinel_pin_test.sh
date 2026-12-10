@@ -2,7 +2,7 @@
 # Tests the Spinel bump: the pin, the compile times recorded beside the old
 # pin's, and the notes and architecture text rechecked at the new pin.
 # Usage: sh tools/spinel_pin_test.sh [GROUP...]   with no group, every group runs;
-# groups: pin header rounds timing facts open-notes pin-cites concurrency sprint-tags
+# groups: pin header rounds timing facts open-notes pin-cites concurrency sprint-tags workarounds
 # Run from the repository root.
 set -u
 NEW=d6d4a5f06dde0e9d452227096c5278f04d82596a
@@ -221,7 +221,39 @@ group_sprint_tags() {
   fi
 }
 
-groups=${*:-pin header rounds timing facts open-notes pin-cites concurrency sprint-tags}
+# group_workarounds: the design of the change lists, under "## Workaround
+# judgments", one line for each workaround the notes name, which says it was
+# removed or kept at the new pin and names the probe that judged it, and the
+# placeholder the proposal left there is gone.
+group_workarounds() {
+  design=$(ls openspec/changes/spinel-bump-two/design.md openspec/changes/archive/20[0-9][0-9]-[0-9][0-9]-[0-9][0-9]-spinel-bump-two/design.md 2> /dev/null | head -1)
+  if [ -z "$design" ]; then
+    echo "fail: no design.md for the change spinel-bump-two"
+    fail=1
+    return
+  fi
+  judged=$(awk 'index($0, "## Workaround judgments") == 1 { on = 1; next } /^#/ { on = 0 } on' "$design")
+  case $judged in
+    *"Filled in by task 3.1"*) echo "fail: $design still holds the placeholder of the workaround judgments"; fail=1 ;;
+  esac
+  for key in 'Mode.visual_kind' 'KeyNotation' 'Config#merge_runs' 'HandleKey' 'Utf8.boundary' \
+             'public_class_method' 'Position.sure' 'super()' 'SPINEL_SLAB_HUGE'; do
+    line=$(printf '%s\n' "$judged" | grep -F -- "$key" | head -1)
+    case $line in
+      "") echo "fail: $design judges no workaround named: $key"; fail=1; continue ;;
+    esac
+    case $line in
+      *removed*|*kept*) ;;
+      *) echo "fail: the judgment of $key says neither removed nor kept"; fail=1 ;;
+    esac
+    case $line in
+      *probe*) ;;
+      *) echo "fail: the judgment of $key names no probe"; fail=1 ;;
+    esac
+  done
+}
+
+groups=${*:-pin header rounds timing facts open-notes pin-cites concurrency sprint-tags workarounds}
 cites_marker=$(mktemp)
 trap 'rm -f "$cites_marker"' EXIT
 for g in $groups; do
@@ -235,6 +267,7 @@ for g in $groups; do
     pin-cites) group_pin_cites ;;
     concurrency) group_concurrency ;;
     sprint-tags) group_sprint_tags ;;
+    workarounds) group_workarounds ;;
     *) echo "unknown group: $g"; exit 2 ;;
   esac
 done
