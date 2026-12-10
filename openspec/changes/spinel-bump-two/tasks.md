@@ -22,5 +22,5 @@
 ## 3. The workarounds
 
 - [x] 3.1 Judge every workaround the notes name at the new pin with a probe and list each removal and each kept workaround in this change's design [sprint 3] (test: sh tools/spinel_pin_test.sh workarounds)
-- [ ] 3.2 Drop the public_class_method lines of Utf8 and TerminalBackground, whose pitfall is gone at the new pin, and refuse the call in lint [sprint 3] (test: make test-one T=test/lint_class_methods.rb)
+- [x] 3.2 Drop the public_class_method lines of Utf8 and TerminalBackground, whose pitfall is gone at the new pin, and refuse the call in lint [sprint 3] (test: make test-one T=test/lint_class_methods.rb)
 - [ ] 3.3 Fill the array of Config#merge_runs in place, whose empty-literal pitfall is gone for it at the new pin [sprint 3] (test: make test-one T=test/domain_rc_parser.rb)
