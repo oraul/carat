@@ -10,7 +10,7 @@
 - [x] 1.6 Stop the smoke test requiring open3, whose bundled tmpdir package makes spinel-doctor warn that delete is called on an int receiver, and refuse the three requires in lint [sprint 1] (test: make test-one T=test/lint.rb)
 - [x] 1.7 Bring the test runner's analysis back to two re-narrowing rounds at the new pin: hand no untyped value to a signed parameter, and give every override of a method the one return signature its base has [sprint 1] (test: sh tools/spinel_pin_test.sh rounds)
 - [x] 1.8 Recase a name that holds an illegal byte over its ASCII letters, since the new Spinel's downcase raises ArgumentError on it and the explorer lost its tree [sprint 1] (test: make test-one T=test/editor_explorer.rb)
-- [ ] 1.9 Sign the benchmark terminal's overrides as the port does, since make bench-budget fails on twelve Spinel warnings of overrides that do not all declare one return [sprint 1] (test: sh tools/spinel_pin_test.sh bench-signatures)
+- [x] 1.9 Sign the benchmark terminal's overrides as the port does, since make bench-budget fails on twelve Spinel warnings of overrides that do not all declare one return [sprint 1] (test: sh tools/spinel_pin_test.sh bench-signatures)
 
 ## 2. The notes and the concurrency facts
 
