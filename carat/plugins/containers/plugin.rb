@@ -50,6 +50,9 @@ module Carat
         # @rbs @ids: Array[String]
         # @rbs @names: Array[String]
         # @rbs @doing: Hash[Integer, String]
+        # @rbs @working: Hash[Integer, String]
+        # @rbs @words: Hash[String, String]
+        # @rbs @text: String
         # @rbs @listed: bool
         # @rbs @count: String
         # @rbs @dim: Integer
@@ -69,6 +72,9 @@ module Carat
           @names = [""]
           @names.clear
           @doing = {}
+          @working = {}
+          @words = {}
+          @text = ""
           @listed = false
           @count = ""
           @dim = 0
@@ -122,6 +128,9 @@ module Carat
           @host = nil
           @task = 0
           @doing.clear
+          @working.clear
+          @words.clear
+          @text = ""
           @log_buffers.clear
           @log_tasks.clear
           forget_rows
@@ -179,6 +188,8 @@ module Carat
           if @doing.key?(result.id)
             label = @doing[result.id].to_s
             @doing.delete(result.id)
+            @words.delete(@working[result.id].to_s)
+            @working.delete(result.id)
             if result.ok
               host.message("containers: #{label}: done", false)
             else
@@ -212,6 +223,7 @@ module Carat
             return 0
           end
           mark(tokens, spans[0].to_i, spans[1].to_i, spans[2].to_i)
+          mark(tokens, spans[0].to_i + spans[1].to_i, 1, @dim) if spans[4].to_i > 0
           mark(tokens, spans[3].to_i, text.length - spans[3].to_i, @dim)
           0
         end
@@ -232,6 +244,14 @@ module Carat
         def group_of(host, name)
           found = host.syntax_group(name)
           found.ok ? found.number : 0
+        end
+
+        # The state a container shows while its verb runs.
+        #: (String) -> String
+        def working_word(verb)
+          return "starting" if verb == "start"
+          return "stopping" if verb == "stop"
+          "restarting"
         end
 
         # The group of a container's state: restarting yellow, exited faint,
@@ -287,6 +307,9 @@ module Carat
           response = host.control_container(verb, @ids[row].to_s)
           if response.ok
             @doing[response.number] = "#{verb} #{@names[row]}"
+            @working[response.number] = @ids[row].to_s
+            @words[@ids[row].to_s] = working_word(verb)
+            show(host, @text)
           else
             host.message("containers: #{SafeText.of(response.message)}", true)
           end
@@ -327,12 +350,15 @@ module Carat
         # Opens or refreshes the panel with a row a container of the text.
         #: (Carat::PluginApi::Host, String) -> void
         def show(host, text)
+          @text = text
           names = [""]
           names.clear
           images = [""]
           images.clear
           states = [""]
           states.clear
+          working = [""]
+          working.clear
           @ids.clear
           @names.clear
           at = 0
@@ -345,7 +371,9 @@ module Carat
               names << cut(SafeText.of(fields[1].to_s), NAME_CELLS)
               @names << names[names.length - 1].to_s
               images << cut(SafeText.of(fields[2].to_s), IMAGE_CELLS)
-              states << SafeText.of(fields[3].to_s)
+              word = @words[fields[0].to_s]
+              working << (word.nil? ? "" : word)
+              states << (word.nil? ? SafeText.of(fields[3].to_s) : "#{word}…")
             end
             at = stop + 1
           end
@@ -363,7 +391,9 @@ module Carat
             name_pad = name_width - SafeText.cells(name)
             state_pad = state_width - SafeText.cells(state)
             at = 1 + name.length + name_pad + GAP.length
-            @spans[line] = [at, state.length, tone_of(state), at + state.length + state_pad + GAP.length]
+            busy = working[i].to_s
+            dots = busy.empty? ? 0 : 1
+            @spans[line] = [at, state.length - dots, tone_of(busy.empty? ? state : busy), at + state.length + state_pad + GAP.length, dots]
             i += 1
           end
           lines << " #{NONE}" if lines.empty?
