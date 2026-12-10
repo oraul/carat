@@ -14,7 +14,7 @@
 - [x] 1.10 Move the gen-one-lookup rows of the tools backlog test to the ported generator, whose hash of arrays grows with the core families and whose loop dedups its own names, so make tools-test passes again [sprint 1] (test: sh tools/tools_backlog_test.sh gen-one-lookup)
 - [x] 1.11 GitSigns forget and BufferFeed clear end on nil with no row that fails first (finding: GitSigns forget and BufferFeed clear end on nil with no row that fails first) [review] (test: make test-one T=test/domain_buffer_feed_void.rb)
 - [x] 1.12 utf8-comment-wrap group comment names a public_class_method comment this diff deleted (finding: utf8-comment-wrap group comment names a public_class_method comment this diff deleted) [review] (test: sh tools/backlog_sweep_test.sh utf8-comment-stale)
-- [ ] 1.13 Name the benchmark's file builder apart from the buffer's text_of, since Spinel emits a pointer type mismatch in the call of the buffer's that a newer C compiler refuses and make bench-budget fails in CI [sprint 1] (test: sh tools/spinel_pin_test.sh bench-cc)
+- [x] 1.13 Name the benchmark's file builder apart from the buffer's text_of, since Spinel emits a pointer type mismatch in the call of the buffer's that a newer C compiler refuses and make bench-budget fails in CI [sprint 1] (test: sh tools/spinel_pin_test.sh bench-cc)
 
 ## 2. The notes and the concurrency facts
 
