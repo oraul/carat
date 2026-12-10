@@ -616,8 +616,8 @@ module Carat
         cursor = window.cursor
         gutter = window.gutter_width(options)
         width = window.width
-        text_width = width - gutter
-        text_width = 1 if text_width < 1
+        text_width = window.text_width(options)
+        numbers = buffer.head.shown? ? Domain::Window::SIGN_WIDTH : gutter
         height = window.height
         top = window.top
         left = window.left
@@ -683,7 +683,7 @@ module Carat
             shown_last = folds.last_of(fold)
             line = folds.label(fold, buffer.line(folds.first_of(fold)), text_width)
             syntax = FOLD_SYNTAX
-            number = number_shown(row, cursor.row, options, gutter, signs)
+            number = number_shown(row, cursor.row, options, numbers, signs)
             if cursor.row >= row && cursor.row <= shown_last
               cur = 0
               layer = lit
@@ -692,7 +692,7 @@ module Carat
             line = buffer.line(row)
             syntax = highlights.lookup(row, line)
             syntax = buffer.style_at(row, line) if styled
-            number = number_shown(row, cursor.row, options, gutter, signs)
+            number = number_shown(row, cursor.row, options, numbers, signs)
             if row == cursor.row
               cur = cursor.col
               layer = surface > 0 && empty_state?(syntax, line) ? surface : lit
@@ -717,7 +717,7 @@ module Carat
             paint_row(frame, frame_row, x, width, gutter, line, number, sign, sign_group, signs, text_width, left, tabstop, syntax, row, current, number_group(layer, cur, number, options))
             @repainted[frame_row] = 1 if @floating
             frame.lift(frame_row, x, x + width, layer) if layer > 0
-            if surface > 0 && row == cursor.row && layer == Domain::Highlight::CURSOR_LINE_LAYER
+            if surface > 0 && row == cursor.row && layer == Domain::Highlight::CURSOR_LINE_LAYER && !buffer.head.shown?
               if x == 0
                 paint_tree_row(frame, frame_row, x, width, surface, folder_row?(syntax))
               else
@@ -951,6 +951,7 @@ module Carat
         end
         decoded = @cache.fetch(line, tabstop)
         @lines.paint_text(frame, frame_row, x + gutter, decoded, text_width, left)
+        frame.blank(frame_row, x + gutter + text_width, x + width) if x + gutter + text_width < x + width
         @lines.paint_tokens(frame, frame_row, x + gutter, decoded, text_width, left, syntax.tokens, 0, false) unless syntax.tokens.empty?
         @guides.paint(frame, frame_row, @guide_row, x + gutter, text_width, left, @sel_from, @sel_to) if @guide_row >= 0
         @marks.paint(frame, frame_row, x + gutter, decoded, text_width, left) if @mark_here

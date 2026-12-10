@@ -201,8 +201,7 @@ module Carat
       def scroll(window, options, tabstop)
         buffer = window.buffer
         cursor = window.cursor
-        text_width = window.width - window.gutter_width(options)
-        text_width = 1 if text_width < 1
+        text_width = window.text_width(options)
         off = options.scrolloff
         off = READING_SCROLLOFF if buffer.reading? && off > READING_SCROLLOFF
         window.scroll_to_row(cursor.row, buffer.line_count, off)

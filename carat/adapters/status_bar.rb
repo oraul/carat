@@ -49,6 +49,11 @@ module Carat
     # empty slot (branch, diagnostics, lsp, file type, a plugin without
     # a segment) takes no cells but keeps its place in the order.
     #
+    # The bar of a log tab names its type after the file, dim: the word of
+    # the buffer's head (`logs`), one cell after the file's own trailing
+    # cell, as an independent segment of the lowest priority but the link's
+    # and the plugins'.
+    #
     # The bar of a reading view has no file, file type, or
     # position: after the pill it holds READING_TEXT in the quiet
     # StatusLineDim at column 11, and at the right end the
@@ -81,10 +86,11 @@ module Carat
       PROGRESS = 9
       READING = 10
       LINK = 11
+      TYPE = 12
 
       # The priority of each kind by its number; a plugin's segment has
       # its own.
-      PRIORITIES = [100, 90, 40, 70, 0, 30, 20, 80, 55, 50, 90, 25]
+      PRIORITIES = [100, 90, 40, 70, 0, 30, 20, 80, 55, 50, 90, 25, 60]
       # The priority a progress keeps once its label is gone and only the
       # spinner cell stays, and what a cut branch adds to its own.
       SPINNER_PRIORITY = 85
@@ -258,6 +264,7 @@ module Carat
           file += 1 + text_width(Domain::Icons.glyph("modified", set)) if buffer.modified?
           add(FILE, file, -1)
         end
+        add(TYPE, text_width(buffer.head.kind) + 2, -1) if buffer.head.shown?
         add(DIAGNOSTICS, diagnostics_width(set), -1) if slots.diagnostics? && !scratch
         add(PROGRESS, progress_width(state), -1) if slots.progress_shown?
         ui = @plugin_ui
@@ -303,7 +310,7 @@ module Carat
       # diagnostics; every other one is packed against the right end.
       #: (Integer) -> bool
       def left?(kind)
-        kind == MODE || kind == FILE || kind == DIAGNOSTICS || kind == READING || kind == LINK
+        kind == MODE || kind == FILE || kind == DIAGNOSTICS || kind == READING || kind == LINK || kind == TYPE
       end
 
       # Whether plugin k's segment is the branch's: one at the branch's
@@ -326,7 +333,7 @@ module Carat
       # position two cells after.
       #: (Integer) -> bool
       def gap?(kind)
-        kind != MODE && kind != FILE && kind != PERCENT && kind != READING
+        kind != MODE && kind != FILE && kind != PERCENT && kind != READING && kind != TYPE
       end
 
       # Weakens the entry of lowest priority, the later one on a tie, while
@@ -418,6 +425,10 @@ module Carat
           hl = Domain::Highlight::STATUS_DIM
           x = frame.put_within(row, x, " ", hl, limit)
           x = frame.put_within(row, x, @link_text, hl, limit)
+        elsif kind == TYPE
+          hl = Domain::Highlight::STATUS_DIM
+          x = frame.put_within(row, x, " ", hl, limit)
+          x = frame.put_within(row, x, buffer.head.kind, hl, limit)
         elsif kind == BRANCH
           hl = Domain::Highlight::STATUS_DIM
           x = frame.put_within(row, x, " ", hl, limit)

@@ -28,6 +28,10 @@ module Carat
     class Window < Struct.new(:buffer, :cursor, :top, :left, :row, :col, :height, :width, :fixed_width, :fixed_height, :anchor, :last_selection, :id, :jumps, :alternate, :winbar, :headed, :folds, keyword_init: true)
       SIGN_WIDTH = 1
       NUMBER_GAP = 2
+      # The gutter of a log tab: the mark column and one cell of padding,
+      # with no number; its text stops one cell before the window's edge.
+      LOG_GUTTER = 2
+      LOG_EDGE = 1
 
       # @rbs @buffer: Buffer
       # @rbs @cursor: Cursor
@@ -154,9 +158,12 @@ module Carat
       # shown, so the code starts at x+6 under 1000 lines. A plugin's
       # scratch buffer shows no numbers, as Neovim's tree plugins set
       # nonumber in their windows, and keeps a sign column only while it
-      # has signs.
+      # has signs. A log
+      # tab (Buffer#head) has LOG_GUTTER cells: the mark column and a cell of
+      # padding, with no number.
       #: (Options) -> Integer
       def gutter_width(options)
+        return LOG_GUTTER if buffer.head.shown?
         signs = sign_column? ? SIGN_WIDTH : 0
         return signs if buffer.scratch?
         return signs unless options.number || options.relativenumber
@@ -171,10 +178,20 @@ module Carat
       end
 
       # Whether the window draws the sign column: always for an editing
-      # window, and for a scratch buffer while it has signs.
+      # window, and for a scratch buffer while it has signs; a log tab's
+      # mark column is one.
       #: () -> bool
       def sign_column?
-        !buffer.scratch? || buffer.signs?
+        !buffer.scratch? || buffer.signs? || buffer.head.shown?
+      end
+
+      # The cells the text of a row has: the window's less its gutter, and
+      # less LOG_EDGE in a log tab, whose last cell stays free; at least 1.
+      #: (Options) -> Integer
+      def text_width(options)
+        edge = buffer.head.shown? ? LOG_EDGE : 0
+        room = width - gutter_width(options) - edge
+        room < 1 ? 1 : room
       end
 
       # Scrolls so that row is visible with scrolloff rows of context where
