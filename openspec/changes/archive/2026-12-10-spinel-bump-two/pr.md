@@ -16,17 +16,17 @@ Moves the Spinel pin from 13ec4862 to d6d4a5f0, the newest commit of Spinel's de
 - Document the recheck: every dated and open note of docs/spinel-notes.md is judged at the new pin with a probe, the compile seconds sit beside the old pin's, and no note cites the old commit as the pin.
 - Confirm each concurrency fact of docs/architecture.md against Spinel's sources at the new pin and move the commit its lines name.
 - Record in the change's design each workaround kept and each removed, with the probe that judged it.
-- Fix four review findings: BufferFeed clear is held to answer nothing with a row of its own, the comment of the utf8 wrap group no longer names a call this change deleted, and this text and the pitfall notes now match the tasks and the benchmark fix.
+- Fix five review findings: BufferFeed clear is held to answer nothing with a row of its own, the comment of the utf8 wrap group no longer names a call this change deleted, this text and the pitfall notes now match the tasks and the benchmark fix, and the check of this text matches a group name whole.
 - Move the gen-one-lookup rows of the tools backlog test to the ported generator, so make tools-test passes again.
 
 ---
 
 ## Testing
 
-- Run tools/workflow.sh tdd on the change, which proves every one of the 22 tasks fails at its red commit and passes after its fix, all confirmed.
-- Run the groups pin, header, timing, facts, open-notes, pin-cites, concurrency, sprint-tags, workarounds, rounds, bench-signatures, bench-cc, pr-text, and notes-clash of tools/spinel_pin_test.sh at the head, all pass.
+- Run tools/workflow.sh tdd on the change, which proves every one of the 23 tasks fails at its red commit and passes after its fix, all confirmed.
+- Run the groups pin, header, timing, facts, open-notes, pin-cites, concurrency, sprint-tags, workarounds, rounds, bench-signatures, bench-cc, pr-text, pr-text-whole, and notes-clash of tools/spinel_pin_test.sh at the head, all pass.
 - Run the security review of the diff, which reports no finding.
-- Run the code review of the diff, whose rounds so far found four findings, closed by review tasks 1.11, 1.12, 1.14, and 1.15 with their own red rows, and whose last round is reported here only once it finds none.
+- Run the code review of the diff, whose rounds so far found five findings, closed by review tasks 1.11, 1.12, 1.14, 1.15, and 1.16 with their own red rows, and whose last round is reported here only once it finds none.
 - Run the pull request body gate of tools/gates.sh on this body, which passes.
 
 ---
