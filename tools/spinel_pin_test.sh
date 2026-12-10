@@ -82,10 +82,26 @@ group_facts() {
     line=$(note_line "$key")
     case $line in
       "") echo "fail: docs/spinel-notes.md holds no note with: $key"; fail=1 ;;
-      *"echecked at $NEW_SHORT"*) ;;
+      *"echecked at $NEW_SHORT"*)
+        # The recheck names the probe it ran, not only the commit.
+        case $line in
+          *probe*) ;;
+          *) echo "fail: the note with '$key' says it was rechecked but names no probe"; fail=1 ;;
+        esac ;;
       *) echo "fail: the note with '$key' does not say: Rechecked at $NEW_SHORT"; fail=1 ;;
     esac
   done
+  # The encodings note holds the fact that changed: at the new pin the case
+  # methods raise on text with an illegal byte, as the index methods do.
+  line=$(note_line 'Only UTF-8 and binary encodings exist')
+  case $line in
+    *'read the bytes as other characters'*) echo "fail: the encodings note still says upcase and downcase read the bytes as other characters"; fail=1 ;;
+  esac
+  case $line in
+    *capitalize*) ;;
+    "") ;;
+    *) echo "fail: the encodings note does not say that capitalize raises on an illegal byte too"; fail=1 ;;
+  esac
 }
 
 # group_open_notes: each open note of docs/spinel-notes.md says it was
