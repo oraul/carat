@@ -166,12 +166,12 @@ module SmokeEditorTest
     Dir.mkdir(DIR) unless File.directory?(DIR)
 
     # Usage and terminal checks run without a pseudo-terminal.
-    run = plain_run("a.txt", "b.txt")
-    t.assert_equal("usage: carat [FILE]\n", run.err, "two arguments print the usage")
-    t.assert_equal(1, run.code, "two arguments exit with status 1")
-    run = plain_run("#{DIR}/x.txt", "")
-    t.assert_equal("carat: standard input is not a terminal\n", run.err, "piped input is refused")
-    t.assert_equal(1, run.code, "piped input exits with status 1")
+    usage_run = plain_run("a.txt", "b.txt")
+    t.assert_equal("usage: carat [FILE]\n", usage_run.err, "two arguments print the usage")
+    t.assert_equal(1, usage_run.code, "two arguments exit with status 1")
+    piped_run = plain_run("#{DIR}/x.txt", "")
+    t.assert_equal("carat: standard input is not a terminal\n", piped_run.err, "piped input is refused")
+    t.assert_equal(1, piped_run.code, "piped input exits with status 1")
 
     # No argument: the start screen, then :q.
     reader, writer, pid = PTY.spawn(BIN)
