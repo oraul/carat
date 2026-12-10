@@ -220,14 +220,6 @@ module Carat
       def self.blank_byte?(byte)
         byte == 0 || byte == 32 || (byte >= 9 && byte <= 13)
       end
-
-      # Names boundary, scalar?, trim, and the UTF-16 and cut helpers in
-      # every program that requires this file, which already have them
-      # public. Spinel drops a method that nothing in the program names,
-      # unless it is the last statement of its module, and then warns that
-      # its signature is not applied: carat-gen-config calls only size_at
-      # (docs/spinel-notes.md).
-      public_class_method :boundary, :scalar?, :trim, :offset_of_units, :column_of_units, :continuation?, :cut
     end
   end
 end

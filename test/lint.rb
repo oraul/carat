@@ -257,6 +257,15 @@ module LintTest
     ""
   end
 
+  # Why a line of code is a public_class_method call, or "": at the pinned
+  # Spinel a method nothing in the program names is dropped with no warning,
+  # with the call or without it, so the call keeps nothing (docs/spinel-notes.md).
+  def self.class_method_problem(line)
+    code = code_of(line.to_s.strip)
+    return "" unless code.start_with?("public_class_method ") || code.start_with?("public_class_method(")
+    "public_class_method keeps nothing: Spinel drops an unnamed method with no warning, with or without it"
+  end
+
   def self.source_files
     files = []
     files.concat(Dir.glob("carat.rb"))
@@ -1656,6 +1665,8 @@ module LintTest
           problem = boundary_problem(stripped)
           violations << "#{path}:#{number}: #{problem}" unless problem.empty?
         end
+        problem = class_method_problem(stripped)
+        violations << "#{path}:#{number}: #{problem}" unless problem.empty?
         problem = thread_problem(path, stripped.to_s)
         violations << "#{path}:#{number}: #{problem}" unless problem.empty?
         if stripped.include?(".send(") && !stripped.include?(".send(:")
