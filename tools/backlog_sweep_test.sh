@@ -1349,7 +1349,7 @@ group_bench_doc_cmdline() {
   has "bench-doc-cmdline: the paragraph names the command-line tab" docs/conventions.md 'grep, reading, and command-line tab scenarios'
 }
 
-# The comment above public_class_method in utf8.rb keeps to 80 columns.
+# The comments of carat/domain/utf8.rb keep to 80 columns.
 group_utf8_comment_wrap() {
   long=$(awk '/^ *#/ && length($0) > 80 { print FNR }' carat/domain/utf8.rb)
   if [ -n "$long" ]; then
