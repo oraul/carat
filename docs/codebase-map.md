@@ -1550,6 +1550,7 @@ Rules: docs/conventions.md Testing; `docs/architecture.md`, Concurrency.
 - `test/domain_log_level.rb`
 - `test/editor_containers_log_levels.rb`
 - `test/editor_containers_log_count.rb`
+- `test/editor_containers_head.rb`
 
 ### Lint smoke and runner
 

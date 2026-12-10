@@ -1,0 +1,12 @@
+ok   80x24 keys end on col 78
+ok   120x36 keys end on col 118
+ok   160x48 keys end on col 158
+ok   the title is bright and the count dim
+ok   the title stands on cols 1 to 10 and the count on col 13
+ok   each key is in the text colour and its label dim
+ok   the other cells of the head hold no tone
+ok   50 cols drop r restart
+ok   36 cols keep two hints
+ok   28 cols keep ? keys alone
+ok   the eight rows stay on rows 26 to 33 under the head on row 25
+editor_containers_head: 11 passed, 0 failed
