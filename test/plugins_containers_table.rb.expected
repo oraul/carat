@@ -14,6 +14,8 @@ ok   L opens the logs
 ok   enter opens the logs
 ok   R refreshes
 ok   q closes
+ok   <C-d> pages down
+ok   <C-u> pages up
 ok   the rows above name every key of the manifest and of the panel
 ok   :Containers opens the panel
 ok   the row above names every command of the manifest
@@ -28,4 +30,4 @@ ok   the plugin-host spec has the requirement of the container requests
 ok   the containers spec has the requirement of the panel
 ok   the plugin-host spec has the requirement of the logs request
 ok   the containers spec has the requirement of the logs buffer
-plugins_containers_table: 30 passed, 0 failed
+plugins_containers_table: 32 passed, 0 failed

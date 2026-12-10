@@ -83,7 +83,11 @@ module PluginsContainersTableTest
       ["R refreshes", ["plugin.containers.refresh", "R"], true],
       ["q closes", ["plugin.containers.close", "q"], true]
     ]) { |pair| binds?(keys, pair[0].to_s, pair[1].to_s) && row(actions, pair[0].to_s).include?("`#{pair[1]}`") }
-    t.assert_equal(8, keys.length, "the rows above name every key of the manifest and of the panel")
+    t.cases([
+      ["<C-d> pages down", ["scroll.half_page_down", "<C-d>"], true],
+      ["<C-u> pages up", ["scroll.half_page_up", "<C-u>"], true]
+    ]) { |pair| binds?(keys, pair[0].to_s, pair[1].to_s) && actions.include?("`<C-d>` and `<C-u>` page half the panel's rows") }
+    t.assert_equal(10, keys.length, "the rows above name every key of the manifest and of the panel")
 
     # The command is in the manifest and in the row of its action.
     t.cases([
