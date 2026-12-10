@@ -93,6 +93,7 @@ module Carat
         end
         held = page.source_count
         @view.show_rows(page.rebuild(@width))
+        @view.styles = page.tones
         gone = held - page.source_count
         i = 0
         while i < windows.length

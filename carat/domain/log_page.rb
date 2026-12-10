@@ -1,4 +1,6 @@
 require_relative "log_wrap"
+require_relative "log_level"
+require_relative "syntax_lines"
 
 module Carat
   module Domain
@@ -14,9 +16,13 @@ module Carat
     # buffer's start: past LIMIT sources the oldest TRIM go, and past
     # ROW_LIMIT rows (a narrow width) the oldest go until ROW_LIMIT less
     # ROW_SLACK rows are left. A row of a source that fits shares the
-    # source's string. A Struct record: mutable, with a reader and a writer
+    # source's string. Each source has its level (LogLevel, found once when
+    # it arrives, a line with none taking the one before it) and each row its
+    # tones (SyntaxLine, built when the row is: the level word, the run
+    # before it, and a request id, SyntaxLine::NONE for a row with none), so
+    # a frame only reads them. A Struct record: mutable, with a reader and a writer
     # per member.
-    class LogPage < Struct.new(:texts, :row_source, :starts, :width, keyword_init: true)
+    class LogPage < Struct.new(:texts, :row_source, :starts, :width, :ranks, :tones, keyword_init: true)
       LIMIT = 10_000
       TRIM = 1000
       ROW_LIMIT = 40_000
@@ -26,6 +32,8 @@ module Carat
       # @rbs @row_source: Array[Integer]
       # @rbs @starts: Array[Integer]
       # @rbs @width: Integer
+      # @rbs @ranks: Array[Integer]
+      # @rbs @tones: SyntaxLines
 
       # Every member is stored through its writer after super(), so an
       # empty list takes its pinned type (docs/spinel-notes.md, Records).
@@ -37,6 +45,8 @@ module Carat
         self.row_source = []
         self.starts = []
         self.width = width
+        self.ranks = []
+        self.tones = SyntaxLines.new
       end
 
       # Whether the buffer holds a page: its window's text width is known.
@@ -64,6 +74,14 @@ module Carat
         row > 0 && row < row_source.length && row_source[row] == row_source[row - 1]
       end
 
+      # The level of the line whose first row the row is, NONE for any
+      # other row (a continuation row, a row past the page).
+      #: (Integer) -> Integer
+      def rank_at(row)
+        return LogLevel::NONE if row < 0 || row >= row_source.length || continued?(row)
+        ranks[row_source[row]]
+      end
+
       # The source line of the row: the last one for a row past the page, 0
       # for a page with none.
       #: (Integer) -> Integer
@@ -89,6 +107,9 @@ module Carat
         source = texts.length
         starts << row_source.length
         texts << text
+        level = LogLevel.of(text, ranks.empty? ? LogLevel::NONE : ranks[ranks.length - 1])
+        ranks << level
+        tone(text, rows, level)
         k = 0
         while k < rows.length
           row_source << source
@@ -129,10 +150,12 @@ module Carat
         firsts.clear
         owners = [0]
         owners.clear
+        self.tones = SyntaxLines.new
         i = 0
         while i < texts.length
           firsts << rows.length
           each = LogWrap.rows(texts[i], room)
+          tone(texts[i], each, ranks[i])
           j = 0
           while j < each.length
             rows << each[j]
@@ -151,6 +174,21 @@ module Carat
 
       private
 
+      # Adds the tones of the rows of a source of the level, one entry a
+      # row, each row's bytes counted from the source's start.
+      #: (String, Array[String], Integer) -> void
+      def tone(text, rows, level)
+        ws = LogLevel.word_start(text)
+        we = ws < 0 ? -1 : LogLevel.word_end(text, ws)
+        offset = 0
+        k = 0
+        while k < rows.length
+          tones.add(LogLevel.tones(text, rows[k], offset, ws, we, level))
+          offset += rows[k].bytesize
+          k += 1
+        end
+      end
+
       # The rows the first count sources hold.
       #: (Integer) -> Integer
       def rows_before(count)
@@ -163,6 +201,14 @@ module Carat
       def drop(count)
         rows = rows_before(count)
         self.texts = texts[count, texts.length - count]
+        self.ranks = ranks[count, ranks.length - count]
+        kept = SyntaxLines.new
+        i = rows
+        while i < tones.count
+          kept.add(tones.at(i))
+          i += 1
+        end
+        self.tones = kept
         firsts = [0]
         firsts.clear
         i = count

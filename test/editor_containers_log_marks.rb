@@ -9,8 +9,9 @@ require_relative "../carat/testing"
 # log line wraps with the faint wrap mark"): every continuation row of a
 # wrapped line carries the faint mark in the mark column, col 0 in the tab
 # and the window's x in the split, `↪` (`>` under option.icons ascii), and
-# a first row carries none; the text keeps col 2, so a wrapped row loses no
-# width, and the mark follows a rebuild.
+# a first row carries the mark of its level (a space for INFO); the text
+# keeps col 2, so a wrapped row loses no width, and the mark follows a
+# rebuild.
 module EditorContainersLogMarksTest
   ID = "0123456789ab"
   RID = "[0b7e4d19-3a2c-4f81-b6e5-d29c7a0f1e38]"
@@ -55,15 +56,17 @@ module EditorContainersLogMarksTest
   end
 
   # The mark of each row of the record's wrap at the text width, the first
-  # row of a line a space and a continuation row the mark.
-  #: (Integer, String) -> String
-  def self.expected(width, mark)
+  # row of an ERROR line (the record's, its frames keeping the level) the
+  # error mark, the last line's (INFO) a space, and a continuation row the
+  # wrap mark.
+  #: (Integer, String, String) -> String
+  def self.expected(width, mark, error)
     out = +""
     lines = record
     i = 0
     while i < lines.length
       count = Carat::Domain::LogWrap.rows(lines[i], width).length
-      out << " "
+      out << (i < lines.length - 1 ? error : " ")
       out << mark * (count - 1)
       i += 1
     end
@@ -93,9 +96,9 @@ module EditorContainersLogMarksTest
     # the record's rows at the three sizes holds the mark on each
     # continuation row and nothing on a first row.
     t.cases([
-      ["80x24: 20 rows, 11 of them continuation rows", [24, 80, 20], expected(77, "↪")],
-      ["120x36: 13 rows", [36, 120, 13], expected(117, "↪")],
-      ["160x48: 12 rows", [48, 160, 12], expected(157, "↪")]
+      ["80x24: 20 rows, 11 of them continuation rows", [24, 80, 20], expected(77, "↪", "✖")],
+      ["120x36: 13 rows", [36, 120, 13], expected(117, "↪", "✖")],
+      ["160x48: 12 rows", [48, 160, 12], expected(157, "↪", "✖")]
     ]) do |size|
       h = with_record(defaults, size[0].to_i, size[1].to_i)
       column(h, 0, 2, size[2].to_i)
@@ -104,23 +107,23 @@ module EditorContainersLogMarksTest
     # The mark is faint, and the cell beside it is the padding: the text
     # keeps its column, so a wrapped row loses no width.
     h = with_record(defaults, 24, 80)
-    t.assert_equal([hl::MARKUP_MARK, hl::SIGN_COLUMN], [h.frame.cell(3, 0).hl, h.frame.cell(5, 0).hl], "the mark is in the faint group and a first row's mark cell is the plain sign column")
+    t.assert_equal([hl::MARKUP_MARK, hl::DIAGNOSTIC_ERROR], [h.frame.cell(3, 0).hl, h.frame.cell(5, 0).hl], "the mark is in the faint group and a first row's mark cell is the level's")
     t.assert_equal([" ", "0"], [h.frame.cell(3, 1).char.to_s, h.frame.cell(3, 2).char.to_s], "a continuation row keeps its text at col 2 after a blank padding cell")
 
     # Under option.icons ascii the mark is >.
     h = with_record(Carat::Doubles::FixedConfig.with_user("option.icons ascii\n"), 24, 80)
-    t.assert_equal(expected(77, ">"), column(h, 0, 2, 20), "under option.icons ascii the mark is >")
+    t.assert_equal(expected(77, ">", "X"), column(h, 0, 2, 20), "under option.icons ascii the mark is >")
 
     # The split keeps the mark at the window's x: 59 columns at 120, from col
     # 61, the text 56 cells wide, its rows from row 1.
     h = with_record(Carat::Doubles::FixedConfig.with_user("plugin.containers.logs split\n"), 36, 120)
-    t.assert_equal(expected(56, "\u21AA"), column(h, 61, 1, expected(56, "\u21AA").length), "the split draws the mark at the window's x")
+    t.assert_equal(expected(56, "\u21AA", "\u2716"), column(h, 61, 1, expected(56, "\u21AA", "\u2716").length), "the split draws the mark at the window's x")
 
     # A resize rebuilds the rows and the marks follow them.
     h = with_record(defaults, 24, 80)
     h.resize(24, 120)
     h.wait
-    t.assert_equal(expected(117, "↪"), column(h, 0, 2, 13), "the marks follow a rebuild")
+    t.assert_equal(expected(117, "↪", "✖"), column(h, 0, 2, 13), "the marks follow a rebuild")
 
     t.finish
   end

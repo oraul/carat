@@ -89,6 +89,7 @@ module Carat
       def show_head(room)
         @buffer.head = Domain::LogHead.new(kind: HEAD_KIND, state: @names.state_of(@container), follow: Domain::LogHead::FOLLOWING)
         @buffer.page = Domain::LogPage.new(width: room)
+        @buffer.styles = @buffer.page.tones
       end
 
       # Why the port refused the job, "" when it did not.
@@ -188,6 +189,7 @@ module Carat
         end
         dropped = page.trim
         return if dropped == 0
+        @buffer.styles = page.tones
         none = [""]
         none.clear
         @buffer.set_lines(0, dropped, none)

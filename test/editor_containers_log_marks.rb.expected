@@ -1,7 +1,7 @@
 ok   80x24: 20 rows, 11 of them continuation rows
 ok   120x36: 13 rows
 ok   160x48: 12 rows
-ok   the mark is in the faint group and a first row's mark cell is the plain sign column
+ok   the mark is in the faint group and a first row's mark cell is the level's
 ok   a continuation row keeps its text at col 2 after a blank padding cell
 ok   under option.icons ascii the mark is >
 ok   the split draws the mark at the window's x

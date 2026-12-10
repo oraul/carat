@@ -618,7 +618,10 @@ module Carat
         width = window.width
         text_width = window.text_width(options)
         numbers = buffer.head.shown? ? Domain::Window::SIGN_WIDTH : gutter
-        wrap_mark = options.icons == "ascii" ? Domain::MarkdownText::ASCII_WRAP_MARK : Domain::MarkdownText::WRAP_MARK
+        ascii = options.icons == "ascii"
+        ascii = true if @plain
+        wrap_mark = ascii ? Domain::MarkdownText::ASCII_WRAP_MARK : Domain::MarkdownText::WRAP_MARK
+        page = buffer.page
         height = window.height
         top = window.top
         left = window.left
@@ -646,6 +649,14 @@ module Carat
         surface = window.fixed_width ? Domain::Highlight::SIDEBAR_LAYER : 0
         lit = current && options.cursorline && !selecting ? Domain::Highlight::CURSOR_LINE_LAYER : surface
         ruled = current && options.cursorline && !selecting && !@basic_colors ? buffer.ruler_line(cursor.row) : -1
+        log_from = -1
+        log_to = -2
+        if lit == Domain::Highlight::CURSOR_LINE_LAYER && !@basic_colors && page.shown?
+          log_from = cursor.row
+          log_from -= 1 while page.continued?(log_from)
+          log_to = cursor.row
+          log_to += 1 while page.continued?(log_to + 1)
+        end
         count = buffer.line_count
         guided = @guides.on? && !buffer.scratch? && !folded
         marked = @marks.on? && !buffer.scratch?
@@ -699,6 +710,8 @@ module Carat
               layer = surface > 0 && empty_state?(syntax, line) ? surface : lit
             elsif ruled >= 0 && buffer.ruler_line(row) == ruled
               layer = lit
+            elsif row >= log_from && row <= log_to
+              layer = lit
             end
             select_columns(selection, buffer, row, line, tabstop, block) if selecting
             found = buffer.diagnostic_at(row)
@@ -706,9 +719,13 @@ module Carat
           end
           if signs && row < count
             shown = buffer.shown_layer_index(row)
-            if buffer.page.continued?(row)
+            level = page.rank_at(row)
+            if page.continued?(row)
               sign = wrap_mark
               sign_group = Domain::Highlight::MARKUP_MARK
+            elsif level >= Domain::LogLevel::WARN
+              sign = Domain::LogLevel.mark(level, ascii)
+              sign_group = Domain::LogLevel.mark_group(level)
             elsif shown >= 0
               sign_layer = buffer.layer_at(shown)
               sign = sign_layer.glyph_at(row)
