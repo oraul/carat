@@ -198,7 +198,7 @@ In the Modes column, `visual` stands for the three visual maps, `visual`, `visua
 | `buffer.previous` | normal | Go to the previous listed buffer as `:bp` does, count buffers back |
 | `buffer.first` | normal | Go to the first listed buffer as `:bfirst` does |
 | `buffer.last` | normal | Go to the last listed buffer as `:blast` does |
-| `buffer.delete` | normal | Delete the current buffer as `:bd` does, or with a count the buffer of that number |
+| `buffer.delete` | normal | Delete the current buffer as `:bd` does, or with a count the buffer of that number; a scratch buffer with a tab, a container's logs, is deleted too, its tab closing |
 | `buffer.alternate` | normal | Show the window's alternate buffer as `Ctrl-^` does, or with a count the buffer of that number |
 | `docs.hover` | normal | Ask the language server for the documentation under the cursor and show it in a float; while the float shows, enter it |
 | `docs.pin` | normal | Pin the documentation float into a horizontal split over a scratch copy, closing the float |
@@ -274,7 +274,7 @@ In the Modes column, `visual` stands for the three visual maps, `visual`, `visua
 | `plugin.containers.start` | `containers` | `s` in the panel | Start the container of the cursor's row through the host's container request, which takes its id alone, show the result as a message, and read the list again |
 | `plugin.containers.stop` | `containers` | `x` in the panel | Stop the container of the cursor's row, as `s` starts it |
 | `plugin.containers.restart` | `containers` | `r` in the panel | Restart the container of the cursor's row, as `s` starts it |
-| `plugin.containers.logs` | `containers` | `L` and `<CR>` in the panel | Follow the logs of the container of the cursor's row through the host's container request, which takes its id and the place (`plugin.containers.logs`), in a read-only buffer, a tab named after the container (never its id) that closes the panel, which gains each line as it comes, each line as untrusted text, the job's end a last line with its status, at most 10000 lines kept; closing the buffer cancels the job and stops its child, and a second `L` on the container shows the buffer, starting a new job in it once the job ended |
+| `plugin.containers.logs` | `containers` | `L` and `<CR>` in the panel | Follow the logs of the container of the cursor's row through the host's container request, which takes its id and the place (`plugin.containers.logs`), in a read-only buffer, a tab named after the container (never its id) that closes the panel, which gains each line as it comes, each line as untrusted text, the job's end a last line with its status, at most 10000 lines kept; closing the buffer cancels the job and stops its child (`q` in the log buffer closes the tab, `G`, `<C-d>`, `<C-u>`, `/`, `n`, and `N` are its own keys, in the split `q` closes the window), and a second `L` on the container shows the buffer, starting a new job in it once the job ended |
 | `plugin.containers.refresh` | `containers` | `R` in the panel | List the containers again |
 | `plugin.containers.close` | `containers` | `q` in the panel | Close the containers panel |
 

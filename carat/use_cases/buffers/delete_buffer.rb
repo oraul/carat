@@ -17,8 +17,10 @@ module Carat
     # closes, and a window still showing it shows that replacement; a
     # file window that is the last of its tab page beside side windows
     # never closes, so no tab page is left with only side windows. A
-    # number of no listed file buffer, or a scratch buffer, deletes
-    # nothing: E516 with the command as typed.
+    # number of no listed file buffer, or a scratch buffer with no tab,
+    # deletes nothing: E516 with the command as typed; a scratch buffer
+    # with a tab (a container's logs) is deleted like a file's, its tab
+    # closing.
     class DeleteBuffer
       attr_reader :buffers #: Domain::BufferList
       attr_reader :tabs #: Domain::TabList
@@ -32,7 +34,7 @@ module Carat
       #: (Domain::EditorState, Integer, bool, String) -> Outcome
       def call(state, number, bang, typed)
         target = number == 0 ? state.buffer : @buffers.with_id(number)
-        return Outcome.failure("E516: No buffers were deleted: #{typed}") if target.nil? || target.scratch?
+        return Outcome.failure("E516: No buffers were deleted: #{typed}") if target.nil? || (target.scratch? && !target.tabbed)
         return Outcome.failure("E89: No write since last change for buffer #{target.id} (add ! to override)") if target.modified? && !bang
         other = @buffers.replacement_for(target)
         close_windows(target, other.nil?) unless state.options.gt_follows_buffers?

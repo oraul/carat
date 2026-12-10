@@ -233,14 +233,13 @@ module Carat
         title = place == "right" ? "logs #{id[0, TITLE_DIGITS]}" : @names.name_of(id)
         old = @buffers.scratch_for(name, title)
         old.locked = "" unless old.nil?
-        none = [""]
-        none.clear
+        keys = ContainerLogView.keymap_lines(place)
         if place == "tab"
-          opened = @windows.open_scratch_tab(name, title, [""], none)
+          opened = @windows.open_scratch_tab(name, title, [""], keys)
         elsif place == "split"
-          opened = @windows.open_scratch(name, title, "right", Domain::Layout.log_width(@windows.state.screen_cols), [""], none)
+          opened = @windows.open_scratch(name, title, "right", Domain::Layout.log_width(@windows.state.screen_cols), [""], keys)
         else
-          opened = @windows.open_scratch(name, title, "right", @windows.side_width(name, "right").number, [""], none)
+          opened = @windows.open_scratch(name, title, "right", @windows.side_width(name, "right").number, [""], keys)
         end
         buffer = @buffers.scratch_for(name, title)
         view.lock(buffer) unless buffer.nil?

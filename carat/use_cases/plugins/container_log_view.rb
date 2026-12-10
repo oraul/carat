@@ -25,6 +25,15 @@ module Carat
       LINE_BYTES = 4096
       private_constant :LOCKED, :LIMIT, :TRIM, :LINE_BYTES
 
+      # The keys of the log buffer, as the keymap lines the host builds
+      # for it, bound to core actions only: q closes the tab (the buffer's
+      # close cancels the job through buffer_close), G goes to the last
+      # row, <C-d> and <C-u> page, and /, n, and N search.
+      TAB_KEYS = ["keymap.normal q buffer.delete", "keymap.normal G cursor.buffer_end", "keymap.normal <C-d> scroll.half_page_down", "keymap.normal <C-u> scroll.half_page_up", "keymap.normal / search.forward", "keymap.normal n search.next", "keymap.normal N search.previous"]
+      # The keys of the log buffer in the split place, whose window is no
+      # tab: q closes the window.
+      SPLIT_KEYS = ["keymap.normal q window.close", "keymap.normal G cursor.buffer_end", "keymap.normal <C-d> scroll.half_page_down", "keymap.normal <C-u> scroll.half_page_up", "keymap.normal / search.forward", "keymap.normal n search.next", "keymap.normal N search.previous"]
+
       # @rbs @events: PluginEvents
       # @rbs @owner: String
       # @rbs @container: String
@@ -33,6 +42,18 @@ module Carat
       # @rbs @failure: String
       # @rbs @armed: bool
       # @rbs @done: bool
+
+      # The keymap lines of the log buffer opened in the place: the tab's
+      # for "tab", the split's for "split", and none for the 2.25 form's
+      # right slot, whose buffer keeps its empty keymap.
+      #: (String) -> Array[String]
+      def self.keymap_lines(place)
+        return TAB_KEYS if place == "tab"
+        return SPLIT_KEYS if place == "split"
+        none = [""]
+        none.clear
+        none
+      end
 
       # The id the port gave the job, set once it is submitted.
       attr_reader :job_id #: Integer
