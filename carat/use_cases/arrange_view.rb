@@ -19,8 +19,9 @@ module Carat
     # (TabPage#winbar?), each file window gives its first row to its
     # winbar; a window showing a reading view gives its first two rows to
     # its winbar and a blank row under it unless the mode is never. Each window scrolls vertically to keep its cursor
-    # row visible with scrolloff (at most 2 rows in a reading view) and
-    # horizontally to keep the display
+    # row visible with scrolloff (at most 2 rows in a reading view, and
+    # none below the cursor of a log view, which keeps its rows still while
+    # lines arrive: Window#scroll_to_log_row) and horizontally to keep the display
     # column of its cursor visible, read from the shared line cache. The
     # floats of the tab page are then placed over the rows above the
     # message row, from the editor's top-left cell or the cursor cell of
@@ -204,7 +205,11 @@ module Carat
         text_width = window.text_width(options)
         off = options.scrolloff
         off = READING_SCROLLOFF if buffer.reading? && off > READING_SCROLLOFF
-        window.scroll_to_row(cursor.row, buffer.line_count, off)
+        if buffer.head.shown?
+          window.scroll_to_log_row(cursor.row, buffer.line_count, off)
+        else
+          window.scroll_to_row(cursor.row, buffer.line_count, off)
+        end
         dcol = @cache.fetch(buffer.line(cursor.row), tabstop).col(cursor.col)
         window.scroll_to_col(dcol, text_width)
       end

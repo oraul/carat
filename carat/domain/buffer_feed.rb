@@ -44,7 +44,7 @@ module Carat
       def push(notice)
         notices << notice
         keeper = tabs
-        keeper.clamp_cursors(notice.buffer_id, notice.row) if !keeper.nil? && notice.change?
+        keeper.clamp_cursors(notice.buffer_id, notice.row, notice.removed, notice.inserted) if !keeper.nil? && notice.change?
         nil
       end
 

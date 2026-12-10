@@ -45,7 +45,7 @@ module EditorContainersLogCellsTest
   # What the tab shows at the size: the window's row, col, height, and
   # width, the first row's text, the cells at the long line's two ends and
   # its free last column, the mark column's group and its padding's, and
-  # the cursor.
+  # the cursor, which follows the tail onto the long line's last row.
   #: (Integer, Integer) -> String
   def self.tab(rows, cols)
     h = opened(Carat::Doubles::FixedConfig.defaults, rows, cols)
@@ -69,9 +69,9 @@ module EditorContainersLogCellsTest
     # Scenario "The log tab's head row and rows": the window starts on row 2
     # and holds rows - 4 rows, its text from col 2 to cols - 2.
     t.table([
-      ["80x24 holds 20 rows and 77 cells", [24, 80], "2,0,20,80|  alpha|xx |#{hl::SIGN_COLUMN},0|2,2"],
-      ["120x36 holds 32 rows and 117 cells", [36, 120], "2,0,32,120|  alpha|xx |#{hl::SIGN_COLUMN},0|2,2"],
-      ["160x48 holds 44 rows and 157 cells", [48, 160], "2,0,44,160|  alpha|xx |#{hl::SIGN_COLUMN},0|2,2"]
+      ["80x24 holds 20 rows and 77 cells", [24, 80], "2,0,20,80|  alpha|xx |#{hl::SIGN_COLUMN},0|7,2"],
+      ["120x36 holds 32 rows and 117 cells", [36, 120], "2,0,32,120|  alpha|xx |#{hl::SIGN_COLUMN},0|6,2"],
+      ["160x48 holds 44 rows and 157 cells", [48, 160], "2,0,44,160|  alpha|xx |#{hl::SIGN_COLUMN},0|5,2"]
     ]) do |size|
       tab(size[0].to_i, size[1].to_i)
     end
@@ -84,8 +84,8 @@ module EditorContainersLogCellsTest
 
     # The split keeps the rule from the window's x.
     t.table([
-      ["80x24 split from col 47", [24, 80, 47], "s a|xx |1,49"],
-      ["120x36 split from col 61", [36, 120, 61], "s a|xx |1,63"]
+      ["80x24 split from col 47", [24, 80, 47], "s a|xx |12,49"],
+      ["120x36 split from col 61", [36, 120, 61], "s a|xx |8,63"]
     ]) do |size|
       split(size[0].to_i, size[1].to_i, size[2].to_i)
     end

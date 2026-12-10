@@ -203,8 +203,7 @@ module EditorContainersLogsTest
     t.assert_equal(true, drawn?(h, "first"), "a frame draws the line")
     h.containers.push_line(ID, "second")
     h.wait
-    h.type("G")
-    t.assert_equal([["first", "second"], [1, 0]], [logs_lines(h), h.cursor], "the second line follows the first and a key is handled between lines")
+    t.assert_equal([["first", "second"], [1, 0]], [logs_lines(h), h.cursor], "the second line follows the first and the cursor follows the last line")
     t.assert_equal(true, drawn?(h, "second"), "a frame draws the second line")
 
     # Scenario "A long job keeps its last lines": 10000 more lines, the

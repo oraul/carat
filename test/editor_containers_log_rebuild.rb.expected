@@ -6,7 +6,8 @@ ok   a line arriving after the rebuild is wrapped at the new width
 ok   a resize back to the built width cancels the pending task
 ok   no keystroke submits a rebuild
 ok   closing the tab cancels its rebuild
-ok   the cursor on the last row goes to the first row of the INFO line
+ok   the cursor on the INFO line's first row stays on its first row
 ok   the cursor on a continuation row goes to the first row of its line
 ok   the cursor on the first row stays on the first
-editor_containers_log_rebuild: 11 passed, 0 failed
+ok   the cursor on the last row stays on the last row
+editor_containers_log_rebuild: 12 passed, 0 failed

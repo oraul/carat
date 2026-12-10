@@ -65,14 +65,21 @@ module EditorContainersLogFollowTest
     out
   end
 
-  # The cursor's screen row, the text on it, and the row under the last
-  # text row, for a page of 100 lines at the size.
+  # The cursor's screen row, the text on the last row and on row 2, and
+  # whether a row of the window holds no text, for a page of 100 lines at
+  # the size.
   #: (Integer, Integer) -> String
   def self.anchored(rows, cols)
     h = opened(rows, cols)
     push(h, 1, 100)
     last = rows - 3
-    cursor_row(h).to_s + "|" + h.row(last).rstrip + "|" + h.row(2).rstrip + "|" + h.row(last + 1).include?("l").to_s
+    blank = false
+    r = 2
+    while r <= last
+      blank = true if h.row(r).strip.empty?
+      r += 1
+    end
+    cursor_row(h).to_s + "|" + h.row(last).rstrip + "|" + h.row(2).rstrip + "|" + blank.to_s
   end
 
   def self.main

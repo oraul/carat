@@ -2,7 +2,7 @@ ok   L on a row asks the port for that container's logs
 ok   the logs buffer is open and empty while the job has written nothing
 ok   the first line is in the buffer when it comes
 ok   a frame draws the line
-ok   the second line follows the first and a key is handled between lines
+ok   the second line follows the first and the cursor follows the last line
 ok   a frame draws the second line
 ok   the buffer holds at most 10000 lines, the oldest dropped, the newest last
 ok   each line holds no escape sequence, control, U+202E, or bad byte

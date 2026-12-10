@@ -140,12 +140,20 @@ module EditorContainersLogRebuildTest
     # Scenario "The cursor keeps its line": the cursor is on the first row
     # of the source line it was on, at its first column.
     t.cases([
-      ["the cursor on the last row goes to the first row of the INFO line", ["G", "I, [2026-12-09T08:14:12.706102"], true],
+      ["the cursor on the INFO line's first row stays on its first row", ["Gk", "I, [2026-12-09T08:14:12.706102"], true],
       ["the cursor on a continuation row goes to the first row of its line", ["6G", RID + " app/services/payment_gateway/client.rb:88"], true],
       ["the cursor on the first row stays on the first", ["gg", "E, [2026-12-09T08:14:12.704916"], true]
     ]) do |input|
       cursor_after(input[0].to_s, input[1].to_s)
     end
+
+    # A cursor on the last row is followed: it stays on the last row, which
+    # is a continuation row of the INFO line at the new width.
+    h = session
+    h.type("G")
+    h.resize(24, 120)
+    h.wait
+    t.assert_equal(h.lines.length - 1, h.cursor[0], "the cursor on the last row stays on the last row")
 
     t.finish
   end

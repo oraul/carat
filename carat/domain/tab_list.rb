@@ -269,10 +269,14 @@ module Carat
       # that row moves onto the last line and the line's last character
       # when it is past them, and a scroll position past the end returns
       # to the top. Cursors above the row stay, since their lines did not
-      # change. The floats of every tab page are walked with its layout.
-      # The buffer feed calls it for every closed transaction.
-      #: (Integer, Integer) -> void
-      def clamp_cursors(buffer_id, row)
+      # change. A log buffer (Buffer#head) is followed: a change that put
+      # rows at its end moves the cursor that was on its last row to the
+      # new last row (follow_tail), removed and inserted being the rows
+      # the change took out and put in. The floats of every tab page are
+      # walked with its layout. The buffer feed calls it for every closed
+      # transaction.
+      #: (Integer, Integer, Integer, Integer) -> void
+      def clamp_cursors(buffer_id, row, removed, inserted)
         t = 0
         while t < pages.length
           page = tab_at(t)
@@ -280,13 +284,13 @@ module Carat
           ids = layout.leaves
           i = 0
           while i < ids.length
-            clamp_if_shown(layout.window_at(ids[i]), buffer_id, row)
+            clamp_if_shown(layout.window_at(ids[i]), buffer_id, row, removed, inserted)
             i += 1
           end
           floats = page.floats
           i = 0
           while i < floats.count
-            clamp_if_shown(floats.at(i).window, buffer_id, row)
+            clamp_if_shown(floats.at(i).window, buffer_id, row, removed, inserted)
             i += 1
           end
           t += 1
@@ -296,11 +300,38 @@ module Carat
       private
 
       # Clamps the window's cursor when it shows the buffer with the id
-      # and its cursor is on or below the changed row.
-      #: (Window, Integer, Integer) -> void
-      def clamp_if_shown(window, buffer_id, row)
+      # and its cursor is on or below the changed row; a window showing a
+      # log follows its tail instead when the change reached its end.
+      #: (Window, Integer, Integer, Integer, Integer) -> void
+      def clamp_if_shown(window, buffer_id, row, removed, inserted)
         target = window.buffer
-        clamp_window(window, target) if target.id == buffer_id && window.cursor.row >= row
+        return unless target.id == buffer_id
+        if on_tail?(window, target, row, removed, inserted)
+          follow_tail(window, target)
+        elsif window.cursor.row >= row
+          clamp_window(window, target)
+        end
+      end
+
+      # Whether the window shows a log whose cursor was on the buffer's
+      # last row before the change and the change put rows at the end,
+      # removed and inserted being the rows it took out and put in. A
+      # cursor that was not on the last row stays (the view is paused).
+      #: (Window, Buffer, Integer, Integer, Integer) -> bool
+      def on_tail?(window, target, row, removed, inserted)
+        return false unless target.head.shown?
+        before = target.line_count - inserted + removed - 1
+        inserted > 0 && row + removed > before && window.cursor.row == before
+      end
+
+      # Puts the cursor on the last row, its column kept inside the line.
+      #: (Window, Buffer) -> void
+      def follow_tail(window, target)
+        cursor = window.cursor
+        cursor.row = target.line_count - 1
+        max = target.line(cursor.row).length
+        max = max > 0 ? max - 1 : 0
+        cursor.col = max if cursor.col > max
       end
 
       #: (Integer) -> Buffer?

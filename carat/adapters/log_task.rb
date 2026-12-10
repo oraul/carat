@@ -11,7 +11,8 @@ module Carat
     # it (Domain::LogPage#rebuild) and swaps the rows in on the editor
     # thread, then puts each window that shows the view on the first row of
     # the source line its cursor was on, its screen row kept where the view
-    # allows. It changes nothing when no window shows the view any more.
+    # allows, or on the last row when it was on the last row (a followed
+    # view stays followed). It changes nothing when no window shows the view any more.
     # The sources are gathered when the task applies, so a line that arrived
     # during the pause is in the rows.
     class LogTask < Domain::AsyncTask
@@ -67,6 +68,8 @@ module Carat
         windows.clear
         offsets = [0]
         offsets.clear
+        tails = [true]
+        tails.clear
         sources = [0]
         sources.clear
         t = 0
@@ -79,6 +82,7 @@ module Carat
               if window.buffer.equal?(@view)
                 row = window.cursor.row
                 windows << window
+                tails << (row >= @view.line_count - 1)
                 offsets << row - window.top
                 sources << page.source_at(row)
               end
@@ -95,7 +99,7 @@ module Carat
           source = sources[i] - gone
           source = 0 if source < 0
           row = page.row_of(source)
-          row = @view.line_count - 1 if row >= @view.line_count
+          row = @view.line_count - 1 if row >= @view.line_count || tails[i]
           windows[i].cursor.move_to(row, 0)
           windows[i].scroll_top_to(row - offsets[i], @view.line_count)
           i += 1
