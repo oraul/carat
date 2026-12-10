@@ -11,6 +11,7 @@ require_relative "container_names"
 require_relative "window_requests"
 require_relative "../../domain/buffer_list"
 require_relative "../../domain/layout"
+require_relative "../../domain/keymap"
 
 module Carat
   module UseCases
@@ -30,7 +31,9 @@ module Carat
     # tab named after the container (ContainerNames) for the place "tab"; a
     # second follow of the same container shows that buffer, its tab
     # focused, while its job runs and starts a new job in it after the job
-    # ended. The plugin link has checked that the plugin is enabled. A
+    # ended. The buffer of a tab or a split has the editor's keymap of the
+    # keymap.logs lines (q, G, <C-d>, <C-u>, /, n, and N, bound to core
+    # actions), the 2.25 form's right slot its empty one. The plugin link has checked that the plugin is enabled. A
     # plugin disabled or deactivated has every request and view of it
     # cancelled on the async port and stopped (cancel_all), as its tasks are.
     class ContainerRequests < PluginWork
@@ -51,15 +54,17 @@ module Carat
       # @rbs @views: Array[ContainerLogView]
       # @rbs @names: ContainerNames
       # @rbs @asked: Domain::ContainerListener?
+      # @rbs @logs_keymap: Domain::Keymap
 
-      #: (router: PluginRouter, events: PluginEvents, tasks: Ports::AsyncPort, containers: Ports::ContainerPort, windows: WindowRequests, buffers: Domain::BufferList) -> void
-      def initialize(router:, events:, tasks:, containers:, windows:, buffers:)
+      #: (router: PluginRouter, events: PluginEvents, tasks: Ports::AsyncPort, containers: Ports::ContainerPort, windows: WindowRequests, buffers: Domain::BufferList, logs_keymap: Domain::Keymap) -> void
+      def initialize(router:, events:, tasks:, containers:, windows:, buffers:, logs_keymap:)
         @router = router
         @events = events
         @tasks = tasks
         @containers = containers
         @windows = windows
         @buffers = buffers
+        @logs_keymap = logs_keymap
         @running = []
         @views = []
         @names = ContainerNames.new
@@ -233,17 +238,21 @@ module Carat
         title = place == "right" ? "logs #{id[0, TITLE_DIGITS]}" : @names.name_of(id)
         old = @buffers.scratch_for(name, title)
         old.locked = "" unless old.nil?
-        keys = ContainerLogView.keymap_lines(place)
+        none = [""]
+        none.clear
         if place == "tab"
-          opened = @windows.open_scratch_tab(name, title, [""], keys)
+          opened = @windows.open_scratch_tab(name, title, [""], none)
         elsif place == "split"
-          opened = @windows.open_scratch(name, title, "right", Domain::Layout.log_width(@windows.state.screen_cols), [""], keys)
+          opened = @windows.open_scratch(name, title, "right", Domain::Layout.log_width(@windows.state.screen_cols), [""], none)
         else
-          opened = @windows.open_scratch(name, title, "right", @windows.side_width(name, "right").number, [""], keys)
+          opened = @windows.open_scratch(name, title, "right", @windows.side_width(name, "right").number, [""], none)
         end
         buffer = @buffers.scratch_for(name, title)
         view.lock(buffer) unless buffer.nil?
-        view.show_head if !buffer.nil? && place != "right"
+        if !buffer.nil? && place != "right"
+          buffer.keymap = @logs_keymap
+          view.show_head
+        end
         return "" if opened.ok && !buffer.nil?
         opened.message.empty? ? "The logs could not be shown" : opened.message
       end

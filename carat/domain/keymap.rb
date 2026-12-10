@@ -60,15 +60,20 @@ module Carat
       # normal mode of a reading view's buffer, and in no editor mode.
       READING = "reading"
 
+      # The keymap lines, keymap.logs <keys> <action>, that bind in normal
+      # mode of a container's log buffer (a tab or a split), and in no
+      # editor mode.
+      LOGS = "logs"
+
       # The most keys one binding may hold: the trie is one node deep per
       # key, and removing a plugin's bindings walks it recursively, so a
       # hostile binding of a million keys would overflow the stack.
       MAX_KEYS = 64
 
-      # Binds the configuration's lines of a scope, PICK or READING, in
+      # Binds the configuration's lines of a scope, PICK, READING, or LOGS, in
       # normal mode, in order, so a later line wins and "none" removes a
       # binding, with <leader> from the configuration: the keymap of a pick
-      # list's buffer or of a reading view's, which no editor mode shares.
+      # list's buffer, a reading view's, or a log's, which no editor mode shares.
       # A line that does not bind is skipped, and so is one whose action
       # name known does not hold, as add_checked refuses it and notes it.
       #: (Config, String, Hash[String, bool]) -> void
@@ -234,14 +239,14 @@ module Carat
           return Config.leader_problem(words)
         end
         return name_group(line, leader, owner) if name == Config::GROUP
-        scoped = name == PICK || name == READING
+        scoped = name == PICK || name == READING || name == LOGS
         return "a plugin cannot set keymap.#{name}" if scoped && !owner.empty?
         mode = scoped ? Mode::NORMAL : Mode.from_name(name)
         return "unknown mode #{name}" if mode.nil?
         return "#{line.key} takes keys and an action" unless words.length == 2
         value = words[1].to_s
         return "unknown action #{value}" if check && Keymap.action_name?(value) && !known.key?(value)
-        # A pick or reading line is checked here and bound only by
+        # A pick, reading, or logs line is checked here and bound only by
         # add_scoped, never in an editor mode.
         return scoped_problem(words[0].to_s, value, leader) if scoped
         bind_text(mode, words[0].to_s, value, leader, owner, builtin)
@@ -274,7 +279,7 @@ module Carat
         ""
       end
 
-      # The problem a keymap.pick or keymap.reading line has, "" when none:
+      # The problem a keymap.pick, keymap.reading, or keymap.logs line has, "" when none:
       # its keys and its value are checked as bind_text checks them, and
       # nothing is bound, since add_scoped binds the line.
       #: (String, String, String) -> String

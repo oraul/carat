@@ -17,10 +17,10 @@ module Carat
     # closes, and a window still showing it shows that replacement; a
     # file window that is the last of its tab page beside side windows
     # never closes, so no tab page is left with only side windows. A
-    # number of no listed file buffer, or a scratch buffer with no tab,
-    # deletes nothing: E516 with the command as typed; a scratch buffer
-    # with a tab (a container's logs) is deleted like a file's, its tab
-    # closing.
+    # number of no listed file buffer, or a scratch buffer other than a
+    # container's logs, deletes nothing: E516 with the command as typed. A
+    # container's logs in a tab are deleted like a file's, their tab
+    # closing; in a split their window closes whatever option.gt says.
     class DeleteBuffer
       attr_reader :buffers #: Domain::BufferList
       attr_reader :tabs #: Domain::TabList
@@ -34,10 +34,14 @@ module Carat
       #: (Domain::EditorState, Integer, bool, String) -> Outcome
       def call(state, number, bang, typed)
         target = number == 0 ? state.buffer : @buffers.with_id(number)
-        return Outcome.failure("E516: No buffers were deleted: #{typed}") if target.nil? || (target.scratch? && !target.tabbed)
+        return Outcome.failure("E516: No buffers were deleted: #{typed}") if target.nil? || (target.scratch? && !target.head.shown?)
         return Outcome.failure("E89: No write since last change for buffer #{target.id} (add ! to override)") if target.modified? && !bang
         other = @buffers.replacement_for(target)
-        close_windows(target, other.nil?) unless state.options.gt_follows_buffers?
+        if !target.scratch? || target.tabbed
+          close_windows(target, other.nil?) unless state.options.gt_follows_buffers?
+        else
+          close_log_window(target)
+        end
         if @tabs.windows_showing(target) > 0
           @buffers.withdraw(target, other.nil? ? Domain::Buffer.from_text("", nil) : other)
         else
@@ -47,6 +51,16 @@ module Carat
       end
 
       private
+
+      # The window of a log in a split closes while it is the current one
+      # and shows target, whatever option.gt says, as a side window closes
+      # with :q.
+      #: (Domain::Buffer) -> void
+      def close_log_window(target)
+        while @tabs.window.buffer.equal?(target) && @tabs.total_windows > 1
+          @buffers.close_window(@tabs.tab_index, @tabs.tab.current)
+        end
+      end
 
       # The window closing of option.gt tabpages: the current window
       # closes while it shows target, another window exists, and it is

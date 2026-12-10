@@ -126,6 +126,7 @@ Uses: Async and JSON, Configuration records, Editor state and messages, Ex gramm
 Rules: `docs/architecture.md`, Entities; `docs/architecture.md`, Edit path; docs/conventions.md Coding conventions.
 
 - `carat/domain/buffer.rb`: `Buffer`
+- `carat/domain/log_head.rb`: `LogHead`
 - `carat/domain/buffer_feed.rb`: `BufferFeed`
 - `carat/domain/buffer_list.rb`: `BufferList`
 - `carat/domain/buffer_notice.rb`: `BufferNotice`
@@ -306,7 +307,6 @@ Rules: `docs/architecture.md`, Entities.
 - `carat/domain/markdown_text.rb`: `MarkdownText`
 - `carat/domain/pacer.rb`: `Pacer`
 - `carat/domain/reading_links.rb`: `ReadingLinks`
-- `carat/domain/log_head.rb`: `LogHead`
 - `carat/domain/reading_state.rb`: `ReadingState`
 - `carat/domain/rpc_framer.rb`: `RpcFramer`
 - `carat/domain/service_message.rb`: `ServiceMessage`

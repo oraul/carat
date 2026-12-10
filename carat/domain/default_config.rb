@@ -291,6 +291,17 @@ module Carat
       keymap.reading [l docs.prev_link
       keymap.reading <CR> docs.follow_link
       keymap.reading gd docs.follow_link
+      # keymap.logs <keys> <action> binds in normal mode of a container's log
+      # buffer, a tab or a split, and in no editor mode: q closes the log and
+      # ends the follow, G goes to the last row, <C-d> and <C-u> page, and /, n,
+      # and N search.
+      keymap.logs q buffer.delete
+      keymap.logs G cursor.buffer_end
+      keymap.logs <C-d> scroll.half_page_down
+      keymap.logs <C-u> scroll.half_page_up
+      keymap.logs / search.forward
+      keymap.logs n search.next
+      keymap.logs N search.previous
       keymap.normal <leader>ls layout.toggle_sidebar
       keymap.normal <leader>lr layout.toggle_right_sidebar
       keymap.normal <leader>lp layout.toggle_panel

@@ -54,7 +54,7 @@ module UseCasesExTest
     open_side_window = U::OpenSideWindow.new(buffers: buffers, tabs: tabs)
     open_tab = U::OpenTab.new(open_file: open_file, buffers: buffers, tabs: tabs)
     async = Carat::Doubles::ManualAsync.new
-    plugins = U::PluginHost.new(state: state, buffers: buffers, tabs: tabs, input: D::InputState.new, plugin_ui: D::PluginUi.new, files: files, processes: Carat::Doubles::FakeProcesses.new, tasks: async, containers: Carat::Doubles::FakeContainers.new(tasks: async), open_file: open_file, probe_path: probe_path, split_window: split_window, open_side_window: open_side_window, open_float: U::OpenFloat.new(tabs: tabs), close_float: U::CloseFloat.new(tabs: tabs), open_tab: open_tab, keymap: D::Keymap.new, leader: " ", runner: ex)
+    plugins = U::PluginHost.new(state: state, buffers: buffers, tabs: tabs, input: D::InputState.new, plugin_ui: D::PluginUi.new, files: files, processes: Carat::Doubles::FakeProcesses.new, tasks: async, containers: Carat::Doubles::FakeContainers.new(tasks: async), open_file: open_file, probe_path: probe_path, split_window: split_window, open_side_window: open_side_window, open_float: U::OpenFloat.new(tabs: tabs), close_float: U::CloseFloat.new(tabs: tabs), open_tab: open_tab, keymap: D::Keymap.new, logs_keymap: D::Keymap.new, leader: " ", runner: ex)
     save_file = U::SaveFile.new(files: files, plugins: plugins, services: Carat::Doubles::FakeLanguageServices.new)
     save_all = U::SaveAll.new(save_file: save_file, buffers: buffers)
     quit = U::Quit.new(buffers: buffers, tabs: tabs)

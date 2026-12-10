@@ -9,6 +9,6 @@ ok   q closes the log tab, shows the file, and cancels the job
 ok   a line that comes after the close is lost
 ok   the logs are a tab page of their own
 ok   q closes the tab page of the logs and cancels the job
-ok   the split is a third window and its q closes the window
+ok   the split is a third window and its q deletes the log
 ok   q closes the split's window and cancels the job
 editor_containers_log_keys: 13 passed, 0 failed

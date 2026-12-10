@@ -5,10 +5,11 @@ require_relative "../carat/testing"
 # with every other test in one program; the guard at the end runs it when
 # the file is compiled on its own (make test-one).
 #
-# The log buffer has its own keymap, built by the host and bound to core
-# actions only: q closes the tab (the split place's window) and so ends the
-# follow, G goes to the last row, <C-d> and <C-u> page, and /, n, and N
-# search. The 2.25 form's right slot keeps its empty keymap.
+# The log buffer has its own keymap, the keymap.logs lines of the
+# configuration, bound to core actions only: q deletes the log, closing its
+# tab (the split place's window), and so ends the follow, G goes to the last
+# row, <C-d> and <C-u> page, and /, n, and N search. The 2.25 form's right
+# slot keeps its empty keymap.
 module EditorContainersLogKeysTest
   ID = "0123456789ab"
 
@@ -92,7 +93,7 @@ module EditorContainersLogKeysTest
 
     # The split place has a window, not a tab: q closes the window.
     h = opened(Carat::Doubles::FixedConfig.with_user("plugin.containers.logs split\n"))
-    t.assert_equal([3, "window.close"], [h.window_count, bound(h, "q")], "the split is a third window and its q closes the window")
+    t.assert_equal([3, "buffer.delete"], [h.window_count, bound(h, "q")], "the split is a third window and its q deletes the log")
     before = h.tasks.cancels.length
     h.type("q")
     h.wait

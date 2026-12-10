@@ -226,6 +226,21 @@ module DomainKeymapTest
     t.assert_equal([".caratrc:4: unknown action foo.bar", ".caratrc:5: unknown key <Nope>"], pick_config.report, "checked loading reports a bad keymap.pick line with the file and line")
     t.assert_equal([:none, :match, :match, :none], [rebound.lookup(:normal, codes("<CR>")).kind, rebound.lookup(:normal, codes("o")).kind, rebound.lookup(:normal, codes(" x")).kind, pick_checked.lookup(:normal, codes("o")).kind], "keymap.pick rebinds and unbinds with the leader, and never binds in an editor mode")
 
+    # keymap.logs lines bind in normal mode of a container's log buffer only:
+    # the defaults give q to buffer.delete there and leave the editor's q
+    # alone; a later line wins, and a bad line is reported.
+    logs = D::Keymap.new
+    logs.add_scoped(config, D::Keymap::LOGS, bound_actions(config))
+    t.assert_equal([[:match, "buffer.delete"], false], [[logs.lookup(:normal, codes("q")).kind, logs.lookup(:normal, codes("q")).value], keymap.lookup(:normal, codes("q")).value == "buffer.delete"], "keymap.logs binds q in the log buffer's keymap and not in the editor's")
+    logs_config = project("keymap.logs q window.close\nkeymap.logs zq foo.bar\n")
+    logs_known = D::Keymap.no_actions
+    logs_known["window.close"] = true
+    logs_checked = D::Keymap.new
+    logs_checked.add_checked(logs_config, logs_known)
+    logs_bound = D::Keymap.new
+    logs_bound.add_scoped(logs_config, D::Keymap::LOGS, logs_known)
+    t.assert_equal([[".caratrc:2: unknown action foo.bar"], "window.close", :none], [logs_config.report, logs_bound.lookup(:normal, codes("q")).value, logs_checked.lookup(:normal, codes("q")).kind], "keymap.logs rebinds, reports a bad line, and never binds in an editor mode")
+
     # The leader: the last good keymap.leader line, Vim's backslash
     # without one; a bad one is reported and skipped.
     leaders = D::Config.new
