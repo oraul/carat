@@ -164,6 +164,16 @@ module DomainRcParserTest
     end
     t.assert_equal([".caratrc:1: a1", ".caratrc:1: a2", ".caratrc:2: b1", ".caratrc:2: b2", ".caratrc:3: c1", ".caratrc:3: c2", ".caratrc:4: d1", ".caratrc:4: d2"], runs.report, "five runs of notes merge into line order, each line's notes as noted")
 
+    # An odd number of runs, each one note of a line read after the next:
+    # the last run is carried over by the first round and merged by the
+    # second.
+    odd = D::Config.new
+    odd.read(".caratrc", "option.a 1\noption.b 1\noption.c 1\n", true)
+    ["3 c1", "2 b1", "1 a1"].each do |note|
+      odd.note(odd.line_at(note[0, 1].to_i - 1), note[2, 2].to_s)
+    end
+    t.assert_equal([".caratrc:1: a1", ".caratrc:2: b1", ".caratrc:3: c1"], odd.report, "three runs of notes, the last one carried over, merge into line order")
+
     # A hostile file of many bad lines, two readers interleaving their
     # problems: every one is reported in line order.
     text = +""

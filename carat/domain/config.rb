@@ -304,7 +304,7 @@ module Carat
             mid = starts[r + 1]
             to = r + 2 < starts.length ? starts[r + 2] : mid
             next_starts << starts[r]
-            merged = merge_runs(index, starts[r], mid, to, merged)
+            merge_runs(index, starts[r], mid, to, merged)
             r += 2
           end
           next_starts << orders.length
@@ -499,26 +499,27 @@ module Carat
       # order, the first run's first on equal orders, and returns out.
       #: (Array[Integer], Integer, Integer, Integer, Array[Integer]) -> Array[Integer]
       def merge_runs(index, from, mid, to, out)
+        fresh = []
         a = from
         b = mid
         while a < mid && b < to
           if orders[index[b]] < orders[index[a]]
-            out << index[b]
+            fresh << index[b]
             b += 1
           else
-            out << index[a]
+            fresh << index[a]
             a += 1
           end
         end
         while a < mid
-          out << index[a]
+          fresh << index[a]
           a += 1
         end
         while b < to
-          out << index[b]
+          fresh << index[b]
           b += 1
         end
-        out
+        fresh
       end
 
       #: (Integer, String) -> void

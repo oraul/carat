@@ -85,6 +85,7 @@ ok   the last line of a key wins and the defaults are the shipped lines
 ok   a key no line sets has no last line
 ok   problems are reported in file and line order, whoever noted them
 ok   five runs of notes merge into line order, each line's notes as noted
+ok   three runs of notes, the last one carried over, merge into line order
 ok   20,000 interleaved problems are all reported in line order
 ok   true
 ok   false
@@ -102,4 +103,4 @@ ok   a list
 ok   an empty list
 ok   an unknown kind
 ok   each kind says what it takes
-domain_rc_parser: 104 passed, 0 failed
+domain_rc_parser: 105 passed, 0 failed
