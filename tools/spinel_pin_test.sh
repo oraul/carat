@@ -106,16 +106,22 @@ group_facts() {
 
 # group_open_notes: each open note of docs/spinel-notes.md says it was
 # rechecked at the new pin, or says its pitfall is gone at the new pin and
-# names spinel-workarounds, the theme that removes the workaround.
+# names spinel-workarounds, the theme that removes the workaround. The note on
+# make types is no longer open (its backlog entry was fixed by the backlog
+# sweep), so it is not one of the keys.
 group_open_notes() {
   for key in 'Open: `line[i, 1]`' 'Open: values destructured' 'Open: some string returns' \
              'Open: an empty array literal' 'Open: the runtime releases free slab' \
-             'a method a later file may still redefine' 'a `when CONST` whose bare name' \
-             'Open: `make types` leaves'; do
+             'a method a later file may still redefine' 'a `when CONST` whose bare name'; do
     line=$(note_line "$key")
     case $line in
       "") echo "fail: docs/spinel-notes.md holds no note with: $key"; fail=1 ;;
-      *"echecked at $NEW_SHORT"*) ;;
+      *"echecked at $NEW_SHORT"*)
+        # The recheck names the probe it ran, or the source it read (the slab note).
+        case $line in
+          *probe*|*sp_slab.c*) ;;
+          *) echo "fail: the open note with '$key' says it was rechecked but names no probe"; fail=1 ;;
+        esac ;;
       *"one at $NEW_SHORT"*)
         case $line in
           *spinel-workarounds*) ;;
