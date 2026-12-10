@@ -18,7 +18,9 @@ module Carat
     # shows while one is current) selected in TabLineSel,
     # bold on the editor's background, so the bold and the background
     # carry the selection and no glyph or accent fill separates two
-    # tabs; scratch and unlisted buffers get none. While another listed
+    # tabs; scratch and unlisted buffers get none, but a scratch buffer
+    # marked tabbed (a container's logs) gets one named by its title, with no
+    # icon. While another listed
     # file has the same last segment, the folder holding the file and its
     # slash stand dim before the name ("a/x.rb" beside "b/x.rb").
     # The row starts at the editor's first column, after a left sidebar,
@@ -206,7 +208,9 @@ module Carat
         hl = selected ? Domain::Highlight::TAB_LINE_SELECTED : quiet_group
         x = frame.put_within(0, x, " ", hl, limit)
         path = buffer.path
-        if path.nil?
+        if buffer.tabbed
+          x = frame.put_within(0, x, buffer.title, hl, limit)
+        elsif path.nil?
           x = frame.put_within(0, x, Domain::Messages::NO_NAME, hl, limit)
         elsif shares_name?(buffer)
           x = paint_parent_and_name(frame, x, limit, buffer, path, hl, selected)
@@ -339,6 +343,7 @@ module Carat
       def tab_width(buffer)
         path = buffer.path
         name = Domain::Messages::NO_NAME.length
+        name = Domain::DisplayWidth.text_width(buffer.title, 0) if buffer.tabbed
         unless path.nil?
           from = shares_name?(buffer) ? buffer.parent_start : buffer.name_start
           name = Domain::DisplayWidth.text_width(path, from)

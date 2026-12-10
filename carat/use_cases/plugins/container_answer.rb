@@ -2,6 +2,7 @@ require_relative "../../domain/container_listener"
 require_relative "../../domain/container"
 require_relative "plugin_router"
 require_relative "plugin_events"
+require_relative "container_names"
 
 module Carat
   module UseCases
@@ -14,10 +15,12 @@ module Carat
     # failure, with the events the plugin caused flushed after. A request the
     # port refuses is done before it has an id: the listener keeps the
     # reason for the response and tells the plugin nothing. A cancelled
-    # request tells nothing more.
+    # request tells nothing more. Each container of a list also has its
+    # name kept for its id in the ContainerNames the requests share.
     class ContainerAnswer < Domain::ContainerListener
       # @rbs @router: PluginRouter
       # @rbs @events: PluginEvents
+      # @rbs @names: ContainerNames
       # @rbs @owner: String
       # @rbs @text: String
       # @rbs @failure: String
@@ -27,10 +30,11 @@ module Carat
       # The id the port gave the request, set once it is submitted.
       attr_reader :job_id #: Integer
 
-      #: (router: PluginRouter, events: PluginEvents, owner: String) -> void
-      def initialize(router:, events:, owner:)
+      #: (router: PluginRouter, events: PluginEvents, names: ContainerNames, owner: String) -> void
+      def initialize(router:, events:, names:, owner:)
         @router = router
         @events = events
+        @names = names
         @owner = owner
         @text = +""
         @failure = ""
@@ -74,6 +78,7 @@ module Carat
       # @rbs container: Domain::Container
       def found(container)
         return if @done
+        @names.note(container.id, container.name)
         @text << plain(container.id) << "\t" << plain(container.name) << "\t" << plain(container.image) << "\t" << plain(container.state) << "\n"
       end
 

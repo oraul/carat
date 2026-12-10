@@ -43,15 +43,14 @@ module PluginsContainersTableTest
     ""
   end
 
-  # The key of a keymap line, "keymap.normal KEY ACTION" -> KEY, for the
-  # action; "" when no line binds it.
-  #: (Array[String], String) -> String
-  def self.key_of(lines, action)
+  # Whether a keymap line binds the key to the action.
+  #: (Array[String], String, String) -> bool
+  def self.binds?(lines, action, key)
     lines.each do |line|
       words = line.split(" ")
-      return words[1].to_s if words.length == 3 && words[2] == action
+      return true if words.length == 3 && words[2] == action && words[1] == key
     end
-    ""
+    false
   end
 
   def self.main
@@ -80,10 +79,11 @@ module PluginsContainersTableTest
       ["x stops", ["plugin.containers.stop", "x"], true],
       ["r restarts", ["plugin.containers.restart", "r"], true],
       ["L opens the logs", ["plugin.containers.logs", "L"], true],
+      ["enter opens the logs", ["plugin.containers.logs", "<CR>"], true],
       ["R refreshes", ["plugin.containers.refresh", "R"], true],
       ["q closes", ["plugin.containers.close", "q"], true]
-    ]) { |pair| key_of(keys, pair[0].to_s) == pair[1].to_s && row(actions, pair[0].to_s).include?("`#{pair[1]}`") }
-    t.assert_equal(7, keys.length, "the rows above name every key of the manifest and of the panel")
+    ]) { |pair| binds?(keys, pair[0].to_s, pair[1].to_s) && row(actions, pair[0].to_s).include?("`#{pair[1]}`") }
+    t.assert_equal(8, keys.length, "the rows above name every key of the manifest and of the panel")
 
     # The command is in the manifest and in the row of its action.
     t.cases([

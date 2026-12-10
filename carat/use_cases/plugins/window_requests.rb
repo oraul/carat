@@ -90,20 +90,42 @@ module Carat
           end
           @buffers.remove(existing)
         end
-        buffer = Domain::Buffer.new(lines: Boundary.copied_lines(lines), path: nil, line_ending: "\n")
-        buffer.owner = name
-        buffer.title = title
-        entry = @registry.find(name)
-        buffer.syntax = name if !entry.nil? && entry.tokenizes?(name)
-        keymap = Domain::Keymap.from_lines(bindings, @registry.leader)
-        errors = keymap.errors
-        i = 0
-        while i < errors.length
-          @registry.record("plugin #{name}: binding #{errors[i]}")
-          i += 1
+        place_side(new_scratch(name, title, lines, bindings), side, width)
+      end
+
+      # Opens the plugin's scratch buffer with that title as a tab (from
+      # 2.26, as a container's logs open): a buffer of the tab row, the
+      # buffer's title its name, shown in the editing window under option.gt
+      # buffers, or in a tab page of its own under tabpages or with no
+      # editing window, and focused. The buffer the title names already is
+      # shown again, its lines replaced, focusing the window that shows it.
+      #: (String, String, Array[String], untyped) -> PluginApi::WindowResponse
+      def open_scratch_tab(name, title, lines, bindings)
+        state = @state
+        buffer = @buffers.scratch_for(name, title)
+        if buffer.nil?
+          buffer = new_scratch(name, title, lines, bindings)
+        else
+          replace_lines(buffer, lines)
+          leaf = state.tab.layout.leaf_showing(buffer)
+          if leaf >= 0
+            state.tab.focus(leaf)
+            return PluginApi::WindowResponse.success("", state.tab.layout.window_at(leaf).id)
+          end
         end
-        buffer.keymap = keymap
-        place_side(buffer, side, width)
+        buffer.tabbed = true
+        target = state.options.gt_follows_buffers? ? editing_window(name).window : 0
+        if target > 0
+          tab_index = @tabs.window_tab(target)
+          leaf = @tabs.tab_at(tab_index).layout.leaf_of(target)
+          in_window(tab_index, leaf) { @buffers.enter(buffer) }
+          focus_at(tab_index, target)
+          return PluginApi::WindowResponse.success("", target)
+        end
+        outcome = @open_tab.call(state, "")
+        return PluginApi::WindowResponse.failure(outcome.message) unless outcome.ok
+        @buffers.enter(buffer)
+        PluginApi::WindowResponse.success("", state.window.id)
       end
 
       #: (String, String, Array[String]) -> PluginApi::Response
@@ -407,6 +429,28 @@ module Carat
       end
 
       private
+
+      # A new scratch buffer of the plugin with that title, the lines
+      # copied, its syntax the plugin's when the plugin tokenizes that
+      # filetype, and its own keymap from the binding lines, whose errors
+      # are recorded for the plugin.
+      #: (String, String, Array[String], untyped) -> Domain::Buffer
+      def new_scratch(name, title, lines, bindings)
+        buffer = Domain::Buffer.new(lines: Boundary.copied_lines(lines), path: nil, line_ending: "\n")
+        buffer.owner = name
+        buffer.title = title
+        entry = @registry.find(name)
+        buffer.syntax = name if !entry.nil? && entry.tokenizes?(name)
+        keymap = Domain::Keymap.from_lines(bindings, @registry.leader)
+        errors = keymap.errors
+        i = 0
+        while i < errors.length
+          @registry.record("plugin #{name}: binding #{errors[i]}")
+          i += 1
+        end
+        buffer.keymap = keymap
+        buffer
+      end
 
       # Opens a file window beside the scratch window leaf, the editor's
       # last, so closing the scratch window leaves it: it shows the first

@@ -130,16 +130,16 @@ module Carat
       end
 
       # The leaf of the window a side window edits files in: the
-      # previously used window when it shows a buffer that is not a
-      # scratch buffer, otherwise the first such window in layout order,
-      # -1 when none does.
+      # previously used window when it shows an editing buffer (Buffer#editing?:
+      # a file's, or a tabbed scratch buffer such as a container's logs),
+      # otherwise the first such window in layout order, -1 when none does.
       #: () -> Integer
       def editing_leaf
-        return previous if previous? && !layout.window_at(previous).buffer.scratch?
+        return previous if previous? && layout.window_at(previous).buffer.editing?
         ids = layout.leaves
         i = 0
         while i < ids.length
-          return ids[i] unless layout.window_at(ids[i]).buffer.scratch?
+          return ids[i] if layout.window_at(ids[i]).buffer.editing?
           i += 1
         end
         -1

@@ -19,10 +19,12 @@ module Carat
       # s, x, and r in the panel start, stop, and restart the container of the
       # cursor's row, a host request that takes its id and the verb alone,
       # and when the task ends the result is shown as a message and the list
-      # is read again; L follows the logs of the row's container, a host
-      # request that takes its id alone and shows the job's lines in a
-      # read-only buffer in the right slot, which the plugin cancels, by the
-      # job's task, when the buffer_close event names that buffer; R reads
+      # is read again; Enter and L follow the logs of the row's container, a
+      # host request that takes its id and the place (plugin.containers.logs,
+      # tab by default) and shows the job's lines in a read-only buffer, a
+      # tab named after the container for tab, which closes the panel, and
+      # which the plugin cancels, by the job's task, when the buffer_close
+      # event names that buffer; R reads
       # the list again and q closes the panel. An empty
       # list, a list that failed, and no container tool are each one row
       # saying so (the failure's reason as safe text), which no key acts on.
@@ -144,7 +146,7 @@ module Carat
         # keys it must find a row for.
         #: () -> Array[String]
         def panel_keymap
-          ["keymap.normal s plugin.containers.start", "keymap.normal x plugin.containers.stop", "keymap.normal r plugin.containers.restart", "keymap.normal L plugin.containers.logs", "keymap.normal R plugin.containers.refresh", "keymap.normal q plugin.containers.close"]
+          ["keymap.normal s plugin.containers.start", "keymap.normal x plugin.containers.stop", "keymap.normal r plugin.containers.restart", "keymap.normal L plugin.containers.logs", "keymap.normal <CR> plugin.containers.logs", "keymap.normal R plugin.containers.refresh", "keymap.normal q plugin.containers.close"]
         end
 
         # The list arrived, or a start, a stop, or a restart ended: the panel
@@ -224,11 +226,13 @@ module Carat
         #: (Carat::PluginApi::Host, Integer) -> void
         def follow(host, row)
           return if row < 0 || row >= @ids.length
-          response = host.follow_container_logs(@ids[row].to_s, host.option("logs").text)
+          place = host.option("logs").text
+          response = host.follow_container_logs(@ids[row].to_s, place)
           unless response.ok
             host.message("containers: #{SafeText.of(response.message)}", true)
             return
           end
+          close(host) if place == "tab"
           at = @log_buffers.index(response.buffer)
           if at.nil?
             @log_buffers << response.buffer

@@ -1,9 +1,7 @@
 require_relative "../../domain/buffer"
 require_relative "../../domain/container_listener"
-require_relative "../../domain/control_text"
-require_relative "../../domain/display_width"
-require_relative "../../domain/utf8"
 require_relative "plugin_events"
+require_relative "container_text"
 
 module Carat
   module UseCases
@@ -150,23 +148,10 @@ module Carat
         @events.flush
       end
 
-      # The line as safe text: escape sequences and controls dropped, a
-      # byte that is not UTF-8 U+FFFD, and each invisible format character
-      # a space.
+      # The line as safe text (ContainerText.clean).
       #: (String) -> String
       def clean(text)
-        plain = Domain::ControlText.plain(text, LINE_BYTES)
-        out = +""
-        len = plain.bytesize
-        i = 0
-        while i < len
-          b = plain.getbyte(i).to_i
-          size = b < 0x80 ? 1 : Domain::Utf8.size_at(plain, i, len)
-          code = size == 1 ? b : Domain::Utf8.code_at(plain, i, size)
-          out << (Domain::DisplayWidth.format_char?(code) ? " " : plain.byteslice(i, size).to_s)
-          i += size
-        end
-        out
+        ContainerText.clean(text, LINE_BYTES)
       end
     end
   end

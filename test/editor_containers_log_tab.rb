@@ -90,6 +90,9 @@ module EditorContainersLogTabTest
     t = Carat::Testing.new("editor_containers_log_tab")
     defaults = Carat::Doubles::FixedConfig.defaults
 
+    # Scenario "A log tab sits beside the file tabs": the tab row reads the
+    # file's tab and the container's, the container's selected while its
+    # logs are current.
     # Scenario "The logs open in a tab named after the container": enter and
     # L show the logs in a tab named after the container, focused, the tab
     # row reading the file's tab and the container's, the panel gone, and

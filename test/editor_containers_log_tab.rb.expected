@@ -1,3 +1,10 @@
-ok   an empty line has no characters
-ok   a word counts its characters
-editor_containers_log_tab: 2 passed, 0 failed
+ok   L opens the logs in a tab
+ok   enter opens the logs in a tab
+ok   the logs are a tab named after the container, focused, alone in the tab page, after the file's tab, the panel closed
+ok   gT goes to the file's tab
+ok   gt comes back to the log tab
+ok   an escape sequence in the name is dropped
+ok   a long name is cut to 30 cells
+ok   an unlisted id is named container and never shown
+ok   a tab page shows the logs under option.gt tabpages
+editor_containers_log_tab: 9 passed, 0 failed

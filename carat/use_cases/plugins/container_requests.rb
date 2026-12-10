@@ -7,6 +7,7 @@ require_relative "plugin_events"
 require_relative "plugin_work"
 require_relative "container_answer"
 require_relative "container_log_view"
+require_relative "container_names"
 require_relative "window_requests"
 require_relative "../../domain/buffer_list"
 
@@ -21,12 +22,13 @@ module Carat
     # response's number is the port's task id, which cancel_task cancels on
     # the async port. A plugin holds at most MAX_PER_PLUGIN requests in
     # flight, as it holds that many tasks. follow_container_logs is the
-    # third: it takes an id alone too, asks the port for the container's
-    # logs, and shows the job's lines in a read-only buffer of the plugin in
-    # the right slot (a ContainerLogView), titled after the id's first
-    # TITLE_DIGITS digits; a second follow of the same container shows that
-    # buffer while its job runs and starts a new job in it after the job
-    # ended. The plugin link has checked that the plugin is enabled. A
+    # third: it takes an id (and from 2.26 a place) alone too, asks the port
+    # for the container's logs, and shows the job's lines in a read-only
+    # buffer of the plugin (a ContainerLogView): in the right slot, titled
+    # after the id's first TITLE_DIGITS digits, for the 2.25 form, and as a
+    # tab named after the container (ContainerNames) for the place "tab"; a
+    # second follow of the same container shows that buffer while its job
+    # runs and starts a new job in it after the job ended. The plugin link has checked that the plugin is enabled. A
     # plugin disabled or deactivated has every request and view of it
     # cancelled on the async port and stopped (cancel_all), as its tasks are.
     class ContainerRequests < PluginWork
@@ -45,6 +47,7 @@ module Carat
       # @rbs @buffers: Domain::BufferList
       # @rbs @running: Array[ContainerAnswer]
       # @rbs @views: Array[ContainerLogView]
+      # @rbs @names: ContainerNames
       # @rbs @asked: Domain::ContainerListener?
 
       #: (router: PluginRouter, events: PluginEvents, tasks: Ports::AsyncPort, containers: Ports::ContainerPort, windows: WindowRequests, buffers: Domain::BufferList) -> void
@@ -57,6 +60,7 @@ module Carat
         @buffers = buffers
         @running = []
         @views = []
+        @names = ContainerNames.new
         @asked = nil
       end
 
@@ -65,7 +69,7 @@ module Carat
       #: (String) -> PluginApi::Response
       def list_containers(name)
         return PluginApi::Response.failure(PluginApi::TASKS_FULL) unless room?(name)
-        answer = ContainerAnswer.new(router: @router, events: @events, owner: name)
+        answer = ContainerAnswer.new(router: @router, events: @events, names: @names, owner: name)
         submitted(answer, @containers.list(as_listener(answer)))
       end
 
@@ -74,7 +78,7 @@ module Carat
       def control_container(name, verb, id)
         return PluginApi::Response.failure("No container verb #{verb}") unless VERBS.include?(verb)
         return PluginApi::Response.failure(PluginApi::TASKS_FULL) unless room?(name)
-        answer = ContainerAnswer.new(router: @router, events: @events, owner: name)
+        answer = ContainerAnswer.new(router: @router, events: @events, names: @names, owner: name)
         task = 0
         if verb == "start"
           task = @containers.start(id.dup, as_listener(answer))
@@ -211,18 +215,25 @@ module Carat
         asked.nil? ? Domain::ContainerListener.new : asked
       end
 
-      # Opens the logs' buffer of the container in the right slot, empty,
-      # the buffer of an earlier job unlocked first so its lines can be
-      # replaced; "" when it opened, else the reason it did not. The view
-      # takes the buffer whatever came of it, locked again.
+      # Opens the logs' buffer of the container in the place, empty, the
+      # buffer of an earlier job unlocked first so its lines can be
+      # replaced; "" when it opened, else the reason it did not. The place
+      # "right" is the 2.25 form's, the buffer titled "logs" and the id's
+      # first TITLE_DIGITS digits; the buffer of "tab" or "split" is titled
+      # after the container's name, as the host's lists gave it, never its
+      # id. The view takes the buffer whatever came of it, locked again.
       #: (String, String, ContainerLogView, String) -> String
       def open_logs(name, id, view, place)
-        title = "logs #{id[0, TITLE_DIGITS]}"
+        title = place == "right" ? "logs #{id[0, TITLE_DIGITS]}" : @names.name_of(id)
         old = @buffers.scratch_for(name, title)
         old.locked = "" unless old.nil?
         none = [""]
         none.clear
-        opened = @windows.open_scratch(name, title, "right", @windows.side_width(name, "right").number, [""], none)
+        if place == "tab"
+          opened = @windows.open_scratch_tab(name, title, [""], none)
+        else
+          opened = @windows.open_scratch(name, title, "right", @windows.side_width(name, "right").number, [""], none)
+        end
         buffer = @buffers.scratch_for(name, title)
         view.lock(buffer) unless buffer.nil?
         return "" if opened.ok && !buffer.nil?
