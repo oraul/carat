@@ -1,0 +1,27 @@
+# Design
+
+## Context
+
+The sprint file `docs/sprints/sprint.20261209T075308Z.md` has three tasks in the user's order: `spinel-bump-two`, `spinel-notes-recheck-two`, `spinel-workarounds-two`. All three come from the user's request alone. The recipe is the last bump's (`openspec/changes/archive/2026-12-02-bump-spinel`, merged as #348).
+
+## The pin
+
+Spinel's default branch was at d6d4a5f06dde0e9d452227096c5278f04d82596a (2026-12-10, "Merge PR #14531: Optimize pack/unpack1, UTF-8/BER/QP batch loops, endian swaps, and bit/hex/uu LUTs") when this delivery ran, found with `git ls-remote origin HEAD` in the shared checkout; the sprint named 0d9ab3b1a or a later one. `SPINEL_REF` pins that commit, in full, since `make spinel-rev` is the CI cache key. The old pin is 13ec4862e649cb93f58a39ba544812982b5f367f.
+
+## Decisions
+
+- Three themes, one per sprint task, in the sprint's order, since the bump comes first and the other two judge facts at the new pin. A start applies one theme.
+- Tests of the toolchain and document tasks are groups of `tools/spinel_pin_test.sh`, each task its own group, moved to the new pin (`NEW`, `NEW_SHORT`, `OLD_SHORT`), so each fails at the old pin and passes after. `tools/tools_test.sh` rows that cite the old pins move with them. Tasks on carat code use `make test-one` on their own test file, so no command repeats.
+- The bump's failures are fixed in carat's code, never by pinning an older Spinel, and no budget (`ALLOC_BUDGET`, `PICKER_BUDGETS`, `ANALYSIS_ROUNDS`, `ANALYSIS_MS`) is raised to fit. A failure, warning, or overrun that the first run of `make check` shows becomes a task of theme 1 with its own red row, added by the update step.
+- Compile time is measured as the notes ask of a bump past 2440954d1: `make test-build` and `make diagnose` seconds with a cold `SPINEL_CACHE_DIR`, at the new pin, recorded beside 13ec4862's in the compile-time note.
+- A note is rechecked with a reduced probe run at the new pin; a note whose fact changed is rewritten with the commit that changed it and what the probe printed at 13ec4862 and at the new pin. Each concurrency fact is confirmed against Spinel's sources and `docs/limitations.md` at the new pin before the commit the line names moves; a fact that no longer holds stops the task.
+- A workaround is removed only where its note is gone at the new pin, judged with a probe; each removal gets a row that fails first, or, where the removal keeps behavior and no row can fail first, a red commit that takes the workaround out with its rows still passing, as the last bump recorded. Task 3.1 records every removal and every kept workaround below, with the probe that judged it, and the update step adds the removal tasks once the probes are in.
+
+## Risks
+
+- The toolchain under `tmp/.toolchain` and the checkout under `tmp/.spinel` are shared by the worktrees of the main checkout: rebuilding them at the new pin changes them for all of them, so the delivery rebuilds them only when no other delivery is compiling.
+- Thousands of Spinel commits may bring more failures than one start closes; the contributor adds a task for each and continues, and what stays open goes to `docs/sprints/deferred.md`. The bump is not merged half done.
+
+## Workaround judgments
+
+Filled in by task 3.1 after the notes recheck, one line per workaround: removed or kept, and the probe.
