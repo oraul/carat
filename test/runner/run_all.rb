@@ -351,6 +351,7 @@ require_relative "../json"
 require_relative "../lint"
 require_relative "../lint_architecture"
 require_relative "../lint_boundary"
+require_relative "../lint_class_methods"
 require_relative "../lint_groups"
 require_relative "../lint_headers"
 require_relative "../lint_headers_tree"
@@ -753,6 +754,7 @@ when "json" then JsonTest.main
 when "lint" then LintTest.main
 when "lint_architecture" then LintArchitectureTest.main
 when "lint_boundary" then LintBoundaryTest.main
+when "lint_class_methods" then LintClassMethodsTest.main
 when "lint_groups" then LintGroupsTest.main
 when "lint_headers" then LintHeadersTest.main
 when "lint_headers_tree" then LintHeadersTreeTest.main

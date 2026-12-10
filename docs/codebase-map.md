@@ -1536,6 +1536,7 @@ Rules: CLAUDE.md Hard rules and docs/conventions.md Commands; snapshots only thr
 - `test/lint.rb`
 - `test/lint_architecture.rb`
 - `test/lint_boundary.rb`
+- `test/lint_class_methods.rb`
 - `test/lint_groups.rb`
 - `test/lint_headers.rb`
 - `test/lint_headers_tree.rb`
