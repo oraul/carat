@@ -2,7 +2,7 @@
 # Tests the Spinel bump: the pin, the compile times recorded beside the old
 # pin's, and the notes and architecture text rechecked at the new pin.
 # Usage: sh tools/spinel_pin_test.sh [GROUP...]   with no group, every group runs;
-# groups: pin header rounds timing facts open-notes pin-cites concurrency sprint-tags workarounds bench-signatures bench-cc pr-text
+# groups: pin header rounds timing facts open-notes pin-cites concurrency sprint-tags workarounds bench-signatures bench-cc pr-text notes-clash
 # Run from the repository root.
 set -u
 NEW=d6d4a5f06dde0e9d452227096c5278f04d82596a
@@ -308,7 +308,20 @@ group_pr_text() {
   done
 }
 
-groups=${*:-pin header rounds timing facts open-notes pin-cites concurrency sprint-tags workarounds bench-signatures bench-cc pr-text}
+# group_notes_clash: docs/spinel-notes.md names the pitfall the benchmark met:
+# a top-level method named like a class method makes Spinel emit a pointer
+# type mismatch in the call of the class method, and the workaround is a
+# longer name (bench/keys.rb file_text beside Buffer#text_of).
+group_notes_clash() {
+  for want in 'top-level method' 'pointer type mismatch' 'text_of' 'file_text'; do
+    if ! grep -q -F -- "$want" docs/spinel-notes.md 2> /dev/null; then
+      echo "fail: docs/spinel-notes.md names no $want"
+      fail=1
+    fi
+  done
+}
+
+groups=${*:-pin header rounds timing facts open-notes pin-cites concurrency sprint-tags workarounds bench-signatures bench-cc pr-text notes-clash}
 cites_marker=$(mktemp)
 trap 'rm -f "$cites_marker"' EXIT
 for g in $groups; do
@@ -326,6 +339,7 @@ for g in $groups; do
     bench-signatures) group_bench_signatures ;;
     bench-cc) group_bench_cc ;;
     pr-text) group_pr_text ;;
+    notes-clash) group_notes_clash ;;
     *) echo "unknown group: $g"; exit 2 ;;
   esac
 done
