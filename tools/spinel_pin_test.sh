@@ -2,7 +2,7 @@
 # Tests the Spinel bump: the pin, the compile times recorded beside the old
 # pin's, and the notes and architecture text rechecked at the new pin.
 # Usage: sh tools/spinel_pin_test.sh [GROUP...]   with no group, every group runs;
-# groups: pin header rounds timing facts open-notes pin-cites concurrency sprint-tags workarounds bench-signatures
+# groups: pin header rounds timing facts open-notes pin-cites concurrency sprint-tags workarounds bench-signatures bench-cc
 # Run from the repository root.
 set -u
 NEW=d6d4a5f06dde0e9d452227096c5278f04d82596a
@@ -267,7 +267,24 @@ group_bench_signatures() {
   fi
 }
 
-groups=${*:-pin header rounds timing facts open-notes pin-cites concurrency sprint-tags workarounds bench-signatures}
+# group_bench_cc: the C compiler prints no diagnostic for make bench-budget's
+# compile of the key benchmark, on a cold cache so that every unit compiles:
+# a newer C compiler refuses a pointer type mismatch that an older one only
+# warns of, and the benchmark's top-level method named like a buffer method
+# made Spinel emit one in the call of the buffer's.
+group_bench_cc() {
+  cache=$(mktemp -d)
+  out=$(SPINEL_CACHE_DIR="$cache" make -s bench-budget 2>&1)
+  rm -rf "$cache"
+  hits=$(printf '%s\n' "$out" | grep -E '[.]rb:[0-9]+: (warning|error): ' | head -3)
+  if [ -n "$hits" ]; then
+    printf '%s\n' "$hits"
+    echo "fail: the C compiler printed a diagnostic for make bench-budget"
+    fail=1
+  fi
+}
+
+groups=${*:-pin header rounds timing facts open-notes pin-cites concurrency sprint-tags workarounds bench-signatures bench-cc}
 cites_marker=$(mktemp)
 trap 'rm -f "$cites_marker"' EXIT
 for g in $groups; do
@@ -283,6 +300,7 @@ for g in $groups; do
     sprint-tags) group_sprint_tags ;;
     workarounds) group_workarounds ;;
     bench-signatures) group_bench_signatures ;;
+    bench-cc) group_bench_cc ;;
     *) echo "unknown group: $g"; exit 2 ;;
   esac
 done
