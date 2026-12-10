@@ -3,7 +3,7 @@
 ## 1. The pin
 
 - [x] 1.1 Pin SPINEL_REF at d6d4a5f06dde0e9d452227096c5278f04d82596a, the newest commit of Spinel's default branch, and move the pin test and its tools_test rows to the new and old pins [sprint 1] (test: sh tools/spinel_pin_test.sh pin)
-- [ ] 1.2 Regenerate the vendored respond-to header at the new pin with make spinel-header, porting tools/spinel/gen_respond_to_tables.rb when Spinel's script changed [sprint 1] (test: sh tools/spinel_pin_test.sh header)
+- [x] 1.2 Regenerate the vendored respond-to header at the new pin with make spinel-header, porting tools/spinel/gen_respond_to_tables.rb when Spinel's script changed [sprint 1] (test: sh tools/spinel_pin_test.sh header)
 - [ ] 1.3 Record the test-build and diagnose seconds at the new pin beside 13ec4862's in the compile-time note of docs/spinel-notes.md [sprint 1] (test: sh tools/spinel_pin_test.sh timing)
 
 ## 2. The notes and the concurrency facts
