@@ -47,14 +47,14 @@ module Carat
 
       private
 
-      # Counts the matches of the last pattern in a reading view and notes
-      # the place of the cursor's, or notes none.
+      # Counts the matches of the last pattern in a reading view or a log
+      # view and notes the place of the cursor's, or notes none.
       #: (Domain::EditorState, Domain::LastSearch) -> void
       def tally(state, last)
         buffer = state.buffer
         cursor = state.cursor
         placed = [0, 0]
-        if buffer.reading?
+        if buffer.counted?
           @budget.reset(Domain::SearchBudget::SEARCH)
           placed = Domain::Search.tally(buffer, last.compiled, cursor.row, cursor.col, @budget)
         end

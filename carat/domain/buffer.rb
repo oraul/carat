@@ -384,6 +384,13 @@ module Carat
         owner == READING_OWNER
       end
 
+      # Whether a search in the buffer shows the match count `[n/N]`: a
+      # reading view and a container's log view (a buffer with a head row).
+      #: () -> bool
+      def counted?
+        reading? || head.shown?
+      end
+
       # Gives a reading view the text of a new build in place: its rows,
       # styles, outline, levels, sources, figures, and links, formatted for a window
       # of the width given. No edit of the lines is made (the lock stays), so no

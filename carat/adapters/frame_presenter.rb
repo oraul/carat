@@ -1466,14 +1466,14 @@ module Carat
 
       # The place of the match the cursor stands on among the matches, dim,
       # at the right of the message row with one cell left after it: only
-      # in a reading view, while the last search's matches are shown and
-      # its count was made for the cursor's cell, and when the label does
-      # not reach the message already drawn.
+      # in a reading view or a log view, while the last search's matches
+      # are shown and its count was made for the cursor's cell, and when
+      # the label does not reach the message already drawn.
       #: (Domain::Frame, Integer, Integer, Domain::EditorState) -> void
       def paint_tally(frame, frame_row, cols, state)
         cursor = state.cursor
         search = @last_search
-        return unless search.tally_at?(cursor.row, cursor.col) && state.buffer.reading?
+        return unless search.tally_at?(cursor.row, cursor.col) && state.buffer.counted?
         label = search.tally_label
         start = cols - 1 - label.length
         return if start <= CHROME_EDGE + Domain::DisplayWidth.text_width(state.message, 0) + 1
