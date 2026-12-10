@@ -9,7 +9,7 @@
 - [x] 1.5 Stop the Ruby and Dockerfile plugins handing a list to the tokenizer's ids writer, which the new Spinel refuses in the whole program [sprint 1] (test: make test-one T=test/plugins_syntax_activate.rb)
 - [x] 1.6 Stop the smoke test requiring open3, whose bundled tmpdir package makes spinel-doctor warn that delete is called on an int receiver, and refuse the three requires in lint [sprint 1] (test: make test-one T=test/lint.rb)
 - [x] 1.7 Bring the test runner's analysis back to two re-narrowing rounds at the new pin: hand no untyped value to a signed parameter, and give every override of a method the one return signature its base has [sprint 1] (test: sh tools/spinel_pin_test.sh rounds)
-- [ ] 1.8 Recase a name that holds an illegal byte over its ASCII letters, since the new Spinel's downcase raises ArgumentError on it and the explorer lost its tree [sprint 1] (test: make test-one T=test/editor_explorer.rb)
+- [x] 1.8 Recase a name that holds an illegal byte over its ASCII letters, since the new Spinel's downcase raises ArgumentError on it and the explorer lost its tree [sprint 1] (test: make test-one T=test/editor_explorer.rb)
 
 ## 2. The notes and the concurrency facts
 
