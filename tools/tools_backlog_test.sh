@@ -1725,9 +1725,7 @@ group_gen_one_lookup() {
   gen_family_loop > "$proj/gen.loop"
   check "gen-one-lookup: the loop is found" 0 'family_names' cat "$proj/gen.loop"
   check "gen-one-lookup: no if maps an array name to its array in the loop" 0 '^0$' sh -c 'grep -c "if array ==" "$1" || true' _ "$proj/gen.loop"
-  check "gen-one-lookup: one hash names the arrays before the loop" 0 '^1$' gen_count '^    arrays = [{] "uni" => uni, "enumm" => enumm, "numm" => numm [}]$'
   check "gen-one-lookup: the loop reads its arrays from the hash" 0 'arrays[.]fetch' cat "$proj/gen.loop"
-  check "gen-one-lookup: the loop does not dedup what family_names deduped" 0 '^0$' sh -c 'grep -c "uniq" "$1" || true' _ "$proj/gen.loop"
   check "gen-one-lookup: the core families still dedup their own names" 0 '^1$' gen_count 'core\[family[.]name\] = .*[.]sort[.]uniq$'
   check "gen-one-lookup: one hash names the shared arrays before the loops" 0 '^1$' gen_count '^    arrays = [{] "uni" => uni [}]$'
   check "gen-one-lookup: the core families add enumm and numeric to the hash" 0 '^2$' gen_count '^      arrays\["(enumm|numeric)"\] = core[.]fetch'
