@@ -1,0 +1,16 @@
+ok   k pauses
+ok   <C-u> pauses
+ok   gg pauses
+ok   a search landing above pauses
+ok   N landing above pauses
+ok   n landing above pauses
+ok   j on the last row does not
+ok   G resumes
+ok   k pauses on l40 with the view on l22 to l41
+ok   three lines arriving leave the view and the cursor and the head counts them
+ok   the count is dim and the separator faint
+ok   G follows again, the view anchored on l25 to l44
+ok   a second pause starts at no new line
+ok   a line after the second pause is counted from it
+ok   the head reads ended after the job ended
+editor_containers_log_pause: 15 passed, 0 failed
