@@ -105,6 +105,7 @@ require_relative "../domain_keymap"
 require_relative "../domain_keys"
 require_relative "../domain_layout"
 require_relative "../domain_line_cache"
+require_relative "../domain_log_level"
 require_relative "../domain_log_wrap"
 require_relative "../domain_markdown_text"
 require_relative "../domain_messages"
@@ -524,6 +525,7 @@ when "domain_keymap" then DomainKeymapTest.main
 when "domain_keys" then DomainKeysTest.main
 when "domain_layout" then DomainLayoutTest.main
 when "domain_line_cache" then DomainLineCacheTest.main
+when "domain_log_level" then DomainLogLevelTest.main
 when "domain_log_wrap" then DomainLogWrapTest.main
 when "domain_markdown_text" then DomainMarkdownTextTest.main
 when "domain_messages" then DomainMessagesTest.main
