@@ -24,7 +24,7 @@ Moves the Spinel pin from 13ec4862 to d6d4a5f0, the newest commit of Spinel's de
 ## Testing
 
 - Run tools/workflow.sh tdd on the change, which proves every one of the 22 tasks fails at its red commit and passes after its fix, all confirmed.
-- Run the groups pin, header, timing, facts, open-notes, pin-cites, concurrency, sprint-tags, workarounds, rounds, bench-signatures, bench-cc, and pr-text of tools/spinel_pin_test.sh at the head, all pass.
+- Run the groups pin, header, timing, facts, open-notes, pin-cites, concurrency, sprint-tags, workarounds, rounds, bench-signatures, bench-cc, pr-text, and notes-clash of tools/spinel_pin_test.sh at the head, all pass.
 - Run the security review of the diff, which reports no finding.
 - Run the code review of the diff, whose rounds so far found four findings, closed by review tasks 1.11, 1.12, 1.14, and 1.15 with their own red rows, and whose last round is reported here only once it finds none.
 - Run the pull request body gate of tools/gates.sh on this body, which passes.
