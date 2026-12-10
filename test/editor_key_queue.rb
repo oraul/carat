@@ -8,7 +8,10 @@ require_relative "../carat/testing"
 # The keys a binding queues: a key sequence bound in a keymap is put at the
 # front of the keys still to handle, whichever path ran the binding: a typed
 # key (step), the completion layer (complete), or a timeout. HandleKey
-# queues them in place, so no caller assigns a queue it passes.
+# queues them in place, so no caller assigns a queue it passes. When the
+# keys waiting stop matching, whether a key broke them or timeoutlen ended
+# the wait, the longest bound prefix fires and the keys after it are queued
+# again, a timeout's binding followed as a typed key is.
 module EditorKeyQueueTest
   # A 12 by 40 editor on "a.txt" holding five lines, with the ascii icons,
   # the configuration lines as the user file, and a source offering
@@ -43,6 +46,7 @@ module EditorKeyQueueTest
   def self.main
     t = Carat::Testing.new("editor_key_queue")
 
+    # Scenario "A timeout at broken keys fires the bound prefix".
     # Rows are [label, [configuration lines, keys, timeouts], [row, column,
     # selected label, mode]].
     t.cases([
@@ -52,7 +56,8 @@ module EditorKeyQueueTest
       ["a timeout queues its sequence", ["keymap.normal a jj\nkeymap.normal ab G\n", "a", 1], [2, 0, "", :normal]],
       ["a timeout's sequence queues another sequence", ["keymap.normal a gx\nkeymap.normal ab G\nkeymap.normal gx jj\n", "a", 1], [2, 0, "", :normal]],
       ["a sequence of the completion layer is queued", ["keymap.completion <C-j> <C-n><C-n>\n", "ifi<C-j>", 0], [0, 2, "file_name", :insert]],
-      ["a sequence of the completion layer runs before the keys after it", ["keymap.completion <C-j> <C-n>\n", "ifi<C-j><C-j>", 0], [0, 2, "file_name", :insert]]
+      ["a sequence of the completion layer runs before the keys after it", ["keymap.completion <C-j> <C-n>\n", "ifi<C-j><C-j>", 0], [0, 2, "file_name", :insert]],
+      ["a timeout at keys that bind nothing fires the bound prefix, the popup it closes is followed, and the key after it is replayed", ["keymap.insert <C-q> completion.close\nkeymap.insert <C-q><Down><Down> mode.normal\n", "ifi<C-q><Down>", 1], [1, 1, "", :insert]]
     ]) do |input|
       after(input[0], input[1], input[2])
     end

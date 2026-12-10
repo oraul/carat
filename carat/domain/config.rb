@@ -246,7 +246,7 @@ module Carat
         return "keymap.leader takes one key" unless words.length == 1
         parsed = KeyNotation.parse(words[0].to_s, "")
         return parsed.error.to_s unless parsed.ok?
-        return "keymap.leader takes one key" if parsed.codes.empty?
+        return "keymap.leader takes one key" unless parsed.codes.length == 1
         ""
       end
 

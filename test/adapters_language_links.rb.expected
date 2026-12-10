@@ -1,0 +1,6 @@
+ok   a file under the working directory is opened on the server
+ok   A file that becomes a link out of the project is no more sent: its change is closed, not sent
+ok   a write of a file that became a link out of the project is not sent
+ok   A link whose target cannot be resolved is never opened on the server
+ok   a path nothing is at yet is judged by its name and opened
+adapters_language_links: 5 passed, 0 failed

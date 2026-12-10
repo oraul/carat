@@ -7,21 +7,25 @@ module Carat
   module Doubles
     # A completion source with a fixed list a test fills: ready once it
     # holds a candidate, the same candidates for every word, and a count
-    # of the times it was asked, documentation a test sets per candidate,
-    # and a request no service fills. Its strings are kept as given,
+    # of the times it was asked, documentation a test sets per candidate
+    # with a count of the times it was asked for, and a request no service
+    # fills. Its strings are kept as given,
     # untrusted, for the menu to clean.
     class FixedCompletions < Ports::CompletionPort
       # @rbs @list: Domain::CompletionList
       # @rbs @asked: Integer
+      # @rbs @documented: Integer
       # @rbs @request: Domain::CompletionRequest
       # @rbs @documents: Array[String]
 
       attr_reader :asked #: Integer
+      attr_reader :documented #: Integer
 
       #: () -> void
       def initialize
         @list = Domain::CompletionList.new
         @asked = 0
+        @documented = 0
         @request = Domain::CompletionRequest.new
         @documents = [""]
         @documents.clear
@@ -57,17 +61,19 @@ module Carat
         @list
       end
 
-      # Answers the documentation set for the candidate, "" for none.
+      # Answers the documentation set for the candidate, "" for none, and
+      # counts the ask.
       # @rbs list: Domain::CompletionList
       # @rbs index: Integer
       def documentation(list, index)
+        @documented += 1
         return "" if index < 0 || index >= @documents.length
         @documents[index]
       end
 
       # Answers a request nobody fills: the double answers at once.
       # @rbs skip
-      def request
+      def shared_request
         @request
       end
     end

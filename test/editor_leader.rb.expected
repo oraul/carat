@@ -34,4 +34,6 @@ ok   leader b d refused shows what :bd shows
 ok   leader b d with a count of no buffer shows E516
 ok   leader b b lists the buffers as :ls does
 ok   A timeoutlen binding closes the hover: the float stays while leader w waits and closes when the binding moves the cursor
-editor_leader: 36 passed, 0 failed
+ok   a broken sequence fires the bound prefix and replays the keys after it
+ok   the whole sequence still fires when it is completed
+editor_leader: 38 passed, 0 failed

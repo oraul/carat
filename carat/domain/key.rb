@@ -12,6 +12,9 @@ module Carat
       SPACE = 32
       BS = 127
       CTRL_H = 8
+      OPEN_PAREN = 40
+      COMMA = 44
+      COLON = 58
 
       SPECIAL = 0x110000
       UP = SPECIAL + 1
@@ -48,6 +51,10 @@ module Carat
       # ran out. The input controller hands it to HandleKey, which resolves
       # the waiting keys; no binding names it.
       TIMEOUT = SPECIAL + 98
+      # Not a key either: the characters of a paste one read held are all
+      # handed over. The input controller hands it to HandleKey, which then
+      # puts the text it gathered in normal mode; no binding names it.
+      PASTE_END = SPECIAL + 97
 
       ALT = 0x400000
       # A flag bit like ALT: the key is a character of a bracketed paste,

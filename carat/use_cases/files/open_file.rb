@@ -7,7 +7,7 @@ require_relative "probe_path"
 
 module Carat
   module UseCases
-    # Shows a file in the current window: the buffer already listed for
+    # Shows a file in the current window: the buffer already held for
     # that path, which is not read again, the file read from disk, or an
     # empty buffer for a path that does not exist yet, with Vim's message
     # for each. The port is asked about the path once, through ProbePath,
@@ -27,8 +27,9 @@ module Carat
     # Showing another buffer records the position left in the window's
     # jump list (BufferList#enter). Under option.gt buffers a file shown
     # in another window or tab page than the startup buffer's retires it
-    # (BufferList#retire_startup). The working directory now is the base
-    # BufferList keeps the recent files' paths absolute against.
+    # (BufferList#retire_startup). The working directory now is the one the
+    # new buffer carries (Buffer#opened_in) and the base BufferList keeps
+    # the paths of a buffer that carries none absolute against.
     class OpenFile
       attr_reader :files #: Ports::FilePort
       attr_reader :buffers #: Domain::BufferList
@@ -60,6 +61,7 @@ module Carat
         begin
           text = @files.read(path, Domain::PathInfo::BUFFER_LIMIT) if exists
           fresh = Domain::Buffer.from_text(text, path)
+          fresh.opened_in = @files.cwd
         rescue StandardError => e
           return Outcome.failure("E484: Can't open file #{path}: #{e.message}")
         end

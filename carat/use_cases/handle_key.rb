@@ -12,6 +12,7 @@ require_relative "concerns/reporting"
 require_relative "actions/action_table"
 require_relative "dispatcher"
 require_relative "insert_text"
+require_relative "paste_text"
 require_relative "completion/show_completion"
 require_relative "edit_command_line"
 require_relative "plugins/plugin_host"
@@ -26,7 +27,6 @@ require_relative "discovery/hide_key_hints"
 require_relative "discovery/follow_palette"
 require_relative "close_cmdline_menu"
 require_relative "../domain/cmdline_menu"
-require_relative "../domain/key_hints"
 require_relative "../domain/palette"
 require_relative "../domain/plugin_ui"
 require_relative "../domain/mode"
@@ -72,11 +72,11 @@ module Carat
     # alike. A typed `(` or `,` in insert mode ends in RequestSignature,
     # and while a call is followed every key ends in FollowSignature,
     # which asks again as the cursor moves through the call and closes
-    # the signature float outside it; with none, one comparison. A
-    # key arriving while the key hints show closes them first, through
-    # HideKeyHints; with none, one comparison. While the command palette
-    # follows, every key ends in FollowPalette, which filters and shows
-    # its list or closes it; an action its Enter chose is then dispatched
+    # the signature float outside it; with none, one comparison. A key
+    # arriving while the key hints show closes them first, through
+    # HideKeyHints, which does nothing when none show. While the command
+    # palette follows, every key ends in FollowPalette, which filters and
+    # shows its list or closes it; an action its Enter chose is then dispatched
     # with no keys, as if its key had been pressed. While a plugin's
     # live prompt is open its keymap answers first on the command line
     # and every key ends in PluginHost#follow_prompt, which reports a
@@ -109,25 +109,28 @@ module Carat
       attr_reader :dispatcher #: Dispatcher
       attr_reader :insert_text #: InsertText
       attr_reader :command_line #: EditCommandLine
-      attr_reader :key_hints #: Domain::KeyHints
       attr_reader :hide_key_hints #: HideKeyHints
       attr_reader :palette #: Domain::Palette
       attr_reader :follow_palette #: FollowPalette
       attr_reader :cmdline_menu #: Domain::CmdlineMenu
       attr_reader :close_cmdline_menu #: CloseCmdlineMenu
+      attr_reader :plugin_ui #: Domain::PluginUi
+      attr_reader :paste_text #: PasteText
 
       # @rbs @replays: Integer
-      # @rbs @plugin_ui: Domain::PluginUi
+      # @rbs @refreshed: bool
+      # @rbs @pasted: String
 
-      #: (keymap: Domain::Keymap, input: Domain::InputState, actions: ActionTable, dispatcher: Dispatcher, insert_text: InsertText, command_line: EditCommandLine, completion: Domain::CompletionMenu, show_completion: ShowCompletion, plugins: PluginHost, arrange_view: ArrangeView, search_prompt: Domain::SearchPrompt, open_search_prompt: OpenSearchPrompt, follow_hover: FollowHover, hover: Domain::HoverRequest, definition: Domain::DefinitionRequest, follow_definition: FollowDefinition, request_signature: RequestSignature, follow_signature: FollowSignature, signature: Domain::SignatureRequest, key_hints: Domain::KeyHints, hide_key_hints: HideKeyHints, palette: Domain::Palette, follow_palette: FollowPalette, cmdline_menu: Domain::CmdlineMenu, close_cmdline_menu: CloseCmdlineMenu) -> void
-      def initialize(keymap:, input:, actions:, dispatcher:, insert_text:, command_line:, completion:, show_completion:, plugins:, arrange_view:, search_prompt:, open_search_prompt:, follow_hover:, hover:, definition:, follow_definition:, request_signature:, follow_signature:, signature:, key_hints:, hide_key_hints:, palette:, follow_palette:, cmdline_menu:, close_cmdline_menu:)
-        @key_hints = key_hints
+      #: (keymap: Domain::Keymap, input: Domain::InputState, actions: ActionTable, dispatcher: Dispatcher, insert_text: InsertText, command_line: EditCommandLine, completion: Domain::CompletionMenu, show_completion: ShowCompletion, plugins: PluginHost, arrange_view: ArrangeView, search_prompt: Domain::SearchPrompt, open_search_prompt: OpenSearchPrompt, follow_hover: FollowHover, hover: Domain::HoverRequest, definition: Domain::DefinitionRequest, follow_definition: FollowDefinition, request_signature: RequestSignature, follow_signature: FollowSignature, signature: Domain::SignatureRequest, hide_key_hints: HideKeyHints, palette: Domain::Palette, follow_palette: FollowPalette, cmdline_menu: Domain::CmdlineMenu, close_cmdline_menu: CloseCmdlineMenu, plugin_ui: Domain::PluginUi, paste_text: PasteText) -> void
+      def initialize(keymap:, input:, actions:, dispatcher:, insert_text:, command_line:, completion:, show_completion:, plugins:, arrange_view:, search_prompt:, open_search_prompt:, follow_hover:, hover:, definition:, follow_definition:, request_signature:, follow_signature:, signature:, hide_key_hints:, palette:, follow_palette:, cmdline_menu:, close_cmdline_menu:, plugin_ui:, paste_text:)
         @hide_key_hints = hide_key_hints
         @palette = palette
         @follow_palette = follow_palette
         @cmdline_menu = cmdline_menu
         @close_cmdline_menu = close_cmdline_menu
-        @plugin_ui = plugins.plugin_ui
+        @plugin_ui = plugin_ui
+        @paste_text = paste_text
+        @pasted = +""
         @request_signature = request_signature
         @follow_signature = follow_signature
         @signature = signature
@@ -148,21 +151,26 @@ module Carat
         @definition = definition
         @follow_definition = follow_definition
         @replays = 0
+        @refreshed = false
       end
 
       # Domain::Key::TIMEOUT is no key: it says the wait for more keys of
-      # a binding ran out, which resolves the pending keys. The remap count
+      # a binding ran out, which resolves the pending keys, and
+      # Domain::Key::PASTE_END is none either: it says the pasted
+      # characters of one read are all handed over. The remap count
       # is the key's own and is restored when it is done, so a key :normal
       # feeds from inside a remap neither resets nor adds to the count of
       # the key whose remap ran :normal. A key of a bracketed paste
       # (Key::PASTED set) is text and is never looked up in a keymap:
       # insert mode inserts it, the command line takes it into its text,
-      # and no other mode does anything with it.
+      # normal mode puts it after the cursor, and a visual mode replaces its
+      # selection with it.
       #: (Domain::EditorState, Integer) -> Symbol
       def call(state, code)
         return timeout(state) if code == Domain::Key::TIMEOUT
+        return end_paste(state) if code == Domain::Key::PASTE_END
         return paste(state, code) if Domain::Key.pasted?(code)
-        @hide_key_hints.call(state) if @key_hints.showing?
+        @hide_key_hints.call(state)
         outer = @replays
         @replays = 0
         queue = [code]
@@ -178,13 +186,31 @@ module Carat
 
       private
 
+      # The end of the pasted characters one read held: the text they
+      # gathered in normal mode is put once, so a paste is one undo step.
+      # With none gathered, one comparison.
+      #: (Domain::EditorState) -> Symbol
+      def end_paste(state)
+        return :handled if @pasted.empty?
+        text = @pasted
+        @pasted = +""
+        @paste_text.call(state, text)
+        follow(state)
+        :handled
+      end
+
       # One pasted character: text in insert mode, where a pasted newline
       # breaks the line through the insert.newline action, not the keymaps
       # (the popup is closed first, and no <CR> binding applies), and in
       # the command line, where a newline is dropped so a paste never runs
       # the command; the completion popup is not asked for each character.
+      # In normal and the visual modes the character joins the text end_paste
+      # puts; no other mode does anything with it. Keys the keymap still
+      # waits on when the paste begins are resolved first, as timeoutlen
+      # would, so the text does not come before them.
       #: (Domain::EditorState, Integer) -> Symbol
       def paste(state, code)
+        timeout(state) if @input.pending?
         key = code & ~Domain::Key::PASTED
         mode = state.mode
         if mode == Domain::Mode::INSERT
@@ -198,18 +224,23 @@ module Carat
         elsif mode == Domain::Mode::CMDLINE && Domain::Key.printable?(key)
           @command_line.call(state, Domain::Key.char(key))
           follow(state)
+        elsif mode == Domain::Mode::NORMAL || Domain::Mode.visual?(mode)
+          @pasted << (key == Domain::Key::CR ? "\n" : key == Domain::Key::TAB ? "\t" : Domain::Key.char(key))
         end
         :handled
       end
 
-      # After the keys of a typed key or a timeout ran: the completion menu,
-      # the documentation and definition floats, the signature help, the
-      # palette, the command line's completion menu, and a plugin prompt
-      # follow the result, each behind one
-      # comparison, then the plugins observe and the view is arranged.
+      # After the keys of a typed key or a timeout ran: the completion menu
+      # (unless the typed character that ran last refreshed it already, so
+      # a typed key ends in one ShowCompletion call), the documentation and
+      # definition floats, the signature help, the palette, the command
+      # line's completion menu, and a plugin prompt follow the result, each
+      # behind one comparison, then the plugins observe and the view is
+      # arranged.
       #: (Domain::EditorState) -> void
       def follow(state)
-        @show_completion.call(state, false) if @completion.showing?
+        @show_completion.call(state, false) if @completion.showing? && !@refreshed
+        @refreshed = false
         @follow_hover.call(state) if @hover.float_id != 0
         @follow_definition.call(state) if @definition.following?
         @follow_signature.call(state) if @signature.active?
@@ -220,12 +251,14 @@ module Carat
         @arrange_view.call(state)
       end
 
-      # Resolves pending keys after timeoutlen: the shorter binding fires if
-      # there is one, otherwise the keys are dropped (or inserted as text);
-      # :idle when no key was pending.
+      # Resolves pending keys after timeoutlen: the binding of the keys
+      # fires if they are bound, otherwise the longest bound prefix fires
+      # and the keys after it are handled again, and with no prefix bound
+      # the keys are dropped (or inserted as text); :idle when no key was
+      # pending.
       #: (Domain::EditorState) -> Symbol
       def timeout(state)
-        @hide_key_hints.call(state) if @key_hints.showing?
+        @hide_key_hints.call(state)
         input = @input
         keys = input.pending_keys
         return :idle if keys.empty?
@@ -236,8 +269,7 @@ module Carat
         value = match.value
         queue = []
         if value.nil?
-          cancel(state)
-          insert_literal(state, keys)
+          resolve_broken(state, keys, queue)
         else
           dispatch(state, value, keys, queue)
         end
@@ -282,13 +314,16 @@ module Carat
       # Handles one key; a remap it triggers is pushed to the front of queue.
       #: (Domain::EditorState, Integer, Array[Integer]) -> Symbol
       def step(state, code, queue)
-        if state.list_message?
-          state.clear_message
-          return :handled if code == Domain::Key::CR || code == Domain::Key::SPACE
-        end
+        @refreshed = false
+        listed = state.list_message?
         state.clear_message
+        return :handled if listed && (code == Domain::Key::CR || code == Domain::Key::SPACE)
         input = @input
-        return complete(state, code, queue) if @completion.showing? && state.mode == Domain::Mode::INSERT && input.pending_keys.empty? && completion_key?(code)
+        if @completion.showing? && state.mode == Domain::Mode::INSERT && input.pending_keys.empty?
+          keys = [code]
+          layer = @keymap.lookup(Domain::Mode::COMPLETION, keys)
+          return complete(state, layer, keys, queue) if layer.kind == :match
+        end
         if grammar_mode?(state)
           grammar = input.grammar
           if grammar.wants_char?
@@ -314,11 +349,43 @@ module Carat
         when :match_prefix
           :pending
         else
-          keys = input.take_keys
-          cancel(state)
-          insert_literal(state, keys)
+          resolve_broken(state, input.take_keys, queue)
           :handled
         end
+      end
+
+      # Keys that stopped matching, a key breaking them or timeoutlen
+      # ending their wait: the longest bound prefix fires and the keys
+      # after it go back to the front of the queue, as Vim does it; with no
+      # prefix bound they are dropped, in insert and command-line modes
+      # their printable keys inserted as text.
+      #: (Domain::EditorState, Array[Integer], Array[Integer]) -> void
+      def resolve_broken(state, keys, queue)
+        n = bound_prefix(state, keys)
+        if n == 0
+          cancel(state)
+          insert_literal(state, keys)
+          return
+        end
+        i = keys.length - 1
+        while i >= n
+          queue.unshift(keys[i])
+          i -= 1
+        end
+        head = keys[0, n]
+        dispatch(state, lookup(state, head).value, head, queue)
+      end
+
+      # The length of the longest proper prefix of the keys that is bound,
+      # 0 when none is.
+      #: (Domain::EditorState, Array[Integer]) -> Integer
+      def bound_prefix(state, keys)
+        n = keys.length - 1
+        while n > 0
+          return n unless lookup(state, keys[0, n]).value.nil?
+          n -= 1
+        end
+        0
       end
 
       # Backspace over a waiting prefix that binds no <BS> after it: the
@@ -331,18 +398,11 @@ module Carat
         input.pending_keys.empty? ? :handled : :waiting
       end
 
-      # Whether the key is bound in the completion layer, which answers
-      # first while the popup shows; only single keys bind there.
-      #: (Integer) -> bool
-      def completion_key?(code)
-        @keymap.lookup(Domain::Mode::COMPLETION, [code]).kind == :match
-      end
-
-      # Runs the completion layer's binding of the key.
-      #: (Domain::EditorState, Integer, Array[Integer]) -> Symbol
-      def complete(state, code, queue)
-        keys = [code]
-        dispatch(state, @keymap.lookup(Domain::Mode::COMPLETION, keys).value, keys, queue)
+      # Runs the completion layer's binding of the key, the match step
+      # found for it (only single keys bind there).
+      #: (Domain::EditorState, Domain::KeymapMatch, Array[Integer], Array[Integer]) -> Symbol
+      def complete(state, layer, keys, queue)
+        dispatch(state, layer.value, keys, queue)
         :handled
       end
 
@@ -448,7 +508,8 @@ module Carat
             if mode == Domain::Mode::INSERT
               report(state, @insert_text.call(state, text))
               @show_completion.call(state, true)
-              @request_signature.call(state) if code == 40 || code == 44
+              @refreshed = true
+              @request_signature.call(state) if code == Domain::Key::OPEN_PAREN || code == Domain::Key::COMMA
             else
               @command_line.call(state, text)
             end

@@ -186,6 +186,20 @@ module EditorNormalTest
     h.type("q")
     t.assert_equal("✖ E223: Recursive mapping", h.message_row, "a self-referencing remap stops")
 
+    # Scenario "Waiting keys come before a paste".
+    # The keys waiting when a paste begins are resolved before its first
+    # character, so the text does not come before them: with jk bound in
+    # insert mode, j typed and then "x" pasted, j is inserted first.
+    files = Carat::Doubles::MemoryFiles.new
+    files.put("a.txt", "\n")
+    h = Carat::Doubles::EditorHarness.new(files: files, config: Carat::Doubles::FixedConfig.with_user("keymap.insert jk mode.normal\n"), rows: 10, cols: 40, plugins: [])
+    h.open("a.txt")
+    h.type("ij")
+    h.raw("\e[200~x\e[201~")
+    t.assert_equal([["jx"], false, :insert], [h.lines, h.assembly.input.pending?, h.mode], "paste: the keys waiting are inserted before the pasted text")
+    h.wait
+    t.assert_equal(["jx"], h.lines, "paste: nothing is inserted after the paste when the wait ends")
+
     t.finish
   end
 end

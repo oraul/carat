@@ -49,6 +49,35 @@ module DomainBufferListTest
     lines
   end
 
+  # The paths in the list and whether the buffer left is still listed after
+  # hand_tab(left, target) with the window on the buffer at places[2] of the
+  # pool of a, b, c, a scratch buffer, an unlisted d, and e, which is in no
+  # list; places is [left, target, shown].
+  def self.handed(places)
+    w = lists_over(buffer_named("a.txt"))
+    list = w.buffers
+    list.add(buffer_named("b.txt"))
+    list.add(buffer_named("c.txt"))
+    scratch = D::Buffer.new(lines: ["l"], path: nil, line_ending: "\n")
+    scratch.owner = "hello"
+    list.add(scratch)
+    unlisted = buffer_named("d.txt")
+    list.add(unlisted)
+    unlisted.listed = false
+    pool = [list.buffer_at(0), list.buffer_at(1), list.buffer_at(2), scratch, unlisted, buffer_named("e.txt")]
+    list.load(pool[places[2]])
+    left = pool[places[0]]
+    list.hand_tab(left, pool[places[1]])
+    paths = [""]
+    paths.clear
+    i = 0
+    while i < list.count
+      paths << list.buffer_at(i).path_text
+      i += 1
+    end
+    [paths, left.listed]
+  end
+
   def self.main
     t = Carat::Testing.new("domain_buffer_list")
 
@@ -73,7 +102,7 @@ module DomainBufferListTest
     list.release(two)
     t.assert_equal(3, list.count, "a modified unshown buffer stays hidden")
     t.assert_true(list.hidden_modified.equal?(two), "it is the hidden modified buffer")
-    t.assert_true(list.any_modified?, "the list has a modified buffer")
+    t.assert_true(!list.modified_buffer.nil?, "the list has a modified buffer")
     list.release(a)
     t.assert_equal(3, list.count, "a shown buffer stays")
     b = buffer_named("b.txt")
@@ -132,7 +161,10 @@ module DomainBufferListTest
       ["0 stays on a file buffer", [0, 0], 0],
       ["0 from a scratch buffer goes to the next file buffer", [1, 0], 2],
       ["a count wraps past the end", [0, 4], 2],
-      ["back two", [3, -2], 0]
+      ["back two", [3, -2], 0],
+      ["back from a scratch buffer goes to the file buffer before it", [1, -1], 0],
+      ["two forward from a scratch buffer", [1, 2], 3],
+      ["three back from a scratch buffer wraps", [1, -3], 2]
     ]) { |input| list.index_of(step(list, ints(input)[0], ints(input)[1])) }
     t.assert_equal([3, 2, 2], [list.index_of(list.replacement_for(b)), list.index_of(list.replacement_for(c)), list.index_of(list.replacement_for(scratch))], "the replacement is the next file buffer, or the one before it for the last")
     w = lists_over(scratch)
@@ -147,12 +179,12 @@ module DomainBufferListTest
     c = buffer_named("c.txt")
     list.add(b)
     list.add(c)
-    t.assert_true(list.first_unsaved(false).nil?, "nothing unsaved")
+    t.assert_true(list.first_unsaved.nil?, "nothing unsaved")
     c.set_lines(0, 1, ["z"])
     b.set_lines(0, 1, ["z"])
-    t.assert_true(list.first_unsaved(false).equal?(b), "a hidden buffer in list order")
+    t.assert_true(list.first_unsaved.equal?(b), "a hidden buffer in list order")
     a.set_lines(0, 1, ["z"])
-    t.assert_equal([true, true], [list.first_unsaved(false).equal?(a), list.first_unsaved(true).equal?(b)], "the current buffer first, and only the hidden ones when asked")
+    t.assert_equal([true, true], [list.first_unsaved.equal?(a), list.hidden_modified.equal?(b)], "first_unsaved puts the current buffer first, hidden_modified is the hidden ones")
     list.bring(c)
     t.assert_true(w.state.buffer.equal?(c), "bringing a hidden buffer shows it in the current window")
 
@@ -165,9 +197,9 @@ module DomainBufferListTest
     scratch.title = "list"
     list.add(scratch)
     scratch.set_lines(0, 1, ["m"])
-    t.assert_equal([true, false, true], [scratch.modified?, list.any_modified?, list.hidden_modified.nil?], "a changed scratch buffer is not unsaved work")
-    t.assert_equal(2, list.number_of(scratch), "number_of is the list position from 1")
-    t.assert_equal(0, list.number_of(D::Buffer.new(lines: ["q"], path: nil, line_ending: "\n")), "an unlisted buffer has number 0")
+    t.assert_equal([true, true, true], [scratch.modified?, list.modified_buffer.nil?, list.hidden_modified.nil?], "a changed scratch buffer is not unsaved work")
+    t.assert_equal(1, list.index_of(scratch), "index_of is the list position from 0")
+    t.assert_equal(-1, list.index_of(D::Buffer.new(lines: ["q"], path: nil, line_ending: "\n")), "an unlisted buffer has no position")
     t.assert_equal(true, list.scratch_for("hello", "list").equal?(scratch), "scratch_for finds the plugin's buffer by title")
     t.assert_equal(true, list.scratch_for("hello", "nope").nil?, "scratch_for answers nil for another title")
     list.release(scratch)
@@ -266,6 +298,27 @@ module DomainBufferListTest
     end
     lists.buffers.restore_recent(kept)
     t.assert_equal([100, "a.rb", "/old/f98.rb"], [lists.buffers.recent.length, lists.buffers.recent[0].to_s, lists.buffers.recent[99].to_s], "the restored paths stop at the limit, this run's file first")
+
+    # hand_tab: the target takes the tab of the buffer a jump left, at its
+    # place in the list, and the buffer left goes unlisted; each guard
+    # leaves the list as it was. The list is a.txt, b.txt, c.txt, a plugin's
+    # scratch buffer, and d.txt, which a jump left unlisted; e.txt is in no
+    # list. Rows are [label, [the index of the buffer left, of the target,
+    # of the buffer the window shows], [the paths after, whether the buffer
+    # left is listed]].
+    t.cases([
+      ["the target takes the place of the buffer left, which goes after it", [0, 2, 2], [["c.txt", "a.txt", "b.txt", "", "d.txt"], false]],
+      ["a target before the buffer left keeps its place before it", [2, 0, 0], [["b.txt", "a.txt", "c.txt", "", "d.txt"], false]],
+      ["a buffer left that is the target changes nothing", [1, 1, 1], [["a.txt", "b.txt", "c.txt", "", "d.txt"], true]],
+      ["a buffer left that a window still shows changes nothing", [1, 2, 1], [["a.txt", "b.txt", "c.txt", "", "d.txt"], true]],
+      ["a scratch target changes nothing", [0, 3, 1], [["a.txt", "b.txt", "c.txt", "", "d.txt"], true]],
+      ["a buffer left with no tab changes nothing", [4, 2, 2], [["a.txt", "b.txt", "c.txt", "", "d.txt"], false]],
+      ["a buffer left that is not in the list changes nothing", [5, 2, 2], [["a.txt", "b.txt", "c.txt", "", "d.txt"], true]],
+      ["a target that is not in the list changes nothing", [0, 5, 2], [["a.txt", "b.txt", "c.txt", "", "d.txt"], true]]
+    ]) do |input|
+      handed(ints(input))
+    end
+
     t.finish
   end
 end

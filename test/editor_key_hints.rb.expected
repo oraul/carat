@@ -46,4 +46,5 @@ ok   a prefix that is also bound shows no hints and timeoutlen resolves it
 ok   a delay out of range is reported
 ok   the delay stays the default
 ok   a group line without a name is reported
-editor_key_hints: 48 passed, 0 failed
+ok   removing a plugin drops the group names it gave and keeps the configuration's
+editor_key_hints: 49 passed, 0 failed

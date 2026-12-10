@@ -6,7 +6,7 @@ Carat is a terminal IDE written in Ruby with Neovim's editing model: modal editi
 
 Carat feels like Neovim to the hands and is an IDE rather than only an editor: highlighting, diagnostics, go-to-definition, completion, formatting, a file explorer, and a fuzzy finder, with Ruby first. It is plain Ruby, readable, with no native extension and no metaprogramming trick.
 
-Non-goals: Vimscript or Lua (configuration is `.caratrc` lines of `scope.name value`); loading Ruby source at run time (no `require` of a user file, plugins being compiled in or run as processes); byte-for-byte Neovim parity (where Neovim behavior is obscure, Carat picks the simple, documented behavior and records it in a spec); a GUI front end; and Ractor, which has no runtime in Spinel at 13ec4862 (only builtin method-table names, no `Ractor.new`, no test) and which CRuby 4.0 still marks experimental. Async work runs behind the async port, threads and queues carry the language servers, and a Ractor adapter may come behind the same port.
+Non-goals: Vimscript or Lua (configuration is `.caratrc` lines of `scope.name value`); loading Ruby source at run time (no `require` of a user file, plugins being compiled in or run as processes); byte-for-byte Neovim parity (where Neovim behavior is obscure, Carat picks the simple, documented behavior and records it in a spec); a GUI front end; and Ractor, which has no runtime in Spinel at 13ec4862 (only builtin method-table names, no `Ractor.new`, no test) and which CRuby 4.0 still marks experimental. Async work runs behind the async port, threads and queues carry the language servers.
 
 - review: deep modules (Ousterhout): a module's interface is much simpler than the work it hides, so a class or port earns its interface by the complexity it absorbs; a constructor or interface that widens with every feature is a shallow-module smell (`openspec/changes/archive/2026-11-15-architecture-review/design.md`).
 - review: no broken windows (The Pragmatic Programmer): a defect, shortcut, or rule break found is fixed in the change that finds it when it is in that change's lines, or else queued at once, never left to spread.
@@ -40,13 +40,14 @@ The rank is the one of `test/lint.rb`. Entities know nothing outside themselves.
 
 ## Entities
 
-Pure Ruby objects with no I/O: the editor's state and the rules of modal editing. They are text, positions, ranges, cursors, selections, registers, the undo history, options, keys and keymaps, the command grammar, motions and operators, windows and layouts, the frame the presenters share, themes, and the JSON library the gateways use.
+Pure Ruby objects with no I/O: the editor's state and the rules of modal editing. They are text, positions, ranges, cursors, selections, registers, the undo history, options, keys and keymaps, the command grammar, motions and operators, windows and layouts, floats, the frame the presenters share, themes, and the JSON library the gateways use.
 
 - review: entities do no I/O and name nothing outside the domain.
 - review: a position is a (row, col) pair in code point columns; display width is a presenter concern.
 - review: motions, text objects, and operators are pure functions of their inputs, one implementation serving cursor movement and operator ranges; the grammar produces a command value and never touches a buffer.
 - review: one owner per piece of state: the buffer list owns the buffers and the buffer feed, the tab list the tab pages and the window ids, a window its cursor, scroll, and selection; the editor state only aggregates, and the composition root hands each record to the holders that need it.
 - review: a constant or a rule several use cases share lives in the domain, unless it needs a port.
+- review: a float is a window with a placing spec, kept in its tab page's drawing order and never in the layout tree; the frame presenter paints floats last, over the windows and bars, in the `FLOAT_LAYER` group layer, so an overlay is a float, not a new painting path.
 - review: the frame is a view model of flat integer arrays with no terminal knowledge, which keeps cell reads unboxed under Spinel.
 - review: `Carat::Json` lives with the entities because use cases and adapters both need it and it has no I/O; the configuration is not JSON.
 
@@ -80,7 +81,7 @@ Each use case is one class named by a verb phrase for one operation. Use cases o
 - lint-checked: a concern holds behavior only: a module under `<layer>/concerns/` with no instance variables, constructor, `extend`, `included` hook, or `define_method`, its methods `# @rbs skip`, its readers listed at its top.
 - review: each real operation with its own inputs is a use case (`u` is `UndoStep`, `:undo N` is `UndoToState`); variants of one operation go through the one `call` as a symbol, a flag, or a small `Data` request.
 - review: input ports live in `use_cases/`: the action handlers and the ex handlers are how the core reaches use cases, one handler class per feature with a `register` class method taking the feature's use cases as keywords; handlers, tables, the command runner, outcomes, and requests are not use cases.
-- review: logic several use cases share moves into the domain, unless it needs a port, and then it stays a use case the others call.
+- review: logic several use cases share that needs a port stays a use case the others call.
 - review: the plugin host under `use_cases/plugins/` is host infrastructure and a recorded exception: the one-call rule skips that directory until it moves behind a port to `adapters/plugins/` (`docs/backlog/`); every call into a plugin goes through the guarded concern.
 - review: a port reporting no service yields an empty response and a message, never an error.
 
@@ -96,13 +97,13 @@ Ports are the interfaces use cases depend on, each a Ruby class whose methods ra
 
 | Port | Methods | Driver | Test double |
 | --- | --- | --- | --- |
-| `TerminalPort` | `size`, `read_key(timeout)`, `write(bytes)`, `colors`, `no_color?`, `background`, `enter`, `leave` | `AnsiTerminal`, which reads `COLORTERM` and `TERM` for `colors` and `NO_COLOR` for `no_color?` once | `FakeTerminal` with scripted keys, captured output, 256 colors, a `no_color` writer (default false) |
+| `TerminalPort` | `size`, `read_key(timeout)`, `write(bytes)`, `colors`, `no_color?`, `background`, `enter`, `leave` | `AnsiTerminal`, which reads `COLORTERM` and `TERM` for `colors` and `NO_COLOR` for `no_color?` once, and asks OSC 11 at its first read for `background` | `FakeTerminal` with scripted keys, captured output, 256 colors, a `no_color` writer (default false), `background` unknown until a test answers |
 | `ClockPort` | `now`, `sleep(seconds)` | monotonic clock | manual clock |
 | `FilePort` | `read(path, limit)` (a regular file of at most `limit` bytes, non-blocking), `read_no_link(path, limit)` (no link), `write(path, text)`, `create(path)` (exclusive, no link), `create_within(root, dir, name, directory)` (in a held `dir`), `create_private(path, text)` (0600), `exist?`, `list(dir)`, `list_first(dir, limit)`, `stat(path)` (a `PathInfo`, `PathInfo.missing` for nothing there), `real_path(path)` (no links), `mkdir(path)`, `mkdir_private(path)` (0700), `rename(from, to)`, `delete(path)` (a file or empty directory), `cwd`, `home` (`""` for none; `DiskFiles` reads `HOME`) | `DiskFiles` | `MemoryFiles` |
 | `ConfigPort` | `load` returning the `Domain::Config` of every configuration file in load order, each line carrying its file and line number | `RcConfigGateway` | `FixedConfig`, the shipped defaults with lines a test gives |
 | `SignalPort` | `install`, `terminated?`, `resized?`, `acknowledge_resize` | `Signals` | `ManualSignals`, which a test trips |
 | `LanguageServicePort` | `poll(state)` when idle, `start(state)`, `restart(state)`, `saved(buffer)`, `waiting?`, `stop` | `JsonRpcLanguageGateway` | `FakeLanguageServices` |
-| `CompletionPort` | `ready?`, `candidates`, `documentation`, `request`, never waits | `ServerCompletions` | `FixedCompletions` |
+| `CompletionPort` | `ready?`, `candidates`, `documentation`, `shared_request`, never waits | `ServerCompletions` | `FixedCompletions` |
 | `ProcessPort` | `spawn(argv)` returning a handle (0 if none), `write(handle, bytes)`, `stop(handle)`; output on the queue; one-shot `capture(argv, environment)`, `timed_out?`, `installed?(name)` (an executable file on an absolute PATH entry), `begin_capture`, `end_capture`, `begin_job`, `job_status`, `end_job` | `ProcessRunner` | `FakeProcesses` |
 | `AsyncPort` | `submit(task)`, `cancel(id)`, `running`, `pass`, `wait_readable(io)`, `read_all(io)`, `read_within(io, limit, seconds)`, `sleep(seconds)`, `tick(timeout)`, `take_applied`, `overrun` | `FiberRunner` | `ManualAsync` |
 | `ContainerPort` | `list(listener)`, `start(id, listener)`, `stop(id, listener)`, `restart(id, listener)`, `logs(id, listener)`, each a task on the async port answering plain values to the listener and the task's id (0 for a request refused before any task) | `CommandContainers` | `FakeContainers` over the manual async port |
@@ -163,7 +164,7 @@ Carat is built, tested, and shipped with Spinel, an ahead-of-time Ruby-to-C comp
 - lint-checked: standard library only, and only the parts Spinel bundles: no gems, no `json` library (Carat ships `Carat::Json`), no `minitest` (tests use `Carat::Testing`).
 - lint-checked: no `IO.popen`, `eval`, `instance_eval`, `class_eval`, `method_missing`, `define_method`, computed instance variable or constant access, and no `Ractor`, which has no runtime in Spinel at 13ec4862; child processes use `Process.spawn` with `IO.pipe`, or `Open3`.
 - review: no computed `send`, no custom `hash` or `eql?` on hash keys, no arrays as keys; string literals are frozen and line arrays hold only strings; every instance variable is assigned in `initialize`; `require_relative` is inlined, so the require graph is the module graph; only UTF-8 and binary encodings exist.
-- review: `STDIN.raw { }` holds a single call; signal handlers set a flag only, and `SIGINT` and `SIGTERM` are trapped before the first thread.
+- review: `SIGINT` and `SIGTERM` are trapped before the first thread.
 - review: threads, checked at 13ec4862, run in parallel with no global lock on an M:N scheduler with work stealing and preemption, and share state only through `Mutex` or `Queue`; the editor core starts none, its waiting work running as fibers on the fiber runner of the async port (Concurrency).
 - lint-checked: immutable values are `Data` subclasses and mutable records `Struct` subclasses with `keyword_init: true`, in the subclass form and built with keywords; behavior classes are plain classes.
 - lint-checked: every method and attribute carries an inline RBS signature in Spinel's comment form, trusted unverified, with required parameters only.
@@ -186,8 +187,8 @@ One editor thread runs everything that touches the editor state; work that waits
 | Architecture | Clean Architecture, the dependency rule | Layered MVC | Entities and use cases are testable with no terminal |
 | Configuration | `.caratrc` lines, defaults embedded; one format for files, manifests, and the plugin list | JSON, a Ruby file, bindings in code | Easy to diff, reports problems by file and line, one parser |
 | JSON | Own reader and writer, for JSON-RPC | stdlib `json`, a gem | Spinel bundles no JSON library |
-| Concurrency | One editor thread; async work behind the async port, whose first adapter is a cooperative fiber runner on `IO.select`; reader and writer threads per server with a queue between, plus the escalate and `Process.detach` threads of the process runner | A thread adapter or a Ractor adapter first; one thread | At 13ec4862 Ractor has no runtime in Spinel and `Fiber.scheduler` is always nil, blocking IO and sleep parking the green thread on its M:N scheduler, so the runner is Carat's own; a thread adapter or a Ractor adapter is allowed later behind the same port |
-| Child processes | `Process.spawn` with `IO.pipe`, `Open3` for one-shot tools | `IO.popen` | Spinel refuses `IO.popen` |
+| Concurrency | One editor thread; async work behind the async port, whose first adapter is a cooperative fiber runner on `IO.select`; reader and writer threads per server with a queue between, plus the escalate and `Process.detach` threads of the process runner | A thread adapter or a Ractor adapter first; one thread | At 13ec4862 Ractor has no runtime in Spinel and `Fiber.scheduler` is always nil, blocking IO and sleep parking the green thread on its M:N scheduler, so the runner is Carat's own |
+| Child processes | `Process.spawn` with `IO.pipe`; the process port's `capture` for one-shot tools | `IO.popen` | Spinel refuses `IO.popen` |
 | Text storage | Line strings behind five primitives and one in-place splice | Rope, piece table | Simplest for the target sizes |
 | Commands | The grammar produces a value, a use case executes | Handlers mutating state while parsing | The dot register, macros, and tests stay simple |
 | Rendering | Two flat integer frames painted in turn, only changed runs written | A frame of cell objects, every row diffed | Tens of microseconds and a few dozen allocations per key |

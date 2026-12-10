@@ -1,0 +1,7 @@
+ok   an asked candidate is no more to resolve and is the one in flight
+ok   another candidate is still to resolve
+ok   a candidate out of the answer is not asked
+ok   a resolved text is held and marked arrived
+ok   an empty resolved text is held for good and marks nothing arrived
+ok   a text for a candidate out of the answer is dropped
+domain_completion_docs: 6 passed, 0 failed

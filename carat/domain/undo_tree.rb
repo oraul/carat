@@ -106,14 +106,6 @@ module Carat
         parents[seq - base]
       end
 
-      # The child Ctrl-R follows from a state or the root, -1 for none.
-      #: (Integer) -> Integer
-      def head_of(seq)
-        return root_head if seq == root
-        i = slot(seq)
-        i < 0 ? -1 : heads[i]
-      end
-
       # The changes from the original text to the state.
       #: (Integer) -> Integer
       def depth_of(seq)
@@ -172,12 +164,6 @@ module Carat
       #: () -> Integer
       def undo_seq
         current == root ? -1 : current
-      end
-
-      # The state Ctrl-R would redo, -1 when there is none.
-      #: () -> Integer
-      def redo_seq
-        head_of(current)
       end
 
       # Moves to the parent of the current state and returns the
@@ -345,6 +331,14 @@ module Carat
       end
 
       private
+
+      # The child Ctrl-R follows from a state or the root, -1 for none.
+      #: (Integer) -> Integer
+      def head_of(seq)
+        return root_head if seq == root
+        i = slot(seq)
+        i < 0 ? -1 : heads[i]
+      end
 
       #: (Integer, Integer) -> void
       def set_head(seq, child)

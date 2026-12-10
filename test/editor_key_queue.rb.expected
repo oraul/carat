@@ -5,4 +5,5 @@ ok   a timeout queues its sequence
 ok   a timeout's sequence queues another sequence
 ok   a sequence of the completion layer is queued
 ok   a sequence of the completion layer runs before the keys after it
-editor_key_queue: 7 passed, 0 failed
+ok   a timeout at keys that bind nothing fires the bound prefix, the popup it closes is followed, and the key after it is replayed
+editor_key_queue: 8 passed, 0 failed

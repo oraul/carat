@@ -176,7 +176,7 @@ module DomainKeymapTest
     owned = D::Keymap.new
     owned.add_lines(["keymap.normal <leader>pp plugin.probe.go", "keymap.normal <leader>pq plugin.probe.quit"], " ", "probe")
     owned.add_lines(["keymap.normal <leader>pp plugin.other.go", "keymap.normal <leader>oo plugin.other.go"], " ", "other")
-    t.assert_equal([["normal.<leader>pp is already bound by plugin probe"], "plugin.probe.go", "probe"], [owned.conflicts, owned.lookup(:normal, codes("<leader>pp")).value, owned.holder_of(:normal, codes("<leader>pp"))], "a second plugin's binding of held keys is refused and recorded")
+    t.assert_equal([["normal.<leader>pp is already bound by plugin probe"], "plugin.probe.go"], [owned.conflicts, owned.lookup(:normal, codes("<leader>pp")).value], "a second plugin's binding of held keys is refused and recorded")
     owned.remove_owner("probe")
     t.assert_equal([:none, :none, :match], [owned.lookup(:normal, codes("<leader>pp")).kind, owned.lookup(:normal, codes("<leader>p")).kind, owned.lookup(:normal, codes("<leader>oo")).kind], "removing an owner drops its bindings and the prefixes left empty, and keeps the others")
     owned.add_lines(["keymap.normal <leader>oo cursor.down"], " ", "")
@@ -197,18 +197,32 @@ module DomainKeymapTest
     ], checked_config.report, "checked loading reports unknown actions and malformed keys with the file and line")
     t.assert_equal([:match, :none, :match], [checked.lookup(:normal, codes("j")).kind, checked.lookup(:normal, codes("zq")).kind, checked.lookup(:normal, codes("zz")).kind], "the refused binding is not added and the others are")
 
+    # Scenario "A two-key completion line is reported".
+    # The completion layer answers a single key (HandleKey looks the key up
+    # alone), so a keymap.completion line of several keys is reported with
+    # its file and line and left out; a single key goes in.
+    popup = D::Keymap.new
+    popup_known = D::Keymap.no_actions
+    popup_known["completion.next"] = true
+    popup_config = project("keymap.completion <C-j> completion.next\nkeymap.completion ab completion.next\nkeymap.completion <C-j><C-k> completion.next\n")
+    popup.add_checked(popup_config, popup_known)
+    t.assert_equal([".caratrc:2: a completion binding takes one key", ".caratrc:3: a completion binding takes one key"], popup_config.report, "checked loading reports a keymap.completion line of several keys with the file and line")
+    t.assert_equal([:match, :none, :none], [popup.lookup(:completion, codes("<C-j>")).kind, popup.lookup(:completion, codes("a")).kind, popup.lookup(:completion, codes("<C-j>")[0, 1] + codes("<C-k>")).kind], "the single key is bound, the several-key lines are not, and no key is left a prefix")
+
     # keymap.pick lines bind in normal mode of a pick list's buffer only:
     # the defaults give Enter to definition.choose there and leave the
     # editor's Enter alone; a later line wins, none unbinds, and a bad
     # line is reported by checked loading and left out of both.
-    pick = D::Keymap.pick_from(config)
+    pick = D::Keymap.new
+    pick.add_scoped(config, D::Keymap::PICK, bound_actions(config))
     t.assert_equal([[:match, "definition.choose"], false], [[pick.lookup(:normal, codes("<CR>")).kind, pick.lookup(:normal, codes("<CR>")).value], keymap.lookup(:normal, codes("<CR>")).value == "definition.choose"], "keymap.pick binds Enter in the pick list's keymap and not in the editor's")
     pick_config = project("keymap.pick <CR> none\nkeymap.pick o definition.choose\nkeymap.pick <leader>x definition.choose\nkeymap.pick zq foo.bar\nkeymap.pick <Nope> definition.choose\n")
     pick_known = D::Keymap.no_actions
     pick_known["definition.choose"] = true
     pick_checked = D::Keymap.new
     pick_checked.add_checked(pick_config, pick_known)
-    rebound = D::Keymap.pick_from(pick_config)
+    rebound = D::Keymap.new
+    rebound.add_scoped(pick_config, D::Keymap::PICK, pick_known)
     t.assert_equal([".caratrc:4: unknown action foo.bar", ".caratrc:5: unknown key <Nope>"], pick_config.report, "checked loading reports a bad keymap.pick line with the file and line")
     t.assert_equal([:none, :match, :match, :none], [rebound.lookup(:normal, codes("<CR>")).kind, rebound.lookup(:normal, codes("o")).kind, rebound.lookup(:normal, codes(" x")).kind, pick_checked.lookup(:normal, codes("o")).kind], "keymap.pick rebinds and unbinds with the leader, and never binds in an editor mode")
 

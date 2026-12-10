@@ -325,6 +325,19 @@ module EditorKeyHintsTest
     h = session("keymap.group <leader>w", 24, "", 0)
     t.assert_equal(".caratrc:1: keymap.group takes keys and a name", h.assembly.config_errors[0].to_s, "a group line without a name is reported")
 
+    # Scenario "A disabled plugin's group name is gone".
+    # A group name a plugin gave goes with the plugin: remove_owner drops
+    # it, a name the configuration gave stays, and a prefix both named
+    # keeps the configuration's.
+    plugin_groups = Carat::Domain::Keymap.new
+    plugin_groups.add_lines(["keymap.group <leader>x extras", "keymap.group <leader>y more", "keymap.normal <leader>xa plugin.probe.go"], " ", "probe")
+    plugin_groups.add_lines(["keymap.group <leader>y mine"], " ", "")
+    prefix_x = Carat::Domain::KeyNotation.parse("<leader>x", " ").codes
+    prefix_y = Carat::Domain::KeyNotation.parse("<leader>y", " ").codes
+    before = [plugin_groups.group_of(:normal, prefix_x), plugin_groups.group_of(:normal, prefix_y)]
+    plugin_groups.remove_owner("probe")
+    t.assert_equal([["extras", "mine"], ["", "mine"]], [before, [plugin_groups.group_of(:normal, prefix_x), plugin_groups.group_of(:normal, prefix_y)]], "removing a plugin drops the group names it gave and keeps the configuration's")
+
     t.finish
   end
 end

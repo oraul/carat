@@ -1,12 +1,14 @@
 # Carat command map.
 #
-# Every target is a thin wrapper over spin, Spinel's project tool, or over
-# OpenSpec. Nothing is built here directly; see docs/architecture.md.
+# Every target is a thin wrapper over spin, spinel, OpenSpec, or a script under
+# tools/. Nothing is built here directly; see docs/architecture.md.
 # Run `make help` for the list.
 
 # Everything make toolchain fetches or installs lives under tmp/, which git
-# ignores and make toolchain-clean removes. Both locations can still be
-# overridden on the command line. The two directories are hidden because spin
+# ignores, in two locations, SPINEL_SRC and PREFIX, which make
+# toolchain-clean removes and nothing else of tmp/, where the worktrees of
+# the deliveries live. Both can still be overridden on the command line. The
+# two default directories are hidden because spin
 # treats every visible directory under the repository as part of the project:
 # it would report Spinel's C sources as undeclared and feed the .rbs sidecars
 # in Spinel's tests to the compiler, which fails on them. spin skips hidden
@@ -16,7 +18,7 @@ SPINEL_REPO ?= matz/spinel
 # The exact Spinel commit this project builds with. Bump it deliberately, in
 # its own pull request, after make check passes with the new commit, and
 # regenerate tools/spinel/spinel_rt_responds_generated.h in that same pull
-# request (see the toolchain target).
+# request (see the spinel-header target).
 SPINEL_REF  ?= 13ec4862e649cb93f58a39ba544812982b5f367f
 PREFIX      ?= $(CURDIR)/tmp/.toolchain
 FILE       ?= README.md
@@ -26,13 +28,13 @@ FILE       ?= README.md
 # (no Transaction for a motion, no copy of the bytes of a read), so the
 # budget is 24.
 ALLOC_BUDGET ?= 24
-# The most objects one key of the float, finder, palette, and reading
-# scenarios may allocate, as name:maximum pairs: each is about 1.6 times its
-# figure at the commit that set it (21.0, 383.0, 287.5, grep 684.0, reading
-# 21.8), so a doubled figure
-# fails; the finder's is one above its figure, since the rows it styles
-# must not cost more than main's.
-PICKER_BUDGETS ?= lh-float:34 finder:384 palette:450 grep:1100 reading:35
+# The most objects one key of the float, finder, palette, grep, reading, and
+# command-line popup scenarios may allocate, as name:maximum pairs: each is
+# about 1.6 times its figure at the commit that set it (21.0, 383.0, 287.5,
+# grep 684.0, reading 21.8, cmdline-tab 79.5), so a doubled figure fails;
+# the finder's is one above its figure, since the rows it styles must not
+# cost more than main's.
+SCENARIO_BUDGETS ?= lh-float:34 finder:384 palette:450 grep:1100 reading:35 cmdline-tab:128
 # The test runner: every test program under test/ in one Spinel program,
 # compiled once into TEST_BIN and run once per test (test/runner/run_all.rb
 # and tools/run_tests.sh). Each test program used to be its own compile of
@@ -82,8 +84,9 @@ T          ?=
 DIAGNOSE_SKIP ?= behavior
 # A Spinel warning fails every target that compiles with Spinel
 # (tools/spinel_warnings.sh): dev-build, test-build, and bench-budget
-# check the report they write; test-one, bench, and types keep Spinel's
-# standard error beside their output (ONE_DIR, BENCH_KEYS, TYPES_RBS);
+# check the report they write; test-one, bench, and types run the compile
+# through its run mode, which streams Spinel's standard error and keeps it
+# beside their output (ONE_DIR, BENCH_KEYS, TYPES_RBS);
 # build and gen-config keep spin's in BUILD_LOG and GEN_CONFIG_LOG and,
 # on a warning, remove the binaries spin wrote (BUILD_BINS, GEN_CONFIG_BIN),
 # since spin compiles nothing while a binary is newer than its sources and
@@ -91,14 +94,22 @@ DIAGNOSE_SKIP ?= behavior
 # diagnose and diagnose-one run spinel-doctor with the script as its
 # compiler, which collects the warnings of every root in DIAGNOSE_LOG.
 SPINEL_WARNINGS := sh tools/spinel_warnings.sh check
+SPINEL_RUN := sh tools/spinel_warnings.sh run
 BUILD_LOG    ?= build/release.log
 DIAGNOSE_LOG ?= build/diagnose/warnings.log
 GEN_CONFIG_LOG ?= build/gen-config.log
-BUILD_BINS   ?= build/bin/carat build/bin/carat-gen-config
+# every bin/*.rb, as spin build compiles them, so a new program has its
+# binary removed on a warning too
+BUILD_BINS   ?= $(patsubst bin/%.rb,build/bin/%,$(wildcard bin/*.rb))
 GEN_CONFIG_BIN ?= build/bin/carat-gen-config
 ONE_DIR      := build/test-one
+# The compiled test of make test-one, which T names.
+ONE_BIN       = $(ONE_DIR)/$(basename $(notdir $(T)))
 BENCH_KEYS   := build/bench/keys
-TYPES_RBS    := build/carat.rbs
+# make types writes its signatures into a hidden directory, which spin does
+# not scan: a file under build/ would be read by every later compile, which
+# fails on its doubled namespace separators.
+TYPES_RBS    := tmp/.types/carat.rbs
 # The analysis budget (tools/analysis_budget.sh): the most re-narrowing
 # rounds Spinel's analysis of a compile root may take, which fails, and
 # the analysis milliseconds above which it only warns, since time depends
@@ -115,6 +126,18 @@ ANALYSIS_MS     ?= 45000
 # compiled, and the C compile's wall time, so a log shows how much of the
 # compile cache a build reused.
 UNIT_SUMMARY := awk '/^spinel-timing: phase=analysis / { a = $$3 } /^spinel-timing: phase=cc_compile / { sub(/^spinel-timing: phase=cc_compile /, ""); print "analysis " a ", C compile " $$0; exit }'
+# The timed development compile of dev-build, test-build, and bench-budget:
+# $(call dev_compile,LABEL,ROOT,OUTPUT,FAILURE) compiles ROOT with DEV_FLAGS
+# into OUTPUT, with Spinel's phase report in OUTPUT.timing, fails with
+# "LABEL: FAILURE" or on a warning (tools/spinel_warnings.sh), and prints
+# the unit summary.
+define dev_compile
+	@mkdir -p $(dir $(3))
+	@rm -f $(3)
+	@echo "spinel $(2) $(DEV_FLAGS) -o $(3)"
+	@SP_TIMING=1 $(SPINEL_RUN) $(1) $(3).timing "$(4)" -- spinel $$(spin flags) $(2) $(DEV_FLAGS) -o $(3)
+	@$(UNIT_SUMMARY) $(3).timing
+endef
 # The canonical stage list: make check runs it in order, and CI runs the
 # same targets but two: diagnose, a second analysis of every root, about a
 # minute, kept off pull requests, and gates, which need the branch's
@@ -134,7 +157,8 @@ CHECK_STAGES := doctor docs-lint build dev-build config-current test-build test-
 # (metrics and the builds it reads), and tools-test, which tests the tools,
 # agents, and workflow file of the delivery workflow (tools/ci_scope.sh counts those as
 # code for CI too). Every other stage runs once, in CI, on every pull
-# request, but build on main.
+# request, except build, which runs on a push to main
+# (.github/workflows/main.yml).
 FAST_STAGES := docs-lint dev-build test-build test-run diagnose bench-budget metrics tools-test gates
 # The measurement make metrics writes from the builds of dev-build,
 # test-build, and bench-budget (tools/metrics.sh), and the base make
@@ -187,15 +211,17 @@ SPINEL_HEADER_GEN := tools/spinel/gen_respond_to_tables.rb
 SPINEL_HEADER_BIN := build/spinel/gen_respond_to_tables
 
 # Fetches SPINEL_REF into SPINEL_SRC and checks it out (toolchain and
-# spinel-header).
+# spinel-header): a new repository here, on the one line that holds the
+# address of the clone, the URL the rules allow, then tools/spinel_checkout.sh,
+# which reads no global git configuration and refuses a risky key or a hook
+# in the shared checkout.
 define spinel_checkout
 	@if [ ! -d "$(SPINEL_SRC)/.git" ]; then \
 	  echo "Initializing Spinel checkout in $(SPINEL_SRC)"; \
 	  git init -q "$(SPINEL_SRC)"; \
 	  git -C "$(SPINEL_SRC)" remote add origin "https://github.com/$(SPINEL_REPO)"; \
 	fi
-	git -C "$(SPINEL_SRC)" fetch --depth 1 origin "$(SPINEL_REF)"
-	git -C "$(SPINEL_SRC)" checkout -q --detach FETCH_HEAD
+	sh tools/spinel_checkout.sh "$(SPINEL_SRC)" "$(SPINEL_REF)"
 endef
 
 ## toolchain: fetch the pinned Spinel commit SPINEL_REF into SPINEL_SRC (default tmp/.spinel), build it without Ruby, and install spinel, spin, and spinel-doctor under PREFIX (default tmp/.toolchain)
@@ -219,24 +245,31 @@ spinel-header:
 	mv "$(SPINEL_HEADER_BIN).h" "$(SPINEL_GENERATED_HEADER)"
 	@git diff --stat -- "$(SPINEL_GENERATED_HEADER)"
 
-## toolchain-clean: remove tmp/, the Spinel checkout and the installed toolchain
+## toolchain-clean: remove SPINEL_SRC and PREFIX, the Spinel checkout and the installed toolchain (default tmp/.spinel and tmp/.toolchain), and nothing else, so the worktrees under tmp/ stay; a directory not under this repository's tmp/ (or spelled with .., or as tmp/ itself with trailing slashes) is refused and nothing is removed
 toolchain-clean:
-	rm -rf tmp
+	@for dir in "$(SPINEL_SRC)" "$(PREFIX)"; do \
+	  bare=$$(printf '%s' "$$dir" | sed 's|//*$$||'); \
+	  case "$$bare" in \
+	    *..*) echo "toolchain-clean: $$dir has .., refusing to remove anything" >&2; exit 1 ;; \
+	    */.|*/./*) echo "toolchain-clean: $$dir has a . part, refusing to remove anything" >&2; exit 1 ;; \
+	    "$(CURDIR)/tmp/"?*) ;; \
+	    *) echo "toolchain-clean: $$dir is not under $(CURDIR)/tmp, refusing to remove anything" >&2; exit 1 ;; \
+	  esac; \
+	done; \
+	rm -rf "$(SPINEL_SRC)" "$(PREFIX)"
 
-## spinel-rev: print the Spinel commit the build is pinned to (resolving a branch or tag name through the remote), used as the CI cache key
+## spinel-rev: print the Spinel commit the build is pinned to, which SPINEL_REF must be (40 hex digits), used as the CI cache key; anything else fails
 spinel-rev:
 	@if echo "$(SPINEL_REF)" | grep -qE '^[0-9a-f]{40}$$'; then \
 	  echo "$(SPINEL_REF)"; \
-	elif [ -d "$(SPINEL_SRC)/.git" ]; then \
-	  git -C "$(SPINEL_SRC)" ls-remote origin "$(SPINEL_REF)" | head -1 | cut -f1; \
 	else \
-	  echo "spinel-rev: SPINEL_REF=$(SPINEL_REF) is not a commit, and only the remote of the checkout make toolchain sets up can resolve it" >&2; exit 1; \
+	  echo "spinel-rev: SPINEL_REF=$(SPINEL_REF) is not a commit (40 hex digits)" >&2; exit 1; \
 	fi
 
-## doctor: check that spinel, spin, a C compiler, and node for OpenSpec are available, and that the ruby every target reaches is the refusing stub in tools/noruby, never a CRuby
+## doctor: check that spinel, spinel-doctor, spin, a C compiler, make, git, curl, and node for OpenSpec are available, and that the ruby every target reaches is the refusing stub in tools/noruby, never a CRuby
 doctor:
 	@ok=1; \
-	for tool in spinel spin cc node; do \
+	for tool in spinel spinel-doctor spin cc make git curl node; do \
 	  if command -v $$tool >/dev/null 2>&1; then echo "ok       $$tool: $$(command -v $$tool)"; \
 	  else echo "missing  $$tool"; ok=0; fi; \
 	done; \
@@ -271,12 +304,8 @@ no-cruby:
 
 ## build: compile every bin/*.rb into build/bin and print how to run the editor from anywhere
 build:
-	@mkdir -p $(dir $(BUILD_LOG))
 	@echo "spin build"
-	@spin build 2> $(BUILD_LOG); \
-	  status=$$?; cat $(BUILD_LOG) >&2; \
-	  if [ $$status -ne 0 ]; then echo "build: spin build failed" >&2; exit 1; fi; \
-	  $(SPINEL_WARNINGS) build $(BUILD_LOG) || { rm -f $(BUILD_BINS); exit 1; }
+	@$(SPINEL_RUN) build $(BUILD_LOG) "spin build failed" -- spin build || { rm -f $(BUILD_BINS); exit 1; }
 	@echo
 	@echo "Built $(CURDIR)/build/bin/carat"
 	@echo "To run it from anywhere, add an alias to your shell profile (~/.bashrc, ~/.zshrc, or ~/.config/fish/config.fish):"
@@ -286,14 +315,7 @@ build:
 
 ## dev-build: compile the editor bin/carat.rb with the development flags (-O TEST_OPT, --incremental) into build/dev/carat, the binary CI's smoke test runs on pull requests (make test-run CARAT_BIN=build/dev/carat); make build stays the release build
 dev-build:
-	@mkdir -p $(dir $(DEV_BIN))
-	@rm -f $(DEV_BIN)
-	@echo "spinel bin/carat.rb $(DEV_FLAGS) -o $(DEV_BIN)"
-	@SP_TIMING=1 spinel $$(spin flags) bin/carat.rb $(DEV_FLAGS) -o $(DEV_BIN) 2> $(DEV_BIN).timing; \
-	  status=$$?; grep -v '^spinel-timing' $(DEV_BIN).timing >&2; \
-	  if [ $$status -ne 0 ]; then echo "dev-build: bin/carat.rb did not compile" >&2; exit 1; fi; \
-	  $(SPINEL_WARNINGS) dev-build $(DEV_BIN).timing
-	@$(UNIT_SUMMARY) $(DEV_BIN).timing
+	$(call dev_compile,dev-build,bin/carat.rb,$(DEV_BIN),bin/carat.rb did not compile)
 	sh tools/analysis_budget.sh --check $(ANALYSIS_ROUNDS) $(ANALYSIS_MS) bin/carat.rb $(DEV_BIN).timing
 
 ## run: build and run the editor on FILE (default README.md), e.g. make run FILE=path/to/file
@@ -321,14 +343,7 @@ test: build test-build test-run
 
 ## test-build: compile the test runner, every test program in one, into build/test/run_all with the development flags (-O 0, --incremental) and check its analysis against the analysis budget
 test-build:
-	@mkdir -p build/test
-	@rm -f $(TEST_BIN)
-	@echo "spinel $(TEST_RUNNER) $(DEV_FLAGS) -o $(TEST_BIN)"
-	@SP_TIMING=1 spinel $$(spin flags) $(TEST_RUNNER) $(DEV_FLAGS) -o $(TEST_BIN) 2> $(TEST_BIN).timing; \
-	  status=$$?; grep -v '^spinel-timing' $(TEST_BIN).timing >&2; \
-	  if [ $$status -ne 0 ]; then echo "test-build: $(TEST_RUNNER) did not compile; no test ran" >&2; exit 1; fi; \
-	  $(SPINEL_WARNINGS) test-build $(TEST_BIN).timing
-	@$(UNIT_SUMMARY) $(TEST_BIN).timing
+	$(call dev_compile,test-build,$(TEST_RUNNER),$(TEST_BIN),$(TEST_RUNNER) did not compile; no test ran)
 	sh tools/analysis_budget.sh --check $(ANALYSIS_ROUNDS) $(ANALYSIS_MS) $(TEST_RUNNER) $(TEST_BIN).timing
 
 ## test-run: run every test from the compiled runner (or the TESTS named, e.g. TESTS=test/smoke_editor.rb), each in its own process, and compare its output with its committed snapshot; the smoke test runs CARAT_BIN (default build/bin/carat); make test-build compiles the runner
@@ -340,25 +355,25 @@ test-one:
 	@case "$(T)" in test/*.rb) ;; *) echo "usage: make test-one T=test/NAME.rb" >&2; exit 2 ;; esac
 	@case "$(T)" in test/smoke_*) $(MAKE) --no-print-directory build ;; esac
 	@mkdir -p $(ONE_DIR)
-	@rm -f $(ONE_DIR)/$(basename $(notdir $(T)))
-	@echo "spinel $(T) $(DEV_FLAGS) -o $(ONE_DIR)/$(basename $(notdir $(T)))"
-	@spinel $$(spin flags) $(T) $(DEV_FLAGS) -o $(ONE_DIR)/$(basename $(notdir $(T))) 2> $(ONE_DIR)/$(basename $(notdir $(T))).log; \
-	  status=$$?; cat $(ONE_DIR)/$(basename $(notdir $(T))).log >&2; \
-	  if [ $$status -ne 0 ]; then echo "test-one: $(T) did not compile" >&2; exit 1; fi; \
-	  $(SPINEL_WARNINGS) test-one $(ONE_DIR)/$(basename $(notdir $(T))).log
-	sh tools/run_tests.sh $(ONE_DIR)/$(basename $(notdir $(T))) $(T)
+	@rm -f $(ONE_BIN)
+	@echo "spinel $(T) $(DEV_FLAGS) -o $(ONE_BIN)"
+	@$(SPINEL_RUN) test-one $(ONE_BIN).log "$(T) did not compile" -- spinel $$(spin flags) $(T) $(DEV_FLAGS) -o $(ONE_BIN)
+	sh tools/run_tests.sh $(ONE_BIN) $(T)
 
 ## lint: compile and run only the lint test program (make test-one T=test/lint.rb)
 lint:
 	@$(MAKE) --no-print-directory test-one T=test/lint.rb
 
-## snapshots: compile the editor and the test runner, then rewrite every test's .expected snapshot from the runner's output, standard output and error together as make test compares them; review the diff before committing
+## snapshots: compile the editor and the test runner, then rewrite every test's .expected snapshot from the runner's output, standard output and error together as make test compares them, and fail after the loop when the runner exited nonzero on a test; review the diff before committing
 snapshots: build test-build
-	@for t in test/*.rb; do \
+	@status=0; \
+	for t in test/*.rb; do \
 	  name=$$(basename $$t .rb); \
-	  $(TEST_BIN) $$name > $$t.expected 2>&1; \
+	  $(TEST_BIN) $$name > $$t.expected 2>&1; code=$$?; \
 	  echo "wrote $$t.expected"; \
-	done
+	  if [ $$code -ne 0 ]; then echo "snapshots: $$name exited $$code; its snapshot holds what it printed" >&2; status=1; fi; \
+	done; \
+	exit $$status
 	@echo "Snapshots come from the Spinel binaries, never from CRuby. Review the diff before committing."
 
 ## diagnose: run spinel-doctor on every compile root, bin/*.rb and the test runner, which holds every test program: unsupported constructs, unresolved calls, widened slots, boxing advice, and a build at -O TEST_OPT. The behavior leg is skipped: it compares against a CRuby on the path, which this project never uses and which differs from Ruby 4 output
@@ -388,25 +403,14 @@ diagnose-one:
 bench:
 	@mkdir -p $(dir $(BENCH_KEYS))
 	@echo "spinel bench/keys.rb -o $(BENCH_KEYS)"
-	@spinel $$(spin flags) bench/keys.rb -o $(BENCH_KEYS) 2> $(BENCH_KEYS).log; \
-	  status=$$?; cat $(BENCH_KEYS).log >&2; \
-	  if [ $$status -ne 0 ]; then echo "bench: bench/keys.rb did not compile" >&2; exit 1; fi; \
-	  $(SPINEL_WARNINGS) bench $(BENCH_KEYS).log
+	@$(SPINEL_RUN) bench $(BENCH_KEYS).log "bench/keys.rb did not compile" -- spinel $$(spin flags) bench/keys.rb -o $(BENCH_KEYS)
 	BENCH_BIN=$(BENCH_KEYS) sh bench/run.sh $(SCENARIOS)
 
-## bench-budget: build the key benchmark with the development flags into build/bench/keys-budget (allocations are the same at -O 0 as at -O 2) and fail when one key of the cursor scenario (lh) allocates ALLOC_BUDGET objects or more (default 24) or one key of the float, finder, palette, grep, or reading scenario allocates its maximum of PICKER_BUDGETS or more (default lh-float:34 finder:384 palette:450 grep:1100 reading:35, each under twice its figure but the finder's, at 20 and 120 keys), then print the time per key of the grep scenario over 150,000 lines (no time budget, since machines differ) through bench/run.sh, its allocation runs at 20 and 120 keys since a grep key takes milliseconds; CI runs it
+## bench-budget: build the key benchmark with the development flags into build/bench/keys-budget (allocations are the same at -O 0 as at -O 2) and fail when one key of the cursor scenario (lh) allocates ALLOC_BUDGET objects or more (default 24) or one key of the float, finder, palette, grep, reading, or cmdline-tab scenario allocates its maximum of SCENARIO_BUDGETS or more (default lh-float:34 finder:384 palette:450 grep:1100 reading:35 cmdline-tab:128, each under twice its figure but the finder's, at 20 and 120 keys), since a grep key takes milliseconds; the time of the grep scenario over 150,000 lines has no budget, since machines differ, and make metrics records it; CI runs it
 bench-budget:
-	@mkdir -p build/bench
-	@rm -f $(BUDGET_BIN)
-	@echo "spinel bench/keys.rb $(DEV_FLAGS) -o $(BUDGET_BIN)"
-	@SP_TIMING=1 spinel $$(spin flags) bench/keys.rb $(DEV_FLAGS) -o $(BUDGET_BIN) 2> $(BUDGET_BIN).timing; \
-	  status=$$?; grep -v '^spinel-timing' $(BUDGET_BIN).timing >&2; \
-	  if [ $$status -ne 0 ]; then echo "bench-budget: bench/keys.rb did not compile" >&2; exit 1; fi; \
-	  $(SPINEL_WARNINGS) bench-budget $(BUDGET_BIN).timing
-	@$(UNIT_SUMMARY) $(BUDGET_BIN).timing
+	$(call dev_compile,bench-budget,bench/keys.rb,$(BUDGET_BIN),bench/keys.rb did not compile)
 	BENCH_BIN=$(BUDGET_BIN) sh bench/run.sh --budget lh $(ALLOC_BUDGET)
-	BENCH_BIN=$(BUDGET_BIN) BENCH_SMALL=20 BENCH_LARGE=120 sh bench/run.sh --budgets "$(PICKER_BUDGETS)"
-	BENCH_BIN=$(BUDGET_BIN) BENCH_SMALL=20 BENCH_LARGE=120 sh bench/run.sh grep
+	BENCH_BIN=$(BUDGET_BIN) BENCH_SMALL=20 BENCH_LARGE=120 sh bench/run.sh --budgets "$(SCENARIO_BUDGETS)"
 
 ## metrics: measure the tree into build/metrics/current.tsv from the reports and the binary of dev-build, test-build, and bench-budget: the re-narrowing rounds and analysis milliseconds of both compile roots, and allocations and time per key of nine scenarios, grep's over 150,000 lines among them (or SCENARIOS="lh j")
 metrics:
@@ -429,20 +433,14 @@ analysis-budget:
 ## types: print the signatures Spinel inferred for the editor, marking where inference widened to untyped
 types:
 	@mkdir -p $(dir $(TYPES_RBS))
-	@spinel $$(spin flags) bin/carat.rb --emit-rbs -o $(TYPES_RBS) > /dev/null 2> $(TYPES_RBS).log; \
-	  status=$$?; cat $(TYPES_RBS).log >&2; \
-	  if [ $$status -ne 0 ]; then echo "types: bin/carat.rb did not compile" >&2; exit 1; fi; \
-	  $(SPINEL_WARNINGS) types $(TYPES_RBS).log
+	@$(SPINEL_RUN) types $(TYPES_RBS).log "bin/carat.rb did not compile" -- spinel $$(spin flags) bin/carat.rb --emit-rbs -o $(TYPES_RBS) > /dev/null
 	@cat $(TYPES_RBS)
 
 ## gen-config: regenerate carat/domain/default_config.rb and carat/plugins/registry.rb from config/
 gen-config:
 	@mkdir -p $(dir $(GEN_CONFIG_LOG))
 	@echo "spin run carat-gen-config"
-	@spin run carat-gen-config 2> $(GEN_CONFIG_LOG); \
-	  status=$$?; cat $(GEN_CONFIG_LOG) >&2; \
-	  if [ $$status -ne 0 ]; then echo "gen-config: spin run carat-gen-config failed" >&2; exit 1; fi; \
-	  $(SPINEL_WARNINGS) gen-config $(GEN_CONFIG_LOG) || { rm -f $(GEN_CONFIG_BIN); exit 1; }
+	@$(SPINEL_RUN) gen-config $(GEN_CONFIG_LOG) "spin run carat-gen-config failed" -- spin run carat-gen-config || { rm -f $(GEN_CONFIG_BIN); exit 1; }
 
 ## config-current: run gen-config and fail when it changed the config mirror or the plugin registry, which were then stale
 config-current:
@@ -453,11 +451,11 @@ config-current:
 	fi; \
 	echo "config-current: $(GENERATED) match config/"
 
-## tools-test: test the shell tools in temporary repositories: tools/ci_scope.sh, tools/spinel_warnings.sh (on the build targets with a stub toolchain), tools/metrics.sh, tools/open_pr.sh, tools/agent_guard.sh, tools/docs_lint.sh, tools/new.sh, tools/spec_validate.sh, every gate of tools/gates.sh, passing and refusing, and tools/workflow_test.sh
+## tools-test: test the shell tools in temporary repositories: tools/ci_scope.sh, tools/spinel_warnings.sh (on the build targets with a stub toolchain), tools/metrics.sh, tools/open_pr.sh, tools/agent_guard.sh, tools/docs_lint.sh, tools/new.sh, tools/spec_validate.sh, tools/scan_text.sh and tools/rules.sh (the one scanner and its rules), tools/pr_scan.sh (the pull request scan), every gate of tools/gates.sh, passing and refusing, and tools/workflow_test.sh
 tools-test:
 	sh tools/tools_test.sh
 
-## docs-lint: check the documents agents read (tools/docs_lint.sh): CLAUDE.md within 4 KiB, each agent file within 8 KiB, docs/architecture.md within its budget, no URL, email, session id, or model name, no hard-wrapped pull request text, and no backticked path that does not exist, no numbered section reference to docs/architecture.md
+## docs-lint: check the documents agents read (tools/docs_lint.sh): CLAUDE.md within 4 KiB, each agent file within 8 KiB, docs/architecture.md within its budget, no URL, email, secret, session id, or model name, each lane queue within its budget and shape, no hard-wrapped pull request text, and no backticked path that does not exist, no numbered section reference to docs/architecture.md
 docs-lint:
 	sh tools/docs_lint.sh
 
@@ -480,7 +478,7 @@ check-stage:
 	@case " $(CHECK_STAGES) " in *" $(S) "*) ;; *) echo "usage: make check-stage S=STAGE, one of: $(CHECK_STAGES)" >&2; exit 2 ;; esac
 	@$(MAKE) --no-print-directory $(S) DIAGNOSE_SKIP=$(DIAGNOSE_SKIP)
 
-## check: everything a push needs, the stages of CHECK_STAGES in order: doctor, docs-lint, build, dev-build and test-build with their analysis budgets, config-current, test-run, generators-check, diagnose with the legs that can fail it, no-cruby, bench-budget, metrics, tools-test, and gates
+## check: every stage, the push's FAST_STAGES and the ones CI runs besides, the stages of CHECK_STAGES in order: doctor, docs-lint, build, dev-build and test-build with their analysis budgets, config-current, test-run, generators-check, diagnose with the legs that can fail it, no-cruby, bench-budget, metrics, tools-test, and gates
 check: DIAGNOSE_SKIP = $(CHECK_SKIP)
 check: $(CHECK_STAGES)
 
@@ -534,6 +532,6 @@ help:
 	@echo "Carat targets:"
 	@grep -E '^## [a-z-]+:' $(MAKEFILE_LIST) | sed -E 's/^## ([a-z-]+): (.*)/  \1\t\2/' | expand -t 16
 	@echo
-	@echo "Variables: SPINEL_SRC=$(SPINEL_SRC)  SPINEL_REPO=$(SPINEL_REPO)  SPINEL_REF=$(SPINEL_REF)  PREFIX=$(PREFIX)  FILE=$(FILE)  T=$(T)  TEST_OPT=$(TEST_OPT)  SPINEL_CACHE_DIR=$(SPINEL_CACHE_DIR)  CARAT_BIN=$(CARAT_BIN)  TESTS=$(TESTS)"
+	@echo "Variables: SPINEL_SRC=$(SPINEL_SRC)  SPINEL_REPO=$(SPINEL_REPO)  SPINEL_REF=$(SPINEL_REF)  PREFIX=$(PREFIX)  FILE=$(FILE)  T=$(T)  TEST_OPT=$(TEST_OPT)  SPINEL_CACHE_DIR=$(SPINEL_CACHE_DIR)  CARAT_BIN=$(CARAT_BIN)  TESTS=$(TESTS)  ALLOC_BUDGET=$(ALLOC_BUDGET)  SCENARIO_BUDGETS=\"$(SCENARIO_BUDGETS)\"  SCENARIOS=\"$(SCENARIOS)\"  ANALYSIS_ROOTS=\"$(ANALYSIS_ROOTS)\"  ANALYSIS_ROUNDS=$(ANALYSIS_ROUNDS)  ANALYSIS_MS=$(ANALYSIS_MS)  BASE_METRICS=$(BASE_METRICS)  TIME_TOLERANCE=$(TIME_TOLERANCE)  S=$(S)  NAME=$(NAME)  GROUP=\"$(GROUP)\"  DIR=$(DIR)  ACTION=$(ACTION)  SPEC=\"$(SPEC)\""
 
-.PHONY: toolchain spinel-header toolchain-clean spinel-rev doctor no-cruby build dev-build run install pack clean test test-build test-run test-one lint snapshots diagnose diagnose-one bench bench-budget analysis-budget profile types gen-config config-current generators-check tools-test docs-lint gates stages check-stage check new-use-case new-action new-ex-command new-test new-plugin spec-list spec-validate spec-update help
+.PHONY: toolchain spinel-header toolchain-clean spinel-rev doctor no-cruby build dev-build run install pack clean test test-build test-run test-one lint snapshots diagnose diagnose-one bench bench-budget metrics metrics-compare analysis-budget profile types gen-config config-current generators-check tools-test docs-lint gates stages check-stage check new-use-case new-action new-ex-command new-test new-plugin spec-list spec-validate spec-update help

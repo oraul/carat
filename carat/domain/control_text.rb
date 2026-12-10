@@ -1,3 +1,5 @@
+require_relative "utf8"
+
 module Carat
   module Domain
     # Text from outside the editor (a language server's name or message)

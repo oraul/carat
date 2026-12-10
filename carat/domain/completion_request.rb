@@ -15,8 +15,13 @@ module Carat
     # changed and typed again) asks again, and so does a word whose
     # request was never sent or never answered. languages are those whose
     # running server completes. docs holds the documentation of the answer's
-    # candidates. A Struct record built with no arguments.
-    class CompletionRequest < Struct.new(:buffer_id, :row, :col, :want, :seen, :due, :sent, :sent_id, :language, :word, :answered, :list, :arrived, :languages, :docs, keyword_init: true)
+    # candidates. incomplete is whether the answer was marked incomplete
+    # (isIncomplete), outgrown? then asks it again when the word grows;
+    # units is the UTF-16 column of the word start the request was sent
+    # for, which a text edit's range is held to; resolvers are the
+    # languages whose server resolves a candidate's documentation. A
+    # Struct record built with no arguments.
+    class CompletionRequest < Struct.new(:buffer_id, :row, :col, :want, :seen, :due, :sent, :sent_id, :language, :word, :answered, :list, :arrived, :languages, :docs, :incomplete, :units, :resolvers, keyword_init: true)
       # @rbs @buffer_id: Integer
       # @rbs @row: Integer
       # @rbs @col: Integer
@@ -32,6 +37,9 @@ module Carat
       # @rbs @arrived: bool
       # @rbs @languages: Array[String]
       # @rbs @docs: CompletionDocs
+      # @rbs @incomplete: bool
+      # @rbs @units: Integer
+      # @rbs @resolvers: Array[String]
 
       #: () -> void
       def initialize
@@ -52,6 +60,10 @@ module Carat
         self.languages = [""]
         languages.clear
         self.docs = CompletionDocs.new
+        self.incomplete = false
+        self.units = 0
+        self.resolvers = [""]
+        resolvers.clear
       end
 
       # Records the word as wanted under a new serial, unless it is the
@@ -80,6 +92,16 @@ module Carat
         typed = word
         return false if typed.empty?
         line[at_col, typed.length].to_s == typed
+      end
+
+      # Whether the answer held for the word is marked incomplete and the
+      # typed part has grown past the one it was sent for: the server
+      # filters an incomplete answer itself, so the word is asked again.
+      # False while a request for the word is to send or in flight.
+      #: (Integer, Integer, Integer, String) -> bool
+      def outgrown?(id, at_row, at_col, typed)
+        return false unless incomplete && answered == want && wanted?(id, at_row, at_col)
+        typed.length > word.length && typed.start_with?(word)
       end
 
       # Whether a running server of the language completes.

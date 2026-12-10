@@ -1,0 +1,6 @@
+ok   a reload of the same text sends nothing
+ok   a reload that only changes the line ending sends the whole text
+ok   a reload that changes a line sends a ranged change
+ok   a reload that changes the line ending and a line sends the whole text
+ok   the change of the line ending is a new version of the document
+adapters_gateway_sync: 5 passed, 0 failed

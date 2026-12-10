@@ -165,7 +165,7 @@ jobs:
 
       # One key of the cursor scenario of the benchmark must allocate fewer
       # than ALLOC_BUDGET objects, and one key of the float, finder, and
-      # palette scenarios fewer than its PICKER_BUDGETS maximum (see the
+      # palette scenarios fewer than its SCENARIO_BUDGETS maximum (see the
       # Makefile). The benchmark is a
       # development build too: every scenario allocates the same objects
       # and bytes per key at -O 0 as at -O 2.

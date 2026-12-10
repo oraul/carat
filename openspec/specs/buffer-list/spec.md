@@ -305,3 +305,10 @@ The editor SHALL make each directory it creates for the state file with mode 070
 #### Scenario: The state file is written without following a link
 - **WHEN** the editor ends with a link at the state file's path, or at the temporary path beside it, leading to another file
 - **THEN** the state file is a new regular file holding the list, the other file keeps its text, and no temporary file stays
+
+### Requirement: A buffer keeps the directory it was opened in
+A file buffer SHALL carry the working directory it was opened in, and the recent files SHALL resolve its path against that directory whenever a window shows it, so a buffer shown again after the working directory changed is recorded under the path it had.
+
+#### Scenario: A buffer shown again after a directory change keeps its path
+- **WHEN** "lib/alpha.rb" is opened in "/p", the working directory becomes "/q", "x.rb" is opened, and "lib/alpha.rb" is edited again
+- **THEN** the recent files hold "/p/lib/alpha.rb" first, then "/q/x.rb"

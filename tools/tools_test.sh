@@ -1943,6 +1943,10 @@ expect "spinel warnings: the wrapper keeps spinel's status and logs its warnings
 mkdir -p "$work/budget"
 cat > "$work/bin/fake-keys" <<'EOF'
 #!/bin/sh
+if [ "${1:-}" = "--list" ]; then
+  printf 'lh\nlh-float\nfinder\npalette\n'
+  exit 0
+fi
 if [ -n "${SPINEL_ALLOC_REPORT:-}" ]; then
   awk -v s="$1" -v k="${2:-0}" -v m="${FAKE_MULT:-1}" -v f="${FAKE_FIGURES:-/dev/null}" '
     BEGIN { per = 10; while ((getline line < f) > 0) { split(line, a, " "); if (a[1] == s) per = a[2] }
@@ -1953,9 +1957,9 @@ EOF
 chmod +x "$work/bin/fake-keys"
 printf 'a 10\nb 10\n' > "$work/budget/figures"
 printf 'a 30\nb 10\n' > "$work/budget/figures_a_high"
-printf 'lh-float 25.0\nfinder 376.0\npalette 280.5\ngrep 684.0\n' > "$work/budget/picker_figures"
+printf 'lh-float 25.0\nfinder 376.0\npalette 280.5\ngrep 684.0\ncmdline-tab 79.5\n' > "$work/budget/picker_figures"
 # The benchmark runner, found from the tools directory's parent.
-bench_sh=$(dirname "$here")/bench/run.sh
+bench_sh="$here/../bench/run.sh"
 # bench_run ARGS...: the runner over the fake at the keys make bench-budget
 # gives the pickers, the figures of FIGURES, doubled by MULT=2.
 FIGURES="$work/budget/figures"
@@ -1977,7 +1981,7 @@ expect "bench/run.sh: the default scenarios hold the finder scenario" 0 "^finder
 expect "bench/run.sh: the default scenarios hold the palette scenario" 0 "^palette " bench_run
 # The maxima make bench-budget runs, read from its recipe without running it.
 picker_budgets=$(env -u MAKEFLAGS -u MFLAGS -u MAKELEVEL make -n -s --no-print-directory -C "$here/.." bench-budget 2> /dev/null | sed -n 's/.*--budgets "\([^"]*\)".*/\1/p')
-expect "make bench-budget: the recipe checks the float, finder, palette, grep, and reading maxima" 0 "^lh-float:[0-9]+ finder:[0-9]+ palette:[0-9]+ grep:[0-9]+ reading:[0-9]+$" echo "$picker_budgets"
+expect "make bench-budget: the recipe checks the float, finder, palette, grep, reading, and cmdline-tab maxima" 0 "^lh-float:[0-9]+ finder:[0-9]+ palette:[0-9]+ grep:[0-9]+ reading:[0-9]+ cmdline-tab:[0-9]+$" echo "$picker_budgets"
 # The figures the maxima were set from, in objects per key.
 FIGURES="$work/budget/picker_figures"
 expect "make bench-budget: the maxima pass the recorded figures" 0 "budget: palette allocates 280[.]5 objects" bench_run --budgets "$picker_budgets"
@@ -1986,6 +1990,7 @@ expect "make bench-budget: a doubled float figure fails" 1 "exceeded: lh-float a
 expect "make bench-budget: a doubled finder figure fails" 1 "exceeded: finder allocates 752[.]0 objects" bench_run --budgets "$picker_budgets"
 expect "make bench-budget: a doubled palette figure fails" 1 "exceeded: palette allocates 561[.]0 objects" bench_run --budgets "$picker_budgets"
 expect "make bench-budget: a doubled grep figure fails" 1 "exceeded: grep allocates 1368[.]0 objects" bench_run --budgets "$picker_budgets"
+expect "make bench-budget: a doubled cmdline-tab figure fails" 1 "exceeded: cmdline-tab allocates 159[.]0 objects" bench_run --budgets "$picker_budgets"
 MULT=1
 
 # The workflow (docs/workflow.md): its own tests run as one case here,
@@ -2291,6 +2296,105 @@ expect "tools backlog: the identity-comment-wrap group passes" 0 '^ok   tools ba
 expect "tools backlog: the generators-probe-action group passes" 0 '^ok   tools backlog: generators-probe-action$' sh "$here/tools_backlog_test.sh" generators-probe-action
 expect "tools backlog: the generators-probe-git group passes" 0 '^ok   tools backlog: generators-probe-git$' sh "$here/tools_backlog_test.sh" generators-probe-git
 expect "tools backlog: the generators-probe-ex group passes" 0 '^ok   tools backlog: generators-probe-ex$' sh "$here/tools_backlog_test.sh" generators-probe-ex
+
+# The backlog-sweep change's test (tools/backlog_sweep_test.sh): an unknown
+# group is refused, and each group passes. A group added to that test gets
+# its case here in the same commit.
+expect "backlog sweep: an unknown group is refused" 2 "^unknown group: nope$" sh "$here/backlog_sweep_test.sh" nope
+expect "backlog sweep: the delivered-list group passes" 0 '^ok   backlog sweep: delivered-list$' sh "$here/backlog_sweep_test.sh" delivered-list
+expect "backlog sweep: the editor-state-comment group passes" 0 '^ok   backlog sweep: editor-state-comment$' sh "$here/backlog_sweep_test.sh" editor-state-comment
+expect "backlog sweep: the bin-requires group passes" 0 '^ok   backlog sweep: bin-requires$' sh "$here/backlog_sweep_test.sh" bin-requires
+expect "backlog sweep: the buffer-blanks group passes" 0 '^ok   backlog sweep: buffer-blanks$' sh "$here/backlog_sweep_test.sh" buffer-blanks
+expect "backlog sweep: the readme-node group passes" 0 '^ok   backlog sweep: readme-node$' sh "$here/backlog_sweep_test.sh" readme-node
+expect "backlog sweep: the accounted-2 group passes" 0 '^ok   backlog sweep: accounted-2$' sh "$here/backlog_sweep_test.sh" accounted-2
+expect "backlog sweep: the gateway-comments group passes" 0 '^ok   backlog sweep: gateway-comments$' sh "$here/backlog_sweep_test.sh" gateway-comments
+expect "backlog sweep: the gateway-tidy group passes" 0 '^ok   backlog sweep: gateway-tidy$' sh "$here/backlog_sweep_test.sh" gateway-tidy
+expect "backlog sweep: the gateway-split group passes" 0 '^ok   backlog sweep: gateway-split$' sh "$here/backlog_sweep_test.sh" gateway-split
+expect "backlog sweep: the accounted-3 group passes" 0 '^ok   backlog sweep: accounted-3$' sh "$here/backlog_sweep_test.sh" accounted-3
+expect "backlog sweep: the slab-moved group passes" 0 '^ok   backlog sweep: slab-moved$' sh "$here/backlog_sweep_test.sh" slab-moved
+expect "backlog sweep: the diagnostics-moved group passes" 0 '^ok   backlog sweep: diagnostics-moved$' sh "$here/backlog_sweep_test.sh" diagnostics-moved
+expect "backlog sweep: the state-file-moved group passes" 0 '^ok   backlog sweep: state-file-moved$' sh "$here/backlog_sweep_test.sh" state-file-moved
+expect "backlog sweep: the image-viewer-deferred group passes" 0 '^ok   backlog sweep: image-viewer-deferred$' sh "$here/backlog_sweep_test.sh" image-viewer-deferred
+expect "backlog sweep: the copies-tab-width group passes" 0 '^ok   backlog sweep: copies-tab-width$' sh "$here/backlog_sweep_test.sh" copies-tab-width
+expect "backlog sweep: the copies-clamp group passes" 0 '^ok   backlog sweep: copies-clamp$' sh "$here/backlog_sweep_test.sh" copies-clamp
+expect "backlog sweep: the copies-digits group passes" 0 '^ok   backlog sweep: copies-digits$' sh "$here/backlog_sweep_test.sh" copies-digits
+expect "backlog sweep: the undo-redo-seq group passes" 0 '^ok   backlog sweep: undo-redo-seq$' sh "$here/backlog_sweep_test.sh" undo-redo-seq
+expect "backlog sweep: the accounted-4 group passes" 0 '^ok   backlog sweep: accounted-4$' sh "$here/backlog_sweep_test.sh" accounted-4
+expect "backlog sweep: the types-rbs group passes" 0 '^ok   backlog sweep: types-rbs$' sh "$here/backlog_sweep_test.sh" types-rbs
+expect "backlog sweep: the spinel-moved group passes" 0 '^ok   backlog sweep: spinel-moved$' sh "$here/backlog_sweep_test.sh" spinel-moved
+expect "backlog sweep: the toolchain-clean group passes" 0 '^ok   backlog sweep: toolchain-clean$' sh "$here/backlog_sweep_test.sh" toolchain-clean
+expect "backlog sweep: the phony group passes" 0 '^ok   backlog sweep: phony$' sh "$here/backlog_sweep_test.sh" phony
+expect "backlog sweep: the build-bins group passes" 0 '^ok   backlog sweep: build-bins$' sh "$here/backlog_sweep_test.sh" build-bins
+expect "backlog sweep: the spinel-run group passes" 0 '^ok   backlog sweep: spinel-run$' sh "$here/backlog_sweep_test.sh" spinel-run
+expect "backlog sweep: the dev-compile group passes" 0 '^ok   backlog sweep: dev-compile$' sh "$here/backlog_sweep_test.sh" dev-compile
+expect "backlog sweep: the spinel-rev group passes" 0 '^ok   backlog sweep: spinel-rev$' sh "$here/backlog_sweep_test.sh" spinel-rev
+expect "backlog sweep: the snapshots-crash group passes" 0 '^ok   backlog sweep: snapshots-crash$' sh "$here/backlog_sweep_test.sh" snapshots-crash
+expect "backlog sweep: the doctor-tools group passes" 0 '^ok   backlog sweep: doctor-tools$' sh "$here/backlog_sweep_test.sh" doctor-tools
+expect "backlog sweep: the help-tools-test group passes" 0 '^ok   backlog sweep: help-tools-test$' sh "$here/backlog_sweep_test.sh" help-tools-test
+expect "backlog sweep: the makefile-comments group passes" 0 '^ok   backlog sweep: makefile-comments$' sh "$here/backlog_sweep_test.sh" makefile-comments
+expect "backlog sweep: the scenario-budgets group passes" 0 '^ok   backlog sweep: scenario-budgets$' sh "$here/backlog_sweep_test.sh" scenario-budgets
+expect "backlog sweep: the help-variables group passes" 0 '^ok   backlog sweep: help-variables$' sh "$here/backlog_sweep_test.sh" help-variables
+expect "backlog sweep: the checkout-config group passes" 0 '^ok   backlog sweep: checkout-config$' sh "$here/backlog_sweep_test.sh" checkout-config
+expect "backlog sweep: the bench-grep-once group passes" 0 '^ok   backlog sweep: bench-grep-once$' sh "$here/backlog_sweep_test.sh" bench-grep-once
+expect "backlog sweep: the cmdline-budget group passes" 0 '^ok   backlog sweep: cmdline-budget$' sh "$here/backlog_sweep_test.sh" cmdline-budget
+expect "backlog sweep: the openspec-deferred group passes" 0 '^ok   backlog sweep: openspec-deferred$' sh "$here/backlog_sweep_test.sh" openspec-deferred
+expect "backlog sweep: the makefile-backlog group passes" 0 '^ok   backlog sweep: makefile-backlog$' sh "$here/backlog_sweep_test.sh" makefile-backlog
+expect "backlog sweep: the accounted-5 group passes" 0 '^ok   backlog sweep: accounted-5$' sh "$here/backlog_sweep_test.sh" accounted-5
+expect "backlog sweep: the architecture-floats group passes" 0 '^ok   backlog sweep: architecture-floats$' sh "$here/backlog_sweep_test.sh" architecture-floats
+expect "backlog sweep: the one-shot-capture group passes" 0 '^ok   backlog sweep: one-shot-capture$' sh "$here/backlog_sweep_test.sh" one-shot-capture
+expect "backlog sweep: the terminal-row group passes" 0 '^ok   backlog sweep: terminal-row$' sh "$here/backlog_sweep_test.sh" terminal-row
+expect "backlog sweep: the messages-moved group passes" 0 '^ok   backlog sweep: messages-moved$' sh "$here/backlog_sweep_test.sh" messages-moved
+expect "backlog sweep: the accounted-6 group passes" 0 '^ok   backlog sweep: accounted-6$' sh "$here/backlog_sweep_test.sh" accounted-6
+expect "backlog sweep: the completion-lookup-once group passes" 0 '^ok   backlog sweep: completion-lookup-once$' sh "$here/backlog_sweep_test.sh" completion-lookup-once
+expect "backlog sweep: the hints-guard group passes" 0 '^ok   backlog sweep: hints-guard$' sh "$here/backlog_sweep_test.sh" hints-guard
+expect "backlog sweep: the named-bytes group passes" 0 '^ok   backlog sweep: named-bytes$' sh "$here/backlog_sweep_test.sh" named-bytes
+expect "backlog sweep: the step-clear-once group passes" 0 '^ok   backlog sweep: step-clear-once$' sh "$here/backlog_sweep_test.sh" step-clear-once
+expect "backlog sweep: the paste-replace-gap group passes" 0 '^ok   backlog sweep: paste-replace-gap$' sh "$here/backlog_sweep_test.sh" paste-replace-gap
+expect "backlog sweep: the accounted-7 group passes" 0 '^ok   backlog sweep: accounted-7$' sh "$here/backlog_sweep_test.sh" accounted-7
+expect "backlog sweep: the gates-header group passes" 0 '^ok   backlog sweep: gates-header$' sh "$here/backlog_sweep_test.sh" gates-header
+expect "backlog sweep: the readerless-doc group passes" 0 '^ok   backlog sweep: readerless-doc$' sh "$here/backlog_sweep_test.sh" readerless-doc
+expect "backlog sweep: the constructor-exemption group passes" 0 '^ok   backlog sweep: constructor-exemption$' sh "$here/backlog_sweep_test.sh" constructor-exemption
+expect "backlog sweep: the stack-node group passes" 0 '^ok   backlog sweep: stack-node$' sh "$here/backlog_sweep_test.sh" stack-node
+expect "backlog sweep: the doctor-spinel-doctor group passes" 0 '^ok   backlog sweep: doctor-spinel-doctor$' sh "$here/backlog_sweep_test.sh" doctor-spinel-doctor
+expect "backlog sweep: the accounted-8 group passes" 0 '^ok   backlog sweep: accounted-8$' sh "$here/backlog_sweep_test.sh" accounted-8
+expect "backlog sweep: the keymap-bind group passes" 0 '^ok   backlog sweep: keymap-bind$' sh "$here/backlog_sweep_test.sh" keymap-bind
+expect "backlog sweep: the keymap-private group passes" 0 '^ok   backlog sweep: keymap-private$' sh "$here/backlog_sweep_test.sh" keymap-private
+expect "backlog sweep: the keymap-one-parse group passes" 0 '^ok   backlog sweep: keymap-one-parse$' sh "$here/backlog_sweep_test.sh" keymap-one-parse
+expect "backlog sweep: the keymap-unbind-once group passes" 0 '^ok   backlog sweep: keymap-unbind-once$' sh "$here/backlog_sweep_test.sh" keymap-unbind-once
+expect "backlog sweep: the keymap-requires group passes" 0 '^ok   backlog sweep: keymap-requires$' sh "$here/backlog_sweep_test.sh" keymap-requires
+expect "backlog sweep: the tidy-moved group passes" 0 '^ok   backlog sweep: tidy-moved$' sh "$here/backlog_sweep_test.sh" tidy-moved
+expect "backlog sweep: the accounted-9 group passes" 0 '^ok   backlog sweep: accounted-9$' sh "$here/backlog_sweep_test.sh" accounted-9
+expect "backlog sweep: the buffer-list-dead group passes" 0 '^ok   backlog sweep: buffer-list-dead$' sh "$here/backlog_sweep_test.sh" buffer-list-dead
+expect "backlog sweep: the buffer-list-flag group passes" 0 '^ok   backlog sweep: buffer-list-flag$' sh "$here/backlog_sweep_test.sh" buffer-list-flag
+expect "backlog sweep: the buffer-list-step group passes" 0 '^ok   backlog sweep: buffer-list-step$' sh "$here/backlog_sweep_test.sh" buffer-list-step
+expect "backlog sweep: the buffer-list-comments group passes" 0 '^ok   backlog sweep: buffer-list-comments$' sh "$here/backlog_sweep_test.sh" buffer-list-comments
+expect "backlog sweep: the buffer-list-first-last group passes" 0 '^ok   backlog sweep: buffer-list-first-last$' sh "$here/backlog_sweep_test.sh" buffer-list-first-last
+expect "backlog sweep: the buffer-list-reuse group passes" 0 '^ok   backlog sweep: buffer-list-reuse$' sh "$here/backlog_sweep_test.sh" buffer-list-reuse
+expect "backlog sweep: the buffer-list-jump group passes" 0 '^ok   backlog sweep: buffer-list-jump$' sh "$here/backlog_sweep_test.sh" buffer-list-jump
+expect "backlog sweep: the buffer-list-withdraw group passes" 0 '^ok   backlog sweep: buffer-list-withdraw$' sh "$here/backlog_sweep_test.sh" buffer-list-withdraw
+expect "backlog sweep: the buffer-list-slots group passes" 0 '^ok   backlog sweep: buffer-list-slots$' sh "$here/backlog_sweep_test.sh" buffer-list-slots
+expect "backlog sweep: the buffer-list-private group passes" 0 '^ok   backlog sweep: buffer-list-private$' sh "$here/backlog_sweep_test.sh" buffer-list-private
+expect "backlog sweep: the accounted-10 group passes" 0 '^ok   backlog sweep: accounted-10$' sh "$here/backlog_sweep_test.sh" accounted-10
+expect "backlog sweep: the bench-report group passes" 0 '^ok   backlog sweep: bench-report$' sh "$here/backlog_sweep_test.sh" bench-report
+expect "backlog sweep: the bench-scenarios group passes" 0 '^ok   backlog sweep: bench-scenarios$' sh "$here/backlog_sweep_test.sh" bench-scenarios
+expect "backlog sweep: the bench-budgets-empty group passes" 0 '^ok   backlog sweep: bench-budgets-empty$' sh "$here/backlog_sweep_test.sh" bench-budgets-empty
+expect "backlog sweep: the bench-tools-re group passes" 0 '^ok   backlog sweep: bench-tools-re$' sh "$here/backlog_sweep_test.sh" bench-tools-re
+expect "backlog sweep: the bench-budget-moved group passes" 0 '^ok   backlog sweep: bench-budget-moved$' sh "$here/backlog_sweep_test.sh" bench-budget-moved
+expect "backlog sweep: the gateway-class-end group passes" 0 '^ok   backlog sweep: gateway-class-end$' sh "$here/backlog_sweep_test.sh" gateway-class-end
+expect "backlog sweep: the clean-refuse group passes" 0 '^ok   backlog sweep: clean-refuse$' sh "$here/backlog_sweep_test.sh" clean-refuse
+expect "backlog sweep: the clean-doc-row group passes" 0 '^ok   backlog sweep: clean-doc-row$' sh "$here/backlog_sweep_test.sh" clean-doc-row
+expect "backlog sweep: the bench-doc-cmdline group passes" 0 '^ok   backlog sweep: bench-doc-cmdline$' sh "$here/backlog_sweep_test.sh" bench-doc-cmdline
+expect "backlog sweep: the utf8-comment-wrap group passes" 0 '^ok   backlog sweep: utf8-comment-wrap$' sh "$here/backlog_sweep_test.sh" utf8-comment-wrap
+expect "backlog sweep: the readme-pins group passes" 0 '^ok   backlog sweep: readme-pins$' sh "$here/backlog_sweep_test.sh" readme-pins
+expect "backlog sweep: the scenario-names group passes" 0 '^ok   backlog sweep: scenario-names$' sh "$here/backlog_sweep_test.sh" scenario-names
+expect "backlog sweep: the scenario-names-no-base group passes" 0 '^ok   backlog sweep: scenario-names-no-base$' sh "$here/backlog_sweep_test.sh" scenario-names-no-base
+expect "backlog sweep: the design-inside-root group passes" 0 '^ok   backlog sweep: design-inside-root$' sh "$here/backlog_sweep_test.sh" design-inside-root
+expect "backlog sweep: the clean-slashes group passes" 0 '^ok   backlog sweep: clean-slashes$' sh "$here/backlog_sweep_test.sh" clean-slashes
+expect "backlog sweep: the tools-test-cases group passes" 0 '^ok   backlog sweep: tools-test-cases$' sh "$here/backlog_sweep_test.sh" tools-test-cases
+expect "backlog sweep: the archived-paths group passes" 0 '^ok   backlog sweep: archived-paths$' sh "$here/backlog_sweep_test.sh" archived-paths
+expect "backlog sweep: the clean-refuse-scratch group passes" 0 '^ok   backlog sweep: clean-refuse-scratch$' sh "$here/backlog_sweep_test.sh" clean-refuse-scratch
+expect "backlog sweep: the usage-groups group passes" 0 '^ok   backlog sweep: usage-groups$' sh "$here/backlog_sweep_test.sh" usage-groups
+expect "backlog sweep: the archived-decoy group passes" 0 '^ok   backlog sweep: archived-decoy$' sh "$here/backlog_sweep_test.sh" archived-decoy
 
 # The reading view sprint's wording test (tools/reading_mermaid_sprint_test.sh): an
 # unknown group is refused, and a directory without the sprint fails each group's cited text.

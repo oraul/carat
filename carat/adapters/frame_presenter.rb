@@ -247,7 +247,7 @@ module Carat
         based = base.serial > 0
         back.base_serial = based ? base.serial : -1
         options = state.options
-        tabstop = options.tabstop > 0 ? options.tabstop : 8
+        tabstop = options.tab_width
         @float_painter.configure(options)
         tabline = @tab_bar.showing?(state.tabs.tab_count, options.showtabline) ? 1 : 0
         tab = state.tab

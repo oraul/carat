@@ -56,12 +56,6 @@ module Carat
         end
       end
 
-      # Whether text is one or more decimal digits.
-      #: (String) -> bool
-      def self.digits?(text)
-        text.match?(/\A[0-9]+\z/)
-      end
-
       private
 
       # The walk of the variant: :undo with an optional state number,
@@ -71,7 +65,7 @@ module Carat
         case @variant
         when :undo
           return @undo_step.call(state, 1) if args.empty?
-          return Outcome.failure("E474: Invalid argument") unless HistoryCommandHandler.digits?(args)
+          return Outcome.failure("E474: Invalid argument") unless ExHandler.digits?(args)
           @undo_to_state.call(state, args.to_i)
         when :redo then @redo_step.call(state, 1)
         when :earlier then travel(state, args, -1, "earlier")
@@ -83,7 +77,7 @@ module Carat
       #: (Domain::EditorState, String, Integer, String) -> Outcome
       def travel(state, args, direction, name)
         return @travel_history.call(state, direction) if args.empty?
-        return @travel_history.call(state, direction * args.to_i) if HistoryCommandHandler.digits?(args)
+        return @travel_history.call(state, direction * args.to_i) if ExHandler.digits?(args)
         return Outcome.success("Not implemented: :#{name} #{args}") if args.match?(/\A[0-9]+[smhdf]\z/)
         Outcome.failure(Domain::Messages.invalid_argument(args))
       end

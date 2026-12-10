@@ -1,0 +1,16 @@
+ok   an edit that starts at the word start gives the text
+ok   an edit that starts inside the word gives its insert text
+ok   an edit on another line gives the label
+ok   an edit with no range gives the label
+ok   an edit with no range gives the insert text
+ok   an insert and replace edit counts by its insert range
+ok   an item with no edit gives its insert text
+ok   an edit at the word start wins over the insert text
+ok   an incomplete answer fills the popup
+ok   an incomplete answer is asked again when the word grows
+ok   the new answer replaces the candidates
+ok   a word that shrinks is not asked again
+ok   a word no longer than the answered one is not asked again
+ok   a word that grows past the answered one is asked again
+ok   a complete answer serves the longer word
+adapters_gateway_candidates: 15 passed, 0 failed

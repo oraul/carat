@@ -1,0 +1,36 @@
+ok   an absolute path
+ok   a percent escape is decoded
+ok   an escaped dot of a name
+ok   lower case hexadecimal digits
+ok   a two-byte character
+ok   a three-byte character
+ok   a four-byte character
+ok   an overlong two-byte form of a dot
+ok   a surrogate
+ok   a byte above U+10FFFF
+ok   a lone continuation byte
+ok   a truncated sequence
+ok   a sequence cut by a plain byte
+ok   a byte that is no UTF-8
+ok   a malformed escape
+ok   a non-hexadecimal escape
+ok   an escaped NUL
+ok   an escaped newline
+ok   an escaped ESC
+ok   an escaped DEL
+ok   a raw control byte
+ok   a raw non-ASCII byte
+ok   a dot segment
+ok   a dot-dot segment
+ok   an escaped dot-dot segment
+ok   a relative path
+ok   no path
+ok   another scheme is no file
+ok   a path over the limit is refused
+ok   a plain path
+ok   a space
+ok   unreserved bytes
+ok   a two-byte character
+ok   a percent sign
+ok   a path survives the encoding
+domain_file_uri: 35 passed, 0 failed

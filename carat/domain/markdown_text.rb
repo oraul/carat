@@ -828,9 +828,7 @@ module Carat
           line = lines[row]
           room = limit - out.bytesize
           if line.bytesize > room
-            cut = room
-            cut -= 1 while cut > 0 && (line.getbyte(cut).to_i & 0xC0) == 0x80
-            out << line.byteslice(0, cut).to_s
+            out << Utf8.cut(line, room)
             return out
           end
           out << line

@@ -1,0 +1,5 @@
+ok   the edited scratch buffer is shown first
+ok   :e opens the file over an edited scratch buffer
+ok   :e opens it with nohidden too, as the scratch buffer is not unsaved
+ok   :x ends the editor with no write of an edited scratch buffer
+editor_cmdline_scratch: 4 passed, 0 failed

@@ -7,22 +7,25 @@ require_relative "tab_list"
 
 module Carat
   module Domain
-    # The listed buffers in order, the id the next buffer to enter the
-    # list receives, and the buffer feed, where the list records buffers
-    # opening and closing and every listed buffer its renames and closed
-    # transactions, for the plugin host. It holds the keep or release
-    # policy: a file buffer stays listed, hidden when no window shows it,
-    # until :bd deletes it, as Neovim keeps it with 'hidden' on, so no
-    # edit is lost and the buffer keeps its number; a scratch buffer
-    # leaves as soon as no window shows it. The feed reports closed
-    # transactions to the tab list, which keeps the cursors inside the
-    # text. It also keeps the recent files: the path of every file buffer
-    # a window started showing, most recent first, at most RECENT_LIMIT,
-    # kept after the buffer leaves the list, for the finder's recent
-    # picker. A path is kept absolute, resolved against `base`, the
-    # working directory the last opened file was named in, so it names
-    # the same file after the directory changes; with no base it is kept
-    # as given. restore_recent adds the paths an earlier run kept.
+    # The buffers in order, listed or not (an unlisted buffer is one a
+    # jump left: loaded, with its number, but with no tab), the id the
+    # next buffer to enter the list receives, and the buffer feed, where
+    # the list records buffers opening and closing and every buffer its
+    # renames and closed transactions, for the plugin host. It holds the
+    # keep or release policy: a file buffer stays listed, hidden when no
+    # window shows it, until :bd deletes it, as Neovim keeps it with
+    # 'hidden' on, so no edit is lost and the buffer keeps its number; a
+    # scratch buffer leaves as soon as no window shows it. The feed
+    # reports closed transactions to the tab list, which keeps the cursors
+    # inside the text. It also keeps the recent files: the path of every
+    # file buffer a window started showing, most recent first, at most
+    # RECENT_LIMIT, kept after the buffer leaves the list, for the
+    # finder's recent picker. A path is kept absolute, resolved against
+    # the directory its buffer was opened in (Buffer#opened_in), or
+    # `base`, the working directory the last opened file was named in,
+    # for a buffer that carries none, so it names the same file after
+    # the directory changes; with no directory it is kept as given.
+    # restore_recent adds the paths an earlier run kept.
     # A Struct record: mutable, with a reader and a writer per member.
     class BufferList < Struct.new(:tabs, :buffers, :next_id, :feed, :recent, :base, keyword_init: true)
       # The number of the buffer the editor starts with, listed first.
@@ -77,13 +80,7 @@ module Carat
         -1
       end
 
-      # The 1-based list position of a buffer, or 0 when it is not listed.
-      #: (Buffer) -> Integer
-      def number_of(target)
-        index_of(target) + 1
-      end
-
-      # The listed buffer with that path, or nil.
+      # The buffer with that path, listed or not, or nil.
       #: (String) -> Buffer?
       def for_path(path)
         i = 0
@@ -95,7 +92,7 @@ module Carat
         nil
       end
 
-      # The listed buffer with the id, or nil.
+      # The buffer with the id, listed or not, or nil.
       #: (Integer) -> Buffer?
       def with_id(id)
         i = 0
@@ -107,7 +104,7 @@ module Carat
         nil
       end
 
-      # The listed scratch buffer a plugin owns with that title, or nil.
+      # The scratch buffer a plugin owns with that title, or nil.
       #: (String, String) -> Buffer?
       def scratch_for(owner, title)
         i = 0
@@ -126,49 +123,21 @@ module Carat
         i = 0
         while i < buffers.length
           candidate = buffer_at(i)
-          return candidate if candidate.modified? && !candidate.scratch?
+          return candidate if candidate.unsaved?
           i += 1
         end
         nil
-      end
-
-      #: () -> bool
-      def any_modified?
-        !modified_buffer.nil?
       end
 
       # The first modified file buffer in Neovim's check_changed_any
       # order: the current buffer, those of the current tab page's
-      # windows, those of the other tab pages, then the list; only the
-      # buffers no window shows when hidden_only is true. Nil when none.
-      #: (bool) -> Buffer?
-      def first_unsaved(hidden_only)
-        return hidden_modified if hidden_only
+      # windows, those of the other tab pages, then the list. Nil when
+      # none.
+      #: () -> Buffer?
+      def first_unsaved
         shown = tabs.modified_in_windows
         return shown unless shown.nil?
         modified_buffer
-      end
-
-      # The first listed file buffer, nil when the list holds none.
-      #: () -> Buffer?
-      def first_file
-        i = 0
-        while i < buffers.length
-          return buffer_at(i) unless buffer_at(i).tabless?
-          i += 1
-        end
-        nil
-      end
-
-      # The last listed file buffer, nil when the list holds none.
-      #: () -> Buffer?
-      def last_file
-        i = buffers.length - 1
-        while i >= 0
-          return buffer_at(i) unless buffer_at(i).tabless?
-          i -= 1
-        end
-        nil
       end
 
       # Shows target to the user: focuses the first window that shows it,
@@ -182,29 +151,21 @@ module Carat
       # The listed file buffer steps places after target, or before it
       # when steps is negative, wrapping and skipping tabless buffers;
       # target itself for 0 when it is a file buffer, else the next one.
-      # Nil when the list holds no file buffer, as Neovim's do_buffer
-      # answers E85.
+      # The file buffers' places in the list are gathered once and
+      # indexed modulo their count from the target's place. Nil when the
+      # list holds no file buffer, as Neovim's do_buffer answers E85.
       #: (Buffer, Integer) -> Buffer?
       def step_from(target, steps)
-        n = buffers.length
-        return nil if n == 0
-        i = index_of(target)
-        i = 0 if i < 0
-        forward = steps >= 0
-        count = forward ? steps : -steps
-        files = file_count
-        count = (count - 1) % files + 1 if files > 0 && count > files
-        start = -1
-        while count > 0 || buffer_at(i).tabless?
-          start = i if start < 0
-          i = forward ? (i + 1) % n : (i - 1 + n) % n
-          unless buffer_at(i).tabless?
-            count -= 1
-            start = -1
-          end
-          return nil if i == start
-        end
-        buffer_at(i)
+        files = file_indices
+        return nil if files.empty?
+        at = index_of(target)
+        at = 0 if at < 0
+        before = files_before(files, at)
+        count = steps >= 0 ? steps : -steps
+        offset = steps >= 0 ? count : -count
+        offset = (count > 0 ? count : 1) - 1 if steps >= 0 && buffer_at(at).tabless?
+        n = files.length
+        buffer_at(files[((before + offset) % n + n) % n])
       end
 
       # The listed file buffer of the number-th tab (1-based) of the tab
@@ -270,7 +231,7 @@ module Carat
         i = 0
         while i < buffers.length
           candidate = buffer_at(i)
-          return candidate if candidate.modified? && !candidate.scratch? && !tabs.shown?(candidate)
+          return candidate if candidate.unsaved? && !tabs.shown?(candidate)
           i += 1
         end
         nil
@@ -363,7 +324,7 @@ module Carat
         old = current.buffer
         return if old.equal?(target)
         remember(current)
-        if target.id == 0 && reusable?(old)
+        if reuses?(old, target)
           remove(old)
           target.id = old.id
         elsif old.id != 0
@@ -394,20 +355,22 @@ module Carat
         current = tabs.window
         old = current.buffer
         return if old.equal?(target)
-        current.jumps.push(old.id, current.cursor.row, current.cursor.col) unless old.id == 0 || (target.id == 0 && reusable?(old))
+        current.record_jump unless reuses?(old, target)
         load(target)
       end
 
       # A jump's tab rule (option.jumptab replace), once the jump showed
       # target, which had no tab: target takes the tab of left, the buffer
       # the jump left, at its place in the list, and left goes unlisted,
-      # still loaded. Nothing changes when left is target, has no tab, is
-      # modified, or is still shown by a window, when target is a scratch
-      # buffer, which never has a tab, or when either is not in the list
-      # (an empty buffer the target reused).
+      # still loaded. Nothing changes when left is target, has no tab, or
+      # is still shown by a window, when target is a scratch buffer, which
+      # never has a tab, or when either is not in the list (an empty
+      # buffer the target reused). The jumps
+      # refuse a modified left with E37 before they walk, so left is never
+      # modified here.
       #: (Buffer, Buffer) -> void
       def hand_tab(left, target)
-        return if left.equal?(target) || target.scratch? || left.tabless? || left.modified? || tabs.shown?(left)
+        return if left.equal?(target) || target.scratch? || left.tabless? || tabs.shown?(left)
         from = index_of(left)
         at = index_of(target)
         return if from < 0 || at < 0
@@ -419,8 +382,8 @@ module Carat
 
       # Removes window id from the tab page at index, closing the tab page
       # when it was the last window there, and lets go of the buffer it
-      # showed. The caller has checked that another window exists
-      # somewhere.
+      # showed, and of its hidden slots' views when the tab page went. The
+      # caller has checked that another window exists somewhere.
       #: (Integer, Integer) -> void
       def close_window(index, id)
         tab = tabs.tab_at(index)
@@ -429,25 +392,15 @@ module Carat
         layout.window_at(id).drop_folds
         shown = layout.window_at(id).buffer
         if layout.leaf_count <= 1
-          drop_slot_folds(tab)
+          kept = kept_views(tab)
           tabs.remove_tab(index)
+          release(shown)
+          release_all(kept)
         else
           taker = layout.close(id)
           tab.current = layout.first_leaf(taker) if id == tab.current
           tab.previous = -1 if tab.previous == id
-        end
-        release(shown)
-      end
-
-      # Drops the folds of the hidden view window of every kept slot of
-      # page, so the buffer no longer tracks them.
-      #: (TabPage) -> void
-      def drop_slot_folds(page)
-        i = 0
-        while i < TabPage::SLOT_COUNT
-          slot = page.slot_at(i)
-          slot.view_window.drop_folds if slot.kept?
-          i += 1
+          release(shown)
         end
       end
 
@@ -467,19 +420,9 @@ module Carat
           held << layout.window_at(ids[i]).buffer
           i += 1
         end
-        i = 0
-        while i < TabPage::SLOT_COUNT
-          slot = page.slot_at(i)
-          held << slot.view_window.buffer if slot.kept?
-          i += 1
-        end
-        drop_slot_folds(page)
+        held.concat(kept_views(page))
         tabs.remove_tab(index)
-        i = 0
-        while i < held.length
-          release(held[i])
-          i += 1
-        end
+        release_all(held)
       end
 
       # Closes every window that shows target in every tab page but the
@@ -495,11 +438,12 @@ module Carat
           t = 0
           while t < tabs.tab_count && !closed
             layout = tabs.tab_at(t).layout
+            lone = tabs.tab_at(t).lone_file_window?
             ids = layout.leaves
             i = 0
             while i < ids.length && !closed
               current = t == tabs.tab_index && ids[i] == tabs.tab.current
-              if !current && !lone_file_window?(tabs.tab_at(t)) && layout.window_at(ids[i]).buffer.equal?(target)
+              if !current && !lone && layout.window_at(ids[i]).buffer.equal?(target)
                 close_window(t, ids[i])
                 closed = true
               end
@@ -512,8 +456,8 @@ module Carat
 
       # Closes the tab of target, as :bd and the buffer tab rule of :q do:
       # every window of every tab page that shows target shows other,
-      # which is listed, each window remembering its cursor in target and
-      # taking the one other remembers; then target leaves the list.
+      # which is listed, each window taking the cursor other remembers;
+      # then target leaves the list, so no cursor is saved in it.
       #: (Buffer, Buffer) -> void
       def withdraw(target, other)
         add(other)
@@ -525,7 +469,6 @@ module Carat
           while i < ids.length
             window = layout.window_at(ids[i])
             if window.buffer.equal?(target)
-              remember(window)
               window.show(other)
               note_recent(other)
               restore(window)
@@ -562,15 +505,62 @@ module Carat
         end
       end
 
-      # Whether the tab page holds one file window beside side windows.
-      #: (TabPage) -> bool
-      def lone_file_window?(page)
-        page.file_window_count == 1 && page.layout.leaf_count > 1
-      end
-
       private
 
-      # Moves the file buffer's path, absolute when there is a base, to the
+      # The places in the list of the file buffers, in order.
+      #: () -> Array[Integer]
+      def file_indices
+        out = [0]
+        out.clear
+        i = 0
+        while i < buffers.length
+          out << i unless buffer_at(i).tabless?
+          i += 1
+        end
+        out
+      end
+
+      # How many of the places are before the place at: the position among
+      # them of the first file buffer from at on.
+      #: (Array[Integer], Integer) -> Integer
+      def files_before(places, at)
+        total = 0
+        while total < places.length && places[total] < at
+          total += 1
+        end
+        total
+      end
+
+      # The buffers the hidden slots of page keep, one per kept slot, once
+      # the page goes: each hidden view window drops its folds as it is
+      # gathered, so the buffer no longer tracks them.
+      #: (TabPage) -> Array[Buffer]
+      def kept_views(page)
+        out = [Buffer.from_text("", nil)]
+        out.clear
+        i = 0
+        while i < TabPage::SLOT_COUNT
+          slot = page.slot_at(i)
+          if slot.kept?
+            slot.view_window.drop_folds
+            out << slot.view_window.buffer
+          end
+          i += 1
+        end
+        out
+      end
+
+      # Lets go of each of the buffers, as release does of one.
+      #: (Array[Buffer]) -> void
+      def release_all(held)
+        i = 0
+        while i < held.length
+          release(held[i])
+          i += 1
+        end
+      end
+
+      # Moves the file buffer's path, absolute when it has a directory, to the
       # top of the recent files, the oldest dropped past RECENT_LIMIT; a
       # scratch or unnamed buffer is never recorded, and a path already
       # first costs one comparison.
@@ -578,7 +568,8 @@ module Carat
       def note_recent(target)
         path = target.path_text
         return if path.empty? || target.scratch?
-        path = PluginApi::Paths.absolute(base, path) unless base.empty?
+        dir = target.opened_in.empty? ? base : target.opened_in
+        path = PluginApi::Paths.absolute(dir, path) unless dir.empty?
         list = recent
         return if !list.empty? && list[0] == path
         at = list.index(path)
@@ -614,6 +605,13 @@ module Carat
       #: (Buffer) -> bool
       def reusable?(old)
         old.id != 0 && blank?(old) && tabs.windows_showing(old) <= 1
+      end
+
+      # Whether showing target, a buffer never listed, over old replaces
+      # old under its number: the one reuse decision of load and enter.
+      #: (Buffer, Buffer) -> bool
+      def reuses?(old, target)
+        target.id == 0 && reusable?(old)
       end
 
       # Whether the buffer is an unnamed, empty, unmodified file buffer.

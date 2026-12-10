@@ -347,6 +347,20 @@ module EditorBreadcrumbsTest
     r.assembly.services.stop
     t.assert_equal([true, 0, 0], [before, asked.sent_id, asked.languages.length], "stop forgets the symbol request in flight")
 
+    # A crash with a symbol request in flight, then :LspStart: the new
+    # server is asked for the text the dead one never answered.
+    r = outlining("")
+    r.type("<C-w>v")
+    r.wait
+    r.messages.push(D::ServiceMessage.new(handle: 1, kind: "exit", text: ""))
+    r.wait
+    r.type(":LspStart<CR>")
+    init = { "capabilities" => { "documentSymbolProvider" => true }, "serverInfo" => { "name" => "ruby-lsp" } }
+    r.messages.body(2, J.generate({ "jsonrpc" => "2.0", "id" => 1, "result" => init }))
+    r.wait
+    r.wait
+    t.assert_equal(2, r.symbols_sent, "after a crash and :LspStart the new server is asked for the outline")
+
     # A restart keeps the new outline: the held symbols and the text last
     # asked are dropped, the restarted server (handle 2) is asked, and the
     # old server's answer (handle 1) changes nothing.

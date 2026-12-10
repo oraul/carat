@@ -11,6 +11,8 @@ require_relative "../adapters_command_containers"
 require_relative "../adapters_command_containers_missing"
 require_relative "../adapters_container_listing_deadline"
 require_relative "../adapters_depth_step"
+require_relative "../adapters_gateway_sync"
+require_relative "../adapters_gateway_candidates"
 require_relative "../adapters_popup_anchor"
 require_relative "../adapters_popup_flip"
 require_relative "../adapters_diagnostic_selection"
@@ -53,10 +55,20 @@ require_relative "../docs_readme_progress_review"
 require_relative "../docs_start_screen_review"
 require_relative "../docs_theme_groups_review"
 require_relative "../domain_buffer_from_docs"
+require_relative "../domain_buffer_unsaved"
 require_relative "../domain_command_line_text"
 require_relative "../domain_container"
 require_relative "../domain_container_config"
 require_relative "../domain_docs_text_shift"
+require_relative "../domain_file_uri"
+require_relative "../domain_keymap_alt_lt"
+require_relative "../domain_keymap_known"
+require_relative "../domain_keymap_leader"
+require_relative "../domain_keymap_scopes"
+require_relative "../domain_keymap_values"
+require_relative "../domain_keymap_walk"
+require_relative "../domain_line_delta"
+require_relative "../domain_completion_docs"
 require_relative "../domain_filetype_dockerfile"
 require_relative "../domain_folds"
 require_relative "../domain_icons_nerd_kinds"
@@ -64,6 +76,7 @@ require_relative "../domain_jump_list"
 require_relative "../adapters_key_decoder"
 require_relative "../adapters_key_decoder_split"
 require_relative "../adapters_language_gateway"
+require_relative "../adapters_language_links"
 require_relative "../adapters_pathless_language"
 require_relative "../adapters_screen_presenter"
 require_relative "../adapters_server_completions"
@@ -134,6 +147,7 @@ require_relative "../domain_start_gem"
 require_relative "../domain_substitute"
 require_relative "../domain_syntax_cache"
 require_relative "../domain_tab_list"
+require_relative "../domain_tab_page_lone"
 require_relative "../domain_table_cells"
 require_relative "../domain_terminal_background"
 require_relative "../domain_theme"
@@ -185,6 +199,7 @@ require_relative "../editor_case_operators"
 require_relative "../editor_cmdline"
 require_relative "../editor_cmdline_complete"
 require_relative "../editor_cmdline_edit"
+require_relative "../editor_cmdline_scratch"
 require_relative "../editor_colorscheme"
 require_relative "../editor_comments"
 require_relative "../editor_completion"
@@ -258,6 +273,8 @@ require_relative "../editor_git_signs_many"
 require_relative "../editor_git_signs_tasks"
 require_relative "../editor_git_bytes"
 require_relative "../editor_git_commit"
+require_relative "../editor_recent_base"
+require_relative "../editor_slots_close"
 require_relative "../plugins_container_requests"
 require_relative "../plugins_container_requests_disable"
 require_relative "../plugins_containers_table"
@@ -394,6 +411,8 @@ when "adapters_command_containers" then AdaptersCommandContainersTest.main
 when "adapters_command_containers_missing" then AdaptersCommandContainersMissingTest.main
 when "adapters_container_listing_deadline" then AdaptersContainerListingDeadlineTest.main
 when "adapters_depth_step" then AdaptersDepthStepTest.main
+when "adapters_gateway_sync" then AdaptersGatewaySyncTest.main
+when "adapters_gateway_candidates" then AdaptersGatewayCandidatesTest.main
 when "adapters_popup_anchor" then AdaptersPopupAnchorTest.main
 when "adapters_popup_flip" then AdaptersPopupFlipTest.main
 when "adapters_diagnostic_selection" then AdaptersDiagnosticSelectionTest.main
@@ -435,10 +454,20 @@ when "docs_readme_progress_review" then DocsReadmeProgressReviewTest.main
 when "docs_start_screen_review" then DocsStartScreenReviewTest.main
 when "docs_theme_groups_review" then DocsThemeGroupsReviewTest.main
 when "domain_buffer_from_docs" then DomainBufferFromDocsTest.main
+when "domain_buffer_unsaved" then DomainBufferUnsavedTest.main
 when "domain_command_line_text" then DomainCommandLineTextTest.main
 when "domain_container" then DomainContainerTest.main
 when "domain_container_config" then DomainContainerConfigTest.main
 when "domain_docs_text_shift" then DomainDocsTextShiftTest.main
+when "domain_file_uri" then DomainFileUriTest.main
+when "domain_keymap_alt_lt" then DomainKeymapAltLtTest.main
+when "domain_keymap_known" then DomainKeymapKnownTest.main
+when "domain_keymap_leader" then DomainKeymapLeaderTest.main
+when "domain_keymap_scopes" then DomainKeymapScopesTest.main
+when "domain_keymap_values" then DomainKeymapValuesTest.main
+when "domain_keymap_walk" then DomainKeymapWalkTest.main
+when "domain_line_delta" then DomainLineDeltaTest.main
+when "domain_completion_docs" then DomainCompletionDocsTest.main
 when "domain_filetype_dockerfile" then DomainFiletypeDockerfileTest.main
 when "domain_folds" then DomainFoldsTest.main
 when "domain_icons_nerd_kinds" then DomainIconsNerdKindsTest.main
@@ -446,6 +475,7 @@ when "domain_jump_list" then DomainJumpListTest.main
 when "adapters_key_decoder" then AdaptersKeyDecoderTest.main
 when "adapters_key_decoder_split" then AdaptersKeyDecoderSplitTest.main
 when "adapters_language_gateway" then AdaptersLanguageGatewayTest.main
+when "adapters_language_links" then AdaptersLanguageLinksTest.main
 when "adapters_pathless_language" then AdaptersPathlessLanguageTest.main
 when "adapters_reading_ruler" then AdaptersReadingRulerTest.main
 when "adapters_screen_presenter" then AdaptersScreenPresenterTest.main
@@ -517,6 +547,7 @@ when "domain_start_gem" then DomainStartGemTest.main
 when "domain_substitute" then DomainSubstituteTest.main
 when "domain_syntax_cache" then DomainSyntaxCacheTest.main
 when "domain_tab_list" then DomainTabListTest.main
+when "domain_tab_page_lone" then DomainTabPageLoneTest.main
 when "domain_table_cells" then DomainTableCellsTest.main
 when "domain_terminal_background" then DomainTerminalBackgroundTest.main
 when "domain_theme" then DomainThemeTest.main
@@ -568,6 +599,7 @@ when "editor_case_operators" then EditorCaseOperatorsTest.main
 when "editor_cmdline" then EditorCmdlineTest.main
 when "editor_cmdline_complete" then EditorCmdlineCompleteTest.main
 when "editor_cmdline_edit" then EditorCmdlineEditTest.main
+when "editor_cmdline_scratch" then EditorCmdlineScratchTest.main
 when "editor_colorscheme" then EditorColorschemeTest.main
 when "editor_comments" then EditorCommentsTest.main
 when "editor_completion" then EditorCompletionTest.main
@@ -641,6 +673,8 @@ when "editor_git_signs_many" then EditorGitSignsManyTest.main
 when "editor_git_signs_tasks" then EditorGitSignsTasksTest.main
 when "editor_git_bytes" then EditorGitBytesTest.main
 when "editor_git_commit" then EditorGitCommitTest.main
+when "editor_recent_base" then EditorRecentBaseTest.main
+when "editor_slots_close" then EditorSlotsCloseTest.main
 when "plugins_container_requests" then PluginsContainerRequestsTest.main
 when "plugins_container_requests_disable" then PluginsContainerRequestsDisableTest.main
 when "plugins_containers_table" then PluginsContainersTableTest.main

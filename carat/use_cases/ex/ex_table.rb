@@ -82,6 +82,8 @@ module Carat
         @handlers.length
       end
 
+      private
+
       #: (Integer) -> ExHandler
       def handler_at(i)
         @handlers[i]

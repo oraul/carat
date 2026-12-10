@@ -65,12 +65,11 @@ module Carat
       # Whether the buffer is listed with these flags and bang.
       #: (Domain::EditorState, Domain::Buffer, String, bool) -> bool
       def wanted?(state, buffer, flags, bang)
-        scratch = buffer.scratch?
         tabless = buffer.tabless?
         unlisted = flags.include?("u")
         return false if tabless && !bang && !unlisted
         return false if unlisted && !tabless
-        return false if flags.include?("+") && !(buffer.modified? && !scratch)
+        return false if flags.include?("+") && !buffer.unsaved?
         shown = @tabs.shown?(buffer)
         return false if flags.include?("a") && !shown
         return false if flags.include?("h") && shown
@@ -89,7 +88,7 @@ module Carat
         current = buffer.equal?(state.buffer)
         number = buffer.id.to_s
         head = number.length < 3 ? " " * (3 - number.length) + number : number
-        flags = (buffer.tabless? ? "u" : " ") + (current ? "%" : " ") + (@tabs.shown?(buffer) ? "a" : "h") + (buffer.readonly ? "=" : " ") + (buffer.modified? && !buffer.scratch? ? "+" : " ")
+        flags = (buffer.tabless? ? "u" : " ") + (current ? "%" : " ") + (@tabs.shown?(buffer) ? "a" : "h") + (buffer.readonly ? "=" : " ") + (buffer.unsaved? ? "+" : " ")
         out = head + flags + " \"" + name_of(buffer) + "\""
         pad = NAME_END - Domain::DisplayWidth.column(out, out.bytesize, 8)
         pad = 1 if pad < 1

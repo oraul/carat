@@ -10,7 +10,8 @@
 # every collection full, so the live heap the benchmark reads after
 # GC.start is exact.
 #
-# Usage: bench/run.sh [SCENARIO...]       every scenario when none is named
+# Usage: bench/run.sh [SCENARIO...]       every scenario when none is named,
+#                                         as the program lists them (--list)
 #        bench/run.sh --budget SCENARIO MAX
 #                                         fail unless SCENARIO allocates
 #                                         fewer than MAX objects per key
@@ -22,7 +23,6 @@ set -eu
 BIN=${BENCH_BIN:-build/bench/keys}
 SMALL=${BENCH_SMALL:-200}
 LARGE=${BENCH_LARGE:-1200}
-REPORT=$(mktemp "${TMPDIR:-/tmp}/carat-bench-alloc.XXXXXX")
 
 pin() {
   if command -v taskset >/dev/null 2>&1; then
@@ -55,21 +55,15 @@ if [ ! -x "$BIN" ]; then
   exit 2
 fi
 
-if [ "${1:-}" = "--budget" ]; then
-  scenario=$2
-  max=$3
-  set -- $(per_key "$scenario")
-  if awk -v n="$1" -v m="$max" 'BEGIN { exit !(n < m) }'; then
-    echo "allocation budget: $scenario allocates $1 objects ($2 bytes) per key, under $max"
-  else
-    echo "allocation budget exceeded: $scenario allocates $1 objects ($2 bytes) per key, the budget is under $max" >&2
-    exit 1
-  fi
-  exit 0
-fi
-
 # Every pair is checked, so one run names each scenario over its maximum.
 if [ "${1:-}" = "--budgets" ]; then
+  case "${2:-}" in
+    *[![:space:]]*) ;;
+    *)
+      echo "bench/run.sh: --budgets needs NAME:MAX pairs" >&2
+      exit 2
+      ;;
+  esac
   failed=0
   for pair in $2; do
     case "$pair" in
@@ -84,8 +78,33 @@ if [ "${1:-}" = "--budgets" ]; then
   exit "$failed"
 fi
 
+# The report of a run is made in a directory of this run alone, readable by
+# its owner alone, and removed on every exit, so no name in the temporary
+# directory is left for another user to plant a link at.
+WORK=$(mktemp -d "${TMPDIR:-/tmp}/carat-bench.XXXXXX")
+trap 'rm -rf "$WORK"' EXIT
+trap 'exit 1' HUP INT TERM
+REPORT="$WORK/alloc"
+
+if [ "${1:-}" = "--budget" ]; then
+  scenario=$2
+  max=$3
+  set -- $(per_key "$scenario")
+  if awk -v n="$1" -v m="$max" 'BEGIN { exit !(n < m) }'; then
+    echo "allocation budget: $scenario allocates $1 objects ($2 bytes) per key, under $max"
+  else
+    echo "allocation budget exceeded: $scenario allocates $1 objects ($2 bytes) per key, the budget is under $max" >&2
+    exit 1
+  fi
+  exit 0
+fi
+
 if [ $# -eq 0 ]; then
-  set -- lh j insert lh-noguides j-noguides insert-noguides w ddp lh-utf8 j-utf8 long-ascii long-utf8 lh-explorer lh-float j-explorer undo undo-line r dot-r dd dot-dd ciw dot-ciw memory memory-10k lh-ruby j-ruby insert-ruby heredoc-ruby string-ruby quote-ruby open-plain open-ruby G-ruby finder palette reading
+  set -- $("$BIN" --list)
+  if [ $# -eq 0 ]; then
+    echo "bench/run.sh: $BIN lists no scenario" >&2
+    exit 2
+  fi
 fi
 for scenario in "$@"; do
   case "$scenario" in

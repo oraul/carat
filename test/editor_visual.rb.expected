@@ -167,4 +167,10 @@ ok   the range prompt of a visual mode
 ok   the hit-enter question after a listing
 ok   p with an empty register reports E353
 ok   visual mode alone does not modify the buffer
-editor_visual: 169 passed, 0 failed
+ok   paste: a paste in charwise visual mode replaces the selection and ends the mode
+ok   paste: the unnamed register still holds the yank
+ok   paste: one undo takes the replacement back
+ok   paste: a paste in linewise visual mode replaces the lines
+ok   paste: a one-line paste in blockwise visual mode goes on every row of the block
+ok   paste: a pasted newline in visual mode breaks the line
+editor_visual: 175 passed, 0 failed

@@ -54,6 +54,14 @@ module Carat
         count
       end
 
+      # Whether the tab page holds one file window beside side windows: the
+      # layout has other windows, and the one window that shows a buffer
+      # that is not a scratch buffer is the only such.
+      #: () -> bool
+      def lone_file_window?
+        file_window_count == 1 && layout.leaf_count > 1
+      end
+
       # Whether the file windows show a winbar under the breadcrumbs mode
       # (Options::BREADCRUMBS) with the windows the tab page shows now.
       #: (String) -> bool

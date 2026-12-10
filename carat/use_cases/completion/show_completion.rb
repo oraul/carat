@@ -49,39 +49,42 @@ module Carat
       def call(state, typed)
         menu = @menu
         showing = menu.showing?
-        request = @source.request
+        request = @source.shared_request
         arrived = request.arrived
         docs = request.docs
         docs.arrived = false if docs.arrived
         return unless showing || arrived || (typed && @source.ready?(state.buffer))
         request.arrived = false if arrived
-        refresh(state, menu, showing, typed || arrived)
+        refresh(state, menu, showing, typed || arrived, arrived)
         @show_docs.call(state) if menu.showing?
       end
 
       private
 
       # Opens, filters, or closes the popup; asked is whether a character
-      # was typed or an answer arrived.
-      #: (Domain::EditorState, Domain::CompletionMenu, bool, bool) -> void
-      def refresh(state, menu, showing, asked)
+      # was typed or an answer arrived, arrived whether one did: it
+      # replaces the candidates of a word the popup already shows, as an
+      # answer asked again for a longer word does.
+      #: (Domain::EditorState, Domain::CompletionMenu, bool, bool, bool) -> void
+      def refresh(state, menu, showing, asked, arrived)
         if state.mode != Domain::Mode::INSERT || (showing && state.tab.floats.index_of(menu.float_id) < 0)
           @close_completion.call(state)
           return
         end
         buffer = state.buffer
         cursor = state.cursor
-        head = buffer.line(cursor.row)[0, cursor.col].to_s
-        start = Domain::FuzzyMatch.word_start(head)
-        prefix = head.byteslice(start, head.bytesize - start).to_s
+        prefix = Domain::FuzzyMatch.typed_before(buffer.line(cursor.row), cursor.col)
         col = cursor.col - prefix.length
         same = menu.for_word?(buffer.id, cursor.row, col)
         if prefix.empty? && !(same && showing && menu.prefix.empty?)
           @close_completion.call(state)
           return
         end
+        request = @source.shared_request
+        request.ask(buffer.id, cursor.row, col) if same && asked && request.outgrown?(buffer.id, cursor.row, col, prefix)
         if same
-          return if showing && prefix == menu.prefix
+          return if showing && prefix == menu.prefix && !arrived
+          menu.fill(@source.candidates(buffer, cursor.row, col), buffer.id, cursor.row, col) if arrived
         else
           unless asked && @source.ready?(buffer)
             @close_completion.call(state)

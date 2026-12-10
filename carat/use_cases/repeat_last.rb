@@ -99,24 +99,18 @@ module Carat
         kind = last.visual
         if kind == :linewise
           state.mode = Domain::Mode::VISUAL_LINE
-          cursor.move_to(end_row, clamp(state, end_row, col))
+          cursor.move_to(end_row, state.clamp_col(end_row, col))
         elsif kind == :blockwise
           state.mode = Domain::Mode::VISUAL_BLOCK
-          tabstop = state.options.tabstop > 0 ? state.options.tabstop : 8
+          tabstop = state.options.tab_width
           vcol = Domain::DisplayWidth.column(buffer.line(row), col, tabstop) + last.cols
-          cursor.move_to(end_row, clamp(state, end_row, Domain::DisplayWidth.col_at(buffer.line(end_row), vcol, tabstop)))
+          cursor.move_to(end_row, state.clamp_col(end_row, Domain::DisplayWidth.col_at(buffer.line(end_row), vcol, tabstop)))
           cursor.want_col = -1 if last.to_end
         else
           state.mode = Domain::Mode::VISUAL
           end_col = last.rows == 0 ? col + last.cols : last.cols
-          cursor.move_to(end_row, clamp(state, end_row, end_col))
+          cursor.move_to(end_row, state.clamp_col(end_row, end_col))
         end
-      end
-
-      #: (Domain::EditorState, Integer, Integer) -> Integer
-      def clamp(state, row, col)
-        max = state.max_col(row)
-        col > max ? max : col
       end
     end
   end

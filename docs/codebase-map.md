@@ -4,7 +4,7 @@ A table of contents: layers, in each layer its context groups, in each group the
 
 Every file under `carat/`, `bin/`, `test/`, `bench/`, and `tools/`, and `carat.rb`, sits in a group, and a test's `.expected` snapshot goes with its test; `test/lint.rb` fails when a file is missing here or a path named here does not exist, and reads the layers, the groups, and the entries by the rules of `test/lint_map.rb`. A change that adds, moves, or removes a file updates its group in the same pull request; `make new-use-case`, `make new-action`, `make new-ex-command`, `make new-test`, and `make new-plugin` take the group's name and write the entry. Designs are archived OpenSpec changes under `openspec/changes/archive/`, named without their date prefix.
 
-Layers: Entities, Plugin API, Ports, Use cases, Adapters, Drivers, Doubles and test support, Plugins, Composition, Tests, Tools and build, Documents. The last section, Delivered changes, lists every change merged so far in order with what it left for later.
+Layers: Entities, Plugin API, Ports, Use cases, Adapters, Drivers, Doubles and test support, Plugins, Composition, Tests, Tools and build, Documents. The last section, Delivered changes, lists the changes merged through `definitions` in order with what each left for later; the later ones are the directories of `openspec/changes/archive/` and the log of main.
 
 ---
 
@@ -135,6 +135,8 @@ Rules: `docs/architecture.md`, Entities; `docs/architecture.md`, Edit path; docs
 - `carat/domain/completion_list.rb`: `CompletionList`
 - `carat/domain/completion_menu.rb`: `CompletionMenu`
 - `carat/domain/fuzzy_match.rb`: `FuzzyMatch`
+- `carat/domain/file_uri.rb`: `FileUri`
+- `carat/domain/line_delta.rb`: `LineDelta`
 - `carat/domain/line_splice.rb`: `LineSplice`
 - `carat/domain/text_lines.rb`: `TextLines`
 - `carat/domain/transaction.rb`: `Transaction`
@@ -350,7 +352,7 @@ Belongs: the interfaces the core calls to reach the terminal, files, clock, conf
 
 Stays out: a concrete device and any behavior.
 
-Uses: Async and JSON, Configuration records, Plugin records
+Uses: Async and JSON, Configuration records, Language service records, Plugin records
 
 Rules: `docs/architecture.md`, Ports.
 
@@ -450,7 +452,7 @@ Belongs: typing in insert mode, breaking lines, leaving insert, and the completi
 
 Stays out: the buffer's primitives (entities) and the language server exchange.
 
-Uses: Buffer and edits, Definitions and docs, Dispatch and key handling, Editor state and messages, Frame and display, Grammar and keymap, Language service records, Operators and registers, Outcome and concerns, Plugin records, Port interfaces, Selections, Syntax and themes, Undo history, Windows and layout, Windows tabs and buffers
+Uses: Buffer and edits, Definitions and docs, Dispatch and key handling, Editor state and messages, Frame and display, Grammar and keymap, Language service records, Operators and registers, Outcome and concerns, Plugin records, Port interfaces, Selections, Syntax and themes, Undo history, Visual selection, Windows and layout, Windows tabs and buffers
 
 Rules: `docs/architecture.md`, Use cases; `docs/architecture.md`, Edit path.
 
@@ -469,6 +471,7 @@ Rules: `docs/architecture.md`, Use cases; `docs/architecture.md`, Edit path.
 - `carat/use_cases/insert_tab.rb`: `InsertTab`
 - `carat/use_cases/insert_text.rb`: `InsertText`
 - `carat/use_cases/leave_insert.rb`: `LeaveInsert`
+- `carat/use_cases/paste_text.rb`: `PasteText`
 
 ### Undoing and repeating
 
@@ -510,6 +513,7 @@ Rules: `docs/architecture.md`, Use cases.
 - `carat/use_cases/visual/join_selection.rb`: `JoinSelection`
 - `carat/use_cases/visual/put_over_selection.rb`: `PutOverSelection`
 - `carat/use_cases/visual/recase_selection.rb`: `RecaseSelection`
+- `carat/use_cases/visual/replace_selection.rb`: `ReplaceSelection`
 - `carat/use_cases/visual/reselect_visual.rb`: `ReselectVisual`
 - `carat/use_cases/visual/shift_selection.rb`: `ShiftSelection`
 - `carat/use_cases/visual/start_visual.rb`: `StartVisual`
@@ -787,6 +791,12 @@ Uses: Async and JSON, Buffer and edits, Configuration records, Editor state and 
 Rules: `docs/architecture.md`, Adapters; `docs/architecture.md`, Concurrency.
 
 - `carat/adapters/json_rpc_language_gateway.rb`: `JsonRpcLanguageGateway`
+- `carat/adapters/language_session.rb`: `LanguageSession`
+- `carat/adapters/completion_client.rb`: `CompletionClient`
+- `carat/adapters/hover_client.rb`: `HoverClient`
+- `carat/adapters/definition_client.rb`: `DefinitionClient`
+- `carat/adapters/signature_client.rb`: `SignatureClient`
+- `carat/adapters/symbol_client.rb`: `SymbolClient`
 - `carat/adapters/server_completions.rb`: `ServerCompletions`
 - `carat/adapters/symbol_outline.rb`: `SymbolOutline`
 
@@ -1091,6 +1101,12 @@ Rules: docs/conventions.md Testing.
 - `test/editor_text_objects.rb`
 - `test/use_cases_actions.rb`
 - `test/adapters_input_controller_background.rb`
+- `test/domain_keymap_scopes.rb`
+- `test/domain_keymap_known.rb`
+- `test/domain_keymap_values.rb`
+- `test/domain_keymap_alt_lt.rb`
+- `test/domain_keymap_leader.rb`
+- `test/domain_keymap_walk.rb`
 
 ### Edit undo and visual tests
 
@@ -1118,6 +1134,7 @@ Rules: docs/conventions.md Testing.
 - `test/editor_undo.rb`
 - `test/editor_visual.rb`
 - `test/editor_word_completion.rb`
+- `test/domain_buffer_unsaved.rb`
 
 ### Window tests
 
@@ -1146,6 +1163,8 @@ Rules: docs/conventions.md Testing.
 - `test/editor_tabs.rb`
 - `test/editor_windows.rb`
 - `test/use_cases_arrange_view.rb`
+- `test/editor_slots_close.rb`
+- `test/domain_tab_page_lone.rb`
 
 ### Ex and command line tests
 
@@ -1176,6 +1195,8 @@ Rules: docs/conventions.md Testing.
 - `test/editor_set_options.rb`
 - `test/editor_substitute.rb`
 - `test/use_cases_ex.rb`
+- `test/editor_cmdline_scratch.rb`
+- `test/editor_recent_base.rb`
 
 ### Rendering and syntax tests
 
@@ -1380,6 +1401,7 @@ Rules: docs/conventions.md Testing.
 - `test/adapters_definitions.rb`
 - `test/adapters_hover.rb`
 - `test/adapters_language_gateway.rb`
+- `test/adapters_language_links.rb`
 - `test/adapters_pathless_language.rb`
 - `test/adapters_server_completions.rb`
 - `test/adapters_signature.rb`
@@ -1431,6 +1453,11 @@ Rules: docs/conventions.md Testing.
 - `test/domain_reading_wrap.rb`
 - `test/domain_reading_item_end.rb`
 - `test/domain_reading_item_fence.rb`
+- `test/adapters_gateway_sync.rb`
+- `test/adapters_gateway_candidates.rb`
+- `test/domain_file_uri.rb`
+- `test/domain_line_delta.rb`
+- `test/domain_completion_docs.rb`
 
 ### Driver and port tests
 
@@ -1539,6 +1566,7 @@ Rules: CLAUDE.md Hard rules and docs/conventions.md Commands; docs/conventions.m
 - `tools/run_tests.sh`
 - `tools/spinel/gen_respond_to_tables.rb`
 - `tools/spinel/spinel_rt_responds_generated.h`
+- `tools/spinel_checkout.sh`
 - `tools/spinel_warnings.sh`
 
 ### Benchmarks
@@ -1635,6 +1663,7 @@ Rules: CLAUDE.md Hard rules and docs/conventions.md Commands.
 
 - `tools/architecture_map_test.sh`
 - `tools/async_port_test.sh`
+- `tools/backlog_sweep_test.sh`
 - `tools/backlog_sweeps_sprint_test.sh`
 - `tools/code_band_docs_test.sh`
 - `tools/code_band_plan_test.sh`
@@ -1701,7 +1730,7 @@ Rules: OpenSpec specs are the source of truth for behavior; the planner writes e
 
 ## Delivered changes
 
-In merge order, by pull request number, with the roadmap item of `docs/architecture.md`, Roadmap where there is one; from #7 on each is archived under `openspec/changes/archive/`.
+In merge order, by pull request number, with the roadmap item of `docs/architecture.md`, Roadmap where there is one; from #7 on each is archived under `openspec/changes/archive/`. The list ends with `definitions`; the later ones are the directories of `openspec/changes/archive/` and the log of main.
 
 - #1 to #6: the conventions, OpenSpec, the contributor agent, the architecture, the Makefile, and item 1, `project-skeleton` (manifest, require graph, `Carat::Json`, `Carat::Testing`, the config generator, the lint and config tests).
 - #7, item 2, `editor-foundation`: one window; normal, insert, and command-line modes; `:w`, `:q`, `:wq`, `:x`, `:e` with bang and long forms; the editor harness over doubles; the smoke test.
@@ -1736,9 +1765,9 @@ In merge order, by pull request number, with the roadmap item of `docs/architect
 - `workflow-records`: each quality advisory kept as a `quality-advisory` note and handed to the package step for `docs/backlog/`; the merger's foreground wait until 30 minutes; two record starts a run, the package, CI, and merge phases recorded at the end and a resume reading `pushed`, `pr`, and `merged`; every figure in each metric line, which the merger and the retrospective run, so the run state's totals equal the workflow's; the plan's estimate stored as `metric.estimate`.
 - `guard-hardening`: the agent guard matches a command with its quotes and backslashes removed, judges a file edit by its real path, and never lets the body file be or become a link, which `pr-body` refuses too; `REVIEW_AREAS` gains the entry point and the tooling and CI, and a keymap-only edit of `config/default.caratrc` is not config loading; the quality advisories of every round reach `docs/backlog/`, a CI fix's through its push; the merger's wait fails on a failed `sleep`. Left for later: the `/status` phase display and the merger's foreground sleep (`docs/backlog/`).
 - #46, `buffer-search`, the every-three rule's feature and the search half of roadmap item 6: `/`, `?`, `n`, `N`, `*`, `#`, `g*`, and `g#` with counts, wrapping, operators, and the visual modes; Vim's magic pattern basics translated by `VimPattern` into constructs the engine matches without backtracking, under a size cap and a per-line work budget; the `/` register, the `:` and search histories on `<Up>` and `<Down>`, `ignorecase`, `smartcase`, `hlsearch`, `incsearch`, `:noh`, and the `Search` and `IncSearch` groups. Left for later: `:s`, `:g`, `:v`, and ex ranges (`buffer-substitute`), search offsets, and the match count.
-- `pipeline-speed`, part A of the user's decision that token and pipeline efficiency is goal 1 and security goal 2: each start's total tokens and wall minutes recorded by the deliver command and budgeted (small 500k and 25 minutes, medium 1.2M, large 2.5M); the three fix rounds counted across starts, one more after a restart the limit did not cause; the periodic review due after the agent guard and the gates, not other tooling; the planner only when `plan-needed` finds a decision.
-- `pipeline-speed-b`, part B: the quality and security reviews in parallel on one commit, both answered in one fix round; a fix round's quality review scoped to the fix by the run state's scope; stage records counted only at the check the workflow recorded, which the `stages` and `records` gates compare; the merge gates run from a worktree of `origin/main`; one note per repeated advisory.
-- `pipeline-speed-c`: `dev-build`, `test-build`, and `diagnose` skipped on the code they last passed with their outputs unchanged; `check` refuses a dirty tree and leaves `phase.check` to the workflow; the retrospective closes a run in one start, its last records, proposals, and the report, under the guard's `close` profile, the reporter gone; the budget line starts `under:` or `over:`.
+- #48, `pipeline-speed`, part A of the user's decision that token and pipeline efficiency is goal 1 and security goal 2: each start's total tokens and wall minutes recorded by the deliver command and budgeted (small 500k and 25 minutes, medium 1.2M, large 2.5M); the three fix rounds counted across starts, one more after a restart the limit did not cause; the periodic review due after the agent guard and the gates, not other tooling; the planner only when `plan-needed` finds a decision.
+- #49, `pipeline-speed-b`, part B: the quality and security reviews in parallel on one commit, both answered in one fix round; a fix round's quality review scoped to the fix by the run state's scope; stage records counted only at the check the workflow recorded, which the `stages` and `records` gates compare; the merge gates run from a worktree of `origin/main`; one note per repeated advisory.
+- #51, `pipeline-speed-c`: `dev-build`, `test-build`, and `diagnose` skipped on the code they last passed with their outputs unchanged; `check` refuses a dirty tree and leaves `phase.check` to the workflow; the retrospective closes a run in one start, its last records, proposals, and the report, under the guard's `close` profile, the reporter gone; the budget line starts `under:` or `over:`.
 - `buffer-list`, item 7, second half: file buffers stay listed until `:bd` with stable numbers and a remembered cursor, the startup buffer's number reused; `:ls`, `:bn`, `:bp`, `:bN`, `:b N`, `:bd`; `E162` naming and showing the buffer that refuses `:qa`, `:q`, `:wq`, and `:x`. Left: `:b name`, ranges and several numbers for `:bd`, the alternate buffer, `:badd`, `:bwipeout`, and the split forms.
 
 - `definitions`, item 10, its last part: `gd` and the `<leader>dd` peek through `textDocument/definition`, the pick list, the read-only view of a target outside the project, and the jump list with Ctrl-O and Ctrl-I.

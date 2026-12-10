@@ -260,6 +260,34 @@ module EditorVisualTest
     h.type("vl<Esc>")
     t.assert_true(!h.buffer.modified?, "visual mode alone does not modify the buffer")
 
+    # Scenario "A paste in visual mode replaces the selection".
+    # A paste in a visual mode replaces the selection by its text, as P does
+    # and in one undo step, whatever the kind of the selection, and leaves
+    # the registers alone: the yank before it is still what p puts.
+    h = editor("abcd\nefgh\n")
+    h.type("yl")
+    h.type("lvl")
+    h.raw("\e[200~XY\e[201~")
+    t.assert_equal([["aXYd", "efgh"], [0, 2], :normal], [h.lines, h.cursor, h.mode], "paste: a paste in charwise visual mode replaces the selection and ends the mode")
+    t.assert_equal(["a", :charwise], register_of(h, "\""), "paste: the unnamed register still holds the yank")
+    h.type("u")
+    t.assert_equal(["abcd", "efgh"], h.lines, "paste: one undo takes the replacement back")
+
+    h = editor("one\ntwo\nthree\n")
+    h.type("Vj")
+    h.raw("\e[200~X\e[201~")
+    t.assert_equal([["X", "three"], :normal], [h.lines, h.mode], "paste: a paste in linewise visual mode replaces the lines")
+
+    h = editor("abcd\nefgh\n")
+    h.type("<C-v>jl")
+    h.raw("\e[200~Z\e[201~")
+    t.assert_equal([["Zcd", "Zgh"], :normal], [h.lines, h.mode], "paste: a one-line paste in blockwise visual mode goes on every row of the block")
+
+    h = editor("abcd\n")
+    h.type("vl")
+    h.raw("\e[200~x\ry\e[201~")
+    t.assert_equal([["x", "ycd"], :normal], [h.lines, h.mode], "paste: a pasted newline in visual mode breaks the line")
+
     t.finish
   end
 end

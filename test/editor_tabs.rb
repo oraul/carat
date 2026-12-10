@@ -259,7 +259,7 @@ module EditorTabsTest
     h = session(":tabe b.txt<CR>x<C-PageDown>:qa<CR>")
     t.assert_equal([false, unsaved("b.txt"), 2], [h.quit?, h.message, h.tab_index], ":qa is refused by a modified buffer in another tab page and goes there")
     h = session(":tabe b.txt<CR>x<C-PageDown>x:wa<CR>")
-    t.assert_equal(["ne\ntwo\nthree\n", "z\n", false], [h.files.get("a.txt"), h.files.get("b.txt"), h.assembly.buffers.any_modified?], ":wa writes the buffers of every tab page")
+    t.assert_equal(["ne\ntwo\nthree\n", "z\n", true], [h.files.get("a.txt"), h.files.get("b.txt"), h.assembly.buffers.modified_buffer.nil?], ":wa writes the buffers of every tab page")
     h = session("x:tabe b.txt<CR>x:wqa<CR>")
     t.assert_equal(["ne\ntwo\nthree\n", "z\n", true], [h.files.get("a.txt"), h.files.get("b.txt"), h.quit?], ":wqa writes every tab page's buffer and quits")
     h = session("<C-w>s:tabnew<CR>:qa<CR>")

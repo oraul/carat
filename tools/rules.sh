@@ -152,10 +152,11 @@ documentation() {
 
 # The paths make tools-test (tools/tools_test.sh) reads from this
 # repository: the tools, the agents, workflows, commands, and settings,
-# .github/, the Makefile, CLAUDE.md (its workflow rules), the docs the
+# .github/, the Makefile, bench/run.sh (which tools-test runs over a fake
+# program), CLAUDE.md (its workflow rules), the docs the
 # workflow tests read (conventions, pull-requests, workflow, the deferred
 # list, and the architecture, which the async port and Spinel pin tests
 # read), and the files the generator cases copy (kit). tools-test runs, in
 # CI, only when a changed path matches (a path git quotes keeps its leading
 # quote); a tools_test.sh case fails on a path it reads that this misses.
-TOOLS_RE='^"?(tools/|[.]claude/(agents|workflows|commands)/|[.]claude/settings[.]json$|[.]github/|Makefile$|carat[.]rb$|carat/adapters/editor_assembly[.]rb$|CLAUDE[.]md$|docs/(codebase-map|actions|compatibility|architecture)[.]md$|test/runner/run_all[.]rb$|test/lint[.]rb$|config/(plugins|default)[.]caratrc$|docs/(conventions|pull-requests|workflow)[.]md$|docs/sprints/deferred[.]md$)'
+TOOLS_RE='^"?(tools/|[.]claude/(agents|workflows|commands)/|[.]claude/settings[.]json$|[.]github/|Makefile$|carat[.]rb$|carat/adapters/editor_assembly[.]rb$|bench/run[.]sh$|CLAUDE[.]md$|docs/(codebase-map|actions|compatibility|architecture)[.]md$|test/runner/run_all[.]rb$|test/lint[.]rb$|config/(plugins|default)[.]caratrc$|docs/(conventions|pull-requests|workflow)[.]md$|docs/sprints/deferred[.]md$)'

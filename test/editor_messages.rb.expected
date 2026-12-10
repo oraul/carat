@@ -1,3 +1,5 @@
+ok   the progress of the server the bar follows shows its title and percent
+ok   the progress of another server does not relabel the bar
 ok   an error is kept after the next key
 ok   the abbreviation
 ok   a listing is not kept
@@ -34,4 +36,4 @@ ok   the search prompt starts on col 1
 ok   a message starts on col 1
 ok   an error's glyph starts on col 1
 ok   a message's info glyph starts on col 1, col 0 stays blank
-editor_messages: 36 passed, 0 failed
+editor_messages: 38 passed, 0 failed

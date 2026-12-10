@@ -43,6 +43,7 @@ require_relative "../use_cases/toggle_case"
 require_relative "../use_cases/put_register"
 require_relative "../use_cases/join_lines"
 require_relative "../use_cases/insert_text"
+require_relative "../use_cases/paste_text"
 require_relative "../use_cases/break_line"
 require_relative "../use_cases/erase_character"
 require_relative "../use_cases/insert_tab"
@@ -87,6 +88,7 @@ require_relative "../use_cases/visual/join_selection"
 require_relative "../use_cases/visual/recase_selection"
 require_relative "../use_cases/visual/insert_at_selection"
 require_relative "../use_cases/visual/put_over_selection"
+require_relative "../use_cases/visual/replace_selection"
 require_relative "../use_cases/enter_command_line"
 require_relative "../use_cases/edit_command_line"
 require_relative "../use_cases/erase_command_line"
@@ -404,7 +406,8 @@ module Carat
         @palette = Domain::Palette.new
         @cmdline_menu = Domain::CmdlineMenu.new
         @notices = Domain::Notices.new(message_history: @message_history)
-        @services = JsonRpcLanguageGateway.new(processes: processes, messages: messages, files: files, buffers: @buffers, config: value, slots: @status_slots, completion: completions.request, clock: clock, hover: @hover, definition: @definition, signature: @signature, symbols: @symbols, notices: @notices)
+        @language_session = LanguageSession.new(processes: processes, files: files, clock: clock, completion: completions.shared_request, hover: @hover, definition: @definition, signature: @signature, symbols: @symbols)
+        @services = JsonRpcLanguageGateway.new(processes: processes, messages: messages, files: files, buffers: @buffers, config: value, slots: @status_slots, clock: clock, notices: @notices, session: @language_session, completions: CompletionClient.new(session: @language_session), hovers: HoverClient.new(session: @language_session), definitions: DefinitionClient.new(session: @language_session), signatures: SignatureClient.new(session: @language_session), outlines: SymbolClient.new(session: @language_session))
         @arrange_view = UseCases::ArrangeView.new(cache: @cache, buffers: @buffers)
         @actions = UseCases::ActionTable.new
         @commands = UseCases::ExTable.new
@@ -437,7 +440,8 @@ module Carat
         @delete_selection = UseCases::DeleteSelection.new(registers: @registers)
         @yank_selection = UseCases::YankSelection.new(registers: @registers)
         @change_selection = UseCases::ChangeSelection.new(registers: @registers)
-        @put_over_selection = UseCases::PutOverSelection.new(registers: @registers)
+        @replace_selection = UseCases::ReplaceSelection.new(registers: @registers)
+        @put_over_selection = UseCases::PutOverSelection.new(registers: @registers, replace_selection: @replace_selection)
         @recase_selection = UseCases::RecaseSelection.new
         @probe_path = UseCases::ProbePath.new(files: files)
         @open_file = UseCases::OpenFile.new(files: files, buffers: @buffers, probe_path: @probe_path)
@@ -500,7 +504,7 @@ module Carat
         @write_quit_all = UseCases::WriteQuitAll.new(save_all: @save_all, quit_all: @quit_all)
         @highlight_view = UseCases::HighlightView.new(syntax: @plugins.syntax)
         @format_docs = UseCases::FormatDocs.new(syntax: @plugins.syntax)
-        @reading_keymap = Domain::Keymap.reading_from(value)
+        @reading_keymap = Domain::Keymap.new
         @format_reading = UseCases::FormatReading.new(format_docs: @format_docs, terminal: terminal)
         @toggle_reading = UseCases::ToggleReading.new(buffers: @buffers, format_reading: @format_reading, locked: Domain::Messages.reading_locked(leader), keymap: @reading_keymap)
         @reading_rebuild = ReadingRebuild.new(state: @state, tasks: tasks, format_reading: @format_reading)
@@ -514,7 +518,7 @@ module Carat
         @request_definition = UseCases::RequestDefinition.new(definition: @definition)
         @open_definition_float = UseCases::OpenDefinitionFloat.new(open_float: @open_float)
         @visit_target = UseCases::VisitTarget.new(definition: @definition, buffers: @buffers, files: files, probe_path: @probe_path, open_file: @open_file, resolve_inside: @resolve_inside, open_definition_float: @open_definition_float)
-        @pick_keymap = Domain::Keymap.pick_from(value)
+        @pick_keymap = Domain::Keymap.new
         @show_definition = UseCases::ShowDefinition.new(definition: @definition, files: files, close_float: @close_float, visit_target: @visit_target, open_definition_float: @open_definition_float, pick_keymap: @pick_keymap)
         @land_on_heading = UseCases::LandOnHeading.new
         @choose_definition = UseCases::ChooseDefinition.new(definition: @definition, close_float: @close_float, visit_target: @visit_target, land_on_heading: @land_on_heading)
@@ -535,7 +539,7 @@ module Carat
         @wiring.record("follow_palette", "close_float", @close_float)
         @close_cmdline_menu = UseCases::CloseCmdlineMenu.new(menu: @cmdline_menu, close_float: @close_float)
         @dispatcher = UseCases::Dispatcher.new(actions: @actions, last_change: @last_change, clock: clock, feed: @buffers.feed)
-        @handle_key = UseCases::HandleKey.new(keymap: @keymap, input: @input, actions: @actions, dispatcher: @dispatcher, insert_text: @insert_text, command_line: @edit_command_line, completion: @completion_menu, show_completion: @show_completion, plugins: @plugins, arrange_view: @arrange_view, search_prompt: @search_prompt, open_search_prompt: @open_search_prompt, follow_hover: @follow_hover, hover: @hover, definition: @definition, follow_definition: @follow_definition, request_signature: @request_signature, follow_signature: @follow_signature, signature: @signature, key_hints: @key_hints, hide_key_hints: @hide_key_hints, palette: @palette, follow_palette: @follow_palette, cmdline_menu: @cmdline_menu, close_cmdline_menu: @close_cmdline_menu)
+        @handle_key = UseCases::HandleKey.new(keymap: @keymap, input: @input, actions: @actions, dispatcher: @dispatcher, insert_text: @insert_text, command_line: @edit_command_line, completion: @completion_menu, show_completion: @show_completion, plugins: @plugins, arrange_view: @arrange_view, search_prompt: @search_prompt, open_search_prompt: @open_search_prompt, follow_hover: @follow_hover, hover: @hover, definition: @definition, follow_definition: @follow_definition, request_signature: @request_signature, follow_signature: @follow_signature, signature: @signature, hide_key_hints: @hide_key_hints, palette: @palette, follow_palette: @follow_palette, cmdline_menu: @cmdline_menu, close_cmdline_menu: @close_cmdline_menu, plugin_ui: @plugin_ui, paste_text: UseCases::PasteText.new(replace_selection: @replace_selection, clock: clock, feed: @buffers.feed))
 
         UseCases::FileCommandHandler.register(@commands, save_file: @save_file, save_all: @save_all, quit: @quit, quit_all: @quit_all, write_quit_all: @write_quit_all, open_file: @open_file, buffers: @buffers)
         UseCases::WindowCommandHandler.register(@commands, split_window: @split_window, close_window: @close_window, close_other_windows: @close_other_windows)
@@ -614,7 +618,10 @@ module Carat
         UseCases::CommandLineCompleteHandler.register(@actions, complete_command_line: @complete_command_line)
         UseCases::PluginActionHandler.register(@actions, plugins: @plugins)
 
-        @keymap.add_checked(value, known_actions)
+        known = known_actions
+        @keymap.add_checked(value, known)
+        @pick_keymap.add_scoped(value, Domain::Keymap::PICK, known)
+        @reading_keymap.add_scoped(value, Domain::Keymap::READING, known)
         problems = value.report
         i = 0
         while i < problems.length
@@ -631,7 +638,7 @@ module Carat
         @wiring.record("show_key_hints", "open_float", @open_float)
         @wiring.record("show_key_hints", "hide_key_hints", @hide_key_hints)
         @start_screen = Domain::StartScreen.new
-        @controller = InputController.new(terminal: terminal, clock: clock, decoder: KeyDecoder.new, handle_key: @handle_key, input: @input, start_screen: @start_screen, services: @services, show_completion: @show_completion, completion_request: completions.request, show_hover: @show_hover, hover: @hover, show_definition: @show_definition, show_signature: @show_signature, signature: @signature, show_key_hints: @show_key_hints, notices: @notices, plugins: @plugins, tasks: tasks, slots: @status_slots)
+        @controller = InputController.new(terminal: terminal, clock: clock, decoder: KeyDecoder.new, handle_key: @handle_key, input: @input, start_screen: @start_screen, services: @services, show_completion: @show_completion, completion_request: completions.shared_request, show_hover: @show_hover, hover: @hover, show_definition: @show_definition, show_signature: @show_signature, signature: @signature, show_key_hints: @show_key_hints, notices: @notices, plugins: @plugins, tasks: tasks, slots: @status_slots)
         @frame_presenter = FramePresenter.new(input: @input, plugin_ui: @plugin_ui, cache: @cache, last_search: @last_search, search_prompt: @search_prompt, palette: @palette, start_screen: @start_screen, status_bar: StatusBar.new(plugin_ui: @plugin_ui, slots: @status_slots), tab_bar: TabBar.new(buffers: @buffers), winbar: Winbar.new(symbols: @symbols), float_painter: FloatPainter.new(cache: @cache, notices: @notices))
         @screen_presenter = ScreenPresenter.new(terminal: terminal, theme: Domain::Themes.find(@state.options.theme, @state.options.background, terminal.background), colors: terminal.colors)
       end

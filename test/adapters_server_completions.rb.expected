@@ -56,6 +56,10 @@ ok   the cancelled resolve's answer shows nothing and the item is not asked agai
 ok   a new word is asked while the resolve stays in flight
 ok   the new word's answer cancels the resolve in flight by its id
 ok   the cancelled resolve's late answer changes no float
+ok   a resolve is cancelled after two seconds though the selection keeps moving
+ok   a server that crashes with a resolve in flight is waited on no more
+ok   no resolve is sent after the server crashed
+ok   a request for another language cancels the resolve in flight at once
 ok   documentation in the answer shows with no request
 ok   a server without resolveProvider is asked nothing and no float shows
-adapters_server_completions: 60 passed, 0 failed
+adapters_server_completions: 64 passed, 0 failed

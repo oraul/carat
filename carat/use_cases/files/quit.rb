@@ -40,11 +40,11 @@ module Carat
       def call(state, way)
         return Outcome.none if state.tab.floats.close_focused
         if @tabs.total_windows > 1
-          return close_current(state) unless beside_side_windows?(state)
+          return close_current(state) if state.buffer.scratch? || !state.tab.lone_file_window?
           return close_page(state) if @tabs.tab_count > 1
         end
         current = state.buffer
-        if way == :quit && current.modified? && !current.scratch?
+        if way == :quit && current.unsaved?
           return Outcome.failure(Domain::Messages::E37)
         end
         other = tab_replacement(state)
@@ -52,13 +52,13 @@ module Carat
           @buffers.withdraw(current, other)
           return Outcome.success("")
         end
-        unsaved = @buffers.first_unsaved(way != :quit)
+        unsaved = @buffers.hidden_modified
         if unsaved.nil?
           state.quit = true
           return Outcome.success("")
         end
         @buffers.bring(unsaved)
-        @buffers.remove(current) if way == :force && current.modified? && !current.scratch? && !@tabs.shown?(current)
+        @buffers.remove(current) if way == :force && current.unsaved? && !@tabs.shown?(current)
         Outcome.failure(Domain::Messages.unsaved_buffer(unsaved.path_text))
       end
 
@@ -79,22 +79,6 @@ module Carat
       def close_current(state)
         @buffers.close_window(@tabs.tab_index, state.tab.current)
         Outcome.success("")
-      end
-
-      # Whether the current window shows a file and every other window of
-      # its tab page shows a plugin's scratch buffer, at least one.
-      #: (Domain::EditorState) -> bool
-      def beside_side_windows?(state)
-        tab = state.tab
-        layout = tab.layout
-        return false if layout.leaf_count <= 1 || state.buffer.scratch?
-        ids = layout.leaves
-        i = 0
-        while i < ids.length
-          return false if ids[i] != tab.current && !layout.window_at(ids[i]).buffer.scratch?
-          i += 1
-        end
-        true
       end
 
       # Closes the side windows of the current tab page, then the current

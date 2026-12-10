@@ -272,6 +272,7 @@ module Carat
           @hint_at = @clock.now + state.options.keyhints_delay / 1000.0 if @hinting
           i += 1
         end
+        @handle_key.call(state, Domain::Key::PASTE_END)
         true
       end
     end

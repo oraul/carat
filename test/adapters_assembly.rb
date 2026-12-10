@@ -53,12 +53,12 @@ module AdaptersAssemblyTest
     t.assert_equal([true, true], [a.handle_key.show_completion.equal?(a.show_completion), a.show_completion.source.equal?(h.completions)], "the key handler holds the one ShowCompletion, over the source the harness gave")
     t.assert_equal([true, true, true], [a.show_completion.show_docs.source.equal?(h.completions), a.show_completion.show_docs.open_float.equal?(a.show_completion.open_popup.open_float), a.show_completion.show_docs.close_float.equal?(a.show_completion.open_popup.close_float)], "the documentation float shares the popup's source and float use cases")
     t.assert_equal([true, true, true, true], [a.complete_word.open_popup.equal?(a.show_completion.open_popup), a.complete_word.menu.equal?(a.completion_menu), a.complete_word.close_completion.equal?(a.show_completion.close_completion), a.complete_word.buffers.equal?(a.buffers)], "keyword completion shares the popup, its menu, its closing, and the buffer list")
-    t.assert_equal([true, true], [a.controller.show_completion.equal?(a.show_completion), a.services.completion.equal?(h.completions.request)], "the input controller holds the one ShowCompletion and the gateway the source's request")
+    t.assert_equal([true, true], [a.controller.show_completion.equal?(a.show_completion), a.services.completion.equal?(h.completions.shared_request)], "the input controller holds the one ShowCompletion and the gateway the source's request")
     t.assert_equal([], strangers(a.hover, [
       ["services", a.services.hover], ["request_hover", a.request_hover.hover], ["show_hover", a.show_hover.hover],
       ["follow_hover", a.follow_hover.hover], ["pin_hover", a.pin_hover.hover], ["handle_key", a.handle_key.hover], ["input_controller", a.controller.hover]
     ]), "the hover request")
-    t.assert_equal([], strangers(h.completions.request, [["services", a.services.completion], ["input_controller", a.controller.completion_request]]), "the completion request")
+    t.assert_equal([], strangers(h.completions.shared_request, [["services", a.services.completion], ["input_controller", a.controller.completion_request]]), "the completion request")
     t.assert_equal([], strangers(a.symbols, [
       ["services", a.services.symbols], ["winbar", a.frame_presenter.winbar.symbols]
     ]), "the symbol request")
@@ -115,7 +115,7 @@ module AdaptersAssemblyTest
     t.assert_equal([], strangers(a.plugin_ui, [
       ["host", host.plugin_ui], ["registry", host.registry.plugin_ui], ["ui_requests", host.ui_requests.plugin_ui],
       ["enter_command_line", a.enter_command_line.plugin_ui], ["cancel_command_line", a.cancel_command_line.plugin_ui],
-      ["execute_command_line", a.execute_command_line.plugin_ui], ["frame_presenter", a.frame_presenter.plugin_ui], ["status_bar", a.frame_presenter.status_bar.plugin_ui], ["recall_history", a.recall_history.plugin_ui]
+      ["execute_command_line", a.execute_command_line.plugin_ui], ["frame_presenter", a.frame_presenter.plugin_ui], ["status_bar", a.frame_presenter.status_bar.plugin_ui], ["recall_history", a.recall_history.plugin_ui], ["handle_key", a.handle_key.plugin_ui]
     ]), "the plugin UI state")
     t.assert_equal([], strangers(a.status_slots, [["status_bar", a.frame_presenter.status_bar.slots], ["controller", a.controller.slots]]), "the status slots")
     t.assert_equal([], strangers(host, [
@@ -176,7 +176,7 @@ module AdaptersAssemblyTest
     t.assert_equal([], strangers(a.open_float, [["show_signature", a.show_signature.open_float]]), "the open float use case, in the signature")
     t.assert_equal([], strangers(a.close_float, [["show_signature", a.show_signature.close_float], ["follow_signature", a.follow_signature.close_float]]), "the close float use case, in the signature")
     t.assert_equal([], strangers(a.close_float, [["show_hover", a.show_hover.close_float], ["follow_hover", a.follow_hover.close_float], ["pin_hover", a.pin_hover.close_float]]), "the close float use case, in the hover")
-    t.assert_equal([], strangers(a.key_hints, [["handle_key", a.handle_key.key_hints], ["show_key_hints", w.held("show_key_hints", "hints")], ["hide_key_hints", w.held("hide_key_hints", "hints")]]), "the key hints")
+    t.assert_equal([], strangers(a.key_hints, [["show_key_hints", w.held("show_key_hints", "hints")], ["hide_key_hints", w.held("hide_key_hints", "hints")]]), "the key hints")
     t.assert_equal([], strangers(a.palette, [["handle_key", a.handle_key.palette], ["execute_command_line", a.execute_command_line.palette], ["frame_presenter", a.frame_presenter.palette], ["open_palette", w.held("open_palette", "palette")], ["follow_palette", w.held("follow_palette", "palette")]]), "the command palette")
     t.assert_equal([true, true, true, true], [a.handle_key.hide_key_hints.equal?(a.hide_key_hints), w.held("show_key_hints", "hide_key_hints").equal?(a.hide_key_hints), a.handle_key.follow_palette.equal?(a.follow_palette), a.controller.show_key_hints.equal?(a.show_key_hints)], "the key handler and the key hints hold the one HideKeyHints, the key handler the one FollowPalette, the input controller the one ShowKeyHints")
     t.assert_equal([], strangers(a.keymap, [["show_key_hints", w.held("show_key_hints", "keymap")], ["open_palette", w.held("open_palette", "keymap")]]), "the keymap, in the key hints and the palette")

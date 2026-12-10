@@ -69,8 +69,46 @@ module EditorMessagesTest
     count
   end
 
+  # An editor whose two servers, ruby-lsp for a.rb and docker-langserver
+  # for the Dockerfile it then shows, answered initialize.
+  def self.serving
+    files = Carat::Doubles::MemoryFiles.new
+    files.put("a.rb", "x = 1\n")
+    files.put("Dockerfile", "FROM scratch\n")
+    config = Carat::Doubles::FixedConfig.with_user("language.trusted_roots /project\nlanguage.dockerfile.lsp docker-langserver\n")
+    h = Carat::Doubles::EditorHarness.new(files: files, config: config, rows: 10, cols: 60, plugins: [])
+    h.processes.install("ruby-lsp")
+    h.processes.install("docker-langserver")
+    init = "{\"jsonrpc\":\"2.0\",\"id\":1,\"result\":{\"capabilities\":{},\"serverInfo\":{\"name\":\"server\"}}}"
+    h.open("a.rb")
+    h.wait
+    h.messages.body(1, init)
+    h.wait
+    h.type(":e Dockerfile<CR>")
+    h.wait
+    h.messages.body(2, init)
+    h.wait
+    h
+  end
+
+  # A work-done progress begin from the server with the handle.
+  def self.began(h, handle, title, percent)
+    value = { "kind" => "begin", "title" => title.to_s, "percentage" => percent.to_i }
+    h.messages.body(handle.to_i, Carat::Json.generate({ "jsonrpc" => "2.0", "method" => "$/progress", "params" => { "token" => "t", "value" => value } }))
+    h.wait
+  end
+
   def self.main
     t = Carat::Testing.new("editor_messages")
+
+    # The bar follows the current buffer's server: another server's
+    # progress report changes neither the title nor the percent.
+    h = serving
+    began(h, 2, "Docker work", 40)
+    slots = h.assembly.status_slots
+    t.assert_equal(["Docker work", 40], [slots.progress_label, slots.progress_percent], "the progress of the server the bar follows shows its title and percent")
+    began(h, 1, "Ruby work", 90)
+    t.assert_equal(["Docker work", 40], [slots.progress_label, slots.progress_percent], "the progress of another server does not relabel the bar")
 
     # Scenario: The wrap message of a search is kept.
     # Rows are [label, keys, message row].

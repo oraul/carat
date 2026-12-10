@@ -79,6 +79,30 @@ module DomainUtf8Test
     D::Utf8.utf16_length(value.to_s)
   end
 
+  # The byte offset of the units given, from a row [text, units].
+  #: (untyped) -> Integer
+  def self.offset(value)
+    D::Utf8.offset_of_units(value[0].to_s, value[1].to_i)
+  end
+
+  # The code point column of the units given, from a row [text, units].
+  #: (untyped) -> Integer
+  def self.column(value)
+    D::Utf8.column_of_units(value[0].to_s, value[1].to_i)
+  end
+
+  # The text cut to the bytes given, from a row [text, limit].
+  #: (untyped) -> String
+  def self.cut(value)
+    D::Utf8.cut(value[0].to_s, value[1].to_i)
+  end
+
+  # Whether the byte at an index is a continuation byte, from [text, i].
+  #: (untyped) -> bool
+  def self.continued?(value)
+    D::Utf8.continuation?(value[0].to_s, value[1].to_i)
+  end
+
   def self.main
     t = Carat::Testing.new("domain_utf8")
 
@@ -242,6 +266,64 @@ module DomainUtf8Test
       ["a lead byte F5 counts one per byte", "\xF5\x80", 2]
     ]) do |text|
       utf16(text)
+    end
+
+    # The byte offset of a count of UTF-16 units, -1 inside a character or
+    # past the text; a byte that starts no character is one unit. Rows are
+    # [label, [text, units], offset].
+    t.cases([
+      ["zero units is the start", ["abc", 0], 0],
+      ["ASCII", ["abc", 2], 2],
+      ["the end of the text", ["abc", 3], 3],
+      ["past the end", ["abc", 4], -1],
+      ["negative", ["abc", -1], -1],
+      ["after a two-byte character", ["\u00E9x", 1], 2],
+      ["after a four-byte character, two units", ["\u{1F600}x", 2], 4],
+      ["inside a four-byte character", ["\u{1F600}x", 1], -1],
+      ["a stray continuation byte is one unit", ["a\xB0b", 2], 2],
+      ["a lone lead byte F0 is one unit", ["\xF0x", 1], 1],
+      ["a lone lead byte FC is one unit", ["\xFCx", 1], 1]
+    ]) do |input|
+      offset(input)
+    end
+
+    # The code point column of the character holding a UTF-16 unit, the
+    # last character's for one past the text, 0 on an empty text. Rows
+    # are [label, [text, units], column].
+    t.cases([
+      ["an empty text", ["", 3], 0],
+      ["ASCII", ["abc", 1], 1],
+      ["after a four-byte character", ["\u{1F600}x", 2], 1],
+      ["the second unit of a four-byte character", ["\u{1F600}x", 1], 0],
+      ["a stray continuation byte is one unit", ["a\xB0b", 2], 2],
+      ["a lone lead byte F0 is one unit", ["\xF0x", 1], 1],
+      ["one past the text", ["ab", 5], 1]
+    ]) do |input|
+      column(input)
+    end
+
+    # A text cut to a count of bytes, backed off to a character boundary.
+    # Rows are [label, [text, limit], cut].
+    t.cases([
+      ["a text within the limit", ["abc", 5], "abc"],
+      ["ASCII cut", ["abcdef", 3], "abc"],
+      ["a cut inside a two-byte character backs off", ["a\u00E9b", 2], "a"],
+      ["a cut after a character", ["a\u00E9b", 3], "a\u00E9"],
+      ["a cut inside a four-byte character backs off", ["a\u{1F600}", 3], "a"],
+      ["a zero limit", ["abc", 0], ""]
+    ]) do |input|
+      cut(input)
+    end
+
+    # Whether the byte at an index is inside a character. Rows are [label,
+    # [text, index], answer].
+    t.cases([
+      ["the lead of a two-byte character", ["\u00E9", 0], false],
+      ["the continuation of a two-byte character", ["\u00E9", 1], true],
+      ["past the text", ["a", 1], false],
+      ["ASCII", ["a", 0], false]
+    ]) do |input|
+      continued?(input)
     end
 
     t.finish

@@ -1,0 +1,4 @@
+ok   a leader of two keys is reported with its file and line
+ok   a leader of two keys leaves the default leader
+ok   a good leader line after a refused one is the leader
+domain_keymap_leader: 3 passed, 0 failed

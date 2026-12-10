@@ -1,0 +1,6 @@
+ok   an unedited file buffer is not unsaved
+ok   an edited file buffer is unsaved
+ok   an unedited scratch buffer is not unsaved
+ok   an edited scratch buffer is modified but never unsaved
+ok   a saved file buffer is not unsaved
+domain_buffer_unsaved: 5 passed, 0 failed
