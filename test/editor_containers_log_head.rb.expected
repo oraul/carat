@@ -1,0 +1,12 @@
+ok   80x24 keys end on col 78
+ok   120x36 keys end on col 118
+ok   160x48 keys end on col 158
+ok   the name is bold and the state and the follow state are dim
+ok   a key is in the text colour and its label dim
+ok   the other cells hold the Sidebar tone alone
+ok   the name starts at col 1, the state at 13, the follow state at 22, and the keys at 103
+ok   running is dim
+ok   restarting is yellow
+ok   exited is faint
+ok   the head reads ended after the job ended
+editor_containers_log_head: 11 passed, 0 failed
