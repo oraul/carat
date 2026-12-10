@@ -30,7 +30,7 @@ group_header() {
     fail=1
     return
   fi
-  for name in $(grep -o -E 'sp_gen_responds_[a-z]+' "$src/lib/sp_poly_cold.c" | sort -u); do
+  for name in $(grep -o -E 'sp_gen_responds_[a-z_]*[a-z]' "$src/lib/sp_poly_cold.c" | sort -u); do
     if ! grep -q "const char [*]const $name\[\]" "$header"; then
       echo "fail: $header holds no $name, which lib/sp_poly_cold.c reads"
       fail=1
