@@ -702,7 +702,7 @@ origin_with() {
   gq remote add origin "$1"
   gq update-ref refs/remotes/origin/main HEAD
   gq config remote.origin.fetch '+refs/heads/*:refs/remotes/origin/*'
-  (cd "$proj/or$$" && BASE=origin/main sh "$here/gates.sh" origin 2>&1)
+  (cd "$proj/or$$" && GIT_ALLOW_PROTOCOL=file BASE=origin/main sh "$here/gates.sh" origin 2>&1)
 }
 
 # hosted_msgs URL: how many refusals of a non-hosted address the origin gate
@@ -1762,7 +1762,12 @@ slice_run() {
     tail -n 2 "$src"
   } > "$1/tools/tools_slice.tmp"
   mv "$1/tools/tools_slice.tmp" "$1/tools/tools_test.sh"
-  (cd "$1" && TOOLS_TEST_VERBOSE=1 sh tools/tools_test.sh 2>&1)
+  # a gh that fails on the spot comes first on the path: a mutant that drops
+  # a guard of ci_scope.sh reaches gh, which must not call the network
+  mkdir -p "$1/no-gh"
+  printf '#!/bin/sh\nexit 1\n' > "$1/no-gh/gh"
+  chmod +x "$1/no-gh/gh"
+  (cd "$1" && PATH="$1/no-gh:$PATH" TOOLS_TEST_VERBOSE=1 sh tools/tools_test.sh 2>&1)
 }
 
 slice_mutant() {
@@ -2267,7 +2272,7 @@ origin_url_first() {
   gq config --add remote.origin.url "$2"
   gq update-ref refs/remotes/origin/main HEAD
   gq config remote.origin.fetch '+refs/heads/*:refs/remotes/origin/*'
-  (cd "$proj/of$$" && BASE=origin/main sh "$here/gates.sh" origin 2>&1)
+  (cd "$proj/of$$" && GIT_ALLOW_PROTOCOL=file BASE=origin/main sh "$here/gates.sh" origin 2>&1)
 }
 
 group_origin_url_first() {
