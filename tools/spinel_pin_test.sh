@@ -2,7 +2,7 @@
 # Tests the Spinel bump: the pin, the compile times recorded beside the old
 # pin's, and the notes and architecture text rechecked at the new pin.
 # Usage: sh tools/spinel_pin_test.sh [GROUP...]   with no group, every group runs;
-# groups: pin header rounds timing facts open-notes pin-cites concurrency sprint-tags workarounds bench-signatures bench-cc
+# groups: pin header rounds timing facts open-notes pin-cites concurrency sprint-tags workarounds bench-signatures bench-cc pr-text
 # Run from the repository root.
 set -u
 NEW=d6d4a5f06dde0e9d452227096c5278f04d82596a
@@ -284,7 +284,31 @@ group_bench_cc() {
   fi
 }
 
-groups=${*:-pin header rounds timing facts open-notes pin-cites concurrency sprint-tags workarounds bench-signatures bench-cc}
+# group_pr_text: the change's pr.md says "of the N tasks" with N the number of
+# tasks its tasks.md holds, and names every group of this script's header, so
+# the pull request text does not lag the tasks and groups added after it.
+group_pr_text() {
+  dir=$(ls -d openspec/changes/spinel-bump-two openspec/changes/archive/20[0-9][0-9]-[0-9][0-9]-[0-9][0-9]-spinel-bump-two 2> /dev/null | head -1)
+  if [ -z "$dir" ] || [ ! -f "$dir/pr.md" ] || [ ! -f "$dir/tasks.md" ]; then
+    echo "fail: no pr.md and tasks.md for the change spinel-bump-two"
+    fail=1
+    return
+  fi
+  count=$(grep -c -E '^- \[[ x]\] [0-9]+[.][0-9]+ ' "$dir/tasks.md")
+  if ! grep -q -F -- "every one of the $count tasks" "$dir/pr.md"; then
+    echo "fail: $dir/pr.md does not say every one of the $count tasks"
+    fail=1
+  fi
+  listed=$(grep -E '^# groups: ' "$0" | sed 's/^# groups: //')
+  for g in $listed; do
+    if ! grep -E '^- Run the groups ' "$dir/pr.md" | grep -q -w -- "$g"; then
+      echo "fail: $dir/pr.md names no group $g of this script"
+      fail=1
+    fi
+  done
+}
+
+groups=${*:-pin header rounds timing facts open-notes pin-cites concurrency sprint-tags workarounds bench-signatures bench-cc pr-text}
 cites_marker=$(mktemp)
 trap 'rm -f "$cites_marker"' EXIT
 for g in $groups; do
@@ -301,6 +325,7 @@ for g in $groups; do
     workarounds) group_workarounds ;;
     bench-signatures) group_bench_signatures ;;
     bench-cc) group_bench_cc ;;
+    pr-text) group_pr_text ;;
     *) echo "unknown group: $g"; exit 2 ;;
   esac
 done
