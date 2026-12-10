@@ -2,7 +2,7 @@
 
 ## 1. The log tab's place and name (sprint task 1)
 
-- [ ] 1.1 Read plugin.containers.logs, raise the API to 2.26, and give follow_container_logs a place [sprint 1] (test: make test-one T=test/plugins_container_log_place.rb)
+- [x] 1.1 Read plugin.containers.logs, raise the API to 2.26, and give follow_container_logs a place [sprint 1] (test: make test-one T=test/plugins_container_log_place.rb)
 - [ ] 1.2 Open the logs in a buffer tab named after the container, focused, and close the panel [sprint 1] (test: make test-one T=test/editor_containers_log_tab.rb)
 - [ ] 1.3 Focus the tab of a second open of the same container, with no second buffer [sprint 1] (test: make test-one T=test/editor_containers_log_again.rb)
 - [ ] 1.4 Open the logs in a full-height right edge slot under split [sprint 1] (test: make test-one T=test/editor_containers_log_split.rb)
