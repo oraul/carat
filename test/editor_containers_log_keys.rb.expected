@@ -1,0 +1,14 @@
+ok   q closes the tab
+ok   G goes to the last row
+ok   C-d pages down
+ok   C-u pages up
+ok   slash searches forward
+ok   n repeats the search
+ok   N repeats it back
+ok   q closes the log tab, shows the file, and cancels the job
+ok   a line that comes after the close is lost
+ok   the logs are a tab page of their own
+ok   q closes the tab page of the logs and cancels the job
+ok   the split is a third window and its q closes the window
+ok   q closes the split's window and cancels the job
+editor_containers_log_keys: 13 passed, 0 failed
