@@ -35,9 +35,7 @@ module Carat
       TRIM = 1000
       LINE_BYTES = 4096
       HEAD_KIND = "logs"
-      FOLLOWING = "following"
-      ENDED = "ended"
-      private_constant :LOCKED, :LIMIT, :TRIM, :LINE_BYTES, :HEAD_KIND, :FOLLOWING, :ENDED
+      private_constant :LOCKED, :LIMIT, :TRIM, :LINE_BYTES, :HEAD_KIND
 
       # @rbs @events: PluginEvents
       # @rbs @owner: String
@@ -89,7 +87,7 @@ module Carat
       # of a tab or a split.
       #: (Integer) -> void
       def show_head(room)
-        @buffer.head = Domain::LogHead.new(kind: HEAD_KIND, state: @names.state_of(@container), follow: FOLLOWING)
+        @buffer.head = Domain::LogHead.new(kind: HEAD_KIND, state: @names.state_of(@container), follow: Domain::LogHead::FOLLOWING)
         @buffer.page = Domain::LogPage.new(width: room)
       end
 
@@ -142,7 +140,7 @@ module Carat
         @done = true
         why = clean(failure)
         append(why.empty? ? "[logs ended: status #{status}]" : "[logs ended: #{why}]")
-        @buffer.head.follow = ENDED if @buffer.head.shown?
+        @buffer.head.follow = Domain::LogHead::ENDED if @buffer.head.shown?
       end
 
       # @rbs failure: String
@@ -166,7 +164,10 @@ module Carat
         else
           append_line(text)
         end
-        @buffer.head.state = @names.state_of(@container) if @buffer.head.shown?
+        if @buffer.head.shown?
+          @buffer.head.state = @names.state_of(@container)
+          @buffer.head.arrived
+        end
         @buffer.mark_saved
         @buffer.locked = LOCKED
         @events.flush

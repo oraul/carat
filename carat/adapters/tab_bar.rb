@@ -185,7 +185,8 @@ module Carat
 
       # Paints the head row of a log tab over the cells [from, to): the
       # name (title) bold at from + 1, two cells, the container's state in
-      # its tone, two cells, the follow state dim, and the keys
+      # its tone, two cells, the follow state dim (a paused view then the
+      # faint `·` and the count of new lines dim), and the keys
       # right-aligned to the last text cell, to - 2, a key in the text
       # colour and its label dim, one cell between them and two between
       # hints; hints that do not fit drop from the left, the keys of help
@@ -197,6 +198,10 @@ module Carat
         x = frame.put_within(row, from + 1, title, Domain::Highlight::MARKUP_STRONG, to)
         x = frame.put_within(row, x + 2, head.state, state_group(head.state), to)
         x = frame.put_within(row, x + 2, head.follow, Domain::Highlight::SIDEBAR_BRANCH, to)
+        if head.counting?
+          x = frame.put_within(row, x + 1, HEAD_DOT, Domain::Highlight::SIDEBAR_DOT, to)
+          x = frame.put_within(row, x + 1, head.news, Domain::Highlight::SIDEBAR_BRANCH, to)
+        end
         start = to - 1 - LOG_KEYS_FULL
         if start >= x + 2
           c = frame.put_within(row, start, LOG_KEY_SEARCH, Domain::Highlight::SIDEBAR_PROJECT, to)

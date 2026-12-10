@@ -206,6 +206,7 @@ module Carat
         off = options.scrolloff
         off = READING_SCROLLOFF if buffer.reading? && off > READING_SCROLLOFF
         if buffer.head.shown?
+          buffer.head.settle(cursor.row >= buffer.line_count - 1)
           window.scroll_to_log_row(cursor.row, buffer.line_count, off)
         else
           window.scroll_to_row(cursor.row, buffer.line_count, off)
