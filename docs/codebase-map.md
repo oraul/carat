@@ -239,6 +239,7 @@ Rules: `docs/architecture.md`, Entities.
 - `carat/domain/frame.rb`: `Frame`
 - `carat/domain/identity_table.rb`: `IdentityTable`
 - `carat/domain/line_cache.rb`: `LineCache`
+- `carat/domain/log_level.rb`: `LogLevel`
 - `carat/domain/log_wrap.rb`: `LogWrap`
 - `carat/domain/start_art.rb`: `StartArt`
 - `carat/domain/start_gem.rb`: `StartGem`
