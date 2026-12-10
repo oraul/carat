@@ -16,7 +16,7 @@
 
 ## 3. The wrapped log page (sprint task 2)
 
-- [ ] 3.1 Wrap a line at the last text cell by the page's rule [sprint 2] (test: make test-one T=test/domain_log_wrap.rb)
+- [x] 3.1 Wrap a line at the last text cell by the page's rule [sprint 2] (test: make test-one T=test/domain_log_wrap.rb)
 - [ ] 3.2 Build the log's rows from its source lines, one set_lines per arriving line, the trim in sources [sprint 2] (test: make test-one T=test/editor_containers_log_wrap.rb)
 - [ ] 3.3 Rebuild the rows once, 0.15 seconds after the last resize, with the cursor on the same source line [sprint 2] (test: make test-one T=test/editor_containers_log_rebuild.rb)
 - [ ] 3.4 Draw the faint wrap mark in the mark column of every continuation row [sprint 2] (test: make test-one T=test/editor_containers_log_marks.rb)
