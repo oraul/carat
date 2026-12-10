@@ -1,0 +1,86 @@
+## MODIFIED Requirements
+
+### Requirement: A container's logs fill a read-only buffer
+A key on a panel row, `⏎` or `L`, SHALL open that container's logs, `logs --follow`, in a read-only buffer tab named after the container (never its id), focused, that gains each line while the job runs, each line shown as untrusted text, the end of the job as a last line with its status; the panel SHALL close when the tab opens. `plugin.containers.logs` SHALL be `tab` (the default) or `split`, which opens a full-height right edge slot min(floor((cols - 1)/2), cols - 47) columns wide. An edit in that buffer SHALL be refused, `q` SHALL close the tab and end the follow, closing it SHALL cancel the job and stop the child, and a second open of the same container's logs SHALL focus the same tab and reuse the buffer. The buffer SHALL keep at most 10000 lines, the oldest 1000 dropped when it holds more.
+
+#### Scenario: Logs arrive line by line
+- **WHEN** the key opens a container's logs and the tool writes a line, and later another, while the job runs
+- **THEN** the buffer holds each line as it arrives, keys are handled and frames drawn between them, and no end line is there yet
+
+#### Scenario: Each log line is shown as untrusted text
+- **WHEN** a line holds an escape sequence, U+202E, a control character, or bytes that are not UTF-8
+- **THEN** the buffer holds the line with the sequence and controls dropped, U+202E a space, and each bad byte U+FFFD, and an edit of the buffer is refused with the read-only message
+
+#### Scenario: The end of the job is a last line with its status
+- **WHEN** the job ends with a status, or could not run
+- **THEN** the buffer's last line says so with the status or the cleaned reason, and no line arrives after it
+
+#### Scenario: Closing the buffer cancels the job
+- **WHEN** the logs buffer is closed while the job runs
+- **THEN** the plugin cancels the job's task, whose child is ended, and a second open starts a new buffer and a new job
+
+#### Scenario: A second open reuses the buffer
+- **WHEN** a container's logs are opened again while the job runs, or after it ended
+- **THEN** the same buffer is shown, with no second job while it runs and a new job in the emptied buffer after it ended
+
+#### Scenario: A long job keeps its last lines
+- **WHEN** a job has written more than 10000 lines
+- **THEN** the buffer holds at most 10000 lines, the oldest dropped, and the last line is the newest
+
+#### Scenario: The logs open in a tab named after the container
+- **WHEN** `⏎` or `L` is pressed on a panel row
+- **THEN** a tab named after the container, with no type icon and never its id, shows the logs focused, the panel is closed, and a second open focuses that tab with no second buffer
+
+#### Scenario: The log tab's head row and rows
+- **WHEN** the log tab shows at 80x24, 120x36, or 160x48
+- **THEN** row 1 is the head row with the name bold at col 1, the state, the follow state, and the keys right-aligned to cols - 2, the log rows run from row 2 to rows - 3, the marks are at col 0 and the text from col 2 to cols - 2, with no number column
+
+#### Scenario: q closes the log tab
+- **WHEN** `q` is pressed in the log tab
+- **THEN** the tab closes and the follow ends
+
+#### Scenario: The split place opens a right edge slot
+- **WHEN** `plugin.containers.logs` is `split` and the logs open
+- **THEN** a full-height right edge slot of min(floor((cols - 1)/2), cols - 47) columns shows them, and any other word is refused as an unknown side is
+
+## ADDED Requirements
+
+### Requirement: Every log line wraps with the faint wrap mark
+A container's log view SHALL be a page the host builds: it keeps the cleaned source lines (at most 10000, each at most 4096 bytes) and the buffer holds their rows wrapped at the window's text width, a line breaking at the last text cell, after a space in the last 16 cells, else after one of `/ : , (` (never inside `::`), else at the cell, a wide character never split; every continuation row SHALL carry the faint `↪` in the mark column and keep the text column, so no character of any line is cut at any size.
+
+#### Scenario: A log line wraps at the last text cell
+- **WHEN** a line is longer than the window's text width
+- **THEN** it wraps after a space in the last 16 cells, else after a `/ : , (`, else at the cell, and each continuation row has `↪` at col 0
+
+#### Scenario: A resize rebuilds the rows
+- **WHEN** the terminal is resized
+- **THEN** the rows are rebuilt once, 0.15 seconds after the last resize, with the cursor on the same source line
+
+### Requirement: The log view follows the tail and pauses on motion
+The log view SHALL follow while its cursor is on the last row, anchored to the bottom with no blank row under the tail; any motion that leaves the last row SHALL pause it, the head row reading `paused · N new`, and `G` SHALL resume it. `<C-d>` and `<C-u>` SHALL move half the log rows, floor(rows / 2).
+
+#### Scenario: The view follows while the cursor is on the last row
+- **WHEN** a line arrives while the cursor is on the last row
+- **THEN** the cursor moves to the new last row and the view stays anchored to the bottom
+
+#### Scenario: A motion up pauses the follow
+- **WHEN** a motion leaves the last row and lines arrive
+- **THEN** the view and the cursor stay and the head reads `paused · N new`, and `G` resumes it
+
+### Requirement: A log line's level has a mark and a tone
+The level of a line, ERROR, FATAL, WARN, WARNING, INFO, or DEBUG as a whole word in its first 80 bytes, ASCII case ignored, SHALL be that of the line before it when the line holds none. The first row of an ERROR or FATAL line SHALL hold a red `✖` and of a WARN or WARNING line a yellow `▲` at col 0, the level word SHALL be bold red or yellow, the run before it and a bracketed request id dim, and no row SHALL be filled.
+
+#### Scenario: A level has its mark and tone
+- **WHEN** an ERROR line and a WARN line are shown
+- **THEN** the first has `✖` and a bold red `ERROR`, the second `▲` and a yellow `WARN`, and INFO and DEBUG have no mark
+
+### Requirement: The panel's head names the count and the keys
+The containers panel's head row SHALL read `containers` at col 1, the count dim, and its keys right-aligned to cols - 2, whole hints dropping from the right with `? keys` kept; the rows SHALL be name, state, and image, the state toned (`running` dim, `restarting` yellow, `exited` faint), and after `r`, `s`, or `x` the row's state SHALL read `restarting…`, `starting…`, or `stopping…` until the task ends. `<C-d>` and `<C-u>` SHALL move half the panel's rows.
+
+#### Scenario: The panel head names the count and the keys
+- **WHEN** the panel shows eight containers at 120x36
+- **THEN** its head row holds `containers` at col 1, `8` dim, and `⏎ logs  s start  x stop  r restart  ? keys` ending at col 118
+
+#### Scenario: A state shows its work until the task ends
+- **WHEN** `r` is pressed on a row
+- **THEN** its state reads `restarting…` until the task ends

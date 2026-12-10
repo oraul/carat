@@ -1,0 +1,47 @@
+# Tasks
+
+## 1. The log tab's place and name (sprint task 1)
+
+- [ ] 1.1 Read plugin.containers.logs, raise the API to 2.26, and give follow_container_logs a place [sprint 1] (test: make test-one T=test/plugins_container_log_place.rb)
+- [ ] 1.2 Open the logs in a buffer tab named after the container, focused, and close the panel [sprint 1] (test: make test-one T=test/editor_containers_log_tab.rb)
+- [ ] 1.3 Focus the tab of a second open of the same container, with no second buffer [sprint 1] (test: make test-one T=test/editor_containers_log_again.rb)
+- [ ] 1.4 Open the logs in a full-height right edge slot under split [sprint 1] (test: make test-one T=test/editor_containers_log_split.rb)
+- [ ] 1.5 Restate the right-slot rows of the logs tests for the tab, proved by rows of the tab test [sprint 1] (dup-of: 1.2)
+
+## 2. The log tab's keys, head row, and cells (sprint task 1)
+
+- [ ] 2.1 Give the log buffer its own keymap, q closing the tab and ending the follow [sprint 1] (test: make test-one T=test/editor_containers_log_keys.rb)
+- [ ] 2.2 Paint the head row with the name, the state, the follow state, and the keys [sprint 1] (test: make test-one T=test/editor_containers_log_head.rb)
+- [ ] 2.3 Lay the log rows, the marks, and the status bar at 80x24, 120x36, and 160x48 [sprint 1] (test: make test-one T=test/editor_containers_log_cells.rb)
+
+## 3. The wrapped log page (sprint task 2)
+
+- [ ] 3.1 Wrap a line at the last text cell by the page's rule [sprint 2] (test: make test-one T=test/domain_log_wrap.rb)
+- [ ] 3.2 Build the log's rows from its source lines, one set_lines per arriving line, the trim in sources [sprint 2] (test: make test-one T=test/editor_containers_log_wrap.rb)
+- [ ] 3.3 Rebuild the rows once, 0.15 seconds after the last resize, with the cursor on the same source line [sprint 2] (test: make test-one T=test/editor_containers_log_rebuild.rb)
+- [ ] 3.4 Draw the faint wrap mark in the mark column of every continuation row [sprint 2] (test: make test-one T=test/editor_containers_log_marks.rb)
+- [ ] 3.5 Hold the allocations per key of a 10000-line page in a logs scenario of the benchmark [sprint 2] (test: make test-one T=test/editor_containers_log_alloc.rb)
+
+## 4. The followed tail (sprint task 3)
+
+- [ ] 4.1 Follow the tail anchored to the bottom while the cursor is on the last row [sprint 3] (test: make test-one T=test/editor_containers_log_follow.rb)
+- [ ] 4.2 Pause on any motion off the last row, count the new lines, and resume with G [sprint 3] (test: make test-one T=test/editor_containers_log_pause.rb)
+- [ ] 4.3 Page half the log rows with the scroll keys and keep the text under a paused cursor on a trim [sprint 3] (test: make test-one T=test/editor_containers_log_paging.rb)
+
+## 5. The levels and the count (sprint task 4)
+
+- [ ] 5.1 Classify a line's level from its first 80 bytes, a line with none taking the one before it [sprint 4] (test: make test-one T=test/domain_log_level.rb)
+- [ ] 5.2 Mark and tone the levels, with no fill, in the unicode and ascii sets [sprint 4] (test: make test-one T=test/editor_containers_log_levels.rb)
+- [ ] 5.3 Draw the match count in the log view and keep the mark column out of search [sprint 4] (test: make test-one T=test/editor_containers_log_count.rb)
+
+## 6. The panel's head and states (sprint task 5)
+
+- [ ] 6.1 Paint the panel's head row with the count and its keys [sprint 5] (test: make test-one T=test/editor_containers_head.rb)
+- [ ] 6.2 Order the columns name, state, and image, tone the states, and start the rows at col 1 [sprint 5] (test: make test-one T=test/editor_containers_columns.rb)
+- [ ] 6.3 Show restarting, starting, and stopping with a dim ellipsis until the task ends [sprint 5] (test: make test-one T=test/editor_containers_doing.rb)
+- [ ] 6.4 Page the panel with the scroll keys, half its rows [sprint 5] (test: make test-one T=test/editor_containers_paging.rb)
+
+## 7. The window's own keys (sprint task 6)
+
+- [ ] 7.1 Add the core action hints.window that opens the dock over the focused buffer's own keys [sprint 6] (test: make test-one T=test/editor_key_hints_window.rb)
+- [ ] 7.2 Bind the question mark in the panel and the log tab, and shorten the labels the dock cuts [sprint 6] (test: make test-one T=test/editor_key_hints_panel.rb)
