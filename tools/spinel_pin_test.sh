@@ -181,7 +181,7 @@ need_in() {
 group_concurrency() {
   need_in '## Principles' 'Ractor' 'no runtime' 'threads and queues'
   need_in '## Spinel rules' 'Ractor' 'no global lock' 'M:N' 'work stealing' 'preemption'
-  need_in '## Concurrency' 'M:N' 'true parallelism' 'sleep and blocking IO'
+  need_in '## Concurrency' 'M:N' 'true parallelism' 'sleep and blocking IO' 'Fiber.scheduler' 'Ractor' 'no runtime'
   need_in '## Decisions' 'Ractor' 'no runtime' 'Fiber.scheduler' 'always nil' 'M:N'
   untagged=$(section_text '## Spinel rules' | grep -E '^- ' | grep -v -E '^- (lint-checked|review): ' | head -1)
   if [ -n "$untagged" ]; then
