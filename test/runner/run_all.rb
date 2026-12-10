@@ -211,6 +211,7 @@ require_relative "../editor_containers_actions"
 require_relative "../editor_containers_cells"
 require_relative "../editor_containers_empty"
 require_relative "../editor_containers_log_again"
+require_relative "../editor_containers_log_cells"
 require_relative "../editor_containers_log_head"
 require_relative "../editor_containers_log_keys"
 require_relative "../editor_containers_log_split"
@@ -621,6 +622,7 @@ when "editor_containers_actions" then EditorContainersActionsTest.main
 when "editor_containers_cells" then EditorContainersCellsTest.main
 when "editor_containers_empty" then EditorContainersEmptyTest.main
 when "editor_containers_log_again" then EditorContainersLogAgainTest.main
+when "editor_containers_log_cells" then EditorContainersLogCellsTest.main
 when "editor_containers_log_head" then EditorContainersLogHeadTest.main
 when "editor_containers_log_keys" then EditorContainersLogKeysTest.main
 when "editor_containers_log_split" then EditorContainersLogSplitTest.main
