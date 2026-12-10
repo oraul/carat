@@ -16,7 +16,7 @@
 - [x] 1.12 utf8-comment-wrap group comment names a public_class_method comment this diff deleted (finding: utf8-comment-wrap group comment names a public_class_method comment this diff deleted) [review] (test: sh tools/backlog_sweep_test.sh utf8-comment-stale)
 - [x] 1.13 Name the benchmark's file builder apart from the buffer's text_of, since Spinel emits a pointer type mismatch in the call of the buffer's that a newer C compiler refuses and make bench-budget fails in CI [sprint 1] (test: sh tools/spinel_pin_test.sh bench-cc)
 - [x] 1.14 pull request text counts 19 tasks and omits task 1.13 and the bench groups (finding: pull request text counts 19 tasks and omits task 1.13 and the bench groups) [review] (test: sh tools/spinel_pin_test.sh pr-text)
-- [ ] 1.15 new pitfall found by task 1.13 is recorded in no note (finding: new pitfall found by task 1.13 is recorded in no note) [review] (test: sh tools/spinel_pin_test.sh notes-clash)
+- [x] 1.15 new pitfall found by task 1.13 is recorded in no note (finding: new pitfall found by task 1.13 is recorded in no note) [review] (test: sh tools/spinel_pin_test.sh notes-clash)
 
 ## 2. The notes and the concurrency facts
 
