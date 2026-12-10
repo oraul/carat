@@ -284,9 +284,11 @@ group_bench_cc() {
   fi
 }
 
-# names_group LINE GROUP: succeeds when LINE names GROUP as a whole item.
+# names_group LINE GROUP: succeeds when LINE names GROUP as a whole item, set
+# off by spaces, commas, or the end of the line: grep -w would find pin in
+# pin-cites, since it counts the hyphen as a separator.
 names_group() {
-  printf '%s\n' "$1" | grep -q -w -- "$2"
+  printf '%s\n' "$1" | grep -q -E -- "(^|[ ,])$2([ ,.]|$)"
 }
 
 # group_pr_text: the change's pr.md says "of the N tasks" with N the number of
