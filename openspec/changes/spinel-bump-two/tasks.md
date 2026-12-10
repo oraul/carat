@@ -7,7 +7,7 @@
 - [ ] 1.3 Record the test-build and diagnose seconds at the new pin beside 13ec4862's in the compile-time note of docs/spinel-notes.md [sprint 1] (test: sh tools/spinel_pin_test.sh timing)
 - [x] 1.4 End the void methods that keep a list on nil (StatusList#add and #cut, GitSigns deactivate and forget), which hand their array to the caller and make the new Spinel warn that the pinned Array[Class] stays boxed [sprint 1] (test: make test-one T=test/plugins_void_answers.rb)
 - [x] 1.5 Stop the Ruby and Dockerfile plugins handing a list to the tokenizer's ids writer, which the new Spinel refuses in the whole program [sprint 1] (test: make test-one T=test/plugins_syntax_activate.rb)
-- [ ] 1.6 Stop the smoke test requiring open3, whose bundled tmpdir package makes spinel-doctor warn that delete is called on an int receiver, and refuse the three requires in lint [sprint 1] (test: make test-one T=test/lint.rb)
+- [x] 1.6 Stop the smoke test requiring open3, whose bundled tmpdir package makes spinel-doctor warn that delete is called on an int receiver, and refuse the three requires in lint [sprint 1] (test: make test-one T=test/lint.rb)
 
 ## 2. The notes and the concurrency facts
 
