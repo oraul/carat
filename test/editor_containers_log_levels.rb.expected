@@ -1,0 +1,33 @@
+ok   80x24: the cross, the wrap marks, and no mark on INFO
+ok   120x36: the same marks on the same lines' first rows
+ok   160x48: the same marks on the same lines' first rows
+ok   the cross is red
+ok   the wrap mark is faint
+ok   the run before ERROR is dim, the space after it plain, and ERROR is bold red
+ok   ERROR stands at cols 37 to 41
+ok   the request id is dim from its start to the end of the row
+ok   the rest of the request id is dim on the next row, the text after it plain
+ok   the text of a continuation row keeps its tone
+ok   an INFO line has no mark
+ok   INFO and its prefix are dim
+ok   the cursor line covers every row of its line
+ok   a WARN line, its stack line, and a JSON WARN line have the triangle, FATAL and error the cross, INFO and DEBUG nothing
+ok   the triangle is yellow and the cross red
+ok   WARN is yellow
+ok   the bracketed request id is dim
+ok   a line with no level word of its own is drawn plain
+ok   the JSON level word is yellow and the run before it dim
+ok   DEBUG is dim and the text after it is not
+ok   FATAL is bold red
+ok   a logfmt level word is bold red and the key before it dim
+ok   INFO is dim
+ok   the marks follow a rebuild
+ok   the request id is whole on the first row after a rebuild
+ok   under option.icons ascii the marks are X and >
+ok   the tones stay under option.icons ascii
+ok   the warn mark is ! in ASCII
+ok   under NO_COLOR the marks are X and >
+ok   under NO_COLOR no cell has a tone
+ok   under NO_COLOR the warn mark is !
+ok   the split draws the marks at the window's x
+editor_containers_log_levels: 32 passed, 0 failed

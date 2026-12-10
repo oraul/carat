@@ -218,6 +218,7 @@ require_relative "../editor_containers_log_cells"
 require_relative "../editor_containers_log_follow"
 require_relative "../editor_containers_log_head"
 require_relative "../editor_containers_log_keys"
+require_relative "../editor_containers_log_levels"
 require_relative "../editor_containers_log_marks"
 require_relative "../editor_containers_log_paging"
 require_relative "../editor_containers_log_pause"
@@ -638,6 +639,7 @@ when "editor_containers_log_cells" then EditorContainersLogCellsTest.main
 when "editor_containers_log_follow" then EditorContainersLogFollowTest.main
 when "editor_containers_log_head" then EditorContainersLogHeadTest.main
 when "editor_containers_log_keys" then EditorContainersLogKeysTest.main
+when "editor_containers_log_levels" then EditorContainersLogLevelsTest.main
 when "editor_containers_log_marks" then EditorContainersLogMarksTest.main
 when "editor_containers_log_paging" then EditorContainersLogPagingTest.main
 when "editor_containers_log_pause" then EditorContainersLogPauseTest.main
