@@ -2,7 +2,7 @@
 # Tests the Spinel bump: the pin, the compile times recorded beside the old
 # pin's, and the notes and architecture text rechecked at the new pin.
 # Usage: sh tools/spinel_pin_test.sh [GROUP...]   with no group, every group runs;
-# groups: pin header timing facts open-notes pin-cites concurrency sprint-tags
+# groups: pin header rounds timing facts open-notes pin-cites concurrency sprint-tags
 # Run from the repository root.
 set -u
 NEW=d6d4a5f06dde0e9d452227096c5278f04d82596a
@@ -36,6 +36,18 @@ group_header() {
       fail=1
     fi
   done
+}
+
+# group_rounds: Spinel's analysis of the test runner needs no more than the
+# two re-narrowing rounds of the budget (make analysis-budget on the runner
+# alone, which compiles it to C and reads the rounds of its report).
+group_rounds() {
+  out=$(make -s analysis-budget ANALYSIS_ROOTS=test/runner/run_all.rb 2>&1)
+  if [ $? -ne 0 ]; then
+    echo "$out" | grep -E 're-narrowing|did not compile' | head -3
+    echo "fail: the test runner's analysis is over the budget of re-narrowing rounds"
+    fail=1
+  fi
 }
 
 # group_timing: the compile-time note of docs/spinel-notes.md (the one that
@@ -187,13 +199,14 @@ group_sprint_tags() {
   fi
 }
 
-groups=${*:-pin header timing facts open-notes pin-cites concurrency sprint-tags}
+groups=${*:-pin header rounds timing facts open-notes pin-cites concurrency sprint-tags}
 cites_marker=$(mktemp)
 trap 'rm -f "$cites_marker"' EXIT
 for g in $groups; do
   case $g in
     pin) group_pin ;;
     header) group_header ;;
+    rounds) group_rounds ;;
     timing) group_timing ;;
     facts) group_facts ;;
     open-notes) group_open_notes ;;
