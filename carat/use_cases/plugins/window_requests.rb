@@ -97,35 +97,29 @@ module Carat
       # 2.26, as a container's logs open): a buffer of the tab row, the
       # buffer's title its name, shown in the editing window under option.gt
       # buffers, or in a tab page of its own under tabpages or with no
-      # editing window, and focused. The buffer the title names already is
-      # shown again, its lines replaced, focusing the window that shows it.
+      # editing window, and focused. The buffer the title names already has
+      # its lines replaced and is shown again (show_scratch_tab).
       #: (String, String, Array[String], untyped) -> PluginApi::WindowResponse
       def open_scratch_tab(name, title, lines, bindings)
-        state = @state
         buffer = @buffers.scratch_for(name, title)
         if buffer.nil?
           buffer = new_scratch(name, title, lines, bindings)
         else
           replace_lines(buffer, lines)
-          leaf = state.tab.layout.leaf_showing(buffer)
-          if leaf >= 0
-            state.tab.focus(leaf)
-            return PluginApi::WindowResponse.success("", state.tab.layout.window_at(leaf).id)
-          end
         end
-        buffer.tabbed = true
-        target = state.options.gt_follows_buffers? ? editing_window(name).window : 0
-        if target > 0
-          tab_index = @tabs.window_tab(target)
-          leaf = @tabs.tab_at(tab_index).layout.leaf_of(target)
-          in_window(tab_index, leaf) { @buffers.enter(buffer) }
-          focus_at(tab_index, target)
-          return PluginApi::WindowResponse.success("", target)
-        end
-        outcome = @open_tab.call(state, "")
-        return PluginApi::WindowResponse.failure(outcome.message) unless outcome.ok
-        @buffers.enter(buffer)
-        PluginApi::WindowResponse.success("", state.window.id)
+        show_tab(name, buffer)
+      end
+
+      # Shows the plugin's tab buffer with that title again, its lines as
+      # they are, and focuses its window: the window that shows it in any
+      # tab page, else the editing window or a tab page of its own, as
+      # open_scratch_tab shows it. Failed when the plugin holds no such
+      # buffer.
+      #: (String, String) -> PluginApi::WindowResponse
+      def show_scratch_tab(name, title)
+        buffer = @buffers.scratch_for(name, title)
+        return PluginApi::WindowResponse.failure("No scratch buffer #{title}") if buffer.nil?
+        show_tab(name, buffer)
       end
 
       #: (String, String, Array[String]) -> PluginApi::Response
@@ -429,6 +423,28 @@ module Carat
       end
 
       private
+
+      # Focuses the window showing the tab buffer, in any tab page, else
+      # marks the buffer tabbed and shows it: in the editing window under
+      # option.gt buffers, in a tab page of its own otherwise.
+      #: (String, Domain::Buffer) -> PluginApi::WindowResponse
+      def show_tab(name, buffer)
+        state = @state
+        return PluginApi::WindowResponse.success("", state.window.id) if @tabs.focus_buffer(buffer)
+        buffer.tabbed = true
+        target = state.options.gt_follows_buffers? ? editing_window(name).window : 0
+        if target > 0
+          tab_index = @tabs.window_tab(target)
+          leaf = @tabs.tab_at(tab_index).layout.leaf_of(target)
+          in_window(tab_index, leaf) { @buffers.enter(buffer) }
+          focus_at(tab_index, target)
+          return PluginApi::WindowResponse.success("", target)
+        end
+        outcome = @open_tab.call(state, "")
+        return PluginApi::WindowResponse.failure(outcome.message) unless outcome.ok
+        @buffers.enter(buffer)
+        PluginApi::WindowResponse.success("", state.window.id)
+      end
 
       # A new scratch buffer of the plugin with that title, the lines
       # copied, its syntax the plugin's when the plugin tokenizes that

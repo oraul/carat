@@ -27,8 +27,9 @@ module Carat
     # buffer of the plugin (a ContainerLogView): in the right slot, titled
     # after the id's first TITLE_DIGITS digits, for the 2.25 form, and as a
     # tab named after the container (ContainerNames) for the place "tab"; a
-    # second follow of the same container shows that buffer while its job
-    # runs and starts a new job in it after the job ended. The plugin link has checked that the plugin is enabled. A
+    # second follow of the same container shows that buffer, its tab
+    # focused, while its job runs and starts a new job in it after the job
+    # ended. The plugin link has checked that the plugin is enabled. A
     # plugin disabled or deactivated has every request and view of it
     # cancelled on the async port and stopped (cancel_all), as its tasks are.
     class ContainerRequests < PluginWork
@@ -170,6 +171,9 @@ module Carat
           shown = @windows.scratch_window(name, running.buffer.title).window
           if shown > 0
             @windows.focus_window(name, shown)
+            return PluginApi::LogsResponse.success(running.job_id, running.buffer.id)
+          end
+          if running.buffer.tabbed && @windows.show_scratch_tab(name, running.buffer.title).ok
             return PluginApi::LogsResponse.success(running.job_id, running.buffer.id)
           end
           @tasks.cancel(running.job_id)

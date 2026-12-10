@@ -1,3 +1,7 @@
-ok   an empty line has no characters
-ok   a word counts its characters
-editor_containers_log_again: 2 passed, 0 failed
+ok   L focuses the tab
+ok   enter focuses the tab
+ok   a line that came while the tab was away is in the tab shown again
+ok   after the job ended a new job fills the emptied buffer of the same tab
+ok   the first tab page, still holding the panel, is current after 1gt
+ok   the tab page of the logs is current again, with no second tab page
+editor_containers_log_again: 6 passed, 0 failed
