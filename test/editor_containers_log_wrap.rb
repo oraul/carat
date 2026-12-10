@@ -93,7 +93,7 @@ module EditorContainersLogWrapTest
   def self.main
     t = Carat::Testing.new("editor_containers_log_wrap")
 
-    # Scenario "The log rows are wrapped at the window's text width": the
+    # Scenario "A log line wraps at the last text cell": the
     # record takes exactly the 20 log rows at 80x24, each break by the
     # page's rule, and every row is drawn from col 2.
     h = with_record(24, 80)
@@ -135,7 +135,7 @@ module EditorContainersLogWrapTest
       g.buffer.line_count.to_s + "," + (widest(g) <= size[1].to_i - 3).to_s
     end
 
-    # Scenario "A line arriving is one splice": a line of three rows is
+    # Scenario "A line arriving is one splice of its rows": a line of three rows is
     # put in with one change of the buffer, the line before it with one.
     h = opened(24, 80)
     h.containers.push_line(ID, "alpha")
@@ -157,7 +157,7 @@ module EditorContainersLogWrapTest
     all = h.buffer.lines.join("")
     t.assert_equal([4096, true], [all.length, widest(h) <= 77], "a line is cleaned to 4096 bytes and wrapped whole")
 
-    # Scenario "The trim counts source lines": 10001 sources of two rows
+    # Scenario "A long job keeps its last lines": 10001 sources of two rows
     # each, the oldest 1000 sources and all their rows dropped once the page
     # holds more than 10000.
     h = opened(24, 80)

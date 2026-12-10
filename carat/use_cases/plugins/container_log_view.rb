@@ -4,6 +4,7 @@ require_relative "plugin_events"
 require_relative "container_text"
 require_relative "container_names"
 require_relative "../../domain/log_head"
+require_relative "../../domain/log_page"
 
 module Carat
   module UseCases
@@ -22,7 +23,12 @@ module Carat
     # them, since no key may come for a long while. A buffer of a tab or a
     # split has a head row (Domain::LogHead): the container's state as the
     # host's list gave it, refreshed when a line arrives, and `following`
-    # while the job runs, `ended` after it.
+    # while the job runs, `ended` after it, and a page (Domain::LogPage):
+    # the buffer holds the rows of the cleaned source lines wrapped at the
+    # window's text width (Domain::LogWrap), a line arriving put in with one
+    # set_lines of its rows, and the page's limits (10000 source lines, the
+    # oldest 1000 dropped, and a cap of rows for a narrow width) keep the
+    # buffer bounded.
     class ContainerLogView < Domain::ContainerListener
       LOCKED = "E21: Cannot make changes, 'modifiable' is off"
       LIMIT = 10_000
@@ -78,11 +84,13 @@ module Carat
       end
 
       # Gives the view's buffer its head row, the state the host knows for
-      # the container and the follow state `following`, for a buffer of a
-      # tab or a split.
-      #: () -> void
-      def show_head
+      # the container and the follow state `following`, and its page, the
+      # source lines wrapped for a window of room text cells, for a buffer
+      # of a tab or a split.
+      #: (Integer) -> void
+      def show_head(room)
         @buffer.head = Domain::LogHead.new(kind: HEAD_KIND, state: @names.state_of(@container), follow: FOLLOWING)
+        @buffer.page = Domain::LogPage.new(width: room)
       end
 
       # Why the port refused the job, "" when it did not.
@@ -145,10 +153,49 @@ module Carat
       private
 
       # Puts one line at the end of the buffer, the first replacing its
-      # empty line, and drops the oldest lines of a buffer past LIMIT.
+      # empty line, and drops the oldest lines of a buffer past LIMIT. A
+      # buffer with a page gets the rows of the line, wrapped (one set_lines
+      # of them), and the page drops the oldest sources, and their rows,
+      # past its limits.
       #: (String) -> void
       def append(text)
         @buffer.locked = ""
+        page = @buffer.page
+        if page.shown?
+          append_rows(page, text)
+        else
+          append_line(text)
+        end
+        @buffer.head.state = @names.state_of(@container) if @buffer.head.shown?
+        @buffer.mark_saved
+        @buffer.locked = LOCKED
+        @events.flush
+      end
+
+      # The rows of the line at the end of the buffer, the first line's
+      # replacing its empty row, then the oldest rows past the page's
+      # limits dropped.
+      #: (Domain::LogPage, String) -> void
+      def append_rows(page, text)
+        empty = page.row_count == 0
+        rows = page.add(text)
+        if empty
+          @buffer.set_lines(0, 1, rows)
+        else
+          count = @buffer.line_count
+          @buffer.set_lines(count, count, rows)
+        end
+        dropped = page.trim
+        return if dropped == 0
+        none = [""]
+        none.clear
+        @buffer.set_lines(0, dropped, none)
+      end
+
+      # One line at the end of the buffer of the 2.25 form, whose lines are
+      # the rows.
+      #: (String) -> void
+      def append_line(text)
         if @rows == 0
           @buffer.set_lines(0, 1, [text])
         else
@@ -156,16 +203,12 @@ module Carat
           @buffer.set_lines(count, count, [text])
         end
         @rows += 1
-        @buffer.head.state = @names.state_of(@container) if @buffer.head.shown?
         if @buffer.line_count > LIMIT
           none = [""]
           none.clear
           @buffer.set_lines(0, TRIM, none)
           @rows -= TRIM
         end
-        @buffer.mark_saved
-        @buffer.locked = LOCKED
-        @events.flush
       end
 
       # The line as safe text (ContainerText.clean).

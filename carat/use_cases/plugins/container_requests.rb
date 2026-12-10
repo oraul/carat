@@ -11,6 +11,7 @@ require_relative "container_names"
 require_relative "window_requests"
 require_relative "../../domain/buffer_list"
 require_relative "../../domain/layout"
+require_relative "../../domain/window"
 require_relative "../../domain/keymap"
 
 module Carat
@@ -251,10 +252,18 @@ module Carat
         view.lock(buffer) unless buffer.nil?
         if !buffer.nil? && place != "right"
           buffer.keymap = @logs_keymap
-          view.show_head
+          view.show_head(log_text_width(place))
         end
         return "" if opened.ok && !buffer.nil?
         opened.message.empty? ? "The logs could not be shown" : opened.message
+      end
+
+      # The cells the text of a log row has in the window the place opens: a
+      # tab's is the screen's width, a split's Layout.log_width columns.
+      #: (String) -> Integer
+      def log_text_width(place)
+        cols = @windows.state.screen_cols
+        Domain::Window.log_text_width(place == "split" ? Domain::Layout.log_width(cols) : cols)
       end
 
       # The index of the view of a job of the plugin that follows the

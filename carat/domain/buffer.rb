@@ -2,6 +2,7 @@ require_relative "position"
 require_relative "range"
 require_relative "reading_links"
 require_relative "log_head"
+require_relative "log_page"
 require_relative "markdown_text"
 require_relative "line_splice"
 require_relative "change_record"
@@ -94,9 +95,11 @@ module Carat
     # which the recent files resolve its path against. tabbed says a scratch
     # buffer has a tab in the tab row, as a container's logs have (false for
     # every other buffer). head is what the head row of a log tab says
-    # (NO_HEAD, which draws none, for every other buffer). A Struct record:
+    # (NO_HEAD, which draws none, for every other buffer). page is a log's
+    # source lines and the rows they wrap into (NO_PAGE for every other
+    # buffer). A Struct record:
     # mutable, with a reader and a writer per member.
-    class Buffer < Struct.new(:lines, :path, :line_ending, :saved_change, :owner, :title, :keymap, :sign_layers, :changes, :id, :transaction, :last_transaction, :closed_count, :feed, :undo, :filetype, :syntax, :syntax_cache, :global_marks, :last_cursor, :diagnostics, :diagnostic_marks, :styles, :readonly, :listed, :fold_lists, :marked_folds, :marked_fold_copies, :marked_row, :outline, :levels, :sources, :figures, :locked, :refused, :built_width, :built_save, :origin, :links, :kept, :opened_in, :tabbed, :head, keyword_init: true)
+    class Buffer < Struct.new(:lines, :path, :line_ending, :saved_change, :owner, :title, :keymap, :sign_layers, :changes, :id, :transaction, :last_transaction, :closed_count, :feed, :undo, :filetype, :syntax, :syntax_cache, :global_marks, :last_cursor, :diagnostics, :diagnostic_marks, :styles, :readonly, :listed, :fold_lists, :marked_folds, :marked_fold_copies, :marked_row, :outline, :levels, :sources, :figures, :locked, :refused, :built_width, :built_save, :origin, :links, :kept, :opened_in, :tabbed, :head, :page, keyword_init: true)
       # @rbs @lines: Array[String]
       # @rbs @path: String?
       # @rbs @line_ending: String
@@ -140,6 +143,7 @@ module Carat
       # @rbs @opened_in: String
       # @rbs @tabbed: bool
       # @rbs @head: LogHead
+      # @rbs @page: LogPage
 
       # Every member is stored through its writer after super(), so the
       # empty sign list takes the pinned type: Spinel's keyword super of a
@@ -193,6 +197,7 @@ module Carat
         self.opened_in = ""
         self.tabbed = false
         self.head = NO_HEAD
+        self.page = NO_PAGE
       end
 
       # Has splice move folds, a window's, with every edit; once only.
@@ -362,6 +367,9 @@ module Carat
       # The head of every buffer that is no log, shared, which draws no
       # head row and is never changed.
       NO_HEAD = LogHead.new(kind: "", state: "", follow: "")
+      # The page of every buffer that is no log, shared, which holds no
+      # source line and is never changed.
+      NO_PAGE = LogPage.new(width: 0)
 
       # Whether the buffer refuses every edit: it holds the message that
       # says so.
@@ -392,6 +400,20 @@ module Carat
         self.links = docs.links
         self.built_width = width
         self.built_save = saved
+        self.changes = changes + 1
+        self.saved_change = changes
+      end
+
+      # Gives a log's page its rows wrapped for a new width in place: the
+      # lines are the rows, no edit is made (so no change is recorded, and
+      # the lock stays), the syntax cache is dropped, and the change count
+      # moves, so what reads it sees a new text; the buffer stays
+      # unmodified. The rows are the page's (LogPage#rebuild).
+      #: (Array[String]) -> void
+      def show_rows(rows)
+        rows << "" if rows.empty?
+        self.lines = rows
+        syntax_cache.drop
         self.changes = changes + 1
         self.saved_change = changes
       end

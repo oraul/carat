@@ -194,6 +194,15 @@ module Carat
         room < 1 ? 1 : room
       end
 
+      # The cells the text of a log tab's row has in a window of the width:
+      # the width less the mark column, its padding, and the free last
+      # cell; at least 1.
+      #: (Integer) -> Integer
+      def self.log_text_width(width)
+        room = width - LOG_GUTTER - LOG_EDGE
+        room < 1 ? 1 : room
+      end
+
       # Scrolls so that row is visible with scrolloff rows of context where
       # the buffer allows, in the window's height of text rows.
       #: (Integer, Integer, Integer) -> void

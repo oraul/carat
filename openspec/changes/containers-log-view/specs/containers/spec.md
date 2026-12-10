@@ -1,7 +1,7 @@
 ## MODIFIED Requirements
 
 ### Requirement: A container's logs fill a read-only buffer
-A key on a panel row, `⏎` or `L`, SHALL open that container's logs, `logs --follow`, in a read-only buffer tab named after the container (never its id), focused, that gains each line while the job runs, each line shown as untrusted text, the end of the job as a last line with its status; the panel SHALL close when the tab opens (under `option.gt tabpages` the logs open in a tab page of their own and the panel stays on its own). `plugin.containers.logs` SHALL be `tab` (the default) or `split`, which opens a full-height right edge slot min(floor((cols - 1)/2), cols - 47) columns wide. An edit in that buffer SHALL be refused, `q` SHALL close the tab and end the follow, closing it SHALL cancel the job and stop the child, and a second open of the same container's logs SHALL focus the same tab and reuse the buffer. The buffer SHALL keep at most 10000 lines, the oldest 1000 dropped when it holds more.
+A key on a panel row, `⏎` or `L`, SHALL open that container's logs, `logs --follow`, in a read-only buffer tab named after the container (never its id), focused, that gains each line while the job runs, each line shown as untrusted text, the end of the job as a last line with its status; the panel SHALL close when the tab opens (under `option.gt tabpages` the logs open in a tab page of their own and the panel stays on its own). `plugin.containers.logs` SHALL be `tab` (the default) or `split`, which opens a full-height right edge slot min(floor((cols - 1)/2), cols - 47) columns wide. An edit in that buffer SHALL be refused, `q` SHALL close the tab and end the follow, closing it SHALL cancel the job and stop the child, and a second open of the same container's logs SHALL focus the same tab and reuse the buffer. The buffer SHALL keep the rows of at most 10000 source lines, the oldest 1000 source lines and all their rows dropped when it holds more, and at most 40000 rows, the oldest sources dropped whole when a narrow width passes them.
 
 #### Scenario: Logs arrive line by line
 - **WHEN** the key opens a container's logs and the tool writes a line, and later another, while the job runs
@@ -25,7 +25,7 @@ A key on a panel row, `⏎` or `L`, SHALL open that container's logs, `logs --fo
 
 #### Scenario: A long job keeps its last lines
 - **WHEN** a job has written more than 10000 lines
-- **THEN** the buffer holds at most 10000 lines, the oldest dropped, and the last line is the newest
+- **THEN** the buffer holds the rows of at most 10000 source lines, the oldest 1000 and all their rows dropped, and the last row is the newest line's
 
 #### Scenario: The logs open in a tab named after the container
 - **WHEN** `⏎` or `L` is pressed on a panel row
@@ -51,6 +51,14 @@ A container's log view SHALL be a page the host builds: it keeps the cleaned sou
 #### Scenario: A log line wraps at the last text cell
 - **WHEN** a line is longer than the window's text width
 - **THEN** it wraps after a space in the last 16 cells, else after a `/ : , (`, else at the cell, and each continuation row has `↪` at col 0
+
+#### Scenario: A line arriving is one splice of its rows
+- **WHEN** a source line arrives
+- **THEN** it is cleaned, wrapped, and put at the end of the buffer with one set_lines of its rows, one change whatever its row count
+
+#### Scenario: A row cap bounds a narrow width
+- **WHEN** the rows of the page pass 40000 at a narrow width
+- **THEN** the oldest source lines are dropped whole, and no row of a source line that stays is dropped
 
 #### Scenario: A resize rebuilds the rows
 - **WHEN** the terminal is resized
