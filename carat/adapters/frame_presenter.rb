@@ -618,6 +618,7 @@ module Carat
         width = window.width
         text_width = window.text_width(options)
         numbers = buffer.head.shown? ? Domain::Window::SIGN_WIDTH : gutter
+        wrap_mark = options.icons == "ascii" ? Domain::MarkdownText::ASCII_WRAP_MARK : Domain::MarkdownText::WRAP_MARK
         height = window.height
         top = window.top
         left = window.left
@@ -705,7 +706,10 @@ module Carat
           end
           if signs && row < count
             shown = buffer.shown_layer_index(row)
-            if shown >= 0
+            if buffer.page.continued?(row)
+              sign = wrap_mark
+              sign_group = Domain::Highlight::MARKUP_MARK
+            elsif shown >= 0
               sign_layer = buffer.layer_at(shown)
               sign = sign_layer.glyph_at(row)
               sign_group = sign_layer.group_at(row)
