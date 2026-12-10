@@ -39,20 +39,20 @@ module Carat
       end
 
       # Returns false unless a test set no_color.
-      # @rbs skip
+      #: () -> bool
       def no_color?
         @no_color
       end
 
       # Returns 256, the depth of most terminals.
-      # @rbs skip
+      #: () -> Integer
       def colors
         @colors
       end
 
       # Returns the background a test made the terminal answer, unknown
       # until answer_background: the double is asked nothing.
-      # @rbs skip
+      #: () -> String
       def background
         @background
       end
@@ -81,7 +81,7 @@ module Carat
       end
 
       # Returns [rows, cols].
-      # @rbs skip
+      #: () -> Array[Integer]
       def size
         [@rows, @cols]
       end

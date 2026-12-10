@@ -63,7 +63,7 @@ module EditorGitPanelTitleTest
       h = session(size[0], size[1])
       h.type(" gs")
       h.wait
-      cols = size[1]
+      cols = size[1].to_i
       at = cols - size[2]
       t.assert_equal([32, 103, 105, 116], points(h, 0, at - 1, 4), "the title git starts at col #{at}, the edge cell before it blank, at #{cols}")
       t.assert_equal(98, h.frame.code_at(2, at), "the rows start at col #{at} at #{cols}")

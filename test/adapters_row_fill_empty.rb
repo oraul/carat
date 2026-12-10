@@ -40,7 +40,7 @@ module AdaptersRowFillEmptyTest
     sizes.each do |size|
       h = session(size[0], size[1], false)
       w = size[2]
-      cols = size[1]
+      cols = size[1].to_i
       t.assert_equal([" Empty folder  a add", [0, 0]], [h.row(1)[0, 20], h.cursor], "the sentence stands on the tree's first row with the cursor on it at #{cols}")
       t.assert_equal([side + H::COMMENT, side, side, side], [h.frame.hl_at(1, 1), h.frame.hl_at(1, 20), h.frame.hl_at(1, w - 1), h.frame.hl_at(1, w)], "the empty-folder sentence is dim on the panel tone, no cursor-row fill, to the edge cell at #{cols}")
     end
@@ -49,7 +49,7 @@ module AdaptersRowFillEmptyTest
     sizes.each do |size|
       h = session(size[0], size[1], true)
       w = size[2]
-      cols = size[1]
+      cols = size[1].to_i
       h.type("k")
       r = h.cursor[0].to_i + 1
       fill = side + H::POPUP_MENU_SELECTED

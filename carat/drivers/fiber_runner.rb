@@ -70,7 +70,7 @@ module Carat
       # unless it was cancelled, the tick applies its result. A run that
       # raises ends the task as a cancel does, abandon and crashed called and
       # an empty result applied, so the owner learns it is over.
-      # @rbs job: Domain::AsyncTask
+      #: (Domain::AsyncTask) -> Integer
       def submit(job)
         id = spawn do
           begin

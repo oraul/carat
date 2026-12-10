@@ -106,8 +106,8 @@ module EditorFloatInsetHoverTest
     markup = "Says hello.\n\n```text\nputs 1\n```"
     sizes = [[24, 80], [36, 120], [48, 160]]
     sizes.each do |size|
-      rows = size[0]
-      cols = size[1]
+      rows = size[0].to_i
+      cols = size[1].to_i
       pair = hover(rows, cols, markup)
       assembly = pair.assembly
       frame = pair.frame

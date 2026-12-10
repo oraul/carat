@@ -293,7 +293,7 @@ module Carat
       #: (String) -> Integer
       def note_number(name)
         found = notes.index(name)
-        return found + 1 unless found.nil?
+        return found.to_i + 1 unless found.nil?
         notes << name
         notes.length
       end

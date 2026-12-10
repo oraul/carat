@@ -48,14 +48,14 @@ module EditorFinderGrepCancelTest
       @plugin_tasks = []
     end
 
-    # @rbs job: Carat::Domain::AsyncTask
+    #: (Carat::Domain::AsyncTask) -> Integer
     def submit(job)
       id = super(job)
       @plugin_tasks << id if job.is_a?(Carat::UseCases::PluginTask)
       id
     end
 
-    # @rbs id: Integer
+    #: (Integer) -> void
     def cancel(id)
       @cancelled << id if @plugin_tasks.include?(id)
       super(id)

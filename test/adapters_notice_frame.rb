@@ -51,8 +51,8 @@ module AdaptersNoticeFrameTest
     t = Carat::Testing.new("adapters_notice_frame")
 
     [[24, 80], [36, 120], [48, 160]].each do |size|
-      rows = size[0]
-      cols = size[1]
+      rows = size[0].to_i
+      cols = size[1].to_i
 
       # Three short notices share one frame as wide as the widest text
       # and four: 24 cells, the right border on col cols - 2.

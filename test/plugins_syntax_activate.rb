@@ -22,7 +22,7 @@ module PluginsSyntaxActivateTest
     end
 
     # Returns a Response whose number is the id of the group.
-    # @rbs name: String
+    #: (String) -> Carat::PluginApi::Response
     def syntax_group(name)
       @asked += 1
       Carat::PluginApi::Response.success("", 99 + @asked)

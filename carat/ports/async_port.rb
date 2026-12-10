@@ -16,7 +16,7 @@ module Carat
       # Queues the task and returns its id, a positive number. It runs at the
       # next ticks; its result is applied by a tick, never from another
       # thread.
-      # @rbs task: Domain::AsyncTask
+      #: (Domain::AsyncTask) -> Integer
       def submit(task)
         raise NotImplementedError, "AsyncPort#submit"
       end

@@ -233,7 +233,7 @@ module EditorWindowsTest
       ["Ctrl-W o with two windows says nothing", [24, 80, "<C-w>s<C-w>o"], ""],
       [":sp file shows the opened message", [24, 80, ":sp b.txt<CR>"], "\"b.txt\" 1L, 3B"]
     ]) do |input|
-      h = editor(input[0], input[1])
+      h = editor(input[0].to_i, input[1].to_i)
       h.type(input[2])
       h.message
     end
@@ -390,8 +390,8 @@ module EditorWindowsTest
     # Scenario: The split cell on a winbar row is on the winbar's background
     # Scenario: NO_COLOR and 16 colours keep the joint
     SPLIT_SIZES.each do |size|
-      rows = size[0]
-      cols = size[1]
+      rows = size[0].to_i
+      cols = size[1].to_i
       edge = size[2]
       text = size[3]
       sep = size[4]

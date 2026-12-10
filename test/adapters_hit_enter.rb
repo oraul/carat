@@ -48,8 +48,8 @@ module AdaptersHitEnterTest
     # The question starts on col 1 at every size, col 0 stays a blank mark
     # column, and the message lines above start on col 1 as well.
     [[24, 80], [36, 120], [48, 160]].each do |size|
-      rows = size[0]
-      cols = size[1]
+      rows = size[0].to_i
+      cols = size[1].to_i
       f = draw(state_with("one\ntwo"), rows, cols)
       t.assert_equal([" " + question, " ", "P"], [f.row_text(rows - 1).rstrip, f.cell(rows - 1, 0).char, f.cell(rows - 1, 1).char], "#{cols} columns: the question starts on col 1, col 0 holds no text")
       t.assert_equal([D::Highlight::QUESTION, D::Highlight::QUESTION], [f.cell(rows - 1, 1).hl, f.cell(rows - 1, 1 + question.length - 1).hl], "#{cols} columns: the question is drawn in Question from col 1 to its last letter")

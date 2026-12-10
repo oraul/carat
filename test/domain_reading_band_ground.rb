@@ -99,12 +99,15 @@ module DomainReadingBandGroundTest
     out
   end
 
-  # The group of the cell at the start of the code of a row: the token's
-  # group without its layer.
-  def self.first_group(h, row, cols)
-    m = (cols - 72) / 2
-    m = 2 if m < 2
-    H.base(h.frame.cell(row, m).hl)
+  # The label of a palette reads on BAND at 3:1 at 24 bits and at 256
+  # colors; the theme and the palette are typed, since a literal pair of
+  # them would hand the table's untyped values to the signed rows.
+  #: (Carat::Testing, Carat::Domain::Theme, Array[Integer]) -> void
+  def self.label_held(t, theme, palette)
+    faint = T.role_row(palette, S::FAINT)
+    band = T.role_row(palette, S::BAND)
+    shown = T.contrast(T.shown_256(faint[0], faint[1]), T.shown_256(band[0], band[1]))
+    t.assert_equal([true, true], [T.contrast(theme.fg(H::MARKUP_BAND_LABEL), theme.bg(H::MARKUP_BAND_LABEL)) >= 300, shown >= 300], "#{theme.name}: the label is held to 3:1 on BAND at 24 bits and 256 colors")
   end
 
   def self.main
@@ -148,15 +151,8 @@ module DomainReadingBandGroundTest
 
     # The label reads on BAND at 3:1 in the two carat palettes, at 24 bits
     # and at 256 colors, as the reading marks are held.
-    pair = [[dark, S::CARAT_DARK], [light, S::CARAT_LIGHT]]
-    pair.each do |entry|
-      theme = entry[0]
-      palette = entry[1]
-      faint = T.role_row(palette, S::FAINT)
-      band = T.role_row(palette, S::BAND)
-      shown = T.contrast(T.shown_256(faint[0], faint[1]), T.shown_256(band[0], band[1]))
-      t.assert_equal([true, true], [T.contrast(theme.fg(H::MARKUP_BAND_LABEL), theme.bg(H::MARKUP_BAND_LABEL)) >= 300, shown >= 300], "#{theme.name}: the label is held to 3:1 on BAND at 24 bits and 256 colors")
-    end
+    label_held(t, dark, S::CARAT_DARK)
+    label_held(t, light, S::CARAT_LIGHT)
 
     # markdown-reading, scenario "A band's tokens keep the band ground":
     # a highlighted ruby block in both carat palettes, at 24 bits and at
@@ -168,8 +164,8 @@ module DomainReadingBandGroundTest
     t.assert_equal([0x2a2622, 0xf2ede5, 235, 255], [dark.bg(H::MARKUP_RAISE), light.bg(H::MARKUP_RAISE), dark.bg256(H::MARKUP_RAISE), light.bg256(H::MARKUP_RAISE)], "BAND is #2a2622 and #f2ede5, 235 and 255 at 256 colors")
     sizes = [[24, 80], [36, 120], [48, 160]]
     sizes.each do |size|
-      rows = size[0]
-      cols = size[1]
+      rows = size[0].to_i
+      cols = size[1].to_i
       [false, true].each do |cursorline|
         h = page(rows, cols, cursorline, cursorline)
         top = band_row(h)

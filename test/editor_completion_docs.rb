@@ -49,8 +49,8 @@ module EditorCompletionDocsTest
     t = Carat::Testing.new("editor_completion_docs")
 
     [[24, 80], [36, 120], [48, 160]].each do |size|
-      rows = size[0]
-      cols = size[1]
+      rows = size[0].to_i
+      cols = size[1].to_i
       h = session(rows, cols, 8, false)
       menu = h.assembly.completion_menu
       popup = float_of(h, menu.float_id)

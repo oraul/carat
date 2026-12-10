@@ -53,8 +53,8 @@ module EditorPopupBlameBorderTest
       style = pair[0]
       edge = pair[1]
       sizes.each do |size|
-        rows = size[0]
-        cols = size[1]
+        rows = size[0].to_i
+        cols = size[1].to_i
         h = editor(rows, cols, style)
         h.type("j2l gb")
         h.wait

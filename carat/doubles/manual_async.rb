@@ -43,7 +43,7 @@ module Carat
         @now = 0.0
       end
 
-      # @rbs task: Domain::AsyncTask
+      #: (Domain::AsyncTask) -> Integer
       def submit(task)
         id = @next
         @next += 1

@@ -59,8 +59,8 @@ module EditorFloatInsetEmptyTest
     # finder and in grep, column 5 at 80 and 120.
     sizes = [[24, 80], [36, 120], [48, 160]]
     sizes.each do |size|
-      rows = size[0]
-      cols = size[1]
+      rows = size[0].to_i
+      cols = size[1].to_i
       t.assert_equal(4, offset(picker(rows, cols, "<Space>ffzzz")), "the finder's empty sentence is at b+4 at #{cols}")
       t.assert_equal(4, offset(picker(rows, cols, "<Space>fgzzz")), "the grep picker's empty sentence is at b+4 at #{cols}")
       # Scenario "The grep hint stands on the list's column"

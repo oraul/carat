@@ -70,8 +70,8 @@ module AdaptersMessageEdgeTest
     # A long message is cut so the dim ellipsis sits at cols - 2 and the
     # last column is free: 78, 118, and 158.
     [[24, 80], [36, 120], [48, 160]].each do |size|
-      rows = size[0]
-      cols = size[1]
+      rows = size[0].to_i
+      cols = size[1].to_i
       f = draw(state_with("w" * 200), rows, cols)
       t.assert_equal(["…", D::Highlight::MESSAGE_DIM, " ", "w"], [f.cell(0, cols - 2).char, f.cell(0, cols - 2).hl, f.cell(0, cols - 1).char, f.cell(0, cols - 3).char], "#{cols} columns: a cut message ends in its ellipsis at col #{cols - 2}, the last column free")
     end

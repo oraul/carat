@@ -100,8 +100,8 @@ module EditorFinderPreviewCutTest
     # trims the spaces it kept, a wide character at the cut is dropped.
     sizes = [[36, 120], [48, 160]]
     sizes.each do |size|
-      rows = size[0]
-      cols = size[1]
+      rows = size[0].to_i
+      cols = size[1].to_i
       h = picker(rows, cols, "<Space>ffcut", "", false)
       float = preview(h)
       x = float.window.col + 2
@@ -164,8 +164,8 @@ module EditorFinderPreviewCutTest
     h = Carat::Doubles::EditorHarness.with_plugins(files, 36, 120, [])
     h.open("lib/wide.rb")
     w = h.windows[0]
-    last = w[1] + w[3] - 1
-    t.assert_equal(["w", false], [span(h, w[0], last, last), row_has(h, w[0], 0, 120, MARK)], "A window keeps the clean cut: the line runs to the window's last column and no ellipsis is on its row")
+    last = w[1].to_i + w[3].to_i - 1
+    t.assert_equal(["w", false], [span(h, w[0].to_i, last, last), row_has(h, w[0].to_i, 0, 120, MARK)], "A window keeps the clean cut: the line runs to the window's last column and no ellipsis is on its row")
 
     t.finish
   end

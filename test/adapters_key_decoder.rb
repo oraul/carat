@@ -154,7 +154,7 @@ module AdaptersKeyDecoderTest
       ["alt x", 120 | K::ALT, "\ex"],
       ["unicode", 0x65E5, "日"],
       ["pasted letter", 97 | K::PASTED, "\e[200~a\e[201~"]
-    ]) { |code| Decoder.encode(code) }
+    ]) { |code| Decoder.encode(code.to_i) }
 
     round = [97, 13, 27, 3, K::UP, K::DOWN, K::LEFT, K::RIGHT, K::HOME, K::END_KEY, K::INSERT, K::DELETE, K::PAGE_UP, K::PAGE_DOWN, K::F1, K::F4, K::F5, K::F11, K::F12, K::CTRL_PAGE_UP, K::CTRL_PAGE_DOWN, K::SHIFT_LEFT, K::SHIFT_RIGHT, K::CTRL_LEFT, K::CTRL_RIGHT, K::SHIFT_TAB, 233, 120 | K::ALT, 97 | K::PASTED, 13 | K::PASTED]
     decoded = []

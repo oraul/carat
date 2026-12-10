@@ -15,28 +15,25 @@ module Carat
     class ContainerPort
       # Lists every container, running or not: the listener hears found for
       # each, then done.
-      # @rbs listener: Domain::ContainerListener
+      #: (Domain::ContainerListener) -> Integer
       def list(listener)
         raise NotImplementedError, "ContainerPort#list"
       end
 
       # Starts the container; the listener hears done.
-      # @rbs id: String
-      # @rbs listener: Domain::ContainerListener
+      #: (String, Domain::ContainerListener) -> Integer
       def start(id, listener)
         raise NotImplementedError, "ContainerPort#start"
       end
 
       # Stops the container; the listener hears done.
-      # @rbs id: String
-      # @rbs listener: Domain::ContainerListener
+      #: (String, Domain::ContainerListener) -> Integer
       def stop(id, listener)
         raise NotImplementedError, "ContainerPort#stop"
       end
 
       # Restarts the container; the listener hears done.
-      # @rbs id: String
-      # @rbs listener: Domain::ContainerListener
+      #: (String, Domain::ContainerListener) -> Integer
       def restart(id, listener)
         raise NotImplementedError, "ContainerPort#restart"
       end
@@ -44,8 +41,7 @@ module Carat
       # Follows the container's logs: the listener hears line for each line
       # as it comes and ended once, when the job ends; cancelling the task
       # ends the job and its child and the listener hears nothing more.
-      # @rbs id: String
-      # @rbs listener: Domain::ContainerListener
+      #: (String, Domain::ContainerListener) -> Integer
       def logs(id, listener)
         raise NotImplementedError, "ContainerPort#logs"
       end

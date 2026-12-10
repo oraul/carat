@@ -69,7 +69,7 @@ module PluginsGitDiffPrefixTest
     t = Carat::Testing.new("plugins_git_diff_prefix")
     modes = [["24 bits", 16_777_216, false], ["16 colors", 16, false], ["NO_COLOR", 256, true]]
     modes.each do |mode|
-      h = editor(mode[1], mode[2])
+      h = editor(mode[1].to_i, mode[2])
       rows = h.screen
       column = 0
       r = 0

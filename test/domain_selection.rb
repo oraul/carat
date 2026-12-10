@@ -44,9 +44,9 @@ module DomainSelectionTest
       ["col_at past the end", ["ab", 5, :col_at], 2]
     ]) do |input|
       if input[2] == :column
-        D::DisplayWidth.column(input[0], input[1], 4)
+        D::DisplayWidth.column(input[0], input[1].to_i, 4)
       else
-        D::DisplayWidth.col_at(input[0], input[1], 4)
+        D::DisplayWidth.col_at(input[0], input[1].to_i, 4)
       end
     end
     t.assert_equal([3, 2, 2, 1], [D::DisplayWidth.cell("\t", 1, 4), D::DisplayWidth.cell("中", 0, 4), D::DisplayWidth.cell("\u0001", 0, 4), D::DisplayWidth.cell("a", 0, 4)], "cell widths of a tab, a wide character, a control, and a letter")
@@ -72,7 +72,7 @@ module DomainSelectionTest
       ["block after $ on a short row", [["abc", "a"], [0, 1], [1, 1], :blockwise, true, 1], [1, 1, true]],
       ["no selection", [["abc"], [0, 0], [0, 0], :none, false, 0], [0, 0, false]]
     ]) do |input|
-      span = selection_of(input[1], input[2], input[3], input[4]).span(buffer_of(input[0]), input[5], 4)
+      span = selection_of(input[1], input[2], input[3], input[4]).span(buffer_of(input[0]), input[5].to_i, 4)
       [span.from, span.to, span.eol]
     end
 

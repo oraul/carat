@@ -120,8 +120,8 @@ module AdaptersModalBackdropTest
 
     sizes = [[24, 80], [36, 120], [48, 160]]
     sizes.each do |size|
-      rows = size[0]
-      cols = size[1]
+      rows = size[0].to_i
+      cols = size[1].to_i
       t.assert_equal("none", loud(session(rows, cols, "<Space>p"), rows, cols), "Behind the palette no cell is loud at #{cols} by #{rows}")
       t.assert_equal("none", loud(session(rows, cols, "<Space>ff"), rows, cols), "Behind the finder no cell is loud at #{cols} by #{rows}")
       t.assert_equal("none", loud(session(rows, cols, "<Space>fg"), rows, cols), "Behind the grep picker no cell is loud at #{cols} by #{rows}")

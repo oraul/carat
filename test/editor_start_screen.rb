@@ -167,9 +167,9 @@ module EditorStartScreenTest
     # centred on col 59; at 160 columns the keys at 64 and 82; at 80
     # columns at 24 and 42.
     [[24, 120, 36, 22], [24, 80, 24, 16], [24, 160, 48, 28]].each do |size|
-      rows = size[2]
-      cols = size[1]
-      hint = size[3]
+      rows = size[2].to_i
+      cols = size[1].to_i
+      hint = size[3].to_i
       big = editor("", rows, cols)
       big.open("")
       5.times { big.wait }

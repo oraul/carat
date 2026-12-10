@@ -109,8 +109,8 @@ module AdaptersPopupAnchorTest
     # box is two cells left of the cursor, at every size.
     sizes = [[24, 80], [36, 120], [48, 160]]
     sizes.each do |size|
-      rows = size[0]
-      cols = size[1]
+      rows = size[0].to_i
+      cols = size[1].to_i
       pair = hover(rows, cols, 3, "Says hello.")
       state = pair.assembly.state
       frame = pair.frame
@@ -125,8 +125,8 @@ module AdaptersPopupAnchorTest
     # row of 68 cells from column 20 would end in the last column at 80.
     wide = "a" * ROW
     sizes.each do |size|
-      rows = size[0]
-      cols = size[1]
+      rows = size[0].to_i
+      cols = size[1].to_i
       pair = hover(rows, cols, 20, wide)
       state = pair.assembly.state
       frame = pair.frame

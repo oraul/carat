@@ -38,7 +38,7 @@ module EditorExplorerCursorRowTest
     sizes.each do |size|
       h = session(size[0], size[1])
       w = size[2]
-      cols = size[1]
+      cols = size[1].to_i
       label = side + H::POPUP_MENU_LABEL_SELECTED
       t.assert_equal([0x258E, side + H::POPUP_MENU_MARK_SELECTED], [h.frame.code_at(2, 0), h.frame.hl_at(2, 0)], "the cursor row's col 0 is the bar in PmenuMarkSel at #{cols}")
       t.assert_equal([label, label, label, label], [h.frame.hl_at(2, 1), h.frame.hl_at(2, 3), h.frame.hl_at(2, w - 1), h.frame.hl_at(2, w)], "a file's label is bold and the fill runs over the edge cell, col #{w}, at #{cols}")
@@ -50,7 +50,7 @@ module EditorExplorerCursorRowTest
       h = session(size[0], size[1])
       h.type("k")
       w = size[2]
-      cols = size[1]
+      cols = size[1].to_i
       plain = side + H::POPUP_MENU_SELECTED
       t.assert_equal([0x258E, side + H::POPUP_MENU_MARK_SELECTED], [h.frame.code_at(1, 0), h.frame.hl_at(1, 0)], "the folder row's col 0 is the bar at #{cols}")
       t.assert_equal([plain, plain, plain, plain], [h.frame.hl_at(1, 1), h.frame.hl_at(1, 3), h.frame.hl_at(1, w - 1), h.frame.hl_at(1, w)], "a folder's label is regular on the same fill, edge cell included, at #{cols}")
@@ -61,7 +61,7 @@ module EditorExplorerCursorRowTest
     sizes.each do |size|
       h = session(size[0], size[1])
       h.type("j")
-      cols = size[1]
+      cols = size[1].to_i
       label = side + H::POPUP_MENU_LABEL_SELECTED
       t.assert_equal([0x258E, label], [h.frame.code_at(3, 0), h.frame.hl_at(3, 3)], "the cursor on the current file takes the bar, the fill, and the bold at #{cols}")
       t.assert_equal([32, side], [h.frame.code_at(2, 0), h.frame.hl_at(2, 3)], "the row it left has neither at #{cols}")

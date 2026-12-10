@@ -64,7 +64,7 @@ module EditorPanelWidthGitTest
     sizes.each do |size|
       h = session(size[0], size[1], "")
       w = size[2]
-      cols = size[1]
+      cols = size[1].to_i
       t.assert_equal([[0, cols - w - 1], [cols - w, w]], shape(h), "the panel is #{w} cells at the right, #{w + 1} with its edge, at #{cols}")
       t.assert_equal([6, w, 7, w], row_lengths(h), "the panel's rows are #{w} cells, its two headings short, at #{cols}")
     end
