@@ -1387,6 +1387,7 @@ Rules: docs/conventions.md Testing.
 - `test/editor_hint_borders.rb`
 - `test/editor_hint_columns.rb`
 - `test/editor_git_panel_notes.rb`
+- `test/plugins_void_answers.rb`
 
 ### Language service tests
 
