@@ -1,0 +1,4 @@
+ok   two notices are recorded
+ok   clearing the feed answers nothing
+ok   a clear drops every notice
+domain_buffer_feed_void: 3 passed, 0 failed

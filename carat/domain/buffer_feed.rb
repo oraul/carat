@@ -61,7 +61,6 @@ module Carat
       #: () -> void
       def clear
         self.notices = []
-        nil
       end
 
       # Records that a buffer entered, left, or was renamed, with the
