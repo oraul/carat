@@ -210,6 +210,7 @@ require_relative "../editor_completion_frame"
 require_relative "../editor_containers_actions"
 require_relative "../editor_containers_cells"
 require_relative "../editor_containers_empty"
+require_relative "../editor_containers_log_again"
 require_relative "../editor_containers_log_tab"
 require_relative "../editor_containers_logs"
 require_relative "../editor_containers_panel"
@@ -616,6 +617,7 @@ when "editor_completion_frame" then EditorCompletionFrameTest.main
 when "editor_containers_actions" then EditorContainersActionsTest.main
 when "editor_containers_cells" then EditorContainersCellsTest.main
 when "editor_containers_empty" then EditorContainersEmptyTest.main
+when "editor_containers_log_again" then EditorContainersLogAgainTest.main
 when "editor_containers_log_tab" then EditorContainersLogTabTest.main
 when "editor_containers_logs" then EditorContainersLogsTest.main
 when "editor_containers_panel" then EditorContainersPanelTest.main
