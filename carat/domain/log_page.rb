@@ -102,8 +102,10 @@ module Carat
       #: () -> Integer
       def trim
         count = 0
-        count = TRIM if texts.length > LIMIT
-        count = texts.length - 1 if count >= texts.length
+        if texts.length > LIMIT
+          count = TRIM
+          count = texts.length - 1 if count >= texts.length
+        end
         if row_source.length - rows_before(count) > ROW_LIMIT
           goal = ROW_LIMIT - ROW_SLACK
           count = 1 if count == 0
@@ -152,6 +154,7 @@ module Carat
       # The rows the first count sources hold.
       #: (Integer) -> Integer
       def rows_before(count)
+        return 0 if count <= 0
         count < starts.length ? starts[count] : row_source.length
       end
 

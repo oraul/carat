@@ -747,6 +747,8 @@ Rules: `docs/architecture.md`, Adapters.
 - `carat/adapters/idle_task.rb`: `IdleTask`
 - `carat/adapters/input_controller.rb`: `InputController`
 - `carat/adapters/key_decoder.rb`: `KeyDecoder`
+- `carat/adapters/log_rebuild.rb`: `LogRebuild`
+- `carat/adapters/log_task.rb`: `LogTask`
 - `carat/adapters/reading_pacer.rb`: `ReadingPacer`
 - `carat/adapters/reading_rebuild.rb`: `ReadingRebuild`
 - `carat/adapters/reading_task.rb`: `ReadingTask`

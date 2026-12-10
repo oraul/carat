@@ -194,6 +194,7 @@ require_relative "../use_cases/syntax/highlight_view"
 require_relative "key_decoder"
 require_relative "input_controller"
 require_relative "reading_rebuild"
+require_relative "log_rebuild"
 require_relative "frame_presenter"
 require_relative "screen_presenter"
 require_relative "wiring_ledger"
@@ -331,6 +332,7 @@ module Carat
       attr_reader :format_reading #: UseCases::FormatReading
       attr_reader :toggle_reading #: UseCases::ToggleReading
       attr_reader :reading_rebuild #: ReadingRebuild
+      attr_reader :log_rebuild #: LogRebuild
       attr_reader :reading_keymap #: Domain::Keymap
       attr_reader :logs_keymap #: Domain::Keymap
       attr_reader :edit_reading_source #: UseCases::EditReadingSource
@@ -510,6 +512,7 @@ module Carat
         @format_reading = UseCases::FormatReading.new(format_docs: @format_docs, terminal: terminal)
         @toggle_reading = UseCases::ToggleReading.new(buffers: @buffers, format_reading: @format_reading, locked: Domain::Messages.reading_locked(leader), keymap: @reading_keymap)
         @reading_rebuild = ReadingRebuild.new(state: @state, tasks: tasks, format_reading: @format_reading)
+        @log_rebuild = LogRebuild.new(state: @state, tasks: tasks)
         @edit_reading_source = UseCases::EditReadingSource.new(toggle_reading: @toggle_reading, last_change: @last_change)
         show_docs = UseCases::ShowCompletionDocs.new(menu: @completion_menu, source: completions, open_float: @open_float, close_float: @close_float, format_docs: @format_docs)
         open_popup = UseCases::OpenCompletionPopup.new(menu: @completion_menu, open_float: @open_float, close_float: @close_float, close_completion: close_completion)
@@ -696,7 +699,7 @@ module Carat
       # what they do about it is in this frame, ArrangeView lays the
       # windows out (so a state changed outside a key is arranged too),
       # ReadingRebuild starts the rebuild of a reading view whose width or
-      # source changed,
+      # source changed, LogRebuild that of a log's rows whose width changed,
       # HighlightView brings the syntax of the visible rows up to date, the
       # frame presenter draws what the state holds, and the screen presenter
       # writes it in the palette the options name now, so :colorscheme and
@@ -707,6 +710,7 @@ module Carat
         @plugins.resized(rows, cols)
         @arrange_view.call(@state)
         @reading_rebuild.watch
+        @log_rebuild.watch
         @highlight_view.call(@state)
         frame = @frame_presenter.call(@state)
         options = @state.options
