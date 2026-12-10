@@ -496,30 +496,28 @@ module Carat
 
       # Appends the problems of index[from, mid - from] and
       # index[mid, to - mid], each in ascending order, to out in ascending
-      # order, the first run's first on equal orders, and returns out.
-      #: (Array[Integer], Integer, Integer, Integer, Array[Integer]) -> Array[Integer]
+      # order, the first run's first on equal orders.
+      #: (Array[Integer], Integer, Integer, Integer, Array[Integer]) -> void
       def merge_runs(index, from, mid, to, out)
-        fresh = []
         a = from
         b = mid
         while a < mid && b < to
           if orders[index[b]] < orders[index[a]]
-            fresh << index[b]
+            out << index[b]
             b += 1
           else
-            fresh << index[a]
+            out << index[a]
             a += 1
           end
         end
         while a < mid
-          fresh << index[a]
+          out << index[a]
           a += 1
         end
         while b < to
-          fresh << index[b]
+          out << index[b]
           b += 1
         end
-        fresh
       end
 
       #: (Integer, String) -> void
