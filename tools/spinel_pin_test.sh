@@ -133,10 +133,10 @@ group_open_notes() {
 }
 
 # group_pin_cites: no note cites the old pin alone, as the pin: a line of
-# docs/spinel-notes.md, or of its backlog entries, that names it names the new
-# pin too, as a note does that compares the two.
+# docs/spinel-notes.md, of its backlog entries, or of docs/architecture.md,
+# that names it names the new pin too, as a note does that compares the two.
 group_pin_cites() {
-  for file in docs/spinel-notes.md docs/backlog/docs/spinel-notes.md.md; do
+  for file in docs/spinel-notes.md docs/backlog/docs/spinel-notes.md.md docs/architecture.md; do
     grep -n -F "$OLD_SHORT" "$file" 2> /dev/null | while IFS= read -r hit; do
       case $hit in
         *"$NEW_SHORT"*) ;;
