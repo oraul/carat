@@ -2,7 +2,7 @@
 # Tests the Spinel bump: the pin, the compile times recorded beside the old
 # pin's, and the notes and architecture text rechecked at the new pin.
 # Usage: sh tools/spinel_pin_test.sh [GROUP...]   with no group, every group runs;
-# groups: pin header rounds timing facts open-notes pin-cites concurrency sprint-tags workarounds bench-signatures bench-cc pr-text notes-clash
+# groups: pin header rounds timing facts open-notes pin-cites concurrency sprint-tags workarounds bench-signatures bench-cc pr-text pr-text-whole notes-clash
 # Run from the repository root.
 set -u
 NEW=d6d4a5f06dde0e9d452227096c5278f04d82596a
@@ -284,6 +284,11 @@ group_bench_cc() {
   fi
 }
 
+# names_group LINE GROUP: succeeds when LINE names GROUP as a whole item.
+names_group() {
+  printf '%s\n' "$1" | grep -q -w -- "$2"
+}
+
 # group_pr_text: the change's pr.md says "of the N tasks" with N the number of
 # tasks its tasks.md holds, and names every group of this script's header, so
 # the pull request text does not lag the tasks and groups added after it.
@@ -301,11 +306,25 @@ group_pr_text() {
   fi
   listed=$(grep -E '^# groups: ' "$0" | sed 's/^# groups: //')
   for g in $listed; do
-    if ! grep -E '^- Run the groups ' "$dir/pr.md" | grep -q -w -- "$g"; then
+    if ! names_group "$(grep -E '^- Run the groups ' "$dir/pr.md")" "$g"; then
       echo "fail: $dir/pr.md names no group $g of this script"
       fail=1
     fi
   done
+}
+
+# group_pr_text_whole: a group name is matched as a whole item of the list, so
+# the group pin is not found inside pin-cites, and a listed name still is.
+group_pr_text_whole() {
+  line='- Run the groups header, pin-cites, and notes-clash of the script'
+  if names_group "$line" pin; then
+    echo "fail: the group pin is found inside pin-cites"
+    fail=1
+  fi
+  if ! names_group "$line" pin-cites || ! names_group "$line" notes-clash; then
+    echo "fail: a group the line names is not found"
+    fail=1
+  fi
 }
 
 # group_notes_clash: docs/spinel-notes.md names the pitfall the benchmark met:
@@ -321,7 +340,7 @@ group_notes_clash() {
   done
 }
 
-groups=${*:-pin header rounds timing facts open-notes pin-cites concurrency sprint-tags workarounds bench-signatures bench-cc pr-text notes-clash}
+groups=${*:-pin header rounds timing facts open-notes pin-cites concurrency sprint-tags workarounds bench-signatures bench-cc pr-text pr-text-whole notes-clash}
 cites_marker=$(mktemp)
 trap 'rm -f "$cites_marker"' EXIT
 for g in $groups; do
@@ -339,6 +358,7 @@ for g in $groups; do
     bench-signatures) group_bench_signatures ;;
     bench-cc) group_bench_cc ;;
     pr-text) group_pr_text ;;
+    pr-text-whole) group_pr_text_whole ;;
     notes-clash) group_notes_clash ;;
     *) echo "unknown group: $g"; exit 2 ;;
   esac
