@@ -54,6 +54,17 @@ module LintTest
     ["Ractor", "Ractor is not available in Spinel"]
   ]
 
+  # Spinel's bundled tmpdir package, which open3 and tempfile require, holds a
+  # method whose own body makes spinel-doctor warn ("unresolved call 'delete'
+  # on int receiver"), and a Spinel warning fails make diagnose
+  # (docs/spinel-notes.md). No file of the library, the executables, the
+  # tests, or the benchmark requires one of them.
+  TMPDIR_REQUIRES = [
+    ["require \"open3\"", "open3 pulls in Spinel's tmpdir package, which makes spinel-doctor warn; use Process.spawn with IO.pipe"],
+    ["require \"tmpdir\"", "tmpdir makes spinel-doctor warn about its own delete on a nil suffix"],
+    ["require \"tempfile\"", "tempfile pulls in Spinel's tmpdir package, which makes spinel-doctor warn"]
+  ]
+
   # A buffer's line array changes only inside carat/domain/buffer.rb,
   # through its primitives. Anywhere else, in the library, the executables,
   # and the tests, assigning lines, assigning one of its elements, or calling
@@ -1736,6 +1747,21 @@ module LintTest
         owned.each do |home, klass, name|
           next if home == path
           violations << "#{path}:#{number}: #{klass}::#{name} is private to #{home}; a shared constant lives in the domain" if constant_read?(code, klass.to_s, name.to_s)
+        end
+      end
+    end
+
+    required = []
+    required.concat(source_files)
+    required.concat(Dir.glob("test/**/*.rb"))
+    required.concat(Dir.glob("bench/*.rb"))
+    required.sort.each do |path|
+      next if path == "test/lint.rb"
+      File.read(path).to_s.each_line.with_index(1) do |line, number|
+        stripped = line.to_s.strip
+        next if stripped.start_with?("#")
+        TMPDIR_REQUIRES.each do |pattern, reason|
+          violations << "#{path}:#{number}: #{reason}" if stripped.include?(pattern)
         end
       end
     end
