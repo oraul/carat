@@ -2,7 +2,7 @@
 # Tests the Spinel bump: the pin, the compile times recorded beside the old
 # pin's, and the notes and architecture text rechecked at the new pin.
 # Usage: sh tools/spinel_pin_test.sh [GROUP...]   with no group, every group runs;
-# groups: pin header rounds timing facts open-notes pin-cites concurrency sprint-tags workarounds
+# groups: pin header rounds timing facts open-notes pin-cites concurrency sprint-tags workarounds bench-signatures
 # Run from the repository root.
 set -u
 NEW=d6d4a5f06dde0e9d452227096c5278f04d82596a
@@ -253,7 +253,21 @@ group_workarounds() {
   done
 }
 
-groups=${*:-pin header rounds timing facts open-notes pin-cites concurrency sprint-tags workarounds}
+# group_bench_signatures: make bench-budget compiles the key benchmark with
+# its own terminal double, which overrides the port's methods, and prints
+# no Spinel warning: every override declares the one return signature the
+# port does, or a build fails on "the return type is not applied".
+group_bench_signatures() {
+  out=$(make -s bench-budget 2>&1)
+  hits=$(printf '%s\n' "$out" | grep -E '^spinel: (.*: )?warning: ' | head -3)
+  if [ -n "$hits" ]; then
+    printf '%s\n' "$hits"
+    echo "fail: make bench-budget printed a Spinel warning"
+    fail=1
+  fi
+}
+
+groups=${*:-pin header rounds timing facts open-notes pin-cites concurrency sprint-tags workarounds bench-signatures}
 cites_marker=$(mktemp)
 trap 'rm -f "$cites_marker"' EXIT
 for g in $groups; do
@@ -268,6 +282,7 @@ for g in $groups; do
     concurrency) group_concurrency ;;
     sprint-tags) group_sprint_tags ;;
     workarounds) group_workarounds ;;
+    bench-signatures) group_bench_signatures ;;
     *) echo "unknown group: $g"; exit 2 ;;
   esac
 done
