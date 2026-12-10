@@ -31,3 +31,10 @@ API 2.26 SHALL give a plugin `set_scratch_head(title, count, hints)`, which give
 #### Scenario: A refused head changes nothing
 - **WHEN** a plugin sets a head of nine hints, or a hint holding an escape, or an unknown title
 - **THEN** the response fails with the reason and the header row stays as it was
+
+### Requirement: A tokenizer's token may carry a panel row's tones
+API 2.26 SHALL let `syntax_group` resolve `MsgDim`, `WarningMsg`, and `NonText`, the dim, yellow, and faint groups, as a successful response whose number is the group's id, and a tokenizer's token in any of them SHALL be kept, a float span in them failing with "No float group N" as before; any other UI group's name SHALL still fail with `No highlight group named <name>`.
+
+#### Scenario: A token in a tone group is kept
+- **WHEN** a tokenizer resolves `MsgDim`, `WarningMsg`, and `NonText` with `syntax_group` and returns a token in each
+- **THEN** each token is kept and drawn in its group, and a plugin's float span in one of them fails with "No float group N"

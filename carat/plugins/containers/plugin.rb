@@ -52,6 +52,11 @@ module Carat
         # @rbs @doing: Hash[Integer, String]
         # @rbs @listed: bool
         # @rbs @count: String
+        # @rbs @dim: Integer
+        # @rbs @warn: Integer
+        # @rbs @faint: Integer
+        # @rbs @quiet: Integer
+        # @rbs @spans: Hash[String, Array[Integer]]
         # @rbs @log_buffers: Array[Integer]
         # @rbs @log_tasks: Array[Integer]
 
@@ -66,6 +71,11 @@ module Carat
           @doing = {}
           @listed = false
           @count = ""
+          @dim = 0
+          @warn = 0
+          @faint = 0
+          @quiet = 0
+          @spans = {}
           @log_buffers = [0]
           @log_buffers.clear
           @log_tasks = [0]
@@ -94,13 +104,17 @@ module Carat
             events: ["buffer_close"],
             options: ["plugin.containers.side bottom", "plugin.containers.size 0", "plugin.containers.logs tab"],
             option_types: { "side" => "string", "size" => "integer", "logs" => "string" },
-            filetypes: []
+            filetypes: ["containers"]
           )
         end
 
         #: (Carat::PluginApi::Host) -> void
         def activate(host)
           @host = host
+          @dim = group_of(host, "MsgDim")
+          @warn = group_of(host, "WarningMsg")
+          @faint = group_of(host, "NonText")
+          @quiet = group_of(host, "Comment")
         end
 
         #: () -> void
@@ -110,6 +124,7 @@ module Carat
           @doing.clear
           @log_buffers.clear
           @log_tasks.clear
+          forget_rows
         end
 
         # A buffer closed: when it holds a container's logs the job that
@@ -181,7 +196,58 @@ module Carat
           end
         end
 
+        # Colors a row of the panel: a container's state in its tone and its
+        # image dim, from the columns show recorded for the row's text, and
+        # any other row, one sentence, dim in one token over the whole line.
+        # Returns 0: a row carries no state.
+        # @rbs filetype: String
+        # @rbs text: String
+        # @rbs state: Integer
+        # @rbs tokens: Array[Integer]
+        def tokenize(filetype, text, state, tokens)
+          return 0 if text.empty?
+          spans = @spans[text]
+          if spans.nil?
+            mark(tokens, 0, text.length, @quiet) unless @quiet == 0
+            return 0
+          end
+          mark(tokens, spans[0].to_i, spans[1].to_i, spans[2].to_i)
+          mark(tokens, spans[3].to_i, text.length - spans[3].to_i, @dim)
+          0
+        end
+
         private
+
+        # Appends the token of the columns in the group.
+        #: (Array[Integer], Integer, Integer, Integer) -> void
+        def mark(tokens, from, length, group)
+          tokens << from
+          tokens << length
+          tokens << group
+        end
+
+        # The id of the highlight group with the name, 0 when the host has
+        # none.
+        #: (Carat::PluginApi::Host, String) -> Integer
+        def group_of(host, name)
+          found = host.syntax_group(name)
+          found.ok ? found.number : 0
+        end
+
+        # The group of a container's state: restarting yellow, exited faint,
+        # every other state dim.
+        #: (String) -> Integer
+        def tone_of(state)
+          return @warn if state == "restarting"
+          return @faint if state == "exited"
+          @dim
+        end
+
+        # Forgets the columns of every row the panel drew.
+        #: () -> void
+        def forget_rows
+          @spans.clear
+        end
 
         # Asks the host for the list, as a task, cancelling the one in
         # flight.
@@ -193,7 +259,7 @@ module Carat
             @ids.clear
             @names.clear
             @count = ""
-            put(host, [READING])
+            put(host, [" #{READING}"])
           end
           response = host.list_containers
           if response.ok
@@ -210,7 +276,7 @@ module Carat
           @ids.clear
           @names.clear
           @count = ""
-          put(host, [cut(SafeText.of(reason), REASON_CELLS)])
+          put(host, [" #{cut(SafeText.of(reason), REASON_CELLS)}"])
         end
 
         # Asks the host to start, stop, or restart the container of the
@@ -284,15 +350,23 @@ module Carat
             at = stop + 1
           end
           name_width = widest(names)
-          image_width = widest(images)
+          state_width = widest(states)
           lines = [""]
           lines.clear
+          forget_rows
           i = 0
           while i < names.length
-            lines << "#{pad(names[i].to_s, name_width)}#{GAP}#{pad(images[i].to_s, image_width)}#{GAP}#{states[i]}"
+            name = names[i].to_s
+            state = states[i].to_s
+            line = " #{pad(name, name_width)}#{GAP}#{pad(state, state_width)}#{GAP}#{images[i]}"
+            lines << line
+            name_pad = name_width - SafeText.cells(name)
+            state_pad = state_width - SafeText.cells(state)
+            at = 1 + name.length + name_pad + GAP.length
+            @spans[line] = [at, state.length, tone_of(state), at + state.length + state_pad + GAP.length]
             i += 1
           end
-          lines << NONE if lines.empty?
+          lines << " #{NONE}" if lines.empty?
           @count = names.length.to_s
           put(host, lines)
         end

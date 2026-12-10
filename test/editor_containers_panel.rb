@@ -62,15 +62,15 @@ module EditorContainersPanelTest
     h.type(" cc")
     t.assert_equal([[], ["list"]], [panel_lines(h).select { |line| line.include?("nginx") }, h.containers.calls], "the key asks the port for the list and lists nothing before the tick")
     h.wait
-    t.assert_equal(["web  nginx:1      running", "db   postgres:16  exited"], panel_lines(h), "the panel lists a row a container: its name, image, and state in columns")
-    t.assert_equal(true, screen_row(h, "web  nginx:1      running") >= 13, "the panel is in the bottom slot")
+    t.assert_equal([" web  running  nginx:1", " db   exited   postgres:16"], panel_lines(h), "the panel lists a row a container: its name, image, and state in columns")
+    t.assert_equal(true, screen_row(h, "web  running  nginx:1") >= 13, "the panel is in the bottom slot")
     t.assert_equal(true, screen_row(h, "one") >= 0, "the file's window is still drawn above it")
 
     # :Containers opens the same panel.
     h = editor
     h.type(":Containers<CR>")
     h.wait
-    t.assert_equal(["web  nginx:1      running", "db   postgres:16  exited"], panel_lines(h), ":Containers opens the same panel")
+    t.assert_equal([" web  running  nginx:1", " db   exited   postgres:16"], panel_lines(h), ":Containers opens the same panel")
 
     # Scenario "A name, image, and state are shown as safe text": an escape,
     # U+202E, and a byte that is not UTF-8 never reach the screen or the
@@ -82,7 +82,7 @@ module EditorContainersPanelTest
     h.containers.add(THIRD, "bad\e[31mx", "im‮g", "up\xFF")
     h.type(" cc")
     h.wait
-    t.assert_equal(["bad [31mx  im g  up?"], panel_lines(h), "the name, image, and state are safe text in the panel's rows")
+    t.assert_equal([" bad [31mx  up?  im g"], panel_lines(h), "the name, image, and state are safe text in the panel's rows")
     drawn = +""
     r = 0
     while r < 24

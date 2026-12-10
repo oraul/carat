@@ -54,17 +54,17 @@ module EditorContainersCellsTest
     # character and a combining mark none, so the image column starts at the
     # same cell on every row.
     lines = rows([[WIDE, "nginx", "up"], ["db", "pg", "up"], ["#{ACCENT}x", "pg", "up"]])
-    t.assert_equal(["日本語  nginx  up", "db      pg     up", "#{ACCENT}x      pg     up"], lines, "a wide name is padded by cells, a combining mark takes none")
+    t.assert_equal([" 日本語  up  nginx", " db      up  pg", " #{ACCENT}x      up  pg"], lines, "a wide name is padded by cells, a combining mark takes none")
 
     # A name over 30 cells is cut to at most 30 with an ellipsis, a wide
     # character never split; the same for an image over 40.
     wide = "日" * 40
     lines = rows([[wide, "a" * 50, "up"]])
-    t.assert_equal(["#{"日" * 14}…  #{"a" * 39}…  up"], lines, "a name of wide characters is cut by cells and an image by cells")
+    t.assert_equal([" #{"日" * 14}…  up  #{"a" * 39}…"], lines, "a name of wide characters is cut by cells and an image by cells")
 
     # A name of 20 cells that holds 40 characters is not cut.
     lines = rows([[ACCENT * 20, "pg", "up"]])
-    t.assert_equal(["#{ACCENT * 20}  pg  up"], lines, "a name of combining marks over 30 characters but 20 cells is not cut")
+    t.assert_equal([" #{ACCENT * 20}  up  pg"], lines, "a name of combining marks over 30 characters but 20 cells is not cut")
 
     t.finish
   end

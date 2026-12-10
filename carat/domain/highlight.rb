@@ -210,7 +210,8 @@ module Carat
 
       # The id of the group a plugin token may carry, a syntax, a
       # file-icon, or a markup group, or Added, Removed, or Folded (API
-      # 2.22), with that name; -1 for another UI group or an unknown name.
+      # 2.22), or MsgDim, WarningMsg, or NonText (API 2.26), with that
+      # name; -1 for another UI group or an unknown name.
       #: (String) -> Integer
       def self.token_id(name)
         i = SYNTAX_FIRST
@@ -221,6 +222,9 @@ module Carat
         return ADDED if name == "Added"
         return REMOVED if name == "Removed"
         return FOLDED if name == "Folded"
+        return MESSAGE_DIM if name == "MsgDim"
+        return MESSAGE_WARNING if name == "WarningMsg"
+        return NON_TEXT if name == "NonText"
         -1
       end
 
@@ -233,11 +237,12 @@ module Carat
 
       # Whether id is a group a plugin tokenizer's token may carry: a
       # token? group, or (API 2.22) Added, Removed, or Folded, the groups of
-      # a diff's lines, which stay UI groups everywhere else, a float's span
-      # still refusing them.
+      # a diff's lines, or (API 2.26) MsgDim, WarningMsg, or NonText, the
+      # dim, yellow, and faint tones of a list panel's rows, which stay UI
+      # groups everywhere else, a float's span still refusing them.
       #: (Integer) -> bool
       def self.tokenizer_group?(id)
-        token?(id) || id == ADDED || id == REMOVED || id == FOLDED
+        token?(id) || id == ADDED || id == REMOVED || id == FOLDED || id == MESSAGE_DIM || id == MESSAGE_WARNING || id == NON_TEXT
       end
 
       # The UI groups a plugin float's span may carry beside a token's.

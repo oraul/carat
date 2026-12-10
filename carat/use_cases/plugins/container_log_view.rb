@@ -74,11 +74,14 @@ module Carat
         lock(buffer)
       end
 
-      # Makes the buffer the view's and refuses every edit of it.
+      # Makes the buffer the view's and refuses every edit of it; it takes no
+      # syntax, the plugin's tokenizer coloring the panel's rows, not the
+      # log's, whose tones the host draws.
       #: (Domain::Buffer) -> void
       def lock(buffer)
         @buffer = buffer
         @buffer.locked = LOCKED
+        @buffer.syntax = ""
       end
 
       # Gives the view's buffer its head row, the state the host knows for

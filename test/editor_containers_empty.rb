@@ -42,7 +42,7 @@ module EditorContainersEmptyTest
     h = editor
     h.type(" cc")
     h.wait
-    t.assert_equal(["No containers"], panel_lines(h), "an empty list is a row saying so")
+    t.assert_equal([" No containers"], panel_lines(h), "an empty list is a row saying so")
     h.type("sxr")
     h.wait
     t.assert_equal(["list"], h.containers.calls, "a key on that row asks the port for no container")
@@ -52,13 +52,13 @@ module EditorContainersEmptyTest
     h.containers.fail_with("docker ended with status 1: the \e[31mdaemon is down")
     h.type(" cc")
     h.wait
-    t.assert_equal(["docker ended with status 1: the  [31mdaemon is down"], panel_lines(h), "a failed list is a row with its reason as safe text")
+    t.assert_equal([" docker ended with status 1: the  [31mdaemon is down"], panel_lines(h), "a failed list is a row with its reason as safe text")
 
     # No container tool: the port refuses the list at once, and the row says so.
     h = editor
     h.containers.refuse_with("no container tool was found")
     h.type(" cc")
-    t.assert_equal([["no container tool was found"], []], [panel_lines(h), h.containers.calls], "no container tool is a row saying so, with no request made")
+    t.assert_equal([[" no container tool was found"], []], [panel_lines(h), h.containers.calls], "no container tool is a row saying so, with no request made")
     h.type("s")
     h.wait
     t.assert_equal([], h.containers.calls, "a key on the row runs nothing")
@@ -68,7 +68,7 @@ module EditorContainersEmptyTest
     h.containers.add("0123456789ab", "web", "nginx:1", "running")
     h.type("R")
     h.wait
-    t.assert_equal(["web  nginx:1  running"], panel_lines(h), "a list read again after the tool is found shows the containers")
+    t.assert_equal([" web  running  nginx:1"], panel_lines(h), "a list read again after the tool is found shows the containers")
 
     t.finish
   end

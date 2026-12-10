@@ -648,6 +648,7 @@ module Carat
         @figures = buffer.figures
         surface = window.fixed_width ? Domain::Highlight::SIDEBAR_LAYER : 0
         lit = current && options.cursorline && !selecting ? Domain::Highlight::CURSOR_LINE_LAYER : surface
+        listed = surface > 0 || buffer.panel.shown?
         ruled = current && options.cursorline && !selecting && !@basic_colors ? buffer.ruler_line(cursor.row) : -1
         log_from = -1
         log_to = -2
@@ -707,7 +708,7 @@ module Carat
             number = number_shown(row, cursor.row, options, numbers, signs)
             if row == cursor.row
               cur = cursor.col
-              layer = surface > 0 && empty_state?(syntax, line) ? surface : lit
+              layer = listed && empty_state?(syntax, line) ? surface : lit
             elsif ruled >= 0 && buffer.ruler_line(row) == ruled
               layer = lit
             elsif row >= log_from && row <= log_to
@@ -738,7 +739,7 @@ module Carat
             paint_row(frame, frame_row, x, width, gutter, line, number, sign, sign_group, signs, text_width, left, tabstop, syntax, row, current, number_group(layer, cur, number, options))
             @repainted[frame_row] = 1 if @floating
             frame.lift(frame_row, x, x + width, layer) if layer > 0
-            if surface > 0 && row == cursor.row && layer == Domain::Highlight::CURSOR_LINE_LAYER && !buffer.head.shown?
+            if listed && row == cursor.row && layer == Domain::Highlight::CURSOR_LINE_LAYER && !buffer.head.shown?
               if x == 0
                 paint_tree_row(frame, frame_row, x, width, surface, folder_row?(syntax))
               else

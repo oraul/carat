@@ -65,7 +65,7 @@ module EditorContainersActionsTest
     h.containers.add(THIRD, "cache", "redis:7", "running")
     settle(h)
     t.assert_equal(["list", "start #{OTHER}", "list"], h.containers.calls, "the list is read again when the task ends")
-    t.assert_equal(["web    nginx:1      running", "db     postgres:16  exited", "cache  redis:7      running"], panel_lines(h), "the panel shows the container the second list holds")
+    t.assert_equal([" web    running  nginx:1", " db     exited   postgres:16", " cache  running  redis:7"], panel_lines(h), "the panel shows the container the second list holds")
 
     h = editor
     h.type("x")

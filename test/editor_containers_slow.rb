@@ -49,17 +49,17 @@ module EditorContainersSlowTest
     h.containers.hold
     h.type(" cc")
     h.wait
-    t.assert_equal(["Reading containers"], panel_lines(h), "the panel opens at once with a row saying the list is being read")
+    t.assert_equal([" Reading containers"], panel_lines(h), "the panel opens at once with a row saying the list is being read")
     h.type("sxr")
     h.wait
     t.assert_equal(["list"], h.containers.calls, "a key on that row asks the port for no container")
     h.type("<C-w>wjj")
     t.assert_equal([2, 0], h.cursor, "keys are handled while the port holds the list")
     t.assert_equal(true, drawn?(h, "three"), "a frame is drawn with the file's text")
-    t.assert_equal(["Reading containers"], panel_lines(h), "the panel still says so while the list is held")
+    t.assert_equal([" Reading containers"], panel_lines(h), "the panel still says so while the list is held")
     h.containers.release
     h.wait
-    t.assert_equal(["web  nginx:1  running"], panel_lines(h), "the answer replaces the row with the list")
+    t.assert_equal([" web  running  nginx:1"], panel_lines(h), "the answer replaces the row with the list")
 
     t.finish
   end
