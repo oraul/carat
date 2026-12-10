@@ -11,7 +11,7 @@
 ## 2. The log tab's keys, head row, and cells (sprint task 1)
 
 - [x] 2.1 Give the log buffer its own keymap, q closing the tab and ending the follow [sprint 1] (test: make test-one T=test/editor_containers_log_keys.rb)
-- [ ] 2.2 Paint the head row with the name, the state, the follow state, and the keys [sprint 1] (test: make test-one T=test/editor_containers_log_head.rb)
+- [x] 2.2 Paint the head row with the name, the state, the follow state, and the keys [sprint 1] (test: make test-one T=test/editor_containers_log_head.rb)
 - [ ] 2.3 Lay the log rows, the marks, and the status bar at 80x24, 120x36, and 160x48 [sprint 1] (test: make test-one T=test/editor_containers_log_cells.rb)
 
 ## 3. The wrapped log page (sprint task 2)
