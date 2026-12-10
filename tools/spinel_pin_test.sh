@@ -49,6 +49,11 @@ group_timing() {
       *) echo "fail: the compile-time note of docs/spinel-notes.md does not say: $need"; fail=1 ;;
     esac
   done
+  # The new pin's own sentence comes after the old pin's, and gives both checks in seconds.
+  case $line in
+    *"$OLD_SHORT"*"At $NEW_SHORT"*"make test-build took "*" s"*"make diagnose took "*" s"*) ;;
+    *) echo "fail: the compile-time note does not close with: At $NEW_SHORT, make test-build took N s ... make diagnose took N s"; fail=1 ;;
+  esac
 }
 
 # note_line KEY: the line of docs/spinel-notes.md holding the fixed string KEY.
