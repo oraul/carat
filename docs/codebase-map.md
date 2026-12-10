@@ -127,6 +127,7 @@ Rules: `docs/architecture.md`, Entities; `docs/architecture.md`, Edit path; docs
 
 - `carat/domain/buffer.rb`: `Buffer`
 - `carat/domain/log_head.rb`: `LogHead`
+- `carat/domain/panel_head.rb`: `PanelHead`
 - `carat/domain/log_page.rb`: `LogPage`
 - `carat/domain/buffer_feed.rb`: `BufferFeed`
 - `carat/domain/buffer_list.rb`: `BufferList`

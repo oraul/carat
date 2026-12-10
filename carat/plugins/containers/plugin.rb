@@ -28,7 +28,9 @@ module Carat
       # the list again and q closes the panel. An empty
       # list, a list that failed, and no container tool are each one row
       # saying so (the failure's reason as safe text), which no key acts on.
-      # The panel opens at once with a row saying the list is being read, and
+      # The panel's head row names the count and the keys (set_scratch_head),
+      # set whenever the rows are put. The panel opens at once with a row
+      # saying the list is being read, and
       # the answer replaces it, so a slow tool leaves keys handled and frames
       # drawn.
       class Plugin < Carat::PluginApi::Plugin
@@ -41,6 +43,7 @@ module Carat
         NONE = "No containers"
         READING = "Reading containers"
         REASON_CELLS = 200
+        HINTS = ["⏎ logs", "s start", "x stop", "r restart", "? keys"]
 
         # @rbs @host: Carat::PluginApi::Host?
         # @rbs @task: Integer
@@ -48,6 +51,7 @@ module Carat
         # @rbs @names: Array[String]
         # @rbs @doing: Hash[Integer, String]
         # @rbs @listed: bool
+        # @rbs @count: String
         # @rbs @log_buffers: Array[Integer]
         # @rbs @log_tasks: Array[Integer]
 
@@ -61,6 +65,7 @@ module Carat
           @names.clear
           @doing = {}
           @listed = false
+          @count = ""
           @log_buffers = [0]
           @log_buffers.clear
           @log_tasks = [0]
@@ -187,6 +192,7 @@ module Carat
           unless @listed
             @ids.clear
             @names.clear
+            @count = ""
             put(host, [READING])
           end
           response = host.list_containers
@@ -203,6 +209,7 @@ module Carat
         def note(host, reason)
           @ids.clear
           @names.clear
+          @count = ""
           put(host, [cut(SafeText.of(reason), REASON_CELLS)])
         end
 
@@ -286,6 +293,7 @@ module Carat
             i += 1
           end
           lines << NONE if lines.empty?
+          @count = names.length.to_s
           put(host, lines)
         end
 
@@ -295,6 +303,7 @@ module Carat
           @listed = true
           opened = host.open_scratch(TITLE, panel_side(host), panel_size(host), lines, panel_keymap)
           host.message(opened.message, true) unless opened.ok || opened.message.empty?
+          host.set_scratch_head(TITLE, @count, HINTS) if opened.ok
         end
 
         # The offset of the line break that ends the line starting at from,

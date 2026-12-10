@@ -94,6 +94,16 @@ module Carat
 
       # Returns a Response.
       # @rbs title: String
+      # @rbs count: String
+      # @rbs hints: Array[String]
+      def set_scratch_head(title, count, hints)
+        why = refusal
+        return PluginApi::Response.failure(why) unless why.empty?
+        @windows.set_scratch_head(@name, title, count, hints)
+      end
+
+      # Returns a Response.
+      # @rbs title: String
       # @rbs row: Integer
       def mark_scratch_row(title, row)
         why = refusal

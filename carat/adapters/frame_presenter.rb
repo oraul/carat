@@ -809,7 +809,9 @@ module Carat
       # one: the titles of the slot's views, each between spaces, the
       # shown one bright and the others dim, with no fill
       # (TabBar#paint_views); a left sidebar with one view reads the project
-      # and branch instead (TabBar#paint_head).
+      # and branch instead (TabBar#paint_head), and a buffer with a panel
+      # head (Buffer#panel) its title, count, and keys
+      # (TabBar#paint_panel_head).
       #: (Domain::Frame, Domain::TabPage, String) -> void
       def paint_headers(frame, tab, set)
         layout = tab.layout
@@ -887,7 +889,11 @@ module Carat
           @chrome << row
           return
         end
-        @tab_bar.paint_views(frame, row, x, limit, slot.views, window.buffer.title, slot.side != :bottom, slot.side == :right)
+        if window.buffer.panel.shown?
+          @tab_bar.paint_panel_head(frame, row, x, limit, window.buffer.title, window.buffer.panel, slot.side != :bottom)
+        else
+          @tab_bar.paint_views(frame, row, x, limit, slot.views, window.buffer.title, slot.side != :bottom, slot.side == :right)
+        end
         @repainted[row] = 1 if @floating
         @chrome << row
       end

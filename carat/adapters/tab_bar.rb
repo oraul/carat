@@ -6,6 +6,7 @@ require_relative "../domain/display_width"
 require_relative "../domain/icons"
 require_relative "../domain/messages"
 require_relative "../domain/log_head"
+require_relative "../domain/panel_head"
 
 module Carat
   module Adapters
@@ -183,6 +184,44 @@ module Carat
         frame.lift(row, from, to, Domain::Highlight::SIDEBAR_LAYER) if lifted
       end
 
+      # Paints the header of a list panel over the cells [from, to): the
+      # title bright at from + 1, the count dim two cells after it, and the
+      # hints of its head right-aligned to the last text cell, to - 2, a key
+      # in the text colour and its label dim, one cell between them and two
+      # between hints. Whole hints drop from the right, the last one kept,
+      # when they do not fit after the count, and none when even the last
+      # does not. On the sidebar's layer when lifted. Nothing is allocated:
+      # the texts are the head's own strings.
+      #: (Domain::Frame, Integer, Integer, Integer, String, Domain::PanelHead, bool) -> void
+      def paint_panel_head(frame, row, from, to, title, head, lifted)
+        frame.blank(row, from, to)
+        x = frame.put_within(row, from + 1, title, Domain::Highlight::SIDEBAR_PROJECT, to)
+        x = frame.put_within(row, x + 2, head.tally, Domain::Highlight::SIDEBAR_BRANCH, to) unless head.tally.empty?
+        last = head.hint_keys.length - 1
+        kept = last
+        while kept >= 0
+          total = head.hint_cells[last].to_i
+          i = 0
+          while i < kept
+            total += head.hint_cells[i].to_i + 2
+            i += 1
+          end
+          if to - 1 - total >= x + 2
+            c = to - 1 - total
+            i = 0
+            while i <= kept
+              n = i == kept ? last : i
+              c = paint_panel_hint(frame, row, c, to, head.hint_keys[n].to_s, head.hint_labels[n].to_s)
+              c += 2
+              i += 1
+            end
+            break
+          end
+          kept -= 1
+        end
+        frame.lift(row, from, to, Domain::Highlight::SIDEBAR_LAYER) if lifted
+      end
+
       # Paints the head row of a log tab over the cells [from, to): the
       # name (title) bold at from + 1, two cells, the container's state in
       # its tone, two cells, the follow state dim (a paused view then the
@@ -214,6 +253,15 @@ module Carat
       end
 
       private
+
+      # One hint of a panel head at the column: the key in the text colour,
+      # a cell, and its label dim; returns the column after it.
+      #: (Domain::Frame, Integer, Integer, Integer, String, String) -> Integer
+      def paint_panel_hint(frame, row, col, to, key, label)
+        c = frame.put_within(row, col, key, Domain::Highlight::SIDEBAR_PROJECT, to)
+        return c if label.empty?
+        frame.put_within(row, c + 1, label, Domain::Highlight::SIDEBAR_BRANCH, to)
+      end
 
       # The hint of the keys' help at the column.
       #: (Domain::Frame, Integer, Integer, Integer) -> void

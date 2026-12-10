@@ -3,6 +3,7 @@ require_relative "../../domain/editor_state"
 require_relative "../../domain/buffer_list"
 require_relative "../../domain/tab_list"
 require_relative "../../domain/buffer"
+require_relative "../../domain/panel_head"
 require_relative "../../domain/keymap"
 require_relative "../../domain/position"
 require_relative "../../domain/float_spec"
@@ -128,6 +129,19 @@ module Carat
         return PluginApi::Response.failure("No scratch buffer #{title}") if buffer.nil?
         replace_lines(buffer, lines)
         buffer.marked_row = -1
+        PluginApi::Response.success("", 0)
+      end
+
+      # Gives the plugin's scratch buffer a head row, the count and the
+      # hints its header paints; no hint takes the head away.
+      #: (String, String, String, Array[String]) -> PluginApi::Response
+      def set_scratch_head(name, title, count, hints)
+        buffer = @buffers.scratch_for(name, title)
+        return PluginApi::Response.failure("No scratch buffer #{title}") if buffer.nil?
+        why = Domain::PanelHead.refusal(count, hints)
+        return PluginApi::Response.failure(why) unless why.empty?
+        buffer.panel = Domain::PanelHead.new if buffer.panel.equal?(Domain::Buffer::NO_PANEL)
+        buffer.panel.set(count, hints)
         PluginApi::Response.success("", 0)
       end
 

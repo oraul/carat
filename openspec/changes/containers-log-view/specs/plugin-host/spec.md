@@ -18,3 +18,16 @@ API 2.26 SHALL give a plugin `follow_container_logs(id, place)`, `place` being `
 #### Scenario: A follow takes a place
 - **WHEN** a plugin follows with the place `tab`, with `split`, with the 2.25 form, and with another word
 - **THEN** the logs open in a tab, in a right edge slot, in the right slot, and not at all with the reason `No place W: tab or split`
+
+## ADDED Requirements
+
+### Requirement: A plugin gives its scratch buffer a head row
+API 2.26 SHALL give a plugin `set_scratch_head(title, count, hints)`, which gives its scratch buffer with that title a head row: the slot's header row SHALL read the title at col 1, the count dim two cells after it, and the hints right-aligned to the last text cell, a hint a key and its label split at the first space, the key in the text colour and the label dim, one cell between them and two between hints; narrower, whole hints SHALL drop from the right and the last SHALL stay. The request SHALL fail, changing nothing, for an unknown title, more than 8 hints, a hint of more than 40 bytes or with a control character, and a count of more than 12 bytes or with one; an empty list SHALL take the head away. The head SHALL be painted when the header row changes, never per key.
+
+#### Scenario: A head names the count and the hints
+- **WHEN** a plugin sets the head of its panel to the count `8` and five hints
+- **THEN** the header row reads the title, the count, and the hints ending on col cols - 2
+
+#### Scenario: A refused head changes nothing
+- **WHEN** a plugin sets a head of nine hints, or a hint holding an escape, or an unknown title
+- **THEN** the response fails with the reason and the header row stays as it was

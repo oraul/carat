@@ -599,6 +599,24 @@ module Carat
         raise NotImplementedError, "Host#mark_scratch_row"
       end
 
+      # Gives the plugin's scratch buffer with that title a head row (from
+      # 2.26): the slot's header row reads the title at col 1, the count,
+      # dim, two cells after it, and the hints right-aligned to the last
+      # text cell, a hint a key and its label split at the first space, the
+      # key in the text colour and the label dim, one cell between them and
+      # two between hints; narrower, whole hints drop from the right, the
+      # last kept. The text is painted when the head row changes, never per
+      # key. Fails with "No scratch buffer T" for an unknown title and with
+      # the reason for more than 8 hints, a hint of more than 40 bytes, a
+      # count of more than 12, or a control character; a failed request
+      # changes nothing. An empty hint list takes the head away.
+      # @rbs title: String
+      # @rbs count: String
+      # @rbs hints: Array[String]
+      def set_scratch_head(title, count, hints)
+        raise NotImplementedError, "Host#set_scratch_head"
+      end
+
       # Closes the window showing the plugin's scratch buffer with that
       # title and returns a Response.
       # @rbs title: String
