@@ -2387,6 +2387,7 @@ expect "backlog sweep: the bench-doc-cmdline group passes" 0 '^ok   backlog swee
 expect "backlog sweep: the utf8-comment-wrap group passes" 0 '^ok   backlog sweep: utf8-comment-wrap$' sh "$here/backlog_sweep_test.sh" utf8-comment-wrap
 expect "backlog sweep: the readme-pins group passes" 0 '^ok   backlog sweep: readme-pins$' sh "$here/backlog_sweep_test.sh" readme-pins
 expect "backlog sweep: the scenario-names group passes" 0 '^ok   backlog sweep: scenario-names$' sh "$here/backlog_sweep_test.sh" scenario-names
+expect "backlog sweep: the scenario-names-no-base group passes" 0 '^ok   backlog sweep: scenario-names-no-base$' sh "$here/backlog_sweep_test.sh" scenario-names-no-base
 expect "backlog sweep: the design-inside-root group passes" 0 '^ok   backlog sweep: design-inside-root$' sh "$here/backlog_sweep_test.sh" design-inside-root
 expect "backlog sweep: the clean-slashes group passes" 0 '^ok   backlog sweep: clean-slashes$' sh "$here/backlog_sweep_test.sh" clean-slashes
 expect "backlog sweep: the tools-test-cases group passes" 0 '^ok   backlog sweep: tools-test-cases$' sh "$here/backlog_sweep_test.sh" tools-test-cases
