@@ -1371,6 +1371,9 @@ group_readme_pins() {
 # Every ADDED or MODIFIED scenario of this change's delta specs is named by a
 # test: the scenarios gate of tools/gates.sh passes (the review of round 1.3).
 group_scenario_names() {
+  if ! git rev-parse --verify -q "${BASE:-origin/main}" > /dev/null; then
+    return
+  fi
   if ! out=$(BASE=${BASE:-origin/main} sh tools/gates.sh scenarios 2>&1); then
     echo "FAIL scenario-names (gates.sh scenarios fails: $out)"
     fail=1
