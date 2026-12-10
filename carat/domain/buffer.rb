@@ -388,7 +388,8 @@ module Carat
       # reading view and a container's log view (a buffer with a head row).
       #: () -> bool
       def counted?
-        reading? || head.shown?
+        return true if reading?
+        head.shown?
       end
 
       # Gives a reading view the text of a new build in place: its rows,
