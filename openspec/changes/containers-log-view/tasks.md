@@ -24,7 +24,7 @@
 
 ## 4. The followed tail (sprint task 3)
 
-- [ ] 4.1 Follow the tail anchored to the bottom while the cursor is on the last row [sprint 3] (test: make test-one T=test/editor_containers_log_follow.rb)
+- [x] 4.1 Follow the tail anchored to the bottom while the cursor is on the last row [sprint 3] (test: make test-one T=test/editor_containers_log_follow.rb)
 - [ ] 4.2 Pause on any motion off the last row, count the new lines, and resume with G [sprint 3] (test: make test-one T=test/editor_containers_log_pause.rb)
 - [ ] 4.3 Page half the log rows with the scroll keys and keep the text under a paused cursor on a trim [sprint 3] (test: make test-one T=test/editor_containers_log_paging.rb)
 
