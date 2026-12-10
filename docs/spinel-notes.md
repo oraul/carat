@@ -4,8 +4,8 @@ Every Spinel pitfall this project has met, once, at the pinned compiler (`SPINEL
 
 ## Language and library
 
-- Standard library only, and only what Spinel bundles: `io/console`, `socket`, `IO.select`, `IO.pipe`, `Process.spawn`, `open3`, `set`, `forwardable`, `stringio`, `strscan`, `time`, `pathname`, `optparse`. No gems. No `json` library (Spinel documents no parser and refuses `json/pure`), so JSON is `Carat::Json`; no `minitest`, so tests use `Carat::Testing`.
-- `IO.popen` is refused at compile time. A child with live pipes is `Process.spawn` with `IO.pipe` pairs; a one-shot command is `Open3.capture2` or `capture3`. The `lint` test also refuses it.
+- Standard library only, and only what Spinel bundles: `io/console`, `socket`, `IO.select`, `IO.pipe`, `Process.spawn`, `set`, `forwardable`, `stringio`, `strscan`, `time`, `pathname`, `optparse`. No gems. No `json` library (Spinel documents no parser and refuses `json/pure`), so JSON is `Carat::Json`; no `minitest`, so tests use `Carat::Testing`.
+- `IO.popen` is refused at compile time. A child with live pipes is `Process.spawn` with `IO.pipe` pairs; a one-shot command is `Process.spawn` with the output on an `IO.pipe` writer and `in: File::NULL` (`SmokeEditorTest.plain_run`). `open3` compiles but is not used: its bundled `tmpdir` package makes `spinel-doctor` warn at d6d4a5f0 (`tmpdir.rb:84: unresolved call 'delete' on int receiver`, from `suffix.delete` on a suffix inferred only as nil), and a Spinel warning fails `make diagnose`, so `lint` refuses `require "open3"`, `"tmpdir"`, and `"tempfile"`. The `lint` test also refuses `IO.popen`.
 - No `eval`, `method_missing`, `send` or `public_send` with a computed name, `define_method` under a runtime condition, `instance_variable_get` or `instance_variable_set` with a computed name, or `const_get` with a runtime name.
 - No custom `hash` or `eql?` on a class used as a hash key, and no array as a key: keys are strings, symbols, integers, or identity.
 - String literals are frozen with no opt-out; a mutable string is `+""`, `String.new`, or `dup`. Line arrays hold only strings, and a cell array holds one type.
