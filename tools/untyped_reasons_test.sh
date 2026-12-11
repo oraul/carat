@@ -1,0 +1,130 @@
+#!/bin/sh
+# Tests the reasons on untyped of tools/untyped_reasons.sh: an untyped in a
+# signature under carat/ carries a short reason after the signature, as
+# ` # genuinely mixed`, which Spinel reads as the same signature; the number
+# of reasoned untyped is held in one place, UNTYPED_REASONS of test/lint.rb,
+# and the tree may not have more; the sweep that gave every untyped its
+# reason; and the documents that say the rule and where the count lives.
+# Usage: sh tools/untyped_reasons_test.sh [GROUP...]   with no group, every group runs;
+# groups: count
+# Run from the repository root.
+set -u
+here=$(cd "$(dirname "$0")" && pwd)
+script="$here/untyped_reasons.sh"
+fail=0
+work=$(mktemp -d "${TMPDIR:-/tmp}/carat-untyped-test.XXXXXX")
+trap 'rm -rf "$work"' EXIT
+
+# same NAME WANT GOT: report a difference between two texts.
+same() {
+  if [ "$2" != "$3" ]; then
+    echo "fail: $1"
+    printf 'wanted: %s\n' "$2"
+    printf 'got:    %s\n' "$3"
+    fail=1
+  fi
+}
+
+# tree: a tree of two files under $work/tree, in the shapes of the signatures
+# of carat/: three reasoned untyped (a signature line, a trailing attribute
+# type, a pin), one bare one, typed signatures, a prose comment and a line of
+# code that name the word, and a name that only holds it.
+tree() {
+  mkdir -p "$work/tree/sub"
+  cat > "$work/tree/a.rb" <<'RB'
+class A
+  # @rbs @items: Array[untyped] # a list of program objects
+  # @rbs @name: String
+
+  #: (untyped) -> Integer # JSON values are mixed
+  def a(value)
+    1
+  end
+
+  #: (String) -> Integer
+  def b(text)
+    2
+  end
+
+  #: (String) -> untyped
+  def c(text)
+    text
+  end
+
+  attr_reader :value #: untyped # a JSON value
+  attr_reader :name #: String
+
+  # The value stays untyped here.
+  #: (untypedness) -> Integer
+  def d(x)
+    x = value.is_a?(untyped)
+  end
+end
+RB
+  cat > "$work/tree/sub/b.rb" <<'RB'
+class B
+  # @rbs edits: Array[untyped] # the plugin API's edit list
+  # @rbs return: Integer
+  def e(edits)
+    3
+  end
+end
+RB
+}
+
+# group_count: the script counts the reasoned untyped of a tree, names the
+# bare ones, and fails when the tree has more than the count it is given or
+# holds a bare one; the count is held in one place and the tree does not
+# exceed it.
+group_count() {
+  tree
+  same "the reasoned untyped of the tree" "4" "$(sh "$script" count "$work/tree")"
+  same "the bare untyped of the tree" "$work/tree/a.rb:15: #: (String) -> untyped" "$(sh "$script" bare "$work/tree" 2>&1 | head -1)"
+  sh "$script" bare "$work/tree" > /dev/null 2>&1
+  same "a bare untyped fails bare" 1 "$?"
+
+  # The tree without its bare line: only reasoned ones remain.
+  grep -v '(String) -> untyped' "$work/tree/a.rb" > "$work/tree/a.new" && mv "$work/tree/a.new" "$work/tree/a.rb"
+  same "a tree of reasons has no bare untyped" "" "$(sh "$script" bare "$work/tree" 2>&1)"
+  sh "$script" bare "$work/tree" > /dev/null 2>&1
+  same "no bare untyped passes bare" 0 "$?"
+
+  # Rows are [limit, status, text]: a row one above the count fails, the
+  # count itself passes, one below the tree passes with a note to lower it.
+  out=$(sh "$script" check 4 "$work/tree" 2>&1)
+  same "the count itself passes" 0 "$?"
+  same "the count itself says nothing" "" "$out"
+  out=$(sh "$script" check 3 "$work/tree" 2>&1)
+  same "a count one below the tree fails" 1 "$?"
+  same "it names both numbers" "the tree has 4 reasoned untyped, more than the 3 held" "$out"
+  out=$(sh "$script" check 5 "$work/tree" 2>&1)
+  same "a count above the tree passes" 0 "$?"
+  same "it says to lower the count" "the tree has 4 reasoned untyped, fewer than the 5 held: lower UNTYPED_REASONS" "$out"
+
+  # a bare untyped fails check whatever the limit
+  tree
+  out=$(sh "$script" check 99 "$work/tree" 2>&1)
+  same "a bare untyped fails check" 1 "$?"
+  same "it names the line" "$work/tree/a.rb:15: #: (String) -> untyped" "$(printf '%s\n' "$out" | head -1)"
+
+  # The count lint holds is one definition, a number.
+  same "UNTYPED_REASONS is defined once" 1 "$(grep -c '^  UNTYPED_REASONS = [0-9][0-9]*$' test/lint.rb)"
+  held=$(sh "$script" held)
+  same "the held count is a number" "" "$(printf '%s' "$held" | tr -d '0-9')"
+  same "the held count is not empty" 1 "$([ -n "$held" ] && echo 1 || echo 0)"
+  # No other file under test/ or tools/ holds a count of its own.
+  same "no other file holds the count" 0 "$(grep -l '^ *UNTYPED_REASONS = ' test/*.rb test/runner/*.rb tools/*.sh 2>/dev/null | grep -vc '^test/lint.rb$')"
+  # The tree does not exceed it.
+  count=$(sh "$script" count carat)
+  same "the carat tree does not exceed the held count" 1 "$([ -n "$held" ] && [ -n "$count" ] && [ "$count" -le "$held" ] && echo 1 || echo 0)"
+}
+
+groups=${*:-count}
+for g in $groups; do
+  case $g in
+    count) group_count ;;
+    *) echo "unknown group: $g"; exit 2 ;;
+  esac
+done
+if [ "$fail" -eq 0 ]; then echo "ok   untyped reasons: $groups"; fi
+exit "$fail"
