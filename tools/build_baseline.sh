@@ -82,6 +82,21 @@ canon() {
   printf '%s\n' "$1" | awk -F/ '{ out = ""; for (i = 1; i <= NF; i++) if ($i != "" && $i != ".") out = out "/" $i; print out }'
 }
 
+# real PATH NAME: sets resolved to the canonical absolute PATH with every
+# symlink of its existing part resolved and the components that do not
+# exist yet appended as they are; a link to nowhere among them is refused,
+# naming NAME as DIR. It sets a variable, since refuse must exit this shell.
+real() {
+  r=$(canon "$1")
+  rest=
+  while [ ! -d "${r:-/}" ]; do
+    [ ! -L "$r" ] || refuse DIR "$2" "it holds a link to nowhere"
+    rest=/${r##*/}$rest
+    r=${r%/*}
+  done
+  resolved=$(canon "$(cd "${r:-/}" && pwd -P)$rest")
+}
+
 # check_values SRC DIR EDIT: stop before anything is removed or written
 # unless DIR is a place run may empty and EDIT a file inside the copy. DIR
 # holds only A-Za-z0-9._/- and no .. component, so it names one place; it
@@ -109,8 +124,8 @@ check_values() {
   case $2 in /*) d=$2 ;; *) d=$1/$2 ;; esac
   d=$(canon "$d")
   s=$(canon "$1")
-  dp=$d
-  [ ! -d "$d" ] || dp=$(canon "$(cd "$d" && pwd -P)")
+  real "$d" "$2"
+  dp=$resolved
   sp=$(canon "$(cd "$1" && pwd -P)")
   for pair in "$d $s" "$dp $sp"; do
     dd=${pair% *}
