@@ -2075,6 +2075,7 @@ expect "build baseline: the rows group passes" 0 "^ok   build baseline: rows$" s
 expect "build baseline: the compiles group passes" 0 "^ok   build baseline: compiles$" sh "$here/build_baseline_test.sh" compiles
 expect "build baseline: the target group passes" 0 "^ok   build baseline: target$" sh -c 'cd "$1" && sh tools/build_baseline_test.sh target' _ "$here/.."
 expect "build baseline: the design group passes" 0 "^ok   build baseline: design$" sh -c 'cd "$1" && sh tools/build_baseline_test.sh design' _ "$here/.."
+expect "build baseline: the refusals group passes" 0 "^ok   build baseline: refusals$" sh "$here/build_baseline_test.sh" refusals
 
 # The widening origins (tools/widen_origins.sh and its test,
 # tools/widen_origins_test.sh): an unknown group is refused, and the count
