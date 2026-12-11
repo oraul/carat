@@ -28,3 +28,4 @@
 ## 5. Review findings
 
 - [x] 5.1 No task adopts the library support the proposal and sprint promise (finding: No task adopts the library support the proposal and sprint promise) [review] (test: sh tools/spinel_pin_test.sh adoptions)
+- [x] 5.2 Missing space after = in `rest =action.start_with?` (finding: Missing space after = in `rest =action.start_with?`) [review] (test: make test-one T=test/lint_assignment_spacing.rb)
