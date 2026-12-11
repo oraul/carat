@@ -7,12 +7,14 @@
 # docs/sprints/deferred.md; and the design records the figures at the pin
 # main names.
 # Usage: sh tools/rbs_helpers_test.sh [GROUP...]   with no group, every group runs;
-# groups: scopes
+# groups: scopes testing doubles
 # Run from the repository root. The compiling groups use the toolchain of
 # PREFIX, as the Makefile does.
 set -u
 here=$(cd "$(dirname "$0")" && pwd)
 fail=0
+work=$(mktemp -d "${TMPDIR:-/tmp}/carat-rbs-helpers-test.XXXXXX")
+trap 'rm -rf "$work"' EXIT
 
 # same NAME WANT GOT: report a difference between two texts.
 same() {
@@ -40,10 +42,42 @@ group_scopes() {
   done
 }
 
-groups=${*:-scopes}
+# starts NAME PATHS ROOT: compile the test program ROOT as the guard does,
+# once with --warn-widen and once with --strict-rbs (the compile Spinel
+# refuses for an error, whose log holds them all), and read both logs with
+# the guard's own rule against the scope PATHS: the slots that start there,
+# and the errors located there, fail. A compile that printed no slot at all
+# proves nothing, so it fails the group.
+starts() {
+  name=$1
+  paths=$2
+  root=$3
+  dir="$work/$name"
+  make -s widen-origins T="$root" WIDEN_DIR="$dir/widen" > /dev/null 2>&1
+  make -s widen-origins T="$root" WIDEN_DIR="$dir/strict" WIDEN_FLAGS='-c -O 0 --strict-rbs' > /dev/null 2>&1
+  wlog=$(ls "$dir"/widen/*.log 2> /dev/null)
+  slog=$(ls "$dir"/strict/*.log 2> /dev/null)
+  seen=0
+  [ -n "$wlog" ] && seen=$(grep -c 'widened to untyped' "$wlog")
+  same "$name: the compile of $root printed its slots" 1 "$([ "$seen" -gt 100 ] && echo 1 || echo 0)"
+  # shellcheck disable=SC2086
+  got=$(RBS_WIDEN_SCOPE="$paths" RBS_STRICT_SCOPE="$paths" sh "$here/spinel_warnings.sh" check "$name" $wlog $slog 2>&1)
+  st=$?
+  same "$name: no slot starts in $paths and no strict-rbs error is located there ($root)" 0 "$st"
+  [ "$st" -eq 0 ] || printf '%s\n' "$got" | head -n 40
+}
+
+# group_testing: carat/testing.rb, which every test program loads and whose
+# table, cases, and readers every table-driven test goes through.
+group_testing() {
+  starts testing carat/testing.rb test/editor_motions.rb
+}
+
+groups=${*:-scopes testing}
 for g in $groups; do
   case $g in
     scopes) group_scopes ;;
+    testing) group_testing ;;
     *) echo "unknown group: $g"; exit 2 ;;
   esac
 done
