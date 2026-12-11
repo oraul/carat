@@ -7,7 +7,7 @@
 # outside it. Every build runs against a stub toolchain, with every output in
 # a temporary directory.
 # Usage: sh tools/rbs_guard_test.sh [GROUP...]   with no group, every group runs;
-# groups: widen strict targets
+# groups: widen strict targets design
 # Run from the repository root.
 set -u
 here=$(cd "$(dirname "$0")" && pwd)
@@ -444,12 +444,54 @@ group_targets() {
   same "the notes say a build fails on a widened slot in the scope" 1 "$([ "$(grep -c 'widened slot.*widening scope' docs/spinel-notes.md)" -gt 0 ] && echo 1 || echo 0)"
 }
 
-groups=${*:-widen strict targets}
+# change_file NAME: the path of NAME in the change rbs-foundations, open or
+# archived.
+change_file() {
+  for dir in openspec/changes/rbs-foundations openspec/changes/archive/*-rbs-foundations; do
+    [ -f "$dir/$1" ] && { echo "$dir/$1"; return 0; }
+  done
+  echo "openspec/changes/rbs-foundations/$1"
+}
+
+# group_design: the design records, in the section "The scoped guard", the
+# form --strict-rbs takes at d6d4a5f0 and at 5d4a2888 (it refuses the
+# compile), and for one test and the runner at each pin the seconds a
+# compile took with no flag, with --warn-widen, and with both, and what the
+# guarded compile took while strict-rbs errors remain outside the scope (the
+# refused compile and the second one); docs/sprints/deferred.md holds the
+# request to Spinel with those figures.
+group_design() {
+  design=$(change_file design.md)
+  if [ ! -f "$design" ]; then echo "fail: $design does not exist"; fail=1; return; fi
+  sec=$(sed -n '/^## The scoped guard$/,/^## /p' "$design")
+  same "the design has the section" 1 "$(printf '%s\n' "$sec" | grep -c '^## The scoped guard$')"
+  matches "it says Spinel refuses the compile" 'refuses the compile' "$sec"
+  matches "it says what the refused compile prints and leaves" 'exits? (with status )?1.*(no|writes nothing)|no (C|file|output)' "$sec"
+  matches "it names the second compile" 'compiles again without' "$sec"
+  same "it names the two pins" 2 "$(for p in d6d4a5f0 5d4a2888; do printf '%s\n' "$sec" | grep -q "$p" && echo x; done | wc -l | tr -d ' ')"
+  same "it holds the table's head" 1 "$(printf '%s\n' "$sec" | grep -c '^| pin | compile | flags | status | wall s | analysis ms | strict-rbs errors | widened |$')"
+  num='[0-9][0-9]*'
+  for pin in d6d4a5f0 5d4a2888; do
+    for root in test/editor_motions.rb test/runner/run_all.rb; do
+      for flags in none --warn-widen "--warn-widen --strict-rbs"; do
+        want=0
+        [ "$flags" = "--warn-widen --strict-rbs" ] && want=1
+        same "the row of $pin, $root, $flags" 1 "$(printf '%s\n' "$sec" | grep -c -E -e "^\| $pin \| $root \| $flags \| $want \| $num \| ($num|-) \| $num \| $num \|\$")"
+      done
+      same "the guarded compile of $pin, $root" 1 "$(printf '%s\n' "$sec" | grep -c -E -e "^- guarded compile at $pin, $root: $num s, the refused compile $num s and the second $num s\$")"
+    done
+  done
+  deferred=docs/sprints/deferred.md
+  same "deferred.md holds the request to Spinel" 1 "$([ "$(grep -c -E '^## .*strict-rbs' "$deferred")" -gt 0 ] && echo 1 || echo 0)"
+}
+
+groups=${*:-widen strict targets design}
 for g in $groups; do
   case $g in
     widen) group_widen ;;
     strict) group_strict ;;
     targets) group_targets ;;
+    design) group_design ;;
     *) echo "unknown group: $g"; exit 2 ;;
   esac
 done
