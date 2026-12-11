@@ -1,0 +1,37 @@
+# Tasks
+
+## 1. The baseline target
+
+- [ ] 1.1 tools/build_baseline.sh prints a table row from one compile's phase report, its wall seconds, C bytes, and widened count, in the columns of the bump's table [sprint 1] (test: sh tools/build_baseline_test.sh rows)
+- [ ] 1.2 tools/build_baseline.sh runs one test and the runner cold, warm, and after a one-line edit, in a copy of the tree with an empty cache directory of its own per root, never touching the worktree [sprint 1] (test: sh tools/build_baseline_test.sh compiles)
+- [ ] 1.3 make build-baseline runs it with the flags of make test-one and make test-build, is listed by make help and in the command table of docs/conventions.md, and docs/spinel-notes.md points to it [sprint 1] (test: sh tools/build_baseline_test.sh target)
+- [ ] 1.4 The design records the rows of make build-baseline at d6d4a5f0 and at 5d4a2888 [sprint 1] (test: sh tools/build_baseline_test.sh design)
+
+## 2. The widening origins
+
+- [ ] 2.1 tools/widen_origins.sh counts the widened slots of a --warn-widen output per file and per origin, split into test and its helpers against carat's own code [sprint 2] (test: sh tools/widen_origins_test.sh count)
+- [ ] 2.2 make widen-origins compiles a root to C with --warn-widen and prints the counts [sprint 2] (test: sh tools/widen_origins_test.sh target)
+- [ ] 2.3 The design records the counts, the strict-rbs errors, the untyped slots of make types, the dropped pins, and the elaboration builds at both pins for bin/carat.rb, the runner, and a sample of test programs [sprint 2] (test: sh tools/widen_origins_test.sh design)
+- [ ] 2.4 docs/queue-feature.md's order line names the order of the remaining RBS sprints the counts give [sprint 2] (test: sh tools/widen_origins_test.sh queue)
+
+## 3. The scoped guard
+
+- [ ] 3.1 tools/spinel_warnings.sh fails a build on a widened slot located in a path of the widening scope, and counts and prints one outside it [sprint 3] (test: sh tools/rbs_guard_test.sh widen)
+- [ ] 3.2 It fails a build on a --strict-rbs error located in a path of the strict scope [sprint 3] (test: sh tools/rbs_guard_test.sh strict)
+- [ ] 3.3 Every Spinel compile of the Makefile passes --warn-widen and --strict-rbs and the guard's scopes, and CI's compiles go through them [sprint 3] (test: sh tools/rbs_guard_test.sh targets)
+- [ ] 3.4 The design records the form --strict-rbs takes at both pins and the seconds the two flags add to one test and to the runner [sprint 3] (test: sh tools/rbs_guard_test.sh design)
+
+## 4. The reasons on untyped
+
+- [ ] 4.1 Lint fails an untyped in a signature under carat/ whose line carries no reason, with a known good and a known bad row [sprint 4] (test: make test-one T=test/lint_untyped_reasons.rb)
+- [ ] 4.2 Lint holds the number of reasoned untyped in one place and fails when the tree has more [sprint 4] (test: sh tools/untyped_reasons_test.sh count)
+- [ ] 4.3 Every untyped signature under carat/ is typed or given its reason [sprint 4] (test: sh tools/untyped_reasons_test.sh sweep)
+- [ ] 4.4 docs/conventions.md and docs/spinel-notes.md say the rule and where the count lives [sprint 4] (test: sh tools/untyped_reasons_test.sh docs)
+
+## 5. The typed test helpers
+
+- [ ] 5.1 Both scopes of the guard name carat/testing.rb, carat/test_support.rb, and carat/doubles/ [sprint 5] (test: sh tools/rbs_helpers_test.sh scopes)
+- [ ] 5.2 No widened slot or strict-rbs error is located in or starts at carat/testing.rb for the runner and the measured test programs [sprint 5] (test: sh tools/rbs_helpers_test.sh testing)
+- [ ] 5.3 The same for carat/test_support.rb [sprint 5] (test: sh tools/rbs_helpers_test.sh support)
+- [ ] 5.4 The same for carat/doubles/ [sprint 5] (test: sh tools/rbs_helpers_test.sh doubles)
+- [ ] 5.5 main is merged in, the toolchain is the pin main names, and the design and docs/spinel-notes.md record the rows and the counts before and after at that pin [sprint 5] (test: sh tools/rbs_helpers_test.sh figures)
