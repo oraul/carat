@@ -11,7 +11,7 @@ module Carat
     # table doubles when it is half full. A Struct record.
     class IdentityTable < Struct.new(:keys, :entries, :mask, :count, keyword_init: true)
       # @rbs @keys: Array[Integer]
-      # @rbs @entries: Array[untyped]
+      # @rbs @entries: Array[untyped] # a list of program objects behind a typed reader
       # @rbs @mask: Integer
       # @rbs @count: Integer
 

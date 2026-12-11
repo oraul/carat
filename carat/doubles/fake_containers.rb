@@ -28,13 +28,13 @@ module Carat
       # @rbs @failure: String
       # @rbs @refusal: String
       # @rbs @held: bool
-      # @rbs @waiting: Array[untyped]
+      # @rbs @waiting: Array[untyped] # a list of program objects behind a typed reader
       # @rbs @log_ids: Array[String]
       # @rbs @log_lines: Array[String]
       # @rbs @log_statuses: Array[Integer]
       # @rbs @streams: Array[String]
       # @rbs @open_ids: Array[String]
-      # @rbs @open_listeners: Array[untyped]
+      # @rbs @open_listeners: Array[untyped] # a list of program objects behind a typed reader
 
       # Every request that was accepted, as its verb and its id (list has
       # none), in the order asked.
@@ -233,7 +233,7 @@ module Carat
         @tasks.submit(task)
       end
 
-      #: (Array[untyped], Integer) -> FakeContainerCall
+      #: (Array[untyped], Integer) -> FakeContainerCall # the element reader of a pinned list
       def call_at(list, i)
         list[i]
       end

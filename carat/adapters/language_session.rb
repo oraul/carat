@@ -35,11 +35,11 @@ module Carat
       # How long a picked candidate's documentation waits for no newer pick.
       SETTLE = 0.1
 
-      # @rbs @servers: Array[untyped]
+      # @rbs @servers: Array[untyped] # a list of program objects behind a typed reader
       # @rbs @root: String
       # @rbs @escaped: Hash[String, bool]
 
-      attr_reader :servers #: Array[untyped]
+      attr_reader :servers #: Array[untyped] # a list of program objects behind a typed reader
       attr_reader :processes #: Ports::ProcessPort
       attr_reader :files #: Ports::FilePort
       attr_reader :clock #: Ports::ClockPort
@@ -104,7 +104,7 @@ module Carat
       # The document and position params of a request at the end of the
       # prefix, the line's text before the cursor on row, the column
       # counted in UTF-16 units.
-      #: (String, Integer, String) -> Hash[String, untyped]
+      #: (String, Integer, String) -> Hash[String, untyped] # a JSON object's values are of several types
       def position_params(path, row, prefix)
         { "textDocument" => { "uri" => uri_of(path) }, "position" => { "line" => row, "character" => Domain::Utf8.utf16_length(prefix) } }
       end
@@ -153,7 +153,7 @@ module Carat
       # Sends a request and answers its id, 0 when the server takes no
       # input or the write crashed it: a request never sent is not in
       # flight, so no ask waits on it.
-      #: (Domain::LanguageServer, String, untyped) -> Integer
+      #: (Domain::LanguageServer, String, untyped) -> Integer # a JSON value of a language server's message is mixed
       def request(server, name, params)
         id = server.take_id
         value = { "jsonrpc" => "2.0", "id" => id, "method" => name }
@@ -162,7 +162,7 @@ module Carat
         server.handle == 0 ? 0 : id
       end
 
-      #: (Domain::LanguageServer, String, untyped) -> void
+      #: (Domain::LanguageServer, String, untyped) -> void # a JSON value of a language server's message is mixed
       def notify(server, name, params)
         value = { "jsonrpc" => "2.0", "method" => name }
         value["params"] = params unless params.nil?
@@ -170,7 +170,7 @@ module Carat
       end
 
       # Writes one message; a server whose input is broken has crashed.
-      #: (Domain::LanguageServer, Hash[String, untyped]) -> void
+      #: (Domain::LanguageServer, Hash[String, untyped]) -> void # a JSON object's values are of several types
       def deliver(server, value)
         return if server.handle == 0
         crash(server) unless @processes.write(server.handle, Domain::RpcFramer.frame(Json.generate(value)))

@@ -46,7 +46,7 @@ module Carat
       end
 
       # Notes the language of a server whose capabilities offer hover.
-      #: (Domain::LanguageServer, untyped) -> void
+      #: (Domain::LanguageServer, untyped) -> void # a JSON value of a language server's message is mixed
       def offer(server, caps)
         hovers = Json.field(caps, "hoverProvider")
         @hover.languages << server.language if (hovers == true || hovers.is_a?(Hash)) && !@hover.hovers?(server.language)
@@ -54,7 +54,7 @@ module Carat
 
       # Reads the answer to the hover request in flight, true when id is
       # that request, sent to this server's language.
-      #: (Domain::LanguageServer, untyped, untyped) -> bool
+      #: (Domain::LanguageServer, untyped, untyped) -> bool # a JSON value of a language server's message is mixed
       def settled?(server, id, result)
         return false unless @hover.sent_id != 0 && id == @hover.sent_id && server.language == @hover.language
         hovered(result)
@@ -101,7 +101,7 @@ module Carat
 
       # Keeps the hover answer's contents as one markdown text, "" for an
       # error or none, marked arrived.
-      #: (untyped) -> void
+      #: (untyped) -> void # a JSON value of a language server's message is mixed
       def hovered(result)
         ask = @hover
         ask.sent_id = 0
@@ -112,7 +112,7 @@ module Carat
       # The markdown of hover contents: a markup content, a marked string,
       # or a list of at most PART_LIMIT marked strings joined by blank
       # lines, cut to MarkdownText::RAW_LIMIT bytes as it grows.
-      #: (untyped) -> String
+      #: (untyped) -> String # a JSON value of a language server's message is mixed
       def hover_text(contents)
         limit = Domain::MarkdownText::RAW_LIMIT
         return markdown_of(contents, limit) unless contents.is_a?(Array)
@@ -134,7 +134,7 @@ module Carat
       # content's value (a plaintext one as a fenced block, plain_block),
       # or a language and value pair as a fenced block whose language is
       # stripped of controls; "" for anything else.
-      #: (untyped, Integer) -> String
+      #: (untyped, Integer) -> String # a JSON value of a language server's message is mixed
       def markdown_of(part, limit)
         text = ""
         value = part.is_a?(Hash) ? Json.field(part, "value") : nil

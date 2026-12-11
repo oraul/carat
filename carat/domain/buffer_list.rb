@@ -37,7 +37,7 @@ module Carat
       KEPT_LIMIT = 8
 
       # @rbs @tabs: TabList
-      # @rbs @buffers: Array[untyped]
+      # @rbs @buffers: Array[untyped] # a list of program objects behind a typed reader
       # @rbs @next_id: Integer
       # @rbs @feed: BufferFeed
       # @rbs @recent: Array[String]

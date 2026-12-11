@@ -91,7 +91,7 @@ module Carat
       # Builds a keymap from keymap lines, as a plugin gives them for its
       # scratch buffer, expanding <leader> with the given leader. Lines
       # that do not bind are recorded in errors as "line: reason".
-      #: (untyped, String) -> Keymap
+      #: (untyped, String) -> Keymap # a plugin's binding lines are any value until checked
       def self.from_lines(lines, leader)
         keymap = Keymap.new
         keymap.add_lines(lines, leader, "")
@@ -104,7 +104,7 @@ module Carat
       # is recorded in errors as "line: reason"; a plugin's binding of
       # keys another plugin holds is not added and is recorded in
       # conflicts. Anything but a list of strings adds nothing.
-      #: (untyped, String, String) -> void
+      #: (untyped, String, String) -> void # a plugin's binding lines are any value until checked
       def add_lines(lines, leader, owner)
         return unless lines.is_a?(Array)
         none = Keymap.no_actions

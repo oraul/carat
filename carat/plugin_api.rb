@@ -56,9 +56,9 @@ module Carat
       # @rbs @name: String
       # @rbs @version: String
       # @rbs @api_version: String
-      # @rbs @bindings: untyped
-      # @rbs @events: untyped
-      # @rbs @filetypes: untyped
+      # @rbs @bindings: untyped # a plugin's table, whose empty literal a pinned type refuses
+      # @rbs @events: untyped # a plugin's table, whose empty literal a pinned type refuses
+      # @rbs @filetypes: untyped # a plugin's table, whose empty literal a pinned type refuses
       #
       # The three hashes and the options are not pinned: a pinned member
       # refuses the empty literal a plugin passes for "no commands" or "no
@@ -561,7 +561,7 @@ module Carat
       # and returns a Response whose number is the count; one bad item
       # refuses them all and changes nothing.
       # @rbs buffer: Integer
-      # @rbs edits: Array[untyped]
+      # @rbs edits: Array[untyped] # the edit list is the plugin API's
       def edit_buffer(buffer, edits)
         raise NotImplementedError, "Host#edit_buffer"
       end
@@ -587,7 +587,7 @@ module Carat
       # @rbs side: String
       # @rbs width: Integer
       # @rbs lines: Array[String]
-      # @rbs bindings: untyped
+      # @rbs bindings: untyped # keymap lines a plugin gives, checked as strings
       def open_scratch(title, side, width, lines, bindings)
         raise NotImplementedError, "Host#open_scratch"
       end

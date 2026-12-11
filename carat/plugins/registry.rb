@@ -16,7 +16,7 @@ module Carat
     module Registry
       NAMES = ["explorer", "ruby", "finder", "git_signs", "git", "containers", "dockerfile"]
 
-      #: () -> Array[untyped]
+      #: () -> Array[untyped] # the plugin list is the generated registry's
       def self.all
         list = []
         list << Carat::Plugins::Explorer::Plugin.new

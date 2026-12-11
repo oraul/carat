@@ -7,7 +7,7 @@ module Carat
     # entry with a name already present is kept, disabled, but not
     # indexed: find answers the first.
     class PluginEntries
-      # @rbs @entries: Array[untyped]
+      # @rbs @entries: Array[untyped] # a list of program objects behind a typed reader
       # @rbs @index: Hash[String, Integer]
 
       #: () -> void

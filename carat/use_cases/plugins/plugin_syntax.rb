@@ -93,7 +93,7 @@ module Carat
 
       # A returned state as the host keeps it: a non-negative integer, 0
       # for anything else.
-      #: (untyped) -> Integer
+      #: (untyped) -> Integer # a plugin's returned state is any value
       def state_of(value)
         return 0 unless value.is_a?(Integer)
         state = value.to_i

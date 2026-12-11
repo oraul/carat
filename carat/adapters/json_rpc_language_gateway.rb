@@ -60,7 +60,7 @@ module Carat
       SYNC_FULL = 1
       SYNC_INCREMENTAL = 2
       # @rbs @session: LanguageSession
-      # @rbs @servers: Array[untyped]
+      # @rbs @servers: Array[untyped] # a list of program objects behind a typed reader
       # @rbs @completions: CompletionClient
       # @rbs @hovers: HoverClient
       # @rbs @definitions: DefinitionClient
@@ -387,7 +387,7 @@ module Carat
         server
       end
 
-      #: () -> Hash[String, untyped]
+      #: () -> Hash[String, untyped] # a JSON object's values are of several types
       def initialize_params
         root = @session.uri_of(@session.working_dir)
         sync = { "didSave" => true, "dynamicRegistration" => false }
@@ -472,7 +472,7 @@ module Carat
       # Hands the result of the answer to request id (nil for an error) to
       # the ask that sent it from this server's language, an answer to no
       # request in flight being dropped.
-      #: (Domain::LanguageServer, untyped, untyped) -> void
+      #: (Domain::LanguageServer, untyped, untyped) -> void # a JSON value of a language server's message is mixed
       def settle(server, id, result)
         return if @completions.settled?(server, id, result)
         return if @hovers.settled?(server, id, result)
@@ -482,7 +482,7 @@ module Carat
       end
 
       # The JSON value of a body, or nil when it is not JSON.
-      #: (String) -> untyped
+      #: (String) -> untyped # a JSON value of a language server's message is mixed
       def parse(text)
         Json.parse(text)
       rescue Json::Error
@@ -490,7 +490,7 @@ module Carat
       end
 
       # The initialize result: the server's name, ready, and initialized.
-      #: (Domain::LanguageServer, untyped) -> void
+      #: (Domain::LanguageServer, untyped) -> void # a JSON value of a language server's message is mixed
       def initialized(server, result)
         info = Json.field(result, "serverInfo")
         name = Json.field(info, "name")
@@ -511,14 +511,14 @@ module Carat
 
       # The textDocumentSync kind a server announced: a number, or the
       # options object's change; 0 (none) for anything else.
-      #: (untyped) -> Integer
+      #: (untyped) -> Integer # a JSON value of a language server's message is mixed
       def sync_kind_of(value)
         change = value.is_a?(Hash) ? Json.field(value, "change") : value
         change.is_a?(Integer) ? change.to_i : 0
       end
 
       # Answers a server's request, so a server waiting on it goes on.
-      #: (Domain::LanguageServer, String, untyped) -> void
+      #: (Domain::LanguageServer, String, untyped) -> void # a JSON value of a language server's message is mixed
       def answer(server, name, id)
         return unless id.is_a?(Integer) || id.is_a?(String)
         if NULL_REQUESTS.include?(name)
@@ -528,7 +528,7 @@ module Carat
         end
       end
 
-      #: (Domain::LanguageServer, String, untyped) -> void
+      #: (Domain::LanguageServer, String, untyped) -> void # a JSON value of a language server's message is mixed
       def notified(server, name, params)
         return unless params.is_a?(Hash)
         if name == "$/progress"
@@ -543,7 +543,7 @@ module Carat
       # A server's message as a notification: type 1 an error, 2 a
       # warning, anything else information; its text on one line without
       # escape sequences, cut to NOTICE_LIMIT bytes.
-      #: (untyped, untyped) -> void
+      #: (untyped, untyped) -> void # a JSON value of a language server's message is mixed
       def shown(type, message)
         return unless message.is_a?(String)
         text = Domain::ControlText.plain(message.to_s, NOTICE_LIMIT).strip
@@ -557,7 +557,7 @@ module Carat
       # A work-done progress report: begin and end count the reports that
       # run, and the percent is the last one given. The bar shows only the
       # reports of the server it follows (show).
-      #: (Domain::LanguageServer, untyped) -> void
+      #: (Domain::LanguageServer, untyped) -> void # a JSON value of a language server's message is mixed
       def progress(server, value)
         return unless value.is_a?(Hash) && server.running?
         kind = Json.field(value, "kind")
@@ -580,7 +580,7 @@ module Carat
       # only for a document the server was told is open (its versions,
       # which a didClose forgets), so a server cannot make the editor keep
       # diagnostics for any number of URIs.
-      #: (Domain::LanguageServer, untyped, untyped) -> void
+      #: (Domain::LanguageServer, untyped, untyped) -> void # a JSON value of a language server's message is mixed
       def published(server, uri, list)
         return unless uri.is_a?(String) && list.is_a?(Array)
         return unless server.versions.key?(uri.to_s)
@@ -627,7 +627,7 @@ module Carat
         end
       end
 
-      #: (untyped) -> Domain::Diagnostic?
+      #: (untyped) -> Domain::Diagnostic? # a JSON value of a language server's message is mixed
       def diagnostic_of(item)
         return nil unless item.is_a?(Hash)
         range = Json.field(item, "range")
@@ -646,7 +646,7 @@ module Carat
       end
 
       # A non-negative integer from a JSON value, 0 for anything else.
-      #: (untyped) -> Integer
+      #: (untyped) -> Integer # a JSON value of a language server's message is mixed
       def count_of(value)
         value.is_a?(Integer) ? [value.to_i, 0].max : 0
       end
@@ -739,7 +739,7 @@ module Carat
 
       # The one content change that brings the server's copy of a document
       # to the buffer's text by the sync kind, an empty hash for none.
-      #: (Domain::LanguageServer, String, Domain::Buffer) -> Hash[String, untyped]
+      #: (Domain::LanguageServer, String, Domain::Buffer) -> Hash[String, untyped] # a JSON object's values are of several types
       def content_changes(server, uri, buffer)
         kind = server.sync_kind
         return { "text" => buffer.to_text } if kind == SYNC_FULL

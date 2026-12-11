@@ -17,7 +17,7 @@ module Carat
       @out = STDOUT
     end
 
-    #: (untyped, untyped, String) -> void
+    #: (untyped, untyped, String) -> void # a test table's rows are genuinely mixed
     def assert_equal(expected, actual, label)
       if expected == actual
         pass(label)
@@ -26,7 +26,7 @@ module Carat
       end
     end
 
-    #: (untyped, String) -> void
+    #: (untyped, String) -> void # a test table's rows are genuinely mixed
     def assert_true(value, label)
       value ? pass(label) : fail(label, "expected true, got #{value.inspect}")
     end
@@ -51,7 +51,7 @@ module Carat
     # reader cell, since a `[]` on an untyped receiver costs a rebuild of
     # Spinel's position map per call from 2440954d1 on
     # (docs/spinel-notes.md).
-    #: (Array[Array[untyped]]) -> void
+    #: (Array[Array[untyped]]) -> void # a test table's rows are genuinely mixed
     def table(rows)
       rows.each do |row|
         actual = yield(cell(row, 1))
@@ -63,7 +63,7 @@ module Carat
     # getting the input typed as an array, so the block's `input[i]` reads are
     # on a typed receiver. The signature is trusted, so a table with any other
     # input uses table.
-    #: (Array[Array[untyped]]) -> void
+    #: (Array[Array[untyped]]) -> void # a test table's rows are genuinely mixed
     def cases(rows)
       rows.each do |row|
         actual = yield(list(row, 1))
@@ -79,12 +79,12 @@ module Carat
 
     private
 
-    #: (Array[untyped], Integer) -> Array[untyped]
+    #: (Array[untyped], Integer) -> Array[untyped] # a test table's rows are genuinely mixed
     def list(row, index)
       row[index]
     end
 
-    #: (Array[untyped], Integer) -> untyped
+    #: (Array[untyped], Integer) -> untyped # a test table's rows are genuinely mixed
     def cell(row, index)
       row[index]
     end

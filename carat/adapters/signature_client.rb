@@ -42,7 +42,7 @@ module Carat
       end
 
       # Notes the language of a server whose capabilities offer signature help.
-      #: (Domain::LanguageServer, untyped) -> void
+      #: (Domain::LanguageServer, untyped) -> void # a JSON value of a language server's message is mixed
       def offer(server, caps)
         helps = Json.field(caps, "signatureHelpProvider")
         @signature.languages << server.language if helps.is_a?(Hash) && !@signature.helps?(server.language)
@@ -50,7 +50,7 @@ module Carat
 
       # Reads the answer to the signature help request in flight, true when id
       # is that request, sent to this server's language.
-      #: (Domain::LanguageServer, untyped, untyped) -> bool
+      #: (Domain::LanguageServer, untyped, untyped) -> bool # a JSON value of a language server's message is mixed
       def settled?(server, id, result)
         return false unless @signature.sent_id != 0 && id == @signature.sent_id && server.language == @signature.language
         signed(result)
@@ -108,7 +108,7 @@ module Carat
       # newer ask was recorded after it was sent: the active signature's
       # label cut around its active parameter, "" for an error, null, or
       # no signature, marked arrived.
-      #: (untyped) -> void
+      #: (untyped) -> void # a JSON value of a language server's message is mixed
       def signed(result)
         ask = @signature
         ask.sent_id = 0
@@ -161,7 +161,7 @@ module Carat
       # the labels of the parameters before it, so a parameter named like
       # the method or like an earlier one is found in its own place; -1
       # when it is not there.
-      #: (String, untyped, Integer, String) -> Integer
+      #: (String, untyped, Integer, String) -> Integer # a JSON value of a language server's message is mixed
       def label_offset(text, parameters, index, label)
         open = text.byteindex("(")
         from = open.nil? ? 0 : open.to_i + 1
@@ -181,7 +181,7 @@ module Carat
 
       # The value as an index into a list of count items, -1 when it is
       # no integer within the list.
-      #: (untyped, Integer) -> Integer
+      #: (untyped, Integer) -> Integer # a JSON value of a language server's message is mixed
       def index_in(value, count)
         return -1 unless value.is_a?(Integer)
         number = value.to_i

@@ -7,7 +7,7 @@ module Carat
     # reference, so Buffer#styles holds one class with a typed reader and
     # no caller casts an element.
     class SyntaxLines
-      # @rbs @items: Array[untyped]
+      # @rbs @items: Array[untyped] # a list of program objects behind a typed reader
 
       #: () -> void
       def initialize

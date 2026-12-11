@@ -29,7 +29,7 @@ module Carat
       # @rbs @buffer_id: Integer
       # @rbs @before: Position
       # @rbs @after: Position
-      # @rbs @records: Array[untyped]
+      # @rbs @records: Array[untyped] # a list of program objects behind a typed reader
       # @rbs @cause: String
       # @rbs @history: bool
       # @rbs @sealed: Integer

@@ -6,7 +6,7 @@ module Carat
     # at most LIMIT: a candidate past the limit is not added. A list of
     # program objects with a typed reader, as DiagnosticList is.
     class CompletionList
-      # @rbs @items: Array[untyped]
+      # @rbs @items: Array[untyped] # a list of program objects behind a typed reader
 
       LIMIT = 200
 

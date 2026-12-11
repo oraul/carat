@@ -12,7 +12,7 @@ module Carat
     # changed row, and the cursors on or below it are clamped. A Struct
     # record: mutable, with a reader and a writer per member.
     class TabList < Struct.new(:pages, :tab_index, :last_index, :next_window_id, keyword_init: true)
-      # @rbs @pages: Array[untyped]
+      # @rbs @pages: Array[untyped] # a list of program objects behind a typed reader
       # @rbs @tab_index: Integer
       # @rbs @last_index: Integer
       # @rbs @next_window_id: Integer
