@@ -211,6 +211,13 @@ group_widen() {
   matches "it prints the one without a location" '^spinel: warning: type inference did not converge$' "$out"
   matches "the slots outside the scope are still counted" '^dev-build: 2 widened slot[(]s[)]' "$out"
 
+  # a warning of a compile that run streams is printed once, not again by the summary
+  reset
+  printf 'spinel: carat/out/d.rb:1:1: warning: inline RBS: a stub warning\n' > "$tc/out/stderr.txt"
+  build types
+  same "a streamed warning is printed once" 1 "$(printf '%s\n' "$out" | grep -c 'a stub warning')"
+  matches "and counted" '^types: Spinel printed 1 warning' "$out"
+
   # check mode reads the files it is given, with the scope of the environment
   printf '%s\n' "$IN" > "$work/in.log"
   printf '%s\n' "$OUT" > "$work/out.log"
