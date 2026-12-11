@@ -43,4 +43,4 @@
 ## 6. The findings of the review, round 1.1
 
 - [x] 6.1 Guard groups origin and unplaced and the whole of rbs_helpers_test.sh are run by no check (finding: Guard groups origin and unplaced and the whole of rbs_helpers_test.sh are run by no check) [review] (test: sh tools/rbs_review_test.sh wired)
-- [ ] 6.2 Testing#table and #cases keep the row in @table_row, so a nested table clobbers the outer row (finding: Testing#table and #cases keep the row in @table_row, so a nested table clobbers the outer row) [review] (test: make test-one T=test/testing_nested_table.rb)
+- [x] 6.2 Testing#table and #cases keep the row in @table_row, so a nested table clobbers the outer row (finding: Testing#table and #cases keep the row in @table_row, so a nested table clobbers the outer row) [review] (test: make test-one T=test/testing_nested_table.rb)
