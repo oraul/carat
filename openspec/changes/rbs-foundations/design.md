@@ -111,3 +111,35 @@ The slots of the runner by the sprint that owns the file where they are, and by 
 The sprint file's rule: `rbs-tests` follows this sprint when the test side starts most of the runner's slots, else it follows the layer sprints, which go in the order of the slots they start. At 5d4a2888, the pin carat ends on, the test side starts 41.5 percent of them, so it does not, and the layer sprints go in the order of the last column, `rbs-use-cases` 821, `rbs-plugins` 451, `rbs-adapters` 414, `rbs-domain` 237, then `rbs-tests` (1,135 slots, the largest single block once this sprint's task 5 has typed the helpers) and `rbs-strict` last, which turns the checks on in every compile. The order at d6d4a5f0 is the same.
 
 Order of the remaining RBS sprints: rbs-use-cases, rbs-plugins, rbs-adapters, rbs-domain, rbs-tests, rbs-strict.
+
+## The scoped guard
+
+What `--strict-rbs` does, found by running it (task 3.4) on `bin/carat.rb`, one test, and the runner: at d6d4a5f0 and at 5d4a2888 alike it refuses the compile. Each error prints as `spinel: FILE:LINE: --strict-rbs: ...` (`FILE:` alone for some ivar pins, and a call is located at the compile root, line 0: `bin/carat.rb:0`), the compile exits with status 1 after the analysis and writes no file, no C and no binary; with no error it is the compile it was. So one error anywhere, in any file, stops the build of every program that loads it, which is every program, outside the scope too. `--warn-widen` has no such effect: it prints the slots and the compile goes on.
+
+The form of the guard follows from that. `tools/spinel_warnings.sh` reads the scopes from `RBS_WIDEN_SCOPE` and `RBS_STRICT_SCOPE`, two Makefile variables (exported, empty at this change: the paths of task 5 are added by its first commit) that list files and directories with a trailing slash. A slot `--warn-widen` prints (the chain of notes after it prints with it) fails the build when its file is in the widening scope, and is counted and printed otherwise, never streamed (a runner has thousands). A `--strict-rbs` error fails the build when it is located in the strict scope, or has no place; when the compile fails with errors that are all outside the scope, the guard compiles again without the flag, so the build goes on, and counts them. `run` mode does it for `dev-build`, `test-build`, `bench-budget`, `test-one`, `bench`, `types`, `build`, and `gen-config`, and the wrapper spinel-doctor runs does it for `diagnose` and `diagnose-one`, once per root: the guard writes a line in the log naming the root it was refused for, so the later legs of that root do not ask again. Every compile carries `RBS_FLAGS` (`--warn-widen --strict-rbs`): `spin build` takes them after its `--`, which makes it compile every time, and `make gen-config` builds `carat-gen-config` with `spin build` and runs it, since `spin run` takes no compiler flags. CI compiles only through these targets. `make profile`, `make analysis-budget`, `make widen-origins`, and `make build-baseline` are measurements, not builds, and do not carry the guard.
+
+The seconds the flags add, measured on 2026-12-11 with `spinel $(spin flags) ROOT -c -O 0 FLAGS` (the C generation, without the C compiler, which the flags do not touch; at 5d4a2888 the runner of this tree does not compile to a binary, see Baseline rows), on four cores shared with the other deliveries of that day and with the tools tests of this change, so a figure is the measurement of its session. `analysis ms` is the report's `analysis` phase, which a refused compile does not reach (`-`); `strict-rbs errors` is the number of lines the compile printed, `widened` the slots `--warn-widen` printed:
+
+| pin | compile | flags | status | wall s | analysis ms | strict-rbs errors | widened |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| d6d4a5f0 | test/editor_motions.rb | none | 0 | 37 | 32833 | 0 | 0 |
+| d6d4a5f0 | test/editor_motions.rb | --warn-widen | 0 | 39 | 33747 | 0 | 2006 |
+| d6d4a5f0 | test/editor_motions.rb | --warn-widen --strict-rbs | 1 | 34 | - | 7 | 0 |
+| d6d4a5f0 | test/runner/run_all.rb | none | 0 | 116 | 101933 | 0 | 0 |
+| d6d4a5f0 | test/runner/run_all.rb | --warn-widen | 0 | 132 | 114774 | 0 | 3311 |
+| d6d4a5f0 | test/runner/run_all.rb | --warn-widen --strict-rbs | 1 | 115 | - | 20 | 0 |
+| 5d4a2888 | test/editor_motions.rb | none | 0 | 96 | 89816 | 0 | 0 |
+| 5d4a2888 | test/editor_motions.rb | --warn-widen | 0 | 102 | 95197 | 0 | 1921 |
+| 5d4a2888 | test/editor_motions.rb | --warn-widen --strict-rbs | 1 | 88 | - | 5 | 0 |
+| 5d4a2888 | test/runner/run_all.rb | none | 0 | 584 | 543568 | 0 | 0 |
+| 5d4a2888 | test/runner/run_all.rb | --warn-widen | 0 | 616 | 572700 | 0 | 3321 |
+| 5d4a2888 | test/runner/run_all.rb | --warn-widen --strict-rbs | 1 | 550 | - | 20 | 0 |
+
+- guarded compile at d6d4a5f0, test/editor_motions.rb: 73 s, the refused compile 34 s and the second 39 s
+- guarded compile at d6d4a5f0, test/runner/run_all.rb: 247 s, the refused compile 115 s and the second 132 s
+- guarded compile at 5d4a2888, test/editor_motions.rb: 190 s, the refused compile 88 s and the second 102 s
+- guarded compile at 5d4a2888, test/runner/run_all.rb: 1166 s, the refused compile 550 s and the second 616 s
+
+Reading the table: `--warn-widen` adds 2 s to one test and 16 s to the runner at d6d4a5f0, 6 s and 32 s at 5d4a2888 (analysis 32,833 to 33,747 ms, 101,933 to 114,774 ms, 89,816 to 95,197 ms, 543,568 to 572,700 ms: the flag prints the slots, which the analysis has found anyway). `--strict-rbs` alone costs less than a plain compile, since the refused compile stops after the analysis; what it costs is the second compile, while errors remain outside the scope: a guarded compile takes the refused one and the second, about twice the plain compile at both pins (1.97 and 2.13 times at d6d4a5f0, 1.98 and 2.00 at 5d4a2888 for one test and the runner), 1,166 s for the runner at 5d4a2888 against 584 s. That is temporary by construction (it ends when no error is left, the last of the RBS sprints turning the scope to the whole tree), and it is the reason the request to Spinel is in `docs/sprints/deferred.md` (a `--strict-rbs` that reports its errors with their places and lets the compile finish), with these figures; the guard then compiles once.
+
+The compile of the tree runs the guard for real: `test/domain_buffer.rb` at d6d4a5f0 with both flags refused the compile for two errors in `carat/plugins/git/plugin.rb`, compiled again, and passed with `1009 widened slot(s) and 2 --strict-rbs error(s) outside the scope`, and with `RBS_STRICT_SCOPE=carat/plugins/git/plugin.rb` failed on the two without a second compile.
