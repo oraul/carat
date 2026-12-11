@@ -27,6 +27,7 @@
 - [x] 4.2 Lint holds the number of reasoned untyped in one place and fails when the tree has more [sprint 4] (test: sh tools/untyped_reasons_test.sh count)
 - [x] 4.3 Every untyped signature under carat/ is typed or given its reason [sprint 4] (test: sh tools/untyped_reasons_test.sh sweep)
 - [x] 4.4 docs/conventions.md and docs/spinel-notes.md say the rule and where the count lives [sprint 4] (test: sh tools/untyped_reasons_test.sh docs)
+- [ ] 4.5 The registry generator writes the reason its committed output carries, so the generated registry matches its source again [sprint 4] (test: make test-one T=test/config_sync.rb)
 
 ## 5. The typed test helpers
 

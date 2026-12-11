@@ -42,6 +42,7 @@ module ConfigSyncTest
     t.assert_true(names.length > 0, "config/plugins.caratrc lists at least one plugin")
     t.assert_equal(names.length, plugins.count, "every plugins.caratrc line has a name, a path, and a class")
     t.assert_equal(Carat::Domain::RegistrySource.render(plugins), File.read("carat/plugins/registry.rb"), "generated registry matches config/plugins.caratrc")
+    t.assert_true(Carat::Domain::RegistrySource.render(plugins).include?("-> Array[untyped] # the plugin list is the generated registry's\n"), "the generated registry carries the reason of its untyped")
     t.assert_equal(names, Carat::Plugins::Registry::NAMES, "the compiled registry names the same plugins")
     t.assert_equal(names.length, Carat::Plugins::Registry.all.length, "the compiled registry constructs one plugin per entry")
     stale = []

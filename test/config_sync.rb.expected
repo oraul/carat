@@ -15,7 +15,8 @@ ok   every line of config/plugins.caratrc reads
 ok   config/plugins.caratrc lists at least one plugin
 ok   every plugins.caratrc line has a name, a path, and a class
 ok   generated registry matches config/plugins.caratrc
+ok   the generated registry carries the reason of its untyped
 ok   the compiled registry names the same plugins
 ok   the compiled registry constructs one plugin per entry
 ok   every plugin line of config/default.caratrc names a listed plugin
-config_sync: 20 passed, 0 failed
+config_sync: 21 passed, 0 failed
