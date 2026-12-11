@@ -73,11 +73,19 @@ group_testing() {
   starts testing carat/testing.rb test/editor_motions.rb
 }
 
-groups=${*:-scopes testing}
+# group_doubles: carat/doubles/ and carat/test_support.rb, the doubles every
+# editor test builds, for the test runner, which loads every test and so
+# every double's callers.
+group_doubles() {
+  starts doubles "carat/doubles/ carat/test_support.rb" test/runner/run_all.rb
+}
+
+groups=${*:-scopes testing doubles}
 for g in $groups; do
   case $g in
     scopes) group_scopes ;;
     testing) group_testing ;;
+    doubles) group_doubles ;;
     *) echo "unknown group: $g"; exit 2 ;;
   esac
 done
