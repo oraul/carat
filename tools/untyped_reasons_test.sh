@@ -6,7 +6,7 @@
 # and the tree may not have more; the sweep that gave every untyped its
 # reason; and the documents that say the rule and where the count lives.
 # Usage: sh tools/untyped_reasons_test.sh [GROUP...]   with no group, every group runs;
-# groups: count sweep
+# groups: count sweep docs
 # Run from the repository root.
 set -u
 here=$(cd "$(dirname "$0")" && pwd)
@@ -132,11 +132,45 @@ group_sweep() {
   same "lint applies the rule to every line of the tree" 1 "$([ "$(grep -c 'untyped_reason_problem(' test/lint.rb)" -ge 2 ] && echo 1 || echo 0)"
 }
 
-groups=${*:-count sweep}
+# change_file NAME: the path of NAME in the change rbs-foundations, open or
+# archived.
+change_file() {
+  for dir in openspec/changes/rbs-foundations openspec/changes/archive/*-rbs-foundations; do
+    [ -f "$dir/$1" ] && { echo "$dir/$1"; return 0; }
+  done
+  echo "openspec/changes/rbs-foundations/$1"
+}
+
+# group_docs: docs/conventions.md and docs/spinel-notes.md say the rule (an
+# untyped in a signature under carat/ ends its line with ` # reason`, which
+# Spinel reads as the same signature) and where the count lives
+# (UNTYPED_REASONS of test/lint.rb, checked by lint, tools/untyped_reasons.sh
+# its quick form), and the design records the form and why it was chosen.
+group_docs() {
+  conv=$(grep -n 'reason' docs/conventions.md | grep 'untyped' | grep -c 'UNTYPED_REASONS')
+  same "conventions say the rule and the count in one place" 1 "$conv"
+  same "conventions name the form" 1 "$(grep -c 'untyped.* # .*reason\|# reason' docs/conventions.md | awk '{print ($1 > 0)}')"
+  same "conventions name the quick check" 1 "$(grep -c 'tools/untyped_reasons.sh' docs/conventions.md | awk '{print ($1 > 0)}')"
+  same "conventions say the count only goes down" 1 "$(grep 'UNTYPED_REASONS' docs/conventions.md | grep -c 'only goes down')"
+  same "the notes say the rule and the count" 1 "$(grep 'reason' docs/spinel-notes.md | grep 'untyped' | grep -c 'UNTYPED_REASONS')"
+  same "the notes say Spinel reads the same signature" 1 "$(grep 'UNTYPED_REASONS' docs/spinel-notes.md | grep -c 'same signature')"
+  same "the notes point to the quick check" 1 "$(grep -c 'tools/untyped_reasons.sh' docs/spinel-notes.md | awk '{print ($1 > 0)}')"
+  design=$(change_file design.md)
+  if [ ! -f "$design" ]; then echo "fail: $design does not exist"; fail=1; return; fi
+  same "the design has the section" 1 "$(grep -c '^## The reasons on untyped$' "$design")"
+  sec=$(sed -n '/^## The reasons on untyped$/,/^## /p' "$design")
+  same "it records the form the reason takes" 1 "$(printf '%s\n' "$sec" | grep -c '^- Form: ')"
+  same "it records the forms Spinel refused" 1 "$(printf '%s\n' "$sec" | grep -c 'inline RBS syntax error')"
+  same "it records the count the sweep found" 1 "$(printf '%s\n' "$sec" | grep -c "$(sh "$script" count carat) reasoned untyped")"
+  same "it records the rules that read a signature" 1 "$(printf '%s\n' "$sec" | grep -c '^- Readers: ')"
+}
+
+groups=${*:-count sweep docs}
 for g in $groups; do
   case $g in
     count) group_count ;;
     sweep) group_sweep ;;
+    docs) group_docs ;;
     *) echo "unknown group: $g"; exit 2 ;;
   esac
 done
