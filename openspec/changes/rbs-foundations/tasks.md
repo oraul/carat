@@ -48,4 +48,4 @@
 - [x] 6.4 The comment of copy_tree is garbled (finding: The comment of copy_tree is garbled) [review] (test: sh tools/rbs_review_test.sh copy-comment)
 - [x] 6.5 The comment of cat_all promises standard input that it never reads (finding: The comment of cat_all promises standard input that it never reads) [review] (test: sh tools/rbs_review_test.sh cat-comment)
 - [x] 6.6 The groups target and design of tools/build_baseline_test.sh fail since task 5.8 repeats the command and the table of the baseline [sprint 5] (test: sh tools/rbs_review_test.sh baseline)
-- [ ] 6.7 Three reasons on the ivar pins of the gateway, its session, and the completion client run a comment line past 80 columns [sprint 4] (test: sh tools/rbs_review_test.sh gateway-pins)
+- [x] 6.7 Three reasons on the ivar pins of the gateway, its session, and the completion client run a comment line past 80 columns [sprint 4] (test: sh tools/rbs_review_test.sh gateway-pins)
