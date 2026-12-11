@@ -2,7 +2,7 @@
 # Tests the Spinel bump: the pin, the compile times recorded beside the old
 # pin's, and the notes and architecture text rechecked at the new pin.
 # Usage: sh tools/spinel_pin_test.sh [GROUP...]   with no group, every group runs;
-# groups: pin header rounds timing baseline facts open-notes pin-cites concurrency sprint-tags workarounds bench-signatures bench-cc pr-text pr-text-whole notes-clash poly-slice support-probes adoptions map-order
+# groups: pin header rounds timing baseline facts open-notes pin-cites concurrency sprint-tags workarounds bench-signatures bench-cc pr-text pr-text-whole notes-clash poly-slice support-probes adoptions map-order in-place-guard
 # Run from the repository root.
 set -u
 NEW=5d4a28885c4a22bf633db91e758fa282afafa9c6
@@ -554,7 +554,28 @@ group_map_order() {
   fi
 }
 
-groups=${*:-pin header rounds timing baseline facts open-notes pin-cites concurrency sprint-tags workarounds bench-signatures bench-cc pr-text pr-text-whole notes-clash poly-slice support-probes adoptions map-order}
+# group_in_place_guard: the design says what keeps ListTree#walk and
+# ListTree#visit from going back to returning the array their caller
+# assigns: the existing rows alone, since both forms answer the same files
+# at the pinned Spinel, so no new row or lint rule can fail for the old form.
+group_in_place_guard() {
+  design=$(ls openspec/changes/spinel-bump-three/design.md openspec/changes/archive/20[0-9][0-9]-[0-9][0-9]-[0-9][0-9]-spinel-bump-three/design.md 2> /dev/null | head -1)
+  if [ -z "$design" ]; then
+    echo "fail: no design.md for the change spinel-bump-three"
+    fail=1
+    return
+  fi
+  judged=$(awk 'index($0, "## Workaround judgments") == 1 { on = 1; next } /^#/ { on = 0 } on' "$design")
+  line=$(printf '%s\n' "$judged" | grep -F -- 'ListTree#walk' | head -1)
+  for need in 'guarded only by the existing rows' 'test/use_cases_plugin_files.rb' 'no row or lint rule can tell' 'red commit'; do
+    case $line in
+      *"$need"*) ;;
+      *) echo "fail: the judgment of ListTree#walk in $design does not say: $need"; fail=1 ;;
+    esac
+  done
+}
+
+groups=${*:-pin header rounds timing baseline facts open-notes pin-cites concurrency sprint-tags workarounds bench-signatures bench-cc pr-text pr-text-whole notes-clash poly-slice support-probes adoptions map-order in-place-guard}
 cites_marker=$(mktemp)
 trap 'rm -f "$cites_marker"' EXIT
 for g in $groups; do
@@ -579,6 +600,7 @@ for g in $groups; do
     support-probes) group_support_probes ;;
     adoptions) group_adoptions ;;
     map-order) group_map_order ;;
+    in-place-guard) group_in_place_guard ;;
     *) echo "unknown group: $g"; exit 2 ;;
   esac
 done
