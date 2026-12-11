@@ -46,3 +46,4 @@
 - [x] 6.2 Testing#table and #cases keep the row in @table_row, so a nested table clobbers the outer row (finding: Testing#table and #cases keep the row in @table_row, so a nested table clobbers the outer row) [review] (test: make test-one T=test/testing_nested_table.rb)
 - [x] 6.3 make install and make pack compile through spin with no RBS_FLAGS (finding: make install and make pack compile through spin with no RBS_FLAGS) [review] (test: sh tools/rbs_review_test.sh release)
 - [x] 6.4 The comment of copy_tree is garbled (finding: The comment of copy_tree is garbled) [review] (test: sh tools/rbs_review_test.sh copy-comment)
+- [ ] 6.5 The comment of cat_all promises standard input that it never reads (finding: The comment of cat_all promises standard input that it never reads) [review] (test: sh tools/rbs_review_test.sh cat-comment)

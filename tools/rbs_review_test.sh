@@ -6,7 +6,7 @@
 # tools/build_baseline.sh and tools/spinel_warnings.sh say what their
 # functions do. The nesting of Testing#table is test/testing_nested_table.rb.
 # Usage: sh tools/rbs_review_test.sh [GROUP...]   with no group, every group runs;
-# groups: wired release copy-comment
+# groups: wired release copy-comment cat-comment
 # Run from the repository root.
 set -u
 fail=0
@@ -73,12 +73,21 @@ group_copy_comment() {
   same "the comment of copy_tree ends in a period" 1 "$(printf '%s\n' "$c" | tail -n 1 | grep -c '[.]$')"
 }
 
-groups=${*:-wired release copy-comment}
+# group_cat_comment: the comment of cat_all in tools/spinel_warnings.sh
+# promises no standard input, which the function never reads.
+group_cat_comment() {
+  c=$(grep -B4 '^cat_all() {' tools/spinel_warnings.sh | grep '^#')
+  same "the comment of cat_all names no standard input" 0 "$(printf '%s\n' "$c" | grep -c -i 'standard input')"
+  same "the comment of cat_all says what it prints" 1 "$(printf '%s\n' "$c" | grep -c -E '^# .*files')"
+}
+
+groups=${*:-wired release copy-comment cat-comment}
 for g in $groups; do
   case $g in
     wired) group_wired ;;
     release) group_release ;;
     copy-comment) group_copy_comment ;;
+    cat-comment) group_cat_comment ;;
     *) echo "unknown group: $g"; exit 2 ;;
   esac
 done
