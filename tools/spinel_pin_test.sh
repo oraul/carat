@@ -299,14 +299,14 @@ group_sprint_tags() {
   fi
 }
 
-# group_workarounds: the design of the change lists, under "## Workaround
-# judgments", one line for each workaround the notes name, which says it was
-# removed or kept at the new pin and names the probe that judged it, and the
-# placeholder the proposal left there is gone.
+# group_workarounds: the design of the change (spinel-bump-three) lists, under
+# "## Workaround judgments", one line for each workaround the notes name, which
+# says it was removed or kept at the new pin and names the probe that judged
+# it, and the placeholder the proposal left there is gone.
 group_workarounds() {
-  design=$(ls openspec/changes/spinel-bump-two/design.md openspec/changes/archive/20[0-9][0-9]-[0-9][0-9]-[0-9][0-9]-spinel-bump-two/design.md 2> /dev/null | head -1)
+  design=$(ls openspec/changes/spinel-bump-three/design.md openspec/changes/archive/20[0-9][0-9]-[0-9][0-9]-[0-9][0-9]-spinel-bump-three/design.md 2> /dev/null | head -1)
   if [ -z "$design" ]; then
-    echo "fail: no design.md for the change spinel-bump-two"
+    echo "fail: no design.md for the change spinel-bump-three"
     fail=1
     return
   fi
@@ -315,7 +315,9 @@ group_workarounds() {
     *"Filled in by task 3.1"*) echo "fail: $design still holds the placeholder of the workaround judgments"; fail=1 ;;
   esac
   for key in 'Mode.visual_kind' 'KeyNotation' 'Config#merge_runs' 'HandleKey' 'Utf8.boundary' \
-             'public_class_method' 'Position.sure' 'super()' 'SPINEL_SLAB_HUGE'; do
+             'public_class_method' 'Position.sure' 'super()' 'SPINEL_SLAB_HUGE' \
+             'Utf8.lower' 'CompletionPort' 'AsyncPort#submit' 'ListTree#listing' \
+             'SmokeEditorTest.plain_run' 'LineSplice'; do
     line=$(printf '%s\n' "$judged" | grep -F -- "$key" | head -1)
     case $line in
       "") echo "fail: $design judges no workaround named: $key"; fail=1; continue ;;
