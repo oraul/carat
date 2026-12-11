@@ -18,3 +18,25 @@ The sprint file `docs/sprints/sprint.20261211T110410Z.md` has five tasks: the ba
 
 - Wall times depend on the machine and on the other deliveries that share its four cores; a row is a measurement of its session, and the analysis milliseconds, the rounds, the C bytes, and the widened count are the figures that compare.
 - The merge of main with the bump touches `test/lint.rb`, `test/lint_class_methods.rb`, `docs/spinel-notes.md`, the Makefile's `SPINEL_REF`, and a few tests: the notes this change adds go to the end of their sections to keep that merge small.
+
+## Baseline rows
+
+The rows of `make build-baseline` before any typing, on the tree of main at 506ea9c8 with this change's tools, on four cores shared with the other deliveries running that day (2026-12-11), one test being `test/editor_motions.rb` and the edit being a comment line inserted after the first line of `carat/domain/buffer.rb` in the copy. The d6d4a5f0 rows came from `make build-baseline`; the 5d4a2888 rows from `make build-baseline PREFIX=<the installed 5d4a2888 toolchain> BASELINE_DIR=build/baseline-5d`, the toolchain of the delivery of the bump. `wall s` is seconds, the phases are milliseconds, `an_*` the sum of every `an_` phase, and `widened` the slots `--warn-widen` printed. Against the bump's table in `docs/spinel-notes.md`, taken without `--warn-widen` on its own tree: the same analysis milliseconds (`an_*` 19,172 against 19,427 for one test cold at d6d4a5f0), so the flag costs no time that shows; the C bytes are larger (20.2 MB against 18.7 MB) because they are the C the incremental build writes, with its unit markers, not the C that `-c` writes.
+
+| pin | compile | cache | wall s | frontend | an_* | an_cls_facts | an_fixpoint | codegen_program | cc_compile | C bytes | widened |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| d6d4a5f0 | one test | cold | 52 | 358 | 19172 | 8082 | 15321 | 38454 | 11307 | 20248451 | 2006 |
+| d6d4a5f0 | one test | warm | 43 | 342 | 19475 | 8267 | 15827 | 39398 | 0 | 20248451 | 2006 |
+| d6d4a5f0 | one test | edit | 42 | 347 | 19233 | 8125 | 15520 | 38777 | 743 | 20248453 | 2006 |
+| d6d4a5f0 | runner | cold | 171 | 740 | 56095 | 19519 | 58153 | 128999 | 32277 | 65128803 | 3311 |
+| d6d4a5f0 | runner | warm | 143 | 763 | 58093 | 19649 | 60475 | 132893 | 0 | 65128803 | 3311 |
+| d6d4a5f0 | runner | edit | 144 | 887 | 57935 | 20017 | 59965 | 132711 | 591 | 65128805 | 3311 |
+| 5d4a2888 | one test | cold | 113 | 408 | 41591 | 9172 | 52206 | 99981 | 9758 | 16293914 | 1921 |
+| 5d4a2888 | one test | warm | 99 | 348 | 40165 | 8604 | 51395 | 97444 | 0 | 16293914 | 1921 |
+| 5d4a2888 | one test | edit | 101 | 335 | 41079 | 9874 | 49791 | 97551 | 735 | 16293916 | 1921 |
+
+The edit changes two bytes of C (the line numbers of the file shift by one digit in places) and misses a few units: the analysis, which is whole-program, runs again in full, so a one-line edit costs what a warm compile costs, at either pin.
+
+The runner at 5d4a2888 has no rows yet:
+
+The runner of main at 506ea9c8 does not compile at 5d4a2888: the C compiler refuses `carat/domain/message_history.rb:19` in `sp_MessageHistory_initialize_entry1` ("assignment to sp_StrArray * from sp_int", with and without `--warn-widen`, in the copy and in this worktree), the versioned entry Spinel makes of `MessageHistory#initialize` taking two integers (`lv___cond0`, `lv___cond1`) and storing the first into `texts`; the one-test compiles above pass, so it needs more of the program than one test. The bump's own delivery compiled its runner (643 s cold at 5d4a2888 in its table) on its tree, which lacks the 93 files main has changed since (the finder sprint, 656bb0ec), so the failure shows when the two meet. It is Spinel's versioned-entry defect of `docs/spinel-notes.md` (the note "new at f34005bf") met by a Struct record's `initialize`, and by the user's decision of 2026-12-11 it is fixed in carat's code once main holds the bump: this change merges main before its archive, finds out then whether the bump's delivery fixed it, fixes it here if not, and records the runner's rows at 5d4a2888 with the after figures (task 5.5).
