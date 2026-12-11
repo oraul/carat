@@ -1554,6 +1554,7 @@ Rules: CLAUDE.md Hard rules and docs/conventions.md Commands; snapshots only thr
 - `test/lint_map_tree.rb`
 - `test/lint_records.rb`
 - `test/lint_threads.rb`
+- `test/lint_untyped_reasons.rb`
 - `test/lint_uses.rb`
 - `test/runner/run_all.rb`
 - `test/smoke_editor.rb`
