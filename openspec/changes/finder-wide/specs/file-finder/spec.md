@@ -231,3 +231,26 @@ The finder's and the grep picker's preview floats SHALL open with wrap, so a pre
 - **WHEN** the grep picker previews a hit line of 120 cells at 120 by 36
 - **THEN** the bar stands on the joint plus 2 on the line's first row, its rest on a row that starts with the mark, and no row of it ends in `…`
 
+
+### Requirement: Ctrl-D and Ctrl-U move the highlight half a page
+In the finder's prompt, in the file, grep, buffer, and recent pickers, `<C-d>` SHALL move the highlight down and `<C-u>` up by floor(list rows / 2) matches, at least one, stopping at the first and the last match and changing nothing at either end. The list SHALL keep its own top, which moves by the same amount, clamped to 0 and to matches less the list rows, so the highlight keeps its screen row as Vim's `<C-d>` does; `<C-n>`, `<C-p>`, `<Down>`, and `<Up>` SHALL scroll the list only when the highlight leaves its rows, and a change of the query SHALL put the top back to 0. Each key that moves the highlight SHALL refresh the preview once, reading the newly highlighted file once and none of the files it skipped, a grep preview recentring on its hit's line; a key that changes nothing SHALL read nothing.
+
+#### Scenario: A page is half the list rows
+- **WHEN** the finder lists 100 files and the user presses `<C-d>` at 80 by 24, 120 by 36, 160 by 48, and 200 by 50
+- **THEN** the highlight moves 7, 13, 19, and 20 matches and stays on the list's first row, and `<C-u>` moves it back
+
+#### Scenario: The highlight keeps its screen row and stops at the ends
+- **WHEN** the finder lists 100 files at 120 by 36 and the user presses `<C-d>` nine times and `<C-u>` nine times
+- **THEN** the highlight stands on matches 13, 26, 39, 52, 65 (row 4), 78 (row 9), 91 (row 22), 99 (row 30), and 99 again with no read, then on 86, 73, 60, 47, 34 (row 30), 21 (row 25), 8 (row 12), 0 (row 4), and 0 again with no read
+
+#### Scenario: The arrows scroll only when the highlight leaves the rows
+- **WHEN** the highlight is on match 34 on row 30 with the list's top at 8 and the user presses `<Up>`
+- **THEN** the highlight moves to match 33 on row 29 and the top stays at 8
+
+#### Scenario: The preview reads one file for each key
+- **WHEN** the user presses `<C-d>` on 100 files
+- **THEN** the one file read is the file the highlight lands on, none of the 12 it skipped
+
+#### Scenario: Grep and the other pickers page
+- **WHEN** the grep picker lists 60 hits, or the buffer picker or the recent picker lists 40 files, and the user presses `<C-d>` at 120 by 36
+- **THEN** the highlight moves 13 matches, a grep preview's bar standing on the hit's line, and a third key stops on the last match on row 30

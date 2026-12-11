@@ -193,7 +193,7 @@ module EditorFinderPageTest
     h = picker(files, 36, 120, "<Space>ff")
     h.type("<C-d>")
     t.assert_equal(ROOT + "/" + name(13), files.last, "The one read of Ctrl-D is the file it lands on, not the 12 it skipped")
-    h.type("<C-d><C-u>")
+    h.type("<C-u>")
     t.assert_equal(ROOT + "/" + name(0), files.last, "Ctrl-U reads the file it lands on")
 
     # Scenario: The arrows scroll only when the highlight leaves the rows:

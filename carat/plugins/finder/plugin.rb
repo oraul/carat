@@ -92,6 +92,8 @@ module Carat
           "keymap.cmdline <C-s> plugin.finder.open_split",
           "keymap.cmdline <C-v> plugin.finder.open_vsplit",
           "keymap.cmdline <C-t> plugin.finder.open_tab",
+          "keymap.cmdline <C-d> plugin.finder.page_down",
+          "keymap.cmdline <C-u> plugin.finder.page_up",
           "keymap.cmdline <C-g> plugin.finder.switch"
         ]
 
@@ -113,6 +115,8 @@ module Carat
         # @rbs @marked_text: String
         # @rbs @matches: Array[Integer]
         # @rbs @selected: Integer
+        # @rbs @top: Integer
+        # @rbs @body: Integer
         # @rbs @list_float: Integer
         # @rbs @prompt_float: Integer
         # @rbs @footer_float: Integer
@@ -152,6 +156,8 @@ module Carat
           @marked_text = ""
           @matches = []
           @selected = 0
+          @top = 0
+          @body = 1
           @list_float = 0
           @prompt_float = 0
           @footer_float = 0
@@ -188,6 +194,8 @@ module Carat
               "plugin.finder.word" => "Find a line in the files of the project by the word under the cursor, an empty search when the cursor is on no word",
               "plugin.finder.next" => "Highlight the next file in the finder",
               "plugin.finder.previous" => "Highlight the previous file in the finder",
+              "plugin.finder.page_down" => "Highlight the match half a page of the finder's list down, the list scrolling with it",
+              "plugin.finder.page_up" => "Highlight the match half a page of the finder's list up, the list scrolling with it",
               "plugin.finder.open_split" => "Open the highlighted file in a horizontal split",
               "plugin.finder.open_vsplit" => "Open the highlighted file in a vertical split",
               "plugin.finder.open_tab" => "Open the highlighted file as a tab: a buffer tab under option.gt buffers, a tab page under option.gt tabpages",
@@ -248,6 +256,8 @@ module Carat
           when SWITCH then switch(host)
           when "plugin.finder.next" then move(host, 1)
           when "plugin.finder.previous" then move(host, -1)
+          when "plugin.finder.page_down" then page(host, 1)
+          when "plugin.finder.page_up" then page(host, -1)
           when "plugin.finder.open_split" then pick(host, :split)
           when "plugin.finder.open_vsplit" then pick(host, :vsplit)
           when "plugin.finder.open_tab" then pick(host, :tab)
@@ -424,6 +434,7 @@ module Carat
         #: (String) -> void
         def filter(query)
           @query = query
+          @top = 0
           return filter_lines(query) if grep?
           paths = @paths
           matches = []
@@ -479,6 +490,31 @@ module Carat
           refresh(host)
         end
 
+        # A page key: the highlight and the list's top move half the list's
+        # rows, floor(rows / 2) and at least one, down for 1 and up for -1,
+        # the highlight stopping at the first and the last match and the top
+        # at 0 and at the last full page, so the highlight keeps its screen
+        # row, as Vim's half-page keys keep the cursor's. A key that
+        # changes nothing reads nothing.
+        #: (Carat::PluginApi::Host, Integer) -> void
+        def page(host, direction)
+          half = @body / 2
+          half = 1 if half < 1
+          last = @matches.length - 1
+          selected = @selected + direction * half
+          selected = last if selected > last
+          selected = 0 if selected < 0
+          return if selected == @selected
+          least = @matches.length - @body
+          least = 0 if least < 0
+          top = @top + direction * half
+          top = least if top > least
+          top = 0 if top < 0
+          @selected = selected
+          @top = top
+          refresh(host)
+        end
+
         # A split, vertical split, or tab key: the prompt closes without
         # an answer, then the file opens.
         #: (Carat::PluginApi::Host, Symbol) -> void
@@ -531,6 +567,7 @@ module Carat
           @marked_at = -1
           @matches = []
           @selected = 0
+          @top = 0
         end
 
         #: (Carat::PluginApi::Host) -> void
@@ -575,6 +612,8 @@ module Carat
           height = @rows - 7 - step
           height = QUERY_ROWS + 1 if height < QUERY_ROWS + 1
           body = height - QUERY_ROWS
+          @body = body
+          keep_top(body)
           preview = cols >= PREVIEW_COLUMNS
           margin = box.margin
           frame = box.box_width(0)
@@ -728,7 +767,7 @@ module Carat
             lines << SPACE + (grep? && @index.idle? ? HINT : EMPTY)
             return lines
           end
-          top = list_top(height)
+          top = @top
           r = top
           while r < top + height && r < matches.length
             lines << (grep? ? @index.row_text(matches[r], r == @selected ? MARK : SPACE, @list_width) : row_text(matches[r], r == @selected))
@@ -834,12 +873,18 @@ module Carat
           i
         end
 
-        # The index of the match on the list float's first row: the
-        # highlight on its last row once it moves past the float's height.
-        #: (Integer) -> Integer
-        def list_top(height)
-          top = @selected - height + 1
-          top < 0 ? 0 : top
+        # Keeps the index of the match on the list float's first row (the
+        # list's own top) where the highlight and the rows allow: at most
+        # the last full page and never past the highlight on either side, so
+        # a key that keeps the highlight in the rows scrolls nothing.
+        #: (Integer) -> void
+        def keep_top(height)
+          least = @matches.length - height
+          least = 0 if least < 0
+          @top = least if @top > least
+          @top = 0 if @top < 0
+          @top = @selected if @selected < @top
+          @top = @selected - height + 1 if @selected > @top + height - 1
         end
 
         # Styles the list float's rows after every fill, which drops the
@@ -861,7 +906,7 @@ module Carat
             style_empty(host) unless grep? && @index.idle?
             return
           end
-          top = list_top(height)
+          top = @top
           row = @selected - top + QUERY_ROWS
           spans = Grep.no_ints
           found = Grep.no_ints
