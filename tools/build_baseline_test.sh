@@ -4,7 +4,7 @@
 # the runner in a copy of the tree, the target and its documents, and the
 # figures the design records.
 # Usage: sh tools/build_baseline_test.sh [GROUP...]   with no group, every group runs;
-# groups: rows compiles
+# groups: rows compiles target
 # Run from the repository root.
 set -u
 here=$(cd "$(dirname "$0")" && pwd)
@@ -198,11 +198,41 @@ group_compiles() {
   same "and says which" 1 "$(grep -c 'build-baseline: test/editor_motions.rb did not compile' "$work/err")"
 }
 
-groups=${*:-rows compiles}
+# make_n TARGET [VAR=VALUE...]: the commands make would run for TARGET, with
+# the quotes of the recipe dropped.
+make_n() {
+  env -u MAKEFLAGS -u MFLAGS -u MAKELEVEL make -n -s --no-print-directory "$@" 2>&1 | tr -d '"'
+}
+
+# group_target: make build-baseline runs the script over one test (T, default
+# test/editor_motions.rb) and the test runner with the flags make test-one and
+# make test-build compile with and --warn-widen, editing BASELINE_EDIT
+# (default carat/domain/buffer.rb) in a copy under build/baseline; make help
+# lists it; docs/conventions.md has its row of the command table, the notes
+# of docs/spinel-notes.md point to it, and the map lists the two scripts.
+group_target() {
+  want="sh tools/build_baseline.sh run test/editor_motions.rb test/runner/run_all.rb carat/domain/buffer.rb build/baseline -O 0 --incremental --warn-widen"
+  same "the target's recipe" "$want" "$(make_n build-baseline | grep -F 'tools/build_baseline.sh' | head -n 1)"
+  same "T names another test" "sh tools/build_baseline.sh run test/domain_buffer.rb test/runner/run_all.rb carat/domain/buffer.rb build/baseline -O 0 --incremental --warn-widen" \
+    "$(make_n build-baseline T=test/domain_buffer.rb | grep -F 'tools/build_baseline.sh' | head -n 1)"
+  same "BASELINE_EDIT names another file" "sh tools/build_baseline.sh run test/editor_motions.rb test/runner/run_all.rb carat/domain/json.rb build/baseline -O 0 --incremental --warn-widen" \
+    "$(make_n build-baseline BASELINE_EDIT=carat/domain/json.rb | grep -F 'tools/build_baseline.sh' | head -n 1)"
+  same "make test-one compiles with the flags the baseline passes" 1 "$(make_n test-one T=test/editor_motions.rb | grep -F -e '-O 0 --incremental -o' | head -n 1 | grep -c .)"
+  same "make help lists the target" 1 "$(env -u MAKEFLAGS -u MFLAGS -u MAKELEVEL make -s --no-print-directory help 2>&1 | grep -c '^  build-baseline')"
+  same "the target is phony" 1 "$(grep -c '^\.PHONY:.* build-baseline ' Makefile)"
+  same "the command table has its row" 1 "$(grep -c '^| `make build-baseline' docs/conventions.md)"
+  same "the row names T and the cold, warm, and edit compiles" 1 "$(grep '^| `make build-baseline' docs/conventions.md | grep -c 'T=test/NAME.rb.*cold.*warm.*edit')"
+  same "the notes point to it" 1 "$(grep -c 'make build-baseline' docs/spinel-notes.md)"
+  same "the map lists the script" 1 "$(grep -c '^- `tools/build_baseline.sh`$' docs/codebase-map.md)"
+  same "the map lists the test" 1 "$(grep -c '^- `tools/build_baseline_test.sh`$' docs/codebase-map.md)"
+}
+
+groups=${*:-rows compiles target}
 for g in $groups; do
   case $g in
     rows) group_rows ;;
     compiles) group_compiles ;;
+    target) group_target ;;
     *) echo "unknown group: $g"; exit 2 ;;
   esac
 done
