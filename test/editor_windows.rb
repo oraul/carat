@@ -36,10 +36,10 @@ module EditorWindowsTest
   # [row, col, text rows, columns] in layout order.
   def self.shape(h)
     out = []
-    all = h.windows
+    count = h.windows.length
     i = 0
-    while i < all.length
-      out << all[i][0, 4]
+    while i < count
+      out << h.window_rect(i)
       i += 1
     end
     [h.window_count, h.window_index, out]
@@ -48,9 +48,9 @@ module EditorWindowsTest
   # The paths shown by the windows in layout order.
   def self.paths(h)
     out = []
-    all = h.windows
+    count = h.windows.length
     i = 0
-    while i < all.length
+    while i < count
       out << Carat::Json.element(all[i], 4)
       i += 1
     end

@@ -205,6 +205,17 @@ module Carat
         out
       end
 
+      # The [row, col, text rows, columns] of the window at index of the
+      # current tab page in layout order, as integers a test may slice or
+      # compare: windows holds untyped rows, and a two-argument slice of an
+      # untyped value is dispatched as a class's [] too (docs/spinel-notes.md).
+      #: (Integer) -> Array[Integer]
+      def window_rect(index)
+        layout = @assembly.state.tab.layout
+        w = layout.window_at(layout.leaves[index])
+        [w.row, w.col, w.height, w.width]
+      end
+
       # The paths of the listed buffers, "" for an unnamed one.
       #: () -> Array[String]
       def buffer_paths

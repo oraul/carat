@@ -19,11 +19,12 @@ module PluginsRubyTest
     state = 0
     lines.each do |line|
       tokens = Array.new(0, 0)
-      state = TK.call(line.to_s, state, tokens)
+      text = line.to_s
+      state = TK.call(text, state, tokens)
       words = []
       i = 0
       while i + 2 < tokens.length
-        words << "#{G::NAMES[tokens[i + 2]]}:#{line[tokens[i], tokens[i + 1]]}"
+        words << "#{G::NAMES[tokens[i + 2]]}:#{text[tokens[i], tokens[i + 1]]}"
         i += 3
       end
       out << words.join(" ")
