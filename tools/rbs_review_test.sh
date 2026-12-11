@@ -6,7 +6,7 @@
 # tools/build_baseline.sh and tools/spinel_warnings.sh say what their
 # functions do. The nesting of Testing#table is test/testing_nested_table.rb.
 # Usage: sh tools/rbs_review_test.sh [GROUP...]   with no group, every group runs;
-# groups: wired release copy-comment cat-comment baseline gateway-pins
+# groups: wired release copy-comment cat-comment baseline gateway-pins guard-wrap
 # Run from the repository root.
 set -u
 fail=0
@@ -99,7 +99,15 @@ group_gateway_pins() {
   printf '%s\n' "$out" | grep -v '^ok ' | sed 's/^/  | /'
 }
 
-groups=${*:-wired release copy-comment cat-comment baseline gateway-pins}
+# group_guard_wrap: no comment line added to tools/spinel_warnings.sh runs
+# past 76 columns (group added-comment-wrap-76 of tools/tools_backlog_test.sh).
+group_guard_wrap() {
+  out=$(sh tools/tools_backlog_test.sh added-comment-wrap-76 2>&1)
+  same "tools/tools_backlog_test.sh added-comment-wrap-76" 0 "$?"
+  printf '%s\n' "$out" | grep -v '^ok ' | sed 's/^/  | /'
+}
+
+groups=${*:-wired release copy-comment cat-comment baseline gateway-pins guard-wrap}
 for g in $groups; do
   case $g in
     wired) group_wired ;;
@@ -108,6 +116,7 @@ for g in $groups; do
     cat-comment) group_cat_comment ;;
     baseline) group_baseline ;;
     gateway-pins) group_gateway_pins ;;
+    guard-wrap) group_guard_wrap ;;
     *) echo "unknown group: $g"; exit 2 ;;
   esac
 done
