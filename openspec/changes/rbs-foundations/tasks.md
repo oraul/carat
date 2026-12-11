@@ -39,3 +39,7 @@
 - [x] 5.6 The same for carat/doubles/ [sprint 5] (test: sh tools/rbs_helpers_test.sh doubles)
 - [x] 5.7 One entry of docs/sprints/deferred.md records the slots Spinel makes and the ones an untyped caller elsewhere starts, with their counts per root and pin and the callers [sprint 5] (test: sh tools/rbs_helpers_test.sh deferred)
 - [x] 5.8 main is merged in, the toolchain is the pin main names, and the design and docs/spinel-notes.md record the rows and the counts before and after at that pin [sprint 5] (test: sh tools/rbs_helpers_test.sh figures)
+
+## 6. The findings of the review, round 1.1
+
+- [ ] 6.1 Guard groups origin and unplaced and the whole of rbs_helpers_test.sh are run by no check (finding: Guard groups origin and unplaced and the whole of rbs_helpers_test.sh are run by no check) [review] (test: sh tools/rbs_review_test.sh wired)
