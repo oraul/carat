@@ -86,8 +86,10 @@ canon() {
 # unless DIR is a place run may empty and EDIT a file inside the copy. DIR
 # holds only A-Za-z0-9._/- and no .. component, so it names one place; it
 # is neither the tree, nor a directory holding the tree (the root too),
-# nor a directory of the tree other than under build/ and tmp/, where the
-# tree's own build output lives. EDIT does not start with / and has no
+# nor a directory of the tree other than strictly below build/ and tmp/,
+# where the tree's own build output lives (not build/ or tmp/ themselves, and
+# not a hidden directory of tmp/: the toolchain, the Spinel checkout, the
+# worktrees of the deliveries). EDIT does not start with / and has no
 # .. component, so the edit stays in the copy.
 check_values() {
   [ -n "$2" ] || refuse DIR "$2" "it is empty"
@@ -116,7 +118,9 @@ check_values() {
       "$dd"/*) refuse DIR "$2" "it is the tree or holds it" ;;
     esac
     case "$dd/" in
-      "$ss"/build/*|"$ss"/tmp/*) ;;
+      "$ss"/tmp/.*) refuse DIR "$2" "it lies in a hidden directory of tmp/" ;;
+      "$ss"/build/?*/|"$ss"/tmp/?*/) ;;
+      "$ss"/build/|"$ss"/tmp/) refuse DIR "$2" "it is build/ or tmp/ itself" ;;
       "$ss"/*) refuse DIR "$2" "it lies in the tree outside build/ and tmp/" ;;
     esac
   done
