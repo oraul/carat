@@ -5,7 +5,7 @@
 # figures the design records, and the values of the directory and the edited
 # file it refuses.
 # Usage: sh tools/build_baseline_test.sh [GROUP...]   with no group, every group runs;
-# groups: rows compiles target design refusals bare-dirs outside-dirs
+# groups: rows compiles target design refusals bare-dirs outside-dirs symlink-dirs
 # Run from the repository root.
 set -u
 here=$(cd "$(dirname "$0")" && pwd)
@@ -271,7 +271,8 @@ group_design() {
 # refuse NAME DIR EDIT: the baseline over a tree of its own, in
 # $work/box/tree, started with the directory DIR and the edited file EDIT,
 # whose standard output is in $work/out and standard error in $work/err;
-# the box holds the file outside.rb that a refused EDIT must leave alone. A
+# the box holds the file outside.rb that a refused EDIT must leave alone, and
+# the function named by plant, when set, runs in the tree first. A
 # refused run exits 2 with a line "build-baseline: refusing ", compiles
 # nothing, removes and writes nothing, and runs nothing its values hold.
 refuse() {
@@ -282,6 +283,7 @@ refuse() {
   mkdir -p "$box"
   mv "$work/tree" "$box/tree"
   echo "outside" > "$box/outside.rb"
+  [ -z "${plant:-}" ] || (cd "$box/tree" && "$plant")
   (cd "$box/tree" && env PATH="$work/tc:$PATH" STUB_DIR="$work/stub" SPINEL_CACHE_DIR="$work/shared" \
     sh "$script" run test/editor_motions.rb test/runner/run_all.rb "$3" "$2" -O 0 --incremental --warn-widen) > "$work/out" 2> "$work/err"
   status=$?
@@ -392,7 +394,36 @@ group_outside_dirs() {
   same "the absolute DIR below build/ prints the head and six rows" 8 "$(wc -l < "$work/out" | tr -d ' ')"
 }
 
-groups=${*:-rows compiles target design refusals bare-dirs outside-dirs}
+# plant_links: the links of group symlink-dirs, made in the tree of refuse:
+# lnk points to a directory outside the tree (sys, in the box), lc to the
+# tree itself, and gone to a path that does not exist.
+plant_links() {
+  mkdir -p ../sys
+  echo keep > ../sys/keep
+  ln -s "$PWD/../sys" build/lnk
+  ln -s "$PWD" build/lc
+  ln -s "$PWD/../nowhere" build/gone
+}
+
+# group_symlink_dirs: run refuses a DIR that does not exist yet but has a
+# symlink among its ancestors that leads outside the tree or into it
+# outside build/ and tmp/, and one whose ancestor is a link to nowhere,
+# since run makes DIR and the copy of the tree below it, which would write
+# through the link. Each case keeps what the link points to as it was.
+group_symlink_dirs() {
+  [ -f "$script" ] || { echo "fail: tools/build_baseline.sh does not exist"; fail=1; return; }
+  stub_toolchain
+  edit=carat/domain/buffer.rb
+  plant=plant_links
+  for dir in build/lnk build/lnk/foo build/lnk/a/b/c build/lc/x build/lc/carat/y build/gone build/gone/foo; do
+    refuse "the linked DIR $dir" "$dir" "$edit"
+    same "the linked DIR $dir: nothing was written outside" "keep" "$(ls "$box/sys" | tr '\n' ' ' | sed 's/ $//')"
+    same "the linked DIR $dir: nothing was written into the tree" "none" "$(find "$box/tree" -path "$box/tree/*" \( -name out -o -name tree -o -name x -o -name y -o -name foo -o -name c \) -print 2> /dev/null | head -n 1 | grep . || echo none)"
+  done
+  plant=
+}
+
+groups=${*:-rows compiles target design refusals bare-dirs outside-dirs symlink-dirs}
 for g in $groups; do
   case $g in
     rows) group_rows ;;
@@ -402,6 +433,7 @@ for g in $groups; do
     refusals) group_refusals ;;
     bare-dirs) group_bare_dirs ;;
     outside-dirs) group_outside_dirs ;;
+    symlink-dirs) group_symlink_dirs ;;
     *) echo "unknown group: $g"; exit 2 ;;
   esac
 done
