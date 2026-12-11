@@ -4,7 +4,7 @@
 # the runner in a copy of the tree, the target and its documents, and the
 # figures the design records.
 # Usage: sh tools/build_baseline_test.sh [GROUP...]   with no group, every group runs;
-# groups: rows
+# groups: rows compiles
 # Run from the repository root.
 set -u
 here=$(cd "$(dirname "$0")" && pwd)
@@ -21,6 +21,11 @@ same() {
     printf 'got:    %s\n' "$3"
     fail=1
   fi
+}
+
+# squash: the table rows on the input with the blanks around each bar dropped.
+squash() {
+  sed 's/ *| */|/g; s/^ *//; s/ *$//'
 }
 
 # A phase report of the form SP_TIMING=1 prints: the an_ phases sum to
@@ -60,10 +65,144 @@ group_rows() {
   same "an unknown command is refused with status 2" 2 "$?"
 }
 
-groups=${*:-rows}
+# A stub toolchain under $work/tc: spinel answers its version, and a compile
+# logs where and how it ran (the call's number, its directory, its cache
+# directory and whether that was empty, its root, whether the copy of
+# carat/domain/buffer.rb holds the edit, its flags), writes its -o file, the
+# report of SP_TIMING with every figure its call number times a constant,
+# three widening warnings with their notes and one warning of another kind,
+# and a C file of 100 plus its number bytes it hands to the script
+# SPINEL_SKIP_BUILD_IF names, as Spinel does before the C compiler; STUB_STATUS
+# makes it fail. spin flags names the include path of the directory it runs in.
+stub_toolchain() {
+  mkdir -p "$work/tc" "$work/stub"
+  cat > "$work/tc/spinel" <<'STUB'
+#!/bin/sh
+if [ "${1:-}" = -v ]; then echo "spinel unreleased (abcdef0123) [gcc 13.3.0 (cc)]"; exit 0; fi
+n=$(cat "$STUB_DIR/calls" 2> /dev/null || echo 0)
+n=$((n + 1))
+echo "$n" > "$STUB_DIR/calls"
+empty=1
+[ -z "$(ls -A "$SPINEL_CACHE_DIR" 2> /dev/null)" ] || empty=0
+mkdir -p "$SPINEL_CACHE_DIR"
+: > "$SPINEL_CACHE_DIR/unit"
+edited=$(grep -c 'build-baseline' carat/domain/buffer.rb)
+root=
+out=
+prev=
+for a in "$@"; do
+  case $a in *.rb) [ -n "$root" ] || root=$a ;; esac
+  [ "$prev" = -o ] && out=$a
+  prev=$a
+done
+echo "$n cwd=$PWD cache=$SPINEL_CACHE_DIR empty=$empty root=$root edited=$edited timing=${SP_TIMING:-} flags=$*" >> "$STUB_DIR/log"
+[ -z "$out" ] || : > "$out"
+cat >&2 <<REPORT
+spinel-timing: phase=frontend ms=${n}00.0
+spinel-timing: phase=an_cls_facts ms=${n}0.0
+spinel-timing: phase=an_late_widen ms=$n.0
+spinel-timing: phase=analysis_fixpoint ms=$((n * 13)).0 rounds=2
+spinel-timing: phase=codegen_program ms=${n}000.0
+spinel-timing: phase=cc_compile ms=$((n * 7)).0 units=1 miss=1 jobs=1
+REPORT
+cat >&2 <<'WARNINGS'
+spinel: carat/a.rb:3:9: warning: parameter `x` of `f` widened to untyped (boxed poly slow path)
+spinel: note: untraced: no record of what widened it
+spinel: carat/a.rb:3:3: warning: the return of `f` widened to untyped (boxed poly slow path)
+spinel: test/b.rb:5:7: warning: parameter `y` of `g` widened to untyped (boxed poly slow path)
+spinel: test/b.rb:6:8: note: passed `y` is untyped
+spinel: x.rb:1:1: warning: inline RBS: a stub warning
+WARNINGS
+c="$STUB_DIR/c$n.c"
+printf "%0$((100 + n))d" 0 > "$c"
+[ -z "${SPINEL_SKIP_BUILD_IF:-}" ] || sh -- "$SPINEL_SKIP_BUILD_IF" "$root" "$c"
+exit "${STUB_STATUS:-0}"
+STUB
+  cat > "$work/tc/spin" <<'STUB'
+#!/bin/sh
+[ "${1:-}" = flags ] && echo "--stub-flag -I $PWD"
+exit 0
+STUB
+  chmod +x "$work/tc/spinel" "$work/tc/spin"
+}
+
+# fake_tree: a repository of the files the baseline names, with a build
+# directory and a tmp directory the copy leaves out, in $work/tree.
+fake_tree() {
+  rm -rf "$work/tree" "$work/stub" "$work/shared"
+  mkdir -p "$work/tree/carat/domain" "$work/tree/test/runner" "$work/tree/build/junk" "$work/tree/tmp/toolchain" "$work/tree/.git"
+  printf '# buffer\nclass Buffer\nend\n' > "$work/tree/carat/domain/buffer.rb"
+  echo "# motions" > "$work/tree/test/editor_motions.rb"
+  echo "# runner" > "$work/tree/test/runner/run_all.rb"
+  echo "junk" > "$work/tree/build/junk/file"
+  echo "ref" > "$work/tree/.git/HEAD"
+  mkdir -p "$work/stub"
+  : > "$work/stub/log"
+}
+
+# baseline_run [ENV=VALUE...]: the baseline in the fake tree on the stub
+# toolchain, its standard output in $work/out and its standard error in
+# $work/err; the status is the script's.
+baseline_run() {
+  (cd "$work/tree" && env PATH="$work/tc:$PATH" STUB_DIR="$work/stub" SPINEL_CACHE_DIR="$work/shared" "$@" \
+    sh "$script" run test/editor_motions.rb test/runner/run_all.rb carat/domain/buffer.rb build/baseline -O 0 --incremental --warn-widen) > "$work/out" 2> "$work/err"
+}
+
+# group_compiles: run compiles one test and then the runner, each cold, warm,
+# and after a one-line edit of the named file, in a copy of the tree (never
+# the tree itself), with an empty cache directory of its own per root that
+# the warm and edit compiles share and the shared cache never sees, with
+# SP_TIMING on and the flags it was given after the spin flags of the copy;
+# prints the head and six rows with the pin of the toolchain, the widened
+# count, and the C bytes the compile handed the hook; removes the copy and
+# the caches unless BASELINE_KEEP is set, and fails on a compile that failed.
+group_compiles() {
+  [ -f "$script" ] || { echo "fail: tools/build_baseline.sh does not exist"; fail=1; return; }
+  stub_toolchain
+  fake_tree
+  baseline_run
+  same "the run passes" 0 "$?"
+  same "the table is its head and six rows" 8 "$(wc -l < "$work/out" | tr -d ' ')"
+  same "the head is the table's" "$(sh "$script" header)" "$(sed -n 1,2p "$work/out")"
+  rows=$(sed -n '3,$p' "$work/out" | awk -F'|' '{ print $2 "|" $3 "|" $4 "|" $6 "|" $7 "|" $8 "|" $9 "|" $10 "|" $11 "|" $12 "|" $13 }')
+  want=" abcdef01 | one test | cold | 100 | 11 | 10 | 13 | 1000 | 7 | 101 | 3 
+ abcdef01 | one test | warm | 200 | 22 | 20 | 26 | 2000 | 14 | 102 | 3 
+ abcdef01 | one test | edit | 300 | 33 | 30 | 39 | 3000 | 21 | 103 | 3 
+ abcdef01 | runner | cold | 400 | 44 | 40 | 52 | 4000 | 28 | 104 | 3 
+ abcdef01 | runner | warm | 500 | 55 | 50 | 65 | 5000 | 35 | 105 | 3 
+ abcdef01 | runner | edit | 600 | 66 | 60 | 78 | 6000 | 42 | 106 | 3 "
+  same "each row holds its compile's figures" "$(printf '%s\n' "$want" | squash)" "$(printf '%s\n' "$rows" | squash)"
+  same "six compiles ran" 6 "$(wc -l < "$work/stub/log" | tr -d ' ')"
+  same "the roots in order" "test/editor_motions.rb test/editor_motions.rb test/editor_motions.rb test/runner/run_all.rb test/runner/run_all.rb test/runner/run_all.rb" \
+    "$(sed -n 's/.* root=\([^ ]*\) .*/\1/p' "$work/stub/log" | paste -s -d' ' -)"
+  same "the first compile of a root finds an empty cache, the next two a filled one" "1 0 0 1 0 0" "$(sed -n 's/.* empty=\([01]\) .*/\1/p' "$work/stub/log" | paste -s -d' ' -)"
+  same "the edit is in the third compile of each root" "0 0 1 0 0 1" "$(sed -n 's/.* edited=\([0-9]*\) .*/\1/p' "$work/stub/log" | paste -s -d' ' -)"
+  same "SP_TIMING is on for every compile" 6 "$(grep -c ' timing=1 ' "$work/stub/log")"
+  same "a root's three compiles share one cache and two roots do not" "2" "$(sed -n 's/.* cache=\([^ ]*\) .*/\1/p' "$work/stub/log" | sort -u | wc -l | tr -d ' ')"
+  same "the first three share a cache" 1 "$(sed -n '1,3s/.* cache=\([^ ]*\) .*/\1/p' "$work/stub/log" | sort -u | wc -l | tr -d ' ')"
+  same "the shared cache directory was not touched" "none" "$([ -e "$work/shared" ] && echo touched || echo none)"
+  same "every compile ran in the copy, under build/baseline" 6 "$(grep -c " cwd=$work/tree/build/baseline/tree " "$work/stub/log")"
+  same "the spin flags come from the copy" 6 "$(grep -c -e "flags=--stub-flag -I $work/tree/build/baseline/tree test/" "$work/stub/log")"
+  same "the flags follow the root, then -o" 6 "$(grep -c -e '-O 0 --incremental --warn-widen -o ' "$work/stub/log")"
+  same "the tree's own file has no edit" 0 "$(grep -c 'build-baseline' "$work/tree/carat/domain/buffer.rb")"
+  same "the edit line follows the first line of the copy's file" "# buffer" "$(head -n 1 "$work/tree/carat/domain/buffer.rb")"
+  same "the copy is removed" "gone" "$([ -e "$work/tree/build/baseline/tree" ] && echo kept || echo gone)"
+  same "the caches are removed" "gone" "$(ls -d "$work"/tree/build/baseline/cache* 2> /dev/null | head -n 1 | grep . || echo gone)"
+  baseline_run BASELINE_KEEP=1
+  same "a run with BASELINE_KEEP keeps the copy" "kept" "$([ -f "$work/tree/build/baseline/tree/carat/domain/buffer.rb" ] && echo kept || echo gone)"
+  same "the copy leaves out the build directory, tmp, and .git" "none" "$(ls -d "$work/tree/build/baseline/tree/build" "$work/tree/build/baseline/tree/tmp" "$work/tree/build/baseline/tree/.git" 2> /dev/null | head -n 1 | grep . || echo none)"
+  rm -f "$work/stub/calls"
+  : > "$work/stub/log"
+  baseline_run STUB_STATUS=3
+  same "a compile that fails fails the run" 1 "$?"
+  same "and says which" 1 "$(grep -c 'build-baseline: test/editor_motions.rb did not compile' "$work/err")"
+}
+
+groups=${*:-rows compiles}
 for g in $groups; do
   case $g in
     rows) group_rows ;;
+    compiles) group_compiles ;;
     *) echo "unknown group: $g"; exit 2 ;;
   esac
 done
