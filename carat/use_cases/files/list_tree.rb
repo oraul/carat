@@ -33,10 +33,10 @@ module Carat
 
       private
 
-      # Appends the files of the directory to out and returns it, which
-      # the caller assigns (docs/spinel-notes.md, appends to an array
-      # passed in).
-      #: (String, String, Array[String], Array[String], String, Integer, Array[String]) -> Array[String]
+      # Appends the files of the directory to the caller's out, in place: a
+      # method's appends to an array passed in are kept at the pinned Spinel
+      # (docs/spinel-notes.md, Known miscompilations).
+      #: (String, String, Array[String], Array[String], String, Integer, Array[String]) -> void
       def walk(dir, prefix, names, ignore, real_root, limit, out)
         i = 0
         while i < names.length && out.length < limit
@@ -44,25 +44,21 @@ module Carat
           i += 1
           visit(dir, prefix, name, ignore, real_root, limit, out) unless ignore.include?(name)
         end
-        out
       end
 
-      # Appends the entry, or the files below it, to out and returns it.
-      #: (String, String, String, Array[String], String, Integer, Array[String]) -> Array[String]
+      # Appends the entry, or the files below it, to the caller's out.
+      #: (String, String, String, Array[String], String, Integer, Array[String]) -> void
       def visit(dir, prefix, name, ignore, real_root, limit, out)
-        fresh = [""]
-        fresh.clear
         path = PluginApi::Paths.join(dir, name)
         relative = prefix.empty? ? name : "#{prefix}/#{name}"
         info = probe(path)
         if info.symlink
-          fresh << relative if info.regular && inside?(path, real_root)
+          out << relative if info.regular && inside?(path, real_root)
         elsif info.directory
-          fresh = walk(path, relative, listing(path), ignore, real_root, limit, out)
+          walk(path, relative, listing(path), ignore, real_root, limit, out)
         elsif info.regular
-          fresh << relative
+          out << relative
         end
-        fresh
       end
 
       # What the port says about the path, missing when it cannot stat it.
