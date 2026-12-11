@@ -7,7 +7,7 @@
 # outside it. Every build runs against a stub toolchain, with every output in
 # a temporary directory.
 # Usage: sh tools/rbs_guard_test.sh [GROUP...]   with no group, every group runs;
-# groups: widen strict targets design origin
+# groups: widen strict targets design origin unplaced
 # Run from the repository root.
 set -u
 here=$(cd "$(dirname "$0")" && pwd)
@@ -520,6 +520,82 @@ spinel: carat/in/a.rb:3:1: note: from `w` is untyped -- born here: no untyped in
   done
 }
 
+# group_unplaced: the slots Spinel makes itself, and the ones of a signature
+# that says untyped, have no place a layer can type, so a rule that names
+# them leaves them out of the scope: the splat parameters __condr and
+# __condk, a chain of notes with no location that says it is by
+# construction, never bound, or a synthesized node, a chain that ends at a
+# value with no typed form, and a chain that only says untraced. They are
+# counted and printed apart, never failed, whatever the scope; every other
+# slot, a parameter named __cond0 among them, counts where its chain
+# starts.
+group_unplaced() {
+  W='widened to untyped (boxed poly slow path)'
+  {
+    echo "spinel: carat/in/a.rb:1:1: warning: parameter \`__condr\` of \`f\` $W"
+    echo 'spinel: note: by construction: a splat parameter holds the extra arguments of every call, untyped'
+    echo "spinel: carat/in/a.rb:1:1: warning: parameter \`__condk\` of \`f\` $W"
+    echo 'spinel: note: by construction: a splat parameter holds the extra keywords of every call, untyped'
+    echo "spinel: carat/in/a.rb:2:1: warning: parameter \`__cond0\` of \`g\` $W"
+    echo 'spinel: note: never bound: no call site gives it a type'
+    echo "spinel: carat/in/a.rb:3:1: warning: the return of \`h\` $W"
+    echo 'spinel: note: returned a synthesized node (no source) is untyped -- born here: no untyped input'
+    echo "spinel: carat/in/a.rb:4:1: warning: the return of \`running\` $W"
+    echo 'spinel: carat/in/a.rb:5:1: note: returned `list` is Array[untyped]'
+    echo 'spinel: carat/in/a.rb:6:1: note: written `[]` is untyped (no type of its own); the Item pushed into it makes an Array of objects, which has no typed form: Array[untyped] by representation'
+    echo "spinel: carat/in/a.rb:7:1: warning: parameter \`__condr\` of \`k\` $W"
+    echo 'spinel: carat/in/a.rb:8:1: note: passed `v` is untyped -- born here: no untyped input'
+  } > "$work/made.log"
+  {
+    echo "spinel: carat/in/a.rb:9:1: warning: parameter \`rows\` of \`table\` $W"
+    echo 'spinel: note: untraced: no record of what widened it'
+    echo "spinel: carat/in/a.rb:10:1: warning: the return of \`cell\` $W"
+    echo 'spinel: note: untraced: no record of what widened it'
+  } > "$work/declared.log"
+  got=$(RBS_WIDEN_SCOPE=carat/in/ sh "$script" check lbl "$work/made.log" "$work/declared.log" 2>&1)
+  same "the slots Spinel makes and the declared ones pass inside the scope" 0 "$?"
+  same "they are counted apart, six made by Spinel and two declared" "lbl: 6 widened slot(s) made by Spinel and 2 declared untyped: counted apart, not failed" "$got"
+  lacks "they are not counted as outside the scope" 'outside the scope' "$got"
+  got=$(sh "$script" check lbl "$work/made.log" "$work/declared.log" 2>&1)
+  same "they are counted apart with no scope too" "lbl: 6 widened slot(s) made by Spinel and 2 declared untyped: counted apart, not failed" "$got"
+
+  # a slot that is not named by the rule fails where its chain starts
+  {
+    echo "spinel: carat/in/a.rb:20:1: warning: parameter \`__cond0\` of \`g\` $W"
+    echo 'spinel: carat/in/a.rb:21:1: note: passed `v` is untyped -- born here: no untyped input'
+    echo "spinel: carat/in/a.rb:22:1: warning: parameter \`x\` of \`g\` $W"
+    echo 'spinel: note: passed a value of an unknown kind'
+    echo "spinel: carat/in/a.rb:23:1: warning: the return of \`m\` $W"
+    echo 'spinel: carat/in/a.rb:24:1: note: returned `n` is untyped -- born here: no untyped input'
+  } > "$work/named.log"
+  got=$(RBS_WIDEN_SCOPE=carat/in/ sh "$script" check lbl "$work/made.log" "$work/named.log" 2>&1)
+  same "a __cond0 slot with a chain, and a note of an unknown kind, fail inside the scope" 1 "$?"
+  matches "three fail" '^lbl: Spinel printed 3 warning' "$got"
+  matches "the parameter named __cond0 is printed" '^spinel: carat/in/a[.]rb:20:1: warning: parameter `__cond0` of `g`' "$got"
+  matches "its chain is printed" '^spinel: carat/in/a[.]rb:21:1: note: passed `v` is untyped' "$got"
+  matches "the note of an unknown kind has no place, so its own file" '^spinel: carat/in/a[.]rb:22:1: warning: parameter `x` of `g`' "$got"
+  lacks "a slot the rule names is not printed" 'a[.]rb:(1|2|3|4|7):1: warning' "$got"
+  matches "the ones the rule names are counted apart" '^lbl: 6 widened slot[(]s[)] made by Spinel and 0 declared untyped: counted apart' "$got"
+  got=$(RBS_WIDEN_SCOPE=carat/other/ sh "$script" check lbl "$work/named.log" 2>&1)
+  same "outside the scope the same slots pass" 0 "$?"
+  same "and are counted outside it" "lbl: 3 widened slot(s) and 0 --strict-rbs error(s) outside the scope: counted, not failed" "$got"
+
+  # a build of each kind
+  for t in test-build diagnose "test-one T=test/lint.rb"; do
+    label=${t%% *}
+    reset
+    cat "$work/made.log" "$work/declared.log" > "$tc/out/stderr.txt"
+    # shellcheck disable=SC2086
+    build $t RBS_WIDEN_SCOPE=carat/in/
+    case $label in
+      test-one) ;;
+      *) same "$label: the slots Spinel makes pass the build" 0 "$st" ;;
+    esac
+    matches "$label: it counts them apart" "^$label: 6 widened slot[(]s[)] made by Spinel and 2 declared untyped: counted apart, not failed" "$out"
+    lacks "$label: it prints none of them" 'carat/in/a[.]rb' "$out"
+  done
+}
+
 # change_file NAME: the path of NAME in the change rbs-foundations, open or
 # archived.
 change_file() {
@@ -561,7 +637,7 @@ group_design() {
   same "deferred.md holds the request to Spinel" 1 "$([ "$(grep -c -E '^## .*strict-rbs' "$deferred")" -gt 0 ] && echo 1 || echo 0)"
 }
 
-groups=${*:-widen strict targets design origin}
+groups=${*:-widen strict targets design origin unplaced}
 for g in $groups; do
   case $g in
     widen) group_widen ;;
@@ -569,6 +645,7 @@ for g in $groups; do
     targets) group_targets ;;
     design) group_design ;;
     origin) group_origin ;;
+    unplaced) group_unplaced ;;
     *) echo "unknown group: $g"; exit 2 ;;
   esac
 done
