@@ -1,0 +1,16 @@
+ok   a space on both sides
+ok   no space after the =
+ok   an indented line with no space after
+ok   a local named by one letter
+ok   a default argument with no space
+ok   an equality test
+ok   a match
+ok   a hash rocket
+ok   a comparison
+ok   an inequality
+ok   a compound assignment
+ok   a line that ends with the =
+ok   a comment names it
+ok   a string names it
+ok   the begin of a block comment
+lint_assignment_spacing: 15 passed, 0 failed
