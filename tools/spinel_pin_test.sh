@@ -2,7 +2,7 @@
 # Tests the Spinel bump: the pin, the compile times recorded beside the old
 # pin's, and the notes and architecture text rechecked at the new pin.
 # Usage: sh tools/spinel_pin_test.sh [GROUP...]   with no group, every group runs;
-# groups: pin header rounds timing baseline facts open-notes pin-cites concurrency sprint-tags workarounds bench-signatures bench-cc pr-text pr-text-whole notes-clash poly-slice support-probes
+# groups: pin header rounds timing baseline facts open-notes pin-cites concurrency sprint-tags workarounds bench-signatures bench-cc pr-text pr-text-whole notes-clash poly-slice support-probes adoptions
 # Run from the repository root.
 set -u
 NEW=5d4a28885c4a22bf633db91e758fa282afafa9c6
@@ -370,6 +370,48 @@ group_support_probes() {
   done
 }
 
+# group_adoptions: the design of the change (spinel-bump-three) lists, under
+# "## Adoption judgments", one line for each candidate place of the sprint's
+# fourth task, which says it was adopted or left and why, a line for the
+# supports with no hand-written place, and the deferred entry that keeps the
+# part left holds the sprint's fourth task.
+group_adoptions() {
+  design=$(ls openspec/changes/spinel-bump-three/design.md openspec/changes/archive/20[0-9][0-9]-[0-9][0-9]-[0-9][0-9]-spinel-bump-three/design.md 2> /dev/null | head -1)
+  if [ -z "$design" ]; then
+    echo "fail: no design.md for the change spinel-bump-three"
+    fail=1
+    return
+  fi
+  judged=$(awk 'index($0, "## Adoption judgments") == 1 { on = 1; next } /^#/ { on = 0 } on' "$design")
+  if [ -z "$judged" ]; then
+    echo "fail: $design has no Adoption judgments section"
+    fail=1
+    return
+  fi
+  for key in 'BufferList#restore_recent' 'BufferWords' 'JsonRpcLanguageGateway' 'ListTree' \
+             'Explorer::Tree#visible' 'VimPattern.escape' 'Json#write_escape' 'FileUri.uri_of' \
+             'LinePainter#hex_digit' 'Keymap#group_key' 'GlobalCommand#listed' \
+             'PrintCommandHandler' 'flatten!' 'transpose' 'Integer.sqrt' 'const_defined?'; do
+    line=$(printf '%s\n' "$judged" | grep -F -- "$key" | head -1)
+    case $line in
+      "") echo "fail: $design judges no candidate named: $key"; fail=1; continue ;;
+    esac
+    case $line in
+      *adopted*|*left*|*none*) ;;
+      *) echo "fail: the judgment of $key says neither adopted, left, nor none"; fail=1 ;;
+    esac
+    case $line in
+      *probe*|*because*|*reason*) ;;
+      *) echo "fail: the judgment of $key gives no reason"; fail=1 ;;
+    esac
+  done
+  deferred=docs/sprints/deferred.md
+  if ! grep -q -x -F "## Task 4: Adopt the new Spinel support where it makes carat's code simpler, each with a test" "$deferred" 2> /dev/null; then
+    echo "fail: $deferred holds no entry of the sprint's task 4 for the places left"
+    fail=1
+  fi
+}
+
 # group_bench_signatures: make bench-budget compiles the key benchmark with
 # its own terminal double, which overrides the port's methods, and prints
 # no Spinel warning: every override declares the one return signature the
@@ -495,7 +537,7 @@ group_poly_slice() {
   fi
 }
 
-groups=${*:-pin header rounds timing baseline facts open-notes pin-cites concurrency sprint-tags workarounds bench-signatures bench-cc pr-text pr-text-whole notes-clash poly-slice support-probes}
+groups=${*:-pin header rounds timing baseline facts open-notes pin-cites concurrency sprint-tags workarounds bench-signatures bench-cc pr-text pr-text-whole notes-clash poly-slice support-probes adoptions}
 cites_marker=$(mktemp)
 trap 'rm -f "$cites_marker"' EXIT
 for g in $groups; do
@@ -518,6 +560,7 @@ for g in $groups; do
     notes-clash) group_notes_clash ;;
     poly-slice) group_poly_slice ;;
     support-probes) group_support_probes ;;
+    adoptions) group_adoptions ;;
     *) echo "unknown group: $g"; exit 2 ;;
   esac
 done
