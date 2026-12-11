@@ -8,6 +8,7 @@
 # The nesting of Testing#table is test/testing_nested_table.rb.
 # Usage: sh tools/rbs_review_test.sh [GROUP...]   with no group, every group runs;
 # groups: wired release copy-comment cat-comment baseline gateway-pins guard-wrap notes-row
+#         wired-more baseline-wrap
 # Run from the repository root.
 set -u
 fail=0
@@ -119,7 +120,46 @@ group_notes_row() {
   same "docs/spinel-notes.md no longer names @row" 0 "$(grep -c -F 'holds the row in `@row`' docs/spinel-notes.md)"
 }
 
-groups=${*:-wired release copy-comment cat-comment baseline gateway-pins guard-wrap notes-row}
+# group_wired_more: each group of tools/build_baseline_test.sh,
+# tools/widen_origins_test.sh, and tools/untyped_reasons_test.sh has a case
+# of tools/tools_test.sh that runs it, from the root or by its own path.
+group_wired_more() {
+  for script in build_baseline_test.sh widen_origins_test.sh untyped_reasons_test.sh; do
+    for g in $(dispatched "$script"); do
+      same "tools/tools_test.sh runs $script $g" 1 "$(grep -c -F -e "sh tools/$script $g' _" -e "\"\$here/$script\" $g" tools/tools_test.sh)"
+    done
+  done
+}
+
+# block_wrap FILE FUNCTION: the comment block right above FUNCTION in FILE
+# keeps to 76 columns and wraps its sentences: no line but the last is
+# shorter than 55 columns. Prints "ok" or the lines that break it.
+block_wrap() {
+  awk -v fn="$2" '
+    /^#/ { n++; line[n] = $0; next }
+    $0 == fn " {" { for (i = 1; i <= n; i++) {
+        if (length(line[i]) > 76) { bad = bad line[i] "\n" }
+        else if (i < n && length(line[i]) < 55) { bad = bad line[i] "\n" } }
+      found = 1; exit }
+    { n = 0 }
+    END { if (!found) print "no function " fn; else if (bad == "") print "ok"; else printf "%s", bad }
+  ' "$1"
+}
+
+# group_baseline_wrap: the comments of the functions of
+# tools/build_baseline.sh that check DIR and EDIT, and of the groups and
+# helpers of tools/build_baseline_test.sh that test the refusals, keep to
+# 76 columns and wrap in whole sentences.
+group_baseline_wrap() {
+  for fn in canon refuse real check_values; do
+    same "the comment of $fn in tools/build_baseline.sh" ok "$(block_wrap tools/build_baseline.sh "$fn()")"
+  done
+  for fn in refuse plant_links group_refusals group_bare_dirs group_outside_dirs group_symlink_dirs; do
+    same "the comment of $fn in tools/build_baseline_test.sh" ok "$(block_wrap tools/build_baseline_test.sh "$fn()")"
+  done
+}
+
+groups=${*:-wired release copy-comment cat-comment baseline gateway-pins guard-wrap notes-row wired-more baseline-wrap}
 for g in $groups; do
   case $g in
     wired) group_wired ;;
@@ -130,6 +170,8 @@ for g in $groups; do
     gateway-pins) group_gateway_pins ;;
     guard-wrap) group_guard_wrap ;;
     notes-row) group_notes_row ;;
+    wired-more) group_wired_more ;;
+    baseline-wrap) group_baseline_wrap ;;
     *) echo "unknown group: $g"; exit 2 ;;
   esac
 done
