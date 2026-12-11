@@ -85,15 +85,21 @@ note_line() {
 group_facts() {
   for key in 'Symbol#to_s` allocates' '`String#inspect` and `#dump`' \
              '`Process.wait` of a child inside a `Fiber`' '`private_constant` compiled' \
-             '`File.file?` answers true for a FIFO' 'Only UTF-8 and binary encodings exist'; do
+             '`File.file?` answers true for a FIFO' 'Only UTF-8 and binary encodings exist' \
+             '`open3` compiles but is not used' 'Sockets compile and run nonblocking'; do
     line=$(note_line "$key")
     case $line in
       "") echo "fail: docs/spinel-notes.md holds no note with: $key"; fail=1 ;;
       *"echecked at $NEW_SHORT"*)
-        # The recheck names the probe it ran, not only the commit.
+        # The recheck names the probe it ran, not only the commit, and says
+        # how it compares with the old pin's (as at the old pin, or what changed).
         case $line in
           *probe*) ;;
           *) echo "fail: the note with '$key' says it was rechecked but names no probe"; fail=1 ;;
+        esac
+        case $line in
+          *"$OLD_SHORT"*) ;;
+          *) echo "fail: the note with '$key' does not compare its recheck with $OLD_SHORT"; fail=1 ;;
         esac ;;
       *) echo "fail: the note with '$key' does not say: Rechecked at $NEW_SHORT"; fail=1 ;;
     esac
