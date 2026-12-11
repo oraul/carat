@@ -291,6 +291,7 @@ require_relative "../plugins_dockerfile_state"
 require_relative "../plugins_dockerfile_tokens"
 require_relative "../plugins_syntax_activate"
 require_relative "../plugins_void_answers"
+require_relative "../testing_nested_table"
 require_relative "../use_cases_docs_surface"
 require_relative "../use_cases_git_transport"
 require_relative "../use_cases_git_transport_env"
@@ -703,6 +704,7 @@ when "plugins_dockerfile_state" then PluginsDockerfileStateTest.main
 when "plugins_dockerfile_tokens" then PluginsDockerfileTokensTest.main
 when "plugins_syntax_activate" then PluginsSyntaxActivateTest.main
 when "plugins_void_answers" then PluginsVoidAnswersTest.main
+when "testing_nested_table" then TestingNestedTableTest.main
 when "use_cases_docs_surface" then UseCasesDocsSurfaceTest.main
 when "use_cases_git_transport" then UseCasesGitTransportTest.main
 when "use_cases_git_transport_env" then UseCasesGitTransportEnvTest.main

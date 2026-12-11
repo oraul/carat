@@ -1558,6 +1558,7 @@ Rules: CLAUDE.md Hard rules and docs/conventions.md Commands; snapshots only thr
 - `test/lint_uses.rb`
 - `test/runner/run_all.rb`
 - `test/smoke_editor.rb`
+- `test/testing_nested_table.rb`
 
 ## Tools and build
 
