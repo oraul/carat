@@ -42,6 +42,7 @@ module EditorFloatWrapMenuTest
     match = D::Highlight::POPUP_MENU_MATCH
 
     # Scenario: A wrapping float refuses a selected row.
+    # Scenario: A wrapping float takes no menu row.
     h = editor
     id = open(h, true)
     float = h.state.tab.floats.at(0)
