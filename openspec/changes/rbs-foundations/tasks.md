@@ -9,7 +9,7 @@
 
 ## 2. The widening origins
 
-- [ ] 2.1 tools/widen_origins.sh counts the widened slots of a --warn-widen output per file and per origin, split into test and its helpers against carat's own code [sprint 2] (test: sh tools/widen_origins_test.sh count)
+- [x] 2.1 tools/widen_origins.sh counts the widened slots of a --warn-widen output per file and per origin, split into test and its helpers against carat's own code [sprint 2] (test: sh tools/widen_origins_test.sh count)
 - [ ] 2.2 make widen-origins compiles a root to C with --warn-widen and prints the counts [sprint 2] (test: sh tools/widen_origins_test.sh target)
 - [ ] 2.3 The design records the counts, the strict-rbs errors, the untyped slots of make types, the dropped pins, and the elaboration builds at both pins for bin/carat.rb, the runner, and a sample of test programs [sprint 2] (test: sh tools/widen_origins_test.sh design)
 - [ ] 2.4 docs/queue-feature.md's order line names the order of the remaining RBS sprints the counts give [sprint 2] (test: sh tools/widen_origins_test.sh queue)
