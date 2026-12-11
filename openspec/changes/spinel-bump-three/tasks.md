@@ -30,3 +30,5 @@
 - [x] 5.1 No task adopts the library support the proposal and sprint promise (finding: No task adopts the library support the proposal and sprint promise) [review] (test: sh tools/spinel_pin_test.sh adoptions)
 - [x] 5.2 Missing space after = in `rest =action.start_with?` (finding: Missing space after = in `rest =action.start_with?`) [review] (test: make test-one T=test/lint_assignment_spacing.rb)
 - [x] 5.3 test/lint_assignment_spacing.rb is appended after test/smoke_editor.rb, out of the list's sorted order (finding: test/lint_assignment_spacing.rb is appended after test/smoke_editor.rb, out of the list's sorted order) [review] (test: sh tools/spinel_pin_test.sh map-order)
+- [ ] 5.4 Task 3.3 leaves no row that fails if ListTree goes back to returning arrays (finding: Task 3.3 leaves no row that fails if ListTree goes back to returning arrays) [review] (test: sh tools/spinel_pin_test.sh in-place-guard)
+- [ ] 5.5 Proposal says deferred.md stays as it is, but the change adds an entry to it (finding: Proposal says deferred.md stays as it is, but the change adds an entry to it) [review] (test: sh tools/spinel_pin_test.sh out-of-scope)
