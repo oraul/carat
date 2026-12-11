@@ -25,6 +25,7 @@ The generator the vendored header comes from (`tools/gen_respond_to_tables.rb` a
 ## Risks
 
 - Thousands of Spinel commits may bring more failures than one start closes; the contributor adds a task for each and continues, and what stays open goes to `docs/sprints/deferred.md`. The bump is not merged half done.
+- The measurements of 2026-12-11 show the new pin's analysis four to five times slower for the runner (`make test-build` 643 s against 179 s, `make diagnose` 1971 s against 498 s, same session), within the rounds budget; `ANALYSIS_MS` only warns, so no budget fails, and per the user's request the baseline table of `docs/spinel-notes.md` records it for the later build-time sprint and nothing here chases it.
 - Work set aside during this delivery uses a temporary WIP commit, never a bare `git stash`, since other deliveries share the stash stack.
 
 ## Workaround judgments
