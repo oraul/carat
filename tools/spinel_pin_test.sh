@@ -2,7 +2,7 @@
 # Tests the Spinel bump: the pin, the compile times recorded beside the old
 # pin's, and the notes and architecture text rechecked at the new pin.
 # Usage: sh tools/spinel_pin_test.sh [GROUP...]   with no group, every group runs;
-# groups: pin header rounds timing facts open-notes pin-cites concurrency sprint-tags workarounds bench-signatures bench-cc pr-text pr-text-whole notes-clash
+# groups: pin header rounds timing baseline facts open-notes pin-cites concurrency sprint-tags workarounds bench-signatures bench-cc pr-text pr-text-whole notes-clash poly-slice
 # Run from the repository root.
 set -u
 NEW=5d4a28885c4a22bf633db91e758fa282afafa9c6
@@ -349,7 +349,43 @@ group_notes_clash() {
   done
 }
 
-groups=${*:-pin header rounds timing facts open-notes pin-cites concurrency sprint-tags workarounds bench-signatures bench-cc pr-text pr-text-whole notes-clash}
+
+# group_poly_slice: the C Spinel generates for the test files that slice an
+# untyped value with two arguments holds no versioned entry of a record
+# initializer that takes the two integers (sp_MessageHistory_initialize_entry1
+# with sp_int parameters): at 5d4a2888 a two-argument [] on a receiver that is
+# not typed dispatches to the new of every Struct record with an initialize,
+# and that entry stores an integer into a pinned array member, which the C
+# compiler refuses. A root requiring the files is compiled to C only (-c),
+# about two minutes, and the C is searched.
+group_poly_slice() {
+  mkdir -p build
+  root=build/poly_slice.rb
+  : > "$root"
+  for name in plugins_dockerfile_state plugins_dockerfile_tokens plugins_ruby editor_tabs editor_windows domain_plugin_manifest domain_messages; do
+    echo "require \"test/$name\"" >> "$root"
+  done
+  {
+    echo 'case ARGV[0]'
+    for pair in plugins_dockerfile_state:PluginsDockerfileState plugins_dockerfile_tokens:PluginsDockerfileTokens plugins_ruby:PluginsRuby editor_tabs:EditorTabs editor_windows:EditorWindows domain_plugin_manifest:DomainPluginManifest domain_messages:DomainMessages; do
+      echo "when \"${pair%%:*}\" then ${pair##*:}Test.main"
+    done
+    echo 'end'
+  } >> "$root"
+  rm -f build/analysis/build_poly_slice.c
+  # The rounds budget is not this group's: a large one lets the compile through.
+  out=$(make -s analysis-budget ANALYSIS_ROOTS="$root" ANALYSIS_ROUNDS=99 2>&1)
+  if [ ! -s build/analysis/build_poly_slice.c ]; then
+    echo "$out" | tail -3
+    echo "fail: the root of the files that slice an untyped value did not compile to C"
+    fail=1
+  elif grep -q -E 'sp_[A-Za-z]*_initialize_entry[0-9]+[(][^)]*sp_int lv___cond[0-9]+, sp_int' build/analysis/build_poly_slice.c; then
+    echo "fail: the C holds a versioned initializer entry taking two sp_int, from a two-argument [] on an untyped value"
+    fail=1
+  fi
+}
+
+groups=${*:-pin header rounds timing facts open-notes pin-cites concurrency sprint-tags workarounds bench-signatures bench-cc pr-text pr-text-whole notes-clash poly-slice}
 cites_marker=$(mktemp)
 trap 'rm -f "$cites_marker"' EXIT
 for g in $groups; do
@@ -369,6 +405,7 @@ for g in $groups; do
     pr-text) group_pr_text ;;
     pr-text-whole) group_pr_text_whole ;;
     notes-clash) group_notes_clash ;;
+    poly-slice) group_poly_slice ;;
     *) echo "unknown group: $g"; exit 2 ;;
   esac
 done
