@@ -271,8 +271,8 @@ group_design() {
 # refuse NAME DIR EDIT: the baseline over a tree of its own, in
 # $work/box/tree, started with the directory DIR and the edited file EDIT,
 # whose standard output is in $work/out and standard error in $work/err;
-# the box holds the file outside.rb that a refused EDIT must leave alone, and
-# the function named by plant, when set, runs in the tree first. A
+# the box holds the file outside.rb that a refused EDIT must leave alone,
+# and the function named by plant, when set, runs in the tree first. A
 # refused run exits 2 with a line "build-baseline: refusing ", compiles
 # nothing, removes and writes nothing, and runs nothing its values hold.
 refuse() {
@@ -302,10 +302,11 @@ refuse() {
 # group_refusals: run refuses, before it removes or writes anything, a DIR
 # that is empty, holds a character outside A-Za-z0-9._/-, holds a ..
 # component, equals the source tree or contains it, or lies inside it
-# anywhere but under build/ or tmp/; and an EDIT that starts with / or holds a .. component. A
-# plain DIR under build/ or tmp/ still runs (group outside-dirs refuses one
-# outside the tree). The cases never name a path above the box of the test, since a script that
-# lacks the checks would remove it.
+# anywhere but under build/ or tmp/; and an EDIT that starts with / or
+# holds a .. component. A plain DIR under build/ or tmp/ still runs
+# (group outside-dirs refuses one outside the tree). The cases never name
+# a path above the box of the test, since a script that lacks the checks
+# would remove it.
 group_refusals() {
   [ -f "$script" ] || { echo "fail: tools/build_baseline.sh does not exist"; fail=1; return; }
   stub_toolchain
@@ -344,11 +345,11 @@ group_refusals() {
 }
 
 # group_bare_dirs: run refuses a DIR that is the build/ or tmp/ directory
-# itself, with or without a trailing slash or a . component, and one of the
-# hidden directories under tmp/ (the toolchain, the Spinel checkout, the
-# worktrees of the deliveries), since it empties DIR and so would remove what
-# every delivery shares; a directory strictly below build/ or tmp/ still runs
-# (group refusals).
+# itself, with or without a trailing slash or a . component, and one of
+# the hidden directories under tmp/ (the toolchain, the Spinel checkout,
+# the worktrees of the deliveries), since it empties DIR and so would
+# remove what every delivery shares; a directory strictly below build/ or
+# tmp/ still runs (group refusals).
 group_bare_dirs() {
   [ -f "$script" ] || { echo "fail: tools/build_baseline.sh does not exist"; fail=1; return; }
   stub_toolchain
@@ -364,14 +365,15 @@ group_bare_dirs() {
   refuse "DIR tmp/.deliver-other" "tmp/.deliver-other" "$edit"
 }
 
-# group_outside_dirs: run refuses an absolute DIR that lies outside the tree,
-# since it empties DIR before the first compile and again at its end, so
-# BASELINE_DIR=/etc or a mistyped absolute path would delete a directory of
-# the system; an absolute DIR strictly below the build/ of the tree still
-# runs. The directories refused are stand-ins under the work directory of the
-# test (a system directory, a library directory, a directory under the system
-# temporary directory with no marker file), since
-# a script that lacks the check would remove them; each keeps its file.
+# group_outside_dirs: run refuses an absolute DIR that lies outside the
+# tree, since it empties DIR before the first compile and again at its
+# end, so BASELINE_DIR=/etc or a mistyped absolute path would delete a
+# directory of the system; an absolute DIR strictly below the build/ of
+# the tree still runs. The directories refused are stand-ins under the
+# work directory of the test (a system directory, a library directory, a
+# directory under the system temporary directory with no marker file),
+# since a script that lacks the check would remove them; each keeps its
+# file.
 group_outside_dirs() {
   [ -f "$script" ] || { echo "fail: tools/build_baseline.sh does not exist"; fail=1; return; }
   stub_toolchain
