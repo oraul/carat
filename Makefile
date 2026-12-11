@@ -52,6 +52,11 @@ TEST_BIN    := build/test/run_all
 # at -O 0, 30 s at -O 1, and 46 s at -O 2; a warm cache leaves about 2 s.
 TEST_OPT    ?= 0
 DEV_FLAGS   := -O $(TEST_OPT) --incremental
+# The checks every compile carries (tools/spinel_warnings.sh): --warn-widen
+# prints each slot Spinel widens to untyped and --strict-rbs refuses a
+# signature the code contradicts; the guard fails a build on what is in
+# RBS_WIDEN_SCOPE and RBS_STRICT_SCOPE and counts the rest.
+RBS_FLAGS   := --warn-widen --strict-rbs
 export SPINEL_CACHE_DIR ?= $(CURDIR)/build/spinel-cache
 # The development build of the editor (make dev-build): bin/carat.rb with
 # DEV_FLAGS into DEV_BIN, which CI's smoke test runs on pull requests in
@@ -163,8 +168,8 @@ UNIT_SUMMARY := awk '/^spinel-timing: phase=analysis / { a = $$3 } /^spinel-timi
 define dev_compile
 	@mkdir -p $(dir $(3))
 	@rm -f $(3)
-	@echo "spinel $(2) $(DEV_FLAGS) -o $(3)"
-	@SP_TIMING=1 $(SPINEL_RUN) $(1) $(3).timing "$(4)" -- spinel $$(spin flags) $(2) $(DEV_FLAGS) -o $(3)
+	@echo "spinel $(2) $(DEV_FLAGS) $(RBS_FLAGS) -o $(3)"
+	@SP_TIMING=1 $(SPINEL_RUN) $(1) $(3).timing "$(4)" -- spinel $$(spin flags) $(2) $(DEV_FLAGS) $(RBS_FLAGS) -o $(3)
 	@$(UNIT_SUMMARY) $(3).timing
 endef
 # The canonical stage list: make check runs it in order, and CI runs the
@@ -334,7 +339,7 @@ no-cruby:
 ## build: compile every bin/*.rb into build/bin and print how to run the editor from anywhere
 build:
 	@echo "spin build"
-	@$(SPINEL_RUN) build $(BUILD_LOG) "spin build failed" -- spin build || { rm -f $(BUILD_BINS); exit 1; }
+	@$(SPINEL_RUN) build $(BUILD_LOG) "spin build failed" -- spin build -- $(RBS_FLAGS) || { rm -f $(BUILD_BINS); exit 1; }
 	@echo
 	@echo "Built $(CURDIR)/build/bin/carat"
 	@echo "To run it from anywhere, add an alias to your shell profile (~/.bashrc, ~/.zshrc, or ~/.config/fish/config.fish):"
@@ -385,8 +390,8 @@ test-one:
 	@case "$(T)" in test/smoke_*) $(MAKE) --no-print-directory build ;; esac
 	@mkdir -p $(ONE_DIR)
 	@rm -f $(ONE_BIN)
-	@echo "spinel $(T) $(DEV_FLAGS) -o $(ONE_BIN)"
-	@$(SPINEL_RUN) test-one $(ONE_BIN).log "$(T) did not compile" -- spinel $$(spin flags) $(T) $(DEV_FLAGS) -o $(ONE_BIN)
+	@echo "spinel $(T) $(DEV_FLAGS) $(RBS_FLAGS) -o $(ONE_BIN)"
+	@$(SPINEL_RUN) test-one $(ONE_BIN).log "$(T) did not compile" -- spinel $$(spin flags) $(T) $(DEV_FLAGS) $(RBS_FLAGS) -o $(ONE_BIN)
 	sh tools/run_tests.sh $(ONE_BIN) $(T)
 
 ## lint: compile and run only the lint test program (make test-one T=test/lint.rb)
@@ -412,7 +417,7 @@ diagnose:
 	for root in bin/*.rb $(TEST_RUNNER); do \
 	  echo "== $$root"; \
 	  SPINEL=$(CURDIR)/tools/spinel_warnings.sh SPINEL_WARNINGS_LOG=$(abspath $(DIAGNOSE_LOG)) \
-	    spinel-doctor --quiet --skip $(DIAGNOSE_SKIP) "$$root" -- $$(spin flags) -O $(TEST_OPT) || status=1; \
+	    spinel-doctor --quiet --skip $(DIAGNOSE_SKIP) "$$root" -- $$(spin flags) -O $(TEST_OPT) $(RBS_FLAGS) || status=1; \
 	done; \
 	$(SPINEL_WARNINGS) diagnose $(DIAGNOSE_LOG) || status=1; \
 	exit $$status
@@ -422,17 +427,17 @@ diagnose-one:
 	@case "$(T)" in *.rb) ;; *) echo "usage: make diagnose-one T=path/NAME.rb" >&2; exit 2 ;; esac
 	@mkdir -p $(dir $(DIAGNOSE_LOG))
 	@: > $(DIAGNOSE_LOG); \
-	echo "spinel-doctor --quiet --skip $(DIAGNOSE_SKIP) $(T) -- -O $(TEST_OPT)"; \
+	echo "spinel-doctor --quiet --skip $(DIAGNOSE_SKIP) $(T) -- -O $(TEST_OPT) $(RBS_FLAGS)"; \
 	SPINEL=$(CURDIR)/tools/spinel_warnings.sh SPINEL_WARNINGS_LOG=$(abspath $(DIAGNOSE_LOG)) \
-	  spinel-doctor --quiet --skip $(DIAGNOSE_SKIP) "$(T)" -- $$(spin flags) -O $(TEST_OPT); \
+	  spinel-doctor --quiet --skip $(DIAGNOSE_SKIP) "$(T)" -- $$(spin flags) -O $(TEST_OPT) $(RBS_FLAGS); \
 	status=$$?; $(SPINEL_WARNINGS) diagnose-one $(DIAGNOSE_LOG) || status=1; \
 	exit $$status
 
 ## bench: build the key benchmark bench/keys.rb into build/bench and run its scenarios (all, or SCENARIOS="lh j"): time per key for handling and rendering, the slowest key, bytes written, the collector's share, and allocations per key, pinned to one core when taskset exists
 bench:
 	@mkdir -p $(dir $(BENCH_KEYS))
-	@echo "spinel bench/keys.rb -o $(BENCH_KEYS)"
-	@$(SPINEL_RUN) bench $(BENCH_KEYS).log "bench/keys.rb did not compile" -- spinel $$(spin flags) bench/keys.rb -o $(BENCH_KEYS)
+	@echo "spinel bench/keys.rb $(RBS_FLAGS) -o $(BENCH_KEYS)"
+	@$(SPINEL_RUN) bench $(BENCH_KEYS).log "bench/keys.rb did not compile" -- spinel $$(spin flags) bench/keys.rb $(RBS_FLAGS) -o $(BENCH_KEYS)
 	BENCH_BIN=$(BENCH_KEYS) sh bench/run.sh $(SCENARIOS)
 
 ## bench-budget: build the key benchmark with the development flags into build/bench/keys-budget (allocations are the same at -O 0 as at -O 2) and fail when one key of the cursor scenario (lh) allocates ALLOC_BUDGET objects or more (default 24) or one key of the float, finder, palette, grep, reading, or cmdline-tab scenario allocates its maximum of SCENARIO_BUDGETS or more (default lh-float:34 finder:384 palette:450 grep:1100 reading:35 cmdline-tab:128, each under twice its figure but the finder's, at 20 and 120 keys), since a grep key takes milliseconds; the time of the grep scenario over 150,000 lines has no budget, since machines differ, and make metrics records it; CI runs it
@@ -470,14 +475,15 @@ widen-origins:
 ## types: print the signatures Spinel inferred for the editor, marking where inference widened to untyped
 types:
 	@mkdir -p $(dir $(TYPES_RBS))
-	@$(SPINEL_RUN) types $(TYPES_RBS).log "bin/carat.rb did not compile" -- spinel $$(spin flags) bin/carat.rb --emit-rbs -o $(TYPES_RBS) > /dev/null
+	@$(SPINEL_RUN) types $(TYPES_RBS).log "bin/carat.rb did not compile" -- spinel $$(spin flags) bin/carat.rb --emit-rbs $(RBS_FLAGS) -o $(TYPES_RBS) > /dev/null
 	@cat $(TYPES_RBS)
 
 ## gen-config: regenerate carat/domain/default_config.rb and carat/plugins/registry.rb from config/
 gen-config:
 	@mkdir -p $(dir $(GEN_CONFIG_LOG))
-	@echo "spin run carat-gen-config"
-	@$(SPINEL_RUN) gen-config $(GEN_CONFIG_LOG) "spin run carat-gen-config failed" -- spin run carat-gen-config || { rm -f $(GEN_CONFIG_BIN); exit 1; }
+	@echo "spin build carat-gen-config, then run it"
+	@$(SPINEL_RUN) gen-config $(GEN_CONFIG_LOG) "spin build carat-gen-config failed" -- spin build carat-gen-config -- $(RBS_FLAGS) || { rm -f $(GEN_CONFIG_BIN); exit 1; }
+	@$(GEN_CONFIG_BIN)
 
 ## config-current: run gen-config and fail when it changed the config mirror or the plugin registry, which were then stale
 config-current:

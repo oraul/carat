@@ -441,7 +441,7 @@ group_targets() {
     same "docs/spinel-notes.md names $v" 1 "$([ "$(grep -c "$v" docs/spinel-notes.md)" -gt 0 ] && echo 1 || echo 0)"
     same "docs/conventions.md names $v" 1 "$([ "$(grep -c "$v" docs/conventions.md)" -gt 0 ] && echo 1 || echo 0)"
   done
-  same "the notes say a build fails on a widened slot in the scope" 1 "$([ "$(grep -c 'widened slot.* in the widening scope' docs/spinel-notes.md)" -gt 0 ] && echo 1 || echo 0)"
+  same "the notes say a build fails on a widened slot in the scope" 1 "$([ "$(grep -c 'widened slot.*widening scope' docs/spinel-notes.md)" -gt 0 ] && echo 1 || echo 0)"
 }
 
 groups=${*:-widen strict targets}
