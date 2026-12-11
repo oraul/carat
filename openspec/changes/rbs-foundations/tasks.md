@@ -54,3 +54,8 @@
 ## 7. The findings of the review, round 1.2
 
 - [x] 7.1 build-baseline runs rm -rf on BASELINE_DIR unchecked, so an empty or wide value deletes the checkout (finding: build-baseline runs rm -rf on BASELINE_DIR unchecked, so an empty or wide value deletes the checkout) [review] (test: sh tools/build_baseline_test.sh refusals)
+
+## 8. The findings of the review, round 1.3
+
+- [ ] 8.1 build-baseline accepts DIR=build, DIR=tmp, or DIR=tmp/.toolchain and removes it (finding: build-baseline accepts DIR=build, DIR=tmp, or DIR=tmp/.toolchain and removes it) [review] (test: sh tools/build_baseline_test.sh bare-dirs)
+- [ ] 8.2 spinel-notes says Testing#table holds the row in @row, the code holds it in @table_row (finding: spinel-notes says Testing#table holds the row in @row, the code holds it in @table_row) [review] (test: sh tools/rbs_review_test.sh notes-row)
