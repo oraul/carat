@@ -1390,6 +1390,7 @@ Rules: docs/conventions.md Testing.
 - `test/editor_git_panel_notes.rb`
 - `test/plugins_void_answers.rb`
 - `test/plugins_syntax_activate.rb`
+- `test/editor_finder_wide.rb`
 
 ### Language service tests
 

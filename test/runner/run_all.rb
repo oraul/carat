@@ -238,6 +238,7 @@ require_relative "../editor_finder_preview_cut"
 require_relative "../editor_finder_rows"
 require_relative "../editor_finder_step_cells"
 require_relative "../editor_finder_thirds"
+require_relative "../editor_finder_wide"
 require_relative "../editor_git_panel_notes"
 require_relative "../editor_grep_cut"
 require_relative "../editor_grep_number_code"
@@ -642,6 +643,7 @@ when "editor_finder_preview_cut" then EditorFinderPreviewCutTest.main
 when "editor_finder_rows" then EditorFinderRowsTest.main
 when "editor_finder_step_cells" then EditorFinderStepCellsTest.main
 when "editor_finder_thirds" then EditorFinderThirdsTest.main
+when "editor_finder_wide" then EditorFinderWideTest.main
 when "editor_git_panel_notes" then EditorGitPanelNotesTest.main
 when "editor_grep_cut" then EditorGrepCutTest.main
 when "editor_grep_number_code" then EditorGrepNumberCodeTest.main

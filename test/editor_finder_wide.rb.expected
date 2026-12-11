@@ -1,0 +1,43 @@
+ok   At 120 by 36 the frame spans columns 1 to 117 with the joint on 40
+ok   At 120 by 36 the rows are 2 to 31, 27 list rows, the step on 118 and row 32
+FAIL At 160 by 48 the frame spans columns 1 to 157 with the joint on 72: expected [1, 68, 73, 2, 44, 72, 82, 158], got [10, 44, 58, 2, 44, 57, 88, 149]
+FAIL At 160 by 48 the rows are 2 to 43, 39 list rows, the step on 158 and row 44: expected [39, "rows 3-44 cols 2-158", "╭", "╰"], got [39, "rows 3-44 cols 11-149", " ", " "]
+FAIL At 200 by 50 the frame spans columns 1 to 197 with the joint on 98: expected [1, 94, 99, 2, 46, 98, 96, 198], got [30, 44, 78, 2, 46, 77, 88, 169]
+FAIL At 200 by 50 the rows are 2 to 45, 41 list rows, the step on 198 and row 46: expected [41, "rows 3-46 cols 2-198", "╭", "╰"], got [41, "rows 3-46 cols 31-169", " ", " "]
+ok   With a 50-cell path the joint stays on 40 at 120
+FAIL With a 50-cell path the joint is on 56 at 160 and the preview's text runs 60 to 155: expected [1, 52, 57, 2, 44, 56, 98, 158], got [10, 44, 58, 2, 44, 57, 88, 149]
+FAIL With a 50-cell path the joint is on 56 at 200 and the preview's text runs 60 to 195: expected [1, 52, 57, 2, 46, 56, 138, 198], got [30, 44, 78, 2, 46, 77, 88, 169]
+ok   With a 20-cell path the joint is on 40 at 120
+FAIL With a 20-cell path the joint is on 40 at 160 and the preview's text runs 44 to 155: expected [1, 36, 41, 2, 44, 40, 114, 158], got [10, 44, 58, 2, 44, 57, 88, 149]
+FAIL With a 20-cell path the joint is on 40 at 200 and the preview's text runs 44 to 195: expected [1, 36, 41, 2, 46, 40, 154, 198], got [30, 44, 78, 2, 46, 77, 88, 169]
+ok   At 100 by 30 the joint is on 40 and the preview's text runs 44 to 95
+ok   At 80 by 24 the list is alone, 15 rows, the step on 78 and row 20
+FAIL At 16 colors the frame ends on column 158 and the joint stays on 72: expected [[1, 68, 73, 2, 45, 72, 83, 159], "none"], got [[10, 44, 58, 2, 45, 57, 89, 150], "none"]
+FAIL Under NO_COLOR the frame ends on column 158 and the joint stays on 72: expected [[1, 68, 73, 2, 45, 72, 83, 159], "none"], got [[10, 44, 58, 2, 45, 57, 89, 150], "none"]
+ok   <Space>fgneedle has the finder's boxes at 120
+FAIL <Space>fgneedle has its joint at 160: expected [1, 68, 73, 2, 44, 72, 82, 158], got [10, 44, 58, 2, 44, 57, 88, 149]
+FAIL <Space>fgneedle has its joint at 200: expected [1, 94, 99, 2, 46, 98, 96, 198], got [30, 44, 78, 2, 46, 77, 88, 169]
+ok   <Space>fb has the finder's boxes at 120
+FAIL <Space>fb has its joint at 160: expected [1, 36, 41, 2, 44, 40, 114, 158], got [10, 44, 58, 2, 44, 57, 88, 149]
+FAIL <Space>fb has its joint at 200: expected [1, 36, 41, 2, 46, 40, 154, 198], got [30, 44, 78, 2, 46, 77, 88, 169]
+ok   typing a leaves the boxes as they were
+ok   typing l leaves the boxes as they were
+ok   typing p leaves the boxes as they were
+ok   typing <BS><BS><BS> leaves the boxes as they were
+ok   typing z leaves the boxes as they were
+ok   typing z leaves the boxes as they were
+ok   typing z leaves the boxes as they were
+ok   typing <BS><BS><BS> leaves the boxes as they were
+ok   typing q leaves the boxes as they were
+ok   typing q leaves the boxes as they were
+ok   typing <BS><BS> leaves the boxes as they were
+ok   typing n in grep leaves the boxes as they were
+ok   typing e in grep leaves the boxes as they were
+ok   typing e in grep leaves the boxes as they were
+ok   typing d in grep leaves the boxes as they were
+ok   typing z in grep leaves the boxes as they were
+FAIL A resize from 160 to 200 moves the joint from 72 to 98: expected [1, 94, 99, 2, 46, 98, 96, 198], got [30, 44, 78, 2, 46, 77, 88, 169]
+ok   At 120 the path is cut from the left on 5 to 38
+FAIL At 160 the path is cut from the left on 5 to 70: expected "…dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd.rb", got "     │ ▎ …dddddddddddddddddddddddddddddddddddddd.rb │             "
+FAIL At 200 the 92-cell path shows whole on 5 to 96: expected "lib/zlong/ddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd.rb", got "                         │ ▎ …dddddddddddddddddddddddddddddddddddddd.rb │                   "
+editor_finder_wide: 25 passed, 17 failed
