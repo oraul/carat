@@ -5,7 +5,7 @@
 # figures the design records, and the values of the directory and the edited
 # file it refuses.
 # Usage: sh tools/build_baseline_test.sh [GROUP...]   with no group, every group runs;
-# groups: rows compiles target design refusals
+# groups: rows compiles target design refusals bare-dirs
 # Run from the repository root.
 set -u
 here=$(cd "$(dirname "$0")" && pwd)
@@ -341,7 +341,28 @@ group_refusals() {
   done
 }
 
-groups=${*:-rows compiles target design refusals}
+# group_bare_dirs: run refuses a DIR that is the build/ or tmp/ directory
+# itself, with or without a trailing slash or a . component, and one of the
+# hidden directories under tmp/ (the toolchain, the Spinel checkout, the
+# worktrees of the deliveries), since it empties DIR and so would remove what
+# every delivery shares; a directory strictly below build/ or tmp/ still runs
+# (group refusals).
+group_bare_dirs() {
+  [ -f "$script" ] || { echo "fail: tools/build_baseline.sh does not exist"; fail=1; return; }
+  stub_toolchain
+  edit=carat/domain/buffer.rb
+  refuse "DIR build" "build" "$edit"
+  refuse "DIR build/" "build/" "$edit"
+  refuse "DIR ./build/." "./build/." "$edit"
+  refuse "DIR tmp" "tmp" "$edit"
+  refuse "DIR tmp/" "tmp/" "$edit"
+  refuse "DIR tmp/.toolchain" "tmp/.toolchain" "$edit"
+  refuse "DIR tmp/.toolchain/bin" "tmp/.toolchain/bin" "$edit"
+  refuse "DIR tmp/.spinel" "tmp/.spinel" "$edit"
+  refuse "DIR tmp/.deliver-other" "tmp/.deliver-other" "$edit"
+}
+
+groups=${*:-rows compiles target design refusals bare-dirs}
 for g in $groups; do
   case $g in
     rows) group_rows ;;
@@ -349,6 +370,7 @@ for g in $groups; do
     target) group_target ;;
     design) group_design ;;
     refusals) group_refusals ;;
+    bare-dirs) group_bare_dirs ;;
     *) echo "unknown group: $g"; exit 2 ;;
   esac
 done

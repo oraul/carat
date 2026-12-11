@@ -2076,6 +2076,7 @@ expect "build baseline: the compiles group passes" 0 "^ok   build baseline: comp
 expect "build baseline: the target group passes" 0 "^ok   build baseline: target$" sh -c 'cd "$1" && sh tools/build_baseline_test.sh target' _ "$here/.."
 expect "build baseline: the design group passes" 0 "^ok   build baseline: design$" sh -c 'cd "$1" && sh tools/build_baseline_test.sh design' _ "$here/.."
 expect "build baseline: the refusals group passes" 0 "^ok   build baseline: refusals$" sh "$here/build_baseline_test.sh" refusals
+expect "build baseline: the bare-dirs group passes" 0 "^ok   build baseline: bare-dirs$" sh "$here/build_baseline_test.sh" bare-dirs
 
 # The widening origins (tools/widen_origins.sh and its test,
 # tools/widen_origins_test.sh): an unknown group is refused, and the count
