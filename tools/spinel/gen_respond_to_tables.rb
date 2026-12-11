@@ -22,6 +22,8 @@
 # Numeric, Range, Enumerator, Exception, and the class-side tables of
 # src/core_singleton_methods.inc and src/builtin_method_tables.inc) and
 # reads none from lib/sp_poly_cold.c but the Exception arm's if-chain.
+# At 5d4a2888 neither of Spinel's two script files changed, and the header
+# stayed as it was: the generator of 5d4a2888, which is the one of d6d4a5f0, unchanged.
 # A Spinel bump whose generator changes ports the change here in the
 # same pull request.
 module GenRespondToTables
