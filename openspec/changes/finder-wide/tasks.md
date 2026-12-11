@@ -7,7 +7,7 @@
 ## 2. The wrap
 
 - [x] 2.1 FloatOptions gains a wrap field and the host's float painter wraps a line longer than the text room on further rows, each with a faint ↪ in the mark column after the hang, the plugin API's minor one above main's [sprint 2] (test: make test-one T=test/adapters_float_painter.rb)
-- [ ] 2.2 The finder's and grep's preview floats open with wrap, so no preview row ends in … and the grep preview's centring counts rows [sprint 2] (test: make test-one T=test/editor_finder_preview_wrap.rb)
+- [x] 2.2 The finder's and grep's preview floats open with wrap, so no preview row ends in … and the grep preview's centring counts rows [sprint 2] (test: make test-one T=test/editor_finder_preview_wrap.rb)
 
 ## 3. The paging keys
 
