@@ -129,6 +129,13 @@ ANALYSIS_MS     ?= 45000
 BASELINE_EDIT  ?= carat/domain/buffer.rb
 BASELINE_DIR   ?= build/baseline
 BASELINE_FLAGS  = $(DEV_FLAGS) --warn-widen
+# Where the widened slots start (tools/widen_origins.sh): make widen-origins
+# compiles the root of T (default bin/carat.rb) to C with --warn-widen into
+# WIDEN_DIR and prints the WIDEN_TOP files and origins with most slots.
+WIDEN_ROOT  ?= bin/carat.rb
+WIDEN_TOP   ?= 15
+WIDEN_DIR   ?= build/widen
+WIDEN_FLAGS  = -c -O $(TEST_OPT) --warn-widen
 # Prints one line from the phase report of a development build: the
 # analysis time, the units of C, how many missed the cache and were
 # compiled, and the C compile's wall time, so a log shows how much of the
@@ -442,6 +449,10 @@ analysis-budget:
 build-baseline:
 	sh tools/build_baseline.sh run $(if $(T),$(T),test/editor_motions.rb) $(TEST_RUNNER) $(BASELINE_EDIT) $(BASELINE_DIR) $(BASELINE_FLAGS)
 
+## widen-origins: compile the root T (default bin/carat.rb; the test runner or a test program too) to C with --warn-widen into build/widen and print the slots it widened to untyped, by the side of the origin and of the file (test and its helpers against carat's own code), and the WIDEN_TOP (default 15) files and origins with most slots; it takes one compile
+widen-origins:
+	sh tools/widen_origins.sh run $(if $(T),$(T),$(WIDEN_ROOT)) $(WIDEN_TOP) $(WIDEN_DIR) $(WIDEN_FLAGS)
+
 ## types: print the signatures Spinel inferred for the editor, marking where inference widened to untyped
 types:
 	@mkdir -p $(dir $(TYPES_RBS))
@@ -544,6 +555,6 @@ help:
 	@echo "Carat targets:"
 	@grep -E '^## [a-z-]+:' $(MAKEFILE_LIST) | sed -E 's/^## ([a-z-]+): (.*)/  \1\t\2/' | expand -t 16
 	@echo
-	@echo "Variables: SPINEL_SRC=$(SPINEL_SRC)  SPINEL_REPO=$(SPINEL_REPO)  SPINEL_REF=$(SPINEL_REF)  PREFIX=$(PREFIX)  FILE=$(FILE)  T=$(T)  TEST_OPT=$(TEST_OPT)  SPINEL_CACHE_DIR=$(SPINEL_CACHE_DIR)  CARAT_BIN=$(CARAT_BIN)  TESTS=$(TESTS)  ALLOC_BUDGET=$(ALLOC_BUDGET)  SCENARIO_BUDGETS=\"$(SCENARIO_BUDGETS)\"  SCENARIOS=\"$(SCENARIOS)\"  ANALYSIS_ROOTS=\"$(ANALYSIS_ROOTS)\"  ANALYSIS_ROUNDS=$(ANALYSIS_ROUNDS)  ANALYSIS_MS=$(ANALYSIS_MS)  BASELINE_EDIT=$(BASELINE_EDIT)  BASE_METRICS=$(BASE_METRICS)  TIME_TOLERANCE=$(TIME_TOLERANCE)  S=$(S)  NAME=$(NAME)  GROUP=\"$(GROUP)\"  DIR=$(DIR)  ACTION=$(ACTION)  SPEC=\"$(SPEC)\""
+	@echo "Variables: SPINEL_SRC=$(SPINEL_SRC)  SPINEL_REPO=$(SPINEL_REPO)  SPINEL_REF=$(SPINEL_REF)  PREFIX=$(PREFIX)  FILE=$(FILE)  T=$(T)  TEST_OPT=$(TEST_OPT)  SPINEL_CACHE_DIR=$(SPINEL_CACHE_DIR)  CARAT_BIN=$(CARAT_BIN)  TESTS=$(TESTS)  ALLOC_BUDGET=$(ALLOC_BUDGET)  SCENARIO_BUDGETS=\"$(SCENARIO_BUDGETS)\"  SCENARIOS=\"$(SCENARIOS)\"  ANALYSIS_ROOTS=\"$(ANALYSIS_ROOTS)\"  ANALYSIS_ROUNDS=$(ANALYSIS_ROUNDS)  ANALYSIS_MS=$(ANALYSIS_MS)  BASELINE_EDIT=$(BASELINE_EDIT)  WIDEN_TOP=$(WIDEN_TOP)  BASE_METRICS=$(BASE_METRICS)  TIME_TOLERANCE=$(TIME_TOLERANCE)  S=$(S)  NAME=$(NAME)  GROUP=\"$(GROUP)\"  DIR=$(DIR)  ACTION=$(ACTION)  SPEC=\"$(SPEC)\""
 
-.PHONY: toolchain spinel-header toolchain-clean spinel-rev doctor no-cruby build dev-build run install pack clean test test-build test-run test-one lint snapshots diagnose diagnose-one bench bench-budget metrics metrics-compare analysis-budget build-baseline profile types gen-config config-current generators-check tools-test docs-lint gates stages check-stage check new-use-case new-action new-ex-command new-test new-plugin spec-list spec-validate spec-update help
+.PHONY: toolchain spinel-header toolchain-clean spinel-rev doctor no-cruby build dev-build run install pack clean test test-build test-run test-one lint snapshots diagnose diagnose-one bench bench-budget metrics metrics-compare analysis-budget build-baseline widen-origins profile types gen-config config-current generators-check tools-test docs-lint gates stages check-stage check new-use-case new-action new-ex-command new-test new-plugin spec-list spec-validate spec-update help
