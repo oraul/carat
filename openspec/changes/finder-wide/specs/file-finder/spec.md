@@ -254,3 +254,26 @@ In the finder's prompt, in the file, grep, buffer, and recent pickers, `<C-d>` S
 #### Scenario: Grep and the other pickers page
 - **WHEN** the grep picker lists 60 hits, or the buffer picker or the recent picker lists 40 files, and the user presses `<C-d>` at 120 by 36
 - **THEN** the highlight moves 13 matches, a grep preview's bar standing on the hit's line, and a third key stops on the last match on row 30
+
+### Requirement: The paging keys are the finder's prompt's alone and show in the border
+`<C-d>` and `<C-u>` SHALL be bound to the finder's actions `plugin.finder.page_down` and `plugin.finder.page_up` only while a picker's prompt is open, as two entries of the keys the picker's prompt takes, so `:` and the palette keep `<C-u>` as `cmdline.delete_line` before the finder opens and after it closes; in the finder `<C-w>` deletes the query a word at a time and `<BS>` a character. The picker SHALL show `^d ^u page` in a border, dim as the list's keys: with a preview in the preview's bottom border from the joint plus 2, the list's keys staying on columns 3 to 37 and the tee on the joint; with no preview after the list's keys, 2 cells apart, from 64 columns, where the whole line (47 cells from column 3) fits; on a narrower screen the page keys SHALL drop first and the list's keys stay as they are. A resize SHALL move the keys between the two borders, and every picker (files, grep, buffers, recent) SHALL show them.
+
+#### Scenario: The command line keeps Ctrl-U as delete line
+- **WHEN** the user types `:abc<C-u>` with the finder never opened, and again after it opened and closed
+- **THEN** the command line is empty each time
+
+#### Scenario: The page keys sit in the preview's bottom border
+- **WHEN** the finder opens at 120 by 36, 160 by 48, and 200 by 50 over a project whose widest path is 92 cells
+- **THEN** the bottom border reads the list's keys on columns 3 to 37, `┴` on the joint 40, 72, and 98, and `^d ^u page` from the joint plus 2, dim
+
+#### Scenario: The page keys follow the list's keys with no preview
+- **WHEN** the finder opens at 80 by 24, and at 64 by 24
+- **THEN** the bottom border reads `⏎ open  ^s split  ^v vsplit  ^t tab  ^d ^u page` on columns 3 to 49
+
+#### Scenario: Narrow screens drop the page keys first
+- **WHEN** the finder opens at 63 by 24
+- **THEN** the bottom border holds the list's keys alone
+
+#### Scenario: Every picker shows the page keys and a resize moves them
+- **WHEN** the grep, buffer, or recent picker opens at 120 by 36, or the finder resizes from 120 by 36 to 80 by 24 and back
+- **THEN** the page keys stand in the preview's border at 120 and in the list's border at 80

@@ -83,6 +83,12 @@ module Carat
         NOTHING_TO_RESUME = "No search to resume"
         HINT = "Type to search the files' lines"
         FOOTER = "⏎ open  ^s split  ^v vsplit  ^t tab"
+        # The paging keys: in the preview's bottom border where there is a
+        # preview, else after the list's keys, 2 cells apart, from this
+        # many columns, where the whole line fits; narrower, they drop first.
+        PAGE_KEYS = "^d ^u page"
+        FOOTER_PAGED = "⏎ open  ^s split  ^v vsplit  ^t tab  ^d ^u page"
+        PAGE_COLUMNS = 64
         KEYS = [
           "keymap.cmdline <C-n> plugin.finder.next",
           "keymap.cmdline <Down> plugin.finder.next",
@@ -120,6 +126,8 @@ module Carat
         # @rbs @list_float: Integer
         # @rbs @prompt_float: Integer
         # @rbs @footer_float: Integer
+        # @rbs @footer_text: String
+        # @rbs @page_float: Integer
         # @rbs @preview_float: Integer
         # @rbs @list_box: Integer
         # @rbs @preview_box: Integer
@@ -161,6 +169,8 @@ module Carat
           @list_float = 0
           @prompt_float = 0
           @footer_float = 0
+          @footer_text = ""
+          @page_float = 0
           @preview_float = 0
           @list_box = -1
           @preview_box = -1
@@ -584,6 +594,7 @@ module Carat
         def close_preview(host)
           host.close_float(@preview_float) if @preview_float != 0
           @preview_float = 0
+          @page_float = 0
           @preview_line = -1
         end
 
@@ -631,7 +642,7 @@ module Carat
           rows.insert(0, PROMPT + @query)
           @list_float = show_float(host, @list_float, @list_box == list_box, list, rows)
           attach_prompt(host)
-          attach_footer(host)
+          attach_footer(host, preview ? FOOTER : (cols >= PAGE_COLUMNS ? FOOTER_PAGED : FOOTER))
           style_list(host, rows, body)
           @list_box = list_box
           unless preview
@@ -645,6 +656,7 @@ module Carat
           line = grep? && !empty ? @index.line_at(@matches[@selected]) : -1
           return if line >= 0 && @preview_float != 0 && @preview_box == preview_box && @preview_line == line
           @preview_float = show_float(host, @preview_float, @preview_box == preview_box, shown, preview_lines(host, height, shown.width.to_i - MARK.length))
+          attach_page_keys(host)
           style_preview(host)
           @preview_box = preview_box
           @preview_line = line
@@ -693,11 +705,22 @@ module Carat
         end
 
         # Gives the list float the keys of the picker in its bottom border,
-        # asked once for each float, as the prompt is.
+        # asked once for each float and text (the paging keys join the text
+        # where there is no preview), as the prompt is.
+        #: (Carat::PluginApi::Host, String) -> void
+        def attach_footer(host, text)
+          return if @list_float == 0 || (@footer_float == @list_float && @footer_text == text)
+          return unless host.set_float_footer(@list_float, text).ok
+          @footer_float = @list_float
+          @footer_text = text
+        end
+
+        # Gives the preview float the paging keys in its bottom border, at
+        # the joint plus 2, asked once for each float.
         #: (Carat::PluginApi::Host) -> void
-        def attach_footer(host)
-          return if @list_float == 0 || @footer_float == @list_float
-          @footer_float = @list_float if host.set_float_footer(@list_float, FOOTER).ok
+        def attach_page_keys(host)
+          return if @preview_float == 0 || @page_float == @preview_float
+          @page_float = @preview_float if host.set_float_footer(@preview_float, PAGE_KEYS).ok
         end
 
         # The list float's title word for the source.
