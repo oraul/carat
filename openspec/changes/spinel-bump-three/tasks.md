@@ -1,0 +1,23 @@
+# Tasks
+
+## 1. The pin
+
+- [ ] 1.1 Pin SPINEL_REF at 5d4a28885c4a22bf633db91e758fa282afafa9c6, the newest commit of Spinel's default branch, and move the pin test and its tools_test rows to the new and old pins [sprint 1] (test: sh tools/spinel_pin_test.sh pin)
+- [ ] 1.2 Confirm at the new pin that Spinel's header generator is unchanged, so make spinel-header leaves the vendored header as it is, and say so in the comment of the ported generator [sprint 1] (test: sh tools/spinel_pin_test.sh header)
+- [ ] 1.3 Record the test-build and diagnose seconds at the new pin beside d6d4a5f0's in the compile-time note of docs/spinel-notes.md [sprint 1] (test: sh tools/spinel_pin_test.sh timing)
+- [ ] 1.4 Record the SP_TIMING phase figures and the size of the generated C at d6d4a5f0 and at the new pin, for one editor test and for the runner, cold and with a warm cache, as the baseline of the build-time sprint [sprint 1] (test: sh tools/spinel_pin_test.sh baseline)
+
+## 2. The notes and the concurrency facts
+
+- [ ] 2.1 Recheck the dated facts of docs/spinel-notes.md at the new pin [sprint 2] (test: sh tools/spinel_pin_test.sh facts)
+- [ ] 2.2 Recheck the open notes of docs/spinel-notes.md at the new pin, and name each pitfall that is gone with its workaround for theme 3 [sprint 2] (test: sh tools/spinel_pin_test.sh open-notes)
+- [ ] 2.3 Leave no note citing d6d4a5f0 as the pin [sprint 2] (test: sh tools/spinel_pin_test.sh pin-cites)
+- [ ] 2.4 Confirm the concurrency facts of docs/architecture.md at the new pin and move the commit its lines name [sprint 2] (test: sh tools/spinel_pin_test.sh concurrency)
+
+## 3. The workarounds
+
+- [ ] 3.1 Judge every workaround the notes name at the new pin with a probe and list each removal and each kept workaround in this change's design [sprint 3] (test: sh tools/spinel_pin_test.sh workarounds)
+
+## 4. The new Spinel support
+
+- [ ] 4.1 Confirm each support the request names at the new pin with a reduced probe and record the probes and what they printed in this change's design [sprint 4] (test: sh tools/spinel_pin_test.sh support-probes)
