@@ -47,4 +47,4 @@
 - [x] 6.3 make install and make pack compile through spin with no RBS_FLAGS (finding: make install and make pack compile through spin with no RBS_FLAGS) [review] (test: sh tools/rbs_review_test.sh release)
 - [x] 6.4 The comment of copy_tree is garbled (finding: The comment of copy_tree is garbled) [review] (test: sh tools/rbs_review_test.sh copy-comment)
 - [x] 6.5 The comment of cat_all promises standard input that it never reads (finding: The comment of cat_all promises standard input that it never reads) [review] (test: sh tools/rbs_review_test.sh cat-comment)
-- [ ] 6.6 The groups target and design of tools/build_baseline_test.sh fail since task 5.8 repeats the command and the table of the baseline [sprint 5] (test: sh tools/rbs_review_test.sh baseline)
+- [x] 6.6 The groups target and design of tools/build_baseline_test.sh fail since task 5.8 repeats the command and the table of the baseline [sprint 5] (test: sh tools/rbs_review_test.sh baseline)
