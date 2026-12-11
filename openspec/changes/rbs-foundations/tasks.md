@@ -50,3 +50,7 @@
 - [x] 6.6 The groups target and design of tools/build_baseline_test.sh fail since task 5.8 repeats the command and the table of the baseline [sprint 5] (test: sh tools/rbs_review_test.sh baseline)
 - [x] 6.7 Three reasons on the ivar pins of the gateway, its session, and the completion client run a comment line past 80 columns [sprint 4] (test: sh tools/rbs_review_test.sh gateway-pins)
 - [x] 6.8 Five comment lines of the guard's classify run past 76 columns [sprint 3] (test: sh tools/rbs_review_test.sh guard-wrap)
+
+## 7. The findings of the review, round 1.2
+
+- [ ] 7.1 build-baseline runs rm -rf on BASELINE_DIR unchecked, so an empty or wide value deletes the checkout (finding: build-baseline runs rm -rf on BASELINE_DIR unchecked, so an empty or wide value deletes the checkout) [review] (test: sh tools/build_baseline_test.sh refusals)
