@@ -5,7 +5,7 @@
 # compile that makes them, the target and its documents, and the figures
 # the design records.
 # Usage: sh tools/widen_origins_test.sh [GROUP...]   with no group, every group runs;
-# groups: count target design
+# groups: count target design queue
 # Run from the repository root.
 set -u
 here=$(cd "$(dirname "$0")" && pwd)
@@ -288,12 +288,31 @@ group_design() {
   fi
 }
 
-groups=${*:-count target design}
+# group_queue: the order line of docs/queue-feature.md for the build-time
+# sprints (the decision "Build time") names the order of the remaining RBS
+# sprints the design records, word for word, and the file stays within the
+# feature lane's budget of 6976 bytes.
+group_queue() {
+  design=$(change_file design.md)
+  order=$(sed -n '/^## Widening origins$/,/^## /p' "$design" 2> /dev/null | sed -n 's/^Order of the remaining RBS sprints: \(.*\)\.$/\1/p')
+  same "the design states the order" 1 "$(printf '%s\n' "$order" | grep -c .)"
+  line=$(grep '^- Build time ' docs/queue-feature.md)
+  same "the queue has one build time line" 1 "$(printf '%s\n' "$line" | grep -c .)"
+  case $line in
+    *"$order"*) ;;
+    *) echo "fail: the build time line names the order of the design"; printf 'wanted: %s\n' "$order"; printf 'got:    %s\n' "$line"; fail=1 ;;
+  esac
+  same "the build time line says it is the measured order" 1 "$(printf '%s\n' "$line" | grep -c 'widening origins')"
+  same "the queue file is within its budget" 1 "$([ "$(wc -c < docs/queue-feature.md | tr -d ' ')" -le 6976 ] && echo 1 || echo 0)"
+}
+
+groups=${*:-count target design queue}
 for g in $groups; do
   case $g in
     count) group_count ;;
     target) group_target ;;
     design) group_design ;;
+    queue) group_queue ;;
     *) echo "unknown group: $g"; exit 2 ;;
   esac
 done
