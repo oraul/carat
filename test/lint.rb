@@ -266,6 +266,55 @@ module LintTest
     "public_class_method keeps nothing: Spinel drops an unnamed method with no warning, with or without it"
   end
 
+  # The type a line of carat/ code signs, "" when it signs none: what follows
+  # `#:` on a signature line or a trailing one of an attr_*, and what follows
+  # `# @rbs` on a pin or a parameter line. The reason of an untyped is a
+  # second `#` after it, which Spinel reads as an ordinary comment
+  # (docs/spinel-notes.md).
+  def self.signed_text(stripped)
+    return stripped[2, stripped.length].to_s if stripped.start_with?("#:")
+    return stripped[7, stripped.length].to_s if stripped.start_with?("# @rbs ")
+    if stripped.start_with?("attr_")
+      at = stripped.index(" #: ")
+      return at.nil? ? "" : stripped[at + 4, stripped.length].to_s
+    end
+    ""
+  end
+
+  # Whether a line signs an untyped: the word, in a type of its own, not the
+  # part of a longer name.
+  def self.signs_untyped?(stripped)
+    text = signed_text(stripped)
+    at = text.index("#")
+    type = at.nil? ? text : text[0, at].to_s
+    type.split(/[^A-Za-z_]+/).include?("untyped")
+  end
+
+  # Whether a line gives the untyped it signs a reason: a `#` after the type
+  # followed by a word.
+  def self.reasoned?(stripped)
+    text = signed_text(stripped)
+    at = text.index("#")
+    return false if at.nil?
+    !text[at + 1, text.length].to_s.strip.empty?
+  end
+
+  # Whether a line signs an untyped and gives its reason.
+  def self.untyped_reasoned?(line)
+    stripped = line.strip
+    signs_untyped?(stripped) && reasoned?(stripped)
+  end
+
+  # Why a line of carat/ code signs an untyped with no reason, or "": an
+  # untyped in a signature is genuinely mixed or typed, and says which in a
+  # short reason (docs/conventions.md).
+  def self.untyped_reason_problem(line)
+    stripped = line.strip
+    return "" unless signs_untyped?(stripped)
+    return "" if reasoned?(stripped)
+    "untyped in a signature has no reason: end the line with ` # why` (docs/conventions.md)"
+  end
+
   def self.source_files
     files = []
     files.concat(Dir.glob("carat.rb"))
