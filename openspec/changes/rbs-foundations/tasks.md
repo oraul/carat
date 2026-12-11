@@ -53,4 +53,4 @@
 
 ## 7. The findings of the review, round 1.2
 
-- [ ] 7.1 build-baseline runs rm -rf on BASELINE_DIR unchecked, so an empty or wide value deletes the checkout (finding: build-baseline runs rm -rf on BASELINE_DIR unchecked, so an empty or wide value deletes the checkout) [review] (test: sh tools/build_baseline_test.sh refusals)
+- [x] 7.1 build-baseline runs rm -rf on BASELINE_DIR unchecked, so an empty or wide value deletes the checkout (finding: build-baseline runs rm -rf on BASELINE_DIR unchecked, so an empty or wide value deletes the checkout) [review] (test: sh tools/build_baseline_test.sh refusals)
