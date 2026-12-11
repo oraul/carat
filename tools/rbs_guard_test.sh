@@ -7,7 +7,7 @@
 # outside it. Every build runs against a stub toolchain, with every output in
 # a temporary directory.
 # Usage: sh tools/rbs_guard_test.sh [GROUP...]   with no group, every group runs;
-# groups: widen
+# groups: widen strict
 # Run from the repository root.
 set -u
 here=$(cd "$(dirname "$0")" && pwd)
@@ -224,10 +224,166 @@ group_widen() {
   matches "without a scope check passes" '^status 0$' "$got"
 }
 
-groups=${*:-widen}
+# Three --strict-rbs errors of the forms Spinel prints (FILE:LINE:, a root's
+# call located at its line 0, and FILE: alone): the first inside the scope
+# carat/in/, the others outside it.
+S_IN='spinel: carat/in/a.rb:7: --strict-rbs: inline RBS annotation contradicted: parameter h of send is declared Hash[String, Integer] at carat/in/a.rb:2 but this call passes Hash[untyped, untyped]'
+S_OUT='spinel: carat/out/b.rb:9: --strict-rbs: return pin of B#c (declared Hash[String, untyped]) widened to untyped
+spinel: bin/carat.rb:0: --strict-rbs: inline RBS annotation contradicted: parameter m of g is declared Array[String] at carat/out/b.rb:3 but this call passes Array[untyped]'
+S_NOLINE='spinel: carat/out/d.rb: --strict-rbs: ivar pin @x on D (declared Integer) dropped: ancestor E pins it as String'
+
+# guard ARGS...: the command on the stubs, with the timing report on; its
+# output (standard output and error together) in $out and its status in $st.
+guard() {
+  out=$(env PATH="$tc/bin:$PATH" STUB_OUT="$tc/out" SP_TIMING=1 "$@" 2>&1)
+  st=$?
+}
+
+# compiles: how many times the stub spinel ran.
+compiles() {
+  if [ -f "$tc/out/args.log" ]; then wc -l < "$tc/out/args.log" | tr -d ' '; else echo 0; fi
+}
+
+# exists PATH: 1 when the file is there, else 0.
+exists() {
+  if [ -e "$1" ]; then echo 1; else echo 0; fi
+}
+
+# group_strict: Spinel refuses a compile that carries --strict-rbs and holds
+# an error, wherever it is, and writes nothing. An error located in the
+# strict scope fails the build; when every error is outside it the guard
+# compiles again without the flag, counts and prints them, and passes.
+group_strict() {
+  printf '%s\n' "$OUT" > "$work/out.log"
+  run="sh $script run lbl $tc/out/lbl.log"
+
+  # an error inside the scope fails, with one compile and no retry
+  reset
+  rm -f "$tc/out/lbl.bin"
+  printf '%s\n%s\n' "$S_IN" "$S_OUT" > "$tc/out/strict.txt"
+  # shellcheck disable=SC2086
+  guard env RBS_STRICT_SCOPE=carat/in/ $run "lbl did not compile" -- spinel a.rb --warn-widen --strict-rbs -o "$tc/out/lbl.bin"
+  same "a strict-rbs error inside the scope fails the build" 1 "$st"
+  matches "it prints the error" '^spinel: carat/in/a[.]rb:7: --strict-rbs: inline RBS annotation contradicted' "$out"
+  matches "it counts the failing ones" '^lbl: Spinel printed 1 warning' "$out"
+  matches "it counts those outside the scope" '^lbl: 0 widened slot[(]s[)] and 2 --strict-rbs error[(]s[)] outside the scope: counted, not failed' "$out"
+  same "it does not compile again" 1 "$(compiles)"
+  lacks "it does not blame the compile" 'lbl did not compile' "$out"
+  same "it leaves no binary" 0 "$(exists "$tc/out/lbl.bin")"
+
+  # every error outside the scope: the compile is made again without the flag
+  reset
+  rm -f "$tc/out/lbl.bin"
+  printf '%s\n%s\n' "$S_OUT" "$S_NOLINE" > "$tc/out/strict.txt"
+  # shellcheck disable=SC2086
+  guard env RBS_STRICT_SCOPE=carat/in/ $run "lbl did not compile" -- spinel a.rb --warn-widen --strict-rbs -o "$tc/out/lbl.bin"
+  same "strict-rbs errors outside the scope pass the build" 0 "$st"
+  matches "it says it compiles again" '^lbl: --strict-rbs refused the compile: 3 error[(]s[)] outside the scope, compiling again without it' "$out"
+  matches "it counts them" '^lbl: 0 widened slot[(]s[)] and 3 --strict-rbs error[(]s[)] outside the scope: counted, not failed' "$out"
+  same "it compiles twice, the second time without --strict-rbs" "a.rb --warn-widen --strict-rbs -o $tc/out/lbl.bin
+a.rb --warn-widen -o $tc/out/lbl.bin" "$(cat "$tc/out/args.log")"
+  same "the second compile wrote the binary" 1 "$(exists "$tc/out/lbl.bin")"
+  same "each error is printed once" 1 "$(printf '%s\n' "$out" | grep -c '^spinel: carat/out/b[.]rb:9: --strict-rbs')"
+  same "the log keeps the report of the second compile and the errors of the first" "1 3" "$(grep -c '^spinel-timing: phase=analysis ms' "$tc/out/lbl.log") $(grep -c -e '--strict-rbs:' "$tc/out/lbl.log")"
+
+  # a slot of --warn-widen inside the widening scope still fails after the retry
+  reset
+  printf '%s\n' "$S_OUT" > "$tc/out/strict.txt"
+  printf '%s\n' "$IN" > "$tc/out/stderr.txt"
+  # shellcheck disable=SC2086
+  guard env RBS_WIDEN_SCOPE=carat/in/ $run "lbl did not compile" -- spinel a.rb --warn-widen --strict-rbs -o "$tc/out/lbl.bin"
+  same "a widened slot inside its scope fails after the retry" 1 "$st"
+  matches "it names the slot" '^spinel: carat/in/a[.]rb:3:9: warning: parameter' "$out"
+
+  # an error located by its file alone, and one with no place at all
+  reset
+  printf '%s\n' "$S_NOLINE" > "$tc/out/strict.txt"
+  # shellcheck disable=SC2086
+  guard env RBS_STRICT_SCOPE=carat/out/ $run "lbl did not compile" -- spinel a.rb --strict-rbs -o "$tc/out/lbl.bin"
+  same "an error located by its file alone is in the scope of its directory" 1 "$st"
+  matches "it counts it as failing" '^lbl: Spinel printed 1 warning' "$out"
+  reset
+  printf 'spinel: --strict-rbs: the program contradicts a signature\n' > "$tc/out/strict.txt"
+  # shellcheck disable=SC2086
+  guard env RBS_STRICT_SCOPE=carat/in/ $run "lbl did not compile" -- spinel a.rb --strict-rbs -o "$tc/out/lbl.bin"
+  same "an error with no place is in no scope, so it fails" 1 "$st"
+  same "and is not compiled again" 1 "$(compiles)"
+
+  # a prefix is not a name
+  printf '%s\n' "$S_OUT" > "$tc/out/strict.txt"
+  # shellcheck disable=SC2086
+  guard env RBS_STRICT_SCOPE=carat/ou $run "lbl did not compile" -- spinel a.rb --strict-rbs -o "$tc/out/lbl.bin"
+  same "a directory without its slash is no prefix" 0 "$st"
+  # shellcheck disable=SC2086
+  guard env RBS_STRICT_SCOPE=carat/out/b.rb $run "lbl did not compile" -- spinel a.rb --strict-rbs -o "$tc/out/lbl.bin"
+  same "a file of the scope is in it" 1 "$st"
+
+  # a compile that fails for another reason fails as it did
+  reset
+  printf '3\n' > "$tc/out/status.txt"
+  # shellcheck disable=SC2086
+  guard $run "lbl did not compile" -- spinel a.rb --strict-rbs -o "$tc/out/lbl.bin"
+  same "a failed compile without a strict-rbs error fails" 1 "$st"
+  matches "it says which" '^lbl: lbl did not compile$' "$out"
+  same "and is not made again" 1 "$(compiles)"
+  printf '%s\n' "$S_OUT" > "$tc/out/strict.txt"
+  rm -f "$tc/out/args.log"
+  # shellcheck disable=SC2086
+  guard $run "lbl did not compile" -- spinel a.rb --strict-rbs -o "$tc/out/lbl.bin"
+  same "a second compile that fails fails the build" 1 "$st"
+  matches "and says which" '^lbl: lbl did not compile$' "$out"
+  same "after two compiles" 2 "$(compiles)"
+
+  # a command without the flag runs once
+  reset
+  printf '%s\n' "$IN" > "$tc/out/stderr.txt"
+  # shellcheck disable=SC2086
+  guard $run "lbl did not compile" -- spinel a.rb -o "$tc/out/lbl.bin"
+  same "a command without --strict-rbs runs once" 1 "$(compiles)"
+
+  # the compiler of spinel-doctor: the same, and a root is refused once
+  reset
+  : > "$tc/out/wrapped.log"
+  printf '%s\n' "$S_OUT" > "$tc/out/strict.txt"
+  guard env SPINEL_WARNINGS_LOG="$tc/out/wrapped.log" RBS_STRICT_SCOPE=carat/in/ "$script" x.rb --warn-widen --strict-rbs -c -o "$tc/out/w.c"
+  same "the wrapper passes strict-rbs errors outside the scope" 0 "$st"
+  same "it compiled twice" 2 "$(compiles)"
+  same "it logged the errors" 2 "$(grep -c -e '--strict-rbs:' "$tc/out/wrapped.log")"
+  guard env SPINEL_WARNINGS_LOG="$tc/out/wrapped.log" RBS_STRICT_SCOPE=carat/in/ "$script" x.rb --warn-widen --strict-rbs -c -o "$tc/out/w.c"
+  same "the next compile of the root does not ask for strict-rbs again" 3 "$(compiles)"
+  same "its arguments have no --strict-rbs" "x.rb --warn-widen -c -o $tc/out/w.c" "$(tail -n 1 "$tc/out/args.log")"
+  guard env SPINEL_WARNINGS_LOG="$tc/out/wrapped.log" RBS_STRICT_SCOPE=carat/in/ "$script" y.rb --warn-widen --strict-rbs -c -o "$tc/out/w.c"
+  same "another root asks again" 5 "$(compiles)"
+  got=$(RBS_STRICT_SCOPE=carat/in/ sh "$script" check diagnose "$tc/out/wrapped.log" 2>&1)
+  same "check passes the log" 0 "$?"
+  matches "and counts the errors of both roots, each once" '^diagnose: 0 widened slot[(]s[)] and 2 --strict-rbs error[(]s[)] outside the scope: counted, not failed' "$got"
+  : > "$tc/out/wrapped.log"
+  rm -f "$tc/out/args.log"
+  printf '%s\n' "$S_IN" > "$tc/out/strict.txt"
+  guard env SPINEL_WARNINGS_LOG="$tc/out/wrapped.log" RBS_STRICT_SCOPE=carat/in/ "$script" z.rb --strict-rbs -c -o "$tc/out/w.c"
+  same "the wrapper keeps the failing status of an error inside the scope" 1 "$st"
+  same "without a second compile" 1 "$(compiles)"
+  got=$(RBS_STRICT_SCOPE=carat/in/ sh "$script" check diagnose "$tc/out/wrapped.log" 2>&1)
+  same "and check fails the log" 1 "$?"
+  matches "naming the error" '^spinel: carat/in/a[.]rb:7: --strict-rbs:' "$got"
+
+  # check mode: a log of strict-rbs errors
+  printf '%s\n%s\n' "$S_IN" "$S_OUT" > "$work/strict.log"
+  got=$(RBS_STRICT_SCOPE=carat/in/ sh "$script" check label "$work/strict.log" 2>&1)
+  same "check fails an error inside the scope" 1 "$?"
+  matches "it counts it" '^label: Spinel printed 1 warning' "$got"
+  got=$(RBS_STRICT_SCOPE=carat/in/ RBS_WIDEN_SCOPE=carat/in/ sh "$script" check label "$work/out.log" "$work/strict.log" 2>&1)
+  matches "the two scopes are apart" '^label: 2 widened slot[(]s[)] and 2 --strict-rbs error[(]s[)] outside the scope' "$got"
+  got=$(sh "$script" check label "$work/strict.log" 2>&1)
+  same "with no scope no error fails" 0 "$?"
+  matches "and all are counted" '^label: 0 widened slot[(]s[)] and 3 --strict-rbs error[(]s[)] outside the scope' "$got"
+}
+
+groups=${*:-widen strict}
 for g in $groups; do
   case $g in
     widen) group_widen ;;
+    strict) group_strict ;;
     *) echo "unknown group: $g"; exit 2 ;;
   esac
 done
