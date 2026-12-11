@@ -70,6 +70,58 @@ copy_tree() {
   done
 }
 
+# refuse WHAT VALUE WHY: say why run takes no such value, and stop.
+refuse() {
+  echo "build-baseline: refusing $1 '$2': $3" >&2
+  exit 2
+}
+
+# canon PATH: the absolute PATH with its empty and . components dropped, so
+# the root is the empty text and a directory has no trailing slash.
+canon() {
+  printf '%s\n' "$1" | awk -F/ '{ out = ""; for (i = 1; i <= NF; i++) if ($i != "" && $i != ".") out = out "/" $i; print out }'
+}
+
+# check_values SRC DIR EDIT: stop before anything is removed or written
+# unless DIR is a place run may empty and EDIT a file inside the copy. DIR
+# holds only A-Za-z0-9._/- and no .. component, so it names one place; it
+# is neither the tree, nor a directory holding the tree (the root too),
+# nor a directory of the tree other than under build/ and tmp/, where the
+# tree's own build output lives. EDIT does not start with / and has no
+# .. component, so the edit stays in the copy.
+check_values() {
+  [ -n "$2" ] || refuse DIR "$2" "it is empty"
+  case $2 in
+    *[!A-Za-z0-9._/-]*) refuse DIR "$2" "it holds a character outside A-Za-z0-9._/-" ;;
+  esac
+  case /$2/ in
+    */../*) refuse DIR "$2" "it holds a .. component" ;;
+  esac
+  case $3 in
+    /*) refuse EDIT "$3" "it starts with /" ;;
+  esac
+  case /$3/ in
+    */../*) refuse EDIT "$3" "it holds a .. component" ;;
+  esac
+  case $2 in /*) d=$2 ;; *) d=$1/$2 ;; esac
+  d=$(canon "$d")
+  s=$(canon "$1")
+  dp=$d
+  [ ! -d "$d" ] || dp=$(canon "$(cd "$d" && pwd -P)")
+  sp=$(canon "$(cd "$1" && pwd -P)")
+  for pair in "$d $s" "$dp $sp"; do
+    dd=${pair% *}
+    ss=${pair#* }
+    case "$ss/" in
+      "$dd"/*) refuse DIR "$2" "it is the tree or holds it" ;;
+    esac
+    case "$dd/" in
+      "$ss"/build/*|"$ss"/tmp/*) ;;
+      "$ss"/*) refuse DIR "$2" "it lies in the tree outside build/ and tmp/" ;;
+    esac
+  done
+}
+
 # run TEST ROOT EDIT DIR FLAGS...: the six compiles. The tree is copied
 # into DIR/tree and every compile runs there, so the edit of the third
 # compile of each root, a comment line after the first line of EDIT, which
@@ -92,6 +144,7 @@ run() {
   dir=$4
   shift 4
   src=$(pwd)
+  check_values "$src" "$dir" "$edit"
   case $dir in /*) ;; *) dir=$src/$dir ;; esac
   [ -f "$edit" ] || { echo "build-baseline: $edit is not a file" >&2; exit 2; }
   rm -rf "$dir"
@@ -104,7 +157,8 @@ run() {
   trap 'exit 143' TERM
   copy_tree "$src" "$dir" "$tree"
   hook=$dir/hook.sh
-  printf '#!/bin/sh\nwc -c < "$2" | tr -d " " > "%s/cbytes"\nexit 1\n' "$dir" > "$hook"
+  quoted=$(printf '%s' "$dir/cbytes" | sed "s/'/'\\\\''/g")
+  printf '#!/bin/sh\nwc -c < "$2" | tr -d " " > '"'%s'"'\nexit 1\n' "$quoted" > "$hook"
   pin=$(spinel -v 2> /dev/null | sed -n 's/.*(\([0-9a-f]\{8\}\).*/\1/p' | head -n 1)
   flags=$(cd "$tree" && spin flags)
   header

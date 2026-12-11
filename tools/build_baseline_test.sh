@@ -298,9 +298,9 @@ refuse() {
 }
 
 # group_refusals: run refuses, before it removes or writes anything, a DIR
-# that is empty, holds a character outside A-Za-z0-9._/-, holds a .. component,
-# equals the source tree or contains it, or lies inside it anywhere but under
-# build/ or tmp/; and an EDIT that starts with / or holds a .. component. A
+# that is empty, holds a character outside A-Za-z0-9._/-, holds a ..
+# component, equals the source tree or contains it, or lies inside it
+# anywhere but under build/ or tmp/; and an EDIT that starts with / or holds a .. component. A
 # plain DIR under build/ or tmp/, and one outside the tree, still run. The
 # cases never name a path above the box of the test, since a script that
 # lacks the checks would remove it.
