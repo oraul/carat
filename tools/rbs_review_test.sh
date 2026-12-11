@@ -133,13 +133,15 @@ group_wired_more() {
 
 # block_wrap FILE FUNCTION: the comment block right above FUNCTION in FILE
 # keeps to 76 columns and wraps its sentences: no line but the last is
-# shorter than 55 columns. Prints "ok" or the lines that break it.
+# shorter than 55 columns, and the last ends in a period. Prints "ok" or
+# the lines that break it.
 block_wrap() {
   awk -v fn="$2" '
     /^#/ { n++; line[n] = $0; next }
     $0 == fn " {" { for (i = 1; i <= n; i++) {
         if (length(line[i]) > 76) { bad = bad line[i] "\n" }
         else if (i < n && length(line[i]) < 55) { bad = bad line[i] "\n" } }
+      if (line[n] !~ /[.]$/) { bad = bad line[n] "\n" }
       found = 1; exit }
     { n = 0 }
     END { if (!found) print "no function " fn; else if (bad == "") print "ok"; else printf "%s", bad }
@@ -149,7 +151,7 @@ block_wrap() {
 # group_baseline_wrap: the comments of the functions of
 # tools/build_baseline.sh that check DIR and EDIT, and of the groups and
 # helpers of tools/build_baseline_test.sh that test the refusals, keep to
-# 76 columns and wrap in whole sentences.
+# 76 columns and end in whole sentences.
 group_baseline_wrap() {
   for fn in canon refuse real check_values; do
     same "the comment of $fn in tools/build_baseline.sh" ok "$(block_wrap tools/build_baseline.sh "$fn()")"
