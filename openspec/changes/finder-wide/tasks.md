@@ -16,4 +16,4 @@
 
 ## 4. Review findings
 
-- [ ] 4.1 style_float refuses a selected row on a wrapping float (finding: A wrapping float ignores the menu row, its bar, and the float's mark) [review] (test: make test-one T=test/editor_float_wrap_menu.rb)
+- [x] 4.1 style_float refuses a selected row on a wrapping float (finding: A wrapping float ignores the menu row, its bar, and the float's mark) [review] (test: make test-one T=test/editor_float_wrap_menu.rb)
