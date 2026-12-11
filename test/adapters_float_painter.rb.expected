@@ -11,4 +11,14 @@ ok   a float title's count is dim: the name and its blanks in FloatTitle, the co
 ok   a notification's corner in FloatBorder, its glyph in DiagnosticWarn on FLOAT, its text in NormalFloat
 ok   a plain notification all in Normal
 ok   boxes? with no float and no notification, with a notification, with a float
-adapters_float_painter: 13 passed, 0 failed
+ok   A wrap float paints a long line on further rows with a faint mark, and breaks after a space within the last 16 cells
+ok   A wrap float hangs a continuation by the line's indent, at most half the room: 8 spaces hang 5
+ok   A wrap float never splits a wide character: it starts the next row
+ok   A wrap float breaks at the last text cell when no break is in the last 16 cells
+ok   A wrap float breaks after the last space within the last 16 cells
+ok   A wrap float shows the rows that fit
+ok   The mark of a wrap float under option.icons ascii is >
+ok   The mark is faint on the float layer, in the float's own group under NO_COLOR
+ok   A float without wrap keeps its paint: FloatOptions.at has wrap false
+ok   The plugin API is 2.26
+adapters_float_painter: 23 passed, 0 failed
