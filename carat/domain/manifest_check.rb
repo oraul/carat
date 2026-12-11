@@ -120,7 +120,7 @@ module Carat
           # An untyped key sliced with two arguments is dispatched as a
           # class's [] too (docs/spinel-notes.md, Signatures and inference).
           action = key.to_s
-          rest =action.start_with?(prefix) ? action[prefix.length, action.length - prefix.length] : ""
+          rest = action.start_with?(prefix) ? action[prefix.length, action.length - prefix.length] : ""
           problems << "action #{action.inspect} is not plugin.#{name}.<action>" unless action.start_with?(prefix) && rest.match?(ACTION)
           problems << "action #{action.inspect} has no description" if description.empty?
         end

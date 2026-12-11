@@ -271,6 +271,17 @@ module LintTest
     "public_class_method keeps nothing: Spinel drops an unnamed method with no warning, with or without it"
   end
 
+  # Why a line of code writes an assignment with no space after its "=", or
+  # "": `rest =action` reads as a typo of a unary "=", and the files write
+  # `rest = action`. Strings and comments are no code; "==", "=~", "=>",
+  # and the compound operators have no space before the "=" and are no
+  # assignment of this kind.
+  def self.spacing_problem(line)
+    code = code_of(line.to_s.strip)
+    return "" unless code.match?(/[A-Za-z0-9_\])] =[^\s=~>]/)
+    "an assignment needs a space after the =: write `a = b`"
+  end
+
   def self.source_files
     files = []
     files.concat(Dir.glob("carat.rb"))
@@ -1671,6 +1682,8 @@ module LintTest
           violations << "#{path}:#{number}: #{problem}" unless problem.empty?
         end
         problem = class_method_problem(stripped)
+        violations << "#{path}:#{number}: #{problem}" unless problem.empty?
+        problem = spacing_problem(stripped)
         violations << "#{path}:#{number}: #{problem}" unless problem.empty?
         problem = thread_problem(path, stripped.to_s)
         violations << "#{path}:#{number}: #{problem}" unless problem.empty?
