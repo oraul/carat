@@ -6,7 +6,7 @@
 - [x] 1.2 Confirm at the new pin that Spinel's header generator is unchanged, so make spinel-header leaves the vendored header as it is, and say so in the comment of the ported generator [sprint 1] (test: sh tools/spinel_pin_test.sh header)
 - [ ] 1.3 Record the test-build and diagnose seconds at the new pin beside d6d4a5f0's in the compile-time note of docs/spinel-notes.md [sprint 1] (test: sh tools/spinel_pin_test.sh timing)
 - [ ] 1.4 Record the SP_TIMING phase figures and the size of the generated C at d6d4a5f0 and at the new pin, for one editor test and for the runner, cold and with a warm cache, as the baseline of the build-time sprint [sprint 1] (test: sh tools/spinel_pin_test.sh baseline)
-- [ ] 1.5 Type the receivers of two-argument slices (ManifestCheck.check_actions, the Dockerfile and Ruby tokenizer tests, the tabs and windows tests), since the new Spinel turns a slice of an untyped value into the new of every record with an initialize, whose versioned entry stores an integer into a pinned array and fails the C compile of the runner [sprint 1] (test: sh tools/spinel_pin_test.sh poly-slice)
+- [x] 1.5 Type the receivers of two-argument slices (ManifestCheck.check_actions, the Dockerfile and Ruby tokenizer tests, the tabs and windows tests), since the new Spinel turns a slice of an untyped value into the new of every record with an initialize, whose versioned entry stores an integer into a pinned array and fails the C compile of the runner [sprint 1] (test: sh tools/spinel_pin_test.sh poly-slice)
 
 ## 2. The notes and the concurrency facts
 
