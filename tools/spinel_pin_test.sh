@@ -2,7 +2,7 @@
 # Tests the Spinel bump: the pin, the compile times recorded beside the old
 # pin's, and the notes and architecture text rechecked at the new pin.
 # Usage: sh tools/spinel_pin_test.sh [GROUP...]   with no group, every group runs;
-# groups: pin header rounds timing baseline facts open-notes pin-cites concurrency sprint-tags workarounds bench-signatures bench-cc pr-text pr-text-whole notes-clash poly-slice
+# groups: pin header rounds timing facts open-notes pin-cites concurrency sprint-tags workarounds bench-signatures bench-cc pr-text pr-text-whole notes-clash poly-slice
 # Run from the repository root.
 set -u
 NEW=5d4a28885c4a22bf633db91e758fa282afafa9c6
@@ -73,6 +73,14 @@ group_timing() {
     *"$OLD_SHORT"*"At $NEW_SHORT"*"make test-build took "*" s"*"make diagnose took "*" s"*) ;;
     *) echo "fail: the compile-time note does not close with: At $NEW_SHORT, make test-build took N s ... make diagnose took N s"; fail=1 ;;
   esac
+  # Both pins were measured again in one session, with an empty cache, and
+  # the sentence gives the runner's analysis seconds and its re-narrowing rounds.
+  for need in 'same session' 'empty `SPINEL_CACHE_DIR`' 're-narrowing rounds'; do
+    case $line in
+      *"At $NEW_SHORT"*"$need"*) ;;
+      *) echo "fail: the compile-time note does not say: $need"; fail=1 ;;
+    esac
+  done
 }
 
 # note_line KEY: the line of docs/spinel-notes.md holding the fixed string KEY.
