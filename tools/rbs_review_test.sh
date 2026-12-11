@@ -6,7 +6,7 @@
 # tools/build_baseline.sh and tools/spinel_warnings.sh say what their
 # functions do. The nesting of Testing#table is test/testing_nested_table.rb.
 # Usage: sh tools/rbs_review_test.sh [GROUP...]   with no group, every group runs;
-# groups: wired
+# groups: wired release
 # Run from the repository root.
 set -u
 fail=0
@@ -41,10 +41,34 @@ group_wired() {
   done
 }
 
-groups=${*:-wired}
+# change_file NAME: the path of NAME in the change rbs-foundations, open or
+# archived.
+change_file() {
+  for dir in openspec/changes/rbs-foundations openspec/changes/archive/*-rbs-foundations; do
+    [ -f "$dir/$1" ] && { echo "$dir/$1"; return 0; }
+  done
+  echo "openspec/changes/rbs-foundations/$1"
+}
+
+# group_release: spin install and spin pack take no compiler flags, so the
+# two targets cannot carry RBS_FLAGS; the design lists them with the
+# measurements as the targets outside the guard, with that reason, and
+# their help lines say so.
+group_release() {
+  design=$(change_file design.md)
+  if [ ! -f "$design" ]; then echo "fail: $design does not exist"; fail=1; return; fi
+  same "the design lists make install and make pack as outside the guard" 1 "$(grep -c -E 'make install.*make pack.*(not builds|carry no guard|do not carry the guard)|make pack.*make install.*(not builds|carry no guard|do not carry the guard)' "$design")"
+  same "the design says spin install and spin pack take no compiler flags" 1 "$(grep -c -E 'spin install.*spin pack.*take no compiler flags' "$design")"
+  for target in install pack; do
+    same "the help line of make $target says it carries no RBS checks" 1 "$(grep -c -E "^## $target:.*no RBS checks" Makefile)"
+  done
+}
+
+groups=${*:-wired release}
 for g in $groups; do
   case $g in
     wired) group_wired ;;
+    release) group_release ;;
     *) echo "unknown group: $g"; exit 2 ;;
   esac
 done
