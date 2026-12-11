@@ -16,7 +16,7 @@
 
 ## 3. The scoped guard
 
-- [ ] 3.1 tools/spinel_warnings.sh fails a build on a widened slot located in a path of the widening scope, and counts and prints one outside it [sprint 3] (test: sh tools/rbs_guard_test.sh widen)
+- [x] 3.1 tools/spinel_warnings.sh fails a build on a widened slot located in a path of the widening scope, and counts and prints one outside it [sprint 3] (test: sh tools/rbs_guard_test.sh widen)
 - [ ] 3.2 It fails a build on a --strict-rbs error located in a path of the strict scope [sprint 3] (test: sh tools/rbs_guard_test.sh strict)
 - [ ] 3.3 Every Spinel compile of the Makefile passes --warn-widen and --strict-rbs and the guard's scopes, and CI's compiles go through them [sprint 3] (test: sh tools/rbs_guard_test.sh targets)
 - [ ] 3.4 The design records the form --strict-rbs takes at both pins and the seconds the two flags add to one test and to the runner [sprint 3] (test: sh tools/rbs_guard_test.sh design)
