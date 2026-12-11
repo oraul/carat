@@ -57,9 +57,10 @@ row() {
 }
 
 
-# copy_tree SRC WORK DEST: every top-level entry of SRC into DEST but the VCS directory, the
-# build output, the toolchain's tmp, the packed dist, and the directory the
-# directory the baseline works in (WORK, which may sit anywhere under SRC).
+# copy_tree SRC WORK DEST: every top-level entry of SRC into DEST,
+# leaving out the VCS directory, the build output, the toolchain's tmp, the
+# packed dist, and WORK, the directory the baseline works in, which may sit
+# anywhere under SRC.
 copy_tree() {
   for entry in "$1"/* "$1"/.[!.]*; do
     [ -e "$entry" ] || continue
