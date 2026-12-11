@@ -1,0 +1,195 @@
+#!/bin/sh
+# Tests the widening origins of tools/widen_origins.sh and make
+# widen-origins: the counts a --warn-widen output gives per file and per
+# origin, split into test and its helpers against carat's own code, the
+# compile that makes them, the target and its documents, and the figures
+# the design records.
+# Usage: sh tools/widen_origins_test.sh [GROUP...]   with no group, every group runs;
+# groups: count
+# Run from the repository root.
+set -u
+here=$(cd "$(dirname "$0")" && pwd)
+script="$here/widen_origins.sh"
+fail=0
+work=$(mktemp -d "${TMPDIR:-/tmp}/carat-widen-test.XXXXXX")
+trap 'rm -rf "$work"' EXIT
+
+# same NAME WANT GOT: report a difference between two texts.
+same() {
+  if [ "$2" != "$3" ]; then
+    echo "fail: $1"
+    printf 'wanted: %s\n' "$2"
+    printf 'got:    %s\n' "$3"
+    fail=1
+  fi
+}
+
+# warn_file: a --warn-widen output of the form Spinel prints, in $work/warn:
+# eleven warnings with their chains, one of them twice, a timing line, and
+# two warnings of other kinds. A note with a location is a hop of the chain;
+# the last one names the file where the value was born. The slots, in order:
+#   1 carat/a.rb       untraced, so it starts in its own file
+#   2 carat/a.rb       born in carat/b.rb
+#   3 carat/c.rb       born in test/t.rb: a test handed the value
+#   4 carat/testing.rb born in itself, a helper
+#   5 carat/doubles/fake_x.rb untraced, a double
+#   6 a builtin of the toolchain, never bound
+#   7 carat/a.rb       the same warning as 1, printed again
+#   8 carat/e.rb       born in a builtin of the toolchain
+#   9 test/t.rb        passed from itself
+#  10 carat/test_support.rb  by construction, a splat
+#  11 carat/e.rb       the return of a block, with no chain at all
+warn_file() {
+  cat > "$work/warn" <<'WARN'
+spinel-timing: phase=frontend ms=1.0
+spinel: carat/a.rb:3:9: warning: parameter `x` of `f` widened to untyped (boxed poly slow path)
+spinel: note: untraced: no record of what widened it
+spinel: carat/a.rb:3:3: warning: the return of `f` widened to untyped (boxed poly slow path)
+spinel: carat/a.rb:4:5: note: returned `g(x)` is untyped
+spinel: carat/b.rb:10:5: note: from `h` is untyped -- born here: no untyped input
+spinel: carat/c.rb:7:15: warning: parameter `t` of `e` widened to untyped (boxed poly slow path)
+spinel: test/t.rb:9:3: note: passed `input[0]` is untyped
+spinel: test/t.rb:9:3: note: from `input` is Array[untyped] -- untraced from here (how the local was typed is not recorded)
+spinel: carat/testing.rb:55:15: warning: parameter `rows` of `table` widened to untyped (boxed poly slow path)
+spinel: carat/testing.rb:56:7: note: returned `rows.each do |row|...` is Array[untyped]
+spinel: carat/doubles/fake_x.rb:5:7: warning: the return of `read` widened to untyped (boxed poly slow path)
+spinel: note: untraced: no record of what widened it
+spinel: /opt/tc/lib/spinel/builtins/enumerable.rb:316:3: warning: parameter `__self` of `__enum_count__0` widened to untyped (boxed poly slow path)
+spinel: note: never bound: no call site gives it a type
+spinel: carat/a.rb:3:9: warning: parameter `x` of `f` widened to untyped (boxed poly slow path)
+spinel: note: untraced: no record of what widened it
+spinel: carat/e.rb:2:2: warning: the return of `m` widened to untyped (boxed poly slow path)
+spinel: carat/e.rb:3:3: note: returned `File.read(p)` is untyped
+spinel: test/t2.rb:4:4: note: from `k` is untyped
+spinel: /opt/tc/lib/spinel/builtins/file.rb:1:1: note: from `read` is untyped -- born here: no untyped input
+spinel: carat/d.rb:1:1: warning: inline RBS: the signature of `n` is not applied: its method was not found
+spinel: test/t.rb:20:3: warning: parameter `y` of `g` widened to untyped (boxed poly slow path)
+spinel: test/t.rb:21:3: note: passed `y` is untyped
+spinel-timing: phase=analysis ms=2.0
+spinel: carat/test_support.rb:8:3: warning: parameter `kwargs` of `go` widened to untyped (boxed poly slow path)
+spinel: note: by construction: a splat parameter holds the extra keywords of every call
+spinel: warning: --rbs ivar pin @x dropped on Y: ancestor Z pins it as Integer (layouts must stay cast-compatible)
+spinel: carat/e.rb:9:7: warning: the return of `blk` widened to untyped (boxed poly slow path)
+WARN
+}
+
+# The counts of the file above: eleven slots, ten places (the warning of
+# slot 1 is printed twice), by the side of the file where the chain starts
+# and by the side of the file the slot is in.
+want_all='widened: 11 (10 distinct)
+by origin: test 5, carat 4, toolchain 2
+by file: test 4, carat 6, toolchain 1
+pins not applied or dropped: 2
+per file:
+     3 carat/a.rb
+     2 carat/e.rb
+     1 /opt/tc/lib/spinel/builtins/enumerable.rb
+     1 carat/c.rb
+     1 carat/doubles/fake_x.rb
+     1 carat/test_support.rb
+     1 carat/testing.rb
+     1 test/t.rb
+per origin:
+     2 carat/a.rb
+     2 test/t.rb
+     1 /opt/tc/lib/spinel/builtins/enumerable.rb
+     1 /opt/tc/lib/spinel/builtins/file.rb
+     1 carat/b.rb
+     1 carat/doubles/fake_x.rb
+     1 carat/e.rb
+     1 carat/test_support.rb
+     1 carat/testing.rb'
+
+# A stub toolchain under $work/tc: spin flags names an include path, and
+# spinel logs its arguments and the cache variable, answers the --warn-widen
+# output above and a timing report with the builds of an_elab_points on
+# standard error, writes the C file of -o, and fails when STUB_STATUS says.
+stub_toolchain() {
+  mkdir -p "$work/tc"
+  cat > "$work/tc/spin" <<'STUB'
+#!/bin/sh
+[ "${1:-}" = flags ] && echo "--stub-flag -I $PWD"
+exit 0
+STUB
+  cat > "$work/tc/spinel" <<'STUB'
+#!/bin/sh
+echo "cwd=$PWD timing=${SP_TIMING:-} args=$*" >> "$STUB_DIR/log"
+out=
+prev=
+for a in "$@"; do
+  [ "$prev" = -o ] && out=$a
+  prev=$a
+done
+[ -z "$out" ] || : > "$out"
+cat "$STUB_DIR/warn" >&2
+echo "spinel-timing: phase=an_elab_points ms=411.4 builds=17 extends=5" >&2
+exit "${STUB_STATUS:-0}"
+STUB
+  chmod +x "$work/tc/spin" "$work/tc/spinel"
+}
+
+# group_count: count TOP FILE... prints the slots a --warn-widen output
+# widened, each once per warning, with the distinct places, the slots by the
+# side of the file the chain starts in (test: test/, carat/testing.rb,
+# carat/test_support.rb, carat/doubles/; carat: any other path of the
+# repository; toolchain: a path outside it) and by the side of the file the
+# slot is in, the warnings of other kinds that say a pin is not applied or
+# dropped, and the files and origins with most slots (all of them when TOP
+# is 0); run ROOT TOP DIR FLAGS... compiles the root to C and counts its log.
+group_count() {
+  [ -f "$script" ] || { echo "fail: tools/widen_origins.sh does not exist"; fail=1; return; }
+  warn_file
+  got=$(sh "$script" count 0 "$work/warn" 2>&1)
+  same "the counts of the fixed output" "$want_all" "$got"
+  got=$(sh "$script" count 2 "$work/warn" 2>&1)
+  want=$(printf '%s\n' "$want_all" | awk '/^per /{n=0} /^ +[0-9]/{if (++n > 2) next} {print}')
+  same "TOP limits each list" "$want" "$got"
+  got=$(sh "$script" count 0 < "$work/warn" 2>&1)
+  same "no file reads standard input" "$want_all" "$got"
+  got=$(sh "$script" count 0 "$work/warn" "$work/warn" 2>&1 | sed -n 1p)
+  same "two files are two outputs" "widened: 22 (10 distinct)" "$got"
+  got=$(sh "$script" count 0 "$work/none" 2>&1 | sed -n 1p)
+  same "a missing file has no slots" "widened: 0 (0 distinct)" "$got"
+  printf 'spinel: carat/x.rb:1:1: warning: parameter `a` of `b` widened to untyped (boxed poly slow path)\n' > "$work/one"
+  got=$(sh "$script" count 5 "$work/one" 2>&1)
+  same "a slot with no chain starts in its own file" "widened: 1 (1 distinct)
+by origin: test 0, carat 1, toolchain 0
+by file: test 0, carat 1, toolchain 0
+pins not applied or dropped: 0
+per file:
+     1 carat/x.rb
+per origin:
+     1 carat/x.rb" "$got"
+  sh "$script" count > /dev/null 2>&1
+  same "count without TOP is refused with status 2" 2 "$?"
+  sh "$script" nonsense > /dev/null 2>&1
+  same "an unknown command is refused with status 2" 2 "$?"
+
+  stub_toolchain
+  rm -rf "$work/tree" "$work/stub"
+  mkdir -p "$work/tree" "$work/stub"
+  cp "$work/warn" "$work/stub/warn"
+  (cd "$work/tree" && env PATH="$work/tc:$PATH" STUB_DIR="$work/stub" sh "$script" run test/editor_motions.rb 3 build/widen -c -O 0 --warn-widen) > "$work/out" 2> "$work/err"
+  same "the run passes" 0 "$?"
+  same "it compiles the root once, with the spin flags, the root, and its flags" "cwd=$work/tree timing=1 args=--stub-flag -I $work/tree test/editor_motions.rb -c -O 0 --warn-widen -o build/widen/test_editor_motions.c" "$(cat "$work/stub/log")"
+  same "it keeps the log and the C file in the directory" "test_editor_motions.c
+test_editor_motions.log" "$(ls "$work/tree/build/widen")"
+  same "it prints the root, the builds, then the counts" "root: test/editor_motions.rb
+elaboration builds: 17
+$(printf '%s\n' "$want_all" | awk '/^per /{n=0} /^ +[0-9]/{if (++n > 3) next} {print}')" "$(cat "$work/out")"
+  rm -f "$work/stub/log"
+  (cd "$work/tree" && env PATH="$work/tc:$PATH" STUB_DIR="$work/stub" STUB_STATUS=3 sh "$script" run test/editor_motions.rb 3 build/widen -c) > "$work/out" 2> "$work/err"
+  same "a compile that fails fails the run" 1 "$?"
+  same "and says which" 1 "$(grep -c 'widen-origins: test/editor_motions.rb did not compile' "$work/err")"
+  same "and prints no counts" 0 "$(grep -c 'widened:' "$work/out")"
+}
+
+groups=${*:-count}
+for g in $groups; do
+  case $g in
+    count) group_count ;;
+    *) echo "unknown group: $g"; exit 2 ;;
+  esac
+done
+if [ "$fail" -eq 0 ]; then echo "ok   widen origins: $groups"; fi
+exit "$fail"
