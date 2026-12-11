@@ -155,3 +155,68 @@ What an `untyped` in a signature under `carat/` has to say for itself (task 4), 
 - Count: `UNTYPED_REASONS` in `test/lint.rb` is the one place the number of reasoned untyped is held, and lint fails when the tree has more (`LintTest.untyped_reasons_problem`, with a row one above the count failing and the count itself passing); a tree with fewer passes and says the number can be lowered. `tools/untyped_reasons.sh` is the same rule with no compile (`count`, `bare`, `held`, `check`), and `tools/untyped_reasons_test.sh` runs it on fixed trees and on `carat/`.
 - Sweep: 143 reasoned untyped under `carat/`, each given a reason by what it holds: 41 are the JSON values of a language server's message (the adapters), 34 are pinned lists of program objects behind a typed reader, 15 the values of `Carat::Json`, 8 a parsed manifest, 6 the rows of a test table, and the rest the plugin list of the generated registry, the edit list and the keymap lines of the plugin API, an outbox, a queue, and the bytes a non-blocking read returns. None is typed in this change: typing a slot changes what Spinel infers for every program, and the RBS sprints that follow do it layer by layer and lower `UNTYPED_REASONS` as each one does.
 - Readers: four rules of `test/lint.rb` read a signature or a pin and now cut the reason off first, found by running lint on the swept tree: the return of a method for the predicate rule (seven `-> bool # reason` lines read as a type of their own), the return of the element reader, the pinned `Array[untyped]` of the shared list rule (which would have stopped seeing every pin that has a reason, silently), and the type of an `attr_reader` for the holder rule.
+
+## The typed test helpers
+
+The helpers every test goes through (task 5), measured on 2026-12-11 at d6d4a5f0, the pin main names (the user's decision of the same day holds the bump to 5d4a2888 until every RBS sprint has merged, so the figures after the typing are taken at d6d4a5f0 only, and the rows already taken at 5d4a2888 stay as extra rows that name their pin).
+
+- main merged in: 506ea9c8adeaaaef38e930d80e12b58528a08fa8
+
+`origin/main` had not moved since this change began (506ea9c8, the plan of the RBS sprints), so the merge brought nothing and the toolchain is the one this worktree has.
+
+What the guard counts (tasks 5.1 and 5.2): a slot is counted where its chain starts, the file of the last note of the chain that has a location; the slots Spinel makes itself are named by a rule in `classify` of `tools/spinel_warnings.sh` and left out of the count (the splat parameters `__condr` and `__condk`, a chain of notes with no location that says by construction, never bound, or a synthesized node, a chain that ends at a value with no typed form), and so are the slots of a signature that says `untyped`, which Spinel reports as untraced and lint holds with their reasons. All of them are printed apart (`N widened slot(s) made by Spinel and M declared untyped`), never failed. Both scopes name `carat/testing.rb`, `carat/test_support.rb`, and `carat/doubles/` (task 5.3; `test_support.rb` holds only requires, so its scope entry is the whole of task 5.5).
+
+What was typed (tasks 5.4 and 5.6), found by compiling `test/editor_motions.rb` and the runner with `--warn-widen` after each change and reading the chains:
+
+- `Testing#table` and `cases` hold the row in `@table_row` and read it through `cell` and `list`, which take only an index: a reader that takes an array widens it for every caller, one `__cond0` slot each; both end in nil, so their return no longer carries the rows.
+- Every void method of a double ends in `nil`: when two definitions of a family return different kinds (an Array and an Integer, an Array and nil) Spinel widens the return of all of them, `-> void` or not.
+- `FakeProcesses` takes the ends of `IO.pipe` apart by a multiple assignment, which types them (`pipe[0]` is untyped), in one typed method both `begin_capture` and `begin_job` call, reads its held writers through a typed reader, and converts `found.to_i` after the nil check.
+- `MemoryFiles#read` and `read_no_link` go through one typed `contents`; `MemoryQueue#pop` reads the oldest message through a typed reader; `FakeContainers#release` answers its held calls through `waiting_first`, which takes no list (so `call_at`, which took the list, is gone and `UNTYPED_REASONS` holds at 143); `ManualAsync#tick` converts what a task runs with `to_s`.
+- Two defects of earlier tasks of this change surfaced: the generated registry no longer matched its generator after task 4.3 (task 4.5 teaches the generator the reason), and the held row's first name, `@row`, was read by lint as a list shared with every local named row.
+
+A return pin of an override cannot be added in a double alone: Spinel applies it only when every definition of the family declares it ("the return type of NAME is not applied", a warning that fails a build), so those returns wait for their port and their driver, which the deferred entry names.
+
+The rows of `make build-baseline` after the typing, on four cores shared with the other deliveries of that day, against the rows of the same pin before it (section Baseline rows): the runner's analysis (an_*) is 56,303 ms cold against 56,095 ms before and its `--warn-widen` count 3,258 against 3,311, one test's analysis 21,218 ms against 19,172 ms and its count 1,974 against 2,006, so at d6d4a5f0 the typing of the helpers wins back no analysis time that shows; the slots it removes are 53 of 3,311 in the runner.
+
+| pin | compile | cache | wall s | frontend | an_* | an_cls_facts | an_fixpoint | codegen_program | cc_compile | C bytes | widened |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| d6d4a5f0 | one test | cold | 55 | 370 | 21218 | 8857 | 15872 | 42340 | 9408 | 20257376 | 1974 |
+| d6d4a5f0 | one test | warm | 43 | 319 | 19598 | 7952 | 15919 | 39716 | 0 | 20257376 | 1974 |
+| d6d4a5f0 | one test | edit | 44 | 366 | 20292 | 8638 | 16079 | 40544 | 731 | 20257378 | 1974 |
+| d6d4a5f0 | runner | cold | 167 | 744 | 56303 | 20399 | 59204 | 130128 | 26696 | 65188677 | 3258 |
+| d6d4a5f0 | runner | warm | 139 | 787 | 55047 | 19132 | 60122 | 129617 | 0 | 65188677 | 3258 |
+| d6d4a5f0 | runner | edit | 140 | 811 | 56109 | 19296 | 59684 | 130016 | 486 | 65188679 | 3258 |
+
+The slots located in the helpers' paths or starting there, per root, before the typing (at both pins, read from the logs of the Widening origins section with the guard's rule) and after it (at d6d4a5f0): `made by Spinel (splat, other)` and `declared untyped` are left out of the count, `started by a caller elsewhere` is located in a double but starts in a layer or in `test/` and is counted there, and `starting in the helpers` is what the guard fails, which the typing brought to 0 everywhere, as it did the `--strict-rbs` errors located there (0 for every root; the runner's 20 errors are located in `carat/plugins/git/plugin.rb`, `carat/adapters/json_rpc_language_gateway.rb`, `test/`, `carat/use_cases/plugins/file_requests.rb`, and `carat/adapters/editor_assembly.rb`, or at the root of the compile).
+
+| pin | typing | root | made by Spinel (splat, other) | declared untyped | started by a caller elsewhere | starting in the helpers |
+| --- | --- | --- | --- | --- | --- | --- |
+| 5d4a2888 | before | bin/carat.rb | 0 (0, 0) | 0 | 0 | 0 |
+| 5d4a2888 | before | test/runner/run_all.rb | 144 (88, 56) | 17 | 7 | 57 |
+| 5d4a2888 | before | test/domain_buffer.rb | 2 (0, 2) | 9 | 0 | 4 |
+| 5d4a2888 | before | test/editor_motions.rb | 136 (80, 56) | 16 | 6 | 26 |
+| 5d4a2888 | before | test/ports_async.rb | 121 (68, 53) | 16 | 6 | 21 |
+| 5d4a2888 | before | test/use_cases_actions.rb | 136 (80, 56) | 16 | 6 | 26 |
+| 5d4a2888 | before | test/adapters_hover.rb | 136 (80, 56) | 16 | 6 | 26 |
+| 5d4a2888 | before | test/drivers_disk_files.rb | 127 (72, 55) | 16 | 6 | 22 |
+| 5d4a2888 | before | test/plugins_explorer.rb | 123 (68, 55) | 16 | 6 | 22 |
+| d6d4a5f0 | before | bin/carat.rb | 0 (0, 0) | 0 | 0 | 0 |
+| d6d4a5f0 | before | test/runner/run_all.rb | 144 (88, 56) | 17 | 7 | 57 |
+| d6d4a5f0 | before | test/domain_buffer.rb | 2 (0, 2) | 9 | 0 | 4 |
+| d6d4a5f0 | before | test/editor_motions.rb | 140 (84, 56) | 16 | 6 | 26 |
+| d6d4a5f0 | before | test/ports_async.rb | 140 (84, 56) | 16 | 6 | 26 |
+| d6d4a5f0 | before | test/use_cases_actions.rb | 140 (84, 56) | 16 | 6 | 26 |
+| d6d4a5f0 | before | test/adapters_hover.rb | 140 (84, 56) | 16 | 6 | 26 |
+| d6d4a5f0 | before | test/drivers_disk_files.rb | 142 (86, 56) | 16 | 6 | 26 |
+| d6d4a5f0 | before | test/plugins_explorer.rb | 140 (84, 56) | 16 | 6 | 26 |
+| d6d4a5f0 | after | bin/carat.rb | 0 (0, 0) | 0 | 0 | 0 |
+| d6d4a5f0 | after | test/runner/run_all.rb | 150 (88, 62) | 11 | 7 | 0 |
+| d6d4a5f0 | after | test/domain_buffer.rb | 2 (0, 2) | 7 | 0 | 0 |
+| d6d4a5f0 | after | test/editor_motions.rb | 145 (84, 61) | 10 | 6 | 0 |
+| d6d4a5f0 | after | test/ports_async.rb | 145 (84, 61) | 10 | 6 | 0 |
+| d6d4a5f0 | after | test/use_cases_actions.rb | 145 (84, 61) | 10 | 6 | 0 |
+| d6d4a5f0 | after | test/adapters_hover.rb | 145 (84, 61) | 10 | 6 | 0 |
+| d6d4a5f0 | after | test/drivers_disk_files.rb | 147 (86, 61) | 10 | 6 | 0 |
+| d6d4a5f0 | after | test/plugins_explorer.rb | 145 (84, 61) | 10 | 6 | 0 |
+
+`make test-build` passes at d6d4a5f0 with both scopes naming the helpers (1,035 widened slots and 14 strict-rbs errors counted outside, 1,655 made by Spinel and 338 declared untyped counted apart; the guard compiles twice while errors remain outside the strict scope), and `make test-run` of that runner passed 404 of 410: `adapters_config_gateway` fails here for a reason unrelated to this change (a file made unreadable is readable by the root user these deliveries run as), `smoke_editor` needs the built editor, and `config_sync`, `lint`, `lint_groups`, and `lint_map_tree` are the defects above, which pass after their fixes.
