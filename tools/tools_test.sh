@@ -2077,6 +2077,8 @@ expect "build baseline: the target group passes" 0 "^ok   build baseline: target
 expect "build baseline: the design group passes" 0 "^ok   build baseline: design$" sh -c 'cd "$1" && sh tools/build_baseline_test.sh design' _ "$here/.."
 expect "build baseline: the refusals group passes" 0 "^ok   build baseline: refusals$" sh "$here/build_baseline_test.sh" refusals
 expect "build baseline: the bare-dirs group passes" 0 "^ok   build baseline: bare-dirs$" sh "$here/build_baseline_test.sh" bare-dirs
+expect "build baseline: the outside-dirs group passes" 0 "^ok   build baseline: outside-dirs$" sh -c 'cd "$1" && sh tools/build_baseline_test.sh outside-dirs' _ "$here/.."
+expect "build baseline: the symlink-dirs group passes" 0 "^ok   build baseline: symlink-dirs$" sh -c 'cd "$1" && sh tools/build_baseline_test.sh symlink-dirs' _ "$here/.."
 
 # The widening origins (tools/widen_origins.sh and its test,
 # tools/widen_origins_test.sh): an unknown group is refused, and the count
@@ -2115,6 +2117,7 @@ expect "rbs review: the baseline group passes" 0 "^ok   rbs review: baseline$" s
 expect "rbs review: the gateway-pins group passes" 0 "^ok   rbs review: gateway-pins$" sh -c 'cd "$1" && sh tools/rbs_review_test.sh gateway-pins' _ "$here/.."
 expect "rbs review: the guard-wrap group passes" 0 "^ok   rbs review: guard-wrap$" sh -c 'cd "$1" && sh tools/rbs_review_test.sh guard-wrap' _ "$here/.."
 expect "rbs review: the notes-row group passes" 0 "^ok   rbs review: notes-row$" sh -c 'cd "$1" && sh tools/rbs_review_test.sh notes-row' _ "$here/.."
+expect "rbs review: the wired-more group passes" 0 "^ok   rbs review: wired-more$" sh -c 'cd "$1" && sh tools/rbs_review_test.sh wired-more' _ "$here/.."
 
 # The reasons on untyped (tools/untyped_reasons.sh and its test,
 # tools/untyped_reasons_test.sh): an unknown group is refused, and each group
