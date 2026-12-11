@@ -246,7 +246,8 @@ group_design() {
   if [ ! -f "$design" ]; then echo "fail: $design does not exist"; fail=1; return; fi
   same "the design has the section" 1 "$(grep -c '^## Baseline rows$' "$design")"
   same "it names the command" 1 "$(sed -n '/^## Baseline rows$/,/^## /p' "$design" | grep -c 'make build-baseline')"
-  same "it holds the table's head" 1 "$(grep -c '^| pin | compile | cache | wall s | frontend | an_\* | an_cls_facts | an_fixpoint | codegen_program | cc_compile | C bytes | widened |$' "$design")"
+  sec=$(sed -n '/^## Baseline rows$/,/^## /p' "$design")
+  same "it holds the table's head" 1 "$(printf '%s\n' "$sec" | grep -c '^| pin | compile | cache | wall s | frontend | an_\* | an_cls_facts | an_fixpoint | codegen_program | cc_compile | C bytes | widened |$')"
   num='[0-9][0-9]*'
   for pin in d6d4a5f0 5d4a2888; do
     for compile in "one test" runner; do
@@ -255,10 +256,10 @@ group_design() {
       # rows are measured again once main holds the bump.
       refused=0
       if [ "$pin" = 5d4a2888 ] && [ "$compile" = runner ]; then
-        refused=$(grep -c '^The runner of main at [0-9a-f]\{8\} does not compile at 5d4a2888: .*message_history[.]rb:19' "$design")
+        refused=$(printf '%s\n' "$sec" | grep -c '^The runner of main at [0-9a-f]\{8\} does not compile at 5d4a2888: .*message_history[.]rb:19')
       fi
       for cache in cold warm edit; do
-        rows=$(grep -c "^| $pin | $compile | $cache | $num | $num | $num | $num | $num | $num | $num | $num | $num |\$" "$design")
+        rows=$(printf '%s\n' "$sec" | grep -c "^| $pin | $compile | $cache | $num | $num | $num | $num | $num | $num | $num | $num | $num |\$")
         if [ "$refused" = 1 ] && [ "$rows" = 0 ]; then rows=1; fi
         same "the row of $pin, $compile, $cache" 1 "$rows"
       done
