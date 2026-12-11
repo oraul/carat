@@ -40,3 +40,74 @@ The edit changes two bytes of C (the line numbers of the file shift by one digit
 The runner at 5d4a2888 has no rows yet:
 
 The runner of main at 506ea9c8 does not compile at 5d4a2888: the C compiler refuses `carat/domain/message_history.rb:19` in `sp_MessageHistory_initialize_entry1` ("assignment to sp_StrArray * from sp_int", with and without `--warn-widen`, in the copy and in this worktree), the versioned entry Spinel makes of `MessageHistory#initialize` taking two integers (`lv___cond0`, `lv___cond1`) and storing the first into `texts`; the one-test compiles above pass, so it needs more of the program than one test. The bump's own delivery compiled its runner (643 s cold at 5d4a2888 in its table) on its tree, which lacks the 93 files main has changed since (the finder sprint, 656bb0ec), so the failure shows when the two meet. It is Spinel's versioned-entry defect of `docs/spinel-notes.md` (the note "new at f34005bf") met by a Struct record's `initialize`, and by the user's decision of 2026-12-11 it is fixed in carat's code once main holds the bump: this change merges main before its archive, finds out then whether the bump's delivery fixed it, fixes it here if not, and records the runner's rows at 5d4a2888 with the after figures (task 5.5).
+
+## Widening origins
+
+The slots Spinel widens to `untyped`, measured on 2026-12-11 on the tree of main at 506ea9c8 with this change's tools, at d6d4a5f0 (the toolchain of this worktree) and at 5d4a2888 (the installed toolchain of the bump's delivery), on four cores shared with the other deliveries of that day, for `bin/carat.rb`, the test runner, and seven test programs: `test/domain_buffer.rb`, `test/editor_motions.rb`, and one test of each layer (`test/ports_async.rb`, `test/use_cases_actions.rb`, `test/adapters_hover.rb`, `test/drivers_disk_files.rb`, `test/plugins_explorer.rb`). Three compiles per root and pin, each with the flags of `spin flags` and `-O 0`:
+
+- `make widen-origins T=ROOT` (`-c --warn-widen`): `widened` is the number of slots printed, `origin test`, `origin carat`, and `origin toolchain` split them by the side of the file where the value was born, `pins not applied` the warnings of other kinds that say a pin is not applied or dropped (an override's return, a `# @rbs` pin or an ivar pin), and `elab builds` the `builds=` of `an_elab_points` in its `SP_TIMING=1` report.
+- `spinel $(spin flags) ROOT -c -O 0 --strict-rbs`: `strict-rbs errors` is the number of `--strict-rbs:` lines on standard error. At both pins the compile prints them with a file and a line, and fails (status 1) after the analysis; the count is what that compile printed. The errors of a call are located at the compile root, line 0 (`test/runner/run_all.rb:0` for the runner), and the others at the line of the pin or of the code that contradicts it.
+- `spinel $(spin flags) ROOT -O 0 --emit-rbs -o OUT` (what `make types` runs for `bin/carat.rb`, the output kept outside the tree, since the compiler reads every `.rbs` file it finds there): `untyped in types` is the number of lines of the printed signatures that hold `untyped`.
+
+| pin | root | widened | origin test | origin carat | origin toolchain | strict-rbs errors | untyped in types | pins not applied | elab builds |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| d6d4a5f0 | bin/carat.rb | 1811 | 0 | 1809 | 2 | 7 | 446 | 0 | 18 |
+| d6d4a5f0 | test/runner/run_all.rb | 3311 | 1377 | 1918 | 16 | 20 | 933 | 0 | 23 |
+| d6d4a5f0 | test/domain_buffer.rb | 1171 | 16 | 1154 | 1 | 2 | 421 | 0 | 18 |
+| d6d4a5f0 | test/editor_motions.rb | 2006 | 210 | 1794 | 2 | 7 | 490 | 0 | 18 |
+| d6d4a5f0 | test/ports_async.rb | 2008 | 212 | 1794 | 2 | 7 | 489 | 0 | 18 |
+| d6d4a5f0 | test/use_cases_actions.rb | 2013 | 217 | 1794 | 2 | 7 | 490 | 0 | 18 |
+| d6d4a5f0 | test/adapters_hover.rb | 2013 | 214 | 1797 | 2 | 7 | 495 | 0 | 18 |
+| d6d4a5f0 | test/drivers_disk_files.rb | 2023 | 213 | 1808 | 2 | 7 | 490 | 0 | 18 |
+| d6d4a5f0 | test/plugins_explorer.rb | 2014 | 216 | 1796 | 2 | 7 | 491 | 0 | 18 |
+| 5d4a2888 | bin/carat.rb | 1815 | 0 | 1813 | 2 | 7 | 447 | 0 | 19 |
+| 5d4a2888 | test/runner/run_all.rb | 3321 | 1379 | 1923 | 19 | 20 | 936 | 0 | 25 |
+| 5d4a2888 | test/domain_buffer.rb | 1138 | 16 | 1121 | 1 | 3 | 421 | 0 | 18 |
+| 5d4a2888 | test/editor_motions.rb | 1921 | 206 | 1714 | 1 | 5 | 486 | 0 | 19 |
+| 5d4a2888 | test/ports_async.rb | 1299 | 186 | 1112 | 1 | 3 | 457 | 0 | 18 |
+| 5d4a2888 | test/use_cases_actions.rb | 1928 | 213 | 1714 | 1 | 5 | 486 | 0 | 19 |
+| 5d4a2888 | test/adapters_hover.rb | 1934 | 210 | 1723 | 1 | 5 | 491 | 0 | 19 |
+| 5d4a2888 | test/drivers_disk_files.rb | 1325 | 192 | 1132 | 1 | 3 | 461 | 0 | 18 |
+| 5d4a2888 | test/plugins_explorer.rb | 1303 | 192 | 1110 | 1 | 3 | 457 | 0 | 18 |
+
+Reading the table: `bin/carat.rb` has 1,811 slots at d6d4a5f0 and none starts in a test, so carat's own code widens about 1,800 slots in every program, and a test program adds the few it starts itself (16 for `test/domain_buffer.rb`, 186 to 217 for the others). The runner holds every test, so its test side adds up: 1,377 of 3,311 slots start in `test/` and its helpers at d6d4a5f0 (41.6 percent) and 1,379 of 3,321 at 5d4a2888 (41.5 percent), against 1,918 and 1,923 that start in carat's own code, and 16 and 19 in the toolchain's builtins. No pin is reported as not applied or dropped anywhere, and the strict compile prints errors at both pins that task 3 turns into the guard's scope. The widened counts of the pins differ little for the runner and for `bin/carat.rb`; for a one test program they differ (1,299 at 5d4a2888 against 2,008 at d6d4a5f0 for `test/ports_async.rb`), which this change does not explain.
+
+The widened compile of `-c` took, at d6d4a5f0 and at 5d4a2888: `bin/carat.rb` 40 and 94 seconds, `test/editor_motions.rb` 42 and 100, `test/domain_buffer.rb` 35 and 122, the runner 139 and 599 (the analysis alone 120 and 554 seconds).
+
+The files and the origins with most slots, the eight first of each list, for `bin/carat.rb`, the runner, and `test/domain_buffer.rb`:
+
+- d6d4a5f0, bin/carat.rb, per file: carat/plugins/git/plugin.rb 73, carat/adapters/json_rpc_language_gateway.rb 70, carat/plugins/explorer/plugin.rb 60, carat/drivers/process_runner.rb 40, carat/plugins/git/file_view.rb 40, carat/domain/json.rb 37, carat/drivers/disk_files.rb 36, carat/plugins/containers/plugin.rb 36
+- d6d4a5f0, bin/carat.rb, per origin: carat/plugins/git/plugin.rb 73, carat/adapters/json_rpc_language_gateway.rb 71, carat/plugins/explorer/plugin.rb 60, carat/plugins/git/file_view.rb 40, carat/domain/json.rb 37, carat/drivers/process_runner.rb 37, carat/drivers/disk_files.rb 36, carat/plugins/containers/plugin.rb 36
+- d6d4a5f0, test/runner/run_all.rb, per file: carat/plugins/git/plugin.rb 77, carat/adapters/json_rpc_language_gateway.rb 70, carat/plugins/explorer/plugin.rb 63, carat/doubles/memory_files.rb 50, test/editor_finder_groups.rb 45, carat/plugins/finder/plugin.rb 42, carat/plugins/git/file_view.rb 42, carat/drivers/process_runner.rb 40
+- d6d4a5f0, test/runner/run_all.rb, per origin: carat/plugins/git/plugin.rb 77, carat/adapters/json_rpc_language_gateway.rb 71, carat/plugins/explorer/plugin.rb 63, carat/doubles/memory_files.rb 50, test/editor_finder_groups.rb 44, carat/plugins/finder/plugin.rb 43, carat/doubles/manual_async.rb 42, carat/plugins/git/file_view.rb 42
+- d6d4a5f0, test/domain_buffer.rb, per file: carat/plugins/git/plugin.rb 45, carat/adapters/json_rpc_language_gateway.rb 39, carat/drivers/disk_files.rb 36, carat/plugins/explorer/plugin.rb 35, carat/domain/json.rb 31, carat/plugins/containers/plugin.rb 29, carat/drivers/process_runner.rb 27, carat/drivers/fiber_runner.rb 25
+- d6d4a5f0, test/domain_buffer.rb, per origin: carat/plugins/git/plugin.rb 45, carat/adapters/json_rpc_language_gateway.rb 40, carat/drivers/disk_files.rb 36, carat/plugins/explorer/plugin.rb 35, carat/domain/json.rb 31, carat/plugins/containers/plugin.rb 29, carat/use_cases/plugins/plugin_events.rb 26, carat/domain/vim_pattern.rb 24
+- 5d4a2888, bin/carat.rb, per file: carat/plugins/git/plugin.rb 73, carat/adapters/json_rpc_language_gateway.rb 70, carat/plugins/explorer/plugin.rb 60, carat/domain/json.rb 41, carat/drivers/process_runner.rb 40, carat/plugins/git/file_view.rb 40, carat/drivers/disk_files.rb 36, carat/plugins/containers/plugin.rb 36
+- 5d4a2888, bin/carat.rb, per origin: carat/plugins/git/plugin.rb 73, carat/adapters/json_rpc_language_gateway.rb 71, carat/plugins/explorer/plugin.rb 60, carat/domain/json.rb 41, carat/plugins/git/file_view.rb 40, carat/drivers/process_runner.rb 37, carat/drivers/disk_files.rb 36, carat/plugins/containers/plugin.rb 36
+- 5d4a2888, test/runner/run_all.rb, per file: carat/plugins/git/plugin.rb 77, carat/adapters/json_rpc_language_gateway.rb 70, carat/plugins/explorer/plugin.rb 63, carat/doubles/memory_files.rb 50, test/editor_finder_groups.rb 45, carat/plugins/finder/plugin.rb 42, carat/plugins/git/file_view.rb 42, carat/domain/json.rb 41
+- 5d4a2888, test/runner/run_all.rb, per origin: carat/plugins/git/plugin.rb 77, carat/adapters/json_rpc_language_gateway.rb 71, carat/plugins/explorer/plugin.rb 63, carat/doubles/memory_files.rb 50, test/editor_finder_groups.rb 44, carat/plugins/finder/plugin.rb 43, carat/doubles/manual_async.rb 42, carat/plugins/git/file_view.rb 42
+- 5d4a2888, test/domain_buffer.rb, per file: carat/plugins/git/plugin.rb 43, carat/plugins/explorer/plugin.rb 42, carat/adapters/json_rpc_language_gateway.rb 39, carat/drivers/disk_files.rb 36, carat/drivers/process_runner.rb 27, carat/domain/json.rb 25, carat/plugins/containers/plugin.rb 25, carat/use_cases/plugins/plugin_link.rb 25
+- 5d4a2888, test/domain_buffer.rb, per origin: carat/plugins/git/plugin.rb 43, carat/plugins/explorer/plugin.rb 42, carat/adapters/json_rpc_language_gateway.rb 40, carat/drivers/disk_files.rb 36, carat/plugins/finder/plugin.rb 30, carat/plugins/git_signs/plugin.rb 28, carat/use_cases/plugins/plugin_events.rb 26, carat/domain/json.rb 25
+
+The slots of the runner by the sprint that owns the file where they are, and by the sprint that owns the file where they start: `rbs-foundations` owns `carat/testing.rb`, `carat/test_support.rb`, and `carat/doubles/`, `rbs-tests` `test/`, `bench/`, and `bin/`, `rbs-domain` `carat/domain/`, `rbs-use-cases` `carat/use_cases/` and `carat/ports/`, `rbs-adapters` `carat/adapters/` and `carat/drivers/`, and `rbs-plugins` `carat/plugins/`, `carat/plugin_api.rb`, and the files directly under `carat/`; the builtins of the toolchain, which no sprint owns, are the last row of each pin.
+
+| pin | sprint | slots in its files | slots it starts |
+| --- | --- | --- | --- |
+| d6d4a5f0 | rbs-foundations | 224 | 244 |
+| d6d4a5f0 | rbs-tests | 1173 | 1133 |
+| d6d4a5f0 | rbs-domain | 220 | 232 |
+| d6d4a5f0 | rbs-use-cases | 810 | 821 |
+| d6d4a5f0 | rbs-adapters | 418 | 414 |
+| d6d4a5f0 | rbs-plugins | 450 | 451 |
+| d6d4a5f0 | toolchain | 16 | 16 |
+| 5d4a2888 | rbs-foundations | 224 | 244 |
+| 5d4a2888 | rbs-tests | 1173 | 1135 |
+| 5d4a2888 | rbs-domain | 227 | 237 |
+| 5d4a2888 | rbs-use-cases | 810 | 821 |
+| 5d4a2888 | rbs-adapters | 418 | 414 |
+| 5d4a2888 | rbs-plugins | 450 | 451 |
+| 5d4a2888 | toolchain | 19 | 19 |
+
+The sprint file's rule: `rbs-tests` follows this sprint when the test side starts most of the runner's slots, else it follows the layer sprints, which go in the order of the slots they start. At 5d4a2888, the pin carat ends on, the test side starts 41.5 percent of them, so it does not, and the layer sprints go in the order of the last column, `rbs-use-cases` 821, `rbs-plugins` 451, `rbs-adapters` 414, `rbs-domain` 237, then `rbs-tests` (1,135 slots, the largest single block once this sprint's task 5 has typed the helpers) and `rbs-strict` last, which turns the checks on in every compile. The order at d6d4a5f0 is the same.
+
+Order of the remaining RBS sprints: rbs-use-cases, rbs-plugins, rbs-adapters, rbs-domain, rbs-tests, rbs-strict.
