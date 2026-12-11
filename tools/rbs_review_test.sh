@@ -6,7 +6,7 @@
 # tools/build_baseline.sh and tools/spinel_warnings.sh say what their
 # functions do. The nesting of Testing#table is test/testing_nested_table.rb.
 # Usage: sh tools/rbs_review_test.sh [GROUP...]   with no group, every group runs;
-# groups: wired release
+# groups: wired release copy-comment
 # Run from the repository root.
 set -u
 fail=0
@@ -64,11 +64,21 @@ group_release() {
   done
 }
 
-groups=${*:-wired release}
+# group_copy_comment: the comment of copy_tree in tools/build_baseline.sh
+# says once which entries it leaves out, with no repeated word.
+group_copy_comment() {
+  c=$(grep -B6 '^copy_tree() {' tools/build_baseline.sh | grep '^#')
+  same "the comment of copy_tree repeats no phrase of two words" 0 "$(printf '%s\n' "$c" | tr -s ' \n#' '\n\n\n' | awk 'NF { if (prev != "") { n[tolower(prev " " $0)]++ } prev = $0 } END { for (k in n) if (n[k] > 1) d++; print d + 0 }')"
+  same "the comment of copy_tree names the entries it leaves out" 1 "$(printf '%s\n' "$c" | grep -c -F 'leaving out')"
+  same "the comment of copy_tree ends in a period" 1 "$(printf '%s\n' "$c" | tail -n 1 | grep -c '[.]$')"
+}
+
+groups=${*:-wired release copy-comment}
 for g in $groups; do
   case $g in
     wired) group_wired ;;
     release) group_release ;;
+    copy-comment) group_copy_comment ;;
     *) echo "unknown group: $g"; exit 2 ;;
   esac
 done
