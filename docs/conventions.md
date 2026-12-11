@@ -64,6 +64,7 @@ The prerequisites are a C compiler, `make`, `git`, and `curl`. No Ruby interpret
 | `make bench` | Build and run the key benchmark: time, bytes written, collector share, and allocations per key |
 | `make bench-budget` | Build the benchmark with the development flags, fail when a key of the cursor scenario allocates 100 objects or more or a key of the float, finder, or palette scenario allocates its maximum of 40, 600, or 450 objects or more, and print the time per key of the grep scenario over 150,000 lines; CI runs it |
 | `make analysis-budget` | Fail when Spinel's analysis of `bin/carat.rb` or the test runner needs more than 2 re-narrowing rounds, a sign that a value widened to `untyped`; `make dev-build` and `make test-build` check their own reports on every build |
+| `make build-baseline` | Print the build-time baseline, one row per compile: the test `T=test/NAME.rb` (default `test/editor_motions.rb`) and the runner, each cold (an empty cache directory of its own), warm, and after a one-line edit of `BASELINE_EDIT` (default `carat/domain/buffer.rb`) made in a copy of the tree, with the wall seconds, the phases of Spinel's report, the bytes of C, and the `--warn-widen` count; the rows of the table in `docs/spinel-notes.md` |
 | `make profile` | Build the benchmark with `spinel --profile` and print the top functions with `perf` when it works |
 | `make snapshots` | Rebuild the test runner and rewrite every test's snapshot from it |
 | `make gen-config` | Regenerate the default config mirror and the plugin registry |

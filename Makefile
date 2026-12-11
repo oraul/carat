@@ -121,6 +121,14 @@ TYPES_RBS    := tmp/.types/carat.rbs
 ANALYSIS_ROOTS  ?= bin/carat.rb $(TEST_RUNNER)
 ANALYSIS_ROUNDS ?= 2
 ANALYSIS_MS     ?= 45000
+# The build-time baseline (tools/build_baseline.sh): make build-baseline
+# compiles the test of T (default test/editor_motions.rb) and the runner as
+# make test-one and make test-build do, with --warn-widen besides, cold,
+# warm, and after a one-line edit of BASELINE_EDIT, in a copy of the tree
+# under BASELINE_DIR, and prints one row per compile.
+BASELINE_EDIT  ?= carat/domain/buffer.rb
+BASELINE_DIR   ?= build/baseline
+BASELINE_FLAGS  = $(DEV_FLAGS) --warn-widen
 # Prints one line from the phase report of a development build: the
 # analysis time, the units of C, how many missed the cache and were
 # compiled, and the C compile's wall time, so a log shows how much of the
@@ -430,6 +438,10 @@ profile:
 analysis-budget:
 	SPIN_FLAGS="$$(spin flags)" sh tools/analysis_budget.sh $(ANALYSIS_ROUNDS) $(ANALYSIS_MS) $(ANALYSIS_ROOTS)
 
+## build-baseline: print the build-time baseline, one row per compile: the test T (default test/editor_motions.rb) and the runner, each cold (an empty cache directory of its own), warm (the same directory again), and after a one-line edit of BASELINE_EDIT (default carat/domain/buffer.rb), all in a copy of the tree under build/baseline, with the pin, the wall seconds, the phases of Spinel's report, the bytes of C, and the --warn-widen count; it leaves the shared compile cache alone and takes as long as six compiles
+build-baseline:
+	sh tools/build_baseline.sh run $(if $(T),$(T),test/editor_motions.rb) $(TEST_RUNNER) $(BASELINE_EDIT) $(BASELINE_DIR) $(BASELINE_FLAGS)
+
 ## types: print the signatures Spinel inferred for the editor, marking where inference widened to untyped
 types:
 	@mkdir -p $(dir $(TYPES_RBS))
@@ -532,6 +544,6 @@ help:
 	@echo "Carat targets:"
 	@grep -E '^## [a-z-]+:' $(MAKEFILE_LIST) | sed -E 's/^## ([a-z-]+): (.*)/  \1\t\2/' | expand -t 16
 	@echo
-	@echo "Variables: SPINEL_SRC=$(SPINEL_SRC)  SPINEL_REPO=$(SPINEL_REPO)  SPINEL_REF=$(SPINEL_REF)  PREFIX=$(PREFIX)  FILE=$(FILE)  T=$(T)  TEST_OPT=$(TEST_OPT)  SPINEL_CACHE_DIR=$(SPINEL_CACHE_DIR)  CARAT_BIN=$(CARAT_BIN)  TESTS=$(TESTS)  ALLOC_BUDGET=$(ALLOC_BUDGET)  SCENARIO_BUDGETS=\"$(SCENARIO_BUDGETS)\"  SCENARIOS=\"$(SCENARIOS)\"  ANALYSIS_ROOTS=\"$(ANALYSIS_ROOTS)\"  ANALYSIS_ROUNDS=$(ANALYSIS_ROUNDS)  ANALYSIS_MS=$(ANALYSIS_MS)  BASE_METRICS=$(BASE_METRICS)  TIME_TOLERANCE=$(TIME_TOLERANCE)  S=$(S)  NAME=$(NAME)  GROUP=\"$(GROUP)\"  DIR=$(DIR)  ACTION=$(ACTION)  SPEC=\"$(SPEC)\""
+	@echo "Variables: SPINEL_SRC=$(SPINEL_SRC)  SPINEL_REPO=$(SPINEL_REPO)  SPINEL_REF=$(SPINEL_REF)  PREFIX=$(PREFIX)  FILE=$(FILE)  T=$(T)  TEST_OPT=$(TEST_OPT)  SPINEL_CACHE_DIR=$(SPINEL_CACHE_DIR)  CARAT_BIN=$(CARAT_BIN)  TESTS=$(TESTS)  ALLOC_BUDGET=$(ALLOC_BUDGET)  SCENARIO_BUDGETS=\"$(SCENARIO_BUDGETS)\"  SCENARIOS=\"$(SCENARIOS)\"  ANALYSIS_ROOTS=\"$(ANALYSIS_ROOTS)\"  ANALYSIS_ROUNDS=$(ANALYSIS_ROUNDS)  ANALYSIS_MS=$(ANALYSIS_MS)  BASELINE_EDIT=$(BASELINE_EDIT)  BASE_METRICS=$(BASE_METRICS)  TIME_TOLERANCE=$(TIME_TOLERANCE)  S=$(S)  NAME=$(NAME)  GROUP=\"$(GROUP)\"  DIR=$(DIR)  ACTION=$(ACTION)  SPEC=\"$(SPEC)\""
 
-.PHONY: toolchain spinel-header toolchain-clean spinel-rev doctor no-cruby build dev-build run install pack clean test test-build test-run test-one lint snapshots diagnose diagnose-one bench bench-budget metrics metrics-compare analysis-budget profile types gen-config config-current generators-check tools-test docs-lint gates stages check-stage check new-use-case new-action new-ex-command new-test new-plugin spec-list spec-validate spec-update help
+.PHONY: toolchain spinel-header toolchain-clean spinel-rev doctor no-cruby build dev-build run install pack clean test test-build test-run test-one lint snapshots diagnose diagnose-one bench bench-budget metrics metrics-compare analysis-budget build-baseline profile types gen-config config-current generators-check tools-test docs-lint gates stages check-stage check new-use-case new-action new-ex-command new-test new-plugin spec-list spec-validate spec-update help

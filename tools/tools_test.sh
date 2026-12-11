@@ -2073,6 +2073,7 @@ expect "architecture map: the guard-group group passes" 0 "^ok   architecture ma
 expect "build baseline: an unknown group is refused" 2 "^unknown group: nope$" sh "$here/build_baseline_test.sh" nope
 expect "build baseline: the rows group passes" 0 "^ok   build baseline: rows$" sh "$here/build_baseline_test.sh" rows
 expect "build baseline: the compiles group passes" 0 "^ok   build baseline: compiles$" sh "$here/build_baseline_test.sh" compiles
+expect "build baseline: the target group passes" 0 "^ok   build baseline: target$" sh "$here/build_baseline_test.sh" target
 
 # The async port sprint's document test (tools/async_port_test.sh): an unknown
 # group is refused, and a directory without the architecture fails its group.

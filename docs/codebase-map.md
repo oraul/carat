@@ -1574,6 +1574,7 @@ Rules: CLAUDE.md Hard rules and docs/conventions.md Commands; docs/conventions.m
 - `Makefile`
 - `spin.toml`
 - `tools/analysis_budget.sh`
+- `tools/build_baseline.sh`
 - `tools/metrics.sh`
 - `tools/noruby/ruby`
 - `tools/run_tests.sh`
@@ -1678,6 +1679,7 @@ Rules: CLAUDE.md Hard rules and docs/conventions.md Commands.
 - `tools/async_port_test.sh`
 - `tools/backlog_sweep_test.sh`
 - `tools/backlog_sweeps_sprint_test.sh`
+- `tools/build_baseline_test.sh`
 - `tools/code_band_docs_test.sh`
 - `tools/code_band_plan_test.sh`
 - `tools/commit_subject_guard_test.sh`
