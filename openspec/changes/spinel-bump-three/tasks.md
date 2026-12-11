@@ -23,4 +23,4 @@
 
 ## 4. The new Spinel support
 
-- [ ] 4.1 Confirm each support the request names at the new pin with a reduced probe and record the probes and what they printed in this change's design [sprint 4] (test: sh tools/spinel_pin_test.sh support-probes)
+- [x] 4.1 Confirm each support the request names at the new pin with a reduced probe and record the probes and what they printed in this change's design [sprint 4] (test: sh tools/spinel_pin_test.sh support-probes)
