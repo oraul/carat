@@ -2,7 +2,7 @@
 
 ## 1. The box and the list
 
-- [ ] 1.1 The finder and grep float spans the screen, the list as wide as the widest path of its listing, read once when the picker opens [sprint 1] (test: make test-one T=test/editor_finder_wide.rb)
+- [x] 1.1 The finder and grep float spans the screen, the list as wide as the widest path of its listing, read once when the picker opens [sprint 1] (test: make test-one T=test/editor_finder_wide.rb)
 
 ## 2. The wrap
 
