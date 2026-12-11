@@ -250,9 +250,17 @@ group_design() {
   num='[0-9][0-9]*'
   for pin in d6d4a5f0 5d4a2888; do
     for compile in "one test" runner; do
+      # A runner that does not compile at 5d4a2888 on main's tree is said
+      # once, with the C compiler's error, in place of its three rows; the
+      # rows are measured again once main holds the bump.
+      refused=0
+      if [ "$pin" = 5d4a2888 ] && [ "$compile" = runner ]; then
+        refused=$(grep -c '^The runner of main at [0-9a-f]\{8\} does not compile at 5d4a2888: .*message_history[.]rb:19' "$design")
+      fi
       for cache in cold warm edit; do
-        same "the row of $pin, $compile, $cache" 1 \
-          "$(grep -c "^| $pin | $compile | $cache | $num | $num | $num | $num | $num | $num | $num | $num | $num |\$" "$design")"
+        rows=$(grep -c "^| $pin | $compile | $cache | $num | $num | $num | $num | $num | $num | $num | $num | $num |\$" "$design")
+        if [ "$refused" = 1 ] && [ "$rows" = 0 ]; then rows=1; fi
+        same "the row of $pin, $compile, $cache" 1 "$rows"
       done
     done
   done
