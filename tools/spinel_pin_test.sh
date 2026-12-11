@@ -5,9 +5,9 @@
 # groups: pin header rounds timing facts open-notes pin-cites concurrency sprint-tags workarounds bench-signatures bench-cc pr-text pr-text-whole notes-clash
 # Run from the repository root.
 set -u
-NEW=d6d4a5f06dde0e9d452227096c5278f04d82596a
-NEW_SHORT=d6d4a5f0
-OLD_SHORT=13ec4862
+NEW=5d4a28885c4a22bf633db91e758fa282afafa9c6
+NEW_SHORT=5d4a2888
+OLD_SHORT=d6d4a5f0
 fail=0
 
 # group_pin: make spinel-rev prints the head of Spinel's master branch.
