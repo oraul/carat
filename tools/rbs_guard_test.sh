@@ -7,7 +7,7 @@
 # outside it. Every build runs against a stub toolchain, with every output in
 # a temporary directory.
 # Usage: sh tools/rbs_guard_test.sh [GROUP...]   with no group, every group runs;
-# groups: widen strict targets design
+# groups: widen strict targets design origin
 # Run from the repository root.
 set -u
 here=$(cd "$(dirname "$0")" && pwd)
@@ -138,11 +138,11 @@ build() {
 # two outside it, of the form --warn-widen prints.
 IN='spinel: carat/in/a.rb:3:9: warning: parameter `x` of `f` widened to untyped (boxed poly slow path)
 spinel: carat/in/a.rb:4:5: note: returned `g(x)` is untyped
-spinel: carat/b.rb:10:5: note: from `h` is untyped -- born here: no untyped input'
+spinel: carat/in/a.rb:10:5: note: from `h` is untyped -- born here: no untyped input'
 OUT='spinel: carat/out/c.rb:7:3: warning: the return of `r` widened to untyped (boxed poly slow path)
-spinel: note: untraced: no record of what widened it
+spinel: carat/out/c.rb:6:3: note: from `q` is untyped -- born here: no untyped input
 spinel: carat/out/c.rb:8:3: warning: parameter `y` of `r` widened to untyped (boxed poly slow path)
-spinel: note: never bound: no call site gives it a type'
+spinel: carat/out/c.rb:9:3: note: passed `z` is untyped -- born here: no untyped input'
 
 # group_widen: a widened slot located in a path of the widening scope fails a
 # build of each kind (the report-checked ones, the run-mode ones, build and
@@ -161,7 +161,7 @@ group_widen() {
     matches "$label: the failure counts its one warning" "^$label: Spinel printed 1 warning" "$out"
     matches "$label: it prints the slot inside the scope" '^spinel: carat/in/a[.]rb:3:9: warning: parameter `x` of `f` widened to untyped' "$out"
     matches "$label: it prints the chain of the slot" '^spinel: carat/in/a[.]rb:4:5: note: returned `g[(]x[)]` is untyped$' "$out"
-    matches "$label: it prints where the value was born" '^spinel: carat/b[.]rb:10:5: note: from `h` is untyped' "$out"
+    matches "$label: it prints where the value was born" '^spinel: carat/in/a[.]rb:10:5: note: from `h` is untyped' "$out"
     matches "$label: it counts the two slots outside the scope" "^$label: 2 widened slot[(]s[)] and 0 --strict-rbs error[(]s[)] outside the scope" "$out"
     lacks "$label: it prints no slot outside the scope" 'carat/out/c[.]rb' "$out"
     reset
@@ -444,6 +444,82 @@ group_targets() {
   same "the notes say a build fails on a widened slot in the scope" 1 "$([ "$(grep -c 'widened slot.*widening scope' docs/spinel-notes.md)" -gt 0 ] && echo 1 || echo 0)"
 }
 
+# group_origin: a widened slot counts where its chain starts, the file of the
+# last note of the chain that has a location (the hop where the value was
+# born), and where it is located only when its chain has no note: one that
+# starts in the widening scope fails the build wherever it is located, one
+# that starts outside it is counted and printed as outside even when it is
+# located inside.
+group_origin() {
+  START_IN='spinel: carat/out/c.rb:7:3: warning: parameter `x` of `f` widened to untyped (boxed poly slow path)
+spinel: carat/out/c.rb:8:3: note: passed `v` is untyped
+spinel: carat/in/a.rb:2:1: note: from `w` is untyped -- born here: no untyped input'
+  START_OUT='spinel: carat/in/a.rb:7:3: warning: the return of `r` widened to untyped (boxed poly slow path)
+spinel: carat/in/a.rb:8:3: note: returned `g` is untyped
+spinel: carat/out/c.rb:2:1: note: from `w` is untyped -- born here: no untyped input'
+  NO_NOTE='spinel: carat/in/a.rb:11:3: warning: parameter `n` of `k` widened to untyped (boxed poly slow path)'
+  printf '%s\n' "$START_IN" > "$work/start_in.log"
+  printf '%s\n' "$START_OUT" > "$work/start_out.log"
+  printf '%s\n' "$NO_NOTE" > "$work/no_note.log"
+
+  got=$(RBS_WIDEN_SCOPE=carat/in/ sh "$script" check lbl "$work/start_in.log" 2>&1)
+  same "a slot located outside the scope that starts inside it fails" 1 "$?"
+  matches "it counts the one warning" '^lbl: Spinel printed 1 warning' "$got"
+  matches "it prints the slot where it is located" '^spinel: carat/out/c[.]rb:7:3: warning: parameter `x` of `f` widened to untyped' "$got"
+  matches "it prints where the value was born" '^spinel: carat/in/a[.]rb:2:1: note: from `w` is untyped' "$got"
+  lacks "it counts nothing outside the scope" 'outside the scope' "$got"
+
+  got=$(RBS_WIDEN_SCOPE=carat/in/ sh "$script" check lbl "$work/start_out.log" 2>&1)
+  same "a slot located inside the scope that starts outside it passes" 0 "$?"
+  same "it is counted outside the scope, where it starts" "lbl: 1 widened slot(s) and 0 --strict-rbs error(s) outside the scope: counted, not failed" "$got"
+
+  got=$(RBS_WIDEN_SCOPE=carat/in/ sh "$script" check lbl "$work/start_in.log" "$work/start_out.log" 2>&1)
+  same "both together fail on the one that starts inside" 1 "$?"
+  matches "and count the other outside" '^lbl: 1 widened slot[(]s[)] and 0 --strict-rbs error[(]s[)] outside the scope' "$got"
+
+  got=$(RBS_WIDEN_SCOPE=carat/in/ sh "$script" check lbl "$work/no_note.log" 2>&1)
+  same "a slot with no note starts where it is located, inside the scope" 1 "$?"
+  got=$(RBS_WIDEN_SCOPE=carat/out/ sh "$script" check lbl "$work/no_note.log" 2>&1)
+  same "and outside it when it is located outside" 0 "$?"
+
+  # the last hop decides, not the first
+  printf '%s\n' 'spinel: carat/in/a.rb:1:1: warning: parameter `p` of `f` widened to untyped (boxed poly slow path)
+spinel: carat/in/a.rb:2:1: note: passed `v` is untyped
+spinel: carat/out/c.rb:3:1: note: from `w` is untyped -- born here: no untyped input' > "$work/last_out.log"
+  printf '%s\n' 'spinel: carat/out/c.rb:1:1: warning: parameter `p` of `f` widened to untyped (boxed poly slow path)
+spinel: carat/out/c.rb:2:1: note: passed `v` is untyped
+spinel: carat/in/a.rb:3:1: note: from `w` is untyped -- born here: no untyped input' > "$work/last_in.log"
+  RBS_WIDEN_SCOPE=carat/in/ sh "$script" check lbl "$work/last_out.log" > /dev/null 2>&1
+  same "hops inside and the value born outside: outside" 0 "$?"
+  RBS_WIDEN_SCOPE=carat/in/ sh "$script" check lbl "$work/last_in.log" > /dev/null 2>&1
+  same "hops outside and the value born inside: inside" 1 "$?"
+
+  # the same slot printed with another chain is another slot
+  got=$(RBS_WIDEN_SCOPE=carat/in/ sh "$script" check lbl "$work/start_out.log" "$work/start_in.log" "$work/start_out.log" 2>&1)
+  same "a slot printed again with a chain that starts inside fails" 1 "$?"
+  matches "and the repeated one counts once" '^lbl: 1 widened slot[(]s[)] and 0 --strict-rbs error[(]s[)] outside the scope' "$got"
+
+  # a build of each kind reads the origin
+  for t in test-build diagnose "test-one T=test/lint.rb"; do
+    label=${t%% *}
+    reset
+    printf '%s\n' "$START_IN" > "$tc/out/stderr.txt"
+    # shellcheck disable=SC2086
+    build $t RBS_WIDEN_SCOPE=carat/in/
+    same "$label: a slot that starts inside the scope fails the build" 2 "$st"
+    matches "$label: it counts its one warning" "^$label: Spinel printed 1 warning" "$out"
+    reset
+    printf '%s\n' "$START_OUT" > "$tc/out/stderr.txt"
+    # shellcheck disable=SC2086
+    build $t RBS_WIDEN_SCOPE=carat/in/
+    case $label in
+      test-one) ;;
+      *) same "$label: a slot that starts outside the scope passes the build" 0 "$st" ;;
+    esac
+    matches "$label: it counts the slot outside the scope" "^$label: 1 widened slot[(]s[)] and 0 --strict-rbs error[(]s[)] outside the scope: counted, not failed" "$out"
+  done
+}
+
 # change_file NAME: the path of NAME in the change rbs-foundations, open or
 # archived.
 change_file() {
@@ -485,13 +561,14 @@ group_design() {
   same "deferred.md holds the request to Spinel" 1 "$([ "$(grep -c -E '^## .*strict-rbs' "$deferred")" -gt 0 ] && echo 1 || echo 0)"
 }
 
-groups=${*:-widen strict targets design}
+groups=${*:-widen strict targets design origin}
 for g in $groups; do
   case $g in
     widen) group_widen ;;
     strict) group_strict ;;
     targets) group_targets ;;
     design) group_design ;;
+    origin) group_origin ;;
     *) echo "unknown group: $g"; exit 2 ;;
   esac
 done
