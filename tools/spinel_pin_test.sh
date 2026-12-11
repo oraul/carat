@@ -2,7 +2,7 @@
 # Tests the Spinel bump: the pin, the compile times recorded beside the old
 # pin's, and the notes and architecture text rechecked at the new pin.
 # Usage: sh tools/spinel_pin_test.sh [GROUP...]   with no group, every group runs;
-# groups: pin header rounds timing baseline facts open-notes pin-cites concurrency sprint-tags workarounds bench-signatures bench-cc pr-text pr-text-whole notes-clash poly-slice support-probes adoptions map-order in-place-guard
+# groups: pin header rounds timing baseline facts open-notes pin-cites concurrency sprint-tags workarounds bench-signatures bench-cc pr-text pr-text-whole notes-clash poly-slice support-probes adoptions map-order in-place-guard out-of-scope
 # Run from the repository root.
 set -u
 NEW=5d4a28885c4a22bf633db91e758fa282afafa9c6
@@ -575,7 +575,29 @@ group_in_place_guard() {
   done
 }
 
-groups=${*:-pin header rounds timing baseline facts open-notes pin-cites concurrency sprint-tags workarounds bench-signatures bench-cc pr-text pr-text-whole notes-clash poly-slice support-probes adoptions map-order in-place-guard}
+# group_out_of_scope: the Out of scope section of the change's proposal does
+# not say docs/sprints/deferred.md stays as it is, since the change appends
+# the entry of the sprint's task 4 to it: the line names that entry.
+group_out_of_scope() {
+  proposal=$(ls openspec/changes/spinel-bump-three/proposal.md openspec/changes/archive/20[0-9][0-9]-[0-9][0-9]-[0-9][0-9]-spinel-bump-three/proposal.md 2> /dev/null | head -1)
+  if [ -z "$proposal" ]; then
+    echo "fail: no proposal.md for the change spinel-bump-three"
+    fail=1
+    return
+  fi
+  scope=$(awk 'index($0, "## Out of scope") == 1 { on = 1; next } /^##/ { on = 0 } on' "$proposal")
+  line=$(printf '%s\n' "$scope" | grep -F -- 'deferred.md' | head -1)
+  case $line in
+    "") echo "fail: the Out of scope section of $proposal names no deferred.md"; fail=1 ;;
+    *'stays as it is'*) echo "fail: the Out of scope section of $proposal says deferred.md stays as it is, but task 4's entry is added to it"; fail=1 ;;
+  esac
+  case $line in
+    *'task 4'*) ;;
+    *) echo "fail: the Out of scope section of $proposal does not name the task 4 entry it adds to deferred.md"; fail=1 ;;
+  esac
+}
+
+groups=${*:-pin header rounds timing baseline facts open-notes pin-cites concurrency sprint-tags workarounds bench-signatures bench-cc pr-text pr-text-whole notes-clash poly-slice support-probes adoptions map-order in-place-guard out-of-scope}
 cites_marker=$(mktemp)
 trap 'rm -f "$cites_marker"' EXIT
 for g in $groups; do
@@ -601,6 +623,7 @@ for g in $groups; do
     adoptions) group_adoptions ;;
     map-order) group_map_order ;;
     in-place-guard) group_in_place_guard ;;
+    out-of-scope) group_out_of_scope ;;
     *) echo "unknown group: $g"; exit 2 ;;
   esac
 done
