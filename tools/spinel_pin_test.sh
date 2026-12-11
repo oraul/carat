@@ -2,7 +2,7 @@
 # Tests the Spinel bump: the pin, the compile times recorded beside the old
 # pin's, and the notes and architecture text rechecked at the new pin.
 # Usage: sh tools/spinel_pin_test.sh [GROUP...]   with no group, every group runs;
-# groups: pin header rounds timing baseline facts open-notes pin-cites concurrency sprint-tags workarounds bench-signatures bench-cc pr-text pr-text-whole notes-clash poly-slice support-probes adoptions
+# groups: pin header rounds timing baseline facts open-notes pin-cites concurrency sprint-tags workarounds bench-signatures bench-cc pr-text pr-text-whole notes-clash poly-slice support-probes adoptions map-order
 # Run from the repository root.
 set -u
 NEW=5d4a28885c4a22bf633db91e758fa282afafa9c6
@@ -537,7 +537,24 @@ group_poly_slice() {
   fi
 }
 
-groups=${*:-pin header rounds timing baseline facts open-notes pin-cites concurrency sprint-tags workarounds bench-signatures bench-cc pr-text pr-text-whole notes-clash poly-slice support-probes adoptions}
+# group_map_order: the entries of the Lint smoke and runner group of
+# docs/codebase-map.md are in byte order, so a new test sits where it sorts.
+group_map_order() {
+  map=docs/codebase-map.md
+  entries=$(awk 'index($0, "### Lint smoke and runner") == 1 { on = 1; next } /^##/ { on = 0 } on && index($0, "- `") == 1' "$map")
+  if [ -z "$entries" ]; then
+    echo "fail: $map has no entries under Lint smoke and runner"
+    fail=1
+    return
+  fi
+  sorted=$(printf '%s\n' "$entries" | LC_ALL=C sort)
+  if [ "$entries" != "$sorted" ]; then
+    echo "fail: the entries of Lint smoke and runner in $map are not in sorted order"
+    fail=1
+  fi
+}
+
+groups=${*:-pin header rounds timing baseline facts open-notes pin-cites concurrency sprint-tags workarounds bench-signatures bench-cc pr-text pr-text-whole notes-clash poly-slice support-probes adoptions map-order}
 cites_marker=$(mktemp)
 trap 'rm -f "$cites_marker"' EXIT
 for g in $groups; do
@@ -561,6 +578,7 @@ for g in $groups; do
     poly-slice) group_poly_slice ;;
     support-probes) group_support_probes ;;
     adoptions) group_adoptions ;;
+    map-order) group_map_order ;;
     *) echo "unknown group: $g"; exit 2 ;;
   esac
 done
