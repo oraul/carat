@@ -2032,6 +2032,7 @@ printf 'spinel-rev:\n\t@echo d6d4a5f06dde0e9d452227096c5278f04d82596a\n' > "$wor
 expect "spinel pin: a Makefile pinning the old Spinel fails" 1 "^fail: make spinel-rev prints d6d4a5f06dde0e9d452227096c5278f04d82596a, not 5d4a2888" sh -c 'cd "$1" && sh "$2" pin' _ "$work/spinel_pin" "$here/spinel_pin_test.sh"
 expect "spinel pin: a Spinel checkout that is no repository fails the header group" 1 "^fail: the Spinel checkout .* is at .*, not 5d4a2888" sh -c 'cd "$1" && SPINEL_SRC="$1" sh "$2" header' _ "$work/spinel_pin" "$here/spinel_pin_test.sh"
 
+expect "spinel pin: a directory without the notes fails the baseline group" 1 '^fail: docs/spinel-notes[.]md holds no baseline table [(]a row starting: [|] pin [|][)]$' sh -c 'cd "$1" && sh "$2" baseline' _ "$work/spinel_pin" "$here/spinel_pin_test.sh"
 expect "spinel pin: a directory without the notes fails the facts group" 1 '^fail: docs/spinel-notes[.]md holds no note with: Symbol#to_s` allocates$' sh -c 'cd "$1" && sh "$2" facts' _ "$work/spinel_pin" "$here/spinel_pin_test.sh"
 
 expect "spinel pin: a directory without the notes fails the open-notes group" 1 '^fail: docs/spinel-notes[.]md holds no note with: Open: `line.i, 1.`$' sh -c 'cd "$1" && sh "$2" open-notes' _ "$work/spinel_pin" "$here/spinel_pin_test.sh"

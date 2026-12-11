@@ -2,7 +2,7 @@
 # Tests the Spinel bump: the pin, the compile times recorded beside the old
 # pin's, and the notes and architecture text rechecked at the new pin.
 # Usage: sh tools/spinel_pin_test.sh [GROUP...]   with no group, every group runs;
-# groups: pin header rounds timing facts open-notes pin-cites concurrency sprint-tags workarounds bench-signatures bench-cc pr-text pr-text-whole notes-clash poly-slice
+# groups: pin header rounds timing baseline facts open-notes pin-cites concurrency sprint-tags workarounds bench-signatures bench-cc pr-text pr-text-whole notes-clash poly-slice
 # Run from the repository root.
 set -u
 NEW=5d4a28885c4a22bf633db91e758fa282afafa9c6
@@ -79,6 +79,54 @@ group_timing() {
     case $line in
       *"At $NEW_SHORT"*"$need"*) ;;
       *) echo "fail: the compile-time note does not say: $need"; fail=1 ;;
+    esac
+  done
+}
+
+# group_baseline: docs/spinel-notes.md holds, below the compile-time note, the
+# baseline of the build-time sprint: a table with one row for each pin (the
+# old and the new), each compile (one editor test, the test runner), and each
+# cache (cold, warm), whose cells are numbers: the wall seconds, the phase
+# milliseconds of Spinel's SP_TIMING report (frontend, the an_ phases, the
+# fixpoint, codegen_program, cc_compile), and the bytes of the generated C. The
+# note beside it gives the seed figure of 2026-12-11 and says nothing is
+# chased here.
+group_baseline() {
+  notes=docs/spinel-notes.md
+  head=$(grep -E '^[|] pin [|]' "$notes" 2> /dev/null | head -1)
+  if [ -z "$head" ]; then
+    echo "fail: $notes holds no baseline table (a row starting: | pin |)"
+    fail=1
+    return
+  fi
+  for col in wall frontend 'an_*' an_cls_facts an_fixpoint codegen_program cc_compile 'C bytes'; do
+    case $head in
+      *"$col"*) ;;
+      *) echo "fail: the baseline table has no column $col"; fail=1 ;;
+    esac
+  done
+  for pin in "$OLD_SHORT" "$NEW_SHORT"; do
+    for compile in 'one test' runner; do
+      for cache in cold warm; do
+        row=$(grep -E "^[|] $pin [|] $compile [|] $cache [|]" "$notes" | head -1)
+        if [ -z "$row" ]; then
+          echo "fail: the baseline table has no row: $pin, $compile, $cache"
+          fail=1
+          continue
+        fi
+        bad=$(printf '%s\n' "$row" | awk -F'|' '{ for (i = 5; i <= NF - 1; i++) if ($i !~ /^ *[0-9]+([.][0-9]+)? *$/) { print i; exit } }')
+        if [ -n "$bad" ]; then
+          echo "fail: the baseline row $pin, $compile, $cache holds no number in cell $bad"
+          fail=1
+        fi
+      done
+    done
+  done
+  text=$(grep -v -E '^[|]' "$notes")
+  for need in 'build-time sprint' 'an_cls_facts' 'codegen_program' '19 MB' 'chases no bottleneck'; do
+    case $text in
+      *"$need"*) ;;
+      *) echo "fail: the note of the baseline does not say: $need"; fail=1 ;;
     esac
   done
 }
@@ -405,7 +453,7 @@ group_poly_slice() {
   fi
 }
 
-groups=${*:-pin header rounds timing facts open-notes pin-cites concurrency sprint-tags workarounds bench-signatures bench-cc pr-text pr-text-whole notes-clash poly-slice}
+groups=${*:-pin header rounds timing baseline facts open-notes pin-cites concurrency sprint-tags workarounds bench-signatures bench-cc pr-text pr-text-whole notes-clash poly-slice}
 cites_marker=$(mktemp)
 trap 'rm -f "$cites_marker"' EXIT
 for g in $groups; do
@@ -414,6 +462,7 @@ for g in $groups; do
     header) group_header ;;
     rounds) group_rounds ;;
     timing) group_timing ;;
+    baseline) group_baseline ;;
     facts) group_facts ;;
     open-notes) group_open_notes ;;
     pin-cites) group_pin_cites ;;
