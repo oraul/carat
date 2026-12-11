@@ -65,7 +65,7 @@ module Carat
         out << "    module Registry\n"
         out << "      NAMES = #{names(config).inspect}\n"
         out << "\n"
-        out << "      #: () -> Array[untyped]\n"
+        out << "      #: () -> Array[untyped] # the plugin list is the generated registry's\n"
         out << "      def self.all\n"
         out << "        list = []\n"
         classes.each { |name| out << "        list << #{name}.new\n" }
