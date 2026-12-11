@@ -4,7 +4,7 @@
 # the runner in a copy of the tree, the target and its documents, and the
 # figures the design records.
 # Usage: sh tools/build_baseline_test.sh [GROUP...]   with no group, every group runs;
-# groups: rows compiles target
+# groups: rows compiles target design
 # Run from the repository root.
 set -u
 here=$(cd "$(dirname "$0")" && pwd)
@@ -227,12 +227,44 @@ group_target() {
   same "the map lists the test" 1 "$(grep -c '^- `tools/build_baseline_test.sh`$' docs/codebase-map.md)"
 }
 
-groups=${*:-rows compiles target}
+# change_file NAME: the path of NAME in the change rbs-foundations, open or
+# archived.
+change_file() {
+  for dir in openspec/changes/rbs-foundations openspec/changes/archive/*-rbs-foundations; do
+    [ -f "$dir/$1" ] && { echo "$dir/$1"; return 0; }
+  done
+  echo "openspec/changes/rbs-foundations/$1"
+}
+
+# group_design: the design of the change records the rows make build-baseline
+# printed at d6d4a5f0 and at 5d4a2888: the section "Baseline rows", the
+# command that made them, and for each pin and each of the two compiles
+# (one test, the runner) and each cache state (cold, warm, edit) one row of
+# the table with a figure in every column.
+group_design() {
+  design=$(change_file design.md)
+  if [ ! -f "$design" ]; then echo "fail: $design does not exist"; fail=1; return; fi
+  same "the design has the section" 1 "$(grep -c '^## Baseline rows$' "$design")"
+  same "it names the command" 1 "$(sed -n '/^## Baseline rows$/,/^## /p' "$design" | grep -c 'make build-baseline')"
+  same "it holds the table's head" 1 "$(grep -c '^| pin | compile | cache | wall s | frontend | an_\* | an_cls_facts | an_fixpoint | codegen_program | cc_compile | C bytes | widened |$' "$design")"
+  num='[0-9][0-9]*'
+  for pin in d6d4a5f0 5d4a2888; do
+    for compile in "one test" runner; do
+      for cache in cold warm edit; do
+        same "the row of $pin, $compile, $cache" 1 \
+          "$(grep -c "^| $pin | $compile | $cache | $num | $num | $num | $num | $num | $num | $num | $num | $num |\$" "$design")"
+      done
+    done
+  done
+}
+
+groups=${*:-rows compiles target design}
 for g in $groups; do
   case $g in
     rows) group_rows ;;
     compiles) group_compiles ;;
     target) group_target ;;
+    design) group_design ;;
     *) echo "unknown group: $g"; exit 2 ;;
   esac
 done
