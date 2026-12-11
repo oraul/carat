@@ -7,7 +7,7 @@
 # docs/sprints/deferred.md; and the design records the figures at the pin
 # main names.
 # Usage: sh tools/rbs_helpers_test.sh [GROUP...]   with no group, every group runs;
-# groups: scopes testing doubles
+# groups: scopes testing doubles deferred figures
 # Run from the repository root. The compiling groups use the toolchain of
 # PREFIX, as the Makefile does.
 set -u
@@ -80,12 +80,47 @@ group_doubles() {
   starts doubles "carat/doubles/ carat/test_support.rb" test/runner/run_all.rb
 }
 
-groups=${*:-scopes testing doubles}
+# entry TITLE: the lines of the entry of docs/sprints/deferred.md headed TITLE.
+entry() {
+  awk -v h="## $1" '$0 == h { on = 1; print; next } /^## / { on = 0 } on { print }' docs/sprints/deferred.md
+}
+
+# group_deferred: what the typing leaves is one entry of docs/sprints/deferred.md,
+# for compile-root-cause and for the sprints that own the callers: the slots
+# Spinel makes (the splat parameters __condr and __condk and the other slots no
+# signature can name), the slots of a signature that says untyped, and the
+# ones an untyped caller elsewhere starts, with their counts per root at the
+# pin and the callers, every file it names present.
+group_deferred() {
+  title="The slots Spinel makes and the callers that start the rest in the test helpers"
+  body=$(entry "$title")
+  same "deferred.md holds the entry" 1 "$(printf '%s\n' "$body" | grep -c -x -F "## $title")"
+  for field in From Source Heading Where "Accepted when" Entry; do
+    same "the entry has its $field line" 1 "$(printf '%s\n' "$body" | grep -c "^- $field: ")"
+  done
+  for word in __condr __condk compile-root-cause rbs-tests rbs-use-cases rbs-adapters; do
+    same "the entry names $word" 1 "$([ "$(printf '%s\n' "$body" | grep -c -F -e "$word")" -gt 0 ] && echo 1 || echo 0)"
+  done
+  same "it holds the table's head" 1 "$(printf '%s\n' "$body" | grep -c '^| pin | root | made by Spinel (splat, other) | declared untyped | started by a caller elsewhere |$')"
+  num='[0-9][0-9]*'
+  for root in bin/carat.rb test/runner/run_all.rb test/domain_buffer.rb test/editor_motions.rb test/ports_async.rb test/use_cases_actions.rb test/adapters_hover.rb test/drivers_disk_files.rb test/plugins_explorer.rb; do
+    same "the row of $root at d6d4a5f0" 1 "$(printf '%s\n' "$body" | grep -c -E -e "^\| d6d4a5f0 \| $root \| $num \($num, $num\) \| $num \| $num \|\$")"
+  done
+  for caller in carat/use_cases/plugins/program_read.rb carat/use_cases/plugins/program_job.rb carat/use_cases/plugins/git_requests.rb carat/adapters/editor_assembly.rb carat/adapters/input_controller.rb; do
+    same "the entry names the caller $caller" 1 "$([ "$(printf '%s\n' "$body" | grep -c -F -e "$caller")" -gt 0 ] && echo 1 || echo 0)"
+  done
+  for f in $(printf '%s\n' "$body" | grep -o -E '`(carat|test|tools)/[A-Za-z0-9_./]*[.]rb`' | tr -d '`' | sort -u); do
+    same "the file $f exists" 1 "$([ -f "$f" ] && echo 1 || echo 0)"
+  done
+}
+
+groups=${*:-scopes testing doubles deferred}
 for g in $groups; do
   case $g in
     scopes) group_scopes ;;
     testing) group_testing ;;
     doubles) group_doubles ;;
+    deferred) group_deferred ;;
     *) echo "unknown group: $g"; exit 2 ;;
   esac
 done
