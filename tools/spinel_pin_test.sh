@@ -36,6 +36,13 @@ group_header() {
       fail=1
     fi
   done
+  # The ported generator says it was checked against Spinel's own at the new
+  # pin and found unchanged, so no port was due.
+  gen=tools/spinel/gen_respond_to_tables.rb
+  if ! grep -q -F -- "the generator of $NEW_SHORT, which is the one of $OLD_SHORT, unchanged" "$gen" 2> /dev/null; then
+    echo "fail: $gen does not say: the generator of $NEW_SHORT, which is the one of $OLD_SHORT, unchanged"
+    fail=1
+  fi
 }
 
 # group_rounds: Spinel's analysis of the test runner needs no more than the
