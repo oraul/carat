@@ -6,4 +6,11 @@ ok   private_class_method is no such call
 ok   a comment naming it is no code
 ok   a string naming it is no code
 ok   a name that only starts the same
-lint_class_methods: 8 passed, 0 failed
+ok   a call of Position.sure
+ok   an indented call of Position.sure
+ok   the definition of sure
+ok   a comment naming Position.sure is no code
+ok   a string naming Position.sure is no code
+ok   a name that only starts the same as sure
+ok   another receiver's sure is no Position.sure
+lint_class_methods: 15 passed, 0 failed
