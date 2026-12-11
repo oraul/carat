@@ -28,6 +28,7 @@ module Carat
         out = [""]
         out.clear
         walk(root, "", names, ignore, real_root, limit, out)
+        out
       end
 
       private
@@ -41,7 +42,7 @@ module Carat
         while i < names.length && out.length < limit
           name = names[i]
           i += 1
-          out = visit(dir, prefix, name, ignore, real_root, limit, out) unless ignore.include?(name)
+          visit(dir, prefix, name, ignore, real_root, limit, out) unless ignore.include?(name)
         end
         out
       end
@@ -49,17 +50,19 @@ module Carat
       # Appends the entry, or the files below it, to out and returns it.
       #: (String, String, String, Array[String], String, Integer, Array[String]) -> Array[String]
       def visit(dir, prefix, name, ignore, real_root, limit, out)
+        fresh = [""]
+        fresh.clear
         path = PluginApi::Paths.join(dir, name)
         relative = prefix.empty? ? name : "#{prefix}/#{name}"
         info = probe(path)
         if info.symlink
-          out << relative if info.regular && inside?(path, real_root)
+          fresh << relative if info.regular && inside?(path, real_root)
         elsif info.directory
-          out = walk(path, relative, listing(path), ignore, real_root, limit, out)
+          fresh = walk(path, relative, listing(path), ignore, real_root, limit, out)
         elsif info.regular
-          out << relative
+          fresh << relative
         end
-        out
+        fresh
       end
 
       # What the port says about the path, missing when it cannot stat it.
