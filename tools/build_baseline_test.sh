@@ -5,7 +5,7 @@
 # figures the design records, and the values of the directory and the edited
 # file it refuses.
 # Usage: sh tools/build_baseline_test.sh [GROUP...]   with no group, every group runs;
-# groups: rows compiles target design refusals bare-dirs
+# groups: rows compiles target design refusals bare-dirs outside-dirs
 # Run from the repository root.
 set -u
 here=$(cd "$(dirname "$0")" && pwd)
@@ -301,8 +301,8 @@ refuse() {
 # that is empty, holds a character outside A-Za-z0-9._/-, holds a ..
 # component, equals the source tree or contains it, or lies inside it
 # anywhere but under build/ or tmp/; and an EDIT that starts with / or holds a .. component. A
-# plain DIR under build/ or tmp/, and one outside the tree, still run. The
-# cases never name a path above the box of the test, since a script that
+# plain DIR under build/ or tmp/ still runs (group outside-dirs refuses one
+# outside the tree). The cases never name a path above the box of the test, since a script that
 # lacks the checks would remove it.
 group_refusals() {
   [ -f "$script" ] || { echo "fail: tools/build_baseline.sh does not exist"; fail=1; return; }
@@ -328,10 +328,10 @@ group_refusals() {
   refuse "an EDIT above the tree" build/baseline ../outside.rb
   refuse "an EDIT with a .. component" build/baseline carat/../../outside.rb
   refuse "an absolute EDIT" build/baseline "$work/box/outside.rb"
-  for ok in build/other tmp/base "$work/elsewhere"; do
+  for ok in build/other tmp/base; do
     fake_tree
     box=$work/box
-    rm -rf "$box" "$work/elsewhere"
+    rm -rf "$box"
     mkdir -p "$box"
     mv "$work/tree" "$box/tree"
     (cd "$box/tree" && env PATH="$work/tc:$PATH" STUB_DIR="$work/stub" SPINEL_CACHE_DIR="$work/shared" \
@@ -362,7 +362,37 @@ group_bare_dirs() {
   refuse "DIR tmp/.deliver-other" "tmp/.deliver-other" "$edit"
 }
 
-groups=${*:-rows compiles target design refusals bare-dirs}
+# group_outside_dirs: run refuses an absolute DIR that lies outside the tree,
+# since it empties DIR before the first compile and again at its end, so
+# BASELINE_DIR=/etc or a mistyped absolute path would delete a directory of
+# the system; an absolute DIR strictly below the build/ of the tree still
+# runs. The directories refused are stand-ins under the work directory of the
+# test (a system directory, a library directory, a directory under the system
+# temporary directory with no marker file), since
+# a script that lacks the check would remove them; each keeps its file.
+group_outside_dirs() {
+  [ -f "$script" ] || { echo "fail: tools/build_baseline.sh does not exist"; fail=1; return; }
+  stub_toolchain
+  edit=carat/domain/buffer.rb
+  for stand in sys/etc sys/usr sys/var/lib sys/root sys/tmp/other; do
+    dir=$work/$stand
+    mkdir -p "$dir"
+    echo keep > "$dir/keep"
+    refuse "the outside DIR $stand" "$dir" "$edit"
+    same "the outside DIR $stand: its file is still there" "kept" "$([ -f "$dir/keep" ] && echo kept || echo gone)"
+  done
+  fake_tree
+  box=$work/box
+  rm -rf "$box"
+  mkdir -p "$box"
+  mv "$work/tree" "$box/tree"
+  (cd "$box/tree" && env PATH="$work/tc:$PATH" STUB_DIR="$work/stub" SPINEL_CACHE_DIR="$work/shared" \
+    sh "$script" run test/editor_motions.rb test/runner/run_all.rb "$edit" "$box/tree/build/absolute" -O 0 --incremental --warn-widen) > "$work/out" 2> "$work/err"
+  same "the absolute DIR below build/ runs" 0 "$?"
+  same "the absolute DIR below build/ prints the head and six rows" 8 "$(wc -l < "$work/out" | tr -d ' ')"
+}
+
+groups=${*:-rows compiles target design refusals bare-dirs outside-dirs}
 for g in $groups; do
   case $g in
     rows) group_rows ;;
@@ -371,6 +401,7 @@ for g in $groups; do
     design) group_design ;;
     refusals) group_refusals ;;
     bare-dirs) group_bare_dirs ;;
+    outside-dirs) group_outside_dirs ;;
     *) echo "unknown group: $g"; exit 2 ;;
   esac
 done
