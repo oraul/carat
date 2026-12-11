@@ -7,7 +7,7 @@
 # outside it. Every build runs against a stub toolchain, with every output in
 # a temporary directory.
 # Usage: sh tools/rbs_guard_test.sh [GROUP...]   with no group, every group runs;
-# groups: widen strict
+# groups: widen strict targets
 # Run from the repository root.
 set -u
 here=$(cd "$(dirname "$0")" && pwd)
@@ -386,11 +386,70 @@ a.rb --warn-widen -o $tc/out/lbl.bin" "$(cat "$tc/out/args.log")"
   matches "and all are counted" '^label: 0 widened slot[(]s[)] and 3 --strict-rbs error[(]s[)] outside the scope' "$got"
 }
 
-groups=${*:-widen strict}
+# group_targets: every Spinel compile of the Makefile carries --warn-widen
+# and --strict-rbs and runs through the guard, so the scopes reach it; CI
+# compiles only through those targets; the documents say where the scopes
+# are.
+group_targets() {
+  # the compile each target makes carries both flags, in every spinel it runs
+  for t in dev-build test-build bench-budget build "test-one T=test/lint.rb" bench types gen-config diagnose "diagnose-one T=test/lint.rb"; do
+    label=${t%% *}
+    reset
+    # shellcheck disable=SC2086
+    build $t
+    same "$label: it compiles" 1 "$([ "$(compiles)" -gt 0 ] && echo 1 || echo 0)"
+    same "$label: every compile has --warn-widen and --strict-rbs" 0 "$(grep -c -v -e '--warn-widen --strict-rbs' "$tc/out/args.log")"
+  done
+  reset
+  build gen-config
+  same "gen-config compiles carat-gen-config, as spin build does, and runs it" 1 "$(grep -c '^bin/carat-gen-config[.]rb ' "$tc/out/args.log")"
+  lacks "gen-config no longer lets spin run compile with no flags" '^spin run' "$out"
+
+  # a strict-rbs error inside the scope fails each kind of build, one outside passes it
+  for t in dev-build test-build bench-budget build "test-one T=test/lint.rb" bench types gen-config diagnose "diagnose-one T=test/lint.rb"; do
+    label=${t%% *}
+    reset
+    printf '%s\n%s\n' "$S_IN" "$S_OUT" > "$tc/out/strict.txt"
+    # shellcheck disable=SC2086
+    build $t RBS_STRICT_SCOPE=carat/in/
+    same "$label: a strict-rbs error inside the scope fails the build" 2 "$st"
+    matches "$label: it names the error" '^spinel: carat/in/a[.]rb:7: --strict-rbs:' "$out"
+    matches "$label: it counts it" "^$label: Spinel printed 1 warning" "$out"
+    reset
+    printf '%s\n' "$S_OUT" > "$tc/out/strict.txt"
+    # shellcheck disable=SC2086
+    build $t RBS_STRICT_SCOPE=carat/in/
+    case $label in
+      test-one|bench|bench-budget) ;;
+      *) same "$label: strict-rbs errors outside the scope pass the build" 0 "$st" ;;
+    esac
+    matches "$label: it counts them" "^$label: 0 widened slot[(]s[)] and 2 --strict-rbs error[(]s[)] outside the scope: counted, not failed" "$out"
+    lacks "$label: it is not blamed on the compile" 'spin build failed|did not compile|carat-gen-config failed' "$out"
+  done
+
+  # CI compiles through make only, and the steps are the ones with the guard
+  same "CI runs no spinel or spin directly" 0 "$(grep -h -E '^[[:space:]]*(- )?run: ' .github/workflows/*.yml | grep -c -E 'spinel |spin ')"
+  for step in dev-build config-current test-build bench-budget; do
+    same "CI's pull request workflow compiles with make $step" 1 "$(grep -c "run: make $step\$" .github/workflows/ci.yml)"
+  done
+  same "main's workflow builds with make build" 1 "$(grep -c 'run: make build$' .github/workflows/main.yml)"
+
+  # the variables and the documents
+  vars=$(env -u MAKEFLAGS -u MFLAGS -u MAKELEVEL make -s --no-print-directory -pn 2> /dev/null)
+  same "the Makefile defines RBS_WIDEN_SCOPE and RBS_STRICT_SCOPE" 2 "$(printf '%s\n' "$vars" | grep -c -E '^RBS_(WIDEN|STRICT)_SCOPE (\?|:)?= ')"
+  for v in RBS_WIDEN_SCOPE RBS_STRICT_SCOPE; do
+    same "docs/spinel-notes.md names $v" 1 "$([ "$(grep -c "$v" docs/spinel-notes.md)" -gt 0 ] && echo 1 || echo 0)"
+    same "docs/conventions.md names $v" 1 "$([ "$(grep -c "$v" docs/conventions.md)" -gt 0 ] && echo 1 || echo 0)"
+  done
+  same "the notes say a build fails on a widened slot in the scope" 1 "$([ "$(grep -c 'widened slot.* in the widening scope' docs/spinel-notes.md)" -gt 0 ] && echo 1 || echo 0)"
+}
+
+groups=${*:-widen strict targets}
 for g in $groups; do
   case $g in
     widen) group_widen ;;
     strict) group_strict ;;
+    targets) group_targets ;;
     *) echo "unknown group: $g"; exit 2 ;;
   esac
 done
