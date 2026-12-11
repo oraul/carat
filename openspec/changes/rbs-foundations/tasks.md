@@ -59,3 +59,7 @@
 
 - [x] 8.1 build-baseline accepts DIR=build, DIR=tmp, or DIR=tmp/.toolchain and removes it (finding: build-baseline accepts DIR=build, DIR=tmp, or DIR=tmp/.toolchain and removes it) [review] (test: sh tools/build_baseline_test.sh bare-dirs)
 - [x] 8.2 spinel-notes says Testing#table holds the row in @row, the code holds it in @table_row (finding: spinel-notes says Testing#table holds the row in @row, the code holds it in @table_row) [review] (test: sh tools/rbs_review_test.sh notes-row)
+
+## 9. The findings of the review, round 1.4
+
+- [x] 9.1 build-baseline runs rm -rf on an absolute DIR outside the tree, such as /etc or /usr (finding: build-baseline runs rm -rf on an absolute DIR outside the tree, such as /etc or /usr) [review] (test: sh tools/build_baseline_test.sh outside-dirs)
