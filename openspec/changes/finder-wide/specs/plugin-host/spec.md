@@ -3,7 +3,7 @@
 ### Requirement: A float opened with wrap wraps its lines
 `FloatOptions` SHALL gain a `wrap` field (API 2.26), false for `FloatOptions.at` and every float that does not set it, which keeps today's paint. A float opened with wrap SHALL treat the first two cells of every line as its mark column (the plugin's own mark or two spaces) and the rest as text, and SHALL draw a line wider than its text room on further rows, top down from the window's top: each further row starts with a faint `↪` (`>` under `option.icons ascii`, the plain glyph under `NO_COLOR`, in the dim group on the float layer) and a space in the mark column, and its text on the text column after the hang, min(the line's indent, 24, floor(room / 2)), room being the text cells less the two of the mark column. A row SHALL break after the last space or one of `,`, `(`, and `.` that follows some text and lies within its last 16 cells, else at the last text cell; the spaces after a break open no row, a wide character is never split, and nothing is cut sideways, so no row ends in `…`. A line whose rows pass the window's bottom SHALL show the rows that fit. The host SHALL map rows to pieces of lines from the window's top and build them again only when the buffer, the top, the size, or the tabstop changed, so a frame allocates nothing.
 
-#### Scenario: A wrap float draws a long line on further rows
+#### Scenario: A wrap float paints a long line on further rows with a faint mark
 - **WHEN** a float opened with wrap holds a line of 18 text cells on a room of 10
 - **THEN** its first row holds the first 10 cells and its second row the mark `↪` and a space in the mark column, then the rest after the hang
 
@@ -23,7 +23,7 @@
 - **WHEN** a line's rows pass the window's bottom
 - **THEN** the rows that fit are shown and no mark of a cut is drawn
 
-#### Scenario: The mark under ascii and NO_COLOR
+#### Scenario: The mark of a wrap float under ascii and NO_COLOR
 - **WHEN** a wrap float is drawn under `option.icons ascii` and under `NO_COLOR`
 - **THEN** the mark is `>` in the first and the plain `↪` in the float's own group in the second
 

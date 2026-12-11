@@ -147,11 +147,11 @@ The preview window SHALL hold as many lines as fill the float's rows, the row's 
 - **WHEN** the highlighted row's file ends in empty lines after its last non-empty line
 - **THEN** the preview shows those empty lines below it
 
-#### Scenario: The preview counts rows
+#### Scenario: The grep preview centres the hit's first row
 - **WHEN** the highlighted line runs 120 cells at 120 by 36, and in another file seven lines of 120 cells stand before it
 - **THEN** the hit's first row, its bar on the joint plus 2, is the 15th row of the preview in both, its second row holds the rest after the mark, and the lines before it start on the first row
 
-#### Scenario: A wrapped hit is clamped at the file's ends
+#### Scenario: The grep preview is clamped at the file's ends with wrapped rows
 - **WHEN** the highlighted line is line 3, or line 58 of 60, and runs 120 cells
 - **THEN** the preview starts on line 1 with the hit's first row the third, or ends on line 60 on its last row with the hit's first row the 25th
 
@@ -218,7 +218,7 @@ The finder's and the grep picker's preview floats SHALL open with wrap, so a pre
 - **WHEN** a preview line of 60 `x`, a space, and 30 `y` meets a text room of 72 cells, and of 80 cells
 - **THEN** it breaks after the space at 72, the 30 `y` on the next row, and at the last text cell at 80, the first row holding 19 `y` and the next 11
 
-#### Scenario: A continuation hangs by the indent, at most 24
+#### Scenario: A continuation hangs by the line's indent, at most 24
 - **WHEN** a preview line is indented 40 cells and holds 80 `b` at 120 by 36
 - **THEN** its second row holds the mark on the joint plus 2, 24 blank cells of hang, and the rest from the joint plus 28
 

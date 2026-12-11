@@ -15,6 +15,7 @@ require_relative "../carat/testing"
 # columns read from its float, so a change of the split moves nothing here.
 # Scenario: A preview line past the last text cell wraps and ends in no ellipsis.
 # Scenario: A line exactly as wide as the preview has no further row.
+# Scenario: A preview row has no ellipsis.
 # Scenario: A wide character at the end of a row stays whole.
 # Scenario: The grep preview wraps a hit row.
 # Scenario: A window keeps the clean cut.

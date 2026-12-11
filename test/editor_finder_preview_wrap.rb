@@ -18,6 +18,7 @@ require_relative "../carat/testing"
 # is 92 cells, rows and columns 0-based.
 # Scenario: A long preview line wraps at 120, 160, and 200.
 # Scenario: A continuation hangs by the line's indent, at most 24.
+# Scenario: A line breaks after a space within its last 16 cells.
 # Scenario: No preview row ends in an ellipsis.
 # Scenario: The mark is faint, plain under NO_COLOR, and > under ascii.
 # Scenario: The grep preview keeps its bar on the first row of a wrapped hit.

@@ -20,6 +20,9 @@ ok   A wrap float shows the rows that fit
 ok   The mark of a wrap float under option.icons ascii is >
 ok   The mark is faint on the float layer, in the float's own group under NO_COLOR
 ok   A float without wrap cuts a row that runs past its room with a dim ellipsis on the last text cell
+ok   A line exactly as wide as the float has no mark
+ok   The mark of a cut row under NO_COLOR is the plain ellipsis
+ok   The mark of a cut row under option.icons ascii is three dots ending on the last text cell
 ok   A float without wrap keeps its paint: FloatOptions.at has wrap false
 ok   The plugin API is 2.26
-adapters_float_painter: 24 passed, 0 failed
+adapters_float_painter: 27 passed, 0 failed
