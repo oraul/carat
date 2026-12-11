@@ -314,7 +314,9 @@ module Carat
       # for that row's string, PmenuMatch on the selected row given as
       # PmenuMatchSel. Everything is checked before anything changes, so a
       # refused request leaves the previous style; the same float as
-      # set_float_lines is refused.
+      # set_float_lines is refused. A float opened with wrap paints no menu
+      # row, bar, or mark, so a selected row on it is refused (-1 and spans
+      # are kept).
       #: (String, Integer, Integer, Array[Integer]) -> PluginApi::Response
       def style_float(name, id, selected, spans)
         float = unlisted_float(name, id)
@@ -322,6 +324,7 @@ module Carat
         buffer = float.window.buffer
         why = style_refusal(buffer.line_count, selected, spans)
         return PluginApi::Response.failure(why) unless why.empty?
+        return PluginApi::Response.failure("A wrapping float takes no selected row: -1 for none") if float.wrap && selected >= 0
         float.selected = selected
         float.style_count += 1
         buffer.styles = spans.empty? ? Domain::SyntaxLines::NONE : row_styles(buffer, selected, spans)

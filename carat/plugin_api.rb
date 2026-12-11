@@ -235,7 +235,9 @@ module Carat
     # the room; a row breaks after the last space or one of `, ( .` within
     # its last 16 cells, else at the last text cell; nothing is cut
     # sideways. false keeps the cut of a row that runs past the room. A
-    # Data value.
+    # wrapping float paints every row in NormalFloat, with no menu row,
+    # bar, or mark: style_float refuses a selected row on it, and its
+    # spans are kept. A Data value.
     class FloatOptions < Data.define(:anchor, :row, :col, :height, :width, :border, :title, :z, :enter, :wrap)
       # @rbs @anchor: String
       # @rbs @row: Integer
@@ -1037,7 +1039,9 @@ module Carat
       # selected row or a span row outside the float's lines, "Spans are
       # row, column, length, and group" for a length not a multiple of
       # four, "No span at column C length L" for a negative column or a
-      # length below 1, and "No float group N" for any other group; a
+      # length below 1, "A wrapping float takes no selected row: -1 for
+      # none" for a selected row of 0 or more on a float opened with wrap
+      # (2.26), and "No float group N" for any other group; a
       # failed request changes nothing. set_float_lines drops the style.
       # @rbs window: Integer
       # @rbs selected: Integer
