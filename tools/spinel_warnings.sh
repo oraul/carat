@@ -11,23 +11,23 @@
 # build when its location is in the widening scope, the files and the
 # directories (with a trailing slash) that RBS_WIDEN_SCOPE lists; the notes
 # after it, the chain back to the value that widened it, print with it. A
-# --strict-rbs error ("spinel: FILE:LINE: --strict-rbs: ...") fails the build
-# when it is located in RBS_STRICT_SCOPE, and so does one with no place. One
-# outside its scope is counted and printed, never failed; an empty scope
-# fails nothing. The scopes are variables of the Makefile.
+# --strict-rbs error ("spinel: FILE:LINE: --strict-rbs: ...") fails the
+# build when it is located in RBS_STRICT_SCOPE, and so does one with no
+# place. One outside its scope is counted and printed, never failed; an
+# empty scope fails nothing. The scopes are variables of the Makefile.
 #
 # Spinel refuses the whole compile, and writes nothing, when --strict-rbs
 # finds an error anywhere. When the command of run, or the compile of the
-# wrapper, carries --strict-rbs, fails, and every error it printed is outside
-# the scope, the compile is made again without that flag, so an error of a
-# layer not yet typed does not stop a build; one inside the scope fails it
-# with no second compile.
+# wrapper, carries --strict-rbs, fails, and every error it printed is
+# outside the scope, the compile is made again without that flag, so an
+# error of a layer not yet typed does not stop a build; one inside the
+# scope fails it with no second compile.
 #
 # check LABEL FILE...: print every failing line of the files once (a
-# missing file has none), then "LABEL: Spinel printed N warning(s)", and exit 1
-# when there was one; print how many slots and errors are outside the scopes
-# when there are some; exit 0 otherwise. diagnose and diagnose-one run it on
-# the log of lines they collected.
+# missing file has none), then "LABEL: Spinel printed N warning(s)", and
+# exit 1 when there was one; print how many slots and errors are outside
+# the scopes when there are some; exit 0 otherwise. diagnose and
+# diagnose-one run it on the log of lines they collected.
 #
 # run LABEL LOG WHAT -- COMMAND...: run the command, which is a compile
 # (dev-build, test-build, bench-budget, build, test-one, bench, types,
@@ -179,7 +179,7 @@ attempt() {
   exec 3>&-
 }
 
-# attempt_plain LOG COMMAND...: attempt, without the --strict-rbs of the command.
+# attempt_plain LOG COMMAND...: attempt, without the command's --strict-rbs.
 attempt_plain() {
   alog=$1
   shift

@@ -475,7 +475,7 @@ widen-origins:
 ## types: print the signatures Spinel inferred for the editor, marking where inference widened to untyped
 types:
 	@mkdir -p $(dir $(TYPES_RBS))
-	@$(SPINEL_RUN) types $(TYPES_RBS).log "bin/carat.rb did not compile" -- spinel $$(spin flags) bin/carat.rb --emit-rbs $(RBS_FLAGS) -o $(TYPES_RBS) > /dev/null
+	@$(SPINEL_RUN) types $(TYPES_RBS).log "bin/carat.rb did not compile" -- spinel $$(spin flags) bin/carat.rb $(RBS_FLAGS) --emit-rbs -o $(TYPES_RBS) > /dev/null
 	@cat $(TYPES_RBS)
 
 ## gen-config: regenerate carat/domain/default_config.rb and carat/plugins/registry.rb from config/

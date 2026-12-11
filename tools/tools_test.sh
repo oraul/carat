@@ -1875,15 +1875,15 @@ cat > "$tc/bin/spinel" <<EOF
 #!/bin/sh
 out=
 while [ \$# -gt 0 ]; do [ "\$1" = -o ] && out=\$2; shift; done
-[ -n "\$out" ] && : > "\$out"
+[ -n "\$out" ] && { : > "\$out"; chmod +x "\$out"; }
 [ -n "\${SP_TIMING:-}" ] && printf 'spinel-timing: phase=analysis ms=1.0\nspinel-timing: phase=analysis_renarrow rounds=0\n' >&2
 [ -n "\${STUB_CLEAN:-}" ] || echo "$WARNING" >&2
 exit \${STUB_STATUS:-0}
 EOF
 cat > "$tc/bin/spin" <<'EOF'
 #!/bin/sh
+[ "$1" = build ] && [ "${2:-}" = carat-gen-config ] && exec spinel bin/carat-gen-config.rb -o "$STUB_OUT/gen-config"
 [ "$1" = build ] && exec spinel bin/carat.rb -o "$STUB_OUT/carat"
-[ "$1" = run ] && exec spinel bin/carat-gen-config.rb -o "$STUB_OUT/gen-config"
 exit 0
 EOF
 cat > "$tc/bin/spinel-doctor" <<'EOF'
@@ -1919,7 +1919,7 @@ expect "spinel warnings: a warning fails make types" 2 "^types: Spinel printed 1
 expect "spinel warnings: make types passes without a warning" 0 "^$" stub_make types STUB_CLEAN=1
 expect "spinel warnings: a warning fails make gen-config" 2 "^gen-config: Spinel printed 1 warning" stub_make gen-config
 expect "spinel warnings: a failed make gen-config removes the binary, so the next one compiles again" 1 "^$" test -e "$tc/out/gen-config"
-expect "spinel warnings: make gen-config passes without a warning" 0 "^spin run carat-gen-config$" stub_make gen-config STUB_CLEAN=1
+expect "spinel warnings: make gen-config passes without a warning" 0 "^spin build carat-gen-config, then run it$" stub_make gen-config STUB_CLEAN=1
 printf 'spinel-timing: phase=analysis ms=1.0\nanalysis budget: warning: slow\n' > "$tc/out/clean.log"
 expect "spinel warnings: check passes timing lines and other warnings" 0 "^$" \
   sh "$here/spinel_warnings.sh" check label "$tc/out/clean.log" "$tc/out/missing.log"
@@ -2084,6 +2084,13 @@ expect "widen origins: the count group passes" 0 "^ok   widen origins: count$" s
 expect "widen origins: the target group passes" 0 "^ok   widen origins: target$" sh -c 'cd "$1" && sh tools/widen_origins_test.sh target' _ "$here/.."
 expect "widen origins: the design group passes" 0 "^ok   widen origins: design$" sh -c 'cd "$1" && sh tools/widen_origins_test.sh design' _ "$here/.."
 expect "widen origins: the queue group passes" 0 "^ok   widen origins: queue$" sh -c 'cd "$1" && sh tools/widen_origins_test.sh queue' _ "$here/.."
+
+# The scoped guard of Spinel's checks (tools/rbs_guard_test.sh): an unknown
+# group is refused, and each group passes.
+expect "rbs guard: an unknown group is refused" 2 "^unknown group: nope$" sh "$here/rbs_guard_test.sh" nope
+expect "rbs guard: the widen group passes" 0 "^ok   rbs guard: widen$" sh -c 'cd "$1" && sh tools/rbs_guard_test.sh widen' _ "$here/.."
+expect "rbs guard: the strict group passes" 0 "^ok   rbs guard: strict$" sh -c 'cd "$1" && sh tools/rbs_guard_test.sh strict' _ "$here/.."
+expect "rbs guard: the targets group passes" 0 "^ok   rbs guard: targets$" sh -c 'cd "$1" && sh tools/rbs_guard_test.sh targets' _ "$here/.."
 
 # The async port sprint's document test (tools/async_port_test.sh): an unknown
 # group is refused, and a directory without the architecture fails its group.
