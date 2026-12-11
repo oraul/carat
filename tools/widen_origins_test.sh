@@ -5,7 +5,7 @@
 # compile that makes them, the target and its documents, and the figures
 # the design records.
 # Usage: sh tools/widen_origins_test.sh [GROUP...]   with no group, every group runs;
-# groups: count
+# groups: count target
 # Run from the repository root.
 set -u
 here=$(cd "$(dirname "$0")" && pwd)
@@ -184,10 +184,39 @@ $(printf '%s\n' "$want_all" | awk '/^per /{n=0} /^ +[0-9]/{if (++n > 3) next} {p
   same "and prints no counts" 0 "$(grep -c 'widened:' "$work/out")"
 }
 
-groups=${*:-count}
+# make_n TARGET [VAR=VALUE...]: the commands make would run for TARGET, with
+# the quotes of the recipe dropped.
+make_n() {
+  env -u MAKEFLAGS -u MFLAGS -u MAKELEVEL make -n -s --no-print-directory "$@" 2>&1 | tr -d '"'
+}
+
+# group_target: make widen-origins runs the script over bin/carat.rb (or the
+# root T names, the test runner or a test) with -c and --warn-widen, writing
+# the C and the log under build/widen and printing the 15 files and origins
+# with most slots; make help lists it; docs/conventions.md has its row of the
+# command table, docs/spinel-notes.md points to it, and the map lists the two
+# scripts.
+group_target() {
+  want="sh tools/widen_origins.sh run bin/carat.rb 15 build/widen -c -O 0 --warn-widen"
+  same "the target's recipe" "$want" "$(make_n widen-origins | grep -F 'tools/widen_origins.sh' | head -n 1)"
+  same "T names another root" "sh tools/widen_origins.sh run test/domain_buffer.rb 15 build/widen -c -O 0 --warn-widen" \
+    "$(make_n widen-origins T=test/domain_buffer.rb | grep -F 'tools/widen_origins.sh' | head -n 1)"
+  same "WIDEN_TOP sets the length of the lists" "sh tools/widen_origins.sh run bin/carat.rb 40 build/widen -c -O 0 --warn-widen" \
+    "$(make_n widen-origins WIDEN_TOP=40 | grep -F 'tools/widen_origins.sh' | head -n 1)"
+  same "make help lists the target" 1 "$(env -u MAKEFLAGS -u MFLAGS -u MAKELEVEL make -s --no-print-directory help 2>&1 | grep -c '^  widen-origins')"
+  same "the target is phony" 1 "$(grep -c '^\.PHONY:.* widen-origins ' Makefile)"
+  same "the command table has its row" 1 "$(grep -c '^| `make widen-origins' docs/conventions.md)"
+  same "the row names T and the files and origins" 1 "$(grep '^| `make widen-origins' docs/conventions.md | grep -c 'T=test/NAME.rb.*origin')"
+  same "the notes point to it" 1 "$(grep -c 'make widen-origins' docs/spinel-notes.md)"
+  same "the map lists the script" 1 "$(grep -c '^- `tools/widen_origins.sh`$' docs/codebase-map.md)"
+  same "the map lists the test" 1 "$(grep -c '^- `tools/widen_origins_test.sh`$' docs/codebase-map.md)"
+}
+
+groups=${*:-count target}
 for g in $groups; do
   case $g in
     count) group_count ;;
+    target) group_target ;;
     *) echo "unknown group: $g"; exit 2 ;;
   esac
 done
