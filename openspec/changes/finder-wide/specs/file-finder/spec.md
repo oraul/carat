@@ -247,13 +247,17 @@ In the finder's prompt, in the file, grep, buffer, and recent pickers, `<C-d>` S
 - **WHEN** the highlight is on match 34 on row 30 with the list's top at 8 and the user presses `<Up>`
 - **THEN** the highlight moves to match 33 on row 29 and the top stays at 8
 
-#### Scenario: The preview reads one file for each key
+#### Scenario: The preview reads the highlighted file once for each key
 - **WHEN** the user presses `<C-d>` on 100 files
 - **THEN** the one file read is the file the highlight lands on, none of the 12 it skipped
 
-#### Scenario: Grep and the other pickers page
-- **WHEN** the grep picker lists 60 hits, or the buffer picker or the recent picker lists 40 files, and the user presses `<C-d>` at 120 by 36
-- **THEN** the highlight moves 13 matches, a grep preview's bar standing on the hit's line, and a third key stops on the last match on row 30
+#### Scenario: Grep pages its hits and the preview recentres
+- **WHEN** the grep picker lists 60 hits at 120 by 36 and the user presses `<C-d>`
+- **THEN** the highlight moves 13 hits and stays on row 4, the preview's bar standing on the new hit's line
+
+#### Scenario: The buffer and recent pickers page
+- **WHEN** the buffer picker or the recent picker lists 40 files at 120 by 36 and the user presses `<C-d>` three times
+- **THEN** the highlight moves 13 matches, then 13 more, then stops on the last match on row 30
 
 ### Requirement: The paging keys are the finder's prompt's alone and show in the border
 `<C-d>` and `<C-u>` SHALL be bound to the finder's actions `plugin.finder.page_down` and `plugin.finder.page_up` only while a picker's prompt is open, as two entries of the keys the picker's prompt takes, so `:` and the palette keep `<C-u>` as `cmdline.delete_line` before the finder opens and after it closes; in the finder `<C-w>` deletes the query a word at a time and `<BS>` a character. The picker SHALL show `^d ^u page` in a border, dim as the list's keys: with a preview in the preview's bottom border from the joint plus 2, the list's keys staying on columns 3 to 37 and the tee on the joint; with no preview after the list's keys, 2 cells apart, from 64 columns, where the whole line (47 cells from column 3) fits; on a narrower screen the page keys SHALL drop first and the list's keys stay as they are. A resize SHALL move the keys between the two borders, and every picker (files, grep, buffers, recent) SHALL show them.
@@ -274,6 +278,6 @@ In the finder's prompt, in the file, grep, buffer, and recent pickers, `<C-d>` S
 - **WHEN** the finder opens at 63 by 24
 - **THEN** the bottom border holds the list's keys alone
 
-#### Scenario: Every picker shows the page keys and a resize moves them
+#### Scenario: Every picker shows the page keys, and a resize moves them
 - **WHEN** the grep, buffer, or recent picker opens at 120 by 36, or the finder resizes from 120 by 36 to 80 by 24 and back
 - **THEN** the page keys stand in the preview's border at 120 and in the list's border at 80
