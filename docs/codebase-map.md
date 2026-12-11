@@ -1395,6 +1395,7 @@ Rules: docs/conventions.md Testing.
 - `test/plugins_syntax_activate.rb`
 - `test/editor_finder_wide.rb`
 - `test/editor_finder_page.rb`
+- `test/editor_finder_page_keys.rb`
 
 ### Language service tests
 
