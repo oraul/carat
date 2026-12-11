@@ -20,5 +20,5 @@
 
 ## 5. Allocations per key against main (CI: metrics-compare)
 
-- [ ] 5.1 A float that does not wrap allocates no piece arrays when it is made, so the palette and the command-line popup allocate what main's do (allocs.palette 276.5 against 274.5) (test: make test-one T=test/domain_float_window_pieces.rb)
+- [x] 5.1 A float that does not wrap allocates no piece arrays when it is made, so the palette and the command-line popup allocate what main's do (allocs.palette 276.5 against 274.5) (test: make test-one T=test/domain_float_window_pieces.rb)
 - [ ] 5.2 A cut grep row reads its trailing blanks by byte where the text is plain, so a narrower list allocates no string per cut row (allocs.grep 616.9 against 547.1) (test: make test-one T=test/editor_grep_cut_allocs.rb)
