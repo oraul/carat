@@ -10,7 +10,7 @@ The user asked on 2026-12-11 for full RBS coverage ("Let's focus on full RBS"), 
 - A counting script reads `--warn-widen`'s output and prints the widened slots per file and per origin, split into test and its helpers against carat's own code, and the design records the numbers at both pins and the order of the remaining RBS sprints (task 2).
 - Every Spinel compile carat runs passes `--warn-widen` and `--strict-rbs` and fails on a widened slot or a strict-rbs error located in the scope, two lists of path prefixes a layer adds itself to; one outside the scope is counted and printed (task 3).
 - Lint requires a short reason on every `untyped` in a signature under `carat/` and holds the count of reasons so it only goes down (task 4).
-- The test harness, the test support, and the doubles are typed so no widened slot starts there, and both scopes name them (task 5).
+- The guard counts a widened slot where its chain starts, not where it is located, and names the kinds of slot Spinel makes itself (the splat parameters it adds, a chain with no place, a value with no typed form) and leaves them out of its count, printed apart; the test harness, the test support, and the doubles are typed so no widened slot that carat's code controls starts there, both scopes name them, and the slots left (Spinel's own, and the ones an untyped caller elsewhere starts) are one entry of `docs/sprints/deferred.md` (task 5).
 
 ## Capabilities
 
