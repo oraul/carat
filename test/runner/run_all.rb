@@ -96,6 +96,7 @@ require_relative "../domain_ex_grammar"
 require_relative "../domain_ex_range"
 require_relative "../domain_filetype"
 require_relative "../domain_float_layer"
+require_relative "../domain_float_window_pieces"
 require_relative "../domain_frame"
 require_relative "../domain_fuzzy_match"
 require_relative "../domain_global"
@@ -505,6 +506,7 @@ when "domain_ex_grammar" then DomainExGrammarTest.main
 when "domain_ex_range" then DomainExRangeTest.main
 when "domain_filetype" then DomainFiletypeTest.main
 when "domain_float_layer" then DomainFloatLayerTest.main
+when "domain_float_window_pieces" then DomainFloatWindowPiecesTest.main
 when "domain_frame" then DomainFrameTest.main
 when "domain_fuzzy_match" then DomainFuzzyMatchTest.main
 when "domain_global" then DomainGlobalTest.main

@@ -1,0 +1,5 @@
+ok   Two fresh floats share one empty pair of piece arrays
+ok   A wrapping float's first build wraps the line and leaves the other float's pair empty
+ok   The built float holds its own pair and the next fresh float the empty one
+ok   A second paint of the same float builds nothing
+domain_float_window_pieces: 4 passed, 0 failed

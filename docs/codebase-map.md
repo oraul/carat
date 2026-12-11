@@ -1150,6 +1150,7 @@ Uses: Editor harness, Entry points
 Rules: docs/conventions.md Testing.
 
 - `test/domain_float_layer.rb`
+- `test/domain_float_window_pieces.rb`
 - `test/domain_folds.rb`
 - `test/domain_layout.rb`
 - `test/domain_slot.rb`
