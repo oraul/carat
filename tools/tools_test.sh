@@ -2093,6 +2093,12 @@ expect "rbs guard: the strict group passes" 0 "^ok   rbs guard: strict$" sh -c '
 expect "rbs guard: the targets group passes" 0 "^ok   rbs guard: targets$" sh -c 'cd "$1" && sh tools/rbs_guard_test.sh targets' _ "$here/.."
 expect "rbs guard: the design group passes" 0 "^ok   rbs guard: design$" sh -c 'cd "$1" && sh tools/rbs_guard_test.sh design' _ "$here/.."
 
+# The reasons on untyped (tools/untyped_reasons.sh and its test,
+# tools/untyped_reasons_test.sh): an unknown group is refused, and each group
+# passes.
+expect "untyped reasons: an unknown group is refused" 2 "^unknown group: nope$" sh "$here/untyped_reasons_test.sh" nope
+expect "untyped reasons: the count group passes" 0 "^ok   untyped reasons: count$" sh -c 'cd "$1" && sh tools/untyped_reasons_test.sh count' _ "$here/.."
+
 # The async port sprint's document test (tools/async_port_test.sh): an unknown
 # group is refused, and a directory without the architecture fails its group.
 expect "async port: an unknown group is refused" 2 "^unknown group: nope$" sh "$here/async_port_test.sh" nope

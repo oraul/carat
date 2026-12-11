@@ -1164,6 +1164,19 @@ module LintTest
   }
   ELEMENT_READER = "#: (Array[untyped], Integer) -> "
 
+  # The number of untyped in a signature under carat/ that give a reason
+  # (untyped_reason_problem): the one place it is held, and it only goes
+  # down. A tree with more fails; type a signature or lower the number when
+  # the tree has fewer. tools/untyped_reasons.sh holds the same rule with no
+  # compile (docs/conventions.md).
+  UNTYPED_REASONS = 144
+
+  # Why the tree's count of reasoned untyped is over the held one, or "".
+  def self.untyped_reasons_problem(found, held)
+    return "" if found <= held
+    "the tree has #{found} reasoned untyped, more than the #{held} held in UNTYPED_REASONS: type the signature instead"
+  end
+
   # Whether a signature line takes an Array[untyped] that is not the
   # element reader's.
   def self.untyped_parameter?(stripped)
@@ -1954,11 +1967,13 @@ module LintTest
     # no blank line) contains a line starting with "#:" or "# @rbs".
     # An attr_reader, attr_writer or attr_accessor needs a trailing "#:" type.
     missing = []
+    reasoned_found = 0
     Dir.glob("carat/**/*.rb").sort.each do |path|
       next if path == "carat/domain/default_config.rb"
       lines = File.read(path).lines
       lines.each_with_index do |line, i|
         stripped = line.strip
+        reasoned_found += 1 if untyped_reasoned?(stripped)
         if stripped.start_with?("def ") || stripped.start_with?("private def ") || stripped.start_with?("protected def ")
           indent = line[/\A */].length
           covered = false
@@ -1976,10 +1991,13 @@ module LintTest
         end
       end
     end
+    problem = untyped_reasons_problem(reasoned_found, UNTYPED_REASONS)
+    missing << "carat/: #{problem}" unless problem.empty?
     missing.each { |m| STDOUT.puts m }
 
     # The rules themselves, against a line each must refuse and one each must
     # let through, so a broken rule fails here instead of passing silently.
+    t.assert_equal(["", "", "the tree has 145 reasoned untyped, more than the 144 held in UNTYPED_REASONS: type the signature instead"], [untyped_reasons_problem(143, 144), untyped_reasons_problem(144, 144), untyped_reasons_problem(145, 144)], "the count of reasoned untyped")
     t.assert_equal([true, true, false, false], [plugin_reference?("x = Carat::Domain::Buffer.new"), plugin_reference?("UseCases::PluginHost"), plugin_reference?("# Domain:: in a comment"), plugin_reference?("Carat::PluginApi::Paths.join(a, b)")], "the plugin reference rule")
     t.assert_equal(["a concern has no instance variables", "a concern has no constructor", "a concern does not extend", "a concern has no included hook", "a concern does not define methods at run time", ""], [concern_problem("@count += 1"), concern_problem("def initialize"), concern_problem("extend Other"), concern_problem("included do"), concern_problem("define_method(:x) { }"), concern_problem("registry.enter(entry.name)")], "the concern rules")
     t.assert_equal(true, host_methods.length >= 27 && host_methods.include?("open_in_split") && link_methods.include?("open_in_tab"), "the link coverage rule reads both classes")

@@ -1583,6 +1583,7 @@ Rules: CLAUDE.md Hard rules and docs/conventions.md Commands; docs/conventions.m
 - `tools/spinel/spinel_rt_responds_generated.h`
 - `tools/spinel_checkout.sh`
 - `tools/spinel_warnings.sh`
+- `tools/untyped_reasons.sh`
 - `tools/widen_origins.sh`
 
 ### Benchmarks
