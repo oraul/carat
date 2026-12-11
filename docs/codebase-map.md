@@ -1582,6 +1582,7 @@ Rules: CLAUDE.md Hard rules and docs/conventions.md Commands; docs/conventions.m
 - `tools/spinel/spinel_rt_responds_generated.h`
 - `tools/spinel_checkout.sh`
 - `tools/spinel_warnings.sh`
+- `tools/widen_origins.sh`
 
 ### Benchmarks
 
@@ -1699,6 +1700,7 @@ Rules: CLAUDE.md Hard rules and docs/conventions.md Commands.
 - `tools/sprint_refs_test.sh`
 - `tools/tools_backlog_test.sh`
 - `tools/tools_test.sh`
+- `tools/widen_origins_test.sh`
 - `tools/workflow_test.sh`
 
 ## Documents

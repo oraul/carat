@@ -2076,6 +2076,12 @@ expect "build baseline: the compiles group passes" 0 "^ok   build baseline: comp
 expect "build baseline: the target group passes" 0 "^ok   build baseline: target$" sh -c 'cd "$1" && sh tools/build_baseline_test.sh target' _ "$here/.."
 expect "build baseline: the design group passes" 0 "^ok   build baseline: design$" sh -c 'cd "$1" && sh tools/build_baseline_test.sh design' _ "$here/.."
 
+# The widening origins (tools/widen_origins.sh and its test,
+# tools/widen_origins_test.sh): an unknown group is refused, and the count
+# group runs on a fixed output and a stub toolchain.
+expect "widen origins: an unknown group is refused" 2 "^unknown group: nope$" sh "$here/widen_origins_test.sh" nope
+expect "widen origins: the count group passes" 0 "^ok   widen origins: count$" sh "$here/widen_origins_test.sh" count
+
 # The async port sprint's document test (tools/async_port_test.sh): an unknown
 # group is refused, and a directory without the architecture fails its group.
 expect "async port: an unknown group is refused" 2 "^unknown group: nope$" sh "$here/async_port_test.sh" nope
