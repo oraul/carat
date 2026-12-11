@@ -67,5 +67,5 @@
 ## 10. The findings of the review, round 1.5
 
 - [x] 10.1 check_values resolves DIR only when it exists, so a symlinked ancestor under build/ or tmp/ escapes the check (finding: check_values resolves DIR only when it exists, so a symlinked ancestor under build/ or tmp/ escapes the check) [review] (test: sh tools/build_baseline_test.sh symlink-dirs)
-- [ ] 10.2 Group outside-dirs of build_baseline_test.sh, the regression test of task 9.1, is run by no check (finding: Group outside-dirs of build_baseline_test.sh, the regression test of task 9.1, is run by no check) [review] (test: sh tools/rbs_review_test.sh wired-more)
+- [x] 10.2 Group outside-dirs of build_baseline_test.sh, the regression test of task 9.1, is run by no check (finding: Group outside-dirs of build_baseline_test.sh, the regression test of task 9.1, is run by no check) [review] (test: sh tools/rbs_review_test.sh wired-more)
 - [ ] 10.3 The comment of check_values runs a line to 103 columns, and its sentences are cut mid-clause (finding: The comment of check_values runs a line to 103 columns, and its sentences are cut mid-clause) [review] (test: sh tools/rbs_review_test.sh baseline-wrap)
