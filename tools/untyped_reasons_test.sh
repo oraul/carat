@@ -6,7 +6,7 @@
 # and the tree may not have more; the sweep that gave every untyped its
 # reason; and the documents that say the rule and where the count lives.
 # Usage: sh tools/untyped_reasons_test.sh [GROUP...]   with no group, every group runs;
-# groups: count
+# groups: count sweep
 # Run from the repository root.
 set -u
 here=$(cd "$(dirname "$0")" && pwd)
@@ -119,10 +119,24 @@ group_count() {
   same "the carat tree does not exceed the held count" 1 "$([ -n "$held" ] && [ -n "$count" ] && [ "$count" -le "$held" ] && echo 1 || echo 0)"
 }
 
-groups=${*:-count}
+# group_sweep: the sweep that gave every untyped signature under carat/ its
+# reason: no untyped is bare, the tree holds the count lint holds, and lint
+# applies the rule to the tree.
+group_sweep() {
+  held=$(sh "$script" held)
+  same "no untyped signature under carat/ is bare" 0 "$(sh "$script" bare carat 2>&1 | wc -l | tr -d ' ')"
+  sh "$script" bare carat > /dev/null 2>&1
+  same "bare passes on carat/" 0 "$?"
+  same "the held count is the tree's count" "$held" "$(sh "$script" count carat)"
+  same "check passes on carat/" 0 "$(sh "$script" check "$held" carat > /dev/null 2>&1; echo $?)"
+  same "lint applies the rule to every line of the tree" 1 "$([ "$(grep -c 'untyped_reason_problem(' test/lint.rb)" -ge 2 ] && echo 1 || echo 0)"
+}
+
+groups=${*:-count sweep}
 for g in $groups; do
   case $g in
     count) group_count ;;
+    sweep) group_sweep ;;
     *) echo "unknown group: $g"; exit 2 ;;
   esac
 done
