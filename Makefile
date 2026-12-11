@@ -19,7 +19,7 @@ SPINEL_REPO ?= matz/spinel
 # its own pull request, after make check passes with the new commit, and
 # regenerate tools/spinel/spinel_rt_responds_generated.h in that same pull
 # request (see the spinel-header target).
-SPINEL_REF  ?= d6d4a5f06dde0e9d452227096c5278f04d82596a
+SPINEL_REF  ?= 5d4a28885c4a22bf633db91e758fa282afafa9c6
 PREFIX      ?= $(CURDIR)/tmp/.toolchain
 FILE       ?= README.md
 # The most objects one key of the cursor scenario of the benchmark may
