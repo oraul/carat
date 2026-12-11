@@ -357,12 +357,12 @@ dev-build:
 run:
 	spin run carat -- "$(FILE)"
 
-## install: copy the built executables to PREFIX/bin (default tmp/.toolchain/bin, the PATH of every make target); PREFIX=dir installs into dir/bin
+## install: copy the built executables to PREFIX/bin (default tmp/.toolchain/bin, the PATH of every make target); PREFIX=dir installs into dir/bin (no RBS checks: spin install takes no compiler flags)
 install:
 	spin install --prefix "$(PREFIX)/bin"
 	@echo "Installed $(PREFIX)/bin/carat. Run make install PREFIX=dir to install into dir/bin, a directory on your own PATH."
 
-## pack: write a self-contained C source tree to dist/ that builds without Spinel
+## pack: write a self-contained C source tree to dist/ that builds without Spinel (no RBS checks: spin pack takes no compiler flags)
 pack:
 	spin pack --out dist
 

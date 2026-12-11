@@ -2106,6 +2106,7 @@ expect "rbs helpers: the figures group passes" 0 "^ok   rbs helpers: figures$" s
 # What the review of rbs-foundations found (tools/rbs_review_test.sh).
 expect "rbs review: an unknown group is refused" 2 "^unknown group: nope$" sh "$here/rbs_review_test.sh" nope
 expect "rbs review: the wired group passes" 0 "^ok   rbs review: wired$" sh -c 'cd "$1" && sh tools/rbs_review_test.sh wired' _ "$here/.."
+expect "rbs review: the release group passes" 0 "^ok   rbs review: release$" sh -c 'cd "$1" && sh tools/rbs_review_test.sh release' _ "$here/.."
 
 # The reasons on untyped (tools/untyped_reasons.sh and its test,
 # tools/untyped_reasons_test.sh): an unknown group is refused, and each group
