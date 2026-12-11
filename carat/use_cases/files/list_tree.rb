@@ -73,10 +73,10 @@ module Carat
       end
 
       # The directory's names, none when it cannot be read. The port's answer
-      # is the method's value and the rescue builds the empty list, with no
-      # local assigned the answer inside a begin: that form widened the
-      # method to untyped and cost the analysis a third re-narrowing round
-      # (docs/spinel-notes.md, Toolchain).
+      # is the method's value and the rescue builds the empty list: the
+      # shorter form, since a local assigned the answer inside a begin no
+      # longer widens the method at the pinned Spinel (docs/spinel-notes.md,
+      # Toolchain).
       #: (String) -> Array[String]
       def listing(dir)
         @files.list(dir)
