@@ -14,11 +14,19 @@
 #   tools/build_baseline.sh row PIN COMPILE CACHE WALL REPORT CBYTES WIDENED
 #       print one row from the phase report file REPORT, "?" for a phase the
 #       report lacks, each figure rounded to whole milliseconds
+#   tools/build_baseline.sh run TEST ROOT EDIT DIR FLAGS...
+#       from the root of a tree: compile the test program TEST and the
+#       compile root ROOT (the test runner) each cold, warm, and after a
+#       one-line edit of the file EDIT, in a copy of the tree under DIR, and
+#       print the head and the six rows; FLAGS are the compiler flags after
+#       the root, those of make test-one and make test-build; run through
+#       make build-baseline. BASELINE_KEEP=1 keeps the copy and the caches.
 set -u
 
 usage() {
   echo "usage: tools/build_baseline.sh header" >&2
   echo "       tools/build_baseline.sh row PIN COMPILE CACHE WALL REPORT CBYTES WIDENED" >&2
+  echo "       tools/build_baseline.sh run TEST ROOT EDIT DIR FLAGS..." >&2
   exit 2
 }
 
@@ -48,8 +56,94 @@ row() {
     }' "$5"
 }
 
+
+# copy_tree SRC WORK DEST: every top-level entry of SRC into DEST but the VCS directory, the
+# build output, the toolchain's tmp, the packed dist, and the directory the
+# directory the baseline works in (WORK, which may sit anywhere under SRC).
+copy_tree() {
+  for entry in "$1"/* "$1"/.[!.]*; do
+    [ -e "$entry" ] || continue
+    case ${entry##*/} in .git|build|tmp|dist) continue ;; esac
+    case "$2/" in "$entry"/*) continue ;; esac
+    cp -R "$entry" "$3/"
+  done
+}
+
+# run TEST ROOT EDIT DIR FLAGS...: the six compiles. The tree is copied
+# into DIR/tree and every compile runs there, so the edit of the third
+# compile of each root, a comment line after the first line of EDIT, which
+# moves every line number of the file and so every unit that holds a method
+# of it, is made in the copy and undone before the next root, never in the
+# tree it was started from. Each root has a cache directory of its own under
+# DIR, empty for its cold compile and the same for the warm and the edit
+# compile, so the cache the build uses is never read or written. The
+# compile is spinel with the flags of spin flags (read in the copy), the
+# root, FLAGS, and -o, as make test-one and make test-build run it, with
+# SP_TIMING=1; SPINEL_SKIP_BUILD_IF names a script that Spinel runs with the
+# generated C before the C compiler, which records its size and answers 1, so
+# the build goes on without a second analysis for -c. The copy and the caches
+# go at the end unless BASELINE_KEEP is set; the logs stay.
+run() {
+  [ $# -ge 5 ] || usage
+  test_root=$1
+  runner_root=$2
+  edit=$3
+  dir=$4
+  shift 4
+  src=$(pwd)
+  case $dir in /*) ;; *) dir=$src/$dir ;; esac
+  [ -f "$edit" ] || { echo "build-baseline: $edit is not a file" >&2; exit 2; }
+  rm -rf "$dir"
+  mkdir -p "$dir/out" "$dir/tree"
+  tree=$dir/tree
+  if [ -z "${BASELINE_KEEP:-}" ]; then
+    trap 'rm -rf "$dir/tree" "$dir"/cache-*' EXIT
+  fi
+  trap 'exit 130' INT
+  trap 'exit 143' TERM
+  copy_tree "$src" "$dir" "$tree"
+  hook=$dir/hook.sh
+  printf '#!/bin/sh\nwc -c < "$2" | tr -d " " > "%s/cbytes"\nexit 1\n' "$dir" > "$hook"
+  pin=$(spinel -v 2> /dev/null | sed -n 's/.*(\([0-9a-f]\{8\}\).*/\1/p' | head -n 1)
+  flags=$(cd "$tree" && spin flags)
+  header
+  for pair in "one test:$test_root:one" "runner:$runner_root:runner"; do
+    label=${pair%%:*}
+    rest=${pair#*:}
+    root=${rest%%:*}
+    name=${rest#*:}
+    cache=$dir/cache-$name
+    rm -rf "$cache"
+    mkdir -p "$cache"
+    for state in cold warm edit; do
+      if [ "$state" = edit ]; then
+        cp "$tree/$edit" "$dir/edit.orig"
+        awk 'NR == 1 { print; print "# build-baseline: a one-line edit"; next } { print }' "$dir/edit.orig" > "$tree/$edit"
+      fi
+      rm -f "$dir/cbytes"
+      log=$dir/$name-$state.log
+      echo "build-baseline: $root, $state" >&2
+      start=$(date +%s)
+      # shellcheck disable=SC2086
+      (cd "$tree" && SP_TIMING=1 SPINEL_CACHE_DIR="$cache" SPINEL_SKIP_BUILD_IF="$hook" spinel $flags "$root" "$@" -o "$dir/out/$name") 2> "$log"
+      status=$?
+      end=$(date +%s)
+      [ "$state" != edit ] || mv "$dir/edit.orig" "$tree/$edit"
+      if [ "$status" != 0 ]; then
+        tail -n 20 "$log" >&2
+        echo "build-baseline: $root did not compile" >&2
+        exit 1
+      fi
+      widened=$(grep -c 'widened to untyped' "$log")
+      cbytes=$(cat "$dir/cbytes" 2> /dev/null || echo "?")
+      row "${pin:-unknown}" "$label" "$state" "$((end - start))" "$log" "$cbytes" "$widened"
+    done
+  done
+}
+
 case "${1:-}" in
   header) [ $# -eq 1 ] || usage; header ;;
   row) [ $# -eq 8 ] || usage; shift; row "$@" ;;
+  run) shift; run "$@" ;;
   *) usage ;;
 esac
