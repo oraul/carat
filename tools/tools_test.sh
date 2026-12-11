@@ -2114,6 +2114,7 @@ expect "rbs review: the cat-comment group passes" 0 "^ok   rbs review: cat-comme
 expect "rbs review: the baseline group passes" 0 "^ok   rbs review: baseline$" sh -c 'cd "$1" && sh tools/rbs_review_test.sh baseline' _ "$here/.."
 expect "rbs review: the gateway-pins group passes" 0 "^ok   rbs review: gateway-pins$" sh -c 'cd "$1" && sh tools/rbs_review_test.sh gateway-pins' _ "$here/.."
 expect "rbs review: the guard-wrap group passes" 0 "^ok   rbs review: guard-wrap$" sh -c 'cd "$1" && sh tools/rbs_review_test.sh guard-wrap' _ "$here/.."
+expect "rbs review: the notes-row group passes" 0 "^ok   rbs review: notes-row$" sh -c 'cd "$1" && sh tools/rbs_review_test.sh notes-row' _ "$here/.."
 
 # The reasons on untyped (tools/untyped_reasons.sh and its test,
 # tools/untyped_reasons_test.sh): an unknown group is refused, and each group

@@ -4,9 +4,10 @@
 # tools-test and CI run; make install and make pack are named in the design
 # as the targets that carry no guard, with the reason; and the comments of
 # tools/build_baseline.sh and tools/spinel_warnings.sh say what their
-# functions do. The nesting of Testing#table is test/testing_nested_table.rb.
+# functions do; and the notes name the member of Testing#table as the code does.
+# The nesting of Testing#table is test/testing_nested_table.rb.
 # Usage: sh tools/rbs_review_test.sh [GROUP...]   with no group, every group runs;
-# groups: wired release copy-comment cat-comment baseline gateway-pins guard-wrap
+# groups: wired release copy-comment cat-comment baseline gateway-pins guard-wrap notes-row
 # Run from the repository root.
 set -u
 fail=0
@@ -107,7 +108,18 @@ group_guard_wrap() {
   printf '%s\n' "$out" | grep -v '^ok ' | sed 's/^/  | /'
 }
 
-groups=${*:-wired release copy-comment cat-comment baseline gateway-pins guard-wrap}
+# group_notes_row: the bullet of docs/spinel-notes.md on the typed test
+# helpers names the member that holds the row of Testing#table as
+# carat/testing.rb pins it (@table_row), and never the old name @row.
+group_notes_row() {
+  member=$(sed -n 's/^ *# @rbs \(@[a-z_]*\): Array\[untyped\] # the row of the table.*/\1/p' carat/testing.rb)
+  same "the member of carat/testing.rb that holds the row" "@table_row" "$member"
+  line=$(grep -F 'so `Testing#table` holds the row in `' docs/spinel-notes.md)
+  same "docs/spinel-notes.md names the member of Testing#table" 1 "$(printf '%s\n' "$line" | grep -c -F "holds the row in \`$member\`")"
+  same "docs/spinel-notes.md no longer names @row" 0 "$(grep -c -F 'holds the row in `@row`' docs/spinel-notes.md)"
+}
+
+groups=${*:-wired release copy-comment cat-comment baseline gateway-pins guard-wrap notes-row}
 for g in $groups; do
   case $g in
     wired) group_wired ;;
@@ -117,6 +129,7 @@ for g in $groups; do
     baseline) group_baseline ;;
     gateway-pins) group_gateway_pins ;;
     guard-wrap) group_guard_wrap ;;
+    notes-row) group_notes_row ;;
     *) echo "unknown group: $g"; exit 2 ;;
   esac
 done
