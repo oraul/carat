@@ -1396,6 +1396,7 @@ Rules: docs/conventions.md Testing.
 - `test/editor_finder_wide.rb`
 - `test/editor_finder_page.rb`
 - `test/editor_finder_page_keys.rb`
+- `test/editor_float_wrap_menu.rb`
 
 ### Language service tests
 
