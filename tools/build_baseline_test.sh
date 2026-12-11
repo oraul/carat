@@ -217,7 +217,7 @@ group_target() {
     "$(make_n build-baseline T=test/domain_buffer.rb | grep -F 'tools/build_baseline.sh' | head -n 1)"
   same "BASELINE_EDIT names another file" "sh tools/build_baseline.sh run test/editor_motions.rb test/runner/run_all.rb carat/domain/json.rb build/baseline -O 0 --incremental --warn-widen" \
     "$(make_n build-baseline BASELINE_EDIT=carat/domain/json.rb | grep -F 'tools/build_baseline.sh' | head -n 1)"
-  same "make test-one compiles with the flags the baseline passes" 1 "$(make_n test-one T=test/editor_motions.rb | grep -F -e '-O 0 --incremental -o' | head -n 1 | grep -c .)"
+  same "make test-one compiles with the flags the baseline passes" 1 "$(make_n test-one T=test/editor_motions.rb | grep -F -e '-O 0 --incremental --warn-widen --strict-rbs -o' | head -n 1 | grep -c .)"
   same "make help lists the target" 1 "$(env -u MAKEFLAGS -u MFLAGS -u MAKELEVEL make -s --no-print-directory help 2>&1 | grep -c '^  build-baseline')"
   same "the target is phony" 1 "$(grep -c '^\.PHONY:.* build-baseline ' Makefile)"
   same "the command table has its row" 1 "$(grep -c '^| `make build-baseline' docs/conventions.md)"
