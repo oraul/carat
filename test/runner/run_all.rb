@@ -246,6 +246,7 @@ require_relative "../editor_finder_wide"
 require_relative "../editor_float_wrap_menu"
 require_relative "../editor_git_panel_notes"
 require_relative "../editor_grep_cut"
+require_relative "../editor_grep_cut_allocs"
 require_relative "../editor_grep_number_code"
 require_relative "../editor_grep_path_column"
 require_relative "../editor_grep_row_cache"
@@ -656,6 +657,7 @@ when "editor_finder_wide" then EditorFinderWideTest.main
 when "editor_float_wrap_menu" then EditorFloatWrapMenuTest.main
 when "editor_git_panel_notes" then EditorGitPanelNotesTest.main
 when "editor_grep_cut" then EditorGrepCutTest.main
+when "editor_grep_cut_allocs" then EditorGrepCutAllocsTest.main
 when "editor_grep_number_code" then EditorGrepNumberCodeTest.main
 when "editor_grep_path_column" then EditorGrepPathColumnTest.main
 when "editor_grep_row_cache" then EditorGrepRowCacheTest.main

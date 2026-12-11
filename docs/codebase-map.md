@@ -1311,6 +1311,7 @@ Rules: docs/conventions.md Testing.
 - `test/editor_finder_step_cells.rb`
 - `test/editor_finder_thirds.rb`
 - `test/editor_grep_cut.rb`
+- `test/editor_grep_cut_allocs.rb`
 - `test/editor_grep_number_code.rb`
 - `test/editor_grep_path_column.rb`
 - `test/editor_grep_row_cache.rb`
