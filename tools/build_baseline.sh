@@ -89,7 +89,8 @@ canon() {
 # nor a directory of the tree other than strictly below build/ and tmp/,
 # where the tree's own build output lives (not build/ or tmp/ themselves, and
 # not a hidden directory of tmp/: the toolchain, the Spinel checkout, the
-# worktrees of the deliveries). EDIT does not start with / and has no
+# worktrees of the deliveries), absolute or not: a place outside the tree, a
+# system directory among them, is refused, since run empties DIR. EDIT does not start with / and has no
 # .. component, so the edit stays in the copy.
 check_values() {
   [ -n "$2" ] || refuse DIR "$2" "it is empty"
@@ -122,6 +123,7 @@ check_values() {
       "$ss"/build/?*/|"$ss"/tmp/?*/) ;;
       "$ss"/build/|"$ss"/tmp/) refuse DIR "$2" "it is build/ or tmp/ itself" ;;
       "$ss"/*) refuse DIR "$2" "it lies in the tree outside build/ and tmp/" ;;
+      *) refuse DIR "$2" "it lies outside the tree, not below its build/ or tmp/" ;;
     esac
   done
 }
