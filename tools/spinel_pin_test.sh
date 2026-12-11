@@ -125,7 +125,8 @@ group_facts() {
 group_open_notes() {
   for key in 'Open: `line[i, 1]`' 'Open: values destructured' 'Open: some string returns' \
              'Open: an empty array literal' 'Open: the runtime releases free slab' \
-             'a method a later file may still redefine' 'a `when CONST` whose bare name'; do
+             'a method a later file may still redefine' 'a `when CONST` whose bare name' \
+             'A port method a double and a driver both override' 'A local that holds an empty array literal'; do
     line=$(note_line "$key")
     case $line in
       "") echo "fail: docs/spinel-notes.md holds no note with: $key"; fail=1 ;;
@@ -134,6 +135,11 @@ group_open_notes() {
         case $line in
           *probe*|*sp_slab.c*) ;;
           *) echo "fail: the open note with '$key' says it was rechecked but names no probe"; fail=1 ;;
+        esac
+        # It says how the recheck compares with the old pin's.
+        case $line in
+          *"$OLD_SHORT"*) ;;
+          *) echo "fail: the open note with '$key' does not compare its recheck with $OLD_SHORT"; fail=1 ;;
         esac ;;
       *"one at $NEW_SHORT"*)
         case $line in
